@@ -162,7 +162,8 @@ valem, com estas trocas — e o `modulos-autoria.md` do bundle é quem manda qua
 - **Toda rota exige o que faz.** Cada handler começa por
   `req.flagsModulo.exigir([{ entidade, flag }])`; rota sem isso abre a entidade a toda app que
   dependa do módulo. As rotas são relativas: o shell as monta em `/api/<app>/modulos/<slug>` para
-  as apps e em `/api/modulos/<slug>` para a tela do próprio módulo.
+  as apps, que as alcançam por `req.modulos.<slug>.chamar` numa rota delas, e em
+  `/api/modulos/<slug>` para a tela do próprio módulo.
 - **Quem vê é a alçada `nucleo`.** A tela do módulo abre em `/<slug>` só para quem tem essa
   alçada; `nivelApp` e `rolesApp` não existem num módulo. Na tela, `urbiVerso.modulo(slug,
   caminho)` — sem URL escrita à mão.
