@@ -402,7 +402,9 @@ regra que o bundle diz diferente desta lista vale o bundle.
   `req.arquivos` existe e responde `503` sem ele, em vez de lançar.
 - **Mount e gate.** A tela fala com o próprio módulo pelo mount direto `/api/modulos/<slug>/…`,
   via `urbiVerso.modulo(slug, caminho)` — sem URL escrita à mão; as apps o alcançam em
-  `/api/<app>/modulos/<slug>/…`, e o handler é o mesmo. **Todo handler** declara o que exige com
+  `/api/<app>/modulos/<slug>/…`, por dentro do servidor (`req.modulos.<slug>.chamar`), e o
+  handler é o mesmo. Num PR de app, `urbiVerso.modulo(` ou `/modulos/…` no frontend é a
+  obsolescência `urbiverso-modulo-em-app`. **Todo handler** declara o que exige com
   `req.flagsModulo.exigir([{ entidade, flag }])`: rota sem `exigir` abre a entidade a toda app que
   dependa do módulo, e é bloqueante.
 - **Alçada `nucleo`, não `nivelApp`.** Módulo não tem usuários nem papéis: a tela e o mount
