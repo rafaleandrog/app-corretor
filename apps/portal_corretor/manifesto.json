@@ -894,5 +894,141 @@
       "nullable": true,
       "descricao": "Segredo do HMAC que embaralha o endereço de internet de quem envia o formulário da página (guardado com o consentimento declarado). Qualquer texto longo e aleatório. Sem ele, o app não guarda a origem do envio. Trocar o valor faz os envios novos não casarem com os antigos"
     }
+  },
+  "rotas": {
+    "busca_ler": {
+      "rota": "GET /busca",
+      "descricao": "Busca clientes, imóveis e negociações da conta pelo texto digitado (nome, telefone, e-mail, código ou bairro). Recusa texto curto ou longo demais (422).",
+      "campos": {
+        "q": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Texto da busca: nome, telefone, e-mail, código ou bairro."
+        }
+      }
+    },
+    "inicio_ler": {
+      "rota": "GET /inicio",
+      "descricao": "Mostra o dia do corretor: a fila de quem abordar agora, a agenda de hoje, as passagens a tratar e os primeiros passos da conta. Só leitura.",
+      "campos": {}
+    },
+    "numeros_ler": {
+      "rota": "GET /numeros",
+      "descricao": "Mostra os números do corretor no período: negócios, visitas feitas e peças publicadas, comparados com o período anterior. Só leitura.",
+      "campos": {
+        "dias": {
+          "tipo": "inteiro",
+          "descricao": "Período em dias: 7, 30, 90 ou 365. Outro valor usa 30."
+        },
+        "origem": {
+          "tipo": "texto",
+          "descricao": "Canal de origem do cliente, para filtrar (por exemplo whatsapp, pagina, indicacao). Fora do catálogo, é ignorado."
+        }
+      }
+    },
+    "numeros_negociacao_ler": {
+      "rota": "GET /numeros/negociacao",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura da aba Números › Negociação da tela. Soma propostas e mandatos, que não saem da tela do corretor."
+    },
+    "abordagem_feita_registrar": {
+      "rota": "POST /abordagens/:contato/feita",
+      "descricao": "Registra que o corretor abordou o cliente: grava na linha do tempo, zera o prazo da próxima abordagem e, com texto e canal, guarda a mensagem na conversa. Não envia nada ao cliente.",
+      "campos": {
+        "contato": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do cliente."
+        },
+        "texto": {
+          "tipo": "texto",
+          "descricao": "O que foi dito na abordagem, até 1000 caracteres."
+        },
+        "canal": {
+          "tipo": "texto",
+          "descricao": "Canal usado: whatsapp, ligacao, email ou visita."
+        }
+      }
+    },
+    "abordagem_adiar": {
+      "rota": "POST /abordagens/:contato/adiar",
+      "descricao": "Pula a abordagem de hoje de um cliente: o prazo da próxima abordagem recomeça a contar de agora. Não registra contato nenhum.",
+      "campos": {
+        "contato": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do cliente."
+        }
+      }
+    },
+    "visita_retorno_registrar": {
+      "rota": "POST /visitas/:atividade/feedback",
+      "descricao": "Registra o retorno do cliente sobre uma visita: nota de 1 a 5 e/ou texto. Marca a visita como feita e atualiza o último contato. Exige nota ou texto (422).",
+      "campos": {
+        "atividade": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número da atividade de visita."
+        },
+        "nota": {
+          "tipo": "inteiro",
+          "anulavel": true,
+          "descricao": "Nota de 1 a 5."
+        },
+        "texto": {
+          "tipo": "texto",
+          "descricao": "O que o cliente achou, até 4000 caracteres."
+        },
+        "compartilhar": {
+          "tipo": "booleano",
+          "descricao": "Se o retorno pode ser mostrado ao proprietário do imóvel. Omitido, mantém o valor atual."
+        }
+      }
+    },
+    "status_ler": {
+      "rota": "GET /status",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Teste de vida do app (nome e versão); não serve a um agente."
+    },
+    "conta_ler": {
+      "rota": "GET /conta",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Carrega o formulário de Ajustes › Conta; quem ajusta a conta usa a tela."
+    },
+    "conta_perfil_gravar": {
+      "rota": "PUT /conta/perfil",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Formulário de Ajustes › Conta; ajuste raro que fica na tela."
+    },
+    "conta_configuracoes_gravar": {
+      "rota": "PUT /conta/configuracoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Formulário de Ajustes › Atendimento; ajuste raro que fica na tela."
+    },
+    "conta_meu_perfil_gravar": {
+      "rota": "PUT /conta/meu-perfil",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Formulário do perfil do corretor (CRECI, telefone); ajuste raro que fica na tela."
+    },
+    "equipe_convites_ler": {
+      "rota": "GET /equipe/convites",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Tela Equipe, da operação da plataforma; não é tarefa do corretor."
+    },
+    "equipe_convite_criar": {
+      "rota": "POST /equipe/convites",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Convite de corretor feito pela operação, na tela Equipe; não é tarefa do corretor."
+    },
+    "equipe_convite_revogar": {
+      "rota": "POST /equipe/convites/:id/revogar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Revogação de convite pela operação, na tela Equipe; não é tarefa do corretor."
+    },
+    "demo_semear": {
+      "rota": "POST /demo/semear",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Carrega os dados de demonstração numa conta de teste, pelo botão da tela Início."
+    }
   }
 }
