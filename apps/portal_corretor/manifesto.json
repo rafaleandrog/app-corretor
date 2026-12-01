@@ -1053,6 +1053,10 @@
         "pagina": {
           "tipo": "inteiro",
           "descricao": "Página da lista, a partir de 1."
+        },
+        "origem": {
+          "tipo": "texto",
+          "descricao": "Canal de origem do cliente, por exemplo whatsapp, pagina ou indicacao. Canal fora do catálogo é ignorado."
         }
       }
     },
@@ -1079,7 +1083,7 @@
         },
         "temperatura": {
           "tipo": "texto",
-          "descricao": "Classificação manual: frio, morno ou quente. Vazio volta à classificação automática."
+          "descricao": "Classificação manual: frio, morno ou quente. Omitida, o app classifica sozinho."
         },
         "observacoes": {
           "tipo": "texto",
@@ -1092,12 +1096,24 @@
         "proximo_passo_em": {
           "tipo": "datahora",
           "descricao": "Quando fazer o próximo passo, em data e hora com fuso."
+        },
+        "proximo_passo_cliente": {
+          "tipo": "texto",
+          "descricao": "O que o cliente combinou de fazer, até 120 caracteres."
+        },
+        "origem_canal": {
+          "tipo": "texto",
+          "descricao": "Canal de origem do cliente (por exemplo whatsapp, pagina, indicacao, portal, evento). Omitido vale outro."
+        },
+        "origem_campanha": {
+          "tipo": "texto",
+          "descricao": "Nome da campanha de origem, se houver."
         }
       }
     },
     "contato_ler": {
       "rota": "GET /contatos/:id",
-      "descricao": "Mostra um cliente por inteiro: dados, negócios, atividades, linha do tempo, consentimentos e classificação. Só leitura. Cliente de outra conta responde 404.",
+      "descricao": "Mostra um cliente com os negócios (até 100), as atividades (até 100), a linha do tempo (as 50 últimas), os consentimentos vigentes e as classificações recentes (10). Só leitura. Cliente de outra conta responde 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -1108,7 +1124,7 @@
     },
     "contato_editar": {
       "rota": "PATCH /contatos/:id",
-      "descricao": "Atualiza os dados de um cliente. Só os campos enviados mudam. Recusa telefone ou e-mail inválido (422) e cliente de outra conta (404).",
+      "descricao": "Atualiza os dados de um cliente. Só os campos enviados mudam. Recusa telefone ou e-mail inválido (422), telefone que já é de outro cliente (409), cliente que ficaria sem telefone e sem e-mail (422) e cliente de outra conta (404).",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -1121,7 +1137,7 @@
         },
         "telefone": {
           "tipo": "texto",
-          "descricao": "Telefone com DDD. Na criação, telefone repetido na conta é recusado (409)."
+          "descricao": "Telefone com DDD."
         },
         "email": {
           "tipo": "texto",
@@ -1133,7 +1149,7 @@
         },
         "temperatura": {
           "tipo": "texto",
-          "descricao": "Classificação manual: frio, morno ou quente. Vazio volta à classificação automática."
+          "descricao": "Classificação manual: frio, morno ou quente. Vazio apaga a classificação manual."
         },
         "observacoes": {
           "tipo": "texto",
@@ -1145,7 +1161,12 @@
         },
         "proximo_passo_em": {
           "tipo": "datahora",
-          "descricao": "Quando fazer o próximo passo, em data e hora com fuso."
+          "anulavel": true,
+          "descricao": "Quando fazer o próximo passo, com fuso. Nulo ou vazio apaga o horário."
+        },
+        "proximo_passo_cliente": {
+          "tipo": "texto",
+          "descricao": "O que o cliente combinou de fazer, até 120 caracteres."
         }
       }
     },
@@ -1179,7 +1200,7 @@
     },
     "negocio_criar": {
       "rota": "POST /negocios",
-      "descricao": "Abre um negócio para um cliente na primeira etapa em andamento do funil. Sem título, usa Compra ou Venda com o nome do cliente. O negócio que já nasce na etapa Proposta pode acionar o Negociador.",
+      "descricao": "Abre um negócio para um cliente na primeira etapa em andamento do funil. Sem título, usa Compra ou Venda com o nome do cliente. O negócio que já nasce na etapa Proposta pode acionar o Negociador. Recusa cliente ou imóvel inexistente, valor ou comissão inválidos (422) e funil sem etapa em andamento (409).",
       "campos": {
         "contato_id": {
           "tipo": "inteiro",
@@ -1210,7 +1231,7 @@
     },
     "negocio_editar": {
       "rota": "PATCH /negocios/:id",
-      "descricao": "Atualiza um negócio: título, valor, comissão, imóvel e, mudando a etapa_id, move o negócio no funil (perdida exige motivo_perda). Chegar à etapa Proposta pode acionar o Negociador.",
+      "descricao": "Atualiza um negócio: título, valor, comissão, imóvel e, mudando a etapa_id, move o negócio no funil (perdida exige motivo_perda, 422). Etapa de outro funil ou tirada do funil é recusada (422). Chegar à etapa Proposta pode acionar o Negociador.",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -1248,7 +1269,7 @@
     },
     "negocio_remover": {
       "rota": "PATCH /negocios/:id/remover",
-      "descricao": "Remove um negócio do funil (remoção lógica). Negócio de outra conta responde 404.",
+      "descricao": "Remove um negócio do funil (remoção lógica) e registra a remoção na linha do tempo do cliente. Uma negociação em andamento do negócio não é tocada. Negócio de outra conta responde 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -1282,7 +1303,7 @@
     },
     "atividade_criar": {
       "rota": "POST /atividades",
-      "descricao": "Agenda uma atividade (tarefa, ligação, mensagem, visita, reunião ou retorno). A visita com imóvel guarda o detalhe da visita e programa o lembrete. Não envia mensagem ao cliente.",
+      "descricao": "Agenda uma atividade (tarefa, ligação, mensagem, visita, reunião ou retorno). A visita guarda o detalhe da visita (com o imóvel, se informado) e programa o lembrete ao cliente. Não envia mensagem ao cliente. Recusa contato ou negócio inexistente, ou de outro cliente (422).",
       "campos": {
         "titulo": {
           "tipo": "texto",
@@ -1318,7 +1339,7 @@
     },
     "atividade_editar": {
       "rota": "PATCH /atividades/:id",
-      "descricao": "Atualiza uma atividade: título, horário, local, situação (por exemplo feita ou cancelada) e o resultado. Só os campos enviados mudam.",
+      "descricao": "Atualiza uma atividade: título, horário, local, situação (por exemplo feita ou cancelada) e resultado. Só os campos enviados mudam. Atividade de outra conta responde 404; dado inválido, 422.",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -1361,7 +1382,7 @@
     },
     "funil_quadro_ler": {
       "rota": "GET /funil/quadro",
-      "descricao": "Mostra o quadro do funil: as etapas com os negócios abertos de cada uma, para o funil de compra ou o de venda. Só leitura.",
+      "descricao": "Mostra o quadro do funil de compra ou de venda: as etapas com os negócios abertos de cada uma e os ganhos e perdidos dos últimos 30 dias, além das contagens dos dois funis. Só leitura.",
       "campos": {
         "pipeline": {
           "tipo": "texto",

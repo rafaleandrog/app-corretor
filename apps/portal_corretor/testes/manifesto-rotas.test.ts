@@ -82,3 +82,37 @@ test('forma das declarações: nome em snake_case, descrição de ferramenta com
     else assert.ok((d.motivo ?? '').length >= 10, `${nome}: falta o motivo`);
   }
 });
+
+// Revisão do #264: o teste também guarda o que o contrato do bloco `rotas` pede e que a revisão conferia à mão.
+const ferramentas = Object.entries(bloco).filter(([, d]) => !d.classe || d.classe === 'ferramenta') as [string, Record<string, any>][];
+
+test('ferramenta: o `:parametro` do caminho é campo obrigatório inteiro, e `conta` nunca é campo', () => {
+  for (const [nome, d] of ferramentas) {
+    const caminho = String(d.rota).split(' ')[1];
+    for (const [, param] of caminho.matchAll(/:([A-Za-z]+)/g)) {
+      const campo = param.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+      assert.ok(d.campos?.[campo], `${nome}: falta o campo ${campo} do caminho`);
+      assert.equal(d.campos[campo].obrigatorio, true, `${nome}: ${campo} é obrigatório`);
+      assert.equal(d.campos[campo].tipo, 'inteiro', `${nome}: ${campo} é inteiro`);
+    }
+    assert.ok(!('conta' in (d.campos ?? {})), `${nome}: \`conta\` não pode ser campo (vai em X-Conta)`);
+  }
+});
+
+test('ferramenta: remover é destrutiva, leitura não é, e GET só leva valor simples', () => {
+  for (const [nome, d] of ferramentas) {
+    const [metodo, caminho] = String(d.rota).split(' ');
+    if (caminho.endsWith('/remover')) assert.equal(d.destrutiva, true, `${nome}: remover é destrutiva`);
+    if (metodo === 'GET') {
+      assert.ok(!d.destrutiva, `${nome}: GET não é destrutiva`);
+      for (const [campo, def] of Object.entries<any>(d.campos ?? {})) assert.ok(['texto', 'inteiro', 'decimal', 'booleano', 'data', 'datahora'].includes(def.tipo), `${nome}.${campo}: GET só leva valor simples`);
+    }
+  }
+});
+
+test('sigilo: nenhuma rota de negociação, proposta ou Negociador é ferramenta', () => {
+  for (const [nome, d] of ferramentas) {
+    const caminho = String(d.rota).split(' ')[1];
+    assert.ok(!/^\/(negociador|negociacoes|propostas)(\/|$)/.test(caminho), `${nome}: rota de negociação não vira ferramenta (recuo, alvo e BATNA)`);
+  }
+});
