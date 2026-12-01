@@ -7,10 +7,8 @@ import { rotas } from '../backend/rotas';
 // `rota-nao-declarada` do SDK 107: o empacotamento reprova a partir de 11/01/2027). Este teste lê o router
 // montado e confere as duas direções: toda declaração aponta para uma rota que existe, e toda rota existente
 // está declarada, salvo os grupos que ainda esperam a vez (`PENDENTES`). Cada fatia da #258 tira os grupos dela
-// da lista; a última a deixa vazia, e a partir daí uma rota nova sem declaração derruba o teste.
-const PENDENTES = [
-  '/conversas', '/autorizacoes',
-];
+// da lista; a última (fatia 6) a deixou vazia, e a partir daí uma rota nova sem declaração derruba o teste.
+const PENDENTES: string[] = [];
 
 type Camada = {
   route?: { path: string; methods: Record<string, boolean> };

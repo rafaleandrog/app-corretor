@@ -2317,6 +2317,71 @@
       "rota": "PATCH /propostas/:id",
       "classe": "auxiliar_de_tela",
       "motivo": "Atualiza o estado de uma proposta pela tela da negociação; aceitar a proposta fecha a negociação como ganha. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "conversas_listar": {
+      "rota": "GET /conversas",
+      "descricao": "Lista a caixa de conversas do corretor com os clientes, das 200 mais recentes para trás, com contadores por filtro (que valem só sobre essas 200; a resposta avisa quando há mais). Filtra por situação (minha vez, mensageiro, negociador, aguardando, não lidas, arquivadas; valor inválido vira sem filtro) e por texto (nome ou telefone do cliente, imóvel enviado ou última mensagem; a busca por texto alcança conversas fora das 200). Só leitura.",
+      "campos": {
+        "filtro": {
+          "tipo": "texto",
+          "descricao": "minha_vez, mensageiro, negociador, aguardando, nao_lidas ou arquivadas."
+        },
+        "q": {
+          "tipo": "texto",
+          "descricao": "Texto para achar a conversa pelo nome ou telefone do cliente, pelo imóvel enviado ou pela última mensagem."
+        }
+      }
+    },
+    "conversa_ler": {
+      "rota": "GET /conversas/:id",
+      "descricao": "Mostra uma conversa com o cliente: o contato, as 100 mensagens mais recentes e quem está atendendo (o corretor ou o Negociador). Só leitura; não marca como lida. Conversa de outra conta responde 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número da conversa."
+        }
+      }
+    },
+    "conversa_criar": {
+      "rota": "POST /conversas",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Abre a conversa com um cliente pela tela (Nova conversa)."
+    },
+    "conversa_lida_marcar": {
+      "rota": "PATCH /conversas/:id/lida",
+      "classe": "auxiliar_de_tela",
+      "motivo": "A tela marca a conversa como lida ao abri-la."
+    },
+    "conversa_mensagem_enviar": {
+      "rota": "POST /conversas/:id/mensagens",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Registra a mensagem que o corretor manda ao cliente; o envio e o WhatsApp são da tela."
+    },
+    "conversa_assumir": {
+      "rota": "POST /conversas/:id/assumir",
+      "classe": "auxiliar_de_tela",
+      "motivo": "O corretor assume a conversa do Negociador, pela tela."
+    },
+    "conversa_devolver": {
+      "rota": "POST /conversas/:id/devolver",
+      "classe": "auxiliar_de_tela",
+      "motivo": "O corretor devolve a conversa ao Negociador, pela tela."
+    },
+    "conversa_editar": {
+      "rota": "PATCH /conversas/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Arquivar ou desarquivar a conversa, pela tela."
+    },
+    "autorizacao_criar": {
+      "rota": "POST /autorizacoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Registra a autorização de venda do imóvel (documento legal com vigência, com o documento anexado), pela tela do imóvel."
+    },
+    "autorizacao_editar": {
+      "rota": "PATCH /autorizacoes/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Atualiza ou muda a situação da autorização de venda (assinada, revogada), pela tela do imóvel."
     }
   }
 }
