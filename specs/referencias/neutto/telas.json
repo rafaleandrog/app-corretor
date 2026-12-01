@@ -1,0 +1,6 @@
+{
+  "base": "https://neutto.com.br",
+  "telas": [
+    { "id": "N-01", "nome": "Funcionalidades Marketplace (público)", "caminho": "/funcionalidades/marketplace" }
+  ]
+}
