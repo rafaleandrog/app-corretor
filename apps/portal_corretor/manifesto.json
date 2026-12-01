@@ -1978,6 +1978,210 @@
       "rota": "PATCH /empreendimentos/:id/materiais/:material/remover",
       "classe": "auxiliar_de_tela",
       "motivo": "Tira um material do empreendimento, pela tela."
+    },
+    "estudio_pecas_listar": {
+      "rota": "GET /estudio/pecas",
+      "descricao": "Lista até 200 peças de conteúdo do Estúdio (posts e artes para Instagram), da mais nova à mais antiga, com o imóvel e os arquivos de cada uma. Filtra por situação e por imóvel. Só leitura.",
+      "campos": {
+        "estado": {
+          "tipo": "texto",
+          "descricao": "rascunho, aprovada, agendada, publicando, publicada, rejeitada ou erro."
+        },
+        "imovel_id": {
+          "tipo": "inteiro",
+          "descricao": "Só as peças deste imóvel."
+        }
+      }
+    },
+    "estudio_peca_ler": {
+      "rota": "GET /estudio/pecas/:id",
+      "descricao": "Mostra uma peça do Estúdio: textos, arquivos, o imóvel, a marca e a checagem do que falta antes de aprovar. Só leitura. Peça de outra conta responde 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número da peça."
+        }
+      }
+    },
+    "pagina_ler": {
+      "rota": "GET /pagina",
+      "descricao": "Mostra a página pública do corretor como está salva; sem página gravada, devolve a sugestão inicial (com salva: false). É a visão que alimenta o editor. Só leitura.",
+      "campos": {}
+    },
+    "envios_listar": {
+      "rota": "GET /envios",
+      "descricao": "Lista até 100 envios que o corretor registrou para os clientes, do mais recente ao mais antigo. Filtra por cliente e por imóvel. Só leitura.",
+      "campos": {
+        "contato_id": {
+          "tipo": "inteiro",
+          "descricao": "Só os envios para este cliente."
+        },
+        "imovel_id": {
+          "tipo": "inteiro",
+          "descricao": "Só os envios deste imóvel."
+        }
+      }
+    },
+    "estudio_marca_ler": {
+      "rota": "GET /estudio/marca",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Marca: lê a marca do corretor para o formulário."
+    },
+    "estudio_marca_gravar": {
+      "rota": "PUT /estudio/marca",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Marca: grava a marca do corretor; ajuste raro que fica na tela."
+    },
+    "estudio_marca_republicar": {
+      "rota": "POST /estudio/marca/republicar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Botão da tela que republica a marca nas páginas e no portal."
+    },
+    "estudio_marca_arquivo_enviar": {
+      "rota": "POST /estudio/marca/arquivos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Envio de arquivos da marca: o arquivo sobe pela tela e a rota o anexa."
+    },
+    "estudio_marca_arquivo_remover": {
+      "rota": "PATCH /estudio/marca/arquivos/:id/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Tira um arquivo da marca, pela tela de Ajustes › Marca."
+    },
+    "estudio_pedido_criar": {
+      "rota": "POST /estudio/pedido",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Pedido de peças ao Estúdio (chamada de IA que consome crédito); o fluxo e a escolha do imóvel são da tela."
+    },
+    "estudio_pacote_criar": {
+      "rota": "POST /estudio/pacote",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Pacote de peças de um imóvel (chamada de IA que consome crédito); o fluxo é da tela."
+    },
+    "estudio_peca_editar": {
+      "rota": "PATCH /estudio/pecas/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Editor da peça: textos e ajustes que voltam a peça aprovada para rascunho; fica na tela de edição."
+    },
+    "estudio_peca_arquivos_gravar": {
+      "rota": "PUT /estudio/pecas/:id/arquivos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Substitui as artes da peça pelas enviadas e, se estava aprovada, rejeitada ou com erro, volta a peça para rascunho; o arquivo sobe pela tela do Estúdio."
+    },
+    "estudio_peca_aprovar": {
+      "rota": "POST /estudio/pecas/:id/aprovar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Aprovação da peça pelo corretor, depois da checagem na tela; aprovar é decisão que fica na tela."
+    },
+    "estudio_peca_rejeitar": {
+      "rota": "POST /estudio/pecas/:id/rejeitar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Rejeição da peça pelo corretor, na tela."
+    },
+    "estudio_peca_remover": {
+      "rota": "PATCH /estudio/pecas/:id/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Remove uma peça pela tela do Estúdio."
+    },
+    "estudio_peca_instrucao_ler": {
+      "rota": "GET /estudio/pecas/:id/instrucao",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Instrução (prompt) para fazer a arte da peça numa ferramenta externa, mostrada na tela do Estúdio."
+    },
+    "estudio_peca_publicar": {
+      "rota": "POST /estudio/pecas/:id/publicar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Publica a peça no Instagram: efeito externo que o corretor confirma na tela."
+    },
+    "estudio_peca_agendar": {
+      "rota": "POST /estudio/pecas/:id/agendar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Agenda a publicação no Instagram: efeito externo que o corretor confirma na tela."
+    },
+    "estudio_peca_cancelar_agendamento": {
+      "rota": "POST /estudio/pecas/:id/cancelar-agendamento",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Cancela o agendamento de uma peça, pela tela."
+    },
+    "estudio_peca_destravar": {
+      "rota": "POST /estudio/pecas/:id/destravar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Destrava uma peça presa em publicando; recuperação feita na tela."
+    },
+    "estudio_peca_publicada_fora": {
+      "rota": "POST /estudio/pecas/:id/publicada-fora",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Marca a peça como publicada por fora do app, pela tela."
+    },
+    "pagina_previa_ler": {
+      "rota": "GET /pagina/previa",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Prévia da Página no centro da tela, montada da página salva."
+    },
+    "pagina_gravar": {
+      "rota": "PUT /pagina",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Editor da Página: grava textos, endereço e blocos; a edição fica na tela."
+    },
+    "pagina_publicar": {
+      "rota": "POST /pagina/publicar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Publica a página do corretor na internet: efeito público que o corretor confirma na tela."
+    },
+    "pagina_atualizar": {
+      "rota": "POST /pagina/atualizar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Atualiza a página já publicada com o que foi salvo; confirmado na tela."
+    },
+    "pagina_despublicar": {
+      "rota": "POST /pagina/despublicar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Tira a página do ar, pela tela."
+    },
+    "pagina_sugerir_textos": {
+      "rota": "POST /pagina/sugerir-textos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Botão do editor que pede textos à IA; a tela mostra e o corretor aprova."
+    },
+    "conexoes_ler": {
+      "rota": "GET /conexoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Conexões: estado das conexões (Instagram) para a tela."
+    },
+    "conexao_instagram_iniciar": {
+      "rota": "POST /conexoes/instagram/iniciar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Início da conexão com o Instagram (OAuth): abre a janela de autorização da tela."
+    },
+    "conexao_instagram_retorno": {
+      "rota": "POST /conexoes/instagram/retorno",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Retorno do OAuth do Instagram, tratado pela tela."
+    },
+    "conexao_instagram_desconectar": {
+      "rota": "POST /conexoes/instagram/desconectar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Desconecta o Instagram, pela tela de Ajustes › Conexões."
+    },
+    "conexao_instagram_testar": {
+      "rota": "POST /conexoes/instagram/testar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Botão Testar conexão de Ajustes › Conexões."
+    },
+    "envio_registrar": {
+      "rota": "POST /envios",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Registra o envio de um imóvel, arquivo, mensagem, localização ou simulação ao cliente (por WhatsApp, e-mail ou presencial) depois que o corretor o manda, na tela; o app não envia nada sozinho."
+    },
+    "assistente_ia_ler": {
+      "rota": "GET /assistente/ia",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Estado do Assistente na coluna da esquerda (se a IA está disponível)."
+    },
+    "assistente_perguntar": {
+      "rota": "POST /assistente/perguntar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "A pergunta do Assistente do Corretor, que é a própria conversa da tela com a IA; o agente externo não a usa."
     }
   }
 }
