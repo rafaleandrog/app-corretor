@@ -1029,6 +1029,455 @@
       "rota": "POST /demo/semear",
       "classe": "auxiliar_de_tela",
       "motivo": "Carrega os dados de demonstração numa conta de teste, pelo botão da tela Início."
+    },
+    "contatos_listar": {
+      "rota": "GET /contatos",
+      "descricao": "Lista os clientes da conta, com a etapa do negócio aberto de cada um. Filtra por papel, temperatura, tempo sem contato e texto. Só leitura, paginada.",
+      "campos": {
+        "papel": {
+          "tipo": "texto",
+          "descricao": "Filtra pelo papel: comprador, proprietario, investidor, parceiro ou fornecedor."
+        },
+        "temperatura": {
+          "tipo": "texto",
+          "descricao": "Filtra por frio, morno ou quente."
+        },
+        "parado_dias": {
+          "tipo": "inteiro",
+          "descricao": "Só clientes sem contato há este número de dias ou mais."
+        },
+        "busca": {
+          "tipo": "texto",
+          "descricao": "Texto para achar por nome, telefone ou e-mail."
+        },
+        "pagina": {
+          "tipo": "inteiro",
+          "descricao": "Página da lista, a partir de 1."
+        }
+      }
+    },
+    "contato_criar": {
+      "rota": "POST /contatos",
+      "descricao": "Cadastra um cliente na conta do corretor. Exige nome e ao menos telefone ou e-mail. Recusa telefone repetido (409, com o nome de quem já tem) e dados inválidos (422).",
+      "campos": {
+        "nome": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Nome do cliente, até 200 caracteres."
+        },
+        "telefone": {
+          "tipo": "texto",
+          "descricao": "Telefone com DDD. Na criação, telefone repetido na conta é recusado (409)."
+        },
+        "email": {
+          "tipo": "texto",
+          "descricao": "E-mail do cliente."
+        },
+        "papeis": {
+          "tipo": "texto",
+          "descricao": "Papéis do contato separados por vírgula: comprador, proprietario, investidor, parceiro ou fornecedor. Na criação, omitido vale comprador."
+        },
+        "temperatura": {
+          "tipo": "texto",
+          "descricao": "Classificação manual: frio, morno ou quente. Vazio volta à classificação automática."
+        },
+        "observacoes": {
+          "tipo": "texto",
+          "descricao": "Anotações livres sobre o cliente."
+        },
+        "proximo_passo": {
+          "tipo": "texto",
+          "descricao": "O próximo passo do corretor com o cliente, até 300 caracteres."
+        },
+        "proximo_passo_em": {
+          "tipo": "datahora",
+          "descricao": "Quando fazer o próximo passo, em data e hora com fuso."
+        }
+      }
+    },
+    "contato_ler": {
+      "rota": "GET /contatos/:id",
+      "descricao": "Mostra um cliente por inteiro: dados, negócios, atividades, linha do tempo, consentimentos e classificação. Só leitura. Cliente de outra conta responde 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do cliente."
+        }
+      }
+    },
+    "contato_editar": {
+      "rota": "PATCH /contatos/:id",
+      "descricao": "Atualiza os dados de um cliente. Só os campos enviados mudam. Recusa telefone ou e-mail inválido (422) e cliente de outra conta (404).",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do cliente."
+        },
+        "nome": {
+          "tipo": "texto",
+          "descricao": "Nome do cliente, até 200 caracteres."
+        },
+        "telefone": {
+          "tipo": "texto",
+          "descricao": "Telefone com DDD. Na criação, telefone repetido na conta é recusado (409)."
+        },
+        "email": {
+          "tipo": "texto",
+          "descricao": "E-mail do cliente."
+        },
+        "papeis": {
+          "tipo": "texto",
+          "descricao": "Papéis do contato separados por vírgula: comprador, proprietario, investidor, parceiro ou fornecedor. Na criação, omitido vale comprador."
+        },
+        "temperatura": {
+          "tipo": "texto",
+          "descricao": "Classificação manual: frio, morno ou quente. Vazio volta à classificação automática."
+        },
+        "observacoes": {
+          "tipo": "texto",
+          "descricao": "Anotações livres sobre o cliente."
+        },
+        "proximo_passo": {
+          "tipo": "texto",
+          "descricao": "O próximo passo do corretor com o cliente, até 300 caracteres."
+        },
+        "proximo_passo_em": {
+          "tipo": "datahora",
+          "descricao": "Quando fazer o próximo passo, em data e hora com fuso."
+        }
+      }
+    },
+    "contato_remover": {
+      "rota": "PATCH /contatos/:id/remover",
+      "descricao": "Remove um cliente da lista (remoção lógica) e revoga o portal e as seleções dele. Recusa cliente com negócio em andamento (409) e cliente de outra conta (404).",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do cliente."
+        }
+      },
+      "destrutiva": true
+    },
+    "contato_nota_criar": {
+      "rota": "POST /contatos/:id/notas",
+      "descricao": "Escreve uma nota na linha do tempo do cliente e conta como contato recente. Recusa nota vazia ou com mais de 5.000 caracteres (422).",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do cliente."
+        },
+        "texto": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Texto da nota."
+        }
+      }
+    },
+    "negocio_criar": {
+      "rota": "POST /negocios",
+      "descricao": "Abre um negócio para um cliente na primeira etapa em andamento do funil. Sem título, usa Compra ou Venda com o nome do cliente. O negócio que já nasce na etapa Proposta pode acionar o Negociador.",
+      "campos": {
+        "contato_id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do cliente."
+        },
+        "pipeline": {
+          "tipo": "texto",
+          "descricao": "Funil: compra ou venda_captacao. Omitido vale compra."
+        },
+        "titulo": {
+          "tipo": "texto",
+          "descricao": "Título do negócio, até 200 caracteres."
+        },
+        "valor_estimado": {
+          "tipo": "decimal",
+          "descricao": "Valor estimado em reais."
+        },
+        "comissao": {
+          "tipo": "decimal",
+          "descricao": "Comissão em porcentagem, de 0 a 100."
+        },
+        "imovel_id": {
+          "tipo": "inteiro",
+          "descricao": "Número do imóvel do negócio."
+        }
+      }
+    },
+    "negocio_editar": {
+      "rota": "PATCH /negocios/:id",
+      "descricao": "Atualiza um negócio: título, valor, comissão, imóvel e, mudando a etapa_id, move o negócio no funil (perdida exige motivo_perda). Chegar à etapa Proposta pode acionar o Negociador.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do negócio."
+        },
+        "titulo": {
+          "tipo": "texto",
+          "descricao": "Novo título."
+        },
+        "valor_estimado": {
+          "tipo": "decimal",
+          "anulavel": true,
+          "descricao": "Valor estimado em reais."
+        },
+        "comissao": {
+          "tipo": "decimal",
+          "anulavel": true,
+          "descricao": "Comissão em porcentagem, de 0 a 100."
+        },
+        "imovel_id": {
+          "tipo": "inteiro",
+          "anulavel": true,
+          "descricao": "Número do imóvel; nulo desliga o imóvel."
+        },
+        "etapa_id": {
+          "tipo": "inteiro",
+          "descricao": "Etapa de destino, do mesmo funil do negócio."
+        },
+        "motivo_perda": {
+          "tipo": "texto",
+          "descricao": "Obrigatório ao mover para uma etapa perdida: preco, localizacao, financiamento, desistiu, comprou_com_outro, sem_resposta ou outro."
+        }
+      }
+    },
+    "negocio_remover": {
+      "rota": "PATCH /negocios/:id/remover",
+      "descricao": "Remove um negócio do funil (remoção lógica). Negócio de outra conta responde 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do negócio."
+        }
+      },
+      "destrutiva": true
+    },
+    "atividade_listar": {
+      "rota": "GET /atividades",
+      "descricao": "Lista as atividades da agenda do corretor (tarefas, ligações, visitas, retornos), por período, situação ou cliente, com o nome do cliente e o código do imóvel das visitas. Só leitura.",
+      "campos": {
+        "de": {
+          "tipo": "datahora",
+          "descricao": "Início do período."
+        },
+        "ate": {
+          "tipo": "datahora",
+          "descricao": "Fim do período, exclusivo."
+        },
+        "status": {
+          "tipo": "texto",
+          "descricao": "pendente, feita, cancelada ou nao_compareceu."
+        },
+        "contato_id": {
+          "tipo": "inteiro",
+          "descricao": "Só as atividades deste cliente."
+        }
+      }
+    },
+    "atividade_criar": {
+      "rota": "POST /atividades",
+      "descricao": "Agenda uma atividade (tarefa, ligação, mensagem, visita, reunião ou retorno). A visita com imóvel guarda o detalhe da visita e programa o lembrete. Não envia mensagem ao cliente.",
+      "campos": {
+        "titulo": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "O que é a atividade, até 200 caracteres."
+        },
+        "quando": {
+          "tipo": "datahora",
+          "obrigatorio": true,
+          "descricao": "Quando acontece, com fuso."
+        },
+        "tipo": {
+          "tipo": "texto",
+          "descricao": "tarefa, ligacao, mensagem, visita, reuniao ou retorno. Omitido vale tarefa."
+        },
+        "local": {
+          "tipo": "texto",
+          "descricao": "Onde acontece, até 300 caracteres."
+        },
+        "contato_id": {
+          "tipo": "inteiro",
+          "descricao": "Número do cliente."
+        },
+        "negocio_id": {
+          "tipo": "inteiro",
+          "descricao": "Número do negócio, que deve ser do mesmo cliente."
+        },
+        "imovel_id": {
+          "tipo": "inteiro",
+          "descricao": "Número do imóvel, só para visita."
+        }
+      }
+    },
+    "atividade_editar": {
+      "rota": "PATCH /atividades/:id",
+      "descricao": "Atualiza uma atividade: título, horário, local, situação (por exemplo feita ou cancelada) e o resultado. Só os campos enviados mudam.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número da atividade."
+        },
+        "titulo": {
+          "tipo": "texto",
+          "descricao": "Novo título."
+        },
+        "quando": {
+          "tipo": "datahora",
+          "descricao": "Novo horário, com fuso."
+        },
+        "local": {
+          "tipo": "texto",
+          "descricao": "Novo local."
+        },
+        "status": {
+          "tipo": "texto",
+          "descricao": "pendente, feita, cancelada ou nao_compareceu."
+        },
+        "resultado": {
+          "tipo": "texto",
+          "descricao": "O que resultou da atividade."
+        }
+      }
+    },
+    "atividade_remover": {
+      "rota": "PATCH /atividades/:id/remover",
+      "descricao": "Remove uma atividade da agenda (remoção lógica). Atividade de outra conta responde 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número da atividade."
+        }
+      },
+      "destrutiva": true
+    },
+    "funil_quadro_ler": {
+      "rota": "GET /funil/quadro",
+      "descricao": "Mostra o quadro do funil: as etapas com os negócios abertos de cada uma, para o funil de compra ou o de venda. Só leitura.",
+      "campos": {
+        "pipeline": {
+          "tipo": "texto",
+          "descricao": "compra ou venda_captacao. Omitido vale compra."
+        }
+      }
+    },
+    "contatos_exportar": {
+      "rota": "GET /contatos/exportar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Baixa a lista de clientes em arquivo; é o botão Exportar da tela Clientes."
+    },
+    "contatos_importar": {
+      "rota": "POST /contatos/importar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Importação de clientes em partes pela tela Clientes; o arquivo e o mapeamento de colunas são da tela."
+    },
+    "contato_consentimento_registrar": {
+      "rota": "POST /contatos/:id/consentimento",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Registro formal de consentimento (LGPD) feito na ficha do cliente; ato que fica com a tela."
+    },
+    "contato_consentimento_revogar": {
+      "rota": "POST /contatos/:id/consentimento/revogar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Revogação formal de consentimento (LGPD) feita na ficha do cliente; ato que fica com a tela."
+    },
+    "contato_portal_ler": {
+      "rota": "GET /contatos/:id/portal",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Alimenta o cartão do Portal do Cliente na ficha."
+    },
+    "contato_portal_criar": {
+      "rota": "POST /contatos/:id/portal",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Gera o link do portal do cliente pela ficha; o link só é entregue ao cliente pelo corretor, na tela."
+    },
+    "contato_portal_revogar": {
+      "rota": "PATCH /contatos/:id/portal/revogar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Revoga o link do portal na ficha do cliente."
+    },
+    "contato_tarefas_cliente_listar": {
+      "rota": "GET /contatos/:id/tarefas-cliente",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Lista as pendências do cliente no cartão do portal da ficha."
+    },
+    "contato_tarefa_cliente_criar": {
+      "rota": "POST /contatos/:id/tarefas-cliente",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Cria uma pendência para o cliente ver no portal, pelo cartão da ficha."
+    },
+    "tarefa_cliente_remover": {
+      "rota": "PATCH /tarefas-cliente/:id/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Remove uma pendência do portal do cliente, pelo cartão da ficha."
+    },
+    "contato_ia_ler": {
+      "rota": "GET /contatos/:id/ia",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Estado do botão de IA da ficha (se o recurso está disponível)."
+    },
+    "contato_resumo_gerar": {
+      "rota": "POST /contatos/:id/resumo",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Botão Resumir da ficha: chamada de IA da tela."
+    },
+    "contato_mensagem_sugerida_ler": {
+      "rota": "GET /contatos/:id/mensagem-sugerida",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Texto sugerido pela IA no Fazer agora da ficha; a tela mostra e o corretor decide."
+    },
+    "funil_etapas_ler": {
+      "rota": "GET /funil/etapas",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Funil: lê as etapas para o formulário."
+    },
+    "funil_etapas_gravar": {
+      "rota": "PUT /funil/etapas/:pipeline",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Funil: grava as etapas do funil; ajuste raro que fica na tela."
+    },
+    "funil_preparar": {
+      "rota": "POST /funil/preparar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Botão que prepara o funil e o playbook de uma conta nova, na tela."
+    },
+    "funil_playbook_ler": {
+      "rota": "GET /funil/playbook",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Funil: lê as abordagens do playbook."
+    },
+    "funil_playbook_gravar": {
+      "rota": "PUT /funil/playbook/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Funil: edita uma abordagem do playbook; ajuste raro que fica na tela."
+    },
+    "funil_playbook_criar": {
+      "rota": "POST /funil/playbook",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Funil: cria uma abordagem do playbook; ajuste raro que fica na tela."
+    },
+    "selecoes_listar": {
+      "rota": "GET /selecoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Lista as seleções de imóveis enviadas, na tela da ficha."
+    },
+    "selecao_criar": {
+      "rota": "POST /selecoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Monta a seleção de imóveis e gera o link público para o cliente; o envio é do corretor, na tela."
+    },
+    "selecao_revogar": {
+      "rota": "PATCH /selecoes/:id/revogar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Revoga o link de uma seleção na tela da ficha."
     }
   }
 }
