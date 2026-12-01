@@ -269,6 +269,22 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Proposta mínima:** (1) o `urbi-shell-page` ganhar um slot `rodape` que no celular (≤ 900 px) fica fixo no pé da janela, com a altura descontada da área do corpo (para a barra de atalhos de Hoje e para as ações de M3 e M8); ou, para a barra de atalhos, o `nav` do manifesto aceitar até quatro `atalhos_celular` que o shell desenhe no rodapé, com selo; (2) o `urbi-3-colunas` ganhar slots `esquerda-rodape`/`centro-rodape`/`direita-rodape` fixos no pé do painel visível também no celular, e uma prop para esconder as abas no celular quando a tela controla o `painel-ativo` (Novo imóvel e a negociação já abrem no painel certo); (3) no celular, o título da página e o `actions` na mesma faixa do cabeçalho do shell, como na referência (o Criar some do título quando a barra de atalhos o traz).
 
+## 33. `maximo` do `varrerTudo` com `distinto`: conta linhas brutas ou devolvidas? (#246, #249, #253)
+
+**Por quê:** o `banco-de-dados.md` do SDK (verificado na 100.0.0 e relido na 107.0.0) diz que o `maximo` é o "teto de segurança em linhas" e que, estourado, o verbo lança ("`maximo` lança, não corta"), mas não diz se, com `distinto`, o teto conta as linhas brutas do recorte ou só as devolvidas (uma por chave). A dúvida importa porque o Funil, o Hoje e a lista de Clientes leem o último sinal, a última proposta e a etapa do negócio aberto por chave, e a conta cresce com o histórico.
+
+**Até lá:** `SEM_TETO_DISTINTO = Number.MAX_SAFE_INTEGER` em `backend/funil.ts` e em `backend/crm.ts`: o teto não pode cortar nada nem lançar em conta grande, e o volume que fica em memória é uma linha por chave, limitado pela leitura das chaves (contatos do quadro ≤ 5000; negociações ≤ 50 e ≤ 20). O comentário no código já não atribui ao SDK o que ele não diz (#253).
+
+**Proposta mínima:** o `banco-de-dados.md` dizer, na seção do `varrerTudo` e do `distinto`, qual das duas contagens o `maximo` usa (e, se for a das linhas brutas, oferecer um teto sobre as devolvidas).
+
+## 34. `X-Conta` malformado: 400 em vez de 403 (#35, item 5)
+
+**Por quê:** `X-Conta: abc` (valor que nem é número) responde `403 CONTA_INVALIDA`, o mesmo código de uma conta bem formada mas fora da pertença do usuário (`contas.md` do SDK, tabela de erros). Para o cliente, o erro de formato e o de permissão ficam iguais. Prioridade baixa: nenhuma tela do app manda valor malformado.
+
+**Até lá:** nada a fazer no app; `testes/conta-ativa.test.ts` e os testes `troca-de-conta-*` cobrem o seletor de conta.
+
+**Proposta mínima:** `400` com um código próprio (por exemplo `CONTA_MALFORMADA`) para o cabeçalho que não é um inteiro positivo, e `403 CONTA_INVALIDA` só para a conta que o usuário não tem.
+
 ## Se o shell não puder atender 1 e 2 a tempo
 
 Usar um parceiro de soluções da Meta já aprovado (caminho B da spec 9.0) como ponte: ele recebe da Meta e reenvia por `POST` simples para o `wh` do app, sem desafio e com autenticação própria. Custo e dependência a decidir com o dono.
