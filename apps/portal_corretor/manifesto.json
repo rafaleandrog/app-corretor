@@ -2182,6 +2182,141 @@
       "rota": "POST /assistente/perguntar",
       "classe": "auxiliar_de_tela",
       "motivo": "A pergunta do Assistente do Corretor, que é a própria conversa da tela com a IA; o agente externo não a usa."
+    },
+    "negociador_config_ler": {
+      "rota": "GET /negociador/config",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Negociador: lê a configuração do Negociador. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_config_gravar": {
+      "rota": "PUT /negociador/config",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Negociador: grava a configuração (modo, limites e autonomia). Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_numeros_ler": {
+      "rota": "GET /negociador/numeros",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Números do Negociador na tela de Ajustes. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_objecoes_ler": {
+      "rota": "GET /negociador/objecoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Negociador: lê o catálogo de objeções. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_objecoes_gravar": {
+      "rota": "PUT /negociador/objecoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Negociador: grava o catálogo de objeções. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_ia_ler": {
+      "rota": "GET /negociador/ia",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Estado da IA do Negociador na tela. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_teste_executar": {
+      "rota": "POST /negociador/teste",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Botão Testar do Negociador, com cliente simulado, na tela. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_convites_listar": {
+      "rota": "GET /negociador/convites",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Lista os convites de negociador humano, na tela de Ajustes. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_convite_criar": {
+      "rota": "POST /negociador/convites",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Convida um negociador humano, pela tela de Ajustes. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_convite_revogar": {
+      "rota": "POST /negociador/convites/:id/revogar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Revoga o convite de um negociador humano, pela tela. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_negociadores_listar": {
+      "rota": "GET /negociador/negociadores",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Lista os negociadores humanos da conta, na tela. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_atribuicoes_listar": {
+      "rota": "GET /negociador/atribuicoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Lista quem negocia o quê, na tela de Ajustes. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_atribuicao_criar": {
+      "rota": "POST /negociador/atribuicoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Atribui uma negociação a um negociador humano, pela tela. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociador_atribuicao_editar": {
+      "rota": "PATCH /negociador/atribuicoes/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Encerra a atribuição de um negociador humano (só aceita ativa false), pela tela. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociacoes_listar": {
+      "rota": "GET /negociacoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Lista de negociações da tela Clientes › Negociações, com preço pedido e estado. O detalhe da negociação e o mandato trazem recuo, alvo e BATNA, que não saem da tela."
+    },
+    "negociacao_criar": {
+      "rota": "POST /negociacoes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Abre a negociação de um negócio, pelo fluxo da tela. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociacao_ler": {
+      "rota": "GET /negociacoes/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Detalhe da negociação (P15): devolve o mandato vigente, as propostas e a sugestão do Negociador. O detalhe da negociação e o mandato trazem recuo, alvo e BATNA, que não saem da tela."
+    },
+    "negociacao_editar": {
+      "rota": "PATCH /negociacoes/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Atualiza a negociação (por exemplo encerrar) pela tela. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociacao_mandato_ler": {
+      "rota": "GET /negociacoes/:id/mandato",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Lê o mandato completo (recuo, alvo e BATNA do vendedor) para a tela do corretor e do negociador atribuído. Sigilo: nunca sai da tela."
+    },
+    "negociacao_mandato_gravar": {
+      "rota": "PUT /negociacoes/:id/mandato",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Grava o mandato (recuo, alvo e BATNA), só pela tela do corretor. Sigilo: nunca sai da tela."
+    },
+    "negociacao_propostas_listar": {
+      "rota": "GET /negociacoes/:id/propostas",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Lista as propostas e a escada de contrapropostas da negociação, na tela. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociacao_proposta_criar": {
+      "rota": "POST /negociacoes/:id/propostas",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Registra proposta ou contraproposta pela tela; piso, passo, rodadas e validade são conferidos no envio e na resposta do vendedor registrada pelo negociador humano. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociacao_sugestao_pedir": {
+      "rota": "POST /negociacoes/:id/sugestao",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Pede ao Negociador uma sugestão de contraproposta; com autonomia faz_sozinho ela pode seguir ao cliente pelo portal. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociacao_decisao_registrar": {
+      "rota": "POST /negociacoes/:id/decisao",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Decisão sobre a sugestão do Negociador (aceitar, editar, recusar), pela tela; o aceite final e a decisão do proprietário são só do corretor. Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociacao_assumir": {
+      "rota": "POST /negociacoes/:id/assumir",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Assume a negociação do Negociador, pela tela (corretor ou negociador humano atribuído). Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "negociacao_devolver": {
+      "rota": "POST /negociacoes/:id/devolver",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Devolve a negociação ao Negociador, pela tela (corretor ou negociador humano atribuído). Negociação é decisão do corretor na tela; não é ferramenta de agente."
+    },
+    "proposta_editar": {
+      "rota": "PATCH /propostas/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Atualiza o estado de uma proposta pela tela da negociação; aceitar a proposta fecha a negociação como ganha. Negociação é decisão do corretor na tela; não é ferramenta de agente."
     }
   }
 }

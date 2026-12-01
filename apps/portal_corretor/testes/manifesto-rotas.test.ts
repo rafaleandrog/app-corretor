@@ -9,7 +9,7 @@ import { rotas } from '../backend/rotas';
 // está declarada, salvo os grupos que ainda esperam a vez (`PENDENTES`). Cada fatia da #258 tira os grupos dela
 // da lista; a última a deixa vazia, e a partir daí uma rota nova sem declaração derruba o teste.
 const PENDENTES = [
-  '/negociador', '/negociacoes', '/conversas', '/autorizacoes', '/propostas',
+  '/conversas', '/autorizacoes',
 ];
 
 type Camada = {
