@@ -1499,6 +1499,485 @@
       "rota": "PATCH /selecoes/:id/revogar",
       "classe": "auxiliar_de_tela",
       "motivo": "Revoga o link de uma seleção na tela da ficha."
+    },
+    "imoveis_listar": {
+      "rota": "GET /imoveis",
+      "descricao": "Lista os imóveis da conta, do mais recente ao mais antigo, com um resumo e a capa de cada um. Filtra por situação, empreendimento, texto e se está na página. Só leitura, paginada.",
+      "campos": {
+        "situacao": {
+          "tipo": "texto",
+          "descricao": "rascunho, captacao, ativo, reservado, vendido, suspenso ou encerrado."
+        },
+        "empreendimento_id": {
+          "tipo": "inteiro",
+          "descricao": "Só os imóveis deste empreendimento."
+        },
+        "publicado_pagina": {
+          "tipo": "booleano",
+          "descricao": "true só os da página do corretor; false só os privados."
+        },
+        "busca": {
+          "tipo": "texto",
+          "descricao": "Texto para achar por código, título, bairro ou cidade."
+        },
+        "pagina": {
+          "tipo": "inteiro",
+          "descricao": "Página da lista, a partir de 1."
+        }
+      }
+    },
+    "imovel_criar": {
+      "rota": "POST /imoveis",
+      "descricao": "Cadastra um imóvel como rascunho: ele nasce fora da página e sem anunciar. Exige tipo e cidade, salvo no rascunho vazio. Recusa dados inválidos (422) e código repetido (409). Anunciar pede autorização de venda assinada, no passo seguinte.",
+      "campos": {
+        "rascunho": {
+          "tipo": "booleano",
+          "descricao": "true cria um rascunho vazio (a tela Novo imóvel começa pelas fotos): tipo e cidade deixam de ser obrigatórios. O tipo do rascunho nasce como outro."
+        },
+        "tipo": {
+          "tipo": "texto",
+          "descricao": "casa, apartamento, lote, sala, loja, galpao, rural ou outro. Obrigatório, exceto no rascunho."
+        },
+        "cidade": {
+          "tipo": "texto",
+          "descricao": "Cidade do imóvel. Obrigatória, exceto no rascunho."
+        },
+        "codigo": {
+          "tipo": "texto",
+          "descricao": "Código próprio (letras, números e hífen, até 20). Omitido, gera o próximo IM-nnnn; código repetido é recusado (409)."
+        },
+        "titulo": {
+          "tipo": "texto",
+          "descricao": "Título do anúncio, até 120 caracteres."
+        },
+        "finalidade": {
+          "tipo": "texto",
+          "descricao": "venda ou venda_e_locacao. Omitido na criação vale venda."
+        },
+        "preco": {
+          "tipo": "decimal",
+          "descricao": "Preço em reais."
+        },
+        "condominio": {
+          "tipo": "decimal",
+          "descricao": "Condomínio em reais."
+        },
+        "iptu_anual": {
+          "tipo": "decimal",
+          "descricao": "IPTU anual em reais."
+        },
+        "area_util_m2": {
+          "tipo": "decimal",
+          "descricao": "Área útil em m²."
+        },
+        "area_total_m2": {
+          "tipo": "decimal",
+          "descricao": "Área total em m²."
+        },
+        "quartos": {
+          "tipo": "inteiro",
+          "descricao": "Quantidade de quartos, de 0 a 99."
+        },
+        "suites": {
+          "tipo": "inteiro",
+          "descricao": "Quantidade de suites, de 0 a 99."
+        },
+        "banheiros": {
+          "tipo": "inteiro",
+          "descricao": "Quantidade de banheiros, de 0 a 99."
+        },
+        "vagas": {
+          "tipo": "inteiro",
+          "descricao": "Quantidade de vagas, de 0 a 99."
+        },
+        "bairro": {
+          "tipo": "texto",
+          "descricao": "Bairro."
+        },
+        "uf": {
+          "tipo": "texto",
+          "descricao": "Sigla do estado, duas letras."
+        },
+        "endereco": {
+          "tipo": "objeto",
+          "descricao": "Endereço completo do imóvel. Só o que vier preenchido é gravado.",
+          "campos": {
+            "logradouro": {
+              "tipo": "texto",
+              "descricao": "Rua ou avenida."
+            },
+            "numero": {
+              "tipo": "texto",
+              "descricao": "Número."
+            },
+            "complemento": {
+              "tipo": "texto",
+              "descricao": "Complemento."
+            },
+            "cep": {
+              "tipo": "texto",
+              "descricao": "CEP."
+            }
+          }
+        },
+        "endereco_publico": {
+          "tipo": "texto",
+          "descricao": "O quanto do endereço aparece no anúncio: completo, bairro ou regiao."
+        },
+        "descricao": {
+          "tipo": "texto",
+          "descricao": "Texto do anúncio, até 8.000 caracteres."
+        },
+        "caracteristicas": {
+          "tipo": "texto",
+          "descricao": "Características separadas por vírgula."
+        }
+      }
+    },
+    "imovel_ler": {
+      "rota": "GET /imoveis/:id",
+      "descricao": "Mostra um imóvel por inteiro: dados, mídias, visitas e negócios ligados. Só leitura. Imóvel de outra conta responde 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do imóvel."
+        }
+      }
+    },
+    "imovel_editar": {
+      "rota": "PATCH /imoveis/:id",
+      "descricao": "Atualiza um imóvel. Só os campos enviados mudam. Anunciar (situação ativo ou reservado) exige autorização de venda assinada e dentro da vigência (409 SEM_AUTORIZACAO). Esta ferramenta não oferece o campo de publicar na página, que é da tela; editar um imóvel que já está na página atualiza o que o visitante vê.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do imóvel."
+        },
+        "tipo": {
+          "tipo": "texto",
+          "descricao": "casa, apartamento, lote, sala, loja, galpao, rural ou outro."
+        },
+        "cidade": {
+          "tipo": "texto",
+          "descricao": "Cidade do imóvel."
+        },
+        "codigo": {
+          "tipo": "texto",
+          "descricao": "Código próprio (letras, números e hífen, até 20). Código repetido é recusado (409)."
+        },
+        "titulo": {
+          "tipo": "texto",
+          "descricao": "Título do anúncio, até 120 caracteres."
+        },
+        "finalidade": {
+          "tipo": "texto",
+          "descricao": "venda ou venda_e_locacao."
+        },
+        "preco": {
+          "tipo": "decimal",
+          "descricao": "Preço em reais."
+        },
+        "condominio": {
+          "tipo": "decimal",
+          "descricao": "Condomínio em reais."
+        },
+        "iptu_anual": {
+          "tipo": "decimal",
+          "descricao": "IPTU anual em reais."
+        },
+        "area_util_m2": {
+          "tipo": "decimal",
+          "descricao": "Área útil em m²."
+        },
+        "area_total_m2": {
+          "tipo": "decimal",
+          "descricao": "Área total em m²."
+        },
+        "quartos": {
+          "tipo": "inteiro",
+          "descricao": "Quantidade de quartos, de 0 a 99."
+        },
+        "suites": {
+          "tipo": "inteiro",
+          "descricao": "Quantidade de suites, de 0 a 99."
+        },
+        "banheiros": {
+          "tipo": "inteiro",
+          "descricao": "Quantidade de banheiros, de 0 a 99."
+        },
+        "vagas": {
+          "tipo": "inteiro",
+          "descricao": "Quantidade de vagas, de 0 a 99."
+        },
+        "bairro": {
+          "tipo": "texto",
+          "descricao": "Bairro."
+        },
+        "uf": {
+          "tipo": "texto",
+          "descricao": "Sigla do estado, duas letras."
+        },
+        "endereco": {
+          "tipo": "objeto",
+          "descricao": "Endereço completo do imóvel. Só o que vier preenchido é gravado.",
+          "campos": {
+            "logradouro": {
+              "tipo": "texto",
+              "descricao": "Rua ou avenida."
+            },
+            "numero": {
+              "tipo": "texto",
+              "descricao": "Número."
+            },
+            "complemento": {
+              "tipo": "texto",
+              "descricao": "Complemento."
+            },
+            "cep": {
+              "tipo": "texto",
+              "descricao": "CEP."
+            }
+          }
+        },
+        "endereco_publico": {
+          "tipo": "texto",
+          "descricao": "O quanto do endereço aparece no anúncio: completo, bairro ou regiao."
+        },
+        "descricao": {
+          "tipo": "texto",
+          "descricao": "Texto do anúncio, até 8.000 caracteres."
+        },
+        "caracteristicas": {
+          "tipo": "texto",
+          "descricao": "Características separadas por vírgula."
+        },
+        "situacao": {
+          "tipo": "texto",
+          "descricao": "rascunho, captacao, ativo, reservado, vendido, suspenso ou encerrado. Ativo e reservado exigem autorização de venda assinada e vigente (409)."
+        },
+        "empreendimento_id": {
+          "tipo": "inteiro",
+          "anulavel": true,
+          "descricao": "Número do empreendimento; nulo tira o imóvel dele."
+        },
+        "proprietario_id": {
+          "tipo": "inteiro",
+          "anulavel": true,
+          "descricao": "Número do cliente que é o proprietário; nulo tira o proprietário. O cliente ganha o papel de proprietário."
+        }
+      }
+    },
+    "imovel_remover": {
+      "rota": "PATCH /imoveis/:id/remover",
+      "descricao": "Remove um imóvel (remoção lógica). Imóvel de outra conta responde 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do imóvel."
+        }
+      },
+      "destrutiva": true
+    },
+    "empreendimentos_listar": {
+      "rota": "GET /empreendimentos",
+      "descricao": "Lista os empreendimentos da conta (loteamentos e prédios). Só leitura.",
+      "campos": {
+        "busca": {
+          "tipo": "texto",
+          "descricao": "Texto para achar por nome, construtora, cidade ou região."
+        }
+      }
+    },
+    "empreendimento_ler": {
+      "rota": "GET /empreendimentos/:id",
+      "descricao": "Mostra um empreendimento com os imóveis e os materiais dele. Só leitura. De outra conta, responde 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do empreendimento."
+        }
+      }
+    },
+    "empreendimento_criar": {
+      "rota": "POST /empreendimentos",
+      "descricao": "Cadastra um empreendimento (loteamento, vertical ou horizontal). Exige o nome. Recusa nome repetido (409) e faixa de preço invertida quando mínimo e máximo vêm juntos (422).",
+      "campos": {
+        "nome": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Nome do empreendimento, até 120 caracteres. Nome repetido é recusado (409)."
+        },
+        "tipo": {
+          "tipo": "texto",
+          "descricao": "loteamento, vertical ou horizontal. Omitido vale vertical."
+        },
+        "fase": {
+          "tipo": "texto",
+          "descricao": "Fase: lancamento, obras ou pronto. Omitido vale lancamento."
+        },
+        "construtora": {
+          "tipo": "texto",
+          "descricao": "Construtora ou incorporadora."
+        },
+        "cidade": {
+          "tipo": "texto",
+          "descricao": "Cidade."
+        },
+        "regiao": {
+          "tipo": "texto",
+          "descricao": "Região ou bairro."
+        },
+        "endereco": {
+          "tipo": "texto",
+          "descricao": "Endereço, até 300 caracteres."
+        },
+        "descricao": {
+          "tipo": "texto",
+          "descricao": "Descrição livre."
+        },
+        "tipologias": {
+          "tipo": "texto",
+          "descricao": "Tipologias disponíveis em texto livre."
+        },
+        "preco_min": {
+          "tipo": "decimal",
+          "descricao": "Preço mínimo em reais."
+        },
+        "preco_max": {
+          "tipo": "decimal",
+          "descricao": "Preço máximo em reais. Se vier junto com o mínimo, não pode ser menor que ele."
+        }
+      }
+    },
+    "empreendimento_editar": {
+      "rota": "PATCH /empreendimentos/:id",
+      "descricao": "Atualiza um empreendimento. Só os campos enviados mudam. Recusa nome repetido (409) e, se mínimo e máximo vierem juntos, máximo menor que o mínimo (422).",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do empreendimento."
+        },
+        "nome": {
+          "tipo": "texto",
+          "descricao": "Nome do empreendimento, até 120 caracteres. Nome repetido é recusado (409)."
+        },
+        "tipo": {
+          "tipo": "texto",
+          "descricao": "loteamento, vertical ou horizontal."
+        },
+        "fase": {
+          "tipo": "texto",
+          "descricao": "Fase: lancamento, obras ou pronto."
+        },
+        "construtora": {
+          "tipo": "texto",
+          "descricao": "Construtora ou incorporadora."
+        },
+        "cidade": {
+          "tipo": "texto",
+          "descricao": "Cidade."
+        },
+        "regiao": {
+          "tipo": "texto",
+          "descricao": "Região ou bairro."
+        },
+        "endereco": {
+          "tipo": "texto",
+          "descricao": "Endereço, até 300 caracteres."
+        },
+        "descricao": {
+          "tipo": "texto",
+          "descricao": "Descrição livre."
+        },
+        "tipologias": {
+          "tipo": "texto",
+          "descricao": "Tipologias disponíveis em texto livre."
+        },
+        "preco_min": {
+          "tipo": "decimal",
+          "descricao": "Preço mínimo em reais."
+        },
+        "preco_max": {
+          "tipo": "decimal",
+          "descricao": "Preço máximo em reais. Se vier junto com o mínimo, não pode ser menor que ele."
+        }
+      }
+    },
+    "empreendimento_remover": {
+      "rota": "PATCH /empreendimentos/:id/remover",
+      "descricao": "Remove um empreendimento (remoção lógica). Recusa se ainda há imóveis ligados a ele (409 EM_USO). De outra conta, responde 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do empreendimento."
+        }
+      },
+      "destrutiva": true
+    },
+    "imoveis_ia_ler": {
+      "rota": "GET /imoveis/ia",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Estado dos botões de IA do cadastro de imóvel."
+    },
+    "imoveis_ia_gerar": {
+      "rota": "POST /imoveis/ia",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Cadastro de imóvel assistido por IA no Novo imóvel (lê as fotos e o ditado); o fluxo é da tela."
+    },
+    "imovel_contexto_ler": {
+      "rota": "GET /imoveis/:id/contexto",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Contexto do imóvel montado para as telas que o usam; só leitura."
+    },
+    "imovel_midia_enviar": {
+      "rota": "POST /imoveis/:id/midias",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Envio de foto, vídeo ou planta: o arquivo sobe pela tela (upload) e a rota só o anexa."
+    },
+    "imovel_midia_ordem_gravar": {
+      "rota": "PUT /imoveis/:id/midias/ordem",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Reordenação das fotos da galeria, pela tela."
+    },
+    "imovel_midia_ordem_sugerir": {
+      "rota": "POST /imoveis/:id/midias/ordem-sugerida",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Botão da galeria que sugere uma ordem para as fotos (regra do app, sem IA); a tela mostra e o corretor decide."
+    },
+    "imovel_midia_editar": {
+      "rota": "PATCH /imoveis/:id/midias/:midia",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Legenda, tipo e se a mídia é pública, na galeria da tela."
+    },
+    "imovel_midia_remover": {
+      "rota": "PATCH /imoveis/:id/midias/:midia/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Tira uma mídia da galeria, pela tela."
+    },
+    "imovel_midia_analisar": {
+      "rota": "POST /imoveis/:id/midias/:midia/analisar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Análise de uma foto por IA, no cadastro por fotos da tela."
+    },
+    "imovel_descricao_gerar": {
+      "rota": "POST /imoveis/:id/descricao",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Botão que pede à IA o texto do anúncio; a tela mostra e o corretor aprova."
+    },
+    "empreendimento_material_enviar": {
+      "rota": "POST /empreendimentos/:id/materiais",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Envio de material (tabela, folder) do empreendimento: o arquivo sobe pela tela e a rota o anexa."
+    },
+    "empreendimento_material_remover": {
+      "rota": "PATCH /empreendimentos/:id/materiais/:material/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Tira um material do empreendimento, pela tela."
     }
   }
 }
