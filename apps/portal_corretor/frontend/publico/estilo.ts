@@ -125,13 +125,17 @@ export const estiloTemas = css`
   :host([tema="vitrine"]) header.topo .foto-corretor, :host([tema="vitrine"]) header.topo .iniciais { width: 36px; height: 36px; margin: 0; flex: none; border: 0; font-size: 13px; }
   :host([tema="vitrine"]) header.topo h1 { flex: 1; min-width: 0; margin: 0; font-size: 16px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :host([tema="vitrine"]) header.topo .botao { min-height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 700; flex: none; }
-  :host([tema="vitrine"]) .grade { grid-template-columns: 1fr; }
+  /* Colunas pela largura da grade, não pela janela (a prévia do editor é uma caixa de 300 px numa janela larga).
+     O mínimo de 320 px é limitado a 100% da grade (min(320px, 100%)): numa grade mais estreita (a prévia do Celular
+     tem 268 px, uma janela de 320 px tem 288 px) a trilha encolhe até a grade e o cartão não passa da borda.
+     Com gap de 16 px, duas colunas cabem a partir de 656 px de grade e três só a partir de 992 px; a grade tem no
+     máximo 928 px (960 do .conteudo menos 32 de padding), então a Vitrine fica em 1 coluna até 655 px e em 2 daí em diante. */
+  :host([tema="vitrine"]) .grade { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
   :host([tema="vitrine"]) .cartao .ver { display: flex; gap: 12px; align-items: flex-start; padding: 10px 10px 0; }
   :host([tema="vitrine"]) .cartao .foto { flex: none; width: 120px; }
   :host([tema="vitrine"]) .cartao img, :host([tema="vitrine"]) .cartao .sem-foto { width: 120px; height: 90px; border-radius: 8px; }
   :host([tema="vitrine"]) .cartao .corpo { flex: 1; min-width: 0; padding: 0; }
   @media (min-width: 720px) {
-    :host([tema="vitrine"]) .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     :host([tema="moderno"]) header.topo h1 { font-size: 32px; line-height: 38px; }
     :host([tema="minimalista"]) header.topo h1 { font-size: 32px; line-height: 38px; }
     :host([tema="vitrine"]) header.topo h1 { font-size: 16px; line-height: 20px; }
