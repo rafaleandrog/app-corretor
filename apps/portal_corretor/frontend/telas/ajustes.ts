@@ -38,7 +38,7 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
   },
   funil: {
     titulo: 'Funil e abordagens',
-    texto: 'As etapas do seu funil e a abordagem sugerida para cada etapa e temperatura. É daqui que saem a fila do dia e a mensagem sugerida na ficha do cliente.',
+    texto: 'As etapas do seu funil, as regras prontas e a abordagem sugerida para cada etapa e temperatura. É daqui que saem a fila do dia e a mensagem sugerida na ficha do cliente. Regras prontas criam tarefas e avisos no Hoje. Nada é enviado ao cliente sozinho. “Sem resposta” e “Proposta que vence” rodam uma vez por dia; as outras reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta.',
   },
   atendimento: {
     titulo: 'Horário de atendimento',

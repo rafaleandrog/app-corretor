@@ -504,6 +504,16 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
     assert.ok(banco.linhas('autorizacoes_venda').find((a) => a.id === avisar.id)!.aviso_vencimento_em, 'marcada depois de avisar');
     const r2 = await rotinas.avisar_autorizacoes_vencendo(ctx);
     assert.equal(r2.resultado.resumo, '0 autorização(ões) avisada(s)', 'de novo não avisa');
+    // proposta_vencendo (#284): a rotina das regras prontas avisa a proposta cuja validade vence amanhã, uma vez só.
+    const vence = await banco.dados(100).criar('propostas', {
+      negociacao_id: n3, rodada: 9, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 140_000_000, canal: 'registro', estado: 'registrada',
+      validade_ate: new Date(Date.now() + 12 * 3600e3).toISOString(),
+    });
+    const antesRegras = bus.emitidos.length;
+    const r3 = await rotinas.regras_diarias(ctx);
+    assert.equal(r3.ok, true, JSON.stringify(r3));
+    const vencendo = bus.emitidos.slice(antesRegras).filter((e) => e.tipo === 'proposta_vencendo');
+    assert.deepEqual(vencendo.map((e) => [e.payload.proposta_id, e.conta]), [[vence.id, 100]], 'um aviso, na conta da proposta');
   });
 
   // Pelo portal (webhook → listener): nova oferta, o motor responde sozinho (proposta_recebida e

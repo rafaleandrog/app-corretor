@@ -21,6 +21,7 @@ import { negociadorRotas } from './negociador';
 import { negociadorHumanoRotas } from './negociador-humano';
 import { buscaRotas } from './busca';
 import { conversasRotas } from './conversas';
+import { automacaoRotas, regrasDiarias } from './automacao';
 import { escopoDeConta } from './escopo';
 import { semByteNulo } from './acesso';
 
@@ -33,6 +34,8 @@ export const rotinas = {
   reclassificar_contatos: reclassificarContatos,
   renovar_tokens_instagram: renovarTokensInstagram,
   avisar_autorizacoes_vencendo: avisarAutorizacoesVencendo,
+  // Regras prontas "Sem resposta" e "Proposta que vence" (#284): uma vez por dia.
+  regras_diarias: regrasDiarias,
 };
 
 export const rotas: Router = Router();
@@ -71,3 +74,4 @@ rotas.use(negociadorRotas);
 rotas.use(negociadorHumanoRotas);
 rotas.use(buscaRotas);
 rotas.use(conversasRotas);
+rotas.use(automacaoRotas);

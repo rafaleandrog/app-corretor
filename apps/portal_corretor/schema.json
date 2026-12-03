@@ -158,6 +158,37 @@
         }
       }
     },
+    "regras_automacao": {
+      "segregada_por_conta": true,
+      "acesso_externo": "restrito",
+      "colunas": {
+        "chave": {
+          "tipo": "texto",
+          "limite": 30,
+          "obrigatorio": true,
+          "opcoes": [
+            "lead_novo",
+            "sem_resposta",
+            "visita_lembrete",
+            "proposta_vencendo",
+            "pos_venda"
+          ],
+          "unico": true
+        },
+        "ativa": {
+          "tipo": "booleano",
+          "obrigatorio": true,
+          "padrao": true
+        },
+        "dias": {
+          "tipo": "inteiro",
+          "intervalo": {
+            "min": 0,
+            "max": 168
+          }
+        }
+      }
+    },
     "origens": {
       "segregada_por_conta": true,
       "acesso_externo": "restrito",
@@ -1212,6 +1243,21 @@
         },
         "lembrete_enviado_para": {
           "tipo": "datahora"
+        },
+        "regra_chave": {
+          "tipo": "texto",
+          "limite": 30,
+          "opcoes": [
+            "lead_novo",
+            "sem_resposta",
+            "visita_lembrete",
+            "proposta_vencendo",
+            "pos_venda"
+          ]
+        },
+        "regra_alvo": {
+          "tipo": "texto",
+          "limite": 80
         }
       },
       "indices": [
@@ -1221,6 +1267,12 @@
         ],
         [
           "contato_id"
+        ]
+      ],
+      "unicos": [
+        [
+          "regra_chave",
+          "regra_alvo"
         ]
       ]
     },
