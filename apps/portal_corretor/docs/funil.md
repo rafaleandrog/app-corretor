@@ -35,8 +35,8 @@ o padrão:
   "quente sem resposta" (o cartão sai sem chip e com o texto "Sem contato há mais de um dia"), o
   Assistente do dia e a coluna Temperatura da exportação em planilha.
 - O lead que chega pela página (`lead.recebido`) sai como "Conversou hoje, sem visita marcada", não
-  como "Novo, sem conversa registrada": ele pediu contato e o app já registra isso na linha do tempo e
-  cria a tarefa de retorno.
+  como "Novo, sem conversa registrada": ele pediu contato e o app já registra isso na linha do tempo;
+  a tarefa de retorno só nasce com a regra pronta **Lead novo** ligada (ligada por padrão; ver [Regras prontas](#regras-prontas)).
 - Para decidir "sem conversa registrada", a reclassificação de um contato ainda sem nenhum registro
   consulta tarefas feitas, mensagens e linha do tempo (três leituras); contato que já tem registro
   não paga isso.
@@ -166,8 +166,8 @@ Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **
   novo, é outro período de silêncio e outra tarefa.
 - **Desligar** uma regra mostra "Desligada. Nada novo será criado; o que já foi criado continua no Hoje."
 - "Sem resposta" e "Proposta que vence" rodam **uma vez por dia**, no horário que o administrador da
-  instância escolheu para as rotinas do app (rotina "Regras prontas do dia"). Por dia, cada conta recebe no
-  máximo 200 tarefas dessas regras; o que passar entra na manhã seguinte.
+  instância escolheu para as rotinas do app (rotina "Regras prontas do dia"). Em cada execução, cada conta recebe no
+  máximo 200 tarefas novas entre as duas (o teto é somado, não por regra); o que passar fica para a execução seguinte, e só entra se ainda for elegível: o contato segue sem conversa e a proposta segue dentro do prazo. Proposta com validade já vencida não entra. Se o teto estourar de novo, espera mais um dia.
 - A validade da proposta é a que o app grava: a da contraproposta enviada (pelo pedido ou, sem ele, a do
   mandato) e a que vier no registro (`validade_ate`, opcional). O formulário de registrar a oferta do
   cliente ainda não tem o campo "vale até".
