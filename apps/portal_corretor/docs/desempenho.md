@@ -193,9 +193,10 @@ devolvido sem medida aparece com o motivo, e com tudo medido ele vem vazio (`{}`
 |---|---|---|
 | `leads_novos` | `sem_negocios_de_compra` | A conta não tem nenhum negócio de compra (o cartão mostra a frase, não o 0). |
 | `tempo_primeiro_contato_min` | `sem_lead_com_contato` | Nenhum lead do período teve contato registrado. |
+| `tempo_primeiro_contato_min` | `leitura_parcial` | Nenhum contato apareceu, mas alguma fonte passou do limite de leitura (`parcial` é `true`): os contatos podem estar além dele, então o app não afirma que ninguém teve contato. |
 | `comissao_em_jogo_c` | `sem_comissao_prevista` | Nenhum negócio em andamento tem comissão. |
 
-O campo antigo `semana` (contatos novos, leads,
+O campo antigo `semana` (contatos novos, visitas feitas, leads,
 atendidos e comissão prevista ponderada dos últimos 7 dias) continua na resposta, mas está
 **obsoleto**: a tela não o usa mais.
 
@@ -337,12 +338,14 @@ fica no valor mais perto possível dos números do guia (92, 78, 64 e 41) com da
 - Visitas feitas: **1** (Marcos).
 - Por origem: cada canal com 1 lead em andamento (Instagram, Portal imobiliário, Minha Página,
   Indicação, WhatsApp, Placa).
-- Hoje, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato "Sem contato registrado
-  ainda" (0 de 6 leads com contato: a única atividade feita, a visita do Marcos, é de 12 dias antes da
-  criação dos leads); **2** visitas marcadas (a da Ana, pendente, e a do Marcos, registrada agora); **6**
-  negócios em aberto; comissão prevista em jogo **R$ 228.250,00** (5% de cada um dos seis valores, já em
-  centavos inteiros: 72.500 + 46.000 + 40.000 + 20.000 + 30.000 + 19.750); De onde vêm: 1 lead em cada
-  um dos seis canais; `indisponivel` = `{ "tempo_primeiro_contato_min": "sem_lead_com_contato" }`.
+- Hoje, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato **0 min**, com "1 de 6
+  leads com contato": a Ana, porque o link do portal dela é enviado na geração, segundos depois de o
+  lead ser criado. Os outros contatos registrados são anteriores aos leads e não contam: a resposta à
+  Ana na conversa é de 49 h antes e a visita feita do Marcos, de 12 dias antes. **2** visitas marcadas
+  (a da Ana, pendente, e a do Marcos, registrada agora); **6** negócios em aberto; comissão prevista em
+  jogo **R$ 228.250,00** (5% de cada um dos seis valores, já em centavos inteiros: 72.500 + 46.000 +
+  40.000 + 20.000 + 30.000 + 19.750); De onde vêm: 1 lead em cada um dos seis canais; `indisponivel` =
+  `{}`.
 - Funil e conversão: Contatos **6**, Contato → visita **50%**, Visita → proposta **67%**, Ganhos
   **0**; Contatos por horário soma 6.
 - O que melhorar: sem perdas, só a leitura do funil ("67% das visitas viram proposta, mas só 0% das

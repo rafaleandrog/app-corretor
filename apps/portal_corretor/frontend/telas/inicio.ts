@@ -98,14 +98,18 @@ const estado = {
   registrando: null as string | null,
   /** Período do cartão "Resultados" (#285): 7 (padrão) ou 30 dias. */
   dias: 7 as 7 | 30,
-  /** Leitura só dos resultados em voo (troca de período ou "Tentar de novo"). */
+  /** O pedido vigente de resultados (o último: carga completa ou leitura só deles) está em voo. */
   lendoResultados: false,
-  /** A última leitura só dos resultados falhou. */
+  /** O pedido vigente de resultados falhou. */
   erroResultados: false,
 };
 
-/** Numera as leituras só dos resultados: só a última pedida pode gravar resultado, erro ou apagar o "carregando". */
-let ultimaLeituraResultados = 0;
+/**
+ * Numera os pedidos de resultados, os da carga completa e os da leitura só deles, num contador só: só o
+ * último pedido (o vigente) grava resultados, erro ou apaga o "carregando". A carga completa que perde a
+ * vez grava o resto de Hoje (fila, agenda...), mas não os resultados dela (B5).
+ */
+let ultimoPedidoResultados = 0;
 
 /** O app avisa que o corretor entrou em Hoje (ou trocou de conta): os dados são relidos. */
 export function aoAbrirHoje() {
@@ -123,21 +127,30 @@ function trocarDeConta() {
 async function carregar(atualizar: () => void) {
   trocarDeConta();
   estado.carga = iniciarCarga(estado.carga);
-  // A carga inteira traz os resultados do período atual: a leitura só deles, em voo ou falha, deixa de valer.
-  estado.lendoResultados = false;
+  // A carga inteira traz os resultados do período atual e passa a ser o pedido vigente deles: a leitura só
+  // deles, em voo ou falha, deixa de valer, e o cartão sem os números do período diz "carregando", não erro.
+  const dias = estado.dias;
+  const pedido = ++ultimoPedidoResultados;
+  estado.lendoResultados = true;
   estado.erroResultados = false;
   atualizar();
   const geracao = estado.carga.geracao;
   // A carga é da conta de agora: trocada no meio, a resposta (ou a falha) não é gravada como desta.
   const g = gesto();
   try {
-    const [dados, ia] = await g.esperar(Promise.all([lerPreparandoFunil(`/inicio?dias=${estado.dias}`), chamarApi('/assistente/ia').then((r) => !!r?.assistente, () => false)]));
+    const [lidos, ia] = await g.esperar(Promise.all([lerPreparandoFunil(`/inicio?dias=${dias}`), chamarApi('/assistente/ia').then((r) => !!r?.assistente, () => false)]));
     const antes = estado.carga;
+    // Os resultados da carga valem só se ela ainda é o pedido vigente deles (nenhuma leitura mais nova, mesmo
+    // período); senão ficam os que já estão no cartão, e o resto de Hoje entra normalmente.
+    const vigente = pedido === ultimoPedidoResultados && estado.dias === dias;
+    const dados = lidos && !vigente ? { ...lidos, resultados: antes.dados?.resultados ?? null } : lidos;
     estado.carga = receberCarga(antes, geracao, { dados });
     if (estado.carga !== antes) estado.ia = ia;
   } catch (e) {
     if (!g.encerrado(e)) estado.carga = receberCarga(estado.carga, geracao, { falha: e });
   } finally {
+    // Só o pedido vigente apaga o "carregando" (a falha inteira já mostra a falha geral de Hoje).
+    if (pedido === ultimoPedidoResultados) estado.lendoResultados = false;
     atualizar();
   }
 }
@@ -521,10 +534,11 @@ export async function lerResultados(dias: 7 | 30, atualizar: () => void) {
   estado.erroResultados = false;
   atualizar();
   const geracao = estado.carga.geracao;
-  const leitura = ++ultimaLeituraResultados;
+  const leitura = ++ultimoPedidoResultados;
   const g = gesto();
-  // Vigente: a última leitura pedida, na mesma carga de Hoje (nem outra conta, nem outra carga no meio) e no mesmo período.
-  const vigente = () => leitura === ultimaLeituraResultados && estado.carga.geracao === geracao && estado.dias === dias;
+  // Vigente: o último pedido de resultados (nenhuma carga ou leitura depois), na mesma carga de Hoje (nem
+  // outra conta) e no mesmo período. Uma carga completa já em voo não a derruba: perde a vez para ela.
+  const vigente = () => leitura === ultimoPedidoResultados && estado.carga.geracao === geracao && estado.dias === dias;
   try {
     const r = await g.esperar(chamarApi(`/inicio?dias=${dias}`));
     const c = estado.carga;
@@ -535,8 +549,8 @@ export async function lerResultados(dias: 7 | 30, atualizar: () => void) {
   } catch (e) {
     if (!g.encerrado(e) && vigente()) estado.erroResultados = true;
   } finally {
-    // Só a última leitura apaga o "carregando": uma velha não mexe no de uma vigente (a carga inteira já o zerou).
-    if (leitura === ultimaLeituraResultados) estado.lendoResultados = false;
+    // Só o pedido vigente apaga o "carregando": uma leitura velha não mexe no de um pedido mais novo.
+    if (leitura === ultimoPedidoResultados) estado.lendoResultados = false;
     atualizar();
   }
 }
@@ -578,9 +592,12 @@ function cartaoResultados(d: DadosHoje, atualizar: () => void) {
   const relatorio = html`<urbi-linha>
     <urbi-botao variante="secundario" icone="fa-solid fa-chart-line" @click=${() => irParaComQuery(linkDoRelatorio(estado.dias))}>Ver relatório completo</urbi-botao>
   </urbi-linha>`;
+  // Erro só quando o pedido vigente falhou; números só os do período escolhido (os de outro período nunca);
+  // sem eles e com o pedido vigente em voo, "carregando"; sem eles e sem nada em voo, o erro com "Tentar de novo".
+  const certos = !!r && r.dias === estado.dias && !estado.erroResultados;
   let corpo;
-  if (estado.lendoResultados) corpo = html`<urbi-loading mensagem="Carregando os resultados..."></urbi-loading>`;
-  else if (!r || estado.erroResultados || r.dias !== estado.dias) {
+  if (!certos && estado.lendoResultados && !estado.erroResultados) corpo = html`<urbi-loading mensagem="Carregando os resultados..."></urbi-loading>`;
+  else if (!certos) {
     corpo = html`<urbi-banner variante="erro">
       Não foi possível carregar os resultados.
       <urbi-botao slot="acao" variante="secundario" @click=${() => void lerResultados(estado.dias, atualizar)}>Tentar de novo</urbi-botao>

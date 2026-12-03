@@ -417,7 +417,8 @@ export interface ResultadosHoje {
   /** Leads do período por canal (`nao_informada` sem origem), do maior para o menor, empate pelo rótulo. */
   origens: { canal: string; leads: number }[];
   /**
-   * Os números devolvidos sem medida, com o motivo (`MOTIVOS_INDISPONIVEL_HOJE`); sempre um objeto,
+   * Os números devolvidos sem medida, com o motivo (`MOTIVOS_INDISPONIVEL_HOJE`, ou
+   * `MOTIVO_LEITURA_PARCIAL_HOJE` no tempo de primeiro contato de uma leitura parcial); sempre um objeto,
    * `{}` quando tudo foi medido.
    */
   indisponivel: Partial<Record<keyof typeof MOTIVOS_INDISPONIVEL_HOJE, string>>;
@@ -452,6 +453,12 @@ export const MOTIVOS_INDISPONIVEL_HOJE = {
 } as const;
 
 /**
+ * Motivo de `tempo_primeiro_contato_min` sem medida quando alguma leitura bateu no teto (`parcial`):
+ * os contatos que faltam podem estar além do teto, então não se afirma que nenhum lead teve contato.
+ */
+export const MOTIVO_LEITURA_PARCIAL_HOJE = 'leitura_parcial';
+
+/**
  * Os números do cartão "Resultados" do Hoje (#285), puros e determinísticos: mesmos dados, mesmo resultado.
  * - Leads novos: negócios de compra criados em [agora − dias, agora) — a mesma conta de `leads` em Números.
  * - Tempo de primeiro contato: mediana de (primeiro contato − criação do lead) dos leads do período; o primeiro
@@ -462,6 +469,7 @@ export const MOTIVOS_INDISPONIVEL_HOJE = {
  * - Comissão prevista em jogo: Σ comissão prevista dos negócios abertos (todos os funis), sem probabilidade;
  *   cada negócio já em centavos inteiros (`comissaoPrevista`), a soma em inteiros.
  * - `indisponivel`: cada número sem medida, com o motivo (`MOTIVOS_INDISPONIVEL_HOJE`); tudo medido = `{}`.
+ *   Tempo sem medida numa leitura parcial leva `MOTIVO_LEITURA_PARCIAL_HOJE`, não `sem_lead_com_contato`.
  */
 export function resumoDoHoje(e: EntradaHoje): ResultadosHoje {
   const p = periodos(e.dias, e.agora).atual;
@@ -496,7 +504,7 @@ export function resumoDoHoje(e: EntradaHoje): ResultadosHoje {
   // Ordem fixa das chaves (a da declaração dos motivos): mesma entrada, mesmo objeto.
   const indisponivel: ResultadosHoje['indisponivel'] = {};
   if (!compra.length) indisponivel.leads_novos = MOTIVOS_INDISPONIVEL_HOJE.leads_novos;
-  if (tempo === null) indisponivel.tempo_primeiro_contato_min = MOTIVOS_INDISPONIVEL_HOJE.tempo_primeiro_contato_min;
+  if (tempo === null) indisponivel.tempo_primeiro_contato_min = e.parcial ? MOTIVO_LEITURA_PARCIAL_HOJE : MOTIVOS_INDISPONIVEL_HOJE.tempo_primeiro_contato_min;
   if (comissao === null) indisponivel.comissao_em_jogo_c = MOTIVOS_INDISPONIVEL_HOJE.comissao_em_jogo_c;
   return {
     dias: e.dias,

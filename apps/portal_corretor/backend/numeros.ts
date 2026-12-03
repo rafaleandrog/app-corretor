@@ -110,9 +110,10 @@ export async function numerosDaSemana(dados: HelperDados, lidos?: Promise<Negoci
 
 /**
  * Cartão "Resultados" do Hoje (#285): os quatro números, a comissão em jogo e a origem dos leads do
- * período `[agora − dias, agora)`. Cinco leituras em paralelo, uma por fonte (sem N+1): negócios, envios,
- * conversas e duas em `atividades` (as feitas e as visitas do período); os negócios são os mesmos de
- * Números (`negociosParaNumeros`), para os leads baterem com o relatório. As fontes do primeiro contato
+ * período `[agora − dias, agora)`. Leituras em paralelo, por tabela e nunca por lead (sem N+1): as três de
+ * `negociosParaNumeros` (negócios, etapas e origens; os mesmos negócios de Números, para os leads baterem
+ * com o relatório), que não se repetem quando vêm prontos em `lidos`, e mais quatro: envios, conversas e
+ * `atividades` duas vezes (as feitas e as visitas do período). As fontes do primeiro contato
  * e as visitas têm teto de `TETO_HOJE` linhas cada, das mais antigas do período (o primeiro contato é o
  * que interessa); acima dele, `parcial: true`. Tudo pelo `req.dados` da conta ativa.
  */

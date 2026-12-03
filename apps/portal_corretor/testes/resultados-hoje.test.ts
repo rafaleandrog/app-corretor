@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rotas } from '../backend/rotas';
 import { semear } from '../backend/semente';
-import { duracaoTexto, medianaMinutos, origensDoHoje, resumoDoHoje, type NegocioNum } from '../comum/numeros';
+import { duracaoTexto, medianaMinutos, MOTIVO_LEITURA_PARCIAL_HOJE, origensDoHoje, resumoDoHoje, type NegocioNum } from '../comum/numeros';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 // Cartão "Resultados" do Hoje (#285, M9): os quatro números, a comissão em jogo e a origem dos leads.
@@ -208,7 +208,10 @@ test('GET /inicio: resultados da semente batem com a conferência manual e com N
     assert.equal(semente.negocios_abertos, 6);
     // Visitas criadas agora: a marcada da Ana (pendente) e a do Marcos (feita há 12 dias, registrada agora).
     assert.equal(semente.visitas_marcadas, 2);
-    // A única visita feita é de 12 dias atrás, anterior aos leads: nenhum lead tem contato registrado.
+    // Sem o gerador de links do shell (`{}` aqui), a semente não envia o link do portal da Ana. Os contatos
+    // que sobram são anteriores aos leads (criados agora): a resposta humana na conversa da Ana (há 49 h,
+    // lida pelo `[lte]`) e a visita feita do Marcos (há 12 dias). Nenhum lead tem contato registrado. Com o
+    // gerador, como na instância, a conta é outra: ver o teste "semente como na instância", abaixo.
     assert.equal(semente.leads_com_contato, 0);
     assert.equal(semente.tempo_primeiro_contato_min, null);
     // 5% de cada valor, em centavos: 72.500 + 46.000 + 40.000 + 20.000 + 30.000 + 19.750 = R$ 228.250,00.
@@ -216,8 +219,8 @@ test('GET /inicio: resultados da semente batem com a conferência manual e com N
     assert.deepEqual(semente.indisponivel, { tempo_primeiro_contato_min: 'sem_lead_com_contato' });
 
     // Um lead de 15 dias atrás (dentro de 30, fora de 7), pelo Portal, com contato e uma visita criada no
-    // mesmo dia; aberto, sem comissão (não muda a comissão em jogo). O tempo de primeiro contato fica nos
-    // testes puros: o banco falso não aplica `[lte]`, o filtro das leituras de contato.
+    // mesmo dia; aberto, sem comissão (não muda a comissão em jogo). A visita está pendente: não é contato.
+    // O tempo de primeiro contato pela rota está no teste "primeiro contato pela rota", abaixo.
     const DIA = 86400e3;
     const ha = (ms: number) => new Date(Date.now() - ms).toISOString();
     const etapaNovo = banco.linhas('etapas_funil').find((e) => e.conta_id === 100 && e.pipeline === 'compra' && e.nome === 'Novo')!;
@@ -271,4 +274,103 @@ test('GET /inicio: resultados da semente batem com a conferência manual e com N
     assert.deepEqual(res.origens, []);
     assert.deepEqual(res.indisponivel, { leads_novos: 'sem_negocios_de_compra', tempo_primeiro_contato_min: 'sem_lead_com_contato', comissao_em_jogo_c: 'sem_comissao_prevista' });
   });
+});
+
+test('GET /inicio: semente como na instância (com o gerador de links): 1 de 6 com contato, 0 min', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await semear(banco.ctxSistema([{ id: 100, nome: 'Corretora Teste (demo)' }]));
+  const shell = { gerarIngressoWh: async () => ({ url: 'https://instancia.exemplo/wh/x', token: 't', ingresso_id: 1 }) };
+  await comServidor(rotas, A, banco, shell, async (chamar) => {
+    assert.equal((await chamar('POST', '/demo/semear', {})).status, 201);
+    for (const dias of [7, 30]) {
+      const r = (await chamar('GET', `/inicio?dias=${dias}`)).corpo.resultados;
+      // Conferência manual (docs/desempenho.md): o link do portal da Ana sai segundos depois da criação do
+      // lead dela (primeiro contato ≈ 0 min); a resposta na conversa (49 h antes) e a visita feita do
+      // Marcos (12 dias antes) são anteriores aos leads e não contam.
+      assert.equal(r.leads_total, 6);
+      assert.equal(r.leads_com_contato, 1, `1 de 6 em ${dias} dias`);
+      assert.equal(r.tempo_primeiro_contato_min, 0);
+      assert.deepEqual(r.indisponivel, {});
+      assert.equal(r.parcial, false);
+    }
+  });
+});
+
+test('GET /inicio: primeiro contato pela rota, com contato depois da criação e um anterior que não conta', async () => {
+  const banco = new BancoFalso(UNICOS);
+  // Só a etapa aberta de que os leads precisam (sem a semente da demonstração: nenhum outro contato).
+  const etapaNovo = { id: 9001, conta_id: 100, pipeline: 'compra', nome: 'Novo', tipo: 'aberta', marco: 'novo', probabilidade: 5, ordem: 1, removido_em: null };
+  banco.linhas('etapas_funil').push(etapaNovo);
+  const HORA = 3600e3;
+  const DIA = 24 * HORA;
+  const agora = Date.now();
+  const em = (ms: number) => new Date(ms).toISOString();
+  const contato = (id: number, criado: string) =>
+    banco.linhas('contatos').push({ id, conta_id: 100, nome: `Cliente ${id}`, telefone: `+55619900${id}`, papeis: 'comprador', responsavel_id: 1, criado_em: criado, atualizado_em: criado, removido_em: null });
+  const negocio = (id: number, contatoId: number, criado: string) =>
+    banco.linhas('negocios').push({ id, conta_id: 100, contato_id: contatoId, titulo: `Compra ${id}`, pipeline: 'compra', etapa_id: etapaNovo.id, etapa_desde: criado, valor_estimado_c: null, comissao_pct: null, comissao_valor_c: null, responsavel_id: 1, origem_id: null, marco_max: 'novo', criado_em: criado, atualizado_em: criado, removido_em: null });
+  // Lead 1, criado há 10 dias (dentro de 30, fora de 7). Contatos dele:
+  // - envio 2 h ANTES da criação: anterior ao lead, não conta;
+  // - atividade pendente 1 h depois: não é feita, não conta;
+  // - ligação feita 3 h depois: o primeiro contato (180 min);
+  // - primeira resposta humana na conversa 5 h depois: posterior à ligação.
+  const c1 = agora - 10 * DIA;
+  contato(9101, em(c1));
+  negocio(9201, 9101, em(c1));
+  banco.linhas('envios').push({ id: 9301, conta_id: 100, contato_id: 9101, tipo: 'imovel', canal: 'whatsapp', autor_tipo: 'humano', enviado_em: em(c1 - 2 * HORA), criado_em: em(c1 - 2 * HORA), removido_em: null });
+  banco.linhas('atividades').push({ id: 9401, conta_id: 100, tipo: 'tarefa', titulo: 'Ligar', contato_id: 9101, responsavel_id: 1, quando: em(c1 + HORA), status: 'pendente', criado_em: em(c1), removido_em: null });
+  banco.linhas('atividades').push({ id: 9402, conta_id: 100, tipo: 'ligacao', titulo: 'Ligação', contato_id: 9101, responsavel_id: 1, quando: em(c1 + 3 * HORA), status: 'feita', criado_em: em(c1), removido_em: null });
+  banco.linhas('conversas').push({ id: 9501, conta_id: 100, contato_id: 9101, primeira_resposta_humana_em: em(c1 + 5 * HORA), criado_em: em(c1), removido_em: null });
+  // Lead 2, criado há 2 h (dentro de 7 e de 30): o único contato é uma atividade feita 1 dia ANTES dele.
+  const c2 = agora - 2 * HORA;
+  contato(9102, em(c2 - 2 * DIA));
+  negocio(9202, 9102, em(c2));
+  banco.linhas('atividades').push({ id: 9403, conta_id: 100, tipo: 'ligacao', titulo: 'Ligação antiga', contato_id: 9102, responsavel_id: 1, quando: em(c2 - DIA), status: 'feita', criado_em: em(c2 - DIA), removido_em: null });
+
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    // 30 dias: leads 1 e 2; só o 1 tem contato depois de criado, 180 min (3 h) depois. Mediana de [180] = 180.
+    const r30 = (await chamar('GET', '/inicio?dias=30')).corpo.resultados;
+    assert.equal(r30.leads_total, 2);
+    assert.equal(r30.leads_com_contato, 1);
+    assert.equal(r30.tempo_primeiro_contato_min, 180);
+    assert.equal('tempo_primeiro_contato_min' in r30.indisponivel, false, 'tempo medido: sem motivo');
+    assert.equal(r30.parcial, false);
+    // 7 dias: só o lead 2, cujo único contato é anterior à criação: nenhum lead com contato.
+    const r7 = (await chamar('GET', '/inicio?dias=7')).corpo.resultados;
+    assert.equal(r7.leads_total, 1);
+    assert.equal(r7.leads_com_contato, 0);
+    assert.equal(r7.tempo_primeiro_contato_min, null);
+    assert.equal(r7.indisponivel.tempo_primeiro_contato_min, 'sem_lead_com_contato');
+  });
+});
+
+test('resumoDoHoje: leitura parcial sem contato diz que a leitura foi parcial, não que ninguém teve contato', () => {
+  const agora = new Date('2026-12-03T12:00:00.000Z');
+  const lead: NegocioNum = { pipeline: 'compra', criado_em: '2026-12-02T12:00:00.000Z', ganho_em: null, perdido_em: null, marco_max: 'novo', motivo_perda: null, valor_estimado_c: null, comissao_pct: null, aberto: true, contato_id: 1 };
+  const vazio = { atividadesFeitas: [], envios: [], conversas: [], visitas: [] };
+  const parcial = resumoDoHoje({ dias: 7, agora, negocios: [lead], ...vazio, parcial: true });
+  assert.equal(parcial.tempo_primeiro_contato_min, null);
+  assert.equal(parcial.indisponivel.tempo_primeiro_contato_min, MOTIVO_LEITURA_PARCIAL_HOJE);
+  assert.equal(MOTIVO_LEITURA_PARCIAL_HOJE, 'leitura_parcial');
+  assert.equal(parcial.parcial, true);
+  // Leitura inteira e sem contato: aí sim, nenhum lead teve contato.
+  assert.equal(resumoDoHoje({ dias: 7, agora, negocios: [lead], ...vazio }).indisponivel.tempo_primeiro_contato_min, 'sem_lead_com_contato');
+  // Parcial, mas com contato medido: o tempo sai e não há motivo.
+  const medido = resumoDoHoje({ dias: 7, agora, negocios: [lead], ...vazio, atividadesFeitas: [{ contato_id: 1, quando: '2026-12-02T12:30:00.000Z' }], parcial: true });
+  assert.equal(medido.tempo_primeiro_contato_min, 30);
+  assert.equal('tempo_primeiro_contato_min' in medido.indisponivel, false);
+});
+
+test('banco falso: gt, gte, lt, lte e neq como no contrato (borda inclusa em gte/lte; nulo nunca passa)', async () => {
+  const banco = new BancoFalso();
+  const t = (dia: number) => `2026-12-0${dia}T00:00:00.000Z`;
+  for (const [id, quando] of [[1, t(1)], [2, t(2)], [3, t(3)], [4, null]] as const) banco.linhas('atividades').push({ id, conta_id: 100, quando, removido_em: null });
+  const dados = banco.dados(100);
+  const ids = async (filtros: Record<string, string>) => (await dados.listar('atividades', { filtros, ordenar: 'id' })).dados.map((l: any) => l.id);
+  assert.deepEqual(await ids({ 'quando[lte]': t(2) }), [1, 2], 'lte inclui a borda');
+  assert.deepEqual(await ids({ 'quando[lt]': t(2) }), [1]);
+  assert.deepEqual(await ids({ 'quando[gte]': t(2) }), [2, 3], 'gte inclui a borda');
+  assert.deepEqual(await ids({ 'quando[gt]': t(2) }), [3]);
+  assert.deepEqual(await ids({ 'quando[neq]': t(2) }), [1, 3], 'neq: nulo não passa (NULL <> x não é verdadeiro)');
+  assert.deepEqual(await ids({ 'quando[gte]': t(2), 'quando[lte]': t(2) }), [2], 'intervalo fechado de um instante');
 });

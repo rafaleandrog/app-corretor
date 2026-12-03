@@ -32,6 +32,9 @@ window.chamadas = [];
 // Gancho do teste: a primeira leitura de 30 dias pode ficar retida e falhar depois.
 window.reterPrimeira30 = false;
 window.falharRetida = null;
+// Gancho geral: \`reter(rota)\` verdadeiro segura a resposta em \`retidas\` até o teste soltar (ou falhar) cada uma.
+window.reter = null;
+window.retidas = [];
 window.navegou = [];
 window.urbiVerso = {
   subRota: () => '/',
@@ -47,6 +50,7 @@ window.urbiVerso = {
     if (caminho === '/inicio') {
       window.chamadas.push({ rota, conta: op?.headers?.['X-Conta'] ?? null });
       const dias = Number(new URLSearchParams(busca ?? '').get('dias') ?? 7);
+      if (window.reter?.(rota)) await new Promise((soltar, falhar) => window.retidas.push({ rota, soltar, falhar }));
       if (window.reterPrimeira30 && dias === 30 && !window.falharRetida) await new Promise((_, rej) => { window.falharRetida = () => rej(new Error('rede')); });
       return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
         dica: { texto: 'Dica.', acao: null }, resultados: resultados(dias) };
@@ -114,6 +118,8 @@ const lerCartao = (pagina: any) =>
       texto: w.profundo(c),
       kpis: w.todos(c, 'urbi-kpi').map((k: Element) => [k.getAttribute('rotulo'), String((k as any).valor).replace(/\u00a0/g, ' ')]),
       chips: w.todos(c, 'urbi-chips-atalho').map((k: Element) => k.getAttribute('ativo')),
+      // O "carregando" é um `urbi-loading` sem registro: a frase está no atributo.
+      carregando: w.todos(c, 'urbi-loading').map((k: Element) => k.getAttribute('mensagem')),
       // A lista de "De onde vêm" (o `urbi-lista` daqui não tem registro: lê-se o que a tela entregou a ele).
       origens: (w.todos(c, 'urbi-lista')[0]?.itens ?? []).map((o: any) => [o.rotulo, o.leads]),
     };
@@ -218,6 +224,94 @@ test('Resultados: falha atrasada de uma leitura velha não vira erro sobre os da
     assert.equal(c.kpis[0][1], '41');
     assert.ok(!c.texto.includes('Não foi possível carregar os resultados'), 'o banner de erro não pode cobrir dados válidos');
     assert.ok(!c.texto.includes('Carregando os resultados'));
+  } finally {
+    await navegador.close();
+  }
+});
+
+/** Troca o período do cartão pelo chip, como o corretor. */
+const trocarPeriodo = (pagina: any, dias: '7' | '30') =>
+  pagina.evaluate((id: string) => {
+    const w = window as any;
+    w.todos(w.cartao(), 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id }, bubbles: true, composed: true }));
+  }, dias);
+
+/** Solta a resposta retida da rota (a primeira que bate) e espera o redesenho. */
+async function soltar(pagina: any, rota: string) {
+  await pagina.waitForFunction((r: string) => (window as any).retidas.some((x: any) => x.rota === r), rota);
+  await pagina.evaluate((r: string) => {
+    const w = window as any;
+    const i = w.retidas.findIndex((x: any) => x.rota === r);
+    w.retidas.splice(i, 1)[0].soltar();
+  }, rota);
+  await pagina.waitForTimeout(150);
+}
+
+test('Resultados (B5): a carga completa de 7 dias que chega depois da leitura de 30 não troca os números de 30', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  try {
+    // Nova entrada em Hoje: a carga completa (7 dias) fica retida.
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.reter = (rota: string) => rota === '/inicio?dias=7';
+      w.reabrir();
+    });
+    await pagina.waitForFunction(() => (window as any).retidas.length === 1);
+    // Com a carga em voo, o corretor troca para 30; a leitura de 30 chega primeiro.
+    await trocarPeriodo(pagina, '30');
+    await pagina.waitForTimeout(150);
+    let c = await lerCartao(pagina);
+    assert.equal(c.kpis[0]?.[1], '41');
+    // Agora chega a carga completa de 7: a fila e o resto entram; os resultados de 7 não.
+    await soltar(pagina, '/inicio?dias=7');
+    c = await lerCartao(pagina);
+    assert.deepEqual(c.chips, ['30']);
+    assert.equal(c.kpis[0]?.[1], '41', 'os números de 30 seguem no cartão');
+    assert.match(c.texto, /Negócios de compra · 30 dias/);
+    assert.ok(!c.texto.includes('Não foi possível carregar os resultados'), 'sem banner: a leitura vigente deu certo');
+    assert.deepEqual(c.carregando, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Resultados (B5): com a carga completa em voo depois da troca, o cartão diz "carregando", não erro', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  try {
+    // O corretor troca para 30 e a leitura fica retida; no meio, uma nova entrada pede a carga completa (30), também retida.
+    await pagina.evaluate(() => {
+      (window as any).reter = (rota: string) => rota === '/inicio?dias=30';
+    });
+    await trocarPeriodo(pagina, '30');
+    await pagina.waitForFunction(() => (window as any).retidas.length === 1);
+    await pagina.evaluate(() => (window as any).reabrir());
+    await pagina.waitForFunction(() => (window as any).retidas.length === 2);
+    await pagina.waitForTimeout(100);
+    let c = await lerCartao(pagina);
+    assert.deepEqual(c.chips, ['30']);
+    assert.deepEqual(c.carregando, ['Carregando os resultados...'], 'em voo e sem os números de 30: carregando');
+    assert.ok(!c.texto.includes('Não foi possível carregar os resultados'), 'nada falhou: sem banner');
+    // A carga completa (a vigente) chega e traz 30; a leitura velha, que chega depois, não muda nada.
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.retidas.pop().soltar();
+    });
+    await pagina.waitForTimeout(150);
+    c = await lerCartao(pagina);
+    assert.equal(c.kpis[0]?.[1], '41');
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.retidas.pop().falhar(new Error('rede'));
+    });
+    await pagina.waitForTimeout(150);
+    c = await lerCartao(pagina);
+    assert.equal(c.kpis[0]?.[1], '41');
+    assert.ok(!c.texto.includes('Não foi possível carregar os resultados'));
+    assert.deepEqual(c.carregando, []);
   } finally {
     await navegador.close();
   }
