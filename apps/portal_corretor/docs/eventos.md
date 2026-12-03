@@ -29,9 +29,10 @@ Os eventos são sempre da **sua conta**: o corretor de outra conta não recebe n
 | Você assume ou devolve uma conversa ao Negociador | `conversa_assumida`, `conversa_devolvida` |
 | Entra uma atividade na agenda; uma visita é marcada; você registra o retorno de uma visita | `atividade_criada`, `visita_agendada`, `visita_feedback`, e o `lembrete_visita` na hora combinada |
 | Uma planilha ou um arquivo de contatos do celular é importado (um aviso por parte enviada, quando a importação vai em partes) | `contatos_importados` |
-| Um negócio muda de etapa, é ganho ou perdido | `negocio_etapa_mudou`, `negocio_ganho`, `negocio_perdido` |
+| Um negócio muda de etapa, é ganho ou perdido | `negocio_etapa_mudou`, `negocio_ganho` (com a regra pronta "Pós-venda" ligada, vira a tarefa de pedir indicação), `negocio_perdido` |
 | Um imóvel entra, é anunciado, baixa de preço, muda de visibilidade ou é vendido | `imovel_criado`, `imovel_ativado`, `imovel_preco_reduzido`, `imovel_visibilidade_mudou`, `imovel_vendido` |
 | Uma autorização de venda vence em até 30 dias (aviso diário, uma vez por autorização) | `autorizacao_vencendo` |
+| Uma proposta ativa vence nos próximos dias, com a regra pronta "Proposta que vence" ligada (aviso diário, uma vez por proposta; ver [Regras prontas](funil.md#regras-prontas)) | `proposta_vencendo` |
 | A página é publicada | `pagina_publicada` |
 | Uma peça do Estúdio fica pronta; é publicada no Instagram (pelo app ou marcada por fora); a publicação falha | `peca_pronta`, `publicacao_feita`, `publicacao_falhou`, e `publicacao_programada` na hora agendada |
 | O Instagram recusa, vence ou fica fora do ar | `integracao_erro` |

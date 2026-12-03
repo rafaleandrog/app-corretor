@@ -39,12 +39,14 @@ export function primeirosPassos(estado: EstadoConta): PassoInicial[] {
  * secundário visível (como "Falar com Ana", que abre a conversa do contato) e o resto no "Mais", onde
  * "Agora não" (adiar) entra em todo cartão de contato. A tela liga cada nome ao que ele faz.
  */
-export type AcaoFila = 'fazer_agora' | 'abrir' | 'fiz' | 'visita_feita' | 'falar' | 'responder' | 'registrar_proposta' | 'revisar' | 'abrir_imovel';
+export type AcaoFila = 'fazer_agora' | 'abrir' | 'fiz' | 'visita_feita' | 'falar' | 'responder' | 'registrar_proposta' | 'revisar' | 'abrir_imovel' | 'abrir_tarefa' | 'feito';
 
 export const ACOES_FILA: Record<TipoFila, { principal: AcaoFila; secundaria: AcaoFila | null; mais: AcaoFila[] }> = {
   quente_sem_resposta: { principal: 'fazer_agora', secundaria: 'falar', mais: [] },
   abordagem_vencida: { principal: 'fazer_agora', secundaria: 'falar', mais: ['fiz'] },
   visita: { principal: 'abrir', secundaria: 'falar', mais: ['visita_feita'] },
+  // Tarefa de regra pronta (#284, P01-Hoje-automatico): abre a tarefa na ficha; "Feito" a conclui.
+  automacao: { principal: 'abrir_tarefa', secundaria: 'feito', mais: [] },
   proposta_recebida: { principal: 'responder', secundaria: 'registrar_proposta', mais: [] },
   proximo_passo: { principal: 'abrir', secundaria: 'falar', mais: [] },
   peca_aguardando: { principal: 'revisar', secundaria: null, mais: [] },
@@ -56,6 +58,7 @@ export const MOTIVO_NA_FILA: Record<TipoFila, string> = {
   quente_sem_resposta: 'Sem resposta',
   abordagem_vencida: 'Abordagem atrasada',
   visita: 'Visita',
+  automacao: 'Regra pronta',
   proposta_recebida: 'Proposta recebida',
   proximo_passo: 'Retorno vencido',
   peca_aguardando: 'Peça aguardando',
@@ -63,7 +66,9 @@ export const MOTIVO_NA_FILA: Record<TipoFila, string> = {
 };
 
 /** O chip da visita diz o dia ("Visita hoje", "Visita amanhã"); os demais, o rótulo fixo. */
-export function motivoDoItem(i: { tipo: TipoFila; quando?: string | null }, agora = new Date()): string {
+export function motivoDoItem(i: { tipo: TipoFila; quando?: string | null; regra_selo?: string | null }, agora = new Date()): string {
+  // A tarefa automática diz a regra que a criou ("Sem resposta · 3 dias"); o selo "Automático" vem à parte.
+  if (i.tipo === 'automacao') return i.regra_selo || MOTIVO_NA_FILA.automacao;
   if (i.tipo !== 'visita' || !i.quando) return MOTIVO_NA_FILA[i.tipo];
   const dia = new Date(i.quando);
   return dia.toDateString() === agora.toDateString() ? 'Visita hoje' : dia.toDateString() === new Date(agora.getTime() + 86400e3).toDateString() ? 'Visita amanhã' : 'Visita';

@@ -124,7 +124,7 @@ Estúdio.
 |---|---|---|
 | Cliente parado depois de | 7 dias | Quando um cliente sem conversa entra na fila de retomada |
 | Validade da seleção enviada | 14 dias | Por quanto tempo o link de uma seleção de imóveis vale |
-| Lembrete de visita | 24 horas antes | Notificação para você antes de cada visita pendente; 0 desliga |
+| Lembrete de visita | 24 horas antes | Notificação para você antes de cada visita pendente; 0 desliga (é a regra pronta "Visita marcada" de Ajustes › Funil e abordagens: as duas telas mexem no mesmo valor) |
 
 Enquanto você não salvar, valem os padrões.
 

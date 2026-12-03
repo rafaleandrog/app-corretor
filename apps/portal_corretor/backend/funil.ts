@@ -14,6 +14,8 @@ import { validarAcao } from '../comum/assistente';
 import { encerrada } from './negociacao';
 import type { NegocioNum } from '../comum/numeros';
 import { semSigilo } from '../comum/negociacao';
+import { seloDaRegra, textoDaRegra } from '../comum/automacao';
+import { lerRegras } from './automacao';
 
 // Funil (bloco 4): quadro por etapa, playbook de abordagens, fila do dia do Início e a rotina que
 // esfria quem ficou sem contato. Tudo segregado por conta pelo `req.dados`.
@@ -278,6 +280,32 @@ export interface ItemFila {
   negociacao_id?: number;
   peca_id?: number;
   imovel_id?: number;
+  /** Item `automacao` (#284): o título da tarefa, a regra que a criou e o selo do cartão. */
+  titulo?: string;
+  regra_chave?: string;
+  regra_selo?: string;
+}
+
+/**
+ * Tarefas das regras prontas que já venceram (#284, P01-Hoje-automatico): pendentes, com `regra_chave` e
+ * `quando` até agora, inclusive as atrasadas. Uma por contato fica para o `filaDoDia`, que mantém o
+ * motivo mais urgente.
+ */
+async function tarefasAutomaticas(dados: HelperDados, contatos: Map<number, Linha>): Promise<ItemFila[]> {
+  const r = await dados.listar('atividades', { filtros: { status: 'pendente', 'regra_chave[nulo]': 'false', 'quando[lt]': agora() }, ordenar: 'quando', ordem: 'asc', por_pagina: 100 });
+  if (!r.dados.length) return [];
+  const regras = await lerRegras(dados, null);
+  const faltam = [...new Set((r.dados as Linha[]).map((a) => Number(a.contato_id)).filter((c) => c && !contatos.has(c)))];
+  if (faltam.length) for (const c of await dados.varrerTudo('contatos', { filtros: { id: faltam.join(',') }, maximo: 100 })) contatos.set(Number(c.id), c);
+  return (r.dados as Linha[]).map((a) => {
+    const c = a.contato_id ? contatos.get(Number(a.contato_id)) : undefined;
+    const dias = regras.estado(a.regra_chave).dias;
+    return {
+      tipo: 'automacao' as const, contato_id: a.contato_id ? Number(a.contato_id) : null, contato_nome: c?.nome ?? a.contato_nome ?? String(a.titulo),
+      temperatura: temperaturaVisivel(c?.papeis, c?.temperatura), quando: iso(a.quando), titulo: String(a.titulo),
+      texto: textoDaRegra(a.regra_chave, dias), atividade_id: Number(a.id), regra_chave: String(a.regra_chave), regra_selo: seloDaRegra(a.regra_chave, dias),
+    };
+  });
 }
 
 /** Fila do dia da Inteligência do Funil (spec 11.1): um item por contato, no motivo mais urgente. */
@@ -316,7 +344,7 @@ export async function filaDoDia(dados: HelperDados, fuso: string): Promise<ItemF
   for (const c of passos.dados) {
     itens.push({ tipo: 'proximo_passo', contato_id: c.id, contato_nome: c.nome, temperatura: temperaturaVisivel(c.papeis, c.temperatura), quando: c.proximo_passo_em, texto: c.proximo_passo ?? 'Próximo passo combinado' });
   }
-  itens.push(...(await propostasRecebidas(dados, porId)), ...(await pecasAguardando(dados, fuso)), ...(await autorizacoesVencendo(dados, fuso)));
+  itens.push(...(await tarefasAutomaticas(dados, porId)), ...(await propostasRecebidas(dados, porId)), ...(await pecasAguardando(dados, fuso)), ...(await autorizacoesVencendo(dados, fuso)));
   // "Agora não" (`POST /abordagens/:contato/adiar`) tira o contato da fila pelo resto do dia, no fuso da
   // conta, em todo motivo com contato; amanhã ele volta. "Fiz" (`/feita`) zera a marca. Peça e
   // autorização não têm contato e não são afetadas.

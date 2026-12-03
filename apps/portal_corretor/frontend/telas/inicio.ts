@@ -26,6 +26,9 @@ interface ItemFila {
   negociacao_id?: number;
   peca_id?: number;
   imovel_id?: number;
+  /** Item `automacao` (#284): o título da tarefa e o selo da regra. */
+  titulo?: string;
+  regra_selo?: string;
 }
 
 interface Passagem {
@@ -276,6 +279,13 @@ function acaoDe(nome: AcaoFila, i: ItemFila, atualizar: () => void): Botao {
     // Abrir o imóvel na autorização (P06, `?secao=autorizacao`, o mesmo destino do evento `autorizacao_vencendo`).
     case 'abrir_imovel':
       return { rotulo: 'Abrir', icone: 'fa-solid fa-file-signature', sub: `/imoveis?item=${i.imovel_id}&secao=autorizacao` };
+    // Tarefa de regra pronta (#284): abre a ficha do cliente, onde a tarefa está; sem cliente, a Agenda.
+    case 'abrir_tarefa':
+      return { rotulo: 'Abrir tarefa', icone: 'fa-solid fa-list-check', sub: i.contato_id ? ficha : '/?aba=agenda' };
+    case 'feito': {
+      const chave = `feito:${i.atividade_id}`;
+      return { rotulo: 'Feito', icone: 'fa-solid fa-check', carregando: estado.registrando === chave, aoEscolher: () => registrar(chave, () => enviar('PATCH', `/atividades/${i.atividade_id}`, { status: 'feita' }), atualizar) };
+    }
     default:
       return { rotulo: 'Abrir', icone: 'fa-solid fa-user', sub: ficha };
   }
@@ -297,7 +307,7 @@ const botao = (b: Botao, variante?: string) =>
 function acoesDoItem(i: ItemFila, atualizar: () => void) {
   const regra = ACOES_FILA[i.tipo];
   // "Visita feita" precisa da atividade; "Falar com" precisa do contato.
-  const cabe = (a: AcaoFila) => (a === 'visita_feita' ? !!i.atividade_id : a === 'falar' || a === 'fiz' ? !!i.contato_id : true);
+  const cabe = (a: AcaoFila) => (a === 'visita_feita' || a === 'feito' ? !!i.atividade_id : a === 'falar' || a === 'fiz' ? !!i.contato_id : true);
   const secundaria = regra.secundaria && cabe(regra.secundaria) ? acaoDe(regra.secundaria, i, atualizar) : null;
   const mais = [...regra.mais.filter(cabe).map((a) => acaoDe(a, i, atualizar)), ...(i.contato_id ? [agoraNao(i, atualizar)] : [])];
   return html`<urbi-linha quebrar>
@@ -314,20 +324,24 @@ function acoesDoItem(i: ItemFila, atualizar: () => void) {
   </urbi-linha>`;
 }
 
-const COR_MOTIVO: Partial<Record<TipoFila, string>> = { quente_sem_resposta: 'erro', abordagem_vencida: 'alerta', proposta_recebida: 'sucesso', prazo_autorizacao: 'alerta' };
+const COR_MOTIVO: Partial<Record<TipoFila, string>> = { quente_sem_resposta: 'erro', abordagem_vencida: 'alerta', automacao: 'alerta', proposta_recebida: 'sucesso', prazo_autorizacao: 'alerta' };
 
 /** Cartão de ação (telas_padrao_b.md §3): chip de motivo, temperatura, nome, uma frase e as ações. */
 function cartao(i: ItemFila, atualizar: () => void) {
-  const quando = i.quando && i.tipo !== 'quente_sem_resposta' && i.tipo !== 'visita' && i.tipo !== 'prazo_autorizacao' ? ` · ${dataHora(i.quando)}` : '';
+  const automatico = i.tipo === 'automacao';
+  const quando = i.quando && !automatico && i.tipo !== 'quente_sem_resposta' && i.tipo !== 'visita' && i.tipo !== 'prazo_autorizacao' ? ` · ${dataHora(i.quando)}` : '';
+  // A tarefa de regra pronta (P01-Hoje-automatico): ícone de raio, selo "Automático" e o título da tarefa.
+  const icone = automatico ? 'fa-solid fa-bolt' : i.contato_id ? '' : i.tipo === 'peca_aguardando' ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-file-signature';
   return html`<urbi-card>
     <urbi-linha alinhar="inicio">
-      <urbi-avatar nome=${i.contato_nome} tamanho="40" icone=${i.contato_id ? '' : i.tipo === 'peca_aguardando' ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-file-signature'}></urbi-avatar>
+      <urbi-avatar nome=${i.contato_nome} tamanho="40" icone=${icone}></urbi-avatar>
       <urbi-stack expandir>
         <urbi-linha quebrar>
+          ${automatico ? html`<urbi-badge cor="padrao">Automático</urbi-badge>` : nothing}
           <urbi-badge cor=${COR_MOTIVO[i.tipo] ?? 'info'}>${motivoDoItem(i)}</urbi-badge>
           ${chip('temperatura', i.temperatura)}
         </urbi-linha>
-        <urbi-prosa>${i.contato_nome}</urbi-prosa>
+        <urbi-prosa>${automatico && i.titulo ? i.titulo : i.contato_nome}</urbi-prosa>
         <urbi-prosa papel="secundario">${i.texto}${quando}</urbi-prosa>
         ${acoesDoItem(i, atualizar)}
       </urbi-stack>
