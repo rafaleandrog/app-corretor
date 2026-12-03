@@ -34,6 +34,7 @@ export async function negociosParaNumeros(dados: HelperDados): Promise<NegocioNu
       motivo_perda: n.motivo_perda ?? null,
       valor_estimado_c: n.valor_estimado_c ?? null,
       comissao_pct: n.comissao_pct ?? null,
+      comissao_valor_c: n.comissao_valor_c ?? null,
       contato_id: n.contato_id ?? null,
       origem_canal: n.origem_id ? (canal.get(n.origem_id) ?? null) : null,
       probabilidade: e?.probabilidade ?? 0,

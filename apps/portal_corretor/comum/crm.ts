@@ -285,6 +285,234 @@ export function reaisParaCentavos(v: unknown): number | null | undefined {
   return c <= CENTAVOS_MAXIMO ? c : NaN;
 }
 
+// ---------- Comissão prevista (#282, M2/S5; D-131: dinheiro sem perda) ----------
+//
+// Percentual em "pontos-base de 1/10000" (5% = 500): a conta é feita só com inteiros, e o produto
+// valor × percentual vai por BigInt, para nenhum centavo depender de ponto flutuante. A IA nunca
+// decide comissão: o número é sempre o que o corretor informou ou a conta dele.
+
+const DEZ_MIL = BigInt(10000);
+
+/** Divisão inteira de não negativos com arredondamento meio-para-cima (0,5 centavo sobe). */
+function divMeioParaCima(a: bigint, b: bigint): bigint {
+  return (a * BigInt(2) + b) / (b * BigInt(2));
+}
+
+/** Fração guardada no banco (0,05, "0.0500") para pontos-base inteiros (500); vazio = null. */
+export function fracaoEmBp(pct: unknown): number | null {
+  if (pct === null || pct === undefined || pct === '') return null;
+  const n = Number(pct);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 10000) : null;
+}
+
+/**
+ * Percentual como o corretor digita (5, "3,5", "3.5%") para pontos-base (500, 350). `undefined` = não
+ * veio; `null` = veio vazio (limpa); `NaN` = inválido (fora de 0 a 100%).
+ */
+export function percentualEmBp(v: unknown): number | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(String(v).replace(/[%\s]/g, '').replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0 || n > 100) return NaN;
+  return Math.round(n * 100);
+}
+
+/** Comissão de um valor por um percentual: round_half_up(valor_c × bp / 10000), só inteiros. */
+export function comissaoDoPercentual(valorC: number, bp: number): number {
+  return Number(divMeioParaCima(BigInt(valorC) * BigInt(bp), DEZ_MIL));
+}
+
+/** Percentual (pontos-base) que um valor de comissão representa no valor do negócio; sem valor, null. */
+export function bpDoValor(comissaoC: number, valorC: number | null | undefined): number | null {
+  if (!valorC || valorC <= 0) return null;
+  return Number(divMeioParaCima(BigInt(comissaoC) * DEZ_MIL, BigInt(valorC)));
+}
+
+/**
+ * Comissão prevista do negócio, em centavos: o valor informado manda (`comissao_valor_c`); sem ele,
+ * a conta do percentual sobre o valor do negócio; faltando um dos dois, `null` (nunca R$ 0 inventado).
+ */
+export function comissaoValorC(valorEstimadoC: unknown, comissaoPct: unknown, comissaoValor: unknown): number | null {
+  if (comissaoValor !== null && comissaoValor !== undefined && comissaoValor !== '') {
+    const c = Number(comissaoValor);
+    if (Number.isInteger(c) && c >= 0) return c;
+  }
+  const bp = fracaoEmBp(comissaoPct);
+  const v = valorEstimadoC === null || valorEstimadoC === undefined || valorEstimadoC === '' ? NaN : Number(valorEstimadoC);
+  if (bp === null || !Number.isInteger(v) || v <= 0) return null;
+  return comissaoDoPercentual(v, bp);
+}
+
+/** Centavos em reais para a linha do tempo ("R$ 72.500,00"); sem comissão, a frase, nunca "R$ 0". */
+export function reaisDaComissao(c: number | null | undefined): string {
+  if (c === null || c === undefined) return 'sem comissão prevista';
+  const inteiro = Math.floor(c / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `R$ ${inteiro},${String(c % 100).padStart(2, '0')}`;
+}
+
+/** O estado de dinheiro do negócio, como está no banco. */
+export interface DinheiroDoNegocio {
+  valor_estimado_c: number | null;
+  comissao_pct: number | string | null;
+  comissao_valor_c: number | null;
+}
+
+export type ResultadoComissao =
+  | { ok: true; mudar: Partial<{ valor_estimado_c: number | null; comissao_pct: number | null; comissao_valor_c: number | null }>; aviso: string | null }
+  | { ok: false; codigo: 'DADOS_INVALIDOS' | 'COMISSAO_MAIOR_QUE_NEGOCIO'; mensagem: string };
+
+export const AVISO_PERCENTUAL_AJUSTADO = 'percentual ajustado ao valor';
+
+/**
+ * Valor do negócio e comissão prevista vindos do corpo (`valor_estimado` e `comissao_valor` em reais,
+ * `comissao` em %), sobre o estado atual. Regras (#282):
+ * - comissão em reais informada: ela fica exata, e o percentual é recalculado sobre o valor do negócio
+ *   (sem valor do negócio, percentual `null`); veio o % junto e diverge mais de 0,01 ponto: aviso;
+ * - só o percentual: ele fica, e o valor é calculado (sem valor do negócio, só o percentual);
+ * - `null` ou vazio em qualquer dos dois campos de comissão limpa a comissão;
+ * - só o valor do negócio mudou: com percentual, o valor da comissão é recalculado; com comissão só
+ *   em reais (sem percentual), ela fica e o percentual é recalculado;
+ * - comissão maior que o valor do negócio é recusada, mas só quando o corpo traz `valor_estimado`,
+ *   `comissao` ou `comissao_valor`: corpo sem nenhum deles (título, etapa...) não mexe em dinheiro, devolve
+ *   `mudar` vazio e nunca é recusado, mesmo que o banco já guarde comissão maior que o valor (o
+ *   encerramento da negociação pode deixar assim).
+ */
+export function resolverComissao(atual: DinheiroDoNegocio, corpo: Record<string, unknown>): ResultadoComissao {
+  const tem = (k: string) => Object.prototype.hasOwnProperty.call(corpo, k);
+  if (!tem('valor_estimado') && !tem('comissao') && !tem('comissao_valor')) return { ok: true, mudar: {}, aviso: null };
+  const mudar: Partial<{ valor_estimado_c: number | null; comissao_pct: number | null; comissao_valor_c: number | null }> = {};
+  let valor = atual.valor_estimado_c === null || atual.valor_estimado_c === undefined ? null : Number(atual.valor_estimado_c);
+  if (tem('valor_estimado')) {
+    const v = reaisParaCentavos(corpo.valor_estimado);
+    if (Number.isNaN(v)) return { ok: false, codigo: 'DADOS_INVALIDOS', mensagem: 'Valor estimado inválido.' };
+    valor = v ?? null;
+    mudar.valor_estimado_c = valor;
+  }
+  const bp = tem('comissao') ? percentualEmBp(corpo.comissao) : undefined;
+  if (Number.isNaN(bp)) return { ok: false, codigo: 'DADOS_INVALIDOS', mensagem: 'Comissão: de 0 a 100%.' };
+  const cv = tem('comissao_valor') ? reaisParaCentavos(corpo.comissao_valor) : undefined;
+  if (Number.isNaN(cv)) return { ok: false, codigo: 'DADOS_INVALIDOS', mensagem: 'Comissão prevista em reais inválida.' };
+  let aviso: string | null = null;
+  if (cv !== undefined && cv !== null) {
+    const calculado = bpDoValor(cv, valor);
+    mudar.comissao_valor_c = cv;
+    mudar.comissao_pct = calculado === null ? null : calculado / 10000;
+    if (bp !== undefined && bp !== null && calculado !== null && Math.abs(bp - calculado) > 1) aviso = AVISO_PERCENTUAL_AJUSTADO;
+  } else if (bp !== undefined && bp !== null) {
+    mudar.comissao_pct = bp / 10000;
+    mudar.comissao_valor_c = valor && valor > 0 ? comissaoDoPercentual(valor, bp) : null;
+  } else if (cv === null || bp === null) {
+    mudar.comissao_pct = null;
+    mudar.comissao_valor_c = null;
+  } else if (tem('valor_estimado')) {
+    const bpAtual = fracaoEmBp(atual.comissao_pct);
+    const cvAtual = atual.comissao_valor_c === null || atual.comissao_valor_c === undefined ? null : Number(atual.comissao_valor_c);
+    if (bpAtual !== null) {
+      mudar.comissao_valor_c = valor && valor > 0 ? comissaoDoPercentual(valor, bpAtual) : null;
+    } else if (cvAtual !== null) {
+      const calculado = bpDoValor(cvAtual, valor);
+      mudar.comissao_pct = calculado === null ? null : calculado / 10000;
+    }
+  }
+  const comissaoFinal = 'comissao_valor_c' in mudar ? mudar.comissao_valor_c : atual.comissao_valor_c;
+  if (comissaoFinal !== null && comissaoFinal !== undefined && valor !== null && Number(comissaoFinal) > valor) {
+    return { ok: false, codigo: 'COMISSAO_MAIOR_QUE_NEGOCIO', mensagem: 'A comissão prevista não pode passar do valor do negócio.' };
+  }
+  return { ok: true, mudar, aviso };
+}
+
+// ---------- Comissão prevista na tela (#282): rótulos e o editor de valores ----------
+
+/** Centavos em reais sem os centavos zerados ("R$ 72.500", "R$ 1.234,56"), sem depender do Intl. */
+export function reaisCompactos(c: number): string {
+  const inteiro = Math.floor(c / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return c % 100 ? `R$ ${inteiro},${String(c % 100).padStart(2, '0')}` : `R$ ${inteiro}`;
+}
+
+/** Pontos-base como o corretor lê o percentual: 500 → "5", 350 → "3,5", 333 → "3,33". */
+export function bpEmTexto(bp: number): string {
+  const inteiro = Math.floor(bp / 100);
+  const resto = String(bp % 100).padStart(2, '0').replace(/0+$/, '');
+  return resto ? `${inteiro},${resto}` : String(inteiro);
+}
+
+/** Centavos no campo de texto, sempre com os centavos: 7250000 → "72.500,00". */
+export function centavosEmCampo(c: number): string {
+  return reaisCompactos(c).replace(/^R\$ /, '').replace(/^([\d.]+)$/, '$1,00');
+}
+
+/** A linha do cartão e da ficha: "Comissão prevista R$ 72.500" ou a frase, nunca "R$ 0". */
+export function rotuloComissaoPrevista(c: number | null | undefined): string {
+  return c ? `Comissão prevista ${reaisCompactos(c)}` : 'Sem comissão prevista';
+}
+
+/** Soma da comissão prevista dos negócios de uma coluna; nenhum com comissão: null (a tela mostra "—"). */
+export function somaComissaoPrevista(negocios: { comissao_prevista_c?: number | null }[]): number | null {
+  const com = negocios.filter((n) => typeof n.comissao_prevista_c === 'number' && n.comissao_prevista_c > 0);
+  return com.length ? com.reduce((s, n) => s + (n.comissao_prevista_c as number), 0) : null;
+}
+
+/** O editor de valores do negócio: os três campos como texto e qual campo de comissão foi mexido. */
+export interface RascunhoValores {
+  valor: string;
+  pct: string;
+  rs: string;
+  /** O campo de comissão que o corretor editou por último: é só ele que vai no PATCH. */
+  editado: 'pct' | 'rs' | null;
+  /** O valor do negócio foi mexido. */
+  valorEditado: boolean;
+}
+
+/** O rascunho inicial, a partir do negócio como veio da API. */
+export function rascunhoDoNegocio(n: { valor_estimado_c?: number | null; comissao_pct?: number | string | null; comissao_prevista_c?: number | null }): RascunhoValores {
+  const bp = fracaoEmBp(n.comissao_pct);
+  return {
+    valor: n.valor_estimado_c ? centavosEmCampo(Number(n.valor_estimado_c)) : '',
+    pct: bp === null ? '' : bpEmTexto(bp),
+    rs: n.comissao_prevista_c !== null && n.comissao_prevista_c !== undefined ? centavosEmCampo(Number(n.comissao_prevista_c)) : '',
+    editado: null,
+    valorEditado: false,
+  };
+}
+
+/**
+ * Digitou num campo: o outro de comissão é recalculado com a mesma regra do backend (`resolverComissao`).
+ * Texto que ainda não é número (no meio da digitação) não apaga o outro campo.
+ */
+export function recalcularRascunho(r: RascunhoValores, campo: 'valor' | 'pct' | 'rs', texto: string): RascunhoValores {
+  const novo: RascunhoValores = { ...r, [campo]: texto };
+  if (campo === 'valor') novo.valorEditado = true;
+  else novo.editado = campo;
+  const valor = reaisParaCentavos(novo.valor);
+  const valorOk = typeof valor === 'number' && !Number.isNaN(valor) && valor > 0 ? valor : null;
+  const manda = campo === 'valor' ? (r.editado ?? (r.pct.trim() ? 'pct' : r.rs.trim() ? 'rs' : null)) : campo;
+  if (manda === 'pct') {
+    const bp = percentualEmBp(novo.pct);
+    if (bp === null) novo.rs = '';
+    else if (typeof bp === 'number' && !Number.isNaN(bp) && valorOk) novo.rs = centavosEmCampo(comissaoDoPercentual(valorOk, bp));
+    else if (typeof bp === 'number' && !Number.isNaN(bp) && valor === null) novo.rs = '';
+  } else if (manda === 'rs') {
+    const cv = reaisParaCentavos(novo.rs);
+    if (cv === null) novo.pct = '';
+    else if (typeof cv === 'number' && !Number.isNaN(cv)) {
+      const bp = bpDoValor(cv, valorOk);
+      if (bp !== null) novo.pct = bpEmTexto(bp);
+      else if (valor === null) novo.pct = '';
+    }
+  }
+  return novo;
+}
+
+/** O corpo do PATCH do editor: o valor do negócio se mudou e só o campo de comissão editado. */
+export function corpoDoRascunho(r: RascunhoValores): Record<string, string | null> {
+  const corpo: Record<string, string | null> = {};
+  const ou = (t: string) => (t.trim() ? t.trim() : null);
+  if (r.valorEditado) corpo.valor_estimado = ou(r.valor);
+  if (r.editado === 'pct') corpo.comissao = ou(r.pct);
+  if (r.editado === 'rs') corpo.comissao_valor = ou(r.rs);
+  return corpo;
+}
+
 /**
  * Configuração de etapas de um pipeline: ao menos uma aberta, exatamente uma ganha e uma perdida,
  * nomes únicos, probabilidade entre 0 e 1. A ordem segue a posição na lista.

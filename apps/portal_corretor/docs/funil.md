@@ -49,7 +49,12 @@ passagem** entre cada etapa e a seguinte, em números ("86%" sobre "Novo → Em 
 mouse para ver quantos de quantos). Abaixo, o quadro ocupa a altura que sobra no centro e rola por
 dentro: uma coluna por etapa, e em cada cartão o nome do cliente, o título, o valor, o **último
 sinal** (o que aconteceu por último com ele: "Abriu Casa do Lago 2x", "Pediu fotos da casa"), a
-temperatura e o aviso de **abordagem atrasada**.
+**comissão prevista** ("Comissão prevista R$ 19.600", ou "Sem comissão prevista", nunca R$ 0), a
+temperatura e o aviso de **abordagem atrasada**. No cabeçalho de cada coluna em andamento, ao lado
+de quantos negócios ela tem, a **comissão prevista na etapa**: a soma da comissão prevista dos
+cartões da coluna ("2 · comissão R$ 72.500"; sem nenhum com comissão, "—"). As colunas de ganho e
+perda mostram só a contagem. A comissão é uma estimativa sua (ver
+[Comissão prevista](clientes-e-agenda.md#comissão-prevista)).
 
 - **Como a taxa é contada:** dos negócios do quadro que chegaram a uma etapa, quantos chegaram à
   seguinte. Ela usa a etapa mais avançada a que cada negócio chegou, como em

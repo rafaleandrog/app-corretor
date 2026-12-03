@@ -5,7 +5,7 @@ import { CANAIS_ABORDAGEM, iso, ordenarFila, taxasDePassagem, TEMPERATURAS, ulti
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
 import { registrar } from './crm';
 import { payloadDaMensagem, registrarMensagem } from './conversas';
-import { limiteParado, temperaturaVisivel } from '../comum/crm';
+import { comissaoValorC, limiteParado, temperaturaVisivel } from '../comum/crm';
 import { etapasPorId, funilPrecisaPreparo, playbookDaConta, prepararFunil, proximaAbordagem, reclassificar } from './inteligencia';
 import { numerosDaSemana } from './numeros';
 import { contaDoRequest, paginaDaConta } from './vitrine';
@@ -124,6 +124,8 @@ funilRotas.get(
           etapa_id: n.etapa_id,
           titulo: n.titulo,
           valor_estimado_c: n.valor_estimado_c ?? null,
+          // Comissão prevista do cartão (#282): a do corretor, nunca inventada (sem dados, null).
+          comissao_prevista_c: comissaoValorC(n.valor_estimado_c, n.comissao_pct, n.comissao_valor_c),
           contato_id: n.contato_id,
           contato_nome: c.nome ?? n.contato_nome ?? '',
           temperatura: temperaturaVisivel(c.papeis, c.temperatura),

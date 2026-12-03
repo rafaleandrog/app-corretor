@@ -4,7 +4,7 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import type { Gesto } from '../apoio.js';
 import { CONFIGURACOES_PADRAO } from '../../comum/conta';
 import { avisoDeEntrada } from '../../comum/negociador-gatilhos';
-import { FILTROS_PRONTOS, parametrosDoPronto, type FiltroPronto } from '../../comum/crm';
+import { FILTROS_PRONTOS, parametrosDoPronto, reaisCompactos, rotuloComissaoPrevista, somaComissaoPrevista, type FiltroPronto } from '../../comum/crm';
 import { chamarApi, chip, contaDeTrabalho, ehContaTrocada, enviar, filtrosDaUrl, formularioQueSalva, gesto, noGesto, filtrosNaUrl, mensagemDeErro, opcoes, reais, ROTULO_MOTIVO_PERDA, lerPreparandoFunil } from '../apoio.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -216,6 +216,7 @@ export class PcClientesQuadro extends LitElement {
       <urbi-prosa>${n.contato_nome}</urbi-prosa>
       <urbi-prosa papel="secundario">${n.titulo}${n.valor_estimado_c ? ` · ${reais(n.valor_estimado_c)}` : ''}</urbi-prosa>
       ${sinal?.texto ? html`<urbi-prosa papel="dica" truncar>${sinal.texto}</urbi-prosa>` : nothing}
+      <urbi-prosa papel="dica">${rotuloComissaoPrevista(n.comissao_prevista_c)}</urbi-prosa>
       <urbi-linha quebrar>
         ${chip('temperatura', n.temperatura, n.temperatura_motivo)}
         ${n.abordagem_vencida ? html`<urbi-badge cor="alerta">Abordagem atrasada</urbi-badge>` : nothing}
@@ -265,7 +266,14 @@ export class PcClientesQuadro extends LitElement {
     const f = filtrosDaUrl();
     const pipeline = f.get('pipeline') === 'venda_captacao' ? 'venda_captacao' : 'compra';
     const abertos = this.quadro.negocios.filter((n) => this.quadro!.etapas.find((e) => e.id === n.etapa_id)?.tipo === 'aberta').length;
-    const listas = this.quadro.etapas.map((e) => ({ id: String(e.id), label: e.nome }));
+    // Comissão prevista na etapa (#282, P03-Funil-comissao): a soma dos cartões abertos da coluna, ao lado
+    // da contagem. O urbi-kanban só tem `contagem` no cabeçalho da coluna (exceção nomeada no PR).
+    const listas = this.quadro.etapas.map((e) => {
+      const daEtapa = this.quadro!.negocios.filter((n) => n.etapa_id === e.id);
+      if (e.tipo !== 'aberta') return { id: String(e.id), label: e.nome };
+      const soma = somaComissaoPrevista(daEtapa);
+      return { id: String(e.id), label: e.nome, contagem: `${daEtapa.length} · comissão ${soma === null ? '—' : reaisCompactos(soma)}` };
+    });
     const itens = this.quadro.negocios.map((n) => ({ ...n, id: String(n.id), lista: String(n.etapa_id), label: n.contato_nome, variante: n.abordagem_vencida ? 'alerta' : '' }));
     const filtrado = ['temperatura', 'pronto'].some((k) => f.get(k));
     return html`<urbi-stack expandir>

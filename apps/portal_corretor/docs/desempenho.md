@@ -139,8 +139,10 @@ antes desta versão, o app só sabe a etapa atual: um negócio desses que já fo
 como tendo chegado a visita ou proposta. Sem leads, as taxas aparecem
 como "—".
 
-**Comissão prevista** (no Resumo) é a soma, nos negócios em andamento, de valor × comissão × chance
-da etapa (Ajustes › Funil). Negócio sem valor ou sem comissão fica de fora e é contado à parte.
+**Comissão prevista** (no Resumo) é a soma, nos negócios em andamento, da comissão prevista de cada
+um × chance da etapa (Ajustes › Funil). A comissão prevista do negócio é a que você informou em reais
+ou, sem ela, valor × comissão em % (ver [Comissão prevista](clientes-e-agenda.md#comissão-prevista)).
+Negócio sem comissão fica de fora e é contado à parte.
 
 **Resultados** (cartão) traz o resto: VGV (soma do valor estimado das vendas), ciclo médio (dias
 entre abrir e ganhar), visitas feitas e captações (negócios de venda abertos no período que

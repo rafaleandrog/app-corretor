@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.68",
+  "versao": "0.1.69",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.1",
@@ -1200,7 +1200,7 @@
     },
     "negocio_criar": {
       "rota": "POST /negocios",
-      "descricao": "Abre um negócio para um cliente na primeira etapa em andamento do funil. Sem título, usa Compra ou Venda com o nome do cliente. O negócio que já nasce na etapa Proposta pode acionar o Negociador. Recusa cliente ou imóvel inexistente, valor ou comissão inválidos (422) e funil sem etapa em andamento (409).",
+      "descricao": "Abre um negócio para um cliente na primeira etapa em andamento do funil. Sem título, usa Compra ou Venda com o nome do cliente. O negócio que já nasce na etapa Proposta pode acionar o Negociador. Comissão prevista: em % (comissao) ou em reais (comissao_valor, que manda e recalcula o percentual; com os dois divergindo, a resposta traz aviso). A resposta traz comissao_prevista_c em centavos. Recusa cliente ou imóvel inexistente, valor ou comissão inválidos, comissão maior que o valor do negócio (422) e funil sem etapa em andamento (409).",
       "campos": {
         "contato_id": {
           "tipo": "inteiro",
@@ -1223,6 +1223,10 @@
           "tipo": "decimal",
           "descricao": "Comissão em porcentagem, de 0 a 100."
         },
+        "comissao_valor": {
+          "tipo": "decimal",
+          "descricao": "Comissão prevista em reais; se vier com a comissão em %, vale esta."
+        },
         "imovel_id": {
           "tipo": "inteiro",
           "descricao": "Número do imóvel do negócio."
@@ -1231,7 +1235,7 @@
     },
     "negocio_editar": {
       "rota": "PATCH /negocios/:id",
-      "descricao": "Atualiza um negócio: título, valor, comissão, imóvel e, mudando a etapa_id, move o negócio no funil (perdida exige motivo_perda, 422). Etapa de outro funil ou tirada do funil é recusada (422). Chegar à etapa Proposta pode acionar o Negociador.",
+      "descricao": "Atualiza um negócio: título, valor, comissão prevista, imóvel e, mudando a etapa_id, move o negócio no funil (perdida exige motivo_perda, 422). Comissão em % recalcula o valor em reais; em reais (comissao_valor) fica exata e recalcula o %; mudar só o valor do negócio recalcula a comissão pelo %; nulo limpa. A resposta traz comissao_prevista_c em centavos e registra a mudança na linha do tempo. Comissão maior que o valor do negócio, etapa de outro funil ou tirada do funil são recusadas (422). Negócio de outra conta responde 404. Chegar à etapa Proposta pode acionar o Negociador.",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -1251,6 +1255,11 @@
           "tipo": "decimal",
           "anulavel": true,
           "descricao": "Comissão em porcentagem, de 0 a 100."
+        },
+        "comissao_valor": {
+          "tipo": "decimal",
+          "anulavel": true,
+          "descricao": "Comissão prevista em reais; nulo limpa a comissão."
         },
         "imovel_id": {
           "tipo": "inteiro",
