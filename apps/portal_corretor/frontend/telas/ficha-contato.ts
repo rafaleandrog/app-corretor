@@ -13,7 +13,9 @@ import { abaDaUrl, abaNaUrl, chamarApi, chamarFetch, chip, contaDeTrabalho, seNa
 import { formatarTelefone } from '../../comum/crm';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
-import { abrirConversaDoContato } from './conversas.js';
+import './conversa-painel.js';
+import { enderecoDaConversaNaFicha } from './conversas.js';
+import { irParaComQuery } from '../criar.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -42,7 +44,7 @@ const CANAL: Record<string, string> = { whatsapp: 'WhatsApp', ligacao: 'ligaçã
 const STATUS_ATIVIDADE: Record<string, string> = { pendente: 'Pendente', feita: 'Feita', cancelada: 'Cancelada', nao_compareceu: 'Não compareceu' };
 
 /**
- * Abas da ficha no centro (P04, D-117): Resumo · Linha do tempo · Enviados · Negócios; a ficha abre na
+ * Abas da ficha no centro (P04, D-117): Resumo · Linha do tempo · Enviados · Negócios · Conversa; a ficha abre na
  * Linha do tempo (com `?sugerir=1` e sem `?secao=`, no Resumo, para a mensagem sugerida aparecer). As
  * negociações do cliente (D3, P15) ficam na aba Negócios; `?secao=negociacao` é apelido.
  */
@@ -51,6 +53,7 @@ export const ABAS_FICHA = [
   { id: 'linha', label: 'Linha do tempo' },
   { id: 'enviados', label: 'Enviados' },
   { id: 'negocios', label: 'Negócios' },
+  { id: 'conversa', label: 'Conversa' },
 ] as const;
 type AbaFicha = (typeof ABAS_FICHA)[number]['id'];
 /** A aba padrão (D-117): a Linha do tempo. */
@@ -76,6 +79,8 @@ interface EstadoFicha {
   sugestao: Sugestao | null;
   sugerindo: boolean;
   criandoTarefa: boolean;
+  /** Mensagens não lidas da conversa do cliente (contagem da aba Conversa). */
+  naoLidas: number;
   aba: AbaFicha;
 }
 
@@ -102,7 +107,7 @@ export class FichaContato {
     const avisar = () => this.ouvintes.forEach((f) => f());
     const inicial: EstadoFicha = {
       ficha: null, envios: [], etapas: [], falha: null, ia: { resumo: false, mensagem: false }, iaSondada: false,
-      resumo: null, resumindo: false, sugestao: null, sugerindo: false, criandoTarefa: false,
+      resumo: null, resumindo: false, sugestao: null, sugerindo: false, criandoTarefa: false, naoLidas: 0,
       // Chegada por `?sugerir=1` (Fazer agora de Hoje) sem `?secao=`: abre no Resumo, onde fica o cartão
       // Próximo passo com a mensagem sugerida. Fora disso vale a aba do endereço ou a padrão (D-117).
       aba: this.sugerirDaUrl && !filtrosDaUrl().has('secao') ? 'resumo' : secaoDaFicha(),
@@ -157,7 +162,7 @@ export class FichaContato {
 
   /** As abas com a contagem (Enviados N · Negócios N), como a referência P04. */
   private abasComContagem() {
-    const n = { enviados: this.s.envios.length, negocios: this.s.ficha?.negocios.length ?? 0 } as Record<string, number>;
+    const n = { enviados: this.s.envios.length, negocios: this.s.ficha?.negocios.length ?? 0, conversa: this.s.naoLidas } as Record<string, number>;
     return ABAS_FICHA.map((a) => ({ id: a.id, label: n[a.id] ? `${a.label} ${n[a.id]}` : a.label }));
   }
 
@@ -197,9 +202,10 @@ export class FichaContato {
     ).then((r) => this.depois(r));
   }
 
-  /** Abrir conversa (P02 do contato): a conversa dele abre, criada se não existir. */
+  /** Conversa do cliente: abre a aba Conversa da ficha (abrir só lê; a conversa nasce em "Iniciar conversa"). */
   private abrirConversa() {
-    void abrirConversaDoContato(this.contatoId);
+    if (!filtrosDaUrl().has('visao') && filtrosDaUrl().get('item') === String(this.contatoId)) this.escolherAba('conversa');
+    else irParaComQuery(enderecoDaConversaNaFicha(this.contatoId));
   }
 
   /** Criar tarefa (P03): a abordagem do playbook vira tarefa no prazo dele; sem abordagem, o formulário de agendar. */
@@ -216,11 +222,13 @@ export class FichaContato {
       filtrosNaUrl(filtrosDaUrl(), {}, ['sugerir']);
     }
     try {
-      const [ficha, etapas, envios] = await this.vida.esperar(Promise.all([
+      const [ficha, etapas, envios, conversa] = await this.vida.esperar(Promise.all([
         chamarApi(`/contatos/${this.contatoId}`),
         lerPreparandoFunil('/funil/etapas'),
         // O histórico de envios é complementar: se falhar, a ficha abre sem ele.
         chamarApi(`/envios?contato_id=${this.contatoId}`).catch(() => ({ dados: [] })),
+        // Idem a contagem da aba Conversa (só leitura): sem ela a aba abre sem número.
+        chamarApi(`/conversas?contato_id=${this.contatoId}`).catch(() => null),
       ]));
       this.s.ficha = ficha;
       // Contato em foco: o Assistente aberto nesta ficha e a Nova visita do Criar já vêm com ele.
@@ -228,6 +236,7 @@ export class FichaContato {
       if (this.ativa) lembrarContato({ id: ficha.contato.id, nome: ficha.contato.nome });
       this.s.etapas = etapas.etapas;
       this.s.envios = envios.dados;
+      this.s.naoLidas = Number(conversa?.conversa?.nao_lidas ?? 0);
       // Idem para a sugestão do `?sugerir=1`: ficha que o corretor já deixou não gasta IA nem alerta sobre outra.
       if (sugerirAgora && ficha.abordagem && this.ativa) void this.sugerir();
     } catch (e) {
@@ -881,6 +890,8 @@ export class FichaContato {
         return this.cartaoHistorico();
       case 'enviados':
         return this.cartaoEnvios();
+      case 'conversa':
+        return html`<pc-conversa-painel .contatoId=${c.id} .nome=${c.nome}></pc-conversa-painel>`;
       case 'negocios':
         return html`${this.cartaoNegocios()}${this.cartaoAgenda()}
           <pc-selecoes-cliente parte="selecoes" .contatoId=${c.id} .nome=${c.nome} @mudou=${() => this.carregar()}></pc-selecoes-cliente>

@@ -198,6 +198,17 @@ conversasRotas.get(
   '/conversas',
   assincrono(async (req, res) => {
     const dados = req.dados!;
+    // `?contato_id=`: a conversa daquele contato (aba Conversa da ficha). Só leitura; contato de outra conta
+    // (ou removido) responde "não encontrado", e a conta sem conversa ainda recebe `{conversa: null}`.
+    if (req.query.contato_id !== undefined) {
+      const contatoId = Number(req.query.contato_id);
+      if (!Number.isInteger(contatoId) || contatoId <= 0) return erro(res, 422, 'DADOS_INVALIDOS', 'contato_id inválido.');
+      const contato = await primeiro(dados, 'contatos', { id: contatoId });
+      if (!contato) return erro(res, 404, 'NAO_ENCONTRADO', 'Contato não encontrado.');
+      const conversa = await primeiro(dados, 'conversas', { contato_id: contatoId });
+      res.json({ conversa: conversa ? { id: conversa.id, contato_id: conversa.contato_id, canal: conversa.canal, estado: conversa.estado, atendido_por: conversa.atendido_por, nao_lidas: Number(conversa.nao_lidas ?? 0), ultima_mensagem: conversa.ultima_mensagem ?? null, ultima_mensagem_em: iso(conversa.ultima_mensagem_em), arquivada: !!conversa.arquivada_em } : null });
+      return;
+    }
     const filtro = (FILTROS_CONVERSA as readonly string[]).includes(String(req.query.filtro)) ? (String(req.query.filtro) as FiltroConversa) : null;
     const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
     // A caixa mostra as LIMITE_CAIXA conversas mais recentes; acima disso a resposta avisa (`limite_atingido`),

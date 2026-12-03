@@ -10,7 +10,7 @@ import { abrirCriar } from '../atalhos.js';
 import { irParaComQuery } from '../criar.js';
 import { abrirAssistente, abrirAssistenteCom, assistenteAberto } from './assistente.js';
 import { abrirNegociacao, novaProposta } from './negociacoes.js';
-import { abrirConversaDoContato } from './conversas.js';
+import { abrirConversaDoContato, enderecoDaConversaNaFicha } from './conversas.js';
 import './agenda.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -190,7 +190,7 @@ function assumir(p: Passagem, atualizar: () => void) {
       if (p.conversa_id) {
         await g.esperar(enviar('POST', `/conversas/${p.conversa_id}/assumir`));
         urbiVerso.notificar('Você assumiu a conversa e a negociação.', 'sucesso');
-        irParaComQuery(`/conversas?item=${p.conversa_id}`);
+        irParaComQuery(p.contato_id ? enderecoDaConversaNaFicha(p.contato_id) : `/conversas?item=${p.conversa_id}`);
       } else {
         urbiVerso.notificar('Você assumiu a negociação.', 'sucesso');
         abrirNegociacao(p.negociacao_id);

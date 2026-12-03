@@ -76,15 +76,15 @@ A ficha ocupa o meio e a direita da tela (no desenho da ficha de pessoa do Follo
 e o papel; os chips de **temperatura** (passe o mouse para ver o motivo), **etapa** do negócio em
 andamento e **origem**; uma linha com o motivo da temperatura e o último contato; e os botões:
 
-- **Conversa:** abre a conversa do cliente em [Conversas](conversas.md) (criada na hora, se ainda não
-  existir).
+- **Conversa:** abre a aba **Conversa** da ficha (`?secao=conversa`); a conversa só é criada em
+  **Iniciar conversa**, nunca ao abrir a aba.
 - **Resumir:** a IA resume o histórico em até três frases, logo abaixo; o resumo não fica gravado.
   Sem a IA do Assistente liberada, o botão fica desligado com "IA indisponível agora".
 - **WhatsApp**, **Ligar** e **E-mail** (os ícones), quando há telefone e e-mail.
 - **Mais:** Editar contato, Perguntar ao Assistente (abre o Assistente na coluna da direita, já sobre
   este cliente), Remover contato e, com abordagem, Registrar abordagem feita e Pular a abordagem.
 
-Embaixo, quatro abas: **Resumo · Linha do tempo · Enviados N · Negócios N** (N é a contagem). A
+Embaixo, cinco abas: **Resumo · Linha do tempo · Enviados N · Negócios N · Conversa N** (N é a contagem; na Conversa, as mensagens não lidas). A
 ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e volta ao recarregar.
 
 - **Resumo:**
@@ -104,6 +104,7 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
     com "Declarou consentimento no formulário…" e o botão **Confirmar**: a declaração não vale como
     consentimento até você confirmar com o cliente. O lápis edita o contato; a edição não deixa o
     contato sem telefone e sem e-mail ao mesmo tempo.
+- **Conversa:** a conversa do cliente, com o mesmo painel da tela [Conversas](conversas.md) (cabeçalho com quem atende, **Assumir**, mensagens, compositor). Sem conversa, a aba mostra "Ainda não há conversa com <nome>", um cartão de exemplo e **Iniciar conversa**; abrir a aba só lê.
 - **Linha do tempo:** **Registrar contato** (nota livre, até 5.000 caracteres, guardada inteira) e **Registrar envio** no topo (por e-mail ou pessoalmente, o registro não exige imóvel anunciável; só o cartão pelo WhatsApp exige); abaixo, tudo o
   que aconteceu com o contato, com autor e hora.
 - **Enviados:** imóveis, arquivos e mensagens registrados, com os cliques no link; o **+** registra um
