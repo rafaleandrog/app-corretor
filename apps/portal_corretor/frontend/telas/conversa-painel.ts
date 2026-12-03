@@ -1,4 +1,4 @@
-import { html, LitElement, nothing } from 'lit';
+import { html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
@@ -9,7 +9,14 @@ declare const urbiVerso: UrbiVersoAPI;
 
 // Painel da conversa de um cliente (aba Conversa da ficha, M2/P04): o mesmo topo, mensagens e compositor
 // da tela Conversas (`pc-conversa-topo`, `pc-conversa-mensagens`, `pc-conversa-compositor`), sem lógica
-// duplicada. Abrir só lê (`GET /conversas?contato_id=`); a conversa só nasce em "Iniciar conversa".
+// duplicada. Abrir não cria a conversa (`GET /conversas?contato_id=`; ela só nasce em "Iniciar conversa");
+// abrir uma conversa que já existe a marca como lida (`PATCH /conversas/:id/lida`, do `pc-conversa-topo`),
+// como na tela Conversas, e o painel avisa a ficha (`conversa-aberta`) para a aba perder a contagem.
+//
+// Altura (ui.md § política única de slot): o painel é slotado direto no `urbi-abas` e se declara
+// `papel-fill` com `[expandir]`, então a aba lhe dá a estrutura de coluna e a altura que sobra; dentro,
+// um `urbi-stack expandir` empilha o topo (altura natural), as mensagens num `urbi-hospedeiro expandir`
+// (enche o que sobra e rola por dentro) e o compositor (altura natural, no rodapé), como em /conversas.
 
 @customElement('pc-conversa-painel')
 export class PcConversaPainel extends LitElement {
@@ -27,7 +34,15 @@ export class PcConversaPainel extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    // Widget que preenche (ui.md § Papéis de UI): declarado pelo próprio componente, como o `pc-clientes-quadro`.
+    this.toggleAttribute('papel-fill', true);
+    this.toggleAttribute('expandir', true);
     void this.carregar();
+  }
+
+  /** A conversa está aberta (e o topo a marca como lida): a ficha tira a contagem da aba. */
+  private avisarAberta() {
+    this.dispatchEvent(new CustomEvent('conversa-aberta', { bubbles: true, composed: true }));
   }
 
   private async carregar() {
@@ -36,6 +51,7 @@ export class PcConversaPainel extends LitElement {
     try {
       const r = (await this.vida.esperar(chamarApi(`/conversas?contato_id=${this.contatoId}`))) as { conversa: { id: number } | null };
       this.conversaId = r.conversa ? Number(r.conversa.id) : null;
+      if (this.conversaId !== null) this.avisarAberta();
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       this.falha = e;
@@ -78,8 +94,10 @@ export class PcConversaPainel extends LitElement {
     }
     const id = this.conversaId;
     // `keyed` não é preciso: o painel é recriado a cada cliente (a ficha é `keyed` pelo contato).
-    return html`<pc-conversa-topo .conversaId=${id}></pc-conversa-topo>
+    return html`<urbi-stack expandir>
+      <pc-conversa-topo .conversaId=${id}></pc-conversa-topo>
       <urbi-hospedeiro expandir><pc-conversa-mensagens .conversaId=${id}></pc-conversa-mensagens></urbi-hospedeiro>
-      <pc-conversa-compositor .conversaId=${id}></pc-conversa-compositor>${nothing}`;
+      <pc-conversa-compositor .conversaId=${id}></pc-conversa-compositor>
+    </urbi-stack>`;
   }
 }

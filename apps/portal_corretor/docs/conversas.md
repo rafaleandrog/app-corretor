@@ -55,7 +55,7 @@ Tabelas `conversas` (uma por contato; `canal` `portal`, `registro` ou `wa_me`; `
 `estado`, `nao_lidas`, `arquivada_em`, resumo da última mensagem) e `mensagens` (`direcao`, `autor_tipo`,
 `canal`, `tipo` `texto`/`imovel`/`selecao`/`arquivo`/`localizacao`/`link_portal`/`sistema`, `conteudo`,
 `dados` com o cartão). Rotas: `GET /conversas?filtro=&q=` (`limite` e `limite_atingido` na resposta), `POST /conversas` (`contato_id`),
-`GET /conversas?contato_id=` (só leitura: `{conversa}` do contato ou `{conversa: null}`; contato de outra conta 404; id inválido 422; é o que abre a aba Conversa da ficha), `GET /conversas/:id` (só leitura), `PATCH /conversas/:id/lida` (marca como lida e alinha quem atende), `POST /conversas/:id/mensagens` (`texto`; devolve o link `wa.me`),
+`GET /conversas?contato_id=` (só leitura: `{conversa}` do contato, com os mesmos campos do item da lista, ou `{conversa: null}`; contato de outra conta 404; id inválido 422; é o que abre a aba Conversa da ficha, que depois marca a conversa como lida pelo `PATCH .../lida`, como esta tela), `GET /conversas/:id` (só leitura), `PATCH /conversas/:id/lida` (marca como lida e alinha quem atende), `POST /conversas/:id/mensagens` (`texto`; devolve o link `wa.me`),
 `POST /conversas/:id/assumir`, `POST /conversas/:id/devolver`, `PATCH /conversas/:id` (`arquivada`).
 A Seleção é `POST /selecoes` (que registra a mensagem `selecao` com `dados` `{ selecao_id, titulo, quantidade, link }`
 e devolve `mensagem`, `link_whatsapp` e `conversa_id`); depois de a seleção estar no ar (link, ingresso e vitrine), nenhum passo

@@ -202,7 +202,7 @@ export class FichaContato {
     ).then((r) => this.depois(r));
   }
 
-  /** Conversa do cliente: abre a aba Conversa da ficha (abrir só lê; a conversa nasce em "Iniciar conversa"). */
+  /** Conversa do cliente: abre a aba Conversa da ficha (abrir não cria a conversa; ela nasce em "Iniciar conversa"). */
   private abrirConversa() {
     if (!filtrosDaUrl().has('visao') && filtrosDaUrl().get('item') === String(this.contatoId)) this.escolherAba('conversa');
     else irParaComQuery(enderecoDaConversaNaFicha(this.contatoId));
@@ -227,7 +227,7 @@ export class FichaContato {
         lerPreparandoFunil('/funil/etapas'),
         // O histórico de envios é complementar: se falhar, a ficha abre sem ele.
         chamarApi(`/envios?contato_id=${this.contatoId}`).catch(() => ({ dados: [] })),
-        // Idem a contagem da aba Conversa (só leitura): sem ela a aba abre sem número.
+        // Idem a contagem da aba Conversa (este GET não grava nada): sem ela a aba abre sem número.
         chamarApi(`/conversas?contato_id=${this.contatoId}`).catch(() => null),
       ]));
       this.s.ficha = ficha;
@@ -871,6 +871,20 @@ export class FichaContato {
     // Falha ao recarregar depois de uma ação mantém a ficha que já estava na tela.
     const aviso = falha ? estadoTela('erro', { mensagem: 'Não foi possível atualizar a ficha.', aoTentar: () => void this.carregar() }) : '';
     const aba = this.s.aba;
+    // Aba Conversa: a cadeia de altura vai do hospedeiro da coluna ao compositor, todos com `[expandir]`
+    // (o host `pc-ficha-contato-foco` pelo `preenche`, este stack, o `urbi-abas`, que se auto-declara, e
+    // o `pc-conversa-painel`, slotado direto na aba), para o compositor ficar no rodapé da coluna e só as
+    // mensagens rolarem. Nas outras abas, nenhum nível preenche: altura natural e a coluna rola.
+    if (aba === 'conversa') {
+      const c = this.s.ficha!.contato;
+      return html`<urbi-stack expandir>
+        ${aviso}
+        ${this.renderCabecalho()}
+        <urbi-abas formato-desktop="abas" .abas=${this.abasComContagem()} ativa=${aba} @urbi:aba-selecionar=${(e: CustomEvent) => this.escolherAba(e.detail?.id)}>
+          <pc-conversa-painel slot="conversa" .contatoId=${c.id} .nome=${c.nome} @conversa-aberta=${() => this.conversaAberta()}></pc-conversa-painel>
+        </urbi-abas>
+      </urbi-stack>`;
+    }
     return html`<urbi-stack>
       ${aviso}
       ${this.renderCabecalho()}
@@ -880,8 +894,22 @@ export class FichaContato {
     </urbi-stack>`;
   }
 
-  /** O conteúdo de D-92 distribuído nas abas; só a aba aberta é montada. */
-  private conteudoDaAba(aba: AbaFicha) {
+  /** O centro preenche a coluna (aba Conversa com a ficha carregada): o host do centro declara `[expandir]`. */
+  get preenche(): boolean {
+    return !!this.s.ficha && this.s.aba === 'conversa';
+  }
+
+  /**
+   * O painel abriu uma conversa que já existe, e o topo dela a marca como lida (`PATCH .../lida`, como na
+   * tela Conversas): a aba perde a contagem sem recarregar a ficha. Se a marcação falhar, a próxima carga
+   * da ficha traz o número de volta.
+   */
+  private conversaAberta() {
+    if (this.s.naoLidas) this.s.naoLidas = 0;
+  }
+
+  /** O conteúdo de D-92 distribuído nas abas; só a aba aberta é montada (a Conversa, em `renderCentro`). */
+  private conteudoDaAba(aba: Exclude<AbaFicha, 'conversa'>) {
     const c = this.s.ficha!.contato;
     switch (aba) {
       case 'resumo':
@@ -890,8 +918,6 @@ export class FichaContato {
         return this.cartaoHistorico();
       case 'enviados':
         return this.cartaoEnvios();
-      case 'conversa':
-        return html`<pc-conversa-painel .contatoId=${c.id} .nome=${c.nome}></pc-conversa-painel>`;
       case 'negocios':
         return html`${this.cartaoNegocios()}${this.cartaoAgenda()}
           <pc-selecoes-cliente parte="selecoes" .contatoId=${c.id} .nome=${c.nome} @mudou=${() => this.carregar()}></pc-selecoes-cliente>
@@ -1016,6 +1042,15 @@ export class PcFichaContatoFoco extends ColunaDaFicha {
   disconnectedCallback() {
     super.disconnectedCallback();
     soltarEdicao(this);
+  }
+
+  // Aba Conversa: o host, slotado direto no `urbi-hospedeiro expandir` da coluna, declara `papel-fill` e
+  // `[expandir]` (ui.md § Papéis de UI e política única de slot): o hospedeiro lhe dá a estrutura de coluna
+  // e a altura toda. Nas outras abas, nenhum dos dois: altura natural, como sempre.
+  willUpdate() {
+    const preenche = this.ficha?.preenche ?? false;
+    this.toggleAttribute('papel-fill', preenche);
+    this.toggleAttribute('expandir', preenche);
   }
 
   render() {

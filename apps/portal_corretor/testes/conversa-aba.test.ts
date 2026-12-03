@@ -35,6 +35,9 @@ test('GET /conversas?contato_id=: a conversa do contato ou null; outra conta 404
     assert.equal(r.status, 200);
     assert.equal(r.corpo.conversa.id, criada.id);
     assert.equal(r.corpo.conversa.contato_id, ana.id);
+    // Um montador só: a conversa do contato é o mesmo resumo que o item dela na lista.
+    const item = (await chamar('GET', '/conversas')).corpo.dados.find((c: { id: number }) => c.id === criada.id);
+    assert.deepEqual(r.corpo.conversa, item);
     // Sigilo: o resumo não carrega nada do mandato do Negociador.
     assert.doesNotMatch(JSON.stringify(r.corpo), /recuo|alvo|batna|piso/i);
     assert.equal((await chamar('GET', '/conversas?contato_id=abc')).status, 422);
@@ -152,6 +155,31 @@ async function abrir(pw: any, caminho: string) {
   return { navegador, pagina };
 }
 const centro = (pagina: any) => pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-ficha-contato-foco')));
+const rotulos = (pagina: any) => pagina.evaluate(() => ((window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas') as any)?.abas?.map((a: any) => a.label));
+const escritas = (pagina: any) => pagina.evaluate(() => (window as any).chamadas.filter((c: string) => !c.startsWith('GET ')));
+async function escolherAba(pagina: any, id: string) {
+  await pagina.evaluate((id: string) => {
+    const abas = (window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas') as HTMLElement;
+    abas.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id } }));
+  }, id);
+  await pagina.waitForTimeout(200);
+}
+
+/**
+ * A cadeia de altura do centro da ficha, do conteúdo da aba até a coluna: cada nível com a tag, o slot e
+ * se tem `[expandir]` / `papel-fill` (subindo pelo pai, e do shadow root ao host).
+ */
+const cadeia = (pagina: any, de: string) =>
+  pagina.evaluate((de: string) => {
+    const w = window as any;
+    let n: any = w.achar(document, de);
+    const niveis: { tag: string; slot: string | null; expandir: boolean; papelFill: boolean }[] = [];
+    while (n && n.tagName !== 'URBI-3-COLUNAS') {
+      niveis.push({ tag: n.tagName.toLowerCase(), slot: n.getAttribute('slot'), expandir: n.hasAttribute('expandir'), papelFill: n.hasAttribute('papel-fill') });
+      n = n.parentNode instanceof ShadowRoot ? n.parentNode.host : n.parentElement;
+    }
+    return niveis;
+  }, de);
 
 test('Aba Conversa: a ficha tem a aba (com não lidas); ?secao=conversa mostra mensagens e composer', async (t) => {
   const pw = playwright();
@@ -163,14 +191,81 @@ test('Aba Conversa: a ficha tem a aba (com não lidas); ?secao=conversa mostra m
       const abas = w.achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas') as any;
       return { abas: abas?.abas?.map((a: any) => a.label), ativa: abas?.getAttribute('ativa'), chamadas: w.chamadas.slice() };
     });
-    assert.deepEqual(r.abas, ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa 2']);
+    // Abrir a conversa a marca como lida: a contagem (2 na carga da ficha) sai do rótulo sem recarregar.
+    assert.deepEqual(r.abas, ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa']);
     assert.equal(r.ativa, 'conversa');
+    // As escritas de abrir uma conversa que existe: só o `PATCH .../lida` (como a tela Conversas), nenhum POST.
+    assert.deepEqual([...new Set(await escritas(pagina))], ['PATCH /conversas/50/lida']);
     const texto = await centro(pagina);
     assert.match(texto, /Oi, tenho interesse no apartamento/);
     assert.match(texto, /Assumir|Devolver|Reativar|Você/, 'cabeçalho da conversa');
     assert.ok(await pagina.evaluate(() => !!(window as any).achar(document, 'pc-conversa-compositor')), 'composer presente');
     assert.doesNotMatch(texto, /recuo|batna/i, 'nada do mandato do Negociador');
     assert.ok(r.chamadas.includes('GET /conversas?contato_id=7'));
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Aba Conversa: a contagem sai do rótulo ao abrir a aba (marcada como lida), sem recarregar a ficha', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await abrir(pw, '/clientes?item=7');
+  try {
+    assert.deepEqual(await rotulos(pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa 2']);
+    assert.deepEqual(await escritas(pagina), [], 'na Linha do tempo nada grava');
+    const lidas = await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c === 'GET /contatos/7').length);
+    await escolherAba(pagina, 'conversa');
+    assert.deepEqual(await rotulos(pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa']);
+    // Só o `PATCH .../lida` (topo e compositor carregam a conversa; é o mesmo da tela Conversas), nenhum POST.
+    assert.deepEqual([...new Set(await escritas(pagina))], ['PATCH /conversas/50/lida']);
+    const depois = await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c === 'GET /contatos/7').length);
+    assert.equal(depois, lidas, 'a ficha não foi recarregada');
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Aba Conversa: a cadeia de altura preenche até o compositor; nas outras abas, altura natural', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await abrir(pw, '/clientes?item=7&secao=conversa');
+  try {
+    // Do compositor até a coluna centro: todo nível com `[expandir]` (o `urbi-abas` se auto-declara, e aqui
+    // a biblioteca não está carregada); o painel e o host do centro também com `papel-fill`.
+    const doCompositor = await cadeia(pagina, 'pc-conversa-compositor');
+    assert.deepEqual(
+      doCompositor.map((n: any) => n.tag),
+      ['pc-conversa-compositor', 'urbi-stack', 'pc-conversa-painel', 'urbi-abas', 'urbi-stack', 'pc-ficha-contato-foco', 'urbi-hospedeiro'],
+    );
+    assert.equal(doCompositor[0].expandir, false, 'o compositor tem altura natural (fica no rodapé)');
+    for (const n of doCompositor.slice(1)) if (n.tag !== 'urbi-abas') assert.equal(n.expandir, true, `${n.tag} com [expandir]`);
+    assert.equal(doCompositor[2].slot, 'conversa', 'o painel é slotado direto na aba');
+    assert.equal(doCompositor[2].papelFill, true);
+    assert.equal(doCompositor[5].papelFill, true);
+    assert.equal(doCompositor[6].slot, 'centro', 'o hospedeiro da coluna centro');
+    // As mensagens: o hospedeiro `[expandir]` irmão do topo e do compositor, que enche o que sobra e rola.
+    const dasMensagens = await cadeia(pagina, 'pc-conversa-mensagens');
+    assert.deepEqual(dasMensagens.slice(0, 3).map((n: any) => [n.tag, n.expandir]), [['pc-conversa-mensagens', false], ['urbi-hospedeiro', true], ['urbi-stack', true]]);
+    assert.deepEqual(
+      await pagina.evaluate(() => [...(window as any).achar(document, 'pc-conversa-painel').querySelector('urbi-stack').children].map((e: any) => e.tagName.toLowerCase())),
+      ['pc-conversa-topo', 'urbi-hospedeiro', 'pc-conversa-compositor'],
+    );
+    // As outras abas: nenhum nível preenche.
+    for (const aba of ['resumo', 'linha', 'enviados', 'negocios']) {
+      await escolherAba(pagina, aba);
+      const r = await pagina.evaluate(() => {
+        const foco = document.querySelector('pc-ficha-contato-foco') as any;
+        const pilha = foco.shadowRoot.querySelector('urbi-stack');
+        const abas = (window as any).achar(foco, 'urbi-abas');
+        return {
+          foco: [foco.hasAttribute('expandir'), foco.hasAttribute('papel-fill')],
+          pilha: pilha.hasAttribute('expandir'),
+          conteudo: [...abas.children].map((e: any) => [e.tagName.toLowerCase(), e.hasAttribute('expandir')]),
+        };
+      });
+      assert.deepEqual(r, { foco: [false, false], pilha: false, conteudo: [['urbi-stack', false]] }, aba);
+    }
   } finally {
     await navegador.close();
   }
