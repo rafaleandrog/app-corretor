@@ -1,6 +1,6 @@
 ---
 titulo: Conta e ajustes
-descricao: A tela de Ajustes (Mensageiro, Negociador, Conexões, Conta e marca, Funil e abordagens, Horário de atendimento, Privacidade) — seus dados de corretor, a conta, a marca e as regras de atendimento.
+descricao: A tela de Ajustes (Conta e marca, Agentes, Conexões, Funil e abordagens, Horário de atendimento, Privacidade) — seus dados de corretor, a conta, a marca e as regras de atendimento.
 ---
 
 # Conta e ajustes
@@ -9,7 +9,7 @@ descricao: A tela de Ajustes (Mensageiro, Negociador, Conexões, Conta e marca, 
 celular, uma por vez, em abas):
 
 - **à esquerda**, as seções, cada uma com uma linha do que está valendo (por exemplo, "Instagram
-  conectado" em Conexões ou "ligado · IA · cooperativo" no Negociador);
+  conectado" em Conexões ou "1 ligado · 2 em breve" em Agentes);
 - **no centro**, o conteúdo da seção escolhida. Em **Conta e marca**, os campos ficam na própria tela,
   com **Salvar perfil e conta** e **Salvar marca**; em Horário de atendimento, o bloco tem o botão de
   lápis para editar;
@@ -18,10 +18,11 @@ celular, uma por vez, em abas):
 
 | Seção | O que tem |
 |---|---|
-| **Mensageiro** | Ainda nada para configurar: o Mensageiro chega com a conexão do WhatsApp |
-| **Negociador** | Quando entra (quatro momentos), quem negocia por padrão (o Negociador IA ou uma pessoa, com **Convidar negociador**, só o e-mail, e os convites), estilo, regras fixas, suas instruções e respostas a objeções; à direita, **Testar** e os números do mês — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) e [Negociador humano](negociacao.md#negociador-humano) |
-| **Conexões** | O Instagram (com **Testar publicação**), o WhatsApp (os três passos, quando chegar) e a Agenda ("fase 6") — ver [Conexões (Instagram)](conexoes.md) |
 | **Conta e marca** | Seu perfil (nome profissional, CRECI, WhatsApp e regiões que atende), os dados da conta e a marca (logo, sua foto, cores, estilo, assinatura e tom de voz) |
+| **Agentes** | Os agentes de IA da conta (Negociador, Meu agente, Atendente do site e Mensageiro): o que cada um vê e faz, as permissões, o limite diário do Negociador, o uso e o histórico — ver [Agentes](agentes.md) |
+| **Agentes › Mensageiro** | Ainda nada para configurar: o Mensageiro chega com a conexão do WhatsApp |
+| **Agentes › Negociador** | Quando entra (quatro momentos), quem negocia por padrão (o Negociador IA ou uma pessoa, com **Convidar negociador**, só o e-mail, e os convites), estilo, regras fixas, suas instruções e respostas a objeções; à direita, **Testar** e os números do mês — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) e [Negociador humano](negociacao.md#negociador-humano) |
+| **Conexões** | O Instagram (com **Testar publicação**), o WhatsApp (os três passos, quando chegar) e a Agenda ("fase 6") — ver [Conexões (Instagram)](conexoes.md) |
 | **Funil e abordagens** | Etapas de cada funil e a abordagem por etapa e temperatura — ver [Funil](funil.md) |
 | **Horário de atendimento** | As regras de atendimento, abaixo |
 | **Privacidade** | O consentimento dos clientes (que fica na ficha de cada um) e **Exportar contatos** |
@@ -31,7 +32,10 @@ link direto, e recarregar a tela volta à mesma seção. Os endereços antigos c
 
 - `/conta` abre Conta e marca;
 - `/ajustes/marca` e `?aba=marca` também abrem Conta e marca, porque a Marca agora fica nessa seção;
-- `/ajustes/conexoes` e `/ajustes/funil` abrem as seções deles.
+- `/ajustes/conexoes` e `/ajustes/funil` abrem as seções deles;
+- Negociador e Mensageiro saíram do menu (versão 0.1.71) e abrem pela tela Agentes, mas
+  `/ajustes?aba=negociador`, `/ajustes/negociador` e `/ajustes?aba=mensageiro` continuam abrindo. Abertos,
+  o menu marca **Agentes** e o topo tem **← Agentes**.
 
 ## Conta e marca › Seu perfil
 

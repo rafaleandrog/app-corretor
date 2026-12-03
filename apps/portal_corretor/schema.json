@@ -3226,6 +3226,52 @@
           "contato_id"
         ]
       ]
+    },
+    "agentes_conta": {
+      "segregada_por_conta": true,
+      "acesso_externo": "restrito",
+      "colunas": {
+        "modelo": {
+          "tipo": "texto",
+          "limite": 30,
+          "obrigatorio": true,
+          "opcoes": [
+            "negociador",
+            "meu_agente",
+            "atendente_site",
+            "mensageiro"
+          ],
+          "unico": true
+        },
+        "ligado": {
+          "tipo": "booleano",
+          "obrigatorio": true,
+          "padrao": false
+        },
+        "permissoes": {
+          "tipo": "json"
+        },
+        "limite_dia": {
+          "tipo": "inteiro",
+          "intervalo": {
+            "min": 1,
+            "max": 1000
+          }
+        },
+        "versao": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "padrao": 1,
+          "intervalo": {
+            "min": 1
+          }
+        },
+        "atualizado_por_id": {
+          "tipo": "referencia",
+          "tabela_ref": "shell.usuarios",
+          "ao_deletar": "anular"
+        }
+      }
     }
   }
 }

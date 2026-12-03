@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ABAS_AJUSTES, ABAS_AJUSTES_IDS, OPCOES_ABA_AJUSTES } from '../comum/ajustes';
+import { ABAS_AJUSTES, ABAS_AJUSTES_IDS, MENU_AJUSTES, OPCOES_ABA_AJUSTES } from '../comum/ajustes';
 import { TELAS_APP, telaBase } from '../comum/assistente';
 import { MENU, resolverEndereco } from '../frontend/enderecos';
 import { abaDaUrl, abaNaUrl } from '../frontend/visual';
@@ -46,9 +46,13 @@ test('menu do corretor com os nomes do Padrão B (D-103), com Conversas (D-116);
   );
 });
 
-test('Ajustes (B8): sete seções na ordem de 11.1, `?aba=` em /ajustes e Conta e marca quando não há seção', () => {
-  assert.deepEqual(ABAS_AJUSTES.map((a) => a.id), ['mensageiro', 'negociador', 'conexoes', 'conta', 'funil', 'atendimento', 'privacidade']);
-  assert.deepEqual(ABAS_AJUSTES.map((a) => a.label), ['Mensageiro', 'Negociador', 'Conexões', 'Conta e marca', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+test('Ajustes (B8; #296): seis seções no menu, `?aba=` em /ajustes e Conta e marca quando não há seção', () => {
+  // #296 (P18): Mensageiro e Negociador saíram do menu e abrem pela tela Agentes; os endereços seguem.
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.id), ['conta', 'agentes', 'conexoes', 'funil', 'atendimento', 'privacidade']);
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Conta e marca', 'Agentes', 'Conexões', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+  assert.deepEqual(ABAS_AJUSTES.map((a) => a.id).sort(), ['agentes', 'atendimento', 'conexoes', 'conta', 'funil', 'mensageiro', 'negociador', 'privacidade']);
+  assert.equal(abaDoEndereco('/ajustes?aba=negociador'), 'negociador');
+  assert.equal(abaDoEndereco('/ajustes?aba=mensageiro'), 'mensageiro');
   assert.ok(!ABAS_AJUSTES.some((a) => /plano|cr[eé]dito/i.test(a.label)), 'Plano e créditos não entra (D-87)');
   assert.equal(abaDoEndereco('/ajustes'), 'conta');
   assert.equal(abaDoEndereco('/ajustes?aba=conexoes'), 'conexoes');

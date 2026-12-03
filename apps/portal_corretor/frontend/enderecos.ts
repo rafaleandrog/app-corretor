@@ -50,6 +50,7 @@ export const ENDERECOS: Record<string, ChaveTela> = {
   // retorno do Instagram cadastrado na Meta (`?code=&state=`).
   '/conta': 'ajustes',
   '/ajustes/conta': 'ajustes',
+  '/ajustes/agentes': 'ajustes',
   '/ajustes/marca': 'ajustes',
   '/ajustes/conexoes': 'ajustes',
   '/ajustes/funil': 'ajustes',

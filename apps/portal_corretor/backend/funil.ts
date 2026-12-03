@@ -16,6 +16,8 @@ import type { NegocioNum } from '../comum/numeros';
 import { semSigilo } from '../comum/negociacao';
 import { seloDaRegra, textoDaRegra } from '../comum/automacao';
 import { lerRegras } from './automacao';
+import { passadasPeloLimite } from './agentes-dados';
+import { MOTIVO_LIMITE_DIARIO } from '../comum/agentes';
 
 // Funil (bloco 4): quadro por etapa, playbook de abordagens, fila do dia do Início e a rotina que
 // esfria quem ficou sem contato. Tudo segregado por conta pelo `req.dados`.
@@ -417,6 +419,11 @@ async function autorizacoesVencendo(dados: HelperDados, fuso: string): Promise<I
   });
 }
 
+/** Quantas negociações esperam o corretor (o mesmo recorte de `passagens`, sem o teto de 20): Ajustes › Agentes. */
+export async function contarPassagens(dados: HelperDados): Promise<number> {
+  return Number((await dados.listar('negociacoes', { filtros: { estado: 'aguardando_corretor' }, por_pagina: 1 })).total ?? 0);
+}
+
 /**
  * "Precisa de você" (P01): negociações que pararam esperando o corretor. Só o que a tela mostra sai
  * daqui, e ainda por `semSigilo` (recuo, alvo e BATNA nunca chegam a Hoje).
@@ -424,11 +431,13 @@ async function autorizacoesVencendo(dados: HelperDados, fuso: string): Promise<I
 async function passagens(dados: HelperDados) {
   const r = await dados.listar('negociacoes', { filtros: { estado: 'aguardando_corretor' }, ordenar: 'atualizado_em', ordem: 'asc', por_pagina: 20 });
   const ids = [...new Set(r.dados.map((n) => n.contato_id).filter(Boolean))];
-  const [contatos, conversas, propostas] = await Promise.all([
+  const [contatos, conversas, propostas, pelaCota] = await Promise.all([
     ids.length ? dados.varrerTudo('contatos', { filtros: { id: ids.join(',') }, maximo: 100 }) : [],
     // A conversa do cliente que o Negociador atende: Assumir abre a P02 já assumida (spec 11.1 P01).
     ids.length ? dados.varrerTudo('conversas', { filtros: { contato_id: ids.join(','), atendido_por: 'agente' }, maximo: 100 }) : [],
     r.dados.length ? dados.varrerTudo('propostas', { filtros: { negociacao_id: r.dados.map((n) => n.id).join(',') }, distinto: 'negociacao_id', ordenar: 'id', ordem: 'desc', maximo: SEM_TETO_DISTINTO }) : [],
+    // Passadas pelo limite diário do Negociador (Ajustes › Agentes, #296): o motivo diz isso.
+    passadasPeloLimite(dados, r.dados.filter((n) => n.conduzida_por === 'ia').map((n) => Number(n.id))),
   ]);
   const nome = new Map(contatos.map((c) => [c.id, c.nome]));
   const conversa = new Map(conversas.map((c) => [Number(c.contato_id), Number(c.id)]));
@@ -438,7 +447,9 @@ async function passagens(dados: HelperDados) {
     r.dados.map((n) => {
       const p = ultima.get(Number(n.id));
       const motivo = n.conduzida_por === 'ia'
-        ? `O Negociador passou a você${p?.direcao === 'comprador' ? `: oferta de ${reaisPt(Number(p.valor_c))}` : ''}`
+        ? pelaCota.has(Number(n.id))
+          ? MOTIVO_LIMITE_DIARIO
+          : `O Negociador passou a você${p?.direcao === 'comprador' ? `: oferta de ${reaisPt(Number(p.valor_c))}` : ''}`
         : p?.direcao === 'comprador' ? `Oferta de ${reaisPt(Number(p.valor_c))} esperando a sua resposta` : 'A negociação espera a sua decisão';
       return {
         negociacao_id: n.id,
@@ -446,6 +457,9 @@ async function passagens(dados: HelperDados) {
         contato_id: n.contato_id ?? null,
         contato_nome: (n.contato_id && nome.get(n.contato_id)) || 'Cliente',
         conversa_id: (n.contato_id && conversa.get(Number(n.contato_id))) || null,
+        // O agente que passou a negociação (o chip "Negociador" no Hoje). Sem a chave quando quem conduz é
+        // gente: o formato das passagens humanas fica o de antes.
+        ...(n.conduzida_por === 'ia' ? { agente: 'negociador' } : {}),
         motivo,
       };
     }),
