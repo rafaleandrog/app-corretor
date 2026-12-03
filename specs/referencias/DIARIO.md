@@ -65,3 +65,7 @@ O app já declara **36 ferramentas MCP**, mas o corretor, como usuário **extern
 - Novos estudos: `fabianoculler/analise.md` (landing), `meta-instagram-minimo.md`.
 - Pendente: confirmar o que o dono quis dizer em "resposta 2" (visita agendada pela página, medir visitas, ou ambos).
 - Nada gravado no Estado da Arte real nem no GitHub.
+
+## 03/12/2026 · rodada final (respostas às 14 perguntas)
+- Decisões fechadas e registradas no Estado da Arte v2 § 15 e no playbook `.claude/estado-da-arte/arco-mvp.md` (concessões do dono, fluxo, modelos, títulos, agendamento).
+- Estado da Arte v2 mergeado (#278). Coordenadora Opus e tarefa agendada de 30 em 30 minutos criadas pela sessão de estudo. Resposta 2: medir na MVP, marcar visita na Onda 2.

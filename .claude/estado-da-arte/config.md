@@ -16,3 +16,5 @@ max_esperando_dono: 10     # itens que podem ficar esperando o dono ao mesmo tem
 rotulo_urgente: agora      # rótulo que o dono põe numa issue para abrir sessão na hora
 instancia: nenhuma         # nome da entrada em URBIVERSO_INSTANCIAS, para ler o Sentinela
 painel: 238                # issue "Estado da Arte: painel"
+
+# Arco MVP (03/12/2026): ver arco-mvp.md. Rotina antiga pausada e ignorada pelo dono.

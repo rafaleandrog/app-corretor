@@ -296,13 +296,8 @@ WhatsApp até o item existir. Negociador permanece, dentro do negócio.
   dia, Assistente, agentes.
 
 ## 14. Perguntas ao dono (abertas)
-1. **Visita pela Página:** o dono respondeu "se for possível mapear, é um indicador importante". É
-   (a) marcar visita pela página entra no MVP, (b) medir visitas e cliques da Página é o indicador
-   importante, ou (c) os dois? (?)
-2. **Onde ficam os Agentes** no menu de 6 itens: seção dentro de Ajustes (proposta) ou outro lugar? (?)
-3. **Nome do campo de comissão:** "Comissão prevista" (proposta). (?)
-4. **Princípios "entrada separada de resultado" e "precisão"** da v1 seguem como estão? (?)
-5. **Temas da landing:** 3 a 4 temas prontos bastam para o MVP? (?)
+Nenhuma aberta em 03/12/2026 (as cinco da v2 foram respondidas; ver § 15). Perguntas novas vão à conversa
+e, quando a sessão trabalha sozinha, viram issue com o rótulo `depende-do-dono`.
 
 ## 15. Respostas do dono
 
@@ -316,3 +311,11 @@ WhatsApp até o item existir. Negociador permanece, dentro do negócio.
   spike do Atendente aprovado; campo de comissão aprovado (nome a trocar); Estúdio simplificado;
   portais na Onda 3; o app deve permitir a **criação da landing page** pelo corretor; Estado da Arte
   autorizado a ser reescrito para descrever o app por inteiro.
+- **03/12/2026 (rodada final):** visita pela Página: **medir visitas e cliques no MVP; marcar visita
+  na Onda 2**. Agentes ficam em Ajustes; campo **"Comissão prevista"**; **3 a 4 temas** na landing;
+  Estúdio simplificado; sessões podem mergear tudo no arco (coordenadora ou filha), com trilha
+  expressa; telas novas aprovadas pela sessão e conferência visual diferida para o dono depois da
+  release; `versao` sobe nos PRs que a exigem; **release e homologação nunca pela sessão**; sem QA
+  na instância; compactação autônoma; máximo 3 filhas em paralelo; coordenadora Opus, filhas Opus
+  ou Sonnet; trabalhar sem parar até 12:00 UTC (09:00 Brasília) de 03/12/2026. Execução em
+  `.claude/estado-da-arte/arco-mvp.md`.
