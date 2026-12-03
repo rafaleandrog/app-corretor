@@ -101,6 +101,10 @@ existia quando ele escolheu não desfaz a escolha (remarcar uma visita antiga ta
 sinal fraco, como uma nota, também não. A
 ficha guarda o histórico das últimas mudanças.
 
+**Quem esfriou desde uma data (para quem usa agente):** a ferramenta de listar clientes aceita
+"temperatura mudou desde" (`temperatura_desde`, data e hora com fuso). Com a temperatura Frio, ela
+responde perguntas como "quem esfriou esta semana?", sempre só da conta em que você está.
+
 ## Próxima abordagem
 
 Para cada contato com negócio em andamento, a etapa e a temperatura apontam uma abordagem do
