@@ -31,7 +31,7 @@ export class PcEscolhaTema extends LitElement {
     .opcao { display: grid; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--cor-texto); cursor: pointer; text-align: center; border-radius: var(--raio-md); }
     .opcao:focus-visible { outline: 2px solid var(--cor-primaria-solida); outline-offset: 2px; }
     .opcao[aria-disabled='true'] { cursor: default; opacity: 0.6; }
-    .mini { position: relative; display: flex; flex-direction: column; height: 96px; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); overflow: hidden; background: var(--cor-fundo); }
+    .mini { position: relative; display: flex; flex-direction: column; box-sizing: border-box; height: 96px; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); overflow: hidden; background: var(--cor-fundo); }
     .opcao[aria-checked='true'] .mini { border: 2px solid var(--cor-primaria-solida); }
     .nome { font-size: 13px; font-weight: 700; }
     .marca { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; background: var(--cor-primaria); color: var(--cor-texto-sobre-primaria); font-size: 11px; line-height: 18px; }

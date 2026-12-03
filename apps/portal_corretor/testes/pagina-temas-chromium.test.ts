@@ -50,6 +50,20 @@ window.montarFicha = () => {
   document.body.appendChild(el);
   return el;
 };
+// Tokens de cor do shell (valores de teste): sem eles var(--cor-borda) não resolve e a borda da miniatura some da medição.
+const tokens = document.createElement('style');
+tokens.textContent = ':root { --cor-borda: #cccccc; --cor-primaria-solida: #0066cc; --cor-fundo: #ffffff; --cor-superficie: #f4f4f4; --cor-texto: #111111; --cor-primaria: #0066cc; --cor-texto-sobre-primaria: #ffffff; --raio-md: 8px; --raio-xs: 4px; }';
+document.head.appendChild(tokens);
+window.montarEmCaixa = (tema, largura) => {
+  document.body.innerHTML = '';
+  const caixa = document.createElement('div');
+  caixa.style.width = largura + 'px';
+  document.body.appendChild(caixa);
+  const el = document.createElement('pc-pagina-publica');
+  el.previa = { pagina: pagina(tema, '12345'), imoveis: [casa, ...outros] };
+  caixa.appendChild(el);
+  return el;
+};
 window.montarEscolha = (largura, valor) => {
   document.body.innerHTML = '';
   const caixa = document.createElement('div');
@@ -318,6 +332,20 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
     await pagina.setViewportSize({ width: 390, height: 844 });
     assert.equal((await colunas('classico')).linha, 1, 'classico a 390 px: uma coluna');
 
+    // As colunas da Vitrine seguem a largura da página, não a janela: numa caixa de 300 px (prévia do editor
+    // no Celular) com a janela larga, uma coluna; numa de 900 px, duas.
+    const colunasEmCaixa = (largura: number) =>
+      pagina.evaluate(async (largura: number) => {
+        const el = (window as any).montarEmCaixa('vitrine', largura);
+        await el.updateComplete;
+        const topos = [...(el.shadowRoot as ShadowRoot).querySelectorAll('.cartao')].map((c) => Math.round(c.getBoundingClientRect().y));
+        return topos.filter((y) => y === topos[0]).length;
+      }, largura);
+    await pagina.setViewportSize({ width: 1280, height: 900 });
+    assert.equal(await colunasEmCaixa(300), 1, 'vitrine numa caixa de 300 px com janela de 1280: uma coluna');
+    assert.equal(await colunasEmCaixa(900), 2, 'vitrine numa caixa de 900 px: duas colunas');
+    await pagina.setViewportSize({ width: 390, height: 844 });
+
     // Ficha do imóvel (?i=): capa no tema e o mesmo rodapé, com o aviso de privacidade.
     await pagina.goto(`${ORIGEM}/portal_corretor/p?c=rafael&i=IM-0001`);
     const ficha = await pagina.evaluate(async () => {
@@ -367,6 +395,7 @@ test('B1 geometria da grade 2 × 2 do pc-escolha-tema (P09b)', async (t) => {
         grade: caixa(raiz.querySelector('.grade')!),
         opcoes: opcoes.map(caixa),
         minis: opcoes.map((o) => caixa(o.querySelector('.mini')!)),
+        bordas: opcoes.map((o) => getComputedStyle(o.querySelector('.mini')!).borderTopWidth),
         marcas: opcoes.map((o) => !!o.querySelector('.marca')),
         checados: opcoes.map((o) => o.getAttribute('aria-checked')),
       };
@@ -384,8 +413,10 @@ test('B1 geometria da grade 2 × 2 do pc-escolha-tema (P09b)', async (t) => {
     perto(g.opcoes[1].x - (g.opcoes[0].x + g.opcoes[0].w), 16, 1, 'espaço entre colunas');
     perto(g.opcoes[2].y - (g.opcoes[0].y + g.opcoes[0].h), 12, 1, 'espaço entre linhas');
     // Miniatura de 96 px de altura e opção de 118 px (96 + 6 + rótulo de 16), como na P09b.
+    // Com os tokens definidos a borda existe (1 px; 2 px na escolhida) e a altura externa segue 96 (border-box).
+    assert.deepEqual(g.bordas, ['1px', '2px', '1px', '1px'], 'borda presente na medição');
     for (const mn of g.minis) {
-      perto(mn.h, 96, 1, 'miniatura: 96 px de altura');
+      perto(mn.h, 96, 0.5, 'miniatura: 96 px de altura externa, escolhida ou não');
       perto(mn.w, 140, 1, 'miniatura: 140 px, toda a largura da opção (P09b nós 88/99/108/118)');
     }
     for (const o of g.opcoes) perto(o.h, 118, 2, 'opção: 118 px de altura');
