@@ -180,7 +180,7 @@ app não decide valor nem desconto, e a IA não mexe nela.
   partir dele. O app só avisa quando o percentual que você digitou difere do calculado em mais de
   0,01 ponto percentual (sem valor do negócio não há percentual a comparar, então não avisa).
 - **Apagar** o campo da comissão (no editor) tira a comissão do negócio.
-- Comissão maior que o valor do negócio é recusada ao editar o negócio. Exceção: ao encerrar uma
+- Comissão maior que o valor do negócio é recusada só quando a edição traz o valor do negócio ou a comissão; editar só o título ou a etapa nunca é recusado. Exceção: ao encerrar uma
   negociação como ganha, se o negócio tem só a comissão em reais (sem percentual guardado) e o valor
   final é menor que ela, o encerramento não é recusado; o app grava o valor final e deixa a comissão
   em reais como estava. Com percentual guardado isso não acontece, porque a comissão é recalculada
