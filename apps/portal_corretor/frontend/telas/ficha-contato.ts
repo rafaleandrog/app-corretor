@@ -28,6 +28,8 @@ interface Ficha {
   /** Consentimento só declarado no formulário da página, à espera da confirmação do corretor (D-129). */
   consentimento_declarado?: Linha | null;
   abordagem: Linha | null;
+  /** Estado único do lead (#281), derivado pela API. */
+  estado?: string | null;
   classificacoes: Linha[];
 }
 
@@ -668,8 +670,8 @@ export class FichaContato {
   }
 
   /**
-   * Cabeçalho da ficha (P04): avatar, nome, telefone, e-mail e papel; chips de temperatura, etapa e
-   * origem; Conversa (o WhatsApp do contato) e Resumir. Ligar, E-mail e o menu Mais ficam ao lado.
+   * Cabeçalho da ficha (P04): avatar, nome, telefone, e-mail e papel; chips de temperatura, estado do
+   * lead (#281; a etapa vai no `title`) e origem; Conversa (o WhatsApp do contato) e Resumir. Ligar, E-mail e o menu Mais ficam ao lado.
    */
   renderCabecalho() {
     const c = this.s.ficha!.contato;
@@ -686,7 +688,7 @@ export class FichaContato {
         </urbi-linha>
         <urbi-linha quebrar>
           ${chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura), c.temperatura_motivo)}
-          ${chip('etapa', this.etapaAtual())}
+          ${this.s.ficha!.estado ? chip('estado', this.s.ficha!.estado, this.etapaAtual() ? `Etapa: ${this.etapaAtual()!.nome}` : null) : chip('etapa', this.etapaAtual())}
           ${chip('origem', c.origem_canal)}
         </urbi-linha>
         <urbi-prosa papel="secundario">${this.linhaDoTopo()}</urbi-prosa>

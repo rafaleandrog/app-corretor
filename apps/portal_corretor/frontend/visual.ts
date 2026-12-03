@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { ref } from 'lit/directives/ref.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { CANAIS, OPCOES_PARADO_DIAS, PAPEIS, PAPEIS_NA_TELA, TEMPERATURAS } from '../comum/crm';
+import { ESTADOS_FILTRO, ROTULO_ESTADO, type EstadoLead } from '../comum/funil';
 import { corQualidade, reais, ROTULO_TIPO_IMOVEL, SITUACAO_IMOVEL } from './apoio.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -45,7 +46,12 @@ export const ROTULO_ORIGEM: Record<string, string> = {
 
 const COR_ETAPA: Record<string, Cor> = { aberta: 'info', ganha: 'sucesso', perdida: 'padrao' };
 
-export type TipoChip = 'temperatura' | 'papel' | 'origem' | 'etapa';
+/** Cor do estado do lead (#281): em andamento em `info`, fechado em `sucesso`, perdido neutro. */
+const COR_ESTADO: Record<EstadoLead, Cor> = {
+  novo: 'info', em_atendimento: 'info', visita: 'info', proposta: 'info', fechado: 'sucesso', perdido: 'padrao', sem_negocio: 'padrao',
+};
+
+export type TipoChip = 'temperatura' | 'papel' | 'origem' | 'etapa' | 'estado';
 
 /**
  * Rótulo e cor de um chip. Etapa é linha do banco (o nome é do corretor), então vem como
@@ -54,13 +60,14 @@ export type TipoChip = 'temperatura' | 'papel' | 'origem' | 'etapa';
 export function rotuloChip(tipo: TipoChip, valor: string | { nome: string; tipo: string }): { rotulo: string; cor: Cor } {
   if (typeof valor !== 'string') return { rotulo: valor.nome, cor: COR_ETAPA[valor.tipo] ?? 'padrao' };
   if (tipo === 'temperatura') return TEMPERATURA[valor as keyof typeof TEMPERATURA] ?? { rotulo: valor, cor: 'padrao' };
+  if (tipo === 'estado') return { rotulo: ROTULO_ESTADO[valor as EstadoLead] ?? valor, cor: COR_ESTADO[valor as EstadoLead] ?? 'padrao' };
   const rotulos = tipo === 'papel' ? ROTULO_PAPEL : tipo === 'origem' ? ROTULO_ORIGEM : {};
   return { rotulo: rotulos[valor] ?? valor, cor: 'padrao' };
 }
 
 /** Opções de `urbi-select` na ordem do catálogo. Etapa não tem catálogo fixo. */
 export function opcoesChip(tipo: Exclude<TipoChip, 'etapa'>): { valor: string; rotulo: string }[] {
-  const valores: readonly string[] = tipo === 'temperatura' ? TEMPERATURAS : tipo === 'papel' ? PAPEIS : CANAIS;
+  const valores: readonly string[] = tipo === 'temperatura' ? TEMPERATURAS : tipo === 'papel' ? PAPEIS : tipo === 'estado' ? ESTADOS_FILTRO : CANAIS;
   return valores.map((valor) => ({ valor, rotulo: rotuloChip(tipo, valor).rotulo }));
 }
 
@@ -70,9 +77,9 @@ export const opcoesPapelNaTela = () => PAPEIS_NA_TELA.map((valor) => ({ valor, r
 /** "Sem contato há N dias", iguais na Lista e no Quadro de Clientes. */
 export const opcoesParado = () => OPCOES_PARADO_DIAS.map((d) => ({ valor: String(d), rotulo: `${d} dias` }));
 
-/** Chip (`urbi-badge`) de temperatura, papel, origem ou etapa; `motivo` vai no `title`. Sem valor, nada. */
+/** Chip (`urbi-badge`) de temperatura, papel, origem, etapa ou estado; `motivo` vai no `title`. Sem valor (ou contato sem negócio), nada. */
 export function chip(tipo: TipoChip, valor: string | { nome: string; tipo: string } | null | undefined, motivo?: string | null) {
-  if (!valor) return nothing;
+  if (!valor || (tipo === 'estado' && valor === 'sem_negocio')) return nothing;
   const { rotulo, cor } = rotuloChip(tipo, valor);
   // Texto que a app não controla (nome da etapa, valor fora do catálogo) pede `quebra-linha` (ui-componentes-conteudo, badge).
   const livre = typeof valor !== 'string' || rotulo === valor;

@@ -1032,7 +1032,7 @@
     },
     "contatos_listar": {
       "rota": "GET /contatos",
-      "descricao": "Lista os clientes da conta, com a etapa do negócio aberto de cada um. Filtra por papel, temperatura, tempo sem contato e texto. Só leitura, paginada.",
+      "descricao": "Lista os clientes da conta, com a etapa do negócio aberto de cada um e o estado do lead (novo, em_atendimento, visita, proposta, fechado, perdido ou sem_negocio), derivado da etapa. Filtra por papel, temperatura, estado, tempo sem contato e texto. Recusa estado fora da lista (422). Só leitura, paginada.",
       "campos": {
         "papel": {
           "tipo": "texto",
@@ -1057,6 +1057,10 @@
         "origem": {
           "tipo": "texto",
           "descricao": "Canal de origem do cliente, por exemplo whatsapp, pagina ou indicacao. Canal fora do catálogo é ignorado."
+        },
+        "estado": {
+          "tipo": "texto",
+          "descricao": "Filtra pelo estado do lead: novo, em_atendimento, visita, proposta, fechado, perdido ou sem_negocio. Outro valor é recusado (422)."
         }
       }
     },
@@ -1117,7 +1121,7 @@
     },
     "contato_ler": {
       "rota": "GET /contatos/:id",
-      "descricao": "Mostra um cliente com os negócios (até 100), as atividades (até 100), a linha do tempo (as 50 últimas), os consentimentos vigentes e as classificações recentes (10). Só leitura. Cliente de outra conta responde 404.",
+      "descricao": "Mostra um cliente com os negócios (até 100), as atividades (até 100), a linha do tempo (as 50 últimas), os consentimentos vigentes, as classificações recentes (10) e o estado do lead (novo, em_atendimento, visita, proposta, fechado, perdido ou sem_negocio). Só leitura. Cliente de outra conta responde 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",

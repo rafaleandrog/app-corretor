@@ -4,6 +4,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { CONFIGURACOES_PADRAO } from '../../comum/conta';
 import { DIAS_NOVOS, FILTROS_PRONTOS, formatarTelefone, parametrosDoPronto, temperaturaVisivel, type FiltroPronto } from '../../comum/crm';
+import { ESTADOS_FILTRO, ROTULO_ESTADO } from '../../comum/funil';
 import {
   abaDaUrl,
   abaNaUrl,
@@ -52,6 +53,8 @@ interface Contato {
   proximo_passo: string | null;
   proximo_passo_em: string | null;
   etapa_nome?: string | null;
+  /** Estado único do lead (#281), derivado da etapa do negócio pela API. */
+  estado?: string | null;
 }
 
 // Clientes em três visões (D-83, D-96, spec 11.1 P03/P04/P15): Lista, Funil (o quadro por etapa) e
@@ -307,6 +310,8 @@ export class PcTelaClientes extends LitElement {
   @property({ attribute: false }) aoTrocarVisao: (visao: string) => void = () => {};
   @state() private contatos: Contato[] = [];
   @state() private total = 0;
+  /** Quantos contatos em cada estado, na conta (os números dos chips de estado); vem na primeira página. */
+  @state() private estados: Record<string, number> | null = null;
   @state() private carregando = true;
   @state() private falha: string | null = null;
   /** O N de "Sem contato" é o de Ajustes › Horário de atendimento; sem resposta, o padrão. */
@@ -347,7 +352,7 @@ export class PcTelaClientes extends LitElement {
   /** Os filtros da Lista viram a consulta; o filtro pronto entra por cima (spec 15.8). */
   private consulta(pagina: number) {
     const q = new URLSearchParams();
-    for (const k of ['busca', 'papel', 'temperatura', 'origem', ...FILTRO_PERDIDOS]) if (this.filtros.get(k)) q.set(k, this.filtros.get(k)!);
+    for (const k of ['busca', 'papel', 'temperatura', 'origem', 'estado', ...FILTRO_PERDIDOS]) if (this.filtros.get(k)) q.set(k, this.filtros.get(k)!);
     if (pagina > 1) q.set('pagina', String(pagina));
     const pronto = this.filtros.get('pronto');
     for (const [k, v] of Object.entries(parametrosDoPronto(ehPronto(pronto) ? pronto : null, this.diasParado))) q.set(k, v);
@@ -366,6 +371,7 @@ export class PcTelaClientes extends LitElement {
       if (geracao !== this.geracao) return;
       this.contatos = pagina > 1 ? [...this.contatos, ...r.dados] : r.dados;
       this.total = r.total;
+      if (r.estados) this.estados = r.estados;
       this.pagina = pagina;
     } catch (e) {
       if (this.vida.encerrado(e)) return;
@@ -420,7 +426,7 @@ export class PcTelaClientes extends LitElement {
     }
   }
 
-  /** Uma linha da lista: nome e temperatura; embaixo, a etapa, a origem e o próximo passo ou o telefone formatado. */
+  /** Uma linha da lista: nome e temperatura; embaixo, o estado do lead (#281), a origem e o próximo passo ou o telefone formatado. */
   private linha(c: Contato) {
     const telefone = formatarTelefone(c.telefone);
     const embaixo = c.proximo_passo
@@ -434,7 +440,7 @@ export class PcTelaClientes extends LitElement {
           ${chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura))}
         </urbi-linha>
         <urbi-linha quebrar>
-          ${c.etapa_nome ? html`<urbi-badge quebra-linha>${c.etapa_nome}</urbi-badge>` : nothing}
+          ${chip('estado', c.estado, c.etapa_nome ? `Etapa: ${c.etapa_nome}` : null)}
           ${c.origem_canal ? chip('origem', c.origem_canal) : nothing}
           <urbi-prosa papel="dica" inline>${embaixo || '—'}</urbi-prosa>
         </urbi-linha>
@@ -491,6 +497,10 @@ export class PcTelaClientes extends LitElement {
           @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ pronto: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
         <urbi-botao variante=${ligados ? 'primario' : 'secundario'} icone="fa-solid fa-sliders" @click=${() => void this.filtrosAvancados()}>Filtros${ligados ? ` (${ligados})` : ''}</urbi-botao>
       </urbi-linha>
+      <urbi-chips-atalho
+        .opcoes=${[{ id: 'todos', rotulo: 'Todos os estados' }, ...ESTADOS_FILTRO.map((id) => ({ id, rotulo: this.estados ? `${ROTULO_ESTADO[id]} ${this.estados[id] ?? 0}` : ROTULO_ESTADO[id] }))]}
+        ativo=${this.filtros.get('estado') || 'todos'}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ estado: e.detail.id === 'todos' ? '' : e.detail.id })}></urbi-chips-atalho>
       ${ativo ? html`<urbi-prosa papel="dica">${this.explicacaoDoPronto(ativo)}</urbi-prosa>` : ''}
       ${this.filtroPerdidos()}
       ${this.falha

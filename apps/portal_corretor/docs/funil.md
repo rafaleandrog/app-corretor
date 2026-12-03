@@ -57,8 +57,11 @@ temperatura e o aviso de **abordagem atrasada**.
   seguinte. Ela usa a etapa mais avançada a que cada negócio chegou, como em
   [Números](desempenho.md): quem voltou ou foi perdido conta até onde foi, e o ganho passou por
   todas. A conta é sobre os negócios do quadro (os em andamento e os ganhos e perdidos dos últimos
-  30 dias), sem os filtros. Uma etapa que você criou em Ajustes › Funil não tem taxa, e uma etapa
-  tirada do funil que ainda tem negócio aparece como coluna, mas não entra na conta.
+  30 dias), sem os filtros. A taxa segue o **Conta como** de cada etapa (Ajustes › Funil): etapa
+  marcada como "Não conta" não tem taxa, e uma etapa tirada do funil que ainda tem negócio aparece
+  como coluna, mas não entra na conta.
+- **Rolagem:** com mais de três colunas, uma linha acima do quadro avisa para rolar para o lado (são
+  as etapas em andamento, com Ganho e Perdido no fim).
 - **Arraste** o cartão para mudar de etapa. Ao soltar em **Perdido**, o app pergunta o motivo; sem
   motivo, nada é gravado e o cartão volta. Ao soltar um negócio de compra com imóvel em
   **Proposta**, o Negociador entra: a negociação nasce e a tela avisa com o código dela (ver

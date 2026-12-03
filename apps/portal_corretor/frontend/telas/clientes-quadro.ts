@@ -278,6 +278,11 @@ export class PcClientesQuadro extends LitElement {
         <urbi-badge cor="info">${abertos} ${abertos === 1 ? 'aberto' : 'abertos'}</urbi-badge>
       </urbi-linha>
       ${this.taxas()}
+      ${itens.length && listas.length > 3
+        ? // #309 (O1): no centro de 1289 px cabem só duas ou três colunas; o sinal de rolagem diz que há mais.
+          // O `urbi-kanban` não recolhe coluna (Ganho e Perdido do P03-Funil-5etapas): exceção nomeada no PR da #281.
+          html`<urbi-prosa papel="dica"><urbi-icone classe="fa-solid fa-arrows-left-right"></urbi-icone> Role o quadro para o lado: são ${listas.length} colunas, com Ganho e Perdido no fim.</urbi-prosa>`
+        : nothing}
       ${itens.length
         ? html`<urbi-kanban expandir .listas=${listas} .itens=${itens} .render_item=${(n: Linha) => this.cartao(n)}
             .href_item=${(n: Linha) => this.hrefDo(n)}

@@ -37,8 +37,9 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
     texto: 'O seu nome, o telefone e a marca aparecem na sua página, nas seleções, no portal do cliente e nas artes do Estúdio. O CRECI é opcional: com ele, os anúncios o mostram.',
   },
   funil: {
-    titulo: 'Funil e abordagens',
-    texto: 'As etapas do seu funil e a abordagem sugerida para cada etapa e temperatura. É daqui que saem a fila do dia e a mensagem sugerida na ficha do cliente.',
+    titulo: 'Como funciona',
+    texto:
+      'Use de 3 a 5 etapas abertas. Mais que isso esconde o que importa. "Conta como" liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta): é o que calcula as taxas do funil e escolhe a próxima abordagem. Etapa com negócio aberto não pode sair. Ganho e Perdido são fixos e ficam no fim.',
   },
   atendimento: {
     titulo: 'Horário de atendimento',
@@ -138,6 +139,7 @@ export function renderAjustes(atualizar: () => void) {
   const contexto = html`<urbi-stack>
     <urbi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><urbi-prosa papel="secundario">${ajuda.texto}</urbi-prosa></urbi-card>
     ${aba === 'conta' ? html`<pc-ajustes-aviso-creci></pc-ajustes-aviso-creci>` : nothing}
+    ${aba === 'funil' ? html`<urbi-banner variante="info">Tem mais de 5 etapas de antes? Nada muda sozinho: reduza quando quiser.</urbi-banner>` : nothing}
     ${aba === 'negociador' ? html`<pc-negociador-teste></pc-negociador-teste>` : nothing}
     <urbi-card titulo="Assistente" icone="fa-solid fa-comments">
       <urbi-prosa papel="secundario">Ficou com dúvida sobre esta seção? Pergunte ao Assistente: ele conhece a ajuda do app.</urbi-prosa>
