@@ -874,14 +874,15 @@ export class FichaContato {
     // Aba Conversa: a cadeia de altura vai do hospedeiro da coluna ao compositor, todos com `[expandir]`
     // (o host `pc-ficha-contato-foco` pelo `preenche`, este stack, o `urbi-abas`, que se auto-declara, e
     // o `pc-conversa-painel`, slotado direto na aba), para o compositor ficar no rodapé da coluna e só as
-    // mensagens rolarem. Nas outras abas, nenhum nível preenche: altura natural e a coluna rola.
+    // mensagens rolarem (no computador; no mobile, ≤900px, o `[expandir]` volta à altura natural e o corpo
+    // rola: ui.md, "No mobile o conteúdo sempre rola"). Nas outras abas, nenhum nível preenche: altura natural e a coluna rola.
     if (aba === 'conversa') {
       const c = this.s.ficha!.contato;
       return html`<urbi-stack expandir>
         ${aviso}
         ${this.renderCabecalho()}
         <urbi-abas formato-desktop="abas" .abas=${this.abasComContagem()} ativa=${aba} @urbi:aba-selecionar=${(e: CustomEvent) => this.escolherAba(e.detail?.id)}>
-          <pc-conversa-painel slot="conversa" .contatoId=${c.id} .nome=${c.nome} @conversa-aberta=${() => this.conversaAberta()}></pc-conversa-painel>
+          <pc-conversa-painel slot="conversa" .contatoId=${c.id} .nome=${c.nome} @conversa-lida=${() => this.conversaLida()}></pc-conversa-painel>
         </urbi-abas>
       </urbi-stack>`;
     }
@@ -900,11 +901,11 @@ export class FichaContato {
   }
 
   /**
-   * O painel abriu uma conversa que já existe, e o topo dela a marca como lida (`PATCH .../lida`, como na
-   * tela Conversas): a aba perde a contagem sem recarregar a ficha. Se a marcação falhar, a próxima carga
-   * da ficha traz o número de volta.
+   * O servidor confirmou que a conversa foi marcada como lida (`PATCH .../lida` bem-sucedido, o painel
+   * sobe `conversa-lida`): a aba perde a contagem sem recarregar a ficha. Se a marcação falhar, o evento
+   * não sai e o número fica.
    */
-  private conversaAberta() {
+  private conversaLida() {
     if (this.s.naoLidas) this.s.naoLidas = 0;
   }
 

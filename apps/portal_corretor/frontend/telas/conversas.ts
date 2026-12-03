@@ -3,7 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { cabecalhoColuna, moldura } from '../moldura.js';
-import { buscaDoGesto, chamarApi, data as dataCurta, enviar, formularioQueSalva, gesto, mensagemDeErro, noGesto, reais, seNaoContaTrocada, type Gesto } from '../apoio.js';
+import { buscaDoGesto, chamarApi, data as dataCurta, enviar, formularioQueSalva, gesto, mensagemDeErro, reais, seNaoContaTrocada, type Gesto } from '../apoio.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
 import { filtrosDaUrl, filtrosNaUrl } from '../visual.js';
 import { irParaComQuery } from '../criar.js';
@@ -74,7 +74,7 @@ function listaMudou() {
   avisar();
 }
 
-async function carregarDetalhe(id: number, vida: Gesto): Promise<Detalhe | null> {
+async function carregarDetalhe(id: number, vida: Gesto, aoMarcarLida?: () => void): Promise<Detalhe | null> {
   const d = (await vida.esperar(chamarApi(`/conversas/${id}`))) as Detalhe;
   loja.detalhes.set(id, d);
   avisar();
@@ -82,6 +82,8 @@ async function carregarDetalhe(id: number, vida: Gesto): Promise<Detalhe | null>
   // refinamento: se falhar, a conversa já está na tela e o contador fica como está até a próxima abertura.
   try {
     const lida = (await vida.esperar(enviar('PATCH', `/conversas/${id}/lida`))) as { conversa: Detalhe['conversa'] };
+    // O servidor confirmou a marcação (falha cai no `catch`, `vida` encerrada também): quem precisa saber avisa aqui.
+    aoMarcarLida?.();
     if (lida?.conversa) {
       const antes = d.conversa;
       d.conversa = lida.conversa;
@@ -108,20 +110,12 @@ export const recursosCongeladosLigados = (): boolean => true;
 const conversaDaUrl = (): number | null => Number(filtrosDaUrl().get('item')) || null;
 
 /**
- * Abre a conversa de um contato (P02) a partir de outra tela ("Falar com Ana" em Hoje, "Conversa" e
- * "Abrir conversa" na ficha): `POST /conversas` devolve a que já existe ou cria, e a tela de Conversas
- * abre nela. Conta trocada com o pedido em voo: nada abre.
+ * Leva à aba Conversa da ficha do contato (`/clientes?item=<contato>&secao=conversa`), de "Falar com …" do
+ * Hoje (`inicio.ts`). Não grava nada: cliente com conversa vê o painel; sem conversa vê o vazio, e a conversa
+ * só nasce no botão "Iniciar conversa" da aba (`pc-conversa-painel`) ou em "Nova" da tela Conversas.
  */
-export function abrirConversaDoContato(contatoId: number) {
-  return noGesto(async (g) => {
-    try {
-      await g.esperar(enviar('POST', '/conversas', { contato_id: contatoId }));
-      irParaComQuery(enderecoDaConversaNaFicha(contatoId));
-    } catch (e) {
-      if (g.encerrado(e)) throw e;
-      await urbiVerso.alertar({ titulo: 'Não foi possível abrir a conversa', mensagem: mensagemDeErro(e), tipo: 'erro' });
-    }
-  });
+export function abrirConversaDoContato(contatoId: number): void {
+  irParaComQuery(enderecoDaConversaNaFicha(contatoId));
 }
 
 function escolherConversa(id: number | null, atualizar: () => void) {
@@ -306,10 +300,18 @@ abstract class ParteDaConversa extends LitElement {
     loja.ouvintes.delete(this.ouvinte);
   }
 
+  /**
+   * O servidor confirmou `PATCH .../lida`: sobe `conversa-lida` (a aba Conversa da ficha usa para tirar a
+   * contagem). Só sai com o elemento ainda na tela; falha da marcação ou painel desmontado não avisam.
+   */
+  private avisarLida() {
+    if (this.isConnected) this.dispatchEvent(new CustomEvent('conversa-lida', { bubbles: true, composed: true }));
+  }
+
   protected async recarregar() {
     this.falha = null;
     try {
-      await carregarDetalhe(this.conversaId, this.vida);
+      await carregarDetalhe(this.conversaId, this.vida, () => this.avisarLida());
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       this.falha = e;

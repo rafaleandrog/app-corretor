@@ -66,7 +66,8 @@ const ORIGEM = 'https://app.exemplo';
 const ENTRADA = `
 import { render } from 'lit';
 import { renderClientes } from './frontend/telas/clientes';
-import { renderConversas } from './frontend/telas/conversas';
+import { renderConversas, abrirConversaDoContato } from './frontend/telas/conversas';
+window.abrirConversaDoContato = abrirConversaDoContato;
 import { html } from 'lit';
 const CONTATOS = [
   { id: 7, nome: 'Ana Ribeiro', telefone: '+5561999990001', email: null, papeis: 'comprador', temperatura: 'quente', origem_canal: 'pagina' },
@@ -93,6 +94,7 @@ window.achar = (raiz, seletor) => {
 window.chamadas = [];
 window.navegou = [];
 window.criada = false;
+window.falharLida = false;
 window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
   href: (s) => '/portal_corretor' + s,
@@ -111,6 +113,7 @@ window.urbiVerso = {
     if (caminho === '/conversas' && busca === 'contato_id=7') return { conversa };
     if (caminho === '/conversas' && busca === 'contato_id=8') return { conversa: null };
     if (caminho === '/conversas/50') return detalhe();
+    if (caminho === '/conversas/50/lida') { if (window.falharLida) throw new Error('falhou'); }
     if (caminho === '/conversas/50/lida') return { conversa: { ...conversa, nao_lidas: 0, arquivada_em: null } };
     if (caminho === '/conversas/51') return { ...detalhe(), conversa: { ...conversa, id: 51, contato_id: 8, nao_lidas: 0, arquivada_em: null }, contato: CONTATOS[1], mensagens: [] };
     if (caminho === '/conversas/51/lida') return { conversa: { ...conversa, id: 51, nao_lidas: 0, arquivada_em: null } };
@@ -293,6 +296,59 @@ test('Aba Conversa: sem conversa mostra o vazio com exemplo e "Iniciar conversa"
     const depois = await pagina.evaluate(() => ({ criada: (window as any).criada, painel: !!(window as any).achar(document, 'pc-conversa-topo') }));
     assert.equal(depois.criada, true, 'só o clique grava (POST /conversas)');
     assert.equal(depois.painel, true, 'e mostra o painel');
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Aba Conversa: a contagem só some depois que o PATCH .../lida deu certo; se falha, o número fica', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  // A marcação falha: a conversa aparece, mas o número fica no rótulo (o servidor ainda tem as mensagens não lidas).
+  const falha = await abrir(pw, '/clientes?item=7');
+  try {
+    await falha.pagina.evaluate(() => { (window as any).falharLida = true; });
+    await escolherAba(falha.pagina, 'conversa');
+    assert.ok((await falha.pagina.evaluate(() => (window as any).chamadas)).includes('PATCH /conversas/50/lida'), 'tentou marcar');
+    assert.ok(await falha.pagina.evaluate(() => !!(window as any).achar(document, 'pc-conversa-compositor')), 'o painel abriu');
+    assert.deepEqual(await rotulos(falha.pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa 2']);
+  } finally {
+    await falha.navegador.close();
+  }
+  // A marcação dá certo: o número some.
+  const ok = await abrir(pw, '/clientes?item=7');
+  try {
+    await escolherAba(ok.pagina, 'conversa');
+    assert.deepEqual(await rotulos(ok.pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa']);
+  } finally {
+    await ok.navegador.close();
+  }
+});
+
+test('Aba Conversa: sem conversa, a aba não avisa nem grava (o número da aba não muda)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await abrir(pw, '/clientes?item=8&secao=conversa');
+  try {
+    assert.deepEqual(await escritas(pagina), []);
+    assert.deepEqual(await rotulos(pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa']);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('"Falar com …" (abrirConversaDoContato): leva à aba Conversa da ficha sem nenhuma escrita, com ou sem conversa', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await abrir(pw, '/clientes');
+  try {
+    for (const id of [8, 7]) {
+      await pagina.evaluate((id: number) => (window as any).abrirConversaDoContato(id), id);
+      await pagina.waitForTimeout(200);
+      assert.equal(await pagina.evaluate(() => location.search), `?item=${id}&secao=conversa`);
+      assert.deepEqual(await escritas(pagina), [], `contato ${id}: navegar não grava`);
+      assert.equal(await pagina.evaluate(() => (window as any).criada), false, 'nenhum POST /conversas');
+    }
   } finally {
     await navegador.close();
   }

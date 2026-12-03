@@ -10,13 +10,16 @@ declare const urbiVerso: UrbiVersoAPI;
 // Painel da conversa de um cliente (aba Conversa da ficha, M2/P04): o mesmo topo, mensagens e compositor
 // da tela Conversas (`pc-conversa-topo`, `pc-conversa-mensagens`, `pc-conversa-compositor`), sem lógica
 // duplicada. Abrir não cria a conversa (`GET /conversas?contato_id=`; ela só nasce em "Iniciar conversa");
-// abrir uma conversa que já existe a marca como lida (`PATCH /conversas/:id/lida`, do `pc-conversa-topo`),
-// como na tela Conversas, e o painel avisa a ficha (`conversa-aberta`) para a aba perder a contagem.
+// abrir uma conversa que já existe a marca como lida (`PATCH /conversas/:id/lida`, feito por
+// `carregarDetalhe` a pedido do `pc-conversa-topo`), como na tela Conversas. A contagem da aba só some depois
+// que o servidor confirmou: o topo sobe `conversa-lida` nesse momento e a ficha escuta; este painel não avisa nada.
 //
 // Altura (ui.md § política única de slot): o painel é slotado direto no `urbi-abas` e se declara
 // `papel-fill` com `[expandir]`, então a aba lhe dá a estrutura de coluna e a altura que sobra; dentro,
 // um `urbi-stack expandir` empilha o topo (altura natural), as mensagens num `urbi-hospedeiro expandir`
 // (enche o que sobra e rola por dentro) e o compositor (altura natural, no rodapé), como em /conversas.
+// Isso vale no computador; no mobile (≤900px) o `[expandir]` volta à altura natural e quem rola é o corpo
+// da página (ui.md: "No mobile o conteúdo sempre rola"), com o compositor depois das mensagens.
 
 @customElement('pc-conversa-painel')
 export class PcConversaPainel extends LitElement {
@@ -40,18 +43,12 @@ export class PcConversaPainel extends LitElement {
     void this.carregar();
   }
 
-  /** A conversa está aberta (e o topo a marca como lida): a ficha tira a contagem da aba. */
-  private avisarAberta() {
-    this.dispatchEvent(new CustomEvent('conversa-aberta', { bubbles: true, composed: true }));
-  }
-
   private async carregar() {
     this.carregando = true;
     this.falha = null;
     try {
       const r = (await this.vida.esperar(chamarApi(`/conversas?contato_id=${this.contatoId}`))) as { conversa: { id: number } | null };
       this.conversaId = r.conversa ? Number(r.conversa.id) : null;
-      if (this.conversaId !== null) this.avisarAberta();
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       this.falha = e;
