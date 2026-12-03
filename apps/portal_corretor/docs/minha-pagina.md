@@ -101,7 +101,7 @@ funcionar.
 Em **Aparência** (coluna da direita) você escolhe um de quatro temas prontos, cada um com uma
 miniatura; o que está em uso fica marcado e com a etiqueta **Em uso**. Escolher muda a prévia na
 hora e já grava, como mostrar ou mover um bloco; com a página no ar, ela passa a abrir no tema novo.
-O tema muda só a capa e o cartão dos imóveis; a cor é sempre a da sua marca:
+O tema muda a capa, o cartão dos imóveis e, no Vitrine, onde fica a busca de imóveis (ver **Busca e filtros**); a cor é sempre a da sua marca:
 
 | Tema | Capa | Cartão do imóvel |
 |---|---|---|
