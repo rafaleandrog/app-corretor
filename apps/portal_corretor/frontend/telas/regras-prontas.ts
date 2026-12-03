@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
 import { linhaDoDisparo } from '../../comum/automacao';
@@ -61,7 +62,9 @@ export class PcRegrasProntas extends LitElement {
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       await urbiVerso.alertar({ titulo: 'Não foi possível salvar a regra', mensagem: mensagemDeErro(e), tipo: 'erro' });
-      // A tela volta ao que está gravado (o interruptor ou o número que não salvou).
+      // A tela volta ao que está gravado (o interruptor ou o número que não salvou). Os valores relidos são os
+      // mesmos de antes do gesto, então só `live()` (que compara com o valor do primitivo, não com o último
+      // render) faz o interruptor e o número voltarem a exibir o gravado: ver `numero` e `linha`.
       await this.carregar();
     } finally {
       this.gravando = null;
@@ -71,10 +74,12 @@ export class PcRegrasProntas extends LitElement {
   private numero(regra: RegraTela) {
     if (!regra.unidade) return nothing;
     return html`<urbi-linha>
-      <urbi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : 'Dias'} .valor=${regra.dias} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando !== null}
+      <urbi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : 'Dias'} .valor=${live(regra.dias)} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando !== null}
         @urbi:input-numero-change=${(e: CustomEvent<{ valor: number | null }>) => {
           const v = e.detail.valor;
           if (v !== null && v !== regra.dias) void this.alterar(regra, { dias: v });
+          // Campo esvaziado: nada a gravar, e o campo volta a exibir o número gravado.
+          else if (v === null) (e.target as HTMLElement & { valor: number | null }).valor = regra.dias;
         }}></urbi-input-numero>
       <urbi-prosa papel="secundario">${regra.unidade}</urbi-prosa>
     </urbi-linha>`;
@@ -91,7 +96,7 @@ export class PcRegrasProntas extends LitElement {
       </urbi-stack>
       <urbi-linha>
         ${this.numero(regra)}
-        <urbi-toggle ?checked=${regra.ativa} ?disabled=${this.gravando !== null} .ariaLabel=${`Ligar a regra ${regra.titulo}`}
+        <urbi-toggle .checked=${live(regra.ativa)} ?disabled=${this.gravando !== null} .ariaLabel=${`Ligar a regra ${regra.titulo}`}
           @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar(regra, { ativa: e.detail })}></urbi-toggle>
       </urbi-linha>
     </urbi-linha>`;
