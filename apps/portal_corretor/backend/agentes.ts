@@ -45,7 +45,7 @@ async function agenteDaConta(req: Request, dados: HelperDados, conta: number, mo
   let estado: EstadoAgente = def.estado_fixo ?? 'desligado';
   let ia_disponivel: boolean | undefined;
   let limite: { dia: number; usados_hoje: number; min: number; max: number } | null = null;
-  let uso_mes: { tokens: number; custo_reais: null } | null = null;
+  let uso_mes: { tokens: number | null; tokens_completo: boolean; custo_reais: null } | null = null;
   if (modelo === 'negociador') {
     // A fonte do "ligado" do Negociador continua sendo `config_negociador.ligado`.
     const [config, usados, tokens, ia] = await Promise.all([configDaConta(dados), respostasDeHoje(dados, conta), tokensDoMes(dados, conta), slotDisponivel(req.ia)]);
@@ -53,7 +53,8 @@ async function agenteDaConta(req: Request, dados: HelperDados, conta: number, mo
     ia_disponivel = ia;
     limite = { dia: limiteDoDia(modelo, linha?.limite_dia)!, usados_hoje: usados, min: def.limite!.min, max: def.limite!.max };
     // O SDK 108 não expõe ao app o custo da IA em reais (ia.md; pedido ao shell 27): `null`, nunca zero.
-    uso_mes = { tokens, custo_reais: null };
+    // Acima do teto de execuções somadas, `tokens` é `null` e `tokens_completo` é falso (agentes-dados.ts).
+    uso_mes = { tokens: tokens.tokens, tokens_completo: tokens.completo, custo_reais: null };
   }
   return semSigilo({
     modelo,

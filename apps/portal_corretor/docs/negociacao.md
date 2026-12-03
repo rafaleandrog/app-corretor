@@ -34,7 +34,7 @@ gêmea que os formatos comuns (ver [Como o Negociador IA decide](#como-o-negocia
 | Nenhuma contraproposta abaixo do ponto de recuo, nem acima do passo máximo ou depois da última rodada | [Como o Negociador IA decide](#como-o-negociador-ia-decide-e-o-que-ele-nunca-faz) |
 | Recuo, alvo e alternativa (BATNA) do vendedor nunca saem ao cliente: a conferência de sigilo retém o que parece número, e um formato comum só sai se a mensagem-gêmea com algarismo comum também sairia (critério de equivalência) | [Como o Negociador IA decide](#como-o-negociador-ia-decide-e-o-que-ele-nunca-faz) |
 | O aceite final, o mandato e a decisão do proprietário são só do corretor | [Negociação](#negociação) e [Negociador humano](#negociador-humano) |
-| Quando o Negociador entra: só pelos momentos marcados em Ajustes › Negociador, conduzido por quem está em **Quem negocia por padrão** (o Negociador IA, se nada for escolhido) | [Quando o Negociador entra](#quando-o-negociador-entra) |
+| Quando o Negociador entra: só pelos momentos marcados em Ajustes › Agentes › Configurar o Negociador, conduzido por quem está em **Quem negocia por padrão** (o Negociador IA, se nada for escolhido) | [Quando o Negociador entra](#quando-o-negociador-entra) |
 | Eventos de negociação levam só números de identificação, sem nome, telefone, valor ou mandato; três eventos de webhook público ficam como risco residual, até a plataforma resolver | [Negociador humano](#negociador-humano) |
 | Uma resposta que chega depois de trocar de conta não aparece na conta nova | [Trocar de conta no meio de uma negociação](#trocar-de-conta-no-meio-de-uma-negociação) |
 
@@ -170,7 +170,7 @@ conta. Ela recebe um código `NG-0001`, `NG-0002`… e guarda o cliente do negó
 - **Quem conduz:** o **Negociador IA** (o padrão), o **corretor** ou o **negociador humano** (uma
   pessoa convidada pelo corretor, a quem ele atribui a negociação; ver
   [Negociador humano](#negociador-humano)). A negociação nova começa com quem está em **Ajustes ›
-  Negociador › Quem negocia por padrão**: o Negociador IA ou a pessoa escolhida ali, que já recebe a
+  Agentes › Configurar o Negociador › Quem negocia por padrão**: o Negociador IA ou a pessoa escolhida ali, que já recebe a
   negociação atribuída e um aviso. Com o Negociador desligado nos ajustes, a negociação nova começa
   conduzida pelo corretor. A negociação aberta à mão (**Nova proposta**) segue o mesmo padrão; depois
   de aberta, **Assumir** passa a condução a você e **Devolver** a entrega de novo ao Negociador.
@@ -518,7 +518,7 @@ não precisa de CRECI. Se você aceitar o acordo, o Negociador não sugere nem e
 **Um atendente por vez:** **Assumir** faz você conduzir; **Devolver** entrega de novo ao Negociador
 (se ele estiver ligado nos ajustes).
 
-**Simulador:** o motor pode ser testado numa negociação fictícia (em Ajustes › Negociador, à
+**Simulador:** o motor pode ser testado numa negociação fictícia (em Ajustes › Agentes › Configurar o Negociador, à
 direita, no cartão **Testar**): você escreve a mensagem do comprador e vê a resposta e as
 7 garantias marcadas (✓ ou ✗). Nada é gravado.
 
@@ -649,7 +649,7 @@ alguém da equipe dele. É opcional: o padrão continua sendo o Negociador IA. A
 
 ### Como o corretor convida e atribui
 
-1. Em **Ajustes › Negociador › Quem negocia por padrão**, **Convidar negociador** pede só o e-mail.
+1. Em **Ajustes › Agentes › Configurar o Negociador › Quem negocia por padrão**, **Convidar negociador** pede só o e-mail.
    A pessoa recebe o link por e-mail e entra na **sua** conta (o convite é sempre para a conta em que
    você está). Os convites aparecem ali, com **Revogar** enquanto estão pendentes.
 2. Depois do aceite, o **administrador do app** atribui o papel `negociador` à pessoa em
@@ -660,7 +660,7 @@ alguém da equipe dele. É opcional: o padrão continua sendo o Negociador IA. A
    negociador** (escolha a pessoa) e, com uma atribuída, **Trocar negociador** e **Retirar do
    negociador**. Atribuir faz a pessoa conduzir a negociação; retirar a devolve a você. Ao atribuir, a pessoa passa a ver o recuo, o alvo e a BATNA do vendedor (só para ler). Uma pessoa
    por negociação: atribuir a outra tira a anterior.
-4. Para que toda negociação nova já nasça com ela, escolha a pessoa em **Ajustes › Negociador ›
+4. Para que toda negociação nova já nasça com ela, escolha a pessoa em **Ajustes › Agentes › Configurar o Negociador ›
    Quem negocia por padrão › Conduz as negociações novas**. Só aparecem ali as pessoas marcadas
    **pronto**. Se a pessoa perder o papel, perder o acesso ao app ou sair da conta, as negociações
    novas voltam a nascer com o Negociador IA, sem atribuição nem aviso. Isso vale para as que o

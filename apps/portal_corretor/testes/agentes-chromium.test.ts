@@ -34,7 +34,7 @@ const agentes = () => ({
         { acao: 'enviar_contraproposta', rotulo: 'Enviar contraproposta dentro do mandato', valor: window.sozinho ? 'faz_sozinho' : 'pergunta_antes', editavel: true },
         { acao: 'aceitar_acordo', rotulo: 'Aceitar o acordo final', valor: 'Sempre você', editavel: false },
       ],
-      limite: { dia: 300, usados_hoje: 4, min: 1, max: 1000 }, uso_mes: { tokens: 18230, custo_reais: null },
+      limite: { dia: 300, usados_hoje: 4, min: 1, max: 1000 }, uso_mes: { tokens: 18230, tokens_completo: true, custo_reais: null },
       configurar: 'ajustes?aba=negociador', ia_disponivel: !window.semIa, versao: window.versao },
     { modelo: 'meu_agente', nome: 'Meu agente', estado: 'ativacao_assistida', funcao: 'O seu Claude ou ChatGPT consulta e atualiza o app por você.', habilidades: [], contexto_liberado: ['Clientes'], nunca_entra: ['Negociações'], texto_estado: 'Quem controla o seu agente é o acesso que a equipe da plataforma emite.', permissoes: [], limite: null, uso_mes: null, configurar: null, versao: 0 },
     { modelo: 'atendente_site', nome: 'Atendente do site', estado: 'em_breve', funcao: 'Responde visitantes.', habilidades: [], contexto_liberado: [], nunca_entra: ['Endereço exato'], texto_estado: 'Em teste. Entra se o teste técnico passar.', permissoes: [], limite: null, uso_mes: null, configurar: null, versao: 0 },

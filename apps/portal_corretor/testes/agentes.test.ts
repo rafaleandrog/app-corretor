@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import schema from '../schema.json';
 import manifesto from '../manifesto.json';
 import { rotas } from '../backend/rotas';
+import { MAXIMO_EXECUCOES_MES } from '../backend/agentes-dados';
 import { CATALOGO_AGENTES, MODELOS_AGENTE, inicioDoDiaNoFuso, linhaDosAgentes, rotuloDaExecucao } from '../comum/agentes';
 import { MENU_AJUSTES, itemDoMenu, linhaDeEstado } from '../comum/ajustes';
 import { vazamentos, type MandatoMotor } from '../comum/negociador';
@@ -153,7 +154,7 @@ test('GET /agentes: os quatro modelos e os estados; o Negociador segue config_ne
     assert.deepEqual(r.corpo.agentes.map((a: any) => [a.modelo, a.estado]), [['negociador', 'ligado'], ['meu_agente', 'ativacao_assistida'], ['atendente_site', 'em_breve'], ['mensageiro', 'em_breve']]);
     const neg = r.corpo.agentes[0];
     assert.deepEqual(neg.limite, { dia: 300, usados_hoje: 0, min: 1, max: 1000 });
-    assert.deepEqual(neg.uso_mes, { tokens: 0, custo_reais: null }, 'custo em reais é null, nunca zero');
+    assert.deepEqual(neg.uso_mes, { tokens: 0, tokens_completo: true, custo_reais: null }, 'custo em reais é null, nunca zero');
     assert.equal(neg.ia_disponivel, true);
     assert.equal(neg.configurar, 'ajustes?aba=negociador');
     assert.deepEqual(neg.permissoes.map((p: any) => [p.acao, p.valor, p.editavel]), [['enviar_contraproposta', 'pergunta_antes', true], ['aceitar_acordo', 'Sempre você', false], ['abaixo_do_recuo', 'Nunca', false]]);
@@ -281,6 +282,36 @@ test('isolamento: cada conta lê só o seu limite e o seu histórico; com duas c
     assert.equal(r.corpo.codigo, 'CONTA_NAO_INFORMADA');
   });
   assert.deepEqual(banco.linhas('agentes_conta').map((l) => [l.conta_id, l.limite_dia]).sort(), [[100, 5], [200, 50]]);
+});
+
+test('uso do mês acima do teto: GET /agentes responde 200 com tokens null e tokens_completo falso; abaixo, soma exata', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const ev = eventosFalsos();
+  const b = await base(banco, 100);
+  let nid = 0;
+  await comServidor(rotas, { ...A, extras: { eventos: ev } }, banco, {}, async (chamar) => {
+    nid = await negociacaoCom(chamar, b);
+  });
+  // Execuções direto na tabela falsa (o `criar` confere únicos linha a linha): uma acima do teto.
+  const agora = new Date().toISOString();
+  const tabela = banco.linhas('negociador_execucoes');
+  for (let i = 0; i < MAXIMO_EXECUCOES_MES; i++) {
+    tabela.push({ id: 1_000_000 + i, conta_id: 100, negociacao_id: nid, decisao: 'descartada', tokens_entrada: 1, tokens_saida: 1, criado_em: agora, removido_em: null });
+  }
+  await comServidor(rotas, { ...A, extras: { eventos: ev } }, banco, {}, async (chamar) => {
+    const r = await chamar('GET', '/agentes');
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.deepEqual(r.corpo.agentes[0].uso_mes, { tokens: 2 * MAXIMO_EXECUCOES_MES, tokens_completo: true, custo_reais: null }, 'no teto, soma exata');
+  });
+  tabela.push({ id: 2_000_000, conta_id: 100, negociacao_id: nid, decisao: 'descartada', tokens_entrada: 1, tokens_saida: 1, criado_em: agora, removido_em: null });
+  await comServidor(rotas, { ...A, extras: { eventos: ev } }, banco, {}, async (chamar) => {
+    const r = await chamar('GET', '/agentes');
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.deepEqual(r.corpo.agentes[0].uso_mes, { tokens: null, tokens_completo: false, custo_reais: null }, 'acima do teto: sinalizado, sem zero nem soma parcial');
+    const p = await chamar('PATCH', '/agentes/negociador', { versao: r.corpo.agentes[0].versao, limite_dia: 10 });
+    assert.equal(p.status, 200, 'a resposta do PATCH usa o mesmo agenteDaConta');
+    assert.equal(p.corpo.uso_mes.tokens_completo, false);
+  });
 });
 
 test('limite diário: no limite, a IA não é chamada, a negociação passa ao corretor e o Hoje diz por quê; ontem não conta', async () => {

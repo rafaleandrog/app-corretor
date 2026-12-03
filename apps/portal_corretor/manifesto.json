@@ -415,7 +415,7 @@
       "segregado_por_conta": true
     },
     "negociacao_limite_atingido": {
-      "descricao": "O Negociador parou num limite do mandato e passou a negociação ao corretor.",
+      "descricao": "O Negociador passou a negociação ao corretor: parou num limite do mandato ou a conta chegou ao limite diário de respostas da IA.",
       "campos": [
         "negociacao_id"
       ],
