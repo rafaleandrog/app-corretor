@@ -874,8 +874,8 @@ export class FichaContato {
     // Aba Conversa: a cadeia de altura vai do hospedeiro da coluna ao compositor, todos com `[expandir]`
     // (o host `pc-ficha-contato-foco` pelo `preenche`, este stack, o `urbi-abas`, que se auto-declara, e
     // o `pc-conversa-painel`, slotado direto na aba), para o compositor ficar no rodapé da coluna e só as
-    // mensagens rolarem (no computador; no mobile, ≤900px, o `[expandir]` volta à altura natural e o corpo
-    // rola: ui.md, "No mobile o conteúdo sempre rola"). Nas outras abas, nenhum nível preenche: altura natural e a coluna rola.
+    // mensagens rolarem (no computador; no mobile, ≤900px, o `[expandir]` volta à altura natural, o compositor
+    // não fica fixo e quem rola é um ancestral: ui.md, "Política mobile do fill"). Nas outras abas, nenhum nível preenche: altura natural e a coluna rola.
     if (aba === 'conversa') {
       const c = this.s.ficha!.contato;
       return html`<urbi-stack expandir>

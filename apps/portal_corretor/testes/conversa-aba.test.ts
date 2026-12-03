@@ -337,7 +337,7 @@ test('Aba Conversa: sem conversa, a aba não avisa nem grava (o número da aba n
   }
 });
 
-test('"Falar com …" (abrirConversaDoContato): leva à aba Conversa da ficha sem nenhuma escrita, com ou sem conversa', async (t) => {
+test('"Falar com …" (abrirConversaDoContato): muda a URL para a aba Conversa da ficha e o próprio atalho não grava, com ou sem conversa', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await abrir(pw, '/clientes');

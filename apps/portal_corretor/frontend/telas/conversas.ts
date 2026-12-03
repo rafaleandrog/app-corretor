@@ -304,7 +304,7 @@ abstract class ParteDaConversa extends LitElement {
    * O servidor confirmou `PATCH .../lida`: sobe `conversa-lida` (a aba Conversa da ficha usa para tirar a
    * contagem). Só sai com o elemento ainda na tela; falha da marcação ou painel desmontado não avisam.
    */
-  private avisarLida() {
+  protected avisarLida() {
     if (this.isConnected) this.dispatchEvent(new CustomEvent('conversa-lida', { bubbles: true, composed: true }));
   }
 
@@ -513,7 +513,7 @@ export class PcConversaCompositor extends ParteDaConversa {
   private async sugerir() {
     this.sugerindo = true;
     try {
-      const d = this.d ?? (await carregarDetalhe(this.conversaId, this.vida));
+      const d = this.d ?? (await carregarDetalhe(this.conversaId, this.vida, () => this.avisarLida()));
       if (!d) return;
       const r = (await this.vida.esperar(chamarApi(`/contatos/${d.contato.id}/mensagem-sugerida`))) as { mensagem?: string };
       this.sugestao = r?.mensagem?.trim() || null;

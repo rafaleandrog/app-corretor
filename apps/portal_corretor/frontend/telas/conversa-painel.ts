@@ -18,8 +18,8 @@ declare const urbiVerso: UrbiVersoAPI;
 // `papel-fill` com `[expandir]`, então a aba lhe dá a estrutura de coluna e a altura que sobra; dentro,
 // um `urbi-stack expandir` empilha o topo (altura natural), as mensagens num `urbi-hospedeiro expandir`
 // (enche o que sobra e rola por dentro) e o compositor (altura natural, no rodapé), como em /conversas.
-// Isso vale no computador; no mobile (≤900px) o `[expandir]` volta à altura natural e quem rola é o corpo
-// da página (ui.md: "No mobile o conteúdo sempre rola"), com o compositor depois das mensagens.
+// Isso vale no computador; no mobile (≤900px) o `[expandir]` volta à altura natural, o compositor não fica
+// fixo e quem rola é um ancestral (ui.md, "Política mobile do fill": "No mobile o conteúdo sempre rola").
 
 @customElement('pc-conversa-painel')
 export class PcConversaPainel extends LitElement {
