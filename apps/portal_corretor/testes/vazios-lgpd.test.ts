@@ -54,7 +54,7 @@ test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por
     ['frontend/telas/pagina.ts', [/Sua página ainda não está no ar/, /Capa com seu nome/, /Editar a página/]],
   ];
   for (const [arquivo, padroes] of casos) for (const p of padroes) assert.match(fonte(arquivo), p, `${arquivo}: ${p}`);
-  // A aba de 14 dias não tem exemplo nem fala de hoje; o exemplo da agenda é só de conta nova (mesmo critério da fila).
+  // A aba de 14 dias não tem exemplo nem fala de hoje; o exemplo da agenda só aparece sem nenhuma atividade (`tem_atividade`, qualquer status e dia) e o da fila sem nenhum cliente (`tem_cliente`).
   assert.doesNotMatch(fonte('frontend/telas/agenda.ts'), /Exemplo|exemplo|estadoTela|Nada marcado para hoje|Agendar visita/);
   // O exemplo da fila só vale sem nenhum cliente e o da agenda sem nenhuma atividade (dados da rota, não os Primeiros passos).
   assert.match(fonte('frontend/telas/inicio.ts'), /d\.tem_atividade === false\s*\? estadoTela\('vazio', \{\s*icone: 'fa-solid fa-calendar-check'/);
@@ -86,7 +86,7 @@ test('cadastro manual: aviso de LGPD e caixa desmarcada que não bloqueia; impor
   assert.match(fonte('frontend/telas/importar.ts'), /Contatos importados entram sem autorização registrada; registre na ficha de cada um\./);
 });
 
-test('POST /contatos: consentimento true grava contato, consentimento, consentimento_em e linha do tempo; sem o campo, nada; texto → 422', async () => {
+test('POST /contatos: consentimento true grava contato, consentimento, consentimento_em e linha do tempo; sem o campo, nada; texto e null → 422', async () => {
   const banco = new BancoFalso(UNICOS);
   await comServidor(rotas, A, banco, {}, async (chamar) => {
     const com = await chamar('POST', '/contatos', { nome: 'Ana Ribeiro', telefone: '61988887777', consentimento: true });
@@ -158,7 +158,7 @@ test('GET /inicio: tem_cliente e tem_atividade dizem se a conta tem registro (e 
     const comCliente = (await chamar('GET', '/inicio')).corpo;
     assert.equal(comCliente.tem_cliente, true);
     assert.equal(comCliente.tem_atividade, false, 'cliente não é atividade: o exemplo da agenda segue');
-    banco.linhas('atividades').push({ id: 1, conta_id: 100, tipo: 'ligacao', titulo: 'Ligar', status: 'concluida', quando: '2020-01-01T10:00:00.000Z' } as any);
+    banco.linhas('atividades').push({ id: 1, conta_id: 100, tipo: 'ligacao', titulo: 'Ligar', status: 'feita', quando: '2020-01-01T10:00:00.000Z' } as any);
     const comAtividade = (await chamar('GET', '/inicio')).corpo;
     assert.equal(comAtividade.tem_atividade, true, 'atividade de qualquer status e dia conta');
   });

@@ -237,6 +237,6 @@ rastreados.
 **Para quem desenvolve:** `GET /inicio` devolve `fila` (cada item com `tipo`, `contato_id` — nulo na
 peça e na autorização —, `negociacao_id`, `peca_id` ou `imovel_id` conforme o tipo), `passagens` (com
 `conversa_id` quando o Negociador atende a conversa) e `dica` (`texto` e `acao` já conferida pelo
-`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo). Assumir é `POST
+`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo), `tem_cliente` (a conta tem algum contato) e `tem_atividade` (a conta tem alguma atividade, de qualquer status); removidos não contam. Assumir é `POST
 /negociacoes/:id/assumir` e, com conversa, `POST /conversas/:id/assumir`; "Agora não" é `POST
 /abordagens/:contato/adiar`.
