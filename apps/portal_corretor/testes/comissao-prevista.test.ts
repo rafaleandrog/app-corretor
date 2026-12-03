@@ -90,6 +90,40 @@ test('regra pura: percentual, valor, os dois, limpar e recusas', () => {
   assert.deepEqual((resolverComissao(comPct, { comissao_valor: '' }) as { mudar: unknown }).mudar, { comissao_pct: null, comissao_valor_c: null });
 });
 
+test('corpo sem dinheiro nunca é recusado por comissão maior que o negócio (encerramento deixa assim no banco)', async () => {
+  const estourado = { valor_estimado_c: 50_000, comissao_pct: null, comissao_valor_c: 100_000 };
+  for (const corpo of [{ titulo: 'x' }, { etapa_id: 3 }, {}]) {
+    const r = resolverComissao(estourado, corpo);
+    assert.ok(r.ok, JSON.stringify(corpo));
+    assert.deepEqual((r as { mudar: unknown }).mudar, {});
+  }
+  const semValor = resolverComissao({ valor_estimado_c: null, comissao_pct: null, comissao_valor_c: 100_000 }, { valor_estimado: 500 });
+  assert.deepEqual([semValor.ok, (semValor as { codigo?: string }).codigo], [false, 'COMISSAO_MAIOR_QUE_NEGOCIO']);
+  const maior = resolverComissao({ valor_estimado_c: 100_000, comissao_pct: null, comissao_valor_c: null }, { comissao_valor: 2000 });
+  assert.deepEqual([maior.ok, (maior as { codigo?: string }).codigo], [false, 'COMISSAO_MAIOR_QUE_NEGOCIO']);
+
+  // Rota: negócio gravado com comissão em reais maior que o valor; PATCH de título e de etapa passam.
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    await chamar('POST', '/funil/preparar', {});
+    const c = (await chamar('POST', '/contatos', { nome: 'Ana Souza', telefone: '61966660009' })).corpo;
+    const neg = (await chamar('POST', '/negocios', { contato_id: c.id, valor_estimado: '1.000', comissao_valor: '100' })).corpo;
+    const linha = banco.linhas('negocios').find((n) => n.id === neg.id)!;
+    linha.valor_estimado_c = 50_000;
+    linha.comissao_valor_c = 100_000;
+    const t = await chamar('PATCH', `/negocios/${neg.id}`, { titulo: 'Novo título' });
+    assert.equal(t.status, 200, JSON.stringify(t.corpo));
+    const etapas = banco.linhas('etapas_funil').filter((e) => e.pipeline === neg.pipeline);
+    const outra = etapas.find((e) => e.id !== neg.etapa_id);
+    if (outra) {
+      const e = await chamar('PATCH', `/negocios/${neg.id}`, { etapa_id: outra.id });
+      assert.equal(e.status, 200, JSON.stringify(e.corpo));
+    }
+    const r = await chamar('PATCH', `/negocios/${neg.id}`, { comissao_valor: '1.000' });
+    assert.deepEqual([r.status, r.corpo.codigo], [422, 'COMISSAO_MAIOR_QUE_NEGOCIO']);
+  });
+});
+
 test('tela (regras puras): editar % atualiza R$ e vice-versa; vazio é frase, nunca R$ 0', () => {
   const n = { valor_estimado_c: 145_000_000, comissao_pct: '0.0500', comissao_prevista_c: 7_250_000 };
   const r0 = rascunhoDoNegocio(n);
@@ -237,7 +271,16 @@ test('sigilo: comissão não sai no portal, na vitrine, na seleção pública, e
   await comServidor(rotas, A, banco, shell, async (chamar) => {
     await chamar('POST', '/funil/preparar', {});
     const im = (await chamar('POST', '/imoveis', { tipo: 'casa', cidade: 'Brasília', bairro: 'Jardim Botânico', titulo: 'Casa 4 quartos', endereco_publico: 'bairro' })).corpo;
-    await chamar('PATCH', `/imoveis/${im.id}`, { preco: 1450000, quartos: 4, situacao: 'ativo' });
+    await chamar('PATCH', `/imoveis/${im.id}`, { preco: 1450000, quartos: 4 });
+    // A seleção só aceita imóvel ativo com autorização de venda vigente e assinada (como em cliente.test).
+    const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+    const fim = new Date(Date.now() + 60 * 86400e3).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+    const dono = (await chamar('POST', '/contatos', { nome: 'Dono Proprietário', telefone: '61966660005' })).corpo;
+    const aut = (await chamar('POST', '/autorizacoes', { imovel_id: im.id, proprietario_id: dono.id, inicio: hoje, fim, comissao_pct: '5', preco_autorizado: '1.450.000' })).corpo;
+    await chamar('POST', `/imoveis/${im.id}/midias`, { upload_id: 701, tipo: 'foto', legenda: 'Fachada' });
+    const doc = (await chamar('POST', `/imoveis/${im.id}/midias`, { upload_id: 702, tipo: 'documento' })).corpo;
+    await chamar('PATCH', `/autorizacoes/${aut.id}`, { documento_midia_id: doc.id, situacao: 'assinada' });
+    await chamar('PATCH', `/imoveis/${im.id}`, { situacao: 'ativo' });
     const c = (await chamar('POST', '/contatos', { nome: 'Ana Ribeiro', telefone: '61966660004' })).corpo;
     const neg = (await chamar('POST', '/negocios', { contato_id: c.id, imovel_id: im.id, valor_estimado: '1.450.000', comissao_valor: '72.345,67' })).corpo;
     await chamar('PATCH', `/negocios/${neg.id}`, { comissao: '4,99' });
@@ -257,15 +300,13 @@ test('sigilo: comissão não sai no portal, na vitrine, na seleção pública, e
   sem('itens do cliente', banco.linhas('itens_cliente'));
   await comServidor(rotasPublicas, VISITANTE, banco, shell, async (chamar) => {
     const tk = (link: string) => new URL(link).searchParams.get('t')!;
-    if (portal) {
-      const p = await chamar('GET', `/vitrine/portal?t=${tk(portal)}`);
-      assert.equal(p.status, 200);
-      sem('portal (/c)', p.corpo);
-    }
-    if (selecao) {
-      const s = await chamar('GET', `/vitrine/selecao?t=${tk(selecao)}`);
-      sem('seleção (/s)', s.corpo);
-    }
+    assert.ok(portal, 'o link do portal foi gerado');
+    assert.ok(selecao, 'o link da seleção foi gerado');
+    const p = await chamar('GET', `/vitrine/portal?t=${tk(portal)}`);
+    assert.equal(p.status, 200);
+    sem('portal (/c)', p.corpo);
+    const s = await chamar('GET', `/vitrine/selecao?t=${tk(selecao)}`);
+    assert.equal(s.status, 200);
+    sem('seleção (/s)', s.corpo);
   });
-  assert.ok(portal, 'o link do portal foi gerado');
 });
