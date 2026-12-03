@@ -56,10 +56,14 @@ test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por
   for (const [arquivo, padroes] of casos) for (const p of padroes) assert.match(fonte(arquivo), p, `${arquivo}: ${p}`);
   // A aba de 14 dias não tem exemplo nem fala de hoje; o exemplo da agenda é só de conta nova (mesmo critério da fila).
   assert.doesNotMatch(fonte('frontend/telas/agenda.ts'), /Exemplo|exemplo|estadoTela|Nada marcado para hoje|Agendar visita/);
-  assert.match(fonte('frontend/telas/inicio.ts'), /contaNova\(d\)\s*\? estadoTela\('vazio', \{\s*icone: 'fa-solid fa-calendar-check'/);
-  // O exemplo do Funil só vale sem negócio em nenhum funil.
+  // O exemplo da fila só vale sem nenhum cliente e o da agenda sem nenhuma atividade (dados da rota, não os Primeiros passos).
+  assert.match(fonte('frontend/telas/inicio.ts'), /d\.tem_atividade === false\s*\? estadoTela\('vazio', \{\s*icone: 'fa-solid fa-calendar-check'/);
+  assert.match(fonte('frontend/telas/inicio.ts'), /\.\.\.\(d\.tem_cliente === false \? \{ exemplo: \['Responder Marina/);
+  assert.doesNotMatch(fonte('frontend/telas/inicio.ts'), /contaNova/);
+  // O exemplo do Funil só vale sem negócio nenhum, em qualquer funil e estado (`tem_negocio` do quadro).
   assert.match(fonte('frontend/telas/clientes-quadro.ts'), /\.\.\.\(semNegocios \? \{ exemplo: \['Coluna Visita/);
-  assert.match(fonte('frontend/telas/clientes-quadro.ts'), /Object\.values\(this\.quadro\.funis[^)]*\)\.every\(\(v\) => v === 0\)/);
+  assert.match(fonte('frontend/telas/clientes-quadro.ts'), /const semNegocios = this\.quadro\.tem_negocio === false/);
+  assert.doesNotMatch(fonte('frontend/telas/clientes-quadro.ts'), /funis \?\? \{ x: 1 \}/);
   // Vazio por filtro continua sem exemplo.
   assert.match(fonte('frontend/telas/imoveis.ts'), /mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação\.' \}\)/);
   assert.match(fonte('frontend/telas/clientes-quadro.ts'), /filtrado\s*\? html`<urbi-estado-vazio[^`]*Nenhum negócio com estes filtros/);
@@ -137,4 +141,45 @@ test('formulário público grava consentimento declarado (declarado: true) para 
   assert.equal(cs.length, 2, 'contato existente: a nova declaração também é gravada');
   assert.ok(cs.every((c) => c.declarado === true));
   assert.equal(banco.linhas('contatos').filter((c) => c.conta_id === 100).every((c) => !c.consentimento_em), true, 'declarado não vira consentimento confirmado');
+});
+
+test('GET /inicio: tem_cliente e tem_atividade dizem se a conta tem registro (e a conta B não vê os da A)', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const vazia = (await chamar('GET', '/inicio')).corpo;
+    assert.equal(vazia.tem_cliente, false);
+    assert.equal(vazia.tem_atividade, false);
+    assert.equal((await chamar('POST', '/contatos', { nome: 'Ana Ribeiro', telefone: '61988887777' })).status, 201);
+    const comCliente = (await chamar('GET', '/inicio')).corpo;
+    assert.equal(comCliente.tem_cliente, true);
+    assert.equal(comCliente.tem_atividade, false, 'cliente não é atividade: o exemplo da agenda segue');
+    banco.linhas('atividades').push({ id: 1, conta_id: 100, tipo: 'ligacao', titulo: 'Ligar', status: 'concluida', quando: '2020-01-01T10:00:00.000Z' } as any);
+    const comAtividade = (await chamar('GET', '/inicio')).corpo;
+    assert.equal(comAtividade.tem_atividade, true, 'atividade de qualquer status e dia conta');
+  });
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    const b = (await chamar('GET', '/inicio')).corpo;
+    assert.equal(b.tem_cliente, false);
+    assert.equal(b.tem_atividade, false);
+  });
+});
+
+test('GET /funil/quadro: tem_negocio é true com só um negócio ganho; a conta B segue sem registro', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    await chamar('POST', '/funil/preparar');
+    const vazio = await chamar('GET', '/funil/quadro');
+    assert.equal(vazio.status, 200, JSON.stringify(vazio.corpo));
+    assert.equal(vazio.corpo.tem_negocio, false);
+    const ganha = banco.linhas('etapas_funil').find((e) => e.conta_id === 100 && e.tipo === 'ganha');
+    assert.ok(ganha, 'a conta preparada tem etapa ganha');
+    banco.linhas('negocios').push({ id: 1, conta_id: 100, pipeline: 'compra', etapa_id: ganha.id, contato_id: 1, titulo: 'Apto', etapa_desde: '2020-01-01T00:00:00.000Z' } as any);
+    const com = (await chamar('GET', '/funil/quadro')).corpo;
+    assert.equal(com.tem_negocio, true);
+    assert.deepEqual(com.funis, { compra: 0, venda_captacao: 0 }, 'sem negócio aberto: o exemplo antigo apareceria');
+  });
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    await chamar('POST', '/funil/preparar');
+    assert.equal((await chamar('GET', '/funil/quadro')).corpo.tem_negocio, false);
+  });
 });

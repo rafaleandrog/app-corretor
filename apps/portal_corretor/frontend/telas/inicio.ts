@@ -60,6 +60,9 @@ interface DadosHoje {
   sem_creci: boolean;
   semana: Record<string, number | null> | null;
   demo_disponivel: boolean;
+  /** A conta tem algum cliente / alguma atividade (a rota conta; o exemplo do vazio só vale sem nenhum, #283). */
+  tem_cliente: boolean;
+  tem_atividade: boolean;
   dica?: { texto: string; acao: AcaoDica | null } | null;
 }
 
@@ -447,9 +450,6 @@ function blocoAgenda(atualizar: () => void) {
   </urbi-stack>`;
 }
 
-/** Conta que ainda não fez nada: o vazio mostra o cartão de exemplo (nunca num dia só tranquilo). */
-const contaNova = (d: DadosHoje) => d.primeiros_passos.length > 0 && d.primeiros_passos.every((p) => !p.feito);
-
 function centro(d: DadosHoje, atualizar: () => void) {
   if (abaInicio() === 'agenda') return blocoAgenda(atualizar);
   const faixaIa = estado.ia === false ? estadoTela('ia_indisponivel') : nothing;
@@ -461,7 +461,7 @@ function centro(d: DadosHoje, atualizar: () => void) {
         icone: 'fa-solid fa-mug-hot',
         mensagem: 'Nada urgente agora',
         submensagem: 'Quentes sem resposta, abordagens atrasadas, visitas, propostas, retornos vencidos e peças a agendar aparecem aqui, na ordem do que mais importa.',
-        ...(contaNova(d) ? { exemplo: ['Responder Marina (quente, sem resposta há 1 dia)'] } : {}),
+        ...(d.tem_cliente === false ? { exemplo: ['Responder Marina (quente, sem resposta há 1 dia)'] } : {}),
         acoes: [
           { rotulo: 'Cadastrar um cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => urbiVerso.navegarSub('/clientes?criar=cliente') },
           { rotulo: 'Importar planilha', icone: 'fa-solid fa-file-import', aoEscolher: () => urbiVerso.navegarSub('/clientes/importar') },
@@ -502,7 +502,7 @@ function direita(d: DadosHoje, atualizar: () => void) {
               <urbi-prosa>${hora(a.quando)} · ${a.titulo}</urbi-prosa>
               ${a.contato_nome ? html`<urbi-prosa papel="dica">${a.contato_nome}</urbi-prosa>` : nothing}
             </urbi-stack>`}></urbi-lista>`
-          : contaNova(d)
+          : d.tem_atividade === false
             ? estadoTela('vazio', {
                 icone: 'fa-solid fa-calendar-check',
                 mensagem: 'Nada marcado para hoje',

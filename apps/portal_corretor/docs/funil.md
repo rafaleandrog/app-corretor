@@ -14,7 +14,7 @@ da coluna da esquerda). O endereço é `/clientes?visao=funil`; os endereços an
 A coluna da direita mostra uma dica enquanto nenhum cartão foi escolhido; ao tocar num cartão, ela
 abre com o cliente.
 
-Quadro vazio: sem negócio neste funil, o centro diz "Nenhum negócio neste funil" com o botão para abrir negócio pela ficha de um cliente. O cartão **Exemplo** ("Coluna Visita · Marina Souza") só aparece quando a conta não tem negócio em andamento em nenhum dos dois funis; com negócio no outro funil, ou com filtro de temperatura ou pronto, não aparece.
+Quadro vazio: sem negócio neste funil, o centro diz "Nenhum negócio neste funil" com o botão para abrir negócio pela ficha de um cliente. O cartão **Exemplo** ("Coluna Visita · Marina Souza") só aparece quando a conta não tem nenhum negócio, em qualquer funil e em qualquer etapa (ganho e perdido contam; negócio removido não); com negócio no outro funil, só com negócios ganhos ou perdidos, ou com filtro de temperatura ou pronto, não aparece. O quadro traz isso em `tem_negocio`.
 
 **Esquerda: o que mostrar.** Tudo em chips. **Todas** vem primeiro em Filtros prontos e Por
 temperatura (é o chip que desliga o filtro); em Funis um funil fica sempre escolhido, e Compra é
@@ -207,11 +207,11 @@ cliente, e o prazo da abordagem recomeça a contar de agora. No dia seguinte ele
 
 Aparecem 8 cartões; o resto fica em **Mais N para depois**. O WhatsApp abre na ficha, no clique do
 **Fazer agora** de lá: Hoje e a visão Funil só levam até a mensagem pronta (e ela só é gerada se o contato
-tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadastrar um cliente** e **Importar planilha**; na conta nova (nenhum dos Primeiros passos feito), também um cartão cinza com o selo **Exemplo** ("Responder Marina"), que nunca é gravado nem clicável. Num dia só tranquilo, sem o exemplo.
+tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadastrar um cliente** e **Importar planilha**; na conta sem nenhum cliente (`tem_cliente` de `GET /inicio`: nenhum contato, removidos não contam), também um cartão cinza com o selo **Exemplo** ("Responder Marina"), que nunca é gravado nem clicável. Com clientes cadastrados, num dia só tranquilo, sem o exemplo, mesmo que os Primeiros passos estejam por fazer.
 
 **À direita:**
 
-- **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. Sem nada marcado, diz "Nada marcado para hoje"; na conta nova (a mesma regra da fila), mostra também o cartão **Exemplo** ("15h visita com João, Rua das Flores") e o botão **Agendar visita**, que abre o formulário de nova visita. **Ver agenda** troca o centro pela lista
+- **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. Sem nada marcado, diz "Nada marcado para hoje"; na conta sem nenhuma atividade (`tem_atividade` de `GET /inicio`: nenhuma atividade de qualquer status e dia, removidas não contam; não é a regra da fila, que olha clientes), mostra também o cartão **Exemplo** ("15h visita com João, Rua das Flores") e o botão **Agendar visita**, que abre o formulário de nova visita. **Ver agenda** troca o centro pela lista
   dos próximos 14 dias (ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda)), e **Voltar
   para a fila** desfaz. O endereço `/agenda` abre Hoje direto na agenda.
 - **Sua semana**: contatos novos, leads e visitas feitas nos últimos 7 dias, em três números que se arrumam lado a lado

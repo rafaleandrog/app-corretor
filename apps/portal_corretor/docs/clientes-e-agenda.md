@@ -26,7 +26,7 @@ contatos sai pelo **Exportar dados** da ficha (cartão Privacidade).
 aqui", uma frase do porquê e um cartão cinza com o selo **Exemplo** (uma ficha de mentira, que nunca é
 gravada nem abre ficha), com os botões **Novo cliente** e **Importar planilha ou contatos**. O exemplo some
 assim que existe um cliente, e não aparece quando a lista está vazia só por causa de busca ou filtro.
-O mesmo vale, para conta sem registro do tipo, em Hoje (a fila e a Agenda de hoje, à direita, só em conta nova), no Funil (só sem negócio em andamento em nenhum funil), em Imóveis, no
+O mesmo vale, para conta sem registro do tipo, em Hoje (a fila só em conta sem nenhum cliente e a Agenda de hoje, à direita, só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
 Estúdio e na Página antes de publicar.
 
 **Novo cliente** traz um aviso discreto — "Cadastre só quem já falou com você ou pediu contato. Registrar a
