@@ -10,7 +10,9 @@ Insumo para o comparativo e para propor mudanças ao Estado da Arte. **Não é s
 | `verta/`, `neutto/` | `mapa.md`, `telas.json`, `png/`, `dados/` de cada produto |
 | `verta/`, `neutto/mapa.md` | Mapa de cada produto, feito separado |
 | `fluxo-alvo-crm-conteudo.md`, `plataforma-urbiverso.md`, `comparativo-verta-neutto-nosso.md`, `DIARIO.md` | Análise, limites da plataforma, comparação (sem o Neutto ainda) e registro do estudo |
-| (a criar) junção | Entra, sai, fica para depois, quando o dono mandar |
+| `sintese-verta-neutto-nosso.md` | Junção: comum, diferente, aproveitar, princípios do app enxuto |
+| `proposta-estado-da-arte-v2.md` | Rascunho do Estado da Arte v2 (MVP garantido, spikes, ondas); vira PR depois da aprovação do dono |
+| `issues-propostas.md` | Issues em rascunho e decisões que as bloqueiam (nada publicado) |
 
 Fluxo: extensão mapeia (texto) → script fotografa (PNG e dados) → commit → sessão Code consolida.
 Regras: só a sua conta, só leitura, dados pessoais mascarados, funcionalidade e fluxo (não marca, texto de marketing nem código).
