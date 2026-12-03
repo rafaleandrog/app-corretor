@@ -413,13 +413,18 @@ async function comContaRepetindo(ctx: ContextoListener, conta: number, fn: (trx:
   }
 }
 
+/** Os `usuario_id` dos corretores ativos da conta (perfil em `perfis_corretor`, `ativo !== false`). */
+async function corretoresAtivos(dados: HelperDados, conta: number): Promise<number[]> {
+  const perfis = await dados.varrerTudo('perfis_corretor', { filtros: { conta_id: conta }, maximo: 200 });
+  return perfis.filter((p) => p.ativo !== false).map((p) => Number(p.usuario_id));
+}
+
 /** Quem responde pelo lead: quem gerou o ingresso (publicou a página), ou o primeiro corretor ativo da conta. */
 async function responsavel(dados: HelperDados, conta: number, sugerido: unknown): Promise<number | null> {
-  const perfis = await dados.varrerTudo('perfis_corretor', { filtros: { conta_id: conta }, maximo: 200 });
-  const ativos = perfis.filter((p) => p.ativo !== false);
+  const ativos = await corretoresAtivos(dados, conta);
   const s = Number(sugerido);
-  if (ativos.some((p) => p.usuario_id === s)) return s;
-  return ativos[0]?.usuario_id ?? (Number.isInteger(s) && s > 0 ? s : null);
+  if (ativos.includes(s)) return s;
+  return ativos[0] ?? (Number.isInteger(s) && s > 0 ? s : null);
 }
 
 /** Nome comparável: sem acento, minúsculo e com espaços simples. */
@@ -448,8 +453,13 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
   // A tarefa que a regra "Lead novo" criou nesta entrega (o aviso sai só depois do commit).
   let tarefaDoLead: Linha | null = null;
   let nomeDoLead = '';
+  // Quem recebe o aviso: só um corretor ativo desta conta (nenhum corretor vê nada de outro). O
+  // responsável gravado no contato pode ter saído da conta ou ficado inativo e ainda ter a app por
+  // outra conta; aí o aviso vai a quem `responsavel()` escolhe para a conta. Ninguém válido, sem aviso.
+  let avisarA: number | null = null;
   await comContaRepetindo(ctx, conta, async (trx) => {
     tarefaDoLead = null;
+    avisarA = null;
     const agora = new Date().toISOString();
     const regraLead = (await lerRegras(trx, conta)).estado('lead_novo');
     // Mesmo telefone; sem contato com o telefone, o mesmo e-mail.
@@ -514,6 +524,7 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
         ].filter(Boolean).join('\n'),
       });
       nomeDoLead = contato.anonimizado_em ? '' : String(contato.nome ?? '');
+      avisarA = await destinatarioDoAviso(trx, conta, tarefaDoLead?.responsavel_id, dono);
       return;
     }
     const origemPagina = async () => (await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal: 'pagina' }, maximo: 50 })).find((o) => !o.campanha);
@@ -555,19 +566,32 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
         resultado: [`Pedido ${onde}.`, p.mensagem ? `Mensagem: ${String(p.mensagem).slice(0, 600)}` : null].filter(Boolean).join('\n'),
       });
       nomeDoLead = String(p.nome ?? '');
+      avisarA = await destinatarioDoAviso(trx, conta, tarefaDoLead?.responsavel_id, dono);
     }
   });
   // O aviso ao responsável, só pela tarefa que nasceu agora (reentrega não avisa de novo). Falha no aviso
   // não desfaz o lead: a tarefa está no Hoje.
   const t = tarefaDoLead as Linha | null;
-  if (t && ctx.notificacoes) {
+  const destino = avisarA as number | null;
+  if (t && destino && ctx.notificacoes) {
     try {
       const quem = nomeDoLead || 'um cliente';
-      await ctx.notificacoes.notificar(Number(t.responsavel_id), `Lead novo: ${quem}. A tarefa está no seu Hoje.`.slice(0, 300), { rota: ROTA_HOJE });
+      await ctx.notificacoes.notificar(destino, `Lead novo: ${quem}. A tarefa está no seu Hoje.`.slice(0, 300), { rota: ROTA_HOJE });
     } catch (e) {
       console.warn(`[portal_corretor] aviso do lead novo não enviado (conta ${conta}):`, (e as Error).message);
     }
   }
+}
+
+/**
+ * Destinatário do aviso do lead novo: o responsável da tarefa, se for corretor ativo da conta; senão
+ * o `dono` que `responsavel()` escolheu, se for; senão ninguém. A tarefa segue com quem ela já tem.
+ */
+async function destinatarioDoAviso(trx: HelperDados, conta: number, daTarefa: unknown, dono: number): Promise<number | null> {
+  const ativos = await corretoresAtivos(trx, conta);
+  const r = Number(daTarefa);
+  if (ativos.includes(r)) return r;
+  return ativos.includes(Number(dono)) ? Number(dono) : null;
 }
 
 /** Clique no link: soma no envio da conta e registra o primeiro na linha do tempo. */

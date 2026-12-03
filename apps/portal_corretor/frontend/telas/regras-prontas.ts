@@ -50,7 +50,10 @@ export class PcRegrasProntas extends LitElement {
   }
 
   private async alterar(regra: RegraTela, corpo: { ativa?: boolean; dias?: number }) {
-    if (!this.vida.vivo() || this.gravando) return;
+    if (!this.vida.vivo()) return;
+    // Uma gravação por vez: todos os controles (de todas as regras) ficam desabilitados enquanto ela corre,
+    // então nenhuma mudança chega aqui no meio dela e nenhuma fica na tela sem ser gravada.
+    if (this.gravando) return;
     this.gravando = regra.chave;
     try {
       const nova = (await this.vida.esperar(enviar('PUT', `/automacoes/${regra.chave}`, corpo))) as RegraTela;
@@ -68,7 +71,7 @@ export class PcRegrasProntas extends LitElement {
   private numero(regra: RegraTela) {
     if (!regra.unidade) return nothing;
     return html`<urbi-linha>
-      <urbi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : 'Dias'} .valor=${regra.dias} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando === regra.chave}
+      <urbi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : 'Dias'} .valor=${regra.dias} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando !== null}
         @urbi:input-numero-change=${(e: CustomEvent<{ valor: number | null }>) => {
           const v = e.detail.valor;
           if (v !== null && v !== regra.dias) void this.alterar(regra, { dias: v });
@@ -88,7 +91,7 @@ export class PcRegrasProntas extends LitElement {
       </urbi-stack>
       <urbi-linha>
         ${this.numero(regra)}
-        <urbi-toggle ?checked=${regra.ativa} ?disabled=${this.gravando === regra.chave} .ariaLabel=${`Ligar a regra ${regra.titulo}`}
+        <urbi-toggle ?checked=${regra.ativa} ?disabled=${this.gravando !== null} .ariaLabel=${`Ligar a regra ${regra.titulo}`}
           @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar(regra, { ativa: e.detail })}></urbi-toggle>
       </urbi-linha>
     </urbi-linha>`;

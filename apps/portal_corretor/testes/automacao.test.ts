@@ -132,6 +132,33 @@ test('lead novo: contato novo ganha 1 tarefa e 1 aviso; reentrega não duplica; 
   assert.equal(notificacoes.enviadas.length, 2);
 });
 
+test('lead novo: contato existente com responsável fora da conta ativa avisa o corretor ativo, nunca o responsável gravado', async () => {
+  const banco = new BancoFalso(UNICOS);
+  // Usuário 1 é corretor ativo da conta 100; o 7 teve perfil aqui e foi desativado (e tem a app por outra conta, a 200);
+  // o 8 nunca teve perfil na conta 100.
+  banco.linhas('perfis_corretor').push(
+    { id: 9001, conta_id: 100, usuario_id: 1, ativo: true } as any,
+    { id: 9002, conta_id: 100, usuario_id: 7, ativo: false } as any,
+    { id: 9003, conta_id: 200, usuario_id: 7, ativo: true } as any,
+  );
+  const notificacoes = notificacoesFalsas();
+  const ctx = { ...banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]), notificacoes };
+  const d = banco.dados(100);
+  await d.criar('contatos', { nome: 'Caio Lima', telefone: '+5561977770001', papeis: 'comprador', responsavel_id: 7 });
+  await d.criar('contatos', { nome: 'Dora Reis', telefone: '+5561977770002', papeis: 'comprador', responsavel_id: 8 });
+  const base = { email: null, mensagem: 'Quero visitar', imovel_codigo: null, origem: 'pagina', responsavel_id: 1 };
+  await reagir.lead_recebido({ id: 601, payload: { ...base, nome: 'Caio Lima', telefone: '+5561977770001' }, conta_id: 100 }, ctx);
+  await reagir.lead_recebido({ id: 602, payload: { ...base, nome: 'Dora Reis', telefone: '+5561977770002' }, conta_id: 100 }, ctx);
+  assert.equal(tarefas(banco, 100, 'lead_novo').length, 2, 'a tarefa nasce como antes');
+  assert.deepEqual(notificacoes.enviadas.map((n) => n.usuario), [1, 1], 'o aviso vai ao corretor ativo da conta');
+  assert.ok(!notificacoes.enviadas.some((n) => n.usuario === 7 || n.usuario === 8), 'quem não é corretor ativo da conta não recebe o nome do lead');
+  // Sem nenhum corretor ativo na conta: a tarefa nasce, mas ninguém é avisado.
+  banco.linhas('perfis_corretor').find((p) => p.id === 9001)!.ativo = false;
+  await reagir.lead_recebido({ id: 603, payload: { ...base, nome: 'Caio Lima', telefone: '+5561977770001', mensagem: 'Outra' }, conta_id: 100 }, ctx);
+  assert.equal(tarefas(banco, 100, 'lead_novo').length, 3);
+  assert.equal(notificacoes.enviadas.length, 2);
+});
+
 // ---------- Regras 2 e 4: a rotina diária ----------
 
 test('rotina regras_diarias: sem resposta uma vez por período, proposta que vence uma vez, nada sem validade', async () => {
