@@ -203,7 +203,7 @@ janela, Hoje se redesenha com a estrutura certa. Com o Assistente aberto no celu
 - **Precisa de você**: só as negociações que esperam a sua decisão (as que o Negociador passou a
   você, ou com uma oferta do cliente esperando resposta), cada uma com o motivo em uma linha e o
   botão **Assumir**. A que o Negociador passou tem a etiqueta **Negociador** antes do motivo; quando
-  ele chegou ao limite diário de respostas ([Agentes](agentes.md#negociador)), o motivo diz isso. Com
+  ele chegou ao limite diário de respostas ([Agentes](agentes.md#negociador-limite-diário-e-uso)), o motivo diz isso. Com
   **Assumir**, você passa a conduzir a negociação e ela abre em Clientes › Negociações; se o
   Negociador atendia a conversa do cliente, a conversa também passa a você e é ela que abre. A lista
   mostra até 20 negociações. Os clientes quentes sem resposta ficam na fila do dia.

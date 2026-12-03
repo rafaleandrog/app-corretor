@@ -1,11 +1,11 @@
 ---
 titulo: Agentes
-descricao: Ajustes › Agentes — os assistentes de IA que trabalham com você (Negociador, Meu agente, Atendente do site e Mensageiro), o que cada um vê e faz, as permissões, o limite diário e o uso.
+descricao: Ajustes › Agentes — os agentes de IA que trabalham com você (Negociador, Meu agente, Atendente do site e Mensageiro), o que cada um vê e faz, as permissões, o limite diário e o uso.
 ---
 
 # Agentes
 
-Em **Ajustes › Agentes** ficam os assistentes de IA que trabalham com você. Você decide o que cada um vê
+Em **Ajustes › Agentes** ficam os agentes de IA que trabalham com você. Você decide o que cada um vê
 e faz. Nesta versão os agentes são **modelos prontos**: você liga, desliga e ajusta; não dá para criar um
 agente novo.
 
@@ -14,8 +14,8 @@ agente novo.
 - **À esquerda**, o menu de Ajustes. A linha de **Agentes** diz quantos estão ligados e quantos chegam
   em breve (por exemplo, "1 ligado · 2 em breve").
 - **No centro**, os quatro agentes em cartões (dois por linha; no celular, um embaixo do outro). Cada
-  cartão tem o nome, o que ele faz e o estado: **Ligado**, **Desligado**, **Ativação assistida** ou
-  **Em breve**. O do Negociador tem o interruptor que liga e desliga.
+  cartão tem o nome, o que ele faz e o estado (**Ligado**, **Desligado**, **Em breve** e, no Meu agente,
+  o da tabela abaixo). O do Negociador tem o interruptor que liga e desliga.
   Clique num cartão para ver o detalhe embaixo. O agente escolhido fica no endereço
   (`/ajustes?aba=agentes&agente=negociador`); sem ele, abre o Negociador.
 - **À direita**, **Como funcionam os agentes** e **Precisa de você**, com quantas negociações esperam a
@@ -44,7 +44,7 @@ Recarregamos para você." e mostra o que está gravado.
 | **Atendente do site** | Em breve | — | Endereço exato, dados do proprietário, suas notas, propostas e valores de negociação |
 | **Mensageiro** | Em breve | — | — |
 
-### Negociador
+## Negociador
 
 Conduz a negociação de preço pelo portal do cliente, dentro do mandato que você define: sugere
 contraproposta, responde objeções e passa a negociação a você quando chega num limite. Os ajustes dele
@@ -55,7 +55,7 @@ Agentes nunca mostra valores de mandato.
 Sem IA na instância, o cartão avisa: "IA indisponível nesta instância: o Negociador fica parado e as
 negociações seguem com você."
 
-**Permissões:**
+## Negociador: permissões
 
 | Ação | Opções |
 |---|---|
@@ -68,7 +68,9 @@ com a autonomia que você escolheu aqui. "Faz sozinho" continua pedindo a autori
 mandato; sem ela, o mandato fica em "Pergunta antes". Mandatos que já existem não mudam, e em cada
 mandato você ainda escolhe **Só sugere**, **Pergunta antes** ou **Faz sozinho**.
 
-**Limite diário:** quantas respostas o Negociador dá por dia na sua conta, de 1 a 1.000 (padrão 300).
+## Negociador: limite diário e uso
+
+O **limite diário** é quantas respostas o Negociador dá por dia na sua conta, de 1 a 1.000 (padrão 300).
 Uma resposta é cada vez que ele consulta a IA. O dia vai de 0h a 0h no horário de Brasília. No limite,
 ele não consulta a IA: a negociação passa a você e aparece em **Precisa de você**, no Hoje, com "O
 Negociador passou a você: chegou ao limite diário de respostas". Se você pedir uma sugestão nesse
@@ -83,7 +85,7 @@ quanto custa cada consulta à IA.
 diário", "Bloqueado pela validação: …", "Enviou contraproposta sozinho" e as suas decisões sobre as
 sugestões. Sem valores em reais e sem o texto da IA.
 
-### Meu agente
+## Meu agente
 
 O seu Claude ou ChatGPT consulta e atualiza o app por você. **Ele não tem interruptor nem limite
 aqui**, de propósito: o app não consegue saber se um pedido veio desta tela ou do seu agente, então um
@@ -91,7 +93,7 @@ botão de liga/desliga seria enfeite. Quem controla o seu agente é o acesso que
 emite: só leitura, a menos que você peça outro. Para cortar o acesso, peça à equipe da plataforma que
 revogue o seu. O passo a passo de conexão chega numa versão seguinte.
 
-### Atendente do site e Mensageiro
+## Atendente do site e Mensageiro
 
 O **Atendente do site** vai responder visitantes na sua Página com o que você liberou e transformar a
 conversa em contato. Está em teste e entra se o teste técnico passar.

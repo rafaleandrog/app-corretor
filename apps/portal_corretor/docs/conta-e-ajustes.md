@@ -19,7 +19,7 @@ celular, uma por vez, em abas):
 | Seção | O que tem |
 |---|---|
 | **Conta e marca** | Seu perfil (nome profissional, CRECI, WhatsApp e regiões que atende), os dados da conta e a marca (logo, sua foto, cores, estilo, assinatura e tom de voz) |
-| **Agentes** | Os assistentes de IA da conta (Negociador, Meu agente, Atendente do site e Mensageiro): o que cada um vê e faz, as permissões, o limite diário do Negociador, o uso e o histórico — ver [Agentes](agentes.md) |
+| **Agentes** | Os agentes de IA da conta (Negociador, Meu agente, Atendente do site e Mensageiro): o que cada um vê e faz, as permissões, o limite diário do Negociador, o uso e o histórico — ver [Agentes](agentes.md) |
 | **Agentes › Mensageiro** | Ainda nada para configurar: o Mensageiro chega com a conexão do WhatsApp |
 | **Agentes › Negociador** | Quando entra (quatro momentos), quem negocia por padrão (o Negociador IA ou uma pessoa, com **Convidar negociador**, só o e-mail, e os convites), estilo, regras fixas, suas instruções e respostas a objeções; à direita, **Testar** e os números do mês — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) e [Negociador humano](negociacao.md#negociador-humano) |
 | **Conexões** | O Instagram (com **Testar publicação**), o WhatsApp (os três passos, quando chegar) e a Agenda ("fase 6") — ver [Conexões (Instagram)](conexoes.md) |

@@ -193,7 +193,7 @@ O **mandato** é o combinado do corretor com o proprietário para aquela negocia
 | Passo máximo | Que parte do que ainda falta até o ponto de recuo o vendedor pode ceder numa rodada (padrão 40%; ver abaixo) |
 | Rodadas | Número máximo de rodadas (padrão 4) |
 | Validade | Até quando o mandato vale |
-| Autonomia | **Só sugere**, **Pergunta antes** (padrão) ou **Faz sozinho dentro da faixa**. O primeiro mandato da negociação começa com o padrão da conta, escolhido em [Ajustes › Agentes](agentes.md#negociador) ("Faz sozinho" só com a autorização do proprietário; sem ela, "Pergunta antes"). Mandatos que já existem não mudam |
+| Autonomia | **Só sugere**, **Pergunta antes** (padrão) ou **Faz sozinho dentro da faixa**. O primeiro mandato da negociação começa com o padrão da conta, escolhido em [Ajustes › Agentes](agentes.md#negociador-permissões) ("Faz sozinho" só com a autorização do proprietário; sem ela, "Pergunta antes"). Mandatos que já existem não mudam |
 | Autorização do proprietário | Anexo (um documento já anexado ao imóvel da negociação) ou mensagem, com a data. **Obrigatória** para "Faz sozinho" |
 
 **Regras de gravação:**
@@ -583,13 +583,12 @@ lado a lado, 6 embaixo):
 
 ### Limite diário e uso
 
-Em [Ajustes › Agentes](agentes.md#negociador) ficam o **limite de respostas por dia** do Negociador (de 1
-a 1.000, padrão 300; uma resposta é cada consulta à IA, e o dia vai de 0h a 0h no horário de Brasília) e
-o uso: as respostas de hoje e os tokens do mês. No limite, o Negociador não consulta a IA: a negociação
-passa a você (estado "aguardando você", evento `negociacao_limite_atingido`) e aparece em **Precisa de
-você** com "O Negociador passou a você: chegou ao limite diário de respostas". **Pedir sugestão**
-responde "O Negociador chegou ao limite de N respostas hoje. Aumente o limite em Ajustes › Agentes ou siga
-você." Vale também quando ele roda sozinho, numa oferta ou mensagem do portal.
+Em [Ajustes › Agentes](agentes.md#negociador-limite-diário-e-uso) ficam o **limite de respostas por dia** do Negociador (de 1
+a 1.000, padrão 300; o dia vai de 0h a 0h no horário de Brasília) e o uso: as respostas de hoje e os
+tokens do mês. No limite, ele para de responder e a negociação passa a você (evento
+`negociacao_limite_atingido`), em **Precisa de você**, com "O Negociador passou a você: chegou ao limite
+diário de respostas". **Pedir sugestão** responde "O Negociador chegou ao limite de N respostas hoje.
+Aumente o limite em Ajustes › Agentes ou siga você." Vale também quando ele roda sozinho, no portal.
 
 ### Quando o Negociador entra
 
