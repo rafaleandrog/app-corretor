@@ -140,8 +140,8 @@ export function calcularKpis(negocios: NegocioNum[], de: string, ate: string): K
 /**
  * Comissão prevista ponderada (6.12, #282): Σ comissão prevista × probabilidade da etapa dos negócios
  * em andamento. A comissão prevista é o valor informado (`comissao_valor_c`) quando existe; sem ele,
- * valor × percentual, exatamente como antes (negócio antigo dá o mesmo número). Negócio sem valor ou
- * sem comissão fica de fora e é contado à parte.
+ * valor × percentual, exatamente como antes (negócio antigo dá o mesmo número). Negócio sem comissão
+ * prevista, ou sem valor para calcular a partir do percentual, fica de fora e é contado à parte.
  */
 export function previsaoPonderada(negocios: NegocioNum[]): { valor_c: number | null; sem_dados: number } {
   const abertos = negocios.filter((n) => n.aberto);

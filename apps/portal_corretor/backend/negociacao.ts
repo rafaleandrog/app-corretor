@@ -457,8 +457,11 @@ negociacaoRotas.patch(
 );
 
 /**
- * Negociação ganha (P15, "Encerrar"): o valor final passa a ser o valor do negócio, e a comissão
- * prevista é esse valor × a comissão do negócio. Devolve a comissão em centavos (ou null sem comissão).
+ * Negociação ganha (P15, "Encerrar"): o valor final vira o valor do negócio pela regra da edição
+ * (`resolverComissao`: com percentual, a comissão em reais é recalculada; só em reais, ela fica). Se
+ * `resolverComissao` recusar (ex.: comissão em reais maior que o novo valor), grava só o valor do
+ * negócio, sem mexer na comissão. Devolve a comissão prevista do negócio já atualizado, via
+ * `comissaoValorC`, em centavos (null sem negócio, sem valor final ou sem comissão).
  */
 export async function comissaoPrevista(dados: HelperDados, negociacao: Linha): Promise<number | null> {
   const valor = Number(negociacao.valor_final_c);

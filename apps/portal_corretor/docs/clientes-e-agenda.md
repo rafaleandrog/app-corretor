@@ -171,14 +171,25 @@ app não decide valor nem desconto, e a IA não mexe nela.
 - **Em %:** a comissão em reais é calculada sobre o valor do negócio, ao centavo (meio centavo
   arredonda para cima). Mudou o valor do negócio depois, a comissão em reais acompanha.
 - **Em reais:** o valor que você digitou fica exatamente como está, e o percentual é recalculado
-  sobre o valor do negócio (sem valor do negócio, fica só o valor em reais). Mudou o valor do
-  negócio depois, a comissão em reais fica e o percentual acompanha.
-- **Os dois de uma vez** (no Novo negócio): vale o valor em reais; se o percentual informado não
-  bater com ele, o app ajusta o percentual e avisa.
+  sobre o valor do negócio (sem valor do negócio, fica só o valor em reais). Se o negócio já tinha
+  valor quando você digitou os reais, o percentual fica guardado, e mudar o valor do negócio depois
+  recalcula a comissão em reais por esse percentual (os reais mudam). Os reais só ficam e o
+  percentual acompanha quando a comissão foi dada num negócio sem valor: ao informar o valor, o
+  percentual é calculado.
+- **Os dois de uma vez:** vale o valor em reais, e o percentual guardado é sempre o calculado a
+  partir dele. O app só avisa quando o percentual que você digitou difere do calculado em mais de
+  0,01 ponto percentual (sem valor do negócio não há percentual a comparar, então não avisa).
 - **Apagar** o campo da comissão (no editor) tira a comissão do negócio.
-- Comissão maior que o valor do negócio é recusada. O percentual vai de 0 a 100%.
-- Toda mudança vai para a linha do tempo do cliente: "Comissão prevista alterada de R$ 72.500,00
-  para R$ 87.000,00".
+- Comissão maior que o valor do negócio é recusada só quando a edição traz o valor do negócio ou a comissão; editar só o título ou a etapa nunca é recusado. Exceção: ao encerrar uma
+  negociação como ganha, se o negócio tem só a comissão em reais (sem percentual guardado) e o valor
+  final é menor que ela, o encerramento não é recusado; o app grava o valor final e deixa a comissão
+  em reais como estava. Com percentual guardado isso não acontece, porque a comissão é recalculada
+  sobre o valor final. O percentual vai de 0 a 100%.
+- Quando a comissão prevista em reais muda ao editar o negócio, isso vai para a linha do tempo do
+  cliente: "Comissão prevista alterada de R$ 72.500,00 para R$ 87.000,00". Mudar só o percentual de
+  um negócio sem valor apaga a comissão em reais que ele tivesse (fica só o percentual); se havia
+  reais, isso é registrado ("de R$ ... para sem comissão prevista"), e se não havia, não registra. O
+  recálculo feito ao encerrar uma negociação como ganha não registra.
 - Negócio antigo, criado antes deste campo, mostra a comissão calculada pelo percentual que já tinha.
 - **Sigilo:** a comissão fica só com você. Não aparece para o cliente, na Página, no portal, nas
   seleções, nos avisos (eventos) nem na planilha exportada.
