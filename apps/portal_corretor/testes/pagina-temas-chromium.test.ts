@@ -333,17 +333,28 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
     assert.equal((await colunas('classico')).linha, 1, 'classico a 390 px: uma coluna');
 
     // As colunas da Vitrine seguem a largura da página, não a janela: numa caixa de 300 px (prévia do editor
-    // no Celular) com a janela larga, uma coluna; numa de 900 px, duas.
+    // no Celular) com a janela larga, uma coluna; numa de 900 px, duas. Nenhum cartão passa da borda direita
+    // útil (caixa menos os 16 px de padding do .conteudo): a trilha não pode ser mais larga que a grade.
     const colunasEmCaixa = (largura: number) =>
       pagina.evaluate(async (largura: number) => {
         const el = (window as any).montarEmCaixa('vitrine', largura);
         await el.updateComplete;
-        const topos = [...(el.shadowRoot as ShadowRoot).querySelectorAll('.cartao')].map((c) => Math.round(c.getBoundingClientRect().y));
-        return topos.filter((y) => y === topos[0]).length;
+        const caixa = (el as HTMLElement).parentElement!.getBoundingClientRect();
+        const cartoes = [...(el.shadowRoot as ShadowRoot).querySelectorAll('.cartao')].map((c) => c.getBoundingClientRect());
+        return {
+          colunas: cartoes.filter((r) => Math.round(r.y) === Math.round(cartoes[0]!.y)).length,
+          sobra: Math.max(...cartoes.map((r) => r.right)) - (caixa.right - 16),
+        };
       }, largura);
     await pagina.setViewportSize({ width: 1280, height: 900 });
-    assert.equal(await colunasEmCaixa(300), 1, 'vitrine numa caixa de 300 px com janela de 1280: uma coluna');
-    assert.equal(await colunasEmCaixa(900), 2, 'vitrine numa caixa de 900 px: duas colunas');
+    for (const largura of [300, 288]) {
+      const r = await colunasEmCaixa(largura);
+      assert.equal(r.colunas, 1, `vitrine numa caixa de ${largura} px com janela de 1280: uma coluna`);
+      assert.ok(r.sobra <= 1, `vitrine numa caixa de ${largura} px: cartão passa ${r.sobra.toFixed(1)} px da borda direita útil`);
+    }
+    const larga = await colunasEmCaixa(900);
+    assert.equal(larga.colunas, 2, 'vitrine numa caixa de 900 px: duas colunas');
+    assert.ok(larga.sobra <= 1, 'vitrine numa caixa de 900 px: cartão dentro da borda direita útil');
     await pagina.setViewportSize({ width: 390, height: 844 });
 
     // Ficha do imóvel (?i=): capa no tema e o mesmo rodapé, com o aviso de privacidade.
