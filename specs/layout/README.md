@@ -19,12 +19,12 @@ Ordem de autoridade: SDK instalado > spec seção 11 (comportamento) > **este co
 
 | Tela | Título | Área (px) | Imagem | Medidas | Mockup |
 |---|---|---|---|---|---|
-| P01-Hoje | Hoje | 1289 × 870 | `png/P01-Hoje.png` | `P01-Hoje.layout.json` | `../telas/P01-Hoje.html` |
+| P01-Hoje | Hoje — substituída por `P01-Hoje-resultados` (MVP v2) | 1289 × 870 | `png/P01-Hoje.png` | `P01-Hoje.layout.json` | `../telas/P01-Hoje.html` |
 | P02-Conversas | Conversas | 1289 × 1285 | `png/P02-Conversas.png` | `P02-Conversas.layout.json` | `../telas/P02-Conversas.html` |
-| P03-Funil | Clientes · Funil | 1289 × 870 | `png/P03-Funil.png` | `P03-Funil.layout.json` | `../telas/P03-Funil.html` |
-| P04-Cliente | Clientes · Lista e ficha | 1289 × 870 | `png/P04-Cliente.png` | `P04-Cliente.layout.json` | `../telas/P04-Cliente.html` |
+| P03-Funil | Clientes · Funil — substituída por `P03-Funil-comissao` (MVP v2) | 1289 × 870 | `png/P03-Funil.png` | `P03-Funil.layout.json` | `../telas/P03-Funil.html` |
+| P04-Cliente | Clientes · Lista e ficha — substituída por `P04-Cliente-estados`, `P04-Cliente-negocio-edicao` e `P04-Cliente-conversa` (MVP v2) | 1289 × 870 | `png/P04-Cliente.png` | `P04-Cliente.layout.json` | `../telas/P04-Cliente.html` |
 | P05-Assistente | Assistente aberto | 1289 × 870 | `png/P05-Assistente.png` | `P05-Assistente.layout.json` | `../telas/P05-Assistente.html` |
-| P06-Imoveis | Imóveis · Carteira e ficha | 1289 × 870 | `png/P06-Imoveis.png` | `P06-Imoveis.layout.json` | `../telas/P06-Imoveis.html` |
+| P06-Imoveis | Imóveis · Carteira e ficha — substituída por `P06-Imoveis-sem-empreendimentos` (MVP v2) | 1289 × 870 | `png/P06-Imoveis.png` | `P06-Imoveis.layout.json` | `../telas/P06-Imoveis.html` |
 | P07-Novo-imovel | Imóveis · Novo imóvel | 1289 × 870 | `png/P07-Novo-imovel.png` | `P07-Novo-imovel.layout.json` | `../telas/P07-Novo-imovel.html` |
 | P08-Estudio | Estúdio | 1289 × 870 | `png/P08-Estudio.png` | `P08-Estudio.layout.json` | `../telas/P08-Estudio.html` |
 | P09-Pagina | Página | 1289 × 870 | `png/P09-Pagina.png` | `P09-Pagina.layout.json` | `../telas/P09-Pagina.html` |
@@ -36,7 +36,7 @@ Ordem de autoridade: SDK instalado > spec seção 11 (comportamento) > **este co
 | P15-Negociacoes | Clientes · Negociações | 1289 × 914 | `png/P15-Negociacoes.png` | `P15-Negociacoes.layout.json` | `../telas/P15-Negociacoes.html` |
 | P16-Mandato | Mandato de negociação | 1289 × 1418 | `png/P16-Mandato.png` | `P16-Mandato.layout.json` | `../telas/P16-Mandato.html` |
 | P17-Negociador | Ajustes · Negociador | 1289 × 1236 | `png/P17-Negociador.png` | `P17-Negociador.layout.json` | `../telas/P17-Negociador.html` |
-| M1-Hoje | Celular · Hoje | 390 × 844 | `png/M1-Hoje.png` | `M1-Hoje.layout.json` | `../telas/M1-Hoje.html` |
+| M1-Hoje | Celular · Hoje — substituída por `M1-Hoje-sem-conversas` (MVP v2) | 390 × 844 | `png/M1-Hoje.png` | `M1-Hoje.layout.json` | `../telas/M1-Hoje.html` |
 | M2-Conversa | Celular · Conversa | 390 × 844 | `png/M2-Conversa.png` | `M2-Conversa.layout.json` | `../telas/M2-Conversa.html` |
 | M3-Novo-imovel | Celular · Novo imóvel | 390 × 844 | `png/M3-Novo-imovel.png` | `M3-Novo-imovel.layout.json` | `../telas/M3-Novo-imovel.html` |
 | M4-Portal | Cliente · Portal (conversa) | 390 × 844 | `png/M4-Portal.png` | `M4-Portal.layout.json` | `../telas/M4-Portal.html` |
@@ -44,6 +44,28 @@ Ordem de autoridade: SDK instalado > spec seção 11 (comportamento) > **este co
 | M6-Pagina-publica | Visitante · Minha Página | 390 × 844 | `png/M6-Pagina-publica.png` | `M6-Pagina-publica.layout.json` | `../telas/M6-Pagina-publica.html` |
 | M7-Proprietario | Proprietário · Portal (fase 3) | 390 × 844 | `png/M7-Proprietario.png` | `M7-Proprietario.layout.json` | `../telas/M7-Proprietario.html` |
 | M8-Aprovar-negociacao | Celular · Aprovar negociação | 390 × 844 | `png/M8-Aprovar-negociacao.png` | `M8-Aprovar-negociacao.layout.json` | `../telas/M8-Aprovar-negociacao.html` |
+| P01-Hoje-automatico | Hoje · tarefa automática na fila (MVP v2, #284) | 1289 × 1006 | `png/P01-Hoje-automatico.png` | `P01-Hoje-automatico.layout.json` | `../telas/P01-Hoje-automatico.html` |
+| P01-Hoje-resultados | Hoje · Resultados (atual do computador) (MVP v2, #285) | 1289 × 1007 | `png/P01-Hoje-resultados.png` | `P01-Hoje-resultados.layout.json` | `../telas/P01-Hoje-resultados.html` |
+| P01-Hoje-vazio | Hoje · conta nova (MVP v2, #283) | 1289 × 870 | `png/P01-Hoje-vazio.png` | `P01-Hoje-vazio.layout.json` | `../telas/P01-Hoje-vazio.html` |
+| P03-Funil-5etapas | Clientes · Funil com 4 etapas abertas (MVP v2, #281) | 1289 × 870 | `png/P03-Funil-5etapas.png` | `P03-Funil-5etapas.layout.json` | `../telas/P03-Funil-5etapas.html` |
+| P03-Funil-comissao | Clientes · Funil com comissão prevista (atual) (MVP v2, #282) | 1289 × 870 | `png/P03-Funil-comissao.png` | `P03-Funil-comissao.layout.json` | `../telas/P03-Funil-comissao.html` |
+| P03-Funil-vazio | Clientes · Funil sem negócios (MVP v2, #283) | 1289 × 870 | `png/P03-Funil-vazio.png` | `P03-Funil-vazio.layout.json` | `../telas/P03-Funil-vazio.html` |
+| P04-Cliente-estados | Clientes · Lista com estado do lead (MVP v2, #281) | 1289 × 870 | `png/P04-Cliente-estados.png` | `P04-Cliente-estados.layout.json` | `../telas/P04-Cliente-estados.html` |
+| P04-Cliente-negocio-edicao | Clientes · Ficha, editar valores do negócio (MVP v2, #282) | 1289 × 870 | `png/P04-Cliente-negocio-edicao.png` | `P04-Cliente-negocio-edicao.layout.json` | `../telas/P04-Cliente-negocio-edicao.html` |
+| P04-Cliente-conversa | Clientes · Ficha, aba Conversa (MVP v2, #286) | 1289 × 870 | `png/P04-Cliente-conversa.png` | `P04-Cliente-conversa.layout.json` | `../telas/P04-Cliente-conversa.html` |
+| P04-Cliente-vazio | Clientes · conta nova (MVP v2, #283) | 1289 × 870 | `png/P04-Cliente-vazio.png` | `P04-Cliente-vazio.layout.json` | `../telas/P04-Cliente-vazio.html` |
+| P04-Cliente-vazio-novo | Clientes · Novo cliente com aviso de LGPD (MVP v2, #283) | 1289 × 870 | `png/P04-Cliente-vazio-novo.png` | `P04-Cliente-vazio-novo.layout.json` | `../telas/P04-Cliente-vazio-novo.html` |
+| P06-Imoveis-vazio | Imóveis · sem imóveis (MVP v2, #283) | 1289 × 870 | `png/P06-Imoveis-vazio.png` | `P06-Imoveis-vazio.layout.json` | `../telas/P06-Imoveis-vazio.html` |
+| P06-Imoveis-sem-empreendimentos | Imóveis · sem a aba Empreendimentos (atual) (MVP v2, #287) | 1289 × 870 | `png/P06-Imoveis-sem-empreendimentos.png` | `P06-Imoveis-sem-empreendimentos.layout.json` | `../telas/P06-Imoveis-sem-empreendimentos.html` |
+| P08-Estudio-vazio | Estúdio · sem peças (MVP v2, #283) | 1289 × 870 | `png/P08-Estudio-vazio.png` | `P08-Estudio-vazio.layout.json` | `../telas/P08-Estudio-vazio.html` |
+| P09-Pagina-nao-publicada | Página · ainda não publicada (MVP v2, #283) | 1289 × 870 | `png/P09-Pagina-nao-publicada.png` | `P09-Pagina-nao-publicada.layout.json` | `../telas/P09-Pagina-nao-publicada.html` |
+| P18-Ajustes-Funil-etapas | Ajustes · Funil e abordagens, etapas (MVP v2, #281) | 1289 × 870 | `png/P18-Ajustes-Funil-etapas.png` | `P18-Ajustes-Funil-etapas.layout.json` | `../telas/P18-Ajustes-Funil-etapas.html` |
+| P19-Ajustes-Regras-prontas | Ajustes · Funil e abordagens, regras prontas (MVP v2, #284) | 1289 × 870 | `png/P19-Ajustes-Regras-prontas.png` | `P19-Ajustes-Regras-prontas.layout.json` | `../telas/P19-Ajustes-Regras-prontas.html` |
+| M1-Hoje-resultados | Celular · Hoje com Resultados (rolagem) (MVP v2, #285) | 390 × 1212 | `png/M1-Hoje-resultados.png` | `M1-Hoje-resultados.layout.json` | `../telas/M1-Hoje-resultados.html` |
+| M1-Hoje-sem-conversas | Celular · Hoje sem o atalho Conversas (atual; rolagem) (MVP v2, #287) | 390 × 1212 | `png/M1-Hoje-sem-conversas.png` | `M1-Hoje-sem-conversas.layout.json` | `../telas/M1-Hoje-sem-conversas.html` |
+| M2-Conversa-ficha | Celular · Ficha, aba Conversa (MVP v2, #286) | 390 × 844 | `png/M2-Conversa-ficha.png` | `M2-Conversa-ficha.layout.json` | `../telas/M2-Conversa-ficha.html` |
+
+**MVP v2 (03/12/2026, issues #281 a #287).** As linhas marcadas "(MVP v2)" somam referências; nenhuma imagem anterior foi apagada. Quando há encadeamento, cada imagem já traz a anterior: `P01-Hoje-automatico` → `P01-Hoje-resultados`; `P03-Funil-5etapas` → `P03-Funil-comissao` e `P03-Funil-vazio`; `M1-Hoje-resultados` → `M1-Hoje-sem-conversas`; `P04-Cliente-vazio` → `P04-Cliente-vazio-novo`. `P04-Cliente-negocio-edicao` e `P04-Cliente-conversa` partem de `P04-Cliente` (a lista à esquerda segue `P04-Cliente-estados` quando a #281 já estiver na `main`). `P18` e `P19` são duas seções da mesma tela (Ajustes › Funil e abordagens): etapas em cima, regras prontas embaixo. Nos estados vazios, o cartão tracejado com o selo **Exemplo** nunca é clicável nem gravado. O menu de 6 itens (#287) é do shell (`nav` do manifesto) e não tem imagem da área da app; a conferência dele é pelo `nav`.
 
 ## 3. Constantes de layout (versão 2)
 
