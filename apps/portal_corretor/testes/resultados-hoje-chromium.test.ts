@@ -20,7 +20,7 @@ const ORIGEM = 'https://app.exemplo';
 
 const ENTRADA = `
 import { render } from 'lit';
-import { renderHoje } from './frontend/telas/inicio';
+import { renderHoje, aoAbrirHoje } from './frontend/telas/inicio';
 const resultados = (dias) => window.contaVazia
   ? { dias, periodo: { de: '', ate: '' }, tem_negocios: false, leads_novos: 0, tempo_primeiro_contato_min: null, leads_com_contato: 0, leads_total: 0,
       visitas_marcadas: 0, negocios_abertos: 0, comissao_em_jogo_c: null, origens: [], parcial: false }
@@ -29,6 +29,9 @@ const resultados = (dias) => window.contaVazia
       origens: [{ canal: 'pagina', leads: 5 }, { canal: 'instagram', leads: 3 }, { canal: 'indicacao', leads: 2 }, { canal: 'whatsapp', leads: 1 },
         { canal: 'portal', leads: 1 }, { canal: 'placa', leads: 1 }, { canal: 'nao_informada', leads: 1 }] };
 window.chamadas = [];
+// Gancho do teste: a primeira leitura de 30 dias pode ficar retida e falhar depois.
+window.reterPrimeira30 = false;
+window.falharRetida = null;
 window.navegou = [];
 window.urbiVerso = {
   subRota: () => '/',
@@ -44,6 +47,7 @@ window.urbiVerso = {
     if (caminho === '/inicio') {
       window.chamadas.push({ rota, conta: op?.headers?.['X-Conta'] ?? null });
       const dias = Number(new URLSearchParams(busca ?? '').get('dias') ?? 7);
+      if (window.reterPrimeira30 && dias === 30 && !window.falharRetida) await new Promise((_, rej) => { window.falharRetida = () => rej(new Error('rede')); });
       return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
         dica: { texto: 'Dica.', acao: null }, resultados: resultados(dias) };
     }
@@ -54,6 +58,8 @@ window.urbiVerso = {
 const raiz = document.getElementById('raiz');
 const desenhar = () => render(renderHoje(desenhar), raiz);
 desenhar();
+// Nova entrada em Hoje (mesma conta): pede uma carga completa.
+window.reabrir = () => { aoAbrirHoje(); desenhar(); };
 window.profundo = (no) => {
   if (!no) return '';
   const partes = [];
@@ -181,6 +187,37 @@ test('Resultados de conta vazia: frases no lugar dos zeros', async (t) => {
     }
     // Nenhum KPI numérico com zero: só a comissão, que diz "—".
     assert.deepEqual(c.kpis, [['Comissão prevista em jogo', '—']]);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Resultados: falha atrasada de uma leitura velha não vira erro sobre os dados de uma carga mais nova', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  try {
+    // O corretor troca para 30 dias; a leitura fica retida no meio do caminho.
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.reterPrimeira30 = true;
+      w.todos(w.cartao(), 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '30' }, bubbles: true, composed: true }));
+    });
+    await pagina.waitForFunction(() => (window as any).falharRetida);
+    // No meio, uma carga completa de Hoje começa e termina trazendo os resultados de 30 dias.
+    await pagina.evaluate(() => (window as any).reabrir());
+    await pagina.waitForFunction(() => {
+      const w = window as any;
+      const c = w.cartao();
+      return c && w.todos(c, 'urbi-kpi')[0]?.getAttribute('rotulo') === 'Leads novos';
+    });
+    // Agora a leitura velha falha.
+    await pagina.evaluate(() => (window as any).falharRetida());
+    await pagina.waitForTimeout(150);
+    const c = await lerCartao(pagina);
+    assert.equal(c.kpis[0][1], '41');
+    assert.ok(!c.texto.includes('Não foi possível carregar os resultados'), 'o banner de erro não pode cobrir dados válidos');
+    assert.ok(!c.texto.includes('Carregando os resultados'));
   } finally {
     await navegador.close();
   }

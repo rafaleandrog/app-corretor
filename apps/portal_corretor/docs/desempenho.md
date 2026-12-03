@@ -170,7 +170,7 @@ nunca com um zero no lugar.
 | **Tempo de primeiro contato** | **Mediana** do tempo entre a criação do lead e o primeiro contato com o cliente, entre os leads do período que já tiveram contato. Primeiro contato é o que vier antes: uma atividade marcada como feita, um envio ao cliente (seleção, link do portal) ou a primeira resposta sua na conversa, sempre depois da criação do lead. Aparece como "12 min", "3 h 20 min" ou "2 dias", com "N de M leads com contato" embaixo. | "Sem contato registrado ainda" |
 | **Visitas marcadas** | Visitas criadas no período, fora as canceladas. | "Nenhuma visita marcada neste período" |
 | **Negócios em aberto** | Negócios de compra numa etapa em andamento, **agora** (o período não se aplica). | "Nenhum negócio em aberto" |
-| **Comissão prevista em jogo** | Soma da comissão prevista de todos os negócios em andamento (compra e captação), **se todos fecharem**: sem ponderar pela probabilidade da etapa (diferente da comissão prevista de Números). A comissão de cada negócio é o valor informado em reais; sem ele, valor × percentual. | "—" quando nenhum negócio aberto tem comissão |
+| **Comissão prevista em jogo** | Soma da comissão prevista de todos os negócios em andamento (compra e captação), **se todos fecharem**: sem ponderar pela probabilidade da etapa (diferente da comissão prevista de Números). A comissão de cada negócio é a mesma da ficha: o valor informado em reais; sem ele, valor × percentual, arredondado ao centavo (meio centavo sobe) em cada negócio, e a soma é feita em centavos inteiros. Negócio aberto sem comissão não entra na soma. | "—" quando nenhum negócio aberto tem comissão |
 
 **De onde vêm**: os leads do período por origem, com uma barra proporcional, até 5 origens, da que
 trouxe mais para a que trouxe menos (empate em ordem alfabética); as demais somam em **Outras (N)**, e o
@@ -183,7 +183,19 @@ resposta na conversa. Em conta com muito movimento, cada fonte do período é li
 avisa.
 
 Na ferramenta `inicio_ler` (e em `GET /inicio`), o parâmetro `dias` (7 ou 30; outro valor é recusado)
-escolhe o período, e a resposta traz `resultados`. O campo antigo `semana` (contatos novos, leads,
+escolhe o período, e a resposta traz `resultados`: `dias`, `periodo` (`de`, `ate`), `tem_negocios`,
+`leads_novos`, `tempo_primeiro_contato_min` (ou `null`), `leads_com_contato`, `leads_total`,
+`visitas_marcadas`, `negocios_abertos`, `comissao_em_jogo_c` (em centavos, ou `null`), `origens`
+(`canal`, `leads`), `indisponivel` e `parcial`. **`indisponivel`** é sempre um objeto: cada número
+devolvido sem medida aparece com o motivo, e com tudo medido ele vem vazio (`{}`):
+
+| Chave | Motivo | Quando |
+|---|---|---|
+| `leads_novos` | `sem_negocios_de_compra` | A conta não tem nenhum negócio de compra (o cartão mostra a frase, não o 0). |
+| `tempo_primeiro_contato_min` | `sem_lead_com_contato` | Nenhum lead do período teve contato registrado. |
+| `comissao_em_jogo_c` | `sem_comissao_prevista` | Nenhum negócio em andamento tem comissão. |
+
+O campo antigo `semana` (contatos novos, leads,
 atendidos e comissão prevista ponderada dos últimos 7 dias) continua na resposta, mas está
 **obsoleto**: a tela não o usa mais.
 
@@ -328,8 +340,9 @@ fica no valor mais perto possível dos números do guia (92, 78, 64 e 41) com da
 - Hoje, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato "Sem contato registrado
   ainda" (0 de 6 leads com contato: a única atividade feita, a visita do Marcos, é de 12 dias antes da
   criação dos leads); **2** visitas marcadas (a da Ana, pendente, e a do Marcos, registrada agora); **6**
-  negócios em aberto; comissão prevista em jogo **R$ 228.250,00** (5% × R$ 4.565.000, a soma dos seis
-  valores); De onde vêm: 1 lead em cada um dos seis canais.
+  negócios em aberto; comissão prevista em jogo **R$ 228.250,00** (5% de cada um dos seis valores, já em
+  centavos inteiros: 72.500 + 46.000 + 40.000 + 20.000 + 30.000 + 19.750); De onde vêm: 1 lead em cada
+  um dos seis canais; `indisponivel` = `{ "tempo_primeiro_contato_min": "sem_lead_com_contato" }`.
 - Funil e conversão: Contatos **6**, Contato → visita **50%**, Visita → proposta **67%**, Ganhos
   **0**; Contatos por horário soma 6.
 - O que melhorar: sem perdas, só a leitura do funil ("67% das visitas viram proposta, mas só 0% das

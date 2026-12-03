@@ -90,8 +90,61 @@ test('resumoDoHoje: conferência manual dos quatro números, da comissão em jog
     { canal: 'nao_informada', leads: 1 },
   ]);
   assert.deepEqual(r.periodo, { de: '2026-11-26T12:00:00.000Z', ate: agora.toISOString() });
-  // Determinismo: a mesma entrada dá a mesma saída, campo a campo.
-  assert.deepEqual(resumoDoHoje({ dias: 7, agora, negocios, atividadesFeitas: [], envios: [], conversas: [], visitas: [] }), resumoDoHoje({ dias: 7, agora, negocios, atividadesFeitas: [], envios: [], conversas: [], visitas: [] }));
+  // Tudo medido: nenhum número indisponível.
+  assert.deepEqual(r.indisponivel, {});
+});
+
+test('resumoDoHoje: comissão em jogo em centavos inteiros, arredondada por negócio como na ficha (D-131)', () => {
+  const agora = new Date('2026-12-03T12:00:00.000Z');
+  const base: NegocioNum = { pipeline: 'compra', criado_em: '2026-12-01T00:00:00.000Z', ganho_em: null, perdido_em: null, marco_max: 'novo', motivo_perda: null, valor_estimado_c: null, comissao_pct: null, aberto: true };
+  const vazio = { atividadesFeitas: [], envios: [], conversas: [], visitas: [] };
+  // R$ 10,10 × 5% = 50,5 centavos em cada um: por negócio, 51 + 51 = 102 (somar as frações daria 101).
+  const meio = { ...base, valor_estimado_c: 1010, comissao_pct: '0.0500' };
+  assert.equal(resumoDoHoje({ dias: 7, agora, negocios: [meio, meio], ...vazio }).comissao_em_jogo_c, 102);
+  // Valor informado inválido (fração de centavo ou negativo) cai na conta do percentual, como na ficha;
+  // sem percentual, o negócio fica fora da soma. Negócio fechado nunca entra.
+  const r = resumoDoHoje({
+    dias: 7,
+    agora,
+    negocios: [
+      { ...meio, comissao_valor_c: 1.5 },
+      { ...meio, comissao_valor_c: -1 },
+      { ...base, valor_estimado_c: 1000, comissao_valor_c: 2.5 },
+      { ...base, comissao_valor_c: 700, aberto: false },
+    ],
+    ...vazio,
+  });
+  assert.equal(r.comissao_em_jogo_c, 102);
+  assert.equal(Number.isInteger(r.comissao_em_jogo_c), true);
+});
+
+test('resumoDoHoje: abertos sem comissão dão null (nunca 0), com o motivo em `indisponivel`', () => {
+  const agora = new Date('2026-12-03T12:00:00.000Z');
+  const base: NegocioNum = { pipeline: 'compra', criado_em: '2026-12-01T00:00:00.000Z', ganho_em: null, perdido_em: null, marco_max: 'novo', motivo_perda: null, valor_estimado_c: 50000000, comissao_pct: null, aberto: true };
+  const r = resumoDoHoje({ dias: 7, agora, negocios: [base, { ...base, valor_estimado_c: null, comissao_pct: 0.05 }], atividadesFeitas: [], envios: [], conversas: [], visitas: [] });
+  assert.equal(r.negocios_abertos, 2);
+  assert.equal(r.comissao_em_jogo_c, null);
+  assert.equal(r.indisponivel.comissao_em_jogo_c, 'sem_comissao_prevista');
+  assert.equal(r.indisponivel.leads_novos, undefined, 'há negócio de compra: leads medidos');
+});
+
+test('resumoDoHoje: lead sem contato_id conta no total e nunca como "com contato"', () => {
+  const agora = new Date('2026-12-03T12:00:00.000Z');
+  const h = (horas: number) => new Date(agora.getTime() - horas * 3600e3).toISOString();
+  const base: NegocioNum = { pipeline: 'compra', criado_em: h(5), ganho_em: null, perdido_em: null, marco_max: 'novo', motivo_perda: null, valor_estimado_c: null, comissao_pct: null, aberto: true, contato_id: null };
+  const r = resumoDoHoje({
+    dias: 7,
+    agora,
+    negocios: [base, { ...base, contato_id: 8 }],
+    // Atividade e envio sem contato não são de lead nenhum; o contato 8 teve atividade 1 h depois.
+    atividadesFeitas: [{ contato_id: null, quando: h(4) }, { contato_id: 8, quando: h(4) }],
+    envios: [{ contato_id: null, enviado_em: h(3) }],
+    conversas: [],
+    visitas: [],
+  });
+  assert.equal(r.leads_total, 2);
+  assert.equal(r.leads_com_contato, 1);
+  assert.equal(r.tempo_primeiro_contato_min, 60);
 });
 
 test('resumoDoHoje: conta vazia não mostra zero onde a regra pede frase', () => {
@@ -101,6 +154,11 @@ test('resumoDoHoje: conta vazia não mostra zero onde a regra pede frase', () =>
   assert.equal(r.comissao_em_jogo_c, null);
   assert.deepEqual(r.origens, []);
   assert.equal(r.parcial, false);
+  assert.deepEqual(r.indisponivel, {
+    leads_novos: 'sem_negocios_de_compra',
+    tempo_primeiro_contato_min: 'sem_lead_com_contato',
+    comissao_em_jogo_c: 'sem_comissao_prevista',
+  });
 });
 
 test('De onde vêm: até 5 origens pela quantidade, empate pelo rótulo, o resto em "Outras"', () => {
@@ -140,25 +198,57 @@ test('GET /inicio: resultados da semente batem com a conferência manual e com N
     assert.equal(vazio.comissao_em_jogo_c, null);
     assert.deepEqual(vazio.origens, []);
 
+    assert.deepEqual(vazio.indisponivel, { leads_novos: 'sem_negocios_de_compra', tempo_primeiro_contato_min: 'sem_lead_com_contato', comissao_em_jogo_c: 'sem_comissao_prevista' });
+
     assert.equal((await chamar('POST', '/demo/semear', {})).status, 201);
+    // Só a semente: ela cria 6 negócios de compra agora, um por canal, todos em etapa aberta, 5% de comissão.
+    // Conferência manual (docs/desempenho.md, "Resultados no Hoje"):
+    const semente = (await chamar('GET', '/inicio?dias=7')).corpo.resultados;
+    assert.equal(semente.leads_novos, 6);
+    assert.equal(semente.negocios_abertos, 6);
+    // Visitas criadas agora: a marcada da Ana (pendente) e a do Marcos (feita há 12 dias, registrada agora).
+    assert.equal(semente.visitas_marcadas, 2);
+    // A única visita feita é de 12 dias atrás, anterior aos leads: nenhum lead tem contato registrado.
+    assert.equal(semente.leads_com_contato, 0);
+    assert.equal(semente.tempo_primeiro_contato_min, null);
+    // 5% de cada valor, em centavos: 72.500 + 46.000 + 40.000 + 20.000 + 30.000 + 19.750 = R$ 228.250,00.
+    assert.equal(semente.comissao_em_jogo_c, 22825000);
+    assert.deepEqual(semente.indisponivel, { tempo_primeiro_contato_min: 'sem_lead_com_contato' });
+
+    // Um lead de 15 dias atrás (dentro de 30, fora de 7), pelo Portal, com contato e uma visita criada no
+    // mesmo dia; aberto, sem comissão (não muda a comissão em jogo). O tempo de primeiro contato fica nos
+    // testes puros: o banco falso não aplica `[lte]`, o filtro das leituras de contato.
+    const DIA = 86400e3;
+    const ha = (ms: number) => new Date(Date.now() - ms).toISOString();
+    const etapaNovo = banco.linhas('etapas_funil').find((e) => e.conta_id === 100 && e.pipeline === 'compra' && e.nome === 'Novo')!;
+    const portal = banco.linhas('origens').find((o) => o.conta_id === 100 && o.canal === 'portal')!;
+    const criado = ha(15 * DIA);
+    banco.linhas('contatos').push({ id: 9002, conta_id: 100, nome: 'Paula Antiga', telefone: '+5561990000999', papeis: 'comprador', responsavel_id: 1, origem_id: portal.id, criado_em: criado, atualizado_em: criado, removido_em: null });
+    banco.linhas('negocios').push({ id: 9001, conta_id: 100, contato_id: 9002, titulo: 'Compra — Paula Antiga', pipeline: 'compra', etapa_id: etapaNovo.id, etapa_desde: criado, valor_estimado_c: 30000000, comissao_pct: null, comissao_valor_c: null, responsavel_id: 1, origem_id: portal.id, marco_max: 'novo', criado_em: criado, atualizado_em: criado, removido_em: null });
+    banco.linhas('atividades').push({ id: 9004, conta_id: 100, tipo: 'visita', titulo: 'Visita ao apartamento', contato_id: 9002, negocio_id: 9001, responsavel_id: 1, quando: ha(10 * DIA), status: 'pendente', criado_em: criado, atualizado_em: criado, removido_em: null });
+
+    const esperado: Record<number, Record<string, unknown>> = {
+      7: { leads_novos: 6, leads_total: 6, leads_com_contato: 0, tempo_primeiro_contato_min: null, visitas_marcadas: 2, indisponivel: { tempo_primeiro_contato_min: 'sem_lead_com_contato' },
+        origens: [['indicacao', 1], ['instagram', 1], ['pagina', 1], ['placa', 1], ['portal', 1], ['whatsapp', 1]] },
+      30: { leads_novos: 7, leads_total: 7, leads_com_contato: 0, tempo_primeiro_contato_min: null, visitas_marcadas: 3, indisponivel: { tempo_primeiro_contato_min: 'sem_lead_com_contato' },
+        origens: [['portal', 2], ['indicacao', 1], ['instagram', 1], ['pagina', 1], ['placa', 1], ['whatsapp', 1]] },
+    };
     for (const dias of [7, 30]) {
       const r = await chamar('GET', `/inicio?dias=${dias}`);
       assert.equal(r.status, 200);
       const res = r.corpo.resultados;
+      const e = esperado[dias];
       assert.equal(res.dias, dias);
-      // A semente cria 6 negócios de compra agora, um por canal, todos em etapa aberta, 5% de comissão.
-      // Conferência manual (docs/desempenho.md, "Resultados no Hoje"):
-      assert.equal(res.leads_novos, 6);
-      assert.equal(res.negocios_abertos, 6);
-      // Visitas criadas agora: a marcada da Ana (pendente) e a do Marcos (feita há 12 dias, registrada agora).
-      assert.equal(res.visitas_marcadas, 2);
-      // A única visita feita é de 12 dias atrás, anterior aos leads: sem atividade, envio nem resposta humana
-      // depois da criação dos leads, nenhum lead tem contato registrado.
-      assert.equal(res.leads_com_contato, 0);
-      assert.equal(res.tempo_primeiro_contato_min, null);
-      // 5% × (1,45 mi + 920 mil + 800 mil + 400 mil + 600 mil + 395 mil) = 5% × 4,565 mi = R$ 228.250,00.
+      assert.equal(res.leads_novos, e.leads_novos, `leads novos em ${dias} dias`);
+      assert.equal(res.leads_total, e.leads_total);
+      assert.equal(res.leads_com_contato, e.leads_com_contato);
+      assert.equal(res.tempo_primeiro_contato_min, e.tempo_primeiro_contato_min);
+      assert.equal(res.visitas_marcadas, e.visitas_marcadas, `visitas em ${dias} dias`);
+      assert.deepEqual(res.indisponivel, e.indisponivel);
+      assert.deepEqual(res.origens.map((o: any) => [o.canal, o.leads]), e.origens);
+      // Agora, o período não se aplica: os 6 da semente e o lead antigo; a comissão segue a da semente.
+      assert.equal(res.negocios_abertos, 7);
       assert.equal(res.comissao_em_jogo_c, 22825000);
-      assert.deepEqual(res.origens.map((o: any) => [o.canal, o.leads]), [['indicacao', 1], ['instagram', 1], ['pagina', 1], ['placa', 1], ['portal', 1], ['whatsapp', 1]]);
       assert.equal(res.parcial, false);
       // Leads novos do Hoje = leads de Números no mesmo período (nunca divergem).
       const n = (await chamar('GET', `/numeros?dias=${dias}`)).corpo;
@@ -179,5 +269,6 @@ test('GET /inicio: resultados da semente batem com a conferência manual e com N
     assert.equal(res.visitas_marcadas, 0);
     assert.equal(res.comissao_em_jogo_c, null);
     assert.deepEqual(res.origens, []);
+    assert.deepEqual(res.indisponivel, { leads_novos: 'sem_negocios_de_compra', tempo_primeiro_contato_min: 'sem_lead_com_contato', comissao_em_jogo_c: 'sem_comissao_prevista' });
   });
 });

@@ -1,6 +1,7 @@
 // Números do corretor (bloco 4b, spec 11.2). Puro: recebe as linhas já lidas e devolve os KPIs.
 // Coorte = negócios criados no período. "Chegou a uma etapa" usa o marco mais avançado que o
 // negócio alcançou (`negocios.marco_max`), nunca o nome da etapa.
+import { comissaoValorC } from './crm';
 import { iso } from './funil';
 
 /** Sequência dos marcos em cada funil: "chegou a X" = alcançou X ou algum marco depois dele. */
@@ -415,6 +416,11 @@ export interface ResultadosHoje {
   comissao_em_jogo_c: number | null;
   /** Leads do período por canal (`nao_informada` sem origem), do maior para o menor, empate pelo rótulo. */
   origens: { canal: string; leads: number }[];
+  /**
+   * Os números devolvidos sem medida, com o motivo (`MOTIVOS_INDISPONIVEL_HOJE`); sempre um objeto,
+   * `{}` quando tudo foi medido.
+   */
+  indisponivel: Partial<Record<keyof typeof MOTIVOS_INDISPONIVEL_HOJE, string>>;
   parcial: boolean;
 }
 
@@ -423,13 +429,27 @@ const ms = (v: unknown) => {
   return t ? new Date(t).getTime() : NaN;
 };
 
-/** Comissão prevista de um negócio: o valor informado (#282); sem ele, valor × percentual; sem dados, null. */
+/**
+ * Comissão prevista de um negócio, em centavos inteiros, pela MESMA regra do app para um negócio
+ * (`comissaoValorC`, D-131): o valor informado (#282) quando é inteiro e não negativo; senão,
+ * round_half_up(valor × percentual em pontos-base), só com inteiros; sem dados, null.
+ */
 export function comissaoPrevista(n: NegocioNum): number | null {
-  if (n.comissao_valor_c !== null && n.comissao_valor_c !== undefined) return Number(n.comissao_valor_c);
-  const pct = n.comissao_pct === null || n.comissao_pct === undefined ? null : Number(n.comissao_pct);
-  if (!n.valor_estimado_c || pct === null || Number.isNaN(pct)) return null;
-  return n.valor_estimado_c * pct;
+  return comissaoValorC(n.valor_estimado_c, n.comissao_pct, n.comissao_valor_c);
 }
+
+/**
+ * Motivos de um número do Hoje sem medida (`resultados.indisponivel`): a chave é o campo, o valor é o
+ * código. Ausência é frase, não zero.
+ */
+export const MOTIVOS_INDISPONIVEL_HOJE = {
+  /** `leads_novos` (e as origens): a conta não tem nenhum negócio de compra. */
+  leads_novos: 'sem_negocios_de_compra',
+  /** `tempo_primeiro_contato_min`: nenhum lead do período teve contato registrado. */
+  tempo_primeiro_contato_min: 'sem_lead_com_contato',
+  /** `comissao_em_jogo_c`: nenhum negócio aberto tem comissão (valor ou percentual com valor do negócio). */
+  comissao_em_jogo_c: 'sem_comissao_prevista',
+} as const;
 
 /**
  * Os números do cartão "Resultados" do Hoje (#285), puros e determinísticos: mesmos dados, mesmo resultado.
@@ -439,7 +459,9 @@ export function comissaoPrevista(n: NegocioNum): number | null {
  *   criação do lead e até agora.
  * - Visitas marcadas: visitas criadas no período, fora as canceladas.
  * - Negócios em aberto: negócios de compra numa etapa aberta, agora (o período não se aplica).
- * - Comissão prevista em jogo: Σ comissão prevista dos negócios abertos (todos os funis), sem probabilidade.
+ * - Comissão prevista em jogo: Σ comissão prevista dos negócios abertos (todos os funis), sem probabilidade;
+ *   cada negócio já em centavos inteiros (`comissaoPrevista`), a soma em inteiros.
+ * - `indisponivel`: cada número sem medida, com o motivo (`MOTIVOS_INDISPONIVEL_HOJE`); tudo medido = `{}`.
  */
 export function resumoDoHoje(e: EntradaHoje): ResultadosHoje {
   const p = periodos(e.dias, e.agora).atual;
@@ -469,18 +491,26 @@ export function resumoDoHoje(e: EntradaHoje): ResultadosHoje {
   const comissoes = abertos.map(comissaoPrevista).filter((c): c is number => c !== null);
   const contagem = new Map<string, number>();
   for (const n of leads) contagem.set(n.origem_canal ?? 'nao_informada', (contagem.get(n.origem_canal ?? 'nao_informada') ?? 0) + 1);
+  const tempo = medianaMinutos(tempos);
+  const comissao = comissoes.length ? comissoes.reduce((s, c) => s + c, 0) : null;
+  // Ordem fixa das chaves (a da declaração dos motivos): mesma entrada, mesmo objeto.
+  const indisponivel: ResultadosHoje['indisponivel'] = {};
+  if (!compra.length) indisponivel.leads_novos = MOTIVOS_INDISPONIVEL_HOJE.leads_novos;
+  if (tempo === null) indisponivel.tempo_primeiro_contato_min = MOTIVOS_INDISPONIVEL_HOJE.tempo_primeiro_contato_min;
+  if (comissao === null) indisponivel.comissao_em_jogo_c = MOTIVOS_INDISPONIVEL_HOJE.comissao_em_jogo_c;
   return {
     dias: e.dias,
     periodo: p,
     tem_negocios: compra.length > 0,
     leads_novos: leads.length,
-    tempo_primeiro_contato_min: medianaMinutos(tempos),
+    tempo_primeiro_contato_min: tempo,
     leads_com_contato: tempos.length,
     leads_total: leads.length,
     visitas_marcadas: e.visitas.filter((v) => v.status !== 'cancelada' && dentro(v.criado_em, p.de, p.ate)).length,
     negocios_abertos: compra.filter((n) => n.aberto).length,
-    comissao_em_jogo_c: comissoes.length ? Math.round(comissoes.reduce((s, c) => s + c, 0)) : null,
+    comissao_em_jogo_c: comissao,
     origens: [...contagem].map(([canal, leads]) => ({ canal, leads })).sort((a, b) => b.leads - a.leads || a.canal.localeCompare(b.canal, 'pt-BR')),
+    indisponivel,
     parcial: !!e.parcial,
   };
 }

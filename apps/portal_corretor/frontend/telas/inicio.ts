@@ -104,6 +104,9 @@ const estado = {
   erroResultados: false,
 };
 
+/** Numera as leituras só dos resultados: só a última pedida pode gravar resultado, erro ou apagar o "carregando". */
+let ultimaLeituraResultados = 0;
+
 /** O app avisa que o corretor entrou em Hoje (ou trocou de conta): os dados são relidos. */
 export function aoAbrirHoje() {
   trocarDeConta();
@@ -518,18 +521,22 @@ export async function lerResultados(dias: 7 | 30, atualizar: () => void) {
   estado.erroResultados = false;
   atualizar();
   const geracao = estado.carga.geracao;
+  const leitura = ++ultimaLeituraResultados;
   const g = gesto();
+  // Vigente: a última leitura pedida, na mesma carga de Hoje (nem outra conta, nem outra carga no meio) e no mesmo período.
+  const vigente = () => leitura === ultimaLeituraResultados && estado.carga.geracao === geracao && estado.dias === dias;
   try {
     const r = await g.esperar(chamarApi(`/inicio?dias=${dias}`));
     const c = estado.carga;
-    if (c.geracao === geracao && c.dados && estado.dias === dias) {
+    if (vigente() && c.dados) {
       estado.carga = { ...c, dados: { ...c.dados, resultados: r?.resultados ?? null } };
       estado.erroResultados = !r?.resultados;
     }
   } catch (e) {
-    if (!g.encerrado(e) && estado.dias === dias) estado.erroResultados = true;
+    if (!g.encerrado(e) && vigente()) estado.erroResultados = true;
   } finally {
-    if (estado.dias === dias) estado.lendoResultados = false;
+    // Só a última leitura apaga o "carregando": uma velha não mexe no de uma vigente (a carga inteira já o zerou).
+    if (leitura === ultimaLeituraResultados) estado.lendoResultados = false;
     atualizar();
   }
 }
