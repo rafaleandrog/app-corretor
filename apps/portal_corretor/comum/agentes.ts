@@ -221,3 +221,61 @@ export function inicioDoDiaNoFuso(fuso: string, dia?: string, agora = new Date()
 }
 
 export const FUSO_AGENTES = 'America/Sao_Paulo';
+
+// Meu agente › Conectar seu agente (#298, M8; P19-Conectar-agente). Textos fixos da tela: o que o agente
+// conectado por MCP pode e não pode, coerentes com o `rotas` do manifesto (o teste confere). Cada item de
+// "Pode" nomeia as ferramentas que o sustentam. Nenhum token passa por aqui: o app não guarda, não mostra e
+// não pede token.
+
+/** Caminho do servidor MCP do app: o endereço completo é `origin + isto`, montado no navegador. */
+export const CAMINHO_MCP = '/mcp/apps/portal_corretor';
+
+/** A pergunta de teste do passo 4 (o filtro `temperatura_desde` é o do PR #307). */
+export const PERGUNTA_DE_TESTE = 'Quem esfriou esta semana?';
+
+export interface ItemDoAgente {
+  texto: string;
+  /** Ferramentas do manifesto que sustentam o item (vazio nas listas de "Nunca"). */
+  ferramentas: string[];
+}
+
+export const PODE_LEITURA: ItemDoAgente[] = [
+  { texto: 'Procurar clientes, imóveis e empreendimentos', ferramentas: ['busca_ler', 'contatos_listar', 'contato_ler', 'imoveis_listar', 'imovel_ler', 'empreendimentos_listar', 'empreendimento_ler'] },
+  { texto: 'Ver o funil, o Hoje e os números', ferramentas: ['funil_quadro_ler', 'inicio_ler', 'numeros_ler'] },
+  { texto: 'Ver as atividades e a agenda', ferramentas: ['atividade_listar'] },
+  { texto: 'Ver as peças do Estúdio, a sua Página, os envios e as conversas', ferramentas: ['estudio_pecas_listar', 'estudio_peca_ler', 'pagina_ler', 'envios_listar', 'conversas_listar', 'conversa_ler'] },
+];
+
+export const PODE_ESCRITA: ItemDoAgente[] = [
+  {
+    texto: 'Cadastrar e editar clientes, negócios, atividades, imóveis e empreendimentos',
+    ferramentas: ['contato_criar', 'contato_editar', 'negocio_criar', 'negocio_editar', 'atividade_criar', 'atividade_editar', 'imovel_criar', 'imovel_editar', 'empreendimento_criar', 'empreendimento_editar'],
+  },
+  { texto: 'Registrar retorno de visita e abordagem feita', ferramentas: ['visita_retorno_registrar', 'abordagem_feita_registrar'] },
+  {
+    texto: 'Remover (vai para a lixeira; ele pede confirmação antes, porque a ação é marcada como arriscada)',
+    ferramentas: ['contato_remover', 'negocio_remover', 'atividade_remover', 'imovel_remover', 'empreendimento_remover'],
+  },
+];
+
+export const NUNCA_PODE: string[] = [
+  'Ver ou mexer em negociações, mandatos e propostas',
+  'Mudar os ajustes do Negociador',
+  'Publicar no Instagram ou mandar mensagem a clientes',
+  'Ver qualquer coisa de outro corretor',
+];
+
+export type AcessoPedido = 'leitura' | 'escrita';
+export const ROTULO_ACESSO: Record<AcessoPedido, string> = { leitura: 'Só leitura (recomendado)', escrita: 'Leitura e escrita' };
+
+/** O pedido de ativação que o corretor copia e manda à equipe da plataforma. Campo vazio fica entre chaves. */
+export function textoDoPedido(d: { nome?: string | null; email?: string | null; conta?: string | null }, acesso: AcessoPedido): string {
+  const v = (x: string | null | undefined, vazio: string) => (x && x.trim() ? x.trim() : `{${vazio}}`);
+  const modo = acesso === 'escrita' ? 'leitura e escrita' : 'só leitura';
+  return `Olá! Quero conectar meu agente de IA ao Portal do Corretor. Nome: ${v(d.nome, 'seu nome')}. E-mail: ${v(d.email, 'seu e-mail')}. Conta: ${v(d.conta, 'sua conta')}. Acesso: ${modo}.`;
+}
+
+/** Há campo do pedido ainda por preencher? */
+export const pedidoIncompleto = (texto: string) => /\{[^}]+\}/.test(texto);
+
+export const FRASE_PEDIDO_INCOMPLETO = 'Preencha seus dados antes de enviar';

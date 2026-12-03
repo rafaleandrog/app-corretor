@@ -227,12 +227,50 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     assert.match(r.centro, /Chega com a conexão do WhatsApp\./);
     assert.match(r.centro, /Saber mais/);
     assert.doesNotMatch(r.centro, /Limite e uso|Permissões/);
-    // Meu agente: o aviso da #298.
+    // Meu agente (#298, P19): os cinco cartões, o endereço do servidor MCP e o pedido de ativação.
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes&agente=meu_agente`);
+    await pagina.evaluate(() => {
+      (window as any).copiados = [];
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => (window as any).copiados.push(t) }, configurable: true });
+    });
     await esperar();
     r = await ler();
-    assert.match(r.centro, /Conectar seu agente: em breve nesta tela\./);
     assert.match(r.centro, /Quem controla o seu agente é o acesso que a equipe da plataforma emite/);
+    for (const titulo of ['O que é', 'O que ele pode e o que não pode', 'Endereço do seu agente', 'Como ativar', 'Se algo der errado']) assert.ok(r.centro.includes(titulo), titulo);
+    assert.ok(r.centro.includes(`${ORIGEM}/mcp/apps/portal_corretor`), 'endereço completo');
+    assert.match(r.centro, /Quem esfriou esta semana\?/);
+    assert.match(r.centro, /O token é como uma senha/);
+    assert.doesNotMatch(r.centro, /Conectar seu agente: em breve/);
+    const campos = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-input, urbi-textarea, input, textarea').length);
+    assert.equal(campos, 0, 'não existe campo para colar token');
+    const lidas = await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => !c.startsWith('NOTIFICAR')));
+    // A tela só lê: o pedido é montado com `GET /conta`; nada é gravado e nenhuma rota fala de token.
+    assert.ok(lidas.includes('/conta'), JSON.stringify(lidas));
+    assert.ok(lidas.every((c: string) => !/^(POST|PUT|PATCH|DELETE) /.test(c) && !/token|mcp/i.test(c)), JSON.stringify(lidas));
+    // Copiar pedido: o texto muda com o acesso escolhido.
+    const copiar = async (rotulo: string) => {
+      await pagina.evaluate((rot: string) => {
+        const w = window as any;
+        const b = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-botao, urbi-botao-alternar').find((x: any) => x.textContent.trim().startsWith(rot) || (rot === 'Copiar pedido' && x.textContent.trim() === 'Pedido copiado'));
+        if (b.localName === 'urbi-botao-alternar') b.dispatchEvent(new CustomEvent('urbi:botao-alternar-change', { detail: true, bubbles: true, composed: true }));
+        else b.click();
+      }, rotulo);
+      await esperar();
+    };
+    await copiar('Copiar pedido');
+    await copiar('Leitura e escrita');
+    await copiar('Copiar pedido');
+    const copiados = await pagina.evaluate(() => (window as any).copiados);
+    assert.match(copiados[0], /Acesso: só leitura\.$/);
+    assert.match(copiados[1], /Acesso: leitura e escrita\.$/);
+    assert.match(copiados[0], /^Olá! Quero conectar meu agente de IA ao Portal do Corretor\. Nome: Marina\./);
+    // O apelido ?aba=conectar-agente abre o mesmo lugar.
+    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=conectar-agente`);
+    await esperar();
+    r = await ler();
+    assert.equal(r.url, '/portal_corretor/ajustes?aba=agentes&agente=meu_agente');
+    assert.ok(r.centro.includes('Endereço do seu agente'));
+    assert.ok(r.direita.includes('Por que a equipe ativa?'), r.direita);
 
     // "Configurar o Negociador" abre a seção dele, com "← Agentes" e Agentes marcado no menu.
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes`);

@@ -5,6 +5,8 @@ descricao: Ajustes › Agentes — os agentes de IA que trabalham com você (Neg
 
 # Agentes
 
+O passo a passo do **Meu agente** (Claude ou ChatGPT) está em [Conectar seu agente](conectar-seu-agente.md).
+
 Em **Ajustes › Agentes** ficam os agentes de IA que trabalham com você. Você decide o que cada um vê
 e faz. Nesta versão os agentes são **modelos prontos**: você liga, desliga e ajusta; não dá para criar um
 agente novo.

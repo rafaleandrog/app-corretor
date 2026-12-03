@@ -25,6 +25,9 @@ export const MENU_AJUSTES = ABAS_AJUSTES.filter((a) => !('pai' in a));
 
 export type AbaAjustes = (typeof ABAS_AJUSTES)[number]['id'];
 
+/** Apelido de `?aba=` que abre Agentes › Meu agente (#298). */
+export const ALIAS_CONECTAR_AGENTE = 'conectar-agente';
+
 /** A seção que abre quando o endereço não diz qual. */
 export const ABA_PADRAO: AbaAjustes = 'conta';
 

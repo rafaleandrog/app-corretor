@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { DICA_CUSTO, MODELOS_AGENTE, ROTULO_ESTADO, ROTULO_VALOR, VALORES_PERMISSAO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
+import './agentes-conectar.js';
 import { abaDaUrl, abaNaUrl, chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -36,7 +37,6 @@ export const FRASE_CONFLITO = 'Alguém mudou estes ajustes agora. Recarregamos p
 export const FRASE_ERRO_CARGA = 'Não deu para carregar os agentes.';
 export const FRASE_IA_INDISPONIVEL = 'IA indisponível nesta instância: o Negociador fica parado e as negociações seguem com você.';
 export const FRASE_HISTORICO_VAZIO = 'Nada por aqui ainda. Quando o Negociador agir, aparece aqui.';
-export const FRASE_MEU_AGENTE_EM_BREVE = 'Conectar seu agente: em breve nesta tela.';
 
 /** Itens do histórico mostrados antes de "Ver mais". */
 const HISTORICO_INICIAL = 10;
@@ -125,6 +125,8 @@ export class PcAjustesAgentes extends LitElement {
     // A seção primeiro (o apelido `/ajustes/agentes` vira `/ajustes?aba=agentes`), depois o agente.
     abaNaUrl('agentes', { rota: '/ajustes' });
     abaNaUrl(modelo, { chave: 'agente' });
+    // A coluna da direita muda com o agente (P19: "Por que a equipe ativa?" e "Ajuda").
+    window.dispatchEvent(new CustomEvent('pc-agente-escolhido'));
     this.limite = this.agente()?.limite?.dia ?? null;
     this.historico = null;
     this.historicoAberto = false;
@@ -272,7 +274,6 @@ export class PcAjustesAgentes extends LitElement {
     if (a.modelo === 'negociador') {
       return html`<urbi-linha><urbi-botao icone="fa-solid fa-scale-balanced" @click=${() => this.ir('negociador')}>Configurar o Negociador</urbi-botao></urbi-linha>`;
     }
-    if (a.modelo === 'meu_agente') return html`<urbi-banner variante="info">${FRASE_MEU_AGENTE_EM_BREVE}</urbi-banner>`;
     if (a.modelo === 'mensageiro') {
       return html`<urbi-linha><urbi-botao variante="secundario" @click=${() => this.ir('mensageiro')}>Saber mais</urbi-botao></urbi-linha>`;
     }
@@ -280,6 +281,13 @@ export class PcAjustesAgentes extends LitElement {
   }
 
   private detalhe(a: AgenteTela) {
+    // Meu agente (#298, P19): o estado e os cinco cartões de "Conectar seu agente".
+    if (a.modelo === 'meu_agente') {
+      return html`<urbi-stack>
+        ${a.texto_estado ? html`<urbi-prosa papel="dica">${a.texto_estado}</urbi-prosa>` : nothing}
+        <pc-agente-conectar></pc-agente-conectar>
+      </urbi-stack>`;
+    }
     // Atendente e Mensageiro (em breve): só a função, o que nunca entra e o texto de estado.
     const emBreve = a.estado === 'em_breve';
     return html`<urbi-stack>
