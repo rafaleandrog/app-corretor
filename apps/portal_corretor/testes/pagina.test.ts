@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { rotas, rotasPublicas, webhooks, reagir } from '../backend/rotas';
 import { createHash } from 'node:crypto';
 import { hashDaOrigem, limparLimites } from '../backend/publico';
-import { AVISO_PRIVACIDADE, avisoPrivacidade, blocosPadrao, imovelPublico, ROTULO_BLOCO, sugerirEndereco, TEMAS_VISUAIS, validarLead, validarPagina, VERSAO_AVISO_PRIVACIDADE } from '../comum/pagina';
+import { AVISO_PRIVACIDADE, avisoPrivacidade, blocosPadrao, filtrarCartoes, imovelPublico, opcoesDeFiltro, temFiltro, ROTULO_BLOCO, sugerirEndereco, TEMAS_VISUAIS, validarLead, validarPagina, VERSAO_AVISO_PRIVACIDADE } from '../comum/pagina';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 const UNICOS = { contatos: ['telefone'], imoveis: ['codigo'], visitas: ['atividade_id'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'], vitrine_publica: ['tipo+chave'], paginas_corretor: ['chave'] };
@@ -672,4 +672,73 @@ test('#290: PUT /pagina grava o tema; GET devolve tema e temas; a vitrine no ar 
   await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
     assert.equal((await chamar('GET', '/vitrine/pagina?c=tema-corretor')).corpo.pagina.tema_visual, 'moderno');
   });
+});
+
+// Busca da página pública (#291): regra pura, só no navegador do visitante.
+const cartaoBusca = (codigo: string, campos: Partial<{ titulo: string | null; tipo: string; preco_c: number | null; bairro: string | null; cidade: string | null; quartos: number | null }>) => ({
+  codigo, titulo: null, tipo: 'casa', preco_c: null, bairro: null, cidade: 'Brasília', quartos: null, ...campos,
+});
+const LISTA_BUSCA = [
+  cartaoBusca('IM-0001', { titulo: 'Casa no Lago', tipo: 'casa', preco_c: 30_000_000, bairro: 'Lago Sul', quartos: 4 }),
+  cartaoBusca('IM-0002', { titulo: 'Apartamento 2 quartos', tipo: 'apartamento', preco_c: 30_000_001, bairro: 'Águas Claras', quartos: 2 }),
+  cartaoBusca('IM-0003', { titulo: 'Cobertura', tipo: 'apartamento', preco_c: 60_000_000, bairro: 'Sudoeste', quartos: 3 }),
+  cartaoBusca('IM-0004', { titulo: 'Casa grande', tipo: 'casa', preco_c: 100_000_000, bairro: 'lago sul', quartos: 5 }),
+  cartaoBusca('IM-0005', { titulo: 'Mansão', tipo: 'casa', preco_c: 100_000_001, bairro: 'Park Way', quartos: 6 }),
+  cartaoBusca('IM-0006', { titulo: 'Lote', tipo: 'lote', preco_c: null, bairro: null, quartos: null }),
+];
+const codigos = (l: { codigo: string }[]) => l.map((c) => c.codigo);
+
+test('#291 filtrarCartoes: sem filtro devolve a lista igual, na mesma ordem', () => {
+  assert.equal(filtrarCartoes(LISTA_BUSCA, {}), LISTA_BUSCA);
+  assert.equal(filtrarCartoes(LISTA_BUSCA, { texto: '   ' }), LISTA_BUSCA);
+  assert.equal(temFiltro({}), false);
+  assert.equal(temFiltro({ texto: ' ' }), false);
+  assert.equal(temFiltro({ quartos: 1 }), true);
+});
+
+test('#291 filtrarCartoes: texto sem acento e sem caixa em título, bairro, cidade ou código', () => {
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'agua' })), ['IM-0002'], '"agua" acha "Águas Claras"');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'ÁGUAS' })), ['IM-0002']);
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'mansao' })), ['IM-0005'], 'título sem acento');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'im-0003' })), ['IM-0003'], 'código');
+  assert.equal(filtrarCartoes(LISTA_BUSCA, { texto: 'brasilia' }).length, 6, 'cidade');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'lago' })), ['IM-0001', 'IM-0004']);
+  assert.deepEqual(filtrarCartoes(LISTA_BUSCA, { texto: 'goiânia' }), []);
+});
+
+test('#291 filtrarCartoes: tipo, bairro e quartos', () => {
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { tipo: 'apartamento' })), ['IM-0002', 'IM-0003']);
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { tipo: 'galpao' })), []);
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { bairro: 'Lago Sul' })), ['IM-0001', 'IM-0004'], 'bairro sem caixa');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { bairro: 'aguas claras' })), ['IM-0002'], 'bairro sem acento');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { bairro: 'Lago' })), [], 'bairro é igual, não contém');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { quartos: 4 })), ['IM-0001', 'IM-0004', 'IM-0005'], 'quartos >= n; sem quartos sai');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { quartos: 1 })), ['IM-0001', 'IM-0002', 'IM-0003', 'IM-0004', 'IM-0005'], 'sem quartos sai');
+});
+
+test('#291 filtrarCartoes: faixas de preço com os limites exatos; sem preço sai', () => {
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { preco: 'ate_300' })), ['IM-0001'], '300.000,00 entra em até 300 mil');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { preco: '300_600' })), ['IM-0002', 'IM-0003'], '300.000,01 e 600.000,00');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { preco: '600_1000' })), ['IM-0004'], '1.000.000,00 entra até 1 milhão');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { preco: 'acima_1000' })), ['IM-0005'], '1.000.000,01');
+  const zero = [cartaoBusca('IM-0009', { preco_c: 0 })];
+  assert.deepEqual(filtrarCartoes(zero, { preco: 'ate_300' }), [], 'preço zero é sem preço');
+});
+
+test('#291 filtrarCartoes: filtros combinam com "e"', () => {
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { tipo: 'casa', bairro: 'Lago Sul', quartos: 4, preco: '600_1000' })), ['IM-0004']);
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'casa', preco: 'ate_300' })), ['IM-0001']);
+  assert.deepEqual(filtrarCartoes(LISTA_BUSCA, { tipo: 'lote', quartos: 1 }), []);
+});
+
+test('#291 opcoesDeFiltro: só o que existe, sem repetidos nem nulos, tipos com rótulo e bairros em ordem', () => {
+  const o = opcoesDeFiltro([...LISTA_BUSCA, cartaoBusca('IM-0007', { tipo: 'galpao', bairro: '  ' }), cartaoBusca('IM-0008', { tipo: 'desconhecido', bairro: 'Sudoeste' })]);
+  assert.deepEqual(o.tipos, [
+    { valor: 'casa', rotulo: 'Casa' },
+    { valor: 'apartamento', rotulo: 'Apartamento' },
+    { valor: 'lote', rotulo: 'Lote' },
+    { valor: 'galpao', rotulo: 'Galpão' },
+  ]);
+  assert.deepEqual(o.bairros, ['Águas Claras', 'Lago Sul', 'Park Way', 'Sudoeste'], '"lago sul" e "Lago Sul" contam uma vez');
+  assert.deepEqual(opcoesDeFiltro([]), { tipos: [], bairros: [] });
 });
