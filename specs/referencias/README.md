@@ -8,7 +8,9 @@ Insumo para o comparativo e para propor mudanças ao Estado da Arte. **Não é s
 | `_modelo/mapa.md` | Formato do mapa de cada produto |
 | `roteiro-captura.md` + `scripts/capturar-referencia.mjs` | Prints e inventário automáticos no seu computador |
 | `verta/`, `neutto/` | `mapa.md`, `telas.json`, `png/`, `dados/` de cada produto |
-| `comparativo.md` | (a criar numa sessão Code) matriz função × produto × nosso app × lacuna |
+| `verta/`, `neutto/mapa.md` | Mapa de cada produto, feito separado |
+| `fluxo-alvo-crm-conteudo.md`, `plataforma-urbiverso.md`, `comparativo-verta-neutto-nosso.md`, `DIARIO.md` | Análise, limites da plataforma, comparação (sem o Neutto ainda) e registro do estudo |
+| (a criar) junção | Entra, sai, fica para depois, quando o dono mandar |
 
 Fluxo: extensão mapeia (texto) → script fotografa (PNG e dados) → commit → sessão Code consolida.
 Regras: só a sua conta, só leitura, dados pessoais mascarados, funcionalidade e fluxo (não marca, texto de marketing nem código).

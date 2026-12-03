@@ -1,6 +1,15 @@
 {
-  "base": "https://neutto.com.br",
+  "base": "https://app.neutto.com.br",
   "telas": [
-    { "id": "N-01", "nome": "Funcionalidades Marketplace (público)", "caminho": "/funcionalidades/marketplace" }
+    { "id": "N-01", "nome": "Visao geral", "caminho": "/dashboard" },
+    { "id": "N-03", "nome": "Minha conta plano", "caminho": "/conta/plano" },
+    { "id": "N-04", "nome": "Portais", "caminho": "/imoveis/integracoes" },
+    { "id": "N-05", "nome": "Estudio modelos", "caminho": "/estudio/modelos" },
+    { "id": "N-07", "nome": "Estudio marca", "caminho": "/estudio/marca" },
+    { "id": "N-08", "nome": "Propostas", "caminho": "/propostas" },
+    { "id": "N-09", "nome": "Leads", "caminho": "/leads" },
+    { "id": "N-10", "nome": "Negocios funil", "caminho": "/negocios" },
+    { "id": "N-11", "nome": "Negocios encerrados", "caminho": "/negocios?view=encerrados" },
+    { "id": "N-12", "nome": "Negocios agenda", "caminho": "/negocios?view=hoje" }
   ]
 }

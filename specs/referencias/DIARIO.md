@@ -13,7 +13,8 @@
 | Fonte | Conteúdo | Cobertura |
 |---|---|---|
 | Verta, 19 prints (conta em teste, quase vazia) | Início, Leads (lista e novo), Negócios (quadro e abrir), Agenda (horários de visita), Tarefas, Apresentações (lista e nova), Imóveis (cadastrar), Atendente do site (5 abas), Conteúdo do site, Analytics, Verta IA | Telas sem dados. Faltam funil populado, ficha de lead, Captação, Proprietários, Condomínios, Lançamentos, Mercado, editor de apresentação, widget público, celular |
-| Neutto, 1 print da página pública `/funcionalidades/marketplace` | Marketplace de parcerias: oferta de imóvel com divisão de comissão e vitrine | Só marketing. **Nada da área logada do Neutto foi visto.** O domínio `neutto.com.br` não é alcançável da nuvem (rede restrita; o dono recusou liberá-lo). **Combinado (02/12): o dono manda o material do Neutto depois, como fez com o Verta; a análise do Neutto só começa então** |
+| Neutto, 1 print da página pública `/funcionalidades/marketplace` | Marketplace de parcerias: oferta de imóvel com divisão de comissão e vitrine | Só marketing. **Nada da área logada do Neutto foi visto.** O domínio `neutto.com.br` não é alcançável da nuvem (rede restrita; o dono recusou liberá-lo). **Atualização 03/12:** o dono mandou 13 prints da área logada (conta de teste): ver linha abaixo |
+| Neutto, 13 prints da área logada (03/12/2026) | Visão Geral (topo e base), Minha conta › Plano, Portais, Estúdio (Modelos com visual ligado e desligado, Marca), Propostas com o conector de agente, Leads, Negócios (Funil, Encerrados, Agenda) | Conta de teste quase vazia. Faltam Imóveis, Condomínios, Clientes, Marketplace ("Em breve"), Meu Site, Métricas, Estúdio Agenda e Acervo, fluxo de ativar portal, abas da conta, celular. Mapa: `neutto/mapa.md` |
 
 ## Decisões do dono
 **02/12/2026, respostas às seis perguntas do `fluxo-alvo-crm-conteudo.md`:**
@@ -30,17 +31,18 @@
 
 ## Em aberto
 1. **Resposta 2, confirmar:** a pergunta era sobre marcar visita pela página pública com confirmação do corretor. A resposta fala em "mapear" e "indicador". Quero confirmar: (a) a marcação de visita pela página entra? (b) medir visitas e cliques da Página é o indicador a que você se refere?
-2. **Neutto:** aguardando o material do dono (prints, descrições, PDF). Só então preencher a coluna [N] do comparativo.
+2. **Neutto:** mapa separado pronto (`neutto/mapa.md`). **A junção com o Verta e o nosso app (entra, sai, fica para depois) foi adiada por ordem do dono**; o `comparativo-verta-neutto-nosso.md` ainda não foi atualizado com a coluna [N] de propósito.
 3. **Marketplace de parcerias:** a spec já o prevê como **fase 5 (Rede)**; o Neutto o põe no centro. Decidir se algo da versão simples do Neutto sobe de fase (ver comparativo, linha "Parcerias").
 4. **WhatsApp:** a spec registra P-31 e P-32 como não existentes no SDK 100. O SDK instalado agora é o 108 e não achei nos docs dele a verificação GET da Meta. **A confirmar** com o time da plataforma antes de qualquer plano.
 
 ## Log de sessões
 | Data | O que foi feito | Arquivos |
 |---|---|---|
+| 03/12/2026 | Documento específico do Neutto a partir de 13 prints (separado do Verta, sem junção) | `neutto/mapa.md`, `neutto/telas.json`, este diário |
 | 02/12/2026 | Kit de mapeamento (prompt da extensão, modelo, roteiro, script de captura); fluxo-alvo a partir dos 19 prints do Verta; respostas do dono; análise da plataforma e comparativo | `README.md`, `prompt-extensao-chrome.md`, `roteiro-captura.md`, `scripts/`, `_modelo/`, `fluxo-alvo-crm-conteudo.md`, `plataforma-urbiverso.md`, `comparativo-verta-neutto-nosso.md`, este diário |
 
 ## Próximos passos sugeridos
-1. Dono confirma "Em aberto" 1 e manda o material do Neutto quando puder.
+1. Dono confirma "Em aberto" 1 (visita pela página e medição).
 2. Mapear o que faltou do Verta (funil populado, ficha de lead, editor de apresentação, widget público, celular).
 3. Desenhar, só em papel, a **versão enxuta do Atendente IA no site** (conversa, regras, limites de custo) e a **medição da Página**.
 4. Quando o dono mandar: proposta de PR do Estado da Arte com o que estiver firme.
