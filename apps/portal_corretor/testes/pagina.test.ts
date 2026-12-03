@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { rotas, rotasPublicas, webhooks, reagir } from '../backend/rotas';
 import { createHash } from 'node:crypto';
 import { hashDaOrigem, limparLimites } from '../backend/publico';
-import { blocosPadrao, imovelPublico, sugerirEndereco, validarLead, validarPagina } from '../comum/pagina';
+import { AVISO_PRIVACIDADE, avisoPrivacidade, blocosPadrao, imovelPublico, ROTULO_BLOCO, sugerirEndereco, TEMAS_VISUAIS, validarLead, validarPagina, VERSAO_AVISO_PRIVACIDADE } from '../comum/pagina';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 const UNICOS = { contatos: ['telefone'], imoveis: ['codigo'], visitas: ['atividade_id'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'], vitrine_publica: ['tipo+chave'], paginas_corretor: ['chave'] };
@@ -602,4 +602,74 @@ test('formulário: ip_hash é HMAC com o segredo do parâmetro, e o limite por m
     await chamarWebhook('formulario_lead', 100, corpo, ip, sem);
     assert.equal((await chamarWebhook('formulario_lead', 100, corpo, ip, sem)).status, 429);
   }
+});
+
+test('#290: os quatro temas, o tema gravado quando não vem, whatsapp_fixo e o aviso de privacidade', () => {
+  assert.deepEqual(TEMAS_VISUAIS.map((t) => t.id), ['classico', 'moderno', 'minimalista', 'vitrine']);
+  const base = { endereco: 'bom-nome', nome_exibicao: 'x', blocos: blocosPadrao() };
+  for (const t of TEMAS_VISUAIS) {
+    const v = validarPagina({ ...base, tema_visual: t.id });
+    assert.ok(v.ok && v.dados.tema_visual === t.id, `aceita ${t.id}`);
+  }
+  const ruim = validarPagina({ ...base, tema_visual: 'azul' });
+  assert.deepEqual(ruim, { ok: false, erros: ['Escolha um dos temas da lista.'] });
+  const semTema = validarPagina(base, 'minimalista');
+  assert.ok(semTema.ok && semTema.dados.tema_visual === 'minimalista', 'sem tema_visual, fica o gravado');
+  const novo = validarPagina(base);
+  assert.ok(novo.ok && novo.dados.tema_visual === 'classico', 'página nova: Clássico');
+  // whatsapp_fixo: padrão ligado; só `false` desliga.
+  const contato = (c: Record<string, unknown>) => {
+    const v = validarPagina({ ...base, blocos: [{ tipo: 'contato', ...c }] });
+    assert.ok(v.ok);
+    return v.ok ? v.dados.blocos.find((b) => b.tipo === 'contato')! : null;
+  };
+  assert.equal(contato({})!.whatsapp_fixo, true);
+  assert.equal(contato({ whatsapp_fixo: 'nao' })!.whatsapp_fixo, true);
+  assert.equal(contato({ whatsapp_fixo: false })!.whatsapp_fixo, false);
+  assert.equal(blocosPadrao().find((b) => b.tipo === 'contato')!.whatsapp_fixo, true);
+  assert.equal(ROTULO_BLOCO.contato, 'Cartão do corretor');
+  assert.equal(VERSAO_AVISO_PRIVACIDADE, 'privacidade-v1');
+  const aviso = avisoPrivacidade('Rafael Gualberto');
+  assert.ok(!aviso.includes('{nome}'));
+  assert.equal(aviso.split('Rafael Gualberto').length - 1, 2, 'o nome entra nos dois lugares');
+  assert.match(AVISO_PRIVACIDADE, /não usa cookies de publicidade/);
+  assert.doesNotMatch(aviso, /CRECI/, 'o aviso não cita CRECI (D-93)');
+});
+
+test('#290: PUT /pagina grava o tema; GET devolve tema e temas; a vitrine no ar leva só o tema a mais', async () => {
+  const banco = new BancoFalso(UNICOS);
+  let antes: string[] = [];
+  await comServidor(rotas, A, banco, shell, async (chamar) => {
+    await imovelAnunciado(chamar, 'Apto do tema', '61911110290');
+    const inicial = (await chamar('GET', '/pagina')).corpo;
+    assert.equal(inicial.pagina.tema_visual, 'classico');
+    assert.deepEqual(inicial.temas.map((t: any) => t.id), ['classico', 'moderno', 'minimalista', 'vitrine']);
+    assert.deepEqual(Object.keys(inicial.temas[0]).sort(), ['descricao', 'id', 'rotulo']);
+    const { tema_visual: _t, ...semTema } = inicial.pagina;
+    assert.equal((await chamar('PUT', '/pagina', { ...semTema, endereco: 'tema-corretor', nome_exibicao: 'Tema' })).status, 200);
+    assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
+    antes = Object.keys(banco.linhas('vitrine_publica').find((l) => l.tipo === 'pagina')!.dados).sort();
+    const atual = (await chamar('GET', '/pagina')).corpo.pagina;
+    const ruim = await chamar('PUT', '/pagina', { ...atual, tema_visual: 'azul' });
+    assert.equal(ruim.status, 422);
+    assert.equal(ruim.corpo.codigo, 'DADOS_INVALIDOS');
+    assert.deepEqual(ruim.corpo.detalhes, ['Escolha um dos temas da lista.']);
+    const r = await chamar('PUT', '/pagina', { ...atual, tema_visual: 'moderno' });
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.equal(r.corpo.pagina.tema_visual, 'moderno');
+    assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'moderno');
+    // Sem tema no corpo, o gravado fica.
+    const { tema_visual: _m, ...semTema2 } = r.corpo.pagina;
+    assert.equal((await chamar('PUT', '/pagina', semTema2)).corpo.pagina.tema_visual, 'moderno');
+    assert.equal((await chamar('GET', '/pagina/previa')).corpo.pagina.tema_visual, 'moderno');
+  });
+  assert.equal(banco.linhas('paginas_corretor')[0].tema_visual, 'moderno');
+  const dados = banco.linhas('vitrine_publica').find((l) => l.tipo === 'pagina')!.dados;
+  assert.equal(dados.tema_visual, 'moderno');
+  assert.deepEqual(Object.keys(dados).sort(), antes, 'a vitrine não ganha outro campo além do tema');
+  assert.ok(antes.includes('tema_visual'));
+  assert.deepEqual(antes.filter((k) => k !== 'tema_visual'), ['blocos', 'cor', 'creci', 'endereco', 'foto', 'nome', 'telefone', 'url_clique', 'url_formulario']);
+  await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', '/vitrine/pagina?c=tema-corretor')).corpo.pagina.tema_visual, 'moderno');
+  });
 });

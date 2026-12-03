@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.67",
+  "versao": "0.1.68",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.1",
@@ -2006,7 +2006,7 @@
     },
     "pagina_ler": {
       "rota": "GET /pagina",
-      "descricao": "Mostra a página pública do corretor como está salva; sem página gravada, devolve a sugestão inicial (com salva: false). É a visão que alimenta o editor. Só leitura.",
+      "descricao": "Mostra a página pública do corretor como está salva, com o tema visual escolhido (tema_visual) e a lista dos quatro temas prontos (temas); sem página gravada, devolve a sugestão inicial (com salva: false). É a visão que alimenta o editor. Só leitura.",
       "campos": {}
     },
     "envios_listar": {
@@ -2121,7 +2121,7 @@
     "pagina_gravar": {
       "rota": "PUT /pagina",
       "classe": "auxiliar_de_tela",
-      "motivo": "Editor da Página: grava textos, endereço e blocos; a edição fica na tela."
+      "motivo": "Editor da Página: grava textos, endereço, blocos e o tema visual; a edição fica na tela."
     },
     "pagina_publicar": {
       "rota": "POST /pagina/publicar",

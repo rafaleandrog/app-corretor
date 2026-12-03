@@ -147,3 +147,27 @@ test('quem atende várias contas só enxerga e só mexe na conta ativa', async (
     assert.equal(r.corpo.codigo, 'CONTA_NAO_INFORMADA');
   });
 });
+
+test('#290: o corretor da conta B não lê nem muda o tema da página da conta A', async () => {
+  const banco = new BancoFalso({ ...UNICOS, paginas_corretor: ['chave'], vitrine_publica: ['tipo+chave'] });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const inicial = (await chamar('GET', '/pagina')).corpo;
+    const r = await chamar('PUT', '/pagina', { ...inicial.pagina, endereco: 'pagina-da-a', nome_exibicao: 'A', tema_visual: 'moderno' });
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  });
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    // A página de A não aparece para B: B vê só a sugestão da própria conta, no tema padrão.
+    const v = (await chamar('GET', '/pagina')).corpo;
+    assert.equal(v.salva, false);
+    assert.equal(v.pagina.tema_visual, 'classico');
+    assert.notEqual(v.pagina.endereco, 'pagina-da-a');
+    // Gravar em B cria a página de B; a de A não muda.
+    assert.equal((await chamar('PUT', '/pagina', { ...v.pagina, endereco: 'pagina-da-b', nome_exibicao: 'B', tema_visual: 'vitrine' })).status, 200);
+    assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'vitrine');
+  });
+  const paginas = banco.linhas('paginas_corretor');
+  assert.deepEqual(paginas.map((p) => [p.conta_id, p.endereco, p.tema_visual]).sort(), [[100, 'pagina-da-a', 'moderno'], [200, 'pagina-da-b', 'vitrine']]);
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'moderno');
+  });
+});

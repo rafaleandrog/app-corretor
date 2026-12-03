@@ -31,9 +31,10 @@ A tela fica no desenho em colunas (no celular, uma por vez, com as abas Blocos �
   prévia, e um aviso lembra de ligar a caixa. Antes de salvar a primeira mudança, a prévia mostra a
   sugestão de página.
 - **À direita:** os **ajustes do bloco selecionado**, com os campos dele na própria coluna (título,
-  texto, bairros, WhatsApp e Instagram, ou a escolha dos imóveis em destaque, até 6) e **Salvar
-  bloco** (ou **Descartar**); a **Marca**, com a sua foto e o atalho **Editar em Ajustes › Conta e
-  marca** (a cor e a foto vêm de lá); **Últimos 30 dias**, um número embaixo do outro: os
+  texto, bairros, o cartão do corretor, ou a escolha dos imóveis em destaque, até 6) e **Salvar
+  bloco** (ou **Descartar**); a **Aparência**, com os quatro temas da página (ver abaixo), a cor da
+  marca, a sua foto e o atalho **Editar em Ajustes › Conta e marca** (a cor e a foto vêm de lá);
+  **Últimos 30 dias**, um número embaixo do outro: os
   **contatos pelo formulário** da página e as **visitas à página**, que ainda não são medidas e
   aparecem como "—"; e, com a página no ar, **Copiar link** e, em **Mais**, Abrir minha página,
   Atualizar agora e Tirar do ar.
@@ -64,7 +65,7 @@ diz que ela pode estar desatualizada.
 | Sobre mim | Um texto mais longo |
 | Bairros que atendo | Uma lista de bairros ou regiões |
 | Formulário de contato | Nome, telefone, e-mail, mensagem e a autorização de contato |
-| WhatsApp e Instagram | Liga ou desliga o botão do WhatsApp da capa e informa o Instagram, que aparece no fim da página. Com o bloco oculto, o botão do WhatsApp sai da capa e das fichas, e o Instagram não aparece |
+| Cartão do corretor (antes "WhatsApp e Instagram") | O cartão com a sua foto (ou as iniciais), o nome, "Corretor(a) de imóveis" com o CRECI só se houver, e os botões **WhatsApp**, **Instagram** e **Enviar mensagem** (este só com o Formulário de contato ligado; leva até ele). Nos ajustes do bloco: ligar ou desligar o botão do WhatsApp (também o da capa), o Instagram e a caixa **Botão fixo de WhatsApp na página**, que já fica gravada e passa a valer numa versão seguinte. Com o bloco oculto, o cartão some e o botão do WhatsApp sai da capa e das fichas |
 
 - **Refazer a página com IA** sugere a apresentação e o "sobre mim" a partir do que o corretor contar e
   das regiões dos imóveis. A IA não inventa prêmios, anos de experiência nem números. O corretor
@@ -85,9 +86,9 @@ funcionar.
 
 **Como a página aparece para o visitante** (celular primeiro):
 
-- **Capa** compacta: a foto (ou as iniciais), o nome, a linha "Corretor de imóveis · CRECI …" e o
-  botão **Falar no WhatsApp**. A apresentação vem logo abaixo, como primeiro bloco; o Instagram, no
-  fim da página.
+- **Capa:** a foto (ou as iniciais), o nome, a linha "Corretor de imóveis · CRECI …" e o
+  botão **Falar no WhatsApp**, no desenho do tema escolhido (ver **Aparência**). A apresentação vem
+  logo abaixo, como primeiro bloco; o cartão do corretor, onde estiver o bloco dele.
 - **Cartões dos imóveis:** foto baixa, o título, a linha de dados ("320 m² · 4 qts · 3 vagas") e,
   na mesma linha, o preço à esquerda e **Quero saber mais** à direita, que abre o seu WhatsApp
   citando o imóvel (sem WhatsApp, abre a ficha). No celular cabem dois imóveis na primeira tela. No
@@ -95,7 +96,38 @@ funcionar.
 - O imóvel em destaque não se repete em "Imóveis à venda", que mostra só os outros (e some quando
   todos estão em destaque).
 
-O CRECI é opcional: a página publica sem ele, e a apresentação só mostra o CRECI se ele existir.
+### Aparência: os quatro temas
+
+Em **Aparência** (coluna da direita) você escolhe um de quatro temas prontos, cada um com uma
+miniatura; o que está em uso fica marcado e com a etiqueta **Em uso**. Escolher muda a prévia na
+hora e já grava, como mostrar ou mover um bloco; com a página no ar, ela passa a abrir no tema novo.
+O tema muda só a capa e o cartão dos imóveis; a cor é sempre a da sua marca:
+
+| Tema | Capa | Cartão do imóvel |
+|---|---|---|
+| **Clássico** (o de sempre) | Na cor da marca, com a foto redonda ao centro | Foto, título, dados, preço e **Quero saber mais** |
+| **Moderno** | A sua foto grande ocupa a capa, com o nome sobre ela (sem foto, a cor da marca); **Falar no WhatsApp** largo, logo abaixo | Cantos arredondados, sombra e o preço num selo sobre a foto |
+| **Minimalista** | Fundo branco com um filete da cor no alto, foto pequena ao lado do nome grande e o WhatsApp só com contorno | Cantos retos e foto quadrada |
+| **Vitrine** | Uma faixa compacta com foto, nome e WhatsApp | Em linha, com a foto pequena à esquerda, para caber mais imóveis na tela. A busca de imóveis logo abaixo da capa chega numa versão seguinte |
+
+Página que já existia fica no Clássico. O tema é uma escolha da lista: a página não aceita cor,
+fonte nem código próprios.
+
+### Rodapé e aviso de privacidade
+
+Toda página, e toda ficha de imóvel, termina com o rodapé "© {ano} {seu nome} · CRECI …" (o CRECI
+só se houver) e o botão **Aviso de privacidade**, que abre e fecha este texto, com o seu nome:
+
+> **Aviso de privacidade.** Os dados que você envia pelo formulário desta página (nome, telefone,
+> e-mail e mensagem) vão só para {nome}, corretor(a) de imóveis, para responder ao seu pedido. Eles
+> não são vendidos nem repassados a terceiros. Para corrigir ou apagar seus dados, fale com {nome}
+> pelo WhatsApp ou pelo formulário. Esta página não usa cookies de publicidade.
+
+Páginas que já estavam no ar passam a mostrar o cartão do corretor e o rodapé assim que esta versão
+do app entra na instância, sem republicar (o bloco do WhatsApp e Instagram já vinha ligado).
+
+O CRECI é opcional: a página publica sem ele, e a capa, o cartão do corretor e o rodapé só mostram
+o CRECI se ele existir (sem ele, nada diz que falta).
 Sem o seu CRECI nesta conta e sem o CRECI jurídico dela, o editor mostra o aviso discreto *"Adicione seu CRECI ao perfil para que ele apareça nos
 anúncios"*, com o atalho **Ajustes › Conta e marca**.
 

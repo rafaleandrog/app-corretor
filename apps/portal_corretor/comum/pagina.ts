@@ -18,6 +18,38 @@ export const TEMAS: Record<string, { rotulo: string; cor: string }> = {
   vinho: { rotulo: 'Vinho', cor: '#7b2333' },
 };
 
+/**
+ * Os quatro temas da página pública (M7, #290): só mudam a capa e o cartão do imóvel. A página continua
+ * sendo dado renderizado pelo app (P-30): o tema é um valor desta lista, nunca CSS ou HTML do corretor.
+ * A cor vem sempre da marca (D-85).
+ */
+export const TEMAS_VISUAIS = [
+  { id: 'classico', rotulo: 'Clássico', descricao: 'Capa na cor da marca e foto redonda ao centro' },
+  { id: 'moderno', rotulo: 'Moderno', descricao: 'Sua foto grande na capa e cartões arredondados' },
+  { id: 'minimalista', rotulo: 'Minimalista', descricao: 'Fundo branco, letras grandes e cor só nos detalhes' },
+  { id: 'vitrine', rotulo: 'Vitrine', descricao: 'Capa compacta e busca de imóveis logo no topo' },
+] as const;
+export type TemaVisual = (typeof TEMAS_VISUAIS)[number]['id'];
+export const TEMA_PADRAO: TemaVisual = 'classico';
+
+/** Tema conhecido ou o padrão: valor ausente ou desconhecido vira Clássico (página antiga, vitrine antiga). */
+export function temaValido(v: unknown): TemaVisual {
+  return TEMAS_VISUAIS.some((t) => t.id === v) ? (v as TemaVisual) : TEMA_PADRAO;
+}
+
+/** Versão do texto do aviso de privacidade do rodapé: muda quando o texto muda. */
+export const VERSAO_AVISO_PRIVACIDADE = 'privacidade-v1';
+/** Aviso de privacidade do rodapé da página pública, com `{nome}` no lugar do nome do corretor. */
+export const AVISO_PRIVACIDADE =
+  'Os dados que você envia pelo formulário desta página (nome, telefone, e-mail e mensagem) vão só para {nome}, corretor(a) de imóveis, para responder ao seu pedido. ' +
+  'Eles não são vendidos nem repassados a terceiros. Para corrigir ou apagar seus dados, fale com {nome} pelo WhatsApp ou pelo formulário. ' +
+  'Esta página não usa cookies de publicidade.';
+
+/** O aviso com o nome do corretor (o título "Aviso de privacidade." vai à parte, em negrito). */
+export function avisoPrivacidade(nome: string): string {
+  return AVISO_PRIVACIDADE.replaceAll('{nome}', nome);
+}
+
 export interface Bloco {
   tipo: TipoBloco;
   ativo: boolean;
@@ -26,6 +58,8 @@ export interface Bloco {
   codigos?: string[];
   lista?: string[];
   whatsapp?: boolean;
+  /** Botão fixo de WhatsApp na página (bloco `contato`); gravado aqui, usado pela #291. */
+  whatsapp_fixo?: boolean;
   instagram?: string | null;
 }
 
@@ -36,7 +70,7 @@ export const ROTULO_BLOCO: Record<TipoBloco, string> = {
   sobre: 'Sobre mim',
   bairros: 'Bairros que atendo',
   formulario: 'Formulário de contato',
-  contato: 'WhatsApp e Instagram',
+  contato: 'Cartão do corretor',
 };
 
 export function blocosPadrao(): Bloco[] {
@@ -47,7 +81,7 @@ export function blocosPadrao(): Bloco[] {
     { tipo: 'sobre', ativo: false, titulo: 'Sobre mim', texto: null },
     { tipo: 'bairros', ativo: false, titulo: 'Onde eu atendo', lista: [] },
     { tipo: 'formulario', ativo: true, titulo: 'Fale comigo' },
-    { tipo: 'contato', ativo: true, whatsapp: true, instagram: null },
+    { tipo: 'contato', ativo: true, whatsapp: true, whatsapp_fixo: true, instagram: null },
   ];
 }
 
@@ -75,11 +109,20 @@ export interface DadosPagina {
   endereco: string;
   nome_exibicao: string;
   blocos: Bloco[];
+  tema_visual: TemaVisual;
 }
 
-/** Página editada pelo corretor. Os blocos chegam na ordem em que aparecem; tipo repetido ou desconhecido é recusado. */
-export function validarPagina(corpo: Record<string, unknown>): Resultado<DadosPagina> {
+/**
+ * Página editada pelo corretor. Os blocos chegam na ordem em que aparecem; tipo repetido ou desconhecido é recusado.
+ * `tema_visual` é opcional: ausente, fica o `temaAtual` (o gravado, que a rota passa); fora da lista, é recusado.
+ */
+export function validarPagina(corpo: Record<string, unknown>, temaAtual: unknown = TEMA_PADRAO): Resultado<DadosPagina> {
   const erros: string[] = [];
+  let tema_visual = temaValido(temaAtual);
+  if (corpo.tema_visual !== undefined) {
+    if (TEMAS_VISUAIS.some((t) => t.id === corpo.tema_visual)) tema_visual = corpo.tema_visual as TemaVisual;
+    else erros.push('Escolha um dos temas da lista.');
+  }
   const endereco = typeof corpo.endereco === 'string' ? corpo.endereco.trim().toLowerCase() : '';
   if (!FORMATO_ENDERECO.test(endereco)) erros.push('Endereço: de 3 a 40 letras minúsculas, números ou hífen, sem começar nem terminar com hífen.');
   // A cor deixou de ser da página (D-85): `tema` que ainda chegue é ignorado; a coluna fica no schema.
@@ -108,6 +151,7 @@ export function validarPagina(corpo: Record<string, unknown>): Resultado<DadosPa
     }
     if (tipo === 'contato') {
       bloco.whatsapp = bruto.whatsapp !== false;
+      bloco.whatsapp_fixo = bruto.whatsapp_fixo !== false;
       const ig = typeof bruto.instagram === 'string' ? bruto.instagram.trim().replace(/^@/, '') : '';
       if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) erros.push('Instagram: use só o nome de usuário, sem o endereço.');
       bloco.instagram = ig || null;
@@ -117,7 +161,7 @@ export function validarPagina(corpo: Record<string, unknown>): Resultado<DadosPa
   // Bloco que faltou entra desligado, no fim: a página sempre tem os sete.
   for (const p of blocosPadrao()) if (!vistos.has(p.tipo)) blocos.push({ ...p, ativo: false });
   if (erros.length) return { ok: false, erros };
-  return { ok: true, dados: { endereco, nome_exibicao: nome!, blocos } };
+  return { ok: true, dados: { endereco, nome_exibicao: nome!, blocos, tema_visual } };
 }
 
 export interface FotoPublica {

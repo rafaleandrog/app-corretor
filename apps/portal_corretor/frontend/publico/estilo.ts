@@ -23,6 +23,8 @@ export const estiloPublico = css`
     --erro-fundo: color-mix(in srgb, firebrick 5%, snow);
     --erro-texto: color-mix(in srgb, lightgray 15%, maroon);
     --veu: color-mix(in srgb, black 92%, transparent);
+    --rodape: color-mix(in srgb, whitesmoke 70%, beige);
+    --sombra: color-mix(in srgb, darkslategray 12%, transparent);
     display: block;
     min-height: 100vh;
     background: var(--fundo);
@@ -79,5 +81,59 @@ export const estiloPublico = css`
   @media (min-width: 720px) {
     header.topo h1 { font-size: 2rem; }
     .galeria img { flex-basis: 70%; }
+  }
+`;
+
+// Os quatro temas da página (#290, M6b a M6e): cada um muda só a capa e o cartão do imóvel, por cima do
+// Clássico (o visual de antes, em `pagina-publica.ts`). Cor fixa e a `--acento` da marca, sem token de
+// tema (paginas-publicas.md). O tema é atributo do hospedeiro, posto pelo componente a partir de um valor
+// fechado da lista (P-30): nenhum CSS vem do corretor.
+export const estiloTemas = css`
+  /* Moderno (M6c): a foto grande ocupa a capa, o nome sobre ela e o WhatsApp abaixo, largo; cartões
+     arredondados, sem borda, com sombra e o preço num selo sobre a foto. */
+  :host([tema="moderno"]) header.topo { padding: 0; text-align: left; background: color-mix(in srgb, var(--acento) 75%, black); }
+  :host([tema="moderno"]) .capa-foto { position: relative; height: 280px; overflow: hidden; }
+  :host([tema="moderno"]) .capa-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  :host([tema="moderno"]) .capa-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, black 70%, transparent) 100%); }
+  :host([tema="moderno"]) .capa-texto { position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 1; }
+  :host([tema="moderno"]) header.topo h1 { font-size: 26px; line-height: 31px; margin: 0; }
+  :host([tema="moderno"]) header.topo p.linha { font-size: 14px; margin-top: 4px; opacity: 1; }
+  :host([tema="moderno"]) .capa-acao { max-width: 960px; margin: 0 auto; padding: 16px 16px 0; }
+  :host([tema="moderno"]) .capa-acao .botao { display: flex; min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+  :host([tema="moderno"]) .cartao { border: 0; border-radius: 16px; box-shadow: 0 4px 16px var(--sombra); }
+  :host([tema="moderno"]) .cartao .selo-preco { display: inline-block; position: absolute; left: 12px; bottom: 12px; background: var(--papel); color: var(--acento); font-size: 15px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+  :host([tema="moderno"]) .cartao .corpo { padding: 14px 16px 0; }
+
+  /* Minimalista (M6d): fundo branco, um filete da cor no alto, foto pequena ao lado do nome grande e o
+     WhatsApp só com contorno; cartões de cantos retos e foto quadrada. */
+  :host([tema="minimalista"]) { --fundo: white; }
+  :host([tema="minimalista"]) header.topo { background: var(--papel); color: var(--texto); border-top: 4px solid var(--acento); padding: 24px 16px 20px; text-align: left; }
+  :host([tema="minimalista"]) header.topo .quem { display: flex; gap: 14px; align-items: center; }
+  :host([tema="minimalista"]) header.topo .foto-corretor, :host([tema="minimalista"]) header.topo .iniciais { width: 48px; height: 48px; margin: 0; flex: none; border: 0; }
+  :host([tema="minimalista"]) header.topo .iniciais { background: color-mix(in srgb, var(--acento) 10%, white); font-size: 17px; }
+  :host([tema="minimalista"]) header.topo h1 { font-size: 28px; line-height: 32px; margin: 0; }
+  :host([tema="minimalista"]) header.topo p.linha { color: var(--suave); opacity: 1; margin-top: 2px; }
+  :host([tema="minimalista"]) header.topo .acoes { justify-content: flex-start; margin-top: 16px; }
+  :host([tema="minimalista"]) header.topo a.botao.contorno { color: var(--acento); }
+  :host([tema="minimalista"]) .cartao { border-radius: 4px; }
+  :host([tema="minimalista"]) .cartao img, :host([tema="minimalista"]) .cartao .sem-foto { height: auto; aspect-ratio: 1 / 1; }
+
+  /* Vitrine (M6e): capa numa faixa de 64 px (foto, nome e WhatsApp) e cartões em linha, com a foto
+     pequena à esquerda, para caber mais imóveis na tela. A busca (#291) entra logo abaixo da capa. */
+  :host([tema="vitrine"]) header.topo { padding: 0 16px; text-align: left; }
+  :host([tema="vitrine"]) header.topo .conteudo { display: flex; align-items: center; gap: 10px; min-height: 64px; }
+  :host([tema="vitrine"]) header.topo .foto-corretor, :host([tema="vitrine"]) header.topo .iniciais { width: 36px; height: 36px; margin: 0; flex: none; border: 0; font-size: 13px; }
+  :host([tema="vitrine"]) header.topo h1 { flex: 1; min-width: 0; margin: 0; font-size: 16px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :host([tema="vitrine"]) header.topo .botao { min-height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 700; flex: none; }
+  :host([tema="vitrine"]) .grade { grid-template-columns: 1fr; }
+  :host([tema="vitrine"]) .cartao .ver { display: flex; gap: 12px; align-items: flex-start; padding: 10px 10px 0; }
+  :host([tema="vitrine"]) .cartao .foto { flex: none; width: 120px; }
+  :host([tema="vitrine"]) .cartao img, :host([tema="vitrine"]) .cartao .sem-foto { width: 120px; height: 90px; border-radius: 8px; }
+  :host([tema="vitrine"]) .cartao .corpo { flex: 1; min-width: 0; padding: 0; }
+  @media (min-width: 720px) {
+    :host([tema="vitrine"]) .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :host([tema="moderno"]) header.topo h1 { font-size: 32px; line-height: 38px; }
+    :host([tema="minimalista"]) header.topo h1 { font-size: 32px; line-height: 38px; }
+    :host([tema="vitrine"]) header.topo h1 { font-size: 16px; line-height: 20px; }
   }
 `;

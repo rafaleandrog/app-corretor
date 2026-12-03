@@ -1583,6 +1583,18 @@
             "vinho"
           ]
         },
+        "tema_visual": {
+          "tipo": "texto",
+          "limite": 20,
+          "obrigatorio": true,
+          "padrao": "classico",
+          "opcoes": [
+            "classico",
+            "moderno",
+            "minimalista",
+            "vitrine"
+          ]
+        },
         "blocos": {
           "tipo": "json",
           "obrigatorio": true

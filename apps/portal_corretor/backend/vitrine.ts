@@ -2,7 +2,7 @@ import '@urbiverso/sdk/express';
 import type { Request } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import { autorizacaoVigente, listaDeCaracteristicas, SITUACOES_ANUNCIADAS, type Autorizacao } from '../comum/imoveis';
-import { imovelPublico, type Bloco } from '../comum/pagina';
+import { imovelPublico, temaValido, type Bloco } from '../comum/pagina';
 import { primeiro } from './acesso';
 import { aplicarMarcaNaVitrine, atualizarSelecoesDoImovel, marcaPublica } from './portal';
 
@@ -123,6 +123,8 @@ export async function conteudoPagina(req: Request, pagina: Linha) {
     telefone: eu?.telefone ?? null,
     // A cor da marca (Ajustes › Marca, D-85); a página não tem mais cor própria.
     cor: marca.cor,
+    // Um dos quatro temas prontos (M7, #290): valor fechado da lista, nunca CSS do corretor (P-30).
+    tema_visual: temaValido(pagina.tema_visual),
     // A foto do corretor (Ajustes › Marca) para a capa (M6); a rota pública troca por uma URL assinada.
     foto: marca.foto,
     blocos: (pagina.blocos as Bloco[]).filter((b) => b.ativo),
