@@ -57,3 +57,11 @@ O app já declara **36 ferramentas MCP**, mas o corretor, como usuário **extern
 2. Mapear o que faltou do Verta (funil populado, ficha de lead, editor de apresentação, widget público, celular).
 3. Desenhar, só em papel, a **versão enxuta do Atendente IA no site** (conversa, regras, limites de custo) e a **medição da Página**.
 4. Quando o dono mandar: proposta de PR do Estado da Arte com o que estiver firme.
+
+## 03/12/2026 · rodada 3 (respostas do dono)
+- Menu de 6 itens: aprovado. Campo de comissão: aceito; nome novo proposto **"Comissão prevista"**. Estúdio: simplificar. Portais na Onda 3: sim. Spike do Atendente IA: sim.
+- **Decisão:** manter a lógica do app com **interface agêntica desde o começo**. Mensageiro e Negociador são exemplos de "Agentes": habilidades e contexto próprios, do corretor ou da plataforma, atuando com clientes, proprietários e outros. Anula o "congelar Negociador/Mensageiro" da proposta v2 e da issue B2 (a revisar).
+- Dúvida do dono sobre token de usuário externo: respondida no chat (externo não emite o próprio; "pedir ao shell" = pedir à equipe da plataforma).
+- Novos estudos: `fabianoculler/analise.md` (landing), `meta-instagram-minimo.md`.
+- Pendente: confirmar o que o dono quis dizer em "resposta 2" (visita agendada pela página, medir visitas, ou ambos).
+- Nada gravado no Estado da Arte real nem no GitHub.

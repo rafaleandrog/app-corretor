@@ -16,3 +16,4 @@ Insumo para o comparativo e para propor mudanças ao Estado da Arte. **Não é s
 
 Fluxo: extensão mapeia (texto) → script fotografa (PNG e dados) → commit → sessão Code consolida.
 Regras: só a sua conta, só leitura, dados pessoais mascarados, funcionalidade e fluxo (não marca, texto de marketing nem código).
+- `fabianoculler/analise.md` e `meta-instagram-minimo.md` (rodada 3)
