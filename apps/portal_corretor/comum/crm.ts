@@ -78,7 +78,10 @@ export interface Etapa {
   probabilidade: number;
   /**
    * "Conta como" (#281): o marco que liga a etapa às taxas, ao playbook e ao estado do lead. No PUT,
-   * ausente mantém o da etapa (a nova ganha `MARCO_ETAPA_NOVA`); `null` tira.
+   * ausente mantém o da etapa (a nova de compra ganha `MARCO_ETAPA_NOVA`); `null` ou vazio grava `null`
+   * (backend/crm.ts). Gravar `null` só deixa a etapa sem marco próprio: as leituras (`etapasPorId`, `estadoDaEtapa`,
+   * `marcoDe`) completam com `MARCO_PADRAO[nome]`, então etapa com nome da semente ("Novo", "Visita", "Proposta"...)
+   * continua contando pelo nome; só a de nome livre fica de fora das taxas e do playbook.
    */
   marco?: string | null;
 }
@@ -339,7 +342,8 @@ export function validarEtapas(pipeline: Pipeline, lista: unknown): Resultado<(Et
     const bruto = typeof e.id === 'number' ? e.id : typeof e.id === 'string' && /^\d+$/.test(e.id) ? Number(e.id) : NaN;
     const id = veio && Number.isInteger(bruto) && bruto > 0 ? bruto : undefined;
     if (veio && id === undefined) erros.push(`Etapa "${nome}": identificador inválido.`);
-    // "Conta como" (#281): ausente mantém; vazio tira; fora da lista de marcos é recusado. Etapa final não tem marco.
+    // "Conta como" (#281): ausente mantém; `null` ou vazio grava `null` (etapa com nome da semente segue contando
+    // pelo nome, via `MARCO_PADRAO` nas leituras); fora da lista de marcos é recusado. Etapa final grava `null`.
     let marco: string | null | undefined;
     if (e.marco === undefined) marco = undefined;
     else if (e.marco === null || e.marco === '') marco = null;

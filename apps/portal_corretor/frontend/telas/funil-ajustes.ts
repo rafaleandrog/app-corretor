@@ -59,6 +59,8 @@ export class PcTelaFunilAjustes extends LitElement {
   @state() private rascunho: Record<string, Etapa[]> = {};
   @state() private salvando: string | null = null;
   @state() private falha: string | null = null;
+  /** O texto da API quando o PUT de um funil é recusado, por funil; some ao editar aquele funil ou salvar com sucesso. */
+  @state() private recusas: Record<string, string> = {};
   /**
    * A conta em que a tela nasceu (a troca de conta a recria). Toda continuação passa por `vida.esperar`:
    * trocada a conta com o formulário aberto ou o PUT em voo, o rascunho de A não vai para B, nem há aviso.
@@ -84,6 +86,13 @@ export class PcTelaFunilAjustes extends LitElement {
 
   private alterar(pipeline: string, lista: Etapa[]) {
     this.rascunho = { ...this.rascunho, [pipeline]: lista };
+    this.limparRecusa(pipeline);
+  }
+
+  private limparRecusa(pipeline: string) {
+    if (!(pipeline in this.recusas)) return;
+    const { [pipeline]: _tirada, ...resto } = this.recusas;
+    this.recusas = resto;
   }
 
   private mover(pipeline: string, i: number, delta: number) {
@@ -102,7 +111,10 @@ export class PcTelaFunilAjustes extends LitElement {
       v = await this.vida.esperar(urbiVerso.formulario({
         titulo: atual ? 'Editar etapa' : 'Nova etapa',
         campos: [
-          { nome: 'nome', tipo: 'texto', rotulo: 'Nome', obrigatorio: true, valor: atual?.nome ?? '' },
+          // Etapa final (ganho/perdido) mantém o nome: só a chance muda.
+          ...(atual && atual.tipo !== 'aberta'
+            ? []
+            : [{ nome: 'nome', tipo: 'texto' as const, rotulo: 'Nome', obrigatorio: true, valor: atual?.nome ?? '' }]),
           // Etapa nova é sempre em andamento; Ganho e Perdido são fixos e ficam no fim (P20).
           ...(atual && atual.tipo !== 'aberta'
             ? []
@@ -118,7 +130,7 @@ export class PcTelaFunilAjustes extends LitElement {
     if (!v) return;
     const tipo: Etapa['tipo'] = atual?.tipo ?? 'aberta';
     const marco = tipo === 'aberta' ? (v.marco ? String(v.marco) : null) : null;
-    const etapa: Etapa = { ...atual, pipeline, nome: String(v.nome), tipo, marco, probabilidade: Number(v.probabilidade ?? 0) / 100 };
+    const etapa: Etapa = { ...atual, pipeline, nome: atual && atual.tipo !== 'aberta' ? atual.nome : String(v.nome), tipo, marco, probabilidade: Number(v.probabilidade ?? 0) / 100 };
     const lista = [...this.rascunho[pipeline]];
     // Etapa nova entra antes das finais (ganho/perdido), que ficam no fim do funil.
     const fim = lista.findIndex((e) => e.tipo !== 'aberta');
@@ -130,6 +142,7 @@ export class PcTelaFunilAjustes extends LitElement {
   private async salvar(pipeline: string) {
     if (!this.vida.vivo()) return;
     this.salvando = pipeline;
+    this.limparRecusa(pipeline);
     try {
       const etapas = this.rascunho[pipeline].map((e) => ({ id: e.id, nome: e.nome, tipo: e.tipo, probabilidade: e.probabilidade, marco: e.tipo === 'aberta' ? marcoDa(e) : null }));
       await this.vida.esperar(enviar('PUT', `/funil/etapas/${pipeline}`, { etapas }));
@@ -137,7 +150,7 @@ export class PcTelaFunilAjustes extends LitElement {
       await this.carregar();
     } catch (e) {
       if (this.vida.encerrado(e)) return;
-      await urbiVerso.alertar({ titulo: 'Não foi possível salvar', mensagem: mensagemDeErro(e), tipo: 'erro' });
+      this.recusas = { ...this.recusas, [pipeline]: mensagemDeErro(e) };
     } finally {
       this.salvando = null;
     }
@@ -204,6 +217,7 @@ export class PcTelaFunilAjustes extends LitElement {
               </urbi-linha>`
             : ''}
           <urbi-prosa papel="dica">Use as setas para mudar a ordem. "Conta como" diz em que ponto do caminho a etapa está.</urbi-prosa>
+          ${this.recusas[p.id] ? html`<urbi-banner variante="erro">${this.recusas[p.id]}</urbi-banner>` : ''}
           <urbi-tabela responsivo="multiline" .colunas=${this.colunas(p.id)} .linhas=${this.rascunho[p.id]}></urbi-tabela>
           <urbi-linha justificar="entre" quebrar>
             <urbi-linha quebrar>
