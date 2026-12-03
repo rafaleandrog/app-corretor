@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
+import { estadoTela } from '../estados.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import type { Gesto } from '../apoio.js';
@@ -279,8 +280,16 @@ export class PcClientesQuadro extends LitElement {
         ? html`<urbi-kanban expandir .listas=${listas} .itens=${itens} .render_item=${(n: Linha) => this.cartao(n)}
             .href_item=${(n: Linha) => this.hrefDo(n)}
             @urbi:kanban-mover=${(e: CustomEvent) => this.mover(e)}></urbi-kanban>`
-        : html`<urbi-estado-vazio expandir icone="fa-solid fa-filter" mensagem=${filtrado ? 'Nenhum negócio com estes filtros' : 'Nenhum negócio neste funil'}
-            submensagem="Abra negócios pela ficha de cada cliente."></urbi-estado-vazio>`}
+        : filtrado
+          ? html`<urbi-estado-vazio expandir icone="fa-solid fa-filter" mensagem="Nenhum negócio com estes filtros"
+              submensagem="Abra negócios pela ficha de cada cliente."></urbi-estado-vazio>`
+          : estadoTela('vazio', {
+              icone: 'fa-solid fa-filter',
+              mensagem: 'Nenhum negócio neste funil',
+              submensagem: 'Cada negócio vira um cartão e anda pelas colunas até o fechamento.',
+              exemplo: ['Coluna Visita · Marina Souza · Apto 2 quartos'],
+              acoes: [{ rotulo: 'Abrir negócio pela ficha de um cliente', icone: 'fa-solid fa-address-book', aoEscolher: () => urbiVerso.navegarSub('/clientes') }],
+            })}
     </urbi-stack>`;
   }
 }

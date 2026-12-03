@@ -191,6 +191,18 @@ crmRotas.get(
   }),
 );
 
+/**
+ * Registra o consentimento confirmado pelo corretor (linha em `consentimentos`, `contatos.consentimento_em` e a linha do
+ * tempo). Usada pela rota própria e pelo cadastro manual de cliente; devolve o `aceito_em`.
+ */
+async function gravarConsentimento(dados: HelperDados, req: Request, contatoId: number, canal: string): Promise<string> {
+  const aceito_em = agora();
+  await dados.criar('consentimentos', { contato_id: contatoId, texto_versao: 'v1', canal, declarado: false, registrado_por_id: eu(req), aceito_em });
+  await dados.atualizar('contatos', contatoId, { consentimento_em: aceito_em });
+  await registrar(dados, req, { tipo: 'consentimento.registrado', alvo_tipo: 'contato', alvo_id: contatoId, contato_id: contatoId, resumo: `Consentimento registrado (${canal})` });
+  return aceito_em;
+}
+
 crmRotas.post(
   '/contatos',
   assincrono(async (req, res) => {
@@ -202,10 +214,19 @@ crmRotas.post(
       const existente = await primeiro(dados, 'contatos', { telefone: v.dados.telefone });
       if (existente) return erro(res, 409, 'DUPLICATA', `Já existe um contato com este telefone: ${existente.nome}.`, [String(existente.id)]);
     }
+    const consentimentoPedido = req.body?.consentimento;
+    if (consentimentoPedido !== undefined && consentimentoPedido !== null && typeof consentimentoPedido !== 'boolean') {
+      return erro(res, 422, 'DADOS_INVALIDOS', 'Confira o contato.', ['O campo consentimento deve ser verdadeiro ou falso.']);
+    }
     const origem_id = await origem(dados, req.body?.origem_canal ?? 'outro', req.body?.origem_campanha);
     let contato;
     try {
-      contato = await dados.criar('contatos', { ...v.dados, responsavel_id: eu(req), origem_id, ultimo_contato_em: agora() });
+      // Contato e consentimento na mesma transação: ou entram os dois, ou nenhum (#283).
+      contato = await dados.transaction(async (trx) => {
+        const criado = await trx.criar('contatos', { ...v.dados, responsavel_id: eu(req), origem_id, ultimo_contato_em: agora() });
+        if (consentimentoPedido === true) await gravarConsentimento(trx, req, Number(criado.id), 'cadastro_manual');
+        return criado;
+      });
     } catch (e) {
       // Outro cadastro com o mesmo telefone entrou entre a conferência e a gravação.
       if (violouUnico(e)) return erro(res, 409, 'DUPLICATA', 'Já existe um contato com este telefone.');
@@ -438,10 +459,7 @@ crmRotas.post(
     const dados = req.dados!;
     if (!cid || !(await dados.buscar('contatos', cid))) return erro(res, 404, 'NAO_ENCONTRADO', 'Contato não encontrado.');
     const canal = typeof req.body?.canal === 'string' && req.body.canal.trim() ? req.body.canal.trim().slice(0, 30) : 'informado_pelo_corretor';
-    const aceito_em = agora();
-    await dados.criar('consentimentos', { contato_id: cid, texto_versao: 'v1', canal, registrado_por_id: eu(req), aceito_em });
-    await dados.atualizar('contatos', cid, { consentimento_em: aceito_em });
-    await registrar(dados, req, { tipo: 'consentimento.registrado', alvo_tipo: 'contato', alvo_id: cid, contato_id: cid, resumo: `Consentimento registrado (${canal})` });
+    const aceito_em = await gravarConsentimento(dados, req, cid, canal);
     res.status(201).json({ consentimento_em: aceito_em });
   }),
 );

@@ -1,0 +1,134 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { TemplateResult } from 'lit';
+import { rotas, reagir } from '../backend/rotas';
+import { estadoTela } from '../frontend/estados';
+import { BancoFalso, comServidor, type Ator } from './apoio';
+
+// #283: estados vazios que ensinam (exemplo marcado, 1 a 3 ações) e consentimento no cadastro manual.
+
+const UNICOS = { contatos: ['telefone'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'], playbook_funil: ['etapa_id+temperatura'], visitas: ['atividade_id'] };
+const A: Ator = { usuario: 1, conta: 100, papeis: ['corretor'] };
+const B: Ator = { usuario: 2, conta: 200, papeis: ['corretor'] };
+const fonte = (f: string) => readFileSync(resolve(process.cwd(), f), 'utf8');
+
+/** Texto de um template do lit, com os aninhados: o que a tela entrega aos primitivos. */
+function achatar(v: unknown): string {
+  if (Array.isArray(v)) return v.map(achatar).join('');
+  if (v && typeof v === 'object' && 'strings' in v) {
+    const t = v as TemplateResult;
+    return t.strings.map((s, i) => s + (i < t.values.length ? achatar(t.values[i]) : '')).join('');
+  }
+  return typeof v === 'string' ? v : '';
+}
+
+test('vazio que ensina: mensagem, selo Exemplo, até 3 ações (a primeira é a principal)', () => {
+  const vazio = estadoTela('vazio', {
+    mensagem: 'Seus clientes aparecem aqui',
+    exemplo: ['Marina Souza · Novo'],
+    acoes: ['A', 'B', 'C', 'D'].map((rotulo) => ({ rotulo, aoEscolher: () => {} })),
+  });
+  const texto = achatar(vazio);
+  assert.match(texto, /Exemplo/);
+  assert.match(texto, /Marina Souza · Novo/);
+  assert.match(texto, /urbi-badge/, 'o selo é o primitivo urbi-badge');
+  assert.equal((texto.match(/<urbi-botao/g) ?? []).length, 3, 'a quarta ação é cortada');
+  assert.match(texto, /<urbi-botao variante=primario/);
+  assert.doesNotMatch(texto, /@click=[^>]*Exemplo/, 'o cartão de exemplo não é clicável');
+  // Sem `exemplo` (vazio por filtro ou busca): nenhum selo. A antiga `acao` continua valendo.
+  const semExemplo = achatar(estadoTela('vazio', { mensagem: 'Nenhum', acao: { rotulo: 'Ir', aoEscolher: () => {} } }));
+  assert.doesNotMatch(semExemplo, /Exemplo/);
+  assert.equal((semExemplo.match(/<urbi-botao/g) ?? []).length, 1);
+});
+
+test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por filtro não traz exemplo', () => {
+  const casos: Array<[string, RegExp[]]> = [
+    ['frontend/telas/inicio.ts', [/Nada urgente agora/, /Responder Marina/, /Cadastrar um cliente/, /Importar planilha/]],
+    ['frontend/telas/agenda.ts', [/Nada marcado para hoje/, /15h visita com João/, /Agendar visita/]],
+    ['frontend/telas/clientes.ts', [/Seus clientes aparecem aqui/, /Marina Souza · Novo · veio pela Página/, /Novo cliente/, /Importar planilha ou contatos/]],
+    ['frontend/telas/clientes-quadro.ts', [/Nenhum negócio neste funil/, /Coluna Visita/, /Abrir negócio pela ficha de um cliente/]],
+    ['frontend/telas/imoveis.ts', [/Cadastre o primeiro imóvel/, /Apto 2 quartos · R\$ 450\.000/, /Novo imóvel \(com fotos\)/]],
+    ['frontend/telas/estudio.ts', [/Nenhuma peça ainda/, /Legenda e arte do apartamento da Rua das Flores/, /Criar peça/]],
+    ['frontend/telas/pagina.ts', [/Sua página ainda não está no ar/, /Capa com seu nome/, /Editar a página/]],
+  ];
+  for (const [arquivo, padroes] of casos) for (const p of padroes) assert.match(fonte(arquivo), p, `${arquivo}: ${p}`);
+  // Vazio por filtro continua sem exemplo.
+  assert.match(fonte('frontend/telas/imoveis.ts'), /mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação\.' \}\)/);
+  assert.match(fonte('frontend/telas/clientes-quadro.ts'), /filtrado\s*\? html`<urbi-estado-vazio[^`]*Nenhum negócio com estes filtros/);
+  assert.match(fonte('frontend/telas/clientes.ts'), /'Nenhum contato com estes filtros\.'/);
+});
+
+test('o exemplo nunca é gravado: o centro vazio de Clientes só lê', () => {
+  const tela = fonte('frontend/telas/clientes.ts');
+  const trecho = tela.slice(tela.indexOf("@customElement('pc-clientes-centro-vazio')"), tela.indexOf("@customElement('pc-tela-clientes')"));
+  assert.match(trecho, /chamarApi\('\/contatos\?por_pagina=1'\)/);
+  assert.doesNotMatch(trecho, /enviar\(|'POST'|'PATCH'|'PUT'|'DELETE'/);
+  assert.match(trecho, /this\.total > 0/, 'com cliente cadastrado, o exemplo não aparece');
+});
+
+test('cadastro manual: aviso de LGPD e caixa desmarcada que não bloqueia; importação avisa uma vez', () => {
+  const tela = fonte('frontend/telas/clientes.ts');
+  assert.match(tela, /Cadastre só quem já falou com você ou pediu contato\. Registrar a autorização do cliente protege você \(LGPD\)\./);
+  assert.match(tela, /nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: v\.consentimento === true/);
+  assert.doesNotMatch(tela, /nome: 'consentimento'[^}]*obrigatorio/);
+  assert.match(fonte('frontend/telas/importar.ts'), /Contatos importados entram sem autorização registrada; registre na ficha de cada um\./);
+});
+
+test('POST /contatos: consentimento true grava contato, consentimento, consentimento_em e linha do tempo; sem o campo, nada; texto → 422', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const com = await chamar('POST', '/contatos', { nome: 'Ana Ribeiro', telefone: '61988887777', consentimento: true });
+    assert.equal(com.status, 201, JSON.stringify(com.corpo));
+    assert.ok(com.corpo.consentimento_em, 'o contato volta com consentimento_em');
+    const cs = banco.linhas('consentimentos').filter((c) => c.contato_id === com.corpo.id);
+    assert.equal(cs.length, 1);
+    assert.deepEqual([cs[0].canal, cs[0].declarado, cs[0].texto_versao, cs[0].registrado_por_id], ['cadastro_manual', false, 'v1', 1]);
+    assert.ok(cs[0].aceito_em);
+    assert.ok(banco.linhas('linha_do_tempo').some((l) => l.contato_id === com.corpo.id && l.tipo === 'consentimento.registrado'));
+
+    const sem = await chamar('POST', '/contatos', { nome: 'Bruno Lima', telefone: '61977776666' });
+    assert.equal(sem.status, 201);
+    assert.equal(sem.corpo.consentimento_em ?? null, null);
+    assert.equal(banco.linhas('consentimentos').filter((c) => c.contato_id === sem.corpo.id).length, 0);
+    assert.ok(!banco.linhas('linha_do_tempo').some((l) => l.contato_id === sem.corpo.id && l.tipo === 'consentimento.registrado'));
+
+    const falso = await chamar('POST', '/contatos', { nome: 'Caio', telefone: '61966665555', consentimento: false });
+    assert.equal(falso.status, 201);
+    assert.equal(banco.linhas('consentimentos').filter((c) => c.contato_id === falso.corpo.id).length, 0);
+
+    const texto = await chamar('POST', '/contatos', { nome: 'Davi', telefone: '61955554444', consentimento: 'sim' });
+    assert.equal(texto.status, 422);
+    assert.equal(texto.corpo.codigo ?? texto.corpo.erro?.codigo, 'DADOS_INVALIDOS');
+    assert.equal(banco.linhas('contatos').filter((c) => c.nome === 'Davi').length, 0, 'recusado, nada é gravado');
+  });
+});
+
+test('isolamento: a conta B não vê o contato nem o consentimento da conta A (404 na ficha)', async () => {
+  const banco = new BancoFalso(UNICOS);
+  let id = 0;
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    id = (await chamar('POST', '/contatos', { nome: 'Ana Ribeiro', telefone: '61988887777', consentimento: true })).corpo.id;
+    assert.ok((await chamar('GET', `/contatos/${id}`)).corpo.consentimento, 'A vê o consentimento na ficha');
+  });
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', `/contatos/${id}`)).status, 404);
+    assert.equal((await chamar('POST', `/contatos/${id}/consentimento`, { canal: 'x' })).status, 404);
+  });
+});
+
+test('formulário público grava consentimento declarado (declarado: true) para contato novo e existente', async () => {
+  const banco = new BancoFalso(UNICOS);
+  banco.linhas('perfis_corretor').push({ id: 9002, conta_id: 100, usuario_id: 1, ativo: true } as any);
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }]);
+  const evento = (mensagem: string) => ({ payload: { nome: 'Ana Souza', telefone: '+5561999991111', email: null, mensagem, imovel_codigo: null, origem: 'pagina', responsavel_id: 1 }, conta_id: 100 });
+  await reagir.lead_recebido(evento('Quero visitar'), ctx);
+  let cs = banco.linhas('consentimentos').filter((c) => c.conta_id === 100);
+  assert.deepEqual(cs.map((c) => [c.declarado, c.canal]), [[true, 'formulario_pagina']], 'contato novo');
+  await reagir.lead_recebido(evento('Outra dúvida'), ctx);
+  cs = banco.linhas('consentimentos').filter((c) => c.conta_id === 100);
+  assert.equal(cs.length, 2, 'contato existente: a nova declaração também é gravada');
+  assert.ok(cs.every((c) => c.declarado === true));
+  assert.equal(banco.linhas('contatos').filter((c) => c.conta_id === 100).every((c) => !c.consentimento_em), true, 'declarado não vira consentimento confirmado');
+});

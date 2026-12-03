@@ -1106,7 +1106,7 @@ export class Estudio {
     let corpo: unknown;
     if (naoEncontrado) corpo = estadoTela('sem_permissao');
     else if (pedidos.length) corpo = estadoTela('vazio', { icone: 'fa-solid fa-wand-magic-sparkles', mensagem: 'Escolha um pedido na lista', submensagem: 'Ou escreva um novo abaixo: o app escreve os textos e a descrição da arte para o Canva IA.' });
-    else corpo = estadoTela('vazio', { icone: 'fa-solid fa-images', mensagem: 'Nenhum pedido ainda', submensagem: 'Escreva ou fale o pedido abaixo: o app escreve a descrição para você levar ao Canva.' });
+    else corpo = estadoTela('vazio', { icone: 'fa-solid fa-images', mensagem: 'Nenhuma peça ainda', submensagem: 'Escreva ou fale o pedido abaixo: o app escreve a descrição para você levar ao Canva.', exemplo: ['Legenda e arte do apartamento da Rua das Flores'], acoes: [{ rotulo: 'Criar peça', icone: 'fa-solid fa-wand-magic-sparkles', aoEscolher: () => void this.novoPedido('') }] });
     return { solto: false, conteudo: html`${faixas}${corpo}${this.compositor()}` };
   }
 

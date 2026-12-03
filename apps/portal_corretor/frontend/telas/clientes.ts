@@ -144,11 +144,7 @@ export function renderClientes(atualizar: () => void) {
   // Trocar de cliente recria as duas colunas da ficha (`keyed`): nada do anterior fica na tela.
   const centro = id
     ? keyed(id, html`<pc-ficha-contato-foco .contatoId=${id}></pc-ficha-contato-foco>`)
-    : estadoTela('vazio', {
-        icone: 'fa-solid fa-address-book',
-        mensagem: 'Escolha um cliente',
-        submensagem: 'A ficha abre aqui: linha do tempo, próximo passo, o que foi enviado e os negócios.',
-      });
+    : html`<pc-clientes-centro-vazio .aoNovo=${novo}></pc-clientes-centro-vazio>`;
   const contexto = id
     ? keyed(id, html`<pc-ficha-contato-contexto .contatoId=${id}></pc-ficha-contato-contexto>`)
     : html`<urbi-prosa papel="dica">Com um cliente aberto, aqui ficam o perfil de busca, o portal do cliente e a privacidade.</urbi-prosa>`;
@@ -197,6 +193,9 @@ const OPCOES_ORIGEM_NOVO = [
   { valor: 'placa', rotulo: 'Placa' }, { valor: 'evento', rotulo: 'Evento' }, { valor: 'outro', rotulo: 'Outro' },
 ];
 
+/** Aviso do cadastro manual (LGPD): vai no topo do diálogo, porque o formulário da plataforma só tem texto acima dos campos. */
+export const AVISO_LGPD = 'Cadastre só quem já falou com você ou pediu contato. Registrar a autorização do cliente protege você (LGPD).';
+
 /** Os campos do novo contato, com os valores já digitados (o formulário reabre com eles quando o servidor recusa). */
 function camposDoContato(v: Record<string, unknown>): CampoFormulario[] {
   const texto = (k: string) => (typeof v[k] === 'string' ? (v[k] as string) : '');
@@ -207,6 +206,8 @@ function camposDoContato(v: Record<string, unknown>): CampoFormulario[] {
     { nome: 'papeis', tipo: 'selecao', rotulo: 'Papel', opcoes: opcoesPapelNaTela(), valor: texto('papeis') || 'comprador' },
     { nome: 'origem_canal', tipo: 'selecao', rotulo: 'Como chegou', valor: texto('origem_canal') || 'indicacao', opcoes: OPCOES_ORIGEM_NOVO },
     { nome: 'origem_campanha', tipo: 'texto', rotulo: 'Campanha ou detalhe (opcional)', valor: texto('origem_campanha') },
+    // Aviso, nunca bloqueio (mesma regra do CRECI, D-93): salvar vale marcado ou não. Desmarcado por padrão (#283).
+    { nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: v.consentimento === true },
   ];
 }
 
@@ -221,7 +222,8 @@ function novoContato(abrir: (id: number) => void): Promise<Record<string, any> |
     titulo: 'Novo cliente',
     campos: camposDoContato,
     rotuloConfirmar: 'Salvar',
-    salvar: (v) => enviar('POST', '/contatos', v),
+    mensagem: AVISO_LGPD,
+    salvar: (v) => enviar('POST', '/contatos', { ...v, consentimento: v.consentimento === true }),
     duplicata: duplicataDeContato(abrir),
   });
 }
@@ -253,6 +255,50 @@ const ehPronto = (v: string | null): v is FiltroPronto => (FILTROS_PRONTOS as re
 // o contador) e a lista com etapa, origem e temperatura, 50 de cada vez com "Mostrar mais". Os filtros
 // ficam na URL (spec 11: "estado de filtro na URL"), junto com o `?item=` do cliente aberto. Escolher um
 // cliente chama `aoEscolher`, que troca a ficha.
+/**
+ * Centro da Lista sem cliente aberto. Conta sem nenhum cliente: vazio que ensina, com o exemplo marcado (#283);
+ * conta com clientes: o convite de sempre. Só lê (`por_pagina=1`); o exemplo nunca é gravado.
+ */
+@customElement('pc-clientes-centro-vazio')
+export class PcClientesCentroVazio extends LitElement {
+  @property({ attribute: false }) aoNovo: () => void = () => {};
+  @state() private total: number | null = null;
+  private readonly vida = gesto();
+  /** Sem shadow DOM: o vazio fica no DOM da moldura, como o de antes (o centro é a mesma área). */
+  createRenderRoot() {
+    return this;
+  }
+  connectedCallback() {
+    super.connectedCallback();
+    void this.ler();
+  }
+  private async ler() {
+    try {
+      const r = await this.vida.esperar(chamarApi('/contatos?por_pagina=1'));
+      if (this.vida.vivo()) this.total = Number(r.total ?? r.dados?.length ?? 0);
+    } catch {
+      // Sem a contagem, vale o convite de sempre.
+      if (this.vida.vivo()) this.total = 1;
+    }
+  }
+  render() {
+    if (this.total === null) return estadoTela('carregando');
+    if (this.total > 0) {
+      return estadoTela('vazio', { icone: 'fa-solid fa-address-book', mensagem: 'Escolha um cliente', submensagem: 'A ficha abre aqui: linha do tempo, próximo passo, o que foi enviado e os negócios.' });
+    }
+    return estadoTela('vazio', {
+      icone: 'fa-solid fa-address-book',
+      mensagem: 'Seus clientes aparecem aqui',
+      submensagem: 'Cada pessoa que fala com você vira uma ficha com conversa, negócios e próximos passos.',
+      exemplo: ['Marina Souza · Novo · veio pela Página'],
+      acoes: [
+        { rotulo: 'Novo cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => this.aoNovo() },
+        { rotulo: 'Importar planilha ou contatos', icone: 'fa-solid fa-file-import', aoEscolher: () => urbiVerso.navegarSub('/clientes/importar') },
+      ],
+    });
+  }
+}
+
 @customElement('pc-tela-clientes')
 export class PcTelaClientes extends LitElement {
   @property() visao = 'lista';

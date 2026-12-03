@@ -22,6 +22,20 @@ No alto da lista, o cabeçalho comum das telas: **Importar** (planilha), **Novo*
 **Buscar** e o Assistente; abaixo, as três visões (Funil · Lista · Negociações). A planilha dos
 contatos sai pelo **Exportar dados** da ficha (cartão Privacidade).
 
+**Conta sem nenhum cliente.** O meio da Lista ensina em vez de ficar em branco: "Seus clientes aparecem
+aqui", uma frase do porquê e um cartão cinza com o selo **Exemplo** (uma ficha de mentira, que nunca é
+gravada nem abre ficha), com os botões **Novo cliente** e **Importar planilha ou contatos**. O exemplo some
+assim que existe um cliente, e não aparece quando a lista está vazia só por causa de busca ou filtro.
+O mesmo vale, para conta sem registro do tipo, em Hoje (fila e agenda), no Funil, em Imóveis, no
+Estúdio e na Página antes de publicar.
+
+**Novo cliente** traz um aviso discreto — "Cadastre só quem já falou com você ou pediu contato. Registrar a
+autorização do cliente protege você (LGPD)." — e a caixa **O cliente autorizou ser contatado**, desmarcada
+por padrão. Marcada, o app registra o consentimento (canal "cadastro manual", confirmado por você) na
+mesma hora do cadastro e na linha do tempo; desmarcada, o cliente fica "sem consentimento registrado" na
+ficha e você registra depois. Nunca impede de salvar. A rota `POST /contatos` aceita o campo opcional
+`consentimento` (verdadeiro ou falso; outro tipo é recusado).
+
 - **Lista** (a que abre): os contatos da conta, 50 de cada vez e em ordem alfabética, cada um com
   a temperatura, a etapa do negócio em andamento, a origem e o próximo passo (ou o telefone, no
   formato "(61) 99000-0101"). **Mostrar mais** traz os 50 seguintes.
@@ -245,7 +259,7 @@ No meio:
   das três opções, cada uma com a explicação: **Pular** (fica como está), **Completar** (preenche só
   os campos vazios) ou **Substituir** (a planilha substitui os dados). Coluna não mapeada não apaga nem troca nada: sem a coluna de papel,
   o contato existente fica com os papéis que tinha (o novo entra como comprador).
-- **Consentimento**: contatos importados entram sem consentimento registrado (ver abaixo).
+- **Consentimento**: contatos importados entram sem consentimento registrado (ver abaixo). A tela de importar avisa isso uma vez: "Contatos importados entram sem autorização registrada; registre na ficha de cada um."
 
 Limite de 2.000 linhas por vez, com quantas colunas a planilha tiver. Como a plataforma aceita no
 máximo 100 kB por envio, o app manda a importação em partes (até 400 linhas e cerca de 80 kB cada),

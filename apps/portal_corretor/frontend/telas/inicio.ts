@@ -447,6 +447,9 @@ function blocoAgenda(atualizar: () => void) {
   </urbi-stack>`;
 }
 
+/** Conta que ainda não fez nada: o vazio mostra o cartão de exemplo (nunca num dia só tranquilo). */
+const contaNova = (d: DadosHoje) => d.primeiros_passos.length > 0 && d.primeiros_passos.every((p) => !p.feito);
+
 function centro(d: DadosHoje, atualizar: () => void) {
   if (abaInicio() === 'agenda') return blocoAgenda(atualizar);
   const faixaIa = estado.ia === false ? estadoTela('ia_indisponivel') : nothing;
@@ -457,8 +460,12 @@ function centro(d: DadosHoje, atualizar: () => void) {
       ${estadoTela('vazio', {
         icone: 'fa-solid fa-mug-hot',
         mensagem: 'Nada urgente agora',
-        submensagem: 'Quentes sem resposta, abordagens atrasadas, visitas de hoje e amanhã, propostas recebidas, retornos vencidos, peças aprovadas sem data e autorizações a vencer aparecem aqui.',
-        acao: { rotulo: 'Cadastrar um cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => urbiVerso.navegarSub('/clientes?criar=cliente') },
+        submensagem: 'Quentes sem resposta, abordagens atrasadas, visitas, propostas, retornos vencidos e peças a agendar aparecem aqui, na ordem do que mais importa.',
+        ...(contaNova(d) ? { exemplo: ['Responder Marina (quente, sem resposta há 1 dia)'] } : {}),
+        acoes: [
+          { rotulo: 'Cadastrar um cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => urbiVerso.navegarSub('/clientes?criar=cliente') },
+          { rotulo: 'Importar planilha', icone: 'fa-solid fa-file-import', aoEscolher: () => urbiVerso.navegarSub('/clientes/importar') },
+        ],
       })}
     </urbi-stack>`;
   }

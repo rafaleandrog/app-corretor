@@ -251,9 +251,10 @@ export class PcListaImoveis extends LitElement {
         ? estadoTela('vazio', { icone: 'fa-solid fa-magnifying-glass', mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação.' })
         : estadoTela('vazio', {
             icone: 'fa-solid fa-house',
-            mensagem: 'Nenhum imóvel ainda',
-            submensagem: 'Leva poucos minutos: tipo, cidade e as fotos.',
-            acao: { rotulo: 'Cadastrar o primeiro imóvel', icone: 'fa-solid fa-plus', aoEscolher: () => this.novo() },
+            mensagem: 'Cadastre o primeiro imóvel',
+            submensagem: 'Leva poucos minutos: tipo, cidade e as fotos. Com ele você monta a página e as peças do Estúdio.',
+            exemplo: ['Apto 2 quartos · R$ 450.000'],
+            acoes: [{ rotulo: 'Novo imóvel (com fotos)', icone: 'fa-solid fa-plus', aoEscolher: () => this.novo() }],
           });
     }
     return html`<urbi-lista separador clicavel .itens=${this.imoveis} .itemAtivo=${(i: Imovel) => i.id === this.selecionado}

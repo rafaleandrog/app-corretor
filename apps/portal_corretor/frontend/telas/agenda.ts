@@ -1,5 +1,6 @@
 import { LitElement, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { estadoTela } from '../estados.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { acoesComMais, chamarApi, enviar, gesto, mensagemDeErro, ROTULO_TIPO_ATIVIDADE, type Acao } from '../apoio.js';
 
@@ -91,13 +92,13 @@ export class PcTelaAgenda extends LitElement {
     if (this.falha && !this.atividades) return banner;
     if (!this.atividades) return html`<urbi-loading></urbi-loading>`;
     if (!this.atividades.length) {
-      const vazio = html`<urbi-stack>
-        <urbi-estado-vazio icone="fa-solid fa-calendar-check" mensagem="Nada pendente nos próximos 14 dias"
-          submensagem="Agende ligações, visitas e reuniões pela ficha de cada cliente."></urbi-estado-vazio>
-        <urbi-linha justificar="centro">
-          <urbi-botao variante="secundario" icone="fa-solid fa-users" href=${urbiVerso.href('/clientes')}>Abrir Clientes</urbi-botao>
-        </urbi-linha>
-      </urbi-stack>`;
+      const vazio = estadoTela('vazio', {
+        icone: 'fa-solid fa-calendar-check',
+        mensagem: 'Nada marcado para hoje',
+        submensagem: 'Ligações, visitas e reuniões marcadas pela ficha de cada cliente aparecem aqui, com a hora.',
+        exemplo: ['15h visita com João, Rua das Flores'],
+        acoes: [{ rotulo: 'Agendar visita', icone: 'fa-solid fa-calendar-plus', aoEscolher: () => urbiVerso.navegarSub('/clientes') }],
+      });
       return this.falha ? html`<urbi-stack>${banner}${vazio}</urbi-stack>` : vazio;
     }
     const grupos = new Map<string, Atividade[]>();
