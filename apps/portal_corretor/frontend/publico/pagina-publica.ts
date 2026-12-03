@@ -122,7 +122,7 @@ const estiloPagina = css`
   /* Botão fixo de WhatsApp (#291): círculo verde de 56 px, a 16 px do canto inferior direito da janela; na
      prévia do editor, preso ao quadro da prévia (não à janela do corretor). */
   .zap-fixo { position: fixed; right: 16px; bottom: 16px; z-index: 5; width: 56px; height: 56px; border-radius: 50%; display: flex;
-    align-items: center; justify-content: center; background: var(--zap); color: var(--papel); box-shadow: 0 4px 12px var(--sombra); }
+    align-items: center; justify-content: center; background: var(--zap); color: var(--papel); box-shadow: 0 4px 12px color-mix(in srgb, black 20%, transparent); }
   :host([previa]) { position: relative; }
   :host([previa]) .zap-fixo { position: absolute; }
   @media (max-width: 899px) {
