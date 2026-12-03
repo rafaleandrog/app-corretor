@@ -190,7 +190,9 @@ Quem preenche o formulário vira cliente em **Clientes**:
   outro, o título destaca: "Novo pedido pela página (veio como Fulano)"; o e-mail diferente aparece
   na tarefa como "não foi gravado". Você confere com o cliente e atualiza o cadastro se for o caso.
   Essa tarefa é a da regra pronta **Lead novo** (uma por pedido, com aviso a você): com a regra
-  desligada, o pedido entra só na linha do tempo, sem tarefa.
+  desligada, o pedido entra só na linha do tempo, sem tarefa. O aviso só vai a corretor ativo desta
+  conta: se o responsável pelo cliente saiu da conta ou foi desativado, ele não é avisado e o aviso
+  vai a quem receberia um contato novo; sem nenhum corretor ativo, a tarefa nasce sem aviso.
 - **Consentimento declarado:** a autorização de contato é obrigatória no formulário, mas é uma
   **declaração** de quem preencheu, não a prova de que foi o cliente. Ela fica guardada com a data, a
   versão do texto (`formulario-v1`) e uma versão embaralhada do endereço de internet de quem enviou
