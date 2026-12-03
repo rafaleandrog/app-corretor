@@ -127,7 +127,7 @@ export const estiloTemas = css`
   :host([tema="vitrine"]) header.topo .botao { min-height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 700; flex: none; }
   /* Colunas pela largura da grade, não pela janela (a prévia do editor é uma caixa de 300 px numa janela larga).
      O mínimo de 320 px é limitado a 100% da grade (min(320px, 100%)): numa grade mais estreita (a prévia do Celular
-     tem 266 px, uma janela de 320 px tem 288 px) a trilha encolhe até a grade e o cartão não passa da borda.
+     tem 268 px, uma janela de 320 px tem 288 px) a trilha encolhe até a grade e o cartão não passa da borda.
      Com gap de 16 px, duas colunas cabem a partir de 656 px de grade e três só a partir de 992 px; a grade tem no
      máximo 928 px (960 do .conteudo menos 32 de padding), então a Vitrine fica em 1 coluna até 655 px e em 2 daí em diante. */
   :host([tema="vitrine"]) .grade { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }

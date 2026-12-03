@@ -167,7 +167,7 @@ test('#290 no Chromium: tema no hospedeiro, cartão do corretor com CRECI só se
     assert.match(aviso.aberto.texto!, /fale com Rafael Gualberto pelo WhatsApp/);
     assert.equal(aviso.depois, 'false');
 
-    // Bloco desligado: sem cartão (e o WhatsApp sai da capa).
+    // Bloco desligado: sem cartão (e o botão do WhatsApp sai junto).
     const semBloco = await pagina.evaluate(async () => {
       const el = (window as any).montar('classico', null);
       el.previa = { ...el.previa, pagina: { ...el.previa.pagina, blocos: el.previa.pagina.blocos.filter((b: any) => b.tipo !== 'contato') } };
@@ -187,8 +187,8 @@ test('#290 no Chromium: tema no hospedeiro, cartão do corretor com CRECI só se
 // com getBoundingClientRect/getComputedStyle dentro do shadowRoot. Cada medida tem a tolerância declarada em
 // `perto(valor, referência, ±px)`. Só entram medidas em que o código atual cumpre a referência dentro dessa
 // tolerância. Ficam de fora, sem trava, as divergências conhecidas: a largura da coluna central a 1440 px (960 px
-// no código contra 1080 px no D1) e o botão do WhatsApp do Moderno, que no código fica na capa e na M6c fica numa
-// faixa abaixo dela.
+// no código contra 1080 px no D1) e a posição vertical do botão do WhatsApp do Moderno (no código, numa faixa logo
+// abaixo da capa, fora do header; na M6c, mais abaixo).
 function perto(valor: number, referencia: number, tol: number, msg: string) {
   assert.ok(Math.abs(valor - referencia) <= tol, `${msg}: ${valor} fora de ${referencia} ± ${tol}`);
 }
@@ -282,7 +282,7 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
     perto(m.moderno.selo!.w, 119, 3, 'moderno: selo de preço');
     assert.equal(m.moderno.selo!.raio, '999px');
     // Botão "Falar no WhatsApp" (M6c nó 9: 358 × 44 em x 16). A posição vertical diverge (M6c: y 332, numa faixa abaixo da
-    // capa; código: y 296, sobre a capa) e fica sem trava.
+    // capa; código: y 296, também numa faixa abaixo da capa, fora do header) e fica sem trava.
     perto(m.moderno.zap!.w, 358, 2, 'moderno: botão Falar no WhatsApp');
     perto(m.moderno.zap!.h, 44, 2, 'moderno: botão Falar no WhatsApp');
     perto(m.moderno.zap!.x, 16, 1, 'moderno: botão Falar no WhatsApp');
