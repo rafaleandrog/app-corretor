@@ -372,10 +372,14 @@ export const AVISO_PERCENTUAL_AJUSTADO = 'percentual ajustado ao valor';
  * - `null` ou vazio em qualquer dos dois campos de comissão limpa a comissão;
  * - só o valor do negócio mudou: com percentual, o valor da comissão é recalculado; com comissão só
  *   em reais (sem percentual), ela fica e o percentual é recalculado;
- * - comissão maior que o valor do negócio é recusada.
+ * - comissão maior que o valor do negócio é recusada, mas só quando o corpo traz `valor_estimado`,
+ *   `comissao` ou `comissao_valor`: corpo sem nenhum deles (título, etapa...) não mexe em dinheiro, devolve
+ *   `mudar` vazio e nunca é recusado, mesmo que o banco já guarde comissão maior que o valor (o
+ *   encerramento da negociação pode deixar assim).
  */
 export function resolverComissao(atual: DinheiroDoNegocio, corpo: Record<string, unknown>): ResultadoComissao {
   const tem = (k: string) => Object.prototype.hasOwnProperty.call(corpo, k);
+  if (!tem('valor_estimado') && !tem('comissao') && !tem('comissao_valor')) return { ok: true, mudar: {}, aviso: null };
   const mudar: Partial<{ valor_estimado_c: number | null; comissao_pct: number | null; comissao_valor_c: number | null }> = {};
   let valor = atual.valor_estimado_c === null || atual.valor_estimado_c === undefined ? null : Number(atual.valor_estimado_c);
   if (tem('valor_estimado')) {

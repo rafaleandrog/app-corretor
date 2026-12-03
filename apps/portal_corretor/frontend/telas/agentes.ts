@@ -19,7 +19,7 @@ export interface AgenteTela {
   texto_estado: string | null;
   permissoes: { acao: string; rotulo: string; valor: string | null; editavel: boolean }[];
   limite: { dia: number; usados_hoje: number; min: number; max: number } | null;
-  uso_mes: { tokens: number; custo_reais: number | null } | null;
+  uso_mes: { tokens: number | null; tokens_completo: boolean; custo_reais: number | null } | null;
   configurar: string | null;
   ia_disponivel?: boolean;
   versao: number;
@@ -37,6 +37,8 @@ export const FRASE_CONFLITO = 'Alguém mudou estes ajustes agora. Recarregamos p
 export const FRASE_ERRO_CARGA = 'Não deu para carregar os agentes.';
 export const FRASE_IA_INDISPONIVEL = 'IA indisponível nesta instância: o Negociador fica parado e as negociações seguem com você.';
 export const FRASE_HISTORICO_VAZIO = 'Nada por aqui ainda. Quando o Negociador agir, aparece aqui.';
+/** Tokens do mês acima do teto que o app soma (`tokens_completo: false`): nem zero nem número parcial. */
+export const FRASE_TOKENS_INCOMPLETO = 'tokens no mês: não somados (mais execuções do que o app soma aqui)';
 
 /** Itens do histórico mostrados antes de "Ver mais". */
 const HISTORICO_INICIAL = 10;
@@ -157,7 +159,7 @@ export class PcAjustesAgentes extends LitElement {
   private cartao(a: AgenteTela) {
     const estado = ROTULO_ESTADO[a.estado];
     const aberto = a.modelo === this.escolhido;
-    return html`<urbi-card clicavel titulo=${a.nome} icone=${aberto ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
+    return html`<urbi-card clicavel expandir titulo=${a.nome} icone=${aberto ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
       @urbi:card-click=${() => this.escolher(a.modelo)}>
       ${a.modelo === 'negociador'
         ? html`<span slot="acoes"><urbi-toggle ?checked=${a.estado === 'ligado'} ?disabled=${this.gravando} .ariaLabel=${'Ligar o Negociador'}
@@ -232,7 +234,7 @@ export class PcAjustesAgentes extends LitElement {
             @click=${() => void this.alterar({ limite_dia: this.limite })}>Salvar</urbi-botao>
         </urbi-linha>
         ${a.uso_mes
-          ? html`<urbi-prosa papel="secundario">${fmt(a.uso_mes.tokens)} tokens no mês · custo em reais: ${a.uso_mes.custo_reais === null ? '—' : a.uso_mes.custo_reais}</urbi-prosa>
+          ? html`<urbi-prosa papel="secundario">${a.uso_mes.tokens_completo && a.uso_mes.tokens !== null ? `${fmt(a.uso_mes.tokens)} tokens no mês` : FRASE_TOKENS_INCOMPLETO} · custo em reais: ${a.uso_mes.custo_reais === null ? '—' : a.uso_mes.custo_reais}</urbi-prosa>
               ${a.uso_mes.custo_reais === null ? html`<urbi-prosa papel="dica">${DICA_CUSTO}</urbi-prosa>` : nothing}`
           : nothing}
       </urbi-stack>
@@ -315,7 +317,7 @@ export class PcAjustesAgentes extends LitElement {
     if (!this.agentes) {
       // Esqueleto: a grade dos quatro cartões carregando.
       return html`<urbi-stack>${cabecalho}<urbi-grid min="240px" sem-expandir>
-        ${MODELOS_AGENTE.map(() => html`<urbi-card><urbi-loading></urbi-loading></urbi-card>`)}
+        ${MODELOS_AGENTE.map(() => html`<urbi-card expandir><urbi-loading></urbi-loading></urbi-card>`)}
       </urbi-grid></urbi-stack>`;
     }
     const a = this.agente();

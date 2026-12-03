@@ -80,8 +80,9 @@ momento, a resposta é "O Negociador chegou ao limite de N respostas hoje. Aumen
 Agentes ou siga você."
 
 **Uso:** "4 de 300 respostas hoje" e os **tokens no mês** (o que entrou e o que saiu da IA, desde o dia
-1, no horário de Brasília). O **custo em reais** aparece como "—": a plataforma ainda não informa ao app
-quanto custa cada consulta à IA.
+1, no horário de Brasília). O app soma os tokens de até 20.000 execuções no mês; acima disso não soma e
+mostra "tokens no mês: não somados", em vez de um número parcial. O **custo em reais** aparece como
+"—": a plataforma ainda não informa ao app quanto custa cada consulta à IA.
 
 **Histórico:** "Sugeriu contraproposta", "Passou a você: limite do mandato", "Passou a você: limite
 diário", "Bloqueado pela validação: …", "Enviou contraproposta sozinho" e as suas decisões sobre as
