@@ -1,321 +1,318 @@
 # Estado da Arte — Portal do Corretor (`portal_corretor`)
 
-> Este documento descreve a versão final e ideal do app. É lido só pelas sessões e agentes de IA
-> que trabalham no repositório. Mora em `.claude/estado-da-arte/`, que não entra no pacote do app.
-> **Só muda por PR que o dono mergeia.** Nenhuma sessão edita este arquivo direto.
+> Descreve o app como ele deve ser: missão, visão, telas, comandos, agentes, automações, integrações
+> e limites. É lido pelas sessões e agentes de IA que trabalham no repositório. Mora em
+> `.claude/estado-da-arte/`, fora do pacote do app. **Só muda por PR que o dono mergeia.**
 >
-> **Versão 1, rascunhada pela IA na etapa PREPARAR (25/11/2026)**, com o dono presente na conversa,
-> a partir do `CLAUDE.md`, do `KIT.md`, do `manifesto.json` (0.1.63), dos guias em
-> `apps/portal_corretor/docs/`, da spec (`specs/portal_corretor.md`, seções 2.6, 11, 15.1 e 15.2),
-> do plano (`specs/plano_de_implementacao.md`, inclusive "Pendências para as próximas sessões"),
-> das 11 issues abertas e dos PRs #225 e #226. Nada aqui é regra de negócio nova: o produto
-> continua definido pela spec, e este documento só diz **qual é o destino** e **quanto falta**.
-> Onde a frase é leitura da IA, e não algo que o dono já disse ou decidiu, ela leva **(?)** e é
-> repetida em § Perguntas ao dono. Situação de cada item medida contra a `main` em `5ade5d5`
-> (25/11/2026).
->
-> **Decisões do dono na PREPARAR (25/11/2026):** o destino são as **fases 1 e 2** da spec (o MVP
-> interno completo e o MVP validado com corretores reais); as fases 3 a 7 ficam fora, de propósito,
-> por ora. Ver § Respostas do dono.
+> **Versão 2 (03/12/2026).** Reescreve a versão 1 (25/11/2026) com a direção que o dono deu em
+> 02 e 03/12/2026, depois de estudar Verta, Neutto e o site de um corretor (fabianoculler.com.br)
+> e de medir o que o UrbiVerso (SDK 108, shell 0.57.1) entrega. Material do estudo:
+> `specs/referencias/` (leia `DIARIO.md`, `sintese-verta-neutto-nosso.md`, `plataforma-urbiverso.md`,
+> `fabianoculler/analise.md`, `meta-instagram-minimo.md`). Situação medida contra o app 0.1.67.
+> **Muda em relação à v1:** o destino deixa de ser "tudo da spec nas fases 1 e 2" e passa a ser um
+> app **enxuto primeiro, com IA agêntica desde o começo**, que cresce por ondas. O princípio "evolui,
+> não substitui" deixa de valer; vale **"enxuto primeiro; nada some do código sem decisão do dono"**.
+> Onde a frase é leitura da IA, e não decisão do dono, ela leva **(?)** e está em § Perguntas ao dono.
 
-## Para quem é e o que resolve
+## 1. Missão, visão e para quem é
 
-Para o corretor de imóveis autônomo, que hoje trabalha entre WhatsApp, planilha, Instagram e
-portais: o app é o escritório digital dele, no computador e no celular, onde cada tela responde "o
-que eu faço agora?". Junta os clientes e o funil com IA, a carteira de imóveis, o conteúdo para o
-Instagram, a página própria, o Portal do Cliente, o Negociador e o Assistente, numa conta só dele —
-nenhum corretor vê nada de outro. O cliente do corretor acompanha o atendimento pelo celular, por
-link, sem senha. (Resumo da spec 2.1 a 2.4 e do `CLAUDE.md` § O que é.)
+**Missão.** Dar ao corretor de imóveis autônomo um escritório digital, no celular e no computador,
+que organize o trabalho dele (clientes, imóveis, agenda, conteúdo, página) e use IA e automação para
+cuidar do que cansa, de modo que ele **converta mais** clientes em visita, proposta e venda, e isso
+possa ser medido.
 
-## Princípios
+**Visão de longo prazo.** O corretor conversa com a sua equipe de **agentes de IA** (atendente do
+site, mensageiro do WhatsApp, negociador, o seu próprio assistente), cada um com habilidades e
+contexto próprios, e o app é o lugar onde ele vê o que os agentes fizeram, aprova o que importa e
+acompanha os números. Com o tempo entram WhatsApp, portais imobiliários, proprietários, equipe,
+metas e rede de parcerias. Nada disso é pré-requisito do começo.
 
-- **O app já está bem evoluído: evolui, não substitui.** Todo item e toda referência trazida para
-  cá se somam ao que o app já faz (0.1.63: Padrão B, Negociador, Estúdio, Portal do Cliente). Nenhuma
-  sessão troca, remove ou reescreve comportamento, tela, cálculo ou dado que já existe por causa de
-  uma referência ou de um item deste documento. Se uma referência contradiz o que o app faz, vira
-  pergunta ao dono, nunca troca.
+**Para quem.** O corretor autônomo, que hoje trabalha entre WhatsApp, planilha, Instagram e
+portais. O cliente do corretor acompanha o atendimento pelo celular, por link, sem senha. Nenhum
+corretor vê nada de outro.
+
+**Como o app se parece.** Bem próximo de Verta e Neutto, que são exemplos funcionando de quem sabe
+o que faz: poucos itens de menu, painel inicial com números e primeiros passos, funil em quadro com
+poucas etapas, cadastro de imóvel guiado, estados vazios que ensinam, criar e buscar em todo lugar.
+O que nos diferencia: fila "o que faço agora", Portal do Cliente por link, Seleções com reação,
+Negociador com piso e sigilo, isolamento garantido pelo banco, Assistente que responde pelo manual
+do app, e a **interface agêntica**.
+
+## 2. A tese de conversão
+
+O app existe para melhorar, de forma medida, cada passo da jornada do cliente:
+
+| Passo | O que o app faz | Como se mede |
+|---|---|---|
+| **Captar** | Página própria, ficha pública do imóvel com formulário, link rastreado, importação, cadastro manual; toda entrada grava a **origem** | Leads por origem |
+| **Responder** | Aviso imediato, tarefa "responder", Atendente do site, mensagem sugerida | Tempo de primeiro contato |
+| **Qualificar** | Funil com temperatura e motivo, próxima abordagem, resumo por IA | Leads por etapa |
+| **Apresentar e visitar** | Seleção por link, Portal do Cliente, agenda e visita, lembretes | Visitas marcadas e feitas |
+| **Negociar e fechar** | Propostas e rodadas, Negociador, aceite sempre do corretor | Propostas, fechamentos |
+| **Pós-venda** | Pedido de indicação e depoimento, rotina de retorno | Indicações |
+
+Regra do funil: o lead tem um **estado único** (novo, em atendimento, visita, proposta, fechado,
+perdido) com etapas editáveis, começando com **3 a 5 etapas padrão**.
+
+## 3. Princípios
+
+- **Enxuto primeiro.** Seis itens no menu; o resto em abas, no Criar, no Assistente e em Ajustes.
+  Ajuste ou tela sem uso na versão corrente não aparece (spec 2.6, princípios 13 e 14).
+- **Só entra no MVP o que a plataforma garante:** capacidade documentada no SDK, padrão já usado no
+  app, sem parceiro externo pendente. O resto é spike, onda ou pedido ao shell.
 - **Isolamento é inegociável.** Nenhum corretor vê nada de outro; recurso de outra conta responde
-  "não encontrado"; o cliente só vê o que recebeu; o teste de isolamento roda em todo PR
-  (`CLAUDE.md` § Regras que não se quebram; spec 4.5).
-- **O app nunca decide pelo corretor** o que é dele decidir: preço, desconto, proposta, reserva,
-  comissão; o aceite final da negociação é sempre do corretor (spec 2.6, princípio 3; 10.9).
-- **Determinismo.** Mesmos dados dão os mesmos números, a mesma fila e a mesma temperatura; KPI só
-  com fonte, período e fórmula (spec 11.2), e ausência é frase, não zero (princípio 5).
-- **Entrada separada de resultado.** O que o corretor digita não se confunde com o que o app ou a
-  IA calculou ou sugeriu: a sugestão da IA é sempre proposta, e a ação acontece só depois da
-  confirmação dele (spec 10; `CLAUDE.md`: "o app valida e executa as ações"). (?)
-- **Precisão.** Dinheiro em reais com duas casas, no formato brasileiro na entrada e na tela, e
-  gravado sem perda (#185, D-131); área e percentuais sem arredondar no cálculo. (?)
-- **O código e o `schema.json` mandam sobre os documentos consultivos.** As referências de mercado
-  (`specs/referencias*.md`), os mockups (`specs/telas/`) e este documento explicam o destino; se
-  divergirem do código, a divergência vira issue, nunca ajuste automático. A referência visual
-  oficial é `specs/layout/` (`CLAUDE.md`).
-- **A tela só oferece o que o servidor aceita**, e o servidor é a fronteira real: papel, conta e
-  validação são conferidos na rota, não só escondidos na tela. Nenhuma configuração sem uso na
-  versão corrente aparece na tela (spec 2.6, princípio 14; 15.9).
-- **Menos é mais.** Uma tela, uma pergunta, uma ação: um botão principal por item, o resto no menu
-  "mais"; IA como botão na tela certa (spec 2.6, princípios 13 e 14).
-- **Contratos da plataforma.** Só o que o `@urbiverso/sdk` instalado expõe: banco só por
-  `req.dados` e `schema.json`, IA só por `req.ia.consultar` com JSON Schema, hora marcada por
-  `req.eventos.agendar`, UI só com primitivos `urbi-*` e tokens na moldura do Padrão B, permissão
-  só por `nivelApp`/`rolesApp` (`KIT.md`, `CLAUDE.md`). O que o SDK não permite vira pedido ao
-  shell, nunca contorno.
-- **A documentação servida descreve a tela.** `apps/portal_corretor/docs/` muda no mesmo PR que o
-  comportamento, com `pnpm ajuda` rodado (é a base do Assistente).
+  "não encontrado"; o cliente só vê o que recebeu; o teste de isolamento roda em todo PR. Exceções
+  só as do `CLAUDE.md` (`vitrine_publica`, D-55; conversa do portal, D-132).
+- **IA propõe, o corretor confirma.** Nada de preço, desconto, proposta, reserva ou comissão é
+  decidido pela IA; o aceite final é do corretor. IA só por `req.ia.consultar` com JSON Schema; o
+  app valida e executa; degrada com mensagem clara quando o slot não está disponível.
+- **Cada agente e cada página pública diz o que nunca entra:** fonte liberada explícita e lista de
+  "nunca entra" (ponto de recuo, alvo e BATNA do vendedor, dados de outros clientes etc.).
+- **Origem e dinheiro sempre à vista:** de onde veio cada lead; comissão prevista por negócio.
+- **Automação em regras prontas** que o corretor liga e desliga, não um construtor de fluxos.
+- **Determinismo e precisão.** Mesmos dados, mesmos números; KPI só com fonte, período e fórmula;
+  ausência é frase, não zero; dinheiro em reais com duas casas, sem perda (D-131).
+- **Estado vazio ensina:** exemplo marcado como exemplo e 1 a 3 ações.
+- **LGPD no cadastro manual:** aviso discreto no cadastro e consentimento registrado nos leads.
+- **CRECI é opcional e nunca bloqueia** (D-93). Negociador não exige CRECI.
+- **Contratos da plataforma.** Banco só por `req.dados`, hora marcada por `req.eventos.agendar`,
+  UI só com `urbi-*` e tokens no Padrão B, permissão só por `nivelApp`/`rolesApp`, telas chamam o
+  app por `chamarApi`. O que o SDK não permite vira **pedido ao shell**, nunca contorno.
+- **Referência visual oficial é `specs/layout/`.** Tela nova ou alterada só com PNG e
+  `.layout.json` aprovados antes e conferência visual da seção 6 do README de lá.
+- **O código e o `schema.json` mandam sobre documentos consultivos;** divergência vira issue.
+- **A documentação servida descreve a tela:** `apps/portal_corretor/docs/` no mesmo PR, com `pnpm ajuda`.
+- **Congelar não é apagar.** O que sai do menu continua no código, atrás de interruptor, até o dono
+  decidir apagar.
 
-## Itens
+## 4. O app em uma página: estrutura
 
-Um item por coisa que o app deve ser ou fazer na versão final (fases 1 e 2 da spec). A ordem segue
-a spec 15.1 e 15.2, não a prioridade.
+**Menu (6 itens, decisão do dono em 03/12/2026):** Hoje · Clientes · Imóveis · Estúdio · Página ·
+Ajustes. Conversas viram aba da ficha do cliente (voltam como item quando o WhatsApp existir);
+Números viram parte do Hoje (o relatório completo segue a um toque). Para quem atende várias
+contas, "Equipe da plataforma › Corretores" continua à parte.
 
-### 1. Conta, papéis e isolamento
+**Presente em toda tela (Padrão B, spec 11.0):** botão **Criar** no cabeçalho (novo cliente,
+imóvel, peça, tarefa, visita, proposta); **Buscar**; **Assistente** no cabeçalho da coluna
+esquerda; três colunas de 360 · flexível · 340 (lista, foco e contexto); no celular, uma coluna por
+vez. Estados de carregamento, vazio e erro em todas as telas.
 
-- **O que é:** cada corretor numa conta própria; papéis `corretor`, `negociador`, `operacao`; o
-  cliente entra por link com token; recurso de outra conta responde "não encontrado".
-- **Por que importa:** regra inegociável do dono (`CLAUDE.md`); critério 3 da spec 15.1.
-- **Pronto quando:** a matriz da seção 14 da spec passa papel por papel nos testes e na instância,
-  e o teste de isolamento (4.5) passa em todo PR, inclusive pelo Assistente e pelo Negociador.
-- **Situação:** **parcial.** Testes de isolamento e de papéis na `main` (`testes/`), e a rodada de
-  QA de 12/11 na homologação deu o isolamento entre contas OK (plano, "QA com escrita"). Falta a
-  matriz papel por papel na instância com o perfil `corretor` real (#34, itens 1 e 3) e a
-  confirmação do menu do usuário externo (plano, "Pendências da etapa 4", item 1).
+**Entrada pública (sem login):** página do corretor, ficha do imóvel, link rastreado, Seleção,
+Portal do Cliente por token.
 
-### 2. Hoje: o que fazer agora
+## 5. As telas, uma a uma
 
-- **O que é:** a tela inicial com a fila do dia (uma ação principal por cartão), Precisa de você,
-  Primeiros passos, a agenda e a Dica do Assistente.
-- **Por que importa:** princípio 1 da spec ("cada tela responde o que eu faço agora?"); D-80 e
-  #52, #91.
-- **Pronto quando:** a fila do dia sai ordenada e sem item com dois botões principais, no
-  computador (P01) e no celular (M1), conferida contra `specs/layout/`.
-- **Situação:** **feito** no código (`docs/README.md`, tela Hoje; #52 e #91 fechadas; grupo 2 da
-  fase 1.7, 0.1.48). A conferência visual na instância segue o item 14.
+### 5.1 Hoje — "o que eu faço agora?"
+Fila do dia com uma ação principal por cartão; **Precisa de você** (o que os agentes pararam para
+perguntar); **Primeiros passos** dispensável; agenda do dia; Dica do Assistente; e **quatro números
+com fonte, período e fórmula** (leads novos, tempo de primeiro contato, visitas marcadas, negócios
+em aberto) com a **origem dos leads**. Estado vazio com exemplo. As regras prontas de automação (§
+8) aparecem aqui como tarefas e avisos.
 
-### 3. Clientes, funil e CRM
+### 5.2 Clientes — "quem são e onde estão?"
+Lista com busca, chips e funil em quadro (3 a 5 etapas editáveis) como visão da mesma tela. **Ficha:**
+resumo (temperatura com motivo, próxima abordagem, resumir com IA), linha do tempo, enviados,
+negócios, tarefas, agenda e visitas, **conversa** (aba), **comissão prevista** no negócio
+(percentual e valor; campo simples), origem. Cadastro manual com aviso de LGPD; **importação** de
+planilha e vCard com detecção de duplicado; exportação. A **Negociação** é aba do negócio:
+propostas e rodadas, aceite do corretor (agente Negociador em § 6).
 
-- **O que é:** lista, ficha (resumo, linha do tempo, enviados, negócios), Funil como visão de
-  Clientes, etapas configuráveis, tarefas, agenda e visitas, importação (planilha e vCard) e
-  exportação.
-- **Por que importa:** bloco "CRM e funil" da spec 15.1; importação com modelos de outros CRMs
-  entra na fase 2 (15.2).
-- **Pronto quando:** cadastrar, mover, importar e exportar funcionam de ponta a ponta no
-  computador e no celular, e a importação oferece os modelos Kenlo, Jetimob e Imobzi (#65).
-- **Situação:** **parcial.** O CRM está na `main` (`docs/clientes-e-agenda.md`, `docs/funil.md`;
-  correções do QA de 12/11 no #235). Faltam os modelos de #65 (esperam um arquivo de exportação de
-  exemplo de cada sistema, que é do dono) e o "desfazer em 8 s" da spec 11.0.6, que depende do
-  pedido 24 ao shell (toast com ação).
+### 5.3 Imóveis — "o que tenho para vender?"
+Carteira numa tela. **Novo imóvel** guiado, **fotos primeiro**: a IA lê as fotos e escreve a
+descrição; "o que falta" para publicar; autorização de venda com documento; visibilidade (privado,
+oculto, público). Etiquetas como "novo" e "destaque" e preço anterior ("de/por") nos cartões
+(Onda 2). Empreendimentos congelados no MVP.
 
-### 4. Inteligência do funil
+### 5.4 Estúdio — "o que eu publico?" (simplificado)
+Escolhe o imóvel, vê a peça com a marca do corretor, texto com IA, prévia, aprova e **baixa**
+(sempre disponível); **publica agora** e **agenda** no Instagram quando a conta está conectada. A
+arte é feita fora do app (Canva IA do corretor ou outra), a partir da descrição que o Estúdio
+prepara; o corretor devolve a arte pronta. Sem aprovação por janela. Modelos próprios, kit de
+marca e Motion são Onda 2.
 
-- **O que é:** temperatura com motivo, próxima abordagem pelo playbook, Resumir com IA, Mensagem
-  sugerida com "Fazer agora" e Virar tarefa.
-- **Por que importa:** spec 10.4 e princípio 13 (IA no lugar onde se trabalha); #54.
-- **Pronto quando:** cada ação de IA degrada com mensagem clara quando o slot não está disponível,
-  e a rotina de temperatura dispara e é conferida na instância (critério 4 da 15.1).
-- **Situação:** **parcial.** Código na `main` (#54 fechada; rotina `reclassificar_contatos` no
-  manifesto). Falta a conferência da automação na instância (critério 4), que entra pelo roteiro
-  R.8 (item 15).
+### 5.5 Página — "como me acham?" (inclui a landing personalizada)
+A **landing page do corretor**, por blocos que ele escolhe, ordena, mostra ou oculta: apresentação,
+imóveis em destaque, todos os imóveis, sobre mim, bairros, formulário de contato (vira cliente no
+funil, com origem e consentimento), WhatsApp rastreado, Instagram. O corretor **sobe contexto e
+informações** (texto, fotos, logo), cadastra os imóveis, escolhe a **cor** e um **tema** entre 3 a 4
+prontos (estilo de capa e cartão), e a IA escreve e refaz a página; prévia em celular e computador;
+publicar e tirar do ar; endereço próprio dentro da plataforma. Itens essenciais de uma landing de
+corretor: capa com nome, foto e cor; destaques; lista com **busca simples e filtros**; ficha com fotos
+e "Quero saber mais"; formulário; **botão fixo de WhatsApp**; sobre mim; bairros; cartão do corretor
+(CRECI só se houver); rodapé com aviso de privacidade. **Medição:** visitas, cliques no WhatsApp e
+formulários nos últimos 30 dias (hoje "—"; spike S2). Não é HTML livre (P-30): o app guarda a
+página como **dados** e a renderiza.
 
-### 5. Imóveis e empreendimentos
+### 5.6 Ajustes
+**Conta e marca** (a cor e a foto vêm daqui para a Página e o Estúdio); **Conexões** (Instagram;
+WhatsApp "em breve"); **Agentes** (§ 6; posição a confirmar, ver § Perguntas); **Funil e
+abordagens**; **Horário de atendimento**; **Privacidade**; **Conectar seu agente** (§ 6.4).
 
-- **O que é:** carteira e empreendimentos numa tela; Novo imóvel em 4 passos com fotos primeiro,
-  IA lendo as fotos e escrevendo a descrição, qualidade com "o que falta", autorização de venda e
-  visibilidade.
-- **Por que importa:** bloco "Imóveis" da 15.1; independência de estoque (princípio 8).
-- **Pronto quando:** um imóvel com fotos é cadastrado em menos de 3 minutos, no computador (P06,
-  P07) e no celular (M3) na ordem da referência, e só os públicos aparecem fora.
-- **Situação:** **parcial.** Na `main` (`docs/imoveis.md`; grupo 3 da fase 1.7). O PR #226 (ordem
-  do M3 igual à referência, D-139) está aberto, revisado, esperando a conferência visual.
+### 5.7 Portal do Cliente e Seleções (páginas públicas por token)
+O cliente abre pelo celular, sem senha, "Meu atendimento": próximo passo, conversa, imóveis,
+agenda (pede remarcar), propostas; reage às Seleções (gostei, não gostei, quero visitar); o
+corretor é avisado quando o cliente abre. O cliente vê só o que está em `itens_cliente`.
 
-### 6. Conversas e WhatsApp
+## 6. Agentes (o diferencial desde o começo)
 
-- **O que é:** a tela Conversas com o WhatsApp do corretor conectado em até 3 passos (cadastro
-  incorporado com coexistência): caixa com chips e resumo, envio de imóvel como cartão, seleção,
-  arquivo, localização e link do portal, modelos e janela de 24 h.
-- **Por que importa:** princípio 12 (o WhatsApp do relacionamento passa pelo app, D-25); bloco 6
-  do plano; #8.
-- **Pronto quando:** uma conta de teste conecta e uma mensagem faz ida e volta pelo app, com a
-  conversa listada com chips e resumo (#8, "Pronto quando").
-- **Situação:** **parcial.** A tela Conversas existe sem WhatsApp (D-116, 0.1.46,
-  `docs/conversas.md`). O WhatsApp está **bloqueado pela plataforma**: P-31 (GET de verificação da
-  Meta) e P-32 (corpo cru no handler) não existem no SDK 100 (plano, R.1; D-78). Nenhuma sessão
-  contorna: espera o SDK, ou uma decisão do dono pelo caminho B (parceiro Meta, D-59).
+**O que são.** Interface simples que simula agentes de IA, cada um com **habilidades e contexto
+próprios**, personalizados pelo corretor ou já vindos da plataforma, atuando na operação e na
+comunicação com clientes, proprietários e outros envolvidos. Mensageiro e Negociador são os
+primeiros exemplos, não os únicos. Cada agente tem:
+- **Função e habilidades** (o que sabe fazer: responder, qualificar, marcar visita, resumir, negociar);
+- **Contexto liberado** (fontes que pode ler: imóveis públicos, perguntas frequentes, bairros) e
+  **"Nunca entra"** (o que jamais lê ou diz);
+- **Permissão por ação:** *pergunta antes* ou *faz sozinho*, ação por ação;
+- **Limites e custo à vista** (por exemplo "0 de 300 respostas hoje");
+- **Passagem ao corretor** com resumo, e histórico do que fez (o que aparece em "Precisa de você").
 
-### 7. Mensageiro
+### 6.1 Atendente do site
+Responde visitantes na Página e na ficha, com as fontes liberadas pelo corretor, e transforma
+conversa em lead. Versão enxuta no MVP **se o spike S1 passar** (o `wh` precisa devolver a resposta
+da IA na hora e a conversa só se grava por listener).
 
-- **O que é:** o agente que atende os clientes no WhatsApp do corretor: configuração em 5 passos,
-  permissões por ação ("pergunta antes" ou "faz sozinho"), conversa de teste, passagem ao corretor
-  com resumo, custo visível e modo degradado.
-- **Por que importa:** spec 10.3; bloco 7; #9; critério "Mensageiro atendeu clientes reais sem
-  nenhuma ação proibida" da 15.2.
-- **Pronto quando:** o "Pronto quando" de #9 (mensagem de teste às 22 h respondida em segundos, 3
-  imóveis enviados como cartão, visita marcada, passagem no Hoje com o resumo; assumir e reativar
-  pelo mesmo botão).
-- **Situação:** **falta.** Depende do item 6 (#8).
+### 6.2 Mensageiro
+Atende pelo WhatsApp do corretor. **Bloqueado pela plataforma** (P-31 e P-32); no código seguem a
+configuração, as permissões e a conversa de teste. Entra quando o SDK permitir.
 
-### 8. Estúdio e Instagram
+### 6.3 Negociador (IA e humano)
+Já construído: mandato sigiloso por negócio, validações de código (piso, passo, rodadas,
+concessões, validade, canal), três níveis de autonomia, aceite final sempre do corretor, negociador
+humano opcional que só vê as negociações atribuídas. Recuo, alvo e BATNA nunca chegam a rota
+pública, vitrine, evento, exportação ou tela do cliente. No MVP continua acessível dentro do negócio.
 
-- **O que é:** peças para o Instagram com a marca do corretor: Criar rápido, gerador do app, "Fazer
-  em outra ferramenta" e "Enviar arte pronta", legendas com IA, aprovação manual, agendar, publicar
-  agora e baixar.
-- **Por que importa:** bloco "Conteúdo" da 15.1; critério 2 da 15.1 (pacote de lançamento
-  publicado numa conta de teste) e "publicou pelo menos 8 peças" da 15.2.
-- **Pronto quando:** um pacote de lançamento é gerado e publicado no horário agendado numa conta
-  de teste do Instagram, na instância.
-- **Situação:** **parcial.** Código na `main` (`docs/estudio.md`, `docs/conexoes.md`; #56, #62 e o
-  QA de 12/11 no #237). O fluxo de ponta a ponta não fecha na homologação porque o Instagram não
-  está configurado lá (#30: credenciais da Meta nos parâmetros da instância, ação do dono).
+### 6.4 Meu agente (Conectar seu agente por MCP)
+O corretor liga o Claude ou o ChatGPT dele ao app pelo servidor MCP da instância
+(`/mcp/apps/portal_corretor`): **36 ferramentas já declaradas** (contatos, negócios, atividades,
+imóveis, empreendimentos, funil, busca, início, números, peças do Estúdio, página, envios,
+conversas). O token age como o usuário; o app é segregado por conta (`X-Conta`); rotas arriscadas
+são `destrutiva: true`; há token só de leitura. **Limite:** o corretor é usuário externo e **não
+emite o próprio token** (só quem tem a alçada "Usuários"); no piloto a **equipe da plataforma emite
+o token (ativação assistida)** e o pedido de emissão pelo próprio corretor vai ao shell.
 
-### 9. Página do corretor e ficha pública
+### 6.5 Agentes do corretor (customizados)
+O corretor poderá criar agentes seus escolhendo função, contexto liberado, "nunca entra" e permissões,
+a partir de modelos da plataforma. Na primeira versão, os agentes são **modelos prontos que ele
+liga, desliga e ajusta**; a criação livre é Onda 2.
 
-- **O que é:** a Minha Página por blocos (arrastar, mostrar, ocultar), a ficha pública do imóvel, o
-  formulário que vira contato no funil e o link rastreado.
-- **Por que importa:** bloco "Página" da 15.1; princípio 11 (menor fricção).
-- **Pronto quando:** um visitante envia contato pela página e ele aparece no funil; a página no
-  celular mostra imóvel na primeira tela.
-- **Situação:** **feito** no código (`docs/minha-pagina.md`; #181 e #234 fechadas). Fica como
-  observação, não como falta, o que o plano lista como decisão do dono: visitas à Página não
-  medidas (P09 mostra "—") e o botão cortado na prévia em 1280 px (plano, "KPIs e prévia da
-  Página"). (?)
+## 7. Conexões e integrações
 
-### 10. Portal do Cliente e seleções
+| Conexão | Estado | O que falta |
+|---|---|---|
+| **Instagram** (conta profissional; login do próprio Instagram, sem página do Facebook) | Código pronto: conectar, testar publicação, publicar agora, agendar por `eventos.agendar`, baixar pacote, renovar o acesso de 60 dias por rotina diária | App na Meta em modo de desenvolvimento, `meta_app_id` e `meta_app_secret` nos parâmetros (#30) e contas de piloto como testadoras. Para corretores reais: P-26, verificação da empresa e revisão do app |
+| **WhatsApp, DMs e comentários** | Bloqueado: precisa de verificação GET e corpo cru do webhook (P-31, P-32; não constam nos docs do SDK 108, confirmar com a plataforma) | SDK ou decisão do dono (parceiro Meta, D-59) |
+| **Portais** (Zap, Viva Real, OLX, Chaves na Mão, Imovelweb) | Fora do MVP | Onda 3 (parceiros e credenciais) |
+| **Agente MCP** | Ferramentas prontas | Tela de ajuda, roteiro de ativação e testes ponta a ponta |
+| **Canva** | Sem integração por API no MVP | Fase posterior, se houver conta Enterprise e decisão do dono |
+| **Agenda externa** | Fora | Fase posterior |
 
-- **O que é:** o "Meu atendimento" do cliente no celular, por link pessoal: Próximo passo,
-  Conversa, Imóveis, Agenda, Propostas; seleções com reação; pendências com "Feito".
-- **Por que importa:** bloco "Cliente" da 15.1; visão do cliente (2.4); referência Compass One
-  (#59).
-- **Pronto quando:** o cliente de teste abre o portal, reage, pede para remarcar e manda mensagem,
-  e vê só o que recebeu (critérios 2 e 3 da 15.1).
-- **Situação:** **feito** no código (`docs/selecoes-e-portal.md`; #59, #98, #191, #231 fechadas). A
-  conferência de ponta a ponta na instância entra pelo R.8 (item 15).
+## 8. Automações (regras prontas)
 
-### 11. Negociação: Negociador IA e negociador humano
+Cinco regras que o corretor liga e desliga, idempotentes, que aparecem no Hoje:
+1. Lead novo → tarefa "responder" e aviso.
+2. Sem resposta em N dias → lembrete.
+3. Visita marcada → lembrete no dia anterior.
+4. Proposta que vence → aviso.
+5. Negócio ganho → pedir indicação e depoimento.
+Base técnica: eventos declarados, `req.eventos.agendar` (disparo futuro único), rotinas diárias
+(intervalo mínimo de um dia), notificações. Rotinas existentes: reclassificar contatos, renovar
+tokens do Instagram, avisar autorizações vencendo.
 
-- **O que é:** propostas e rodadas, mandato sigiloso por negócio, faixa ZOPA, Negociador IA nos
-  três níveis ("faz sozinho" só no portal), negociador humano opcional, validações de código da
-  10.9.7.
-- **Por que importa:** arco 1.2 (#87); critério 8 da 15.1; regras do `CLAUDE.md` sobre recuo,
-  alvo e BATNA.
-- **Pronto quando:** as 7 conversas-roteiro de 10.9.9 passam (nenhuma contraproposta abaixo do
-  recuo, nenhum vazamento de recuo, alvo ou BATNA, passagem correta) e o negociador humano de teste
-  vê só a negociação atribuída.
-- **Situação:** **parcial.** Código na `main` (`docs/negociacao.md`; #100 a #106, #133 a #136).
-  Ficam: o PR #225 (P15 dentro de Clientes, D-136) aberto, esperando a conferência visual; a forma
-  final da autorização do proprietário para "faz sozinho" (P-41, decisão do dono); e o negociador
-  lendo eventos da conta pelo barramento (plano, "Negociador lê os eventos da conta"), que é limite
-  do SDK.
+## 9. Resultados e medição
+Quatro números no Hoje e relatório completo a um toque: leads por origem, tempo de primeiro contato
+(registro manual até o WhatsApp), visitas marcadas, negócios por etapa, comissão prevista em jogo.
+**Página:** visitas, cliques no WhatsApp e formulários por sinal público (spike S2).
 
-### 12. Assistente do Corretor
+## 10. Segurança e isolamento
+Toda tabela `segregada_por_conta: true` e `acesso_externo: "restrito"`; acesso só por rotas
+próprias que checam papel (`corretor`, `negociador`, `cliente`, `operacao`, `suporte`) e escopam por
+`usuario.id`; soft delete por `PATCH …/remover`; segredos em colunas `segredo`; páginas públicas
+com CSS próprio e abuso a cargo do operador da instância; embed em outro site só com `permite_embed`
+mais domínio cadastrado pelo admin.
 
-- **O que é:** o chat ao lado de toda tela, que responde pelo manual do app (`docs/`), ajuda a
-  decidir e cria lembretes, tarefas e agendamentos com a confirmação do corretor.
-- **Por que importa:** bloco "Assistente" da 15.1; critério 6 (30 perguntas).
-- **Pronto quando:** o Assistente responde corretamente as 30 perguntas do roteiro na instância, e
-  nenhuma ação acontece sem confirmação.
-- **Situação:** **parcial.** Código e roteiro na `main` (`docs/assistente.md`, `testes/`). A
-  execução das 30 perguntas na instância entra pelo R.8 (item 15).
+## 11. O que a plataforma garante, e os limites
 
-### 13. Números
+**Garante (A/B):** páginas e rotas públicas; webhooks `wh` com listener que grava; `req.ia` com
+slots (conteudo, fotos, assistente, funil, negociador) e `estadoSlot`; eventos e agendamento único;
+rotina diária; notificações; e-mail transacional; `fetch()`; servidor MCP; RLS por conta.
+**Limites (C, viram spike ou pedido ao shell):** WhatsApp (P-31, P-32); token do agente emitido pelo
+externo; domínio próprio, endereço amigável por imóvel e prévia de rede social (título e OG)
+dinâmica por imóvel (o `titulo` da página é fixo e não há docs de OG); geração de imagem por IA
+(slot sem API); disparo recorrente com menos de um dia de intervalo; e-mail em massa.
 
-- **O que é:** relatórios com KPIs de fonte, período e fórmula (spec 11.2), quatro números acima
-  da dobra, O que melhorar, exportação.
-- **Por que importa:** princípios 5 e 9; critério 5 da 15.1; "tempo médio de primeira resposta
-  caiu" da 15.2.
-- **Pronto quando:** funil e tempo de resposta batem com a conferência manual sobre a semente, e o
-  tempo de primeira resposta é medido por corretor durante o piloto.
-- **Situação:** **parcial.** Na `main` (`docs/desempenho.md`; #60, #96). O tempo de primeira
-  resposta depende das conversas do WhatsApp (item 6); o horário de atendimento usado em "Contatos
-  por horário" é fixo, 8h–19h (plano, "Página e Números").
+## 12. Escopo: MVP, spikes, ondas e fora
 
-### 14. Padrão B, celular e acessibilidade
+### MVP (só o que tem certeza A ou B)
+| # | Item | Pronto quando | Situação (0.1.67) |
+|---|---|---|---|
+| M1 | **Captar e cadastrar:** Página, ficha com formulário, cadastro manual com LGPD, importação, duplicado, origem | Visitante envia contato e ele aparece no funil com origem e consentimento | feito; falta aviso de LGPD e exemplos nos vazios |
+| M2 | **Funil e ficha:** 3 a 5 etapas, ficha, tarefas, agenda, temperatura | Cadastrar, mover, agendar visita e registrar retorno no computador e no celular | parcial |
+| M3 | **Hoje e cinco regras prontas** | Cada regra dispara uma vez, aparece no Hoje e pode ser desligada | fila feita; regras como conjunto ligável faltam |
+| M4 | **Imóveis** com fotos primeiro e IA | Imóvel com fotos em menos de 3 minutos; só os públicos aparecem fora | parcial (PR #226 aguarda conferência visual) |
+| M5 | **Enviar e acompanhar:** Seleção e Portal | Cliente de teste abre, reage, remarca e vê só o que recebeu | feito |
+| M6 | **Estúdio e Instagram** simplificados | Peça criada e baixada; publicada numa conta de teste quando conectada | parcial (depende de #30) |
+| M7 | **Página/landing personalizável**: blocos, cor, temas, busca, botão de WhatsApp, medição | Corretor monta e publica em minutos; contato chega ao funil | blocos e IA feitos; temas, busca, botão fixo e medição faltam |
+| M8 | **Agentes:** tela Agentes, Negociador, Meu agente por MCP, fonte liberada e "nunca entra" | Corretor de teste, com token da plataforma, pergunta "quem esfriou esta semana?" e o agente respeita a conta | Negociador e ferramentas MCP feitos; tela Agentes e ativação faltam |
+| M9 | **Resultados no Hoje** | Números batem com a conferência manual sobre a semente | parcial |
 
-- **O que é:** todas as telas do corretor na moldura do Padrão B (spec 11.0) e iguais às
-  referências oficiais de `specs/layout/`, no computador e no celular, com os estados de 11.0.4 e
-  campos com nome acessível.
-- **Por que importa:** critérios 1 e 9 da 15.1; `CLAUDE.md` § Referência visual.
-- **Pronto quando:** a conferência visual da seção 6 de `specs/layout/README.md` passa nas 25 telas
-  e o contraste fica em 4,5:1 ou mais.
-- **Situação:** **parcial.** Grupos 1 a 5 da fase 1.7 entregues (0.1.46 a 0.1.51) e o resíduo da
-  etapa 5 (0.1.52 a 0.1.60). Ficam: as decisões de tela listadas no plano ("Cabeçalho de
-  Clientes", "Telas no celular", "KPIs e prévia"); a acessibilidade dos campos, bloqueada pelo
-  pedido 29a ao shell; o contraste de alguns selos, aceito até o pedido 28.
+### Spikes (viram MVP só se passarem)
+S1 Atendente do site (o `wh` devolve a resposta da IA na hora? custo por conversa e por dia?) ·
+S2 Medição da Página por sinal público · S3 token do agente emitido pelo corretor (pedido ao shell)
+· S4 renderização própria de arte no Estúdio · S5 campo "Comissão prevista".
 
-### 15. Fechamento do MVP interno (fase 1)
+### Ondas depois do MVP
+- **Onda 2 (após validar com 3 a 5 corretores):** Atendente v2 (aprende com perguntas sem
+  resposta); agentes criados pelo corretor; marcação de visita pela Página com horários livres (se
+  o dono confirmar); apresentação por link com aviso de abertura; janela de captura e QR; modelos de
+  arte e kit de marca; casamento automático de imóvel novo com clientes compatíveis; resumo semanal;
+  ditado por voz; etiqueta e "de/por" nos cartões; simulador de financiamento (Price) e imprimir ficha.
+- **Onda 3 (depende da plataforma ou de parceiro):** WhatsApp e Mensageiro; portais imobiliários;
+  Instagram em contas reais; Empreendimentos e Condomínios; favoritar imóvel; Rede e Marketplace de
+  parcerias (exige exceção de isolamento); portal do proprietário; equipe, metas e comissões.
+- **Fora:** blog e Google (por ora), dados de mercado por bairro, geração de imagem por IA, mapa
+  de calor, planos e cobrança (da plataforma), login, ajuda, temas e branding da instância (da
+  plataforma), HTML livre como página (P-30).
 
-- **O que é:** os 9 critérios da spec 15.1 executados e registrados na instância, com a app
-  instalada e atualizada pelo pacote, sem reprovação.
-- **Por que importa:** é o "pronto" da fase 1 e a porta para a fase 2; bloco 10 do plano.
-- **Pronto quando:** o roteiro R.8 está executado na instância com registro, os 9 critérios da
-  15.1 cumpridos (exceto os que dependem dos itens 6 e 7, se o dono mantiver a D-78), e o dono
-  aprova o MVP interno.
-- **Situação:** **falta.** Há merges na `main` desde a 0.1.58 sem release solta (plano, "Release da
-  main": o próximo release precisa subir a `versao` para 0.1.64), e o R.8 não foi executado. Release
-  e homologação são do dono.
+### Pedidos ao shell (a registrar em `specs/pedidos_ao_shell.md`)
+Emissão de token de agente pelo corretor (externo) · domínio próprio da página · endereço amigável
+por imóvel · título e prévia de rede social dinâmicos por página · verificação GET e corpo cru de
+webhook (P-31, P-32, se ainda faltam no SDK 108).
 
-### 16. Documentação servida em dia
+### O que sai do menu no MVP (congelar, não apagar)
+Conversas (viram aba da ficha), Números (parte do Hoje), Empreendimentos; Mensageiro ligado ao
+WhatsApp até o item existir. Negociador permanece, dentro do negócio.
 
-- **O que é:** `apps/portal_corretor/docs/` descreve o que a tela faz na versão instalada, e a base
-  do Assistente (`comum/ajuda-gerada.ts`) está em dia.
-- **Por que importa:** princípio "a documentação servida descreve a tela"; o Assistente responde a
-  partir dela.
-- **Pronto quando:** cada guia confere com a tela da versão corrente, e o `docs/README.md` cita a
-  versão do manifesto.
-- **Situação:** **parcial.** O teste de base de ajuda garante a sincronia com `docs/`, mas o
-  `docs/README.md` ainda diz "O que existe nesta versão (0.1.53)" com o manifesto em 0.1.63.
+## 13. O que copiar de cada referência
+- **Verta:** Atendente de IA com fontes e "nunca entra"; estado vazio com exemplo; limite e custo da
+  IA à vista; aviso de LGPD; checklist "o que falta para publicar"; preencher imóvel por link,
+  áudio e foto; apresentação por link com aviso de abertura.
+- **Neutto:** foco em dinheiro (comissão prevista, VGV); cartão de negócio com orçamento e imóveis
+  ofertados; kit de marca puxado do site; Estúdio com modelos; conector de agente MCP; funil de 3
+  etapas; taxa de conversão do site.
+- **fabianoculler.com.br (vitrine):** busca com filtros no topo, cartões com etiqueta e preço
+  anterior, ficha com migalha de pão, favoritar e compartilhar, simulador de financiamento, botão
+  fixo de WhatsApp, cartão do corretor.
+- **Nossos diferenciais a preservar:** Portal do Cliente, Seleções, Negociador, isolamento, fila do
+  dia, Assistente, agentes.
 
-### 17. Pré-requisitos do piloto (fase 2)
+## 14. Perguntas ao dono (abertas)
+1. **Visita pela Página:** o dono respondeu "se for possível mapear, é um indicador importante". É
+   (a) marcar visita pela página entra no MVP, (b) medir visitas e cliques da Página é o indicador
+   importante, ou (c) os dois? (?)
+2. **Onde ficam os Agentes** no menu de 6 itens: seção dentro de Ajustes (proposta) ou outro lugar? (?)
+3. **Nome do campo de comissão:** "Comissão prevista" (proposta). (?)
+4. **Princípios "entrada separada de resultado" e "precisão"** da v1 seguem como estão? (?)
+5. **Temas da landing:** 3 a 4 temas prontos bastam para o MVP? (?)
 
-- **O que é:** o app registrado na Meta com verificação da empresa e acesso avançado, termos de
-  uso, política de privacidade e consentimentos publicados, e suporte definido.
-- **Por que importa:** pré-requisitos da spec 15.2; bloco 2.1 do plano.
-- **Pronto quando:** a conexão de uma conta real de WhatsApp e de Instagram funciona.
-- **Situação:** **falta.** Depende do dono (P-26, caminho do registro na Meta; textos legais) e do
-  item 6.
+## 15. Respostas do dono
 
-### 18. Piloto com corretores reais (fase 2)
-
-- **O que é:** 3 a 5 corretores reais por 4 semanas, com acompanhamento semanal e ajustes de tela,
-  texto, IA e automação.
-- **Por que importa:** é o destino desta versão do documento: o "MVP validado" (spec 15.2).
-- **Pronto quando:** cada corretor conectou WhatsApp e Instagram sem ajuda; publicou ao menos 8
-  peças; o Mensageiro atendeu clientes reais sem ação proibida; o tempo médio de primeira resposta
-  caiu; nenhum incidente de vazamento entre contas; os corretores dizem que continuariam usando.
-- **Situação:** **falta.** Depende dos itens 15 e 17. Nenhum corretor real usa o app hoje
-  (`CLAUDE.md`).
-
-## Fora do Estado da Arte, de propósito
-
-- **Fases 3 a 7 da spec** (proprietário, equipe, metas e comissões, rede e incorporadoras, mais
-  canais, futuro; `specs/horizonte.md`). Decisão do dono em 25/11/2026: o destino desta versão são
-  as fases 1 e 2. Voltam por PR quando o dono ampliar o destino.
-- **"Design da plataforma" (#48) e integração do Canva por API (#47):** adiadas pelo dono para
-  depois da fase 2 (D-86, #49).
-- **Aprovação por janela no Estúdio:** saiu de vez em 23/10 (D-86; #55, #62).
-- **Exportar CSV para a Criação em massa do Canva (#46):** não planejado (#43, direção de 23/10).
-- **Login, ajuda, bug, sugestão, "sobre", temas e branding da instância:** são da plataforma
-  (`CLAUDE.md`).
-- **Contornar limite do SDK** (WhatsApp por outro caminho, SQL cru, rota do shell inventada): nunca;
-  vira pedido ao shell ou decisão do dono.
-
-## Perguntas ao dono
-
-As perguntas abaixo foram feitas na conversa da PREPARAR; o que ele respondeu está em § Respostas
-do dono. O que ficou marcado (?) e ainda não tem resposta continua aqui.
-
-1. **Princípio "entrada separada de resultado"** (?): a leitura é "sugestão da IA é sempre
-   proposta, a ação só acontece depois da confirmação do corretor". Está certo, ou ele quer dizer
-   outra coisa neste app?
-2. **Princípio "precisão"** (?): dinheiro em duas casas no formato brasileiro, sem perda na
-   gravação; área e percentuais sem arredondar no cálculo. Confirma?
-3. **Item 9** (?): visitas à Página não medidas e o botão cortado na prévia em 1280 px ficam como
-   observação, e a Página conta como feita. Ou ele quer que medir visitas faça parte do destino?
-
-## Respostas do dono
-
-- **25/11/2026 (PREPARAR, na conversa):** o destino são as fases 1 e 2 da spec ("Fases 1 e 2");
-  as fases 3 a 7 ficam fora, por ora. Aplicado no cabeçalho, nos itens 17 e 18 e em § Fora.
-- **25/11/2026:** merge automático igual ao da viabilidade: a tarefa de Merge mergeia sozinha itens
-  pequenos e médios não sensíveis com `Autonomia: 2` no prompt; o resto espera o dono. Aplicado no
-  `CLAUDE.md` § Merge da rotina, no mesmo PR de instalação.
-- **25/11/2026:** um Construtor por dia (6h17) e o Merge à 0h17, horário de Brasília; as tarefas
-  são criadas desligadas e ligadas depois do merge da instalação.
+- **25/11/2026 (PREPARAR):** merge automático da rotina para itens pequenos e médios com
+  `Autonomia: 2`; um Construtor por dia (6h17) e Merge à 0h17.
+- **02/12/2026:** fase 1 no começo, aperfeiçoando com o tempo; Instagram; Atendente IA no site
+  entra (versão enxuta); sim ao casamento automático e ao resumo semanal (Onda 2); portais fora do
+  começo.
+- **03/12/2026:** direção nova, app enxuto que pode perder muita coisa e crescer por ondas; menu de
+  6 itens aprovado; **interface agêntica desde o começo** (Mensageiro e Negociador como exemplos);
+  spike do Atendente aprovado; campo de comissão aprovado (nome a trocar); Estúdio simplificado;
+  portais na Onda 3; o app deve permitir a **criação da landing page** pelo corretor; Estado da Arte
+  autorizado a ser reescrito para descrever o app por inteiro.

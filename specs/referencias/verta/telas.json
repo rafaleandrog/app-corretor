@@ -1,0 +1,6 @@
+{
+  "base": "https://app.useverta.com.br",
+  "telas": [
+    { "id": "V-01", "nome": "Leads", "caminho": "/leads" }
+  ]
+}
