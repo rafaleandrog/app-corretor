@@ -91,6 +91,18 @@ export class PcMandatoModal extends LitElement {
       },
       seNaoContaTrocada(() => void (this.documentos = [])),
     );
+    // Mandato novo: a autonomia começa no padrão da conta (Ajustes › Agentes › Permissões, #296). Sem a
+    // leitura (negociador humano, rota fora do ar), fica "pergunta antes".
+    if (!this.atual) {
+      void chamarApi('/agentes').then(
+        (r) => {
+          const neg = ((r?.agentes ?? []) as Linha[]).find((a) => a.modelo === 'negociador');
+          const padrao = ((neg?.permissoes ?? []) as Linha[]).find((p) => p.acao === 'enviar_contraproposta')?.valor;
+          if (padrao === 'faz_sozinho' && this.f && this.f.autonomia === 'pergunta_antes') this.f = { ...this.f, autonomia: 'faz_sozinho' };
+        },
+        () => undefined,
+      );
+    }
     void chamarApi('/negociador/negociadores').then(
       (r) => void (this.negociadores = ((r?.dados ?? []) as Linha[]).filter((n) => n.tem_papel) as typeof this.negociadores),
       () => undefined, // sem a política (ou sem o shell), só IA e você

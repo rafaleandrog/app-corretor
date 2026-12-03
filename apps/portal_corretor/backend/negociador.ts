@@ -44,6 +44,8 @@ import {
   ultimaPropostaId,
 } from './negociacao';
 import { contaDoRequest } from './vitrine';
+import { BLOQUEIO_LIMITE_DIARIO, mensagemLimiteDiario } from '../comum/agentes';
+import { limiteDiarioNegociador, respostasDeHoje } from './agentes-dados';
 
 // Motor do Negociador IA (bloco D2; spec 10.9.4 a 10.9.9). Uma chamada `req.ia.consultar` com o
 // schema de 10.9.8 no slot `negociador` (base `poder`); o app valida a resposta com as 7 garantias de
@@ -76,7 +78,7 @@ const impressaoDe = (n: Linha, propostas: Linha[]) =>
   [n.mandato_id ?? 0, n.estado, n.conduzida_por, propostas.map((p) => `${p.id}:${p.estado}`).join(',')].join('|');
 
 /** `estadoSlot` sem custo; falha da sonda conta como indisponível, salvo slot fora do manifesto (bug). */
-async function slotDisponivel(ia: Request['ia'] | null | undefined): Promise<boolean> {
+export async function slotDisponivel(ia: Request['ia'] | null | undefined): Promise<boolean> {
   if (!ia) return false;
   try {
     return !!(await ia.estadoSlot(SLOT)).efetivo;
@@ -259,6 +261,8 @@ export interface MeioMotor {
 export type ResultadoMotor =
   | { recusa: RecusaMotor }
   | { ia_indisponivel: true }
+  /** O limite diário da conta (Ajustes › Agentes, #296) barrou a IA: a negociação passou ao corretor. */
+  | { limite_diario: number; execucao_id: number }
   | { falha_ia: unknown }
   | {
       execucao: Linha;
@@ -295,6 +299,13 @@ export async function executarMotor(meio: MeioMotor, nid: number, entrada: { men
   let resposta: RespostaNegociador | null = null;
   let uso: { tokens_entrada?: number; tokens_saida?: number; duracao_ms?: number } = {};
   if (ctx.mandato && ctx.mandato.validade >= dia) {
+    // Limite diário da conta (#296): com as respostas de hoje no limite, a IA não é chamada e a
+    // negociação passa ao corretor pelo caminho de sempre (estado e evento da passagem).
+    const cota = await meio.emLeitura(async (dados) => {
+      const limite = await limiteDiarioNegociador(dados, meio.conta);
+      return { limite, usados: await respostasDeHoje(dados, meio.conta) };
+    });
+    if (cota.usados >= cota.limite) return passarPeloLimite(meio, nid, cota.limite, { mensagem_cliente, canal });
     if (!(await slotDisponivel(meio.ia))) return { ia_indisponivel: true };
     const contexto = montarContexto({
       negociacao,
@@ -439,6 +450,34 @@ export async function executarMotor(meio: MeioMotor, nid: number, entrada: { men
   };
 }
 
+/**
+ * A passagem pelo limite diário (#296): sem chamar a IA, grava a execução com `bloqueado_por:
+ * 'limite_diario'` (sem tokens: não conta como resposta), põe a negociação em `aguardando_corretor` e
+ * publica `negociacao_limite_atingido`, que já aparece em "Precisa de você". Sob a trava, como o motor.
+ */
+async function passarPeloLimite(meio: MeioMotor, nid: number, limite: number, entrada: { mensagem_cliente: string | null; canal: string }): Promise<ResultadoMotor> {
+  const r = await meio.emTransacao(async (trx) => {
+    const viva = await trx.buscar('negociacoes', nid, { travar: true });
+    if (!viva || Number(viva.conta_id) !== meio.conta) return { recusa: 'nao_encontrada' as const };
+    const recusa = recusaDe(viva);
+    if (recusa) return { recusa };
+    if (viva.estado !== 'aguardando_corretor') await gravarEstado(trx, viva, 'aguardando_corretor');
+    const execucao = await trx.criar('negociador_execucoes', {
+      negociacao_id: nid,
+      mensagem_cliente: entrada.mensagem_cliente,
+      entrada: { canal: entrada.canal, limite_diario: limite },
+      saida: null,
+      validacoes: { passagem: [BLOQUEIO_LIMITE_DIARIO] },
+      bloqueado_por: BLOQUEIO_LIMITE_DIARIO,
+      decisao: 'passagem',
+    });
+    return { execucao };
+  });
+  if ('recusa' in r) return { recusa: r.recusa as RecusaMotor };
+  await meio.publicar('negociacao_limite_atingido', { negociacao_id: nid });
+  return { limite_diario: limite, execucao_id: Number(r.execucao.id) };
+}
+
 /** O meio da rota: o `req` do corretor, com a conta ativa. */
 function meioDaRota(req: Request): MeioMotor {
   const dados = req.dados!;
@@ -473,6 +512,10 @@ negociadorRotas.post(
     if ('recusa' in r) return responderRecusa(res, r.recusa);
     if ('ia_indisponivel' in r) return erro(res, 503, 'IA_INDISPONIVEL', MENSAGEM_IA_INDISPONIVEL);
     if ('falha_ia' in r) return respostaFalhaDeIa(res, r.falha_ia, '; a negociação segue com você');
+    if ('limite_diario' in r) {
+      await portalDa(req, negociacao);
+      return erro(res, 409, 'LIMITE_DIARIO_AGENTE', mensagemLimiteDiario(r.limite_diario));
+    }
     if (r.proposta || r.passagem) await portalDa(req, negociacao);
 
     res.json(

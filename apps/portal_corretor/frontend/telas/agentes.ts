@@ -1,0 +1,320 @@
+import { LitElement, html, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import type { UrbiVersoAPI } from '@urbiverso/sdk';
+import { DICA_CUSTO, MODELOS_AGENTE, ROTULO_ESTADO, ROTULO_VALOR, VALORES_PERMISSAO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
+import { abaDaUrl, abaNaUrl, chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
+
+declare const urbiVerso: UrbiVersoAPI;
+
+/** Um agente como `GET /agentes` o devolve. */
+export interface AgenteTela {
+  modelo: ModeloAgente;
+  nome: string;
+  estado: EstadoAgente;
+  funcao: string;
+  habilidades: string[];
+  contexto_liberado: string[];
+  nunca_entra: string[];
+  texto_estado: string | null;
+  permissoes: { acao: string; rotulo: string; valor: string | null; editavel: boolean }[];
+  limite: { dia: number; usados_hoje: number; min: number; max: number } | null;
+  uso_mes: { tokens: number; custo_reais: number | null } | null;
+  configurar: string | null;
+  ia_disponivel?: boolean;
+  versao: number;
+}
+
+interface ItemHistorico {
+  em: string;
+  negociacao_id: number;
+  cliente_nome: string;
+  rotulo: string;
+}
+
+/** Frase do conflito de versão (409 `VERSAO_CONFLITO`): a tela recarrega. */
+export const FRASE_CONFLITO = 'Alguém mudou estes ajustes agora. Recarregamos para você.';
+export const FRASE_ERRO_CARGA = 'Não deu para carregar os agentes.';
+export const FRASE_IA_INDISPONIVEL = 'IA indisponível nesta instância: o Negociador fica parado e as negociações seguem com você.';
+export const FRASE_HISTORICO_VAZIO = 'Nada por aqui ainda. Quando o Negociador agir, aparece aqui.';
+export const FRASE_MEU_AGENTE_EM_BREVE = 'Conectar seu agente: em breve nesta tela.';
+
+/** Itens do histórico mostrados antes de "Ver mais". */
+const HISTORICO_INICIAL = 10;
+
+/** "Hoje 09:12", "Ontem 17:30" ou "03/12 09:12", no relógio do navegador. */
+export function quando(iso: string, agora = new Date()): string {
+  const d = new Date(iso);
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const dia = (x: Date) => x.toLocaleDateString('sv-SE');
+  if (dia(d) === dia(agora)) return `Hoje ${hora}`;
+  if (dia(d) === dia(new Date(agora.getTime() - 86400e3))) return `Ontem ${hora}`;
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hora}`;
+}
+
+/** O agente do endereço (`?agente=`), ou o Negociador. */
+export const agenteDaUrl = (): ModeloAgente => abaDaUrl([...MODELOS_AGENTE], { chave: 'agente' }) as ModeloAgente;
+
+// Ajustes › Agentes (#296, P18-Agentes): a grade 2 × 2 dos agentes da conta e, embaixo, o detalhe do
+// escolhido (o que faz, o que pode ver, o que nunca entra, permissões, limite e uso, histórico). Só o
+// Negociador muda nesta versão; os ajustes dele (estilo, gatilhos, instruções) continuam em
+// `?aba=negociador`, e o mandato de cada negociação continua no negócio. Nenhum valor de mandato chega
+// aqui: a rota não os devolve.
+@customElement('pc-ajustes-agentes')
+export class PcAjustesAgentes extends LitElement {
+  /** Abre outra seção de Ajustes (`negociador`, `mensageiro`): quem monta a tela redesenha. */
+  @property({ attribute: false }) ir: (aba: string) => void = () => {};
+  @state() private agentes: AgenteTela[] | null = null;
+  @state() private falha: string | null = null;
+  @state() private escolhido: ModeloAgente = agenteDaUrl();
+  @state() private gravando = false;
+  /** O limite digitado e ainda não salvo. */
+  @state() private limite: number | null = null;
+  @state() private historico: ItemHistorico[] | null = null;
+  @state() private historicoTotal = 0;
+  @state() private historicoPagina = 1;
+  @state() private historicoAberto = false;
+  @state() private historicoFalha = false;
+  /** A conta em que a seção nasceu: trocada no meio, a resposta de A não vai para a tela de B. */
+  private readonly vida = gesto();
+
+  connectedCallback() {
+    super.connectedCallback();
+    void this.carregar();
+  }
+
+  private async carregar() {
+    this.falha = null;
+    try {
+      const r = await this.vida.esperar(chamarApi('/agentes'));
+      this.agentes = (r?.agentes ?? []) as AgenteTela[];
+      this.limite = this.agente()?.limite?.dia ?? null;
+      void this.carregarHistorico(1);
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      this.falha = mensagemDeErro(e);
+    }
+  }
+
+  private agente(): AgenteTela | undefined {
+    return this.agentes?.find((a) => a.modelo === this.escolhido);
+  }
+
+  private async carregarHistorico(pagina: number) {
+    if (this.escolhido !== 'negociador') {
+      this.historico = [];
+      this.historicoTotal = 0;
+      return;
+    }
+    this.historicoFalha = false;
+    try {
+      const r = await this.vida.esperar(chamarApi(`/agentes/negociador/historico?pagina=${pagina}`));
+      const itens = (r?.itens ?? []) as ItemHistorico[];
+      this.historico = pagina === 1 ? itens : [...(this.historico ?? []), ...itens];
+      this.historicoTotal = Number(r?.total ?? itens.length);
+      this.historicoPagina = pagina;
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      this.historicoFalha = true;
+      if (!this.historico) this.historico = [];
+    }
+  }
+
+  private escolher(modelo: ModeloAgente) {
+    if (modelo === this.escolhido) return;
+    this.escolhido = modelo;
+    // A seção primeiro (o apelido `/ajustes/agentes` vira `/ajustes?aba=agentes`), depois o agente.
+    abaNaUrl('agentes', { rota: '/ajustes' });
+    abaNaUrl(modelo, { chave: 'agente' });
+    this.limite = this.agente()?.limite?.dia ?? null;
+    this.historico = null;
+    this.historicoAberto = false;
+    void this.carregarHistorico(1);
+  }
+
+  /** `PATCH /agentes/:modelo` com a versão lida; conflito recarrega, outra recusa avisa e volta ao gravado. */
+  private async alterar(corpo: { ligado?: boolean; limite_dia?: number | null; permissoes?: Record<string, string> }) {
+    const a = this.agente();
+    if (!a || !this.vida.vivo() || this.gravando) return;
+    this.gravando = true;
+    try {
+      const novo = (await this.vida.esperar(enviar('PATCH', `/agentes/${a.modelo}`, { ...corpo, versao: a.versao }))) as AgenteTela;
+      this.agentes = (this.agentes ?? []).map((x) => (x.modelo === novo.modelo ? novo : x));
+      this.limite = novo.limite?.dia ?? null;
+      // O menu de Ajustes relê a linha de estado ("1 ligado · 2 em breve").
+      window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      if ((e as { codigo?: string })?.codigo === 'VERSAO_CONFLITO') urbiVerso.notificar(FRASE_CONFLITO, 'info');
+      else await urbiVerso.alertar({ titulo: 'Não foi possível salvar', mensagem: mensagemDeErro(e), tipo: 'erro' });
+      await this.carregar();
+    } finally {
+      this.gravando = false;
+    }
+  }
+
+  private cartao(a: AgenteTela) {
+    const estado = ROTULO_ESTADO[a.estado];
+    const aberto = a.modelo === this.escolhido;
+    return html`<urbi-card clicavel titulo=${a.nome} icone=${aberto ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
+      @urbi:card-click=${() => this.escolher(a.modelo)}>
+      ${a.modelo === 'negociador'
+        ? html`<span slot="acoes"><urbi-toggle ?checked=${a.estado === 'ligado'} ?disabled=${this.gravando} .ariaLabel=${'Ligar o Negociador'}
+            @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar({ ligado: e.detail })}></urbi-toggle></span>`
+        : html`<span slot="acoes"></span>`}
+      <urbi-stack>
+        <urbi-prosa papel="secundario">${a.funcao}</urbi-prosa>
+        <urbi-linha quebrar><urbi-badge cor=${estado.cor}>${estado.rotulo}</urbi-badge></urbi-linha>
+        ${a.modelo === 'negociador' && a.ia_disponivel === false ? html`<urbi-prosa papel="alerta">${FRASE_IA_INDISPONIVEL}</urbi-prosa>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  private oQueFaz(a: AgenteTela) {
+    return html`<urbi-card titulo="O que faz">
+      <urbi-stack>
+        <urbi-prosa>${a.funcao}</urbi-prosa>
+        ${a.habilidades.length
+          ? html`<urbi-stack>${a.habilidades.map((h) => html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-check"></urbi-icone><urbi-prosa>${h}</urbi-prosa></urbi-linha>`)}</urbi-stack>`
+          : nothing}
+        ${a.texto_estado ? html`<urbi-prosa papel="dica">${a.texto_estado}</urbi-prosa>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  private podeVer(a: AgenteTela) {
+    if (!a.contexto_liberado.length) return nothing;
+    return html`<urbi-card titulo="O que pode ver">
+      <urbi-linha quebrar>${a.contexto_liberado.map((c) => html`<urbi-badge cor="info">${c}</urbi-badge>`)}</urbi-linha>
+    </urbi-card>`;
+  }
+
+  private nuncaEntra(a: AgenteTela) {
+    if (!a.nunca_entra.length) return nothing;
+    return html`<urbi-card titulo="Nunca entra">
+      <urbi-stack>
+        ${a.nunca_entra.map((n) => html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-lock"></urbi-icone><urbi-prosa>${n}</urbi-prosa></urbi-linha>`)}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  private permissoes(a: AgenteTela) {
+    if (!a.permissoes.length) return nothing;
+    return html`<urbi-card titulo="Permissões">
+      <urbi-lista separador .itens=${a.permissoes} .render_item=${(p: AgenteTela['permissoes'][number]) => html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
+          <urbi-prosa><strong>${p.rotulo}</strong></urbi-prosa>
+          ${p.editavel
+            ? html`<urbi-linha>
+                ${VALORES_PERMISSAO.map(
+                  (v) => html`<urbi-botao-alternar .ligado=${p.valor === v} ?desabilitado=${this.gravando}
+                    @urbi:botao-alternar-change=${() => (p.valor === v ? undefined : void this.alterar({ permissoes: { [p.acao]: v } }))}>${ROTULO_VALOR[v]}</urbi-botao-alternar>`,
+                )}
+              </urbi-linha>`
+            : html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-lock"></urbi-icone><urbi-prosa papel="secundario">${p.valor}</urbi-prosa></urbi-linha>`}
+        </urbi-linha>`}></urbi-lista>
+    </urbi-card>`;
+  }
+
+  private limiteEUso(a: AgenteTela) {
+    if (!a.limite) return nothing;
+    const { dia, usados_hoje, min, max } = a.limite;
+    const fmt = (n: number) => n.toLocaleString('pt-BR');
+    const mudou = this.limite !== null && this.limite !== dia;
+    return html`<urbi-card titulo="Limite e uso">
+      <urbi-stack>
+        <urbi-prosa><strong>${fmt(usados_hoje)} de ${fmt(dia)} respostas hoje</strong></urbi-prosa>
+        <urbi-barra-progresso valor=${String(Math.min(1, usados_hoje / dia))} cor=${usados_hoje >= dia ? 'erro' : 'info'} rotulo="Respostas de hoje"></urbi-barra-progresso>
+        <urbi-linha alinhar="fim" quebrar>
+          <urbi-input-numero label="Limite por dia" .valor=${this.limite} .min=${min} .max=${max} .step=${1} ?desabilitado=${this.gravando}
+            @urbi:input-numero-change=${(e: CustomEvent<{ valor: number | null }>) => (this.limite = e.detail.valor)}></urbi-input-numero>
+          <urbi-botao variante="secundario" ?desabilitado=${!mudou || this.limite === null} ?carregando=${this.gravando}
+            @click=${() => void this.alterar({ limite_dia: this.limite })}>Salvar</urbi-botao>
+        </urbi-linha>
+        ${a.uso_mes
+          ? html`<urbi-prosa papel="secundario">${fmt(a.uso_mes.tokens)} tokens no mês · custo em reais: ${a.uso_mes.custo_reais === null ? '—' : a.uso_mes.custo_reais}</urbi-prosa>
+              ${a.uso_mes.custo_reais === null ? html`<urbi-prosa papel="dica">${DICA_CUSTO}</urbi-prosa>` : nothing}`
+          : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  private historicoCard(a: AgenteTela) {
+    if (a.modelo !== 'negociador') return nothing;
+    const itens = this.historico ?? [];
+    const visiveis = this.historicoAberto ? itens : itens.slice(0, HISTORICO_INICIAL);
+    const temMais = (!this.historicoAberto && itens.length > HISTORICO_INICIAL) || this.historicoTotal > itens.length;
+    return html`<urbi-card titulo="Histórico">
+      ${this.historico === null
+        ? html`<urbi-loading></urbi-loading>`
+        : this.historicoFalha && !itens.length
+          ? html`<urbi-prosa papel="alerta">Não deu para carregar o histórico.</urbi-prosa>`
+          : !itens.length
+            ? html`<urbi-prosa papel="dica">${FRASE_HISTORICO_VAZIO}</urbi-prosa>`
+            : html`<urbi-stack>
+                <urbi-lista separador .itens=${visiveis} .render_item=${(h: ItemHistorico) => html`<urbi-linha justificar="entre" alinhar="centro">
+                    <urbi-prosa truncar><strong>${h.cliente_nome}</strong> · ${h.rotulo}</urbi-prosa>
+                    <urbi-prosa papel="secundario">${quando(h.em)}</urbi-prosa>
+                  </urbi-linha>`}></urbi-lista>
+                ${temMais
+                  ? html`<urbi-linha><urbi-botao variante="texto" @click=${() => {
+                      // Primeiro mostra o que já veio (a página tem 20); depois busca a página seguinte.
+                      if (!this.historicoAberto && itens.length > HISTORICO_INICIAL) this.historicoAberto = true;
+                      else {
+                        this.historicoAberto = true;
+                        void this.carregarHistorico(this.historicoPagina + 1);
+                      }
+                    }}>Ver mais</urbi-botao></urbi-linha>`
+                  : nothing}
+              </urbi-stack>`}
+    </urbi-card>`;
+  }
+
+  private acaoPrincipal(a: AgenteTela) {
+    if (a.modelo === 'negociador') {
+      return html`<urbi-linha><urbi-botao icone="fa-solid fa-scale-balanced" @click=${() => this.ir('negociador')}>Configurar o Negociador</urbi-botao></urbi-linha>`;
+    }
+    if (a.modelo === 'meu_agente') return html`<urbi-banner variante="info">${FRASE_MEU_AGENTE_EM_BREVE}</urbi-banner>`;
+    if (a.modelo === 'mensageiro') {
+      return html`<urbi-linha><urbi-botao variante="secundario" @click=${() => this.ir('mensageiro')}>Saber mais</urbi-botao></urbi-linha>`;
+    }
+    return nothing;
+  }
+
+  private detalhe(a: AgenteTela) {
+    // Atendente e Mensageiro (em breve): só a função, o que nunca entra e o texto de estado.
+    const emBreve = a.estado === 'em_breve';
+    return html`<urbi-stack>
+      ${this.oQueFaz(a)}
+      ${emBreve ? nothing : this.podeVer(a)}
+      ${this.nuncaEntra(a)}
+      ${emBreve ? nothing : this.permissoes(a)}
+      ${emBreve ? nothing : this.limiteEUso(a)}
+      ${this.historicoCard(a)}
+      ${this.acaoPrincipal(a)}
+    </urbi-stack>`;
+  }
+
+  render() {
+    if (this.falha) {
+      return html`<urbi-banner variante="erro">
+        ${FRASE_ERRO_CARGA} ${this.falha}
+        <urbi-botao slot="acao" pequeno variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
+      </urbi-banner>`;
+    }
+    const cabecalho = html`<urbi-stack>
+      <urbi-prosa papel="titulo">Agentes</urbi-prosa>
+      <urbi-prosa papel="secundario">Assistentes de IA que trabalham com você. Você decide o que cada um vê e faz.</urbi-prosa>
+    </urbi-stack>`;
+    if (!this.agentes) {
+      // Esqueleto: a grade dos quatro cartões carregando.
+      return html`<urbi-stack>${cabecalho}<urbi-grid min="240px" sem-expandir>
+        ${MODELOS_AGENTE.map(() => html`<urbi-card><urbi-loading></urbi-loading></urbi-card>`)}
+      </urbi-grid></urbi-stack>`;
+    }
+    const a = this.agente();
+    return html`<urbi-stack>
+      ${cabecalho}
+      <urbi-grid min="240px" sem-expandir>${this.agentes.map((x) => this.cartao(x))}</urbi-grid>
+      ${a ? this.detalhe(a) : nothing}
+    </urbi-stack>`;
+  }
+}

@@ -16,8 +16,9 @@ export const TELAS_APP: Record<string, { nome: string; doc: string }> = {
   '/estudio': { nome: 'Estúdio', doc: 'estudio' },
   // Ajustes é uma tela só (D-81); `/ajustes/<aba>` abre a aba, para o Assistente apontar a certa.
   '/ajustes': { nome: 'Ajustes', doc: 'conta-e-ajustes' },
-  '/ajustes/mensageiro': { nome: 'Ajustes › Mensageiro', doc: 'conta-e-ajustes' },
-  '/ajustes/negociador': { nome: 'Ajustes › Negociador', doc: 'negociacao' },
+  '/ajustes/agentes': { nome: 'Ajustes › Agentes', doc: 'agentes' },
+  '/ajustes/mensageiro': { nome: 'Ajustes › Agentes › Mensageiro', doc: 'conta-e-ajustes' },
+  '/ajustes/negociador': { nome: 'Ajustes › Agentes › Negociador', doc: 'negociacao' },
   '/ajustes/conexoes': { nome: 'Ajustes › Conexões', doc: 'conexoes' },
   '/ajustes/conta': { nome: 'Ajustes › Conta e marca', doc: 'conta-e-ajustes' },
   // A Marca virou parte de Conta e marca (P13); o endereço antigo segue valendo.
@@ -47,6 +48,7 @@ export const PERGUNTAS_SUGERIDAS: Record<string, readonly [string, string, strin
   '/pagina': ['Como publico a minha página?', 'Por que um imóvel não aparece na minha página?', 'Para onde vai o contato que preenche o formulário?'],
   '/estudio': ['Como agendo um post para sexta?', 'Dá para usar o Canva para fazer a arte?', 'Onde mudo as cores da minha marca?'],
   '/ajustes': ['Onde cadastro meu CRECI?', 'Como conecto meu Instagram?', 'Como mudo as etapas do funil?'],
+  '/ajustes/agentes': ['O que o Negociador nunca vê?', 'Como limito as respostas do Negociador por dia?', 'Por que o Meu agente não tem interruptor?'],
   '/ajustes/negociador': ['O Negociador revela o meu ponto de recuo?', 'Quando o Negociador entra na conversa?', 'Como mudo o estilo do Negociador?'],
   '/ajustes/conexoes': ['Como conecto meu Instagram?', 'Que tipo de conta do Instagram eu preciso?', 'Quando chega o WhatsApp?'],
   '/ajustes/conta': ['Onde cadastro meu CRECI?', 'Onde mudo as cores da minha marca?', 'Para que serve o tom de voz?'],

@@ -37,6 +37,8 @@ interface Passagem {
   contato_id: number | null;
   contato_nome: string;
   conversa_id?: number | null;
+  /** O agente que passou a negociação (`negociador`), ou `null` quando quem conduz é gente (#296). */
+  agente?: string | null;
   motivo: string;
 }
 
@@ -385,7 +387,7 @@ function precisaDeVoce(d: DadosHoje, atualizar: () => void) {
             <urbi-avatar nome=${p.contato_nome} tamanho="36"></urbi-avatar>
             <urbi-stack expandir>
               <urbi-prosa truncar>${p.contato_nome}${p.codigo ? ` · ${p.codigo}` : ''}</urbi-prosa>
-              <urbi-prosa papel="secundario" truncar>${p.motivo}</urbi-prosa>
+              <urbi-linha alinhar="centro">${p.agente === 'negociador' ? html`<urbi-badge cor="info">Negociador</urbi-badge>` : nothing}<urbi-prosa papel="secundario" truncar>${p.motivo}</urbi-prosa></urbi-linha>
             </urbi-stack>
             <urbi-botao icone="fa-solid fa-hand" ?carregando=${estado.assumindo === p.negociacao_id} ?desabilitado=${estado.assumindo !== null && estado.assumindo !== p.negociacao_id}
               @click=${() => void assumir(p, atualizar)}>Assumir</urbi-botao>

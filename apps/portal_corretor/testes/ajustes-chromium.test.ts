@@ -129,7 +129,8 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes`);
     await esperar();
     let r: any = await ler();
-    assert.deepEqual(r.secoes, ['Mensageiro', 'Negociador', 'Conexões', 'Conta e marca', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+    // #296: Mensageiro e Negociador saíram do menu e abrem pela tela Agentes.
+    assert.deepEqual(r.secoes, ['Conta e marca', 'Agentes', 'Conexões', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
     assert.deepEqual(r.ativa, ['conta']);
     // P13 (grupo 5): formulário na tela com Salvar, não diálogo; campos com rótulo no primitivo (#192).
     assert.match(r.centro, /Seu perfil/);
@@ -159,13 +160,14 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     await esperar();
     r = await ler();
     assert.equal(r.url, '/portal_corretor/ajustes?aba=mensageiro');
-    assert.deepEqual(r.ativa, ['mensageiro']);
+    // #296: o Mensageiro abre pela tela Agentes, que fica marcada no menu.
+    assert.deepEqual(r.ativa, ['agentes']);
     assert.match(r.centro, /O Mensageiro chega com a conexão do WhatsApp/);
     assert.doesNotMatch(r.direita, /CRECI/, 'o aviso do CRECI é só de Conta e marca');
     // Recarregar mantém a seção.
     await pagina.reload();
     await esperar();
-    assert.deepEqual((await ler()).ativa, ['mensageiro']);
+    assert.deepEqual((await ler()).ativa, ['agentes']);
 
     // Negociador (D4): os seis blocos no centro, com as regras fixas da mesma constante do prompt; à
     // direita, Testar e os números do mês. Testar manda os valores em centavos e mostra as garantias.
@@ -191,7 +193,8 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     assert.match(r.direita, /7 · Testar/);
     assert.match(r.direita, /Este mês/);
     // Grupo 5: interruptor Ligado · Pausar no cabeçalho do centro; estilo em três cartões; duas colunas.
-    assert.match(r.centro, /^Negociador Ligado Pausar/);
+    // #296: o topo do centro leva de volta à tela Agentes.
+    assert.match(r.centro, /^Agentes Negociador Ligado Pausar/);
     const grades = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-grid').map((g: any) => g.getAttribute('min')));
     assert.ok(grades.includes('260px'), JSON.stringify(grades));
     assert.match(r.centro, /Cooperativo em uso/);
