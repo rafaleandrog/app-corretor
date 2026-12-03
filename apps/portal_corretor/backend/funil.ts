@@ -7,12 +7,12 @@ import { registrar } from './crm';
 import { payloadDaMensagem, registrarMensagem } from './conversas';
 import { comissaoValorC, limiteParado, temperaturaVisivel } from '../comum/crm';
 import { etapasPorId, funilPrecisaPreparo, playbookDaConta, prepararFunil, proximaAbordagem, reclassificar } from './inteligencia';
-import { numerosDaSemana } from './numeros';
+import { negociosParaNumeros, numerosDaSemana, resultadosDoHoje } from './numeros';
 import { contaDoRequest, paginaDaConta } from './vitrine';
 import { dicaDoAssistente, primeirosPassos } from '../comum/hoje';
 import { validarAcao } from '../comum/assistente';
 import { encerrada } from './negociacao';
-import type { NegocioNum } from '../comum/numeros';
+import { DIAS_DO_HOJE, type NegocioNum } from '../comum/numeros';
 import { semSigilo } from '../comum/negociacao';
 import { seloDaRegra, textoDaRegra } from '../comum/automacao';
 import { lerRegras } from './automacao';
@@ -495,10 +495,17 @@ funilRotas.get(
   '/inicio',
   assincrono(async (req: Request, res) => {
     const dados = req.dados!;
+    // Período do cartão "Resultados" (#285): 7 (padrão) ou 30 dias; outro valor é recusado.
+    const dias = req.query.dias === undefined ? 7 : Number(req.query.dias);
+    if (!(DIAS_DO_HOJE as readonly number[]).includes(dias)) return erro(res, 422, 'DADOS_INVALIDOS', 'O período dos resultados é de 7 ou 30 dias.');
     const fuso = req.contexto?.fuso || 'America/Sao_Paulo';
     const [fila, conta, precisa, agenda_hoje, preparar] = await Promise.all([filaDoDia(dados, fuso), estadoDaConta(req), passagens(dados), agendaDeHoje(dados, fuso), funilPrecisaPreparo(dados)]);
-    // A faixa da semana é complementar: se o cálculo falhar, a fila do dia continua de pé.
-    const semana = await numerosDaSemana(dados).catch(() => null);
+    // Os números são complementares: se o cálculo falhar, a fila do dia continua de pé (a tela diz que
+    // os resultados não carregaram e oferece tentar de novo).
+    // Os negócios são lidos uma vez só para a semana e os resultados.
+    const negocios = negociosParaNumeros(dados);
+    negocios.catch(() => null);
+    const [semana, resultados] = await Promise.all([numerosDaSemana(dados, negocios).catch(() => null), resultadosDoHoje(dados, dias, new Date(), negocios).catch(() => null)]);
     // A demonstração só se oferece em conta de teste ainda sem nenhum contato.
     const demo_disponivel = !!conta.perfil?.demo && !(await dados.listar('contatos', { por_pagina: 1 })).total;
     res.json({
@@ -508,7 +515,9 @@ funilRotas.get(
       agenda_hoje,
       primeiros_passos: conta.primeiros_passos,
       sem_creci: conta.sem_creci,
+      // Obsoleto desde #285 (a tela usa `resultados`): fica para a ferramenta `inicio_ler` e quem já o lê.
       semana,
+      resultados,
       demo_disponivel,
       // Sem playbook a fila não traz abordagem vencida; o GET não grava, então a tela pede `POST /funil/preparar`.
       preparar,

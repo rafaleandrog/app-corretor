@@ -192,7 +192,7 @@ só rolagem: os atalhos do dia (**Conversas · Criar · Imóveis · Assistente**
 linhas compactas (ou a Agenda dos próximos 14 dias, quando ela está escolhida: a Agenda troca só o
 bloco da fila), os demais blocos da coluna esquerda (Primeiros passos, enquanto houver passo a
 fazer, o aviso de CRECI e o banner da conta de demonstração, quando existem) e, embaixo, o
-contexto: a agenda de hoje, a semana e a Dica do Assistente. Ao girar o aparelho ou redimensionar a
+contexto: a agenda de hoje, os Resultados e a Dica do Assistente. Ao girar o aparelho ou redimensionar a
 janela, Hoje se redesenha com a estrutura certa. Com o Assistente aberto no celular, a tela volta
 às três colunas, em abas. O endereço `/hoje` também abre a tela.
 
@@ -257,9 +257,12 @@ tiver abordagem). Fila vazia mostra "Nada urgente agora" e o botão **Cadastrar 
 - **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. **Ver agenda** troca o centro pela lista
   dos próximos 14 dias (ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda)), e **Voltar
   para a fila** desfaz. O endereço `/agenda` abre Hoje direto na agenda.
-- **Sua semana**: contatos novos, leads e visitas feitas nos últimos 7 dias, em três números que se arrumam lado a lado
-  conforme a largura que sobra no cartão (quando sobra pouco, ficam um embaixo do outro), e embaixo, numa
-  linha só, a comissão prevista.
+- **Resultados**: com o período em **7 dias** ou **30 dias**, quatro números — **Leads novos**, **Tempo de
+  primeiro contato**, **Visitas marcadas** e **Negócios em aberto** —, cada um com a linha de fonte, período e
+  fórmula embaixo, que se arrumam lado a lado conforme a largura que sobra no cartão (quando sobra pouco,
+  ficam um embaixo do outro); a **Comissão prevista em jogo**; **De onde vêm** (a origem dos leads); e **Ver
+  relatório completo**, que abre Números. Sem dado, uma frase no lugar do número. Como cada número é
+  contado: [Números › Resultados no Hoje](desempenho.md#resultados-no-hoje).
 - **Dica do Assistente**: uma sugestão a partir do que está na tela e um botão só: com uma **ação**
   quando há o que fazer, o botão da ação; sem ação, **Perguntar ao Assistente**. Com ação: com um quente sem resposta, **Criar o lembrete** (uma ligação daqui a 1 hora para
   responder a ele); com uma abordagem atrasada, um retorno daqui a 2 horas; com uma peça aprovada

@@ -347,3 +347,159 @@ export function linhasCsvNumeros(r: RespostaNumeros, rotuloCanal: (c: string) =>
   r.por_hora.horas.forEach((n, h) => linhas.push([`Leads das ${h}h`, n, '']));
   return { cabecalho: ['Indicador', 'Este período', 'Período anterior'], linhas };
 }
+
+// ---------- Resultados no Hoje (#285, M9) ----------
+
+/** Períodos do cartão "Resultados" do Hoje: 7 dias (padrão) ou 30 dias. */
+export const DIAS_DO_HOJE = [7, 30] as const;
+
+/** Teto de linhas por tabela na leitura do Hoje; acima dele a resposta traz `parcial: true`. */
+export const TETO_HOJE = 5000;
+
+/** Origens mostradas em "De onde vêm"; as demais somam em "Outras (N)". */
+export const ORIGENS_NO_HOJE = 5;
+
+/** Mediana, em minutos inteiros (arredondada), de uma lista de durações em minutos; vazia → null. */
+export function medianaMinutos(valores: number[]): number | null {
+  const v = valores.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const m = Math.floor(v.length / 2);
+  return Math.round(v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2);
+}
+
+/** "12 min", "3 h 20 min", "3 h", "1 dia", "2 dias". Sem valor, null (a tela mostra a frase). */
+export function duracaoTexto(minutos: number | null | undefined): string | null {
+  if (minutos === null || minutos === undefined || !Number.isFinite(minutos) || minutos < 0) return null;
+  const m = Math.round(minutos);
+  if (m < 60) return `${m} min`;
+  if (m < 1440) {
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return r ? `${h} h ${r} min` : `${h} h`;
+  }
+  const d = Math.floor(m / 1440);
+  return d === 1 ? '1 dia' : `${d} dias`;
+}
+
+/** Negócio como o Hoje lê: o de Números mais o id do contato (já em `NegocioNum`). */
+export interface EntradaHoje {
+  dias: number;
+  agora: Date;
+  /** Negócios da conta (os mesmos de Números, por `negociosParaNumeros`). */
+  negocios: NegocioNum[];
+  /** Atividades `feita` (qualquer tipo): `contato_id` e `quando`. */
+  atividadesFeitas: { contato_id?: number | null; quando?: unknown }[];
+  /** Envios ao contato: `contato_id` e `enviado_em`. */
+  envios: { contato_id?: number | null; enviado_em?: unknown }[];
+  /** Conversas com resposta humana: `contato_id` e `primeira_resposta_humana_em`. */
+  conversas: { contato_id?: number | null; primeira_resposta_humana_em?: unknown }[];
+  /** Visitas (atividades `tipo 'visita'`): `criado_em` e `status`. */
+  visitas: { criado_em?: unknown; status?: string }[];
+  /** Alguma leitura bateu no teto (`TETO_HOJE`). */
+  parcial?: boolean;
+}
+
+export interface ResultadosHoje {
+  dias: number;
+  periodo: { de: string; ate: string };
+  /** Há negócio de compra na conta (sem nenhum, a tela troca o "0" de leads pela frase). */
+  tem_negocios: boolean;
+  leads_novos: number;
+  /** Mediana em minutos do primeiro contato dos leads do período que tiveram contato; nenhum → null. */
+  tempo_primeiro_contato_min: number | null;
+  leads_com_contato: number;
+  leads_total: number;
+  visitas_marcadas: number;
+  negocios_abertos: number;
+  /** Σ comissão prevista dos negócios abertos, sem ponderar; nenhum aberto com comissão → null. */
+  comissao_em_jogo_c: number | null;
+  /** Leads do período por canal (`nao_informada` sem origem), do maior para o menor, empate pelo rótulo. */
+  origens: { canal: string; leads: number }[];
+  parcial: boolean;
+}
+
+const ms = (v: unknown) => {
+  const t = iso(v);
+  return t ? new Date(t).getTime() : NaN;
+};
+
+/** Comissão prevista de um negócio: o valor informado (#282); sem ele, valor × percentual; sem dados, null. */
+export function comissaoPrevista(n: NegocioNum): number | null {
+  if (n.comissao_valor_c !== null && n.comissao_valor_c !== undefined) return Number(n.comissao_valor_c);
+  const pct = n.comissao_pct === null || n.comissao_pct === undefined ? null : Number(n.comissao_pct);
+  if (!n.valor_estimado_c || pct === null || Number.isNaN(pct)) return null;
+  return n.valor_estimado_c * pct;
+}
+
+/**
+ * Os números do cartão "Resultados" do Hoje (#285), puros e determinísticos: mesmos dados, mesmo resultado.
+ * - Leads novos: negócios de compra criados em [agora − dias, agora) — a mesma conta de `leads` em Números.
+ * - Tempo de primeiro contato: mediana de (primeiro contato − criação do lead) dos leads do período; o primeiro
+ *   contato é o menor entre atividade feita, envio e primeira resposta humana na conversa do contato, desde a
+ *   criação do lead e até agora.
+ * - Visitas marcadas: visitas criadas no período, fora as canceladas.
+ * - Negócios em aberto: negócios de compra numa etapa aberta, agora (o período não se aplica).
+ * - Comissão prevista em jogo: Σ comissão prevista dos negócios abertos (todos os funis), sem probabilidade.
+ */
+export function resumoDoHoje(e: EntradaHoje): ResultadosHoje {
+  const p = periodos(e.dias, e.agora).atual;
+  const agoraMs = e.agora.getTime();
+  const compra = e.negocios.filter((n) => n.pipeline === 'compra');
+  const leads = compra.filter((n) => dentro(n.criado_em, p.de, p.ate));
+  // Contatos de cada fonte: os instantes, por contato, uma passada por tabela (sem N+1).
+  const porContato = new Map<number, number[]>();
+  const anotar = (contato: number | null | undefined, v: unknown) => {
+    const t = ms(v);
+    if (!contato || !Number.isFinite(t) || t > agoraMs) return;
+    const lista = porContato.get(Number(contato)) ?? [];
+    lista.push(t);
+    porContato.set(Number(contato), lista);
+  };
+  for (const a of e.atividadesFeitas) anotar(a.contato_id, a.quando);
+  for (const x of e.envios) anotar(x.contato_id, x.enviado_em);
+  for (const c of e.conversas) anotar(c.contato_id, c.primeira_resposta_humana_em);
+  const tempos: number[] = [];
+  for (const n of leads) {
+    const criado = ms(n.criado_em);
+    const instantes = n.contato_id ? (porContato.get(Number(n.contato_id)) ?? []) : [];
+    const depois = instantes.filter((t) => t >= criado);
+    if (depois.length) tempos.push((Math.min(...depois) - criado) / 60000);
+  }
+  const abertos = e.negocios.filter((n) => n.aberto);
+  const comissoes = abertos.map(comissaoPrevista).filter((c): c is number => c !== null);
+  const contagem = new Map<string, number>();
+  for (const n of leads) contagem.set(n.origem_canal ?? 'nao_informada', (contagem.get(n.origem_canal ?? 'nao_informada') ?? 0) + 1);
+  return {
+    dias: e.dias,
+    periodo: p,
+    tem_negocios: compra.length > 0,
+    leads_novos: leads.length,
+    tempo_primeiro_contato_min: medianaMinutos(tempos),
+    leads_com_contato: tempos.length,
+    leads_total: leads.length,
+    visitas_marcadas: e.visitas.filter((v) => v.status !== 'cancelada' && dentro(v.criado_em, p.de, p.ate)).length,
+    negocios_abertos: compra.filter((n) => n.aberto).length,
+    comissao_em_jogo_c: comissoes.length ? Math.round(comissoes.reduce((s, c) => s + c, 0)) : null,
+    origens: [...contagem].map(([canal, leads]) => ({ canal, leads })).sort((a, b) => b.leads - a.leads || a.canal.localeCompare(b.canal, 'pt-BR')),
+    parcial: !!e.parcial,
+  };
+}
+
+/**
+ * "De onde vêm" no Hoje: as `quantas` maiores origens, com o rótulo em português, e o resto somado em
+ * "Outras (N)". Ordem: quantidade decrescente, empate pelo rótulo (determinístico). A barra é a fração
+ * da maior origem (0–1).
+ */
+export function origensDoHoje(origens: { canal: string; leads: number }[], rotulo: (canal: string) => string, quantas = ORIGENS_NO_HOJE) {
+  const linhas = origens
+    .filter((o) => o.leads > 0)
+    .map((o) => ({ canal: o.canal, rotulo: rotulo(o.canal), leads: o.leads }))
+    .sort((a, b) => b.leads - a.leads || a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
+  const mostradas = linhas.slice(0, quantas);
+  const resto = linhas.slice(quantas);
+  const maior = mostradas[0]?.leads ?? 0;
+  return {
+    linhas: mostradas.map((o) => ({ ...o, fracao: maior ? o.leads / maior : 0 })),
+    outras: resto.length ? { origens: resto.length, leads: resto.reduce((s, o) => s + o.leads, 0) } : null,
+  };
+}

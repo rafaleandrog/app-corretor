@@ -156,8 +156,36 @@ Ainda sem fonte: tempo de primeiro atendimento e números do atendimento automá
 que chegam com o WhatsApp; alcance do conteúdo; custo por lead e por venda (o investimento por
 canal ainda não se informa no app), comissão recebida e metas, em versões seguintes.
 
-**Hoje** mostra, à direita, **Sua semana**: contatos novos, leads e visitas feitas nos últimos 7 dias
-e a comissão prevista.
+### Resultados no Hoje
+
+**Hoje** mostra, à direita, o cartão **Resultados**: os números do dia a dia, para você não precisar abrir
+Números. O período se escolhe no próprio cartão, **7 dias** (o padrão) ou **30 dias**, e é a janela que
+termina agora (os últimos 7 ou 30 dias). Embaixo de cada número vem uma linha pequena com **fonte ·
+período · fórmula**, para você saber de onde ele saiu. Quando não há dado, o cartão diz isso numa frase,
+nunca com um zero no lugar.
+
+| Número | Como é contado | Sem dado |
+|---|---|---|
+| **Leads novos** | Negócios de compra criados no período: a mesma conta de **Leads** em Números, que sempre bate com o relatório. | Conta sem nenhum negócio: "Ainda sem leads. Cadastre um cliente ou publique sua Página." (com negócios, 0 é 0) |
+| **Tempo de primeiro contato** | **Mediana** do tempo entre a criação do lead e o primeiro contato com o cliente, entre os leads do período que já tiveram contato. Primeiro contato é o que vier antes: uma atividade marcada como feita, um envio ao cliente (seleção, link do portal) ou a primeira resposta sua na conversa, sempre depois da criação do lead. Aparece como "12 min", "3 h 20 min" ou "2 dias", com "N de M leads com contato" embaixo. | "Sem contato registrado ainda" |
+| **Visitas marcadas** | Visitas criadas no período, fora as canceladas. | "Nenhuma visita marcada neste período" |
+| **Negócios em aberto** | Negócios de compra numa etapa em andamento, **agora** (o período não se aplica). | "Nenhum negócio em aberto" |
+| **Comissão prevista em jogo** | Soma da comissão prevista de todos os negócios em andamento (compra e captação), **se todos fecharem**: sem ponderar pela probabilidade da etapa (diferente da comissão prevista de Números). A comissão de cada negócio é o valor informado em reais; sem ele, valor × percentual. | "—" quando nenhum negócio aberto tem comissão |
+
+**De onde vêm**: os leads do período por origem, com uma barra proporcional, até 5 origens, da que
+trouxe mais para a que trouxe menos (empate em ordem alfabética); as demais somam em **Outras (N)**, e o
+lead sem origem aparece como **Não informada**. Sem leads: "Quando chegarem leads, mostramos por onde
+vieram." **Ver relatório completo** abre Números no relatório Resumo, no mesmo período do cartão.
+
+O tempo de primeiro contato pelo WhatsApp chega com o WhatsApp; até lá, valem atividade feita, envio e
+resposta na conversa. Em conta com muito movimento, cada fonte do período é lida até 5.000 registros
+(os mais antigos do período, que são os que contam para o primeiro contato); passando disso, o cartão
+avisa.
+
+Na ferramenta `inicio_ler` (e em `GET /inicio`), o parâmetro `dias` (7 ou 30; outro valor é recusado)
+escolhe o período, e a resposta traz `resultados`. O campo antigo `semana` (contatos novos, leads,
+atendidos e comissão prevista ponderada dos últimos 7 dias) continua na resposta, mas está
+**obsoleto**: a tela não o usa mais.
 
 ## Enviados ao cliente
 
@@ -297,7 +325,11 @@ fica no valor mais perto possível dos números do guia (92, 78, 64 e 41) com da
 - Visitas feitas: **1** (Marcos).
 - Por origem: cada canal com 1 lead em andamento (Instagram, Portal imobiliário, Minha Página,
   Indicação, WhatsApp, Placa).
-- Hoje, Sua semana: 9 contatos novos (os 6 clientes e os 3 proprietários), 6 leads, 5 atendidos.
+- Hoje, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato "Sem contato registrado
+  ainda" (0 de 6 leads com contato: a única atividade feita, a visita do Marcos, é de 12 dias antes da
+  criação dos leads); **2** visitas marcadas (a da Ana, pendente, e a do Marcos, registrada agora); **6**
+  negócios em aberto; comissão prevista em jogo **R$ 228.250,00** (5% × R$ 4.565.000, a soma dos seis
+  valores); De onde vêm: 1 lead em cada um dos seis canais.
 - Funil e conversão: Contatos **6**, Contato → visita **50%**, Visita → proposta **67%**, Ganhos
   **0**; Contatos por horário soma 6.
 - O que melhorar: sem perdas, só a leitura do funil ("67% das visitas viram proposta, mas só 0% das

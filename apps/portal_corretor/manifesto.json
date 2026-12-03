@@ -926,8 +926,13 @@
     },
     "inicio_ler": {
       "rota": "GET /inicio",
-      "descricao": "Mostra o dia do corretor: a fila de quem abordar agora, a agenda de hoje, as passagens a tratar e os primeiros passos da conta. Só leitura.",
-      "campos": {}
+      "descricao": "Mostra o dia do corretor: a fila de quem abordar agora, a agenda de hoje, as passagens a tratar, os primeiros passos da conta e os resultados do período (leads novos, tempo de primeiro contato, visitas marcadas, negócios em aberto, comissão em jogo e origem dos leads). Só leitura; período fora de 7 ou 30 dias é recusado.",
+      "campos": {
+        "dias": {
+          "tipo": "inteiro",
+          "descricao": "Período dos resultados em dias: 7 (padrão) ou 30."
+        }
+      }
     },
     "numeros_ler": {
       "rota": "GET /numeros",

@@ -1,8 +1,9 @@
 import { html, nothing, type ChildPart } from 'lit';
 import { AsyncDirective, directive } from 'lit/async-directive.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chip, contaDeTrabalho, dataHora, enviar, escutarCelular, gesto, lerPreparandoFunil, mensagemDeErro, noCelular, noGesto, reais, type OpcoesAba } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chip, contaDeTrabalho, dataHora, enviar, escutarCelular, gesto, lerPreparandoFunil, mensagemDeErro, noCelular, noGesto, reais, ROTULO_ORIGEM, type OpcoesAba } from '../apoio.js';
 import { ABAS_INICIO, APELIDOS_INICIO, type TipoFila } from '../../comum/funil';
+import { duracaoTexto, origensDoHoje, TETO_HOJE, type ResultadosHoje } from '../../comum/numeros';
 import { ACOES_FILA, cargaVazia, entrarEmHoje, FILA_VISIVEL, iniciarCarga, marcarEntrada, mostrarTudo, motivoDoItem, precisaCarregar, receberCarga, telaDeHoje, type AcaoFila, type PassoInicial } from '../../comum/hoje';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
@@ -61,7 +62,10 @@ interface DadosHoje {
   agenda_hoje: Compromisso[];
   primeiros_passos: PassoInicial[];
   sem_creci: boolean;
-  semana: Record<string, number | null> | null;
+  /** Obsoleto desde #285: a tela desenha `resultados`. */
+  semana?: Record<string, number | null> | null;
+  /** Cartão "Resultados" (#285); `null` quando o cálculo falhou (a fila continua de pé). */
+  resultados?: ResultadosHoje | null;
   demo_disponivel: boolean;
   dica?: { texto: string; acao: AcaoDica | null } | null;
 }
@@ -76,7 +80,7 @@ export const abaInicio = () => abaDaUrl(ABAS, OPCOES_ABA);
 // Hoje (spec 11.1 P01, 11.5 M1) na moldura do Padrão B. Esquerda: o cabeçalho do dia com as abas Hoje ·
 // Agenda (D-82), "Precisa de você" (só as passagens, com Assumir) e os Primeiros passos. Centro: a fila
 // do dia em cartões de ação, na ordem de `filaDoDia`, ou a agenda de 14 dias. Direita: a agenda de
-// hoje, a semana em 4 números e a Dica do Assistente, com a ação proposta. No celular (M1), sem as abas
+// hoje, os Resultados do período (#285) e a Dica do Assistente, com a ação proposta. No celular (M1), sem as abas
 // das colunas: a linha de atalhos do dia, "Precisa de você", a fila em linhas compactas e, embaixo, o
 // contexto, numa só rolagem (`renderHoje`). Os dados vêm de uma chamada só (`GET /inicio`) e ficam fora do
 // componente, como os da moldura: as três colunas leem o mesmo estado, e o app pede o redesenho.
@@ -92,6 +96,12 @@ const estado = {
   fazendoDica: false,
   /** "Fiz", "Visita feita" ou "Agora não" em voo (a chave do botão), para o registro não sair duas vezes. */
   registrando: null as string | null,
+  /** Período do cartão "Resultados" (#285): 7 (padrão) ou 30 dias. */
+  dias: 7 as 7 | 30,
+  /** Leitura só dos resultados em voo (troca de período ou "Tentar de novo"). */
+  lendoResultados: false,
+  /** A última leitura só dos resultados falhou. */
+  erroResultados: false,
 };
 
 /** O app avisa que o corretor entrou em Hoje (ou trocou de conta): os dados são relidos. */
@@ -110,12 +120,15 @@ function trocarDeConta() {
 async function carregar(atualizar: () => void) {
   trocarDeConta();
   estado.carga = iniciarCarga(estado.carga);
+  // A carga inteira traz os resultados do período atual: a leitura só deles, em voo ou falha, deixa de valer.
+  estado.lendoResultados = false;
+  estado.erroResultados = false;
   atualizar();
   const geracao = estado.carga.geracao;
   // A carga é da conta de agora: trocada no meio, a resposta (ou a falha) não é gravada como desta.
   const g = gesto();
   try {
-    const [dados, ia] = await g.esperar(Promise.all([lerPreparandoFunil('/inicio'), chamarApi('/assistente/ia').then((r) => !!r?.assistente, () => false)]));
+    const [dados, ia] = await g.esperar(Promise.all([lerPreparandoFunil(`/inicio?dias=${estado.dias}`), chamarApi('/assistente/ia').then((r) => !!r?.assistente, () => false)]));
     const antes = estado.carga;
     estado.carga = receberCarga(antes, geracao, { dados });
     if (estado.carga !== antes) estado.ia = ia;
@@ -495,10 +508,115 @@ function centro(d: DadosHoje, atualizar: () => void) {
 
 const hora = (q: string) => new Date(q).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
+/**
+ * Relê só os resultados (#285) no período `dias`: troca de 7/30 ou "Tentar de novo". A resposta vale só
+ * se a carga de Hoje ainda é a mesma (nem outra conta, nem outra carga no meio) e o período não mudou.
+ */
+export async function lerResultados(dias: 7 | 30, atualizar: () => void) {
+  estado.dias = dias;
+  estado.lendoResultados = true;
+  estado.erroResultados = false;
+  atualizar();
+  const geracao = estado.carga.geracao;
+  const g = gesto();
+  try {
+    const r = await g.esperar(chamarApi(`/inicio?dias=${dias}`));
+    const c = estado.carga;
+    if (c.geracao === geracao && c.dados && estado.dias === dias) {
+      estado.carga = { ...c, dados: { ...c.dados, resultados: r?.resultados ?? null } };
+      estado.erroResultados = !r?.resultados;
+    }
+  } catch (e) {
+    if (!g.encerrado(e) && estado.dias === dias) estado.erroResultados = true;
+  } finally {
+    if (estado.dias === dias) estado.lendoResultados = false;
+    atualizar();
+  }
+}
+
+const PERIODOS_HOJE = [
+  { id: '7', rotulo: '7 dias' },
+  { id: '30', rotulo: '30 dias' },
+];
+
+/** Rótulo de uma origem em "De onde vêm": o do catálogo; sem origem, "Não informada". */
+const rotuloOrigem = (c: string) => (c === 'nao_informada' ? 'Não informada' : (ROTULO_ORIGEM[c] ?? c));
+
+/** Um dos quatro números: valor e rótulo, ou o rótulo e a frase de ausência (nunca um zero no lugar dela). */
+function numeroHoje(rotulo: string, valor: string | number | null, fonte: string, ausencia: string) {
+  return html`<urbi-stack>
+    ${valor === null
+      ? html`<urbi-prosa papel="secundario">${rotulo}</urbi-prosa><urbi-prosa papel="dica">${ausencia}</urbi-prosa>`
+      : html`<urbi-kpi rotulo=${rotulo} .valor=${valor} formato=${typeof valor === 'number' ? 'numero' : 'texto'}></urbi-kpi>`}
+    <!-- Fonte · período · fórmula (Estado da Arte § 3); o title repete no toque longo do celular. -->
+    <urbi-prosa papel="dica" title=${fonte}>${fonte}</urbi-prosa>
+  </urbi-stack>`;
+}
+
+/** O link "Ver relatório completo": Números, relatório Resumo, no mesmo período do cartão. */
+export const linkDoRelatorio = (dias: number) => `/numeros?relatorio=resumo&dias=${dias}`;
+
+/**
+ * Cartão "Resultados" (#285, P01-Hoje-resultados): período 7/30, os quatro números com fonte, período e
+ * fórmula, a comissão prevista em jogo, "De onde vêm" e o relatório completo a um toque. Ausência é frase.
+ */
+function cartaoResultados(d: DadosHoje, atualizar: () => void) {
+  const r = d.resultados;
+  const periodo = `${estado.dias} dias`;
+  const seletor = html`<urbi-chips-atalho .opcoes=${PERIODOS_HOJE} ativo=${String(estado.dias)}
+    @urbi:chip-atalho:click=${(e: CustomEvent) => {
+      const dias = Number(e.detail.id) === 30 ? 30 : 7;
+      if (dias !== estado.dias || estado.erroResultados) void lerResultados(dias, atualizar);
+    }}></urbi-chips-atalho>`;
+  const relatorio = html`<urbi-linha>
+    <urbi-botao variante="secundario" icone="fa-solid fa-chart-line" @click=${() => irParaComQuery(linkDoRelatorio(estado.dias))}>Ver relatório completo</urbi-botao>
+  </urbi-linha>`;
+  let corpo;
+  if (estado.lendoResultados) corpo = html`<urbi-loading mensagem="Carregando os resultados..."></urbi-loading>`;
+  else if (!r || estado.erroResultados || r.dias !== estado.dias) {
+    corpo = html`<urbi-banner variante="erro">
+      Não foi possível carregar os resultados.
+      <urbi-botao slot="acao" variante="secundario" @click=${() => void lerResultados(estado.dias, atualizar)}>Tentar de novo</urbi-botao>
+    </urbi-banner>`;
+  } else {
+    const origens = origensDoHoje(r.origens, rotuloOrigem);
+    const tempo = duracaoTexto(r.tempo_primeiro_contato_min);
+    corpo = html`
+      ${r.parcial ? html`<urbi-banner variante="alerta">Período com muito movimento: os números usam os primeiros ${TETO_HOJE.toLocaleString('pt-BR')} registros de cada fonte.</urbi-banner>` : nothing}
+      <!-- 140px é o piso do urbi-kpi no contrato: a grade põe dois por linha quando cabem (2×2) e um na lateral estreita. -->
+      <urbi-grid min="140px">
+        ${numeroHoje('Leads novos', r.tem_negocios ? r.leads_novos : null, `Negócios de compra · ${periodo} · criados no período`,
+          'Ainda sem leads. Cadastre um cliente ou publique sua Página.')}
+        ${numeroHoje('Tempo de primeiro contato', tempo, `Atividades, envios e conversas · ${periodo} · mediana; ${r.leads_com_contato} de ${r.leads_total} leads com contato`,
+          'Sem contato registrado ainda')}
+        ${numeroHoje('Visitas marcadas', r.visitas_marcadas || null, `Visitas · ${periodo} · criadas no período, fora as canceladas`,
+          'Nenhuma visita marcada neste período')}
+        ${numeroHoje('Negócios em aberto', r.negocios_abertos || null, 'Negócios de compra · agora · numa etapa em andamento',
+          'Nenhum negócio em aberto')}
+      </urbi-grid>
+      ${numeroHoje('Comissão prevista em jogo', r.comissao_em_jogo_c === null ? '—' : reais(r.comissao_em_jogo_c),
+        'Negócios abertos · agora · soma da comissão prevista, se todos fecharem', '—')}
+      <urbi-prosa papel="secao">De onde vêm</urbi-prosa>
+      ${origens.linhas.length
+        ? html`<urbi-lista .itens=${[...origens.linhas, ...(origens.outras ? [{ canal: 'outras', rotulo: `Outras (${origens.outras.origens})`, leads: origens.outras.leads, fracao: 0 }] : [])]}
+            .render_item=${(o: { canal: string; rotulo: string; leads: number; fracao: number }) => html`<urbi-stack>
+              <urbi-linha justificar="entre"><urbi-prosa>${o.rotulo}</urbi-prosa><urbi-prosa>${o.leads}</urbi-prosa></urbi-linha>
+              ${o.canal === 'outras' ? nothing : html`<urbi-barra-progresso valor=${String(o.fracao)} rotulo=${`${o.rotulo}: ${o.leads}`}></urbi-barra-progresso>`}
+            </urbi-stack>`}></urbi-lista>`
+        : html`<urbi-prosa papel="dica">Quando chegarem leads, mostramos por onde vieram.</urbi-prosa>`}`;
+  }
+  return html`<urbi-card titulo="Resultados" icone="fa-solid fa-chart-simple">
+    <urbi-stack>
+      ${seletor}
+      ${corpo}
+      ${relatorio}
+    </urbi-stack>
+  </urbi-card>`;
+}
+
 const ROTULO_ACAO_DICA: Record<string, string> = { criar_atividade: 'Criar o lembrete', agendar_peca: 'Agendar a peça' };
 
 function direita(d: DadosHoje, atualizar: () => void) {
-  const s = d.semana;
   const dica = d.dica ?? { texto: 'Pergunte ao Assistente quais clientes vale a pena retomar esta semana.', acao: null };
   const semIa = estado.ia === false;
   return html`<urbi-stack>
@@ -515,20 +633,7 @@ function direita(d: DadosHoje, atualizar: () => void) {
         </urbi-linha>
       </urbi-stack>
     </urbi-card>
-    ${s
-      ? html`<urbi-card titulo="Sua semana" icone="fa-solid fa-chart-simple">
-          <urbi-stack>
-            <!-- 140px é o piso do urbi-kpi no contrato; a grade decide quantos cabem por linha (na coluna de 340 px, um). -->
-            <urbi-grid min="140px">
-              <urbi-kpi rotulo="Contatos novos" .valor=${s.novos_contatos ?? 0}></urbi-kpi>
-              <urbi-kpi rotulo="Leads" .valor=${s.leads ?? 0}></urbi-kpi>
-              <urbi-kpi rotulo="Visitas feitas" .valor=${s.visitas ?? 0}></urbi-kpi>
-            </urbi-grid>
-            <!-- Valor em reais na linha inteira do cartão: numa célula da grade ele quebrava ou rolava (issue 164). -->
-            <urbi-kpi rotulo="Comissão prevista" formato="texto" .valor=${s.previsao_c === null || s.previsao_c === undefined ? '—' : reais(s.previsao_c)}></urbi-kpi>
-          </urbi-stack>
-        </urbi-card>`
-      : nothing}
+    ${cartaoResultados(d, atualizar)}
     <urbi-card titulo="Dica do Assistente" icone="fa-solid fa-wand-magic-sparkles">
       <urbi-stack>
         <urbi-prosa>${dica.texto}</urbi-prosa>
