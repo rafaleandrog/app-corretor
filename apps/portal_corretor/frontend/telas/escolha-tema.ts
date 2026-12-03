@@ -8,11 +8,14 @@ export interface OpcaoTema {
 }
 
 // Escolha do tema da página (P09b, cartão "Aparência", #290): grade 2 × 2 de miniaturas, a escolhida
-// marcada. Exceção de UI nomeada (spec 11.9): o SDK 108 não tem primitivo de rádio nem cartão clicável
-// (`urbi-card` não tem clique; `ui-componentes-*.md`), e a miniatura é um desenho da capa e do cartão de
-// cada tema, que nenhum primitivo `urbi-*` faz. Grupo de rádio acessível (`role="radiogroup"`, cada opção
-// `role="radio"` com `aria-checked`, foco itinerante e setas), com as cores e os raios dos tokens do tema;
-// só a cor da marca do corretor (`cor`, hexadecimal conferido) pinta a miniatura, como na página.
+// marcada. Exceção de UI nomeada (spec 11.9): o SDK 108 não tem primitivo de rádio, e nenhum primitivo
+// `urbi-*` desenha a miniatura (a capa e o cartão de cada tema, 140 × 96 px, com o nome embaixo e a
+// escolhida marcada por borda e selo sobre o próprio desenho). O `urbi-card` é clicável (`clicavel`,
+// `urbi:card-click`), mas tem cabeça com título e ícone e corpo por slot, não essa peça. Grupo de rádio acessível
+// (`role="radiogroup"`, cada opção `role="radio"` com `aria-checked`, foco itinerante e setas), com as
+// cores e os raios dos tokens do tema; só a cor da marca do corretor (`cor`, hexadecimal conferido) pinta a
+// miniatura, como na página. `--cor-primaria` é gradiente (ui.md, tabela de tokens): só em `background`;
+// borda e anel de foco usam `--cor-primaria-solida`.
 // Emite `pc:tema-escolhido` com `{ id }`; quem usa decide o que fazer (a tela grava).
 @customElement('pc-escolha-tema')
 export class PcEscolhaTema extends LitElement {
@@ -26,10 +29,10 @@ export class PcEscolhaTema extends LitElement {
     :host { display: block; }
     .grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
     .opcao { display: grid; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--cor-texto); cursor: pointer; text-align: center; border-radius: var(--raio-md); }
-    .opcao:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }
+    .opcao:focus-visible { outline: 2px solid var(--cor-primaria-solida); outline-offset: 2px; }
     .opcao[aria-disabled='true'] { cursor: default; opacity: 0.6; }
     .mini { position: relative; display: flex; flex-direction: column; height: 96px; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); overflow: hidden; background: var(--cor-fundo); }
-    .opcao[aria-checked='true'] .mini { border: 2px solid var(--cor-primaria); }
+    .opcao[aria-checked='true'] .mini { border: 2px solid var(--cor-primaria-solida); }
     .nome { font-size: 13px; font-weight: 700; }
     .marca { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; background: var(--cor-primaria); color: var(--cor-texto-sobre-primaria); font-size: 11px; line-height: 18px; }
     .capa { display: flex; align-items: center; justify-content: center; gap: 4px; flex: none; }
@@ -47,7 +50,7 @@ export class PcEscolhaTema extends LitElement {
     .moderno .traco { width: 56px; height: 5px; }
     .moderno .cartao { border: 0; border-radius: 6px; box-shadow: 0 1px 4px var(--cor-borda); }
     /* Minimalista: capa branca com filete da cor, nome escuro; cartão de cantos retos. */
-    .minimalista .capa { height: 36px; justify-content: flex-start; padding: 0 8px; background: var(--cor-superficie); border-top: 3px solid var(--acento); }
+    .minimalista .capa { height: 36px; justify-content: flex-start; padding: 0 8px; background: var(--cor-superficie); border-top: 3px solid var(--acento-solido); }
     .minimalista .bola { width: 12px; height: 12px; background: var(--cor-fundo); border: 1px solid var(--cor-borda); }
     .minimalista .traco { width: 60px; height: 6px; background: var(--cor-texto); }
     .minimalista .cartao { border-radius: 0; }
@@ -93,8 +96,10 @@ export class PcEscolhaTema extends LitElement {
   }
 
   render() {
-    const acento = /^#[0-9a-fA-F]{6}$/.test(this.cor) ? this.cor : 'var(--cor-primaria)';
-    return html`<div class="grade" role="radiogroup" aria-label="Tema da página" style="--acento: ${acento}">
+    const hex = /^#[0-9a-fA-F]{6}$/.test(this.cor);
+    const acento = hex ? this.cor : 'var(--cor-primaria)'; // fundo: aceita o gradiente do tema
+    const acentoSolido = hex ? this.cor : 'var(--cor-primaria-solida)'; // borda: só cor sólida
+    return html`<div class="grade" role="radiogroup" aria-label="Tema da página" style="--acento: ${acento}; --acento-solido: ${acentoSolido}">
       ${this.temas.map((t, i) => {
         const escolhido = t.id === this.valor;
         return html`<div class="opcao" role="radio" data-id=${t.id} aria-checked=${escolhido ? 'true' : 'false'} aria-disabled=${this.desabilitado ? 'true' : 'false'}
