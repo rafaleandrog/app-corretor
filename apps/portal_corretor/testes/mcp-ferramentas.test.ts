@@ -86,17 +86,18 @@ async function semearConta(banco: BancoFalso, usuario: number, conta: number, ro
     return { contato: contato.id, outro_contato: outro.id, negocio: negocio.id ?? negocio.negocio?.id, atividade: atividade.id ?? atividade.atividade?.id, visita: visita.id ?? visita.atividade?.id, imovel: imovel.id, empreendimento: empreendimento.id, conversa: conversa.id };
   });
   // Peça do Estúdio, envio e negociação com mandato: direto no banco da conta (o caminho pela API pede
-  // IA, autorização de venda vigente e proposta; o que se testa aqui é a leitura e o isolamento).
+  // IA, autorização de venda vigente e proposta; o que se testa aqui é a leitura e o isolamento). O BancoFalso
+  // não valida `opcoes` nem `intervalo` como o helper real: os valores abaixo seguem o schema.json à mão.
   const d = banco.dados(conta);
-  const peca = await d.criar('pecas', { imovel_id: ids.imovel, formato: 'post', objetivo: 'vender', titulo: `Peça ${rotulo}`, motor: 'manual', estado: 'rascunho', gerada_por_ia: false });
+  const peca = await d.criar('pecas', { imovel_id: ids.imovel, formato: 'post_1x1', objetivo: 'destaque', titulo: `Peça ${rotulo}`, motor: 'interno', estado: 'rascunho', gerada_por_ia: false });
   const envio = await d.criar('envios', { contato_id: ids.contato, imovel_id: ids.imovel, tipo: 'imovel', canal: 'whatsapp', autor_tipo: 'humano', descricao: `Envio ${rotulo}`, enviado_em: new Date(), cliques: 0 });
   const negociacao = await d.criar('negociacoes', {
-    codigo: `NEG-${rotulo}`, negocio_id: ids.negocio, imovel_id: ids.imovel, contato_id: ids.contato, estado: 'em_andamento', conduzida_por: 'ia', rodadas: 0,
+    codigo: `NEG-${rotulo}`, negocio_id: ids.negocio, imovel_id: ids.imovel, contato_id: ids.contato, estado: 'ativa', conduzida_por: 'ia', rodadas: 0,
     teto_estimado_comprador_c: MANDATO.teto_estimado_comprador_c, batna_estimada_comprador: MANDATO.batna_vendedor,
   });
   const mandato = await d.criar('mandatos_negociacao', {
     negociacao_id: negociacao.id, preco_pedido_c: MANDATO.preco_pedido_c, alvo_c: MANDATO.alvo_c, recuo_c: MANDATO.recuo_c, batna_vendedor: MANDATO.batna_vendedor,
-    concessoes: [], passo_max_pct: 3, rodadas_max: 5, validade: '2027-12-31', autonomia: 'aprovar_cada', versao: 1,
+    concessoes: [], passo_max_pct: 0.03, rodadas_max: 5, validade: '2027-12-31', autonomia: 'pergunta_antes', versao: 1,
   });
   await d.atualizar('negociacoes', negociacao.id, { mandato_id: mandato.id });
   return { ...ids, peca: peca.id, envio: envio.id, negociacao: negociacao.id };
@@ -310,8 +311,25 @@ test('sigilo: nenhuma ferramenta GET devolve valor nem chave de recuo, alvo, BAT
 
 const LISTAS = ['contatos_listar', 'atividade_listar', 'imoveis_listar', 'empreendimentos_listar', 'estudio_pecas_listar', 'envios_listar', 'conversas_listar', 'busca_ler', 'funil_quadro_ler'];
 
-test('isolamento de lista: nenhuma ferramenta de lista do corretor de A devolve nome da conta B', async () => {
+/** Todo número que aparece em chave `id` ou `*_id` (exceto `conta_id`), em qualquer profundidade da resposta. */
+function idsNaResposta(v: unknown, achados = new Set<number>()): Set<number> {
+  if (Array.isArray(v)) for (const x of v) idsNaResposta(x, achados);
+  else if (v && typeof v === 'object') {
+    for (const [k, x] of Object.entries(v)) {
+      if ((k === 'id' || (k.endsWith('_id') && k !== 'conta_id')) && typeof x === 'number') achados.add(x);
+      else idsNaResposta(x, achados);
+    }
+  }
+  return achados;
+}
+
+test('isolamento de lista: nenhuma ferramenta de lista do corretor de A devolve nome nem id da conta B', async () => {
   const { banco, a } = await semear();
+  // O id vem de uma sequência única do banco (BancoFalso.seq), entre tabelas e contas: o id de uma linha de B
+  // nunca é o de uma linha de A. Comparação exata de número em chave de id, não de substring (1 não está em 12).
+  const idsDeB = new Set<number>();
+  for (const ls of banco.tabelas.values()) for (const l of ls) if (l.conta_id === CONTA_B) idsDeB.add(l.id as number);
+  assert.ok(idsDeB.size >= 10, `a semente de B deveria ter várias linhas (${idsDeB.size})`);
   for (const ator of [A_UNICA, A_VARIAS]) {
     await comServidor(rotas, ator, banco, {}, async (chamar) => {
       for (const nome of LISTAS) {
@@ -322,7 +340,9 @@ test('isolamento de lista: nenhuma ferramenta de lista do corretor de A devolve 
         assert.equal(r.status, 200, nome);
         const texto = JSON.stringify(r.corpo);
         assert.ok(!texto.includes('Bravo'), `${nome}: devolveu registro da conta B`);
-        assert.ok(/Alfa/.test(texto) || nome === 'funil_quadro_ler' || nome === 'envios_listar', `${nome}: a lista da conta A veio vazia (o teste não provaria nada)`);
+        const vazados = [...idsNaResposta(r.corpo)].filter((id) => idsDeB.has(id));
+        assert.deepEqual(vazados, [], `${nome}: devolveu id de registro da conta B`);
+        assert.ok(/Alfa/.test(texto), `${nome}: a lista da conta A veio vazia (o teste não provaria nada)`);
       }
     });
   }
