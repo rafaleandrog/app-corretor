@@ -3,7 +3,7 @@ import { AsyncDirective, directive } from 'lit/async-directive.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chip, contaDeTrabalho, dataHora, enviar, escutarCelular, gesto, lerPreparandoFunil, mensagemDeErro, noCelular, noGesto, reais, ROTULO_ORIGEM, type OpcoesAba } from '../apoio.js';
 import { ABAS_INICIO, APELIDOS_INICIO, type TipoFila } from '../../comum/funil';
-import { duracaoTexto, origensDoHoje, TETO_HOJE, type ResultadosHoje } from '../../comum/numeros';
+import { duracaoTexto, origensDoHoje, MOTIVO_LEITURA_PARCIAL_HOJE, TETO_HOJE, type ResultadosHoje } from '../../comum/numeros';
 import { ACOES_FILA, cargaVazia, entrarEmHoje, FILA_VISIVEL, iniciarCarga, marcarEntrada, mostrarTudo, motivoDoItem, precisaCarregar, receberCarga, telaDeHoje, type AcaoFila, type PassoInicial } from '../../comum/hoje';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
@@ -612,7 +612,7 @@ function cartaoResultados(d: DadosHoje, atualizar: () => void) {
         ${numeroHoje('Leads novos', r.tem_negocios ? r.leads_novos : null, `Negócios de compra · ${periodo} · criados no período`,
           'Ainda sem leads. Cadastre um cliente ou publique sua Página.')}
         ${numeroHoje('Tempo de primeiro contato', tempo, `Atividades, envios e conversas · ${periodo} · mediana; ${r.leads_com_contato} de ${r.leads_total} leads com contato`,
-          'Sem contato registrado ainda')}
+          r.indisponivel?.tempo_primeiro_contato_min === MOTIVO_LEITURA_PARCIAL_HOJE ? 'Medida incompleta: leitura parcial dos registros' : 'Sem contato registrado ainda')}
         ${numeroHoje('Visitas marcadas', r.visitas_marcadas || null, `Visitas · ${periodo} · criadas no período, fora as canceladas`,
           'Nenhuma visita marcada neste período')}
         ${numeroHoje('Negócios em aberto', r.negocios_abertos || null, 'Negócios de compra · agora · numa etapa em andamento',
