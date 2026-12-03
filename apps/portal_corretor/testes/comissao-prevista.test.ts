@@ -115,10 +115,10 @@ test('corpo sem dinheiro nunca é recusado por comissão maior que o negócio (e
     assert.equal(t.status, 200, JSON.stringify(t.corpo));
     const etapas = banco.linhas('etapas_funil').filter((e) => e.pipeline === neg.pipeline);
     const outra = etapas.find((e) => e.id !== neg.etapa_id);
-    if (outra) {
-      const e = await chamar('PATCH', `/negocios/${neg.id}`, { etapa_id: outra.id });
-      assert.equal(e.status, 200, JSON.stringify(e.corpo));
-    }
+    assert.ok(outra, 'o funil preparado precisa ter outra etapa para exercitar o PATCH de etapa');
+    assert.equal(outra.tipo, 'aberta', 'o PATCH de etapa só aceita etapa em andamento');
+    const e = await chamar('PATCH', `/negocios/${neg.id}`, { etapa_id: outra.id });
+    assert.equal(e.status, 200, JSON.stringify(e.corpo));
     const r = await chamar('PATCH', `/negocios/${neg.id}`, { comissao_valor: '1.000' });
     assert.deepEqual([r.status, r.corpo.codigo], [422, 'COMISSAO_MAIOR_QUE_NEGOCIO']);
   });

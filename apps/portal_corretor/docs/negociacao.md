@@ -284,9 +284,10 @@ dono decidiu (`PATCH /propostas/:id`, só o corretor):
 
 Cada decisão avisa `proposta_decidida` (só os números). **Encerrar** (no menu "mais" do cabeçalho)
 fecha a negociação como **ganha**, com o valor final, ou **perdida**, com o motivo. Ganha, o valor
-final passa a ser o valor do negócio e o app devolve a **comissão prevista**: a comissão em reais
-que você informou no negócio, se houver; senão, o percentual sobre o novo valor. Com percentual
-guardado, a comissão em reais é recalculada sobre o valor final. Veja
+final passa a ser o valor do negócio e o app devolve a **comissão prevista**. Se o negócio tem
+percentual guardado, é esse percentual sobre o valor final (a comissão em reais é recalculada). Se
+tem só a comissão em reais, ela fica como você informou. Sem comissão no negócio, não devolve
+nenhuma. Veja
 [Comissão prevista](clientes-e-agenda.md#comissão-prevista).
 
 ### No Portal do Cliente
