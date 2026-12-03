@@ -236,7 +236,7 @@ crmRotas.get(
       ...r,
       dados: r.dados.map((c) => ({ ...c, etapa_nome: etapaDe.get(Number(c.id)) ?? null, estado: estados.get(Number(c.id)) ?? 'sem_negocio' })),
       // Quantos contatos em cada estado, na conta inteira (os chips da Lista); só na primeira página.
-      ...(contaInteira ? { estados: contagemDeEstados(contaInteira) } : {}),
+      ...(pagina === 1 && contaInteira ? { estados: contagemDeEstados(contaInteira) } : {}),
     });
   }),
 );

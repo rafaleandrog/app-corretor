@@ -81,7 +81,7 @@ export interface Etapa {
    * ausente mantém o da etapa (a nova de compra ganha `MARCO_ETAPA_NOVA`); `null` ou vazio grava `null`
    * (backend/crm.ts). Gravar `null` só deixa a etapa sem marco próprio: as leituras (`etapasPorId`, `estadoDaEtapa`,
    * `marcoDe`) completam com `MARCO_PADRAO[nome]`, então etapa com nome da semente ("Novo", "Visita", "Proposta"...)
-   * continua contando pelo nome; só a de nome livre fica de fora das taxas e do playbook.
+   * continua contando pelo nome; só a de nome livre fica de fora das taxas. O playbook escolhe a linha pela etapa e pela temperatura, não pelo marco.
    */
   marco?: string | null;
 }

@@ -147,13 +147,15 @@ export class PcTelaFunilAjustes extends LitElement {
       const etapas = this.rascunho[pipeline].map((e) => ({ id: e.id, nome: e.nome, tipo: e.tipo, probabilidade: e.probabilidade, marco: e.tipo === 'aberta' ? marcoDa(e) : null }));
       await this.vida.esperar(enviar('PUT', `/funil/etapas/${pipeline}`, { etapas }));
       urbiVerso.notificar('Funil salvo.', 'sucesso');
-      await this.carregar();
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       this.recusas = { ...this.recusas, [pipeline]: mensagemDeErro(e) };
+      return;
     } finally {
       this.salvando = null;
     }
+    // Só o PUT recusado vira `recusas`; a recarga segue o caminho próprio de `carregar` (falha dela vai para `falha`).
+    await this.carregar();
   }
 
   private colunas(pipeline: string): UrbiColunaTabela[] {

@@ -199,7 +199,7 @@ como Em atendimento, e Proposta recebida como Proposta.
 
 A rota `GET /contatos` devolve o `estado` de cada cliente e aceita o filtro `?estado=` (`novo`,
 `em_atendimento`, `visita`, `proposta`, `fechado`, `perdido` ou `sem_negocio`; outro valor é recusado);
-na primeira página, `estados` traz quantos clientes da conta estão em cada um.
+na primeira página, `estados` traz quantos clientes da conta estão em cada um dos seis chips (`novo` a `perdido`); `sem_negocio` não entra na contagem.
 
 ### Ajustes › Funil
 
