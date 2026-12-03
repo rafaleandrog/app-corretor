@@ -184,7 +184,9 @@ test('rotina regras_diarias: sem resposta uma vez por período, proposta que ven
   await comServidor(rotas, A, banco, {}, async (chamar) => {
     assert.equal((await chamar('PATCH', `/atividades/${tarefas(banco, 100, 'sem_resposta')[0].id}/remover`)).status, 200);
   });
-  await rotinas.regras_diarias(ctx);
+  const r3 = await rotinas.regras_diarias(ctx);
+  assert.equal(r3.ok, true, JSON.stringify(r3));
+  assert.equal(r3.resultado.criadas, 0, 'a removida segura a chave: nada novo nesta execução');
   assert.equal(tarefas(banco, 100, 'sem_resposta').length, 1, 'a removida segura a chave');
   // O corretor falou com ele; depois ele sumiu de novo: outro período, outra tarefa.
   banco.linhas('contatos').find((c) => c.id === calado.contato.id)!.ultimo_contato_em = atras(4);

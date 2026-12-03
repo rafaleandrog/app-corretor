@@ -302,7 +302,7 @@ export class BancoFalso {
       dados: {
         // Leitura SISTEMA enxerga todas as contas (contas.md).
         async varrerTudo(tabela: string, op: OpcoesFalsas = {}) {
-          const r = todas(tabela).filter((l) => (op.removidos === 'incluir' || !l.removido_em) && casa(l, op.filtros));
+          const r = todas(tabela).filter((l) => (op.removidos === 'incluir' ? true : op.removidos === 'apenas' ? !!l.removido_em : !l.removido_em) && casa(l, op.filtros));
           verificarMaximo(tabela, r.length, op.maximo);
           return r.map((l) => comoLido(tabela, l));
         },
