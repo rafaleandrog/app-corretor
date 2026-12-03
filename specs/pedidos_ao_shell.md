@@ -14,9 +14,9 @@ Ajustes pequenos e gerais que o app precisa da plataforma. Servem a qualquer app
 
 **Por quê:** a Meta assina cada `POST` com HMAC-SHA256 do corpo exatamente como enviado, no cabeçalho `X-Hub-Signature-256`, usando o segredo do app. Para validar, o handler precisa dos bytes originais e dos cabeçalhos.
 
-**Proposta mínima:** `req.wh.corpo_bruto` (Buffer) e `req.headers` disponíveis no handler. Alternativa: o shell valida, se o webhook declarar `"assinatura": { "tipo": "hmac_sha256", "cabecalho": "X-Hub-Signature-256", "parametro_segredo": "meta_app_secret" }`.
+**Proposta mínima:** `req.wh.corpo_bruto` (Buffer) disponível no handler. Os cabeçalhos o handler já tem (ver "Conferido"). Alternativa: o shell valida, se o webhook declarar `"assinatura": { "tipo": "hmac_sha256", "cabecalho": "X-Hub-Signature-256", "parametro_segredo": "meta_app_secret" }`.
 
-**Conferido no SDK 108 (03/12/2026): continua faltando para a app, mas o shell já tem o que falta.** `wh.md` (contexto do handler): "`req.slack` no handler de `wh` é recriado por request, para `receberEvento` ver o corpo cru e os headers desta chamada". Ou seja, o corpo cru e os cabeçalhos já existem por request dentro do `req.slack` e não são expostos à app. A proposta mínima fica mais barata: expor esse mesmo corpo como `req.wh.corpo_bruto` (e `req.headers`), ou validar a assinatura declarada no manifesto.
+**Conferido no SDK 108 (03/12/2026): falta só o corpo cru.** Os cabeçalhos já chegam: o handler do `wh` é "Express-like (recebe `req`, `res`)" (`wh.md`, seção do handler) e `Request` estende `Express.Request` (`express.d.ts`), como as rotas, que leem `req.headers` (`autenticacao.md`, anti-pattern "Implementar autenticação própria"). O corpo cru não: o shell o guarda num slot **privado** da request, que só os helpers de integração leem, e "não há `req.rawBody` no SDK" (`slack.md`, HMAC do `receberEvento`; `wh.md` lembra que o `req.slack` do `wh` é recriado por request para ver o corpo cru e os headers). A proposta mínima fica mais barata: expor esse mesmo corpo como `req.wh.corpo_bruto`, ou validar a assinatura declarada no manifesto.
 
 ## 3. Confirmar no SDK (sem mudança, se já houver) (P-33) — bloco 0
 
@@ -219,7 +219,7 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Proposta mínima:** `req.ia.uso({ de, ate, slot?, conta_id? })` → `{ chamadas, tokens_entrada, tokens_saida, custo_estimado? }` da própria app, filtrável pela conta do request (o `log_ia` precisaria guardar a conta de escrita da chamada).
 
-**Conferido no SDK 108 (03/12/2026): continua faltando.** `ia.md` só traz `tokens_entrada`/`tokens_saida` no retorno de cada `consultar` e o admin vê o consumo em `GET /ia/uso`; não há `req.ia.uso`. Agora também a tela Ajustes › Agentes (M8, #296, PR #315) mostra o limite e o custo de cada agente, e sem esta leitura o custo em reais fica "—". Mantém-se a alternativa: o app soma os `tokens_*` que ele mesmo grava (sem o custo).
+**Conferido no SDK 108 (03/12/2026): continua faltando.** `ia.md` só traz `tokens_entrada`/`tokens_saida` no retorno de cada `consultar` e o admin vê o consumo em `GET /ia/uso`; não há `req.ia.uso`. A tela Ajustes › Agentes (M8, #296), que chega com o PR #315 (ainda aberto), vai mostrar o limite e o custo de cada agente, e sem esta leitura o custo em reais ficará "—". Mantém-se a alternativa: o app soma os `tokens_*` que ele mesmo grava (sem o custo).
 
 ## 28. Superfície branca para as colunas do painel e contraste do texto dos primitivos (#176, etapa 4, grupo 5; medido de novo no grupo A)
 
@@ -297,7 +297,7 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Por quê:** o "Meu agente" (MCP em `/mcp/apps/portal_corretor`) precisa de um token do usuário. O corretor é externo, e `/tokens-api/meus` responde `403` para externo: `tokens-api.md`, "Seus próprios tokens", "**Externo fica fora** (`403`) … O token de um externo continua sendo emitido por quem tem `usuarios`". Conferido no SDK 108 em 03/12/2026: continua faltando. Hoje só quem tem a alçada **Usuários** emite, o que obriga a ativação assistida pela equipe e não escala para corretores reais.
 
-**Até lá:** ativação assistida. A equipe emite pelo "+ Servidor MCP" em Admin › Usuários › Tokens, somente leitura por padrão, e entrega por canal seguro (doc `apps/portal_corretor/docs/conectar-seu-agente.md`, da #298).
+**Até lá:** ativação assistida. A equipe emite pelo "+ Servidor MCP" em Admin › Usuários › Tokens, somente leitura por padrão, e entrega por canal seguro (o doc `conectar-seu-agente.md` está previsto na #298, ainda aberta, e ainda não existe).
 
 **Proposta mínima:** uma permissão por app, declarada no manifesto (ex.: `"tokens_externos": { "mcp": true }`) e ligada pelo admin da app, que libera ao externo daquela app a família `/tokens-api/meus` com estes limites: só endereços MCP de apps em que ele tem nível; **somente leitura** por padrão, com escrita só se a app declarar; prazo máximo (ex.: 90 dias); escopo de alçadas sempre vazio; limite de tokens ativos por usuário (ex.: 3); o externo lista e **revoga** os próprios tokens; emissão e revogação na trilha de auditoria. Na tela, o mesmo modal "+ Servidor MCP" de `/preferencias`.
 
@@ -323,7 +323,7 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Por quê:** o menu de 6 itens do MVP (#287) esconde Conversas e Números até o WhatsApp entrar, e deve poder voltar sem nova versão. `overview.md` (§ Navegação declarativa): `NavItem` só tem `titulo`, `rota`, `icone` e `itens`; o `nav` é estático e igual para todos. Conferido no SDK 108 em 03/12/2026: continua faltando. Complementa o item 25 (filtro por papel).
 
-**Até lá:** o `nav` do manifesto lista só os itens do MVP, e voltar com Conversas ou Números pede nova `versao` do app.
+**Até lá:** o `nav` do manifesto lista hoje os oito itens (Hoje, Conversas, Clientes, Imóveis, Estúdio, Página, Números e Ajustes, mais Equipe da plataforma). Quando a #287 (ainda aberta) enxugar o menu para o MVP, voltar com Conversas ou Números pedirá nova `versao` do app.
 
 **Proposta mínima:** cada item do `nav` aceitar `visivel_se: "<nome do parâmetro booleano da app>"` (parâmetro `boolean` de `parametros`, que o admin liga em Configurações), com o shell escondendo o item e recusando a rota enquanto estiver desligado.
 
@@ -331,27 +331,21 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Por quê:** o Atendente do site responde dentro do `wh`, que corta em 30 s (`wh.md`, "Handler timeout (>30s)", `504`, sem abortar o handler). `ia.md`: `OpcoesConsultaIA` tem `contexto`, `schema`, `slot`, `instrucoes_sistema`, `modelo` e `cache`; o único tempo limite é o `timeout_segundos` por app (padrão 120 s, `1..600`, Settings operacionais), igual para todas as chamadas. Conferido no SDK 108 em 03/12/2026: continua faltando.
 
-**Até lá:** o app corre a chamada contra um `Promise.race` de ~25 s e responde com a resposta de reserva; a chamada ao provedor continua e é cobrada.
+**Até lá:** hoje o app não limita o tempo da chamada. O contorno planejado para o Atendente (#294, ainda aberta, a partir do spike #293) é correr a chamada contra um `Promise.race` de ~25 s e responder com a resposta de reserva; a chamada ao provedor continuaria e seria cobrada.
 
 **Proposta mínima:** `timeout_ms?: number` em `OpcoesConsultaIA`, que aborta a chamada ao provedor (mesmo `AbortController` do `timeout_segundos`), limitado ao teto da app, com erro de código próprio (`IA_TIMEOUT`).
 
-## 40. Uso e custo de IA por app, em consulta (Agentes, #296, PR #315; #300)
+## 40. Lacunas de UI confirmadas nas revisões dos PRs #310, #311 e #315 (#300)
 
-**Por quê:** é o item 27 visto pela tela Agentes: o custo por agente aparece como "—" porque `ia.md` só expõe `tokens_entrada`/`tokens_saida` por chamada e o consumo agregado só vai ao admin (`GET /ia/uso`). Conferido no SDK 108 em 03/12/2026: não há `req.ia.uso`. Os dois itens (27 e 40) se resolvem juntos.
+**Por quê:** todas conferidas no SDK 108 em 03/12/2026 (`ui-componentes-conteudo.md`); nenhuma existe, e as telas dos PRs #310, #311 e #315 (cartões, campo de valor, tela Agentes e colunas do funil) dependem delas.
 
-**Até lá:** "—" com explicação; o app soma os `tokens_*` que ele mesmo grava.
+- **`urbi-card` com variante tracejada e estado selecionado.** O doc lista só `titulo`, `icone`, `clicavel`, `[expandir]` e os slots `detalhe` e `acoes`. Os cartões "vazio / adicionar" (tracejado) e o item escolhido de uma lista (selecionado) pedem CSS do app.
+- **Máscara de moeda pt-BR no `urbi-input`.** O doc só tem `tipo` nativo (`number`, `text`…), sem formato; `formato="moeda"` existe só nos gráficos.
+- **Subtítulo de coluna no `urbi-kanban`.** `UrbiKanbanLista` aceita `id`, `label`, `icone?` e `contagem?` (texto que substitui o número do cabeçalho); não há subtítulo (ex.: soma do valor da coluna).
 
-**Proposta mínima:** a do item 27 (`req.ia.uso({ de, ate, slot?, conta_id? })`), incluindo `custo_estimado`.
+**Até lá:** cartão tracejado e selecionado: `div` com estilo próprio por tokens. Moeda: campo de texto com formatação feita pela app. Kanban: a soma da coluna pode ir no `contagem`, texto livre que substitui o número (ex.: "12 · R$ 1,2 mi"), ao custo de perder a contagem pura; o quadro do funil hoje passa só `id` e `label` (`frontend/telas/clientes-quadro.ts`, montagem de `listas`).
 
-## 41. Lacunas de UI confirmadas nas revisões dos PRs #310, #311 e #315 (#300)
-
-Todas conferidas no SDK 108 em 03/12/2026 (`ui-componentes-conteudo.md`); nenhuma existe.
-
-- **`urbi-card` com variante tracejada e estado selecionado.** O doc lista só `titulo`, `icone`, `clicavel`, `[expandir]` e os slots `detalhe` e `acoes`. Os cartões "vazio / adicionar" (tracejado) e o item escolhido de uma lista (selecionado) hoje usam CSS do app. **Até lá:** `div` com estilo próprio por tokens. **Proposta:** `variante="tracejado"` e `selecionado`.
-- **Máscara de moeda pt-BR no `urbi-input`.** O doc só tem `tipo` nativo (`number`, `text`…), sem formato; `formato="moeda"` existe só nos gráficos. **Até lá:** campo de texto com formatação feita pela app. **Proposta:** `mascara="moeda"` (exibe `R$ 1.234,56`, emite o número em `urbi:input-change`).
-- **Subtítulo de coluna no `urbi-kanban`.** `UrbiKanbanLista` aceita `id`, `label` e `contagem`; não há subtítulo (ex.: soma do valor da coluna). **Até lá:** o total entra no `label`. **Proposta:** `subtitulo?: string` em `UrbiKanbanLista`.
-
-**Dependem destes itens:** PR #310 e PR #311 (cartões e campo de valor), PR #315 (tela Agentes e colunas do funil).
+**Proposta mínima:** `variante="tracejado"` e `selecionado` no `urbi-card`; `mascara="moeda"` no `urbi-input` (exibe `R$ 1.234,56`, emite o número em `urbi:input-change`); `subtitulo?: string` em `UrbiKanbanLista`, para mostrar a soma sem perder a contagem.
 
 ## Se o shell não puder atender 1 e 2 a tempo
 
