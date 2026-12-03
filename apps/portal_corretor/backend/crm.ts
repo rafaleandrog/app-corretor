@@ -215,7 +215,8 @@ crmRotas.post(
       if (existente) return erro(res, 409, 'DUPLICATA', `Já existe um contato com este telefone: ${existente.nome}.`, [String(existente.id)]);
     }
     const consentimentoPedido = req.body?.consentimento;
-    if (consentimentoPedido !== undefined && consentimentoPedido !== null && typeof consentimentoPedido !== 'boolean') {
+    // Ausente vale falso; fora isso, só booleano (null também é recusado, #283).
+    if (consentimentoPedido !== undefined && typeof consentimentoPedido !== 'boolean') {
       return erro(res, 422, 'DADOS_INVALIDOS', 'Confira o contato.', ['O campo consentimento deve ser verdadeiro ou falso.']);
     }
     const origem_id = await origem(dados, req.body?.origem_canal ?? 'outro', req.body?.origem_campanha);

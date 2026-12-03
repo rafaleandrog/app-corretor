@@ -112,6 +112,11 @@ test('POST /contatos: consentimento true grava contato, consentimento, consentim
     assert.equal(texto.status, 422);
     assert.equal(texto.corpo.codigo ?? texto.corpo.erro?.codigo, 'DADOS_INVALIDOS');
     assert.equal(banco.linhas('contatos').filter((c) => c.nome === 'Davi').length, 0, 'recusado, nada é gravado');
+
+    const nulo = await chamar('POST', '/contatos', { nome: 'Edu', telefone: '61944443333', consentimento: null });
+    assert.equal(nulo.status, 422, JSON.stringify(nulo.corpo));
+    assert.equal(nulo.corpo.codigo ?? nulo.corpo.erro?.codigo, 'DADOS_INVALIDOS');
+    assert.equal(banco.linhas('contatos').filter((c) => c.nome === 'Edu' || String(c.telefone ?? '').includes('944443333')).length, 0, 'null é recusado, nada é gravado');
   });
 });
 

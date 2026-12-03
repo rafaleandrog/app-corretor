@@ -1111,8 +1111,7 @@
         },
         "consentimento": {
           "tipo": "booleano",
-          "anulavel": true,
-          "descricao": "Verdadeiro registra que o corretor confirmou o consentimento do cliente (linha em consentimentos, data no contato e na linha do tempo). Falso, null ou omitido cadastra sem consentimento."
+          "descricao": "Verdadeiro registra que o corretor confirmou o consentimento do cliente (linha em consentimentos, data no contato e na linha do tempo). Falso ou omitido cadastra sem consentimento; qualquer outro valor, inclusive null, é recusado (422)."
         }
       }
     },
