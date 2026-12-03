@@ -236,3 +236,87 @@ export function linkWhatsapp(telefone: string | null | undefined, texto: string)
   if (digitos.length < 10) return null;
   return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
 }
+
+/** Faixas de preço da busca da página (#291), em centavos; limite superior entra na faixa. */
+export const FAIXAS_PRECO = [
+  { valor: 'ate_300', rotulo: 'Até R$ 300 mil', min: 0, max: 30_000_000 },
+  { valor: '300_600', rotulo: 'R$ 300 a 600 mil', min: 30_000_000, max: 60_000_000 },
+  { valor: '600_1000', rotulo: 'R$ 600 mil a 1 milhão', min: 60_000_000, max: 100_000_000 },
+  { valor: 'acima_1000', rotulo: 'Acima de R$ 1 milhão', min: 100_000_000, max: Infinity },
+] as const;
+export type FaixaPreco = (typeof FAIXAS_PRECO)[number]['valor'];
+
+/** Filtros da busca da página pública (#291): só na memória do navegador do visitante. */
+export interface FiltrosBusca {
+  texto?: string;
+  tipo?: string;
+  bairro?: string;
+  preco?: FaixaPreco;
+  quartos?: 1 | 2 | 3 | 4;
+}
+
+/** O que a busca lê de um cartão da vitrine (o cartão da rota pública tem mais campos; nenhum novo). */
+export interface CartaoBuscavel {
+  codigo: string;
+  titulo: string | null;
+  tipo: string;
+  preco_c: number | null;
+  bairro: string | null;
+  cidade: string | null;
+  quartos: number | null;
+}
+
+/** Rótulo de cada tipo de imóvel no filtro "Tipo". */
+export const ROTULO_TIPO_BUSCA: Record<string, string> = {
+  casa: 'Casa',
+  apartamento: 'Apartamento',
+  lote: 'Lote',
+  sala: 'Sala',
+  loja: 'Loja',
+  galpao: 'Galpão',
+  rural: 'Rural',
+  outro: 'Outro',
+};
+
+const semAcento = (s: string | null | undefined) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** Algum filtro escolhido (texto em branco não conta). */
+export function temFiltro(f: FiltrosBusca): boolean {
+  return !!(semAcento(f.texto) || f.tipo || f.bairro || f.preco || f.quartos);
+}
+
+/**
+ * Filtra os cartões da página pelos filtros do visitante, combinados com "e". Sem filtro, a mesma lista,
+ * na mesma ordem. Cartão sem preço sai quando há faixa; sem quartos, quando há filtro de quartos.
+ */
+export function filtrarCartoes<T extends CartaoBuscavel>(cartoes: T[], f: FiltrosBusca): T[] {
+  if (!temFiltro(f)) return cartoes;
+  const texto = semAcento(f.texto);
+  const bairro = semAcento(f.bairro);
+  const faixa = f.preco ? FAIXAS_PRECO.find((x) => x.valor === f.preco) : undefined;
+  return cartoes.filter((c) => {
+    if (texto && ![c.titulo, c.bairro, c.cidade, c.codigo].some((v) => semAcento(v).includes(texto))) return false;
+    if (f.tipo && c.tipo !== f.tipo) return false;
+    if (bairro && semAcento(c.bairro) !== bairro) return false;
+    if (faixa) {
+      if (typeof c.preco_c !== 'number' || !(c.preco_c > 0)) return false;
+      if (!(c.preco_c > faixa.min && c.preco_c <= faixa.max)) return false;
+    }
+    if (f.quartos && !(typeof c.quartos === 'number' && c.quartos >= f.quartos)) return false;
+    return true;
+  });
+}
+
+/** Opções dos seletores, só com o que existe na lista: tipos (na ordem da lista de tipos) e bairros em ordem alfabética. */
+export function opcoesDeFiltro(cartoes: CartaoBuscavel[]): { tipos: { valor: string; rotulo: string }[]; bairros: string[] } {
+  const tipos = new Set(cartoes.map((c) => c.tipo));
+  const bairros = new Map<string, string>();
+  for (const c of cartoes) {
+    const b = typeof c.bairro === 'string' ? c.bairro.trim() : '';
+    if (b && !bairros.has(semAcento(b))) bairros.set(semAcento(b), b);
+  }
+  return {
+    tipos: Object.keys(ROTULO_TIPO_BUSCA).filter((t) => tipos.has(t)).map((valor) => ({ valor, rotulo: ROTULO_TIPO_BUSCA[valor] })),
+    bairros: [...bairros.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+  };
+}
