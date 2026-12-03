@@ -121,7 +121,7 @@ volta com o valor para você ajustar.
 
 **Estados das telas** (são sete, o conjunto comum às telas do corretor; cada tela mostra só os que se aplicam a ela):
 - Enquanto carrega, aparece o indicador de carregamento, nunca a tela em branco.
-- Quando não há nada, uma frase diz o que falta e o botão que resolve (por exemplo, "Nenhum imóvel ainda" com **Cadastrar o primeiro imóvel**).
+- Quando não há nada, uma frase diz o que falta e o botão que resolve (por exemplo, "Seus clientes aparecem aqui" com **Novo cliente** e **Importar planilha ou contatos**). Em conta sem nenhum registro do tipo, um cartão cinza com o selo **Exemplo** mostra como ficará; ele nunca é gravado nem clicável e não aparece quando o vazio é só de busca ou filtro.
 - Se algo não carregou, aparece uma frase curta com **Tentar de novo**.
 - O que não existe ou é de outra conta aparece como **Não encontrado**, nunca como "sem permissão".
 - Quando o Instagram desconecta, uma faixa no Estúdio diz "Seu Instagram desconectou" com **Reconectar** (leva a Ajustes › Conexões).

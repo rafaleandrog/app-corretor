@@ -1062,7 +1062,7 @@
     },
     "contato_criar": {
       "rota": "POST /contatos",
-      "descricao": "Cadastra um cliente na conta do corretor. Exige nome e ao menos telefone ou e-mail. Recusa telefone repetido (409, com o nome de quem já tem) e dados inválidos (422).",
+      "descricao": "Cadastra um cliente na conta do corretor. Exige nome e ao menos telefone ou e-mail. Com consentimento verdadeiro, registra na mesma gravação o consentimento confirmado pelo corretor (canal cadastro_manual): se um falhar, nenhum dos dois entra. Recusa telefone repetido (409, com o nome de quem já tem) e dados inválidos (422), inclusive consentimento que não seja verdadeiro ou falso.",
       "campos": {
         "nome": {
           "tipo": "texto",
@@ -1108,6 +1108,11 @@
         "origem_campanha": {
           "tipo": "texto",
           "descricao": "Nome da campanha de origem, se houver."
+        },
+        "consentimento": {
+          "tipo": "booleano",
+          "anulavel": true,
+          "descricao": "Verdadeiro registra que o corretor confirmou o consentimento do cliente (linha em consentimentos, data no contato e na linha do tempo). Falso, null ou omitido cadastra sem consentimento."
         }
       }
     },

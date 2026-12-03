@@ -46,7 +46,7 @@ test('vazio que ensina: mensagem, selo Exemplo, até 3 ações (a primeira é a 
 test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por filtro não traz exemplo', () => {
   const casos: Array<[string, RegExp[]]> = [
     ['frontend/telas/inicio.ts', [/Nada urgente agora/, /Responder Marina/, /Cadastrar um cliente/, /Importar planilha/]],
-    ['frontend/telas/agenda.ts', [/Nada marcado para hoje/, /15h visita com João/, /Agendar visita/]],
+    ['frontend/telas/inicio.ts', [/Nada marcado para hoje/, /15h visita com João/, /Agendar visita/, /novaVisita\(\)/]],
     ['frontend/telas/clientes.ts', [/Seus clientes aparecem aqui/, /Marina Souza · Novo · veio pela Página/, /Novo cliente/, /Importar planilha ou contatos/]],
     ['frontend/telas/clientes-quadro.ts', [/Nenhum negócio neste funil/, /Coluna Visita/, /Abrir negócio pela ficha de um cliente/]],
     ['frontend/telas/imoveis.ts', [/Cadastre o primeiro imóvel/, /Apto 2 quartos · R\$ 450\.000/, /Novo imóvel \(com fotos\)/]],
@@ -54,6 +54,12 @@ test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por
     ['frontend/telas/pagina.ts', [/Sua página ainda não está no ar/, /Capa com seu nome/, /Editar a página/]],
   ];
   for (const [arquivo, padroes] of casos) for (const p of padroes) assert.match(fonte(arquivo), p, `${arquivo}: ${p}`);
+  // A aba de 14 dias não tem exemplo nem fala de hoje; o exemplo da agenda é só de conta nova (mesmo critério da fila).
+  assert.doesNotMatch(fonte('frontend/telas/agenda.ts'), /Exemplo|exemplo|estadoTela|Nada marcado para hoje|Agendar visita/);
+  assert.match(fonte('frontend/telas/inicio.ts'), /contaNova\(d\)\s*\? estadoTela\('vazio', \{\s*icone: 'fa-solid fa-calendar-check'/);
+  // O exemplo do Funil só vale sem negócio em nenhum funil.
+  assert.match(fonte('frontend/telas/clientes-quadro.ts'), /\.\.\.\(semNegocios \? \{ exemplo: \['Coluna Visita/);
+  assert.match(fonte('frontend/telas/clientes-quadro.ts'), /Object\.values\(this\.quadro\.funis[^)]*\)\.every\(\(v\) => v === 0\)/);
   // Vazio por filtro continua sem exemplo.
   assert.match(fonte('frontend/telas/imoveis.ts'), /mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação\.' \}\)/);
   assert.match(fonte('frontend/telas/clientes-quadro.ts'), /filtrado\s*\? html`<urbi-estado-vazio[^`]*Nenhum negócio com estes filtros/);

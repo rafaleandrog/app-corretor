@@ -7,7 +7,7 @@ import { ACOES_FILA, cargaVazia, entrarEmHoje, FILA_VISIVEL, iniciarCarga, marca
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
 import { abrirCriar } from '../atalhos.js';
-import { irParaComQuery } from '../criar.js';
+import { irParaComQuery, novaVisita } from '../criar.js';
 import { abrirAssistente, abrirAssistenteCom, assistenteAberto } from './assistente.js';
 import { abrirNegociacao, novaProposta } from './negociacoes.js';
 import { abrirConversaDoContato } from './conversas.js';
@@ -502,7 +502,15 @@ function direita(d: DadosHoje, atualizar: () => void) {
               <urbi-prosa>${hora(a.quando)} · ${a.titulo}</urbi-prosa>
               ${a.contato_nome ? html`<urbi-prosa papel="dica">${a.contato_nome}</urbi-prosa>` : nothing}
             </urbi-stack>`}></urbi-lista>`
-          : html`<urbi-prosa papel="dica">Nada marcado para hoje.</urbi-prosa>`}
+          : contaNova(d)
+            ? estadoTela('vazio', {
+                icone: 'fa-solid fa-calendar-check',
+                mensagem: 'Nada marcado para hoje',
+                submensagem: 'Ligações, visitas e reuniões marcadas pela ficha de cada cliente aparecem aqui, com a hora.',
+                exemplo: ['15h visita com João, Rua das Flores'],
+                acoes: [{ rotulo: 'Agendar visita', icone: 'fa-solid fa-calendar-plus', aoEscolher: () => void novaVisita() }],
+              })
+            : html`<urbi-prosa papel="dica">Nada marcado para hoje.</urbi-prosa>`}
         <urbi-linha>
           <urbi-botao variante="secundario" icone="fa-solid fa-calendar-week" @click=${() => mudarVisao('agenda', atualizar)}>Ver agenda</urbi-botao>
         </urbi-linha>

@@ -126,7 +126,7 @@ export class PcClientesFunilFiltros extends LitElement {
 // `display: block` e o quadro parava na altura do conteúdo (#180: fim em y 817 de 984 em 1440 × 1000).
 @customElement('pc-clientes-quadro')
 export class PcClientesQuadro extends LitElement {
-  @state() private quadro: { etapas: Linha[]; negocios: Linha[]; passagem: Linha[] } | null = null;
+  @state() private quadro: { etapas: Linha[]; negocios: Linha[]; passagem: Linha[]; funis?: Record<string, number> } | null = null;
   @state() private falha: string | null = null;
   private geracao = 0;
 
@@ -269,6 +269,8 @@ export class PcClientesQuadro extends LitElement {
     const listas = this.quadro.etapas.map((e) => ({ id: String(e.id), label: e.nome }));
     const itens = this.quadro.negocios.map((n) => ({ ...n, id: String(n.id), lista: String(n.etapa_id), label: n.contato_nome, variante: n.abordagem_vencida ? 'alerta' : '' }));
     const filtrado = ['temperatura', 'pronto'].some((k) => f.get(k));
+    // O exemplo é só de conta sem negócio nenhum (#283): sem aberto em NENHUM dos dois funis (contagens que o próprio quadro já traz, as da coluna da esquerda).
+    const semNegocios = Object.values(this.quadro.funis ?? { x: 1 }).every((v) => v === 0);
     return html`<urbi-stack expandir>
       ${this.falha ? html`<urbi-banner variante="erro">${this.falha}</urbi-banner>` : nothing}
       <urbi-linha justificar="entre" quebrar>
@@ -287,7 +289,7 @@ export class PcClientesQuadro extends LitElement {
               icone: 'fa-solid fa-filter',
               mensagem: 'Nenhum negócio neste funil',
               submensagem: 'Cada negócio vira um cartão e anda pelas colunas até o fechamento.',
-              exemplo: ['Coluna Visita · Marina Souza · Apto 2 quartos'],
+              ...(semNegocios ? { exemplo: ['Coluna Visita · Marina Souza · Apto 2 quartos'] } : {}),
               acoes: [{ rotulo: 'Abrir negócio pela ficha de um cliente', icone: 'fa-solid fa-address-book', aoEscolher: () => urbiVerso.navegarSub('/clientes') }],
             })}
     </urbi-stack>`;
