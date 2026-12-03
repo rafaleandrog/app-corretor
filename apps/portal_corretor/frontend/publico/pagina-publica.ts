@@ -59,7 +59,7 @@ const estiloPagina = css`
      "Quero saber mais" à direita. Coluna flexível: o botão fica alinhado entre cartões no computador. */
   .cartao { display: flex; flex-direction: column; }
   .cartao .ver { display: block; color: inherit; text-decoration: none; }
-  .cartao img, .cartao .sem-foto { aspect-ratio: auto; height: 130px; }
+  .cartao img, .cartao .sem-foto { aspect-ratio: 16 / 10; height: auto; }
   .cartao .corpo { padding: 10px 12px 0; }
   .cartao .titulo { font-size: 16px; line-height: 22px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cartao .dados { font-size: 13px; line-height: 18px; color: var(--suave); }

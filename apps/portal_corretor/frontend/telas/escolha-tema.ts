@@ -27,7 +27,7 @@ export class PcEscolhaTema extends LitElement {
 
   static styles = css`
     :host { display: block; }
-    .grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+    .grade { display: grid; grid-template-columns: repeat(2, minmax(0, 140px)); justify-content: start; gap: 12px 16px; }
     .opcao { display: grid; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--cor-texto); cursor: pointer; text-align: center; border-radius: var(--raio-md); }
     .opcao:focus-visible { outline: 2px solid var(--cor-primaria-solida); outline-offset: 2px; }
     .opcao[aria-disabled='true'] { cursor: default; opacity: 0.6; }

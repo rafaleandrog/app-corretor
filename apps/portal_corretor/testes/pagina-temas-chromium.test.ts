@@ -172,9 +172,9 @@ test('#290 no Chromium: tema no hospedeiro, cartão do corretor com CRECI só se
 // M6d Minimalista, M6e Vitrine, a 390 px; D1 a 1440 px; P09b para a grade de miniaturas), medida no Chromium
 // com getBoundingClientRect/getComputedStyle dentro do shadowRoot. Cada medida tem a tolerância declarada em
 // `perto(valor, referência, ±px)`. Só entram medidas em que o código atual cumpre a referência dentro dessa
-// tolerância; as que divergem (foto do cartão de 130 px contra 223/224 px nas referências do Clássico e do
-// Moderno, largura da coluna central em 1440, botão do WhatsApp do Moderno fora da capa) estão no relatório
-// do PR e ficam de fora até a referência ou o CSS mudar.
+// tolerância. Ficam de fora, sem trava, as divergências conhecidas: a largura da coluna central a 1440 px (960 px
+// no código contra 1080 px no D1) e o botão do WhatsApp do Moderno, que no código fica na capa e na M6c fica numa
+// faixa abaixo dela.
 function perto(valor: number, referencia: number, tol: number, msg: string) {
   assert.ok(Math.abs(valor - referencia) <= tol, `${msg}: ${valor} fora de ${referencia} ± ${tol}`);
 }
@@ -227,6 +227,7 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
           cartoes: cartoes.map((c) => caixa(c)),
           foto: caixa(c0.querySelector('.foto')),
           selo: caixa(raiz.querySelector('.cartao .selo-preco')),
+          zap: caixa([...raiz.querySelectorAll('a, button')].find((e) => /Falar no WhatsApp/.test(e.textContent ?? '')) ?? null),
           rodapeCartao: !!c0.querySelector('.rodape'),
           rodapePagina: !!raiz.querySelector('footer'),
         };
@@ -252,6 +253,9 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
     assert.equal(m.classico.cartoes[0]!.borda, '1px');
     assert.equal(m.classico.cartoes[0]!.sombra, 'none');
     assert.equal(m.classico.selo, null);
+    // Foto do cartão (M6b nó 16: 356 × 223, proporção 16:10).
+    perto(m.classico.foto!.w, 356, 2, 'classico: foto do cartão');
+    perto(m.classico.foto!.h, 223, 2, 'classico: foto do cartão (M6b: 223 px)');
 
     // Moderno (M6c): capa-foto de 390 × 280 sob a capa, cartão de 16 px sem borda e com sombra, selo de preço em pílula de 119 px.
     perto(m.moderno.capa!.h, 280, 2, 'moderno: altura da capa');
@@ -263,6 +267,14 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
     assert.ok(m.moderno.selo, 'moderno: selo de preço');
     perto(m.moderno.selo!.w, 119, 3, 'moderno: selo de preço');
     assert.equal(m.moderno.selo!.raio, '999px');
+    // Botão "Falar no WhatsApp" (M6c nó 9: 358 × 44 em x 16). A posição vertical diverge (M6c: y 332, numa faixa abaixo da
+    // capa; código: y 296, sobre a capa) e fica sem trava.
+    perto(m.moderno.zap!.w, 358, 2, 'moderno: botão Falar no WhatsApp');
+    perto(m.moderno.zap!.h, 44, 2, 'moderno: botão Falar no WhatsApp');
+    perto(m.moderno.zap!.x, 16, 1, 'moderno: botão Falar no WhatsApp');
+    // Foto do cartão (M6c nó 18: 358 × 224, proporção 16:10, sem borda).
+    perto(m.moderno.foto!.w, 358, 2, 'moderno: foto do cartão');
+    perto(m.moderno.foto!.h, 224, 2, 'moderno: foto do cartão (M6c: 224 px)');
     assert.ok(m.moderno.selo!.y > m.moderno.cartoes[0]!.y && m.moderno.selo!.y < m.moderno.cartoes[0]!.y + m.moderno.foto!.h, 'moderno: selo sobre a foto');
 
     // Minimalista (M6d): capa branca de 150 px com filete de 4 px, iniciais de 48 px à esquerda, botão de 36 px (±2), cartão de 4 px, foto quadrada.
@@ -365,14 +377,16 @@ test('B1 geometria da grade 2 × 2 do pc-escolha-tema (P09b)', async (t) => {
     const linhasY = [...new Set(g.opcoes.map((o: any) => Math.round(o.y)))];
     assert.equal(colunasX.length, 2, 'duas colunas');
     assert.equal(linhasY.length, 2, 'duas linhas');
-    for (const o of g.opcoes) perto(o.w, g.opcoes[0].w, 1, 'opções com a mesma largura');
-    perto(g.opcoes[0].w * 2 + 16, g.grade.w, 1, 'duas colunas com 16 px entre elas (P09b: gap 12 px 16 px)');
+    // P09b nós 87/98/107/117: cada opção tem 140 px (x 965 e 1121 na grade de 308 px, que não estica as colunas).
+    for (const o of g.opcoes) perto(o.w, 140, 1, 'opção: 140 px de largura (P09b), sem esticar a grade');
+    perto(g.opcoes[1].x - g.opcoes[0].x, 156, 1, 'passo entre colunas: 140 + 16 (P09b: 965 → 1121)');
+    perto(g.grade.w, 308, 1, 'grade de 308 px (P09b nó 86)');
     perto(g.opcoes[1].x - (g.opcoes[0].x + g.opcoes[0].w), 16, 1, 'espaço entre colunas');
     perto(g.opcoes[2].y - (g.opcoes[0].y + g.opcoes[0].h), 12, 1, 'espaço entre linhas');
     // Miniatura de 96 px de altura e opção de 118 px (96 + 6 + rótulo de 16), como na P09b.
     for (const mn of g.minis) {
       perto(mn.h, 96, 1, 'miniatura: 96 px de altura');
-      perto(mn.w, g.opcoes[0].w, 1, 'miniatura: toda a largura da opção');
+      perto(mn.w, 140, 1, 'miniatura: 140 px, toda a largura da opção (P09b nós 88/99/108/118)');
     }
     for (const o of g.opcoes) perto(o.h, 118, 2, 'opção: 118 px de altura');
     // Só a escolhida leva a marca ✓.
