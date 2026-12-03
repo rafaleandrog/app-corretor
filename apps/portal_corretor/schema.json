@@ -1061,6 +1061,13 @@
             "max": 1
           }
         },
+        "comissao_valor_c": {
+          "tipo": "inteiro",
+          "intervalo": {
+            "min": 0,
+            "max": 2147483647
+          }
+        },
         "responsavel_id": {
           "tipo": "referencia",
           "tabela_ref": "shell.usuarios",

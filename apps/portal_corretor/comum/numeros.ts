@@ -27,6 +27,8 @@ export interface NegocioNum {
   motivo_perda: string | null;
   valor_estimado_c: number | null;
   comissao_pct: number | string | null;
+  /** Comissão prevista informada em centavos (#282); sem ela, vale valor × percentual. */
+  comissao_valor_c?: number | null;
   origem_canal?: string | null;
   /** Cliente do negócio: conta os clientes únicos da coorte. */
   contato_id?: number | null;
@@ -136,8 +138,10 @@ export function calcularKpis(negocios: NegocioNum[], de: string, ate: string): K
 }
 
 /**
- * Comissão prevista ponderada (6.12): Σ valor × comissão × probabilidade da etapa dos negócios em
- * andamento. Negócio sem valor ou sem comissão fica de fora e é contado à parte.
+ * Comissão prevista ponderada (6.12, #282): Σ comissão prevista × probabilidade da etapa dos negócios
+ * em andamento. A comissão prevista é o valor informado (`comissao_valor_c`) quando existe; sem ele,
+ * valor × percentual, exatamente como antes (negócio antigo dá o mesmo número). Negócio sem valor ou
+ * sem comissão fica de fora e é contado à parte.
  */
 export function previsaoPonderada(negocios: NegocioNum[]): { valor_c: number | null; sem_dados: number } {
   const abertos = negocios.filter((n) => n.aberto);
@@ -145,6 +149,10 @@ export function previsaoPonderada(negocios: NegocioNum[]): { valor_c: number | n
   let total = 0;
   let semDados = 0;
   for (const n of abertos) {
+    if (n.comissao_valor_c !== null && n.comissao_valor_c !== undefined) {
+      total += Number(n.comissao_valor_c) * Number(n.probabilidade ?? 0);
+      continue;
+    }
     const pct = n.comissao_pct === null || n.comissao_pct === undefined ? null : Number(n.comissao_pct);
     if (!n.valor_estimado_c || pct === null || Number.isNaN(pct)) {
       semDados++;

@@ -109,8 +109,14 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
 - **Enviados:** imóveis, arquivos e mensagens registrados, com os cliques no link; o **+** registra um
   envio (ver [Enviados ao cliente](desempenho.md#enviados-ao-cliente)).
 - **Negócios:**
-  - **Negócios:** cada negócio com a etapa, o valor e o imóvel, e o botão **Mudar etapa**; o **+**
-    abre um negócio novo.
+  - **Negócios:** cada negócio com a etapa, o valor, o imóvel e a **comissão prevista**
+    ("Comissão prevista R$ 72.500 · 5%", ou "Sem comissão prevista"), e os botões **Editar valores**
+    e **Mudar etapa**; o **+** abre um negócio novo. **Editar valores** abre, dentro do negócio, os
+    três campos **Valor do negócio (R$)**, **Comissão prevista (%)** e **Comissão prevista (R$)**: ao
+    digitar num, o outro de comissão é recalculado na hora; **Salvar** grava, **Cancelar** desfaz (ver
+    [Comissão prevista](#comissão-prevista)). Com a aba Negócios aberta, a coluna da direita mostra o
+    cartão **Negócio** (o que está em edição, ou o primeiro em andamento): etapa, chance da etapa,
+    valor, comissão prevista e imóvel, com o lembrete de que a comissão fica só com você.
   - **Agenda:** as atividades marcadas com o contato, da mais próxima para a mais distante, com
     **Feito** e, nas visitas, **Retorno**; o **+** agenda. As já feitas, canceladas ou sem
     comparecimento ficam na seta do cartão.
@@ -156,6 +162,28 @@ Um negócio é uma oportunidade com um contato, em um de dois funis:
 - Mover para a etapa de **perda** pede o motivo (preço, localização, financiamento, desistiu,
   comprou com outro, sem resposta, outro). Ganho e perda ficam com data.
 - Cada mudança de etapa vai para a linha do tempo e conta como contato com o cliente.
+
+### Comissão prevista
+
+Cada negócio pode ter a sua **comissão prevista**, em percentual ou em reais. É uma estimativa sua: o
+app não decide valor nem desconto, e a IA não mexe nela.
+
+- **Em %:** a comissão em reais é calculada sobre o valor do negócio, ao centavo (meio centavo
+  arredonda para cima). Mudou o valor do negócio depois, a comissão em reais acompanha.
+- **Em reais:** o valor que você digitou fica exatamente como está, e o percentual é recalculado
+  sobre o valor do negócio (sem valor do negócio, fica só o valor em reais). Mudou o valor do
+  negócio depois, a comissão em reais fica e o percentual acompanha.
+- **Os dois de uma vez** (no Novo negócio): vale o valor em reais; se o percentual informado não
+  bater com ele, o app ajusta o percentual e avisa.
+- **Apagar** o campo da comissão (no editor) tira a comissão do negócio.
+- Comissão maior que o valor do negócio é recusada. O percentual vai de 0 a 100%.
+- Toda mudança vai para a linha do tempo do cliente: "Comissão prevista alterada de R$ 72.500,00
+  para R$ 87.000,00".
+- Negócio antigo, criado antes deste campo, mostra a comissão calculada pelo percentual que já tinha.
+- **Sigilo:** a comissão fica só com você. Não aparece para o cliente, na Página, no portal, nas
+  seleções, nos avisos (eventos) nem na planilha exportada.
+- A comissão prevista alimenta a previsão de [Números](desempenho.md) e o quadro do
+  [Funil](funil.md).
 
 ### Ajustes › Funil
 

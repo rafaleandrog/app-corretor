@@ -8,7 +8,9 @@ import {
   limiteParado,
   MOTIVOS_PERDA,
   PIPELINES,
-  reaisParaCentavos,
+  comissaoValorC,
+  reaisDaComissao,
+  resolverComissao,
   validarAtividade,
   validarContato,
   validarEtapas,
@@ -27,13 +29,11 @@ import { linkWhatsapp } from '../comum/pagina';
 
 const marcoDe = (e: Record<string, any> | null | undefined): string | null => (e ? (e.marco ?? MARCO_PADRAO[e.nome] ?? null) : null);
 
-/** Comissão chega em % (6 ou "6,5") e sai como fração (0,065); vazio = sem comissão. */
-function comissao(v: unknown): number | null | undefined {
-  if (v === undefined) return undefined;
-  if (v === null || v === '') return null;
-  const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round((n / 100) * 10000) / 10000 : NaN;
-}
+/** O negócio com a comissão prevista em centavos (#282): o valor informado ou a conta do percentual. */
+export const comPrevista = <T extends Record<string, any>>(n: T): T & { comissao_prevista_c: number | null } => ({
+  ...n,
+  comissao_prevista_c: comissaoValorC(n.valor_estimado_c, n.comissao_pct, n.comissao_valor_c),
+});
 
 // CRM do corretor (bloco 2): contatos, negócios, atividades e etapas do funil. Todas as tabelas
 // são segregadas por conta; no MVP cada conta tem um corretor, que é o responsável de tudo.
@@ -348,7 +348,7 @@ crmRotas.get(
     const abordagem = proximaAbordagem(contato, negocios.dados, etapas, playbook);
     const origem = contato.origem_id ? await dados.buscar('origens', Number(contato.origem_id)) : null;
     const comOrigem = { ...contato, origem_canal: contato.origem_canal ?? origem?.canal ?? null, origem_campanha: contato.origem_campanha ?? origem?.campanha ?? null };
-    res.json({ contato: comOrigem, negocios: negocios.dados, atividades: atividades.dados, visitas, linha_do_tempo: linha.dados, consentimento, consentimento_declarado, abordagem, classificacoes: classificacoes.dados });
+    res.json({ contato: comOrigem, negocios: negocios.dados.map(comPrevista), atividades: atividades.dados, visitas, linha_do_tempo: linha.dados, consentimento, consentimento_declarado, abordagem, classificacoes: classificacoes.dados });
   }),
 );
 
@@ -479,23 +479,23 @@ crmRotas.post(
     const etapas = await etapasDaConta(dados, pipeline);
     const primeira = etapas.find((e) => e.ativa && e.tipo === 'aberta');
     if (!primeira) return erro(res, 409, 'SEM_ETAPA', 'Este funil não tem etapa em andamento ativa. Revise em Ajustes › Funil.');
-    const valor = reaisParaCentavos(req.body?.valor_estimado);
-    if (Number.isNaN(valor)) return erro(res, 422, 'DADOS_INVALIDOS', 'Valor estimado inválido.');
+    // Valor do negócio e comissão prevista (#282): a mesma regra do PATCH, sobre um negócio vazio.
+    const dinheiro = resolverComissao({ valor_estimado_c: null, comissao_pct: null, comissao_valor_c: null }, req.body ?? {});
+    if (!dinheiro.ok) return erro(res, 422, dinheiro.codigo, dinheiro.mensagem);
     const titulo = (typeof req.body?.titulo === 'string' && req.body.titulo.trim()) || (pipeline === 'compra' ? `Compra — ${contato.nome}` : `Venda — ${contato.nome}`);
     const iid = id(req.body?.imovel_id);
     if (iid && !(await dados.buscar('imoveis', iid))) return erro(res, 422, 'DADOS_INVALIDOS', 'Imóvel não encontrado.');
-    const pct = comissao(req.body?.comissao);
-    if (Number.isNaN(pct)) return erro(res, 422, 'DADOS_INVALIDOS', 'Comissão: de 0 a 100%.');
     const negocio = await dados.criar('negocios', {
       imovel_id: iid,
-      comissao_pct: pct ?? null,
+      comissao_pct: dinheiro.mudar.comissao_pct ?? null,
+      comissao_valor_c: dinheiro.mudar.comissao_valor_c ?? null,
       marco_max: marcoDe(primeira),
       contato_id: cid,
       titulo: titulo.slice(0, 200),
       pipeline,
       etapa_id: primeira.id,
       etapa_desde: agora(),
-      valor_estimado_c: valor ?? null,
+      valor_estimado_c: dinheiro.mudar.valor_estimado_c ?? null,
       responsavel_id: eu(req),
       origem_id: contato.origem_id ?? null,
     });
@@ -503,7 +503,8 @@ crmRotas.post(
     // Gatilho `etapa_proposta` (10.9.4) também no negócio que já nasce na Proposta (o funil cuja primeira
     // etapa em andamento é ela): o Negociador entra como entraria se o negócio tivesse chegado lá.
     const entrou = await entrarPelaEtapaProposta(req, negocio, primeira);
-    res.status(201).json(entrou ? { ...negocio, negociador_entrou: entrou } : negocio);
+    const corpo = { ...comPrevista(negocio), ...(dinheiro.aviso ? { aviso: dinheiro.aviso } : {}) };
+    res.status(201).json(entrou ? { ...corpo, negociador_entrou: entrou } : corpo);
   }),
 );
 
@@ -520,16 +521,14 @@ crmRotas.patch(
       if (!t) return erro(res, 422, 'DADOS_INVALIDOS', 'Informe o título.');
       mudar.titulo = t;
     }
-    if ('valor_estimado' in (req.body ?? {})) {
-      const v = reaisParaCentavos(req.body.valor_estimado);
-      if (Number.isNaN(v)) return erro(res, 422, 'DADOS_INVALIDOS', 'Valor estimado inválido.');
-      mudar.valor_estimado_c = v;
-    }
-    if ('comissao' in (req.body ?? {})) {
-      const pct = comissao(req.body.comissao);
-      if (Number.isNaN(pct)) return erro(res, 422, 'DADOS_INVALIDOS', 'Comissão: de 0 a 100%.');
-      mudar.comissao_pct = pct;
-    }
+    // Valor do negócio e comissão prevista (#282): corpo parcial, `null` limpa; a regra é `resolverComissao`.
+    const dinheiro = resolverComissao(
+      { valor_estimado_c: atual.valor_estimado_c ?? null, comissao_pct: atual.comissao_pct ?? null, comissao_valor_c: atual.comissao_valor_c ?? null },
+      req.body ?? {},
+    );
+    if (!dinheiro.ok) return erro(res, 422, dinheiro.codigo, dinheiro.mensagem);
+    Object.assign(mudar, dinheiro.mudar);
+    const previstaAntes = comissaoValorC(atual.valor_estimado_c, atual.comissao_pct, atual.comissao_valor_c);
     if ('imovel_id' in (req.body ?? {})) {
       const iid = id(req.body.imovel_id);
       if (req.body.imovel_id !== null && req.body.imovel_id !== '' && (!iid || !(await dados.buscar('imoveis', iid)))) {
@@ -562,9 +561,16 @@ crmRotas.patch(
       });
       resumo = `${atual.titulo}: ${atual.etapa_nome} → ${etapa.nome}`;
     }
-    if (!Object.keys(mudar).length) return res.json(atual);
-    const negocio = await dados.atualizar('negocios', nid!, mudar);
-    if (!negocio) return erro(res, 404, 'NAO_ENCONTRADO', 'Negócio não encontrado.');
+    if (!Object.keys(mudar).length) return res.json(comPrevista(atual));
+    const salvo = await dados.atualizar('negocios', nid!, mudar);
+    if (!salvo) return erro(res, 404, 'NAO_ENCONTRADO', 'Negócio não encontrado.');
+    const negocio = { ...comPrevista(salvo), ...(dinheiro.aviso ? { aviso: dinheiro.aviso } : {}) };
+    if (previstaAntes !== negocio.comissao_prevista_c) {
+      await registrar(dados, req, {
+        tipo: 'negocio.comissao_mudou', alvo_tipo: 'negocio', alvo_id: nid!, contato_id: atual.contato_id,
+        resumo: `Comissão prevista alterada de ${reaisDaComissao(previstaAntes)} para ${reaisDaComissao(negocio.comissao_prevista_c)}`,
+      });
+    }
     if (resumo) {
       await registrar(dados, req, {
         tipo: 'negocio.etapa_mudou', alvo_tipo: 'negocio', alvo_id: nid!, contato_id: atual.contato_id, resumo,

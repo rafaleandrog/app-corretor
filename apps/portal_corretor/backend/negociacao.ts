@@ -1,5 +1,5 @@
 import '@urbiverso/sdk/express';
-import { centavosValidos } from '../comum/crm';
+import { centavosValidos, comissaoValorC, resolverComissao } from '../comum/crm';
 import { Router, type Request } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import {
@@ -464,9 +464,19 @@ export async function comissaoPrevista(dados: HelperDados, negociacao: Linha): P
   const valor = Number(negociacao.valor_final_c);
   const negocio = negociacao.negocio_id ? await dados.buscar('negocios', Number(negociacao.negocio_id)) : null;
   if (!negocio || !(valor > 0)) return null;
-  if (Number(negocio.valor_estimado_c) !== valor) await dados.atualizar('negocios', Number(negocio.id), { valor_estimado_c: valor });
-  const pct = negocio.comissao_pct === null || negocio.comissao_pct === undefined ? null : Number(negocio.comissao_pct);
-  return pct ? Math.round(valor * pct) : null;
+  // O valor final vira o valor do negócio pela mesma regra da edição (#282): com percentual, a comissão
+  // em reais é recalculada sobre ele; com comissão só em reais, ela fica e o percentual acompanha.
+  if (Number(negocio.valor_estimado_c) !== valor) {
+    const r = resolverComissao(
+      { valor_estimado_c: negocio.valor_estimado_c ?? null, comissao_pct: negocio.comissao_pct ?? null, comissao_valor_c: negocio.comissao_valor_c ?? null },
+      { valor_estimado: valor / 100 },
+    );
+    const mudar = r.ok ? r.mudar : { valor_estimado_c: valor };
+    await dados.atualizar('negocios', Number(negocio.id), mudar);
+    Object.assign(negocio, mudar);
+  }
+  const prevista = comissaoValorC(negocio.valor_estimado_c, negocio.comissao_pct, negocio.comissao_valor_c);
+  return prevista || null;
 }
 
 const DECISOES_PROPRIETARIO = ['aceita', 'recusa', 'contraproposta'] as const;
