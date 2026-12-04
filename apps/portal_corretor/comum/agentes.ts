@@ -256,7 +256,7 @@ export const PERGUNTA_DE_TESTE = 'Quem esfriou esta semana?';
  *   não compara o efeito com o de uma ação de tela (há ações da lista que nenhuma tela chama).
  */
 export const FRASE_O_QUE_E =
-  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele consulta seus clientes, imóveis e agenda conversando com você, como se fosse você. Com acesso de escrita, ele também grava, mas só o que está nas listas do que ele pode; cada uma dessas ações é uma requisição a uma rota do próprio app, com o seu acesso, e passa pelas mesmas regras e checagens de qualquer pedido seu. Com o acesso só de leitura, não grava nada. Ele nunca vê o mandato das negociações e alcança só as contas a que você mesmo tem acesso.';
+  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele consulta seus clientes, imóveis e agenda conversando com você, como se fosse você. Com acesso de escrita, ele também grava, mas só o que está nas listas do que ele pode; cada uma dessas ações é uma requisição a uma rota do próprio app, com o seu acesso. Com o acesso só de leitura, não grava nada. Ele nunca vê o mandato das negociações e alcança só as contas a que você mesmo tem acesso.';
 
 /** Aviso a quem atende várias contas (tela, cartão "Se algo der errado", e doc): o token age em todas elas. */
 export const FRASE_VARIAS_CONTAS =
