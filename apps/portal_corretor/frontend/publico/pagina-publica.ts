@@ -8,6 +8,9 @@ import { enderecoEmTexto } from '../../comum/imoveis';
 import { ROTULO_TIPO_IMOVEL } from '../apoio';
 import { estiloPublico, estiloTemas } from './estilo';
 import { iconeBusca, iconeFiltros, iconeWhatsapp, iconesImovel } from './icones';
+import { avisoAtendente } from '../../comum/atendente';
+import './atendente';
+import type { AtendentePagina } from './atendente';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -25,6 +28,8 @@ interface PaginaPublica {
   url_formulario: string | null;
   /** Medição (#292): para onde vão a visita e o toque no WhatsApp; ausente na prévia e em página antiga. */
   url_sinal?: string | null;
+  /** Atendente do site (#294): só com ele ligado; na prévia, sem `url` (e sem a pílula). */
+  atendente?: AtendentePagina | null;
 }
 interface Cartao {
   codigo: string;
@@ -128,7 +133,7 @@ const estiloPagina = css`
   :host([previa]) { position: relative; }
   :host([previa]) .zap-fixo { position: absolute; }
   @media (max-width: 899px) {
-    footer.rodape-pagina.com-zap-fixo { padding-bottom: calc(28px + 88px); }
+    footer.rodape-pagina.com-zap-fixo, footer.rodape-pagina.com-atendente { padding-bottom: calc(28px + 88px); }
   }
   @media (min-width: 720px) {
     header.topo h1 { font-size: 24px; line-height: 32px; }
@@ -600,14 +605,28 @@ export class PcPaginaPublica extends LitElement {
   private rodape() {
     const p = this.pagina!;
     // Com o botão fixo, o rodapé ganha 88 px embaixo (no celular) para o botão não cobrir o aviso.
-    return html`<footer class="rodape-pagina ${this.linkFixo() ? 'com-zap-fixo' : ''}">
+    // A pílula do Atendente (canto esquerdo) também pede o espaço embaixo.
+    return html`<footer class="rodape-pagina ${this.linkFixo() ? 'com-zap-fixo' : ''} ${this.temAtendente() ? 'com-atendente' : ''}">
       <div>© ${new Date().getFullYear()} ${p.nome}${p.creci ? ` · CRECI ${p.creci}` : ''}</div>
       <div><button type="button" aria-controls="aviso-privacidade" aria-expanded=${this.avisoAberto ? 'true' : 'false'}
         @click=${() => { this.avisoAberto = !this.avisoAberto; }}>Aviso de privacidade</button></div>
       ${this.avisoAberto
-        ? html`<div id="aviso-privacidade" class="aviso-privacidade"><strong>Aviso de privacidade.</strong> ${avisoPrivacidade(p.nome)}</div>`
+        ? html`<div id="aviso-privacidade" class="aviso-privacidade"><strong>Aviso de privacidade.</strong> ${avisoPrivacidade(p.nome)}${this.temAtendente() ? ` ${avisoAtendente(p.nome)}` : ''}</div>`
         : nothing}
     </footer>`;
+  }
+
+  /** Atendente do site ligado e com endereço (#294); na prévia, nunca. */
+  private temAtendente() {
+    return !this.previa && !!this.pagina?.atendente?.ligado && !!this.pagina.atendente.url;
+  }
+
+  /** A pílula "Perguntar" e o painel (M6g), na página e na ficha. */
+  private atendente() {
+    if (!this.temAtendente()) return nothing;
+    const p = this.pagina!;
+    return html`<pc-atendente-site .atendente=${p.atendente} nome=${p.nome} .urlFormulario=${p.url_formulario} .imovelCodigo=${this.imovel?.codigo ?? null}
+      .urlImovel=${(c: string) => this.urlImovel(c)}></pc-atendente-site>`;
   }
 
   private renderPagina() {
@@ -661,6 +680,7 @@ export class PcPaginaPublica extends LitElement {
       </div>
       ${this.rodape()}
       ${this.botaoFixo()}
+      ${this.atendente()}
     `;
   }
 
@@ -704,6 +724,7 @@ export class PcPaginaPublica extends LitElement {
       </div>
       ${this.rodape()}
       ${this.botaoFixo()}
+      ${this.atendente()}
       ${this.foto
         ? html`<div class="tela-cheia" role="dialog" aria-modal="true" aria-label="Foto em tela cheia" @click=${() => this.fecharFoto()} @keydown=${(e: KeyboardEvent) => e.key === 'Escape' && this.fecharFoto()}>
             <img src=${this.foto} alt="Foto do imóvel em tela cheia" />

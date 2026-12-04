@@ -6,6 +6,7 @@ import {
   validarMeuPerfil,
   validarPerfilConta,
 } from '../comum/conta';
+import { PARAMETRO_RECURSOS_CONGELADOS, recursosDoParametro, RECURSOS_DESLIGADOS, type Recursos } from '../comum/recursos';
 import { contaDoRequest } from './vitrine';
 import { assincrono, erro, exigirPapel, MENSAGEM_SEM_CONTA, primeiro, salvarUnico, semConta } from './acesso';
 
@@ -23,10 +24,11 @@ contaRotas.get(
   '/',
   assincrono(async (req, res) => {
     const dados = req.dados!;
-    const [perfil, configuracoes, meuPerfil] = await Promise.all([
+    const [perfil, configuracoes, meuPerfil, recursos] = await Promise.all([
       primeiro(dados, 'perfil_conta', { chave: 'conta', conta_id: contaDoRequest(req) }),
       primeiro(dados, 'configuracoes_conta', { chave: 'conta' }),
       primeiro(dados, 'perfis_corretor', { usuario_id: req.contexto!.usuario.id }),
+      recursosCongelados(req),
     ]);
     res.json({
       perfil: perfil ?? null,
@@ -34,6 +36,8 @@ contaRotas.get(
       meu_perfil: meuPerfil ?? { creci: null, telefone: null, nome_profissional: null, regioes: null },
       // #33: o admin do app numa conta que não é de demonstração não grava perfil de corretor.
       admin_em_conta_real: await adminEmContaReal(req),
+      // #287: o que a tela mostra dos recursos congelados (Conversas, Empreendimentos). Gate só de tela.
+      recursos,
     });
   }),
 );
@@ -60,6 +64,19 @@ contaRotas.put(
     res.json(linha);
   }),
 );
+
+/**
+ * Recursos congelados (#287): o parâmetro `mostrar_recursos_congelados` é da instância (não da conta), e
+ * por isso vale igual para toda conta. Leitura que falha degrada para desligado, sem travar a tela.
+ */
+export async function recursosCongelados(req: Request): Promise<Recursos> {
+  try {
+    return recursosDoParametro(await req.parametros?.obter<boolean>(PARAMETRO_RECURSOS_CONGELADOS));
+  } catch {
+    console.warn('[portal_corretor] mostrar_recursos_congelados ilegível: recursos congelados ficam ocultos');
+    return { ...RECURSOS_DESLIGADOS };
+  }
+}
 
 /**
  * Administrador do app que não é corretor (o SDK não lhe entrega papéis) numa conta que não é de

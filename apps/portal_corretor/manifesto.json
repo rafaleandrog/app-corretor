@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.72",
+  "versao": "0.1.75",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.1",
@@ -32,6 +32,11 @@
         "titulo": "Negociador",
         "base": "poder",
         "descricao": "Lê a objeção, estima o teto do comprador e propõe o próximo movimento dentro do mandato (o app valida antes de mostrar ou enviar)"
+      },
+      "atendente": {
+        "titulo": "Atendente do site",
+        "base": "barato",
+        "descricao": "Respostas automáticas aos visitantes da Minha Página"
       }
     }
   },
@@ -57,11 +62,6 @@
       "icone": "fa-solid fa-house"
     },
     {
-      "titulo": "Conversas",
-      "rota": "/conversas",
-      "icone": "fa-regular fa-comments"
-    },
-    {
       "titulo": "Clientes",
       "rota": "/clientes",
       "icone": "fa-solid fa-address-book"
@@ -80,11 +80,6 @@
       "titulo": "Página",
       "rota": "/pagina",
       "icone": "fa-solid fa-globe"
-    },
-    {
-      "titulo": "Números",
-      "rota": "/numeros",
-      "icone": "fa-solid fa-chart-line"
     },
     {
       "titulo": "Ajustes",
@@ -189,6 +184,11 @@
           "obrigatorio": false,
           "descartar": true,
           "exemplo": ""
+        },
+        "conversa": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "c-8f3a2b1d"
         }
       }
     },
@@ -211,6 +211,52 @@
           "tipo": "string",
           "obrigatorio": true,
           "exemplo": "visita"
+        }
+      }
+    },
+    "atendente_site": {
+      "modo": "recorrente",
+      "descricao": "Perguntas de visitantes ao Atendente do site (um endereço por conta)",
+      "campos": {
+        "conversa": {
+          "tipo": "string",
+          "obrigatorio": true,
+          "exemplo": "c-8f3a2b1d"
+        },
+        "mensagem": {
+          "tipo": "string",
+          "obrigatorio": true,
+          "descartar": true,
+          "exemplo": "O apartamento aceita pet?"
+        },
+        "historico": {
+          "tipo": "array",
+          "obrigatorio": false,
+          "descartar": true,
+          "item": {
+            "tipo": "object",
+            "campos": {
+              "de": {
+                "tipo": "string",
+                "exemplo": "visitante"
+              },
+              "texto": {
+                "tipo": "string",
+                "exemplo": "Tem vaga de garagem?"
+              }
+            }
+          }
+        },
+        "imovel_codigo": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "IM-0001"
+        },
+        "site": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": ""
         }
       }
     },
@@ -291,7 +337,8 @@
         "imovel_codigo",
         "origem",
         "responsavel_id",
-        "ip_hash"
+        "ip_hash",
+        "conversa"
       ],
       "conteudo": "Novo contato pela sua página",
       "api": "pagina",
@@ -795,6 +842,22 @@
       "rota": "pagina",
       "segregado_por_conta": true
     },
+    "atendente_respondeu": {
+      "descricao": "O Atendente do site respondeu uma pergunta de um visitante da Página.",
+      "campos": [
+        "conversa",
+        "pergunta",
+        "resposta",
+        "sem_resposta",
+        "imoveis_citados",
+        "tokens_entrada",
+        "tokens_saida"
+      ],
+      "conteudo": "O Atendente do site respondeu um visitante",
+      "api": "agentes",
+      "rota": "ajustes",
+      "segregado_por_conta": true
+    },
     "peca_pronta": {
       "descricao": "Uma peça do Estúdio foi aprovada e está pronta para publicar.",
       "campos": [
@@ -931,6 +994,12 @@
       "secret": true,
       "nullable": true,
       "descricao": "Segredo do HMAC que embaralha o endereço de internet de quem envia o formulário da página (guardado com o consentimento declarado). Qualquer texto longo e aleatório. Sem ele, o app não guarda a origem do envio. Trocar o valor faz os envios novos não casarem com os antigos"
+    },
+    "mostrar_recursos_congelados": {
+      "tipo": "bool",
+      "nullable": false,
+      "padrao": false,
+      "descricao": "Mostrar recursos congelados. Liga a tela de Conversas e a aba Empreendimentos de Imóveis, que estão congeladas no MVP. Desligado, elas somem das telas do app, mas os dados não são apagados e as rotas continuam funcionando"
     }
   },
   "rotas": {
@@ -2471,6 +2540,26 @@
       "rota": "GET /agentes/:modelo/historico",
       "classe": "auxiliar_de_tela",
       "motivo": "Ajustes › Agentes: lista e configuração dos agentes da conta; ajuste raro feito na tela."
+    },
+    "atendente_ajustes_ler": {
+      "rota": "GET /agentes/atendente_site/ajustes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: ajustes e conversas do Atendente do site; tela."
+    },
+    "atendente_ajustes_salvar": {
+      "rota": "PUT /agentes/atendente_site/ajustes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: ajustes e conversas do Atendente do site; tela."
+    },
+    "atendente_conversa_ler": {
+      "rota": "GET /agentes/atendente_site/conversas/:conversa",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: ajustes e conversas do Atendente do site; tela."
+    },
+    "atendente_testar": {
+      "rota": "POST /agentes/atendente_site/testar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: ajustes e conversas do Atendente do site; tela."
     }
   }
 }

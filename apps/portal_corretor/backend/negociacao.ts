@@ -695,6 +695,9 @@ negociacaoRotas.post(
     if (b.validade_ate !== undefined && b.validade_ate !== null) {
       const d = typeof b.validade_ate === 'string' ? new Date(b.validade_ate) : null;
       if (!d || Number.isNaN(d.getTime())) erros.push('validade_ate: use data e hora (ISO).');
+      // Proposta que já nasce vencida não se registra (#319): a regra "Proposta que vence" nunca a veria e o
+      // aceite a recusaria (PROPOSTA_VENCIDA). Use uma data futura, ou deixe sem validade.
+      else if (d.getTime() <= Date.now()) erros.push('validade_ate: a validade já passou; use uma data futura ou deixe em branco.');
       else validadeInformada = d;
     }
     for (const campo of ['concessao', 'contrapartida']) {

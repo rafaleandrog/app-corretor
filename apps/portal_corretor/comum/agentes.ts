@@ -11,7 +11,7 @@ export const MODELOS_AGENTE = ['negociador', 'meu_agente', 'atendente_site', 'me
 export type ModeloAgente = (typeof MODELOS_AGENTE)[number];
 export const ehModeloAgente = (v: unknown): v is ModeloAgente => typeof v === 'string' && (MODELOS_AGENTE as readonly string[]).includes(v);
 
-/** Estado do cartão: o Negociador liga e desliga; os outros têm estado fixo nesta versão. */
+/** Estado do cartão: o Negociador e o Atendente do site ligam e desligam; os outros têm estado fixo nesta versão. */
 export type EstadoAgente = 'ligado' | 'desligado' | 'ativacao_assistida' | 'em_breve';
 
 export const ROTULO_ESTADO: Record<EstadoAgente, { rotulo: string; cor: string }> = {
@@ -55,12 +55,18 @@ export interface ModeloCatalogo {
   configurar: string | null;
   acoes: AcaoAgente[];
   limite: LimiteAgente | null;
-  /** O estado fixo; `null` = vem da conta (o Negociador, de `config_negociador.ligado`). */
+  /** O estado fixo; `null` = vem da conta (o Negociador, de `config_negociador.ligado`; o Atendente, de `agentes_conta.ligado`). */
   estado_fixo: EstadoAgente | null;
 }
 
 /** Limite diário do Negociador: respostas que chamaram a IA, por conta, por dia em America/Sao_Paulo. */
 export const LIMITE_NEGOCIADOR: LimiteAgente = { padrao: 300, min: 1, max: 1000 };
+
+/**
+ * Limite diário do Atendente do site (#294): respostas por conta por dia em America/Sao_Paulo. O padrão de
+ * 50 e o teto de 300 são suposição da spec (#295 pede ao dono que confirme).
+ */
+export const LIMITE_ATENDENTE: LimiteAgente = { padrao: 50, min: 1, max: 300 };
 
 export const CATALOGO_AGENTES: Record<ModeloAgente, ModeloCatalogo> = {
   negociador: {
@@ -96,15 +102,27 @@ export const CATALOGO_AGENTES: Record<ModeloAgente, ModeloCatalogo> = {
   atendente_site: {
     modelo: 'atendente_site',
     nome: 'Atendente do site',
-    funcao: 'Responde visitantes na sua Página com o que você liberou e transforma conversa em contato.',
-    habilidades: [],
-    contexto_liberado: [],
-    nunca_entra: ['Endereço exato', 'Dados do proprietário', 'Suas notas', 'Propostas e valores de negociação'],
-    texto_estado: 'Em teste. Entra se o teste técnico passar.',
+    funcao: 'Responde visitantes da sua Página com o que você publicou e passa o contato para você.',
+    habilidades: ['Responde dúvidas sobre os imóveis publicados', 'Sugere imóveis da sua Página', 'Oferece o seu contato quando o visitante se interessa'],
+    contexto_liberado: ['Imóveis publicados na Página', 'Textos da Página (Apresentação e Sobre mim)', 'Bairros que você atende', 'Suas perguntas e respostas'],
+    nunca_entra: [
+      'Endereço exato dos imóveis',
+      'Dados de proprietários',
+      'Comissão',
+      'Propostas, negociações e o seu mandato',
+      'Outros clientes e conversas',
+      'Notas internas',
+      'Imóveis não publicados',
+    ],
+    texto_estado: null,
     configurar: null,
-    acoes: [],
-    limite: null,
-    estado_fixo: 'em_breve',
+    acoes: [
+      { acao: 'responder_visitantes', rotulo: 'Responder visitantes', editavel: false, fixo: 'Faz sozinho' },
+      { acao: 'criar_cliente', rotulo: 'Criar cliente', editavel: false, fixo: 'Só quando o visitante deixa o contato' },
+      { acao: 'combinar', rotulo: 'Combinar preço, visita ou reserva', editavel: false, fixo: 'Nunca (passa para você)' },
+    ],
+    limite: LIMITE_ATENDENTE,
+    estado_fixo: null,
   },
   mensageiro: {
     modelo: 'mensageiro',
