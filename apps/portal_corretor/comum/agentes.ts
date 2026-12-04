@@ -230,7 +230,10 @@ export const FUSO_AGENTES = 'America/Sao_Paulo';
 /** Caminho do servidor MCP do app: o endereço completo é `origin + isto`, montado no navegador. */
 export const CAMINHO_MCP = '/mcp/apps/portal_corretor';
 
-/** A pergunta de teste do passo 4 (o filtro `temperatura_desde` é o do PR #307). */
+/**
+ * A pergunta de teste do passo 4. Ela se apoia em `contatos_listar`, que filtra por `temperatura` e por
+ * `parado_dias` (backend/crm.ts:131-134); não existe filtro "esfriou desde", o agente cruza os dois.
+ */
 export const PERGUNTA_DE_TESTE = 'Quem esfriou esta semana?';
 
 export interface ItemDoAgente {
@@ -239,28 +242,33 @@ export interface ItemDoAgente {
   ferramentas: string[];
 }
 
+// Toda ferramenta do manifesto (rota com `descricao`) está em algum item abaixo: GET em PODE_LEITURA, o resto
+// em PODE_ESCRITA (o teste confere a cobertura total). Sobre negociações o agente vê só o que `busca_ler`
+// (backend/busca.ts: código, estado, cliente e imóvel) e `inicio_ler` (backend/funil.ts: propostas do comprador
+// na fila e em "Precisa de você") devolvem, ambos por `semSigilo`.
 export const PODE_LEITURA: ItemDoAgente[] = [
-  { texto: 'Procurar clientes, imóveis e empreendimentos', ferramentas: ['busca_ler', 'contatos_listar', 'contato_ler', 'imoveis_listar', 'imovel_ler', 'empreendimentos_listar', 'empreendimento_ler'] },
-  { texto: 'Ver o funil, o Hoje e os números', ferramentas: ['funil_quadro_ler', 'inicio_ler', 'numeros_ler'] },
+  { texto: 'Procurar clientes, imóveis, empreendimentos e negociações (da negociação, só o código, o estado, o cliente e o imóvel)', ferramentas: ['busca_ler', 'contatos_listar', 'contato_ler', 'imoveis_listar', 'imovel_ler', 'empreendimentos_listar', 'empreendimento_ler'] },
+  { texto: 'Ver o funil, o Hoje (inclusive as propostas do comprador que esperam resposta, com o valor oferecido) e os números', ferramentas: ['funil_quadro_ler', 'inicio_ler', 'numeros_ler'] },
   { texto: 'Ver as atividades e a agenda', ferramentas: ['atividade_listar'] },
   { texto: 'Ver as peças do Estúdio, a sua Página, os envios e as conversas', ferramentas: ['estudio_pecas_listar', 'estudio_peca_ler', 'pagina_ler', 'envios_listar', 'conversas_listar', 'conversa_ler'] },
+  { texto: 'Ver as regras de automação da conta', ferramentas: ['automacoes_ler'] },
 ];
 
 export const PODE_ESCRITA: ItemDoAgente[] = [
   {
-    texto: 'Cadastrar e editar clientes, negócios, atividades, imóveis e empreendimentos',
+    texto: 'Cadastrar e editar clientes, negócios (chegar à etapa Proposta pode acionar o Negociador, como na tela), atividades, imóveis e empreendimentos',
     ferramentas: ['contato_criar', 'contato_editar', 'negocio_criar', 'negocio_editar', 'atividade_criar', 'atividade_editar', 'imovel_criar', 'imovel_editar', 'empreendimento_criar', 'empreendimento_editar'],
   },
-  { texto: 'Registrar retorno de visita e abordagem feita', ferramentas: ['visita_retorno_registrar', 'abordagem_feita_registrar'] },
+  { texto: 'Registrar retorno de visita, abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje', ferramentas: ['visita_retorno_registrar', 'abordagem_feita_registrar', 'contato_nota_criar', 'abordagem_adiar'] },
   {
-    texto: 'Remover (vai para a lixeira; ele pede confirmação antes, porque a ação é marcada como arriscada)',
+    texto: 'Remover (vai para a lixeira; a ferramenta vai marcada como arriscada para o agente)',
     ferramentas: ['contato_remover', 'negocio_remover', 'atividade_remover', 'imovel_remover', 'empreendimento_remover'],
   },
 ];
 
 export const NUNCA_PODE: string[] = [
-  'Ver ou mexer em negociações, mandatos e propostas',
-  'Mudar os ajustes do Negociador',
+  'Ver o mandato das negociações nem o ponto de recuo, o alvo e a BATNA do vendedor',
+  'Criar ou mudar negociações, propostas e mandatos, nem mudar os ajustes do Negociador',
   'Publicar no Instagram ou mandar mensagem a clientes',
   'Ver qualquer coisa de outro corretor',
 ];

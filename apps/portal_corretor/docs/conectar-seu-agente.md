@@ -9,18 +9,21 @@ descricao: Como ligar o seu Claude ou ChatGPT ao Portal do Corretor pelo servido
 
 Em **Ajustes › Agentes › Meu agente** (também em `/ajustes?aba=conectar-agente`) está o passo a passo.
 Conecte o seu Claude ou ChatGPT ao Portal do Corretor: ele passa a consultar e atualizar seus clientes,
-imóveis e agenda conversando com você, como se fosse você. Ele só enxerga a sua conta.
+imóveis e agenda conversando com você, como se fosse você. Ele enxerga o que você enxerga no app e nada de outro corretor.
 
 ### O que ele pode e o que não pode
 
-- **Pode, com acesso só de leitura (o padrão):** procurar clientes, imóveis e empreendimentos; ver o funil,
-  o Hoje e os números; ver as atividades e a agenda; ver as peças do Estúdio, a sua Página, os envios e as
-  conversas.
-- **Pode também, se você pedir acesso de escrita:** cadastrar e editar clientes, negócios, atividades,
-  imóveis e empreendimentos; registrar retorno de visita e abordagem feita; remover (vai para a lixeira; ele
-  pede confirmação antes, porque a ação é marcada como arriscada).
-- **Nunca pode:** ver ou mexer em negociações, mandatos e propostas; mudar os ajustes do Negociador;
-  publicar no Instagram ou mandar mensagem a clientes; ver qualquer coisa de outro corretor.
+- **Pode, com acesso só de leitura (o padrão):** procurar clientes, imóveis, empreendimentos e negociações
+  (da negociação, só o código, o estado, o cliente e o imóvel); ver o funil, o Hoje (inclusive as propostas do
+  comprador que esperam resposta, com o valor oferecido) e os números; ver as atividades e a agenda; ver as
+  peças do Estúdio, a sua Página, os envios e as conversas; ver as regras de automação da conta.
+- **Pode também, se você pedir acesso de escrita:** cadastrar e editar clientes, negócios (chegar à etapa
+  Proposta pode acionar o Negociador, como na tela), atividades, imóveis e empreendimentos; registrar retorno
+  de visita, abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje; remover (vai
+  para a lixeira; a ferramenta vai marcada como arriscada para o agente).
+- **Nunca pode:** ver o mandato das negociações nem o ponto de recuo, o alvo e a BATNA do vendedor; criar ou
+  mudar negociações, propostas e mandatos, nem mudar os ajustes do Negociador; publicar no Instagram ou
+  mandar mensagem a clientes; ver qualquer coisa de outro corretor.
 
 ### Endereço do seu agente
 

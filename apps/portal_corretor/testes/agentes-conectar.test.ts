@@ -30,11 +30,53 @@ test('as remoções da lista são as ferramentas marcadas como arriscadas', () =
   for (const nome of remover.ferramentas) assert.equal(rotas[nome].destrutiva, true, nome);
 });
 
-test('nenhuma ferramenta toca negociação, negociador ou propostas, e "Nunca pode" diz isso', () => {
-  for (const [nome, r] of ferramentas) assert.doesNotMatch(`${nome} ${r.rota}`, /negociac|negociador|propostas/i, nome);
-  assert.match(NUNCA_PODE.join(' '), /negociações, mandatos e propostas/);
-  assert.match(NUNCA_PODE.join(' '), /ajustes do Negociador/);
-  assert.match(NUNCA_PODE.join(' '), /outro corretor/);
+test('toda ferramenta do manifesto aparece em um item: GET em "Pode", o resto em "Pode também"', () => {
+  const lidas = new Set(PODE_LEITURA.flatMap((i) => i.ferramentas));
+  const escritas = new Set(PODE_ESCRITA.flatMap((i) => i.ferramentas));
+  for (const [nome, r] of ferramentas) {
+    if (/^GET /.test(r.rota)) assert.ok(lidas.has(nome) && !escritas.has(nome), `${nome} (leitura) não está em PODE_LEITURA`);
+    else assert.ok(escritas.has(nome) && !lidas.has(nome), `${nome} (escrita) não está em PODE_ESCRITA`);
+  }
+  assert.equal(lidas.size + escritas.size, ferramentas.length, 'item com ferramenta que não existe ou repetida');
+});
+
+test('"Nunca pode" é verdade: nenhuma ferramenta toca mandato, negociador ou proposta; só busca e Hoje leem negociação, e o texto diz isso', () => {
+  // Nome e rota: nenhuma ferramenta (leitura ou escrita) mexe em negociação, mandato, negociador ou proposta.
+  for (const [nome, r] of ferramentas) assert.doesNotMatch(`${nome} ${r.rota}`, /negociac|negociador|propostas?|mandato|batna|recuo/i, nome);
+  // Descrição: quem fala de negociação, proposta ou Negociador é conhecido, e só os negocio_* escrevem.
+  const comNegociacao = ferramentas.filter(([, r]) => /negocia[çc]|negociador|proposta|mandato|batna|recuo/i.test(r.descricao!)).map(([n]) => n);
+  const permitidas = ['busca_ler', 'inicio_ler', 'conversas_listar', 'conversa_ler', 'negocio_criar', 'negocio_editar', 'negocio_remover', 'automacoes_ler'];
+  for (const nome of comNegociacao) assert.ok(permitidas.includes(nome), `${nome} fala de negociação: confira o texto de "Pode"/"Nunca pode"`);
+  for (const nome of comNegociacao) if (!/^GET /.test(rotas[nome].rota)) assert.match(nome, /^negocio_/, `${nome}: escrita que fala de negociação`);
+  // Quem aciona o Negociador (negocio_*) tem o aviso no item de escrita.
+  const acionam = ferramentas.filter(([, r]) => /acionar o Negociador/.test(r.descricao!)).map(([n]) => n);
+  assert.ok(acionam.length > 0);
+  for (const nome of acionam) {
+    const item = PODE_ESCRITA.find((i) => i.ferramentas.includes(nome))!;
+    assert.match(item.texto, /Proposta pode acionar o Negociador/, nome);
+  }
+  // O texto: o que ele vê sobre negociação (busca e Hoje) está dito; o que nunca vê e nunca faz também.
+  const leitura = PODE_LEITURA.map((i) => i.texto).join(' ');
+  assert.match(leitura, /negociações \(da negociação, só o código, o estado, o cliente e o imóvel\)/);
+  assert.match(leitura, /propostas do comprador que esperam resposta, com o valor oferecido/);
+  const nunca = NUNCA_PODE.join(' ');
+  assert.match(nunca, /mandato das negociações nem o ponto de recuo, o alvo e a BATNA do vendedor/);
+  assert.match(nunca, /Criar ou mudar negociações, propostas e mandatos, nem mudar os ajustes do Negociador/);
+  assert.match(nunca, /outro corretor/);
+  assert.doesNotMatch(nunca, /Ver ou mexer em negociações/);
+});
+
+test('a tela e o doc dizem o mesmo e não prometem comportamento do cliente de IA', () => {
+  const doc = readFileSync(new URL('../docs/conectar-seu-agente.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  const fonte = readFileSync(new URL('../frontend/telas/agentes-conectar.ts', import.meta.url), 'utf8');
+  for (const t of [...PODE_LEITURA, ...PODE_ESCRITA].map((i) => i.texto).concat(NUNCA_PODE)) {
+    assert.ok(doc.includes(t.charAt(0).toLowerCase() + t.slice(1)), `o doc não traz: ${t}`);
+  }
+  for (const texto of [doc, fonte, PODE_ESCRITA.map((i) => i.texto).join(' ')]) {
+    assert.doesNotMatch(texto, /pede confirmação antes/);
+    assert.doesNotMatch(texto, /só enxerga a sua conta/);
+  }
+  assert.match(doc, /marcada como arriscada para o agente/);
 });
 
 test('o endereço do servidor é o do manifesto do app e nenhum token passa pela tela', () => {

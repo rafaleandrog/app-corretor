@@ -19,7 +19,7 @@ import { chamarApi, contasDoUsuario, contaAtiva, gesto } from '../apoio.js';
 declare const urbiVerso: UrbiVersoAPI;
 
 export const FRASE_O_QUE_E =
-  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele passa a consultar e atualizar seus clientes, imóveis e agenda conversando com você, como se fosse você. Ele só enxerga a sua conta.';
+  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele passa a consultar e atualizar seus clientes, imóveis e agenda conversando com você, como se fosse você. Ele enxerga o que você enxerga no app e nada de outro corretor.';
 export const FRASE_ENDERECO = 'Este endereço é o mesmo para todos os corretores. Quem diz que é você é o acesso (token) que a equipe da plataforma te entrega.';
 export const FRASE_TOKEN = 'O token é como uma senha.';
 export const FRASE_TOKEN_AVISO = 'Não cole em conversas, e-mails abertos nem neste app. O app nunca pede o seu token.';
@@ -52,8 +52,9 @@ const lista = (itens: ItemDoAgente[] | string[], icone: string) =>
 export class PcAgenteConectar extends LitElement {
   @state() private dados: DadosPedido | null = null;
   @state() private acesso: AcessoPedido = 'leitura';
-  @state() private copiado: 'pedido' | 'endereco' | null = null;
-  @state() private aviso = false;
+  @state() private enderecoCopiado = false;
+  /** O texto exato que foi copiado como pedido; o botão e o aviso só valem enquanto o texto mostrado é este. */
+  @state() private pedidoCopiado: string | null = null;
   private readonly vida = gesto();
 
   connectedCallback() {
@@ -80,8 +81,8 @@ export class PcAgenteConectar extends LitElement {
   private async copiar(texto: string, o: 'pedido' | 'endereco') {
     try {
       await this.vida.esperar(navigator.clipboard.writeText(texto));
-      this.copiado = o;
-      this.aviso = o === 'pedido' && pedidoIncompleto(texto);
+      if (o === 'pedido') this.pedidoCopiado = texto;
+      else this.enderecoCopiado = true;
       urbiVerso.notificar(o === 'pedido' ? 'Pedido copiado.' : 'Endereço copiado.', 'sucesso');
     } catch (e) {
       if (this.vida.encerrado(e)) return;
@@ -122,7 +123,7 @@ export class PcAgenteConectar extends LitElement {
       <urbi-stack>
         <urbi-linha justificar="entre" alinhar="centro" quebrar>
           <urbi-prosa><strong>${url}</strong></urbi-prosa>
-          <urbi-botao variante="secundario" pequeno icone="fa-regular fa-copy" @click=${() => void this.copiar(url, 'endereco')}>${this.copiado === 'endereco' ? 'Copiado' : 'Copiar'}</urbi-botao>
+          <urbi-botao variante="secundario" pequeno icone="fa-regular fa-copy" @click=${() => void this.copiar(url, 'endereco')}>${this.enderecoCopiado ? 'Copiado' : 'Copiar'}</urbi-botao>
         </urbi-linha>
         <urbi-prosa papel="secundario">${FRASE_ENDERECO}</urbi-prosa>
       </urbi-stack>
@@ -131,6 +132,7 @@ export class PcAgenteConectar extends LitElement {
 
   private comoAtivar() {
     const pedido = this.pedido();
+    const copiouEste = this.pedidoCopiado === pedido;
     return html`<urbi-card titulo="Como ativar" icone="fa-solid fa-list-check">
       <urbi-stack>
         <urbi-prosa><strong>1. Peça a ativação à equipe da plataforma.</strong></urbi-prosa>
@@ -143,8 +145,8 @@ export class PcAgenteConectar extends LitElement {
                 <urbi-botao-alternar .ligado=${this.acesso === 'escrita'} @urbi:botao-alternar-change=${() => (this.acesso = 'escrita')}>${ROTULO_ACESSO.escrita}</urbi-botao-alternar>
               </urbi-linha>
               <urbi-prosa papel="secundario">${pedido}</urbi-prosa>
-              <urbi-linha><urbi-botao icone="fa-regular fa-copy" @click=${() => void this.copiar(pedido, 'pedido')}>${this.copiado === 'pedido' ? 'Pedido copiado' : 'Copiar pedido'}</urbi-botao></urbi-linha>
-              ${this.aviso ? html`<urbi-prosa papel="alerta">${FRASE_PEDIDO_INCOMPLETO}</urbi-prosa>` : nothing}
+              <urbi-linha><urbi-botao icone="fa-regular fa-copy" @click=${() => void this.copiar(pedido, 'pedido')}>${copiouEste ? 'Pedido copiado' : 'Copiar pedido'}</urbi-botao></urbi-linha>
+              ${copiouEste && pedidoIncompleto(pedido) ? html`<urbi-prosa papel="alerta">${FRASE_PEDIDO_INCOMPLETO}</urbi-prosa>` : nothing}
             </urbi-stack>`}
         <urbi-prosa><strong>2. A equipe te manda, por um canal seguro, a configuração pronta com o seu acesso (token).</strong></urbi-prosa>
         <urbi-banner variante="alerta"><strong>${FRASE_TOKEN}</strong> ${FRASE_TOKEN_AVISO}</urbi-banner>
