@@ -111,7 +111,7 @@ test('lead novo: contato novo ganha 1 tarefa e 1 aviso; reentrega não duplica; 
   assert.equal(notificacoes.enviadas.length, 1);
   assert.deepEqual([notificacoes.enviadas[0].usuario, notificacoes.enviadas[0].rota], [1, '?aba=hoje']);
   assert.equal(notificacoes.enviadas[0].tipo, 'lead_novo', 'notificação direta tipada (SDK 110)');
-  assert.deepEqual(Object.keys(notificacoes.enviadas[0].payload as object), ['tarefa_id'], 'payload só com o id');
+  assert.deepEqual(notificacoes.enviadas[0].payload, { tarefa_id: t.id }, 'payload só com o id da tarefa criada');
   // Reentrega do mesmo evento (at-least-once): nada novo, nem aviso.
   await reagir.lead_recebido(evento, ctx);
   assert.equal(tarefas(banco, 100, 'lead_novo').length, 1);

@@ -62,7 +62,7 @@ test('lembrete de visita: agenda antes da visita, notifica o responsável uma ve
   assert.equal(notificacoes[0].usuario, 1);
   assert.equal(notificacoes[0].rota, '?aba=agenda', 'Início na aba Agenda (D-82)');
   assert.equal(notificacoes[0].tipo, 'lembrete_visita', 'notificação direta tipada (SDK 110)');
-  assert.deepEqual(Object.keys(notificacoes[0].payload as object), ['atividade_id'], 'payload só com o id');
+  assert.deepEqual(notificacoes[0].payload, { atividade_id: visitaId }, 'payload só com o id da visita');
   assert.match(notificacoes[0].mensagem, /^Lembrete de visita: Visita casa do Lago · .* · Ana · Lago Sul$/);
   // Reentrega (at-least-once) não notifica de novo.
   await reagir.lembrete_visita({ payload: ev.agendados[1].payload, conta_id: 100 }, ctx as any);
