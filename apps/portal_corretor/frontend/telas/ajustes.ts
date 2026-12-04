@@ -2,8 +2,9 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { ABAS_AJUSTES, ABAS_AJUSTES_IDS, OPCOES_ABA_AJUSTES, ehAbaAjustes, linhaDeEstado, type AbaAjustes, type EstadoAjustes } from '../../comum/ajustes';
+import { ABAS_AJUSTES_IDS, ALIAS_CONECTAR_AGENTE, MENU_AJUSTES, OPCOES_ABA_AJUSTES, ehAbaAjustes, itemDoMenu, linhaDeEstado, type AbaAjustes, type EstadoAjustes } from '../../comum/ajustes';
 import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chamarFetch, contaDeTrabalho, gesto, mensagemDeErro } from '../apoio.js';
+import { filtrosDaUrl } from '../visual.js';
 import { estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
 import { abrirAssistente } from './assistente.js';
@@ -12,14 +13,27 @@ import './marca.js';
 import './conexoes.js';
 import './funil-ajustes.js';
 import './negociador-ajustes.js';
+import { agenteDaUrl } from './agentes.js';
+import { contextoConectar } from './agentes-conectar.js';
 
 declare const urbiVerso: UrbiVersoAPI;
+
+/** `?aba=conectar-agente` (link da ajuda e do Assistente) abre Agentes › Meu agente (#298). */
+export function normalizarAliasConectar() {
+  if (filtrosDaUrl().get('aba') !== ALIAS_CONECTAR_AGENTE) return;
+  abaNaUrl('agentes', OPCOES_ABA_AJUSTES);
+  abaNaUrl('meu_agente', { chave: 'agente' });
+}
 
 /** A seção do endereço que está na barra agora: `?aba=` ou o apelido do caminho (`abaDaUrl`, frontend/visual.ts). */
 export const abaAtual = (): AbaAjustes => abaDaUrl(ABAS_AJUSTES_IDS, OPCOES_ABA_AJUSTES) as AbaAjustes;
 
 /** Ajuda curta da coluna da direita, por seção (spec 11.1 P11–P13: "por que conectar aqui"). */
 const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
+  agentes: {
+    titulo: 'Como funcionam os agentes',
+    texto: 'Cada agente só vê o que está em "O que pode ver". O que está em "Nunca entra" ele não lê nem diz, em nenhuma hipótese. Preço, desconto e acordo final são sempre seus.',
+  },
   mensageiro: {
     titulo: 'O que é o Mensageiro',
     texto: 'O assistente que vai atender os seus clientes no WhatsApp, com as regras que você definir. Ele chega quando a conexão com o WhatsApp existir.',
@@ -37,8 +51,11 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
     texto: 'O seu nome, o telefone e a marca aparecem na sua página, nas seleções, no portal do cliente e nas artes do Estúdio. O CRECI é opcional: com ele, os anúncios o mostram.',
   },
   funil: {
-    titulo: 'Funil e abordagens',
-    texto: 'As etapas do seu funil e a abordagem sugerida para cada etapa e temperatura. É daqui que saem a fila do dia e a mensagem sugerida na ficha do cliente.',
+    // P20 (#281) intitula o card "Como funciona" e explica as etapas; P21 (#284) acrescenta as regras prontas.
+    titulo: 'Como funciona',
+    texto:
+      'Use de 3 a 5 etapas abertas. Mais que isso esconde o que importa. "Conta como" liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta): é o que calcula as taxas do funil e escolhe a próxima abordagem. Etapa com negócio aberto não pode sair. Ganho e Perdido são fixos e ficam no fim. ' +
+      'Daqui também saem as regras prontas e a abordagem sugerida para cada etapa e temperatura, que alimentam a fila do dia e a mensagem sugerida na ficha do cliente. Regras prontas criam tarefas e avisos no Hoje. Nada é enviado ao cliente sozinho. “Sem resposta” e “Proposta que vence” rodam uma vez por dia; as outras reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta.',
   },
   atendimento: {
     titulo: 'Horário de atendimento',
@@ -50,17 +67,30 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
   },
 };
 
+/** As três frases de "Como funcionam os agentes" (P18, direita). */
+export const COMO_FUNCIONAM = [
+  'Cada agente só vê o que está em "O que pode ver".',
+  'O que está em "Nunca entra" ele não lê nem diz, em nenhuma hipótese.',
+  'Preço, desconto e acordo final são sempre seus.',
+];
+
+/** "2 negociações esperando você". */
+export const frasePrecisa = (n: number) => (n === 0 ? 'Nenhuma negociação esperando você.' : n === 1 ? '1 negociação esperando você' : `${n} negociações esperando você`);
+
 // Linha de estado do menu (P12, diagnóstico 3.10): lida uma vez por entrada em Ajustes e por conta, e de
 // novo quando uma seção salva (`pc-ajustes-mudou`). Cada leitura é independente: a que falhar deixa a
 // linha descritiva da seção. Só a leitura mais recente da conta de agora vale.
-const estadoMenu = { conta: undefined as number | null | undefined, dados: {} as EstadoAjustes, seq: 0 };
+const estadoMenu = { conta: undefined as number | null | undefined, dados: {} as EstadoAjustes, seq: 0, precisa: null as number | null };
 let redesenharMenu: () => void = () => {};
 
 /** Relê o estado das seções do menu (conexões, Negociador, prazos do atendimento). */
 export function lerEstadoDoMenu() {
   const minha = ++estadoMenu.seq;
   const conta = contaDeTrabalho();
-  if (estadoMenu.conta !== conta) estadoMenu.dados = {};
+  if (estadoMenu.conta !== conta) {
+    estadoMenu.dados = {};
+    estadoMenu.precisa = null;
+  }
   estadoMenu.conta = conta;
   const g = gesto();
   const ler = <T,>(rota: string, tomar: (r: any) => T) =>
@@ -69,22 +99,42 @@ export function lerEstadoDoMenu() {
     ler('/conexoes', (r) => (!r?.disponivel ? 'indisponivel' : r.instagram ? (r.instagram.ultimo_erro ? 'atencao' : 'conectado') : 'desconectado') as EstadoAjustes['instagram']),
     ler('/negociador/config', (r) => (r ? { ligado: !!r.ligado, estilo: String(r.estilo ?? ''), conduz_padrao: String(r.conduz_padrao ?? 'ia') } : null)),
     ler('/conta', (r) => r?.configuracoes ?? null),
-  ]).then(([instagram, negociador, configuracoes]) => {
+    ler('/agentes', (r) => (r ? { agentes: ((r.agentes ?? []) as { modelo: string; estado: string }[]).map((a) => ({ modelo: a.modelo, estado: a.estado })), precisa: Number(r.precisa_de_voce ?? 0) } : null)),
+  ]).then(([instagram, negociador, configuracoes, agentes]) => {
     if (minha !== estadoMenu.seq || !g.vivo()) return;
-    estadoMenu.dados = { instagram: instagram ?? null, negociador: negociador ?? null, configuracoes: configuracoes ?? null };
+    estadoMenu.dados = {
+      instagram: instagram ?? null,
+      negociador: negociador ?? null,
+      configuracoes: configuracoes ?? null,
+      agentes: (agentes?.agentes as EstadoAjustes['agentes']) ?? null,
+    };
+    estadoMenu.precisa = agentes ? agentes.precisa : null;
     redesenharMenu();
   });
 }
 
 if (typeof window !== 'undefined') window.addEventListener?.('pc-ajustes-mudou', () => lerEstadoDoMenu());
+// Escolher outro agente muda a coluna da direita (Meu agente tem a dele): só redesenha, sem reler o menu.
+if (typeof window !== 'undefined') window.addEventListener?.('pc-agente-escolhido', () => redesenharMenu());
 
 /** Cada entrada em Ajustes (e cada troca de conta) relê a linha de estado do menu. */
 export function aoAbrirAjustes() {
   lerEstadoDoMenu();
 }
 
-function conteudo(aba: AbaAjustes) {
+/** "← Agentes": no Negociador e no Mensageiro, que abrem pela tela Agentes (#296). */
+const voltarAgentes = (ir: (aba: string) => void) =>
+  html`<urbi-linha><urbi-botao variante="texto" icone="fa-solid fa-arrow-left" @click=${() => ir('agentes')}>Agentes</urbi-botao></urbi-linha>`;
+
+function conteudo(aba: AbaAjustes, ir: (aba: string) => void) {
+  const filho = conteudoDa(aba, ir);
+  return itemDoMenu(aba) === 'agentes' && aba !== 'agentes' ? html`<urbi-stack>${voltarAgentes(ir)}${filho}</urbi-stack>` : filho;
+}
+
+function conteudoDa(aba: AbaAjustes, ir: (aba: string) => void) {
   switch (aba) {
+    case 'agentes':
+      return html`<pc-ajustes-agentes .ir=${ir}></pc-ajustes-agentes>`;
     case 'mensageiro':
       return estadoTela('vazio', {
         icone: 'fa-solid fa-lock',
@@ -116,6 +166,7 @@ function conteudo(aba: AbaAjustes) {
  */
 export function renderAjustes(atualizar: () => void) {
   redesenharMenu = atualizar;
+  normalizarAliasConectar();
   if (estadoMenu.conta === undefined) lerEstadoDoMenu();
   const aba = abaAtual();
   const escolher = (id: string) => {
@@ -123,12 +174,14 @@ export function renderAjustes(atualizar: () => void) {
     abaNaUrl(id, OPCOES_ABA_AJUSTES);
     atualizar();
   };
+  // Negociador e Mensageiro saíram do menu (#296): abertos, marcam Agentes.
+  const marcado = itemDoMenu(aba);
   const lista = html`<urbi-stack>
     ${cabecalhoColuna('Ajustes')}
-    <urbi-lista clicavel separador .itens=${ABAS_AJUSTES}
-      .itemAtivo=${(s: (typeof ABAS_AJUSTES)[number]) => s.id === aba}
-      .indicador=${(s: (typeof ABAS_AJUSTES)[number]) => (s.id === aba ? 'var(--cor-primaria)' : '')}
-      .render_item=${(s: (typeof ABAS_AJUSTES)[number]) => html`<urbi-linha alinhar="centro"><urbi-icone classe=${s.icone}></urbi-icone><urbi-stack>
+    <urbi-lista clicavel separador .itens=${MENU_AJUSTES}
+      .itemAtivo=${(s: (typeof MENU_AJUSTES)[number]) => s.id === marcado}
+      .indicador=${(s: (typeof MENU_AJUSTES)[number]) => (s.id === marcado ? 'var(--cor-primaria)' : '')}
+      .render_item=${(s: (typeof MENU_AJUSTES)[number]) => html`<urbi-linha alinhar="centro"><urbi-icone classe=${s.icone}></urbi-icone><urbi-stack>
         <urbi-prosa>${s.label}</urbi-prosa>
         <urbi-prosa papel="dica">${linhaDeEstado(s.id, estadoMenu.dados)}</urbi-prosa>
       </urbi-stack></urbi-linha>`}
@@ -136,8 +189,21 @@ export function renderAjustes(atualizar: () => void) {
   </urbi-stack>`;
   const ajuda = AJUDA[aba];
   const contexto = html`<urbi-stack>
-    <urbi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><urbi-prosa papel="secundario">${ajuda.texto}</urbi-prosa></urbi-card>
+    ${aba === 'agentes' && agenteDaUrl() === 'meu_agente'
+      ? contextoConectar()
+      : aba === 'agentes'
+      ? html`<urbi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><urbi-stack>
+          ${COMO_FUNCIONAM.map((f) => html`<urbi-prosa papel="secundario">${f}</urbi-prosa>`)}
+        </urbi-stack></urbi-card>
+        <urbi-card titulo="Precisa de você" icone="fa-solid fa-hand">
+          <urbi-stack>
+            <urbi-prosa>${estadoMenu.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(estadoMenu.precisa)}</urbi-prosa>
+            <urbi-linha><urbi-botao variante="texto" href=${urbiVerso.href('/')}>Ver no Hoje</urbi-botao></urbi-linha>
+          </urbi-stack>
+        </urbi-card>`
+      : html`<urbi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><urbi-prosa papel="secundario">${ajuda.texto}</urbi-prosa></urbi-card>`}
     ${aba === 'conta' ? html`<pc-ajustes-aviso-creci></pc-ajustes-aviso-creci>` : nothing}
+    ${aba === 'funil' ? html`<urbi-banner variante="info">Tem mais de 5 etapas de antes? Nada muda sozinho: reduza quando quiser.</urbi-banner>` : nothing}
     ${aba === 'negociador' ? html`<pc-negociador-teste></pc-negociador-teste>` : nothing}
     <urbi-card titulo="Assistente" icone="fa-solid fa-comments">
       <urbi-prosa papel="secundario">Ficou com dúvida sobre esta seção? Pergunte ao Assistente: ele conhece a ajuda do app.</urbi-prosa>
@@ -146,7 +212,7 @@ export function renderAjustes(atualizar: () => void) {
   </urbi-stack>`;
   // Trocar de seção recria o centro: nada da anterior fica na tela.
   return moldura(
-    { menu: '/ajustes', lista, centro: keyed(aba, conteudo(aba)), contexto, rotulos: { lista: 'Seções', centro: 'Ajustes', contexto: 'Ajuda' } },
+    { menu: '/ajustes', lista, centro: keyed(aba, conteudo(aba, escolher)), contexto, rotulos: { lista: 'Seções', centro: 'Ajustes', contexto: 'Ajuda' } },
     atualizar,
   );
 }

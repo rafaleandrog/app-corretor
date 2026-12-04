@@ -248,7 +248,16 @@ export const FERRAMENTA: Record<Ferramenta, { rotulo: string; onde: string; abri
   outra: { rotulo: 'Outra ferramenta', onde: 'Cole na ferramenta de design que você usa (com IA ou não).', abrir: null },
 };
 
-export const ferramentaValida = (v: unknown): Ferramenta => ((FERRAMENTAS as readonly string[]).includes(v as string) ? (v as Ferramenta) : 'canva');
+/**
+ * As ferramentas que a TELA oferece (#299, Estúdio simplificado): só o Canva IA (padrão) e "Outra
+ * ferramenta". `claude_design` continua aceito pelo backend (`ferramentaValida`), sem opção na tela.
+ */
+export const FERRAMENTAS_NA_TELA: { valor: Ferramenta; rotulo: string }[] = [
+  { valor: 'canva', rotulo: 'Canva IA' },
+  { valor: 'outra', rotulo: 'Outra ferramenta' },
+];
+
+export const ferramentaValida =(v: unknown): Ferramenta => ((FERRAMENTAS as readonly string[]).includes(v as string) ? (v as Ferramenta) : 'canva');
 
 /**
  * Descrição da arte (D-74, D-86, D-89, D-90, D-91): o texto que o corretor cola no Canva IA (ou em

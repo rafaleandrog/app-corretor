@@ -4,6 +4,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { CONFIGURACOES_PADRAO } from '../../comum/conta';
 import { DIAS_NOVOS, FILTROS_PRONTOS, formatarTelefone, parametrosDoPronto, temperaturaVisivel, type FiltroPronto } from '../../comum/crm';
+import { ESTADOS_FILTRO, ROTULO_ESTADO } from '../../comum/funil';
 import {
   abaDaUrl,
   abaNaUrl,
@@ -52,6 +53,8 @@ interface Contato {
   proximo_passo: string | null;
   proximo_passo_em: string | null;
   etapa_nome?: string | null;
+  /** Estado único do lead (#281), derivado da etapa do negócio pela API. */
+  estado?: string | null;
 }
 
 // Clientes em três visões (D-83, D-96, spec 11.1 P03/P04/P15): Lista, Funil (o quadro por etapa) e
@@ -144,11 +147,7 @@ export function renderClientes(atualizar: () => void) {
   // Trocar de cliente recria as duas colunas da ficha (`keyed`): nada do anterior fica na tela.
   const centro = id
     ? keyed(id, html`<pc-ficha-contato-foco .contatoId=${id}></pc-ficha-contato-foco>`)
-    : estadoTela('vazio', {
-        icone: 'fa-solid fa-address-book',
-        mensagem: 'Escolha um cliente',
-        submensagem: 'A ficha abre aqui: linha do tempo, próximo passo, o que foi enviado e os negócios.',
-      });
+    : html`<pc-clientes-centro-vazio .aoNovo=${novo}></pc-clientes-centro-vazio>`;
   const contexto = id
     ? keyed(id, html`<pc-ficha-contato-contexto .contatoId=${id}></pc-ficha-contato-contexto>`)
     : html`<urbi-prosa papel="dica">Com um cliente aberto, aqui ficam o perfil de busca, o portal do cliente e a privacidade.</urbi-prosa>`;
@@ -197,6 +196,9 @@ const OPCOES_ORIGEM_NOVO = [
   { valor: 'placa', rotulo: 'Placa' }, { valor: 'evento', rotulo: 'Evento' }, { valor: 'outro', rotulo: 'Outro' },
 ];
 
+/** Aviso do cadastro manual (LGPD): vai no topo do diálogo, porque o formulário da plataforma só tem texto acima dos campos. */
+export const AVISO_LGPD = 'Cadastre só quem já falou com você ou pediu contato. Registrar a autorização do cliente protege você (LGPD).';
+
 /** Os campos do novo contato, com os valores já digitados (o formulário reabre com eles quando o servidor recusa). */
 function camposDoContato(v: Record<string, unknown>): CampoFormulario[] {
   const texto = (k: string) => (typeof v[k] === 'string' ? (v[k] as string) : '');
@@ -207,6 +209,8 @@ function camposDoContato(v: Record<string, unknown>): CampoFormulario[] {
     { nome: 'papeis', tipo: 'selecao', rotulo: 'Papel', opcoes: opcoesPapelNaTela(), valor: texto('papeis') || 'comprador' },
     { nome: 'origem_canal', tipo: 'selecao', rotulo: 'Como chegou', valor: texto('origem_canal') || 'indicacao', opcoes: OPCOES_ORIGEM_NOVO },
     { nome: 'origem_campanha', tipo: 'texto', rotulo: 'Campanha ou detalhe (opcional)', valor: texto('origem_campanha') },
+    // Aviso, nunca bloqueio (mesma regra do CRECI, D-93): salvar vale marcado ou não. Desmarcado por padrão (#283).
+    { nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: v.consentimento === true },
   ];
 }
 
@@ -221,7 +225,8 @@ function novoContato(abrir: (id: number) => void): Promise<Record<string, any> |
     titulo: 'Novo cliente',
     campos: camposDoContato,
     rotuloConfirmar: 'Salvar',
-    salvar: (v) => enviar('POST', '/contatos', v),
+    mensagem: AVISO_LGPD,
+    salvar: (v) => enviar('POST', '/contatos', { ...v, consentimento: v.consentimento === true }),
     duplicata: duplicataDeContato(abrir),
   });
 }
@@ -253,6 +258,50 @@ const ehPronto = (v: string | null): v is FiltroPronto => (FILTROS_PRONTOS as re
 // o contador) e a lista com etapa, origem e temperatura, 50 de cada vez com "Mostrar mais". Os filtros
 // ficam na URL (spec 11: "estado de filtro na URL"), junto com o `?item=` do cliente aberto. Escolher um
 // cliente chama `aoEscolher`, que troca a ficha.
+/**
+ * Centro da Lista sem cliente aberto. Conta sem nenhum cliente: vazio que ensina, com o exemplo marcado (#283);
+ * conta com clientes: o convite de sempre. Só lê (`por_pagina=1`); o exemplo nunca é gravado.
+ */
+@customElement('pc-clientes-centro-vazio')
+export class PcClientesCentroVazio extends LitElement {
+  @property({ attribute: false }) aoNovo: () => void = () => {};
+  @state() private total: number | null = null;
+  private readonly vida = gesto();
+  /** Sem shadow DOM: o vazio fica no DOM da moldura, como o de antes (o centro é a mesma área). */
+  createRenderRoot() {
+    return this;
+  }
+  connectedCallback() {
+    super.connectedCallback();
+    void this.ler();
+  }
+  private async ler() {
+    try {
+      const r = await this.vida.esperar(chamarApi('/contatos?por_pagina=1'));
+      if (this.vida.vivo()) this.total = Number(r.total ?? r.dados?.length ?? 0);
+    } catch {
+      // Sem a contagem, vale o convite de sempre.
+      if (this.vida.vivo()) this.total = 1;
+    }
+  }
+  render() {
+    if (this.total === null) return estadoTela('carregando');
+    if (this.total > 0) {
+      return estadoTela('vazio', { icone: 'fa-solid fa-address-book', mensagem: 'Escolha um cliente', submensagem: 'A ficha abre aqui: linha do tempo, próximo passo, o que foi enviado e os negócios.' });
+    }
+    return estadoTela('vazio', {
+      icone: 'fa-solid fa-address-book',
+      mensagem: 'Seus clientes aparecem aqui',
+      submensagem: 'Cada pessoa que fala com você vira uma ficha com conversa, negócios e próximos passos.',
+      exemplo: ['Marina Souza · Novo · veio pela Página'],
+      acoes: [
+        { rotulo: 'Novo cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => this.aoNovo() },
+        { rotulo: 'Importar planilha ou contatos', icone: 'fa-solid fa-file-import', aoEscolher: () => urbiVerso.navegarSub('/clientes/importar') },
+      ],
+    });
+  }
+}
+
 @customElement('pc-tela-clientes')
 export class PcTelaClientes extends LitElement {
   @property() visao = 'lista';
@@ -261,6 +310,8 @@ export class PcTelaClientes extends LitElement {
   @property({ attribute: false }) aoTrocarVisao: (visao: string) => void = () => {};
   @state() private contatos: Contato[] = [];
   @state() private total = 0;
+  /** Quantos contatos em cada estado, na conta (os números dos chips de estado); vem na primeira página. */
+  @state() private estados: Record<string, number> | null = null;
   @state() private carregando = true;
   @state() private falha: string | null = null;
   /** O N de "Sem contato" é o de Ajustes › Horário de atendimento; sem resposta, o padrão. */
@@ -301,7 +352,7 @@ export class PcTelaClientes extends LitElement {
   /** Os filtros da Lista viram a consulta; o filtro pronto entra por cima (spec 15.8). */
   private consulta(pagina: number) {
     const q = new URLSearchParams();
-    for (const k of ['busca', 'papel', 'temperatura', 'origem', ...FILTRO_PERDIDOS]) if (this.filtros.get(k)) q.set(k, this.filtros.get(k)!);
+    for (const k of ['busca', 'papel', 'temperatura', 'origem', 'estado', ...FILTRO_PERDIDOS]) if (this.filtros.get(k)) q.set(k, this.filtros.get(k)!);
     if (pagina > 1) q.set('pagina', String(pagina));
     const pronto = this.filtros.get('pronto');
     for (const [k, v] of Object.entries(parametrosDoPronto(ehPronto(pronto) ? pronto : null, this.diasParado))) q.set(k, v);
@@ -320,6 +371,7 @@ export class PcTelaClientes extends LitElement {
       if (geracao !== this.geracao) return;
       this.contatos = pagina > 1 ? [...this.contatos, ...r.dados] : r.dados;
       this.total = r.total;
+      if (r.estados) this.estados = r.estados;
       this.pagina = pagina;
     } catch (e) {
       if (this.vida.encerrado(e)) return;
@@ -374,7 +426,7 @@ export class PcTelaClientes extends LitElement {
     }
   }
 
-  /** Uma linha da lista: nome e temperatura; embaixo, a etapa, a origem e o próximo passo ou o telefone formatado. */
+  /** Uma linha da lista: nome e temperatura; embaixo, o estado do lead (#281), a origem e o próximo passo ou o telefone formatado. */
   private linha(c: Contato) {
     const telefone = formatarTelefone(c.telefone);
     const embaixo = c.proximo_passo
@@ -388,7 +440,7 @@ export class PcTelaClientes extends LitElement {
           ${chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura))}
         </urbi-linha>
         <urbi-linha quebrar>
-          ${c.etapa_nome ? html`<urbi-badge quebra-linha>${c.etapa_nome}</urbi-badge>` : nothing}
+          ${chip('estado', c.estado, c.etapa_nome ? `Etapa: ${c.etapa_nome}` : null)}
           ${c.origem_canal ? chip('origem', c.origem_canal) : nothing}
           <urbi-prosa papel="dica" inline>${embaixo || '—'}</urbi-prosa>
         </urbi-linha>
@@ -445,6 +497,10 @@ export class PcTelaClientes extends LitElement {
           @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ pronto: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
         <urbi-botao variante=${ligados ? 'primario' : 'secundario'} icone="fa-solid fa-sliders" @click=${() => void this.filtrosAvancados()}>Filtros${ligados ? ` (${ligados})` : ''}</urbi-botao>
       </urbi-linha>
+      <urbi-chips-atalho
+        .opcoes=${[{ id: 'todos', rotulo: 'Todos os estados' }, ...ESTADOS_FILTRO.map((id) => ({ id, rotulo: this.estados ? `${ROTULO_ESTADO[id]} ${this.estados[id] ?? 0}` : ROTULO_ESTADO[id] }))]}
+        ativo=${this.filtros.get('estado') || 'todos'}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ estado: e.detail.id === 'todos' ? '' : e.detail.id })}></urbi-chips-atalho>
       ${ativo ? html`<urbi-prosa papel="dica">${this.explicacaoDoPronto(ativo)}</urbi-prosa>` : ''}
       ${this.filtroPerdidos()}
       ${this.falha

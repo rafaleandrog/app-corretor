@@ -8,6 +8,9 @@ import { enderecoEmTexto } from '../../comum/imoveis';
 import { ROTULO_TIPO_IMOVEL } from '../apoio';
 import { estiloPublico, estiloTemas } from './estilo';
 import { iconeBusca, iconeFiltros, iconeWhatsapp, iconesImovel } from './icones';
+import { avisoAtendente } from '../../comum/atendente';
+import './atendente';
+import type { AtendentePagina } from './atendente';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -23,6 +26,10 @@ interface PaginaPublica {
   foto_url?: string | null;
   blocos: Bloco[];
   url_formulario: string | null;
+  /** Medição (#292): para onde vão a visita e o toque no WhatsApp; ausente na prévia e em página antiga. */
+  url_sinal?: string | null;
+  /** Atendente do site (#294): só com ele ligado; na prévia, sem `url` (e sem a pílula). */
+  atendente?: AtendentePagina | null;
 }
 interface Cartao {
   codigo: string;
@@ -126,7 +133,7 @@ const estiloPagina = css`
   :host([previa]) { position: relative; }
   :host([previa]) .zap-fixo { position: absolute; }
   @media (max-width: 899px) {
-    footer.rodape-pagina.com-zap-fixo { padding-bottom: calc(28px + 88px); }
+    footer.rodape-pagina.com-zap-fixo, footer.rodape-pagina.com-atendente { padding-bottom: calc(28px + 88px); }
   }
   @media (min-width: 720px) {
     header.topo h1 { font-size: 24px; line-height: 32px; }
@@ -240,6 +247,7 @@ export class PcPaginaPublica extends LitElement {
       if (/^#[0-9a-fA-F]{6}$/.test(this.pagina!.cor)) this.style.setProperty('--acento', this.pagina!.cor);
       this.aplicarTema();
       this.estado = 'pronto';
+      this.contarVisita();
     } catch (e) {
       this.estado = (e as { status?: number; codigo?: string }).status === 404 || (e as { codigo?: string }).codigo === 'NAO_ENCONTRADO' ? 'nao_encontrada' : 'falha';
     }
@@ -369,11 +377,50 @@ export class PcPaginaPublica extends LitElement {
   /**
    * O único caminho de todo link de WhatsApp da página (capa, cartões, cartão do corretor e botão fixo).
    * Hoje só deixa o link abrir (o próprio `<a target="_blank" rel="noopener">`, que funciona também nos
-   * navegadores de dentro dos apps, onde `window.open` costuma ser barrado); a #292 acrescenta a contagem aqui.
+   * navegadores de dentro dos apps, onde `window.open` costuma ser barrado) e conta o toque (#292).
    * Na prévia, nada sai da tela (`segurarLinks`).
    */
   private abrirWhatsapp(_origem: 'capa' | 'cartao' | 'cartao_corretor' | 'fixo') {
-    // A contagem do clique (#292) entra aqui.
+    // Dois toques no mesmo segundo (o duplo toque) contam um.
+    const agora = Date.now();
+    if (agora - this.ultimoZap < 1000) return;
+    this.ultimoZap = agora;
+    this.sinal('whatsapp');
+  }
+
+  private ultimoZap = 0;
+
+  /**
+   * Medição da página (#292): manda só o tipo ao endereço de entrada da conta, sem esperar a resposta e
+   * sem nada do visitante. Sem `url_sinal` (prévia, página publicada antes da medição) e com navegador
+   * automatizado (`navigator.webdriver`) não faz nada, para visita e para WhatsApp: é o único ponto
+   * por onde um sinal sai.
+   */
+  private sinal(tipo: 'visita' | 'whatsapp') {
+    const url = this.previa ? null : this.pagina?.url_sinal;
+    if (!url) return;
+    if ((navigator as Navigator & { webdriver?: boolean }).webdriver === true) return;
+    try {
+      void fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo }), keepalive: true }).catch(() => {});
+    } catch {
+      /* a medição nunca atrapalha a página */
+    }
+  }
+
+  /**
+   * Uma visita por página por aba por dia: a chave fica no `sessionStorage` (sem ele, uma por
+   * carregamento). Navegador automatizado não conta (a guarda está em `sinal`).
+   */
+  private contarVisita() {
+    if (this.previa || !this.pagina?.url_sinal) return;
+    const chave = `pc-visita:${this.pagina.endereco}:${new Date().toLocaleDateString('sv-SE')}`;
+    try {
+      if (window.sessionStorage.getItem(chave)) return;
+      window.sessionStorage.setItem(chave, '1');
+    } catch {
+      /* sem armazenamento: conta este carregamento */
+    }
+    this.sinal('visita');
   }
 
   /**
@@ -558,14 +605,28 @@ export class PcPaginaPublica extends LitElement {
   private rodape() {
     const p = this.pagina!;
     // Com o botão fixo, o rodapé ganha 88 px embaixo (no celular) para o botão não cobrir o aviso.
-    return html`<footer class="rodape-pagina ${this.linkFixo() ? 'com-zap-fixo' : ''}">
+    // A pílula do Atendente (canto esquerdo) também pede o espaço embaixo.
+    return html`<footer class="rodape-pagina ${this.linkFixo() ? 'com-zap-fixo' : ''} ${this.temAtendente() ? 'com-atendente' : ''}">
       <div>© ${new Date().getFullYear()} ${p.nome}${p.creci ? ` · CRECI ${p.creci}` : ''}</div>
       <div><button type="button" aria-controls="aviso-privacidade" aria-expanded=${this.avisoAberto ? 'true' : 'false'}
         @click=${() => { this.avisoAberto = !this.avisoAberto; }}>Aviso de privacidade</button></div>
       ${this.avisoAberto
-        ? html`<div id="aviso-privacidade" class="aviso-privacidade"><strong>Aviso de privacidade.</strong> ${avisoPrivacidade(p.nome)}</div>`
+        ? html`<div id="aviso-privacidade" class="aviso-privacidade"><strong>Aviso de privacidade.</strong> ${avisoPrivacidade(p.nome)}${this.temAtendente() ? ` ${avisoAtendente(p.nome)}` : ''}</div>`
         : nothing}
     </footer>`;
+  }
+
+  /** Atendente do site ligado e com endereço (#294); na prévia, nunca. */
+  private temAtendente() {
+    return !this.previa && !!this.pagina?.atendente?.ligado && !!this.pagina.atendente.url;
+  }
+
+  /** A pílula "Perguntar" e o painel (M6g), na página e na ficha. */
+  private atendente() {
+    if (!this.temAtendente()) return nothing;
+    const p = this.pagina!;
+    return html`<pc-atendente-site .atendente=${p.atendente} nome=${p.nome} .urlFormulario=${p.url_formulario} .imovelCodigo=${this.imovel?.codigo ?? null}
+      .urlImovel=${(c: string) => this.urlImovel(c)}></pc-atendente-site>`;
   }
 
   private renderPagina() {
@@ -619,6 +680,7 @@ export class PcPaginaPublica extends LitElement {
       </div>
       ${this.rodape()}
       ${this.botaoFixo()}
+      ${this.atendente()}
     `;
   }
 
@@ -662,6 +724,7 @@ export class PcPaginaPublica extends LitElement {
       </div>
       ${this.rodape()}
       ${this.botaoFixo()}
+      ${this.atendente()}
       ${this.foto
         ? html`<div class="tela-cheia" role="dialog" aria-modal="true" aria-label="Foto em tela cheia" @click=${() => this.fecharFoto()} @keydown=${(e: KeyboardEvent) => e.key === 'Escape' && this.fecharFoto()}>
             <img src=${this.foto} alt="Foto do imóvel em tela cheia" />

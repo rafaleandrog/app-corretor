@@ -28,6 +28,8 @@ export const MARCO_PADRAO: Record<string, string> = {
   Qualificado: 'qualificado',
   'Visita agendada': 'visita',
   Visitou: 'visitou',
+  // Funil enxuto (#281): a etapa única de visita conta como "visitou" nas taxas e nos números.
+  Visita: 'visitou',
   Proposta: 'proposta',
   Documentação: 'documentacao',
   Contato: 'contato',
@@ -36,6 +38,70 @@ export const MARCO_PADRAO: Record<string, string> = {
   Anunciado: 'anunciado',
   'Proposta recebida': 'proposta',
 };
+
+/**
+ * Estado único do lead (#281, Estado da Arte § 2): derivado do marco da etapa do negócio, nunca
+ * gravado, para não divergir do quadro. `sem_negocio` é o contato sem negócio nenhum.
+ */
+export const ESTADOS_LEAD = ['novo', 'em_atendimento', 'visita', 'proposta', 'fechado', 'perdido', 'sem_negocio'] as const;
+export type EstadoLead = (typeof ESTADOS_LEAD)[number];
+export const ROTULO_ESTADO: Record<EstadoLead, string> = {
+  novo: 'Novo',
+  em_atendimento: 'Em atendimento',
+  visita: 'Visita',
+  proposta: 'Proposta',
+  fechado: 'Fechado',
+  perdido: 'Perdido',
+  sem_negocio: 'Sem negócio',
+};
+/** Os estados que viram chip de filtro na Lista de Clientes (P04-Cliente-estados). */
+export const ESTADOS_FILTRO: EstadoLead[] = ['novo', 'em_atendimento', 'visita', 'proposta', 'fechado', 'perdido'];
+
+const ESTADO_DO_MARCO: Record<string, EstadoLead> = {
+  novo: 'novo',
+  atendimento: 'em_atendimento',
+  qualificado: 'em_atendimento',
+  visita: 'visita',
+  visitou: 'visita',
+  proposta: 'proposta',
+  documentacao: 'proposta',
+};
+
+/** Estado da etapa: ganha → fechado, perdida → perdido; em andamento pelo marco, e sem marco conhecido, em atendimento. */
+export function estadoDaEtapa(etapa: { tipo?: string | null; marco?: string | null; nome?: string | null } | null | undefined): EstadoLead {
+  if (etapa?.tipo === 'ganha') return 'fechado';
+  if (etapa?.tipo === 'perdida') return 'perdido';
+  const marco = etapa?.marco ?? (etapa?.nome ? MARCO_PADRAO[etapa.nome] : null) ?? null;
+  return (marco && ESTADO_DO_MARCO[marco]) || 'em_atendimento';
+}
+
+export interface NegocioDoEstado {
+  etapa_id: number;
+  etapa_desde?: unknown;
+  ganho_em?: unknown;
+  perdido_em?: unknown;
+  criado_em?: unknown;
+}
+
+/**
+ * Estado do lead a partir dos negócios dele (#281): vale o negócio em andamento mais recente (pela
+ * entrada na etapa); sem nenhum em andamento, o encerrado mais recente; sem negócio, `sem_negocio`.
+ * "Em andamento" é a etapa aberta; etapa que não está no mapa conta pelo ganho/perda gravado no negócio.
+ */
+export function estadoDoLead(negocios: NegocioDoEstado[], etapas: Map<number, { tipo?: string | null; marco?: string | null; nome?: string | null }>): EstadoLead {
+  if (!negocios.length) return 'sem_negocio';
+  const tipoDe = (n: NegocioDoEstado) => etapas.get(Number(n.etapa_id))?.tipo ?? (n.ganho_em ? 'ganha' : n.perdido_em ? 'perdida' : 'aberta');
+  const quando = (...cols: unknown[]) => cols.map(iso).filter((d): d is string => !!d).sort().pop() ?? '';
+  const maisRecente = (lista: NegocioDoEstado[], data: (n: NegocioDoEstado) => string) =>
+    lista.reduce((a, b) => (data(b) > data(a) ? b : a));
+  const abertos = negocios.filter((n) => tipoDe(n) === 'aberta');
+  if (abertos.length) {
+    const n = maisRecente(abertos, (x) => quando(x.etapa_desde, x.criado_em));
+    return estadoDaEtapa(etapas.get(Number(n.etapa_id)) ?? { tipo: 'aberta' });
+  }
+  const n = maisRecente(negocios, (x) => quando(x.ganho_em, x.perdido_em, x.etapa_desde, x.criado_em));
+  return estadoDaEtapa(etapas.get(Number(n.etapa_id)) ?? { tipo: tipoDe(n) });
+}
 
 export interface Abordagem {
   marco: string;
@@ -173,14 +239,14 @@ export function venceEm(prazoHoras: number, referencias: (string | null | undefi
   return new Date(Math.max(...base) + prazoHoras * 3600e3).toISOString();
 }
 
-export type TipoFila = 'quente_sem_resposta' | 'abordagem_vencida' | 'visita' | 'proposta_recebida' | 'proximo_passo' | 'peca_aguardando' | 'prazo_autorizacao';
+export type TipoFila = 'quente_sem_resposta' | 'abordagem_vencida' | 'visita' | 'automacao' | 'proposta_recebida' | 'proximo_passo' | 'peca_aguardando' | 'prazo_autorizacao';
 
 /**
  * Ordem da fila do dia (10.4, spec 11.1 P01): quentes sem resposta, abordagens vencidas, visitas de hoje
- * e amanhã, propostas recebidas, próximos passos vencidos, peças aprovadas esperando o agendamento e
+ * e amanhã, tarefas das regras prontas que venceram (#284), propostas recebidas, próximos passos vencidos, peças aprovadas esperando o agendamento e
  * autorizações de venda a vencer. As passagens do Negociador ficam fora da fila, em "Precisa de você".
  */
-export const ORDEM_FILA: TipoFila[] = ['quente_sem_resposta', 'abordagem_vencida', 'visita', 'proposta_recebida', 'proximo_passo', 'peca_aguardando', 'prazo_autorizacao'];
+export const ORDEM_FILA: TipoFila[] = ['quente_sem_resposta', 'abordagem_vencida', 'visita', 'automacao', 'proposta_recebida', 'proximo_passo', 'peca_aguardando', 'prazo_autorizacao'];
 
 export function ordenarFila<T extends { tipo: TipoFila; quando: unknown }>(itens: T[]): T[] {
   return [...itens].sort((a, b) => ORDEM_FILA.indexOf(a.tipo) - ORDEM_FILA.indexOf(b.tipo) || (iso(a.quando) ?? '').localeCompare(iso(b.quando) ?? ''));

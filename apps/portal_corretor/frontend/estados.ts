@@ -22,6 +22,10 @@ export interface OpcoesEstado {
   icone?: string;
   /** A ação que resolve: no vazio ("Cadastrar o primeiro imóvel"). */
   acao?: { rotulo: string; icone?: string; aoEscolher: () => void };
+  /** Até 3 ações do vazio (a primeira é a principal); vale no lugar de `acao` quando as duas vêm. */
+  acoes?: Array<{ rotulo: string; icone?: string; aoEscolher: () => void }>;
+  /** Vazio que ensina (#283): linhas de um cartão cinza marcado `Exemplo`, nunca clicável nem gravado. Só para conta sem nenhum registro do tipo. */
+  exemplo?: string[];
   /** Erro: "Tentar de novo" chama isto. */
   aoTentar?: () => void;
   /** Integração desconectada: o nome dela ("Instagram"). */
@@ -38,14 +42,26 @@ export function estadoTela(tipo: EstadoTela, op: OpcoesEstado = {}): TemplateRes
     case 'carregando':
       // Nunca tela branca: o spinner ocupa o lugar do conteúdo até os dados chegarem.
       return html`<urbi-loading mensagem=${op.mensagem ?? 'Carregando…'}></urbi-loading>`;
-    case 'vazio':
+    case 'vazio': {
+      const acoes = (op.acoes ?? (op.acao ? [op.acao] : [])).slice(0, 3);
       return html`<urbi-stack>
         <urbi-estado-vazio icone=${op.icone ?? 'fa-regular fa-folder-open'} mensagem=${op.mensagem ?? 'Nada por aqui ainda'}
           submensagem=${op.submensagem ?? nothing}></urbi-estado-vazio>
-        ${op.acao
-          ? html`<urbi-linha justificar="centro"><urbi-botao icone=${op.acao.icone ?? nothing} @click=${op.acao.aoEscolher}>${op.acao.rotulo}</urbi-botao></urbi-linha>`
+        ${op.exemplo?.length
+          ? html`<urbi-card class="exemplo" aria-label="Exemplo">
+              <urbi-stack>
+                <urbi-linha justificar="entre"><urbi-badge cor="padrao">Exemplo</urbi-badge></urbi-linha>
+                ${op.exemplo.map((l) => html`<urbi-prosa papel="secundario">${l}</urbi-prosa>`)}
+              </urbi-stack>
+            </urbi-card>`
+          : nothing}
+        ${acoes.length
+          ? html`<urbi-linha justificar="centro">
+              ${acoes.map((a, i) => html`<urbi-botao variante=${i === 0 ? 'primario' : 'secundario'} icone=${a.icone ?? nothing} @click=${a.aoEscolher}>${a.rotulo}</urbi-botao>`)}
+            </urbi-linha>`
           : nothing}
       </urbi-stack>`;
+    }
     case 'erro':
       // Frase curta para o corretor; o erro técnico fica no console do navegador, não na tela.
       return html`<urbi-banner variante="erro">
@@ -106,7 +122,9 @@ export const CODIGOS_DO_APP: ReadonlySet<string> = new Set([
   'OFERTA_IMPLAUSIVEL', 'PAGINA_FORA_DO_AR', 'PAGINA_NAO_SALVA', 'PECA_AGENDADA', 'PECA_MUDOU', 'PECA_TRAVADA',
   'PROPOSTA_INDISPONIVEL', 'PROPOSTA_VENCIDA', 'RECUO_ACIMA_DO_ALVO', 'SEM_ABORDAGEM', 'SEM_ACORDO', 'SEM_AGENTE',
   'SEM_ARTE', 'SEM_AUTORIZACAO', 'SEM_ETAPA', 'SEM_WHATSAPP', 'SO_DEMO', 'SO_O_CORRETOR', 'SUGESTAO_JA_DECIDIDA', 'SUGESTAO_SUPERADA', 'TOKEN_INVALIDO',
-  'UPLOAD_RECUSADO',
+  'UPLOAD_RECUSADO', 'CAMPO_INVALIDO', 'LIMITE_DIARIO_AGENTE', 'VERSAO_CONFLITO',
+  // Atendente do site (#294): respostas do `wh` à página pública, com frase própria.
+  'ATENDENTE_INDISPONIVEL', 'MUITAS_PERGUNTAS',
 ]);
 
 const RECARREGAR_CONTA = 'Esta conta não está mais disponível para você. Recarregue a página e, se atende mais de uma conta, escolha outra no seletor do alto da tela.';

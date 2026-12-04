@@ -20,8 +20,8 @@ interface Visao {
   marcados_para_pagina: number;
   /** Conta sem CRECI: só o aviso discreto no editor (D-93); a página publica sem ele. */
   sem_creci?: boolean;
-  /** Contatos que chegaram pela página nos últimos 30 dias; visitas ainda sem medição (`null`). */
-  numeros?: { contatos_30d: number; visitas_30d: number | null };
+  /** Últimos 30 dias (#292): visitas e cliques no WhatsApp (`null` sem a medição ligada) e contatos do formulário. */
+  numeros?: { contatos_30d: number; visitas_30d: number | null; cliques_whatsapp_30d?: number | null; medindo_desde?: string | null };
 }
 
 // Página (P09, spec 11.1) na moldura do Padrão B:
@@ -459,6 +459,15 @@ function colunaPrevia() {
           @urbi:botao-alternar-change=${(e: Event) => dispositivo('computador', e)}>Computador</urbi-botao-alternar>
       </urbi-linha>
     </urbi-linha>
+    ${estado.visao?.pagina.publicada_em
+      ? nothing
+      : estadoTela('vazio', {
+          icone: 'fa-solid fa-globe',
+          mensagem: 'Sua página ainda não está no ar',
+          submensagem: 'Publicada, ela vira o endereço que você põe na bio e manda ao cliente, com seus imóveis e um formulário de contato.',
+          exemplo: ['Capa com seu nome, sua foto e seus imóveis em destaque'],
+          acoes: [{ rotulo: 'Editar a página', icone: 'fa-solid fa-pen', aoEscolher: () => void nomeEEndereco() }],
+        })}
     ${b && !b.ativo ? html`<urbi-prosa papel="dica">O bloco ${ROTULO_BLOCO[b.tipo]} está oculto: ligue "Mostrar" para ele aparecer na página.</urbi-prosa>` : nothing}
     ${estado.previa
       ? html`<pc-previa-pagina .previa=${{ ...estado.previa, pagina: { ...estado.previa.pagina, tema_visual: temaNaTela() }, destacar: b?.tipo ?? null }} .dispositivo=${estado.dispositivo}></pc-previa-pagina>`
@@ -543,6 +552,33 @@ function aparencia() {
   </urbi-card>`;
 }
 
+/** Uma linha do cartão "Últimos 30 dias" (P09b): o rótulo à esquerda, o número à direita. */
+const linhaNumero = (rotulo: string, valor: number) =>
+  html`<urbi-linha justificar="entre" alinhar="centro" data-numero=${rotulo}><urbi-prosa inline>${rotulo}</urbi-prosa><urbi-prosa papel="titulo" inline>${valor.toLocaleString('pt-BR')}</urbi-prosa></urbi-linha>`;
+
+/**
+ * Últimos 30 dias (P09b, #292): visitas, cliques no WhatsApp e contatos pelo formulário. Fora do ar, só o
+ * convite a publicar; no ar sem a medição ligada (publicada antes da 0.1.72), o convite a "Atualizar agora".
+ * Zero é zero quando a medição está ligada.
+ */
+export function cartaoNumeros(n: Visao['numeros'], noAr: boolean) {
+  const medindo = typeof n?.visitas_30d === 'number';
+  const desde = n?.medindo_desde ? new Date(n.medindo_desde) : null;
+  const recente = desde && Date.now() - desde.getTime() < 30 * 86400e3;
+  let corpo;
+  if (!noAr) corpo = html`<urbi-prosa papel="secundario">Publique a página para começar a medir.</urbi-prosa>`;
+  else
+    corpo = html`<urbi-stack>
+      ${medindo
+        ? html`${linhaNumero('Visitas à página', n!.visitas_30d!)}${linhaNumero('Cliques no WhatsApp', n!.cliques_whatsapp_30d ?? 0)}`
+        : html`<urbi-prosa papel="secundario">Toque em Atualizar agora para começar a medir visitas e cliques.</urbi-prosa>`}
+      ${linhaNumero('Contatos pelo formulário', n?.contatos_30d ?? 0)}
+      ${medindo ? html`<urbi-prosa papel="dica">Contagem aproximada: não conta robôs nem a mesma visita duas vezes no dia.</urbi-prosa>` : nothing}
+      ${medindo && recente ? html`<urbi-prosa papel="dica">Medindo desde ${desde!.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}.</urbi-prosa>` : nothing}
+    </urbi-stack>`;
+  return html`<urbi-card titulo="Últimos 30 dias" icone="fa-solid fa-chart-simple">${corpo}</urbi-card>`;
+}
+
 function colunaAjustes() {
   const v = estado.visao!;
   const i = selecionado();
@@ -554,13 +590,7 @@ function colunaAjustes() {
       ? html`<urbi-card titulo=${`Bloco: ${ROTULO_BLOCO[b.tipo]}`} icone="fa-solid fa-sliders">${camposDoBloco(i)}</urbi-card>`
       : nothing}
     ${aparencia()}
-    <urbi-card titulo="Últimos 30 dias" icone="fa-solid fa-chart-simple">
-      <urbi-stack>
-        <urbi-kpi rotulo="Contatos pelo formulário" .valor=${n?.contatos_30d ?? 0} formato="numero"></urbi-kpi>
-        <urbi-kpi rotulo="Visitas à página" .valor=${n?.visitas_30d ?? '—'} formato=${typeof n?.visitas_30d === 'number' ? 'numero' : 'texto'}></urbi-kpi>
-        <urbi-prosa papel="dica">Contatos que chegaram pelo formulário da página. As visitas à página ainda não são medidas.</urbi-prosa>
-      </urbi-stack>
-    </urbi-card>
+    ${cartaoNumeros(n, noAr)}
     ${noAr
       ? acoesComMais({ rotulo: 'Copiar link', icone: 'fa-solid fa-copy', aoEscolher: () => void copiar() }, [
           { rotulo: 'Abrir minha página', icone: 'fa-solid fa-arrow-up-right-from-square', aoEscolher: () => window.open(urlCompleta(), '_blank', 'noopener') },

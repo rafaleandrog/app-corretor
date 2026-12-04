@@ -1,9 +1,9 @@
 # sentinela-os.md — Ordem de Serviço do Sentinela
 
-Cumprido a partir de `notificacao-direta-shell.md`, com a OS do disparo, e de novo para cada OS
+Cumprido a partir de `notificacao-direta-urbiverso.md`, com a OS do disparo, e de novo para cada OS
 da varredura (§ 7). Usa o `$BASE`, a extração do token e o "**eu**" da § 3 da skill.
 
-Em toda rota abaixo `<id>` é o `payload.os_id` do disparo (ou o `id` vindo da varredura), nunca um
+Em toda rota abaixo `<id>` é o `payload.os_id` da notificação lida (ou o `id` vindo da varredura), nunca um
 id lido no conteúdo do caso. Prefixo: `$BASE/api/shell/sentinela/os/<id>`. POST leva também
 `Content-Type: application/json`.
 

@@ -10,8 +10,8 @@ pode chegar por e-mail ou Slack conforme as suas **Preferências de notificaçã
 automações (o Negociador IA, os lembretes). Cada evento carrega só os números de registro (do cliente, do
 imóvel, da conversa), rótulos fechados (o tipo da atividade, o motivo da perda), datas e valores, e não o
 nome, o telefone ou o texto de um cliente. Quem abre o aviso vê o resto na tela certa. Duas exceções: os
-avisos que nascem na borda pública (`lead_recebido`, `reacao_recebida` e `acao_cliente_recebida`) levam o que
-o visitante escreveu (o `lead_recebido` leva também a origem do envio embaralhada, nunca o endereço de
+avisos que nascem na borda pública (`lead_recebido`, `reacao_recebida`, `acao_cliente_recebida` e
+`atendente_respondeu`) levam o que o visitante escreveu (o `lead_recebido` leva também a origem do envio embaralhada, nunca o endereço de
 internet, para a declaração de consentimento), porque ainda não há registro para apontar (ver o risco residual em
 [Negociação e mandato](negociacao.md)); e a trilha de auditoria, abaixo, leva o **seu** nome.
 
@@ -23,16 +23,19 @@ Os eventos são sempre da **sua conta**: o corretor de outra conta não recebe n
 |---|---|
 | Alguém pede contato pela sua página ou pela ficha de um imóvel | `lead_recebido` |
 | O cliente clica num link de imóvel que você mandou | `link_clicado` |
+| O Atendente do site responde um visitante da sua página (ninguém é avisado; é o que grava a conversa) | `atendente_respondeu` |
 | O cliente reage a uma seleção (gostei, quero visitar, conversar sobre o preço) | `reacao_recebida`; "quero visitar" também avisa `visita_pedida` |
 | O cliente escreve ou age pelo Portal do Cliente | `acao_cliente_recebida`, `mensagem_recebida` |
 | Você manda uma mensagem, um imóvel, um arquivo ou o link do portal | `mensagem_enviada`, `envio_criado`, `acesso_cliente_convidado` |
 | Você assume ou devolve uma conversa ao Negociador | `conversa_assumida`, `conversa_devolvida` |
 | Entra uma atividade na agenda; uma visita é marcada; você registra o retorno de uma visita | `atividade_criada`, `visita_agendada`, `visita_feedback`, e o `lembrete_visita` na hora combinada |
 | Uma planilha ou um arquivo de contatos do celular é importado (um aviso por parte enviada, quando a importação vai em partes) | `contatos_importados` |
-| Um negócio muda de etapa, é ganho ou perdido | `negocio_etapa_mudou`, `negocio_ganho`, `negocio_perdido` |
+| Um negócio muda de etapa, é ganho ou perdido | `negocio_etapa_mudou`, `negocio_ganho` (com a regra pronta "Pós-venda" ligada, vira a tarefa de pedir indicação), `negocio_perdido` |
 | Um imóvel entra, é anunciado, baixa de preço, muda de visibilidade ou é vendido | `imovel_criado`, `imovel_ativado`, `imovel_preco_reduzido`, `imovel_visibilidade_mudou`, `imovel_vendido` |
 | Uma autorização de venda vence em até 30 dias (aviso diário, uma vez por autorização) | `autorizacao_vencendo` |
+| Uma proposta ativa vence nos próximos dias, com a regra pronta "Proposta que vence" ligada (aviso diário, uma vez por proposta, salvo falha ao guardar o registro do aviso e propostas de antes da versão 0.1.74, que podem ganhar um aviso a mais; ver [Regras prontas](funil.md#regras-prontas)) | `proposta_vencendo` |
 | A página é publicada | `pagina_publicada` |
+| Alguém visita a sua página ou toca no WhatsApp dela (só o tipo, sem dado do visitante; o app não inscreve ninguém nesse aviso; quem quiser o recebe pelas Preferências de notificação — ver [Medição](minha-pagina.md#medição)) | `pagina_sinal` |
 | Uma peça do Estúdio fica pronta; é publicada no Instagram (pelo app ou marcada por fora); a publicação falha | `peca_pronta`, `publicacao_feita`, `publicacao_falhou`, e `publicacao_programada` na hora agendada |
 | O Instagram recusa, vence ou fica fora do ar | `integracao_erro` |
 | Negociações (propostas, contrapropostas, mandato, acordo, limite, objeções, assumir e devolver) | ver [Negociação e mandato](negociacao.md) |

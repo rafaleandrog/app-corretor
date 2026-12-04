@@ -44,7 +44,7 @@ colunas (no celular, uma por vez, com abas):
   - **Perguntar ao Assistente**.
 
 Os quatro números de cada relatório ficam numa linha (no celular, em pílulas), em janelas a partir de ~1377 px de largura; abaixo disso o quarto cai para a linha de baixo até o shell ajustar o `urbi-grid` (pedido 31). Valores em reais
-de R$ 1.000 para cima aparecem sem centavos ("R$ 104.825"); abaixo disso, com centavos.
+de R$ 1.000 para cima aparecem sem centavos ("R$ 103.338"); abaixo disso, com centavos.
 
 ### Resumo
 
@@ -117,7 +117,7 @@ conta uma vez):
 |---|---|
 | Leads | Negócios de compra abertos no período |
 | Em atendimento | Dos leads, quantos chegaram a "Em atendimento" ou além |
-| Visitaram | Dos leads, quantos chegaram a "Visitou" ou além |
+| Visitaram | Dos leads, quantos chegaram a "Visita" (nas contas antigas, "Visitou") ou além |
 | Proposta | Dos leads, quantos chegaram a "Proposta" ou além |
 | Ganhos | Dos leads, quantos foram ganhos |
 
@@ -132,9 +132,10 @@ Abrindo o cartão (seta), aparecem as taxas entre etapas, com a comparação em 
 
 A conversão total (ganhos sobre leads) é um dos quatro números do Resumo e também aparece entre as taxas.
 
-"Chegar a uma etapa" vale pelo papel da etapa no funil, não pelo nome: renomear "Visitou" não
-muda a conta. Etapa criada pelo corretor não tem papel próprio: o negócio continua contado nos
-leads e vale o papel mais avançado que ele já alcançou nas etapas padrão. Para negócios abertos
+"Chegar a uma etapa" vale pelo papel da etapa no funil, não pelo nome: renomear "Visita" não
+muda a conta. O papel é o **Conta como** da etapa (Ajustes › Funil); etapa marcada como "Não conta"
+não tem papel próprio: o negócio continua contado nos leads e vale o papel mais avançado que ele já
+alcançou. Para negócios abertos
 antes desta versão, o app só sabe a etapa atual: um negócio desses que já foi perdido não conta
 como tendo chegado a visita ou proposta. Sem leads, as taxas aparecem
 como "—".
@@ -156,8 +157,49 @@ Ainda sem fonte: tempo de primeiro atendimento e números do atendimento automá
 que chegam com o WhatsApp; alcance do conteúdo; custo por lead e por venda (o investimento por
 canal ainda não se informa no app), comissão recebida e metas, em versões seguintes.
 
-**Hoje** mostra, à direita, **Sua semana**: contatos novos, leads e visitas feitas nos últimos 7 dias
-e a comissão prevista.
+### Resultados no Hoje
+
+**Hoje** mostra, à direita, o cartão **Resultados**: os números do dia a dia, para você não precisar abrir
+Números. O período se escolhe no próprio cartão, **7 dias** (o padrão) ou **30 dias**, e é a janela que
+termina agora (os últimos 7 ou 30 dias). Embaixo de cada número vem uma linha pequena com **fonte ·
+período · fórmula**, para você saber de onde ele saiu. Quando não há dado, o cartão diz isso numa frase,
+nunca com um zero no lugar.
+
+| Número | Como é contado | Sem dado |
+|---|---|---|
+| **Leads novos** | Negócios de compra criados no período: a mesma conta de **Leads** em Números, que sempre bate com o relatório. | Conta sem nenhum negócio: "Ainda sem leads. Cadastre um cliente ou publique sua Página." (com negócios, 0 é 0) |
+| **Tempo de primeiro contato** | **Mediana** do tempo entre a criação do lead e o primeiro contato com o cliente, entre os leads do período que já tiveram contato. Primeiro contato é o que vier antes: uma atividade marcada como feita, um envio ao cliente (seleção, link do portal) ou a primeira resposta sua na conversa, sempre depois da criação do lead. Aparece como "12 min", "3 h 20 min" ou "2 dias", com "N de M leads com contato" embaixo. | Duas frases, conforme o caso: "Sem contato registrado ainda" quando nenhum lead do período teve contato; "Medida incompleta: leitura parcial dos registros" quando não há tempo medido e alguma leitura do cartão bateu no teto de registros (o aviso de período com muito movimento aparece junto), porque os contatos que faltam podem estar além do teto |
+| **Visitas marcadas** | Visitas criadas no período, fora as canceladas. | "Nenhuma visita marcada neste período" |
+| **Negócios em aberto** | Negócios de compra numa etapa em andamento, **agora** (o período não se aplica). | "Nenhum negócio em aberto" |
+| **Comissão prevista em jogo** | Soma da comissão prevista de todos os negócios em andamento (compra e captação), **se todos fecharem**: sem ponderar pela probabilidade da etapa (diferente da comissão prevista de Números). A comissão de cada negócio é a mesma da ficha: o valor informado em reais; sem ele, valor × percentual, arredondado ao centavo (meio centavo sobe) em cada negócio, e a soma é feita em centavos inteiros. Negócio aberto sem comissão não entra na soma. | "—" quando nenhum negócio aberto tem comissão |
+
+**De onde vêm**: os leads do período por origem, com uma barra proporcional, até 5 origens, da que
+trouxe mais para a que trouxe menos (empate em ordem alfabética); as demais somam em **Outras (N)**, e o
+lead sem origem aparece como **Não informada**. Sem leads: "Quando chegarem leads, mostramos por onde
+vieram." **Ver relatório completo** abre Números no relatório Resumo, no mesmo período do cartão.
+
+O tempo de primeiro contato pelo WhatsApp chega com o WhatsApp; até lá, valem atividade feita, envio e
+resposta na conversa. Em conta com muito movimento, cada fonte do período é lida até 5.000 registros
+(os mais antigos do período, que são os que contam para o primeiro contato); passando disso, o cartão
+avisa.
+
+Na ferramenta `inicio_ler` (e em `GET /inicio`), o parâmetro `dias` (7 ou 30; outro valor é recusado)
+escolhe o período, e a resposta traz `resultados`: `dias`, `periodo` (`de`, `ate`), `tem_negocios`,
+`leads_novos`, `tempo_primeiro_contato_min` (ou `null`), `leads_com_contato`, `leads_total`,
+`visitas_marcadas`, `negocios_abertos`, `comissao_em_jogo_c` (em centavos, ou `null`), `origens`
+(`canal`, `leads`), `indisponivel` e `parcial`. **`indisponivel`** é sempre um objeto: cada número
+devolvido sem medida aparece com o motivo, e com tudo medido ele vem vazio (`{}`):
+
+| Chave | Motivo | Quando |
+|---|---|---|
+| `leads_novos` | `sem_negocios_de_compra` | A conta não tem nenhum negócio de compra (o cartão mostra a frase, não o 0). |
+| `tempo_primeiro_contato_min` | `sem_lead_com_contato` | Nenhum lead do período teve contato registrado. |
+| `tempo_primeiro_contato_min` | `leitura_parcial` | Nenhum contato apareceu, mas alguma fonte passou do limite de leitura (`parcial` é `true`): os contatos podem estar além dele, então o app não afirma que ninguém teve contato. |
+| `comissao_em_jogo_c` | `sem_comissao_prevista` | Nenhum negócio em andamento tem comissão. |
+
+O campo antigo `semana` (contatos novos, visitas feitas, leads,
+atendidos e comissão prevista ponderada dos últimos 7 dias) continua na resposta, mas está
+**obsoleto**: a tela não o usa mais.
 
 ## Enviados ao cliente
 
@@ -245,10 +287,10 @@ depende do CRECI.**
 |---|---|---|---|---|
 | Ana Ribeiro | Proposta; visita sábado às 10 h; em negociação | R$ 1.450.000 | Instagram | quente |
 | Juliana Prado | Proposta (R$ 920 mil no apartamento do Sudoeste) | R$ 920.000 | Portal imobiliário | quente |
-| Carlos Menezes | Qualificado | R$ 800.000 | Minha Página | morno |
+| Carlos Menezes | Em atendimento | R$ 800.000 | Minha Página | morno |
 | Fernanda Souza | Novo (quer lote) | R$ 400.000 | Indicação | morno |
 | Roberto Lima | Em atendimento, sem resposta há 9 dias | R$ 600.000 | WhatsApp | frio |
-| Marcos Teixeira | Visitou o lote há 12 dias (nota 3) | R$ 395.000 | Placa | frio |
+| Marcos Teixeira | Visita (visitou o lote há 12 dias, nota 3) | R$ 395.000 | Placa | frio |
 
 Todos com comissão de 5%. As temperaturas não são gravadas à mão: saem da regra de sempre, a
 partir da etapa, das visitas e do último contato.
@@ -297,15 +339,23 @@ fica no valor mais perto possível dos números do guia (92, 78, 64 e 41) com da
 - Visitas feitas: **1** (Marcos).
 - Por origem: cada canal com 1 lead em andamento (Instagram, Portal imobiliário, Minha Página,
   Indicação, WhatsApp, Placa).
-- Hoje, Sua semana: 9 contatos novos (os 6 clientes e os 3 proprietários), 6 leads, 5 atendidos.
+- Hoje, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato **0 min**, com "1 de 6
+  leads com contato": a Ana, porque o link do portal dela é enviado na geração, segundos depois de o
+  lead ser criado. Os outros contatos registrados são anteriores aos leads e não contam: a resposta à
+  Ana na conversa é de 49 h antes e a visita feita do Marcos, de 12 dias antes. **2** visitas marcadas
+  (a da Ana, pendente, e a do Marcos, registrada agora); **6** negócios em aberto; comissão prevista em
+  jogo **R$ 228.250,00** (5% de cada um dos seis valores, já em centavos inteiros: 72.500 + 46.000 +
+  40.000 + 20.000 + 30.000 + 19.750); De onde vêm: 1 lead em cada um dos seis canais; `indisponivel` =
+  `{}`.
 - Funil e conversão: Contatos **6**, Contato → visita **50%**, Visita → proposta **67%**, Ganhos
   **0**; Contatos por horário soma 6.
 - O que melhorar: sem perdas, só a leitura do funil ("67% das visitas viram proposta, mas só 0% das
   propostas viram venda"), sem o botão Ver os N clientes.
 - Melhores origens: primeiro os canais com 1 visita (Instagram, Portal imobiliário e Placa), depois
   um canal com 1 lead e nenhuma visita.
-- Comissão prevista: 5% × (1,45 mi × 70% + 920 mil × 70% + 800 mil × 20% + 400 mil × 5% + 600 mil
-  × 10% + 395 mil × 50%) = **R$ 104.825**.
+- Comissão prevista: 5% × (1,45 mi × 70% + 920 mil × 70% + 800 mil × 15% + 400 mil × 5% + 600 mil
+  × 15% + 395 mil × 45%) = **R$ 103.337,50** (na tela, "R$ 103.338"). A conta antiga, com as nove
+  etapas de antes, usa a etapa Visitou para o Marcos.
 - **Negociação:** última oferta × pedido = 1.320.000 ÷ 1.450.000 = **−9%**. ZOPA de R$ 1.360.000
   (recuo) a R$ 1.390.000 (teto estimado). O vendedor já concedeu R$ 50.000, e a próxima concessão
   cabe em 40% de (1.400.000 − 1.360.000) = **R$ 16.000**.

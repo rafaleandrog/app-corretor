@@ -61,7 +61,7 @@ com o corretor.
 - **Quero visitar** cria a tarefa "Marcar visita: IM-0001 · título", sem repetir se ela já
   estiver pendente.
 - **Conversar sobre o preço** cria a tarefa "Conversar sobre o preço: IM-0001 · título" (também
-  sem repetir) e, com o momento marcado em Ajustes › Negociador, faz o Negociador entrar na
+  sem repetir) e, com o momento marcado em Ajustes › Agentes › Configurar o Negociador, faz o Negociador entrar na
   negociação daquele imóvel (ver
   [Quando o Negociador entra](negociacao.md#quando-o-negociador-entra)). O cliente vê "Recebido. O
   corretor vai falar com você sobre o preço deste imóvel".

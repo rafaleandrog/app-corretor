@@ -38,12 +38,13 @@ export function temaValido(v: unknown): TemaVisual {
 }
 
 /** Versão do texto do aviso de privacidade do rodapé: muda quando o texto muda. */
-export const VERSAO_AVISO_PRIVACIDADE = 'privacidade-v1';
+export const VERSAO_AVISO_PRIVACIDADE = 'privacidade-v2';
 /** Aviso de privacidade do rodapé da página pública, com `{nome}` no lugar do nome do corretor. */
 export const AVISO_PRIVACIDADE =
   'Os dados que você envia pelo formulário desta página (nome, telefone, e-mail e mensagem) vão só para {nome}, corretor(a) de imóveis, para responder ao seu pedido. ' +
   'Eles não são vendidos nem repassados a terceiros. Para corrigir ou apagar seus dados, fale com {nome} pelo WhatsApp ou pelo formulário. ' +
-  'Esta página não usa cookies de publicidade.';
+  'Esta página não usa cookies de publicidade. ' +
+  'Contamos visitas e cliques de forma anônima, sem guardar seu endereço IP.';
 
 /** O aviso com o nome do corretor (o título "Aviso de privacidade." vai à parte, em negrito). */
 export function avisoPrivacidade(nome: string): string {

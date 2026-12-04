@@ -16,7 +16,9 @@ import { abaDaUrl, abaNaUrl, chamarApi, chamarFetch, chip, contaDeTrabalho, seNa
 import { formatarTelefone } from '../../comum/crm';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
-import { abrirConversaDoContato } from './conversas.js';
+import './conversa-painel.js';
+import { enderecoDaConversaNaFicha } from '../enderecos.js';
+import { irParaComQuery } from '../criar.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -31,6 +33,8 @@ interface Ficha {
   /** Consentimento só declarado no formulário da página, à espera da confirmação do corretor (D-129). */
   consentimento_declarado?: Linha | null;
   abordagem: Linha | null;
+  /** Estado único do lead (#281), derivado pela API. */
+  estado?: string | null;
   classificacoes: Linha[];
 }
 
@@ -45,7 +49,7 @@ const CANAL: Record<string, string> = { whatsapp: 'WhatsApp', ligacao: 'ligaçã
 const STATUS_ATIVIDADE: Record<string, string> = { pendente: 'Pendente', feita: 'Feita', cancelada: 'Cancelada', nao_compareceu: 'Não compareceu' };
 
 /**
- * Abas da ficha no centro (P04, D-117): Resumo · Linha do tempo · Enviados · Negócios; a ficha abre na
+ * Abas da ficha no centro (P04, D-117): Resumo · Linha do tempo · Enviados · Negócios · Conversa; a ficha abre na
  * Linha do tempo (com `?sugerir=1` e sem `?secao=`, no Resumo, para a mensagem sugerida aparecer). As
  * negociações do cliente (D3, P15) ficam na aba Negócios; `?secao=negociacao` é apelido.
  */
@@ -54,6 +58,7 @@ export const ABAS_FICHA = [
   { id: 'linha', label: 'Linha do tempo' },
   { id: 'enviados', label: 'Enviados' },
   { id: 'negocios', label: 'Negócios' },
+  { id: 'conversa', label: 'Conversa' },
 ] as const;
 type AbaFicha = (typeof ABAS_FICHA)[number]['id'];
 /** A aba padrão (D-117): a Linha do tempo. */
@@ -79,6 +84,8 @@ interface EstadoFicha {
   sugestao: Sugestao | null;
   sugerindo: boolean;
   criandoTarefa: boolean;
+  /** Mensagens não lidas da conversa do cliente (contagem da aba Conversa). */
+  naoLidas: number;
   aba: AbaFicha;
   /** Editor de valores do negócio (#282, P04): o negócio aberto no editor e os três campos. */
   editando: number | null;
@@ -110,7 +117,7 @@ export class FichaContato {
     const avisar = () => this.ouvintes.forEach((f) => f());
     const inicial: EstadoFicha = {
       ficha: null, envios: [], etapas: [], falha: null, ia: { resumo: false, mensagem: false }, iaSondada: false,
-      resumo: null, resumindo: false, sugestao: null, sugerindo: false, criandoTarefa: false,
+      resumo: null, resumindo: false, sugestao: null, sugerindo: false, criandoTarefa: false, naoLidas: 0,
       editando: null, rascunho: null, salvandoValores: false, erroValores: null,
       // Chegada por `?sugerir=1` (Fazer agora de Hoje) sem `?secao=`: abre no Resumo, onde fica o cartão
       // Próximo passo com a mensagem sugerida. Fora disso vale a aba do endereço ou a padrão (D-117).
@@ -166,7 +173,7 @@ export class FichaContato {
 
   /** As abas com a contagem (Enviados N · Negócios N), como a referência P04. */
   private abasComContagem() {
-    const n = { enviados: this.s.envios.length, negocios: this.s.ficha?.negocios.length ?? 0 } as Record<string, number>;
+    const n = { enviados: this.s.envios.length, negocios: this.s.ficha?.negocios.length ?? 0, conversa: this.s.naoLidas } as Record<string, number>;
     return ABAS_FICHA.map((a) => ({ id: a.id, label: n[a.id] ? `${a.label} ${n[a.id]}` : a.label }));
   }
 
@@ -206,9 +213,10 @@ export class FichaContato {
     ).then((r) => this.depois(r));
   }
 
-  /** Abrir conversa (P02 do contato): a conversa dele abre, criada se não existir. */
+  /** Conversa do cliente: abre a aba Conversa da ficha (abrir não cria a conversa; ela nasce em "Iniciar conversa"). */
   private abrirConversa() {
-    void abrirConversaDoContato(this.contatoId);
+    if (!filtrosDaUrl().has('visao') && filtrosDaUrl().get('item') === String(this.contatoId)) this.escolherAba('conversa');
+    else irParaComQuery(enderecoDaConversaNaFicha(this.contatoId));
   }
 
   /** Criar tarefa (P03): a abordagem do playbook vira tarefa no prazo dele; sem abordagem, o formulário de agendar. */
@@ -225,11 +233,13 @@ export class FichaContato {
       filtrosNaUrl(filtrosDaUrl(), {}, ['sugerir']);
     }
     try {
-      const [ficha, etapas, envios] = await this.vida.esperar(Promise.all([
+      const [ficha, etapas, envios, conversa] = await this.vida.esperar(Promise.all([
         chamarApi(`/contatos/${this.contatoId}`),
         lerPreparandoFunil('/funil/etapas'),
         // O histórico de envios é complementar: se falhar, a ficha abre sem ele.
         chamarApi(`/envios?contato_id=${this.contatoId}`).catch(() => ({ dados: [] })),
+        // Idem a contagem da aba Conversa (este GET não grava nada): sem ela a aba abre sem número.
+        chamarApi(`/conversas?contato_id=${this.contatoId}`).catch(() => null),
       ]));
       this.s.ficha = ficha;
       // Contato em foco: o Assistente aberto nesta ficha e a Nova visita do Criar já vêm com ele.
@@ -237,6 +247,7 @@ export class FichaContato {
       if (this.ativa) lembrarContato({ id: ficha.contato.id, nome: ficha.contato.nome });
       this.s.etapas = etapas.etapas;
       this.s.envios = envios.dados;
+      this.s.naoLidas = Number(conversa?.conversa?.nao_lidas ?? 0);
       // Idem para a sugestão do `?sugerir=1`: ficha que o corretor já deixou não gasta IA nem alerta sobre outra.
       if (sugerirAgora && ficha.abordagem && this.ativa) void this.sugerir();
     } catch (e) {
@@ -739,8 +750,8 @@ export class FichaContato {
   }
 
   /**
-   * Cabeçalho da ficha (P04): avatar, nome, telefone, e-mail e papel; chips de temperatura, etapa e
-   * origem; Conversa (o WhatsApp do contato) e Resumir. Ligar, E-mail e o menu Mais ficam ao lado.
+   * Cabeçalho da ficha (P04): avatar, nome, telefone, e-mail e papel; chips de temperatura, estado do
+   * lead (#281; a etapa vai no `title`) e origem; Conversa (o WhatsApp do contato) e Resumir. Ligar, E-mail e o menu Mais ficam ao lado.
    */
   renderCabecalho() {
     const c = this.s.ficha!.contato;
@@ -757,7 +768,7 @@ export class FichaContato {
         </urbi-linha>
         <urbi-linha quebrar>
           ${chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura), c.temperatura_motivo)}
-          ${chip('etapa', this.etapaAtual())}
+          ${this.s.ficha!.estado ? chip('estado', this.s.ficha!.estado, this.etapaAtual() ? `Etapa: ${this.etapaAtual()!.nome}` : null) : chip('etapa', this.etapaAtual())}
           ${chip('origem', c.origem_canal)}
         </urbi-linha>
         <urbi-prosa papel="secundario">${this.linhaDoTopo()}</urbi-prosa>
@@ -970,6 +981,21 @@ export class FichaContato {
     // Falha ao recarregar depois de uma ação mantém a ficha que já estava na tela.
     const aviso = falha ? estadoTela('erro', { mensagem: 'Não foi possível atualizar a ficha.', aoTentar: () => void this.carregar() }) : '';
     const aba = this.s.aba;
+    // Aba Conversa: a cadeia de altura vai do hospedeiro da coluna ao compositor, todos com `[expandir]`
+    // (o host `pc-ficha-contato-foco` pelo `preenche`, este stack, o `urbi-abas`, que se auto-declara, e
+    // o `pc-conversa-painel`, slotado direto na aba), para o compositor ficar no rodapé da coluna e só as
+    // mensagens rolarem (no computador; no mobile, ≤900px, o `[expandir]` volta à altura natural, o compositor
+    // não fica fixo e quem rola é um ancestral: ui.md, "Política mobile do fill"). Nas outras abas, nenhum nível preenche: altura natural e a coluna rola.
+    if (aba === 'conversa') {
+      const c = this.s.ficha!.contato;
+      return html`<urbi-stack expandir>
+        ${aviso}
+        ${this.renderCabecalho()}
+        <urbi-abas formato-desktop="abas" .abas=${this.abasComContagem()} ativa=${aba} @urbi:aba-selecionar=${(e: CustomEvent) => this.escolherAba(e.detail?.id)}>
+          <pc-conversa-painel slot="conversa" .contatoId=${c.id} .nome=${c.nome} @conversa-lida=${() => this.conversaLida()}></pc-conversa-painel>
+        </urbi-abas>
+      </urbi-stack>`;
+    }
     return html`<urbi-stack>
       ${aviso}
       ${this.renderCabecalho()}
@@ -979,8 +1005,22 @@ export class FichaContato {
     </urbi-stack>`;
   }
 
-  /** O conteúdo de D-92 distribuído nas abas; só a aba aberta é montada. */
-  private conteudoDaAba(aba: AbaFicha) {
+  /** O centro preenche a coluna (aba Conversa com a ficha carregada): o host do centro declara `[expandir]`. */
+  get preenche(): boolean {
+    return !!this.s.ficha && this.s.aba === 'conversa';
+  }
+
+  /**
+   * O servidor confirmou que a conversa foi marcada como lida (`PATCH .../lida` bem-sucedido, o painel
+   * sobe `conversa-lida`): a aba perde a contagem sem recarregar a ficha. Se a marcação falhar, o evento
+   * não sai e o número fica.
+   */
+  private conversaLida() {
+    if (this.s.naoLidas) this.s.naoLidas = 0;
+  }
+
+  /** O conteúdo de D-92 distribuído nas abas; só a aba aberta é montada (a Conversa, em `renderCentro`). */
+  private conteudoDaAba(aba: Exclude<AbaFicha, 'conversa'>) {
     const c = this.s.ficha!.contato;
     switch (aba) {
       case 'resumo':
@@ -1114,6 +1154,15 @@ export class PcFichaContatoFoco extends ColunaDaFicha {
   disconnectedCallback() {
     super.disconnectedCallback();
     soltarEdicao(this);
+  }
+
+  // Aba Conversa: o host, slotado direto no `urbi-hospedeiro expandir` da coluna, declara `papel-fill` e
+  // `[expandir]` (ui.md § Papéis de UI e política única de slot): o hospedeiro lhe dá a estrutura de coluna
+  // e a altura toda. Nas outras abas, nenhum dos dois: altura natural, como sempre.
+  willUpdate() {
+    const preenche = this.ficha?.preenche ?? false;
+    this.toggleAttribute('papel-fill', preenche);
+    this.toggleAttribute('expandir', preenche);
   }
 
   render() {
