@@ -168,6 +168,10 @@ crmRotas.get(
     if (desde) filtros['criado_em[gte]'] = desde;
     const retorno = instanteDaUrl(req.query['proximo_passo_em[lt]']);
     if (retorno) filtros['proximo_passo_em[lt]'] = retorno;
+    // "Esfriou desde" (M8, #297): só quem teve a temperatura mudada a partir do instante. Com
+    // `temperatura=frio`, responde "quem esfriou desde X" ao agente pelo MCP. Inválido, ignorado.
+    const temperaturaDesde = instanteDaUrl(req.query.temperatura_desde);
+    if (temperaturaDesde) filtros['temperatura_em[gte]'] = temperaturaDesde;
     // Origem é do contato pela referência: os ids das origens daquele canal na conta.
     const canal = typeof req.query.origem === 'string' ? req.query.origem : '';
     if ((CANAIS as readonly string[]).includes(canal)) {
