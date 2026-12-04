@@ -104,7 +104,8 @@ test('playbook semeado aponta a próxima abordagem; fazer agora e pular reinicia
     assert.equal(inicio.total, 0);
     // Ajuste do playbook pela conta.
     const pb = (await chamar('GET', '/funil/playbook')).corpo;
-    assert.ok(pb.abordagens.length >= 30);
+    // #281: 3 temperaturas × (4 etapas em andamento de compra + 5 de venda e captação); eram 36 com as 7 de compra.
+    assert.equal(pb.abordagens.length, 27);
     const alvo = pb.abordagens[0];
     assert.equal((await chamar('PUT', `/funil/playbook/${alvo.id}`, { abordagem: '', canal_sugerido: 'pombo', prazo_horas: 0 })).status, 422);
     assert.equal((await chamar('PUT', `/funil/playbook/${alvo.id}`, { abordagem: 'Ligar já', canal_sugerido: 'ligacao', prazo_horas: 2 })).corpo.prazo_horas, 2);
@@ -137,7 +138,7 @@ test('quadro por etapa com temperatura e alerta; filtros de temperatura e parado
     const c = (await chamar('POST', '/contatos', { nome: 'Caio', telefone: '61911110006' })).corpo;
     await chamar('POST', '/negocios', { contato_id: c.id, titulo: 'Apto Asa Sul' });
     const q = (await chamar('GET', '/funil/quadro?pipeline=compra')).corpo;
-    assert.equal(q.etapas.length, 9);
+    assert.equal(q.etapas.length, 6); // #281: compra enxuto, 4 em andamento + Ganho + Perdido (eram 9)
     assert.equal(q.negocios.length, 1);
     assert.equal(q.negocios[0].etapa_id, q.etapas[0].id);
     assert.equal(q.negocios[0].temperatura, 'morno');
