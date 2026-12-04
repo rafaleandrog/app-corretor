@@ -167,7 +167,7 @@ export const ARTIGOS: ArtigoAjuda[] = [
   "slug": "atendente-do-site",
   "titulo": "Atendente do site",
   "secao": "Limites",
-  "texto": "- **Por dia:** o Atendente responde até **50** perguntas por dia na sua conta (você muda de 1 a 300 em\n  **Limite por dia**). Chegou no limite, o visitante lê que as respostas automáticas acabaram por hoje e\n  pode deixar o contato. O dia conta no horário\n  de Brasília. A conta é aproximada: duas perguntas no mesmo instante podem passar uma do limite.\n- **Por conversa:** até **8 respostas**; depois, \"Para continuar, deixe seu contato ou fale no\n  WhatsApp.\".\n- **Por visitante:** até 10 perguntas por minuto; acima disso, \"Muitas perguntas seguidas. Espere um\n  minuto.\".\n- **Tempo:** se a IA não responder em 20 segundos, ou falhar, o visitante lê \"Não consegui responder\n  agora. Tente de novo em instantes ou deixe seu contato.\" e essa pergunta não conta no limite."
+  "texto": "- **Por dia:** o Atendente responde até **50** perguntas por dia na sua conta (você muda de 1 a 300 em\n  **Limite por dia**). Chegou no limite, o visitante lê que as respostas automáticas acabaram por hoje e\n  pode deixar o contato. O dia conta no horário\n  de Brasília. Perguntas que chegam ao mesmo tempo não passam do limite: a vaga é reservada antes de\n  a IA responder e volta se a IA não responder. A conta ainda é aproximada em dois casos: com mais de um\n  servidor do app no ar cada um conta por si (eles só se acertam pelo uso que o app publica na Página\n  depois de gravar a conversa), e um reinício zera a contagem em memória, que volta pelo uso publicado.\n- **Por conversa:** até **8 respostas** (também reservadas antes da IA responder, com as mesmas\n  ressalvas de servidores e reinício); depois, \"Para continuar, deixe seu contato ou fale no\n  WhatsApp.\".\n- **Por visitante:** até 10 perguntas por minuto; acima disso, \"Muitas perguntas seguidas. Espere um\n  minuto.\".\n- **Tempo:** se a IA não responder em 20 segundos, ou falhar, o visitante lê \"Não consegui responder\n  agora. Tente de novo em instantes ou deixe seu contato.\" e essa pergunta não conta no limite."
  },
  {
   "slug": "atendente-do-site",
@@ -185,7 +185,7 @@ export const ARTIGOS: ArtigoAjuda[] = [
   "slug": "atendente-do-site",
   "titulo": "Atendente do site",
   "secao": "Quem deixa o contato",
-  "texto": "O pedido entra como o do formulário da Página: o cliente novo nasce com a origem **Página**, campanha\n**Atendente do site**, um negócio na primeira etapa do funil, a linha do tempo \"Veio pelo Atendente do\nsite: {última pergunta}\" e a tarefa de responder (com a regra \"Lead novo\" ligada). As respostas daquela\nconversa passam a ser do cliente. Se o telefone já é de um cliente seu, nada no cadastro dele muda (como\nno formulário) e a conversa fica só citada no pedido."
+  "texto": "O pedido entra como o do formulário da Página: o cliente novo nasce com a origem **Página**, campanha\n**Atendente do site**, um negócio na primeira etapa do funil, a linha do tempo \"Veio pelo Atendente do\nsite: {última pergunta}\" e a tarefa de responder (com a regra \"Lead novo\" ligada). As respostas daquela\nconversa passam a ser do cliente, as que já existiam e as que vierem depois. Se o telefone já é de um cliente seu, nada no cadastro dele muda (como\nno formulário) e a conversa fica só citada no pedido."
  },
  {
   "slug": "atendente-do-site",

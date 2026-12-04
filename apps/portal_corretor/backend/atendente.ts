@@ -34,8 +34,12 @@ import { contaDoRequest, paginaDaConta, paginaPublicada, sincronizarTudo } from 
 // - As fontes vêm só da vitrine pública da conta (D-55): o handler de `wh` não lê tabela segregada, e por
 //   isso nada do Negociador (recuo, alvo, BATNA), de clientes, propostas ou notas chega aqui.
 // - A conversa se grava pelo evento `atendente_respondeu` e o listener (`aoAtendenteResponder`), na conta.
-// - O teto do dia é aproximado: contador em memória por conta e dia, e o uso publicado pelo listener na
-//   própria linha da página (`atendente_uso`). Duas perguntas no mesmo instante podem passar uma do limite.
+// - O teto do dia e o limite da conversa reservam a vaga ANTES de chamar a IA (a conferência e a reserva
+//   não têm `await` no meio) e devolvem a vaga se a pergunta não virar resposta da IA. Dentro de um
+//   processo, perguntas simultâneas nunca passam do limite. O contador é em memória por conta e dia, mais o
+//   uso publicado pelo listener na linha da página (`atendente_uso`): vários processos (cada um com o seu
+//   contador, que só se alinha pelo uso publicado, depois do listener) e reinício (zera a memória) ainda
+//   podem passar um pouco do limite.
 
 type Linha = Record<string, any>;
 type IA = NonNullable<Request['ia']>;
@@ -186,6 +190,8 @@ export async function atenderVisitante(req: Request, conta: number, p: PerguntaV
   const nome = String(pagina.dados?.nome ?? '').trim() || 'o corretor';
 
   // Teto do dia: o maior entre a memória deste processo e o uso que o listener publicou na vitrine.
+  // A conferência do teto e da conversa e a reserva das vagas são síncronas (sem `await` entre elas), para
+  // que perguntas simultâneas não leiam o mesmo uso; a vaga volta se não houver resposta da IA.
   const dia = diaDoAtendente();
   const chaveDia = `${conta}:${dia}`;
   const limite = Number.isInteger(at.limite_dia) && at.limite_dia > 0 ? (at.limite_dia as number) : 50;
@@ -198,28 +204,53 @@ export async function atenderVisitante(req: Request, conta: number, p: PerguntaV
   const falas = Array.isArray(p.historico) ? p.historico.length : 0;
   if (naConversa >= RESPOSTAS_POR_CONVERSA || falas >= FALAS_POR_CONVERSA) return respostaPronta(FRASES.fimDaConversa, { restantes_conversa: 0 });
 
-  const imoveis = await imoveisDaVitrine(dados, conta);
-  const codigo = typeof p.imovel_codigo === 'string' ? p.imovel_codigo.trim().slice(0, 30) : '';
-  const daFicha = codigo && imoveis.some((i) => i.codigo === codigo) ? codigo : null;
-  const desfecho = await responder(
-    req.ia,
-    {
-      fontes: montarFontes(pagina.dados, imoveis, perguntasGravadas(at.perguntas)),
-      pergunta: mensagem,
-      historico: historicoLimpo(p.historico),
-      imovel: daFicha,
-      nome,
-      codigos: imoveis.map((i) => String(i.codigo)),
-    },
-    relogioMs,
-  );
-  if (desfecho.tipo === 'indisponivel') return respostaPronta(FRASES.iaIndisponivel(nome));
-  if (desfecho.tipo === 'falhou') return respostaPronta(FRASES.falhou);
-
-  usoDoDia.set(chaveDia, Math.max(usados, usoDoDia.get(chaveDia) ?? 0) + 1);
+  usoDoDia.set(chaveDia, usados + 1);
   respostasDaConversa.set(chaveConversa, naConversa + 1);
   podar(usoDoDia);
   podar(respostasDaConversa);
+  let respondida = false;
+  try {
+    const imoveis = await imoveisDaVitrine(dados, conta);
+    const codigo = typeof p.imovel_codigo === 'string' ? p.imovel_codigo.trim().slice(0, 30) : '';
+    const daFicha = codigo && imoveis.some((i) => i.codigo === codigo) ? codigo : null;
+    const desfecho = await responder(
+      req.ia,
+      {
+        fontes: montarFontes(pagina.dados, imoveis, perguntasGravadas(at.perguntas)),
+        pergunta: mensagem,
+        historico: historicoLimpo(p.historico),
+        imovel: daFicha,
+        nome,
+        codigos: imoveis.map((i) => String(i.codigo)),
+      },
+      relogioMs,
+    );
+    if (desfecho.tipo === 'indisponivel') return respostaPronta(FRASES.iaIndisponivel(nome));
+    if (desfecho.tipo === 'falhou') return respostaPronta(FRASES.falhou);
+    respondida = true;
+    return await montarAtendimento(req, conversa, mensagem, imoveis, desfecho, naConversa + 1);
+  } finally {
+    if (!respondida) {
+      devolverVaga(usoDoDia, chaveDia);
+      devolverVaga(respostasDaConversa, chaveConversa);
+    }
+  }
+}
+
+/** Devolve uma vaga reservada (a pergunta não resultou em resposta da IA). */
+function devolverVaga(m: Map<string, number>, chave: string) {
+  const n = m.get(chave);
+  if (n !== undefined) m.set(chave, Math.max(0, n - 1));
+}
+
+async function montarAtendimento(
+  req: Request,
+  conversa: string,
+  mensagem: string,
+  imoveis: Linha[],
+  desfecho: Extract<Desfecho, { tipo: 'respondeu' }>,
+  nesta: number,
+): Promise<Atendimento> {
   const c = desfecho.conferida;
   return {
     status: 200,
@@ -228,7 +259,7 @@ export async function atenderVisitante(req: Request, conta: number, p: PerguntaV
       resposta: c.resposta,
       imoveis: await cartoesCitados(req, imoveis, c.imoveis_citados),
       sugerir_contato: c.sugerir_contato,
-      restantes_conversa: Math.max(0, RESPOSTAS_POR_CONVERSA - (naConversa + 1)),
+      restantes_conversa: Math.max(0, RESPOSTAS_POR_CONVERSA - nesta),
     },
     evento: {
       conversa,
@@ -269,6 +300,11 @@ export async function aoAtendenteResponder(evento: EventoConta, ctx: ContextoLis
   try {
     await ctx.dados.comConta(conta, async (trx) => {
       if ((await trx.varrerTudo('atendente_mensagens', { filtros: { conta_id: conta, evento_id: eventoId }, maximo: 1 })).length) return;
+      // Conversa que já virou cliente (lead pelo painel): a resposta nova nasce ligada ao mesmo contato das
+      // anteriores. Só lê as mensagens da conversa; nenhum cadastro muda (D-129: o contato que já existia
+      // nunca ganha a conversa, e esse caminho do lead não liga mensagem alguma, então não há o que herdar).
+      const anteriores = await trx.varrerTudo('atendente_mensagens', { filtros: { conta_id: conta, conversa: p.conversa }, ordenar: 'id', ordem: 'asc', maximo: 200 });
+      const contato_id = anteriores.find((m) => m.contato_id)?.contato_id ?? null;
       await trx.criar('atendente_mensagens', {
         conversa: p.conversa,
         pergunta: texto(p.pergunta, 500) || '(sem texto)',
@@ -279,6 +315,7 @@ export async function aoAtendenteResponder(evento: EventoConta, ctx: ContextoLis
         tokens_saida: Number.isInteger(p.tokens_saida) ? p.tokens_saida : 0,
         evento_id: eventoId,
         ocorrido_em,
+        ...(contato_id ? { contato_id } : {}),
       });
     });
   } catch (e) {
@@ -289,8 +326,10 @@ export async function aoAtendenteResponder(evento: EventoConta, ctx: ContextoLis
     await ctx.dados.comConta(conta, async (trx) => {
       const pagina = (await trx.varrerTudo('vitrine_publica', { filtros: { tipo: 'pagina', conta }, maximo: 5 }))[0];
       if (!pagina) return;
-      const respostas = await respostasHojeAtendente(trx, conta);
-      await trx.atualizar('vitrine_publica', pagina.id, { dados: { ...(pagina.dados as Linha), atendente_uso: { dia: diaDoAtendente(), respostas } } });
+      // Um só instante para a contagem e para o rótulo: perto da meia-noite, o número de um dia não leva o outro.
+      const agora = new Date();
+      const respostas = await respostasHojeAtendente(trx, conta, agora);
+      await trx.atualizar('vitrine_publica', pagina.id, { dados: { ...(pagina.dados as Linha), atendente_uso: { dia: diaDoAtendente(agora), respostas } } });
     });
   } catch (e) {
     console.warn(`[portal_corretor] atendente: uso do dia não publicado (conta ${conta}): ${(e as Error).message}`);
