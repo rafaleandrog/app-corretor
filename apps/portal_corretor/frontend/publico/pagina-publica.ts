@@ -23,6 +23,8 @@ interface PaginaPublica {
   foto_url?: string | null;
   blocos: Bloco[];
   url_formulario: string | null;
+  /** Medição (#292): para onde vão a visita e o toque no WhatsApp; ausente na prévia e em página antiga. */
+  url_sinal?: string | null;
 }
 interface Cartao {
   codigo: string;
@@ -240,6 +242,7 @@ export class PcPaginaPublica extends LitElement {
       if (/^#[0-9a-fA-F]{6}$/.test(this.pagina!.cor)) this.style.setProperty('--acento', this.pagina!.cor);
       this.aplicarTema();
       this.estado = 'pronto';
+      this.contarVisita();
     } catch (e) {
       this.estado = (e as { status?: number; codigo?: string }).status === 404 || (e as { codigo?: string }).codigo === 'NAO_ENCONTRADO' ? 'nao_encontrada' : 'falha';
     }
@@ -369,11 +372,48 @@ export class PcPaginaPublica extends LitElement {
   /**
    * O único caminho de todo link de WhatsApp da página (capa, cartões, cartão do corretor e botão fixo).
    * Hoje só deixa o link abrir (o próprio `<a target="_blank" rel="noopener">`, que funciona também nos
-   * navegadores de dentro dos apps, onde `window.open` costuma ser barrado); a #292 acrescenta a contagem aqui.
+   * navegadores de dentro dos apps, onde `window.open` costuma ser barrado) e conta o toque (#292).
    * Na prévia, nada sai da tela (`segurarLinks`).
    */
   private abrirWhatsapp(_origem: 'capa' | 'cartao' | 'cartao_corretor' | 'fixo') {
-    // A contagem do clique (#292) entra aqui.
+    // Dois toques no mesmo segundo (o duplo toque) contam um.
+    const agora = Date.now();
+    if (agora - this.ultimoZap < 1000) return;
+    this.ultimoZap = agora;
+    this.sinal('whatsapp');
+  }
+
+  private ultimoZap = 0;
+
+  /**
+   * Medição da página (#292): manda só o tipo ao endereço de entrada da conta, sem esperar a resposta e
+   * sem nada do visitante. Sem `url_sinal` (prévia, página publicada antes da medição) não faz nada.
+   */
+  private sinal(tipo: 'visita' | 'whatsapp') {
+    const url = this.previa ? null : this.pagina?.url_sinal;
+    if (!url) return;
+    try {
+      void fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo }), keepalive: true }).catch(() => {});
+    } catch {
+      /* a medição nunca atrapalha a página */
+    }
+  }
+
+  /**
+   * Uma visita por página por aba por dia: a chave fica no `sessionStorage` (sem ele, uma por
+   * carregamento). Navegador automatizado (`navigator.webdriver`) não conta.
+   */
+  private contarVisita() {
+    if (this.previa || !this.pagina?.url_sinal) return;
+    if ((navigator as Navigator & { webdriver?: boolean }).webdriver === true) return;
+    const chave = `pc-visita:${this.pagina.endereco}:${new Date().toLocaleDateString('sv-SE')}`;
+    try {
+      if (window.sessionStorage.getItem(chave)) return;
+      window.sessionStorage.setItem(chave, '1');
+    } catch {
+      /* sem armazenamento: conta este carregamento */
+    }
+    this.sinal('visita');
   }
 
   /**

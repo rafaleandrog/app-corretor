@@ -9,6 +9,7 @@ import { comissaoValorC, limiteParado, temperaturaVisivel } from '../comum/crm';
 import { etapasPorId, funilPrecisaPreparo, playbookDaConta, prepararFunil, proximaAbordagem, reclassificar } from './inteligencia';
 import { numerosDaSemana } from './numeros';
 import { contaDoRequest, paginaDaConta } from './vitrine';
+import { numerosPagina } from './pagina';
 import { dicaDoAssistente, primeirosPassos } from '../comum/hoje';
 import { validarAcao } from '../comum/assistente';
 import { encerrada } from './negociacao';
@@ -502,7 +503,15 @@ async function estadoDaConta(req: Request) {
       pagina: !!pagina?.publicada_em,
     }),
     sem_creci: !eu?.creci && !perfil?.creci_juridico,
+    pagina,
   };
+}
+
+/** A Página nos últimos 30 dias (#292), para o Hoje; `null` com a página fora do ar. */
+async function paginaNoHoje(req: Request, pagina: Linha | null) {
+  if (!pagina?.publicada_em) return null;
+  const n = await numerosPagina(req.dados!, contaDoRequest(req), pagina);
+  return { visitas: n.visitas_30d, cliques_whatsapp: n.cliques_whatsapp_30d, contatos: n.contatos_30d };
 }
 
 funilRotas.get(
@@ -513,6 +522,8 @@ funilRotas.get(
     const [fila, conta, precisa, agenda_hoje, preparar] = await Promise.all([filaDoDia(dados, fuso), estadoDaConta(req), passagens(dados), agendaDeHoje(dados, fuso), funilPrecisaPreparo(dados)]);
     // A faixa da semana é complementar: se o cálculo falhar, a fila do dia continua de pé.
     const semana = await numerosDaSemana(dados).catch(() => null);
+    // Os números da Página também são complementares (#292).
+    const pagina_30d = await paginaNoHoje(req, conta.pagina).catch(() => null);
     // A demonstração só se oferece em conta de teste ainda sem nenhum contato.
     const demo_disponivel = !!conta.perfil?.demo && !(await dados.listar('contatos', { por_pagina: 1 })).total;
     res.json({
@@ -523,6 +534,7 @@ funilRotas.get(
       primeiros_passos: conta.primeiros_passos,
       sem_creci: conta.sem_creci,
       semana,
+      pagina_30d,
       demo_disponivel,
       // Sem playbook a fila não traz abordagem vencida; o GET não grava, então a tela pede `POST /funil/preparar`.
       preparar,

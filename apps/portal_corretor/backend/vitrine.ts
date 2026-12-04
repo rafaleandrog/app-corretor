@@ -132,6 +132,8 @@ export async function conteudoPagina(req: Request, pagina: Linha) {
     // Lida pelos links rastreados na hora do clique: republicar a página troca o endereço de entrada
     // e os links enviados antes passam a contar no novo.
     url_clique: pagina.url_clique ?? null,
+    // Medição (#292): a página pública manda aqui a visita e o toque no WhatsApp, só com o tipo.
+    url_sinal: pagina.url_sinal ?? null,
   };
 }
 

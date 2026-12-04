@@ -432,7 +432,7 @@ test('manifesto: as três rotas são auxiliares de tela, nenhuma vira ferramenta
   const minhas = Object.values(bloco).filter((d) => d.rota.split(' ')[1].startsWith('/agentes'));
   assert.deepEqual(minhas.map((d) => d.rota).sort(), ['GET /agentes', 'GET /agentes/:modelo/historico', 'PATCH /agentes/:modelo']);
   assert.ok(minhas.every((d) => d.classe === 'auxiliar_de_tela'));
-  assert.equal(manifesto.versao, '0.1.71');
+  assert.equal(manifesto.versao, '0.1.72');
 });
 
 // ------------------------------------------------------------------------------------------------

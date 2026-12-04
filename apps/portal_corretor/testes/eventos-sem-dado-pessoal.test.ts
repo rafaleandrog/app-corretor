@@ -375,11 +375,11 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   const fala = (p: (typeof PESSOAS)[number]) => `Sou ${p.nome}, ${p.telefone}, ${p.email}`;
 
   // Webhook → listener, como a plataforma entrega: o handler publica e o listener recebe o mesmo payload.
-  const webhook = async (nome: keyof typeof webhooks, contexto: Record<string, unknown>, corpo: unknown, ip: string) => {
+  const webhook = async (nome: keyof typeof webhooks, contexto: Record<string, unknown>, corpo: unknown, ip: string, headers: Record<string, string> = {}) => {
     const r: any = { status: 200 };
     r.res = { status: (s: number) => ((r.status = s), r.res), json: (c: unknown) => ((r.corpo = c), r.res) };
     const antes = bus.emitidos.length;
-    const req: any = { body: corpo, headers: {}, ip, wh: { webhook: nome, modo: 'recorrente', ingresso_id: 1, contexto, contador_usos: 0, criado_por: 1 }, eventos: bus };
+    const req: any = { body: corpo, headers, ip, wh: { webhook: nome, modo: 'recorrente', ingresso_id: 1, contexto, contador_usos: 0, criado_por: 1 }, eventos: bus };
     await webhooks[nome](req, r.res);
     assert.equal(r.status, 200, `${nome}: ${JSON.stringify(r.corpo)}`);
     for (const e of bus.emitidos.slice(antes)) {
@@ -548,6 +548,10 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   // Página do corretor: contato pelo formulário e clique no link.
   await webhook('formulario_lead', { conta_id: 100 }, { nome: her.nome, telefone: her.telefone, email: her.email, mensagem: fala(her), imovel_codigo: 'IM-9901', consentimento: true }, '10.9.0.5');
   await webhook('clique_link', { conta_id: 100 }, { codigo: 'abc123' }, '10.9.0.6');
+  // Medição da página (#292): visita e toque no WhatsApp, só com o tipo.
+  const navegador = { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36' };
+  await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'visita' }, '10.9.0.8', navegador);
+  await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'whatsapp' }, '10.9.0.8', navegador);
 
   // Nenhuma recusa: todo payload com exatamente as chaves do manifesto.
   assert.deepEqual(bus.recusas, []);

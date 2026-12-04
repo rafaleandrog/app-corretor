@@ -1679,8 +1679,46 @@
         "url_clique": {
           "tipo": "texto",
           "limite": 300
+        },
+        "ingresso_sinal_id": {
+          "tipo": "inteiro"
+        },
+        "url_sinal": {
+          "tipo": "texto",
+          "limite": 300
         }
       }
+    },
+    "sinais_pagina": {
+      "segregada_por_conta": true,
+      "acesso_externo": "restrito",
+      "id_legivel": "{tipo}",
+      "colunas": {
+        "tipo": {
+          "tipo": "texto",
+          "limite": 10,
+          "obrigatorio": true,
+          "opcoes": [
+            "visita",
+            "whatsapp"
+          ]
+        },
+        "ocorrido_em": {
+          "tipo": "datahora",
+          "obrigatorio": true
+        },
+        "evento_id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "unico": true
+        }
+      },
+      "indices": [
+        [
+          "tipo",
+          "ocorrido_em"
+        ]
+      ]
     },
     "vitrine_publica": {
       "segregada_por_conta": false,

@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.71",
+  "versao": "0.1.72",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.1",
@@ -200,6 +200,17 @@
           "tipo": "string",
           "obrigatorio": true,
           "exemplo": "aB3dE9xYz1"
+        }
+      }
+    },
+    "sinal_pagina": {
+      "modo": "recorrente",
+      "descricao": "Visita e clique no WhatsApp da página do corretor, sem dado do visitante (um endereço por conta)",
+      "campos": {
+        "tipo": {
+          "tipo": "string",
+          "obrigatorio": true,
+          "exemplo": "visita"
         }
       }
     },
@@ -770,6 +781,16 @@
         "pagina_id"
       ],
       "conteudo": "Página publicada",
+      "api": "pagina",
+      "rota": "pagina",
+      "segregado_por_conta": true
+    },
+    "pagina_sinal": {
+      "descricao": "Alguém visitou a página do corretor ou tocou no WhatsApp dela (sem dado do visitante).",
+      "campos": [
+        "tipo"
+      ],
+      "conteudo": "Movimento na sua página",
       "api": "pagina",
       "rota": "pagina",
       "segregado_por_conta": true
@@ -2032,7 +2053,7 @@
     },
     "pagina_ler": {
       "rota": "GET /pagina",
-      "descricao": "Mostra a página pública do corretor como está salva, com o tema visual escolhido (tema_visual) e a lista dos quatro temas prontos (temas); sem página gravada, devolve a sugestão inicial (com salva: false). É a visão que alimenta o editor. Só leitura.",
+      "descricao": "Mostra a página pública do corretor como está salva, com o tema visual escolhido (tema_visual) e a lista dos quatro temas prontos (temas); sem página gravada, devolve a sugestão inicial (com salva: false). Traz também os números dos últimos 30 dias (numeros): visitas à página e cliques no WhatsApp (contagem aproximada e anônima; null enquanto a medição não foi ligada pela publicação), contatos pelo formulário e medindo_desde. É a visão que alimenta o editor. Só leitura.",
       "campos": {}
     },
     "envios_listar": {

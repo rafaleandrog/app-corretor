@@ -282,6 +282,9 @@ rastreados.
 **Para quem desenvolve:** `GET /inicio` devolve `fila` (cada item com `tipo`, `contato_id` — nulo na
 peça e na autorização —, `negociacao_id`, `peca_id` ou `imovel_id` conforme o tipo), `passagens` (com
 `conversa_id` quando o Negociador atende a conversa) e `dica` (`texto` e `acao` já conferida pelo
-`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo). Assumir é `POST
+`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo) e `pagina_30d` (`visitas`,
+`cliques_whatsapp` e `contatos` da Página nos últimos 30 dias, os mesmos da tela Página; `null` com a
+página fora do ar; visitas e cliques `null` enquanto a medição não foi ligada — ver
+[Medição](minha-pagina.md#medição)). A linha que mostra a Página no Hoje entra com os números do Hoje. Assumir é `POST
 /negociacoes/:id/assumir` e, com conversa, `POST /conversas/:id/assumir`; "Agora não" é `POST
 /abordagens/:contato/adiar`.

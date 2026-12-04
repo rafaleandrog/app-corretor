@@ -265,6 +265,15 @@ const VALOR_MAXIMO_C = CENTAVOS_MAXIMO;
 /** Começo do recado ao corretor quando a oferta do portal é implausível (#194). */
 const AVISO_OFERTA_IMPLAUSIVEL = 'Pelo portal, o cliente';
 
+/** O que a página pública mede (#292). */
+const TIPOS_SINAL = ['visita', 'whatsapp'];
+/** User-Agent de robô, prévia de link ou ferramenta de linha de comando: não conta (vazio também não). */
+const ROBO = /bot|crawl|spider|slurp|preview|headless|facebookexternalhit|whatsapp|telegram|curl|wget|python/i;
+export function ehRobo(userAgent: unknown): boolean {
+  const ua = Array.isArray(userAgent) ? userAgent.join(' ') : typeof userAgent === 'string' ? userAgent : '';
+  return !ua.trim() || ROBO.test(ua);
+}
+
 const contaDoIngresso = (req: Request) => {
   const c = Number((req.wh?.contexto as Linha | null)?.conta_id);
   return Number.isInteger(c) && c > 0 ? c : null;
@@ -381,6 +390,21 @@ const webhooksBrutos = {
     if (dentroDoLimite(`clique:${conta}:${origem(req)}`, 30)) await req.eventos!.publicar('link_clicado', { codigo }, { conta_id: conta });
     res.json({ ok: true });
   },
+
+  /**
+   * Medição da página (#292): visita ou toque no WhatsApp, só com o tipo (nada do visitante). Robô
+   * conhecido e excesso da mesma origem respondem 200 sem contar (sem dar pista a quem abusa).
+   */
+  sinal_pagina: async (req: Request, res: Response) => {
+    const conta = contaDoIngresso(req);
+    if (!conta) return res.status(404).json({ erro: true, codigo: 'NAO_ENCONTRADO', mensagem: 'Página indisponível.' });
+    const tipo = (req.body as Linha | undefined)?.tipo;
+    if (!TIPOS_SINAL.includes(tipo)) return res.status(422).json({ erro: true, codigo: 'DADOS_INVALIDOS', mensagem: 'Sinal inválido.' });
+    if (ehRobo(req.headers?.['user-agent'])) return res.json({ ok: true });
+    if (!dentroDoLimite(`sinal:${conta}:${origem(req)}`, 20)) return res.json({ ok: true });
+    await req.eventos!.publicar('pagina_sinal', { tipo }, { conta_id: conta });
+    res.json({ ok: true });
+  },
 };
 
 /** Webhooks com a mesma trava das rotas: corpo com byte nulo responde 422, sem publicar evento (#229). */
@@ -396,6 +420,7 @@ export const webhooks = Object.fromEntries(
 
 interface EventoConta {
   id?: number;
+  criado_em?: Date | string;
   payload: Record<string, any>;
   conta_id?: number | null;
 }
@@ -612,6 +637,27 @@ export async function aoClicarLink(evento: EventoConta, ctx: ContextoListener) {
       });
     }
   });
+}
+
+/**
+ * Sinal da página (#292): uma linha em `sinais_pagina` por evento, na conta do evento. O `evento_id` é
+ * único: o mesmo evento entregue de novo cai no único e não conta duas vezes.
+ */
+export async function aoSinalPagina(evento: EventoConta, ctx: ContextoListener) {
+  const conta = evento.conta_id;
+  const eventoId = Number(evento.id);
+  const tipo = evento.payload?.tipo;
+  if (!conta || !Number.isSafeInteger(eventoId) || eventoId <= 0 || !TIPOS_SINAL.includes(tipo) || !ctx.dados?.comConta) return;
+  const quando = evento.criado_em ? new Date(evento.criado_em) : new Date();
+  const ocorrido_em = (Number.isNaN(quando.getTime()) ? new Date() : quando).toISOString();
+  try {
+    await ctx.dados.comConta(conta, async (trx) => {
+      await trx.criar('sinais_pagina', { tipo, ocorrido_em, evento_id: eventoId });
+    });
+  } catch (e) {
+    // Reentrega do mesmo evento: já contado.
+    if ((e as { code?: string })?.code !== '23505') throw e;
+  }
 }
 
 /** Tarefa para o corretor, sem repetir uma igual que ainda está pendente. */
@@ -908,6 +954,7 @@ export async function aoReceberAcaoCliente(evento: EventoConta, ctx: ContextoLis
 export const reagir = {
   lead_recebido: aoReceberLead,
   link_clicado: aoClicarLink,
+  pagina_sinal: aoSinalPagina,
   reacao_recebida: aoReceberReacao,
   acao_cliente_recebida: aoReceberAcaoCliente,
   publicacao_programada: aoPublicacaoProgramada,
