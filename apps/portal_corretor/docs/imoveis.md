@@ -24,8 +24,17 @@ No menu, **Imóveis** abre no desenho novo, em três colunas (no celular, uma po
   **Privados** (só você vê).
 - A **lista**, do mais recente para o mais antigo, com a miniatura da capa, o título curto e, na linha
   de baixo, o bairro e o preço ("Jardim Botânico · R$ 1.450.000"), a situação e a nota de qualidade.
-  O que não cabe termina em "…": a coluna não rola para o lado. Sem nenhum imóvel, a lista convida a
-  cadastrar o primeiro.
+  O que não cabe termina em "…": a coluna não rola para o lado.
+- **Sem imóvel nenhum**, a lista mostra só a frase curta "Nenhum imóvel ainda." (sem exemplo e sem
+  botão: o convite fica no centro). Com busca ou chip sem resultado, mostra "Nenhum imóvel com estes
+  filtros", com a dica de mudar a busca ou a situação.
+
+**No centro, sem imóvel escolhido**: conta sem nenhum imóvel mostra o vazio que ensina, com o ícone,
+"Cadastre o primeiro imóvel", a explicação, um cartão **Exemplo** ("Apto 2 quartos · R$ 450.000", só
+para ver como fica: nunca é gravado) e o botão **Novo imóvel (com fotos)**, que abre o mesmo cadastro
+em 4 passos do **Novo**. Conta com imóveis (mesmo que a busca esteja sem resultado) mostra só
+"Escolha um imóvel na lista". Na aba **Empreendimentos**, o centro continua "Escolha um empreendimento
+na lista".
 
 A busca, o chip, a aba e o imóvel escolhido ficam no endereço da página (`/imoveis?item=<número>`),
 então o link que você guardar volta no mesmo lugar. O endereço antigo `/empreendimentos` abre direto

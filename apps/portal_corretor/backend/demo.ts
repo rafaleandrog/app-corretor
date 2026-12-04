@@ -135,10 +135,10 @@ export const CONJUNTO_PRINCIPAL: Conjunto = {
   pessoas: [
     { nome: 'Ana Ribeiro', telefone: '+5561990000101', canal: 'instagram', etapa: 'Proposta', valor: 1450000, ultimo_contato_dias: 1, imovel: 'casa', observacoes: 'Veio do anúncio do Instagram. Procura casa de 4 quartos até R$ 1,5 mi; financiamento aprovado.' },
     { nome: 'Juliana Prado', telefone: '+5561990000102', canal: 'portal', etapa: 'Proposta', valor: 920000, ultimo_contato_dias: 1, imovel: 'apto', observacoes: 'Fez proposta de R$ 920 mil no apartamento do Sudoeste.' },
-    { nome: 'Carlos Menezes', telefone: '+5561990000103', canal: 'pagina', etapa: 'Qualificado', valor: 800000, ultimo_contato_dias: 2 },
+    { nome: 'Carlos Menezes', telefone: '+5561990000103', canal: 'pagina', etapa: 'Em atendimento', valor: 800000, ultimo_contato_dias: 2 },
     { nome: 'Fernanda Souza', telefone: '+5561990000104', canal: 'indicacao', etapa: 'Novo', valor: 400000, ultimo_contato_dias: 0.2, observacoes: 'Quer lote.' },
     { nome: 'Roberto Lima', telefone: '+5561990000105', canal: 'whatsapp', etapa: 'Em atendimento', valor: 600000, ultimo_contato_dias: 9 },
-    { nome: 'Marcos Teixeira', telefone: '+5561990000106', canal: 'placa', etapa: 'Visitou', valor: 395000, ultimo_contato_dias: 12, imovel: 'lote' },
+    { nome: 'Marcos Teixeira', telefone: '+5561990000106', canal: 'placa', etapa: 'Visita', valor: 395000, ultimo_contato_dias: 12, imovel: 'lote' },
   ],
 };
 
@@ -200,7 +200,11 @@ demoRotas.post(
     const eu = req.contexto!.usuario.id;
     await prepararFunil(dados, { conta_id: contaDoRequest(req) });
     const etapas = await etapasDaConta(dados);
-    const etapa = (nome: string) => etapas.find((e) => e.pipeline === 'compra' && e.nome === nome);
+    // Pelo nome; na conta semeada antes do funil enxuto (#281, 9 etapas), "Visita" é a antiga "Visitou".
+    // Etapa que o corretor renomeou continua sem par (ETAPAS_ALTERADAS), como antes.
+    const NOME_ANTIGO: Record<string, string> = { Visita: 'Visitou' };
+    const achar = (nome: string) => etapas.find((e) => e.pipeline === 'compra' && e.nome === nome);
+    const etapa = (nome: string) => achar(nome) ?? (NOME_ANTIGO[nome] ? achar(NOME_ANTIGO[nome]) : undefined);
     const faltando = conjunto.pessoas.find((p) => !etapa(p.etapa));
     if (faltando) return erro(res, 422, 'ETAPAS_ALTERADAS', `A etapa "${faltando.etapa}" não existe: restaure as etapas padrão em Ajustes › Funil.`);
     // Origens e códigos de imóvel e de negociação já existentes são reaproveitados ou pulados (são únicos na conta).

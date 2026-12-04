@@ -5,6 +5,8 @@ descricao: Ajustes › Agentes — os agentes de IA que trabalham com você (Neg
 
 # Agentes
 
+O passo a passo do **Meu agente** (Claude ou ChatGPT) está em [Conectar seu agente](conectar-seu-agente.md).
+
 Em **Ajustes › Agentes** ficam os agentes de IA que trabalham com você. Você decide o que cada um vê
 e faz. Nesta versão os agentes são **modelos prontos**: você liga, desliga e ajusta; não dá para criar um
 agente novo.
@@ -19,7 +21,8 @@ agente novo.
   Clique num cartão para ver o detalhe embaixo. O agente escolhido fica no endereço
   (`/ajustes?aba=agentes&agente=negociador`); sem ele, abre o Negociador.
 - **À direita**, **Como funcionam os agentes** e **Precisa de você**, com quantas negociações esperam a
-  sua decisão e o atalho **Ver no Hoje**.
+  sua decisão e o atalho **Ver no Hoje**. Com o **Meu agente** aberto, ela mostra no lugar **Por que a
+  equipe ativa?** e **Ajuda**.
 
 O detalhe tem, conforme o agente:
 
@@ -40,7 +43,7 @@ Recarregamos para você." e mostra o que está gravado.
 | Agente | Estado | O que pode ver | Nunca entra |
 |---|---|---|---|
 | **Negociador** | Ligado ou desligado | O mandato da negociação, as propostas daquela negociação, a ficha do imóvel e suas respostas para objeções | Seu ponto de recuo, seu alvo e a alternativa do vendedor (BATNA), para o outro lado; dados de outros clientes; qualquer coisa de outra conta |
-| **Meu agente** | Ativação assistida | Clientes, negócios e atividades; imóveis e empreendimentos; funil, busca e números do Hoje; peças do Estúdio, sua Página, envios e conversas | Negociações, mandatos e propostas; ajustes do Negociador; conexões e senhas; qualquer coisa de outra conta |
+| **Meu agente** | Ativação assistida | Clientes, negócios e atividades; imóveis e empreendimentos; funil, busca e números do Hoje; peças do Estúdio, sua Página, envios e conversas | Mandato, recuo, alvo e BATNA das negociações; conta a que você não tem acesso (quem atende várias contas: o agente alcança todas elas) |
 | **Atendente do site** | Em breve | — | Endereço exato, dados do proprietário, suas notas, propostas e valores de negociação |
 | **Mensageiro** | Em breve | — | — |
 
@@ -92,7 +95,8 @@ O seu Claude ou ChatGPT consulta e atualiza o app por você. **Ele não tem inte
 aqui**, de propósito: o app não consegue saber se um pedido veio desta tela ou do seu agente, então um
 botão de liga/desliga seria enfeite. Quem controla o seu agente é o acesso que a equipe da plataforma
 emite: só leitura, a menos que você peça outro. Para cortar o acesso, peça à equipe da plataforma que
-revogue o seu. O passo a passo de conexão chega numa versão seguinte.
+revogue o seu. O passo a passo de conexão está em [Conectar seu agente](conectar-seu-agente.md), e a
+tela traz o mesmo roteiro.
 
 ## Atendente do site e Mensageiro
 
