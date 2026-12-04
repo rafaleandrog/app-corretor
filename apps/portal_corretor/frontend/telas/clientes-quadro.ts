@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
+import { estadoTela } from '../estados.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import type { Gesto } from '../apoio.js';
@@ -125,7 +126,7 @@ export class PcClientesFunilFiltros extends LitElement {
 // `display: block` e o quadro parava na altura do conteúdo (#180: fim em y 817 de 984 em 1440 × 1000).
 @customElement('pc-clientes-quadro')
 export class PcClientesQuadro extends LitElement {
-  @state() private quadro: { etapas: Linha[]; negocios: Linha[]; passagem: Linha[] } | null = null;
+  @state() private quadro: { etapas: Linha[]; negocios: Linha[]; passagem: Linha[]; funis?: Record<string, number>; tem_negocio?: boolean } | null = null;
   @state() private falha: string | null = null;
   private geracao = 0;
 
@@ -268,6 +269,8 @@ export class PcClientesQuadro extends LitElement {
     const listas = this.quadro.etapas.map((e) => ({ id: String(e.id), label: e.nome }));
     const itens = this.quadro.negocios.map((n) => ({ ...n, id: String(n.id), lista: String(n.etapa_id), label: n.contato_nome, variante: n.abordagem_vencida ? 'alerta' : '' }));
     const filtrado = ['temperatura', 'pronto'].some((k) => f.get(k));
+    // O exemplo é só de conta sem negócio nenhum (#283), em qualquer funil e estado (ganho e perdido contam): `tem_negocio` vem do quadro.
+    const semNegocios = this.quadro.tem_negocio === false;
     return html`<urbi-stack expandir>
       ${this.falha ? html`<urbi-banner variante="erro">${this.falha}</urbi-banner>` : nothing}
       <urbi-linha justificar="entre" quebrar>
@@ -275,12 +278,25 @@ export class PcClientesQuadro extends LitElement {
         <urbi-badge cor="info">${abertos} ${abertos === 1 ? 'aberto' : 'abertos'}</urbi-badge>
       </urbi-linha>
       ${this.taxas()}
+      ${itens.length && listas.length > 3
+        ? // #309 (O1): no centro de 1289 px cabem só duas ou três colunas; o sinal de rolagem diz que há mais.
+          // O `urbi-kanban` não recolhe coluna (Ganho e Perdido do P03-Funil-5etapas): exceção nomeada no PR da #281.
+          html`<urbi-prosa papel="dica"><urbi-icone classe="fa-solid fa-arrows-left-right"></urbi-icone> Role o quadro para o lado: são ${listas.length} colunas, com Ganho e Perdido no fim.</urbi-prosa>`
+        : nothing}
       ${itens.length
         ? html`<urbi-kanban expandir .listas=${listas} .itens=${itens} .render_item=${(n: Linha) => this.cartao(n)}
             .href_item=${(n: Linha) => this.hrefDo(n)}
             @urbi:kanban-mover=${(e: CustomEvent) => this.mover(e)}></urbi-kanban>`
-        : html`<urbi-estado-vazio expandir icone="fa-solid fa-filter" mensagem=${filtrado ? 'Nenhum negócio com estes filtros' : 'Nenhum negócio neste funil'}
-            submensagem="Abra negócios pela ficha de cada cliente."></urbi-estado-vazio>`}
+        : filtrado
+          ? html`<urbi-estado-vazio expandir icone="fa-solid fa-filter" mensagem="Nenhum negócio com estes filtros"
+              submensagem="Abra negócios pela ficha de cada cliente."></urbi-estado-vazio>`
+          : estadoTela('vazio', {
+              icone: 'fa-solid fa-filter',
+              mensagem: 'Nenhum negócio neste funil',
+              submensagem: 'Cada negócio vira um cartão e anda pelas colunas até o fechamento.',
+              ...(semNegocios ? { exemplo: ['Coluna Visita · Marina Souza · Apto 2 quartos'] } : {}),
+              acoes: [{ rotulo: 'Abrir negócio pela ficha de um cliente', icone: 'fa-solid fa-address-book', aoEscolher: () => urbiVerso.navegarSub('/clientes') }],
+            })}
     </urbi-stack>`;
   }
 }

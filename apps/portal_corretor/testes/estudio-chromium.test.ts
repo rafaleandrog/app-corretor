@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// Estúdio no Padrão B (B6, issue #95) no DOM de verdade (Chromium): a moldura com Criar rápido 2×2 e
-// Seus pedidos à esquerda, o pedido como conversa (`urbi-feed`) e o compositor no centro, Esta semana,
+// Estúdio no Padrão B (B6, issue #95; simplificado no #299) no DOM de verdade (Chromium): a moldura com
+// "Nova peça" e Seus pedidos à esquerda, o pedido como conversa (`urbi-feed`) e o compositor no centro, Esta semana,
 // Biblioteca e o aviso de CRECI à direita; os estados "Instagram desconectado" e "IA indisponível"; e
 // NENHUM cartão de peça com mais de um botão principal. Os primitivos `urbi-*` são elementos sem
 // registro: o teste mede o que a tela entrega a eles (o rodapé do feed é desenhado aqui, pela própria
@@ -125,7 +125,7 @@ window.urbiVerso = {
       return { dados, total: dados.length, ia: window.IA ?? true };
     }
     if (caminho === '/estudio/marca') return { creci: window.CRECI ?? null, logo_url: '/logo.png', foto_url: null, referencias: [{ id: 7, url: '/ref/7.jpg' }] };
-    if (caminho === '/conexoes') return { instagram: window.IG === undefined ? { usuario: 'rafael.imoveis', ultimo_erro: null } : window.IG, disponivel: true };
+    if (caminho === '/conexoes') return { instagram: window.IG === undefined ? { usuario: 'rafael.imoveis', ultimo_erro: null } : window.IG, disponivel: window.DISPONIVEL ?? true };
     return {};
   },
 };
@@ -171,6 +171,8 @@ window.profundo = (no) => {
   andar(no);
   return partes.join(' ').replace(/\\s+/g, ' ').trim();
 };
+// O botão "Nova peça" da coluna esquerda (#299): clica nele.
+window.novaPeca = () => [...window.$qa('urbi-3-colunas > [slot="esquerda"] urbi-botao')].find((b) => b.textContent.trim() === 'Nova peça').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
 // Botão principal: urbi-botao sem variante (o padrão é o primário) fora do gatilho do "Mais", ou o
 // envio da arte em variante primária.
 window.principais = (no) => [...no.querySelectorAll('urbi-botao, urbi-seletor-arquivo')].filter((b) =>
@@ -194,7 +196,7 @@ async function montar(pw: any) {
   return { navegador, pagina };
 }
 
-test('Estúdio no Chromium: moldura, Criar rápido 2×2, pedido como conversa, contexto e uma ação principal por cartão', async (t) => {
+test('Estúdio no Chromium: moldura, Nova peça, pedido como conversa, contexto e uma ação principal por cartão', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
@@ -214,7 +216,9 @@ test('Estúdio no Chromium: moldura, Criar rápido 2×2, pedido como conversa, c
       });
       return {
         esquerda: w.profundo(col('esquerda')),
-        rapidos: [...col('esquerda')!.querySelectorAll('urbi-grid > urbi-card[clicavel]')].map((b) => `${b.getAttribute('titulo')} · ${w.profundo(b.querySelector('urbi-prosa'))}`),
+        rapidos: [...col('esquerda')!.querySelectorAll('urbi-grid > urbi-card[clicavel]')].length,
+        botoesEsquerda: [...col('esquerda')!.querySelectorAll('urbi-botao')].map((b) => `${b.getAttribute('variante') ?? 'primario'}:${b.textContent!.trim()}`),
+        etapaAtiva: (col('esquerda')!.querySelector('urbi-chips-atalho') as any)?.getAttribute('ativo'),
         etapas: ((col('esquerda')!.querySelector('urbi-chips-atalho') as any)?.opcoes ?? []).map((o: any) => o.rotulo),
         pedidos: lista.itens.map((x: any) => x.id),
         ativo: lista.itens.filter((x: any) => lista.itemAtivo(x)).map((x: any) => x.id),
@@ -232,13 +236,15 @@ test('Estúdio no Chromium: moldura, Criar rápido 2×2, pedido como conversa, c
     });
     assert.match(r.esquerda, /Estúdio @rafael\.imoveis conectado/);
     assert.ok(!r.esquerda.includes('◎'), 'o ícone é o urbi-icone, não um glifo no texto');
-    // Criar rápido em 4 cartões 2×2, com título e subtítulo (P08).
-    assert.deepEqual(r.rapidos, ['Pacote de lançamento · post + story + carrossel', 'Baixou o preço · post + story', 'Vendido · post', 'Visita aberta · story']);
+    // #299: o Criar rápido 2×2 saiu da tela; no lugar, o botão principal "Nova peça". Conectado, sem a frase de conectar.
+    assert.equal(r.rapidos, 0, 'sem Criar rápido');
+    assert.deepEqual(r.botoesEsquerda.filter((b: string) => b.startsWith('primario:')), ['primario:Nova peça'], 'um botão principal na coluna: Nova peça');
+    assert.doesNotMatch(r.esquerda, /Criar rápido|Pacote de lançamento|Para publicar direto daqui/);
     assert.deepEqual(r.pedidos, [20, 11], 'Seus pedidos: o mais recente primeiro, um por envio');
     assert.deepEqual(r.ativo, [11], 'o pedido aberto fica marcado');
-    // Listas por etapa com contagem, "Todas" primeiro (D-122), todas sempre à vista.
-    assert.deepEqual(r.etapas.map((x: string) => x.replace(/ · \d+$/, '')), ['Todas', 'Falta a arte', 'Para aprovar', 'Prontas para publicar', 'Agendadas', 'Publicadas']);
-    assert.equal(r.etapas[0], 'Todas · 4');
+    // #299: quatro etapas, sem "Todas"; sem etapa escolhida, a lista mostra todos os pedidos.
+    assert.deepEqual(r.etapas, ['Em andamento', 'Prontas', 'Agendadas', 'Publicadas']);
+    assert.equal(r.etapaAtiva, '', 'nenhuma etapa escolhida');
     // Centro: o feed (expandir) e o compositor; sem faixa com IA liberada e Instagram conectado (e então
     // sem o hospedeiro das faixas, que deixaria um vão acima do feed).
     // Contrato do feed (ui-componentes-conteudo.md § Onde pôr o par feed + redator): o `urbi-feed[expandir]`
@@ -260,7 +266,7 @@ test('Estúdio no Chromium: moldura, Criar rápido 2×2, pedido como conversa, c
     assert.match(r.direita, /Esta semana.*Agendadas · 1.*Carrossel · Casa no Lago Sul.*Publicadas · 1/);
     assert.match(r.direita, /Biblioteca.*Logo.*Referência 1/);
     assert.match(r.direita, /Adicione seu CRECI ao perfil para que ele apareça nos anúncios/);
-    assert.match(r.direita, /Instagram.*@rafael\.imoveis conectado/);
+    assert.doesNotMatch(r.direita, /Conectar o Instagram/, '#299: a conexão é a frase da esquerda, não um cartão');
     assert.match(r.direita, /Créditos do mês.*Créditos de IA usados.*ainda não chega ao app/);
     assert.doesNotMatch(`${r.esquerda} ${r.direita}`, /janela|autofill|preenchimento automático/);
     assert.equal(r.estilos, 0, 'a tela não escreve CSS');
@@ -276,16 +282,62 @@ test('Estúdio no Chromium: moldura, Criar rápido 2×2, pedido como conversa, c
       });
     });
     for (const [estado, arte, n] of contagem) assert.equal(n, 1, `${estado} (${arte ? 'com' : 'sem'} arte): ${n} botões principais`);
-    // Baixar (arte e legenda) em todo estado com arte; sem arte, não há o que baixar.
+    // Baixar em todo estado com arte (#299: botão quando é a ação principal ou fica ao lado de Publicar,
+    // senão no Mais); sem arte, não há o que baixar. Conectado e sem conexão.
     const baixar: any = await pagina.evaluate(() => {
       const w = window as any;
-      return w.ESTADOS_TESTE.map((p: any) => {
-        const div = document.createElement('div');
-        w.render(w.cartaoPeca(p), div);
-        return [p.estado, p.arquivos.length, [...div.querySelectorAll('urbi-dropdown-item')].some((i) => i.textContent!.includes('Baixar (arte e legenda)'))];
-      });
+      const ver = (cartao: (p: any) => unknown) =>
+        w.ESTADOS_TESTE.map((p: any) => {
+          const div = document.createElement('div');
+          w.render(cartao(p), div);
+          const botao = [...div.querySelectorAll('urbi-botao')].some((b) => b.textContent!.trim() === 'Baixar');
+          const item = [...div.querySelectorAll('urbi-dropdown-item')].some((i) => i.textContent!.includes('Baixar (arte e legenda)'));
+          return [p.estado, p.arquivos.length, botao || item, botao && item];
+        });
+      return [...ver(w.cartaoPeca), ...ver(w.cartaoVivo)];
     });
-    for (const [estado, arte, tem] of baixar) assert.equal(tem, arte > 0, `${estado} (${arte ? 'com' : 'sem'} arte): Baixar ${tem ? 'presente' : 'ausente'}`);
+    for (const [estado, arte, tem, dobrado] of baixar) {
+      assert.equal(tem, arte > 0, `${estado} (${arte ? 'com' : 'sem'} arte): Baixar ${tem ? 'presente' : 'ausente'}`);
+      assert.equal(dobrado, false, `${estado}: Baixar não aparece duas vezes`);
+    }
+
+    // #299: sem Instagram conectado (a instância que nunca nasceu não tem conexão), a peça aprovada tem
+    // "Baixar" como ação principal e nada de Publicar, Agendar nem Tentar de novo; com o Instagram conectado
+    // (a instância viva), "Publicar" é a principal e "Baixar" fica ao lado.
+    const ramos: any = await pagina.evaluate(() => {
+      const w = window as any;
+      const ver = (cartao: (p: any) => unknown, p: any) => {
+        const div = document.createElement('div');
+        w.render(cartao(p), div);
+        return {
+          principais: w.principais(div).map((b: Element) => b.textContent!.trim()),
+          botoes: [...div.querySelectorAll('urbi-botao')].map((b) => b.textContent!.trim()),
+          itens: [...div.querySelectorAll('urbi-dropdown-item')].map((i) => i.textContent!.trim()),
+          texto: w.profundo(div),
+        };
+      };
+      const aprovada = w.ESTADOS_TESTE.find((p: any) => p.estado === 'aprovada');
+      const erro = w.ESTADOS_TESTE.find((p: any) => p.estado === 'erro' && p.aprovada_em);
+      return { semAprovada: ver(w.cartaoPeca, aprovada), semErro: ver(w.cartaoPeca, erro), comAprovada: ver(w.cartaoVivo, aprovada), comErro: ver(w.cartaoVivo, erro) };
+    });
+    for (const nome of ['semAprovada', 'semErro']) {
+      const c = ramos[nome];
+      assert.deepEqual(c.principais, ['Baixar'], `${nome}: Baixar é a principal`);
+      assert.ok(![...c.botoes, ...c.itens].some((x: string) => /Publicar|Agendar|Tentar de novo/.test(x) && x !== 'Publiquei por fora'), `${nome}: sem Publicar, Agendar nem Tentar de novo (${[...c.botoes, ...c.itens]})`);
+    }
+    assert.match(ramos.semErro.texto, /A publicação falhou\. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Conexões\./);
+    assert.deepEqual(ramos.comAprovada.principais, ['Publicar']);
+    assert.ok(ramos.comAprovada.botoes.includes('Baixar'), 'conectado: Baixar à vista, ao lado');
+    assert.deepEqual(ramos.comErro.principais, ['Tentar de novo']);
+    assert.ok(ramos.comErro.botoes.includes('Baixar'));
+    // O seletor de ferramenta mostra só Canva IA e Outra ferramenta (claude_design segue só no backend).
+    const ferramentas: any = await pagina.evaluate(() => {
+      const w = window as any;
+      const div = document.createElement('div');
+      w.render(w.cartaoPeca(w.ESTADOS_TESTE.find((p: any) => p.estado === 'aprovada')), div);
+      return [...div.querySelectorAll('urbi-botao-alternar')].map((b) => b.textContent!.trim());
+    });
+    assert.deepEqual(ferramentas, ['Canva IA', 'Outra ferramenta']);
 
     // ?item= abre o pedido da peça; com CRECI o aviso some.
     await pagina.evaluate(() => {
@@ -320,7 +372,7 @@ test('Estúdio no Chromium: moldura, Criar rápido 2×2, pedido como conversa, c
   }
 });
 
-test('Estúdio no Chromium: Instagram desconectado e IA indisponível são faixas; o Estúdio continua', async (t) => {
+test('Estúdio no Chromium: IA indisponível é faixa; Instagram desconectado é uma frase discreta à esquerda (#299); o Estúdio continua', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
@@ -342,14 +394,30 @@ test('Estúdio no Chromium: Instagram desconectado e IA indisponível são faixa
         painel: (window as any).$q('urbi-3-colunas')!.getAttribute('painel-ativo'),
       };
     });
-    assert.deepEqual(s.filhos, ['urbi-banner:info', 'urbi-banner:alerta', 'urbi-stack', 'urbi-redator']);
+    // #299: o Instagram desconectado não é mais faixa no centro; só a da IA fica.
+    assert.deepEqual(s.filhos, ['urbi-banner:info', 'urbi-stack', 'urbi-redator']);
     assert.match(s.texto, /IA indisponível agora: os textos saem do modelo do app/);
-    // Quem nunca conectou vê "Conectar" (#182, item 5).
-    assert.match(s.texto, /Instagram não conectado.*Conectar/);
-    assert.doesNotMatch(s.texto, /Reconectar/);
+    assert.doesNotMatch(s.texto, /Instagram|Conectar/);
     assert.match(s.texto, /Escolha um pedido na lista/);
-    assert.match(s.esquerda, /Instagram não conectado/);
+    // Quem nunca conectou vê "conecte" (#182, item 5), numa frase só, com o atalho para Ajustes › Conexões.
+    assert.match(s.esquerda, /Instagram não conectado.*Nova peça.*Para publicar direto daqui, conecte o Instagram em Ajustes › Conexões/);
+    assert.doesNotMatch(s.esquerda, /reconecte/);
     assert.equal(s.painel, 'esquerda', 'sem pedido escolhido, o celular abre na lista');
+
+    // Instagram que desconectou: "reconecte". Instância sem o app aprovado na Meta: a frase de sempre.
+    const frase = async (ig: unknown, disponivel: boolean) => {
+      await pagina.evaluate(({ ig, disponivel }: { ig: unknown; disponivel: boolean }) => {
+        const w = window as any;
+        w.IG = ig;
+        w.DISPONIVEL = disponivel;
+        w.recarregar();
+      }, { ig, disponivel });
+      await pagina.waitForTimeout(120);
+      return pagina.evaluate(() => (window as any).profundo((window as any).$q('urbi-3-colunas > [slot="esquerda"]')));
+    };
+    assert.match(await frase({ usuario: 'rafael.imoveis', ultimo_erro: 'token vencido' }, true), /Seu Instagram desconectou\. Para publicar direto daqui, reconecte em Ajustes › Conexões/);
+    assert.match(await frase(null, false), /Conectar depende da aprovação do app na Meta/);
+    assert.doesNotMatch(await frase({ usuario: 'rafael.imoveis', ultimo_erro: null }, true), /Para publicar direto daqui|aprovação do app na Meta/, 'conectado: frase nenhuma');
   } finally {
     await navegador.close();
   }
@@ -483,12 +551,12 @@ test('Estúdio no Chromium: ação da conta A que termina depois da troca para B
   try {
     await pagina.goto(`${ORIGEM}/portal_corretor/estudio`);
     await pagina.waitForTimeout(120);
-    // Conta A cria um pedido (Criar rápido) e a resposta fica em voo.
+    // Conta A cria uma peça ("Nova peça", #299; antes o Criar rápido) e a resposta fica em voo.
     await pagina.evaluate(() => {
       const w = window as any;
       w.SEGURAR_CRIAR = true;
-      w.urbiVerso.formulario = async () => ({ imovel_id: '5', pedido: '' });
-      ((window as any).$qa('urbi-3-colunas > [slot="esquerda"] urbi-grid > urbi-card')[2] as HTMLElement).dispatchEvent(new CustomEvent('urbi:card-click', { bubbles: true, composed: true }));
+      w.urbiVerso.formulario = async () => ({ imovel_id: '5', formato: 'post_4x5', objetivo: 'vendido' });
+      w.novaPeca();
     });
     await pagina.waitForTimeout(120);
     assert.equal(await pagina.evaluate(() => (window as any).criacoes.length), 1, 'a criação de A está em voo');
@@ -982,8 +1050,8 @@ test('transição 2/8: A → B com um pedido em voo', async (t) => {
     await pagina.evaluate(() => {
       const w = window as any;
       w.SEGURAR_CRIAR = true;
-      w.urbiVerso.formulario = async () => ({ imovel_id: '5', pedido: '' });
-      (w.$qa('urbi-3-colunas > [slot="esquerda"] urbi-grid > urbi-card')[2] as HTMLElement).dispatchEvent(new CustomEvent('urbi:card-click', { bubbles: true, composed: true }));
+      w.urbiVerso.formulario = async () => ({ imovel_id: '5', formato: 'post_4x5', objetivo: 'vendido' });
+      w.novaPeca();
     });
     await pagina.waitForTimeout(120);
     assert.equal(await pagina.evaluate(() => (window as any).criacoes.length), 1, 'a criação de A está em voo');
@@ -1555,6 +1623,122 @@ test('Estúdio no Chromium (#187): Pacote de lançamento (/estudio/pacote) com f
     assert.equal(r.n, 1, 'não reabriu');
     assert.match(r.avisos.at(-1), /A resposta demorou, mas 3 peça\(s\) foram criadas/);
     assert.equal(r.posts, 2, 'um envio por criação, nenhum reenvio');
+  } finally {
+    await navegador.close();
+  }
+});
+
+// ---------- Estúdio simplificado (#299) ----------
+
+test('Estúdio no Chromium (#299): "Nova peça" cria com imóvel, formato e motivo por POST /estudio/pedido; sem imóvel, convida a cadastrar', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  try {
+    await pagina.goto(`${ORIGEM}/portal_corretor/estudio`);
+    await pagina.waitForTimeout(150);
+    const r: any = await pagina.evaluate(async (js: string) => {
+      const w = window as any;
+      new Function(js)();
+      w.CRIAR = true;
+      w.corpos = [];
+      const api = w.urbiVerso.api;
+      w.urbiVerso.api = async (rota: string, op: any) => {
+        if (rota.startsWith('/imoveis') && w.SEM_IMOVEIS) {
+          w.chamadas.push('GET ' + rota);
+          return { dados: [], paginas: 1 };
+        }
+        if (op?.body) w.corpos.push([rota, JSON.parse(op.body)]);
+        return api(rota, op);
+      };
+      w.fila = [{ imovel_id: '5', formato: 'story', objetivo: 'baixou_preco' }];
+      w.novaPeca();
+      await new Promise((ok) => setTimeout(ok, 200));
+      const f = w.forms[0];
+      return {
+        titulo: f.titulo,
+        confirmar: f.rotuloConfirmar,
+        // (O falso de /imoveis devolve o mesmo imóvel para ativo e reservado: as opções sem repetição.)
+        campos: f.campos.map((c: any) => [c.nome, c.rotulo, c.valor, c.obrigatorio ?? false, [...new Set((c.opcoes ?? []).map((o: any) => o.rotulo))]]),
+        corpos: w.corpos.slice(),
+        url: location.search,
+      };
+    }, formularioDeFila);
+    assert.equal(r.titulo, 'Nova peça');
+    assert.equal(r.confirmar, 'Criar peça');
+    assert.deepEqual(r.campos, [
+      ['imovel_id', 'Imóvel', '', true, ['IM-0005 · Casa']],
+      ['formato', 'Formato', 'post_4x5', true, ['Post (4:5)', 'Post quadrado', 'Story', 'Carrossel']],
+      ['objetivo', 'Motivo', 'novo_imovel', true, ['Imóvel novo', 'Baixou o preço', 'Vendido', 'Visita aberta']],
+    ]);
+    assert.deepEqual(r.corpos, [['/estudio/pedido', { imovel_id: 5, formatos: ['story'], objetivo: 'baixou_preco' }]], 'sem rota nova e sem texto de pedido');
+    assert.match(r.url, /pedido=901/, 'a peça criada abre no centro');
+
+    // Sem imóvel anunciado: "Cadastre um imóvel primeiro" com "Novo imóvel"; nenhum formulário, nenhum POST.
+    const s: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      w.SEM_IMOVEIS = true;
+      w.forms = [];
+      w.corpos = [];
+      w.confirmacoes = [];
+      w.urbiVerso.confirmar = async (c: any) => (w.confirmacoes.push([c.titulo, c.rotuloConfirmar]), false);
+      w.novaPeca();
+      await new Promise((ok) => setTimeout(ok, 150));
+      return { confirmacoes: w.confirmacoes, forms: w.forms.length, corpos: w.corpos.length };
+    });
+    assert.deepEqual(s, { confirmacoes: [['Cadastre um imóvel primeiro', 'Novo imóvel']], forms: 0, corpos: 0 });
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Estúdio no Chromium (#299): Baixar baixa cada imagem como {codigo}-{formato}-{n} e um legenda.txt; Publicar escolhe só entre agora e agendar', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  try {
+    await pagina.goto(`${ORIGEM}/portal_corretor/estudio`);
+    await pagina.waitForTimeout(150);
+    // Cada download disparado, com o nome sugerido. O conteúdo das imagens não se confere: a origem do teste
+    // é respondida pelo `route` do Playwright, e ele cancela o download servido assim; o `legenda.txt` (blob) sai.
+    const baixados: { nome: string; caminho: Promise<string | null> }[] = [];
+    pagina.on('download', (d: any) => baixados.push({ nome: d.suggestedFilename(), caminho: d.path().catch((e: Error) => `ERRO ${e.message}`) }));
+    // Uma peça aprovada de carrossel com três slides (fora de ordem na resposta) e uma URL com consulta.
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      w.peca = {
+        id: 300, pedido: null, imovel_id: 5, imovel_codigo: 'IM-0005', objetivo: 'novo_imovel', formato: 'carrossel', estado: 'aprovada', aprovada_em: new Date().toISOString(), criado_em: new Date().toISOString(),
+        titulo: 'Apartamento 3 quartos', legenda: 'Apartamento de 3 quartos no Sudoeste.', hashtags: '#Sudoeste #ApartamentoBrasilia', motor: 'canva_ia',
+        arquivos: [{ id: 2, ordem: 2, url: '/arte/b.png?assinatura=1' }, { id: 1, ordem: 1, url: '/arte/a.jpg' }, { id: 3, ordem: 3, url: '/arte/c' }],
+      };
+      w.div = document.createElement('div');
+      document.body.append(w.div);
+      w.render(w.cartaoVivo(w.peca), w.div);
+      w.avisos = [];
+      const baixar = [...w.div.querySelectorAll('urbi-botao')].find((b: Element) => b.textContent!.trim() === 'Baixar');
+      baixar.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+      await new Promise((ok) => setTimeout(ok, 150));
+      w.render(w.cartaoVivo(w.peca), w.div);
+      return { avisos: w.avisos.slice(), links: [...w.div.querySelectorAll('urbi-botao[variante="texto"]')].map((b: Element) => b.textContent!.trim()) };
+    });
+    await pagina.waitForTimeout(500);
+    assert.deepEqual(baixados.map((b) => b.nome).sort(), ['IM-0005-carrossel-1.jpg', 'IM-0005-carrossel-2.png', 'IM-0005-carrossel-3.jpg', 'legenda.txt']);
+    const fs = await import('node:fs/promises');
+    const legenda = baixados.find((b) => b.nome === 'legenda.txt')!;
+    assert.equal(await fs.readFile((await legenda.caminho)!, 'utf8'), 'Apartamento de 3 quartos no Sudoeste.\n\n#Sudoeste #ApartamentoBrasilia');
+    assert.match(r.avisos.at(-1), /^Baixamos 3 imagens e a legenda\. Publicou pelo Instagram\? Marque "Publiquei por fora" no Mais\.$/);
+    assert.deepEqual(r.links, ['Baixar imagem 1', 'Baixar imagem 2', 'Baixar imagem 3', 'Baixar legenda'], 'os links um a um, se o navegador bloqueou algum');
+
+    // Publicar (conectado): só "Publicar agora" e "Agendar"; Baixar não está mais na escolha.
+    const opcoes: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      w.formularios = [];
+      const publicar = [...w.div.querySelectorAll('urbi-botao')].find((b: Element) => b.textContent!.trim() === 'Publicar');
+      publicar.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+      await new Promise((ok) => setTimeout(ok, 100));
+      return w.formularios.map((f: any) => [f.titulo, f.campos[0].opcoes.map((o: any) => o.rotulo)]);
+    });
+    assert.deepEqual(opcoes, [['Publicar', ['Publicar agora no Instagram', 'Agendar']]]);
   } finally {
     await navegador.close();
   }

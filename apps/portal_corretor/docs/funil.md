@@ -14,6 +14,8 @@ da coluna da esquerda). O endereço é `/clientes?visao=funil`; os endereços an
 A coluna da direita mostra uma dica enquanto nenhum cartão foi escolhido; ao tocar num cartão, ela
 abre com o cliente.
 
+Quadro vazio: sem negócio neste funil, o centro diz "Nenhum negócio neste funil" com o botão para abrir negócio pela ficha de um cliente. O cartão **Exemplo** ("Coluna Visita · Marina Souza") só aparece quando a conta não tem nenhum negócio, em qualquer funil e em qualquer etapa (ganho e perdido contam; negócio removido não); com negócio no outro funil, só com negócios ganhos ou perdidos, ou com filtro de temperatura ou pronto, não aparece. O quadro traz isso em `tem_negocio`.
+
 **Esquerda: o que mostrar.** Tudo em chips. **Todas** vem primeiro em Filtros prontos e Por
 temperatura (é o chip que desliga o filtro); em Funis um funil fica sempre escolhido, e Compra é
 o padrão:
@@ -55,8 +57,11 @@ temperatura e o aviso de **abordagem atrasada**.
   seguinte. Ela usa a etapa mais avançada a que cada negócio chegou, como em
   [Números](desempenho.md): quem voltou ou foi perdido conta até onde foi, e o ganho passou por
   todas. A conta é sobre os negócios do quadro (os em andamento e os ganhos e perdidos dos últimos
-  30 dias), sem os filtros. Uma etapa que você criou em Ajustes › Funil não tem taxa, e uma etapa
-  tirada do funil que ainda tem negócio aparece como coluna, mas não entra na conta.
+  30 dias), sem os filtros. A taxa segue o **Conta como** de cada etapa (Ajustes › Funil): etapa
+  marcada como "Não conta" não tem taxa, e uma etapa tirada do funil que ainda tem negócio aparece
+  como coluna, mas não entra na conta.
+- **Rolagem:** com mais de três colunas, uma linha acima do quadro avisa para rolar para o lado (são
+  as etapas em andamento, com Ganho e Perdido no fim).
 - **Arraste** o cartão para mudar de etapa. Ao soltar em **Perdido**, o app pergunta o motivo; sem
   motivo, nada é gravado e o cartão volta. Ao soltar um negócio de compra com imóvel em
   **Proposta**, o Negociador entra: a negociação nasce e a tela avisa com o código dela (ver
@@ -209,11 +214,11 @@ cliente, e o prazo da abordagem recomeça a contar de agora. No dia seguinte ele
 
 Aparecem 8 cartões; o resto fica em **Mais N para depois**. O WhatsApp abre na ficha, no clique do
 **Fazer agora** de lá: Hoje e a visão Funil só levam até a mensagem pronta (e ela só é gerada se o contato
-tiver abordagem). Fila vazia mostra "Nada urgente agora" e o botão **Cadastrar um cliente**.
+tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadastrar um cliente** e **Importar planilha**; na conta sem nenhum cliente (`tem_cliente` de `GET /inicio`: nenhum contato, removidos não contam), também um cartão cinza com o selo **Exemplo** ("Responder Marina"), que nunca é gravado nem clicável. Com clientes cadastrados, num dia só tranquilo, sem o exemplo, mesmo que os Primeiros passos estejam por fazer.
 
 **À direita:**
 
-- **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. **Ver agenda** troca o centro pela lista
+- **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. Sem nada marcado, diz "Nada marcado para hoje"; na conta sem nenhuma atividade (`tem_atividade` de `GET /inicio`: nenhuma atividade de qualquer status e dia, removidas não contam; não é a regra da fila, que olha clientes), mostra também o cartão **Exemplo** ("15h visita com João, Rua das Flores") e o botão **Agendar visita**, que abre o formulário de nova visita. **Ver agenda** troca o centro pela lista
   dos próximos 14 dias (ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda)), e **Voltar
   para a fila** desfaz. O endereço `/agenda` abre Hoje direto na agenda.
 - **Sua semana**: contatos novos, leads e visitas feitas nos últimos 7 dias, em três números que se arrumam lado a lado
@@ -239,6 +244,6 @@ rastreados.
 **Para quem desenvolve:** `GET /inicio` devolve `fila` (cada item com `tipo`, `contato_id` — nulo na
 peça e na autorização —, `negociacao_id`, `peca_id` ou `imovel_id` conforme o tipo), `passagens` (com
 `conversa_id` quando o Negociador atende a conversa) e `dica` (`texto` e `acao` já conferida pelo
-`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo). Assumir é `POST
+`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo), `tem_cliente` (a conta tem algum contato) e `tem_atividade` (a conta tem alguma atividade, de qualquer status); removidos não contam. Assumir é `POST
 /negociacoes/:id/assumir` e, com conversa, `POST /conversas/:id/assumir`; "Agora não" é `POST
 /abordagens/:contato/adiar`.
