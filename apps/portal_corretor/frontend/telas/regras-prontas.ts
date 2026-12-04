@@ -73,8 +73,11 @@ export class PcRegrasProntas extends LitElement {
 
   private numero(regra: RegraTela) {
     if (!regra.unidade) return nothing;
+    // "Visita marcada" desligada (#319, decisão (b) do dono): as horas não se guardam com a regra desligada
+    // (desligar é pôr 0 no lembrete da conta), então o campo fica desabilitado até ligar de novo.
+    const semNumero = !regra.ativa && regra.chave === 'visita_lembrete';
     return html`<urbi-linha>
-      <urbi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : 'Dias'} .valor=${live(regra.dias)} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando !== null}
+      <urbi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : 'Dias'} .valor=${live(regra.dias)} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando !== null || semNumero}
         @urbi:input-numero-change=${(e: CustomEvent<{ valor: number | null }>) => {
           const v = e.detail.valor;
           if (v !== null && v !== regra.dias) void this.alterar(regra, { dias: v });

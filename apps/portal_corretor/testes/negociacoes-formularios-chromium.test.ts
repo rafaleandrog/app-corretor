@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
+import { rotas, rotinas } from '../backend/rotas';
+import { BancoFalso, comServidor, type Ator } from './apoio';
 
 // #187 (dívida do #207): os formulários das Negociações não perdem o digitado. Recusado, o formulário reabre
 // com os mesmos valores e a frase do erro (`formularioQueSalva`), e nada com efeito externo se repete: o POST
@@ -296,7 +298,7 @@ test('Registrar oferta, Pedir sugestão, Encerrar e Atribuir (#187): reabrem com
         w.escada = [...w.PROPOSTAS, { id: 88, direcao: 'comprador', valor_c: 133000000 }];
         throw new TypeError('Failed to fetch');
       };
-      w.fila = [{ valor: '1.330.000', condicoes: 'financiado' }, 'MESMO'];
+      w.fila = [{ valor: '1.330.000', condicoes: 'financiado', vale_ate: '2099-12-31' }, 'MESMO'];
       w.clicar('pc-negociacao-foco', 'Registrar oferta do cliente');
     });
     await esperar();
@@ -306,7 +308,7 @@ test('Registrar oferta, Pedir sugestão, Encerrar e Atribuir (#187): reabrem com
     });
     assert.equal(r.posts, 2, 'o segundo envio gravou: nenhum terceiro');
     assert.equal(r.n, 2);
-    assert.deepEqual(r.f.valores, { valor: '1.330.000', condicoes: 'financiado' });
+    assert.deepEqual(r.f.valores, { valor: '1.330.000', condicoes: 'financiado', vale_ate: '2099-12-31' });
     assert.match(r.f.mensagem, /valor_c: informe o valor em centavos\./);
     assert.deepEqual(r.alertas, []);
 
@@ -530,14 +532,14 @@ test('Nova proposta e Proposta pela conversa (#187): o passo que já gravou (neg
         }
         return undefined;
       };
-      w.fila = [{ escolha: 'negocio:60:7', valor: '1.300.000', condicoes: '' }, 'MESMO'];
+      w.fila = [{ escolha: 'negocio:60:7', valor: '1.300.000', condicoes: '', vale_ate: '' }, 'MESMO'];
       const nid = await w.propostaDoContato({ id: 5, nome: 'Ana Ribeiro' });
       return { nid, negociacoes: w.posts('/negociacoes'), ofertas: w.posts('/negociacoes/82/propostas'), f: w.form(1) };
     });
     assert.equal(r.nid, 82);
     assert.equal(r.negociacoes, 1, 'a negociação uma vez só');
     assert.equal(r.ofertas, 2, 'a oferta não tinha entrado: o reenvio é seguro');
-    assert.deepEqual(r.f.valores, { escolha: 'negocio:60:7', valor: '1.300.000', condicoes: '' });
+    assert.deepEqual(r.f.valores, { escolha: 'negocio:60:7', valor: '1.300.000', condicoes: '', vale_ate: '' });
   } finally {
     await navegador.close();
   }
@@ -602,4 +604,106 @@ test('Falha PLATAFORMA_REINICIOU (#187): conta como ambígua em qualquer status;
   } finally {
     await navegador.close();
   }
+});
+
+test('Vale até (#319): as três ofertas do cliente têm o campo; a proposta registrada pela tela leva a validade e a regra "Proposta que vence" dispara', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  const esperar = () => pagina.waitForTimeout(200);
+  let corpoDaTela: any;
+  try {
+    // Registrar oferta do cliente, com "vale até" hoje: o corpo leva o fim do dia em ISO.
+    let r: any = await pagina.evaluate(() => {
+      const w = window as any;
+      w.zerar();
+      w.rotas = (m: string, c: string) => (m === 'POST' && c === '/negociacoes/1/propostas' ? { id: 90 } : undefined);
+      w.hoje = new Date().toLocaleDateString('sv-SE');
+      w.fila = [{ valor: '1.330.000', condicoes: '', vale_ate: w.hoje }];
+      w.clicar('pc-negociacao-foco', 'Registrar oferta do cliente');
+      return null;
+    });
+    await esperar();
+    r = await pagina.evaluate(() => {
+      const w = window as any;
+      const campo = w.forms[0].campos.find((c: any) => c.nome === 'vale_ate');
+      return { campo: campo && [campo.tipo, campo.rotulo], corpo: w.corpos.find((c: any) => c.rota === 'POST /negociacoes/1/propostas')?.corpo, fim: new Date(`${w.hoje}T23:59:59`).toISOString(), alertas: w.alertas.slice() };
+    });
+    assert.deepEqual(r.campo, ['data', 'Vale até (opcional)']);
+    assert.deepEqual(r.alertas, []);
+    assert.equal(r.corpo.validade_ate, r.fim, 'o fim do dia escolhido');
+    corpoDaTela = r.corpo;
+
+    // Sem "vale até", o corpo vai sem validade (a proposta continua sem prazo).
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.zerar();
+      w.rotas = (m: string, c: string) => (m === 'POST' && c === '/negociacoes/1/propostas' ? { id: 91 } : undefined);
+      w.fila = [{ valor: '1.330.000', condicoes: '', vale_ate: '' }];
+      w.clicar('pc-negociacao-foco', 'Registrar oferta do cliente');
+    });
+    await esperar();
+    r = await pagina.evaluate(() => (window as any).corpos[0].corpo);
+    assert.equal('validade_ate' in r, false);
+
+    // Nova proposta e Proposta pela conversa: o mesmo campo, e o corpo com a validade.
+    r = await pagina.evaluate(async () => {
+      const w = window as any;
+      const saida: any = {};
+      w.zerar();
+      w.rotas = (m: string, c: string) => {
+        if (c === '/negociacoes' && m === 'GET') return { dados: [] };
+        if (c === '/contatos/5') return { negocios: [] };
+        if (c === '/negocios') return { id: 70 };
+        if (c === '/negociacoes' && m === 'POST') return { id: 80, codigo: 'NEG-80' };
+        if (c === '/negociacoes/80/propostas' && m === 'POST') return { id: 92 };
+        return undefined;
+      };
+      w.fila = [{ contato_id: 5, imovel_id: 7, valor: '1.320.000', condicoes: '', vale_ate: '2099-12-31' }];
+      await w.novaProposta({ id: 5, nome: 'Ana Ribeiro' });
+      saida.nova = [w.forms[0].campos.some((c: any) => c.nome === 'vale_ate' && c.tipo === 'data'), w.corpos.find((c: any) => c.rota === 'POST /negociacoes/80/propostas')?.corpo.validade_ate];
+      w.zerar();
+      w.rotas = (m: string, c: string) => {
+        if (c === '/negociacoes' && m === 'GET') return { dados: [] };
+        if (c === '/contatos/5') return { negocios: [{ id: 60, etapa_tipo: 'aberta', pipeline: 'compra', imovel_id: 7, titulo: 'Compra', imovel_codigo: 'IM-7' }] };
+        if (c === '/negociacoes' && m === 'POST') return { id: 82, codigo: 'NEG-82' };
+        if (c === '/negociacoes/82/propostas' && m === 'GET') return { dados: [] };
+        if (c === '/negociacoes/82/propostas' && m === 'POST') return { id: 93 };
+        return undefined;
+      };
+      w.fila = [{ escolha: 'negocio:60:7', valor: '1.300.000', condicoes: '', vale_ate: '2099-12-31' }];
+      await w.propostaDoContato({ id: 5, nome: 'Ana Ribeiro' });
+      saida.conversa = [w.forms[0].campos.some((c: any) => c.nome === 'vale_ate' && c.tipo === 'data'), w.corpos.find((c: any) => c.rota === 'POST /negociacoes/82/propostas')?.corpo.validade_ate];
+      saida.fim = new Date('2099-12-31T23:59:59').toISOString();
+      return saida;
+    });
+    assert.deepEqual(r.nova, [true, r.fim]);
+    assert.deepEqual(r.conversa, [true, r.fim]);
+  } finally {
+    await navegador.close();
+  }
+
+  // O corpo que a tela mandou, no backend de verdade: a proposta grava a validade e a rotina diária da regra
+  // "Proposta que vence" (ligada por padrão, 1 dia) cria a tarefa e publica o aviso.
+  const banco = new BancoFalso({ atividades: [{ colunas: ['regra_chave', 'regra_alvo'], onde: [] }], regras_automacao: ['chave'], configuracoes_conta: ['chave'] });
+  const emitidos: { tipo: string; payload: any }[] = [];
+  const eventos = { publicar: async (tipo: string, payload: any) => (emitidos.push({ tipo, payload }), { ok: true }) };
+  const A: Ator = { usuario: 1, conta: 100, papeis: ['corretor'], extras: { eventos } };
+  const d = banco.dados(100);
+  const contato = await d.criar('contatos', { nome: 'Ana Ribeiro', papeis: 'comprador', responsavel_id: 1 });
+  const imovel = await d.criar('imoveis', { codigo: 'AP-1', titulo: 'Apto' });
+  const neg = await d.criar('negociacoes', { codigo: 'N-1', imovel_id: imovel.id, contato_id: contato.id, estado: 'ativa', responsavel_id: 1 });
+  let pid = 0;
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const p = await chamar('POST', `/negociacoes/${neg.id}/propostas`, corpoDaTela);
+    assert.equal(p.status, 201, JSON.stringify(p.corpo));
+    pid = p.corpo.id;
+  });
+  assert.equal(new Date(banco.linhas('propostas').find((p) => p.id === pid)!.validade_ate).toISOString(), corpoDaTela.validade_ate);
+  emitidos.length = 0;
+  const ctx = { ...banco.ctxSistema([{ id: 100, nome: 'A' }]), eventos };
+  const rr = await rotinas.regras_diarias(ctx);
+  assert.equal(rr.ok, true, JSON.stringify(rr));
+  assert.deepEqual(banco.linhas('atividades').filter((a) => a.regra_chave === 'proposta_vencendo').map((a) => a.regra_alvo), [`proposta:${pid}`]);
+  assert.deepEqual(emitidos.filter((e) => e.tipo === 'proposta_vencendo').map((e) => e.payload.proposta_id), [pid]);
 });

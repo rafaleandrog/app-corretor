@@ -540,11 +540,16 @@ test('aceite do acordo: só o corretor; quem não é corretor recebe 403', async
   let recusada = 0;
   await comServidor(rotas, A, banco, {}, async (chamar) => {
     nid = await negociacaoPronta(chamar, b);
-    vencida = (await chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c: 144_000_000, validade_ate: '2020-01-01T12:00:00Z' })).corpo.id;
+    // #319: a rota recusa validade no passado (422), então a proposta nasce válida e vence no banco, abaixo.
+    const v = await chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c: 144_000_000, validade_ate: new Date(Date.now() + 3600e3).toISOString() });
+    assert.equal(v.status, 201, JSON.stringify(v.corpo));
+    vencida = v.corpo.id;
     recusada = (await chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c: 144_500_000 })).corpo.id;
     oferta = (await chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c: 145_000_000 })).corpo.id;
   });
   banco.linhas('propostas').find((p) => p.id === recusada)!.estado = 'recusada';
+  // A validade passa (o tempo andou depois do registro): é o caso que o aceite precisa recusar.
+  banco.linhas('propostas').find((p) => p.id === vencida)!.validade_ate = '2020-01-01T12:00:00Z';
   // Negociador humano (role `negociador`, D7) com a negociação atribuída: 403 SO_O_CORRETOR na própria
   // rota. Quem não tem papel: 403 SEM_PAPEL na guarda. Nada muda.
   await banco.dados(100).criar('atribuicoes_negociacao', { negociacao_id: nid, usuario_id: 5, ativa: true });

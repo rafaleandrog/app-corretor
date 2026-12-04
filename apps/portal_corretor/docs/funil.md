@@ -169,15 +169,25 @@ Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **
   instância escolheu para as rotinas do app (rotina "Regras prontas do dia"). Em cada execução, cada conta recebe no
   máximo 200 tarefas novas entre as duas (o teto é somado, não por regra); o que passar fica para a execução seguinte, e só entra se ainda for elegível: o contato segue sem conversa e a proposta segue dentro do prazo. Proposta com validade já vencida não entra. Se o teto estourar de novo, espera mais um dia.
 - A validade da proposta é a que o app grava: a da contraproposta enviada (pelo pedido ou, sem ele, a do
-  mandato) e a que vier no registro (`validade_ate`, opcional). O formulário de registrar a oferta do
-  cliente ainda não tem o campo "vale até".
+  mandato) e a do registro da oferta do cliente, pelo campo **Vale até (opcional)** dos formulários
+  Registrar oferta do cliente, Nova proposta e Proposta pela conversa (a oferta vale até o fim do dia
+  escolhido). Vale até num dia que já passou não é aceito: o formulário reabre com o aviso "a validade já
+  passou". Sem o campo, a oferta fica sem prazo e a regra não avisa.
+- **O aviso sai uma vez por proposta, e não se perde.** O app guarda quando o aviso `proposta_vencendo` foi
+  publicado. Se a publicação falhar (o aviso não saiu), a tarefa continua no Hoje e o aviso é tentado de novo
+  na execução seguinte, enquanto a proposta estiver dentro do prazo e a regra ligada.
+- **Visita marcada desligada:** o campo de horas fica desabilitado até a regra ser ligada de novo (desligada,
+  as horas não ficam guardadas; ao religar, volta o padrão de 24 horas, que você ajusta).
 
 **Para quem desenvolve:** `GET /automacoes` devolve `regras` (cada uma com `chave`, `titulo`, `descricao`,
 `ativa`, `dias`, `dias_min`, `dias_max`, `unidade`, `padrao_ativa`, `quando`, `ultimo_disparo_em` e
 `disparos_30d`) e não grava nada; conta que nunca mexeu fica com os padrões. `PUT /automacoes/:chave`
 recebe `{ ativa?, dias? }` e devolve a regra; chave desconhecida é 404 e número fora da faixa, 422
-`DADOS_INVALIDOS`. Só o corretor (e o admin do app). As tarefas levam `regra_chave` e `regra_alvo` (a chave
-de idempotência, única por conta com `regra_chave`, inclusive nas tarefas removidas).
+`DADOS_INVALIDOS` (também `dias` na `visita_lembrete` desligada). Só o corretor (e o admin do app). As tarefas levam `regra_chave` e `regra_alvo` (a chave
+de idempotência, única por conta com `regra_chave`, inclusive nas tarefas removidas). A proposta guarda
+em `aviso_vencimento_em` quando o aviso `proposta_vencendo` saiu; a rotina publica enquanto ele está vazio e o
+grava depois de publicar (o resultado da rotina conta os `avisos` e lista as publicações recusadas em
+`falhas`). `POST /negociacoes/:id/propostas` com `validade_ate` no passado responde 422 `DADOS_INVALIDOS`.
 
 **Quando as etapas e abordagens padrão entram na conta.** Ao iniciar, o app prepara toda conta ativa
 que ainda não tem etapas nem abordagens. A conta criada depois disso é preparada na primeira vez que

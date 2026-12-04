@@ -451,6 +451,16 @@ export const reais = (centavos: number | null | undefined) =>
  * Sem dia: null. Sem hora: 09:00. Hora fora do padrão devolve o texto cru, que o backend recusa
  * com mensagem, em vez de salvar sem data calado.
  */
+/**
+ * "Vale até" de uma oferta (#319): o dia escolhido no formulário vira o fim desse dia (23:59:59, no fuso do
+ * navegador, como `juntarDataHora`), em ISO. Vazio ou inválido: `null` (proposta sem validade).
+ */
+export function valeAteDoDia(dia: unknown): string | null {
+  if (typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia.trim())) return null;
+  const d = new Date(`${dia.trim()}T23:59:59`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
 export function juntarDataHora(dia: unknown, hora: unknown): string | null {
   if (typeof dia !== 'string' || !dia) return null;
   const bruta = typeof hora === 'string' ? hora.trim() : '';
