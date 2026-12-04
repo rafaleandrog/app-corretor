@@ -223,7 +223,7 @@ export async function regrasDiarias(ctx: ContextoListener) {
       falhas.push(`conta ${conta}: ${(e as Error).message}`);
     }
   }
-  const resumo = `${criadas} tarefa(s) criada(s) pelas regras prontas${adiadas ? `, ${adiadas} para amanhã (limite do dia)` : ''}${falhas.length ? `; ${falhas.length} conta(s) com falha` : ''}`;
+  const resumo = `${criadas} tarefa(s) criada(s) pelas regras prontas${adiadas ? `, ${adiadas} para amanhã (limite do dia)` : ''}${falhas.length ? `; ${falhas.length} falha(s)` : ''}`;
   return {
     ok: falhas.length === 0,
     resultado: { resumo, criadas, ignoradas, adiadas, avisos, falhas },
