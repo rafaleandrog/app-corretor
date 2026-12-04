@@ -8,11 +8,15 @@ Ajustes pequenos e gerais que o app precisa da plataforma. Servem a qualquer app
 
 **Proposta mínima:** no `POST /api/wh/:app_id/:token`, aceitar também `GET` quando o webhook declarar `"verificacao": "desafio_meta"` no manifesto; o shell compara `hub.verify_token` com um valor guardado no ingresso (definido em `gerarIngressoWh({ ..., verify_token })`) e devolve `hub.challenge`. Alternativa genérica: export `webhooks_verificacao.<nome>(req, res)` chamado no `GET`.
 
+**Conferido no SDK 108 (03/12/2026): o `wh` continua só `POST`** (`wh.md`: o ingresso público é `POST /api/wh/{app}/{token}`; nenhuma menção a `GET`, `hub.challenge` ou verificação). Segue bloqueando o bloco 6; nenhum item do arco MVP v2 depende dele além do WhatsApp (#8, #9).
+
 ## 2. Corpo cru e cabeçalhos no handler do `wh` (P-32) — bloqueia o bloco 6
 
 **Por quê:** a Meta assina cada `POST` com HMAC-SHA256 do corpo exatamente como enviado, no cabeçalho `X-Hub-Signature-256`, usando o segredo do app. Para validar, o handler precisa dos bytes originais e dos cabeçalhos.
 
-**Proposta mínima:** `req.wh.corpo_bruto` (Buffer) e `req.headers` disponíveis no handler. Alternativa: o shell valida, se o webhook declarar `"assinatura": { "tipo": "hmac_sha256", "cabecalho": "X-Hub-Signature-256", "parametro_segredo": "meta_app_secret" }`.
+**Proposta mínima:** `req.wh.corpo_bruto` (Buffer) disponível no handler. Os cabeçalhos o handler já tem (ver "Conferido"). Alternativa: o shell valida, se o webhook declarar `"assinatura": { "tipo": "hmac_sha256", "cabecalho": "X-Hub-Signature-256", "parametro_segredo": "meta_app_secret" }`.
+
+**Conferido no SDK 108 (03/12/2026): falta só o corpo cru.** Os cabeçalhos já chegam: o handler do `wh` é "Express-like (recebe `req`, `res`)" (`wh.md`, seção do handler) e `Request` estende `Express.Request` (`express.d.ts`), como as rotas, que leem `req.headers` (`autenticacao.md`, anti-pattern "Implementar autenticação própria"). O corpo cru não: o shell o guarda num slot **privado** da request, que só os helpers de integração leem, e "não há `req.rawBody` no SDK" (`slack.md`, HMAC do `receberEvento`; `wh.md` lembra que o `req.slack` do `wh` é recriado por request para ver o corpo cru e os headers). A proposta mínima fica mais barata: expor esse mesmo corpo como `req.wh.corpo_bruto`, ou validar a assinatura declarada no manifesto.
 
 ## 3. Confirmar no SDK (sem mudança, se já houver) (P-33) — bloco 0
 
@@ -205,6 +209,8 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Proposta mínima:** cada entrada de `paginas_publicas` aceitar `meta: "/rota-publica"`: ao servir o documento da página, o shell chama a rota pública da app (`GET /api/pub/{app}/{rota}` com a mesma query) e escreve no `<head>` o que ela devolver em `{ titulo, descricao, imagem }` (texto puro, com tamanho máximo, imagem só `https` ou URL assinada de arquivo da app), como `<title>`, `meta name="description"` e `og:title`/`og:description`/`og:image`. Sem resposta em tempo curto (ex.: 300 ms), fica o `titulo` do manifesto.
 
+**Conferido no SDK 108 (03/12/2026): continua faltando.** `paginas-publicas.md` só define `titulo` fixo por entrada (`{ caminho: { titulo, componente, permite_embed? } }`, "vira `<title>` da aba"); nada de `description` nem `og:*`. O Estado da Arte v2 pede **título e prévia social dinâmicos por página** (Minha Página, ficha do imóvel, seleção, portal); a proposta mínima acima (`meta: "/rota-publica"`) cobre todos. Depende dele: a Minha Página (M7).
+
 ## 27. Consumo de IA legível pela app (créditos do mês no Estúdio) (D-119, etapa 4, grupo 4)
 
 **Por quê:** a referência P08 (D-119) mostra **Créditos do mês** no Estúdio. O consumo de IA fica em `shell.log_ia` e aparece ao admin (rota `GET /ia/uso` e aba Utilização, `ia.md` § Settings operacionais da app, "Como a recusa aparece", e § Log de uso); o SDK 100 não documenta à app uma leitura agregada de uso (chamadas, tokens ou custo), nem por conta. Só o retorno de cada `consultar` traz `tokens_entrada` e `tokens_saida` (`RespostaIA`, `ia.md`).
@@ -212,6 +218,8 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 **Até lá:** o cartão mostra "—" com a explicação e conta o que o app sabe (peças escritas pela IA no mês). Alternativa sem mudança no shell: o app gravar e somar os `tokens_entrada`/`tokens_saida` de cada consulta que ele mesmo faz (só o que passa pelo app, sem o custo).
 
 **Proposta mínima:** `req.ia.uso({ de, ate, slot?, conta_id? })` → `{ chamadas, tokens_entrada, tokens_saida, custo_estimado? }` da própria app, filtrável pela conta do request (o `log_ia` precisaria guardar a conta de escrita da chamada).
+
+**Conferido no SDK 108 (03/12/2026): continua faltando.** `ia.md` só traz `tokens_entrada`/`tokens_saida` no retorno de cada `consultar` e o admin vê o consumo em `GET /ia/uso`; não há `req.ia.uso`. A tela Ajustes › Agentes (M8, #296), que chega com o PR #315 (ainda aberto), vai mostrar o limite e o custo de cada agente, e sem esta leitura o custo em reais ficará "—". Mantém-se a alternativa: o app soma os `tokens_*` que ele mesmo grava (sem o custo).
 
 ## 28. Superfície branca para as colunas do painel e contraste do texto dos primitivos (#176, etapa 4, grupo 5; medido de novo no grupo A)
 
@@ -284,6 +292,60 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 **Até lá:** nada a fazer no app; `testes/conta-ativa.test.ts` e os testes `troca-de-conta-*` cobrem o seletor de conta.
 
 **Proposta mínima:** o shell ou o doc decidir. Ou o header malformado passa a responder `400` (com `CONTA_NAO_INFORMADA` ou um código próprio, como `CONTA_MALFORMADA`), ou o `contas.md` passa a dizer que o malformado é `403 CONTA_INVALIDA`.
+
+## 35. Token de agente emitido pelo próprio corretor (externo) (Estado da Arte v2 § 6.4, S3; #300)
+
+**Por quê:** o "Meu agente" (MCP em `/mcp/apps/portal_corretor`) precisa de um token do usuário. O corretor é externo, e `/tokens-api/meus` responde `403` para externo: `tokens-api.md`, "Seus próprios tokens", "**Externo fica fora** (`403`) … O token de um externo continua sendo emitido por quem tem `usuarios`". Conferido no SDK 108 em 03/12/2026: continua faltando. Hoje só quem tem a alçada **Usuários** emite, o que obriga a ativação assistida pela equipe e não escala para corretores reais.
+
+**Até lá:** ativação assistida. A equipe emite pelo "+ Servidor MCP" em Admin › Usuários › Tokens, somente leitura por padrão, e entrega por canal seguro (o doc `conectar-seu-agente.md` está previsto na #298, ainda aberta, e ainda não existe).
+
+**Proposta mínima:** uma permissão por app, declarada no manifesto (ex.: `"tokens_externos": { "mcp": true }`) e ligada pelo admin da app, que libera ao externo daquela app a família `/tokens-api/meus` com estes limites: só endereços MCP de apps em que ele tem nível; **somente leitura** por padrão, com escrita só se a app declarar; prazo máximo (ex.: 90 dias); escopo de alçadas sempre vazio; limite de tokens ativos por usuário (ex.: 3); o externo lista e **revoga** os próprios tokens; emissão e revogação na trilha de auditoria. Na tela, o mesmo modal "+ Servidor MCP" de `/preferencias`.
+
+## 36. Domínio próprio da página do corretor (Estado da Arte v2 § 5.5, M7; #300)
+
+**Por quê:** o corretor quer divulgar `www.anasouzaimoveis.com.br`, e não `https://<instância>/portal_corretor/p?…`. `paginas-publicas.md`: a URL final é sempre `https://<domínio da instância>/{app_id}{caminho}`, e o único domínio externo previsto é o de **embed** em `<iframe>` (`permite_embed` + domínios cadastrados pelo admin, "Embed em outros sites"). Embed não serve como site próprio: SEO, prévia de link e barra de endereço ficam do domínio de quem embute. Conferido no SDK 108 em 03/12/2026: continua faltando.
+
+**Até lá:** o endereço dentro da plataforma (`/portal_corretor/p?…`) e, para quem tem site, o embed com domínio cadastrado pelo admin.
+
+**Proposta mínima:** domínios personalizados por página pública e por conta. O admin da app (ou o corretor, com aprovação do admin) cadastra o domínio, o shell confere a posse (registro DNS TXT) e emite o certificado, e o documento da página pública é servido nesse domínio, com a conta resolvida pelo shell (a app a recebe como receberia pela query). Rotas públicas e `wh` continuam no domínio da instância, com CORS para o domínio cadastrado.
+
+## 37. Endereço amigável por imóvel e por corretor (Estado da Arte v2 § 5.5, M7; #300)
+
+**Por quê:** links como `/portal_corretor/l?…` não dizem nada a quem recebe e não ajudam a busca. O ideal é `/portal_corretor/p/ana-souza` e `/portal_corretor/p/ana-souza/apartamento-3-quartos-sudoeste`. `paginas-publicas.md`: `caminho` é literal (ex.: `/agendamento/visita/unidade-centro`), sem segmento variável. Conferido no SDK 108 em 03/12/2026: continua faltando.
+
+**Até lá:** os caminhos curtos atuais (`/p`, `/l`, `/s`, `/c`) com dados na query.
+
+**Proposta mínima:** aceitar `:parametro` no `caminho` de `paginas_publicas` (ex.: `"/p/:apelido"` e `"/p/:apelido/:imovel"`), entregue ao componente como atributo ou propriedade, com a mesma regra de segmentos do bloco `rotas` (só segmentos literais e `:parametro`).
+
+**Nota (não é pedido): o app não sabe se a chamada veio de um agente.** Por decisão da plataforma (`permissoes.md`, "O middleware de autorização … remove … `req.contexto.credencial` e `tokenExpiraEm`": "app que ramificasse em 'veio por token' estaria segregando agente não-humano"), o app não distingue chamada da tela de chamada por MCP. Por isso o "Meu agente" não tem interruptor nem limite no app: o controle é o token (somente leitura, prazo, revogação). Não pedimos mudança; se a plataforma um dia oferecer limite por token ou por agente, a tela Agentes passa a mostrá-lo.
+
+## 38. Menu (`nav`) condicional por parâmetro ou interruptor da instância (MVP v2, #287; #300)
+
+**Por quê:** o menu de 6 itens do MVP (#287) esconde Conversas e Números até o WhatsApp entrar, e deve poder voltar sem nova versão. `overview.md` (§ Navegação declarativa): `NavItem` só tem `titulo`, `rota`, `icone` e `itens`; o `nav` é estático e igual para todos. Conferido no SDK 108 em 03/12/2026: continua faltando. Complementa o item 25 (filtro por papel).
+
+**Até lá:** o `nav` do manifesto lista hoje os oito itens (Hoje, Conversas, Clientes, Imóveis, Estúdio, Página, Números e Ajustes, mais Equipe da plataforma). Quando a #287 (ainda aberta) enxugar o menu para o MVP, voltar com Conversas ou Números pedirá nova `versao` do app.
+
+**Proposta mínima:** cada item do `nav` aceitar `visivel_se: "<nome do parâmetro booleano da app>"` (parâmetro `boolean` de `parametros`, que o admin liga em Configurações), com o shell escondendo o item e recusando a rota enquanto estiver desligado.
+
+## 39. Tempo limite por chamada em `req.ia.consultar` (Atendente do site, #294; spike #293; #300)
+
+**Por quê:** o Atendente do site responde dentro do `wh`, que corta em 30 s (`wh.md`, "Handler timeout (>30s)", `504`, sem abortar o handler). `ia.md`: `OpcoesConsultaIA` tem `contexto`, `schema`, `slot`, `instrucoes_sistema`, `modelo` e `cache`; o único tempo limite é o `timeout_segundos` por app (padrão 120 s, `1..600`, Settings operacionais), igual para todas as chamadas. Conferido no SDK 108 em 03/12/2026: continua faltando.
+
+**Até lá:** hoje o app não limita o tempo da chamada. O contorno planejado para o Atendente (#294, ainda aberta, a partir do spike #293) é correr a chamada contra um `Promise.race` de ~25 s e responder com a resposta de reserva; a chamada ao provedor continuaria e seria cobrada.
+
+**Proposta mínima:** `timeout_ms?: number` em `OpcoesConsultaIA`, que aborta a chamada ao provedor (mesmo `AbortController` do `timeout_segundos`), limitado ao teto da app, com erro de código próprio (`IA_TIMEOUT`).
+
+## 40. Lacunas de UI confirmadas nas revisões dos PRs #310, #311 e #315 (#300)
+
+**Por quê:** todas conferidas no SDK 108 em 03/12/2026 (`ui-componentes-conteudo.md`); nenhuma existe, e as telas dos PRs #310, #311 e #315 (cartões, campo de valor, tela Agentes e colunas do funil) dependem delas.
+
+- **`urbi-card` com variante tracejada e estado selecionado.** O doc lista só `titulo`, `icone`, `clicavel`, `[expandir]` e os slots `detalhe` e `acoes`. Os cartões "vazio / adicionar" (tracejado) e o item escolhido de uma lista (selecionado) pedem CSS do app.
+- **Máscara de moeda pt-BR no `urbi-input`.** O doc só tem `tipo` nativo (`number`, `text`…), sem formato; `formato="moeda"` existe só nos gráficos.
+- **Subtítulo de coluna no `urbi-kanban`.** `UrbiKanbanLista` aceita `id`, `label`, `icone?` e `contagem?` (texto que substitui o número do cabeçalho); não há subtítulo (ex.: soma do valor da coluna).
+
+**Até lá:** cartão tracejado e selecionado: `urbi-card` (`clicavel`) como ele é, com o estado escolhido dito por `urbi-badge` e pelo círculo no ícone, como já faz `escolhaUnica` (`frontend/visual.ts`). `div` com estilo próprio não é paliativo: o `ui.md` do SDK (regra 5 de "O que nunca fazer", e "Registro de exceções") chama de violação o `<div>` + CSS no app sem linha no registro, e um cartão tracejado serve a outras telas, então o contrato o pede como primitivo. Só entra HTML próprio se for exceção nomeada (spec 11.9) com a linha no "Registro de exceções" no mesmo PR, e sem CSS estrutural (regras 6 e 10). Moeda: campo de texto com formatação feita pela app. Kanban: a soma da coluna pode ir no `contagem`, texto livre que substitui o número (ex.: "12 · R$ 1,2 mi"), ao custo de perder a contagem pura; o quadro do funil hoje passa só `id` e `label` (`frontend/telas/clientes-quadro.ts`, montagem de `listas`).
+
+**Proposta mínima:** `variante="tracejado"` e `selecionado` no `urbi-card`; `mascara="moeda"` no `urbi-input` (exibe `R$ 1.234,56`, emite o número em `urbi:input-change`); `subtitulo?: string` em `UrbiKanbanLista`, para mostrar a soma sem perder a contagem.
 
 ## Se o shell não puder atender 1 e 2 a tempo
 
