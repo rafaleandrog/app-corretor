@@ -17,7 +17,7 @@ import { formatarTelefone } from '../../comum/crm';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
 import './conversa-painel.js';
-import { enderecoDaConversaNaFicha } from './conversas.js';
+import { enderecoDaConversaNaFicha } from '../enderecos.js';
 import { irParaComQuery } from '../criar.js';
 
 declare const urbiVerso: UrbiVersoAPI;

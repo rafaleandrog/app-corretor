@@ -30,17 +30,15 @@ const abaDoEndereco = (endereco: string): string | null => {
   return abaDaUrl(ABAS_AJUSTES_IDS, OPCOES_ABA_AJUSTES);
 };
 
-test('menu do corretor com os nomes do Padrão B (D-103), com Conversas (D-116); o `nav` em menu.test.ts', () => {
+test('menu do corretor com os nomes do Padrão B (D-103), seis itens (#287); o `nav` em menu.test.ts', () => {
   assert.deepEqual(
     MENU.map((i) => [i.titulo, i.rota]),
     [
       ['Hoje', '/'],
-      ['Conversas', '/conversas'],
       ['Clientes', '/clientes'],
       ['Imóveis', '/imoveis'],
       ['Estúdio', '/estudio'],
       ['Página', '/pagina'],
-      ['Números', '/numeros'],
       ['Ajustes', '/ajustes'],
     ],
   );
