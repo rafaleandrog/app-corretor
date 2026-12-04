@@ -15,11 +15,13 @@ import './telas/previa-pagina.js';
 import { renderEstudio } from './telas/estudio.js';
 import { aoAbrirAjustes, renderAjustes } from './telas/ajustes.js';
 import { abrirAssistente, aoMudarAssistente, contaDoAssistente, lembrarTela } from './telas/assistente.js';
-import { destinoDoNegociador, fichaCanonica, negociacoesCanonica, normalizar, resolverEndereco, type ChaveTela } from './enderecos.js';
+import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, fichaCanonica, negociacoesCanonica, normalizar, resolverEndereco, type ChaveTela } from './enderecos.js';
 import { comAssistente } from './moldura.js';
 import { botaoAssistente, menuCriar } from './criar.js';
 import { instalarAtalhos } from './atalhos.js';
-import { contaDeTrabalho, contasDoUsuario, ehContextoDoApp, escolherConta, semConta, soNegociador } from './apoio.js';
+import { chamarApi, contaDeTrabalho, contasDoUsuario, ehContextoDoApp, escolherConta, semConta, seNaoContaTrocada, soNegociador } from './apoio.js';
+import { avisarCongelado, carregarRecursos, recursos } from './recursos.js';
+import { RECURSOS_DESLIGADOS, type Recursos } from '../comum/recursos';
 import './publico/pagina-publica.js';
 import './publico/link.js';
 import './publico/selecao.js';
@@ -95,6 +97,11 @@ export class AppPortalCorretor extends LitElement {
   @state() private contas: { id: number; nome: string }[] = [];
   @state() private conta: number | null = null;
   @state() private semConta = false;
+  /** Recursos congelados (#287): `null` até `GET /conta` responder; as telas congeláveis esperam. */
+  @state() private recursos: Recursos | null = recursos();
+  /** `/conversas?item=` com Conversas congelada: procurando o cliente da conversa para levar à ficha. */
+  @state() private redirecionando = false;
+  private lendoRecursos = false;
   private cancelarRota?: () => void;
   private desligarAtalhos?: () => void;
   // Contexto chega assíncrono: até `carregado`, roles vazias são falta de resposta, não de acesso.
@@ -109,7 +116,53 @@ export class AppPortalCorretor extends LitElement {
     this.mudarConta();
     // O endereço foi decidido sem os papéis (negociador × corretor): decide de novo com os reais.
     if (this.carregado && !eraCarregado) this.chegar(normalizar(urbiVerso.subRota()));
+    this.lerRecursos();
   };
+
+  /**
+   * Recursos congelados (#287): o parâmetro é da instância, então basta ler uma vez (com a conta, que
+   * `GET /conta` exige). Lido, o endereço é decidido de novo: a tela congelada redireciona. Conta trocada no
+   * meio da leitura: lê de novo com a conta nova.
+   */
+  private lerRecursos() {
+    if (this.recursos || this.lendoRecursos || !this.carregado || this.semConta || !this.papeis.includes('corretor') || soNegociador()) return;
+    this.lendoRecursos = true;
+    void carregarRecursos().then((r) => {
+      this.lendoRecursos = false;
+      if (!r) return this.lerRecursos();
+      this.recursos = r;
+      this.chegar(normalizar(urbiVerso.subRota()));
+    });
+  }
+
+  /** Troca o endereço sem empilhar histórico (`destino` com a query) e decide a tela de novo. */
+  private trocarEndereco(destino: string) {
+    const i = destino.indexOf('?');
+    const caminho = i < 0 ? destino : destino.slice(0, i);
+    history.replaceState(history.state, '', `${urbiVerso.href(caminho)}${i < 0 ? '' : destino.slice(i)}`);
+    this.visita++;
+    this.chegar(caminho);
+  }
+
+  /**
+   * `/conversas?item=<conversa>` com Conversas congelada (notificação, favorito): procura o cliente da
+   * conversa (`GET /conversas/:id` só lê) e leva à ficha dele, na aba Conversa. Não achou: a lista de Clientes.
+   */
+  private levarConversaParaFicha(conversa: number) {
+    this.redirecionando = true;
+    chamarApi(`/conversas/${conversa}`)
+      .then((r: { contato?: { id?: number } }) => (Number(r?.contato?.id) > 0 ? enderecoDaConversaNaFicha(Number(r.contato!.id)) : '/clientes'))
+      // Conversa não achada ou falha: a lista de Clientes. Conta trocada no meio: `undefined`, e o endereço é
+      // decidido de novo, já na conta nova.
+      .catch(seNaoContaTrocada(() => '/clientes'))
+      .then((destino) => {
+        this.redirecionando = false;
+        // O corretor já navegou para outra tela enquanto a busca corria: fica onde está.
+        if (normalizar(urbiVerso.subRota()) !== '/conversas') return;
+        if (destino) this.trocarEndereco(destino);
+        else this.chegar('/conversas');
+      });
+  }
 
   // Só o contexto DESTE app (`detail.appId`): o de outra app, ou o de fora de app, não troca a conta daqui.
   private aoEventoContexto = (e: Event) => {
@@ -194,6 +247,18 @@ export class AppPortalCorretor extends LitElement {
         sub = '/clientes';
       }
     }
+    // Recursos congelados (#287) com o interruptor desligado: a tela não abre e o endereço antigo leva ao lugar
+    // novo (Conversas → ficha do cliente; Empreendimentos → carteira de Imóveis, com aviso). Gate só de tela.
+    const congelado = this.recursos && !soNegociador() ? destinoCongelado(sub, window.location.search, this.recursos) : null;
+    if (congelado) {
+      if (congelado.conversa) {
+        this.sub = sub;
+        return this.levarConversaParaFicha(congelado.conversa);
+      }
+      if (congelado.aviso) avisarCongelado(congelado.aviso);
+      history.replaceState(history.state, '', urbiVerso.href(congelado.para));
+      sub = congelado.para;
+    }
     this.sub = sub;
     this.avisarTela(sub);
     lembrarTela(sub);
@@ -226,11 +291,17 @@ export class AppPortalCorretor extends LitElement {
       return html`<urbi-estado-vazio expandir icone="fa-solid fa-building-user" mensagem="Você ainda não está em nenhuma conta"
         submensagem=${MENSAGEM_SEM_CONTA_TELA}></urbi-estado-vazio>`;
     }
+    // Endereço de recurso congelado (#287): espera o interruptor (ou o cliente da conversa) para decidir.
+    if (this.esperandoRecursos()) return html`<urbi-loading></urbi-loading>`;
     // `keyed` pelo endereço e pela navegação: trocar de cliente recria a tela em vez de reaproveitar o estado.
     const conteudo = keyed(this.chaveDaTela(), tela.render(param, this, this.chaveDaTela));
     // Telas fora da moldura (migram nos itens B2 a B9) dividem a página com o Assistente quando ele abre.
     return tela.papel === 'corretor' && !tela.moldura ? comAssistente(conteudo) : conteudo;
   }
+
+  /** O endereço é de recurso congelado e ainda não se sabe se abre (interruptor não lido ou redirecionando). */
+  private esperandoRecursos = () =>
+    this.redirecionando || (!this.recursos && !soNegociador() && !!destinoCongelado(this.sub, window.location.search, RECURSOS_DESLIGADOS));
 
   private liberada = (tela: Tela) => [tela.papel, ...(tela.tambem ?? [])].some((p) => this.papeis.includes(p));
   private faltaConta = (tela: Tela) => tela.papel !== 'operacao' && this.semConta;

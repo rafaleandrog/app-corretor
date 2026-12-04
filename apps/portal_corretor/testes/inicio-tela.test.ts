@@ -172,7 +172,8 @@ test('Hoje no celular (M1, #190): sem as abas das colunas, uma rolagem com atalh
       return {
         tres: w.todos(document, 'urbi-3-colunas').length,
         slots: dois ? [...dois.children].map((c: Element) => c.getAttribute('slot')) : [],
-        ordem: ['Conversas', 'Precisa de você', 'Fila do dia', 'Nada marcado para hoje'].map((x) => texto.indexOf(x)),
+        // #287 (M1-Hoje-sem-conversas): o primeiro atalho é Criar; Conversas só com os recursos congelados ligados.
+        ordem: ['Criar', 'Precisa de você', 'Fila do dia', 'Nada marcado para hoje'].map((x) => texto.indexOf(x)),
         agenda: w.todos(dois, 'urbi-card').map((c: Element) => c.getAttribute('titulo')),
       };
     });
@@ -197,7 +198,7 @@ const forma = (pagina: any) =>
       estrutura: dois ? '2x1' : tres ? '3-colunas' : '',
       slots: dois ? [...dois.children].map((c: Element) => c.getAttribute('slot')) : [],
       botoes: w.todos(dois ?? tres ?? document, 'urbi-botao').map((b: Element) => w.profundo(b)),
-      pos: { atalhos: pos('Conversas'), precisa: pos('Precisa de você'), fila: pos('Fila do dia'), agenda: pos('Agenda dos próximos 14 dias'), contexto: pos('Nada marcado para hoje') },
+      pos: { atalhos: pos('Criar'), precisa: pos('Precisa de você'), fila: pos('Fila do dia'), agenda: pos('Agenda dos próximos 14 dias'), contexto: pos('Nada marcado para hoje') },
       ouvintes: w.ouvintes,
     };
   });
@@ -212,7 +213,8 @@ test('Hoje no celular com a Agenda (?aba=agenda): só a fila vira Agenda; atalho
     const f = await forma(pagina);
     assert.equal(f.estrutura, '2x1');
     assert.deepEqual(f.slots, ['esquerda', 'direita']);
-    for (const b of ['Conversas', 'Criar', 'Assistente', 'Voltar para a fila']) assert.ok(f.botoes.includes(b), `botão ${b}`);
+    for (const b of ['Criar', 'Imóveis', 'Assistente', 'Voltar para a fila']) assert.ok(f.botoes.includes(b), `botão ${b}`);
+    assert.ok(!f.botoes.includes('Conversas'), 'sem o atalho Conversas (recursos congelados desligados, #287)');
     assert.equal(f.pos.fila, -1, 'a fila sai enquanto a Agenda está escolhida');
     assert.ok(emOrdem([f.pos.atalhos, f.pos.precisa, f.pos.agenda, f.pos.contexto]), `atalhos → Precisa de você → Agenda → contexto (${JSON.stringify(f.pos)})`);
     // Voltar para a fila: a fila volta no mesmo lugar, com o resto intacto.

@@ -4,7 +4,12 @@ titulo: Conversas
 
 # Conversas
 
-**Conversas** (menu › **Conversas**, endereço `/conversas`) é a caixa de conversas do corretor: tudo o que cada
+> **Congelada desde a versão 0.1.75.** A tela saiu do menu e só abre com o parâmetro
+> `mostrar_recursos_congelados` ligado ([Recursos congelados](README.md#recursos-congelados)). Desligado (o
+> padrão), `/conversas?item=<conversa>` leva à ficha do cliente dessa conversa, na aba **Conversa**, e
+> `/conversas` sem item leva a Clientes. As conversas e as rotas continuam iguais: nada foi apagado.
+
+**Conversas** (endereço `/conversas`) é a caixa de conversas do corretor: tudo o que cada
 cliente escreveu e tudo o que o corretor mandou a ele, numa conversa por cliente. Nesta versão o WhatsApp
 ainda não está ligado ao app (ele chega com a conexão em Ajustes › Conexões), então a conversa é alimentada
 por:

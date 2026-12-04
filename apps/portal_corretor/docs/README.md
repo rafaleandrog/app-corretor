@@ -37,10 +37,35 @@ quando liberada pelo administrador. Cada funcionalidade passa a constar aqui na 
 
 ## Como as telas se organizam
 
-O menu das telas é o do shell (**Portal do Corretor ▾**): **Hoje · Conversas · Clientes · Imóveis · Estúdio · Página · Números · Ajustes**. Todas
-as telas do corretor estão num desenho só, em colunas (o "Padrão B"): Hoje, Clientes (Lista, Funil,
-Negociações e Importar), Imóveis (e Novo imóvel), Estúdio, Página, Números e Ajustes. A tela
-**Corretores**, da equipe da plataforma, fica fora desse desenho.
+O menu das telas é o do shell (**Portal do Corretor ▾**), com seis itens desde a versão 0.1.75:
+**Hoje · Clientes · Imóveis · Estúdio · Página · Ajustes**. Todas as telas do corretor estão num desenho
+só, em colunas (o "Padrão B"): Hoje, Clientes (Lista, Funil, Negociações e Importar), Imóveis (e Novo
+imóvel), Estúdio, Página, Números e Ajustes. A tela **Corretores**, da equipe da plataforma, fica fora
+desse desenho.
+
+**Números** e **Conversas** saíram do menu, mas os endereços continuam abrindo (links, notificações e
+favoritos antigos não quebram):
+
+- **Números** fica a um toque do Hoje, em **Ver relatório completo** (endereço `/numeros`, sempre disponível).
+- **Conversas** virou a aba **Conversa** da ficha do cliente. A tela antiga (`/conversas`) e a aba
+  **Empreendimentos** de Imóveis estão **congeladas**: somem das telas, mas nada é apagado (veja
+  [Recursos congelados](#recursos-congelados)).
+
+### Recursos congelados
+
+"Congelar não é apagar": o que sai das telas continua no código e nos dados, atrás do parâmetro
+**`mostrar_recursos_congelados`** (Configurações da app › Parâmetros, editado pelo administrador da
+instância; vale para todas as contas da instância). Ele vem **desligado**.
+
+| | Desligado (padrão) | Ligado |
+|---|---|---|
+| Tela **Conversas** | `/conversas?item=<conversa>` leva à ficha do cliente dessa conversa, na aba Conversa; `/conversas` sem item leva a Clientes. O atalho **Conversas** do Hoje no celular some | Abre como antes, e o atalho volta |
+| Aba **Empreendimentos** de Imóveis | A barra de abas some (só a Carteira). `/empreendimentos`, `/empreendimentos/<número>` e `/imoveis?aba=empreendimentos` levam à Carteira, com o aviso "Empreendimentos estão congelados". Na ficha do imóvel, **Editar dados** não tem o campo Empreendimento, e o empreendimento já ligado continua ligado | Abre como antes |
+
+O parâmetro governa só as telas: as rotas e as ferramentas do app (`conversas_*`, `empreendimentos_*`)
+continuam respondendo do mesmo jeito, e nenhuma permissão muda. Se o app não conseguir ler o parâmetro,
+trata como desligado e segue. O item **Conversas** não volta ao menu ao ligar o parâmetro: o menu do shell
+não muda sozinho por parâmetro (pedido ao shell registrado); a tela abre pelo endereço.
 
 Em telas largas, as colunas usam a largura inteira da área do app. Nas telas de três colunas, as
 laterais têm largura fixa (a lista com 360 px e a coluna da direita com 340 px, ou 380 px com o
@@ -53,17 +78,17 @@ as colunas viram abas, como antes (exceção: Hoje, que tem uma só rolagem e s�
 | Tela | Como chegar | Endereço | Onde está explicada |
 |---|---|---|---|
 | Hoje | Menu › **Hoje** | `/` (ou `/hoje`; aba Agenda: `/agenda`) | [Funil, temperatura e fila do dia](funil.md) |
-| Conversas | Menu › **Conversas** | `/conversas?item=<número>` | [Conversas](conversas.md) |
+| Conversas (congelada) | Aba **Conversa** da ficha do cliente; a tela antiga só com os [recursos congelados](#recursos-congelados) ligados | `/conversas?item=<número>` | [Conversas](conversas.md) |
 | Clientes › Lista e ficha | Menu › **Clientes** › escolha um cliente | `/clientes?item=<número>` | [Clientes, negócios e agenda](clientes-e-agenda.md) |
 | Clientes › Funil | Menu › **Clientes** › botão **Funil** | `/clientes?visao=funil` (ou `/funil`) | [Funil, temperatura e fila do dia](funil.md) |
 | Clientes › Negociações | Menu › **Clientes** › botão **Negociações** | `/clientes?visao=negociacoes&item=<número>` | [Negociação e mandato](negociacao.md) |
 | Mandato do vendedor | Clientes › Negociações › negociação › **Editar mandato** | (janela sobre a negociação) | [Negociação e mandato](negociacao.md#o-formulário-do-mandato) |
 | Importar contatos (planilha ou vCard do celular) | Menu › **Clientes** › **Importar** | `/clientes/importar` | [Clientes, negócios e agenda](clientes-e-agenda.md) |
-| Imóveis (Carteira e Empreendimentos) | Menu › **Imóveis** | `/imoveis` (ou `/empreendimentos`) | [Imóveis e empreendimentos](imoveis.md) |
+| Imóveis (Carteira; Empreendimentos congelada) | Menu › **Imóveis** | `/imoveis` (ou `/empreendimentos`, só com os [recursos congelados](#recursos-congelados) ligados) | [Imóveis e empreendimentos](imoveis.md) |
 | Novo imóvel | **Criar** › Novo imóvel, ou Imóveis › **Novo** | `/imoveis/novo` | [Imóveis e empreendimentos](imoveis.md#novo-imóvel-em-4-passos) |
 | Estúdio | Menu › **Estúdio** | `/estudio` | [Estúdio de conteúdo](estudio.md) |
 | Página | Menu › **Página** | `/pagina` (ou `/minha-pagina`) | [Página, ficha pública e link rastreado](minha-pagina.md) |
-| Números | Menu › **Números** | `/numeros?relatorio=<relatório>` (ou `/desempenho`) | [Números, envios e dados de demonstração](desempenho.md) |
+| Números | Hoje › **Ver relatório completo** | `/numeros?relatorio=<relatório>` (ou `/desempenho`) | [Números, envios e dados de demonstração](desempenho.md) |
 | Ajustes › Conta e marca | Menu › **Ajustes** › Conta e marca | `/ajustes/conta` | [Conta e ajustes](conta-e-ajustes.md) |
 | Ajustes › Conexões | Menu › **Ajustes** › Conexões | `/ajustes/conexoes` | [Conexões (Instagram)](conexoes.md) |
 | Ajustes › Agentes | Menu › **Ajustes** › Agentes | `/ajustes/agentes` (um agente: `/ajustes?aba=agentes&agente=<agente>`) | [Agentes](agentes.md) |
@@ -75,7 +100,7 @@ as colunas viram abas, como antes (exceção: Hoje, que tem uma só rolagem e s�
 
 | Parte | Onde fica | O que faz |
 |---|---|---|
-| **Menu** | Nome do app no alto da página (**Portal do Corretor ▾**) | As telas do corretor na ordem **Hoje · Conversas · Clientes · Imóveis · Estúdio · Página · Números · Ajustes**, mais Equipe da plataforma › Corretores para a equipe (desde a 0.1.46 o menu é o do shell; a app não tem mais o trilho lateral) |
+| **Menu** | Nome do app no alto da página (**Portal do Corretor ▾**) | As telas do corretor na ordem **Hoje · Clientes · Imóveis · Estúdio · Página · Ajustes** (desde a 0.1.75), mais Equipe da plataforma › Corretores para a equipe (desde a 0.1.46 o menu é o do shell; a app não tem mais o trilho lateral) |
 | **Lista** | Coluna da esquerda | O que existe naquela tela (em Números, os relatórios; em Página, os blocos). O item escolhido fica no endereço (`?item=`; em Números, `?relatorio=`): recarregar ou abrir o link guardado reabre o mesmo |
 | **Foco** | Coluna do meio, a mais larga | O que você está fazendo: o item aberto e as ações principais |
 | **Contexto** | Coluna da direita | O que ajuda a decidir sobre o item aberto. O Assistente, quando aberto, ocupa esta coluna |
@@ -210,6 +235,8 @@ conexões com a Meta, quando elas chegarem.
   uns 5 pontos por canal; o azul padrão, uns 13). A cor de destaque escolhida pelo corretor continua
   valendo por cima do padrão.
 
+- **Recursos congelados:** o parâmetro `mostrar_recursos_congelados` (desligado por padrão) liga de volta
+  a tela Conversas e a aba Empreendimentos — ver [Recursos congelados](#recursos-congelados).
 - **Instagram:** o app da Meta, os parâmetros `meta_app_id` e `meta_app_secret` e as contas de
   teste — ver [Conexões (Instagram)](conexoes.md#para-a-equipe-da-plataforma-antes-do-primeiro-corretor).
   A rotina "Conexões do Instagram" (diária) renova os acessos.

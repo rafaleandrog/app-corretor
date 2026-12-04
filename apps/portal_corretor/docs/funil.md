@@ -198,7 +198,7 @@ quem atende várias contas abre as telas sem escolher conta antes.
 ## Hoje (antes, Início)
 
 **Hoje** responde "o que eu faço agora". Ela vem em três colunas. No celular, sem abas, tudo numa
-só rolagem: os atalhos do dia (**Conversas · Criar · Imóveis · Assistente**), "Precisa de você", a fila do dia em
+só rolagem: os atalhos do dia (**Criar · Imóveis · Assistente**, e **Conversas** antes deles só com os [recursos congelados](README.md#recursos-congelados) ligados), "Precisa de você", a fila do dia em
 linhas compactas (ou a Agenda dos próximos 14 dias, quando ela está escolhida: a Agenda troca só o
 bloco da fila), os demais blocos da coluna esquerda (Primeiros passos, enquanto houver passo a
 fazer, o aviso de CRECI e o banner da conta de demonstração, quando existem) e, embaixo, o

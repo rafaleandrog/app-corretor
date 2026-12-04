@@ -14,8 +14,9 @@ de outra conta (proprietário, empreendimento, imóvel, documento) é recusado c
 No menu, **Imóveis** abre no desenho novo, em três colunas (no celular, uma por vez, em abas:
 **Carteira · Ficha · Contexto**). Sem imóvel escolhido, o celular abre na lista.
 
-**À esquerda**, o título **Imóveis** com **Novo** e duas abas, cada uma com o total: **Carteira**
-(a primeira) e **Empreendimentos**. Na Carteira:
+**À esquerda**, o título **Imóveis** com **Novo** e a Carteira. Com os [recursos congelados](README.md#recursos-congelados)
+ligados, duas abas, cada uma com o total: **Carteira** (a primeira) e **Empreendimentos**; desligados (o
+padrão desde a versão 0.1.75), não há barra de abas. Na Carteira:
 
 - No alto, **Imóveis** com **Novo** e o **Assistente**, como no cabeçalho das outras telas.
 - **Busca** por código, título, bairro ou cidade.
@@ -29,7 +30,8 @@ No menu, **Imóveis** abre no desenho novo, em três colunas (no celular, uma po
 
 A busca, o chip, a aba e o imóvel escolhido ficam no endereço da página (`/imoveis?item=<número>`),
 então o link que você guardar volta no mesmo lugar. O endereço antigo `/empreendimentos` abre direto
-a aba Empreendimentos, e `/imoveis/<número>` abre a mesma tela com o imóvel escolhido.
+a aba Empreendimentos (congelada: desligada, leva à Carteira com o aviso "Empreendimentos estão
+congelados"), e `/imoveis/<número>` abre a mesma tela com o imóvel escolhido.
 
 **No centro**, a ficha do imóvel escolhido (abaixo). **À direita**, o contexto dele:
 
@@ -121,7 +123,8 @@ Autorização; senão, Onde aparece). O endereço com o número de um imóvel de
   não tem uma (a do corretor nunca é trocada). Na ficha, **Ordem sugerida** refaz a ordem: a melhor
   foto de fachada, sala ou vista como capa e as demais na sequência de uma visita.
 - **Editar dados** (no botão de lápis do cartão do imóvel ou em **Mais**): preço (vazio = sob consulta), condomínio, IPTU, áreas, cômodos, endereço,
-  características, proprietário e empreendimento.
+  características, proprietário e empreendimento (o campo Empreendimento só aparece com os recursos
+  congelados ligados; sem ele, o empreendimento já ligado ao imóvel fica como está).
 - Valores em reais vão até **R$ 21.474.836,47** (o que a coluna guarda). Acima disso o app recusa
   com "Preço inválido" (ou o nome do campo), em vez de erro interno. O mesmo vale para condomínio,
   IPTU, preço autorizado e o valor estimado do negócio.
@@ -228,6 +231,10 @@ feita e entra na linha do tempo. A ficha do imóvel lista as visitas com os reto
 Negócios também podem ser ligados a um imóvel; a ficha do imóvel mostra os negócios dele.
 
 ## Empreendimentos
+
+> **Congelados desde a versão 0.1.75.** A aba só aparece com o parâmetro `mostrar_recursos_congelados`
+> ligado ([Recursos congelados](README.md#recursos-congelados)). Desligada, os empreendimentos e os vínculos
+> dos imóveis continuam gravados e as rotas respondem igual; só a tela não os mostra.
 
 Ficam na aba **Empreendimentos** de **Imóveis**, na mesma moldura: a lista à esquerda (busca e
 **Novo**), a ficha no centro e, à direita, os atalhos para vender (**Criar conteúdo**). O endereço

@@ -12,6 +12,7 @@ import { irParaComQuery } from '../criar.js';
 import { abrirAssistente, abrirAssistenteCom, assistenteAberto } from './assistente.js';
 import { abrirNegociacao, novaProposta } from './negociacoes.js';
 import { abrirConversaDoContato } from './conversas.js';
+import { recursosOuDesligado } from '../recursos.js';
 import './agenda.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -398,10 +399,15 @@ function hojeExtenso(): string {
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
 
-/** A linha de atalhos do dia do celular (M1, spec 11.5): Conversas · Criar · Imóveis · Assistente. */
+/**
+ * A linha de atalhos do dia do celular (M1, spec 11.5): Criar · Imóveis · Assistente. Conversas só com os
+ * recursos congelados ligados (#287, referência M1-Hoje-sem-conversas): desligado, a conversa abre na ficha.
+ */
 function atalhosDoDia() {
   return html`<urbi-linha quebrar>
-    <urbi-botao variante="secundario" icone="fa-regular fa-comments" href=${urbiVerso.href('/conversas')}>Conversas</urbi-botao>
+    ${recursosOuDesligado().conversas
+      ? html`<urbi-botao variante="secundario" icone="fa-regular fa-comments" href=${urbiVerso.href('/conversas')}>Conversas</urbi-botao>`
+      : nothing}
     <urbi-botao variante="secundario" icone="fa-solid fa-plus" @click=${() => void abrirCriar()}>Criar</urbi-botao>
     <urbi-botao variante="secundario" icone="fa-solid fa-building" href=${urbiVerso.href('/imoveis')}>Imóveis</urbi-botao>
     <urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" @click=${() => abrirAssistente()}>Assistente</urbi-botao>

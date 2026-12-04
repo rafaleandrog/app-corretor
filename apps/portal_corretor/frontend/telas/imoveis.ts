@@ -34,6 +34,7 @@ import { EVENTO_IMOVEL_MUDOU, EVENTO_RESOLVER_FALTA } from './ficha-imovel.js';
 import './ficha-empreendimento.js';
 import { registrarLista, soltarLista } from '../atalhos.js';
 import './mandato.js';
+import { avisoCongelado, recursosOuDesligado } from '../recursos.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -44,10 +45,12 @@ type Linha = Record<string, any>;
 // `?item=` (spec 11.0.2); `/imoveis/:id` e `/empreendimentos/:id` abrem a mesma moldura com ele.
 // A aba fica em `?aba=` (Carteira é a ausência dela) e `/empreendimentos` é apelido da aba.
 const ABAS = [...ABAS_IMOVEIS];
+/** As abas que a tela mostra: com Empreendimentos congelada (#287), só a Carteira (e a barra de abas some). */
+const abasVisiveis = () => (recursosOuDesligado().empreendimentos ? ABAS : ABAS.filter((a) => a.id !== 'empreendimentos'));
 const OPCOES_ABA: OpcoesAba = { apelidos: APELIDOS_IMOVEIS, rota: '/imoveis' };
 
 /** A aba do endereço que está na barra agora. */
-export const abaImoveis = () => abaDaUrl(ABAS.map((a) => a.id), OPCOES_ABA);
+export const abaImoveis = () => abaDaUrl(abasVisiveis().map((a) => a.id), OPCOES_ABA);
 
 /** Chips da carteira (P06): uma situação de cada vez; "Todos" tira o filtro. */
 export const CHIPS_SITUACAO = [
@@ -79,7 +82,7 @@ function escolher(id: number, aba: string, param: number | undefined, atualizar:
 
 /** Trocar de aba tira o item da anterior; vindo de `/imoveis/7`, volta para `/imoveis` na aba escolhida. */
 function trocarAba(id: string, param: number | undefined, atualizar: () => void) {
-  if (!ABAS.some((a) => a.id === id)) return;
+  if (!abasVisiveis().some((a) => a.id === id)) return;
   if (param) return irParaComQuery(id === 'carteira' ? '/imoveis' : '/imoveis?aba=empreendimentos');
   filtrosNaUrl(filtrosDaUrl(), {}, ['item']);
   abaNaUrl(id === 'carteira' ? '' : id, OPCOES_ABA);
@@ -91,11 +94,12 @@ function trocarAba(id: string, param: number | undefined, atualizar: () => void)
  * `/empreendimentos/:id` (empreendimento) abrem com o item já escolhido.
  */
 export function renderImoveis(atualizar: () => void, rota: { imovel?: number; empreendimento?: number } = {}) {
-  const aba = rota.empreendimento ? 'empreendimentos' : rota.imovel ? 'carteira' : abaImoveis();
+  // `/empreendimentos/:id` com Empreendimentos congelada já foi redirecionado (`destinoCongelado`); aqui é só a defesa.
+  const aba = rota.empreendimento && recursosOuDesligado().empreendimentos ? 'empreendimentos' : rota.imovel ? 'carteira' : abaImoveis();
   const param = aba === 'empreendimentos' ? rota.empreendimento : rota.imovel;
   const item = escolhido(param);
   const aoEscolher = (id: number) => escolher(id, aba, param, atualizar);
-  const lista = html`<pc-lista-imoveis .aba=${aba} .selecionado=${item} .aoEscolher=${aoEscolher}
+  const lista = html`<pc-lista-imoveis .aba=${aba} .selecionado=${item} .aoEscolher=${aoEscolher} .comEmpreendimentos=${recursosOuDesligado().empreendimentos}
     .aoTrocarAba=${(id: string) => trocarAba(id, param, atualizar)}></pc-lista-imoveis>`;
   if (aba === 'empreendimentos') {
     return moldura(
@@ -140,11 +144,15 @@ export class PcListaImoveis extends LitElement {
   @property({ attribute: false }) selecionado: number | null = null;
   @property({ attribute: false }) aoEscolher: (id: number) => void = () => {};
   @property({ attribute: false }) aoTrocarAba: (id: string) => void = () => {};
+  /** Recursos congelados (#287): o interruptor chega depois da tela; a propriedade nova a redesenha com as abas certas. */
+  @property({ attribute: false }) comEmpreendimentos = false;
   @state() private imoveis: Imovel[] = [];
   @state() private total = 0;
   @state() private totalEmpreendimentos: number | null = null;
   @state() private carregando = true;
   @state() private falha: unknown = null;
+  /** Chegou redirecionado de `/empreendimentos` (#287): o aviso de congelado aparece uma vez. */
+  @state() private avisoEmpreendimentos = avisoCongelado() === 'empreendimentos';
   private filtros = filtrosDaUrl();
   private geracao = 0;
   /** Sobe quando a ficha muda um empreendimento: a lista da aba é recriada e relê (ver `keyed`). */
@@ -197,7 +205,8 @@ export class PcListaImoveis extends LitElement {
     try {
       const [r, e] = await g.esperar(Promise.all([
         chamarApi(`/imoveis?${this.consulta()}`),
-        chamarApi('/empreendimentos').then((x) => x.total ?? x.dados?.length ?? 0, () => null),
+        // Empreendimentos congelados (#287): sem a aba, o total nem é pedido.
+        recursosOuDesligado().empreendimentos ? chamarApi('/empreendimentos').then((x) => x.total ?? x.dados?.length ?? 0, () => null) : Promise.resolve(null),
       ]));
       if (geracao !== this.geracao) return;
       this.imoveis = r.dados;
@@ -264,31 +273,41 @@ export class PcListaImoveis extends LitElement {
         : nothing}`;
   }
 
-  render() {
+  /** Busca, chips e a carteira (o conteúdo da aba Carteira, ou a coluna inteira sem abas). */
+  private filtrosECarteira() {
     const situacao = this.filtros.get('situacao') ?? '';
     const visibilidade = this.filtros.get('visibilidade') ?? '';
-    const abas = ABAS.map((a) => ({
+    return html`<urbi-stack>
+      <urbi-input label="Buscar imóvel" icone="fa-solid fa-magnifying-glass" placeholder="Código, título, bairro ou cidade"
+        valor=${this.filtros.get('busca') ?? ''} @urbi:input-change=${(e: CustomEvent) => this.filtrar({ busca: e.detail.valor })}></urbi-input>
+      <urbi-chips-atalho .opcoes=${CHIPS_SITUACAO.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${situacao || 'todas'}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ situacao: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
+      <urbi-chips-atalho .opcoes=${CHIPS_VISIBILIDADE.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${visibilidade || 'todas'}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ visibilidade: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
+      ${this.carteira()}
+    </urbi-stack>`;
+  }
+
+  render() {
+    const abas = abasVisiveis().map((a) => ({
       ...a,
       label: `${a.label}${a.id === 'carteira' ? (this.carregando && !this.imoveis.length ? '' : ` (${this.total})`) : this.totalEmpreendimentos === null ? '' : ` (${this.totalEmpreendimentos})`}`,
     }));
     // Cabeçalho comum da moldura (D-128): título, Novo e Assistente, botões de 34 px.
     return html`<urbi-stack>
       ${cabecalhoColuna('Imóveis', this.aba === 'carteira' ? html`<urbi-botao icone="fa-solid fa-plus" @click=${() => this.novo()}>Novo</urbi-botao>` : nothing)}
-      <urbi-abas .abas=${abas} ativa=${this.aba} @urbi:aba-selecionar=${(e: CustomEvent) => e.detail?.id !== this.aba && this.aoTrocarAba(e.detail?.id)}>
-        <urbi-hospedeiro slot=${this.aba}>
-          ${this.aba === 'empreendimentos'
-            ? keyed(this.versaoEmpreendimentos, html`<pc-lista-empreendimentos .selecionado=${this.selecionado} .aoEscolher=${this.aoEscolher}></pc-lista-empreendimentos>`)
-            : html`<urbi-stack>
-                <urbi-input label="Buscar imóvel" icone="fa-solid fa-magnifying-glass" placeholder="Código, título, bairro ou cidade"
-                  valor=${this.filtros.get('busca') ?? ''} @urbi:input-change=${(e: CustomEvent) => this.filtrar({ busca: e.detail.valor })}></urbi-input>
-                <urbi-chips-atalho .opcoes=${CHIPS_SITUACAO.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${situacao || 'todas'}
-                  @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ situacao: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
-                <urbi-chips-atalho .opcoes=${CHIPS_VISIBILIDADE.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${visibilidade || 'todas'}
-                  @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ visibilidade: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
-                ${this.carteira()}
-              </urbi-stack>`}
-        </urbi-hospedeiro>
-      </urbi-abas>
+      ${this.avisoEmpreendimentos
+        ? html`<urbi-banner variante="info" fechavel @urbi:banner-fechar=${() => (this.avisoEmpreendimentos = false)}>Empreendimentos estão congelados. A carteira continua com todos os imóveis, e os empreendimentos já cadastrados não foram apagados.</urbi-banner>`
+        : nothing}
+      ${abas.length > 1
+        ? html`<urbi-abas .abas=${abas} ativa=${this.aba} @urbi:aba-selecionar=${(e: CustomEvent) => e.detail?.id !== this.aba && this.aoTrocarAba(e.detail?.id)}>
+          <urbi-hospedeiro slot=${this.aba}>
+            ${this.aba === 'empreendimentos'
+              ? keyed(this.versaoEmpreendimentos, html`<pc-lista-empreendimentos .selecionado=${this.selecionado} .aoEscolher=${this.aoEscolher}></pc-lista-empreendimentos>`)
+              : this.filtrosECarteira()}
+          </urbi-hospedeiro>
+        </urbi-abas>`
+        : this.filtrosECarteira()}
     </urbi-stack>`;
   }
 }

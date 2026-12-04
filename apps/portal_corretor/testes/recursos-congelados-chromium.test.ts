@@ -1,0 +1,203 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { build } from 'esbuild';
+
+// Recursos congelados (#287) no DOM de verdade: com `mostrar_recursos_congelados` desligado (o padrão), a
+// tela Conversas e a aba Empreendimentos não abrem; o endereço antigo leva ao lugar novo (a conversa à ficha
+// do cliente, aba Conversa; Empreendimentos à carteira de Imóveis, com aviso). Ligado, tudo abre como antes.
+// O interruptor chega por `GET /conta` (`recursos`); falha da leitura vale como desligado.
+
+function playwright(): any {
+  try {
+    return createRequire(import.meta.url)('playwright');
+  } catch {
+    return null;
+  }
+}
+
+const ORIGEM = 'https://app.exemplo';
+
+const ENTRADA = `
+let aoMudarRota = null;
+window.chamadas = [];
+window.urbiVerso = {
+  subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
+  href: (s) => '/portal_corretor' + s,
+  escutarRota: (cb) => ((aoMudarRota = cb), () => (aoMudarRota = null)),
+  navegarSub: (s) => { history.pushState(null, '', '/portal_corretor' + s); aoMudarRota?.(s.split('?')[0]); },
+  usuario: () => ({ id: 1, nome: 'Marina' }),
+  contexto: () => ({ carregado: true, nivel: 'usuario', roles: ['corretor'], conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'Conta 100' }], contaEscrita: 100 } }),
+  notificar: () => {},
+  alertar: async () => {},
+  confirmar: async () => true,
+  formulario: async (o) => {
+    window.campos = o.campos.map((c) => c.nome);
+    return Object.fromEntries(o.campos.map((c) => [c.nome, c.valor ?? '']));
+  },
+  api: async (rota, opcoes) => {
+    const caminho = rota.split('?')[0];
+    window.chamadas.push((opcoes?.method ?? 'GET') + ' ' + rota + (opcoes?.body ? ' ' + opcoes.body : ''));
+    if (caminho === '/conta') {
+      if (window.CONTA_FALHA) throw new Error('falhou');
+      return { perfil: null, configuracoes: {}, meu_perfil: {}, recursos: { conversas: window.LIGADO, empreendimentos: window.LIGADO } };
+    }
+    if (caminho === '/conversas/5') return { conversa: { id: 5, contato_id: 7 }, contato: { id: 7, nome: 'Ana' }, mensagens: [], tem_mais: false, negociacao: null, whatsapp: { conectado: false } };
+    if (caminho === '/imoveis/9') return { imovel: { id: 9, titulo: 'Casa', situacao: 'ativo', empreendimento_id: 3, empreendimento_nome: 'Residencial Sol', endereco: {} }, midias: [], autorizacoes: [], qualidade: { nota: 50, faltas: [] } };
+    if (caminho === '/empreendimentos') return { dados: [{ id: 3, nome: 'Residencial Sol' }], total: 1 };
+    return { dados: [], total: 0 };
+  },
+  fetch: async () => new Response('{}'),
+};
+import './frontend/index';
+const app = document.createElement('app-portal-corretor');
+document.getElementById('raiz').append(app);
+window.app = app;
+window.todos = (n) => [...n.querySelectorAll('*')].flatMap((e) => [e, ...(e.shadowRoot ? window.todos(e.shadowRoot) : [])]);
+window.textos = () => {
+  const partes = [];
+  const andar = (n) => {
+    if (n.nodeType === 3) partes.push(n.textContent.trim());
+    if (n.shadowRoot) andar(n.shadowRoot);
+    for (const f of n.childNodes) andar(f);
+  };
+  andar(app);
+  return partes.filter(Boolean);
+};
+`;
+
+let pacote: string | null = null;
+async function montar(): Promise<string> {
+  pacote ??= (
+    await build({
+      stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' },
+      bundle: true,
+      write: false,
+      format: 'iife',
+      target: 'es2022',
+      tsconfig: 'tsconfig.json',
+      logLevel: 'silent',
+    })
+  ).outputFiles[0].text;
+  return pacote;
+}
+
+interface Estado {
+  caminho: string;
+  textos: string[];
+  chamadas: string[];
+  campos: string[] | null;
+  conversas: boolean;
+  abasImoveis: string[][];
+  banner: string[];
+}
+
+async function abrir(pw: any, endereco: string, ligado: boolean | 'falha', depois?: (pagina: any) => Promise<void>): Promise<Estado> {
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${await montar()}</script></body></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    await pagina.addInitScript((l: boolean | 'falha') => {
+      (window as any).LIGADO = l === true;
+      (window as any).CONTA_FALHA = l === 'falha';
+    }, ligado);
+    await pagina.goto(`${ORIGEM}/portal_corretor${endereco}`);
+    await pagina.waitForTimeout(400);
+    if (depois) await depois(pagina);
+    return await pagina.evaluate(() => {
+      const w = window as any;
+      const els = w.todos(w.app.shadowRoot);
+      return {
+        caminho: location.pathname + location.search,
+        textos: w.textos() as string[],
+        chamadas: w.chamadas as string[],
+        campos: (w.campos ?? null) as string[] | null,
+        conversas: els.some((e: any) => e.localName === 'pc-tela-conversas' || e.localName === 'pc-lista-conversas'),
+        abasImoveis: els.filter((e: any) => e.localName === 'urbi-abas' && (e.abas ?? []).some((a: any) => a.id === 'carteira')).map((e: any) => e.abas.map((a: any) => a.id)),
+        banner: els.filter((e: any) => e.localName === 'urbi-banner').map((e: any) => e.textContent.trim()),
+      };
+    });
+  } finally {
+    await navegador.close();
+  }
+}
+
+test('desligado: /conversas?item=5 leva à ficha do cliente da conversa, aba Conversa (sem empilhar histórico)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const e = await abrir(pw, '/conversas?item=5', false);
+  assert.equal(e.caminho, '/portal_corretor/clientes?item=7&secao=conversa');
+  assert.equal(e.conversas, false, 'a tela Conversas não montou');
+  // Só leitura: procurar o cliente não grava nada (nem cria conversa, nem marca como lida).
+  assert.ok(e.chamadas.includes('GET /conversas/5'));
+  assert.ok(!e.chamadas.some((c) => /^(POST|PATCH|PUT|DELETE) \/conversas/.test(c)), e.chamadas.join('\n'));
+});
+
+test('desligado: /conversas sem item vai à lista de Clientes; falha ao ler o interruptor vale como desligado', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  assert.equal((await abrir(pw, '/conversas', false)).caminho, '/portal_corretor/clientes');
+  const falha = await abrir(pw, '/conversas', 'falha');
+  assert.equal(falha.caminho, '/portal_corretor/clientes');
+  assert.equal(falha.conversas, false);
+});
+
+for (const endereco of ['/empreendimentos', '/empreendimentos/3', '/imoveis?aba=empreendimentos']) {
+  test(`desligado: ${endereco} vai à carteira de Imóveis, sem a aba Empreendimentos e com o aviso de congelado`, async (t) => {
+    const pw = playwright();
+    if (!pw) return t.skip('Playwright não instalado neste ambiente');
+    const e = await abrir(pw, endereco, false);
+    assert.equal(e.caminho, '/portal_corretor/imoveis');
+    assert.deepEqual(e.abasImoveis, [], 'sem barra de abas: só a Carteira (referência P06-Imoveis-sem-empreendimentos)');
+    assert.ok(e.banner.some((b) => b.startsWith('Empreendimentos estão congelados')), e.banner.join(' | '));
+    assert.ok(!e.chamadas.some((c) => c.startsWith('GET /empreendimentos')), 'nem o total de empreendimentos é pedido');
+  });
+}
+
+test('desligado: /imoveis direto não mostra aviso nem aba Empreendimentos', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const e = await abrir(pw, '/imoveis', false);
+  assert.equal(e.caminho, '/portal_corretor/imoveis');
+  assert.deepEqual(e.abasImoveis, []);
+  assert.deepEqual(e.banner, []);
+});
+
+test('desligado: a ficha do imóvel edita sem o seletor de empreendimento e não mexe no vínculo gravado', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const e = await abrir(pw, '/imoveis?item=9', false, async (pagina) => {
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.todos(w.app.shadowRoot).find((x: any) => x.localName === 'pc-tela-ficha-imovel').editar();
+    });
+    await pagina.waitForTimeout(300);
+  });
+  assert.ok(e.campos, 'o formulário abriu');
+  assert.ok(e.campos!.includes('proprietario_id'));
+  assert.ok(!e.campos!.includes('empreendimento_id'), e.campos!.join(','));
+  const patch = e.chamadas.find((c) => c.startsWith('PATCH /imoveis/9'));
+  assert.ok(patch, e.chamadas.join('\n'));
+  assert.ok(!patch!.includes('empreendimento_id'), patch);
+  assert.ok(!e.chamadas.some((c) => c.startsWith('GET /empreendimentos')));
+});
+
+test('ligado: /conversas?item=5, /empreendimentos e o seletor da ficha abrem como antes', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const c = await abrir(pw, '/conversas?item=5', true);
+  assert.equal(c.caminho, '/portal_corretor/conversas?item=5');
+  const emp = await abrir(pw, '/empreendimentos', true);
+  assert.equal(emp.caminho, '/portal_corretor/empreendimentos');
+  assert.deepEqual(emp.abasImoveis, [['carteira', 'empreendimentos']]);
+  assert.deepEqual(emp.banner, []);
+  const ficha = await abrir(pw, '/imoveis?item=9', true, async (pagina) => {
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.todos(w.app.shadowRoot).find((x: any) => x.localName === 'pc-tela-ficha-imovel').editar();
+    });
+    await pagina.waitForTimeout(300);
+  });
+  assert.ok(ficha.campos!.includes('empreendimento_id'));
+});
