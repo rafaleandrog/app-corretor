@@ -63,5 +63,5 @@ export async function aoLembreteVisita(evento: EventoConta, ctx: ContextoListene
   if (!visita || !ctx.notificacoes) return;
   const hora = new Date(quando).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const partes = [`Lembrete de visita: ${visita.titulo}`, hora, visita.contato_nome, visita.local].filter(Boolean);
-  await ctx.notificacoes.notificar(Number(visita.responsavel_id), partes.join(' · ').slice(0, 300), { rota: ROTA_AGENDA });
+  await ctx.notificacoes.notificar(Number(visita.responsavel_id), partes.join(' · ').slice(0, 300), { tipo: 'lembrete_visita', rota: ROTA_AGENDA, payload: { atividade_id: Number(visita.id) } });
 }

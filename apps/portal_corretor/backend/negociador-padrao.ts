@@ -95,6 +95,8 @@ export async function avisarNegociador(notificacoes: Notificacoes | null | undef
   if (!notificacoes || typeof notificacoes.notificar !== 'function') return;
   try {
     const r = await notificacoes.notificar(usuarioId, avisoDeAtribuicao(negociacao.codigo as string | null), {
+      // `tipo` é obrigatório desde o SDK 110 (barramento.md § Notificação direta); a lista dos tipos está em docs/eventos.md.
+      tipo: 'negociacao_atribuida',
       // `rota` é opção aceita na notificação direta (barramento.md); a forma relativa ao slug é a do app (ROTA_AGENDA). O shell monta `/portal_corretor/negociacoes?item=<id>`,
       // o endereço do negociador humano (Clientes não abre para ele).
       rota: `negociacoes?item=${Number(negociacao.id)}`,

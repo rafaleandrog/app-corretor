@@ -254,6 +254,8 @@ test('negociador padrão: a negociação nova nasce atribuída e a pessoa recebe
     assert.equal(avisos.enviadas[0].mensagem, avisoDeAtribuicao(n.corpo.codigo));
     // Sub-rota relativa ao slug (barramento.md): o endereço `/negociacoes`, que o negociador abre.
     assert.equal(avisos.enviadas[0].opts.rota, `negociacoes?item=${nid}`);
+    assert.equal(avisos.enviadas[0].opts.tipo, 'negociacao_atribuida', 'notificação direta tipada (SDK 110)');
+    assert.deepEqual(avisos.enviadas[0].opts.payload, { negociacao_id: nid }, 'payload só com o id da negociação');
     const texto = JSON.stringify(avisos.enviadas);
     for (const proibido of ['Ana', 'Secreta', '7777', String(PEDIDO)]) assert.ok(!texto.includes(proibido), `aviso sem ${proibido}`);
     // Nenhum evento leva o negociador nem dado do cliente: só os ids da negociação e do negócio.

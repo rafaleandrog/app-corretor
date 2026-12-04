@@ -40,6 +40,18 @@ Os eventos são sempre da **sua conta**: o corretor de outra conta não recebe n
 | O Instagram recusa, vence ou fica fora do ar | `integracao_erro` |
 | Negociações (propostas, contrapropostas, mandato, acordo, limite, objeções, assumir e devolver) | ver [Negociação e mandato](negociacao.md) |
 
+## Avisos só para você
+
+Três avisos não são eventos da conta: vão direto a uma pessoa (no sininho e nos canais que ela escolheu nas
+Preferências de notificação), porque só ela precisa saber. Cada um leva um **tipo** fixo e, no `payload`,
+só o número do registro, nenhum dado do cliente:
+
+| Tipo | Quando | Para quem | Abre em | `payload` |
+|---|---|---|---|---|
+| `lead_novo` | Chega um pedido pela sua página e nasce a tarefa de responder (regra pronta **Lead novo** ligada) | quem responde pela tarefa, se ainda for corretor ativo da conta; senão, quem a página indica ou o primeiro corretor ativo; se nenhum estiver ativo, ninguém é avisado | Hoje | `tarefa_id` |
+| `lembrete_visita` | No prazo do **Lembrete de visita** (Ajustes), antes de cada visita pendente | o responsável pela visita | Agenda | `atividade_id` |
+| `negociacao_atribuida` | Uma negociação passa a um negociador humano | o negociador | a negociação | `negociacao_id` |
+
 ## Trilha de auditoria
 
 Conectar ou desconectar um canal (hoje, o Instagram) fica também na **trilha de auditoria** da
