@@ -120,14 +120,16 @@ export class PcAjustesAgentes extends LitElement {
       return;
     }
     this.historicoFalha = false;
+    const modelo = this.escolhido;
     try {
-      const r = await this.vida.esperar(chamarApi(`/agentes/${this.escolhido}/historico?pagina=${pagina}`));
+      const r = await this.vida.esperar(chamarApi(`/agentes/${modelo}/historico?pagina=${pagina}`));
+      if (modelo !== this.escolhido) return; // trocou de agente no meio: a resposta é de outro
       const itens = (r?.itens ?? []) as ItemHistorico[];
       this.historico = pagina === 1 ? itens : [...(this.historico ?? []), ...itens];
       this.historicoTotal = Number(r?.total ?? itens.length);
       this.historicoPagina = pagina;
     } catch (e) {
-      if (this.vida.encerrado(e)) return;
+      if (this.vida.encerrado(e) || modelo !== this.escolhido) return;
       this.historicoFalha = true;
       if (!this.historico) this.historico = [];
     }

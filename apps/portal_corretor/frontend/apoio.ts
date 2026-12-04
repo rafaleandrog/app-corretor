@@ -447,11 +447,6 @@ export const reais = (centavos: number | null | undefined) =>
   centavos === null || centavos === undefined ? '—' : (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 /**
- * Dia (campo data) e hora (texto "HH:MM") para ISO; o formulário não tem campo de data e hora.
- * Sem dia: null. Sem hora: 09:00. Hora fora do padrão devolve o texto cru, que o backend recusa
- * com mensagem, em vez de salvar sem data calado.
- */
-/**
  * "Vale até" de uma oferta (#319): o dia escolhido no formulário vira o fim desse dia (23:59:59, no fuso do
  * navegador, como `juntarDataHora`), em ISO. Vazio ou inválido: `null` (proposta sem validade).
  */
@@ -461,6 +456,11 @@ export function valeAteDoDia(dia: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+/**
+ * Dia (campo data) e hora (texto "HH:MM") para ISO; o formulário não tem campo de data e hora.
+ * Sem dia: null. Sem hora: 09:00. Hora fora do padrão devolve o texto cru, que o backend recusa
+ * com mensagem, em vez de salvar sem data calado.
+ */
 export function juntarDataHora(dia: unknown, hora: unknown): string | null {
   if (typeof dia !== 'string' || !dia) return null;
   const bruta = typeof hora === 'string' ? hora.trim() : '';

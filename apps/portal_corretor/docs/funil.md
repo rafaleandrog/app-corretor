@@ -175,7 +175,10 @@ Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **
   passou". Sem o campo, a oferta fica sem prazo e a regra não avisa.
 - **O aviso sai uma vez por proposta, e não se perde.** O app guarda quando o aviso `proposta_vencendo` foi
   publicado. Se a publicação falhar (o aviso não saiu), a tarefa continua no Hoje e o aviso é tentado de novo
-  na execução seguinte, enquanto a proposta estiver dentro do prazo e a regra ligada.
+  na execução seguinte, enquanto a proposta estiver dentro do prazo e a regra ligada. Duas exceções: se o app
+  não conseguir guardar esse registro depois de publicar, o aviso sai de novo na execução seguinte; e as
+  propostas de antes da versão 0.1.74 não têm o registro, então as que ainda estão no prazo recebem um aviso
+  a mais na primeira execução depois da atualização.
 - **Visita marcada desligada:** o campo de horas fica desabilitado até a regra ser ligada de novo (desligada,
   as horas não ficam guardadas; ao religar, volta o padrão de 24 horas, que você ajusta).
 
