@@ -157,28 +157,60 @@ export async function regrasDaConta(trx: HelperDados, conta: number, agora = new
         regra: 'proposta_vencendo', alvo: chaveProposta(Number(p.id)), contato_id: c ? Number(c.id) : null, negocio_id: Number(n.negocio_id) || null,
         titulo: tituloPropostaVencendo(nomeDe(c), p.validade_ate), quando: agoraIso, responsavel_id: dono,
       });
-      if (!t) {
-        r.ignoradas++;
-        continue;
-      }
-      r.criadas++;
-      r.avisos.push({ proposta_id: Number(p.id), negociacao_id: Number(n.id), quando: (iso(p.validade_ate) ?? '').slice(0, 10) });
+      if (t) r.criadas++;
+      else r.ignoradas++;
+      // O aviso sai enquanto a proposta não tem o marcador de publicação (#319): o da tarefa que nasceu agora
+      // e o de uma execução anterior cuja publicação falhou (a tarefa já existe, o marcador ficou vazio).
+      if (!p.aviso_vencimento_em) r.avisos.push({ proposta_id: Number(p.id), negociacao_id: Number(n.id), quando: diaCivilSp(iso(p.validade_ate)) });
     }
   }
   return r;
 }
 
+/** Dia civil (AAAA-MM-DD) em America/Sao_Paulo, o mesmo fuso que `tituloPropostaVencendo` usa (`dataBr`, comum/automacao.ts). Ausente ou inválida: como antes, o corte do ISO. */
+function diaCivilSp(valor: string | null): string {
+  if (!valor) return '';
+  const d = new Date(valor);
+  return Number.isNaN(d.getTime()) ? valor.slice(0, 10) : d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+}
+
+/**
+ * Publica os avisos `proposta_vencendo` de uma conta, depois do commit das tarefas, e grava o marcador
+ * `propostas.aviso_vencimento_em` de cada um que saiu (#319). O evento sai primeiro e o marcador só depois
+ * (como em `autorizacao_vencendo`): evento recusado fica sem marcador e a próxima execução tenta de novo;
+ * marcador que falhar depois do evento repete o aviso no dia seguinte, o erro mais barato dos dois.
+ */
+async function publicarAvisos(ctx: ContextoListener, conta: number, avisos: DaConta['avisos'], falhas: string[]): Promise<number> {
+  let publicados = 0;
+  for (const aviso of avisos) {
+    try {
+      if (!(await publicarDoSistema(ctx, conta, 'proposta_vencendo', aviso))) {
+        falhas.push(`conta ${conta}: evento proposta_vencendo recusado (proposta ${aviso.proposta_id})`);
+        continue;
+      }
+      const marcada = await ctx.dados!.comConta!(conta, (trx) => trx.atualizar('propostas', aviso.proposta_id, { aviso_vencimento_em: new Date().toISOString() }));
+      if (!marcada) throw new Error(`proposta ${aviso.proposta_id} não encontrada ao marcar o aviso`);
+      publicados++;
+    } catch (e) {
+      falhas.push(`conta ${conta}: ${(e as Error).message}`);
+    }
+  }
+  return publicados;
+}
+
 /**
  * Rotina `regras_diarias` (manifesto `rotinas`, diária; o horário é do admin da instância). Uma conta
  * por vez, numa transação dela: a falha de uma não impede as outras e aparece no resultado. O aviso
- * `proposta_vencendo` sai depois do commit, só pela tarefa que nasceu agora (uma vez por proposta).
+ * `proposta_vencendo` sai depois do commit, uma vez por proposta (o marcador `aviso_vencimento_em`), e
+ * a publicação que falhou é tentada de novo na execução seguinte.
  */
 export async function regrasDiarias(ctx: ContextoListener) {
-  if (!ctx.dados?.comConta) return { ok: true, resultado: { resumo: 'sem dados', criadas: 0, ignoradas: 0, adiadas: 0, falhas: [] as string[] } };
+  if (!ctx.dados?.comConta) return { ok: true, resultado: { resumo: 'sem dados', criadas: 0, ignoradas: 0, adiadas: 0, avisos: 0, falhas: [] as string[] } };
   const contas = ctx.contas ? await ctx.contas.listarAtivas() : [];
   let criadas = 0;
   let ignoradas = 0;
   let adiadas = 0;
+  let avisos = 0;
   const falhas: string[] = [];
   for (const { id: conta } of contas) {
     try {
@@ -186,15 +218,15 @@ export async function regrasDiarias(ctx: ContextoListener) {
       criadas += r.criadas;
       ignoradas += r.ignoradas;
       adiadas += r.adiadas;
-      for (const aviso of r.avisos) await publicarDoSistema(ctx, conta, 'proposta_vencendo', aviso);
+      avisos += await publicarAvisos(ctx, conta, r.avisos, falhas);
     } catch (e) {
       falhas.push(`conta ${conta}: ${(e as Error).message}`);
     }
   }
-  const resumo = `${criadas} tarefa(s) criada(s) pelas regras prontas${adiadas ? `, ${adiadas} para amanhã (limite do dia)` : ''}${falhas.length ? `; ${falhas.length} conta(s) com falha` : ''}`;
+  const resumo = `${criadas} tarefa(s) criada(s) pelas regras prontas${adiadas ? `, ${adiadas} para amanhã (limite do dia)` : ''}${falhas.length ? `; ${falhas.length} falha(s)` : ''}`;
   return {
     ok: falhas.length === 0,
-    resultado: { resumo, criadas, ignoradas, adiadas, falhas },
+    resultado: { resumo, criadas, ignoradas, adiadas, avisos, falhas },
     ...(falhas.length ? { erro: falhas.join('; ').slice(0, 1000) } : {}),
   };
 }
@@ -281,6 +313,8 @@ automacaoRotas.put(
     const ativa = v.dados.ativa ?? atual.ativa;
     const dias = v.dados.dias ?? atual.dias;
     if (regra.chave === 'visita_lembrete') {
+      // Desligada, as horas não se guardam (#319): o campo fica desabilitado na tela, e a rota recusa o número.
+      if (!ativa && v.dados.dias !== undefined) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira a regra.', ['Ligue a regra Visita marcada para ajustar as horas.']);
       // A visita marcada é o lembrete que já existia: liga, desliga e as horas ficam na configuração da conta
       // (0 = desligado). Só esse campo muda; os outros prazos da conta ficam como estão.
       await salvarUnico(dados, 'configuracoes_conta', { chave: 'conta' }, { lembrete_visita_horas: ativa ? (dias || regra.padrao_dias!) : 0 });

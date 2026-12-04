@@ -87,7 +87,9 @@ encerrar), a lista relê e mostra o que mudou.
   desliga e você segue à mão).
 - **Escada de propostas:** uma lista compacta, uma proposta por item — "R2 · Comprador" e o valor
   na linha de cima; condições, concessão ↔ contrapartida, canal e quando embaixo. Cabe na coluna
-  em qualquer largura. **Registrar oferta do cliente**, no pé do cartão, acrescenta uma oferta.
+  em qualquer largura. **Registrar oferta do cliente**, no pé do cartão, acrescenta uma oferta
+  (valor, condições e **Vale até**, opcional: com ele, a regra pronta "Proposta que vence" avisa antes do
+  prazo; um dia que já passou não é aceito).
 - **Última fala do cliente:** o que você colou ao pedir a sugestão.
 
 **Direita: o mandato e o próximo movimento.**

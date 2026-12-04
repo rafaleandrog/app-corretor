@@ -3,7 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { PLAYBOOK_OBJECOES_PADRAO } from '../../comum/negociacao';
 import { reaisParaCentavos } from '../../comum/crm';
-import { buscaDoGesto, chamarApi, ContaTrocada, contaDeTrabalho, data, dataHora, ehContaTrocada, enviar, falhaAmbigua, formularioQueSalva, seNaoContaTrocada, filtrosDaUrl, filtrosNaUrl, gesto, mensagemDeErro, reais, soNegociador, type Gesto } from '../apoio.js';
+import { buscaDoGesto, chamarApi, ContaTrocada, contaDeTrabalho, data, dataHora, ehContaTrocada, enviar, falhaAmbigua, formularioQueSalva, seNaoContaTrocada, filtrosDaUrl, filtrosNaUrl, gesto, mensagemDeErro, reais, soNegociador, valeAteDoDia, type Gesto } from '../apoio.js';
 import { moldura } from '../moldura.js';
 import { acoesComMais, type Acao } from '../visual.js';
 import { haQuanto } from '../../comum/conversas';
@@ -597,13 +597,14 @@ class NegociacaoAberta {
       campos: [
         { nome: 'valor', tipo: 'texto', rotulo: 'Valor oferecido (R$)', placeholder: '1.320.000', obrigatorio: true },
         { nome: 'condicoes', tipo: 'texto', rotulo: 'Condições (opcional)' },
+        campoValeAte(),
       ],
       rotuloConfirmar: 'Registrar',
       aviso: null,
       salvar: async (v) => {
         const valor_c = centavosDigitados(v.valor);
         if (!valor_c) throw valorInvalido('1.320.000');
-        return this.gravar(() => this.postarProposta({ direcao: 'comprador', valor_c, condicoes: v.condicoes ? String(v.condicoes) : null }));
+        return this.gravar(() => this.postarProposta(corpoDaOferta(v, valor_c)));
       },
     });
   }
@@ -1106,6 +1107,18 @@ export async function novaProposta(foco?: { id: number; nome: string } | null): 
 }
 
 /**
+ * "Vale até" das ofertas do cliente (#319): opcional; com ele, a regra pronta "Proposta que vence" avisa antes
+ * de a oferta vencer. Dia no passado: o servidor recusa (422) e o formulário reabre com a frase do erro.
+ */
+const campoValeAte = (): CampoFormulario => ({ nome: 'vale_ate', tipo: 'data', rotulo: 'Vale até (opcional)' });
+
+/** Corpo do registro da oferta do cliente: valor, condições e, quando escolhido, o "vale até". */
+function corpoDaOferta(v: Record<string, unknown>, valor_c: number): Record<string, unknown> {
+  const validade_ate = valeAteDoDia(v.vale_ate);
+  return { direcao: 'comprador', valor_c, condicoes: v.condicoes ? String(v.condicoes) : null, ...(validade_ate ? { validade_ate } : {}) };
+}
+
+/**
  * Uma tentativa da Nova proposta que gravou parte dos passos (o negócio, a negociação) e falhou depois. O
  * formulário reabre e o reenvio, com o mesmo cliente e o mesmo imóvel, segue do passo que faltou: nada já
  * gravado se grava de novo.
@@ -1124,6 +1137,7 @@ async function novaPropostaNoGesto(g: Gesto, foco?: { id: number; nome: string }
     { nome: 'imovel_id', tipo: 'busca', rotulo: 'Imóvel', obrigatorio: true, placeholder: 'Código, bairro ou título', buscar: buscaDoGesto(g, '/imoveis', (i) => `${i.codigo} · ${i.titulo ?? i.bairro ?? ''}`) },
     { nome: 'valor', tipo: 'texto', rotulo: 'Valor oferecido (R$)', placeholder: '1.320.000', obrigatorio: true },
     { nome: 'condicoes', tipo: 'texto', rotulo: 'Condições (opcional)' },
+    campoValeAte(),
   ] as CampoFormulario[];
   const r = await formularioQueSalva<{ nid: number }>({
     titulo: 'Nova proposta',
@@ -1167,7 +1181,7 @@ async function novaPropostaNoGesto(g: Gesto, foco?: { id: number; nome: string }
       const nid = passos.nid;
       const antes = await idsDasPropostas(g, nid);
       try {
-        await g.esperar(enviar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c, condicoes: v.condicoes ? String(v.condicoes) : null }));
+        await g.esperar(enviar('POST', `/negociacoes/${nid}/propostas`, corpoDaOferta(v, valor_c)));
       } catch (e) {
         if (g.encerrado(e)) throw e;
         await conferirProposta(g, e, nid, antes, 'comprador', valor_c);
@@ -1209,6 +1223,7 @@ export async function propostaDoContato(g: Gesto, contato: { id: number; nome: s
       { nome: 'escolha', tipo: 'selecao', rotulo: 'Negócio e imóvel', obrigatorio: true, valor: escolhas[0].valor, opcoes: escolhas },
       { nome: 'valor', tipo: 'texto', rotulo: 'Oferta do cliente (R$, opcional)', placeholder: '1.320.000' },
       { nome: 'condicoes', tipo: 'texto', rotulo: 'Condições (opcional)' },
+      campoValeAte(),
     ],
     rotuloConfirmar: 'Abrir a negociação',
     aviso: null,
@@ -1232,7 +1247,7 @@ export async function propostaDoContato(g: Gesto, contato: { id: number; nome: s
       if (valor_c) {
         const antes = await idsDasPropostas(g, nid);
         try {
-          await g.esperar(enviar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c, condicoes: v.condicoes ? String(v.condicoes) : null }));
+          await g.esperar(enviar('POST', `/negociacoes/${nid}/propostas`, corpoDaOferta(v, valor_c)));
         } catch (e) {
           if (g.encerrado(e)) throw e;
           await conferirProposta(g, e, nid, antes, 'comprador', valor_c);
