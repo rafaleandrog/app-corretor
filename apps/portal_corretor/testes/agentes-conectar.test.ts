@@ -106,9 +106,9 @@ test('as promessas que sobram: mandato, conta, leitura sem gravar e escrita só 
   assert.match(FRASE_O_QUE_E, /só as contas a que você mesmo tem acesso/);
   assert.match(FRASE_O_QUE_E, /só de leitura, não grava nada/);
   assert.match(FRASE_O_QUE_E, /só o que está nas listas do que ele pode/);
-  assert.match(FRASE_O_QUE_E, /mesmo efeito de fazê-la na tela, porque usa a mesma rota, com o seu acesso/);
+  assert.match(FRASE_O_QUE_E, /é uma requisição a uma rota do próprio app, com o seu acesso, e passa pelas mesmas regras e checagens de qualquer pedido seu/);
   // Nada de equivalência total: o agente não faz tudo o que as telas fazem (muita escrita de tela é auxiliar_de_tela).
-  for (const t of textosDoMeuAgente().todos) assert.doesNotMatch(t.replace(/\s+/g, ' '), /faz o que você faz nas telas|mesmos efeitos|como se você fizesse|mesma coisa na tela/i, t.slice(0, 80));
+  for (const t of textosDoMeuAgente().todos) assert.doesNotMatch(t.replace(/\s+/g, ' '), /faz o que você faz nas telas|mesmos efeitos|mesmo efeito|mesma rota que a tela|como se você fizesse|mesma coisa na tela/i, t.slice(0, 80));
   // O cartão do Meu agente e a linha de docs/agentes.md prometem o mesmo, nada a mais.
   const { tabela, cartao } = textosDoMeuAgente();
   assert.deepEqual(cartao.nunca_entra, ['Mandato, recuo, alvo e BATNA das negociações', 'Conta a que você não tem acesso']);

@@ -252,10 +252,11 @@ export const PERGUNTA_DE_TESTE = 'Quem esfriou esta semana?';
  * - o token herda a conta do usuário (tokens-api.md § herança) e o app escopa pela conta ativa
  *   (backend/escopo.ts); com várias contas, pedido sem `conta` (`X-Conta`) é recusado;
  * - token somente leitura recebe `403 AUTH_TOKEN_SOMENTE_LEITURA` em todo POST, PUT, PATCH e DELETE (tokens-api.md);
- * - a ferramenta é uma requisição à mesma rota que a tela chama, com o token de quem chamou (mcp.md).
+ * - a ferramenta é uma requisição a uma rota do próprio app, com o token de quem chamou (mcp.md); a frase garante o meio,
+ *   não compara o efeito com o de uma ação de tela (há ações da lista que nenhuma tela chama).
  */
 export const FRASE_O_QUE_E =
-  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele consulta seus clientes, imóveis e agenda conversando com você, como se fosse você. Com acesso de escrita, ele também grava, mas só o que está nas listas do que ele pode; cada uma dessas ações tem o mesmo efeito de fazê-la na tela, porque usa a mesma rota, com o seu acesso. Com o acesso só de leitura, não grava nada. Ele nunca vê o mandato das negociações e alcança só as contas a que você mesmo tem acesso.';
+  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele consulta seus clientes, imóveis e agenda conversando com você, como se fosse você. Com acesso de escrita, ele também grava, mas só o que está nas listas do que ele pode; cada uma dessas ações é uma requisição a uma rota do próprio app, com o seu acesso, e passa pelas mesmas regras e checagens de qualquer pedido seu. Com o acesso só de leitura, não grava nada. Ele nunca vê o mandato das negociações e alcança só as contas a que você mesmo tem acesso.';
 
 /** Aviso a quem atende várias contas (tela, cartão "Se algo der errado", e doc): o token age em todas elas. */
 export const FRASE_VARIAS_CONTAS =
@@ -268,8 +269,8 @@ export interface ItemDoAgente {
 }
 
 // Toda ferramenta do endereço está em algum item abaixo: GET e as da plataforma em PODE_LEITURA, o resto em
-// PODE_ESCRITA (o teste confere a cobertura total contra o manifesto). Os itens só nomeiam a área: o efeito de
-// cada ação listada tem o mesmo efeito de fazê-la na tela, porque a ferramenta é a mesma rota (mcp.md: a ferramenta é uma requisição à rota com o token de quem chamou); o que as telas fazem e não está aqui o agente não faz. Não descreva efeito por ferramenta aqui.
+// PODE_ESCRITA (o teste confere a cobertura total contra o manifesto). Os itens só nomeiam a área: o que
+// vale para todas é o meio (mcp.md: a ferramenta é uma requisição à rota com o token de quem chamou); o que não está aqui o agente não faz. Não compare efeito com ação de tela nem descreva efeito por ferramenta aqui.
 export const PODE_LEITURA: ItemDoAgente[] = [
   {
     texto: 'Procurar e abrir clientes, imóveis e empreendimentos',
