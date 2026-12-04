@@ -2,8 +2,9 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { ABAS_AJUSTES_IDS, MENU_AJUSTES, OPCOES_ABA_AJUSTES, ehAbaAjustes, itemDoMenu, linhaDeEstado, type AbaAjustes, type EstadoAjustes } from '../../comum/ajustes';
+import { ABAS_AJUSTES_IDS, ALIAS_CONECTAR_AGENTE, MENU_AJUSTES, OPCOES_ABA_AJUSTES, ehAbaAjustes, itemDoMenu, linhaDeEstado, type AbaAjustes, type EstadoAjustes } from '../../comum/ajustes';
 import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chamarFetch, contaDeTrabalho, gesto, mensagemDeErro } from '../apoio.js';
+import { filtrosDaUrl } from '../visual.js';
 import { estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
 import { abrirAssistente } from './assistente.js';
@@ -12,9 +13,17 @@ import './marca.js';
 import './conexoes.js';
 import './funil-ajustes.js';
 import './negociador-ajustes.js';
-import './agentes.js';
+import { agenteDaUrl } from './agentes.js';
+import { contextoConectar } from './agentes-conectar.js';
 
 declare const urbiVerso: UrbiVersoAPI;
+
+/** `?aba=conectar-agente` (link da ajuda e do Assistente) abre Agentes › Meu agente (#298). */
+export function normalizarAliasConectar() {
+  if (filtrosDaUrl().get('aba') !== ALIAS_CONECTAR_AGENTE) return;
+  abaNaUrl('agentes', OPCOES_ABA_AJUSTES);
+  abaNaUrl('meu_agente', { chave: 'agente' });
+}
 
 /** A seção do endereço que está na barra agora: `?aba=` ou o apelido do caminho (`abaDaUrl`, frontend/visual.ts). */
 export const abaAtual = (): AbaAjustes => abaDaUrl(ABAS_AJUSTES_IDS, OPCOES_ABA_AJUSTES) as AbaAjustes;
@@ -102,6 +111,8 @@ export function lerEstadoDoMenu() {
 }
 
 if (typeof window !== 'undefined') window.addEventListener?.('pc-ajustes-mudou', () => lerEstadoDoMenu());
+// Escolher outro agente muda a coluna da direita (Meu agente tem a dele): só redesenha, sem reler o menu.
+if (typeof window !== 'undefined') window.addEventListener?.('pc-agente-escolhido', () => redesenharMenu());
 
 /** Cada entrada em Ajustes (e cada troca de conta) relê a linha de estado do menu. */
 export function aoAbrirAjustes() {
@@ -152,6 +163,7 @@ function conteudoDa(aba: AbaAjustes, ir: (aba: string) => void) {
  */
 export function renderAjustes(atualizar: () => void) {
   redesenharMenu = atualizar;
+  normalizarAliasConectar();
   if (estadoMenu.conta === undefined) lerEstadoDoMenu();
   const aba = abaAtual();
   const escolher = (id: string) => {
@@ -174,7 +186,9 @@ export function renderAjustes(atualizar: () => void) {
   </urbi-stack>`;
   const ajuda = AJUDA[aba];
   const contexto = html`<urbi-stack>
-    ${aba === 'agentes'
+    ${aba === 'agentes' && agenteDaUrl() === 'meu_agente'
+      ? contextoConectar()
+      : aba === 'agentes'
       ? html`<urbi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><urbi-stack>
           ${COMO_FUNCIONAM.map((f) => html`<urbi-prosa papel="secundario">${f}</urbi-prosa>`)}
         </urbi-stack></urbi-card>

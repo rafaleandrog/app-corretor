@@ -86,7 +86,7 @@ export const CATALOGO_AGENTES: Record<ModeloAgente, ModeloCatalogo> = {
     funcao: 'O seu Claude ou ChatGPT consulta e atualiza o app por você.',
     habilidades: [],
     contexto_liberado: ['Clientes, negócios e atividades', 'Imóveis e empreendimentos', 'Funil, busca e números do Hoje', 'Peças do Estúdio, sua Página, envios e conversas'],
-    nunca_entra: ['Negociações, mandatos e propostas', 'Ajustes do Negociador', 'Conexões e senhas', 'Qualquer coisa de outra conta'],
+    nunca_entra: ['Mandato, recuo, alvo e BATNA das negociações', 'Conta a que você não tem acesso'],
     texto_estado: 'Quem controla o seu agente é o acesso que a equipe da plataforma emite: só leitura, a menos que você peça outro.',
     configurar: 'ajustes?aba=agentes&agente=meu_agente',
     acoes: [],
@@ -221,3 +221,102 @@ export function inicioDoDiaNoFuso(fuso: string, dia?: string, agora = new Date()
 }
 
 export const FUSO_AGENTES = 'America/Sao_Paulo';
+
+// Meu agente › Conectar seu agente (#298, M8; P19-Conectar-agente). Textos fixos da tela: o que o agente
+// conectado por MCP pode e não pode, coerentes com as ferramentas do endereço (o teste confere). Cada item de
+// "Pode" nomeia as ferramentas que o sustentam. Nenhum token passa por aqui: o app não guarda, não mostra e
+// não pede token.
+
+/** Caminho do servidor MCP do app: o endereço completo é `origin + isto`, montado no navegador. */
+export const CAMINHO_MCP = '/mcp/apps/portal_corretor';
+
+/**
+ * Ferramentas que a plataforma põe na raiz de `CAMINHO_MCP` sem o app declarar nada
+ * (node_modules/@urbiverso/sdk/docs/mcp.md § Documentação da app): ler a ajuda do próprio app. As de dados
+ * (`dados_*`, banco-de-dados.md § acesso_externo) não existem aqui: toda tabela do `schema.json` é
+ * `acesso_externo: "restrito"`. As `config_*` moram em `/config`, fora deste endereço. O resto são as rotas
+ * do manifesto com `descricao`.
+ */
+export const FERRAMENTAS_DA_PLATAFORMA = ['docs_listar', 'docs_ler'] as const;
+
+/**
+ * A pergunta de teste do passo 4. Ela se apoia em `contatos_listar`, que filtra por `temperatura` e por
+ * `parado_dias` (backend/crm.ts:131-134); não existe filtro "esfriou desde", o agente cruza os dois.
+ */
+export const PERGUNTA_DE_TESTE = 'Quem esfriou esta semana?';
+
+/**
+ * O que é (primeiro cartão da tela e abertura do doc). A tela promete só o que o código garante (#298):
+ * - o mandato (recuo, alvo, BATNA) mora em `mandatos_negociacao`, que nenhuma ferramenta devolve; nenhuma é
+ *   rota de negociação, e a busca e o Hoje passam por `semSigilo` (comum/negociacao.ts);
+ * - o token herda a conta do usuário (tokens-api.md § herança) e o app escopa pela conta ativa
+ *   (backend/escopo.ts); com várias contas, pedido sem `conta` (`X-Conta`) é recusado;
+ * - token somente leitura recebe `403 AUTH_TOKEN_SOMENTE_LEITURA` em todo POST, PUT, PATCH e DELETE (tokens-api.md);
+ * - a ferramenta é uma requisição a uma rota do próprio app, com o token de quem chamou (mcp.md); a frase garante o meio,
+ *   não compara o efeito com o de uma ação de tela (há ações da lista que nenhuma tela chama).
+ */
+export const FRASE_O_QUE_E =
+  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele consulta seus clientes, imóveis e agenda conversando com você, como se fosse você. Com acesso de escrita, ele também grava, mas só o que está nas listas do que ele pode; cada uma dessas ações é uma requisição a uma rota do próprio app, com o seu acesso. Com o acesso só de leitura, não grava nada. Ele nunca vê o mandato das negociações e alcança só as contas a que você mesmo tem acesso.';
+
+/** Aviso a quem atende várias contas (tela, cartão "Se algo der errado", e doc): o token age em todas elas. */
+export const FRASE_VARIAS_CONTAS =
+  'Atende mais de uma conta: o token age como você em todas as contas a que você tem acesso, e o agente alcança todas elas. Em cada pedido ele tem de dizer qual conta usar (sem isso o app recusa); confira se é a conta certa.';
+
+export interface ItemDoAgente {
+  texto: string;
+  /** Ferramentas que sustentam o item: do manifesto ou `FERRAMENTAS_DA_PLATAFORMA`. */
+  ferramentas: string[];
+}
+
+// Toda ferramenta do endereço está em algum item abaixo: GET e as da plataforma em PODE_LEITURA, o resto em
+// PODE_ESCRITA (o teste confere a cobertura total contra o manifesto). Os itens só nomeiam a área: o que
+// vale para todas é o meio (mcp.md: a ferramenta é uma requisição à rota com o token de quem chamou); o que não está aqui o agente não faz. Não compare efeito com ação de tela nem descreva efeito por ferramenta aqui.
+export const PODE_LEITURA: ItemDoAgente[] = [
+  {
+    texto: 'Procurar e abrir clientes, imóveis e empreendimentos',
+    ferramentas: ['contatos_listar', 'contato_ler', 'imoveis_listar', 'imovel_ler', 'empreendimentos_listar', 'empreendimento_ler'],
+  },
+  { texto: 'Buscar no app', ferramentas: ['busca_ler'] },
+  { texto: 'Ver o funil, o Hoje e os números', ferramentas: ['funil_quadro_ler', 'inicio_ler', 'numeros_ler'] },
+  { texto: 'Ver as atividades e a agenda', ferramentas: ['atividade_listar'] },
+  { texto: 'Ver as peças do Estúdio, a sua Página e os envios', ferramentas: ['estudio_pecas_listar', 'estudio_peca_ler', 'pagina_ler', 'envios_listar'] },
+  { texto: 'Ver as conversas', ferramentas: ['conversas_listar', 'conversa_ler'] },
+  { texto: 'Ver as regras de automação da conta', ferramentas: ['automacoes_ler'] },
+  { texto: 'Ler a ajuda do app', ferramentas: [...FERRAMENTAS_DA_PLATAFORMA] },
+];
+
+export const PODE_ESCRITA: ItemDoAgente[] = [
+  { texto: 'Cadastrar e editar clientes', ferramentas: ['contato_criar', 'contato_editar'] },
+  { texto: 'Cadastrar e editar negócios', ferramentas: ['negocio_criar', 'negocio_editar'] },
+  { texto: 'Agendar e editar atividades e registrar o retorno de visita', ferramentas: ['atividade_criar', 'atividade_editar', 'visita_retorno_registrar'] },
+  { texto: 'Cadastrar e editar imóveis e empreendimentos', ferramentas: ['imovel_criar', 'imovel_editar', 'empreendimento_criar', 'empreendimento_editar'] },
+  {
+    texto: 'Registrar abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje',
+    ferramentas: ['abordagem_feita_registrar', 'contato_nota_criar', 'abordagem_adiar'],
+  },
+  {
+    texto: 'Remover clientes, negócios, atividades, imóveis e empreendimentos',
+    ferramentas: ['contato_remover', 'negocio_remover', 'atividade_remover', 'imovel_remover', 'empreendimento_remover'],
+  },
+];
+
+export const NUNCA_PODE: string[] = [
+  'Ver o mandato das negociações: o ponto de recuo, o alvo e a BATNA do vendedor',
+  'Entrar numa conta a que você não tem acesso',
+  'Gravar qualquer coisa com o acesso só de leitura',
+];
+
+export type AcessoPedido = 'leitura' | 'escrita';
+export const ROTULO_ACESSO: Record<AcessoPedido, string> = { leitura: 'Só leitura (recomendado)', escrita: 'Leitura e escrita' };
+
+/** O pedido de ativação que o corretor copia e manda à equipe da plataforma. Campo vazio fica entre chaves. */
+export function textoDoPedido(d: { nome?: string | null; email?: string | null; conta?: string | null }, acesso: AcessoPedido): string {
+  const v = (x: string | null | undefined, vazio: string) => (x && x.trim() ? x.trim() : `{${vazio}}`);
+  const modo = acesso === 'escrita' ? 'leitura e escrita' : 'só leitura';
+  return `Olá! Quero conectar meu agente de IA ao Portal do Corretor. Nome: ${v(d.nome, 'seu nome')}. E-mail: ${v(d.email, 'seu e-mail')}. Conta: ${v(d.conta, 'sua conta')}. Acesso: ${modo}.`;
+}
+
+/** Há campo do pedido ainda por preencher? */
+export const pedidoIncompleto = (texto: string) => /\{[^}]+\}/.test(texto);
+
+export const FRASE_PEDIDO_INCOMPLETO = 'Preencha seus dados antes de enviar';
