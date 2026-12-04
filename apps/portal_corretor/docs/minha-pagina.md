@@ -184,7 +184,8 @@ Com a página no ar, o app conta, nos **últimos 30 dias**:
 
 **O que não conta:** robôs e prévias de link (a foto que aparece ao colar o link no WhatsApp, por
 exemplo), navegadores automatizados, a prévia do editor e o excesso de uma mesma origem (mais de 20
-sinais por minuto). Por isso o número é **aproximado**, e a tela diz isso.
+sinais por minuto de um mesmo endereço de internet, contados em memória em cada servidor do app; com
+mais de um servidor, o limite vale por servidor). Por isso o número é **aproximado**, e a tela diz isso.
 
 **Nada pessoal é gravado:** de cada visita ou toque, o app guarda só o tipo e a hora. Nem endereço IP,
 nem navegador, nem cookie. O aviso de privacidade da página diz isso ao visitante.
@@ -306,7 +307,10 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
   - `clique_link`: o clique no link;
   - `sinal_pagina`: a visita e o toque no WhatsApp da página ([Medição](#medição)), só com o tipo
     (`visita` ou `whatsapp`). Página já no ar antes da versão 0.1.72 ganha o endereço no próximo
-    Publicar ou **Atualizar agora**. O registro de chamadas da plataforma guarda só o tipo.
+    Publicar ou **Atualizar agora**. A página do app manda só o tipo, mas o registro de chamadas da
+    plataforma guarda por até 90 dias o corpo de cada chamada recebida, e campo que o manifesto não
+    declara com `descartar` fica gravado. Quem chamar o endereço direto pode mandar outros campos, e
+    eles também ficam no registro.
   - Desativar um webhook ali corta, para todas as contas, o formulário, a contagem de
     cliques ou a medição da página.
 - **Formulário embutido em outro site:** não é preciso nada para a página do próprio app. Se um
