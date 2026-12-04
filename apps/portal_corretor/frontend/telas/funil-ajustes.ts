@@ -3,6 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import type { UrbiColunaTabela, UrbiVersoAPI } from '@urbiverso/sdk';
 import { chamarApi, enviar, gesto, mensagemDeErro, lerPreparandoFunil } from '../apoio.js';
 import './playbook.js';
+import './regras-prontas.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -148,6 +149,7 @@ export class PcTelaFunilAjustes extends LitElement {
           </urbi-linha>
         </urbi-card>`,
       )}
+      <pc-regras-prontas></pc-regras-prontas>
       <pc-playbook></pc-playbook>
     </urbi-stack>`;
   }

@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.69",
+  "versao": "0.1.71",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.1",
@@ -116,6 +116,11 @@
     "avisar_autorizacoes_vencendo": {
       "titulo": "Autorizações de venda vencendo",
       "descricao": "Avisa uma vez cada autorização de venda que vence em até 30 dias",
+      "frequencia": "diaria"
+    },
+    "regras_diarias": {
+      "titulo": "Regras prontas do dia",
+      "descricao": "Cria as tarefas das regras \"Sem resposta\" e \"Proposta que vence\" que o corretor deixou ligadas (uma vez por dia)",
       "frequencia": "diaria"
     }
   },
@@ -410,7 +415,7 @@
       "segregado_por_conta": true
     },
     "negociacao_limite_atingido": {
-      "descricao": "O Negociador parou num limite do mandato e passou a negociação ao corretor.",
+      "descricao": "O Negociador passou a negociação ao corretor: parou num limite do mandato ou a conta chegou ao limite diário de respostas da IA.",
       "campos": [
         "negociacao_id"
       ],
@@ -745,6 +750,18 @@
       "conteudo": "Autorização de venda vencendo",
       "api": "imoveis/{imovel_id}",
       "rota": "imoveis?item={imovel_id}&secao=autorizacao",
+      "segregado_por_conta": true
+    },
+    "proposta_vencendo": {
+      "descricao": "Uma proposta ativa vence nos próximos dias (regra pronta \"Proposta que vence\"; um aviso por proposta).",
+      "campos": [
+        "proposta_id",
+        "negociacao_id",
+        "quando"
+      ],
+      "conteudo": "Proposta perto de vencer",
+      "api": "negociacoes/{negociacao_id}",
+      "rota": "clientes?visao=negociacoes&item={negociacao_id}",
       "segregado_por_conta": true
     },
     "pagina_publicada": {
@@ -2391,6 +2408,31 @@
       "rota": "PATCH /autorizacoes/:id",
       "classe": "auxiliar_de_tela",
       "motivo": "Atualiza ou muda a situação da autorização de venda (assinada, revogada), pela tela do imóvel."
+    },
+    "automacoes_ler": {
+      "rota": "GET /automacoes",
+      "descricao": "Lista as cinco regras prontas de automação da conta (lead novo, sem resposta, visita marcada, proposta que vence e pós-venda): se cada uma está ligada, o número de dias ou horas, a faixa aceita e quando disparou pela última vez. Só leitura.",
+      "campos": {}
+    },
+    "automacao_gravar": {
+      "rota": "PUT /automacoes/:chave",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Funil e abordagens: liga, desliga e ajusta os dias de uma regra pronta; ajuste raro que fica na tela, como as etapas do funil."
+    },
+    "agentes_listar": {
+      "rota": "GET /agentes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: lista e configuração dos agentes da conta; ajuste raro feito na tela."
+    },
+    "agente_alterar": {
+      "rota": "PATCH /agentes/:modelo",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: lista e configuração dos agentes da conta; ajuste raro feito na tela."
+    },
+    "agente_historico_ler": {
+      "rota": "GET /agentes/:modelo/historico",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: lista e configuração dos agentes da conta; ajuste raro feito na tela."
     }
   }
 }

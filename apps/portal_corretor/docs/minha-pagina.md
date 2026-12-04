@@ -212,7 +212,9 @@ Quem preenche o formulário vira cliente em **Clientes**:
   a página pela primeira vez; se essa pessoa não for mais corretor ativo da conta, o primeiro
   corretor ativo. Ganha um negócio de compra na primeira etapa do funil ("Novo"); pela ficha de um
   imóvel, o negócio já fica ligado a ele. A linha do tempo registra "Pediu contato pela sua página"
-  (ou "pela ficha do IM-0001"), com a mensagem, e a temperatura é recalculada.
+  (ou "pela ficha do IM-0001"), com a mensagem, e a temperatura é recalculada. Com a regra pronta
+  **Lead novo** ligada (o padrão; ver [Regras prontas](funil.md#regras-prontas)), nasce a tarefa
+  **Responder <nome>** para agora e você recebe um aviso.
 - **Telefone já cadastrado** (ou, sem contato com o telefone, o mesmo e-mail): **o cadastro do
   cliente não muda.** O formulário é aberto e qualquer pessoa pode digitar o telefone de outra, então
   o app não grava o e-mail enviado, não marca consentimento, não mexe no último contato nem abre
@@ -220,6 +222,10 @@ Quem preenche o formulário vira cliente em **Clientes**:
   **Novo pedido pela página** para o responsável pelo cliente, com a mensagem. Se o nome enviado é
   outro, o título destaca: "Novo pedido pela página (veio como Fulano)"; o e-mail diferente aparece
   na tarefa como "não foi gravado". Você confere com o cliente e atualiza o cadastro se for o caso.
+  Essa tarefa é a da regra pronta **Lead novo** (uma por pedido, com aviso a você): com a regra
+  desligada, o pedido entra só na linha do tempo, sem tarefa. O aviso só vai a corretor ativo desta
+  conta: se o responsável pelo cliente saiu da conta ou foi desativado, ele não é avisado e o aviso
+  vai a quem receberia um contato novo; sem nenhum corretor ativo, a tarefa nasce sem aviso.
 - **Consentimento declarado:** a autorização de contato é obrigatória no formulário, mas é uma
   **declaração** de quem preencheu, não a prova de que foi o cliente. Ela fica guardada com a data, a
   versão do texto (`formulario-v1`) e uma versão embaralhada do endereço de internet de quem enviou

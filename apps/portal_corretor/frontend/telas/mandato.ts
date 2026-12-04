@@ -29,6 +29,21 @@ export function formularioDe(atual: Linha | null, precoAnuncio_c: number | null)
   };
 }
 
+/**
+ * Autonomia de um mandato NOVO diante do padrão da conta (Ajustes › Agentes › Permissões, #296). Só sobe de
+ * "Pergunta antes" para "Faz sozinho", e só quando a conta está em `faz_sozinho`, o mandato é novo, a
+ * autorização do proprietário já está registrada (como na rota, `comAutonomiaPadrao`) e o corretor ainda
+ * não escolheu a autonomia à mão. Em qualquer outro caso devolve a autonomia como está.
+ */
+export function autonomiaComPadraoDaConta(
+  f: Pick<FormularioMandato, 'autonomia' | 'autorizacao'>,
+  ctx: { novo: boolean; padrao: string | null; escolhida: boolean },
+): string {
+  if (!ctx.novo || ctx.escolhida || ctx.padrao !== 'faz_sozinho') return f.autonomia;
+  if (f.autonomia === 'pergunta_antes' && f.autorizacao) return 'faz_sozinho';
+  return f.autonomia;
+}
+
 // Mandato de negociação (P16), num `urbi-modal` (a gaveta do mockup é lacuna, pedido ao shell 10). Quatro
 // blocos: valores, concessões, prazo e autonomia. O formulário confere enquanto se digita, pela mesma
 // `validarMandato` da rota (recuo ≤ alvo ≤ pedido, faz sozinho só com a autorização), e a rota confere de
@@ -48,6 +63,9 @@ export class PcMandatoModal extends LitElement {
   @state() private trocando = false;
   /** O recuo fica mascarado ("••••") até o corretor tocar em "mostrar"; mandato sem recuo já abre o campo. */
   @state() private recuoAberto = false;
+  /** Padrão da conta para `enviar_contraproposta` (só lido em mandato novo) e se o corretor já escolheu a autonomia. */
+  private padraoDaConta: string | null = null;
+  private autonomiaEscolhida = false;
   /** Documentos do imóvel (mídias tipo documento): a autorização por anexo escolhe um deles. */
   @state() private documentos: Linha[] | null = null;
   /**
@@ -91,6 +109,20 @@ export class PcMandatoModal extends LitElement {
       },
       seNaoContaTrocada(() => void (this.documentos = [])),
     );
+    // Mandato novo: a autonomia passa ao padrão da conta (Ajustes › Agentes › Permissões, #296) quando a
+    // autorização do proprietário estiver registrada (a rota faz o mesmo); sem ela, fica "pergunta antes". Sem
+    // a leitura (negociador humano, rota fora do ar), nada muda.
+    if (!this.atual) {
+      void chamarApi('/agentes').then(
+        (r) => {
+          const neg = ((r?.agentes ?? []) as Linha[]).find((a) => a.modelo === 'negociador');
+          const padrao = ((neg?.permissoes ?? []) as Linha[]).find((p) => p.acao === 'enviar_contraproposta')?.valor;
+          this.padraoDaConta = typeof padrao === 'string' ? padrao : null;
+          if (this.f) this.mudar({});
+        },
+        () => undefined,
+      );
+    }
     void chamarApi('/negociador/negociadores').then(
       (r) => void (this.negociadores = ((r?.dados ?? []) as Linha[]).filter((n) => n.tem_papel) as typeof this.negociadores),
       () => undefined, // sem a política (ou sem o shell), só IA e você
@@ -146,8 +178,12 @@ export class PcMandatoModal extends LitElement {
     }
   }
 
-  private mudar(m: Partial<FormularioMandato>) {
-    this.f = { ...this.f!, ...m };
+  /** `escolha`: a autonomia veio de um toque do corretor (e então nada mais a sobrescreve). */
+  private mudar(m: Partial<FormularioMandato>, escolha = false) {
+    if (escolha) this.autonomiaEscolhida = true;
+    const f = { ...this.f!, ...m };
+    f.autonomia = autonomiaComPadraoDaConta(f, { novo: !this.atual, padrao: this.padraoDaConta, escolhida: this.autonomiaEscolhida }) as FormularioMandato['autonomia'];
+    this.f = f;
   }
 
   private concessao(i: number, campo: 'item' | 'limite' | 'contrapartida', valor: string) {
@@ -287,7 +323,7 @@ export class PcMandatoModal extends LitElement {
             ${autonomias.map(
               (a) => html`<urbi-botao-alternar icone=${a.icone} .ligado=${f.autonomia === a.valor}
                 ?desabilitado=${a.valor === 'faz_sozinho' && !f.autorizacao}
-                @urbi:botao-alternar-change=${() => this.mudar({ autonomia: a.valor })}>${a.rotulo}</urbi-botao-alternar>`,
+                @urbi:botao-alternar-change=${() => this.mudar({ autonomia: a.valor as FormularioMandato['autonomia'] }, true)}>${a.rotulo}</urbi-botao-alternar>`,
             )}
           </urbi-linha>
           ${f.autorizacao
