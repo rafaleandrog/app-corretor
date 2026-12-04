@@ -60,7 +60,7 @@ test('toda ferramenta do endereço aparece em um item só: GET e plataforma em "
   assert.equal(todas.length, ferramentas.length + plataforma.size, 'item com ferramenta que não existe');
 });
 
-test('"Nunca pode" é verdade: nenhuma ferramenta é rota de negociação, mandato ou proposta', () => {
+test('"Nunca pode" confere os nomes e rotas do manifesto: nenhuma ferramenta é rota de negociação, mandato ou proposta', () => {
   // O mandato (recuo, alvo, BATNA) mora em `mandatos_negociacao` e só sai pelas rotas de negociação, que não
   // são ferramentas; a busca e o Hoje, que citam negociações, passam por `semSigilo`.
   for (const [nome, r] of ferramentas) assert.doesNotMatch(`${nome} ${r.rota}`, /negociac|negociador|propostas?|mandato|batna|recuo/i, nome);
@@ -101,11 +101,14 @@ test('o Meu agente não promete "outra conta" e avisa quem atende várias contas
   assert.match(tabela, /várias contas/);
 });
 
-test('as promessas que sobram: mandato, conta, leitura sem gravar e escrita igual à tela', () => {
+test('as promessas que sobram: mandato, conta, leitura sem gravar e escrita só nas listas', () => {
   assert.match(FRASE_O_QUE_E, /nunca vê o mandato das negociações/);
   assert.match(FRASE_O_QUE_E, /só as contas a que você mesmo tem acesso/);
   assert.match(FRASE_O_QUE_E, /só de leitura, não grava nada/);
-  assert.match(FRASE_O_QUE_E, /faz o que você faz nas telas, com os mesmos efeitos/);
+  assert.match(FRASE_O_QUE_E, /só o que está nas listas do que ele pode/);
+  assert.match(FRASE_O_QUE_E, /mesmo efeito de fazê-la na tela, porque usa a mesma rota, com o seu acesso/);
+  // Nada de equivalência total: o agente não faz tudo o que as telas fazem (muita escrita de tela é auxiliar_de_tela).
+  for (const t of textosDoMeuAgente().todos) assert.doesNotMatch(t.replace(/\s+/g, ' '), /faz o que você faz nas telas|mesmos efeitos|como se você fizesse|mesma coisa na tela/i, t.slice(0, 80));
   // O cartão do Meu agente e a linha de docs/agentes.md prometem o mesmo, nada a mais.
   const { tabela, cartao } = textosDoMeuAgente();
   assert.deepEqual(cartao.nunca_entra, ['Mandato, recuo, alvo e BATNA das negociações', 'Conta a que você não tem acesso']);

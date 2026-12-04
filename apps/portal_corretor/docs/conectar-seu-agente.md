@@ -9,14 +9,17 @@ descricao: Como ligar o seu Claude ou ChatGPT ao Portal do Corretor pelo servido
 
 Em **Ajustes › Agentes › Meu agente** (também em `/ajustes?aba=conectar-agente`) está o passo a passo.
 Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele consulta seus clientes, imóveis e agenda
-conversando com você, como se fosse você. Com acesso de escrita, ele também faz o que você faz nas telas, com
-os mesmos efeitos; com o acesso só de leitura, não grava nada. Ele nunca vê o mandato das negociações e
-alcança só as contas a que você mesmo tem acesso.
+conversando com você, como se fosse você. Com acesso de escrita, ele também grava, mas só o que está nas listas
+do que ele pode; cada uma dessas ações tem o mesmo efeito de fazê-la na tela, porque usa a mesma rota, com o seu
+acesso. Com o acesso só de leitura, não grava nada. Ele nunca vê o mandato das negociações e alcança só as
+contas a que você mesmo tem acesso.
 
 ### O que ele pode e o que não pode
 
-O agente usa as mesmas rotas que as telas do app: cada pedido dele é como se você fizesse a mesma coisa na
-tela, com o seu acesso.
+O agente só faz o que está nas listas abaixo, e não tudo o que as telas fazem: enviar mensagem numa conversa
+ou editar a sua Página, por exemplo, ficam só na tela. O que está nas listas usa a mesma rota que a tela do
+app, com o seu acesso, e por isso tem o mesmo efeito de fazê-la na tela. Abrir uma conversa pelo agente
+só lê: não a marca como lida, como a tela faz.
 
 - **Pode, com acesso só de leitura (o padrão):**
   - procurar e abrir clientes, imóveis e empreendimentos;
