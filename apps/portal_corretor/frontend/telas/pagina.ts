@@ -557,7 +557,7 @@ export function cartaoNumeros(n: Visao['numeros'], noAr: boolean) {
   const desde = n?.medindo_desde ? new Date(n.medindo_desde) : null;
   const recente = desde && Date.now() - desde.getTime() < 30 * 86400e3;
   let corpo;
-  if (!noAr && !medindo) corpo = html`<urbi-prosa papel="secundario">Publique a página para começar a medir.</urbi-prosa>`;
+  if (!noAr) corpo = html`<urbi-prosa papel="secundario">Publique a página para começar a medir.</urbi-prosa>`;
   else
     corpo = html`<urbi-stack>
       ${medindo
