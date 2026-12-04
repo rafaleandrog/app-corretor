@@ -651,6 +651,13 @@ export interface NovaProposta {
 }
 
 /**
+ * `propostas.concessao` e `contrapartida` são colunas `json` (JSONB): a string crua chega ao banco como
+ * texto a interpretar e "Prazo de entrega" não é JSON (#337, o 500). Codificada, vira o valor JSON
+ * string, e a leitura devolve a mesma string de antes. Sem mudança de schema.
+ */
+const textoEmJson = (v: string | null): string | null => (v === null ? null : JSON.stringify(v));
+
+/**
  * Grava uma proposta dentro de uma transação já aberta: trava a negociação ANTES de contar
  * (banco-de-dados.md, Trava de linha), calcula a rodada e materializa `rodadas`. Duas propostas ao
  * mesmo tempo se enfileiram aqui, e a segunda conta já com a primeira. Relida travada, ninguém a
@@ -670,7 +677,13 @@ export async function gravarPropostaTravada(
   const validacao = validar ? await validar(trx, viva, anteriores) : null;
   if (validacao && !validacao.ok) return { recusa: 'bloqueado', validacao };
   const rodada = rodadaDaProposta(anteriores.map((p) => p.direcao as Direcao), nova.direcao);
-  const proposta = await trx.criar('propostas', { negociacao_id: nid, rodada, ...nova });
+  const proposta = await trx.criar('propostas', {
+    negociacao_id: nid,
+    rodada,
+    ...nova,
+    concessao: textoEmJson(nova.concessao),
+    contrapartida: textoEmJson(nova.contrapartida),
+  });
   // `rodadas` é materializado a cada proposta (6.16), lido da linha travada: nunca regride.
   if (rodada > Number(viva.rodadas ?? 0)) await trx.atualizar('negociacoes', nid, { rodadas: rodada });
   return { proposta, negociacao: viva };

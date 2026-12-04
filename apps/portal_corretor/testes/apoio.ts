@@ -26,9 +26,37 @@ const SEGREDOS: Record<string, Set<string>> = Object.fromEntries(
     new Set(Object.entries(def.colunas).filter(([, c]) => c.tipo === 'segredo').map(([n]) => n)),
   ]),
 );
-/** Cópia da linha como o `req.dados` devolve: `datahora` vira `Date`. */
-/** Gravação como o framework faz: `Date` vira ISO. */
-const comoGravado = (d: Record<string, unknown>) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]));
+/** Colunas `json` por tabela: no banco real são `JSONB` (banco-de-dados.md). */
+const JSONS: Record<string, Set<string>> = Object.fromEntries(
+  Object.entries((schema as { tabelas: Record<string, { colunas: Record<string, { tipo: string }> }> }).tabelas).map(([t, def]) => [
+    t,
+    new Set(Object.entries(def.colunas).filter(([, c]) => c.tipo === 'json').map(([n]) => n)),
+  ]),
+);
+/**
+ * `imoveis.endereco` foi texto antes de virar `{logradouro, numero, …}` (`enderecoEmTexto` ainda lê o
+ * texto antigo) e a rota sempre grava objeto; fixtures antigas gravam texto direto no banco falso.
+ */
+const JSON_TEXTO_LEGADO = new Set(['imoveis.endereco']);
+/**
+ * Coluna `json` como o PostgreSQL a recebe (#337): string chega ao `JSONB` como texto a interpretar,
+ * e texto que não é JSON lança `invalid input syntax for type json` (o 500 da instância). O que
+ * entra é lido de volta já interpretado, como o `JSONB` devolve.
+ */
+function comoJson(tabela: string, coluna: string, v: unknown) {
+  if (typeof v !== 'string' || JSON_TEXTO_LEGADO.has(`${tabela}.${coluna}`)) return v;
+  try {
+    return JSON.parse(v);
+  } catch {
+    // Sem o `code` 22P02: na instância o erro chega à rota sem ele e vira 500 ERRO_INTERNO (#337).
+    throw new Error(`invalid input syntax for type json (${tabela}.${coluna})`);
+  }
+}
+/** Gravação como o framework faz: `Date` vira ISO; coluna `json` passa pela regra do `JSONB`. */
+const comoGravado = (tabela: string, d: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(d).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : JSONS[tabela]?.has(k) ? comoJson(tabela, k, v) : v]),
+  );
 
 function comoLido(tabela: string, l: Record<string, any>) {
   const cols = DATAHORA[tabela];
@@ -244,7 +272,7 @@ export class BancoFalso {
         exigirConta();
         semReservado(d);
         const agora = new Date().toISOString();
-        const linha = { criado_em: agora, atualizado_em: agora, ...comoGravado(d), id: banco.seq + 1, ...(GLOBAIS.has(tabela) ? {} : { conta_id: conta! }) } as Linha;
+        const linha = { criado_em: agora, atualizado_em: agora, ...comoGravado(tabela, d), id: banco.seq + 1, ...(GLOBAIS.has(tabela) ? {} : { conta_id: conta! }) } as Linha;
         colide(tabela, linha);
         banco.seq++;
         banco.linhas(tabela).push(linha);
@@ -256,8 +284,8 @@ export class BancoFalso {
         semReservado(d);
         const alvo = gravaveis(tabela).find((l) => l.id === id);
         if (!alvo) return null;
-        colide(tabela, { ...alvo, ...comoGravado(d) });
-        return comoLido(tabela, Object.assign(alvo, comoGravado(d), { atualizado_em: new Date().toISOString() }));
+        colide(tabela, { ...alvo, ...comoGravado(tabela, d) });
+        return comoLido(tabela, Object.assign(alvo, comoGravado(tabela, d), { atualizado_em: new Date().toISOString() }));
       },
       /** Contador atômico (banco-de-dados.md § incrementar): soma na linha, NULL conta como 0; só inteiro sem opções. */
       async incrementar(tabela: string, id: number, inc: Record<string, number>) {
