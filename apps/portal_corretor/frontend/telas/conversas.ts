@@ -3,7 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { cabecalhoColuna, moldura } from '../moldura.js';
-import { buscaDoGesto, chamarApi, data as dataCurta, enviar, formularioQueSalva, gesto, mensagemDeErro, noGesto, reais, seNaoContaTrocada, type Gesto } from '../apoio.js';
+import { buscaDoGesto, chamarApi, data as dataCurta, enviar, formularioQueSalva, gesto, mensagemDeErro, reais, seNaoContaTrocada, type Gesto } from '../apoio.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
 import { filtrosDaUrl, filtrosNaUrl } from '../visual.js';
 import { irParaComQuery } from '../criar.js';
@@ -74,7 +74,7 @@ function listaMudou() {
   avisar();
 }
 
-async function carregarDetalhe(id: number, vida: Gesto): Promise<Detalhe | null> {
+async function carregarDetalhe(id: number, vida: Gesto, aoMarcarLida?: () => void): Promise<Detalhe | null> {
   const d = (await vida.esperar(chamarApi(`/conversas/${id}`))) as Detalhe;
   loja.detalhes.set(id, d);
   avisar();
@@ -82,6 +82,8 @@ async function carregarDetalhe(id: number, vida: Gesto): Promise<Detalhe | null>
   // refinamento: se falhar, a conversa já está na tela e o contador fica como está até a próxima abertura.
   try {
     const lida = (await vida.esperar(enviar('PATCH', `/conversas/${id}/lida`))) as { conversa: Detalhe['conversa'] };
+    // O servidor confirmou a marcação (falha cai no `catch`, `vida` encerrada também): quem precisa saber avisa aqui.
+    aoMarcarLida?.();
     if (lida?.conversa) {
       const antes = d.conversa;
       d.conversa = lida.conversa;
@@ -96,23 +98,24 @@ async function carregarDetalhe(id: number, vida: Gesto): Promise<Detalhe | null>
   return d;
 }
 
+/** A conversa do cliente mora na aba Conversa da ficha (`/clientes?item=<contato>&secao=conversa`). */
+export const enderecoDaConversaNaFicha = (contatoId: number) => `/clientes?item=${contatoId}&secao=conversa`;
+
+/**
+ * Recursos congelados (menu de 6 itens, #287): enquanto o interruptor não existe a tela Conversas segue
+ * como hoje. A #287 liga isto ao interruptor; desligado, `/conversas?item=` redireciona para a ficha.
+ */
+export const recursosCongeladosLigados = (): boolean => true;
+
 const conversaDaUrl = (): number | null => Number(filtrosDaUrl().get('item')) || null;
 
 /**
- * Abre a conversa de um contato (P02) a partir de outra tela ("Falar com Ana" em Hoje, "Conversa" e
- * "Abrir conversa" na ficha): `POST /conversas` devolve a que já existe ou cria, e a tela de Conversas
- * abre nela. Conta trocada com o pedido em voo: nada abre.
+ * Leva à aba Conversa da ficha do contato (`/clientes?item=<contato>&secao=conversa`), de "Falar com …" do
+ * Hoje (`inicio.ts`). Não grava nada: cliente com conversa vê o painel; sem conversa vê o vazio, e a conversa
+ * só nasce no botão "Iniciar conversa" da aba (`pc-conversa-painel`) ou em "Nova" da tela Conversas.
  */
-export function abrirConversaDoContato(contatoId: number) {
-  return noGesto(async (g) => {
-    try {
-      const r = (await g.esperar(enviar('POST', '/conversas', { contato_id: contatoId }))) as { conversa: Linha };
-      irParaComQuery(`/conversas?item=${Number(r.conversa.id)}`);
-    } catch (e) {
-      if (g.encerrado(e)) throw e;
-      await urbiVerso.alertar({ titulo: 'Não foi possível abrir a conversa', mensagem: mensagemDeErro(e), tipo: 'erro' });
-    }
-  });
+export function abrirConversaDoContato(contatoId: number): void {
+  irParaComQuery(enderecoDaConversaNaFicha(contatoId));
 }
 
 function escolherConversa(id: number | null, atualizar: () => void) {
@@ -297,10 +300,18 @@ abstract class ParteDaConversa extends LitElement {
     loja.ouvintes.delete(this.ouvinte);
   }
 
+  /**
+   * O servidor confirmou `PATCH .../lida`: sobe `conversa-lida` (a aba Conversa da ficha usa para tirar a
+   * contagem). Só sai com o elemento ainda na tela; falha da marcação ou painel desmontado não avisam.
+   */
+  protected avisarLida() {
+    if (this.isConnected) this.dispatchEvent(new CustomEvent('conversa-lida', { bubbles: true, composed: true }));
+  }
+
   protected async recarregar() {
     this.falha = null;
     try {
-      await carregarDetalhe(this.conversaId, this.vida);
+      await carregarDetalhe(this.conversaId, this.vida, () => this.avisarLida());
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       this.falha = e;
@@ -502,7 +513,7 @@ export class PcConversaCompositor extends ParteDaConversa {
   private async sugerir() {
     this.sugerindo = true;
     try {
-      const d = this.d ?? (await carregarDetalhe(this.conversaId, this.vida));
+      const d = this.d ?? (await carregarDetalhe(this.conversaId, this.vida, () => this.avisarLida()));
       if (!d) return;
       const r = (await this.vida.esperar(chamarApi(`/contatos/${d.contato.id}/mensagem-sugerida`))) as { mensagem?: string };
       this.sugestao = r?.mensagem?.trim() || null;
@@ -856,11 +867,48 @@ export class PcConversaContexto extends ParteDaConversa {
   }
 }
 
+/**
+ * A notificação de conversa abre `conversas?item=<id>` (rota fixa no manifesto): com os recursos congelados
+ * desligados a tela não existe mais, e este elemento resolve o cliente da conversa e leva à ficha dele,
+ * na aba Conversa.
+ */
+@customElement('pc-conversa-redireciona')
+export class PcConversaRedireciona extends LitElement {
+  @property({ type: Number }) conversaId = 0;
+  @state() private falha: unknown = null;
+  private readonly vida = gesto();
+
+  createRenderRoot() {
+    return this;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    void this.ir();
+  }
+
+  private async ir() {
+    this.falha = null;
+    try {
+      const d = (await this.vida.esperar(chamarApi(`/conversas/${this.conversaId}`))) as Detalhe;
+      irParaComQuery(enderecoDaConversaNaFicha(Number(d.conversa.contato_id)));
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      this.falha = e;
+    }
+  }
+
+  render() {
+    return this.falha ? estadoDaFalha(this.falha, () => void this.ir()) : estadoTela('carregando');
+  }
+}
+
 // ---------- A tela ----------
 
 /** Conversas (P02) na moldura: `?item=` guarda a conversa aberta. */
 export function renderConversas(atualizar: () => void) {
   const item = conversaDaUrl();
+  if (item && !recursosCongeladosLigados()) return html`<pc-conversa-redireciona .conversaId=${item}></pc-conversa-redireciona>`;
   const escolher = (id: number) => escolherConversa(id, atualizar);
   const lista = html`<pc-conversas-lista .selecionado=${item} .aoEscolher=${escolher}></pc-conversas-lista>`;
   if (!item) {
