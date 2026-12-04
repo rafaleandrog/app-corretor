@@ -55,10 +55,11 @@ comissão, propostas, negociações e o seu mandato (recuo, alvo e a alternativa
 clientes e conversas, notas internas e imóveis não publicados. Ele nem consegue ler isso: o Atendente
 só enxerga o que está publicado na Página.
 
-Ele também não combina nada: sobre desconto, proposta, financiamento aprovado, reserva, visita marcada
+Ele também é instruído a não combinar nada: sobre desconto, proposta, financiamento aprovado, reserva, visita marcada
 ou comissão, responde que quem combina isso é você. Quando não sabe, diz "Essa eu não sei responder com
-certeza. Quer deixar seu contato para {seu nome} te responder?". Ele nunca pede CPF, documento, renda
-nem dado bancário.
+certeza. Quer deixar seu contato para {seu nome} te responder?". Ele é instruído a nunca pedir CPF, documento, renda
+nem dado bancário, e a não falar de desconto, proposta ou comissão. Isso é orientação dada à IA, que o app
+não confere palavra por palavra (o app só garante que ela cite imóveis publicados).
 
 ## Limites
 
@@ -72,7 +73,7 @@ nem dado bancário.
 - **Por conversa:** até **8 respostas** (também reservadas antes da IA responder, com as mesmas
   ressalvas de servidores e reinício); depois, "Para continuar, deixe seu contato ou fale no
   WhatsApp.".
-- **Por visitante:** até 10 perguntas por minuto; acima disso, "Muitas perguntas seguidas. Espere um
+- **Por endereço de rede:** até 10 perguntas por minuto vindas do mesmo endereço de rede (contado por servidor do app; quem divide a rede com outros visitantes divide o limite); acima disso, "Muitas perguntas seguidas. Espere um
   minuto.".
 - **Tempo:** se a IA não responder em 20 segundos, ou falhar, o visitante lê "Não consegui responder
   agora. Tente de novo em instantes ou deixe seu contato." e essa pergunta não conta no limite.
@@ -95,7 +96,10 @@ Quando alguém perguntar na sua Página, aparece aqui.".
 O pedido entra como o do formulário da Página: o cliente novo nasce com a origem **Página**, campanha
 **Atendente do site**, um negócio na primeira etapa do funil, a linha do tempo "Veio pelo Atendente do
 site: {última pergunta}" e a tarefa de responder (com a regra "Lead novo" ligada). As respostas daquela
-conversa passam a ser do cliente, as que já existiam e as que vierem depois. Se o telefone já é de um cliente seu, nada no cadastro dele muda (como
+conversa que já estavam guardadas quando o pedido é processado passam a ser do cliente, e as que chegam depois
+acompanham o cliente. Se o pedido for processado antes de a primeira resposta ser guardada, ou quase ao
+mesmo tempo que uma resposta, essa resposta pode ficar sem ligação com o cliente (a conversa continua na
+lista de conversas recentes). Se o telefone já é de um cliente seu, nada no cadastro dele muda (como
 no formulário) e a conversa fica só citada no pedido.
 
 ## O que ainda não tem nesta versão

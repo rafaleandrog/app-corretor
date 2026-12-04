@@ -117,8 +117,9 @@ export class PcAtendenteSite extends LitElement {
     this.renderRoot.querySelector<HTMLInputElement>('.rodape input')?.focus();
   }
 
-  private fechar() {
+  private async fechar() {
     this.aberto = false;
+    await this.updateComplete;
     this.renderRoot.querySelector<HTMLButtonElement>('.pilula')?.focus();
   }
 
