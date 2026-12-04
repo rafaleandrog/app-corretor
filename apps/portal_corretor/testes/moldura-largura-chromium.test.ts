@@ -45,7 +45,11 @@ const DADOS = {
     { id: 'pagina', rotulo: 'Publique a sua página', rota: '/pagina', feito: false },
   ],
   sem_creci: false,
-  semana: { novos_contatos: 14, leads: 9, visitas: 6, previsao_c: 99811500 },
+  // #285: o cartão "Resultados" substituiu "Sua semana"; quatro números na grade de KPI e a comissão em jogo.
+  resultados: {
+    dias: 7, periodo: { de: '', ate: '' }, tem_negocios: true, leads_novos: 9, tempo_primeiro_contato_min: 200, leads_com_contato: 7, leads_total: 9,
+    visitas_marcadas: 6, negocios_abertos: 23, comissao_em_jogo_c: 99811500, parcial: false, origens: [{ canal: 'pagina', leads: 5 }, { canal: 'portal', leads: 4 }],
+  },
   demo_disponivel: false,
 };
 
@@ -181,8 +185,9 @@ window.medir = () => {
     .map((v) => v.parentElement.getAttribute('rotulo'));
   const caixas = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) *')].filter((e) => e.getClientRects().length)
     .map((e) => { const r = e.getBoundingClientRect(); return [e.localName, Math.round(r.x), Math.round(r.width)].join(':'); });
-  const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid > urbi-kpi')].map((k) => Math.round(k.getBoundingClientRect().top))).size;
-  const minDaSemana = [...new Set([...document.querySelectorAll('urbi-grid > urbi-kpi')].map((k) => k.parentElement.getAttribute('min')))];
+  // Cada número do cartão "Resultados" (#285) é uma célula da grade (o KPI e a linha de fonte embaixo).
+  const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid > urbi-stack')].map((k) => Math.round(k.getBoundingClientRect().top))).size;
+  const minDaSemana = [...new Set([...document.querySelectorAll('urbi-grid > urbi-stack')].map((k) => k.parentElement.getAttribute('min')))];
   return { area, inbox, fracao: inbox / area, colunas, transbordam, kpisQuebrados, caixas, linhasDaSemana, minDaSemana };
 };
 `;
@@ -205,7 +210,7 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       await pagina.setContent('<!doctype html><html><body><div id="raiz"></div></body></html>');
       await pagina.addScriptTag({ content: pacote.outputFiles[0].text });
       await pagina.evaluate((d: boolean) => (window as any).desenhar(d), dashboard);
-      await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Comissão prevista"]'));
+      await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Comissão prevista em jogo"]'));
       // A lateral arrastada até o mínimo (o atributo é o que o arrasto muda no primitivo real).
       if (direita) await pagina.evaluate((d: string) => document.querySelector('urbi-3-colunas')!.setAttribute('largura-direita', d), direita);
       await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -232,12 +237,12 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
     assert.deepEqual(minimo.transbordam, [], 'lateral em 300px: contêiner com rolagem horizontal');
     assert.deepEqual(minimo.kpisQuebrados, [], 'lateral em 300px: KPI quebrado ou cortado');
     // Com o `min` de 140px do contrato, a grade decide: a lateral não comporta dois pisos lado a lado (uma linha por contador).
-    assert.equal(minimo.linhasDaSemana, 3, 'lateral em 300px: a grade põe um contador por linha');
-    assert.deepEqual(minimo.minDaSemana, ['140px'], 'o urbi-grid de "Sua semana" usa o min do contrato do urbi-kpi');
+    assert.equal(minimo.linhasDaSemana, 4, 'lateral em 300px: a grade põe um contador por linha');
+    assert.deepEqual(minimo.minDaSemana, ['140px'], 'o urbi-grid de "Resultados" usa o min do contrato do urbi-kpi');
 
     // Na lateral de partida (340 px) o miolo do cartão (~274 px) também não comporta dois pisos de 140px mais a folga.
     const partida = await abrir(1280, true);
-    assert.equal(partida.linhasDaSemana, 3, 'lateral em 340px: a grade põe um contador por linha');
+    assert.equal(partida.linhasDaSemana, 4, 'lateral em 340px: a grade põe um contador por linha');
 
     // O defeito relatado, reproduzido: com o teto de 1200 px, em 1920 a moldura fica com ~60% da área.
     const antes = await abrir(1920, false);
