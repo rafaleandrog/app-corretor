@@ -3310,6 +3310,98 @@
           "ao_deletar": "anular"
         }
       }
+    },
+    "atendente_site": {
+      "segregada_por_conta": true,
+      "acesso_externo": "restrito",
+      "colunas": {
+        "chave": {
+          "tipo": "texto",
+          "limite": 10,
+          "obrigatorio": true,
+          "padrao": "conta",
+          "opcoes": [
+            "conta"
+          ],
+          "unico": true
+        },
+        "saudacao": {
+          "tipo": "texto",
+          "limite": 200
+        },
+        "perguntas": {
+          "tipo": "json"
+        },
+        "ingresso_id": {
+          "tipo": "inteiro"
+        },
+        "url": {
+          "tipo": "texto",
+          "limite": 300
+        }
+      }
+    },
+    "atendente_mensagens": {
+      "segregada_por_conta": true,
+      "acesso_externo": "restrito",
+      "id_legivel": "{conversa}",
+      "colunas": {
+        "conversa": {
+          "tipo": "texto",
+          "limite": 40,
+          "obrigatorio": true
+        },
+        "pergunta": {
+          "tipo": "texto",
+          "limite": 500,
+          "obrigatorio": true
+        },
+        "resposta": {
+          "tipo": "texto",
+          "limite": 600,
+          "obrigatorio": true
+        },
+        "sem_resposta": {
+          "tipo": "booleano",
+          "obrigatorio": true,
+          "padrao": false
+        },
+        "imoveis_citados": {
+          "tipo": "json"
+        },
+        "tokens_entrada": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "padrao": 0
+        },
+        "tokens_saida": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "padrao": 0
+        },
+        "contato_id": {
+          "tipo": "referencia",
+          "tabela_ref": "contatos",
+          "ao_deletar": "anular"
+        },
+        "evento_id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "unico": true
+        },
+        "ocorrido_em": {
+          "tipo": "datahora",
+          "obrigatorio": true
+        }
+      },
+      "indices": [
+        [
+          "conversa"
+        ],
+        [
+          "ocorrido_em"
+        ]
+      ]
     }
   }
 }

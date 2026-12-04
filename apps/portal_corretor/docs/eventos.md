@@ -10,8 +10,8 @@ pode chegar por e-mail ou Slack conforme as suas **Preferências de notificaçã
 automações (o Negociador IA, os lembretes). Cada evento carrega só os números de registro (do cliente, do
 imóvel, da conversa), rótulos fechados (o tipo da atividade, o motivo da perda), datas e valores, e não o
 nome, o telefone ou o texto de um cliente. Quem abre o aviso vê o resto na tela certa. Duas exceções: os
-avisos que nascem na borda pública (`lead_recebido`, `reacao_recebida` e `acao_cliente_recebida`) levam o que
-o visitante escreveu (o `lead_recebido` leva também a origem do envio embaralhada, nunca o endereço de
+avisos que nascem na borda pública (`lead_recebido`, `reacao_recebida`, `acao_cliente_recebida` e
+`atendente_respondeu`) levam o que o visitante escreveu (o `lead_recebido` leva também a origem do envio embaralhada, nunca o endereço de
 internet, para a declaração de consentimento), porque ainda não há registro para apontar (ver o risco residual em
 [Negociação e mandato](negociacao.md)); e a trilha de auditoria, abaixo, leva o **seu** nome.
 
@@ -23,6 +23,7 @@ Os eventos são sempre da **sua conta**: o corretor de outra conta não recebe n
 |---|---|
 | Alguém pede contato pela sua página ou pela ficha de um imóvel | `lead_recebido` |
 | O cliente clica num link de imóvel que você mandou | `link_clicado` |
+| O Atendente do site responde um visitante da sua página (ninguém é avisado; é o que grava a conversa) | `atendente_respondeu` |
 | O cliente reage a uma seleção (gostei, quero visitar, conversar sobre o preço) | `reacao_recebida`; "quero visitar" também avisa `visita_pedida` |
 | O cliente escreve ou age pelo Portal do Cliente | `acao_cliente_recebida`, `mensagem_recebida` |
 | Você manda uma mensagem, um imóvel, um arquivo ou o link do portal | `mensagem_enviada`, `envio_criado`, `acesso_cliente_convidado` |

@@ -97,11 +97,12 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 ## 16. Evento segregado lido por todo membro da conta, e `wh` sem `req.dados` segregado (F4, #136)
 
-**Por quê:** o negociador humano (D7) é membro da conta do corretor e lê, pelo barramento (listagem, busca individual e notificações por inscrição), todo evento segregado da conta: o recorte é por conta, não por papel nem por registro. O `destinatarios` do `publicar` recorta só o stream SSE (`barramento.md` § Destinatários). Os eventos de negociação já saem só com ids, mas três eventos nascem num handler de `wh`, onde o `req.dados` não é segregado e o app não pode gravar na conta antes de publicar (`wh.md`, `contas.md` § Modo de conexão). O dado pessoal só chega ao listener pelo evento:
+**Por quê:** o negociador humano (D7) é membro da conta do corretor e lê, pelo barramento (listagem, busca individual e notificações por inscrição), todo evento segregado da conta: o recorte é por conta, não por papel nem por registro. O `destinatarios` do `publicar` recorta só o stream SSE (`barramento.md` § Destinatários). Os eventos de negociação já saem só com ids, mas quatro eventos nascem num handler de `wh`, onde o `req.dados` não é segregado e o app não pode gravar na conta antes de publicar (`wh.md`, `contas.md` § Modo de conexão). O dado pessoal só chega ao listener pelo evento:
 
 - `lead_recebido`: nome, telefone, e-mail e mensagem de quem pediu contato, e `ip_hash` (a origem do envio embaralhada, nunca o IP);
 - `reacao_recebida`: o comentário do cliente na seleção;
-- `acao_cliente_recebida`: o texto da mensagem do cliente pelo portal.
+- `acao_cliente_recebida`: o texto da mensagem do cliente pelo portal;
+- `atendente_respondeu` (#294): a pergunta do visitante ao Atendente do site e a resposta dada a ele.
 
 **Até lá:** risco residual documentado em `apps/portal_corretor/docs/negociacao.md` (Negociador humano) e avisado na tela e no diálogo de convite; o teste `eventos-sem-dado-pessoal.test.ts` emite todos os eventos do app pelos caminhos reais e barra qualquer outro campo pessoal em evento (#151).
 

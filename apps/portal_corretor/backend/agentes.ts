@@ -17,15 +17,17 @@ import {
 import { semSigilo } from '../comum/negociacao';
 import { assincrono, erro, guardarCorretor, id } from './acesso';
 import { linhaDoAgente, respostasDeHoje, tokensDoMes } from './agentes-dados';
+import { atendenteDisponivel, conversasDoAtendente } from './atendente';
+import { garantirIngressoAtendente, respostasHojeAtendente, tokensMesAtendente } from './atendente-dados';
 import { contarPassagens } from './funil';
 import { configDaConta, gravarConfigNegociador } from './negociacao';
 import { slotDisponivel } from './negociador';
-import { contaDoRequest } from './vitrine';
+import { contaDoRequest, paginaPublicada, sincronizarTudo } from './vitrine';
 
 // Ajustes › Agentes (#296, M8; P18-Agentes): a lista dos agentes da conta, as permissões por ação, o limite
 // diário e o uso, e o histórico do que cada um fez. Só do corretor da conta (papel `corretor` ou admin do
-// app), com a conta resolvida. Na primeira versão só o Negociador aceita escrita; o Atendente do site
-// (#294) entra depois neste mesmo router, sobre a mesma tabela `agentes_conta`.
+// app), com a conta resolvida. Aceitam escrita o Negociador e o Atendente do site (#294), sobre a mesma
+// tabela `agentes_conta`; os ajustes, o "Testar" e as conversas do Atendente moram em `atendente.ts`.
 //
 // Sigilo (regra do dono): nenhuma resposta daqui traz valor de mandato (recuo, alvo, BATNA, teto
 // estimado). Tudo o que sai passa por `semSigilo`, e o histórico só leva a decisão e o motivo, nunca a
@@ -44,6 +46,7 @@ async function agenteDaConta(req: Request, dados: HelperDados, conta: number, mo
   const linha = await linhaDoAgente(dados, conta, modelo);
   let estado: EstadoAgente = def.estado_fixo ?? 'desligado';
   let ia_disponivel: boolean | undefined;
+  let bloqueio: 'pagina_fora_do_ar' | 'ia_indisponivel' | null | undefined;
   let limite: { dia: number; usados_hoje: number; min: number; max: number } | null = null;
   let uso_mes: { tokens: number | null; tokens_completo: boolean; custo_reais: null } | null = null;
   if (modelo === 'negociador') {
@@ -54,6 +57,14 @@ async function agenteDaConta(req: Request, dados: HelperDados, conta: number, mo
     limite = { dia: limiteDoDia(modelo, linha?.limite_dia)!, usados_hoje: usados, min: def.limite!.min, max: def.limite!.max };
     // O SDK 108 não expõe ao app o custo da IA em reais (ia.md; pedido ao shell 27): `null`, nunca zero.
     // Acima do teto de execuções somadas, `tokens` é `null` e `tokens_completo` é falso (agentes-dados.ts).
+    uso_mes = { tokens: tokens.tokens, tokens_completo: tokens.completo, custo_reais: null };
+  } else if (modelo === 'atendente_site') {
+    // O "ligado" do Atendente é o de `agentes_conta`; o uso, as respostas gravadas pelo listener.
+    const [usados, tokens, ia, pagina] = await Promise.all([respostasHojeAtendente(dados, conta), tokensMesAtendente(dados, conta), atendenteDisponivel(req.ia), paginaPublicada(dados, conta)]);
+    estado = linha?.ligado ? 'ligado' : 'desligado';
+    ia_disponivel = ia;
+    bloqueio = !pagina ? 'pagina_fora_do_ar' : !ia ? 'ia_indisponivel' : null;
+    limite = { dia: limiteDoDia(modelo, linha?.limite_dia)!, usados_hoje: usados, min: def.limite!.min, max: def.limite!.max };
     uso_mes = { tokens: tokens.tokens, tokens_completo: tokens.completo, custo_reais: null };
   }
   return semSigilo({
@@ -75,6 +86,7 @@ async function agenteDaConta(req: Request, dados: HelperDados, conta: number, mo
     uso_mes,
     configurar: def.configurar,
     ...(ia_disponivel === undefined ? {} : { ia_disponivel }),
+    ...(bloqueio === undefined ? {} : { bloqueio }),
     versao: Number(linha?.versao ?? 0),
   });
 }
@@ -92,8 +104,8 @@ agentesRotas.get(
   }),
 );
 
-/** Modelos que aceitam escrita nesta versão. O Atendente do site (#294) entra aqui. */
-const GRAVAVEIS: ReadonlySet<ModeloAgente> = new Set(['negociador']);
+/** Modelos que aceitam escrita nesta versão. */
+const GRAVAVEIS: ReadonlySet<ModeloAgente> = new Set(['negociador', 'atendente_site']);
 
 agentesRotas.patch(
   '/agentes/:modelo',
@@ -138,6 +150,12 @@ agentesRotas.patch(
       res.status(409).json({ erro: true, codigo: 'VERSAO_CONFLITO', mensagem: 'Alguém mudou estes ajustes agora. Recarregamos para você.', versao: atual });
     if (b.versao !== atual) return conflito();
 
+    // Atendente do site: liga só com a Página no ar; o "ligado" é desta tabela.
+    if (modelo === 'atendente_site' && typeof b.ligado === 'boolean') {
+      if (b.ligado && !(await paginaPublicada(dados, conta))) return erro(res, 422, 'PAGINA_FORA_DO_AR', 'Publique a Página antes de ligar o Atendente.');
+      valores.ligado = b.ligado;
+    }
+
     if (b.permissoes !== undefined) valores.permissoes = { ...((linha?.permissoes as Linha | null) ?? {}), ...(b.permissoes as Linha) };
     if (Object.keys(valores).length) {
       const gravar = { ...valores, versao: atual + 1, atualizado_por_id: req.contexto?.usuario.id ?? null };
@@ -156,6 +174,13 @@ agentesRotas.patch(
     }
     // O interruptor do Negociador grava na configuração dele, pelo mesmo caminho do PUT /negociador/config.
     if (modelo === 'negociador' && typeof b.ligado === 'boolean') await gravarConfigNegociador(req, await configDaConta(dados), { ligado: b.ligado });
+    // Atendente: na primeira vez que liga, o endereço de entrada; com a Página no ar, a vitrine leva o
+    // estado novo (ligado, limite). Desligar não revoga o endereço: a vitrine sem `atendente` já faz o
+    // handler responder 404.
+    if (modelo === 'atendente_site' && Object.keys(valores).length) {
+      await garantirIngressoAtendente(req, conta);
+      if (await paginaPublicada(dados, conta)) await sincronizarTudo(req);
+    }
     res.json(await agenteDaConta(req, dados, conta, modelo));
   }),
 );
@@ -166,9 +191,10 @@ agentesRotas.get(
     const modelo = req.params.modelo;
     if (!ehModeloAgente(modelo)) return erro(res, 404, 'NAO_ENCONTRADO', 'Agente não encontrado.');
     const pagina = id(req.query.pagina) ?? 1;
-    if (modelo !== 'negociador') return res.json({ itens: [], pagina, total: 0, tem_mais: false });
     const dados = req.dados!;
     const conta = contaDoRequest(req);
+    if (modelo === 'atendente_site') return res.json(await conversasDoAtendente(dados, conta, pagina));
+    if (modelo !== 'negociador') return res.json({ itens: [], pagina, total: 0, tem_mais: false });
     const r = await dados.listar('negociador_execucoes', {
       filtros: { conta_id: conta },
       ordenar: 'id',

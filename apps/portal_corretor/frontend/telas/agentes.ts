@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { DICA_CUSTO, MODELOS_AGENTE, ROTULO_ESTADO, ROTULO_VALOR, VALORES_PERMISSAO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
 import { abaDaUrl, abaNaUrl, chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
+import { irParaComQuery } from '../criar.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -21,6 +22,8 @@ export interface AgenteTela {
   uso_mes: { tokens: number | null; tokens_completo: boolean; custo_reais: number | null } | null;
   configurar: string | null;
   ia_disponivel?: boolean;
+  /** Atendente do site (#294): o que impede ligar agora. */
+  bloqueio?: 'pagina_fora_do_ar' | 'ia_indisponivel' | null;
   versao: number;
 }
 
@@ -39,6 +42,15 @@ export const FRASE_HISTORICO_VAZIO = 'Nada por aqui ainda. Quando o Negociador a
 /** Tokens do mês acima do teto que o app soma (`tokens_completo: false`): nem zero nem número parcial. */
 export const FRASE_TOKENS_INCOMPLETO = 'tokens no mês: não somados (mais execuções do que o app soma aqui)';
 export const FRASE_MEU_AGENTE_EM_BREVE = 'Conectar seu agente: em breve nesta tela.';
+/** Atendente do site (#294). */
+export const FRASE_ATENDENTE_SEM_PAGINA = 'Publique a Página para ligar.';
+export const FRASE_ATENDENTE_SEM_IA = 'A IA do Atendente ainda não foi liberada nesta instância.';
+export const FRASE_CONVERSAS_VAZIO = 'Nenhuma conversa ainda. Quando alguém perguntar na sua Página, aparece aqui.';
+
+/** Agentes com interruptor no cartão. */
+const COM_INTERRUPTOR: ReadonlySet<ModeloAgente> = new Set(['negociador', 'atendente_site']);
+/** Agentes com histórico (o do Atendente são as conversas). */
+const COM_HISTORICO: ReadonlySet<ModeloAgente> = new Set(['negociador', 'atendente_site']);
 
 /** Itens do histórico mostrados antes de "Ver mais". */
 const HISTORICO_INICIAL = 10;
@@ -57,8 +69,8 @@ export function quando(iso: string, agora = new Date()): string {
 export const agenteDaUrl = (): ModeloAgente => abaDaUrl([...MODELOS_AGENTE], { chave: 'agente' }) as ModeloAgente;
 
 // Ajustes › Agentes (#296, P18-Agentes): a grade 2 × 2 dos agentes da conta e, embaixo, o detalhe do
-// escolhido (o que faz, o que pode ver, o que nunca entra, permissões, limite e uso, histórico). Só o
-// Negociador muda nesta versão; os ajustes dele (estilo, gatilhos, instruções) continuam em
+// escolhido (o que faz, o que pode ver, o que nunca entra, permissões, limite e uso, histórico). Mudam o
+// Negociador e o Atendente do site (#294: interruptor, limite e as conversas no cartão do histórico); os ajustes dele (estilo, gatilhos, instruções) continuam em
 // `?aba=negociador`, e o mandato de cada negociação continua no negócio. Nenhum valor de mandato chega
 // aqui: a rota não os devolve.
 @customElement('pc-ajustes-agentes')
@@ -102,14 +114,14 @@ export class PcAjustesAgentes extends LitElement {
   }
 
   private async carregarHistorico(pagina: number) {
-    if (this.escolhido !== 'negociador') {
+    if (!COM_HISTORICO.has(this.escolhido)) {
       this.historico = [];
       this.historicoTotal = 0;
       return;
     }
     this.historicoFalha = false;
     try {
-      const r = await this.vida.esperar(chamarApi(`/agentes/negociador/historico?pagina=${pagina}`));
+      const r = await this.vida.esperar(chamarApi(`/agentes/${this.escolhido}/historico?pagina=${pagina}`));
       const itens = (r?.itens ?? []) as ItemHistorico[];
       this.historico = pagina === 1 ? itens : [...(this.historico ?? []), ...itens];
       this.historicoTotal = Number(r?.total ?? itens.length);
@@ -159,14 +171,16 @@ export class PcAjustesAgentes extends LitElement {
     const aberto = a.modelo === this.escolhido;
     return html`<urbi-card clicavel expandir titulo=${a.nome} icone=${aberto ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
       @urbi:card-click=${() => this.escolher(a.modelo)}>
-      ${a.modelo === 'negociador'
-        ? html`<span slot="acoes"><urbi-toggle ?checked=${a.estado === 'ligado'} ?disabled=${this.gravando} .ariaLabel=${'Ligar o Negociador'}
+      ${COM_INTERRUPTOR.has(a.modelo)
+        ? html`<span slot="acoes"><urbi-toggle ?checked=${a.estado === 'ligado'} ?disabled=${this.gravando || (a.estado !== 'ligado' && !!a.bloqueio)} .ariaLabel=${`Ligar o ${a.nome}`}
             @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar({ ligado: e.detail })}></urbi-toggle></span>`
         : html`<span slot="acoes"></span>`}
       <urbi-stack>
         <urbi-prosa papel="secundario">${a.funcao}</urbi-prosa>
         <urbi-linha quebrar><urbi-badge cor=${estado.cor}>${estado.rotulo}</urbi-badge></urbi-linha>
         ${a.modelo === 'negociador' && a.ia_disponivel === false ? html`<urbi-prosa papel="alerta">${FRASE_IA_INDISPONIVEL}</urbi-prosa>` : nothing}
+        ${a.bloqueio === 'pagina_fora_do_ar' ? html`<urbi-prosa papel="dica">${FRASE_ATENDENTE_SEM_PAGINA}</urbi-prosa>` : nothing}
+        ${a.bloqueio === 'ia_indisponivel' ? html`<urbi-prosa papel="alerta">${FRASE_ATENDENTE_SEM_IA}</urbi-prosa>` : nothing}
       </urbi-stack>
     </urbi-card>`;
   }
@@ -240,17 +254,18 @@ export class PcAjustesAgentes extends LitElement {
   }
 
   private historicoCard(a: AgenteTela) {
-    if (a.modelo !== 'negociador') return nothing;
+    if (!COM_HISTORICO.has(a.modelo)) return nothing;
+    const atendente = a.modelo === 'atendente_site';
     const itens = this.historico ?? [];
     const visiveis = this.historicoAberto ? itens : itens.slice(0, HISTORICO_INICIAL);
     const temMais = (!this.historicoAberto && itens.length > HISTORICO_INICIAL) || this.historicoTotal > itens.length;
-    return html`<urbi-card titulo="Histórico">
+    return html`<urbi-card titulo=${atendente ? 'Conversas recentes' : 'Histórico'}>
       ${this.historico === null
         ? html`<urbi-loading></urbi-loading>`
         : this.historicoFalha && !itens.length
           ? html`<urbi-prosa papel="alerta">Não deu para carregar o histórico.</urbi-prosa>`
           : !itens.length
-            ? html`<urbi-prosa papel="dica">${FRASE_HISTORICO_VAZIO}</urbi-prosa>`
+            ? html`<urbi-prosa papel="dica">${atendente ? FRASE_CONVERSAS_VAZIO : FRASE_HISTORICO_VAZIO}</urbi-prosa>`
             : html`<urbi-stack>
                 <urbi-lista separador .itens=${visiveis} .render_item=${(h: ItemHistorico) => html`<urbi-linha justificar="entre" alinhar="centro">
                     <urbi-prosa truncar><strong>${h.cliente_nome}</strong> · ${h.rotulo}</urbi-prosa>
@@ -275,6 +290,9 @@ export class PcAjustesAgentes extends LitElement {
       return html`<urbi-linha><urbi-botao icone="fa-solid fa-scale-balanced" @click=${() => this.ir('negociador')}>Configurar o Negociador</urbi-botao></urbi-linha>`;
     }
     if (a.modelo === 'meu_agente') return html`<urbi-banner variante="info">${FRASE_MEU_AGENTE_EM_BREVE}</urbi-banner>`;
+    if (a.modelo === 'atendente_site' && a.bloqueio === 'pagina_fora_do_ar') {
+      return html`<urbi-linha><urbi-botao variante="secundario" @click=${() => irParaComQuery('/pagina')}>Abrir a Página</urbi-botao></urbi-linha>`;
+    }
     if (a.modelo === 'mensageiro') {
       return html`<urbi-linha><urbi-botao variante="secundario" @click=${() => this.ir('mensageiro')}>Saber mais</urbi-botao></urbi-linha>`;
     }

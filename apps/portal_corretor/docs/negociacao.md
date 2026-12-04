@@ -697,20 +697,23 @@ barramento da plataforma, e o barramento não filtra por negociação nem por pa
 as cinco formas de ler um evento: a lista de eventos, a busca de um evento avulso, o acompanhamento
 ao vivo, o replay de quem reconecta e as notificações por inscrição. As telas e rotas do app só mostram as atribuídas.
 O mesmo vale para os demais eventos da conta (clientes, visitas, negócios, imóveis, página, Estúdio e canais; ver
-[Avisos e eventos](eventos.md)): ele os lê, e eles levam só ids, rótulos fechados, datas e valores e, nos de canal, o nome do corretor que agiu (os três avisos da borda pública, acima, seguem com o risco residual).
+[Avisos e eventos](eventos.md)): ele os lê, e eles levam só ids, rótulos fechados, datas e valores e, nos de canal, o nome do corretor que agiu (os avisos da borda pública, acima, seguem com o risco residual).
 
 - **Eventos de negociação** (`negociacao_iniciada`, `proposta_recebida`, `mandato_alterado` e os
   outros): levam **só ids** (negociação, negócio, proposta, mandato, objeção, execução). Sem nome,
   telefone, e-mail, valores, recuo, alvo nem BATNA. De uma negociação que não é dele, o negociador
   vê só que algo aconteceu nela; para abrir, a rota responde "não encontrado".
-- **Risco residual:** três eventos nascem num webhook público (formulário, seleção e portal), onde a
+- **Risco residual:** quatro eventos nascem num webhook público (formulário, seleção, portal e
+  Atendente do site), onde a
   plataforma ainda não deixa o app gravar na conta antes de publicar. O dado chega ao app só pelo
   evento, e o negociador também o lê:
   - `lead_recebido`: nome, telefone, e-mail e mensagem de quem pediu contato pela página, e a versão
     embaralhada do endereço de internet do envio (`ip_hash`, só enquanto o parâmetro `ip_hash_segredo` estiver preenchido; sem ele o campo fica em branco);
   - `reacao_recebida`: o comentário do cliente na reação a um imóvel da seleção;
   - `acao_cliente_recebida`: o texto da mensagem que o cliente mandou pelo portal (e o valor de uma
-    oferta, que não é dado pessoal).
+    oferta, que não é dado pessoal);
+  - `atendente_respondeu`: a pergunta que o visitante escreveu ao [Atendente do site](atendente-do-site.md)
+    e a resposta dada a ele.
 
   Esse dado também fica guardado no histórico de eventos da plataforma até a limpeza automática por
   retenção (o prazo é da instância).

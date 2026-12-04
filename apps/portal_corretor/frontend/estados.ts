@@ -107,6 +107,8 @@ export const CODIGOS_DO_APP: ReadonlySet<string> = new Set([
   'PROPOSTA_INDISPONIVEL', 'PROPOSTA_VENCIDA', 'RECUO_ACIMA_DO_ALVO', 'SEM_ABORDAGEM', 'SEM_ACORDO', 'SEM_AGENTE',
   'SEM_ARTE', 'SEM_AUTORIZACAO', 'SEM_ETAPA', 'SEM_WHATSAPP', 'SO_DEMO', 'SO_O_CORRETOR', 'SUGESTAO_JA_DECIDIDA', 'SUGESTAO_SUPERADA', 'TOKEN_INVALIDO',
   'UPLOAD_RECUSADO', 'CAMPO_INVALIDO', 'LIMITE_DIARIO_AGENTE', 'VERSAO_CONFLITO',
+  // Atendente do site (#294): respostas do `wh` à página pública, com frase própria.
+  'ATENDENTE_INDISPONIVEL', 'MUITAS_PERGUNTAS',
 ]);
 
 const RECARREGAR_CONTA = 'Esta conta não está mais disponível para você. Recarregue a página e, se atende mais de uma conta, escolha outra no seletor do alto da tela.';

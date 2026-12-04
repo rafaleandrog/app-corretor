@@ -172,6 +172,14 @@ monta a prévia lê só o endereço servido, e a plataforma ainda não deixa a a
 informações nele (pedido ao shell 26). A aba do navegador já mostra o seu nome ("Nome · Corretor
 de imóveis") e, na ficha, o título do imóvel.
 
+### Atendente do site
+
+Com o **Atendente do site** ligado (em Ajustes › Agentes), a página e as fichas ganham o botão
+**Perguntar** no canto de baixo, à esquerda: o visitante pergunta e o Atendente responde na hora com o
+que você publicou, e oferece o seu contato. O aviso de privacidade ganha uma frase dizendo que as
+perguntas feitas ali ficam guardadas para você poder responder. Na prévia do editor o botão
+não aparece. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
+
 ### Medição
 
 Com a página no ar, o app conta, nos **últimos 30 dias**:
@@ -299,7 +307,7 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
 
 ## Para o administrador da instância
 
-- **Webhooks:** o app declara três, todos com um endereço por conta. Os endereços são gerados
+- **Webhooks:** o app declara quatro para a página, todos com um endereço por conta. Os endereços são gerados
   pelo app quando o corretor publica a página e revogados quando ele a tira do ar. Ficam em
   Configurações da app › Webhooks:
   - `formulario_lead`: o formulário da página e da ficha;
@@ -307,12 +315,15 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
   - `sinal_pagina`: a visita e o toque no WhatsApp da página ([Medição](#medição)), só com o tipo
     (`visita` ou `whatsapp`). Página já no ar antes da versão 0.1.72 ganha o endereço no próximo
     Publicar ou **Atualizar agora**. O registro de chamadas da plataforma guarda só o tipo.
+  - `atendente_site`: as perguntas ao [Atendente do site](atendente-do-site.md#para-o-administrador),
+    gerado quando o corretor liga o Atendente com a página no ar; a pergunta e o histórico não ficam
+    no registro de chamadas.
   - Desativar um webhook ali corta, para todas as contas, o formulário, a contagem de
     cliques ou a medição da página.
 - **Formulário embutido em outro site:** não é preciso nada para a página do próprio app. Se um
   dia o formulário for posto em outro site, cadastre esse site na variável de origens dos
   webhooks (Admin › Variáveis).
-- **Eventos:** `lead_recebido`, `link_clicado` e `pagina_sinal` são da conta: só os membros da conta os veem. O
+- **Eventos:** `lead_recebido`, `link_clicado`, `pagina_sinal` e `atendente_respondeu` são da conta: só os membros da conta os veem. O
   `lead_recebido` leva nome, telefone, e-mail e mensagem do visitante (é por ele que o contato
   chega ao app) e fica guardado pelo prazo de retenção de eventos da instância. Todo membro da
   conta o lê, inclusive um negociador convidado: é risco residual documentado em Negociação e

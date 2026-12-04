@@ -4,6 +4,7 @@ import { blocosPadrao, FORMATO_ENDERECO, sugerirEndereco, TEMA_PADRAO, TEMAS_VIS
 import { assincrono, erro, guardarCorretor, primeiro } from './acesso';
 import { cartoesDaPrevia, conteudoPagina, contaDoRequest, despublicarTudo, origemPublica, paginaDaConta, sincronizarTudo } from './vitrine';
 import { publicarEvento } from './eventos';
+import { garantirIngressoAtendente, revogarIngressoAtendente } from './atendente-dados';
 
 // Minha Página (bloco 5, spec 6.15 `paginas_corretor`, 11.3): o corretor monta a página por blocos,
 // escolhe o endereço e publica. Publicar gera os endereços de entrada (wh) do formulário e dos
@@ -157,7 +158,7 @@ paginaRotas.get(
   '/pagina/previa',
   assincrono(async (req, res) => {
     const v = await visao(req);
-    const { foto, url_formulario: _f, url_clique: _c, url_sinal: _s, ...pagina } = await conteudoPagina(req, { ...v.pagina, url_formulario: null, url_clique: null, url_sinal: null });
+    const { foto, url_formulario: _f, url_clique: _c, url_sinal: _s, ...pagina } = await conteudoPagina(req, { ...v.pagina, url_formulario: null, url_clique: null, url_sinal: null }, { previa: true });
     let foto_url: string | null = null;
     if (foto && req.arquivos) {
       try {
@@ -224,6 +225,8 @@ export async function publicarPagina(req: Request): Promise<{ ok: true; imoveis:
   }
   Object.assign(mudar, await ingressoSinal(req, p));
   await dados.atualizar('paginas_corretor', p.id, mudar);
+  // Atendente do site ligado (#294): a Página que volta ao ar ganha de novo o endereço dele.
+  await garantirIngressoAtendente(req, conta);
   try {
     const r = await sincronizarTudo(req);
     return { ok: true, imoveis: r.imoveis, pagina_id: Number(p.id) };
@@ -295,6 +298,8 @@ paginaRotas.post(
       }
       await dados.atualizar('paginas_corretor', p.id, { publicada_em: null, ingresso_formulario_id: null, url_formulario: null, ingresso_clique_id: null, url_clique: null, ingresso_sinal_id: null, url_sinal: null });
     }
+    // O Atendente do site (#294) também para: o endereço dele é revogado e nasce de novo ao publicar.
+    await revogarIngressoAtendente(req, contaDoRequest(req));
     await despublicarTudo(dados, contaDoRequest(req));
     res.json(await visao(req));
   }),
