@@ -36,7 +36,8 @@ import { contaDoRequest, paginaDaConta, paginaPublicada, sincronizarTudo } from 
 // - A conversa se grava pelo evento `atendente_respondeu` e o listener (`aoAtendenteResponder`), na conta.
 // - O teto do dia e o limite da conversa reservam a vaga ANTES de chamar a IA (a conferência e a reserva
 //   não têm `await` no meio) e devolvem a vaga se a pergunta não virar resposta da IA. Dentro de um
-//   processo, perguntas simultâneas nunca passam do limite. O contador é em memória por conta e dia, mais o
+//   processo, perguntas simultâneas não passam do limite (salvo se `podar` apagar contadores: passando de
+//   20 mil chaves, ele descarta as 10 mil mais antigas). O contador é em memória por conta e dia, mais o
 //   uso publicado pelo listener na linha da página (`atendente_uso`): vários processos (cada um com o seu
 //   contador, que só se alinha pelo uso publicado, depois do listener) e reinício (zera a memória) ainda
 //   podem passar um pouco do limite.
