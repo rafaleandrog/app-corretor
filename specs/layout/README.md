@@ -27,7 +27,7 @@ Ordem de autoridade: SDK instalado > spec seção 11 (comportamento) > **este co
 | P06-Imoveis | Imóveis · Carteira e ficha — substituída por `P06-Imoveis-sem-empreendimentos` (MVP v2) | 1289 × 870 | `png/P06-Imoveis.png` | `P06-Imoveis.layout.json` | `../telas/P06-Imoveis.html` |
 | P07-Novo-imovel | Imóveis · Novo imóvel | 1289 × 870 | `png/P07-Novo-imovel.png` | `P07-Novo-imovel.layout.json` | `../telas/P07-Novo-imovel.html` |
 | P08-Estudio | Estúdio | 1289 × 870 | `png/P08-Estudio.png` | `P08-Estudio.layout.json` | `../telas/P08-Estudio.html` |
-| P09-Pagina | Página | 1289 × 870 | `png/P09-Pagina.png` | `P09-Pagina.layout.json` | `../telas/P09-Pagina.html` |
+| P09-Pagina | Página · substituída por P09b a partir de 0.1.68 (MVP v2; o arquivo antigo fica como histórico) | 1289 × 870 | `png/P09-Pagina.png` | `P09-Pagina.layout.json` | `../telas/P09-Pagina.html` |
 | P10-Numeros | Números | 1289 × 870 | `png/P10-Numeros.png` | `P10-Numeros.layout.json` | `../telas/P10-Numeros.html` |
 | P11-Mensageiro | Ajustes · Mensageiro | 1289 × 1045 | `png/P11-Mensageiro.png` | `P11-Mensageiro.layout.json` | `../telas/P11-Mensageiro.html` |
 | P12-Conexoes | Ajustes · Conexões | 1289 × 870 | `png/P12-Conexoes.png` | `P12-Conexoes.layout.json` | `../telas/P12-Conexoes.html` |
@@ -41,9 +41,17 @@ Ordem de autoridade: SDK instalado > spec seção 11 (comportamento) > **este co
 | M3-Novo-imovel | Celular · Novo imóvel | 390 × 844 | `png/M3-Novo-imovel.png` | `M3-Novo-imovel.layout.json` | `../telas/M3-Novo-imovel.html` |
 | M4-Portal | Cliente · Portal (conversa) | 390 × 844 | `png/M4-Portal.png` | `M4-Portal.layout.json` | `../telas/M4-Portal.html` |
 | M5-Portal-imoveis | Cliente · Portal (imóveis) | 390 × 844 | `png/M5-Portal-imoveis.png` | `M5-Portal-imoveis.layout.json` | `../telas/M5-Portal-imoveis.html` |
-| M6-Pagina-publica | Visitante · Minha Página | 390 × 844 | `png/M6-Pagina-publica.png` | `M6-Pagina-publica.layout.json` | `../telas/M6-Pagina-publica.html` |
+| M6-Pagina-publica | Visitante · Minha Página · substituída por M6b–M6g e D1 a partir de 0.1.68 (MVP v2; o arquivo antigo fica como histórico) | 390 × 844 | `png/M6-Pagina-publica.png` | `M6-Pagina-publica.layout.json` | `../telas/M6-Pagina-publica.html` |
 | M7-Proprietario | Proprietário · Portal (fase 3) | 390 × 844 | `png/M7-Proprietario.png` | `M7-Proprietario.layout.json` | `../telas/M7-Proprietario.html` |
 | M8-Aprovar-negociacao | Celular · Aprovar negociação | 390 × 844 | `png/M8-Aprovar-negociacao.png` | `M8-Aprovar-negociacao.layout.json` | `../telas/M8-Aprovar-negociacao.html` |
+| M6b-Pagina-publica-classico | Visitante · Minha Página · tema Clássico (MVP v2) | 390 × 3578 | `png/M6b-Pagina-publica-classico.png` | `M6b-Pagina-publica-classico.layout.json` | `../telas/M6b-Pagina-publica-classico.html` |
+| M6c-Pagina-publica-moderno | Visitante · Minha Página · tema Moderno, sem CRECI (MVP v2) | 390 × 3418 | `png/M6c-Pagina-publica-moderno.png` | `M6c-Pagina-publica-moderno.layout.json` | `../telas/M6c-Pagina-publica-moderno.html` |
+| M6d-Pagina-publica-minimalista | Visitante · Minha Página · tema Minimalista (MVP v2) | 390 × 4020 | `png/M6d-Pagina-publica-minimalista.png` | `M6d-Pagina-publica-minimalista.layout.json` | `../telas/M6d-Pagina-publica-minimalista.html` |
+| M6e-Pagina-publica-vitrine | Visitante · Minha Página · tema Vitrine (MVP v2) | 390 × 2184 | `png/M6e-Pagina-publica-vitrine.png` | `M6e-Pagina-publica-vitrine.layout.json` | `../telas/M6e-Pagina-publica-vitrine.html` |
+| M6f-Pagina-publica-busca-vazia | Visitante · Minha Página · busca sem resultado (MVP v2) | 390 × 844 | `png/M6f-Pagina-publica-busca-vazia.png` | `M6f-Pagina-publica-busca-vazia.layout.json` | `../telas/M6f-Pagina-publica-busca-vazia.html` |
+| M6g-Pagina-publica-atendente | Visitante · Minha Página · Atendente do site, fechado e aberto (MVP v2) | 390 × 1712 | `png/M6g-Pagina-publica-atendente.png` | `M6g-Pagina-publica-atendente.layout.json` | `../telas/M6g-Pagina-publica-atendente.html` |
+| D1-Pagina-publica-computador | Visitante · Minha Página · computador (MVP v2) | 1440 × 2337 | `png/D1-Pagina-publica-computador.png` | `D1-Pagina-publica-computador.layout.json` | `../telas/D1-Pagina-publica-computador.html` |
+| P09b-Pagina | Página · Aparência e Últimos 30 dias (MVP v2) | 1289 × 910 | `png/P09b-Pagina.png` | `P09b-Pagina.layout.json` | `../telas/P09b-Pagina.html` |
 | P01-Hoje-automatico | Hoje · tarefa automática na fila (MVP v2, #284) | 1289 × 1006 | `png/P01-Hoje-automatico.png` | `P01-Hoje-automatico.layout.json` | `../telas/P01-Hoje-automatico.html` |
 | P01-Hoje-resultados | Hoje · Resultados (atual do computador) (MVP v2, #285) | 1289 × 1007 | `png/P01-Hoje-resultados.png` | `P01-Hoje-resultados.layout.json` | `../telas/P01-Hoje-resultados.html` |
 | P01-Hoje-vazio | Hoje · conta nova (MVP v2, #283) | 1289 × 870 | `png/P01-Hoje-vazio.png` | `P01-Hoje-vazio.layout.json` | `../telas/P01-Hoje-vazio.html` |
