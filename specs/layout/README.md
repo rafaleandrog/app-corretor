@@ -52,6 +52,10 @@ Ordem de autoridade: SDK instalado > spec seção 11 (comportamento) > **este co
 | M6g-Pagina-publica-atendente | Visitante · Minha Página · Atendente do site, fechado e aberto (MVP v2) | 390 × 1712 | `png/M6g-Pagina-publica-atendente.png` | `M6g-Pagina-publica-atendente.layout.json` | `../telas/M6g-Pagina-publica-atendente.html` |
 | D1-Pagina-publica-computador | Visitante · Minha Página · computador (MVP v2) | 1440 × 2337 | `png/D1-Pagina-publica-computador.png` | `D1-Pagina-publica-computador.layout.json` | `../telas/D1-Pagina-publica-computador.html` |
 | P09b-Pagina | Página · Aparência e Últimos 30 dias (MVP v2) | 1289 × 910 | `png/P09b-Pagina.png` | `P09b-Pagina.layout.json` | `../telas/P09b-Pagina.html` |
+| P18-Agentes | Ajustes · Agentes | 1289 × 1606 | `png/P18-Agentes.png` | `P18-Agentes.layout.json` | `../telas/P18-Agentes.html` |
+| P19-Conectar-agente | Ajustes · Agentes · Meu agente | 1289 × 2073 | `png/P19-Conectar-agente.png` | `P19-Conectar-agente.layout.json` | `../telas/P19-Conectar-agente.html` |
+| P08b-Estudio-simplificado | Estúdio simplificado (sem Instagram: Baixar principal) | 1289 × 870 | `png/P08b-Estudio-simplificado.png` | `P08b-Estudio-simplificado.layout.json` | `../telas/P08b-Estudio-simplificado.html` |
+| P08c-Estudio-conectado | Estúdio simplificado (Instagram conectado: Publicar + Baixar) | 1289 × 870 | `png/P08c-Estudio-conectado.png` | `P08c-Estudio-conectado.layout.json` | `../telas/P08c-Estudio-conectado.html` |
 
 ## 3. Constantes de layout (versão 2)
 
