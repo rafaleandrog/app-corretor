@@ -68,7 +68,6 @@ import { render } from 'lit';
 import { renderClientes } from './frontend/telas/clientes';
 import { renderConversas, abrirConversaDoContato } from './frontend/telas/conversas';
 window.abrirConversaDoContato = abrirConversaDoContato;
-import { html } from 'lit';
 const CONTATOS = [
   { id: 7, nome: 'Ana Ribeiro', telefone: '+5561999990001', email: null, papeis: 'comprador', temperatura: 'quente', origem_canal: 'pagina' },
   { id: 8, nome: 'Bruno Lima', telefone: null, email: null, papeis: 'comprador', temperatura: null, origem_canal: null },
@@ -126,7 +125,7 @@ window.urbiVerso = {
   },
 };
 const raiz = document.getElementById('raiz');
-const desenhar = () => render(location.pathname.endsWith('/redireciona') ? html\`<pc-conversa-redireciona .conversaId=\${50}></pc-conversa-redireciona>\` : location.pathname.endsWith('/conversas') ? renderConversas(desenhar) : renderClientes(desenhar), raiz);
+const desenhar = () => render(location.pathname.endsWith('/conversas') ? renderConversas(desenhar) : renderClientes(desenhar), raiz);
 desenhar();
 `;
 
@@ -354,16 +353,6 @@ test('"Falar com …" (abrirConversaDoContato): muda a URL para a aba Conversa d
   }
 });
 
-test('Notificação de conversa: /conversas?item=<id> (congelados desligados) leva à ficha do cliente na aba Conversa', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await abrir(pw, '/redireciona?item=50');
-  try {
-    const r = await pagina.evaluate(() => ({ navegou: (window as any).navegou.slice(), url: location.pathname + location.search, chamadas: (window as any).chamadas.slice() }));
-    assert.ok(r.chamadas.includes('GET /conversas/50'), 'resolve o cliente pela conversa');
-    assert.ok(r.navegou.includes('/clientes?item=7&secao=conversa') || r.url.endsWith('/clientes?item=7&secao=conversa'), JSON.stringify(r));
-    assert.deepEqual(r.chamadas.filter((c: string) => !c.startsWith('GET ')), [], 'redirecionar não grava');
-  } finally {
-    await navegador.close();
-  }
-});
+// A notificação de conversa com os recursos congelados desligados (`/conversas?item=` → ficha do cliente na aba
+// Conversa; conversa não achada → lista de Clientes) é o redirecionamento da #287 em `frontend/index.ts`
+// (`levarConversaParaFicha`), coberto no app inteiro em testes/recursos-congelados-chromium.test.ts.

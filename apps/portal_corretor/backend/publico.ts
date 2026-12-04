@@ -21,6 +21,8 @@ import { payloadDaMensagem, registrarMensagem } from './conversas';
 import { publicarDoSistema } from './eventos';
 import { aoNegocioGanho, criarTarefaDeRegra, lerRegras, ROTA_HOJE } from './automacao';
 import { chaveLeadNovo, tituloLeadNovo } from '../comum/automacao';
+import { CAMPANHA_ATENDENTE, conversaValida, FRASES, PERGUNTAS_POR_MINUTO } from '../comum/atendente';
+import { aoAtendenteResponder, atenderVisitante } from './atendente';
 
 // Superfícies públicas do bloco 5 (paginas-publicas.md, wh.md, D-55):
 // - rotas GET anônimas que leem só a vitrine pública (a página, a ficha do imóvel, o link);
@@ -265,6 +267,15 @@ const VALOR_MAXIMO_C = CENTAVOS_MAXIMO;
 /** Começo do recado ao corretor quando a oferta do portal é implausível (#194). */
 const AVISO_OFERTA_IMPLAUSIVEL = 'Pelo portal, o cliente';
 
+/** O que a página pública mede (#292). */
+const TIPOS_SINAL = ['visita', 'whatsapp'];
+/** User-Agent de robô, prévia de link ou ferramenta de linha de comando: não conta (vazio também não). */
+const ROBO = /bot|crawl|spider|slurp|preview|headless|facebookexternalhit|whatsapp|telegram|curl|wget|python/i;
+export function ehRobo(userAgent: unknown): boolean {
+  const ua = Array.isArray(userAgent) ? userAgent.join(' ') : typeof userAgent === 'string' ? userAgent : '';
+  return !ua.trim() || ROBO.test(ua);
+}
+
 const contaDoIngresso = (req: Request) => {
   const c = Number((req.wh?.contexto as Linha | null)?.conta_id);
   return Number.isInteger(c) && c > 0 ? c : null;
@@ -286,7 +297,14 @@ const webhooksBrutos = {
     await req.eventos!.publicar(
       'lead_recebido',
       // `ip_hash`: a origem do envio como HMAC com segredo (nunca o IP; `null` sem o segredo configurado), guardada com a declaração de consentimento (D-129).
-      { ...v.dados, origem: v.dados.imovel_codigo ? 'ficha_imovel' : 'pagina', responsavel_id: req.wh?.criado_por ?? null, ip_hash: await origemGravada(req) },
+      // `conversa`: o lead nasceu no painel do Atendente do site (#294); o listener liga a conversa ao cliente.
+      {
+        ...v.dados,
+        origem: v.dados.imovel_codigo ? 'ficha_imovel' : 'pagina',
+        responsavel_id: req.wh?.criado_por ?? null,
+        ip_hash: await origemGravada(req),
+        conversa: conversaValida(corpo.conversa) ? corpo.conversa : null,
+      },
       { conta_id: conta },
     );
     res.json({ ok: true });
@@ -381,6 +399,39 @@ const webhooksBrutos = {
     if (dentroDoLimite(`clique:${conta}:${origem(req)}`, 30)) await req.eventos!.publicar('link_clicado', { codigo }, { conta_id: conta });
     res.json({ ok: true });
   },
+
+  /**
+   * Medição da página (#292): visita ou toque no WhatsApp, só com o tipo (nada do visitante). Robô
+   * conhecido e excesso da mesma origem respondem 200 sem contar (sem dar pista a quem abusa).
+   */
+  sinal_pagina: async (req: Request, res: Response) => {
+    const conta = contaDoIngresso(req);
+    if (!conta) return res.status(404).json({ erro: true, codigo: 'NAO_ENCONTRADO', mensagem: 'Página indisponível.' });
+    const tipo = (req.body as Linha | undefined)?.tipo;
+    if (!TIPOS_SINAL.includes(tipo)) return res.status(422).json({ erro: true, codigo: 'DADOS_INVALIDOS', mensagem: 'Sinal inválido.' });
+    if (ehRobo(req.headers?.['user-agent'])) return res.json({ ok: true });
+    if (!dentroDoLimite(`sinal:${conta}:${origem(req)}`, 20)) return res.json({ ok: true });
+    await req.eventos!.publicar('pagina_sinal', { tipo }, { conta_id: conta });
+    res.json({ ok: true });
+  },
+
+  /**
+   * Atendente do site (#294): a pergunta do visitante, respondida na hora pela IA do slot `atendente`
+   * com as fontes da vitrine da conta (`atendente.ts`). A resposta só se grava pelo evento e o listener.
+   */
+  atendente_site: async (req: Request, res: Response) => {
+    const conta = contaDoIngresso(req);
+    if (!conta) return res.status(404).json({ erro: true, codigo: 'NAO_ENCONTRADO', mensagem: 'Assistente indisponível.' });
+    const corpo = (req.body ?? {}) as Linha;
+    // Robô preencheu o campo escondido: sucesso sem resposta e sem gastar IA.
+    if (typeof corpo.site === 'string' && corpo.site.trim()) return res.json({ ok: true, resposta: null });
+    if (!dentroDoLimite(`atendente:${conta}:${origem(req)}`, PERGUNTAS_POR_MINUTO)) {
+      return res.status(429).json({ erro: true, codigo: 'MUITAS_PERGUNTAS', mensagem: FRASES.muitasPerguntas });
+    }
+    const r = await atenderVisitante(req, conta, { conversa: corpo.conversa, mensagem: corpo.mensagem, historico: corpo.historico, imovel_codigo: corpo.imovel_codigo });
+    if (r.evento) await req.eventos!.publicar('atendente_respondeu', r.evento, { conta_id: conta });
+    res.status(r.status).json(r.corpo);
+  },
 };
 
 /** Webhooks com a mesma trava das rotas: corpo com byte nulo responde 422, sem publicar evento (#229). */
@@ -396,6 +447,7 @@ export const webhooks = Object.fromEntries(
 
 interface EventoConta {
   id?: number;
+  criado_em?: Date | string;
   payload: Record<string, any>;
   conta_id?: number | null;
 }
@@ -489,7 +541,9 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
     const dono = await responsavel(trx, conta, p.responsavel_id);
     if (!dono) throw new Error('conta sem corretor ativo para receber o lead');
     const imovel = p.imovel_codigo ? (await trx.varrerTudo('imoveis', { filtros: { conta_id: conta, codigo: p.imovel_codigo }, maximo: 1 }))[0] : null;
-    const onde = imovel ? `pela ficha do ${imovel.codigo}` : 'pela sua página';
+    // Lead deixado no painel do Atendente do site (#294): a conversa vem junto.
+    const conversa = conversaValida(p.conversa) ? p.conversa : null;
+    const onde = conversa ? 'pelo Atendente do site' : imovel ? `pela ficha do ${imovel.codigo}` : 'pela sua página';
     const declarar = async (contatoId: number) =>
       trx.criar('consentimentos', {
         contato_id: contatoId, texto_versao: VERSAO_TEXTO_FORMULARIO, canal: 'formulario_pagina', registrado_por_id: null, aceito_em: agora,
@@ -507,6 +561,8 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
         dados: {
           origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, existente: true,
           nome_enviado: p.nome ?? null, nome_diverge: nomeDiverge, email_enviado: emailDiverge ? p.email : null, consentimento_id: Number(consentimento.id),
+          // Contato que já existia não ganha a conversa (D-129: o formulário é anônimo); ela fica citada aqui.
+          conversa,
         },
         ocorrido_em: agora,
       });
@@ -527,8 +583,11 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       avisarA = await destinatarioDoAviso(trx, conta, tarefaDoLead?.responsavel_id, dono);
       return;
     }
-    const origemPagina = async () => (await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal: 'pagina' }, maximo: 50 })).find((o) => !o.campanha);
-    const origem = (await origemPagina()) ?? (await trx.criar('origens', { canal: 'pagina', campanha: null }));
+    // Origem: canal `pagina`; pelo Atendente, a campanha "Atendente do site" (criada se faltar).
+    const campanha = conversa ? CAMPANHA_ATENDENTE : null;
+    const origemPagina = async () =>
+      (await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal: 'pagina' }, maximo: 200 })).find((o) => (o.campanha ?? null) === campanha);
+    const origem = (await origemPagina()) ?? (await trx.criar('origens', { canal: 'pagina', campanha }));
     contato = await trx.criar('contatos', {
       nome: p.nome, telefone: p.telefone ?? null, email: p.email ?? null, papeis: 'comprador',
       responsavel_id: dono, origem_id: origem.id, ultimo_contato_em: agora,
@@ -553,10 +612,19 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
     }
     const pedido = await trx.criar('linha_do_tempo', {
       tipo: 'lead.recebido', alvo_tipo: 'contato', alvo_id: contato!.id, contato_id: contato!.id, autor_id: null, autor_papel: 'sistema',
-      resumo: `Pediu contato ${onde}${p.mensagem ? `: ${String(p.mensagem).slice(0, 200)}` : ''}`.slice(0, 300),
-      dados: { origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, negocio_id: negocioId, consentimento_id: Number(consentimento.id) },
+      resumo: (conversa
+        ? `Veio pelo Atendente do site${p.mensagem ? `: ${String(p.mensagem).replace(/^Pelo Atendente do site:\s*/, '').slice(0, 200)}` : ''}`
+        : `Pediu contato ${onde}${p.mensagem ? `: ${String(p.mensagem).slice(0, 200)}` : ''}`
+      ).slice(0, 300),
+      dados: { origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, negocio_id: negocioId, consentimento_id: Number(consentimento.id), conversa },
       ocorrido_em: agora,
     });
+    // As respostas do Atendente nesta conversa passam a ser do cliente novo.
+    if (conversa) {
+      for (const m of await trx.varrerTudo('atendente_mensagens', { filtros: { conta_id: conta, conversa, 'contato_id[nulo]': 'true' }, maximo: 200 })) {
+        await trx.atualizar('atendente_mensagens', m.id, { contato_id: contato!.id });
+      }
+    }
     await reclassificar(trx, contato!.id);
     // Regra pronta "Lead novo" (#284): o contato novo também ganha a tarefa "Responder".
     if (regraLead.ativa) {
@@ -612,6 +680,27 @@ export async function aoClicarLink(evento: EventoConta, ctx: ContextoListener) {
       });
     }
   });
+}
+
+/**
+ * Sinal da página (#292): uma linha em `sinais_pagina` por evento, na conta do evento. O `evento_id` é
+ * único: o mesmo evento entregue de novo cai no único e não conta duas vezes.
+ */
+export async function aoSinalPagina(evento: EventoConta, ctx: ContextoListener) {
+  const conta = evento.conta_id;
+  const eventoId = Number(evento.id);
+  const tipo = evento.payload?.tipo;
+  if (!conta || !Number.isSafeInteger(eventoId) || eventoId <= 0 || !TIPOS_SINAL.includes(tipo) || !ctx.dados?.comConta) return;
+  const quando = evento.criado_em ? new Date(evento.criado_em) : new Date();
+  const ocorrido_em = (Number.isNaN(quando.getTime()) ? new Date() : quando).toISOString();
+  try {
+    await ctx.dados.comConta(conta, async (trx) => {
+      await trx.criar('sinais_pagina', { tipo, ocorrido_em, evento_id: eventoId });
+    });
+  } catch (e) {
+    // Reentrega do mesmo evento: já contado.
+    if ((e as { code?: string })?.code !== '23505') throw e;
+  }
 }
 
 /** Tarefa para o corretor, sem repetir uma igual que ainda está pendente. */
@@ -908,6 +997,8 @@ export async function aoReceberAcaoCliente(evento: EventoConta, ctx: ContextoLis
 export const reagir = {
   lead_recebido: aoReceberLead,
   link_clicado: aoClicarLink,
+  pagina_sinal: aoSinalPagina,
+  atendente_respondeu: aoAtendenteResponder,
   reacao_recebida: aoReceberReacao,
   acao_cliente_recebida: aoReceberAcaoCliente,
   publicacao_programada: aoPublicacaoProgramada,

@@ -17,7 +17,7 @@ agente novo.
   em breve (por exemplo, "1 ligado · 2 em breve").
 - **No centro**, os quatro agentes em cartões (dois por linha; no celular, um embaixo do outro). Cada
   cartão tem o nome, o que ele faz e o estado (**Ligado**, **Desligado**, **Em breve** e, no Meu agente,
-  o da tabela abaixo). O do Negociador tem o interruptor que liga e desliga.
+  o da tabela abaixo). O do Negociador e o do Atendente do site têm o interruptor que liga e desliga.
   Clique num cartão para ver o detalhe embaixo. O agente escolhido fica no endereço
   (`/ajustes?aba=agentes&agente=negociador`); sem ele, abre o Negociador.
 - **À direita**, **Como funcionam os agentes** e **Precisa de você**, com quantas negociações esperam a
@@ -44,7 +44,7 @@ Recarregamos para você." e mostra o que está gravado.
 |---|---|---|---|
 | **Negociador** | Ligado ou desligado | O mandato da negociação, as propostas daquela negociação, a ficha do imóvel e suas respostas para objeções | Seu ponto de recuo, seu alvo e a alternativa do vendedor (BATNA), para o outro lado; dados de outros clientes; qualquer coisa de outra conta |
 | **Meu agente** | Ativação assistida | Clientes, negócios e atividades; imóveis e empreendimentos; funil, busca e números do Hoje; peças do Estúdio, sua Página, envios e conversas | Mandato, recuo, alvo e BATNA das negociações; conta a que você não tem acesso (quem atende várias contas: o agente alcança todas elas) |
-| **Atendente do site** | Em breve | — | Endereço exato, dados do proprietário, suas notas, propostas e valores de negociação |
+| **Atendente do site** | Ligado ou desligado | Imóveis publicados na Página, textos da Página (Apresentação e Sobre mim), bairros que você atende e suas perguntas e respostas | Endereço exato dos imóveis, dados de proprietários, comissão, propostas, negociações e o seu mandato, outros clientes e conversas, notas internas, imóveis não publicados |
 | **Mensageiro** | Em breve | — | — |
 
 ## Negociador
@@ -98,10 +98,15 @@ emite: só leitura, a menos que você peça outro. Para cortar o acesso, peça �
 revogue o seu. O passo a passo de conexão está em [Conectar seu agente](conectar-seu-agente.md), e a
 tela traz o mesmo roteiro.
 
-## Atendente do site e Mensageiro
+## Atendente do site
 
-O **Atendente do site** vai responder visitantes na sua Página com o que você liberou e transformar a
-conversa em contato. Está em teste e entra se o teste técnico passar.
+Responde visitantes da sua Página com o que você publicou e passa o contato para você. Liga só com a
+Página no ar. As permissões são fixas: **Responder visitantes** (faz sozinho), **Criar cliente** (só
+quando o visitante deixa o contato) e **Combinar preço, visita ou reserva** (nunca: passa para você). O
+**Limite e uso** mostra as respostas de hoje contra o limite por dia (padrão 50, de 1 a 300) e os tokens
+do mês; em vez do histórico, **Conversas recentes**. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
+
+## Mensageiro
 
 O **Mensageiro** vai atender pelo seu WhatsApp e chega com a conexão do WhatsApp. **Saber mais** abre a
 seção dele.
@@ -116,6 +121,7 @@ Agentes; os endereços de antes continuam valendo (`/ajustes?aba=negociador`, `/
 ## Para o administrador
 
 - As preferências ficam na tabela `agentes_conta`, uma linha por conta e agente, criada na primeira vez
-  que o corretor salva. O "ligado" do Negociador continua em `config_negociador`.
+  que o corretor salva. O "ligado" do Negociador continua em `config_negociador`; o do Atendente do site
+  é o de `agentes_conta` (o slot de IA e o webhook dele: [Atendente do site](atendente-do-site.md#para-o-administrador)).
 - Só o papel `corretor` (ou o administrador do app) abre esta tela; o negociador humano não.
 - Estas rotas não viram ferramentas do agente pelo MCP: o sigilo do Negociador fica fora do MCP.

@@ -4,12 +4,15 @@ import { blocosPadrao, FORMATO_ENDERECO, sugerirEndereco, TEMA_PADRAO, TEMAS_VIS
 import { assincrono, erro, guardarCorretor, primeiro } from './acesso';
 import { cartoesDaPrevia, conteudoPagina, contaDoRequest, despublicarTudo, origemPublica, paginaDaConta, sincronizarTudo } from './vitrine';
 import { publicarEvento } from './eventos';
+import { garantirIngressoAtendente, revogarIngressoAtendente } from './atendente-dados';
 
 // Minha Página (bloco 5, spec 6.15 `paginas_corretor`, 11.3): o corretor monta a página por blocos,
 // escolhe o endereço e publica. Publicar gera os endereços de entrada (wh) do formulário e dos
 // cliques e copia para a vitrine pública só o que pode ser visto fora.
 export const paginaRotas: Router = Router();
 guardarCorretor(paginaRotas, ['/pagina']);
+
+type Linha = Record<string, any>;
 
 const SCHEMA_TEXTOS = {
   type: 'object',
@@ -65,9 +68,9 @@ async function visao(req: Request) {
     primeiro(dados, 'perfis_corretor', { usuario_id: req.contexto!.usuario.id, conta_id: contaId }),
   ]);
   const nome = eu?.nome_profissional || req.contexto!.usuario.nome || conta?.nome || 'Corretor';
-  const [imoveis, contatos] = await Promise.all([
+  const [imoveis, numeros] = await Promise.all([
     dados.listar('imoveis', { filtros: { publicado_pagina: true, conta_id: contaId }, por_pagina: 1 }),
-    contatosDaPagina(dados, contaId),
+    numerosPagina(dados, contaId, p),
   ]);
   const pagina = p ?? { endereco: await enderecoLivre(req, sugerirEndereco(nome)), nome_exibicao: nome, blocos: blocosPadrao(), tema_visual: TEMA_PADRAO, publicada_em: null, gerada_por_ia: false };
   const base = origemPublica(p?.url_formulario);
@@ -88,10 +91,42 @@ async function visao(req: Request) {
     marcados_para_pagina: imoveis.total,
     // CRECI opcional (D-93): a página publica sem ele; o editor só mostra o aviso discreto.
     sem_creci: !eu?.creci && !conta?.creci_juridico,
-    // Contatos que chegaram pelo formulário da página nos últimos 30 dias (P09, direita). Visitas à
-    // página ainda não são medidas: `null`, e a tela diz isso em vez de mostrar zero.
-    numeros: { contatos_30d: contatos, visitas_30d: null as number | null },
+    // Últimos 30 dias (P09b, direita; #292): visitas e cliques no WhatsApp medidos pela página pública e
+    // os contatos que chegaram pelo formulário.
+    numeros,
   };
+}
+
+export interface NumerosPagina {
+  /** Visitas à página (e às fichas) nos últimos 30 dias; `null` enquanto a medição não foi ligada. */
+  visitas_30d: number | null;
+  /** Toques num botão de WhatsApp da página nos últimos 30 dias; `null` como as visitas. */
+  cliques_whatsapp_30d: number | null;
+  contatos_30d: number;
+  /** Primeiro sinal gravado (ISO), para "Medindo desde"; `null` sem nenhum. */
+  medindo_desde: string | null;
+}
+
+/**
+ * Números da Página nos últimos 30 dias (#292), da conta `contaId` (o `conta_id` prende as leituras à
+ * conta que o request escreve, como em `contatosDaPagina`). Visitas e cliques vêm de `sinais_pagina`,
+ * gravados pelo listener `aoSinalPagina`; sem `url_sinal` (página nunca publicada desde a 0.1.72) a
+ * medição não está ligada e os dois são `null`.
+ */
+export async function numerosPagina(dados: NonNullable<Request['dados']>, contaId: number, pagina?: Linha | null): Promise<NumerosPagina> {
+  const p = pagina === undefined ? await paginaDaConta(dados, contaId) : pagina;
+  const contatos = await contatosDaPagina(dados, contaId);
+  if (!p?.url_sinal) return { visitas_30d: null, cliques_whatsapp_30d: null, contatos_30d: contatos, medindo_desde: null };
+  const de = new Date(Date.now() - 30 * 86400e3).toISOString();
+  const contar = async (tipo: string) =>
+    Number((await dados.listar('sinais_pagina', { filtros: { tipo, conta_id: contaId, 'ocorrido_em[gte]': de }, por_pagina: 1 })).total ?? 0);
+  const [visitas, cliques, primeiro] = await Promise.all([
+    contar('visita'),
+    contar('whatsapp'),
+    dados.listar('sinais_pagina', { filtros: { conta_id: contaId }, ordenar: 'ocorrido_em', ordem: 'asc', por_pagina: 1 }),
+  ]);
+  const desde = primeiro.dados[0]?.ocorrido_em;
+  return { visitas_30d: visitas, cliques_whatsapp_30d: cliques, contatos_30d: contatos, medindo_desde: desde ? new Date(desde as string).toISOString() : null };
 }
 
 /**
@@ -123,7 +158,7 @@ paginaRotas.get(
   '/pagina/previa',
   assincrono(async (req, res) => {
     const v = await visao(req);
-    const { foto, url_formulario: _f, url_clique: _c, ...pagina } = await conteudoPagina(req, { ...v.pagina, url_formulario: null, url_clique: null });
+    const { foto, url_formulario: _f, url_clique: _c, url_sinal: _s, ...pagina } = await conteudoPagina(req, { ...v.pagina, url_formulario: null, url_clique: null, url_sinal: null }, { previa: true });
     let foto_url: string | null = null;
     if (foto && req.arquivos) {
       try {
@@ -188,7 +223,10 @@ export async function publicarPagina(req: Request): Promise<{ ok: true; imoveis:
     const g = await req.shell!.gerarIngressoWh({ webhook: 'clique_link', contexto: { conta_id: conta } });
     Object.assign(mudar, { ingresso_clique_id: g.ingresso_id, url_clique: g.url });
   }
+  Object.assign(mudar, await ingressoSinal(req, p));
   await dados.atualizar('paginas_corretor', p.id, mudar);
+  // Atendente do site ligado (#294): a Página que volta ao ar ganha de novo o endereço dele.
+  await garantirIngressoAtendente(req, conta);
   try {
     const r = await sincronizarTudo(req);
     return { ok: true, imoveis: r.imoveis, pagina_id: Number(p.id) };
@@ -203,6 +241,17 @@ export async function publicarPagina(req: Request): Promise<{ ok: true; imoveis:
     });
     return { ok: false, status: 409, codigo: 'ENDERECO_EM_USO', mensagem: 'Este endereço acabou de ser escolhido por outra página. Escolha outro.' };
   }
+}
+
+/**
+ * Endereço de entrada da medição (#292, wh `sinal_pagina` recorrente, um por conta): gerado só quando
+ * falta. Devolve as colunas a gravar, ou nada. Página no ar antes da 0.1.72 ganha o seu no próximo
+ * Publicar ou "Atualizar agora".
+ */
+async function ingressoSinal(req: Request, p: Linha): Promise<Record<string, unknown>> {
+  if (p.url_sinal) return {};
+  const g = await req.shell!.gerarIngressoWh({ webhook: 'sinal_pagina', contexto: { conta_id: contaDoRequest(req) } });
+  return { ingresso_sinal_id: g.ingresso_id, url_sinal: g.url };
 }
 
 paginaRotas.post(
@@ -220,6 +269,9 @@ paginaRotas.post(
   assincrono(async (req, res) => {
     const p = await paginaDaConta(req.dados!, contaDoRequest(req));
     if (!p?.publicada_em) return erro(res, 422, 'PAGINA_FORA_DO_AR', 'A página ainda não foi publicada.');
+    // Página publicada antes da medição (#292): liga agora, e a vitrine abaixo já leva o endereço.
+    const sinal = await ingressoSinal(req, p);
+    if (Object.keys(sinal).length) await req.dados!.atualizar('paginas_corretor', p.id, sinal);
     const r = await sincronizarTudo(req);
     res.json({ imoveis_publicados: r.imoveis });
   }),
@@ -231,9 +283,9 @@ paginaRotas.post(
     const dados = req.dados!;
     const p = await paginaDaConta(dados, contaDoRequest(req));
     if (p) {
-      // Fora do ar, o formulário e a contagem de cliques param de receber: os endereços de entrada
-      // são revogados e nascem de novo na próxima publicação.
-      for (const [webhook, id] of [['formulario_lead', p.ingresso_formulario_id], ['clique_link', p.ingresso_clique_id]] as const) {
+      // Fora do ar, o formulário, a contagem de cliques e a medição da página param de receber: os
+      // endereços de entrada são revogados e nascem de novo na próxima publicação.
+      for (const [webhook, id] of [['formulario_lead', p.ingresso_formulario_id], ['clique_link', p.ingresso_clique_id], ['sinal_pagina', p.ingresso_sinal_id]] as const) {
         if (!id) continue;
         try {
           await req.shell!.revogarIngressoWh({ webhook, ingresso_id: id });
@@ -244,8 +296,10 @@ paginaRotas.post(
           console.warn(`[portal_corretor] página: ingresso ${id} de ${webhook} não encontrado ao revogar`);
         }
       }
-      await dados.atualizar('paginas_corretor', p.id, { publicada_em: null, ingresso_formulario_id: null, url_formulario: null, ingresso_clique_id: null, url_clique: null });
+      await dados.atualizar('paginas_corretor', p.id, { publicada_em: null, ingresso_formulario_id: null, url_formulario: null, ingresso_clique_id: null, url_clique: null, ingresso_sinal_id: null, url_sinal: null });
     }
+    // O Atendente do site (#294) também para: o endereço dele é revogado e nasce de novo ao publicar.
+    await revogarIngressoAtendente(req, contaDoRequest(req));
     await despublicarTudo(dados, contaDoRequest(req));
     res.json(await visao(req));
   }),

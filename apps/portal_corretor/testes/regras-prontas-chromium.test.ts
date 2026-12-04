@@ -37,8 +37,11 @@ window.urbiVerso = {
       window.puts.push(rota);
       if (window.falhar) throw new Error('falhou');
       await new Promise((r) => (window.liberar = r));
-      return { ...regra(rota.split('/').pop(), 'dias'), ativa: JSON.parse(op.body).ativa };
+      const chave = rota.split('/').pop();
+      return { ...regra(chave, chave === 'visita_lembrete' ? 'horas' : 'dias'), ativa: JSON.parse(op.body).ativa };
     }
+    // #visita (#319): a "Visita marcada" e a "Sem resposta" desligadas.
+    if (location.hash === '#visita') return { regras: [{ ...regra('visita_lembrete', 'horas'), ativa: false, dias: 24 }, { ...regra('sem_resposta', 'dias'), ativa: false }] };
     return { regras: [regra('a', 'dias'), regra('b', 'horas')] };
   },
 };
@@ -150,6 +153,50 @@ test('Regras prontas no Chromium: PUT que falha devolve ao interruptor e ao núm
     });
     await pagina.waitForTimeout(50);
     assert.deepEqual(await exibido(), { toggle: true, numero: 3, puts: 2 });
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Regras prontas no Chromium (#319): com a Visita marcada desligada, o campo de horas fica desabilitado; ligada, volta', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const pacote = await build({
+    stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    tsconfig: 'tsconfig.json',
+    logLevel: 'silent',
+  });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${pacote.outputFiles[0].text}</script></body></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage();
+    const erros: string[] = [];
+    pagina.on('pageerror', (e: Error) => erros.push(e.message));
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    await pagina.goto(`${ORIGEM}/#visita`);
+    await pagina.waitForTimeout(100);
+    const numeros = () =>
+      pagina.evaluate(() => {
+        const raiz = document.querySelector('pc-regras-prontas')!.shadowRoot ?? document.querySelector('pc-regras-prontas')!;
+        return [...raiz.querySelectorAll('urbi-input-numero')].map((x) => [x.getAttribute('label'), x.hasAttribute('desabilitado')]);
+      });
+    // Só a visita tem o campo travado: a "Sem resposta" desligada guarda os dias e continua editável.
+    assert.deepEqual(await numeros(), [['Horas antes', true], ['Dias', false]]);
+    // Liga a visita: com a resposta gravada, o campo de horas volta a editar.
+    await pagina.evaluate(() => {
+      const el = document.querySelector('pc-regras-prontas')!;
+      const tg = (el.shadowRoot ?? el).querySelectorAll('urbi-toggle')[0];
+      tg.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: true, bubbles: true }));
+    });
+    await pagina.waitForTimeout(50);
+    await pagina.evaluate(() => (window as any).liberar());
+    await pagina.waitForTimeout(80);
+    assert.deepEqual(await numeros(), [['Horas antes', false], ['Dias', false]], 'religada, as horas voltam a editar');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();

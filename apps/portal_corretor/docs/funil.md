@@ -178,15 +178,28 @@ Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **
   instância escolheu para as rotinas do app (rotina "Regras prontas do dia"). Em cada execução, cada conta recebe no
   máximo 200 tarefas novas entre as duas (o teto é somado, não por regra); o que passar fica para a execução seguinte, e só entra se ainda for elegível: o contato segue sem conversa e a proposta segue dentro do prazo. Proposta com validade já vencida não entra. Se o teto estourar de novo, espera mais um dia.
 - A validade da proposta é a que o app grava: a da contraproposta enviada (pelo pedido ou, sem ele, a do
-  mandato) e a que vier no registro (`validade_ate`, opcional). O formulário de registrar a oferta do
-  cliente ainda não tem o campo "vale até".
+  mandato) e a do registro da oferta do cliente, pelo campo **Vale até (opcional)** dos formulários
+  Registrar oferta do cliente, Nova proposta e Proposta pela conversa (a oferta vale até o fim do dia
+  escolhido). Vale até num dia que já passou não é aceito: o formulário reabre com o aviso "a validade já
+  passou". Sem o campo, a oferta fica sem prazo e a regra não avisa.
+- **O aviso sai uma vez por proposta, e não se perde.** O app guarda quando o aviso `proposta_vencendo` foi
+  publicado. Se a publicação falhar (o aviso não saiu), a tarefa continua no Hoje e o aviso é tentado de novo
+  na execução seguinte, enquanto a proposta estiver dentro do prazo e a regra ligada. Duas exceções: se o app
+  não conseguir guardar esse registro depois de publicar, o aviso sai de novo na execução seguinte; e as
+  propostas de antes da versão 0.1.74 não têm o registro, então as que ainda estão no prazo recebem um aviso
+  a mais na primeira execução depois da atualização.
+- **Visita marcada desligada:** o campo de horas fica desabilitado até a regra ser ligada de novo (desligada,
+  as horas não ficam guardadas; ao religar, volta o padrão de 24 horas, que você ajusta).
 
 **Para quem desenvolve:** `GET /automacoes` devolve `regras` (cada uma com `chave`, `titulo`, `descricao`,
 `ativa`, `dias`, `dias_min`, `dias_max`, `unidade`, `padrao_ativa`, `quando`, `ultimo_disparo_em` e
 `disparos_30d`) e não grava nada; conta que nunca mexeu fica com os padrões. `PUT /automacoes/:chave`
 recebe `{ ativa?, dias? }` e devolve a regra; chave desconhecida é 404 e número fora da faixa, 422
-`DADOS_INVALIDOS`. Só o corretor (e o admin do app). As tarefas levam `regra_chave` e `regra_alvo` (a chave
-de idempotência, única por conta com `regra_chave`, inclusive nas tarefas removidas).
+`DADOS_INVALIDOS` (também `dias` na `visita_lembrete` desligada). Só o corretor (e o admin do app). As tarefas levam `regra_chave` e `regra_alvo` (a chave
+de idempotência, única por conta com `regra_chave`, inclusive nas tarefas removidas). A proposta guarda
+em `aviso_vencimento_em` quando o aviso `proposta_vencendo` saiu; a rotina publica enquanto ele está vazio e o
+grava depois de publicar (o resultado da rotina conta os `avisos` e lista as publicações recusadas em
+`falhas`). `POST /negociacoes/:id/propostas` com `validade_ate` no passado responde 422 `DADOS_INVALIDOS`.
 
 **Quando as etapas e abordagens padrão entram na conta.** Ao iniciar, o app prepara toda conta ativa
 que ainda não tem etapas nem abordagens. A conta criada depois disso é preparada na primeira vez que
@@ -197,7 +210,7 @@ quem atende várias contas abre as telas sem escolher conta antes.
 ## Hoje (antes, Início)
 
 **Hoje** responde "o que eu faço agora". Ela vem em três colunas. No celular, sem abas, tudo numa
-só rolagem: os atalhos do dia (**Conversas · Criar · Imóveis · Assistente**), "Precisa de você", a fila do dia em
+só rolagem: os atalhos do dia (**Criar · Imóveis · Assistente**, e **Conversas** antes deles só com os [recursos congelados](README.md#recursos-congelados) ligados), "Precisa de você", a fila do dia em
 linhas compactas (ou a Agenda dos próximos 14 dias, quando ela está escolhida: a Agenda troca só o
 bloco da fila), os demais blocos da coluna esquerda (Primeiros passos, enquanto houver passo a
 fazer, o aviso de CRECI e o banner da conta de demonstração, quando existem) e, embaixo, o
@@ -294,6 +307,9 @@ rastreados.
 **Para quem desenvolve:** `GET /inicio` devolve `fila` (cada item com `tipo`, `contato_id` — nulo na
 peça e na autorização —, `negociacao_id`, `peca_id` ou `imovel_id` conforme o tipo), `passagens` (com
 `conversa_id` quando o Negociador atende a conversa) e `dica` (`texto` e `acao` já conferida pelo
-`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo), `tem_cliente` (a conta tem algum contato) e `tem_atividade` (a conta tem alguma atividade, de qualquer status); removidos não contam. Assumir é `POST
+`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo), `tem_cliente` (a conta tem algum contato), `tem_atividade` (a conta tem alguma atividade, de qualquer status; removidos não contam) e `pagina_30d` (`visitas`,
+`cliques_whatsapp` e `contatos` da Página nos últimos 30 dias, os mesmos da tela Página; `null` com a
+página fora do ar; visitas e cliques `null` enquanto a medição não foi ligada — ver
+[Medição](minha-pagina.md#medição)). A linha que mostra a Página no Hoje ainda não existe na tela (falta a referência visual aprovada). Assumir é `POST
 /negociacoes/:id/assumir` e, com conversa, `POST /conversas/:id/assumir`; "Agora não" é `POST
 /abordagens/:contato/adiar`.

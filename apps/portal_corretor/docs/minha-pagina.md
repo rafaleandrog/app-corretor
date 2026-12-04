@@ -34,9 +34,8 @@ A tela fica no desenho em colunas (no celular, uma por vez, com as abas Blocos �
   texto, bairros, o cartão do corretor, ou a escolha dos imóveis em destaque, até 6) e **Salvar
   bloco** (ou **Descartar**); a **Aparência**, com os quatro temas da página (ver abaixo), a cor da
   marca, a sua foto e o atalho **Editar em Ajustes › Conta e marca** (a cor e a foto vêm de lá);
-  **Últimos 30 dias**, um número embaixo do outro: os
-  **contatos pelo formulário** da página e as **visitas à página**, que ainda não são medidas e
-  aparecem como "—"; e, com a página no ar, **Copiar link** e, em **Mais**, Abrir minha página,
+  **Últimos 30 dias**, uma linha embaixo da outra: as **visitas à página**, os **cliques no
+  WhatsApp** e os **contatos pelo formulário** (ver [Medição](#medição)); e, com a página no ar, **Copiar link** e, em **Mais**, Abrir minha página,
   Atualizar agora e Tirar do ar.
 
 Se a releitura da página falhar ao voltar à tela, o editor segue com a última leitura e um aviso
@@ -154,7 +153,8 @@ só se houver) e o botão **Aviso de privacidade**, que abre e fecha este texto,
 > **Aviso de privacidade.** Os dados que você envia pelo formulário desta página (nome, telefone,
 > e-mail e mensagem) vão só para {nome}, corretor(a) de imóveis, para responder ao seu pedido. Eles
 > não são vendidos nem repassados a terceiros. Para corrigir ou apagar seus dados, fale com {nome}
-> pelo WhatsApp ou pelo formulário. Esta página não usa cookies de publicidade.
+> pelo WhatsApp ou pelo formulário. Esta página não usa cookies de publicidade. Contamos visitas e
+> cliques de forma anônima, sem guardar seu endereço IP.
 
 Páginas que já estavam no ar passam a mostrar o cartão do corretor e o rodapé assim que esta versão
 do app entra na instância, sem republicar (o bloco do WhatsApp e Instagram já vinha ligado).
@@ -171,6 +171,44 @@ Ainda não há prévia do link no WhatsApp (a foto e o título que aparecem ao c
 monta a prévia lê só o endereço servido, e a plataforma ainda não deixa a app escrever essas
 informações nele (pedido ao shell 26). A aba do navegador já mostra o seu nome ("Nome · Corretor
 de imóveis") e, na ficha, o título do imóvel.
+
+### Atendente do site
+
+Com o **Atendente do site** ligado (em Ajustes › Agentes), a página e as fichas ganham o botão
+**Perguntar** no canto de baixo, à esquerda: o visitante pergunta e o Atendente responde na hora com o
+que você publicou, e oferece o seu contato. O aviso de privacidade ganha uma frase dizendo que as
+perguntas feitas ali ficam guardadas para você poder responder. Na prévia do editor o botão
+não aparece. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
+
+### Medição
+
+Com a página no ar, o app conta, nos **últimos 30 dias**:
+
+- **Visitas à página:** a abertura da sua página, **uma vez por dia em cada aba do navegador**
+  (recarregar não conta de novo). A página e a ficha de um imóvel abertas na mesma aba contam como uma
+  só visita no dia, porque a conta é por endereço da página;
+- **Cliques no WhatsApp:** cada toque num botão de WhatsApp da página (capa, cartões, cartão do
+  corretor e botão fixo; dois toques no mesmo segundo contam um);
+- **Contatos pelo formulário:** os clientes que chegaram pelo formulário da página e da ficha.
+
+**O que não conta:** robôs e prévias de link (a foto que aparece ao colar o link no WhatsApp, por
+exemplo), navegadores automatizados, a prévia do editor e o excesso de uma mesma origem (mais de 20
+sinais por minuto de um mesmo endereço de internet na página de uma mesma conta, contados em memória em cada servidor do app; com
+mais de um servidor, o limite vale por servidor). Por isso o número é **aproximado**, e a tela diz isso.
+
+**Nada pessoal é gravado:** de cada visita ou toque, o app guarda só o tipo e a hora. Nem endereço IP,
+nem navegador, nem cookie. O aviso de privacidade da página diz isso ao visitante.
+
+Na tela:
+
+- página nunca publicada: "Publique a página para começar a medir.";
+- página que já estava no ar antes desta versão: "Toque em Atualizar agora para começar a medir
+  visitas e cliques." (em **Mais**, **Atualizar agora** liga a medição; republicar também);
+- medição ligada e primeiro sinal gravado há menos de 30 dias: "Medindo desde {dia}." embaixo dos
+  números (sem nenhum sinal gravado ainda, a frase não aparece).
+
+A API do **Hoje** já entrega os mesmos três números (`pagina_30d` em `GET /inicio`); a linha que os
+mostra na tela ainda não existe (falta a referência visual aprovada).
 
 ## Que imóvel aparece
 
@@ -272,21 +310,32 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
 
 ## Para o administrador da instância
 
-- **Webhooks:** o app declara dois, ambos com um endereço por conta. Os endereços são gerados
+- **Webhooks:** o app declara quatro para a página, todos com um endereço por conta. Os endereços são gerados
   pelo app quando o corretor publica a página e revogados quando ele a tira do ar. Ficam em
   Configurações da app › Webhooks:
   - `formulario_lead`: o formulário da página e da ficha;
-  - `clique_link`: o clique no link.
-  - Desativar um webhook ali corta, para todas as contas, o formulário ou a contagem de
-    cliques.
+  - `clique_link`: o clique no link;
+  - `sinal_pagina`: a visita e o toque no WhatsApp da página ([Medição](#medição)), só com o tipo
+    (`visita` ou `whatsapp`). Página já no ar antes da versão 0.1.72 ganha o endereço no próximo
+    Publicar ou **Atualizar agora**. A página do app manda só o tipo, mas o registro de chamadas da
+    plataforma guarda por até 90 dias o corpo de cada chamada recebida, e campo que o manifesto não
+    declara com `descartar` fica gravado. Quem chamar o endereço direto pode mandar outros campos, e
+    eles também ficam no registro.
+  - `atendente_site`: as perguntas ao [Atendente do site](atendente-do-site.md#para-o-administrador),
+    gerado quando o corretor liga o Atendente com a página no ar; a pergunta e o histórico não ficam
+    no registro de chamadas.
+  - Desativar um webhook ali corta, para todas as contas, o formulário, a contagem de
+    cliques ou a medição da página.
 - **Formulário embutido em outro site:** não é preciso nada para a página do próprio app. Se um
   dia o formulário for posto em outro site, cadastre esse site na variável de origens dos
   webhooks (Admin › Variáveis).
-- **Eventos:** `lead_recebido` e `link_clicado` são da conta: só os membros da conta os veem. O
+- **Eventos:** `lead_recebido`, `link_clicado`, `pagina_sinal` e `atendente_respondeu` são da conta: só os membros da conta os veem. O
   `lead_recebido` leva nome, telefone, e-mail e mensagem do visitante (é por ele que o contato
   chega ao app) e fica guardado pelo prazo de retenção de eventos da instância. Todo membro da
   conta o lê, inclusive um negociador convidado: é risco residual documentado em Negociação e
-  mandato › Negociador humano, até a plataforma deixar o webhook gravar na conta.
+  mandato › Negociador humano, até a plataforma deixar o webhook gravar na conta. O
+  `pagina_sinal` leva só o tipo; o app grava uma linha por evento (a reentrega do mesmo evento não
+  conta duas vezes) e não inscreve ninguém para ser avisado dele.
 - **Endereço público da instância:** o link rastreado só é gerado quando a instância tem URL
   pública configurada.
 - **Páginas públicas:** o app declara duas:

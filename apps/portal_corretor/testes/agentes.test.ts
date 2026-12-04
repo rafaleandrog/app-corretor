@@ -151,7 +151,7 @@ test('GET /agentes: os quatro modelos e os estados; o Negociador segue config_ne
   await comServidor(rotas, { ...A, extras: { eventos: ev, ia: iaFalsa() } }, banco, {}, async (chamar) => {
     let r = await chamar('GET', '/agentes');
     assert.equal(r.status, 200, JSON.stringify(r.corpo));
-    assert.deepEqual(r.corpo.agentes.map((a: any) => [a.modelo, a.estado]), [['negociador', 'ligado'], ['meu_agente', 'ativacao_assistida'], ['atendente_site', 'em_breve'], ['mensageiro', 'em_breve']]);
+    assert.deepEqual(r.corpo.agentes.map((a: any) => [a.modelo, a.estado]), [['negociador', 'ligado'], ['meu_agente', 'ativacao_assistida'], ['atendente_site', 'desligado'], ['mensageiro', 'em_breve']]);
     const neg = r.corpo.agentes[0];
     assert.deepEqual(neg.limite, { dia: 300, usados_hoje: 0, min: 1, max: 1000 });
     assert.deepEqual(neg.uso_mes, { tokens: 0, tokens_completo: true, custo_reais: null }, 'custo em reais é null, nunca zero');
@@ -159,7 +159,8 @@ test('GET /agentes: os quatro modelos e os estados; o Negociador segue config_ne
     assert.equal(neg.configurar, 'ajustes?aba=negociador');
     assert.deepEqual(neg.permissoes.map((p: any) => [p.acao, p.valor, p.editavel]), [['enviar_contraproposta', 'pergunta_antes', true], ['aceitar_acordo', 'Sempre você', false], ['abaixo_do_recuo', 'Nunca', false]]);
     assert.equal(neg.versao, 0);
-    for (const outro of r.corpo.agentes.slice(1)) {
+    // O Atendente do site (#294) tem limite e uso; os outros dois, não.
+    for (const outro of r.corpo.agentes.slice(1).filter((x: any) => x.modelo !== 'atendente_site')) {
       assert.equal(outro.limite, null, outro.modelo);
       assert.equal(outro.uso_mes, null, outro.modelo);
     }
@@ -226,7 +227,7 @@ test('PATCH /agentes/negociador: grava limite e permissões, confere a versão e
       assert.equal(r.corpo.codigo, 'CAMPO_INVALIDO');
     }
     // Só o Negociador aceita escrita nesta versão; fora do catálogo, também 404.
-    for (const m of ['mensageiro', 'meu_agente', 'atendente_site', 'outro']) {
+    for (const m of ['mensageiro', 'meu_agente', 'outro']) {
       r = await chamar('PATCH', `/agentes/${m}`, { versao: 0, ligado: true });
       assert.equal(r.status, 404, m);
     }
@@ -427,12 +428,18 @@ test('sigilo: GET /agentes e o histórico não trazem recuo, alvo nem BATNA', as
   });
 });
 
-test('manifesto: as três rotas são auxiliares de tela, nenhuma vira ferramenta MCP, e a versão subiu', () => {
+test('manifesto: as rotas de Agentes são auxiliares de tela, nenhuma vira ferramenta MCP, e a versão subiu', () => {
   const bloco = manifesto.rotas as Record<string, { rota: string; classe?: string }>;
   const minhas = Object.values(bloco).filter((d) => d.rota.split(' ')[1].startsWith('/agentes'));
-  assert.deepEqual(minhas.map((d) => d.rota).sort(), ['GET /agentes', 'GET /agentes/:modelo/historico', 'PATCH /agentes/:modelo']);
+  // As do Atendente do site (#294) entram no mesmo grupo.
+  assert.deepEqual(minhas.map((d) => d.rota).sort(), [
+    'GET /agentes', 'GET /agentes/:modelo/historico', 'GET /agentes/atendente_site/ajustes', 'GET /agentes/atendente_site/conversas/:conversa',
+    'PATCH /agentes/:modelo', 'POST /agentes/atendente_site/testar', 'PUT /agentes/atendente_site/ajustes',
+  ]);
   assert.ok(minhas.every((d) => d.classe === 'auxiliar_de_tela'));
-  assert.equal(manifesto.versao, '0.1.71');
+  // Subiu com a #296 (0.1.71) e continua subindo com os PRs de schema que vêm depois.
+  const [, menor, patch] = String(manifesto.versao).split('.').map(Number);
+  assert.ok(menor > 1 || patch >= 71, `versao ${manifesto.versao}`);
 });
 
 // ------------------------------------------------------------------------------------------------

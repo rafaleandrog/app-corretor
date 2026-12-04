@@ -27,14 +27,15 @@ export const ENDERECOS: Record<string, ChaveTela> = {
   '/agenda': 'hoje',
   // Apelido: o Assistente saiu do menu e abre na coluna de contexto (D-109); `/assistente` abre Hoje com ele aberto.
   '/assistente': 'hoje',
-  // Conversas (P02, D-116): a caixa de conversas, sem WhatsApp até o bloco 6.
+  // Conversas (P02, D-116): a caixa de conversas, sem WhatsApp até o bloco 6. Fora do menu (#287) e
+  // congelada atrás de `mostrar_recursos_congelados`; o endereço continua resolvendo (`destinoCongelado`).
   '/conversas': 'conversas',
   '/clientes': 'clientes',
   // Apelido: o Funil virou a visão Funil de Clientes (D-83).
   '/funil': 'clientes',
   '/clientes/importar': 'importar',
   '/imoveis': 'imoveis',
-  // Apelido: Empreendimentos virou a aba Empreendimentos de Imóveis (D-84).
+  // Apelido: Empreendimentos virou a aba Empreendimentos de Imóveis (D-84); congelada (#287).
   '/empreendimentos': 'imoveis',
   // Novo imóvel em 4 passos (P07, M3); `?item=<id>` retoma um rascunho e `?passo=` abre o passo.
   '/imoveis/novo': 'novo_imovel',
@@ -42,6 +43,7 @@ export const ENDERECOS: Record<string, ChaveTela> = {
   '/pagina': 'pagina',
   // Apelido: Minha página virou Página (spec 11.1, P09).
   '/minha-pagina': 'pagina',
+  // Números saiu do menu (#287), mas não é congelado: abre sempre, a um toque do Hoje.
   '/numeros': 'numeros',
   // Apelido: Desempenho virou Números (D-103).
   '/desempenho': 'numeros',
@@ -149,20 +151,49 @@ export function negociacoesCanonica(sub: string, busca = ''): string | null {
 }
 
 /**
- * Menu do corretor com os nomes do Padrão B (D-103), na ordem de 11.0.1: é o menu da moldura.
- * Espelha o `nav` do manifesto (D-114; testes/menu.test.ts confere que são os mesmos itens); o `nav` traz
- * a mais só Equipe da plataforma › Corretores, que não tem outro caminho.
+ * Menu do corretor com os nomes do Padrão B (D-103): os 6 itens do MVP v2 (#287, decisão do dono de
+ * 03/12/2026). Conversas virou a aba Conversa da ficha e Números fica a um toque do Hoje ("Ver relatório
+ * completo"); os dois endereços continuam abrindo (`ENDERECOS`). Espelha o `nav` do manifesto (D-114;
+ * testes/menu.test.ts confere que são os mesmos itens); o `nav` traz a mais só Equipe da plataforma ›
+ * Corretores, que não tem outro caminho. O `nav` é estático (sem condição por parâmetro): o item só volta
+ * por `versao` ou pelo nav condicional pedido ao shell.
  */
 export const MENU: { titulo: string; rota: string; icone: string }[] = [
   { titulo: 'Hoje', rota: '/', icone: 'fa-solid fa-house' },
-  { titulo: 'Conversas', rota: '/conversas', icone: 'fa-regular fa-comments' },
   { titulo: 'Clientes', rota: '/clientes', icone: 'fa-solid fa-address-book' },
   { titulo: 'Imóveis', rota: '/imoveis', icone: 'fa-solid fa-building' },
   { titulo: 'Estúdio', rota: '/estudio', icone: 'fa-solid fa-wand-magic-sparkles' },
   { titulo: 'Página', rota: '/pagina', icone: 'fa-solid fa-globe' },
-  { titulo: 'Números', rota: '/numeros', icone: 'fa-solid fa-chart-line' },
   { titulo: 'Ajustes', rota: '/ajustes', icone: 'fa-solid fa-sliders' },
 ];
+
+/** A conversa do cliente mora na aba Conversa da ficha (#286): o mesmo endereço da `main`. */
+export const enderecoDaConversaNaFicha = (contatoId: number) => `/clientes?item=${contatoId}&secao=conversa`;
+
+/**
+ * Destino de um endereço de recurso congelado (#287) com o interruptor desligado, ou `null` quando ele abre:
+ * - `/conversas` (com ou sem `?item=`): a tela não abre. Com `item` numérico, `conversa` diz qual conversa
+ *   procurar para levar à ficha do cliente (aba Conversa); sem, vai à lista de Clientes.
+ * - `/empreendimentos`, `/empreendimentos/:id` e `/imoveis?aba=empreendimentos`: a carteira de Imóveis, com
+ *   o aviso de congelado. Os demais filtros de Imóveis saem com a aba (eram dela).
+ */
+export function destinoCongelado(
+  sub: string,
+  busca: string,
+  recursos: { conversas: boolean; empreendimentos: boolean },
+): { para: string; conversa?: number; aviso?: 'empreendimentos' } | null {
+  const s = normalizar(sub);
+  const q = new URLSearchParams(busca);
+  if (!recursos.conversas && s === '/conversas') {
+    const item = q.get('item') ?? '';
+    return /^\d+$/.test(item) && Number(item) > 0 ? { para: '/clientes', conversa: Number(item) } : { para: '/clientes' };
+  }
+  if (!recursos.empreendimentos) {
+    const daAba = s === '/imoveis' && q.get('aba') === 'empreendimentos';
+    if (s === '/empreendimentos' || /^\/empreendimentos\/\d+$/.test(s) || daAba) return { para: '/imoveis', aviso: 'empreendimentos' };
+  }
+  return null;
+}
 
 /**
  * Menu do negociador humano (papel `negociador`, D7, spec 5.1 e 11.6; D-125): só as negociações

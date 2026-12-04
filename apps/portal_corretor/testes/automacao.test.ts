@@ -347,3 +347,112 @@ test('Hoje: a tarefa automática vencida entra na fila com o selo da regra e sai
     assert.ok(!((await chamar('GET', '/inicio')).corpo.fila as any[]).some((i) => i.tipo === 'automacao'), 'feita, sai da fila');
   });
 });
+
+// ---------- #319: validade no passado e o marcador de publicação do aviso ----------
+
+test('registro de proposta (#319): validade no passado responde 422 e nada é gravado; futura, 201', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const bus = barramento();
+  const d = banco.dados(100);
+  const contato = await d.criar('contatos', { nome: 'Ana', papeis: 'comprador', responsavel_id: 1 });
+  const imovel = await d.criar('imoveis', { codigo: 'AP-1', titulo: 'Apto' });
+  const neg = await d.criar('negociacoes', { codigo: 'N-1', imovel_id: imovel.id, contato_id: contato.id, estado: 'ativa' });
+  await comServidor(rotas, { ...A, extras: { eventos: bus } }, banco, {}, async (chamar) => {
+    for (const passada of ['2020-01-01T12:00:00Z', new Date(Date.now() - 60_000).toISOString()]) {
+      const r = await chamar('POST', `/negociacoes/${neg.id}/propostas`, { direcao: 'comprador', valor_c: 100_000_00, validade_ate: passada });
+      assert.equal(r.status, 422, passada);
+      assert.equal(r.corpo.codigo, 'DADOS_INVALIDOS');
+      assert.match(r.corpo.detalhes.join(' '), /validade_ate: a validade já passou/);
+    }
+    assert.equal(banco.linhas('propostas').length, 0, 'nenhuma proposta vencida gravada');
+    const ok = await chamar('POST', `/negociacoes/${neg.id}/propostas`, { direcao: 'comprador', valor_c: 100_000_00, validade_ate: new Date(Date.now() + DIA).toISOString() });
+    assert.equal(ok.status, 201, JSON.stringify(ok.corpo));
+    const sem = await chamar('POST', `/negociacoes/${neg.id}/propostas`, { direcao: 'comprador', valor_c: 101_000_00 });
+    assert.equal(sem.status, 201, 'sem validade continua valendo');
+  });
+});
+
+test('proposta que vence (#319): o aviso publicado grava o marcador e não sai de novo; a publicação que falhou fica sem marcador e a rotina tenta de novo', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const emitidos: { tipo: string; payload: any }[] = [];
+  let recusar = true;
+  const eventos = { publicar: async (tipo: string, payload: any) => {
+    if (recusar) throw new Error('barramento fora do ar');
+    emitidos.push({ tipo, payload });
+    return { ok: true };
+  } };
+  const ctx = { ...banco.ctxSistema([{ id: 100, nome: 'A' }]), eventos };
+  const { contato, negocio } = await contatoComNegocio(banco, 100, 'Roberto Lima', atras(0), '61900000001');
+  const d = banco.dados(100);
+  const imovel = await d.criar('imoveis', { codigo: 'AP-1', titulo: 'Apto' });
+  const neg = await d.criar('negociacoes', { codigo: 'N-1', negocio_id: negocio.id, imovel_id: imovel.id, contato_id: contato.id, estado: 'ativa' });
+  const p = await d.criar('propostas', { negociacao_id: neg.id, rodada: 1, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 100_000_00, estado: 'registrada', validade_ate: new Date(Date.now() + 20 * 3600e3).toISOString() });
+  const marcador = () => banco.linhas('propostas').find((x) => x.id === p.id)!.aviso_vencimento_em ?? null;
+
+  // 1) A publicação falha: a tarefa nasce, o marcador fica vazio e a falha aparece no resultado.
+  const r1 = await rotinas.regras_diarias(ctx);
+  assert.equal(r1.ok, false);
+  assert.match((r1 as { erro?: string }).erro ?? '', /evento proposta_vencendo recusado \(proposta \d+\)/);
+  assert.equal(tarefas(banco, 100, 'proposta_vencendo').length, 1);
+  assert.equal(marcador(), null, 'aviso não publicado: sem marcador');
+  assert.equal(emitidos.length, 0);
+
+  // 2) A execução seguinte tenta de novo: o aviso sai, o marcador grava, a tarefa não se repete.
+  recusar = false;
+  const r2 = await rotinas.regras_diarias(ctx);
+  assert.equal(r2.ok, true, JSON.stringify(r2));
+  assert.equal(r2.resultado.avisos, 1);
+  assert.equal(r2.resultado.criadas, 0);
+  assert.deepEqual(emitidos.map((e) => [e.tipo, e.payload.proposta_id]), [['proposta_vencendo', p.id]]);
+  assert.ok(marcador(), 'publicado: marcador gravado');
+  assert.equal(tarefas(banco, 100, 'proposta_vencendo').length, 1);
+
+  // 3) Com o marcador, o aviso não sai de novo.
+  const r3 = await rotinas.regras_diarias(ctx);
+  assert.equal(r3.ok, true);
+  assert.equal(r3.resultado.avisos, 0);
+  assert.equal(emitidos.length, 1, 'um aviso só');
+  // Sem dado pessoal nem mandato no aviso: só ids e a data.
+  assert.deepEqual(Object.keys(emitidos[0].payload).sort(), ['negociacao_id', 'proposta_id', 'quando']);
+});
+
+test('proposta que vence (B1): validade 23:59:59 de São Paulo (dia seguinte em UTC) leva `quando` no dia de São Paulo, o mesmo do título da tarefa', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const emitidos: { tipo: string; payload: any }[] = [];
+  const eventos = { publicar: async (tipo: string, payload: any) => { emitidos.push({ tipo, payload }); return { ok: true }; } };
+  const ctx = { ...banco.ctxSistema([{ id: 100, nome: 'A' }]), eventos };
+  const { contato, negocio } = await contatoComNegocio(banco, 100, 'Roberto Lima', atras(0), '61900000001');
+  const d = banco.dados(100);
+  const imovel = await d.criar('imoveis', { codigo: 'AP-1', titulo: 'Apto' });
+  const neg = await d.criar('negociacoes', { codigo: 'N-1', negocio_id: negocio.id, imovel_id: imovel.id, contato_id: contato.id, estado: 'ativa' });
+  // Próximo 02:59:59Z (= 23:59:59 em São Paulo do dia anterior): cai sempre dentro da janela de 1 dia da regra.
+  const agora = Date.now();
+  let instante = Date.UTC(new Date(agora).getUTCFullYear(), new Date(agora).getUTCMonth(), new Date(agora).getUTCDate(), 2, 59, 59);
+  if (instante <= agora + 60e3) instante += 24 * 3600e3;
+  const validade = new Date(instante).toISOString();
+  const diaSp = new Date(instante).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+  assert.notEqual(diaSp, validade.slice(0, 10), 'o cenário exige dia UTC diferente do dia em São Paulo');
+  await d.criar('propostas', { negociacao_id: neg.id, rodada: 1, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 100_000_00, estado: 'registrada', validade_ate: validade });
+
+  const r = await rotinas.regras_diarias(ctx);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(emitidos.length, 1);
+  assert.equal(emitidos[0].payload.quando, diaSp);
+  const [ano, mes, dia] = diaSp.split('-');
+  assert.match(String(tarefas(banco, 100, 'proposta_vencendo')[0].titulo), new RegExp(`vence ${dia}/${mes}$`));
+  assert.ok(ano);
+});
+
+test('Visita marcada desligada (#319): as horas não se ajustam (422) e nada muda; ligada, ajustam', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const off = await chamar('PUT', '/automacoes/visita_lembrete', { ativa: false });
+    assert.equal(off.corpo.ativa, false);
+    const r = await chamar('PUT', '/automacoes/visita_lembrete', { dias: 12 });
+    assert.equal(r.status, 422);
+    assert.match(r.corpo.detalhes.join(' '), /Ligue a regra Visita marcada/);
+    assert.equal(banco.linhas('configuracoes_conta').find((c) => c.conta_id === 100)!.lembrete_visita_horas, 0, 'continua desligada');
+    const on = await chamar('PUT', '/automacoes/visita_lembrete', { ativa: true, dias: 12 });
+    assert.deepEqual([on.status, on.corpo.ativa, on.corpo.dias], [200, true, 12]);
+  });
+});

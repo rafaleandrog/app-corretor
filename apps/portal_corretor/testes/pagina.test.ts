@@ -219,7 +219,7 @@ test('formulário: valida, barra robô e excesso, e publica o lead só na conta 
   assert.equal(ok.publicados.length, 1);
   assert.equal(ok.publicados[0].tipo, 'lead_recebido');
   assert.deepEqual(ok.publicados[0].opcoes, { conta_id: 100 });
-  assert.deepEqual(Object.keys(ok.publicados[0].payload).sort(), ['email', 'imovel_codigo', 'ip_hash', 'mensagem', 'nome', 'origem', 'responsavel_id', 'telefone']);
+  assert.deepEqual(Object.keys(ok.publicados[0].payload).sort(), ['conversa', 'email', 'imovel_codigo', 'ip_hash', 'mensagem', 'nome', 'origem', 'responsavel_id', 'telefone']);
   assert.equal(ok.publicados[0].payload.ip_hash, null, 'sem o segredo configurado, a origem não é gravada (o formulário segue)');
   assert.equal(ok.publicados[0].payload.origem, 'ficha_imovel');
   // Conta no corpo não vale nada: a conta é sempre a do ingresso.
@@ -403,12 +403,13 @@ test('prévia da Página (P09): o que o visitante veria, sem endereço de entrad
     assert.equal(antes.corpo.imoveis[0].capa, '/arquivo/501');
     assert.equal(antes.corpo.pagina.url_formulario, null, 'na prévia o formulário não envia');
     assert.equal('url_clique' in antes.corpo.pagina, false);
+    assert.equal('url_sinal' in antes.corpo.pagina, false, 'na prévia nada conta (#292)');
     assert.equal('foto' in antes.corpo.pagina, false, 'id de arquivo não sai, só URL');
     assert.ok(antes.corpo.pagina.blocos.every((b: any) => b.ativo), 'só os blocos que aparecem');
     const texto = JSON.stringify(antes.corpo);
     for (const proibido of ['Lúcia', '61911110002', 'SQSW 300', 'Rascunho secreto', 'comissao', 'proprietario']) assert.ok(!texto.includes(proibido), `prévia sem ${proibido}`);
     // Os contatos da página (30 dias) contam só os que vieram pelo canal da página.
-    assert.deepEqual((await chamar('GET', '/pagina')).corpo.numeros, { contatos_30d: 0, visitas_30d: null });
+    assert.deepEqual((await chamar('GET', '/pagina')).corpo.numeros, { contatos_30d: 0, visitas_30d: null, cliques_whatsapp_30d: null, medindo_desde: null }, 'sem publicar, a medição não está ligada');
     await chamar('POST', '/contatos', { nome: 'Veio da Página', telefone: '61922223333', origem_canal: 'pagina' });
     await chamar('POST', '/contatos', { nome: 'Veio do Portal', telefone: '61922224444', origem_canal: 'portal' });
     assert.equal((await chamar('GET', '/pagina')).corpo.numeros.contatos_30d, 1);
@@ -422,7 +423,8 @@ test('prévia da Página (P09): o que o visitante veria, sem endereço de entrad
   await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
     const p = (await chamar('GET', '/vitrine/pagina?c=ana-corretora')).corpo;
     assert.deepEqual(publica.imoveis, p.imoveis, 'mesmos cartões da página pública');
-    const { url_formulario: _a, url_clique: _c, ...semUrlPublica } = p.pagina;
+    const { url_formulario: _a, url_clique: _c, url_sinal: _s, ...semUrlPublica } = p.pagina;
+    assert.ok(p.pagina.url_sinal, 'o visitante tem o endereço da medição (#292)');
     const { url_formulario: _b, ...semUrlPrevia } = publica.pagina;
     assert.deepEqual(semUrlPrevia, semUrlPublica, 'mesma página, menos os endereços de entrada');
     assert.ok(p.pagina.url_formulario, 'o visitante continua com o formulário');
@@ -628,11 +630,12 @@ test('#290: os quatro temas, o tema gravado quando não vem, whatsapp_fixo e o a
   assert.equal(contato({ whatsapp_fixo: false })!.whatsapp_fixo, false);
   assert.equal(blocosPadrao().find((b) => b.tipo === 'contato')!.whatsapp_fixo, true);
   assert.equal(ROTULO_BLOCO.contato, 'Cartão do corretor');
-  assert.equal(VERSAO_AVISO_PRIVACIDADE, 'privacidade-v1');
+  assert.equal(VERSAO_AVISO_PRIVACIDADE, 'privacidade-v2');
   const aviso = avisoPrivacidade('Rafael Gualberto');
   assert.ok(!aviso.includes('{nome}'));
   assert.equal(aviso.split('Rafael Gualberto').length - 1, 2, 'o nome entra nos dois lugares');
   assert.match(AVISO_PRIVACIDADE, /não usa cookies de publicidade/);
+  assert.match(AVISO_PRIVACIDADE, /Contamos visitas e cliques de forma anônima, sem guardar seu endereço IP\.$/, '#292: a medição no aviso');
   assert.doesNotMatch(aviso, /CRECI/, 'o aviso não cita CRECI (D-93)');
 });
 
@@ -668,7 +671,7 @@ test('#290: PUT /pagina grava o tema; GET devolve tema e temas; a vitrine no ar 
   assert.equal(dados.tema_visual, 'moderno');
   assert.deepEqual(Object.keys(dados).sort(), antes, 'a vitrine não ganha outro campo além do tema');
   assert.ok(antes.includes('tema_visual'));
-  assert.deepEqual(antes.filter((k) => k !== 'tema_visual'), ['blocos', 'cor', 'creci', 'endereco', 'foto', 'nome', 'telefone', 'url_clique', 'url_formulario']);
+  assert.deepEqual(antes.filter((k) => k !== 'tema_visual'), ['atendente', 'atendente_uso', 'blocos', 'cor', 'creci', 'endereco', 'foto', 'nome', 'telefone', 'url_clique', 'url_formulario', 'url_sinal']);
   await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
     assert.equal((await chamar('GET', '/vitrine/pagina?c=tema-corretor')).corpo.pagina.tema_visual, 'moderno');
   });

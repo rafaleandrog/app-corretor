@@ -9,6 +9,7 @@ import { comissaoValorC, limiteParado, temperaturaVisivel } from '../comum/crm';
 import { etapasPorId, funilPrecisaPreparo, playbookDaConta, prepararFunil, proximaAbordagem, reclassificar } from './inteligencia';
 import { negociosParaNumeros, numerosDaSemana, resultadosDoHoje } from './numeros';
 import { contaDoRequest, paginaDaConta } from './vitrine';
+import { numerosPagina } from './pagina';
 import { dicaDoAssistente, primeirosPassos } from '../comum/hoje';
 import { validarAcao } from '../comum/assistente';
 import { encerrada } from './negociacao';
@@ -505,7 +506,15 @@ async function estadoDaConta(req: Request) {
       pagina: !!pagina?.publicada_em,
     }),
     sem_creci: !eu?.creci && !perfil?.creci_juridico,
+    pagina,
   };
+}
+
+/** A Página nos últimos 30 dias (#292), para o Hoje; `null` com a página fora do ar. */
+async function paginaNoHoje(req: Request, pagina: Linha | null) {
+  if (!pagina?.publicada_em) return null;
+  const n = await numerosPagina(req.dados!, contaDoRequest(req), pagina);
+  return { visitas: n.visitas_30d, cliques_whatsapp: n.cliques_whatsapp_30d, contatos: n.contatos_30d };
 }
 
 funilRotas.get(
@@ -524,9 +533,11 @@ funilRotas.get(
     negocios.catch(() => null);
     // O exemplo do vazio (#283) é só de conta sem nenhum registro do tipo: `tem_cliente` (contato) para a fila e
     // `tem_atividade` (qualquer status) para a agenda; removidos (soft delete) não contam.
-    const [semana, resultados, totalContatos, totalAtividades] = await Promise.all([
+    // Os números da Página também são complementares (#292).
+    const [semana, resultados, pagina_30d, totalContatos, totalAtividades] = await Promise.all([
       numerosDaSemana(dados, negocios).catch(() => null),
       resultadosDoHoje(dados, dias, new Date(), negocios).catch(() => null),
+      paginaNoHoje(req, conta.pagina).catch(() => null),
       dados.listar('contatos', { por_pagina: 1 }).then((r) => r.total),
       dados.listar('atividades', { por_pagina: 1 }).then((r) => r.total),
     ]);
@@ -543,6 +554,7 @@ funilRotas.get(
       sem_creci: conta.sem_creci,
       // Obsoleto desde #285 (a tela usa `resultados`): fica para a ferramenta `inicio_ler` e quem já o lê.
       semana,
+      pagina_30d,
       resultados,
       demo_disponivel,
       tem_cliente,

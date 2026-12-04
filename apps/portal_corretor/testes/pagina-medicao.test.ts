@@ -1,0 +1,189 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { rotas, rotasPublicas, webhooks, reagir } from '../backend/rotas';
+import { ehRobo, limparLimites } from '../backend/publico';
+import { BancoFalso, comServidor, type Ator } from './apoio';
+
+// Medição da Página (#292, spike S2): o wh `sinal_pagina` (visita e toque no WhatsApp, só o tipo), o
+// evento segregado `pagina_sinal`, o listener que grava uma linha por evento em `sinais_pagina` e os
+// números de 30 dias na Página e no Hoje. Nada do visitante é gravado, e uma conta não lê a outra.
+
+const UNICOS = { paginas_corretor: ['chave'], vitrine_publica: ['tipo+chave'], origens: ['canal+campanha'], contatos: ['telefone'], sinais_pagina: ['evento_id'] };
+const A: Ator = { usuario: 1, conta: 100, papeis: ['corretor'] };
+const B: Ator = { usuario: 2, conta: 200, papeis: ['corretor'] };
+const VISITANTE: Ator = { usuario: 0, conta: null, papeis: [] };
+const NAVEGADOR = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
+
+let ingressos = 0;
+const gerados: { webhook: string; conta: number }[] = [];
+const revogados: { webhook: string; id: number }[] = [];
+const shell = {
+  gerarIngressoWh: async ({ webhook, contexto }: { webhook: string; contexto: { conta_id: number } }) => {
+    ingressos++;
+    gerados.push({ webhook, conta: contexto.conta_id });
+    return { url: `https://corretor.exemplo/api/wh/portal_corretor/wh_${webhook}_${contexto.conta_id}_${ingressos}`, ingresso_id: ingressos, token: 'wh_x', expira_em: null };
+  },
+  revogarIngressoWh: async ({ webhook, ingresso_id }: { webhook: string; ingresso_id: number }) => {
+    revogados.push({ webhook, id: ingresso_id });
+    return { revogado: true };
+  },
+};
+
+function sinal(conta: number | null, corpo: unknown, opcoes: { ip?: string; ua?: string | null } = {}) {
+  const publicados: { tipo: string; payload: any; opcoes: any }[] = [];
+  const r: { status: number; corpo: any; res: any } = { status: 200, corpo: null, res: null };
+  r.res = { status: (s: number) => ((r.status = s), r.res), json: (c: unknown) => ((r.corpo = c), r.res) };
+  const ip = opcoes.ip ?? '10.1.0.1';
+  const req: any = {
+    body: corpo,
+    headers: opcoes.ua === null ? {} : { 'user-agent': opcoes.ua ?? NAVEGADOR },
+    ip,
+    wh: { webhook: 'sinal_pagina', modo: 'recorrente', ingresso_id: 1, contexto: conta ? { conta_id: conta } : null, contador_usos: 0, criado_por: 1 },
+    eventos: { publicar: async (tipo: string, payload: any, o: any) => publicados.push({ tipo, payload, opcoes: o }) },
+  };
+  return Promise.resolve(webhooks.sinal_pagina(req, r.res)).then(() => ({ ...r, publicados }));
+}
+
+async function publicar(ator: Ator, banco: BancoFalso, endereco: string) {
+  await comServidor(rotas, ator, banco, shell, async (chamar) => {
+    const inicial = (await chamar('GET', '/pagina')).corpo;
+    assert.equal((await chamar('PUT', '/pagina', { ...inicial.pagina, endereco, nome_exibicao: endereco })).status, 200);
+    assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
+  });
+}
+
+test('#292 sinal_pagina: visita e WhatsApp viram evento na conta do ingresso; tipo, robô, excesso e ingresso sem conta', async () => {
+  limparLimites();
+  const v = await sinal(100, { tipo: 'visita' });
+  assert.equal(v.status, 200);
+  assert.deepEqual(v.corpo, { ok: true });
+  assert.deepEqual(v.publicados, [{ tipo: 'pagina_sinal', payload: { tipo: 'visita' }, opcoes: { conta_id: 100 } }], 'só o tipo, na conta do ingresso');
+  assert.deepEqual((await sinal(100, { tipo: 'whatsapp' })).publicados.map((p) => p.payload), [{ tipo: 'whatsapp' }]);
+  const ruim = await sinal(100, { tipo: 'x' });
+  assert.equal(ruim.status, 422);
+  assert.equal(ruim.corpo.codigo, 'DADOS_INVALIDOS');
+  assert.equal(ruim.publicados.length, 0);
+  assert.equal((await sinal(100, {})).status, 422);
+  // Robô e prévia de link: 200 sem evento (sem pista a quem abusa).
+  for (const ua of ['facebookexternalhit/1.1', 'WhatsApp/2.23.20.0', 'Googlebot/2.1', 'Mozilla/5.0 HeadlessChrome/120', 'curl/8.4.0', null, '']) {
+    const r = await sinal(100, { tipo: 'visita' }, { ua, ip: '10.1.0.9' });
+    assert.equal(r.status, 200, String(ua));
+    assert.equal(r.publicados.length, 0, `robô não conta: ${String(ua)}`);
+  }
+  assert.equal(ehRobo(NAVEGADOR), false);
+  // 20 por minuto por origem: o 21º responde 200 sem evento; outra origem continua contando.
+  limparLimites();
+  let contados = 0;
+  for (let i = 0; i < 21; i++) contados += (await sinal(100, { tipo: 'visita' }, { ip: '10.2.0.1' })).publicados.length;
+  assert.equal(contados, 20);
+  const vigesimoSegundo = await sinal(100, { tipo: 'visita' }, { ip: '10.2.0.1' });
+  assert.deepEqual([vigesimoSegundo.status, vigesimoSegundo.publicados.length], [200, 0]);
+  assert.equal((await sinal(100, { tipo: 'visita' }, { ip: '10.2.0.2' })).publicados.length, 1);
+  // Ingresso sem conta: 404, como os outros endereços da página.
+  const semConta = await sinal(null, { tipo: 'visita' });
+  assert.equal(semConta.status, 404);
+  assert.equal(semConta.publicados.length, 0);
+  // Byte nulo: a trava de sempre.
+  assert.equal((await sinal(100, { tipo: 'visita\u0000' })).status, 422);
+});
+
+test('#292 listener: uma linha por evento, sem repetir na reentrega e sem conta não grava', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]);
+  const evento = { id: 501, payload: { tipo: 'visita' }, conta_id: 100, criado_em: new Date('2026-12-01T13:00:00Z') };
+  await reagir.pagina_sinal(evento, ctx);
+  await reagir.pagina_sinal(evento, ctx);
+  const linhas = banco.linhas('sinais_pagina');
+  assert.equal(linhas.length, 1, 'a reentrega do mesmo evento não conta de novo');
+  assert.deepEqual([linhas[0].conta_id, linhas[0].tipo, linhas[0].evento_id], [100, 'visita', 501]);
+  assert.equal(new Date(linhas[0].ocorrido_em).toISOString(), '2026-12-01T13:00:00.000Z', 'a hora é a do evento');
+  assert.deepEqual(Object.keys(linhas[0]).filter((k) => !['id', 'conta_id', 'criado_em', 'atualizado_em'].includes(k)).sort(), ['evento_id', 'ocorrido_em', 'tipo'], 'nada do visitante');
+  await reagir.pagina_sinal({ id: 502, payload: { tipo: 'visita' }, conta_id: null }, ctx);
+  await reagir.pagina_sinal({ payload: { tipo: 'visita' }, conta_id: 100 }, ctx);
+  await reagir.pagina_sinal({ id: 503, payload: { tipo: 'outro' }, conta_id: 100 }, ctx);
+  assert.equal(banco.linhas('sinais_pagina').length, 1, 'sem conta, sem id ou com tipo estranho: nada');
+});
+
+test('#292 publicar gera o ingresso uma vez; atualizar liga a página antiga; despublicar revoga; a vitrine leva url_sinal', async () => {
+  const banco = new BancoFalso(UNICOS);
+  gerados.length = 0;
+  revogados.length = 0;
+  await publicar(A, banco, 'ana-medida');
+  const pagina = () => banco.linhas('paginas_corretor').find((l) => l.conta_id === 100)!;
+  assert.equal(gerados.filter((g) => g.webhook === 'sinal_pagina').length, 1);
+  assert.deepEqual(gerados.find((g) => g.webhook === 'sinal_pagina'), { webhook: 'sinal_pagina', conta: 100 }, 'o ingresso leva a conta');
+  assert.match(pagina().url_sinal, /wh_sinal_pagina_100_/);
+  await comServidor(rotas, A, banco, shell, async (chamar) => {
+    assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
+    assert.equal((await chamar('POST', '/pagina/atualizar')).status, 200);
+  });
+  assert.equal(gerados.filter((g) => g.webhook === 'sinal_pagina').length, 1, 'republicar e atualizar reaproveitam');
+  await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', '/vitrine/pagina?c=ana-medida')).corpo.pagina.url_sinal, pagina().url_sinal);
+  });
+  // Página no ar antes da medição (sem url_sinal): "Atualizar agora" liga.
+  const id = pagina().ingresso_sinal_id;
+  Object.assign(pagina(), { url_sinal: null, ingresso_sinal_id: null });
+  await comServidor(rotas, A, banco, shell, async (chamar) => {
+    assert.equal((await chamar('GET', '/pagina')).corpo.numeros.visitas_30d, null, 'página antiga: medição desligada');
+    assert.equal((await chamar('POST', '/pagina/atualizar')).status, 200);
+    assert.equal(typeof (await chamar('GET', '/pagina')).corpo.numeros.visitas_30d, 'number', 'ligada depois de Atualizar agora');
+  });
+  assert.equal(gerados.filter((g) => g.webhook === 'sinal_pagina').length, 2);
+  await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
+    assert.ok((await chamar('GET', '/vitrine/pagina?c=ana-medida')).corpo.pagina.url_sinal, 'a vitrine já leva o endereço novo');
+  });
+  const novo = pagina().ingresso_sinal_id;
+  assert.notEqual(novo, id);
+  await comServidor(rotas, A, banco, shell, async (chamar) => {
+    assert.equal((await chamar('POST', '/pagina/despublicar')).status, 200);
+  });
+  assert.ok(revogados.some((r) => r.webhook === 'sinal_pagina' && r.id === novo), 'despublicar revoga o ingresso da medição');
+  assert.deepEqual([pagina().url_sinal, pagina().ingresso_sinal_id], [null, null]);
+});
+
+test('#292 números de 30 dias na Página e no Hoje; zero é zero; conta A × conta B', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const dias = (n: number) => new Date(Date.now() - n * 86400e3).toISOString();
+  // Sem página publicada: medição desligada na Página e nada no Hoje.
+  await comServidor(rotas, A, banco, shell, async (chamar) => {
+    assert.deepEqual((await chamar('GET', '/pagina')).corpo.numeros, { visitas_30d: null, cliques_whatsapp_30d: null, contatos_30d: 0, medindo_desde: null });
+    assert.equal((await chamar('GET', '/inicio')).corpo.pagina_30d, null);
+  });
+  await publicar(A, banco, 'ana-numeros');
+  await comServidor(rotas, A, banco, shell, async (chamar) => {
+    assert.deepEqual((await chamar('GET', '/pagina')).corpo.numeros, { visitas_30d: 0, cliques_whatsapp_30d: 0, contatos_30d: 0, medindo_desde: null }, 'ligada e sem sinal: zero');
+    assert.deepEqual((await chamar('GET', '/inicio')).corpo.pagina_30d, { visitas: 0, cliques_whatsapp: 0, contatos: 0 });
+  });
+  // A semente: 3 visitas e 1 clique nos últimos 30 dias, e 2 visitas com 31 dias. B tem os dele.
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]);
+  let ev = 1000;
+  const grava = (conta: number, tipo: string, quando: string) => reagir.pagina_sinal({ id: ++ev, payload: { tipo }, conta_id: conta, criado_em: quando }, ctx);
+  for (const d of [1, 5, 29]) await grava(100, 'visita', dias(d));
+  await grava(100, 'whatsapp', dias(2));
+  await grava(100, 'visita', dias(31));
+  await grava(100, 'visita', dias(31));
+  for (let i = 0; i < 7; i++) await grava(200, 'visita', dias(1));
+  await grava(200, 'whatsapp', dias(1));
+  await publicar(B, banco, 'bruno-numeros');
+  await comServidor(rotas, A, banco, shell, async (chamar) => {
+    await chamar('POST', '/contatos', { nome: 'Veio da Página', telefone: '61922223333', origem_canal: 'pagina' });
+    const n = (await chamar('GET', '/pagina')).corpo.numeros;
+    assert.deepEqual([n.visitas_30d, n.cliques_whatsapp_30d, n.contatos_30d], [3, 1, 1]);
+    assert.ok(n.medindo_desde < dias(30) && n.medindo_desde > dias(32), `medindo desde o primeiro sinal (${n.medindo_desde})`);
+    assert.deepEqual((await chamar('GET', '/inicio')).corpo.pagina_30d, { visitas: 3, cliques_whatsapp: 1, contatos: 1 }, 'o Hoje lê os mesmos números');
+  });
+  await comServidor(rotas, B, banco, shell, async (chamar) => {
+    const n = (await chamar('GET', '/pagina')).corpo.numeros;
+    assert.deepEqual([n.visitas_30d, n.cliques_whatsapp_30d, n.contatos_30d], [7, 1, 0], 'B não vê os sinais de A');
+    assert.deepEqual((await chamar('GET', '/inicio')).corpo.pagina_30d, { visitas: 7, cliques_whatsapp: 1, contatos: 0 });
+  });
+  // A tabela é segregada: lida pelo `req.dados` de B, nenhuma linha de A aparece.
+  const deB = (await banco.dados(200).listar('sinais_pagina', { por_pagina: 100 })).dados;
+  assert.equal(deB.length, 8);
+  assert.ok(deB.every((l: any) => l.conta_id === 200));
+  // Cliente e operação não leem os números.
+  await comServidor(rotas, { usuario: 9, conta: 100, papeis: ['cliente'] }, banco, shell, async (chamar) => {
+    assert.equal((await chamar('GET', '/pagina')).status, 403);
+  });
+});

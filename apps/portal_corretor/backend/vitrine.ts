@@ -4,6 +4,7 @@ import type { HelperDados } from '@urbiverso/sdk';
 import { autorizacaoVigente, listaDeCaracteristicas, SITUACOES_ANUNCIADAS, type Autorizacao } from '../comum/imoveis';
 import { imovelPublico, temaValido, type Bloco } from '../comum/pagina';
 import { primeiro } from './acesso';
+import { atendenteNaVitrine } from './atendente-dados';
 import { aplicarMarcaNaVitrine, atualizarSelecoesDoImovel, marcaPublica } from './portal';
 
 // Vitrine pública (D-55): a única tabela fora da segregação. Guarda só o que o corretor publicou e
@@ -107,14 +108,18 @@ export async function tentarSincronizar(req: Request, imovelId: number): Promise
   }
 }
 
-/** Dados públicos da página: só o que o corretor escreveu e o contato profissional dele. */
-export async function conteudoPagina(req: Request, pagina: Linha) {
+/**
+ * Dados públicos da página: só o que o corretor escreveu e o contato profissional dele. Na prévia
+ * (`previa`), o Atendente vai sem endereço de entrada.
+ */
+export async function conteudoPagina(req: Request, pagina: Linha, opcoes: { previa?: boolean } = {}) {
   const dados = req.dados!;
   const contaId = contaDoRequest(req);
-  const [eu, conta, marca] = await Promise.all([
+  const [eu, conta, marca, atendente] = await Promise.all([
     primeiro(dados, 'perfis_corretor', { usuario_id: req.contexto!.usuario.id, conta_id: contaId }),
     primeiro(dados, 'perfil_conta', { chave: 'conta', conta_id: contaId }),
     marcaPublica(dados, contaId),
+    atendenteNaVitrine(dados, contaId, opcoes),
   ]);
   return {
     endereco: pagina.endereco,
@@ -132,6 +137,13 @@ export async function conteudoPagina(req: Request, pagina: Linha) {
     // Lida pelos links rastreados na hora do clique: republicar a página troca o endereço de entrada
     // e os links enviados antes passam a contar no novo.
     url_clique: pagina.url_clique ?? null,
+    // Medição (#292): a página pública manda aqui a visita e o toque no WhatsApp, só com o tipo.
+    url_sinal: pagina.url_sinal ?? null,
+    // Atendente do site (#294): saudação, endereço de entrada, as perguntas e respostas do corretor e o
+    // limite do dia, só com ele ligado (`null` desligado); `atendente_uso` é o uso de hoje, que o
+    // listener também atualiza a cada resposta e o handler lê para o teto.
+    atendente: atendente.atendente,
+    atendente_uso: atendente.atendente_uso,
   };
 }
 
