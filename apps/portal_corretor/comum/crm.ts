@@ -1,5 +1,6 @@
 // Regras puras do CRM (bloco 2): contato, negócio, atividade e etapas do funil. Sem I/O.
 import { emailValido, normalizarTelefone, telefoneValido, type Resultado } from './conta';
+import { MARCOS } from './funil';
 
 export const PAPEIS = ['comprador', 'proprietario', 'investidor', 'parceiro', 'fornecedor'] as const;
 export const CANAIS = [
@@ -75,15 +76,46 @@ export interface Etapa {
   ordem: number;
   tipo: 'aberta' | 'ganha' | 'perdida';
   probabilidade: number;
+  /**
+   * "Conta como" (#281): o marco que liga a etapa às taxas, ao playbook e ao estado do lead. No PUT,
+   * ausente mantém o da etapa (a nova de compra ganha `MARCO_ETAPA_NOVA`); `null` ou vazio grava `null`
+   * (backend/crm.ts). Gravar `null` só deixa a etapa sem marco próprio: as leituras (`etapasPorId`, `estadoDaEtapa`,
+   * `marcoDe`) completam com `MARCO_PADRAO[nome]`, então etapa com nome da semente ("Novo", "Visita", "Proposta"...)
+   * continua contando pelo nome; só a de nome livre fica de fora das taxas. O playbook escolhe a linha pela etapa e pela temperatura, não pelo marco.
+   */
+  marco?: string | null;
 }
 
-// Semente das etapas por pipeline (spec 6.2).
+/** Limite de etapas em andamento do funil de compra (#281): mais que isso esconde o que importa. */
+export const ABERTAS_MIN = 3;
+export const ABERTAS_MAX = 5;
+export const MENSAGEM_LIMITE_ABERTAS = 'Use de 3 a 5 etapas abertas. Mais que isso esconde o que importa.';
+/** Funil em que o limite vale; venda e captação fica como está (fora da #281). */
+export const PIPELINE_COM_LIMITE: Pipeline = 'compra';
+/** Marco da etapa em andamento criada sem "Conta como" no funil de compra: entra em taxa e playbook. */
+export const MARCO_ETAPA_NOVA = 'atendimento';
+
+/**
+ * Limite de 3 a 5 etapas em andamento no funil de compra (#281). Conta que já passa de 5 (semeada
+ * antes do funil enxuto) salva enquanto não aumentar: nada muda sozinho, reduz quando quiser.
+ * Devolve a mensagem de erro, ou `null` quando está dentro.
+ */
+export function conferirLimiteAbertas(pipeline: Pipeline, abertasNovas: number, abertasAtuais: number): string | null {
+  if (pipeline !== PIPELINE_COM_LIMITE) return null;
+  if (abertasNovas < ABERTAS_MIN) return MENSAGEM_LIMITE_ABERTAS;
+  if (abertasNovas <= ABERTAS_MAX) return null;
+  if (abertasAtuais > ABERTAS_MAX && abertasNovas <= abertasAtuais) return null;
+  return abertasAtuais > ABERTAS_MAX ? `${MENSAGEM_LIMITE_ABERTAS} Você tem ${abertasAtuais}: dá para reduzir, não para aumentar.` : MENSAGEM_LIMITE_ABERTAS;
+}
+
+// Semente das etapas por pipeline (spec 6.2; compra enxuto pela #281).
 export const ETAPAS_PADRAO: Etapa[] = [
   ...(
     [
-      ['Novo', 'aberta', 0.05], ['Em atendimento', 'aberta', 0.1], ['Qualificado', 'aberta', 0.2],
-      ['Visita agendada', 'aberta', 0.35], ['Visitou', 'aberta', 0.5], ['Proposta', 'aberta', 0.7],
-      ['Documentação', 'aberta', 0.9], ['Ganho', 'ganha', 1], ['Perdido', 'perdida', 0],
+      // Funil enxuto (#281, Estado da Arte M2): 4 etapas em andamento, só nas contas novas. Conta que já
+      // tem etapas não é tocada (`garantirEtapas` só semeia conta sem nenhuma).
+      ['Novo', 'aberta', 0.05], ['Em atendimento', 'aberta', 0.15], ['Visita', 'aberta', 0.45],
+      ['Proposta', 'aberta', 0.7], ['Ganho', 'ganha', 1], ['Perdido', 'perdida', 0],
     ] as const
   ).map(([nome, tipo, probabilidade], ordem) => ({ pipeline: 'compra' as const, nome, tipo, probabilidade, ordem })),
   ...(
@@ -538,7 +570,15 @@ export function validarEtapas(pipeline: Pipeline, lista: unknown): Resultado<(Et
     const bruto = typeof e.id === 'number' ? e.id : typeof e.id === 'string' && /^\d+$/.test(e.id) ? Number(e.id) : NaN;
     const id = veio && Number.isInteger(bruto) && bruto > 0 ? bruto : undefined;
     if (veio && id === undefined) erros.push(`Etapa "${nome}": identificador inválido.`);
-    return { id, pipeline, nome, tipo, ordem, probabilidade: Math.round(probabilidade * 100) / 100 };
+    // "Conta como" (#281): ausente mantém; `null` ou vazio grava `null` (etapa com nome da semente segue contando
+    // pelo nome, via `MARCO_PADRAO` nas leituras); fora da lista de marcos é recusado. Etapa final grava `null`.
+    let marco: string | null | undefined;
+    if (e.marco === undefined) marco = undefined;
+    else if (e.marco === null || e.marco === '') marco = null;
+    else if (typeof e.marco === 'string' && (MARCOS as readonly string[]).includes(e.marco)) marco = e.marco;
+    else erros.push(`Etapa "${nome}": "Conta como" inválido.`);
+    if (tipo !== 'aberta' && marco) marco = null;
+    return { id, pipeline, nome, tipo, ordem, probabilidade: Math.round(probabilidade * 100) / 100, ...(marco !== undefined ? { marco } : {}) };
   });
   const conta = (t: string) => etapas.filter((e) => e.tipo === t).length;
   if (conta('aberta') < 1) erros.push('Deixe ao menos uma etapa em andamento.');

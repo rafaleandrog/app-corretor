@@ -22,9 +22,23 @@ No alto da lista, o cabeçalho comum das telas: **Importar** (planilha), **Novo*
 **Buscar** e o Assistente; abaixo, as três visões (Funil · Lista · Negociações). A planilha dos
 contatos sai pelo **Exportar dados** da ficha (cartão Privacidade).
 
+**Conta sem nenhum cliente.** O meio da Lista ensina em vez de ficar em branco: "Seus clientes aparecem
+aqui", uma frase do porquê e um cartão cinza com o selo **Exemplo** (uma ficha de mentira, que nunca é
+gravada nem abre ficha), com os botões **Novo cliente** e **Importar planilha ou contatos**. O exemplo some
+assim que existe um cliente, e não aparece quando a lista está vazia só por causa de busca ou filtro.
+O mesmo vale, para conta sem registro do tipo, em Hoje (a fila só em conta sem nenhum cliente e a Agenda de hoje, à direita, só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
+Estúdio e na Página antes de publicar.
+
+**Novo cliente** traz um aviso discreto — "Cadastre só quem já falou com você ou pediu contato. Registrar a
+autorização do cliente protege você (LGPD)." — e a caixa **O cliente autorizou ser contatado**, desmarcada
+por padrão. Marcada, o app registra o consentimento (canal "cadastro manual", confirmado por você) na
+mesma hora do cadastro e na linha do tempo; desmarcada, o cliente fica "sem consentimento registrado" na
+ficha e você registra depois. Nunca impede de salvar. A rota `POST /contatos` aceita o campo opcional
+`consentimento` (verdadeiro ou falso; outro tipo é recusado).
+
 - **Lista** (a que abre): os contatos da conta, 50 de cada vez e em ordem alfabética, cada um com
-  a temperatura, a etapa do negócio em andamento, a origem e o próximo passo (ou o telefone, no
-  formato "(61) 99000-0101"). **Mostrar mais** traz os 50 seguintes.
+  a temperatura, o **estado do lead** (passe o mouse para ver a etapa), a origem e o próximo passo
+  (ou o telefone, no formato "(61) 99000-0101"). **Mostrar mais** traz os 50 seguintes.
 - **Funil**: os filtros à esquerda, o quadro por etapa no meio (arrastar muda a etapa) e, à
   direita, o cliente do cartão escolhido — ver [Funil, temperatura e fila do dia](funil.md). Os
   endereços antigos `/funil` e `/clientes?visao=quadro` abrem esta visão. **Abrir ficha**, na
@@ -38,6 +52,9 @@ A visão escolhida fica no endereço (`/clientes?visao=funil`, `?visao=negociaco
 Na **Lista**:
 
 - **Busca** por nome ou telefone (o e-mail também encontra).
+- **Estado do lead**, em chips com quantos clientes estão em cada um: Novo · Em atendimento ·
+  Visita · Proposta · Fechado · Perdido (e **Todos os estados** para tirar o filtro). Ver
+  [Estado do lead](#estado-do-lead), abaixo.
 - **Filtros prontos**, um de cada vez:
 
   | Filtro | Quem aparece |
@@ -73,18 +90,18 @@ e **Corrigir** reabre o formulário com o que você digitou. Clicar fora do form
 A ficha ocupa o meio e a direita da tela (no desenho da ficha de pessoa do Follow Up Boss).
 
 **No meio, o cliente.** No alto, o **cabeçalho**: a inicial (ou foto), o nome, o telefone, o e-mail
-e o papel; os chips de **temperatura** (passe o mouse para ver o motivo), **etapa** do negócio em
-andamento e **origem**; uma linha com o motivo da temperatura e o último contato; e os botões:
+e o papel; os chips de **temperatura** (passe o mouse para ver o motivo), **estado do lead** (passe o
+mouse para ver a etapa do negócio) e **origem**; uma linha com o motivo da temperatura e o último contato; e os botões:
 
-- **Conversa:** abre a conversa do cliente em [Conversas](conversas.md) (criada na hora, se ainda não
-  existir).
+- **Conversa:** abre a aba **Conversa** da ficha (`?secao=conversa`); a conversa só é criada em
+  **Iniciar conversa**, nunca ao abrir a aba.
 - **Resumir:** a IA resume o histórico em até três frases, logo abaixo; o resumo não fica gravado.
   Sem a IA do Assistente liberada, o botão fica desligado com "IA indisponível agora".
 - **WhatsApp**, **Ligar** e **E-mail** (os ícones), quando há telefone e e-mail.
 - **Mais:** Editar contato, Perguntar ao Assistente (abre o Assistente na coluna da direita, já sobre
   este cliente), Remover contato e, com abordagem, Registrar abordagem feita e Pular a abordagem.
 
-Embaixo, quatro abas: **Resumo · Linha do tempo · Enviados N · Negócios N** (N é a contagem). A
+Embaixo, cinco abas: **Resumo · Linha do tempo · Enviados N · Negócios N · Conversa N** (N é a contagem; na Conversa, as mensagens não lidas). A
 ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e volta ao recarregar.
 
 - **Resumo:**
@@ -104,6 +121,7 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
     com "Declarou consentimento no formulário…" e o botão **Confirmar**: a declaração não vale como
     consentimento até você confirmar com o cliente. O lápis edita o contato; a edição não deixa o
     contato sem telefone e sem e-mail ao mesmo tempo.
+- **Conversa:** a conversa do cliente, com o mesmo painel da tela [Conversas](conversas.md) (cabeçalho com quem atende, **Assumir**, mensagens, compositor). Sem conversa, a aba mostra "Ainda não há conversa com <nome>", um cartão de exemplo e **Iniciar conversa**: abrir a aba não cria a conversa, só **Iniciar conversa** cria. Com conversa, abrir a aba a marca como lida, como na tela Conversas, e o número some do rótulo da aba. O topo da conversa fica em cima, as mensagens enchem o meio e rolam por dentro, e o compositor fica fixo no rodapé da coluna. No celular (até 900px) a aba rola inteira e o compositor fica no fim da conversa, não fixo.
 - **Linha do tempo:** **Registrar contato** (nota livre, até 5.000 caracteres, guardada inteira) e **Registrar envio** no topo (por e-mail ou pessoalmente, o registro não exige imóvel anunciável; só o cartão pelo WhatsApp exige); abaixo, tudo o
   que aconteceu com o contato, com autor e hora.
 - **Enviados:** imóveis, arquivos e mensagens registrados, com os cliques no link; o **+** registra um
@@ -154,7 +172,7 @@ Um negócio é uma oportunidade com um contato, em um de dois funis:
 
 | Funil | Para | Etapas iniciais |
 |---|---|---|
-| Compra | Cliente comprador | Novo → Em atendimento → Qualificado → Visita agendada → Visitou → Proposta → Documentação → Ganho / Perdido |
+| Compra | Cliente comprador | Novo → Em atendimento → Visita → Proposta → Ganho / Perdido |
 | Venda e captação | Proprietário | Contato → Avaliação → Autorização assinada → Anunciado → Proposta recebida → Vendido / Encerrado |
 
 - Negócio novo começa na primeira etapa em andamento do funil.
@@ -162,6 +180,33 @@ Um negócio é uma oportunidade com um contato, em um de dois funis:
 - Mover para a etapa de **perda** pede o motivo (preço, localização, financiamento, desistiu,
   comprou com outro, sem resposta, outro). Ganho e perda ficam com data.
 - Cada mudança de etapa vai para a linha do tempo e conta como contato com o cliente.
+
+O funil de compra nasce **enxuto**, com quatro etapas em andamento, nas contas criadas a partir da
+versão do funil enxuto. A conta que já tinha as nove etapas de antes (Qualificado, Visita agendada,
+Visitou, Documentação…) continua com elas: nada é renomeado nem apagado sozinho.
+
+### Estado do lead
+
+Cada cliente tem **um estado**, que sai da etapa do negócio dele e nunca é digitado à parte (assim
+nunca diverge do quadro):
+
+| Estado | Quando |
+|---|---|
+| Novo | O negócio está numa etapa que conta como **Novo** |
+| Em atendimento | Etapa que conta como **Atendimento** (ou Qualificado), ou etapa em andamento sem "Conta como" |
+| Visita | Etapa que conta como **Visita** (inclusive Visita agendada e Visitou, das contas antigas) |
+| Proposta | Etapa que conta como **Proposta** (inclusive Documentação) |
+| Fechado | O negócio foi ganho |
+| Perdido | O negócio foi perdido |
+| Sem negócio | O cliente ainda não tem negócio (não aparece chip) |
+
+Com vários negócios, vale o **em andamento mais recente** (pela entrada na etapa); sem nenhum em
+andamento, o encerrado mais recente. Nos negócios de venda e captação, as etapas em andamento contam
+como Em atendimento, e Proposta recebida como Proposta.
+
+A rota `GET /contatos` devolve o `estado` de cada cliente e aceita o filtro `?estado=` (`novo`,
+`em_atendimento`, `visita`, `proposta`, `fechado`, `perdido` ou `sem_negocio`; outro valor é recusado);
+na primeira página, `estados` traz quantos clientes da conta estão em cada um dos seis chips (`novo` a `perdido`); `sem_negocio` não entra na contagem.
 
 ### Comissão prevista
 
@@ -198,8 +243,18 @@ app não decide valor nem desconto, e a IA não mexe nela.
 
 ### Ajustes › Funil
 
-Cada funil tem a sua lista de etapas, na ordem, com a chance de fechar (de 0 a 100%), usada nas
-previsões. O corretor pode renomear, reordenar, criar e tirar etapas, e salva um funil por vez.
+Cada funil tem a sua lista de etapas, na ordem, com o **Conta como** e a chance de fechar (de 0 a
+100%), usada nas previsões. O corretor pode renomear, reordenar (setas), criar e tirar etapas, e salva
+um funil por vez. **Ganho** e **Perdido** são fixos, ficam no fim e só têm a chance editável.
+
+- **De 3 a 5 etapas em andamento** no funil de compra ("Use de 3 a 5 etapas abertas. Mais que isso
+  esconde o que importa."). O contador ao lado do título mostra quantas há, e **Adicionar etapa** fica
+  desligado em 5. A conta que já tinha mais de 5 (as nove de antes) salva normalmente enquanto não
+  aumentar: "Você tem N etapas; reduza quando quiser." O funil de venda e captação não tem esse limite.
+- **Conta como** liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta; em venda e
+  captação, Contato, Avaliação, Autorização, Anunciado ou Proposta). É o que calcula as taxas do funil,
+  os números e o estado do lead. Etapa nova começa como **Atendimento** no funil de compra; a abordagem
+  dela continua sendo criada em **Nova abordagem**.
 
 Regras: ao menos uma etapa em andamento, exatamente uma de ganho e uma de perda, que ficam no fim
 do funil, e nomes sem repetição. Etapa com negócio em andamento não sai do funil: mova os negócios para
@@ -218,7 +273,7 @@ dos próximos 14 dias agrupadas em Atrasadas, Hoje, Amanhã e os dias seguintes,
 passando disso, um aviso pede para resolver as atrasadas. Cada atividade tem o botão **Feito**; no
 **Mais**, abrir o cliente, "não veio" (visitas) e cancelar. Marcar como **feita** registra o contato
 com o cliente; feita, cancelada e "não compareceu" vão para a linha do tempo. Sem nada pendente, o
-botão **Abrir Clientes** leva à lista para agendar pela ficha.
+botão **Abrir Clientes** leva à lista para agendar pela ficha. Essa lista de 14 dias não traz exemplo; o exemplo com **Agendar visita** fica na Agenda de hoje, na coluna da direita de Hoje.
 
 Cada linha mostra o cliente e, nas visitas, o código do imóvel. O detalhe da visita (retorno do
 cliente) fica na ficha do imóvel; numa visita marcada sem imóvel, o retorno vai para a linha do tempo
@@ -284,7 +339,7 @@ No meio:
   das três opções, cada uma com a explicação: **Pular** (fica como está), **Completar** (preenche só
   os campos vazios) ou **Substituir** (a planilha substitui os dados). Coluna não mapeada não apaga nem troca nada: sem a coluna de papel,
   o contato existente fica com os papéis que tinha (o novo entra como comprador).
-- **Consentimento**: contatos importados entram sem consentimento registrado (ver abaixo).
+- **Consentimento**: contatos importados entram sem consentimento registrado (ver abaixo). A tela de importar avisa isso uma vez: "Contatos importados entram sem autorização registrada; registre na ficha de cada um."
 
 Limite de 2.000 linhas por vez, com quantas colunas a planilha tiver. Como a plataforma aceita no
 máximo 100 kB por envio, o app manda a importação em partes (até 400 linhas e cerca de 80 kB cada),

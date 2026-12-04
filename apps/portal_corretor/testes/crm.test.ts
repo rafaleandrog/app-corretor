@@ -66,19 +66,20 @@ test('etapas do funil nascem com o padrão e a configuração é validada', asyn
     assert.ok(banco.linhas('playbook_funil').length > 0, 'abordagens padrão');
     const r = await chamar('GET', '/funil/etapas?pipeline=compra');
     assert.equal(r.corpo.preparar, false);
-    assert.equal(r.corpo.etapas.length, 9);
-    assert.equal((await chamar('GET', '/funil/etapas')).corpo.etapas.length, 16);
+    // #281: compra nasce enxuto (4 em andamento + Ganho + Perdido); venda e captação segue com 7.
+    assert.equal(r.corpo.etapas.length, 6);
+    assert.equal((await chamar('GET', '/funil/etapas')).corpo.etapas.length, 13);
     const semGanho = r.corpo.etapas.filter((e: any) => e.tipo !== 'ganha');
     assert.equal((await chamar('PUT', '/funil/etapas/compra', { etapas: semGanho })).status, 422);
-    // Tirar "Qualificado" e renomear "Novo": a tirada fica inativa, nada é apagado.
-    const nova = r.corpo.etapas.filter((e: any) => e.nome !== 'Qualificado').map((e: any) => (e.nome === 'Novo' ? { ...e, nome: 'Lead' } : e));
+    // Tirar "Visita" e renomear "Novo": a tirada fica inativa, nada é apagado (#281: era "Qualificado", que saiu da semente).
+    const nova = r.corpo.etapas.filter((e: any) => e.nome !== 'Visita').map((e: any) => (e.nome === 'Novo' ? { ...e, nome: 'Lead' } : e));
     const salvo = await chamar('PUT', '/funil/etapas/compra', { etapas: nova });
     assert.equal(salvo.status, 200);
     const ativas = salvo.corpo.etapas.filter((e: any) => e.ativa);
-    assert.equal(ativas.length, 8);
+    assert.equal(ativas.length, 5);
     assert.equal(ativas[0].nome, 'Lead');
     const tirada = salvo.corpo.etapas.find((e: any) => !e.ativa);
-    assert.match(tirada.nome, /^Qualificado \(inativa \d+\)$/);
+    assert.match(tirada.nome, /^Visita \(inativa \d+\)$/);
     // Trocar dois nomes de lugar não esbarra no único (pipeline, nome).
     const [e0, e1, ...resto] = ativas;
     const trocada = [{ ...e0, nome: e1.nome }, { ...e1, nome: e0.nome }, ...resto];
@@ -88,7 +89,7 @@ test('etapas do funil nascem com o padrão e a configuração é validada', asyn
     const fora = [...resto.filter((e: any) => e.tipo !== 'aberta'), e0, e1, ...resto.filter((e: any) => e.tipo === 'aberta')];
     assert.equal((await chamar('PUT', '/funil/etapas/compra', { etapas: fora })).status, 422);
   });
-  assert.equal(banco.linhas('etapas_funil').length, 16);
+  assert.equal(banco.linhas('etapas_funil').length, 13);
 });
 
 test('contato: cria, recusa telefone duplicado e edita só o que veio', async () => {

@@ -42,7 +42,12 @@ window.urbiVerso = {
       if (window.CONTA_FALHA) throw new Error('falhou');
       return { perfil: null, configuracoes: {}, meu_perfil: {}, recursos: { conversas: window.LIGADO, empreendimentos: window.LIGADO } };
     }
+    // Mesmo formato de \`GET /conversas/:id\` (backend/conversas.ts): \`conversa.contato_id\` e \`contato.id\`.
     if (caminho === '/conversas/5') return { conversa: { id: 5, contato_id: 7 }, contato: { id: 7, nome: 'Ana' }, mensagens: [], tem_mais: false, negociacao: null, whatsapp: { conectado: false } };
+    // Conversa de outra conta ou apagada: o backend responde 404.
+    if (caminho === '/conversas/6') throw Object.assign(new Error('Conversa não encontrada.'), { status: 404 });
+    if (caminho === '/contatos/7') return { contato: { id: 7, nome: 'Ana', papeis: 'comprador', criado_em: '2026-10-01T12:00:00Z', perfil_busca: {} }, negocios: [], atividades: [], visitas: [], linha_do_tempo: [], consentimento: null, classificacoes: [], abordagem: null };
+    if (caminho === '/contatos/7/ia') return { resumo: false, mensagem: false };
     if (caminho === '/imoveis/9') return { imovel: { id: 9, titulo: 'Casa', situacao: 'ativo', empreendimento_id: 3, empreendimento_nome: 'Residencial Sol', endereco: {} }, midias: [], autorizacoes: [], qualidade: { nota: 50, faltas: [] } };
     if (caminho === '/empreendimentos') return { dados: [{ id: 3, nome: 'Residencial Sol' }], total: 1 };
     return { dados: [], total: 0 };
@@ -88,6 +93,8 @@ interface Estado {
   chamadas: string[];
   campos: string[] | null;
   conversas: boolean;
+  /** `contatoId` de cada `pc-conversa-painel` montado: o painel só existe na aba Conversa da ficha. */
+  painelConversa: number[];
   abasImoveis: string[][];
   banner: string[];
 }
@@ -114,6 +121,7 @@ async function abrir(pw: any, endereco: string, ligado: boolean | 'falha', depoi
         chamadas: w.chamadas as string[],
         campos: (w.campos ?? null) as string[] | null,
         conversas: els.some((e: any) => e.localName === 'pc-tela-conversas' || e.localName === 'pc-lista-conversas'),
+        painelConversa: els.filter((e: any) => e.localName === 'pc-conversa-painel').map((e: any) => Number(e.contatoId)),
         abasImoveis: els.filter((e: any) => e.localName === 'urbi-abas' && (e.abas ?? []).some((a: any) => a.id === 'carteira')).map((e: any) => e.abas.map((a: any) => a.id)),
         banner: els.filter((e: any) => e.localName === 'urbi-banner').map((e: any) => e.textContent.trim()),
       };
@@ -129,9 +137,21 @@ test('desligado: /conversas?item=5 leva à ficha do cliente da conversa, aba Con
   const e = await abrir(pw, '/conversas?item=5', false);
   assert.equal(e.caminho, '/portal_corretor/clientes?item=7&secao=conversa');
   assert.equal(e.conversas, false, 'a tela Conversas não montou');
+  // A ficha do cliente 7 abriu de fato na aba Conversa (`?secao=conversa`), não na aba padrão.
+  assert.deepEqual(e.painelConversa, [7], 'o painel da conversa do cliente 7 está montado');
   // Só leitura: procurar o cliente não grava nada (nem cria conversa, nem marca como lida).
   assert.ok(e.chamadas.includes('GET /conversas/5'));
   assert.ok(!e.chamadas.some((c) => /^(POST|PATCH|PUT|DELETE) \/conversas/.test(c)), e.chamadas.join('\n'));
+});
+
+test('desligado: /conversas?item= de conversa não achada (404) vai à lista de Clientes, sem gravar', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const e = await abrir(pw, '/conversas?item=6', false);
+  assert.ok(e.chamadas.includes('GET /conversas/6'));
+  assert.equal(e.caminho, '/portal_corretor/clientes');
+  assert.equal(e.conversas, false);
+  assert.ok(!e.chamadas.some((c) => /^(POST|PATCH|PUT|DELETE) /.test(c)), e.chamadas.join('\n'));
 });
 
 test('desligado: /conversas sem item vai à lista de Clientes; falha ao ler o interruptor vale como desligado', async (t) => {

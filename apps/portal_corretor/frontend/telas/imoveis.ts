@@ -122,13 +122,55 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
       lista,
       centro: item
         ? keyed(`i${item}`, html`<pc-tela-ficha-imovel .imovelId=${item}></pc-tela-ficha-imovel>`)
-        : estadoTela('vazio', { icone: 'fa-solid fa-house', mensagem: 'Escolha um imóvel na lista', submensagem: 'A ficha abre aqui: fotos, dados, descrição e autorização.' }),
+        : html`<pc-imoveis-centro-vazio .aoNovo=${() => urbiVerso.navegarSub('/imoveis/novo')}></pc-imoveis-centro-vazio>`,
       contexto: item ? keyed(`c${item}`, html`<pc-contexto-imovel .imovelId=${item}></pc-contexto-imovel>`) : nothing,
       rotulos: { lista: 'Carteira', centro: 'Ficha', contexto: 'Contexto' },
       painel: item ? 'centro' : 'esquerda',
     },
     atualizar,
   );
+}
+
+/**
+ * Centro da Carteira sem imóvel aberto (#283). Conta sem nenhum imóvel: o vazio que ensina, com o exemplo
+ * marcado e a ação que abre o Novo imóvel; conta com imóveis: o convite de sempre. Só lê (`/imoveis`, o
+ * `total` vem sem filtro); o exemplo nunca é gravado. A lista da esquerda mostra só a frase curta.
+ */
+@customElement('pc-imoveis-centro-vazio')
+export class PcImoveisCentroVazio extends LitElement {
+  @property({ attribute: false }) aoNovo: () => void = () => {};
+  @state() private total: number | null = null;
+  private readonly vida = gesto();
+  /** Sem shadow DOM: o vazio fica no DOM da moldura, como o de antes (o centro é a mesma área). */
+  createRenderRoot() {
+    return this;
+  }
+  connectedCallback() {
+    super.connectedCallback();
+    void this.ler();
+  }
+  private async ler() {
+    try {
+      const r = await this.vida.esperar(chamarApi('/imoveis'));
+      if (this.vida.vivo()) this.total = Number(r.total ?? r.dados?.length ?? 0);
+    } catch {
+      // Sem a contagem, vale o convite de sempre.
+      if (this.vida.vivo()) this.total = 1;
+    }
+  }
+  render() {
+    if (this.total === null) return estadoTela('carregando');
+    if (this.total > 0) {
+      return estadoTela('vazio', { icone: 'fa-solid fa-house', mensagem: 'Escolha um imóvel na lista', submensagem: 'A ficha abre aqui: fotos, dados, descrição e autorização.' });
+    }
+    return estadoTela('vazio', {
+      icone: 'fa-solid fa-house',
+      mensagem: 'Cadastre o primeiro imóvel',
+      submensagem: 'Leva poucos minutos: tipo, cidade e as fotos. Com ele você monta a página e as peças do Estúdio.',
+      exemplo: ['Apto 2 quartos · R$ 450.000'],
+      acoes: [{ rotulo: 'Novo imóvel (com fotos)', icone: 'fa-solid fa-plus', aoEscolher: () => this.aoNovo() }],
+    });
+  }
 }
 
 interface Imovel extends ImovelCartao {
@@ -258,12 +300,7 @@ export class PcListaImoveis extends LitElement {
     if (!this.imoveis.length) {
       return this.consulta().toString()
         ? estadoTela('vazio', { icone: 'fa-solid fa-magnifying-glass', mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação.' })
-        : estadoTela('vazio', {
-            icone: 'fa-solid fa-house',
-            mensagem: 'Nenhum imóvel ainda',
-            submensagem: 'Leva poucos minutos: tipo, cidade e as fotos.',
-            acao: { rotulo: 'Cadastrar o primeiro imóvel', icone: 'fa-solid fa-plus', aoEscolher: () => this.novo() },
-          });
+        : html`<urbi-prosa papel="dica">Nenhum imóvel ainda.</urbi-prosa>`;
     }
     return html`<urbi-lista separador clicavel .itens=${this.imoveis} .itemAtivo=${(i: Imovel) => i.id === this.selecionado}
         .render_item=${(i: Imovel) => this.item(i)}

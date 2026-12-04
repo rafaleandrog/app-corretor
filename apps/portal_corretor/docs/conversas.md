@@ -32,7 +32,7 @@ Até lá, "Reativar Mensageiro", a janela de 24 horas e os modelos de mensagem f
 | Centro | A faixa do WhatsApp; o cabeçalho com nome, temperatura, próximo passo e origem, quem atende (**você**, ou o **Negociador IA** quando ele conduz uma negociação do cliente) com **Assumir** ou **Devolver ao Negociador** e **Arquivar**; as mensagens (as do cliente à esquerda, as suas e as do Negociador à direita, os avisos ao centro); as ações rápidas **Imóvel · Seleção · Arquivo · Localização · Agendar visita · Portal do cliente · Proposta**; a **sugestão** da IA (um clique a põe no compositor); o compositor com microfone |
 | Direita | **Próxima abordagem** com "Usar mensagem pronta"; **Enviado para o cliente** com o que ele clicou ou abriu; **Também combinam** (imóveis ativos que batem com o perfil de busca, com **Enviar**); os chips do perfil de busca e **Abrir ficha completa** |
 
-A conversa aberta fica no endereço (`?item=`); os filtros ficam em `?filtro=` e `?q=`. Abrir uma conversa
+A conversa de um cliente também abre na aba **Conversa** da ficha (Clientes, `?item=<cliente>&secao=conversa`), com o mesmo painel (cabeçalho, mensagens e compositor); os botões **Conversa** e **Abrir conversa** da ficha, "Falar com …" e "Assumir" do Hoje levam a essa aba, mas nenhum deles cria a conversa: quem cria é **Iniciar conversa** (ou **Nova**, na tela Conversas). O "Assumir" do Hoje grava antes de navegar: assume a negociação e, quando há conversa, assume a conversa também (sem conversa, abre a negociação). A conversa aberta fica no endereço (`?item=`); os filtros ficam em `?filtro=` e `?q=`. Abrir uma conversa
 marca as mensagens dela como lidas. A busca acha pelo nome, pelo telefone e pelo imóvel enviado ao
 cliente (código ou título) em toda a conta (até 200 clientes e 100 imóveis que casem com o termo), e pela
 última mensagem nas conversas da caixa. A caixa carrega as 200 conversas mais recentes; acima disso uma
@@ -60,7 +60,7 @@ Tabelas `conversas` (uma por contato; `canal` `portal`, `registro` ou `wa_me`; `
 `estado`, `nao_lidas`, `arquivada_em`, resumo da última mensagem) e `mensagens` (`direcao`, `autor_tipo`,
 `canal`, `tipo` `texto`/`imovel`/`selecao`/`arquivo`/`localizacao`/`link_portal`/`sistema`, `conteudo`,
 `dados` com o cartão). Rotas: `GET /conversas?filtro=&q=` (`limite` e `limite_atingido` na resposta), `POST /conversas` (`contato_id`),
-`GET /conversas/:id` (só leitura), `PATCH /conversas/:id/lida` (marca como lida e alinha quem atende), `POST /conversas/:id/mensagens` (`texto`; devolve o link `wa.me`),
+`GET /conversas?contato_id=` (só leitura: `{conversa}` do contato, com os mesmos campos do item da lista, ou `{conversa: null}`; contato de outra conta 404; id inválido 422; é o que abre a aba Conversa da ficha, que depois marca a conversa como lida pelo `PATCH .../lida`, como esta tela), `GET /conversas/:id` (só leitura), `PATCH /conversas/:id/lida` (marca como lida e alinha quem atende), `POST /conversas/:id/mensagens` (`texto`; devolve o link `wa.me`),
 `POST /conversas/:id/assumir`, `POST /conversas/:id/devolver`, `PATCH /conversas/:id` (`arquivada`).
 A Seleção é `POST /selecoes` (que registra a mensagem `selecao` com `dados` `{ selecao_id, titulo, quantidade, link }`
 e devolve `mensagem`, `link_whatsapp` e `conversa_id`); depois de a seleção estar no ar (link, ingresso e vitrine), nenhum passo
