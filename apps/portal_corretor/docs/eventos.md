@@ -35,7 +35,7 @@ Os eventos são sempre da **sua conta**: o corretor de outra conta não recebe n
 | Uma autorização de venda vence em até 30 dias (aviso diário, uma vez por autorização) | `autorizacao_vencendo` |
 | Uma proposta ativa vence nos próximos dias, com a regra pronta "Proposta que vence" ligada (aviso diário, uma vez por proposta; ver [Regras prontas](funil.md#regras-prontas)) | `proposta_vencendo` |
 | A página é publicada | `pagina_publicada` |
-| Alguém visita a sua página ou toca no WhatsApp dela (só o tipo, sem dado do visitante; ninguém é inscrito para receber esse aviso — ver [Medição](minha-pagina.md#medição)) | `pagina_sinal` |
+| Alguém visita a sua página ou toca no WhatsApp dela (só o tipo, sem dado do visitante; o app não inscreve ninguém nesse aviso; quem quiser o recebe pelas Preferências de notificação — ver [Medição](minha-pagina.md#medição)) | `pagina_sinal` |
 | Uma peça do Estúdio fica pronta; é publicada no Instagram (pelo app ou marcada por fora); a publicação falha | `peca_pronta`, `publicacao_feita`, `publicacao_falhou`, e `publicacao_programada` na hora agendada |
 | O Instagram recusa, vence ou fica fora do ar | `integracao_erro` |
 | Negociações (propostas, contrapropostas, mandato, acordo, limite, objeções, assumir e devolver) | ver [Negociação e mandato](negociacao.md) |

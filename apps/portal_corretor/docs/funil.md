@@ -288,6 +288,6 @@ peça e na autorização —, `negociacao_id`, `peca_id` ou `imovel_id` conforme
 `validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo) e `pagina_30d` (`visitas`,
 `cliques_whatsapp` e `contatos` da Página nos últimos 30 dias, os mesmos da tela Página; `null` com a
 página fora do ar; visitas e cliques `null` enquanto a medição não foi ligada — ver
-[Medição](minha-pagina.md#medição)). A linha que mostra a Página no Hoje entra com os números do Hoje. Assumir é `POST
+[Medição](minha-pagina.md#medição)). A linha que mostra a Página no Hoje ainda não existe na tela (falta a referência visual aprovada). Assumir é `POST
 /negociacoes/:id/assumir` e, com conversa, `POST /conversas/:id/assumir`; "Agora não" é `POST
 /abordagens/:contato/adiar`.

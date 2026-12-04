@@ -184,15 +184,16 @@ não aparece. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
 
 Com a página no ar, o app conta, nos **últimos 30 dias**:
 
-- **Visitas à página:** cada abertura da página ou da ficha de um imóvel, **uma vez por dia em cada
-  aba do navegador** (recarregar não conta de novo);
+- **Visitas à página:** a abertura da sua página, **uma vez por dia em cada aba do navegador**
+  (recarregar não conta de novo). A página e a ficha de um imóvel abertas na mesma aba contam como uma
+  só visita no dia, porque a conta é por endereço da página;
 - **Cliques no WhatsApp:** cada toque num botão de WhatsApp da página (capa, cartões, cartão do
   corretor e botão fixo; dois toques no mesmo segundo contam um);
 - **Contatos pelo formulário:** os clientes que chegaram pelo formulário da página e da ficha.
 
 **O que não conta:** robôs e prévias de link (a foto que aparece ao colar o link no WhatsApp, por
 exemplo), navegadores automatizados, a prévia do editor e o excesso de uma mesma origem (mais de 20
-sinais por minuto de um mesmo endereço de internet, contados em memória em cada servidor do app; com
+sinais por minuto de um mesmo endereço de internet na página de uma mesma conta, contados em memória em cada servidor do app; com
 mais de um servidor, o limite vale por servidor). Por isso o número é **aproximado**, e a tela diz isso.
 
 **Nada pessoal é gravado:** de cada visita ou toque, o app guarda só o tipo e a hora. Nem endereço IP,
@@ -203,10 +204,11 @@ Na tela:
 - página nunca publicada: "Publique a página para começar a medir.";
 - página que já estava no ar antes desta versão: "Toque em Atualizar agora para começar a medir
   visitas e cliques." (em **Mais**, **Atualizar agora** liga a medição; republicar também);
-- medindo há menos de 30 dias: "Medindo desde {dia}." embaixo dos números.
+- medição ligada e primeiro sinal gravado há menos de 30 dias: "Medindo desde {dia}." embaixo dos
+  números (sem nenhum sinal gravado ainda, a frase não aparece).
 
-A tela **Hoje** recebe os mesmos três números (`pagina_30d` em `GET /inicio`); a linha que os mostra
-entra com os números do Hoje.
+A API do **Hoje** já entrega os mesmos três números (`pagina_30d` em `GET /inicio`); a linha que os
+mostra na tela ainda não existe (falta a referência visual aprovada).
 
 ## Que imóvel aparece
 
