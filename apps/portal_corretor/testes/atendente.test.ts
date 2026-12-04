@@ -12,6 +12,7 @@ import {
   historicoLimpo,
   LIMITE_FONTES_BYTES,
   montarFontes,
+  RESPOSTAS_POR_CONVERSA,
   SCHEMA_ATENDENTE,
   validarAtendente,
 } from '../comum/atendente';
@@ -278,6 +279,43 @@ test('handler: teto do dia (memória e atendente_uso da vitrine) e 8 respostas p
   assert.equal((await perguntar(banco, 100, { conversa: 'c-outra-conversa', mensagem: 'mais', historico }, ia, '10.5.1.1')).corpo.resposta, FRASES.fimDaConversa);
 });
 
+test('handler: perguntas simultâneas não passam do teto do dia nem das 8 por conversa, e a vaga volta quando a IA falha', async () => {
+  zerar();
+  const dia = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+  const banco = new BancoFalso(UNICOS as any);
+  vitrineCom(banco, 100, { limite: 2, uso: { dia, respostas: 1 } });
+  const lenta = iaFalsa({ atraso: 30 });
+  const lote = await Promise.all([0, 1, 2].map((n) => perguntar(banco, 100, { conversa: `c-par-dia-${n}xxxxx`, mensagem: 'oi' }, lenta, `10.8.0.${n}`)));
+  assert.equal(lote.filter((r) => r.publicados.length === 1).length, 1, 'só 1 vaga sobrava no dia');
+  assert.equal(lote.filter((r) => r.corpo.pausado === true && r.corpo.resposta === FRASES.tetoDoDia('Ana Lima')).length, 2);
+  assert.equal(lenta.chamadas.length, 1, 'as que não têm vaga nem chamam a IA');
+  // A vaga reservada por quem falhou volta: com a IA caindo na que reservou, a seguinte (sequencial) responde.
+  zerar();
+  const falha = iaFalsa({ atraso: 30 });
+  falha.fila.push(erroIa('ERRO_PROVEDOR'));
+  const par = await Promise.all([0, 1].map((n) => perguntar(banco, 100, { conversa: `c-par-ia-${n}xxxxxxx`, mensagem: 'oi' }, falha, `10.8.1.${n}`)));
+  assert.equal(par.filter((r) => r.corpo.resposta === FRASES.falhou).length, 1, 'a que reservou primeiro falhou');
+  assert.equal(par.filter((r) => r.publicados.length === 1).length, 0, 'a outra estava sem vaga (1 de 1 restante, reservada pela que falhou)');
+  const depois = await perguntar(banco, 100, { conversa: 'c-par-ia-9xxxxxxx', mensagem: 'oi' }, falha, '10.8.1.9');
+  assert.equal(depois.publicados.length, 1, 'a vaga voltou');
+  const outra = await perguntar(banco, 100, { conversa: 'c-par-ia-8xxxxxxx', mensagem: 'oi' }, falha, '10.8.1.8');
+  assert.equal(outra.corpo.pausado, true, 'e o teto continua valendo depois');
+  // Conversa: 9 perguntas ao mesmo tempo, só 8 respondem.
+  zerar();
+  banco.linhas('vitrine_publica').find((l: any) => l.tipo === 'pagina' && l.conta === 100)!.dados.atendente.limite_dia = 300;
+  const mesma = iaFalsa({ atraso: 30 });
+  const nove = await Promise.all(Array.from({ length: 9 }, (_, n) => perguntar(banco, 100, { conversa: 'c-par-conversa1', mensagem: `p${n}` }, mesma, `10.8.2.${n}`)));
+  assert.equal(nove.filter((r) => r.publicados.length === 1).length, RESPOSTAS_POR_CONVERSA);
+  assert.equal(nove.filter((r) => r.corpo.resposta === FRASES.fimDaConversa).length, 1);
+  // A IA falha na conversa cheia de reservas: a vaga volta e uma pergunta seguinte responde.
+  zerar();
+  const quebra = iaFalsa();
+  quebra.fila.push(erroIa('RATE_LIMIT'));
+  assert.equal((await perguntar(banco, 100, { conversa: 'c-par-conversa2', mensagem: 'a' }, quebra, '10.8.3.1')).corpo.resposta, FRASES.falhou);
+  const ok = iaFalsa();
+  for (let n = 0; n < RESPOSTAS_POR_CONVERSA; n++) assert.equal((await perguntar(banco, 100, { conversa: 'c-par-conversa2', mensagem: `b${n}` }, ok, `10.8.4.${n}`)).publicados.length, 1, `resposta ${n + 1} depois da falha`);
+});
+
 test('handler: relógio de 20 s estourado, SLOT_NAO_CONFIGURADO, RATE_LIMIT e slot sem efetivo viram frase pronta, sem evento', async () => {
   zerar();
   const banco = new BancoFalso(UNICOS as any);
@@ -364,6 +402,31 @@ test('lead pela conversa: origem campanha "Atendente do site", linha do tempo e 
   await reagir.lead_recebido({ id: 901, payload: publicados[1].payload, conta_id: 100 }, ctx);
   const outro = banco.linhas('contatos').find((c: any) => c.nome === 'Sem Conversa')!;
   assert.equal(banco.linhas('origens').find((o: any) => o.id === outro.origem_id)!.campanha ?? null, null);
+});
+
+test('resposta depois do lead, na mesma conversa, nasce ligada ao contato; contato que já existia não recebe a conversa', async () => {
+  zerar();
+  const banco = new BancoFalso(UNICOS as any);
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }]);
+  await banco.dados(100).criar('perfis_corretor', { usuario_id: 1, nome_profissional: 'Ana', ativo: true });
+  const conversa = 'c-depois-do-lead';
+  const resp = (id: number, c = conversa) => reagir.atendente_respondeu({ id, payload: { conversa: c, pergunta: 'Tem casa?', resposta: 'Tem.', sem_resposta: false, imoveis_citados: [], tokens_entrada: 1, tokens_saida: 1 }, conta_id: 100 }, ctx);
+  await resp(1001);
+  await reagir.lead_recebido({ id: 1100, payload: { nome: 'Davi Souza', telefone: '61977776666', mensagem: 'Pelo Atendente do site: Tem casa?', conversa, origem: 'atendente' }, conta_id: 100 }, ctx);
+  const davi = banco.linhas('contatos').find((c: any) => c.nome === 'Davi Souza')!;
+  await resp(1002);
+  await resp(1003, 'c-outra-do-lead');
+  const msgs = banco.linhas('atendente_mensagens');
+  assert.deepEqual(msgs.filter((m: any) => m.conversa === conversa).map((m: any) => m.contato_id), [davi.id, davi.id]);
+  assert.equal(msgs.find((m: any) => m.evento_id === 1003)!.contato_id ?? null, null, 'outra conversa continua sem contato');
+  // Telefone que já é de um cliente: o contato não recebe a conversa, nem antes nem depois.
+  const existente = await banco.dados(100).criar('contatos', { nome: 'Eva Dias', telefone: '61966665555' });
+  const c2 = 'c-contato-antigo';
+  await resp(1004, c2);
+  await reagir.lead_recebido({ id: 1101, payload: { nome: 'Eva', telefone: '61966665555', mensagem: 'x', conversa: c2, origem: 'atendente' }, conta_id: 100 }, ctx);
+  await resp(1005, c2);
+  assert.deepEqual(banco.linhas('atendente_mensagens').filter((m: any) => m.conversa === c2).map((m: any) => m.contato_id ?? null), [null, null]);
+  assert.ok(existente.id);
 });
 
 // ------------------------------------------------------------------------------------------------

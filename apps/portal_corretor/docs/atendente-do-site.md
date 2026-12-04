@@ -65,8 +65,12 @@ nem dado bancário.
 - **Por dia:** o Atendente responde até **50** perguntas por dia na sua conta (você muda de 1 a 300 em
   **Limite por dia**). Chegou no limite, o visitante lê que as respostas automáticas acabaram por hoje e
   pode deixar o contato. O dia conta no horário
-  de Brasília. A conta é aproximada: duas perguntas no mesmo instante podem passar uma do limite.
-- **Por conversa:** até **8 respostas**; depois, "Para continuar, deixe seu contato ou fale no
+  de Brasília. Perguntas que chegam ao mesmo tempo não passam do limite: a vaga é reservada antes de
+  a IA responder e volta se a IA não responder. A conta ainda é aproximada em dois casos: com mais de um
+  servidor do app no ar cada um conta por si (eles só se acertam pelo uso que o app publica na Página
+  depois de gravar a conversa), e um reinício zera a contagem em memória, que volta pelo uso publicado.
+- **Por conversa:** até **8 respostas** (também reservadas antes da IA responder, com as mesmas
+  ressalvas de servidores e reinício); depois, "Para continuar, deixe seu contato ou fale no
   WhatsApp.".
 - **Por visitante:** até 10 perguntas por minuto; acima disso, "Muitas perguntas seguidas. Espere um
   minuto.".
@@ -91,7 +95,7 @@ Quando alguém perguntar na sua Página, aparece aqui.".
 O pedido entra como o do formulário da Página: o cliente novo nasce com a origem **Página**, campanha
 **Atendente do site**, um negócio na primeira etapa do funil, a linha do tempo "Veio pelo Atendente do
 site: {última pergunta}" e a tarefa de responder (com a regra "Lead novo" ligada). As respostas daquela
-conversa passam a ser do cliente. Se o telefone já é de um cliente seu, nada no cadastro dele muda (como
+conversa passam a ser do cliente, as que já existiam e as que vierem depois. Se o telefone já é de um cliente seu, nada no cadastro dele muda (como
 no formulário) e a conversa fica só citada no pedido.
 
 ## O que ainda não tem nesta versão
