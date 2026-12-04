@@ -3,7 +3,10 @@ import { Router, type Request } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import {
   CANAIS,
+  conferirLimiteAbertas,
   ETAPAS_PADRAO,
+  MARCO_ETAPA_NOVA,
+  PIPELINE_COM_LIMITE,
   instanteDaUrl,
   limiteParado,
   MOTIVOS_PERDA,
@@ -18,7 +21,7 @@ import { gerarCsv, LIMITE_LINHAS_IMPORTACAO } from '../comum/csv';
 import { assincrono, erro, guardarCorretor, id, MENSAGEM_VARIAS_CONTAS, primeiro } from './acesso';
 import { classificarManual, etapasPorId, playbookDaConta, prepararFunil, proximaAbordagem, reclassificar } from './inteligencia';
 import { encerrarAcessosDoCliente, tentarPortal } from './portal';
-import { iso, MARCO_PADRAO } from '../comum/funil';
+import { ESTADOS_FILTRO, ESTADOS_LEAD, estadoDoLead, iso, MARCO_PADRAO, type EstadoLead, type NegocioDoEstado } from '../comum/funil';
 import { entrarPelaEtapaProposta } from './negociador-entrada';
 import { marcoMaisAvancado } from '../comum/numeros';
 import { programarLembreteVisita } from './lembretes';
@@ -120,12 +123,39 @@ const origemDe = (c: Record<string, any>, origens: Map<number, Record<string, an
   return { canal: c.origem_canal ?? o?.canal ?? null, campanha: c.origem_campanha ?? o?.campanha ?? null };
 };
 
+/**
+ * Estado do lead de cada contato (#281), derivado dos negócios (`estadoDoLead`); nunca gravado. `filtroNeg`
+ * limita a leitura (os contatos da página); vazio lê os negócios da conta, para o filtro e a contagem.
+ */
+async function estadosDosContatos(dados: HelperDados, etapas: Map<number, any>, filtroNeg: Record<string, unknown>): Promise<Map<number, EstadoLead>> {
+  const negocios = await dados.varrerTudo('negocios', { filtros: filtroNeg });
+  const porContato = new Map<number, NegocioDoEstado[]>();
+  for (const n of negocios) {
+    const c = Number(n.contato_id);
+    if (!c) continue;
+    porContato.set(c, [...(porContato.get(c) ?? []), n as NegocioDoEstado]);
+  }
+  return new Map([...porContato].map(([c, lista]) => [c, estadoDoLead(lista, etapas)]));
+}
+
 // ---------- Contatos ----------
+
+/** Contagem por estado para os chips da Lista (P04-Cliente-estados). */
+const contagemDeEstados = (mapa: Map<number, EstadoLead>) => {
+  const n = Object.fromEntries(ESTADOS_FILTRO.map((e) => [e, 0])) as Record<string, number>;
+  for (const e of mapa.values()) if (e in n) n[e]++;
+  return n;
+};
 
 crmRotas.get(
   '/contatos',
   assincrono(async (req, res) => {
     const filtros: Record<string, unknown> = {};
+    const estadoPedido = req.query.estado;
+    if (estadoPedido !== undefined && estadoPedido !== '' && !(typeof estadoPedido === 'string' && (ESTADOS_LEAD as readonly string[]).includes(estadoPedido))) {
+      return erro(res, 422, 'DADOS_INVALIDOS', `Estado inválido. Use um destes: ${ESTADOS_LEAD.join(', ')}.`);
+    }
+    const estado = (estadoPedido || '') as EstadoLead | '';
     const papel = typeof req.query.papel === 'string' ? req.query.papel : '';
     if (papel) filtros['papeis[busca]'] = papel;
     if (typeof req.query.temperatura === 'string' && ['frio', 'morno', 'quente'].includes(req.query.temperatura)) {
@@ -165,6 +195,21 @@ crmRotas.get(
     }
     const busca = typeof req.query.busca === 'string' ? req.query.busca.trim().slice(0, 100) : '';
     const pagina = Math.min(Math.max(Math.trunc(Number(req.query.pagina)) || 1, 1), 1000);
+    // Estado do lead (#281): o filtro e a contagem dos chips leem os negócios da conta; as outras páginas, só os da página.
+    const etapas = await etapasPorId(req.dados!);
+    const contaInteira = estado || pagina === 1 ? await estadosDosContatos(req.dados!, etapas, {}) : null;
+    if (estado) {
+      let ids: number[];
+      if (estado === 'sem_negocio') {
+        const todos = await req.dados!.varrerTudo('contatos', { filtros });
+        ids = todos.map((c) => Number(c.id)).filter((c) => !contaInteira!.has(c));
+      } else {
+        const ja = filtros.id ? new Set(String(filtros.id).split(',').map(Number)) : null;
+        ids = [...contaInteira!].filter(([c, e]) => e === estado && (!ja || ja.has(c))).map(([c]) => c);
+      }
+      if (!ids.length) return res.json({ dados: [], total: 0, ...(pagina === 1 ? { estados: contagemDeEstados(contaInteira!) } : {}) });
+      filtros.id = ids.join(',');
+    }
     const r = await req.dados!.listar('contatos', {
       filtros,
       busca_ou: busca ? { colunas: ['nome', 'email', 'telefone'], termo: busca.replace(/^\+/, '') } : undefined,
@@ -175,7 +220,6 @@ crmRotas.get(
     });
     // A etapa do negócio em andamento de cada contato da página (P04: lista com etapa, origem e temperatura).
     const ids = r.dados.map((c) => c.id);
-    const etapas = await etapasPorId(req.dados!);
     const idsAbertas = [...etapas.values()].filter((e) => e.tipo === 'aberta').map((e) => e.id);
     // Só negócios em etapa aberta, um por contato (o de `etapa_desde` mais recente), sem página única que esconda um contato
     // atrás de outro (mesma leitura do #246 em `funil.ts`).
@@ -187,7 +231,13 @@ crmRotas.get(
       const e = etapas.get(n.etapa_id);
       if (e?.tipo === 'aberta' && !etapaDe.has(Number(n.contato_id))) etapaDe.set(Number(n.contato_id), String(e.nome));
     }
-    res.json({ ...r, dados: r.dados.map((c) => ({ ...c, etapa_nome: etapaDe.get(Number(c.id)) ?? null })) });
+    const estados = contaInteira ?? (ids.length ? await estadosDosContatos(req.dados!, etapas, { contato_id: ids.join(',') }) : new Map<number, EstadoLead>());
+    res.json({
+      ...r,
+      dados: r.dados.map((c) => ({ ...c, etapa_nome: etapaDe.get(Number(c.id)) ?? null, estado: estados.get(Number(c.id)) ?? 'sem_negocio' })),
+      // Quantos contatos em cada estado, na conta inteira (os chips da Lista); só na primeira página.
+      ...(pagina === 1 && contaInteira ? { estados: contagemDeEstados(contaInteira) } : {}),
+    });
   }),
 );
 
@@ -370,7 +420,8 @@ crmRotas.get(
     const abordagem = proximaAbordagem(contato, negocios.dados, etapas, playbook);
     const origem = contato.origem_id ? await dados.buscar('origens', Number(contato.origem_id)) : null;
     const comOrigem = { ...contato, origem_canal: contato.origem_canal ?? origem?.canal ?? null, origem_campanha: contato.origem_campanha ?? origem?.campanha ?? null };
-    res.json({ contato: comOrigem, negocios: negocios.dados, atividades: atividades.dados, visitas, linha_do_tempo: linha.dados, consentimento, consentimento_declarado, abordagem, classificacoes: classificacoes.dados });
+    const estado = estadoDoLead(negocios.dados as NegocioDoEstado[], etapas);
+    res.json({ contato: comOrigem, negocios: negocios.dados, atividades: atividades.dados, visitas, linha_do_tempo: linha.dados, consentimento, consentimento_declarado, abordagem, classificacoes: classificacoes.dados, estado });
   }),
 );
 
@@ -858,6 +909,10 @@ crmRotas.put(
     const atuais = await etapasDaConta(dados, pipeline);
     const porId = new Map(atuais.map((e) => [e.id, e]));
     for (const e of v.dados) if (e.id && !porId.has(e.id)) return erro(res, 422, 'DADOS_INVALIDOS', 'Etapa de outro funil ou inexistente.');
+    // De 3 a 5 etapas em andamento no funil de compra (#281); a conta que já passa de 5 só não aumenta.
+    const abertasAtuais = atuais.filter((e) => e.ativa && e.tipo === 'aberta').length;
+    const limite = conferirLimiteAbertas(pipeline, v.dados.filter((e) => e.tipo === 'aberta').length, abertasAtuais);
+    if (limite) return erro(res, 422, 'DADOS_INVALIDOS', limite, [limite]);
     const ids = v.dados.map((e) => e.id).filter(Boolean);
     if (new Set(ids).size !== ids.length) return erro(res, 422, 'DADOS_INVALIDOS', 'A mesma etapa aparece duas vezes.');
     const mantidas = new Set(v.dados.map((e) => e.id).filter(Boolean));
@@ -899,7 +954,9 @@ crmRotas.put(
       // Ordem e nomes trocam de posição sem colidir no único (pipeline, nome): primeiro um nome provisório.
       for (const e of v.dados) if (e.id) await trx.atualizar('etapas_funil', e.id, { nome: `__${e.id}` });
       for (const e of v.dados) {
-        const linha = { nome: e.nome, ordem: e.ordem, tipo: e.tipo, probabilidade: e.probabilidade, ativa: true };
+        // "Conta como" (#281): ausente mantém o marco da etapa; etapa nova de compra sem marco conta como atendimento.
+        const marco = e.tipo !== 'aberta' ? { marco: null } : e.marco !== undefined ? { marco: e.marco } : e.id ? {} : { marco: pipeline === PIPELINE_COM_LIMITE ? MARCO_ETAPA_NOVA : null };
+        const linha = { nome: e.nome, ordem: e.ordem, tipo: e.tipo, probabilidade: e.probabilidade, ativa: true, ...marco };
         if (e.id) await trx.atualizar('etapas_funil', e.id, linha);
         else await trx.criar('etapas_funil', { ...linha, pipeline });
       }
