@@ -53,8 +53,8 @@ async function responder(caminho) {
     }
     // Mesmo formato de \`GET /conversas/:id\` (backend/conversas.ts): \`conversa.contato_id\` e \`contato.id\`.
     if (caminho === '/conversas/5') return { conversa: { id: 5, contato_id: 7 }, contato: { id: 7, nome: 'Ana' }, mensagens: [], tem_mais: false, negociacao: null, whatsapp: { conectado: false } };
-    // Conversa de outra conta ou apagada: o backend responde 404.
     if (caminho === '/conversas/8') return { conversa: { id: 8, contato_id: 12 }, contato: { id: 12, nome: 'Bruno' }, mensagens: [], tem_mais: false, negociacao: null, whatsapp: { conectado: false } };
+    // Conversa de outra conta ou apagada: o backend responde 404.
     if (caminho === '/conversas/6') throw Object.assign(new Error('Conversa não encontrada.'), { status: 404 });
     if (caminho === '/contatos/7') return { contato: { id: 7, nome: 'Ana', papeis: 'comprador', criado_em: '2026-10-01T12:00:00Z', perfil_busca: {} }, negocios: [], atividades: [], visitas: [], linha_do_tempo: [], consentimento: null, classificacoes: [], abordagem: null };
     if (caminho === '/contatos/7/ia') return { resumo: false, mensagem: false };

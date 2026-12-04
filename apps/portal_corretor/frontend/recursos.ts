@@ -13,11 +13,6 @@ export const recursos = (): Recursos | null => atual;
 /** Com o valor ainda não lido, as telas e atalhos se comportam como desligado. */
 export const recursosOuDesligado = (): Recursos => atual ?? RECURSOS_DESLIGADOS;
 
-/** Testes e troca de conta: zera o que foi lido. */
-export function definirRecursos(r: Recursos | null) {
-  atual = r;
-}
-
 /**
  * Lê `GET /conta` e guarda `recursos`. Conta trocada no meio: devolve `null` sem guardar (quem trocou a conta
  * pede de novo). Qualquer outra falha: desligado.
