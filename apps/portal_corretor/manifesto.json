@@ -1054,7 +1054,7 @@
     },
     "contatos_listar": {
       "rota": "GET /contatos",
-      "descricao": "Lista os clientes da conta, com a etapa do negócio aberto de cada um. Filtra por papel, temperatura, tempo sem contato e texto. Só leitura, paginada.",
+      "descricao": "Lista os clientes da conta, com a etapa do negócio aberto de cada um e o estado do lead (novo, em_atendimento, visita, proposta, fechado, perdido ou sem_negocio), derivado da etapa. Filtra por papel, temperatura, data em que a temperatura mudou (com temperatura=frio, 'quem esfriou desde'), estado, tempo sem contato e texto. Recusa estado fora da lista (422). Só leitura, paginada.",
       "campos": {
         "papel": {
           "tipo": "texto",
@@ -1063,6 +1063,10 @@
         "temperatura": {
           "tipo": "texto",
           "descricao": "Filtra por frio, morno ou quente."
+        },
+        "temperatura_desde": {
+          "tipo": "texto",
+          "descricao": "Data e hora ISO 8601 com fuso (ex.: 2026-11-26T00:00:00-03:00). Só contatos cuja temperatura mudou a partir desse instante; com temperatura=frio, responde 'quem esfriou desde'."
         },
         "parado_dias": {
           "tipo": "inteiro",
@@ -1079,12 +1083,16 @@
         "origem": {
           "tipo": "texto",
           "descricao": "Canal de origem do cliente, por exemplo whatsapp, pagina ou indicacao. Canal fora do catálogo é ignorado."
+        },
+        "estado": {
+          "tipo": "texto",
+          "descricao": "Filtra pelo estado do lead: novo, em_atendimento, visita, proposta, fechado, perdido ou sem_negocio. Outro valor é recusado (422)."
         }
       }
     },
     "contato_criar": {
       "rota": "POST /contatos",
-      "descricao": "Cadastra um cliente na conta do corretor. Exige nome e ao menos telefone ou e-mail. Recusa telefone repetido (409, com o nome de quem já tem) e dados inválidos (422).",
+      "descricao": "Cadastra um cliente na conta do corretor. Exige nome e ao menos telefone ou e-mail. Com consentimento verdadeiro, registra na mesma gravação o consentimento confirmado pelo corretor (canal cadastro_manual): se um falhar, nenhum dos dois entra. Recusa telefone repetido (409, com o nome de quem já tem) e dados inválidos (422), inclusive consentimento que não seja verdadeiro ou falso.",
       "campos": {
         "nome": {
           "tipo": "texto",
@@ -1130,12 +1138,16 @@
         "origem_campanha": {
           "tipo": "texto",
           "descricao": "Nome da campanha de origem, se houver."
+        },
+        "consentimento": {
+          "tipo": "booleano",
+          "descricao": "Verdadeiro registra que o corretor confirmou o consentimento do cliente (linha em consentimentos, data no contato e na linha do tempo). Falso ou omitido cadastra sem consentimento; qualquer outro valor, inclusive null, é recusado (422)."
         }
       }
     },
     "contato_ler": {
       "rota": "GET /contatos/:id",
-      "descricao": "Mostra um cliente com os negócios (até 100), as atividades (até 100), a linha do tempo (as 50 últimas), os consentimentos vigentes e as classificações recentes (10). Só leitura. Cliente de outra conta responde 404.",
+      "descricao": "Mostra um cliente com os negócios (até 100), as atividades (até 100), a linha do tempo (as 50 últimas), os consentimentos vigentes, as classificações recentes (10) e o estado do lead (novo, em_atendimento, visita, proposta, fechado, perdido ou sem_negocio). Só leitura. Cliente de outra conta responde 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",

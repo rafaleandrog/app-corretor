@@ -109,10 +109,10 @@ test('#32: nenhum GET do funil grava; a conta é preparada no início do app ou 
   const ctx = banco.ctxSistema([{ id: 100, nome: 'Marina' }, { id: 200, nome: 'Pedro' }]);
   assert.equal(await semearFunis(ctx), 2);
   const etapas100 = banco.linhas('etapas_funil').filter((e) => e.conta_id === 100).length;
-  assert.equal(etapas100, 16);
-  assert.equal(banco.linhas('etapas_funil').filter((e) => e.conta_id === 200).length, 16);
+  assert.equal(etapas100, 13); // #281: 6 de compra (eram 9) + 7 de venda e captação
+  assert.equal(banco.linhas('etapas_funil').filter((e) => e.conta_id === 200).length, 13);
   await semearFunis(ctx);
-  assert.equal(banco.linhas('etapas_funil').length, 32, 'idempotente');
+  assert.equal(banco.linhas('etapas_funil').length, 26, 'idempotente');
   assert.ok(banco.linhas('playbook_funil').some((p) => p.conta_id === 200));
 });
 

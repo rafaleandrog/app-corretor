@@ -96,11 +96,12 @@ test('semente marca a conta de teste; demonstração gera o conjunto e os númer
     assert.equal(n.atual.clientes_unicos, 6);
     assert.deepEqual(n.atual.por_origem.map((o: any) => [o.canal, o.leads, o.abertos]).sort(), [['indicacao', 1, 1], ['instagram', 1, 1], ['pagina', 1, 1], ['placa', 1, 1], ['portal', 1, 1], ['whatsapp', 1, 1]]);
     assert.equal(n.serie_leads.atual.reduce((a: number, b: number) => a + b, 0), 6, 'a série soma os leads do período');
-    // 5% × (1,45 mi × 70% + 920 mil × 70% + 800 mil × 20% + 400 mil × 5% + 600 mil × 10% + 395 mil × 50%)
-    assert.deepEqual(n.previsao, { valor_c: 10482500, sem_dados: 0 });
+    // 5% × (1,45 mi × 70% + 920 mil × 70% + 800 mil × 15% + 400 mil × 5% + 600 mil × 15% + 395 mil × 45%)
+    // (#281: funil enxuto, Carlos e Roberto em "Em atendimento" a 15%, Marcos em "Visita" a 45%; eram 10482500)
+    assert.deepEqual(n.previsao, { valor_c: 10333750, sem_dados: 0 });
     assert.equal(n.anterior.leads, 0);
     const inicio = (await chamar('GET', '/inicio')).corpo;
-    assert.deepEqual([inicio.semana.novos_contatos, inicio.semana.leads, inicio.semana.atendidos, inicio.semana.previsao_c], [6, 6, 5, 10482500]);
+    assert.deepEqual([inicio.semana.novos_contatos, inicio.semana.leads, inicio.semana.atendidos, inicio.semana.previsao_c], [6, 6, 5, 10333750]);
     assert.equal(inicio.demo_disponivel, false, 'com contatos, a demonstração não se oferece mais');
   });
   // Conta que não é de teste não gera.
@@ -181,7 +182,7 @@ test('negócio guarda o marco mais avançado e a comissão em fração', async (
     const n = (await chamar('POST', '/negocios', { contato_id: c.id, comissao: '6,5' })).corpo;
     assert.deepEqual([n.marco_max, Number(n.comissao_pct)], ['novo', 0.065]);
     const etapas = (await chamar('GET', '/funil/etapas?pipeline=compra')).corpo.etapas;
-    const visitou = etapas.find((e: any) => e.nome === 'Visitou');
+    const visitou = etapas.find((e: any) => e.nome === 'Visita'); // #281: a etapa de visita do funil enxuto (marco visitou)
     const atendimento = etapas.find((e: any) => e.nome === 'Em atendimento');
     await chamar('PATCH', `/negocios/${n.id}`, { etapa_id: visitou.id });
     await chamar('PATCH', `/negocios/${n.id}`, { etapa_id: atendimento.id });
