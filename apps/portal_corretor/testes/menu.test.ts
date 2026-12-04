@@ -6,20 +6,28 @@ import { destinoDoNegociador, negociacoesCanonica, MENU, MENU_NEGOCIADOR, resolv
 import { irPara } from '../frontend/atalhos';
 
 // Menu do app pelo shell (D-114, que revê D-113 e o #166): o `nav` do manifesto traz as telas do
-// corretor na ordem de 11.0.1, mais Equipe da plataforma › Corretores; a app não desenha trilho. Cada
-// tela abre pelo endereço direto, e os registros pela busca.
+// corretor, mais Equipe da plataforma › Corretores; a app não desenha trilho. Cada tela abre pelo endereço
+// direto, e os registros pela busca. Menu de 6 itens (#287, decisão do dono de 03/12/2026): Conversas e
+// Números saem do `nav`, mas os endereços continuam abrindo.
 
 const manifesto = JSON.parse(readFileSync(resolve(process.cwd(), 'manifesto.json'), 'utf8'));
 
-const OITO: [string, string, ChaveTela][] = [
+const SEIS: [string, string, ChaveTela][] = [
   ['Hoje', '/', 'hoje'],
-  ['Conversas', '/conversas', 'conversas'],
   ['Clientes', '/clientes', 'clientes'],
   ['Imóveis', '/imoveis', 'imoveis'],
   ['Estúdio', '/estudio', 'estudio'],
   ['Página', '/pagina', 'pagina'],
-  ['Números', '/numeros', 'numeros'],
   ['Ajustes', '/ajustes', 'ajustes'],
+];
+
+/** Endereços que saíram do menu ou foram congelados (#287): continuam abrindo uma tela (links, notificações, favoritos). */
+const FORA_DO_MENU: [string, ChaveTela][] = [
+  ['/conversas', 'conversas'],
+  ['/numeros', 'numeros'],
+  ['/desempenho', 'numeros'],
+  ['/empreendimentos', 'imoveis'],
+  ['/empreendimentos/3', 'empreendimento'],
 ];
 
 /** Rotas de toda folha do `nav`, com as dos grupos. */
@@ -54,12 +62,12 @@ function navegador(roles: string[] = ['corretor']) {
   return { url, sub };
 }
 
-test('menu do app (nav, D-114): as oito telas do corretor na ordem de 11.0.1 e Equipe da plataforma › Corretores', () => {
+test('menu do app (nav, D-114, #287): as seis telas do corretor e Equipe da plataforma › Corretores', () => {
   const folhas = manifesto.nav.filter((n: { rota?: string }) => n.rota).map((n: { titulo: string; rota: string }) => [n.titulo, n.rota]);
-  assert.deepEqual(folhas, OITO.map(([t, r]) => [t, r]));
-  assert.deepEqual(rotasDoNav(manifesto.nav), [...OITO.map(([, r]) => r), '/corretores']);
+  assert.deepEqual(folhas, SEIS.map(([t, r]) => [t, r]));
+  assert.deepEqual(rotasDoNav(manifesto.nav), [...SEIS.map(([, r]) => r), '/corretores']);
   // O `MENU` da app (busca, Criar, celular) é o mesmo do `nav`; o negociador humano vê só Negociações.
-  assert.deepEqual(MENU.map((m) => [m.titulo, m.rota]), OITO.map(([t, r]) => [t, r]));
+  assert.deepEqual(MENU.map((m) => [m.titulo, m.rota]), SEIS.map(([t, r]) => [t, r]));
   assert.deepEqual(MENU_NEGOCIADOR.map((m) => m.rota), ['/negociacoes']);
   // D-125: qualquer outra rota leva às Negociações; a notificação leva à mesma negociação.
   assert.equal(destinoDoNegociador('/negociacoes', '?item=3'), null);
@@ -82,9 +90,18 @@ test('Hoje não é declarado para o negociador humano (D-125): só Negociações
 });
 
 test('cada tela do menu abre por endereço direto', () => {
-  for (const [, rota, chave] of OITO) assert.equal(resolverEndereco(rota).chave, chave, rota);
+  for (const [, rota, chave] of SEIS) assert.equal(resolverEndereco(rota).chave, chave, rota);
   // Com barra no fim também (link colado à mão).
-  for (const [, rota, chave] of OITO.slice(1)) assert.equal(resolverEndereco(`${rota}/`).chave, chave, `${rota}/`);
+  for (const [, rota, chave] of SEIS.slice(1)) assert.equal(resolverEndereco(`${rota}/`).chave, chave, `${rota}/`);
+});
+
+test('#287: os endereços que saíram do menu continuam abrindo uma tela, e nenhum deles volta ao nav', () => {
+  for (const [rota, chave] of FORA_DO_MENU) assert.equal(resolverEndereco(rota).chave, chave, rota);
+  const noNav = rotasDoNav(manifesto.nav);
+  for (const rota of ['/conversas', '/numeros', '/empreendimentos']) {
+    assert.ok(!noNav.includes(rota), `${rota} fora do nav`);
+    assert.ok(!MENU.some((m) => m.rota === rota), `${rota} fora do MENU`);
+  }
 });
 
 // A busca leva a registros, não a telas: cada resultado abre na tela dele. O diálogo (`abrirBusca`) é do

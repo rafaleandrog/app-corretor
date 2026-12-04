@@ -1,0 +1,127 @@
+---
+titulo: Agentes
+descricao: Ajustes › Agentes — os agentes de IA que trabalham com você (Negociador, Meu agente, Atendente do site e Mensageiro), o que cada um vê e faz, as permissões, o limite diário e o uso.
+---
+
+# Agentes
+
+O passo a passo do **Meu agente** (Claude ou ChatGPT) está em [Conectar seu agente](conectar-seu-agente.md).
+
+Em **Ajustes › Agentes** ficam os agentes de IA que trabalham com você. Você decide o que cada um vê
+e faz. Nesta versão os agentes são **modelos prontos**: você liga, desliga e ajusta; não dá para criar um
+agente novo.
+
+## A tela
+
+- **À esquerda**, o menu de Ajustes. A linha de **Agentes** diz quantos estão ligados e quantos chegam
+  em breve (por exemplo, "1 ligado · 2 em breve").
+- **No centro**, os quatro agentes em cartões (dois por linha; no celular, um embaixo do outro). Cada
+  cartão tem o nome, o que ele faz e o estado (**Ligado**, **Desligado**, **Em breve** e, no Meu agente,
+  o da tabela abaixo). O do Negociador e o do Atendente do site têm o interruptor que liga e desliga.
+  Clique num cartão para ver o detalhe embaixo. O agente escolhido fica no endereço
+  (`/ajustes?aba=agentes&agente=negociador`); sem ele, abre o Negociador.
+- **À direita**, **Como funcionam os agentes** e **Precisa de você**, com quantas negociações esperam a
+  sua decisão e o atalho **Ver no Hoje**. Com o **Meu agente** aberto, ela mostra no lugar **Por que a
+  equipe ativa?** e **Ajuda**.
+
+O detalhe tem, conforme o agente:
+
+1. **O que faz:** a função e as habilidades.
+2. **O que pode ver:** o que o agente lê.
+3. **Nunca entra:** o que ele não lê nem diz, em nenhuma hipótese.
+4. **Permissões:** uma linha por ação. A que dá para mudar tem **Pergunta antes · Faz sozinho**; a
+   que não muda aparece com um cadeado.
+5. **Limite e uso:** as respostas de hoje contra o limite, o campo **Limite por dia** com **Salvar**,
+   os tokens do mês e o custo em reais.
+6. **Histórico:** as últimas ações, com o cliente e a hora; **Ver mais** traz as anteriores.
+
+Se outra pessoa mudar os mesmos ajustes ao mesmo tempo, a tela avisa "Alguém mudou estes ajustes agora.
+Recarregamos para você." e mostra o que está gravado.
+
+## Os agentes
+
+| Agente | Estado | O que pode ver | Nunca entra |
+|---|---|---|---|
+| **Negociador** | Ligado ou desligado | O mandato da negociação, as propostas daquela negociação, a ficha do imóvel e suas respostas para objeções | Seu ponto de recuo, seu alvo e a alternativa do vendedor (BATNA), para o outro lado; dados de outros clientes; qualquer coisa de outra conta |
+| **Meu agente** | Ativação assistida | Clientes, negócios e atividades; imóveis e empreendimentos; funil, busca e números do Hoje; peças do Estúdio, sua Página, envios e conversas | Mandato, recuo, alvo e BATNA das negociações; conta a que você não tem acesso (quem atende várias contas: o agente alcança todas elas) |
+| **Atendente do site** | Ligado ou desligado | Imóveis publicados na Página, textos da Página (Apresentação e Sobre mim), bairros que você atende e suas perguntas e respostas | Endereço exato dos imóveis, dados de proprietários, comissão, propostas, negociações e o seu mandato, outros clientes e conversas, notas internas, imóveis não publicados |
+| **Mensageiro** | Em breve | — | — |
+
+## Negociador
+
+Conduz a negociação de preço pelo portal do cliente, dentro do mandato que você define: sugere
+contraproposta, responde objeções e passa a negociação a você quando chega num limite. Os ajustes dele
+(quando entra, estilo, instruções, respostas a objeções) continuam em **Configurar o Negociador**, e os
+valores de cada negociação continuam no mandato — ver [Negociação e mandato](negociacao.md). A tela
+Agentes nunca mostra valores de mandato.
+
+Sem IA na instância, o cartão avisa: "IA indisponível nesta instância: o Negociador fica parado e as
+negociações seguem com você."
+
+## Negociador: permissões
+
+| Ação | Opções |
+|---|---|
+| Enviar contraproposta dentro do mandato | **Pergunta antes** (padrão) ou **Faz sozinho** |
+| Aceitar o acordo final | Sempre você (fixo) |
+| Enviar abaixo do seu recuo | Nunca (fixo) |
+
+"Enviar contraproposta" é o **padrão dos mandatos novos**: o primeiro mandato de uma negociação começa
+com a autonomia que você escolheu aqui. "Faz sozinho" continua pedindo a autorização do proprietário no
+mandato; sem ela, o mandato fica em "Pergunta antes". Mandatos que já existem não mudam, e em cada
+mandato você ainda escolhe **Só sugere**, **Pergunta antes** ou **Faz sozinho**.
+
+## Negociador: limite diário e uso
+
+O **limite diário** é quantas respostas o Negociador dá por dia na sua conta, de 1 a 1.000 (padrão 300).
+Uma resposta é cada vez que ele consulta a IA. O dia vai de 0h a 0h no horário de Brasília. No limite,
+ele não consulta a IA: a negociação passa a você e aparece em **Precisa de você**, no Hoje, com "O
+Negociador passou a você: chegou ao limite diário de respostas". Se você pedir uma sugestão nesse
+momento, a resposta é "O Negociador chegou ao limite de N respostas hoje. Aumente o limite em Ajustes ›
+Agentes ou siga você."
+
+**Uso:** "4 de 300 respostas hoje" e os **tokens no mês** (o que entrou e o que saiu da IA, desde o dia
+1, no horário de Brasília). O app soma os tokens de até 20.000 execuções no mês; acima disso não soma e
+mostra "tokens no mês: não somados", em vez de um número parcial. O **custo em reais** aparece como
+"—": a plataforma ainda não informa ao app quanto custa cada consulta à IA.
+
+**Histórico:** "Sugeriu contraproposta", "Passou a você: limite do mandato", "Passou a você: limite
+diário", "Bloqueado pela validação: …", "Enviou contraproposta sozinho" e as suas decisões sobre as
+sugestões. Sem valores em reais e sem o texto da IA.
+
+## Meu agente
+
+O seu Claude ou ChatGPT consulta e atualiza o app por você. **Ele não tem interruptor nem limite
+aqui**, de propósito: o app não consegue saber se um pedido veio desta tela ou do seu agente, então um
+botão de liga/desliga seria enfeite. Quem controla o seu agente é o acesso que a equipe da plataforma
+emite: só leitura, a menos que você peça outro. Para cortar o acesso, peça à equipe da plataforma que
+revogue o seu. O passo a passo de conexão está em [Conectar seu agente](conectar-seu-agente.md), e a
+tela traz o mesmo roteiro.
+
+## Atendente do site
+
+Responde visitantes da sua Página com o que você publicou e passa o contato para você. Liga só com a
+Página no ar. As permissões são fixas: **Responder visitantes** (faz sozinho), **Criar cliente** (só
+quando o visitante deixa o contato) e **Combinar preço, visita ou reserva** (nunca: passa para você). O
+**Limite e uso** mostra as respostas de hoje contra o limite por dia (padrão 50, de 1 a 300) e os tokens
+do mês; em vez do histórico, **Conversas recentes**. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
+
+## Mensageiro
+
+O **Mensageiro** vai atender pelo seu WhatsApp e chega com a conexão do WhatsApp. **Saber mais** abre a
+seção dele.
+
+## Onde ficaram Negociador e Mensageiro
+
+Desde a versão 0.1.71, o menu de Ajustes tem seis itens: **Conta e marca · Agentes · Conexões · Funil e
+abordagens · Horário de atendimento · Privacidade**. **Negociador** e **Mensageiro** abrem pela tela
+Agentes; os endereços de antes continuam valendo (`/ajustes?aba=negociador`, `/ajustes/negociador`,
+`/ajustes?aba=mensageiro`). Abertos, o menu marca **Agentes** e o topo tem **← Agentes**.
+
+## Para o administrador
+
+- As preferências ficam na tabela `agentes_conta`, uma linha por conta e agente, criada na primeira vez
+  que o corretor salva. O "ligado" do Negociador continua em `config_negociador`; o do Atendente do site
+  é o de `agentes_conta` (o slot de IA e o webhook dele: [Atendente do site](atendente-do-site.md#para-o-administrador)).
+- Só o papel `corretor` (ou o administrador do app) abre esta tela; o negociador humano não.
+- Estas rotas não viram ferramentas do agente pelo MCP: o sigilo do Negociador fica fora do MCP.

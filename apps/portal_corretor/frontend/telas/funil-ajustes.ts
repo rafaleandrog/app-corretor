@@ -5,6 +5,7 @@ import { chamarApi, enviar, gesto, mensagemDeErro, lerPreparandoFunil } from '..
 import { ABERTAS_MAX, ABERTAS_MIN, MENSAGEM_LIMITE_ABERTAS, PIPELINE_COM_LIMITE } from '../../comum/crm';
 import { MARCO_PADRAO } from '../../comum/funil';
 import './playbook.js';
+import './regras-prontas.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -230,6 +231,7 @@ export class PcTelaFunilAjustes extends LitElement {
           </urbi-linha>
         </urbi-card>`;
       })}
+      <pc-regras-prontas></pc-regras-prontas>
       <pc-playbook></pc-playbook>
     </urbi-stack>`;
   }

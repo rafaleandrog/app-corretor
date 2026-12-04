@@ -31,11 +31,11 @@ A tela fica no desenho em colunas (no celular, uma por vez, com as abas Blocos �
   prévia, e um aviso lembra de ligar a caixa. Antes de salvar a primeira mudança, a prévia mostra a
   sugestão de página.
 - **À direita:** os **ajustes do bloco selecionado**, com os campos dele na própria coluna (título,
-  texto, bairros, WhatsApp e Instagram, ou a escolha dos imóveis em destaque, até 6) e **Salvar
-  bloco** (ou **Descartar**); a **Marca**, com a sua foto e o atalho **Editar em Ajustes › Conta e
-  marca** (a cor e a foto vêm de lá); **Últimos 30 dias**, um número embaixo do outro: os
-  **contatos pelo formulário** da página e as **visitas à página**, que ainda não são medidas e
-  aparecem como "—"; e, com a página no ar, **Copiar link** e, em **Mais**, Abrir minha página,
+  texto, bairros, o cartão do corretor, ou a escolha dos imóveis em destaque, até 6) e **Salvar
+  bloco** (ou **Descartar**); a **Aparência**, com os quatro temas da página (ver abaixo), a cor da
+  marca, a sua foto e o atalho **Editar em Ajustes › Conta e marca** (a cor e a foto vêm de lá);
+  **Últimos 30 dias**, uma linha embaixo da outra: as **visitas à página**, os **cliques no
+  WhatsApp** e os **contatos pelo formulário** (ver [Medição](#medição)); e, com a página no ar, **Copiar link** e, em **Mais**, Abrir minha página,
   Atualizar agora e Tirar do ar.
 
 Se a releitura da página falhar ao voltar à tela, o editor segue com a última leitura e um aviso
@@ -64,7 +64,7 @@ diz que ela pode estar desatualizada.
 | Sobre mim | Um texto mais longo |
 | Bairros que atendo | Uma lista de bairros ou regiões |
 | Formulário de contato | Nome, telefone, e-mail, mensagem e a autorização de contato |
-| WhatsApp e Instagram | Liga ou desliga o botão do WhatsApp da capa e informa o Instagram, que aparece no fim da página. Com o bloco oculto, o botão do WhatsApp sai da capa e das fichas, e o Instagram não aparece |
+| Cartão do corretor (antes "WhatsApp e Instagram") | O cartão com a sua foto (ou as iniciais), o nome, "Corretor(a) de imóveis" com o CRECI só se houver, e até três botões: **WhatsApp** aparece quando a caixa **Mostrar botão do WhatsApp** está marcada e o seu telefone de WhatsApp (no perfil, com pelo menos 10 números) está preenchido; **Instagram** aparece quando você escreve o seu usuário na caixa **Instagram (só o usuário)**, com ou sem @ no começo (o @ é tirado sozinho), e só com letras, números, pontos e sublinhados, até 30 caracteres (com outros sinais, o botão não aparece); **Enviar mensagem** aparece só com o bloco **Formulário de contato** ligado e a página com o formulário no ar, e leva até ele. Nos ajustes do bloco, a caixa **Mostrar botão do WhatsApp** liga ou desliga também o botão do WhatsApp da capa e das fichas dos imóveis. A caixa **Botão fixo de WhatsApp na página** liga o botão verde redondo que fica no canto da tela (ver **Botão fixo de WhatsApp**). Com o bloco oculto, o cartão some e o botão do WhatsApp sai da capa e das fichas |
 
 - **Refazer a página com IA** sugere a apresentação e o "sobre mim" a partir do que o corretor contar e
   das regiões dos imóveis. A IA não inventa prêmios, anos de experiência nem números. O corretor
@@ -85,9 +85,9 @@ funcionar.
 
 **Como a página aparece para o visitante** (celular primeiro):
 
-- **Capa** compacta: a foto (ou as iniciais), o nome, a linha "Corretor de imóveis · CRECI …" e o
-  botão **Falar no WhatsApp**. A apresentação vem logo abaixo, como primeiro bloco; o Instagram, no
-  fim da página.
+- **Capa:** a foto (ou as iniciais), o nome, a linha "Corretor de imóveis · CRECI …" e o
+  botão **Falar no WhatsApp**, no desenho do tema escolhido (ver **Aparência**). A apresentação vem
+  logo abaixo, como primeiro bloco; o cartão do corretor, onde estiver o bloco dele.
 - **Cartões dos imóveis:** foto baixa, o título, a linha de dados ("320 m² · 4 qts · 3 vagas") e,
   na mesma linha, o preço à esquerda e **Quero saber mais** à direita, que abre o seu WhatsApp
   citando o imóvel (sem WhatsApp, abre a ficha). No celular cabem dois imóveis na primeira tela. No
@@ -95,7 +95,72 @@ funcionar.
 - O imóvel em destaque não se repete em "Imóveis à venda", que mostra só os outros (e some quando
   todos estão em destaque).
 
-O CRECI é opcional: a página publica sem ele, e a apresentação só mostra o CRECI se ele existir.
+### Aparência: os quatro temas
+
+Em **Aparência** (coluna da direita) você escolhe um de quatro temas prontos, cada um com uma
+miniatura; o que está em uso fica marcado e com a etiqueta **Em uso**. Escolher muda a prévia na
+hora e já grava, como mostrar ou mover um bloco; com a página no ar, ela passa a abrir no tema novo.
+O tema muda a capa, o cartão dos imóveis e, no Vitrine, onde fica a busca de imóveis (ver **Busca e filtros**); a cor é sempre a da sua marca:
+
+| Tema | Capa | Cartão do imóvel |
+|---|---|---|
+| **Clássico** (o de sempre) | Na cor da marca, com a foto redonda ao centro | Foto, título, dados, preço e **Quero saber mais** |
+| **Moderno** | A sua foto grande ocupa a capa, com o nome sobre ela (sem foto, a cor da marca); **Falar no WhatsApp** largo, logo abaixo | Cantos arredondados, sombra e o preço num selo sobre a foto |
+| **Minimalista** | Fundo branco com um filete da cor no alto, foto pequena ao lado do nome grande e o WhatsApp só com contorno | Cantos retos e foto quadrada |
+| **Vitrine** | Uma faixa compacta com foto, nome e WhatsApp | Em linha, com a foto pequena à esquerda, para caber mais imóveis na tela. A busca de imóveis fica logo abaixo da capa, sempre que houver imóvel na lista (ver **Busca e filtros**) |
+
+Página que já existia fica no Clássico. O tema é uma escolha da lista: a página não aceita cor,
+fonte nem código próprios.
+
+### Busca e filtros
+
+A lista do bloco **Todos os imóveis** ganha uma busca quando tem **5 imóveis ou mais** (no tema
+**Vitrine**, a partir de 1, numa faixa logo abaixo da capa). Os imóveis em destaque não entram na
+busca: ficam sempre como estão.
+
+- **Campo de busca** ("Bairro, código ou palavra"): filtra enquanto o visitante digita, sem
+  diferença de acento nem de maiúscula ("agua" acha "Águas Claras"), pelo título, bairro, cidade ou
+  código do imóvel.
+- **Filtros:** no celular, o botão **Filtros** abre quatro seletores; no computador eles ficam na
+  mesma linha do campo. **Tipo** e **Bairro** mostram só o que existe nos seus imóveis publicados;
+  **Preço** tem Até R$ 300 mil, R$ 300 a 600 mil, R$ 600 mil a 1 milhão e Acima de R$ 1 milhão
+  (imóvel sem preço sai quando uma faixa está escolhida); **Quartos** tem 1, 2, 3 ou 4 ou mais
+  (imóvel sem quartos, como lote ou sala, sai quando esse filtro está escolhido). Não há filtro de
+  finalidade.
+- Acima da lista aparece quantos imóveis sobraram e, com algum filtro, **Limpar filtros**. Sem
+  nenhum imóvel, a página diz "Nenhum imóvel com esses filtros." com o botão **Limpar filtros**.
+- **Nada é gravado:** os filtros ficam só na tela do visitante, sem cookie e sem mudar o endereço
+  da página. A busca usa só os imóveis que a página já mostra; nenhum dado a mais sai para o público.
+
+### Botão fixo de WhatsApp
+
+Um botão verde redondo, com o ícone do WhatsApp, fica no canto de baixo à direita da tela enquanto
+o visitante rola a página (e a ficha de um imóvel). Ele abre o seu WhatsApp com a mensagem pronta
+("Olá! Vi sua página e quero falar sobre imóveis."; na ficha, "Olá! Vi o imóvel {código} na sua
+página.").
+
+Ele aparece quando o bloco **Cartão do corretor** está ligado, com **Mostrar botão do WhatsApp** e
+**Botão fixo de WhatsApp na página** marcados, e o seu telefone de WhatsApp está no perfil. Para
+tirar, desmarque **Botão fixo de WhatsApp na página** nos ajustes do bloco (a caixa vem marcada,
+também nas páginas que já estavam no ar). Na prévia do editor, o botão fica no canto do quadro da
+prévia.
+
+### Rodapé e aviso de privacidade
+
+Toda página, e toda ficha de imóvel, termina com o rodapé "© {ano} {seu nome} · CRECI …" (o CRECI
+só se houver) e o botão **Aviso de privacidade**, que abre e fecha este texto, com o seu nome:
+
+> **Aviso de privacidade.** Os dados que você envia pelo formulário desta página (nome, telefone,
+> e-mail e mensagem) vão só para {nome}, corretor(a) de imóveis, para responder ao seu pedido. Eles
+> não são vendidos nem repassados a terceiros. Para corrigir ou apagar seus dados, fale com {nome}
+> pelo WhatsApp ou pelo formulário. Esta página não usa cookies de publicidade. Contamos visitas e
+> cliques de forma anônima, sem guardar seu endereço IP.
+
+Páginas que já estavam no ar passam a mostrar o cartão do corretor e o rodapé assim que esta versão
+do app entra na instância, sem republicar (o bloco do WhatsApp e Instagram já vinha ligado).
+
+O CRECI é opcional: a página publica sem ele, e a capa, o cartão do corretor e o rodapé só mostram
+o CRECI se ele existir (sem ele, nada diz que falta).
 Sem o seu CRECI nesta conta e sem o CRECI jurídico dela, o editor mostra o aviso discreto *"Adicione seu CRECI ao perfil para que ele apareça nos
 anúncios"*, com o atalho **Ajustes › Conta e marca**.
 
@@ -106,6 +171,44 @@ Ainda não há prévia do link no WhatsApp (a foto e o título que aparecem ao c
 monta a prévia lê só o endereço servido, e a plataforma ainda não deixa a app escrever essas
 informações nele (pedido ao shell 26). A aba do navegador já mostra o seu nome ("Nome · Corretor
 de imóveis") e, na ficha, o título do imóvel.
+
+### Atendente do site
+
+Com o **Atendente do site** ligado (em Ajustes › Agentes), a página e as fichas ganham o botão
+**Perguntar** no canto de baixo, à esquerda: o visitante pergunta e o Atendente responde na hora com o
+que você publicou, e oferece o seu contato. O aviso de privacidade ganha uma frase dizendo que as
+perguntas feitas ali ficam guardadas para você poder responder. Na prévia do editor o botão
+não aparece. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
+
+### Medição
+
+Com a página no ar, o app conta, nos **últimos 30 dias**:
+
+- **Visitas à página:** a abertura da sua página, **uma vez por dia em cada aba do navegador**
+  (recarregar não conta de novo). A página e a ficha de um imóvel abertas na mesma aba contam como uma
+  só visita no dia, porque a conta é por endereço da página;
+- **Cliques no WhatsApp:** cada toque num botão de WhatsApp da página (capa, cartões, cartão do
+  corretor e botão fixo; dois toques no mesmo segundo contam um);
+- **Contatos pelo formulário:** os clientes que chegaram pelo formulário da página e da ficha.
+
+**O que não conta:** robôs e prévias de link (a foto que aparece ao colar o link no WhatsApp, por
+exemplo), navegadores automatizados, a prévia do editor e o excesso de uma mesma origem (mais de 20
+sinais por minuto de um mesmo endereço de internet na página de uma mesma conta, contados em memória em cada servidor do app; com
+mais de um servidor, o limite vale por servidor). Por isso o número é **aproximado**, e a tela diz isso.
+
+**Nada pessoal é gravado:** de cada visita ou toque, o app guarda só o tipo e a hora. Nem endereço IP,
+nem navegador, nem cookie. O aviso de privacidade da página diz isso ao visitante.
+
+Na tela:
+
+- página nunca publicada: "Publique a página para começar a medir.";
+- página que já estava no ar antes desta versão: "Toque em Atualizar agora para começar a medir
+  visitas e cliques." (em **Mais**, **Atualizar agora** liga a medição; republicar também);
+- medição ligada e primeiro sinal gravado há menos de 30 dias: "Medindo desde {dia}." embaixo dos
+  números (sem nenhum sinal gravado ainda, a frase não aparece).
+
+A API do **Hoje** já entrega os mesmos três números (`pagina_30d` em `GET /inicio`); a linha que os
+mostra na tela ainda não existe (falta a referência visual aprovada).
 
 ## Que imóvel aparece
 
@@ -147,7 +250,9 @@ Quem preenche o formulário vira cliente em **Clientes**:
   a página pela primeira vez; se essa pessoa não for mais corretor ativo da conta, o primeiro
   corretor ativo. Ganha um negócio de compra na primeira etapa do funil ("Novo"); pela ficha de um
   imóvel, o negócio já fica ligado a ele. A linha do tempo registra "Pediu contato pela sua página"
-  (ou "pela ficha do IM-0001"), com a mensagem, e a temperatura é recalculada.
+  (ou "pela ficha do IM-0001"), com a mensagem, e a temperatura é recalculada. Com a regra pronta
+  **Lead novo** ligada (o padrão; ver [Regras prontas](funil.md#regras-prontas)), nasce a tarefa
+  **Responder <nome>** para agora e você recebe um aviso.
 - **Telefone já cadastrado** (ou, sem contato com o telefone, o mesmo e-mail): **o cadastro do
   cliente não muda.** O formulário é aberto e qualquer pessoa pode digitar o telefone de outra, então
   o app não grava o e-mail enviado, não marca consentimento, não mexe no último contato nem abre
@@ -155,6 +260,10 @@ Quem preenche o formulário vira cliente em **Clientes**:
   **Novo pedido pela página** para o responsável pelo cliente, com a mensagem. Se o nome enviado é
   outro, o título destaca: "Novo pedido pela página (veio como Fulano)"; o e-mail diferente aparece
   na tarefa como "não foi gravado". Você confere com o cliente e atualiza o cadastro se for o caso.
+  Essa tarefa é a da regra pronta **Lead novo** (uma por pedido, com aviso a você): com a regra
+  desligada, o pedido entra só na linha do tempo, sem tarefa. O aviso só vai a corretor ativo desta
+  conta: se o responsável pelo cliente saiu da conta ou foi desativado, ele não é avisado e o aviso
+  vai a quem receberia um contato novo; sem nenhum corretor ativo, a tarefa nasce sem aviso.
 - **Consentimento declarado:** a autorização de contato é obrigatória no formulário, mas é uma
   **declaração** de quem preencheu, não a prova de que foi o cliente. Ela fica guardada com a data, a
   versão do texto (`formulario-v1`) e uma versão embaralhada do endereço de internet de quem enviou
@@ -201,21 +310,32 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
 
 ## Para o administrador da instância
 
-- **Webhooks:** o app declara dois, ambos com um endereço por conta. Os endereços são gerados
+- **Webhooks:** o app declara quatro para a página, todos com um endereço por conta. Os endereços são gerados
   pelo app quando o corretor publica a página e revogados quando ele a tira do ar. Ficam em
   Configurações da app › Webhooks:
   - `formulario_lead`: o formulário da página e da ficha;
-  - `clique_link`: o clique no link.
-  - Desativar um webhook ali corta, para todas as contas, o formulário ou a contagem de
-    cliques.
+  - `clique_link`: o clique no link;
+  - `sinal_pagina`: a visita e o toque no WhatsApp da página ([Medição](#medição)), só com o tipo
+    (`visita` ou `whatsapp`). Página já no ar antes da versão 0.1.72 ganha o endereço no próximo
+    Publicar ou **Atualizar agora**. A página do app manda só o tipo, mas o registro de chamadas da
+    plataforma guarda por até 90 dias o corpo de cada chamada recebida, e campo que o manifesto não
+    declara com `descartar` fica gravado. Quem chamar o endereço direto pode mandar outros campos, e
+    eles também ficam no registro.
+  - `atendente_site`: as perguntas ao [Atendente do site](atendente-do-site.md#para-o-administrador),
+    gerado quando o corretor liga o Atendente com a página no ar; a pergunta e o histórico não ficam
+    no registro de chamadas.
+  - Desativar um webhook ali corta, para todas as contas, o formulário, a contagem de
+    cliques ou a medição da página.
 - **Formulário embutido em outro site:** não é preciso nada para a página do próprio app. Se um
   dia o formulário for posto em outro site, cadastre esse site na variável de origens dos
   webhooks (Admin › Variáveis).
-- **Eventos:** `lead_recebido` e `link_clicado` são da conta: só os membros da conta os veem. O
+- **Eventos:** `lead_recebido`, `link_clicado`, `pagina_sinal` e `atendente_respondeu` são da conta: só os membros da conta os veem. O
   `lead_recebido` leva nome, telefone, e-mail e mensagem do visitante (é por ele que o contato
   chega ao app) e fica guardado pelo prazo de retenção de eventos da instância. Todo membro da
   conta o lê, inclusive um negociador convidado: é risco residual documentado em Negociação e
-  mandato › Negociador humano, até a plataforma deixar o webhook gravar na conta.
+  mandato › Negociador humano, até a plataforma deixar o webhook gravar na conta. O
+  `pagina_sinal` leva só o tipo; o app grava uma linha por evento (a reentrega do mesmo evento não
+  conta duas vezes) e não inscreve ninguém para ser avisado dele.
 - **Endereço público da instância:** o link rastreado só é gerado quando a instância tem URL
   pública configurada.
 - **Páginas públicas:** o app declara duas:

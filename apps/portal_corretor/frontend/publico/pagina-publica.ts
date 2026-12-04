@@ -1,13 +1,16 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import type { Bloco } from '../../comum/pagina';
-import { linkWhatsapp } from '../../comum/pagina';
+import type { Bloco, FaixaPreco, FiltrosBusca, TemaVisual } from '../../comum/pagina';
+import { avisoPrivacidade, FAIXAS_PRECO, filtrarCartoes, linkWhatsapp, opcoesDeFiltro, temaValido, temFiltro } from '../../comum/pagina';
 import { iniciais } from '../../comum/portal-cliente';
 import { enderecoEmTexto } from '../../comum/imoveis';
 import { ROTULO_TIPO_IMOVEL } from '../apoio';
-import { estiloPublico } from './estilo';
-import { iconesImovel } from './icones';
+import { estiloPublico, estiloTemas } from './estilo';
+import { iconeBusca, iconeFiltros, iconeWhatsapp, iconesImovel } from './icones';
+import { avisoAtendente } from '../../comum/atendente';
+import './atendente';
+import type { AtendentePagina } from './atendente';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -17,10 +20,16 @@ interface PaginaPublica {
   creci: string | null;
   telefone: string | null;
   cor: string;
+  /** Um dos quatro temas prontos (#290); página publicada antes dele não tem: Clássico. */
+  tema_visual?: TemaVisual | string | null;
   /** Foto do corretor (Ajustes › Conta e marca), já como URL assinada; página publicada antes do B9 não tem. */
   foto_url?: string | null;
   blocos: Bloco[];
   url_formulario: string | null;
+  /** Medição (#292): para onde vão a visita e o toque no WhatsApp; ausente na prévia e em página antiga. */
+  url_sinal?: string | null;
+  /** Atendente do site (#294): só com ele ligado; na prévia, sem `url` (e sem a pílula). */
+  atendente?: AtendentePagina | null;
 }
 interface Cartao {
   codigo: string;
@@ -52,12 +61,13 @@ const estiloPagina = css`
   .conteudo > section:first-child { margin-top: 16px; }
   section { margin-top: 20px; }
   h2 { font-size: 16px; line-height: 22px; margin: 0 0 12px; }
-  .grade { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: stretch; }
+  /* min(260px, 100%): numa janela de 320 px a grade tem 288 px e a trilha encolhe até ela, sem passar da borda. */
+  .grade { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; align-items: stretch; }
   /* Cartão do imóvel (M6): foto de 130 px, título, a linha de dados e, embaixo, preço à esquerda e
      "Quero saber mais" à direita. Coluna flexível: o botão fica alinhado entre cartões no computador. */
   .cartao { display: flex; flex-direction: column; }
   .cartao .ver { display: block; color: inherit; text-decoration: none; }
-  .cartao img, .cartao .sem-foto { aspect-ratio: auto; height: 130px; }
+  .cartao img, .cartao .sem-foto { aspect-ratio: 16 / 10; height: auto; }
   .cartao .corpo { padding: 10px 12px 0; }
   .cartao .titulo { font-size: 16px; line-height: 22px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cartao .dados { font-size: 13px; line-height: 18px; color: var(--suave); }
@@ -66,6 +76,65 @@ const estiloPagina = css`
   .cartao .rodape .botao { min-height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
   :host([previa]) { min-height: 0; }
   .destacado { outline: 3px solid var(--acento); outline-offset: 6px; border-radius: 8px; }
+  /* Selo de preço sobre a foto: só no tema Moderno (M6c). */
+  .cartao .foto { position: relative; }
+  .cartao .selo-preco { display: none; }
+  /* Cartão do corretor (bloco "contato", M6b–M6e): foto, nome, a linha do CRECI só se houver e os botões. */
+  .cartao-corretor { display: grid; gap: 12px; }
+  .cartao-corretor .quem { display: flex; gap: 12px; align-items: center; }
+  .cartao-corretor .quem img, .cartao-corretor .quem .iniciais { width: 64px; height: 64px; border-radius: 50%; flex: none; object-fit: cover; }
+  .cartao-corretor .quem .iniciais { display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--acento) 20%, white); color: var(--acento); font-weight: 700; font-size: 23px; }
+  .cartao-corretor .nome { font-size: 18px; line-height: 24px; font-weight: 700; }
+  .cartao-corretor .acoes { margin-top: 0; gap: 8px; }
+  .cartao-corretor .acoes .botao { min-height: 34px; padding: 0 16px; font-size: 14px; font-weight: 700; }
+  .botao.contorno { background: var(--papel); color: var(--acento); border: 1px solid var(--acento); }
+  /* Rodapé (sempre, também na ficha): ano, nome, CRECI só se houver e o aviso de privacidade. */
+  footer.rodape-pagina { background: var(--rodape); border-top: 1px solid var(--linha); padding: 20px 16px 28px; display: grid; gap: 8px; font-size: 12px; line-height: 18px; color: var(--suave); text-align: center; }
+  footer.rodape-pagina button { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--suave); text-decoration: underline; cursor: pointer; }
+  footer.rodape-pagina .aviso-privacidade { max-width: 640px; margin: 0 auto; background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; padding: 12px; text-align: left; }
+  /* Busca da lista de imóveis (#291, M6b, M6f e D1): campo e seletores de 36 px, raio 10, 14 px; o botão
+     "Filtros" abre os seletores em 2 × 2 no celular; contador e "Limpar filtros" à direita. A barra é um
+     contêiner (container query): no computador, com a lista a partir de 868 px, tudo numa linha só. */
+  .area-busca { container: busca / inline-size; margin-bottom: 12px; }
+  .busca { display: flex; flex-direction: column; gap: 8px; }
+  .busca .linha-busca { display: flex; gap: 8px; }
+  .busca .campo-busca { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: var(--papel);
+    border: 1px solid var(--borda-campo); border-radius: 10px; color: var(--suave); font-weight: 400; }
+  .busca .campo-busca:focus-within { border-color: var(--acento); }
+  .busca .campo-busca input { flex: 1; min-width: 0; border: 0; padding: 0; height: 100%; font-size: 14px; background: transparent; outline: none; }
+  .busca .botao-filtros { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px;
+    background: var(--papel); color: var(--acento); border: 1px solid var(--acento); border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .busca .botao-filtros.ativo { background: color-mix(in srgb, var(--acento) 8%, white); }
+  .busca .seletores { display: none; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .busca.aberta .seletores { display: grid; }
+  .busca select { min-width: 0; width: 100%; height: 36px; padding: 0 10px; background: var(--papel); color: var(--texto); border: 1px solid var(--borda-campo);
+    border-radius: 10px; font: inherit; font-size: 14px; }
+  .busca select.escolhido { font-weight: 700; }
+  .busca .situacao { display: flex; align-items: center; justify-content: flex-end; gap: 12px; font-size: 13px; line-height: 16px; }
+  .busca .contador { color: var(--suave); }
+  .busca button.link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--acento); text-decoration: underline; cursor: pointer; }
+  @container busca (min-width: 868px) {
+    .busca { flex-direction: row; align-items: center; gap: 10px; }
+    .busca .linha-busca { flex: 0 0 308px; min-width: 0; }
+    .busca .botao-filtros { display: none; }
+    .busca .seletores, .busca.aberta .seletores { display: flex; flex: 1 1 auto; max-width: 682px; min-width: 0; gap: 10px; }
+    .busca select { flex: 1 1 0; }
+    .busca .situacao { margin-left: auto; flex: none; }
+  }
+  /* Busca sem resultado (M6f): caixa tracejada com o aviso e "Limpar filtros". */
+  .busca-vazia { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 16px; background: var(--papel);
+    border: 1px dashed var(--borda-campo); border-radius: 12px; text-align: center; }
+  .busca-vazia p { margin: 0; font-size: 15px; color: var(--suave); }
+  .busca-vazia .botao { min-height: 34px; padding: 0 16px; font-size: 14px; font-weight: 700; }
+  /* Botão fixo de WhatsApp (#291): círculo verde de 56 px, a 16 px do canto inferior direito da janela; na
+     prévia do editor, preso ao quadro da prévia (não à janela do corretor). */
+  .zap-fixo { position: fixed; right: 16px; bottom: 16px; z-index: 5; width: 56px; height: 56px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; background: var(--zap); color: var(--papel); box-shadow: 0 4px 12px color-mix(in srgb, black 20%, transparent); }
+  :host([previa]) { position: relative; }
+  :host([previa]) .zap-fixo { position: absolute; }
+  @media (max-width: 899px) {
+    footer.rodape-pagina.com-zap-fixo, footer.rodape-pagina.com-atendente { padding-bottom: calc(28px + 88px); }
+  }
   @media (min-width: 720px) {
     header.topo h1 { font-size: 24px; line-height: 32px; }
   }
@@ -87,7 +156,7 @@ export interface PreviaPagina {
 // Página pública: lê só a vitrine (rota GET anônima) e envia o formulário ao webhook da conta.
 @customElement('pc-pagina-publica')
 export class PcPaginaPublica extends LitElement {
-  static styles = [estiloPublico, estiloPagina];
+  static styles = [estiloPublico, estiloPagina, estiloTemas];
 
   @state() private pagina: PaginaPublica | null = null;
   @state() private imoveis: Cartao[] = [];
@@ -96,6 +165,15 @@ export class PcPaginaPublica extends LitElement {
   @state() private enviando = false;
   @state() private resposta: { ok: boolean; texto: string } | null = null;
   @state() private foto: string | null = null;
+  /** Aviso de privacidade do rodapé aberto. */
+  @state() private avisoAberto = false;
+  /** Busca da lista de imóveis (#291): só na memória da página, sem gravar, sem cookie, sem mudar a URL. */
+  @state() private filtros: FiltrosBusca = {};
+  /** O que está no campo de busca agora; entra em `filtros.texto` 200 ms depois da última tecla. */
+  @state() private textoBusca = '';
+  /** Linha de seletores aberta pelo botão "Filtros" (celular). */
+  @state() private filtrosAbertos = false;
+  private esperaBusca: ReturnType<typeof setTimeout> | null = null;
 
   /** Modo prévia (editor da Página); sem ele, a página pública lida pela query. */
   @property({ attribute: false }) previa: PreviaPagina | null = null;
@@ -120,7 +198,20 @@ export class PcPaginaPublica extends LitElement {
     this.toggleAttribute('previa', true);
     if (/^#[0-9a-fA-F]{6}$/.test(p.pagina.cor)) this.style.setProperty('--acento', p.pagina.cor);
     else this.style.removeProperty('--acento');
+    this.aplicarTema();
     this.estado = 'pronto';
+  }
+
+  /**
+   * O tema (#290) vira atributo do hospedeiro (`tema="moderno"`), e o CSS de cada um está em `estiloTemas`.
+   * Só um valor da lista entra: ausente ou desconhecido é Clássico.
+   */
+  private aplicarTema() {
+    this.setAttribute('tema', temaValido(this.pagina?.tema_visual));
+  }
+
+  private get tema(): TemaVisual {
+    return temaValido(this.pagina?.tema_visual);
   }
 
   /** Classe do bloco selecionado na prévia. */
@@ -154,7 +245,9 @@ export class PcPaginaPublica extends LitElement {
       }
       // A cor é dado da página: só hexadecimal entra no estilo.
       if (/^#[0-9a-fA-F]{6}$/.test(this.pagina!.cor)) this.style.setProperty('--acento', this.pagina!.cor);
+      this.aplicarTema();
       this.estado = 'pronto';
+      this.contarVisita();
     } catch (e) {
       this.estado = (e as { status?: number; codigo?: string }).status === 404 || (e as { codigo?: string }).codigo === 'NAO_ENCONTRADO' ? 'nao_encontrada' : 'falha';
     }
@@ -180,7 +273,7 @@ export class PcPaginaPublica extends LitElement {
   }
 
   /**
-   * Bloco "WhatsApp e Instagram" ligado (#234). A página publicada só traz os blocos ativos: sem ele,
+   * Bloco "Cartão do corretor" (antes "WhatsApp e Instagram") ligado (#234). A página publicada só traz os blocos ativos: sem ele,
    * o botão do WhatsApp sai da capa e das fichas, e o Instagram some.
    */
   private contato() {
@@ -225,7 +318,7 @@ export class PcPaginaPublica extends LitElement {
 
   private formulario(titulo: string) {
     if (!this.pagina || (!this.pagina.url_formulario && !this.previa)) return nothing;
-    return html`<section class=${this.destaque('formulario')}>
+    return html`<section id="fale-comigo" class=${this.destaque('formulario')}>
       <h2>${titulo}</h2>
       <div class="caixa">
         <form @submit=${(e: Event) => this.enviar(e)}>
@@ -248,7 +341,7 @@ export class PcPaginaPublica extends LitElement {
     const contato = this.contato();
     const zap = contato && contato.whatsapp !== false ? linkWhatsapp(this.pagina!.telefone, `Olá! Quero saber mais sobre o imóvel ${i.codigo}${i.titulo ? ` (${i.titulo})` : ''}.`) : null;
     return zap
-      ? html`<a class="botao" href=${zap} target="_blank" rel="noopener">Quero saber mais</a>`
+      ? html`<a class="botao" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('cartao')}>Quero saber mais</a>`
       : html`<a class="botao" href=${this.urlImovel(i.codigo)}>Quero saber mais</a>`;
   }
 
@@ -268,36 +361,272 @@ export class PcPaginaPublica extends LitElement {
     const titulo = i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo;
     return html`<article class="cartao">
       <a class="ver" href=${this.urlImovel(i.codigo)}>
-        ${i.capa ? html`<img src=${i.capa} alt=${titulo} loading="lazy" />` : html`<div class="sem-foto"></div>`}
+        <div class="foto">
+          ${i.capa ? html`<img src=${i.capa} alt=${titulo} loading="lazy" />` : html`<div class="sem-foto"></div>`}
+          ${this.tema === 'moderno' ? html`<span class="selo-preco">${reais(i.preco_c)}</span>` : nothing}
+        </div>
         <div class="corpo">
           <div class="titulo" title=${titulo}>${titulo}</div>
           <div class="dados">${this.dadosDoCartao(i) || local(i)}</div>
         </div>
       </a>
-      <div class="rodape"><span class="preco">${reais(i.preco_c)}</span>${this.querSaberMais(i)}</div>
+      <div class="rodape">${this.tema === 'moderno' ? html`<span></span>` : html`<span class="preco">${reais(i.preco_c)}</span>`}${this.querSaberMais(i)}</div>
     </article>`;
   }
 
-  /** Capa (M6): só avatar, nome, a linha do CRECI (quando houver, D-93) e Falar no WhatsApp. */
+  /**
+   * O único caminho de todo link de WhatsApp da página (capa, cartões, cartão do corretor e botão fixo).
+   * Hoje só deixa o link abrir (o próprio `<a target="_blank" rel="noopener">`, que funciona também nos
+   * navegadores de dentro dos apps, onde `window.open` costuma ser barrado) e conta o toque (#292).
+   * Na prévia, nada sai da tela (`segurarLinks`).
+   */
+  private abrirWhatsapp(_origem: 'capa' | 'cartao' | 'cartao_corretor' | 'fixo') {
+    // Dois toques no mesmo segundo (o duplo toque) contam um.
+    const agora = Date.now();
+    if (agora - this.ultimoZap < 1000) return;
+    this.ultimoZap = agora;
+    this.sinal('whatsapp');
+  }
+
+  private ultimoZap = 0;
+
+  /**
+   * Medição da página (#292): manda só o tipo ao endereço de entrada da conta, sem esperar a resposta e
+   * sem nada do visitante. Sem `url_sinal` (prévia, página publicada antes da medição) e com navegador
+   * automatizado (`navigator.webdriver`) não faz nada, para visita e para WhatsApp: é o único ponto
+   * por onde um sinal sai.
+   */
+  private sinal(tipo: 'visita' | 'whatsapp') {
+    const url = this.previa ? null : this.pagina?.url_sinal;
+    if (!url) return;
+    if ((navigator as Navigator & { webdriver?: boolean }).webdriver === true) return;
+    try {
+      void fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo }), keepalive: true }).catch(() => {});
+    } catch {
+      /* a medição nunca atrapalha a página */
+    }
+  }
+
+  /**
+   * Uma visita por página por aba por dia: a chave fica no `sessionStorage` (sem ele, uma por
+   * carregamento). Navegador automatizado não conta (a guarda está em `sinal`).
+   */
+  private contarVisita() {
+    if (this.previa || !this.pagina?.url_sinal) return;
+    const chave = `pc-visita:${this.pagina.endereco}:${new Date().toLocaleDateString('sv-SE')}`;
+    try {
+      if (window.sessionStorage.getItem(chave)) return;
+      window.sessionStorage.setItem(chave, '1');
+    } catch {
+      /* sem armazenamento: conta este carregamento */
+    }
+    this.sinal('visita');
+  }
+
+  /**
+   * Botão fixo de WhatsApp (#291): bloco "Cartão do corretor" ligado, com WhatsApp e "Botão fixo de WhatsApp"
+   * marcados, e a página com telefone. Sem o campo (página salva antes da #290) vale marcado, como a caixa
+   * do editor mostra e como o `whatsapp` do mesmo bloco.
+   */
+  private linkFixo() {
+    const contato = this.contato();
+    if (!contato || contato.whatsapp_fixo === false) return null;
+    return this.whatsapp(this.imovel ? `Olá! Vi o imóvel ${this.imovel.codigo} na sua página.` : 'Olá! Vi sua página e quero falar sobre imóveis.');
+  }
+
+  private botaoFixo() {
+    const zap = this.linkFixo();
+    if (!zap) return nothing;
+    return html`<a class="zap-fixo" href=${zap} target="_blank" rel="noopener" aria-label="Falar no WhatsApp" @click=${() => this.abrirWhatsapp('fixo')}>${iconeWhatsapp()}</a>`;
+  }
+
+  /** A lista do bloco Imóveis tem busca: 5 cartões ou mais (no tema Vitrine, a partir de 1). */
+  private temBusca(lista: Cartao[]) {
+    const bloco = this.bloco('imoveis');
+    if (!bloco || bloco.ativo === false) return false;
+    return lista.length >= (this.tema === 'vitrine' ? 1 : 5);
+  }
+
+  private digitarBusca(valor: string) {
+    this.textoBusca = valor;
+    if (this.esperaBusca) clearTimeout(this.esperaBusca);
+    this.esperaBusca = setTimeout(() => {
+      this.esperaBusca = null;
+      this.filtros = { ...this.filtros, texto: valor };
+    }, 200);
+  }
+
+  private escolher<K extends keyof FiltrosBusca>(chave: K, valor: FiltrosBusca[K] | undefined) {
+    const f = { ...this.filtros };
+    if (valor === undefined) delete f[chave];
+    else f[chave] = valor;
+    this.filtros = f;
+  }
+
+  private limparFiltros() {
+    if (this.esperaBusca) clearTimeout(this.esperaBusca);
+    this.esperaBusca = null;
+    this.textoBusca = '';
+    this.filtros = {};
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    if (this.esperaBusca) clearTimeout(this.esperaBusca);
+  }
+
+  /**
+   * Barra de busca (#291, M6b–M6f e D1): o campo, o botão "Filtros" (celular) que abre os quatro seletores em
+   * 2 × 2, o contador e "Limpar filtros" só com algum filtro. No computador (a lista com 868 px ou mais, que é
+   * uma janela de 900 px), tudo numa linha só, sem o botão. A largura é a da barra, não a da janela: a prévia
+   * do editor é uma caixa estreita numa janela larga.
+   */
+  private busca(lista: Cartao[], achados: number) {
+    const f = this.filtros;
+    const opcoes = opcoesDeFiltro(lista);
+    const ativo = temFiltro(f) || !!this.textoBusca.trim();
+    const sel = (rotulo: string, valor: string | undefined, vazio: string, itens: { valor: string; rotulo: string }[], mudar: (v: string) => void) =>
+      html`<select aria-label=${rotulo} class=${valor ? 'escolhido' : ''} @change=${(e: Event) => mudar((e.target as HTMLSelectElement).value)}>
+        <option value="" ?selected=${!valor}>${valor ? vazio : rotulo}</option>
+        ${itens.map((o) => html`<option value=${o.valor} ?selected=${valor === o.valor}>${o.rotulo}</option>`)}
+      </select>`;
+    return html`<div class="area-busca"><div class="busca ${this.filtrosAbertos ? 'aberta' : ''}" role="search" aria-label="Buscar imóveis">
+      <div class="linha-busca">
+        <label class="campo-busca">${iconeBusca()}<input type="search" aria-label="Buscar imóveis" placeholder="Bairro, código ou palavra"
+          .value=${this.textoBusca} @input=${(e: Event) => this.digitarBusca((e.target as HTMLInputElement).value)} /></label>
+        <button type="button" class="botao-filtros ${this.filtrosAbertos ? 'ativo' : ''}" aria-expanded=${this.filtrosAbertos ? 'true' : 'false'} aria-controls="seletores-busca"
+          @click=${() => { this.filtrosAbertos = !this.filtrosAbertos; }}>${iconeFiltros()}Filtros</button>
+      </div>
+      <div class="seletores" id="seletores-busca">
+        ${sel('Tipo', f.tipo, 'Todos', opcoes.tipos, (v) => this.escolher('tipo', v || undefined))}
+        ${sel('Bairro', f.bairro, 'Todos', opcoes.bairros.map((b) => ({ valor: b, rotulo: b })), (v) => this.escolher('bairro', v || undefined))}
+        ${sel('Preço', f.preco, 'Qualquer preço', FAIXAS_PRECO.map((x) => ({ valor: x.valor, rotulo: x.rotulo })), (v) => this.escolher('preco', (v || undefined) as FaixaPreco | undefined))}
+        ${sel('Quartos', f.quartos ? String(f.quartos) : undefined, 'Qualquer', [1, 2, 3, 4].map((n) => ({ valor: String(n), rotulo: `${n} ou mais` })),
+          (v) => this.escolher('quartos', v ? (Number(v) as 1 | 2 | 3 | 4) : undefined))}
+      </div>
+      <div class="situacao">
+        <span class="contador" role="status">${achados === 1 ? '1 imóvel' : `${achados} imóveis`}</span>
+        ${ativo ? html`<button type="button" class="link" @click=${() => this.limparFiltros()}>Limpar filtros</button>` : nothing}
+      </div>
+    </div></div>`;
+  }
+
+  /** WhatsApp do corretor (bloco "Cartão do corretor" ligado, botão ligado e telefone), com o texto. */
+  private whatsapp(texto: string) {
+    const contato = this.contato();
+    return contato && contato.whatsapp !== false ? linkWhatsapp(this.pagina!.telefone, texto) : null;
+  }
+
+  private fotoOuIniciais(classe = 'foto-corretor') {
+    const p = this.pagina!;
+    return p.foto_url ? html`<img class=${classe} src=${p.foto_url} alt=${`Foto de ${p.nome}`} />` : html`<span class="iniciais" aria-hidden="true">${iniciais(p.nome)}</span>`;
+  }
+
+  /**
+   * Capa (M6b–M6e), uma por tema; em todas, o nome, o CRECI só se houver (D-93) e Falar no WhatsApp:
+   * - Clássico: na cor da marca, foto redonda ao centro;
+   * - Moderno: a foto grande ocupa a capa (sem foto, a cor da marca), o nome sobre ela e o WhatsApp abaixo;
+   * - Minimalista: fundo branco com um filete da cor, foto pequena ao lado do nome grande;
+   * - Vitrine: uma faixa compacta (foto, nome e WhatsApp); a busca da #291 entra logo abaixo dela.
+   */
   private topo() {
     const p = this.pagina!;
-    const contato = this.contato();
-    const zap = contato && contato.whatsapp !== false ? linkWhatsapp(p.telefone, this.imovel ? `Olá! Vi o imóvel ${this.imovel.codigo} na sua página.` : 'Olá! Vi sua página e quero falar sobre imóveis.') : null;
+    const zap = this.whatsapp(this.imovel ? `Olá! Vi o imóvel ${this.imovel.codigo} na sua página.` : 'Olá! Vi sua página e quero falar sobre imóveis.');
+    const linha = `Corretor de imóveis${p.creci ? ` · CRECI ${p.creci}` : ''}`;
+    const botaoZap = (classe: string, rotulo = 'Falar no WhatsApp') => (zap ? html`<a class="botao ${classe}" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('capa')}>${rotulo}</a>` : nothing);
+    const tema = this.tema;
+    if (tema === 'moderno') {
+      return html`<header class="topo ${this.destaque('contato')}">
+          <div class="capa-foto">
+            ${p.foto_url ? html`<img src=${p.foto_url} alt=${`Foto de ${p.nome}`} />` : nothing}
+            <div class="capa-texto"><h1>${p.nome}</h1><p class="linha">${linha}</p></div>
+          </div>
+        </header>
+        ${zap ? html`<div class="capa-acao">${botaoZap('')}</div>` : nothing}`;
+    }
+    if (tema === 'minimalista') {
+      return html`<header class="topo ${this.destaque('contato')}">
+        <div class="conteudo">
+          <div class="quem">${this.fotoOuIniciais()}<div><h1>${p.nome}</h1><p class="linha">${linha}</p></div></div>
+          ${zap ? html`<div class="acoes">${botaoZap('contorno')}</div>` : nothing}
+        </div>
+      </header>`;
+    }
+    if (tema === 'vitrine') {
+      return html`<header class="topo ${this.destaque('contato')}">
+        <div class="conteudo">${this.fotoOuIniciais()}<h1>${p.nome}</h1>${botaoZap('claro', 'WhatsApp')}</div>
+      </header>`;
+    }
     return html`<header class="topo ${this.destaque('contato')}">
       <div class="conteudo">
-        ${p.foto_url ? html`<img class="foto-corretor" src=${p.foto_url} alt=${`Foto de ${p.nome}`} />` : html`<span class="iniciais" aria-hidden="true">${iniciais(p.nome)}</span>`}
+        ${this.fotoOuIniciais()}
         <h1>${p.nome}</h1>
-        <p class="linha">Corretor de imóveis${p.creci ? ` · CRECI ${p.creci}` : ''}</p>
-        ${zap ? html`<div class="acoes"><a class="botao claro" href=${zap} target="_blank" rel="noopener">Falar no WhatsApp</a></div>` : nothing}
+        <p class="linha">${linha}</p>
+        ${zap ? html`<div class="acoes">${botaoZap('claro')}</div>` : nothing}
       </div>
     </header>`;
   }
 
-  /** Instagram (bloco "WhatsApp e Instagram"): fora da capa, no fim da página. */
-  private instagram() {
-    const ig = this.contato()?.instagram;
-    if (!ig || !/^[A-Za-z0-9._]{1,30}$/.test(ig)) return nothing;
-    return html`<section class=${this.destaque('contato')}><a class="botao claro" href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener">@${ig} no Instagram</a></section>`;
+  /** "Enviar mensagem" do cartão: rola até o formulário e põe o foco no primeiro campo. */
+  private irAoFormulario() {
+    const secao = this.renderRoot.querySelector<HTMLElement>('#fale-comigo');
+    secao?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    secao?.querySelector<HTMLInputElement>('input[name="nome"]')?.focus({ preventScroll: true });
+  }
+
+  /**
+   * Cartão do corretor (bloco "contato", #290): foto, nome, "Corretor(a) de imóveis" com o CRECI só se
+   * houver (D-93: sem CRECI, a linha não cita CRECI nem diz que falta) e os botões WhatsApp, Instagram e
+   * Enviar mensagem, cada um só quando faz sentido. Bloco desligado: nada.
+   */
+  private cartaoCorretor() {
+    const contato = this.contato();
+    if (!contato) return nothing;
+    const p = this.pagina!;
+    const zap = this.whatsapp('Olá! Vi sua página e quero falar sobre imóveis.');
+    const ig = contato.instagram && /^[A-Za-z0-9._]{1,30}$/.test(contato.instagram) ? contato.instagram : null;
+    const formulario = this.bloco('formulario') && (!!p.url_formulario || !!this.previa);
+    return html`<section class="caixa cartao-corretor ${this.destaque('contato')}" aria-label="Cartão do corretor">
+      <div class="quem">
+        ${this.fotoOuIniciais()}
+        <div><div class="nome">${p.nome}</div><div class="suave">Corretor(a) de imóveis${p.creci ? ` · CRECI ${p.creci}` : ''}</div></div>
+      </div>
+      ${zap || ig || formulario
+        ? html`<div class="acoes">
+            ${zap ? html`<a class="botao" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('cartao_corretor')}>WhatsApp</a>` : nothing}
+            ${ig ? html`<a class="botao contorno" href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener" aria-label=${`Instagram @${ig}`}>Instagram</a>` : nothing}
+            ${formulario ? html`<button class="botao contorno" type="button" @click=${() => this.irAoFormulario()}>Enviar mensagem</button>` : nothing}
+          </div>`
+        : nothing}
+    </section>`;
+  }
+
+  /** Rodapé (sempre, fora dos blocos, também na ficha): ano, nome, CRECI só se houver e o aviso de privacidade. */
+  private rodape() {
+    const p = this.pagina!;
+    // Com o botão fixo, o rodapé ganha 88 px embaixo (no celular) para o botão não cobrir o aviso.
+    // A pílula do Atendente (canto esquerdo) também pede o espaço embaixo.
+    return html`<footer class="rodape-pagina ${this.linkFixo() ? 'com-zap-fixo' : ''} ${this.temAtendente() ? 'com-atendente' : ''}">
+      <div>© ${new Date().getFullYear()} ${p.nome}${p.creci ? ` · CRECI ${p.creci}` : ''}</div>
+      <div><button type="button" aria-controls="aviso-privacidade" aria-expanded=${this.avisoAberto ? 'true' : 'false'}
+        @click=${() => { this.avisoAberto = !this.avisoAberto; }}>Aviso de privacidade</button></div>
+      ${this.avisoAberto
+        ? html`<div id="aviso-privacidade" class="aviso-privacidade"><strong>Aviso de privacidade.</strong> ${avisoPrivacidade(p.nome)}${this.temAtendente() ? ` ${avisoAtendente(p.nome)}` : ''}</div>`
+        : nothing}
+    </footer>`;
+  }
+
+  /** Atendente do site ligado e com endereço (#294); na prévia, nunca. */
+  private temAtendente() {
+    return !this.previa && !!this.pagina?.atendente?.ligado && !!this.pagina.atendente.url;
+  }
+
+  /** A pílula "Perguntar" e o painel (M6g), na página e na ficha. */
+  private atendente() {
+    if (!this.temAtendente()) return nothing;
+    const p = this.pagina!;
+    return html`<pc-atendente-site .atendente=${p.atendente} nome=${p.nome} .urlFormulario=${p.url_formulario} .imovelCodigo=${this.imovel?.codigo ?? null}
+      .urlImovel=${(c: string) => this.urlImovel(c)}></pc-atendente-site>`;
   }
 
   private renderPagina() {
@@ -306,8 +635,14 @@ export class PcPaginaPublica extends LitElement {
     const destaques = blocos.find((b) => b.tipo === 'destaques');
     const emDestaque = new Set(destaques ? (destaques.codigos ?? []).filter((c) => this.imoveis.some((i) => i.codigo === c)) : []);
     const demais = this.imoveis.filter((i) => !emDestaque.has(i.codigo));
+    // Busca (#291): filtra só a lista do bloco Imóveis; os destaques ficam como estão.
+    const comBusca = this.temBusca(demais);
+    const achados = comBusca ? filtrarCartoes(demais, this.filtros) : demais;
+    const barra = comBusca ? this.busca(demais, achados.length) : nothing;
+    const vitrine = this.tema === 'vitrine';
     return html`
       ${this.topo()}
+      ${comBusca && vitrine ? html`<div class="faixa-busca">${barra}</div>` : nothing}
       <div class="conteudo">
         ${blocos.map((b) => {
           // Apresentação: o primeiro bloco abaixo da capa (M6), e não mais dentro dela.
@@ -325,7 +660,13 @@ export class PcPaginaPublica extends LitElement {
             if (!demais.length && emDestaque.size) return nothing;
             return html`<section class=${this.destaque('imoveis')}>
               <h2>${b.titulo || 'Imóveis'}</h2>
-              ${demais.length ? html`<div class="grade">${demais.map((i) => this.cartao(i))}</div>` : html`<p class="suave">Novos imóveis em breve.</p>`}
+              ${comBusca && !vitrine ? barra : nothing}
+              ${achados.length
+                ? html`<div class="grade">${achados.map((i) => this.cartao(i))}</div>`
+                : comBusca
+                  ? html`<div class="busca-vazia"><p role="status">Nenhum imóvel com esses filtros.</p>
+                      <button type="button" class="botao contorno" @click=${() => this.limparFiltros()}>Limpar filtros</button></div>`
+                  : html`<p class="suave">Novos imóveis em breve.</p>`}
             </section>`;
           }
           if (b.tipo === 'sobre' && b.texto) return html`<section class=${this.destaque('sobre')}><h2>${b.titulo || 'Sobre mim'}</h2><div class="caixa texto">${b.texto}</div></section>`;
@@ -333,10 +674,13 @@ export class PcPaginaPublica extends LitElement {
             return html`<section class=${this.destaque('bairros')}><h2>${b.titulo || 'Onde eu atendo'}</h2><ul class="etiquetas">${b.lista.map((x) => html`<li>${x}</li>`)}</ul></section>`;
           }
           if (b.tipo === 'formulario') return this.formulario(b.titulo || 'Fale comigo');
-          if (b.tipo === 'contato') return this.instagram();
+          if (b.tipo === 'contato') return this.cartaoCorretor();
           return nothing;
         })}
       </div>
+      ${this.rodape()}
+      ${this.botaoFixo()}
+      ${this.atendente()}
     `;
   }
 
@@ -378,6 +722,9 @@ export class PcPaginaPublica extends LitElement {
         ${caracteristicas.length ? html`<section><h2>Características</h2><ul class="etiquetas">${caracteristicas.map((c) => html`<li>${c}</li>`)}</ul></section>` : nothing}
         ${this.formulario('Quero saber mais')}
       </div>
+      ${this.rodape()}
+      ${this.botaoFixo()}
+      ${this.atendente()}
       ${this.foto
         ? html`<div class="tela-cheia" role="dialog" aria-modal="true" aria-label="Foto em tela cheia" @click=${() => this.fecharFoto()} @keydown=${(e: KeyboardEvent) => e.key === 'Escape' && this.fecharFoto()}>
             <img src=${this.foto} alt="Foto do imóvel em tela cheia" />

@@ -132,7 +132,9 @@ export class BancoFalso {
       if ('conta_id' in d) throw new Error('DADOS_CAMPO_RESERVADO: conta_id');
     };
     const consultar = (tabela: string, op: OpcoesFalsas = {}) => {
-      let r = visiveis(tabela).filter((l) => casa(l, op.filtros));
+      // `removidos` (banco-de-dados.md § soft-delete): 'excluir' (padrão), 'incluir' ou 'apenas'.
+      const base = op.removidos === 'incluir' ? visiveis(tabela, true) : op.removidos === 'apenas' ? visiveis(tabela, true).filter((l) => l.removido_em) : visiveis(tabela);
+      let r = base.filter((l) => casa(l, op.filtros));
       if (op.busca_ou?.termo) {
         const t = semAcento(op.busca_ou.termo);
         r = r.filter((l) => op.busca_ou!.colunas.some((c) => semAcento(String(l[c] ?? '')).includes(t)));
@@ -300,7 +302,7 @@ export class BancoFalso {
       dados: {
         // Leitura SISTEMA enxerga todas as contas (contas.md).
         async varrerTudo(tabela: string, op: OpcoesFalsas = {}) {
-          const r = todas(tabela).filter((l) => !l.removido_em && casa(l, op.filtros));
+          const r = todas(tabela).filter((l) => (op.removidos === 'incluir' ? true : op.removidos === 'apenas' ? !!l.removido_em : !l.removido_em) && casa(l, op.filtros));
           verificarMaximo(tabela, r.length, op.maximo);
           return r.map((l) => comoLido(tabela, l));
         },
@@ -327,6 +329,7 @@ interface OpcoesFalsas {
   por_pagina?: number;
   /** Só do `varrerTudo`: teto em linhas (default 100 000). Estourado, lança — não corta. */
   maximo?: number;
+  removidos?: 'excluir' | 'incluir' | 'apenas';
 }
 
 /** `varrerTudo` devolve tudo ou lança (banco-de-dados.md): acima de `maximo`, diz o tamanho real. */
@@ -336,10 +339,14 @@ function verificarMaximo(tabela: string, total: number, maximo = 100_000) {
 
 const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** Os operadores de filtro do framework que o app usa: igualdade, [busca], [nulo], [lt], [gte]. */
+/**
+ * Os operadores de filtro do framework (banco-de-dados.md § Filtros: "Operadores: `gt`, `gte`, `lt`,
+ * `lte`, `neq`"), mais igualdade, [busca] e [nulo]. Comparação é a do SQL: `gte`/`lte` incluem a borda e
+ * coluna nula nunca passa (nem no `neq`: `NULL <> x` não é verdadeiro).
+ */
 function casa(l: Linha, filtros: Record<string, unknown> = {}) {
   return Object.entries(filtros).every(([chave, v]) => {
-    const m = chave.match(/^(.+)\[(busca|nulo|lt|gte)\]$/);
+    const m = chave.match(/^(.+)\[(busca|nulo|gt|gte|lt|lte|neq)\]$/);
     // Igualdade com vírgula é lista (IN), como no framework: a vírgula sempre separa.
     if (!m) return String(v).split(',').includes(String(l[chave]));
     const [, col, op] = m;
@@ -347,7 +354,12 @@ function casa(l: Linha, filtros: Record<string, unknown> = {}) {
     if (op === 'nulo') return (atual === null || atual === undefined) === (String(v) === 'true');
     if (op === 'busca') return semAcento(String(atual ?? '')).includes(semAcento(String(v)));
     if (atual === null || atual === undefined) return false;
-    return op === 'lt' ? atual < (v as string) : atual >= (v as string);
+    const alvo = v as string;
+    if (op === 'gt') return atual > alvo;
+    if (op === 'gte') return atual >= alvo;
+    if (op === 'lt') return atual < alvo;
+    if (op === 'lte') return atual <= alvo;
+    return String(atual) !== String(alvo); // neq
   });
 }
 

@@ -80,7 +80,9 @@ test('marca única: a cor e a foto de Ajustes › Marca valem na página, na sel
     assert.deepEqual([vitrineDe(banco, 100, 'selecao')[0].dados.corretor.cor, vitrineDe(banco, 100, 'selecao')[0].dados.corretor.foto], [PADRAO, null]);
     // A tela da página não oferece mais cor.
     const visao = (await chamar('GET', '/pagina')).corpo;
-    assert.ok(!('temas' in visao) && !('tema' in visao.pagina));
+    // `temas` voltou com a #290, mas são os quatro temas visuais, sem cor: a cor segue sendo da marca.
+    assert.ok(!('tema' in visao.pagina));
+    assert.ok(visao.temas.every((t: Record<string, unknown>) => !('cor' in t)), 'os temas visuais não trazem cor');
 
     assert.equal((await chamar('PUT', '/estudio/marca', { cor_primaria: '#AA3300', cor_secundaria: '#ffcc00', estilo: 'classico' })).status, 200);
     assert.equal((await chamar('POST', '/estudio/marca/arquivos', { tipo: 'foto', upload_id: 950 })).status, 200);

@@ -8,6 +8,7 @@ import { filtrosDaUrl, filtrosNaUrl } from '../visual.js';
 import { irParaComQuery } from '../criar.js';
 import { autorizacaoAberta, comAtual, marcarAssinada, registrarAutorizacao, SITUACAO_AUTORIZACAO } from './autorizacao-venda.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
+import { recursosOuDesligado } from '../recursos.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -246,7 +247,8 @@ export class PcTelaFichaImovel extends LitElement {
 
   private async opcoesVinculos() {
     if (!this.contatos.length) this.contatos = (await this.vida.esperar(chamarApi('/contatos?papel=proprietario'))).dados;
-    if (!this.empreendimentos.length) this.empreendimentos = (await this.vida.esperar(chamarApi('/empreendimentos'))).dados;
+    // Empreendimentos congelados (#287): sem o seletor, a lista nem é pedida.
+    if (recursosOuDesligado().empreendimentos && !this.empreendimentos.length) this.empreendimentos = (await this.vida.esperar(chamarApi('/empreendimentos'))).dados;
   }
 
   private async editar() {
@@ -260,6 +262,7 @@ export class PcTelaFichaImovel extends LitElement {
       /* sem as listas, o formulário abre sem proprietário e empreendimento */
     }
     const e = im.endereco ?? {};
+    const comEmpreendimento = recursosOuDesligado().empreendimentos;
     const n = (v: number | null) => (v === null || v === undefined ? null : Number(v));
     void formularioEnviar(
       'Dados do imóvel',
@@ -305,13 +308,16 @@ export class PcTelaFichaImovel extends LitElement {
             im.proprietario_nome,
           ),
         },
-        {
-          nome: 'empreendimento_id',
-          tipo: 'selecao',
-          rotulo: 'Empreendimento',
-          valor: im.empreendimento_id ? String(im.empreendimento_id) : '',
-          opcoes: comAtual([{ valor: '', rotulo: 'Nenhum' }, ...this.empreendimentos.map((x) => ({ valor: String(x.id), rotulo: x.nome }))], im.empreendimento_id, im.empreendimento_nome),
-        },
+        // Empreendimentos congelados (#287): o seletor some, e o vínculo gravado fica como está (não vai no PATCH).
+        ...(comEmpreendimento
+          ? [{
+              nome: 'empreendimento_id',
+              tipo: 'selecao' as const,
+              rotulo: 'Empreendimento',
+              valor: im.empreendimento_id ? String(im.empreendimento_id) : '',
+              opcoes: comAtual([{ valor: '', rotulo: 'Nenhum' }, ...this.empreendimentos.map((x) => ({ valor: String(x.id), rotulo: x.nome }))], im.empreendimento_id, im.empreendimento_nome),
+            }]
+          : []),
       ],
       'PATCH',
       `/imoveis/${this.imovelId}`,
@@ -324,7 +330,7 @@ export class PcTelaFichaImovel extends LitElement {
           ...resto,
           endereco: { logradouro: v.logradouro, numero: v.numero, complemento: v.complemento, cep: v.cep },
           ...(novoProp !== (im.proprietario_id ?? null) ? { proprietario_id: novoProp } : {}),
-          ...(novoEmp !== (im.empreendimento_id ?? null) ? { empreendimento_id: novoEmp } : {}),
+          ...(comEmpreendimento && novoEmp !== (im.empreendimento_id ?? null) ? { empreendimento_id: novoEmp } : {}),
         };
       },
       { gesto: this.vida },

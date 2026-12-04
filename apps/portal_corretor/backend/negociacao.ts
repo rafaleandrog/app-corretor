@@ -1,5 +1,5 @@
 import '@urbiverso/sdk/express';
-import { centavosValidos } from '../comum/crm';
+import { centavosValidos, comissaoValorC, resolverComissao } from '../comum/crm';
 import { Router, type Request } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import {
@@ -27,6 +27,7 @@ import { assincrono, ehCorretor, erro, guardarCorretor, guardarNegociacao, id, n
 import { avisarNegociador, conducaoNova, negociadoresDaConta, shellConfereNegociadores } from './negociador-padrao';
 import { linkWhatsapp } from '../comum/pagina';
 import { publicarEvento } from './eventos';
+import { comAutonomiaPadrao } from './agentes-dados';
 import { registrarMensagem } from './conversas';
 import { tentarPortal } from './portal';
 import { contaDoRequest } from './vitrine';
@@ -457,16 +458,29 @@ negociacaoRotas.patch(
 );
 
 /**
- * Negociação ganha (P15, "Encerrar"): o valor final passa a ser o valor do negócio, e a comissão
- * prevista é esse valor × a comissão do negócio. Devolve a comissão em centavos (ou null sem comissão).
+ * Negociação ganha (P15, "Encerrar"): o valor final vira o valor do negócio pela regra da edição
+ * (`resolverComissao`: com percentual, a comissão em reais é recalculada; só em reais, ela fica). Se
+ * `resolverComissao` recusar (ex.: comissão em reais maior que o novo valor), grava só o valor do
+ * negócio, sem mexer na comissão. Devolve a comissão prevista do negócio já atualizado, via
+ * `comissaoValorC`, em centavos (null sem negócio, sem valor final ou sem comissão).
  */
 export async function comissaoPrevista(dados: HelperDados, negociacao: Linha): Promise<number | null> {
   const valor = Number(negociacao.valor_final_c);
   const negocio = negociacao.negocio_id ? await dados.buscar('negocios', Number(negociacao.negocio_id)) : null;
   if (!negocio || !(valor > 0)) return null;
-  if (Number(negocio.valor_estimado_c) !== valor) await dados.atualizar('negocios', Number(negocio.id), { valor_estimado_c: valor });
-  const pct = negocio.comissao_pct === null || negocio.comissao_pct === undefined ? null : Number(negocio.comissao_pct);
-  return pct ? Math.round(valor * pct) : null;
+  // O valor final vira o valor do negócio pela mesma regra da edição (#282): com percentual, a comissão
+  // em reais é recalculada sobre ele; com comissão só em reais, ela fica e o percentual acompanha.
+  if (Number(negocio.valor_estimado_c) !== valor) {
+    const r = resolverComissao(
+      { valor_estimado_c: negocio.valor_estimado_c ?? null, comissao_pct: negocio.comissao_pct ?? null, comissao_valor_c: negocio.comissao_valor_c ?? null },
+      { valor_estimado: valor / 100 },
+    );
+    const mudar = r.ok ? r.mudar : { valor_estimado_c: valor };
+    await dados.atualizar('negocios', Number(negocio.id), mudar);
+    Object.assign(negocio, mudar);
+  }
+  const prevista = comissaoValorC(negocio.valor_estimado_c, negocio.comissao_pct, negocio.comissao_valor_c);
+  return prevista || null;
 }
 
 const DECISOES_PROPRIETARIO = ['aceita', 'recusa', 'contraproposta'] as const;
@@ -564,7 +578,7 @@ negociacaoRotas.put(
     const negociacao = nid ? await dados.buscar('negociacoes', nid) : null;
     if (!negociacao) return erro(res, 404, 'NAO_ENCONTRADO', NAO_ENCONTRADA);
     if (encerrada(negociacao)) return erro(res, 409, 'NEGOCIACAO_ENCERRADA', MENSAGEM_ENCERRADA);
-    const v = validarMandato((req.body ?? {}) as Record<string, unknown>);
+    const v = validarMandato(await comAutonomiaPadrao(dados, negociacao, (req.body ?? {}) as Record<string, unknown>));
     if (!v.ok) return res.status(v.status).json({ erro: true, codigo: v.codigo, motivo: v.motivo, mensagem: v.mensagem, ...(v.detalhes ? { detalhes: v.detalhes } : {}) });
     // Autorização por anexo: o documento é uma mídia tipo documento do MESMO imóvel da negociação (não há
     // armazenamento próprio; o documento entra pela ficha do imóvel). `buscar` só enxerga a conta ativa.
@@ -681,6 +695,9 @@ negociacaoRotas.post(
     if (b.validade_ate !== undefined && b.validade_ate !== null) {
       const d = typeof b.validade_ate === 'string' ? new Date(b.validade_ate) : null;
       if (!d || Number.isNaN(d.getTime())) erros.push('validade_ate: use data e hora (ISO).');
+      // Proposta que já nasce vencida não se registra (#319): a regra "Proposta que vence" nunca a veria e o
+      // aceite a recusaria (PROPOSTA_VENCIDA). Use uma data futura, ou deixe sem validade.
+      else if (d.getTime() <= Date.now()) erros.push('validade_ate: a validade já passou; use uma data futura ou deixe em branco.');
       else validadeInformada = d;
     }
     for (const campo of ['concessao', 'contrapartida']) {
@@ -891,26 +908,35 @@ negociacaoRotas.put(
       else valores.assinatura_humana = texto(b.assinatura_humana, 120);
     }
     if (erros.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira os ajustes do Negociador.', erros);
-    // Só conta alteração efetiva: cada chave enviada contra o valor atual (gatilhos já mesclados).
-    // Sem ela, nada é gravado nem publicado (a trilha auditável é imutável).
-    const mudou = Object.entries(valores).some(([k, v]) => JSON.stringify(v ?? null) !== JSON.stringify((atual as Record<string, unknown>)[k] ?? null));
-    if (!mudou) return res.json(atual);
-    // A primeira gravação leva os padrões junto (a linha nasce aqui, nunca dentro de um GET).
-    const base = atual.padrao
-      ? { ligado: atual.ligado, conduz_padrao: atual.conduz_padrao, gatilhos: atual.gatilhos, estilo: atual.estilo }
-      : {};
-    const salva = await salvarUnico(dados, 'config_negociador', { chave: 'conta' }, { ...base, ...valores, versao: atual.versao + 1 });
-    // Auditável (13.1, P17): quem mudou os ajustes do Negociador fica na trilha da plataforma. Só ids e o
-    // nome de quem agiu (como `canal_conectado`); o que mudou fica na linha, nunca no evento.
-    await publicarEvento(req, 'negociador_config_alterada', {
-      config_id: Number(salva.id),
-      tipo: 'negociador',
-      ator_id: req.contexto!.usuario.id,
-      ator_nome: (req.contexto!.usuario.nome ?? '').trim() || `Usuário ${req.contexto!.usuario.id}`,
-    });
-    res.json(await configDaConta(dados));
+    res.json(await gravarConfigNegociador(req, atual, valores));
   }),
 );
+
+/**
+ * Grava os ajustes já validados do Negociador da conta e publica `negociador_config_alterada`. Usada pelo
+ * `PUT /negociador/config` e pelo interruptor de Ajustes › Agentes (`PATCH /agentes/negociador`, #296).
+ * Só conta alteração efetiva: cada chave enviada contra o valor atual (gatilhos já mesclados); sem ela,
+ * nada é gravado nem publicado (a trilha auditável é imutável). Devolve a configuração relida.
+ */
+export async function gravarConfigNegociador(req: Request, atual: Awaited<ReturnType<typeof configDaConta>>, valores: Record<string, unknown>) {
+  const dados = req.dados!;
+  const mudou = Object.entries(valores).some(([k, v]) => JSON.stringify(v ?? null) !== JSON.stringify((atual as Record<string, unknown>)[k] ?? null));
+  if (!mudou) return atual;
+  // A primeira gravação leva os padrões junto (a linha nasce aqui, nunca dentro de um GET).
+  const base = atual.padrao
+    ? { ligado: atual.ligado, conduz_padrao: atual.conduz_padrao, gatilhos: atual.gatilhos, estilo: atual.estilo }
+    : {};
+  const salva = await salvarUnico(dados, 'config_negociador', { chave: 'conta' }, { ...base, ...valores, versao: atual.versao + 1 });
+  // Auditável (13.1, P17): quem mudou os ajustes do Negociador fica na trilha da plataforma. Só ids e o
+  // nome de quem agiu (como `canal_conectado`); o que mudou fica na linha, nunca no evento.
+  await publicarEvento(req, 'negociador_config_alterada', {
+    config_id: Number(salva.id),
+    tipo: 'negociador',
+    ator_id: req.contexto!.usuario.id,
+    ator_nome: (req.contexto!.usuario.nome ?? '').trim() || `Usuário ${req.contexto!.usuario.id}`,
+  });
+  return configDaConta(dados);
+}
 
 /**
  * Números do mês do Negociador (P17, direita): rodadas que ele preparou (execuções) e quantas das

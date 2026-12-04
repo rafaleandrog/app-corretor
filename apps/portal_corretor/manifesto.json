@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.67",
+  "versao": "0.1.75",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.1",
@@ -32,6 +32,11 @@
         "titulo": "Negociador",
         "base": "poder",
         "descricao": "Lê a objeção, estima o teto do comprador e propõe o próximo movimento dentro do mandato (o app valida antes de mostrar ou enviar)"
+      },
+      "atendente": {
+        "titulo": "Atendente do site",
+        "base": "barato",
+        "descricao": "Respostas automáticas aos visitantes da Minha Página"
       }
     }
   },
@@ -57,11 +62,6 @@
       "icone": "fa-solid fa-house"
     },
     {
-      "titulo": "Conversas",
-      "rota": "/conversas",
-      "icone": "fa-regular fa-comments"
-    },
-    {
       "titulo": "Clientes",
       "rota": "/clientes",
       "icone": "fa-solid fa-address-book"
@@ -80,11 +80,6 @@
       "titulo": "Página",
       "rota": "/pagina",
       "icone": "fa-solid fa-globe"
-    },
-    {
-      "titulo": "Números",
-      "rota": "/numeros",
-      "icone": "fa-solid fa-chart-line"
     },
     {
       "titulo": "Ajustes",
@@ -116,6 +111,11 @@
     "avisar_autorizacoes_vencendo": {
       "titulo": "Autorizações de venda vencendo",
       "descricao": "Avisa uma vez cada autorização de venda que vence em até 30 dias",
+      "frequencia": "diaria"
+    },
+    "regras_diarias": {
+      "titulo": "Regras prontas do dia",
+      "descricao": "Cria as tarefas das regras \"Sem resposta\" e \"Proposta que vence\" que o corretor deixou ligadas (uma vez por dia)",
       "frequencia": "diaria"
     }
   },
@@ -184,6 +184,11 @@
           "obrigatorio": false,
           "descartar": true,
           "exemplo": ""
+        },
+        "conversa": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "c-8f3a2b1d"
         }
       }
     },
@@ -195,6 +200,63 @@
           "tipo": "string",
           "obrigatorio": true,
           "exemplo": "aB3dE9xYz1"
+        }
+      }
+    },
+    "sinal_pagina": {
+      "modo": "recorrente",
+      "descricao": "Visita e clique no WhatsApp da página do corretor, sem dado do visitante (um endereço por conta)",
+      "campos": {
+        "tipo": {
+          "tipo": "string",
+          "obrigatorio": true,
+          "exemplo": "visita"
+        }
+      }
+    },
+    "atendente_site": {
+      "modo": "recorrente",
+      "descricao": "Perguntas de visitantes ao Atendente do site (um endereço por conta)",
+      "campos": {
+        "conversa": {
+          "tipo": "string",
+          "obrigatorio": true,
+          "exemplo": "c-8f3a2b1d"
+        },
+        "mensagem": {
+          "tipo": "string",
+          "obrigatorio": true,
+          "descartar": true,
+          "exemplo": "O apartamento aceita pet?"
+        },
+        "historico": {
+          "tipo": "array",
+          "obrigatorio": false,
+          "descartar": true,
+          "item": {
+            "tipo": "object",
+            "campos": {
+              "de": {
+                "tipo": "string",
+                "exemplo": "visitante"
+              },
+              "texto": {
+                "tipo": "string",
+                "exemplo": "Tem vaga de garagem?"
+              }
+            }
+          }
+        },
+        "imovel_codigo": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "IM-0001"
+        },
+        "site": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": ""
         }
       }
     },
@@ -275,7 +337,8 @@
         "imovel_codigo",
         "origem",
         "responsavel_id",
-        "ip_hash"
+        "ip_hash",
+        "conversa"
       ],
       "conteudo": "Novo contato pela sua página",
       "api": "pagina",
@@ -410,7 +473,7 @@
       "segregado_por_conta": true
     },
     "negociacao_limite_atingido": {
-      "descricao": "O Negociador parou num limite do mandato e passou a negociação ao corretor.",
+      "descricao": "O Negociador passou a negociação ao corretor: parou num limite do mandato ou a conta chegou ao limite diário de respostas da IA.",
       "campos": [
         "negociacao_id"
       ],
@@ -747,6 +810,18 @@
       "rota": "imoveis?item={imovel_id}&secao=autorizacao",
       "segregado_por_conta": true
     },
+    "proposta_vencendo": {
+      "descricao": "Uma proposta ativa vence nos próximos dias (regra pronta \"Proposta que vence\"; um aviso por proposta).",
+      "campos": [
+        "proposta_id",
+        "negociacao_id",
+        "quando"
+      ],
+      "conteudo": "Proposta perto de vencer",
+      "api": "negociacoes/{negociacao_id}",
+      "rota": "clientes?visao=negociacoes&item={negociacao_id}",
+      "segregado_por_conta": true
+    },
     "pagina_publicada": {
       "descricao": "A página do corretor foi publicada ou republicada.",
       "campos": [
@@ -755,6 +830,32 @@
       "conteudo": "Página publicada",
       "api": "pagina",
       "rota": "pagina",
+      "segregado_por_conta": true
+    },
+    "pagina_sinal": {
+      "descricao": "Alguém visitou a página do corretor ou tocou no WhatsApp dela (sem dado do visitante).",
+      "campos": [
+        "tipo"
+      ],
+      "conteudo": "Movimento na sua página",
+      "api": "pagina",
+      "rota": "pagina",
+      "segregado_por_conta": true
+    },
+    "atendente_respondeu": {
+      "descricao": "O Atendente do site respondeu uma pergunta de um visitante da Página.",
+      "campos": [
+        "conversa",
+        "pergunta",
+        "resposta",
+        "sem_resposta",
+        "imoveis_citados",
+        "tokens_entrada",
+        "tokens_saida"
+      ],
+      "conteudo": "O Atendente do site respondeu um visitante",
+      "api": "agentes",
+      "rota": "ajustes",
       "segregado_por_conta": true
     },
     "peca_pronta": {
@@ -893,6 +994,12 @@
       "secret": true,
       "nullable": true,
       "descricao": "Segredo do HMAC que embaralha o endereço de internet de quem envia o formulário da página (guardado com o consentimento declarado). Qualquer texto longo e aleatório. Sem ele, o app não guarda a origem do envio. Trocar o valor faz os envios novos não casarem com os antigos"
+    },
+    "mostrar_recursos_congelados": {
+      "tipo": "bool",
+      "nullable": false,
+      "padrao": false,
+      "descricao": "Mostrar recursos congelados. Liga a tela de Conversas e a aba Empreendimentos de Imóveis, que estão congeladas no MVP. Desligado, elas somem das telas do app, mas os dados não são apagados e as rotas continuam funcionando"
     }
   },
   "rotas": {
@@ -909,8 +1016,13 @@
     },
     "inicio_ler": {
       "rota": "GET /inicio",
-      "descricao": "Mostra o dia do corretor: a fila de quem abordar agora, a agenda de hoje, as passagens a tratar e os primeiros passos da conta. Só leitura.",
-      "campos": {}
+      "descricao": "Mostra o dia do corretor: a fila de quem abordar agora, a agenda de hoje, as passagens a tratar, os primeiros passos da conta e, em `resultados`, os números: leads novos, tempo de primeiro contato, visitas marcadas e origem dos leads seguem o período de 7 ou 30 dias; negócios em aberto e comissão em jogo são do momento da leitura. Em `resultados`, `indisponivel` lista cada número sem medida com o motivo (ausência de dado, não zero; vazio quando tudo foi medido) e `parcial` verdadeiro avisa que alguma fonte do período passou do teto de leitura e os números podem estar cortados. `resultados` vem nulo se o cálculo falhar, e `semana` é o resumo antigo dos últimos 7 dias, mantido por compatibilidade. Só leitura; período fora de 7 ou 30 dias é recusado com 422 DADOS_INVALIDOS.",
+      "campos": {
+        "dias": {
+          "tipo": "inteiro",
+          "descricao": "Período dos resultados em dias: 7 (padrão) ou 30."
+        }
+      }
     },
     "numeros_ler": {
       "rota": "GET /numeros",
@@ -1212,7 +1324,7 @@
     },
     "negocio_criar": {
       "rota": "POST /negocios",
-      "descricao": "Abre um negócio para um cliente na primeira etapa em andamento do funil. Sem título, usa Compra ou Venda com o nome do cliente. O negócio que já nasce na etapa Proposta pode acionar o Negociador. Recusa cliente ou imóvel inexistente, valor ou comissão inválidos (422) e funil sem etapa em andamento (409).",
+      "descricao": "Abre um negócio para um cliente na primeira etapa em andamento do funil. Sem título, usa Compra ou Venda com o nome do cliente. O negócio que já nasce na etapa Proposta pode acionar o Negociador. Comissão prevista: em % (comissao) ou em reais (comissao_valor, que manda e recalcula o percentual; com os dois divergindo, a resposta traz aviso). A resposta traz comissao_prevista_c em centavos. Recusa cliente ou imóvel inexistente, valor ou comissão inválidos, comissão maior que o valor do negócio (422) e funil sem etapa em andamento (409).",
       "campos": {
         "contato_id": {
           "tipo": "inteiro",
@@ -1235,6 +1347,10 @@
           "tipo": "decimal",
           "descricao": "Comissão em porcentagem, de 0 a 100."
         },
+        "comissao_valor": {
+          "tipo": "decimal",
+          "descricao": "Comissão prevista em reais; se vier com a comissão em %, vale esta."
+        },
         "imovel_id": {
           "tipo": "inteiro",
           "descricao": "Número do imóvel do negócio."
@@ -1243,7 +1359,7 @@
     },
     "negocio_editar": {
       "rota": "PATCH /negocios/:id",
-      "descricao": "Atualiza um negócio: título, valor, comissão, imóvel e, mudando a etapa_id, move o negócio no funil (perdida exige motivo_perda, 422). Etapa de outro funil ou tirada do funil é recusada (422). Chegar à etapa Proposta pode acionar o Negociador.",
+      "descricao": "Atualiza um negócio: título, valor, comissão prevista, imóvel e, mudando a etapa_id, move o negócio no funil (perdida exige motivo_perda, 422). Comissão em % recalcula o valor em reais; em reais (comissao_valor) fica exata e recalcula o %; mudar só o valor do negócio recalcula a comissão pelo %; nulo limpa. A resposta traz comissao_prevista_c em centavos e registra a mudança na linha do tempo. Comissão maior que o valor do negócio, etapa de outro funil ou tirada do funil são recusadas (422). Negócio de outra conta responde 404. Chegar à etapa Proposta pode acionar o Negociador.",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -1263,6 +1379,11 @@
           "tipo": "decimal",
           "anulavel": true,
           "descricao": "Comissão em porcentagem, de 0 a 100."
+        },
+        "comissao_valor": {
+          "tipo": "decimal",
+          "anulavel": true,
+          "descricao": "Comissão prevista em reais; nulo limpa a comissão."
         },
         "imovel_id": {
           "tipo": "inteiro",
@@ -2018,7 +2139,7 @@
     },
     "pagina_ler": {
       "rota": "GET /pagina",
-      "descricao": "Mostra a página pública do corretor como está salva; sem página gravada, devolve a sugestão inicial (com salva: false). É a visão que alimenta o editor. Só leitura.",
+      "descricao": "Mostra a página pública do corretor como está salva, com o tema visual escolhido (tema_visual) e a lista dos quatro temas prontos (temas); sem página gravada, devolve a sugestão inicial (com salva: false). Traz também os números dos últimos 30 dias (numeros): visitas à página e cliques no WhatsApp (contagem aproximada e anônima; null enquanto a medição não foi ligada pela publicação), contatos pelo formulário e medindo_desde. É a visão que alimenta o editor. Só leitura.",
       "campos": {}
     },
     "envios_listar": {
@@ -2133,7 +2254,7 @@
     "pagina_gravar": {
       "rota": "PUT /pagina",
       "classe": "auxiliar_de_tela",
-      "motivo": "Editor da Página: grava textos, endereço e blocos; a edição fica na tela."
+      "motivo": "Editor da Página: grava textos, endereço, blocos e o tema visual; a edição fica na tela."
     },
     "pagina_publicar": {
       "rota": "POST /pagina/publicar",
@@ -2394,6 +2515,51 @@
       "rota": "PATCH /autorizacoes/:id",
       "classe": "auxiliar_de_tela",
       "motivo": "Atualiza ou muda a situação da autorização de venda (assinada, revogada), pela tela do imóvel."
+    },
+    "automacoes_ler": {
+      "rota": "GET /automacoes",
+      "descricao": "Lista as cinco regras prontas de automação da conta (lead novo, sem resposta, visita marcada, proposta que vence e pós-venda): se cada uma está ligada, o número de dias ou horas, a faixa aceita e quando disparou pela última vez. Só leitura.",
+      "campos": {}
+    },
+    "automacao_gravar": {
+      "rota": "PUT /automacoes/:chave",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Funil e abordagens: liga, desliga e ajusta os dias de uma regra pronta; ajuste raro que fica na tela, como as etapas do funil."
+    },
+    "agentes_listar": {
+      "rota": "GET /agentes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: lista e configuração dos agentes da conta; ajuste raro feito na tela."
+    },
+    "agente_alterar": {
+      "rota": "PATCH /agentes/:modelo",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: lista e configuração dos agentes da conta; ajuste raro feito na tela."
+    },
+    "agente_historico_ler": {
+      "rota": "GET /agentes/:modelo/historico",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: lista e configuração dos agentes da conta; ajuste raro feito na tela."
+    },
+    "atendente_ajustes_ler": {
+      "rota": "GET /agentes/atendente_site/ajustes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: ajustes e conversas do Atendente do site; tela."
+    },
+    "atendente_ajustes_salvar": {
+      "rota": "PUT /agentes/atendente_site/ajustes",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: ajustes e conversas do Atendente do site; tela."
+    },
+    "atendente_conversa_ler": {
+      "rota": "GET /agentes/atendente_site/conversas/:conversa",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: ajustes e conversas do Atendente do site; tela."
+    },
+    "atendente_testar": {
+      "rota": "POST /agentes/atendente_site/testar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes › Agentes: ajustes e conversas do Atendente do site; tela."
     }
   }
 }

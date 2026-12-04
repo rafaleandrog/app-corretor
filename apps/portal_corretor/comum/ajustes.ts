@@ -1,22 +1,32 @@
 // Ajustes no Padrão B (B8, spec 11.1 P11–P13): as seções do menu da esquerda e o endereço de cada uma.
 // Puro, sem DOM: o frontend monta a tela e os testes conferem os apelidos.
+import { linhaDosAgentes, type ResumoAgente } from './agentes';
 
 /**
- * Seções na ordem da spec 11.1 (P11): Mensageiro · Negociador · Conexões · Conta e marca · Funil e
- * abordagens · Horário de atendimento · Privacidade. Plano e créditos não entra (D-87). O Mensageiro
- * ocupa o lugar sem configuração nenhuma: chega com o WhatsApp.
+ * Seções de Ajustes. O menu (P18, #296): Conta e marca · Agentes · Conexões · Funil e abordagens · Horário
+ * de atendimento · Privacidade. Plano e créditos não entra (D-87). Mensageiro e Negociador saíram do menu
+ * e abrem pela tela Agentes (`pai: 'agentes'`): os endereços `?aba=mensageiro`, `?aba=negociador` e
+ * `/ajustes/<seção>` continuam valendo, inclusive o `ajustes?aba=negociador` dos eventos. Para voltar os
+ * dois ao menu, basta tirar o `pai` deles.
  */
 export const ABAS_AJUSTES = [
-  { id: 'mensageiro', label: 'Mensageiro', icone: 'fa-solid fa-comments' },
-  { id: 'negociador', label: 'Negociador', icone: 'fa-solid fa-scale-balanced' },
-  { id: 'conexoes', label: 'Conexões', icone: 'fa-solid fa-plug' },
   { id: 'conta', label: 'Conta e marca', icone: 'fa-solid fa-id-badge' },
+  { id: 'agentes', label: 'Agentes', icone: 'fa-solid fa-robot' },
+  { id: 'conexoes', label: 'Conexões', icone: 'fa-solid fa-plug' },
   { id: 'funil', label: 'Funil e abordagens', icone: 'fa-solid fa-filter' },
   { id: 'atendimento', label: 'Horário de atendimento', icone: 'fa-solid fa-clock' },
   { id: 'privacidade', label: 'Privacidade', icone: 'fa-solid fa-user-shield' },
+  { id: 'negociador', label: 'Negociador', icone: 'fa-solid fa-scale-balanced', pai: 'agentes' },
+  { id: 'mensageiro', label: 'Mensageiro', icone: 'fa-solid fa-comments', pai: 'agentes' },
 ] as const;
 
+/** Os itens do menu da esquerda (as seções sem `pai`), na ordem da P18. */
+export const MENU_AJUSTES = ABAS_AJUSTES.filter((a) => !('pai' in a));
+
 export type AbaAjustes = (typeof ABAS_AJUSTES)[number]['id'];
+
+/** Apelido de `?aba=` que abre Agentes › Meu agente (#298). */
+export const ALIAS_CONECTAR_AGENTE = 'conectar-agente';
 
 /** A seção que abre quando o endereço não diz qual. */
 export const ABA_PADRAO: AbaAjustes = 'conta';
@@ -46,8 +56,16 @@ export const OPCOES_ABA_AJUSTES: { apelidos: Record<string, string>; rota: strin
   rota: ROTA_AJUSTES,
 };
 
+/** O item do menu que fica marcado na seção: a própria, ou o `pai` (Negociador e Mensageiro marcam Agentes). */
+export function itemDoMenu(id: AbaAjustes): AbaAjustes {
+  const a = ABAS_AJUSTES.find((x) => x.id === id);
+  return (a && 'pai' in a ? a.pai : id) as AbaAjustes;
+}
+
 /** O que o menu de Ajustes sabe da conta para a linha de estado de cada seção (P12, diagnóstico 3.10). */
 export interface EstadoAjustes {
+  /** Estado de cada agente (`GET /agentes`), para "1 ligado · 2 em breve". */
+  agentes?: ResumoAgente[] | null;
   negociador?: { ligado: boolean; estilo: string; conduz_padrao: string } | null;
   /** `indisponivel`: a instância não tem as credenciais da Meta (#30). */
   instagram?: 'conectado' | 'atencao' | 'desconectado' | 'indisponivel' | null;
@@ -62,6 +80,8 @@ const ROTULO_ESTILO: Record<string, string> = { cooperativo: 'cooperativo', firm
  */
 export function linhaDeEstado(id: AbaAjustes, e: EstadoAjustes = {}): string {
   switch (id) {
+    case 'agentes':
+      return linhaDosAgentes(e.agentes);
     case 'mensageiro':
       return 'chega com o WhatsApp';
     case 'negociador':

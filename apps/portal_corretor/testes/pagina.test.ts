@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { rotas, rotasPublicas, webhooks, reagir } from '../backend/rotas';
 import { createHash } from 'node:crypto';
 import { hashDaOrigem, limparLimites } from '../backend/publico';
-import { blocosPadrao, imovelPublico, sugerirEndereco, validarLead, validarPagina } from '../comum/pagina';
+import { AVISO_PRIVACIDADE, avisoPrivacidade, blocosPadrao, filtrarCartoes, imovelPublico, opcoesDeFiltro, temFiltro, ROTULO_BLOCO, sugerirEndereco, TEMAS_VISUAIS, validarLead, validarPagina, VERSAO_AVISO_PRIVACIDADE } from '../comum/pagina';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 const UNICOS = { contatos: ['telefone'], imoveis: ['codigo'], visitas: ['atividade_id'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'], vitrine_publica: ['tipo+chave'], paginas_corretor: ['chave'] };
@@ -219,7 +219,7 @@ test('formulário: valida, barra robô e excesso, e publica o lead só na conta 
   assert.equal(ok.publicados.length, 1);
   assert.equal(ok.publicados[0].tipo, 'lead_recebido');
   assert.deepEqual(ok.publicados[0].opcoes, { conta_id: 100 });
-  assert.deepEqual(Object.keys(ok.publicados[0].payload).sort(), ['email', 'imovel_codigo', 'ip_hash', 'mensagem', 'nome', 'origem', 'responsavel_id', 'telefone']);
+  assert.deepEqual(Object.keys(ok.publicados[0].payload).sort(), ['conversa', 'email', 'imovel_codigo', 'ip_hash', 'mensagem', 'nome', 'origem', 'responsavel_id', 'telefone']);
   assert.equal(ok.publicados[0].payload.ip_hash, null, 'sem o segredo configurado, a origem não é gravada (o formulário segue)');
   assert.equal(ok.publicados[0].payload.origem, 'ficha_imovel');
   // Conta no corpo não vale nada: a conta é sempre a do ingresso.
@@ -403,12 +403,13 @@ test('prévia da Página (P09): o que o visitante veria, sem endereço de entrad
     assert.equal(antes.corpo.imoveis[0].capa, '/arquivo/501');
     assert.equal(antes.corpo.pagina.url_formulario, null, 'na prévia o formulário não envia');
     assert.equal('url_clique' in antes.corpo.pagina, false);
+    assert.equal('url_sinal' in antes.corpo.pagina, false, 'na prévia nada conta (#292)');
     assert.equal('foto' in antes.corpo.pagina, false, 'id de arquivo não sai, só URL');
     assert.ok(antes.corpo.pagina.blocos.every((b: any) => b.ativo), 'só os blocos que aparecem');
     const texto = JSON.stringify(antes.corpo);
     for (const proibido of ['Lúcia', '61911110002', 'SQSW 300', 'Rascunho secreto', 'comissao', 'proprietario']) assert.ok(!texto.includes(proibido), `prévia sem ${proibido}`);
     // Os contatos da página (30 dias) contam só os que vieram pelo canal da página.
-    assert.deepEqual((await chamar('GET', '/pagina')).corpo.numeros, { contatos_30d: 0, visitas_30d: null });
+    assert.deepEqual((await chamar('GET', '/pagina')).corpo.numeros, { contatos_30d: 0, visitas_30d: null, cliques_whatsapp_30d: null, medindo_desde: null }, 'sem publicar, a medição não está ligada');
     await chamar('POST', '/contatos', { nome: 'Veio da Página', telefone: '61922223333', origem_canal: 'pagina' });
     await chamar('POST', '/contatos', { nome: 'Veio do Portal', telefone: '61922224444', origem_canal: 'portal' });
     assert.equal((await chamar('GET', '/pagina')).corpo.numeros.contatos_30d, 1);
@@ -422,7 +423,8 @@ test('prévia da Página (P09): o que o visitante veria, sem endereço de entrad
   await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
     const p = (await chamar('GET', '/vitrine/pagina?c=ana-corretora')).corpo;
     assert.deepEqual(publica.imoveis, p.imoveis, 'mesmos cartões da página pública');
-    const { url_formulario: _a, url_clique: _c, ...semUrlPublica } = p.pagina;
+    const { url_formulario: _a, url_clique: _c, url_sinal: _s, ...semUrlPublica } = p.pagina;
+    assert.ok(p.pagina.url_sinal, 'o visitante tem o endereço da medição (#292)');
     const { url_formulario: _b, ...semUrlPrevia } = publica.pagina;
     assert.deepEqual(semUrlPrevia, semUrlPublica, 'mesma página, menos os endereços de entrada');
     assert.ok(p.pagina.url_formulario, 'o visitante continua com o formulário');
@@ -602,4 +604,144 @@ test('formulário: ip_hash é HMAC com o segredo do parâmetro, e o limite por m
     await chamarWebhook('formulario_lead', 100, corpo, ip, sem);
     assert.equal((await chamarWebhook('formulario_lead', 100, corpo, ip, sem)).status, 429);
   }
+});
+
+test('#290: os quatro temas, o tema gravado quando não vem, whatsapp_fixo e o aviso de privacidade', () => {
+  assert.deepEqual(TEMAS_VISUAIS.map((t) => t.id), ['classico', 'moderno', 'minimalista', 'vitrine']);
+  const base = { endereco: 'bom-nome', nome_exibicao: 'x', blocos: blocosPadrao() };
+  for (const t of TEMAS_VISUAIS) {
+    const v = validarPagina({ ...base, tema_visual: t.id });
+    assert.ok(v.ok && v.dados.tema_visual === t.id, `aceita ${t.id}`);
+  }
+  const ruim = validarPagina({ ...base, tema_visual: 'azul' });
+  assert.deepEqual(ruim, { ok: false, erros: ['Escolha um dos temas da lista.'] });
+  const semTema = validarPagina(base, 'minimalista');
+  assert.ok(semTema.ok && semTema.dados.tema_visual === 'minimalista', 'sem tema_visual, fica o gravado');
+  const novo = validarPagina(base);
+  assert.ok(novo.ok && novo.dados.tema_visual === 'classico', 'página nova: Clássico');
+  // whatsapp_fixo: padrão ligado; só `false` desliga.
+  const contato = (c: Record<string, unknown>) => {
+    const v = validarPagina({ ...base, blocos: [{ tipo: 'contato', ...c }] });
+    assert.ok(v.ok);
+    return v.ok ? v.dados.blocos.find((b) => b.tipo === 'contato')! : null;
+  };
+  assert.equal(contato({})!.whatsapp_fixo, true);
+  assert.equal(contato({ whatsapp_fixo: 'nao' })!.whatsapp_fixo, true);
+  assert.equal(contato({ whatsapp_fixo: false })!.whatsapp_fixo, false);
+  assert.equal(blocosPadrao().find((b) => b.tipo === 'contato')!.whatsapp_fixo, true);
+  assert.equal(ROTULO_BLOCO.contato, 'Cartão do corretor');
+  assert.equal(VERSAO_AVISO_PRIVACIDADE, 'privacidade-v2');
+  const aviso = avisoPrivacidade('Rafael Gualberto');
+  assert.ok(!aviso.includes('{nome}'));
+  assert.equal(aviso.split('Rafael Gualberto').length - 1, 2, 'o nome entra nos dois lugares');
+  assert.match(AVISO_PRIVACIDADE, /não usa cookies de publicidade/);
+  assert.match(AVISO_PRIVACIDADE, /Contamos visitas e cliques de forma anônima, sem guardar seu endereço IP\.$/, '#292: a medição no aviso');
+  assert.doesNotMatch(aviso, /CRECI/, 'o aviso não cita CRECI (D-93)');
+});
+
+test('#290: PUT /pagina grava o tema; GET devolve tema e temas; a vitrine no ar leva só o tema a mais', async () => {
+  const banco = new BancoFalso(UNICOS);
+  let antes: string[] = [];
+  await comServidor(rotas, A, banco, shell, async (chamar) => {
+    await imovelAnunciado(chamar, 'Apto do tema', '61911110290');
+    const inicial = (await chamar('GET', '/pagina')).corpo;
+    assert.equal(inicial.pagina.tema_visual, 'classico');
+    assert.deepEqual(inicial.temas.map((t: any) => t.id), ['classico', 'moderno', 'minimalista', 'vitrine']);
+    assert.deepEqual(Object.keys(inicial.temas[0]).sort(), ['descricao', 'id', 'rotulo']);
+    const { tema_visual: _t, ...semTema } = inicial.pagina;
+    assert.equal((await chamar('PUT', '/pagina', { ...semTema, endereco: 'tema-corretor', nome_exibicao: 'Tema' })).status, 200);
+    assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
+    antes = Object.keys(banco.linhas('vitrine_publica').find((l) => l.tipo === 'pagina')!.dados).sort();
+    const atual = (await chamar('GET', '/pagina')).corpo.pagina;
+    const ruim = await chamar('PUT', '/pagina', { ...atual, tema_visual: 'azul' });
+    assert.equal(ruim.status, 422);
+    assert.equal(ruim.corpo.codigo, 'DADOS_INVALIDOS');
+    assert.deepEqual(ruim.corpo.detalhes, ['Escolha um dos temas da lista.']);
+    const r = await chamar('PUT', '/pagina', { ...atual, tema_visual: 'moderno' });
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.equal(r.corpo.pagina.tema_visual, 'moderno');
+    assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'moderno');
+    // Sem tema no corpo, o gravado fica.
+    const { tema_visual: _m, ...semTema2 } = r.corpo.pagina;
+    assert.equal((await chamar('PUT', '/pagina', semTema2)).corpo.pagina.tema_visual, 'moderno');
+    assert.equal((await chamar('GET', '/pagina/previa')).corpo.pagina.tema_visual, 'moderno');
+  });
+  assert.equal(banco.linhas('paginas_corretor')[0].tema_visual, 'moderno');
+  const dados = banco.linhas('vitrine_publica').find((l) => l.tipo === 'pagina')!.dados;
+  assert.equal(dados.tema_visual, 'moderno');
+  assert.deepEqual(Object.keys(dados).sort(), antes, 'a vitrine não ganha outro campo além do tema');
+  assert.ok(antes.includes('tema_visual'));
+  assert.deepEqual(antes.filter((k) => k !== 'tema_visual'), ['atendente', 'atendente_uso', 'blocos', 'cor', 'creci', 'endereco', 'foto', 'nome', 'telefone', 'url_clique', 'url_formulario', 'url_sinal']);
+  await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', '/vitrine/pagina?c=tema-corretor')).corpo.pagina.tema_visual, 'moderno');
+  });
+});
+
+// Busca da página pública (#291): regra pura, só no navegador do visitante.
+const cartaoBusca = (codigo: string, campos: Partial<{ titulo: string | null; tipo: string; preco_c: number | null; bairro: string | null; cidade: string | null; quartos: number | null }>) => ({
+  codigo, titulo: null, tipo: 'casa', preco_c: null, bairro: null, cidade: 'Brasília', quartos: null, ...campos,
+});
+const LISTA_BUSCA = [
+  cartaoBusca('IM-0001', { titulo: 'Casa no Lago', tipo: 'casa', preco_c: 30_000_000, bairro: 'Lago Sul', quartos: 4 }),
+  cartaoBusca('IM-0002', { titulo: 'Apartamento 2 quartos', tipo: 'apartamento', preco_c: 30_000_001, bairro: 'Águas Claras', quartos: 2 }),
+  cartaoBusca('IM-0003', { titulo: 'Cobertura', tipo: 'apartamento', preco_c: 60_000_000, bairro: 'Sudoeste', quartos: 3 }),
+  cartaoBusca('IM-0004', { titulo: 'Casa grande', tipo: 'casa', preco_c: 100_000_000, bairro: 'lago sul', quartos: 5 }),
+  cartaoBusca('IM-0005', { titulo: 'Mansão', tipo: 'casa', preco_c: 100_000_001, bairro: 'Park Way', quartos: 6 }),
+  cartaoBusca('IM-0006', { titulo: 'Lote', tipo: 'lote', preco_c: null, bairro: null, quartos: null }),
+];
+const codigos = (l: { codigo: string }[]) => l.map((c) => c.codigo);
+
+test('#291 filtrarCartoes: sem filtro devolve a lista igual, na mesma ordem', () => {
+  assert.equal(filtrarCartoes(LISTA_BUSCA, {}), LISTA_BUSCA);
+  assert.equal(filtrarCartoes(LISTA_BUSCA, { texto: '   ' }), LISTA_BUSCA);
+  assert.equal(temFiltro({}), false);
+  assert.equal(temFiltro({ texto: ' ' }), false);
+  assert.equal(temFiltro({ quartos: 1 }), true);
+});
+
+test('#291 filtrarCartoes: texto sem acento e sem caixa em título, bairro, cidade ou código', () => {
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'agua' })), ['IM-0002'], '"agua" acha "Águas Claras"');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'ÁGUAS' })), ['IM-0002']);
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'mansao' })), ['IM-0005'], 'título sem acento');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'im-0003' })), ['IM-0003'], 'código');
+  assert.equal(filtrarCartoes(LISTA_BUSCA, { texto: 'brasilia' }).length, 6, 'cidade');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'lago' })), ['IM-0001', 'IM-0004']);
+  assert.deepEqual(filtrarCartoes(LISTA_BUSCA, { texto: 'goiânia' }), []);
+});
+
+test('#291 filtrarCartoes: tipo, bairro e quartos', () => {
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { tipo: 'apartamento' })), ['IM-0002', 'IM-0003']);
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { tipo: 'galpao' })), []);
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { bairro: 'Lago Sul' })), ['IM-0001', 'IM-0004'], 'bairro sem caixa');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { bairro: 'aguas claras' })), ['IM-0002'], 'bairro sem acento');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { bairro: 'Lago' })), [], 'bairro é igual, não contém');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { quartos: 4 })), ['IM-0001', 'IM-0004', 'IM-0005'], 'quartos >= n; sem quartos sai');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { quartos: 1 })), ['IM-0001', 'IM-0002', 'IM-0003', 'IM-0004', 'IM-0005'], 'sem quartos sai');
+});
+
+test('#291 filtrarCartoes: faixas de preço com os limites exatos; sem preço sai', () => {
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { preco: 'ate_300' })), ['IM-0001'], '300.000,00 entra em até 300 mil');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { preco: '300_600' })), ['IM-0002', 'IM-0003'], '300.000,01 e 600.000,00');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { preco: '600_1000' })), ['IM-0004'], '1.000.000,00 entra até 1 milhão');
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { preco: 'acima_1000' })), ['IM-0005'], '1.000.000,01');
+  const zero = [cartaoBusca('IM-0009', { preco_c: 0 })];
+  assert.deepEqual(filtrarCartoes(zero, { preco: 'ate_300' }), [], 'preço zero é sem preço');
+});
+
+test('#291 filtrarCartoes: filtros combinam com "e"', () => {
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { tipo: 'casa', bairro: 'Lago Sul', quartos: 4, preco: '600_1000' })), ['IM-0004']);
+  assert.deepEqual(codigos(filtrarCartoes(LISTA_BUSCA, { texto: 'casa', preco: 'ate_300' })), ['IM-0001']);
+  assert.deepEqual(filtrarCartoes(LISTA_BUSCA, { tipo: 'lote', quartos: 1 }), []);
+});
+
+test('#291 opcoesDeFiltro: só o que existe, sem repetidos nem nulos, tipos com rótulo e bairros em ordem', () => {
+  const o = opcoesDeFiltro([...LISTA_BUSCA, cartaoBusca('IM-0007', { tipo: 'galpao', bairro: '  ' }), cartaoBusca('IM-0008', { tipo: 'desconhecido', bairro: 'Sudoeste' })]);
+  assert.deepEqual(o.tipos, [
+    { valor: 'casa', rotulo: 'Casa' },
+    { valor: 'apartamento', rotulo: 'Apartamento' },
+    { valor: 'lote', rotulo: 'Lote' },
+    { valor: 'galpao', rotulo: 'Galpão' },
+  ]);
+  assert.deepEqual(o.bairros, ['Águas Claras', 'Lago Sul', 'Park Way', 'Sudoeste'], '"lago sul" e "Lago Sul" contam uma vez');
+  assert.deepEqual(opcoesDeFiltro([]), { tipos: [], bairros: [] });
 });

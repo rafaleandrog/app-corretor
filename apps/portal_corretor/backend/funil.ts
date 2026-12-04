@@ -5,15 +5,20 @@ import { CANAIS_ABORDAGEM, iso, ordenarFila, taxasDePassagem, TEMPERATURAS, ulti
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
 import { registrar } from './crm';
 import { payloadDaMensagem, registrarMensagem } from './conversas';
-import { limiteParado, temperaturaVisivel } from '../comum/crm';
+import { comissaoValorC, limiteParado, temperaturaVisivel } from '../comum/crm';
 import { etapasPorId, funilPrecisaPreparo, playbookDaConta, prepararFunil, proximaAbordagem, reclassificar } from './inteligencia';
-import { numerosDaSemana } from './numeros';
+import { negociosParaNumeros, numerosDaSemana, resultadosDoHoje } from './numeros';
 import { contaDoRequest, paginaDaConta } from './vitrine';
+import { numerosPagina } from './pagina';
 import { dicaDoAssistente, primeirosPassos } from '../comum/hoje';
 import { validarAcao } from '../comum/assistente';
 import { encerrada } from './negociacao';
-import type { NegocioNum } from '../comum/numeros';
+import { DIAS_DO_HOJE, type NegocioNum } from '../comum/numeros';
 import { semSigilo } from '../comum/negociacao';
+import { seloDaRegra, textoDaRegra } from '../comum/automacao';
+import { lerRegras } from './automacao';
+import { passadasPeloLimite } from './agentes-dados';
+import { MOTIVO_LIMITE_DIARIO } from '../comum/agentes';
 
 // Funil (bloco 4): quadro por etapa, playbook de abordagens, fila do dia do Início e a rotina que
 // esfria quem ficou sem contato. Tudo segregado por conta pelo `req.dados`.
@@ -127,6 +132,8 @@ funilRotas.get(
           etapa_id: n.etapa_id,
           titulo: n.titulo,
           valor_estimado_c: n.valor_estimado_c ?? null,
+          // Comissão prevista do cartão (#282): a do corretor, nunca inventada (sem dados, null).
+          comissao_prevista_c: comissaoValorC(n.valor_estimado_c, n.comissao_pct, n.comissao_valor_c),
           contato_id: n.contato_id,
           contato_nome: c.nome ?? n.contato_nome ?? '',
           temperatura: temperaturaVisivel(c.papeis, c.temperatura),
@@ -279,6 +286,32 @@ export interface ItemFila {
   negociacao_id?: number;
   peca_id?: number;
   imovel_id?: number;
+  /** Item `automacao` (#284): o título da tarefa, a regra que a criou e o selo do cartão. */
+  titulo?: string;
+  regra_chave?: string;
+  regra_selo?: string;
+}
+
+/**
+ * Tarefas das regras prontas que já venceram (#284, P01-Hoje-automatico): pendentes, com `regra_chave` e
+ * `quando` até agora, inclusive as atrasadas. Uma por contato fica para o `filaDoDia`, que mantém o
+ * motivo mais urgente.
+ */
+async function tarefasAutomaticas(dados: HelperDados, contatos: Map<number, Linha>): Promise<ItemFila[]> {
+  const r = await dados.listar('atividades', { filtros: { status: 'pendente', 'regra_chave[nulo]': 'false', 'quando[lt]': agora() }, ordenar: 'quando', ordem: 'asc', por_pagina: 100 });
+  if (!r.dados.length) return [];
+  const regras = await lerRegras(dados, null);
+  const faltam = [...new Set((r.dados as Linha[]).map((a) => Number(a.contato_id)).filter((c) => c && !contatos.has(c)))];
+  if (faltam.length) for (const c of await dados.varrerTudo('contatos', { filtros: { id: faltam.join(',') }, maximo: 100 })) contatos.set(Number(c.id), c);
+  return (r.dados as Linha[]).map((a) => {
+    const c = a.contato_id ? contatos.get(Number(a.contato_id)) : undefined;
+    const dias = regras.estado(a.regra_chave).dias;
+    return {
+      tipo: 'automacao' as const, contato_id: a.contato_id ? Number(a.contato_id) : null, contato_nome: c?.nome ?? a.contato_nome ?? String(a.titulo),
+      temperatura: temperaturaVisivel(c?.papeis, c?.temperatura), quando: iso(a.quando), titulo: String(a.titulo),
+      texto: textoDaRegra(a.regra_chave, dias), atividade_id: Number(a.id), regra_chave: String(a.regra_chave), regra_selo: seloDaRegra(a.regra_chave, dias),
+    };
+  });
 }
 
 /** Fila do dia da Inteligência do Funil (spec 11.1): um item por contato, no motivo mais urgente. */
@@ -317,7 +350,7 @@ export async function filaDoDia(dados: HelperDados, fuso: string): Promise<ItemF
   for (const c of passos.dados) {
     itens.push({ tipo: 'proximo_passo', contato_id: c.id, contato_nome: c.nome, temperatura: temperaturaVisivel(c.papeis, c.temperatura), quando: c.proximo_passo_em, texto: c.proximo_passo ?? 'Próximo passo combinado' });
   }
-  itens.push(...(await propostasRecebidas(dados, porId)), ...(await pecasAguardando(dados, fuso)), ...(await autorizacoesVencendo(dados, fuso)));
+  itens.push(...(await tarefasAutomaticas(dados, porId)), ...(await propostasRecebidas(dados, porId)), ...(await pecasAguardando(dados, fuso)), ...(await autorizacoesVencendo(dados, fuso)));
   // "Agora não" (`POST /abordagens/:contato/adiar`) tira o contato da fila pelo resto do dia, no fuso da
   // conta, em todo motivo com contato; amanhã ele volta. "Fiz" (`/feita`) zera a marca. Peça e
   // autorização não têm contato e não são afetadas.
@@ -390,6 +423,11 @@ async function autorizacoesVencendo(dados: HelperDados, fuso: string): Promise<I
   });
 }
 
+/** Quantas negociações esperam o corretor (o mesmo recorte de `passagens`, sem o teto de 20): Ajustes › Agentes. */
+export async function contarPassagens(dados: HelperDados): Promise<number> {
+  return Number((await dados.listar('negociacoes', { filtros: { estado: 'aguardando_corretor' }, por_pagina: 1 })).total ?? 0);
+}
+
 /**
  * "Precisa de você" (P01): negociações que pararam esperando o corretor. Só o que a tela mostra sai
  * daqui, e ainda por `semSigilo` (recuo, alvo e BATNA nunca chegam a Hoje).
@@ -397,11 +435,13 @@ async function autorizacoesVencendo(dados: HelperDados, fuso: string): Promise<I
 async function passagens(dados: HelperDados) {
   const r = await dados.listar('negociacoes', { filtros: { estado: 'aguardando_corretor' }, ordenar: 'atualizado_em', ordem: 'asc', por_pagina: 20 });
   const ids = [...new Set(r.dados.map((n) => n.contato_id).filter(Boolean))];
-  const [contatos, conversas, propostas] = await Promise.all([
+  const [contatos, conversas, propostas, pelaCota] = await Promise.all([
     ids.length ? dados.varrerTudo('contatos', { filtros: { id: ids.join(',') }, maximo: 100 }) : [],
     // A conversa do cliente que o Negociador atende: Assumir abre a P02 já assumida (spec 11.1 P01).
     ids.length ? dados.varrerTudo('conversas', { filtros: { contato_id: ids.join(','), atendido_por: 'agente' }, maximo: 100 }) : [],
     r.dados.length ? dados.varrerTudo('propostas', { filtros: { negociacao_id: r.dados.map((n) => n.id).join(',') }, distinto: 'negociacao_id', ordenar: 'id', ordem: 'desc', maximo: SEM_TETO_DISTINTO }) : [],
+    // Passadas pelo limite diário do Negociador (Ajustes › Agentes, #296): o motivo diz isso.
+    passadasPeloLimite(dados, r.dados.filter((n) => n.conduzida_por === 'ia').map((n) => Number(n.id))),
   ]);
   const nome = new Map(contatos.map((c) => [c.id, c.nome]));
   const conversa = new Map(conversas.map((c) => [Number(c.contato_id), Number(c.id)]));
@@ -411,7 +451,9 @@ async function passagens(dados: HelperDados) {
     r.dados.map((n) => {
       const p = ultima.get(Number(n.id));
       const motivo = n.conduzida_por === 'ia'
-        ? `O Negociador passou a você${p?.direcao === 'comprador' ? `: oferta de ${reaisPt(Number(p.valor_c))}` : ''}`
+        ? pelaCota.has(Number(n.id))
+          ? MOTIVO_LIMITE_DIARIO
+          : `O Negociador passou a você${p?.direcao === 'comprador' ? `: oferta de ${reaisPt(Number(p.valor_c))}` : ''}`
         : p?.direcao === 'comprador' ? `Oferta de ${reaisPt(Number(p.valor_c))} esperando a sua resposta` : 'A negociação espera a sua decisão';
       return {
         negociacao_id: n.id,
@@ -419,6 +461,9 @@ async function passagens(dados: HelperDados) {
         contato_id: n.contato_id ?? null,
         contato_nome: (n.contato_id && nome.get(n.contato_id)) || 'Cliente',
         conversa_id: (n.contato_id && conversa.get(Number(n.contato_id))) || null,
+        // O agente que passou a negociação (o chip "Negociador" no Hoje). Sem a chave quando quem conduz é
+        // gente: o formato das passagens humanas fica o de antes.
+        ...(n.conduzida_por === 'ia' ? { agente: 'negociador' } : {}),
         motivo,
       };
     }),
@@ -461,20 +506,41 @@ async function estadoDaConta(req: Request) {
       pagina: !!pagina?.publicada_em,
     }),
     sem_creci: !eu?.creci && !perfil?.creci_juridico,
+    pagina,
   };
+}
+
+/** A Página nos últimos 30 dias (#292), para o Hoje; `null` com a página fora do ar. */
+async function paginaNoHoje(req: Request, pagina: Linha | null) {
+  if (!pagina?.publicada_em) return null;
+  const n = await numerosPagina(req.dados!, contaDoRequest(req), pagina);
+  return { visitas: n.visitas_30d, cliques_whatsapp: n.cliques_whatsapp_30d, contatos: n.contatos_30d };
 }
 
 funilRotas.get(
   '/inicio',
   assincrono(async (req: Request, res) => {
     const dados = req.dados!;
+    // Período do cartão "Resultados" (#285): 7 (padrão) ou 30 dias; outro valor é recusado.
+    const dias = req.query.dias === undefined ? 7 : Number(req.query.dias);
+    if (!(DIAS_DO_HOJE as readonly number[]).includes(dias)) return erro(res, 422, 'DADOS_INVALIDOS', 'O período dos resultados é de 7 ou 30 dias.');
     const fuso = req.contexto?.fuso || 'America/Sao_Paulo';
     const [fila, conta, precisa, agenda_hoje, preparar] = await Promise.all([filaDoDia(dados, fuso), estadoDaConta(req), passagens(dados), agendaDeHoje(dados, fuso), funilPrecisaPreparo(dados)]);
-    // A faixa da semana é complementar: se o cálculo falhar, a fila do dia continua de pé.
-    const semana = await numerosDaSemana(dados).catch(() => null);
+    // Os números são complementares: se o cálculo falhar, a fila do dia continua de pé (a tela diz que
+    // os resultados não carregaram e oferece tentar de novo).
+    // Os negócios são lidos uma vez só para a semana e os resultados.
+    const negocios = negociosParaNumeros(dados);
+    negocios.catch(() => null);
     // O exemplo do vazio (#283) é só de conta sem nenhum registro do tipo: `tem_cliente` (contato) para a fila e
     // `tem_atividade` (qualquer status) para a agenda; removidos (soft delete) não contam.
-    const [totalContatos, totalAtividades] = await Promise.all([dados.listar('contatos', { por_pagina: 1 }).then((r) => r.total), dados.listar('atividades', { por_pagina: 1 }).then((r) => r.total)]);
+    // Os números da Página também são complementares (#292).
+    const [semana, resultados, pagina_30d, totalContatos, totalAtividades] = await Promise.all([
+      numerosDaSemana(dados, negocios).catch(() => null),
+      resultadosDoHoje(dados, dias, new Date(), negocios).catch(() => null),
+      paginaNoHoje(req, conta.pagina).catch(() => null),
+      dados.listar('contatos', { por_pagina: 1 }).then((r) => r.total),
+      dados.listar('atividades', { por_pagina: 1 }).then((r) => r.total),
+    ]);
     const tem_cliente = totalContatos > 0;
     const tem_atividade = totalAtividades > 0;
     // A demonstração só se oferece em conta de teste ainda sem nenhum contato.
@@ -486,7 +552,10 @@ funilRotas.get(
       agenda_hoje,
       primeiros_passos: conta.primeiros_passos,
       sem_creci: conta.sem_creci,
+      // Obsoleto desde #285 (a tela usa `resultados`): fica para a ferramenta `inicio_ler` e quem já o lê.
       semana,
+      pagina_30d,
+      resultados,
       demo_disponivel,
       tem_cliente,
       tem_atividade,

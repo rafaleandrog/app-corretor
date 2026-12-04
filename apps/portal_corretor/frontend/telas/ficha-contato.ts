@@ -7,14 +7,17 @@ import { abrirAssistenteSobre, lembrarContato } from './assistente.js';
 import { OBJETIVOS_MENSAGEM } from '../../comum/mensagens';
 import { tarefaDaAbordagem } from '../../comum/funil';
 import { avisoDeEntrada } from '../../comum/negociador-gatilhos';
-import { chipsDoPerfilBusca, PAPEIS_NA_TELA, temperaturaVisivel } from '../../comum/crm';
+import {
+  AVISO_PERCENTUAL_AJUSTADO, bpEmTexto, chipsDoPerfilBusca, corpoDoRascunho, fracaoEmBp, PAPEIS_NA_TELA, rascunhoDoNegocio, recalcularRascunho, reaisCompactos,
+  rotuloComissaoPrevista, temperaturaVisivel, type RascunhoValores,
+} from '../../comum/crm';
 import { linkWhatsapp } from '../../comum/pagina';
 import { abaDaUrl, abaNaUrl, chamarApi, chamarFetch, chip, contaDeTrabalho, seNaoContaTrocada, data, dataHora, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, juntarDataHora, mensagemDeErro, opcoes, opcoesChip, reais, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil } from '../apoio.js';
 import { formatarTelefone } from '../../comum/crm';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
 import './conversa-painel.js';
-import { enderecoDaConversaNaFicha } from './conversas.js';
+import { enderecoDaConversaNaFicha } from '../enderecos.js';
 import { irParaComQuery } from '../criar.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -84,6 +87,11 @@ interface EstadoFicha {
   /** Mensagens não lidas da conversa do cliente (contagem da aba Conversa). */
   naoLidas: number;
   aba: AbaFicha;
+  /** Editor de valores do negócio (#282, P04): o negócio aberto no editor e os três campos. */
+  editando: number | null;
+  rascunho: RascunhoValores | null;
+  salvandoValores: boolean;
+  erroValores: string | null;
 }
 
 // Ficha do contato (spec 11.1 P04, D-92, D-106) na moldura do Padrão B: o cliente no centro
@@ -110,6 +118,7 @@ export class FichaContato {
     const inicial: EstadoFicha = {
       ficha: null, envios: [], etapas: [], falha: null, ia: { resumo: false, mensagem: false }, iaSondada: false,
       resumo: null, resumindo: false, sugestao: null, sugerindo: false, criandoTarefa: false, naoLidas: 0,
+      editando: null, rascunho: null, salvandoValores: false, erroValores: null,
       // Chegada por `?sugerir=1` (Fazer agora de Hoje) sem `?secao=`: abre no Resumo, onde fica o cartão
       // Próximo passo com a mensagem sugerida. Fora disso vale a aba do endereço ou a padrão (D-117).
       aba: this.sugerirDaUrl && !filtrosDaUrl().has('secao') ? 'resumo' : secaoDaFicha(),
@@ -349,8 +358,10 @@ export class FichaContato {
       [
         { nome: 'pipeline', tipo: 'selecao', rotulo: 'Tipo', valor: 'compra', opcoes: [{ valor: 'compra', rotulo: 'Compra (o cliente quer comprar)' }, { valor: 'venda_captacao', rotulo: 'Venda (o cliente quer vender)' }] },
         { nome: 'titulo', tipo: 'texto', rotulo: 'Título (opcional)', placeholder: 'Ex.: Apartamento 3 quartos na Asa Norte' },
-        { nome: 'valor_estimado', tipo: 'numero', rotulo: 'Valor estimado (R$, opcional)', min: 0 },
-        { nome: 'comissao', tipo: 'numero', rotulo: 'Sua comissão (%, opcional)', min: 0, max: 100, step: 0.5 },
+        { nome: 'valor_estimado', tipo: 'texto', rotulo: 'Valor do negócio (R$, opcional)', placeholder: 'Ex.: 1.450.000,00' },
+        { nome: 'comissao', tipo: 'texto', rotulo: 'Comissão prevista (%, opcional)', placeholder: 'Ex.: 5' },
+        // Os dois campos de comissão (#282): informado o valor em reais, ele manda e o percentual é recalculado.
+        { nome: 'comissao_valor', tipo: 'texto', rotulo: 'Comissão prevista (R$, opcional; se informada, vale esta)', placeholder: 'Ex.: 72.500,00' },
         { nome: 'imovel_id', tipo: 'selecao', rotulo: 'Imóvel (opcional)', valor: '', pesquisavel: true, opcoes: imoveis },
       ],
       'POST',
@@ -361,8 +372,68 @@ export class FichaContato {
       // O negócio que já nasce na Proposta pode abrir a negociação (gatilho `etapa_proposta`).
       const aviso = avisoDeEntrada((r as Linha | null)?.negociador_entrou);
       if (aviso) urbiVerso.notificar(aviso, 'info');
+      if ((r as Linha | null)?.aviso === AVISO_PERCENTUAL_AJUSTADO) urbiVerso.notificar('O percentual da comissão foi ajustado ao valor em reais informado.', 'info');
       return this.depois(r);
     });
+  }
+
+  /** Abre o editor de valores (P04): os três campos com o que o negócio tem hoje. */
+  private editarValores(n: Linha) {
+    this.s.erroValores = null;
+    this.s.rascunho = rascunhoDoNegocio(n);
+    this.s.editando = Number(n.id);
+  }
+
+  private cancelarValores() {
+    this.s.editando = null;
+    this.s.rascunho = null;
+    this.s.erroValores = null;
+  }
+
+  private digitarValor(campo: 'valor' | 'pct' | 'rs', texto: unknown) {
+    if (!this.s.rascunho) return;
+    this.s.rascunho = recalcularRascunho(this.s.rascunho, campo, typeof texto === 'string' ? texto : String(texto ?? ''));
+  }
+
+  /** Salvar do editor: só o que mudou (o valor do negócio e o campo de comissão editado). Recusa vira banner. */
+  private async salvarValores() {
+    const id = this.s.editando;
+    const r = this.s.rascunho;
+    if (!id || !r || this.s.salvandoValores) return;
+    const corpo = corpoDoRascunho(r);
+    if (!Object.keys(corpo).length) return this.cancelarValores();
+    this.s.salvandoValores = true;
+    this.s.erroValores = null;
+    try {
+      const salvo = await this.vida.esperar(enviar('PATCH', `/negocios/${id}`, corpo));
+      if (salvo?.aviso === AVISO_PERCENTUAL_AJUSTADO) urbiVerso.notificar('O percentual da comissão foi ajustado ao valor em reais informado.', 'info');
+      this.cancelarValores();
+      await this.carregar();
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      this.s.erroValores = mensagemDeErro(e);
+    } finally {
+      if (this.vida.vivo()) this.s.salvandoValores = false;
+    }
+  }
+
+  /** O editor de valores dentro do cartão do negócio (P04-Cliente-negocio-edicao). */
+  private editorDeValores() {
+    const r = this.s.rascunho!;
+    return html`<urbi-stack>
+      <urbi-prosa papel="secao">Editar valores</urbi-prosa>
+      ${this.s.erroValores ? html`<urbi-banner variante="erro">${this.s.erroValores}</urbi-banner>` : nothing}
+      <urbi-grid min="140px">
+        <urbi-input label="Valor do negócio (R$)" valor=${r.valor} placeholder="1.450.000,00" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('valor', e.detail?.valor)}></urbi-input>
+        <urbi-input label="Comissão prevista (%)" valor=${r.pct} placeholder="5" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('pct', e.detail?.valor)}></urbi-input>
+        <urbi-input label="Comissão prevista (R$)" valor=${r.rs} placeholder="72.500,00" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('rs', e.detail?.valor)}></urbi-input>
+      </urbi-grid>
+      <urbi-prosa papel="secundario">A comissão prevista é uma estimativa sua. O app não decide valor nem desconto.</urbi-prosa>
+      <urbi-linha>
+        <urbi-botao ?carregando=${this.s.salvandoValores} @click=${() => void this.salvarValores()}>Salvar</urbi-botao>
+        <urbi-botao variante="secundario" ?desabilitado=${this.s.salvandoValores} @click=${() => this.cancelarValores()}>Cancelar</urbi-botao>
+      </urbi-linha>
+    </urbi-stack>`;
   }
 
   private moverEtapa(negocio: Linha) {
@@ -789,10 +860,47 @@ export class FichaContato {
                   ${chip('etapa', n.etapa_nome ? { nome: n.etapa_nome, tipo: n.etapa_tipo } : null)}
                   <urbi-prosa papel="secundario" inline>${reais(n.valor_estimado_c)}${n.imovel_codigo ? ` · ${n.imovel_codigo}` : ''}</urbi-prosa>
                 </urbi-linha>
-                <urbi-botao variante="texto" @click=${() => this.moverEtapa(n)}>Mudar etapa</urbi-botao>
+                <urbi-linha>
+                  ${this.s.editando === Number(n.id) ? nothing : html`<urbi-botao variante="texto" @click=${() => this.editarValores(n)}>Editar valores</urbi-botao>`}
+                  <urbi-botao variante="texto" @click=${() => this.moverEtapa(n)}>Mudar etapa</urbi-botao>
+                </urbi-linha>
               </urbi-linha>
+              <urbi-prosa papel="secundario">${this.textoComissao(n)}</urbi-prosa>
+              ${this.s.editando === Number(n.id) && this.s.rascunho ? this.editorDeValores() : nothing}
             </urbi-stack>`}></urbi-lista>`
         : html`<urbi-prosa papel="dica">Nenhum negócio. Abra um (+) quando o cliente quiser comprar ou vender.</urbi-prosa>`}
+    </urbi-card>`;
+  }
+
+  /** "Comissão prevista R$ 72.500 · 5%" ou a frase, nunca R$ 0 (#282). */
+  private textoComissao(n: Linha) {
+    const bp = fracaoEmBp(n.comissao_pct);
+    return `${rotuloComissaoPrevista(n.comissao_prevista_c)}${n.comissao_prevista_c && bp !== null ? ` · ${bpEmTexto(bp)}%` : ''}`;
+  }
+
+  /**
+   * Direita da aba Negócios (P04-Cliente-negocio-edicao): o negócio em edição (ou o primeiro em
+   * andamento) com etapa, probabilidade, valor, comissão prevista e imóvel, e o aviso de sigilo.
+   */
+  private cartaoNegocioContexto() {
+    const negocios = this.s.ficha!.negocios;
+    const n = negocios.find((x) => Number(x.id) === this.s.editando) ?? negocios.find((x) => x.etapa_tipo === 'aberta') ?? negocios[0];
+    if (!n) return nothing;
+    const etapa = this.s.etapas.find((e) => e.id === n.etapa_id);
+    const prob = etapa?.probabilidade === null || etapa?.probabilidade === undefined ? null : Math.round(Number(etapa.probabilidade) * 100);
+    const bp = fracaoEmBp(n.comissao_pct);
+    const linhas: [string, string][] = [
+      ['Etapa', n.etapa_nome ?? '—'],
+      ['Probabilidade da etapa', prob === null ? '—' : `${prob}%`],
+      ['Valor do negócio', n.valor_estimado_c ? reaisCompactos(Number(n.valor_estimado_c)) : '—'],
+      ['Comissão prevista', n.comissao_prevista_c ? `${reaisCompactos(Number(n.comissao_prevista_c))}${bp !== null ? ` · ${bpEmTexto(bp)}%` : ''}` : 'Sem comissão prevista'],
+      ['Imóvel', n.imovel_codigo ? `${n.imovel_titulo ? `${n.imovel_titulo} · ` : ''}${n.imovel_codigo}` : '—'],
+    ];
+    return html`<urbi-card titulo="Negócio" icone="fa-solid fa-handshake">
+      <urbi-lista separador .itens=${linhas} .render_item=${([r, v]: [string, string]) => html`<urbi-linha justificar="entre">
+          <urbi-prosa papel="secundario" inline>${r}</urbi-prosa><urbi-prosa inline>${v}</urbi-prosa>
+        </urbi-linha>`}></urbi-lista>
+      <urbi-banner variante="info">A comissão fica só com você: não aparece para o cliente, na Página nem no portal.</urbi-banner>
     </urbi-card>`;
   }
 
@@ -981,6 +1089,7 @@ export class FichaContato {
     const c = ficha.contato;
     const perfil = chipsDoPerfilBusca(c.perfil_busca);
     return html`<urbi-stack>
+      ${this.s.aba === 'negocios' ? this.cartaoNegocioContexto() : nothing}
       <urbi-card titulo="Perfil de busca" icone="fa-solid fa-magnifying-glass-location">
         ${perfil.length
           ? html`<urbi-linha quebrar>${perfil.map((p) => html`<urbi-badge>${p}</urbi-badge>`)}</urbi-linha>`

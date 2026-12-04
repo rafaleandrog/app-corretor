@@ -26,7 +26,10 @@ const eventos = manifesto.eventos as Record<string, { campos: string[]; segregad
 /** Campos que são identificadores (número de registro da conta). */
 const eh_id = (c: string) => c.endsWith('_id') || ['negociacao', 'proposta', 'visita', 'tarefa'].includes(c);
 /** Campos que não identificam pessoa: códigos do app, rótulos fechados, datas e o valor da oferta. */
-const NAO_PESSOAIS = new Set(['codigo', 'imovel_codigo', 'reacao', 'tipo', 'origem', 'agendada_para', 'quando', 'valor_c', 'rede', 'total', 'novos', 'atualizados', 'ignorados', 'motivo_perda']);
+const NAO_PESSOAIS = new Set([
+  // Atendente do site (#294): o id da conversa (gerado pelo navegador), os códigos citados, o sinal e os tokens.
+  'conversa', 'imoveis_citados', 'sem_resposta', 'tokens_entrada', 'tokens_saida',
+  'codigo', 'imovel_codigo', 'reacao', 'tipo', 'origem', 'agendada_para', 'quando', 'valor_c', 'rede', 'total', 'novos', 'atualizados', 'ignorados', 'motivo_perda']);
 /**
  * Tipo auditável (auditoria.md): a trilha da plataforma exige `ator.desc` não vazio, então o nome de quem agiu vai no
  * payload desses tipos e só deles. É o corretor (ator), não o cliente; o teste confere que o tipo declara `auditavel`.
@@ -42,6 +45,8 @@ const RESIDUAL: Record<string, string[]> = {
   lead_recebido: ['nome', 'telefone', 'email', 'mensagem', 'ip_hash'],
   reacao_recebida: ['comentario'],
   acao_cliente_recebida: ['texto'],
+  // Atendente do site (#294): a pergunta do visitante e a resposta dada a ele nascem no `wh`.
+  atendente_respondeu: ['pergunta', 'resposta'],
 };
 /** Nomes de campo que denunciam dado pessoal ou texto livre de pessoa. */
 const PESSOAIS = /nome|telefone|whats|e_?mail|cpf|rg\b|endereco|nascimento|mensagem|texto|comentario|fala/;
@@ -375,11 +380,12 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   const fala = (p: (typeof PESSOAS)[number]) => `Sou ${p.nome}, ${p.telefone}, ${p.email}`;
 
   // Webhook → listener, como a plataforma entrega: o handler publica e o listener recebe o mesmo payload.
-  const webhook = async (nome: keyof typeof webhooks, contexto: Record<string, unknown>, corpo: unknown, ip: string) => {
+  const webhook = async (nome: keyof typeof webhooks, contexto: Record<string, unknown>, corpo: unknown, ip: string, headers: Record<string, string> = {}) => {
     const r: any = { status: 200 };
     r.res = { status: (s: number) => ((r.status = s), r.res), json: (c: unknown) => ((r.corpo = c), r.res) };
     const antes = bus.emitidos.length;
-    const req: any = { body: corpo, headers: {}, ip, wh: { webhook: nome, modo: 'recorrente', ingresso_id: 1, contexto, contador_usos: 0, criado_por: 1 }, eventos: bus };
+    // `dados` sem conta (o do `wh` em app segregada só lê a vitrine) e a IA, para o Atendente do site.
+    const req: any = { body: corpo, headers, ip, wh: { webhook: nome, modo: 'recorrente', ingresso_id: 1, contexto, contador_usos: 0, criado_por: 1 }, eventos: bus, dados: banco.dados(null), ia, arquivos };
     await webhooks[nome](req, r.res);
     assert.equal(r.status, 200, `${nome}: ${JSON.stringify(r.corpo)}`);
     for (const e of bus.emitidos.slice(antes)) {
@@ -504,6 +510,16 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
     assert.ok(banco.linhas('autorizacoes_venda').find((a) => a.id === avisar.id)!.aviso_vencimento_em, 'marcada depois de avisar');
     const r2 = await rotinas.avisar_autorizacoes_vencendo(ctx);
     assert.equal(r2.resultado.resumo, '0 autorização(ões) avisada(s)', 'de novo não avisa');
+    // proposta_vencendo (#284): a rotina das regras prontas avisa a proposta cuja validade vence amanhã, uma vez só.
+    const vence = await banco.dados(100).criar('propostas', {
+      negociacao_id: n3, rodada: 9, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 140_000_000, canal: 'registro', estado: 'registrada',
+      validade_ate: new Date(Date.now() + 12 * 3600e3).toISOString(),
+    });
+    const antesRegras = bus.emitidos.length;
+    const r3 = await rotinas.regras_diarias(ctx);
+    assert.equal(r3.ok, true, JSON.stringify(r3));
+    const vencendo = bus.emitidos.slice(antesRegras).filter((e) => e.tipo === 'proposta_vencendo');
+    assert.deepEqual(vencendo.map((e) => [e.payload.proposta_id, e.conta]), [[vence.id, 100]], 'um aviso, na conta da proposta');
   });
 
   // Pelo portal (webhook → listener): nova oferta, o motor responde sozinho (proposta_recebida e
@@ -538,6 +554,18 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   // Página do corretor: contato pelo formulário e clique no link.
   await webhook('formulario_lead', { conta_id: 100 }, { nome: her.nome, telefone: her.telefone, email: her.email, mensagem: fala(her), imovel_codigo: 'IM-9901', consentimento: true }, '10.9.0.5');
   await webhook('clique_link', { conta_id: 100 }, { codigo: 'abc123' }, '10.9.0.6');
+  // Medição da página (#292): visita e toque no WhatsApp, só com o tipo.
+  const navegador = { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36' };
+  await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'visita' }, '10.9.0.8', navegador);
+  await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'whatsapp' }, '10.9.0.8', navegador);
+  // Atendente do site (#294): ligado, responde a pergunta (com dado pessoal) e o lead pela conversa.
+  await comServidor(rotas, A, banco, shell, async (chamar: Chamar) => {
+    const at = (await ok(chamar('GET', '/agentes'), 'agentes')).agentes.find((a: any) => a.modelo === 'atendente_site');
+    await ok(chamar('PATCH', '/agentes/atendente_site', { ligado: true, versao: at.versao }), 'ligar o Atendente');
+  });
+  ia.fila.push({ resposta: 'Tem, sim: o IM-9901.', imoveis_citados: ['IM-9901'], sem_resposta: false, sugerir_contato: true });
+  await webhook('atendente_site', { conta_id: 100 }, { conversa: 'c-abcdefgh12345678', mensagem: fala(teo) }, '10.9.0.9');
+  await webhook('formulario_lead', { conta_id: 100 }, { nome: teo.nome, telefone: teo.telefone, mensagem: `Pelo Atendente do site: ${fala(teo)}`, consentimento: true, conversa: 'c-abcdefgh12345678' }, '10.9.0.10');
 
   // Nenhuma recusa: todo payload com exatamente as chaves do manifesto.
   assert.deepEqual(bus.recusas, []);
@@ -557,7 +585,12 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
       if (RESIDUAL[tipo]?.includes(campo)) continue;
       assert.ok(!pessoal(valor), `${tipo}.${campo}: dado pessoal fora dos residuais (${JSON.stringify(valor)})`);
       if (CAMPOS_DE_AUDITORIA.has(campo) && auditavel(tipo)) continue; // o nome do corretor que agiu, exigido pela trilha
-      assert.ok(valor === null || typeof valor === 'number' || (NAO_PESSOAIS.has(campo) && typeof valor === 'string'), `${tipo}.${campo}: só id, número ou código (${JSON.stringify(valor)})`);
+      // Sinal (booleano) e lista de códigos (Atendente do site, #294) também passam, só nos campos classificados.
+      const codigos = Array.isArray(valor) && valor.every((v) => typeof v === 'string');
+      assert.ok(
+        valor === null || typeof valor === 'number' || (NAO_PESSOAIS.has(campo) && (typeof valor === 'string' || typeof valor === 'boolean' || codigos)),
+        `${tipo}.${campo}: só id, número ou código (${JSON.stringify(valor)})`,
+      );
     }
   }
   // Oferta e aceite pelo portal não levam o texto livre: só ids e o valor.

@@ -239,14 +239,14 @@ export function venceEm(prazoHoras: number, referencias: (string | null | undefi
   return new Date(Math.max(...base) + prazoHoras * 3600e3).toISOString();
 }
 
-export type TipoFila = 'quente_sem_resposta' | 'abordagem_vencida' | 'visita' | 'proposta_recebida' | 'proximo_passo' | 'peca_aguardando' | 'prazo_autorizacao';
+export type TipoFila = 'quente_sem_resposta' | 'abordagem_vencida' | 'visita' | 'automacao' | 'proposta_recebida' | 'proximo_passo' | 'peca_aguardando' | 'prazo_autorizacao';
 
 /**
  * Ordem da fila do dia (10.4, spec 11.1 P01): quentes sem resposta, abordagens vencidas, visitas de hoje
- * e amanhã, propostas recebidas, próximos passos vencidos, peças aprovadas esperando o agendamento e
+ * e amanhã, tarefas das regras prontas que venceram (#284), propostas recebidas, próximos passos vencidos, peças aprovadas esperando o agendamento e
  * autorizações de venda a vencer. As passagens do Negociador ficam fora da fila, em "Precisa de você".
  */
-export const ORDEM_FILA: TipoFila[] = ['quente_sem_resposta', 'abordagem_vencida', 'visita', 'proposta_recebida', 'proximo_passo', 'peca_aguardando', 'prazo_autorizacao'];
+export const ORDEM_FILA: TipoFila[] = ['quente_sem_resposta', 'abordagem_vencida', 'visita', 'automacao', 'proposta_recebida', 'proximo_passo', 'peca_aguardando', 'prazo_autorizacao'];
 
 export function ordenarFila<T extends { tipo: TipoFila; quando: unknown }>(itens: T[]): T[] {
   return [...itens].sort((a, b) => ORDEM_FILA.indexOf(a.tipo) - ORDEM_FILA.indexOf(b.tipo) || (iso(a.quando) ?? '').localeCompare(iso(b.quando) ?? ''));

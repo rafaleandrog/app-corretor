@@ -183,8 +183,8 @@ const mudou = (antes: string, depois: string) => {
 
 // ---------- O inventário ----------
 
-test('o manifesto declara 36 ferramentas, e toda ferramenta de escrita tem corpo de exemplo aqui', () => {
-  assert.equal(ferramentas.length, 36, 'atualize este número e os casos se uma ferramenta entrar ou sair');
+test('o manifesto declara 37 ferramentas, e toda ferramenta de escrita tem corpo de exemplo aqui', () => {
+  assert.equal(ferramentas.length, 37, 'atualize este número e os casos se uma ferramenta entrar ou sair');
   for (const f of ferramentas) if (f.metodo !== 'GET') assert.ok(corpoDe(f.nome, {} as Ids, 0), `${f.nome}: falta o corpo de exemplo no teste`);
   for (const f of ferramentas) {
     for (const [campo, def] of Object.entries(f.d.campos ?? {})) {
@@ -214,10 +214,12 @@ const SOMENTE_LEITURA = [
   'busca_ler', 'inicio_ler', 'numeros_ler', 'contatos_listar', 'contato_ler', 'atividade_listar', 'funil_quadro_ler',
   'imoveis_listar', 'imovel_ler', 'empreendimentos_listar', 'empreendimento_ler', 'estudio_pecas_listar',
   'estudio_peca_ler', 'pagina_ler', 'envios_listar', 'conversas_listar', 'conversa_ler',
+  // Regras prontas de automação (#284), só leitura.
+  'automacoes_ler',
 ];
 
-test('somente leitura: as ferramentas GET são exatamente as 17 que um token só de leitura alcança', () => {
-  assert.equal(SOMENTE_LEITURA.length, 17);
+test('somente leitura: as ferramentas GET são exatamente as 18 que um token só de leitura alcança', () => {
+  assert.equal(SOMENTE_LEITURA.length, 18);
   assert.deepEqual(ferramentas.filter((f) => f.metodo === 'GET').map((f) => f.nome).sort(), [...SOMENTE_LEITURA].sort());
 });
 
@@ -229,7 +231,7 @@ const A_VARIAS = { ...corretor(5, CONTA_A), contas: [CONTA_A, CONTA_B] } satisfi
 const ADMIN: Ator = { usuario: 8, conta: CONTA_A, papeis: [], nivel: 'admin', extras: EXTRAS };
 
 for (const [rotulo, ator] of [['corretor da conta A', A_UNICA], ['corretor de várias contas com X-Conta: A', A_VARIAS], ['admin do app sem papel', ADMIN]] as const) {
-  test(`dono: ${rotulo} usa as 36 ferramentas (2xx), na conta A`, async () => {
+  test(`dono: ${rotulo} usa as 37 ferramentas (2xx), na conta A`, async () => {
     for (const f of ferramentas) {
       // Banco novo por ferramenta: uma remoção não tira o registro de que a próxima precisa.
       const { banco, a } = await semear();
@@ -262,7 +264,7 @@ const NEGADOS: [string, Ator, number, string][] = [
 ];
 
 for (const [rotulo, ator, status, codigo] of NEGADOS) {
-  test(`negado: ${rotulo} → ${status} ${codigo} nas 36 ferramentas, sem mexer em nada`, async () => {
+  test(`negado: ${rotulo} → ${status} ${codigo} nas 37 ferramentas, sem mexer em nada`, async () => {
     const { banco, a } = await semear();
     const antes = retrato(banco);
     await comServidor(rotas, ator, banco, {}, async (chamar) => {

@@ -37,8 +37,8 @@ o padrão:
   "quente sem resposta" (o cartão sai sem chip e com o texto "Sem contato há mais de um dia"), o
   Assistente do dia e a coluna Temperatura da exportação em planilha.
 - O lead que chega pela página (`lead.recebido`) sai como "Conversou hoje, sem visita marcada", não
-  como "Novo, sem conversa registrada": ele pediu contato e o app já registra isso na linha do tempo e
-  cria a tarefa de retorno.
+  como "Novo, sem conversa registrada": ele pediu contato e o app já registra isso na linha do tempo;
+  a tarefa de retorno só nasce com a regra pronta **Lead novo** ligada (ligada por padrão; ver [Regras prontas](#regras-prontas)).
 - Para decidir "sem conversa registrada", a reclassificação de um contato ainda sem nenhum registro
   consulta tarefas feitas, mensagens e linha do tempo (três leituras); contato que já tem registro
   não paga isso.
@@ -51,7 +51,12 @@ passagem** entre cada etapa e a seguinte, em números ("86%" sobre "Novo → Em 
 mouse para ver quantos de quantos). Abaixo, o quadro ocupa a altura que sobra no centro e rola por
 dentro: uma coluna por etapa, e em cada cartão o nome do cliente, o título, o valor, o **último
 sinal** (o que aconteceu por último com ele: "Abriu Casa do Lago 2x", "Pediu fotos da casa"), a
-temperatura e o aviso de **abordagem atrasada**.
+**comissão prevista** ("Comissão prevista R$ 19.600", ou "Sem comissão prevista", nunca R$ 0), a
+temperatura e o aviso de **abordagem atrasada**. No cabeçalho de cada coluna em andamento, ao lado
+de quantos negócios ela tem, a **comissão prevista na etapa**: a soma da comissão prevista dos
+cartões da coluna ("2 · comissão R$ 72.500"; sem nenhum com comissão, "—"). As colunas de ganho e
+perda mostram só a contagem. A comissão é uma estimativa sua (ver
+[Comissão prevista](clientes-e-agenda.md#comissão-prevista)).
 
 - **Como a taxa é contada:** dos negócios do quadro que chegaram a uma etapa, quantos chegaram à
   seguinte. Ela usa a etapa mais avançada a que cada negócio chegou, como em
@@ -149,6 +154,53 @@ para cada etapa da semente e cada temperatura; toque numa linha para mudar o tex
 prazo. Etapas criadas pelo corretor começam sem abordagem: use **Nova abordagem**. A etapa continua
 na lista de **Nova abordagem** enquanto faltar alguma das três temperaturas; quando ela já tem alguma, o nome diz quais faltam.
 
+### Regras prontas
+
+Na mesma tela, abaixo das etapas, a seção **Regras prontas**: cinco regras fixas que você liga e desliga,
+uma por linha, com o interruptor, o número de dias (ou de horas, na visita) quando a regra tem um, e a
+linha do último disparo ("Último disparo: hoje, 9:12 · 14 nos últimos 30 dias", ou "Ainda não disparou").
+Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **tarefas e avisos no Hoje** e
+**nada é enviado ao cliente sozinho**.
+
+| Regra | Quando dispara | O que faz | Padrão |
+|---|---|---|---|
+| **Lead novo** | na hora, quando chega um pedido pela sua página (contato novo ou que já existia) | tarefa "Responder <nome>" (para quem já existia, "Novo pedido pela página", com o que veio no pedido) para agora e um aviso a você | ligada |
+| **Sem resposta** | uma vez por dia | contato com negócio aberto e sem conversa há mais de N dias (desde o último contato ou, se nunca houve, desde o cadastro) vira a tarefa "Retomar contato com <nome>" | ligada, 3 dias (1 a 30) |
+| **Visita marcada** | na hora marcada | lembrete a você N horas antes de cada visita (é o mesmo lembrete de Ajustes › Horário de atendimento; desligar aqui é o mesmo que pôr 0 lá) | ligada, 24 horas (1 a 168) |
+| **Proposta que vence** | uma vez por dia | proposta ativa (registrada ou enviada) cuja validade vence nos próximos N dias vira a tarefa "Proposta de <nome> vence <data>" e o aviso `proposta_vencendo`; proposta sem validade não avisa | ligada, 1 dia (1 a 7) |
+| **Pós-venda** | na hora, quando um negócio é ganho | tarefa "Pedir indicação e depoimento a <nome>" para N dias depois do ganho | **desligada**, 3 dias (0 a 30) |
+
+- **Cada tarefa nasce uma vez só**, mesmo que a regra rode de novo ou o aviso chegue duas vezes. A tarefa
+  que você apagou ou concluiu **não volta**. No "Sem resposta", se você falar com o cliente e ele sumir de
+  novo, é outro período de silêncio e outra tarefa.
+- **Desligar** uma regra mostra "Desligada. Nada novo será criado; o que já foi criado continua no Hoje."
+- "Sem resposta" e "Proposta que vence" rodam **uma vez por dia**, no horário que o administrador da
+  instância escolheu para as rotinas do app (rotina "Regras prontas do dia"). Em cada execução, cada conta recebe no
+  máximo 200 tarefas novas entre as duas (o teto é somado, não por regra); o que passar fica para a execução seguinte, e só entra se ainda for elegível: o contato segue sem conversa e a proposta segue dentro do prazo. Proposta com validade já vencida não entra. Se o teto estourar de novo, espera mais um dia.
+- A validade da proposta é a que o app grava: a da contraproposta enviada (pelo pedido ou, sem ele, a do
+  mandato) e a do registro da oferta do cliente, pelo campo **Vale até (opcional)** dos formulários
+  Registrar oferta do cliente, Nova proposta e Proposta pela conversa (a oferta vale até o fim do dia
+  escolhido). Vale até num dia que já passou não é aceito: o formulário reabre com o aviso "a validade já
+  passou". Sem o campo, a oferta fica sem prazo e a regra não avisa.
+- **O aviso sai uma vez por proposta, e não se perde.** O app guarda quando o aviso `proposta_vencendo` foi
+  publicado. Se a publicação falhar (o aviso não saiu), a tarefa continua no Hoje e o aviso é tentado de novo
+  na execução seguinte, enquanto a proposta estiver dentro do prazo e a regra ligada. Duas exceções: se o app
+  não conseguir guardar esse registro depois de publicar, o aviso sai de novo na execução seguinte; e as
+  propostas de antes da versão 0.1.74 não têm o registro, então as que ainda estão no prazo recebem um aviso
+  a mais na primeira execução depois da atualização.
+- **Visita marcada desligada:** o campo de horas fica desabilitado até a regra ser ligada de novo (desligada,
+  as horas não ficam guardadas; ao religar, volta o padrão de 24 horas, que você ajusta).
+
+**Para quem desenvolve:** `GET /automacoes` devolve `regras` (cada uma com `chave`, `titulo`, `descricao`,
+`ativa`, `dias`, `dias_min`, `dias_max`, `unidade`, `padrao_ativa`, `quando`, `ultimo_disparo_em` e
+`disparos_30d`) e não grava nada; conta que nunca mexeu fica com os padrões. `PUT /automacoes/:chave`
+recebe `{ ativa?, dias? }` e devolve a regra; chave desconhecida é 404 e número fora da faixa, 422
+`DADOS_INVALIDOS` (também `dias` na `visita_lembrete` desligada). Só o corretor (e o admin do app). As tarefas levam `regra_chave` e `regra_alvo` (a chave
+de idempotência, única por conta com `regra_chave`, inclusive nas tarefas removidas). A proposta guarda
+em `aviso_vencimento_em` quando o aviso `proposta_vencendo` saiu; a rotina publica enquanto ele está vazio e o
+grava depois de publicar (o resultado da rotina conta os `avisos` e lista as publicações recusadas em
+`falhas`). `POST /negociacoes/:id/propostas` com `validade_ate` no passado responde 422 `DADOS_INVALIDOS`.
+
 **Quando as etapas e abordagens padrão entram na conta.** Ao iniciar, o app prepara toda conta ativa
 que ainda não tem etapas nem abordagens. A conta criada depois disso é preparada na primeira vez que
 uma tela do funil (Funil, Ajustes › Funil e abordagens, a ficha do cliente) abre, por um pedido de
@@ -158,11 +210,11 @@ quem atende várias contas abre as telas sem escolher conta antes.
 ## Hoje (antes, Início)
 
 **Hoje** responde "o que eu faço agora". Ela vem em três colunas. No celular, sem abas, tudo numa
-só rolagem: os atalhos do dia (**Conversas · Criar · Imóveis · Assistente**), "Precisa de você", a fila do dia em
+só rolagem: os atalhos do dia (**Criar · Imóveis · Assistente**, e **Conversas** antes deles só com os [recursos congelados](README.md#recursos-congelados) ligados), "Precisa de você", a fila do dia em
 linhas compactas (ou a Agenda dos próximos 14 dias, quando ela está escolhida: a Agenda troca só o
 bloco da fila), os demais blocos da coluna esquerda (Primeiros passos, enquanto houver passo a
 fazer, o aviso de CRECI e o banner da conta de demonstração, quando existem) e, embaixo, o
-contexto: a agenda de hoje, a semana e a Dica do Assistente. Ao girar o aparelho ou redimensionar a
+contexto: a agenda de hoje, os Resultados e a Dica do Assistente. Ao girar o aparelho ou redimensionar a
 janela, Hoje se redesenha com a estrutura certa. Com o Assistente aberto no celular, a tela volta
 às três colunas, em abas. O endereço `/hoje` também abre a tela.
 
@@ -172,7 +224,9 @@ janela, Hoje se redesenha com a estrutura certa. Com o Assistente aberto no celu
   do Mensageiro (por enquanto, "ainda não disponível": ele chega com o WhatsApp).
 - **Precisa de você**: só as negociações que esperam a sua decisão (as que o Negociador passou a
   você, ou com uma oferta do cliente esperando resposta), cada uma com o motivo em uma linha e o
-  botão **Assumir**: você passa a conduzir a negociação e ela abre em Clientes › Negociações; se o
+  botão **Assumir**. A que o Negociador passou tem a etiqueta **Negociador** antes do motivo; quando
+  ele chegou ao limite diário de respostas ([Agentes](agentes.md#negociador-limite-diário-e-uso)), o motivo diz isso. Com
+  **Assumir**, você passa a conduzir a negociação e ela abre em Clientes › Negociações; se o
   Negociador atendia a conversa do cliente, a conversa também passa a você e é ela que abre. A lista
   mostra até 20 negociações. Os clientes quentes sem resposta ficam na fila do dia.
 - **Primeiros passos · x de 5**, com as bolinhas de progresso e um **Fazer** em cada passo pendente:
@@ -189,10 +243,12 @@ janela, Hoje se redesenha com a estrutura certa. Com o Assistente aberto no celu
 1. **Quentes sem resposta**: quente e mais de um dia sem contato.
 2. **Abordagens atrasadas**: o prazo do playbook passou.
 3. **Visitas de hoje e amanhã**.
-4. **Propostas recebidas**: a última proposta da negociação é do comprador e ainda não foi respondida.
-5. **Próximos passos vencidos** (retorno vencido).
-6. **Peças aguardando**: peças do Estúdio aprovadas e ainda sem data para publicar.
-7. **Autorizações vencendo**: autorizações de venda assinadas que vencem nos próximos 30 dias (a mesma
+4. **Tarefas automáticas**: as tarefas que uma [regra pronta](#regras-prontas) criou e cuja hora chegou
+   (inclusive as atrasadas).
+5. **Propostas recebidas**: a última proposta da negociação é do comprador e ainda não foi respondida.
+6. **Próximos passos vencidos** (retorno vencido).
+7. **Peças aguardando**: peças do Estúdio aprovadas e ainda sem data para publicar.
+8. **Autorizações vencendo**: autorizações de venda assinadas que vencem nos próximos 30 dias (a mesma
    janela do aviso de autorização vencendo).
 
 Cada cartão traz o chip do **motivo** (Sem resposta, Abordagem atrasada, Visita hoje ou amanhã,
@@ -207,10 +263,14 @@ cliente, e o prazo da abordagem recomeça a contar de agora. No dia seguinte ele
 | Sem resposta | **Fazer agora** (abre a ficha com a mensagem sugerida) | **Falar com <nome>** (a conversa dele) | Agora não |
 | Abordagem atrasada | **Fazer agora** | **Falar com <nome>** | **Fiz** (registra a abordagem feita), Agora não |
 | Visita | **Abrir** (a ficha do cliente) | **Falar com <nome>** | **Visita feita**, Agora não |
+| Tarefa automática | **Abrir tarefa** (a ficha do cliente; sem cliente, a Agenda) | **Feito** (conclui a tarefa) | Agora não |
 | Proposta recebida | **Responder** (abre a negociação) | **Registrar proposta** | Agora não |
 | Retorno vencido | **Abrir** | **Falar com <nome>** | Agora não |
 | Peça aguardando | **Revisar** (abre a peça no Estúdio) | — | — |
 | Autorização vencendo | **Abrir** (o imóvel, na autorização) | — | — |
+
+O cartão da tarefa automática traz o ícone de raio, o selo **Automático**, o chip da regra que a criou
+(por exemplo "Sem resposta · 3 dias"), o título da tarefa e, em uma linha, por que ela nasceu.
 
 Aparecem 8 cartões; o resto fica em **Mais N para depois**. O WhatsApp abre na ficha, no clique do
 **Fazer agora** de lá: Hoje e a visão Funil só levam até a mensagem pronta (e ela só é gerada se o contato
@@ -221,9 +281,12 @@ tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadast
 - **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. Sem nada marcado, diz "Nada marcado para hoje"; na conta sem nenhuma atividade (`tem_atividade` de `GET /inicio`: nenhuma atividade de qualquer status e dia, removidas não contam; não é a regra da fila, que olha clientes), mostra também o cartão **Exemplo** ("15h visita com João, Rua das Flores") e o botão **Agendar visita**, que abre o formulário de nova visita. **Ver agenda** troca o centro pela lista
   dos próximos 14 dias (ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda)), e **Voltar
   para a fila** desfaz. O endereço `/agenda` abre Hoje direto na agenda.
-- **Sua semana**: contatos novos, leads e visitas feitas nos últimos 7 dias, em três números que se arrumam lado a lado
-  conforme a largura que sobra no cartão (quando sobra pouco, ficam um embaixo do outro), e embaixo, numa
-  linha só, a comissão prevista.
+- **Resultados**: com o período em **7 dias** ou **30 dias**, quatro números — **Leads novos**, **Tempo de
+  primeiro contato**, **Visitas marcadas** e **Negócios em aberto** —, cada um com a linha de fonte, período e
+  fórmula embaixo, que se arrumam lado a lado conforme a largura que sobra no cartão (quando sobra pouco,
+  ficam um embaixo do outro); a **Comissão prevista em jogo**; **De onde vêm** (a origem dos leads); e **Ver
+  relatório completo**, que abre Números. Sem dado, uma frase no lugar do número. Como cada número é
+  contado: [Números › Resultados no Hoje](desempenho.md#resultados-no-hoje).
 - **Dica do Assistente**: uma sugestão a partir do que está na tela e um botão só: com uma **ação**
   quando há o que fazer, o botão da ação; sem ação, **Perguntar ao Assistente**. Com ação: com um quente sem resposta, **Criar o lembrete** (uma ligação daqui a 1 hora para
   responder a ele); com uma abordagem atrasada, um retorno daqui a 2 horas; com uma peça aprovada
@@ -244,6 +307,9 @@ rastreados.
 **Para quem desenvolve:** `GET /inicio` devolve `fila` (cada item com `tipo`, `contato_id` — nulo na
 peça e na autorização —, `negociacao_id`, `peca_id` ou `imovel_id` conforme o tipo), `passagens` (com
 `conversa_id` quando o Negociador atende a conversa) e `dica` (`texto` e `acao` já conferida pelo
-`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo), `tem_cliente` (a conta tem algum contato) e `tem_atividade` (a conta tem alguma atividade, de qualquer status); removidos não contam. Assumir é `POST
+`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo), `tem_cliente` (a conta tem algum contato), `tem_atividade` (a conta tem alguma atividade, de qualquer status; removidos não contam) e `pagina_30d` (`visitas`,
+`cliques_whatsapp` e `contatos` da Página nos últimos 30 dias, os mesmos da tela Página; `null` com a
+página fora do ar; visitas e cliques `null` enquanto a medição não foi ligada — ver
+[Medição](minha-pagina.md#medição)). A linha que mostra a Página no Hoje ainda não existe na tela (falta a referência visual aprovada). Assumir é `POST
 /negociacoes/:id/assumir` e, com conversa, `POST /conversas/:id/assumir`; "Agora não" é `POST
 /abordagens/:contato/adiar`.

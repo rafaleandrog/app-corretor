@@ -2,7 +2,7 @@ import '@urbiverso/sdk/express';
 import { Router } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import { iso, MARCO_PADRAO } from '../comum/funil';
-import { calcularKpis, chegou, leadsPorHora, melhoresOrigens, oQueMelhorar, periodos, previsaoPonderada, serieDeLeads, type NegocioNum } from '../comum/numeros';
+import { calcularKpis, chegou, leadsPorHora, melhoresOrigens, oQueMelhorar, periodos, previsaoPonderada, resumoDoHoje, serieDeLeads, TETO_HOJE, type NegocioNum } from '../comum/numeros';
 import { CANAIS, ROTULO_MOTIVO_PERDA } from '../comum/crm';
 import { assincrono, guardarCorretor } from './acesso';
 import { etapasPorId } from './inteligencia';
@@ -34,6 +34,7 @@ export async function negociosParaNumeros(dados: HelperDados): Promise<NegocioNu
       motivo_perda: n.motivo_perda ?? null,
       valor_estimado_c: n.valor_estimado_c ?? null,
       comissao_pct: n.comissao_pct ?? null,
+      comissao_valor_c: n.comissao_valor_c ?? null,
       contato_id: n.contato_id ?? null,
       origem_canal: n.origem_id ? (canal.get(n.origem_id) ?? null) : null,
       probabilidade: e?.probabilidade ?? 0,
@@ -90,12 +91,12 @@ numerosRotas.get(
  * Faixa da semana do Início (11.1, D-68): novos contatos, leads, quantos deles chegaram ao atendimento,
  * visitas feitas e comissão prevista.
  */
-export async function numerosDaSemana(dados: HelperDados) {
+export async function numerosDaSemana(dados: HelperDados, lidos?: Promise<NegocioNum[]>) {
   const de = new Date(Date.now() - 7 * DIA).toISOString();
   const [contatos, visitas, negocios] = await Promise.all([
     dados.listar('contatos', { filtros: { 'criado_em[gte]': de }, por_pagina: 1 }),
     dados.listar('atividades', { filtros: { tipo: 'visita', status: 'feita', 'quando[gte]': de }, por_pagina: 1 }),
-    negociosParaNumeros(dados),
+    lidos ?? negociosParaNumeros(dados),
   ]);
   const leads = negocios.filter((n) => n.pipeline === 'compra' && (iso(n.criado_em) ?? '') >= de);
   return {
@@ -105,4 +106,39 @@ export async function numerosDaSemana(dados: HelperDados) {
     atendidos: leads.filter((n) => chegou(n, 'atendimento')).length,
     previsao_c: previsaoPonderada(negocios).valor_c,
   };
+}
+
+/**
+ * Cartão "Resultados" do Hoje (#285): os quatro números, a comissão em jogo e a origem dos leads do
+ * período `[agora − dias, agora)`. Leituras em paralelo, por tabela e nunca por lead (sem N+1): as três de
+ * `negociosParaNumeros` (negócios, etapas e origens; os mesmos negócios de Números, para os leads baterem
+ * com o relatório), que não se repetem quando vêm prontos em `lidos`, e mais quatro: envios, conversas e
+ * `atividades` duas vezes (as feitas e as visitas do período). As fontes do primeiro contato
+ * e as visitas têm teto de `TETO_HOJE` linhas cada, das mais antigas do período (o primeiro contato é o
+ * que interessa); acima dele, `parcial: true`. Tudo pelo `req.dados` da conta ativa.
+ */
+export async function resultadosDoHoje(dados: HelperDados, dias: number, agora = new Date(), lidos?: Promise<NegocioNum[]>) {
+  const p = periodos(dias, agora).atual;
+  const ate = agora.toISOString();
+  const ler = (tabela: string, filtros: Record<string, string>, coluna: string) =>
+    dados.listar(tabela, { filtros, ordenar: coluna, ordem: 'asc', por_pagina: TETO_HOJE });
+  const [negocios, feitas, envios, conversas, visitas] = await Promise.all([
+    lidos ?? negociosParaNumeros(dados),
+    // Contato posterior à criação de um lead do período é, no mínimo, do início do período.
+    ler('atividades', { status: 'feita', 'quando[gte]': p.de, 'quando[lte]': ate }, 'quando'),
+    ler('envios', { 'enviado_em[gte]': p.de, 'enviado_em[lte]': ate }, 'enviado_em'),
+    ler('conversas', { 'primeira_resposta_humana_em[gte]': p.de, 'primeira_resposta_humana_em[lte]': ate }, 'primeira_resposta_humana_em'),
+    ler('atividades', { tipo: 'visita', 'criado_em[gte]': p.de, 'criado_em[lt]': ate }, 'criado_em'),
+  ]);
+  const parcial = [feitas, envios, conversas, visitas].some((r) => (r.total ?? r.dados.length) > r.dados.length);
+  return resumoDoHoje({
+    dias,
+    agora,
+    negocios,
+    atividadesFeitas: feitas.dados,
+    envios: envios.dados,
+    conversas: conversas.dados,
+    visitas: visitas.dados,
+    parcial,
+  });
 }
