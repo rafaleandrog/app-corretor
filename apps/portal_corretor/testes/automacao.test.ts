@@ -32,8 +32,8 @@ const DIA = 86400e3;
 const atras = (dias: number) => new Date(Date.now() - dias * DIA).toISOString();
 
 function notificacoesFalsas() {
-  const enviadas: { usuario: number; mensagem: string; rota?: string }[] = [];
-  return { enviadas, notificar: async (usuario: number, mensagem: string, o?: { rota?: string }) => (enviadas.push({ usuario, mensagem, rota: o?.rota }), { ok: true }) };
+  const enviadas: { usuario: number; mensagem: string; rota?: string; tipo?: string; payload?: unknown }[] = [];
+  return { enviadas, notificar: async (usuario: number, mensagem: string, o?: { rota?: string; tipo?: string; payload?: unknown }) => (enviadas.push({ usuario, mensagem, rota: o?.rota, tipo: o?.tipo, payload: o?.payload }), { ok: true }) };
 }
 
 function barramento() {
@@ -110,6 +110,8 @@ test('lead novo: contato novo ganha 1 tarefa e 1 aviso; reentrega não duplica; 
   assert.deepEqual([t.titulo, t.tipo, t.status, t.contato_id, t.responsavel_id, t.regra_alvo], ['Responder Ana Souza', 'tarefa', 'pendente', ana.id, 1, `contato:${ana.id}:501`]);
   assert.equal(notificacoes.enviadas.length, 1);
   assert.deepEqual([notificacoes.enviadas[0].usuario, notificacoes.enviadas[0].rota], [1, '?aba=hoje']);
+  assert.equal(notificacoes.enviadas[0].tipo, 'lead_novo', 'notificação direta tipada (SDK 110)');
+  assert.deepEqual(Object.keys(notificacoes.enviadas[0].payload as object), ['tarefa_id'], 'payload só com o id');
   // Reentrega do mesmo evento (at-least-once): nada novo, nem aviso.
   await reagir.lead_recebido(evento, ctx);
   assert.equal(tarefas(banco, 100, 'lead_novo').length, 1);

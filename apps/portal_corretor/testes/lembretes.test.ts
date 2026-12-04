@@ -43,8 +43,8 @@ test('lembrete de visita: agenda antes da visita, notifica o responsável uma ve
     await chamar('PATCH', `/atividades/${visitaId}`, { quando: novaHora });
     assert.equal(ev.agendados.length, 2);
   });
-  const notificacoes: { usuario: number; mensagem: string; rota?: string }[] = [];
-  const ctx = { ...banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]), notificacoes: { notificar: async (usuario: number, mensagem: string, o?: { rota?: string }) => (notificacoes.push({ usuario, mensagem, rota: o?.rota }), { ok: true }) } };
+  const notificacoes: { usuario: number; mensagem: string; rota?: string; tipo?: string; payload?: unknown }[] = [];
+  const ctx = { ...banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]), notificacoes: { notificar: async (usuario: number, mensagem: string, o?: { rota?: string; tipo?: string; payload?: unknown }) => (notificacoes.push({ usuario, mensagem, rota: o?.rota, tipo: o?.tipo, payload: o?.payload }), { ok: true }) } };
   // O lembrete da hora velha não notifica; o da conta errada também não.
   await reagir.lembrete_visita({ payload: ev.agendados[0].payload, conta_id: 100 }, ctx as any);
   await reagir.lembrete_visita({ payload: ev.agendados[1].payload, conta_id: 200 }, ctx as any);
@@ -61,6 +61,8 @@ test('lembrete de visita: agenda antes da visita, notifica o responsável uma ve
   assert.equal(notificacoes.length, 1);
   assert.equal(notificacoes[0].usuario, 1);
   assert.equal(notificacoes[0].rota, '?aba=agenda', 'Início na aba Agenda (D-82)');
+  assert.equal(notificacoes[0].tipo, 'lembrete_visita', 'notificação direta tipada (SDK 110)');
+  assert.deepEqual(Object.keys(notificacoes[0].payload as object), ['atividade_id'], 'payload só com o id');
   assert.match(notificacoes[0].mensagem, /^Lembrete de visita: Visita casa do Lago · .* · Ana · Lago Sul$/);
   // Reentrega (at-least-once) não notifica de novo.
   await reagir.lembrete_visita({ payload: ev.agendados[1].payload, conta_id: 100 }, ctx as any);

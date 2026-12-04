@@ -644,7 +644,7 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
   if (t && destino && ctx.notificacoes) {
     try {
       const quem = nomeDoLead || 'um cliente';
-      await ctx.notificacoes.notificar(destino, `Lead novo: ${quem}. A tarefa está no seu Hoje.`.slice(0, 300), { rota: ROTA_HOJE });
+      await ctx.notificacoes.notificar(destino, `Lead novo: ${quem}. A tarefa está no seu Hoje.`.slice(0, 300), { tipo: 'lead_novo', rota: ROTA_HOJE, payload: { tarefa_id: Number(t.id) } });
     } catch (e) {
       console.warn(`[portal_corretor] aviso do lead novo não enviado (conta ${conta}):`, (e as Error).message);
     }
