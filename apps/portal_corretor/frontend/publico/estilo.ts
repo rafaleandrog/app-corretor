@@ -25,6 +25,8 @@ export const estiloPublico = css`
     --veu: color-mix(in srgb, black 92%, transparent);
     --rodape: color-mix(in srgb, whitesmoke 70%, beige);
     --sombra: color-mix(in srgb, darkslategray 12%, transparent);
+    /* Verde do WhatsApp (#25D366 = rgb(37, 211, 102)), do botão fixo da #291. */
+    --zap: color-mix(in srgb, color-mix(in srgb, mediumseagreen 55%, springgreen) 75%, limegreen);
     display: block;
     min-height: 100vh;
     background: var(--fundo);
@@ -135,6 +137,9 @@ export const estiloTemas = css`
   :host([tema="vitrine"]) .cartao .foto { flex: none; width: 120px; }
   :host([tema="vitrine"]) .cartao img, :host([tema="vitrine"]) .cartao .sem-foto { width: 120px; height: 90px; border-radius: 8px; }
   :host([tema="vitrine"]) .cartao .corpo { flex: 1; min-width: 0; padding: 0; }
+  /* A busca (#291) entra numa faixa branca logo abaixo da capa (M6e), com a largura do conteúdo. */
+  :host([tema="vitrine"]) .faixa-busca { background: var(--papel); border-bottom: 1px solid var(--linha); padding: 12px 16px; }
+  :host([tema="vitrine"]) .faixa-busca .area-busca { max-width: 928px; margin: 0 auto; }
   @media (min-width: 720px) {
     :host([tema="moderno"]) header.topo h1 { font-size: 32px; line-height: 38px; }
     :host([tema="minimalista"]) header.topo h1 { font-size: 32px; line-height: 38px; }

@@ -1,0 +1,204 @@
+import '@urbiverso/sdk/express';
+import { Router, type Request } from 'express';
+import type { HelperDados } from '@urbiverso/sdk';
+import {
+  CATALOGO_AGENTES,
+  HISTORICO_POR_PAGINA,
+  MODELOS_AGENTE,
+  VALORES_PERMISSAO,
+  acoesEditaveis,
+  ehModeloAgente,
+  limiteDoDia,
+  rotuloDaExecucao,
+  valorDaAcao,
+  type EstadoAgente,
+  type ModeloAgente,
+} from '../comum/agentes';
+import { semSigilo } from '../comum/negociacao';
+import { assincrono, erro, guardarCorretor, id } from './acesso';
+import { linhaDoAgente, respostasDeHoje, tokensDoMes } from './agentes-dados';
+import { contarPassagens } from './funil';
+import { configDaConta, gravarConfigNegociador } from './negociacao';
+import { slotDisponivel } from './negociador';
+import { contaDoRequest } from './vitrine';
+
+// Ajustes › Agentes (#296, M8; P18-Agentes): a lista dos agentes da conta, as permissões por ação, o limite
+// diário e o uso, e o histórico do que cada um fez. Só do corretor da conta (papel `corretor` ou admin do
+// app), com a conta resolvida. Na primeira versão só o Negociador aceita escrita; o Atendente do site
+// (#294) entra depois neste mesmo router, sobre a mesma tabela `agentes_conta`.
+//
+// Sigilo (regra do dono): nenhuma resposta daqui traz valor de mandato (recuo, alvo, BATNA, teto
+// estimado). Tudo o que sai passa por `semSigilo`, e o histórico só leva a decisão e o motivo, nunca a
+// entrada ou a saída da IA.
+//
+// O Meu agente (MCP) não tem interruptor nem limite: o app não sabe se a chamada veio da tela ou de um
+// agente (permissoes.md: a credencial não chega à rota). O controle dele é o token, na plataforma.
+export const agentesRotas = Router();
+guardarCorretor(agentesRotas, ['/agentes']);
+
+type Linha = Record<string, any>;
+
+/** Um agente como a tela o desenha (o item de `GET /agentes` e a resposta do `PATCH`). */
+async function agenteDaConta(req: Request, dados: HelperDados, conta: number, modelo: ModeloAgente) {
+  const def = CATALOGO_AGENTES[modelo];
+  const linha = await linhaDoAgente(dados, conta, modelo);
+  let estado: EstadoAgente = def.estado_fixo ?? 'desligado';
+  let ia_disponivel: boolean | undefined;
+  let limite: { dia: number; usados_hoje: number; min: number; max: number } | null = null;
+  let uso_mes: { tokens: number | null; tokens_completo: boolean; custo_reais: null } | null = null;
+  if (modelo === 'negociador') {
+    // A fonte do "ligado" do Negociador continua sendo `config_negociador.ligado`.
+    const [config, usados, tokens, ia] = await Promise.all([configDaConta(dados), respostasDeHoje(dados, conta), tokensDoMes(dados, conta), slotDisponivel(req.ia)]);
+    estado = config.ligado ? 'ligado' : 'desligado';
+    ia_disponivel = ia;
+    limite = { dia: limiteDoDia(modelo, linha?.limite_dia)!, usados_hoje: usados, min: def.limite!.min, max: def.limite!.max };
+    // O SDK 108 não expõe ao app o custo da IA em reais (ia.md; pedido ao shell 27): `null`, nunca zero.
+    // Acima do teto de execuções somadas, `tokens` é `null` e `tokens_completo` é falso (agentes-dados.ts).
+    uso_mes = { tokens: tokens.tokens, tokens_completo: tokens.completo, custo_reais: null };
+  }
+  return semSigilo({
+    modelo,
+    nome: def.nome,
+    estado,
+    funcao: def.funcao,
+    habilidades: def.habilidades,
+    contexto_liberado: def.contexto_liberado,
+    nunca_entra: def.nunca_entra,
+    texto_estado: def.texto_estado,
+    permissoes: def.acoes.map((a) => ({
+      acao: a.acao,
+      rotulo: a.rotulo,
+      valor: a.editavel ? valorDaAcao(modelo, a.acao, linha?.permissoes) : a.fixo,
+      editavel: a.editavel,
+    })),
+    limite,
+    uso_mes,
+    configurar: def.configurar,
+    ...(ia_disponivel === undefined ? {} : { ia_disponivel }),
+    versao: Number(linha?.versao ?? 0),
+  });
+}
+
+agentesRotas.get(
+  '/agentes',
+  assincrono(async (req, res) => {
+    const dados = req.dados!;
+    const conta = contaDoRequest(req);
+    const [agentes, precisa_de_voce] = await Promise.all([
+      Promise.all(MODELOS_AGENTE.map((m) => agenteDaConta(req, dados, conta, m))),
+      contarPassagens(dados),
+    ]);
+    res.json({ agentes, precisa_de_voce });
+  }),
+);
+
+/** Modelos que aceitam escrita nesta versão. O Atendente do site (#294) entra aqui. */
+const GRAVAVEIS: ReadonlySet<ModeloAgente> = new Set(['negociador']);
+
+agentesRotas.patch(
+  '/agentes/:modelo',
+  assincrono(async (req, res) => {
+    const modelo = req.params.modelo;
+    if (!ehModeloAgente(modelo) || !GRAVAVEIS.has(modelo)) return erro(res, 404, 'NAO_ENCONTRADO', 'Agente não encontrado.');
+    const dados = req.dados!;
+    const conta = contaDoRequest(req);
+    const def = CATALOGO_AGENTES[modelo];
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const erros: string[] = [];
+    if (!Number.isInteger(b.versao) || (b.versao as number) < 0) erros.push('versao: envie a versão que você leu.');
+    if (b.ligado !== undefined && typeof b.ligado !== 'boolean') erros.push('ligado: use verdadeiro ou falso.');
+    const valores: Record<string, unknown> = {};
+    if (b.limite_dia !== undefined) {
+      const lim = def.limite;
+      if (!lim) erros.push('limite_dia: este agente não tem limite diário.');
+      else if (b.limite_dia === null) valores.limite_dia = null;
+      else if (!Number.isInteger(b.limite_dia) || (b.limite_dia as number) < lim.min || (b.limite_dia as number) > lim.max) {
+        erros.push(`limite_dia: use um número inteiro de ${lim.min} a ${lim.max.toLocaleString('pt-BR')}.`);
+      } else valores.limite_dia = b.limite_dia;
+    }
+    if (b.permissoes !== undefined) {
+      const p = b.permissoes as Record<string, unknown>;
+      const editaveis = acoesEditaveis(modelo);
+      if (!p || typeof p !== 'object' || Array.isArray(p)) erros.push('permissoes: envie um objeto { ação: valor }.');
+      else {
+        for (const [acao, valor] of Object.entries(p)) {
+          const conhecida = def.acoes.find((a) => a.acao === acao);
+          if (!conhecida) erros.push(`permissoes.${acao}: ação desconhecida.`);
+          else if (!editaveis.includes(acao)) erros.push(`permissoes.${acao}: esta ação é fixa (${conhecida.fixo}) e não muda.`);
+          else if (!(VALORES_PERMISSAO as readonly unknown[]).includes(valor)) erros.push(`permissoes.${acao}: use ${VALORES_PERMISSAO.join(' ou ')}.`);
+        }
+      }
+    }
+    if (erros.length) return erro(res, 422, 'CAMPO_INVALIDO', 'Confira os ajustes do agente.', erros);
+
+    // Concorrência otimista: a versão lida tem de ser a gravada (0 = a linha ainda não existe).
+    const linha = await linhaDoAgente(dados, conta, modelo);
+    const atual = Number(linha?.versao ?? 0);
+    const conflito = () =>
+      res.status(409).json({ erro: true, codigo: 'VERSAO_CONFLITO', mensagem: 'Alguém mudou estes ajustes agora. Recarregamos para você.', versao: atual });
+    if (b.versao !== atual) return conflito();
+
+    if (b.permissoes !== undefined) valores.permissoes = { ...((linha?.permissoes as Linha | null) ?? {}), ...(b.permissoes as Linha) };
+    if (Object.keys(valores).length) {
+      const gravar = { ...valores, versao: atual + 1, atualizado_por_id: req.contexto?.usuario.id ?? null };
+      if (linha) {
+        const salva = await dados.atualizarSe('agentes_conta', Number(linha.id), gravar, { versao: atual });
+        if (!salva) return conflito();
+      } else {
+        try {
+          await dados.criar('agentes_conta', { modelo, ligado: false, permissoes: {}, ...gravar });
+        } catch (e) {
+          // Outra tela criou a linha no meio: é o mesmo conflito de versão.
+          if ((e as { code?: string })?.code === '23505') return conflito();
+          throw e;
+        }
+      }
+    }
+    // O interruptor do Negociador grava na configuração dele, pelo mesmo caminho do PUT /negociador/config.
+    if (modelo === 'negociador' && typeof b.ligado === 'boolean') await gravarConfigNegociador(req, await configDaConta(dados), { ligado: b.ligado });
+    res.json(await agenteDaConta(req, dados, conta, modelo));
+  }),
+);
+
+agentesRotas.get(
+  '/agentes/:modelo/historico',
+  assincrono(async (req, res) => {
+    const modelo = req.params.modelo;
+    if (!ehModeloAgente(modelo)) return erro(res, 404, 'NAO_ENCONTRADO', 'Agente não encontrado.');
+    const pagina = id(req.query.pagina) ?? 1;
+    if (modelo !== 'negociador') return res.json({ itens: [], pagina, total: 0, tem_mais: false });
+    const dados = req.dados!;
+    const conta = contaDoRequest(req);
+    const r = await dados.listar('negociador_execucoes', {
+      filtros: { conta_id: conta },
+      ordenar: 'id',
+      ordem: 'desc',
+      pagina,
+      por_pagina: HISTORICO_POR_PAGINA,
+    });
+    // O nome do cliente vem do contato da negociação, como em "Precisa de você".
+    const nids = [...new Set(r.dados.map((e) => Number(e.negociacao_id)))];
+    const negociacoes = nids.length ? await dados.varrerTudo('negociacoes', { filtros: { conta_id: conta, id: nids.join(',') }, maximo: nids.length }) : [];
+    const cids = [...new Set(negociacoes.map((n) => Number(n.contato_id)).filter(Boolean))];
+    const contatos = cids.length ? await dados.varrerTudo('contatos', { filtros: { conta_id: conta, id: cids.join(',') }, maximo: cids.length }) : [];
+    const contatoDa = new Map(negociacoes.map((n) => [Number(n.id), Number(n.contato_id)]));
+    const nome = new Map(contatos.map((c) => [Number(c.id), String(c.nome ?? '')]));
+    const total = Number(r.total ?? 0);
+    res.json(
+      semSigilo({
+        // Só a decisão e o motivo: sem valores em reais, sem a entrada ou a saída da IA, sem mandato.
+        itens: r.dados.map((e) => ({
+          em: e.criado_em,
+          negociacao_id: Number(e.negociacao_id),
+          cliente_nome: nome.get(contatoDa.get(Number(e.negociacao_id)) ?? 0) || 'Cliente',
+          decisao: e.decisao,
+          bloqueado_por: e.bloqueado_por ?? null,
+          rotulo: rotuloDaExecucao(e),
+        })),
+        pagina,
+        total,
+        tem_mais: pagina * HISTORICO_POR_PAGINA < total,
+      }),
+    );
+  }),
+);

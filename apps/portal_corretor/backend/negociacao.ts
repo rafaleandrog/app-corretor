@@ -27,6 +27,7 @@ import { assincrono, ehCorretor, erro, guardarCorretor, guardarNegociacao, id, n
 import { avisarNegociador, conducaoNova, negociadoresDaConta, shellConfereNegociadores } from './negociador-padrao';
 import { linkWhatsapp } from '../comum/pagina';
 import { publicarEvento } from './eventos';
+import { comAutonomiaPadrao } from './agentes-dados';
 import { registrarMensagem } from './conversas';
 import { tentarPortal } from './portal';
 import { contaDoRequest } from './vitrine';
@@ -577,7 +578,7 @@ negociacaoRotas.put(
     const negociacao = nid ? await dados.buscar('negociacoes', nid) : null;
     if (!negociacao) return erro(res, 404, 'NAO_ENCONTRADO', NAO_ENCONTRADA);
     if (encerrada(negociacao)) return erro(res, 409, 'NEGOCIACAO_ENCERRADA', MENSAGEM_ENCERRADA);
-    const v = validarMandato((req.body ?? {}) as Record<string, unknown>);
+    const v = validarMandato(await comAutonomiaPadrao(dados, negociacao, (req.body ?? {}) as Record<string, unknown>));
     if (!v.ok) return res.status(v.status).json({ erro: true, codigo: v.codigo, motivo: v.motivo, mensagem: v.mensagem, ...(v.detalhes ? { detalhes: v.detalhes } : {}) });
     // Autorização por anexo: o documento é uma mídia tipo documento do MESMO imóvel da negociação (não há
     // armazenamento próprio; o documento entra pela ficha do imóvel). `buscar` só enxerga a conta ativa.
@@ -904,26 +905,35 @@ negociacaoRotas.put(
       else valores.assinatura_humana = texto(b.assinatura_humana, 120);
     }
     if (erros.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira os ajustes do Negociador.', erros);
-    // Só conta alteração efetiva: cada chave enviada contra o valor atual (gatilhos já mesclados).
-    // Sem ela, nada é gravado nem publicado (a trilha auditável é imutável).
-    const mudou = Object.entries(valores).some(([k, v]) => JSON.stringify(v ?? null) !== JSON.stringify((atual as Record<string, unknown>)[k] ?? null));
-    if (!mudou) return res.json(atual);
-    // A primeira gravação leva os padrões junto (a linha nasce aqui, nunca dentro de um GET).
-    const base = atual.padrao
-      ? { ligado: atual.ligado, conduz_padrao: atual.conduz_padrao, gatilhos: atual.gatilhos, estilo: atual.estilo }
-      : {};
-    const salva = await salvarUnico(dados, 'config_negociador', { chave: 'conta' }, { ...base, ...valores, versao: atual.versao + 1 });
-    // Auditável (13.1, P17): quem mudou os ajustes do Negociador fica na trilha da plataforma. Só ids e o
-    // nome de quem agiu (como `canal_conectado`); o que mudou fica na linha, nunca no evento.
-    await publicarEvento(req, 'negociador_config_alterada', {
-      config_id: Number(salva.id),
-      tipo: 'negociador',
-      ator_id: req.contexto!.usuario.id,
-      ator_nome: (req.contexto!.usuario.nome ?? '').trim() || `Usuário ${req.contexto!.usuario.id}`,
-    });
-    res.json(await configDaConta(dados));
+    res.json(await gravarConfigNegociador(req, atual, valores));
   }),
 );
+
+/**
+ * Grava os ajustes já validados do Negociador da conta e publica `negociador_config_alterada`. Usada pelo
+ * `PUT /negociador/config` e pelo interruptor de Ajustes › Agentes (`PATCH /agentes/negociador`, #296).
+ * Só conta alteração efetiva: cada chave enviada contra o valor atual (gatilhos já mesclados); sem ela,
+ * nada é gravado nem publicado (a trilha auditável é imutável). Devolve a configuração relida.
+ */
+export async function gravarConfigNegociador(req: Request, atual: Awaited<ReturnType<typeof configDaConta>>, valores: Record<string, unknown>) {
+  const dados = req.dados!;
+  const mudou = Object.entries(valores).some(([k, v]) => JSON.stringify(v ?? null) !== JSON.stringify((atual as Record<string, unknown>)[k] ?? null));
+  if (!mudou) return atual;
+  // A primeira gravação leva os padrões junto (a linha nasce aqui, nunca dentro de um GET).
+  const base = atual.padrao
+    ? { ligado: atual.ligado, conduz_padrao: atual.conduz_padrao, gatilhos: atual.gatilhos, estilo: atual.estilo }
+    : {};
+  const salva = await salvarUnico(dados, 'config_negociador', { chave: 'conta' }, { ...base, ...valores, versao: atual.versao + 1 });
+  // Auditável (13.1, P17): quem mudou os ajustes do Negociador fica na trilha da plataforma. Só ids e o
+  // nome de quem agiu (como `canal_conectado`); o que mudou fica na linha, nunca no evento.
+  await publicarEvento(req, 'negociador_config_alterada', {
+    config_id: Number(salva.id),
+    tipo: 'negociador',
+    ator_id: req.contexto!.usuario.id,
+    ator_nome: (req.contexto!.usuario.nome ?? '').trim() || `Usuário ${req.contexto!.usuario.id}`,
+  });
+  return configDaConta(dados);
+}
 
 /**
  * Números do mês do Negociador (P17, direita): rodadas que ele preparou (execuções) e quantas das

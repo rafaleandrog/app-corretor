@@ -1,13 +1,13 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import type { Bloco, TemaVisual } from '../../comum/pagina';
-import { avisoPrivacidade, linkWhatsapp, temaValido } from '../../comum/pagina';
+import type { Bloco, FaixaPreco, FiltrosBusca, TemaVisual } from '../../comum/pagina';
+import { avisoPrivacidade, FAIXAS_PRECO, filtrarCartoes, linkWhatsapp, opcoesDeFiltro, temaValido, temFiltro } from '../../comum/pagina';
 import { iniciais } from '../../comum/portal-cliente';
 import { enderecoEmTexto } from '../../comum/imoveis';
 import { ROTULO_TIPO_IMOVEL } from '../apoio';
 import { estiloPublico, estiloTemas } from './estilo';
-import { iconesImovel } from './icones';
+import { iconeBusca, iconeFiltros, iconeWhatsapp, iconesImovel } from './icones';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -54,7 +54,8 @@ const estiloPagina = css`
   .conteudo > section:first-child { margin-top: 16px; }
   section { margin-top: 20px; }
   h2 { font-size: 16px; line-height: 22px; margin: 0 0 12px; }
-  .grade { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: stretch; }
+  /* min(260px, 100%): numa janela de 320 px a grade tem 288 px e a trilha encolhe até ela, sem passar da borda. */
+  .grade { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; align-items: stretch; }
   /* Cartão do imóvel (M6): foto de 130 px, título, a linha de dados e, embaixo, preço à esquerda e
      "Quero saber mais" à direita. Coluna flexível: o botão fica alinhado entre cartões no computador. */
   .cartao { display: flex; flex-direction: column; }
@@ -84,6 +85,49 @@ const estiloPagina = css`
   footer.rodape-pagina { background: var(--rodape); border-top: 1px solid var(--linha); padding: 20px 16px 28px; display: grid; gap: 8px; font-size: 12px; line-height: 18px; color: var(--suave); text-align: center; }
   footer.rodape-pagina button { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--suave); text-decoration: underline; cursor: pointer; }
   footer.rodape-pagina .aviso-privacidade { max-width: 640px; margin: 0 auto; background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; padding: 12px; text-align: left; }
+  /* Busca da lista de imóveis (#291, M6b, M6f e D1): campo e seletores de 36 px, raio 10, 14 px; o botão
+     "Filtros" abre os seletores em 2 × 2 no celular; contador e "Limpar filtros" à direita. A barra é um
+     contêiner (container query): no computador, com a lista a partir de 868 px, tudo numa linha só. */
+  .area-busca { container: busca / inline-size; margin-bottom: 12px; }
+  .busca { display: flex; flex-direction: column; gap: 8px; }
+  .busca .linha-busca { display: flex; gap: 8px; }
+  .busca .campo-busca { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: var(--papel);
+    border: 1px solid var(--borda-campo); border-radius: 10px; color: var(--suave); font-weight: 400; }
+  .busca .campo-busca:focus-within { border-color: var(--acento); }
+  .busca .campo-busca input { flex: 1; min-width: 0; border: 0; padding: 0; height: 100%; font-size: 14px; background: transparent; outline: none; }
+  .busca .botao-filtros { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px;
+    background: var(--papel); color: var(--acento); border: 1px solid var(--acento); border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .busca .botao-filtros.ativo { background: color-mix(in srgb, var(--acento) 8%, white); }
+  .busca .seletores { display: none; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .busca.aberta .seletores { display: grid; }
+  .busca select { min-width: 0; width: 100%; height: 36px; padding: 0 10px; background: var(--papel); color: var(--texto); border: 1px solid var(--borda-campo);
+    border-radius: 10px; font: inherit; font-size: 14px; }
+  .busca select.escolhido { font-weight: 700; }
+  .busca .situacao { display: flex; align-items: center; justify-content: flex-end; gap: 12px; font-size: 13px; line-height: 16px; }
+  .busca .contador { color: var(--suave); }
+  .busca button.link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--acento); text-decoration: underline; cursor: pointer; }
+  @container busca (min-width: 868px) {
+    .busca { flex-direction: row; align-items: center; gap: 10px; }
+    .busca .linha-busca { flex: 0 0 308px; min-width: 0; }
+    .busca .botao-filtros { display: none; }
+    .busca .seletores, .busca.aberta .seletores { display: flex; flex: 1 1 auto; max-width: 682px; min-width: 0; gap: 10px; }
+    .busca select { flex: 1 1 0; }
+    .busca .situacao { margin-left: auto; flex: none; }
+  }
+  /* Busca sem resultado (M6f): caixa tracejada com o aviso e "Limpar filtros". */
+  .busca-vazia { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 16px; background: var(--papel);
+    border: 1px dashed var(--borda-campo); border-radius: 12px; text-align: center; }
+  .busca-vazia p { margin: 0; font-size: 15px; color: var(--suave); }
+  .busca-vazia .botao { min-height: 34px; padding: 0 16px; font-size: 14px; font-weight: 700; }
+  /* Botão fixo de WhatsApp (#291): círculo verde de 56 px, a 16 px do canto inferior direito da janela; na
+     prévia do editor, preso ao quadro da prévia (não à janela do corretor). */
+  .zap-fixo { position: fixed; right: 16px; bottom: 16px; z-index: 5; width: 56px; height: 56px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; background: var(--zap); color: var(--papel); box-shadow: 0 4px 12px color-mix(in srgb, black 20%, transparent); }
+  :host([previa]) { position: relative; }
+  :host([previa]) .zap-fixo { position: absolute; }
+  @media (max-width: 899px) {
+    footer.rodape-pagina.com-zap-fixo { padding-bottom: calc(28px + 88px); }
+  }
   @media (min-width: 720px) {
     header.topo h1 { font-size: 24px; line-height: 32px; }
   }
@@ -116,6 +160,13 @@ export class PcPaginaPublica extends LitElement {
   @state() private foto: string | null = null;
   /** Aviso de privacidade do rodapé aberto. */
   @state() private avisoAberto = false;
+  /** Busca da lista de imóveis (#291): só na memória da página, sem gravar, sem cookie, sem mudar a URL. */
+  @state() private filtros: FiltrosBusca = {};
+  /** O que está no campo de busca agora; entra em `filtros.texto` 200 ms depois da última tecla. */
+  @state() private textoBusca = '';
+  /** Linha de seletores aberta pelo botão "Filtros" (celular). */
+  @state() private filtrosAbertos = false;
+  private esperaBusca: ReturnType<typeof setTimeout> | null = null;
 
   /** Modo prévia (editor da Página); sem ele, a página pública lida pela query. */
   @property({ attribute: false }) previa: PreviaPagina | null = null;
@@ -282,7 +333,7 @@ export class PcPaginaPublica extends LitElement {
     const contato = this.contato();
     const zap = contato && contato.whatsapp !== false ? linkWhatsapp(this.pagina!.telefone, `Olá! Quero saber mais sobre o imóvel ${i.codigo}${i.titulo ? ` (${i.titulo})` : ''}.`) : null;
     return zap
-      ? html`<a class="botao" href=${zap} target="_blank" rel="noopener">Quero saber mais</a>`
+      ? html`<a class="botao" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('cartao')}>Quero saber mais</a>`
       : html`<a class="botao" href=${this.urlImovel(i.codigo)}>Quero saber mais</a>`;
   }
 
@@ -315,6 +366,104 @@ export class PcPaginaPublica extends LitElement {
     </article>`;
   }
 
+  /**
+   * O único caminho de todo link de WhatsApp da página (capa, cartões, cartão do corretor e botão fixo).
+   * Hoje só deixa o link abrir (o próprio `<a target="_blank" rel="noopener">`, que funciona também nos
+   * navegadores de dentro dos apps, onde `window.open` costuma ser barrado); a #292 acrescenta a contagem aqui.
+   * Na prévia, nada sai da tela (`segurarLinks`).
+   */
+  private abrirWhatsapp(_origem: 'capa' | 'cartao' | 'cartao_corretor' | 'fixo') {
+    // A contagem do clique (#292) entra aqui.
+  }
+
+  /**
+   * Botão fixo de WhatsApp (#291): bloco "Cartão do corretor" ligado, com WhatsApp e "Botão fixo de WhatsApp"
+   * marcados, e a página com telefone. Sem o campo (página salva antes da #290) vale marcado, como a caixa
+   * do editor mostra e como o `whatsapp` do mesmo bloco.
+   */
+  private linkFixo() {
+    const contato = this.contato();
+    if (!contato || contato.whatsapp_fixo === false) return null;
+    return this.whatsapp(this.imovel ? `Olá! Vi o imóvel ${this.imovel.codigo} na sua página.` : 'Olá! Vi sua página e quero falar sobre imóveis.');
+  }
+
+  private botaoFixo() {
+    const zap = this.linkFixo();
+    if (!zap) return nothing;
+    return html`<a class="zap-fixo" href=${zap} target="_blank" rel="noopener" aria-label="Falar no WhatsApp" @click=${() => this.abrirWhatsapp('fixo')}>${iconeWhatsapp()}</a>`;
+  }
+
+  /** A lista do bloco Imóveis tem busca: 5 cartões ou mais (no tema Vitrine, a partir de 1). */
+  private temBusca(lista: Cartao[]) {
+    const bloco = this.bloco('imoveis');
+    if (!bloco || bloco.ativo === false) return false;
+    return lista.length >= (this.tema === 'vitrine' ? 1 : 5);
+  }
+
+  private digitarBusca(valor: string) {
+    this.textoBusca = valor;
+    if (this.esperaBusca) clearTimeout(this.esperaBusca);
+    this.esperaBusca = setTimeout(() => {
+      this.esperaBusca = null;
+      this.filtros = { ...this.filtros, texto: valor };
+    }, 200);
+  }
+
+  private escolher<K extends keyof FiltrosBusca>(chave: K, valor: FiltrosBusca[K] | undefined) {
+    const f = { ...this.filtros };
+    if (valor === undefined) delete f[chave];
+    else f[chave] = valor;
+    this.filtros = f;
+  }
+
+  private limparFiltros() {
+    if (this.esperaBusca) clearTimeout(this.esperaBusca);
+    this.esperaBusca = null;
+    this.textoBusca = '';
+    this.filtros = {};
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    if (this.esperaBusca) clearTimeout(this.esperaBusca);
+  }
+
+  /**
+   * Barra de busca (#291, M6b–M6f e D1): o campo, o botão "Filtros" (celular) que abre os quatro seletores em
+   * 2 × 2, o contador e "Limpar filtros" só com algum filtro. No computador (a lista com 868 px ou mais, que é
+   * uma janela de 900 px), tudo numa linha só, sem o botão. A largura é a da barra, não a da janela: a prévia
+   * do editor é uma caixa estreita numa janela larga.
+   */
+  private busca(lista: Cartao[], achados: number) {
+    const f = this.filtros;
+    const opcoes = opcoesDeFiltro(lista);
+    const ativo = temFiltro(f) || !!this.textoBusca.trim();
+    const sel = (rotulo: string, valor: string | undefined, vazio: string, itens: { valor: string; rotulo: string }[], mudar: (v: string) => void) =>
+      html`<select aria-label=${rotulo} class=${valor ? 'escolhido' : ''} @change=${(e: Event) => mudar((e.target as HTMLSelectElement).value)}>
+        <option value="" ?selected=${!valor}>${valor ? vazio : rotulo}</option>
+        ${itens.map((o) => html`<option value=${o.valor} ?selected=${valor === o.valor}>${o.rotulo}</option>`)}
+      </select>`;
+    return html`<div class="area-busca"><div class="busca ${this.filtrosAbertos ? 'aberta' : ''}" role="search" aria-label="Buscar imóveis">
+      <div class="linha-busca">
+        <label class="campo-busca">${iconeBusca()}<input type="search" aria-label="Buscar imóveis" placeholder="Bairro, código ou palavra"
+          .value=${this.textoBusca} @input=${(e: Event) => this.digitarBusca((e.target as HTMLInputElement).value)} /></label>
+        <button type="button" class="botao-filtros ${this.filtrosAbertos ? 'ativo' : ''}" aria-expanded=${this.filtrosAbertos ? 'true' : 'false'} aria-controls="seletores-busca"
+          @click=${() => { this.filtrosAbertos = !this.filtrosAbertos; }}>${iconeFiltros()}Filtros</button>
+      </div>
+      <div class="seletores" id="seletores-busca">
+        ${sel('Tipo', f.tipo, 'Todos', opcoes.tipos, (v) => this.escolher('tipo', v || undefined))}
+        ${sel('Bairro', f.bairro, 'Todos', opcoes.bairros.map((b) => ({ valor: b, rotulo: b })), (v) => this.escolher('bairro', v || undefined))}
+        ${sel('Preço', f.preco, 'Qualquer preço', FAIXAS_PRECO.map((x) => ({ valor: x.valor, rotulo: x.rotulo })), (v) => this.escolher('preco', (v || undefined) as FaixaPreco | undefined))}
+        ${sel('Quartos', f.quartos ? String(f.quartos) : undefined, 'Qualquer', [1, 2, 3, 4].map((n) => ({ valor: String(n), rotulo: `${n} ou mais` })),
+          (v) => this.escolher('quartos', v ? (Number(v) as 1 | 2 | 3 | 4) : undefined))}
+      </div>
+      <div class="situacao">
+        <span class="contador" role="status">${achados === 1 ? '1 imóvel' : `${achados} imóveis`}</span>
+        ${ativo ? html`<button type="button" class="link" @click=${() => this.limparFiltros()}>Limpar filtros</button>` : nothing}
+      </div>
+    </div></div>`;
+  }
+
   /** WhatsApp do corretor (bloco "Cartão do corretor" ligado, botão ligado e telefone), com o texto. */
   private whatsapp(texto: string) {
     const contato = this.contato();
@@ -337,7 +486,7 @@ export class PcPaginaPublica extends LitElement {
     const p = this.pagina!;
     const zap = this.whatsapp(this.imovel ? `Olá! Vi o imóvel ${this.imovel.codigo} na sua página.` : 'Olá! Vi sua página e quero falar sobre imóveis.');
     const linha = `Corretor de imóveis${p.creci ? ` · CRECI ${p.creci}` : ''}`;
-    const botaoZap = (classe: string, rotulo = 'Falar no WhatsApp') => (zap ? html`<a class="botao ${classe}" href=${zap} target="_blank" rel="noopener">${rotulo}</a>` : nothing);
+    const botaoZap = (classe: string, rotulo = 'Falar no WhatsApp') => (zap ? html`<a class="botao ${classe}" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('capa')}>${rotulo}</a>` : nothing);
     const tema = this.tema;
     if (tema === 'moderno') {
       return html`<header class="topo ${this.destaque('contato')}">
@@ -397,7 +546,7 @@ export class PcPaginaPublica extends LitElement {
       </div>
       ${zap || ig || formulario
         ? html`<div class="acoes">
-            ${zap ? html`<a class="botao" href=${zap} target="_blank" rel="noopener">WhatsApp</a>` : nothing}
+            ${zap ? html`<a class="botao" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('cartao_corretor')}>WhatsApp</a>` : nothing}
             ${ig ? html`<a class="botao contorno" href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener" aria-label=${`Instagram @${ig}`}>Instagram</a>` : nothing}
             ${formulario ? html`<button class="botao contorno" type="button" @click=${() => this.irAoFormulario()}>Enviar mensagem</button>` : nothing}
           </div>`
@@ -408,7 +557,8 @@ export class PcPaginaPublica extends LitElement {
   /** Rodapé (sempre, fora dos blocos, também na ficha): ano, nome, CRECI só se houver e o aviso de privacidade. */
   private rodape() {
     const p = this.pagina!;
-    return html`<footer class="rodape-pagina">
+    // Com o botão fixo, o rodapé ganha 88 px embaixo (no celular) para o botão não cobrir o aviso.
+    return html`<footer class="rodape-pagina ${this.linkFixo() ? 'com-zap-fixo' : ''}">
       <div>© ${new Date().getFullYear()} ${p.nome}${p.creci ? ` · CRECI ${p.creci}` : ''}</div>
       <div><button type="button" aria-controls="aviso-privacidade" aria-expanded=${this.avisoAberto ? 'true' : 'false'}
         @click=${() => { this.avisoAberto = !this.avisoAberto; }}>Aviso de privacidade</button></div>
@@ -424,8 +574,14 @@ export class PcPaginaPublica extends LitElement {
     const destaques = blocos.find((b) => b.tipo === 'destaques');
     const emDestaque = new Set(destaques ? (destaques.codigos ?? []).filter((c) => this.imoveis.some((i) => i.codigo === c)) : []);
     const demais = this.imoveis.filter((i) => !emDestaque.has(i.codigo));
+    // Busca (#291): filtra só a lista do bloco Imóveis; os destaques ficam como estão.
+    const comBusca = this.temBusca(demais);
+    const achados = comBusca ? filtrarCartoes(demais, this.filtros) : demais;
+    const barra = comBusca ? this.busca(demais, achados.length) : nothing;
+    const vitrine = this.tema === 'vitrine';
     return html`
       ${this.topo()}
+      ${comBusca && vitrine ? html`<div class="faixa-busca">${barra}</div>` : nothing}
       <div class="conteudo">
         ${blocos.map((b) => {
           // Apresentação: o primeiro bloco abaixo da capa (M6), e não mais dentro dela.
@@ -443,7 +599,13 @@ export class PcPaginaPublica extends LitElement {
             if (!demais.length && emDestaque.size) return nothing;
             return html`<section class=${this.destaque('imoveis')}>
               <h2>${b.titulo || 'Imóveis'}</h2>
-              ${demais.length ? html`<div class="grade">${demais.map((i) => this.cartao(i))}</div>` : html`<p class="suave">Novos imóveis em breve.</p>`}
+              ${comBusca && !vitrine ? barra : nothing}
+              ${achados.length
+                ? html`<div class="grade">${achados.map((i) => this.cartao(i))}</div>`
+                : comBusca
+                  ? html`<div class="busca-vazia"><p role="status">Nenhum imóvel com esses filtros.</p>
+                      <button type="button" class="botao contorno" @click=${() => this.limparFiltros()}>Limpar filtros</button></div>`
+                  : html`<p class="suave">Novos imóveis em breve.</p>`}
             </section>`;
           }
           if (b.tipo === 'sobre' && b.texto) return html`<section class=${this.destaque('sobre')}><h2>${b.titulo || 'Sobre mim'}</h2><div class="caixa texto">${b.texto}</div></section>`;
@@ -456,6 +618,7 @@ export class PcPaginaPublica extends LitElement {
         })}
       </div>
       ${this.rodape()}
+      ${this.botaoFixo()}
     `;
   }
 
@@ -498,6 +661,7 @@ export class PcPaginaPublica extends LitElement {
         ${this.formulario('Quero saber mais')}
       </div>
       ${this.rodape()}
+      ${this.botaoFixo()}
       ${this.foto
         ? html`<div class="tela-cheia" role="dialog" aria-modal="true" aria-label="Foto em tela cheia" @click=${() => this.fecharFoto()} @keydown=${(e: KeyboardEvent) => e.key === 'Escape' && this.fecharFoto()}>
             <img src=${this.foto} alt="Foto do imóvel em tela cheia" />
