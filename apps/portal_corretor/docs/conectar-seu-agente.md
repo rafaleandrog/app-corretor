@@ -8,22 +8,40 @@ descricao: Como ligar o seu Claude ou ChatGPT ao Portal do Corretor pelo servido
 ## Para o corretor
 
 Em **Ajustes › Agentes › Meu agente** (também em `/ajustes?aba=conectar-agente`) está o passo a passo.
-Conecte o seu Claude ou ChatGPT ao Portal do Corretor: ele passa a consultar e atualizar seus clientes,
-imóveis e agenda conversando com você, como se fosse você. Ele enxerga o que você enxerga no app e nada de outro corretor.
+Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele passa a consultar e atualizar seus clientes, imóveis e
+agenda conversando com você, como se fosse você. Ele só alcança o que está na lista abaixo: o mandato, o detalhe
+das negociações e os ajustes do Negociador ficam de fora, e nada de outro corretor.
 
 ### O que ele pode e o que não pode
 
-- **Pode, com acesso só de leitura (o padrão):** procurar clientes, imóveis, empreendimentos e negociações
-  (da negociação, só o código, o estado, o cliente e o imóvel); ver o funil, o Hoje (inclusive as propostas do
-  comprador que esperam resposta, com o valor oferecido) e os números; ver as atividades e a agenda; ver as
-  peças do Estúdio, a sua Página, os envios e as conversas; ver as regras de automação da conta.
-- **Pode também, se você pedir acesso de escrita:** cadastrar e editar clientes, negócios (chegar à etapa
-  Proposta pode acionar o Negociador, como na tela), atividades, imóveis e empreendimentos; registrar retorno
-  de visita, abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje; remover (vai
-  para a lixeira; a ferramenta vai marcada como arriscada para o agente).
-- **Nunca pode:** ver o mandato das negociações nem o ponto de recuo, o alvo e a BATNA do vendedor; criar ou
-  mudar negociações, propostas e mandatos, nem mudar os ajustes do Negociador; publicar no Instagram ou
-  mandar mensagem a clientes; ver qualquer coisa de outro corretor.
+- **Pode, com acesso só de leitura (o padrão):**
+  - procurar e abrir clientes, imóveis e empreendimentos (a ficha do cliente traz a linha do tempo, com as
+    ofertas que ele fez pelo portal);
+  - buscar no app, inclusive negociações (da negociação, só o código, o estado, o cliente e o imóvel);
+  - ver o funil, o Hoje (inclusive as propostas do comprador que esperam resposta, com o valor oferecido) e os
+    números;
+  - ver as atividades e a agenda (inclusive as tarefas de responder a uma oferta do cliente, com o valor);
+  - ver as peças do Estúdio, a sua Página e os envios;
+  - ver as conversas e a negociação em andamento do cliente (só o código, o estado e quem conduz);
+  - ver as regras de automação da conta;
+  - ler a ajuda do app.
+- **Pode também, se você pedir acesso de escrita** (cada ação tem o mesmo efeito de quando você a faz na tela):
+  - cadastrar e editar clientes (o próximo passo para o cliente aparece no Portal do Cliente);
+  - cadastrar e editar negócios: levar um negócio de compra com imóvel à etapa Proposta pode abrir uma
+    negociação conduzida pelo Negociador, que aparece no Portal do Cliente, como na tela;
+  - agendar e editar atividades e registrar o retorno de visita (a visita aparece na agenda do Portal do
+    Cliente);
+  - cadastrar e editar imóveis e empreendimentos (editar um imóvel que está na sua Página ou numa seleção
+    enviada muda o que o visitante e o cliente veem);
+  - registrar abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje (a abordagem
+    com texto pelo WhatsApp entra na conversa e aparece ao cliente no portal dele; o app não envia o WhatsApp);
+  - remover (vai para a lixeira; a ferramenta vai marcada como arriscada para o agente). O que estava no
+    Portal do Cliente, na sua Página ou numa seleção sai de lá também; remover um cliente encerra o portal dele.
+- **Nunca pode:**
+  - ver o mandato das negociações nem o ponto de recuo, o alvo e a BATNA do vendedor;
+  - mudar mandatos, registrar ou responder propostas, aceitar o acordo, nem mudar os ajustes do Negociador;
+  - enviar WhatsApp, e-mail ou mensagem pelo Instagram, nem publicar no Instagram;
+  - ver qualquer coisa de outro corretor.
 
 ### Endereço do seu agente
 

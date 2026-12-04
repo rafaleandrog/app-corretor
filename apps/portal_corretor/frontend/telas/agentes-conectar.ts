@@ -3,6 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import {
   CAMINHO_MCP,
+  FRASE_O_QUE_E,
   FRASE_PEDIDO_INCOMPLETO,
   NUNCA_PODE,
   PERGUNTA_DE_TESTE,
@@ -18,8 +19,8 @@ import { chamarApi, contasDoUsuario, contaAtiva, gesto } from '../apoio.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
-export const FRASE_O_QUE_E =
-  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele passa a consultar e atualizar seus clientes, imóveis e agenda conversando com você, como se fosse você. Ele enxerga o que você enxerga no app e nada de outro corretor.';
+// O que é: o texto mora em comum/agentes.ts, junto das listas, para o doc e o teste conferirem o mesmo.
+export { FRASE_O_QUE_E };
 export const FRASE_ENDERECO = 'Este endereço é o mesmo para todos os corretores. Quem diz que é você é o acesso (token) que a equipe da plataforma te entrega.';
 export const FRASE_TOKEN = 'O token é como uma senha.';
 export const FRASE_TOKEN_AVISO = 'Não cole em conversas, e-mails abertos nem neste app. O app nunca pede o seu token.';
