@@ -44,7 +44,7 @@ colunas (no celular, uma por vez, com abas):
   - **Perguntar ao Assistente**.
 
 Os quatro números de cada relatório ficam numa linha (no celular, em pílulas), em janelas a partir de ~1377 px de largura; abaixo disso o quarto cai para a linha de baixo até o shell ajustar o `urbi-grid` (pedido 31). Valores em reais
-de R$ 1.000 para cima aparecem sem centavos ("R$ 104.825"); abaixo disso, com centavos.
+de R$ 1.000 para cima aparecem sem centavos ("R$ 103.338"); abaixo disso, com centavos.
 
 ### Resumo
 
@@ -117,7 +117,7 @@ conta uma vez):
 |---|---|
 | Leads | Negócios de compra abertos no período |
 | Em atendimento | Dos leads, quantos chegaram a "Em atendimento" ou além |
-| Visitaram | Dos leads, quantos chegaram a "Visitou" ou além |
+| Visitaram | Dos leads, quantos chegaram a "Visita" (nas contas antigas, "Visitou") ou além |
 | Proposta | Dos leads, quantos chegaram a "Proposta" ou além |
 | Ganhos | Dos leads, quantos foram ganhos |
 
@@ -132,9 +132,10 @@ Abrindo o cartão (seta), aparecem as taxas entre etapas, com a comparação em 
 
 A conversão total (ganhos sobre leads) é um dos quatro números do Resumo e também aparece entre as taxas.
 
-"Chegar a uma etapa" vale pelo papel da etapa no funil, não pelo nome: renomear "Visitou" não
-muda a conta. Etapa criada pelo corretor não tem papel próprio: o negócio continua contado nos
-leads e vale o papel mais avançado que ele já alcançou nas etapas padrão. Para negócios abertos
+"Chegar a uma etapa" vale pelo papel da etapa no funil, não pelo nome: renomear "Visita" não
+muda a conta. O papel é o **Conta como** da etapa (Ajustes › Funil); etapa marcada como "Não conta"
+não tem papel próprio: o negócio continua contado nos leads e vale o papel mais avançado que ele já
+alcançou. Para negócios abertos
 antes desta versão, o app só sabe a etapa atual: um negócio desses que já foi perdido não conta
 como tendo chegado a visita ou proposta. Sem leads, as taxas aparecem
 como "—".
@@ -286,10 +287,10 @@ depende do CRECI.**
 |---|---|---|---|---|
 | Ana Ribeiro | Proposta; visita sábado às 10 h; em negociação | R$ 1.450.000 | Instagram | quente |
 | Juliana Prado | Proposta (R$ 920 mil no apartamento do Sudoeste) | R$ 920.000 | Portal imobiliário | quente |
-| Carlos Menezes | Qualificado | R$ 800.000 | Minha Página | morno |
+| Carlos Menezes | Em atendimento | R$ 800.000 | Minha Página | morno |
 | Fernanda Souza | Novo (quer lote) | R$ 400.000 | Indicação | morno |
 | Roberto Lima | Em atendimento, sem resposta há 9 dias | R$ 600.000 | WhatsApp | frio |
-| Marcos Teixeira | Visitou o lote há 12 dias (nota 3) | R$ 395.000 | Placa | frio |
+| Marcos Teixeira | Visita (visitou o lote há 12 dias, nota 3) | R$ 395.000 | Placa | frio |
 
 Todos com comissão de 5%. As temperaturas não são gravadas à mão: saem da regra de sempre, a
 partir da etapa, das visitas e do último contato.
@@ -352,8 +353,9 @@ fica no valor mais perto possível dos números do guia (92, 78, 64 e 41) com da
   propostas viram venda"), sem o botão Ver os N clientes.
 - Melhores origens: primeiro os canais com 1 visita (Instagram, Portal imobiliário e Placa), depois
   um canal com 1 lead e nenhuma visita.
-- Comissão prevista: 5% × (1,45 mi × 70% + 920 mil × 70% + 800 mil × 20% + 400 mil × 5% + 600 mil
-  × 10% + 395 mil × 50%) = **R$ 104.825**.
+- Comissão prevista: 5% × (1,45 mi × 70% + 920 mil × 70% + 800 mil × 15% + 400 mil × 5% + 600 mil
+  × 15% + 395 mil × 45%) = **R$ 103.337,50** (na tela, "R$ 103.338"). A conta antiga, com as nove
+  etapas de antes, usa a etapa Visitou para o Marcos.
 - **Negociação:** última oferta × pedido = 1.320.000 ÷ 1.450.000 = **−9%**. ZOPA de R$ 1.360.000
   (recuo) a R$ 1.390.000 (teto estimado). O vendedor já concedeu R$ 50.000, e a próxima concessão
   cabe em 40% de (1.400.000 − 1.360.000) = **R$ 16.000**.

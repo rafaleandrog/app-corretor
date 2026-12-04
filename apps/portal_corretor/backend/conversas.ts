@@ -194,10 +194,68 @@ async function contatosQueCasam(dados: HelperDados, q: string): Promise<Set<numb
 
 // ---------- Lista ----------
 
+interface ContatosDasConversas {
+  contatoDe: (c: Linha) => Linha;
+  origemDe: (c: Linha) => string | null;
+}
+
+/**
+ * O contato de cada conversa (nome, telefone, temperatura e a origem para o chip): só os referenciados, por
+ * id (a lista inteira de contatos cortaria em quem tem mais de uma página).
+ */
+async function contatosDasConversas(dados: HelperDados, conversas: Linha[]): Promise<ContatosDasConversas> {
+  const contatos = new Map<number, Linha>();
+  const origens = new Map<number, string>();
+  const idsContatos = [...new Set(conversas.map((c) => Number(c.contato_id)))];
+  if (idsContatos.length) {
+    for (const c of await dados.varrerTudo('contatos', { filtros: { id: idsContatos.join(',') }, maximo: idsContatos.length })) contatos.set(Number(c.id), c);
+    const idsOrigens = [...new Set([...contatos.values()].map((c) => Number(c.origem_id)).filter((n) => n > 0))];
+    if (idsOrigens.length) for (const o of await dados.varrerTudo('origens', { filtros: { id: idsOrigens.join(',') }, maximo: idsOrigens.length })) origens.set(Number(o.id), String(o.canal));
+  }
+  const contatoDe = (c: Linha): Linha => contatos.get(Number(c.contato_id)) ?? {};
+  const origemDe = (c: Linha): string | null => contatoDe(c).origem_canal ?? origens.get(Number(contatoDe(c).origem_id)) ?? null;
+  return { contatoDe, origemDe };
+}
+
+/**
+ * O resumo de uma conversa: o item da caixa (`GET /conversas`) e a conversa do contato
+ * (`GET /conversas?contato_id=`) saem daqui, com os mesmos campos. Nada do mandato do Negociador.
+ */
+function resumoDaConversa(c: Linha, { contatoDe, origemDe }: ContatosDasConversas) {
+  return {
+    id: c.id,
+    contato_id: c.contato_id,
+    contato_nome: contatoDe(c).nome ?? c.contato_nome ?? null,
+    contato_temperatura: temperaturaVisivel(contatoDe(c).papeis, contatoDe(c).temperatura),
+    origem_canal: origemDe(c),
+    canal: c.canal,
+    estado: c.estado,
+    atendido_por: c.atendido_por,
+    agente: c.agente ?? null,
+    nao_lidas: Number(c.nao_lidas ?? 0),
+    ultima_mensagem: c.ultima_mensagem ?? null,
+    ultima_mensagem_em: iso(c.ultima_mensagem_em),
+    ultimo_tipo: c.ultimo_tipo ?? null,
+    arquivada: !!c.arquivada_em,
+  };
+}
+
 conversasRotas.get(
   '/conversas',
   assincrono(async (req, res) => {
     const dados = req.dados!;
+    // `?contato_id=`: a conversa daquele contato (aba Conversa da ficha). Só leitura; contato de outra conta
+    // (ou removido) responde "não encontrado", e a conta sem conversa ainda recebe `{conversa: null}`.
+    if (req.query.contato_id !== undefined) {
+      const contatoId = Number(req.query.contato_id);
+      if (!Number.isInteger(contatoId) || contatoId <= 0) return erro(res, 422, 'DADOS_INVALIDOS', 'contato_id inválido.');
+      const contato = await primeiro(dados, 'contatos', { id: contatoId });
+      if (!contato) return erro(res, 404, 'NAO_ENCONTRADO', 'Contato não encontrado.');
+      const conversa = await primeiro(dados, 'conversas', { contato_id: contatoId });
+      // O mesmo resumo do item da lista (um montador só para os dois caminhos).
+      res.json({ conversa: conversa ? resumoDaConversa(conversa, await contatosDasConversas(dados, [conversa])) : null });
+      return;
+    }
     const filtro = (FILTROS_CONVERSA as readonly string[]).includes(String(req.query.filtro)) ? (String(req.query.filtro) as FiltroConversa) : null;
     const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
     // A caixa mostra as LIMITE_CAIXA conversas mais recentes; acima disso a resposta avisa (`limite_atingido`),
@@ -215,40 +273,15 @@ conversasRotas.get(
       // A lista continua da mais recente para a mais antiga, com as de fora da janela no lugar delas.
       todas.sort((a, b) => String(b.ultima_mensagem_em ?? '').localeCompare(String(a.ultima_mensagem_em ?? '')));
     }
-    // O contato de cada conversa da caixa (nome, telefone, temperatura e a origem para o chip): só os
-    // referenciados, por id (a lista inteira de contatos cortaria em quem tem mais de uma página).
-    const contatos = new Map<number, Linha>();
-    const origens = new Map<number, string>();
-    const idsContatos = [...new Set(todas.map((c) => Number(c.contato_id)))];
-    if (idsContatos.length) {
-      for (const c of await dados.varrerTudo('contatos', { filtros: { id: idsContatos.join(',') }, maximo: idsContatos.length })) contatos.set(Number(c.id), c);
-      const idsOrigens = [...new Set([...contatos.values()].map((c) => Number(c.origem_id)).filter((n) => n > 0))];
-      if (idsOrigens.length) for (const o of await dados.varrerTudo('origens', { filtros: { id: idsOrigens.join(',') }, maximo: idsOrigens.length })) origens.set(Number(o.id), String(o.canal));
-    }
-    const contatoDe = (c: Linha): Linha => contatos.get(Number(c.contato_id)) ?? {};
-    const origemDe = (c: Linha): string | null => contatoDe(c).origem_canal ?? origens.get(Number(contatoDe(c).origem_id)) ?? null;
+    const ctx = await contatosDasConversas(dados, todas);
+    const { contatoDe } = ctx;
     // A busca casa pelo contato (no banco: nome, telefone, imóvel enviado; acima dos tetos, ainda pelo nome e
     // telefone lidos aqui, para a janela não perder ninguém) ou pela última mensagem.
     const casaBusca = (c: Linha) =>
       !q ||
       (contatosDaBusca?.has(Number(c.contato_id)) ?? false) ||
       [contatoDe(c).nome, contatoDe(c).telefone, c.ultima_mensagem].some((v) => String(v ?? '').toLowerCase().includes(q));
-    const lista = todas.filter((c) => passaNoFiltro(c, filtro) && casaBusca(c)).map((c) => ({
-      id: c.id,
-      contato_id: c.contato_id,
-      contato_nome: contatoDe(c).nome ?? c.contato_nome ?? null,
-      contato_temperatura: temperaturaVisivel(contatoDe(c).papeis, contatoDe(c).temperatura),
-      origem_canal: origemDe(c),
-      canal: c.canal,
-      estado: c.estado,
-      atendido_por: c.atendido_por,
-      agente: c.agente ?? null,
-      nao_lidas: Number(c.nao_lidas ?? 0),
-      ultima_mensagem: c.ultima_mensagem ?? null,
-      ultima_mensagem_em: iso(c.ultima_mensagem_em),
-      ultimo_tipo: c.ultimo_tipo ?? null,
-      arquivada: !!c.arquivada_em,
-    }));
+    const lista = todas.filter((c) => passaNoFiltro(c, filtro) && casaBusca(c)).map((c) => resumoDaConversa(c, ctx));
     res.json({ dados: lista, total: lista.length, contadores: contarFiltros(janela), limite: LIMITE_CAIXA, limite_atingido: limiteAtingido });
   }),
 );

@@ -267,7 +267,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     assert.match(f.centro, /Resumir/);
     assert.match(f.centro, /Registrar contato/, 'a ficha abre na Linha do tempo (D-117)');
     assert.equal(f.ativa, 'linha');
-    assert.deepEqual(f.abas, ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios 1'], 'quatro abas, com a contagem');
+    assert.deepEqual(f.abas, ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios 1', 'Conversa'], 'cinco abas, com a contagem (Conversa entra na #286)');
     assert.match(f.direita, /Editar perfil/);
     assert.match(f.direita, /Perfil de busca/);
     assert.match(f.direita, /Moradia/);

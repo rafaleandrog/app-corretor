@@ -65,6 +65,9 @@ funilRotas.get(
     };
     const [compra, venda_captacao] = await Promise.all([abertosDo('compra'), abertosDo('venda_captacao')]);
     const funis = { compra, venda_captacao };
+    // O exemplo do vazio (#283) é só de conta sem NENHUM negócio (em qualquer funil e etapa, ganho e perdido
+    // inclusive); negócio removido (soft delete) não conta, como no resto do app.
+    const tem_negocio = (await dados.listar('negocios', { por_pagina: 1 })).total > 0;
     // Só o funil escolhido é varrido, com o teto de 5000 por funil.
     const doFunil = await dados.varrerTudo('negocios', { filtros: { pipeline }, maximo: 5000 });
     // Ganhos e perdidos saem do quadro depois de 30 dias; abertos ficam sempre.
@@ -143,7 +146,7 @@ funilRotas.get(
         };
       })
       .filter((k) => (!temperatura || porContato.get(k.contato_id)?.temperatura === temperatura) && (!parado || (iso(k.ultimo_contato_em) ?? '') < parado));
-    res.json({ pipeline, etapas: daqui, negocios: cartoes, funis, temperaturas, passagem, preparar: !etapas.size || !playbook.length });
+    res.json({ pipeline, etapas: daqui, negocios: cartoes, funis, tem_negocio, temperaturas, passagem, preparar: !etapas.size || !playbook.length });
   }),
 );
 
@@ -528,11 +531,20 @@ funilRotas.get(
     // Os negócios são lidos uma vez só para a semana e os resultados.
     const negocios = negociosParaNumeros(dados);
     negocios.catch(() => null);
-    const [semana, resultados] = await Promise.all([numerosDaSemana(dados, negocios).catch(() => null), resultadosDoHoje(dados, dias, new Date(), negocios).catch(() => null)]);
+    // O exemplo do vazio (#283) é só de conta sem nenhum registro do tipo: `tem_cliente` (contato) para a fila e
+    // `tem_atividade` (qualquer status) para a agenda; removidos (soft delete) não contam.
     // Os números da Página também são complementares (#292).
-    const pagina_30d = await paginaNoHoje(req, conta.pagina).catch(() => null);
+    const [semana, resultados, pagina_30d, totalContatos, totalAtividades] = await Promise.all([
+      numerosDaSemana(dados, negocios).catch(() => null),
+      resultadosDoHoje(dados, dias, new Date(), negocios).catch(() => null),
+      paginaNoHoje(req, conta.pagina).catch(() => null),
+      dados.listar('contatos', { por_pagina: 1 }).then((r) => r.total),
+      dados.listar('atividades', { por_pagina: 1 }).then((r) => r.total),
+    ]);
+    const tem_cliente = totalContatos > 0;
+    const tem_atividade = totalAtividades > 0;
     // A demonstração só se oferece em conta de teste ainda sem nenhum contato.
-    const demo_disponivel = !!conta.perfil?.demo && !(await dados.listar('contatos', { por_pagina: 1 })).total;
+    const demo_disponivel = !!conta.perfil?.demo && !tem_cliente;
     res.json({
       fila,
       total: fila.length,
@@ -545,6 +557,8 @@ funilRotas.get(
       pagina_30d,
       resultados,
       demo_disponivel,
+      tem_cliente,
+      tem_atividade,
       // Sem playbook a fila não traz abordagem vencida; o GET não grava, então a tela pede `POST /funil/preparar`.
       preparar,
       dica: dicaValidada(fila, conta.primeiros_passos, fuso),
