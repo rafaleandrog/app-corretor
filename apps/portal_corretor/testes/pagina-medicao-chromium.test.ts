@@ -132,6 +132,13 @@ test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia
     const r = await abrir(robo, '?c=robo');
     await r.p.evaluate(() => (window as any).montar());
     assert.deepEqual(await sinais(r.p), [], 'navigator.webdriver: nada');
+    // Toque no botão fixo de WhatsApp com webdriver ligado: também não sai sinal (o link segue abrindo).
+    await r.p.evaluate(() => {
+      const a = document.querySelector('pc-pagina-publica')!.shadowRoot!.querySelector('a.zap-fixo') as HTMLAnchorElement;
+      a.addEventListener('click', (e) => e.preventDefault());
+      a.click();
+    });
+    assert.deepEqual(await sinais(r.p), [], 'navigator.webdriver: toque no WhatsApp também não conta');
 
     // ---- O cartão "Últimos 30 dias" (P09b) nos estados.
     // Sem espaços, para comparar o texto sem depender de como o lit quebra as linhas do molde.

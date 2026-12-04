@@ -1020,8 +1020,13 @@
     },
     "inicio_ler": {
       "rota": "GET /inicio",
-      "descricao": "Mostra o dia do corretor: a fila de quem abordar agora, a agenda de hoje, as passagens a tratar e os primeiros passos da conta. Só leitura.",
-      "campos": {}
+      "descricao": "Mostra o dia do corretor: a fila de quem abordar agora, a agenda de hoje, as passagens a tratar, os primeiros passos da conta e, em `resultados`, os números: leads novos, tempo de primeiro contato, visitas marcadas e origem dos leads seguem o período de 7 ou 30 dias; negócios em aberto e comissão em jogo são do momento da leitura. Em `resultados`, `indisponivel` lista cada número sem medida com o motivo (ausência de dado, não zero; vazio quando tudo foi medido) e `parcial` verdadeiro avisa que alguma fonte do período passou do teto de leitura e os números podem estar cortados. `resultados` vem nulo se o cálculo falhar, e `semana` é o resumo antigo dos últimos 7 dias, mantido por compatibilidade. Só leitura; período fora de 7 ou 30 dias é recusado com 422 DADOS_INVALIDOS.",
+      "campos": {
+        "dias": {
+          "tipo": "inteiro",
+          "descricao": "Período dos resultados em dias: 7 (padrão) ou 30."
+        }
+      }
     },
     "numeros_ler": {
       "rota": "GET /numeros",

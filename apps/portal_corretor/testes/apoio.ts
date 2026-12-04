@@ -339,10 +339,14 @@ function verificarMaximo(tabela: string, total: number, maximo = 100_000) {
 
 const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** Os operadores de filtro do framework que o app usa: igualdade, [busca], [nulo], [lt], [gte]. */
+/**
+ * Os operadores de filtro do framework (banco-de-dados.md § Filtros: "Operadores: `gt`, `gte`, `lt`,
+ * `lte`, `neq`"), mais igualdade, [busca] e [nulo]. Comparação é a do SQL: `gte`/`lte` incluem a borda e
+ * coluna nula nunca passa (nem no `neq`: `NULL <> x` não é verdadeiro).
+ */
 function casa(l: Linha, filtros: Record<string, unknown> = {}) {
   return Object.entries(filtros).every(([chave, v]) => {
-    const m = chave.match(/^(.+)\[(busca|nulo|lt|gte)\]$/);
+    const m = chave.match(/^(.+)\[(busca|nulo|gt|gte|lt|lte|neq)\]$/);
     // Igualdade com vírgula é lista (IN), como no framework: a vírgula sempre separa.
     if (!m) return String(v).split(',').includes(String(l[chave]));
     const [, col, op] = m;
@@ -350,7 +354,12 @@ function casa(l: Linha, filtros: Record<string, unknown> = {}) {
     if (op === 'nulo') return (atual === null || atual === undefined) === (String(v) === 'true');
     if (op === 'busca') return semAcento(String(atual ?? '')).includes(semAcento(String(v)));
     if (atual === null || atual === undefined) return false;
-    return op === 'lt' ? atual < (v as string) : atual >= (v as string);
+    const alvo = v as string;
+    if (op === 'gt') return atual > alvo;
+    if (op === 'gte') return atual >= alvo;
+    if (op === 'lt') return atual < alvo;
+    if (op === 'lte') return atual <= alvo;
+    return String(atual) !== String(alvo); // neq
   });
 }
 

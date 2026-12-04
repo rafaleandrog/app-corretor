@@ -392,11 +392,14 @@ export class PcPaginaPublica extends LitElement {
 
   /**
    * Medição da página (#292): manda só o tipo ao endereço de entrada da conta, sem esperar a resposta e
-   * sem nada do visitante. Sem `url_sinal` (prévia, página publicada antes da medição) não faz nada.
+   * sem nada do visitante. Sem `url_sinal` (prévia, página publicada antes da medição) e com navegador
+   * automatizado (`navigator.webdriver`) não faz nada, para visita e para WhatsApp: é o único ponto
+   * por onde um sinal sai.
    */
   private sinal(tipo: 'visita' | 'whatsapp') {
     const url = this.previa ? null : this.pagina?.url_sinal;
     if (!url) return;
+    if ((navigator as Navigator & { webdriver?: boolean }).webdriver === true) return;
     try {
       void fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo }), keepalive: true }).catch(() => {});
     } catch {
@@ -406,11 +409,10 @@ export class PcPaginaPublica extends LitElement {
 
   /**
    * Uma visita por página por aba por dia: a chave fica no `sessionStorage` (sem ele, uma por
-   * carregamento). Navegador automatizado (`navigator.webdriver`) não conta.
+   * carregamento). Navegador automatizado não conta (a guarda está em `sinal`).
    */
   private contarVisita() {
     if (this.previa || !this.pagina?.url_sinal) return;
-    if ((navigator as Navigator & { webdriver?: boolean }).webdriver === true) return;
     const chave = `pc-visita:${this.pagina.endereco}:${new Date().toLocaleDateString('sv-SE')}`;
     try {
       if (window.sessionStorage.getItem(chave)) return;
