@@ -43,7 +43,7 @@ Recarregamos para você." e mostra o que está gravado.
 | Agente | Estado | O que pode ver | Nunca entra |
 |---|---|---|---|
 | **Negociador** | Ligado ou desligado | O mandato da negociação, as propostas daquela negociação, a ficha do imóvel e suas respostas para objeções | Seu ponto de recuo, seu alvo e a alternativa do vendedor (BATNA), para o outro lado; dados de outros clientes; qualquer coisa de outra conta |
-| **Meu agente** | Ativação assistida | Clientes, negócios e atividades; imóveis e empreendimentos; funil, busca e números do Hoje; negociações (só código, estado e ofertas do comprador); peças do Estúdio, sua Página, envios e conversas | Mandato, recuo, alvo e BATNA das negociações; ajustes do Negociador; conexões e senhas; qualquer coisa de outra conta |
+| **Meu agente** | Ativação assistida | Clientes, negócios e atividades; imóveis e empreendimentos; funil, busca e números do Hoje; peças do Estúdio, sua Página, envios e conversas | Mandato, recuo, alvo e BATNA das negociações; conta a que você não tem acesso (quem atende várias contas: o agente alcança todas elas) |
 | **Atendente do site** | Em breve | — | Endereço exato, dados do proprietário, suas notas, propostas e valores de negociação |
 | **Mensageiro** | Em breve | — | — |
 

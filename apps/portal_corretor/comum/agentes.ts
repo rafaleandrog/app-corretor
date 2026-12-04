@@ -85,8 +85,8 @@ export const CATALOGO_AGENTES: Record<ModeloAgente, ModeloCatalogo> = {
     nome: 'Meu agente',
     funcao: 'O seu Claude ou ChatGPT consulta e atualiza o app por você.',
     habilidades: [],
-    contexto_liberado: ['Clientes, negócios e atividades', 'Imóveis e empreendimentos', 'Funil, busca e números do Hoje', 'Negociações (só código, estado e ofertas do comprador)', 'Peças do Estúdio, sua Página, envios e conversas'],
-    nunca_entra: ['Mandato, recuo, alvo e BATNA das negociações', 'Ajustes do Negociador', 'Conexões e senhas', 'Qualquer coisa de outra conta'],
+    contexto_liberado: ['Clientes, negócios e atividades', 'Imóveis e empreendimentos', 'Funil, busca e números do Hoje', 'Peças do Estúdio, sua Página, envios e conversas'],
+    nunca_entra: ['Mandato, recuo, alvo e BATNA das negociações', 'Conta a que você não tem acesso'],
     texto_estado: 'Quem controla o seu agente é o acesso que a equipe da plataforma emite: só leitura, a menos que você peça outro.',
     configurar: 'ajustes?aba=agentes&agente=meu_agente',
     acoes: [],
@@ -245,9 +245,21 @@ export const FERRAMENTAS_DA_PLATAFORMA = ['docs_listar', 'docs_ler'] as const;
  */
 export const PERGUNTA_DE_TESTE = 'Quem esfriou esta semana?';
 
-/** O que é (primeiro cartão da tela e abertura do doc): o agente alcança só as ferramentas listadas. */
+/**
+ * O que é (primeiro cartão da tela e abertura do doc). A tela promete só o que o código garante (#298):
+ * - o mandato (recuo, alvo, BATNA) mora em `mandatos_negociacao`, que nenhuma ferramenta devolve; nenhuma é
+ *   rota de negociação, e a busca e o Hoje passam por `semSigilo` (comum/negociacao.ts);
+ * - o token herda a conta do usuário (tokens-api.md § herança) e o app escopa pela conta ativa
+ *   (backend/escopo.ts); com várias contas, pedido sem `conta` (`X-Conta`) é recusado;
+ * - token somente leitura recebe `403 AUTH_TOKEN_SOMENTE_LEITURA` em todo POST, PUT, PATCH e DELETE (tokens-api.md);
+ * - a ferramenta é uma requisição à mesma rota que a tela chama, com o token de quem chamou (mcp.md).
+ */
 export const FRASE_O_QUE_E =
-  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele passa a consultar e atualizar seus clientes, imóveis e agenda conversando com você, como se fosse você. Ele só alcança o que está na lista abaixo: o mandato, o detalhe das negociações e os ajustes do Negociador ficam de fora, e nada de outro corretor.';
+  'Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele consulta seus clientes, imóveis e agenda conversando com você, como se fosse você. Com acesso de escrita, ele também faz o que você faz nas telas, com os mesmos efeitos; com o acesso só de leitura, não grava nada. Ele nunca vê o mandato das negociações e alcança só as contas a que você mesmo tem acesso.';
+
+/** Aviso a quem atende várias contas (tela, cartão "Se algo der errado", e doc): o token age em todas elas. */
+export const FRASE_VARIAS_CONTAS =
+  'Atende mais de uma conta: o token age como você em todas as contas a que você tem acesso, e o agente alcança todas elas. Em cada pedido ele tem de dizer qual conta usar (sem isso o app recusa); confira se é a conta certa.';
 
 export interface ItemDoAgente {
   texto: string;
@@ -256,60 +268,41 @@ export interface ItemDoAgente {
 }
 
 // Toda ferramenta do endereço está em algum item abaixo: GET e as da plataforma em PODE_LEITURA, o resto em
-// PODE_ESCRITA (o teste confere a cobertura total). O que cada uma devolve de negociação, e o que muda para o
-// cliente ou para fora do app, está dito no item dela (a tabela que o teste prende aponta o handler):
-// - negociação lida: `busca_ler` (código, estado, cliente, imóvel; busca.ts, por `semSigilo`), `inicio_ler`
-//   (ofertas do comprador na fila e em "Precisa de você", com valor; funil.ts, por `semSigilo`),
-//   `conversas_listar`/`conversa_ler` (a negociação em andamento: código, estado, quem conduz; conversas.ts),
-//   `contato_ler` (linha do tempo com "Ofereceu pelo portal R$…"; publico.ts) e `atividade_listar` (tarefa
-//   "Responder a oferta do portal: R$…"; publico.ts). Nenhuma devolve mandato, recuo, alvo ou BATNA.
-// - escrita com efeito: `negocio_criar`/`negocio_editar` podem abrir negociação (negociador-entrada.ts), que
-//   vai ao portal do cliente; `abordagem_feita_registrar` com texto pelo WhatsApp entra no chat do portal;
-//   `contato_editar` (próximo passo para o cliente), as visitas e as remoções mudam o portal; `imovel_editar`
-//   e `imovel_remover` mudam a Página e as seleções enviadas.
+// PODE_ESCRITA (o teste confere a cobertura total contra o manifesto). Os itens só nomeiam a área: o efeito de
+// cada ação é o mesmo da tela, porque a ferramenta é a mesma rota. Não descreva efeito por ferramenta aqui.
 export const PODE_LEITURA: ItemDoAgente[] = [
   {
-    texto: 'Procurar e abrir clientes, imóveis e empreendimentos (a ficha do cliente traz a linha do tempo, com as ofertas que ele fez pelo portal)',
+    texto: 'Procurar e abrir clientes, imóveis e empreendimentos',
     ferramentas: ['contatos_listar', 'contato_ler', 'imoveis_listar', 'imovel_ler', 'empreendimentos_listar', 'empreendimento_ler'],
   },
-  { texto: 'Buscar no app, inclusive negociações (da negociação, só o código, o estado, o cliente e o imóvel)', ferramentas: ['busca_ler'] },
-  { texto: 'Ver o funil, o Hoje (inclusive as propostas do comprador que esperam resposta, com o valor oferecido) e os números', ferramentas: ['funil_quadro_ler', 'inicio_ler', 'numeros_ler'] },
-  { texto: 'Ver as atividades e a agenda (inclusive as tarefas de responder a uma oferta do cliente, com o valor)', ferramentas: ['atividade_listar'] },
+  { texto: 'Buscar no app', ferramentas: ['busca_ler'] },
+  { texto: 'Ver o funil, o Hoje e os números', ferramentas: ['funil_quadro_ler', 'inicio_ler', 'numeros_ler'] },
+  { texto: 'Ver as atividades e a agenda', ferramentas: ['atividade_listar'] },
   { texto: 'Ver as peças do Estúdio, a sua Página e os envios', ferramentas: ['estudio_pecas_listar', 'estudio_peca_ler', 'pagina_ler', 'envios_listar'] },
-  { texto: 'Ver as conversas e a negociação em andamento do cliente (só o código, o estado e quem conduz)', ferramentas: ['conversas_listar', 'conversa_ler'] },
+  { texto: 'Ver as conversas', ferramentas: ['conversas_listar', 'conversa_ler'] },
   { texto: 'Ver as regras de automação da conta', ferramentas: ['automacoes_ler'] },
   { texto: 'Ler a ajuda do app', ferramentas: [...FERRAMENTAS_DA_PLATAFORMA] },
 ];
 
 export const PODE_ESCRITA: ItemDoAgente[] = [
-  { texto: 'Cadastrar e editar clientes (o próximo passo para o cliente aparece no Portal do Cliente)', ferramentas: ['contato_criar', 'contato_editar'] },
+  { texto: 'Cadastrar e editar clientes', ferramentas: ['contato_criar', 'contato_editar'] },
+  { texto: 'Cadastrar e editar negócios', ferramentas: ['negocio_criar', 'negocio_editar'] },
+  { texto: 'Agendar e editar atividades e registrar o retorno de visita', ferramentas: ['atividade_criar', 'atividade_editar', 'visita_retorno_registrar'] },
+  { texto: 'Cadastrar e editar imóveis e empreendimentos', ferramentas: ['imovel_criar', 'imovel_editar', 'empreendimento_criar', 'empreendimento_editar'] },
   {
-    texto: 'Cadastrar e editar negócios: levar um negócio de compra com imóvel à etapa Proposta pode abrir uma negociação conduzida pelo Negociador, que aparece no Portal do Cliente, como na tela',
-    ferramentas: ['negocio_criar', 'negocio_editar'],
-  },
-  {
-    texto: 'Agendar e editar atividades e registrar o retorno de visita (a visita aparece na agenda do Portal do Cliente)',
-    ferramentas: ['atividade_criar', 'atividade_editar', 'visita_retorno_registrar'],
-  },
-  {
-    texto: 'Cadastrar e editar imóveis e empreendimentos (editar um imóvel que está na sua Página ou numa seleção enviada muda o que o visitante e o cliente veem)',
-    ferramentas: ['imovel_criar', 'imovel_editar', 'empreendimento_criar', 'empreendimento_editar'],
-  },
-  {
-    texto: 'Registrar abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje (a abordagem com texto pelo WhatsApp entra na conversa e aparece ao cliente no portal dele; o app não envia o WhatsApp)',
+    texto: 'Registrar abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje',
     ferramentas: ['abordagem_feita_registrar', 'contato_nota_criar', 'abordagem_adiar'],
   },
   {
-    texto: 'Remover (vai para a lixeira; a ferramenta vai marcada como arriscada para o agente). O que estava no Portal do Cliente, na sua Página ou numa seleção sai de lá também; remover um cliente encerra o portal dele',
+    texto: 'Remover clientes, negócios, atividades, imóveis e empreendimentos',
     ferramentas: ['contato_remover', 'negocio_remover', 'atividade_remover', 'imovel_remover', 'empreendimento_remover'],
   },
 ];
 
 export const NUNCA_PODE: string[] = [
-  'Ver o mandato das negociações nem o ponto de recuo, o alvo e a BATNA do vendedor',
-  'Mudar mandatos, registrar ou responder propostas, aceitar o acordo, nem mudar os ajustes do Negociador',
-  'Enviar WhatsApp, e-mail ou mensagem pelo Instagram, nem publicar no Instagram',
-  'Ver qualquer coisa de outro corretor',
+  'Ver o mandato das negociações: o ponto de recuo, o alvo e a BATNA do vendedor',
+  'Entrar numa conta a que você não tem acesso, como a de outro corretor que você não atende',
+  'Gravar qualquer coisa com o acesso só de leitura',
 ];
 
 export type AcessoPedido = 'leitura' | 'escrita';

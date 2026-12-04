@@ -5,6 +5,7 @@ import {
   CAMINHO_MCP,
   FRASE_O_QUE_E,
   FRASE_PEDIDO_INCOMPLETO,
+  FRASE_VARIAS_CONTAS,
   NUNCA_PODE,
   PERGUNTA_DE_TESTE,
   PODE_ESCRITA,
@@ -168,7 +169,7 @@ export class PcAgenteConectar extends LitElement {
         <urbi-prosa>O agente diz que não tem acesso: confira se colou a configuração inteira; o acesso pode ter vencido. Peça um novo à equipe.</urbi-prosa>
         <urbi-prosa>Ele não consegue cadastrar nada: seu acesso é só de leitura. Peça acesso de escrita, se quiser.</urbi-prosa>
         <urbi-prosa>Perdeu o celular ou o computador com o agente: peça à equipe para <strong>revogar</strong> o acesso na hora.</urbi-prosa>
-        <urbi-prosa>Atende mais de uma conta: o agente precisa dizer qual conta usar; peça isso a ele.</urbi-prosa>
+        <urbi-prosa>${FRASE_VARIAS_CONTAS}</urbi-prosa>
       </urbi-stack>
     </urbi-card>`;
   }

@@ -8,40 +8,40 @@ descricao: Como ligar o seu Claude ou ChatGPT ao Portal do Corretor pelo servido
 ## Para o corretor
 
 Em **Ajustes › Agentes › Meu agente** (também em `/ajustes?aba=conectar-agente`) está o passo a passo.
-Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele passa a consultar e atualizar seus clientes, imóveis e
-agenda conversando com você, como se fosse você. Ele só alcança o que está na lista abaixo: o mandato, o detalhe
-das negociações e os ajustes do Negociador ficam de fora, e nada de outro corretor.
+Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele consulta seus clientes, imóveis e agenda
+conversando com você, como se fosse você. Com acesso de escrita, ele também faz o que você faz nas telas, com
+os mesmos efeitos; com o acesso só de leitura, não grava nada. Ele nunca vê o mandato das negociações e
+alcança só as contas a que você mesmo tem acesso.
 
 ### O que ele pode e o que não pode
 
+O agente usa as mesmas rotas que as telas do app: cada pedido dele é como se você fizesse a mesma coisa na
+tela, com o seu acesso.
+
 - **Pode, com acesso só de leitura (o padrão):**
-  - procurar e abrir clientes, imóveis e empreendimentos (a ficha do cliente traz a linha do tempo, com as
-    ofertas que ele fez pelo portal);
-  - buscar no app, inclusive negociações (da negociação, só o código, o estado, o cliente e o imóvel);
-  - ver o funil, o Hoje (inclusive as propostas do comprador que esperam resposta, com o valor oferecido) e os
-    números;
-  - ver as atividades e a agenda (inclusive as tarefas de responder a uma oferta do cliente, com o valor);
+  - procurar e abrir clientes, imóveis e empreendimentos;
+  - buscar no app;
+  - ver o funil, o Hoje e os números;
+  - ver as atividades e a agenda;
   - ver as peças do Estúdio, a sua Página e os envios;
-  - ver as conversas e a negociação em andamento do cliente (só o código, o estado e quem conduz);
+  - ver as conversas;
   - ver as regras de automação da conta;
   - ler a ajuda do app.
-- **Pode também, se você pedir acesso de escrita** (cada ação tem o mesmo efeito de quando você a faz na tela):
-  - cadastrar e editar clientes (o próximo passo para o cliente aparece no Portal do Cliente);
-  - cadastrar e editar negócios: levar um negócio de compra com imóvel à etapa Proposta pode abrir uma
-    negociação conduzida pelo Negociador, que aparece no Portal do Cliente, como na tela;
-  - agendar e editar atividades e registrar o retorno de visita (a visita aparece na agenda do Portal do
-    Cliente);
-  - cadastrar e editar imóveis e empreendimentos (editar um imóvel que está na sua Página ou numa seleção
-    enviada muda o que o visitante e o cliente veem);
-  - registrar abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje (a abordagem
-    com texto pelo WhatsApp entra na conversa e aparece ao cliente no portal dele; o app não envia o WhatsApp);
-  - remover (vai para a lixeira; a ferramenta vai marcada como arriscada para o agente). O que estava no
-    Portal do Cliente, na sua Página ou numa seleção sai de lá também; remover um cliente encerra o portal dele.
+- **Pode também, se você pedir acesso de escrita:**
+  - cadastrar e editar clientes;
+  - cadastrar e editar negócios;
+  - agendar e editar atividades e registrar o retorno de visita;
+  - cadastrar e editar imóveis e empreendimentos;
+  - registrar abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje;
+  - remover clientes, negócios, atividades, imóveis e empreendimentos.
 - **Nunca pode:**
-  - ver o mandato das negociações nem o ponto de recuo, o alvo e a BATNA do vendedor;
-  - mudar mandatos, registrar ou responder propostas, aceitar o acordo, nem mudar os ajustes do Negociador;
-  - enviar WhatsApp, e-mail ou mensagem pelo Instagram, nem publicar no Instagram;
-  - ver qualquer coisa de outro corretor.
+  - ver o mandato das negociações: o ponto de recuo, o alvo e a BATNA do vendedor;
+  - entrar numa conta a que você não tem acesso, como a de outro corretor que você não atende;
+  - gravar qualquer coisa com o acesso só de leitura.
+
+**Se você atende mais de uma conta**, o token age como você em todas elas: o agente alcança cada conta a
+que você tem acesso. Em cada pedido ele tem de dizer qual conta usar; sem isso, o app recusa. Confira se é a
+conta certa.
 
 ### Endereço do seu agente
 
@@ -68,7 +68,9 @@ para todos os corretores: quem diz que é você é o acesso (token) que a equipe
   Peça um novo à equipe.
 - Ele não consegue cadastrar nada: seu acesso é só de leitura. Peça acesso de escrita, se quiser.
 - Perdeu o celular ou o computador com o agente: peça à equipe para **revogar** o acesso na hora.
-- Atende mais de uma conta: o agente precisa dizer qual conta usar; peça isso a ele.
+- Atende mais de uma conta: o token age como você em todas as contas a que você tem acesso, e o agente
+  alcança todas elas. Em cada pedido ele tem de dizer qual conta usar (sem isso o app recusa); confira se é
+  a conta certa.
 
 O Meu agente não tem interruptor nem limite dentro do app: o controle é o token (só leitura, e a equipe
 revoga quando você pedir).

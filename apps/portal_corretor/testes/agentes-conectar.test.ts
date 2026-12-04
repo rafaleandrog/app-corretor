@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAMINHO_MCP, FERRAMENTAS_DA_PLATAFORMA, FRASE_O_QUE_E, FRASE_PEDIDO_INCOMPLETO, NUNCA_PODE, PODE_ESCRITA, PODE_LEITURA, pedidoIncompleto, textoDoPedido } from '../comum/agentes';
+import { CAMINHO_MCP, CATALOGO_AGENTES, FERRAMENTAS_DA_PLATAFORMA, FRASE_O_QUE_E, FRASE_PEDIDO_INCOMPLETO, FRASE_VARIAS_CONTAS, NUNCA_PODE, PODE_ESCRITA, PODE_LEITURA, pedidoIncompleto, textoDoPedido } from '../comum/agentes';
 import { ALIAS_CONECTAR_AGENTE, ehAbaAjustes } from '../comum/ajustes';
 
 // Meu agente › Conectar seu agente (#298): as listas da tela são texto fixo e precisam casar com o
-// manifesto (as ferramentas MCP do app). A tela em si é conferida em `agentes-chromium.test.ts`.
+// manifesto (as ferramentas MCP do app). A tela promete só o que o código garante (#298, terceira rodada): os
+// itens nomeiam a área, nunca o efeito de uma ferramenta. A tela em si é conferida em `agentes-chromium.test.ts`.
 
 const manifesto = JSON.parse(readFileSync(new URL('../manifesto.json', import.meta.url), 'utf8'));
 const rotas: Record<string, { rota: string; descricao?: string; destrutiva?: boolean; classe?: string }> = manifesto.rotas;
@@ -13,46 +14,6 @@ const rotas: Record<string, { rota: string; descricao?: string; destrutiva?: boo
 const ferramentas = Object.entries(rotas).filter(([, r]) => r.descricao);
 
 const plataforma = new Set<string>(FERRAMENTAS_DA_PLATAFORMA);
-
-/**
- * A enumeração conferida no código (#298, segunda rodada): cada ferramenta do endereço, o handler e o que
- * ela faz além do óbvio sobre negociação, sobre o que o cliente vê (Portal do Cliente) ou fora do app
- * (Página, seleções enviadas). O texto do item que a nomeia tem de dizer isso. Ferramenta nova no manifesto
- * sem linha aqui (nem em SEM_EFEITO) derruba o teste: alguém lê o handler antes de escrever a frase.
- */
-const EFEITOS: Record<string, { onde: string; diz: RegExp }> = {
-  // Leitura que devolve algo de negociação (sempre sem mandato, recuo, alvo e BATNA).
-  busca_ler: { onde: 'backend/busca.ts:41 (semSigilo: código, estado, cliente, imóvel)', diz: /negociações \(da negociação, só o código, o estado, o cliente e o imóvel\)/ },
-  inicio_ler: { onde: 'backend/funil.ts:509, propostasRecebidas e passagens (semSigilo; valor da oferta)', diz: /propostas do comprador que esperam resposta, com o valor oferecido/ },
-  conversas_listar: { onde: 'backend/conversas.ts:198 (quem atende: corretor ou Negociador)', diz: /negociação em andamento do cliente \(só o código, o estado e quem conduz\)/ },
-  conversa_ler: { onde: 'backend/conversas.ts:274-297 (negociacao: id, estado, conduzida_por, codigo)', diz: /negociação em andamento do cliente \(só o código, o estado e quem conduz\)/ },
-  contato_ler: { onde: 'backend/crm.ts:325 (linha do tempo; publico.ts:776 "Ofereceu pelo portal R$…")', diz: /ofertas que ele fez pelo portal/ },
-  atividade_listar: { onde: 'backend/crm.ts:608 (tarefa de publico.ts:771/818 "Responder a oferta do portal: R$…")', diz: /tarefas de responder a uma oferta do cliente, com o valor/ },
-  // Escrita que abre negociação (o gatilho da etapa Proposta) e a leva ao portal do cliente.
-  negocio_criar: { onde: 'backend/crm.ts:505 → negociador-entrada.ts:55-71 → negociacao.ts:276-290', diz: /etapa Proposta pode abrir uma negociação conduzida pelo Negociador, que aparece no Portal do Cliente/ },
-  negocio_editar: { onde: 'backend/crm.ts:585 → negociador-entrada.ts:55-71 → negociacao.ts:276-290', diz: /etapa Proposta pode abrir uma negociação conduzida pelo Negociador, que aparece no Portal do Cliente/ },
-  // Escrita que muda o que o cliente vê no portal.
-  contato_editar: { onde: 'backend/crm.ts:393-395 (proximo_passo_cliente → portal.ts:244)', diz: /próximo passo para o cliente aparece no Portal do Cliente/ },
-  atividade_criar: { onde: 'backend/crm.ts:719-722 (visita → agenda do portal)', diz: /visita aparece na agenda do Portal do Cliente/ },
-  atividade_editar: { onde: 'backend/crm.ts:752 (visita → portal)', diz: /visita aparece na agenda do Portal do Cliente/ },
-  visita_retorno_registrar: { onde: 'backend/crm.ts:814 (visita feita → portal)', diz: /visita aparece na agenda do Portal do Cliente/ },
-  abordagem_feita_registrar: { onde: 'backend/funil.ts:245-246 (wa_me → chat do portal, portal.ts:293-303)', diz: /com texto pelo WhatsApp entra na conversa e aparece ao cliente no portal dele; o app não envia o WhatsApp/ },
-  contato_remover: { onde: 'backend/crm.ts:412 (encerrarAcessosDoCliente)', diz: /remover um cliente encerra o portal dele/ },
-  atividade_remover: { onde: 'backend/crm.ts:770 (visita sai do portal)', diz: /O que estava no Portal do Cliente, na sua Página ou numa seleção sai de lá também/ },
-  // Escrita que muda a Página pública e as seleções enviadas.
-  imovel_editar: { onde: 'backend/imoveis.ts:440 → vitrine.ts:96-108', diz: /muda o que o visitante e o cliente veem/ },
-  imovel_remover: { onde: 'backend/imoveis.ts:461-464 → vitrine.ts:96-108', diz: /O que estava no Portal do Cliente, na sua Página ou numa seleção sai de lá também/ },
-};
-
-/** Conferidas no handler: nada sobre negociação, nada que o cliente veja, nada que saia do app. */
-const SEM_EFEITO = [
-  'numeros_ler', 'funil_quadro_ler', 'contatos_listar', 'imoveis_listar', 'imovel_ler', 'empreendimentos_listar', 'empreendimento_ler',
-  'estudio_pecas_listar', 'estudio_peca_ler', 'pagina_ler', 'envios_listar', 'automacoes_ler', 'docs_listar', 'docs_ler',
-  'contato_criar', 'contato_nota_criar', 'abordagem_adiar', 'negocio_remover', 'imovel_criar', 'empreendimento_criar', 'empreendimento_editar',
-  'empreendimento_remover',
-];
-
-const itemDe = (nome: string) => [...PODE_LEITURA, ...PODE_ESCRITA].find((i) => i.ferramentas.includes(nome));
 
 test('cada item de "Pode" casa com ferramentas do endereço: do manifesto ou da plataforma', () => {
   for (const item of [...PODE_LEITURA, ...PODE_ESCRITA]) {
@@ -99,58 +60,72 @@ test('toda ferramenta do endereço aparece em um item só: GET e plataforma em "
   assert.equal(todas.length, ferramentas.length + plataforma.size, 'item com ferramenta que não existe');
 });
 
-test('a enumeração cobre toda ferramenta, e o item de cada uma diz o efeito sobre negociação, cliente e Página', () => {
-  const enumeradas = [...Object.keys(EFEITOS), ...SEM_EFEITO];
-  assert.equal(new Set(enumeradas).size, enumeradas.length, 'ferramenta em EFEITOS e em SEM_EFEITO');
-  const doEndereco = [...ferramentas.map(([n]) => n), ...plataforma].sort();
-  assert.deepEqual([...enumeradas].sort(), doEndereco, 'leia o handler da ferramenta nova e ponha em EFEITOS ou SEM_EFEITO');
-  for (const [nome, { onde, diz }] of Object.entries(EFEITOS)) {
-    const item = itemDe(nome);
-    assert.ok(item, nome);
-    assert.match(item!.texto, diz, `${nome} (${onde}): o item não diz o efeito`);
-  }
-  // Quem o manifesto diz que pode acionar o Negociador está entre as que abrem negociação.
-  for (const [nome, r] of ferramentas) {
-    if (/acionar o Negociador/.test(r.descricao!)) assert.match(EFEITOS[nome]?.diz.source ?? '', /abrir uma negociação/, nome);
-  }
+test('"Nunca pode" é verdade: nenhuma ferramenta é rota de negociação, mandato ou proposta', () => {
+  // O mandato (recuo, alvo, BATNA) mora em `mandatos_negociacao` e só sai pelas rotas de negociação, que não
+  // são ferramentas; a busca e o Hoje, que citam negociações, passam por `semSigilo`.
+  for (const [nome, r] of ferramentas) assert.doesNotMatch(`${nome} ${r.rota}`, /negociac|negociador|propostas?|mandato|batna|recuo/i, nome);
+  const busca = readFileSync(new URL('../backend/busca.ts', import.meta.url), 'utf8');
+  assert.match(busca, /res\.json\(\s*semSigilo\(/);
+  const funil = readFileSync(new URL('../backend/funil.ts', import.meta.url), 'utf8');
+  assert.match(funil, /return semSigilo\(/);
+  assert.equal(NUNCA_PODE.length, 3);
+  assert.match(NUNCA_PODE[0], /mandato das negociações: o ponto de recuo, o alvo e a BATNA/);
+  assert.match(NUNCA_PODE[1], /conta a que você não tem acesso/);
+  assert.match(NUNCA_PODE[2], /acesso só de leitura/);
 });
 
-test('"Nunca pode" é verdade: nenhuma ferramenta toca mandato, Negociador ou proposta, nem envia ou publica', () => {
-  // Nome e rota: nenhuma ferramenta (leitura ou escrita) é rota de negociação, mandato, Negociador ou proposta.
-  for (const [nome, r] of ferramentas) assert.doesNotMatch(`${nome} ${r.rota}`, /negociac|negociador|propostas?|mandato|batna|recuo/i, nome);
-  // Nem de Instagram, WhatsApp, e-mail ou mensagem da conversa (enviar fica na tela).
-  for (const [nome, r] of ferramentas) assert.doesNotMatch(`${nome} ${r.rota}`, /instagram|publicar|whatsapp|e-?mail|\/mensagens|conectar/i, nome);
-  // Descrição: só fala de negociação, proposta ou Negociador quem está em EFEITOS (o item diz o quê).
-  for (const [nome, r] of ferramentas) {
-    if (/negocia[çc]|negociador|proposta|mandato|batna|recuo/i.test(r.descricao!) && nome !== 'automacoes_ler' && nome !== 'negocio_remover') {
-      assert.ok(EFEITOS[nome], `${nome} fala de negociação: confira o handler e ponha em EFEITOS`);
-    }
-  }
-  const nunca = NUNCA_PODE.join(' ');
-  assert.match(nunca, /mandato das negociações nem o ponto de recuo, o alvo e a BATNA do vendedor/);
-  assert.match(nunca, /Mudar mandatos, registrar ou responder propostas, aceitar o acordo, nem mudar os ajustes do Negociador/);
-  assert.match(nunca, /Enviar WhatsApp, e-mail ou mensagem pelo Instagram, nem publicar no Instagram/);
-  assert.match(nunca, /outro corretor/);
-  // O que alguma ferramenta faz não pode estar em "Nunca" (a primeira e a segunda rodada).
-  assert.doesNotMatch(nunca, /[Cc]riar ou mudar negociações|mandar mensagem a clientes|Ver ou mexer em negociações/);
+/** Todo texto que o Meu agente mostra ou documenta: tela, doc, cartão do catálogo e linha de docs/agentes.md. */
+function textosDoMeuAgente() {
+  const doc = readFileSync(new URL('../docs/conectar-seu-agente.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  const fonte = readFileSync(new URL('../frontend/telas/agentes-conectar.ts', import.meta.url), 'utf8');
+  const tabela = readFileSync(new URL('../docs/agentes.md', import.meta.url), 'utf8').split('\n').find((l) => l.startsWith('| **Meu agente**'))!;
+  const cartao = CATALOGO_AGENTES.meu_agente;
+  const listas = [...PODE_LEITURA, ...PODE_ESCRITA].map((i) => i.texto).concat(NUNCA_PODE, FRASE_O_QUE_E, FRASE_VARIAS_CONTAS);
+  return { doc, fonte, tabela, cartao, todos: [doc, fonte, tabela, ...cartao.contexto_liberado, ...cartao.nunca_entra, ...listas] };
+}
+
+test('o Meu agente não descreve efeito por ferramenta: os itens só nomeiam a área', () => {
+  const { todos } = textosDoMeuAgente();
+  const efeito = /Portal do Cliente|sai de lá|pode abrir|abrir uma negocia|entra na conversa|aparece ao cliente|só (o )?código|detalhe das negociações|visitante e o cliente veem|encerra o portal|marcada como arriscada|com o valor/i;
+  for (const t of todos) assert.doesNotMatch(t, efeito, t.slice(0, 80));
+  for (const i of [...PODE_LEITURA, ...PODE_ESCRITA]) assert.doesNotMatch(i.texto, /[(;:]/, `item com efeito ou ressalva: ${i.texto}`);
+});
+
+test('o Meu agente não promete "outra conta" e avisa quem atende várias contas', () => {
+  const { doc, fonte, tabela, todos } = textosDoMeuAgente();
+  for (const t of todos) assert.doesNotMatch(t, /outra conta|nunca entra em outra|de outras contas/i, t.slice(0, 80));
+  assert.match(FRASE_VARIAS_CONTAS, /o token age como você em todas as contas a que você tem acesso/);
+  assert.match(FRASE_VARIAS_CONTAS, /dizer qual conta usar/);
+  assert.match(fonte, /\$\{FRASE_VARIAS_CONTAS\}/, 'a tela mostra o aviso de várias contas');
+  assert.ok(doc.includes(FRASE_VARIAS_CONTAS), 'o "Se algo der errado" do doc traz o aviso de várias contas');
+  assert.match(tabela, /várias contas/);
+});
+
+test('as promessas que sobram: mandato, conta, leitura sem gravar e escrita igual à tela', () => {
+  assert.match(FRASE_O_QUE_E, /nunca vê o mandato das negociações/);
+  assert.match(FRASE_O_QUE_E, /só as contas a que você mesmo tem acesso/);
+  assert.match(FRASE_O_QUE_E, /só de leitura, não grava nada/);
+  assert.match(FRASE_O_QUE_E, /faz o que você faz nas telas, com os mesmos efeitos/);
+  // O cartão do Meu agente e a linha de docs/agentes.md prometem o mesmo, nada a mais.
+  const { tabela, cartao } = textosDoMeuAgente();
+  assert.deepEqual(cartao.nunca_entra, ['Mandato, recuo, alvo e BATNA das negociações', 'Conta a que você não tem acesso']);
+  for (const c of cartao.contexto_liberado) assert.ok(tabela.includes(c.charAt(0).toLowerCase() + c.slice(1)) || tabela.includes(c), `docs/agentes.md não traz: ${c}`);
+  for (const c of cartao.nunca_entra) assert.ok(tabela.toLowerCase().includes(c.toLowerCase()), `docs/agentes.md não traz: ${c}`);
 });
 
 test('a tela e o doc dizem o mesmo e não prometem comportamento do cliente de IA', () => {
-  const doc = readFileSync(new URL('../docs/conectar-seu-agente.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
-  const fonte = readFileSync(new URL('../frontend/telas/agentes-conectar.ts', import.meta.url), 'utf8');
+  const { doc, fonte } = textosDoMeuAgente();
   for (const t of [...PODE_LEITURA, ...PODE_ESCRITA].map((i) => i.texto).concat(NUNCA_PODE)) {
     assert.ok(doc.includes(t.charAt(0).toLowerCase() + t.slice(1)), `o doc não traz: ${t}`);
   }
   // "O que é": a tela usa a frase de comum/agentes.ts, e o doc abre com ela; nada de "enxerga o que você enxerga".
   assert.match(fonte, /export \{ FRASE_O_QUE_E \}/);
   assert.ok(doc.includes(FRASE_O_QUE_E), 'o doc não traz o "O que é" da tela');
-  assert.match(FRASE_O_QUE_E, /o mandato, o detalhe das negociações e os ajustes do Negociador ficam de fora/);
   for (const texto of [doc, fonte, FRASE_O_QUE_E, PODE_ESCRITA.map((i) => i.texto).join(' ')]) {
     assert.doesNotMatch(texto, /pede confirmação antes/);
     assert.doesNotMatch(texto, /só enxerga a sua conta/);
     assert.doesNotMatch(texto, /enxerga o que você enxerga/);
   }
-  assert.match(doc, /marcada como arriscada para o agente/);
 });
 
 test('o endereço do servidor é o do manifesto do app e nenhum token passa pela tela', () => {
