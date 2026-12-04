@@ -416,6 +416,33 @@ test('proposta que vence (#319): o aviso publicado grava o marcador e não sai d
   assert.deepEqual(Object.keys(emitidos[0].payload).sort(), ['negociacao_id', 'proposta_id', 'quando']);
 });
 
+test('proposta que vence (B1): validade 23:59:59 de São Paulo (dia seguinte em UTC) leva `quando` no dia de São Paulo, o mesmo do título da tarefa', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const emitidos: { tipo: string; payload: any }[] = [];
+  const eventos = { publicar: async (tipo: string, payload: any) => { emitidos.push({ tipo, payload }); return { ok: true }; } };
+  const ctx = { ...banco.ctxSistema([{ id: 100, nome: 'A' }]), eventos };
+  const { contato, negocio } = await contatoComNegocio(banco, 100, 'Roberto Lima', atras(0), '61900000001');
+  const d = banco.dados(100);
+  const imovel = await d.criar('imoveis', { codigo: 'AP-1', titulo: 'Apto' });
+  const neg = await d.criar('negociacoes', { codigo: 'N-1', negocio_id: negocio.id, imovel_id: imovel.id, contato_id: contato.id, estado: 'ativa' });
+  // Próximo 02:59:59Z (= 23:59:59 em São Paulo do dia anterior): cai sempre dentro da janela de 1 dia da regra.
+  const agora = Date.now();
+  let instante = Date.UTC(new Date(agora).getUTCFullYear(), new Date(agora).getUTCMonth(), new Date(agora).getUTCDate(), 2, 59, 59);
+  if (instante <= agora + 60e3) instante += 24 * 3600e3;
+  const validade = new Date(instante).toISOString();
+  const diaSp = new Date(instante).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+  assert.notEqual(diaSp, validade.slice(0, 10), 'o cenário exige dia UTC diferente do dia em São Paulo');
+  await d.criar('propostas', { negociacao_id: neg.id, rodada: 1, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 100_000_00, estado: 'registrada', validade_ate: validade });
+
+  const r = await rotinas.regras_diarias(ctx);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(emitidos.length, 1);
+  assert.equal(emitidos[0].payload.quando, diaSp);
+  const [ano, mes, dia] = diaSp.split('-');
+  assert.match(String(tarefas(banco, 100, 'proposta_vencendo')[0].titulo), new RegExp(`vence ${dia}/${mes}$`));
+  assert.ok(ano);
+});
+
 test('Visita marcada desligada (#319): as horas não se ajustam (422) e nada muda; ligada, ajustam', async () => {
   const banco = new BancoFalso(UNICOS);
   await comServidor(rotas, A, banco, {}, async (chamar) => {

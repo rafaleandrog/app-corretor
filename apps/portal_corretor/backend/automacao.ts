@@ -161,10 +161,17 @@ export async function regrasDaConta(trx: HelperDados, conta: number, agora = new
       else r.ignoradas++;
       // O aviso sai enquanto a proposta não tem o marcador de publicação (#319): o da tarefa que nasceu agora
       // e o de uma execução anterior cuja publicação falhou (a tarefa já existe, o marcador ficou vazio).
-      if (!p.aviso_vencimento_em) r.avisos.push({ proposta_id: Number(p.id), negociacao_id: Number(n.id), quando: (iso(p.validade_ate) ?? '').slice(0, 10) });
+      if (!p.aviso_vencimento_em) r.avisos.push({ proposta_id: Number(p.id), negociacao_id: Number(n.id), quando: diaCivilSp(iso(p.validade_ate)) });
     }
   }
   return r;
+}
+
+/** Dia civil (AAAA-MM-DD) em America/Sao_Paulo, o mesmo fuso que `tituloPropostaVencendo` usa (`dataBr`, comum/automacao.ts). Ausente ou inválida: como antes, o corte do ISO. */
+function diaCivilSp(valor: string | null): string {
+  if (!valor) return '';
+  const d = new Date(valor);
+  return Number.isNaN(d.getTime()) ? valor.slice(0, 10) : d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 }
 
 /**
