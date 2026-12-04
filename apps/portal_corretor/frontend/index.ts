@@ -101,6 +101,8 @@ export class AppPortalCorretor extends LitElement {
   @state() private recursos: Recursos | null = recursos();
   /** `/conversas?item=` com Conversas congelada: procurando o cliente da conversa para levar à ficha. */
   @state() private redirecionando = false;
+  /** Sobe a cada decisão de endereço: só a busca da conversa da decisão mais recente leva à ficha. */
+  private navegacao = 0;
   private lendoRecursos = false;
   private cancelarRota?: () => void;
   private desligarAtalhos?: () => void;
@@ -149,6 +151,7 @@ export class AppPortalCorretor extends LitElement {
    * conversa (`GET /conversas/:id` só lê) e leva à ficha dele, na aba Conversa. Não achou: a lista de Clientes.
    */
   private levarConversaParaFicha(conversa: number) {
+    const minha = this.navegacao;
     this.redirecionando = true;
     chamarApi(`/conversas/${conversa}`)
       .then((r: { contato?: { id?: number } }) => (Number(r?.contato?.id) > 0 ? enderecoDaConversaNaFicha(Number(r.contato!.id)) : '/clientes'))
@@ -156,8 +159,9 @@ export class AppPortalCorretor extends LitElement {
       // decidido de novo, já na conta nova.
       .catch(seNaoContaTrocada(() => '/clientes'))
       .then((destino) => {
+        // Outra navegação (outra conversa, outra tela) chegou durante a busca: ela é quem decide.
+        if (minha !== this.navegacao) return;
         this.redirecionando = false;
-        // O corretor já navegou para outra tela enquanto a busca corria: fica onde está.
         if (normalizar(urbiVerso.subRota()) !== '/conversas') return;
         if (destino) this.trocarEndereco(destino);
         else this.chegar('/conversas');
@@ -224,6 +228,9 @@ export class AppPortalCorretor extends LitElement {
 
   /** O Assistente responde pela tela em que o corretor está; `/assistente` abre Hoje com ele aberto. */
   private chegar(sub: string) {
+    // Nova decisão: a busca de conversa pendente perde a vez e o carregando dela não cobre esta tela.
+    this.navegacao++;
+    this.redirecionando = false;
     // Ficha pelo caminho antigo (`/clientes/7`): vira o cliente selecionado na Lista (P04), sem empilhar histórico.
     const ficha = fichaCanonica(sub, window.location.search);
     if (ficha) {

@@ -197,6 +197,7 @@ export class PcListaImoveis extends LitElement {
   @state() private avisoEmpreendimentos = avisoCongelado() === 'empreendimentos';
   private filtros = filtrosDaUrl();
   private geracao = 0;
+  private geracaoTotal = 0;
   /** Sobe quando a ficha muda um empreendimento: a lista da aba é recriada e relê (ver `keyed`). */
   @state() private versaoEmpreendimentos = 0;
   // A ficha está na mesma tela e este elemento é reaproveitado: ela avisa por evento que salvou ou
@@ -244,22 +245,38 @@ export class PcListaImoveis extends LitElement {
     this.falha = null;
     // A carga é da conta de agora: trocada no meio, a resposta (ou a falha) dela não vai para a tela.
     const g = gesto();
+    // Empreendimentos congelados (#287): sem a aba, o total nem é pedido.
+    if (recursosOuDesligado().empreendimentos) void this.lerTotalEmpreendimentos();
     try {
-      const [r, e] = await g.esperar(Promise.all([
-        chamarApi(`/imoveis?${this.consulta()}`),
-        // Empreendimentos congelados (#287): sem a aba, o total nem é pedido.
-        recursosOuDesligado().empreendimentos ? chamarApi('/empreendimentos').then((x) => x.total ?? x.dados?.length ?? 0, () => null) : Promise.resolve(null),
-      ]));
+      const r = await g.esperar(chamarApi(`/imoveis?${this.consulta()}`));
       if (geracao !== this.geracao) return;
       this.imoveis = r.dados;
       this.total = r.total;
-      this.totalEmpreendimentos = e;
     } catch (e) {
       if (g.encerrado(e)) return;
       if (geracao === this.geracao) this.falha = e;
     } finally {
       if (geracao === this.geracao) this.carregando = false;
     }
+  }
+
+  /** O total da aba Empreendimentos (o rótulo da aba); falha deixa o rótulo sem número. */
+  private async lerTotalEmpreendimentos() {
+    const geracao = ++this.geracaoTotal;
+    const g = gesto();
+    try {
+      const x = await g.esperar(chamarApi('/empreendimentos'));
+      if (geracao === this.geracaoTotal) this.totalEmpreendimentos = x.total ?? x.dados?.length ?? 0;
+    } catch (e) {
+      if (g.encerrado(e)) return;
+      if (geracao === this.geracaoTotal) this.totalEmpreendimentos = null;
+    }
+  }
+
+  // Entrada direta com o interruptor ainda não lido: a lista carregou como desligado. Quando ele chega
+  // ligado, só o total da aba falta; a carteira já está certa.
+  protected updated(mudou: Map<string, unknown>) {
+    if (mudou.has('comEmpreendimentos') && mudou.get('comEmpreendimentos') === false && this.comEmpreendimentos) void this.lerTotalEmpreendimentos();
   }
 
   private filtrar(mudancas: Record<string, string>) {
