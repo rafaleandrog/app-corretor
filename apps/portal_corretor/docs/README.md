@@ -124,7 +124,7 @@ volta com o valor para você ajustar.
 - Quando não há nada, uma frase diz o que falta e o botão que resolve (por exemplo, "Seus clientes aparecem aqui" com **Novo cliente** e **Importar planilha ou contatos**). Em conta sem nenhum registro do tipo, um cartão cinza com o selo **Exemplo** mostra como ficará; ele nunca é gravado nem clicável e não aparece quando o vazio é só de busca ou filtro.
 - Se algo não carregou, aparece uma frase curta com **Tentar de novo**.
 - O que não existe ou é de outra conta aparece como **Não encontrado**, nunca como "sem permissão".
-- Quando o Instagram desconecta, uma faixa no Estúdio diz "Seu Instagram desconectou" com **Reconectar** (leva a Ajustes › Conexões).
+- Quando o Instagram desconecta, o Estúdio não mostra faixa: a coluna da esquerda traz uma frase discreta, "Seu Instagram desconectou. Para publicar direto daqui, reconecte em", com o atalho **Ajustes › Conexões**, e a peça passa a oferecer **Baixar** no lugar de Publicar.
 - Quando a IA não está liberada, aparece o aviso "IA indisponível agora" e o resto da tela funciona (Hoje, ficha do cliente, Negociações, Estúdio, Ajustes › Negociador e o Assistente).
 - A faixa "Créditos do mês acabaram" está pronta, mas ainda não aparece: nenhuma função gasta crédito antes do Mensageiro.
 

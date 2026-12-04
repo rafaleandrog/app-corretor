@@ -194,7 +194,7 @@ Acima de **Seus pedidos**, quatro etapas:
 |---|---|
 | **Em andamento** | Falta a arte, para aprovar, ou de volta a rascunho |
 | **Prontas** | Aprovadas, inclusive as que deram erro ao publicar |
-| **Agendadas** | Com hora marcada, inclusive a que está sendo publicada agora. Só aparece quando há alguma |
+| **Agendadas** | Com hora marcada, inclusive a que está sendo publicada agora. Só aparece quando há alguma, ou quando é a etapa escolhida (assim você consegue sair dela) |
 | **Publicadas** | Publicadas pelo app ou marcadas como publicadas por fora |
 
 Sem etapa escolhida, a lista mostra todos os pedidos, o atualizado por último primeiro. Escolher uma
@@ -262,9 +262,9 @@ baixa:
 - um **`legenda.txt`** com a legenda, uma linha em branco e as hashtags.
 
 A legenda vai também para a área de transferência, e o Estúdio avisa: "Baixamos 3 imagens e a legenda.
-Publicou pelo Instagram? Marque 'Publiquei por fora' no Mais." Não há ZIP. Se o navegador bloquear
-vários downloads de uma vez, a peça passa a mostrar os links um a um (**Baixar imagem 1**, **Baixar
-imagem 2**…, **Baixar legenda**). Em alguns navegadores a imagem abre numa aba em vez de baixar (quando o
+Publicou pelo Instagram? Marque 'Publiquei por fora' no Mais." Não há ZIP. Depois de **Baixar**, a peça
+mostra sempre os links um a um (**Baixar imagem 1**, **Baixar imagem 2**…, **Baixar legenda**), sob
+"Faltou algum arquivo?": existem para o caso de o navegador ter bloqueado vários downloads de uma vez. Em alguns navegadores a imagem abre numa aba em vez de baixar (quando o
 arquivo vem de outro endereço): salve de lá. Publique pelo Instagram ou pelo Meta Business Suite (que
 agendam por conta própria) e depois use **Mais › Publiquei por fora**.
 
@@ -300,8 +300,10 @@ continuar "publicando…" por mais de 15 minutos (a publicação foi interrompid
 erro, ainda aprovada: confira no Instagram se o post saiu. Se saiu, use **Publiquei por fora**.
 Se não, use **Tentar de novo**.
 
-**Quando não sai:** a peça fica **com erro** e mostra o motivo, por exemplo "reconecte o Instagram"
-ou o que o Instagram respondeu. Resolva e use **Tentar de novo** (com o Instagram conectado) ou
+**Quando não sai:** a peça fica **com erro**. Com o Instagram conectado, ela mostra o motivo, por exemplo
+"reconecte o Instagram" ou o que o Instagram respondeu; sem o Instagram conectado (a ação principal é
+**Baixar**), o motivo não aparece e no lugar vem a frase "A publicação falhou. Baixe e publique pelo
+Instagram, ou reconecte em Ajustes › Conexões." Resolva e use **Tentar de novo** (com o Instagram conectado) ou
 **Baixar** e publique por fora. Se você editar os textos de uma peça com erro, ela volta a rascunho e precisa de nova
 aprovação. Peça com erro e sem aprovação (sobra de versões antigas do app) mostra **Aprovar**:
 resolva e aprove. Toda peça é aprovada por você: a aprovação automática por prazo saiu de vez na
