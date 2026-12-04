@@ -264,7 +264,7 @@ export const FRASE_VARIAS_CONTAS =
 
 export interface ItemDoAgente {
   texto: string;
-  /** Ferramentas que sustentam o item: do manifesto ou `FERRAMENTAS_DA_PLATAFORMA` (vazio nas listas de "Nunca"). */
+  /** Ferramentas que sustentam o item: do manifesto ou `FERRAMENTAS_DA_PLATAFORMA`. */
   ferramentas: string[];
 }
 
@@ -302,7 +302,7 @@ export const PODE_ESCRITA: ItemDoAgente[] = [
 
 export const NUNCA_PODE: string[] = [
   'Ver o mandato das negociações: o ponto de recuo, o alvo e a BATNA do vendedor',
-  'Entrar numa conta a que você não tem acesso, como a de outro corretor que você não atende',
+  'Entrar numa conta a que você não tem acesso',
   'Gravar qualquer coisa com o acesso só de leitura',
 ];
 

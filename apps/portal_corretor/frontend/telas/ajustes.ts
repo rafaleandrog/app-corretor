@@ -18,7 +18,6 @@ import { contextoConectar } from './agentes-conectar.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
-/** A seção do endereço que está na barra agora: `?aba=` ou o apelido do caminho (`abaDaUrl`, frontend/visual.ts). */
 /** `?aba=conectar-agente` (link da ajuda e do Assistente) abre Agentes › Meu agente (#298). */
 export function normalizarAliasConectar() {
   if (filtrosDaUrl().get('aba') !== ALIAS_CONECTAR_AGENTE) return;
@@ -26,6 +25,7 @@ export function normalizarAliasConectar() {
   abaNaUrl('meu_agente', { chave: 'agente' });
 }
 
+/** A seção do endereço que está na barra agora: `?aba=` ou o apelido do caminho (`abaDaUrl`, frontend/visual.ts). */
 export const abaAtual = (): AbaAjustes => abaDaUrl(ABAS_AJUSTES_IDS, OPCOES_ABA_AJUSTES) as AbaAjustes;
 
 /** Ajuda curta da coluna da direita, por seção (spec 11.1 P11–P13: "por que conectar aqui"). */

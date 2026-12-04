@@ -34,7 +34,7 @@ contas a que você mesmo tem acesso.
   - remover clientes, negócios, atividades, imóveis e empreendimentos.
 - **Nunca pode:**
   - ver o mandato das negociações: o ponto de recuo, o alvo e a BATNA do vendedor;
-  - entrar numa conta a que você não tem acesso, como a de outro corretor que você não atende;
+  - entrar numa conta a que você não tem acesso;
   - gravar qualquer coisa com o acesso só de leitura.
 
 **Se você atende mais de uma conta**, o token age como você em todas elas: o agente alcança cada conta a
