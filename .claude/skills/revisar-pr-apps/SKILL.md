@@ -429,9 +429,14 @@ Estas falham em silêncio e por isso quase nunca aparecem sozinhas:
   declara o bloco, ou o PR o introduz): rota sem declaração, declaração para rota que não existe e
   `campos` que não fecham com o que o handler lê são achados. A **qualidade da descrição** é
   achado também, porque um modelo escolhe a ferramenta por ela: tem de dizer o caso normal, o que
-  altera e quando recusa, sem prometer borda nem repetir o que o schema já diz; `destrutiva` em
-  rota que apaga ou tem efeito sem desfazer; categoria coerente com a vizinhança. Contrato no
-  `mcp.md` do bundle (§ Rotas próprias das apps).
+  altera e quando recusa, sem prometer borda nem repetir o que o schema já diz; `destrutiva` pelo
+  critério do `mcp.md` (§ O critério de `destrutiva`), julgado pelo efeito normal: marca o que apaga
+  de vez, sobrescreve conteúdo sem guardar versão, leva a estado final sem desfazer ou sai da
+  instância; lixeira com restaurar, transição que outra ferramenta desfaz e evento de domínio não
+  marcam, e sequência rara não é achado; categoria coerente com a vizinhança. Endereço acima
+  do teto de ferramentas (raiz com as injetadas, categoria ou subcategoria declarada; ficam fora `tudo` e a `config`) é observação,
+  nunca bloqueante — o `urbi-empacotar` já avisa. Contrato no `mcp.md` do bundle (§ Rotas próprias das
+  apps, § Teto por endereço).
 - **Rota não declarada é bloqueante a partir do `erro_apos` da obsolescência
   `rota-nao-declarada`**, leia a data no `obsolescencias.json` do bundle. Vale para toda rota do
   `rotas` e do `rotasPessoais` da app e do `rotas` do módulo, em qualquer profundidade de

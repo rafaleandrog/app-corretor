@@ -65,7 +65,7 @@ diz que ela pode estar desatualizada.
 | Sobre mim | Um texto mais longo |
 | Bairros que atendo | Uma lista de bairros ou regiões |
 | Formulário de contato | Nome, telefone, e-mail, mensagem e a autorização de contato |
-| Cartão do corretor (antes "WhatsApp e Instagram") | O cartão com a sua foto (ou as iniciais), o nome, "Corretor(a) de imóveis" com o CRECI só se houver, e até três botões: **WhatsApp** aparece quando a caixa **Mostrar botão do WhatsApp** está marcada e o seu telefone de WhatsApp (no perfil, com pelo menos 10 números) está preenchido; **Instagram** aparece quando você escreve o seu usuário na caixa **Instagram (só o usuário)**, com ou sem @ no começo (o @ é tirado sozinho), e só com letras, números, pontos e sublinhados, até 30 caracteres (com outros sinais, o botão não aparece); **Enviar mensagem** aparece só com o bloco **Formulário de contato** ligado e a página com o formulário no ar, e leva até ele. Nos ajustes do bloco, a caixa **Mostrar botão do WhatsApp** liga ou desliga também o botão do WhatsApp da capa e das fichas dos imóveis. A caixa **Botão fixo de WhatsApp na página** já fica gravada e passa a valer numa versão seguinte. Com o bloco oculto, o cartão some e o botão do WhatsApp sai da capa e das fichas |
+| Cartão do corretor (antes "WhatsApp e Instagram") | O cartão com a sua foto (ou as iniciais), o nome, "Corretor(a) de imóveis" com o CRECI só se houver, e até três botões: **WhatsApp** aparece quando a caixa **Mostrar botão do WhatsApp** está marcada e o seu telefone de WhatsApp (no perfil, com pelo menos 10 números) está preenchido; **Instagram** aparece quando você escreve o seu usuário na caixa **Instagram (só o usuário)**, com ou sem @ no começo (o @ é tirado sozinho), e só com letras, números, pontos e sublinhados, até 30 caracteres (com outros sinais, o botão não aparece); **Enviar mensagem** aparece só com o bloco **Formulário de contato** ligado e a página com o formulário no ar, e leva até ele. Nos ajustes do bloco, a caixa **Mostrar botão do WhatsApp** liga ou desliga também o botão do WhatsApp da capa e das fichas dos imóveis. A caixa **Botão fixo de WhatsApp na página** liga o botão verde redondo que fica no canto da tela (ver **Botão fixo de WhatsApp**). Com o bloco oculto, o cartão some e o botão do WhatsApp sai da capa e das fichas |
 
 - **Refazer a página com IA** sugere a apresentação e o "sobre mim" a partir do que o corretor contar e
   das regiões dos imóveis. A IA não inventa prêmios, anos de experiência nem números. O corretor
@@ -101,17 +101,50 @@ funcionar.
 Em **Aparência** (coluna da direita) você escolhe um de quatro temas prontos, cada um com uma
 miniatura; o que está em uso fica marcado e com a etiqueta **Em uso**. Escolher muda a prévia na
 hora e já grava, como mostrar ou mover um bloco; com a página no ar, ela passa a abrir no tema novo.
-O tema muda só a capa e o cartão dos imóveis; a cor é sempre a da sua marca:
+O tema muda a capa, o cartão dos imóveis e, no Vitrine, onde fica a busca de imóveis (ver **Busca e filtros**); a cor é sempre a da sua marca:
 
 | Tema | Capa | Cartão do imóvel |
 |---|---|---|
 | **Clássico** (o de sempre) | Na cor da marca, com a foto redonda ao centro | Foto, título, dados, preço e **Quero saber mais** |
 | **Moderno** | A sua foto grande ocupa a capa, com o nome sobre ela (sem foto, a cor da marca); **Falar no WhatsApp** largo, logo abaixo | Cantos arredondados, sombra e o preço num selo sobre a foto |
 | **Minimalista** | Fundo branco com um filete da cor no alto, foto pequena ao lado do nome grande e o WhatsApp só com contorno | Cantos retos e foto quadrada |
-| **Vitrine** | Uma faixa compacta com foto, nome e WhatsApp | Em linha, com a foto pequena à esquerda, para caber mais imóveis na tela. A busca de imóveis logo abaixo da capa chega numa versão seguinte |
+| **Vitrine** | Uma faixa compacta com foto, nome e WhatsApp | Em linha, com a foto pequena à esquerda, para caber mais imóveis na tela. A busca de imóveis fica logo abaixo da capa, sempre que houver imóvel na lista (ver **Busca e filtros**) |
 
 Página que já existia fica no Clássico. O tema é uma escolha da lista: a página não aceita cor,
 fonte nem código próprios.
+
+### Busca e filtros
+
+A lista do bloco **Todos os imóveis** ganha uma busca quando tem **5 imóveis ou mais** (no tema
+**Vitrine**, a partir de 1, numa faixa logo abaixo da capa). Os imóveis em destaque não entram na
+busca: ficam sempre como estão.
+
+- **Campo de busca** ("Bairro, código ou palavra"): filtra enquanto o visitante digita, sem
+  diferença de acento nem de maiúscula ("agua" acha "Águas Claras"), pelo título, bairro, cidade ou
+  código do imóvel.
+- **Filtros:** no celular, o botão **Filtros** abre quatro seletores; no computador eles ficam na
+  mesma linha do campo. **Tipo** e **Bairro** mostram só o que existe nos seus imóveis publicados;
+  **Preço** tem Até R$ 300 mil, R$ 300 a 600 mil, R$ 600 mil a 1 milhão e Acima de R$ 1 milhão
+  (imóvel sem preço sai quando uma faixa está escolhida); **Quartos** tem 1, 2, 3 ou 4 ou mais
+  (imóvel sem quartos, como lote ou sala, sai quando esse filtro está escolhido). Não há filtro de
+  finalidade.
+- Acima da lista aparece quantos imóveis sobraram e, com algum filtro, **Limpar filtros**. Sem
+  nenhum imóvel, a página diz "Nenhum imóvel com esses filtros." com o botão **Limpar filtros**.
+- **Nada é gravado:** os filtros ficam só na tela do visitante, sem cookie e sem mudar o endereço
+  da página. A busca usa só os imóveis que a página já mostra; nenhum dado a mais sai para o público.
+
+### Botão fixo de WhatsApp
+
+Um botão verde redondo, com o ícone do WhatsApp, fica no canto de baixo à direita da tela enquanto
+o visitante rola a página (e a ficha de um imóvel). Ele abre o seu WhatsApp com a mensagem pronta
+("Olá! Vi sua página e quero falar sobre imóveis."; na ficha, "Olá! Vi o imóvel {código} na sua
+página.").
+
+Ele aparece quando o bloco **Cartão do corretor** está ligado, com **Mostrar botão do WhatsApp** e
+**Botão fixo de WhatsApp na página** marcados, e o seu telefone de WhatsApp está no perfil. Para
+tirar, desmarque **Botão fixo de WhatsApp na página** nos ajustes do bloco (a caixa vem marcada,
+também nas páginas que já estavam no ar). Na prévia do editor, o botão fica no canto do quadro da
+prévia.
 
 ### Rodapé e aviso de privacidade
 
