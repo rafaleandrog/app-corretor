@@ -144,6 +144,7 @@ export class PcImportarFontes extends ColunaImportar {
       </urbi-linha>
       ${cabecalhoColuna('Importar contatos')}
       <urbi-prosa papel="dica">Seus contatos ficam só na sua conta.</urbi-prosa>
+      <urbi-prosa papel="dica">Contatos importados entram sem autorização registrada; registre na ficha de cada um.</urbi-prosa>
       <urbi-prosa papel="secao">De onde vêm</urbi-prosa>
       <urbi-lista clicavel separador .itens=${FONTES} .itemAtivo=${(f: (typeof FONTES)[number]) => f.id === estado.fonte}
         .indicador=${(f: (typeof FONTES)[number]) => (f.id === estado.fonte ? 'var(--cor-primaria)' : '')}

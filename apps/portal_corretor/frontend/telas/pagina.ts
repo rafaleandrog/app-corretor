@@ -459,6 +459,15 @@ function colunaPrevia() {
           @urbi:botao-alternar-change=${(e: Event) => dispositivo('computador', e)}>Computador</urbi-botao-alternar>
       </urbi-linha>
     </urbi-linha>
+    ${estado.visao?.pagina.publicada_em
+      ? nothing
+      : estadoTela('vazio', {
+          icone: 'fa-solid fa-globe',
+          mensagem: 'Sua página ainda não está no ar',
+          submensagem: 'Publicada, ela vira o endereço que você põe na bio e manda ao cliente, com seus imóveis e um formulário de contato.',
+          exemplo: ['Capa com seu nome, sua foto e seus imóveis em destaque'],
+          acoes: [{ rotulo: 'Editar a página', icone: 'fa-solid fa-pen', aoEscolher: () => void nomeEEndereco() }],
+        })}
     ${b && !b.ativo ? html`<urbi-prosa papel="dica">O bloco ${ROTULO_BLOCO[b.tipo]} está oculto: ligue "Mostrar" para ele aparecer na página.</urbi-prosa>` : nothing}
     ${estado.previa
       ? html`<pc-previa-pagina .previa=${{ ...estado.previa, pagina: { ...estado.previa.pagina, tema_visual: temaNaTela() }, destacar: b?.tipo ?? null }} .dispositivo=${estado.dispositivo}></pc-previa-pagina>`

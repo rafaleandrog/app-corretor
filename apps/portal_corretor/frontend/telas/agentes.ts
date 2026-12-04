@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { DICA_CUSTO, MODELOS_AGENTE, ROTULO_ESTADO, ROTULO_VALOR, VALORES_PERMISSAO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
+import './agentes-conectar.js';
 import { abaDaUrl, abaNaUrl, chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
 import { irParaComQuery } from '../criar.js';
 
@@ -41,7 +42,6 @@ export const FRASE_IA_INDISPONIVEL = 'IA indisponível nesta instância: o Negoc
 export const FRASE_HISTORICO_VAZIO = 'Nada por aqui ainda. Quando o Negociador agir, aparece aqui.';
 /** Tokens do mês acima do teto que o app soma (`tokens_completo: false`): nem zero nem número parcial. */
 export const FRASE_TOKENS_INCOMPLETO = 'tokens no mês: não somados (mais execuções do que o app soma aqui)';
-export const FRASE_MEU_AGENTE_EM_BREVE = 'Conectar seu agente: em breve nesta tela.';
 /** Atendente do site (#294). */
 export const FRASE_ATENDENTE_SEM_PAGINA = 'Publique a Página para ligar.';
 export const FRASE_ATENDENTE_SEM_IA = 'A IA do Atendente ainda não foi liberada nesta instância.';
@@ -141,6 +141,8 @@ export class PcAjustesAgentes extends LitElement {
     // A seção primeiro (o apelido `/ajustes/agentes` vira `/ajustes?aba=agentes`), depois o agente.
     abaNaUrl('agentes', { rota: '/ajustes' });
     abaNaUrl(modelo, { chave: 'agente' });
+    // A coluna da direita muda com o agente (P19: "Por que a equipe ativa?" e "Ajuda").
+    window.dispatchEvent(new CustomEvent('pc-agente-escolhido'));
     this.limite = this.agente()?.limite?.dia ?? null;
     this.historico = null;
     this.historicoAberto = false;
@@ -291,7 +293,6 @@ export class PcAjustesAgentes extends LitElement {
     if (a.modelo === 'negociador') {
       return html`<urbi-linha><urbi-botao icone="fa-solid fa-scale-balanced" @click=${() => this.ir('negociador')}>Configurar o Negociador</urbi-botao></urbi-linha>`;
     }
-    if (a.modelo === 'meu_agente') return html`<urbi-banner variante="info">${FRASE_MEU_AGENTE_EM_BREVE}</urbi-banner>`;
     if (a.modelo === 'atendente_site' && a.bloqueio === 'pagina_fora_do_ar') {
       return html`<urbi-linha><urbi-botao variante="secundario" @click=${() => irParaComQuery('/pagina')}>Abrir a Página</urbi-botao></urbi-linha>`;
     }
@@ -302,6 +303,13 @@ export class PcAjustesAgentes extends LitElement {
   }
 
   private detalhe(a: AgenteTela) {
+    // Meu agente (#298, P19): o estado e os cinco cartões de "Conectar seu agente".
+    if (a.modelo === 'meu_agente') {
+      return html`<urbi-stack>
+        ${a.texto_estado ? html`<urbi-prosa papel="dica">${a.texto_estado}</urbi-prosa>` : nothing}
+        <pc-agente-conectar></pc-agente-conectar>
+      </urbi-stack>`;
+    }
     // Atendente e Mensageiro (em breve): só a função, o que nunca entra e o texto de estado.
     const emBreve = a.estado === 'em_breve';
     return html`<urbi-stack>

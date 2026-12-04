@@ -8,10 +8,10 @@ import { ACOES_FILA, cargaVazia, entrarEmHoje, FILA_VISIVEL, iniciarCarga, marca
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
 import { abrirCriar } from '../atalhos.js';
-import { irParaComQuery } from '../criar.js';
+import { irParaComQuery, novaVisita } from '../criar.js';
 import { abrirAssistente, abrirAssistenteCom, assistenteAberto } from './assistente.js';
 import { abrirNegociacao, novaProposta } from './negociacoes.js';
-import { abrirConversaDoContato } from './conversas.js';
+import { abrirConversaDoContato, enderecoDaConversaNaFicha } from './conversas.js';
 import './agenda.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -69,6 +69,9 @@ interface DadosHoje {
   /** Cartão "Resultados" (#285); `null` quando o cálculo falhou (a fila continua de pé). */
   resultados?: ResultadosHoje | null;
   demo_disponivel: boolean;
+  /** A conta tem algum cliente / alguma atividade (a rota conta; o exemplo do vazio só vale sem nenhum, #283). */
+  tem_cliente: boolean;
+  tem_atividade: boolean;
   dica?: { texto: string; acao: AcaoDica | null } | null;
 }
 
@@ -224,7 +227,7 @@ function assumir(p: Passagem, atualizar: () => void) {
       if (p.conversa_id) {
         await g.esperar(enviar('POST', `/conversas/${p.conversa_id}/assumir`));
         urbiVerso.notificar('Você assumiu a conversa e a negociação.', 'sucesso');
-        irParaComQuery(`/conversas?item=${p.conversa_id}`);
+        irParaComQuery(p.contato_id ? enderecoDaConversaNaFicha(p.contato_id) : `/conversas?item=${p.conversa_id}`);
       } else {
         urbiVerso.notificar('Você assumiu a negociação.', 'sucesso');
         abrirNegociacao(p.negociacao_id);
@@ -502,8 +505,12 @@ function centro(d: DadosHoje, atualizar: () => void) {
       ${estadoTela('vazio', {
         icone: 'fa-solid fa-mug-hot',
         mensagem: 'Nada urgente agora',
-        submensagem: 'Quentes sem resposta, abordagens atrasadas, visitas de hoje e amanhã, propostas recebidas, retornos vencidos, peças aprovadas sem data e autorizações a vencer aparecem aqui.',
-        acao: { rotulo: 'Cadastrar um cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => urbiVerso.navegarSub('/clientes?criar=cliente') },
+        submensagem: 'Quentes sem resposta, abordagens atrasadas, visitas, propostas, retornos vencidos e peças a agendar aparecem aqui, na ordem do que mais importa.',
+        ...(d.tem_cliente === false ? { exemplo: ['Responder Marina (quente, sem resposta há 1 dia)'] } : {}),
+        acoes: [
+          { rotulo: 'Cadastrar um cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => urbiVerso.navegarSub('/clientes?criar=cliente') },
+          { rotulo: 'Importar planilha', icone: 'fa-solid fa-file-import', aoEscolher: () => urbiVerso.navegarSub('/clientes/importar') },
+        ],
       })}
     </urbi-stack>`;
   }
@@ -653,7 +660,15 @@ function direita(d: DadosHoje, atualizar: () => void) {
               <urbi-prosa>${hora(a.quando)} · ${a.titulo}</urbi-prosa>
               ${a.contato_nome ? html`<urbi-prosa papel="dica">${a.contato_nome}</urbi-prosa>` : nothing}
             </urbi-stack>`}></urbi-lista>`
-          : html`<urbi-prosa papel="dica">Nada marcado para hoje.</urbi-prosa>`}
+          : d.tem_atividade === false
+            ? estadoTela('vazio', {
+                icone: 'fa-solid fa-calendar-check',
+                mensagem: 'Nada marcado para hoje',
+                submensagem: 'Ligações, visitas e reuniões marcadas pela ficha de cada cliente aparecem aqui, com a hora.',
+                exemplo: ['15h visita com João, Rua das Flores'],
+                acoes: [{ rotulo: 'Agendar visita', icone: 'fa-solid fa-calendar-plus', aoEscolher: () => void novaVisita() }],
+              })
+            : html`<urbi-prosa papel="dica">Nada marcado para hoje.</urbi-prosa>`}
         <urbi-linha>
           <urbi-botao variante="secundario" icone="fa-solid fa-calendar-week" @click=${() => mudarVisao('agenda', atualizar)}>Ver agenda</urbi-botao>
         </urbi-linha>

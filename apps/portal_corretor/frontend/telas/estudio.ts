@@ -2,14 +2,18 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { AsyncDirective, directive } from 'lit/async-directive.js';
 import { ref } from 'lit/directives/ref.js';
 import type { CampoFormulario, ChatMensagem, UrbiVersoAPI } from '@urbiverso/sdk';
-import { FERRAMENTA, FERRAMENTAS, FORMATOS, MAX_SLIDES, OBJETIVOS, ROTULO_FORMATO, ROTULO_OBJETIVO, type Ferramenta, type Formato, type Objetivo } from '../../comum/estudio';
+import { FERRAMENTA, FERRAMENTAS_NA_TELA, FORMATOS, MAX_SLIDES, OBJETIVOS, ROTULO_FORMATO, ROTULO_OBJETIVO, type Ferramenta, type Formato, type Objetivo } from '../../comum/estudio';
 import {
   acaoPrincipal,
   agruparPedidos,
+  arquivosParaBaixar,
+  corpoNovaPeca,
   CRIAR_RAPIDO,
-  ETAPAS,
   estaSemana,
+  etapasVisiveis,
   etapaValida,
+  FORMATOS_NOVA_PECA,
+  MOTIVOS_NOVA_PECA,
   pedidoEscolhido,
   pedidosNaEtapa,
   proximoPasso,
@@ -22,7 +26,6 @@ import {
   type PecaTela,
 } from '../../comum/estudio-pedidos';
 import {
-  acoesComMais,
   avisoCreci,
   chamarApi,
   contaDeTrabalho,
@@ -98,8 +101,13 @@ const AUTOR_ESTUDIO = -1;
 // arte é feita fora do app, no Canva IA (ou em outra ferramenta), e enviada na própria peça. Sem
 // aprovação por janela (D-86), sem preenchimento automático do Canva e sem créditos (D-87).
 //
-// Moldura: esquerda "Estúdio" (estado do Instagram), Criar rápido 2×2 e Seus pedidos (com as etapas
-// de D-90); centro o pedido como conversa (`urbi-feed`: o texto do corretor e as peças, cada uma com a
+// Estúdio simplificado (#299, M6): um fluxo único. "Nova peça" (imóvel, formato, motivo) cria a peça;
+// a peça mostra a prévia e a legenda como sairá no post; aprovada, a ação principal é "Baixar" sem o
+// Instagram conectado e "Publicar" (agora ou agendar) com ele, e "Baixar" fica sempre à vista. O Criar
+// rápido 2×2 e o Pacote de lançamento saíram da tela (congelados: `Estudio.criarRapidoNaTela`).
+//
+// Moldura: esquerda "Estúdio" (estado do Instagram), "Nova peça", a frase de conectar e Seus pedidos
+// (com as quatro etapas); centro o pedido como conversa (`urbi-feed`: o texto do corretor e as peças, cada uma com a
 // sua ação principal no rodapé) e o compositor (`urbi-redator`); direita Esta semana, Biblioteca e o
 // aviso de CRECI quando falta. O pedido aberto fica em `?pedido=<id>` (o id da primeira peça) ou
 // `?item=<id>` (uma peça); a etapa em `?etapa=`.
@@ -178,6 +186,11 @@ export function mensagensDoPedido(x: Pedido<Peca>, eu: { id: number; nome?: stri
 export class Estudio {
   /** Gancho de teste (o teste do Chromium guarda a instância viva); nulo no app. Não guarda estado. */
   static aoNascer: ((e: Estudio) => void) | null = null;
+  /**
+   * Interruptor do Criar rápido 2×2 (com o Pacote de lançamento): desligado desde o Estúdio simplificado
+   * (#299). O código fica ("congelar não é apagar") e volta numa onda se o dono quiser.
+   */
+  static criarRapidoNaTela = false;
 
   /** A conta em que a instância nasceu (`contaDeTrabalho`); `null`: sem contexto de conta (o estado vazio da moldura). */
   private conta: number | null = null;
@@ -208,6 +221,8 @@ export class Estudio {
   /** Peças sem arte cuja descrição (aberta por padrão) o corretor fechou. */
   private fechadas = new Set<number>();
   private instrucoes: Record<number, Instrucao> = {};
+  /** Peças já baixadas nesta instância: o cartão mostra os links um a um (se o navegador bloqueou algum). */
+  private baixadas = new Set<number>();
   /** Peça do `?item=` à qual o feed já rolou: rola uma vez por escolha, não a cada redesenho. */
   private rolada: number | null = null;
 
@@ -357,8 +372,9 @@ export class Estudio {
     this.redesenhar();
   }
 
+  /** Escolhe a etapa; clicar na etapa já escolhida volta à lista inteira (não há chip "Todas"). */
   private mudarEtapa(id: string) {
-    filtrosNaUrl(filtrosDaUrl(), { etapa: id === 'todas' ? '' : id });
+    filtrosNaUrl(filtrosDaUrl(), { etapa: etapaValida(escolha().etapa)?.id === id ? '' : id });
     this.redesenhar();
   }
 
@@ -419,7 +435,46 @@ export class Estudio {
     await this.aposCriar(r);
   }
 
-  /** Criar rápido (2×2): sempre de um imóvel; Lançamento é o Pacote de lançamento. */
+  /**
+   * "Nova peça" (#299): o fluxo único. Um imóvel (obrigatório), o formato e o motivo; "Criar peça" chama
+   * `POST /estudio/pedido` com `{ imovel_id, formatos: [formato], objetivo }`. Sem imóvel anunciado, o
+   * convite para cadastrar um. Os textos saem da IA (ou do modelo do app, sem ela), com a marca.
+   */
+  async novaPeca() {
+    if (this.trabalhando) return;
+    let imoveis: Record<string, any>[];
+    try {
+      imoveis = await this.imoveisAnunciaveis();
+    } catch (e) {
+      if (e instanceof InstanciaEncerrada) throw e;
+      await this.esperar(urbiVerso.alertar({ titulo: 'Não foi possível carregar os imóveis', mensagem: mensagemDeErro(e), tipo: 'erro' }));
+      return;
+    }
+    if (!imoveis.length) {
+      const ok = await this.esperar(
+        urbiVerso.confirmar({ titulo: 'Cadastre um imóvel primeiro', mensagem: 'A peça é sempre de um imóvel ativo ou reservado. Cadastre o imóvel e volte aqui.', rotuloConfirmar: 'Novo imóvel' }),
+      );
+      if (ok) urbiVerso.navegarSub('/imoveis/novo');
+      return;
+    }
+    const escolhido = this.imovelDoPedido && imoveis.some((i) => Number(i.id) === this.imovelDoPedido) ? String(this.imovelDoPedido) : '';
+    const r = await formularioQueSalva<RespostaCriar>({
+      titulo: 'Nova peça',
+      mensagem: 'O Estúdio escreve os textos (com IA, quando liberada) e a descrição da arte para o Canva IA, com a sua marca. Você gera a arte lá, envia aqui, aprova e baixa.',
+      campos: [
+        { nome: 'imovel_id', tipo: 'selecao', rotulo: 'Imóvel', obrigatorio: true, pesquisavel: true, valor: escolhido, opcoes: imoveis.map(opcaoImovel) },
+        { nome: 'formato', tipo: 'selecao', rotulo: 'Formato', obrigatorio: true, valor: FORMATOS_NOVA_PECA[0].valor, opcoes: FORMATOS_NOVA_PECA },
+        { nome: 'objetivo', tipo: 'selecao', rotulo: 'Motivo', obrigatorio: true, valor: MOTIVOS_NOVA_PECA[0].valor, opcoes: MOTIVOS_NOVA_PECA },
+      ],
+      rotuloConfirmar: 'Criar peça',
+      gesto: this.comoGesto(),
+      aviso: null,
+      salvar: (v) => this.enviarCriacao('/estudio/pedido', corpoNovaPeca(v)),
+    });
+    if (r && this.vivo) await this.aposCriar(r);
+  }
+
+  /** Criar rápido (2×2): sempre de um imóvel; Lançamento é o Pacote de lançamento. Congelado (#299): só com `criarRapidoNaTela`. */
   private async criarRapido(id: string) {
     const atalho = CRIAR_RAPIDO.find((a) => a.id === id);
     if (!atalho || this.trabalhando) return;
@@ -625,7 +680,7 @@ export class Estudio {
         ? 'A descrição muda para a ferramenta escolhida. Marque as referências que entram (elas ficam em Ajustes › Conta e marca).'
         : 'A descrição muda para a ferramenta escolhida. Quer mandar referências (posts que você admira)? Envie em Ajustes › Conta e marca.',
       campos: [
-        { nome: 'ferramenta', tipo: 'selecao', rotulo: 'Ferramenta', valor: this.instrucoes[p.id]?.ferramenta ?? 'canva', opcoes: FERRAMENTAS.map((f) => ({ valor: f, rotulo: FERRAMENTA[f].rotulo })) },
+        { nome: 'ferramenta', tipo: 'selecao', rotulo: 'Ferramenta', valor: this.instrucoes[p.id]?.ferramenta ?? 'canva', opcoes: FERRAMENTAS_NA_TELA },
         ...refs.map((r, i): CampoFormulario => ({ nome: `r_${r.id}`, tipo: 'booleano', rotulo: `Referência ${i + 1}`, valor: true })),
       ],
       rotuloConfirmar: 'Preparar',
@@ -728,12 +783,14 @@ export class Estudio {
     if (r && this.vivo) await this.concluido(r, 'Peça agendada.');
   }
 
-  /** Publicar: agora, agendar ou baixar para publicar pelo Instagram (e marcar "Publiquei por fora"). */
+  /**
+   * Publicar (só com o Instagram conectado, #299): agora ou agendar. Baixar não entra aqui: é o botão ao
+   * lado, sempre à vista.
+   */
   private async publicarOpcoes(p: Peca) {
     const opcoes = [
       { valor: 'agora', rotulo: 'Publicar agora no Instagram' },
       { valor: 'agendar', rotulo: 'Agendar' },
-      { valor: 'baixar', rotulo: 'Baixar a arte e a legenda (publico eu)' },
     ];
     const v = await this.esperar(
       urbiVerso.formulario({
@@ -746,7 +803,6 @@ export class Estudio {
     if (!v) return;
     if (v.como === 'agora') await this.publicar(p);
     else if (v.como === 'agendar') await this.agendar(p);
-    else await this.baixar(p);
   }
 
   /** Abre cada imagem numa aba, para ver e salvar. */
@@ -754,11 +810,58 @@ export class Estudio {
     for (const a of (p.arquivos ?? []) as Record<string, any>[]) if (a.url) window.open(a.url, '_blank', 'noopener');
   }
 
-  /** Baixar para publicar: as imagens e a legenda copiada. */
+  /**
+   * Baixa um arquivo por `<a download>`. Com URL de outra origem o navegador ignora o `download` e abre
+   * a imagem numa aba (o `target`), de onde ela se salva: o comportamento de antes do #299.
+   */
+  private baixarArquivo(url: string, nome: string) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nome;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.click();
+  }
+
+  /** O `legenda.txt`, gerado no navegador. */
+  private baixarLegenda(texto: string) {
+    const url = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
+    this.baixarArquivo(url, 'legenda.txt');
+    setTimeout(() => URL.revokeObjectURL(url), 60e3);
+  }
+
+  /**
+   * Baixar (#299), sempre disponível: uma imagem por arquivo, com o nome `{codigo}-{formato}-{n}.{ext}`,
+   * e o `legenda.txt` (legenda, linha em branco, hashtags); a legenda vai também para a área de
+   * transferência. Sem ZIP. Se o navegador bloquear vários downloads, o cartão passa a mostrar os
+   * links um a um.
+   */
   private async baixar(p: Peca) {
-    this.verArte(p);
-    await this.copiarLegenda(p);
-    urbiVerso.notificar('Publicou pelo Instagram? Use "Publiquei por fora" no Mais.', 'info');
+    const { imagens, legenda } = arquivosParaBaixar(p);
+    for (const img of imagens) this.baixarArquivo(img.url, img.nome);
+    if (legenda) this.baixarLegenda(legenda);
+    this.baixadas = new Set(this.baixadas).add(p.id);
+    this.redesenhar();
+    if (legenda) {
+      try {
+        await this.esperar(navigator.clipboard.writeText(legenda));
+      } catch (e) {
+        if (e instanceof InstanciaEncerrada) throw e; // sem área de transferência: o arquivo basta
+      }
+    }
+    const n = imagens.length;
+    urbiVerso.notificar(`Baixamos ${n} ${n === 1 ? 'imagem' : 'imagens'}${legenda ? ' e a legenda' : ''}. Publicou pelo Instagram? Marque "Publiquei por fora" no Mais.`, 'sucesso');
+  }
+
+  /** Os links um a um, depois de "Baixar" (o navegador pode ter bloqueado vários downloads de uma vez). */
+  private linksBaixar(p: Peca) {
+    if (!this.baixadas.has(p.id)) return nothing;
+    const { imagens, legenda } = arquivosParaBaixar(p);
+    return html`<urbi-linha quebrar>
+      <urbi-prosa papel="dica">Faltou algum arquivo?</urbi-prosa>
+      ${imagens.map((img, i) => html`<urbi-botao variante="texto" icone="fa-solid fa-download" @click=${() => this.baixarArquivo(img.url, img.nome)}>Baixar imagem ${i + 1}</urbi-botao>`)}
+      ${legenda ? html`<urbi-botao variante="texto" icone="fa-solid fa-file-lines" @click=${() => this.baixarLegenda(legenda)}>Baixar legenda</urbi-botao>` : nothing}
+    </urbi-linha>`;
   }
 
   private async publicar(p: Peca) {
@@ -840,6 +943,8 @@ export class Estudio {
         return { rotulo: 'Aprovar', icone: 'fa-solid fa-check', aoEscolher: () => this.aprovar(p) };
       case 'publicar':
         return { rotulo: 'Publicar', icone: 'fa-brands fa-instagram', aoEscolher: () => this.publicarOpcoes(p) };
+      case 'baixar':
+        return { rotulo: 'Baixar', icone: 'fa-solid fa-download', aoEscolher: () => this.baixar(p) };
       case 'tentar_de_novo':
         return { rotulo: 'Tentar de novo', icone: 'fa-solid fa-rotate-right', aoEscolher: () => this.publicarOpcoes(p) };
       case 'cancelar_agendamento':
@@ -858,8 +963,9 @@ export class Estudio {
     const travada = TRAVADA.includes(p.estado);
     const mais: Acao[] = [];
     if ((p.arquivos ?? []).length) {
-      // Baixar em todo estado com arte (P08): as imagens e a legenda copiada, o pacote para publicar por fora.
-      mais.push({ rotulo: 'Baixar (arte e legenda)', icone: 'fa-solid fa-download', aoEscolher: () => this.baixar(p) });
+      // Baixar em todo estado com arte (#299): botão quando é a ação principal ou está ao lado de Publicar;
+      // senão, no Mais.
+      if (!this.baixarAVista(principal)) mais.push({ rotulo: 'Baixar (arte e legenda)', icone: 'fa-solid fa-download', aoEscolher: () => this.baixar(p) });
       mais.push({ rotulo: p.arquivos!.length > 1 ? 'Ver as artes' : 'Ver a arte', icone: 'fa-solid fa-image', aoEscolher: () => this.verArte(p) });
     }
     if (!travada) {
@@ -877,6 +983,47 @@ export class Estudio {
     if (principal !== 'copiar_legenda') mais.push({ rotulo: 'Copiar legenda', icone: 'fa-solid fa-copy', aoEscolher: () => this.copiarLegenda(p) });
     if (!travada) mais.push({ rotulo: 'Remover', icone: 'fa-solid fa-trash', perigo: true, aoEscolher: () => this.remover(p) });
     return mais;
+  }
+
+  /** "Baixar" é botão (e não item do Mais): como ação principal, ou ao lado de Publicar e Tentar de novo. */
+  private baixarAVista(principal: AcaoPrincipal) {
+    return principal === 'baixar' || principal === 'publicar' || principal === 'tentar_de_novo';
+  }
+
+  /**
+   * A ação principal, "Baixar" ao lado quando a principal é publicar (com o Instagram conectado, #299) e
+   * o "Mais". É o `acoesComMais` com o secundário à vista.
+   */
+  private acoesDaPeca(p: Peca, principal: Exclude<AcaoPrincipal, 'enviar_arte'>): TemplateResult {
+    const a = this.solta(this.acaoDe(principal, p));
+    const ao = principal === 'publicar' || principal === 'tentar_de_novo';
+    return html`<urbi-linha quebrar>
+      <urbi-botao icone=${a.icone ?? nothing} @click=${() => a.aoEscolher?.()}>${a.rotulo}</urbi-botao>
+      ${ao ? html`<urbi-botao variante="secundario" icone="fa-solid fa-download" @click=${() => this.solto(this.baixar(p))}>Baixar</urbi-botao>` : nothing}
+      ${this.soMais(this.soltas(this.maisDe(p, principal)))}
+    </urbi-linha>`;
+  }
+
+  /** A ferramenta da arte (#299): Canva IA ou outra; a descrição muda para a escolhida. */
+  private escolhaFerramenta(p: Peca) {
+    const atual = this.instrucoes[p.id]?.ferramenta ?? 'canva';
+    return html`<urbi-linha quebrar>
+      <urbi-prosa papel="secundario">Ferramenta da arte:</urbi-prosa>
+      ${FERRAMENTAS_NA_TELA.map(
+        (f) => html`<urbi-botao-alternar .ligado=${atual === f.valor} ?desabilitado=${atual === f.valor}
+          @urbi:botao-alternar-change=${() => this.solto(this.abrirInstrucao(p.id, f.valor))}>${f.rotulo}</urbi-botao-alternar>`,
+      )}
+    </urbi-linha>`;
+  }
+
+  /** A legenda como sairá no post (#299): a legenda e as hashtags, só leitura. */
+  private legendaDoPost(p: Peca) {
+    const texto = [p.legenda, p.hashtags].filter(Boolean).join('\n\n');
+    if (!texto) return nothing;
+    return html`<urbi-stack>
+      <urbi-prosa papel="secao">Legenda como sairá no post</urbi-prosa>
+      <urbi-prosa pre>${texto}</urbi-prosa>
+    </urbi-stack>`;
   }
 
   /** Só o "Mais" (o mesmo de `acoesComMais`), para a peça sem arte, cujo principal é a área de envio. */
@@ -954,8 +1101,9 @@ export class Estudio {
     const r = this.instrucoes[p.id];
     const ferramenta = FERRAMENTA[r?.ferramenta ?? 'canva'];
     const abrir = r ? r.abrir : FERRAMENTA.canva.abrir;
-    const principal = acaoPrincipal(p);
-    const passo = proximoPasso(p, ferramenta.rotulo);
+    const conectado = this.instagram().conectado;
+    const principal = acaoPrincipal(p, conectado);
+    const passo = proximoPasso(p, ferramenta.rotulo, conectado);
     const publicandoHa = p.estado === 'publicando' ? Date.now() - new Date(p.atualizado_em ?? p.criado_em).getTime() : 0;
     return html`<urbi-stack>
       <urbi-linha quebrar>
@@ -965,10 +1113,10 @@ export class Estudio {
       ${p.estado === 'agendada' ? html`<urbi-prosa papel="secundario">Agendada para ${dataHora(p.agendada_para)}</urbi-prosa>` : nothing}
       ${p.estado === 'publicada' ? html`<urbi-prosa papel="secundario">Publicada em ${dataHora(p.publicada_em)}${p.publicada_por === 'fora' ? ' (por fora)' : ''}</urbi-prosa>` : nothing}
       ${p.estado === 'publicando' && publicandoHa < QUINZE_MIN ? html`<urbi-prosa papel="dica">Publicando. Se passar de 15 minutos assim, use "Destravar".</urbi-prosa>` : nothing}
-      ${p.estado === 'erro' && p.erro ? html`<urbi-prosa papel="secundario">${p.erro}</urbi-prosa>` : nothing}
+      ${p.estado === 'erro' && p.erro && principal !== 'baixar' ? html`<urbi-prosa papel="secundario">${p.erro}</urbi-prosa>` : nothing}
       ${passo ? html`<urbi-prosa papel="dica">${passo}</urbi-prosa>` : nothing}
       ${this.previaArte(p)}
-      ${p.legenda ? html`<urbi-prosa papel="secundario" pre>${String(p.legenda).length > 280 ? `${String(p.legenda).slice(0, 280)}…` : p.legenda}</urbi-prosa>` : nothing}
+      ${this.legendaDoPost(p)}
       ${principal === 'enviar_arte'
         ? html`<urbi-linha quebrar>
             <urbi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar descrição</urbi-botao>
@@ -976,9 +1124,18 @@ export class Estudio {
             <urbi-botao variante="fantasma" icone=${aberta ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'} @click=${() => this.alternarInstrucao(p)}>${aberta ? 'Esconder descrição e fotos' : 'Ver descrição e fotos'}</urbi-botao>
             ${this.soMais(this.soltas(this.maisDe(p, principal)))}
           </urbi-linha>
+          ${this.escolhaFerramenta(p)}
           ${aberta ? this.instrucao(p) : nothing}
           ${this.seletorArte(p, true)}`
-        : html`${acoesComMais(this.solta(this.acaoDe(principal, p)), this.soltas(this.maisDe(p, principal)))}
+        : html`${travada
+            ? nothing
+            : html`<urbi-linha quebrar>
+                  <urbi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar descrição</urbi-botao>
+                  ${abrir ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</urbi-botao>` : nothing}
+                </urbi-linha>
+                ${this.escolhaFerramenta(p)}`}
+          ${this.acoesDaPeca(p, principal)}
+          ${this.linksBaixar(p)}
           ${aberta && !travada ? this.instrucao(p) : nothing}
           ${this.trocando === p.id && !travada
             ? html`<urbi-linha quebrar>
@@ -1017,7 +1174,7 @@ export class Estudio {
       audio
       chave-audio="portal_corretor:estudio-pedido"
       ?upload-em-andamento=${!!this.trabalhando}
-      placeholder="Escreva ou fale o pedido. Ex.: post de lançamento da casa do Lago Sul e um story, tom sofisticado."
+      placeholder="Ou escreva/fale o pedido. Ex.: post do apartamento do Sudoeste, tom sofisticado."
       .aoEnviar=${(d: { texto: string }) => this.novoPedido(d.texto)}
     ></urbi-redator>`;
   }
@@ -1031,27 +1188,47 @@ export class Estudio {
     return { conectado: false, texto: 'Instagram não conectado' };
   }
 
+  /**
+   * A frase da conexão (#299), discreta, na coluna esquerda: sem bloqueio nem erro. Conectado, nada. Sem
+   * o app aprovado na Meta (`disponivel` falso), o porquê de não dar para conectar ainda.
+   */
+  private fraseConexao() {
+    if (this.instagram().conectado) return nothing;
+    if (this.conexao && !this.conexao.disponivel) {
+      return html`<urbi-prosa papel="dica">Conectar depende da aprovação do app na Meta, que esta instância ainda não tem. Enquanto isso, use "Baixar" na peça e publique pelo Instagram; depois marque "Publiquei por fora".</urbi-prosa>`;
+    }
+    const desconectou = !!this.conexao?.instagram;
+    return html`<urbi-linha quebrar>
+      <urbi-prosa papel="dica">${desconectou ? 'Seu Instagram desconectou. Para publicar direto daqui, reconecte em' : 'Para publicar direto daqui, conecte o Instagram em'}</urbi-prosa>
+      <urbi-botao variante="texto" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</urbi-botao>
+    </urbi-linha>`;
+  }
+
   private esquerda(pedidos: Pedido<Peca>[], aberto: number | null) {
     const etapa = etapaValida(escolha().etapa);
-    const visiveis = pedidosNaEtapa(pedidos, etapa.id);
+    const visiveis = pedidosNaEtapa(pedidos, etapa?.id);
     const ig = this.instagram();
     return html`<urbi-stack>
       <urbi-stack>
         ${cabecalhoColuna('Estúdio')}
         <urbi-linha>${ig.conectado ? html`<urbi-icone icone="instagram" familia="brands"></urbi-icone>` : nothing}<urbi-prosa papel=${ig.conectado ? 'dica' : 'secundario'}>${ig.texto}</urbi-prosa></urbi-linha>
       </urbi-stack>
-      <urbi-prosa papel="secao">Criar rápido</urbi-prosa>
-      <urbi-grid min="140px">
-        ${CRIAR_RAPIDO.map(
-          (a) => html`<urbi-card clicavel expandir titulo=${a.rotulo} icone=${a.icone} aria-disabled=${this.trabalhando ? 'true' : 'false'}
-            @urbi:card-click=${() => !this.trabalhando && this.solto(this.criarRapido(a.id))}>
-            <urbi-prosa papel="dica">${a.resumo}</urbi-prosa>
-          </urbi-card>`,
-        )}
-      </urbi-grid>
+      <urbi-linha><urbi-botao icone="fa-solid fa-plus" ?desabilitado=${!!this.trabalhando} @click=${() => this.solto(this.novaPeca())}>Nova peça</urbi-botao></urbi-linha>
+      ${this.fraseConexao()}
+      ${Estudio.criarRapidoNaTela
+        ? html`<urbi-prosa papel="secao">Criar rápido</urbi-prosa>
+            <urbi-grid min="140px">
+              ${CRIAR_RAPIDO.map(
+                (a) => html`<urbi-card clicavel expandir titulo=${a.rotulo} icone=${a.icone} aria-disabled=${this.trabalhando ? 'true' : 'false'}
+                  @urbi:card-click=${() => !this.trabalhando && this.solto(this.criarRapido(a.id))}>
+                  <urbi-prosa papel="dica">${a.resumo}</urbi-prosa>
+                </urbi-card>`,
+              )}
+            </urbi-grid>`
+        : nothing}
       ${this.trabalhando ? html`<urbi-prosa papel="secundario">${this.trabalhando}</urbi-prosa>` : nothing}
       <urbi-prosa papel="secao">Seus pedidos</urbi-prosa>
-      <urbi-chips-atalho .opcoes=${ETAPAS.map((e) => ({ id: e.id, rotulo: `${e.rotulo} · ${this.pecas.filter(e.casa).length}` }))} ativo=${etapa.id}
+      <urbi-chips-atalho .opcoes=${etapasVisiveis(this.pecas, etapa?.id).map((e) => ({ id: e.id, rotulo: e.rotulo }))} ativo=${etapa?.id ?? ''}
         @urbi:chip-atalho:click=${(e: CustomEvent) => this.mudarEtapa(e.detail.id)}></urbi-chips-atalho>
       ${visiveis.length
         ? html`<urbi-lista separador clicavel .itens=${visiveis} .itemAtivo=${(x: Pedido) => x.id === aberto}
@@ -1064,8 +1241,8 @@ export class Estudio {
             </urbi-stack>`}
             @urbi:lista-click=${(e: CustomEvent) => this.abrirPedido((e.detail.item as Pedido).id)}></urbi-lista>`
         : pedidos.length
-          ? html`<urbi-prosa papel="dica">Nenhum pedido nesta etapa. Escolha outra acima.</urbi-prosa>`
-          : html`<urbi-prosa papel="dica">Nenhum pedido ainda. Use o Criar rápido ou escreva o pedido no centro.</urbi-prosa>`}
+          ? html`<urbi-prosa papel="dica">Nenhum pedido nesta etapa. Escolha outra acima, ou toque de novo nesta para ver todos.</urbi-prosa>`
+          : html`<urbi-prosa papel="dica">Nenhum pedido ainda. Use "Nova peça" ou escreva o pedido no centro.</urbi-prosa>`}
     </urbi-stack>`;
   }
 
@@ -1076,8 +1253,8 @@ export class Estudio {
    */
   private centro(pedidos: Pedido<Peca>[]): { solto: boolean; conteudo: unknown } {
     const { pedido, peca, naoEncontrado } = pedidoEscolhido(pedidos, escolha());
-    const ig = this.conexao?.instagram;
-    const temFaixa = !!this.falha || this.ia === false || !ig || !!ig.ultimo_erro;
+    // O Instagram desconectado não é faixa (#299): é a frase discreta da coluna esquerda.
+    const temFaixa = !!this.falha || this.ia === false;
     const faixas = html`${this.falha
         ? estadoTela('erro', {
             mensagem: 'Não foi possível atualizar o Estúdio agora. O que está na tela pode estar desatualizado.',
@@ -1086,14 +1263,6 @@ export class Estudio {
         : nothing}
       ${this.ia === false
         ? estadoTela('ia_indisponivel', { mensagem: `${DICA_IA_INDISPONIVEL}: os textos saem do modelo do app. A descrição da arte e o resto do Estúdio funcionam.` })
-        : nothing}
-      ${!ig || ig.ultimo_erro
-        ? estadoTela('desconectada', {
-            integracao: 'Instagram',
-            // Quem nunca conectou vê "Conectar", não "Reconectar" (#182, item 5).
-            nuncaConectou: !ig && !this.conexao?.ja_conectou,
-            mensagem: ig ? 'Seu Instagram desconectou: publicar e agendar pelo app voltam depois de reconectar. Baixar e publicar você continua valendo.' : 'Instagram não conectado: para publicar e agendar pelo app, conecte. Baixar e publicar você funciona sem ele.',
-          })
         : nothing}`;
     if (pedido) {
       // As faixas aparecem com o pedido aberto (a falha de recarga precisa ser vista); sem faixa, nem o
@@ -1105,8 +1274,8 @@ export class Estudio {
     }
     let corpo: unknown;
     if (naoEncontrado) corpo = estadoTela('sem_permissao');
-    else if (pedidos.length) corpo = estadoTela('vazio', { icone: 'fa-solid fa-wand-magic-sparkles', mensagem: 'Escolha um pedido na lista', submensagem: 'Ou escreva um novo abaixo: o app escreve os textos e a descrição da arte para o Canva IA.' });
-    else corpo = estadoTela('vazio', { icone: 'fa-solid fa-images', mensagem: 'Nenhum pedido ainda', submensagem: 'Escreva ou fale o pedido abaixo: o app escreve a descrição para você levar ao Canva.' });
+    else if (pedidos.length) corpo = estadoTela('vazio', { icone: 'fa-solid fa-wand-magic-sparkles', mensagem: 'Escolha um pedido na lista', submensagem: 'Ou use "Nova peça": o app escreve os textos e a descrição da arte para o Canva IA.' });
+    else corpo = estadoTela('vazio', { icone: 'fa-solid fa-images', mensagem: 'Nenhuma peça ainda', submensagem: 'Escreva ou fale o pedido abaixo: o app escreve a descrição para você levar ao Canva.', exemplo: ['Legenda e arte do apartamento da Rua das Flores'], acoes: [{ rotulo: 'Criar peça', icone: 'fa-solid fa-wand-magic-sparkles', aoEscolher: () => this.solto(this.novaPeca()) }] });
     return { solto: false, conteudo: html`${faixas}${corpo}${this.compositor()}` };
   }
 
@@ -1134,7 +1303,6 @@ export class Estudio {
           ${publicadas.length ? publicadas.map((p) => linhaSemana(p, p.publicada_em)) : html`<urbi-prosa papel="dica">Nada publicado nos últimos 7 dias.</urbi-prosa>`}
         </urbi-stack>
       </urbi-card>
-      ${this.cartaoInstagram()}
       <urbi-card titulo="Biblioteca" icone="fa-solid fa-folder-open">
         <urbi-stack>
           ${arquivos.length
@@ -1149,29 +1317,6 @@ export class Estudio {
       ${this.cartaoCreditos()}
       ${m && !m.creci ? avisoCreci() : nothing}
     </urbi-stack>`;
-  }
-
-  /**
-   * A conta do Instagram (P08, direita). Conectada: o usuário e o atalho para Conexões. Sem conexão, o
-   * cartão fica visível com o botão desligado e o porquê: conectar depende do app aprovado na Meta
-   * (#30), que a instância ainda não tem; baixar e publicar por fora funciona sem ele.
-   */
-  private cartaoInstagram() {
-    const ig = this.conexao?.instagram;
-    const disponivel = !!this.conexao?.disponivel;
-    return html`<urbi-card titulo="Instagram" icone="fa-brands fa-instagram">
-      <urbi-stack>
-        ${ig
-          ? html`<urbi-prosa>${ig.ultimo_erro ? `@${ig.usuario}: reconecte o Instagram` : `@${ig.usuario} conectado`}</urbi-prosa>`
-          : html`<urbi-prosa papel="secundario">Nenhuma conta conectada.</urbi-prosa>`}
-        ${!ig || ig.ultimo_erro
-          ? html`<urbi-linha><urbi-botao variante="secundario" icone="fa-brands fa-instagram" ?desabilitado=${!disponivel} href=${disponivel ? urbiVerso.href('/ajustes/conexoes') : nothing}>${ig ? 'Reconectar' : 'Conectar o Instagram'}</urbi-botao></urbi-linha>
-              ${disponivel
-                ? nothing
-                : html`<urbi-prosa papel="dica">Conectar depende da aprovação do app na Meta, que esta instância ainda não tem. Enquanto isso, use "Baixar" na peça e publique pelo Instagram; depois marque "Publiquei por fora".</urbi-prosa>`}`
-          : html`<urbi-linha><urbi-botao variante="fantasma" icone="fa-solid fa-plug" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</urbi-botao></urbi-linha>`}
-      </urbi-stack>
-    </urbi-card>`;
   }
 
   /**
