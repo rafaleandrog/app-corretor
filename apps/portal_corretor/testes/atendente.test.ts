@@ -547,9 +547,11 @@ test('rotas: ajustes, testar (sem gravar e sem contar), histórico das conversas
   let ev = 1000;
   const fala = (conversa: string, pergunta: string, quando: string, sem = false) =>
     reagir.atendente_respondeu({ id: ++ev, payload: { conversa, pergunta, resposta: 'r', sem_resposta: sem, imoveis_citados: [], tokens_entrada: 100, tokens_saida: 10 }, conta_id: 100, criado_em: quando }, ctx);
-  await fala('c-primeira-conv', 'Tem casa?', new Date(Date.now() - 3600e3).toISOString());
-  await fala('c-primeira-conv', 'E o preço?', new Date(Date.now() - 3000e3).toISOString(), true);
-  await fala('c-segunda-conv', 'Aceita pet?', new Date(Date.now() - 60e3).toISOString());
+  // Segundos atrás, não horas: com "uma hora atrás" o teste quebrava logo depois da meia-noite de Brasília
+  // (a fala caía no dia anterior e saía de `usados_hoje`). A ordem das três falas é a mesma.
+  await fala('c-primeira-conv', 'Tem casa?', new Date(Date.now() - 3000).toISOString());
+  await fala('c-primeira-conv', 'E o preço?', new Date(Date.now() - 2000).toISOString(), true);
+  await fala('c-segunda-conv', 'Aceita pet?', new Date(Date.now() - 1000).toISOString());
   for (const m of banco.linhas('atendente_mensagens').filter((x: any) => x.conversa === 'c-primeira-conv')) m.contato_id = contato.id;
   await comServidor(rotas, { ...A, extras: { ia } }, banco, shell, async (chamar) => {
     const h = (await chamar('GET', '/agentes/atendente_site/historico')).corpo;
