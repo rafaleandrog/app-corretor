@@ -369,3 +369,33 @@ test('menu lateral (D-140): as seções do app à esquerda, a do endereço acesa
     await navegador.close();
   }
 });
+
+test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha abre a ficha nas colunas', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    await pagina.goto(`${ORIGEM}/portal_corretor/imoveis`);
+    await esperar(pagina);
+    const tabela = () => pagina.evaluate(() => {
+      const tab = (window as any).achar('urbi-tabela');
+      return tab && { colunas: tab.colunas.map((c: any) => c.label), linhas: tab.linhas.map((l: any) => l.titulo), moldura: !!(window as any).achar('urbi-3-colunas') };
+    });
+    assert.deepEqual(await tabela(), {
+      colunas: ['Foto', 'Imóvel', 'Código', 'Bairro ou cidade', 'Preço', 'Situação', 'Na página', 'Qualidade'],
+      linhas: ['Casa CONTA 100'],
+      moldura: false,
+    });
+    assert.deepEqual(erros, []);
+    await pagina.evaluate(() => {
+      const tab = (window as any).achar('urbi-tabela');
+      tab.dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: tab.linhas[0], indice: 0 }, bubbles: true, composed: true }));
+    });
+    await esperar(pagina);
+    assert.equal(new URL(pagina.url()).searchParams.get('item'), '101');
+    // A ficha aberta lê rotas que este teste não simula por inteiro: aqui só importa que as colunas voltaram.
+    assert.equal(await pagina.evaluate(() => !!(window as any).achar('urbi-3-colunas')), true, 'com o imóvel aberto, as colunas voltam');
+  } finally {
+    await navegador.close();
+  }
+});

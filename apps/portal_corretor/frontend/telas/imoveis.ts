@@ -116,6 +116,15 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
       atualizar,
     );
   }
+  // Sem imóvel aberto, a Carteira é uma tabela na largura toda (D-140, como Clientes): miniatura, imóvel,
+  // código, onde fica, preço, situação, se está na página e a qualidade; clicar na linha abre a ficha nas colunas.
+  if (!item) {
+    return html`<urbi-hospedeiro expandir><urbi-stack>
+      <pc-lista-imoveis tabela .aba=${aba} .selecionado=${null} .aoEscolher=${aoEscolher} .comEmpreendimentos=${recursosOuDesligado().empreendimentos}
+        .aoTrocarAba=${(id: string) => trocarAba(id, param, atualizar)}></pc-lista-imoveis>
+      <pc-imoveis-centro-vazio so-sem-imoveis .aoNovo=${() => urbiVerso.navegarSub('/imoveis/novo')}></pc-imoveis-centro-vazio>
+    </urbi-stack></urbi-hospedeiro>`;
+  }
   return moldura(
     {
       menu: '/imoveis',
@@ -139,6 +148,8 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
 @customElement('pc-imoveis-centro-vazio')
 export class PcImoveisCentroVazio extends LitElement {
   @property({ attribute: false }) aoNovo: () => void = () => {};
+  /** Embaixo da tabela (D-140): só aparece em conta sem nenhum imóvel. */
+  @property({ type: Boolean, attribute: 'so-sem-imoveis' }) soSemImoveis = false;
   @state() private total: number | null = null;
   private readonly vida = gesto();
   /** Sem shadow DOM: o vazio fica no DOM da moldura, como o de antes (o centro é a mesma área). */
@@ -159,6 +170,7 @@ export class PcImoveisCentroVazio extends LitElement {
     }
   }
   render() {
+    if (this.soSemImoveis && this.total !== 0) return nothing;
     if (this.total === null) return estadoTela('carregando');
     if (this.total > 0) {
       return estadoTela('vazio', { icone: 'fa-solid fa-house', mensagem: 'Escolha um imóvel na lista', submensagem: 'A ficha abre aqui: fotos, dados, descrição e autorização.' });
@@ -183,6 +195,8 @@ interface Imovel extends ImovelCartao {
 @customElement('pc-lista-imoveis')
 export class PcListaImoveis extends LitElement {
   @property({ attribute: false }) aba = 'carteira';
+  /** Tabela na largura toda (Carteira sem imóvel aberto, D-140); sem ela, a lista estreita da coluna esquerda. */
+  @property({ type: Boolean }) tabela = false;
   @property({ attribute: false }) selecionado: number | null = null;
   @property({ attribute: false }) aoEscolher: (id: number) => void = () => {};
   @property({ attribute: false }) aoTrocarAba: (id: string) => void = () => {};
@@ -311,6 +325,27 @@ export class PcListaImoveis extends LitElement {
     </urbi-linha>`;
   }
 
+  /** Colunas da tabela (D-140): o que a linha da lista estreita mostra, uma informação por coluna. */
+  private colunas() {
+    return [
+      { id: 'capa', label: 'Foto', render: (i: Imovel) => html`<urbi-avatar nome=${i.codigo} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="40"></urbi-avatar>` },
+      { id: 'titulo', label: 'Imóvel', valor: (i: Imovel) => i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo },
+      { id: 'codigo', label: 'Código', valor: (i: Imovel) => i.codigo },
+      { id: 'local', label: 'Bairro ou cidade', valor: (i: Imovel) => i.bairro || i.cidade || '—' },
+      { id: 'preco', label: 'Preço', valor: (i: Imovel) => (i.preco_c ? reaisCurto(i.preco_c) : 'Sob consulta') },
+      {
+        id: 'situacao',
+        label: 'Situação',
+        render: (i: Imovel) => {
+          const s = SITUACAO_IMOVEL[i.situacao] ?? { rotulo: i.situacao, cor: 'padrao' };
+          return html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>`;
+        },
+      },
+      { id: 'pagina', label: 'Na página', valor: (i: Imovel) => ((i as Linha).publicado_pagina ? 'Público' : 'Privado') },
+      { id: 'qualidade', label: 'Qualidade', render: (i: Imovel) => (i.qualidade ? html`<urbi-badge cor=${corQualidade(i.qualidade.nota)} title="Qualidade do anúncio">${i.qualidade.nota}</urbi-badge>` : "—") },
+    ];
+  }
+
   private carteira() {
     if (this.falha && !this.imoveis.length) return estadoDaFalha(this.falha, () => this.carregar());
     if (this.carregando && !this.imoveis.length) return estadoTela('carregando');
@@ -319,9 +354,13 @@ export class PcListaImoveis extends LitElement {
         ? estadoTela('vazio', { icone: 'fa-solid fa-magnifying-glass', mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação.' })
         : html`<urbi-prosa papel="dica">Nenhum imóvel ainda.</urbi-prosa>`;
     }
-    return html`<urbi-lista separador clicavel .itens=${this.imoveis} .itemAtivo=${(i: Imovel) => i.id === this.selecionado}
+    const lista = this.tabela
+      ? html`<urbi-tabela clicavel responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.imoveis}
+          @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Imovel).id)}></urbi-tabela>`
+      : html`<urbi-lista separador clicavel .itens=${this.imoveis} .itemAtivo=${(i: Imovel) => i.id === this.selecionado}
         .render_item=${(i: Imovel) => this.item(i)}
-        @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Imovel).id)}></urbi-lista>
+        @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Imovel).id)}></urbi-lista>`;
+    return html`${lista}
       ${this.total > this.imoveis.length
         ? html`<urbi-prosa papel="dica">Mostrando ${this.imoveis.length} de ${this.total}. Refine a busca para achar os demais.</urbi-prosa>`
         : nothing}`;

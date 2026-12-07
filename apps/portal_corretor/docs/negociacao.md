@@ -51,8 +51,9 @@ no centro.
 Negociador conduz), Cliente, Proprietário e Encerradas. Cada linha mostra o cliente, o imóvel, a
 última oferta do comprador contra o preço pedido ("R$ 1,32 mi × R$ 1,45 mi · −9%"), o estado, quem
 conduz e o tempo desde a última rodada ("há 2 dias"). **Nova proposta**, no alto, abre o registro de
-proposta (ver abaixo). Sem uma negociação no endereço, a tela abre na primeira da lista (no celular,
-a lista vem primeiro). Depois de qualquer ação (oferta, envio, decisão, assumir, devolver, mandato,
+proposta (ver abaixo). Sem uma negociação no endereço, a lista é uma **tabela** na largura toda
+(Cliente, Imóvel, Estado, Última oferta, Pedido, Diferença, Quem negocia, Última rodada; nada do
+mandato) e nenhuma negociação abre sozinha; clicar numa linha abre a negociação nas três colunas. Depois de qualquer ação (oferta, envio, decisão, assumir, devolver, mandato,
 encerrar), a lista relê e mostra o que mudou.
 
 **Centro: a negociação.**

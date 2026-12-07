@@ -178,6 +178,13 @@ function molduraNegociacoes(atualizar: () => void, topo: (nova: () => void) => u
     itemNaUrl(n);
     atualizar();
   };
+  // Sem negociação aberta, a lista é uma tabela na largura toda (D-140); clicar abre a negociação nas colunas.
+  if (!item) {
+    return html`<urbi-hospedeiro expandir><urbi-stack>
+      ${topo(() => void novaProposta().then((n) => n && escolherNegociacao(n)))}
+      <pc-negociacoes-lista atalhos tabela .selecionado=${null} .aoEscolher=${escolherNegociacao}></pc-negociacoes-lista>
+    </urbi-stack></urbi-hospedeiro>`;
+  }
   const esquerda = html`<urbi-stack>
     ${topo(() => void novaProposta().then((n) => n && escolherNegociacao(n)))}
     <pc-negociacoes-lista atalhos .selecionado=${item} .aoEscolher=${escolherNegociacao}></pc-negociacoes-lista>
