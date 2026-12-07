@@ -54,10 +54,7 @@ test('modelos de importação pré-preenchem o mapeamento; sem modelo, nada muda
 test('etapas do funil nascem com o padrão e a configuração é validada', async () => {
   const banco = new BancoFalso(UNICOS);
   await comServidor(rotas, A, banco, {}, async (chamar) => {
-    // Issue #32: a leitura não grava. Conta nova: lista vazia com `preparar`, e a escrita é o POST.
-    const antes = await chamar('GET', '/funil/etapas?pipeline=compra');
-    assert.deepEqual([antes.corpo.etapas.length, antes.corpo.preparar], [0, true]);
-    assert.equal(banco.linhas('etapas_funil').length, 0, 'GET não semeia');
+    // Issue #32: o quadro e as abordagens não gravam. Conta nova: `preparar`, e a escrita é o POST.
     assert.equal((await chamar('GET', '/funil/quadro')).corpo.preparar, true);
     assert.equal((await chamar('GET', '/funil/playbook')).corpo.preparar, true);
     assert.equal(banco.linhas('etapas_funil').length + banco.linhas('playbook_funil').length, 0, 'nenhum GET semeia');

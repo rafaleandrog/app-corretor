@@ -101,9 +101,9 @@ async function origem(dados: HelperDados, canal: unknown, campanha: unknown): Pr
 }
 
 /**
- * Etapas da conta, só leitura (issue #32: nenhum GET grava). Conta ainda sem etapas devolve lista
- * vazia; quem precisa delas para gravar chama `garantirEtapas` antes, e as telas de leitura pedem
- * `POST /funil/preparar` quando a resposta traz `preparar: true`.
+ * Etapas da conta, só leitura. Conta ainda sem etapas devolve lista vazia; quem precisa delas para gravar
+ * chama `prepararFunil` antes. `GET /funil/etapas` prepara a conta na primeira leitura (#340); as demais
+ * leituras não gravam, e a tela pede `POST /funil/preparar` quando a resposta traz `preparar: true`.
  */
 export async function etapasDaConta(dados: HelperDados, pipeline?: Pipeline) {
   const linhas = await dados.varrerTudo('etapas_funil', { ordenar: 'ordem', ordem: 'asc', maximo: 5000 });
@@ -899,10 +899,25 @@ crmRotas.get(
   assincrono(async (req, res) => {
     const pipeline = (PIPELINES as readonly string[]).includes(req.query.pipeline as string) ? (req.query.pipeline as Pipeline) : undefined;
     const dados = req.dados!;
+    const faltaPreparar = async () => {
+      const [algumaEtapa, algumaAbordagem] = await Promise.all([dados.listar('etapas_funil', { por_pagina: 1 }), dados.listar('playbook_funil', { por_pagina: 1 })]);
+      return !algumaEtapa.dados.length || !algumaAbordagem.dados.length;
+    };
+    let preparar = await faltaPreparar();
+    // Conta ainda sem etapas ou sem abordagens (#340, decisão do dono 07/12): prepara já na primeira leitura,
+    // para um agente ou integração que só lê não ver o funil vazio. A preparação é idempotente. Sem conta de
+    // escrita ou com token só de leitura, segue como antes: `preparar: true` e a tela pede `POST /funil/preparar`.
+    const contaFunil = req.contexto?.contaEscrita;
+    if (preparar && contaFunil && !(req.contexto as { tokenSomenteLeitura?: boolean } | undefined)?.tokenSomenteLeitura) {
+      try {
+        await prepararFunil(dados, { conta_id: contaFunil });
+        preparar = await faltaPreparar();
+      } catch {
+        // Falhou: a leitura não cai; a tela ainda pode preparar pelo POST.
+      }
+    }
     const etapas = await etapasDaConta(dados, pipeline);
-    // Conta ainda sem etapas ou sem abordagens: a tela pede `POST /funil/preparar` (issue #32).
-    const [algumaEtapa, algumaAbordagem] = await Promise.all([dados.listar('etapas_funil', { por_pagina: 1 }), dados.listar('playbook_funil', { por_pagina: 1 })]);
-    res.json({ etapas, preparar: !algumaEtapa.dados.length || !algumaAbordagem.dados.length });
+    res.json({ etapas, preparar });
   }),
 );
 

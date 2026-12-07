@@ -204,8 +204,10 @@ grava depois de publicar (o resultado da rotina conta os `avisos` e lista as pub
 **Quando as etapas e abordagens padrão entram na conta.** Ao iniciar, o app prepara toda conta ativa
 que ainda não tem etapas nem abordagens. A conta criada depois disso é preparada na primeira vez que
 uma tela do funil (Funil, Ajustes › Funil e abordagens, a ficha do cliente) abre, por um pedido de
-gravação próprio (`POST /funil/preparar`), ou no primeiro negócio criado. Nenhuma leitura grava nada:
-quem atende várias contas abre as telas sem escolher conta antes.
+gravação próprio (`POST /funil/preparar`), na primeira leitura das etapas (`GET /funil/etapas`, para
+um assistente ou integração que só lê não ver o funil vazio), ou no primeiro negócio criado. Sem conta
+escolhida (quem atende várias contas) ou com acesso só de leitura, a leitura das etapas não grava e a
+tela prepara pelo pedido próprio; as outras leituras nunca gravam.
 
 ## Hoje (antes, Início)
 

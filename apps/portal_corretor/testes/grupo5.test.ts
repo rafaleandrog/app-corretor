@@ -99,11 +99,21 @@ test('#183: nenhum comentário HTML de template carrega "#nnn" (o empacotador o 
   }
 });
 
-test('#32: nenhum GET do funil grava; a conta é preparada no início do app ou pelo POST', async () => {
+test('#32: os GETs do funil não gravam, salvo o de etapas (#340); a conta é preparada no início do app ou pelo POST', async () => {
   const banco = new BancoFalso(UNICOS);
   await comServidor(rotas, A, banco, {}, async (chamar) => {
-    for (const rota of ['/funil/etapas', '/funil/quadro', '/funil/playbook', '/inicio']) assert.equal((await chamar('GET', rota)).status, 200, rota);
+    for (const rota of ['/funil/quadro', '/funil/playbook', '/inicio']) assert.equal((await chamar('GET', rota)).status, 200, rota);
     assert.equal(banco.linhas('etapas_funil').length + banco.linhas('playbook_funil').length, 0);
+  });
+  // #340 (decisão do dono 07/12): conta nova criada depois do início do app. A primeira leitura das etapas
+  // prepara o funil, para um agente que só lê não o ver vazio; uma segunda leitura não semeia de novo.
+  const novo = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, novo, {}, async (chamar) => {
+    const r = await chamar('GET', '/funil/etapas');
+    assert.deepEqual([r.status, r.corpo.preparar, r.corpo.etapas.length], [200, false, 13]);
+    assert.ok(novo.linhas('playbook_funil').length > 0, 'abordagens padrão');
+    assert.equal((await chamar('GET', '/funil/etapas')).corpo.etapas.length, 13, 'idempotente');
+    assert.equal(novo.linhas('etapas_funil').length, 13);
   });
   // `aoIniciar`: cada conta ativa ganha o padrão, uma vez.
   const ctx = banco.ctxSistema([{ id: 100, nome: 'Marina' }, { id: 200, nome: 'Pedro' }]);

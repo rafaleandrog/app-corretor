@@ -360,7 +360,11 @@ function criterioDoDono(banco: BancoFalso, mandatos: MandatoMotor[] = [MOTOR]) {
   // Fora da tabela do mandato, nenhum texto gravado revela o recuo, o alvo ou a BATNA.
   for (const [tabela, linhas] of banco.tabelas) {
     if (tabela === 'mandatos_negociacao') continue;
-    semVazamento(tabela, linhas, banco, mandatos);
+    // A fonte retida vira as palavras do próprio comprador (#340, decisão do dono 07/12): o valor que ele
+    // mesmo citou não é vazamento do vendedor. Só esse campo, e só com o prefixo que o app põe.
+    const doComprador = (v: unknown) => typeof v === 'string' && v.startsWith('Mensagem do cliente: "');
+    const conferidas = tabela === 'negociacoes' ? linhas.map((l: Record<string, unknown>) => (doComprador(l.fonte_estimativa) ? { ...l, fonte_estimativa: null } : l)) : linhas;
+    semVazamento(tabela, conferidas, banco, mandatos);
     const json = JSON.stringify(linhas);
     for (const m of mandatos) for (const marca of [String(m.recuo_c), String(m.alvo_c), 'vizinho do terceiro']) assert.ok(!json.includes(marca), `${tabela} guardou ${marca}`);
   }
@@ -1090,7 +1094,8 @@ test('sigilo do que se guarda: o recuo na contrapartida, na fonte da estimativa 
     respostas.push(r2);
     assert.equal(r2.enviada?.valor_c, 146_000_000, 'só a fonte vazou: a contraproposta limpa sai');
     assert.deepEqual(banco.linhas('negociador_execucoes').find((e) => e.id === r2.execucao_id)!.validacoes.retidos, ['fonte_estimativa']);
-    assert.match(banco.linhas('negociacoes').find((n) => n.id === nid)!.fonte_estimativa, /^\[mensagem retida/);
+    // A fonte retida não fica como marcador (#340, decisão do dono): no lugar, as palavras do próprio comprador.
+    assert.equal(banco.linhas('negociacoes').find((n) => n.id === nid)!.fonte_estimativa, 'Mensagem do cliente: "Faço 1,4."');
     respostas.push((await chamar('GET', `/negociacoes/${nid}`)).corpo);
     // O simulador também retém o que vaza.
     const t = (await chamar('POST', '/negociador/teste', { mandato: MANDATO, mensagem_cliente: 'Faço 1,4.', propostas: [{ direcao: 'comprador', valor_c: 140_000_000 }] })).corpo;

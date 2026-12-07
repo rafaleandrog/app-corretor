@@ -101,6 +101,7 @@ const TELAS = [
   ['P14-Importar', 'desk', '/portal_corretor/clientes/importar'],
   ['P15-Negociacoes', 'desk', '/portal_corretor/clientes?visao=negociacoes'],
   ['P17-Negociador', 'desk', '/portal_corretor/ajustes/negociador'],
+  ['P21b-Ajustes-Funil', 'desk', '/portal_corretor/ajustes/funil'],
   ['M1-Hoje', 'cel', '/portal_corretor/'],
   ['M3-Novo-imovel', 'cel', '/portal_corretor/imoveis/novo'],
   ['M4-Portal', 'cel', a.portal],
