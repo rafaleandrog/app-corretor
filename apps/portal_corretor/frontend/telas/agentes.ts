@@ -1,8 +1,10 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { DICA_CUSTO, MODELOS_AGENTE, ROTULO_ESTADO, ROTULO_VALOR, VALORES_PERMISSAO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
 import './agentes-conectar.js';
+import './atendente-ajustes.js';
 import { abaDaUrl, abaNaUrl, chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
 import { irParaComQuery } from '../criar.js';
 
@@ -33,6 +35,9 @@ interface ItemHistorico {
   negociacao_id: number;
   cliente_nome: string;
   rotulo: string;
+  /** Atendente do site: a conversa e, quando o visitante virou cliente, o contato (#330). */
+  conversa?: string;
+  contato?: { id: number; nome: string } | null;
 }
 
 /** Frase do conflito de versão (409 `VERSAO_CONFLITO`): a tela recarrega. */
@@ -88,6 +93,8 @@ export class PcAjustesAgentes extends LitElement {
   @state() private historicoPagina = 1;
   @state() private historicoAberto = false;
   @state() private historicoFalha = false;
+  /** A conversa do Atendente aberta no detalhe (#330). */
+  @state() private conversaAberta: ItemHistorico | null = null;
   /** A conta em que a seção nasceu: trocada no meio, a resposta de A não vai para a tela de B. */
   private readonly vida = gesto();
 
@@ -146,6 +153,7 @@ export class PcAjustesAgentes extends LitElement {
     this.limite = this.agente()?.limite?.dia ?? null;
     this.historico = null;
     this.historicoAberto = false;
+    this.conversaAberta = null;
     void this.carregarHistorico(1);
   }
 
@@ -271,10 +279,21 @@ export class PcAjustesAgentes extends LitElement {
           : !itens.length
             ? html`<urbi-prosa papel="dica">${atendente ? FRASE_CONVERSAS_VAZIO : FRASE_HISTORICO_VAZIO}</urbi-prosa>`
             : html`<urbi-stack>
-                <urbi-lista separador .itens=${visiveis} .render_item=${(h: ItemHistorico) => html`<urbi-linha justificar="entre" alinhar="centro">
+                <urbi-lista separador ?clicavel=${atendente} .itens=${visiveis}
+                  .itemAtivo=${(h: ItemHistorico) => atendente && !!h.conversa && h.conversa === this.conversaAberta?.conversa}
+                  @urbi:lista-click=${(e: CustomEvent) => {
+                    // Atendente (#330): tocar numa conversa abre as falas logo abaixo.
+                    const h = e.detail.item as ItemHistorico;
+                    if (atendente && h.conversa) this.conversaAberta = h;
+                  }}
+                  .render_item=${(h: ItemHistorico) => html`<urbi-linha justificar="entre" alinhar="centro">
                     <urbi-prosa truncar><strong>${h.cliente_nome}</strong> · ${h.rotulo}</urbi-prosa>
                     <urbi-prosa papel="secundario">${quando(h.em)}</urbi-prosa>
                   </urbi-linha>`}></urbi-lista>
+                ${atendente && this.conversaAberta?.conversa
+                  ? keyed(this.conversaAberta.conversa, html`<pc-atendente-conversa .conversa=${this.conversaAberta.conversa} .contato=${this.conversaAberta.contato ?? null}
+                      .aoFechar=${() => (this.conversaAberta = null)}></pc-atendente-conversa>`)
+                  : nothing}
                 ${temMais
                   ? html`<urbi-linha><urbi-botao variante="texto" @click=${() => {
                       // Primeiro mostra o que já veio (a página tem 20); depois busca a página seguinte.
@@ -318,6 +337,7 @@ export class PcAjustesAgentes extends LitElement {
       ${this.nuncaEntra(a)}
       ${emBreve ? nothing : this.permissoes(a)}
       ${emBreve ? nothing : this.limiteEUso(a)}
+      ${a.modelo === 'atendente_site' && !emBreve ? html`<pc-atendente-ajustes></pc-atendente-ajustes>` : nothing}
       ${this.historicoCard(a)}
       ${this.acaoPrincipal(a)}
     </urbi-stack>`;
