@@ -2,10 +2,15 @@
 // trabalho pela raiz da app (`index.ts`). Até chegar, `recursos()` é `null` e as telas congeladas esperam;
 // a falha da leitura vale como desligado (sem travar a tela). Gate só de tela: o backend não muda.
 import { recursosDaResposta, RECURSOS_DESLIGADOS, type Recursos } from '../comum/recursos';
+import { fusoUtilizavel } from '../comum/fuso';
 import { chamarApi, ehContaTrocada } from './apoio.js';
 
 let atual: Recursos | null = null;
 let aviso: 'empreendimentos' | null = null;
+let fuso: string | undefined;
+
+/** Fuso da conta (#262), de `GET /conta`; `undefined` (o do navegador) até chegar ou se falhar. */
+export const fusoDaConta = (): string | undefined => fuso;
 
 /** O que a tela mostra agora; `null` enquanto `GET /conta` não respondeu. */
 export const recursos = (): Recursos | null => atual;
@@ -19,8 +24,11 @@ export const recursosOuDesligado = (): Recursos => atual ?? RECURSOS_DESLIGADOS;
  */
 export async function carregarRecursos(): Promise<Recursos | null> {
   try {
-    atual = recursosDaResposta(await chamarApi('/conta'));
+    const conta = (await chamarApi('/conta')) as { fuso?: unknown };
+    atual = recursosDaResposta(conta);
+    fuso = fusoUtilizavel(conta?.fuso);
   } catch (e) {
+    fuso = undefined;
     if (ehContaTrocada(e)) return null;
     atual = { ...RECURSOS_DESLIGADOS };
   }

@@ -12,6 +12,8 @@ import { abrirNegociacao, propostaDoContato } from './negociacoes.js';
 import { chipsDoPerfilBusca, formatarTelefone } from '../../comum/crm.js';
 import { combina } from '../../comum/imoveis.js';
 import { linkWhatsapp } from '../../comum/pagina.js';
+import { diaCivil, horaNoFuso } from '../../comum/fuso.js';
+import { fusoDaConta } from '../recursos.js';
 import {
   chipDeStatus,
   FILTROS_CONVERSA,
@@ -121,9 +123,10 @@ const TEMPERATURA: Record<string, { rotulo: string; cor: 'erro' | 'alerta' | 'in
   frio: { rotulo: 'Frio', cor: 'info' },
 };
 
-const hora = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
-const dia = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) : '');
-const mesmoDia = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && new Date(a).toDateString() === new Date(b).toDateString();
+// Dia e hora no fuso da conta (#262); sem ele, no do navegador.
+const hora = (iso: string | null | undefined) => (iso ? horaNoFuso(iso, fusoDaConta()) : '');
+const dia = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: fusoDaConta() }) : '');
+const mesmoDia = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && diaCivil(a, fusoDaConta()) === diaCivil(b, fusoDaConta());
 
 /** Abre o WhatsApp do celular com o texto (D-107); sem telefone, copia o texto. */
 async function abrirWhatsapp(telefone: string | null | undefined, texto: string) {
@@ -665,7 +668,7 @@ export class PcConversaCompositor extends ParteDaConversa {
           chamarApi(`/envios?contato_id=${d.contato.id}`).catch(() => ({ dados: [] })) as Promise<{ dados: Linha[] }>,
         ]),
       );
-      this.horarios = horariosLivres(pendentes.dados ?? []);
+      this.horarios = horariosLivres(pendentes.dados ?? [], new Date(), 5, fusoDaConta());
       this.horario = this.horarios[0]?.iso ?? '';
       const ultimoEnviado = (envios.dados ?? []).find((e) => e.imovel_id)?.imovel_id;
       this.candidatos = imoveis.map((imovel) => ({ imovel, marcado: false, combina: false }));

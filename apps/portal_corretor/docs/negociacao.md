@@ -195,7 +195,7 @@ O **mandato** é o combinado do corretor com o proprietário para aquela negocia
 | Concessões | O que o vendedor pode ceder (prazo, itens, forma de pagamento), cada uma com a **contrapartida** a pedir em troca |
 | Passo máximo | Que parte do que ainda falta até o ponto de recuo o vendedor pode ceder numa rodada (padrão 40%; ver abaixo) |
 | Rodadas | Número máximo de rodadas (padrão 4) |
-| Validade | Até quando o mandato vale |
+| Validade | Até quando o mandato vale (hoje ou uma data futura: data que já passou é recusada ao gravar) |
 | Autonomia | **Só sugere**, **Pergunta antes** (padrão) ou **Faz sozinho dentro da faixa**. O primeiro mandato da negociação começa com o padrão da conta, escolhido em [Ajustes › Agentes](agentes.md#negociador-permissões) ("Faz sozinho" só com a autorização do proprietário; sem ela, "Pergunta antes"). Mandatos que já existem não mudam |
 | Autorização do proprietário | Anexo (um documento já anexado ao imóvel da negociação) ou mensagem, com a data. **Obrigatória** para "Faz sozinho" |
 

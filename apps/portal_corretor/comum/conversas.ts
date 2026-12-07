@@ -1,6 +1,8 @@
 // Conversas (spec 11.1 P02, D-116): o que a lista, o centro e o contexto da tela calculam a partir das
 // linhas de `conversas` e `mensagens`. Puro, sem lit nem `urbiVerso`: o backend e a tela usam o mesmo.
 
+import { diaCivil, diaDaSemana, instanteNoDia, somarDias } from './fuso';
+
 export const FILTROS_CONVERSA = ['minha_vez', 'mensageiro', 'negociador', 'aguardando', 'nao_lidas', 'arquivadas'] as const;
 export type FiltroConversa = (typeof FILTROS_CONVERSA)[number];
 
@@ -150,19 +152,21 @@ export interface HorarioLivre {
  * nos `dias` seguintes, tirando os que batem com as atividades pendentes do corretor (uma hora de
  * folga para cada lado de cada atividade). Puro: a tela lê `GET /atividades?status=pendente` e passa.
  */
-export function horariosLivres(ocupados: { quando?: string | Date | null }[], agora = new Date(), dias = 5): HorarioLivre[] {
+export function horariosLivres(ocupados: { quando?: string | Date | null }[], agora = new Date(), dias = 5, fuso?: string): HorarioLivre[] {
   const livres: HorarioLivre[] = [];
   const marcados = ocupados.map((a) => (a.quando ? new Date(a.quando).getTime() : NaN)).filter((t) => !Number.isNaN(t));
   const HORA = 3600e3;
   const minimo = agora.getTime() + HORA; // nada para "daqui a pouco"
+  // Dias e horas no fuso da conta (#262); sem ele, no do navegador.
+  const hoje = diaCivil(agora, fuso);
   for (let d = 0; d <= dias; d++) {
-    const dia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + d);
-    if (dia.getDay() === 0) continue; // domingo
+    const dia = somarDias(hoje, d);
+    if (diaDaSemana(dia) === 0) continue; // domingo
     for (let h = 9; h <= 18; h++) {
-      const t = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), h, 0, 0, 0);
+      const t = instanteNoDia(dia, h, fuso);
       if (t.getTime() < minimo) continue;
       if (marcados.some((m) => Math.abs(m - t.getTime()) < HORA)) continue;
-      const quando = d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : t.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+      const quando = d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : t.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso });
       livres.push({ iso: t.toISOString(), rotulo: `${quando} · ${String(h).padStart(2, '0')}:00` });
     }
   }

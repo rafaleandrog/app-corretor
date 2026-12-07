@@ -580,6 +580,10 @@ negociacaoRotas.put(
     if (encerrada(negociacao)) return erro(res, 409, 'NEGOCIACAO_ENCERRADA', MENSAGEM_ENCERRADA);
     const v = validarMandato(await comAutonomiaPadrao(dados, negociacao, (req.body ?? {}) as Record<string, unknown>));
     if (!v.ok) return res.status(v.status).json({ erro: true, codigo: v.codigo, motivo: v.motivo, mensagem: v.mensagem, ...(v.detalhes ? { detalhes: v.detalhes } : {}) });
+    // Validade no passado (#340): o mandato já nasceria vencido e todo envio pararia em MANDATO_VENCIDO.
+    // Mesmo dia civil da conta da garantia do envio (vence quando `validade < hoje`): hoje ainda vale.
+    const hojeNaConta = new Date().toLocaleDateString('sv-SE', { timeZone: req.contexto?.fuso || 'America/Sao_Paulo' });
+    if (String(v.dados.validade) < hojeNaConta) return erro(res, 422, 'DADOS_INVALIDOS', 'validade: a data já passou; use hoje ou uma data futura.');
     // Autorização por anexo: o documento é uma mídia tipo documento do MESMO imóvel da negociação (não há
     // armazenamento próprio; o documento entra pela ficha do imóvel). `buscar` só enxerga a conta ativa.
     // A mídia é relida DENTRO da transação, com a negociação e a própria mídia travadas (F2, #134): a
