@@ -179,7 +179,13 @@ export const ARTIGOS: ArtigoAjuda[] = [
   "slug": "atendente-do-site",
   "titulo": "Atendente do site",
   "secao": "Conversas recentes",
-  "texto": "O cartão **Conversas recentes** lista as conversas dos últimos 90 dias, a mais nova primeiro: a\nprimeira pergunta, o número de respostas, a hora e, quando o visitante deixou o contato, o nome do\ncliente e \"virou cliente\". **Ver mais** traz as anteriores. Sem nenhuma ainda: \"Nenhuma conversa ainda.\nQuando alguém perguntar na sua Página, aparece aqui.\"."
+  "texto": "O cartão **Conversas recentes** lista as conversas dos últimos 90 dias, a mais nova primeiro: a\nprimeira pergunta, o número de respostas, a hora e, quando o visitante deixou o contato, o nome do\ncliente e \"virou cliente\". **Ver mais** traz as anteriores. Sem nenhuma ainda: \"Nenhuma conversa ainda.\nQuando alguém perguntar na sua Página, aparece aqui.\".\n\nTocar numa conversa abre, logo abaixo, as **falas** na ordem (a pergunta do visitante, a resposta do\nAtendente e a marca **Sem resposta nas fontes** quando ele não soube responder). Se o visitante virou\ncliente, o botão **Abrir a ficha de {nome}** leva à ficha dele em Clientes. **Fechar** recolhe as falas."
+ },
+ {
+  "slug": "atendente-do-site",
+  "titulo": "Atendente do site",
+  "secao": "Saudação, perguntas e Testar",
+  "texto": "No detalhe do Atendente, em Ajustes › Agentes:\n\n- **Saudação**: a primeira frase que o visitante vê ao abrir o Atendente (até 200 caracteres). Em\n  branco, vale a padrão \"Oi! Posso tirar dúvidas sobre os imóveis desta página.\".\n- **Perguntas respondidas** (até 20): perguntas que você já sabe responder, cada uma com a resposta (até\n  600 caracteres). O Atendente usa essas respostas antes de tudo. **Adicionar pergunta** abre um par novo;\n  a lixeira tira um. **Salvar** grava a saudação e as perguntas (só fica ligado quando algo mudou); com a\n  Página no ar, ela já passa a usar o que você salvou.\n- **Testar**: escreva uma pergunta como um visitante e toque em **Testar**. A resposta usa as perguntas\n  da tela, mesmo antes de salvar, mostra os imóveis que ela citou e avisa quando o Atendente não achou a\n  resposta nas fontes. O teste não grava nada e não conta no limite do dia."
  },
  {
   "slug": "atendente-do-site",
@@ -191,7 +197,7 @@ export const ARTIGOS: ArtigoAjuda[] = [
   "slug": "atendente-do-site",
   "titulo": "Atendente do site",
   "secao": "O que ainda não tem nesta versão",
-  "texto": "- Editar a **saudação** e as **perguntas e respostas** e o botão **Testar** na tela: o app já guarda e\n  usa os dois (e testa sem gravar), mas o desenho da tela espera a referência visual aprovada. Até lá, o\n  Atendente usa a saudação padrão \"Oi! Posso tirar dúvidas sobre os imóveis desta página.\".\n- Abrir as falas de uma conversa num painel ao lado.\n- Escolher as fontes e mudar as permissões por ação (fixas nesta versão), aprender com as perguntas sem\n  resposta, marcar visita, responder pelo WhatsApp ou Instagram e pôr o Atendente em outro site."
+  "texto": "- Escolher as fontes e mudar as permissões por ação (fixas nesta versão), aprender com as perguntas sem\n  resposta, marcar visita, responder pelo WhatsApp ou Instagram e pôr o Atendente em outro site."
  },
  {
   "slug": "atendente-do-site",

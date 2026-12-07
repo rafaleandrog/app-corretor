@@ -91,6 +91,24 @@ primeira pergunta, o número de respostas, a hora e, quando o visitante deixou o
 cliente e "virou cliente". **Ver mais** traz as anteriores. Sem nenhuma ainda: "Nenhuma conversa ainda.
 Quando alguém perguntar na sua Página, aparece aqui.".
 
+Tocar numa conversa abre, logo abaixo, as **falas** na ordem (a pergunta do visitante, a resposta do
+Atendente e a marca **Sem resposta nas fontes** quando ele não soube responder). Se o visitante virou
+cliente, o botão **Abrir a ficha de {nome}** leva à ficha dele em Clientes. **Fechar** recolhe as falas.
+
+## Saudação, perguntas e Testar
+
+No detalhe do Atendente, em Ajustes › Agentes:
+
+- **Saudação**: a primeira frase que o visitante vê ao abrir o Atendente (até 200 caracteres). Em
+  branco, vale a padrão "Oi! Posso tirar dúvidas sobre os imóveis desta página.".
+- **Perguntas respondidas** (até 20): perguntas que você já sabe responder, cada uma com a resposta (até
+  600 caracteres). O Atendente usa essas respostas antes de tudo. **Adicionar pergunta** abre um par novo;
+  a lixeira tira um. **Salvar** grava a saudação e as perguntas (só fica ligado quando algo mudou); com a
+  Página no ar, ela já passa a usar o que você salvou.
+- **Testar**: escreva uma pergunta como um visitante e toque em **Testar**. A resposta usa as perguntas
+  da tela, mesmo antes de salvar, mostra os imóveis que ela citou e avisa quando o Atendente não achou a
+  resposta nas fontes. O teste não grava nada e não conta no limite do dia.
+
 ## Quem deixa o contato
 
 O pedido entra como o do formulário da Página: o cliente novo nasce com a origem **Página**, campanha
@@ -104,10 +122,6 @@ no formulário) e a conversa fica só citada no pedido.
 
 ## O que ainda não tem nesta versão
 
-- Editar a **saudação** e as **perguntas e respostas** e o botão **Testar** na tela: o app já guarda e
-  usa os dois (e testa sem gravar), mas o desenho da tela espera a referência visual aprovada. Até lá, o
-  Atendente usa a saudação padrão "Oi! Posso tirar dúvidas sobre os imóveis desta página.".
-- Abrir as falas de uma conversa num painel ao lado.
 - Escolher as fontes e mudar as permissões por ação (fixas nesta versão), aprender com as perguntas sem
   resposta, marcar visita, responder pelo WhatsApp ou Instagram e pôr o Atendente em outro site.
 
