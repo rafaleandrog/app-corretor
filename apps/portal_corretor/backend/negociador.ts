@@ -231,6 +231,13 @@ function responderRecusa(res: Response, recusa: RecusaMotor) {
 /** Texto retido não sai: a aprovação manda o campo vazio (o corretor edita, se quiser). */
 const semRetido = (t: string | null) => (t === MENSAGEM_RETIDA ? null : t);
 
+/** A fonte do teto estimado: a da IA ou, se o sigilo a reteve, a mensagem do comprador (até 300 caracteres). */
+export function fonteDaEstimativa(fonte: string | null, mensagemCliente: string | null | undefined): string | null {
+  if (fonte !== MENSAGEM_RETIDA) return fonte;
+  const m = (mensagemCliente ?? '').trim();
+  return m ? `Mensagem do cliente: "${m.slice(0, 270)}"` : null;
+}
+
 const descreverPassagem = (motivos: MotivoPassagem[]) => motivos.map((m) => ({ motivo: m, descricao: DESCRICAO_PASSAGEM[m] }));
 
 /** Sonda sem custo: a tela mostra "Pedir sugestão" só com o slot resolvendo (senão, "IA indisponível agora"). */
@@ -385,7 +392,9 @@ export async function executarMotor(meio: MeioMotor, nid: number, entrada: { men
       });
     }
     if (guardada?.teto_estimado_comprador_c) {
-      await trx.atualizar('negociacoes', nid, { teto_estimado_comprador_c: guardada.teto_estimado_comprador_c, fonte_estimativa: guardada.fonte_estimativa });
+      // Fonte retida pelo sigilo (#340, decisão do dono 07/12): no lugar do marcador, as palavras do próprio
+      // comprador, como na objeção acima. Fica só com a equipe do corretor (nenhuma rota do cliente a lê).
+      await trx.atualizar('negociacoes', nid, { teto_estimado_comprador_c: guardada.teto_estimado_comprador_c, fonte_estimativa: fonteDaEstimativa(guardada.fonte_estimativa, mensagem_cliente) });
     }
     if (passagem) await gravarEstado(trx, viva, 'aguardando_corretor');
 

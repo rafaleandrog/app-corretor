@@ -180,7 +180,8 @@ conta. Ela recebe um código `NG-0001`, `NG-0002`… e guarda o cliente do negó
 - **Leitura do comprador:** teto estimado, a fonte da estimativa e a alternativa provável do
   comprador. Essa alternativa é o que a sigla **BATNA** quer dizer: o que a pessoa faria se não
   fechasse este negócio (por exemplo, comprar outro imóvel parecido). Aqui é uma estimativa do
-  comprador. Não são sigilosos.
+  comprador. Não são sigilosos. Se a fonte que a IA escreveu revelaria o seu mandato, ela é retida e, no
+  lugar, você vê a própria mensagem do cliente ("Mensagem do cliente: …"), só na sua tela.
 
 ## Mandato: até onde o Negociador pode ir
 
