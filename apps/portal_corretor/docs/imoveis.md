@@ -175,7 +175,8 @@ aparecer no anúncio") ao mesmo tempo, a primeira grava e a segunda é recusada 
 alterado agora por outra tela. Abra de novo." (`MIDIA_ALTERADA`), em vez de desfazer calada o que a
 primeira gravou. Cada imóvel guarda até 80 arquivos. Dá para subir, descer,
 ver, editar e apagar (apagar é de vez, para liberar o espaço). As fotos são mostradas por um link temporário, que vale uma
-hora.
+hora. Desde a 0.1.77 esse link abre sem login até vencer: é assim que a foto aparece para o visitante da sua
+página e chega ao Instagram. Quem recebe o link vê só aquela foto, e só até o prazo acabar.
 
 ### Qualidade do anúncio (0 a 100)
 
