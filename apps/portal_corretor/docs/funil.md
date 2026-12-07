@@ -284,8 +284,10 @@ tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadast
 - **Resultados**: com o período em **7 dias** ou **30 dias**, quatro números — **Leads novos**, **Tempo de
   primeiro contato**, **Visitas marcadas** e **Negócios em aberto** —, cada um com a linha de fonte, período e
   fórmula embaixo, que se arrumam lado a lado conforme a largura que sobra no cartão (quando sobra pouco,
-  ficam um embaixo do outro); a **Comissão prevista em jogo**; **De onde vêm** (a origem dos leads); e **Ver
-  relatório completo**, que abre Números. Sem dado, uma frase no lugar do número. Como cada número é
+  ficam um embaixo do outro); a **Comissão prevista em jogo**; **De onde vêm** (a origem dos leads); **Sua página (30 dias)**, com as
+  visitas, os cliques no WhatsApp e os contatos pelo formulário da [Página](minha-pagina.md#medição) (sempre
+  30 dias, qualquer que seja o período escolhido) e o atalho **Ver a Página**; fora do ar, "Sua página não
+  está no ar." e **Abrir a Página**; e **Ver relatório completo**, que abre Números. Sem dado, uma frase no lugar do número. Como cada número é
   contado: [Números › Resultados no Hoje](desempenho.md#resultados-no-hoje).
 - **Dica do Assistente**: uma sugestão a partir do que está na tela e um botão só: com uma **ação**
   quando há o que fazer, o botão da ação; sem ação, **Perguntar ao Assistente**. Com ação: com um quente sem resposta, **Criar o lembrete** (uma ligação daqui a 1 hora para
@@ -310,6 +312,6 @@ peça e na autorização —, `negociacao_id`, `peca_id` ou `imovel_id` conforme
 `validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo), `tem_cliente` (a conta tem algum contato), `tem_atividade` (a conta tem alguma atividade, de qualquer status; removidos não contam) e `pagina_30d` (`visitas`,
 `cliques_whatsapp` e `contatos` da Página nos últimos 30 dias, os mesmos da tela Página; `null` com a
 página fora do ar; visitas e cliques `null` enquanto a medição não foi ligada — ver
-[Medição](minha-pagina.md#medição)). A linha que mostra a Página no Hoje ainda não existe na tela (falta a referência visual aprovada). Assumir é `POST
+[Medição](minha-pagina.md#medição)). Assumir é `POST
 /negociacoes/:id/assumir` e, com conversa, `POST /conversas/:id/assumir`; "Agora não" é `POST
 /abordagens/:contato/adiar`.

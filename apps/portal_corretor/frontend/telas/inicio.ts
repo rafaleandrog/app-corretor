@@ -74,6 +74,8 @@ interface DadosHoje {
   /** A conta tem algum cliente / alguma atividade (a rota conta; o exemplo do vazio só vale sem nenhum, #283). */
   tem_cliente: boolean;
   tem_atividade: boolean;
+  /** A Página nos últimos 30 dias (#292, #327): `null` com a página fora do ar; visitas e cliques `null` sem a medição ligada. */
+  pagina_30d?: { visitas: number | null; cliques_whatsapp: number | null; contatos: number } | null;
   dica?: { texto: string; acao: AcaoDica | null } | null;
 }
 
@@ -590,6 +592,27 @@ function numeroHoje(rotulo: string, valor: string | number | null, fonte: string
   </urbi-stack>`;
 }
 
+/**
+ * "Sua página (30 dias)" (#327): visitas, cliques no WhatsApp e contatos pelo formulário, os mesmos números da
+ * tela Página (sempre 30 dias, qualquer que seja o período do cartão). Fora do ar, a frase e o atalho para a Página.
+ */
+export function textoDaPagina(p: DadosHoje['pagina_30d']): string {
+  if (!p) return 'Sua página não está no ar.';
+  const n = (v: number | null, um: string, varios: string) => (v === null ? `— ${varios}` : `${v} ${v === 1 ? um : varios}`);
+  return [n(p.visitas, 'visita', 'visitas'), n(p.cliques_whatsapp, 'clique no WhatsApp', 'cliques no WhatsApp'), n(p.contatos, 'contato', 'contatos')].join(' · ');
+}
+
+function linhaDaPagina(p: DadosHoje['pagina_30d']) {
+  return html`<urbi-prosa papel="secao">Sua página (30 dias)</urbi-prosa>
+    <urbi-linha justificar="entre" quebrar>
+      <urbi-prosa>${textoDaPagina(p)}</urbi-prosa>
+      <urbi-botao variante="texto" @click=${() => urbiVerso.navegarSub('/pagina')}>${p ? 'Ver a Página' : 'Abrir a Página'}</urbi-botao>
+    </urbi-linha>
+    ${p && (p.visitas === null || p.cliques_whatsapp === null)
+      ? html`<urbi-prosa papel="dica">Visitas e cliques começam a contar quando você toca em Atualizar agora, na Página.</urbi-prosa>`
+      : nothing}`;
+}
+
 /** O link "Ver relatório completo": Números, relatório Resumo, no mesmo período do cartão. */
 export const linkDoRelatorio = (dias: number) => `/numeros?relatorio=resumo&dias=${dias}`;
 
@@ -649,6 +672,7 @@ function cartaoResultados(d: DadosHoje, atualizar: () => void) {
     <urbi-stack>
       ${seletor}
       ${corpo}
+      ${linhaDaPagina(d.pagina_30d)}
       ${relatorio}
     </urbi-stack>
   </urbi-card>`;

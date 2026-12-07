@@ -207,8 +207,8 @@ Na tela:
 - medição ligada e primeiro sinal gravado há menos de 30 dias: "Medindo desde {dia}." embaixo dos
   números (sem nenhum sinal gravado ainda, a frase não aparece).
 
-A API do **Hoje** já entrega os mesmos três números (`pagina_30d` em `GET /inicio`); a linha que os
-mostra na tela ainda não existe (falta a referência visual aprovada).
+O **Hoje** mostra os mesmos três números no cartão Resultados, na linha **Sua página (30 dias)**
+(`pagina_30d` em `GET /inicio`).
 
 ## Que imóvel aparece
 

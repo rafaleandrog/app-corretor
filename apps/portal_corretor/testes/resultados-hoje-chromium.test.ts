@@ -53,7 +53,8 @@ window.urbiVerso = {
       if (window.reter?.(rota)) await new Promise((soltar, falhar) => window.retidas.push({ rota, soltar, falhar }));
       if (window.reterPrimeira30 && dias === 30 && !window.falharRetida) await new Promise((_, rej) => { window.falharRetida = () => rej(new Error('rede')); });
       return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
-        dica: { texto: 'Dica.', acao: null }, resultados: resultados(dias) };
+        dica: { texto: 'Dica.', acao: null }, resultados: resultados(dias),
+        pagina_30d: window.contaVazia ? null : { visitas: 120, cliques_whatsapp: 1, contatos: 2 } };
     }
     if (caminho === '/assistente/ia') return { assistente: true };
     return {};
@@ -142,6 +143,13 @@ test('Resultados: 7/30 alternam e refazem a chamada; relatório no mesmo períod
     assert.match(c.texto, /Negócios de compra · 7 dias · criados no período/);
     assert.match(c.texto, /mediana; 9 de 12 leads com contato/);
     assert.match(c.texto, /se todos fecharem/);
+    // Sua página (30 dias) (#327): os números da Página, sempre de 30 dias, e o atalho para ela.
+    assert.match(c.texto, /Sua página \(30 dias\) 120 visitas · 1 clique no WhatsApp · 2 contatos Ver a Página/);
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.todos(w.cartao(), 'urbi-botao').find((b: Element) => w.profundo(b) === 'Ver a Página').click();
+    });
+    assert.deepEqual(await pagina.evaluate(() => (window as any).navegou), ['/pagina']);
     // Cinco origens e o resto (Placa e Não informada) em "Outras (2)".
     // Empate (1 lead): pelo rótulo, "Não informada", "Placa", "Portal imobiliário", "WhatsApp" — os dois últimos ficam em "Outras".
     assert.deepEqual(c.origens, [['Minha página', 5], ['Instagram', 3], ['Indicação', 2], ['Não informada', 1], ['Placa', 1], ['Outras (2)', 2]]);
@@ -193,6 +201,7 @@ test('Resultados de conta vazia: frases no lugar dos zeros', async (t) => {
     }
     // Nenhum KPI numérico com zero: só a comissão, que diz "—".
     assert.deepEqual(c.kpis, [['Comissão prevista em jogo', '—']]);
+    assert.match(c.texto, /Sua página não está no ar\. Abrir a Página/);
   } finally {
     await navegador.close();
   }
