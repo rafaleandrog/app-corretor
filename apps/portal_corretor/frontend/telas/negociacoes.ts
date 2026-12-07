@@ -666,6 +666,8 @@ export class PcNegociacoesLista extends LitElement {
   @property({ attribute: false }) aoEscolher: (id: number) => void = () => {};
   /** A lista da tela Negociações entra no J/K (11.0.6); a da aba Negociação na ficha, não. */
   @property({ type: Boolean }) atalhos = false;
+  /** Tabela na largura toda (Negociações sem uma aberta, D-140): não abre a primeira sozinha. */
+  @property({ type: Boolean }) tabela = false;
   @state() private linhas: Linha[] = [];
   @state() private carregando = true;
   @state() private falha: string | null = null;
@@ -705,7 +707,7 @@ export class PcNegociacoesLista extends LitElement {
       this.linhas = f.id === 'negociador' ? r.dados.filter((n: Linha) => n.conduzida_por !== 'corretor') : r.dados;
       // Sem `?item=`, a tela abre na primeira negociação (como a referência P15). No celular (M8), não:
       // lá a lista é a primeira coluna e a negociação abre no toque.
-      if (this.atalhos && !this.selecionado && this.linhas.length && window.innerWidth > 900) this.aoEscolher(Number(this.linhas[0].id));
+      if (this.atalhos && !this.tabela && !this.selecionado && this.linhas.length && window.innerWidth > 900) this.aoEscolher(Number(this.linhas[0].id));
     } catch (e) {
       if (g === this.geracao && !ehContaTrocada(e)) this.falha = mensagemDeErro(e);
     } finally {
@@ -732,14 +734,35 @@ export class PcNegociacoesLista extends LitElement {
     </urbi-stack>`;
   }
 
+  /** Colunas da tabela (D-140): o que a linha da lista mostra, uma informação por coluna. Nada do mandato. */
+  private colunas() {
+    return [
+      { id: 'cliente', label: 'Cliente', valor: (n: Linha) => n.contato_nome ?? 'Cliente' },
+      { id: 'imovel', label: 'Imóvel', valor: (n: Linha) => n.imovel_titulo ?? n.imovel_codigo ?? n.codigo ?? '—' },
+      { id: 'estado', label: 'Estado', render: (n: Linha) => html`<urbi-badge cor=${COR_ESTADO[n.estado] ?? ''}>${ROTULO_ESTADO[n.estado] ?? n.estado}</urbi-badge>` },
+      { id: 'oferta', label: 'Última oferta', valor: (n: Linha) => (n.ultima_oferta_c ? reaisCurtos(n.ultima_oferta_c) : 'sem oferta') },
+      { id: 'pedido', label: 'Pedido', valor: (n: Linha) => (n.preco_pedido_c ? reaisCurtos(n.preco_pedido_c) : '—') },
+      { id: 'diferenca', label: 'Diferença', valor: (n: Linha) => diferencaDoPedido(n.ultima_oferta_c, n.preco_pedido_c) || '—' },
+      { id: 'conduz', label: 'Quem negocia', valor: (n: Linha) => quemConduz(n) },
+      { id: 'rodada', label: 'Última rodada', valor: (n: Linha) => (n.ultima_rodada_em ? haQuanto(n.ultima_rodada_em) : '—') },
+    ];
+  }
+
+  private vazio() {
+    return soNegociador() ? 'Nenhuma negociação atribuída a você aqui. O corretor atribui as negociações que você conduz.' : 'Nenhuma negociação aqui. Comece por Criar › Nova proposta.';
+  }
+
   render() {
     return html`<urbi-stack>
       <urbi-chips-atalho .opcoes=${FILTROS.map((f) => ({ id: f.id, rotulo: f.rotulo }))} ativo=${this.filtro().id}
         @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar(e.detail.id)}></urbi-chips-atalho>
       ${this.falha
         ? estadoTela('erro', { aoTentar: () => void this.carregar() })
+        : this.tabela
+        ? html`<urbi-tabela clicavel responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.linhas} ?carregando=${this.carregando}
+            mensagem-vazio=${this.vazio()} @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Linha).id)}></urbi-tabela>`
         : html`<urbi-lista clicavel separador .itens=${this.linhas} ?carregando=${this.carregando}
-            mensagem-vazio=${soNegociador() ? 'Nenhuma negociação atribuída a você aqui. O corretor atribui as negociações que você conduz.' : 'Nenhuma negociação aqui. Comece por Criar › Nova proposta.'}
+            mensagem-vazio=${this.vazio()}
             .itemAtivo=${(n: Linha) => n.id === this.selecionado}
             .indicador=${(n: Linha) => (n.id === this.selecionado ? 'var(--cor-primaria)' : '')}
             .render_item=${(n: Linha) => this.linha(n)}

@@ -135,7 +135,7 @@ async function montar(pw: any) {
   return { navegador, pagina };
 }
 
-test('P15 no Chromium com as rotas reais: nomes (#178), abre na primeira, escada compacta, Nova contraproposta abaixo do recuo e a lista relida (#188)', async (t) => {
+test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha (D-140), escada compacta, Nova contraproposta abaixo do recuo e a lista relida (#188)', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const R = await respostasReais(false);
@@ -146,6 +146,22 @@ test('P15 no Chromium com as rotas reais: nomes (#178), abre na primeira, escada
     await pagina.evaluate((r: unknown) => (window as any).iniciar(r), R);
     await esperar();
     await pagina.evaluate(() => (window as any).desenhar());
+    await esperar();
+    // Sem `?item=` (D-140): a tabela na largura toda, sem abrir nenhuma sozinha; clicar na linha abre a negociação.
+    const t0: any = await pagina.evaluate(() => {
+      const w = window as any;
+      const tab = w.todos(document.querySelector('pc-negociacoes-lista'), 'urbi-tabela')[0];
+      return { url: location.search, colunas: tab?.colunas?.map((c: any) => c.label), cliente: tab?.linhas?.[0]?.contato_nome, foco: !!document.querySelector('pc-negociacao-foco') };
+    });
+    assert.doesNotMatch(t0.url, /item=/, 'sem negociação aberta, nada abre sozinho');
+    assert.deepEqual(t0.colunas, ['Cliente', 'Imóvel', 'Estado', 'Última oferta', 'Pedido', 'Diferença', 'Quem negocia', 'Última rodada']);
+    assert.equal(t0.cliente, 'Ana Ribeiro');
+    assert.equal(t0.foco, false);
+    await pagina.evaluate(() => {
+      const w = window as any;
+      const tab = w.todos(document.querySelector('pc-negociacoes-lista'), 'urbi-tabela')[0];
+      tab.dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: tab.linhas[0], indice: 0 }, bubbles: true, composed: true }));
+    });
     await esperar();
     const r: any = await pagina.evaluate(() => {
       const w = window as any;
@@ -161,7 +177,7 @@ test('P15 no Chromium com as rotas reais: nomes (#178), abre na primeira, escada
         escada: w.todos(foco, 'urbi-lista').length,
       };
     });
-    assert.match(r.url, new RegExp(`item=${R.nid}`), 'sem ?item=, a primeira negociação abre');
+    assert.match(r.url, new RegExp(`item=${R.nid}`), 'clicar na linha abre a negociação');
     assert.match(r.lista, /Ana Ribeiro/);
     assert.match(r.lista, /Casa 4 quartos, Jardim Botânico/);
     assert.match(r.lista, /R\$ 1,32 mi × R\$ 1,45 mi · −9%/);

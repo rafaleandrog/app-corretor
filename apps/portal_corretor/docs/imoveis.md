@@ -11,8 +11,11 @@ de outra conta (proprietário, empreendimento, imóvel, documento) é recusado c
 
 ## Carteira
 
-No menu, **Imóveis** abre no desenho novo, em três colunas (no celular, uma por vez, em abas:
-**Carteira · Ficha · Contexto**). Sem imóvel escolhido, o celular abre na lista.
+No menu, **Imóveis** abre numa **tabela** da Carteira na largura toda: uma linha por imóvel, com foto,
+imóvel, código, bairro ou cidade, preço, situação, se está na página (Público ou Privado) e a nota de
+qualidade, com a busca e os chips de situação e visibilidade em cima (no celular, cada linha vira um
+cartão). Conta sem nenhum imóvel: o exemplo que ensina aparece embaixo da tabela. Clicar numa linha abre
+o imóvel em três colunas (no celular, uma por vez, em abas: **Carteira · Ficha · Contexto**).
 
 **À esquerda**, o título **Imóveis** com **Novo** e a Carteira. Com os [recursos congelados](README.md#recursos-congelados)
 ligados, duas abas, cada uma com o total: **Carteira** (a primeira) e **Empreendimentos**; desligados (o
