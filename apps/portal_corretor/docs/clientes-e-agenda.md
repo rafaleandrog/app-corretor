@@ -10,19 +10,22 @@ contato, negócio ou atividade de outra conta responde "não encontrado".
 
 ## Clientes
 
-**Clientes** fica em colunas (o desenho novo das telas, ver [Como as telas se organizam](README.md#como-as-telas-se-organizam)):
+**Clientes** abre numa **tabela** na largura toda: uma linha por pessoa, com Nome, Telefone ou e-mail,
+Estado, Temperatura, Origem, Papel e Próximo passo, as visões (Funil · Lista · Negociações), a busca e
+os filtros em cima e **Mostrar mais** embaixo. No celular, cada linha vira um cartão com os mesmos campos.
+Clicar numa linha abre o cliente, e a tela passa às colunas (ver [Como as telas se organizam](README.md#como-as-telas-se-organizam)):
 a **lista** à esquerda, a **ficha** do cliente escolhido no meio e, à direita, o **perfil de busca**,
 o **portal do cliente** e a **privacidade**. Escolher um cliente na lista abre a ficha sem sair da
 lista; o cliente aberto fica marcado nela e no endereço (`/clientes?item=<número>`): recarregar a
 página ou abrir o link guardado reabre o mesmo cliente. O endereço antigo de uma ficha
 (`/clientes/<número>`) continua funcionando e abre o mesmo cliente na lista. No celular aparece uma
-coluna por vez, com abas (Clientes · Ficha · Portal); sem cliente escolhido, abre na lista.
+coluna por vez, com abas (Clientes · Ficha · Portal); sem cliente escolhido, abre na tabela.
 
 No alto da lista, o cabeçalho comum das telas: **Importar** (planilha), **Novo** (cadastro rápido),
 **Buscar** e o Assistente; abaixo, as três visões (Funil · Lista · Negociações). A planilha dos
 contatos sai pelo **Exportar dados** da ficha (cartão Privacidade).
 
-**Conta sem nenhum cliente.** O meio da Lista ensina em vez de ficar em branco: "Seus clientes aparecem
+**Conta sem nenhum cliente.** Embaixo da tabela vazia, a Lista ensina em vez de ficar em branco: "Seus clientes aparecem
 aqui", uma frase do porquê e um cartão cinza com o selo **Exemplo** (uma ficha de mentira, que nunca é
 gravada nem abre ficha), com os botões **Novo cliente** e **Importar planilha ou contatos**. O exemplo some
 assim que existe um cliente, e não aparece quando a lista está vazia só por causa de busca ou filtro.
@@ -36,7 +39,7 @@ mesma hora do cadastro e na linha do tempo; desmarcada, o cliente fica "sem cons
 ficha e você registra depois. Nunca impede de salvar. A rota `POST /contatos` aceita o campo opcional
 `consentimento` (verdadeiro ou falso; outro tipo é recusado).
 
-- **Lista** (a que abre): os contatos da conta, 50 de cada vez e em ordem alfabética, cada um com
+- **Lista** (a que abre, em tabela sem cliente aberto): os contatos da conta, 50 de cada vez e em ordem alfabética, cada um com
   a temperatura, o **estado do lead** (passe o mouse para ver a etapa), a origem e o próximo passo
   (ou o telefone, no formato "(61) 99000-0101"). **Mostrar mais** traz os 50 seguintes.
 - **Funil**: os filtros à esquerda, o quadro por etapa no meio (arrastar muda a etapa) e, à

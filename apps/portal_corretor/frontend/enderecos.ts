@@ -167,6 +167,29 @@ export const MENU: { titulo: string; rota: string; icone: string }[] = [
   { titulo: 'Ajustes', rota: '/ajustes', icone: 'fa-solid fa-sliders' },
 ];
 
+/**
+ * Item do menu lateral (D-140) aceso em cada tela: a seção a que ela pertence. Negociações, Conversas e
+ * Importar moram em Clientes; a ficha e o cadastro de imóvel, em Imóveis; Números abre a partir do Hoje.
+ * Tela fora do menu (a da equipe) não acende nenhum.
+ */
+export const ITEM_DO_MENU: Record<ChaveTela, string | null> = {
+  hoje: '/',
+  numeros: '/',
+  clientes: '/clientes',
+  cliente: '/clientes',
+  importar: '/clientes',
+  conversas: '/clientes',
+  negociacoes: '/clientes',
+  imoveis: '/imoveis',
+  imovel: '/imoveis',
+  novo_imovel: '/imoveis',
+  empreendimento: '/imoveis',
+  estudio: '/estudio',
+  pagina: '/pagina',
+  ajustes: '/ajustes',
+  corretores: null,
+};
+
 /** A conversa do cliente mora na aba Conversa da ficha (#286): o mesmo endereço da `main`. */
 export const enderecoDaConversaNaFicha = (contatoId: number) => `/clientes?item=${contatoId}&secao=conversa`;
 

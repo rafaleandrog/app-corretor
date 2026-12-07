@@ -214,30 +214,34 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
     const esperar = () => pagina.waitForTimeout(50);
 
-    // Sem cliente escolhido: a lista à esquerda, "Escolha um cliente" no centro; no celular, abre na lista.
+    // Sem cliente escolhido (D-140): a Lista é uma tabela na largura toda, uma linha por pessoa, sem as três colunas.
     await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
     await esperar();
     let r = await pagina.evaluate(() => {
       const w = window as any;
-      const lista = w.achar(document, 'urbi-lista');
+      const tabela = w.achar(document, 'urbi-tabela');
       return {
-        itens: lista?.itens?.map((c: any) => c.nome),
-        centro: document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="centro"] urbi-estado-vazio')?.getAttribute('mensagem'),
-        painel: document.querySelector('urbi-3-colunas')?.getAttribute('painel-ativo'),
+        itens: tabela?.linhas?.map((c: any) => c.nome),
+        colunas: tabela?.colunas?.map((c: any) => c.label),
+        clicavel: tabela?.hasAttribute('clicavel'),
+        lista: !!w.achar(document, 'urbi-lista'),
+        colunasDaMoldura: !!document.querySelector('urbi-3-colunas'),
         visoes: w.achar(document, 'urbi-chips-atalho')?.opcoes?.map((o: any) => o.rotulo),
         estilos: document.querySelectorAll('#raiz style, #raiz [style]').length,
       };
     });
     assert.deepEqual(r.itens, ['Ana Ribeiro', 'Bruno Lima']);
-    assert.equal(r.centro, 'Escolha um cliente');
-    assert.equal(r.painel, 'esquerda');
+    assert.deepEqual(r.colunas, ['Nome', 'Telefone ou e-mail', 'Estado', 'Temperatura', 'Origem', 'Papel', 'Próximo passo']);
+    assert.equal(r.clicavel, true);
+    assert.equal(r.lista, false, 'sem a lista estreita');
+    assert.equal(r.colunasDaMoldura, false, 'sem as três colunas enquanto ninguém está aberto');
     assert.deepEqual(r.visoes, ['Funil', 'Lista', 'Negociações']);
     assert.equal(r.estilos, 0, 'nenhum <style> nem style= na tela');
 
-    // Escolher Ana na lista: o `?item=` vai para a URL e a ficha abre nas duas colunas, sem navegar.
+    // Clicar na linha da Ana: o `?item=` vai para a URL e a ficha abre nas colunas, sem navegar.
     await pagina.evaluate(() => {
       const w = window as any;
-      w.achar(document, 'urbi-lista').dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: 7 } }, bubbles: true, composed: true }));
+      w.achar(document, 'urbi-tabela').dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: { id: 7 }, indice: 0 }, bubbles: true, composed: true }));
     });
     await esperar();
     const ficha = () =>
@@ -441,9 +445,12 @@ test('Funil: tocar de novo no cartão atrasado do cliente aberto sugere para ele
     await esperar();
     assert.doesNotMatch(await busca(), /sugerir/, 'trocar de visão tira o sugerir');
     for (const id of [8, 7]) {
+      // Sem cliente aberto a Lista é a tabela (D-140); com um aberto, a lista da coluna esquerda.
       await pagina.evaluate((c: number) => {
         const w = window as any;
-        w.achar(document, 'urbi-lista').dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: c } }, bubbles: true, composed: true }));
+        const lista = w.achar(document, 'urbi-lista');
+        if (lista) lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: c } }, bubbles: true, composed: true }));
+        else w.achar(document, 'urbi-tabela').dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: { id: c }, indice: 0 }, bubbles: true, composed: true }));
       }, id);
       await esperar();
     }
