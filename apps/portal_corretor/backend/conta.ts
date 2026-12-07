@@ -38,6 +38,8 @@ contaRotas.get(
       admin_em_conta_real: await adminEmContaReal(req),
       // #287: o que a tela mostra dos recursos congelados (Conversas, Empreendimentos). Gate só de tela.
       recursos,
+      // #262: o fuso da conta, para a tela mostrar dia e hora como a fila do dia os conta.
+      fuso: req.contexto?.fuso || 'America/Sao_Paulo',
     });
   }),
 );

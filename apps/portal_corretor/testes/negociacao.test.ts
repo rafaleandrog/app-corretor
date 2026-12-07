@@ -36,7 +36,7 @@ const MANDATO = {
   recuo_c: RECUO,
   batna_vendedor: BATNA,
   concessoes: [{ item: 'prazo de entrega de 90 dias', limite: '90 dias', contrapartida: 'entrada maior' }],
-  validade: '2026-12-31',
+  validade: '2099-12-31',
   autonomia: 'pergunta_antes',
 };
 
@@ -125,6 +125,12 @@ test('fluxo do corretor: cria, mandato com versão, propostas com rodada; o sigi
     assert.equal(criada.corpo.conduzida_por, 'ia', 'padrão: Negociador IA (D-94)');
     const nid = criada.corpo.id;
     assert.equal((await chamar('POST', '/negociacoes', { negocio_id: negocio.id, imovel_id: imovel.id })).status, 409, 'uma em andamento por negócio');
+
+    // Validade no passado (#340): recusada já na gravação, não só no envio (MANDATO_VENCIDO).
+    const ontem = new Date(Date.now() - 2 * 86400e3).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+    const vencido = await chamar('PUT', `/negociacoes/${nid}/mandato`, { ...MANDATO, validade: ontem });
+    assert.equal(vencido.status, 422, JSON.stringify(vencido.corpo));
+    assert.match(vencido.corpo.mensagem, /já passou/);
 
     const m1 = await chamar('PUT', `/negociacoes/${nid}/mandato`, MANDATO);
     assert.equal(m1.status, 200, JSON.stringify(m1.corpo));

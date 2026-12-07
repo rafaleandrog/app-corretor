@@ -251,6 +251,11 @@ janela, Hoje se redesenha com a estrutura certa. Com o Assistente aberto no celu
 8. **Autorizações vencendo**: autorizações de venda assinadas que vencem nos próximos 30 dias (a mesma
    janela do aviso de autorização vencendo).
 
+**Dia e hora no fuso da conta.** O "hoje" e o "amanhã" do chip da visita, as horas da fila, da Agenda e
+das Conversas e os horários livres que a marcação de visita oferece seguem o fuso da conta (o mesmo com
+que a fila do dia é montada), mesmo com o computador em outro fuso (viagem, VPN). As páginas do cliente
+(seleção e portal) seguem no fuso de quem as abre.
+
 Cada cartão traz o chip do **motivo** (Sem resposta, Abordagem atrasada, Visita hoje ou amanhã,
 Proposta recebida, Retorno vencido, Peça aguardando, Autorização vencendo), a temperatura do cliente
 (quando há), o nome, o motivo em uma linha, **um** botão principal, um secundário e o "Mais", onde

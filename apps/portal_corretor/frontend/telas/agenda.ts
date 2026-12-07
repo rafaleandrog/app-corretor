@@ -2,6 +2,8 @@ import { LitElement, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { acoesComMais, chamarApi, enviar, gesto, mensagemDeErro, ROTULO_TIPO_ATIVIDADE, type Acao } from '../apoio.js';
+import { diaCivil, horaNoFuso, somarDias } from '../../comum/fuso.js';
+import { fusoDaConta } from '../recursos.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -46,15 +48,15 @@ export class PcTelaAgenda extends LitElement {
     }
   }
 
+  /** Grupo do dia no fuso da conta (#262), o mesmo da fila do dia; sem ele, o do navegador. */
   private dia(iso: string) {
-    const d = new Date(iso);
-    const hoje = new Date();
-    const amanha = new Date(Date.now() + 86400e3);
-    const mesmo = (x: Date, y: Date) => x.toDateString() === y.toDateString();
-    if (d < new Date(hoje.toDateString())) return 'Atrasadas';
-    if (mesmo(d, hoje)) return 'Hoje';
-    if (mesmo(d, amanha)) return 'Amanhã';
-    return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    const fuso = fusoDaConta();
+    const d = diaCivil(iso, fuso);
+    const hoje = diaCivil(new Date(), fuso);
+    if (d < hoje) return 'Atrasadas';
+    if (d === hoje) return 'Hoje';
+    if (d === somarDias(hoje, 1)) return 'Amanhã';
+    return new Date(iso).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: fuso });
   }
 
   /** Um botão por item (princípio 14): Feito; cliente, não compareceu e cancelar no "Mais". */
@@ -67,7 +69,7 @@ export class PcTelaAgenda extends LitElement {
   }
 
   private item(a: Atividade) {
-    const quando = `${new Date(a.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ${ROTULO_TIPO_ATIVIDADE[a.tipo]}: ${a.titulo}`;
+    const quando = `${horaNoFuso(a.quando, fusoDaConta())} · ${ROTULO_TIPO_ATIVIDADE[a.tipo]}: ${a.titulo}`;
     const quem = `${a.contato_nome ?? 'sem cliente'}${a.imovel_codigo ? ` · ${a.imovel_codigo}` : ''}${a.local ? ` · ${a.local}` : ''}`;
     // Mesmo padrão de Imóveis (#180): `truncar` nas duas linhas e `expandir` no stack, que deixa a prosa encolher
     // ao lado do botão; sem isso o título longo era cortado no celular sem "…". O texto inteiro fica no `title`.

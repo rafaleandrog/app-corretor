@@ -1,6 +1,7 @@
 // Hoje no Padrão B (spec 11.1 P01, 11.5 M1): regras puras da tela, sem lit nem `urbiVerso`, para o
 // teste conferir sem montar a app. A rota `GET /inicio` monta os dados; a tela só desenha.
 
+import { diaCivil, somarDias } from './fuso';
 import type { TipoFila } from './funil';
 
 /** Um passo do "Primeiros passos": o que falta para a conta ficar pronta. */
@@ -66,12 +67,14 @@ export const MOTIVO_NA_FILA: Record<TipoFila, string> = {
 };
 
 /** O chip da visita diz o dia ("Visita hoje", "Visita amanhã"); os demais, o rótulo fixo. */
-export function motivoDoItem(i: { tipo: TipoFila; quando?: string | null; regra_selo?: string | null }, agora = new Date()): string {
+export function motivoDoItem(i: { tipo: TipoFila; quando?: string | null; regra_selo?: string | null }, agora = new Date(), fuso?: string): string {
   // A tarefa automática diz a regra que a criou ("Sem resposta · 3 dias"); o selo "Automático" vem à parte.
   if (i.tipo === 'automacao') return i.regra_selo || MOTIVO_NA_FILA.automacao;
   if (i.tipo !== 'visita' || !i.quando) return MOTIVO_NA_FILA[i.tipo];
-  const dia = new Date(i.quando);
-  return dia.toDateString() === agora.toDateString() ? 'Visita hoje' : dia.toDateString() === new Date(agora.getTime() + 86400e3).toDateString() ? 'Visita amanhã' : 'Visita';
+  // No fuso da conta (#262), o mesmo da fila do dia no backend; sem ele, o do navegador.
+  const dia = diaCivil(i.quando, fuso);
+  const hoje = diaCivil(agora, fuso);
+  return dia === hoje ? 'Visita hoje' : dia === somarDias(hoje, 1) ? 'Visita amanhã' : 'Visita';
 }
 
 /** Cartões que aparecem antes do "Mais N para depois". */

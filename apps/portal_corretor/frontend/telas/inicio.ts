@@ -12,7 +12,8 @@ import { irParaComQuery, novaVisita } from '../criar.js';
 import { abrirAssistente, abrirAssistenteCom, assistenteAberto } from './assistente.js';
 import { abrirNegociacao, novaProposta } from './negociacoes.js';
 import { abrirConversaDoContato } from './conversas.js';
-import { recursosOuDesligado } from '../recursos.js';
+import { fusoDaConta, recursosOuDesligado } from '../recursos.js';
+import { horaNoFuso } from '../../comum/fuso.js';
 import { enderecoDaConversaNaFicha } from '../enderecos.js';
 import './agenda.js';
 
@@ -376,7 +377,7 @@ function cartao(i: ItemFila, atualizar: () => void) {
       <urbi-stack expandir>
         <urbi-linha quebrar>
           ${automatico ? html`<urbi-badge cor="padrao">Automático</urbi-badge>` : nothing}
-          <urbi-badge cor=${COR_MOTIVO[i.tipo] ?? 'info'}>${motivoDoItem(i)}</urbi-badge>
+          <urbi-badge cor=${COR_MOTIVO[i.tipo] ?? 'info'}>${motivoDoItem(i, new Date(), fusoDaConta())}</urbi-badge>
           ${chip('temperatura', i.temperatura)}
         </urbi-linha>
         <urbi-prosa>${automatico && i.titulo ? i.titulo : i.contato_nome}</urbi-prosa>
@@ -394,14 +395,14 @@ function cartaoCompacto(i: ItemFila, atualizar: () => void) {
     <urbi-avatar nome=${i.contato_nome} tamanho="36"></urbi-avatar>
     <urbi-stack expandir>
       <urbi-prosa truncar>${i.contato_nome}</urbi-prosa>
-      <urbi-prosa papel="secundario" truncar>${motivoDoItem(i)} · ${i.texto}</urbi-prosa>
+      <urbi-prosa papel="secundario" truncar>${motivoDoItem(i, new Date(), fusoDaConta())} · ${i.texto}</urbi-prosa>
     </urbi-stack>
     ${botao(acaoDe(regra.principal, i, atualizar))}
   </urbi-linha>`;
 }
 
 function hojeExtenso(): string {
-  const d = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const d = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: fusoDaConta() });
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
 
@@ -540,7 +541,7 @@ function centro(d: DadosHoje, atualizar: () => void) {
   </urbi-stack>`;
 }
 
-const hora = (q: string) => new Date(q).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const hora = (q: string) => horaNoFuso(q, fusoDaConta());
 
 /**
  * Relê só os resultados (#285) no período `dias`: troca de 7/30 ou "Tentar de novo". A resposta vale só
