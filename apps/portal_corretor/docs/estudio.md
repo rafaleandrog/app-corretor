@@ -114,8 +114,9 @@ na lista relida e não cria de novo.
 vira texto pela IA da plataforma; o microfone só aparece quando o administrador liberou a transcrição).
 Ao enviar, abre o **Novo pedido**: confira o texto, escolha o imóvel (ou nenhum, para uma peça
 institucional), o objetivo e os formatos. Sai uma peça por formato. Cancelar devolve o texto à caixa. O
-**Novo post** do botão Criar abre o mesmo formulário; o **Criar conteúdo** da ficha do imóvel também
-(`?criar=post&imovel=<id>`), já com o imóvel escolhido.
+**Criar conteúdo** da ficha do imóvel também abre esse formulário (`?criar=post&imovel=<id>`), já com o
+imóvel escolhido. O **Novo post** do botão Criar abre direto uma **Nova peça** em branco, pronta para
+receber a arte do Canva.
 
 **O Criar rápido e o Pacote de lançamento saíram da tela** (desde o Estúdio simplificado). O pacote
 continua existindo no app (a rota `POST /estudio/pacote`), sem botão: volta numa versão seguinte se fizer
@@ -251,6 +252,11 @@ Peça agendada, publicando ou publicada não muda: Textos, descrição, arte e R
 
 Mudar os textos ou a arte de uma peça aprovada a devolve para rascunho: o que muda precisa de
 nova aprovação. O Estúdio mostra as 200 peças mais recentes.
+
+**Conferências antes de publicar.** Na peça com arte, acima dos botões, uma linha diz **CRECI e
+autorização de venda conferidos** quando está tudo certo; se faltar algo, cada pendência aparece como
+alerta e cada lembrete como dica (por exemplo o CRECI que ainda não está no perfil, que nunca bloqueia:
+D-93). Se a conferência não puder ser lida, a linha simplesmente não aparece.
 
 ## Baixar
 
