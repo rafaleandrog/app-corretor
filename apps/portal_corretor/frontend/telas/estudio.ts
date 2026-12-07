@@ -1,4 +1,5 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
 import { AsyncDirective, directive } from 'lit/async-directive.js';
 import { ref } from 'lit/directives/ref.js';
 import type { CampoFormulario, ChatMensagem, UrbiVersoAPI } from '@urbiverso/sdk';
@@ -28,6 +29,7 @@ import {
 import {
   avisoCreci,
   chamarApi,
+  gesto,
   contaDeTrabalho,
   dataHora,
   ehContaTrocada,
@@ -339,10 +341,11 @@ export class Estudio {
     this.redesenhar();
     if (this.criarPost && this.marca) {
       this.criarPost = false;
-      // Cancelar o formulário é só fechar; outro erro aparece (instância encerrada: silêncio).
-      this.novoPedido('').catch((e) => {
+      // "Novo post" do Criar abre a Nova peça (#326), o mesmo fluxo único do botão da tela. Cancelar é só
+      // fechar; outro erro aparece (instância encerrada: silêncio).
+      this.novaPeca().catch((e) => {
         if (silencioso(e) || !this.vivo) return;
-        void urbiVerso.alertar({ titulo: 'Não foi possível abrir o pedido', mensagem: mensagemDeErro(e), tipo: 'erro' });
+        void urbiVerso.alertar({ titulo: 'Não foi possível abrir a peça', mensagem: mensagemDeErro(e), tipo: 'erro' });
       });
     }
   }
@@ -1134,6 +1137,7 @@ export class Estudio {
                   ${abrir ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</urbi-botao>` : nothing}
                 </urbi-linha>
                 ${this.escolhaFerramenta(p)}`}
+          ${travada ? nothing : html`<pc-peca-conferencias .pecaId=${p.id} .versao=${p.atualizado_em ?? p.criado_em}></pc-peca-conferencias>`}
           ${this.acoesDaPeca(p, principal)}
           ${this.linksBaixar(p)}
           ${aberta && !travada ? this.instrucao(p) : nothing}
@@ -1408,4 +1412,49 @@ const estudio = directive(DiretivaEstudio);
  */
 export function renderEstudio(atualizar: () => void, chave?: () => string) {
   return html`${estudio(atualizar, chave)}`;
+}
+
+/**
+ * A linha de conferências da peça (#326, P08b), logo acima de Baixar: o CRECI (só lembrete, D-93: nunca trava)
+ * e a autorização de venda vigente do imóvel, como `GET /estudio/pecas/:id` os confere (`checagem`). Tudo
+ * certo: "CRECI e autorização de venda conferidos"; senão, o que falta, uma frase por linha. Falha: nada.
+ */
+@customElement('pc-peca-conferencias')
+export class PcPecaConferencias extends LitElement {
+  @property({ attribute: false }) pecaId = 0;
+  /** Muda quando a peça muda: a conferência relê. */
+  @property({ attribute: false }) versao: string | null = null;
+  @state() private checagem: { pendencias: string[]; avisos: string[] } | null = null;
+  private readonly vida = gesto();
+  private lida: string | null = null;
+
+  protected updated() {
+    const chave = `${this.pecaId}:${this.versao ?? ''}`;
+    if (!this.pecaId || chave === this.lida) return;
+    this.lida = chave;
+    void this.ler();
+  }
+
+  private async ler() {
+    try {
+      const r = await this.vida.esperar(chamarApi(`/estudio/pecas/${this.pecaId}`));
+      const c = r?.checagem;
+      this.checagem = c && Array.isArray(c.pendencias) && Array.isArray(c.avisos) ? { pendencias: c.pendencias, avisos: c.avisos } : null;
+    } catch {
+      // Sem a conferência, a linha não aparece: aprovar e publicar continuam conferindo no servidor.
+      if (this.vida.vivo()) this.checagem = null;
+    }
+  }
+
+  render() {
+    const c = this.checagem;
+    if (!c) return nothing;
+    if (!c.pendencias.length && !c.avisos.length) {
+      return html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-check"></urbi-icone><urbi-prosa papel="secundario">CRECI e autorização de venda conferidos</urbi-prosa></urbi-linha>`;
+    }
+    return html`<urbi-stack>
+      ${c.pendencias.map((t) => html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-triangle-exclamation"></urbi-icone><urbi-prosa papel="alerta">${t}</urbi-prosa></urbi-linha>`)}
+      ${c.avisos.map((t) => html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-info"></urbi-icone><urbi-prosa papel="dica">${t}</urbi-prosa></urbi-linha>`)}
+    </urbi-stack>`;
+  }
 }

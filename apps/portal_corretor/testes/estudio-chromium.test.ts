@@ -762,7 +762,7 @@ test('Estúdio no Chromium: "Novo post" pedido em A com a carga em voo não abre
       w.pendentes[1].liberar([{ ...w.PECAS[0], id: 601 }]);
     });
     await pagina.waitForTimeout(200);
-    assert.deepEqual(await pagina.evaluate(() => ((window as any).formularios ?? []).map((f: any) => f.titulo)), [], 'B não abre o "Novo pedido" de A');
+    assert.deepEqual(await pagina.evaluate(() => ((window as any).formularios ?? []).map((f: any) => f.titulo)), [], 'B não abre a "Nova peça" de A');
   } finally {
     await navegador.close();
   }
@@ -770,7 +770,7 @@ test('Estúdio no Chromium: "Novo post" pedido em A com a carga em voo não abre
   try {
     await pagina.goto(`${ORIGEM}/portal_corretor/estudio?criar=post`);
     await pagina.waitForTimeout(200);
-    assert.deepEqual(await pagina.evaluate(() => ((window as any).formularios ?? []).map((f: any) => f.titulo)), ['Novo pedido'], 'sem troca, o Novo post abre');
+    assert.deepEqual(await pagina.evaluate(() => ((window as any).formularios ?? []).map((f: any) => f.titulo)), ['Nova peça'], 'sem troca, o Novo post abre a Nova peça (#326)');
   } finally {
     await navegador.close();
   }
@@ -902,12 +902,12 @@ async function entrarAFrio(pw: any, endereco: string) {
   return m;
 }
 
-test('Estúdio no Chromium: entrada a frio com ?criar=post (o contexto chega depois) abre o Novo pedido', async (t) => {
+test('Estúdio no Chromium: entrada a frio com ?criar=post (o contexto chega depois) abre a Nova peça (#326)', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await entrarAFrio(pw, '/estudio?criar=post');
   try {
-    assert.deepEqual(await formulariosAbertos(pagina), ['Novo pedido']);
+    assert.deepEqual(await formulariosAbertos(pagina), ['Nova peça']);
   } finally {
     await navegador.close();
   }
@@ -949,7 +949,7 @@ test('Estúdio no Chromium: depois da troca, link do Estúdio aberto já em B (?
     // (d) Já em B depois da troca, "Novo post" pelo menu Criar abre em B.
     await pagina.evaluate(() => (window as any).abrirEstudio('/estudio?criar=post'));
     await pagina.waitForTimeout(200);
-    assert.deepEqual(await formulariosAbertos(pagina), ['Novo pedido'], 'em B o Novo post abre');
+    assert.deepEqual(await formulariosAbertos(pagina), ['Nova peça'], 'em B o Novo post abre');
 
     // A troca B→A ainda limpa o que era de B.
     await pagina.evaluate(() => (window as any).abrirEstudio('/estudio?pedido=601'));
@@ -1259,7 +1259,7 @@ test('transição 8/8: "Novo post" a frio', async (t) => {
     await pagina.waitForTimeout(100);
     const r: any = await telaFinal(pagina);
     semCarregarNemAnterior(r, '"Novo post" a frio', /DA CONTA B/);
-    assert.deepEqual(r.formularios, ['Novo pedido'], 'o Novo pedido abre uma vez, depois da primeira carga');
+    assert.deepEqual(r.formularios, ['Nova peça'], 'a Nova peça abre uma vez, depois da primeira carga');
     assert.doesNotMatch(r.url, /criar=/, 'o pedido do menu Criar sai da URL');
   } finally {
     await navegador.close();
