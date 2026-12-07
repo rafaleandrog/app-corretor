@@ -211,7 +211,9 @@ const instancia = (p: any) =>
   p.evaluate(() => {
     const w = window as any;
     const pagina = w.app.shadowRoot.querySelector('urbi-shell-page');
-    const el = [...pagina.children].find((e: any) => !['urbi-select', 'urbi-menu', 'urbi-botao'].includes(e.localName) && !e.hasAttribute?.('slot'));
+    let el = [...pagina.children].find((e: any) => !['urbi-select', 'urbi-menu', 'urbi-botao'].includes(e.localName) && !e.hasAttribute?.('slot'));
+    // Com o menu lateral (D-140) a tela mora no detalhe do `urbi-inbox`, que fica de pé na troca.
+    if (el?.localName === 'urbi-inbox') el = el.querySelector('[slot="detalhe"]')?.firstElementChild;
     w.marcadas ??= new WeakSet();
     const nova = el ? !w.marcadas.has(el) : null;
     if (el) w.marcadas.add(el);
@@ -329,6 +331,39 @@ test('Novo imóvel: o rascunho digitado na conta A não segue para a conta B', a
     await pagina.evaluate(() => (window as any).trocarConta(200));
     await esperar(pagina);
     assert.doesNotMatch(await tudo(pagina), /CONTA 100/, 'B começa um Novo imóvel vazio');
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('menu lateral (D-140): as seções do app à esquerda, a do endereço acesa, e o clique navega', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
+    await esperar(pagina);
+    const menu = () => pagina.evaluate(() => {
+      const inbox = (window as any).app.shadowRoot.querySelector('urbi-shell-page > urbi-inbox');
+      return inbox && { titulos: inbox.secoes[0].itens.map((i: any) => i.titulo), ativo: inbox.ativo, detalhe: inbox.hasAttribute('detalhe-visivel') };
+    });
+    assert.deepEqual(await menu(), { titulos: ['Hoje', 'Clientes', 'Imóveis', 'Estúdio', 'Página', 'Ajustes'], ativo: '/clientes', detalhe: true });
+    await pagina.evaluate(() => {
+      const inbox = (window as any).app.shadowRoot.querySelector('urbi-shell-page > urbi-inbox');
+      inbox.dispatchEvent(new CustomEvent('urbi:inbox-selecionar', { detail: { id: '/imoveis' }, bubbles: true, composed: true }));
+    });
+    await esperar(pagina);
+    assert.equal(new URL(pagina.url()).pathname, '/portal_corretor/imoveis');
+    assert.equal((await menu())?.ativo, '/imoveis');
+    // Dentro de uma seção (Ajustes › Funil) a seção dela continua acesa.
+    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes/funil`);
+    await esperar(pagina);
+    assert.equal((await menu())?.ativo, '/ajustes');
+    // No celular (até 900 px) o menu é o do shell: sem a coluna lateral.
+    await pagina.setViewportSize({ width: 390, height: 844 });
+    await esperar(pagina);
+    assert.equal(await menu(), null);
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();

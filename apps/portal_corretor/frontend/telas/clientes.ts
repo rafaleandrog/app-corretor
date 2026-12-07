@@ -143,6 +143,16 @@ export function renderClientes(atualizar: () => void) {
       atualizar,
     );
   }
+  // Sem cliente aberto, a Lista é uma tabela na largura toda (D-140, decisão do dono de 07/12/2026): uma
+  // linha por pessoa, com telefone, estado, temperatura, origem e próximo passo; clicar abre a ficha, que
+  // volta às três colunas com a lista à esquerda.
+  if (!id) {
+    // Conta sem nenhum cliente: o vazio que ensina, com o exemplo marcado (#283), embaixo da tabela.
+    return html`<urbi-hospedeiro expandir><urbi-stack>
+      <pc-tela-clientes tabela .visao=${visao} .selecionado=${null} .aoEscolher=${escolher} .aoTrocarVisao=${trocarVisao}></pc-tela-clientes>
+      <pc-clientes-centro-vazio so-sem-clientes .aoNovo=${novo}></pc-clientes-centro-vazio>
+    </urbi-stack></urbi-hospedeiro>`;
+  }
   const lista = html`<pc-tela-clientes .visao=${visao} .selecionado=${id} .aoEscolher=${escolher} .aoTrocarVisao=${trocarVisao}></pc-tela-clientes>`;
   // Trocar de cliente recria as duas colunas da ficha (`keyed`): nada do anterior fica na tela.
   const centro = id
@@ -265,6 +275,8 @@ const ehPronto = (v: string | null): v is FiltroPronto => (FILTROS_PRONTOS as re
 @customElement('pc-clientes-centro-vazio')
 export class PcClientesCentroVazio extends LitElement {
   @property({ attribute: false }) aoNovo: () => void = () => {};
+  /** Embaixo da tabela (D-140): só aparece em conta sem nenhum cliente; com clientes, não há o que escolher no centro. */
+  @property({ type: Boolean, attribute: 'so-sem-clientes' }) soSemClientes = false;
   @state() private total: number | null = null;
   private readonly vida = gesto();
   /** Sem shadow DOM: o vazio fica no DOM da moldura, como o de antes (o centro é a mesma área). */
@@ -285,6 +297,7 @@ export class PcClientesCentroVazio extends LitElement {
     }
   }
   render() {
+    if (this.soSemClientes && this.total !== 0) return nothing;
     if (this.total === null) return estadoTela('carregando');
     if (this.total > 0) {
       return estadoTela('vazio', { icone: 'fa-solid fa-address-book', mensagem: 'Escolha um cliente', submensagem: 'A ficha abre aqui: linha do tempo, próximo passo, o que foi enviado e os negócios.' });
@@ -305,6 +318,8 @@ export class PcClientesCentroVazio extends LitElement {
 @customElement('pc-tela-clientes')
 export class PcTelaClientes extends LitElement {
   @property() visao = 'lista';
+  /** Tabela na largura toda (Lista sem cliente aberto, D-140); sem ela, a lista estreita da coluna esquerda. */
+  @property({ type: Boolean }) tabela = false;
   @property({ attribute: false }) selecionado: number | null = null;
   @property({ attribute: false }) aoEscolher: (id: number | null) => void = () => {};
   @property({ attribute: false }) aoTrocarVisao: (visao: string) => void = () => {};
@@ -448,6 +463,24 @@ export class PcTelaClientes extends LitElement {
     </urbi-linha>`;
   }
 
+  /** Colunas da tabela (D-140): o que a linha da lista estreita mostra, cada coisa na sua coluna. */
+  private colunas() {
+    const papeis = (c: Contato) => c.papeis.split(',').filter(Boolean).map((p) => ROTULO_PAPEL[p] ?? p).join(', ');
+    return [
+      { id: 'nome', label: 'Nome', valor: (c: Contato) => c.nome },
+      { id: 'contato', label: 'Telefone ou e-mail', valor: (c: Contato) => formatarTelefone(c.telefone) || c.email || '—' },
+      { id: 'estado', label: 'Estado', render: (c: Contato) => (c.estado ? chip('estado', c.estado, c.etapa_nome ? `Etapa: ${c.etapa_nome}` : null) : html`—`) },
+      { id: 'temperatura', label: 'Temperatura', render: (c: Contato) => chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura)) },
+      { id: 'origem', label: 'Origem', render: (c: Contato) => (c.origem_canal ? chip('origem', c.origem_canal) : html`—`) },
+      { id: 'papel', label: 'Papel', valor: (c: Contato) => papeis(c) || '—' },
+      {
+        id: 'proximo',
+        label: 'Próximo passo',
+        valor: (c: Contato) => (c.proximo_passo ? `${c.proximo_passo}${c.proximo_passo_em ? ` · ${dataHora(c.proximo_passo_em)}` : ''}` : '—'),
+      },
+    ];
+  }
+
   /** Filtro que vem de Números › O que melhorar ("Ver os N clientes"): visível e removível. */
   private filtroPerdidos() {
     const m = this.filtros.get('perdido_motivo');
@@ -472,6 +505,10 @@ export class PcTelaClientes extends LitElement {
       case 'retorno_vencido':
         return 'O próximo passo combinado já passou da data.';
     }
+  }
+
+  private mensagemVazio() {
+    return this.filtros.toString().replace(/(^|&)(item|visao|secao)=[^&]*/g, '') ? 'Nenhum contato com estes filtros.' : 'Nenhum contato ainda. Cadastre o primeiro (Novo) ou importe uma planilha.';
   }
 
   render() {
@@ -505,12 +542,16 @@ export class PcTelaClientes extends LitElement {
       ${this.filtroPerdidos()}
       ${this.falha
         ? estadoTela('erro', { aoTentar: () => void this.carregar() })
-        : html`<urbi-lista clicavel separador .itens=${this.contatos} ?carregando=${this.carregando && this.pagina === 1}
-              mensagem-vazio=${this.filtros.toString().replace(/(^|&)(item|visao|secao)=[^&]*/g, '') ? 'Nenhum contato com estes filtros.' : 'Nenhum contato ainda. Cadastre o primeiro (Novo) ou importe uma planilha.'}
+        : html`${this.tabela
+              ? html`<urbi-tabela clicavel responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.contatos} ?carregando=${this.carregando && this.pagina === 1}
+                  mensagem-vazio=${this.mensagemVazio()}
+                  @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Contato).id)}></urbi-tabela>`
+              : html`<urbi-lista clicavel separador .itens=${this.contatos} ?carregando=${this.carregando && this.pagina === 1}
+              mensagem-vazio=${this.mensagemVazio()}
               .itemAtivo=${(c: Contato) => c.id === this.selecionado}
               .indicador=${(c: Contato) => (c.id === this.selecionado ? 'var(--cor-primaria)' : '')}
               .render_item=${(c: Contato) => this.linha(c)}
-              @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Contato).id)}></urbi-lista>
+              @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Contato).id)}></urbi-lista>`}
             ${restam > 0
               ? html`<urbi-botao variante="secundario" bloco ?carregando=${this.carregando} @click=${() => void this.carregar(this.pagina + 1)}>Mostrar mais (${restam})</urbi-botao>`
               : ''}`}

@@ -15,7 +15,7 @@ import './telas/previa-pagina.js';
 import { renderEstudio } from './telas/estudio.js';
 import { aoAbrirAjustes, renderAjustes } from './telas/ajustes.js';
 import { abrirAssistente, aoMudarAssistente, contaDoAssistente, lembrarTela } from './telas/assistente.js';
-import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, fichaCanonica, negociacoesCanonica, normalizar, resolverEndereco, type ChaveTela } from './enderecos.js';
+import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, fichaCanonica, ITEM_DO_MENU, MENU, negociacoesCanonica, normalizar, resolverEndereco, type ChaveTela } from './enderecos.js';
 import { comAssistente } from './moldura.js';
 import { botaoAssistente, menuCriar } from './criar.js';
 import { instalarAtalhos } from './atalhos.js';
@@ -214,6 +214,7 @@ export class AppPortalCorretor extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    this.mediaLargura?.addEventListener('change', this.aoMudarLargura);
     aoMudarAssistente(() => this.requestUpdate());
     this.chegar(normalizar(urbiVerso.subRota()));
     this.cancelarRota = urbiVerso.escutarRota((sub) => {
@@ -274,6 +275,7 @@ export class AppPortalCorretor extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.mediaLargura?.removeEventListener('change', this.aoMudarLargura);
     this.cancelarRota?.();
     this.desligarAtalhos?.();
     window.removeEventListener('urbi:contexto-app', this.aoEventoContexto);
@@ -335,11 +337,41 @@ export class AppPortalCorretor extends LitElement {
     return html`${menuCriar()}${tela.moldura ? nothing : botaoAssistente()}`;
   }
 
+  /**
+   * Menu lateral (D-140, decisão do dono de 07/12/2026): as seções do app numa barra fixa à esquerda, como
+   * num painel de administração, em toda tela do corretor no computador. É o `urbi-inbox` no modo nativo
+   * (seções e item ativo), com a tela inteira no `detalhe`. No celular (até 900 px) a tela segue sem ele:
+   * o menu do app continua no nome do app na barra do shell (`nav`), que também segue no computador.
+   */
+  private itemDoMenuLateral(chave: ChaveTela | null, tela: Tela | undefined): string | null {
+    if (!this.largo || !chave || !tela || tela.papel !== 'corretor' || !this.carregado || !this.liberada(tela) || this.faltaConta(tela) || soNegociador()) return null;
+    return ITEM_DO_MENU[chave];
+  }
+
+  private comMenuLateral(ativo: string, corpo: unknown) {
+    const secoes = [{ itens: MENU.map((m) => ({ id: m.rota, titulo: m.titulo, icone: m.icone })) }];
+    return html`<urbi-inbox largura-sidebar="220px" largura-min-sidebar="180px" largura-max-sidebar="320px" detalhe-visivel
+      .secoes=${secoes} .ativo=${ativo}
+      @urbi:inbox-selecionar=${(e: CustomEvent<{ id: string }>) => urbiVerso.navegarSub(e.detail.id)}>
+      <urbi-stack slot="detalhe" expandir>${corpo}</urbi-stack>
+    </urbi-inbox>`;
+  }
+
+  /** Computador (acima de 900 px, o corte do celular dos primitivos): só aí o menu lateral aparece. */
+  @state() private largo = typeof window === 'undefined' || !window.matchMedia ? true : !window.matchMedia('(max-width: 900px)').matches;
+  private mediaLargura = typeof window === 'undefined' || !window.matchMedia ? null : window.matchMedia('(max-width: 900px)');
+  private aoMudarLargura = () => {
+    this.largo = !this.mediaLargura?.matches;
+  };
+
   render() {
     // A equipe da plataforma não tem carteira: em Hoje ela cai direto na lista de corretores.
     const soEquipe = !this.papeis.includes('corretor') && this.papeis.includes('operacao');
     const { chave, param } = this.sub === '/' && soEquipe ? { chave: 'corretores' as const, param: undefined } : resolverEndereco(this.sub);
     const tela = chave ? TELAS[chave] : undefined;
-    return html`<urbi-shell-page titulo=${tela?.titulo ?? 'Portal do Corretor'} ?dashboard=${this.naMoldura(tela)}>${this.acoes(tela)}${this.seletorDeConta()}${this.conteudo(tela, param)}</urbi-shell-page>`;
+    const ativo = this.itemDoMenuLateral(chave ?? null, tela);
+    const conteudo = this.conteudo(tela, param);
+    // Com o menu lateral, a página vai sem o teto de 1200 px (`dashboard`), como as telas da moldura.
+    return html`<urbi-shell-page titulo=${tela?.titulo ?? 'Portal do Corretor'} ?dashboard=${this.naMoldura(tela)}>${this.acoes(tela)}${this.seletorDeConta()}${ativo === null ? conteudo : this.comMenuLateral(ativo, conteudo)}</urbi-shell-page>`;
   }
 }
