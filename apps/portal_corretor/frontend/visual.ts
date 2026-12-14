@@ -65,7 +65,7 @@ export function rotuloChip(tipo: TipoChip, valor: string | { nome: string; tipo:
   return { rotulo: rotulos[valor] ?? valor, cor: 'padrao' };
 }
 
-/** Opções de `urbi-select` na ordem do catálogo. Etapa não tem catálogo fixo. */
+/** Opções de `mi-select` na ordem do catálogo. Etapa não tem catálogo fixo. */
 export function opcoesChip(tipo: Exclude<TipoChip, 'etapa'>): { valor: string; rotulo: string }[] {
   const valores: readonly string[] = tipo === 'temperatura' ? TEMPERATURAS : tipo === 'papel' ? PAPEIS : tipo === 'estado' ? ESTADOS_FILTRO : CANAIS;
   return valores.map((valor) => ({ valor, rotulo: rotuloChip(tipo, valor).rotulo }));
@@ -77,13 +77,13 @@ export const opcoesPapelNaTela = () => PAPEIS_NA_TELA.map((valor) => ({ valor, r
 /** "Sem contato há N dias", iguais na Lista e no Quadro de Clientes. */
 export const opcoesParado = () => OPCOES_PARADO_DIAS.map((d) => ({ valor: String(d), rotulo: `${d} dias` }));
 
-/** Chip (`urbi-badge`) de temperatura, papel, origem, etapa ou estado; `motivo` vai no `title`. Sem valor (ou contato sem negócio), nada. */
+/** Chip (`mi-badge`) de temperatura, papel, origem, etapa ou estado; `motivo` vai no `title`. Sem valor (ou contato sem negócio), nada. */
 export function chip(tipo: TipoChip, valor: string | { nome: string; tipo: string } | null | undefined, motivo?: string | null) {
   if (!valor || (tipo === 'estado' && valor === 'sem_negocio')) return nothing;
   const { rotulo, cor } = rotuloChip(tipo, valor);
   // Texto que a app não controla (nome da etapa, valor fora do catálogo) pede `quebra-linha` (ui-componentes-conteudo, badge).
   const livre = typeof valor !== 'string' || rotulo === valor;
-  return html`<urbi-badge cor=${cor} title=${motivo ?? nothing} ?quebra-linha=${livre}>${rotulo}</urbi-badge>`;
+  return html`<mi-badge cor=${cor} title=${motivo ?? nothing} ?quebra-linha=${livre}>${rotulo}</mi-badge>`;
 }
 
 /**
@@ -149,7 +149,7 @@ export interface OpcoesAba {
 /** Sub-rota atual sem a barra final (`/funil/` e `/funil` são o mesmo endereço). */
 const subAtual = () => urbiVerso.subRota().replace(/(.)\/+$/, '$1') || '/';
 
-/** Aba do `urbi-abas` lida da query, depois do apelido do caminho; fora da lista, a primeira (pedido ao shell 8). */
+/** Aba do `mi-abas` lida da query, depois do apelido do caminho; fora da lista, a primeira (pedido ao shell 8). */
 export function abaDaUrl(abas: string[], { chave = 'aba', apelidos = {} }: OpcoesAba = {}) {
   const naQuery = filtrosDaUrl().get(chave);
   const aba = naQuery ?? apelidos[subAtual()] ?? '';
@@ -163,7 +163,7 @@ export function abaNaUrl(aba: string, { chave = 'aba', rota }: OpcoesAba = {}) {
   return filtros;
 }
 
-// Cartão de imóvel nas telas autenticadas: `urbi-card` + `urbi-avatar` grande como capa. Exceção
+// Cartão de imóvel nas telas autenticadas: `mi-card` + `mi-avatar` grande como capa. Exceção
 // nomeada D-65 até o shell oferecer cartão com capa (pedidos ao shell, item 7).
 
 export interface ImovelCartao {
@@ -193,26 +193,26 @@ export function cartaoImovel(i: ImovelCartao, aoAbrir?: (i: ImovelCartao) => voi
     area ? { icone: 'fa-solid fa-ruler-combined', texto: `${area} m²` } : null,
     i.vagas ? { icone: 'fa-solid fa-car', texto: `${i.vagas} ${i.vagas === 1 ? 'vaga' : 'vagas'}` } : null,
   ].filter((n): n is { icone: string; texto: string } => n !== null);
-  return html`<urbi-card expandir ?clicavel=${!!aoAbrir} titulo=${`${i.codigo} · ${i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo}`}
+  return html`<mi-card expandir ?clicavel=${!!aoAbrir} titulo=${`${i.codigo} · ${i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo}`}
     @urbi:card-click=${() => aoAbrir?.(i)}>
-    <urbi-stack>
-      <urbi-avatar nome=${i.codigo} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="160"></urbi-avatar>
-      <urbi-prosa papel="secao">${i.preco_c ? reais(i.preco_c) : 'sob consulta'}</urbi-prosa>
-      ${local ? html`<urbi-prosa papel="secundario">${local}</urbi-prosa>` : nothing}
+    <mi-stack>
+      <mi-avatar nome=${i.codigo} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="160"></mi-avatar>
+      <mi-prosa papel="secao">${i.preco_c ? reais(i.preco_c) : 'sob consulta'}</mi-prosa>
+      ${local ? html`<mi-prosa papel="secundario">${local}</mi-prosa>` : nothing}
       ${numeros.length
-        ? html`<urbi-linha quebrar>${numeros.map((n) => html`<urbi-icone classe=${n.icone}></urbi-icone><urbi-prosa inline>${n.texto}</urbi-prosa>`)}</urbi-linha>`
+        ? html`<mi-linha quebrar>${numeros.map((n) => html`<urbi-icone classe=${n.icone}></urbi-icone><mi-prosa inline>${n.texto}</mi-prosa>`)}</mi-linha>`
         : nothing}
-      <urbi-linha quebrar>
-        <urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>
-        ${i.publicavel ? html`<urbi-badge cor="sucesso">Na página</urbi-badge>` : nothing}
-        ${i.qualidade ? html`<urbi-badge cor=${corQualidade(i.qualidade.nota)} title="Qualidade do anúncio">${i.qualidade.nota}</urbi-badge>` : nothing}
-      </urbi-linha>
-    </urbi-stack>
-  </urbi-card>`;
+      <mi-linha quebrar>
+        <mi-badge cor=${s.cor}>${s.rotulo}</mi-badge>
+        ${i.publicavel ? html`<mi-badge cor="sucesso">Na página</mi-badge>` : nothing}
+        ${i.qualidade ? html`<mi-badge cor=${corQualidade(i.qualidade.nota)} title="Qualidade do anúncio">${i.qualidade.nota}</mi-badge>` : nothing}
+      </mi-linha>
+    </mi-stack>
+  </mi-card>`;
 }
 
 // Uma ação principal + "mais" (princípio 14): o botão do que se faz quase sempre, e o resto num
-// `urbi-dropdown`. Cada item ouve o próprio `urbi:dropdown-select`.
+// `mi-dropdown`. Cada item ouve o próprio `urbi:dropdown-select`.
 
 export interface Acao {
   rotulo: string;
@@ -225,31 +225,31 @@ export interface Acao {
 
 /**
  * Escolha num menu (Criar, "mais"): fecha o menu antes de agir (#182, item 3). O formulário ou a tela
- * nova abrem com o menu já fechado, em vez de ficar por cima deles (`aberto` é a prop do `urbi-dropdown`).
+ * nova abrem com o menu já fechado, em vez de ficar por cima deles (`aberto` é a prop do `mi-dropdown`).
  */
 export function fecharMenu(ev: Event) {
-  const menu = (ev.target as HTMLElement | null)?.closest?.('urbi-dropdown') as (HTMLElement & { aberto?: boolean }) | null;
+  const menu = (ev.target as HTMLElement | null)?.closest?.('mi-dropdown') as (HTMLElement & { aberto?: boolean }) | null;
   if (menu) menu.aberto = false;
 }
 
 export function acoesComMais(principal: Acao, secundarias: Acao[]): TemplateResult {
   const botao = principal.sub
-    ? html`<urbi-botao icone=${principal.icone ?? nothing} href=${urbiVerso.href(principal.sub)}>${principal.rotulo}</urbi-botao>`
-    : html`<urbi-botao icone=${principal.icone ?? nothing} @click=${() => principal.aoEscolher?.()}>${principal.rotulo}</urbi-botao>`;
-  return html`<urbi-linha>
+    ? html`<mi-botao icone=${principal.icone ?? nothing} href=${urbiVerso.href(principal.sub)}>${principal.rotulo}</mi-botao>`
+    : html`<mi-botao icone=${principal.icone ?? nothing} @click=${() => principal.aoEscolher?.()}>${principal.rotulo}</mi-botao>`;
+  return html`<mi-linha>
     ${botao}
     ${secundarias.length
-      ? html`<urbi-dropdown flutuante>
-          <urbi-botao slot="trigger" variante="secundario" icone="fa-solid fa-ellipsis">Mais</urbi-botao>
+      ? html`<mi-dropdown flutuante>
+          <mi-botao slot="trigger" variante="secundario" icone="fa-solid fa-ellipsis">Mais</mi-botao>
           <div slot="menu">
             ${secundarias.map(
-              (a) => html`<urbi-dropdown-item icone=${a.icone ?? nothing} ?perigo=${!!a.perigo}
-                @urbi:dropdown-select=${(ev: Event) => (fecharMenu(ev), a.sub ? urbiVerso.navegarSub(a.sub) : a.aoEscolher?.())}>${a.rotulo}</urbi-dropdown-item>`,
+              (a) => html`<mi-dropdown-item icone=${a.icone ?? nothing} ?perigo=${!!a.perigo}
+                @urbi:dropdown-select=${(ev: Event) => (fecharMenu(ev), a.sub ? urbiVerso.navegarSub(a.sub) : a.aoEscolher?.())}>${a.rotulo}</mi-dropdown-item>`,
             )}
           </div>
-        </urbi-dropdown>`
+        </mi-dropdown>`
       : nothing}
-  </urbi-linha>`;
+  </mi-linha>`;
 }
 
 // Item selecionado na lista (spec 11.0.2): `?item=<id>` por `replaceState`, como os filtros. Recarregar
@@ -278,15 +278,15 @@ export function pedidoDeCriar(tipo: string): boolean {
 import { AVISO_CRECI } from '../comum/conta';
 
 export function avisoCreci(): TemplateResult {
-  return html`<urbi-linha quebrar>
-    <urbi-prosa papel="dica">${AVISO_CRECI}</urbi-prosa>
-    <urbi-botao variante="fantasma" icone="fa-solid fa-id-badge" href=${urbiVerso.href('/ajustes/conta')}>Ajustes › Conta e marca</urbi-botao>
-  </urbi-linha>`;
+  return html`<mi-linha quebrar>
+    <mi-prosa papel="dica">${AVISO_CRECI}</mi-prosa>
+    <mi-botao variante="fantasma" icone="fa-solid fa-id-badge" href=${urbiVerso.href('/ajustes/conta')}>Ajustes › Conta e marca</mi-botao>
+  </mi-linha>`;
 }
 
 /**
  * Escolha única com explicação (os "rádios" da referência: repetidos no Importar, tom de voz da marca,
- * estilo do Negociador). O SDK 100 não tem rádio nem grupo de opções: cada opção é um `urbi-card
+ * estilo do Negociador). O SDK 100 não tem rádio nem grupo de opções: cada opção é um `mi-card
  * clicavel` com o círculo marcado no ícone e a explicação no corpo; a escolhida leva o selo "em uso"
  * (ou o rótulo dado). Diferença de primitivo registrada (D-124; pedido ao shell 29).
  */
@@ -299,7 +299,7 @@ export function escolhaUnica<T extends string>(
   const escolher = (id: T) => {
     if (!desabilitado && id !== ativo) aoEscolher(id);
   };
-  // Grupo de rádio (WAI-ARIA): o host de cada `urbi-card` é o radio (role, tabindex e teclado vão no
+  // Grupo de rádio (WAI-ARIA): o host de cada `mi-card` é o radio (role, tabindex e teclado vão no
   // host, sem wrapper nem CSS). O contêiner é o pai das opções (grid/stack da tela, que o helper não
   // possui): o role="radiogroup" e o nome vão nele pela primeira opção, que é a âncora.
   const marcarGrupo = (el?: Element) => {
@@ -325,14 +325,14 @@ export function escolhaUnica<T extends string>(
   };
   const haAtivo = opcoes.some((o) => o.id === ativo);
   return html`${opcoes.map(
-    (o, i) => html`<urbi-card ${i === 0 ? ref(marcarGrupo) : nothing} ?clicavel=${!desabilitado} titulo=${o.rotulo} icone=${o.id === ativo ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
+    (o, i) => html`<mi-card ${i === 0 ? ref(marcarGrupo) : nothing} ?clicavel=${!desabilitado} titulo=${o.rotulo} icone=${o.id === ativo ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
       role="radio" aria-checked=${o.id === ativo ? 'true' : 'false'} aria-disabled=${desabilitado ? 'true' : 'false'}
       tabindex=${o.id === ativo || (!haAtivo && i === 0) ? '0' : '-1'}
       @keydown=${teclado(i)}
       @urbi:card-click=${() => escolher(o.id)}>
-      ${o.id === ativo ? html`<urbi-linha><urbi-badge cor="sucesso">${selo}</urbi-badge></urbi-linha>` : nothing}
-      <urbi-prosa papel="secundario">${o.explicacao}</urbi-prosa>
-      ${o.exemplo ? html`<urbi-prosa papel="dica">${o.exemplo}</urbi-prosa>` : nothing}
-    </urbi-card>`,
+      ${o.id === ativo ? html`<mi-linha><mi-badge cor="sucesso">${selo}</mi-badge></mi-linha>` : nothing}
+      <mi-prosa papel="secundario">${o.explicacao}</mi-prosa>
+      ${o.exemplo ? html`<mi-prosa papel="dica">${o.exemplo}</mi-prosa>` : nothing}
+    </mi-card>`,
   )}`;
 }

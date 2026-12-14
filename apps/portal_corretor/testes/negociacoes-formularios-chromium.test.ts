@@ -118,8 +118,8 @@ window.todos = (raiz, seletor) => {
   }
   return achados;
 };
-window.clicar = (onde, texto) => window.todos(document.querySelector(onde), 'urbi-botao').find((b) => window.profundo(b).includes(texto)).click();
-window.escolher = (onde, texto) => window.todos(document.querySelector(onde), 'urbi-dropdown-item').find((i) => window.profundo(i).includes(texto))
+window.clicar = (onde, texto) => window.todos(document.querySelector(onde), 'mi-botao').find((b) => window.profundo(b).includes(texto)).click();
+window.escolher = (onde, texto) => window.todos(document.querySelector(onde), 'mi-dropdown-item').find((i) => window.profundo(i).includes(texto))
   .dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
 // Zera os registros entre os casos (a página segue a mesma).
 window.zerar = () => {

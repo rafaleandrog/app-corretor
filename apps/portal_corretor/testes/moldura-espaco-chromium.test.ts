@@ -25,9 +25,9 @@ const css = document.createElement('style');
 css.textContent = \`
   html, body { margin: 0; height: 100%; font: 14px/1.4 sans-serif; }
   #raiz { height: 100%; display: flex; flex-direction: column; padding: 24px; box-sizing: border-box; }
-  urbi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); min-height: 0; min-width: 0; }
-  urbi-3-colunas > * { min-width: 0; min-height: 0; overflow: hidden; }
-  urbi-hospedeiro { display: block; padding: 16px; box-sizing: border-box; }
+  mi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); min-height: 0; min-width: 0; }
+  mi-3-colunas > * { min-width: 0; min-height: 0; overflow: hidden; }
+  mi-hospedeiro { display: block; padding: 16px; box-sizing: border-box; }
 \`;
 document.head.append(css);
 
@@ -42,7 +42,7 @@ class TresColunas extends HTMLElement {
     this.style.setProperty('--d', lado('direita', '280px'));
   }
 }
-customElements.define('urbi-3-colunas', TresColunas);
+customElements.define('mi-3-colunas', TresColunas);
 
 window.urbiVerso = {
   subRota: () => '/',
@@ -62,7 +62,7 @@ const CASOS = {
 window.desenhar = (caso) => {
   const pintar = () => render(moldura(CASOS[caso], pintar), document.getElementById('raiz'));
   pintar();
-  const c = document.querySelector('urbi-3-colunas');
+  const c = document.querySelector('mi-3-colunas');
   const largura = (slot) => Math.round(c.querySelector(':scope > [slot="' + slot + '"]').getBoundingClientRect().width);
   return { esquerda: largura('esquerda'), centro: largura('centro'), direita: largura('direita'), recolhida: c.hasAttribute('colapsada-direita') };
 };

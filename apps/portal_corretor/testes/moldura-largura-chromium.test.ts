@@ -10,9 +10,9 @@ import { build } from 'esbuild';
 //
 // Os primitivos `urbi-*` são da instância e não vêm no SDK, então aqui eles são SUBSTITUTOS com a
 // geometria que os docs do bundle descrevem: `urbi-shell-page` centraliza o corpo em 1200 px e
-// `dashboard` tira o teto (ui-componentes-layout.md § urbi-shell-page); `urbi-3-colunas` com as
-// laterais nas larguras dadas e o centro com o resto, abas abaixo de 900 px; `urbi-grid` com a fórmula
-// documentada; filho `[expandir]` da `urbi-linha` com `flex: 1; min-width: 0`. O que não está
+// `dashboard` tira o teto (ui-componentes-layout.md § urbi-shell-page); `mi-3-colunas` com as
+// laterais nas larguras dadas e o centro com o resto, abas abaixo de 900 px; `mi-grid` com a fórmula
+// documentada; filho `[expandir]` da `mi-linha` com `flex: 1; min-width: 0`. O que não está
 // documentado (respiro de 24/16 px, trilho de 64 px, corpo do KPI) é modelo. O teste mede o que a app
 // decide (prop da página, larguras das colunas, onde cada coisa vai), não o pixel da instância.
 // Sem Playwright instalado, pula.
@@ -70,33 +70,33 @@ css.textContent = \`
   urbi-shell-page .pc-corpo > [expandir], urbi-shell-page .pc-corpo > urbi-inbox { flex: 1 1 0%; min-height: 0; }
   urbi-inbox { display: grid; grid-template-columns: 64px minmax(0, 1fr); min-height: 0; }
   urbi-trilho-atalhos { display: block; }
-  urbi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); min-height: 0; min-width: 0; }
-  urbi-3-colunas > * { min-width: 0; min-height: 0; }
-  urbi-hospedeiro { display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow: auto; box-sizing: border-box; min-width: 0; }
-  urbi-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  urbi-linha { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  urbi-linha[justificar="entre"] { justify-content: space-between; }
-  urbi-linha[quebrar] { flex-wrap: wrap; }
-  urbi-linha > [expandir] { flex: 1; min-width: 0; }
-  urbi-card { display: block; border: 1px solid #ccc; padding: 16px; overflow: auto; min-width: 0; }
-  urbi-card > .pc-titulo { font-weight: 600; margin-bottom: 8px; }
-  urbi-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(var(--urbi-grid-min, 240px), 100%), 1fr)); }
-  /* Piso documentado do urbi-kpi: 140px de largura externa (border-box) no desktop; em <=900px a pílula compacta não tem piso. */
-  urbi-kpi { display: block; box-sizing: border-box; min-width: 140px; padding: 8px 12px; border: 1px solid #ccc; overflow: hidden; }
-  @media (max-width: 900px) { urbi-kpi { min-width: 0; padding: 4px 8px; } }
-  urbi-kpi > .pc-rotulo { display: block; font-size: 12px; }
-  urbi-kpi > .pc-valor { display: block; font-size: 24px; font-weight: 700; white-space: nowrap; }
-  urbi-botao { display: inline-flex; white-space: nowrap; overflow: hidden; padding: 4px 10px; border: 1px solid #999; }
-  urbi-prosa { display: block; overflow-wrap: break-word; }
-  urbi-prosa[papel="titulo"] { font-size: 22px; }
-  urbi-badge { display: inline-block; white-space: nowrap; }
-  urbi-lista, urbi-bolinhas, urbi-estado-vazio, urbi-banner, urbi-loading { display: block; }
+  mi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); min-height: 0; min-width: 0; }
+  mi-3-colunas > * { min-width: 0; min-height: 0; }
+  mi-hospedeiro { display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow: auto; box-sizing: border-box; min-width: 0; }
+  mi-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  mi-linha { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  mi-linha[justificar="entre"] { justify-content: space-between; }
+  mi-linha[quebrar] { flex-wrap: wrap; }
+  mi-linha > [expandir] { flex: 1; min-width: 0; }
+  mi-card { display: block; border: 1px solid #ccc; padding: 16px; overflow: auto; min-width: 0; }
+  mi-card > .pc-titulo { font-weight: 600; margin-bottom: 8px; }
+  mi-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(var(--urbi-grid-min, 240px), 100%), 1fr)); }
+  /* Piso documentado do mi-kpi: 140px de largura externa (border-box) no desktop; em <=900px a pílula compacta não tem piso. */
+  mi-kpi { display: block; box-sizing: border-box; min-width: 140px; padding: 8px 12px; border: 1px solid #ccc; overflow: hidden; }
+  @media (max-width: 900px) { mi-kpi { min-width: 0; padding: 4px 8px; } }
+  mi-kpi > .pc-rotulo { display: block; font-size: 12px; }
+  mi-kpi > .pc-valor { display: block; font-size: 24px; font-weight: 700; white-space: nowrap; }
+  mi-botao { display: inline-flex; white-space: nowrap; overflow: hidden; padding: 4px 10px; border: 1px solid #999; }
+  mi-prosa { display: block; overflow-wrap: break-word; }
+  mi-prosa[papel="titulo"] { font-size: 22px; }
+  mi-badge { display: inline-block; white-space: nowrap; }
+  mi-lista, mi-bolinhas, mi-estado-vazio, mi-banner, mi-loading { display: block; }
   @media (max-width: 900px) {
     urbi-shell-page > .pc-container { padding: 16px; }
     urbi-inbox { grid-template-columns: minmax(0, 1fr); }
     urbi-trilho-atalhos { display: none; }
-    urbi-3-colunas { grid-template-columns: minmax(0, 1fr); }
-    urbi-3-colunas > [slot]:not([data-ativo]) { display: none; }
+    mi-3-colunas { grid-template-columns: minmax(0, 1fr); }
+    mi-3-colunas > [slot]:not([data-ativo]) { display: none; }
   }
 \`;
 document.head.append(css);
@@ -141,11 +141,11 @@ class Grid extends HTMLElement {
   connectedCallback() { this.style.setProperty('--urbi-grid-min', this.getAttribute('min') ?? '240px'); }
 }
 customElements.define('urbi-shell-page', Pagina);
-customElements.define('urbi-3-colunas', TresColunas);
-customElements.define('urbi-lista', Lista);
-customElements.define('urbi-kpi', Kpi);
-customElements.define('urbi-card', Card);
-customElements.define('urbi-grid', Grid);
+customElements.define('mi-3-colunas', TresColunas);
+customElements.define('mi-lista', Lista);
+customElements.define('mi-kpi', Kpi);
+customElements.define('mi-card', Card);
+customElements.define('mi-grid', Grid);
 
 window.urbiVerso = {
   subRota: () => '/',
@@ -171,23 +171,23 @@ window.desenhar = (dashboard) => {
 // Mede: largura da moldura contra a área do app (#raiz), colunas, e todo contêiner que rola na horizontal.
 window.medir = () => {
   const area = raiz.getBoundingClientRect().width;
-  // No celular, Hoje vai no urbi-2x1 (M1 sem as abas das colunas, #190).
-  const inbox = document.querySelector('urbi-3-colunas, urbi-2x1').getBoundingClientRect().width;
-  const colunas = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) > [slot]')].map((c) => [c.getAttribute('slot'), Math.round(c.getBoundingClientRect().width)]);
+  // No celular, Hoje vai no mi-2x1 (M1 sem as abas das colunas, #190).
+  const inbox = document.querySelector('mi-3-colunas, mi-2x1').getBoundingClientRect().width;
+  const colunas = [...document.querySelectorAll(':is(mi-3-colunas, mi-2x1) > [slot]')].map((c) => [c.getAttribute('slot'), Math.round(c.getBoundingClientRect().width)]);
   const nome = (e) => e.localName + (e.getAttribute('slot') ? '[' + e.getAttribute('slot') + ']' : '') + (e.getAttribute('titulo') ? '«' + e.getAttribute('titulo') + '»' : '')
-    + (e.localName === 'urbi-botao' || e.localName === 'urbi-kpi' ? '«' + e.textContent.trim().replace(/\\s+/g, ' ') + '»' : '');
-  const transbordam = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) *')]
+    + (e.localName === 'mi-botao' || e.localName === 'mi-kpi' ? '«' + e.textContent.trim().replace(/\\s+/g, ' ') + '»' : '');
+  const transbordam = [...document.querySelectorAll(':is(mi-3-colunas, mi-2x1) *')]
     .filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)
     .map(nome);
   // KPI com o valor em mais de uma linha, ou mais largo que a própria caixa: "quebrado"/cortado.
-  const kpisQuebrados = [...document.querySelectorAll('urbi-kpi .pc-valor')]
+  const kpisQuebrados = [...document.querySelectorAll('mi-kpi .pc-valor')]
     .filter((v) => v.getClientRects().length > 1 || v.scrollWidth > v.parentElement.clientWidth + 1)
     .map((v) => v.parentElement.getAttribute('rotulo'));
-  const caixas = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) *')].filter((e) => e.getClientRects().length)
+  const caixas = [...document.querySelectorAll(':is(mi-3-colunas, mi-2x1) *')].filter((e) => e.getClientRects().length)
     .map((e) => { const r = e.getBoundingClientRect(); return [e.localName, Math.round(r.x), Math.round(r.width)].join(':'); });
   // Cada número do cartão "Resultados" (#285) é uma célula da grade (o KPI e a linha de fonte embaixo).
-  const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid > urbi-stack')].map((k) => Math.round(k.getBoundingClientRect().top))).size;
-  const minDaSemana = [...new Set([...document.querySelectorAll('urbi-grid > urbi-stack')].map((k) => k.parentElement.getAttribute('min')))];
+  const linhasDaSemana = new Set([...document.querySelectorAll('mi-grid > mi-stack')].map((k) => Math.round(k.getBoundingClientRect().top))).size;
+  const minDaSemana = [...new Set([...document.querySelectorAll('mi-grid > mi-stack')].map((k) => k.parentElement.getAttribute('min')))];
   return { area, inbox, fracao: inbox / area, colunas, transbordam, kpisQuebrados, caixas, linhasDaSemana, minDaSemana };
 };
 `;
@@ -210,9 +210,9 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       await pagina.setContent('<!doctype html><html><body><div id="raiz"></div></body></html>');
       await pagina.addScriptTag({ content: pacote.outputFiles[0].text });
       await pagina.evaluate((d: boolean) => (window as any).desenhar(d), dashboard);
-      await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Comissão prevista em jogo"]'));
+      await pagina.waitForFunction(() => document.querySelector('mi-kpi[rotulo="Comissão prevista em jogo"]'));
       // A lateral arrastada até o mínimo (o atributo é o que o arrasto muda no primitivo real).
-      if (direita) await pagina.evaluate((d: string) => document.querySelector('urbi-3-colunas')!.setAttribute('largura-direita', d), direita);
+      if (direita) await pagina.evaluate((d: string) => document.querySelector('mi-3-colunas')!.setAttribute('largura-direita', d), direita);
       await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const m = await pagina.evaluate(() => (window as any).medir());
       if (prints && largura === 1920) await pagina.screenshot({ path: `${prints}/hoje-1920-${dashboard ? 'sem-teto' : 'com-teto'}.png` });
@@ -238,7 +238,7 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
     assert.deepEqual(minimo.kpisQuebrados, [], 'lateral em 300px: KPI quebrado ou cortado');
     // Com o `min` de 140px do contrato, a grade decide: a lateral não comporta dois pisos lado a lado (uma linha por contador).
     assert.equal(minimo.linhasDaSemana, 4, 'lateral em 300px: a grade põe um contador por linha');
-    assert.deepEqual(minimo.minDaSemana, ['140px'], 'o urbi-grid de "Resultados" usa o min do contrato do urbi-kpi');
+    assert.deepEqual(minimo.minDaSemana, ['140px'], 'o mi-grid de "Resultados" usa o min do contrato do mi-kpi');
 
     // Na lateral de partida (340 px) o miolo do cartão (~274 px) também não comporta dois pisos de 140px mais a folga.
     const partida = await abrir(1280, true);

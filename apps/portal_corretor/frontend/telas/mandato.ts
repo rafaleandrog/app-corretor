@@ -44,7 +44,7 @@ export function autonomiaComPadraoDaConta(
   return f.autonomia;
 }
 
-// Mandato de negociação (P16), num `urbi-modal` (a gaveta do mockup é lacuna, pedido ao shell 10). Quatro
+// Mandato de negociação (P16), num `mi-modal` (a gaveta do mockup é lacuna, pedido ao shell 10). Quatro
 // blocos: valores, concessões, prazo e autonomia. O formulário confere enquanto se digita, pela mesma
 // `validarMandato` da rota (recuo ≤ alvo ≤ pedido, faz sozinho só com a autorização), e a rota confere de
 // novo ao salvar. Cada gravação é uma versão nova do mandato. "Quem negocia" troca na hora, pelas rotas
@@ -258,7 +258,7 @@ export class PcMandatoModal extends LitElement {
     if (!f) return '';
     const erros = errosDoFormulario(f);
     const versao = this.atual?.versao ? ` · versão ${Number(this.atual.versao) + 1}` : '';
-    // Seletor de três posições (10.9.3): três `urbi-botao-alternar`, um ligado por vez. O seletor de
+    // Seletor de três posições (10.9.3): três `mi-botao-alternar`, um ligado por vez. O seletor de
     // posições é lacuna nomeada em 11.9. "Faz sozinho" pede a autorização do proprietário (D-99).
     const autonomias = [
       { valor: 'sugere', rotulo: 'Só sugere', icone: 'fa-solid fa-lightbulb' },
@@ -270,79 +270,79 @@ export class PcMandatoModal extends LitElement {
       ...this.negociadores.map((n) => ({ valor: `humano:${n.usuario_id}`, rotulo: `Negociador humano: ${n.nome || n.email || `pessoa ${n.usuario_id}`}` })),
       { valor: 'corretor', rotulo: 'Você (corretor)' },
     ];
-    return html`<urbi-modal title=${`Mandato de negociação${versao}`} maxWidth="760px" @urbi-modal:close=${() => this.fechar(false)}>
-      <urbi-stack>
-        <urbi-card titulo="1 · Valores" icone="fa-solid fa-sack-dollar">
-          <urbi-linha quebrar>
-            <urbi-input label="Preço pedido (R$)" valor=${f.pedido} @urbi:input-change=${(e: CustomEvent) => this.mudar({ pedido: e.detail.valor })}></urbi-input>
-            <urbi-input label="Alvo (R$)" valor=${f.alvo} @urbi:input-change=${(e: CustomEvent) => this.mudar({ alvo: e.detail.valor })}></urbi-input>
+    return html`<mi-modal title=${`Mandato de negociação${versao}`} maxWidth="760px" @mi-modal:close=${() => this.fechar(false)}>
+      <mi-stack>
+        <mi-card titulo="1 · Valores" icone="fa-solid fa-sack-dollar">
+          <mi-linha quebrar>
+            <mi-input label="Preço pedido (R$)" valor=${f.pedido} @urbi:input-change=${(e: CustomEvent) => this.mudar({ pedido: e.detail.valor })}></mi-input>
+            <mi-input label="Alvo (R$)" valor=${f.alvo} @urbi:input-change=${(e: CustomEvent) => this.mudar({ alvo: e.detail.valor })}></mi-input>
             ${this.recuoAberto
-              ? html`<urbi-input label="Ponto de recuo (R$)" valor=${f.recuo} @urbi:input-change=${(e: CustomEvent) => this.mudar({ recuo: e.detail.valor })}></urbi-input>`
-              : html`<urbi-prosa>Ponto de recuo (R$) <strong>••••</strong> <urbi-botao variante="texto" @click=${() => (this.recuoAberto = true)}>mostrar</urbi-botao></urbi-prosa>`}
-          </urbi-linha>
-          <urbi-banner variante="alerta">O ponto de recuo e a BATNA são sigilosos: o cliente nunca os vê, e o Negociador nunca os revela.</urbi-banner>
-          <urbi-textarea label="BATNA do vendedor (o que ele faz se não houver acordo)" rows="2" valor=${f.batna}
+              ? html`<mi-input label="Ponto de recuo (R$)" valor=${f.recuo} @urbi:input-change=${(e: CustomEvent) => this.mudar({ recuo: e.detail.valor })}></mi-input>`
+              : html`<mi-prosa>Ponto de recuo (R$) <strong>••••</strong> <mi-botao variante="texto" @click=${() => (this.recuoAberto = true)}>mostrar</mi-botao></mi-prosa>`}
+          </mi-linha>
+          <mi-banner variante="alerta">O ponto de recuo e a BATNA são sigilosos: o cliente nunca os vê, e o Negociador nunca os revela.</mi-banner>
+          <mi-textarea label="BATNA do vendedor (o que ele faz se não houver acordo)" rows="2" valor=${f.batna}
             placeholder="Ex.: manter anunciado 60 dias; proposta de R$ 1,35 mi de outro comprador"
-            @urbi:input-change=${(e: CustomEvent) => this.mudar({ batna: e.detail.valor })}></urbi-textarea>
-          <urbi-prosa papel="dica">O ponto de recuo fica abaixo ou igual ao alvo, e o alvo abaixo ou igual ao preço pedido.</urbi-prosa>
-        </urbi-card>
-        <urbi-card titulo="2 · Concessões e contrapartidas" icone="fa-solid fa-right-left">
+            @urbi:input-change=${(e: CustomEvent) => this.mudar({ batna: e.detail.valor })}></mi-textarea>
+          <mi-prosa papel="dica">O ponto de recuo fica abaixo ou igual ao alvo, e o alvo abaixo ou igual ao preço pedido.</mi-prosa>
+        </mi-card>
+        <mi-card titulo="2 · Concessões e contrapartidas" icone="fa-solid fa-right-left">
           ${f.concessoes.map(
-            (c, i) => html`<urbi-linha quebrar alinhar="fim">
-              <urbi-input label="Concessão" valor=${c.item} placeholder="prazo de entrega de 90 dias" @urbi:input-change=${(e: CustomEvent) => this.concessao(i, 'item', e.detail.valor)}></urbi-input>
-              <urbi-input label="Até onde" valor=${c.limite} placeholder="até 90 dias" @urbi:input-change=${(e: CustomEvent) => this.concessao(i, 'limite', e.detail.valor)}></urbi-input>
-              <urbi-input label="Em troca de" valor=${c.contrapartida} placeholder="entrada maior" @urbi:input-change=${(e: CustomEvent) => this.concessao(i, 'contrapartida', e.detail.valor)}></urbi-input>
-              <urbi-botao variante="texto" icone="fa-solid fa-trash" ariaLabel="Tirar concessão"
-                @click=${() => this.mudar({ concessoes: f.concessoes.filter((_, j) => j !== i) })}></urbi-botao>
-            </urbi-linha>`,
+            (c, i) => html`<mi-linha quebrar alinhar="fim">
+              <mi-input label="Concessão" valor=${c.item} placeholder="prazo de entrega de 90 dias" @urbi:input-change=${(e: CustomEvent) => this.concessao(i, 'item', e.detail.valor)}></mi-input>
+              <mi-input label="Até onde" valor=${c.limite} placeholder="até 90 dias" @urbi:input-change=${(e: CustomEvent) => this.concessao(i, 'limite', e.detail.valor)}></mi-input>
+              <mi-input label="Em troca de" valor=${c.contrapartida} placeholder="entrada maior" @urbi:input-change=${(e: CustomEvent) => this.concessao(i, 'contrapartida', e.detail.valor)}></mi-input>
+              <mi-botao variante="texto" icone="fa-solid fa-trash" ariaLabel="Tirar concessão"
+                @click=${() => this.mudar({ concessoes: f.concessoes.filter((_, j) => j !== i) })}></mi-botao>
+            </mi-linha>`,
           )}
-          <urbi-botao variante="secundario" icone="fa-solid fa-plus"
-            @click=${() => this.mudar({ concessoes: [...f.concessoes, { item: '', limite: '', contrapartida: '' }] })}>Adicionar concessão</urbi-botao>
-          <urbi-linha quebrar>
-            <urbi-input label="Passo máximo por rodada (%)" tipo="number" valor=${f.passo_pct} @urbi:input-change=${(e: CustomEvent) => this.mudar({ passo_pct: e.detail.valor })}></urbi-input>
-            <urbi-input label="Rodadas no máximo" tipo="number" valor=${f.rodadas} @urbi:input-change=${(e: CustomEvent) => this.mudar({ rodadas: e.detail.valor })}></urbi-input>
-          </urbi-linha>
-          <urbi-prosa papel="dica">O passo é a parte do que ainda falta até o recuo que se pode ceder numa rodada (40% é o padrão); cada concessão pede algo em troca.</urbi-prosa>
-        </urbi-card>
-        <urbi-card titulo="3 · Prazo" icone="fa-solid fa-calendar">
-          <urbi-linha quebrar>
-            <urbi-input-data label="Mandato válido até" valor=${f.validade} @urbi:input-data-change=${(e: CustomEvent) => this.mudar({ validade: e.detail.valor })}></urbi-input-data>
-            <urbi-input label="Cada contraproposta vale (horas)" valor=${f.validade_cp ?? ""} placeholder="48"
-              @urbi:input-change=${(e: CustomEvent) => this.mudar({ validade_cp: e.detail.valor })}></urbi-input>
-          </urbi-linha>
-          <urbi-prosa papel="dica">Depois da data o Negociador não age e passa a negociação a você. A validade de cada contraproposta vale quando ela não traz a sua (vazio: sem prazo).</urbi-prosa>
-        </urbi-card>
-        <urbi-card titulo="4 · Quem negocia e autonomia" icone="fa-solid fa-robot">
+          <mi-botao variante="secundario" icone="fa-solid fa-plus"
+            @click=${() => this.mudar({ concessoes: [...f.concessoes, { item: '', limite: '', contrapartida: '' }] })}>Adicionar concessão</mi-botao>
+          <mi-linha quebrar>
+            <mi-input label="Passo máximo por rodada (%)" tipo="number" valor=${f.passo_pct} @urbi:input-change=${(e: CustomEvent) => this.mudar({ passo_pct: e.detail.valor })}></mi-input>
+            <mi-input label="Rodadas no máximo" tipo="number" valor=${f.rodadas} @urbi:input-change=${(e: CustomEvent) => this.mudar({ rodadas: e.detail.valor })}></mi-input>
+          </mi-linha>
+          <mi-prosa papel="dica">O passo é a parte do que ainda falta até o recuo que se pode ceder numa rodada (40% é o padrão); cada concessão pede algo em troca.</mi-prosa>
+        </mi-card>
+        <mi-card titulo="3 · Prazo" icone="fa-solid fa-calendar">
+          <mi-linha quebrar>
+            <mi-input-data label="Mandato válido até" valor=${f.validade} @urbi:input-data-change=${(e: CustomEvent) => this.mudar({ validade: e.detail.valor })}></mi-input-data>
+            <mi-input label="Cada contraproposta vale (horas)" valor=${f.validade_cp ?? ""} placeholder="48"
+              @urbi:input-change=${(e: CustomEvent) => this.mudar({ validade_cp: e.detail.valor })}></mi-input>
+          </mi-linha>
+          <mi-prosa papel="dica">Depois da data o Negociador não age e passa a negociação a você. A validade de cada contraproposta vale quando ela não traz a sua (vazio: sem prazo).</mi-prosa>
+        </mi-card>
+        <mi-card titulo="4 · Quem negocia e autonomia" icone="fa-solid fa-robot">
           ${this.conduz === 'humano'
-            ? html`<urbi-prosa>Quem negocia: o negociador da sua equipe.</urbi-prosa>`
-            : html`<urbi-select label="Quem negocia" valor=${this.conduz} ?desabilitado=${this.trocando} .opcoes=${quem}
-                @urbi:select-change=${(e: CustomEvent) => void this.trocarQuemNegocia(e.detail.valor)}></urbi-select>`}
-          <urbi-prosa papel="dica">Trocar aqui vale na hora, sem salvar.${this.negociadores.length ? '' : ' Um negociador humano aparece aqui quando a instância permite contas com várias pessoas e você convida alguém em Ajustes › Negociador.'}</urbi-prosa>
-          <urbi-prosa>O Negociador</urbi-prosa>
-          <urbi-linha quebrar>
+            ? html`<mi-prosa>Quem negocia: o negociador da sua equipe.</mi-prosa>`
+            : html`<mi-select label="Quem negocia" valor=${this.conduz} ?desabilitado=${this.trocando} .opcoes=${quem}
+                @urbi:select-change=${(e: CustomEvent) => void this.trocarQuemNegocia(e.detail.valor)}></mi-select>`}
+          <mi-prosa papel="dica">Trocar aqui vale na hora, sem salvar.${this.negociadores.length ? '' : ' Um negociador humano aparece aqui quando a instância permite contas com várias pessoas e você convida alguém em Ajustes › Negociador.'}</mi-prosa>
+          <mi-prosa>O Negociador</mi-prosa>
+          <mi-linha quebrar>
             ${autonomias.map(
-              (a) => html`<urbi-botao-alternar icone=${a.icone} .ligado=${f.autonomia === a.valor}
+              (a) => html`<mi-botao-alternar icone=${a.icone} .ligado=${f.autonomia === a.valor}
                 ?desabilitado=${a.valor === 'faz_sozinho' && !f.autorizacao}
-                @urbi:botao-alternar-change=${() => this.mudar({ autonomia: a.valor as FormularioMandato['autonomia'] }, true)}>${a.rotulo}</urbi-botao-alternar>`,
+                @urbi:botao-alternar-change=${() => this.mudar({ autonomia: a.valor as FormularioMandato['autonomia'] }, true)}>${a.rotulo}</mi-botao-alternar>`,
             )}
-          </urbi-linha>
+          </mi-linha>
           ${f.autorizacao
-            ? html`<urbi-linha quebrar>
-                <urbi-prosa>${this.textoDaAutorizacao(f.autorizacao)}</urbi-prosa>
-                <urbi-botao variante="texto" @click=${() => this.mudar({ autorizacao: null, autonomia: f.autonomia === 'faz_sozinho' ? 'pergunta_antes' : f.autonomia })}>Tirar</urbi-botao>
-              </urbi-linha>`
-            : html`<urbi-prosa papel="dica">"Faz sozinho" aparece quando a autorização do proprietário estiver registrada.</urbi-prosa>
-                <urbi-linha quebrar>
-                  <urbi-botao variante="secundario" icone="fa-solid fa-paperclip" ?desabilitado=${this.documentos === null} @click=${() => void this.anexarDocumento()}>Anexar documento</urbi-botao>
-                  <urbi-botao variante="secundario" icone="fa-solid fa-message" @click=${() => void this.registrarAutorizacao()}>Registrar por mensagem</urbi-botao>
-                </urbi-linha>`}
-        </urbi-card>
-        ${erros.length ? html`<urbi-banner variante="erro">${erros.join(' ')}</urbi-banner>` : ''}
-        <urbi-linha justificar="fim" quebrar>
-          <urbi-botao variante="texto" @click=${() => this.fechar(false)}>Cancelar</urbi-botao>
-          <urbi-botao icone="fa-solid fa-check" ?desabilitado=${erros.length > 0} ?carregando=${this.salvando} @click=${() => void this.salvar()}>Salvar mandato</urbi-botao>
-        </urbi-linha>
-      </urbi-stack>
-    </urbi-modal>`;
+            ? html`<mi-linha quebrar>
+                <mi-prosa>${this.textoDaAutorizacao(f.autorizacao)}</mi-prosa>
+                <mi-botao variante="texto" @click=${() => this.mudar({ autorizacao: null, autonomia: f.autonomia === 'faz_sozinho' ? 'pergunta_antes' : f.autonomia })}>Tirar</mi-botao>
+              </mi-linha>`
+            : html`<mi-prosa papel="dica">"Faz sozinho" aparece quando a autorização do proprietário estiver registrada.</mi-prosa>
+                <mi-linha quebrar>
+                  <mi-botao variante="secundario" icone="fa-solid fa-paperclip" ?desabilitado=${this.documentos === null} @click=${() => void this.anexarDocumento()}>Anexar documento</mi-botao>
+                  <mi-botao variante="secundario" icone="fa-solid fa-message" @click=${() => void this.registrarAutorizacao()}>Registrar por mensagem</mi-botao>
+                </mi-linha>`}
+        </mi-card>
+        ${erros.length ? html`<mi-banner variante="erro">${erros.join(' ')}</mi-banner>` : ''}
+        <mi-linha justificar="fim" quebrar>
+          <mi-botao variante="texto" @click=${() => this.fechar(false)}>Cancelar</mi-botao>
+          <mi-botao icone="fa-solid fa-check" ?desabilitado=${erros.length > 0} ?carregando=${this.salvando} @click=${() => void this.salvar()}>Salvar mandato</mi-botao>
+        </mi-linha>
+      </mi-stack>
+    </mi-modal>`;
   }
 }

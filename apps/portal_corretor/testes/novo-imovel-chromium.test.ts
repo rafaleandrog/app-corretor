@@ -116,7 +116,7 @@ window.todos = (seletor) => {
   }
   return achados;
 };
-// O urbi-lista não está registrado aqui: o texto dos itens sai do render_item que a tela entrega a ele.
+// O mi-lista não está registrado aqui: o texto dos itens sai do render_item que a tela entrega a ele.
 window.itensDaLista = (lista) => (lista.itens ?? []).map((i) => {
   const d = document.createElement('div');
   window.render(lista.render_item(i), d);
@@ -129,19 +129,19 @@ window.coluna = (tag) => {
   while (fila.length) {
     const n = fila.shift();
     for (const e of n.querySelectorAll('*')) {
-      if (e.localName === 'urbi-lista') listas.push(...window.itensDaLista(e));
+      if (e.localName === 'mi-lista') listas.push(...window.itensDaLista(e));
       if (e.shadowRoot) fila.push(e.shadowRoot);
     }
   }
   return [window.profundo(el), ...listas].join(' | ');
 };
 window.disparar = (no, tipo, detail) => no.dispatchEvent(new CustomEvent(tipo, { detail, bubbles: true, composed: true }));
-// Rodapé do passo: os botões do último filho do urbi-stack do centro, com o estado de cada um.
+// Rodapé do passo: os botões do último filho do mi-stack do centro, com o estado de cada um.
 window.rodape = () => {
-  const stack = document.querySelector('pc-novo-imovel-passo')?.shadowRoot?.querySelector('urbi-stack');
-  return [...(stack?.lastElementChild?.querySelectorAll('urbi-botao') ?? [])].map((b) => b.textContent.trim() + (b.hasAttribute('desabilitado') ? ' [desabilitado]' : ''));
+  const stack = document.querySelector('pc-novo-imovel-passo')?.shadowRoot?.querySelector('mi-stack');
+  return [...(stack?.lastElementChild?.querySelectorAll('mi-botao') ?? [])].map((b) => b.textContent.trim() + (b.hasAttribute('desabilitado') ? ' [desabilitado]' : ''));
 };
-window.botao = (texto) => window.todos('urbi-botao').find((b) => b.textContent.trim().startsWith(texto));
+window.botao = (texto) => window.todos('mi-botao').find((b) => b.textContent.trim().startsWith(texto));
 `;
 
 async function montar(pw: any) {
@@ -191,13 +191,13 @@ test('Novo imóvel no Chromium: 4 passos, fotos primeiro, rascunho na primeira f
     assert.doesNotMatch(inicio.centro, /Obrigatório/, 'a tela não abre em vermelho (#182, item 4)');
     assert.equal(inicio.estilos, 0, 'sem CSS próprio');
 
-    // Estrutura (moldura.ts, D-114): urbi-3-colunas > 3 urbi-hospedeiro[expandir] nos slots
+    // Estrutura (moldura.ts, D-114): mi-3-colunas > 3 mi-hospedeiro[expandir] nos slots
     // esquerda, centro e direita, nessa ordem, cada um com a sua coluna; o celular abre no centro (painel-ativo, M3).
     const estrutura = await pagina.evaluate(() => {
       const q = (s: string) => document.querySelector(s);
-      const tres = q('#raiz > urbi-3-colunas') as HTMLElement;
+      const tres = q('#raiz > mi-3-colunas') as HTMLElement;
       const filhos = [...(tres?.children ?? [])];
-      const hosp = (slot: string) => q(`urbi-3-colunas > urbi-hospedeiro[slot="${slot}"][expandir]`) as HTMLElement | null;
+      const hosp = (slot: string) => q(`mi-3-colunas > mi-hospedeiro[slot="${slot}"][expandir]`) as HTMLElement | null;
       // Medida: os `urbi-*` não estão registrados aqui (inline, sem layout de colunas: o `left` fica igual nos três),
       // então o estável é: nenhuma coluna sobe acima da anterior (top não decrescente), a ordem no DOM e o `left` dentro do viewport.
       const caixas = ['esquerda', 'centro', 'direita'].map((s) => hosp(s)?.getBoundingClientRect());
@@ -213,7 +213,7 @@ test('Novo imóvel no Chromium: 4 passos, fotos primeiro, rascunho na primeira f
         dentro: lefts.every((l) => l >= 0 && l < window.innerWidth),
       };
     });
-    assert.deepEqual(estrutura.filhos, ['urbi-hospedeiro[esquerda]', 'urbi-hospedeiro[centro]', 'urbi-hospedeiro[direita]']);
+    assert.deepEqual(estrutura.filhos, ['mi-hospedeiro[esquerda]', 'mi-hospedeiro[centro]', 'mi-hospedeiro[direita]']);
     assert.deepEqual(estrutura.colunas, ['pc-novo-imovel-passos', 'pc-novo-imovel-passo', 'pc-novo-imovel-qualidade']);
     assert.equal(estrutura.painel, 'centro', 'o celular abre no centro');
     assert.deepEqual(estrutura.rotulos, ['Passos', 'Novo imóvel', 'Qualidade']);
@@ -245,7 +245,7 @@ test('Novo imóvel no Chromium: 4 passos, fotos primeiro, rascunho na primeira f
     await espera();
     const dados = await pagina.evaluate(() => {
       const w = window as any;
-      const area = w.todos('urbi-textarea')[0];
+      const area = w.todos('mi-textarea')[0];
       return { rotulo: area.getAttribute('label'), valor: area.getAttribute('valor'), url: location.search };
     });
     assert.equal(dados.rotulo, 'Características (separe por vírgula) · preenchido pela IA');
@@ -253,17 +253,17 @@ test('Novo imóvel no Chromium: 4 passos, fotos primeiro, rascunho na primeira f
     assert.equal(dados.url, '?item=7&passo=dados');
     assert.deepEqual(await ev(`rodape()`), ['Voltar', 'Salvar rascunho', 'Próximo: autorização'], 'passo 2: Voltar habilitado');
     // Ninguém mexeu ainda: tipo e cidade vazios, sem vermelho; ao tentar avançar, o destaque aparece e não avança.
-    assert.equal(await ev(`todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade').getAttribute('erro')`), '');
+    assert.equal(await ev(`todos('mi-input').find((i) => i.getAttribute('label') === 'Cidade').getAttribute('erro')`), '');
     await ev(`botao('Próximo').click()`);
     await espera();
     assert.match(await ev(`coluna('pc-novo-imovel-passo')`), /Dados Passo 2 de 4/, 'obrigatório vazio não avança');
-    assert.equal(await ev(`todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade').getAttribute('erro')`), 'Obrigatório');
+    assert.equal(await ev(`todos('mi-input').find((i) => i.getAttribute('label') === 'Cidade').getAttribute('erro')`), 'Obrigatório');
     // Preenchido, avança e salva os dados (PATCH) ao sair do passo. Preço e área em texto, no formato brasileiro (#185).
-    await ev(`disparar(todos('urbi-select')[0], 'urbi:select-change', { valor: 'casa' })`);
-    await ev(`disparar(todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade'), 'urbi:input-change', { valor: 'Brasília' })`);
-    await ev(`disparar(todos('urbi-input').find((i) => i.getAttribute('label') === 'Preço (R$)'), 'urbi:input-change', { valor: '1.450.000' })`);
-    await ev(`disparar(todos('urbi-input').find((i) => i.getAttribute('label') === 'Área útil (m²)'), 'urbi:input-change', { valor: '120,5' })`);
-    await ev(`disparar(todos('urbi-input-numero').find((i) => i.getAttribute('label') === 'Quartos'), 'urbi:input-numero-change', { valor: 4 })`);
+    await ev(`disparar(todos('mi-select')[0], 'urbi:select-change', { valor: 'casa' })`);
+    await ev(`disparar(todos('mi-input').find((i) => i.getAttribute('label') === 'Cidade'), 'urbi:input-change', { valor: 'Brasília' })`);
+    await ev(`disparar(todos('mi-input').find((i) => i.getAttribute('label') === 'Preço (R$)'), 'urbi:input-change', { valor: '1.450.000' })`);
+    await ev(`disparar(todos('mi-input').find((i) => i.getAttribute('label') === 'Área útil (m²)'), 'urbi:input-change', { valor: '120,5' })`);
+    await ev(`disparar(todos('mi-input-numero').find((i) => i.getAttribute('label') === 'Quartos'), 'urbi:input-numero-change', { valor: 4 })`);
     await espera();
     await ev(`botao('Próximo').click()`);
     await espera();
@@ -284,7 +284,7 @@ test('Novo imóvel no Chromium: 4 passos, fotos primeiro, rascunho na primeira f
     // Passo 4: sem autorização, "Público" não fica escolhido; Concluir com "Só você" vai à ficha.
     await ev(`botao('Próximo').click()`);
     await espera();
-    await ev(`disparar(todos('urbi-lista').at(-1), 'urbi:lista-click', { item: { id: 'publico' } })`);
+    await ev(`disparar(todos('mi-lista').at(-1), 'urbi:lista-click', { item: { id: 'publico' } })`);
     await espera();
     const onde = await ev(`coluna('pc-novo-imovel-passo')`);
     assert.match(onde, /Onde aparece Passo 4 de 4/);
@@ -326,7 +326,7 @@ test('Novo imóvel no Chromium: retoma o rascunho pelo ?item= e o de outra conta
     await pagina.waitForTimeout(80);
     assert.match(await pagina.evaluate(() => (window as any).coluna('pc-novo-imovel-passo')), /Dados Passo 2 de 4/);
     const caracteristicas = await pagina.evaluate(() => {
-      const area = (window as any).todos('urbi-textarea')[0];
+      const area = (window as any).todos('mi-textarea')[0];
       return { valor: area.getAttribute('valor') ?? '', rotulo: area.getAttribute('label') };
     });
     assert.equal(caracteristicas.valor, '', 'o que o corretor apagou não volta ao retomar');
@@ -337,7 +337,7 @@ test('Novo imóvel no Chromium: retoma o rascunho pelo ?item= e o de outra conta
     assert.match(await pagina.evaluate(() => (window as any).coluna('pc-novo-imovel-passo')), /Dados Passo 2 de 4/);
     await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?item=99`);
     await pagina.waitForTimeout(80);
-    const fora = await pagina.evaluate(() => (window as any).todos('urbi-estado-vazio').length);
+    const fora = await pagina.evaluate(() => (window as any).todos('mi-estado-vazio').length);
     assert.ok(fora > 0, 'imóvel de outra conta: estado "não encontrado", sem passo');
     assert.doesNotMatch(await pagina.evaluate(() => (window as any).coluna('pc-novo-imovel-passo')), /Passo \d de 4/);
     assert.equal(await pagina.evaluate(() => (window as any).coluna('pc-novo-imovel-passos') + (window as any).coluna('pc-novo-imovel-qualidade')), '', 'esquerda e direita vazias');
@@ -373,7 +373,7 @@ test('Novo imóvel no Chromium: o que se digita com o PATCH em voo chega ao serv
       await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?item=7&passo=dados`);
       await pagina.waitForTimeout(80);
       // O campo Cidade só existe no passo Dados: guarda o elemento, cujo ouvinte segue valendo nos outros passos.
-      await pagina.evaluate(`window.campo = todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade'); 0`);
+      await pagina.evaluate(`window.campo = todos('mi-input').find((i) => i.getAttribute('label') === 'Cidade'); 0`);
       const cidade = (v: string) => `disparar(window.campo, 'urbi:input-change', { valor: '${v}' })`;
       if (acao === 'Concluir') {
         for (let i = 0; i < 2; i++) {

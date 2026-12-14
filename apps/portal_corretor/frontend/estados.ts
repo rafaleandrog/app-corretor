@@ -4,7 +4,7 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 declare const urbiVerso: UrbiVersoAPI;
 
 // Os 7 estados obrigatórios de toda tela do corretor (spec 11.0.4), num lugar só para nenhuma tela
-// desenhar o seu: `urbi-loading`, `urbi-estado-vazio` e `urbi-banner`. Os de tela inteira (carregando,
+// desenhar o seu: `mi-loading`, `mi-estado-vazio` e `mi-banner`. Os de tela inteira (carregando,
 // vazio, erro, não encontrado) vão no lugar do conteúdo; os de faixa (integração desconectada, crédito
 // esgotado, IA indisponível) vão no topo do centro, e o resto da tela continua funcionando.
 
@@ -41,51 +41,51 @@ export function estadoTela(tipo: EstadoTela, op: OpcoesEstado = {}): TemplateRes
   switch (tipo) {
     case 'carregando':
       // Nunca tela branca: o spinner ocupa o lugar do conteúdo até os dados chegarem.
-      return html`<urbi-loading mensagem=${op.mensagem ?? 'Carregando…'}></urbi-loading>`;
+      return html`<mi-loading mensagem=${op.mensagem ?? 'Carregando…'}></mi-loading>`;
     case 'vazio': {
       const acoes = (op.acoes ?? (op.acao ? [op.acao] : [])).slice(0, 3);
-      return html`<urbi-stack>
-        <urbi-estado-vazio icone=${op.icone ?? 'fa-regular fa-folder-open'} mensagem=${op.mensagem ?? 'Nada por aqui ainda'}
-          submensagem=${op.submensagem ?? nothing}></urbi-estado-vazio>
+      return html`<mi-stack>
+        <mi-estado-vazio icone=${op.icone ?? 'fa-regular fa-folder-open'} mensagem=${op.mensagem ?? 'Nada por aqui ainda'}
+          submensagem=${op.submensagem ?? nothing}></mi-estado-vazio>
         ${op.exemplo?.length
-          ? html`<urbi-card class="exemplo" aria-label="Exemplo">
-              <urbi-stack>
-                <urbi-linha justificar="entre"><urbi-badge cor="padrao">Exemplo</urbi-badge></urbi-linha>
-                ${op.exemplo.map((l) => html`<urbi-prosa papel="secundario">${l}</urbi-prosa>`)}
-              </urbi-stack>
-            </urbi-card>`
+          ? html`<mi-card class="exemplo" aria-label="Exemplo">
+              <mi-stack>
+                <mi-linha justificar="entre"><mi-badge cor="padrao">Exemplo</mi-badge></mi-linha>
+                ${op.exemplo.map((l) => html`<mi-prosa papel="secundario">${l}</mi-prosa>`)}
+              </mi-stack>
+            </mi-card>`
           : nothing}
         ${acoes.length
-          ? html`<urbi-linha justificar="centro">
-              ${acoes.map((a, i) => html`<urbi-botao variante=${i === 0 ? 'primario' : 'secundario'} icone=${a.icone ?? nothing} @click=${a.aoEscolher}>${a.rotulo}</urbi-botao>`)}
-            </urbi-linha>`
+          ? html`<mi-linha justificar="centro">
+              ${acoes.map((a, i) => html`<mi-botao variante=${i === 0 ? 'primario' : 'secundario'} icone=${a.icone ?? nothing} @click=${a.aoEscolher}>${a.rotulo}</mi-botao>`)}
+            </mi-linha>`
           : nothing}
-      </urbi-stack>`;
+      </mi-stack>`;
     }
     case 'erro':
       // Frase curta para o corretor; o erro técnico fica no console do navegador, não na tela.
-      return html`<urbi-banner variante="erro">
+      return html`<mi-banner variante="erro">
         ${op.mensagem ?? 'Não foi possível carregar agora.'}
-        ${op.aoTentar ? html`<urbi-botao slot="acao" variante="secundario" @click=${op.aoTentar}>Tentar de novo</urbi-botao>` : nothing}
-      </urbi-banner>`;
+        ${op.aoTentar ? html`<mi-botao slot="acao" variante="secundario" @click=${op.aoTentar}>Tentar de novo</mi-botao>` : nothing}
+      </mi-banner>`;
     case 'sem_permissao':
       // Sem permissão e de outra conta são a mesma coisa para quem vê: "Não encontrado" (D-40).
-      return html`<urbi-estado-vazio expandir icone=${op.icone ?? 'fa-solid fa-magnifying-glass'} mensagem=${op.mensagem ?? 'Não encontrado'}
-        submensagem=${op.submensagem ?? 'Isto não existe ou não está na sua conta.'}></urbi-estado-vazio>`;
+      return html`<mi-estado-vazio expandir icone=${op.icone ?? 'fa-solid fa-magnifying-glass'} mensagem=${op.mensagem ?? 'Não encontrado'}
+        submensagem=${op.submensagem ?? 'Isto não existe ou não está na sua conta.'}></mi-estado-vazio>`;
     case 'desconectada':
-      return html`<urbi-banner variante="alerta">
+      return html`<mi-banner variante="alerta">
         ${op.mensagem ?? (op.nuncaConectou ? `Seu ${op.integracao ?? 'Instagram'} ainda não está conectado.` : `Seu ${op.integracao ?? 'Instagram'} desconectou.`)}
-        <urbi-botao slot="acao" variante="secundario" @click=${reconectar}>${op.nuncaConectou ? 'Conectar' : 'Reconectar'}</urbi-botao>
-      </urbi-banner>`;
+        <mi-botao slot="acao" variante="secundario" @click=${reconectar}>${op.nuncaConectou ? 'Conectar' : 'Reconectar'}</mi-botao>
+      </mi-banner>`;
     case 'sem_credito':
       // Pronto para o Mensageiro e o Negociador (D-87); nenhuma tela gasta crédito ainda.
-      return html`<urbi-banner variante="alerta">
+      return html`<mi-banner variante="alerta">
         ${op.mensagem ?? 'Créditos do mês acabaram. O Mensageiro e o Negociador passaram a pedir sua aprovação.'}
-      </urbi-banner>`;
+      </mi-banner>`;
     case 'ia_indisponivel':
-      return html`<urbi-banner variante="info" icone="fa-solid fa-wand-magic-sparkles">
+      return html`<mi-banner variante="info" icone="fa-solid fa-wand-magic-sparkles">
         ${op.mensagem ?? `${DICA_IA_INDISPONIVEL}. O resto da tela funciona normalmente.`}
-      </urbi-banner>`;
+      </mi-banner>`;
   }
 }
 

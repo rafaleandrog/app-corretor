@@ -59,22 +59,22 @@ function navegador(endereco: string) {
   return { url, navegou, chamadas };
 }
 
-/** O `urbi-chat` é filho direto do painel: nenhum `urbi-hospedeiro` aberto à sua volta. */
+/** O `urbi-chat` é filho direto do painel: nenhum `mi-hospedeiro` aberto à sua volta. */
 function chatSolto(h: string) {
   const i = h.indexOf('<urbi-chat');
   assert.ok(i >= 0, 'o chat está na página');
-  assert.ok(h.lastIndexOf('<urbi-hospedeiro', i) < h.lastIndexOf('</urbi-hospedeiro>', i), 'sem hospedeiro em volta do chat');
+  assert.ok(h.lastIndexOf('<mi-hospedeiro', i) < h.lastIndexOf('</mi-hospedeiro>', i), 'sem hospedeiro em volta do chat');
   assert.match(h.slice(i), /^<urbi-chat\s+slot="direita"\s+expandir/);
 }
 
 const MARCAS: Record<EstadoTela, RegExp[]> = {
-  carregando: [/<urbi-loading/],
-  vazio: [/<urbi-estado-vazio/, /Nenhum imóvel ainda/, /<urbi-botao[^>]*>Cadastrar o primeiro imóvel/],
-  erro: [/<urbi-banner variante="erro"/, /Tentar de novo/],
-  sem_permissao: [/<urbi-estado-vazio/, /mensagem="Não encontrado"/],
-  desconectada: [/<urbi-banner variante="alerta"/, /Seu Instagram desconectou\./, />Reconectar</],
-  sem_credito: [/<urbi-banner variante="alerta"/, /Créditos do mês acabaram\. O Mensageiro e o Negociador passaram a pedir sua aprovação\./],
-  ia_indisponivel: [/<urbi-banner variante="info"/, /IA indisponível agora/],
+  carregando: [/<mi-loading/],
+  vazio: [/<mi-estado-vazio/, /Nenhum imóvel ainda/, /<mi-botao[^>]*>Cadastrar o primeiro imóvel/],
+  erro: [/<mi-banner variante="erro"/, /Tentar de novo/],
+  sem_permissao: [/<mi-estado-vazio/, /mensagem="Não encontrado"/],
+  desconectada: [/<mi-banner variante="alerta"/, /Seu Instagram desconectou\./, />Reconectar</],
+  sem_credito: [/<mi-banner variante="alerta"/, /Créditos do mês acabaram\. O Mensageiro e o Negociador passaram a pedir sua aprovação\./],
+  ia_indisponivel: [/<mi-banner variante="info"/, /IA indisponível agora/],
 };
 
 test('os 7 estados obrigatórios (11.0.4) saem dos primitivos, cada um com a frase da spec', () => {
@@ -129,11 +129,11 @@ test('estrutura da moldura (D-114): três colunas fixas na página do shell, sem
   fecharAssistente();
   const h = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
   const ordem = [
-    /<urbi-3-colunas\s+largura-esquerda="360px" largura-direita="340px"/,
-    /<urbi-hospedeiro slot="esquerda" expandir>LISTA<\/urbi-hospedeiro>/,
-    /<urbi-hospedeiro slot="centro" expandir>CENTRO<\/urbi-hospedeiro>/,
-    /<urbi-hospedeiro slot="direita" expandir>CONTEXTO<\/urbi-hospedeiro>/,
-    /<\/urbi-3-colunas>/,
+    /<mi-3-colunas\s+largura-esquerda="360px" largura-direita="340px"/,
+    /<mi-hospedeiro slot="esquerda" expandir>LISTA<\/mi-hospedeiro>/,
+    /<mi-hospedeiro slot="centro" expandir>CENTRO<\/mi-hospedeiro>/,
+    /<mi-hospedeiro slot="direita" expandir>CONTEXTO<\/mi-hospedeiro>/,
+    /<\/mi-3-colunas>/,
   ];
   let desde = 0;
   for (const r of ordem) {
@@ -146,11 +146,11 @@ test('estrutura da moldura (D-114): três colunas fixas na página do shell, sem
   assert.deepEqual(LARGURAS, { lista: '360px', contexto: '340px', assistente: '380px' });
   // Sem contexto, a direita existe e diz o que a preenche (a referência tem as três colunas abertas).
   const semContexto = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO' }, () => {}));
-  assert.match(semContexto, /slot="direita" expandir><urbi-estado-vazio expandir/);
-  // Sem lista: só foco e contexto, no `urbi-2x1`.
+  assert.match(semContexto, /slot="direita" expandir><mi-estado-vazio expandir/);
+  // Sem lista: só foco e contexto, no `mi-2x1`.
   const dois = texto(moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
-  assert.match(dois, /<urbi-2x1>\s*<urbi-hospedeiro slot="esquerda" expandir>CENTRO<\/urbi-hospedeiro>\s*<urbi-hospedeiro slot="direita" expandir>CONTEXTO/);
-  assert.doesNotMatch(dois, /urbi-3-colunas/);
+  assert.match(dois, /<mi-2x1>\s*<mi-hospedeiro slot="esquerda" expandir>CENTRO<\/mi-hospedeiro>\s*<mi-hospedeiro slot="direita" expandir>CONTEXTO/);
+  assert.doesNotMatch(dois, /mi-3-colunas/);
   // Nenhum CSS estrutural nos arquivos da moldura (spec 11.0.1: as larguras são as do primitivo).
   for (const arq of ['frontend/moldura.ts', 'frontend/estados.ts', 'frontend/criar.ts', 'frontend/enderecos.ts']) {
     const fonte = readFileSync(resolve(process.cwd(), arq), 'utf8');
@@ -159,7 +159,7 @@ test('estrutura da moldura (D-114): três colunas fixas na página do shell, sem
   // O cabeçalho da coluna esquerda: título à esquerda; ações, o Buscar (D-126) e o Assistente (só ícone) à direita.
   // As duas linhas quebram (#171): quando as ações não cabem ao lado do título, descem em vez de sair cortadas.
   const cab = texto(cabecalhoColuna('Conversas', 'ACOES'));
-  assert.match(cab, /<urbi-linha justificar="entre" alinhar="centro" quebrar>\s*<urbi-prosa papel="titulo">Conversas<\/urbi-prosa>\s*<urbi-linha quebrar>ACOES<urbi-botao variante="secundario" icone="fa-solid fa-magnifying-glass" ariaLabel="Buscar" title="Buscar \(\/\)"[^>]*><\/urbi-botao><urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles"/);
+  assert.match(cab, /<mi-linha justificar="entre" alinhar="centro" quebrar>\s*<mi-prosa papel="titulo">Conversas<\/mi-prosa>\s*<mi-linha quebrar>ACOES<mi-botao variante="secundario" icone="fa-solid fa-magnifying-glass" ariaLabel="Buscar" title="Buscar \(\/\)"[^>]*><\/mi-botao><mi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles"/);
   assert.match(texto(botaoAssistenteColuna()), /ariaLabel="Abrir o Assistente"/);
 });
 
@@ -181,7 +181,7 @@ test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (
   assert.match(h, /slot="centro" expandir>CENTRO/);
   assert.doesNotMatch(h, /CONTEXTO/);
   // Topo (título, Fechar, aviso, contato) num hospedeiro de altura natural; o chat solto no slot `direita`.
-  assert.match(h, /<urbi-hospedeiro slot="direita">[\s\S]*Assistente[\s\S]*Fechar[\s\S]*Sobre: Ana Souza[\s\S]*<\/urbi-hospedeiro>\s*<urbi-chat/);
+  assert.match(h, /<mi-hospedeiro slot="direita">[\s\S]*Assistente[\s\S]*Fechar[\s\S]*Sobre: Ana Souza[\s\S]*<\/mi-hospedeiro>\s*<urbi-chat/);
   chatSolto(h);
   assert.match(h, /Sobre: Ana Souza/, 'leva o contato da ficha aberta');
   assert.match(h, /IA indisponível agora/, 'slot desligado: o Assistente avisa e segue pela ajuda');
@@ -198,11 +198,11 @@ test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (
   assert.equal(comAssistente('TELA'), 'TELA');
   abrirAssistenteSobre({ id: 9, nome: 'Bruno' });
   const solta = texto(comAssistente('TELA'));
-  assert.match(solta, /<urbi-2x1><urbi-hospedeiro slot="esquerda" expandir>TELA<\/urbi-hospedeiro><urbi-hospedeiro slot="direita-topo">[\s\S]*Sobre: Bruno[\s\S]*<\/urbi-hospedeiro>\s*<urbi-chat/);
+  assert.match(solta, /<mi-2x1><mi-hospedeiro slot="esquerda" expandir>TELA<\/mi-hospedeiro><mi-hospedeiro slot="direita-topo">[\s\S]*Sobre: Bruno[\s\S]*<\/mi-hospedeiro>\s*<urbi-chat/);
   chatSolto(solta);
-  // `urbi-2x1` da moldura (sem lista): o mesmo desenho, topo na zona fixa e chat solto em `direita`.
+  // `mi-2x1` da moldura (sem lista): o mesmo desenho, topo na zona fixa e chat solto em `direita`.
   const dois = texto(moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
-  assert.match(dois, /<urbi-2x1>[\s\S]*<urbi-hospedeiro slot="direita-topo">[\s\S]*Sobre: Bruno/);
+  assert.match(dois, /<mi-2x1>[\s\S]*<mi-hospedeiro slot="direita-topo">[\s\S]*Sobre: Bruno/);
   chatSolto(dois);
   fecharAssistente();
 });

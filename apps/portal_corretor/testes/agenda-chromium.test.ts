@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// Agenda no celular (390 × 844): título e linha de cliente longos usam `urbi-prosa` com `truncar` dentro de um
-// `urbi-stack expandir`, o mesmo padrão de Imóveis (#180). Os primitivos `urbi-*` não têm registro no Chromium
+// Agenda no celular (390 × 844): título e linha de cliente longos usam `mi-prosa` com `truncar` dentro de um
+// `mi-stack expandir`, o mesmo padrão de Imóveis (#180). Os primitivos `urbi-*` não têm registro no Chromium
 // dos testes, então o teste prova só os atributos que a tela entrega (`truncar`, `expandir`) e o texto inteiro
 // no `title`. Que as reticências aparecem é a conferência visual em celular. Sem Playwright, pula.
 
@@ -43,8 +43,8 @@ test('Agenda no celular: título longo usa truncar e expandir, com o texto intei
     await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
     await pagina.goto(`${ORIGEM}/`);
     const r = await pagina.evaluate(() => {
-      const prosas = [...document.querySelectorAll('#lista urbi-prosa')];
-      const stack = document.querySelector('#lista urbi-stack');
+      const prosas = [...document.querySelectorAll('#lista mi-prosa')];
+      const stack = document.querySelector('#lista mi-stack');
       return {
         truncar: prosas.map((p) => p.hasAttribute('truncar')),
         titulos: prosas.map((p) => p.getAttribute('title')),

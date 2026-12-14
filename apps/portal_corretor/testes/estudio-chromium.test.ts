@@ -145,7 +145,7 @@ window.ficarSemConta = () => {
 };
 // Trocar de conta pelo seletor do app (o caminho real: aoEscolherConta → chave nova → instância nova).
 window.trocar = (conta) => {
-  const sel = app.shadowRoot.querySelector('urbi-select');
+  const sel = app.shadowRoot.querySelector('mi-select');
   sel.dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: String(conta) } }));
 };
 // Navegação dentro do app: outra tela (o Estúdio sai do DOM) e a volta por um endereço do Estúdio.
@@ -172,10 +172,10 @@ window.profundo = (no) => {
   return partes.join(' ').replace(/\\s+/g, ' ').trim();
 };
 // O botão "Nova peça" da coluna esquerda (#299): clica nele.
-window.novaPeca = () => [...window.$qa('urbi-3-colunas > [slot="esquerda"] urbi-botao')].find((b) => b.textContent.trim() === 'Nova peça').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
-// Botão principal: urbi-botao sem variante (o padrão é o primário) fora do gatilho do "Mais", ou o
+window.novaPeca = () => [...window.$qa('mi-3-colunas > [slot="esquerda"] mi-botao')].find((b) => b.textContent.trim() === 'Nova peça').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+// Botão principal: mi-botao sem variante (o padrão é o primário) fora do gatilho do "Mais", ou o
 // envio da arte em variante primária.
-window.principais = (no) => [...no.querySelectorAll('urbi-botao, urbi-seletor-arquivo')].filter((b) =>
+window.principais = (no) => [...no.querySelectorAll('mi-botao, urbi-seletor-arquivo')].filter((b) =>
   b.localName === 'urbi-seletor-arquivo' ? b.getAttribute('variante') === 'primario' : !b.getAttribute('variante') || b.getAttribute('variante') === 'primario');
 `;
 
@@ -206,9 +206,9 @@ test('Estúdio no Chromium: moldura, Nova peça, pedido como conversa, contexto 
     await esperar();
     const r: any = await pagina.evaluate(() => {
       const w = window as any;
-      const col = (slot: string) => (window as any).$q(`urbi-3-colunas > [slot="${slot}"]`);
+      const col = (slot: string) => (window as any).$q(`mi-3-colunas > [slot="${slot}"]`);
       const feed = (window as any).$q('urbi-feed') as any;
-      const lista = col('esquerda')!.querySelector('urbi-lista') as any;
+      const lista = col('esquerda')!.querySelector('mi-lista') as any;
       const rodapes = (feed?.itens ?? []).map((m: any) => {
         const div = document.createElement('div');
         w.render(feed.renderRodape(m), div);
@@ -216,13 +216,13 @@ test('Estúdio no Chromium: moldura, Nova peça, pedido como conversa, contexto 
       });
       return {
         esquerda: w.profundo(col('esquerda')),
-        rapidos: [...col('esquerda')!.querySelectorAll('urbi-grid > urbi-card[clicavel]')].length,
-        botoesEsquerda: [...col('esquerda')!.querySelectorAll('urbi-botao')].map((b) => `${b.getAttribute('variante') ?? 'primario'}:${b.textContent!.trim()}`),
-        etapaAtiva: (col('esquerda')!.querySelector('urbi-chips-atalho') as any)?.getAttribute('ativo'),
-        etapas: ((col('esquerda')!.querySelector('urbi-chips-atalho') as any)?.opcoes ?? []).map((o: any) => o.rotulo),
+        rapidos: [...col('esquerda')!.querySelectorAll('mi-grid > mi-card[clicavel]')].length,
+        botoesEsquerda: [...col('esquerda')!.querySelectorAll('mi-botao')].map((b) => `${b.getAttribute('variante') ?? 'primario'}:${b.textContent!.trim()}`),
+        etapaAtiva: (col('esquerda')!.querySelector('mi-chips-atalho') as any)?.getAttribute('ativo'),
+        etapas: ((col('esquerda')!.querySelector('mi-chips-atalho') as any)?.opcoes ?? []).map((o: any) => o.rotulo),
         pedidos: lista.itens.map((x: any) => x.id),
         ativo: lista.itens.filter((x: any) => lista.itemAtivo(x)).map((x: any) => x.id),
-        centroFilhos: [...(window as any).$qa('urbi-3-colunas > [slot="centro"]')].map((e) => e.localName),
+        centroFilhos: [...(window as any).$qa('mi-3-colunas > [slot="centro"]')].map((e) => e.localName),
         feedPai: feed?.parentElement?.localName,
         feedSlot: feed?.getAttribute('slot'),
         redatorPai: (window as any).$q('urbi-redator')?.parentElement?.localName,
@@ -248,11 +248,11 @@ test('Estúdio no Chromium: moldura, Nova peça, pedido como conversa, contexto 
     // Centro: o feed (expandir) e o compositor; sem faixa com IA liberada e Instagram conectado (e então
     // sem o hospedeiro das faixas, que deixaria um vão acima do feed).
     // Contrato do feed (ui-componentes-conteudo.md § Onde pôr o par feed + redator): o `urbi-feed[expandir]`
-    // é filho DIRETO do `urbi-3-colunas` no slot do centro; o redator vai num `urbi-hospedeiro` do mesmo slot.
-    assert.deepEqual(r.centroFilhos, ['urbi-feed', 'urbi-hospedeiro']);
-    assert.equal(r.feedPai, 'urbi-3-colunas');
+    // é filho DIRETO do `mi-3-colunas` no slot do centro; o redator vai num `mi-hospedeiro` do mesmo slot.
+    assert.deepEqual(r.centroFilhos, ['urbi-feed', 'mi-hospedeiro']);
+    assert.equal(r.feedPai, 'mi-3-colunas');
     assert.equal(r.feedSlot, 'centro');
-    assert.equal(r.redatorPai, 'urbi-hospedeiro');
+    assert.equal(r.redatorPai, 'mi-hospedeiro');
     assert.equal(r.redatorSlotPai, 'centro');
     assert.ok(r.feedExpandir);
     assert.deepEqual(r.rodapes.map((x: any) => [x.id, x.autor]), [[-11, 'Você'], [11, 'Estúdio'], [12, 'Estúdio'], [13, 'Estúdio']]);
@@ -290,8 +290,8 @@ test('Estúdio no Chromium: moldura, Nova peça, pedido como conversa, contexto 
         w.ESTADOS_TESTE.map((p: any) => {
           const div = document.createElement('div');
           w.render(cartao(p), div);
-          const botao = [...div.querySelectorAll('urbi-botao')].some((b) => b.textContent!.trim() === 'Baixar');
-          const item = [...div.querySelectorAll('urbi-dropdown-item')].some((i) => i.textContent!.includes('Baixar (arte e legenda)'));
+          const botao = [...div.querySelectorAll('mi-botao')].some((b) => b.textContent!.trim() === 'Baixar');
+          const item = [...div.querySelectorAll('mi-dropdown-item')].some((i) => i.textContent!.includes('Baixar (arte e legenda)'));
           return [p.estado, p.arquivos.length, botao || item, botao && item];
         });
       return [...ver(w.cartaoPeca), ...ver(w.cartaoVivo)];
@@ -311,8 +311,8 @@ test('Estúdio no Chromium: moldura, Nova peça, pedido como conversa, contexto 
         w.render(cartao(p), div);
         return {
           principais: w.principais(div).map((b: Element) => b.textContent!.trim()),
-          botoes: [...div.querySelectorAll('urbi-botao')].map((b) => b.textContent!.trim()),
-          itens: [...div.querySelectorAll('urbi-dropdown-item')].map((i) => i.textContent!.trim()),
+          botoes: [...div.querySelectorAll('mi-botao')].map((b) => b.textContent!.trim()),
+          itens: [...div.querySelectorAll('mi-dropdown-item')].map((i) => i.textContent!.trim()),
           texto: w.profundo(div),
         };
       };
@@ -335,7 +335,7 @@ test('Estúdio no Chromium: moldura, Nova peça, pedido como conversa, contexto 
       const w = window as any;
       const div = document.createElement('div');
       w.render(w.cartaoPeca(w.ESTADOS_TESTE.find((p: any) => p.estado === 'aprovada')), div);
-      return [...div.querySelectorAll('urbi-botao-alternar')].map((b) => b.textContent!.trim());
+      return [...div.querySelectorAll('mi-botao-alternar')].map((b) => b.textContent!.trim());
     });
     assert.deepEqual(ferramentas, ['Canva IA', 'Outra ferramenta']);
 
@@ -348,7 +348,7 @@ test('Estúdio no Chromium: moldura, Nova peça, pedido como conversa, contexto 
     await pagina.evaluate(() => (window as any).desenhar());
     let s: any = await pagina.evaluate(() => {
       const w = window as any;
-      const lista = (window as any).$q('urbi-3-colunas > [slot="esquerda"] urbi-lista') as any;
+      const lista = (window as any).$q('mi-3-colunas > [slot="esquerda"] mi-lista') as any;
       return { ativo: lista.itens.filter((x: any) => lista.itemAtivo(x)).map((x: any) => x.id), feed: ((window as any).$q('urbi-feed') as any).itens.map((m: any) => m.id) };
     });
     assert.deepEqual(s, { ativo: [20], feed: [-20, 20] });
@@ -360,13 +360,13 @@ test('Estúdio no Chromium: moldura, Nova peça, pedido como conversa, contexto 
     });
     s = await pagina.evaluate(() => {
       const w = window as any;
-      const centro = (window as any).$q('urbi-3-colunas > [slot="centro"]')!;
+      const centro = (window as any).$q('mi-3-colunas > [slot="centro"]')!;
       return { filhos: [...centro.children].map((e) => e.localName), texto: w.profundo(centro) };
     });
-    assert.deepEqual(s.filhos, ['urbi-estado-vazio', 'urbi-redator']);
+    assert.deepEqual(s.filhos, ['mi-estado-vazio', 'urbi-redator']);
     assert.match(s.texto, /Não encontrado/);
-    assert.deepEqual(await pagina.evaluate(() => [...(window as any).$qa('urbi-3-colunas > [slot="centro"]')].map((e) => e.localName)), ['urbi-hospedeiro'], 'sem pedido aberto o centro segue embrulhado num bloco só');
-    assert.equal(await pagina.evaluate(() => (window as any).$q('urbi-3-colunas')!.getAttribute('painel-ativo')), 'centro', 'id que não acha pedido: o celular abre no centro');
+    assert.deepEqual(await pagina.evaluate(() => [...(window as any).$qa('mi-3-colunas > [slot="centro"]')].map((e) => e.localName)), ['mi-hospedeiro'], 'sem pedido aberto o centro segue embrulhado num bloco só');
+    assert.equal(await pagina.evaluate(() => (window as any).$q('mi-3-colunas')!.getAttribute('painel-ativo')), 'centro', 'id que não acha pedido: o celular abre no centro');
   } finally {
     await navegador.close();
   }
@@ -386,16 +386,16 @@ test('Estúdio no Chromium: IA indisponível é faixa; Instagram desconectado é
     await pagina.waitForTimeout(120);
     const s: any = await pagina.evaluate(() => {
       const w = window as any;
-      const centro = (window as any).$q('urbi-3-colunas > [slot="centro"]')!;
+      const centro = (window as any).$q('mi-3-colunas > [slot="centro"]')!;
       return {
         filhos: [...centro.children].map((e) => e.localName + (e.getAttribute('variante') ? `:${e.getAttribute('variante')}` : '')),
         texto: w.profundo(centro),
-        esquerda: w.profundo((window as any).$q('urbi-3-colunas > [slot="esquerda"]')),
-        painel: (window as any).$q('urbi-3-colunas')!.getAttribute('painel-ativo'),
+        esquerda: w.profundo((window as any).$q('mi-3-colunas > [slot="esquerda"]')),
+        painel: (window as any).$q('mi-3-colunas')!.getAttribute('painel-ativo'),
       };
     });
     // #299: o Instagram desconectado não é mais faixa no centro; só a da IA fica.
-    assert.deepEqual(s.filhos, ['urbi-banner:info', 'urbi-stack', 'urbi-redator']);
+    assert.deepEqual(s.filhos, ['mi-banner:info', 'mi-stack', 'urbi-redator']);
     assert.match(s.texto, /IA indisponível agora: os textos saem do modelo do app/);
     assert.doesNotMatch(s.texto, /Instagram|Conectar/);
     assert.match(s.texto, /Escolha um pedido na lista/);
@@ -413,7 +413,7 @@ test('Estúdio no Chromium: IA indisponível é faixa; Instagram desconectado é
         w.recarregar();
       }, { ig, disponivel });
       await pagina.waitForTimeout(120);
-      return pagina.evaluate(() => (window as any).profundo((window as any).$q('urbi-3-colunas > [slot="esquerda"]')));
+      return pagina.evaluate(() => (window as any).profundo((window as any).$q('mi-3-colunas > [slot="esquerda"]')));
     };
     assert.match(await frase({ usuario: 'rafael.imoveis', ultimo_erro: 'token vencido' }, true), /Seu Instagram desconectou\. Para publicar direto daqui, reconecte em Ajustes › Conexões/);
     assert.match(await frase(null, false), /Conectar depende da aprovação do app na Meta/);
@@ -435,8 +435,8 @@ test('Estúdio no Chromium: troca de conta com carga em voo descarta a resposta 
     const lido = () =>
       pagina.evaluate(() => {
         const w = window as any;
-        const lista = (window as any).$q('urbi-lista') as any;
-        return { texto: w.profundo((window as any).$q('urbi-2x1, urbi-3-colunas')), pedidos: (lista?.itens ?? []).map((x: any) => x.id), pendentes: w.pendentes.map((p: any) => p.conta), chamadas: w.chamadas.filter((c: string) => c === 'GET /estudio/pecas').length };
+        const lista = (window as any).$q('mi-lista') as any;
+        return { texto: w.profundo((window as any).$q('mi-2x1, mi-3-colunas')), pedidos: (lista?.itens ?? []).map((x: any) => x.id), pendentes: w.pendentes.map((p: any) => p.conta), chamadas: w.chamadas.filter((c: string) => c === 'GET /estudio/pecas').length };
       });
     let r: any = await lido();
     assert.deepEqual(r.pendentes, [100]);
@@ -528,14 +528,14 @@ test('Estúdio no Chromium: com pedido aberto, falha de recarga fica visível co
     await pagina.waitForTimeout(150);
     const r: any = await pagina.evaluate(() => {
       const w = window as any;
-      const centros = [...(window as any).$qa('urbi-3-colunas > [slot="centro"]')];
+      const centros = [...(window as any).$qa('mi-3-colunas > [slot="centro"]')];
       return {
         filhos: centros.map((e) => e.localName),
         faixa: centros.map((e) => w.profundo(e)).join(' '),
         feed: (((window as any).$q('urbi-feed') as any)?.itens ?? []).map((m: any) => m.id),
       };
     });
-    assert.deepEqual(r.filhos, ['urbi-hospedeiro', 'urbi-feed', 'urbi-hospedeiro'], 'o pedido continua aberto');
+    assert.deepEqual(r.filhos, ['mi-hospedeiro', 'urbi-feed', 'mi-hospedeiro'], 'o pedido continua aberto');
     assert.match(r.faixa, /Não foi possível atualizar o Estúdio/);
     assert.match(r.faixa, /Tentar de novo/);
     assert.deepEqual(r.feed, [-11, 11, 12, 13], 'os dados do pedido continuam');
@@ -580,8 +580,8 @@ test('Estúdio no Chromium: ação da conta A que termina depois da troca para B
         avisos: w.avisos ?? [],
         alertas: w.alertas ?? [],
         instrucoes: w.chamadas.filter((c: string) => c.includes('/instrucao')).length,
-        trabalhando: (window as any).profundo((window as any).$q('urbi-3-colunas')).includes('Escrevendo os textos'),
-        pedidos: (((window as any).$q('urbi-lista') as any)?.itens ?? []).map((x: any) => x.id),
+        trabalhando: (window as any).profundo((window as any).$q('mi-3-colunas')).includes('Escrevendo os textos'),
+        pedidos: (((window as any).$q('mi-lista') as any)?.itens ?? []).map((x: any) => x.id),
         feed: (((window as any).$q('urbi-feed') as any)?.itens ?? []).map((m: any) => m.id),
       };
     });
@@ -649,7 +649,7 @@ test('Estúdio no Chromium: conta trocada no meio do envio pelo redator e de uma
         avisos: w.avisos ?? [],
         alertas: w.alertas ?? [],
         instrucoes: w.chamadas.filter((c: string) => c.includes('/instrucao')).length,
-        tela: w.profundo((window as any).$q('urbi-3-colunas')),
+        tela: w.profundo((window as any).$q('mi-3-colunas')),
       };
     });
     assert.equal(depois.resultado, 'rejeitado:InstanciaEncerrada', 'o redator de A não recebe sucesso: o envio rejeita');
@@ -679,15 +679,15 @@ test('Estúdio no Chromium: depois da troca de conta, nada escolhido na conta an
   const ler = () =>
     pagina.evaluate(() => {
       const w = window as any;
-      const centros = [...(window as any).$qa('urbi-3-colunas > [slot="centro"]')];
-      const lista = (window as any).$q('urbi-lista') as any;
+      const centros = [...(window as any).$qa('mi-3-colunas > [slot="centro"]')];
+      const lista = (window as any).$q('mi-lista') as any;
       return {
         url: location.search,
         centro: centros.map((e) => w.profundo(e)).join(' '),
         feed: (((window as any).$q('urbi-feed') as any)?.itens ?? []).map((m: any) => m.id),
         pedidos: (lista?.itens ?? []).map((x: any) => x.id),
         ativo: (lista?.itens ?? []).filter((x: any) => lista.itemAtivo(x)).map((x: any) => x.id),
-        painel: (window as any).$q('urbi-3-colunas')?.getAttribute('painel-ativo'),
+        painel: (window as any).$q('mi-3-colunas')?.getAttribute('painel-ativo'),
       };
     });
   try {
@@ -805,9 +805,9 @@ test('Estúdio no Chromium: aprovar em A que dá certo depois da troca para B n�
         cargas: w.chamadas.filter((c: string) => c === 'GET /estudio/pecas').length,
         avisos: w.avisos ?? [],
         alertas: w.alertas ?? [],
-        pedidos: (((window as any).$q('urbi-lista') as any)?.itens ?? []).map((x: any) => x.id),
+        pedidos: (((window as any).$q('mi-lista') as any)?.itens ?? []).map((x: any) => x.id),
         feed: (((window as any).$q('urbi-feed') as any)?.itens ?? []).map((m: any) => m.id),
-        tela: w.profundo((window as any).$q('urbi-3-colunas')),
+        tela: w.profundo((window as any).$q('mi-3-colunas')),
       };
     });
     assert.deepEqual(depois.avisos, [], 'nenhum "Peça aprovada." de A em B');
@@ -832,7 +832,7 @@ test('Estúdio no Chromium: remover uma peça nunca leva a "Não encontrado"', a
       const w = window as any;
       const div = document.createElement('div');
       w.render(w.cartaoVivo(w.PECAS.find((p: any) => p.id === id)), div);
-      const item = [...div.querySelectorAll('urbi-dropdown-item')].find((e) => e.textContent!.trim() === 'Remover')!;
+      const item = [...div.querySelectorAll('mi-dropdown-item')].find((e) => e.textContent!.trim() === 'Remover')!;
       item.dispatchEvent(new CustomEvent('urbi:dropdown-select'));
     }, id);
   const ler = () =>
@@ -840,7 +840,7 @@ test('Estúdio no Chromium: remover uma peça nunca leva a "Não encontrado"', a
       const w = window as any;
       return {
         url: location.search,
-        centro: [...(window as any).$qa('urbi-3-colunas > [slot="centro"]')].map((e) => w.profundo(e)).join(' '),
+        centro: [...(window as any).$qa('mi-3-colunas > [slot="centro"]')].map((e) => w.profundo(e)).join(' '),
         feed: (((window as any).$q('urbi-feed') as any)?.itens ?? []).map((m: any) => m.id),
         avisos: w.avisos ?? [],
       };
@@ -886,7 +886,7 @@ const lerPedido = (p: any) =>
     const w = window as any;
     return {
       url: location.search,
-      centro: [...(window as any).$qa('urbi-3-colunas > [slot="centro"]')].map((e) => w.profundo(e)).join(' '),
+      centro: [...(window as any).$qa('mi-3-colunas > [slot="centro"]')].map((e) => w.profundo(e)).join(' '),
       feed: (((window as any).$q('urbi-feed') as any)?.itens ?? []).map((m: any) => m.id),
     };
   });
@@ -896,7 +896,7 @@ async function entrarAFrio(pw: any, endereco: string) {
   await m.pagina.goto(`${ORIGEM}/portal_corretor${endereco}`);
   await m.pagina.waitForTimeout(80);
   await m.pagina.evaluate(POR_CONTA);
-  assert.equal(await m.pagina.evaluate(() => (window as any).$q('urbi-3-colunas')), null, 'sem contexto a tela não é desenhada');
+  assert.equal(await m.pagina.evaluate(() => (window as any).$q('mi-3-colunas')), null, 'sem contexto a tela não é desenhada');
   await m.pagina.evaluate(() => (window as any).chegarContexto());
   await m.pagina.waitForTimeout(200);
   return m;
@@ -973,10 +973,10 @@ test('Estúdio no Chromium: depois da troca, link do Estúdio aberto já em B (?
 const telaFinal = (p: any) =>
   p.evaluate(() => {
     const w = window as any;
-    const lista = w.$q('urbi-lista');
+    const lista = w.$q('mi-lista');
     return {
       texto: w.profundo(w.app.shadowRoot),
-      carregando: w.$qa('urbi-loading').length,
+      carregando: w.$qa('mi-loading').length,
       url: location.search,
       pedidos: (lista?.itens ?? []).map((x: any) => x.id),
       feed: (w.$q('urbi-feed')?.itens ?? []).map((m: any) => m.id),
@@ -1121,7 +1121,7 @@ test('transição 4/8: A → B com o ?pedido= de A na URL', async (t) => {
     assert.equal(r.url, '?etapa=arte', 'ao nascer, a instância de B limpa o ?pedido= que não é dela; a etapa fica');
     assert.doesNotMatch(r.texto, /Não encontrado|não está na sua conta/);
     assert.deepEqual(r.feed, []);
-    assert.equal(await pagina.evaluate(() => (window as any).$q('urbi-3-colunas').getAttribute('painel-ativo')), 'esquerda');
+    assert.equal(await pagina.evaluate(() => (window as any).$q('mi-3-colunas').getAttribute('painel-ativo')), 'esquerda');
   } finally {
     await navegador.close();
   }
@@ -1162,7 +1162,7 @@ test('transição 6/8: A → sem conta (com uma carga de A em voo)', async (t) =
     const r: any = await telaFinal(pagina);
     semCarregarNemAnterior(r, 'A → sem conta');
     assert.match(r.texto, /Você ainda não está em nenhuma conta/, 'o estado vazio de "sem conta"');
-    assert.equal(await pagina.evaluate(() => (window as any).$q('urbi-3-colunas')), null, 'nada da moldura de A fica');
+    assert.equal(await pagina.evaluate(() => (window as any).$q('mi-3-colunas')), null, 'nada da moldura de A fica');
     assert.deepEqual(r.avisos, []);
     assert.deepEqual(r.alertas, []);
   } finally {
@@ -1309,7 +1309,7 @@ test('Estúdio no Chromium: contexto da conta: uma conta (contaEscrita) carrega;
       } else {
         assert.equal(cargas, 0, `${linha}: nada carrega`);
         assert.match(r.texto, /Você ainda não está em nenhuma conta/, `${linha}: o estado vazio de "sem conta" do app`);
-        assert.equal(await pagina.evaluate(() => (window as any).$q('urbi-3-colunas')), null, `${linha}: sem a moldura do Estúdio`);
+        assert.equal(await pagina.evaluate(() => (window as any).$q('mi-3-colunas')), null, `${linha}: sem a moldura do Estúdio`);
       }
       assert.deepEqual(r.alertas, [], `${linha}: nenhum alerta`);
     } finally {
@@ -1338,7 +1338,7 @@ test('Estúdio no Chromium: criar duas vezes o mesmo pedido (menos de 2 min) abr
     await pagina.evaluate(() => {
       const w = window as any;
       w.vistos = [];
-      new MutationObserver(() => w.vistos.push(w.profundo(w.$q('urbi-3-colunas')))).observe(w.app.shadowRoot, { subtree: true, childList: true, attributes: true });
+      new MutationObserver(() => w.vistos.push(w.profundo(w.$q('mi-3-colunas')))).observe(w.app.shadowRoot, { subtree: true, childList: true, attributes: true });
     });
     await criar();
     await pagina.waitForTimeout(120);
@@ -1715,11 +1715,11 @@ test('Estúdio no Chromium (#299): Baixar baixa cada imagem como {codigo}-{forma
       document.body.append(w.div);
       w.render(w.cartaoVivo(w.peca), w.div);
       w.avisos = [];
-      const baixar = [...w.div.querySelectorAll('urbi-botao')].find((b: Element) => b.textContent!.trim() === 'Baixar');
+      const baixar = [...w.div.querySelectorAll('mi-botao')].find((b: Element) => b.textContent!.trim() === 'Baixar');
       baixar.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
       await new Promise((ok) => setTimeout(ok, 150));
       w.render(w.cartaoVivo(w.peca), w.div);
-      return { avisos: w.avisos.slice(), links: [...w.div.querySelectorAll('urbi-botao[variante="texto"]')].map((b: Element) => b.textContent!.trim()) };
+      return { avisos: w.avisos.slice(), links: [...w.div.querySelectorAll('mi-botao[variante="texto"]')].map((b: Element) => b.textContent!.trim()) };
     });
     await pagina.waitForTimeout(500);
     assert.deepEqual(baixados.map((b) => b.nome).sort(), ['IM-0005-carrossel-1.jpg', 'IM-0005-carrossel-2.png', 'IM-0005-carrossel-3.jpg', 'legenda.txt']);
@@ -1733,7 +1733,7 @@ test('Estúdio no Chromium (#299): Baixar baixa cada imagem como {codigo}-{forma
     const opcoes: any = await pagina.evaluate(async () => {
       const w = window as any;
       w.formularios = [];
-      const publicar = [...w.div.querySelectorAll('urbi-botao')].find((b: Element) => b.textContent!.trim() === 'Publicar');
+      const publicar = [...w.div.querySelectorAll('mi-botao')].find((b: Element) => b.textContent!.trim() === 'Publicar');
       publicar.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
       await new Promise((ok) => setTimeout(ok, 100));
       return w.formularios.map((f: any) => [f.titulo, f.campos[0].opcoes.map((o: any) => o.rotulo)]);

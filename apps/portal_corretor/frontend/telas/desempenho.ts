@@ -18,7 +18,7 @@ type Linha = Record<string, any>;
 //   (D6, `GET /numeros/negociacao`)). Tempo de resposta, Mensageiro e Créditos só entram com os blocos 6
 //   e 7 (spec 11.1 P10; nada sem uso na versão corrente, spec 2.6 e 15.9, #182 item 9; D-87);
 // - centro: o relatório aberto (Funil e conversão por padrão, `?relatorio=funil`), com o título e os
-//   chips de período, Comparar e origem, e quatro números numa linha (`urbi-grid min="140px"`);
+//   chips de período, Comparar e origem, e quatro números numa linha (`mi-grid min="140px"`);
 // - direita: "O que melhorar" com [Ver os N clientes] (abre Clientes filtrado), as melhores origens
 //   e [Exportar CSV].
 // Os dados vivem no módulo (centro e direita leem a mesma resposta de `GET /numeros`); `aoAbrirNumeros`
@@ -149,10 +149,10 @@ function variacao(dias: number, atual: number | null, anterior: number | null, e
 }
 
 function kpi(rotulo: string, valor: string | number, detalhe = '') {
-  return html`<urbi-stack>
-    <urbi-kpi rotulo=${rotulo} .valor=${valor} formato=${typeof valor === 'number' ? 'numero' : 'texto'}></urbi-kpi>
-    ${detalhe ? html`<urbi-prosa papel="dica">${detalhe}</urbi-prosa>` : nothing}
-  </urbi-stack>`;
+  return html`<mi-stack>
+    <mi-kpi rotulo=${rotulo} .valor=${valor} formato=${typeof valor === 'number' ? 'numero' : 'texto'}></mi-kpi>
+    ${detalhe ? html`<mi-prosa papel="dica">${detalhe}</mi-prosa>` : nothing}
+  </mi-stack>`;
 }
 
 /** Séries do gráfico: o período e, com Comparar ligado, o anterior ao lado. */
@@ -169,20 +169,20 @@ function cabecalho(rel: Relatorio) {
   const d = estado.dados;
   const canais = ((d?.origens_disponiveis ?? []) as string[]).filter((c) => (CANAIS as readonly string[]).includes(c));
   if (origem && !canais.includes(origem)) canais.push(origem);
-  return html`<urbi-stack>
-    <urbi-prosa papel="titulo">${rel.titulo}</urbi-prosa>
-    <urbi-linha quebrar>
-      <urbi-chips-atalho .opcoes=${PERIODOS.map((p) => ({ id: p.valor, rotulo: p.rotulo }))} ativo=${String(dias)}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => mudar({ dias: e.detail.id })}></urbi-chips-atalho>
-      <urbi-botao-alternar icone="fa-solid fa-code-compare" .ligado=${comparar}
-        @urbi:botao-alternar-change=${(e: CustomEvent<boolean>) => mudar({ comparar: e.detail ? null : '0' }, false)}>Comparar</urbi-botao-alternar>
+  return html`<mi-stack>
+    <mi-prosa papel="titulo">${rel.titulo}</mi-prosa>
+    <mi-linha quebrar>
+      <mi-chips-atalho .opcoes=${PERIODOS.map((p) => ({ id: p.valor, rotulo: p.rotulo }))} ativo=${String(dias)}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => mudar({ dias: e.detail.id })}></mi-chips-atalho>
+      <mi-botao-alternar icone="fa-solid fa-code-compare" .ligado=${comparar}
+        @urbi:botao-alternar-change=${(e: CustomEvent<boolean>) => mudar({ comparar: e.detail ? null : '0' }, false)}>Comparar</mi-botao-alternar>
       ${rel.id === 'negociacao'
         ? nothing
-        : html`<urbi-select label="Origem" valor=${origem}
+        : html`<mi-select label="Origem" valor=${origem}
             .opcoes=${[{ valor: '', rotulo: 'Todas as origens' }, ...canais.map((c) => ({ valor: c, rotulo: canal(c) }))]}
-            @urbi:select-change=${(e: CustomEvent) => mudar({ origem: e.detail.valor || null })}></urbi-select>`}
-    </urbi-linha>
-  </urbi-stack>`;
+            @urbi:select-change=${(e: CustomEvent) => mudar({ origem: e.detail.valor || null })}></mi-select>`}
+    </mi-linha>
+  </mi-stack>`;
 }
 
 function relatorioResumo(d: Linha) {
@@ -190,24 +190,24 @@ function relatorioResumo(d: Linha) {
   const b = d.anterior;
   const v = (x: number | null, y: number | null, t = false) => variacao(d.dias, x, y, t);
   const serie = d.serie_leads as { categorias: string[]; atual: number[]; anterior: number[] };
-  return html`<urbi-grid min="140px">
+  return html`<mi-grid min="140px">
       ${kpi('Leads', a.leads, v(a.leads, b.leads))}
       ${kpi('Conversão total', pct(a.conversao_total), v(a.conversao_total, b.conversao_total, true))}
       ${kpi('Vendas', a.ganhos, v(a.ganhos, b.ganhos))}
       ${kpi('Comissão prevista', reaisKpi(d.previsao.valor_c),
         d.previsao.sem_dados ? `${d.previsao.sem_dados} negócio(s) sem valor ou comissão ficaram de fora` : 'Ponderada pela chance de cada etapa')}
-    </urbi-grid>
-    <urbi-card titulo="Resultados" icone="fa-solid fa-trophy">
-      <urbi-grid min="140px">
+    </mi-grid>
+    <mi-card titulo="Resultados" icone="fa-solid fa-trophy">
+      <mi-grid min="140px">
         ${kpi('VGV', reaisKpi(a.vgv_c))}
         ${kpi('Ciclo médio', a.ciclo_medio_dias === null ? '—' : `${a.ciclo_medio_dias} dias`)}
         ${kpi('Visitas feitas', a.visitas ?? '—', a.visitas === null ? 'sem origem: só com Todas as origens' : v(a.visitas, b.visitas))}
         ${kpi('Captações', a.captacoes, v(a.captacoes, b.captacoes))}
-      </urbi-grid>
-    </urbi-card>
-    <urbi-card titulo="Leads ao longo do período" icone="fa-solid fa-chart-line">
+      </mi-grid>
+    </mi-card>
+    <mi-card titulo="Leads ao longo do período" icone="fa-solid fa-chart-line">
       <urbi-grafico-linha altura="220px" marcadores legenda="sempre" .categorias=${serie.categorias} .series=${series(serie.atual, serie.anterior)}></urbi-grafico-linha>
-    </urbi-card>`;
+    </mi-card>`;
 }
 
 const ETAPAS = ['Contatos', 'Em atendimento', 'Visitaram', 'Proposta', 'Ganhos'];
@@ -219,55 +219,55 @@ function relatorioFunil(d: Linha) {
   const v = (x: number | null, y: number | null, t = false) => variacao(d.dias, x, y, t);
   const h = d.por_hora as { horas: number[]; fora: number; inicio: number; fim: number };
   const horas = h.horas.map((_, i) => `${i}h`);
-  const passo = (rotulo: string, atual: number | null, anterior: number | null) => html`<urbi-linha justificar="entre" quebrar>
-    <urbi-stack>
-      <urbi-prosa>${rotulo}</urbi-prosa>
-      ${v(atual, anterior, true) ? html`<urbi-prosa papel="dica">${v(atual, anterior, true)}</urbi-prosa>` : nothing}
-    </urbi-stack>
-    <urbi-badge>${pct(atual)}</urbi-badge>
-  </urbi-linha>`;
-  return html`<urbi-grid min="140px">
+  const passo = (rotulo: string, atual: number | null, anterior: number | null) => html`<mi-linha justificar="entre" quebrar>
+    <mi-stack>
+      <mi-prosa>${rotulo}</mi-prosa>
+      ${v(atual, anterior, true) ? html`<mi-prosa papel="dica">${v(atual, anterior, true)}</mi-prosa>` : nothing}
+    </mi-stack>
+    <mi-badge>${pct(atual)}</mi-badge>
+  </mi-linha>`;
+  return html`<mi-grid min="140px">
       ${kpi('Contatos', a.leads, v(a.leads, b.leads))}
       ${kpi('Contato → visita', pct(a.lead_visita), v(a.lead_visita, b.lead_visita, true) || 'da turma do período')}
       ${kpi('Visita → proposta', pct(a.visita_proposta), v(a.visita_proposta, b.visita_proposta, true))}
       ${kpi('Ganhos', a.ganhos, a.vgv_c ? `${reaisKpi(a.vgv_c)} em vendas` : v(a.ganhos, b.ganhos))}
-    </urbi-grid>
-    <urbi-card titulo="Até onde os contatos chegaram" icone="fa-solid fa-chart-simple">
-      <urbi-stack>
-        <urbi-prosa papel="secundario">Negócios de compra abertos no período e a etapa mais avançada a que chegaram. ${a.clientes_unicos} cliente(s) único(s).</urbi-prosa>
+    </mi-grid>
+    <mi-card titulo="Até onde os contatos chegaram" icone="fa-solid fa-chart-simple">
+      <mi-stack>
+        <mi-prosa papel="secundario">Negócios de compra abertos no período e a etapa mais avançada a que chegaram. ${a.clientes_unicos} cliente(s) único(s).</mi-prosa>
         ${a.leads
           ? html`<urbi-grafico-colunas altura="220px" legenda="auto" .categorias=${ETAPAS} .series=${series(contagens(a.etapas), contagens(b.etapas))}></urbi-grafico-colunas>`
-          : html`<urbi-estado-vazio icone="fa-solid fa-filter" mensagem="Nenhum lead no período" submensagem="Os negócios de compra que você abrir aparecem aqui, etapa por etapa."></urbi-estado-vazio>`}
-      </urbi-stack>
+          : html`<mi-estado-vazio icone="fa-solid fa-filter" mensagem="Nenhum lead no período" submensagem="Os negócios de compra que você abrir aparecem aqui, etapa por etapa."></mi-estado-vazio>`}
+      </mi-stack>
       <div slot="detalhe">
-        <urbi-lista separador .itens=${[
+        <mi-lista separador .itens=${[
           ['Lead → atendimento', a.lead_atendimento, b.lead_atendimento],
           ['Lead → visita', a.lead_visita, b.lead_visita],
           ['Visita → proposta', a.visita_proposta, b.visita_proposta],
           ['Proposta → ganho', a.proposta_ganho, b.proposta_ganho],
           ['Conversão total', a.conversao_total, b.conversao_total],
-        ]} .render_item=${([r, x, y]: [string, number | null, number | null]) => passo(r, x, y)}></urbi-lista>
+        ]} .render_item=${([r, x, y]: [string, number | null, number | null]) => passo(r, x, y)}></mi-lista>
       </div>
-    </urbi-card>
-    <urbi-card titulo="Contatos por horário" icone="fa-solid fa-clock">
-      <urbi-stack>
-        <urbi-prosa papel="secundario">
+    </mi-card>
+    <mi-card titulo="Contatos por horário" icone="fa-solid fa-clock">
+      <mi-stack>
+        <mi-prosa papel="secundario">
           Hora em que cada lead chegou. Em destaque, fora do horário comercial (antes das ${h.inicio}h ou a partir das ${h.fim}h):
           ${h.fora} de ${a.leads} no período.
-        </urbi-prosa>
+        </mi-prosa>
         <urbi-grafico-colunas altura="200px" empilhado legenda="sempre" .categorias=${horas}
           .series=${[
             { rotulo: `No horário (${h.inicio}h–${h.fim}h)`, valores: h.horas.map((n, i) => (i >= h.inicio && i < h.fim ? n : 0)) },
             { rotulo: 'Fora do horário', valores: h.horas.map((n, i) => (i < h.inicio || i >= h.fim ? n : 0)) },
           ]}></urbi-grafico-colunas>
-      </urbi-stack>
-    </urbi-card>
-    <urbi-card titulo="Por que perdemos" icone="fa-solid fa-circle-xmark">
+      </mi-stack>
+    </mi-card>
+    <mi-card titulo="Por que perdemos" icone="fa-solid fa-circle-xmark">
       ${a.motivos_perda.length
         ? html`<urbi-grafico-colunas altura="200px" .categorias=${a.motivos_perda.map((m: Linha) => motivo(m.motivo))}
             .series=${[{ rotulo: 'Perdas', valores: a.motivos_perda.map((m: Linha) => m.quantidade) }]}></urbi-grafico-colunas>`
-        : html`<urbi-prosa papel="dica">Nenhuma perda no período.</urbi-prosa>`}
-    </urbi-card>`;
+        : html`<mi-prosa papel="dica">Nenhuma perda no período.</mi-prosa>`}
+    </mi-card>`;
 }
 
 function relatorioOrigem(d: Linha) {
@@ -282,39 +282,39 @@ function relatorioOrigem(d: Linha) {
     { id: 'perdidos', label: 'Perdidos', alinhamento: 'direita' },
     { id: 'taxa', label: 'Conversão', alinhamento: 'direita', valor: (l) => pct((l as Linha).leads ? (l as Linha).ganhos / (l as Linha).leads : null) },
   ];
-  return html`<urbi-grid min="320px">
-      <urbi-card expandir titulo="Leads por canal" icone="fa-solid fa-chart-pie">
+  return html`<mi-grid min="320px">
+      <mi-card expandir titulo="Leads por canal" icone="fa-solid fa-chart-pie">
         <urbi-grafico-pizza altura="260px" .categorias=${origens.map((o) => canal(o.canal))} .series=${[{ rotulo: 'Leads', valores: origens.map((o) => o.leads) }]}></urbi-grafico-pizza>
-      </urbi-card>
-      <urbi-card expandir titulo="Situação por canal" icone="fa-solid fa-share-nodes">
+      </mi-card>
+      <mi-card expandir titulo="Situação por canal" icone="fa-solid fa-share-nodes">
         <urbi-grafico-colunas altura="260px" empilhado legenda="sempre" .categorias=${origens.map((o) => canal(o.canal))}
           .series=${[
             { rotulo: 'Ganhos', valores: origens.map((o) => o.ganhos) },
             { rotulo: 'Em andamento', valores: origens.map((o) => o.abertos) },
             { rotulo: 'Perdidos', valores: origens.map((o) => o.perdidos) },
           ]}></urbi-grafico-colunas>
-      </urbi-card>
-    </urbi-grid>
-    <urbi-card titulo="Por canal" icone="fa-solid fa-table">
-      <urbi-tabela responsivo="multiline" .colunas=${col} .linhas=${origens}></urbi-tabela>
-    </urbi-card>`;
+      </mi-card>
+    </mi-grid>
+    <mi-card titulo="Por canal" icone="fa-solid fa-table">
+      <mi-tabela responsivo="multiline" .colunas=${col} .linhas=${origens}></mi-tabela>
+    </mi-card>`;
 }
 
 function relatorioConteudo(d: Linha) {
   const c = d.conteudo ?? { publicadas: 0, publicadas_anterior: 0 };
   const insta = (d.atual.por_origem as Linha[]).find((o) => o.canal === 'instagram');
   const instaAntes = (d.anterior.por_origem as Linha[]).find((o) => o.canal === 'instagram');
-  return html`<urbi-grid min="140px">
+  return html`<mi-grid min="140px">
       ${kpi('Peças publicadas', c.publicadas, variacao(d.dias, c.publicadas, c.publicadas_anterior))}
       ${kpi('Leads do Instagram', insta?.leads ?? 0, variacao(d.dias, insta?.leads ?? 0, instaAntes?.leads ?? 0))}
-    </urbi-grid>
-    <urbi-card titulo="O que ainda não aparece" icone="fa-solid fa-circle-info">
-      <urbi-prosa papel="secundario">
+    </mi-grid>
+    <mi-card titulo="O que ainda não aparece" icone="fa-solid fa-circle-info">
+      <mi-prosa papel="secundario">
         Alcance, cliques e leads de cada peça precisam das métricas do Instagram por publicação, que o app ainda não lê.
         Por enquanto, os leads que chegam pelo Instagram contam pela origem do contato.
-      </urbi-prosa>
-      <urbi-linha><urbi-botao variante="secundario" href=${urbiVerso.href('/estudio')}>Abrir o Estúdio</urbi-botao></urbi-linha>
-    </urbi-card>`;
+      </mi-prosa>
+      <mi-linha><mi-botao variante="secundario" href=${urbiVerso.href('/estudio')}>Abrir o Estúdio</mi-botao></mi-linha>
+    </mi-card>`;
 }
 
 // ── Relatório Negociação (D6, spec 11.2) ─────────────────────────────────────
@@ -324,10 +324,10 @@ const media = (v: number | null, casas = 1) => (v === null ? null : v.toLocaleSt
 
 function kpiOuFrase(rotulo: string, valor: string | null, frase: string, detalhe = '') {
   return valor === null
-    ? html`<urbi-stack>
-        <urbi-prosa papel="secundario">${rotulo}</urbi-prosa>
-        <urbi-prosa papel="dica">${frase}</urbi-prosa>
-      </urbi-stack>`
+    ? html`<mi-stack>
+        <mi-prosa papel="secundario">${rotulo}</mi-prosa>
+        <mi-prosa papel="dica">${frase}</mi-prosa>
+      </mi-stack>`
     : kpi(rotulo, valor, detalhe);
 }
 
@@ -343,7 +343,7 @@ function relatorioNegociacao(n: Linha) {
   // Período anterior alinhado às categorias exibidas (as do atual); categoria ausente no anterior conta 0 objeções.
   const objecoesAntes = (b.objecoes as { categoria: string; quantidade: number }[]) ?? [];
   const desconto = a.desconto_medio === null ? null : `${(Math.round(a.desconto_medio * 1000) / 10).toLocaleString('pt-BR')}%`;
-  return html`<urbi-grid min="140px">
+  return html`<mi-grid min="140px">
       ${kpiOuFrase('Propostas recebidas', a.propostas_recebidas ? a.propostas_recebidas.toLocaleString('pt-BR') : null, 'Nenhuma proposta no período',
         v(a.propostas_recebidas, b.propostas_recebidas))}
       ${kpiOuFrase('Taxa de acordo', a.taxa_acordo === null ? null : pct(a.taxa_acordo), 'Nenhuma negociação encerrada no período',
@@ -352,24 +352,24 @@ function relatorioNegociacao(n: Linha) {
         com('Sobre o preço pedido, nos acordos', a.desconto_medio, b.desconto_medio, true))}
       ${kpiOuFrase('Rodadas até o acordo', media(a.rodadas_medias), 'Nenhum acordo no período',
         com('Média nos acordos do período', a.rodadas_medias, b.rodadas_medias))}
-    </urbi-grid>
-    <urbi-card titulo="Acordos e o Negociador" icone="fa-solid fa-handshake">
-      <urbi-grid min="140px">
+    </mi-grid>
+    <mi-card titulo="Acordos e o Negociador" icone="fa-solid fa-handshake">
+      <mi-grid min="140px">
         ${kpiOuFrase('Acordos dentro da ZOPA', a.dentro_zopa === null ? null : pct(a.dentro_zopa),
           a.ganhas ? 'Nenhum acordo com o teto do comprador estimado' : 'Nenhum acordo no período',
           com(a.zopa_sem_estimativa ? `${a.zopa_sem_estimativa} acordo(s) sem recuo, teto estimado do comprador ou valor final ficaram de fora` : 'Entre o seu recuo e o teto estimado do comprador',
             a.dentro_zopa, b.dentro_zopa, true))}
         ${kpiOuFrase('Sugestões aprovadas sem edição', a.taxa_sem_edicao === null ? null : pct(a.taxa_sem_edicao), 'Nenhuma sugestão do Negociador enviada no período',
           com(`${a.sugestoes_sem_edicao} de ${a.sugestoes_enviadas} enviadas`, a.taxa_sem_edicao, b.taxa_sem_edicao, true))}
-      </urbi-grid>
-    </urbi-card>
-    <urbi-card titulo="Objeções mais frequentes" icone="fa-solid fa-comment-dots">
+      </mi-grid>
+    </mi-card>
+    <mi-card titulo="Objeções mais frequentes" icone="fa-solid fa-comment-dots">
       ${objecoes.length
         ? html`<urbi-grafico-colunas altura="220px" legenda="auto" .categorias=${objecoes.map((o) => rotuloObjecao(o.categoria))}
             .series=${series(objecoes.map((o) => o.quantidade), objecoes.map((o) => objecoesAntes.find((x) => x.categoria === o.categoria)?.quantidade ?? 0))}></urbi-grafico-colunas>`
-        : html`<urbi-prosa papel="dica">Nenhuma objeção registrada no período.</urbi-prosa>`}
-    </urbi-card>
-    <urbi-prosa papel="dica">Só números somados da conta: nenhum valor do mandato aparece aqui. O filtro de origem não vale neste relatório.</urbi-prosa>`;
+        : html`<mi-prosa papel="dica">Nenhuma objeção registrada no período.</mi-prosa>`}
+    </mi-card>
+    <mi-prosa papel="dica">Só números somados da conta: nenhum valor do mandato aparece aqui. O filtro de origem não vale neste relatório.</mi-prosa>`;
 }
 
 function centroNegociacao() {
@@ -391,30 +391,30 @@ function centro(rel: Relatorio) {
   else if (rel.id === 'origem') corpo = relatorioOrigem(d);
   else if (rel.id === 'conteudo') corpo = relatorioConteudo(d);
   else corpo = relatorioResumo(d);
-  return html`<urbi-stack>
+  return html`<mi-stack>
     ${cabecalho(rel)}
     ${estado.falha && d ? estadoTela('erro', { mensagem: 'Não foi possível atualizar os números.', aoTentar: () => void carregar() }) : nothing}
     ${corpo}
-  </urbi-stack>`;
+  </mi-stack>`;
 }
 
 // ── Esquerda e direita ───────────────────────────────────────────────────────
 
 function lista(rel: Relatorio) {
-  return html`<urbi-stack>
-    <urbi-stack>
+  return html`<mi-stack>
+    <mi-stack>
       ${cabecalhoColuna('Números')}
-      <urbi-prosa papel="secundario">${PERIODOS.find((p) => p.valor === String(lerFiltros().dias))?.rotulo === '12 meses' ? 'Últimos 12 meses' : `Últimos ${lerFiltros().dias} dias`}</urbi-prosa>
-    </urbi-stack>
-    <urbi-lista clicavel separador .itens=${RELATORIOS} .itemAtivo=${(r: Relatorio) => r.id === rel.id}
-      .render_item=${(r: Relatorio) => html`<urbi-linha justificar="entre">
-        <urbi-stack>
-          <urbi-prosa>${r.titulo}</urbi-prosa>
-          <urbi-prosa papel="dica">${r.descricao}</urbi-prosa>
-        </urbi-stack>
-      </urbi-linha>`}
-      @urbi:lista-click=${(e: CustomEvent) => mudar({ relatorio: (e.detail.item as Relatorio).id }, false)}></urbi-lista>
-  </urbi-stack>`;
+      <mi-prosa papel="secundario">${PERIODOS.find((p) => p.valor === String(lerFiltros().dias))?.rotulo === '12 meses' ? 'Últimos 12 meses' : `Últimos ${lerFiltros().dias} dias`}</mi-prosa>
+    </mi-stack>
+    <mi-lista clicavel separador .itens=${RELATORIOS} .itemAtivo=${(r: Relatorio) => r.id === rel.id}
+      .render_item=${(r: Relatorio) => html`<mi-linha justificar="entre">
+        <mi-stack>
+          <mi-prosa>${r.titulo}</mi-prosa>
+          <mi-prosa papel="dica">${r.descricao}</mi-prosa>
+        </mi-stack>
+      </mi-linha>`}
+      @urbi:lista-click=${(e: CustomEvent) => mudar({ relatorio: (e.detail.item as Relatorio).id }, false)}></mi-lista>
+  </mi-stack>`;
 }
 
 /** [Ver os N clientes]: Clientes com quem foi perdido pelo motivo, desde o início do período (e da origem filtrada). */
@@ -442,29 +442,29 @@ function contexto() {
   if (!d) return nothing;
   const m = d.o_que_melhorar as Linha;
   const melhores = d.melhores_origens as Linha[];
-  return html`<urbi-stack>
-    <urbi-card titulo="O que melhorar" icone="fa-solid fa-lightbulb">
-      <urbi-stack>
-        <urbi-prosa>${m.texto}</urbi-prosa>
+  return html`<mi-stack>
+    <mi-card titulo="O que melhorar" icone="fa-solid fa-lightbulb">
+      <mi-stack>
+        <mi-prosa>${m.texto}</mi-prosa>
         ${m.motivo && m.clientes
-          ? html`<urbi-linha><urbi-botao icone="fa-solid fa-users" @click=${() => verClientes(m)}>Ver os ${m.clientes} ${m.clientes === 1 ? 'cliente' : 'clientes'}</urbi-botao></urbi-linha>`
+          ? html`<mi-linha><mi-botao icone="fa-solid fa-users" @click=${() => verClientes(m)}>Ver os ${m.clientes} ${m.clientes === 1 ? 'cliente' : 'clientes'}</mi-botao></mi-linha>`
           : nothing}
-        <urbi-prosa papel="dica">Leitura feita com os números do período, sem IA.</urbi-prosa>
-      </urbi-stack>
-    </urbi-card>
-    <urbi-card titulo="Melhores origens" icone="fa-solid fa-ranking-star">
+        <mi-prosa papel="dica">Leitura feita com os números do período, sem IA.</mi-prosa>
+      </mi-stack>
+    </mi-card>
+    <mi-card titulo="Melhores origens" icone="fa-solid fa-ranking-star">
       ${melhores.length
-        ? html`<urbi-lista separador .itens=${melhores} .render_item=${(o: Linha) => html`<urbi-linha justificar="entre">
-            <urbi-prosa>${canal(o.canal)}</urbi-prosa>
-            <urbi-prosa papel="secundario">${o.visitaram} ${o.visitaram === 1 ? 'visita' : 'visitas'} · ${o.leads} ${o.leads === 1 ? 'lead' : 'leads'}</urbi-prosa>
-          </urbi-linha>`}></urbi-lista>`
-        : html`<urbi-prosa papel="dica">Nenhum lead no período.</urbi-prosa>`}
-    </urbi-card>
-    <urbi-linha quebrar>
-      <urbi-botao variante="secundario" icone="fa-solid fa-file-csv" @click=${() => exportarCsv()}>Exportar CSV</urbi-botao>
-      <urbi-botao variante="fantasma" icone="fa-solid fa-comments" @click=${() => abrirAssistente()}>Perguntar ao Assistente</urbi-botao>
-    </urbi-linha>
-  </urbi-stack>`;
+        ? html`<mi-lista separador .itens=${melhores} .render_item=${(o: Linha) => html`<mi-linha justificar="entre">
+            <mi-prosa>${canal(o.canal)}</mi-prosa>
+            <mi-prosa papel="secundario">${o.visitaram} ${o.visitaram === 1 ? 'visita' : 'visitas'} · ${o.leads} ${o.leads === 1 ? 'lead' : 'leads'}</mi-prosa>
+          </mi-linha>`}></mi-lista>`
+        : html`<mi-prosa papel="dica">Nenhum lead no período.</mi-prosa>`}
+    </mi-card>
+    <mi-linha quebrar>
+      <mi-botao variante="secundario" icone="fa-solid fa-file-csv" @click=${() => exportarCsv()}>Exportar CSV</mi-botao>
+      <mi-botao variante="fantasma" icone="fa-solid fa-comments" @click=${() => abrirAssistente()}>Perguntar ao Assistente</mi-botao>
+    </mi-linha>
+  </mi-stack>`;
 }
 
 export function renderNumeros(atualizar: () => void) {

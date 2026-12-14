@@ -58,7 +58,7 @@ window.todos = (raiz, seletor) => {
   }
   return achados;
 };
-window.botao = (texto) => window.todos(document, 'urbi-botao').find((b) => b.textContent.trim() === texto);
+window.botao = (texto) => window.todos(document, 'mi-botao').find((b) => b.textContent.trim() === texto);
 window.digitar = (el, valor) => el.dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor }, bubbles: true, composed: true }));
 `;
 
@@ -80,7 +80,7 @@ test('#330 no Chromium: saudação e perguntas pelo PUT, Testar com as perguntas
     // Carregou: a pergunta gravada e a saudação padrão como dica; "Salvar" desligado sem mudança.
     let r = await p.evaluate(() => {
       const w = window as any;
-      const campos = w.todos(document.querySelector('pc-atendente-ajustes'), 'urbi-input, urbi-textarea');
+      const campos = w.todos(document.querySelector('pc-atendente-ajustes'), 'mi-input, mi-textarea');
       return { campos: campos.map((c: Element) => [c.getAttribute('label'), c.getAttribute('valor') ?? (c as any).valor ?? '']), salvar: w.botao('Salvar').hasAttribute('desabilitado'), placeholder: campos[0].getAttribute('placeholder') };
     });
     assert.deepEqual(r.campos.slice(0, 3), [['Saudação', ''], ['Pergunta 1', 'Aceita financiamento?'], ['Resposta', 'Sim, pelos bancos.']]);
@@ -92,7 +92,7 @@ test('#330 no Chromium: saudação e perguntas pelo PUT, Testar com as perguntas
     await esperar();
     await p.evaluate(() => {
       const w = window as any;
-      const campos = w.todos(document.querySelector('pc-atendente-ajustes'), 'urbi-input, urbi-textarea');
+      const campos = w.todos(document.querySelector('pc-atendente-ajustes'), 'mi-input, mi-textarea');
       w.digitar(campos.find((c: Element) => c.getAttribute('label') === 'Pergunta 2'), 'Tem visita no sábado?');
       w.digitar(campos.filter((c: Element) => c.getAttribute('label') === 'Resposta')[1], 'Tem, das 9h às 13h.');
       w.digitar(campos.find((c: Element) => c.getAttribute('label') === 'Saudação'), 'Olá! Sou o assistente da Marina.');
@@ -127,8 +127,8 @@ test('#330 no Chromium: saudação e perguntas pelo PUT, Testar com as perguntas
     const conversa = await p.evaluate(() => {
       const w = window as any;
       const el = document.querySelector('pc-atendente-conversa')!;
-      const lista = w.todos(el, 'urbi-lista')[0];
-      return { titulo: w.todos(el, 'urbi-card')[0].getAttribute('titulo'), falas: lista.itens.map((f: any) => [f.pergunta, f.sem_resposta]) };
+      const lista = w.todos(el, 'mi-lista')[0];
+      return { titulo: w.todos(el, 'mi-card')[0].getAttribute('titulo'), falas: lista.itens.map((f: any) => [f.pergunta, f.sem_resposta]) };
     });
     assert.deepEqual(conversa, { titulo: 'Conversa com Carla Mendes', falas: [['Tem casa?', false], ['Aceita permuta?', true]] });
     await p.evaluate(() => (window as any).botao('Abrir a ficha de Carla Mendes').click());

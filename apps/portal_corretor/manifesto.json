@@ -6,6 +6,7 @@
   "shell_min": "0.57.3",
   "sdk_min": 111,
   "aceita_externos": true,
+  "ui": false,
   "ia": {
     "slots": {
       "conteudo": {

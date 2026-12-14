@@ -109,7 +109,7 @@ window.app = app;
 window.trocarConta = (c) => {
   window.CONTA = c;
   if (window.VARIAS) {
-    const sel = app.shadowRoot.querySelector('urbi-select[label="Conta"]');
+    const sel = app.shadowRoot.querySelector('mi-select[label="Conta"]');
     sel.dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: String(c) } }));
   } else {
     window.dispatchEvent(new CustomEvent('urbi:contexto-app', { detail: { ...window.urbiVerso.contexto(), appId: 'portal_corretor' } }));
@@ -198,7 +198,7 @@ const editarObjecao = (p: any) =>
 for (const modo of MODOS) {
   test(`Conexões (${modo}): "Desconectar" confirmado depois da troca não desconecta o Instagram de B`, async (t) => {
     await cenario(t, modo, '/ajustes?aba=conexoes', '', async (p) => {
-      await p.evaluate(() => (window as any).clicar('urbi-botao', 'Desconectar'));
+      await p.evaluate(() => (window as any).clicar('mi-botao', 'Desconectar'));
       await esperar(p, 50);
       assert.equal(await p.evaluate(() => (window as any).confirmacoes.length), 1, 'a confirmação está aberta em A');
       await trocar(p);
@@ -217,7 +217,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'POST' && k === 100;
-        w.clicar('urbi-botao', 'Desconectar');
+        w.clicar('mi-botao', 'Desconectar');
       });
       await esperar(p, 50);
       await p.evaluate(() => (window as any).confirmar(true));
@@ -240,7 +240,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.marco = w.chamadas.length;
-        w.clicar('urbi-botao', 'Desconectar');
+        w.clicar('mi-botao', 'Desconectar');
       });
       await esperar(p, 50);
       await p.evaluate(() => (window as any).confirmar(true));

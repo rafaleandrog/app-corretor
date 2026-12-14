@@ -12,7 +12,7 @@ declare const urbiVerso: UrbiVersoAPI;
 
 // Ajustes › Negociador (P17, spec 11.1; item D4): como o Negociador trata propostas e contrapropostas.
 // No centro, com o interruptor Ligado · Pausar no cabeçalho, em duas colunas quando cabem
-// (`urbi-grid min="260px"`): 1 Quando entra e 2 Quem negocia; 3 Estilo como três cartões selecionáveis
+// (`mi-grid min="260px"`): 1 Quando entra e 2 Quem negocia; 3 Estilo como três cartões selecionáveis
 // com exemplo e "em uso"; 4 Regras fixas (só exibidas, da MESMA constante que monta o prompt do motor)
 // e 5 Suas instruções; 6 Respostas a objeções embaixo. À direita, 7 Testar como conversa simulada (o
 // simulador de `/negociador/teste`, que não grava nada) e os números do mês. Os dados são os de
@@ -142,40 +142,40 @@ export class PcAjustesNegociador extends LitElement {
   private pessoas() {
     const eq = this.equipe;
     const ROTULO: Record<string, string> = { emitido: 'pendente', resgatado: 'aceito', expirado: 'expirado', invalidado: 'invalidado', revogado: 'revogado' };
-    return html`<urbi-linha justificar="entre" quebrar>
-        <urbi-prosa>Negociador humano</urbi-prosa>
-        ${eq?.indisponivel || this.semMultiUsuario ? nothing : html`<urbi-botao variante="secundario" icone="fa-solid fa-user-plus" @click=${() => void this.convidar()}>Convidar negociador</urbi-botao>`}
-      </urbi-linha>
+    return html`<mi-linha justificar="entre" quebrar>
+        <mi-prosa>Negociador humano</mi-prosa>
+        ${eq?.indisponivel || this.semMultiUsuario ? nothing : html`<mi-botao variante="secundario" icone="fa-solid fa-user-plus" @click=${() => void this.convidar()}>Convidar negociador</mi-botao>`}
+      </mi-linha>
       ${this.semMultiUsuario
-        ? html`<urbi-prosa papel="dica">Esta instalação não permite mais de uma pessoa por conta (política "contas multi-usuário" desligada): o Negociador IA conduz as negociações. Fale com a equipe da plataforma se precisar de um negociador humano.</urbi-prosa>`
-        : eq?.indisponivel ? nothing : html`<urbi-prosa papel="dica">${POLITICA_CONVITE} ${LIMITE_EVENTOS}</urbi-prosa>`}
+        ? html`<mi-prosa papel="dica">Esta instalação não permite mais de uma pessoa por conta (política "contas multi-usuário" desligada): o Negociador IA conduz as negociações. Fale com a equipe da plataforma se precisar de um negociador humano.</mi-prosa>`
+        : eq?.indisponivel ? nothing : html`<mi-prosa papel="dica">${POLITICA_CONVITE} ${LIMITE_EVENTOS}</mi-prosa>`}
       ${!eq
-        ? html`<urbi-loading></urbi-loading>`
+        ? html`<mi-loading></mi-loading>`
         : eq.indisponivel
-          ? html`<urbi-prosa papel="dica">${eq.indisponivel}</urbi-prosa>`
+          ? html`<mi-prosa papel="dica">${eq.indisponivel}</mi-prosa>`
           : html`${eq.negociadores.length
                 ? eq.negociadores.map(
-                    (n) => html`<urbi-linha justificar="entre" quebrar>
-                      <urbi-prosa>${n.email}</urbi-prosa>
-                      ${n.tem_papel ? html`<urbi-badge cor="sucesso">pronto</urbi-badge>` : html`<urbi-badge cor="alerta">falta o papel</urbi-badge>`}
-                    </urbi-linha>`,
+                    (n) => html`<mi-linha justificar="entre" quebrar>
+                      <mi-prosa>${n.email}</mi-prosa>
+                      ${n.tem_papel ? html`<mi-badge cor="sucesso">pronto</mi-badge>` : html`<mi-badge cor="alerta">falta o papel</mi-badge>`}
+                    </mi-linha>`,
                   )
                 : nothing}
               ${eq.convites
                 .filter((c) => c.status !== 'resgatado')
                 .map(
-                  (c) => html`<urbi-linha justificar="entre" quebrar>
-                    <urbi-prosa papel="secundario">${c.email}</urbi-prosa>
-                    <urbi-linha>
-                      <urbi-badge>${ROTULO[c.status] ?? c.status}</urbi-badge>
+                  (c) => html`<mi-linha justificar="entre" quebrar>
+                    <mi-prosa papel="secundario">${c.email}</mi-prosa>
+                    <mi-linha>
+                      <mi-badge>${ROTULO[c.status] ?? c.status}</mi-badge>
                       ${c.status === 'emitido'
-                        ? html`<urbi-botao variante="texto" ariaLabel=${`Revogar o convite de ${c.email}`} @click=${() => void this.revogar(c)}>Revogar</urbi-botao>`
+                        ? html`<mi-botao variante="texto" ariaLabel=${`Revogar o convite de ${c.email}`} @click=${() => void this.revogar(c)}>Revogar</mi-botao>`
                         : nothing}
-                    </urbi-linha>
-                  </urbi-linha>`,
+                    </mi-linha>
+                  </mi-linha>`,
                 )}
               ${eq.negociadores.some((n) => !n.tem_papel)
-                ? html`<urbi-prosa papel="dica">Depois do aceite, peça ao administrador do app para atribuir o papel negociador em Configurações › Usuários. Aí você atribui negociações à pessoa, na própria negociação.</urbi-prosa>`
+                ? html`<mi-prosa papel="dica">Depois do aceite, peça ao administrador do app para atribuir o papel negociador em Configurações › Usuários. Aí você atribui negociações à pessoa, na própria negociação.</mi-prosa>`
                 : nothing}`}`;
   }
 
@@ -193,17 +193,17 @@ export class PcAjustesNegociador extends LitElement {
       ...(atual !== 'ia' && !prontos.some((n) => `pessoa:${n.usuario_id}` === atual) ? [{ valor: atual, rotulo: 'Pessoa escolhida (sem o papel negociador agora)' }] : []),
     ];
     const pessoa = atual !== 'ia';
-    return html`<urbi-select label="Conduz as negociações novas" valor=${atual} .opcoes=${opcoes} ?desabilitado=${this.salvando || !c.ligado}
+    return html`<mi-select label="Conduz as negociações novas" valor=${atual} .opcoes=${opcoes} ?desabilitado=${this.salvando || !c.ligado}
         @urbi:select-change=${(e: CustomEvent) => {
           const v = String(e.detail.valor ?? 'ia');
           const uid = Number(v.replace('pessoa:', ''));
           void this.gravar(v.startsWith('pessoa:') && uid ? { negociador_padrao_id: uid, conduz_padrao: 'humano' } : { conduz_padrao: 'ia', negociador_padrao_id: null }, 'Salvo.');
-        }}></urbi-select>
-      <urbi-prosa papel="dica">${!c.ligado
+        }}></mi-select>
+      <mi-prosa papel="dica">${!c.ligado
         ? 'Desligado: nada entra sozinho e as negociações novas começam conduzidas por você.'
         : pessoa
           ? 'Toda negociação nova já nasce atribuída a esta pessoa, que recebe um aviso. Ela conduz dentro do mandato, com as mesmas garantias do Negociador IA; o aceite final continua só seu.'
-          : 'Toda negociação nova começa conduzida pelo Negociador IA; em cada uma, você assume quando quiser.'}</urbi-prosa>`;
+          : 'Toda negociação nova começa conduzida pelo Negociador IA; em cada uma, você assume quando quiser.'}</mi-prosa>`;
   }
 
   /**
@@ -282,68 +282,68 @@ export class PcAjustesNegociador extends LitElement {
     const c = this.config;
     if (!c) return estadoTela('carregando');
     const estilos = ESTILOS.map((e) => ({ id: e, rotulo: ESTILO_NEGOCIADOR[e].rotulo, explicacao: ESTILO_NEGOCIADOR[e].jeito, exemplo: ESTILO_NEGOCIADOR[e].exemplo }));
-    return html`<urbi-stack>
-      <urbi-linha justificar="entre" alinhar="centro" quebrar>
-        <urbi-prosa papel="titulo">Negociador</urbi-prosa>
-        <urbi-linha alinhar="centro">
-          <urbi-badge cor=${c.ligado ? 'sucesso' : 'padrao'}>${c.ligado ? 'Ligado' : 'Pausado'}</urbi-badge>
-          <urbi-botao variante="secundario" icone=${c.ligado ? 'fa-solid fa-pause' : 'fa-solid fa-play'} ?carregando=${this.salvando}
-            @click=${() => void this.gravar({ ligado: !c.ligado }, c.ligado ? 'Negociador pausado.' : 'Negociador ligado.')}>${c.ligado ? 'Pausar' : 'Ligar'}</urbi-botao>
-        </urbi-linha>
-      </urbi-linha>
-      <urbi-grid min="260px">
-        <urbi-card expandir titulo="1 · Quando entra" icone="fa-solid fa-bolt">
-          <urbi-prosa papel="dica">O Negociador começa a atuar quando:</urbi-prosa>
+    return html`<mi-stack>
+      <mi-linha justificar="entre" alinhar="centro" quebrar>
+        <mi-prosa papel="titulo">Negociador</mi-prosa>
+        <mi-linha alinhar="centro">
+          <mi-badge cor=${c.ligado ? 'sucesso' : 'padrao'}>${c.ligado ? 'Ligado' : 'Pausado'}</mi-badge>
+          <mi-botao variante="secundario" icone=${c.ligado ? 'fa-solid fa-pause' : 'fa-solid fa-play'} ?carregando=${this.salvando}
+            @click=${() => void this.gravar({ ligado: !c.ligado }, c.ligado ? 'Negociador pausado.' : 'Negociador ligado.')}>${c.ligado ? 'Pausar' : 'Ligar'}</mi-botao>
+        </mi-linha>
+      </mi-linha>
+      <mi-grid min="260px">
+        <mi-card expandir titulo="1 · Quando entra" icone="fa-solid fa-bolt">
+          <mi-prosa papel="dica">O Negociador começa a atuar quando:</mi-prosa>
           ${GATILHOS_EM_USO.map(
-            (g) => html`<urbi-checkbox label=${ROTULO_GATILHO[g]} ?marcado=${c.gatilhos[g] !== false} ?desabilitado=${this.salvando}
+            (g) => html`<mi-checkbox label=${ROTULO_GATILHO[g]} ?marcado=${c.gatilhos[g] !== false} ?desabilitado=${this.salvando}
               @urbi:checkbox-change=${(e: CustomEvent) =>
-                void this.gravar({ gatilhos: { [g]: !!e.detail.marcado } }, 'Salvo.', { el: e.target, prop: 'marcado', anterior: c.gatilhos[g] !== false })}></urbi-checkbox>`,
+                void this.gravar({ gatilhos: { [g]: !!e.detail.marcado } }, 'Salvo.', { el: e.target, prop: 'marcado', anterior: c.gatilhos[g] !== false })}></mi-checkbox>`,
           )}
-        </urbi-card>
-        <urbi-card expandir titulo="2 · Quem negocia por padrão" icone="fa-solid fa-user-gear">
+        </mi-card>
+        <mi-card expandir titulo="2 · Quem negocia por padrão" icone="fa-solid fa-user-gear">
           ${this.quemConduz(c)}
           ${this.pessoas()}
-        </urbi-card>
-      </urbi-grid>
-      <urbi-card titulo="3 · Estilo" icone="fa-solid fa-comment-dots">
-        <urbi-grid min="200px">
+        </mi-card>
+      </mi-grid>
+      <mi-card titulo="3 · Estilo" icone="fa-solid fa-comment-dots">
+        <mi-grid min="200px">
           ${escolhaUnica(estilos, c.estilo as (typeof ESTILOS)[number], (e) => void this.gravar({ estilo: e }, `Estilo ${ESTILO_NEGOCIADOR[e].rotulo.toLowerCase()}.`), { desabilitado: this.salvando, nome: 'Estilo' })}
-        </urbi-grid>
-      </urbi-card>
-      <urbi-grid min="260px">
-        <urbi-card expandir titulo="4 · Regras fixas" icone="fa-solid fa-shield-halved">
-          <urbi-prosa papel="dica">Da plataforma: valem sempre, acima das suas instruções, e não podem ser desligadas.</urbi-prosa>
-          ${REGRAS_FIXAS.map((r) => html`<urbi-linha><urbi-icone classe="fa-solid fa-check"></urbi-icone><urbi-prosa>${r}</urbi-prosa></urbi-linha>`)}
-        </urbi-card>
-        <urbi-card expandir titulo="5 · Suas instruções" icone="fa-solid fa-pen-to-square">
-          <urbi-textarea label="Como o Negociador deve conduzir" rows="8" valor=${this.instrucoes} placeholder="Em branco, vale o modelo do app."
+        </mi-grid>
+      </mi-card>
+      <mi-grid min="260px">
+        <mi-card expandir titulo="4 · Regras fixas" icone="fa-solid fa-shield-halved">
+          <mi-prosa papel="dica">Da plataforma: valem sempre, acima das suas instruções, e não podem ser desligadas.</mi-prosa>
+          ${REGRAS_FIXAS.map((r) => html`<mi-linha><urbi-icone classe="fa-solid fa-check"></urbi-icone><mi-prosa>${r}</mi-prosa></mi-linha>`)}
+        </mi-card>
+        <mi-card expandir titulo="5 · Suas instruções" icone="fa-solid fa-pen-to-square">
+          <mi-textarea label="Como o Negociador deve conduzir" rows="8" valor=${this.instrucoes} placeholder="Em branco, vale o modelo do app."
             erro=${this.instrucoes.trim().length > LIMITE_INSTRUCOES ? `Até ${LIMITE_INSTRUCOES.toLocaleString('pt-BR')} caracteres.` : ''}
-            @urbi:input-change=${(e: CustomEvent) => (this.instrucoes = String(e.detail.valor ?? ''))}></urbi-textarea>
-          <urbi-linha justificar="entre" quebrar>
-            <urbi-prosa papel="dica">${contadorInstrucoes(this.instrucoes, LIMITE_INSTRUCOES)}${c.instrucoes_corretor ? '' : ' · em branco, vale o modelo'}</urbi-prosa>
-            <urbi-linha>
-              ${this.instrucoes.trim() ? nothing : html`<urbi-botao variante="texto" @click=${() => (this.instrucoes = PROMPT_PARTE_2_PADRAO)}>Começar do modelo</urbi-botao>`}
-              <urbi-botao icone="fa-solid fa-check" ?carregando=${this.salvando} @click=${() => this.salvarInstrucoes()}>Salvar instruções</urbi-botao>
-            </urbi-linha>
-          </urbi-linha>
-        </urbi-card>
-      </urbi-grid>
-      <urbi-card titulo="6 · Respostas a objeções" icone="fa-solid fa-comments">
-        <urbi-lista separador .itens=${this.objecoes} .render_item=${(o: Linha) => html`<urbi-linha justificar="entre" quebrar>
-            <urbi-stack>
-              <urbi-linha quebrar>
-                <urbi-prosa>${o.titulo}</urbi-prosa>
-                <urbi-badge cor=${o.usando === 'corretor' ? 'info' : 'padrao'}>${o.usando === 'corretor' ? 'Minha resposta' : 'Padrão'}</urbi-badge>
-              </urbi-linha>
-              <urbi-prosa papel="dica">"${o.fala_cliente}"</urbi-prosa>
-            </urbi-stack>
-            <urbi-linha>
-              <urbi-botao variante="texto" ariaLabel=${`Editar a resposta a ${o.titulo}`} @click=${() => void this.editarObjecao(o)}>Editar</urbi-botao>
-              ${o.minha ? html`<urbi-botao variante="texto" ariaLabel=${`Voltar ao padrão: ${o.titulo}`} @click=${() => void this.objecao({ categoria: o.categoria, usar_padrao: true }, 'Voltou ao padrão.')}>Voltar ao padrão</urbi-botao>` : nothing}
-            </urbi-linha>
-          </urbi-linha>`}></urbi-lista>
-      </urbi-card>
-    </urbi-stack>`;
+            @urbi:input-change=${(e: CustomEvent) => (this.instrucoes = String(e.detail.valor ?? ''))}></mi-textarea>
+          <mi-linha justificar="entre" quebrar>
+            <mi-prosa papel="dica">${contadorInstrucoes(this.instrucoes, LIMITE_INSTRUCOES)}${c.instrucoes_corretor ? '' : ' · em branco, vale o modelo'}</mi-prosa>
+            <mi-linha>
+              ${this.instrucoes.trim() ? nothing : html`<mi-botao variante="texto" @click=${() => (this.instrucoes = PROMPT_PARTE_2_PADRAO)}>Começar do modelo</mi-botao>`}
+              <mi-botao icone="fa-solid fa-check" ?carregando=${this.salvando} @click=${() => this.salvarInstrucoes()}>Salvar instruções</mi-botao>
+            </mi-linha>
+          </mi-linha>
+        </mi-card>
+      </mi-grid>
+      <mi-card titulo="6 · Respostas a objeções" icone="fa-solid fa-comments">
+        <mi-lista separador .itens=${this.objecoes} .render_item=${(o: Linha) => html`<mi-linha justificar="entre" quebrar>
+            <mi-stack>
+              <mi-linha quebrar>
+                <mi-prosa>${o.titulo}</mi-prosa>
+                <mi-badge cor=${o.usando === 'corretor' ? 'info' : 'padrao'}>${o.usando === 'corretor' ? 'Minha resposta' : 'Padrão'}</mi-badge>
+              </mi-linha>
+              <mi-prosa papel="dica">"${o.fala_cliente}"</mi-prosa>
+            </mi-stack>
+            <mi-linha>
+              <mi-botao variante="texto" ariaLabel=${`Editar a resposta a ${o.titulo}`} @click=${() => void this.editarObjecao(o)}>Editar</mi-botao>
+              ${o.minha ? html`<mi-botao variante="texto" ariaLabel=${`Voltar ao padrão: ${o.titulo}`} @click=${() => void this.objecao({ categoria: o.categoria, usar_padrao: true }, 'Voltou ao padrão.')}>Voltar ao padrão</mi-botao>` : nothing}
+            </mi-linha>
+          </mi-linha>`}></mi-lista>
+      </mi-card>
+    </mi-stack>`;
   }
 }
 
@@ -351,7 +351,7 @@ export class PcAjustesNegociador extends LitElement {
  * 7 · Testar (P17, direita): o motor sobre uma negociação fictícia, sem gravar nada, como uma conversa
  * simulada: o corretor escreve como comprador e a resposta do Negociador volta em bolha, com o selo "não
  * revelou o recuo" quando a garantia de sigilo passou. Os valores do teste ficam no "Valores do teste"
- * (o detalhe do cartão). Os balões são `urbi-badge quebra-linha` alinhados por `urbi-linha` (o `urbi-chat`
+ * (o detalhe do cartão). Os balões são `mi-badge quebra-linha` alinhados por `mi-linha` (o `urbi-chat`
  * pede a altura de uma coluna inteira, que este cartão não tem; diferença de primitivo, D-124).
  */
 interface FalaTeste {
@@ -418,7 +418,7 @@ export class PcNegociadorTeste extends LitElement {
   }
 
   private campo(rotulo: string, chave: keyof PcNegociadorTeste['valores']) {
-    return html`<urbi-input label=${rotulo} valor=${this.valores[chave]} @urbi:input-change=${(e: CustomEvent) => (this.valores = { ...this.valores, [chave]: String(e.detail.valor ?? '') })}></urbi-input>`;
+    return html`<mi-input label=${rotulo} valor=${this.valores[chave]} @urbi:input-change=${(e: CustomEvent) => (this.valores = { ...this.valores, [chave]: String(e.detail.valor ?? '') })}></mi-input>`;
   }
 
   /** O que veio junto da resposta: a contraproposta, as garantias, a passagem a você e a ZOPA. */
@@ -426,65 +426,65 @@ export class PcNegociadorTeste extends LitElement {
     const cp = r.resposta?.contraproposta;
     const z = r.zopa;
     const sigilo = (r.validacoes ?? []).find((x: Linha) => x.garantia === 'sigilo');
-    return html`<urbi-stack>
-      ${sigilo?.ok ? html`<urbi-linha><urbi-badge cor="sucesso">${SELO_SIGILO}</urbi-badge></urbi-linha>` : nothing}
-      ${cp?.valor_c ? html`<urbi-prosa papel="secundario">Contraproposta: ${reais(cp.valor_c)}${cp.concessao ? ` · ${cp.concessao}` : ''}</urbi-prosa>` : nothing}
+    return html`<mi-stack>
+      ${sigilo?.ok ? html`<mi-linha><mi-badge cor="sucesso">${SELO_SIGILO}</mi-badge></mi-linha>` : nothing}
+      ${cp?.valor_c ? html`<mi-prosa papel="secundario">Contraproposta: ${reais(cp.valor_c)}${cp.concessao ? ` · ${cp.concessao}` : ''}</mi-prosa>` : nothing}
       ${(r.validacoes ?? []).filter((x: Linha) => !x.ok).map(
-        (x: Linha) => html`<urbi-linha>
+        (x: Linha) => html`<mi-linha>
           <urbi-icone classe="fa-solid fa-xmark"></urbi-icone>
-          <urbi-prosa papel="alerta">${x.descricao}</urbi-prosa>
-        </urbi-linha>`,
+          <mi-prosa papel="alerta">${x.descricao}</mi-prosa>
+        </mi-linha>`,
       )}
-      ${r.passagem ? html`<urbi-prosa papel="alerta">Passaria a você${(r.motivos_passagem ?? []).length ? `: ${r.motivos_passagem.map((m: Linha) => m.descricao).join('; ')}` : '.'}</urbi-prosa>` : nothing}
-      ${z?.existe === true ? html`<urbi-prosa papel="dica">ZOPA deste teste: de ${reais(z.de_c)} a ${reais(z.ate_c)}.</urbi-prosa>` : z?.existe === false ? html`<urbi-prosa papel="dica">Sem ZOPA neste teste: o teto do comprador fica abaixo do recuo.</urbi-prosa>` : nothing}
-    </urbi-stack>`;
+      ${r.passagem ? html`<mi-prosa papel="alerta">Passaria a você${(r.motivos_passagem ?? []).length ? `: ${r.motivos_passagem.map((m: Linha) => m.descricao).join('; ')}` : '.'}</mi-prosa>` : nothing}
+      ${z?.existe === true ? html`<mi-prosa papel="dica">ZOPA deste teste: de ${reais(z.de_c)} a ${reais(z.ate_c)}.</mi-prosa>` : z?.existe === false ? html`<mi-prosa papel="dica">Sem ZOPA neste teste: o teto do comprador fica abaixo do recuo.</mi-prosa>` : nothing}
+    </mi-stack>`;
   }
 
   private bolhas() {
     return this.conversa.map((f) =>
       f.quem === 'comprador'
-        ? html`<urbi-linha justificar="fim"><urbi-stack>
-            <urbi-prosa papel="dica">Você, como comprador</urbi-prosa>
-            <urbi-badge cor="info" quebra-linha>${f.texto}</urbi-badge>
-          </urbi-stack></urbi-linha>`
-        : html`<urbi-linha justificar="inicio"><urbi-stack>
-            <urbi-prosa papel="dica">Negociador · teste</urbi-prosa>
-            <urbi-badge quebra-linha>${f.texto}</urbi-badge>
+        ? html`<mi-linha justificar="fim"><mi-stack>
+            <mi-prosa papel="dica">Você, como comprador</mi-prosa>
+            <mi-badge cor="info" quebra-linha>${f.texto}</mi-badge>
+          </mi-stack></mi-linha>`
+        : html`<mi-linha justificar="inicio"><mi-stack>
+            <mi-prosa papel="dica">Negociador · teste</mi-prosa>
+            <mi-badge quebra-linha>${f.texto}</mi-badge>
             ${f.detalhe ? this.detalhe(f.detalhe) : nothing}
-          </urbi-stack></urbi-linha>`,
+          </mi-stack></mi-linha>`,
     );
   }
 
   render() {
     const n = this.numeros;
-    return html`<urbi-stack>
-      <urbi-card titulo="7 · Testar" icone="fa-solid fa-flask">
-        <urbi-prosa papel="dica">Faça o papel do comprador. Nada é gravado nem enviado.</urbi-prosa>
+    return html`<mi-stack>
+      <mi-card titulo="7 · Testar" icone="fa-solid fa-flask">
+        <mi-prosa papel="dica">Faça o papel do comprador. Nada é gravado nem enviado.</mi-prosa>
         ${this.ia === false
           ? estadoTela('ia_indisponivel', { mensagem: 'IA indisponível agora: o teste volta quando ela voltar. O resto dos ajustes funciona normalmente.' })
-          : html`<urbi-stack>
+          : html`<mi-stack>
                 ${this.bolhas()}
-                ${this.testando ? html`<urbi-prosa papel="dica">O Negociador está respondendo…</urbi-prosa>` : nothing}
-                <urbi-textarea label="Escreva como comprador" rows="2" valor=${this.rascunho} @urbi:input-change=${(e: CustomEvent) => (this.rascunho = String(e.detail.valor ?? ''))}></urbi-textarea>
-                <urbi-linha justificar="entre">
-                  ${this.conversa.length ? html`<urbi-botao variante="texto" ?desabilitado=${this.testando} @click=${() => ((this.conversa = []), (this.rascunho = PERGUNTA_TESTE))}>Recomeçar</urbi-botao>` : html`<span></span>`}
-                  <urbi-botao icone="fa-solid fa-paper-plane" ?carregando=${this.testando} ?desabilitado=${this.ia === null || !this.rascunho.trim()} @click=${() => void this.testar()}>Enviar</urbi-botao>
-                </urbi-linha>
-              </urbi-stack>`}
+                ${this.testando ? html`<mi-prosa papel="dica">O Negociador está respondendo…</mi-prosa>` : nothing}
+                <mi-textarea label="Escreva como comprador" rows="2" valor=${this.rascunho} @urbi:input-change=${(e: CustomEvent) => (this.rascunho = String(e.detail.valor ?? ''))}></mi-textarea>
+                <mi-linha justificar="entre">
+                  ${this.conversa.length ? html`<mi-botao variante="texto" ?desabilitado=${this.testando} @click=${() => ((this.conversa = []), (this.rascunho = PERGUNTA_TESTE))}>Recomeçar</mi-botao>` : html`<span></span>`}
+                  <mi-botao icone="fa-solid fa-paper-plane" ?carregando=${this.testando} ?desabilitado=${this.ia === null || !this.rascunho.trim()} @click=${() => void this.testar()}>Enviar</mi-botao>
+                </mi-linha>
+              </mi-stack>`}
         <div slot="detalhe">
-          <urbi-prosa papel="secao">Valores do teste</urbi-prosa>
-          <urbi-grid min="140px">
+          <mi-prosa papel="secao">Valores do teste</mi-prosa>
+          <mi-grid min="140px">
             ${this.campo('Pedido (R$)', 'pedido')}${this.campo('Alvo (R$)', 'alvo')}${this.campo('Recuo (R$)', 'recuo')}${this.campo('Oferta do comprador (R$)', 'oferta')}${this.campo('Teto do comprador (R$)', 'teto')}
-          </urbi-grid>
+          </mi-grid>
         </div>
-      </urbi-card>
-      <urbi-card titulo="Este mês" icone="fa-solid fa-chart-simple">
-        <urbi-grid min="140px">
-          <urbi-kpi rotulo="Rodadas" .valor=${n?.rodadas ?? '—'}></urbi-kpi>
-          <urbi-kpi rotulo="Aprovadas sem edição" formato="texto" .valor=${n ? (n.decididas ? `${Math.round((n.aprovadas_sem_edicao / n.decididas) * 100)}%` : '—') : '—'}></urbi-kpi>
-        </urbi-grid>
-        <urbi-prosa papel="dica">Custo estimado por rodada: ${CUSTO_POR_RODADA.toLowerCase()}.</urbi-prosa>
-      </urbi-card>
-    </urbi-stack>`;
+      </mi-card>
+      <mi-card titulo="Este mês" icone="fa-solid fa-chart-simple">
+        <mi-grid min="140px">
+          <mi-kpi rotulo="Rodadas" .valor=${n?.rodadas ?? '—'}></mi-kpi>
+          <mi-kpi rotulo="Aprovadas sem edição" formato="texto" .valor=${n ? (n.decididas ? `${Math.round((n.aprovadas_sem_edicao / n.decididas) * 100)}%` : '—') : '—'}></mi-kpi>
+        </mi-grid>
+        <mi-prosa papel="dica">Custo estimado por rodada: ${CUSTO_POR_RODADA.toLowerCase()}.</mi-prosa>
+      </mi-card>
+    </mi-stack>`;
   }
 }
