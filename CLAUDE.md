@@ -18,6 +18,7 @@ apps/portal_corretor/              a app (manifesto, schema, backend, frontend, 
 specs/portal_corretor.md           a spec: O QUE construir (fonte de verdade de produto)
 specs/plano_de_implementacao.md    a ordem: blocos, status, registro de sessões
 specs/pedidos_ao_shell.md          ajustes necessários no shell do UrbiVerso
+specs/paginas_publicas.md          o padrão Miami de toda página pública (cor, conteúdo, links, conexões com o app) e as regras medidas
 specs/telas_padrao_b.md            guia visual do Padrão B: moldura, componentes, wireframe de cada tela, dados de exemplo
 specs/telas/                       mockups HTML estáticos de cada tela (abrir index.html no navegador; só referência visual)
 specs/layout/                      referência visual oficial, versão 2 (moldura do shell): README.md (contrato), png/ (25 imagens, área da app 1289 px e 390 × 844) e 25 .layout.json (medidas); ver regra abaixo
@@ -28,7 +29,7 @@ specs/referencias.md               catálogo amplo de produtos de mercado (consu
 specs/horizonte.md                 o que saiu da spec para as fases 5 a 7 (D-88); volta quando a fase chegar
 ideias.md                          caixa de ideias do app (Braindump · Aprovadas · Descartadas), lida pela triagem diária
 .claude/estado-da-arte/            o destino do app (estado-da-arte.md), como o dono decide (aprendizados.md) e os números da rotina (config.md); fora do pacote
-.claude/rules/                     regra que toda sessão segue: ligar o pedido ao Estado da Arte, Observação:, Continuação:
+.claude/rules/                     regras de toda sessão: ligar o pedido ao Estado da Arte (Observação:, Continuação:) e o padrão Miami das páginas públicas
 specs/urbiverso-frameworks-resumo.md  resumo dos frameworks da plataforma (consulta)
 ```
 
@@ -97,7 +98,7 @@ hora**, com comentário que cita o PR ou commit e a evidência (`arquivo:linha` 
 - **CRECI é dado básico e opcional e nunca bloqueia nada** (D-93, decisão do dono): sem CRECI, no lugar do bloqueio entra um aviso discreto com atalho para o perfil; nunca erro.
 - **Negociador não precisa de CRECI** (decisão do dono): nem o Negociador IA nem o negociador humano exigem CRECI para existir ou agir. **O padrão é o Negociador IA**; o negociador humano é a alternativa que o corretor escolhe.
 - **Sem SQL cru**, sem pool, sem importar código do shell ou de outra app.
-- **UI só com primitivos `urbi-*` e tokens**, na moldura do Padrão B (spec 11.0); lacunas como exceção nomeada no mesmo PR (spec 11.9). Páginas públicas têm CSS próprio.
+- **UI só com primitivos `urbi-*` e tokens**, na moldura do Padrão B (spec 11.0); lacunas como exceção nomeada no mesmo PR (spec 11.9). Páginas públicas têm CSS próprio e **seguem o padrão Miami** (decisão do dono, 14/12/2026): `specs/paginas_publicas.md` e `.claude/rules/paginas-publicas.md`.
 - **Menos é mais (spec 2.6, princípios 13 e 14; 15.9):** sete telas no menu (Conversas entra com o WhatsApp, D-103), uma ação principal por item e menu "mais" para o resto; IA como botão na tela certa; nenhuma configuração sem uso na versão corrente aparece na tela. Antes de acrescentar tela, botão ou ajuste, confira se não cabe numa aba ou num menu existente.
 - **IA só por `req.ia.consultar` com JSON Schema**; o app valida e executa as ações; sonda `estadoSlot` e degrada quando o slot não estiver disponível.
 - **Hora marcada por `req.eventos.agendar`**; listeners e rotinas idempotentes.

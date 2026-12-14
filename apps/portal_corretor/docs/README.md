@@ -8,7 +8,7 @@ descricao: O escritório digital do corretor de imóveis — o que já existe ne
 App do corretor de imóveis. Cada corretor tem a **própria conta**: nenhum corretor vê nada de outro,
 e a garantia é do banco de dados da plataforma, não só das telas.
 
-## O que existe nesta versão (0.1.78; a 0.1.0 foi a primeira)
+## O que existe nesta versão (0.1.77; a 0.1.0 foi a primeira)
 
 | Para quem | Tela | O que faz |
 |---|---|---|
@@ -26,7 +26,7 @@ e a garantia é do banco de dados da plataforma, não só das telas.
 | Corretor | **Ajustes** | No desenho novo, em três colunas: as seções à esquerda (Conta e marca, Agentes, Conexões, Funil e abordagens, Horário de atendimento, Privacidade), cada uma com a linha do que está valendo; o conteúdo no centro (Conta e marca com os campos na própria tela e **Salvar**) e a ajuda à direita. Em **Agentes**, os agentes de IA da conta em cartões (Negociador, Meu agente, Atendente do site e Mensageiro), com o que cada um vê e nunca vê, as permissões, o limite diário do Negociador e do Atendente do site, o uso do dia e do mês e o histórico (no Atendente, as conversas); o Negociador e o Mensageiro abrem por ali — ver [Conta e ajustes](conta-e-ajustes.md), [Agentes](agentes.md), [Conectar seu agente](conectar-seu-agente.md), [Atendente do site](atendente-do-site.md) e [Conexões (Instagram)](conexoes.md) |
 | Corretor | **Clientes › Negociações** | A negociação de cada negócio: a faixa com a ZOPA, a escada de propostas, a sugestão do Negociador IA (Enviar, Fazer agora, Editar, Descartar), o mandato do vendedor (recuo e BATNA mascarados) e o aceite, que é sempre seu; o jeito do Negociador fica em Ajustes › Agentes › Configurar o Negociador — ver [Negociação e mandato](negociacao.md) |
 | Negociador humano | **Negociações** (a única entrada do menu; qualquer outro endereço da app leva para lá) | Só as negociações que o corretor atribuiu a ele: pede sugestão, envia, edita e registra propostas dentro do mandato; vê o mandato completo (recuo, alvo e BATNA) só em leitura e não aceita o acordo final. O corretor convida a pessoa em Ajustes › Agentes › Configurar o Negociador (só o e-mail, sem CRECI) e atribui na negociação — ver [Negociador humano](negociacao.md#negociador-humano) |
-| Corretor | **Buscar** e atalhos de teclado | Busca clientes, imóveis e negociações da sua conta: o botão de lupa na barra superior do app, à direita, em toda tela (ao lado do Assistente) ou a tecla `/`; `C` Criar, `A` Assistente, `J`/`K` próximo e anterior na lista, `E` editar — ver [Atalhos e busca](#atalhos-e-busca) |
+| Corretor | **Buscar** e atalhos de teclado | Busca clientes, imóveis e negociações da sua conta: o botão de lupa no cabeçalho da coluna esquerda de toda tela (ao lado do Assistente) ou a tecla `/`; `C` Criar, `A` Assistente, `J`/`K` próximo e anterior na lista, `E` editar — ver [Atalhos e busca](#atalhos-e-busca) |
 | Corretor | **Criar** (no alto de toda tela) | Novo cliente, Novo imóvel, Novo post, Nova visita e Nova proposta — ver [Como as telas se organizam](#como-as-telas-se-organizam) |
 | Corretor | Endereços antigos | `/hoje`, `/agenda`, `/funil`, `/empreendimentos`, `/minha-pagina`, `/desempenho` e `/assistente` abrem Hoje, Hoje › Agenda, Clientes › Funil, Imóveis (com o interruptor de recursos congelados desligado, que é o padrão, `/empreendimentos` abre a Carteira com um aviso; ligado, abre Imóveis › Empreendimentos; ver [Recursos congelados](#recursos-congelados)), Página, Números e Hoje com o Assistente aberto; `/conta` e `/ajustes/marca` abrem Ajustes › Conta e marca |
 | Corretor | **Avisos e eventos** (sininho e Preferências de notificação) | O que o app avisa (contatos, visitas, negócios, imóveis, página, Estúdio, Instagram) e o que fica na trilha de auditoria — ver [Avisos e eventos](eventos.md) |
@@ -34,19 +34,6 @@ e a garantia é do banco de dados da plataforma, não só das telas.
 
 Integração disponível: Instagram (publicar e agendar pelo Estúdio). O WhatsApp e o Mensageiro (o assistente que conversa com os clientes) chegam numa versão seguinte: dependem de recursos que a plataforma ainda não oferece. A IA aparece no Assistente, na ficha do cliente (Resumir e Mensagem sugerida), nos imóveis (descrição e leitura de fotos), na Página e no Estúdio (textos),
 quando liberada pelo administrador. Cada funcionalidade passa a constar aqui na versão em que chegar.
-
-## Visual do app (Miami Design)
-
-Desde 14/12/2026 o app tem identidade visual própria, a **Miami Design**: fundo roxo escuro, acentos em
-rosa e turquesa, títulos em letra serifada e rótulos pequenos em maiúsculas. Só o visual mudou; as telas,
-os endereços e o que cada botão faz continuam os mesmos.
-
-- **Barra lateral** (computador): o nome do app, seu avatar com o botão **+** (Criar), as seções e, embaixo, **Ajustes**. No celular, as seções ficam numa **barra inferior** (as quatro primeiras e **Mais**).
-- **Barra superior**: a escolha da conta (para quem atende mais de uma), **Buscar** e o botão de perguntas (o balão de conversa).
-- **Cabeçalho da página**: a trilha (app / tela · dia) e o título; em **Hoje**, a saudação, o resumo do dia e as ações rápidas (**+ Cliente**, **+ Imóvel**, **+ Post**, **+ Visita**, **+ Proposta**).
-- **Hoje no computador** é um painel de cards: **Comissão** e **Resultados** em destaque, **Agenda de hoje**, **Fila do dia** (com as abas Hoje · Agenda), **Precisa de você** (com os Primeiros passos) e a **Dica** (com os números da sua página). As listas rolam dentro de cada card.
-- As páginas públicas (**Minha Página**, **Seleção** e o portal de quem compra) não mudaram: seguem com as cores e o tema que você escolheu.
-- A barra do UrbiVerso no alto da tela acompanha as cores enquanto o app está aberto e volta ao tema da instância quando você sai dele.
 
 ## Como as telas se organizam
 
@@ -111,7 +98,7 @@ as colunas viram abas, como antes (exceção: Hoje, que tem uma só rolagem e s�
 | Ajustes › Agentes › Meu agente | Menu › **Ajustes** › Agentes › Meu agente | `/ajustes?aba=agentes&agente=meu_agente` (apelido: `?aba=conectar-agente`) | [Conectar seu agente](conectar-seu-agente.md) |
 | Ajustes › Negociador | Menu › **Ajustes** › Agentes › **Configurar o Negociador** | `/ajustes/negociador` | [Negociação e mandato](negociacao.md#ajustes-do-negociador) |
 | Ajustes › Funil e abordagens | Menu › **Ajustes** › Funil e abordagens | `/ajustes/funil` | [Funil, temperatura e fila do dia](funil.md) |
-| Assistente | Botão **Assistente** (✦) na barra superior do app, à direita, em toda tela (ou tecla `A`) | `/assistente` abre Hoje com ele aberto | [Assistente do Corretor](assistente.md) |
+| Assistente | Botão **Assistente** (✦) no cabeçalho da coluna esquerda de toda tela (ou tecla `A`) | `/assistente` abre Hoje com ele aberto | [Assistente do Corretor](assistente.md) |
 | Página pública e ficha do imóvel | Link da Página (sem login) | página pública do app | [Página, ficha pública e link rastreado](minha-pagina.md) |
 | Portal do Cliente e seleção | Link pessoal do cliente (sem login) | página pública do app | [Seleções e Portal do Cliente](selecoes-e-portal.md) |
 
@@ -173,7 +160,7 @@ volta com o valor para você ajustar.
 
 ## Atalhos e busca
 
-**Buscar** é o botão de lupa na barra superior do app, à direita, em toda tela do corretor (ao lado do Assistente; no celular também), e a tecla `/` em qualquer tela da área do corretor (o negociador humano não o vê). Digite pelo menos 2
+**Buscar** é o botão de lupa no cabeçalho da coluna esquerda de toda tela do corretor (ao lado do Assistente; no celular também), e a tecla `/` em qualquer tela da área do corretor (o negociador humano não o vê). Digite pelo menos 2
 letras: aparecem até 5 resultados de cada tipo, só da sua conta.
 
 | Tipo | Busca por | Ao escolher |

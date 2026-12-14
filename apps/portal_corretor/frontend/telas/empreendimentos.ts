@@ -80,30 +80,30 @@ export class PcListaEmpreendimentos extends LitElement {
             acao: { rotulo: 'Cadastrar empreendimento', icone: 'fa-solid fa-plus', aoEscolher: () => void this.novo() },
           });
     }
-    return html`<mi-lista separador clicavel .itens=${this.lista} .itemAtivo=${(e: Linha) => e.id === this.selecionado}
-      .render_item=${(e: Linha) => html`<mi-stack>
-        <mi-prosa truncar>${e.nome}</mi-prosa>
-        <mi-prosa papel="dica" truncar>${[e.construtora, [e.regiao, e.cidade].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || '—'}</mi-prosa>
-        <mi-linha quebrar>
-          <mi-badge cor="info">${FASE[e.fase] ?? e.fase}</mi-badge>
-          <mi-prosa papel="dica" inline>${faixa(e)}</mi-prosa>
-        </mi-linha>
-      </mi-stack>`}
-      @urbi:lista-click=${(ev: CustomEvent) => this.aoEscolher((ev.detail.item as Linha).id)}></mi-lista>`;
+    return html`<urbi-lista separador clicavel .itens=${this.lista} .itemAtivo=${(e: Linha) => e.id === this.selecionado}
+      .render_item=${(e: Linha) => html`<urbi-stack>
+        <urbi-prosa truncar>${e.nome}</urbi-prosa>
+        <urbi-prosa papel="dica" truncar>${[e.construtora, [e.regiao, e.cidade].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || '—'}</urbi-prosa>
+        <urbi-linha quebrar>
+          <urbi-badge cor="info">${FASE[e.fase] ?? e.fase}</urbi-badge>
+          <urbi-prosa papel="dica" inline>${faixa(e)}</urbi-prosa>
+        </urbi-linha>
+      </urbi-stack>`}
+      @urbi:lista-click=${(ev: CustomEvent) => this.aoEscolher((ev.detail.item as Linha).id)}></urbi-lista>`;
   }
 
   render() {
-    return html`<mi-stack>
-      <mi-linha>
-        <mi-input expandir label="Buscar empreendimento" icone="fa-solid fa-magnifying-glass" placeholder="Nome, construtora ou cidade" valor=${this.busca}
+    return html`<urbi-stack>
+      <urbi-linha>
+        <urbi-input expandir label="Buscar empreendimento" icone="fa-solid fa-magnifying-glass" placeholder="Nome, construtora ou cidade" valor=${this.busca}
           @urbi:input-change=${(e: CustomEvent) => {
             this.busca = e.detail.valor;
             void this.carregar();
-          }}></mi-input>
-        <mi-botao pequeno icone="fa-solid fa-plus" @click=${() => this.novo()}>Novo</mi-botao>
-      </mi-linha>
+          }}></urbi-input>
+        <urbi-botao pequeno icone="fa-solid fa-plus" @click=${() => this.novo()}>Novo</urbi-botao>
+      </urbi-linha>
       ${this.conteudo()}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }
 
@@ -112,12 +112,12 @@ export class PcListaEmpreendimentos extends LitElement {
  * dados, materiais e unidades; aqui ficam os atalhos para vender: unidades na carteira e conteúdo.
  */
 export function contextoEmpreendimento() {
-  return html`<mi-card titulo="Para vender este empreendimento" icone="fa-solid fa-bullhorn">
-    <mi-stack>
-      <mi-prosa papel="secundario">Ligue as unidades da carteira a ele (na ficha de cada imóvel, Editar dados) e envie os materiais ao cliente pela ficha dele.</mi-prosa>
-      <mi-linha quebrar>
-        <mi-botao pequeno variante="secundario" icone="fa-solid fa-wand-magic-sparkles" href=${urbiVerso.href('/estudio')}>Criar conteúdo</mi-botao>
-      </mi-linha>
-    </mi-stack>
-  </mi-card>`;
+  return html`<urbi-card titulo="Para vender este empreendimento" icone="fa-solid fa-bullhorn">
+    <urbi-stack>
+      <urbi-prosa papel="secundario">Ligue as unidades da carteira a ele (na ficha de cada imóvel, Editar dados) e envie os materiais ao cliente pela ficha dele.</urbi-prosa>
+      <urbi-linha quebrar>
+        <urbi-botao pequeno variante="secundario" icone="fa-solid fa-wand-magic-sparkles" href=${urbiVerso.href('/estudio')}>Criar conteúdo</urbi-botao>
+      </urbi-linha>
+    </urbi-stack>
+  </urbi-card>`;
 }

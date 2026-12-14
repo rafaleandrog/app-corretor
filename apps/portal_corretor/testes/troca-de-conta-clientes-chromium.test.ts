@@ -102,7 +102,7 @@ window.app = app;
 window.trocarConta = (c) => {
   window.CONTA = c;
   if (window.VARIAS) {
-    const sel = app.shadowRoot.querySelector('mi-select[label="Conta"]');
+    const sel = app.shadowRoot.querySelector('urbi-select[label="Conta"]');
     sel.dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: String(c) } }));
   } else {
     window.dispatchEvent(new CustomEvent('urbi:contexto-app', { detail: { ...window.urbiVerso.contexto(), appId: 'portal_corretor' } }));
@@ -181,8 +181,8 @@ const FICHA_A = '/clientes?item=101';
 for (const modo of MODOS) {
   test(`Ficha do contato (${modo}): "Remover" confirmado depois da troca não remove nada em B, sem alerta nem navegação`, async (t) => {
     await cenario(t, modo, FICHA_A, async (p) => {
-      assert.ok(await p.evaluate(() => !!(window as any).porTexto('mi-botao', 'Remover')), 'a ficha de A está na tela');
-      await p.evaluate(() => (window as any).clicar('mi-botao', 'Remover'));
+      assert.ok(await p.evaluate(() => !!(window as any).porTexto('urbi-botao', 'Remover')), 'a ficha de A está na tela');
+      await p.evaluate(() => (window as any).clicar('urbi-botao', 'Remover'));
       await esperar(p, 50);
       assert.equal(await p.evaluate(() => (window as any).confirmacoes.length), 1, 'a confirmação está aberta em A');
       await trocar(p);
@@ -202,7 +202,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, c: string) => m === 'PATCH' && c === '/contatos/101/remover';
-        w.clicar('mi-botao', 'Remover');
+        w.clicar('urbi-botao', 'Remover');
       });
       await esperar(p, 50);
       await p.evaluate(() => (window as any).confirmar(true));
@@ -224,7 +224,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR_FORM = true;
-        w.clicar('mi-botao', 'Pedir ao cliente');
+        w.clicar('urbi-botao', 'Pedir ao cliente');
       });
       await esperar(p, 50);
       assert.equal(await p.evaluate(() => (window as any).formsAbertos.length), 1, 'o diálogo está aberto em A');
@@ -241,7 +241,7 @@ for (const modo of MODOS) {
 
   test(`Seleções do cliente (${modo}): "Revogar" o portal confirmado depois da troca não revoga nada em B`, async (t) => {
     await cenario(t, modo, FICHA_A, async (p) => {
-      await p.evaluate(() => (window as any).clicar('mi-botao', 'Revogar'));
+      await p.evaluate(() => (window as any).clicar('urbi-botao', 'Revogar'));
       await esperar(p, 50);
       assert.equal(await p.evaluate(() => (window as any).confirmacoes.length), 1, 'a confirmação está aberta em A');
       await trocar(p);
@@ -261,7 +261,7 @@ for (const modo of MODOS) {
         const w = window as any;
         w.RESPOSTA_FORMULARIO = { titulo: 'Imóveis para você', im_101: true };
         w.SEGURAR = (m: string, c: string, k: number) => m === 'GET' && c === '/imoveis' && k === 100;
-        w.clicarEm(w.achar('mi-botao[arialabel="Nova seleção"]'), 'Nova seleção');
+        w.clicarEm(w.achar('urbi-botao[arialabel="Nova seleção"]'), 'Nova seleção');
       });
       await esperar(p, 50);
       assert.ok((await p.evaluate(() => (window as any).pendentes.length)) > 0, 'a carga dos imóveis de A está em voo');
@@ -282,7 +282,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.marco = w.chamadas.length;
-        w.clicar('mi-botao', 'Remover');
+        w.clicar('urbi-botao', 'Remover');
       });
       await esperar(p, 50);
       await p.evaluate(() => (window as any).confirmar(true));
@@ -300,10 +300,10 @@ for (const modo of MODOS) {
         const w = window as any;
         w.marco = w.chamadas.length;
         w.RESPOSTA_FORMULARIO = { texto: 'Enviar a documentação' };
-        w.clicar('mi-botao', 'Pedir ao cliente');
+        w.clicar('urbi-botao', 'Pedir ao cliente');
       });
       await esperar(p);
-      await p.evaluate(() => (window as any).clicar('mi-botao', 'Revogar'));
+      await p.evaluate(() => (window as any).clicar('urbi-botao', 'Revogar'));
       await esperar(p, 50);
       await p.evaluate(() => (window as any).confirmar(true));
       await esperar(p);

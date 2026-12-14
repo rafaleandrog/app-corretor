@@ -159,7 +159,7 @@ test('#290: o corretor da conta B não lê nem muda o tema da página da conta A
     // A página de A não aparece para B: B vê só a sugestão da própria conta, no tema padrão.
     const v = (await chamar('GET', '/pagina')).corpo;
     assert.equal(v.salva, false);
-    assert.equal(v.pagina.tema_visual, 'classico');
+    assert.equal(v.pagina.tema_visual, 'miami', 'a B vê a página nova dela (tema inicial), não o Moderno da A');
     assert.notEqual(v.pagina.endereco, 'pagina-da-a');
     // Gravar em B cria a página de B; a de A não muda.
     assert.equal((await chamar('PUT', '/pagina', { ...v.pagina, endereco: 'pagina-da-b', nome_exibicao: 'B', tema_visual: 'vitrine' })).status, 200);

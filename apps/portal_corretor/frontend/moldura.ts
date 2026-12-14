@@ -7,13 +7,13 @@ import { alternarAssistente, assistenteAberto, painelAssistente } from './telas/
 //
 //   urbi-shell-page (index.ts, modo dashboard)   barra e cabeçalho do shell, com o Criar; o menu é o
 //                                                `nav` do manifesto — a app NÃO desenha trilho próprio
-//     mi-3-colunas                             lista (360 px fixos) · foco (flexível) · contexto (340 px
-//                                                fixos); abas no celular; `mi-2x1` quando a tela tem
+//     urbi-3-colunas                             lista (360 px fixos) · foco (flexível) · contexto (340 px
+//                                                fixos); abas no celular; `urbi-2x1` quando a tela tem
 //                                                só foco e contexto
 //
 // O botão Assistente fica no fim do cabeçalho da coluna esquerda de toda tela (`botaoAssistenteColuna`,
 // D-114); aberto, o Assistente ocupa a coluna de contexto (D-109). Só primitivos, sem CSS estrutural:
-// as larguras são atributos do `mi-3-colunas`, e os tamanhos (botão só ícone 48 × 29 por D-123, campo 36 px, raio 12) são
+// as larguras são atributos do `urbi-3-colunas`, e os tamanhos (botão só ícone 48 × 29 por D-123, campo 36 px, raio 12) são
 // os dos primitivos (D-115).
 
 export interface OpcoesMoldura {
@@ -24,12 +24,12 @@ export interface OpcoesMoldura {
   /** Centro, "o que estou fazendo". */
   centro: unknown;
   /**
-   * O `centro` já vem com `slot="centro"` em cada filho e a moldura não o embrulha num `mi-hospedeiro`.
+   * O `centro` já vem com `slot="centro"` em cada filho e a moldura não o embrulha num `urbi-hospedeiro`.
    * Para o par lista de mensagens + compositor: o fill só se mantém no filho DIRETO do container com
    * altura (ui-componentes-conteudo.md § Onde pôr o par feed + redator). Também o quadro do Funil
    * (`pc-clientes-quadro`, `papel-fill` de light DOM): medido assim na 0.1.51, solto na coluna do
-   * `mi-3-colunas` ele enche a altura (#180); dentro do hospedeiro ficou `display: block`. Ele traz o próprio hospedeiro. Só vale com `lista`
-   * (`mi-3-colunas`); no `mi-2x1` o centro segue embrulhado.
+   * `urbi-3-colunas` ele enche a altura (#180); dentro do hospedeiro ficou `display: block`. Ele traz o próprio hospedeiro. Só vale com `lista`
+   * (`urbi-3-colunas`); no `urbi-2x1` o centro segue embrulhado.
    */
   centroSolto?: boolean;
   /** Direita, "o que eu preciso saber para decidir". O Assistente aberto ocupa o lugar dela. */
@@ -45,13 +45,13 @@ export const LARGURAS = { lista: '360px', contexto: '340px', assistente: '380px'
 
 /**
  * O botão Assistente do cabeçalho da coluna esquerda (D-114): só ícone, sem `pequeno`, que sai 48 × 29
- * no `mi-botao` (D-123, aceito até o pedido 24 ao shell), fundo da IA quando aberto. A tela o põe no fim da linha do título. O negociador humano (D7) não tem Assistente.
+ * no `urbi-botao` (D-123, aceito até o pedido 24 ao shell), fundo da IA quando aberto. A tela o põe no fim da linha do título. O negociador humano (D7) não tem Assistente.
  */
 export function botaoAssistenteColuna(): TemplateResult | typeof nothing {
   if (soNegociador()) return nothing;
   const aberto = assistenteAberto();
-  return html`<mi-botao variante=${aberto ? 'primario' : 'secundario'} icone="fa-solid fa-wand-magic-sparkles"
-    ariaLabel=${aberto ? 'Fechar o Assistente' : 'Abrir o Assistente'} title="Assistente (A)" @click=${() => alternarAssistente()}></mi-botao>`;
+  return html`<urbi-botao variante=${aberto ? 'primario' : 'secundario'} icone="fa-solid fa-wand-magic-sparkles"
+    ariaLabel=${aberto ? 'Fechar o Assistente' : 'Abrir o Assistente'} title="Assistente (A)" @click=${() => alternarAssistente()}></urbi-botao>`;
 }
 
 /**
@@ -61,7 +61,7 @@ export function botaoAssistenteColuna(): TemplateResult | typeof nothing {
  */
 export function botaoBuscarColuna(): TemplateResult | typeof nothing {
   if (soNegociador()) return nothing;
-  return html`<mi-botao variante="secundario" icone="fa-solid fa-magnifying-glass" ariaLabel="Buscar" title="Buscar (/)" @click=${() => void abrirBusca()}></mi-botao>`;
+  return html`<urbi-botao variante="secundario" icone="fa-solid fa-magnifying-glass" ariaLabel="Buscar" title="Buscar (/)" @click=${() => void abrirBusca()}></urbi-botao>`;
 }
 
 /**
@@ -76,50 +76,48 @@ export function botaoBuscarColuna(): TemplateResult | typeof nothing {
  * nada muda.
  */
 export function cabecalhoColuna(titulo: unknown, acoes?: unknown): TemplateResult {
-  // Miami: o cabeçalho de card (título serifado à esquerda, ações à direita). O Buscar e o Assistente
-  // ficam na barra superior do app (index.ts), à direita, como na referência.
-  return html`<mi-linha justificar="entre" alinhar="centro" quebrar>
-    <mi-prosa papel="titulo">${titulo}</mi-prosa>
-    <mi-linha quebrar>${acoes ?? nothing}</mi-linha>
-  </mi-linha>`;
+  return html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
+    <urbi-prosa papel="titulo">${titulo}</urbi-prosa>
+    <urbi-linha quebrar>${acoes ?? nothing}${botaoBuscarColuna()}${botaoAssistenteColuna()}</urbi-linha>
+  </urbi-linha>`;
 }
 
-/** Coluna com respiro, que enche e rola por dentro (o `mi-hospedeiro` é o dono do respiro). */
-const coluna = (slot: string, conteudo: unknown) => html`<mi-hospedeiro slot=${slot} expandir>${conteudo}</mi-hospedeiro>`;
+/** Coluna com respiro, que enche e rola por dentro (o `urbi-hospedeiro` é o dono do respiro). */
+const coluna = (slot: string, conteudo: unknown) => html`<urbi-hospedeiro slot=${slot} expandir>${conteudo}</urbi-hospedeiro>`;
 
 /**
  * Coluna da direita com o Assistente aberto: o chat é filho direto do painel, com `expandir`, para
- * manter o fill no celular (ui-componentes-conteudo.md § Layout do chat). No `mi-2x1` o topo vai na
- * zona fixa `direita-topo` (ui-componentes-layout.md § mi-2x1); o `mi-3-colunas` não tem zona de
+ * manter o fill no celular (ui-componentes-conteudo.md § Layout do chat). No `urbi-2x1` o topo vai na
+ * zona fixa `direita-topo` (ui-componentes-layout.md § urbi-2x1); o `urbi-3-colunas` não tem zona de
  * topo, então o topo é irmão de altura natural do chat no slot (a coluna é `.slot-wrapper`: o filho
  * `[expandir]` enche o que sobra, ui.md política de slot).
  */
 function direitaAssistente(slotTopo: 'direita-topo' | 'direita') {
   const { topo, chat } = painelAssistente();
-  return html`<mi-hospedeiro slot=${slotTopo}>${topo}</mi-hospedeiro>${chat}`;
+  return html`<urbi-hospedeiro slot=${slotTopo}>${topo}</urbi-hospedeiro>${chat}`;
 }
 
 /** A direita sem nada escolhido: a coluna existe (D-114) e diz o que a preenche. */
-const contextoVazio = () => html`<mi-estado-vazio expandir icone="fa-regular fa-hand-pointer" mensagem="Escolha um item" submensagem="O contexto dele aparece aqui."></mi-estado-vazio>`;
+const contextoVazio = () => html`<urbi-estado-vazio expandir icone="fa-regular fa-hand-pointer" mensagem="Escolha um item" submensagem="O contexto dele aparece aqui."></urbi-estado-vazio>`;
 
 function colunas(op: OpcoesMoldura): TemplateResult {
   const aberto = assistenteAberto() && !soNegociador();
   const r = op.rotulos ?? {};
   if (op.lista === undefined) {
-    return html`<mi-2x1>
+    return html`<urbi-2x1>
       ${coluna('esquerda', op.centro)}
       ${aberto ? direitaAssistente('direita-topo') : op.contexto === undefined ? nothing : coluna('direita', op.contexto)}
-    </mi-2x1>`;
+    </urbi-2x1>`;
   }
   const contexto = op.contexto === undefined || op.contexto === nothing ? contextoVazio() : op.contexto;
-  return html`<mi-3-colunas
+  return html`<urbi-3-colunas
     largura-esquerda=${LARGURAS.lista} largura-direita=${aberto ? LARGURAS.assistente : LARGURAS.contexto}
     label-esquerda=${r.lista ?? 'Lista'} label-centro=${r.centro ?? 'Foco'} label-direita=${aberto ? 'Assistente' : (r.contexto ?? 'Contexto')}
     painel-ativo=${aberto ? 'direita' : (op.painel ?? 'centro')}>
     ${coluna('esquerda', op.lista)}
     ${op.centroSolto ? op.centro : coluna('centro', op.centro)}
     ${aberto ? direitaAssistente('direita') : coluna('direita', contexto)}
-  </mi-3-colunas>`;
+  </urbi-3-colunas>`;
 }
 
 /** A moldura de uma tela do corretor. `atualizar` redesenha o app (Assistente, celular). */
@@ -133,5 +131,5 @@ export function moldura(op: OpcoesMoldura, _atualizar: () => void): TemplateResu
  */
 export function comAssistente(tela: unknown): unknown {
   if (!assistenteAberto() || soNegociador()) return tela;
-  return html`<mi-2x1>${coluna('esquerda', tela)}${direitaAssistente('direita-topo')}</mi-2x1>`;
+  return html`<urbi-2x1>${coluna('esquerda', tela)}${direitaAssistente('direita-topo')}</urbi-2x1>`;
 }

@@ -7,20 +7,21 @@ export interface OpcaoTema {
   descricao: string;
 }
 
-// Escolha do tema da página (P09b, cartão "Aparência", #290): grade 2 × 2 de miniaturas, a escolhida
+// Escolha do tema da página (P09b, cartão "Aparência", #290): grade de miniaturas em duas colunas, a escolhida
 // marcada. Exceção de UI nomeada (spec 11.9): o SDK 108 não tem primitivo de rádio, e nenhum primitivo
 // `urbi-*` desenha a miniatura (a capa e o cartão de cada tema, 140 × 96 px, com o nome embaixo e a
-// escolhida marcada por borda e selo sobre o próprio desenho). O `mi-card` é clicável (`clicavel`,
+// escolhida marcada por borda e selo sobre o próprio desenho). O `urbi-card` é clicável (`clicavel`,
 // `urbi:card-click`), mas tem cabeça com título e ícone e corpo por slot, não essa peça. Grupo de rádio acessível
 // (`role="radiogroup"`, cada opção `role="radio"` com `aria-checked`, foco itinerante e setas), com as
 // cores e os raios dos tokens do tema; só a cor da marca do corretor (`cor`, hexadecimal conferido) pinta a
 // miniatura, como na página. `--cor-primaria` é gradiente (ui.md, tabela de tokens): só em `background`;
-// borda e anel de foco usam `--cor-primaria-solida`.
+// borda e anel de foco usam `--cor-primaria-solida`. A miniatura do Miami é a exceção dentro da exceção (spec 11.9,
+// registro da P09): desenha com a paleta fixa da página pública que ela mostra, não com os tokens.
 // Emite `pc:tema-escolhido` com `{ id }`; quem usa decide o que fazer (a tela grava).
 @customElement('pc-escolha-tema')
 export class PcEscolhaTema extends LitElement {
   @property({ attribute: false }) temas: OpcaoTema[] = [];
-  @property() valor = 'classico';
+  @property() valor = 'miami';
   /** Cor da marca (`#rrggbb`); outra coisa fica com a cor primária do tema. */
   @property() cor = '';
   @property({ type: Boolean }) desabilitado = false;
@@ -54,6 +55,18 @@ export class PcEscolhaTema extends LitElement {
     .minimalista .bola { width: 12px; height: 12px; background: var(--cor-fundo); border: 1px solid var(--cor-borda); }
     .minimalista .traco { width: 60px; height: 6px; background: var(--cor-texto); }
     .minimalista .cartao { border-radius: 0; }
+    /* Miami: tudo escuro, capa em gradiente roxo → magenta, o nome em rosa e a ação em turquesa. Miniatura
+       desenhada com a paleta fixa da página pública (misturas de cores nomeadas), não com os tokens do tema,
+       porque é a página que ela mostra. */
+    .miami { background: color-mix(in srgb, black 85%, rebeccapurple); border-color: color-mix(in srgb, black 47%, darkslateblue); }
+    .miami .capa { height: 40px; flex-direction: column; align-items: flex-start; padding: 0 8px; gap: 3px;
+      background: linear-gradient(90deg, color-mix(in srgb, black 72%, rebeccapurple), color-mix(in srgb, crimson 31%, midnightblue)); }
+    .miami .traco { width: 54px; background: color-mix(in srgb, gold 37%, magenta); }
+    .miami .pilula { display: block; width: 28px; height: 6px; border-radius: 3px; background: color-mix(in srgb, mediumspringgreen 25%, turquoise); }
+    .miami .cartao { background: color-mix(in srgb, black 75%, rebeccapurple); border-color: color-mix(in srgb, black 47%, darkslateblue); border-radius: 5px; }
+    .miami .cartao .foto { background: color-mix(in srgb, black 56%, rebeccapurple); }
+    .miami .cartao .t1 { background: color-mix(in srgb, darkslateblue 38%, lavenderblush); }
+    .miami .cartao .t2 { background: color-mix(in srgb, mediumspringgreen 25%, turquoise); }
     /* Vitrine: faixa compacta, busca logo abaixo e cartões em linha. */
     .vitrine .capa { height: 20px; justify-content: flex-start; padding: 0 6px; background: var(--acento); }
     .vitrine .bola { width: 10px; height: 10px; }
@@ -90,6 +103,8 @@ export class PcEscolhaTema extends LitElement {
       : html`<span class="cartao"><span class="foto"></span><span class="t1"></span><span class="t2"></span></span>`;
     const capa = id === 'moderno'
       ? html`<span class="capa"><span class="traco"></span></span>`
+      : id === 'miami'
+      ? html`<span class="capa"><span class="traco"></span><span class="pilula"></span></span>`
       : html`<span class="capa"><span class="bola"></span><span class="traco"></span></span>`;
     return html`<span class="mini ${id}" aria-hidden="true">${capa}${id === 'vitrine' ? html`<span class="busca"></span>` : nothing}${cartao}
       ${id === this.valor ? html`<span class="marca">✓</span>` : nothing}</span>`;

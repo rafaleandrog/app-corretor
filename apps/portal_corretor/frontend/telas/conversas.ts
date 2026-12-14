@@ -228,42 +228,42 @@ export class PcConversasLista extends LitElement {
   private linha(c: ItemLista) {
     const status = chipDeStatus(c);
     const origem = c.origem_canal ? ROTULO_ORIGEM_CHIP[c.origem_canal] ?? null : null;
-    return html`<mi-linha alinhar="inicio">
-      <mi-avatar nome=${c.contato_nome} tamanho="36"></mi-avatar>
-      <mi-stack expandir>
-        <mi-linha justificar="entre">
-          <mi-prosa papel=${c.nao_lidas ? 'corpo' : 'secundario'}><strong>${c.contato_nome}</strong></mi-prosa>
-          <mi-prosa papel="dica">${haQuanto(c.ultima_mensagem_em)}</mi-prosa>
-        </mi-linha>
-        <mi-prosa papel="secundario" truncar>${c.ultima_mensagem ?? 'Sem mensagens ainda'}</mi-prosa>
-        <mi-linha quebrar gap="6px">
-          ${c.nao_lidas ? html`<mi-badge cor="alerta">${c.nao_lidas} nova${c.nao_lidas > 1 ? 's' : ''}</mi-badge>` : nothing}
-          ${status ? html`<mi-badge cor=${status.cor}>${status.rotulo}</mi-badge>` : nothing}
-          ${origem ? html`<mi-badge>${origem}</mi-badge>` : nothing}
-        </mi-linha>
-      </mi-stack>
-    </mi-linha>`;
+    return html`<urbi-linha alinhar="inicio">
+      <urbi-avatar nome=${c.contato_nome} tamanho="36"></urbi-avatar>
+      <urbi-stack expandir>
+        <urbi-linha justificar="entre">
+          <urbi-prosa papel=${c.nao_lidas ? 'corpo' : 'secundario'}><strong>${c.contato_nome}</strong></urbi-prosa>
+          <urbi-prosa papel="dica">${haQuanto(c.ultima_mensagem_em)}</urbi-prosa>
+        </urbi-linha>
+        <urbi-prosa papel="secundario" truncar>${c.ultima_mensagem ?? 'Sem mensagens ainda'}</urbi-prosa>
+        <urbi-linha quebrar gap="6px">
+          ${c.nao_lidas ? html`<urbi-badge cor="alerta">${c.nao_lidas} nova${c.nao_lidas > 1 ? 's' : ''}</urbi-badge>` : nothing}
+          ${status ? html`<urbi-badge cor=${status.cor}>${status.rotulo}</urbi-badge>` : nothing}
+          ${origem ? html`<urbi-badge>${origem}</urbi-badge>` : nothing}
+        </urbi-linha>
+      </urbi-stack>
+    </urbi-linha>`;
   }
 
   render() {
     const opcoes = [{ id: '', rotulo: 'Todas' }, ...FILTROS_CONVERSA.map((f) => ({ id: f, rotulo: `${ROTULO_FILTRO[f]}${this.contadores[f] ? ` ${this.contadores[f]}` : ''}` }))];
-    return html`<mi-stack>
-      ${cabecalhoColuna('Conversas', html`<mi-botao variante="secundario" icone="fa-solid fa-plus" @click=${() => void this.nova()}>Nova</mi-botao>`)}
-      <mi-input label="Buscar conversa" icone="fa-solid fa-magnifying-glass" placeholder="Buscar nome, telefone ou imóvel" valor=${this.busca}
-        @urbi:input-change=${(e: CustomEvent) => this.filtrar({ q: e.detail.valor })}></mi-input>
-      <mi-chips-atalho .opcoes=${opcoes} ativo=${this.filtro} @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ filtro: e.detail.id })}></mi-chips-atalho>
+    return html`<urbi-stack>
+      ${cabecalhoColuna('Conversas', html`<urbi-botao variante="secundario" icone="fa-solid fa-plus" @click=${() => void this.nova()}>Nova</urbi-botao>`)}
+      <urbi-input label="Buscar conversa" icone="fa-solid fa-magnifying-glass" placeholder="Buscar nome, telefone ou imóvel" valor=${this.busca}
+        @urbi:input-change=${(e: CustomEvent) => this.filtrar({ q: e.detail.valor })}></urbi-input>
+      <urbi-chips-atalho .opcoes=${opcoes} ativo=${this.filtro} @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ filtro: e.detail.id })}></urbi-chips-atalho>
       ${this.limite.atingido
-        ? html`<mi-banner variante="info" icone="fa-solid fa-inbox">A caixa mostra as ${this.limite.quantas} conversas mais recentes. Para achar outra, use a busca ou um filtro.</mi-banner>`
+        ? html`<urbi-banner variante="info" icone="fa-solid fa-inbox">A caixa mostra as ${this.limite.quantas} conversas mais recentes. Para achar outra, use a busca ou um filtro.</urbi-banner>`
         : nothing}
       ${this.falha
         ? estadoTela('erro', { aoTentar: () => void this.carregar() })
-        : html`<mi-lista clicavel separador .itens=${this.itens} ?carregando=${this.carregando}
+        : html`<urbi-lista clicavel separador .itens=${this.itens} ?carregando=${this.carregando}
             mensagem-vazio=${this.filtro || this.busca ? 'Nenhuma conversa com este filtro.' : 'Nenhuma conversa ainda. As mensagens do portal e o que você envia aos clientes aparecem aqui.'}
             .itemAtivo=${(c: ItemLista) => c.id === this.selecionado}
             .indicador=${(c: ItemLista) => (c.id === this.selecionado ? 'var(--cor-primaria)' : c.nao_lidas ? 'var(--cor-alerta)' : '')}
             .render_item=${(c: ItemLista) => this.linha(c)}
-            @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as ItemLista).id)}></mi-lista>`}
-    </mi-stack>`;
+            @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as ItemLista).id)}></urbi-lista>`}
+    </urbi-stack>`;
   }
 }
 
@@ -366,36 +366,36 @@ export class PcConversaTopo extends ParteDaConversa {
     const origem = c.origem_canal ? ROTULO_ORIGEM_CHIP[c.origem_canal] ?? c.origem_canal : null;
     const agente = d.conversa.atendido_por === 'agente';
     const eu = urbiVerso.usuario()?.nome ?? 'Você';
-    return html`<mi-stack>
+    return html`<urbi-stack>
       ${d.whatsapp.conectado
         ? nothing
-        : html`<mi-banner variante="alerta" icone="fa-brands fa-whatsapp">
+        : html`<urbi-banner variante="alerta" icone="fa-brands fa-whatsapp">
             WhatsApp ainda não conectado: o que você escreve sai pelo WhatsApp do seu celular e fica registrado aqui.
-            <mi-botao slot="acao" variante="secundario" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</mi-botao>
-          </mi-banner>`}
-      <mi-linha alinhar="inicio" justificar="entre" quebrar>
-        <mi-linha alinhar="inicio">
-          <mi-avatar nome=${c.nome} tamanho="36"></mi-avatar>
-          <mi-stack>
-            <mi-prosa><strong>${c.nome}</strong></mi-prosa>
-            <mi-linha quebrar gap="6px">
-              ${temp ? html`<mi-badge cor=${temp.cor}>${temp.rotulo}</mi-badge>` : nothing}
-              ${c.proximo_passo ? html`<mi-badge cor="sucesso">${c.proximo_passo}</mi-badge>` : nothing}
-              ${origem ? html`<mi-badge>Veio ${c.origem_campanha ? `do anúncio: ${c.origem_campanha}` : `de ${origem}`}</mi-badge>` : nothing}
-            </mi-linha>
-          </mi-stack>
-        </mi-linha>
-        <mi-linha quebrar justificar="fim">
-          <mi-badge cor=${agente ? 'info' : 'sucesso'}>${quemAtende(d.conversa, eu.split(' ')[0])}</mi-badge>
+            <urbi-botao slot="acao" variante="secundario" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</urbi-botao>
+          </urbi-banner>`}
+      <urbi-linha alinhar="inicio" justificar="entre" quebrar>
+        <urbi-linha alinhar="inicio">
+          <urbi-avatar nome=${c.nome} tamanho="36"></urbi-avatar>
+          <urbi-stack>
+            <urbi-prosa><strong>${c.nome}</strong></urbi-prosa>
+            <urbi-linha quebrar gap="6px">
+              ${temp ? html`<urbi-badge cor=${temp.cor}>${temp.rotulo}</urbi-badge>` : nothing}
+              ${c.proximo_passo ? html`<urbi-badge cor="sucesso">${c.proximo_passo}</urbi-badge>` : nothing}
+              ${origem ? html`<urbi-badge>Veio ${c.origem_campanha ? `do anúncio: ${c.origem_campanha}` : `de ${origem}`}</urbi-badge>` : nothing}
+            </urbi-linha>
+          </urbi-stack>
+        </urbi-linha>
+        <urbi-linha quebrar justificar="fim">
+          <urbi-badge cor=${agente ? 'info' : 'sucesso'}>${quemAtende(d.conversa, eu.split(' ')[0])}</urbi-badge>
           ${agente
-            ? html`<mi-botao icone="fa-solid fa-hand" ?carregando=${this.ocupado} @click=${() => this.conduzir('assumir')}>Assumir</mi-botao>`
+            ? html`<urbi-botao icone="fa-solid fa-hand" ?carregando=${this.ocupado} @click=${() => this.conduzir('assumir')}>Assumir</urbi-botao>`
             : d.negociacao?.conduzida_por === 'ia' || d.negociacao
-              ? html`<mi-botao variante="secundario" icone="fa-solid fa-robot" ?carregando=${this.ocupado} @click=${() => this.conduzir('devolver')}>Devolver ao Negociador</mi-botao>`
-              : html`<mi-botao variante="secundario" icone="fa-solid fa-robot" desabilitado title="O Mensageiro chega com o WhatsApp">Reativar Mensageiro</mi-botao>`}
-          <mi-botao variante="texto" icone=${d.conversa.arquivada_em ? 'fa-solid fa-box-open' : 'fa-solid fa-box-archive'} ?desabilitado=${this.ocupado} @click=${() => this.arquivar(!d.conversa.arquivada_em)}>${d.conversa.arquivada_em ? 'Desarquivar' : 'Arquivar'}</mi-botao>
-        </mi-linha>
-      </mi-linha>
-    </mi-stack>`;
+              ? html`<urbi-botao variante="secundario" icone="fa-solid fa-robot" ?carregando=${this.ocupado} @click=${() => this.conduzir('devolver')}>Devolver ao Negociador</urbi-botao>`
+              : html`<urbi-botao variante="secundario" icone="fa-solid fa-robot" desabilitado title="O Mensageiro chega com o WhatsApp">Reativar Mensageiro</urbi-botao>`}
+          <urbi-botao variante="texto" icone=${d.conversa.arquivada_em ? 'fa-solid fa-box-open' : 'fa-solid fa-box-archive'} ?desabilitado=${this.ocupado} @click=${() => this.arquivar(!d.conversa.arquivada_em)}>${d.conversa.arquivada_em ? 'Desarquivar' : 'Arquivar'}</urbi-botao>
+        </urbi-linha>
+      </urbi-linha>
+    </urbi-stack>`;
   }
 }
 
@@ -405,7 +405,7 @@ export class PcConversaMensagens extends ParteDaConversa {
   private ultimaRolada: number | null = null;
 
   updated() {
-    // Nova mensagem: rola para o fim. Quem rola é o `mi-hospedeiro` aninhado que embrulha esta lista;
+    // Nova mensagem: rola para o fim. Quem rola é o `urbi-hospedeiro` aninhado que embrulha esta lista;
     // a altura dele só fica pronta depois do layout, então a rolagem espera o próximo quadro (no
     // `updated` ainda não há o que rolar e o `scrollIntoView` não faz nada).
     const d = this.d;
@@ -418,23 +418,23 @@ export class PcConversaMensagens extends ParteDaConversa {
 
   private cartaoImovel(m: Linha) {
     const dados = (m.dados ?? {}) as Linha;
-    return html`<mi-card>
-      <mi-stack>
-        <mi-prosa><strong>${dados.titulo ?? dados.codigo ?? 'Imóvel'}</strong></mi-prosa>
-        <mi-prosa papel="secundario">${[dados.codigo, dados.bairro].filter(Boolean).join(' · ')}</mi-prosa>
-        ${dados.preco_c ? html`<mi-prosa><strong>${reais(dados.preco_c)}</strong></mi-prosa>` : nothing}
-        <mi-linha>
-          ${dados.imovel_id ? html`<mi-botao pequeno variante="secundario" href=${urbiVerso.href(`/imoveis/${dados.imovel_id}`)}>Ver ficha</mi-botao>` : nothing}
-          ${dados.link ? html`<mi-botao pequeno variante="texto" href=${dados.link}>Ver fotos</mi-botao>` : nothing}
-        </mi-linha>
-      </mi-stack>
-    </mi-card>`;
+    return html`<urbi-card>
+      <urbi-stack>
+        <urbi-prosa><strong>${dados.titulo ?? dados.codigo ?? 'Imóvel'}</strong></urbi-prosa>
+        <urbi-prosa papel="secundario">${[dados.codigo, dados.bairro].filter(Boolean).join(' · ')}</urbi-prosa>
+        ${dados.preco_c ? html`<urbi-prosa><strong>${reais(dados.preco_c)}</strong></urbi-prosa>` : nothing}
+        <urbi-linha>
+          ${dados.imovel_id ? html`<urbi-botao pequeno variante="secundario" href=${urbiVerso.href(`/imoveis/${dados.imovel_id}`)}>Ver ficha</urbi-botao>` : nothing}
+          ${dados.link ? html`<urbi-botao pequeno variante="texto" href=${dados.link}>Ver fotos</urbi-botao>` : nothing}
+        </urbi-linha>
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   private bolha(m: Linha, nomeContato: string) {
     const sistema = m.autor_tipo === 'sistema' || (m.tipo === 'sistema' && m.autor_tipo === 'contato');
     if (sistema) {
-      return html`<mi-linha justificar="centro"><mi-badge cor=${m.autor_tipo === 'contato' ? 'info' : 'alerta'} quebra-linha>${m.conteudo}</mi-badge></mi-linha>`;
+      return html`<urbi-linha justificar="centro"><urbi-badge cor=${m.autor_tipo === 'contato' ? 'info' : 'alerta'} quebra-linha>${m.conteudo}</urbi-badge></urbi-linha>`;
     }
     const minha = m.direcao === 'saida';
     const rotulo = m.autor_tipo === 'agente' ? 'Negociador' : minha ? (m.autor_nome ?? 'Você') : null;
@@ -443,21 +443,21 @@ export class PcConversaMensagens extends ParteDaConversa {
       m.tipo === 'imovel' || m.tipo === 'localizacao'
         ? this.cartaoImovel(m)
         : m.tipo === 'link_portal'
-          ? html`<mi-prosa>Link do Portal do Cliente enviado${(m.dados as Linha)?.link ? html` · <a href=${(m.dados as Linha).link} target="_blank" rel="noopener">abrir</a>` : nothing}</mi-prosa>`
+          ? html`<urbi-prosa>Link do Portal do Cliente enviado${(m.dados as Linha)?.link ? html` · <a href=${(m.dados as Linha).link} target="_blank" rel="noopener">abrir</a>` : nothing}</urbi-prosa>`
           : m.tipo === 'selecao'
-            ? html`<mi-prosa>Seleção enviada${m.conteudo ? `: ${m.conteudo}` : ''}${(m.dados as Linha)?.quantidade ? ` · ${(m.dados as Linha).quantidade} imóve${Number((m.dados as Linha).quantidade) > 1 ? 'is' : 'l'}` : ''}${(m.dados as Linha)?.link ? html` · <a href=${(m.dados as Linha).link} target="_blank" rel="noopener">abrir</a>` : nothing}</mi-prosa>`
+            ? html`<urbi-prosa>Seleção enviada${m.conteudo ? `: ${m.conteudo}` : ''}${(m.dados as Linha)?.quantidade ? ` · ${(m.dados as Linha).quantidade} imóve${Number((m.dados as Linha).quantidade) > 1 ? 'is' : 'l'}` : ''}${(m.dados as Linha)?.link ? html` · <a href=${(m.dados as Linha).link} target="_blank" rel="noopener">abrir</a>` : nothing}</urbi-prosa>`
             : m.tipo === 'arquivo'
-            ? html`<mi-prosa>Arquivo enviado${m.conteudo ? `: ${m.conteudo}` : ''}</mi-prosa>`
-            : html`<mi-prosa pre>${m.conteudo}</mi-prosa>`;
-    return html`<mi-linha justificar=${minha ? 'fim' : 'inicio'}>
-      <mi-card>
-        <mi-stack>
-          ${rotulo ? html`<mi-prosa papel="dica">${rotulo}${canal ? ` · ${canal}` : ''}</mi-prosa>` : nothing}
+            ? html`<urbi-prosa>Arquivo enviado${m.conteudo ? `: ${m.conteudo}` : ''}</urbi-prosa>`
+            : html`<urbi-prosa pre>${m.conteudo}</urbi-prosa>`;
+    return html`<urbi-linha justificar=${minha ? 'fim' : 'inicio'}>
+      <urbi-card>
+        <urbi-stack>
+          ${rotulo ? html`<urbi-prosa papel="dica">${rotulo}${canal ? ` · ${canal}` : ''}</urbi-prosa>` : nothing}
           ${corpo}
-          <mi-prosa papel="dica">${hora(m.em)}</mi-prosa>
-        </mi-stack>
-      </mi-card>
-    </mi-linha>`;
+          <urbi-prosa papel="dica">${hora(m.em)}</urbi-prosa>
+        </urbi-stack>
+      </urbi-card>
+    </urbi-linha>`;
   }
 
   render() {
@@ -469,11 +469,11 @@ export class PcConversaMensagens extends ParteDaConversa {
     const partes: TemplateResult[] = [];
     let anterior: string | null = null;
     for (const m of d.mensagens) {
-      if (!mesmoDia(anterior, m.em)) partes.push(html`<mi-linha justificar="centro"><mi-prosa papel="dica">${mesmoDia(m.em, new Date().toISOString()) ? 'Hoje' : dia(m.em)}</mi-prosa></mi-linha>`);
+      if (!mesmoDia(anterior, m.em)) partes.push(html`<urbi-linha justificar="centro"><urbi-prosa papel="dica">${mesmoDia(m.em, new Date().toISOString()) ? 'Hoje' : dia(m.em)}</urbi-prosa></urbi-linha>`);
       anterior = m.em;
       partes.push(this.bolha(m, d.contato.nome));
     }
-    return html`<mi-stack>${d.tem_mais ? html`<mi-prosa papel="dica">Mostrando as últimas 100 mensagens.</mi-prosa>` : nothing}${partes}<span data-fim></span></mi-stack>`;
+    return html`<urbi-stack>${d.tem_mais ? html`<urbi-prosa papel="dica">Mostrando as últimas 100 mensagens.</urbi-prosa>` : nothing}${partes}<span data-fim></span></urbi-stack>`;
   }
 }
 
@@ -490,7 +490,7 @@ export class PcConversaCompositor extends ParteDaConversa {
   @state() private sugestao: string | null = null;
   @state() private rascunho = '';
   @state() private sugerindo = false;
-  /** A gaveta aberta (o SDK não tem gaveta: `mi-modal`, spec 11.9). */
+  /** A gaveta aberta (o SDK não tem gaveta: `urbi-modal`, spec 11.9). */
   @state() private modal: 'selecao' | 'visita' | null = null;
   @state() private candidatos: Candidato[] = [];
   @state() private tituloSelecao = 'Imóveis para você';
@@ -706,41 +706,41 @@ export class PcConversaCompositor extends ParteDaConversa {
   /** A gaveta de Seleção: título, os imóveis com a marcação, Criar e enviar. */
   private modalSelecao() {
     const marcados = this.candidatos.filter((c) => c.marcado).length;
-    return html`<mi-modal title="Seleção de imóveis" maxWidth="560px" @mi-modal:close=${() => (this.modal = null)}>
-      <mi-stack>
-        <mi-prosa papel="dica">Os que combinam com o perfil de busca já vêm marcados. O cliente abre pelo link, sem login, e diz o que achou de cada um (até 12).</mi-prosa>
-        <mi-input label="Título" valor=${this.tituloSelecao} @urbi:input-change=${(e: CustomEvent) => (this.tituloSelecao = e.detail.valor)}></mi-input>
-        <mi-lista separador .itens=${this.candidatos} .render_item=${(c: Candidato) => html`<mi-linha justificar="entre">
-            <mi-checkbox label=${`${c.imovel.codigo} · ${c.imovel.titulo ?? c.imovel.tipo}${c.imovel.bairro ? ` · ${c.imovel.bairro}` : ''}${c.imovel.preco_c ? ` · ${reais(c.imovel.preco_c)}` : ''}`} ?marcado=${c.marcado}
-              @urbi:checkbox-change=${(e: CustomEvent) => (this.candidatos = this.candidatos.map((x) => (x === c ? { ...x, marcado: !!e.detail.marcado } : x)))}></mi-checkbox>
-            ${c.combina ? html`<mi-badge cor="sucesso">Combina</mi-badge>` : nothing}
-          </mi-linha>`}></mi-lista>
-        <mi-linha justificar="fim">
-          <mi-botao variante="secundario" @click=${() => (this.modal = null)}>Cancelar</mi-botao>
-          <mi-botao icone="fa-solid fa-paper-plane" ?carregando=${this.ocupado} ?desabilitado=${!marcados} @click=${() => void this.confirmarSelecao()}>Criar e enviar${marcados ? ` (${marcados})` : ''}</mi-botao>
-        </mi-linha>
-      </mi-stack>
-    </mi-modal>`;
+    return html`<urbi-modal title="Seleção de imóveis" maxWidth="560px" @urbi-modal:close=${() => (this.modal = null)}>
+      <urbi-stack>
+        <urbi-prosa papel="dica">Os que combinam com o perfil de busca já vêm marcados. O cliente abre pelo link, sem login, e diz o que achou de cada um (até 12).</urbi-prosa>
+        <urbi-input label="Título" valor=${this.tituloSelecao} @urbi:input-change=${(e: CustomEvent) => (this.tituloSelecao = e.detail.valor)}></urbi-input>
+        <urbi-lista separador .itens=${this.candidatos} .render_item=${(c: Candidato) => html`<urbi-linha justificar="entre">
+            <urbi-checkbox label=${`${c.imovel.codigo} · ${c.imovel.titulo ?? c.imovel.tipo}${c.imovel.bairro ? ` · ${c.imovel.bairro}` : ''}${c.imovel.preco_c ? ` · ${reais(c.imovel.preco_c)}` : ''}`} ?marcado=${c.marcado}
+              @urbi:checkbox-change=${(e: CustomEvent) => (this.candidatos = this.candidatos.map((x) => (x === c ? { ...x, marcado: !!e.detail.marcado } : x)))}></urbi-checkbox>
+            ${c.combina ? html`<urbi-badge cor="sucesso">Combina</urbi-badge>` : nothing}
+          </urbi-linha>`}></urbi-lista>
+        <urbi-linha justificar="fim">
+          <urbi-botao variante="secundario" @click=${() => (this.modal = null)}>Cancelar</urbi-botao>
+          <urbi-botao icone="fa-solid fa-paper-plane" ?carregando=${this.ocupado} ?desabilitado=${!marcados} @click=${() => void this.confirmarSelecao()}>Criar e enviar${marcados ? ` (${marcados})` : ''}</urbi-botao>
+        </urbi-linha>
+      </urbi-stack>
+    </urbi-modal>`;
   }
 
   /** A gaveta de Agendar visita: o imóvel e os horários livres. */
   private modalVisita() {
-    return html`<mi-modal title="Agendar visita" maxWidth="480px" @mi-modal:close=${() => (this.modal = null)}>
-      <mi-stack>
-        <mi-prosa papel="dica">Os horários são os livres na sua agenda nos próximos dias (das 9 h às 18 h). O lembrete é programado e a confirmação vai ao cliente pelo seu WhatsApp.</mi-prosa>
-        <mi-select label="Imóvel" valor=${this.imovelVisita} pesquisavel placeholder="Sem imóvel"
+    return html`<urbi-modal title="Agendar visita" maxWidth="480px" @urbi-modal:close=${() => (this.modal = null)}>
+      <urbi-stack>
+        <urbi-prosa papel="dica">Os horários são os livres na sua agenda nos próximos dias (das 9 h às 18 h). O lembrete é programado e a confirmação vai ao cliente pelo seu WhatsApp.</urbi-prosa>
+        <urbi-select label="Imóvel" valor=${this.imovelVisita} pesquisavel placeholder="Sem imóvel"
           .opcoes=${this.candidatos.map((c) => ({ valor: String(c.imovel.id), rotulo: `${c.imovel.codigo} · ${c.imovel.titulo ?? c.imovel.bairro ?? ''}` }))}
-          @urbi:select-change=${(e: CustomEvent) => (this.imovelVisita = e.detail.valor)}></mi-select>
+          @urbi:select-change=${(e: CustomEvent) => (this.imovelVisita = e.detail.valor)}></urbi-select>
         ${this.horarios.length
-          ? html`<mi-select label="Horário livre" valor=${this.horario} .opcoes=${this.horarios.map((h) => ({ valor: h.iso, rotulo: h.rotulo }))}
-              @urbi:select-change=${(e: CustomEvent) => (this.horario = e.detail.valor)}></mi-select>`
-          : html`<mi-prosa papel="alerta">Nenhum horário livre nos próximos dias: conclua ou cancele atividades na agenda.</mi-prosa>`}
-        <mi-linha justificar="fim">
-          <mi-botao variante="secundario" @click=${() => (this.modal = null)}>Cancelar</mi-botao>
-          <mi-botao icone="fa-regular fa-calendar-check" ?carregando=${this.ocupado} ?desabilitado=${!this.horario} @click=${() => void this.confirmarVisita()}>Marcar e confirmar</mi-botao>
-        </mi-linha>
-      </mi-stack>
-    </mi-modal>`;
+          ? html`<urbi-select label="Horário livre" valor=${this.horario} .opcoes=${this.horarios.map((h) => ({ valor: h.iso, rotulo: h.rotulo }))}
+              @urbi:select-change=${(e: CustomEvent) => (this.horario = e.detail.valor)}></urbi-select>`
+          : html`<urbi-prosa papel="alerta">Nenhum horário livre nos próximos dias: conclua ou cancele atividades na agenda.</urbi-prosa>`}
+        <urbi-linha justificar="fim">
+          <urbi-botao variante="secundario" @click=${() => (this.modal = null)}>Cancelar</urbi-botao>
+          <urbi-botao icone="fa-regular fa-calendar-check" ?carregando=${this.ocupado} ?desabilitado=${!this.horario} @click=${() => void this.confirmarVisita()}>Marcar e confirmar</urbi-botao>
+        </urbi-linha>
+      </urbi-stack>
+    </urbi-modal>`;
   }
 
   render() {
@@ -756,22 +756,22 @@ export class PcConversaCompositor extends ParteDaConversa {
       { rotulo: 'Portal do cliente', icone: 'fa-regular fa-user', ao: () => void this.portal() },
       { rotulo: 'Proposta', icone: 'fa-solid fa-handshake', ao: () => void this.proposta() },
     ];
-    return html`<mi-stack>
-      <mi-linha quebrar>
-        ${acoes.map((a) => html`<mi-botao variante="secundario" icone=${a.icone} ?desabilitado=${this.ocupado || this.carregandoModal} @click=${a.ao}>${a.rotulo}</mi-botao>`)}
-      </mi-linha>
+    return html`<urbi-stack>
+      <urbi-linha quebrar>
+        ${acoes.map((a) => html`<urbi-botao variante="secundario" icone=${a.icone} ?desabilitado=${this.ocupado || this.carregandoModal} @click=${a.ao}>${a.rotulo}</urbi-botao>`)}
+      </urbi-linha>
       ${this.modal === 'selecao' ? this.modalSelecao() : this.modal === 'visita' ? this.modalVisita() : nothing}
       ${this.sugestao
-        ? html`<mi-linha><mi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" title="Usar a sugestão no compositor" @click=${() => (this.rascunho = this.sugestao!)}>Sugestão: “${this.sugestao.length > 70 ? `${this.sugestao.slice(0, 70)}…` : this.sugestao}”</mi-botao></mi-linha>`
+        ? html`<urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" title="Usar a sugestão no compositor" @click=${() => (this.rascunho = this.sugestao!)}>Sugestão: “${this.sugestao.length > 70 ? `${this.sugestao.slice(0, 70)}…` : this.sugestao}”</urbi-botao></urbi-linha>`
         : this.sugerindo
-          ? html`<mi-prosa papel="dica"><mi-spinner></mi-spinner> Pensando numa sugestão…</mi-prosa>`
+          ? html`<urbi-prosa papel="dica"><urbi-spinner></urbi-spinner> Pensando numa sugestão…</urbi-prosa>`
           : nothing}
       <urbi-redator placeholder=${`Escreva como ${(urbiVerso.usuario()?.nome ?? 'você').split(' ')[0]}…`} enter-envia audio
         .valorInicial=${this.rascunho}
         .aoEnviar=${(det: { texto: string }) => this.enviarTexto(det.texto)}
         @urbi:redator-rascunho=${(e: CustomEvent) => (this.rascunho = e.detail?.texto ?? '')}></urbi-redator>
-      <mi-prosa papel="dica">${semZap ? 'Cliente sem WhatsApp cadastrado: a mensagem fica só registrada.' : 'Sem o WhatsApp do app, a mensagem abre no WhatsApp do seu celular e fica registrada aqui. Janela de 24 h e modelos chegam com a conexão.'}</mi-prosa>
-    </mi-stack>`;
+      <urbi-prosa papel="dica">${semZap ? 'Cliente sem WhatsApp cadastrado: a mensagem fica só registrada.' : 'Sem o WhatsApp do app, a mensagem abre no WhatsApp do seu celular e fica registrada aqui. Janela de 24 h e modelos chegam com a conexão.'}</urbi-prosa>
+    </urbi-stack>`;
   }
 }
 
@@ -827,38 +827,38 @@ export class PcConversaContexto extends ParteDaConversa {
     const c = d.contato;
     const perfil = chipsDoPerfilBusca(c.perfil_busca);
     const abordagem = this.ficha?.abordagem as Linha | null | undefined;
-    return html`<mi-stack>
-      <mi-card titulo="Próxima abordagem" icone="fa-solid fa-wand-magic-sparkles">
+    return html`<urbi-stack>
+      <urbi-card titulo="Próxima abordagem" icone="fa-solid fa-wand-magic-sparkles">
         ${abordagem
-          ? html`<mi-stack>
-              <mi-prosa>${abordagem.abordagem}</mi-prosa>
-              <mi-linha><mi-botao variante="texto" icone="fa-brands fa-whatsapp" @click=${() => void abrirWhatsapp(c.telefone, String(abordagem.abordagem))}>Usar mensagem pronta</mi-botao></mi-linha>
-            </mi-stack>`
-          : html`<mi-prosa papel="dica">${this.ficha ? 'Nenhuma abordagem pendente.' : 'Carregando…'}</mi-prosa>`}
-      </mi-card>
-      <mi-card titulo=${`Enviado para ${String(c.nome).split(' ')[0]}`} icone="fa-regular fa-paper-plane">
+          ? html`<urbi-stack>
+              <urbi-prosa>${abordagem.abordagem}</urbi-prosa>
+              <urbi-linha><urbi-botao variante="texto" icone="fa-brands fa-whatsapp" @click=${() => void abrirWhatsapp(c.telefone, String(abordagem.abordagem))}>Usar mensagem pronta</urbi-botao></urbi-linha>
+            </urbi-stack>`
+          : html`<urbi-prosa papel="dica">${this.ficha ? 'Nenhuma abordagem pendente.' : 'Carregando…'}</urbi-prosa>`}
+      </urbi-card>
+      <urbi-card titulo=${`Enviado para ${String(c.nome).split(' ')[0]}`} icone="fa-regular fa-paper-plane">
         ${this.envios.length
-          ? html`<mi-lista separador .itens=${this.envios.slice(0, 5)} .render_item=${(e: Linha) => html`<mi-linha justificar="entre">
-              <mi-prosa papel="secundario" truncar>${e.imovel_titulo ?? e.descricao ?? e.tipo}</mi-prosa>
-              <mi-badge cor=${Number(e.cliques) > 0 ? 'sucesso' : 'padrao'}>${Number(e.cliques) > 1 ? `Abriu ${e.cliques}x` : Number(e.cliques) === 1 ? 'Clicou' : 'Enviado'}</mi-badge>
-            </mi-linha>`}></mi-lista>`
-          : html`<mi-prosa papel="dica">Nada enviado ainda.</mi-prosa>`}
-      </mi-card>
-      <mi-card titulo="Também combinam" icone="fa-solid fa-house-circle-check">
+          ? html`<urbi-lista separador .itens=${this.envios.slice(0, 5)} .render_item=${(e: Linha) => html`<urbi-linha justificar="entre">
+              <urbi-prosa papel="secundario" truncar>${e.imovel_titulo ?? e.descricao ?? e.tipo}</urbi-prosa>
+              <urbi-badge cor=${Number(e.cliques) > 0 ? 'sucesso' : 'padrao'}>${Number(e.cliques) > 1 ? `Abriu ${e.cliques}x` : Number(e.cliques) === 1 ? 'Clicou' : 'Enviado'}</urbi-badge>
+            </urbi-linha>`}></urbi-lista>`
+          : html`<urbi-prosa papel="dica">Nada enviado ainda.</urbi-prosa>`}
+      </urbi-card>
+      <urbi-card titulo="Também combinam" icone="fa-solid fa-house-circle-check">
         ${this.combinam.length
-          ? html`<mi-lista separador .itens=${this.combinam} .render_item=${(im: Linha) => html`<mi-linha justificar="entre">
-              <mi-stack expandir>
-                <mi-prosa truncar><strong>${im.titulo ?? im.codigo}</strong></mi-prosa>
-                <mi-prosa papel="secundario">${[im.bairro, im.preco_c ? reais(im.preco_c) : null].filter(Boolean).join(' · ')}</mi-prosa>
-              </mi-stack>
-              <mi-botao variante="secundario" ?desabilitado=${this.ocupado} @click=${() => void this.enviarImovel(im)}>Enviar</mi-botao>
-            </mi-linha>`}></mi-lista>`
-          : html`<mi-prosa papel="dica">${perfil.length ? 'Nenhum imóvel da carteira combina com o perfil.' : 'Anote o perfil de busca na ficha para ver os imóveis que combinam.'}</mi-prosa>`}
-      </mi-card>
-      ${perfil.length ? html`<mi-linha quebrar gap="6px">${perfil.map((p) => html`<mi-badge>${p}</mi-badge>`)}</mi-linha>` : nothing}
-      <mi-botao variante="secundario" bloco icone="fa-solid fa-chevron-right" href=${urbiVerso.href(`/clientes/${c.id}`)}>Abrir ficha completa</mi-botao>
-      ${c.proximo_passo && this.ficha ? html`<mi-prosa papel="dica">Próximo passo: ${c.proximo_passo}${this.ficha.contato?.proximo_passo_em ? ` · ${dataCurta(this.ficha.contato.proximo_passo_em)}` : ''}</mi-prosa>` : nothing}
-    </mi-stack>`;
+          ? html`<urbi-lista separador .itens=${this.combinam} .render_item=${(im: Linha) => html`<urbi-linha justificar="entre">
+              <urbi-stack expandir>
+                <urbi-prosa truncar><strong>${im.titulo ?? im.codigo}</strong></urbi-prosa>
+                <urbi-prosa papel="secundario">${[im.bairro, im.preco_c ? reais(im.preco_c) : null].filter(Boolean).join(' · ')}</urbi-prosa>
+              </urbi-stack>
+              <urbi-botao variante="secundario" ?desabilitado=${this.ocupado} @click=${() => void this.enviarImovel(im)}>Enviar</urbi-botao>
+            </urbi-linha>`}></urbi-lista>`
+          : html`<urbi-prosa papel="dica">${perfil.length ? 'Nenhum imóvel da carteira combina com o perfil.' : 'Anote o perfil de busca na ficha para ver os imóveis que combinam.'}</urbi-prosa>`}
+      </urbi-card>
+      ${perfil.length ? html`<urbi-linha quebrar gap="6px">${perfil.map((p) => html`<urbi-badge>${p}</urbi-badge>`)}</urbi-linha>` : nothing}
+      <urbi-botao variante="secundario" bloco icone="fa-solid fa-chevron-right" href=${urbiVerso.href(`/clientes/${c.id}`)}>Abrir ficha completa</urbi-botao>
+      ${c.proximo_passo && this.ficha ? html`<urbi-prosa papel="dica">Próximo passo: ${c.proximo_passo}${this.ficha.contato?.proximo_passo_em ? ` · ${dataCurta(this.ficha.contato.proximo_passo_em)}` : ''}</urbi-prosa>` : nothing}
+    </urbi-stack>`;
   }
 }
 
@@ -883,14 +883,14 @@ export function renderConversas(atualizar: () => void) {
   }
   // O centro como a referência: a faixa e o cabeçalho com altura natural, as mensagens enchendo o que
   // sobra e rolando por dentro, as ações rápidas, a sugestão e o compositor fixos embaixo. É a política
-  // de slot do `mi-hospedeiro` (ui-componentes-layout.md): dentro do hospedeiro `expandir` da coluna,
+  // de slot do `urbi-hospedeiro` (ui-componentes-layout.md): dentro do hospedeiro `expandir` da coluna,
   // só o filho `expandir` preenche; o hospedeiro aninhado das mensagens zera o próprio respiro e rola.
   // Três hospedeiros irmãos no slot não servem: cada um enche a coluna por igual (conferido no shell 0.56.37).
   // `keyed` pelo id: trocar de conversa recria as partes; o topo carrega a conversa nova na loja no
   // `connectedCallback`, o compositor pede a sugestão, e mensagens e contexto leem a loja (sem o `keyed`
   // o Lit reaproveitaria os elementos e a conversa nova ficaria em "carregando").
   const centro = keyed(item, html`<pc-conversa-topo .conversaId=${item}></pc-conversa-topo>
-    <mi-hospedeiro expandir><pc-conversa-mensagens .conversaId=${item}></pc-conversa-mensagens></mi-hospedeiro>
+    <urbi-hospedeiro expandir><pc-conversa-mensagens .conversaId=${item}></pc-conversa-mensagens></urbi-hospedeiro>
     <pc-conversa-compositor .conversaId=${item}></pc-conversa-compositor>`);
   return moldura(
     {

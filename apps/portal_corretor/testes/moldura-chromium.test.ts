@@ -78,8 +78,8 @@ test('moldura no Chromium (D-114): árvore de primitivos, três colunas fixas, A
 
     const arvore = await pagina.evaluate(() => {
       const q = (s: string) => document.querySelector(s);
-      const colunas = q('#raiz > mi-3-colunas');
-      const hosp = (slot: string) => q(`mi-3-colunas > mi-hospedeiro[slot="${slot}"][expandir]`)?.textContent?.trim();
+      const colunas = q('#raiz > urbi-3-colunas');
+      const hosp = (slot: string) => q(`urbi-3-colunas > urbi-hospedeiro[slot="${slot}"][expandir]`)?.textContent?.trim();
       return {
         semTrilho: !q('urbi-inbox') && !q('urbi-trilho-atalhos'),
         colunas: ['largura-esquerda', 'largura-direita', 'painel-ativo'].map((a) => colunas?.getAttribute(a)),
@@ -98,33 +98,33 @@ test('moldura no Chromium (D-114): árvore de primitivos, três colunas fixas, A
     const depois = await pagina.evaluate(async () => {
       (window as any).abrirAssistente();
       await new Promise((r) => setTimeout(r, 0));
-      const direita = document.querySelector('mi-3-colunas > mi-hospedeiro[slot="direita"]')!;
+      const direita = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]')!;
       const r = {
         // O chat é filho DIRETO da coluna (sem hospedeiro entre eles), com `expandir`; o topo é o hospedeiro irmão.
-        chat: !!document.querySelector('mi-3-colunas > urbi-chat[slot="direita"][expandir]'),
-        chatEmHospedeiro: !!document.querySelector('mi-hospedeiro urbi-chat'),
+        chat: !!document.querySelector('urbi-3-colunas > urbi-chat[slot="direita"][expandir]'),
+        chatEmHospedeiro: !!document.querySelector('urbi-hospedeiro urbi-chat'),
         contexto: direita.textContent!.includes('CONTEXTO'),
-        centro: document.querySelector('mi-hospedeiro[slot="centro"]')!.textContent!.trim(),
-        largura: document.querySelector('mi-3-colunas')!.getAttribute('largura-direita'),
+        centro: document.querySelector('urbi-hospedeiro[slot="centro"]')!.textContent!.trim(),
+        largura: document.querySelector('urbi-3-colunas')!.getAttribute('largura-direita'),
       };
       // Fechar pelo botão do painel devolve o contexto.
-      (direita.querySelector('mi-botao[icone="fa-solid fa-xmark"]') as HTMLElement).click();
-      r.contexto = document.querySelector('mi-hospedeiro[slot="direita"]')!.textContent!.includes('CONTEXTO');
+      (direita.querySelector('urbi-botao[icone="fa-solid fa-xmark"]') as HTMLElement).click();
+      r.contexto = document.querySelector('urbi-hospedeiro[slot="direita"]')!.textContent!.includes('CONTEXTO');
       return r;
     });
-    assert.equal(depois.chat, true, 'chat filho direto do slot direita do mi-3-colunas');
+    assert.equal(depois.chat, true, 'chat filho direto do slot direita do urbi-3-colunas');
     assert.equal(depois.chatEmHospedeiro, false, 'nenhum hospedeiro em volta do chat');
     assert.equal(depois.centro, 'CENTRO', 'o centro fica');
     assert.equal(depois.largura, '380px');
     assert.equal(depois.contexto, true, 'fechar devolve o contexto');
 
-    // Sem lista (`mi-2x1`) e tela fora da moldura (`comAssistente`): topo na zona `direita-topo`, chat solto em `direita`.
+    // Sem lista (`urbi-2x1`) e tela fora da moldura (`comAssistente`): topo na zona `direita-topo`, chat solto em `direita`.
     const doisLayouts = await pagina.evaluate(async () => {
       const w = window as any;
       const medir = () => ({
-        chat: !!document.querySelector('mi-2x1 > urbi-chat[slot="direita"][expandir]'),
-        topo: !!document.querySelector('mi-2x1 > mi-hospedeiro[slot="direita-topo"] mi-botao[icone="fa-solid fa-xmark"]'),
-        emHospedeiro: !!document.querySelector('mi-hospedeiro urbi-chat'),
+        chat: !!document.querySelector('urbi-2x1 > urbi-chat[slot="direita"][expandir]'),
+        topo: !!document.querySelector('urbi-2x1 > urbi-hospedeiro[slot="direita-topo"] urbi-botao[icone="fa-solid fa-xmark"]'),
+        emHospedeiro: !!document.querySelector('urbi-hospedeiro urbi-chat'),
       });
       w.fecharAssistente();
       w.desenharSemLista();
@@ -143,11 +143,11 @@ test('moldura no Chromium (D-114): árvore de primitivos, três colunas fixas, A
 
     // Os 7 estados no DOM: cada um com o primitivo certo.
     const estados = Object.fromEntries(await pagina.evaluate(() => (window as any).estados()));
-    assert.ok(estados.carregando.includes('mi-loading'));
-    assert.ok(estados.vazio.includes('mi-estado-vazio') && estados.vazio.includes('mi-botao'));
-    assert.ok(estados.erro.includes('mi-banner') && estados.erro.includes('mi-botao'));
-    assert.ok(estados.sem_permissao.includes('mi-estado-vazio'));
-    for (const faixa of ['desconectada', 'sem_credito', 'ia_indisponivel']) assert.ok(estados[faixa].includes('mi-banner'), faixa);
+    assert.ok(estados.carregando.includes('urbi-loading'));
+    assert.ok(estados.vazio.includes('urbi-estado-vazio') && estados.vazio.includes('urbi-botao'));
+    assert.ok(estados.erro.includes('urbi-banner') && estados.erro.includes('urbi-botao'));
+    assert.ok(estados.sem_permissao.includes('urbi-estado-vazio'));
+    for (const faixa of ['desconectada', 'sem_credito', 'ia_indisponivel']) assert.ok(estados[faixa].includes('urbi-banner'), faixa);
   } finally {
     await navegador.close();
   }

@@ -186,70 +186,70 @@ export class PcTelaMarca extends LitElement {
 
   render() {
     if (this.falha) {
-      return html`<mi-banner variante="erro">${this.falha}<mi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao></mi-banner>`;
+      return html`<urbi-banner variante="erro">${this.falha}<urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao></urbi-banner>`;
     }
-    if (!this.marca || !this.rascunho) return html`<mi-loading></mi-loading>`;
+    if (!this.marca || !this.rascunho) return html`<urbi-loading></urbi-loading>`;
     const m = this.marca;
     const r = this.rascunho;
     const aviso = this.desatualizada
-      ? html`<mi-banner variante="alerta">A marca foi salva, mas a sua página, as seleções ou o portal do cliente ainda mostram a marca anterior.<mi-botao slot="acao" variante="secundario" icone="fa-solid fa-rotate" ?carregando=${this.refazendo} @click=${() => this.refazer()}>Atualizar o que está no ar</mi-botao></mi-banner>`
+      ? html`<urbi-banner variante="alerta">A marca foi salva, mas a sua página, as seleções ou o portal do cliente ainda mostram a marca anterior.<urbi-botao slot="acao" variante="secundario" icone="fa-solid fa-rotate" ?carregando=${this.refazendo} @click=${() => this.refazer()}>Atualizar o que está no ar</urbi-botao></urbi-banner>`
       : '';
-    return html`${aviso}<mi-card titulo="Sua marca" icone="fa-solid fa-palette">
-      <mi-stack>
-        <mi-prosa papel="secundario">Usada nas artes do Estúdio, na sua página, nas seleções e no portal do cliente.</mi-prosa>
-        <mi-grid min="220px">
-          <mi-stack>
-            <mi-linha alinhar="centro">
-              <mi-avatar nome="Logo" foto=${m.logo_url ?? ''} icone=${m.logo_url ? '' : 'fa-solid fa-image'} tamanho="56"></mi-avatar>
-              <mi-prosa papel="dica">${m.logo_url ? 'Logo atual' : 'Sem logo'}</mi-prosa>
-            </mi-linha>
+    return html`${aviso}<urbi-card titulo="Sua marca" icone="fa-solid fa-palette">
+      <urbi-stack>
+        <urbi-prosa papel="secundario">Usada nas artes do Estúdio, na sua página, nas seleções e no portal do cliente.</urbi-prosa>
+        <urbi-grid min="220px">
+          <urbi-stack>
+            <urbi-linha alinhar="centro">
+              <urbi-avatar nome="Logo" foto=${m.logo_url ?? ''} icone=${m.logo_url ? '' : 'fa-solid fa-image'} tamanho="56"></urbi-avatar>
+              <urbi-prosa papel="dica">${m.logo_url ? 'Logo atual' : 'Sem logo'}</urbi-prosa>
+            </urbi-linha>
             <urbi-seletor-arquivo label="Logo" texto=${m.logo_url ? 'Trocar o logo' : 'Enviar o logo'} icone="fa-solid fa-image" accept="image/png,image/jpeg,image/webp"
               @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarArquivo('logo', e)}></urbi-seletor-arquivo>
-            <mi-prosa papel="dica">PNG com fundo transparente fica melhor.</mi-prosa>
-          </mi-stack>
-          <mi-stack>
-            <mi-linha alinhar="centro">
-              <mi-avatar nome="Sua foto" foto=${m.foto_url ?? ''} icone=${m.foto_url ? '' : 'fa-solid fa-user'} tamanho="56"></mi-avatar>
-              <mi-prosa papel="dica">${m.foto_url ? 'Sua foto atual' : 'Sem foto'}</mi-prosa>
-            </mi-linha>
+            <urbi-prosa papel="dica">PNG com fundo transparente fica melhor.</urbi-prosa>
+          </urbi-stack>
+          <urbi-stack>
+            <urbi-linha alinhar="centro">
+              <urbi-avatar nome="Sua foto" foto=${m.foto_url ?? ''} icone=${m.foto_url ? '' : 'fa-solid fa-user'} tamanho="56"></urbi-avatar>
+              <urbi-prosa papel="dica">${m.foto_url ? 'Sua foto atual' : 'Sem foto'}</urbi-prosa>
+            </urbi-linha>
             <urbi-seletor-arquivo label="Sua foto (opcional)" texto=${m.foto_url ? 'Trocar a foto' : 'Enviar a foto'} icone="fa-solid fa-user" accept="image/png,image/jpeg,image/webp"
               @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarArquivo('foto', e)}></urbi-seletor-arquivo>
-            <mi-prosa papel="dica">Aparece na sua página e no portal do cliente.</mi-prosa>
-          </mi-stack>
-        </mi-grid>
-        <mi-grid min="160px">
-          <mi-input label="Cor principal" tipo="color" valor=${r.cor_primaria} @urbi:input-change=${(e: CustomEvent) => this.mudar('cor_primaria', String(e.detail.valor))}></mi-input>
-          <mi-input label="Cor de apoio" tipo="color" valor=${r.cor_secundaria} @urbi:input-change=${(e: CustomEvent) => this.mudar('cor_secundaria', String(e.detail.valor))}></mi-input>
-          <mi-select label="Estilo das artes" valor=${r.estilo} .opcoes=${ESTILOS} @urbi:select-change=${(e: CustomEvent) => this.mudar('estilo', String(e.detail.valor))}></mi-select>
-        </mi-grid>
-        <mi-prosa papel="dica">Cor principal ${r.cor_primaria.toUpperCase()} · cor de apoio ${r.cor_secundaria.toUpperCase()}</mi-prosa>
-        <mi-input label="Assinatura curta (opcional)" valor=${r.assinatura} placeholder="Ex.: Seu corretor no Lago Sul"
-          @urbi:input-change=${(e: CustomEvent) => this.mudar('assinatura', String(e.detail.valor ?? ''))}></mi-input>
-        <mi-prosa papel="secao">Tom de voz (artes do Estúdio)</mi-prosa>
-        <mi-grid min="180px">
+            <urbi-prosa papel="dica">Aparece na sua página e no portal do cliente.</urbi-prosa>
+          </urbi-stack>
+        </urbi-grid>
+        <urbi-grid min="160px">
+          <urbi-input label="Cor principal" tipo="color" valor=${r.cor_primaria} @urbi:input-change=${(e: CustomEvent) => this.mudar('cor_primaria', String(e.detail.valor))}></urbi-input>
+          <urbi-input label="Cor de apoio" tipo="color" valor=${r.cor_secundaria} @urbi:input-change=${(e: CustomEvent) => this.mudar('cor_secundaria', String(e.detail.valor))}></urbi-input>
+          <urbi-select label="Estilo das artes" valor=${r.estilo} .opcoes=${ESTILOS} @urbi:select-change=${(e: CustomEvent) => this.mudar('estilo', String(e.detail.valor))}></urbi-select>
+        </urbi-grid>
+        <urbi-prosa papel="dica">Cor principal ${r.cor_primaria.toUpperCase()} · cor de apoio ${r.cor_secundaria.toUpperCase()}</urbi-prosa>
+        <urbi-input label="Assinatura curta (opcional)" valor=${r.assinatura} placeholder="Ex.: Seu corretor no Lago Sul"
+          @urbi:input-change=${(e: CustomEvent) => this.mudar('assinatura', String(e.detail.valor ?? ''))}></urbi-input>
+        <urbi-prosa papel="secao">Tom de voz (artes do Estúdio)</urbi-prosa>
+        <urbi-grid min="180px">
           ${escolhaUnica(OPCOES_TOM_VOZ, r.tom_voz, (id) => this.mudar('tom_voz', id), { selo: 'escolhido', nome: 'Tom de voz (artes do Estúdio)' })}
-        </mi-grid>
-        <mi-prosa papel="dica">Esta marca vale em todo lugar. A cor principal e a sua foto aparecem para o cliente; salvar já atualiza o que está no ar e, se não conseguir, avisa aqui. Logo e foto são salvos ao escolher o arquivo.</mi-prosa>
-        <mi-linha justificar="fim">
-          <mi-botao icone="fa-solid fa-check" ?carregando=${this.salvando} @click=${() => void this.salvar()}>Salvar marca</mi-botao>
-        </mi-linha>
-      </mi-stack>
-    </mi-card>
-    <mi-card titulo="Referências" icone="fa-solid fa-images">
+        </urbi-grid>
+        <urbi-prosa papel="dica">Esta marca vale em todo lugar. A cor principal e a sua foto aparecem para o cliente; salvar já atualiza o que está no ar e, se não conseguir, avisa aqui. Logo e foto são salvos ao escolher o arquivo.</urbi-prosa>
+        <urbi-linha justificar="fim">
+          <urbi-botao icone="fa-solid fa-check" ?carregando=${this.salvando} @click=${() => void this.salvar()}>Salvar marca</urbi-botao>
+        </urbi-linha>
+      </urbi-stack>
+    </urbi-card>
+    <urbi-card titulo="Referências" icone="fa-solid fa-images">
       ${m.referencias.length
-        ? html`<mi-linha quebrar>
+        ? html`<urbi-linha quebrar>
             ${m.referencias.map(
-              (ref, i) => html`<mi-linha>
-                <mi-avatar nome=${`Referência ${i + 1}`} foto=${ref.url} tamanho="56"></mi-avatar>
-                <mi-botao variante="fantasma" icone="fa-solid fa-trash" ariaLabel=${`Tirar a referência ${i + 1}`} title="Tirar" @click=${() => this.tirarReferencia(ref.id)}></mi-botao>
-              </mi-linha>`,
+              (ref, i) => html`<urbi-linha>
+                <urbi-avatar nome=${`Referência ${i + 1}`} foto=${ref.url} tamanho="56"></urbi-avatar>
+                <urbi-botao variante="fantasma" icone="fa-solid fa-trash" ariaLabel=${`Tirar a referência ${i + 1}`} title="Tirar" @click=${() => this.tirarReferencia(ref.id)}></urbi-botao>
+              </urbi-linha>`,
             )}
-          </mi-linha>`
+          </urbi-linha>`
         : ''}
       ${m.referencias.length < MAX_REFERENCIAS
         ? keyed(this.seletorRefs, html`<urbi-seletor-arquivo label="Referências" accept="image/png,image/jpeg,image/webp" multiplo dica=${`Posts ou artes que você admira (até ${MAX_REFERENCIAS})`} @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarReferencias(e)}></urbi-seletor-arquivo>`)
         : ''}
-      <mi-prosa papel="dica">Só você vê. No Estúdio, "Fazer em outra ferramenta" pergunta quais referências entram na instrução, como inspiração de estilo.</mi-prosa>
-    </mi-card>`;
+      <urbi-prosa papel="dica">Só você vê. No Estúdio, "Fazer em outra ferramenta" pergunta quais referências entram na instrução, como inspiração de estilo.</urbi-prosa>
+    </urbi-card>`;
   }
 }

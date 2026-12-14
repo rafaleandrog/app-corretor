@@ -153,54 +153,54 @@ export class PcTelaFichaEmpreendimento extends LitElement {
 
   render() {
     const banner = this.falha
-      ? html`<mi-banner variante="erro">
+      ? html`<urbi-banner variante="erro">
           ${this.falha}
-          <mi-botao slot="acao" pequeno variante="secundario" @click=${() => this.calado(() => this.carregar())}>Tentar de novo</mi-botao>
-        </mi-banner>`
+          <urbi-botao slot="acao" pequeno variante="secundario" @click=${() => this.calado(() => this.carregar())}>Tentar de novo</urbi-botao>
+        </urbi-banner>`
       : '';
     if (this.falha && !this.ficha) return banner;
-    if (!this.ficha) return html`<mi-loading></mi-loading>`;
+    if (!this.ficha) return html`<urbi-loading></urbi-loading>`;
     const { empreendimento: e, materiais, imoveis } = this.ficha;
-    return html`<mi-stack>
+    return html`<urbi-stack>
       ${banner}
-      <mi-linha justificar="fim">
-        <mi-botao variante="perigo" pequeno icone="fa-solid fa-trash" @click=${() => this.remover()}>Remover</mi-botao>
-      </mi-linha>
-      <mi-card titulo=${e.nome} icone="fa-solid fa-city">
-        <span slot="acoes"><mi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ariaLabel="Editar" @click=${() => this.editar()}></mi-botao></span>
-        <mi-linha quebrar>
-          <mi-badge cor="info">${FASE[e.fase] ?? e.fase}</mi-badge>
-          <mi-badge>${TIPO_EMPREENDIMENTO[e.tipo] ?? e.tipo}</mi-badge>
-        </mi-linha>
-        <mi-prosa>${e.construtora ?? 'Construtora não informada'} · ${faixa(e)}</mi-prosa>
-        <mi-prosa papel="secundario">${[e.endereco, e.regiao, e.cidade].filter(Boolean).join(', ') || 'Local não informado'}</mi-prosa>
-        ${e.tipologias ? html`<mi-prosa pre>${e.tipologias}</mi-prosa>` : ''}
-        ${e.descricao ? html`<mi-prosa papel="dica" pre>${e.descricao}</mi-prosa>` : ''}
-      </mi-card>
-      <mi-card titulo="Materiais" icone="fa-solid fa-folder-open">
+      <urbi-linha justificar="fim">
+        <urbi-botao variante="perigo" pequeno icone="fa-solid fa-trash" @click=${() => this.remover()}>Remover</urbi-botao>
+      </urbi-linha>
+      <urbi-card titulo=${e.nome} icone="fa-solid fa-city">
+        <span slot="acoes"><urbi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ariaLabel="Editar" @click=${() => this.editar()}></urbi-botao></span>
+        <urbi-linha quebrar>
+          <urbi-badge cor="info">${FASE[e.fase] ?? e.fase}</urbi-badge>
+          <urbi-badge>${TIPO_EMPREENDIMENTO[e.tipo] ?? e.tipo}</urbi-badge>
+        </urbi-linha>
+        <urbi-prosa>${e.construtora ?? 'Construtora não informada'} · ${faixa(e)}</urbi-prosa>
+        <urbi-prosa papel="secundario">${[e.endereco, e.regiao, e.cidade].filter(Boolean).join(', ') || 'Local não informado'}</urbi-prosa>
+        ${e.tipologias ? html`<urbi-prosa pre>${e.tipologias}</urbi-prosa>` : ''}
+        ${e.descricao ? html`<urbi-prosa papel="dica" pre>${e.descricao}</urbi-prosa>` : ''}
+      </urbi-card>
+      <urbi-card titulo="Materiais" icone="fa-solid fa-folder-open">
         <urbi-seletor-arquivo label="Material do empreendimento" accept="application/pdf,image/jpeg,image/png,image/webp" ?desabilitado=${this.enviando} texto="Enviar material"
           @urbi:seletor-arquivo-change=${(ev: CustomEvent) => this.enviarMaterial(ev)}></urbi-seletor-arquivo>
         ${materiais.length
-          ? html`<mi-lista separador .itens=${materiais} .render_item=${(m: Linha) => html`<mi-linha justificar="entre" quebrar>
-                <mi-prosa>${m.titulo} · ${TIPO_MATERIAL[m.tipo] ?? m.tipo}${m.publico ? '' : ' · só para você'}</mi-prosa>
-                <mi-linha>
+          ? html`<urbi-lista separador .itens=${materiais} .render_item=${(m: Linha) => html`<urbi-linha justificar="entre" quebrar>
+                <urbi-prosa>${m.titulo} · ${TIPO_MATERIAL[m.tipo] ?? m.tipo}${m.publico ? '' : ' · só para você'}</urbi-prosa>
+                <urbi-linha>
                   <urbi-visualizador-arquivo pequeno url=${m.url ?? ''} nome=${m.titulo} rotulo="Ver"></urbi-visualizador-arquivo>
-                  <mi-botao variante="fantasma" pequeno icone="fa-solid fa-trash" ariaLabel="Apagar" @click=${() => this.removerMaterial(m)}></mi-botao>
-                </mi-linha>
-              </mi-linha>`}></mi-lista>`
-          : html`<mi-prosa papel="dica">Envie a planta, a tabela de preços e o memorial descritivo.</mi-prosa>`}
-      </mi-card>
-      <mi-card titulo="Unidades na sua carteira" icone="fa-solid fa-house">
+                  <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-trash" ariaLabel="Apagar" @click=${() => this.removerMaterial(m)}></urbi-botao>
+                </urbi-linha>
+              </urbi-linha>`}></urbi-lista>`
+          : html`<urbi-prosa papel="dica">Envie a planta, a tabela de preços e o memorial descritivo.</urbi-prosa>`}
+      </urbi-card>
+      <urbi-card titulo="Unidades na sua carteira" icone="fa-solid fa-house">
         ${imoveis.length
-          ? html`<mi-lista separador .itens=${imoveis} .render_item=${(i: Linha) => html`<mi-linha justificar="entre" quebrar>
-                <mi-prosa>${i.codigo} · ${i.titulo ?? ''} · ${i.preco_c ? reais(i.preco_c) : 'sob consulta'}</mi-prosa>
-                <mi-linha>
-                  <mi-badge cor=${SITUACAO_IMOVEL[i.situacao]?.cor ?? 'padrao'}>${SITUACAO_IMOVEL[i.situacao]?.rotulo ?? i.situacao}</mi-badge>
-                  <mi-botao variante="texto" pequeno href=${urbiVerso.href(`/imoveis/${i.id}`)}>Abrir</mi-botao>
-                </mi-linha>
-              </mi-linha>`}></mi-lista>`
-          : html`<mi-prosa papel="dica">Para ligar uma unidade, abra o imóvel e escolha este empreendimento nos dados.</mi-prosa>`}
-      </mi-card>
-    </mi-stack>`;
+          ? html`<urbi-lista separador .itens=${imoveis} .render_item=${(i: Linha) => html`<urbi-linha justificar="entre" quebrar>
+                <urbi-prosa>${i.codigo} · ${i.titulo ?? ''} · ${i.preco_c ? reais(i.preco_c) : 'sob consulta'}</urbi-prosa>
+                <urbi-linha>
+                  <urbi-badge cor=${SITUACAO_IMOVEL[i.situacao]?.cor ?? 'padrao'}>${SITUACAO_IMOVEL[i.situacao]?.rotulo ?? i.situacao}</urbi-badge>
+                  <urbi-botao variante="texto" pequeno href=${urbiVerso.href(`/imoveis/${i.id}`)}>Abrir</urbi-botao>
+                </urbi-linha>
+              </urbi-linha>`}></urbi-lista>`
+          : html`<urbi-prosa papel="dica">Para ligar uma unidade, abra o imóvel e escolha este empreendimento nos dados.</urbi-prosa>`}
+      </urbi-card>
+    </urbi-stack>`;
   }
 }

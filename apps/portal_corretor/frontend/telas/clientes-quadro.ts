@@ -93,17 +93,17 @@ export class PcClientesFunilFiltros extends LitElement {
     const temperatura = f.get('temperatura') ?? '';
     const n = (o: Record<string, number> | undefined, k: string) => (o && k in o ? ` (${o[k]})` : '');
     const resumo = resumoDaConta();
-    return html`<mi-stack>
-      <mi-prosa papel="secundario">Funis</mi-prosa>
-      <mi-chips-atalho .opcoes=${Object.entries(NOME_FUNIL).map(([id, rotulo]) => ({ id, rotulo: `${rotulo}${n(resumo?.funis, id)}` }))} ativo=${pipeline}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ pipeline: e.detail.id === 'compra' ? '' : e.detail.id })}></mi-chips-atalho>
-      <mi-prosa papel="secundario">Filtros prontos</mi-prosa>
-      <mi-chips-atalho
+    return html`<urbi-stack>
+      <urbi-prosa papel="secundario">Funis</urbi-prosa>
+      <urbi-chips-atalho .opcoes=${Object.entries(NOME_FUNIL).map(([id, rotulo]) => ({ id, rotulo: `${rotulo}${n(resumo?.funis, id)}` }))} ativo=${pipeline}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ pipeline: e.detail.id === 'compra' ? '' : e.detail.id })}></urbi-chips-atalho>
+      <urbi-prosa papel="secundario">Filtros prontos</urbi-prosa>
+      <urbi-chips-atalho
         .opcoes=${[{ id: 'todas', rotulo: 'Todas' }, ...FILTROS_PRONTOS.map((id) => ({ id, rotulo: ROTULO_PRONTO[id] }))]}
         ativo=${ehPronto(pronto) ? pronto : 'todas'}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ pronto: e.detail.id === 'todas' ? '' : e.detail.id })}></mi-chips-atalho>
-      <mi-prosa papel="secundario">Por temperatura</mi-prosa>
-      <mi-chips-atalho
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ pronto: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
+      <urbi-prosa papel="secundario">Por temperatura</urbi-prosa>
+      <urbi-chips-atalho
         .opcoes=${[
           { id: 'todas', rotulo: 'Todas' },
           { id: 'quente', rotulo: `Quentes${n(resumo?.temperaturas, 'quente')}` },
@@ -111,9 +111,9 @@ export class PcClientesFunilFiltros extends LitElement {
           { id: 'frio', rotulo: `Frios${n(resumo?.temperaturas, 'frio')}` },
         ]}
         ativo=${pronto === 'quentes' ? 'quente' : temperatura || 'todas'}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ temperatura: e.detail.id === 'todas' ? '' : e.detail.id })}></mi-chips-atalho>
-      <mi-prosa papel="dica">${DEFINICAO_TEMPERATURA}</mi-prosa>
-    </mi-stack>`;
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ temperatura: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
+      <urbi-prosa papel="dica">${DEFINICAO_TEMPERATURA}</urbi-prosa>
+    </urbi-stack>`;
   }
 }
 
@@ -121,8 +121,8 @@ export class PcClientesFunilFiltros extends LitElement {
 // etapas em quatro números; abaixo, o quadro por etapa, que enche a altura do centro (arrastar muda a
 // etapa; Perdido pede o motivo). Clicar num cartão escolhe o cliente (`?item=`), que abre à direita. Os
 // filtros vêm do endereço. O elemento desenha no light DOM e se declara `papel-fill` (ui.md § Papéis de
-// UI). Vai direto no slot `centro` do `mi-3-colunas` (`centroSolto`): medido assim na 0.1.51, a coluna
-// do `mi-3-colunas` o deixa encher a altura; o respiro é o `mi-hospedeiro` de dentro. Dentro do hospedeiro da moldura ele ficava
+// UI). Vai direto no slot `centro` do `urbi-3-colunas` (`centroSolto`): medido assim na 0.1.51, a coluna
+// do `urbi-3-colunas` o deixa encher a altura; o respiro é o `urbi-hospedeiro` de dentro. Dentro do hospedeiro da moldura ele ficava
 // `display: block` e o quadro parava na altura do conteúdo (#180: fim em y 817 de 984 em 1440 × 1000).
 @customElement('pc-clientes-quadro')
 export class PcClientesQuadro extends LitElement {
@@ -136,7 +136,7 @@ export class PcClientesQuadro extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    // Papel de widget que preenche (declarado pelo próprio componente, como a `mi-tabela`).
+    // Papel de widget que preenche (declarado pelo próprio componente, como a `urbi-tabela`).
     this.toggleAttribute('papel-fill', true);
     void this.carregar();
   }
@@ -213,16 +213,16 @@ export class PcClientesQuadro extends LitElement {
   /** Cartão do quadro: nome, temperatura, o último sinal ("Abriu a seleção 2x") e o aviso de abordagem atrasada. */
   private cartao(n: Linha) {
     const sinal = n.ultimo_sinal as { texto: string } | null | undefined;
-    return html`<mi-stack>
-      <mi-prosa>${n.contato_nome}</mi-prosa>
-      <mi-prosa papel="secundario">${n.titulo}${n.valor_estimado_c ? ` · ${reais(n.valor_estimado_c)}` : ''}</mi-prosa>
-      ${sinal?.texto ? html`<mi-prosa papel="dica" truncar>${sinal.texto}</mi-prosa>` : nothing}
-      <mi-prosa papel="dica">${rotuloComissaoPrevista(n.comissao_prevista_c)}</mi-prosa>
-      <mi-linha quebrar>
+    return html`<urbi-stack>
+      <urbi-prosa>${n.contato_nome}</urbi-prosa>
+      <urbi-prosa papel="secundario">${n.titulo}${n.valor_estimado_c ? ` · ${reais(n.valor_estimado_c)}` : ''}</urbi-prosa>
+      ${sinal?.texto ? html`<urbi-prosa papel="dica" truncar>${sinal.texto}</urbi-prosa>` : nothing}
+      <urbi-prosa papel="dica">${rotuloComissaoPrevista(n.comissao_prevista_c)}</urbi-prosa>
+      <urbi-linha quebrar>
         ${chip('temperatura', n.temperatura, n.temperatura_motivo)}
-        ${n.abordagem_vencida ? html`<mi-badge cor="alerta">Abordagem atrasada</mi-badge>` : nothing}
-      </mi-linha>
-    </mi-stack>`;
+        ${n.abordagem_vencida ? html`<urbi-badge cor="alerta">Abordagem atrasada</urbi-badge>` : nothing}
+      </urbi-linha>
+    </urbi-stack>`;
   }
 
   /**
@@ -244,26 +244,26 @@ export class PcClientesQuadro extends LitElement {
     const nome = new Map(this.quadro!.etapas.map((e) => [e.id, e.nome]));
     const com = (this.quadro!.passagem ?? []).filter((p) => p.taxa !== null);
     if (!com.length) return nothing;
-    // 140px é o piso do mi-kpi no contrato; no centro cabem quatro lado a lado. `sem-expandir`: a grade
+    // 140px é o piso do urbi-kpi no contrato; no centro cabem quatro lado a lado. `sem-expandir`: a grade
     // fica na altura natural e o quadro leva o resto do centro.
-    return html`<mi-grid min="140px" sem-expandir>
-      ${com.map((p) => html`<mi-kpi rotulo=${`${nome.get(p.de_etapa_id)} → ${nome.get(p.para_etapa_id)}`} formato="texto" .valor=${`${Math.round(p.taxa * 100)}%`} title=${`${p.passaram} de ${p.chegaram} negócios`}></mi-kpi>`)}
-    </mi-grid>`;
+    return html`<urbi-grid min="140px" sem-expandir>
+      ${com.map((p) => html`<urbi-kpi rotulo=${`${nome.get(p.de_etapa_id)} → ${nome.get(p.para_etapa_id)}`} formato="texto" .valor=${`${Math.round(p.taxa * 100)}%`} title=${`${p.passaram} de ${p.chegaram} negócios`}></urbi-kpi>`)}
+    </urbi-grid>`;
   }
 
   render() {
     // O hospedeiro dá o respiro da coluna (a moldura não embrulha o centro solto) e enche a altura.
-    return html`<mi-hospedeiro expandir>${this.conteudo()}</mi-hospedeiro>`;
+    return html`<urbi-hospedeiro expandir>${this.conteudo()}</urbi-hospedeiro>`;
   }
 
   private conteudo() {
     if (this.falha && !this.quadro) {
-      return html`<mi-banner variante="erro">
+      return html`<urbi-banner variante="erro">
         ${this.falha}
-        <mi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao>
-      </mi-banner>`;
+        <urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
+      </urbi-banner>`;
     }
-    if (!this.quadro) return html`<mi-loading></mi-loading>`;
+    if (!this.quadro) return html`<urbi-loading></urbi-loading>`;
     const f = filtrosDaUrl();
     const pipeline = f.get('pipeline') === 'venda_captacao' ? 'venda_captacao' : 'compra';
     const abertos = this.quadro.negocios.filter((n) => this.quadro!.etapas.find((e) => e.id === n.etapa_id)?.tipo === 'aberta').length;
@@ -279,25 +279,25 @@ export class PcClientesQuadro extends LitElement {
     const filtrado = ['temperatura', 'pronto'].some((k) => f.get(k));
     // O exemplo é só de conta sem negócio nenhum (#283), em qualquer funil e estado (ganho e perdido contam): `tem_negocio` vem do quadro.
     const semNegocios = this.quadro.tem_negocio === false;
-    return html`<mi-stack expandir>
-      ${this.falha ? html`<mi-banner variante="erro">${this.falha}</mi-banner>` : nothing}
-      <mi-linha justificar="entre" quebrar>
-        <mi-prosa papel="titulo">Funil de ${NOME_FUNIL[pipeline].toLowerCase()}</mi-prosa>
-        <mi-badge cor="info">${abertos} ${abertos === 1 ? 'aberto' : 'abertos'}</mi-badge>
-      </mi-linha>
+    return html`<urbi-stack expandir>
+      ${this.falha ? html`<urbi-banner variante="erro">${this.falha}</urbi-banner>` : nothing}
+      <urbi-linha justificar="entre" quebrar>
+        <urbi-prosa papel="titulo">Funil de ${NOME_FUNIL[pipeline].toLowerCase()}</urbi-prosa>
+        <urbi-badge cor="info">${abertos} ${abertos === 1 ? 'aberto' : 'abertos'}</urbi-badge>
+      </urbi-linha>
       ${this.taxas()}
       ${itens.length && listas.length > 3
         ? // #309 (O1): no centro de 1289 px cabem só duas ou três colunas; o sinal de rolagem diz que há mais.
           // O `urbi-kanban` não recolhe coluna (Ganho e Perdido do P03-Funil-5etapas): exceção nomeada no PR da #281.
-          html`<mi-prosa papel="dica"><urbi-icone classe="fa-solid fa-arrows-left-right"></urbi-icone> Role o quadro para o lado: são ${listas.length} colunas, com Ganho e Perdido no fim.</mi-prosa>`
+          html`<urbi-prosa papel="dica"><urbi-icone classe="fa-solid fa-arrows-left-right"></urbi-icone> Role o quadro para o lado: são ${listas.length} colunas, com Ganho e Perdido no fim.</urbi-prosa>`
         : nothing}
       ${itens.length
         ? html`<urbi-kanban expandir .listas=${listas} .itens=${itens} .render_item=${(n: Linha) => this.cartao(n)}
             .href_item=${(n: Linha) => this.hrefDo(n)}
             @urbi:kanban-mover=${(e: CustomEvent) => this.mover(e)}></urbi-kanban>`
         : filtrado
-          ? html`<mi-estado-vazio expandir icone="fa-solid fa-filter" mensagem="Nenhum negócio com estes filtros"
-              submensagem="Abra negócios pela ficha de cada cliente."></mi-estado-vazio>`
+          ? html`<urbi-estado-vazio expandir icone="fa-solid fa-filter" mensagem="Nenhum negócio com estes filtros"
+              submensagem="Abra negócios pela ficha de cada cliente."></urbi-estado-vazio>`
           : estadoTela('vazio', {
               icone: 'fa-solid fa-filter',
               mensagem: 'Nenhum negócio neste funil',
@@ -305,6 +305,6 @@ export class PcClientesQuadro extends LitElement {
               ...(semNegocios ? { exemplo: ['Coluna Visita · Marina Souza · Apto 2 quartos'] } : {}),
               acoes: [{ rotulo: 'Abrir negócio pela ficha de um cliente', icone: 'fa-solid fa-address-book', aoEscolher: () => urbiVerso.navegarSub('/clientes') }],
             })}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }

@@ -174,7 +174,7 @@ export class PcTelaCorretores extends LitElement {
         label: 'Situação',
         render: (l) => {
           const s = STATUS[(l as Convite).status];
-          return html`<mi-badge cor=${s.cor}>${s.rotulo}</mi-badge>`;
+          return html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>`;
         },
       },
       { id: 'criado_em', label: 'Enviado em', valor: (l) => data((l as Convite).criado_em) },
@@ -184,7 +184,7 @@ export class PcTelaCorretores extends LitElement {
         semRotuloMobile: true,
         render: (l) =>
           (l as Convite).status === 'emitido'
-            ? html`<mi-botao variante="texto" @click=${() => this.revogar(l as Convite)}>Revogar</mi-botao>`
+            ? html`<urbi-botao variante="texto" @click=${() => this.revogar(l as Convite)}>Revogar</urbi-botao>`
             : html``,
       },
     ];
@@ -192,41 +192,41 @@ export class PcTelaCorretores extends LitElement {
 
   render() {
     if (this.semPapelDeEquipe) {
-      return html`<mi-stack>
-        <mi-estado-vazio icone="fa-solid fa-user-lock" mensagem="Para convidar corretores, falta o papel Equipe"
-          submensagem=${SEM_PAPEL_DE_EQUIPE}></mi-estado-vazio>
-      </mi-stack>`;
+      return html`<urbi-stack>
+        <urbi-estado-vazio icone="fa-solid fa-user-lock" mensagem="Para convidar corretores, falta o papel Equipe"
+          submensagem=${SEM_PAPEL_DE_EQUIPE}></urbi-estado-vazio>
+      </urbi-stack>`;
     }
     const aceitos = this.convites.filter((c) => c.status === 'resgatado').length;
     const faltam = this.total - this.convites.length;
-    return html`<mi-stack>
-      <mi-linha justificar="entre" quebrar>
-        <mi-prosa papel="secundario">Cada corretor convidado ganha uma conta própria: ninguém vê os dados de outro.</mi-prosa>
-        <mi-botao icone="fa-solid fa-user-plus" @click=${() => this.convidar()}>Convidar corretor</mi-botao>
-      </mi-linha>
+    return html`<urbi-stack>
+      <urbi-linha justificar="entre" quebrar>
+        <urbi-prosa papel="secundario">Cada corretor convidado ganha uma conta própria: ninguém vê os dados de outro.</urbi-prosa>
+        <urbi-botao icone="fa-solid fa-user-plus" @click=${() => this.convidar()}>Convidar corretor</urbi-botao>
+      </urbi-linha>
       ${aceitos
-        ? html`<mi-banner variante="alerta">
+        ? html`<urbi-banner variante="alerta">
             Entre os convites listados, ${aceitos === 1 ? '1 foi aceito' : `${aceitos} foram aceitos`}. Confira se cada corretor já tem o papel
             "corretor" em Configurações › Usuários; sem ele o app fica fechado para o corretor.
-          </mi-banner>`
+          </urbi-banner>`
         : ''}
       ${this.falha
-        ? html`<mi-banner variante="erro">
+        ? html`<urbi-banner variante="erro">
             ${this.falha}
-            <mi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao>
-          </mi-banner>`
-        : html`<mi-tabela responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.convites} ?carregando=${this.carregando}
-            mensagem-vazio="Nenhum convite enviado ainda. Use “Convidar corretor”."></mi-tabela>
+            <urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
+          </urbi-banner>`
+        : html`<urbi-tabela responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.convites} ?carregando=${this.carregando}
+            mensagem-vazio="Nenhum convite enviado ainda. Use “Convidar corretor”."></urbi-tabela>
           ${this.falhaMais
-            ? html`<mi-banner variante="erro">
+            ? html`<urbi-banner variante="erro">
                 Não foi possível trazer mais convites: ${this.falhaMais}
-                <mi-botao slot="acao" variante="secundario" @click=${() => this.mostrarMais()}>Tentar de novo</mi-botao>
-              </mi-banner>`
+                <urbi-botao slot="acao" variante="secundario" @click=${() => this.mostrarMais()}>Tentar de novo</urbi-botao>
+              </urbi-banner>`
             : faltam > 0
-              ? html`<mi-botao variante="secundario" bloco ?carregando=${this.buscandoMais} @click=${() => this.mostrarMais()}>
+              ? html`<urbi-botao variante="secundario" bloco ?carregando=${this.buscandoMais} @click=${() => this.mostrarMais()}>
                   Mostrar mais (${faltam} restantes)
-                </mi-botao>`
+                </urbi-botao>`
               : ''}`}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }

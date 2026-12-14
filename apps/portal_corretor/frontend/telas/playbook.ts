@@ -82,19 +82,19 @@ export class PcPlaybook extends LitElement {
 
   render() {
     if (this.falha) {
-      return html`<mi-banner variante="erro">
+      return html`<urbi-banner variante="erro">
         ${this.falha}
-        <mi-botao slot="acao" pequeno variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao>
-      </mi-banner>`;
+        <urbi-botao slot="acao" pequeno variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
+      </urbi-banner>`;
     }
-    if (!this.dados) return html`<mi-loading></mi-loading>`;
-    return html`<mi-card titulo="Abordagens por etapa e temperatura" icone="fa-solid fa-route">
+    if (!this.dados) return html`<urbi-loading></urbi-loading>`;
+    return html`<urbi-card titulo="Abordagens por etapa e temperatura" icone="fa-solid fa-route">
       ${this.dados.etapas_sem_abordagem.length
-        ? html`<span slot="acoes"><mi-botao variante="texto" pequeno icone="fa-solid fa-plus" @click=${() => this.nova()}>Nova abordagem</mi-botao></span>`
+        ? html`<span slot="acoes"><urbi-botao variante="texto" pequeno icone="fa-solid fa-plus" @click=${() => this.nova()}>Nova abordagem</urbi-botao></span>`
         : ''}
-      <mi-prosa papel="secundario">Toque numa linha para editar. A abordagem vira atrasada depois do prazo, contado da entrada na etapa ou do último contato.</mi-prosa>
-      <mi-tabela responsivo="multiline" clicavel .colunas=${this.colunas()} .linhas=${this.dados.abordagens}
-        @urbi:tabela-click=${(e: CustomEvent) => this.editar(e.detail.linha as Linha)}></mi-tabela>
-    </mi-card>`;
+      <urbi-prosa papel="secundario">Toque numa linha para editar. A abordagem vira atrasada depois do prazo, contado da entrada na etapa ou do último contato.</urbi-prosa>
+      <urbi-tabela responsivo="multiline" clicavel .colunas=${this.colunas()} .linhas=${this.dados.abordagens}
+        @urbi:tabela-click=${(e: CustomEvent) => this.editar(e.detail.linha as Linha)}></urbi-tabela>
+    </urbi-card>`;
   }
 }

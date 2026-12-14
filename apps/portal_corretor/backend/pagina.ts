@@ -1,6 +1,6 @@
 import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
-import { blocosPadrao, FORMATO_ENDERECO, sugerirEndereco, TEMA_PADRAO, TEMAS_VISUAIS, temaValido, validarPagina } from '../comum/pagina';
+import { blocosPadrao, FORMATO_ENDERECO, sugerirEndereco, TEMA_INICIAL, TEMAS_VISUAIS, temaValido, validarPagina } from '../comum/pagina';
 import { assincrono, erro, guardarCorretor, primeiro } from './acesso';
 import { cartoesDaPrevia, conteudoPagina, contaDoRequest, despublicarTudo, origemPublica, paginaDaConta, sincronizarTudo } from './vitrine';
 import { publicarEvento } from './eventos';
@@ -72,7 +72,7 @@ async function visao(req: Request) {
     dados.listar('imoveis', { filtros: { publicado_pagina: true, conta_id: contaId }, por_pagina: 1 }),
     numerosPagina(dados, contaId, p),
   ]);
-  const pagina = p ?? { endereco: await enderecoLivre(req, sugerirEndereco(nome)), nome_exibicao: nome, blocos: blocosPadrao(), tema_visual: TEMA_PADRAO, publicada_em: null, gerada_por_ia: false };
+  const pagina = p ?? { endereco: await enderecoLivre(req, sugerirEndereco(nome)), nome_exibicao: nome, blocos: blocosPadrao(), tema_visual: TEMA_INICIAL, publicada_em: null, gerada_por_ia: false };
   const base = origemPublica(p?.url_formulario);
   return {
     pagina: {
@@ -84,7 +84,7 @@ async function visao(req: Request) {
       gerada_por_ia: !!pagina.gerada_por_ia,
     },
     salva: !!p,
-    // Os quatro temas prontos (M7, #290), para a escolha em Aparência.
+    // Os temas prontos (M7, #290; o Miami é o inicial), para a escolha em Aparência.
     temas: TEMAS_VISUAIS.map((t) => ({ id: t.id, rotulo: t.rotulo, descricao: t.descricao })),
     // Caminho da página pública; a tela completa com a origem quando a instância não tem URL pública.
     url: `${base}/portal_corretor/p?c=${encodeURIComponent(pagina.endereco)}`,
@@ -177,7 +177,7 @@ paginaRotas.put(
     const dados = req.dados!;
     const atual = await paginaDaConta(dados, contaDoRequest(req));
     // Sem `tema_visual` no corpo, fica o tema gravado.
-    const v = validarPagina(req.body ?? {}, atual?.tema_visual);
+    const v = validarPagina(req.body ?? {}, atual ? atual.tema_visual : TEMA_INICIAL);
     if (!v.ok) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira a página.', v.erros);
     if (await enderecoOcupado(req, v.dados.endereco)) return erro(res, 409, 'ENDERECO_EM_USO', 'Este endereço já é de outra página. Escolha outro.');
     const ia = req.body?.gerada_por_ia === true ? { gerada_por_ia: true } : {};

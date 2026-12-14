@@ -120,24 +120,24 @@ export function renderClientes(atualizar: () => void) {
     // P15: título 'Clientes', 'Nova proposta' na linha do título e o alternador logo abaixo (sem Importar nem Novo).
     const topo = (nova: () => void) => html`${cabecalhoColuna(
         'Clientes',
-        html`<mi-botao variante="secundario" icone="fa-solid fa-file-signature" @click=${nova}>Nova proposta</mi-botao>`,
+        html`<urbi-botao variante="secundario" icone="fa-solid fa-file-signature" @click=${nova}>Nova proposta</urbi-botao>`,
       )}
-      <mi-chips-atalho .opcoes=${VISOES} ativo=${visao} @urbi:chip-atalho:click=${(e: CustomEvent) => trocarVisao(e.detail.id)}></mi-chips-atalho>`;
+      <urbi-chips-atalho .opcoes=${VISOES} ativo=${visao} @urbi:chip-atalho:click=${(e: CustomEvent) => trocarVisao(e.detail.id)}></urbi-chips-atalho>`;
     return molduraNegociacoes(atualizar, topo, '/clientes');
   }
   if (visao === 'funil') {
     // P03: os filtros do Funil à esquerda, o quadro no centro (recriado quando os filtros mudam) e o
     // cliente do cartão escolhido à direita. O quadro vai solto no slot `centro` (`centroSolto`): é o
-    // `mi-3-colunas` que lhe dá a estrutura de coluna, e o quadro enche a altura do centro (#180).
+    // `urbi-3-colunas` que lhe dá a estrutura de coluna, e o quadro enche a altura do centro (#180).
     const item = contatoDoFunil();
-    const esquerda = html`<mi-stack>
+    const esquerda = html`<urbi-stack>
       ${topoClientes(visao, trocarVisao, novo)}
       <pc-clientes-funil-filtros .aoMudar=${atualizar}></pc-clientes-funil-filtros>
-    </mi-stack>`;
+    </urbi-stack>`;
     const centro = keyed(chaveDoQuadro(), html`<pc-clientes-quadro slot="centro" expandir></pc-clientes-quadro>`);
     const contexto = item
       ? keyed(chaveDaDireita(item), html`<pc-ficha-contato-funil .contatoId=${item}></pc-ficha-contato-funil>`)
-      : html`<mi-prosa papel="dica">Clique num cartão para ver o cliente aqui: por que está quente ou frio, a próxima abordagem e o que ele abriu.</mi-prosa>`;
+      : html`<urbi-prosa papel="dica">Clique num cartão para ver o cliente aqui: por que está quente ou frio, a próxima abordagem e o que ele abriu.</urbi-prosa>`;
     return moldura(
       { menu: '/clientes', lista: esquerda, centro, centroSolto: true, contexto, rotulos: { lista: 'Filtros', centro: 'Funil', contexto: 'Cliente' }, painel: item ? 'direita' : 'centro' },
       atualizar,
@@ -148,10 +148,10 @@ export function renderClientes(atualizar: () => void) {
   // volta às três colunas com a lista à esquerda.
   if (!id) {
     // Conta sem nenhum cliente: o vazio que ensina, com o exemplo marcado (#283), embaixo da tabela.
-    return html`<mi-hospedeiro expandir><mi-stack>
+    return html`<urbi-hospedeiro expandir><urbi-stack>
       <pc-tela-clientes tabela .visao=${visao} .selecionado=${null} .aoEscolher=${escolher} .aoTrocarVisao=${trocarVisao}></pc-tela-clientes>
       <pc-clientes-centro-vazio so-sem-clientes .aoNovo=${novo}></pc-clientes-centro-vazio>
-    </mi-stack></mi-hospedeiro>`;
+    </urbi-stack></urbi-hospedeiro>`;
   }
   const lista = html`<pc-tela-clientes .visao=${visao} .selecionado=${id} .aoEscolher=${escolher} .aoTrocarVisao=${trocarVisao}></pc-tela-clientes>`;
   // Trocar de cliente recria as duas colunas da ficha (`keyed`): nada do anterior fica na tela.
@@ -160,7 +160,7 @@ export function renderClientes(atualizar: () => void) {
     : html`<pc-clientes-centro-vazio .aoNovo=${novo}></pc-clientes-centro-vazio>`;
   const contexto = id
     ? keyed(id, html`<pc-ficha-contato-contexto .contatoId=${id}></pc-ficha-contato-contexto>`)
-    : html`<mi-prosa papel="dica">Com um cliente aberto, aqui ficam o perfil de busca, o portal do cliente e a privacidade.</mi-prosa>`;
+    : html`<urbi-prosa papel="dica">Com um cliente aberto, aqui ficam o perfil de busca, o portal do cliente e a privacidade.</urbi-prosa>`;
   return moldura(
     { menu: '/clientes', lista, centro, contexto, rotulos: { lista: 'Clientes', centro: 'Ficha', contexto: 'Portal' }, painel: id ? 'centro' : 'esquerda' },
     atualizar,
@@ -180,21 +180,21 @@ function molduraNegociacoes(atualizar: () => void, topo: (nova: () => void) => u
   };
   // Sem negociação aberta, a lista é uma tabela na largura toda (D-140); clicar abre a negociação nas colunas.
   if (!item) {
-    return html`<mi-hospedeiro expandir><mi-stack>
+    return html`<urbi-hospedeiro expandir><urbi-stack>
       ${topo(() => void novaProposta().then((n) => n && escolherNegociacao(n)))}
       <pc-negociacoes-lista atalhos tabela .selecionado=${null} .aoEscolher=${escolherNegociacao}></pc-negociacoes-lista>
-    </mi-stack></mi-hospedeiro>`;
+    </urbi-stack></urbi-hospedeiro>`;
   }
-  const esquerda = html`<mi-stack>
+  const esquerda = html`<urbi-stack>
     ${topo(() => void novaProposta().then((n) => n && escolherNegociacao(n)))}
     <pc-negociacoes-lista atalhos .selecionado=${item} .aoEscolher=${escolherNegociacao}></pc-negociacoes-lista>
-  </mi-stack>`;
+  </urbi-stack>`;
   const centro = item
     ? keyed(item, html`<pc-negociacao-foco .negociacaoId=${item}></pc-negociacao-foco>`)
     : estadoTela('vazio', { icone: 'fa-solid fa-handshake', mensagem: 'Escolha uma negociação', submensagem: 'A faixa, a escada de propostas e a sugestão do Negociador abrem aqui.' });
   const contexto = item
     ? keyed(item, html`<pc-negociacao-contexto .negociacaoId=${item}></pc-negociacao-contexto>`)
-    : html`<mi-prosa papel="dica">Com uma negociação aberta, aqui ficam o mandato, a leitura do comprador e o próximo movimento.</mi-prosa>`;
+    : html`<urbi-prosa papel="dica">Com uma negociação aberta, aqui ficam o mandato, a leitura do comprador e o próximo movimento.</urbi-prosa>`;
   return moldura(
     { menu, lista: esquerda, centro, contexto, rotulos: { lista: 'Negociações', centro: 'Negociação', contexto: 'Mandato' }, painel: item ? 'centro' : 'esquerda' },
     atualizar,
@@ -252,10 +252,10 @@ function novoContato(abrir: (id: number) => void): Promise<Record<string, any> |
 function topoClientes(visao: string, aoTrocarVisao: (v: string) => void, aoNovo: () => void) {
   return html`${cabecalhoColuna(
       'Clientes',
-      html`<mi-botao variante="secundario" icone="fa-solid fa-file-import" href=${urbiVerso.href('/clientes/importar')}>Importar</mi-botao>
-        <mi-botao icone="fa-solid fa-user-plus" @click=${aoNovo}>Novo</mi-botao>`,
+      html`<urbi-botao variante="secundario" icone="fa-solid fa-file-import" href=${urbiVerso.href('/clientes/importar')}>Importar</urbi-botao>
+        <urbi-botao icone="fa-solid fa-user-plus" @click=${aoNovo}>Novo</urbi-botao>`,
     )}
-    <mi-chips-atalho .opcoes=${VISOES} ativo=${visao} @urbi:chip-atalho:click=${(e: CustomEvent) => aoTrocarVisao(e.detail.id)}></mi-chips-atalho>`;
+    <urbi-chips-atalho .opcoes=${VISOES} ativo=${visao} @urbi:chip-atalho:click=${(e: CustomEvent) => aoTrocarVisao(e.detail.id)}></urbi-chips-atalho>`;
 }
 
 const ROTULO_PRONTO: Record<FiltroPronto, string> = {
@@ -454,20 +454,20 @@ export class PcTelaClientes extends LitElement {
     const embaixo = c.proximo_passo
       ? `${c.proximo_passo}${c.proximo_passo_em ? ` · ${dataHora(c.proximo_passo_em)}` : ''}`
       : [telefone || c.email, c.papeis.split(',').map((p) => ROTULO_PAPEL[p] ?? p).join(', ')].filter(Boolean).join(' · ');
-    return html`<mi-linha alinhar="inicio">
-      <mi-avatar nome=${c.nome} tamanho="36"></mi-avatar>
-      <mi-stack expandir>
-        <mi-linha justificar="entre">
-          <mi-prosa truncar>${c.nome}</mi-prosa>
+    return html`<urbi-linha alinhar="inicio">
+      <urbi-avatar nome=${c.nome} tamanho="36"></urbi-avatar>
+      <urbi-stack expandir>
+        <urbi-linha justificar="entre">
+          <urbi-prosa truncar>${c.nome}</urbi-prosa>
           ${chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura))}
-        </mi-linha>
-        <mi-linha quebrar>
+        </urbi-linha>
+        <urbi-linha quebrar>
           ${chip('estado', c.estado, c.etapa_nome ? `Etapa: ${c.etapa_nome}` : null)}
           ${c.origem_canal ? chip('origem', c.origem_canal) : nothing}
-          <mi-prosa papel="dica" inline>${embaixo || '—'}</mi-prosa>
-        </mi-linha>
-      </mi-stack>
-    </mi-linha>`;
+          <urbi-prosa papel="dica" inline>${embaixo || '—'}</urbi-prosa>
+        </urbi-linha>
+      </urbi-stack>
+    </urbi-linha>`;
   }
 
   /** Colunas da tabela (D-140): o que a linha da lista estreita mostra, cada coisa na sua coluna. */
@@ -495,10 +495,10 @@ export class PcTelaClientes extends LitElement {
     const desde = this.filtros.get('perdido_desde');
     const origem = this.filtros.get('perdido_origem');
     const quando = desde && !Number.isNaN(new Date(desde).getTime()) ? ` desde ${new Date(desde).toLocaleDateString('pt-BR')}` : '';
-    return html`<mi-banner variante="info">
+    return html`<urbi-banner variante="info">
       Perdidos por "${ROTULO_MOTIVO_PERDA[m] ?? m}"${quando}${origem ? `, vindos de ${ROTULO_ORIGEM[origem] ?? origem}` : ''} (de Números).
-      <mi-botao slot="acao" variante="secundario" @click=${() => this.filtrar(Object.fromEntries(FILTRO_PERDIDOS.map((k) => [k, ''])))}>Tirar o filtro</mi-botao>
-    </mi-banner>`;
+      <urbi-botao slot="acao" variante="secundario" @click=${() => this.filtrar(Object.fromEntries(FILTRO_PERDIDOS.map((k) => [k, ''])))}>Tirar o filtro</urbi-botao>
+    </urbi-banner>`;
   }
 
   private explicacaoDoPronto(pronto: FiltroPronto) {
@@ -526,42 +526,42 @@ export class PcTelaClientes extends LitElement {
     const ativo = ehPronto(pronto) ? pronto : null;
     const ligados = [temperatura, origem].filter(Boolean).length;
     const restam = this.total - this.contatos.length;
-    return html`<mi-stack>
+    return html`<urbi-stack>
       ${topoClientes(this.visao, this.aoTrocarVisao, () => void this.novo())}
-      <mi-input label="Buscar cliente" icone="fa-solid fa-magnifying-glass" placeholder="Buscar nome ou telefone"
-        valor=${this.filtros.get('busca') ?? ''} @urbi:input-change=${(e: CustomEvent) => this.filtrar({ busca: e.detail.valor })}></mi-input>
-      <mi-chips-atalho
+      <urbi-input label="Buscar cliente" icone="fa-solid fa-magnifying-glass" placeholder="Buscar nome ou telefone"
+        valor=${this.filtros.get('busca') ?? ''} @urbi:input-change=${(e: CustomEvent) => this.filtrar({ busca: e.detail.valor })}></urbi-input>
+      <urbi-chips-atalho
         .opcoes=${[{ id: 'todas', rotulo: 'Todas' }, ...opcoesPapelNaTela().map((o) => ({ id: o.valor, rotulo: PAPEL_NO_PLURAL[o.valor] ?? o.rotulo }))]}
         ativo=${papel || 'todas'}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ papel: e.detail.id === 'todas' ? '' : e.detail.id })}></mi-chips-atalho>
-      <mi-linha quebrar>
-        <mi-chips-atalho
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ papel: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
+      <urbi-linha quebrar>
+        <urbi-chips-atalho
           .opcoes=${[{ id: 'todas', rotulo: 'Todas' }, ...FILTROS_PRONTOS.map((id) => ({ id, rotulo: ROTULO_PRONTO[id] }))]}
           ativo=${ativo ?? 'todas'}
-          @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ pronto: e.detail.id === 'todas' ? '' : e.detail.id })}></mi-chips-atalho>
-        <mi-botao variante=${ligados ? 'primario' : 'secundario'} icone="fa-solid fa-sliders" @click=${() => void this.filtrosAvancados()}>Filtros${ligados ? ` (${ligados})` : ''}</mi-botao>
-      </mi-linha>
-      <mi-chips-atalho
+          @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ pronto: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
+        <urbi-botao variante=${ligados ? 'primario' : 'secundario'} icone="fa-solid fa-sliders" @click=${() => void this.filtrosAvancados()}>Filtros${ligados ? ` (${ligados})` : ''}</urbi-botao>
+      </urbi-linha>
+      <urbi-chips-atalho
         .opcoes=${[{ id: 'todos', rotulo: 'Todos os estados' }, ...ESTADOS_FILTRO.map((id) => ({ id, rotulo: this.estados ? `${ROTULO_ESTADO[id]} ${this.estados[id] ?? 0}` : ROTULO_ESTADO[id] }))]}
         ativo=${this.filtros.get('estado') || 'todos'}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ estado: e.detail.id === 'todos' ? '' : e.detail.id })}></mi-chips-atalho>
-      ${ativo ? html`<mi-prosa papel="dica">${this.explicacaoDoPronto(ativo)}</mi-prosa>` : ''}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ estado: e.detail.id === 'todos' ? '' : e.detail.id })}></urbi-chips-atalho>
+      ${ativo ? html`<urbi-prosa papel="dica">${this.explicacaoDoPronto(ativo)}</urbi-prosa>` : ''}
       ${this.filtroPerdidos()}
       ${this.falha
         ? estadoTela('erro', { aoTentar: () => void this.carregar() })
         : html`${this.tabela
-              ? html`<mi-tabela clicavel responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.contatos} ?carregando=${this.carregando && this.pagina === 1}
+              ? html`<urbi-tabela clicavel responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.contatos} ?carregando=${this.carregando && this.pagina === 1}
                   mensagem-vazio=${this.mensagemVazio()}
-                  @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Contato).id)}></mi-tabela>`
-              : html`<mi-lista clicavel separador .itens=${this.contatos} ?carregando=${this.carregando && this.pagina === 1}
+                  @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Contato).id)}></urbi-tabela>`
+              : html`<urbi-lista clicavel separador .itens=${this.contatos} ?carregando=${this.carregando && this.pagina === 1}
               mensagem-vazio=${this.mensagemVazio()}
               .itemAtivo=${(c: Contato) => c.id === this.selecionado}
               .indicador=${(c: Contato) => (c.id === this.selecionado ? 'var(--cor-primaria)' : '')}
               .render_item=${(c: Contato) => this.linha(c)}
-              @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Contato).id)}></mi-lista>`}
+              @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Contato).id)}></urbi-lista>`}
             ${restam > 0
-              ? html`<mi-botao variante="secundario" bloco ?carregando=${this.carregando} @click=${() => void this.carregar(this.pagina + 1)}>Mostrar mais (${restam})</mi-botao>`
+              ? html`<urbi-botao variante="secundario" bloco ?carregando=${this.carregando} @click=${() => void this.carregar(this.pagina + 1)}>Mostrar mais (${restam})</urbi-botao>`
               : ''}`}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }

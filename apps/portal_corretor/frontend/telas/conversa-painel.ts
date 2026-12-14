@@ -14,9 +14,9 @@ declare const urbiVerso: UrbiVersoAPI;
 // `carregarDetalhe` a pedido do `pc-conversa-topo`), como na tela Conversas. A contagem da aba só some depois
 // que o servidor confirmou: o topo sobe `conversa-lida` nesse momento e a ficha escuta; este painel não avisa nada.
 //
-// Altura (ui.md § política única de slot): o painel é slotado direto no `mi-abas` e se declara
+// Altura (ui.md § política única de slot): o painel é slotado direto no `urbi-abas` e se declara
 // `papel-fill` com `[expandir]`, então a aba lhe dá a estrutura de coluna e a altura que sobra; dentro,
-// um `mi-stack expandir` empilha o topo (altura natural), as mensagens num `mi-hospedeiro expandir`
+// um `urbi-stack expandir` empilha o topo (altura natural), as mensagens num `urbi-hospedeiro expandir`
 // (enche o que sobra e rola por dentro) e o compositor (altura natural, no rodapé), como em /conversas.
 // Isso vale no computador; no mobile (≤900px) o `[expandir]` volta à altura natural, o compositor não fica
 // fixo e quem rola é um ancestral (ui.md, "Política mobile do fill": "No mobile o conteúdo sempre rola").
@@ -75,26 +75,26 @@ export class PcConversaPainel extends LitElement {
     if (this.carregando) return estadoTela('carregando');
     if (this.falha) return estadoDaFalha(this.falha, () => void this.carregar());
     if (this.conversaId === null) {
-      return html`<mi-stack>
+      return html`<urbi-stack>
         ${estadoTela('vazio', {
           icone: 'fa-regular fa-comments',
           mensagem: `Ainda não há conversa com ${this.nome || 'este cliente'}`,
           submensagem: 'As mensagens do Portal do Cliente aparecem aqui. WhatsApp entra quando a plataforma liberar.',
         })}
-        <mi-card titulo="Exemplo" icone="fa-regular fa-lightbulb">
-          <mi-prosa papel="dica">Exemplo: o cliente escreve pelo portal e a mensagem chega aqui; você responde ou deixa o Mensageiro atender.</mi-prosa>
-        </mi-card>
-        <mi-linha justificar="centro">
-          <mi-botao icone="fa-regular fa-comments" ?carregando=${this.iniciando} @click=${() => void this.iniciar()}>Iniciar conversa</mi-botao>
-        </mi-linha>
-      </mi-stack>`;
+        <urbi-card titulo="Exemplo" icone="fa-regular fa-lightbulb">
+          <urbi-prosa papel="dica">Exemplo: o cliente escreve pelo portal e a mensagem chega aqui; você responde ou deixa o Mensageiro atender.</urbi-prosa>
+        </urbi-card>
+        <urbi-linha justificar="centro">
+          <urbi-botao icone="fa-regular fa-comments" ?carregando=${this.iniciando} @click=${() => void this.iniciar()}>Iniciar conversa</urbi-botao>
+        </urbi-linha>
+      </urbi-stack>`;
     }
     const id = this.conversaId;
     // `keyed` não é preciso: o painel é recriado a cada cliente (a ficha é `keyed` pelo contato).
-    return html`<mi-stack expandir>
+    return html`<urbi-stack expandir>
       <pc-conversa-topo .conversaId=${id}></pc-conversa-topo>
-      <mi-hospedeiro expandir><pc-conversa-mensagens .conversaId=${id}></pc-conversa-mensagens></mi-hospedeiro>
+      <urbi-hospedeiro expandir><pc-conversa-mensagens .conversaId=${id}></pc-conversa-mensagens></urbi-hospedeiro>
       <pc-conversa-compositor .conversaId=${id}></pc-conversa-compositor>
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }

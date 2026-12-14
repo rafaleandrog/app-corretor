@@ -88,8 +88,8 @@ test('#173: sem o papel Equipe, Corretores explica e esconde o convite; o doc di
   const render = tela.slice(tela.indexOf('  render() {'));
   const vazio = render.slice(0, render.indexOf('const aceitos'));
   assert.match(vazio, /if \(this\.semPapelDeEquipe\)/);
-  assert.match(vazio, /mi-estado-vazio/);
-  assert.doesNotMatch(vazio, /Convidar corretor<\/mi-botao>/);
+  assert.match(vazio, /urbi-estado-vazio/);
+  assert.doesNotMatch(vazio, /Convidar corretor<\/urbi-botao>/);
   assert.match(readFileSync(resolve(RAIZ, 'docs/convidar-corretores.md'), 'utf8'), /Administrador do app sem o papel Equipe/);
 });
 
@@ -157,9 +157,9 @@ test('P05: três perguntas sugeridas por tela, que preenchem o campo; exemplo na
   assert.deepEqual(perguntasSugeridas('/qualquer'), PERGUNTAS_SUGERIDAS['/']);
   const fonte = readFileSync(resolve(RAIZ, 'frontend/telas/assistente.ts'), 'utf8');
   assert.match(fonte, /\.valorInicial=\$\{conversa\.rascunho\}/, 'o chip preenche o campo do chat');
-  assert.match(fonte, /<mi-badge interativo[^>]*@click=\$\{\(\) => preencherPergunta\(p\)\}/);
+  assert.match(fonte, /<urbi-badge interativo[^>]*@click=\$\{\(\) => preencherPergunta\(p\)\}/);
   assert.match(fonte, /\baudio\b/, 'microfone no campo');
-  assert.match(fonte, />Confirmar<\/mi-botao>[\s\S]*>Cancelar<\/mi-botao>/);
+  assert.match(fonte, />Confirmar<\/urbi-botao>[\s\S]*>Cancelar<\/urbi-botao>/);
   assert.match(fonte, /EXEMPLO_CONVERSA_VAZIA/);
   assert.match(fonte, /Ir para \$\{irPara\.nome\}/);
   assert.doesNotMatch(fonte, /\bpequeno\b/);
@@ -177,7 +177,7 @@ test('P10: abre em Funil e conversão; sem "Mensageiro · em breve"; KPI em reai
   assert.match(fonte, /\{ id: 'funil', titulo: 'Funil e conversão'/);
   assert.doesNotMatch(fonte, /em breve|id: 'mensageiro'|id: 'tempo'/);
   assert.doesNotMatch(fonte, /\bpequeno\b/);
-  assert.doesNotMatch(fonte, /min="160px"/, 'quatro KPIs numa linha: o piso do mi-kpi (140 px)');
+  assert.doesNotMatch(fonte, /min="160px"/, 'quatro KPIs numa linha: o piso do urbi-kpi (140 px)');
 });
 
 test('P12: linha de estado de cada item do menu de Ajustes; WhatsApp com os 3 passos; Instagram desligado com o porquê (#30)', async () => {
@@ -191,10 +191,10 @@ test('P12: linha de estado de cada item do menu de Ajustes; WhatsApp com os 3 pa
   const fonte = readFileSync(resolve(RAIZ, 'frontend/telas/conexoes.ts'), 'utf8');
   const { PASSOS_WHATSAPP } = await import('../frontend/telas/conexoes');
   assert.equal(PASSOS_WHATSAPP.length, 3);
-  assert.match(fonte, /Conectar WhatsApp<\/mi-botao>/);
-  assert.match(fonte, /<mi-botao icone="fa-brands fa-whatsapp" desabilitado/);
-  assert.match(fonte, /<mi-botao icone="fa-brands fa-instagram" desabilitado title="Indisponível/);
-  assert.match(fonte, />Testar publicação<\/mi-botao>/);
+  assert.match(fonte, /Conectar WhatsApp<\/urbi-botao>/);
+  assert.match(fonte, /<urbi-botao icone="fa-brands fa-whatsapp" desabilitado/);
+  assert.match(fonte, /<urbi-botao icone="fa-brands fa-instagram" desabilitado title="Indisponível/);
+  assert.match(fonte, />Testar publicação<\/urbi-botao>/);
   assert.match(fonte, /d\.ja_conectou \? 'Reconectar Instagram' : 'Conectar Instagram'/);
   assert.doesNotMatch(fonte + readFileSync(resolve(RAIZ, 'frontend/telas/ajustes.ts'), 'utf8'), /\bpequeno\b/);
 });
@@ -298,21 +298,21 @@ test('#40: importação em lotes que cabem no corpo do shell, com o número da l
   const fonte = readFileSync(resolve(RAIZ, 'frontend/telas/importar.ts'), 'utf8');
   assert.match(fonte, /dividirEmLotes\(convertidas\(\)\)/);
   assert.match(fonte, /primeira_linha: lote\.inicio \+ 2/);
-  assert.match(fonte, />Baixar relatório<\/mi-botao>/);
+  assert.match(fonte, />Baixar relatório<\/urbi-botao>/);
   assert.match(fonte, /escolhaUnica\(REPETIDOS/);
-  assert.doesNotMatch(fonte, /Em breve|mi-chips-atalho|\bpequeno\b/);
+  assert.doesNotMatch(fonte, /Em breve|urbi-chips-atalho|\bpequeno\b/);
   assert.doesNotMatch(fonte, /Outro CRM, direto|fase 2|fase2|id: 'crm'/);
   assert.match(fonte, /Vem de outro CRM\? Exporte os clientes em CSV, escolha Planilha e confira as colunas\./);
 });
 
 test('P17: Ligado · Pausar no cabeçalho; estilo em cartões; Testar em bolhas com o selo; auditável ao salvar os ajustes', async () => {
   const fonte = readFileSync(resolve(RAIZ, 'frontend/telas/negociador-ajustes.ts'), 'utf8');
-  assert.match(fonte, /<mi-grid min="260px">/);
+  assert.match(fonte, /<urbi-grid min="260px">/);
   assert.match(fonte, /\{c\.ligado \? 'Pausar' : 'Ligar'\}/);
   assert.match(fonte, /escolhaUnica\(estilos/);
   assert.match(fonte, /SELO_SIGILO/);
   assert.match(fonte, /CONVITE_MULTI_USUARIO_BLOQUEADO/);
-  assert.doesNotMatch(fonte, /mi-toggle|\bpequeno\b/);
+  assert.doesNotMatch(fonte, /urbi-toggle|\bpequeno\b/);
   const eventos: { tipo: string; payload: any }[] = [];
   const barramento = { publicar: async (tipo: string, payload: any) => (eventos.push({ tipo, payload }), { id: 1 }) };
   const banco = new BancoFalso({ ...UNICOS, config_negociador: ['chave'] });

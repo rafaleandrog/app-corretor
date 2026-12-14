@@ -102,7 +102,7 @@ interface Estado {
   textos: string[];
   chamadas: string[];
   campos: string[] | null;
-  /** Algum `mi-loading` na página (o carregando da raiz, enquanto decide o endereço). */
+  /** Algum `urbi-loading` na página (o carregando da raiz, enquanto decide o endereço). */
   carregando: boolean;
   /** A tela Conversas montou: a lista da coluna esquerda (`pc-conversas-lista`). */
   conversas: boolean;
@@ -144,13 +144,13 @@ async function abrir(
         textos: w.textos() as string[],
         chamadas: w.chamadas as string[],
         campos: (w.campos ?? null) as string[] | null,
-        carregando: els.some((e: any) => e.localName === 'mi-loading'),
+        carregando: els.some((e: any) => e.localName === 'urbi-loading'),
         conversas: els.some((e: any) => e.localName === 'pc-conversas-lista'),
         conversaAberta: els.filter((e: any) => e.localName === 'pc-conversa-mensagens').map((e: any) => Number(e.conversaId)),
         painelConversa: els.filter((e: any) => e.localName === 'pc-conversa-painel').map((e: any) => Number(e.contatoId)),
-        abasImoveis: els.filter((e: any) => e.localName === 'mi-abas' && (e.abas ?? []).some((a: any) => a.id === 'carteira')).map((e: any) => e.abas.map((a: any) => a.id)),
-        rotulosImoveis: els.filter((e: any) => e.localName === 'mi-abas' && (e.abas ?? []).some((a: any) => a.id === 'carteira')).flatMap((e: any) => e.abas.map((a: any) => a.label)),
-        banner: els.filter((e: any) => e.localName === 'mi-banner').map((e: any) => e.textContent.trim()),
+        abasImoveis: els.filter((e: any) => e.localName === 'urbi-abas' && (e.abas ?? []).some((a: any) => a.id === 'carteira')).map((e: any) => e.abas.map((a: any) => a.id)),
+        rotulosImoveis: els.filter((e: any) => e.localName === 'urbi-abas' && (e.abas ?? []).some((a: any) => a.id === 'carteira')).flatMap((e: any) => e.abas.map((a: any) => a.label)),
+        banner: els.filter((e: any) => e.localName === 'urbi-banner').map((e: any) => e.textContent.trim()),
       };
     });
   } finally {
@@ -231,7 +231,7 @@ test('desligado: com a busca da conversa pendente, ir para Imóveis mostra a tel
       durante = await pagina.evaluate(() => {
         const w = window as any;
         const els = w.todos(w.app.shadowRoot);
-        return { carregando: els.some((x: any) => x.localName === 'mi-loading'), carteira: els.some((x: any) => x.localName === 'pc-lista-imoveis') };
+        return { carregando: els.some((x: any) => x.localName === 'urbi-loading'), carteira: els.some((x: any) => x.localName === 'pc-lista-imoveis') };
       });
       await pagina.evaluate(() => (window as any).soltar('/conversas/5'));
       await pagina.waitForTimeout(300);

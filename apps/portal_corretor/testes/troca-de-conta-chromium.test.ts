@@ -129,7 +129,7 @@ window.app = app;
 window.trocarConta = (c) => {
   window.CONTA = c;
   if (window.VARIAS) {
-    const sel = app.shadowRoot.querySelector('mi-select[label="Conta"]');
+    const sel = app.shadowRoot.querySelector('urbi-select[label="Conta"]');
     sel.dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: String(c) } }));
   } else {
     window.dispatchEvent(new CustomEvent('urbi:contexto-app', { detail: { ...window.urbiVerso.contexto(), appId: 'portal_corretor' } }));
@@ -206,11 +206,14 @@ const TELAS: { nome: string; endereco: string; mostra: boolean }[] = [
 
 const esperar = (p: any, ms = 150) => p.waitForTimeout(ms);
 const tudo = (p: any): Promise<string> => p.evaluate(() => (window as any).tudo());
-// A instância da tela: o primeiro filho do corpo da moldura do app (desenho Miami, 14/12/2026).
+// A instância da tela: o primeiro filho do `urbi-shell-page` que não é ação nem o seletor de conta.
 const instancia = (p: any) =>
   p.evaluate(() => {
     const w = window as any;
-    const el = w.app.shadowRoot.querySelector('.corpo')?.firstElementChild;
+    const pagina = w.app.shadowRoot.querySelector('urbi-shell-page');
+    let el = [...pagina.children].find((e: any) => !['urbi-select', 'urbi-menu', 'urbi-botao'].includes(e.localName) && !e.hasAttribute?.('slot'));
+    // Com o menu lateral (D-140) a tela mora no detalhe do `urbi-inbox`, que fica de pé na troca.
+    if (el?.localName === 'urbi-inbox') el = el.querySelector('[slot="detalhe"]')?.firstElementChild;
     w.marcadas ??= new WeakSet();
     const nova = el ? !w.marcadas.has(el) : null;
     if (el) w.marcadas.add(el);
@@ -320,7 +323,7 @@ test('Novo imóvel: o rascunho digitado na conta A não segue para a conta B', a
     await esperar(pagina);
     await pagina.evaluate(() =>
       // O passo 1 começa pelas fotos (P07): o campo digitável dele é o código próprio do imóvel.
-      (window as any).achar('pc-novo-imovel-passo mi-input[label="Seu código (opcional)"], mi-input[label="Seu código (opcional)"]')
+      (window as any).achar('pc-novo-imovel-passo urbi-input[label="Seu código (opcional)"], urbi-input[label="Seu código (opcional)"]')
         .dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'CONTA 100' } })),
     );
     await esperar(pagina);
@@ -341,18 +344,14 @@ test('menu lateral (D-140): as seções do app à esquerda, a do endereço acesa
   try {
     await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
     await esperar(pagina);
-    // Desenho Miami: o menu é a barra lateral do próprio app (links de verdade, o ativo em aria-current).
     const menu = () => pagina.evaluate(() => {
-      const itens = [...(window as any).app.shadowRoot.querySelectorAll('.sidebar a.nav-item')] as HTMLAnchorElement[];
-      if (!itens.length) return null;
-      const rota = (a: HTMLAnchorElement) => new URL(a.href).pathname.replace(/^\/portal_corretor/, '') || '/';
-      const ativo = itens.find((a) => a.getAttribute('aria-current') === 'page');
-      return { titulos: itens.map((a) => a.textContent!.trim()), ativo: ativo ? rota(ativo) : null };
+      const inbox = (window as any).app.shadowRoot.querySelector('urbi-shell-page > urbi-inbox');
+      return inbox && { titulos: inbox.secoes[0].itens.map((i: any) => i.titulo), ativo: inbox.ativo, detalhe: inbox.hasAttribute('detalhe-visivel') };
     });
-    assert.deepEqual(await menu(), { titulos: ['Hoje', 'Clientes', 'Imóveis', 'Estúdio', 'Página', 'Ajustes'], ativo: '/clientes' });
+    assert.deepEqual(await menu(), { titulos: ['Hoje', 'Clientes', 'Imóveis', 'Estúdio', 'Página', 'Ajustes'], ativo: '/clientes', detalhe: true });
     await pagina.evaluate(() => {
-      const itens = [...(window as any).app.shadowRoot.querySelectorAll('.sidebar a.nav-item')] as HTMLAnchorElement[];
-      itens.find((a) => a.textContent!.trim() === 'Imóveis')!.click();
+      const inbox = (window as any).app.shadowRoot.querySelector('urbi-shell-page > urbi-inbox');
+      inbox.dispatchEvent(new CustomEvent('urbi:inbox-selecionar', { detail: { id: '/imoveis' }, bubbles: true, composed: true }));
     });
     await esperar(pagina);
     assert.equal(new URL(pagina.url()).pathname, '/portal_corretor/imoveis');
@@ -361,11 +360,10 @@ test('menu lateral (D-140): as seções do app à esquerda, a do endereço acesa
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes/funil`);
     await esperar(pagina);
     assert.equal((await menu())?.ativo, '/ajustes');
-    // No celular (até 900 px) não há barra lateral: as seções vão na barra inferior.
+    // No celular (até 900 px) o menu é o do shell: sem a coluna lateral.
     await pagina.setViewportSize({ width: 390, height: 844 });
     await esperar(pagina);
     assert.equal(await menu(), null);
-    assert.ok(await pagina.evaluate(() => (window as any).app.shadowRoot.querySelectorAll('.inferior > a').length >= 4), 'barra inferior com as seções');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();
@@ -380,8 +378,8 @@ test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha
     await pagina.goto(`${ORIGEM}/portal_corretor/imoveis`);
     await esperar(pagina);
     const tabela = () => pagina.evaluate(() => {
-      const tab = (window as any).achar('mi-tabela');
-      return tab && { colunas: tab.colunas.map((c: any) => c.label), linhas: tab.linhas.map((l: any) => l.titulo), moldura: !!(window as any).achar('mi-3-colunas') };
+      const tab = (window as any).achar('urbi-tabela');
+      return tab && { colunas: tab.colunas.map((c: any) => c.label), linhas: tab.linhas.map((l: any) => l.titulo), moldura: !!(window as any).achar('urbi-3-colunas') };
     });
     assert.deepEqual(await tabela(), {
       colunas: ['Foto', 'Imóvel', 'Código', 'Bairro ou cidade', 'Preço', 'Situação', 'Na página', 'Qualidade'],
@@ -390,13 +388,13 @@ test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha
     });
     assert.deepEqual(erros, []);
     await pagina.evaluate(() => {
-      const tab = (window as any).achar('mi-tabela');
+      const tab = (window as any).achar('urbi-tabela');
       tab.dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: tab.linhas[0], indice: 0 }, bubbles: true, composed: true }));
     });
     await esperar(pagina);
     assert.equal(new URL(pagina.url()).searchParams.get('item'), '101');
     // A ficha aberta lê rotas que este teste não simula por inteiro: aqui só importa que as colunas voltaram.
-    assert.equal(await pagina.evaluate(() => !!(window as any).achar('mi-3-colunas')), true, 'com o imóvel aberto, as colunas voltam');
+    assert.equal(await pagina.evaluate(() => !!(window as any).achar('urbi-3-colunas')), true, 'com o imóvel aberto, as colunas voltam');
   } finally {
     await navegador.close();
   }

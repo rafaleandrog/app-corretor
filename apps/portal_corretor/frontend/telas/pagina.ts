@@ -44,7 +44,7 @@ interface Visao {
 // acessível (a árvore não move pelo teclado). Ajustes do bloco na própria coluna da direita, com os
 // campos do bloco (não em diálogo). Exceção de UI nomeada (spec 11.9): a prévia é a página pública
 // dentro do editor, que tem CSS próprio por ser página pública, numa largura de celular
-// (`pc-previa-pagina`); `mi-hospedeiro` e `urbi-moldura` não mostram uma página com estilo próprio
+// (`pc-previa-pagina`); `urbi-hospedeiro` e `urbi-moldura` não mostram uma página com estilo próprio
 // nem limitam a largura.
 
 const estado = {
@@ -218,7 +218,7 @@ async function alternar(i: number, ativo?: boolean) {
 
 /** O tema que a tela mostra: o que está sendo gravado ou o salvo. */
 function temaNaTela(): string {
-  return estado.temaEmEscolha ?? estado.visao?.pagina.tema_visual ?? 'classico';
+  return estado.temaEmEscolha ?? estado.visao?.pagina.tema_visual ?? 'miami';
 }
 
 /**
@@ -399,41 +399,41 @@ function colunaBlocos() {
   const sel = selecionado();
   const atual = p.blocos[sel];
   const nos = p.blocos.map((b) => ({ id: b.tipo, rotulo: `${ROTULO_BLOCO[b.tipo]}${b.ativo ? '' : ' (oculto)'}`, icone: ICONE_BLOCO[b.tipo], marcado: b.ativo ? 'sim' : 'nao', desabilitado: estado.salvando }));
-  return html`<mi-stack>
+  return html`<urbi-stack>
     ${cabecalhoColuna('Página', noAr
       ? nothing
-      : html`<mi-botao icone="fa-solid fa-rocket" ?carregando=${estado.ocupado} ?desabilitado=${!v.salva}
-          @click=${() => void acao('/pagina/publicar', 'Página publicada.')}>Publicar</mi-botao>`)}
-    <mi-linha>
-      <mi-prosa papel="secundario" truncar expandir title=${urlCompleta()}>${urlCompleta()}</mi-prosa>
-    </mi-linha>
-    <mi-linha quebrar>
-      <mi-badge cor=${noAr ? 'sucesso' : 'padrao'}>${noAr ? `Publicada desde ${dataHora(p.publicada_em)}` : 'Rascunho'}</mi-badge>
-      <mi-botao variante="texto" @click=${() => void nomeEEndereco()}>Nome e endereço</mi-botao>
-    </mi-linha>
-    ${!v.salva ? html`<mi-prosa papel="dica">Esta é uma sugestão de página: ela é salva na primeira mudança, e aí dá para publicar.</mi-prosa>` : nothing}
+      : html`<urbi-botao icone="fa-solid fa-rocket" ?carregando=${estado.ocupado} ?desabilitado=${!v.salva}
+          @click=${() => void acao('/pagina/publicar', 'Página publicada.')}>Publicar</urbi-botao>`)}
+    <urbi-linha>
+      <urbi-prosa papel="secundario" truncar expandir title=${urlCompleta()}>${urlCompleta()}</urbi-prosa>
+    </urbi-linha>
+    <urbi-linha quebrar>
+      <urbi-badge cor=${noAr ? 'sucesso' : 'padrao'}>${noAr ? `Publicada desde ${dataHora(p.publicada_em)}` : 'Rascunho'}</urbi-badge>
+      <urbi-botao variante="texto" @click=${() => void nomeEEndereco()}>Nome e endereço</urbi-botao>
+    </urbi-linha>
+    ${!v.salva ? html`<urbi-prosa papel="dica">Esta é uma sugestão de página: ela é salva na primeira mudança, e aí dá para publicar.</urbi-prosa>` : nothing}
     ${v.marcados_para_pagina === 0
-      ? html`<mi-banner variante="alerta">Nenhum imóvel marcado para a página. Na ficha do imóvel, ligue "Aparece na minha página" (precisa estar anunciado e com autorização vigente).</mi-banner>`
+      ? html`<urbi-banner variante="alerta">Nenhum imóvel marcado para a página. Na ficha do imóvel, ligue "Aparece na minha página" (precisa estar anunciado e com autorização vigente).</urbi-banner>`
       : nothing}
-    <mi-prosa papel="secao">Blocos</mi-prosa>
+    <urbi-prosa papel="secao">Blocos</urbi-prosa>
     <urbi-arvore marcavel arrastavel aria-label="Blocos da página" .nos=${nos} .selecionados=${atual ? [atual.tipo] : []}
       @urbi:arvore-selecao=${(e: CustomEvent) => e.detail.ids?.[0] && selecionar(e.detail.ids[0])}
       @urbi:arvore-marcar=${(e: CustomEvent) => void alternar(p.blocos.findIndex((b) => b.tipo === e.detail.id), e.detail.valor === 'sim')}
       @urbi:arvore-mover=${(e: CustomEvent) => void moverPara(e.detail.ids, e.detail.alvoId, e.detail.posicao)}></urbi-arvore>
-    <mi-linha justificar="entre" alinhar="centro">
-      <mi-prosa papel="dica">Arraste para mudar a ordem; a caixa mostra ou oculta o bloco.</mi-prosa>
-      <mi-linha>
-        <mi-botao variante="fantasma" icone="fa-solid fa-arrow-up" ariaLabel=${`Subir ${atual ? ROTULO_BLOCO[atual.tipo] : 'bloco'}`} title="Subir o bloco selecionado"
-          ?desabilitado=${sel === 0 || estado.salvando} @click=${() => void mover(sel, -1)}></mi-botao>
-        <mi-botao variante="fantasma" icone="fa-solid fa-arrow-down" ariaLabel=${`Descer ${atual ? ROTULO_BLOCO[atual.tipo] : 'bloco'}`} title="Descer o bloco selecionado"
-          ?desabilitado=${sel === p.blocos.length - 1 || estado.salvando} @click=${() => void mover(sel, 1)}></mi-botao>
-      </mi-linha>
-    </mi-linha>
-    <mi-linha>
-      <mi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${estado.ocupado}
-        @click=${() => void refazerComIa()}>Refazer a página com IA</mi-botao>
-    </mi-linha>
-  </mi-stack>`;
+    <urbi-linha justificar="entre" alinhar="centro">
+      <urbi-prosa papel="dica">Arraste para mudar a ordem; a caixa mostra ou oculta o bloco.</urbi-prosa>
+      <urbi-linha>
+        <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-up" ariaLabel=${`Subir ${atual ? ROTULO_BLOCO[atual.tipo] : 'bloco'}`} title="Subir o bloco selecionado"
+          ?desabilitado=${sel === 0 || estado.salvando} @click=${() => void mover(sel, -1)}></urbi-botao>
+        <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-down" ariaLabel=${`Descer ${atual ? ROTULO_BLOCO[atual.tipo] : 'bloco'}`} title="Descer o bloco selecionado"
+          ?desabilitado=${sel === p.blocos.length - 1 || estado.salvando} @click=${() => void mover(sel, 1)}></urbi-botao>
+      </urbi-linha>
+    </urbi-linha>
+    <urbi-linha>
+      <urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${estado.ocupado}
+        @click=${() => void refazerComIa()}>Refazer a página com IA</urbi-botao>
+    </urbi-linha>
+  </urbi-stack>`;
 }
 
 // ── Centro ────────────────────────────────────────────────────────────────────
@@ -449,16 +449,16 @@ function colunaPrevia() {
     (e.currentTarget as HTMLElement & { ligado: boolean }).ligado = true;
     redesenhar();
   };
-  return html`<mi-stack>
-    <mi-linha justificar="entre" quebrar>
-      <mi-prosa papel="secao">Pré-visualização</mi-prosa>
-      <mi-linha>
-        <mi-botao-alternar icone="fa-solid fa-mobile-screen" .ligado=${estado.dispositivo === 'celular'}
-          @urbi:botao-alternar-change=${(e: Event) => dispositivo('celular', e)}>Celular</mi-botao-alternar>
-        <mi-botao-alternar icone="fa-solid fa-desktop" .ligado=${estado.dispositivo === 'computador'}
-          @urbi:botao-alternar-change=${(e: Event) => dispositivo('computador', e)}>Computador</mi-botao-alternar>
-      </mi-linha>
-    </mi-linha>
+  return html`<urbi-stack>
+    <urbi-linha justificar="entre" quebrar>
+      <urbi-prosa papel="secao">Pré-visualização</urbi-prosa>
+      <urbi-linha>
+        <urbi-botao-alternar icone="fa-solid fa-mobile-screen" .ligado=${estado.dispositivo === 'celular'}
+          @urbi:botao-alternar-change=${(e: Event) => dispositivo('celular', e)}>Celular</urbi-botao-alternar>
+        <urbi-botao-alternar icone="fa-solid fa-desktop" .ligado=${estado.dispositivo === 'computador'}
+          @urbi:botao-alternar-change=${(e: Event) => dispositivo('computador', e)}>Computador</urbi-botao-alternar>
+      </urbi-linha>
+    </urbi-linha>
     ${estado.visao?.pagina.publicada_em
       ? nothing
       : estadoTela('vazio', {
@@ -468,13 +468,13 @@ function colunaPrevia() {
           exemplo: ['Capa com seu nome, sua foto e seus imóveis em destaque'],
           acoes: [{ rotulo: 'Editar a página', icone: 'fa-solid fa-pen', aoEscolher: () => void nomeEEndereco() }],
         })}
-    ${b && !b.ativo ? html`<mi-prosa papel="dica">O bloco ${ROTULO_BLOCO[b.tipo]} está oculto: ligue "Mostrar" para ele aparecer na página.</mi-prosa>` : nothing}
+    ${b && !b.ativo ? html`<urbi-prosa papel="dica">O bloco ${ROTULO_BLOCO[b.tipo]} está oculto: ligue "Mostrar" para ele aparecer na página.</urbi-prosa>` : nothing}
     ${estado.previa
       ? html`<pc-previa-pagina .previa=${{ ...estado.previa, pagina: { ...estado.previa.pagina, tema_visual: temaNaTela() }, destacar: b?.tipo ?? null }} .dispositivo=${estado.dispositivo}></pc-previa-pagina>`
       : estado.carregando
         ? estadoTela('carregando', { mensagem: 'Montando a prévia…' })
         : estadoTela('erro', { mensagem: 'Não foi possível montar a prévia agora.', aoTentar: () => void carregarPrevia() })}
-  </mi-stack>`;
+  </urbi-stack>`;
 }
 
 // ── Direita ───────────────────────────────────────────────────────────────────
@@ -486,40 +486,40 @@ function camposDoBloco(i: number) {
   const sujo = estado.rascunho?.tipo === salvo.tipo;
   if (b.tipo === 'destaques' && !estado.publicaveis) void carregarPublicaveis();
   const escolhidos = b.codigos ?? [];
-  return html`<mi-stack>
-    ${DICA_BLOCO[b.tipo] ? html`<mi-prosa papel="dica">${DICA_BLOCO[b.tipo]}</mi-prosa>` : nothing}
+  return html`<urbi-stack>
+    ${DICA_BLOCO[b.tipo] ? html`<urbi-prosa papel="dica">${DICA_BLOCO[b.tipo]}</urbi-prosa>` : nothing}
     ${b.tipo !== 'contato'
-      ? html`<mi-input label="Título do bloco" valor=${b.titulo ?? ''} placeholder=${ROTULO_BLOCO[b.tipo]} @urbi:input-change=${(e: CustomEvent) => mudar(salvo, { titulo: e.detail.valor })}></mi-input>`
+      ? html`<urbi-input label="Título do bloco" valor=${b.titulo ?? ''} placeholder=${ROTULO_BLOCO[b.tipo]} @urbi:input-change=${(e: CustomEvent) => mudar(salvo, { titulo: e.detail.valor })}></urbi-input>`
       : nothing}
     ${b.tipo === 'apresentacao' || b.tipo === 'sobre'
-      ? html`<mi-textarea label="Texto" rows="5" valor=${b.texto ?? ''} @urbi:input-change=${(e: CustomEvent) => mudar(salvo, { texto: e.detail.valor })}></mi-textarea>`
+      ? html`<urbi-textarea label="Texto" rows="5" valor=${b.texto ?? ''} @urbi:input-change=${(e: CustomEvent) => mudar(salvo, { texto: e.detail.valor })}></urbi-textarea>`
       : nothing}
     ${b.tipo === 'bairros'
-      ? html`<mi-textarea label="Um bairro ou região por linha" rows="5" valor=${(b.lista ?? []).join('\n')}
-          @urbi:input-change=${(e: CustomEvent) => mudar(salvo, { lista: String(e.detail.valor ?? '').split('\n').map((x) => x.trim()).filter(Boolean) })}></mi-textarea>`
+      ? html`<urbi-textarea label="Um bairro ou região por linha" rows="5" valor=${(b.lista ?? []).join('\n')}
+          @urbi:input-change=${(e: CustomEvent) => mudar(salvo, { lista: String(e.detail.valor ?? '').split('\n').map((x) => x.trim()).filter(Boolean) })}></urbi-textarea>`
       : nothing}
     ${b.tipo === 'contato'
-      ? html`<mi-checkbox label="Mostrar botão do WhatsApp" ?marcado=${b.whatsapp !== false} @urbi:checkbox-change=${() => mudar(salvo, { whatsapp: b.whatsapp === false })}></mi-checkbox>
-          <mi-input label="Instagram (só o usuário)" valor=${b.instagram ?? ''} placeholder="seu.usuario" @urbi:input-change=${(e: CustomEvent) => mudar(salvo, { instagram: e.detail.valor })}></mi-input>
-          <mi-checkbox label="Botão fixo de WhatsApp na página" ?marcado=${b.whatsapp_fixo !== false} @urbi:checkbox-change=${() => mudar(salvo, { whatsapp_fixo: b.whatsapp_fixo === false })}></mi-checkbox>`
+      ? html`<urbi-checkbox label="Mostrar botão do WhatsApp" ?marcado=${b.whatsapp !== false} @urbi:checkbox-change=${() => mudar(salvo, { whatsapp: b.whatsapp === false })}></urbi-checkbox>
+          <urbi-input label="Instagram (só o usuário)" valor=${b.instagram ?? ''} placeholder="seu.usuario" @urbi:input-change=${(e: CustomEvent) => mudar(salvo, { instagram: e.detail.valor })}></urbi-input>
+          <urbi-checkbox label="Botão fixo de WhatsApp na página" ?marcado=${b.whatsapp_fixo !== false} @urbi:checkbox-change=${() => mudar(salvo, { whatsapp_fixo: b.whatsapp_fixo === false })}></urbi-checkbox>`
       : nothing}
     ${b.tipo === 'destaques'
       ? !estado.publicaveis
         ? estadoTela('carregando', { mensagem: 'Carregando os imóveis…' })
         : estado.publicaveis.length
-          ? html`<mi-prosa papel="secundario">Escolha até 6 imóveis. Só aparecem os que estiverem publicados.</mi-prosa>
+          ? html`<urbi-prosa papel="secundario">Escolha até 6 imóveis. Só aparecem os que estiverem publicados.</urbi-prosa>
               ${estado.publicaveis.map(
-                (im) => html`<mi-checkbox label=${`${im.codigo} · ${im.titulo ?? im.tipo}`} ?marcado=${escolhidos.includes(im.codigo)}
+                (im) => html`<urbi-checkbox label=${`${im.codigo} · ${im.titulo ?? im.tipo}`} ?marcado=${escolhidos.includes(im.codigo)}
                   ?desabilitado=${!escolhidos.includes(im.codigo) && escolhidos.length >= 6}
-                  @urbi:checkbox-change=${() => mudar(salvo, { codigos: escolhidos.includes(im.codigo) ? escolhidos.filter((c) => c !== im.codigo) : [...escolhidos, im.codigo] })}></mi-checkbox>`,
+                  @urbi:checkbox-change=${() => mudar(salvo, { codigos: escolhidos.includes(im.codigo) ? escolhidos.filter((c) => c !== im.codigo) : [...escolhidos, im.codigo] })}></urbi-checkbox>`,
               )}`
-          : html`<mi-prosa papel="dica">Marque imóveis para a página (na ficha do imóvel) para escolher os destaques.</mi-prosa>`
+          : html`<urbi-prosa papel="dica">Marque imóveis para a página (na ficha do imóvel) para escolher os destaques.</urbi-prosa>`
       : nothing}
-    <mi-linha>
-      <mi-botao icone="fa-solid fa-check" ?desabilitado=${!sujo} ?carregando=${estado.salvando} @click=${() => void salvarBloco(i)}>Salvar bloco</mi-botao>
-      ${sujo ? html`<mi-botao variante="texto" @click=${() => { estado.rascunho = null; redesenhar(); }}>Descartar</mi-botao>` : nothing}
-    </mi-linha>
-  </mi-stack>`;
+    <urbi-linha>
+      <urbi-botao icone="fa-solid fa-check" ?desabilitado=${!sujo} ?carregando=${estado.salvando} @click=${() => void salvarBloco(i)}>Salvar bloco</urbi-botao>
+      ${sujo ? html`<urbi-botao variante="texto" @click=${() => { estado.rascunho = null; redesenhar(); }}>Descartar</urbi-botao>` : nothing}
+    </urbi-linha>
+  </urbi-stack>`;
 }
 
 /**
@@ -532,29 +532,29 @@ function aparencia() {
   const tema = temaNaTela();
   const emUso = temas.find((t) => t.id === tema);
   const cor = estado.previa?.pagina.cor ?? '';
-  return html`<mi-card titulo="Aparência" icone="fa-solid fa-palette">
-    <mi-stack>
-      ${estado.erroTema ? html`<mi-banner variante="erro">${estado.erroTema}</mi-banner>` : nothing}
+  return html`<urbi-card titulo="Aparência" icone="fa-solid fa-palette">
+    <urbi-stack>
+      ${estado.erroTema ? html`<urbi-banner variante="erro">${estado.erroTema}</urbi-banner>` : nothing}
       ${temas.length
         ? html`<pc-escolha-tema .temas=${temas} valor=${tema} cor=${cor} ?desabilitado=${estado.salvando}
             @pc:tema-escolhido=${(e: CustomEvent) => void escolherTema(e.detail.id)}></pc-escolha-tema>`
         : nothing}
       ${emUso
-        ? html`<mi-linha quebrar alinhar="centro"><mi-badge cor="sucesso">Em uso</mi-badge><mi-prosa papel="secundario">${emUso.rotulo}: ${emUso.descricao}.</mi-prosa></mi-linha>`
+        ? html`<urbi-linha quebrar alinhar="centro"><urbi-badge cor="sucesso">Em uso</urbi-badge><urbi-prosa papel="secundario">${emUso.rotulo}: ${emUso.descricao}.</urbi-prosa></urbi-linha>`
         : nothing}
-      <mi-linha>
-        <mi-avatar nome=${v.pagina.nome_exibicao} foto=${estado.previa?.pagina.foto_url ?? ''} tamanho="48"></mi-avatar>
-        <mi-prosa papel="secundario">${/^#[0-9a-fA-F]{6}$/.test(cor) ? `Cor: ${cor.toUpperCase()}. ` : ''}A cor, a foto e o nome vêm da sua marca, os mesmos do Estúdio, das seleções e do portal.</mi-prosa>
-      </mi-linha>
-      <mi-linha><mi-botao variante="texto" href=${urbiVerso.href('/ajustes?aba=conta')}>Editar em Ajustes › Conta e marca</mi-botao></mi-linha>
+      <urbi-linha>
+        <urbi-avatar nome=${v.pagina.nome_exibicao} foto=${estado.previa?.pagina.foto_url ?? ''} tamanho="48"></urbi-avatar>
+        <urbi-prosa papel="secundario">${/^#[0-9a-fA-F]{6}$/.test(cor) ? `Cor: ${cor.toUpperCase()}. ` : ''}A cor, a foto e o nome vêm da sua marca, os mesmos do Estúdio, das seleções e do portal.</urbi-prosa>
+      </urbi-linha>
+      <urbi-linha><urbi-botao variante="texto" href=${urbiVerso.href('/ajustes?aba=conta')}>Editar em Ajustes › Conta e marca</urbi-botao></urbi-linha>
       ${v.sem_creci ? avisoCreci() : nothing}
-    </mi-stack>
-  </mi-card>`;
+    </urbi-stack>
+  </urbi-card>`;
 }
 
 /** Uma linha do cartão "Últimos 30 dias" (P09b): o rótulo à esquerda, o número à direita. */
 const linhaNumero = (rotulo: string, valor: number) =>
-  html`<mi-linha justificar="entre" alinhar="centro" data-numero=${rotulo}><mi-prosa inline>${rotulo}</mi-prosa><mi-prosa papel="titulo" inline>${valor.toLocaleString('pt-BR')}</mi-prosa></mi-linha>`;
+  html`<urbi-linha justificar="entre" alinhar="centro" data-numero=${rotulo}><urbi-prosa inline>${rotulo}</urbi-prosa><urbi-prosa papel="titulo" inline>${valor.toLocaleString('pt-BR')}</urbi-prosa></urbi-linha>`;
 
 /**
  * Últimos 30 dias (P09b, #292): visitas, cliques no WhatsApp e contatos pelo formulário. Fora do ar, só o
@@ -566,17 +566,17 @@ export function cartaoNumeros(n: Visao['numeros'], noAr: boolean) {
   const desde = n?.medindo_desde ? new Date(n.medindo_desde) : null;
   const recente = desde && Date.now() - desde.getTime() < 30 * 86400e3;
   let corpo;
-  if (!noAr) corpo = html`<mi-prosa papel="secundario">Publique a página para começar a medir.</mi-prosa>`;
+  if (!noAr) corpo = html`<urbi-prosa papel="secundario">Publique a página para começar a medir.</urbi-prosa>`;
   else
-    corpo = html`<mi-stack>
+    corpo = html`<urbi-stack>
       ${medindo
         ? html`${linhaNumero('Visitas à página', n!.visitas_30d!)}${linhaNumero('Cliques no WhatsApp', n!.cliques_whatsapp_30d ?? 0)}`
-        : html`<mi-prosa papel="secundario">Toque em Atualizar agora para começar a medir visitas e cliques.</mi-prosa>`}
+        : html`<urbi-prosa papel="secundario">Toque em Atualizar agora para começar a medir visitas e cliques.</urbi-prosa>`}
       ${linhaNumero('Contatos pelo formulário', n?.contatos_30d ?? 0)}
-      ${medindo ? html`<mi-prosa papel="dica">Contagem aproximada: não conta robôs nem a mesma visita duas vezes no dia.</mi-prosa>` : nothing}
-      ${medindo && recente ? html`<mi-prosa papel="dica">Medindo desde ${desde!.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}.</mi-prosa>` : nothing}
-    </mi-stack>`;
-  return html`<mi-card titulo="Últimos 30 dias" icone="fa-solid fa-chart-simple">${corpo}</mi-card>`;
+      ${medindo ? html`<urbi-prosa papel="dica">Contagem aproximada: não conta robôs nem a mesma visita duas vezes no dia.</urbi-prosa>` : nothing}
+      ${medindo && recente ? html`<urbi-prosa papel="dica">Medindo desde ${desde!.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}.</urbi-prosa>` : nothing}
+    </urbi-stack>`;
+  return html`<urbi-card titulo="Últimos 30 dias" icone="fa-solid fa-chart-simple">${corpo}</urbi-card>`;
 }
 
 function colunaAjustes() {
@@ -585,9 +585,9 @@ function colunaAjustes() {
   const b = v.pagina.blocos[i];
   const n = v.numeros;
   const noAr = !!v.pagina.publicada_em;
-  return html`<mi-stack>
+  return html`<urbi-stack>
     ${b
-      ? html`<mi-card titulo=${`Bloco: ${ROTULO_BLOCO[b.tipo]}`} icone="fa-solid fa-sliders">${camposDoBloco(i)}</mi-card>`
+      ? html`<urbi-card titulo=${`Bloco: ${ROTULO_BLOCO[b.tipo]}`} icone="fa-solid fa-sliders">${camposDoBloco(i)}</urbi-card>`
       : nothing}
     ${aparencia()}
     ${cartaoNumeros(n, noAr)}
@@ -597,9 +597,9 @@ function colunaAjustes() {
           { rotulo: 'Atualizar agora', icone: 'fa-solid fa-rotate', aoEscolher: () => void acao('/pagina/atualizar', 'Página atualizada.') },
           { rotulo: 'Tirar do ar', icone: 'fa-solid fa-power-off', perigo: true, aoEscolher: () => void despublicar() },
         ])
-      : html`<mi-prosa papel="dica">Depois de publicar, aqui ficam Copiar link, Abrir minha página e Atualizar agora.</mi-prosa>`}
-    <mi-linha><mi-botao variante="secundario" icone="fa-solid fa-comments" @click=${() => abrirAssistente()}>Perguntar ao Assistente</mi-botao></mi-linha>
-  </mi-stack>`;
+      : html`<urbi-prosa papel="dica">Depois de publicar, aqui ficam Copiar link, Abrir minha página e Atualizar agora.</urbi-prosa>`}
+    <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-comments" @click=${() => abrirAssistente()}>Perguntar ao Assistente</urbi-botao></urbi-linha>
+  </urbi-stack>`;
 }
 
 export function renderPagina(atualizar: () => void) {
