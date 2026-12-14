@@ -45,7 +45,7 @@ function nomeDaConta(perfil: { nome?: string | null } | null | undefined): strin
 }
 
 const lista = (itens: ItemDoAgente[] | string[], icone: string) =>
-  html`<urbi-stack>${itens.map((i) => html`<urbi-linha alinhar="centro"><urbi-icone classe=${icone}></urbi-icone><urbi-prosa>${typeof i === 'string' ? i : i.texto}</urbi-prosa></urbi-linha>`)}</urbi-stack>`;
+  html`<mi-stack>${itens.map((i) => html`<mi-linha alinhar="centro"><urbi-icone classe=${icone}></urbi-icone><mi-prosa>${typeof i === 'string' ? i : i.texto}</mi-prosa></mi-linha>`)}</mi-stack>`;
 
 // Meu agente › Conectar seu agente (#298, P19-Conectar-agente): cinco cartões quase estáticos. O app não
 // guarda, não mostra e não pede token: quem emite é a equipe da plataforma (ativação assistida). A única
@@ -97,95 +97,95 @@ export class PcAgenteConectar extends LitElement {
   }
 
   private oQueE() {
-    return html`<urbi-card titulo="O que é" icone="fa-solid fa-plug"><urbi-prosa>${FRASE_O_QUE_E}</urbi-prosa></urbi-card>`;
+    return html`<mi-card titulo="O que é" icone="fa-solid fa-plug"><mi-prosa>${FRASE_O_QUE_E}</mi-prosa></mi-card>`;
   }
 
   private oQuePode() {
-    return html`<urbi-card titulo="O que ele pode e o que não pode">
-      <urbi-stack>
-        <urbi-grid min="260px" sem-expandir>
-          <urbi-stack>
-            <urbi-prosa><strong>Pode, com acesso só de leitura (o padrão)</strong></urbi-prosa>
+    return html`<mi-card titulo="O que ele pode e o que não pode">
+      <mi-stack>
+        <mi-grid min="260px" sem-expandir>
+          <mi-stack>
+            <mi-prosa><strong>Pode, com acesso só de leitura (o padrão)</strong></mi-prosa>
             ${lista(PODE_LEITURA, 'fa-solid fa-circle-check')}
-          </urbi-stack>
-          <urbi-stack>
-            <urbi-prosa><strong>Pode também, se você pedir acesso de escrita</strong></urbi-prosa>
+          </mi-stack>
+          <mi-stack>
+            <mi-prosa><strong>Pode também, se você pedir acesso de escrita</strong></mi-prosa>
             ${lista(PODE_ESCRITA, 'fa-solid fa-pen')}
-          </urbi-stack>
-        </urbi-grid>
-        <urbi-prosa><strong>Nunca pode</strong></urbi-prosa>
+          </mi-stack>
+        </mi-grid>
+        <mi-prosa><strong>Nunca pode</strong></mi-prosa>
         ${lista(NUNCA_PODE, 'fa-solid fa-lock')}
-      </urbi-stack>
-    </urbi-card>`;
+      </mi-stack>
+    </mi-card>`;
   }
 
   private endereco() {
     const url = enderecoDoAgente();
-    return html`<urbi-card titulo="Endereço do seu agente" icone="fa-solid fa-link">
-      <urbi-stack>
-        <urbi-linha justificar="entre" alinhar="centro" quebrar>
-          <urbi-prosa><strong>${url}</strong></urbi-prosa>
-          <urbi-botao variante="secundario" pequeno icone="fa-regular fa-copy" @click=${() => void this.copiar(url, 'endereco')}>${this.enderecoCopiado ? 'Copiado' : 'Copiar'}</urbi-botao>
-        </urbi-linha>
-        <urbi-prosa papel="secundario">${FRASE_ENDERECO}</urbi-prosa>
-      </urbi-stack>
-    </urbi-card>`;
+    return html`<mi-card titulo="Endereço do seu agente" icone="fa-solid fa-link">
+      <mi-stack>
+        <mi-linha justificar="entre" alinhar="centro" quebrar>
+          <mi-prosa><strong>${url}</strong></mi-prosa>
+          <mi-botao variante="secundario" pequeno icone="fa-regular fa-copy" @click=${() => void this.copiar(url, 'endereco')}>${this.enderecoCopiado ? 'Copiado' : 'Copiar'}</mi-botao>
+        </mi-linha>
+        <mi-prosa papel="secundario">${FRASE_ENDERECO}</mi-prosa>
+      </mi-stack>
+    </mi-card>`;
   }
 
   private comoAtivar() {
     const pedido = this.pedido();
     const copiouEste = this.pedidoCopiado === pedido;
-    return html`<urbi-card titulo="Como ativar" icone="fa-solid fa-list-check">
-      <urbi-stack>
-        <urbi-prosa><strong>1. Peça a ativação à equipe da plataforma.</strong></urbi-prosa>
+    return html`<mi-card titulo="Como ativar" icone="fa-solid fa-list-check">
+      <mi-stack>
+        <mi-prosa><strong>1. Peça a ativação à equipe da plataforma.</strong></mi-prosa>
         ${this.dados === null
-          ? html`<urbi-loading></urbi-loading>`
-          : html`<urbi-stack>
-              <urbi-linha alinhar="centro" quebrar>
-                <urbi-prosa papel="secundario">Acesso:</urbi-prosa>
-                <urbi-botao-alternar .ligado=${this.acesso === 'leitura'} @urbi:botao-alternar-change=${() => (this.acesso = 'leitura')}>${ROTULO_ACESSO.leitura}</urbi-botao-alternar>
-                <urbi-botao-alternar .ligado=${this.acesso === 'escrita'} @urbi:botao-alternar-change=${() => (this.acesso = 'escrita')}>${ROTULO_ACESSO.escrita}</urbi-botao-alternar>
-              </urbi-linha>
-              <urbi-prosa papel="secundario">${pedido}</urbi-prosa>
-              <urbi-linha><urbi-botao icone="fa-regular fa-copy" @click=${() => void this.copiar(pedido, 'pedido')}>${copiouEste ? 'Pedido copiado' : 'Copiar pedido'}</urbi-botao></urbi-linha>
-              ${copiouEste && pedidoIncompleto(pedido) ? html`<urbi-prosa papel="alerta">${FRASE_PEDIDO_INCOMPLETO}</urbi-prosa>` : nothing}
-            </urbi-stack>`}
-        <urbi-prosa><strong>2. A equipe te manda, por um canal seguro, a configuração pronta com o seu acesso (token).</strong></urbi-prosa>
-        <urbi-banner variante="alerta"><strong>${FRASE_TOKEN}</strong> ${FRASE_TOKEN_AVISO}</urbi-banner>
-        <urbi-prosa><strong>3. Cole a configuração no seu agente:</strong></urbi-prosa>
-        <urbi-stack>
-          <urbi-prosa><strong>Claude (aplicativo no computador ou Claude Code):</strong> adicione um servidor MCP do tipo HTTP com o endereço acima e o cabeçalho <strong>Authorization: Bearer &lt;seu token&gt;</strong>. A equipe já te manda isso pronto para colar.</urbi-prosa>
-          <urbi-prosa><strong>ChatGPT:</strong> em Configurações › Conectores, adicione um conector personalizado com o endereço acima. Se o ChatGPT da sua conta não aceitar o cabeçalho de acesso, use o Claude por enquanto; a equipe te avisa.</urbi-prosa>
-        </urbi-stack>
-        <urbi-prosa><strong>4. Teste: pergunte ao agente “${PERGUNTA_DE_TESTE}”</strong></urbi-prosa>
-        <urbi-prosa papel="secundario">Ele deve responder só com clientes seus.</urbi-prosa>
-      </urbi-stack>
-    </urbi-card>`;
+          ? html`<mi-loading></mi-loading>`
+          : html`<mi-stack>
+              <mi-linha alinhar="centro" quebrar>
+                <mi-prosa papel="secundario">Acesso:</mi-prosa>
+                <mi-botao-alternar .ligado=${this.acesso === 'leitura'} @urbi:botao-alternar-change=${() => (this.acesso = 'leitura')}>${ROTULO_ACESSO.leitura}</mi-botao-alternar>
+                <mi-botao-alternar .ligado=${this.acesso === 'escrita'} @urbi:botao-alternar-change=${() => (this.acesso = 'escrita')}>${ROTULO_ACESSO.escrita}</mi-botao-alternar>
+              </mi-linha>
+              <mi-prosa papel="secundario">${pedido}</mi-prosa>
+              <mi-linha><mi-botao icone="fa-regular fa-copy" @click=${() => void this.copiar(pedido, 'pedido')}>${copiouEste ? 'Pedido copiado' : 'Copiar pedido'}</mi-botao></mi-linha>
+              ${copiouEste && pedidoIncompleto(pedido) ? html`<mi-prosa papel="alerta">${FRASE_PEDIDO_INCOMPLETO}</mi-prosa>` : nothing}
+            </mi-stack>`}
+        <mi-prosa><strong>2. A equipe te manda, por um canal seguro, a configuração pronta com o seu acesso (token).</strong></mi-prosa>
+        <mi-banner variante="alerta"><strong>${FRASE_TOKEN}</strong> ${FRASE_TOKEN_AVISO}</mi-banner>
+        <mi-prosa><strong>3. Cole a configuração no seu agente:</strong></mi-prosa>
+        <mi-stack>
+          <mi-prosa><strong>Claude (aplicativo no computador ou Claude Code):</strong> adicione um servidor MCP do tipo HTTP com o endereço acima e o cabeçalho <strong>Authorization: Bearer &lt;seu token&gt;</strong>. A equipe já te manda isso pronto para colar.</mi-prosa>
+          <mi-prosa><strong>ChatGPT:</strong> em Configurações › Conectores, adicione um conector personalizado com o endereço acima. Se o ChatGPT da sua conta não aceitar o cabeçalho de acesso, use o Claude por enquanto; a equipe te avisa.</mi-prosa>
+        </mi-stack>
+        <mi-prosa><strong>4. Teste: pergunte ao agente “${PERGUNTA_DE_TESTE}”</strong></mi-prosa>
+        <mi-prosa papel="secundario">Ele deve responder só com clientes seus.</mi-prosa>
+      </mi-stack>
+    </mi-card>`;
   }
 
   private seDerErrado() {
-    return html`<urbi-card titulo="Se algo der errado" icone="fa-solid fa-life-ring">
-      <urbi-stack>
-        <urbi-prosa>O agente diz que não tem acesso: confira se colou a configuração inteira; o acesso pode ter vencido. Peça um novo à equipe.</urbi-prosa>
-        <urbi-prosa>Ele não consegue cadastrar nada: seu acesso é só de leitura. Peça acesso de escrita, se quiser.</urbi-prosa>
-        <urbi-prosa>Perdeu o celular ou o computador com o agente: peça à equipe para <strong>revogar</strong> o acesso na hora.</urbi-prosa>
-        <urbi-prosa>${FRASE_VARIAS_CONTAS}</urbi-prosa>
-      </urbi-stack>
-    </urbi-card>`;
+    return html`<mi-card titulo="Se algo der errado" icone="fa-solid fa-life-ring">
+      <mi-stack>
+        <mi-prosa>O agente diz que não tem acesso: confira se colou a configuração inteira; o acesso pode ter vencido. Peça um novo à equipe.</mi-prosa>
+        <mi-prosa>Ele não consegue cadastrar nada: seu acesso é só de leitura. Peça acesso de escrita, se quiser.</mi-prosa>
+        <mi-prosa>Perdeu o celular ou o computador com o agente: peça à equipe para <strong>revogar</strong> o acesso na hora.</mi-prosa>
+        <mi-prosa>${FRASE_VARIAS_CONTAS}</mi-prosa>
+      </mi-stack>
+    </mi-card>`;
   }
 
   render() {
-    return html`<urbi-stack>${this.oQueE()}${this.oQuePode()}${this.endereco()}${this.comoAtivar()}${this.seDerErrado()}</urbi-stack>`;
+    return html`<mi-stack>${this.oQueE()}${this.oQuePode()}${this.endereco()}${this.comoAtivar()}${this.seDerErrado()}</mi-stack>`;
   }
 }
 
 /** Coluna da direita da seção Agentes quando o Meu agente está aberto (P19): por que a equipe ativa e a ajuda. */
 export function contextoConectar() {
-  return html`<urbi-card titulo="Por que a equipe ativa?" icone="fa-solid fa-circle-info"><urbi-prosa papel="secundario">${FRASE_POR_QUE_EQUIPE}</urbi-prosa></urbi-card>
-    <urbi-card titulo="Ajuda" icone="fa-solid fa-book">
-      <urbi-stack>
-        <urbi-prosa><strong>Conectar seu agente</strong></urbi-prosa>
-        <urbi-prosa papel="secundario">Passo a passo e roteiro de ativação: abra a ajuda do app (documento “Conectar seu agente”) ou pergunte ao Assistente.</urbi-prosa>
-      </urbi-stack>
-    </urbi-card>`;
+  return html`<mi-card titulo="Por que a equipe ativa?" icone="fa-solid fa-circle-info"><mi-prosa papel="secundario">${FRASE_POR_QUE_EQUIPE}</mi-prosa></mi-card>
+    <mi-card titulo="Ajuda" icone="fa-solid fa-book">
+      <mi-stack>
+        <mi-prosa><strong>Conectar seu agente</strong></mi-prosa>
+        <mi-prosa papel="secundario">Passo a passo e roteiro de ativação: abra a ajuda do app (documento “Conectar seu agente”) ou pergunte ao Assistente.</mi-prosa>
+      </mi-stack>
+    </mi-card>`;
 }

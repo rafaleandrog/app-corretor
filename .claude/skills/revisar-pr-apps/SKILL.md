@@ -550,14 +550,26 @@ Estrutura do comentário:
 - No fim, o que foi confrontado e passou — **no máximo 10 itens, uma linha cada**. É registro
   do que a revisão cobriu, não um segundo relatório.
 - **Um quadro de execução, obrigatório**, fechando o comentário: uma linha por lente, com
-  motor, tier, esforço, duração e veredito.
+  motor, tier, esforço, duração, volume lido e veredito.
 
-  | Lente | Motor | Tier | Esforço | Duração | Veredito |
-  |---|---|---|---|---|---|
-  | L2 · comportamento removido | Codex | `gpt-6.1-terra` | medium | 2m10s | 0 achados |
-  | contratos · permissoes | Codex | `gpt-6.1-sol` | high | 3m02s | 1 achado |
-  | contratos · contas | Codex→Kimi | `kimi-k3.1-pro` | high | 4m18s | 0 achados |
-  | S3 · UI | Codex | `gpt-6.1-terra` | medium | — | **não executada** (timeout nos dois motores) |
+  | Lente | Motor | Tier | Esforço | Duração | Lido | Veredito |
+  |---|---|---|---|---|---|---|
+  | L2 · comportamento removido | Codex | `gpt-6.1-terra` | medium | 2m10s | 180 KB | 0 achados |
+  | contratos · permissoes | Codex | `gpt-6.1-sol` | high | 3m02s | 410 KB | 1 bloqueante (B2) |
+  | contratos · contas | Codex→Kimi | `kimi-k3.1-pro` | high | 4m18s | 350 KB | 2 observações (O1, O3) |
+  | S3 · UI | Codex | `gpt-6.1-terra` | medium | — | — | **não executada** (timeout nos dois motores) |
+
+  **O veredito cita o id de cada achado que a lente sustentou** (`B2`, `O1`), e o mesmo achado
+  aparece em toda lente que o trouxe. É o que permite medir depois qual lente paga: sem o id, o
+  quadro diz quantos achados houve e não de onde vieram. **Lido** é o `lido_kb=` do
+  `execucao.txt` do motor, já em KB, transcrito como está, sem conversão. É um **piso de leitura
+  por ferramenta**, não o custo total: soma só o que voltou das ferramentas que a lente usou
+  (saída de comando, retorno de ferramenta); briefing, prompt e arquivos que o motor injeta
+  sozinho (`AGENTS.md`) ficam fora, e lente cortada por timeout mede só o que chegou a gravar.
+  Serve para comparar lentes entre si na mesma rodada, não para somar custo. `0` = a lente rodou
+  e nenhuma ferramenta devolveu texto. Com `lido_kb=nd` (não medido, nunca zero), ou sem
+  `execucao.txt` para a linha (fallback para subagente nativo; rodada de conferência sem
+  fan-out, § 8), a coluna leva `—`.
 
   **A coluna Motor usa a legenda da seção *Como o relatório declara o motor* do motor de revisão, lido acima:**
   `Codex`, `Kimi` (o preflight já reprovou o Codex), `Codex→Kimi` (falhou na execução e

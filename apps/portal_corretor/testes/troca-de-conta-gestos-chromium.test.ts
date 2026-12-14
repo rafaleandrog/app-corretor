@@ -58,7 +58,7 @@ function responder(metodo, caminho, c) {
   if (caminho === '/imoveis') return { dados: [{ id: c + 1, codigo: 'IM-' + c, titulo: 'Casa ' + M, tipo: 'casa', situacao: 'ativo', publicado_pagina: true }], total: 1, paginas: 1 };
   if (caminho === '/imoveis/ia') return { fotos: false, conteudo: false };
   // Proprietários: 150 é de A, 250 é de B.
-  if (caminho === '/contatos') return { dados: [{ id: c + 50, nome: 'Prop ' + M, telefone: null }], total: 1, paginas: 1 };
+  if (caminho === '/contatos') return { dados: [{ id: c + 50, nome: 'Prop ' + M, telefone: null, papeis: '' }], total: 1, paginas: 1 };
   const im = /^\\/imoveis\\/(\\d+)(\\/contexto)?$/.exec(caminho);
   if (im) {
     const id = Number(im[1]);
@@ -109,7 +109,7 @@ window.app = app;
 window.trocarConta = (c) => {
   window.CONTA = c;
   if (window.VARIAS) {
-    const sel = app.shadowRoot.querySelector('urbi-select[label="Conta"]');
+    const sel = app.shadowRoot.querySelector('mi-select[label="Conta"]');
     sel.dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: String(c) } }));
   } else {
     window.dispatchEvent(new CustomEvent('urbi:contexto-app', { detail: { ...window.urbiVerso.contexto(), appId: 'portal_corretor' } }));
@@ -213,7 +213,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => (window as any).liberar());
       await esperar(p);
       const r = await depoisDaTroca(p);
-      const caixas = await p.evaluate(() => (window as any).todos().filter((e: Element) => e.localName === 'urbi-checkbox').map((c: Element) => c.getAttribute('label') ?? ''));
+      const caixas = await p.evaluate(() => (window as any).todos().filter((e: Element) => e.localName === 'mi-checkbox').map((c: Element) => c.getAttribute('label') ?? ''));
       assert.deepEqual(caixas.filter((f: string) => /IM-100|CONTA 100/.test(f)), [], 'a coluna não mostra imóvel de A');
       assert.deepEqual(r.chamadas.filter((c) => c.startsWith('PUT ')), [], 'nenhum PUT /pagina depois da troca');
       assert.deepEqual(r.avisos, []);
@@ -225,7 +225,7 @@ for (const modo of MODOS) {
     await cenario(t, modo, '/pagina', 'window.PUBLICADA = true', async (p) => {
       await p.evaluate(() => {
         const w = window as any;
-        const item = w.porTexto('urbi-dropdown-item', 'Tirar do ar');
+        const item = w.porTexto('mi-dropdown-item', 'Tirar do ar');
         item.dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
       });
       await esperar(p, 50);
@@ -246,7 +246,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.marco = w.chamadas.length;
-        w.porTexto('urbi-dropdown-item', 'Tirar do ar').dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
+        w.porTexto('mi-dropdown-item', 'Tirar do ar').dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
       });
       await esperar(p, 50);
       await p.evaluate(() => (window as any).confirmar(true));
@@ -262,7 +262,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'PATCH' && k === 100;
-        w.clicar('urbi-botao', 'Concluir');
+        w.clicar('mi-botao', 'Concluir');
       });
       await esperar(p, 50);
       assert.ok((await p.evaluate(() => (window as any).chamadas.some((c: string) => c.startsWith('PATCH /imoveis/101 @100')))), 'o PATCH de A saiu');
@@ -282,14 +282,14 @@ for (const modo of MODOS) {
     await cenario(t, modo, '/imoveis/novo?passo=dados', '', async (p) => {
       await p.evaluate(() => {
         const w = window as any;
-        w.achar('urbi-select[label="Tipo"]').dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: 'casa' } }));
-        w.achar('urbi-input[label="Cidade"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Cidade CONTA 100' } }));
+        w.achar('mi-select[label="Tipo"]').dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: 'casa' } }));
+        w.achar('mi-input[label="Cidade"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Cidade CONTA 100' } }));
       });
       await esperar(p, 50);
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'POST' && c === '/imoveis' && k === 100;
-        w.clicar('urbi-botao', 'Próximo');
+        w.clicar('mi-botao', 'Próximo');
       });
       await esperar(p, 50);
       assert.ok((await p.evaluate(() => (window as any).chamadas.some((c: string) => c.startsWith('POST /imoveis @100')))), 'o POST de A saiu');
@@ -314,11 +314,11 @@ for (const modo of MODOS) {
       await esperar(p);
       await p.evaluate(() => {
         const w = window as any;
-        const caixa = w.todos().find((c: Element) => c.localName === 'urbi-checkbox' && /IM-100/.test(c.getAttribute('label') ?? ''));
+        const caixa = w.todos().find((c: Element) => c.localName === 'mi-checkbox' && /IM-100/.test(c.getAttribute('label') ?? ''));
         caixa.dispatchEvent(new CustomEvent('urbi:checkbox-change', { detail: { marcado: true }, bubbles: true, composed: true }));
       });
       await esperar(p, 50);
-      await p.evaluate(() => (window as any).clicar('urbi-botao', 'Salvar bloco'));
+      await p.evaluate(() => (window as any).clicar('mi-botao', 'Salvar bloco'));
       await esperar(p);
       const r = await depoisDaTroca(p);
       assert.ok(r.chamadas.some((c) => c.startsWith('PUT /pagina @100')), 'o PUT /pagina sai em A');
@@ -332,7 +332,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.marco = w.chamadas.length;
-        w.clicar('urbi-botao', 'Concluir');
+        w.clicar('mi-botao', 'Concluir');
       });
       await esperar(p);
       const r = await depoisDaTroca(p);
@@ -349,7 +349,7 @@ for (const modo of MODOS) {
         const w = window as any;
         w.RESPOSTA_FORMULARIO = resposta;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'GET' && c === '/contatos' && k === 100;
-        w.clicar('urbi-botao', 'Registrar autorização');
+        w.clicar('mi-botao', 'Registrar autorização');
       }, RESPOSTA_AUTORIZACAO);
       await esperar(p, 50);
       assert.ok((await p.evaluate(() => (window as any).chamadas.some((c: string) => c.startsWith('GET /contatos?papel=proprietario @100')))), 'a carga dos proprietários de A está em voo');
@@ -371,7 +371,7 @@ for (const modo of MODOS) {
         const w = window as any;
         w.marco = w.chamadas.length;
         w.RESPOSTA_FORMULARIO = resposta;
-        w.clicar('urbi-botao', 'Registrar autorização');
+        w.clicar('mi-botao', 'Registrar autorização');
       }, RESPOSTA_AUTORIZACAO);
       await esperar(p);
       const r = await depoisDaTroca(p);
@@ -387,7 +387,7 @@ for (const modo of MODOS) {
         const w = window as any;
         w.RESPOSTA_FORMULARIO = resposta;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'GET' && c === '/contatos' && k === 100;
-        w.clicar('urbi-botao', 'Registrar autorização');
+        w.clicar('mi-botao', 'Registrar autorização');
       }, RESPOSTA_AUTORIZACAO);
       await esperar(p, 50);
       await idaEVolta(p);
@@ -412,7 +412,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, k: string, c: number) => m === 'PATCH' && c === 100;
-        w.clicar('urbi-botao', 'Concluir');
+        w.clicar('mi-botao', 'Concluir');
       });
       await esperar(p, 50);
       await idaEVolta(p);
@@ -587,10 +587,10 @@ for (const modo of MODOS) {
           const w = window as any;
           w.SEGURAR = (m: string, c: string, k: number) => m === 'PUT' && c === '/pagina' && k === 100;
           if (falhar) w.FALHAR = w.SEGURAR;
-          w.achar('urbi-input[label="Título do bloco"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Título novo' } }));
+          w.achar('mi-input[label="Título do bloco"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Título novo' } }));
         }, falha);
         await esperar(p, 50);
-        await p.evaluate(() => (window as any).clicar('urbi-botao', 'Salvar bloco'));
+        await p.evaluate(() => (window as any).clicar('mi-botao', 'Salvar bloco'));
         await esperar(p, 50);
         assert.equal(await p.evaluate(() => (window as any).pendentes.length), 1, 'o PUT /pagina de A está em voo');
         await trocar(p);
@@ -602,9 +602,9 @@ for (const modo of MODOS) {
         assert.deepEqual(r.alertas, []);
         assert.deepEqual(r.chamadas.filter((c) => !c.startsWith('GET ')), [], 'nenhuma escrita em B');
         // A tela de B segue livre (a trava do salvar de A não ficou presa nela): editar em B salva em B.
-        await p.evaluate(() => (window as any).achar('urbi-input[label="Título do bloco"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Título de B' } })));
+        await p.evaluate(() => (window as any).achar('mi-input[label="Título do bloco"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Título de B' } })));
         await esperar(p, 50);
-        await p.evaluate(() => (window as any).clicar('urbi-botao', 'Salvar bloco'));
+        await p.evaluate(() => (window as any).clicar('mi-botao', 'Salvar bloco'));
         await esperar(p);
         const b = await depoisDaTroca(p);
         assert.ok(b.chamadas.some((c) => c.startsWith('PUT /pagina @200')), 'o salvar de B sai em B');
@@ -619,7 +619,7 @@ for (const modo of MODOS) {
           w.RESPOSTA_FORMULARIO = { observacoes: 'Atendo no Lago Sul.' };
           w.SEGURAR = (m: string, c: string, k: number) => m === 'POST' && c === '/pagina/sugerir-textos' && k === 100;
           if (falhar) w.FALHAR = w.SEGURAR;
-          w.clicar('urbi-botao', 'Refazer a página com IA');
+          w.clicar('mi-botao', 'Refazer a página com IA');
         }, falha);
         await esperar(p, 50);
         assert.equal(await p.evaluate(() => (window as any).pendentes.length), 1, 'o pedido de textos de A está em voo');
@@ -643,7 +643,7 @@ for (const modo of MODOS) {
           w.RESPOSTA_FORMULARIO = { observacoes: 'Atendo no Lago Sul.' };
           w.SEGURAR = (m: string, c: string, k: number) => m === 'POST' && c === '/pagina/sugerir-textos' && k === 100;
           if (falhar) w.FALHAR = w.SEGURAR;
-          w.clicar('urbi-botao', 'Refazer a página com IA');
+          w.clicar('mi-botao', 'Refazer a página com IA');
         }, falha);
         await esperar(p, 50);
         assert.equal(await p.evaluate(() => (window as any).pendentes.length), 1, 'o pedido de textos está em voo');

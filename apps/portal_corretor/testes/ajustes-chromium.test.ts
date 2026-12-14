@@ -113,14 +113,14 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     const ler = () =>
       pagina.evaluate(() => {
         const w = window as any;
-        const colunas = document.querySelector('urbi-3-colunas')!;
-        const lista = w.todos(colunas.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
+        const colunas = document.querySelector('mi-3-colunas')!;
+        const lista = w.todos(colunas.querySelector('mi-hospedeiro[slot="esquerda"]'), 'mi-lista')[0];
         return {
           url: location.pathname + location.search,
           secoes: lista?.itens?.map((s: any) => s.label),
           ativa: lista?.itens?.filter((s: any) => lista.itemAtivo(s)).map((s: any) => s.id),
-          centro: w.profundo(colunas.querySelector('urbi-hospedeiro[slot="centro"]')),
-          direita: w.profundo(colunas.querySelector('urbi-hospedeiro[slot="direita"]')),
+          centro: w.profundo(colunas.querySelector('mi-hospedeiro[slot="centro"]')),
+          direita: w.profundo(colunas.querySelector('mi-hospedeiro[slot="direita"]')),
           estilos: document.querySelectorAll('#raiz style, #raiz [style]').length,
         };
       });
@@ -141,8 +141,8 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     assert.doesNotMatch(r.centro, /em verificação|verificado/, 'CRECI sem estado de verificação (D-93)');
     const rotulos = await pagina.evaluate(() => {
       const w = window as any;
-      const centro = document.querySelector('urbi-hospedeiro[slot="centro"]');
-      return [...w.todos(centro, 'urbi-input'), ...w.todos(centro, 'urbi-select'), ...w.todos(centro, 'urbi-seletor-arquivo')].map((x: any) => x.getAttribute('label'));
+      const centro = document.querySelector('mi-hospedeiro[slot="centro"]');
+      return [...w.todos(centro, 'mi-input'), ...w.todos(centro, 'mi-select'), ...w.todos(centro, 'urbi-seletor-arquivo')].map((x: any) => x.getAttribute('label'));
     });
     for (const l of ['Nome profissional', 'CRECI (opcional)', 'WhatsApp', 'Regiões que atende', 'Cor principal', 'Cor de apoio', 'Logo', 'Sua foto (opcional)']) assert.ok(rotulos.includes(l), l);
     assert.ok(rotulos.every((l: string | null) => !!l), 'todo campo com rótulo');
@@ -154,7 +154,7 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     // Escolher Mensageiro: `?aba=` na URL, o estado bloqueado no centro e nenhuma configuração.
     await pagina.evaluate(() => {
       const w = window as any;
-      const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
+      const lista = w.todos(document.querySelector('mi-hospedeiro[slot="esquerda"]'), 'mi-lista')[0];
       lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: 'mensageiro' } }, bubbles: true, composed: true }));
     });
     await esperar();
@@ -179,7 +179,7 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     // As objeções: a lista recebe as linhas e o render_item desenha a marca e as ações de cada uma.
     const objecoes = await pagina.evaluate(() => {
       const w = window as any;
-      const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-lista')[0];
+      const lista = w.todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-lista')[0];
       return lista.itens.map((o: any) => {
         const div = document.createElement('div');
         w.render(lista.render_item(o), div);
@@ -195,28 +195,28 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     // Grupo 5: interruptor Ligado · Pausar no cabeçalho do centro; estilo em três cartões; duas colunas.
     // #296: o topo do centro leva de volta à tela Agentes.
     assert.match(r.centro, /^Agentes Negociador Ligado Pausar/);
-    const grades = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-grid').map((g: any) => g.getAttribute('min')));
+    const grades = await pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-grid').map((g: any) => g.getAttribute('min')));
     assert.ok(grades.includes('260px'), JSON.stringify(grades));
     assert.match(r.centro, /Cooperativo em uso/);
-    const marcados = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-checkbox').map((c: any) => c.hasAttribute('marcado')));
+    const marcados = await pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-checkbox').map((c: any) => c.hasAttribute('marcado')));
     // Os quatro gatilhos de 10.9.4, todos com leitor no backend (F3); desmarcar um grava só ele.
     assert.deepEqual(marcados, [true, true, false, true]);
     await pagina.evaluate(() => {
       const w = window as any;
-      const c = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-checkbox')[3];
+      const c = w.todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-checkbox')[3];
       c.dispatchEvent(new CustomEvent('urbi:checkbox-change', { detail: { marcado: false }, bubbles: true, composed: true }));
     });
     await esperar();
     assert.ok((await pagina.evaluate(() => (window as any).chamadas)).includes('PUT /negociador/config {"gatilhos":{"oferta_registrada":false}}'));
     // Os números do mês: 12 rodadas e 6 de 8 decididas sem edição.
     const kpis = await pagina.evaluate(() =>
-      Object.fromEntries((window as any).todos(document.querySelector('urbi-hospedeiro[slot="direita"]'), 'urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])),
+      Object.fromEntries((window as any).todos(document.querySelector('mi-hospedeiro[slot="direita"]'), 'mi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])),
     );
     assert.equal(kpis['Rodadas'], 12);
     assert.equal(kpis['Aprovadas sem edição'], '75%');
     await pagina.evaluate(() => {
       const w = window as any;
-      const b = w.todos(document.querySelector('urbi-hospedeiro[slot="direita"]'), 'urbi-botao').find((x: any) => x.textContent.trim() === 'Enviar');
+      const b = w.todos(document.querySelector('mi-hospedeiro[slot="direita"]'), 'mi-botao').find((x: any) => x.textContent.trim() === 'Enviar');
       b.click();
     });
     await esperar();
@@ -236,17 +236,17 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     // Instrução digitada e não salva sobrevive a trocar o estilo (a resposta do PUT não a apaga).
     await pagina.evaluate(() => {
       const w = window as any;
-      const centro = document.querySelector('urbi-hospedeiro[slot="centro"]');
-      w.todos(centro, 'urbi-textarea')[0].dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Minhas regras' }, bubbles: true, composed: true }));
+      const centro = document.querySelector('mi-hospedeiro[slot="centro"]');
+      w.todos(centro, 'mi-textarea')[0].dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Minhas regras' }, bubbles: true, composed: true }));
     });
     await esperar();
     await pagina.evaluate(() => {
       const w = window as any;
-      const cartao = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-card').find((x: any) => x.getAttribute('titulo') === 'Firme');
+      const cartao = w.todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-card').find((x: any) => x.getAttribute('titulo') === 'Firme');
       cartao.dispatchEvent(new CustomEvent('urbi:card-click', { bubbles: true, composed: true }));
     });
     await esperar();
-    const instrucao = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-textarea')[0].getAttribute('valor'));
+    const instrucao = await pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-textarea')[0].getAttribute('valor'));
     assert.equal(instrucao, 'Minhas regras');
     // Só saíram os PUTs pedidos: o gatilho e o estilo.
     const puts = (await pagina.evaluate(() => (window as any).chamadas)).filter((c: string) => c.startsWith('PUT'));

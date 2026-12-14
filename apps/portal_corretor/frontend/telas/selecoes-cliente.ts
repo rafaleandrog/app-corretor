@@ -268,20 +268,20 @@ export class PcSelecoesCliente extends LitElement {
 
   private selecao(s: Linha) {
     const situacao = s.revogada_em ? { cor: 'padrao', rotulo: 'revogada' } : s.valida ? { cor: 'sucesso', rotulo: `vale até ${data(s.expira_em)}` } : { cor: 'alerta', rotulo: 'vencida' };
-    return html`<urbi-stack>
-      <urbi-linha quebrar>
-        <urbi-prosa>${s.titulo}</urbi-prosa>
-        <urbi-badge cor=${situacao.cor}>${situacao.rotulo}</urbi-badge>
+    return html`<mi-stack>
+      <mi-linha quebrar>
+        <mi-prosa>${s.titulo}</mi-prosa>
+        <mi-badge cor=${situacao.cor}>${situacao.rotulo}</mi-badge>
         ${s.valida && s.link
-          ? html`<urbi-botao variante="fantasma" icone="fa-solid fa-copy" ariaLabel="Copiar mensagem com o link" title="Copiar mensagem com o link" @click=${() => this.copiar(this.mensagemSelecao(s.link, s.itens.length), 'Mensagem copiada.')}></urbi-botao>
-              <urbi-botao variante="fantasma" icone="fa-solid fa-ban" ariaLabel="Revogar seleção" title="Revogar" @click=${() => this.revogar(s)}></urbi-botao>`
+          ? html`<mi-botao variante="fantasma" icone="fa-solid fa-copy" ariaLabel="Copiar mensagem com o link" title="Copiar mensagem com o link" @click=${() => this.copiar(this.mensagemSelecao(s.link, s.itens.length), 'Mensagem copiada.')}></mi-botao>
+              <mi-botao variante="fantasma" icone="fa-solid fa-ban" ariaLabel="Revogar seleção" title="Revogar" @click=${() => this.revogar(s)}></mi-botao>`
           : ''}
-      </urbi-linha>
-      <urbi-prosa papel="dica">Enviada em ${data(s.enviada_em)}</urbi-prosa>
-      <urbi-linha quebrar>
-        ${s.itens.map((i: Linha) => html`<urbi-badge cor=${i.reacao ? COR_REACAO[i.reacao] : 'padrao'}>${i.imovel_codigo ?? `#${i.imovel_id}`}${i.reacao ? ` · ${ROTULO_REACAO[i.reacao]}` : ''}</urbi-badge>`)}
-      </urbi-linha>
-    </urbi-stack>`;
+      </mi-linha>
+      <mi-prosa papel="dica">Enviada em ${data(s.enviada_em)}</mi-prosa>
+      <mi-linha quebrar>
+        ${s.itens.map((i: Linha) => html`<mi-badge cor=${i.reacao ? COR_REACAO[i.reacao] : 'padrao'}>${i.imovel_codigo ?? `#${i.imovel_id}`}${i.reacao ? ` · ${ROTULO_REACAO[i.reacao]}` : ''}</mi-badge>`)}
+      </mi-linha>
+    </mi-stack>`;
   }
 
   private abertas() {
@@ -289,18 +289,18 @@ export class PcSelecoesCliente extends LitElement {
   }
 
   private falhaNoCartao(titulo: string, icone: string) {
-    return html`<urbi-card titulo=${titulo} icone=${icone}><urbi-banner variante="erro">${this.falha}<urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao></urbi-banner></urbi-card>`;
+    return html`<mi-card titulo=${titulo} icone=${icone}><mi-banner variante="erro">${this.falha}<mi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao></mi-banner></mi-card>`;
   }
 
   /** Aba Negócios: as seleções enviadas, com as reações, e a nova seleção (+). */
   private renderSelecoes() {
     if (this.falha) return this.falhaNoCartao('Seleções', 'fa-solid fa-heart');
-    return html`<urbi-card titulo="Seleções" icone="fa-solid fa-heart">
-      <span slot="acoes"><urbi-botao variante="fantasma" icone="fa-solid fa-plus" ariaLabel="Nova seleção" title="Nova seleção" ?carregando=${this.ocupado} @click=${() => this.nova()}></urbi-botao></span>
+    return html`<mi-card titulo="Seleções" icone="fa-solid fa-heart">
+      <span slot="acoes"><mi-botao variante="fantasma" icone="fa-solid fa-plus" ariaLabel="Nova seleção" title="Nova seleção" ?carregando=${this.ocupado} @click=${() => this.nova()}></mi-botao></span>
       ${this.selecoes.length
         ? this.selecoes.map((s) => this.selecao(s))
-        : html`<urbi-prosa papel="dica">Monte uma seleção de imóveis (+): o cliente abre pelo link, sem login, e diz se gostou, não gostou ou quer visitar.</urbi-prosa>`}
-    </urbi-card>`;
+        : html`<mi-prosa papel="dica">Monte uma seleção de imóveis (+): o cliente abre pelo link, sem login, e diz se gostou, não gostou ou quer visitar.</mi-prosa>`}
+    </mi-card>`;
   }
 
   /**
@@ -311,37 +311,37 @@ export class PcSelecoesCliente extends LitElement {
   private renderPortal() {
     if (this.falha) return this.falhaNoCartao('Portal do cliente', 'fa-solid fa-door-open');
     const acesso = this.portal?.ultimo_acesso_em ? `último acesso em ${dataHora(this.portal.ultimo_acesso_em)}` : 'o cliente ainda não usou o portal';
-    return html`<urbi-card titulo="Portal do cliente" icone="fa-solid fa-door-open">
+    return html`<mi-card titulo="Portal do cliente" icone="fa-solid fa-door-open">
       ${this.portal?.ativo
-        ? html`<urbi-linha quebrar>
-              <urbi-badge cor="sucesso">link ativo</urbi-badge>
-              <urbi-prosa papel="dica" inline>${this.portal.criado_em ? `gerado em ${data(this.portal.criado_em)} · ` : ''}${acesso}</urbi-prosa>
-            </urbi-linha>
-            <urbi-linha quebrar>
-              <urbi-botao variante="secundario" icone="fa-solid fa-plus" ?carregando=${this.ocupado} @click=${() => this.nova()}>Liberar item</urbi-botao>
-              <urbi-botao variante="secundario" icone="fa-solid fa-copy" ?carregando=${this.ocupado} @click=${() => this.gerarPortal()}>Reenviar link</urbi-botao>
-              <urbi-botao variante="texto" @click=${() => this.revogarPortal()}>Revogar</urbi-botao>
-            </urbi-linha>`
-        : html`<urbi-prosa papel="secundario">Sem link ativo.</urbi-prosa>
-            <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-link" ?carregando=${this.ocupado} @click=${() => this.gerarPortal()}>Gerar link do portal</urbi-botao></urbi-linha>`}
-      ${this.abertas().length ? html`<urbi-prosa papel="alerta">${this.abertas().length} pendência(s) do cliente: veja em "O que falta do cliente", abaixo.</urbi-prosa>` : ''}
-      <div slot="detalhe"><urbi-stack>
-      <urbi-prosa papel="dica">O portal mostra ao cliente o próximo passo que você escreveu para ele, as seleções válidas, as visitas marcadas, o que falta dele e um espaço para ele mandar mensagem ou pedir para remarcar.</urbi-prosa>
-      <urbi-linha justificar="entre" quebrar>
-        <urbi-prosa>O que falta do cliente:</urbi-prosa>
-        <urbi-botao variante="secundario" icone="fa-solid fa-list-check" @click=${() => this.novaTarefa()}>Pedir ao cliente</urbi-botao>
-      </urbi-linha>
+        ? html`<mi-linha quebrar>
+              <mi-badge cor="sucesso">link ativo</mi-badge>
+              <mi-prosa papel="dica" inline>${this.portal.criado_em ? `gerado em ${data(this.portal.criado_em)} · ` : ''}${acesso}</mi-prosa>
+            </mi-linha>
+            <mi-linha quebrar>
+              <mi-botao variante="secundario" icone="fa-solid fa-plus" ?carregando=${this.ocupado} @click=${() => this.nova()}>Liberar item</mi-botao>
+              <mi-botao variante="secundario" icone="fa-solid fa-copy" ?carregando=${this.ocupado} @click=${() => this.gerarPortal()}>Reenviar link</mi-botao>
+              <mi-botao variante="texto" @click=${() => this.revogarPortal()}>Revogar</mi-botao>
+            </mi-linha>`
+        : html`<mi-prosa papel="secundario">Sem link ativo.</mi-prosa>
+            <mi-linha><mi-botao variante="secundario" icone="fa-solid fa-link" ?carregando=${this.ocupado} @click=${() => this.gerarPortal()}>Gerar link do portal</mi-botao></mi-linha>`}
+      ${this.abertas().length ? html`<mi-prosa papel="alerta">${this.abertas().length} pendência(s) do cliente: veja em "O que falta do cliente", abaixo.</mi-prosa>` : ''}
+      <div slot="detalhe"><mi-stack>
+      <mi-prosa papel="dica">O portal mostra ao cliente o próximo passo que você escreveu para ele, as seleções válidas, as visitas marcadas, o que falta dele e um espaço para ele mandar mensagem ou pedir para remarcar.</mi-prosa>
+      <mi-linha justificar="entre" quebrar>
+        <mi-prosa>O que falta do cliente:</mi-prosa>
+        <mi-botao variante="secundario" icone="fa-solid fa-list-check" @click=${() => this.novaTarefa()}>Pedir ao cliente</mi-botao>
+      </mi-linha>
       ${this.tarefas.length
-        ? html`<urbi-lista separador .itens=${this.tarefas} .render_item=${(t: Linha) => html`<urbi-linha justificar="entre" quebrar>
-              <urbi-prosa>${t.texto}</urbi-prosa>
-              <urbi-linha>
-                ${t.feita_em ? html`<urbi-badge cor="sucesso">feito em ${data(t.feita_em)}</urbi-badge>` : html`<urbi-badge cor="alerta">pendente</urbi-badge>`}
-                <urbi-botao variante="fantasma" icone="fa-solid fa-trash" ariaLabel="Remover pendência" title="Remover" @click=${() => this.removerTarefa(t)}></urbi-botao>
-              </urbi-linha>
-            </urbi-linha>`}></urbi-lista>`
-        : html`<urbi-prosa papel="dica">Nada pedido. Ex.: "confirmar a visita", "enviar a documentação".</urbi-prosa>`}
-      </urbi-stack></div>
-    </urbi-card>`;
+        ? html`<mi-lista separador .itens=${this.tarefas} .render_item=${(t: Linha) => html`<mi-linha justificar="entre" quebrar>
+              <mi-prosa>${t.texto}</mi-prosa>
+              <mi-linha>
+                ${t.feita_em ? html`<mi-badge cor="sucesso">feito em ${data(t.feita_em)}</mi-badge>` : html`<mi-badge cor="alerta">pendente</mi-badge>`}
+                <mi-botao variante="fantasma" icone="fa-solid fa-trash" ariaLabel="Remover pendência" title="Remover" @click=${() => this.removerTarefa(t)}></mi-botao>
+              </mi-linha>
+            </mi-linha>`}></mi-lista>`
+        : html`<mi-prosa papel="dica">Nada pedido. Ex.: "confirmar a visita", "enviar a documentação".</mi-prosa>`}
+      </mi-stack></div>
+    </mi-card>`;
   }
 
   render() {

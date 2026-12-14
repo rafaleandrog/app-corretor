@@ -126,7 +126,7 @@ test('Hoje: o atalho Conversas do celular só aparece com os recursos ligados; n
   const ini = fonte.indexOf('function atalhosDoDia()');
   const fim = fonte.indexOf('\n}\n', ini);
   const corpo = fonte.slice(ini, fim);
-  assert.match(corpo, /recursosOuDesligado\(\)\.conversas\s*\?\s*html`<urbi-botao[^`]*href=\$\{urbiVerso\.href\('\/conversas'\)\}/);
+  assert.match(corpo, /recursosOuDesligado\(\)\.conversas\s*\?\s*html`<mi-botao[^`]*href=\$\{urbiVerso\.href\('\/conversas'\)\}/);
   // Fora do atalho condicionado, o Hoje não tem link fixo para Conversas nem Empreendimentos.
   const resto = fonte.replace(corpo, '');
   assert.ok(!/href\(['`]\/conversas/.test(resto));

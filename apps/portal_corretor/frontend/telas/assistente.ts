@@ -243,35 +243,35 @@ export const EXEMPLO_CONVERSA_VAZIA =
 export function painelAssistente(): { topo: TemplateResult; chat: TemplateResult } {
   const { proposta, irPara, contato } = conversa;
   const topo = html`
-    <urbi-linha justificar="entre" alinhar="centro">
-      <urbi-prosa papel="secao">Assistente</urbi-prosa>
-      <urbi-botao variante="texto" icone="fa-solid fa-xmark" ariaLabel="Fechar o Assistente" title="Fechar" @click=${() => fecharAssistente()}></urbi-botao>
-    </urbi-linha>
+    <mi-linha justificar="entre" alinhar="centro">
+      <mi-prosa papel="secao">Assistente</mi-prosa>
+      <mi-botao variante="texto" icone="fa-solid fa-xmark" ariaLabel="Fechar o Assistente" title="Fechar" @click=${() => fecharAssistente()}></mi-botao>
+    </mi-linha>
     ${conversa.ia === false ? estadoTela('ia_indisponivel', { mensagem: 'IA indisponível agora: respondo com os artigos da ajuda do app.' }) : ''}
     ${contato
-      ? html`<urbi-linha quebrar>
-          <urbi-badge>Sobre: ${contato.nome}</urbi-badge>
-          <urbi-botao variante="texto" @click=${() => ((conversa.contato = null), conversa.atualizar())}>Tirar</urbi-botao>
-        </urbi-linha>`
+      ? html`<mi-linha quebrar>
+          <mi-badge>Sobre: ${contato.nome}</mi-badge>
+          <mi-botao variante="texto" @click=${() => ((conversa.contato = null), conversa.atualizar())}>Tirar</mi-botao>
+        </mi-linha>`
       : ''}
-    ${conversa.mensagens.length ? '' : html`<urbi-prosa papel="dica">${EXEMPLO_CONVERSA_VAZIA}</urbi-prosa>`}
-    <urbi-linha quebrar aria-label="Perguntas sugeridas">
+    ${conversa.mensagens.length ? '' : html`<mi-prosa papel="dica">${EXEMPLO_CONVERSA_VAZIA}</mi-prosa>`}
+    <mi-linha quebrar aria-label="Perguntas sugeridas">
       ${perguntasSugeridas(conversa.telaAnterior).map(
-        (p) => html`<urbi-badge interativo cor="info" quebra-linha title="Preencher com esta pergunta" @click=${() => preencherPergunta(p)}>${p}</urbi-badge>`,
+        (p) => html`<mi-badge interativo cor="info" quebra-linha title="Preencher com esta pergunta" @click=${() => preencherPergunta(p)}>${p}</mi-badge>`,
       )}
-    </urbi-linha>
+    </mi-linha>
     ${proposta
-      ? html`<urbi-card titulo="Vou fazer isto" icone="fa-solid fa-circle-question">
-          <urbi-prosa>${proposta.resumo}</urbi-prosa>
-          <urbi-prosa papel="dica">Nada é feito sem a sua confirmação.</urbi-prosa>
-          <urbi-linha>
-            <urbi-botao icone="fa-solid fa-check" @click=${() => confirmar()}>Confirmar</urbi-botao>
-            <urbi-botao variante="secundario" @click=${() => recusar()}>Cancelar</urbi-botao>
-          </urbi-linha>
-        </urbi-card>`
+      ? html`<mi-card titulo="Vou fazer isto" icone="fa-solid fa-circle-question">
+          <mi-prosa>${proposta.resumo}</mi-prosa>
+          <mi-prosa papel="dica">Nada é feito sem a sua confirmação.</mi-prosa>
+          <mi-linha>
+            <mi-botao icone="fa-solid fa-check" @click=${() => confirmar()}>Confirmar</mi-botao>
+            <mi-botao variante="secundario" @click=${() => recusar()}>Cancelar</mi-botao>
+          </mi-linha>
+        </mi-card>`
       : ''}
     ${irPara
-      ? html`<urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-arrow-right" href=${urbiVerso.href(irPara.sub)}>Ir para ${irPara.nome}</urbi-botao></urbi-linha>`
+      ? html`<mi-linha><mi-botao variante="secundario" icone="fa-solid fa-arrow-right" href=${urbiVerso.href(irPara.sub)}>Ir para ${irPara.nome}</mi-botao></mi-linha>`
       : ''}
   `;
   const chat = html`<urbi-chat

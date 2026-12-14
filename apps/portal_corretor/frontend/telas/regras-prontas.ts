@@ -76,52 +76,52 @@ export class PcRegrasProntas extends LitElement {
     // "Visita marcada" desligada (#319, decisão (b) do dono): as horas não se guardam com a regra desligada
     // (desligar é pôr 0 no lembrete da conta), então o campo fica desabilitado até ligar de novo.
     const semNumero = !regra.ativa && regra.chave === 'visita_lembrete';
-    return html`<urbi-linha>
-      <urbi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : 'Dias'} .valor=${live(regra.dias)} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando !== null || semNumero}
+    return html`<mi-linha>
+      <mi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : 'Dias'} .valor=${live(regra.dias)} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando !== null || semNumero}
         @urbi:input-numero-change=${(e: CustomEvent<{ valor: number | null }>) => {
           const v = e.detail.valor;
           if (v !== null && v !== regra.dias) void this.alterar(regra, { dias: v });
           // Campo esvaziado: nada a gravar, e o campo volta a exibir o número gravado.
           else if (v === null) (e.target as HTMLElement & { valor: number | null }).valor = regra.dias;
-        }}></urbi-input-numero>
-      <urbi-prosa papel="secundario">${regra.unidade}</urbi-prosa>
-    </urbi-linha>`;
+        }}></mi-input-numero>
+      <mi-prosa papel="secundario">${regra.unidade}</mi-prosa>
+    </mi-linha>`;
   }
 
   private linha(regra: RegraTela) {
-    return html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
-      <urbi-stack expandir>
-        <urbi-prosa><strong>${regra.titulo}</strong></urbi-prosa>
-        <urbi-prosa papel="secundario">${regra.descricao}</urbi-prosa>
+    return html`<mi-linha justificar="entre" alinhar="centro" quebrar>
+      <mi-stack expandir>
+        <mi-prosa><strong>${regra.titulo}</strong></mi-prosa>
+        <mi-prosa papel="secundario">${regra.descricao}</mi-prosa>
         ${regra.ativa
-          ? html`<urbi-prosa papel="dica">${linhaDoDisparo(regra.ultimo_disparo_em, regra.disparos_30d)}</urbi-prosa>`
-          : html`<urbi-prosa papel="alerta">${AVISO_DESLIGADA}</urbi-prosa>`}
-      </urbi-stack>
-      <urbi-linha>
+          ? html`<mi-prosa papel="dica">${linhaDoDisparo(regra.ultimo_disparo_em, regra.disparos_30d)}</mi-prosa>`
+          : html`<mi-prosa papel="alerta">${AVISO_DESLIGADA}</mi-prosa>`}
+      </mi-stack>
+      <mi-linha>
         ${this.numero(regra)}
-        <urbi-toggle .checked=${live(regra.ativa)} ?disabled=${this.gravando !== null} .ariaLabel=${`Ligar a regra ${regra.titulo}`}
-          @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar(regra, { ativa: e.detail })}></urbi-toggle>
-      </urbi-linha>
-    </urbi-linha>`;
+        <mi-toggle .checked=${live(regra.ativa)} ?disabled=${this.gravando !== null} .ariaLabel=${`Ligar a regra ${regra.titulo}`}
+          @mi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar(regra, { ativa: e.detail })}></mi-toggle>
+      </mi-linha>
+    </mi-linha>`;
   }
 
   render() {
     if (this.falha) {
-      return html`<urbi-banner variante="erro">
+      return html`<mi-banner variante="erro">
         ${this.falha}
-        <urbi-botao slot="acao" pequeno variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
-      </urbi-banner>`;
+        <mi-botao slot="acao" pequeno variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao>
+      </mi-banner>`;
     }
-    if (!this.regras) return html`<urbi-loading></urbi-loading>`;
+    if (!this.regras) return html`<mi-loading></mi-loading>`;
     const ligadas = this.regras.filter((r) => r.ativa).length;
-    return html`<urbi-card titulo="Regras prontas" icone="fa-solid fa-bolt">
-      <urbi-stack>
-        <urbi-linha quebrar>
-          <urbi-badge cor="sucesso">${ligadas} de ${this.regras.length} ligadas</urbi-badge>
-        </urbi-linha>
-        <urbi-prosa papel="secundario">Ligue o que quer que o app faça por você. Cada regra cria tarefas e avisos no Hoje.</urbi-prosa>
+    return html`<mi-card titulo="Regras prontas" icone="fa-solid fa-bolt">
+      <mi-stack>
+        <mi-linha quebrar>
+          <mi-badge cor="sucesso">${ligadas} de ${this.regras.length} ligadas</mi-badge>
+        </mi-linha>
+        <mi-prosa papel="secundario">Ligue o que quer que o app faça por você. Cada regra cria tarefas e avisos no Hoje.</mi-prosa>
         ${this.regras.map((r) => this.linha(r))}
-      </urbi-stack>
-    </urbi-card>`;
+      </mi-stack>
+    </mi-card>`;
   }
 }

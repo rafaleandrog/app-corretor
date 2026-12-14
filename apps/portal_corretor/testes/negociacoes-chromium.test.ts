@@ -102,7 +102,7 @@ window.todos = (raiz, seletor) => {
   }
   return achados;
 };
-window.botao = (raiz, texto) => window.todos(raiz, 'urbi-botao').find((b) => window.profundo(b).includes(texto));
+window.botao = (raiz, texto) => window.todos(raiz, 'mi-botao').find((b) => window.profundo(b).includes(texto));
 `;
 
 async function montar(pw: any) {
@@ -133,16 +133,16 @@ test('Negociações no Chromium: lista, faixa, sigilo mascarado, sugestão edita
     let r: any = await pagina.evaluate(() => {
       const w = window as any;
       return {
-        // O urbi-lista (sem registro no teste) recebe as linhas e o render_item: desenha-se a primeira aqui.
+        // O mi-lista (sem registro no teste) recebe as linhas e o render_item: desenha-se a primeira aqui.
         lista: (() => {
-          const l = w.todos(document.querySelector('pc-negociacoes-lista'), 'urbi-lista')[0];
+          const l = w.todos(document.querySelector('pc-negociacoes-lista'), 'mi-lista')[0];
           const div = document.createElement('div');
           w.render(l.render_item(l.itens[0]), div);
           return w.profundo(div);
         })(),
         centro: w.profundo(document.querySelector('pc-negociacao-foco')),
-        // Botões de ação no corpo do card (o urbi-card não tem slot "acao").
-        semSlotAcao: w.todos(document, 'urbi-botao').every((b: any) => b.getAttribute('slot') !== 'acao'),
+        // Botões de ação no corpo do card (o mi-card não tem slot "acao").
+        semSlotAcao: w.todos(document, 'mi-botao').every((b: any) => b.getAttribute('slot') !== 'acao'),
         registrar: !!w.botao(document.querySelector('pc-negociacao-foco'), 'Registrar oferta do cliente'),
         direita: w.profundo(document.querySelector('pc-negociacao-contexto')),
         chamadas: w.chamadas.slice(),
@@ -181,7 +181,7 @@ test('Negociações no Chromium: lista, faixa, sigilo mascarado, sugestão edita
     await pagina.evaluate(() => {
       const w = window as any;
       w.respostaFormulario = { valor: '1.300.000', condicoes: '', mensagem: 'Ana, faço 1,3.' };
-      const foco = document.querySelector('pc-negociacao-foco'); w.todos(foco, 'urbi-dropdown-item').find((i: any) => w.profundo(i).includes('Editar')).dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
+      const foco = document.querySelector('pc-negociacao-foco'); w.todos(foco, 'mi-dropdown-item').find((i: any) => w.profundo(i).includes('Editar')).dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
     });
     await esperar();
     r = await pagina.evaluate(() => {
@@ -207,7 +207,7 @@ test('Negociações no Chromium: lista, faixa, sigilo mascarado, sugestão edita
       const modal = w.todos(document, 'pc-mandato-modal')[0];
       return {
         texto: w.profundo(modal),
-        campo: !!w.todos(modal, 'urbi-input').find((i: any) => i.getAttribute('label') === 'Ponto de recuo (R$)'),
+        campo: !!w.todos(modal, 'mi-input').find((i: any) => i.getAttribute('label') === 'Ponto de recuo (R$)'),
         valores: w.todos(modal, 'input').map((i: any) => i.value).join(' | '),
         mostrar: !!w.botao(modal, 'mostrar'),
       };
@@ -224,7 +224,7 @@ test('Negociações no Chromium: lista, faixa, sigilo mascarado, sugestão edita
     r = await pagina.evaluate(() => {
       const w = window as any;
       const modal = w.todos(document, 'pc-mandato-modal')[0];
-      const recuo = w.todos(modal, 'urbi-input').find((i: any) => i.getAttribute('label') === 'Ponto de recuo (R$)');
+      const recuo = w.todos(modal, 'mi-input').find((i: any) => i.getAttribute('label') === 'Ponto de recuo (R$)');
       if (!recuo) return false;
       recuo.dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: '1.410.000' }, bubbles: true, composed: true }));
       return !!modal;
@@ -234,11 +234,11 @@ test('Negociações no Chromium: lista, faixa, sigilo mascarado, sugestão edita
     r = await pagina.evaluate(() => {
       const w = window as any;
       const modal = w.todos(document, 'pc-mandato-modal')[0];
-      const recuo = w.todos(modal, 'urbi-input').find((i: any) => i.getAttribute('label') === 'Ponto de recuo (R$)');
+      const recuo = w.todos(modal, 'mi-input').find((i: any) => i.getAttribute('label') === 'Ponto de recuo (R$)');
       return { texto: w.profundo(modal), salvar: w.botao(modal, 'Salvar mandato')?.hasAttribute('desabilitado'), recuoTipo: recuo.getAttribute('tipo'), anexar: !!w.botao(modal, 'Anexar documento') };
     });
     assert.match(r.texto, /Quem negocia e autonomia/);
-    assert.equal(r.recuoTipo, null, 'o recuo num urbi-input comum, com a dica de sigilo');
+    assert.equal(r.recuoTipo, null, 'o recuo num mi-input comum, com a dica de sigilo');
     assert.ok(r.anexar);
     assert.match(r.texto, /O ponto de recuo não pode ficar acima do alvo\./);
     assert.equal(r.salvar, true);
@@ -340,7 +340,7 @@ test('Negociações no Chromium (D-111): Editar manda só o valor mudado, sem o 
       w.respostaDecisao = () => ({ ok: true, decisao: 'editada' });
       // Na releitura depois do envio, a sugestão nova é só em texto (para a segunda parte).
       w.detalhe = { ...w.DETALHE_BASE, sugestao: { execucao_id: 10, resposta: { contraproposta: null, mensagem: 'Ana, entendo a preocupação com o prazo.' }, validacoes: [], bloqueado_por: null } };
-      const foco = document.querySelector('pc-negociacao-foco'); w.todos(foco, 'urbi-dropdown-item').find((i: any) => w.profundo(i).includes('Editar')).dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
+      const foco = document.querySelector('pc-negociacao-foco'); w.todos(foco, 'mi-dropdown-item').find((i: any) => w.profundo(i).includes('Editar')).dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
     });
     await esperar();
     let f: any = await ultimoFormulario();

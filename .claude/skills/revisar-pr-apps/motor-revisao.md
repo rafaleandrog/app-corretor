@@ -1,8 +1,7 @@
 # Motor da fan-out de revisão
 
-Lido pelas skills `revisar-pr-shell` e `revisar-pr-apps`, no passo 2.2 de cada uma. Arquivo
-único de propósito: eram três, com detecção de ambiente entre eles, e a detecção era pura
-cerimônia — a receita abaixo roda igual na máquina do usuário e em sessão na nuvem.
+Lido pelas skills `revisar-pr-shell` e `revisar-pr-apps`, no passo 2.2 de cada uma. A receita
+roda igual na máquina do usuário e em sessão na nuvem.
 
 As lentes dos passos 3 e 4 rodam **fora da conta Anthropic**, em dois motores externos. O
 revisor lê muito e escreve pouco — uma lente engole um doc inteiro, o diff e o código em volta
@@ -10,27 +9,18 @@ para devolver 400 palavras —, então o custo mora no input, e é ali que o mot
 
 **São dois motores: Codex roda tudo, Kimi é o fallback.** Codex (`gpt-6-luna`/`gpt-6.1-terra`/
 `gpt-6.1-sol`) é o default nas três linhas da tabela de tier; Kimi (`kimi-k3.1-pro`) só entra quando
-o Codex falha numa lente ou cai inteiro. Até novembro de 2026 o Kimi era o default da linha de
-contrato sensível, e o motivo era preço: custava 40% menos que o `gpt-5.6-sol` no input
-($3 contra $5/M) e metade no output. A geração 6.1 acabou com isso — `gpt-6.1-sol` e
-`kimi-k3.1-pro` custam o mesmo —, e o que sobrou foi a diferença de relógio, contra o Kimi: no
-PR #3043 a lente de contrato em `kimi-k3` (geração anterior à `kimi-k3.1-pro`) fez 642s, 548s e 881s em
-`max` e estourou o teto de 900s em `high`, enquanto o `gpt-5.6-sol` fechou o mesmo alvo em 508s e
-283s. Esses tempos são das gerações anteriores e não foram refeitos com `kimi-k3.1-pro` e `gpt-6.1-sol`. Preço por milhão de tokens (entrada/saída),
-conferido em novembro de 2026: `luna` $0,20/$1,20 (medido na geração 5.6; não saiu `luna` 6.1) ·
-`gpt-6.1-terra` $1/$5 · `gpt-6.1-sol` $2/$10 · `kimi-k3.1-pro` $2/$10.
+o Codex falha numa lente ou cai inteiro. Preço por milhão de tokens (entrada/saída), conferido em
+novembro de 2026: `gpt-6-luna` $0,20/$1,20 (medido na geração 5.6) · `gpt-6.1-terra` $1/$5 ·
+`gpt-6.1-sol` $2/$10 · `kimi-k3.1-pro` $2/$10.
 
 **Quem falha cai no outro; só se os dois caírem é que vai para o nativo.** Não existe pergunta
 ao usuário no meio: os preflights tentam, cada lente sabe qual é o seu motor alternativo, e
 toda troca é **declarada** no relatório. O que nunca acontece é lente
 sumir porque um motor caiu.
 
-**O que se perdeu ao tirar o Kimi do default foi a opinião independente.** No piloto do
-PR #2608 a fan-out em Kimi devolveu um bloqueante provável por execução que a passagem no motor
-nativo não pegou, e sobre o qual o relatório nativo tinha escrito o contrário em "confrontado e
-passou". Motor único erra junto consigo mesmo. A troca foi feita sabendo disso, porque a lente
-lenta custava mais que a diversidade valia. A cascata continua cruzando, em vez de cair sempre
-no mesmo lugar, para que a falha de um motor não leve a revisão inteira com ele.
+**A cascata cruza de propósito**, em vez de cair sempre no mesmo lugar: a falha de um motor não
+pode levar a revisão inteira com ele. O custo conhecido do default num motor só é a opinião
+independente: motor único erra junto consigo mesmo.
 
 ## Entradas que a skill chamadora fornece
 
@@ -43,7 +33,8 @@ resolvido antes de despachar**:
 | `BASE` — o merge-base, nunca o nome da branch | passo 2 da skill |
 | Lentes, com id, tier e esforço | passos 2.1, 3 e 4 da skill |
 | **Superfície de docs** do briefing de contratos | a skill: `docs/shell/<f>.md` no shell, `node_modules/@urbiverso/sdk/docs/` na app |
-| Faixas de **contrato sensível** (as que sobem para `gpt-6.1-sol`) | a skill: no shell migração/`sdk/`/auth/permissões/contas/auditoria; na app migração/`schema.json`/`manifesto.json`/permissões/contas/auditoria |
+| Faixas de **contrato sensível** (as que sobem para `gpt-6.1-sol`), e em que níveis | a skill: no shell migração/`schema.json`/`sdk/`/auth/permissões/contas/auditoria, em qualquer nível; na app migração/`schema.json`/`manifesto.json`/permissões/contas/auditoria, no Profundo |
+| `NAO_LER` — **arquivos de instrução que a lente não lê por inteiro** (a frase autoriza só a busca pontual, como evidência) | a skill, na redação literal dela; skill que não define, vai vazio |
 
 ## Preflight — uma vez por sessão, antes de qualquer lente
 
@@ -107,7 +98,7 @@ done
 [ -z "$falhou" ] && echo "CODEX OK ($(codex --version))" || echo "CODEX FORA — derrubado por:$falhou (de: $MODELOS_CODEX)"
 ```
 
-- **O CLI pode não estar instalado**, e instalar é rápido (medido: 7s num container limpo).
+- **O CLI pode não estar instalado**, e instalar é rápido.
   Onde já existe — inclusive login de ChatGPT já feito —, os dois primeiros comandos não fazem
   nada: o `login --with-api-key` não atropela sessão existente.
 - **O smoke test usa a mesma guarda da colheita** — exit 0, nenhum `turn.failed`/`error` de
@@ -186,8 +177,7 @@ patch aplicado. Nunca acessa rota de API de instancia nenhuma.
 PERFIL
 
 # Smoke test: exercita o CLI de verdade. Um 200 em /v1/models prova que a chave é boa,
-# NÃO que o `kimi -p` completa um turno — e foi por confiar no curl que uma revisão
-# inteira despachou lentes para um motor que não rodava.
+# NÃO que o `kimi -p` completa um turno.
 smoke=$(KIMI_MODEL_THINKING_EFFORT=low timeout 120 kimi -p "responda apenas OK" \
   --output-format stream-json </dev/null 2>"$OUT/smoke.err"); rc=$?
 echo "$smoke" | jq -e 'select(.role=="assistant" and .content != null and .content != "")' \
@@ -196,14 +186,11 @@ echo "$smoke" | jq -e 'select(.role=="assistant" and .content != null and .conte
 
 - **O smoke test usa a mesma guarda da colheita** — exit 0 **e** um `role=assistant` com
   `.content` — porque é a mesma pergunta ("este motor completa um turno?") feita uma vez, antes
-  de decidir, em vez de lente a lente. Custa ~4s e uma fração de centavo, e substitui o `curl`
-  que dava verde com o motor fora do ar. O do Codex tinha a versão mais branda do mesmo
-  buraco — `codex login status` exercita o binário, mas não o modelo — e ganhou o seu smoke
-  pela mesma razão.
+  de decidir, em vez de lente a lente. Custa ~4s e uma fração de centavo.
 - **A receita não usa `login`.** O `kimi-code` aceita `/login` e `config.toml` — a mensagem de erro dele cita
   os dois —, mas **esta receita não usa nenhum dos dois**: o provedor é sintetizado por
-  variável de ambiente, sem device-code e sem arquivo de configuração. Instalar levou 14s num container limpo
-  (Node ≥ 22.19 é requisito).
+  variável de ambiente, sem device-code e sem arquivo de configuração. Node ≥ 22.19 é
+  requisito.
 - **A versão é pinada em `0.38.0`.** `npm i -g` sem pin faz cada revisão pegar o que estiver
   publicado no dia; sobe versão nova sem ninguém decidir. Ao mover o pin, rode o smoke test
   antes de commitar.
@@ -212,8 +199,7 @@ echo "$smoke" | jq -e 'select(.role=="assistant" and .content != null and .conte
   serve a API).
 - **O tier da conta limita a fan-out.** Recarga acumulada de $1 põe a conta em Tier0:
   **concorrência 1, 3 RPM** — dez lentes concorrentes morrem em `429` e o sintoma parece falha
-  de motor. A partir de $10 (Tier1) são 50 concorrentes e 200 RPM. Medido no Tier2: 8 chamadas
-  simultâneas, 8× 200, zero `429`.
+  de motor. A partir de $10 (Tier1) são 50 concorrentes e 200 RPM.
 
 #### A armadilha do provedor — o CLI morre com um erro que não é o erro
 
@@ -225,8 +211,7 @@ Error: Agent event 'agent.activity.updated' has no active lifecycle context
 ```
 
 Sai como stack trace do Node no stderr, com `exit=1` e só a linha `system.version` no stdout.
-Quem vê isso conclui "o CLI está quebrado em headless" — foi o que aconteceu numa revisão real.
-Não está. Os dois gatilhos, ambos medidos:
+Parece "o CLI está quebrado em headless", e não é. Os dois gatilhos:
 
 | Configuração | Resultado |
 |---|---|
@@ -272,9 +257,9 @@ caiu":
 
 | Papel | Default | Codex | Kimi | Nativo |
 |---|---|---|---|---|
-| L1 varredura, L5 armadilhas de linguagem, S1 documentação, e a camada de contratos de PR **só de doc** | Codex | `gpt-6-luna` · medium | `kimi-k3.1-pro` · low | `sonnet` |
+| L1 varredura, L5 armadilhas de linguagem, S1 documentação, e a camada de contratos de PR **só de doc** (salvo contrato de framework sensível, que fica na última linha: ela vence as outras duas) | Codex | `gpt-6-luna` · medium | `kimi-k3.1-pro` · low | `sonnet` |
 | L2 comportamento removido, L3 rastreador, L4 concorrência, T1–T3, S2, S3, e a camada de contratos em geral | Codex | `gpt-6.1-terra` · medium | `kimi-k3.1-pro` · high | `sonnet` |
-| Contratos de framework sensível no **Profundo** (as faixas que a skill chamadora listou) | Codex | `gpt-6.1-sol` · high | `kimi-k3.1-pro` · high | `opus` |
+| Contratos de framework sensível (as faixas e os níveis que a skill chamadora listou) | Codex | `gpt-6.1-sol` · high | `kimi-k3.1-pro` · high | `opus` |
 
 A camada de contratos fica na linha do meio por padrão de propósito: a §4 manda cortar da camada
 adversarial antes de cortar dela, então ela não é o lugar de economizar. A primeira linha só
@@ -291,14 +276,10 @@ Kimi **não existe argumento**: o tier alimenta `KIMI_MODEL_NAME`, e passar `-m`
 (ver *A armadilha do provedor*). A coluna *Kimi* da tabela nomeia `kimi-k3.1-pro` porque é o valor
 dessa variável, não porque é uma flag.
 
-> **A linha sensível desceu de `max` para `high`, e a aferição está feita.** No piloto do PR #2608
-> as duas lentes em `max` foram as mais lentas (526s e 587s) e devolveram os achados mais fracos;
-> os dois bloqueantes vieram de lentes em `high`. O padrão se repetiu no PR #3043, com o custo
-> chegando ao limite: a lente de contrato em `max` fez 642s, 548s e 881s — o teto é 900s — e em
-> `high` ainda **estourou** (903s, `exit=124`, sem saída), obrigando o re-despacho no motor
-> cruzado. Lá o `gpt-5.6-sol` · high fechou o mesmo alvo em 508s e 283s, com os achados que
-> valeram a rodada. `max` não estava comprando profundidade: estava comprando relógio e risco de
-> timeout, e o timeout custa a lente inteira mais o re-despacho.
+> **A linha sensível roda em `high`, nunca em `max`.** Nas aferições, feitas nas gerações
+> anteriores de modelo e não refeitas nas atuais, `max` não comprou profundidade: comprou relógio
+> e risco de estourar o teto de 900s — que `high` também já estourou —, e o timeout custa a lente
+> inteira mais o re-despacho.
 
 ## A árvore que o motor lê — passo obrigatório, e o mais fácil de esquecer
 
@@ -348,11 +329,12 @@ outra coisa — clone novo não tem esse problema.
 escopo e o focus text da lente. Tudo que a lente precisa saber tem que estar escrito no
 briefing dela.
 
-**Mas o briefing não viaja tão sozinho quanto esta seção já afirmou.** A versão anterior dizia
-que os dois motores procuram `AGENTS.md` e que "estes repositórios não têm" — **o monorepo tem
-`AGENTS.md` na raiz**, e ele manda ler o `CLAUDE.md` inteiro. Os dois motores o injetam como
-dado de referência. Isso não é catástrofe (contexto de repo ajuda a lente), mas invalida a
-premissa: o que o briefing carrega é o **piso** do que a lente sabe, nunca o teto.
+**Mas o briefing é o piso do que a lente sabe, nunca o teto.** Os dois motores procuram
+`AGENTS.md` na raiz da árvore e o injetam como dado de referência — e o do monorepo manda ler o
+`CLAUDE.md` inteiro. Contexto de repo ajuda a lente; só não conte com ele. **E a lente obedece:**
+sem ordem em contrário, toda lente abre o arquivo que o `AGENTS.md` manda ler, por maior que
+seja. Onde ele não serve à revisão, a skill chamadora define a `NAO_LER` — a frase que proíbe a
+leitura inteira e autoriza só a busca pontual, como evidência —, e ela entra no escopo de todo briefing.
 
 **Do lado do Kimi há um vetor pior, e ele é do repositório revisado.** Um arquivo
 `.kimi-code/agents/agent.md` (ou `.agents/agents/agent.md`) com `override: true` **substitui o
@@ -382,8 +364,7 @@ Todo briefing carrega, além da lente ou do framework:
   A lente lê: `git`, `rg`/`grep`, `sed`, `cat`. **Cravada, e é a que mais paga.** O `codex exec
   review` tem shell e acha natural rodar a suíte para "conferir" — e aí gasta o orçamento de tempo
   dela ali e morre no `timeout` **sem entregar achado nenhum**, com stderr vazio, num sintoma que
-  imita motor fora do ar. Medido: a mesma lente de contrato, no mesmo PR, estourou os 900s enquanto
-  rodava `test:rapido` e fechou em **508s** depois que esta frase entrou no briefing. O Kimi não
+  imita motor fora do ar. O Kimi não
   tem `Bash` no perfil e não consegue nem tentar — a frase existe pelo Codex e por qualquer motor
   futuro com shell.
 - **Limite rígido de 350 a 450 palavras.** Só achados materiais, com arquivo e linha; nada de
@@ -429,10 +410,9 @@ KIMI_MODEL_NAME=<modelo do tier> KIMI_MODEL_THINKING_EFFORT=<esforço> timeout 9
 
 - **Não existe modo leitura em headless.** `--plan` recusa: `error: Cannot combine --prompt
   with --plan`. E, sem `--yolo`, o `kimi -p` **não trava esperando aprovação — ele escreve**
-  (medido: criou o arquivo pedido). A trava é o `--agent-file` com allowlist de ferramentas,
-  que a documentação descreve como reimposta antes da execução, e que foi verificada: com
-  `tools: Read, Grep, Glob` o agente não criou o arquivo, só imprimiu o comando que teria
-  rodado. **O `--agent-file` é obrigatório, não opcional.** O perfil é este:
+  A trava é o `--agent-file` com allowlist de ferramentas, reimposta antes da execução: com
+  `tools: Read, Grep, Glob` o agente não cria arquivo. **O `--agent-file` é obrigatório, não
+  opcional.** O perfil é este:
 
   O arquivo é criado pelo heredoc do preflight, acima — não o reescreva à mão aqui. Perfil
   que existe no doc mas não no disco faz o `--agent-file` falhar e a trava sumir junto.
@@ -443,25 +423,20 @@ KIMI_MODEL_NAME=<modelo do tier> KIMI_MODEL_THINKING_EFFORT=<esforço> timeout 9
 - **Sem `Bash`, a lente não monta o diff.** O Codex roda `git diff <merge-base>...HEAD` por
   conta própria; o Kimi não pode. Então **pré-gere o diff** e entregue por leitura:
   `git -C "$WT" diff "$BASE"...HEAD > "$OUT/DIFF.patch"`, com `--add-dir "$OUT"` dando acesso
-  a ele, e o briefing mandando ler esse arquivo primeiro. Funcionou bem no piloto e é mais
-  barato que deixar cada lente remontar o diff.
+  a ele, e o briefing mandando ler esse arquivo primeiro.
 - **Não existe `--ephemeral`.** Para não sujar o `$HOME` real, aponte `KIMI_CODE_HOME` para o
   scratchpad da sessão. Some junto `KIMI_CODE_NO_AUTO_UPDATE=1` e `KIMI_DISABLE_TELEMETRY=1`.
 - **`$OUT` fica fora de `$WT`, sempre.** Escrever o JSONL dentro da árvore revisada faz a
-  própria lente listar `<id>.jsonl` como arquivo do projeto — aconteceu no teste.
+  própria lente listar `<id>.jsonl` como arquivo do projeto.
 - **`</dev/null` vale igual**, pelo mesmo motivo do Codex.
 
 ## A fan-out — Bash em background, sem subagente
 
-**Não use subagente de invólucro.** O `&`/`wait` do próprio Bash dá paralelismo de verdade:
-medido, 10 lentes concorrentes fecharam em 43 s contra 362 s somados, todas com exit 0, num
-container de 4 CPUs e 16 GB. Um invólucro por lente só somaria latência, tokens e uma camada a
-mais capaz de inventar resultado.
+**Não use subagente de invólucro.** O `&`/`wait` do próprio Bash dá paralelismo de verdade; um
+invólucro por lente só somaria latência, tokens e uma camada a mais capaz de inventar resultado.
 
-O que um invólucro existiria para resolver — manter o payload fora do seu contexto —
-resolve-se melhor **escrevendo em arquivo e extraindo com `jq`**: numa revisão real de 9 lentes
-o JSONL cru somou 1,8 MB e o que entrou no contexto do orquestrador foram 3,5 KB. Você nunca lê
-o cru.
+O payload fica fora do seu contexto **escrevendo em arquivo e extraindo com `jq`** — o JSONL cru
+de uma revisão passa de 1 MB. Você nunca lê o cru.
 
 Dispare o lote inteiro numa chamada Bash só:
 
@@ -469,13 +444,19 @@ Dispare o lote inteiro numa chamada Bash só:
 # $OUT, $WT, $OUT/lente.md e $OUT/DIFF.patch já vêm do preflight e da seção da árvore.
 # Limpe SÓ a saída das lentes: `rm -f "$OUT"/*` apagaria o perfil somente-leitura e o
 # diff, e a fan-out seguinte rodaria sem trava e apontando para um arquivo inexistente.
-rm -f "$OUT"/*.jsonl "$OUT"/*.err "$OUT"/execucao.txt
+rm -f "${OUT:?}"/*.jsonl "${OUT:?}"/*.err "${OUT:?}"/execucao.txt
 
+# NAO_LER tem dois valores válidos: a frase da skill chamadora, na redação literal (entre aspas
+# simples; ela não contém aspas simples), ou string vazia `NAO_LER=''` se a skill não define.
+# O marcador abaixo não é nenhum dos dois: sem preencher, o bloco para antes de despachar.
+NAO_LER='<a frase da skill chamadora sobre arquivos de instrução>'
+case "$NAO_LER" in "<a frase da skill"*) echo "NAO_LER sem preencher: ponha a frase da skill ou '' — nada foi despachado" >&2; exit 1;; esac
 COMUM='<as regras fixas do briefing — ver "O briefing viaja sozinho">'
 
 ESCOPO="ESCOPO OBRIGATÓRIO: revise exclusivamente o diff deste PR (merge-base ${BASE}). Não comente código que esse diff não toque.
 Não edite arquivo, não commite, não proponha patch aplicado. Não acesse rota de API de instância nenhuma — nem produção, nem homologação, nem local, nem \"só um GET\".
 PROIBIDO RODAR BUILD, TESTE, LINT OU INSTALAÇÃO. Nada de \`pnpm\`, \`npm\`, \`node --test\`, \`tsc\`. Esta lente é de LEITURA: use apenas \`git\`, \`rg\`/\`grep\`, \`sed\`, \`cat\`. Rodar a suíte estoura o tempo e a lente morre sem entregar nada.
+${NAO_LER}
 Responda em português."
 
 lente() {  # lente <id> <motor> <tier|modelo> <esforço> <briefing>
@@ -499,7 +480,26 @@ ${brief}
 
 ${COMUM}" </dev/null ) > "$OUT/$id.jsonl" 2> "$OUT/$id.err" || rc=$?
   fi
-  echo "$id exit=$rc motor=$motor tier=$tier esforco=$esf dur=$(( $(date +%s) - ini ))s" >> "$OUT/execucao.txt"
+  # lido_kb = piso de leitura por ferramenta, em KB inteiros arredondados para cima: soma do texto
+  # que voltou das ferramentas da lente — saída de comando no Codex (`item.completed` de
+  # `command_execution`, `aggregated_output`), retorno de ferramenta (`role=tool`) no Kimi. Não é
+  # custo total: briefing, prompt e o que o motor injeta sozinho (`AGENTS.md`) ficam fora, e lente
+  # cortada por timeout mede só o que chegou a gravar; o `review` devolve `usage` zerado, então é
+  # a medida que existe. Serve para comparar lentes, não para somar custo. Linhas que não são
+  # objeto JSON válido são ignoradas. Duas formas: `N` (`0` = houve registros e nenhuma ferramenta
+  # devolveu texto) e `nd` = não medido (arquivo ausente, vazio ou sem nenhum registro legível).
+  # O exit da lente não entra: sai em `exit=`.
+  local lido_kb=$(jq -nrR '[inputs | try fromjson catch null | select(type=="object")] as $r
+      | if ($r | length) == 0 then "nd" else
+        ([$r[] | if .type=="item.completed" and .item.type=="command_execution"
+            then ((.item.aggregated_output // "") | tostring | utf8bytelength)
+          elif .role=="tool"
+            then ((.content // "") | if type=="string" then . elif type=="array"
+                    then map(if type=="object" then (.text // "") else tostring end) | join("")
+                    else tostring end | utf8bytelength)
+          else 0 end] | add)
+        | (. + 1023) / 1024 | floor | tostring end' "$OUT/$id.jsonl" 2>/dev/null)
+  echo "$id exit=$rc motor=$motor tier=$tier esforco=$esf dur=$(( $(date +%s) - ini ))s lido_kb=${lido_kb:-nd}" >> "$OUT/execucao.txt"
 }
 
 lente L2 codex gpt-6.1-terra medium "<briefing da L2>" &
@@ -510,20 +510,13 @@ wait
 cat "$OUT/execucao.txt"
 ```
 
-O `execucao.txt` é o que alimenta o quadro de execução da §7 — motor, tier, esforço e duração
-**medidos**, não estimados.
+O `execucao.txt` é o que alimenta o quadro de execução da §7 — motor, tier, esforço, duração e
+volume lido (`lido_kb=`, em KB: piso de leitura por ferramenta, não custo total; `nd` = não medido, nunca zero) **medidos**, não estimados.
 
 **Os dois motores dividem o mesmo lote paralelo**, sem barreira entre eles: são provedores
 diferentes, com limites de concorrência independentes, então misturar não estreita nada.
 
-> **Proveniência das medições do Kimi, e a lição que ela deixou.** O "11 lentes concorrentes em
-> 11m28s de relógio contra 62 min somados, 11/11 com exit 0" é real, mas foi medido num script
-> de piloto que **exportava as `KIMI_MODEL_*`** — e esse `export` não estava em bloco nenhum
-> deste arquivo, só na prosa. Quem seguiu os blocos ao pé da letra, que é o que a skill manda,
-> despachou lentes sem provedor configurado e perdeu as duas de contrato numa revisão real
-> (`apps-gestao#380`, rodada 3). A tabela de induções de falha da §*A guarda tem teste* foi
-> medida na mesma condição. **Prosa não é executável:** o que a lente precisa para rodar mora no
-> bloco, ou não existe.
+> **Prosa não é executável:** o que a lente precisa para rodar mora no bloco, ou não existe.
 
 ## A colheita — e a guarda que impede falha virar laudo limpo
 
@@ -622,8 +615,7 @@ o único jeito de a ausência de resultado virar ausência visível, em vez de l
 fixturas — não reimplementa nada, para que uma cópia não divirja em silêncio, que é o modo de
 falha que a própria guarda combate.
 
-As fixturas de falha não são inventadas: cada uma reproduz uma forma **observada** rodando os
-CLIs de verdade. As do Kimi, medidas:
+Cada fixtura de falha reproduz uma forma **observada** rodando os CLIs de verdade. As do Kimi:
 
 | Indução | exit | stdout | stderr |
 |---|---|---|---|
@@ -633,17 +625,13 @@ CLIs de verdade. As do Kimi, medidas:
 | **sem as `KIMI_MODEL_*`** | 1 | só a linha `system.version` | `failed to run prompt: No model configured` |
 | **`PROVIDER_TYPE` inválido, ou `-m`** | 1 | só a linha `system.version` | stack trace do Node; a linha útil (`Error: Agent event … lifecycle context`) fica no **topo** |
 
-As duas últimas são as que uma revisão real encontrou, e ambas nascem do mesmo defeito deste
-arquivo: variável nomeada em prosa, sem valor e fora do bloco. A colheita já as pegava (exit 1 +
-texto vazio); quem não pegava era o preflight.
-
 O caso que mais importa é o quinto da tabela do teste: **turno cortado depois de já ter escrito
 um `content` válido**. O texto não é vazio e o stderr é vazio — a única coisa entre isso e um
 laudo limpo é o `exit != 0`. Por isso a checagem de exit não é redundante com a de texto, e
 remover qualquer uma das duas deixa o teste vermelho.
 
 Se você mudar a colheita, rode o teste. Se ele ficar verde de primeira, quebre uma guarda de
-propósito e confirme que fica vermelho — foi assim que as cinco atuais foram validadas.
+propósito e confirme que fica vermelho.
 
 ## Motor nativo — o fallback do fallback
 

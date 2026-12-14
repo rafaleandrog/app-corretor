@@ -168,9 +168,9 @@ export class PcTelaFunilAjustes extends LitElement {
         label: 'Conta como',
         render: (l) => {
           const e = l as Etapa;
-          if (e.tipo !== 'aberta') return html`<urbi-badge cor=${e.tipo === 'ganha' ? 'sucesso' : 'padrao'}>final</urbi-badge>`;
+          if (e.tipo !== 'aberta') return html`<mi-badge cor=${e.tipo === 'ganha' ? 'sucesso' : 'padrao'}>final</mi-badge>`;
           const m = marcoDa(e);
-          return m ? html`${ROTULO_MARCO[m] ?? m}` : html`<urbi-prosa papel="dica" inline>Não conta</urbi-prosa>`;
+          return m ? html`${ROTULO_MARCO[m] ?? m}` : html`<mi-prosa papel="dica" inline>Não conta</mi-prosa>`;
         },
       },
       { id: 'probabilidade', label: 'Chance', alinhamento: 'direita', valor: (l) => `${Math.round((l as Etapa).probabilidade * 100)}%` },
@@ -182,15 +182,15 @@ export class PcTelaFunilAjustes extends LitElement {
           const i = lista.indexOf(l as Etapa);
           // Ganho e Perdido são fixos e ficam no fim: só a chance muda (lápis).
           if ((l as Etapa).tipo !== 'aberta') {
-            return html`<urbi-linha><urbi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ariaLabel="Editar" @click=${() => this.editar(pipeline, i)}></urbi-botao></urbi-linha>`;
+            return html`<mi-linha><mi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ariaLabel="Editar" @click=${() => this.editar(pipeline, i)}></mi-botao></mi-linha>`;
           }
           const ultimaAberta = i === abertas(lista) - 1;
-          return html`<urbi-linha>
-            <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-arrow-up" ariaLabel="Subir" ?desabilitado=${i === 0} @click=${() => this.mover(pipeline, i, -1)}></urbi-botao>
-            <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-arrow-down" ariaLabel="Descer" ?desabilitado=${ultimaAberta} @click=${() => this.mover(pipeline, i, 1)}></urbi-botao>
-            <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ariaLabel="Editar" @click=${() => this.editar(pipeline, i)}></urbi-botao>
-            <urbi-botao variante="fantasma" pequeno icone="fa-solid fa-xmark" ariaLabel="Tirar do funil" @click=${() => this.alterar(pipeline, lista.filter((_, k) => k !== i))}></urbi-botao>
-          </urbi-linha>`;
+          return html`<mi-linha>
+            <mi-botao variante="fantasma" pequeno icone="fa-solid fa-arrow-up" ariaLabel="Subir" ?desabilitado=${i === 0} @click=${() => this.mover(pipeline, i, -1)}></mi-botao>
+            <mi-botao variante="fantasma" pequeno icone="fa-solid fa-arrow-down" ariaLabel="Descer" ?desabilitado=${ultimaAberta} @click=${() => this.mover(pipeline, i, 1)}></mi-botao>
+            <mi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ariaLabel="Editar" @click=${() => this.editar(pipeline, i)}></mi-botao>
+            <mi-botao variante="fantasma" pequeno icone="fa-solid fa-xmark" ariaLabel="Tirar do funil" @click=${() => this.alterar(pipeline, lista.filter((_, k) => k !== i))}></mi-botao>
+          </mi-linha>`;
         },
       },
     ];
@@ -198,41 +198,41 @@ export class PcTelaFunilAjustes extends LitElement {
 
   render() {
     if (this.falha) {
-      return html`<urbi-banner variante="erro">
+      return html`<mi-banner variante="erro">
         ${this.falha}
-        <urbi-botao slot="acao" pequeno variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
-      </urbi-banner>`;
+        <mi-botao slot="acao" pequeno variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao>
+      </mi-banner>`;
     }
-    if (!Object.keys(this.rascunho).length) return html`<urbi-loading></urbi-loading>`;
-    return html`<urbi-stack>
-      <urbi-prosa papel="secundario">Etapa tirada do funil não some dos negócios que estão nela: fica inativa e deixa de aparecer para os novos.</urbi-prosa>
+    if (!Object.keys(this.rascunho).length) return html`<mi-loading></mi-loading>`;
+    return html`<mi-stack>
+      <mi-prosa papel="secundario">Etapa tirada do funil não some dos negócios que estão nela: fica inativa e deixa de aparecer para os novos.</mi-prosa>
       ${PIPELINES.map((p) => {
         const n = abertas(this.rascunho[p.id]);
         // Limite de 3 a 5 etapas em andamento só no funil de compra (#281); a conta que já tem mais mantém e reduz quando quiser.
         const comLimite = p.id === PIPELINE_COM_LIMITE;
         const dentro = n >= ABERTAS_MIN && n <= ABERTAS_MAX;
-        return html`<urbi-card titulo=${p.titulo} icone="fa-solid fa-filter">
+        return html`<mi-card titulo=${p.titulo} icone="fa-solid fa-filter">
           ${comLimite
-            ? html`<urbi-linha quebrar>
-                <urbi-badge cor=${dentro ? 'sucesso' : 'alerta'}>${n} de ${ABERTAS_MIN} a ${ABERTAS_MAX} abertas</urbi-badge>
-                ${n > ABERTAS_MAX ? html`<urbi-prosa papel="dica" inline>Você tem ${n} etapas; reduza quando quiser.</urbi-prosa>` : ''}
-                ${n < ABERTAS_MIN ? html`<urbi-prosa papel="dica" inline>${MENSAGEM_LIMITE_ABERTAS}</urbi-prosa>` : ''}
-              </urbi-linha>`
+            ? html`<mi-linha quebrar>
+                <mi-badge cor=${dentro ? 'sucesso' : 'alerta'}>${n} de ${ABERTAS_MIN} a ${ABERTAS_MAX} abertas</mi-badge>
+                ${n > ABERTAS_MAX ? html`<mi-prosa papel="dica" inline>Você tem ${n} etapas; reduza quando quiser.</mi-prosa>` : ''}
+                ${n < ABERTAS_MIN ? html`<mi-prosa papel="dica" inline>${MENSAGEM_LIMITE_ABERTAS}</mi-prosa>` : ''}
+              </mi-linha>`
             : ''}
-          <urbi-prosa papel="dica">Use as setas para mudar a ordem. "Conta como" diz em que ponto do caminho a etapa está.</urbi-prosa>
-          ${this.recusas[p.id] ? html`<urbi-banner variante="erro">${this.recusas[p.id]}</urbi-banner>` : ''}
-          <urbi-tabela responsivo="multiline" .colunas=${this.colunas(p.id)} .linhas=${this.rascunho[p.id]}></urbi-tabela>
-          <urbi-linha justificar="entre" quebrar>
-            <urbi-linha quebrar>
-              <urbi-botao variante="secundario" pequeno icone="fa-solid fa-plus" ?desabilitado=${comLimite && n >= ABERTAS_MAX} @click=${() => this.editar(p.id, null)}>Adicionar etapa</urbi-botao>
-              ${comLimite ? html`<urbi-prosa papel="dica" inline>até ${ABERTAS_MAX} etapas abertas</urbi-prosa>` : ''}
-            </urbi-linha>
-            <urbi-botao pequeno ?carregando=${this.salvando === p.id} @click=${() => this.salvar(p.id)}>Salvar</urbi-botao>
-          </urbi-linha>
-        </urbi-card>`;
+          <mi-prosa papel="dica">Use as setas para mudar a ordem. "Conta como" diz em que ponto do caminho a etapa está.</mi-prosa>
+          ${this.recusas[p.id] ? html`<mi-banner variante="erro">${this.recusas[p.id]}</mi-banner>` : ''}
+          <mi-tabela responsivo="multiline" .colunas=${this.colunas(p.id)} .linhas=${this.rascunho[p.id]}></mi-tabela>
+          <mi-linha justificar="entre" quebrar>
+            <mi-linha quebrar>
+              <mi-botao variante="secundario" pequeno icone="fa-solid fa-plus" ?desabilitado=${comLimite && n >= ABERTAS_MAX} @click=${() => this.editar(p.id, null)}>Adicionar etapa</mi-botao>
+              ${comLimite ? html`<mi-prosa papel="dica" inline>até ${ABERTAS_MAX} etapas abertas</mi-prosa>` : ''}
+            </mi-linha>
+            <mi-botao pequeno ?carregando=${this.salvando === p.id} @click=${() => this.salvar(p.id)}>Salvar</mi-botao>
+          </mi-linha>
+        </mi-card>`;
       })}
       <pc-regras-prontas></pc-regras-prontas>
       <pc-playbook></pc-playbook>
-    </urbi-stack>`;
+    </mi-stack>`;
   }
 }

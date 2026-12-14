@@ -29,21 +29,21 @@ const ATRIBUTO: Record<string, RegExp> = {
 /** O campo do `formulario` (objeto de primeiro nível) tem `rotulo` com valor; literal vazio ('', "", ``) não vale. */
 const rotuloOk = (obj: string) => /\brotulo\s*:\s*[^\s,}]/.test(obj) && !/\brotulo\s*:\s*(''|""|``)\s*(,|}|$)/.test(obj);
 const PRIMITIVOS: Record<string, keyof typeof ATRIBUTO> = {
-  'urbi-input': 'label',
-  'urbi-input-numero': 'label',
-  'urbi-input-data': 'label',
+  'mi-input': 'label',
+  'mi-input-numero': 'label',
+  'mi-input-data': 'label',
   'urbi-input-data-hora': 'label',
   'urbi-input-segredo': 'label',
-  'urbi-textarea': 'label',
-  'urbi-select': 'label',
+  'mi-textarea': 'label',
+  'mi-select': 'label',
   'urbi-select-usuarios': 'label',
-  'urbi-checkbox': 'label',
+  'mi-checkbox': 'label',
   'urbi-seletor-arquivo': 'label',
   'urbi-editor-markdown': 'label',
   'urbi-slider': 'label',
   'urbi-seletor-objeto': 'rotulo',
-  'urbi-toggle': 'aria',
-  'urbi-botao-alternar': 'aria',
+  'mi-toggle': 'aria',
+  'mi-botao-alternar': 'aria',
 };
 
 /**
@@ -55,7 +55,7 @@ const PRIMITIVOS: Record<string, keyof typeof ATRIBUTO> = {
 const SEM_NOME_NO_SDK: Record<string, number> = { 'urbi-redator': 3, 'urbi-chat': 1 };
 
 /** Tag `urbi-*` que parece campo/entrada: precisa estar em PRIMITIVOS ou em SEM_NOME_NO_SDK, senão o teste falha. */
-const PARECE_CAMPO = /^urbi-(.*(input|select|textarea|redator|chat|busca|seletor|checkbox|toggle|slider|alternar|data|hora|numero|editor))/;
+const PARECE_CAMPO = /^(?:urbi|mi)-(.*(input|select|textarea|redator|chat|busca|seletor|checkbox|toggle|slider|alternar|data|hora|numero|editor))/;
 
 /** Fim da abertura de uma tag nativa: o primeiro `>` fora de `${...}`. */
 function fimDaTag(texto: string, i: number): number {
@@ -102,7 +102,7 @@ test('Rótulos (#192): todo primitivo de campo montado em frontend/ leva o atrib
   const semNome: Record<string, number> = {};
   let vistos = 0;
   for (const { p, texto } of FONTES) {
-    for (const m of texto.matchAll(/<(urbi-[a-z0-9-]+)(?=[\s>])/g)) {
+    for (const m of texto.matchAll(/<((?:urbi|mi)-[a-z0-9-]+)(?=[\s>])/g)) {
       const tag = m[1];
       const onde = `${p}:${linha(texto, m.index!)}`;
       const attr = PRIMITIVOS[tag];
@@ -121,7 +121,7 @@ test('Rótulos (#192): todo primitivo de campo montado em frontend/ leva o atrib
       // A abertura vai até a tag de fechamento (os templates fecham cada primitivo); o atributo vem antes do conteúdo.
       const fim = texto.indexOf(`</${tag}>`, m.index);
       const abertura = texto.slice(m.index, fim < 0 ? m.index! + 600 : fim);
-      // `urbi-botao-alternar`/`urbi-toggle` com texto no slot já têm nome (o aria-label é obrigatório só no só-ícone).
+      // `mi-botao-alternar`/`mi-toggle` com texto no slot já têm nome (o aria-label é obrigatório só no só-ícone).
       const textoNoSlot = attr === 'aria' && abertura.slice(abertura.lastIndexOf('>') + 1).trim() !== '';
       if (!ATRIBUTO[attr].test(abertura) && !textoNoSlot) faltam.push(`${onde} ${tag} sem ${attr}`);
     }
@@ -191,15 +191,15 @@ test('Rótulos (#192): a checagem recusa rótulo vazio e aceita rótulo dinâmic
   for (const bom of [`{ nome: 'a', tipo: 'texto', rotulo: 'Nome' }`, `{ nome: 'a', tipo: 'texto', rotulo: titulo }`, `{ nome: 'a', tipo: 'texto', rotulo: c.nome ?? 'x', valor: 1 }`, `{ nome: 'a', tipo: 'texto', rotulo: \`Cor ${'$'}{n}\` }`])
     assert.equal(rotuloOk(bom), true, bom);
   // Atributos dos primitivos
-  for (const vazio of ['<urbi-input label="" valor="x">', "<urbi-input label=''>", '<urbi-input .label="">', '<urbi-toggle aria-label="">', '<urbi-input placeholder="a">'])
+  for (const vazio of ['<mi-input label="" valor="x">', "<mi-input label=''>", '<mi-input .label="">', '<mi-toggle aria-label="">', '<mi-input placeholder="a">'])
     assert.equal(ATRIBUTO[vazio.includes('toggle') ? 'aria' : 'label'].test(vazio), false, vazio);
-  for (const bom of ['<urbi-input label="Nome">', '<urbi-input label=${expressao}>', '<urbi-input .label=${expressao}>', '<urbi-toggle aria-label=${x}>'])
+  for (const bom of ['<mi-input label="Nome">', '<mi-input label=${expressao}>', '<mi-input .label=${expressao}>', '<mi-toggle aria-label=${x}>'])
     assert.equal(ATRIBUTO[bom.includes('toggle') ? 'aria' : 'label'].test(bom), true, bom);
 });
 
 test('Rótulos (#192): a classificação recusa tag de campo nova e a associação nativa só vale com ligação real', () => {
   for (const t of ['urbi-input-hora', 'urbi-busca', 'urbi-redator-novo', 'urbi-seletor-cor', 'urbi-chat-x']) assert.equal(PARECE_CAMPO.test(t), true, t);
-  for (const t of ['urbi-botao', 'urbi-card', 'urbi-grafico-colunas', 'urbi-visualizador-arquivo']) assert.equal(PARECE_CAMPO.test(t), false, t);
+  for (const t of ['mi-botao', 'mi-card', 'urbi-grafico-colunas', 'urbi-visualizador-arquivo']) assert.equal(PARECE_CAMPO.test(t), false, t);
   for (const t of Object.keys(PRIMITIVOS).concat(Object.keys(SEM_NOME_NO_SDK))) assert.equal(PARECE_CAMPO.test(t), true, t);
   // Avalia o ÚLTIMO campo nativo do texto.
   const ok = (t: string) => campoNativoNomeado(t, Math.max(t.lastIndexOf('<input'), t.lastIndexOf('<select'), t.lastIndexOf('<textarea')));

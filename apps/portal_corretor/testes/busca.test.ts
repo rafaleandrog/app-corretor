@@ -232,11 +232,11 @@ test('atalhos: cada tecla fora de campo de texto, e nenhuma dentro de input', ()
     el('DIV', {}, { isContentEditable: true }),
     el('DIV', { role: 'textbox' }),
     el('DIV', { role: 'combobox' }),
-    el('URBI-INPUT'),
-    el('URBI-TEXTAREA'),
+    el('MI-INPUT'),
+    el('MI-TEXTAREA'),
     el('URBI-REDATOR'),
     el('URBI-CHAT'),
-    el('URBI-MODAL'),
+    el('MI-MODAL'),
     el('URBI-FORMULARIO'),
   ];
   for (const campo of campos) {

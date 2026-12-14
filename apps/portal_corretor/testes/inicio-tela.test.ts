@@ -20,6 +20,8 @@ const ORIGEM = 'https://app.exemplo';
 const ENTRADA = `
 import { render, nothing } from 'lit';
 import { renderHoje } from './frontend/telas/inicio';
+// Desenho Miami (14/12/2026): no computador, Hoje é um painel de cards e as listas moram em mi-lista.
+import './frontend/miami/kit';
 import { aoMudarAssistente, fecharAssistente } from './frontend/telas/assistente';
 const ACAO = { tipo: 'criar_atividade', resumo: 'Criar uma ligação para Ana Ribeiro', rota: '/atividades', corpo: { titulo: 'Responder Ana Ribeiro' } };
 const dados = () => ({
@@ -115,8 +117,9 @@ async function montar(pw: any, dicaComAcao: boolean, viewport = { width: 1440, h
 const botoesDaDica = (pagina: any) =>
   pagina.evaluate(() => {
     const w = window as any;
-    const cartao = w.todos(document, 'urbi-card').find((c: Element) => c.getAttribute('titulo') === 'Dica do Assistente');
-    return w.todos(cartao, 'urbi-botao').map((b: Element) => w.profundo(b));
+    const cartao = w.todos(document, 'mi-card').find((c: Element) => c.getAttribute('titulo') === 'Dica do Assistente');
+    // No desenho Miami o cartão da Dica leva também a linha "Sua página"; o atalho dela não é botão da dica.
+    return w.todos(cartao, 'mi-botao').map((b: Element) => w.profundo(b)).filter((r: string) => r !== 'Abrir a Página' && r !== 'Ver a Página');
   });
 
 test('Hoje: dois cliques em "Fiz" com o registro em voo mandam um POST só', async (t) => {
@@ -127,7 +130,7 @@ test('Hoje: dois cliques em "Fiz" com o registro em voo mandam um POST só', asy
     const clicarFiz = () =>
       pagina.evaluate(() => {
         const w = window as any;
-        const fiz = w.todos(document, 'urbi-dropdown-item').find((i: Element) => w.profundo(i) === 'Fiz');
+        const fiz = w.todos(document, 'mi-dropdown-item').find((i: Element) => w.profundo(i) === 'Fiz');
         fiz.dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
       });
     await clicarFiz();
@@ -167,17 +170,17 @@ test('Hoje no celular (M1, #190): sem as abas das colunas, uma rolagem com atalh
   try {
     const r = await pagina.evaluate(() => {
       const w = window as any;
-      const dois = w.todos(document, 'urbi-2x1')[0];
+      const dois = w.todos(document, 'mi-2x1')[0];
       const texto = w.profundo(dois);
       return {
-        tres: w.todos(document, 'urbi-3-colunas').length,
+        tres: w.todos(document, 'mi-3-colunas').length,
         slots: dois ? [...dois.children].map((c: Element) => c.getAttribute('slot')) : [],
         // #287 (M1-Hoje-sem-conversas): o primeiro atalho é Criar; Conversas só com os recursos congelados ligados.
         ordem: ['Criar', 'Precisa de você', 'Fila do dia', 'Nada marcado para hoje'].map((x) => texto.indexOf(x)),
-        agenda: w.todos(dois, 'urbi-card').map((c: Element) => c.getAttribute('titulo')),
+        agenda: w.todos(dois, 'mi-card').map((c: Element) => c.getAttribute('titulo')),
       };
     });
-    assert.equal(r.tres, 0, 'sem urbi-3-colunas (e sem a barra de abas dele) no celular');
+    assert.equal(r.tres, 0, 'sem mi-3-colunas (e sem a barra de abas dele) no celular');
     assert.deepEqual(r.slots, ['esquerda', 'direita']);
     assert.ok(r.ordem.every((i: number, k: number) => i >= 0 && (k === 0 || i > r.ordem[k - 1])), `na ordem: atalhos, Precisa de você, fila, contexto (${r.ordem})`);
     assert.ok(r.agenda.includes('Agenda de hoje'));
@@ -190,14 +193,14 @@ test('Hoje no celular (M1, #190): sem as abas das colunas, uma rolagem com atalh
 const forma = (pagina: any) =>
   pagina.evaluate(() => {
     const w = window as any;
-    const dois = w.todos(document, 'urbi-2x1')[0];
-    const tres = w.todos(document, 'urbi-3-colunas')[0];
+    const dois = w.todos(document, 'mi-2x1')[0];
+    const tres = w.todos(document, 'mi-painel')[0];
     const texto = w.profundo(dois ?? tres);
     const pos = (x: string) => texto.indexOf(x);
     return {
-      estrutura: dois ? '2x1' : tres ? '3-colunas' : '',
+      estrutura: dois ? '2x1' : tres ? 'painel' : '',
       slots: dois ? [...dois.children].map((c: Element) => c.getAttribute('slot')) : [],
-      botoes: w.todos(dois ?? tres ?? document, 'urbi-botao').map((b: Element) => w.profundo(b)),
+      botoes: w.todos(dois ?? tres ?? document, 'mi-botao').map((b: Element) => w.profundo(b)),
       pos: { atalhos: pos('Criar'), precisa: pos('Precisa de você'), fila: pos('Fila do dia'), agenda: pos('Agenda dos próximos 14 dias'), contexto: pos('Nada marcado para hoje') },
       ouvintes: w.ouvintes,
     };
@@ -220,7 +223,7 @@ test('Hoje no celular com a Agenda (?aba=agenda): só a fila vira Agenda; atalho
     // Voltar para a fila: a fila volta no mesmo lugar, com o resto intacto.
     await pagina.evaluate(() => {
       const w = window as any;
-      w.todos(document, 'urbi-botao').find((b: Element) => w.profundo(b) === 'Voltar para a fila').click();
+      w.todos(document, 'mi-botao').find((b: Element) => w.profundo(b) === 'Voltar para a fila').click();
     });
     await pagina.waitForTimeout(50);
     const g = await forma(pagina);
@@ -242,7 +245,7 @@ test('Hoje cruzando os 900 px (390 → 1280 → 390): redesenha com a estrutura 
     await pagina.setViewportSize({ width: 1280, height: 800 });
     await pagina.waitForTimeout(100);
     f = await forma(pagina);
-    assert.equal(f.estrutura, '3-colunas', 'no desktop, três colunas sem outro desenho do app');
+    assert.equal(f.estrutura, 'painel', 'no desktop, o painel de cards (desenho Miami)');
     assert.ok(f.pos.agenda >= 0, 'a Agenda escolhida na URL continua');
     assert.equal(f.ouvintes, 1);
     await pagina.setViewportSize({ width: 390, height: 844 });
@@ -272,11 +275,12 @@ test('Hoje no celular: o Assistente aberto volta às três colunas e, fechado, a
     assert.equal((await forma(pagina)).estrutura, '2x1');
     await pagina.evaluate(() => {
       const w = window as any;
-      w.todos(document, 'urbi-botao').find((b: Element) => w.profundo(b) === 'Assistente').click();
+      w.todos(document, 'mi-botao').find((b: Element) => w.profundo(b) === 'Assistente').click();
     });
     await pagina.waitForTimeout(100);
     let f = await forma(pagina);
-    assert.equal(f.estrutura, '3-colunas');
+    // Desenho Miami: com o Assistente aberto, as três colunas são o mi-3-colunas da moldura.
+    assert.equal(await pagina.evaluate(() => (window as any).todos(document, 'mi-3-colunas').length), 1);
     assert.equal(f.ouvintes, 1);
     await pagina.evaluate(() => (window as any).fecharAssistente());
     await pagina.waitForTimeout(50);

@@ -88,7 +88,7 @@ window.todos = (raiz, seletor) => {
   }
   return achados;
 };
-window.cartao = () => window.todos(document, 'urbi-card').find((c) => c.getAttribute('titulo') === 'Resultados');
+window.cartao = () => window.todos(document, 'mi-card').find((c) => c.getAttribute('titulo') === 'Resultados');
 `;
 
 async function montar(pw: any, contaVazia = false) {
@@ -103,7 +103,7 @@ async function montar(pw: any, contaVazia = false) {
   });
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>window.contaVazia = ${contaVazia};</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
   const navegador = await pw.chromium.launch();
-  const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
+  const pagina = await navegador.newPage({ viewport: { width: 800, height: 900 } });
   await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
   await pagina.goto(`${ORIGEM}/portal_corretor/`);
   await pagina.waitForFunction(() => (window as any).cartao());
@@ -117,12 +117,12 @@ const lerCartao = (pagina: any) =>
     const c = w.cartao();
     return {
       texto: w.profundo(c),
-      kpis: w.todos(c, 'urbi-kpi').map((k: Element) => [k.getAttribute('rotulo'), String((k as any).valor).replace(/\u00a0/g, ' ')]),
-      chips: w.todos(c, 'urbi-chips-atalho').map((k: Element) => k.getAttribute('ativo')),
-      // O "carregando" é um `urbi-loading` sem registro: a frase está no atributo.
-      carregando: w.todos(c, 'urbi-loading').map((k: Element) => k.getAttribute('mensagem')),
-      // A lista de "De onde vêm" (o `urbi-lista` daqui não tem registro: lê-se o que a tela entregou a ele).
-      origens: (w.todos(c, 'urbi-lista')[0]?.itens ?? []).map((o: any) => [o.rotulo, o.leads]),
+      kpis: w.todos(c, 'mi-kpi').map((k: Element) => [k.getAttribute('rotulo'), String((k as any).valor).replace(/\u00a0/g, ' ')]),
+      chips: w.todos(c, 'mi-chips-atalho').map((k: Element) => k.getAttribute('ativo')),
+      // O "carregando" é um `mi-loading` sem registro: a frase está no atributo.
+      carregando: w.todos(c, 'mi-loading').map((k: Element) => k.getAttribute('mensagem')),
+      // A lista de "De onde vêm" (o `mi-lista` daqui não tem registro: lê-se o que a tela entregou a ele).
+      origens: (w.todos(c, 'mi-lista')[0]?.itens ?? []).map((o: any) => [o.rotulo, o.leads]),
     };
   });
 
@@ -147,7 +147,7 @@ test('Resultados: 7/30 alternam e refazem a chamada; relatório no mesmo períod
     assert.match(c.texto, /Sua página \(30 dias\) 120 visitas · 1 clique no WhatsApp · 2 contatos Ver a Página/);
     await pagina.evaluate(() => {
       const w = window as any;
-      w.todos(w.cartao(), 'urbi-botao').find((b: Element) => w.profundo(b) === 'Ver a Página').click();
+      w.todos(w.cartao(), 'mi-botao').find((b: Element) => w.profundo(b) === 'Ver a Página').click();
     });
     assert.deepEqual(await pagina.evaluate(() => (window as any).navegou), ['/pagina']);
     // Cinco origens e o resto (Placa e Não informada) em "Outras (2)".
@@ -159,7 +159,7 @@ test('Resultados: 7/30 alternam e refazem a chamada; relatório no mesmo períod
     // 30 dias: refaz a chamada pelo chamarApi (com a conta ativa em X-Conta) e redesenha.
     await pagina.evaluate(() => {
       const w = window as any;
-      w.todos(w.cartao(), 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '30' }, bubbles: true, composed: true }));
+      w.todos(w.cartao(), 'mi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '30' }, bubbles: true, composed: true }));
     });
     await pagina.waitForTimeout(150);
     const chamadas = await pagina.evaluate(() => (window as any).chamadas);
@@ -173,7 +173,7 @@ test('Resultados: 7/30 alternam e refazem a chamada; relatório no mesmo períod
     // Ver relatório completo: Números, relatório Resumo, no período do cartão.
     await pagina.evaluate(() => {
       const w = window as any;
-      w.todos(w.cartao(), 'urbi-botao').find((b: Element) => w.profundo(b) === 'Ver relatório completo').click();
+      w.todos(w.cartao(), 'mi-botao').find((b: Element) => w.profundo(b) === 'Ver relatório completo').click();
     });
     await pagina.waitForTimeout(50);
     assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/numeros?relatorio=resumo&dias=30');
@@ -181,7 +181,7 @@ test('Resultados: 7/30 alternam e refazem a chamada; relatório no mesmo períod
     // De volta a 7 dias.
     await pagina.evaluate(() => {
       const w = window as any;
-      w.todos(w.cartao(), 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '7' }, bubbles: true, composed: true }));
+      w.todos(w.cartao(), 'mi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '7' }, bubbles: true, composed: true }));
     });
     await pagina.waitForTimeout(150);
     assert.equal((await lerCartao(pagina)).kpis[0][1], '12');
@@ -216,7 +216,7 @@ test('Resultados: falha atrasada de uma leitura velha não vira erro sobre os da
     await pagina.evaluate(() => {
       const w = window as any;
       w.reterPrimeira30 = true;
-      w.todos(w.cartao(), 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '30' }, bubbles: true, composed: true }));
+      w.todos(w.cartao(), 'mi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '30' }, bubbles: true, composed: true }));
     });
     await pagina.waitForFunction(() => (window as any).falharRetida);
     // No meio, uma carga completa de Hoje começa e termina trazendo os resultados de 30 dias.
@@ -224,7 +224,7 @@ test('Resultados: falha atrasada de uma leitura velha não vira erro sobre os da
     await pagina.waitForFunction(() => {
       const w = window as any;
       const c = w.cartao();
-      return c && w.todos(c, 'urbi-kpi')[0]?.getAttribute('rotulo') === 'Leads novos';
+      return c && w.todos(c, 'mi-kpi')[0]?.getAttribute('rotulo') === 'Leads novos';
     });
     // Agora a leitura velha falha.
     await pagina.evaluate(() => (window as any).falharRetida());
@@ -242,7 +242,7 @@ test('Resultados: falha atrasada de uma leitura velha não vira erro sobre os da
 const trocarPeriodo = (pagina: any, dias: '7' | '30') =>
   pagina.evaluate((id: string) => {
     const w = window as any;
-    w.todos(w.cartao(), 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id }, bubbles: true, composed: true }));
+    w.todos(w.cartao(), 'mi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id }, bubbles: true, composed: true }));
   }, dias);
 
 /** Solta a resposta retida da rota (a primeira que bate) e espera o redesenho. */

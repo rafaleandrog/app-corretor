@@ -88,7 +88,7 @@ async function abrir(pw: any, endereco: string, roles: string[], nivel = 'usuari
       // O alternador de visões é o chips-atalho com a opção `funil` (a lista de negociações tem chips próprios).
       const w = window as any;
       const todos = (n: any): any[] => [...n.querySelectorAll('*')].flatMap((e: any) => [e, ...(e.shadowRoot ? todos(e.shadowRoot) : [])]);
-      return todos(w.app.shadowRoot).some((e: any) => e.localName === 'urbi-chips-atalho' && (e.opcoes ?? []).some((o: any) => o.id === 'funil'));
+      return todos(w.app.shadowRoot).some((e: any) => e.localName === 'mi-chips-atalho' && (e.opcoes ?? []).some((o: any) => o.id === 'funil'));
     })(),
   }));
   await navegador.close();

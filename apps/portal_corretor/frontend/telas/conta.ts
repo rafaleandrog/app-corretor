@@ -191,62 +191,62 @@ export class PcTelaConta extends LitElement {
   }
 
   private botaoEditar(rotulo: string, acao: () => void) {
-    return html`<span slot="acoes"><urbi-botao variante="fantasma" icone="fa-solid fa-pen" ariaLabel=${rotulo} title=${rotulo} @click=${acao}></urbi-botao></span>`;
+    return html`<span slot="acoes"><mi-botao variante="fantasma" icone="fa-solid fa-pen" ariaLabel=${rotulo} title=${rotulo} @click=${acao}></mi-botao></span>`;
   }
 
   render() {
     if (this.falha) {
-      return html`<urbi-banner variante="erro">
+      return html`<mi-banner variante="erro">
         ${this.falha}
-        <urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
-      </urbi-banner>`;
+        <mi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao>
+      </mi-banner>`;
     }
-    if (!this.dados) return html`<urbi-loading></urbi-loading>`;
+    if (!this.dados) return html`<mi-loading></mi-loading>`;
     const { perfil, configuracoes: c } = this.dados;
     if (this.parte === 'atendimento') {
-      return html`<urbi-card titulo="Atendimento" icone="fa-solid fa-clock">
+      return html`<mi-card titulo="Atendimento" icone="fa-solid fa-clock">
         ${this.botaoEditar('Editar o atendimento', () => this.editarConfiguracoes())}
-        <urbi-prosa papel="secundario">
+        <mi-prosa papel="secundario">
           Cliente parado após ${c.dias_cliente_parado} dias · seleção vale ${c.validade_selecao_dias} dias ·
           ${c.lembrete_visita_horas ? `lembrete ${c.lembrete_visita_horas} h antes de cada visita` : 'sem lembrete de visita'}
-        </urbi-prosa>
-      </urbi-card>`;
+        </mi-prosa>
+      </mi-card>`;
     }
     const r = this.rascunho ?? rascunhoDe(this.dados);
     const bloqueado = !!this.dados.admin_em_conta_real;
     const campo = (rotulo: string, chave: keyof Rascunho, extra: { placeholder?: string; tipo?: string; desabilitado?: boolean } = {}) =>
-      html`<urbi-input label=${rotulo} tipo=${extra.tipo ?? 'text'} valor=${r[chave]} placeholder=${extra.placeholder ?? ''} ?desabilitado=${extra.desabilitado ?? false}
-        @urbi:input-change=${(e: CustomEvent) => this.mudar(chave, String(e.detail.valor ?? ''))}></urbi-input>`;
-    return html`<urbi-stack>
-      <urbi-card titulo="Seu perfil" icone="fa-solid fa-id-badge">
-        <urbi-stack>
+      html`<mi-input label=${rotulo} tipo=${extra.tipo ?? 'text'} valor=${r[chave]} placeholder=${extra.placeholder ?? ''} ?desabilitado=${extra.desabilitado ?? false}
+        @urbi:input-change=${(e: CustomEvent) => this.mudar(chave, String(e.detail.valor ?? ''))}></mi-input>`;
+    return html`<mi-stack>
+      <mi-card titulo="Seu perfil" icone="fa-solid fa-id-badge">
+        <mi-stack>
           ${bloqueado
-            ? html`<urbi-banner variante="info">Você está como administrador do app numa conta que não é de demonstração: o seu perfil de corretor não é gravado aqui. Para avaliar o app, use uma conta de demonstração (nome terminado em “(demo)”). Os dados da conta continuam editáveis.</urbi-banner>`
+            ? html`<mi-banner variante="info">Você está como administrador do app numa conta que não é de demonstração: o seu perfil de corretor não é gravado aqui. Para avaliar o app, use uma conta de demonstração (nome terminado em “(demo)”). Os dados da conta continuam editáveis.</mi-banner>`
             : nothing}
-          <urbi-grid min="220px">
+          <mi-grid min="220px">
             ${campo('Nome profissional', 'nome_profissional', { placeholder: urbiVerso.usuario()?.nome ?? 'Como os clientes te conhecem', desabilitado: bloqueado })}
             ${campo('CRECI (opcional)', 'creci', { placeholder: 'DF-12345-F', desabilitado: bloqueado })}
             ${campo('WhatsApp', 'telefone', { placeholder: '(61) 99999-9999', tipo: 'tel', desabilitado: bloqueado })}
             ${campo('Regiões que atende', 'regioes', { placeholder: 'Ex.: Lago Sul, Sudoeste, Jardim Botânico', desabilitado: bloqueado })}
-          </urbi-grid>
-          <urbi-prosa papel="dica">A foto do perfil fica em Sua marca, logo abaixo, e aparece na sua página, nas seleções e no portal do cliente.</urbi-prosa>
-        </urbi-stack>
-      </urbi-card>
-      <urbi-card titulo="Conta" icone="fa-solid fa-building">
-        <urbi-stack>
-          <urbi-grid min="220px">
+          </mi-grid>
+          <mi-prosa papel="dica">A foto do perfil fica em Sua marca, logo abaixo, e aparece na sua página, nas seleções e no portal do cliente.</mi-prosa>
+        </mi-stack>
+      </mi-card>
+      <mi-card titulo="Conta" icone="fa-solid fa-building">
+        <mi-stack>
+          <mi-grid min="220px">
             ${campo('Nome da conta', 'conta_nome', { placeholder: 'Seu nome ou o da imobiliária' })}
-            <urbi-select label="Tipo de conta" valor=${r.conta_tipo} .opcoes=${TIPOS} @urbi:select-change=${(e: CustomEvent) => this.mudar('conta_tipo', String(e.detail.valor))}></urbi-select>
+            <mi-select label="Tipo de conta" valor=${r.conta_tipo} .opcoes=${TIPOS} @urbi:select-change=${(e: CustomEvent) => this.mudar('conta_tipo', String(e.detail.valor))}></mi-select>
             ${campo('CPF ou CNPJ (opcional)', 'documento')}
             ${campo('CRECI jurídico (imobiliária, opcional)', 'creci_juridico')}
-          </urbi-grid>
-          ${perfil ? nothing : html`<urbi-prosa papel="dica">Dê um nome à sua conta: é o que aparece na sua página e para os seus clientes.</urbi-prosa>`}
-        </urbi-stack>
-      </urbi-card>
-      ${this.errosSalvar.length ? html`<urbi-banner variante="erro">Não foi possível salvar: ${this.errosSalvar.join(' ')}</urbi-banner>` : nothing}
-      <urbi-linha justificar="fim">
-        <urbi-botao icone="fa-solid fa-check" ?carregando=${this.salvando} @click=${() => void this.salvar()}>Salvar perfil e conta</urbi-botao>
-      </urbi-linha>
-    </urbi-stack>`;
+          </mi-grid>
+          ${perfil ? nothing : html`<mi-prosa papel="dica">Dê um nome à sua conta: é o que aparece na sua página e para os seus clientes.</mi-prosa>`}
+        </mi-stack>
+      </mi-card>
+      ${this.errosSalvar.length ? html`<mi-banner variante="erro">Não foi possível salvar: ${this.errosSalvar.join(' ')}</mi-banner>` : nothing}
+      <mi-linha justificar="fim">
+        <mi-botao icone="fa-solid fa-check" ?carregando=${this.salvando} @click=${() => void this.salvar()}>Salvar perfil e conta</mi-botao>
+      </mi-linha>
+    </mi-stack>`;
   }
 }

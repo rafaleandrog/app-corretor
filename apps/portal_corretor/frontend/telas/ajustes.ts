@@ -124,11 +124,11 @@ export function aoAbrirAjustes() {
 
 /** "← Agentes": no Negociador e no Mensageiro, que abrem pela tela Agentes (#296). */
 const voltarAgentes = (ir: (aba: string) => void) =>
-  html`<urbi-linha><urbi-botao variante="texto" icone="fa-solid fa-arrow-left" @click=${() => ir('agentes')}>Agentes</urbi-botao></urbi-linha>`;
+  html`<mi-linha><mi-botao variante="texto" icone="fa-solid fa-arrow-left" @click=${() => ir('agentes')}>Agentes</mi-botao></mi-linha>`;
 
 function conteudo(aba: AbaAjustes, ir: (aba: string) => void) {
   const filho = conteudoDa(aba, ir);
-  return itemDoMenu(aba) === 'agentes' && aba !== 'agentes' ? html`<urbi-stack>${voltarAgentes(ir)}${filho}</urbi-stack>` : filho;
+  return itemDoMenu(aba) === 'agentes' && aba !== 'agentes' ? html`<mi-stack>${voltarAgentes(ir)}${filho}</mi-stack>` : filho;
 }
 
 function conteudoDa(aba: AbaAjustes, ir: (aba: string) => void) {
@@ -146,7 +146,7 @@ function conteudoDa(aba: AbaAjustes, ir: (aba: string) => void) {
     case 'conexoes':
       return html`<pc-tela-conexoes></pc-tela-conexoes>`;
     case 'conta':
-      return html`<urbi-stack><pc-tela-conta parte="conta"></pc-tela-conta><pc-tela-marca></pc-tela-marca></urbi-stack>`;
+      return html`<mi-stack><pc-tela-conta parte="conta"></pc-tela-conta><pc-tela-marca></pc-tela-marca></mi-stack>`;
     case 'funil':
       return html`<pc-tela-funil-ajustes></pc-tela-funil-ajustes>`;
     case 'atendimento':
@@ -176,40 +176,40 @@ export function renderAjustes(atualizar: () => void) {
   };
   // Negociador e Mensageiro saíram do menu (#296): abertos, marcam Agentes.
   const marcado = itemDoMenu(aba);
-  const lista = html`<urbi-stack>
+  const lista = html`<mi-stack>
     ${cabecalhoColuna('Ajustes')}
-    <urbi-lista clicavel separador .itens=${MENU_AJUSTES}
+    <mi-lista clicavel separador .itens=${MENU_AJUSTES}
       .itemAtivo=${(s: (typeof MENU_AJUSTES)[number]) => s.id === marcado}
       .indicador=${(s: (typeof MENU_AJUSTES)[number]) => (s.id === marcado ? 'var(--cor-primaria)' : '')}
-      .render_item=${(s: (typeof MENU_AJUSTES)[number]) => html`<urbi-linha alinhar="centro"><urbi-icone classe=${s.icone}></urbi-icone><urbi-stack>
-        <urbi-prosa>${s.label}</urbi-prosa>
-        <urbi-prosa papel="dica">${linhaDeEstado(s.id, estadoMenu.dados)}</urbi-prosa>
-      </urbi-stack></urbi-linha>`}
-      @urbi:lista-click=${(e: CustomEvent) => escolher(String(e.detail.item?.id))}></urbi-lista>
-  </urbi-stack>`;
+      .render_item=${(s: (typeof MENU_AJUSTES)[number]) => html`<mi-linha alinhar="centro"><urbi-icone classe=${s.icone}></urbi-icone><mi-stack>
+        <mi-prosa>${s.label}</mi-prosa>
+        <mi-prosa papel="dica">${linhaDeEstado(s.id, estadoMenu.dados)}</mi-prosa>
+      </mi-stack></mi-linha>`}
+      @urbi:lista-click=${(e: CustomEvent) => escolher(String(e.detail.item?.id))}></mi-lista>
+  </mi-stack>`;
   const ajuda = AJUDA[aba];
-  const contexto = html`<urbi-stack>
+  const contexto = html`<mi-stack>
     ${aba === 'agentes' && agenteDaUrl() === 'meu_agente'
       ? contextoConectar()
       : aba === 'agentes'
-      ? html`<urbi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><urbi-stack>
-          ${COMO_FUNCIONAM.map((f) => html`<urbi-prosa papel="secundario">${f}</urbi-prosa>`)}
-        </urbi-stack></urbi-card>
-        <urbi-card titulo="Precisa de você" icone="fa-solid fa-hand">
-          <urbi-stack>
-            <urbi-prosa>${estadoMenu.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(estadoMenu.precisa)}</urbi-prosa>
-            <urbi-linha><urbi-botao variante="texto" href=${urbiVerso.href('/')}>Ver no Hoje</urbi-botao></urbi-linha>
-          </urbi-stack>
-        </urbi-card>`
-      : html`<urbi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><urbi-prosa papel="secundario">${ajuda.texto}</urbi-prosa></urbi-card>`}
+      ? html`<mi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><mi-stack>
+          ${COMO_FUNCIONAM.map((f) => html`<mi-prosa papel="secundario">${f}</mi-prosa>`)}
+        </mi-stack></mi-card>
+        <mi-card titulo="Precisa de você" icone="fa-solid fa-hand">
+          <mi-stack>
+            <mi-prosa>${estadoMenu.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(estadoMenu.precisa)}</mi-prosa>
+            <mi-linha><mi-botao variante="texto" href=${urbiVerso.href('/')}>Ver no Hoje</mi-botao></mi-linha>
+          </mi-stack>
+        </mi-card>`
+      : html`<mi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><mi-prosa papel="secundario">${ajuda.texto}</mi-prosa></mi-card>`}
     ${aba === 'conta' ? html`<pc-ajustes-aviso-creci></pc-ajustes-aviso-creci>` : nothing}
-    ${aba === 'funil' ? html`<urbi-banner variante="info">Tem mais de 5 etapas de antes? Nada muda sozinho: reduza quando quiser.</urbi-banner>` : nothing}
+    ${aba === 'funil' ? html`<mi-banner variante="info">Tem mais de 5 etapas de antes? Nada muda sozinho: reduza quando quiser.</mi-banner>` : nothing}
     ${aba === 'negociador' ? html`<pc-negociador-teste></pc-negociador-teste>` : nothing}
-    <urbi-card titulo="Assistente" icone="fa-solid fa-comments">
-      <urbi-prosa papel="secundario">Ficou com dúvida sobre esta seção? Pergunte ao Assistente: ele conhece a ajuda do app.</urbi-prosa>
-      <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-comments" @click=${() => abrirAssistente()}>Perguntar ao Assistente</urbi-botao></urbi-linha>
-    </urbi-card>
-  </urbi-stack>`;
+    <mi-card titulo="Assistente" icone="fa-solid fa-comments">
+      <mi-prosa papel="secundario">Ficou com dúvida sobre esta seção? Pergunte ao Assistente: ele conhece a ajuda do app.</mi-prosa>
+      <mi-linha><mi-botao variante="secundario" icone="fa-solid fa-comments" @click=${() => abrirAssistente()}>Perguntar ao Assistente</mi-botao></mi-linha>
+    </mi-card>
+  </mi-stack>`;
   // Trocar de seção recria o centro: nada da anterior fica na tela.
   return moldura(
     { menu: '/ajustes', lista, centro: keyed(aba, conteudo(aba, escolher)), contexto, rotulos: { lista: 'Seções', centro: 'Ajustes', contexto: 'Ajuda' } },
@@ -281,15 +281,15 @@ export class PcAjustesPrivacidade extends LitElement {
   }
 
   render() {
-    return html`<urbi-stack>
-      <urbi-card titulo="Consentimento dos clientes" icone="fa-solid fa-handshake-simple">
-        <urbi-prosa papel="secundario">Cada cliente diz se aceita receber mensagens suas e do atendimento automático. Você registra ou revoga isso na ficha dele, no cartão Cadastro (aba Resumo).</urbi-prosa>
-        <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-address-book" href=${urbiVerso.href('/clientes')}>Abrir Clientes</urbi-botao></urbi-linha>
-      </urbi-card>
-      <urbi-card titulo="Exportar os seus contatos" icone="fa-solid fa-file-export">
-        <urbi-prosa papel="secundario">Baixa a planilha com os contatos da sua conta. Para tirar um contato da lista, use Remover na ficha dele: o histórico fica guardado.</urbi-prosa>
-        <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-file-export" ?carregando=${this.exportando} @click=${() => void this.exportar()}>Exportar contatos</urbi-botao></urbi-linha>
-      </urbi-card>
-    </urbi-stack>`;
+    return html`<mi-stack>
+      <mi-card titulo="Consentimento dos clientes" icone="fa-solid fa-handshake-simple">
+        <mi-prosa papel="secundario">Cada cliente diz se aceita receber mensagens suas e do atendimento automático. Você registra ou revoga isso na ficha dele, no cartão Cadastro (aba Resumo).</mi-prosa>
+        <mi-linha><mi-botao variante="secundario" icone="fa-solid fa-address-book" href=${urbiVerso.href('/clientes')}>Abrir Clientes</mi-botao></mi-linha>
+      </mi-card>
+      <mi-card titulo="Exportar os seus contatos" icone="fa-solid fa-file-export">
+        <mi-prosa papel="secundario">Baixa a planilha com os contatos da sua conta. Para tirar um contato da lista, use Remover na ficha dele: o histórico fica guardado.</mi-prosa>
+        <mi-linha><mi-botao variante="secundario" icone="fa-solid fa-file-export" ?carregando=${this.exportando} @click=${() => void this.exportar()}>Exportar contatos</mi-botao></mi-linha>
+      </mi-card>
+    </mi-stack>`;
   }
 }

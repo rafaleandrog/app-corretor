@@ -104,10 +104,10 @@ window.desenhar = desenhar;
 window.abrir = (t) => { window.tela = t; desenhar(); (t === 'pagina' ? aoAbrirPagina : aoAbrirNumeros)(); };
 `;
 
-// O primitivo `urbi-3-colunas` não é registrado neste teste (só a prévia é real); este CSS, só do teste,
+// O primitivo `mi-3-colunas` não é registrado neste teste (só a prévia é real); este CSS, só do teste,
 // reproduz o desktop documentado (esquerda | centro mais largo | direita) para a medição provar que as
 // três colunas são filhas diretas da moldura, nos slots certos, com conteúdo e lado a lado.
-const MOLDURA_DE_TESTE = 'urbi-3-colunas{display:grid;grid-template-columns:220px minmax(0,1fr) 280px;width:100%}urbi-3-colunas>urbi-hospedeiro{display:block;min-width:0}';
+const MOLDURA_DE_TESTE = 'mi-3-colunas{display:grid;grid-template-columns:220px minmax(0,1fr) 280px;width:100%}mi-3-colunas>mi-hospedeiro{display:block;min-width:0}';
 
 const PROFUNDO = `
 window.profundo = (no) => {
@@ -158,9 +158,9 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     // Moldura de três colunas medida: lado a lado, sem sobreposição, cada uma com largura.
     const medirMoldura = async (tela: string) => {
       const m = await pagina.evaluate(() => {
-        const c = document.querySelector('urbi-3-colunas')!;
+        const c = document.querySelector('mi-3-colunas')!;
         const caixa = (s: string) => {
-          const e = c.querySelector(`:scope > urbi-hospedeiro[slot="${s}"]`)!;
+          const e = c.querySelector(`:scope > mi-hospedeiro[slot="${s}"]`)!;
           const { left, right, width, height } = e.getBoundingClientRect();
           return { left, right, width, height };
         };
@@ -175,8 +175,8 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     const colunas = () =>
       pagina.evaluate(() => {
         const w = window as any;
-        const c = document.querySelector('urbi-3-colunas')!;
-        const col = (s: string) => c.querySelector(`urbi-hospedeiro[slot="${s}"]`);
+        const c = document.querySelector('mi-3-colunas')!;
+        const col = (s: string) => c.querySelector(`mi-hospedeiro[slot="${s}"]`);
         return {
           url: location.pathname + location.search,
           esquerda: w.profundo(col('esquerda')),
@@ -197,7 +197,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     // Blocos arrastáveis (D-119) no `urbi-arvore`: a caixa é o "Mostrar"; as setas movem o selecionado.
     const blocos = await pagina.evaluate(() => {
       const w = window as any;
-      const arv = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-arvore')[0];
+      const arv = w.todos(document.querySelector('mi-hospedeiro[slot="esquerda"]'), 'urbi-arvore')[0];
       return { tipos: arv.nos.map((n: any) => n.id), ativo: arv.selecionados, marcados: arv.nos.filter((n: any) => n.marcado === 'sim').length, arrasta: arv.hasAttribute('arrastavel') && arv.hasAttribute('marcavel') };
     });
     assert.deepEqual(blocos.tipos, ['apresentacao', 'destaques', 'imoveis', 'sobre', 'bairros', 'formulario', 'contato']);
@@ -219,7 +219,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     await medirMoldura('Página');
 
     // Nenhum botão `pequeno` na Página (D-128).
-    const pequenos = await pagina.evaluate(() => (window as any).todos(document, 'urbi-botao').filter((b: Element) => b.hasAttribute('pequeno')).map((b: Element) => b.textContent!.trim()));
+    const pequenos = await pagina.evaluate(() => (window as any).todos(document, 'mi-botao').filter((b: Element) => b.hasAttribute('pequeno')).map((b: Element) => b.textContent!.trim()));
     assert.deepEqual(pequenos, []);
 
     // Celular: a prévia tem largura de celular; Computador: ocupa o centro.
@@ -234,7 +234,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     assert.ok(l.largura <= 302, `celular com ${l.largura}px`);
     await pagina.evaluate(() => {
       const w = window as any;
-      const b = w.todos(document, 'urbi-botao-alternar').find((x: any) => x.textContent.includes('Computador'));
+      const b = w.todos(document, 'mi-botao-alternar').find((x: any) => x.textContent.includes('Computador'));
       b.dispatchEvent(new CustomEvent('urbi:botao-alternar-change', { detail: true }));
     });
     await esperar();
@@ -247,7 +247,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
       pagina.evaluate(() => {
         const w = window as any;
         const o: Record<string, boolean> = {};
-        for (const b of w.todos(document, 'urbi-botao-alternar')) {
+        for (const b of w.todos(document, 'mi-botao-alternar')) {
           const n = b.textContent.trim();
           if (n === 'Celular' || n === 'Computador') o[n] = b.ligado;
         }
@@ -256,7 +256,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     const clicar = async (nome: string) => {
       await pagina.evaluate((n: string) => {
         const w = window as any;
-        const b = w.todos(document, 'urbi-botao-alternar').find((x: any) => x.textContent.trim() === n);
+        const b = w.todos(document, 'mi-botao-alternar').find((x: any) => x.textContent.trim() === n);
         b.ligado = !b.ligado; // o que o primitivo faz ao clique
         b.dispatchEvent(new CustomEvent('urbi:botao-alternar-change', { detail: b.ligado }));
       }, nome);
@@ -275,7 +275,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     // Escolher "Imóveis em destaque": vira o selecionado, vai para a URL e ganha contorno na prévia.
     await pagina.evaluate(() => {
       const w = window as any;
-      const arv = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-arvore')[0];
+      const arv = w.todos(document.querySelector('mi-hospedeiro[slot="esquerda"]'), 'urbi-arvore')[0];
       arv.dispatchEvent(new CustomEvent('urbi:arvore-selecao', { detail: { ids: ['destaques'] }, bubbles: true, composed: true }));
     });
     await esperar();
@@ -283,7 +283,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     r = await colunas();
     assert.match(r.url, /item=destaques/);
     assert.match(r.direita, /Bloco: Imóveis em destaque/);
-    const escolhas = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="direita"]'), 'urbi-checkbox').map((c: any) => [c.getAttribute('label'), c.hasAttribute('marcado')]));
+    const escolhas = await pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="direita"]'), 'mi-checkbox').map((c: any) => [c.getAttribute('label'), c.hasAttribute('marcado')]));
     assert.deepEqual(escolhas, [['IM-0001 · Casa 4 quartos', true], ['IM-0002 · Apto', false]], 'destaques escolhidos na própria coluna');
     const destaque = await pagina.evaluate(() => {
       const w = window as any;
@@ -309,7 +309,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     r = await colunas();
     const relatorios = await pagina.evaluate(() => {
       const w = window as any;
-      const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
+      const lista = w.todos(document.querySelector('mi-hospedeiro[slot="esquerda"]'), 'mi-lista')[0];
       return lista.itens.map((x: any) => x.titulo);
     });
     // Grupo 5: sem Tempo de resposta nem "Mensageiro · em breve" (#182 item 9); abre em Funil e conversão.
@@ -319,7 +319,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     await medirMoldura('Números');
     const origens = await pagina.evaluate(() => {
       const w = window as any;
-      return w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-select')[0].opcoes.map((o: any) => o.rotulo);
+      return w.todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-select')[0].opcoes.map((o: any) => o.rotulo);
     });
     assert.deepEqual(origens, ['Todas as origens', 'Instagram', 'Minha página'], 'só canais do catálogo com leads');
     assert.match(r.centro, /Comparar/);
@@ -336,7 +336,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     assert.match(r.direita, /Melhores origens/);
     const melhores = await pagina.evaluate(() => {
       const w = window as any;
-      return w.todos(document.querySelector('urbi-hospedeiro[slot="direita"]'), 'urbi-lista')[0].itens.map((o: any) => [o.canal, o.visitaram]);
+      return w.todos(document.querySelector('mi-hospedeiro[slot="direita"]'), 'mi-lista')[0].itens.map((o: any) => [o.canal, o.visitaram]);
     });
     assert.deepEqual(melhores, [['instagram', 2], ['pagina', 1]]);
     assert.match(r.direita, /Exportar CSV/);
@@ -345,7 +345,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     // Funil e conversão: 4 KPIs do mockup, barras, contatos por horário e por que perdemos.
     await pagina.evaluate(() => {
       const w = window as any;
-      const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
+      const lista = w.todos(document.querySelector('mi-hospedeiro[slot="esquerda"]'), 'mi-lista')[0];
       lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: lista.itens[0], indice: 0 } }));
     });
     await esperar();
@@ -356,7 +356,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     // Ver os N clientes abre Clientes filtrado pelo motivo e pelo início do período.
     await pagina.evaluate(() => {
       const w = window as any;
-      w.todos(document, 'urbi-botao').find((b: any) => b.textContent.includes('Ver os 2 clientes')).click();
+      w.todos(document, 'mi-botao').find((b: any) => b.textContent.includes('Ver os 2 clientes')).click();
     });
     const navegou = await pagina.evaluate(() => (window as any).navegou);
     assert.deepEqual(navegou, ['/clientes?perdido_motivo=sem_resposta&perdido_desde=2026-10-06T00%3A00%3A00.000Z']);
@@ -364,7 +364,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     // Negociação (D6): os 7 KPIs da 11.2 pelo `GET /numeros/negociacao`; sem dado, frase no lugar do número.
     await pagina.evaluate(() => {
       const w = window as any;
-      const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
+      const lista = w.todos(document.querySelector('mi-hospedeiro[slot="esquerda"]'), 'mi-lista')[0];
       lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: lista.itens[4], indice: 4 } }));
     });
     await esperar();
@@ -378,16 +378,16 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
       assert.match(r.centro, new RegExp(k), k);
     }
     const kpisNeg = await pagina.evaluate(() =>
-      (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor]),
+      (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor]),
     );
     assert.deepEqual(kpisNeg, [['Propostas recebidas', '5'], ['Taxa de acordo', '75%'], ['Desconto médio', '7,5%'], ['Rodadas até o acordo', '3'], ['Sugestões aprovadas sem edição', '67%']],
       'a ZOPA sem estimativa vira frase, não número');
-    const objecoes = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-grafico-colunas')[0].categorias);
+    const objecoes = await pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'urbi-grafico-colunas')[0].categorias);
     assert.deepEqual(objecoes, ['Preço', 'Decisão compartilhada']);
     // Comparar ligado: o período anterior ao lado, alinhado às categorias exibidas (ausente no anterior = 0).
-    const serieObjecoes = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-grafico-colunas')[0].series);
+    const serieObjecoes = await pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'urbi-grafico-colunas')[0].series);
     assert.deepEqual(serieObjecoes, [{ rotulo: 'Este período', valores: [2, 1] }, { rotulo: 'Período anterior', valores: [1, 0] }]);
-    assert.equal(await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-select').length), 0, 'sem filtro de origem neste relatório');
+    assert.equal(await pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-select').length), 0, 'sem filtro de origem neste relatório');
     assert.equal(r.estilos, 0);
 
     // Apelido antigo `?item=` ainda abre o relatório; o período vai à consulta.
@@ -403,7 +403,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     await pagina.goto(`${ORIGEM}/portal_corretor/numeros?dias=30`);
     await pagina.evaluate(() => (window as any).abrir('numeros'));
     await esperar();
-    const kpis = () => pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-kpi').length);
+    const kpis = () => pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-kpi').length);
     assert.ok((await kpis()) > 0, 'os números de 30 dias na tela');
     await pagina.evaluate(() => {
       (window as any).falharNumeros = true;
@@ -412,7 +412,7 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     });
     await esperar();
     assert.equal(await kpis(), 0, 'sem os números de 30 dias sob o rótulo de 90');
-    assert.equal(await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-banner').length), 1, 'o erro no lugar');
+    assert.equal(await pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-banner').length), 1, 'o erro no lugar');
     await pagina.evaluate(() => ((window as any).falharNumeros = false));
 
     // Troca de conta com a leitura da outra em voo: a resposta da conta A nunca aparece na conta B.
@@ -437,17 +437,17 @@ test('Página e Números no Chromium: três colunas, prévia com destaque, relat
     await esperar();
     await pagina.evaluate(() => {
       const w = window as any;
-      const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
+      const lista = w.todos(document.querySelector('mi-hospedeiro[slot="esquerda"]'), 'mi-lista')[0];
       lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: lista.itens[4], indice: 4 } }));
     });
     await esperar(); // a leitura de B (presa no portão) ainda não chegou
     r = await colunas();
     assert.match(r.centro, /Carregando a negociação/, 'o número de A não aparece na conta B');
-    assert.equal(await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-kpi').length), 0);
+    assert.equal(await pagina.evaluate(() => (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-kpi').length), 0);
     await pagina.evaluate(() => (window as any).liberar[200]());
     await esperar();
     const propostasB = await pagina.evaluate(() =>
-      (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])[0],
+      (window as any).todos(document.querySelector('mi-hospedeiro[slot="centro"]'), 'mi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])[0],
     );
     assert.deepEqual(propostasB, ['Propostas recebidas', '9'], 'a leitura da conta B é a exibida');
     assert.deepEqual(erros, []);

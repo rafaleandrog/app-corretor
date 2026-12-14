@@ -123,7 +123,7 @@ window.todos = (raiz, seletor) => {
   }
   return achados;
 };
-window.botao = (raiz, texto) => window.todos(raiz, 'urbi-botao').find((b) => window.profundo(b).includes(texto));
+window.botao = (raiz, texto) => window.todos(raiz, 'mi-botao').find((b) => window.profundo(b).includes(texto));
 `;
 
 async function montar(pw: any) {
@@ -150,7 +150,7 @@ test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha
     // Sem `?item=` (D-140): a tabela na largura toda, sem abrir nenhuma sozinha; clicar na linha abre a negociação.
     const t0: any = await pagina.evaluate(() => {
       const w = window as any;
-      const tab = w.todos(document.querySelector('pc-negociacoes-lista'), 'urbi-tabela')[0];
+      const tab = w.todos(document.querySelector('pc-negociacoes-lista'), 'mi-tabela')[0];
       return { url: location.search, colunas: tab?.colunas?.map((c: any) => c.label), cliente: tab?.linhas?.[0]?.contato_nome, foco: !!document.querySelector('pc-negociacao-foco') };
     });
     assert.doesNotMatch(t0.url, /item=/, 'sem negociação aberta, nada abre sozinho');
@@ -159,13 +159,13 @@ test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha
     assert.equal(t0.foco, false);
     await pagina.evaluate(() => {
       const w = window as any;
-      const tab = w.todos(document.querySelector('pc-negociacoes-lista'), 'urbi-tabela')[0];
+      const tab = w.todos(document.querySelector('pc-negociacoes-lista'), 'mi-tabela')[0];
       tab.dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: tab.linhas[0], indice: 0 }, bubbles: true, composed: true }));
     });
     await esperar();
     const r: any = await pagina.evaluate(() => {
       const w = window as any;
-      const l = w.todos(document.querySelector('pc-negociacoes-lista'), 'urbi-lista')[0];
+      const l = w.todos(document.querySelector('pc-negociacoes-lista'), 'mi-lista')[0];
       const div = document.createElement('div');
       w.render(l.render_item(l.itens[0]), div);
       const foco = document.querySelector('pc-negociacao-foco');
@@ -173,8 +173,8 @@ test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha
         url: location.search,
         lista: w.profundo(div),
         centro: w.profundo(foco),
-        tabela: w.todos(foco, 'urbi-tabela').length,
-        escada: w.todos(foco, 'urbi-lista').length,
+        tabela: w.todos(foco, 'mi-tabela').length,
+        escada: w.todos(foco, 'mi-lista').length,
       };
     });
     assert.match(r.url, new RegExp(`item=${R.nid}`), 'clicar na linha abre a negociação');

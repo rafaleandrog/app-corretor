@@ -43,7 +43,7 @@ const TECLAS: Record<string, AcaoAtalho> = {
 };
 
 /** Primitivos que recebem texto ou abrem diálogo: com o shadow root fechado, o caminho para neles. */
-const PRIMITIVOS_DE_TEXTO = /^URBI-(INPUT|TEXTAREA|SELECT|SELETOR|REDATOR|CHAT|BUSCA|MODAL|FORMULARIO|PROMPT|CONFIRMAR|ALERTA|PLANILHA|EDITOR)/;
+const PRIMITIVOS_DE_TEXTO = /^(?:URBI|MI)-(INPUT|TEXTAREA|SELECT|SELETOR|REDATOR|CHAT|BUSCA|MODAL|FORMULARIO|PROMPT|CONFIRMAR|ALERTA|PLANILHA|EDITOR)/;
 const PAPEIS_DE_TEXTO = new Set(['textbox', 'searchbox', 'combobox', 'dialog', 'alertdialog', 'listbox', 'menu']);
 
 /**

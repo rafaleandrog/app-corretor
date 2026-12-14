@@ -376,7 +376,7 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
   for (const arq of ['frontend/telas/inicio.ts', 'frontend/telas/clientes.ts', 'frontend/telas/clientes-quadro.ts', 'frontend/telas/ficha-contato.ts', 'frontend/telas/selecoes-cliente.ts', 'frontend/telas/agenda.ts', 'frontend/moldura.ts']) {
     const fonte = raiz(arq);
     assert.doesNotMatch(fonte, /\bcss`|style=|<style|static styles|preencher|data-layout/, `${arq}: CSS na tela`);
-    assert.doesNotMatch(fonte, /<urbi-botao[^>]*\bpequeno\b/, `${arq}: botão pequeno (D-128: 34 px)`);
+    assert.doesNotMatch(fonte, /<mi-botao[^>]*\bpequeno\b/, `${arq}: botão pequeno (D-128: 34 px)`);
   }
   const clientes = raiz('frontend/telas/clientes.ts');
   assert.match(clientes, /cabecalhoColuna\(\s*'Clientes'/, 'o cabeçalho comum da moldura');
@@ -389,22 +389,22 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
   assert.match(raiz('frontend/apoio.ts'), /rotuloConfirmar: `Abrir \$\{nome\}`/, 'a duplicata oferece abrir o contato (#187)');
   const quadro = raiz('frontend/telas/clientes-quadro.ts');
   assert.match(quadro, /\{ id: 'todas', rotulo: 'Todas' \}, \.\.\.FILTROS_PRONTOS/);
-  assert.doesNotMatch(quadro, /urbi-select/, 'sem select na esquerda do Funil');
+  assert.doesNotMatch(quadro, /mi-select/, 'sem select na esquerda do Funil');
   assert.match(quadro, /<urbi-kanban expandir/);
   // #180: o quadro enche a altura do centro: solto no slot da coluna, com o próprio hospedeiro, e as taxas
   // na altura natural. Na lista de Imóveis, o stack ao lado da miniatura expande para o título truncar.
-  assert.match(quadro, /<urbi-hospedeiro expandir>\$\{this\.conteudo\(\)\}<\/urbi-hospedeiro>/);
-  assert.match(quadro, /<urbi-grid min="140px" sem-expandir>/);
+  assert.match(quadro, /<mi-hospedeiro expandir>\$\{this\.conteudo\(\)\}<\/mi-hospedeiro>/);
+  assert.match(quadro, /<mi-grid min="140px" sem-expandir>/);
   assert.match(clientes, /<pc-clientes-quadro slot="centro" expandir>/);
   assert.match(clientes, /centroSolto: true/);
-  assert.match(raiz('frontend/telas/imoveis.ts'), /tamanho="48"><\/urbi-avatar>\s*<urbi-stack expandir>/);
+  assert.match(raiz('frontend/telas/imoveis.ts'), /tamanho="48"><\/mi-avatar>\s*<mi-stack expandir>/);
   const ficha = raiz('frontend/telas/ficha-contato.ts');
   assert.match(ficha, /ABA_PADRAO: AbaFicha = 'linha'/, 'a ficha abre na Linha do tempo (D-117)');
   assert.match(ficha, /Editar perfil/);
   assert.match(ficha, /Exportar dados/);
   const conversas = raiz('frontend/telas/conversas.ts');
-  assert.match(conversas, /<urbi-modal title="Seleção de imóveis"/);
-  assert.match(conversas, /<urbi-modal title="Agendar visita"/);
+  assert.match(conversas, /<mi-modal title="Seleção de imóveis"/);
+  assert.match(conversas, /<mi-modal title="Agendar visita"/);
   assert.match(conversas, /enviar\('POST', '\/selecoes'/);
   assert.match(conversas, /enviar\('POST', '\/atividades', \{ tipo: 'visita'[^}]*confirmacao \}/, 'a visita e a confirmação numa chamada só');
   assert.doesNotMatch(conversas, /\/conversas\/\$\{this\.conversaId\}\/mensagens`, \{ texto \}\)\)\) as \{ link/, 'sem a segunda chamada da visita');

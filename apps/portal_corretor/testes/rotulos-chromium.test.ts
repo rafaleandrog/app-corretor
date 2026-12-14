@@ -4,9 +4,9 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
 // Issue #192: todo campo que o app monta leva o nome pelo atributo do primitivo (ui-componentes-conteudo.md
-// § Formulários): `label` em `urbi-input*`, `urbi-select`, `urbi-textarea`, `urbi-checkbox` e
-// `urbi-seletor-arquivo`; `rotulo` em `urbi-seletor-objeto`; `aria-label` em `urbi-toggle` e
-// `urbi-botao-alternar`; e o campo nativo das páginas públicas, `<label>` ou `aria-label`. Telas do #192:
+// § Formulários): `label` em `mi-input*`, `mi-select`, `mi-textarea`, `mi-checkbox` e
+// `urbi-seletor-arquivo`; `rotulo` em `urbi-seletor-objeto`; `aria-label` em `mi-toggle` e
+// `mi-botao-alternar`; e o campo nativo das páginas públicas, `<label>` ou `aria-label`. Telas do #192:
 // Ajustes (todas as seções, Conta e marca inclusive), Novo imóvel (os 4 passos), Importar (com as
 // colunas de um arquivo lido) e a lista de Clientes, abertas pelos endereços do menu. Os primitivos são
 // elementos sem registro aqui: o teste mede o que a tela ENTREGA a eles. Se o primitivo liga esse
@@ -68,10 +68,10 @@ desenhar();
 
 /** Os campos da página (atravessando as sombras) e os que ficam sem nome pelo atributo do primitivo. */
 const CAMPOS = `
-const POR_LABEL = new Set(['urbi-input', 'urbi-input-numero', 'urbi-input-data', 'urbi-input-data-hora', 'urbi-input-segredo', 'urbi-textarea',
-  'urbi-select', 'urbi-select-usuarios', 'urbi-checkbox', 'urbi-seletor-arquivo', 'urbi-editor-markdown', 'urbi-slider', 'urbi-input-score']);
+const POR_LABEL = new Set(['mi-input', 'mi-input-numero', 'mi-input-data', 'urbi-input-data-hora', 'urbi-input-segredo', 'mi-textarea',
+  'mi-select', 'urbi-select-usuarios', 'mi-checkbox', 'urbi-seletor-arquivo', 'urbi-editor-markdown', 'urbi-slider', 'urbi-input-score']);
 const POR_ROTULO = new Set(['urbi-seletor-objeto']);
-const POR_ARIA = new Set(['urbi-toggle', 'urbi-botao-alternar']);
+const POR_ARIA = new Set(['mi-toggle', 'mi-botao-alternar']);
 window.campos = () => {
   const lista = [];
   const fila = [document];
@@ -146,7 +146,7 @@ test('Rótulos (#192): todo campo que o app monta em Ajustes, Novo imóvel, Impo
     });
     faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo?item=7&passo=dados', 5)));
     faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo?item=7&passo=autorizacao', 1)));
-    // Mínimo 0: o passo Onde é só uma `urbi-lista` clicável com as duas opções (Só você, Público), sem campo de primitivo; não usa `escolhaUnica`.
+    // Mínimo 0: o passo Onde é só uma `mi-lista` clicável com as duas opções (Só você, Público), sem campo de primitivo; não usa `escolhaUnica`.
     faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo?item=7&passo=onde', 0)));
     // Importar (o botão Importar de Clientes): a origem e o arquivo; com um CSV lido, cada coluna mapeada.
     faltam.push(...(await semNome(pagina, '/portal_corretor/clientes/importar', 2)));
