@@ -25,9 +25,10 @@ Moderno, Minimalista, Vitrine) ficam como escolha e não recebem evolução nova
 2. **Três vozes:** serifada nos títulos, nome e preço; mono em maiúsculas nos rótulos e metadados; sem serifa no corpo e nos campos.
 3. **Um único itálico com brilho:** o nome do corretor na capa.
 4. **Superfície plana:** borda de 1 px, raio 16 nos cartões, pílula nos botões e chips, nenhuma sombra de elevação (só o brilho do botão fixo).
-5. **Leitura:** texto de leitura e rótulos com contraste ≥ 4,5:1 (o `--text-3` da skill, 7C6B99, não passa: o modelo usa um tom mais claro); texto escuro sobre o acento preenchido, nunca branco.
-6. **Tamanhos:** nenhum texto acima de 36 px; celular de 320 a 390 px sem rolagem lateral; toque de 44 px nos botões e campos.
-7. **Sem dado inventado** e sem emoji; estado vazio é uma linha discreta.
+5. **Leitura:** texto de leitura e rótulos com contraste ≥ 4,5:1, medido contra o fundo real (na capa, a ponta mais clara do degradê) (o `--text-3` da skill, 7C6B99, não passa: o modelo usa um tom mais claro); texto escuro sobre o acento preenchido, nunca branco.
+6. **Tamanhos:** nenhum texto acima de 36 px; celular de 320 a 390 px sem rolagem lateral, também com o texto mais longo que a validação aceita (bairro de 60 caracteres); toque de 44 px em todo botão e campo, inclusive links em forma de botão e a caixa de consentimento (pelo rótulo).
+7. **A forma segue o componente, não a janela:** a mudança celular → computador é por *container query* no hospedeiro, para a prévia do editor (300 px numa janela larga) mostrar a página de celular.
+8. **Sem dado inventado** e sem emoji; estado vazio é uma linha discreta.
 
 ## Regras das páginas públicas que continuam valendo
 

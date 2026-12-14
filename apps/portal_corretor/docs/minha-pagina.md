@@ -110,7 +110,7 @@ O tema muda a capa, o cartão dos imóveis e, no Vitrine, onde fica a busca de i
 | **Minimalista** | Fundo branco com um filete da cor no alto, foto pequena ao lado do nome grande e o WhatsApp só com contorno | Cantos retos e foto quadrada |
 | **Vitrine** | Uma faixa compacta com foto, nome e WhatsApp | Em linha, com a foto pequena à esquerda, para caber mais imóveis na tela. A busca de imóveis fica logo abaixo da capa, sempre que houver imóvel na lista (ver **Busca e filtros**) |
 
-A página nova começa no Miami; a que já existia continua no tema dela (a gravada antes dos temas, no Clássico). No Miami a cor da marca não muda a página. O tema é uma escolha da lista: a página não aceita cor,
+A página nova, criada em **Página**, começa no Miami; a que já existia continua no tema dela (a gravada antes dos temas, no Clássico). No Miami a cor da marca não muda a página. O tema é uma escolha da lista: a página não aceita cor,
 fonte nem código próprios.
 
 ### Busca e filtros

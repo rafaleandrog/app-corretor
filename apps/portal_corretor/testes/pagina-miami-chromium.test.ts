@@ -5,8 +5,9 @@ import { build } from 'esbuild';
 
 // Tema Miami da página pública (o modelo das páginas públicas, specs/paginas_publicas.md) no Chromium: as
 // regras do padrão que dá para medir. Fundo escuro; um único itálico com brilho (o nome); texto escuro sobre o
-// acento preenchido; contraste de leitura ≥ 4,5:1; nenhum texto acima de 36 px; botões da capa com 44 px de
-// toque; a cor da marca não pinta o tema; nada passa da borda a 320 e 390 px. Sem Playwright, pula.
+// acento preenchido; contraste de leitura ≥ 4,5:1; nenhum texto acima de 36 px; todo botão e campo com 44 px de
+// toque; a cor da marca não pinta o tema; nada passa da borda a 320 e 390 px, nem com um bairro longo; e a
+// prévia do editor (300 px numa janela larga) fica com a capa de celular. Sem Playwright, pula.
 
 function playwright(): any {
   try {
@@ -20,14 +21,15 @@ const ORIGEM = 'https://app.exemplo';
 
 const ENTRADA = `
 import './frontend/publico/pagina-publica';
+const FOTO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="50"/>');
 const pagina = {
-  endereco: 'rafael', nome: 'Rafael Gualberto', creci: '12345-DF', telefone: '+5561999990000', cor: '#cc0000', foto_url: null, url_formulario: 'https://x/f',
+  endereco: 'rafael', nome: 'Rafael Gualberto', creci: '12345-DF', telefone: '+5561999990000', cor: '#cc0000', foto_url: FOTO, url_formulario: 'https://x/f',
   tema_visual: 'miami',
   blocos: [
     { tipo: 'apresentacao', ativo: true, titulo: 'Encontre o imóvel certo comigo', texto: 'Atendo no Sudoeste.' },
     { tipo: 'imoveis', ativo: true, titulo: 'Imóveis à venda' },
     { tipo: 'sobre', ativo: true, titulo: 'Sobre mim', texto: 'Corretor desde 2014.' },
-    { tipo: 'bairros', ativo: true, titulo: 'Onde eu atendo', lista: ['Sudoeste', 'Lago Norte', 'Jardim Botânico', 'Guará II'] },
+    { tipo: 'bairros', ativo: true, titulo: 'Onde eu atendo', lista: ['Sudoeste', 'Lago Norte', 'Jardim Botânico', 'Guará II', 'X'.repeat(60)] },
     { tipo: 'formulario', ativo: true, titulo: 'Fale comigo' },
     { tipo: 'contato', ativo: true, whatsapp: true, whatsapp_fixo: true, instagram: 'rafael.imoveis' },
   ],
@@ -35,11 +37,13 @@ const pagina = {
 const casa = { codigo: 'IM-0001', titulo: 'Casa 4 quartos com piscina e área gourmet', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null };
 const lista = [casa, ...[2, 3, 4, 5, 6].map((n) => ({ ...casa, codigo: 'IM-000' + n, preco_c: 50000000 + n * 7000000 }))];
 window.urbiVerso = { api: async () => ({}) };
-window.montar = () => {
+window.montar = (largura) => {
   document.body.innerHTML = '';
   const el = document.createElement('pc-pagina-publica');
   el.previa = { pagina, imoveis: lista };
-  document.body.appendChild(el);
+  // Com largura, monta como a prévia Celular do editor: o componente numa caixa estreita.
+  if (largura) { const caixa = document.createElement('div'); caixa.style.width = largura + 'px'; caixa.appendChild(el); document.body.appendChild(caixa); }
+  else document.body.appendChild(el);
   return el;
 };
 `;
@@ -94,7 +98,22 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
           primarioAltura: primario.getBoundingClientRect().height,
           leituraSuperficie: w.contraste(cs(raiz.querySelector('.cartao .dados')!).color, superficie),
           leituraFundo: w.contraste(cs(raiz.querySelector('.texto.suave')!).color, fundo),
-          rotuloFundo: w.contraste(cs(raiz.querySelector('header.topo .rotulo-mi')!).color, fundo),
+          // O rótulo da capa fica sobre o degradê: mede contra a ponta mais clara dele (--mi-hero-fim).
+          rotuloFundo: (() => {
+            const sonda = document.createElement('span');
+            sonda.style.backgroundColor = 'var(--mi-hero-fim)';
+            raiz.appendChild(sonda);
+            const ponta = cs(sonda).backgroundColor;
+            sonda.remove();
+            return w.contraste(cs(raiz.querySelector('header.topo .rotulo-mi')!).color, ponta);
+          })(),
+          // Todo botão e campo visível com 44 px de toque (a caixa de consentimento conta pelo rótulo; o campo de
+          // busca, pela caixa em volta).
+          toquesBaixos: ([...raiz.querySelectorAll('.botao, button, select, textarea, input:not([type="checkbox"]), label.marcar, .campo-busca')] as HTMLElement[])
+            .filter((x) => !x.closest('.escondido') && (x.classList.contains('campo-busca') || !x.closest('.campo-busca')))
+            .filter((x) => x.getClientRects().length > 0 && x.getBoundingClientRect().width > 2)
+            .filter((x) => x.getBoundingClientRect().height < 44)
+            .map((x) => `${x.tagName.toLowerCase()}.${x.className} ${Math.round(x.getBoundingClientRect().height)}px`),
           acento: cs(el).getPropertyValue('--acento').trim(),
           sombras: todos.filter((x) => cs(x).boxShadow !== 'none' && !x.classList.contains('zap-fixo')).length,
           resumo: (raiz.querySelector('header.topo .resumo') as HTMLElement | null)?.textContent?.trim(),
@@ -109,12 +128,26 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
       assert.ok(m.maiorFonte <= 36, `nenhum texto acima de 36 px (${m.maiorFonte})`);
       assert.ok(m.primarioContraste >= 4.5, `texto escuro sobre o turquesa (${m.primarioContraste.toFixed(2)})`);
       assert.ok(m.primarioAltura >= 44, 'botão da capa com 44 px de toque');
+      assert.deepEqual(m.toquesBaixos, [], 'todo botão e campo com 44 px de toque');
       assert.ok(m.leituraSuperficie >= 4.5, `texto secundário no cartão ≥ 4,5:1 (${m.leituraSuperficie.toFixed(2)})`);
       assert.ok(m.leituraFundo >= 4.5, `texto secundário no fundo ≥ 4,5:1 (${m.leituraFundo.toFixed(2)})`);
       assert.ok(m.rotuloFundo >= 4.5, `rótulo mono ≥ 4,5:1 (${m.rotuloFundo.toFixed(2)})`);
       assert.doesNotMatch(m.acento, /cc0000|204, 0, 0/i, 'a cor da marca não pinta o Miami');
       assert.equal(m.sombras, 0, 'nenhuma sombra de elevação (só o brilho do botão fixo)');
       assert.equal(m.resumo, '6 imóveis à venda · Atendo em Sudoeste, Lago Norte, Jardim Botânico e região', 'a frase-resumo só com dado real');
+      if (largura === 1280) {
+        // Na janela de computador: a página mostra a foto como arte da capa; a prévia Celular do editor (300 px),
+        // na mesma janela, fica com a capa de celular (a capa segue a largura do componente, não a da janela).
+        const capa = (larguraCaixa: number | null) => pagina.evaluate(async (l: number | null) => {
+          const el = (window as any).montar(l);
+          await el.updateComplete;
+          const r = el.shadowRoot as ShadowRoot;
+          const vis = (sel: string) => { const x = r.querySelector(sel) as HTMLElement | null; return !!x && getComputedStyle(x).display !== 'none'; };
+          return { arte: vis('header.topo .capa-arte'), avatar: vis('header.topo .foto-corretor'), cabe: l == null || el.scrollWidth <= l };
+        }, larguraCaixa);
+        assert.deepEqual(await capa(null), { arte: true, avatar: false, cabe: true }, 'computador: a foto como arte da capa');
+        assert.deepEqual(await capa(300), { arte: false, avatar: true, cabe: true }, 'prévia Celular numa janela larga: capa de celular, nada passa da caixa');
+      }
       await pagina.close();
     }
   } finally {

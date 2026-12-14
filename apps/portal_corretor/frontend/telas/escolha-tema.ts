@@ -15,7 +15,8 @@ export interface OpcaoTema {
 // (`role="radiogroup"`, cada opção `role="radio"` com `aria-checked`, foco itinerante e setas), com as
 // cores e os raios dos tokens do tema; só a cor da marca do corretor (`cor`, hexadecimal conferido) pinta a
 // miniatura, como na página. `--cor-primaria` é gradiente (ui.md, tabela de tokens): só em `background`;
-// borda e anel de foco usam `--cor-primaria-solida`.
+// borda e anel de foco usam `--cor-primaria-solida`. A miniatura do Miami é a exceção dentro da exceção (spec 11.9,
+// registro da P09): desenha com a paleta fixa da página pública que ela mostra, não com os tokens.
 // Emite `pc:tema-escolhido` com `{ id }`; quem usa decide o que fazer (a tela grava).
 @customElement('pc-escolha-tema')
 export class PcEscolhaTema extends LitElement {

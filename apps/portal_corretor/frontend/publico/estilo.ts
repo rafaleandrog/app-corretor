@@ -162,7 +162,9 @@ export const estiloTemas = css`
     --mi-rosa: color-mix(in srgb, gold 37%, magenta);
     --mi-turquesa: color-mix(in srgb, mediumspringgreen 25%, turquoise);
     --mi-ambar: color-mix(in srgb, gold 69%, orchid);
-    --mi-hero: linear-gradient(90deg, color-mix(in srgb, black 72%, rebeccapurple) 0%, color-mix(in srgb, black 68%, blueviolet) 50%, color-mix(in srgb, crimson 31%, midnightblue) 100%);
+    /* A ponta mais clara do degradê da capa fica numa variável própria: o teste mede o contraste da capa contra ela. */
+    --mi-hero-fim: color-mix(in srgb, crimson 31%, midnightblue);
+    --mi-hero: linear-gradient(90deg, color-mix(in srgb, black 72%, rebeccapurple) 0%, color-mix(in srgb, black 68%, blueviolet) 50%, var(--mi-hero-fim) 100%);
     --mi-grad-turquesa: linear-gradient(160deg, color-mix(in srgb, black 78%, teal) 0%, color-mix(in srgb, black 82%, teal) 60%, color-mix(in srgb, black 84%, steelblue) 100%);
     --mi-serifa: 'Fraunces', 'Playfair Display', Georgia, 'Times New Roman', serif;
     --mi-mono: 'JetBrains Mono', 'DM Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -185,6 +187,9 @@ export const estiloTemas = css`
     --zap: var(--mi-turquesa);
     font-family: var(--mi-corpo);
     font-size: 15px;
+    /* A capa se adapta à largura do componente, não da janela: na prévia do editor (300 px numa janela larga)
+       ela fica com a forma de celular. */
+    container-type: inline-size;
   }
   :host([tema="miami"]) a { color: var(--mi-turquesa); }
   :host([tema="miami"]) :focus-visible { outline: 2px solid var(--mi-turquesa); outline-offset: 2px; }
@@ -197,6 +202,7 @@ export const estiloTemas = css`
   :host([tema="miami"]) header.topo .conteudo { position: relative; z-index: 1; padding: 0 16px; }
   :host([tema="miami"]) label.marcar input { accent-color: var(--mi-turquesa); width: 18px; height: 18px; flex: none; }
   :host([tema="miami"]) header.topo .capa-arte { display: none; }
+  :host([tema="miami"]) header.topo .rotulo-mi { color: var(--mi-t2); }
   :host([tema="miami"]) header.topo .foto-corretor, :host([tema="miami"]) header.topo .iniciais { width: 56px; height: 56px; margin: 0 0 14px; border: 1px solid var(--mi-t1); }
   :host([tema="miami"]) header.topo .iniciais { background: var(--mi-s3); color: var(--mi-t1); font: 400 21px/1 var(--mi-serifa); }
   :host([tema="miami"]) header.topo h1 { margin: 10px 0 12px; font: 400 28px/32px var(--mi-serifa); letter-spacing: -0.01em; }
@@ -234,7 +240,7 @@ export const estiloTemas = css`
 
   /* Bairros: chips âmbar (etiqueta), mono em maiúsculas. */
   :host([tema="miami"]) .etiquetas li { background: color-mix(in srgb, var(--mi-ambar) 14%, transparent); border: 1px solid color-mix(in srgb, var(--mi-ambar) 40%, transparent);
-    color: var(--mi-ambar); font: 600 11px/16px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 12px; }
+    color: var(--mi-ambar); font: 600 11px/16px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 12px; max-width: 100%; overflow-wrap: anywhere; }
 
   /* Cartão do corretor: um dos dois cartões tingidos permitidos (turquesa). */
   :host([tema="miami"]) .cartao-corretor { background: var(--mi-grad-turquesa); border-color: color-mix(in srgb, var(--mi-turquesa) 45%, transparent); }
@@ -245,7 +251,7 @@ export const estiloTemas = css`
 
   /* Formulário e busca: campos na superfície 2, raio 10, foco turquesa; rótulos mono. */
   :host([tema="miami"]) label { font: 500 10px/14px var(--mi-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--mi-t2); gap: 6px; }
-  :host([tema="miami"]) label.marcar { font: 400 13px/20px var(--mi-corpo); letter-spacing: 0; text-transform: none; color: var(--mi-t2); }
+  :host([tema="miami"]) label.marcar { min-height: 44px; align-items: center; font: 400 13px/20px var(--mi-corpo); letter-spacing: 0; text-transform: none; color: var(--mi-t2); cursor: pointer; }
   :host([tema="miami"]) input:not([type="checkbox"]), :host([tema="miami"]) textarea, :host([tema="miami"]) .busca select { min-height: 44px; background: var(--mi-s2); color: var(--mi-t1);
     border: 1px solid var(--mi-borda); border-radius: 10px; font: 400 14px/20px var(--mi-corpo); letter-spacing: 0; text-transform: none; }
   :host([tema="miami"]) input:focus, :host([tema="miami"]) textarea:focus, :host([tema="miami"]) .busca select:focus { border-color: var(--mi-turquesa); outline: none; }
@@ -255,24 +261,25 @@ export const estiloTemas = css`
   :host([tema="miami"]) .busca .botao-filtros { height: 44px; border-radius: 999px; background: transparent; color: var(--mi-t1); border-color: var(--mi-borda-forte);
     font: 600 10px/12px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; }
   :host([tema="miami"]) .busca .botao-filtros.ativo { background: var(--mi-s3); }
+  :host([tema="miami"]) .busca button.link { min-height: 44px; padding: 0 4px; }
   :host([tema="miami"]) .busca .contador { font: 500 10px/14px var(--mi-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--mi-t2); }
   :host([tema="miami"]) .busca-vazia { background: var(--mi-s1); border-color: var(--mi-borda-forte); border-radius: 16px; }
   :host([tema="miami"]) .aviso { border: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
 
   /* Rodapé mono e o botão fixo de WhatsApp em turquesa (ação primária), com o brilho do acento. */
   :host([tema="miami"]) footer.rodape-pagina { border-top-color: var(--mi-borda); color: var(--mi-t2); font: 400 11px/18px var(--mi-mono); letter-spacing: 0.06em; }
-  :host([tema="miami"]) footer.rodape-pagina button { color: var(--mi-t2); }
+  :host([tema="miami"]) footer.rodape-pagina button { color: var(--mi-t2); min-height: 44px; padding: 0 8px; }
   :host([tema="miami"]) footer.rodape-pagina .aviso-privacidade { background: var(--mi-s1); border-color: var(--mi-borda); border-radius: 16px; font-family: var(--mi-corpo); letter-spacing: 0; }
   :host([tema="miami"]) .zap-fixo { color: var(--mi-sobre); box-shadow: 0 0 12px color-mix(in srgb, var(--mi-turquesa) 60%, transparent); }
   :host([tema="miami"]) .destacado { outline-color: var(--mi-turquesa); border-radius: 16px; }
   :host([tema="miami"]) .galeria, :host([tema="miami"]) .galeria img { border-radius: 16px; }
-  @media (min-width: 720px) {
+  @container (min-width: 720px) {
     :host([tema="miami"]) header.topo { padding: 40px 0 32px; min-height: 230px; }
     :host([tema="miami"]) header.topo h1 { font-size: 36px; line-height: 40px; }
     :host([tema="miami"]) header.topo .capa-arte { display: block; position: absolute; inset: 0 0 0 60%; width: 40%; height: 100%; object-fit: cover;
       -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 45%); mask-image: linear-gradient(90deg, transparent 0%, black 45%); }
     :host([tema="miami"]) header.topo .com-arte .foto-corretor { display: none; }
-    :host([tema="miami"]) header.topo .com-arte > * { max-width: min(560px, 52vw); }
+    :host([tema="miami"]) header.topo .com-arte > * { max-width: min(560px, 52cqi); }
   }
   @media (min-width: 720px) {
     :host([tema="moderno"]) header.topo h1 { font-size: 32px; line-height: 38px; }
