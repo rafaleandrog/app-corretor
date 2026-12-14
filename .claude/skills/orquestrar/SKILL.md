@@ -357,8 +357,12 @@ head que a implementação reportou (`git diff --numstat <merge-base>...<head>`)
 - **Tamanho:** até **200 linhas de código**, adições mais remoções, em até **6 arquivos de
   código**. Teste e `.md` ficam fora das duas contas: teste novo é o que se quer, e doc anda com
   o código. PR só de teste ou só de documentação cabe por definição.
-- **Nenhum gatilho de contrato:** nada que toque os gatilhos que forçam o esforço Profundo na
-  § 2.1 da skill de revisão do destino. Esses gatilhos se citam, não se copiam: quando a lista
+- **Nenhum gatilho de contrato:** nada que a § 2.1 da skill de revisão do destino trate como
+  contrato — o que lá força o esforço Profundo (a lista de gatilhos e a condição à parte que a
+  seção dá ao diff em `modulos/*` na de apps, que só conta nos arquivos que ela nomeia) e as
+  faixas de contrato sensível que lá garantem a lente de contrato no tier sensível, mesmo sem
+  forçar Profundo (a de shell). O que a seção só liga como lente ou camada, sem tratar como
+  gatilho (tela, ou diff em `modulos/*` fora desses arquivos), não veda a trilha. Esses gatilhos se citam, não se copiam: quando a lista
   crescer para a revisão, cresce para a trilha. A única leitura própria daqui: `manifesto.json`
   que muda **só** o campo `versao` não é gatilho — subir versão é rotina de app. O resto do
   manifesto (identidade, permissões, pisos) é.
