@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { rotas, rotasPublicas, webhooks, reagir } from '../backend/rotas';
 import { createHash } from 'node:crypto';
 import { hashDaOrigem, limparLimites } from '../backend/publico';
-import { AVISO_PRIVACIDADE, avisoPrivacidade, blocosPadrao, filtrarCartoes, imovelPublico, opcoesDeFiltro, temFiltro, ROTULO_BLOCO, sugerirEndereco, TEMAS_VISUAIS, validarLead, validarPagina, VERSAO_AVISO_PRIVACIDADE } from '../comum/pagina';
+import { AVISO_PRIVACIDADE, avisoPrivacidade, blocosPadrao, filtrarCartoes, imovelPublico, opcoesDeFiltro, temFiltro, ROTULO_BLOCO, sugerirEndereco, TEMA_INICIAL, TEMAS_VISUAIS, temaValido, validarLead, validarPagina, VERSAO_AVISO_PRIVACIDADE } from '../comum/pagina';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 const UNICOS = { contatos: ['telefone'], imoveis: ['codigo'], visitas: ['atividade_id'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'], vitrine_publica: ['tipo+chave'], paginas_corretor: ['chave'] };
@@ -606,8 +606,10 @@ test('formulário: ip_hash é HMAC com o segredo do parâmetro, e o limite por m
   }
 });
 
-test('#290: os quatro temas, o tema gravado quando não vem, whatsapp_fixo e o aviso de privacidade', () => {
-  assert.deepEqual(TEMAS_VISUAIS.map((t) => t.id), ['classico', 'moderno', 'minimalista', 'vitrine']);
+test('#290: os temas (o Miami primeiro), o tema gravado quando não vem, whatsapp_fixo e o aviso de privacidade', () => {
+  assert.deepEqual(TEMAS_VISUAIS.map((t) => t.id), ['miami', 'classico', 'moderno', 'minimalista', 'vitrine']);
+  assert.equal(TEMA_INICIAL, 'miami', 'página nova nasce no Miami');
+  assert.equal(temaValido('neon'), 'classico', 'valor fora da lista: Clássico, para nenhuma página no ar mudar sozinha');
   const base = { endereco: 'bom-nome', nome_exibicao: 'x', blocos: blocosPadrao() };
   for (const t of TEMAS_VISUAIS) {
     const v = validarPagina({ ...base, tema_visual: t.id });
@@ -645,11 +647,13 @@ test('#290: PUT /pagina grava o tema; GET devolve tema e temas; a vitrine no ar 
   await comServidor(rotas, A, banco, shell, async (chamar) => {
     await imovelAnunciado(chamar, 'Apto do tema', '61911110290');
     const inicial = (await chamar('GET', '/pagina')).corpo;
-    assert.equal(inicial.pagina.tema_visual, 'classico');
-    assert.deepEqual(inicial.temas.map((t: any) => t.id), ['classico', 'moderno', 'minimalista', 'vitrine']);
+    assert.equal(inicial.pagina.tema_visual, 'miami', 'página ainda não gravada: o Miami, o tema inicial');
+    assert.deepEqual(inicial.temas.map((t: any) => t.id), ['miami', 'classico', 'moderno', 'minimalista', 'vitrine']);
     assert.deepEqual(Object.keys(inicial.temas[0]).sort(), ['descricao', 'id', 'rotulo']);
     const { tema_visual: _t, ...semTema } = inicial.pagina;
     assert.equal((await chamar('PUT', '/pagina', { ...semTema, endereco: 'tema-corretor', nome_exibicao: 'Tema' })).status, 200);
+    // Primeira gravação sem tema: nasce no Miami.
+    assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'miami');
     assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
     antes = Object.keys(banco.linhas('vitrine_publica').find((l) => l.tipo === 'pagina')!.dados).sort();
     const atual = (await chamar('GET', '/pagina')).corpo.pagina;

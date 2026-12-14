@@ -218,7 +218,7 @@ async function alternar(i: number, ativo?: boolean) {
 
 /** O tema que a tela mostra: o que está sendo gravado ou o salvo. */
 function temaNaTela(): string {
-  return estado.temaEmEscolha ?? estado.visao?.pagina.tema_visual ?? 'classico';
+  return estado.temaEmEscolha ?? estado.visao?.pagina.tema_visual ?? 'miami';
 }
 
 /**

@@ -24,6 +24,7 @@ export const TEMAS: Record<string, { rotulo: string; cor: string }> = {
  * A cor vem sempre da marca (D-85).
  */
 export const TEMAS_VISUAIS = [
+  { id: 'miami', rotulo: 'Miami', descricao: 'Fundo escuro, letras de revista e detalhes em neon rosa e turquesa' },
   { id: 'classico', rotulo: 'Clássico', descricao: 'Capa na cor da marca e foto redonda ao centro' },
   { id: 'moderno', rotulo: 'Moderno', descricao: 'Sua foto grande na capa e cartões arredondados' },
   { id: 'minimalista', rotulo: 'Minimalista', descricao: 'Fundo branco, letras grandes e cor só nos detalhes' },
@@ -31,6 +32,12 @@ export const TEMAS_VISUAIS = [
 ] as const;
 export type TemaVisual = (typeof TEMAS_VISUAIS)[number]['id'];
 export const TEMA_PADRAO: TemaVisual = 'classico';
+/**
+ * Tema com que nasce a página nova (a primeira gravação sem tema escolhido): o Miami, o modelo das páginas
+ * públicas (`.claude/rules/paginas-publicas.md`). O `TEMA_PADRAO` continua o Clássico: é o que vale para a
+ * página gravada antes dos temas e para valor fora da lista, para nenhuma página no ar mudar sozinha.
+ */
+export const TEMA_INICIAL: TemaVisual = 'miami';
 
 /** Tema conhecido ou o padrão: valor ausente ou desconhecido vira Clássico (página antiga, vitrine antiga). */
 export function temaValido(v: unknown): TemaVisual {

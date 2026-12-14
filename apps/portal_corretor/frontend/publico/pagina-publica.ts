@@ -535,6 +535,28 @@ export class PcPaginaPublica extends LitElement {
     const linha = `Corretor de imóveis${p.creci ? ` · CRECI ${p.creci}` : ''}`;
     const botaoZap = (classe: string, rotulo = 'Falar no WhatsApp') => (zap ? html`<a class="botao ${classe}" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('capa')}>${rotulo}</a>` : nothing);
     const tema = this.tema;
+    if (tema === 'miami') {
+      // Miami: trilha mono, o nome em itálico rosa, a frase-resumo com o que a página tem (só dado real) e as
+      // ações em pílula; a foto vira a arte da capa no computador.
+      const blocoBairros = this.bloco('bairros');
+      const bairros = blocoBairros && blocoBairros.ativo !== false ? blocoBairros.lista ?? [] : [];
+      const n = this.imoveis.length;
+      const resumo = [n ? `${n} ${n === 1 ? 'imóvel à venda' : 'imóveis à venda'}` : '', bairros.length ? `Atendo em ${bairros.slice(0, 3).join(', ')}${bairros.length > 3 ? ' e região' : ''}` : '']
+        .filter(Boolean).join(' · ');
+      const formulario = !this.imovel && this.bloco('formulario') && (!!p.url_formulario || !!this.previa);
+      return html`<header class="topo ${this.destaque('contato')}">
+        ${p.foto_url ? html`<img class="capa-arte" src=${p.foto_url} alt="" />` : nothing}
+        <div class="conteudo ${p.foto_url ? 'com-arte' : ''}">
+          ${this.fotoOuIniciais()}
+          <div class="rotulo-mi">${linha}</div>
+          <h1><em>${p.nome}</em></h1>
+          ${resumo ? html`<p class="resumo">${resumo}</p>` : nothing}
+          ${zap || formulario
+            ? html`<div class="acoes">${botaoZap('')}${formulario ? html`<button class="botao contorno" type="button" @click=${() => this.irAoFormulario()}>Enviar mensagem</button>` : nothing}</div>`
+            : nothing}
+        </div>
+      </header>`;
+    }
     if (tema === 'moderno') {
       return html`<header class="topo ${this.destaque('contato')}">
           <div class="capa-foto">

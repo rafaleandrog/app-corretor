@@ -32,7 +32,7 @@ A tela fica no desenho em colunas (no celular, uma por vez, com as abas Blocos �
   sugestão de página.
 - **À direita:** os **ajustes do bloco selecionado**, com os campos dele na própria coluna (título,
   texto, bairros, o cartão do corretor, ou a escolha dos imóveis em destaque, até 6) e **Salvar
-  bloco** (ou **Descartar**); a **Aparência**, com os quatro temas da página (ver abaixo), a cor da
+  bloco** (ou **Descartar**); a **Aparência**, com os temas da página (ver abaixo), a cor da
   marca, a sua foto e o atalho **Editar em Ajustes › Conta e marca** (a cor e a foto vêm de lá);
   **Últimos 30 dias**, uma linha embaixo da outra: as **visitas à página**, os **cliques no
   WhatsApp** e os **contatos pelo formulário** (ver [Medição](#medição)); e, com a página no ar, **Copiar link** e, em **Mais**, Abrir minha página,
@@ -95,21 +95,22 @@ funcionar.
 - O imóvel em destaque não se repete em "Imóveis à venda", que mostra só os outros (e some quando
   todos estão em destaque).
 
-### Aparência: os quatro temas
+### Aparência: os temas
 
-Em **Aparência** (coluna da direita) você escolhe um de quatro temas prontos, cada um com uma
+Em **Aparência** (coluna da direita) você escolhe um dos cinco temas prontos, cada um com uma
 miniatura; o que está em uso fica marcado e com a etiqueta **Em uso**. Escolher muda a prévia na
 hora e já grava, como mostrar ou mover um bloco; com a página no ar, ela passa a abrir no tema novo.
-O tema muda a capa, o cartão dos imóveis e, no Vitrine, onde fica a busca de imóveis (ver **Busca e filtros**); a cor é sempre a da sua marca:
+O tema muda a capa, o cartão dos imóveis e, no Vitrine, onde fica a busca de imóveis (ver **Busca e filtros**). Nos quatro temas claros a cor é a da sua marca; o **Miami** tem paleta própria:
 
 | Tema | Capa | Cartão do imóvel |
 |---|---|---|
-| **Clássico** (o de sempre) | Na cor da marca, com a foto redonda ao centro | Foto, título, dados, preço e **Quero saber mais** |
+| **Miami** (o tema com que a página nova começa) | Fundo roxo escuro em degradê, seu nome em rosa, uma linha com quantos imóveis você tem à venda e onde atende, **Falar no WhatsApp** em turquesa e **Enviar mensagem**, que leva ao formulário. No computador, a sua foto ocupa o lado direito da capa | Escuro, título, dados, preço grande e **Quero saber mais** em contorno turquesa; os bairros viram etiquetas âmbar e o cartão do corretor ganha fundo turquesa |
+| **Clássico** | Na cor da marca, com a foto redonda ao centro | Foto, título, dados, preço e **Quero saber mais** |
 | **Moderno** | A sua foto grande ocupa a capa, com o nome sobre ela (sem foto, a cor da marca); **Falar no WhatsApp** largo, logo abaixo | Cantos arredondados, sombra e o preço num selo sobre a foto |
 | **Minimalista** | Fundo branco com um filete da cor no alto, foto pequena ao lado do nome grande e o WhatsApp só com contorno | Cantos retos e foto quadrada |
 | **Vitrine** | Uma faixa compacta com foto, nome e WhatsApp | Em linha, com a foto pequena à esquerda, para caber mais imóveis na tela. A busca de imóveis fica logo abaixo da capa, sempre que houver imóvel na lista (ver **Busca e filtros**) |
 
-Página que já existia fica no Clássico. O tema é uma escolha da lista: a página não aceita cor,
+A página nova começa no Miami; a que já existia continua no tema dela (a gravada antes dos temas, no Clássico). No Miami a cor da marca não muda a página. O tema é uma escolha da lista: a página não aceita cor,
 fonte nem código próprios.
 
 ### Busca e filtros
