@@ -135,6 +135,19 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
       assert.doesNotMatch(m.acento, /cc0000|204, 0, 0/i, 'a cor da marca não pinta o Miami');
       assert.equal(m.sombras, 0, 'nenhuma sombra de elevação (só o brilho do botão fixo)');
       assert.equal(m.resumo, '6 imóveis à venda · Atendo em Sudoeste, Lago Norte, Jardim Botânico e região', 'a frase-resumo só com dado real');
+      // "Limpar filtros" só existe com filtro ativo: busca sem resultado e mede os dois (o link da barra e o da caixa vazia).
+      const limpar = await pagina.evaluate(async () => {
+        const el = document.querySelector('pc-pagina-publica') as any;
+        const r = el.shadowRoot as ShadowRoot;
+        const campo = r.querySelector('.campo-busca input') as HTMLInputElement;
+        campo.value = 'nenhum-imovel-assim';
+        campo.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        await new Promise((ok) => setTimeout(ok, 400));
+        await el.updateComplete;
+        return ([...r.querySelectorAll('.busca button.link, .busca-vazia .botao')] as HTMLElement[]).map((x) => Math.round(x.getBoundingClientRect().height));
+      });
+      assert.equal(limpar.length, 2, 'com a busca sem resultado aparecem os dois Limpar filtros');
+      assert.ok(limpar.every((h) => h >= 44), `Limpar filtros com 44 px de toque (${limpar.join(', ')})`);
       if (largura === 1280) {
         // Na janela de computador: a página mostra a foto como arte da capa; a prévia Celular do editor (300 px),
         // na mesma janela, fica com a capa de celular (a capa segue a largura do componente, não a da janela).
