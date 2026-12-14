@@ -38,7 +38,7 @@ test('Imóveis, a ficha e o empreendimento abrem na moldura de Imóveis, com o i
   assert.deepEqual(resolverEndereco('/imoveis/7'), { chave: 'imovel', param: '7' });
   const tela = raiz('frontend/telas/imoveis.ts');
   // Lista com miniatura, chips de situação e a ficha no centro; a grade de cartões saiu da carteira.
-  assert.match(tela, /<mi-avatar nome=\$\{i\.codigo\}[^>]*tamanho="48"/);
+  assert.match(tela, /<urbi-avatar nome=\$\{i\.codigo\}[^>]*tamanho="48"/);
   assert.doesNotMatch(tela, /cartaoImovel/);
   assert.match(tela, /<pc-tela-ficha-imovel \.imovelId=\$\{item\}>/);
   assert.match(tela, /<pc-contexto-imovel \.imovelId=\$\{item\}>/);
@@ -120,8 +120,8 @@ test('corQualidade: ≥ 80 sucesso, 60–79 alerta, < 60 erro (bordas 59, 60, 79
 
 test('a ficha mostra os dados em grade de pares rótulo/valor, só com primitivos do catálogo', () => {
   const fonte = raiz('frontend/telas/ficha-imovel.ts');
-  const cartao = fonte.slice(fonte.indexOf('<mi-card titulo="Dados"'), fonte.indexOf('<mi-card titulo="Quem vê'));
-  assert.match(cartao, /<mi-grid min="170px"/);
+  const cartao = fonte.slice(fonte.indexOf('<urbi-card titulo="Dados"'), fonte.indexOf('<urbi-card titulo="Quem vê'));
+  assert.match(cartao, /<urbi-grid min="170px"/);
   for (const r of ['Situação', 'Qualidade', 'Tipo', 'Preço', 'Condomínio', 'Local', 'Cômodos', 'Proprietário', 'Empreendimento', 'Características']) {
     assert.ok(cartao.includes(`par('${r}'`), `par ${r}`);
   }

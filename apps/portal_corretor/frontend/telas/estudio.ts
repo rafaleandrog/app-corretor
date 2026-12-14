@@ -135,7 +135,7 @@ const AUTOR_ESTUDIO = -1;
 //   SILÊNCIO: não desenha, não avisa, não mexe na URL; o que ficou nela some com ela.
 //
 // A instância mora numa diretiva assíncrona do lit (`AsyncDirective`), e não num elemento próprio: a
-// moldura exige o `mi-3-colunas` (ou o `mi-2x1`) direto no body do `urbi-shell-page` (moldura.ts). `disconnected()` da
+// moldura exige o `urbi-3-colunas` (ou o `urbi-2x1`) direto no body do `urbi-shell-page` (moldura.ts). `disconnected()` da
 // diretiva faz o papel do `disconnectedCallback`.
 
 /** A instância saiu do DOM: a continuação para aqui, em silêncio. */
@@ -860,11 +860,11 @@ export class Estudio {
   private linksBaixar(p: Peca) {
     if (!this.baixadas.has(p.id)) return nothing;
     const { imagens, legenda } = arquivosParaBaixar(p);
-    return html`<mi-linha quebrar>
-      <mi-prosa papel="dica">Faltou algum arquivo?</mi-prosa>
-      ${imagens.map((img, i) => html`<mi-botao variante="texto" icone="fa-solid fa-download" @click=${() => this.baixarArquivo(img.url, img.nome)}>Baixar imagem ${i + 1}</mi-botao>`)}
-      ${legenda ? html`<mi-botao variante="texto" icone="fa-solid fa-file-lines" @click=${() => this.baixarLegenda(legenda)}>Baixar legenda</mi-botao>` : nothing}
-    </mi-linha>`;
+    return html`<urbi-linha quebrar>
+      <urbi-prosa papel="dica">Faltou algum arquivo?</urbi-prosa>
+      ${imagens.map((img, i) => html`<urbi-botao variante="texto" icone="fa-solid fa-download" @click=${() => this.baixarArquivo(img.url, img.nome)}>Baixar imagem ${i + 1}</urbi-botao>`)}
+      ${legenda ? html`<urbi-botao variante="texto" icone="fa-solid fa-file-lines" @click=${() => this.baixarLegenda(legenda)}>Baixar legenda</urbi-botao>` : nothing}
+    </urbi-linha>`;
   }
 
   private async publicar(p: Peca) {
@@ -1000,43 +1000,43 @@ export class Estudio {
   private acoesDaPeca(p: Peca, principal: Exclude<AcaoPrincipal, 'enviar_arte'>): TemplateResult {
     const a = this.solta(this.acaoDe(principal, p));
     const ao = principal === 'publicar' || principal === 'tentar_de_novo';
-    return html`<mi-linha quebrar>
-      <mi-botao icone=${a.icone ?? nothing} @click=${() => a.aoEscolher?.()}>${a.rotulo}</mi-botao>
-      ${ao ? html`<mi-botao variante="secundario" icone="fa-solid fa-download" @click=${() => this.solto(this.baixar(p))}>Baixar</mi-botao>` : nothing}
+    return html`<urbi-linha quebrar>
+      <urbi-botao icone=${a.icone ?? nothing} @click=${() => a.aoEscolher?.()}>${a.rotulo}</urbi-botao>
+      ${ao ? html`<urbi-botao variante="secundario" icone="fa-solid fa-download" @click=${() => this.solto(this.baixar(p))}>Baixar</urbi-botao>` : nothing}
       ${this.soMais(this.soltas(this.maisDe(p, principal)))}
-    </mi-linha>`;
+    </urbi-linha>`;
   }
 
   /** A ferramenta da arte (#299): Canva IA ou outra; a descrição muda para a escolhida. */
   private escolhaFerramenta(p: Peca) {
     const atual = this.instrucoes[p.id]?.ferramenta ?? 'canva';
-    return html`<mi-linha quebrar>
-      <mi-prosa papel="secundario">Ferramenta da arte:</mi-prosa>
+    return html`<urbi-linha quebrar>
+      <urbi-prosa papel="secundario">Ferramenta da arte:</urbi-prosa>
       ${FERRAMENTAS_NA_TELA.map(
-        (f) => html`<mi-botao-alternar .ligado=${atual === f.valor} ?desabilitado=${atual === f.valor}
-          @urbi:botao-alternar-change=${() => this.solto(this.abrirInstrucao(p.id, f.valor))}>${f.rotulo}</mi-botao-alternar>`,
+        (f) => html`<urbi-botao-alternar .ligado=${atual === f.valor} ?desabilitado=${atual === f.valor}
+          @urbi:botao-alternar-change=${() => this.solto(this.abrirInstrucao(p.id, f.valor))}>${f.rotulo}</urbi-botao-alternar>`,
       )}
-    </mi-linha>`;
+    </urbi-linha>`;
   }
 
   /** A legenda como sairá no post (#299): a legenda e as hashtags, só leitura. */
   private legendaDoPost(p: Peca) {
     const texto = [p.legenda, p.hashtags].filter(Boolean).join('\n\n');
     if (!texto) return nothing;
-    return html`<mi-stack>
-      <mi-prosa papel="secao">Legenda como sairá no post</mi-prosa>
-      <mi-prosa pre>${texto}</mi-prosa>
-    </mi-stack>`;
+    return html`<urbi-stack>
+      <urbi-prosa papel="secao">Legenda como sairá no post</urbi-prosa>
+      <urbi-prosa pre>${texto}</urbi-prosa>
+    </urbi-stack>`;
   }
 
   /** Só o "Mais" (o mesmo de `acoesComMais`), para a peça sem arte, cujo principal é a área de envio. */
   private soMais(acoes: Acao[]): TemplateResult {
-    return html`<mi-dropdown flutuante>
-      <mi-botao slot="trigger" variante="secundario" icone="fa-solid fa-ellipsis">Mais</mi-botao>
+    return html`<urbi-dropdown flutuante>
+      <urbi-botao slot="trigger" variante="secundario" icone="fa-solid fa-ellipsis">Mais</urbi-botao>
       <div slot="menu">
-        ${acoes.map((a) => html`<mi-dropdown-item icone=${a.icone ?? nothing} ?perigo=${!!a.perigo} @urbi:dropdown-select=${() => a.aoEscolher?.()}>${a.rotulo}</mi-dropdown-item>`)}
+        ${acoes.map((a) => html`<urbi-dropdown-item icone=${a.icone ?? nothing} ?perigo=${!!a.perigo} @urbi:dropdown-select=${() => a.aoEscolher?.()}>${a.rotulo}</urbi-dropdown-item>`)}
       </div>
-    </mi-dropdown>`;
+    </urbi-dropdown>`;
   }
 
   /** Envio da arte: o principal (grande, com área de arrastar) na peça sem arte; secundário para trocar. */
@@ -1060,33 +1060,33 @@ export class Estudio {
   /** A descrição e os anexos (fotos e logo), à vista na peça. */
   private instrucao(p: Peca) {
     const r = this.instrucoes[p.id];
-    if (!r) return html`<mi-loading></mi-loading>`;
+    if (!r) return html`<urbi-loading></urbi-loading>`;
     const anexos = r.fotos.length || r.logo_url;
-    return html`<mi-stack>
-      <mi-prosa papel="secao">Descrição para o ${FERRAMENTA[r.ferramenta].rotulo}</mi-prosa>
-      <mi-prosa pre>${r.prompt}</mi-prosa>
-      <mi-prosa papel="secundario">${anexos ? 'Para anexar (abra e baixe):' : 'Sem fotos públicas do imóvel: anexe as suas na ferramenta, se quiser.'}</mi-prosa>
+    return html`<urbi-stack>
+      <urbi-prosa papel="secao">Descrição para o ${FERRAMENTA[r.ferramenta].rotulo}</urbi-prosa>
+      <urbi-prosa pre>${r.prompt}</urbi-prosa>
+      <urbi-prosa papel="secundario">${anexos ? 'Para anexar (abra e baixe):' : 'Sem fotos públicas do imóvel: anexe as suas na ferramenta, se quiser.'}</urbi-prosa>
       ${anexos
-        ? html`<mi-linha quebrar>
+        ? html`<urbi-linha quebrar>
             ${r.fotos.map((f, i) => html`<urbi-visualizador-arquivo pequeno variante="secundario" rotulo=${`Foto ${i + 1}`} url=${f.url} nome=${`${p.imovel_codigo ?? 'foto'}-${i + 1}.jpg`} mime="image/jpeg"></urbi-visualizador-arquivo>`)}
             ${r.logo_url ? html`<urbi-visualizador-arquivo pequeno variante="secundario" rotulo="Logo" url=${r.logo_url} nome="logo.png" mime="image/png"></urbi-visualizador-arquivo>` : nothing}
-          </mi-linha>`
+          </urbi-linha>`
         : nothing}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 
   /**
    * Prévia da arte enviada (D-119): as imagens em miniatura, na ordem dos slides (exceção nomeada
-   * "cartão de arte": `mi-avatar`, o único primitivo que mostra uma imagem pequena; D-65). Abrir mostra
+   * "cartão de arte": `urbi-avatar`, o único primitivo que mostra uma imagem pequena; D-65). Abrir mostra
    * a imagem inteira.
    */
   private previaArte(p: Peca) {
     const artes = ((p.arquivos ?? []) as Record<string, any>[]).filter((a) => a.url);
     if (!artes.length) return nothing;
-    return html`<mi-linha quebrar>
-      ${artes.map((a, i) => html`<mi-avatar nome=${`Arte ${i + 1}`} foto=${a.url} tamanho="72" title=${`Arte ${i + 1} de ${artes.length}`}></mi-avatar>`)}
-      <mi-botao variante="fantasma" icone="fa-solid fa-expand" @click=${() => this.verArte(p)}>${artes.length > 1 ? 'Ver as artes' : 'Ver a arte'}</mi-botao>
-    </mi-linha>`;
+    return html`<urbi-linha quebrar>
+      ${artes.map((a, i) => html`<urbi-avatar nome=${`Arte ${i + 1}`} foto=${a.url} tamanho="72" title=${`Arte ${i + 1} de ${artes.length}`}></urbi-avatar>`)}
+      <urbi-botao variante="fantasma" icone="fa-solid fa-expand" @click=${() => this.verArte(p)}>${artes.length > 1 ? 'Ver as artes' : 'Ver a arte'}</urbi-botao>
+    </urbi-linha>`;
   }
 
   /**
@@ -1108,46 +1108,46 @@ export class Estudio {
     const principal = acaoPrincipal(p, conectado);
     const passo = proximoPasso(p, ferramenta.rotulo, conectado);
     const publicandoHa = p.estado === 'publicando' ? Date.now() - new Date(p.atualizado_em ?? p.criado_em).getTime() : 0;
-    return html`<mi-stack>
-      <mi-linha quebrar>
-        ${falta ? html`<mi-badge cor="alerta">falta a arte</mi-badge>` : html`<mi-badge cor=${e.cor}>${e.rotulo}</mi-badge>`}
-        <mi-prosa papel="dica">${ROTULO_FORMATO[p.formato as Formato] ?? p.formato} · ${ROTULO_OBJETIVO[p.objetivo as Objetivo] ?? p.objetivo}${semArte(p) ? '' : ` · ${MOTOR[p.motor] ?? p.motor}`}</mi-prosa>
-      </mi-linha>
-      ${p.estado === 'agendada' ? html`<mi-prosa papel="secundario">Agendada para ${dataHora(p.agendada_para)}</mi-prosa>` : nothing}
-      ${p.estado === 'publicada' ? html`<mi-prosa papel="secundario">Publicada em ${dataHora(p.publicada_em)}${p.publicada_por === 'fora' ? ' (por fora)' : ''}</mi-prosa>` : nothing}
-      ${p.estado === 'publicando' && publicandoHa < QUINZE_MIN ? html`<mi-prosa papel="dica">Publicando. Se passar de 15 minutos assim, use "Destravar".</mi-prosa>` : nothing}
-      ${p.estado === 'erro' && p.erro && principal !== 'baixar' ? html`<mi-prosa papel="secundario">${p.erro}</mi-prosa>` : nothing}
-      ${passo ? html`<mi-prosa papel="dica">${passo}</mi-prosa>` : nothing}
+    return html`<urbi-stack>
+      <urbi-linha quebrar>
+        ${falta ? html`<urbi-badge cor="alerta">falta a arte</urbi-badge>` : html`<urbi-badge cor=${e.cor}>${e.rotulo}</urbi-badge>`}
+        <urbi-prosa papel="dica">${ROTULO_FORMATO[p.formato as Formato] ?? p.formato} · ${ROTULO_OBJETIVO[p.objetivo as Objetivo] ?? p.objetivo}${semArte(p) ? '' : ` · ${MOTOR[p.motor] ?? p.motor}`}</urbi-prosa>
+      </urbi-linha>
+      ${p.estado === 'agendada' ? html`<urbi-prosa papel="secundario">Agendada para ${dataHora(p.agendada_para)}</urbi-prosa>` : nothing}
+      ${p.estado === 'publicada' ? html`<urbi-prosa papel="secundario">Publicada em ${dataHora(p.publicada_em)}${p.publicada_por === 'fora' ? ' (por fora)' : ''}</urbi-prosa>` : nothing}
+      ${p.estado === 'publicando' && publicandoHa < QUINZE_MIN ? html`<urbi-prosa papel="dica">Publicando. Se passar de 15 minutos assim, use "Destravar".</urbi-prosa>` : nothing}
+      ${p.estado === 'erro' && p.erro && principal !== 'baixar' ? html`<urbi-prosa papel="secundario">${p.erro}</urbi-prosa>` : nothing}
+      ${passo ? html`<urbi-prosa papel="dica">${passo}</urbi-prosa>` : nothing}
       ${this.previaArte(p)}
       ${this.legendaDoPost(p)}
       ${principal === 'enviar_arte'
-        ? html`<mi-linha quebrar>
-            <mi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar descrição</mi-botao>
-            ${abrir ? html`<mi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</mi-botao>` : nothing}
-            <mi-botao variante="fantasma" icone=${aberta ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'} @click=${() => this.alternarInstrucao(p)}>${aberta ? 'Esconder descrição e fotos' : 'Ver descrição e fotos'}</mi-botao>
+        ? html`<urbi-linha quebrar>
+            <urbi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar descrição</urbi-botao>
+            ${abrir ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</urbi-botao>` : nothing}
+            <urbi-botao variante="fantasma" icone=${aberta ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'} @click=${() => this.alternarInstrucao(p)}>${aberta ? 'Esconder descrição e fotos' : 'Ver descrição e fotos'}</urbi-botao>
             ${this.soMais(this.soltas(this.maisDe(p, principal)))}
-          </mi-linha>
+          </urbi-linha>
           ${this.escolhaFerramenta(p)}
           ${aberta ? this.instrucao(p) : nothing}
           ${this.seletorArte(p, true)}`
         : html`${travada
             ? nothing
-            : html`<mi-linha quebrar>
-                  <mi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar descrição</mi-botao>
-                  ${abrir ? html`<mi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</mi-botao>` : nothing}
-                </mi-linha>
+            : html`<urbi-linha quebrar>
+                  <urbi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar descrição</urbi-botao>
+                  ${abrir ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</urbi-botao>` : nothing}
+                </urbi-linha>
                 ${this.escolhaFerramenta(p)}`}
           ${travada ? nothing : html`<pc-peca-conferencias .pecaId=${p.id} .versao=${p.atualizado_em ?? p.criado_em}></pc-peca-conferencias>`}
           ${this.acoesDaPeca(p, principal)}
           ${this.linksBaixar(p)}
           ${aberta && !travada ? this.instrucao(p) : nothing}
           ${this.trocando === p.id && !travada
-            ? html`<mi-linha quebrar>
+            ? html`<urbi-linha quebrar>
                 ${this.seletorArte(p, false)}
-                <mi-botao variante="fantasma" @click=${() => ((this.trocando = null), this.redesenhar())}>Fechar</mi-botao>
-              </mi-linha>`
+                <urbi-botao variante="fantasma" @click=${() => ((this.trocando = null), this.redesenhar())}>Fechar</urbi-botao>
+              </urbi-linha>`
             : nothing}`}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 
   // ---------- O pedido como conversa ----------
@@ -1199,61 +1199,61 @@ export class Estudio {
   private fraseConexao() {
     if (this.instagram().conectado) return nothing;
     if (this.conexao && !this.conexao.disponivel) {
-      return html`<mi-prosa papel="dica">Conectar depende da aprovação do app na Meta, que esta instância ainda não tem. Enquanto isso, use "Baixar" na peça e publique pelo Instagram; depois marque "Publiquei por fora".</mi-prosa>`;
+      return html`<urbi-prosa papel="dica">Conectar depende da aprovação do app na Meta, que esta instância ainda não tem. Enquanto isso, use "Baixar" na peça e publique pelo Instagram; depois marque "Publiquei por fora".</urbi-prosa>`;
     }
     const desconectou = !!this.conexao?.instagram;
-    return html`<mi-linha quebrar>
-      <mi-prosa papel="dica">${desconectou ? 'Seu Instagram desconectou. Para publicar direto daqui, reconecte em' : 'Para publicar direto daqui, conecte o Instagram em'}</mi-prosa>
-      <mi-botao variante="texto" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</mi-botao>
-    </mi-linha>`;
+    return html`<urbi-linha quebrar>
+      <urbi-prosa papel="dica">${desconectou ? 'Seu Instagram desconectou. Para publicar direto daqui, reconecte em' : 'Para publicar direto daqui, conecte o Instagram em'}</urbi-prosa>
+      <urbi-botao variante="texto" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</urbi-botao>
+    </urbi-linha>`;
   }
 
   private esquerda(pedidos: Pedido<Peca>[], aberto: number | null) {
     const etapa = etapaValida(escolha().etapa);
     const visiveis = pedidosNaEtapa(pedidos, etapa?.id);
     const ig = this.instagram();
-    return html`<mi-stack>
-      <mi-stack>
+    return html`<urbi-stack>
+      <urbi-stack>
         ${cabecalhoColuna('Estúdio')}
-        <mi-linha>${ig.conectado ? html`<urbi-icone icone="instagram" familia="brands"></urbi-icone>` : nothing}<mi-prosa papel=${ig.conectado ? 'dica' : 'secundario'}>${ig.texto}</mi-prosa></mi-linha>
-      </mi-stack>
-      <mi-linha><mi-botao icone="fa-solid fa-plus" ?desabilitado=${!!this.trabalhando} @click=${() => this.solto(this.novaPeca())}>Nova peça</mi-botao></mi-linha>
+        <urbi-linha>${ig.conectado ? html`<urbi-icone icone="instagram" familia="brands"></urbi-icone>` : nothing}<urbi-prosa papel=${ig.conectado ? 'dica' : 'secundario'}>${ig.texto}</urbi-prosa></urbi-linha>
+      </urbi-stack>
+      <urbi-linha><urbi-botao icone="fa-solid fa-plus" ?desabilitado=${!!this.trabalhando} @click=${() => this.solto(this.novaPeca())}>Nova peça</urbi-botao></urbi-linha>
       ${this.fraseConexao()}
       ${Estudio.criarRapidoNaTela
-        ? html`<mi-prosa papel="secao">Criar rápido</mi-prosa>
-            <mi-grid min="140px">
+        ? html`<urbi-prosa papel="secao">Criar rápido</urbi-prosa>
+            <urbi-grid min="140px">
               ${CRIAR_RAPIDO.map(
-                (a) => html`<mi-card clicavel expandir titulo=${a.rotulo} icone=${a.icone} aria-disabled=${this.trabalhando ? 'true' : 'false'}
+                (a) => html`<urbi-card clicavel expandir titulo=${a.rotulo} icone=${a.icone} aria-disabled=${this.trabalhando ? 'true' : 'false'}
                   @urbi:card-click=${() => !this.trabalhando && this.solto(this.criarRapido(a.id))}>
-                  <mi-prosa papel="dica">${a.resumo}</mi-prosa>
-                </mi-card>`,
+                  <urbi-prosa papel="dica">${a.resumo}</urbi-prosa>
+                </urbi-card>`,
               )}
-            </mi-grid>`
+            </urbi-grid>`
         : nothing}
-      ${this.trabalhando ? html`<mi-prosa papel="secundario">${this.trabalhando}</mi-prosa>` : nothing}
-      <mi-prosa papel="secao">Seus pedidos</mi-prosa>
-      <mi-chips-atalho .opcoes=${etapasVisiveis(this.pecas, etapa?.id).map((e) => ({ id: e.id, rotulo: e.rotulo }))} ativo=${etapa?.id ?? ''}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.mudarEtapa(e.detail.id)}></mi-chips-atalho>
+      ${this.trabalhando ? html`<urbi-prosa papel="secundario">${this.trabalhando}</urbi-prosa>` : nothing}
+      <urbi-prosa papel="secao">Seus pedidos</urbi-prosa>
+      <urbi-chips-atalho .opcoes=${etapasVisiveis(this.pecas, etapa?.id).map((e) => ({ id: e.id, rotulo: e.rotulo }))} ativo=${etapa?.id ?? ''}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.mudarEtapa(e.detail.id)}></urbi-chips-atalho>
       ${visiveis.length
-        ? html`<mi-lista separador clicavel .itens=${visiveis} .itemAtivo=${(x: Pedido) => x.id === aberto}
-            .render_item=${(x: Pedido<Peca>) => html`<mi-stack>
-              <mi-linha justificar="entre">
-                <mi-prosa>${tituloPedido(x, x.pecas[0]?.imovel_codigo)}</mi-prosa>
-                ${x.id === aberto ? html`<mi-badge cor="info">aberto</mi-badge>` : nothing}
-              </mi-linha>
-              <mi-prosa papel="dica">${resumoPedido(x)} · ${dataHora(x.criado_em)}</mi-prosa>
-            </mi-stack>`}
-            @urbi:lista-click=${(e: CustomEvent) => this.abrirPedido((e.detail.item as Pedido).id)}></mi-lista>`
+        ? html`<urbi-lista separador clicavel .itens=${visiveis} .itemAtivo=${(x: Pedido) => x.id === aberto}
+            .render_item=${(x: Pedido<Peca>) => html`<urbi-stack>
+              <urbi-linha justificar="entre">
+                <urbi-prosa>${tituloPedido(x, x.pecas[0]?.imovel_codigo)}</urbi-prosa>
+                ${x.id === aberto ? html`<urbi-badge cor="info">aberto</urbi-badge>` : nothing}
+              </urbi-linha>
+              <urbi-prosa papel="dica">${resumoPedido(x)} · ${dataHora(x.criado_em)}</urbi-prosa>
+            </urbi-stack>`}
+            @urbi:lista-click=${(e: CustomEvent) => this.abrirPedido((e.detail.item as Pedido).id)}></urbi-lista>`
         : pedidos.length
-          ? html`<mi-prosa papel="dica">Nenhum pedido nesta etapa. Escolha outra acima, ou toque de novo nesta para ver todos.</mi-prosa>`
-          : html`<mi-prosa papel="dica">Nenhum pedido ainda. Use "Nova peça" ou escreva o pedido no centro.</mi-prosa>`}
-    </mi-stack>`;
+          ? html`<urbi-prosa papel="dica">Nenhum pedido nesta etapa. Escolha outra acima, ou toque de novo nesta para ver todos.</urbi-prosa>`
+          : html`<urbi-prosa papel="dica">Nenhum pedido ainda. Use "Nova peça" ou escreva o pedido no centro.</urbi-prosa>`}
+    </urbi-stack>`;
   }
 
   /**
-   * Com pedido aberto o centro é o par feed + redator no `slot="centro"` do `mi-3-colunas`: o feed
+   * Com pedido aberto o centro é o par feed + redator no `slot="centro"` do `urbi-3-colunas`: o feed
    * `expandir` é filho direto (o fill só se mantém aí), as faixas de estado e o redator vão em
-   * `mi-hospedeiro` do mesmo slot (`centroSolto` na moldura). Sem pedido aberto o centro é um bloco só.
+   * `urbi-hospedeiro` do mesmo slot (`centroSolto` na moldura). Sem pedido aberto o centro é um bloco só.
    */
   private centro(pedidos: Pedido<Peca>[]): { solto: boolean; conteudo: unknown } {
     const { pedido, peca, naoEncontrado } = pedidoEscolhido(pedidos, escolha());
@@ -1273,7 +1273,7 @@ export class Estudio {
       // hospedeiro delas, que deixaria um vão acima do feed.
       return {
         solto: true,
-        conteudo: html`${temFaixa ? html`<mi-hospedeiro slot="centro">${faixas}</mi-hospedeiro>` : nothing}${this.conversa(pedido, peca)}<mi-hospedeiro slot="centro">${this.compositor()}</mi-hospedeiro>`,
+        conteudo: html`${temFaixa ? html`<urbi-hospedeiro slot="centro">${faixas}</urbi-hospedeiro>` : nothing}${this.conversa(pedido, peca)}<urbi-hospedeiro slot="centro">${this.compositor()}</urbi-hospedeiro>`,
       };
     }
     let corpo: unknown;
@@ -1286,41 +1286,41 @@ export class Estudio {
   private direita() {
     const { agendadas, publicadas } = estaSemana(this.pecas);
     const m = this.marca;
-    const linhaSemana = (p: Peca, quando: string | null | undefined) => html`<mi-linha justificar="entre">
-      <mi-stack>
-        <mi-prosa>${ROTULO_FORMATO[p.formato as Formato] ?? p.formato} · ${p.titulo ?? ''}</mi-prosa>
-        <mi-prosa papel="dica">${dataHora(quando)}</mi-prosa>
-      </mi-stack>
-      <mi-botao variante="fantasma" icone="fa-solid fa-arrow-right" @click=${() => this.abrirPeca(p.id)}>Abrir</mi-botao>
-    </mi-linha>`;
+    const linhaSemana = (p: Peca, quando: string | null | undefined) => html`<urbi-linha justificar="entre">
+      <urbi-stack>
+        <urbi-prosa>${ROTULO_FORMATO[p.formato as Formato] ?? p.formato} · ${p.titulo ?? ''}</urbi-prosa>
+        <urbi-prosa papel="dica">${dataHora(quando)}</urbi-prosa>
+      </urbi-stack>
+      <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-right" @click=${() => this.abrirPeca(p.id)}>Abrir</urbi-botao>
+    </urbi-linha>`;
     const arquivos = [
       ...(m?.logo_url ? [{ rotulo: 'Logo', url: m.logo_url, nome: 'logo.png', mime: 'image/png' }] : []),
       ...(m?.foto_url ? [{ rotulo: 'Sua foto', url: m.foto_url, nome: 'foto.jpg', mime: 'image/jpeg' }] : []),
       ...(m?.referencias ?? []).map((r, i) => ({ rotulo: `Referência ${i + 1}`, url: r.url, nome: `referencia-${i + 1}.jpg`, mime: 'image/jpeg' })),
     ];
-    return html`<mi-stack>
-      <mi-card titulo="Esta semana" icone="fa-solid fa-calendar-week">
-        <mi-stack>
-          <mi-prosa papel="secao">Agendadas · ${agendadas.length}</mi-prosa>
-          ${agendadas.length ? agendadas.map((p) => linhaSemana(p, p.agendada_para)) : html`<mi-prosa papel="dica">Nada agendado de ontem até daqui a 7 dias.</mi-prosa>`}
-          <mi-prosa papel="secao">Publicadas · ${publicadas.length}</mi-prosa>
-          ${publicadas.length ? publicadas.map((p) => linhaSemana(p, p.publicada_em)) : html`<mi-prosa papel="dica">Nada publicado nos últimos 7 dias.</mi-prosa>`}
-        </mi-stack>
-      </mi-card>
-      <mi-card titulo="Biblioteca" icone="fa-solid fa-folder-open">
-        <mi-stack>
+    return html`<urbi-stack>
+      <urbi-card titulo="Esta semana" icone="fa-solid fa-calendar-week">
+        <urbi-stack>
+          <urbi-prosa papel="secao">Agendadas · ${agendadas.length}</urbi-prosa>
+          ${agendadas.length ? agendadas.map((p) => linhaSemana(p, p.agendada_para)) : html`<urbi-prosa papel="dica">Nada agendado de ontem até daqui a 7 dias.</urbi-prosa>`}
+          <urbi-prosa papel="secao">Publicadas · ${publicadas.length}</urbi-prosa>
+          ${publicadas.length ? publicadas.map((p) => linhaSemana(p, p.publicada_em)) : html`<urbi-prosa papel="dica">Nada publicado nos últimos 7 dias.</urbi-prosa>`}
+        </urbi-stack>
+      </urbi-card>
+      <urbi-card titulo="Biblioteca" icone="fa-solid fa-folder-open">
+        <urbi-stack>
           ${arquivos.length
-            ? html`<mi-linha quebrar>
+            ? html`<urbi-linha quebrar>
                 ${arquivos.map((a) => html`<urbi-visualizador-arquivo pequeno variante="secundario" rotulo=${a.rotulo} url=${a.url} nome=${a.nome} mime=${a.mime}></urbi-visualizador-arquivo>`)}
-              </mi-linha>
-              <mi-prosa papel="dica">Abra para ver e baixar. Leve ao Canva junto com a descrição.</mi-prosa>`
-            : html`<mi-prosa papel="dica">Sem logo, foto ou referências ainda.</mi-prosa>`}
-          <mi-linha><mi-botao variante="fantasma" icone="fa-solid fa-palette" href=${urbiVerso.href('/ajustes/marca')}>Sua marca (logo, cores, estilo)</mi-botao></mi-linha>
-        </mi-stack>
-      </mi-card>
+              </urbi-linha>
+              <urbi-prosa papel="dica">Abra para ver e baixar. Leve ao Canva junto com a descrição.</urbi-prosa>`
+            : html`<urbi-prosa papel="dica">Sem logo, foto ou referências ainda.</urbi-prosa>`}
+          <urbi-linha><urbi-botao variante="fantasma" icone="fa-solid fa-palette" href=${urbiVerso.href('/ajustes/marca')}>Sua marca (logo, cores, estilo)</urbi-botao></urbi-linha>
+        </urbi-stack>
+      </urbi-card>
       ${this.cartaoCreditos()}
       ${m && !m.creci ? avisoCreci() : nothing}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 
   /**
@@ -1333,13 +1333,13 @@ export class Estudio {
     inicio.setDate(1);
     inicio.setHours(0, 0, 0, 0);
     const doMes = this.pecas.filter((p) => p.gerada_por_ia && new Date(p.criado_em).getTime() >= inicio.getTime()).length;
-    return html`<mi-card titulo="Créditos do mês" icone="fa-solid fa-coins">
-      <mi-stack>
-        <mi-kpi rotulo="Créditos de IA usados" valor="—" formato="texto"></mi-kpi>
-        <mi-prosa papel="dica">O consumo de IA ainda não chega ao app: aparece aqui quando a plataforma passar a informar.</mi-prosa>
-        <mi-prosa papel="secundario">${doMes ? `${doMes} peça${doMes > 1 ? 's' : ''} escrita${doMes > 1 ? 's' : ''} pela IA neste mês.` : 'Nenhuma peça escrita pela IA neste mês.'}</mi-prosa>
-      </mi-stack>
-    </mi-card>`;
+    return html`<urbi-card titulo="Créditos do mês" icone="fa-solid fa-coins">
+      <urbi-stack>
+        <urbi-kpi rotulo="Créditos de IA usados" valor="—" formato="texto"></urbi-kpi>
+        <urbi-prosa papel="dica">O consumo de IA ainda não chega ao app: aparece aqui quando a plataforma passar a informar.</urbi-prosa>
+        <urbi-prosa papel="secundario">${doMes ? `${doMes} peça${doMes > 1 ? 's' : ''} escrita${doMes > 1 ? 's' : ''} pela IA neste mês.` : 'Nenhuma peça escrita pela IA neste mês.'}</urbi-prosa>
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   /** O Estúdio na moldura: pedidos · conversa · contexto, com o menu no `nav` do shell (D-114; abas no celular). */
@@ -1450,11 +1450,11 @@ export class PcPecaConferencias extends LitElement {
     const c = this.checagem;
     if (!c) return nothing;
     if (!c.pendencias.length && !c.avisos.length) {
-      return html`<mi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-check"></urbi-icone><mi-prosa papel="secundario">CRECI e autorização de venda conferidos</mi-prosa></mi-linha>`;
+      return html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-check"></urbi-icone><urbi-prosa papel="secundario">CRECI e autorização de venda conferidos</urbi-prosa></urbi-linha>`;
     }
-    return html`<mi-stack>
-      ${c.pendencias.map((t) => html`<mi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-triangle-exclamation"></urbi-icone><mi-prosa papel="alerta">${t}</mi-prosa></mi-linha>`)}
-      ${c.avisos.map((t) => html`<mi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-info"></urbi-icone><mi-prosa papel="dica">${t}</mi-prosa></mi-linha>`)}
-    </mi-stack>`;
+    return html`<urbi-stack>
+      ${c.pendencias.map((t) => html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-triangle-exclamation"></urbi-icone><urbi-prosa papel="alerta">${t}</urbi-prosa></urbi-linha>`)}
+      ${c.avisos.map((t) => html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-info"></urbi-icone><urbi-prosa papel="dica">${t}</urbi-prosa></urbi-linha>`)}
+    </urbi-stack>`;
   }
 }

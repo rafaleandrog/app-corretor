@@ -33,14 +33,14 @@ test('vazio que ensina: mensagem, selo Exemplo, até 3 ações (a primeira é a 
   const texto = achatar(vazio);
   assert.match(texto, /Exemplo/);
   assert.match(texto, /Marina Souza · Novo/);
-  assert.match(texto, /mi-badge/, 'o selo é o primitivo mi-badge');
-  assert.equal((texto.match(/<mi-botao/g) ?? []).length, 3, 'a quarta ação é cortada');
-  assert.match(texto, /<mi-botao variante=primario/);
+  assert.match(texto, /urbi-badge/, 'o selo é o primitivo urbi-badge');
+  assert.equal((texto.match(/<urbi-botao/g) ?? []).length, 3, 'a quarta ação é cortada');
+  assert.match(texto, /<urbi-botao variante=primario/);
   assert.doesNotMatch(texto, /@click=[^>]*Exemplo/, 'o cartão de exemplo não é clicável');
   // Sem `exemplo` (vazio por filtro ou busca): nenhum selo. A antiga `acao` continua valendo.
   const semExemplo = achatar(estadoTela('vazio', { mensagem: 'Nenhum', acao: { rotulo: 'Ir', aoEscolher: () => {} } }));
   assert.doesNotMatch(semExemplo, /Exemplo/);
-  assert.equal((semExemplo.match(/<mi-botao/g) ?? []).length, 1);
+  assert.equal((semExemplo.match(/<urbi-botao/g) ?? []).length, 1);
 });
 
 test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por filtro não traz exemplo', () => {
@@ -66,7 +66,7 @@ test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por
   assert.doesNotMatch(fonte('frontend/telas/clientes-quadro.ts'), /funis \?\? \{ x: 1 \}/);
   // Vazio por filtro continua sem exemplo.
   assert.match(fonte('frontend/telas/imoveis.ts'), /mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação\.' \}\)/);
-  assert.match(fonte('frontend/telas/clientes-quadro.ts'), /filtrado\s*\? html`<mi-estado-vazio[^`]*Nenhum negócio com estes filtros/);
+  assert.match(fonte('frontend/telas/clientes-quadro.ts'), /filtrado\s*\? html`<urbi-estado-vazio[^`]*Nenhum negócio com estes filtros/);
   assert.match(fonte('frontend/telas/clientes.ts'), /'Nenhum contato com estes filtros\.'/);
 });
 

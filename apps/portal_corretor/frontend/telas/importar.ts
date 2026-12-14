@@ -138,26 +138,26 @@ export class PcImportarFontes extends ColunaImportar {
   }
 
   render() {
-    return html`<mi-stack>
-      <mi-linha quebrar>
-        <mi-botao variante="texto" icone="fa-solid fa-arrow-left" href=${urbiVerso.href('/clientes')}>Clientes</mi-botao>
-      </mi-linha>
+    return html`<urbi-stack>
+      <urbi-linha quebrar>
+        <urbi-botao variante="texto" icone="fa-solid fa-arrow-left" href=${urbiVerso.href('/clientes')}>Clientes</urbi-botao>
+      </urbi-linha>
       ${cabecalhoColuna('Importar contatos')}
-      <mi-prosa papel="dica">Seus contatos ficam só na sua conta.</mi-prosa>
-      <mi-prosa papel="dica">Contatos importados entram sem autorização registrada; registre na ficha de cada um.</mi-prosa>
-      <mi-prosa papel="secao">De onde vêm</mi-prosa>
-      <mi-lista clicavel separador .itens=${FONTES} .itemAtivo=${(f: (typeof FONTES)[number]) => f.id === estado.fonte}
+      <urbi-prosa papel="dica">Seus contatos ficam só na sua conta.</urbi-prosa>
+      <urbi-prosa papel="dica">Contatos importados entram sem autorização registrada; registre na ficha de cada um.</urbi-prosa>
+      <urbi-prosa papel="secao">De onde vêm</urbi-prosa>
+      <urbi-lista clicavel separador .itens=${FONTES} .itemAtivo=${(f: (typeof FONTES)[number]) => f.id === estado.fonte}
         .indicador=${(f: (typeof FONTES)[number]) => (f.id === estado.fonte ? 'var(--cor-primaria)' : '')}
-        .render_item=${(f: (typeof FONTES)[number]) => html`<mi-linha alinhar="centro">
+        .render_item=${(f: (typeof FONTES)[number]) => html`<urbi-linha alinhar="centro">
           <urbi-icone classe=${f.icone}></urbi-icone>
-          <mi-stack>
-            <mi-prosa>${f.rotulo}</mi-prosa>
-            <mi-prosa papel="dica">${f.detalhe}</mi-prosa>
-          </mi-stack>
-        </mi-linha>`}
-        @urbi:lista-click=${(e: CustomEvent) => this.escolher(String(e.detail.item?.id))}></mi-lista>
-      <mi-prosa papel="dica">Vem de outro CRM? Exporte os clientes em CSV, escolha Planilha e confira as colunas.</mi-prosa>
-    </mi-stack>`;
+          <urbi-stack>
+            <urbi-prosa>${f.rotulo}</urbi-prosa>
+            <urbi-prosa papel="dica">${f.detalhe}</urbi-prosa>
+          </urbi-stack>
+        </urbi-linha>`}
+        @urbi:lista-click=${(e: CustomEvent) => this.escolher(String(e.detail.item?.id))}></urbi-lista>
+      <urbi-prosa papel="dica">Vem de outro CRM? Exporte os clientes em CSV, escolha Planilha e confira as colunas.</urbi-prosa>
+    </urbi-stack>`;
   }
 }
 
@@ -286,64 +286,64 @@ export class PcTelaImportar extends ColunaImportar {
     const vcard = estado.fonte === 'vcard';
     const n = this.importaveis();
     const lotes = estado.arquivo ? dividirEmLotes(convertidas()).length : 0;
-    return html`<mi-stack>
-      <mi-prosa papel="secundario">
+    return html`<urbi-stack>
+      <urbi-prosa papel="secundario">
         ${vcard
           ? 'Exporte os contatos do celular como vCard (.vcf): no iPhone, em iCloud › Contatos › Exportar vCard; no Android, em Contatos › Exportar. O arquivo é lido aqui no navegador.'
           : 'Planilha em CSV (no Excel: Salvar como › CSV), com cabeçalho.'}
         Até ${LIMITE} linhas por vez; o app envia em partes, sem limite de colunas.
-      </mi-prosa>
+      </urbi-prosa>
       ${vcard
         ? nothing
-        : html`<mi-select label="De onde vem a planilha?" valor=${estado.origem} .opcoes=${ORIGENS}
-            @urbi:select-change=${(e: CustomEvent) => this.escolherOrigem(e.detail.valor || 'outra')}></mi-select>`}
+        : html`<urbi-select label="De onde vem a planilha?" valor=${estado.origem} .opcoes=${ORIGENS}
+            @urbi:select-change=${(e: CustomEvent) => this.escolherOrigem(e.detail.valor || 'outra')}></urbi-select>`}
       <urbi-seletor-arquivo drop label=${vcard ? 'Arquivo vCard' : 'Arquivo da planilha'} accept=${vcard ? '.vcf,text/vcard,text/x-vcard' : '.csv,text/csv'}
         dica=${vcard ? 'Arquivo .vcf exportado do celular' : 'Arquivo CSV com cabeçalho'} @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.escolher(e)}></urbi-seletor-arquivo>
       ${estado.arquivo
-        ? html`<mi-prosa>${estado.arquivo} · ${estado.linhas.length} ${estado.linhas.length === 1 ? (vcard ? 'contato' : 'linha') : vcard ? 'contatos' : 'linhas'}</mi-prosa>
-            <mi-card titulo="Colunas" icone="fa-solid fa-table-columns">
-              <mi-prosa papel="dica">${vcard ? 'O app ligou os campos do vCard aos campos do app. Confira.' : 'O app ligou as colunas da sua planilha aos campos do app, pelo CRM de origem e pelos nomes do cabeçalho. Confira e troque o que precisar.'}</mi-prosa>
-              <mi-grid min="160px">
+        ? html`<urbi-prosa>${estado.arquivo} · ${estado.linhas.length} ${estado.linhas.length === 1 ? (vcard ? 'contato' : 'linha') : vcard ? 'contatos' : 'linhas'}</urbi-prosa>
+            <urbi-card titulo="Colunas" icone="fa-solid fa-table-columns">
+              <urbi-prosa papel="dica">${vcard ? 'O app ligou os campos do vCard aos campos do app. Confira.' : 'O app ligou as colunas da sua planilha aos campos do app, pelo CRM de origem e pelos nomes do cabeçalho. Confira e troque o que precisar.'}</urbi-prosa>
+              <urbi-grid min="160px">
                 ${CAMPOS.map(
-                  (c) => html`<mi-select label=${c.rotulo} placeholder="Não importar" .opcoes=${colunasArquivo}
+                  (c) => html`<urbi-select label=${c.rotulo} placeholder="Não importar" .opcoes=${colunasArquivo}
                     valor=${estado.mapa[c.id] === null || estado.mapa[c.id] === undefined ? '' : String(estado.mapa[c.id])}
-                    @urbi:select-change=${(e: CustomEvent) => this.mapear(c.id, e.detail.valor)}></mi-select>`,
+                    @urbi:select-change=${(e: CustomEvent) => this.mapear(c.id, e.detail.valor)}></urbi-select>`,
                 )}
-              </mi-grid>
-            </mi-card>
-            <mi-card titulo="Prévia (${Math.min(LINHAS_PREVIA, estado.linhas.length)} primeiras de ${estado.linhas.length})" icone="fa-solid fa-eye">
-              <mi-tabela responsivo="multiline" .colunas=${this.colunasPrevia()} .linhas=${this.linhasPrevia()}></mi-tabela>
-            </mi-card>
+              </urbi-grid>
+            </urbi-card>
+            <urbi-card titulo="Prévia (${Math.min(LINHAS_PREVIA, estado.linhas.length)} primeiras de ${estado.linhas.length})" icone="fa-solid fa-eye">
+              <urbi-tabela responsivo="multiline" .colunas=${this.colunasPrevia()} .linhas=${this.linhasPrevia()}></urbi-tabela>
+            </urbi-card>
             ${estado.linhas.length > LIMITE
-              ? html`<mi-banner variante="alerta">O arquivo tem ${estado.linhas.length} linhas e o limite é ${LIMITE} por vez: divida o arquivo.</mi-banner>`
+              ? html`<urbi-banner variante="alerta">O arquivo tem ${estado.linhas.length} linhas e o limite é ${LIMITE} por vez: divida o arquivo.</urbi-banner>`
               : nothing}
             ${estado.progresso
-              ? html`<mi-prosa papel="secundario">Enviando a parte ${Math.min(estado.progresso.feitos + 1, estado.progresso.total)} de ${estado.progresso.total}…</mi-prosa>`
+              ? html`<urbi-prosa papel="secundario">Enviando a parte ${Math.min(estado.progresso.feitos + 1, estado.progresso.total)} de ${estado.progresso.total}…</urbi-prosa>`
               : nothing}
-            <mi-linha justificar="fim" quebrar>
-              <mi-botao variante="secundario" ?desabilitado=${estado.enviando} @click=${() => aoAbrirImportar()}>Cancelar</mi-botao>
-              <mi-botao icone="fa-solid fa-file-import" ?desabilitado=${!n || estado.linhas.length > LIMITE} ?carregando=${estado.enviando} @click=${() => this.importar()}>
+            <urbi-linha justificar="fim" quebrar>
+              <urbi-botao variante="secundario" ?desabilitado=${estado.enviando} @click=${() => aoAbrirImportar()}>Cancelar</urbi-botao>
+              <urbi-botao icone="fa-solid fa-file-import" ?desabilitado=${!n || estado.linhas.length > LIMITE} ?carregando=${estado.enviando} @click=${() => this.importar()}>
                 Importar ${n} ${n === 1 ? 'contato' : 'contatos'}
-              </mi-botao>
-            </mi-linha>
-            ${lotes > 1 ? html`<mi-prosa papel="dica">Vai em ${lotes} partes, uma depois da outra, por causa do tamanho máximo de cada envio.</mi-prosa>` : nothing}`
+              </urbi-botao>
+            </urbi-linha>
+            ${lotes > 1 ? html`<urbi-prosa papel="dica">Vai em ${lotes} partes, uma depois da outra, por causa do tamanho máximo de cada envio.</urbi-prosa>` : nothing}`
         : nothing}
       ${relatorio
-        ? html`<mi-card titulo="Relatório da importação" icone="fa-solid fa-clipboard-check">
-            <mi-stack>
-              <mi-banner variante=${relatorio.rejeitados.length ? 'alerta' : 'sucesso'}>
+        ? html`<urbi-card titulo="Relatório da importação" icone="fa-solid fa-clipboard-check">
+            <urbi-stack>
+              <urbi-banner variante=${relatorio.rejeitados.length ? 'alerta' : 'sucesso'}>
                 ${relatorio.criados} criados · ${relatorio.unidos} unidos a contatos existentes · ${relatorio.pulados} pulados ·
                 ${relatorio.rejeitados.length} rejeitados
-              </mi-banner>
+              </urbi-banner>
               ${relatorio.rejeitados.length
-                ? html`<mi-tabela responsivo="multiline" .colunas=${[{ id: 'linha', label: 'Linha' }, { id: 'motivo', label: 'Motivo' }]}
-                      .linhas=${relatorio.rejeitados}></mi-tabela>
-                    <mi-linha><mi-botao variante="secundario" icone="fa-solid fa-file-csv" @click=${() => this.baixarRelatorio()}>Baixar relatório</mi-botao></mi-linha>`
+                ? html`<urbi-tabela responsivo="multiline" .colunas=${[{ id: 'linha', label: 'Linha' }, { id: 'motivo', label: 'Motivo' }]}
+                      .linhas=${relatorio.rejeitados}></urbi-tabela>
+                    <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-file-csv" @click=${() => this.baixarRelatorio()}>Baixar relatório</urbi-botao></urbi-linha>`
                 : nothing}
-            </mi-stack>
-          </mi-card>`
+            </urbi-stack>
+          </urbi-card>`
         : nothing}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }
 
@@ -353,21 +353,21 @@ export class PcTelaImportar extends ColunaImportar {
 export class PcImportarRegras extends ColunaImportar {
   render() {
     const atual = REPETIDOS.find((r) => r.id === estado.modo) ?? REPETIDOS[0];
-    return html`<mi-stack>
-      <mi-prosa papel="secao">Se o contato já existir</mi-prosa>
-      <mi-prosa papel="dica">Mesmo telefone ou, sem telefone, mesmo e-mail.</mi-prosa>
-      <mi-stack>
+    return html`<urbi-stack>
+      <urbi-prosa papel="secao">Se o contato já existir</urbi-prosa>
+      <urbi-prosa papel="dica">Mesmo telefone ou, sem telefone, mesmo e-mail.</urbi-prosa>
+      <urbi-stack>
         ${escolhaUnica(REPETIDOS, atual.id, (id) => {
           mudar({ modo: id });
           void preverLinhas();
         }, { selo: 'escolhido', desabilitado: estado.enviando, nome: 'Se o contato já existir' })}
-      </mi-stack>
-      <mi-card titulo="Depois de importar" icone="fa-solid fa-user-shield">
-        <mi-prosa papel="secundario">
+      </urbi-stack>
+      <urbi-card titulo="Depois de importar" icone="fa-solid fa-user-shield">
+        <urbi-prosa papel="secundario">
           Contatos importados entram sem consentimento registrado. Confirme com cada cliente antes de mandar mensagens e
           registre o consentimento na ficha dele quando ele autorizar.
-        </mi-prosa>
-      </mi-card>
-    </mi-stack>`;
+        </urbi-prosa>
+      </urbi-card>
+    </urbi-stack>`;
   }
 }

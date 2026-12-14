@@ -174,7 +174,7 @@ test('Ficha: resposta atrasada de A depois de trocar para B não sugere nem aler
     // O corretor troca para o Bruno antes de a ficha da Ana voltar.
     await pagina.evaluate(() => {
       const w = window as any;
-      w.achar(document, 'mi-lista').dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: 8 } }, bubbles: true, composed: true }));
+      w.achar(document, 'urbi-lista').dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: 8 } }, bubbles: true, composed: true }));
     });
     await pagina.waitForTimeout(50);
     await pagina.evaluate(() => (window as any).soltarFicha());
@@ -219,14 +219,14 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     await esperar();
     let r = await pagina.evaluate(() => {
       const w = window as any;
-      const tabela = w.achar(document, 'mi-tabela');
+      const tabela = w.achar(document, 'urbi-tabela');
       return {
         itens: tabela?.linhas?.map((c: any) => c.nome),
         colunas: tabela?.colunas?.map((c: any) => c.label),
         clicavel: tabela?.hasAttribute('clicavel'),
-        lista: !!w.achar(document, 'mi-lista'),
-        colunasDaMoldura: !!document.querySelector('mi-3-colunas'),
-        visoes: w.achar(document, 'mi-chips-atalho')?.opcoes?.map((o: any) => o.rotulo),
+        lista: !!w.achar(document, 'urbi-lista'),
+        colunasDaMoldura: !!document.querySelector('urbi-3-colunas'),
+        visoes: w.achar(document, 'urbi-chips-atalho')?.opcoes?.map((o: any) => o.rotulo),
         estilos: document.querySelectorAll('#raiz style, #raiz [style]').length,
       };
     });
@@ -241,15 +241,15 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     // Clicar na linha da Ana: o `?item=` vai para a URL e a ficha abre nas colunas, sem navegar.
     await pagina.evaluate(() => {
       const w = window as any;
-      w.achar(document, 'mi-tabela').dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: { id: 7 }, indice: 0 }, bubbles: true, composed: true }));
+      w.achar(document, 'urbi-tabela').dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: { id: 7 }, indice: 0 }, bubbles: true, composed: true }));
     });
     await esperar();
     const ficha = () =>
       pagina.evaluate(() => {
         const w = window as any;
-        const centro = document.querySelector('mi-3-colunas > mi-hospedeiro[slot="centro"] pc-ficha-contato-foco') as any;
-        const direita = document.querySelector('mi-3-colunas > mi-hospedeiro[slot="direita"] pc-ficha-contato-contexto') as any;
-        const abas = w.achar(centro, 'mi-abas') as any;
+        const centro = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="centro"] pc-ficha-contato-foco') as any;
+        const direita = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"] pc-ficha-contato-contexto') as any;
+        const abas = w.achar(centro, 'urbi-abas') as any;
         return {
           url: location.search,
           navegou: w.navegou.slice(),
@@ -258,8 +258,8 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
           abas: abas?.abas?.map((a: any) => a.label),
           ativa: abas?.getAttribute('ativa'),
           direita: w.profundo(direita),
-          painel: document.querySelector('mi-3-colunas')?.getAttribute('painel-ativo'),
-          ativoNaLista: w.achar(document, 'mi-lista')?.itemAtivo?.({ id: 7 }),
+          painel: document.querySelector('urbi-3-colunas')?.getAttribute('painel-ativo'),
+          ativoNaLista: w.achar(document, 'urbi-lista')?.itemAtivo?.({ id: 7 }),
         };
       });
     let f = await ficha();
@@ -285,7 +285,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     // Aba Negócios: vai para `?secao=` e mostra negócios, agenda e seleções.
     await pagina.evaluate(() => {
       const w = window as any;
-      const abas = w.achar(document.querySelector('pc-ficha-contato-foco'), 'mi-abas');
+      const abas = w.achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas');
       abas.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: 'negocios' }, bubbles: true, composed: true }));
     });
     await esperar();
@@ -310,7 +310,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     r = await pagina.evaluate(() => {
       const w = window as any;
       const centro = document.querySelector('pc-ficha-contato-foco');
-      return { vazio: w.achar(centro, 'mi-estado-vazio')?.getAttribute('mensagem'), texto: w.profundo(centro) } as any;
+      return { vazio: w.achar(centro, 'urbi-estado-vazio')?.getAttribute('mensagem'), texto: w.profundo(centro) } as any;
     });
     assert.equal((r as any).vazio, 'Não encontrado');
     assert.doesNotMatch((r as any).texto, /Ana|Bruno/);
@@ -321,11 +321,11 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     await esperar();
     r = await pagina.evaluate(() => {
       const w = window as any;
-      const colunas = document.querySelector('mi-3-colunas')!;
+      const colunas = document.querySelector('urbi-3-colunas')!;
       return {
         // Solto no slot do centro, com o próprio hospedeiro dentro (#180: só assim o quadro enche a altura).
-        quadro: !!colunas.querySelector(':scope > pc-clientes-quadro[slot="centro"] > mi-hospedeiro[expandir]'),
-        filtros: (w.achar(colunas.querySelector('mi-hospedeiro[slot="esquerda"] pc-clientes-funil-filtros'), 'mi-chips-atalho')?.opcoes ?? []).map((o: any) => o.rotulo),
+        quadro: !!colunas.querySelector(':scope > pc-clientes-quadro[slot="centro"] > urbi-hospedeiro[expandir]'),
+        filtros: (w.achar(colunas.querySelector('urbi-hospedeiro[slot="esquerda"] pc-clientes-funil-filtros'), 'urbi-chips-atalho')?.opcoes ?? []).map((o: any) => o.rotulo),
       } as any;
     });
     assert.deepEqual(r, { quadro: true, filtros: ['Compra (2)', 'Venda e captação (0)'] });
@@ -333,7 +333,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     // cliente escolhido, e o cartão atrasado leva `sugerir=1` (a mensagem sugerida abre pronta à direita).
     r = await pagina.evaluate(() => {
       const filtros = document.querySelector('pc-clientes-funil-filtros')!;
-      const chips = [...filtros.shadowRoot!.querySelectorAll('mi-chips-atalho')] as any[];
+      const chips = [...filtros.shadowRoot!.querySelectorAll('urbi-chips-atalho')] as any[];
       const kanban = (window as any).achar(document.querySelector('pc-clientes-quadro'), 'urbi-kanban') as any;
       return {
         temperaturas: chips[2].opcoes.map((o: any) => o.rotulo),
@@ -351,7 +351,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
       (window as any).desenhar();
     });
     await esperar();
-    r = await pagina.evaluate(() => (window as any).profundo(document.querySelector('mi-hospedeiro[slot="direita"] pc-ficha-contato-funil')));
+    r = await pagina.evaluate(() => (window as any).profundo(document.querySelector('urbi-hospedeiro[slot="direita"] pc-ficha-contato-funil')));
     assert.match(r as any, /Bruno Lima/);
     // "Abrir ficha" leva à Lista com o cliente escolhido.
     await pagina.evaluate(() => {
@@ -366,7 +366,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     // Voltar à ficha do mesmo contato por "Fazer agora" (`?sugerir=1`) é uma chegada nova: a Mensagem
     // sugerida carrega de novo e a aba vem do endereço; redesenhar a mesma visita não sugere outra vez.
     const sugestoes = () => pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c.startsWith('/contatos/7/mensagem-sugerida')).length);
-    const aba = () => pagina.evaluate(() => (window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'mi-abas')?.getAttribute('ativa'));
+    const aba = () => pagina.evaluate(() => (window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas')?.getAttribute('ativa'));
     const chegar = async (busca: string) => {
       await pagina.evaluate((b: string) => {
         const w = window as any;
@@ -388,7 +388,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     assert.match(centro, /Fazer agora/, '(a) com o botão que abre o WhatsApp');
     await pagina.evaluate(() => {
       const w = window as any;
-      w.achar(document.querySelector('pc-ficha-contato-foco'), 'mi-abas').dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: 'enviados' }, bubbles: true, composed: true }));
+      w.achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas').dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: 'enviados' }, bubbles: true, composed: true }));
     });
     await esperar();
     await pagina.evaluate(() => (window as any).desenhar());
@@ -438,7 +438,7 @@ test('Funil: tocar de novo no cartão atrasado do cliente aberto sugere para ele
     await pagina.evaluate(() => {
       const w = window as any;
       history.replaceState(null, '', location.pathname + '?visao=funil&item=7&sugerir=1');
-      w.achar(document.querySelector('mi-hospedeiro[slot="esquerda"]'), 'mi-chips-atalho').dispatchEvent(
+      w.achar(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-chips-atalho').dispatchEvent(
         new CustomEvent('urbi:chip-atalho:click', { detail: { id: 'lista' }, bubbles: true, composed: true }),
       );
     });
@@ -448,9 +448,9 @@ test('Funil: tocar de novo no cartão atrasado do cliente aberto sugere para ele
       // Sem cliente aberto a Lista é a tabela (D-140); com um aberto, a lista da coluna esquerda.
       await pagina.evaluate((c: number) => {
         const w = window as any;
-        const lista = w.achar(document, 'mi-lista');
+        const lista = w.achar(document, 'urbi-lista');
         if (lista) lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: c } }, bubbles: true, composed: true }));
-        else w.achar(document, 'mi-tabela').dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: { id: c }, indice: 0 }, bubbles: true, composed: true }));
+        else w.achar(document, 'urbi-tabela').dispatchEvent(new CustomEvent('urbi:tabela-click', { detail: { linha: { id: c }, indice: 0 }, bubbles: true, composed: true }));
       }, id);
       await esperar();
     }
@@ -460,7 +460,7 @@ test('Funil: tocar de novo no cartão atrasado do cliente aberto sugere para ele
     await pagina.evaluate(() => {
       const w = window as any;
       history.replaceState(null, '', location.pathname + '?item=8&sugerir=1');
-      w.achar(document, 'mi-lista').dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: 7 } }, bubbles: true, composed: true }));
+      w.achar(document, 'urbi-lista').dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: 7 } }, bubbles: true, composed: true }));
     });
     await esperar();
     assert.equal(await busca(), '?item=7');

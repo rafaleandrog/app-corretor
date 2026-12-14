@@ -170,73 +170,73 @@ export class PcTelaConexoes extends LitElement {
     const ig = d.instagram;
     if (!d.disponivel) {
       // #30: a instância ainda não tem as credenciais da Meta. O cartão fica à vista, com o botão desligado e o porquê.
-      return html`<mi-card titulo="Instagram" icone="fa-brands fa-instagram">
-        <mi-stack>
-          <mi-linha quebrar><mi-badge>indisponível nesta instalação</mi-badge></mi-linha>
-          <mi-prosa papel="secundario">A conexão com o Instagram ainda não foi configurada pela equipe da plataforma. Enquanto isso, baixe as artes no Estúdio e publique pelo Instagram.</mi-prosa>
-          <mi-linha><mi-botao icone="fa-brands fa-instagram" desabilitado title="Indisponível até a equipe configurar a conexão com a Meta">Conectar Instagram</mi-botao></mi-linha>
-          <mi-prosa papel="dica">Para a equipe, endereço de retorno a cadastrar no app da Meta: ${d.retorno}</mi-prosa>
-          <mi-linha><mi-botao variante="fantasma" icone="fa-solid fa-copy" @click=${() => this.copiarRetorno()}>Copiar endereço</mi-botao></mi-linha>
-        </mi-stack>
-      </mi-card>`;
+      return html`<urbi-card titulo="Instagram" icone="fa-brands fa-instagram">
+        <urbi-stack>
+          <urbi-linha quebrar><urbi-badge>indisponível nesta instalação</urbi-badge></urbi-linha>
+          <urbi-prosa papel="secundario">A conexão com o Instagram ainda não foi configurada pela equipe da plataforma. Enquanto isso, baixe as artes no Estúdio e publique pelo Instagram.</urbi-prosa>
+          <urbi-linha><urbi-botao icone="fa-brands fa-instagram" desabilitado title="Indisponível até a equipe configurar a conexão com a Meta">Conectar Instagram</urbi-botao></urbi-linha>
+          <urbi-prosa papel="dica">Para a equipe, endereço de retorno a cadastrar no app da Meta: ${d.retorno}</urbi-prosa>
+          <urbi-linha><urbi-botao variante="fantasma" icone="fa-solid fa-copy" @click=${() => this.copiarRetorno()}>Copiar endereço</urbi-botao></urbi-linha>
+        </urbi-stack>
+      </urbi-card>`;
     }
     if (!ig) {
-      return html`<mi-card titulo="Instagram" icone="fa-brands fa-instagram">
-        <mi-stack>
-          <mi-prosa>Conecte a sua conta profissional do Instagram para publicar e agendar pelo Estúdio. O login é feito no próprio Instagram.</mi-prosa>
-          <mi-linha><mi-botao icone="fa-brands fa-instagram" ?carregando=${this.ocupado} @click=${() => this.conectar()}>${d.ja_conectou ? 'Reconectar Instagram' : 'Conectar Instagram'}</mi-botao></mi-linha>
-        </mi-stack>
-      </mi-card>`;
+      return html`<urbi-card titulo="Instagram" icone="fa-brands fa-instagram">
+        <urbi-stack>
+          <urbi-prosa>Conecte a sua conta profissional do Instagram para publicar e agendar pelo Estúdio. O login é feito no próprio Instagram.</urbi-prosa>
+          <urbi-linha><urbi-botao icone="fa-brands fa-instagram" ?carregando=${this.ocupado} @click=${() => this.conectar()}>${d.ja_conectou ? 'Reconectar Instagram' : 'Conectar Instagram'}</urbi-botao></urbi-linha>
+        </urbi-stack>
+      </urbi-card>`;
     }
-    return html`<mi-card titulo="Instagram" icone="fa-brands fa-instagram">
-      <mi-stack>
-        <mi-linha quebrar alinhar="centro">
-          <mi-badge cor=${ig.ultimo_erro ? 'alerta' : 'sucesso'}>${ig.ultimo_erro ? 'Precisa de atenção' : 'Conectado'}</mi-badge>
-          <mi-prosa>${ig.usuario ? `@${ig.usuario}` : 'Conta conectada'} · ${PODE_PUBLICAR(ig.tipo_conta)}.</mi-prosa>
-        </mi-linha>
-        <mi-prosa papel="dica">Desde ${dataHora(ig.conectado_em)}${ig.token_expira_em ? ` · acesso renovado até ${data(ig.token_expira_em)}` : ''}</mi-prosa>
-        ${ig.ultimo_erro ? html`<mi-banner variante="alerta">${ig.ultimo_erro}</mi-banner>` : nothing}
-        ${this.teste ? html`<mi-banner variante=${this.teste.ok ? 'sucesso' : 'erro'}>${this.teste.texto}</mi-banner>` : nothing}
-        <mi-linha quebrar>
+    return html`<urbi-card titulo="Instagram" icone="fa-brands fa-instagram">
+      <urbi-stack>
+        <urbi-linha quebrar alinhar="centro">
+          <urbi-badge cor=${ig.ultimo_erro ? 'alerta' : 'sucesso'}>${ig.ultimo_erro ? 'Precisa de atenção' : 'Conectado'}</urbi-badge>
+          <urbi-prosa>${ig.usuario ? `@${ig.usuario}` : 'Conta conectada'} · ${PODE_PUBLICAR(ig.tipo_conta)}.</urbi-prosa>
+        </urbi-linha>
+        <urbi-prosa papel="dica">Desde ${dataHora(ig.conectado_em)}${ig.token_expira_em ? ` · acesso renovado até ${data(ig.token_expira_em)}` : ''}</urbi-prosa>
+        ${ig.ultimo_erro ? html`<urbi-banner variante="alerta">${ig.ultimo_erro}</urbi-banner>` : nothing}
+        ${this.teste ? html`<urbi-banner variante=${this.teste.ok ? 'sucesso' : 'erro'}>${this.teste.texto}</urbi-banner>` : nothing}
+        <urbi-linha quebrar>
           ${ig.ultimo_erro
-            ? html`<mi-botao icone="fa-solid fa-rotate" ?carregando=${this.ocupado} @click=${() => this.conectar()}>Reconectar</mi-botao>`
-            : html`<mi-botao variante="secundario" icone="fa-solid fa-vial" ?carregando=${this.testando} @click=${() => void this.testar()}>Testar publicação</mi-botao>`}
-          <mi-botao variante="fantasma" @click=${() => this.desconectar()}>Desconectar</mi-botao>
-        </mi-linha>
-      </mi-stack>
-    </mi-card>`;
+            ? html`<urbi-botao icone="fa-solid fa-rotate" ?carregando=${this.ocupado} @click=${() => this.conectar()}>Reconectar</urbi-botao>`
+            : html`<urbi-botao variante="secundario" icone="fa-solid fa-vial" ?carregando=${this.testando} @click=${() => void this.testar()}>Testar publicação</urbi-botao>`}
+          <urbi-botao variante="fantasma" @click=${() => this.desconectar()}>Desconectar</urbi-botao>
+        </urbi-linha>
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   render() {
-    if (this.falha) return html`<mi-banner variante="erro">${this.falha}<mi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao></mi-banner>`;
-    if (!this.dados) return html`<mi-loading></mi-loading>`;
-    return html`<mi-stack>
-      <mi-card titulo="WhatsApp" icone="fa-brands fa-whatsapp">
-        <mi-stack>
-          <mi-linha quebrar><mi-badge>chega numa próxima versão</mi-badge></mi-linha>
-          <mi-prosa papel="secundario">A conexão com o WhatsApp depende de ajustes da plataforma. Quando chegar, ela leva três passos. Até lá, o Fazer agora abre o WhatsApp do seu celular com a mensagem pronta.</mi-prosa>
-          <mi-stack>
+    if (this.falha) return html`<urbi-banner variante="erro">${this.falha}<urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao></urbi-banner>`;
+    if (!this.dados) return html`<urbi-loading></urbi-loading>`;
+    return html`<urbi-stack>
+      <urbi-card titulo="WhatsApp" icone="fa-brands fa-whatsapp">
+        <urbi-stack>
+          <urbi-linha quebrar><urbi-badge>chega numa próxima versão</urbi-badge></urbi-linha>
+          <urbi-prosa papel="secundario">A conexão com o WhatsApp depende de ajustes da plataforma. Quando chegar, ela leva três passos. Até lá, o Fazer agora abre o WhatsApp do seu celular com a mensagem pronta.</urbi-prosa>
+          <urbi-stack>
             ${PASSOS_WHATSAPP.map(
-              (p, i) => html`<mi-linha alinhar="inicio">
-                <mi-badge>${i + 1}</mi-badge>
-                <mi-stack>
-                  <mi-prosa>${p.titulo}</mi-prosa>
-                  <mi-prosa papel="dica">${p.texto}</mi-prosa>
-                </mi-stack>
-              </mi-linha>`,
+              (p, i) => html`<urbi-linha alinhar="inicio">
+                <urbi-badge>${i + 1}</urbi-badge>
+                <urbi-stack>
+                  <urbi-prosa>${p.titulo}</urbi-prosa>
+                  <urbi-prosa papel="dica">${p.texto}</urbi-prosa>
+                </urbi-stack>
+              </urbi-linha>`,
             )}
-          </mi-stack>
-          <mi-linha><mi-botao icone="fa-brands fa-whatsapp" desabilitado title="Indisponível até a conexão com o WhatsApp chegar">Conectar WhatsApp</mi-botao></mi-linha>
-        </mi-stack>
-      </mi-card>
+          </urbi-stack>
+          <urbi-linha><urbi-botao icone="fa-brands fa-whatsapp" desabilitado title="Indisponível até a conexão com o WhatsApp chegar">Conectar WhatsApp</urbi-botao></urbi-linha>
+        </urbi-stack>
+      </urbi-card>
       ${this.cartaoInstagram()}
-      <mi-card titulo="Agenda" icone="fa-solid fa-calendar-days">
-        <mi-stack>
-          <mi-linha quebrar><mi-badge>opcional · fase 6</mi-badge></mi-linha>
-          <mi-prosa papel="secundario">A sincronização com uma agenda externa está prevista para a fase 6. Por enquanto, as visitas ficam na agenda do app, em Hoje.</mi-prosa>
-          <mi-linha><mi-botao variante="secundario" icone="fa-solid fa-calendar-days" desabilitado title="Indisponível até a fase 6">Conectar agenda</mi-botao></mi-linha>
-        </mi-stack>
-      </mi-card>
-    </mi-stack>`;
+      <urbi-card titulo="Agenda" icone="fa-solid fa-calendar-days">
+        <urbi-stack>
+          <urbi-linha quebrar><urbi-badge>opcional · fase 6</urbi-badge></urbi-linha>
+          <urbi-prosa papel="secundario">A sincronização com uma agenda externa está prevista para a fase 6. Por enquanto, as visitas ficam na agenda do app, em Hoje.</urbi-prosa>
+          <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-calendar-days" desabilitado title="Indisponível até a fase 6">Conectar agenda</urbi-botao></urbi-linha>
+        </urbi-stack>
+      </urbi-card>
+    </urbi-stack>`;
   }
 }

@@ -157,11 +157,11 @@ async function abrir(pw: any, caminho: string) {
   return { navegador, pagina };
 }
 const centro = (pagina: any) => pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-ficha-contato-foco')));
-const rotulos = (pagina: any) => pagina.evaluate(() => ((window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'mi-abas') as any)?.abas?.map((a: any) => a.label));
+const rotulos = (pagina: any) => pagina.evaluate(() => ((window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas') as any)?.abas?.map((a: any) => a.label));
 const escritas = (pagina: any) => pagina.evaluate(() => (window as any).chamadas.filter((c: string) => !c.startsWith('GET ')));
 async function escolherAba(pagina: any, id: string) {
   await pagina.evaluate((id: string) => {
-    const abas = (window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'mi-abas') as HTMLElement;
+    const abas = (window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas') as HTMLElement;
     abas.dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id } }));
   }, id);
   await pagina.waitForTimeout(200);
@@ -176,7 +176,7 @@ const cadeia = (pagina: any, de: string) =>
     const w = window as any;
     let n: any = w.achar(document, de);
     const niveis: { tag: string; slot: string | null; expandir: boolean; papelFill: boolean }[] = [];
-    while (n && n.tagName !== 'MI-3-COLUNAS') {
+    while (n && n.tagName !== 'URBI-3-COLUNAS') {
       niveis.push({ tag: n.tagName.toLowerCase(), slot: n.getAttribute('slot'), expandir: n.hasAttribute('expandir'), papelFill: n.hasAttribute('papel-fill') });
       n = n.parentNode instanceof ShadowRoot ? n.parentNode.host : n.parentElement;
     }
@@ -190,7 +190,7 @@ test('Aba Conversa: a ficha tem a aba (com não lidas); ?secao=conversa mostra m
   try {
     const r = await pagina.evaluate(() => {
       const w = window as any;
-      const abas = w.achar(document.querySelector('pc-ficha-contato-foco'), 'mi-abas') as any;
+      const abas = w.achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas') as any;
       return { abas: abas?.abas?.map((a: any) => a.label), ativa: abas?.getAttribute('ativa'), chamadas: w.chamadas.slice() };
     });
     // Abrir a conversa a marca como lida: a contagem (2 na carga da ficha) sai do rótulo sem recarregar.
@@ -233,40 +233,40 @@ test('Aba Conversa: a cadeia de altura preenche até o compositor; nas outras ab
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await abrir(pw, '/clientes?item=7&secao=conversa');
   try {
-    // Do compositor até a coluna centro: todo nível com `[expandir]` (o `mi-abas` se auto-declara, e aqui
+    // Do compositor até a coluna centro: todo nível com `[expandir]` (o `urbi-abas` se auto-declara, e aqui
     // a biblioteca não está carregada); o painel e o host do centro também com `papel-fill`.
     const doCompositor = await cadeia(pagina, 'pc-conversa-compositor');
     assert.deepEqual(
       doCompositor.map((n: any) => n.tag),
-      ['pc-conversa-compositor', 'mi-stack', 'pc-conversa-painel', 'mi-abas', 'mi-stack', 'pc-ficha-contato-foco', 'mi-hospedeiro'],
+      ['pc-conversa-compositor', 'urbi-stack', 'pc-conversa-painel', 'urbi-abas', 'urbi-stack', 'pc-ficha-contato-foco', 'urbi-hospedeiro'],
     );
     assert.equal(doCompositor[0].expandir, false, 'o compositor tem altura natural (fica no rodapé)');
-    for (const n of doCompositor.slice(1)) if (n.tag !== 'mi-abas') assert.equal(n.expandir, true, `${n.tag} com [expandir]`);
+    for (const n of doCompositor.slice(1)) if (n.tag !== 'urbi-abas') assert.equal(n.expandir, true, `${n.tag} com [expandir]`);
     assert.equal(doCompositor[2].slot, 'conversa', 'o painel é slotado direto na aba');
     assert.equal(doCompositor[2].papelFill, true);
     assert.equal(doCompositor[5].papelFill, true);
     assert.equal(doCompositor[6].slot, 'centro', 'o hospedeiro da coluna centro');
     // As mensagens: o hospedeiro `[expandir]` irmão do topo e do compositor, que enche o que sobra e rola.
     const dasMensagens = await cadeia(pagina, 'pc-conversa-mensagens');
-    assert.deepEqual(dasMensagens.slice(0, 3).map((n: any) => [n.tag, n.expandir]), [['pc-conversa-mensagens', false], ['mi-hospedeiro', true], ['mi-stack', true]]);
+    assert.deepEqual(dasMensagens.slice(0, 3).map((n: any) => [n.tag, n.expandir]), [['pc-conversa-mensagens', false], ['urbi-hospedeiro', true], ['urbi-stack', true]]);
     assert.deepEqual(
-      await pagina.evaluate(() => [...(window as any).achar(document, 'pc-conversa-painel').querySelector('mi-stack').children].map((e: any) => e.tagName.toLowerCase())),
-      ['pc-conversa-topo', 'mi-hospedeiro', 'pc-conversa-compositor'],
+      await pagina.evaluate(() => [...(window as any).achar(document, 'pc-conversa-painel').querySelector('urbi-stack').children].map((e: any) => e.tagName.toLowerCase())),
+      ['pc-conversa-topo', 'urbi-hospedeiro', 'pc-conversa-compositor'],
     );
     // As outras abas: nenhum nível preenche.
     for (const aba of ['resumo', 'linha', 'enviados', 'negocios']) {
       await escolherAba(pagina, aba);
       const r = await pagina.evaluate(() => {
         const foco = document.querySelector('pc-ficha-contato-foco') as any;
-        const pilha = foco.shadowRoot.querySelector('mi-stack');
-        const abas = (window as any).achar(foco, 'mi-abas');
+        const pilha = foco.shadowRoot.querySelector('urbi-stack');
+        const abas = (window as any).achar(foco, 'urbi-abas');
         return {
           foco: [foco.hasAttribute('expandir'), foco.hasAttribute('papel-fill')],
           pilha: pilha.hasAttribute('expandir'),
           conteudo: [...abas.children].map((e: any) => [e.tagName.toLowerCase(), e.hasAttribute('expandir')]),
         };
       });
-      assert.deepEqual(r, { foco: [false, false], pilha: false, conteudo: [['mi-stack', false]] }, aba);
+      assert.deepEqual(r, { foco: [false, false], pilha: false, conteudo: [['urbi-stack', false]] }, aba);
     }
   } finally {
     await navegador.close();
@@ -288,7 +288,7 @@ test('Aba Conversa: sem conversa mostra o vazio com exemplo e "Iniciar conversa"
     await pagina.evaluate(() => {
       const w = window as any;
       const painel = w.achar(document, 'pc-conversa-painel');
-      const b = [...painel.querySelectorAll('mi-botao')].find((x: any) => /Iniciar conversa/.test(x.textContent ?? '')) as HTMLElement;
+      const b = [...painel.querySelectorAll('urbi-botao')].find((x: any) => /Iniciar conversa/.test(x.textContent ?? '')) as HTMLElement;
       b.click();
     });
     await pagina.waitForTimeout(200);

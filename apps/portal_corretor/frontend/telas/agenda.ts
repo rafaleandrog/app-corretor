@@ -73,47 +73,47 @@ export class PcTelaAgenda extends LitElement {
     const quem = `${a.contato_nome ?? 'sem cliente'}${a.imovel_codigo ? ` · ${a.imovel_codigo}` : ''}${a.local ? ` · ${a.local}` : ''}`;
     // Mesmo padrão de Imóveis (#180): `truncar` nas duas linhas e `expandir` no stack, que deixa a prosa encolher
     // ao lado do botão; sem isso o título longo era cortado no celular sem "…". O texto inteiro fica no `title`.
-    return html`<mi-linha justificar="entre" quebrar>
-      <mi-stack expandir>
-        <mi-prosa truncar title=${quando}>${quando}</mi-prosa>
-        <mi-prosa papel="secundario" truncar title=${quem}>${quem}</mi-prosa>
-      </mi-stack>
+    return html`<urbi-linha justificar="entre" quebrar>
+      <urbi-stack expandir>
+        <urbi-prosa truncar title=${quando}>${quando}</urbi-prosa>
+        <urbi-prosa papel="secundario" truncar title=${quem}>${quem}</urbi-prosa>
+      </urbi-stack>
       ${this.acoes(a)}
-    </mi-linha>`;
+    </urbi-linha>`;
   }
 
   render() {
     const banner = this.falha
-      ? html`<mi-banner variante="erro">
+      ? html`<urbi-banner variante="erro">
           ${this.falha}
-          <mi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao>
-        </mi-banner>`
+          <urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
+        </urbi-banner>`
       : '';
     // Falha ao recarregar mantém a lista que já estava na tela.
     if (this.falha && !this.atividades) return banner;
-    if (!this.atividades) return html`<mi-loading></mi-loading>`;
+    if (!this.atividades) return html`<urbi-loading></urbi-loading>`;
     if (!this.atividades.length) {
-      const vazio = html`<mi-stack>
-        <mi-estado-vazio icone="fa-solid fa-calendar-check" mensagem="Nada pendente nos próximos 14 dias"
-          submensagem="Agende ligações, visitas e reuniões pela ficha de cada cliente."></mi-estado-vazio>
-        <mi-linha justificar="centro">
-          <mi-botao variante="secundario" icone="fa-solid fa-users" href=${urbiVerso.href('/clientes')}>Abrir Clientes</mi-botao>
-        </mi-linha>
-      </mi-stack>`;
-      return this.falha ? html`<mi-stack>${banner}${vazio}</mi-stack>` : vazio;
+      const vazio = html`<urbi-stack>
+        <urbi-estado-vazio icone="fa-solid fa-calendar-check" mensagem="Nada pendente nos próximos 14 dias"
+          submensagem="Agende ligações, visitas e reuniões pela ficha de cada cliente."></urbi-estado-vazio>
+        <urbi-linha justificar="centro">
+          <urbi-botao variante="secundario" icone="fa-solid fa-users" href=${urbiVerso.href('/clientes')}>Abrir Clientes</urbi-botao>
+        </urbi-linha>
+      </urbi-stack>`;
+      return this.falha ? html`<urbi-stack>${banner}${vazio}</urbi-stack>` : vazio;
     }
     const grupos = new Map<string, Atividade[]>();
     for (const a of this.atividades) grupos.set(this.dia(a.quando), [...(grupos.get(this.dia(a.quando)) ?? []), a]);
-    return html`<mi-stack>
+    return html`<urbi-stack>
       ${banner}
       ${this.total > this.atividades.length
-        ? html`<mi-banner variante="alerta">Mostrando ${this.atividades.length} de ${this.total} pendências. Conclua ou cancele as atrasadas para ver as demais.</mi-banner>`
+        ? html`<urbi-banner variante="alerta">Mostrando ${this.atividades.length} de ${this.total} pendências. Conclua ou cancele as atrasadas para ver as demais.</urbi-banner>`
         : ''}
       ${[...grupos].map(
-        ([dia, itens]) => html`<mi-card titulo=${dia} icone=${dia === 'Atrasadas' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-calendar-day'}>
-          <mi-lista separador .itens=${itens} .render_item=${(a: Atividade) => this.item(a)}></mi-lista>
-        </mi-card>`,
+        ([dia, itens]) => html`<urbi-card titulo=${dia} icone=${dia === 'Atrasadas' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-calendar-day'}>
+          <urbi-lista separador .itens=${itens} .render_item=${(a: Atividade) => this.item(a)}></urbi-lista>
+        </urbi-card>`,
       )}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }

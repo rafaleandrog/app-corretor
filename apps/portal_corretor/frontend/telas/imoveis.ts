@@ -119,11 +119,11 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
   // Sem imóvel aberto, a Carteira é uma tabela na largura toda (D-140, como Clientes): miniatura, imóvel,
   // código, onde fica, preço, situação, se está na página e a qualidade; clicar na linha abre a ficha nas colunas.
   if (!item) {
-    return html`<mi-hospedeiro expandir><mi-stack>
+    return html`<urbi-hospedeiro expandir><urbi-stack>
       <pc-lista-imoveis tabela .aba=${aba} .selecionado=${null} .aoEscolher=${aoEscolher} .comEmpreendimentos=${recursosOuDesligado().empreendimentos}
         .aoTrocarAba=${(id: string) => trocarAba(id, param, atualizar)}></pc-lista-imoveis>
       <pc-imoveis-centro-vazio so-sem-imoveis .aoNovo=${() => urbiVerso.navegarSub('/imoveis/novo')}></pc-imoveis-centro-vazio>
-    </mi-stack></mi-hospedeiro>`;
+    </urbi-stack></urbi-hospedeiro>`;
   }
   return moldura(
     {
@@ -190,7 +190,7 @@ interface Imovel extends ImovelCartao {
 }
 
 // Coluna da esquerda: título e [Novo], abas com o total de cada uma, busca, chips de situação e a
-// lista com miniatura (capa pelo `mi-avatar`: exceção nomeada D-65 até o pedido ao shell 7). A busca
+// lista com miniatura (capa pelo `urbi-avatar`: exceção nomeada D-65 até o pedido ao shell 7). A busca
 // e a situação vão na URL; o item escolhido aparece marcado.
 @customElement('pc-lista-imoveis')
 export class PcListaImoveis extends LitElement {
@@ -309,26 +309,26 @@ export class PcListaImoveis extends LitElement {
     const s = SITUACAO_IMOVEL[i.situacao] ?? { rotulo: i.situacao, cor: 'padrao' };
     // Título curto na primeira linha; bairro (ou cidade) e preço embaixo, como a referência P06. O código
     // fica no `title`. Tudo `truncar`: nada rola para o lado na coluna de 360 (#180). O `expandir` do stack
-    // é o que deixa a prosa truncar ao lado do avatar (`flex: 1; min-width: 0` da `mi-linha`): sem ele,
+    // é o que deixa a prosa truncar ao lado do avatar (`flex: 1; min-width: 0` da `urbi-linha`): sem ele,
     // o título longo passava 10 px da coluna, sem "…", e a lista rolava para o lado (medido em 0.1.51).
     const local = i.bairro || i.cidade || '';
-    return html`<mi-linha title=${i.codigo}>
-      <mi-avatar nome=${i.codigo} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="48"></mi-avatar>
-      <mi-stack expandir>
-        <mi-prosa truncar>${i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo}</mi-prosa>
-        <mi-prosa papel="dica" truncar>${[local, i.preco_c ? reaisCurto(i.preco_c) : 'Sob consulta'].filter(Boolean).join(' · ')}</mi-prosa>
-        <mi-linha quebrar>
-          <mi-badge cor=${s.cor}>${s.rotulo}</mi-badge>
-          <mi-badge cor=${corQualidade(i.qualidade.nota)} title="Qualidade do anúncio">${i.qualidade.nota}</mi-badge>
-        </mi-linha>
-      </mi-stack>
-    </mi-linha>`;
+    return html`<urbi-linha title=${i.codigo}>
+      <urbi-avatar nome=${i.codigo} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="48"></urbi-avatar>
+      <urbi-stack expandir>
+        <urbi-prosa truncar>${i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo}</urbi-prosa>
+        <urbi-prosa papel="dica" truncar>${[local, i.preco_c ? reaisCurto(i.preco_c) : 'Sob consulta'].filter(Boolean).join(' · ')}</urbi-prosa>
+        <urbi-linha quebrar>
+          <urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>
+          <urbi-badge cor=${corQualidade(i.qualidade.nota)} title="Qualidade do anúncio">${i.qualidade.nota}</urbi-badge>
+        </urbi-linha>
+      </urbi-stack>
+    </urbi-linha>`;
   }
 
   /** Colunas da tabela (D-140): o que a linha da lista estreita mostra, uma informação por coluna. */
   private colunas() {
     return [
-      { id: 'capa', label: 'Foto', render: (i: Imovel) => html`<mi-avatar nome=${i.codigo} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="40"></mi-avatar>` },
+      { id: 'capa', label: 'Foto', render: (i: Imovel) => html`<urbi-avatar nome=${i.codigo} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="40"></urbi-avatar>` },
       { id: 'titulo', label: 'Imóvel', valor: (i: Imovel) => i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo },
       { id: 'codigo', label: 'Código', valor: (i: Imovel) => i.codigo },
       { id: 'local', label: 'Bairro ou cidade', valor: (i: Imovel) => i.bairro || i.cidade || '—' },
@@ -338,11 +338,11 @@ export class PcListaImoveis extends LitElement {
         label: 'Situação',
         render: (i: Imovel) => {
           const s = SITUACAO_IMOVEL[i.situacao] ?? { rotulo: i.situacao, cor: 'padrao' };
-          return html`<mi-badge cor=${s.cor}>${s.rotulo}</mi-badge>`;
+          return html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>`;
         },
       },
       { id: 'pagina', label: 'Na página', valor: (i: Imovel) => ((i as Linha).publicado_pagina ? 'Público' : 'Privado') },
-      { id: 'qualidade', label: 'Qualidade', render: (i: Imovel) => (i.qualidade ? html`<mi-badge cor=${corQualidade(i.qualidade.nota)} title="Qualidade do anúncio">${i.qualidade.nota}</mi-badge>` : "—") },
+      { id: 'qualidade', label: 'Qualidade', render: (i: Imovel) => (i.qualidade ? html`<urbi-badge cor=${corQualidade(i.qualidade.nota)} title="Qualidade do anúncio">${i.qualidade.nota}</urbi-badge>` : "—") },
     ];
   }
 
@@ -352,17 +352,17 @@ export class PcListaImoveis extends LitElement {
     if (!this.imoveis.length) {
       return this.consulta().toString()
         ? estadoTela('vazio', { icone: 'fa-solid fa-magnifying-glass', mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação.' })
-        : html`<mi-prosa papel="dica">Nenhum imóvel ainda.</mi-prosa>`;
+        : html`<urbi-prosa papel="dica">Nenhum imóvel ainda.</urbi-prosa>`;
     }
     const lista = this.tabela
-      ? html`<mi-tabela clicavel responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.imoveis}
-          @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Imovel).id)}></mi-tabela>`
-      : html`<mi-lista separador clicavel .itens=${this.imoveis} .itemAtivo=${(i: Imovel) => i.id === this.selecionado}
+      ? html`<urbi-tabela clicavel responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.imoveis}
+          @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Imovel).id)}></urbi-tabela>`
+      : html`<urbi-lista separador clicavel .itens=${this.imoveis} .itemAtivo=${(i: Imovel) => i.id === this.selecionado}
         .render_item=${(i: Imovel) => this.item(i)}
-        @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Imovel).id)}></mi-lista>`;
+        @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Imovel).id)}></urbi-lista>`;
     return html`${lista}
       ${this.total > this.imoveis.length
-        ? html`<mi-prosa papel="dica">Mostrando ${this.imoveis.length} de ${this.total}. Refine a busca para achar os demais.</mi-prosa>`
+        ? html`<urbi-prosa papel="dica">Mostrando ${this.imoveis.length} de ${this.total}. Refine a busca para achar os demais.</urbi-prosa>`
         : nothing}`;
   }
 
@@ -370,15 +370,15 @@ export class PcListaImoveis extends LitElement {
   private filtrosECarteira() {
     const situacao = this.filtros.get('situacao') ?? '';
     const visibilidade = this.filtros.get('visibilidade') ?? '';
-    return html`<mi-stack>
-      <mi-input label="Buscar imóvel" icone="fa-solid fa-magnifying-glass" placeholder="Código, título, bairro ou cidade"
-        valor=${this.filtros.get('busca') ?? ''} @urbi:input-change=${(e: CustomEvent) => this.filtrar({ busca: e.detail.valor })}></mi-input>
-      <mi-chips-atalho .opcoes=${CHIPS_SITUACAO.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${situacao || 'todas'}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ situacao: e.detail.id === 'todas' ? '' : e.detail.id })}></mi-chips-atalho>
-      <mi-chips-atalho .opcoes=${CHIPS_VISIBILIDADE.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${visibilidade || 'todas'}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ visibilidade: e.detail.id === 'todas' ? '' : e.detail.id })}></mi-chips-atalho>
+    return html`<urbi-stack>
+      <urbi-input label="Buscar imóvel" icone="fa-solid fa-magnifying-glass" placeholder="Código, título, bairro ou cidade"
+        valor=${this.filtros.get('busca') ?? ''} @urbi:input-change=${(e: CustomEvent) => this.filtrar({ busca: e.detail.valor })}></urbi-input>
+      <urbi-chips-atalho .opcoes=${CHIPS_SITUACAO.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${situacao || 'todas'}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ situacao: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
+      <urbi-chips-atalho .opcoes=${CHIPS_VISIBILIDADE.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${visibilidade || 'todas'}
+        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ visibilidade: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
       ${this.carteira()}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 
   render() {
@@ -387,21 +387,21 @@ export class PcListaImoveis extends LitElement {
       label: `${a.label}${a.id === 'carteira' ? (this.carregando && !this.imoveis.length ? '' : ` (${this.total})`) : this.totalEmpreendimentos === null ? '' : ` (${this.totalEmpreendimentos})`}`,
     }));
     // Cabeçalho comum da moldura (D-128): título, Novo e Assistente, botões de 34 px.
-    return html`<mi-stack>
-      ${cabecalhoColuna('Imóveis', this.aba === 'carteira' ? html`<mi-botao icone="fa-solid fa-plus" @click=${() => this.novo()}>Novo</mi-botao>` : nothing)}
+    return html`<urbi-stack>
+      ${cabecalhoColuna('Imóveis', this.aba === 'carteira' ? html`<urbi-botao icone="fa-solid fa-plus" @click=${() => this.novo()}>Novo</urbi-botao>` : nothing)}
       ${this.avisoEmpreendimentos
-        ? html`<mi-banner variante="info" fechavel @urbi:banner-fechar=${() => (this.avisoEmpreendimentos = false)}>Empreendimentos estão congelados. A carteira continua com todos os imóveis, e os empreendimentos já cadastrados não foram apagados.</mi-banner>`
+        ? html`<urbi-banner variante="info" fechavel @urbi:banner-fechar=${() => (this.avisoEmpreendimentos = false)}>Empreendimentos estão congelados. A carteira continua com todos os imóveis, e os empreendimentos já cadastrados não foram apagados.</urbi-banner>`
         : nothing}
       ${abas.length > 1
-        ? html`<mi-abas .abas=${abas} ativa=${this.aba} @urbi:aba-selecionar=${(e: CustomEvent) => e.detail?.id !== this.aba && this.aoTrocarAba(e.detail?.id)}>
-          <mi-hospedeiro slot=${this.aba}>
+        ? html`<urbi-abas .abas=${abas} ativa=${this.aba} @urbi:aba-selecionar=${(e: CustomEvent) => e.detail?.id !== this.aba && this.aoTrocarAba(e.detail?.id)}>
+          <urbi-hospedeiro slot=${this.aba}>
             ${this.aba === 'empreendimentos'
               ? keyed(this.versaoEmpreendimentos, html`<pc-lista-empreendimentos .selecionado=${this.selecionado} .aoEscolher=${this.aoEscolher}></pc-lista-empreendimentos>`)
               : this.filtrosECarteira()}
-          </mi-hospedeiro>
-        </mi-abas>`
+          </urbi-hospedeiro>
+        </urbi-abas>`
         : this.filtrosECarteira()}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }
 
@@ -414,8 +414,8 @@ interface Contexto {
 }
 
 // Coluna da direita do imóvel (P06): qualidade com nota e o que falta, os números dos últimos 30 dias
-// e os clientes que combinam. A barra de qualidade é lacuna (spec 11.9): a nota vai em `mi-badge`
-// colorido (≥ 80 `sucesso`, 60–79 `alerta` âmbar, < 60 `erro` vermelho) com `mi-bolinhas` de 0 a 10 — exceção nomeada.
+// e os clientes que combinam. A barra de qualidade é lacuna (spec 11.9): a nota vai em `urbi-badge`
+// colorido (≥ 80 `sucesso`, 60–79 `alerta` âmbar, < 60 `erro` vermelho) com `urbi-bolinhas` de 0 a 10 — exceção nomeada.
 @customElement('pc-contexto-imovel')
 export class PcContextoImovel extends LitElement {
   @property({ type: Number }) imovelId = 0;
@@ -483,18 +483,18 @@ export class PcContextoImovel extends LitElement {
     const n = this.negociacao;
     if (!n) return nothing;
     const m = n.mandato;
-    return html`<mi-card titulo="Mandato" icone="fa-solid fa-file-shield">
+    return html`<urbi-card titulo="Mandato" icone="fa-solid fa-file-shield">
       ${m
-        ? html`<mi-stack>
-            <mi-prosa>Preço pedido ${reaisCurto(m.preco_pedido_c)}</mi-prosa>
-            <mi-prosa>Alvo ${reaisCurto(m.alvo_c)}</mi-prosa>
-            <mi-linha>
-              <mi-prosa>Recuo ${this.recuoAberto ? reaisCurto(m.recuo_c) : '••••'}</mi-prosa>
-              <mi-botao variante="texto" @click=${() => (this.recuoAberto = !this.recuoAberto)}>${this.recuoAberto ? 'esconder' : 'mostrar'}</mi-botao>
-            </mi-linha>
-          </mi-stack>`
-        : html`<mi-prosa papel="dica">Há uma negociação deste imóvel sem mandato: sem ele, o Negociador não age.</mi-prosa>`}
-      <mi-botao variante=${m ? 'secundario' : 'primario'} icone=${m ? 'fa-solid fa-pen' : 'fa-solid fa-plus'} @click=${() => (this.editandoMandato = true)}>${m ? 'Editar mandato' : 'Definir mandato'}</mi-botao>
+        ? html`<urbi-stack>
+            <urbi-prosa>Preço pedido ${reaisCurto(m.preco_pedido_c)}</urbi-prosa>
+            <urbi-prosa>Alvo ${reaisCurto(m.alvo_c)}</urbi-prosa>
+            <urbi-linha>
+              <urbi-prosa>Recuo ${this.recuoAberto ? reaisCurto(m.recuo_c) : '••••'}</urbi-prosa>
+              <urbi-botao variante="texto" @click=${() => (this.recuoAberto = !this.recuoAberto)}>${this.recuoAberto ? 'esconder' : 'mostrar'}</urbi-botao>
+            </urbi-linha>
+          </urbi-stack>`
+        : html`<urbi-prosa papel="dica">Há uma negociação deste imóvel sem mandato: sem ele, o Negociador não age.</urbi-prosa>`}
+      <urbi-botao variante=${m ? 'secundario' : 'primario'} icone=${m ? 'fa-solid fa-pen' : 'fa-solid fa-plus'} @click=${() => (this.editandoMandato = true)}>${m ? 'Editar mandato' : 'Definir mandato'}</urbi-botao>
       ${this.editandoMandato
         ? html`<pc-mandato-modal .negociacaoId=${n.id} .imovelId=${this.imovelId} .atual=${m} .conduzidaPor=${n.conduzida_por} .negociadorId=${Number(n.negociador_usuario_id) || 0}
             .aoFechar=${(salvou: boolean) => {
@@ -502,7 +502,7 @@ export class PcContextoImovel extends LitElement {
               if (salvou) void this.lerMandato();
             }}></pc-mandato-modal>`
         : nothing}
-    </mi-card>`;
+    </urbi-card>`;
   }
 
   /**
@@ -534,54 +534,54 @@ export class PcContextoImovel extends LitElement {
     if (this.falha && !this.dados) return estadoDaFalha(this.falha, () => this.carregar());
     if (!this.dados) return estadoTela('carregando');
     const { qualidade, numeros, combinam, anunciavel } = this.dados;
-    return html`<mi-stack>
-      <mi-card titulo="Qualidade do anúncio" icone="fa-solid fa-list-check">
-        <mi-stack>
-          <mi-linha>
-            <mi-badge cor=${corQualidade(qualidade.nota)}>${qualidade.nota} de 100</mi-badge>
-            <mi-bolinhas valor=${Math.round(qualidade.nota / 10)} maximo="10" .glow=${false}></mi-bolinhas>
-          </mi-linha>
+    return html`<urbi-stack>
+      <urbi-card titulo="Qualidade do anúncio" icone="fa-solid fa-list-check">
+        <urbi-stack>
+          <urbi-linha>
+            <urbi-badge cor=${corQualidade(qualidade.nota)}>${qualidade.nota} de 100</urbi-badge>
+            <urbi-bolinhas valor=${Math.round(qualidade.nota / 10)} maximo="10" .glow=${false}></urbi-bolinhas>
+          </urbi-linha>
           ${qualidade.faltas.length
-            ? html`<mi-lista separador clicavel .itens=${qualidade.faltas}
-                .render_item=${(f: string) => html`<mi-linha justificar="entre">
-                  <mi-prosa>${f}</mi-prosa>
+            ? html`<urbi-lista separador clicavel .itens=${qualidade.faltas}
+                .render_item=${(f: string) => html`<urbi-linha justificar="entre">
+                  <urbi-prosa>${f}</urbi-prosa>
                   <urbi-icone classe="fa-solid fa-chevron-right"></urbi-icone>
-                </mi-linha>`}
-                @urbi:lista-click=${(e: CustomEvent) => this.resolver(e.detail.item as string)}></mi-lista>`
-            : html`<mi-prosa papel="sucesso">Nada falta no anúncio.</mi-prosa>`}
+                </urbi-linha>`}
+                @urbi:lista-click=${(e: CustomEvent) => this.resolver(e.detail.item as string)}></urbi-lista>`
+            : html`<urbi-prosa papel="sucesso">Nada falta no anúncio.</urbi-prosa>`}
           ${this.dados.sem_creci ? avisoCreci() : nothing}
-        </mi-stack>
-      </mi-card>
-      <mi-card titulo="Últimos 30 dias" icone="fa-solid fa-chart-simple">
+        </urbi-stack>
+      </urbi-card>
+      <urbi-card titulo="Últimos 30 dias" icone="fa-solid fa-chart-simple">
         <!-- Uma coluna de KPIs: a grade de 2 colunas cortava rótulo e cartão nos 340 px (issue 180). -->
-        <mi-stack>
-          <mi-kpi rotulo="Visitas" .valor=${numeros.visitas}></mi-kpi>
-          <mi-kpi rotulo="Enviado a" .valor=${numeros.enviados}></mi-kpi>
-          <mi-kpi rotulo="Cliques nos envios" .valor=${numeros.cliques}></mi-kpi>
-          <mi-kpi rotulo="Negócios ligados" .valor=${numeros.negocios}></mi-kpi>
-        </mi-stack>
-      </mi-card>
-      <mi-card titulo="Clientes que combinam" icone="fa-solid fa-user-check">
+        <urbi-stack>
+          <urbi-kpi rotulo="Visitas" .valor=${numeros.visitas}></urbi-kpi>
+          <urbi-kpi rotulo="Enviado a" .valor=${numeros.enviados}></urbi-kpi>
+          <urbi-kpi rotulo="Cliques nos envios" .valor=${numeros.cliques}></urbi-kpi>
+          <urbi-kpi rotulo="Negócios ligados" .valor=${numeros.negocios}></urbi-kpi>
+        </urbi-stack>
+      </urbi-card>
+      <urbi-card titulo="Clientes que combinam" icone="fa-solid fa-user-check">
         ${combinam.length && !anunciavel
-          ? html`<mi-prosa papel="dica">Para enviar este imóvel, ele precisa estar ativo ou reservado, com autorização de venda assinada e vigente.</mi-prosa>`
+          ? html`<urbi-prosa papel="dica">Para enviar este imóvel, ele precisa estar ativo ou reservado, com autorização de venda assinada e vigente.</urbi-prosa>`
           : ''}
         ${combinam.length
-          ? html`<mi-lista separador .itens=${combinam} .render_item=${(c: Contexto['combinam'][number]) => html`<mi-linha justificar="entre">
-              <mi-stack>
-                <mi-linha>
-                  <mi-prosa>${c.nome}</mi-prosa>
+          ? html`<urbi-lista separador .itens=${combinam} .render_item=${(c: Contexto['combinam'][number]) => html`<urbi-linha justificar="entre">
+              <urbi-stack>
+                <urbi-linha>
+                  <urbi-prosa>${c.nome}</urbi-prosa>
                   ${chip('temperatura', c.temperatura)}
-                </mi-linha>
-                <mi-prosa papel="dica">Combina em ${c.motivos.join(', ')}</mi-prosa>
-              </mi-stack>
+                </urbi-linha>
+                <urbi-prosa papel="dica">Combina em ${c.motivos.join(', ')}</urbi-prosa>
+              </urbi-stack>
               ${anunciavel
-                ? html`<mi-botao variante="secundario" icone="fa-solid fa-paper-plane" ?carregando=${this.enviando === c.id}
-                    ?desabilitado=${this.enviados.has(c.id)} @click=${() => this.enviar(c)}>${this.enviados.has(c.id) ? 'Enviado' : 'Enviar'}</mi-botao>`
+                ? html`<urbi-botao variante="secundario" icone="fa-solid fa-paper-plane" ?carregando=${this.enviando === c.id}
+                    ?desabilitado=${this.enviados.has(c.id)} @click=${() => this.enviar(c)}>${this.enviados.has(c.id) ? 'Enviado' : 'Enviar'}</urbi-botao>`
                 : ''}
-            </mi-linha>`}></mi-lista>`
-          : html`<mi-prosa papel="dica">Nenhum comprador com perfil de busca que combine (tipo, região, preço, quartos, vagas ou área).</mi-prosa>`}
-      </mi-card>
+            </urbi-linha>`}></urbi-lista>`
+          : html`<urbi-prosa papel="dica">Nenhum comprador com perfil de busca que combine (tipo, região, preço, quartos, vagas ou área).</urbi-prosa>`}
+      </urbi-card>
       ${this.cartaoMandato()}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }

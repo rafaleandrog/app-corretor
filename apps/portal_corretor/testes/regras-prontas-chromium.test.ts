@@ -25,8 +25,8 @@ if (location.hash === '#primitivos') {
   // o atributo \`checked\` só vale como valor inicial (como num elemento Lit comum).
   class Toggle extends HTMLElement { static observedAttributes = ['checked']; checked = false; attributeChangedCallback(n, a, v) { this.checked = v !== null; } }
   class Numero extends HTMLElement { valor = null; }
-  customElements.define('mi-toggle', Toggle);
-  customElements.define('mi-input-numero', Numero);
+  customElements.define('urbi-toggle', Toggle);
+  customElements.define('urbi-input-numero', Numero);
 }
 const regra = (chave, unidade) => ({ chave, titulo: chave, descricao: 'd', ativa: true, dias: unidade ? 3 : null, dias_min: 1, dias_max: 30, unidade, ultimo_disparo_em: null, disparos_30d: 0 });
 window.urbiVerso = {
@@ -72,16 +72,16 @@ test('Regras prontas no Chromium: durante uma gravação todos os controles fica
     const estado = () =>
       pagina.evaluate(() => {
         const raiz = document.querySelector('pc-regras-prontas')!.shadowRoot ?? document.querySelector('pc-regras-prontas')!;
-        const toggles = [...raiz.querySelectorAll('mi-toggle')].map((x) => x.hasAttribute('disabled'));
-        const numeros = [...raiz.querySelectorAll('mi-input-numero')].map((x) => x.hasAttribute('desabilitado'));
+        const toggles = [...raiz.querySelectorAll('urbi-toggle')].map((x) => x.hasAttribute('disabled'));
+        const numeros = [...raiz.querySelectorAll('urbi-input-numero')].map((x) => x.hasAttribute('desabilitado'));
         return { toggles, numeros, puts: (window as any).puts.length };
       });
     assert.deepEqual(await estado(), { toggles: [false, false], numeros: [false, false], puts: 0 });
     // Muda a regra a; antes da resposta, os controles da regra b já estão desabilitados.
     await pagina.evaluate(() => {
       const el = document.querySelector('pc-regras-prontas')!;
-      const t = (el.shadowRoot ?? el).querySelectorAll('mi-toggle')[0];
-      t.dispatchEvent(new CustomEvent('mi-toggle:change', { detail: false, bubbles: true }));
+      const t = (el.shadowRoot ?? el).querySelectorAll('urbi-toggle')[0];
+      t.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: false, bubbles: true }));
     });
     await pagina.waitForTimeout(50);
     assert.deepEqual(await estado(), { toggles: [true, true], numeros: [true, true], puts: 1 });
@@ -120,8 +120,8 @@ test('Regras prontas no Chromium: PUT que falha devolve ao interruptor e ao núm
       pagina.evaluate(() => {
         const raiz = document.querySelector('pc-regras-prontas')!.shadowRoot ?? document.querySelector('pc-regras-prontas')!;
         return {
-          toggle: (raiz.querySelectorAll('mi-toggle')[0] as any).checked,
-          numero: (raiz.querySelectorAll('mi-input-numero')[0] as any).valor,
+          toggle: (raiz.querySelectorAll('urbi-toggle')[0] as any).checked,
+          numero: (raiz.querySelectorAll('urbi-input-numero')[0] as any).valor,
           puts: (window as any).puts.length,
         };
       });
@@ -130,15 +130,15 @@ test('Regras prontas no Chromium: PUT que falha devolve ao interruptor e ao núm
       (window as any).falhar = true;
       const raiz = document.querySelector('pc-regras-prontas')!.shadowRoot ?? document.querySelector('pc-regras-prontas')!;
       // O corretor desliga o interruptor: o primitivo muda o próprio estado e emite o evento.
-      const t: any = raiz.querySelectorAll('mi-toggle')[0];
+      const t: any = raiz.querySelectorAll('urbi-toggle')[0];
       t.checked = false;
-      t.dispatchEvent(new CustomEvent('mi-toggle:change', { detail: false, bubbles: true }));
+      t.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: false, bubbles: true }));
     });
     await pagina.waitForTimeout(100);
     assert.deepEqual(await exibido(), { toggle: true, numero: 3, puts: 1 });
     await pagina.evaluate(() => {
       const raiz = document.querySelector('pc-regras-prontas')!.shadowRoot ?? document.querySelector('pc-regras-prontas')!;
-      const n: any = raiz.querySelectorAll('mi-input-numero')[0];
+      const n: any = raiz.querySelectorAll('urbi-input-numero')[0];
       n.valor = 7;
       n.dispatchEvent(new CustomEvent('urbi:input-numero-change', { detail: { valor: 7 }, bubbles: true }));
     });
@@ -147,7 +147,7 @@ test('Regras prontas no Chromium: PUT que falha devolve ao interruptor e ao núm
     // Campo esvaziado: nada é gravado e o campo volta ao número gravado.
     await pagina.evaluate(() => {
       const raiz = document.querySelector('pc-regras-prontas')!.shadowRoot ?? document.querySelector('pc-regras-prontas')!;
-      const n: any = raiz.querySelectorAll('mi-input-numero')[0];
+      const n: any = raiz.querySelectorAll('urbi-input-numero')[0];
       n.valor = null;
       n.dispatchEvent(new CustomEvent('urbi:input-numero-change', { detail: { valor: null }, bubbles: true }));
     });
@@ -183,15 +183,15 @@ test('Regras prontas no Chromium (#319): com a Visita marcada desligada, o campo
     const numeros = () =>
       pagina.evaluate(() => {
         const raiz = document.querySelector('pc-regras-prontas')!.shadowRoot ?? document.querySelector('pc-regras-prontas')!;
-        return [...raiz.querySelectorAll('mi-input-numero')].map((x) => [x.getAttribute('label'), x.hasAttribute('desabilitado')]);
+        return [...raiz.querySelectorAll('urbi-input-numero')].map((x) => [x.getAttribute('label'), x.hasAttribute('desabilitado')]);
       });
     // Só a visita tem o campo travado: a "Sem resposta" desligada guarda os dias e continua editável.
     assert.deepEqual(await numeros(), [['Horas antes', true], ['Dias', false]]);
     // Liga a visita: com a resposta gravada, o campo de horas volta a editar.
     await pagina.evaluate(() => {
       const el = document.querySelector('pc-regras-prontas')!;
-      const tg = (el.shadowRoot ?? el).querySelectorAll('mi-toggle')[0];
-      tg.dispatchEvent(new CustomEvent('mi-toggle:change', { detail: true, bubbles: true }));
+      const tg = (el.shadowRoot ?? el).querySelectorAll('urbi-toggle')[0];
+      tg.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: true, bubbles: true }));
     });
     await pagina.waitForTimeout(50);
     await pagina.evaluate(() => (window as any).liberar());

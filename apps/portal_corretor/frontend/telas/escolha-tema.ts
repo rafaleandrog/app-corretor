@@ -10,7 +10,7 @@ export interface OpcaoTema {
 // Escolha do tema da página (P09b, cartão "Aparência", #290): grade 2 × 2 de miniaturas, a escolhida
 // marcada. Exceção de UI nomeada (spec 11.9): o SDK 108 não tem primitivo de rádio, e nenhum primitivo
 // `urbi-*` desenha a miniatura (a capa e o cartão de cada tema, 140 × 96 px, com o nome embaixo e a
-// escolhida marcada por borda e selo sobre o próprio desenho). O `mi-card` é clicável (`clicavel`,
+// escolhida marcada por borda e selo sobre o próprio desenho). O `urbi-card` é clicável (`clicavel`,
 // `urbi:card-click`), mas tem cabeça com título e ícone e corpo por slot, não essa peça. Grupo de rádio acessível
 // (`role="radiogroup"`, cada opção `role="radio"` com `aria-checked`, foco itinerante e setas), com as
 // cores e os raios dos tokens do tema; só a cor da marca do corretor (`cor`, hexadecimal conferido) pinta a

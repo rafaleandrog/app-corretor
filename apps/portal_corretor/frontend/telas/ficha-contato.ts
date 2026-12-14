@@ -420,20 +420,20 @@ export class FichaContato {
   /** O editor de valores dentro do cartão do negócio (P04-Cliente-negocio-edicao). */
   private editorDeValores() {
     const r = this.s.rascunho!;
-    return html`<mi-stack>
-      <mi-prosa papel="secao">Editar valores</mi-prosa>
-      ${this.s.erroValores ? html`<mi-banner variante="erro">${this.s.erroValores}</mi-banner>` : nothing}
-      <mi-grid min="140px">
-        <mi-input label="Valor do negócio (R$)" valor=${r.valor} placeholder="1.450.000,00" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('valor', e.detail?.valor)}></mi-input>
-        <mi-input label="Comissão prevista (%)" valor=${r.pct} placeholder="5" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('pct', e.detail?.valor)}></mi-input>
-        <mi-input label="Comissão prevista (R$)" valor=${r.rs} placeholder="72.500,00" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('rs', e.detail?.valor)}></mi-input>
-      </mi-grid>
-      <mi-prosa papel="secundario">A comissão prevista é uma estimativa sua. O app não decide valor nem desconto.</mi-prosa>
-      <mi-linha>
-        <mi-botao ?carregando=${this.s.salvandoValores} @click=${() => void this.salvarValores()}>Salvar</mi-botao>
-        <mi-botao variante="secundario" ?desabilitado=${this.s.salvandoValores} @click=${() => this.cancelarValores()}>Cancelar</mi-botao>
-      </mi-linha>
-    </mi-stack>`;
+    return html`<urbi-stack>
+      <urbi-prosa papel="secao">Editar valores</urbi-prosa>
+      ${this.s.erroValores ? html`<urbi-banner variante="erro">${this.s.erroValores}</urbi-banner>` : nothing}
+      <urbi-grid min="140px">
+        <urbi-input label="Valor do negócio (R$)" valor=${r.valor} placeholder="1.450.000,00" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('valor', e.detail?.valor)}></urbi-input>
+        <urbi-input label="Comissão prevista (%)" valor=${r.pct} placeholder="5" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('pct', e.detail?.valor)}></urbi-input>
+        <urbi-input label="Comissão prevista (R$)" valor=${r.rs} placeholder="72.500,00" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('rs', e.detail?.valor)}></urbi-input>
+      </urbi-grid>
+      <urbi-prosa papel="secundario">A comissão prevista é uma estimativa sua. O app não decide valor nem desconto.</urbi-prosa>
+      <urbi-linha>
+        <urbi-botao ?carregando=${this.s.salvandoValores} @click=${() => void this.salvarValores()}>Salvar</urbi-botao>
+        <urbi-botao variante="secundario" ?desabilitado=${this.s.salvandoValores} @click=${() => this.cancelarValores()}>Cancelar</urbi-botao>
+      </urbi-linha>
+    </urbi-stack>`;
   }
 
   private moverEtapa(negocio: Linha) {
@@ -711,7 +711,7 @@ export class FichaContato {
   }
 
   private acao(rotulo: string, icone: string, fn: () => void) {
-    return html`<span slot="acoes"><mi-botao variante="fantasma" icone=${icone} ariaLabel=${rotulo} title=${rotulo} @click=${fn}></mi-botao></span>`;
+    return html`<span slot="acoes"><urbi-botao variante="fantasma" icone=${icone} ariaLabel=${rotulo} title=${rotulo} @click=${fn}></urbi-botao></span>`;
   }
 
   /** Abre o Assistente sobre este contato (spec 11.1: "perguntar ao Assistente sobre este cliente"). */
@@ -734,13 +734,13 @@ export class FichaContato {
           ]
         : []),
     ];
-    return html`<mi-dropdown flutuante>
-      <mi-botao slot="trigger" variante="secundario" icone="fa-solid fa-ellipsis">Mais</mi-botao>
+    return html`<urbi-dropdown flutuante>
+      <urbi-botao slot="trigger" variante="secundario" icone="fa-solid fa-ellipsis">Mais</urbi-botao>
       <div slot="menu">
-        ${itens.map((i) => html`<mi-dropdown-item icone=${i.icone} @urbi:dropdown-select=${i.fn}>${i.rotulo}</mi-dropdown-item>`)}
-        <mi-dropdown-item icone="fa-solid fa-trash" perigo @urbi:dropdown-select=${() => void this.remover()}>Remover contato</mi-dropdown-item>
+        ${itens.map((i) => html`<urbi-dropdown-item icone=${i.icone} @urbi:dropdown-select=${i.fn}>${i.rotulo}</urbi-dropdown-item>`)}
+        <urbi-dropdown-item icone="fa-solid fa-trash" perigo @urbi:dropdown-select=${() => void this.remover()}>Remover contato</urbi-dropdown-item>
       </div>
-    </mi-dropdown>`;
+    </urbi-dropdown>`;
   }
 
   /** Etapa do negócio em andamento (o primeiro aberto), para o chip do cabeçalho. */
@@ -757,119 +757,119 @@ export class FichaContato {
     const c = this.s.ficha!.contato;
     const temTelefone = !!linkWhatsapp(c.telefone, '-');
     const papeis = c.papeis.split(',').filter(Boolean).map((p: string) => ROTULO_PAPEL[p] ?? p).join(', ');
-    return html`<mi-card>
-      <mi-stack>
-        <mi-linha quebrar>
-          <mi-avatar nome=${c.nome} tamanho="48"></mi-avatar>
-          <mi-stack>
-            <mi-prosa papel="titulo">${c.nome}</mi-prosa>
-            <mi-prosa papel="secundario">${[formatarTelefone(c.telefone), c.email, papeis].filter(Boolean).join(' · ') || 'Sem telefone nem e-mail.'}</mi-prosa>
-          </mi-stack>
-        </mi-linha>
-        <mi-linha quebrar>
+    return html`<urbi-card>
+      <urbi-stack>
+        <urbi-linha quebrar>
+          <urbi-avatar nome=${c.nome} tamanho="48"></urbi-avatar>
+          <urbi-stack>
+            <urbi-prosa papel="titulo">${c.nome}</urbi-prosa>
+            <urbi-prosa papel="secundario">${[formatarTelefone(c.telefone), c.email, papeis].filter(Boolean).join(' · ') || 'Sem telefone nem e-mail.'}</urbi-prosa>
+          </urbi-stack>
+        </urbi-linha>
+        <urbi-linha quebrar>
           ${chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura), c.temperatura_motivo)}
           ${this.s.ficha!.estado ? chip('estado', this.s.ficha!.estado, this.etapaAtual() ? `Etapa: ${this.etapaAtual()!.nome}` : null) : chip('etapa', this.etapaAtual())}
           ${chip('origem', c.origem_canal)}
-        </mi-linha>
-        <mi-prosa papel="secundario">${this.linhaDoTopo()}</mi-prosa>
-        <mi-linha quebrar>
-          <mi-botao icone="fa-regular fa-comments" @click=${() => this.abrirConversa()}>Conversa</mi-botao>
-          <mi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${this.s.resumindo} ?desabilitado=${!this.s.ia.resumo}
-            title=${this.s.iaSondada && !this.s.ia.resumo ? DICA_IA_INDISPONIVEL : nothing} @click=${() => this.resumir()}>Resumir</mi-botao>
-          ${temTelefone ? html`<mi-botao variante="fantasma" icone="fa-brands fa-whatsapp" ariaLabel="WhatsApp" title="Abrir o WhatsApp" @click=${() => this.abrirWhatsapp()}></mi-botao>` : ''}
-          ${temTelefone ? html`<mi-botao variante="fantasma" icone="fa-solid fa-phone" ariaLabel="Ligar" title="Ligar" href=${`tel:${String(c.telefone).replace(/[^\d+]/g, '')}`}></mi-botao>` : ''}
-          ${c.email ? html`<mi-botao variante="fantasma" icone="fa-solid fa-envelope" ariaLabel="E-mail" title="E-mail" href=${`mailto:${c.email}`}></mi-botao>` : ''}
+        </urbi-linha>
+        <urbi-prosa papel="secundario">${this.linhaDoTopo()}</urbi-prosa>
+        <urbi-linha quebrar>
+          <urbi-botao icone="fa-regular fa-comments" @click=${() => this.abrirConversa()}>Conversa</urbi-botao>
+          <urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${this.s.resumindo} ?desabilitado=${!this.s.ia.resumo}
+            title=${this.s.iaSondada && !this.s.ia.resumo ? DICA_IA_INDISPONIVEL : nothing} @click=${() => this.resumir()}>Resumir</urbi-botao>
+          ${temTelefone ? html`<urbi-botao variante="fantasma" icone="fa-brands fa-whatsapp" ariaLabel="WhatsApp" title="Abrir o WhatsApp" @click=${() => this.abrirWhatsapp()}></urbi-botao>` : ''}
+          ${temTelefone ? html`<urbi-botao variante="fantasma" icone="fa-solid fa-phone" ariaLabel="Ligar" title="Ligar" href=${`tel:${String(c.telefone).replace(/[^\d+]/g, '')}`}></urbi-botao>` : ''}
+          ${c.email ? html`<urbi-botao variante="fantasma" icone="fa-solid fa-envelope" ariaLabel="E-mail" title="E-mail" href=${`mailto:${c.email}`}></urbi-botao>` : ''}
           ${this.menuMais()}
-        </mi-linha>
-        ${this.s.iaSondada && !this.s.ia.resumo ? html`<mi-prosa papel="dica">${DICA_IA_INDISPONIVEL}: Resumir volta quando a IA for liberada; a Mensagem sugerida usa o texto do playbook.</mi-prosa>` : ''}
+        </urbi-linha>
+        ${this.s.iaSondada && !this.s.ia.resumo ? html`<urbi-prosa papel="dica">${DICA_IA_INDISPONIVEL}: Resumir volta quando a IA for liberada; a Mensagem sugerida usa o texto do playbook.</urbi-prosa>` : ''}
         ${this.s.resumo
-          ? html`<mi-prosa papel="dica">${this.s.resumo}</mi-prosa>
-              <mi-prosa papel="dica">Resumo feito pela IA agora, a partir do histórico; não fica gravado.</mi-prosa>`
+          ? html`<urbi-prosa papel="dica">${this.s.resumo}</urbi-prosa>
+              <urbi-prosa papel="dica">Resumo feito pela IA agora, a partir do histórico; não fica gravado.</urbi-prosa>`
           : ''}
-      </mi-stack>
-    </mi-card>`;
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   /** Cadastro (aba Resumo): de onde veio, quando entrou, as observações e o consentimento. */
   private cartaoCadastro() {
     const { contato: c, consentimento, consentimento_declarado: declarado } = this.s.ficha!;
-    return html`<mi-card titulo="Cadastro" icone="fa-solid fa-id-card">
+    return html`<urbi-card titulo="Cadastro" icone="fa-solid fa-id-card">
       ${this.acao('Editar contato', 'fa-solid fa-pen', () => this.editar())}
-      <mi-prosa papel="secundario">
+      <urbi-prosa papel="secundario">
         Chegou por ${rotuloChip('origem', c.origem_canal ?? '').rotulo || 'origem não informada'}${c.origem_campanha ? ` (campanha ${c.origem_campanha})` : ''} · cadastrado em ${data(c.criado_em)}${c.temperatura_autor === 'corretor' ? ' · temperatura marcada por você' : ''}
-      </mi-prosa>
-      ${c.observacoes ? html`<mi-prosa papel="dica" pre>${c.observacoes}</mi-prosa>` : ''}
-      <mi-linha quebrar>
+      </urbi-prosa>
+      ${c.observacoes ? html`<urbi-prosa papel="dica" pre>${c.observacoes}</urbi-prosa>` : ''}
+      <urbi-linha quebrar>
         ${consentimento
-          ? html`<mi-prosa>Consentimento registrado em ${dataHora(consentimento.aceito_em)} (${consentimento.canal}).</mi-prosa>
-              <mi-botao variante="texto" @click=${() => this.consentimento(false)}>Revogar</mi-botao>`
-          : html`<mi-prosa papel="dica">${declarado
+          ? html`<urbi-prosa>Consentimento registrado em ${dataHora(consentimento.aceito_em)} (${consentimento.canal}).</urbi-prosa>
+              <urbi-botao variante="texto" @click=${() => this.consentimento(false)}>Revogar</urbi-botao>`
+          : html`<urbi-prosa papel="dica">${declarado
                 ? `Declarou consentimento no formulário da página em ${dataHora(declarado.aceito_em)}. Confirme com o cliente antes de registrar: até lá, a ficha não conta o consentimento.`
-                : 'Sem consentimento registrado. Confirme com o cliente antes de mandar mensagens.'}</mi-prosa>
-              <mi-botao variante="texto" @click=${() => this.consentimento(true)}>${declarado ? 'Confirmar' : 'Registrar'}</mi-botao>`}
-      </mi-linha>
-    </mi-card>`;
+                : 'Sem consentimento registrado. Confirme com o cliente antes de mandar mensagens.'}</urbi-prosa>
+              <urbi-botao variante="texto" @click=${() => this.consentimento(true)}>${declarado ? 'Confirmar' : 'Registrar'}</urbi-botao>`}
+      </urbi-linha>
+    </urbi-card>`;
   }
 
   /** O que fazer agora: a abordagem do playbook, o passo combinado e a mensagem sugerida. */
   private cartaoProximoPasso(rotuloMensagem = 'Mensagem sugerida') {
     const { contato: c, abordagem: a } = this.s.ficha!;
     const temTelefone = !!linkWhatsapp(c.telefone, '-');
-    return html`<mi-card titulo="Próximo passo" icone="fa-solid fa-forward">
+    return html`<urbi-card titulo="Próximo passo" icone="fa-solid fa-forward">
       ${this.acao('Combinar próximo passo', 'fa-solid fa-pen', () => this.proximoPasso())}
       ${a
-        ? html`<mi-linha quebrar alinhar="base">
-              ${a.vencida ? html`<mi-badge cor="alerta">Atrasada</mi-badge>` : ''}
-              <mi-prosa>${a.abordagem}</mi-prosa>
-            </mi-linha>
-            <mi-prosa papel="secundario">Por ${CANAL[a.canal_sugerido] ?? a.canal_sugerido}${a.vence_em ? ` até ${dataHora(a.vence_em)}` : ''} · ${a.etapa_nome}</mi-prosa>`
+        ? html`<urbi-linha quebrar alinhar="base">
+              ${a.vencida ? html`<urbi-badge cor="alerta">Atrasada</urbi-badge>` : ''}
+              <urbi-prosa>${a.abordagem}</urbi-prosa>
+            </urbi-linha>
+            <urbi-prosa papel="secundario">Por ${CANAL[a.canal_sugerido] ?? a.canal_sugerido}${a.vence_em ? ` até ${dataHora(a.vence_em)}` : ''} · ${a.etapa_nome}</urbi-prosa>`
         : c.proximo_passo
           ? ''
-          : html`<mi-prosa papel="dica">Nada combinado e nenhum negócio em andamento. Use o lápis para combinar o próximo passo.</mi-prosa>`}
-      ${c.proximo_passo ? html`<mi-prosa papel="secundario">Combinado: ${c.proximo_passo}${c.proximo_passo_em ? ` · ${dataHora(c.proximo_passo_em)}` : ''}</mi-prosa>` : ''}
-      ${c.proximo_passo_cliente ? html`<mi-prosa papel="dica">No portal do cliente: ${c.proximo_passo_cliente}</mi-prosa>` : ''}
+          : html`<urbi-prosa papel="dica">Nada combinado e nenhum negócio em andamento. Use o lápis para combinar o próximo passo.</urbi-prosa>`}
+      ${c.proximo_passo ? html`<urbi-prosa papel="secundario">Combinado: ${c.proximo_passo}${c.proximo_passo_em ? ` · ${dataHora(c.proximo_passo_em)}` : ''}</urbi-prosa>` : ''}
+      ${c.proximo_passo_cliente ? html`<urbi-prosa papel="dica">No portal do cliente: ${c.proximo_passo_cliente}</urbi-prosa>` : ''}
       ${this.s.sugestao
-        ? html`<mi-chips-atalho ativo=${this.s.sugestao.objetivo}
+        ? html`<urbi-chips-atalho ativo=${this.s.sugestao.objetivo}
               .opcoes=${[...(a ? [{ id: 'playbook', rotulo: 'Pelo playbook' }] : []), ...Object.entries(OBJETIVOS_MENSAGEM).map(([id, rotulo]) => ({ id, rotulo }))]}
-              @urbi:chip-atalho:click=${(e: CustomEvent) => void this.sugerir(e.detail.id)}></mi-chips-atalho>
-            <mi-prosa pre>${this.s.sugestao.mensagem}</mi-prosa>
-            <mi-prosa papel="dica">${this.s.sugestao.ia
+              @urbi:chip-atalho:click=${(e: CustomEvent) => void this.sugerir(e.detail.id)}></urbi-chips-atalho>
+            <urbi-prosa pre>${this.s.sugestao.mensagem}</urbi-prosa>
+            <urbi-prosa papel="dica">${this.s.sugestao.ia
               ? `Escrita pela IA a partir ${this.s.sugestao.objetivo === 'playbook' ? 'do playbook' : 'do objetivo'} e do histórico: revise antes de enviar.`
-              : this.s.sugestao.objetivo === 'playbook' ? 'Texto do playbook (a IA da mensagem sugerida não está liberada).' : 'Modelo pronto (a IA da mensagem sugerida não está liberada): ajuste ao seu jeito.'}</mi-prosa>
-            <mi-linha quebrar>
-              <mi-botao icone=${temTelefone ? 'fa-brands fa-whatsapp' : 'fa-solid fa-copy'} @click=${() => this.fazerAgora()}>${temTelefone ? 'Fazer agora' : 'Copiar texto'}</mi-botao>
-              ${temTelefone ? html`<mi-botao variante="texto" @click=${() => this.copiar(this.s.sugestao!.mensagem)}>Copiar</mi-botao>` : ''}
-              <mi-botao variante="texto" @click=${() => (this.s.sugestao = null)}>Fechar</mi-botao>
-            </mi-linha>`
-        : html`<mi-linha quebrar>
-            <mi-botao icone="fa-solid fa-message" ?carregando=${this.s.sugerindo} @click=${() => this.sugerir()}>${rotuloMensagem}</mi-botao>
-            ${a ? html`<mi-botao variante="secundario" icone="fa-solid fa-list-check" ?carregando=${this.s.criandoTarefa} @click=${() => this.virarTarefa()}>Virar tarefa</mi-botao>` : ''}
-          </mi-linha>`}
-    </mi-card>`;
+              : this.s.sugestao.objetivo === 'playbook' ? 'Texto do playbook (a IA da mensagem sugerida não está liberada).' : 'Modelo pronto (a IA da mensagem sugerida não está liberada): ajuste ao seu jeito.'}</urbi-prosa>
+            <urbi-linha quebrar>
+              <urbi-botao icone=${temTelefone ? 'fa-brands fa-whatsapp' : 'fa-solid fa-copy'} @click=${() => this.fazerAgora()}>${temTelefone ? 'Fazer agora' : 'Copiar texto'}</urbi-botao>
+              ${temTelefone ? html`<urbi-botao variante="texto" @click=${() => this.copiar(this.s.sugestao!.mensagem)}>Copiar</urbi-botao>` : ''}
+              <urbi-botao variante="texto" @click=${() => (this.s.sugestao = null)}>Fechar</urbi-botao>
+            </urbi-linha>`
+        : html`<urbi-linha quebrar>
+            <urbi-botao icone="fa-solid fa-message" ?carregando=${this.s.sugerindo} @click=${() => this.sugerir()}>${rotuloMensagem}</urbi-botao>
+            ${a ? html`<urbi-botao variante="secundario" icone="fa-solid fa-list-check" ?carregando=${this.s.criandoTarefa} @click=${() => this.virarTarefa()}>Virar tarefa</urbi-botao>` : ''}
+          </urbi-linha>`}
+    </urbi-card>`;
   }
 
   private cartaoNegocios() {
     const negocios = this.s.ficha!.negocios;
-    return html`<mi-card titulo="Negócios" icone="fa-solid fa-handshake">
+    return html`<urbi-card titulo="Negócios" icone="fa-solid fa-handshake">
       ${this.acao('Novo negócio', 'fa-solid fa-plus', () => void this.novoNegocio())}
       ${negocios.length
-        ? html`<mi-lista separador .itens=${negocios} .render_item=${(n: Linha) => html`<mi-stack>
-              <mi-prosa>${n.titulo}</mi-prosa>
-              <mi-linha justificar="entre" quebrar>
-                <mi-linha quebrar>
+        ? html`<urbi-lista separador .itens=${negocios} .render_item=${(n: Linha) => html`<urbi-stack>
+              <urbi-prosa>${n.titulo}</urbi-prosa>
+              <urbi-linha justificar="entre" quebrar>
+                <urbi-linha quebrar>
                   ${chip('etapa', n.etapa_nome ? { nome: n.etapa_nome, tipo: n.etapa_tipo } : null)}
-                  <mi-prosa papel="secundario" inline>${reais(n.valor_estimado_c)}${n.imovel_codigo ? ` · ${n.imovel_codigo}` : ''}</mi-prosa>
-                </mi-linha>
-                <mi-linha>
-                  ${this.s.editando === Number(n.id) ? nothing : html`<mi-botao variante="texto" @click=${() => this.editarValores(n)}>Editar valores</mi-botao>`}
-                  <mi-botao variante="texto" @click=${() => this.moverEtapa(n)}>Mudar etapa</mi-botao>
-                </mi-linha>
-              </mi-linha>
-              <mi-prosa papel="secundario">${this.textoComissao(n)}</mi-prosa>
+                  <urbi-prosa papel="secundario" inline>${reais(n.valor_estimado_c)}${n.imovel_codigo ? ` · ${n.imovel_codigo}` : ''}</urbi-prosa>
+                </urbi-linha>
+                <urbi-linha>
+                  ${this.s.editando === Number(n.id) ? nothing : html`<urbi-botao variante="texto" @click=${() => this.editarValores(n)}>Editar valores</urbi-botao>`}
+                  <urbi-botao variante="texto" @click=${() => this.moverEtapa(n)}>Mudar etapa</urbi-botao>
+                </urbi-linha>
+              </urbi-linha>
+              <urbi-prosa papel="secundario">${this.textoComissao(n)}</urbi-prosa>
               ${this.s.editando === Number(n.id) && this.s.rascunho ? this.editorDeValores() : nothing}
-            </mi-stack>`}></mi-lista>`
-        : html`<mi-prosa papel="dica">Nenhum negócio. Abra um (+) quando o cliente quiser comprar ou vender.</mi-prosa>`}
-    </mi-card>`;
+            </urbi-stack>`}></urbi-lista>`
+        : html`<urbi-prosa papel="dica">Nenhum negócio. Abra um (+) quando o cliente quiser comprar ou vender.</urbi-prosa>`}
+    </urbi-card>`;
   }
 
   /** "Comissão prevista R$ 72.500 · 5%" ou a frase, nunca R$ 0 (#282). */
@@ -896,64 +896,64 @@ export class FichaContato {
       ['Comissão prevista', n.comissao_prevista_c ? `${reaisCompactos(Number(n.comissao_prevista_c))}${bp !== null ? ` · ${bpEmTexto(bp)}%` : ''}` : 'Sem comissão prevista'],
       ['Imóvel', n.imovel_codigo ? `${n.imovel_titulo ? `${n.imovel_titulo} · ` : ''}${n.imovel_codigo}` : '—'],
     ];
-    return html`<mi-card titulo="Negócio" icone="fa-solid fa-handshake">
-      <mi-lista separador .itens=${linhas} .render_item=${([r, v]: [string, string]) => html`<mi-linha justificar="entre">
-          <mi-prosa papel="secundario" inline>${r}</mi-prosa><mi-prosa inline>${v}</mi-prosa>
-        </mi-linha>`}></mi-lista>
-      <mi-banner variante="info">A comissão fica só com você: não aparece para o cliente, na Página nem no portal.</mi-banner>
-    </mi-card>`;
+    return html`<urbi-card titulo="Negócio" icone="fa-solid fa-handshake">
+      <urbi-lista separador .itens=${linhas} .render_item=${([r, v]: [string, string]) => html`<urbi-linha justificar="entre">
+          <urbi-prosa papel="secundario" inline>${r}</urbi-prosa><urbi-prosa inline>${v}</urbi-prosa>
+        </urbi-linha>`}></urbi-lista>
+      <urbi-banner variante="info">A comissão fica só com você: não aparece para o cliente, na Página nem no portal.</urbi-banner>
+    </urbi-card>`;
   }
 
   private cartaoAgenda() {
     const atividades = this.s.ficha!.atividades;
     const pendentes = atividades.filter((x) => x.status === 'pendente').sort((x, y) => String(x.quando).localeCompare(String(y.quando)));
     const passadas = atividades.filter((x) => x.status !== 'pendente');
-    const linha = (x: Linha) => html`<mi-linha justificar="entre" quebrar>
-      <mi-stack>
-        <mi-prosa>${ROTULO_TIPO_ATIVIDADE[x.tipo]}: ${x.titulo}</mi-prosa>
-        <mi-prosa papel="dica">${dataHora(x.quando)}${x.local ? ` · ${x.local}` : ''}${this.visitaDe(x)}</mi-prosa>
-      </mi-stack>
-      <mi-linha>
+    const linha = (x: Linha) => html`<urbi-linha justificar="entre" quebrar>
+      <urbi-stack>
+        <urbi-prosa>${ROTULO_TIPO_ATIVIDADE[x.tipo]}: ${x.titulo}</urbi-prosa>
+        <urbi-prosa papel="dica">${dataHora(x.quando)}${x.local ? ` · ${x.local}` : ''}${this.visitaDe(x)}</urbi-prosa>
+      </urbi-stack>
+      <urbi-linha>
         ${this.s.ficha!.visitas.some((v: Linha) => v.atividade_id === x.id)
-          ? html`<mi-botao variante="texto" @click=${() => this.retornoVisita(x)}>Retorno</mi-botao>`
+          ? html`<urbi-botao variante="texto" @click=${() => this.retornoVisita(x)}>Retorno</urbi-botao>`
           : ''}
         ${x.status === 'pendente'
-          ? html`<mi-botao variante="texto" @click=${() => this.concluir(x)}>Feito</mi-botao>`
-          : html`<mi-badge>${STATUS_ATIVIDADE[x.status]}</mi-badge>`}
-      </mi-linha>
-    </mi-linha>`;
-    return html`<mi-card titulo="Agenda" icone="fa-solid fa-calendar-day">
+          ? html`<urbi-botao variante="texto" @click=${() => this.concluir(x)}>Feito</urbi-botao>`
+          : html`<urbi-badge>${STATUS_ATIVIDADE[x.status]}</urbi-badge>`}
+      </urbi-linha>
+    </urbi-linha>`;
+    return html`<urbi-card titulo="Agenda" icone="fa-solid fa-calendar-day">
       ${this.acao('Agendar', 'fa-solid fa-plus', () => void this.novaAtividade())}
       ${pendentes.length
-        ? html`<mi-lista separador .itens=${pendentes} .render_item=${linha}></mi-lista>`
-        : html`<mi-prosa papel="dica">Nada marcado. Agende (+) uma ligação, visita ou reunião.</mi-prosa>`}
-      ${passadas.length ? html`<div slot="detalhe"><mi-lista separador .itens=${passadas} .render_item=${linha}></mi-lista></div>` : ''}
-    </mi-card>`;
+        ? html`<urbi-lista separador .itens=${pendentes} .render_item=${linha}></urbi-lista>`
+        : html`<urbi-prosa papel="dica">Nada marcado. Agende (+) uma ligação, visita ou reunião.</urbi-prosa>`}
+      ${passadas.length ? html`<div slot="detalhe"><urbi-lista separador .itens=${passadas} .render_item=${linha}></urbi-lista></div>` : ''}
+    </urbi-card>`;
   }
 
   /** Aba Linha do tempo (referência Follow Up Boss): tudo o que aconteceu, com Registrar contato no topo. */
   private cartaoHistorico() {
     const linha_do_tempo = this.s.ficha!.linha_do_tempo;
-    return html`<mi-card titulo="Linha do tempo" icone="fa-solid fa-clock-rotate-left">
-      <mi-linha quebrar>
-        <mi-botao variante="secundario" icone="fa-solid fa-comment" @click=${() => this.nota()}>Registrar contato</mi-botao>
-        <mi-botao variante="secundario" icone="fa-solid fa-paper-plane" @click=${() => void this.registrarEnvio()}>Registrar envio</mi-botao>
-      </mi-linha>
+    return html`<urbi-card titulo="Linha do tempo" icone="fa-solid fa-clock-rotate-left">
+      <urbi-linha quebrar>
+        <urbi-botao variante="secundario" icone="fa-solid fa-comment" @click=${() => this.nota()}>Registrar contato</urbi-botao>
+        <urbi-botao variante="secundario" icone="fa-solid fa-paper-plane" @click=${() => void this.registrarEnvio()}>Registrar envio</urbi-botao>
+      </urbi-linha>
       ${linha_do_tempo.length
-        ? html`<mi-lista separador .itens=${linha_do_tempo} .render_item=${(l: Linha) => html`<mi-prosa>${typeof l.dados?.texto === 'string' ? l.dados.texto : l.resumo}</mi-prosa>
-              <mi-prosa papel="dica">${dataHora(l.ocorrido_em)} · ${l.autor_nome ?? 'sistema'}</mi-prosa>`}></mi-lista>`
-        : html`<mi-prosa papel="dica">Nada registrado ainda. Anote cada conversa em Registrar contato.</mi-prosa>`}
-    </mi-card>`;
+        ? html`<urbi-lista separador .itens=${linha_do_tempo} .render_item=${(l: Linha) => html`<urbi-prosa>${typeof l.dados?.texto === 'string' ? l.dados.texto : l.resumo}</urbi-prosa>
+              <urbi-prosa papel="dica">${dataHora(l.ocorrido_em)} · ${l.autor_nome ?? 'sistema'}</urbi-prosa>`}></urbi-lista>`
+        : html`<urbi-prosa papel="dica">Nada registrado ainda. Anote cada conversa em Registrar contato.</urbi-prosa>`}
+    </urbi-card>`;
   }
 
   private cartaoEnvios() {
-    return html`<mi-card titulo="Enviados ao cliente" icone="fa-solid fa-paper-plane">
+    return html`<urbi-card titulo="Enviados ao cliente" icone="fa-solid fa-paper-plane">
       ${this.acao('Registrar envio', 'fa-solid fa-plus', () => void this.registrarEnvio())}
       ${this.s.envios.length
-        ? html`<mi-lista separador .itens=${this.s.envios} .render_item=${(e: Linha) => html`<mi-prosa>${e.imovel_codigo ? `${e.imovel_codigo}${e.imovel_titulo ? ` · ${e.imovel_titulo}` : ''}` : (e.descricao ?? e.tipo)}</mi-prosa>
-              <mi-prosa papel="dica">${dataHora(e.enviado_em)} · ${e.canal}${e.cliques ? ` · ${e.cliques} clique(s)` : ''}</mi-prosa>`}></mi-lista>`
-        : html`<mi-prosa papel="dica">Nada registrado. Anote os imóveis e arquivos que mandar em Registrar envio: aqui aparecem os cliques.</mi-prosa>`}
-    </mi-card>`;
+        ? html`<urbi-lista separador .itens=${this.s.envios} .render_item=${(e: Linha) => html`<urbi-prosa>${e.imovel_codigo ? `${e.imovel_codigo}${e.imovel_titulo ? ` · ${e.imovel_titulo}` : ''}` : (e.descricao ?? e.tipo)}</urbi-prosa>
+              <urbi-prosa papel="dica">${dataHora(e.enviado_em)} · ${e.canal}${e.cliques ? ` · ${e.cliques} clique(s)` : ''}</urbi-prosa>`}></urbi-lista>`
+        : html`<urbi-prosa papel="dica">Nada registrado. Anote os imóveis e arquivos que mandar em Registrar envio: aqui aparecem os cliques.</urbi-prosa>`}
+    </urbi-card>`;
   }
 
 
@@ -982,27 +982,27 @@ export class FichaContato {
     const aviso = falha ? estadoTela('erro', { mensagem: 'Não foi possível atualizar a ficha.', aoTentar: () => void this.carregar() }) : '';
     const aba = this.s.aba;
     // Aba Conversa: a cadeia de altura vai do hospedeiro da coluna ao compositor, todos com `[expandir]`
-    // (o host `pc-ficha-contato-foco` pelo `preenche`, este stack, o `mi-abas`, que se auto-declara, e
+    // (o host `pc-ficha-contato-foco` pelo `preenche`, este stack, o `urbi-abas`, que se auto-declara, e
     // o `pc-conversa-painel`, slotado direto na aba), para o compositor ficar no rodapé da coluna e só as
     // mensagens rolarem (no computador; no mobile, ≤900px, o `[expandir]` volta à altura natural, o compositor
     // não fica fixo e quem rola é um ancestral: ui.md, "Política mobile do fill"). Nas outras abas, nenhum nível preenche: altura natural e a coluna rola.
     if (aba === 'conversa') {
       const c = this.s.ficha!.contato;
-      return html`<mi-stack expandir>
+      return html`<urbi-stack expandir>
         ${aviso}
         ${this.renderCabecalho()}
-        <mi-abas formato-desktop="abas" .abas=${this.abasComContagem()} ativa=${aba} @urbi:aba-selecionar=${(e: CustomEvent) => this.escolherAba(e.detail?.id)}>
+        <urbi-abas formato-desktop="abas" .abas=${this.abasComContagem()} ativa=${aba} @urbi:aba-selecionar=${(e: CustomEvent) => this.escolherAba(e.detail?.id)}>
           <pc-conversa-painel slot="conversa" .contatoId=${c.id} .nome=${c.nome} @conversa-lida=${() => this.conversaLida()}></pc-conversa-painel>
-        </mi-abas>
-      </mi-stack>`;
+        </urbi-abas>
+      </urbi-stack>`;
     }
-    return html`<mi-stack>
+    return html`<urbi-stack>
       ${aviso}
       ${this.renderCabecalho()}
-      <mi-abas formato-desktop="abas" .abas=${this.abasComContagem()} ativa=${aba} @urbi:aba-selecionar=${(e: CustomEvent) => this.escolherAba(e.detail?.id)}>
-        <mi-stack slot=${aba}>${this.conteudoDaAba(aba)}</mi-stack>
-      </mi-abas>
-    </mi-stack>`;
+      <urbi-abas formato-desktop="abas" .abas=${this.abasComContagem()} ativa=${aba} @urbi:aba-selecionar=${(e: CustomEvent) => this.escolherAba(e.detail?.id)}>
+        <urbi-stack slot=${aba}>${this.conteudoDaAba(aba)}</urbi-stack>
+      </urbi-abas>
+    </urbi-stack>`;
   }
 
   /** O centro preenche a coluna (aba Conversa com a ficha carregada): o host do centro declara `[expandir]`. */
@@ -1054,32 +1054,32 @@ export class FichaContato {
     const temperatura = temperaturaVisivel(c.papeis, c.temperatura);
     const abertos = ficha.negocios.filter((n) => n.etapa_tipo === 'aberta');
     const temTelefone = !!linkWhatsapp(c.telefone, '-');
-    return html`<mi-stack>
-      <mi-prosa papel="titulo">${c.nome}</mi-prosa>
-      <mi-linha quebrar>
+    return html`<urbi-stack>
+      <urbi-prosa papel="titulo">${c.nome}</urbi-prosa>
+      <urbi-linha quebrar>
         ${chip('temperatura', temperatura)}
         ${abertos.map((n) => chip('etapa', n.etapa_nome ? { nome: n.etapa_nome, tipo: n.etapa_tipo } : null))}
-      </mi-linha>
+      </urbi-linha>
       ${temperatura && c.temperatura_motivo
-        ? html`<mi-prosa papel="secundario">Por que ${rotuloChip('temperatura', temperatura).rotulo.toLowerCase()}: ${c.temperatura_motivo}.</mi-prosa>`
+        ? html`<urbi-prosa papel="secundario">Por que ${rotuloChip('temperatura', temperatura).rotulo.toLowerCase()}: ${c.temperatura_motivo}.</urbi-prosa>`
         : ''}
       ${this.cartaoProximoPasso('Mensagem pronta')}
-      <mi-linha quebrar>
-        <mi-botao icone="fa-solid fa-hand-holding-dollar" @click=${() => void this.registrarProposta()}>Registrar proposta</mi-botao>
-        <mi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${this.s.resumindo} ?desabilitado=${!this.s.ia.resumo}
-          title=${this.s.iaSondada && !this.s.ia.resumo ? DICA_IA_INDISPONIVEL : nothing} @click=${() => this.resumir()}>Resumir</mi-botao>
-        <mi-botao variante="secundario" icone="fa-solid fa-list-check" ?carregando=${this.s.criandoTarefa} @click=${() => this.criarTarefa()}>Criar tarefa</mi-botao>
-        <mi-botao variante="secundario" icone="fa-regular fa-comments" @click=${() => this.abrirConversa()}>Abrir conversa</mi-botao>
-        <mi-botao variante="texto" icone="fa-solid fa-address-card" href=${urbiVerso.href(`/clientes?item=${c.id}`)}>Abrir ficha</mi-botao>
-      </mi-linha>
-      ${this.s.resumo ? html`<mi-prosa papel="dica">${this.s.resumo}</mi-prosa>` : ''}
-      <mi-card titulo="Enviados" icone="fa-solid fa-paper-plane">
+      <urbi-linha quebrar>
+        <urbi-botao icone="fa-solid fa-hand-holding-dollar" @click=${() => void this.registrarProposta()}>Registrar proposta</urbi-botao>
+        <urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${this.s.resumindo} ?desabilitado=${!this.s.ia.resumo}
+          title=${this.s.iaSondada && !this.s.ia.resumo ? DICA_IA_INDISPONIVEL : nothing} @click=${() => this.resumir()}>Resumir</urbi-botao>
+        <urbi-botao variante="secundario" icone="fa-solid fa-list-check" ?carregando=${this.s.criandoTarefa} @click=${() => this.criarTarefa()}>Criar tarefa</urbi-botao>
+        <urbi-botao variante="secundario" icone="fa-regular fa-comments" @click=${() => this.abrirConversa()}>Abrir conversa</urbi-botao>
+        <urbi-botao variante="texto" icone="fa-solid fa-address-card" href=${urbiVerso.href(`/clientes?item=${c.id}`)}>Abrir ficha</urbi-botao>
+      </urbi-linha>
+      ${this.s.resumo ? html`<urbi-prosa papel="dica">${this.s.resumo}</urbi-prosa>` : ''}
+      <urbi-card titulo="Enviados" icone="fa-solid fa-paper-plane">
         ${this.s.envios.length
-          ? html`<mi-lista separador .itens=${this.s.envios} .render_item=${(e: Linha) => html`<mi-prosa>${e.imovel_codigo ? `${e.imovel_codigo}${e.imovel_titulo ? ` · ${e.imovel_titulo}` : ''}` : (e.descricao ?? e.tipo)}</mi-prosa>
-                <mi-prosa papel="dica">${dataHora(e.enviado_em)} · ${e.primeiro_clique_em ? `aberto em ${dataHora(e.primeiro_clique_em)} · ${e.cliques} clique(s)` : 'ainda não aberto'}</mi-prosa>`}></mi-lista>`
-          : html`<mi-prosa papel="dica">Nada enviado ainda. Os envios registrados na ficha aparecem aqui, com a abertura e os cliques.</mi-prosa>`}
-      </mi-card>
-    </mi-stack>`;
+          ? html`<urbi-lista separador .itens=${this.s.envios} .render_item=${(e: Linha) => html`<urbi-prosa>${e.imovel_codigo ? `${e.imovel_codigo}${e.imovel_titulo ? ` · ${e.imovel_titulo}` : ''}` : (e.descricao ?? e.tipo)}</urbi-prosa>
+                <urbi-prosa papel="dica">${dataHora(e.enviado_em)} · ${e.primeiro_clique_em ? `aberto em ${dataHora(e.primeiro_clique_em)} · ${e.cliques} clique(s)` : 'ainda não aberto'}</urbi-prosa>`}></urbi-lista>`
+          : html`<urbi-prosa papel="dica">Nada enviado ainda. Os envios registrados na ficha aparecem aqui, com a abertura e os cliques.</urbi-prosa>`}
+      </urbi-card>
+    </urbi-stack>`;
   }
 
   /** Direita: perfil de busca, portal do cliente (por token) e privacidade. */
@@ -1088,25 +1088,25 @@ export class FichaContato {
     if (!ficha) return this.s.falha ? '' : estadoTela('carregando');
     const c = ficha.contato;
     const perfil = chipsDoPerfilBusca(c.perfil_busca);
-    return html`<mi-stack>
+    return html`<urbi-stack>
       ${this.s.aba === 'negocios' ? this.cartaoNegocioContexto() : nothing}
-      <mi-card titulo="Perfil de busca" icone="fa-solid fa-magnifying-glass-location">
+      <urbi-card titulo="Perfil de busca" icone="fa-solid fa-magnifying-glass-location">
         ${perfil.length
-          ? html`<mi-linha quebrar>${perfil.map((p) => html`<mi-badge>${p}</mi-badge>`)}</mi-linha>`
-          : html`<mi-prosa papel="dica">Ainda sem perfil de busca: o que ele procura decide os imóveis que combinam e a seleção.</mi-prosa>`}
-        <mi-linha>
-          <mi-botao variante="secundario" icone="fa-solid fa-pen" @click=${() => this.editarPerfil()}>Editar perfil</mi-botao>
-        </mi-linha>
-      </mi-card>
+          ? html`<urbi-linha quebrar>${perfil.map((p) => html`<urbi-badge>${p}</urbi-badge>`)}</urbi-linha>`
+          : html`<urbi-prosa papel="dica">Ainda sem perfil de busca: o que ele procura decide os imóveis que combinam e a seleção.</urbi-prosa>`}
+        <urbi-linha>
+          <urbi-botao variante="secundario" icone="fa-solid fa-pen" @click=${() => this.editarPerfil()}>Editar perfil</urbi-botao>
+        </urbi-linha>
+      </urbi-card>
       <pc-selecoes-cliente parte="portal" .contatoId=${c.id} .nome=${c.nome} @mudou=${() => this.carregar()}></pc-selecoes-cliente>
-      <mi-card titulo="Privacidade" icone="fa-solid fa-user-shield">
-        <mi-prosa papel="secundario">${ficha.consentimento ? `Consentimento registrado em ${data(ficha.consentimento.aceito_em)} (${ficha.consentimento.canal}).` : 'Sem consentimento registrado (veja Resumo › Cadastro).'} Exportar dados baixa a planilha dos seus contatos; Remover cliente tira este contato da lista, e o histórico fica guardado.</mi-prosa>
-        <mi-linha quebrar>
-          <mi-botao variante="secundario" icone="fa-solid fa-file-export" @click=${() => this.exportar()}>Exportar dados</mi-botao>
-          <mi-botao variante="texto" icone="fa-solid fa-trash" @click=${() => void this.remover()}>Remover cliente</mi-botao>
-        </mi-linha>
-      </mi-card>
-    </mi-stack>`;
+      <urbi-card titulo="Privacidade" icone="fa-solid fa-user-shield">
+        <urbi-prosa papel="secundario">${ficha.consentimento ? `Consentimento registrado em ${data(ficha.consentimento.aceito_em)} (${ficha.consentimento.canal}).` : 'Sem consentimento registrado (veja Resumo › Cadastro).'} Exportar dados baixa a planilha dos seus contatos; Remover cliente tira este contato da lista, e o histórico fica guardado.</urbi-prosa>
+        <urbi-linha quebrar>
+          <urbi-botao variante="secundario" icone="fa-solid fa-file-export" @click=${() => this.exportar()}>Exportar dados</urbi-botao>
+          <urbi-botao variante="texto" icone="fa-solid fa-trash" @click=${() => void this.remover()}>Remover cliente</urbi-botao>
+        </urbi-linha>
+      </urbi-card>
+    </urbi-stack>`;
   }
 }
 
@@ -1156,7 +1156,7 @@ export class PcFichaContatoFoco extends ColunaDaFicha {
     soltarEdicao(this);
   }
 
-  // Aba Conversa: o host, slotado direto no `mi-hospedeiro expandir` da coluna, declara `papel-fill` e
+  // Aba Conversa: o host, slotado direto no `urbi-hospedeiro expandir` da coluna, declara `papel-fill` e
   // `[expandir]` (ui.md § Papéis de UI e política única de slot): o hospedeiro lhe dá a estrutura de coluna
   // e a altura toda. Nas outras abas, nenhum dos dois: altura natural, como sempre.
   willUpdate() {

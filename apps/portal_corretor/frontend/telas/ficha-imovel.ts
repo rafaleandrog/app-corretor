@@ -29,10 +29,10 @@ interface Ficha {
 }
 
 /** Par rótulo/valor da grade de dados: só primitivos `urbi-*`. */
-const par = (rotulo: string, valor: unknown) => html`<mi-stack>
-  <mi-prosa papel="dica">${rotulo}</mi-prosa>
-  ${typeof valor === 'string' ? html`<mi-prosa>${valor}</mi-prosa>` : valor}
-</mi-stack>`;
+const par = (rotulo: string, valor: unknown) => html`<urbi-stack>
+  <urbi-prosa papel="dica">${rotulo}</urbi-prosa>
+  ${typeof valor === 'string' ? html`<urbi-prosa>${valor}</urbi-prosa>` : valor}
+</urbi-stack>`;
 
 /** A ficha avisa que o imóvel mudou ou saiu (dados, fotos, situação, publicação, autorização): o contexto da direita e a lista da esquerda releem. */
 export const EVENTO_IMOVEL_MUDOU = 'pc:imovel-mudou';
@@ -200,12 +200,12 @@ export class PcTelaFichaImovel extends LitElement {
         id: 'mini',
         label: '',
         semRotuloMobile: true,
-        // Miniatura pelo mi-avatar (exceção nomeada até haver primitivo de galeria — spec 11.5).
+        // Miniatura pelo urbi-avatar (exceção nomeada até haver primitivo de galeria — spec 11.5).
         render: (l) => {
           const m = l as Linha;
           return m.tipo === 'foto'
-            ? html`<mi-avatar nome=${m.legenda ?? 'Foto'} foto=${m.url ?? ''} tamanho="56"></mi-avatar>`
-            : html`<mi-avatar nome=${ROTULO_TIPO_MIDIA[m.tipo]} icone=${m.tipo === 'documento' ? 'fa-solid fa-file-signature' : 'fa-solid fa-file'} tamanho="56"></mi-avatar>`;
+            ? html`<urbi-avatar nome=${m.legenda ?? 'Foto'} foto=${m.url ?? ''} tamanho="56"></urbi-avatar>`
+            : html`<urbi-avatar nome=${ROTULO_TIPO_MIDIA[m.tipo]} icone=${m.tipo === 'documento' ? 'fa-solid fa-file-signature' : 'fa-solid fa-file'} tamanho="56"></urbi-avatar>`;
         },
       },
       {
@@ -213,14 +213,14 @@ export class PcTelaFichaImovel extends LitElement {
         label: 'Arquivo',
         render: (l) => {
           const m = l as Linha;
-          return html`<mi-stack>
-            <mi-prosa>${m.legenda ?? ROTULO_TIPO_MIDIA[m.tipo]}</mi-prosa>
-            <mi-prosa papel="dica">${[
+          return html`<urbi-stack>
+            <urbi-prosa>${m.legenda ?? ROTULO_TIPO_MIDIA[m.tipo]}</urbi-prosa>
+            <urbi-prosa papel="dica">${[
               ROTULO_TIPO_MIDIA[m.tipo],
               m.ia_ambiente ? `IA: ${ROTULO_AMBIENTE[m.ia_ambiente] ?? m.ia_ambiente}${m.ia_nota !== null ? `, nota ${m.ia_nota}` : ''}` : null,
               m.publica ? 'no anúncio' : 'interno',
-            ].filter(Boolean).join(' · ')}</mi-prosa>
-          </mi-stack>`;
+            ].filter(Boolean).join(' · ')}</urbi-prosa>
+          </urbi-stack>`;
         },
       },
       {
@@ -230,14 +230,14 @@ export class PcTelaFichaImovel extends LitElement {
         render: (l) => {
           const i = lista.findIndex((x) => x.id === (l as Linha).id);
           const m = lista[i];
-          return html`<mi-linha quebrar>
-            <mi-botao variante="fantasma" icone="fa-solid fa-arrow-up" ariaLabel="Subir" ?desabilitado=${i === 0} @click=${() => this.mover(i, -1)}></mi-botao>
-            <mi-botao variante="fantasma" icone="fa-solid fa-arrow-down" ariaLabel="Descer" ?desabilitado=${i === lista.length - 1} @click=${() => this.mover(i, 1)}></mi-botao>
+          return html`<urbi-linha quebrar>
+            <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-up" ariaLabel="Subir" ?desabilitado=${i === 0} @click=${() => this.mover(i, -1)}></urbi-botao>
+            <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-down" ariaLabel="Descer" ?desabilitado=${i === lista.length - 1} @click=${() => this.mover(i, 1)}></urbi-botao>
             <urbi-visualizador-arquivo variante="fantasma" rotulo="Ver" url=${m.url ?? ''} nome=${m.legenda ?? ROTULO_TIPO_MIDIA[m.tipo]}
               mime=${m.tipo === 'foto' ? 'image/jpeg' : ''}></urbi-visualizador-arquivo>
-            <mi-botao variante="fantasma" icone="fa-solid fa-pen" ariaLabel="Editar" @click=${() => this.editarMidia(m)}></mi-botao>
-            <mi-botao variante="fantasma" icone="fa-solid fa-trash" ariaLabel="Apagar" @click=${() => this.removerMidia(m)}></mi-botao>
-          </mi-linha>`;
+            <urbi-botao variante="fantasma" icone="fa-solid fa-pen" ariaLabel="Editar" @click=${() => this.editarMidia(m)}></urbi-botao>
+            <urbi-botao variante="fantasma" icone="fa-solid fa-trash" ariaLabel="Apagar" @click=${() => this.removerMidia(m)}></urbi-botao>
+          </urbi-linha>`;
         },
       },
     ];
@@ -430,7 +430,7 @@ export class PcTelaFichaImovel extends LitElement {
   }
 
   private acao(rotulo: string, icone: string, fn: () => void) {
-    return html`<span slot="acoes"><mi-botao variante="fantasma" icone=${icone} ariaLabel=${rotulo} title=${rotulo} @click=${fn}></mi-botao></span>`;
+    return html`<span slot="acoes"><urbi-botao variante="fantasma" icone=${icone} ariaLabel=${rotulo} title=${rotulo} @click=${fn}></urbi-botao></span>`;
   }
 
   // ---------- O que falta ----------
@@ -456,17 +456,17 @@ export class PcTelaFichaImovel extends LitElement {
   // Ficha (P06): Editar e Criar conteúdo no alto, o resto em "Mais"; publicar ou tirar da página fica
   // em "Quem vê este imóvel". Os cartões mostram um resumo e guardam a lista no `detalhe`, recolhido.
   // Sem foto, fotos e arquivos ficam abertos: é por onde o cadastro continua.
-  // Os cartões com `keyed` são recriados quando muda se há `detalhe` ou `acoes`: o mi-card lê essa presença
-  // só na renderização (SDK, mi-card), então sem a chave a seta e a cabeça ficariam como estavam antes.
+  // Os cartões com `keyed` são recriados quando muda se há `detalhe` ou `acoes`: o urbi-card lê essa presença
+  // só na renderização (SDK, urbi-card), então sem a chave a seta e a cabeça ficariam como estavam antes.
   render() {
     const banner = this.falha
-      ? html`<mi-banner variante="erro">
+      ? html`<urbi-banner variante="erro">
           ${this.falha}
-          <mi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao>
-        </mi-banner>`
+          <urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
+        </urbi-banner>`
       : '';
     if (this.falha && !this.ficha) return banner;
-    if (!this.ficha) return html`<mi-loading></mi-loading>`;
+    if (!this.ficha) return html`<urbi-loading></urbi-loading>`;
     const { imovel: im, qualidade, midias, autorizacoes, visitas, negocios } = this.ficha;
     const s = SITUACAO_IMOVEL[im.situacao] ?? { rotulo: im.situacao, cor: 'padrao' };
     const comodos = [
@@ -482,42 +482,42 @@ export class PcTelaFichaImovel extends LitElement {
       ? { rotulo: 'Tirar da página', icone: 'fa-solid fa-eye-slash', aoEscolher: () => void this.publicar(false) }
       : { rotulo: 'Publicar na página', icone: 'fa-solid fa-globe', aoEscolher: () => void this.publicar(true) };
     const fotosComUrl = midias.filter((m) => m.tipo === 'foto' && m.url);
-    const tabelaMidias = midias.length ? html`<mi-tabela responsivo="multiline" .colunas=${this.colunasMidias()} .linhas=${midias}></mi-tabela>` : '';
-    return html`<mi-stack>
+    const tabelaMidias = midias.length ? html`<urbi-tabela responsivo="multiline" .colunas=${this.colunasMidias()} .linhas=${midias}></urbi-tabela>` : '';
+    return html`<urbi-stack>
       ${banner}
-      <mi-linha justificar="entre" quebrar>
-        <mi-prosa papel="titulo">${im.codigo} · ${im.titulo ?? ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo}</mi-prosa>
-        <mi-linha quebrar>
+      <urbi-linha justificar="entre" quebrar>
+        <urbi-prosa papel="titulo">${im.codigo} · ${im.titulo ?? ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo}</urbi-prosa>
+        <urbi-linha quebrar>
           ${im.situacao === 'rascunho'
-            ? html`<mi-botao icone="fa-solid fa-list-check" @click=${() => irParaComQuery(`/imoveis/novo?item=${im.id}`)}>Continuar cadastro</mi-botao>`
+            ? html`<urbi-botao icone="fa-solid fa-list-check" @click=${() => irParaComQuery(`/imoveis/novo?item=${im.id}`)}>Continuar cadastro</urbi-botao>`
             : ''}
-          <mi-botao variante="secundario" icone="fa-solid fa-pen" @click=${() => this.editar()}>Editar</mi-botao>
+          <urbi-botao variante="secundario" icone="fa-solid fa-pen" @click=${() => this.editar()}>Editar</urbi-botao>
           ${acoesComMais({ rotulo: 'Criar conteúdo', icone: 'fa-solid fa-wand-magic-sparkles', sub: `/estudio?criar=post&imovel=${im.id}` }, [
             { rotulo: 'Situação', icone: 'fa-solid fa-flag', aoEscolher: () => void this.situacao() },
             { rotulo: 'Remover', icone: 'fa-solid fa-trash', perigo: true, aoEscolher: () => void this.remover() },
           ])}
-        </mi-linha>
-      </mi-linha>
+        </urbi-linha>
+      </urbi-linha>
       ${qualidade.faltas.length
-        ? html`<mi-card titulo=${`O que falta · ${qualidade.nota} de 100`} icone="fa-solid fa-list-check">
-            <mi-linha quebrar>
-              ${qualidade.faltas.map((f: string) => html`<mi-badge interativo cor="alerta" @click=${() => void this.resolver(f)}>${f}</mi-badge>`)}
-            </mi-linha>
-          </mi-card>`
+        ? html`<urbi-card titulo=${`O que falta · ${qualidade.nota} de 100`} icone="fa-solid fa-list-check">
+            <urbi-linha quebrar>
+              ${qualidade.faltas.map((f: string) => html`<urbi-badge interativo cor="alerta" @click=${() => void this.resolver(f)}>${f}</urbi-badge>`)}
+            </urbi-linha>
+          </urbi-card>`
         : ''}
       ${fotosComUrl.length
-        ? html`<mi-grid min="96px" gap="8px">
-            ${fotosComUrl.slice(0, 6).map((m) => html`<mi-avatar nome=${m.legenda ?? im.codigo} foto=${m.url} tamanho="96"></mi-avatar>`)}
+        ? html`<urbi-grid min="96px" gap="8px">
+            ${fotosComUrl.slice(0, 6).map((m) => html`<urbi-avatar nome=${m.legenda ?? im.codigo} foto=${m.url} tamanho="96"></urbi-avatar>`)}
             ${fotosComUrl.length > 6
-              ? html`<mi-badge interativo @click=${() => this.renderRoot.querySelector('#fotos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>+${fotosComUrl.length - 6} fotos</mi-badge>`
+              ? html`<urbi-badge interativo @click=${() => this.renderRoot.querySelector('#fotos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>+${fotosComUrl.length - 6} fotos</urbi-badge>`
               : ''}
-          </mi-grid>`
+          </urbi-grid>`
         : ''}
-      <mi-card titulo="Dados" icone="fa-solid fa-house">
+      <urbi-card titulo="Dados" icone="fa-solid fa-house">
         ${this.acao('Editar dados', 'fa-solid fa-pen', () => this.editar())}
-        <mi-grid min="170px" gap="12px">
-          ${par('Situação', html`<mi-badge cor=${s.cor}>${s.rotulo}</mi-badge>`)}
-          ${par('Qualidade', html`<mi-badge cor=${corQualidade(qualidade.nota)}>${qualidade.nota} de 100</mi-badge>`)}
+        <urbi-grid min="170px" gap="12px">
+          ${par('Situação', html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>`)}
+          ${par('Qualidade', html`<urbi-badge cor=${corQualidade(qualidade.nota)}>${qualidade.nota} de 100</urbi-badge>`)}
           ${par('Tipo', ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo)}
           ${par('Preço', im.preco_c ? reais(im.preco_c) : 'Sob consulta')}
           ${im.condominio_c ? par('Condomínio', reais(im.condominio_c)) : ''}
@@ -526,107 +526,107 @@ export class PcTelaFichaImovel extends LitElement {
           ${im.proprietario_nome ? par('Proprietário', im.proprietario_nome) : ''}
           ${im.empreendimento_nome ? par('Empreendimento', im.empreendimento_nome) : ''}
           ${im.caracteristicas ? par('Características', im.caracteristicas) : ''}
-        </mi-grid>
-      </mi-card>
-      ${keyed(`descricao|aberta|${!!im.descricao}`, html`<mi-card titulo="Descrição" icone="fa-solid fa-align-left">
+        </urbi-grid>
+      </urbi-card>
+      ${keyed(`descricao|aberta|${!!im.descricao}`, html`<urbi-card titulo="Descrição" icone="fa-solid fa-align-left">
         ${this.acao('Editar descrição', 'fa-solid fa-pen', () => this.editarDescricao())}
         ${im.descricao
-          ? html`<mi-prosa pre>${im.descricao}</mi-prosa>
-              <mi-prosa papel="dica">${im.descricao.length} caracteres${im.descricao.length < 400 ? ' (com 400 ou mais o anúncio ganha pontos)' : ''}</mi-prosa>`
-          : html`<mi-prosa papel="dica">Sem descrição.</mi-prosa>`}
+          ? html`<urbi-prosa pre>${im.descricao}</urbi-prosa>
+              <urbi-prosa papel="dica">${im.descricao.length} caracteres${im.descricao.length < 400 ? ' (com 400 ou mais o anúncio ganha pontos)' : ''}</urbi-prosa>`
+          : html`<urbi-prosa papel="dica">Sem descrição.</urbi-prosa>`}
         ${this.ia.conteudo
-          ? html`<mi-linha><mi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${this.escrevendo} @click=${() => this.escreverComIa()}>Melhorar com IA</mi-botao></mi-linha>`
+          ? html`<urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${this.escrevendo} @click=${() => this.escreverComIa()}>Melhorar com IA</urbi-botao></urbi-linha>`
           : ''}
-      </mi-card>`)}
-      ${keyed(`autorizacao|aberta|${autorizacoes.length > 0}`, html`<mi-card titulo="Autorização de venda" icone="fa-solid fa-file-signature">
+      </urbi-card>`)}
+      ${keyed(`autorizacao|aberta|${autorizacoes.length > 0}`, html`<urbi-card titulo="Autorização de venda" icone="fa-solid fa-file-signature">
         ${this.acao('Nova autorização', 'fa-solid fa-plus', () => this.novaAutorizacao())}
         ${autorizacoes.length
-          ? html`<mi-prosa papel="secundario">${this.ficha.autorizacao_vigente ? 'Assinada e vigente.' : 'Nenhuma assinada e vigente.'} ${autorizacoes.length} registrada(s).</mi-prosa>
-              <mi-stack>
-                <mi-lista separador .itens=${autorizacoes} .render_item=${(a: Linha) => {
+          ? html`<urbi-prosa papel="secundario">${this.ficha.autorizacao_vigente ? 'Assinada e vigente.' : 'Nenhuma assinada e vigente.'} ${autorizacoes.length} registrada(s).</urbi-prosa>
+              <urbi-stack>
+                <urbi-lista separador .itens=${autorizacoes} .render_item=${(a: Linha) => {
                   const sa = SITUACAO_AUTORIZACAO[a.situacao_efetiva] ?? { rotulo: a.situacao_efetiva, cor: 'padrao' };
-                  return html`<mi-linha justificar="entre" quebrar>
-                    <mi-stack>
-                      <mi-prosa>${data(a.inicio)} a ${data(a.fim)} · ${a.exclusiva ? 'exclusiva' : 'sem exclusividade'} · ${Number(a.comissao_pct)}% · ${reais(a.preco_autorizado_c)}</mi-prosa>
-                      <mi-prosa papel="dica">${a.proprietario_nome ?? ''}${a.permite_parceria ? ' · aceita parceria' : ''}${a.permite_portais ? ' · portais' : ''}${a.permite_placa ? ' · placa' : ''}</mi-prosa>
-                    </mi-stack>
-                    <mi-linha quebrar>
-                      <mi-badge cor=${sa.cor}>${sa.rotulo}</mi-badge>
-                      ${['rascunho', 'enviada'].includes(a.situacao) ? html`<mi-botao variante="texto" @click=${() => this.assinar(a)}>Marcar assinada</mi-botao>` : ''}
-                      ${a.situacao !== 'revogada' ? html`<mi-botao variante="texto" @click=${() => this.revogar(a)}>Revogar</mi-botao>` : ''}
-                    </mi-linha>
-                  </mi-linha>`;
-                }}></mi-lista>
-              </mi-stack>`
-          : html`<mi-prosa papel="dica">Sem autorização. Para anunciar, registre a autorização e anexe o documento assinado.</mi-prosa>`}
-      </mi-card>`)}
-      <mi-card titulo="Quem vê este imóvel" icone="fa-solid fa-eye">
-        <mi-stack>
-          <mi-prosa papel="secundario">${this.ficha.publicavel
+                  return html`<urbi-linha justificar="entre" quebrar>
+                    <urbi-stack>
+                      <urbi-prosa>${data(a.inicio)} a ${data(a.fim)} · ${a.exclusiva ? 'exclusiva' : 'sem exclusividade'} · ${Number(a.comissao_pct)}% · ${reais(a.preco_autorizado_c)}</urbi-prosa>
+                      <urbi-prosa papel="dica">${a.proprietario_nome ?? ''}${a.permite_parceria ? ' · aceita parceria' : ''}${a.permite_portais ? ' · portais' : ''}${a.permite_placa ? ' · placa' : ''}</urbi-prosa>
+                    </urbi-stack>
+                    <urbi-linha quebrar>
+                      <urbi-badge cor=${sa.cor}>${sa.rotulo}</urbi-badge>
+                      ${['rascunho', 'enviada'].includes(a.situacao) ? html`<urbi-botao variante="texto" @click=${() => this.assinar(a)}>Marcar assinada</urbi-botao>` : ''}
+                      ${a.situacao !== 'revogada' ? html`<urbi-botao variante="texto" @click=${() => this.revogar(a)}>Revogar</urbi-botao>` : ''}
+                    </urbi-linha>
+                  </urbi-linha>`;
+                }}></urbi-lista>
+              </urbi-stack>`
+          : html`<urbi-prosa papel="dica">Sem autorização. Para anunciar, registre a autorização e anexe o documento assinado.</urbi-prosa>`}
+      </urbi-card>`)}
+      <urbi-card titulo="Quem vê este imóvel" icone="fa-solid fa-eye">
+        <urbi-stack>
+          <urbi-prosa papel="secundario">${this.ficha.publicavel
             ? 'Está na sua página pública e nas seleções que você enviar.'
             : im.publicado_pagina
               ? 'Marcado para a página, mas só aparece com autorização vigente e situação ativa ou reservada.'
-              : 'Só você vê. Ele aparece para clientes nas seleções que você enviar e, publicado, na sua página.'}</mi-prosa>
-          <mi-linha>${acoesComMais(principal, [])}</mi-linha>
-        </mi-stack>
-      </mi-card>
-      ${keyed(`fotos|${fotos > 0}|${!!this.ia.fotos}`, html`<mi-card id="fotos" titulo="Fotos e arquivos" icone="fa-solid fa-images">
+              : 'Só você vê. Ele aparece para clientes nas seleções que você enviar e, publicado, na sua página.'}</urbi-prosa>
+          <urbi-linha>${acoesComMais(principal, [])}</urbi-linha>
+        </urbi-stack>
+      </urbi-card>
+      ${keyed(`fotos|${fotos > 0}|${!!this.ia.fotos}`, html`<urbi-card id="fotos" titulo="Fotos e arquivos" icone="fa-solid fa-images">
         ${this.ia.fotos && fotos
-          ? html`<span slot="acoes"><mi-botao variante="fantasma" icone="fa-solid fa-wand-magic-sparkles" ariaLabel="Ordem sugerida" title="Ordem sugerida"
-              @click=${() => this.tentar('Não foi possível ordenar', () => enviar('POST', `/imoveis/${this.imovelId}/midias/ordem-sugerida`, {}))}></mi-botao></span>`
+          ? html`<span slot="acoes"><urbi-botao variante="fantasma" icone="fa-solid fa-wand-magic-sparkles" ariaLabel="Ordem sugerida" title="Ordem sugerida"
+              @click=${() => this.tentar('Não foi possível ordenar', () => enviar('POST', `/imoveis/${this.imovelId}/midias/ordem-sugerida`, {}))}></urbi-botao></span>`
           : ''}
         <urbi-seletor-arquivo label="Fotos, vídeos e documentos" drop multiplo accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" ?desabilitado=${!!this.enviando}
           dica="Fotos (JPG, PNG, WEBP), vídeo MP4 ou PDF — até 25 MB cada. A primeira foto é a capa."
           @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarArquivos(e)}></urbi-seletor-arquivo>
-        ${this.enviando ? html`<mi-prosa papel="secundario">${this.enviando}</mi-prosa>` : ''}
+        ${this.enviando ? html`<urbi-prosa papel="secundario">${this.enviando}</urbi-prosa>` : ''}
         ${!midias.length
-          ? html`<mi-prosa papel="dica">Nenhum arquivo. Comece pelas fotos: com 8 ou mais o anúncio ganha pontos de qualidade.</mi-prosa>`
+          ? html`<urbi-prosa papel="dica">Nenhum arquivo. Comece pelas fotos: com 8 ou mais o anúncio ganha pontos de qualidade.</urbi-prosa>`
           : fotos
-            ? html`<mi-prosa papel="secundario">${fotos} foto(s), ${this.ficha.fotos_publicas} no anúncio · ${midias.length} arquivo(s) no total</mi-prosa>
+            ? html`<urbi-prosa papel="secundario">${fotos} foto(s), ${this.ficha.fotos_publicas} no anúncio · ${midias.length} arquivo(s) no total</urbi-prosa>
                 <div slot="detalhe">${tabelaMidias}</div>`
             : tabelaMidias}
-      </mi-card>`)}
-      ${keyed(`visitas|${visitas.length > 0}`, html`<mi-card titulo="Visitas" icone="fa-solid fa-door-open">
+      </urbi-card>`)}
+      ${keyed(`visitas|${visitas.length > 0}`, html`<urbi-card titulo="Visitas" icone="fa-solid fa-door-open">
         ${visitas.length
-          ? html`<mi-prosa papel="secundario">${visitas.length} visita(s).</mi-prosa>
+          ? html`<urbi-prosa papel="secundario">${visitas.length} visita(s).</urbi-prosa>
               <div slot="detalhe">
-                <mi-lista separador .itens=${visitas} .render_item=${(v: Linha) => html`<mi-stack>
-                    <mi-linha justificar="entre" quebrar>
-                      <mi-prosa>${dataHora(v.quando)}${v.contato_nome ? ` · ${v.contato_nome}` : ''}</mi-prosa>
-                      ${v.contato_id ? html`<mi-botao variante="texto" href=${urbiVerso.href(`/clientes/${v.contato_id}`)}>Ver cliente</mi-botao>` : ''}
-                    </mi-linha>
+                <urbi-lista separador .itens=${visitas} .render_item=${(v: Linha) => html`<urbi-stack>
+                    <urbi-linha justificar="entre" quebrar>
+                      <urbi-prosa>${dataHora(v.quando)}${v.contato_nome ? ` · ${v.contato_nome}` : ''}</urbi-prosa>
+                      ${v.contato_id ? html`<urbi-botao variante="texto" href=${urbiVerso.href(`/clientes/${v.contato_id}`)}>Ver cliente</urbi-botao>` : ''}
+                    </urbi-linha>
                     ${v.feedback_em
-                      ? html`<mi-prosa papel="secundario">${v.feedback_nota ? `Nota ${v.feedback_nota}/5. ` : ''}${v.feedback_texto ?? ''}${v.compartilhar_com_proprietario ? '' : ' (não compartilhar com o proprietário)'}</mi-prosa>`
-                      : html`<mi-prosa papel="dica">Sem retorno registrado.</mi-prosa>`}
-                  </mi-stack>`}></mi-lista>
+                      ? html`<urbi-prosa papel="secundario">${v.feedback_nota ? `Nota ${v.feedback_nota}/5. ` : ''}${v.feedback_texto ?? ''}${v.compartilhar_com_proprietario ? '' : ' (não compartilhar com o proprietário)'}</urbi-prosa>`
+                      : html`<urbi-prosa papel="dica">Sem retorno registrado.</urbi-prosa>`}
+                  </urbi-stack>`}></urbi-lista>
               </div>`
-          : html`<mi-prosa papel="dica">Nenhuma visita. Agende pela ficha do cliente, escolhendo este imóvel.</mi-prosa>`}
-      </mi-card>`)}
-      ${keyed(`envios|${this.envios.length > 0}`, html`<mi-card titulo="Enviado a" icone="fa-solid fa-paper-plane">
+          : html`<urbi-prosa papel="dica">Nenhuma visita. Agende pela ficha do cliente, escolhendo este imóvel.</urbi-prosa>`}
+      </urbi-card>`)}
+      ${keyed(`envios|${this.envios.length > 0}`, html`<urbi-card titulo="Enviado a" icone="fa-solid fa-paper-plane">
         ${this.envios.length
-          ? html`<mi-prosa papel="secundario">Enviado a ${this.envios.length} cliente(s).</mi-prosa>
+          ? html`<urbi-prosa papel="secundario">Enviado a ${this.envios.length} cliente(s).</urbi-prosa>
               <div slot="detalhe">
-                <mi-lista separador .itens=${this.envios} .render_item=${(e: Linha) => html`<mi-linha justificar="entre" quebrar>
-                    <mi-prosa>${e.contato_nome ?? 'Cliente'} · ${dataHora(e.enviado_em)}</mi-prosa>
-                    <mi-botao variante="texto" href=${urbiVerso.href(`/clientes/${e.contato_id}`)}>Ver cliente</mi-botao>
-                  </mi-linha>`}></mi-lista>
+                <urbi-lista separador .itens=${this.envios} .render_item=${(e: Linha) => html`<urbi-linha justificar="entre" quebrar>
+                    <urbi-prosa>${e.contato_nome ?? 'Cliente'} · ${dataHora(e.enviado_em)}</urbi-prosa>
+                    <urbi-botao variante="texto" href=${urbiVerso.href(`/clientes/${e.contato_id}`)}>Ver cliente</urbi-botao>
+                  </urbi-linha>`}></urbi-lista>
               </div>`
-          : html`<mi-prosa papel="dica">Ainda não foi enviado a nenhum cliente. Registre o envio pela ficha do cliente.</mi-prosa>`}
-      </mi-card>`)}
-      ${keyed(`negocios|${negocios.length > 0}`, html`<mi-card titulo="Negócios" icone="fa-solid fa-handshake">
+          : html`<urbi-prosa papel="dica">Ainda não foi enviado a nenhum cliente. Registre o envio pela ficha do cliente.</urbi-prosa>`}
+      </urbi-card>`)}
+      ${keyed(`negocios|${negocios.length > 0}`, html`<urbi-card titulo="Negócios" icone="fa-solid fa-handshake">
         ${negocios.length
-          ? html`<mi-prosa papel="secundario">${negocios.length} negócio(s) ligado(s).</mi-prosa>
+          ? html`<urbi-prosa papel="secundario">${negocios.length} negócio(s) ligado(s).</urbi-prosa>
               <div slot="detalhe">
-                <mi-lista separador .itens=${negocios} .render_item=${(n: Linha) => html`<mi-linha justificar="entre" quebrar>
-                    <mi-prosa>${n.titulo}</mi-prosa>
-                    <mi-linha>
-                      <mi-badge>${n.etapa_nome ?? ''}</mi-badge>
-                      <mi-botao variante="texto" href=${urbiVerso.href(`/clientes/${n.contato_id}`)}>Ver cliente</mi-botao>
-                    </mi-linha>
-                  </mi-linha>`}></mi-lista>
+                <urbi-lista separador .itens=${negocios} .render_item=${(n: Linha) => html`<urbi-linha justificar="entre" quebrar>
+                    <urbi-prosa>${n.titulo}</urbi-prosa>
+                    <urbi-linha>
+                      <urbi-badge>${n.etapa_nome ?? ''}</urbi-badge>
+                      <urbi-botao variante="texto" href=${urbiVerso.href(`/clientes/${n.contato_id}`)}>Ver cliente</urbi-botao>
+                    </urbi-linha>
+                  </urbi-linha>`}></urbi-lista>
               </div>`
-          : html`<mi-prosa papel="dica">Nenhum negócio ligado a este imóvel.</mi-prosa>`}
-      </mi-card>`)}
-    </mi-stack>`;
+          : html`<urbi-prosa papel="dica">Nenhum negócio ligado a este imóvel.</urbi-prosa>`}
+      </urbi-card>`)}
+    </urbi-stack>`;
   }
 }

@@ -116,69 +116,69 @@ export class PcAtendenteAjustes extends LitElement {
 
   private cartaoPerguntas() {
     const mudou = this.retrato() !== this.gravado;
-    return html`<mi-card titulo="Saudação e perguntas" icone="fa-solid fa-comment-dots">
-      <mi-stack>
-        <mi-textarea label="Saudação" rows="2" valor=${this.saudacao} placeholder=${this.saudacaoPadrao}
+    return html`<urbi-card titulo="Saudação e perguntas" icone="fa-solid fa-comment-dots">
+      <urbi-stack>
+        <urbi-textarea label="Saudação" rows="2" valor=${this.saudacao} placeholder=${this.saudacaoPadrao}
           erro=${this.saudacao.trim().length > 200 ? 'Até 200 caracteres.' : ''}
-          @urbi:input-change=${(e: CustomEvent) => (this.saudacao = String(e.detail.valor ?? ''))}></mi-textarea>
-        <mi-prosa papel="dica">${FRASE_SAUDACAO} Em branco, vale a padrão.</mi-prosa>
-        <mi-prosa papel="secao">Perguntas respondidas (${this.perguntas.length} de ${MAXIMO_PERGUNTAS})</mi-prosa>
-        <mi-prosa papel="dica">${FRASE_PERGUNTAS}</mi-prosa>
+          @urbi:input-change=${(e: CustomEvent) => (this.saudacao = String(e.detail.valor ?? ''))}></urbi-textarea>
+        <urbi-prosa papel="dica">${FRASE_SAUDACAO} Em branco, vale a padrão.</urbi-prosa>
+        <urbi-prosa papel="secao">Perguntas respondidas (${this.perguntas.length} de ${MAXIMO_PERGUNTAS})</urbi-prosa>
+        <urbi-prosa papel="dica">${FRASE_PERGUNTAS}</urbi-prosa>
         ${this.perguntas.map(
-          (p, i) => html`<mi-stack>
-            <mi-linha alinhar="fim">
-              <mi-input expandir label=${`Pergunta ${i + 1}`} valor=${p.pergunta} placeholder="Ex.: Aceita financiamento?"
-                @urbi:input-change=${(e: CustomEvent) => this.mudarPergunta(i, 'pergunta', String(e.detail.valor ?? ''))}></mi-input>
-              <mi-botao variante="texto" icone="fa-solid fa-trash" .ariaLabel=${`Tirar a pergunta ${i + 1}`}
-                @click=${() => (this.perguntas = this.perguntas.filter((_, j) => j !== i))}></mi-botao>
-            </mi-linha>
-            <mi-textarea label="Resposta" rows="2" valor=${p.resposta}
+          (p, i) => html`<urbi-stack>
+            <urbi-linha alinhar="fim">
+              <urbi-input expandir label=${`Pergunta ${i + 1}`} valor=${p.pergunta} placeholder="Ex.: Aceita financiamento?"
+                @urbi:input-change=${(e: CustomEvent) => this.mudarPergunta(i, 'pergunta', String(e.detail.valor ?? ''))}></urbi-input>
+              <urbi-botao variante="texto" icone="fa-solid fa-trash" .ariaLabel=${`Tirar a pergunta ${i + 1}`}
+                @click=${() => (this.perguntas = this.perguntas.filter((_, j) => j !== i))}></urbi-botao>
+            </urbi-linha>
+            <urbi-textarea label="Resposta" rows="2" valor=${p.resposta}
               erro=${p.resposta.trim().length > LIMITE_RESPOSTA ? `Até ${LIMITE_RESPOSTA} caracteres.` : ''}
-              @urbi:input-change=${(e: CustomEvent) => this.mudarPergunta(i, 'resposta', String(e.detail.valor ?? ''))}></mi-textarea>
-          </mi-stack>`,
+              @urbi:input-change=${(e: CustomEvent) => this.mudarPergunta(i, 'resposta', String(e.detail.valor ?? ''))}></urbi-textarea>
+          </urbi-stack>`,
         )}
-        <mi-linha justificar="entre" quebrar>
-          <mi-botao variante="secundario" icone="fa-solid fa-plus" ?desabilitado=${this.perguntas.length >= MAXIMO_PERGUNTAS}
-            @click=${() => (this.perguntas = [...this.perguntas, { pergunta: '', resposta: '' }])}>Adicionar pergunta</mi-botao>
-          <mi-botao icone="fa-solid fa-check" ?desabilitado=${!mudou} ?carregando=${this.salvando} @click=${() => void this.salvar()}>Salvar</mi-botao>
-        </mi-linha>
-      </mi-stack>
-    </mi-card>`;
+        <urbi-linha justificar="entre" quebrar>
+          <urbi-botao variante="secundario" icone="fa-solid fa-plus" ?desabilitado=${this.perguntas.length >= MAXIMO_PERGUNTAS}
+            @click=${() => (this.perguntas = [...this.perguntas, { pergunta: '', resposta: '' }])}>Adicionar pergunta</urbi-botao>
+          <urbi-botao icone="fa-solid fa-check" ?desabilitado=${!mudou} ?carregando=${this.salvando} @click=${() => void this.salvar()}>Salvar</urbi-botao>
+        </urbi-linha>
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   private cartaoTestar() {
     const t = this.teste;
-    return html`<mi-card titulo="Testar" icone="fa-solid fa-flask">
-      <mi-stack>
-        <mi-prosa papel="dica">${FRASE_TESTAR}</mi-prosa>
-        <mi-linha alinhar="fim">
-          <mi-input expandir label="Pergunta de teste" valor=${this.pergunta} placeholder="Ex.: Tem apartamento de 3 quartos no Sudoeste?"
-            @urbi:input-change=${(e: CustomEvent) => (this.pergunta = String(e.detail.valor ?? ''))}></mi-input>
-          <mi-botao variante="secundario" icone="fa-solid fa-paper-plane" ?desabilitado=${!this.pergunta.trim()} ?carregando=${this.testando}
-            @click=${() => void this.testar()}>Testar</mi-botao>
-        </mi-linha>
+    return html`<urbi-card titulo="Testar" icone="fa-solid fa-flask">
+      <urbi-stack>
+        <urbi-prosa papel="dica">${FRASE_TESTAR}</urbi-prosa>
+        <urbi-linha alinhar="fim">
+          <urbi-input expandir label="Pergunta de teste" valor=${this.pergunta} placeholder="Ex.: Tem apartamento de 3 quartos no Sudoeste?"
+            @urbi:input-change=${(e: CustomEvent) => (this.pergunta = String(e.detail.valor ?? ''))}></urbi-input>
+          <urbi-botao variante="secundario" icone="fa-solid fa-paper-plane" ?desabilitado=${!this.pergunta.trim()} ?carregando=${this.testando}
+            @click=${() => void this.testar()}>Testar</urbi-botao>
+        </urbi-linha>
         ${t
-          ? html`<mi-stack>
-              <mi-prosa papel="secao">Resposta do Atendente</mi-prosa>
-              <mi-prosa>${t.resposta}</mi-prosa>
-              <mi-linha quebrar>
-                ${!t.disponivel ? html`<mi-badge cor="alerta">IA indisponível</mi-badge>` : nothing}
-                ${t.sem_resposta ? html`<mi-badge cor="alerta">Sem resposta nas fontes: vale cadastrar a pergunta acima</mi-badge>` : nothing}
-                ${t.imoveis.map((i) => html`<mi-badge cor="info">${[i.codigo, i.titulo].filter(Boolean).join(' · ')}</mi-badge>`)}
-              </mi-linha>
-            </mi-stack>`
+          ? html`<urbi-stack>
+              <urbi-prosa papel="secao">Resposta do Atendente</urbi-prosa>
+              <urbi-prosa>${t.resposta}</urbi-prosa>
+              <urbi-linha quebrar>
+                ${!t.disponivel ? html`<urbi-badge cor="alerta">IA indisponível</urbi-badge>` : nothing}
+                ${t.sem_resposta ? html`<urbi-badge cor="alerta">Sem resposta nas fontes: vale cadastrar a pergunta acima</urbi-badge>` : nothing}
+                ${t.imoveis.map((i) => html`<urbi-badge cor="info">${[i.codigo, i.titulo].filter(Boolean).join(' · ')}</urbi-badge>`)}
+              </urbi-linha>
+            </urbi-stack>`
           : nothing}
-      </mi-stack>
-    </mi-card>`;
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   render() {
     if (this.falha) {
-      return html`<mi-banner variante="erro">Não deu para carregar os ajustes do Atendente. ${this.falha}
-        <mi-botao slot="acao" variante="secundario" @click=${() => void this.carregar()}>Tentar de novo</mi-botao></mi-banner>`;
+      return html`<urbi-banner variante="erro">Não deu para carregar os ajustes do Atendente. ${this.falha}
+        <urbi-botao slot="acao" variante="secundario" @click=${() => void this.carregar()}>Tentar de novo</urbi-botao></urbi-banner>`;
     }
-    if (!this.carregado) return html`<mi-card titulo="Saudação e perguntas"><mi-loading></mi-loading></mi-card>`;
-    return html`<mi-stack>${this.cartaoPerguntas()}${this.cartaoTestar()}</mi-stack>`;
+    if (!this.carregado) return html`<urbi-card titulo="Saudação e perguntas"><urbi-loading></urbi-loading></urbi-card>`;
+    return html`<urbi-stack>${this.cartaoPerguntas()}${this.cartaoTestar()}</urbi-stack>`;
   }
 }
 
@@ -213,23 +213,23 @@ export class PcAtendenteConversa extends LitElement {
 
   render() {
     const c = this.contato;
-    return html`<mi-card titulo=${c ? `Conversa com ${c.nome}` : 'Conversa com um visitante'} icone="fa-solid fa-comments">
-      <span slot="acoes"><mi-botao variante="texto" icone="fa-solid fa-xmark" @click=${() => this.aoFechar()}>Fechar</mi-botao></span>
-      <mi-stack>
+    return html`<urbi-card titulo=${c ? `Conversa com ${c.nome}` : 'Conversa com um visitante'} icone="fa-solid fa-comments">
+      <span slot="acoes"><urbi-botao variante="texto" icone="fa-solid fa-xmark" @click=${() => this.aoFechar()}>Fechar</urbi-botao></span>
+      <urbi-stack>
         ${this.falha
-          ? html`<mi-prosa papel="alerta">Não deu para abrir a conversa. ${this.falha}</mi-prosa>`
+          ? html`<urbi-prosa papel="alerta">Não deu para abrir a conversa. ${this.falha}</urbi-prosa>`
           : this.falas === null
-            ? html`<mi-loading></mi-loading>`
-            : html`<mi-lista separador .itens=${this.falas} .render_item=${(f: Fala) => html`<mi-stack>
-                  <mi-linha justificar="entre"><mi-prosa><strong>Visitante:</strong> ${f.pergunta}</mi-prosa>
-                    <mi-prosa papel="secundario">${new Date(f.ocorrido_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</mi-prosa></mi-linha>
-                  <mi-prosa papel="secundario"><strong>Atendente:</strong> ${f.resposta ?? '—'}</mi-prosa>
-                  ${f.sem_resposta ? html`<mi-linha><mi-badge cor="alerta">Sem resposta nas fontes</mi-badge></mi-linha>` : nothing}
-                </mi-stack>`}></mi-lista>`}
+            ? html`<urbi-loading></urbi-loading>`
+            : html`<urbi-lista separador .itens=${this.falas} .render_item=${(f: Fala) => html`<urbi-stack>
+                  <urbi-linha justificar="entre"><urbi-prosa><strong>Visitante:</strong> ${f.pergunta}</urbi-prosa>
+                    <urbi-prosa papel="secundario">${new Date(f.ocorrido_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</urbi-prosa></urbi-linha>
+                  <urbi-prosa papel="secundario"><strong>Atendente:</strong> ${f.resposta ?? '—'}</urbi-prosa>
+                  ${f.sem_resposta ? html`<urbi-linha><urbi-badge cor="alerta">Sem resposta nas fontes</urbi-badge></urbi-linha>` : nothing}
+                </urbi-stack>`}></urbi-lista>`}
         ${c
-          ? html`<mi-linha><mi-botao variante="secundario" icone="fa-solid fa-address-card" @click=${() => irParaComQuery(`/clientes?item=${c.id}`)}>Abrir a ficha de ${c.nome}</mi-botao></mi-linha>`
+          ? html`<urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-address-card" @click=${() => irParaComQuery(`/clientes?item=${c.id}`)}>Abrir a ficha de ${c.nome}</urbi-botao></urbi-linha>`
           : nothing}
-      </mi-stack>
-    </mi-card>`;
+      </urbi-stack>
+    </urbi-card>`;
   }
 }

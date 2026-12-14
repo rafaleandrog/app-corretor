@@ -181,65 +181,65 @@ export class PcAjustesAgentes extends LitElement {
   private cartao(a: AgenteTela) {
     const estado = ROTULO_ESTADO[a.estado];
     const aberto = a.modelo === this.escolhido;
-    return html`<mi-card clicavel expandir titulo=${a.nome} icone=${aberto ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
+    return html`<urbi-card clicavel expandir titulo=${a.nome} icone=${aberto ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
       @urbi:card-click=${() => this.escolher(a.modelo)}>
       ${COM_INTERRUPTOR.has(a.modelo)
-        ? html`<span slot="acoes"><mi-toggle ?checked=${a.estado === 'ligado'} ?disabled=${this.gravando || (a.estado !== 'ligado' && !!a.bloqueio)} .ariaLabel=${`Ligar o ${a.nome}`}
-            @mi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar({ ligado: e.detail })}></mi-toggle></span>`
+        ? html`<span slot="acoes"><urbi-toggle ?checked=${a.estado === 'ligado'} ?disabled=${this.gravando || (a.estado !== 'ligado' && !!a.bloqueio)} .ariaLabel=${`Ligar o ${a.nome}`}
+            @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar({ ligado: e.detail })}></urbi-toggle></span>`
         : html`<span slot="acoes"></span>`}
-      <mi-stack>
-        <mi-prosa papel="secundario">${a.funcao}</mi-prosa>
-        <mi-linha quebrar><mi-badge cor=${estado.cor}>${estado.rotulo}</mi-badge></mi-linha>
-        ${a.modelo === 'negociador' && a.ia_disponivel === false ? html`<mi-prosa papel="alerta">${FRASE_IA_INDISPONIVEL}</mi-prosa>` : nothing}
-        ${a.bloqueio === 'pagina_fora_do_ar' ? html`<mi-prosa papel="dica">${FRASE_ATENDENTE_SEM_PAGINA}</mi-prosa>` : nothing}
-        ${a.bloqueio === 'ia_indisponivel' ? html`<mi-prosa papel="alerta">${FRASE_ATENDENTE_SEM_IA}</mi-prosa>` : nothing}
-      </mi-stack>
-    </mi-card>`;
+      <urbi-stack>
+        <urbi-prosa papel="secundario">${a.funcao}</urbi-prosa>
+        <urbi-linha quebrar><urbi-badge cor=${estado.cor}>${estado.rotulo}</urbi-badge></urbi-linha>
+        ${a.modelo === 'negociador' && a.ia_disponivel === false ? html`<urbi-prosa papel="alerta">${FRASE_IA_INDISPONIVEL}</urbi-prosa>` : nothing}
+        ${a.bloqueio === 'pagina_fora_do_ar' ? html`<urbi-prosa papel="dica">${FRASE_ATENDENTE_SEM_PAGINA}</urbi-prosa>` : nothing}
+        ${a.bloqueio === 'ia_indisponivel' ? html`<urbi-prosa papel="alerta">${FRASE_ATENDENTE_SEM_IA}</urbi-prosa>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   private oQueFaz(a: AgenteTela) {
-    return html`<mi-card titulo="O que faz">
-      <mi-stack>
-        <mi-prosa>${a.funcao}</mi-prosa>
+    return html`<urbi-card titulo="O que faz">
+      <urbi-stack>
+        <urbi-prosa>${a.funcao}</urbi-prosa>
         ${a.habilidades.length
-          ? html`<mi-stack>${a.habilidades.map((h) => html`<mi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-check"></urbi-icone><mi-prosa>${h}</mi-prosa></mi-linha>`)}</mi-stack>`
+          ? html`<urbi-stack>${a.habilidades.map((h) => html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-check"></urbi-icone><urbi-prosa>${h}</urbi-prosa></urbi-linha>`)}</urbi-stack>`
           : nothing}
-        ${a.texto_estado ? html`<mi-prosa papel="dica">${a.texto_estado}</mi-prosa>` : nothing}
-      </mi-stack>
-    </mi-card>`;
+        ${a.texto_estado ? html`<urbi-prosa papel="dica">${a.texto_estado}</urbi-prosa>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   private podeVer(a: AgenteTela) {
     if (!a.contexto_liberado.length) return nothing;
-    return html`<mi-card titulo="O que pode ver">
-      <mi-linha quebrar>${a.contexto_liberado.map((c) => html`<mi-badge cor="info">${c}</mi-badge>`)}</mi-linha>
-    </mi-card>`;
+    return html`<urbi-card titulo="O que pode ver">
+      <urbi-linha quebrar>${a.contexto_liberado.map((c) => html`<urbi-badge cor="info">${c}</urbi-badge>`)}</urbi-linha>
+    </urbi-card>`;
   }
 
   private nuncaEntra(a: AgenteTela) {
     if (!a.nunca_entra.length) return nothing;
-    return html`<mi-card titulo="Nunca entra">
-      <mi-stack>
-        ${a.nunca_entra.map((n) => html`<mi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-lock"></urbi-icone><mi-prosa>${n}</mi-prosa></mi-linha>`)}
-      </mi-stack>
-    </mi-card>`;
+    return html`<urbi-card titulo="Nunca entra">
+      <urbi-stack>
+        ${a.nunca_entra.map((n) => html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-lock"></urbi-icone><urbi-prosa>${n}</urbi-prosa></urbi-linha>`)}
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   private permissoes(a: AgenteTela) {
     if (!a.permissoes.length) return nothing;
-    return html`<mi-card titulo="Permissões">
-      <mi-lista separador .itens=${a.permissoes} .render_item=${(p: AgenteTela['permissoes'][number]) => html`<mi-linha justificar="entre" alinhar="centro" quebrar>
-          <mi-prosa><strong>${p.rotulo}</strong></mi-prosa>
+    return html`<urbi-card titulo="Permissões">
+      <urbi-lista separador .itens=${a.permissoes} .render_item=${(p: AgenteTela['permissoes'][number]) => html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
+          <urbi-prosa><strong>${p.rotulo}</strong></urbi-prosa>
           ${p.editavel
-            ? html`<mi-linha>
+            ? html`<urbi-linha>
                 ${VALORES_PERMISSAO.map(
-                  (v) => html`<mi-botao-alternar .ligado=${p.valor === v} ?desabilitado=${this.gravando}
-                    @urbi:botao-alternar-change=${() => (p.valor === v ? undefined : void this.alterar({ permissoes: { [p.acao]: v } }))}>${ROTULO_VALOR[v]}</mi-botao-alternar>`,
+                  (v) => html`<urbi-botao-alternar .ligado=${p.valor === v} ?desabilitado=${this.gravando}
+                    @urbi:botao-alternar-change=${() => (p.valor === v ? undefined : void this.alterar({ permissoes: { [p.acao]: v } }))}>${ROTULO_VALOR[v]}</urbi-botao-alternar>`,
                 )}
-              </mi-linha>`
-            : html`<mi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-lock"></urbi-icone><mi-prosa papel="secundario">${p.valor}</mi-prosa></mi-linha>`}
-        </mi-linha>`}></mi-lista>
-    </mi-card>`;
+              </urbi-linha>`
+            : html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-lock"></urbi-icone><urbi-prosa papel="secundario">${p.valor}</urbi-prosa></urbi-linha>`}
+        </urbi-linha>`}></urbi-lista>
+    </urbi-card>`;
   }
 
   private limiteEUso(a: AgenteTela) {
@@ -247,22 +247,22 @@ export class PcAjustesAgentes extends LitElement {
     const { dia, usados_hoje, min, max } = a.limite;
     const fmt = (n: number) => n.toLocaleString('pt-BR');
     const mudou = this.limite !== null && this.limite !== dia;
-    return html`<mi-card titulo="Limite e uso">
-      <mi-stack>
-        <mi-prosa><strong>${fmt(usados_hoje)} de ${fmt(dia)} respostas hoje</strong></mi-prosa>
-        <mi-barra-progresso valor=${String(Math.min(1, usados_hoje / dia))} cor=${usados_hoje >= dia ? 'erro' : 'info'} rotulo="Respostas de hoje"></mi-barra-progresso>
-        <mi-linha alinhar="fim" quebrar>
-          <mi-input-numero label="Limite por dia" .valor=${this.limite} .min=${min} .max=${max} .step=${1} ?desabilitado=${this.gravando}
-            @urbi:input-numero-change=${(e: CustomEvent<{ valor: number | null }>) => (this.limite = e.detail.valor)}></mi-input-numero>
-          <mi-botao variante="secundario" ?desabilitado=${!mudou || this.limite === null} ?carregando=${this.gravando}
-            @click=${() => void this.alterar({ limite_dia: this.limite })}>Salvar</mi-botao>
-        </mi-linha>
+    return html`<urbi-card titulo="Limite e uso">
+      <urbi-stack>
+        <urbi-prosa><strong>${fmt(usados_hoje)} de ${fmt(dia)} respostas hoje</strong></urbi-prosa>
+        <urbi-barra-progresso valor=${String(Math.min(1, usados_hoje / dia))} cor=${usados_hoje >= dia ? 'erro' : 'info'} rotulo="Respostas de hoje"></urbi-barra-progresso>
+        <urbi-linha alinhar="fim" quebrar>
+          <urbi-input-numero label="Limite por dia" .valor=${this.limite} .min=${min} .max=${max} .step=${1} ?desabilitado=${this.gravando}
+            @urbi:input-numero-change=${(e: CustomEvent<{ valor: number | null }>) => (this.limite = e.detail.valor)}></urbi-input-numero>
+          <urbi-botao variante="secundario" ?desabilitado=${!mudou || this.limite === null} ?carregando=${this.gravando}
+            @click=${() => void this.alterar({ limite_dia: this.limite })}>Salvar</urbi-botao>
+        </urbi-linha>
         ${a.uso_mes
-          ? html`<mi-prosa papel="secundario">${a.uso_mes.tokens_completo && a.uso_mes.tokens !== null ? `${fmt(a.uso_mes.tokens)} tokens no mês` : FRASE_TOKENS_INCOMPLETO} · custo em reais: ${a.uso_mes.custo_reais === null ? '—' : a.uso_mes.custo_reais}</mi-prosa>
-              ${a.uso_mes.custo_reais === null ? html`<mi-prosa papel="dica">${DICA_CUSTO}</mi-prosa>` : nothing}`
+          ? html`<urbi-prosa papel="secundario">${a.uso_mes.tokens_completo && a.uso_mes.tokens !== null ? `${fmt(a.uso_mes.tokens)} tokens no mês` : FRASE_TOKENS_INCOMPLETO} · custo em reais: ${a.uso_mes.custo_reais === null ? '—' : a.uso_mes.custo_reais}</urbi-prosa>
+              ${a.uso_mes.custo_reais === null ? html`<urbi-prosa papel="dica">${DICA_CUSTO}</urbi-prosa>` : nothing}`
           : nothing}
-      </mi-stack>
-    </mi-card>`;
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   private historicoCard(a: AgenteTela) {
@@ -271,52 +271,52 @@ export class PcAjustesAgentes extends LitElement {
     const itens = this.historico ?? [];
     const visiveis = this.historicoAberto ? itens : itens.slice(0, HISTORICO_INICIAL);
     const temMais = (!this.historicoAberto && itens.length > HISTORICO_INICIAL) || this.historicoTotal > itens.length;
-    return html`<mi-card titulo=${atendente ? 'Conversas recentes' : 'Histórico'}>
+    return html`<urbi-card titulo=${atendente ? 'Conversas recentes' : 'Histórico'}>
       ${this.historico === null
-        ? html`<mi-loading></mi-loading>`
+        ? html`<urbi-loading></urbi-loading>`
         : this.historicoFalha && !itens.length
-          ? html`<mi-prosa papel="alerta">Não deu para carregar o histórico.</mi-prosa>`
+          ? html`<urbi-prosa papel="alerta">Não deu para carregar o histórico.</urbi-prosa>`
           : !itens.length
-            ? html`<mi-prosa papel="dica">${atendente ? FRASE_CONVERSAS_VAZIO : FRASE_HISTORICO_VAZIO}</mi-prosa>`
-            : html`<mi-stack>
-                <mi-lista separador ?clicavel=${atendente} .itens=${visiveis}
+            ? html`<urbi-prosa papel="dica">${atendente ? FRASE_CONVERSAS_VAZIO : FRASE_HISTORICO_VAZIO}</urbi-prosa>`
+            : html`<urbi-stack>
+                <urbi-lista separador ?clicavel=${atendente} .itens=${visiveis}
                   .itemAtivo=${(h: ItemHistorico) => atendente && !!h.conversa && h.conversa === this.conversaAberta?.conversa}
                   @urbi:lista-click=${(e: CustomEvent) => {
                     // Atendente (#330): tocar numa conversa abre as falas logo abaixo.
                     const h = e.detail.item as ItemHistorico;
                     if (atendente && h.conversa) this.conversaAberta = h;
                   }}
-                  .render_item=${(h: ItemHistorico) => html`<mi-linha justificar="entre" alinhar="centro">
-                    <mi-prosa truncar><strong>${h.cliente_nome}</strong> · ${h.rotulo}</mi-prosa>
-                    <mi-prosa papel="secundario">${quando(h.em)}</mi-prosa>
-                  </mi-linha>`}></mi-lista>
+                  .render_item=${(h: ItemHistorico) => html`<urbi-linha justificar="entre" alinhar="centro">
+                    <urbi-prosa truncar><strong>${h.cliente_nome}</strong> · ${h.rotulo}</urbi-prosa>
+                    <urbi-prosa papel="secundario">${quando(h.em)}</urbi-prosa>
+                  </urbi-linha>`}></urbi-lista>
                 ${atendente && this.conversaAberta?.conversa
                   ? keyed(this.conversaAberta.conversa, html`<pc-atendente-conversa .conversa=${this.conversaAberta.conversa} .contato=${this.conversaAberta.contato ?? null}
                       .aoFechar=${() => (this.conversaAberta = null)}></pc-atendente-conversa>`)
                   : nothing}
                 ${temMais
-                  ? html`<mi-linha><mi-botao variante="texto" @click=${() => {
+                  ? html`<urbi-linha><urbi-botao variante="texto" @click=${() => {
                       // Primeiro mostra o que já veio (a página tem 20); depois busca a página seguinte.
                       if (!this.historicoAberto && itens.length > HISTORICO_INICIAL) this.historicoAberto = true;
                       else {
                         this.historicoAberto = true;
                         void this.carregarHistorico(this.historicoPagina + 1);
                       }
-                    }}>Ver mais</mi-botao></mi-linha>`
+                    }}>Ver mais</urbi-botao></urbi-linha>`
                   : nothing}
-              </mi-stack>`}
-    </mi-card>`;
+              </urbi-stack>`}
+    </urbi-card>`;
   }
 
   private acaoPrincipal(a: AgenteTela) {
     if (a.modelo === 'negociador') {
-      return html`<mi-linha><mi-botao icone="fa-solid fa-scale-balanced" @click=${() => this.ir('negociador')}>Configurar o Negociador</mi-botao></mi-linha>`;
+      return html`<urbi-linha><urbi-botao icone="fa-solid fa-scale-balanced" @click=${() => this.ir('negociador')}>Configurar o Negociador</urbi-botao></urbi-linha>`;
     }
     if (a.modelo === 'atendente_site' && a.bloqueio === 'pagina_fora_do_ar') {
-      return html`<mi-linha><mi-botao variante="secundario" @click=${() => irParaComQuery('/pagina')}>Abrir a Página</mi-botao></mi-linha>`;
+      return html`<urbi-linha><urbi-botao variante="secundario" @click=${() => irParaComQuery('/pagina')}>Abrir a Página</urbi-botao></urbi-linha>`;
     }
     if (a.modelo === 'mensageiro') {
-      return html`<mi-linha><mi-botao variante="secundario" @click=${() => this.ir('mensageiro')}>Saber mais</mi-botao></mi-linha>`;
+      return html`<urbi-linha><urbi-botao variante="secundario" @click=${() => this.ir('mensageiro')}>Saber mais</urbi-botao></urbi-linha>`;
     }
     return nothing;
   }
@@ -324,14 +324,14 @@ export class PcAjustesAgentes extends LitElement {
   private detalhe(a: AgenteTela) {
     // Meu agente (#298, P19): o estado e os cinco cartões de "Conectar seu agente".
     if (a.modelo === 'meu_agente') {
-      return html`<mi-stack>
-        ${a.texto_estado ? html`<mi-prosa papel="dica">${a.texto_estado}</mi-prosa>` : nothing}
+      return html`<urbi-stack>
+        ${a.texto_estado ? html`<urbi-prosa papel="dica">${a.texto_estado}</urbi-prosa>` : nothing}
         <pc-agente-conectar></pc-agente-conectar>
-      </mi-stack>`;
+      </urbi-stack>`;
     }
     // Atendente e Mensageiro (em breve): só a função, o que nunca entra e o texto de estado.
     const emBreve = a.estado === 'em_breve';
-    return html`<mi-stack>
+    return html`<urbi-stack>
       ${this.oQueFaz(a)}
       ${emBreve ? nothing : this.podeVer(a)}
       ${this.nuncaEntra(a)}
@@ -340,31 +340,31 @@ export class PcAjustesAgentes extends LitElement {
       ${a.modelo === 'atendente_site' && !emBreve ? html`<pc-atendente-ajustes></pc-atendente-ajustes>` : nothing}
       ${this.historicoCard(a)}
       ${this.acaoPrincipal(a)}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 
   render() {
     if (this.falha) {
-      return html`<mi-banner variante="erro">
+      return html`<urbi-banner variante="erro">
         ${FRASE_ERRO_CARGA} ${this.falha}
-        <mi-botao slot="acao" pequeno variante="secundario" @click=${() => this.carregar()}>Tentar de novo</mi-botao>
-      </mi-banner>`;
+        <urbi-botao slot="acao" pequeno variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
+      </urbi-banner>`;
     }
-    const cabecalho = html`<mi-stack>
-      <mi-prosa papel="titulo">Agentes</mi-prosa>
-      <mi-prosa papel="secundario">Assistentes de IA que trabalham com você. Você decide o que cada um vê e faz.</mi-prosa>
-    </mi-stack>`;
+    const cabecalho = html`<urbi-stack>
+      <urbi-prosa papel="titulo">Agentes</urbi-prosa>
+      <urbi-prosa papel="secundario">Assistentes de IA que trabalham com você. Você decide o que cada um vê e faz.</urbi-prosa>
+    </urbi-stack>`;
     if (!this.agentes) {
       // Esqueleto: a grade dos quatro cartões carregando.
-      return html`<mi-stack>${cabecalho}<mi-grid min="240px" sem-expandir>
-        ${MODELOS_AGENTE.map(() => html`<mi-card expandir><mi-loading></mi-loading></mi-card>`)}
-      </mi-grid></mi-stack>`;
+      return html`<urbi-stack>${cabecalho}<urbi-grid min="240px" sem-expandir>
+        ${MODELOS_AGENTE.map(() => html`<urbi-card expandir><urbi-loading></urbi-loading></urbi-card>`)}
+      </urbi-grid></urbi-stack>`;
     }
     const a = this.agente();
-    return html`<mi-stack>
+    return html`<urbi-stack>
       ${cabecalho}
-      <mi-grid min="240px" sem-expandir>${this.agentes.map((x) => this.cartao(x))}</mi-grid>
+      <urbi-grid min="240px" sem-expandir>${this.agentes.map((x) => this.cartao(x))}</urbi-grid>
       ${a ? this.detalhe(a) : nothing}
-    </mi-stack>`;
+    </urbi-stack>`;
   }
 }

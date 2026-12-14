@@ -92,18 +92,18 @@ function escolher(ev: Event, opcao: OpcaoCriar) {
 
 /** O botão Criar com o menu, para o slot `actions` do `urbi-shell-page`. */
 export function menuCriar(): TemplateResult {
-  return html`<mi-dropdown slot="actions" flutuante>
-    <mi-botao slot="trigger" icone="fa-solid fa-plus">Criar</mi-botao>
+  return html`<urbi-dropdown slot="actions" flutuante>
+    <urbi-botao slot="trigger" pequeno icone="fa-solid fa-plus">Criar</urbi-botao>
     <div slot="menu">
       ${OPCOES_CRIAR.map(
-        (o) => html`<mi-dropdown-item icone=${o.icone} @urbi:dropdown-select=${(ev: Event) => escolher(ev, o.id)}>${o.rotulo}</mi-dropdown-item>`,
+        (o) => html`<urbi-dropdown-item icone=${o.icone} @urbi:dropdown-select=${(ev: Event) => escolher(ev, o.id)}>${o.rotulo}</urbi-dropdown-item>`,
       )}
     </div>
-  </mi-dropdown>`;
+  </urbi-dropdown>`;
 }
 
 /** Assistente no cabeçalho do shell (ao lado do Criar) das telas sem moldura de colunas; nas demais, ele fica no cabeçalho da coluna esquerda (D-126). */
 export function botaoAssistente(): TemplateResult {
-  return html`<mi-botao slot="actions" pequeno variante=${assistenteAberto() ? 'primario' : 'secundario'} icone="fa-solid fa-comments"
-    @click=${() => alternarAssistente()}>Assistente</mi-botao>`;
+  return html`<urbi-botao slot="actions" pequeno variante=${assistenteAberto() ? 'primario' : 'secundario'} icone="fa-solid fa-comments"
+    @click=${() => alternarAssistente()}>Assistente</urbi-botao>`;
 }
