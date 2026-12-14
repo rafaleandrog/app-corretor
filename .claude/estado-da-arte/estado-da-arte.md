@@ -134,8 +134,10 @@ marca e Motion são Onda 2.
 A **landing page do corretor**, por blocos que ele escolhe, ordena, mostra ou oculta: apresentação,
 imóveis em destaque, todos os imóveis, sobre mim, bairros, formulário de contato (vira cliente no
 funil, com origem e consentimento), WhatsApp rastreado, Instagram. O corretor **sobe contexto e
-informações** (texto, fotos, logo), cadastra os imóveis, escolhe a **cor** e um **tema** entre 3 a 4
-prontos (estilo de capa e cartão), e a IA escreve e refaz a página; prévia em celular e computador;
+informações** (texto, fotos, logo), cadastra os imóveis, escolhe a **cor** e um **tema** entre os
+prontos (estilo de capa e cartão). O modelo inicial é o **Miami** (fundo escuro, neon rosa e turquesa,
+serifada e mono), o padrão de **toda página pública** do app (`specs/paginas_publicas.md`); outros
+modelos vêm depois, e a área autenticada segue o visual da plataforma, e a IA escreve e refaz a página; prévia em celular e computador;
 publicar e tirar do ar; endereço próprio dentro da plataforma. Itens essenciais de uma landing de
 corretor: capa com nome, foto e cor; destaques; lista com **busca simples e filtros**; ficha com fotos
 e "Quero saber mais"; formulário; **botão fixo de WhatsApp**; sobre mim; bairros; cartão do corretor
@@ -251,7 +253,7 @@ dinâmica por imóvel (o `titulo` da página é fixo e não há docs de OG); ger
 | M4 | **Imóveis** com fotos primeiro e IA | Imóvel com fotos em menos de 3 minutos; só os públicos aparecem fora | parcial (PR #226 aguarda conferência visual) |
 | M5 | **Enviar e acompanhar:** Seleção e Portal | Cliente de teste abre, reage, remarca e vê só o que recebeu | feito |
 | M6 | **Estúdio e Instagram** simplificados | Peça criada e baixada; publicada numa conta de teste quando conectada | parcial (depende de #30) |
-| M7 | **Página/landing personalizável**: blocos, cor, temas, busca, botão de WhatsApp, medição | Corretor monta e publica em minutos; contato chega ao funil | blocos e IA feitos; temas, busca, botão fixo e medição faltam |
+| M7 | **Página/landing personalizável**: blocos, cor, temas (o Miami como modelo inicial das páginas públicas), busca, botão de WhatsApp, medição | Corretor monta e publica em minutos; contato chega ao funil | blocos e IA feitos; temas, busca, botão fixo e medição faltam |
 | M8 | **Agentes:** tela Agentes, Negociador, Meu agente por MCP, fonte liberada e "nunca entra" | Corretor de teste, com token da plataforma, pergunta "quem esfriou esta semana?" e o agente respeita a conta | Negociador e ferramentas MCP feitos; tela Agentes e ativação faltam |
 | M9 | **Resultados no Hoje** | Números batem com a conferência manual sobre a semente | parcial |
 
