@@ -147,7 +147,7 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
         return ([...r.querySelectorAll('.busca button.link, .busca-vazia .botao')] as HTMLElement[]).map((x) => Math.round(x.getBoundingClientRect().height));
       });
       assert.equal(limpar.length, 2, 'com a busca sem resultado aparecem os dois Limpar filtros');
-      assert.ok(limpar.every((h) => h >= 44), `Limpar filtros com 44 px de toque (${limpar.join(', ')})`);
+      assert.ok(limpar.every((h: number) => h >= 44), `Limpar filtros com 44 px de toque (${limpar.join(', ')})`);
       if (largura === 1280) {
         // Na janela de computador: a página mostra a foto como arte da capa; a prévia Celular do editor (300 px),
         // na mesma janela, fica com a capa de celular (a capa segue a largura do componente, não a da janela).
