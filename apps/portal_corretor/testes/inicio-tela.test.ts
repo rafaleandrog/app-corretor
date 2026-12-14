@@ -20,6 +20,8 @@ const ORIGEM = 'https://app.exemplo';
 const ENTRADA = `
 import { render, nothing } from 'lit';
 import { renderHoje } from './frontend/telas/inicio';
+// Desenho Miami (14/12/2026): no computador, Hoje é um painel de cards e as listas moram em mi-lista.
+import './frontend/miami/kit';
 import { aoMudarAssistente, fecharAssistente } from './frontend/telas/assistente';
 const ACAO = { tipo: 'criar_atividade', resumo: 'Criar uma ligação para Ana Ribeiro', rota: '/atividades', corpo: { titulo: 'Responder Ana Ribeiro' } };
 const dados = () => ({
@@ -116,7 +118,8 @@ const botoesDaDica = (pagina: any) =>
   pagina.evaluate(() => {
     const w = window as any;
     const cartao = w.todos(document, 'mi-card').find((c: Element) => c.getAttribute('titulo') === 'Dica do Assistente');
-    return w.todos(cartao, 'mi-botao').map((b: Element) => w.profundo(b));
+    // No desenho Miami o cartão da Dica leva também a linha "Sua página"; o atalho dela não é botão da dica.
+    return w.todos(cartao, 'mi-botao').map((b: Element) => w.profundo(b)).filter((r: string) => r !== 'Abrir a Página' && r !== 'Ver a Página');
   });
 
 test('Hoje: dois cliques em "Fiz" com o registro em voo mandam um POST só', async (t) => {
@@ -191,11 +194,11 @@ const forma = (pagina: any) =>
   pagina.evaluate(() => {
     const w = window as any;
     const dois = w.todos(document, 'mi-2x1')[0];
-    const tres = w.todos(document, 'mi-3-colunas')[0];
+    const tres = w.todos(document, 'mi-painel')[0];
     const texto = w.profundo(dois ?? tres);
     const pos = (x: string) => texto.indexOf(x);
     return {
-      estrutura: dois ? '2x1' : tres ? '3-colunas' : '',
+      estrutura: dois ? '2x1' : tres ? 'painel' : '',
       slots: dois ? [...dois.children].map((c: Element) => c.getAttribute('slot')) : [],
       botoes: w.todos(dois ?? tres ?? document, 'mi-botao').map((b: Element) => w.profundo(b)),
       pos: { atalhos: pos('Criar'), precisa: pos('Precisa de você'), fila: pos('Fila do dia'), agenda: pos('Agenda dos próximos 14 dias'), contexto: pos('Nada marcado para hoje') },
@@ -242,7 +245,7 @@ test('Hoje cruzando os 900 px (390 → 1280 → 390): redesenha com a estrutura 
     await pagina.setViewportSize({ width: 1280, height: 800 });
     await pagina.waitForTimeout(100);
     f = await forma(pagina);
-    assert.equal(f.estrutura, '3-colunas', 'no desktop, três colunas sem outro desenho do app');
+    assert.equal(f.estrutura, 'painel', 'no desktop, o painel de cards (desenho Miami)');
     assert.ok(f.pos.agenda >= 0, 'a Agenda escolhida na URL continua');
     assert.equal(f.ouvintes, 1);
     await pagina.setViewportSize({ width: 390, height: 844 });
@@ -276,7 +279,8 @@ test('Hoje no celular: o Assistente aberto volta às três colunas e, fechado, a
     });
     await pagina.waitForTimeout(100);
     let f = await forma(pagina);
-    assert.equal(f.estrutura, '3-colunas');
+    // Desenho Miami: com o Assistente aberto, as três colunas são o mi-3-colunas da moldura.
+    assert.equal(await pagina.evaluate(() => (window as any).todos(document, 'mi-3-colunas').length), 1);
     assert.equal(f.ouvintes, 1);
     await pagina.evaluate(() => (window as any).fecharAssistente());
     await pagina.waitForTimeout(50);

@@ -58,7 +58,7 @@ function responder(metodo, caminho, c) {
   if (caminho === '/imoveis') return { dados: [{ id: c + 1, codigo: 'IM-' + c, titulo: 'Casa ' + M, tipo: 'casa', situacao: 'ativo', publicado_pagina: true }], total: 1, paginas: 1 };
   if (caminho === '/imoveis/ia') return { fotos: false, conteudo: false };
   // Proprietários: 150 é de A, 250 é de B.
-  if (caminho === '/contatos') return { dados: [{ id: c + 50, nome: 'Prop ' + M, telefone: null }], total: 1, paginas: 1 };
+  if (caminho === '/contatos') return { dados: [{ id: c + 50, nome: 'Prop ' + M, telefone: null, papeis: '' }], total: 1, paginas: 1 };
   const im = /^\\/imoveis\\/(\\d+)(\\/contexto)?$/.exec(caminho);
   if (im) {
     const id = Number(im[1]);

@@ -810,14 +810,14 @@ function cardResultados(d: DadosHoje, atualizar: () => void) {
     })}
     <mi-linha slot="rodape" justificar="entre">
       <span>Negócios de compra · ${periodo}</span>
-      <mi-botao pequeno variante="secundario" @click=${() => irParaComQuery(linkDoRelatorio(estado.dias))}>Ver relatório ↗</mi-botao>
+      <mi-botao variante="secundario" @click=${() => irParaComQuery(linkDoRelatorio(estado.dias))}>Ver relatório ↗</mi-botao>
     </mi-linha>
   </mi-card>`;
 }
 
 function cardAgenda(d: DadosHoje, atualizar: () => void) {
   return html`<mi-card estreito titulo="Agenda de hoje" icone="fa-regular fa-calendar">
-    <mi-botao slot="acoes" pequeno variante="secundario" @click=${() => mudarVisao('agenda', atualizar)}>Ver agenda</mi-botao>
+    <mi-botao slot="acoes" variante="secundario" @click=${() => mudarVisao('agenda', atualizar)}>Ver agenda</mi-botao>
     <mi-stack expandir>
       ${d.agenda_hoje.length
         ? html`<mi-lista separador .itens=${d.agenda_hoje} .render_item=${(a: Compromisso) => html`<mi-linha alinhar="inicio" gap="10px">
@@ -851,11 +851,11 @@ function cardFila(d: DadosHoje, atualizar: () => void) {
     ${estado.ia === false ? estadoTela('ia_indisponivel') : nothing}
     <mi-stack expandir>
       ${agenda
-        ? html`<pc-tela-agenda></pc-tela-agenda>`
+        ? html`<mi-prosa papel="secao">Agenda dos próximos 14 dias</mi-prosa><pc-tela-agenda></pc-tela-agenda>`
         : d.fila.length
           ? html`<mi-prosa papel="secao">Na ordem do mais urgente · ${d.fila.length}</mi-prosa>
-              <mi-lista separador .itens=${visiveis} .render_item=${(i: ItemFila) => cartaoCompacto(i, atualizar)}></mi-lista>
-              ${resto > 0 ? html`<mi-linha justificar="centro"><mi-botao pequeno variante="secundario" @click=${() => ((estado.carga = mostrarTudo(estado.carga)), atualizar())}>Mais ${resto} para depois</mi-botao></mi-linha>` : nothing}`
+              ${visiveis.map((i) => cartao(i, atualizar))}
+              ${resto > 0 ? html`<mi-linha justificar="centro"><mi-botao variante="secundario" @click=${() => ((estado.carga = mostrarTudo(estado.carga)), atualizar())}>Mais ${resto} para depois</mi-botao></mi-linha>` : nothing}`
           : estadoTela('vazio', {
               icone: 'fa-solid fa-mug-hot',
               mensagem: 'Nada urgente agora',
@@ -895,10 +895,10 @@ function cardPrecisaDeVoce(d: DadosHoje, atualizar: () => void) {
             </mi-linha>
             <mi-lista separador .itens=${d.primeiros_passos} .render_item=${(p: PassoInicial) =>
               p.feito
-                ? html`<mi-linha><mi-checkbox marcado desabilitado></mi-checkbox><mi-prosa papel="dica">${p.rotulo}</mi-prosa></mi-linha>`
+                ? html`<mi-checkbox marcado desabilitado label=${p.rotulo}></mi-checkbox>`
                 : html`<mi-linha justificar="entre">
                     <mi-prosa>${p.rotulo}</mi-prosa>
-                    <mi-botao pequeno variante="secundario" href=${urbiVerso.href(p.rota)}>Fazer</mi-botao>
+                    <mi-botao variante="secundario" href=${urbiVerso.href(p.rota)}>Fazer</mi-botao>
                   </mi-linha>`}></mi-lista>`
         : nothing}
       ${d.sem_creci ? avisoCreci() : nothing}
@@ -915,15 +915,14 @@ function cardPrecisaDeVoce(d: DadosHoje, atualizar: () => void) {
 function cardAssistente(d: DadosHoje, atualizar: () => void) {
   const dica = d.dica ?? { texto: 'Pergunte ao Assistente quais clientes vale a pena retomar esta semana.', acao: null };
   const semIa = estado.ia === false;
-  return html`<mi-card estreito titulo="Assistente" icone="fa-solid fa-wand-magic-sparkles">
+  return html`<mi-card estreito titulo="Dica do Assistente" icone="fa-solid fa-wand-magic-sparkles">
     <mi-stack expandir>
-      <mi-prosa papel="secao">Dica</mi-prosa>
       <mi-prosa>${dica.texto}</mi-prosa>
       <mi-linha quebrar>
         ${dica.acao
           ? html`<mi-botao icone="fa-solid fa-check" ?carregando=${estado.fazendoDica} @click=${() => void fazerDica(dica.acao!, atualizar)}>${ROTULO_ACAO_DICA[dica.acao.tipo] ?? 'Fazer isto'}</mi-botao>`
           : html`<mi-botao icone="fa-regular fa-comments" ?desabilitado=${semIa} title=${semIa ? DICA_IA_INDISPONIVEL : nothing}
-              @click=${() => abrirAssistenteCom(dica.texto)}>Perguntar</mi-botao>`}
+              @click=${() => abrirAssistenteCom(dica.texto)}>Perguntar ao Assistente</mi-botao>`}
       </mi-linha>
       ${semIa && !dica.acao ? html`<mi-prosa papel="dica">${DICA_IA_INDISPONIVEL}.</mi-prosa>` : nothing}
       ${linhaDaPagina(d.pagina_30d)}

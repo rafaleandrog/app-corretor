@@ -206,14 +206,11 @@ const TELAS: { nome: string; endereco: string; mostra: boolean }[] = [
 
 const esperar = (p: any, ms = 150) => p.waitForTimeout(ms);
 const tudo = (p: any): Promise<string> => p.evaluate(() => (window as any).tudo());
-// A instância da tela: o primeiro filho do `urbi-shell-page` que não é ação nem o seletor de conta.
+// A instância da tela: o primeiro filho do corpo da moldura do app (desenho Miami, 14/12/2026).
 const instancia = (p: any) =>
   p.evaluate(() => {
     const w = window as any;
-    const pagina = w.app.shadowRoot.querySelector('urbi-shell-page');
-    let el = [...pagina.children].find((e: any) => !['mi-select', 'urbi-menu', 'mi-botao'].includes(e.localName) && !e.hasAttribute?.('slot'));
-    // Com o menu lateral (D-140) a tela mora no detalhe do `urbi-inbox`, que fica de pé na troca.
-    if (el?.localName === 'urbi-inbox') el = el.querySelector('[slot="detalhe"]')?.firstElementChild;
+    const el = w.app.shadowRoot.querySelector('.corpo')?.firstElementChild;
     w.marcadas ??= new WeakSet();
     const nova = el ? !w.marcadas.has(el) : null;
     if (el) w.marcadas.add(el);
@@ -344,14 +341,18 @@ test('menu lateral (D-140): as seções do app à esquerda, a do endereço acesa
   try {
     await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
     await esperar(pagina);
+    // Desenho Miami: o menu é a barra lateral do próprio app (links de verdade, o ativo em aria-current).
     const menu = () => pagina.evaluate(() => {
-      const inbox = (window as any).app.shadowRoot.querySelector('urbi-shell-page > urbi-inbox');
-      return inbox && { titulos: inbox.secoes[0].itens.map((i: any) => i.titulo), ativo: inbox.ativo, detalhe: inbox.hasAttribute('detalhe-visivel') };
+      const itens = [...(window as any).app.shadowRoot.querySelectorAll('.sidebar a.nav-item')] as HTMLAnchorElement[];
+      if (!itens.length) return null;
+      const rota = (a: HTMLAnchorElement) => new URL(a.href).pathname.replace(/^\/portal_corretor/, '') || '/';
+      const ativo = itens.find((a) => a.getAttribute('aria-current') === 'page');
+      return { titulos: itens.map((a) => a.textContent!.trim()), ativo: ativo ? rota(ativo) : null };
     });
-    assert.deepEqual(await menu(), { titulos: ['Hoje', 'Clientes', 'Imóveis', 'Estúdio', 'Página', 'Ajustes'], ativo: '/clientes', detalhe: true });
+    assert.deepEqual(await menu(), { titulos: ['Hoje', 'Clientes', 'Imóveis', 'Estúdio', 'Página', 'Ajustes'], ativo: '/clientes' });
     await pagina.evaluate(() => {
-      const inbox = (window as any).app.shadowRoot.querySelector('urbi-shell-page > urbi-inbox');
-      inbox.dispatchEvent(new CustomEvent('urbi:inbox-selecionar', { detail: { id: '/imoveis' }, bubbles: true, composed: true }));
+      const itens = [...(window as any).app.shadowRoot.querySelectorAll('.sidebar a.nav-item')] as HTMLAnchorElement[];
+      itens.find((a) => a.textContent!.trim() === 'Imóveis')!.click();
     });
     await esperar(pagina);
     assert.equal(new URL(pagina.url()).pathname, '/portal_corretor/imoveis');
@@ -360,10 +361,11 @@ test('menu lateral (D-140): as seções do app à esquerda, a do endereço acesa
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes/funil`);
     await esperar(pagina);
     assert.equal((await menu())?.ativo, '/ajustes');
-    // No celular (até 900 px) o menu é o do shell: sem a coluna lateral.
+    // No celular (até 900 px) não há barra lateral: as seções vão na barra inferior.
     await pagina.setViewportSize({ width: 390, height: 844 });
     await esperar(pagina);
     assert.equal(await menu(), null);
+    assert.ok(await pagina.evaluate(() => (window as any).app.shadowRoot.querySelectorAll('.inferior > a').length >= 4), 'barra inferior com as seções');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();

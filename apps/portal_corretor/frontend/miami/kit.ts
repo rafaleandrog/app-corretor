@@ -88,7 +88,7 @@ export class MiGrid extends LitElement {
 export class MiPainel extends LitElement {
   static styles = [base, css`
     :host { display: block; container-type: inline-size; min-width: 0; }
-    .grade { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr; grid-auto-rows: 310px; gap: var(--gap); }
+    .grade { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr; grid-auto-rows: 310px; gap: var(--gap, 16px); }
     ::slotted(*) { min-height: 0; min-width: 0; }
     @container (max-width: 1099px) {
       .grade { grid-template-columns: 1fr 1fr; }
@@ -121,7 +121,7 @@ const painel = css`
 export class Mi3Colunas extends LitElement {
   static styles = [base, abasCelular, painel, css`
     :host { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; min-width: 0; }
-    .grade { display: grid; grid-template-columns: var(--esq, 360px) minmax(0, 1fr) var(--dir, 340px); gap: var(--gap); flex: 1 1 0; min-height: 0; }
+    .grade { display: grid; grid-template-columns: var(--esq, 360px) minmax(0, 1fr) var(--dir, 340px); gap: var(--gap, 16px); flex: 1 1 0; min-height: 0; }
     @media (max-width: 1199px) {
       .grade { grid-template-columns: minmax(280px, var(--esq, 360px)) minmax(0, 1fr); }
       .col.direita { grid-column: 1 / -1; max-height: 60vh; }
@@ -158,7 +158,7 @@ export class Mi3Colunas extends LitElement {
 export class Mi2x1 extends LitElement {
   static styles = [base, painel, css`
     :host { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; min-width: 0; }
-    .grade { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--gap); flex: 1 1 0; min-height: 0; }
+    .grade { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--gap, 16px); flex: 1 1 0; min-height: 0; }
     .grade.so { grid-template-columns: minmax(0, 1fr); }
     @media (max-width: 900px) { .grade { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
   `];
@@ -185,7 +185,7 @@ export class MiProsa extends LitElement {
     :host([papel='titulo']) { font: 500 var(--mi-titulo, 20px)/1.2 var(--font-display); }
     :host([papel='secao']) { font: 500 9px/12px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
     :host([papel='secundario']) { font-size: 11px; line-height: 15px; color: var(--text-2); }
-    :host([papel='dica']), :host([papel='fraco']) { font-size: 11px; line-height: 15px; color: var(--text-3); }
+    :host([papel='dica']) { font-size: 11px; line-height: 15px; color: var(--text-3); }
     :host([papel='erro']) { color: var(--pink); }
     :host([papel='alerta']) { color: var(--amber); }
     :host([papel='sucesso']) { color: var(--teal); }
@@ -952,7 +952,7 @@ export class MiTextarea extends LitElement {
   };
   render() {
     return html`${rotuloCampo(this.label, this.obrigatorio, 'c')}
-      <textarea id="c" class="rola" rows=${this.rows} .value=${live(this.valor ?? '')} placeholder=${this.placeholder || nothing} ?required=${this.obrigatorio} ?disabled=${this.desabilitado}
+      <textarea id="c" aria-label=${this.label || this.placeholder || nothing} class="rola" rows=${this.rows} .value=${live(this.valor ?? '')} placeholder=${this.placeholder || nothing} ?required=${this.obrigatorio} ?disabled=${this.desabilitado}
         aria-invalid=${this.erro ? 'true' : nothing} @input=${this.mudar}></textarea>${erroCampo(this.erro)}`;
   }
 }
@@ -978,7 +978,7 @@ export class MiInputNumero extends LitElement {
   };
   render() {
     return html`${rotuloCampo(this.label, this.obrigatorio, 'c')}
-      <input id="c" type="number" inputmode="decimal" .value=${live(this.valor === null || this.valor === undefined ? '' : String(this.valor))} min=${this.min ?? nothing} max=${this.max ?? nothing} step=${this.step ?? nothing}
+      <input id="c" aria-label=${this.label || this.placeholder || nothing} type="number" inputmode="decimal" .value=${live(this.valor === null || this.valor === undefined ? '' : String(this.valor))} min=${this.min ?? nothing} max=${this.max ?? nothing} step=${this.step ?? nothing}
         placeholder=${this.placeholder || nothing} ?required=${this.obrigatorio} ?disabled=${this.desabilitado} @input=${this.mudar} />${erroCampo(this.erro)}`;
   }
 }
@@ -1000,7 +1000,7 @@ export class MiInputData extends LitElement {
   };
   render() {
     return html`${rotuloCampo(this.label, this.obrigatorio, 'c')}
-      <input id="c" type="date" .value=${live(this.valor ?? '')} min=${this.min || nothing} max=${this.max || nothing} ?required=${this.obrigatorio} ?disabled=${this.desabilitado} @input=${this.mudar} />${erroCampo(this.erro)}`;
+      <input id="c" aria-label=${this.label || nothing} type="date" .value=${live(this.valor ?? '')} min=${this.min || nothing} max=${this.max || nothing} ?required=${this.obrigatorio} ?disabled=${this.desabilitado} @input=${this.mudar} />${erroCampo(this.erro)}`;
   }
 }
 
@@ -1053,7 +1053,7 @@ export class MiSelect extends LitElement {
     const termo = this.busca.trim().toLowerCase();
     const filtradas = termo ? opcoes.filter((o) => o.rotulo.toLowerCase().includes(termo)) : opcoes;
     return html`<div class="caixa">
-      <input id="c" role="combobox" aria-expanded=${this.aberto ? 'true' : 'false'} autocomplete="off" .value=${live(this.aberto ? this.busca : (atual?.rotulo ?? ''))} placeholder=${atual?.rotulo || this.placeholder || nothing}
+      <input id="c" aria-label=${this.label || this.placeholder || nothing} role="combobox" aria-expanded=${this.aberto ? 'true' : 'false'} autocomplete="off" .value=${live(this.aberto ? this.busca : (atual?.rotulo ?? ''))} placeholder=${atual?.rotulo || this.placeholder || nothing}
         ?disabled=${this.desabilitado} @focus=${() => (this.aberto = true)} @click=${() => (this.aberto = true)}
         @input=${(e: Event) => { this.busca = (e.target as HTMLInputElement).value; this.aberto = true; }}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { this.aberto = false; this.busca = ''; } else if (e.key === 'Enter' && this.aberto && filtradas[0]) { e.preventDefault(); this.escolher(filtradas[0].valor); } }} />
@@ -1077,7 +1077,7 @@ export class MiSelect extends LitElement {
     return html`${rotuloCampo(this.label, this.obrigatorio, 'c')}
       ${this.pesquisavel
         ? this.pesquisa()
-        : html`<select id="c" ?required=${this.obrigatorio} ?disabled=${this.desabilitado} aria-invalid=${this.erro ? 'true' : nothing} @change=${(e: Event) => this.escolher((e.target as HTMLSelectElement).value)}>
+        : html`<select id="c" aria-label=${this.label || this.placeholder || nothing} ?required=${this.obrigatorio} ?disabled=${this.desabilitado} aria-invalid=${this.erro ? 'true' : nothing} @change=${(e: Event) => this.escolher((e.target as HTMLSelectElement).value)}>
             ${comVazio ? html`<option value="" ?selected=${valor === ''}>${this.placeholder}</option>` : nothing}
             ${this.grupos?.length ? this.grupos.map((g) => html`<optgroup label=${g.label}>${g.opcoes.map(op)}</optgroup>`) : opcoes.map(op)}
           </select>`}${erroCampo(this.erro)}`;

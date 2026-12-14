@@ -55,7 +55,7 @@ const PRIMITIVOS: Record<string, keyof typeof ATRIBUTO> = {
 const SEM_NOME_NO_SDK: Record<string, number> = { 'urbi-redator': 3, 'urbi-chat': 1 };
 
 /** Tag `urbi-*` que parece campo/entrada: precisa estar em PRIMITIVOS ou em SEM_NOME_NO_SDK, senão o teste falha. */
-const PARECE_CAMPO = /^urbi-(.*(input|select|textarea|redator|chat|busca|seletor|checkbox|toggle|slider|alternar|data|hora|numero|editor))/;
+const PARECE_CAMPO = /^(?:urbi|mi)-(.*(input|select|textarea|redator|chat|busca|seletor|checkbox|toggle|slider|alternar|data|hora|numero|editor))/;
 
 /** Fim da abertura de uma tag nativa: o primeiro `>` fora de `${...}`. */
 function fimDaTag(texto: string, i: number): number {
@@ -102,7 +102,7 @@ test('Rótulos (#192): todo primitivo de campo montado em frontend/ leva o atrib
   const semNome: Record<string, number> = {};
   let vistos = 0;
   for (const { p, texto } of FONTES) {
-    for (const m of texto.matchAll(/<(urbi-[a-z0-9-]+)(?=[\s>])/g)) {
+    for (const m of texto.matchAll(/<((?:urbi|mi)-[a-z0-9-]+)(?=[\s>])/g)) {
       const tag = m[1];
       const onde = `${p}:${linha(texto, m.index!)}`;
       const attr = PRIMITIVOS[tag];

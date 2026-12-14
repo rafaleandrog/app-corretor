@@ -8,7 +8,7 @@ descricao: O escritório digital do corretor de imóveis — o que já existe ne
 App do corretor de imóveis. Cada corretor tem a **própria conta**: nenhum corretor vê nada de outro,
 e a garantia é do banco de dados da plataforma, não só das telas.
 
-## O que existe nesta versão (0.1.77; a 0.1.0 foi a primeira)
+## O que existe nesta versão (0.1.78; a 0.1.0 foi a primeira)
 
 | Para quem | Tela | O que faz |
 |---|---|---|
@@ -42,10 +42,10 @@ rosa e turquesa, títulos em letra serifada e rótulos pequenos em maiúsculas. 
 os endereços e o que cada botão faz continuam os mesmos.
 
 - **Barra lateral** (computador): o nome do app, seu avatar com o botão **+** (Criar), as seções e, embaixo, **Ajustes**. No celular, as seções ficam numa **barra inferior** (as quatro primeiras e **Mais**).
-- **Barra superior**: a escolha da conta (para quem atende mais de uma), **Buscar** e **Assistente**.
+- **Barra superior**: a escolha da conta (para quem atende mais de uma), **Buscar** e o botão de perguntas (o balão de conversa).
 - **Cabeçalho da página**: a trilha (app / tela · dia) e o título; em **Hoje**, a saudação, o resumo do dia e as ações rápidas (**+ Cliente**, **+ Imóvel**, **+ Post**, **+ Visita**, **+ Proposta**).
-- **Hoje no computador** é um painel de cards: **Comissão** e **Resultados** em destaque, **Agenda de hoje**, **Fila do dia** (com as abas Hoje · Agenda), **Precisa de você** (com os Primeiros passos) e **Assistente** (a dica e os números da sua página). As listas rolam dentro de cada card.
-- As páginas que o seu cliente vê (**Minha Página**, **Seleção** e **Portal do Cliente**) não mudaram: seguem com as cores e o tema que você escolheu.
+- **Hoje no computador** é um painel de cards: **Comissão** e **Resultados** em destaque, **Agenda de hoje**, **Fila do dia** (com as abas Hoje · Agenda), **Precisa de você** (com os Primeiros passos) e a **Dica** (com os números da sua página). As listas rolam dentro de cada card.
+- As páginas públicas (**Minha Página**, **Seleção** e o portal de quem compra) não mudaram: seguem com as cores e o tema que você escolheu.
 - A barra do UrbiVerso no alto da tela acompanha as cores enquanto o app está aberto e volta ao tema da instância quando você sai dele.
 
 ## Como as telas se organizam

@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { nothing } from 'lit';
 import { ENDERECOS, resolverEndereco, contatoDoEndereco } from '../frontend/enderecos';
 import { ESTADOS, estadoDaFalha, estadoTela, type EstadoTela } from '../frontend/estados';
-import { botaoAssistenteColuna, cabecalhoColuna, comAssistente, LARGURAS, moldura } from '../frontend/moldura';
+import { botaoAssistenteColuna, botaoBuscarColuna, cabecalhoColuna, comAssistente, LARGURAS, moldura } from '../frontend/moldura';
 import { destinoDeCriar, OPCOES_CRIAR } from '../frontend/criar';
 import { abrirAssistente, abrirAssistenteSobre, assistenteAberto, fecharAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
 import { itemDaUrl, itemNaUrl, pedidoDeCriar } from '../frontend/visual';
@@ -159,7 +159,12 @@ test('estrutura da moldura (D-114): três colunas fixas na página do shell, sem
   // O cabeçalho da coluna esquerda: título à esquerda; ações, o Buscar (D-126) e o Assistente (só ícone) à direita.
   // As duas linhas quebram (#171): quando as ações não cabem ao lado do título, descem em vez de sair cortadas.
   const cab = texto(cabecalhoColuna('Conversas', 'ACOES'));
-  assert.match(cab, /<mi-linha justificar="entre" alinhar="centro" quebrar>\s*<mi-prosa papel="titulo">Conversas<\/mi-prosa>\s*<mi-linha quebrar>ACOES<mi-botao variante="secundario" icone="fa-solid fa-magnifying-glass" ariaLabel="Buscar" title="Buscar \(\/\)"[^>]*><\/mi-botao><mi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles"/);
+  assert.match(cab, /<mi-linha justificar="entre" alinhar="centro" quebrar>\s*<mi-prosa papel="titulo">Conversas<\/mi-prosa>\s*<mi-linha quebrar>ACOES<\/mi-linha>/);
+  // Desenho Miami (14/12/2026, decisão do dono): o Buscar (D-126) e o Assistente saem do cabeçalho da coluna
+  // e ficam na barra superior do app, em toda tela.
+  assert.match(texto(botaoBuscarColuna()), /ariaLabel="Buscar" title="Buscar \(\/\)"/);
+  const indice = readFileSync(resolve(process.cwd(), 'frontend/index.ts'), 'utf8');
+  assert.match(indice, /class="topo"[\s\S]*botaoBuscarColuna\(\)[\s\S]*botaoAssistenteColuna\(\)/);
   assert.match(texto(botaoAssistenteColuna()), /ariaLabel="Abrir o Assistente"/);
 });
 
