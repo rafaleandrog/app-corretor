@@ -64,7 +64,7 @@ diz que ela pode estar desatualizada.
 | Sobre mim | Um texto mais longo |
 | Bairros que atendo | Uma lista de bairros ou regiões |
 | Formulário de contato | Nome, telefone, e-mail, mensagem e a autorização de contato |
-| Cartão do corretor (antes "WhatsApp e Instagram") | O cartão com a sua foto (ou as iniciais), o nome, "Corretor de imóveis" com o CRECI só se houver, e até três botões: **WhatsApp** aparece quando a caixa **Mostrar botão do WhatsApp** está marcada e o seu telefone de WhatsApp (no perfil, com pelo menos 10 números) está preenchido; **Instagram** aparece quando você escreve o seu usuário na caixa **Instagram (só o usuário)**, com ou sem @ no começo (o @ é tirado sozinho), e só com letras, números, pontos e sublinhados, até 30 caracteres (com outros sinais, o botão não aparece); **Enviar mensagem** aparece só com o bloco **Formulário de contato** ligado e a página com o formulário no ar, e leva até ele. Nos ajustes do bloco, a caixa **Mostrar botão do WhatsApp** liga ou desliga também o botão do WhatsApp da capa e das fichas dos imóveis. A caixa **Botão fixo de WhatsApp na página** liga o botão turquesa redondo que fica no canto da tela (ver **Botão fixo de WhatsApp**). Com o bloco oculto, o cartão some e o botão do WhatsApp sai da barra, da capa e das fichas |
+| Cartão do corretor (antes "WhatsApp e Instagram") | O cartão com a sua foto (ou as iniciais), o nome, "Corretor de imóveis" com o CRECI só se houver, e até três botões: **WhatsApp** aparece quando a caixa **Mostrar botão do WhatsApp** está marcada e o seu telefone de WhatsApp (no perfil, com pelo menos 10 números) está preenchido; **Instagram** aparece quando você escreve o seu usuário na caixa **Instagram (só o usuário)**, com ou sem @ no começo (o @ é tirado sozinho), e só com letras, números, pontos e sublinhados, até 30 caracteres (com outros sinais, o botão não aparece); **Enviar mensagem** aparece só com o bloco **Formulário de contato** ligado e a página com o formulário no ar, e leva até ele. Nos ajustes do bloco, a caixa **Mostrar botão do WhatsApp** liga ou desliga também o botão do WhatsApp da capa e das fichas dos imóveis. A caixa **Botão fixo de WhatsApp na página** liga o botão lilás redondo que fica no canto da tela (ver **Botão fixo de WhatsApp**). Com o bloco oculto, o cartão some e o botão do WhatsApp sai da barra, da capa e das fichas |
 
 - **Refazer a página com IA** sugere a apresentação e o "sobre mim" a partir do que o corretor contar e
   das regiões dos imóveis. A IA não inventa prêmios, anos de experiência nem números. O corretor
@@ -84,7 +84,7 @@ O CRECI é opcional (D-93): sem ele, a capa mostra só "Corretor de imóveis", e
 funcionar.
 
 **Como a página aparece para o visitante.** Toda página pública usa o **modelo Miami**: fundo roxo
-quase preto, cor só nos detalhes (turquesa nas ações, rosa no seu nome e nos preços, âmbar nas
+quase preto, cor só nos detalhes (lilás nas ações, rosa no seu nome e nos preços, âmbar nas
 etiquetas), títulos em letra de revista e rótulos em letra de máquina, em maiúsculas. De cima para baixo:
 
 - **Barra do alto:** o seu nome como logotipo (o sobrenome em itálico verde-limão) e **Falar no
@@ -92,24 +92,32 @@ etiquetas), títulos em letra de revista e rótulos em letra de máquina, em mai
   tem); no celular, o WhatsApp vira um botão redondo.
 - **Capa:** a linha "Corretor de imóveis · CRECI …" (sem CRECI, só "Corretor de imóveis"), o seu
   nome em rosa, uma frase com quantos imóveis você tem à venda e onde atende (só o que é verdade na
-  página) e os botões **Falar no WhatsApp**, **Ver imóveis** e **+ Mensagem**. No computador a sua
+  página), o texto do bloco **Apresentação** e os botões **Falar no WhatsApp**, **Ver imóveis** e **+ Mensagem**. No computador a sua
   foto ocupa o lado direito da capa e se dissolve no fundo; no celular ela vira um círculo acima do
   nome. Sem foto, a capa fica só com o degradê.
 - **Números:** um cartão rosa **À venda** (quantos imóveis, a partir de quanto e até quanto, e
-  quantos estão reservados), um cartão turquesa com os bairros do bloco **Onde eu atendo** (sem
+  quantos estão reservados), um cartão violeta com os bairros do bloco **Onde eu atendo** (sem
   bairros, um cartão **Por tipo** com quantos imóveis de cada tipo) e o **cartão do corretor**
   (foto, nome, CRECI se houver e os botões WhatsApp, Instagram e Enviar mensagem). Com o bloco do
   cartão desligado, ele some, e com ele todo botão de WhatsApp.
-- **Os blocos**, cada um num cartão, na ordem da página: apresentação, imóveis em destaque, todos os
-  imóveis (com a busca), sobre mim e o formulário.
-- **Cartões dos imóveis:** foto, o título, a linha de dados ("320 m² · 4 qts · 3 vagas"), o preço e
-  **Quero saber mais**, que abre o seu WhatsApp citando o imóvel (sem WhatsApp, abre a ficha). Imóvel
-  reservado ganha a etiqueta **Reservado** sobre a foto. O imóvel em destaque não se repete em
+- **Os blocos**, cada um num cartão, na ordem da página: imóveis em destaque, todos os imóveis (com a
+  busca), sobre mim e o formulário. Com um só imóvel em destaque, o cartão dele fica deitado e grande,
+  com a foto à esquerda. **Ver imóveis** e o atalho **Imóveis** levam à lista que está na página (só
+  aos destaques, quando todos os imóveis estão em destaque) e somem quando não há nenhuma.
+- **Cartões dos imóveis**, como nos sites de imobiliária: a foto grande com o tipo (e **Reservado**,
+  quando for o caso) sobre ela, o título, o bairro e a cidade, a linha de dados ("320 m² · 4 qts · 3
+  vagas"), o preço e **Quero saber mais**, que abre o seu WhatsApp citando o imóvel (sem WhatsApp,
+  abre a ficha). Tocar no cartão abre a ficha do imóvel. O imóvel em destaque não se repete em
   "Imóveis à venda", que mostra só os outros (e some quando todos estão em destaque).
-- **Ficha do imóvel:** a capa menor com o caminho ("Seu nome / Imóveis / código"), o título, **← Todos
-  os imóveis** e **Falar no WhatsApp**; no computador, em duas colunas: as fotos, a descrição e as
-  características à esquerda; à direita, o preço num cartão rosa, com condomínio, IPTU, quartos,
-  área e vagas, e o formulário **Quero saber mais**.
+- **Ficha do imóvel**, como nos portais: **← Todos os imóveis** e o caminho ("Seu nome / Imóveis /
+  código"); as fotos em mosaico (no computador, a principal grande e mais quatro, a última com "+N"
+  quando há mais; no celular, a principal), com **Ver as N fotos**; tocar numa foto abre a tela cheia,
+  com o contador, as setas de anterior e próxima (também as do teclado) e **Fechar** (ou Esc). Abaixo,
+  o tipo, o código, o título, onde fica e os números do imóvel, todos os que estiverem preenchidos
+  (área útil, área total, quartos, suítes, banheiros, vagas); a descrição e as características. Na
+  coluna da direita, que acompanha a rolagem no computador, o **valor de venda** num cartão rosa, com
+  condomínio e IPTU, **Falar no WhatsApp** e **Agendar uma visita** (leva ao formulário **Quero saber
+  mais**, logo abaixo).
 
 ### Aparência: o modelo Miami
 
@@ -141,7 +149,7 @@ busca: ficam sempre como estão.
 
 ### Botão fixo de WhatsApp
 
-Um botão turquesa redondo, com o ícone do WhatsApp, fica no canto de baixo à direita da tela enquanto
+Um botão lilás redondo, com o ícone do WhatsApp, fica no canto de baixo à direita da tela enquanto
 o visitante rola a página (e a ficha de um imóvel). Ele abre o seu WhatsApp com a mensagem pronta
 ("Olá! Vi sua página e quero falar sobre imóveis."; na ficha, "Olá! Vi o imóvel {código} na sua
 página.").

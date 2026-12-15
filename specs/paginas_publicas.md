@@ -14,6 +14,13 @@ corretor estreito), os blocos em cartões e a ficha como página interna em duas
 Miami sem republicar (`temaValido` devolve sempre `miami`; a coluna `tema_visual` e as opções do schema ficam,
 sem efeito) e a escolha de tema saiu de Página › Aparência. Outros modelos só por decisão do dono.
 
+**15/12/2026, segunda rodada (decisão do dono):** o turquesa da skill (o dono achou verde demais) dá lugar ao
+**lilás** nas ações, e o cartão dos bairros passa a violeta. A página segue o modelo dos sites de corretor e
+de imobiliária: a capa com a apresentação, o resumo e logo os cartões dos imóveis (foto 4:3 com tipo e estado,
+título, onde fica, números, preço; o cartão abre a ficha); a ficha como nos portais, com mosaico de fotos
+(principal e mais quatro), tela cheia com anterior e próxima, todos os números preenchidos e a coluna do
+valor que acompanha a rolagem.
+
 ## O que um modelo de página pública precisa ter
 
 | Parte | O que é | De onde vem |
@@ -26,7 +33,7 @@ sem efeito) e a escolha de tema saiu de Página › Aparência. Outros modelos s
 
 ## Regras do padrão (medidas pelo teste `pagina-miami-chromium`)
 
-1. **Fundo escuro, cor pontual:** roxo quase preto; turquesa = ação, rosa = o nome e o dinheiro (cartão À venda, preço da ficha), âmbar = etiqueta, violeta = estado (Reservado), lima só no logotipo. No máximo dois cartões tingidos.
+1. **Fundo escuro, cor pontual:** roxo quase preto; lilás = ação, rosa = o nome e o dinheiro (cartão À venda, preço da ficha), âmbar = etiqueta, rosa-claro = estado (Reservado), violeta = o cartão dos bairros, lima só no logotipo. No máximo dois cartões tingidos.
 2. **Três vozes:** serifada nos títulos, nome e preço; mono em maiúsculas nos rótulos e metadados; sem serifa no corpo e nos campos.
 3. **Um único itálico com brilho:** o nome do corretor na capa.
 4. **Superfície plana:** borda de 1 px, raio 16 nos cartões (10 nos internos: cartão do imóvel, campos), pílula nos botões e chips, nenhuma sombra de elevação (só o brilho do botão fixo). A foto do imóvel no cartão e na ficha é a exceção à regra da skill de não ter imagem fora da capa e dos avatares: é o produto da página.
@@ -46,5 +53,6 @@ sem efeito) e a escolha de tema saiu de Página › Aparência. Outros modelos s
 ## Pendências
 
 - Referência visual (PNG e `.layout.json` em `specs/layout/`) da página redesenhada para aprovação do dono; até lá, as capturas em `specs/prints/pagina-publica-miami-redesenho/` servem de conferência.
+- **Fotos reais de imóveis para os testes:** a rede desta sessão não alcança bancos de imagens; as capturas usam fotos geradas. Com um banco liberado (ou fotos subidas pelo corretor na homolog), refazer as capturas.
 - **Endereço curto** `/portal_corretor/p/<endereço>`: o SDK 111 só casa o caminho exato de `paginas_publicas` (a regra de prefixo é das `rotas_publicas`), conferido na homolog em 15/12/2026; depende do pedido ao shell 37. Até lá, `/portal_corretor/p?c=<endereço>`. Domínio próprio: pedido ao shell 36.
 - Levar o padrão para a Seleção (`publico/selecao.ts`), o Portal do Cliente (`publico/link.ts`) e o Atendente do site (`publico/atendente.ts`), que hoje continuam claros.

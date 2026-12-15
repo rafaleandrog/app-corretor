@@ -143,17 +143,17 @@ test('#291 no Chromium: busca com filtros, vazio, botão fixo de WhatsApp e geom
     assert.match((await fixo.getAttribute('href'))!, /^https:\/\/wa\.me\/5561999990000\?text=/);
     const caixaFixo = await fixo.boundingBox();
     assert.deepEqual([caixaFixo.x, caixaFixo.y, caixaFixo.width, caixaFixo.height], [390 - 16 - 56, 844 - 16 - 56, 56, 56], 'canto inferior direito, 16 px das bordas');
-    // Turquesa do modelo (a ação primária), com o ícone escuro.
+    // Lilás do modelo (a ação primária), com o ícone escuro.
     const cores = await fixo.evaluate((a: HTMLElement) => {
       const host = (a.getRootNode() as ShadowRoot).host as HTMLElement;
       const sonda = document.createElement('span');
-      sonda.style.backgroundColor = 'var(--mi-turquesa)';
+      sonda.style.backgroundColor = 'var(--mi-lilas)';
       host.shadowRoot!.appendChild(sonda);
-      const turquesa = getComputedStyle(sonda).backgroundColor;
+      const lilas = getComputedStyle(sonda).backgroundColor;
       sonda.remove();
-      return { fundo: getComputedStyle(a).backgroundColor, turquesa };
+      return { fundo: getComputedStyle(a).backgroundColor, lilas };
     });
-    assert.equal(cores.fundo, cores.turquesa, 'botão fixo turquesa');
+    assert.equal(cores.fundo, cores.lilas, 'botão fixo lilás');
     for (const [o, motivo] of [
       [{ fixo: false }, 'whatsapp_fixo desligado'],
       [{ telefone: null }, 'sem telefone'],

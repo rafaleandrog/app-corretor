@@ -73,7 +73,8 @@ export class PcPaginaPublica extends LitElement {
   @state() private estado: 'carregando' | 'pronto' | 'nao_encontrada' | 'falha' = 'carregando';
   @state() private enviando = false;
   @state() private resposta: { ok: boolean; texto: string } | null = null;
-  @state() private foto: string | null = null;
+  /** Foto da ficha aberta em tela cheia (índice em `imovel.fotos`). */
+  @state() private fotoAberta: number | null = null;
   /** Aviso de privacidade do rodapé aberto. */
   @state() private avisoAberto = false;
   /** Busca da lista de imóveis (#291): só na memória da página, sem gravar, sem cookie, sem mudar a URL. */
@@ -146,17 +147,30 @@ export class PcPaginaPublica extends LitElement {
 
   private origemFoco: HTMLElement | null = null;
 
-  private async abrirFoto(url: string, origem: HTMLElement) {
+  private async abrirFoto(n: number, origem: HTMLElement) {
     this.origemFoco = origem;
-    this.foto = url;
+    this.fotoAberta = n;
     await this.updateComplete;
-    this.renderRoot.querySelector<HTMLButtonElement>('.tela-cheia button')?.focus();
+    this.renderRoot.querySelector<HTMLButtonElement>('.tela-cheia .fechar')?.focus();
   }
 
   private fecharFoto() {
-    this.foto = null;
+    this.fotoAberta = null;
     // O foco volta para a foto que abriu a tela cheia.
     this.origemFoco?.focus();
+  }
+
+  /** Anterior ou próxima foto na tela cheia, em roda. */
+  private passarFoto(delta: number) {
+    const total = this.imovel?.fotos?.length ?? 0;
+    if (this.fotoAberta === null || !total) return;
+    this.fotoAberta = (this.fotoAberta + delta + total) % total;
+  }
+
+  private teclaFoto(e: KeyboardEvent) {
+    if (e.key === 'Escape') this.fecharFoto();
+    else if (e.key === 'ArrowRight') this.passarFoto(1);
+    else if (e.key === 'ArrowLeft') this.passarFoto(-1);
   }
 
   private bloco(tipo: Bloco['tipo']) {
@@ -236,28 +250,33 @@ export class PcPaginaPublica extends LitElement {
       : html`<a class="mini" href=${this.urlImovel(i.codigo)}>Quero saber mais</a>`;
   }
 
-  /** "320 m² · 4 qts · 3 vagas" (M6); o bairro entra só se o título ainda não o cita. */
+  /** "320 m² · 4 qts · 3 vagas" (M6); o bairro e a cidade ficam na linha de cima. */
   private dadosDoCartao(i: Cartao) {
-    const titulo = i.titulo ?? '';
     return [
       i.area_util_m2 ? `${Number(i.area_util_m2).toLocaleString('pt-BR')} m²` : null,
       i.quartos ? `${i.quartos} qt${i.quartos > 1 ? 's' : ''}` : null,
       i.vagas ? `${i.vagas} vaga${i.vagas > 1 ? 's' : ''}` : null,
-      i.bairro && !titulo.includes(i.bairro) ? i.bairro : null,
     ].filter(Boolean).join(' · ');
   }
 
+  /**
+   * Cartão do imóvel, como nos sites de imobiliária: a foto grande com o preço, o título, onde fica e os
+   * números; o cartão inteiro abre a ficha, e "Quero saber mais" chama no WhatsApp.
+   */
   private cartao(i: Cartao) {
     const titulo = i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo;
+    const onde = local(i);
     return html`<article class="cartao">
-      <a class="ver" href=${this.urlImovel(i.codigo)}>
+      <a class="ver" href=${this.urlImovel(i.codigo)} aria-label=${`Ver detalhes: ${titulo}`}>
         <div class="foto">
-          ${i.capa ? html`<img src=${i.capa} alt=${titulo} loading="lazy" />` : html`<div class="sem-foto"></div>`}
+          ${i.capa ? html`<img src=${i.capa} alt="" loading="lazy" />` : html`<div class="sem-foto"></div>`}
+          <span class="chip tipo">${ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo}</span>
           ${i.situacao === 'reservado' ? html`<span class="chip estado">Reservado</span>` : nothing}
         </div>
         <div class="corpo">
           <div class="titulo" title=${titulo}>${titulo}</div>
-          <div class="dados">${this.dadosDoCartao(i) || local(i) || i.codigo}</div>
+          ${onde ? html`<div class="local">${onde}</div>` : nothing}
+          <div class="dados">${this.dadosDoCartao(i) || i.codigo}</div>
         </div>
       </a>
       <div class="rodape"><span class="preco">${reais(i.preco_c)}</span>${this.querSaberMais(i)}</div>
@@ -436,6 +455,21 @@ export class PcPaginaPublica extends LitElement {
     return !!this.bloco('formulario') && (!!p.url_formulario || !!this.previa);
   }
 
+  /** Os destaques que existem e os demais imóveis (os destaques não se repetem na lista geral, #181). */
+  private listas() {
+    const destaques = this.bloco('destaques');
+    const emDestaque = new Set(destaques && destaques.ativo !== false ? (destaques.codigos ?? []).filter((c) => this.imoveis.some((i) => i.codigo === c)) : []);
+    return { emDestaque, demais: this.imoveis.filter((i) => !emDestaque.has(i.codigo)) };
+  }
+
+  /** Para onde levam "Ver imóveis" e o atalho Imóveis: a seção de imóveis que está na página, ou nenhuma. */
+  private alvoImoveis(): string | null {
+    const { emDestaque, demais } = this.listas();
+    const imoveis = this.bloco('imoveis');
+    if (imoveis && imoveis.ativo !== false && (demais.length || !emDestaque.size)) return 'imoveis';
+    return emDestaque.size ? 'destaques' : null;
+  }
+
   /**
    * Barra do alto: o nome como logotipo, os atalhos para as seções que a página tem (só no computador) e o
    * WhatsApp (pílula no computador, círculo no celular). Na ficha, o atalho volta à página.
@@ -444,7 +478,8 @@ export class PcPaginaPublica extends LitElement {
     const zap = this.whatsapp(this.imovel ? `Olá! Vi o imóvel ${this.imovel.codigo} na sua página.` : 'Olá! Vi sua página e quero falar sobre imóveis.');
     const atalhos: [string, string][] = [];
     if (!this.imovel) {
-      if (this.bloco('imoveis') && this.imoveis.length) atalhos.push(['imoveis', 'Imóveis']);
+      const alvo = this.imoveis.length ? this.alvoImoveis() : null;
+      if (alvo) atalhos.push([alvo, 'Imóveis']);
       if (this.bloco('sobre')?.texto) atalhos.push(['sobre', 'Sobre']);
       if (this.temFormulario()) atalhos.push(['fale-comigo', 'Contato']);
     }
@@ -460,7 +495,8 @@ export class PcPaginaPublica extends LitElement {
 
   /**
    * Capa (hero): trilha mono, o nome em itálico rosa com brilho (o único da página), a frase-resumo só com dado
-   * real (quantos imóveis, onde atende) e as ações. A foto do corretor vira a arte à direita no computador.
+   * real (quantos imóveis, onde atende), o texto do bloco Apresentação e as ações. A foto do corretor vira a
+   * arte à direita no computador.
    */
   private topo() {
     const p = this.pagina!;
@@ -469,17 +505,21 @@ export class PcPaginaPublica extends LitElement {
     const n = this.imoveis.length;
     const resumo = [n ? `${n} ${n === 1 ? 'imóvel à venda' : 'imóveis à venda'}` : '', bairros.length ? `Atendo em ${bairros.slice(0, 3).join(', ')}${bairros.length > 3 ? ' e região' : ''}` : '']
       .filter(Boolean).join(' · ');
-    return html`<header class="topo">
+    const apresentacao = this.bloco('apresentacao');
+    const intro = apresentacao && apresentacao.ativo !== false ? apresentacao.texto : null;
+    const alvo = n ? this.alvoImoveis() : null;
+    return html`<header class="topo ${this.destaque('apresentacao')}">
       ${p.foto_url ? html`<img class="capa-arte" src=${p.foto_url} alt="" />` : nothing}
       <div class="conteudo ${p.foto_url ? 'com-arte' : ''}">
         ${p.foto_url ? this.avatar() : nothing}
         <div class="rotulo">${this.linhaCreci()}</div>
         <h1><em>${p.nome}</em></h1>
         ${resumo ? html`<p class="resumo">${resumo}</p>` : nothing}
-        ${zap || n || this.temFormulario()
+        ${intro ? html`<p class="intro texto">${intro}</p>` : nothing}
+        ${zap || alvo || this.temFormulario()
           ? html`<div class="acoes">
               ${zap ? html`<a class="botao primario" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('capa')}>Falar no WhatsApp</a>` : nothing}
-              ${n ? html`<button class="botao" type="button" @click=${() => this.irPara('imoveis')}>Ver imóveis</button>` : nothing}
+              ${alvo ? html`<button class="botao" type="button" @click=${() => this.irPara(alvo)}>Ver imóveis</button>` : nothing}
               ${this.temFormulario() ? html`<button class="botao" type="button" @click=${() => this.irPara('fale-comigo')}>+ Mensagem</button>` : nothing}
             </div>`
           : nothing}
@@ -496,7 +536,7 @@ export class PcPaginaPublica extends LitElement {
   /**
    * Fileira de números (a "métrica" do modelo), só com dado real da página:
    * - À venda (cartão rosa: dinheiro): quantos imóveis, a faixa de preço e quantos reservados;
-   * - Onde atendo (cartão turquesa), com os bairros do bloco; sem bairros, a carteira por tipo, sem tingir;
+   * - Onde atendo (cartão violeta), com os bairros do bloco; sem bairros, a carteira por tipo, sem tingir;
    * - o cartão do corretor, estreito.
    */
   private metricas() {
@@ -519,14 +559,14 @@ export class PcPaginaPublica extends LitElement {
     }
     const bairros = this.bairros();
     if (bairros.length) {
-      cartoes.push(html`<section class="cartao-mi turquesa ${this.destaque('bairros')}" aria-label=${this.bloco('bairros')?.titulo || 'Onde eu atendo'}>
+      cartoes.push(html`<section class="cartao-mi violeta ${this.destaque('bairros')}" aria-label=${this.bloco('bairros')?.titulo || 'Onde eu atendo'}>
         <div class="cabeca"><h2>${this.bloco('bairros')?.titulo || 'Onde eu atendo'}</h2><span class="rotulo">${bairros.length} ${bairros.length === 1 ? 'bairro' : 'bairros'}</span></div>
         <ul class="chips">${bairros.map((x) => html`<li class="chip">${x}</li>`)}</ul>
       </section>`);
     } else if (lista.length) {
       const porTipo = new Map<string, number>();
       for (const i of lista) porTipo.set(i.tipo, (porTipo.get(i.tipo) ?? 0) + 1);
-      const pontos = ['var(--mi-turquesa)', 'var(--mi-rosa)', 'var(--mi-ambar)', 'var(--mi-violeta)'];
+      const pontos = ['var(--mi-lilas)', 'var(--mi-rosa)', 'var(--mi-ambar)', 'var(--mi-violeta)'];
       cartoes.push(html`<section class="cartao-mi" aria-label="Por tipo">
         <div class="cabeca"><h2>Por tipo</h2><span class="rotulo">Carteira</span></div>
         <div class="estatisticas">${[...porTipo].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([tipo, qtd], n) =>
@@ -602,10 +642,7 @@ export class PcPaginaPublica extends LitElement {
 
   private renderPagina() {
     const blocos = this.pagina!.blocos;
-    // Destaques não se repetem em "Imóveis à venda" (#181): a lista geral mostra só os outros.
-    const destaques = blocos.find((b) => b.tipo === 'destaques');
-    const emDestaque = new Set(destaques ? (destaques.codigos ?? []).filter((c) => this.imoveis.some((i) => i.codigo === c)) : []);
-    const demais = this.imoveis.filter((i) => !emDestaque.has(i.codigo));
+    const { emDestaque, demais } = this.listas();
     // Busca (#291): filtra só a lista do bloco Imóveis; os destaques ficam como estão.
     const comBusca = this.temBusca(demais);
     const achados = comBusca ? filtrarCartoes(demais, this.filtros) : demais;
@@ -614,13 +651,13 @@ export class PcPaginaPublica extends LitElement {
         ${this.topo()}
         ${this.metricas()}
         ${blocos.map((b) => {
-          if (b.tipo === 'apresentacao') return b.texto ? this.cartaoTexto('apresentacao', 'apresentacao', b.titulo || 'Apresentação', b.texto) : nothing;
+          // A apresentação está na capa.
           if (b.tipo === 'destaques') {
             const lista = [...emDestaque].map((c) => this.imoveis.find((i) => i.codigo === c)!);
             return lista.length
-              ? html`<section class="cartao-mi ${this.destaque('destaques')}" aria-label=${b.titulo || 'Imóveis em destaque'}>
+              ? html`<section id="destaques" class="cartao-mi ${this.destaque('destaques')}" aria-label=${b.titulo || 'Imóveis em destaque'}>
                   <div class="cabeca"><h2>${b.titulo || 'Imóveis em destaque'}</h2><span class="rotulo">${lista.length} ${lista.length === 1 ? 'imóvel' : 'imóveis'}</span></div>
-                  <div class="grade">${lista.map((i) => this.cartao(i))}</div>
+                  <div class="grade ${lista.length === 1 ? 'um' : ''}">${lista.map((i) => this.cartao(i))}</div>
                 </section>`
               : nothing;
           }
@@ -650,68 +687,75 @@ export class PcPaginaPublica extends LitElement {
   }
 
   /**
-   * Ficha do imóvel (página interna): a capa reduzida com a trilha e o título, e duas colunas no computador:
-   * à esquerda as fotos, a descrição e as características; à direita o preço (cartão rosa) e o formulário.
+   * Ficha do imóvel, como nos portais: a trilha e o título; o mosaico de fotos (a principal grande e mais
+   * quatro, com "Ver as N fotos"), que abre a tela cheia com anterior e próxima; e duas colunas no computador:
+   * à esquerda os números com todos os campos preenchidos, a descrição, as características e onde fica; à
+   * direita o preço (cartão rosa) com condomínio e IPTU, os botões e o formulário.
    */
   private renderImovel() {
     const im = this.imovel!;
     const p = this.pagina!;
     const caracteristicas: string[] = im.caracteristicas ?? [];
+    const fotos: { url: string; legenda: string | null }[] = im.fotos ?? [];
     const titulo = im.titulo ?? ROTULO_TIPO_IMOVEL[im.tipo] ?? 'Imóvel';
-    const area = im.area_util_m2 ?? im.area_total_m2;
+    const m2 = (v: unknown) => `${Number(v).toLocaleString('pt-BR')} m²`;
     const numeros = [
+      im.area_util_m2 ? [m2(im.area_util_m2), 'Área útil'] : null,
+      im.area_total_m2 && im.area_total_m2 !== im.area_util_m2 ? [m2(im.area_total_m2), 'Área total'] : null,
       im.quartos ? [im.quartos, im.quartos > 1 ? 'Quartos' : 'Quarto'] : null,
       im.suites ? [im.suites, im.suites > 1 ? 'Suítes' : 'Suíte'] : null,
-      area ? [Number(area).toLocaleString('pt-BR'), 'm²'] : null,
-      im.vagas ? [im.vagas, im.vagas > 1 ? 'Vagas' : 'Vaga'] : null,
       im.banheiros ? [im.banheiros, im.banheiros > 1 ? 'Banheiros' : 'Banheiro'] : null,
-    ].filter((x): x is [number | string, string] => !!x).slice(0, 4);
-    const pontos = ['var(--mi-turquesa)', 'var(--mi-rosa)', 'var(--mi-ambar)', 'var(--mi-violeta)'];
+      im.vagas ? [im.vagas, im.vagas > 1 ? 'Vagas' : 'Vaga'] : null,
+    ].filter((x): x is [number | string, string] => !!x);
+    const onde = [enderecoEmTexto(im.endereco), local(im), im.uf].filter(Boolean).join(' · ');
     const zap = this.whatsapp(`Olá! Vi o imóvel ${im.codigo} na sua página.`);
     const voltar = `/portal_corretor/p?c=${encodeURIComponent(p.endereco)}`;
+    const foto = (n: number, classe: string, extra: unknown = nothing) => html`<button type="button" class=${classe} aria-label=${`Abrir a foto ${n + 1} de ${fotos.length}`}
+      @click=${(e: Event) => this.abrirFoto(n, e.currentTarget as HTMLElement)}><img src=${fotos[n].url} alt=${fotos[n].legenda ?? `Foto ${n + 1} do imóvel`} loading=${n ? 'lazy' : 'eager'} />${extra}</button>`;
+    const aberta = this.fotoAberta !== null ? fotos[this.fotoAberta] : null;
     return html`<div class="moldura">
         ${this.barra()}
-        <header class="topo interna">
-          <div class="conteudo">
-            <div class="rotulo">${p.nome} / Imóveis / ${im.codigo}</div>
-            <h1>${titulo}</h1>
-            <div class="acoes">
-              <a class="botao" href=${voltar}>← Todos os imóveis</a>
-              ${zap ? html`<a class="botao primario" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('capa')}>Falar no WhatsApp</a>` : nothing}
-            </div>
-          </div>
-        </header>
+        <div class="trilha-ficha">
+          <a class="botao" href=${voltar}>← Todos os imóveis</a>
+          <span class="rotulo">${p.nome} / Imóveis / ${im.codigo}</span>
+        </div>
+        ${fotos.length
+          ? html`<section class="mosaico n${Math.min(fotos.length, 5)}" aria-label="Fotos do imóvel">
+              ${foto(0, 'principal')}
+              ${fotos.slice(1, 5).map((_, k) => foto(k + 1, 'miniatura', k === 3 && fotos.length > 5 ? html`<span class="mais">+${fotos.length - 5}</span>` : nothing))}
+              ${fotos.length > 1 ? html`<button type="button" class="botao ver-todas" @click=${(e: Event) => this.abrirFoto(0, e.currentTarget as HTMLElement)}>Ver as ${fotos.length} fotos</button>` : nothing}
+            </section>`
+          : html`<div class="mosaico vazio-foto" aria-hidden="true"></div>`}
         <div class="detalhe">
           <div class="coluna">
-            ${im.fotos?.length
-              ? html`<section class="cartao-mi" aria-label="Fotos"><div class="galeria">${im.fotos.map(
-                  (f: { url: string; legenda: string | null }, n: number) =>
-                    html`<img src=${f.url} alt=${f.legenda ?? `Foto ${n + 1} do imóvel`} loading="lazy" role="button" tabindex="0"
-                      @click=${(e: Event) => this.abrirFoto(f.url, e.currentTarget as HTMLElement)} @keydown=${(e: KeyboardEvent) => {
-                        if (e.key !== 'Enter' && e.key !== ' ') return;
-                        e.preventDefault();
-                        this.abrirFoto(f.url, e.currentTarget as HTMLElement);
-                      }} />`,
-                )}</div></section>`
-              : nothing}
+            <section class="cartao-mi cabeca-ficha" aria-label=${titulo}>
+              <div class="chips-ficha"><span class="chip tipo">${ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo}</span>${im.situacao === 'reservado' ? html`<span class="chip estado">Reservado</span>` : nothing}<span class="rotulo">Código ${im.codigo}</span></div>
+              <h1>${titulo}</h1>
+              ${onde ? html`<p class="local">${onde}</p>` : nothing}
+              ${numeros.length ? html`<ul class="numeros-ficha">${numeros.map(([v, rt]) => html`<li><span class="num">${v}</span><span class="rotulo">${rt}</span></li>`)}</ul>` : nothing}
+            </section>
             ${im.descricao ? html`<section class="cartao-mi" aria-label="Sobre o imóvel"><div class="cabeca"><h2>Sobre o imóvel</h2></div><p class="texto corpo-texto">${im.descricao}</p></section>` : nothing}
             ${caracteristicas.length
               ? html`<section class="cartao-mi" aria-label="Características"><div class="cabeca"><h2>Características</h2><span class="rotulo">${caracteristicas.length}</span></div>
                   <ul class="chips">${caracteristicas.map((c) => html`<li class="chip">${c}</li>`)}</ul></section>`
               : nothing}
           </div>
-          <div class="coluna">
+          <div class="coluna lateral">
             <section class="cartao-mi rosa" aria-label="Preço">
-              <div class="cabeca"><h2>${ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo}</h2>${im.situacao === 'reservado' ? html`<span class="chip estado">Reservado</span>` : html`<span class="rotulo">${im.codigo}</span>`}</div>
+              <div class="cabeca"><h2>Valor de venda</h2></div>
               <div class="heroi"><span class="numero preco">${reais(im.preco_c)}</span></div>
               ${im.condominio_c || im.iptu_anual_c
                 ? html`<div class="pares">
-                    ${im.condominio_c ? html`<div><div class="valor">${reais(im.condominio_c)}</div><div class="rotulo">Condomínio</div></div>` : nothing}
+                    ${im.condominio_c ? html`<div><div class="valor">${reais(im.condominio_c)}</div><div class="rotulo">Condomínio por mês</div></div>` : nothing}
                     ${im.iptu_anual_c ? html`<div><div class="valor">${reais(im.iptu_anual_c)}</div><div class="rotulo">IPTU por ano</div></div>` : nothing}
                   </div>`
                 : nothing}
-              ${numeros.length ? html`<div class="estatisticas">${numeros.map(([v, r], n) => html`<div style="--ponto: ${pontos[n]}"><span class="num">${v}</span><span class="rotulo">${r}</span></div>`)}</div>` : nothing}
-              ${[enderecoEmTexto(im.endereco), local(im), im.uf].filter(Boolean).length ? html`<div class="pe">${[enderecoEmTexto(im.endereco), local(im), im.uf].filter(Boolean).join(' · ')}</div>` : nothing}
+              ${zap || this.pagina?.url_formulario || this.previa
+                ? html`<div class="acoes-ficha">
+                    ${zap ? html`<a class="botao primario" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('capa')}>Falar no WhatsApp</a>` : nothing}
+                    ${this.pagina?.url_formulario || this.previa ? html`<button class="botao" type="button" @click=${() => this.irPara('fale-comigo')}>Agendar uma visita</button>` : nothing}
+                  </div>`
+                : nothing}
             </section>
             ${this.formulario('Quero saber mais')}
           </div>
@@ -720,10 +764,16 @@ export class PcPaginaPublica extends LitElement {
       ${this.rodape()}
       ${this.botaoFixo()}
       ${this.atendente()}
-      ${this.foto
-        ? html`<div class="tela-cheia" role="dialog" aria-modal="true" aria-label="Foto em tela cheia" @click=${() => this.fecharFoto()} @keydown=${(e: KeyboardEvent) => e.key === 'Escape' && this.fecharFoto()}>
-            <img src=${this.foto} alt="Foto do imóvel em tela cheia" />
-            <button class="botao" type="button" @click=${() => this.fecharFoto()}>Fechar</button>
+      ${aberta
+        ? html`<div class="tela-cheia" role="dialog" aria-modal="true" aria-label="Fotos do imóvel em tela cheia" @keydown=${(e: KeyboardEvent) => this.teclaFoto(e)}
+            @click=${(e: Event) => { if (e.target === e.currentTarget) this.fecharFoto(); }}>
+            <img src=${aberta.url} alt=${aberta.legenda ?? `Foto ${this.fotoAberta! + 1} do imóvel`} />
+            <span class="contador-foto rotulo" aria-live="polite">${this.fotoAberta! + 1} / ${fotos.length}</span>
+            <button class="botao fechar" type="button" @click=${() => this.fecharFoto()}>Fechar</button>
+            ${fotos.length > 1
+              ? html`<button class="seta anterior" type="button" aria-label="Foto anterior" @click=${() => this.passarFoto(-1)}>‹</button>
+                  <button class="seta proxima" type="button" aria-label="Próxima foto" @click=${() => this.passarFoto(1)}>›</button>`
+              : nothing}
           </div>`
         : nothing}
     `;
