@@ -606,21 +606,18 @@ test('formulário: ip_hash é HMAC com o segredo do parâmetro, e o limite por m
   }
 });
 
-test('#290: os temas (o Miami primeiro), o tema gravado quando não vem, whatsapp_fixo e o aviso de privacidade', () => {
-  assert.deepEqual(TEMAS_VISUAIS.map((t) => t.id), ['miami', 'classico', 'moderno', 'minimalista', 'vitrine']);
+test('#290 e 15/12/2026: só o Miami (qualquer tema gravado vira Miami), whatsapp_fixo e o aviso de privacidade', () => {
+  assert.deepEqual(TEMAS_VISUAIS.map((t) => t.id), ['miami']);
   assert.equal(TEMA_INICIAL, 'miami', 'página nova nasce no Miami');
-  assert.equal(temaValido('neon'), 'classico', 'valor fora da lista: Clássico, para nenhuma página no ar mudar sozinha');
+  for (const antigo of ['classico', 'moderno', 'minimalista', 'vitrine', 'neon', null, undefined]) assert.equal(temaValido(antigo), 'miami', `${antigo}: Miami`);
   const base = { endereco: 'bom-nome', nome_exibicao: 'x', blocos: blocosPadrao() };
-  for (const t of TEMAS_VISUAIS) {
-    const v = validarPagina({ ...base, tema_visual: t.id });
-    assert.ok(v.ok && v.dados.tema_visual === t.id, `aceita ${t.id}`);
-  }
-  const ruim = validarPagina({ ...base, tema_visual: 'azul' });
-  assert.deepEqual(ruim, { ok: false, erros: ['Escolha um dos temas da lista.'] });
+  const v = validarPagina({ ...base, tema_visual: 'miami' });
+  assert.ok(v.ok && v.dados.tema_visual === 'miami', 'aceita miami');
+  assert.deepEqual(validarPagina({ ...base, tema_visual: 'moderno' }), { ok: false, erros: ['A página pública usa só o modelo Miami.'] });
   const semTema = validarPagina(base, 'minimalista');
-  assert.ok(semTema.ok && semTema.dados.tema_visual === 'minimalista', 'sem tema_visual, fica o gravado');
+  assert.ok(semTema.ok && semTema.dados.tema_visual === 'miami', 'sem tema_visual, a página gravada num tema antigo passa ao Miami');
   const novo = validarPagina(base);
-  assert.ok(novo.ok && novo.dados.tema_visual === 'classico', 'página nova: Clássico');
+  assert.ok(novo.ok && novo.dados.tema_visual === 'miami', 'página nova: Miami');
   // whatsapp_fixo: padrão ligado; só `false` desliga.
   const contato = (c: Record<string, unknown>) => {
     const v = validarPagina({ ...base, blocos: [{ tipo: 'contato', ...c }] });
@@ -641,43 +638,41 @@ test('#290: os temas (o Miami primeiro), o tema gravado quando não vem, whatsap
   assert.doesNotMatch(aviso, /CRECI/, 'o aviso não cita CRECI (D-93)');
 });
 
-test('#290: PUT /pagina grava o tema; GET devolve tema e temas; a vitrine no ar leva só o tema a mais', async () => {
+test('15/12/2026: só o Miami — página gravada num tema antigo lê e regrava Miami; GET sem temas; a vitrine no ar leva só o tema a mais', async () => {
   const banco = new BancoFalso(UNICOS);
   let antes: string[] = [];
   await comServidor(rotas, A, banco, shell, async (chamar) => {
     await imovelAnunciado(chamar, 'Apto do tema', '61911110290');
     const inicial = (await chamar('GET', '/pagina')).corpo;
-    assert.equal(inicial.pagina.tema_visual, 'miami', 'página ainda não gravada: o Miami, o tema inicial');
-    assert.deepEqual(inicial.temas.map((t: any) => t.id), ['miami', 'classico', 'moderno', 'minimalista', 'vitrine']);
-    assert.deepEqual(Object.keys(inicial.temas[0]).sort(), ['descricao', 'id', 'rotulo']);
+    assert.equal(inicial.pagina.tema_visual, 'miami', 'página ainda não gravada: Miami');
+    assert.ok(!('temas' in inicial), 'sem lista de temas para escolher');
     const { tema_visual: _t, ...semTema } = inicial.pagina;
     assert.equal((await chamar('PUT', '/pagina', { ...semTema, endereco: 'tema-corretor', nome_exibicao: 'Tema' })).status, 200);
-    // Primeira gravação sem tema: nasce no Miami.
+    assert.equal(banco.linhas('paginas_corretor')[0].tema_visual, 'miami', 'primeira gravação: Miami');
+    // Página gravada antes, num dos temas claros que saíram: lê Miami na tela e na prévia.
+    banco.linhas('paginas_corretor')[0].tema_visual = 'moderno';
     assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'miami');
-    assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
-    antes = Object.keys(banco.linhas('vitrine_publica').find((l) => l.tipo === 'pagina')!.dados).sort();
+    assert.equal((await chamar('GET', '/pagina/previa')).corpo.pagina.tema_visual, 'miami');
     const atual = (await chamar('GET', '/pagina')).corpo.pagina;
-    const ruim = await chamar('PUT', '/pagina', { ...atual, tema_visual: 'azul' });
+    const ruim = await chamar('PUT', '/pagina', { ...atual, tema_visual: 'moderno' });
     assert.equal(ruim.status, 422);
     assert.equal(ruim.corpo.codigo, 'DADOS_INVALIDOS');
-    assert.deepEqual(ruim.corpo.detalhes, ['Escolha um dos temas da lista.']);
-    const r = await chamar('PUT', '/pagina', { ...atual, tema_visual: 'moderno' });
-    assert.equal(r.status, 200, JSON.stringify(r.corpo));
-    assert.equal(r.corpo.pagina.tema_visual, 'moderno');
-    assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'moderno');
-    // Sem tema no corpo, o gravado fica.
-    const { tema_visual: _m, ...semTema2 } = r.corpo.pagina;
-    assert.equal((await chamar('PUT', '/pagina', semTema2)).corpo.pagina.tema_visual, 'moderno');
-    assert.equal((await chamar('GET', '/pagina/previa')).corpo.pagina.tema_visual, 'moderno');
+    assert.deepEqual(ruim.corpo.detalhes, ['A página pública usa só o modelo Miami.']);
+    // Gravar de novo (sem tema no corpo) converte a linha antiga.
+    const { tema_visual: _m, ...semTema2 } = atual;
+    assert.equal((await chamar('PUT', '/pagina', semTema2)).status, 200);
+    assert.equal(banco.linhas('paginas_corretor')[0].tema_visual, 'miami', 'regravada: Miami');
+    assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
+    antes = Object.keys(banco.linhas('vitrine_publica').find((l) => l.tipo === 'pagina')!.dados).sort();
   });
-  assert.equal(banco.linhas('paginas_corretor')[0].tema_visual, 'moderno');
   const dados = banco.linhas('vitrine_publica').find((l) => l.tipo === 'pagina')!.dados;
-  assert.equal(dados.tema_visual, 'moderno');
-  assert.deepEqual(Object.keys(dados).sort(), antes, 'a vitrine não ganha outro campo além do tema');
+  assert.equal(dados.tema_visual, 'miami');
   assert.ok(antes.includes('tema_visual'));
   assert.deepEqual(antes.filter((k) => k !== 'tema_visual'), ['atendente', 'atendente_uso', 'blocos', 'cor', 'creci', 'endereco', 'foto', 'nome', 'telefone', 'url_clique', 'url_formulario', 'url_sinal']);
+  // Vitrine publicada antes, num tema claro: a rota pública entrega Miami.
+  dados.tema_visual = 'vitrine';
   await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
-    assert.equal((await chamar('GET', '/vitrine/pagina?c=tema-corretor')).corpo.pagina.tema_visual, 'moderno');
+    assert.equal((await chamar('GET', '/vitrine/pagina?c=tema-corretor')).corpo.pagina.tema_visual, 'miami');
   });
 });
 

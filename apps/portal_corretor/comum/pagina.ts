@@ -19,29 +19,19 @@ export const TEMAS: Record<string, { rotulo: string; cor: string }> = {
 };
 
 /**
- * Os quatro temas da página pública (M7, #290): só mudam a capa e o cartão do imóvel. A página continua
- * sendo dado renderizado pelo app (P-30): o tema é um valor desta lista, nunca CSS ou HTML do corretor.
- * A cor vem sempre da marca (D-85).
+ * Modelo visual da página pública: só o Miami (decisão do dono, 15/12/2026: `specs/paginas_publicas.md`). Os
+ * quatro temas claros da #290 saíram; a coluna `tema_visual` continua no banco com os valores antigos aceitos
+ * pelo schema, mas qualquer valor gravado vira Miami ao ler e ao gravar de novo.
  */
-export const TEMAS_VISUAIS = [
-  { id: 'miami', rotulo: 'Miami', descricao: 'Fundo escuro, letras de revista e detalhes em neon rosa e turquesa' },
-  { id: 'classico', rotulo: 'Clássico', descricao: 'Capa na cor da marca e foto redonda ao centro' },
-  { id: 'moderno', rotulo: 'Moderno', descricao: 'Sua foto grande na capa e cartões arredondados' },
-  { id: 'minimalista', rotulo: 'Minimalista', descricao: 'Fundo branco, letras grandes e cor só nos detalhes' },
-  { id: 'vitrine', rotulo: 'Vitrine', descricao: 'Capa compacta e busca de imóveis logo no topo' },
-] as const;
+export const TEMAS_VISUAIS = [{ id: 'miami', rotulo: 'Miami', descricao: 'Fundo escuro, letras de revista e detalhes em neon rosa e turquesa' }] as const;
 export type TemaVisual = (typeof TEMAS_VISUAIS)[number]['id'];
-export const TEMA_PADRAO: TemaVisual = 'classico';
-/**
- * Tema com que nasce a página nova (a primeira gravação sem tema escolhido): o Miami, o modelo das páginas
- * públicas (`.claude/rules/paginas-publicas.md`). O `TEMA_PADRAO` continua o Clássico: é o que vale para a
- * página gravada antes dos temas e para valor fora da lista, para nenhuma página no ar mudar sozinha.
- */
+export const TEMA_PADRAO: TemaVisual = 'miami';
+/** Tema com que nasce a página nova: o Miami, como todas. */
 export const TEMA_INICIAL: TemaVisual = 'miami';
 
-/** Tema conhecido ou o padrão: valor ausente ou desconhecido vira Clássico (página antiga, vitrine antiga). */
-export function temaValido(v: unknown): TemaVisual {
-  return TEMAS_VISUAIS.some((t) => t.id === v) ? (v as TemaVisual) : TEMA_PADRAO;
+/** O tema da página: sempre Miami, qualquer que seja o valor gravado (página antiga, vitrine antiga). */
+export function temaValido(_v?: unknown): TemaVisual {
+  return TEMA_PADRAO;
 }
 
 /** Versão do texto do aviso de privacidade do rodapé: muda quando o texto muda. */
@@ -122,14 +112,14 @@ export interface DadosPagina {
 
 /**
  * Página editada pelo corretor. Os blocos chegam na ordem em que aparecem; tipo repetido ou desconhecido é recusado.
- * `tema_visual` é opcional: ausente, fica o `temaAtual` (o gravado, que a rota passa); fora da lista, é recusado.
+ * `tema_visual` é opcional e só aceita `miami` (o único modelo); ausente, a página fica no Miami.
  */
 export function validarPagina(corpo: Record<string, unknown>, temaAtual: unknown = TEMA_PADRAO): Resultado<DadosPagina> {
   const erros: string[] = [];
   let tema_visual = temaValido(temaAtual);
   if (corpo.tema_visual !== undefined) {
     if (TEMAS_VISUAIS.some((t) => t.id === corpo.tema_visual)) tema_visual = corpo.tema_visual as TemaVisual;
-    else erros.push('Escolha um dos temas da lista.');
+    else erros.push('A página pública usa só o modelo Miami.');
   }
   const endereco = typeof corpo.endereco === 'string' ? corpo.endereco.trim().toLowerCase() : '';
   if (!FORMATO_ENDERECO.test(endereco)) erros.push('Endereço: de 3 a 40 letras minúsculas, números ou hífen, sem começar nem terminar com hífen.');

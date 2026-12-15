@@ -5,7 +5,7 @@ Decisão do dono (14/12/2026). A área autenticada segue o Padrão B da platafor
 segue o padrão Miami descrito em `specs/paginas_publicas.md`.
 
 1. **Página pública nova ou alterada** usa a paleta, as três fontes e os componentes do modelo Miami
-   (`frontend/publico/estilo.ts`, bloco `:host([tema="miami"])`) e cobre as cinco partes do modelo: cor,
+   (`frontend/publico/estilo-miami.ts`, a página do corretor redesenhada sobre a skill) e cobre as cinco partes do modelo: cor,
    conteúdo, links, conexões com o app e edição. Não invente outra identidade; outro modelo só por decisão do dono.
 2. **Antes do commit**, confira as regras medíveis: a página nova entra no teste `testes/pagina-miami-chromium.test.ts`
    (ou num irmão dele) com as mesmas asserções: fundo escuro, um só brilho, contraste ≥ 4,5:1, ≤ 36 px,

@@ -5,7 +5,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import type { ContextoListener, HelperDados } from '@urbiverso/sdk';
 import { CENTAVOS_MAXIMO, ETAPAS_PADRAO } from '../comum/crm';
 import { iso, MARCO_PADRAO } from '../comum/funil';
-import { validarLead } from '../comum/pagina';
+import { temaValido, validarLead } from '../comum/pagina';
 import { id, temByteNulo } from './acesso';
 import { reclassificar } from './inteligencia';
 import { lerVitrine, MARCA_AVISO_OFERTA, publicarSelecao, selecaoValida, sincronizarPortal } from './portal';
@@ -58,10 +58,11 @@ const hoje = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/S
 const noPrazo = (l: Linha | null) => !!l && (!l.dados?.vigente_ate || String(l.dados.vigente_ate) >= hoje());
 
 const texto = (v: unknown, limite: number) => (typeof v === 'string' ? v.trim().slice(0, limite) : '');
-/** Página como sai ao visitante: a foto do corretor vira URL assinada, nunca id de arquivo. */
+/** Página como sai ao visitante: a foto do corretor vira URL assinada, nunca id de arquivo; o tema, sempre Miami. */
 async function paginaPublica(req: Request, dados: Linha) {
   const { foto, ...resto } = (dados ?? {}) as Linha;
-  return { ...resto, foto_url: await urlFoto(req, foto ?? undefined) };
+  // Publicada antes de o Miami ser o único modelo, a vitrine pode trazer um tema claro: sai Miami.
+  return { ...resto, ...('tema_visual' in resto ? { tema_visual: temaValido(resto.tema_visual) } : {}), foto_url: await urlFoto(req, foto ?? undefined) };
 }
 
 const naoEncontrado = (res: Response) => res.status(404).json({ erro: true, codigo: 'NAO_ENCONTRADO', mensagem: 'Página não encontrada.' });
@@ -149,7 +150,8 @@ const idDe = id;
 async function corretorPublico(req: Request, c: Linha | null | undefined) {
   if (!c) return null;
   const { foto, ...resto } = c;
-  return { ...resto, foto_url: await urlFoto(req, foto ?? undefined) };
+  // Publicada antes de o Miami ser o único modelo, a vitrine pode trazer um tema claro: sai Miami.
+  return { ...resto, ...('tema_visual' in resto ? { tema_visual: temaValido(resto.tema_visual) } : {}), foto_url: await urlFoto(req, foto ?? undefined) };
 }
 
 /** Seleção com as URLs das fotos (assinadas na hora); vencida ou fora da vitrine → `null`. */

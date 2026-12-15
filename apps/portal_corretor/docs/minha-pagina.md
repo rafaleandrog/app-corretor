@@ -32,8 +32,8 @@ A tela fica no desenho em colunas (no celular, uma por vez, com as abas Blocos �
   sugestão de página.
 - **À direita:** os **ajustes do bloco selecionado**, com os campos dele na própria coluna (título,
   texto, bairros, o cartão do corretor, ou a escolha dos imóveis em destaque, até 6) e **Salvar
-  bloco** (ou **Descartar**); a **Aparência**, com os temas da página (ver abaixo), a cor da
-  marca, a sua foto e o atalho **Editar em Ajustes › Conta e marca** (a cor e a foto vêm de lá);
+  bloco** (ou **Descartar**); a **Aparência**, que lembra que a página usa o modelo Miami (ver abaixo), com
+  a sua foto e o atalho **Editar em Ajustes › Conta e marca** (a foto e o nome vêm de lá);
   **Últimos 30 dias**, uma linha embaixo da outra: as **visitas à página**, os **cliques no
   WhatsApp** e os **contatos pelo formulário** (ver [Medição](#medição)); e, com a página no ar, **Copiar link** e, em **Mais**, Abrir minha página,
   Atualizar agora e Tirar do ar.
@@ -50,10 +50,10 @@ diz que ela pode estar desatualizada.
   várias contas com o mesmo nome), a sugestão já vem livre, com um sufixo: `joao-corretor-2`,
   `joao-corretor-3`… **Quem reserva o endereço é a página no ar:** ao despublicar, a página sai
   da vitrine e o endereço fica livre para outra conta.
-- **Cor:** a página usa a cor principal da sua marca, em [Ajustes › Conta e marca](conta-e-ajustes.md#a-marca).
-  Mudar a marca muda a página no ar na hora; se não acompanhar, Ajustes › Conta e marca avisa e tem o botão
-  **Atualizar o que está no ar**. Quem tinha escolhido uma cor para a página antes passou a tê-la
-  como cor da marca (menos o "Oceano", que é o azul padrão).
+- **Foto e nome:** vêm da sua marca, em [Ajustes › Conta e marca](conta-e-ajustes.md#a-marca). Mudar a
+  marca muda a página no ar na hora; se não acompanhar, Ajustes › Conta e marca avisa e tem o botão
+  **Atualizar o que está no ar**. A cor da marca vale nas seleções e no portal, mas não na página
+  pública, que usa sempre a paleta do modelo Miami (ver **Aparência**).
 - **Blocos**, na ordem escolhida, cada um podendo aparecer ou ficar oculto:
 
 | Bloco | O que mostra |
@@ -64,7 +64,7 @@ diz que ela pode estar desatualizada.
 | Sobre mim | Um texto mais longo |
 | Bairros que atendo | Uma lista de bairros ou regiões |
 | Formulário de contato | Nome, telefone, e-mail, mensagem e a autorização de contato |
-| Cartão do corretor (antes "WhatsApp e Instagram") | O cartão com a sua foto (ou as iniciais), o nome, "Corretor(a) de imóveis" com o CRECI só se houver, e até três botões: **WhatsApp** aparece quando a caixa **Mostrar botão do WhatsApp** está marcada e o seu telefone de WhatsApp (no perfil, com pelo menos 10 números) está preenchido; **Instagram** aparece quando você escreve o seu usuário na caixa **Instagram (só o usuário)**, com ou sem @ no começo (o @ é tirado sozinho), e só com letras, números, pontos e sublinhados, até 30 caracteres (com outros sinais, o botão não aparece); **Enviar mensagem** aparece só com o bloco **Formulário de contato** ligado e a página com o formulário no ar, e leva até ele. Nos ajustes do bloco, a caixa **Mostrar botão do WhatsApp** liga ou desliga também o botão do WhatsApp da capa e das fichas dos imóveis. A caixa **Botão fixo de WhatsApp na página** liga o botão verde redondo que fica no canto da tela (ver **Botão fixo de WhatsApp**). Com o bloco oculto, o cartão some e o botão do WhatsApp sai da capa e das fichas |
+| Cartão do corretor (antes "WhatsApp e Instagram") | O cartão com a sua foto (ou as iniciais), o nome, "Corretor de imóveis" com o CRECI só se houver, e até três botões: **WhatsApp** aparece quando a caixa **Mostrar botão do WhatsApp** está marcada e o seu telefone de WhatsApp (no perfil, com pelo menos 10 números) está preenchido; **Instagram** aparece quando você escreve o seu usuário na caixa **Instagram (só o usuário)**, com ou sem @ no começo (o @ é tirado sozinho), e só com letras, números, pontos e sublinhados, até 30 caracteres (com outros sinais, o botão não aparece); **Enviar mensagem** aparece só com o bloco **Formulário de contato** ligado e a página com o formulário no ar, e leva até ele. Nos ajustes do bloco, a caixa **Mostrar botão do WhatsApp** liga ou desliga também o botão do WhatsApp da capa e das fichas dos imóveis. A caixa **Botão fixo de WhatsApp na página** liga o botão turquesa redondo que fica no canto da tela (ver **Botão fixo de WhatsApp**). Com o bloco oculto, o cartão some e o botão do WhatsApp sai da barra, da capa e das fichas |
 
 - **Refazer a página com IA** sugere a apresentação e o "sobre mim" a partir do que o corretor contar e
   das regiões dos imóveis. A IA não inventa prêmios, anos de experiência nem números. O corretor
@@ -83,40 +83,46 @@ publicada antes de a capa ter foto mostra as iniciais até o próximo **Atualiza
 O CRECI é opcional (D-93): sem ele, a capa mostra só "Corretor de imóveis", e nada deixa de
 funcionar.
 
-**Como a página aparece para o visitante** (celular primeiro):
+**Como a página aparece para o visitante.** Toda página pública usa o **modelo Miami**: fundo roxo
+quase preto, cor só nos detalhes (turquesa nas ações, rosa no seu nome e nos preços, âmbar nas
+etiquetas), títulos em letra de revista e rótulos em letra de máquina, em maiúsculas. De cima para baixo:
 
-- **Capa:** a foto (ou as iniciais), o nome, a linha "Corretor de imóveis · CRECI …" e o
-  botão **Falar no WhatsApp**, no desenho do tema escolhido (ver **Aparência**). A apresentação vem
-  logo abaixo, como primeiro bloco; o cartão do corretor, onde estiver o bloco dele.
-- **Cartões dos imóveis:** foto baixa, o título, a linha de dados ("320 m² · 4 qts · 3 vagas") e,
-  na mesma linha, o preço à esquerda e **Quero saber mais** à direita, que abre o seu WhatsApp
-  citando o imóvel (sem WhatsApp, abre a ficha). No celular cabem dois imóveis na primeira tela. No
-  computador os cartões ficam lado a lado com o botão alinhado.
-- O imóvel em destaque não se repete em "Imóveis à venda", que mostra só os outros (e some quando
-  todos estão em destaque).
+- **Barra do alto:** o seu nome como logotipo (o sobrenome em itálico verde-limão) e **Falar no
+  WhatsApp**. No computador, atalhos para **Imóveis**, **Sobre** e **Contato** (só os que a página
+  tem); no celular, o WhatsApp vira um botão redondo.
+- **Capa:** a linha "Corretor de imóveis · CRECI …" (sem CRECI, só "Corretor de imóveis"), o seu
+  nome em rosa, uma frase com quantos imóveis você tem à venda e onde atende (só o que é verdade na
+  página) e os botões **Falar no WhatsApp**, **Ver imóveis** e **+ Mensagem**. No computador a sua
+  foto ocupa o lado direito da capa e se dissolve no fundo; no celular ela vira um círculo acima do
+  nome. Sem foto, a capa fica só com o degradê.
+- **Números:** um cartão rosa **À venda** (quantos imóveis, a partir de quanto e até quanto, e
+  quantos estão reservados), um cartão turquesa com os bairros do bloco **Onde eu atendo** (sem
+  bairros, um cartão **Por tipo** com quantos imóveis de cada tipo) e o **cartão do corretor**
+  (foto, nome, CRECI se houver e os botões WhatsApp, Instagram e Enviar mensagem). Com o bloco do
+  cartão desligado, ele some, e com ele todo botão de WhatsApp.
+- **Os blocos**, cada um num cartão, na ordem da página: apresentação, imóveis em destaque, todos os
+  imóveis (com a busca), sobre mim e o formulário.
+- **Cartões dos imóveis:** foto, o título, a linha de dados ("320 m² · 4 qts · 3 vagas"), o preço e
+  **Quero saber mais**, que abre o seu WhatsApp citando o imóvel (sem WhatsApp, abre a ficha). Imóvel
+  reservado ganha a etiqueta **Reservado** sobre a foto. O imóvel em destaque não se repete em
+  "Imóveis à venda", que mostra só os outros (e some quando todos estão em destaque).
+- **Ficha do imóvel:** a capa menor com o caminho ("Seu nome / Imóveis / código"), o título, **← Todos
+  os imóveis** e **Falar no WhatsApp**; no computador, em duas colunas: as fotos, a descrição e as
+  características à esquerda; à direita, o preço num cartão rosa, com condomínio, IPTU, quartos,
+  área e vagas, e o formulário **Quero saber mais**.
 
-### Aparência: os temas
+### Aparência: o modelo Miami
 
-Em **Aparência** (coluna da direita) você escolhe um dos cinco temas prontos, cada um com uma
-miniatura; o que está em uso fica marcado e com a etiqueta **Em uso**. Escolher muda a prévia na
-hora e já grava, como mostrar ou mover um bloco; com a página no ar, ela passa a abrir no tema novo.
-O tema muda a capa, o cartão dos imóveis e, no Vitrine, onde fica a busca de imóveis (ver **Busca e filtros**). Nos quatro temas claros a cor é a da sua marca; o **Miami** tem paleta própria:
-
-| Tema | Capa | Cartão do imóvel |
-|---|---|---|
-| **Miami** (o tema com que a página nova começa) | Fundo roxo escuro em degradê, seu nome em rosa, uma linha com quantos imóveis você tem à venda e onde atende, **Falar no WhatsApp** em turquesa e **Enviar mensagem**, que leva ao formulário. No computador, a sua foto ocupa o lado direito da capa | Escuro, título, dados, preço grande e **Quero saber mais** em contorno turquesa; os bairros viram etiquetas âmbar e o cartão do corretor ganha fundo turquesa |
-| **Clássico** | Na cor da marca, com a foto redonda ao centro | Foto, título, dados, preço e **Quero saber mais** |
-| **Moderno** | A sua foto grande ocupa a capa, com o nome sobre ela (sem foto, a cor da marca); **Falar no WhatsApp** largo, logo abaixo | Cantos arredondados, sombra e o preço num selo sobre a foto |
-| **Minimalista** | Fundo branco com um filete da cor no alto, foto pequena ao lado do nome grande e o WhatsApp só com contorno | Cantos retos e foto quadrada |
-| **Vitrine** | Uma faixa compacta com foto, nome e WhatsApp | Em linha, com a foto pequena à esquerda, para caber mais imóveis na tela. A busca de imóveis fica logo abaixo da capa, sempre que houver imóvel na lista (ver **Busca e filtros**) |
-
-A página nova, criada em **Página**, começa no Miami; a que já existia continua no tema dela (a gravada antes dos temas, no Clássico). No Miami a cor da marca não muda a página. O tema é uma escolha da lista: a página não aceita cor,
-fonte nem código próprios.
+Desde 15/12/2026 a página pública tem **um só modelo**, o Miami, para todas as páginas: as que
+já estavam no ar num dos temas claros (Clássico, Moderno, Minimalista, Vitrine) passaram a abrir
+no Miami sozinhas, sem republicar. Não há escolha de tema nem de cor: a cor da marca não muda a
+página, e a página não aceita cor, fonte nem código próprios. O cartão **Aparência** só lembra
+disso e leva a **Ajustes › Conta e marca**, onde ficam a foto (a arte da capa) e o nome (o
+logotipo).
 
 ### Busca e filtros
 
-A lista do bloco **Todos os imóveis** ganha uma busca quando tem **5 imóveis ou mais** (no tema
-**Vitrine**, a partir de 1, numa faixa logo abaixo da capa). Os imóveis em destaque não entram na
+A lista do bloco **Todos os imóveis** ganha uma busca quando tem **5 imóveis ou mais**. Os imóveis em destaque não entram na
 busca: ficam sempre como estão.
 
 - **Campo de busca** ("Bairro, código ou palavra"): filtra enquanto o visitante digita, sem
@@ -135,7 +141,7 @@ busca: ficam sempre como estão.
 
 ### Botão fixo de WhatsApp
 
-Um botão verde redondo, com o ícone do WhatsApp, fica no canto de baixo à direita da tela enquanto
+Um botão turquesa redondo, com o ícone do WhatsApp, fica no canto de baixo à direita da tela enquanto
 o visitante rola a página (e a ficha de um imóvel). Ele abre o seu WhatsApp com a mensagem pronta
 ("Olá! Vi sua página e quero falar sobre imóveis."; na ficha, "Olá! Vi o imóvel {código} na sua
 página.").

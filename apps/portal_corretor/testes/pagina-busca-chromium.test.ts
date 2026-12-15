@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// #291 no DOM de verdade (Chromium): a busca da lista de imóveis (aparece com 5 ou mais no Clássico e com 1
-// no Vitrine, filtra enquanto digita, o vazio e "Limpar filtros"), o botão fixo de WhatsApp (aparece só com
-// o bloco "Cartão do corretor" ligado, WhatsApp e botão fixo marcados e telefone) e a geometria em 320 e
-// 1440 px (M6b, M6f e D1). Página pública com a rota GET simulada, sem rede. Sem Playwright, pula.
+// #291 no DOM de verdade (Chromium): a busca da lista de imóveis (aparece com 5 ou mais, filtra enquanto
+// digita, o vazio e "Limpar filtros"), o botão fixo de WhatsApp (aparece só com o bloco "Cartão do corretor"
+// ligado, WhatsApp e botão fixo marcados e telefone) e a geometria em 320 e 1440 px, no modelo Miami (campos
+// de 44 px dentro do cartão do bloco Imóveis). Página pública com a rota GET simulada, sem rede. Sem
+// Playwright, pula.
 
 function playwright(): any {
   try {
@@ -22,7 +23,7 @@ const ENTRADA = `
 import './frontend/publico/pagina-publica';
 const pagina = (o = {}) => ({
   endereco: 'rafael', nome: 'Rafael Gualberto', creci: '12345', telefone: o.telefone === undefined ? '+5561999990000' : o.telefone,
-  cor: '#0B5394', foto_url: null, url_formulario: 'https://app.exemplo/api/wh/x', tema_visual: o.tema ?? 'classico',
+  cor: '#0B5394', foto_url: null, url_formulario: 'https://app.exemplo/api/wh/x', tema_visual: 'classico',
   blocos: [
     { tipo: 'apresentacao', ativo: true, titulo: 'Encontre o imóvel certo comigo', texto: 'Atendo no Sudoeste.' },
     { tipo: 'imoveis', ativo: true, titulo: 'Imóveis à venda' },
@@ -142,9 +143,17 @@ test('#291 no Chromium: busca com filtros, vazio, botão fixo de WhatsApp e geom
     assert.match((await fixo.getAttribute('href'))!, /^https:\/\/wa\.me\/5561999990000\?text=/);
     const caixaFixo = await fixo.boundingBox();
     assert.deepEqual([caixaFixo.x, caixaFixo.y, caixaFixo.width, caixaFixo.height], [390 - 16 - 56, 844 - 16 - 56, 56, 56], 'canto inferior direito, 16 px das bordas');
-    // Verde #25D366 = rgb(37, 211, 102), escrito por color-mix (o Chromium devolve `color(srgb r g b)` em 0 a 1).
-    const verde = (await fixo.evaluate((a: HTMLElement) => getComputedStyle(a).backgroundColor)).match(/[\d.]+/g)!.map(Number);
-    assert.deepEqual(verde.slice(-3).map((c: number) => Math.round(c * 255)), [37, 211, 102], 'verde do WhatsApp');
+    // Turquesa do modelo (a ação primária), com o ícone escuro.
+    const cores = await fixo.evaluate((a: HTMLElement) => {
+      const host = (a.getRootNode() as ShadowRoot).host as HTMLElement;
+      const sonda = document.createElement('span');
+      sonda.style.backgroundColor = 'var(--mi-turquesa)';
+      host.shadowRoot!.appendChild(sonda);
+      const turquesa = getComputedStyle(sonda).backgroundColor;
+      sonda.remove();
+      return { fundo: getComputedStyle(a).backgroundColor, turquesa };
+    });
+    assert.equal(cores.fundo, cores.turquesa, 'botão fixo turquesa');
     for (const [o, motivo] of [
       [{ fixo: false }, 'whatsapp_fixo desligado'],
       [{ telefone: null }, 'sem telefone'],
@@ -158,16 +167,6 @@ test('#291 no Chromium: busca com filtros, vazio, botão fixo de WhatsApp e geom
     await montar(p, 6, { fixo: null });
     assert.equal(await fixo.count(), 1, 'sem o campo, o botão fixo aparece');
     assert.equal(erros.length, 0, erros.join('\n'));
-
-    // ---- Vitrine: a busca na faixa logo abaixo da capa, já com 1 imóvel (M6e).
-    await montar(p, 1, { tema: 'vitrine' });
-    const capa = await p.locator(`${raiz} header.topo`).boundingBox();
-    const faixa = await p.locator(`${raiz} .faixa-busca`).boundingBox();
-    assert.ok(faixa, 'Vitrine com 1 imóvel: busca');
-    assert.equal(faixa.y, capa.y + capa.height, 'faixa logo abaixo da capa');
-    assert.equal(await p.locator(`${raiz} section [role="search"]`).count(), 0, 'no Vitrine, a busca não se repete no bloco');
-    const campoV = await p.locator(`${raiz} .campo-busca`).boundingBox();
-    assert.deepEqual([campoV.x, campoV.y - faixa.y, campoV.height], [16, 12, 36], 'M6e: campo a 16 px e 12 px da faixa, 36 px de altura');
 
     // ---- Prévia: o botão fixo fica preso ao quadro da prévia, não à janela.
     await montar(p, 6, { previa: true });
@@ -191,19 +190,20 @@ test('#291 no Chromium: busca com filtros, vazio, botão fixo de WhatsApp e geom
     assert.equal(await estreito.p.evaluate(() => document.documentElement.scrollWidth), 320, '320 px: nada passa da largura');
     const campo = await q('.campo-busca').boundingBox();
     const botao = await q('.botao-filtros').boundingBox();
-    assert.equal(campo.x, 16);
-    assert.equal(campo.height, 36);
-    assert.equal(botao.height, 36);
+    // 16 px da moldura + 1 px de borda + 16 px de respiro do cartão do bloco.
+    assert.equal(campo.x, 33);
+    assert.equal(campo.height, 44);
+    assert.equal(botao.height, 44);
     assert.equal(botao.y, campo.y, 'campo e "Filtros" na mesma linha');
     assert.equal(campo.x + campo.width + 8, botao.x, '8 px entre o campo e "Filtros"');
-    assert.equal(botao.x + botao.width, 320 - 16, '"Filtros" encostado na margem direita');
+    assert.equal(botao.x + botao.width, 320 - 33, '"Filtros" encostado na margem direita do cartão');
     await q('.botao-filtros').click();
     const sel = await Promise.all(['Tipo', 'Bairro', 'Preço', 'Quartos'].map((r) => q(`select[aria-label="${r}"]`).boundingBox()));
     assert.equal(sel[0].y, sel[1].y, 'Tipo e Bairro na primeira linha');
     assert.equal(sel[2].y, sel[3].y, 'Preço e Quartos na segunda');
-    assert.equal(sel[2].y - sel[0].y, 36 + 8, 'linhas de 36 px com 8 px entre elas');
+    assert.equal(sel[2].y - sel[0].y, 44 + 8, 'linhas de 44 px com 8 px entre elas');
     assert.equal(sel[0].width, sel[1].width, 'duas colunas iguais');
-    assert.equal(sel[1].x + sel[1].width, 320 - 16);
+    assert.equal(sel[1].x + sel[1].width, 320 - 33);
     const grade = await q('.grade').boundingBox();
     const cartao = await q('.grade .cartao').first().boundingBox();
     assert.ok(cartao.x + cartao.width <= grade.x + grade.width, 'cartão dentro da grade em 320 px (minmax(min(260px, 100%)))');
@@ -223,15 +223,15 @@ test('#291 no Chromium: busca com filtros, vazio, botão fixo de WhatsApp e geom
     const selL = await Promise.all(['Tipo', 'Bairro', 'Preço', 'Quartos'].map((x) => r(`select[aria-label="${x}"]`).boundingBox()));
     const cont = await r('.busca .contador').boundingBox();
     const gradeL = await r('.grade').boundingBox();
-    assert.equal(campoL.height, 36);
-    assert.equal(campoL.width, 308, 'D1: campo de 308 px');
+    assert.equal(campoL.height, 44);
+    assert.equal(campoL.width, 300, 'campo de 300 px');
     for (const s of selL) {
       assert.equal(s.y, campoL.y, 'seletores na linha do campo');
-      assert.equal(s.height, 36);
+      assert.equal(s.height, 44);
     }
     assert.equal(selL[0].x, campoL.x + campoL.width + 10, '10 px entre o campo e o primeiro seletor');
     assert.equal(selL[1].x - (selL[0].x + selL[0].width), 10);
-    assert.ok(Math.abs(cont.y + cont.height / 2 - (campoL.y + 18)) <= 1, 'contador centrado na linha');
+    assert.ok(Math.abs(cont.y + cont.height / 2 - (campoL.y + 22)) <= 1, 'contador centrado na linha');
     assert.equal(Math.round(cont.x + cont.width), Math.round(gradeL.x + gradeL.width), 'contador encostado à direita da lista');
     assert.equal(campoL.x, gradeL.x, 'campo alinhado à grade');
     const fixoL = await r('a.zap-fixo').boundingBox();

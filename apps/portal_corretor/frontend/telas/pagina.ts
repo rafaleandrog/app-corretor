@@ -6,16 +6,12 @@ import { estadoDaFalha, estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
 import type { PreviaPagina } from '../publico/pagina-publica.js';
 import { abrirAssistente } from './assistente.js';
-import './escolha-tema.js';
-import type { OpcaoTema } from './escolha-tema.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
 interface Visao {
   pagina: { endereco: string; nome_exibicao: string; blocos: Bloco[]; tema_visual?: string; publicada_em: string | null; gerada_por_ia: boolean };
   salva: boolean;
-  /** Os quatro temas prontos (#290), para a escolha em Aparência. */
-  temas?: OpcaoTema[];
   url: string;
   marcados_para_pagina: number;
   /** Conta sem CRECI: só o aviso discreto no editor (D-93); a página publica sem ele. */
@@ -61,10 +57,6 @@ const estado = {
   publicaveis: null as { codigo: string; titulo: string | null; tipo: string }[] | null,
   conta: null as number | null,
   geracao: 0,
-  /** Tema escolhido e ainda sendo gravado: a prévia já o mostra (#290). */
-  temaEmEscolha: null as string | null,
-  /** Recusa ao gravar o tema (422), no topo do cartão Aparência. */
-  erroTema: null as string | null,
 };
 let redesenhar: () => void = () => {};
 
@@ -75,8 +67,6 @@ export function aoAbrirPagina() {
     estado.previa = null;
     estado.rascunho = null;
     estado.publicaveis = null;
-    estado.temaEmEscolha = null;
-    estado.erroTema = null;
     // As travas são do gesto da conta anterior, que termina em silêncio e não as solta: a nova começa livre.
     estado.salvando = false;
     estado.ocupado = false;
@@ -215,34 +205,6 @@ async function alternar(i: number, ativo?: boolean) {
   if (blocos[i].ativo === estado.visao!.pagina.blocos[i].ativo) return;
   await salvar(gesto(), { blocos });
 }
-
-/** O tema que a tela mostra: o que está sendo gravado ou o salvo. */
-function temaNaTela(): string {
-  return estado.temaEmEscolha ?? estado.visao?.pagina.tema_visual ?? 'miami';
-}
-
-/**
- * Aparência (#290): escolher um tema muda a prévia na hora e grava, como mostrar, ocultar e mover
- * blocos (a tela não tem um "Salvar" geral). Página no ar: o PUT já leva o tema à página publicada.
- * Recusado (422), a mensagem fica no topo do cartão e a prévia volta ao tema salvo.
- */
-const escolherTema = (id: string) => noGesto(async (g) => {
-  if (!estado.visao || id === temaNaTela()) return;
-  estado.erroTema = null;
-  estado.temaEmEscolha = id;
-  redesenhar();
-  try {
-    await salvar(g, { tema_visual: id }, {}, { lancar: true });
-  } catch (e) {
-    if (g.encerrado(e)) return;
-    estado.erroTema = mensagemDeErro(e);
-  } finally {
-    if (g.vivo()) {
-      estado.temaEmEscolha = null;
-      redesenhar();
-    }
-  }
-});
 
 /** Os imóveis marcados para a página, lidos uma vez por entrada (para os destaques). */
 let carregandoPublicaveis = false;
@@ -470,7 +432,7 @@ function colunaPrevia() {
         })}
     ${b && !b.ativo ? html`<urbi-prosa papel="dica">O bloco ${ROTULO_BLOCO[b.tipo]} está oculto: ligue "Mostrar" para ele aparecer na página.</urbi-prosa>` : nothing}
     ${estado.previa
-      ? html`<pc-previa-pagina .previa=${{ ...estado.previa, pagina: { ...estado.previa.pagina, tema_visual: temaNaTela() }, destacar: b?.tipo ?? null }} .dispositivo=${estado.dispositivo}></pc-previa-pagina>`
+      ? html`<pc-previa-pagina .previa=${{ ...estado.previa, pagina: estado.previa.pagina, destacar: b?.tipo ?? null }} .dispositivo=${estado.dispositivo}></pc-previa-pagina>`
       : estado.carregando
         ? estadoTela('carregando', { mensagem: 'Montando a prévia…' })
         : estadoTela('erro', { mensagem: 'Não foi possível montar a prévia agora.', aoTentar: () => void carregarPrevia() })}
@@ -523,28 +485,17 @@ function camposDoBloco(i: number) {
 }
 
 /**
- * Aparência (P09b, #290; antes "Marca"): os quatro temas em miniatura (`pc-escolha-tema`, exceção
- * nomeada), o em uso marcado, a cor e a foto da marca (Ajustes › Conta e marca, D-85) e o aviso de CRECI.
+ * Aparência: a página pública usa só o modelo Miami (decisão do dono, 15/12/2026), sem escolha de tema; o
+ * cartão diz isso e mostra a foto e o nome da marca (Ajustes › Conta e marca, D-85) e o aviso de CRECI.
  */
 function aparencia() {
   const v = estado.visao!;
-  const temas = v.temas ?? [];
-  const tema = temaNaTela();
-  const emUso = temas.find((t) => t.id === tema);
-  const cor = estado.previa?.pagina.cor ?? '';
   return html`<urbi-card titulo="Aparência" icone="fa-solid fa-palette">
     <urbi-stack>
-      ${estado.erroTema ? html`<urbi-banner variante="erro">${estado.erroTema}</urbi-banner>` : nothing}
-      ${temas.length
-        ? html`<pc-escolha-tema .temas=${temas} valor=${tema} cor=${cor} ?desabilitado=${estado.salvando}
-            @pc:tema-escolhido=${(e: CustomEvent) => void escolherTema(e.detail.id)}></pc-escolha-tema>`
-        : nothing}
-      ${emUso
-        ? html`<urbi-linha quebrar alinhar="centro"><urbi-badge cor="sucesso">Em uso</urbi-badge><urbi-prosa papel="secundario">${emUso.rotulo}: ${emUso.descricao}.</urbi-prosa></urbi-linha>`
-        : nothing}
+      <urbi-linha quebrar alinhar="centro"><urbi-badge cor="sucesso">Modelo Miami</urbi-badge><urbi-prosa papel="secundario">Fundo escuro, letras de revista e detalhes em neon rosa e turquesa, igual para todas as páginas.</urbi-prosa></urbi-linha>
       <urbi-linha>
         <urbi-avatar nome=${v.pagina.nome_exibicao} foto=${estado.previa?.pagina.foto_url ?? ''} tamanho="48"></urbi-avatar>
-        <urbi-prosa papel="secundario">${/^#[0-9a-fA-F]{6}$/.test(cor) ? `Cor: ${cor.toUpperCase()}. ` : ''}A cor, a foto e o nome vêm da sua marca, os mesmos do Estúdio, das seleções e do portal.</urbi-prosa>
+        <urbi-prosa papel="secundario">A foto vira a arte da capa e o nome vira o logotipo da página. Os dois vêm da sua marca, os mesmos do Estúdio, das seleções e do portal.</urbi-prosa>
       </urbi-linha>
       <urbi-linha><urbi-botao variante="texto" href=${urbiVerso.href('/ajustes?aba=conta')}>Editar em Ajustes › Conta e marca</urbi-botao></urbi-linha>
       ${v.sem_creci ? avisoCreci() : nothing}

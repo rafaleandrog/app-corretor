@@ -314,7 +314,7 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Por quê:** links como `/portal_corretor/l?…` não dizem nada a quem recebe e não ajudam a busca. O ideal é `/portal_corretor/p/ana-souza` e `/portal_corretor/p/ana-souza/apartamento-3-quartos-sudoeste`. `paginas-publicas.md`: `caminho` é literal (ex.: `/agendamento/visita/unidade-centro`), sem segmento variável. Conferido no SDK 108 em 03/12/2026: continua faltando.
 
-**Até lá:** os caminhos curtos atuais (`/p`, `/l`, `/s`, `/c`) com dados na query.
+**Até lá:** os caminhos curtos atuais (`/p`, `/l`, `/s`, `/c`) com dados na query. Conferido de novo em 15/12/2026, com o dono pedindo o endereço curto da página: no SDK 111 a regra de "prefixo de segmento" vale só para `rotas_publicas`; em `paginas_publicas` o caminho é exato, e `/portal_corretor/p/corretor-a-demo` na homolog não abre a página.
 
 **Proposta mínima:** aceitar `:parametro` no `caminho` de `paginas_publicas` (ex.: `"/p/:apelido"` e `"/p/:apelido/:imovel"`), entregue ao componente como atributo ou propriedade, com a mesma regra de segmentos do bloco `rotas` (só segmentos literais e `:parametro`).
 

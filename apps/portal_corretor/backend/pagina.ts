@@ -1,6 +1,6 @@
 import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
-import { blocosPadrao, FORMATO_ENDERECO, sugerirEndereco, TEMA_INICIAL, TEMAS_VISUAIS, temaValido, validarPagina } from '../comum/pagina';
+import { blocosPadrao, FORMATO_ENDERECO, sugerirEndereco, TEMA_INICIAL, temaValido, validarPagina } from '../comum/pagina';
 import { assincrono, erro, guardarCorretor, primeiro } from './acesso';
 import { cartoesDaPrevia, conteudoPagina, contaDoRequest, despublicarTudo, origemPublica, paginaDaConta, sincronizarTudo } from './vitrine';
 import { publicarEvento } from './eventos';
@@ -84,8 +84,6 @@ async function visao(req: Request) {
       gerada_por_ia: !!pagina.gerada_por_ia,
     },
     salva: !!p,
-    // Os temas prontos (M7, #290; o Miami é o inicial), para a escolha em Aparência.
-    temas: TEMAS_VISUAIS.map((t) => ({ id: t.id, rotulo: t.rotulo, descricao: t.descricao })),
     // Caminho da página pública; a tela completa com a origem quando a instância não tem URL pública.
     url: `${base}/portal_corretor/p?c=${encodeURIComponent(pagina.endereco)}`,
     marcados_para_pagina: imoveis.total,

@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// Tema Miami da página pública (o modelo das páginas públicas, specs/paginas_publicas.md) no Chromium: as
-// regras do padrão que dá para medir. Fundo escuro; um único itálico com brilho (o nome); texto escuro sobre o
-// acento preenchido; contraste de leitura ≥ 4,5:1; nenhum texto acima de 36 px; todo botão e campo com 44 px de
-// toque; a cor da marca não pinta o tema; nada passa da borda a 320 e 390 px, nem com um bairro longo; e a
-// prévia do editor (300 px numa janela larga) fica com a capa de celular. Sem Playwright, pula.
+// A página pública do corretor no modelo Miami (o único das páginas públicas, specs/paginas_publicas.md) no
+// Chromium: as regras do padrão que dá para medir. Fundo escuro; um único itálico com brilho (o nome); texto
+// escuro sobre o acento preenchido; contraste de leitura ≥ 4,5:1 (no cartão, no fundo, na capa e no cartão rosa);
+// nenhum texto acima de 36 px; todo botão e campo com 44 px de toque; no máximo dois cartões tingidos; a cor da
+// marca e o tema gravado não mudam nada; nada passa da borda a 320 e 390 px, nem com um bairro longo; a prévia do
+// editor (300 px numa janela larga) fica com a forma de celular; o cartão do corretor e o rodapé citam o CRECI só
+// quando há; o aviso de privacidade abre e fecha. Sem Playwright, pula.
 
 function playwright(): any {
   try {
@@ -24,7 +26,7 @@ import './frontend/publico/pagina-publica';
 const FOTO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="50"/>');
 const pagina = {
   endereco: 'rafael', nome: 'Rafael Gualberto', creci: '12345-DF', telefone: '+5561999990000', cor: '#cc0000', foto_url: FOTO, url_formulario: 'https://x/f',
-  tema_visual: 'miami',
+  tema_visual: 'moderno',
   blocos: [
     { tipo: 'apresentacao', ativo: true, titulo: 'Encontre o imóvel certo comigo', texto: 'Atendo no Sudoeste.' },
     { tipo: 'imoveis', ativo: true, titulo: 'Imóveis à venda' },
@@ -37,10 +39,10 @@ const pagina = {
 const casa = { codigo: 'IM-0001', titulo: 'Casa 4 quartos com piscina e área gourmet', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null };
 const lista = [casa, ...[2, 3, 4, 5, 6].map((n) => ({ ...casa, codigo: 'IM-000' + n, preco_c: 50000000 + n * 7000000 }))];
 window.urbiVerso = { api: async () => ({}) };
-window.montar = (largura) => {
+window.montar = (largura, ajuste) => {
   document.body.innerHTML = '';
   const el = document.createElement('pc-pagina-publica');
-  el.previa = { pagina, imoveis: lista };
+  el.previa = { pagina: { ...pagina, ...(ajuste || {}) }, imoveis: lista };
   // Com largura, monta como a prévia Celular do editor: o componente numa caixa estreita.
   if (largura) { const caixa = document.createElement('div'); caixa.style.width = largura + 'px'; caixa.appendChild(el); document.body.appendChild(caixa); }
   else document.body.appendChild(el);
@@ -86,9 +88,22 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
         const comTexto = todos.filter((x) => [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()));
         const fundo = cs(el).backgroundColor;
         const superficie = cs(raiz.querySelector('.cartao')!).backgroundColor;
-        const primario = raiz.querySelector('header.topo a.botao') as HTMLElement;
+        const primario = raiz.querySelector('header.topo a.botao.primario') as HTMLElement;
+        // A cor de uma variável do hospedeiro, lida por uma sonda (o degradê não tem cor computada).
+        const variavel = (nome: string) => {
+          const sonda = document.createElement('span');
+          sonda.style.backgroundColor = `var(${nome})`;
+          raiz.appendChild(sonda);
+          const cor = cs(sonda).backgroundColor;
+          sonda.remove();
+          return cor;
+        };
+        const rosa = raiz.querySelector('.cartao-mi.rosa')!;
         return {
           tema: el.getAttribute('tema'),
+          tingidos: raiz.querySelectorAll('.cartao-mi.rosa, .cartao-mi.turquesa').length,
+          rosaRotulo: w.contraste(cs(rosa.querySelector('.rotulo')!).color, variavel('--mi-rosa-meio')),
+          rosaValor: w.contraste(cs(rosa.querySelector('.valor')!).color, variavel('--mi-rosa-meio')),
           largura: document.documentElement.scrollWidth,
           fundoEscuro: w.contraste(fundo, 'rgb(0, 0, 0)') < 1.3,
           brilhos: todos.filter((x) => cs(x).textShadow !== 'none').map((x) => x.tagName.toLowerCase()),
@@ -97,16 +112,10 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
           primarioContraste: w.contraste(cs(primario).color, cs(primario).backgroundColor),
           primarioAltura: primario.getBoundingClientRect().height,
           leituraSuperficie: w.contraste(cs(raiz.querySelector('.cartao .dados')!).color, superficie),
-          leituraFundo: w.contraste(cs(raiz.querySelector('.texto.suave')!).color, fundo),
+          leituraFundo: w.contraste(cs(raiz.querySelector('.corpo-texto')!).color, cs(raiz.querySelector('.cartao-mi:not(.rosa):not(.turquesa)')!).backgroundColor),
+          rodapeFundo: w.contraste(cs(raiz.querySelector('footer.rodape-pagina')!).color, fundo),
           // O rótulo da capa fica sobre o degradê: mede contra a ponta mais clara dele (--mi-hero-fim).
-          rotuloFundo: (() => {
-            const sonda = document.createElement('span');
-            sonda.style.backgroundColor = 'var(--mi-hero-fim)';
-            raiz.appendChild(sonda);
-            const ponta = cs(sonda).backgroundColor;
-            sonda.remove();
-            return w.contraste(cs(raiz.querySelector('header.topo .rotulo-mi')!).color, ponta);
-          })(),
+          rotuloFundo: w.contraste(cs(raiz.querySelector('header.topo .rotulo')!).color, variavel('--mi-hero-fim')),
           // Todo botão e campo visível com 44 px de toque (a caixa de consentimento conta pelo rótulo; o campo de
           // busca, pela caixa em volta).
           toquesBaixos: ([...raiz.querySelectorAll('.botao, button, select, textarea, input:not([type="checkbox"]), label.marcar, .campo-busca')] as HTMLElement[])
@@ -120,7 +129,11 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
         };
       });
       assert.deepEqual(erros, []);
-      assert.equal(m.tema, 'miami');
+      assert.equal(m.tema, null, 'sem tema no hospedeiro: o modelo é um só, o tema gravado (moderno) não muda nada');
+      assert.equal(m.tingidos, 2, 'no máximo dois cartões tingidos');
+      assert.ok(m.rosaRotulo >= 4.5, `rótulo no cartão rosa ≥ 4,5:1 (${m.rosaRotulo.toFixed(2)})`);
+      assert.ok(m.rosaValor >= 4.5, `valor no cartão rosa ≥ 4,5:1 (${m.rosaValor.toFixed(2)})`);
+      assert.ok(m.rodapeFundo >= 4.5, `rodapé ≥ 4,5:1 (${m.rodapeFundo.toFixed(2)})`);
       assert.equal(m.largura, largura, `${largura} px: nada passa da borda`);
       assert.ok(m.fundoEscuro, 'fundo roxo quase preto');
       assert.deepEqual(m.brilhos, ['em'], 'um único texto com brilho: o nome');
@@ -130,9 +143,9 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
       assert.ok(m.primarioAltura >= 44, 'botão da capa com 44 px de toque');
       assert.deepEqual(m.toquesBaixos, [], 'todo botão e campo com 44 px de toque');
       assert.ok(m.leituraSuperficie >= 4.5, `texto secundário no cartão ≥ 4,5:1 (${m.leituraSuperficie.toFixed(2)})`);
-      assert.ok(m.leituraFundo >= 4.5, `texto secundário no fundo ≥ 4,5:1 (${m.leituraFundo.toFixed(2)})`);
+      assert.ok(m.leituraFundo >= 4.5, `texto dos blocos no cartão ≥ 4,5:1 (${m.leituraFundo.toFixed(2)})`);
       assert.ok(m.rotuloFundo >= 4.5, `rótulo mono ≥ 4,5:1 (${m.rotuloFundo.toFixed(2)})`);
-      assert.doesNotMatch(m.acento, /cc0000|204, 0, 0/i, 'a cor da marca não pinta o Miami');
+      assert.doesNotMatch(m.acento, /cc0000|204, 0, 0/i, 'a cor da marca não pinta a página');
       assert.equal(m.sombras, 0, 'nenhuma sombra de elevação (só o brilho do botão fixo)');
       assert.equal(m.resumo, '6 imóveis à venda · Atendo em Sudoeste, Lago Norte, Jardim Botânico e região', 'a frase-resumo só com dado real');
       // "Limpar filtros" só existe com filtro ativo: busca sem resultado e mede os dois (o link da barra e o da caixa vazia).
@@ -144,7 +157,7 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
         campo.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
         await new Promise((ok) => setTimeout(ok, 400));
         await el.updateComplete;
-        return ([...r.querySelectorAll('.busca button.link, .busca-vazia .botao')] as HTMLElement[]).map((x) => Math.round(x.getBoundingClientRect().height));
+        return ([...r.querySelectorAll('.busca button.link, .busca-vazia .mini')] as HTMLElement[]).map((x) => Math.round(x.getBoundingClientRect().height));
       });
       assert.equal(limpar.length, 2, 'com a busca sem resultado aparecem os dois Limpar filtros');
       assert.ok(limpar.every((h: number) => h >= 44), `Limpar filtros com 44 px de toque (${limpar.join(', ')})`);
@@ -156,13 +169,76 @@ test('Miami no Chromium: as regras medíveis do padrão das páginas públicas',
           await el.updateComplete;
           const r = el.shadowRoot as ShadowRoot;
           const vis = (sel: string) => { const x = r.querySelector(sel) as HTMLElement | null; return !!x && getComputedStyle(x).display !== 'none'; };
-          return { arte: vis('header.topo .capa-arte'), avatar: vis('header.topo .foto-corretor'), cabe: l == null || el.scrollWidth <= l };
+          return { arte: vis('header.topo .capa-arte'), avatar: vis('header.topo .avatar'), cabe: l == null || el.scrollWidth <= l };
         }, larguraCaixa);
         assert.deepEqual(await capa(null), { arte: true, avatar: false, cabe: true }, 'computador: a foto como arte da capa');
         assert.deepEqual(await capa(300), { arte: false, avatar: true, cabe: true }, 'prévia Celular numa janela larga: capa de celular, nada passa da caixa');
       }
       await pagina.close();
     }
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Página pública no Chromium: cartão do corretor e rodapé com o CRECI só se houver, aviso de privacidade e bloco desligado', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const pacote = await build({ stdin: { contents: ENTRADA + MEDIR, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body><script>${pacote.outputFiles[0].text}</script></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage({ viewport: { width: 1280, height: 844 } });
+    const erros: string[] = [];
+    pagina.on('pageerror', (e: Error) => erros.push(e.message));
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    await pagina.goto(`${ORIGEM}/portal_corretor/p?c=rafael`);
+    const ler = (ajuste: Record<string, unknown>) => pagina.evaluate(async (a: Record<string, unknown>) => {
+      const el = (window as any).montar(null, a);
+      await el.updateComplete;
+      const r = el.shadowRoot as ShadowRoot;
+      const cartao = r.querySelector('.cartao-corretor') as HTMLElement | null;
+      return {
+        cartao: cartao?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+        botoes: cartao ? [...cartao.querySelectorAll('.acoes > *')].map((b) => b.textContent!.trim()) : [],
+        rodape: r.querySelector('footer.rodape-pagina')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+        capa: r.querySelector('header.topo .rotulo')?.textContent?.trim() ?? null,
+        zap: [...r.querySelectorAll('a')].some((x) => /wa\.me/.test(x.getAttribute('href') ?? '')),
+      };
+    }, ajuste);
+    const ano = new Date().getFullYear();
+    const com = await ler({});
+    assert.match(com.cartao!, /Rafael Gualberto ?Corretor de imóveis · CRECI 12345-DF/);
+    assert.deepEqual(com.botoes, ['WhatsApp', 'Instagram', 'Enviar mensagem']);
+    assert.match(com.rodape!, new RegExp(`© ${ano} Rafael Gualberto · CRECI 12345-DF`));
+    assert.equal(com.capa, 'Corretor de imóveis · CRECI 12345-DF');
+    const sem = await ler({ creci: null });
+    assert.doesNotMatch(sem.cartao!, /CRECI/, 'D-93: sem CRECI, o cartão não cita CRECI nem diz que falta');
+    assert.doesNotMatch(sem.rodape!, /CRECI/);
+    assert.equal(sem.capa, 'Corretor de imóveis');
+    // Bloco "Cartão do corretor" desligado: some o cartão e todo WhatsApp; o rodapé fica.
+    const semBloco = await ler({ blocos: [{ tipo: 'imoveis', ativo: true, titulo: 'Imóveis' }] });
+    assert.deepEqual([semBloco.cartao, semBloco.zap, !!semBloco.rodape], [null, false, true]);
+    // Aviso de privacidade: botão que abre e fecha o texto, com o nome do corretor.
+    const aviso = await pagina.evaluate(async () => {
+      const el = (window as any).montar(null, {});
+      await el.updateComplete;
+      const r = el.shadowRoot as ShadowRoot;
+      const botao = r.querySelector('footer.rodape-pagina button') as HTMLButtonElement;
+      const antes = botao.getAttribute('aria-expanded');
+      botao.click();
+      await el.updateComplete;
+      const texto = r.querySelector('#aviso-privacidade')?.textContent?.trim();
+      const aberto = botao.getAttribute('aria-expanded');
+      botao.click();
+      await el.updateComplete;
+      return { rotulo: botao.textContent!.trim(), antes, aberto, texto, depois: botao.getAttribute('aria-expanded'), some: !r.querySelector('#aviso-privacidade') };
+    });
+    assert.equal(aviso.rotulo, 'Aviso de privacidade');
+    assert.deepEqual([aviso.antes, aviso.aberto, aviso.depois, aviso.some], ['false', 'true', 'false', true]);
+    assert.match(aviso.texto!, /^Aviso de privacidade\. Os dados que você envia/);
+    assert.match(aviso.texto!, /vão só para Rafael Gualberto/);
+    assert.deepEqual(erros, []);
   } finally {
     await navegador.close();
   }
