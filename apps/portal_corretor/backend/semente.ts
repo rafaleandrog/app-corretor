@@ -5,6 +5,7 @@ import { TEMAS } from '../comum/pagina';
 import { PLAYBOOK_OBJECOES_PADRAO } from '../comum/negociacao';
 import { caracteristicasNaVitrine } from './vitrine';
 import { etapasPorId, garantirEtapas, garantirPlaybook } from './inteligencia';
+import { prepararFotosPublicas } from './fotos-publicas';
 
 // Semente de demonstração (spec 12.2), idempotente: roda a cada boot e só cria o que falta.
 // Alcança apenas as contas cujo nome termina em "(demo)" — as contas de teste da equipe, criadas à
@@ -195,7 +196,7 @@ export async function semearFunis(ctx: ContextoListener): Promise<number> {
 
 export const aoIniciar: AoIniciarApp = async (ctx) => {
   const falhas: string[] = [];
-  for (const tarefa of [semear, semearFunis, levarTemaParaMarca, semearObjecoes, republicarCaracteristicas]) {
+  for (const tarefa of [semear, semearFunis, levarTemaParaMarca, semearObjecoes, republicarCaracteristicas, prepararFotosPublicas]) {
     try {
       await tarefa(ctx);
     } catch (e) {

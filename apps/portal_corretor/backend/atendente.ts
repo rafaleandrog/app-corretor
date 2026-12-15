@@ -26,6 +26,7 @@ import {
 import { assincrono, erro, guardarCorretor, salvarUnico } from './acesso';
 import { linhaAtendente, respostasHojeAtendente } from './atendente-dados';
 import { contaDoRequest, paginaDaConta, paginaPublicada, sincronizarTudo } from './vitrine';
+import { linkGuardado } from './fotos-publicas';
 
 // Atendente do site (#294; S1 do Estado da Arte, resultado em #293): responde na hora o visitante da
 // Página e da ficha do imóvel, pelo `wh` `atendente_site` (o handler é dono da resposta, wh.md), com a IA
@@ -139,9 +140,10 @@ async function cartoesCitados(req: Request, imoveis: Linha[], codigos: string[])
   return Promise.all(
     codigos.map(async (codigo) => {
       const im = imoveis.find((i) => i.codigo === codigo) ?? {};
-      let capa: string | null = null;
       const arquivo = im.fotos?.[0]?.arquivo;
-      if (arquivo && req.arquivos) {
+      // O link guardado na vitrine (fotos-publicas.ts): a rota pública não tem conta para cunhar um.
+      let capa: string | null = arquivo ? linkGuardado(im, arquivo) : null;
+      if (!capa && arquivo && req.arquivos) {
         try {
           capa = await req.arquivos.url(Number(arquivo), 6 * 3600);
         } catch {

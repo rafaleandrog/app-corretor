@@ -1,4 +1,5 @@
-import type { HelperDados } from '@urbiverso/sdk';
+import type { HelperArquivos, HelperDados } from '@urbiverso/sdk';
+import { comLinks, type Links } from './fotos-publicas';
 import { fusoValido } from '../comum/assistente';
 import { iso } from '../comum/funil';
 import { autorizacaoVigente, enderecoEmTexto, SITUACOES_ANUNCIADAS, type Autorizacao } from '../comum/imoveis';
@@ -44,11 +45,18 @@ async function umaLinha(dados: HelperDados, tabela: string, filtros: Record<stri
   return (await dados.varrerTudo(tabela, { filtros, maximo: 1 }))[0] ?? null;
 }
 
-async function gravarVitrine(dados: HelperDados, conta: number, tipo: string, id: number, conteudo: unknown) {
+/**
+ * Grava a linha com os links das fotos (fotos-publicas.ts). Com `arquivos` (rota do corretor), os que
+ * faltam são cunhados na hora; sem ele (listener, webhook), ficam os links já guardados e o evento
+ * recorrente cunha os novos.
+ */
+async function gravarVitrine(dados: HelperDados, conta: number, tipo: string, id: number, conteudo: Linha, arquivos?: HelperArquivos) {
   const agora = new Date().toISOString();
   const atual = await umaLinha(dados, 'vitrine_publica', { conta, tipo, chave: chave(conta, id) });
-  if (atual) return dados.atualizar('vitrine_publica', atual.id, { dados: conteudo, publicado_em: agora });
-  return dados.criar('vitrine_publica', { conta, tipo, chave: chave(conta, id), codigo: null, dados: conteudo, publicado_em: agora });
+  const anteriores = (atual?.dados as Linha | undefined)?.links as Links | undefined;
+  const comFotos = arquivos ? await comLinks(arquivos, conteudo, anteriores) : { ...conteudo, links: anteriores ?? {} };
+  if (atual) return dados.atualizar('vitrine_publica', atual.id, { dados: comFotos, publicado_em: agora });
+  return dados.criar('vitrine_publica', { conta, tipo, chave: chave(conta, id), codigo: null, dados: comFotos, publicado_em: agora });
 }
 
 export async function apagarVitrine(dados: HelperDados, conta: number, tipo: string, id: number) {
@@ -85,7 +93,7 @@ const hojeSp = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America
  * retirado, autorização vencida, removido) sai. `corretor` ausente (listener) mantém o topo publicado.
  * Seleção revogada ou vencida sai da vitrine.
  */
-export async function publicarSelecao(dados: HelperDados, conta: number, selecao: Linha, corretor?: Corretor) {
+export async function publicarSelecao(dados: HelperDados, conta: number, selecao: Linha, corretor?: Corretor, arquivos?: HelperArquivos) {
   if (!selecaoValida(selecao)) {
     await apagarVitrine(dados, conta, 'selecao', selecao.id);
     return;
@@ -119,7 +127,7 @@ export async function publicarSelecao(dados: HelperDados, conta: number, selecao
         // Último dia de autorização vigente: a leitura pública tira o item que venceu sem ninguém editar (#234).
         vigente_ate: autorizacoes.filter((a) => a.imovel_id === i.imovel_id && autorizacaoVigente(a as Autorizacao, dia)).map((a) => String(a.fim ?? '')).filter(Boolean).sort().pop() ?? null,
       })),
-  });
+  }, arquivos);
 }
 
 /** Imóvel mudou (anúncio, fotos, autorização, remoção): as seleções válidas que o têm acompanham. */
@@ -183,7 +191,7 @@ export function selecaoValida(s: Linha, agora = new Date().toISOString()): boole
  * cliente e a jornada. Nada de nome, telefone ou e-mail do cliente (D-73). Sem acesso ativo, a linha sai.
  * `corretor` ausente (listener) mantém o topo já publicado.
  */
-export async function sincronizarPortal(dados: HelperDados, conta: number, contatoId: number, corretor?: Corretor, fuso?: string): Promise<void> {
+export async function sincronizarPortal(dados: HelperDados, conta: number, contatoId: number, corretor?: Corretor, fuso?: string, arquivos?: HelperArquivos): Promise<void> {
   const acesso = await umaLinha(dados, 'acessos_cliente', { conta_id: conta, contato_id: contatoId, 'revogado_em[nulo]': 'true' });
   if (!acesso) {
     await apagarVitrine(dados, conta, 'portal', contatoId);
@@ -256,7 +264,7 @@ export async function sincronizarPortal(dados: HelperDados, conta: number, conta
       visitas_feitas: feitas.length,
       eventos: eventosDaJornada(desde, enviadas, itens, feitas, imovelDe, imovel, tarefas, imovelPublicoDe),
     },
-  });
+  }, arquivos);
 }
 
 /** Quantas mensagens da conversa o portal mostra (as mais recentes). */
