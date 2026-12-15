@@ -8,6 +8,7 @@ import { reclassificar } from './inteligencia';
 import { apagarVitrine, corretorDaConta, limparSelecoesVencidas, publicarSelecao, revogarIngresso, selecaoValida, sincronizarPortal, tentarPortal } from './portal';
 import { contaDoRequest, origemPublica, publicavel } from './vitrine';
 import { linkWhatsapp } from '../comum/pagina';
+import { garantirRenovacao } from './fotos-publicas';
 
 // Seleções com reação e Portal do Cliente (bloco 5b, spec 11.3, D-56): o corretor monta e envia; o
 // cliente abre por link com o token do ingresso `wh` (sem login) e reage pelo mesmo endereço.
@@ -89,7 +90,8 @@ clienteRotas.post(
       ingresso = g.ingresso_id;
       link = `${origemPublica(g.url)}/portal_corretor/s?t=${g.token}`;
       salva = await dados.atualizar('selecoes', selecao.id, { ingresso_id: g.ingresso_id, url_reacao: g.url, link });
-      await publicarSelecao(dados, conta, salva!, await corretor(req));
+      await publicarSelecao(dados, conta, salva!, await corretor(req), req.arquivos);
+      await garantirRenovacao(req.eventos, conta, false);
     } catch (e) {
       // Cada passo da limpeza tenta por si: um shell instável não deixa a vitrine viva.
       const passo = async (nome: string, fn: () => Promise<unknown>) => {
@@ -189,7 +191,7 @@ clienteRotas.post(
     const conta = contaDoRequest(req);
     const existente = await acessoAtivo(req, contato.id);
     if (existente) {
-      await sincronizarPortal(dados, conta, contato.id, await corretor(req), req.contexto?.fuso);
+      await sincronizarPortal(dados, conta, contato.id, await corretor(req), req.contexto?.fuso, req.arquivos);
       return res.json({ ativo: true, link: existente.link, novo: false });
     }
     const g = await req.shell!.gerarIngressoWh({ webhook: 'acao_cliente', contexto: { conta_id: conta, contato_id: contato.id } });
@@ -204,7 +206,8 @@ clienteRotas.post(
       const venceu = await acessoAtivo(req, contato.id);
       return res.json({ ativo: true, link: venceu?.link ?? null, novo: false });
     }
-    await sincronizarPortal(dados, conta, contato.id, await corretor(req), req.contexto?.fuso);
+    await sincronizarPortal(dados, conta, contato.id, await corretor(req), req.contexto?.fuso, req.arquivos);
+    await garantirRenovacao(req.eventos, conta, false);
     await publicarEvento(req, 'acesso_cliente_convidado', { contato_id: Number(contato.id), acesso_id: Number(acesso.id) });
     await dados.criar('envios', { contato_id: contato.id, tipo: 'link_portal', canal: 'whatsapp', autor_tipo: 'humano', descricao: 'Link do portal do cliente', enviado_em: new Date().toISOString(), cliques: 0 });
     await registrar(dados, req, { tipo: 'portal.criado', alvo_tipo: 'contato', alvo_id: contato.id, contato_id: contato.id, resumo: 'Link do portal do cliente gerado' });

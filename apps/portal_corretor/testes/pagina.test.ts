@@ -675,7 +675,7 @@ test('#290: PUT /pagina grava o tema; GET devolve tema e temas; a vitrine no ar 
   assert.equal(dados.tema_visual, 'moderno');
   assert.deepEqual(Object.keys(dados).sort(), antes, 'a vitrine não ganha outro campo além do tema');
   assert.ok(antes.includes('tema_visual'));
-  assert.deepEqual(antes.filter((k) => k !== 'tema_visual'), ['atendente', 'atendente_uso', 'blocos', 'cor', 'creci', 'endereco', 'foto', 'nome', 'telefone', 'url_clique', 'url_formulario', 'url_sinal']);
+  assert.deepEqual(antes.filter((k) => k !== 'tema_visual'), ['atendente', 'atendente_uso', 'blocos', 'cor', 'creci', 'endereco', 'foto', 'links', 'nome', 'telefone', 'url_clique', 'url_formulario', 'url_sinal']);
   await comServidor(rotasPublicas, VISITANTE, banco, {}, async (chamar) => {
     assert.equal((await chamar('GET', '/vitrine/pagina?c=tema-corretor')).corpo.pagina.tema_visual, 'moderno');
   });

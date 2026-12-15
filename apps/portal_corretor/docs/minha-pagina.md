@@ -239,6 +239,12 @@ recebe a lista na próxima atualização do app. A localização segue a escolha
 **Nunca vão:** o proprietário, a comissão, a autorização, os documentos, as fotos privadas e os
 imóveis em rascunho.
 
+**Fotos na página pública:** quem visita a página não tem login, então a foto sai por um link
+assinado que vale 24 horas e é gerado quando a página ou o imóvel é publicado ou atualizado. O app
+renova esses links a cada 6 horas, sozinho, e também quando é instalado ou atualizado; você não
+precisa fazer nada. Vale também para as fotos da seleção, do portal do cliente e do atendente.
+Se uma foto não aparecer, use **Atualizar agora**.
+
 **Ficha pública** (`…/p?c=<endereço>&i=<código>`): galeria de fotos em tela cheia, preço,
 detalhes, descrição, características e um formulário de contato que já cita o imóvel. O botão de
 WhatsApp abre a conversa com o código do imóvel no texto.

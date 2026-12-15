@@ -23,6 +23,7 @@ import { aoNegocioGanho, criarTarefaDeRegra, lerRegras, ROTA_HOJE } from './auto
 import { chaveLeadNovo, tituloLeadNovo } from '../comum/automacao';
 import { CAMPANHA_ATENDENTE, conversaValida, FRASES, PERGUNTAS_POR_MINUTO } from '../comum/atendente';
 import { aoAtendenteResponder, atenderVisitante } from './atendente';
+import { aoRenovarFotos, linkGuardado } from './fotos-publicas';
 
 // Superfícies públicas do bloco 5 (paginas-publicas.md, wh.md, D-55):
 // - rotas GET anônimas que leem só a vitrine pública (a página, a ficha do imóvel, o link);
@@ -44,8 +45,15 @@ async function vitrine(dados: HelperDados, filtros: Record<string, unknown>) {
   return r.dados[0] ?? null;
 }
 
-async function urlFoto(req: Request, arquivo: number | undefined): Promise<string | null> {
-  if (!arquivo || !req.arquivos) return null;
+/**
+ * URL da foto para o visitante: o link guardado na linha da vitrine (`dados.links`, fotos-publicas.ts),
+ * cunhado onde a conta era conhecida. A rota pública não tem conta, e em app segregada `arquivos.url`
+ * lança aqui; ele só fica como segunda tentativa (tabela global, instância sem segregação).
+ */
+async function urlFoto(req: Request, arquivo: number | undefined, conteudo: Linha | null | undefined): Promise<string | null> {
+  if (!arquivo) return null;
+  const guardado = linkGuardado(conteudo, arquivo);
+  if (guardado || !req.arquivos) return guardado;
   try {
     return await req.arquivos.url(arquivo, TTL_FOTO);
   } catch {
@@ -60,8 +68,8 @@ const noPrazo = (l: Linha | null) => !!l && (!l.dados?.vigente_ate || String(l.d
 const texto = (v: unknown, limite: number) => (typeof v === 'string' ? v.trim().slice(0, limite) : '');
 /** Página como sai ao visitante: a foto do corretor vira URL assinada, nunca id de arquivo. */
 async function paginaPublica(req: Request, dados: Linha) {
-  const { foto, ...resto } = (dados ?? {}) as Linha;
-  return { ...resto, foto_url: await urlFoto(req, foto ?? undefined) };
+  const { foto, links: _links, ...resto } = (dados ?? {}) as Linha;
+  return { ...resto, foto_url: await urlFoto(req, foto ?? undefined, dados) };
 }
 
 const naoEncontrado = (res: Response) => res.status(404).json({ erro: true, codigo: 'NAO_ENCONTRADO', mensagem: 'Página não encontrada.' });
@@ -79,7 +87,7 @@ rotasPublicas.get('/vitrine/pagina', async (req, res, next) => {
         return {
           codigo: im.codigo, titulo: im.titulo, tipo: im.tipo, situacao: im.situacao, preco_c: im.preco_c,
           bairro: im.bairro, cidade: im.cidade, quartos: im.quartos, area_util_m2: im.area_util_m2 ?? im.area_total_m2, vagas: im.vagas,
-          capa: await urlFoto(req, im.fotos?.[0]?.arquivo),
+          capa: await urlFoto(req, im.fotos?.[0]?.arquivo, im),
         };
       }),
     );
@@ -97,8 +105,8 @@ rotasPublicas.get('/vitrine/imovel', async (req, res, next) => {
     const pagina = endereco && codigo ? await vitrine(req.dados!, { tipo: 'pagina', chave: endereco }) : null;
     const linha = pagina ? await vitrine(req.dados!, { tipo: 'imovel', conta: pagina.conta, codigo }) : null;
     if (!pagina || !noPrazo(linha)) return naoEncontrado(res);
-    const { vigente_ate: _prazo, ...im } = linha!.dados as Linha;
-    const fotos = await Promise.all((im.fotos ?? []).map(async (f: Linha) => ({ url: await urlFoto(req, f.arquivo), legenda: f.legenda ?? null })));
+    const { vigente_ate: _prazo, links: _links, ...im } = linha!.dados as Linha;
+    const fotos = await Promise.all((im.fotos ?? []).map(async (f: Linha) => ({ url: await urlFoto(req, f.arquivo, linha!.dados), legenda: f.legenda ?? null })));
     res.json({ pagina: await paginaPublica(req, pagina.dados as Linha), imovel: { ...im, fotos: fotos.filter((f) => f.url) } });
   } catch (e) {
     next(e);
@@ -146,26 +154,26 @@ async function contextoDoToken(req: Request, webhook: string, token: string): Pr
 const idDe = id;
 
 /** Topo da seleção e do portal: a foto do corretor sai como URL assinada, nunca como id de arquivo. */
-async function corretorPublico(req: Request, c: Linha | null | undefined) {
+async function corretorPublico(req: Request, c: Linha | null | undefined, conteudo: Linha) {
   if (!c) return null;
   const { foto, ...resto } = c;
-  return { ...resto, foto_url: await urlFoto(req, foto ?? undefined) };
+  return { ...resto, foto_url: await urlFoto(req, foto ?? undefined, conteudo) };
 }
 
 /** Seleção com as URLs das fotos (assinadas na hora); vencida ou fora da vitrine → `null`. */
 async function selecaoPublica(req: Request, conta: number, selecaoId: number) {
   const linha = await vitrine(req.dados!, { tipo: 'selecao', conta, chave: `${conta}:${selecaoId}` });
   if (!linha) return null;
-  const s = linha.dados as Linha;
+  const { links: _links, ...s } = linha.dados as Linha;
   if (s.expira_em && String(s.expira_em) <= new Date().toISOString()) return null;
   // Item cuja autorização venceu desde a publicação sai, como na Minha Página (#234); o prazo não vai ao visitante.
   const itens = await Promise.all(
     (s.itens ?? []).filter((i: Linha) => noPrazo({ dados: i })).map(async ({ vigente_ate: _prazo, ...i }: Linha) => ({
       ...i,
-      fotos: (await Promise.all((i.fotos ?? []).map(async (f: Linha) => ({ url: await urlFoto(req, f.arquivo), legenda: f.legenda ?? null })))).filter((f) => f.url),
+      fotos: (await Promise.all((i.fotos ?? []).map(async (f: Linha) => ({ url: await urlFoto(req, f.arquivo, linha.dados), legenda: f.legenda ?? null })))).filter((f) => f.url),
     })),
   );
-  return { id: selecaoId, ...s, corretor: await corretorPublico(req, s.corretor), itens };
+  return { id: selecaoId, ...s, corretor: await corretorPublico(req, s.corretor, linha.dados), itens };
 }
 
 rotasPublicas.get('/vitrine/selecao', async (req, res, next) => {
@@ -192,7 +200,7 @@ rotasPublicas.get('/vitrine/portal', async (req, res, next) => {
     const selecoes = (await Promise.all((p.selecoes ?? []).map((sid: number) => selecaoPublica(req, conta!, sid)))).filter(Boolean);
     res.json({
       portal: {
-        corretor: await corretorPublico(req, p.corretor), url_acoes: p.url_acoes, proximo_passo: p.proximo_passo ?? null,
+        corretor: await corretorPublico(req, p.corretor, p), url_acoes: p.url_acoes, proximo_passo: p.proximo_passo ?? null,
         agenda: p.agenda ?? [], tarefas: p.tarefas ?? [], jornada: p.jornada ?? null, selecoes,
         // Já na lista permitida ao publicar (negociacaoPublica); `semSigilo` de novo na saída, por garantia.
         negociacoes: semSigilo(p.negociacoes ?? []),
@@ -1005,4 +1013,6 @@ export const reagir = {
   lembrete_visita: aoLembreteVisita,
   // Regra pronta "Pós-venda" (#284): o evento da própria app vira a tarefa de pedir indicação.
   negocio_ganho: aoNegocioGanho,
+  // Renova os links das fotos das páginas públicas (fotos-publicas.ts), a cada 6 h.
+  fotos_publicas_renovar: aoRenovarFotos,
 };

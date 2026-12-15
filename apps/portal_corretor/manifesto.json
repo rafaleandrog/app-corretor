@@ -974,6 +974,14 @@
           "desc": "tipo"
         }
       }
+    },
+    "fotos_publicas_renovar": {
+      "descricao": "Hora de renovar os links das fotos das páginas públicas da conta (a cada 6 horas).",
+      "campos": [],
+      "conteudo": "Links das fotos das páginas públicas renovados",
+      "api": "pagina",
+      "rota": "pagina",
+      "segregado_por_conta": true
     }
   },
   "parametros": {

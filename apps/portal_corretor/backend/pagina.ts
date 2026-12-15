@@ -5,6 +5,7 @@ import { assincrono, erro, guardarCorretor, primeiro } from './acesso';
 import { cartoesDaPrevia, conteudoPagina, contaDoRequest, despublicarTudo, origemPublica, paginaDaConta, sincronizarTudo } from './vitrine';
 import { publicarEvento } from './eventos';
 import { garantirIngressoAtendente, revogarIngressoAtendente } from './atendente-dados';
+import { garantirRenovacao } from './fotos-publicas';
 
 // Minha Página (bloco 5, spec 6.15 `paginas_corretor`, 11.3): o corretor monta a página por blocos,
 // escolhe o endereço e publica. Publicar gera os endereços de entrada (wh) do formulário e dos
@@ -260,6 +261,8 @@ paginaRotas.post(
     const r = await publicarPagina(req);
     if (!r.ok) return erro(res, r.status, r.codigo, r.mensagem);
     await publicarEvento(req, 'pagina_publicada', { pagina_id: r.pagina_id });
+    // Os links das fotos vencem em 24 h: a conta no ar ganha a renovação recorrente (fotos-publicas.ts).
+    await garantirRenovacao(req.eventos, contaDoRequest(req), false);
     res.json({ ...(await visao(req)), imoveis_publicados: r.imoveis });
   }),
 );

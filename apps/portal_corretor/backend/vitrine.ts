@@ -1,11 +1,12 @@
 import '@urbiverso/sdk/express';
 import type { Request } from 'express';
-import type { HelperDados } from '@urbiverso/sdk';
+import type { HelperArquivos, HelperDados } from '@urbiverso/sdk';
 import { autorizacaoVigente, listaDeCaracteristicas, SITUACOES_ANUNCIADAS, type Autorizacao } from '../comum/imoveis';
 import { imovelPublico, temaValido, type Bloco } from '../comum/pagina';
 import { primeiro } from './acesso';
 import { atendenteNaVitrine } from './atendente-dados';
 import { aplicarMarcaNaVitrine, atualizarSelecoesDoImovel, marcaPublica } from './portal';
+import { comLinks } from './fotos-publicas';
 
 // Vitrine pública (D-55): a única tabela fora da segregação. Guarda só o que o corretor publicou e
 // nenhum dado pessoal; é mantida aqui a cada publicação e lida pelas rotas públicas, que não
@@ -28,11 +29,16 @@ async function linhasDaConta(dados: HelperDados, conta: number, tipo: string, ex
   return dados.varrerTudo('vitrine_publica', { filtros: { conta, tipo, ...extra }, maximo: 5000 });
 }
 
-async function gravar(dados: HelperDados, conta: number, tipo: string, chave: string, codigo: string | null, conteudo: unknown) {
+/**
+ * Grava a linha da vitrine com os links das fotos já cunhados (fotos-publicas.ts): a rota que grava
+ * tem a conta, e a rota pública, que não tem, só lê o link guardado.
+ */
+async function gravar(dados: HelperDados, arquivos: HelperArquivos | undefined, conta: number, tipo: string, chave: string, codigo: string | null, conteudo: Linha) {
   const agora = new Date().toISOString();
   const atual = (await linhasDaConta(dados, conta, tipo, { chave }))[0];
-  if (atual) return dados.atualizar('vitrine_publica', atual.id, { dados: conteudo, codigo, publicado_em: agora });
-  return dados.criar('vitrine_publica', { conta, tipo, chave, codigo, dados: conteudo, publicado_em: agora });
+  const comFotos = await comLinks(arquivos, conteudo, (atual?.dados as Linha | undefined)?.links);
+  if (atual) return dados.atualizar('vitrine_publica', atual.id, { dados: comFotos, codigo, publicado_em: agora });
+  return dados.criar('vitrine_publica', { conta, tipo, chave, codigo, dados: comFotos, publicado_em: agora });
 }
 
 /**
@@ -84,7 +90,7 @@ export async function sincronizarImovel(req: Request, imovelId: number): Promise
     entra = publicavel(im, a, hojeEm(req.contexto?.fuso));
   }
   if (entra) {
-    await gravar(dados, conta, 'imovel', chave, im!.codigo, { ...imovelPublico(im!, midias), vigente_ate: vigenteAte(autorizacoes, hojeEm(req.contexto?.fuso)) });
+    await gravar(dados, req.arquivos, conta, 'imovel', chave, im!.codigo, { ...imovelPublico(im!, midias), vigente_ate: vigenteAte(autorizacoes, hojeEm(req.contexto?.fuso)) });
   } else {
     for (const l of await linhasDaConta(dados, conta, 'imovel', { chave })) await dados.deletar('vitrine_publica', l.id);
   }
@@ -161,7 +167,7 @@ export async function sincronizarTudo(req: Request): Promise<{ imoveis: number }
   }
   // Endereço mudou: a linha antiga da página sai.
   for (const l of await linhasDaConta(dados, conta, 'pagina')) if (l.chave !== pagina.endereco) await dados.deletar('vitrine_publica', l.id);
-  await gravar(dados, conta, 'pagina', pagina.endereco, null, await conteudoPagina(req, pagina));
+  await gravar(dados, req.arquivos, conta, 'pagina', pagina.endereco, null, await conteudoPagina(req, pagina));
   const imoveis = await dados.varrerTudo('imoveis', { filtros: { publicado_pagina: true, conta_id: conta }, maximo: 5000 });
   const ids = imoveis.map((i) => i.id).join(',');
   const [midias, autorizacoes] = imoveis.length
@@ -177,7 +183,7 @@ export async function sincronizarTudo(req: Request): Promise<{ imoveis: number }
     if (!publicavel(im, dele, dia)) continue;
     const chave = chaveImovel(conta, im.id);
     ficam.add(chave);
-    await gravar(dados, conta, 'imovel', chave, im.codigo, { ...imovelPublico(im, midias.filter((m) => m.imovel_id === im.id)), vigente_ate: vigenteAte(dele, dia) });
+    await gravar(dados, req.arquivos, conta, 'imovel', chave, im.codigo, { ...imovelPublico(im, midias.filter((m) => m.imovel_id === im.id)), vigente_ate: vigenteAte(dele, dia) });
   }
   for (const l of await linhasDaConta(dados, conta, 'imovel')) if (!ficam.has(l.chave)) await dados.deletar('vitrine_publica', l.id);
   return { imoveis: ficam.size };
@@ -255,7 +261,7 @@ export async function criarLink(req: Request, codigoLink: string, imovelId: numb
   if (!pagina?.url_clique || !origemPublica(pagina.url_clique)) return null;
   const naVitrine = (await linhasDaConta(dados, conta, 'imovel', { chave: chaveImovel(conta, imovelId) }))[0];
   if (!naVitrine) return null;
-  await gravar(dados, conta, 'link', codigoLink, naVitrine.codigo, { imovel_chave: naVitrine.chave });
+  await gravar(dados, req.arquivos, conta, 'link', codigoLink, naVitrine.codigo, { imovel_chave: naVitrine.chave });
   return `${origemPublica(pagina.url_clique)}/portal_corretor/l?c=${encodeURIComponent(codigoLink)}`;
 }
 
