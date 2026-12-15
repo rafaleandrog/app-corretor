@@ -106,7 +106,8 @@ test('renovação: o evento recorrente cunha os links que faltam ou vencem, em t
   ];
   const gravadas: number[] = [];
   const dados: any = {
-    varrerTudo: async (tabela: string) => (assert.equal(tabela, 'vitrine_publica'), linhas),
+    varrerTudo: async (tabela: string) => (assert.equal(tabela, 'vitrine_publica'), structuredClone(linhas)),
+    buscar: async (_t: string, id: number) => structuredClone(linhas.find((l) => l.id === id) ?? null),
     atualizar: async (_t: string, id: number, mudar: any) => { gravadas.push(id); Object.assign(linhas.find((l) => l.id === id), mudar); },
   };
   const arquivos: any = { url: async (id: number) => `/sistema/${id}` };
@@ -117,10 +118,33 @@ test('renovação: o evento recorrente cunha os links que faltam ou vencem, em t
   assert.equal(await renovarLinksDaVitrine(dados, undefined), 0);
 });
 
+test('renovação não regrava conteúdo antigo quando o corretor republica no meio', async () => {
+  const linha: any = { id: 7, conta: 100, dados: { titulo: 'antigo', fotos: [{ arquivo: 1 }, { arquivo: 2 }] } };
+  const dados: any = {
+    varrerTudo: async () => [structuredClone(linha)],
+    buscar: async () => structuredClone(linha),
+    atualizar: async (_t: string, _id: number, mudar: any) => Object.assign(linha, mudar),
+  };
+  const gerados: number[] = [];
+  const arquivos: any = {
+    url: async (id: number) => {
+      gerados.push(id);
+      // Enquanto o link é gerado, o corretor tira a foto 2, troca o título e põe a foto 3.
+      if (id === 2) linha.dados = { titulo: 'novo', fotos: [{ arquivo: 1 }, { arquivo: 3 }] };
+      return `/s/${id}`;
+    },
+  };
+  assert.equal(await renovarLinksDaVitrine(dados, arquivos, 100), 1);
+  assert.equal(linha.dados.titulo, 'novo');
+  assert.deepEqual(linha.dados.fotos, [{ arquivo: 1 }, { arquivo: 3 }]);
+  assert.deepEqual(Object.keys(linha.dados.links).sort(), ['1', '3'], 'a foto tirada não volta e a nova ganha link');
+  assert.deepEqual(gerados, [1, 2, 3], 'o link já gerado da foto 1 é reaproveitado');
+});
+
 test('início da app: renova já e deixa um só agendamento recorrente por conta com vitrine', async () => {
   const agendados: any[] = [];
   const ctx: any = {
-    dados: { varrerTudo: async () => [{ id: 1, conta: 100, dados: {} }, { id: 2, conta: 200, dados: {} }, { id: 3, conta: 100, dados: {} }], atualizar: async () => undefined },
+    dados: { varrerTudo: async () => [{ id: 1, conta: 100, dados: {} }, { id: 2, conta: 200, dados: {} }, { id: 3, conta: 100, dados: {} }], buscar: async () => null, atualizar: async () => undefined },
     arquivos: { url: async () => '/x' },
     eventos: {
       listarAgendamentos: async ({ tipo }: { tipo: string }) => agendados.filter((a) => a.tipo === tipo).map((a) => ({ ...a, status: 'pendente' })),

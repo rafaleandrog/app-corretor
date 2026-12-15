@@ -207,6 +207,7 @@ clienteRotas.post(
       return res.json({ ativo: true, link: venceu?.link ?? null, novo: false });
     }
     await sincronizarPortal(dados, conta, contato.id, await corretor(req), req.contexto?.fuso, req.arquivos);
+    await garantirRenovacao(req.eventos, conta, false);
     await publicarEvento(req, 'acesso_cliente_convidado', { contato_id: Number(contato.id), acesso_id: Number(acesso.id) });
     await dados.criar('envios', { contato_id: contato.id, tipo: 'link_portal', canal: 'whatsapp', autor_tipo: 'humano', descricao: 'Link do portal do cliente', enviado_em: new Date().toISOString(), cliques: 0 });
     await registrar(dados, req, { tipo: 'portal.criado', alvo_tipo: 'contato', alvo_id: contato.id, contato_id: contato.id, resumo: 'Link do portal do cliente gerado' });

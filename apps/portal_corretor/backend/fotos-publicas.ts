@@ -100,7 +100,14 @@ export async function renovarLinksDaVitrine(dados: HelperDados, arquivos: Helper
     const antes = (conteudo.links ?? {}) as Links;
     const links = await linksPara(arquivos, conteudo, antes);
     if (JSON.stringify(links) === JSON.stringify(antes)) continue;
-    await dados.atualizar('vitrine_publica', l.id, { dados: { ...conteudo, links } });
+    // Enquanto os links eram gerados, o corretor pode ter republicado: relê a linha e grava só o mapa,
+    // sobre o conteúdo de agora (sem ressuscitar foto tirada nem texto antigo). Os links acabados de
+    // gerar são reaproveitados; só o arquivo que entrou nesse meio-tempo ganha link novo.
+    const agora = await dados.buscar('vitrine_publica', Number(l.id));
+    if (!agora) continue;
+    const fresco = (agora.dados ?? {}) as Linha;
+    const finais = await linksPara(arquivos, fresco, { ...((fresco.links ?? {}) as Links), ...links });
+    await dados.atualizar('vitrine_publica', l.id, { dados: { ...fresco, links: finais } });
     mudaram++;
   }
   return mudaram;
