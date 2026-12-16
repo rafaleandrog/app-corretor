@@ -16,7 +16,7 @@ A tela fica no desenho em colunas (no celular, uma por vez, com as abas Blocos �
 
 - **À esquerda:** o cabeçalho **Página** (com **Publicar** enquanto ela não está no ar, Buscar e
   Assistente), o endereço da página numa linha (longo, termina em "…"; o endereço completo aparece
-  ao passar o mouse e em **Copiar link**), o estado (**Publicada desde …** ou **Rascunho**) e o
+  ao passar o mouse e em **Copiar link**; com a página no ar, clicar nele abre a página pública numa aba nova), o estado (**Publicada desde …** ou **Rascunho**) e o
   atalho **Nome e endereço**. Abaixo, os **blocos**, na ordem em que aparecem: **arraste** um bloco
   para mudar de lugar, e a caixa ao lado de cada um mostra ou oculta o bloco (o oculto leva
   "(oculto)" no nome). Tocar num bloco o seleciona: ele fica marcado na lista, no endereço
