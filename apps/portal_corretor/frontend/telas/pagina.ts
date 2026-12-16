@@ -405,7 +405,9 @@ function colunaBlocos() {
       : html`<urbi-botao icone="fa-solid fa-rocket" ?carregando=${estado.ocupado} ?desabilitado=${!v.salva}
           @click=${() => void acao('/pagina/publicar', 'Página publicada.')}>Publicar</urbi-botao>`)}
     <urbi-linha>
-      <urbi-prosa papel="secundario" truncar expandir title=${urlCompleta()}>${urlCompleta()}</urbi-prosa>
+      <urbi-prosa papel="secundario" truncar expandir title=${urlCompleta()}>${noAr && urlCompleta()
+        ? html`<a class="link-pagina" href=${urlCompleta()} target="_blank" rel="noopener">${urlCompleta()}</a>`
+        : urlCompleta()}</urbi-prosa>
     </urbi-linha>
     <urbi-linha quebrar>
       <urbi-badge cor=${noAr ? 'sucesso' : 'padrao'}>${noAr ? `Publicada desde ${dataHora(p.publicada_em)}` : 'Rascunho'}</urbi-badge>
