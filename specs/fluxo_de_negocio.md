@@ -28,6 +28,8 @@
 | 12 | Amostra pequena | OK | § 3.3 |
 | A | (regra nova) | Toda taxa aparece com as contagens: "5,3% · 2 de 38" | § 3 |
 | B | (regra nova) | Tela só com o que a UI do UrbiVerso oferece; o resto vira "pendência visual" | § 13 |
+| F20 | O texto colado de uma conversa pode ir ao provedor de IA do Mensageiro? | **Sim** (com aviso na tela; o corretor confere o cadastro) | §§ 13.1, 14 (B15) |
+| F22 | "Hoje" ou "Início"? | **Início** | §§ 3.2, 15 |
 
 ## 0. A ideia em cinco linhas
 
@@ -772,9 +774,7 @@ Cada uma se responde em uma linha. **Rec.** = recomendação desta proposta.
 | F17 | O clique no WhatsApp pede o nome antes de abrir? | não (anônimo, como hoje) · sim (vira lead) | não: atrito derruba o clique | nada; só confirma o desenho |
 | F18 | Consentimento e duplicado continuam como hoje (declarado no formulário, confirmado pelo corretor; duplicado por telefone, senão e-mail, sem mudar o cadastro, D-129)? | sim · mudar | sim | nada; só confirma |
 | F19 | Autoriza conferir na instância de teste se ela cria externo com natureza `servico` (sem e-mail)? | sim · não | sim | saber se precisa de pedido ao shell |
-| F20 | "Colar uma conversa e deixar o Mensageiro cadastrar": o texto colado (com dados de terceiros) pode ir ao provedor de IA do Mensageiro? | sim, com aviso na tela · só com o slot dentro do app · não oferecer | sim, com aviso "o texto vai ao Mensageiro"; o corretor confirma o cadastro | o botão do Novo cliente rápido |
-| F21 | Lista de documentos do negócio ("Documentos 3 de 5") | lista padrão por tipo (venda, locação) que o corretor edita · lista livre por negócio | lista padrão por tipo, editável | o cartão Documentos do negócio |
-| F22 | Nome da primeira tela: "Hoje" (manifesto e EdA) ou "Início" (mockup)? | Hoje · Início | Início (é o que o mockup e este documento usam) | o `nav` e os textos de ajuda |
+| F21 | No mockup, o negócio mostra "Documentos 3 de 5": a lista dos papéis que faltam para fechar a venda (matrícula do imóvel, certidões, documentos do comprador, aprovação do financiamento, contrato). O app hoje não tem onde guardar essa lista. Como ela nasce? | o app traz uma lista padrão por tipo (venda, locação) e o corretor marca, tira ou acrescenta · o corretor escreve a lista em cada negócio · tirar o cartão por ora | lista padrão por tipo, editável | o cartão Documentos (bloco B7) |
 
 ## 13. O que o mockup precisa mudar
 
@@ -822,7 +822,7 @@ Componentes conferidos em `ui.md`, `ui-componentes-layout.md` e `ui-componentes-
 | Cliente da Página | trilha "formulário → app cadastrou na hora → Porteiro → Mensageiro → você" | `linha_do_tempo` (`lead.recebido`) + `acoes_agente` | cadastro e tarefa: [existe]; trilha dos agentes: [muda esquema] (B8) e personas ativas (B10 a B12) |
 | Cliente da Página | botões "Ver e enviar", "Escrever eu", "Ligar" | § 8.1 | [existe] como ações de tela; "Ver e enviar" depende do Mensageiro ativo |
 | Novo cliente rápido (celular) | nome, telefone, interesse, de onde veio, anotação | `contatos.nome`, `telefone`, `perfil_busca`, `origem_id`, `observacoes` | [existe]; o aviso de LGPD do cadastro manual é obrigatório (EdA § 3) e precisa estar na tela |
-| Novo cliente rápido | "Colar uma conversa e deixar o Mensageiro cadastrar" | entrada `canal` = `app`, remetente corretor, verbo `cadastrar` | [depende de F1 a F5 e F20]; o corretor confere o cadastro antes de salvar |
+| Novo cliente rápido | "Colar uma conversa e deixar o Mensageiro cadastrar" | entrada `canal` = `app`, remetente corretor, verbo `cadastrar` | [depende de F1 a F5] (F20 decidido: o texto pode ir ao Mensageiro, com aviso); o corretor confere o cadastro antes de salvar |
 
 **O que no mockup contradiz o fluxo:**
 1. "Mínimo aceito" é o **ponto de recuo**: tem de levar a marca "só você vê" e nunca aparecer em tela de cliente,
@@ -856,7 +856,7 @@ quem muda `schema.json`, migração ou manifesto. "Começa já" = não depende d
 | B12 | Agente parado e limites | lembrete de 10 min, regra por código, aviso de persona fora do ar, limite diário por persona | `eventos.agendar` nos listeners; contagem nas rotas; evento novo de aviso | F7, F8, F9 | **sim** (evento novo no manifesto) | não |
 | B13 | Ativação das personas | os três agentes ligados numa conta de teste | nada no código: usuários, tokens e política multi-usuário na instância (equipe da plataforma) | F1, F2, F19 | não | não |
 | B14 | Negociador como usuário de serviço | o Negociador de fora negociando com as mesmas 7 garantias | rota de movimento com as garantias; desligar o motor interno por conta quando a persona estiver ativa | B11, F4, F5 | não | não |
-| B15 | Colar conversa no Novo cliente rápido | o Mensageiro cadastra a partir de uma conversa colada; o corretor confere | entrada `canal` = `app`; tela Novo cliente rápido | B11, B13, F20 | não | não |
+| B15 | Colar conversa no Novo cliente rápido | o Mensageiro cadastra a partir de uma conversa colada; o corretor confere | entrada `canal` = `app`; tela Novo cliente rápido | B11, B13 (F20 decidido) | não | não |
 | B16 | Pedir visita pela Página | visitante pede visita; nasce "a confirmar" | webhook, listener, bloco Miami (+ teste Miami) | F13 (Onda 2) | **sim** | não |
 
 **Podem começar sem resposta do dono:** B1, B2, B3 (com `utm_*`), B6 e B8 (com as recomendações de F10 e F11).
@@ -873,7 +873,7 @@ Lista para o PR do Estado da Arte e dos documentos; nada disto foi editado.
 | § 2 Tese | tabela Captar…Pós-venda; "como se mede" | cada passo medido pelo funil de seis passos com contagem e % (§ 3 deste documento) |
 | § 3 Princípios | "IA propõe, o corretor confirma… IA só por `req.ia.consultar`… degrada" | "o corretor aprova e pode delegar por verbo"; IA dos agentes fora do `req.ia` (usuários de serviço), com o JSON Schema conferido na rota; o Atendente do site segue no `req.ia` (F6) |
 | § 3 Princípios | "Determinismo e precisão… KPI só com fonte, período e fórmula" | acrescentar: toda taxa com a contagem; abaixo de 10 casos, só fração |
-| § 4 Estrutura | menu "Hoje · Clientes · Imóveis · Estúdio · Página · Ajustes" | "Início" no lugar de "Hoje" (F22) |
+| § 4 Estrutura | menu "Hoje · Clientes · Imóveis · Estúdio · Página · Ajustes" | "Início" no lugar de "Hoje" (decisão F22) |
 | § 5.1 Hoje | "Precisa de você"; "quatro números… leads novos, tempo de primeiro contato, visitas marcadas, negócios em aberto" | "Para você" (decisões com trilha; "fizeram hoje" com Desfazer); quatro taxas (contato → venda, anúncio → contato, contato → visita, visita → venda) + vendido, comissão fechada e prevista |
 | § 5.2 Clientes | ficha e funil de 3 a 5 etapas | barra de 5 etapas com os marcos internos como etiqueta e pendência (decisão 10); Novo cliente rápido no celular |
 | § 5.3 Imóveis | carteira, novo imóvel guiado | números por imóvel (visitas à ficha, contatos, visitas, propostas) |
