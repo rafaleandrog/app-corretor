@@ -30,9 +30,11 @@
 | B | (regra nova) | Tela só com o que a UI do UrbiVerso oferece; o resto vira "pendência visual" | § 13 |
 | F20 | O texto colado de uma conversa pode ir ao provedor de IA do Mensageiro? | **Sim** (com aviso na tela; o corretor confere o cadastro) | §§ 13.1, 14 (B15) |
 | F22 | "Hoje" ou "Início"? | **Início** | §§ 3.2, 15 |
-| F1 | Quantos usuários de serviço? | **3 por corretor** (externos, na conta dele) | § 9.2 |
+| F1 | Quantos usuários de serviço? (respondida pelo dono nesta sessão) | **3 por corretor** (externos, na conta dele) | § 9.2 |
 | F2 | Quem roda e paga o programa de cada agente? | **O corretor.** A plataforma oferece as conexões (usuário de serviço, token, rotas e MCP); o corretor liga cada agente por API às contas de IA dele, e o custo é todo dele | §§ 9.3, 9.4 |
 | F5 | IA dos agentes fora do app e mandato indo ao provedor? | Funciona como no F2: cada agente roda na conta de IA do próprio corretor; nada diferente disso hoje | § 9.5 |
+| F21 | Lista de documentos do negócio | **Lista padrão por tipo de negócio, editável** | § 14 (B7) |
+| Mockup | Telas, Portal do Cliente e menu | Todas as telas do mapa desenhadas menos Conversa; **Portal do Cliente passa ao padrão Miami**; **"Conversas" vira o 7º item do menu quando o WhatsApp chegar** | §§ 13, 15 |
 
 ## 0. A ideia em cinco linhas
 
@@ -773,7 +775,7 @@ Cada uma se responde em uma linha. **Rec.** = recomendação desta proposta.
 | F17 | O clique no WhatsApp pede o nome antes de abrir? | não (anônimo, como hoje) · sim (vira lead) | não: atrito derruba o clique | nada; só confirma o desenho |
 | F18 | Consentimento e duplicado continuam como hoje (declarado no formulário, confirmado pelo corretor; duplicado por telefone, senão e-mail, sem mudar o cadastro, D-129)? | sim · mudar | sim | nada; só confirma |
 | F19 | Autoriza conferir na instância de teste se ela cria externo com natureza `servico` (sem e-mail)? | sim · não | sim | saber se precisa de pedido ao shell |
-| F21 | No mockup, o negócio mostra "Documentos 3 de 5": a lista dos papéis que faltam para fechar a venda (matrícula do imóvel, certidões, documentos do comprador, aprovação do financiamento, contrato). O app hoje não tem onde guardar essa lista. Como ela nasce? | o app traz uma lista padrão por tipo (venda, locação) e o corretor marca, tira ou acrescenta · o corretor escreve a lista em cada negócio · tirar o cartão por ora | lista padrão por tipo, editável | o cartão Documentos (bloco B7) |
+| F23 | A seleção do portal mantém o botão "Conversar sobre o preço"? | manter · tirar (o cliente fala de preço por mensagem ou oferta) | manter: é um dos gatilhos do Negociador | o desenho do Portal do Cliente em Miami |
 
 ## 13. O que o mockup precisa mudar
 
@@ -817,11 +819,25 @@ Componentes conferidos em `ui.md`, `ui-componentes-layout.md` e `ui-componentes-
 | Negócio | "proposta vale até" | `propostas.validade_ate` da última proposta | [existe] |
 | Negócio | cartão "O que o proprietário aceita": pedido, alvo, mínimo aceito, rodadas, passo | `mandatos_negociacao` (`preco_pedido_c`, `alvo_c`, `recuo_c`, `rodadas_max`, `passo_max_pct`) | [existe]. Quem vê: o corretor, o negociador humano atribuído (D-112, só leitura) e o Negociador; com o Negociador como usuário de serviço, [depende de F4, F5] |
 | Negócio | "Comissão prevista R$ 47.750 · 5% de R$ 955 mil" | `negocios.comissao_pct` × `valor_estimado_c` (ou `comissao_valor_c`) | [existe]. É a comissão **do negócio**, sem ponderar; a "comissão prevista" do Início (§ 3) é a soma ponderada pela etapa. Os dois rótulos devem deixar isso claro |
-| Negócio | "Documentos 3 de 5" | não há tabela de documentos do negócio (só `autorizacoes_venda.documento_midia_id`) | [muda esquema] + [depende de F21] |
+| Negócio | "Documentos 3 de 5" | não há tabela de documentos do negócio (só `autorizacoes_venda.documento_midia_id`) | [muda esquema]; lista padrão por tipo, editável (F21 decidido) |
 | Cliente da Página | trilha "formulário → app cadastrou na hora → Porteiro → Mensageiro → você" | `linha_do_tempo` (`lead.recebido`) + `acoes_agente` | cadastro e tarefa: [existe]; trilha dos agentes: [muda esquema] (B8) e personas ativas (B10 a B12) |
 | Cliente da Página | botões "Ver e enviar", "Escrever eu", "Ligar" | § 8.1 | [existe] como ações de tela; "Ver e enviar" depende do Mensageiro ativo |
 | Novo cliente rápido (celular) | nome, telefone, interesse, de onde veio, anotação | `contatos.nome`, `telefone`, `perfil_busca`, `origem_id`, `observacoes` | [existe]; o aviso de LGPD do cadastro manual é obrigatório (EdA § 3) e precisa estar na tela |
 | Novo cliente rápido | "Colar uma conversa e deixar o Mensageiro cadastrar" | entrada `canal` = `app`, remetente corretor, verbo `cadastrar` | [depende de F1 a F5] (F20 decidido: o texto pode ir ao Mensageiro, com aviso); o corretor confere o cadastro antes de salvar |
+| Ficha do Imóvel | números em 90 dias: visitas à ficha · contatos · visitas · propostas | como na lista (B4) | visitas à ficha [muda esquema] (B3); o resto [existe] |
+| Ficha do Imóvel | interessados | contatos com negócio ligado ao imóvel (`negocios.imovel_id`) + reações em seleções (`selecao_itens.reacao`) | [existe] |
+| Ficha do Imóvel | "autorização de venda até" | `autorizacoes_venda.fim` da autorização vigente | [existe]; o aviso de vencimento já roda (rotina diária) |
+| Estúdio › Peça | link da peça com campanha | `utm_campaign` = a peça | [falta] (B5) + [depende de F15, F16] |
+| Estúdio › Peça e Nova peça | agendar a publicação | `pecas.agendada_para` + `req.eventos.agendar` (`publicacao_programada`) | [existe]; publicar de fato depende do Instagram conectado (#30) |
+| Ajustes › Perfil | nome profissional, telefone, CRECI (opcional), regiões | `perfis_corretor` | [existe]; CRECI nunca bloqueia (D-93) |
+| Ajustes › WhatsApp | "86 cliques em 90 dias" | `sinais_pagina` com `tipo` = whatsapp | [existe], mas são **cliques no botão de WhatsApp da Página**; a conexão do WhatsApp segue bloqueada (P-31, P-32) |
+| Ajustes › Instagram | conectar, testar, renovação de 60 dias | `canais_sociais` | [existe] |
+| Ajustes › Canva | conectar o Canva | — | [falta] e **fora do MVP** (EdA § 7: sem integração por API; a arte é feita fora e devolvida) |
+| Ajustes › Equipe | negociador humano: convidar e atribuir | `atribuicoes_negociacao`, convite externo com role `negociador` | [existe], só com a política multi-usuário (D-108); com F1, os três usuários de serviço também aparecem aqui |
+| Ajustes › Avisos (cinco chaves) | ligar e desligar | se as cinco chaves são as regras prontas (lead novo, sem resposta, visita, proposta que vence, pós-venda): `regras_automacao` [existe] | se forem canais (e-mail, push, Slack), **é da plataforma** (`barramento.md` § Preferências de notificação por usuário) e não entra no app |
+| Portal do Cliente › entrada | "Meu atendimento" por link | `acessos_cliente`, `itens_cliente` | [existe]; passa ao padrão Miami (decisão do dono), com o teste Miami |
+| Portal do Cliente › seleção | Gostei · Não é para mim · Quero visitar | `selecao_itens.reacao` (`gostei`, `nao_gostei`, `quero_visitar`) | [existe]; "Não é para mim" é só o rótulo de `nao_gostei` |
+| Portal do Cliente › proposta | Aceitar · Fazer outra oferta · Falar com o corretor | `acao_cliente` (`proposta_aceite`, `proposta_nova`, `mensagem`) | [existe]; "Falar com o corretor" chega ao Porteiro como `pedir_pessoa`, que vai sempre a você |
 
 **O que no mockup contradiz o fluxo:**
 1. "Mínimo aceito" é o **ponto de recuo**: tem de levar a marca "só você vê" e nunca aparecer em tela de cliente,
@@ -832,6 +848,13 @@ Componentes conferidos em `ui.md`, `ui-componentes-layout.md` e `ui-componentes-
    não "do Instagram".
 4. Taxas por imóvel e por peça com poucos casos seguem § 3.3 ("2 de 6 · poucos casos"), não porcentagem solta.
 5. Na trilha, "App cadastrou na hora, sem agente" está certo e deve ficar: a gravação do contato não depende de agente.
+6. A seleção do portal não mostra "Conversar sobre o preço" (`conversar_preco`). Essa reação é um dos gatilhos de
+   entrada do Negociador (spec 10.9.4); sem o botão, o cliente só chega ao preço por mensagem ou por oferta. Manter o
+   botão ou aceitar a perda do gatilho é escolha do dono (F23).
+7. "WhatsApp" em Ajustes com "86 cliques" pode ser lido como conexão do WhatsApp; a legenda deve dizer "cliques no
+   botão de WhatsApp da sua Página".
+8. Canva em Ajustes promete integração que não existe no MVP; trocar por um atalho "abrir o Canva" sem conexão, ou tirar.
+9. "Avisos" só cabe no app se forem as regras prontas; preferência de canal de notificação é da plataforma.
 
 ## 14. Ordem de implementação proposta
 
@@ -847,7 +870,7 @@ quem muda `schema.json`, migração ou manifesto. "Começa já" = não depende d
 | B4 | Números por imóvel | na lista de Imóveis, visitas à ficha · contatos · visitas · propostas e a taxa | rota de imóveis, tela Imóveis | B3; layout | não | depois de B3 |
 | B5 | Campanha automática nas peças | "contatos que vieram desta peça" no Estúdio | Estúdio monta o link com a campanha; números da peça | B3, F16 | não | não |
 | B6 | Negócio: rodada, validade, mandato e comissão do negócio | "Rodada 2 de 4", "vale até", cartão "o que o proprietário aceita" (só você vê), "comissão deste negócio" | só tela e rota de leitura (tudo existe no esquema) | layout | não | **sim** |
-| B7 | Documentos do negócio | "Documentos 3 de 5" com a lista do que falta | tabela nova de documentos do negócio | F21 | **sim** | não |
+| B7 | Documentos do negócio | "Documentos 3 de 5" com a lista do que falta | tabela nova de documentos do negócio | F21 decidido | **sim** | **sim** |
 | B8 | Envelope e registro, sem agente | "Para você" e "fizeram hoje" já com o que as regras e o app fazem (lead novo, lembretes, avisos), com Desfazer; trilha "app cadastrou na hora" | tabela `acoes_agente`; envelope gravado nos listeners e rotinas; regra por código; telas Para você | F10 e F11 têm recomendação; pode começar com ela | **sim** | **sim** (com as recomendações de F10 e F11) |
 | B9 | "Quero vender" no formulário | captação que nasce como proprietário, não como comprador | campo novo no webhook `formulario_lead`; listener abre `venda_captacao`; bloco da página Miami (+ teste Miami) | F14 | **sim** | não |
 | B10 | Delegação por verbo | Ajustes › Agentes com liga e desliga por verbo e cadeado no que não é delegável | `agentes_conta.permissoes` com chaves = verbos; tela | F12 | não | não |
@@ -858,7 +881,33 @@ quem muda `schema.json`, migração ou manifesto. "Começa já" = não depende d
 | B15 | Colar conversa no Novo cliente rápido | o Mensageiro cadastra a partir de uma conversa colada; o corretor confere | entrada `canal` = `app`; tela Novo cliente rápido | B11, B13 (F20 decidido) | não | não |
 | B16 | Pedir visita pela Página | visitante pede visita; nasce "a confirmar" | webhook, listener, bloco Miami (+ teste Miami) | F13 (Onda 2) | **sim** | não |
 
-**Podem começar sem resposta do dono:** B1, B2, B3 (com `utm_*`), B6 e B8 (com as recomendações de F10 e F11).
+**Podem começar sem resposta do dono:** B1, B2, B3 (com `utm_*`), B6, B7 (F21 decidido) e B8 (com as recomendações de F10 e F11).
+
+### 14.1 Roteiro de PR por bloco
+
+Caminhos relativos a `apps/portal_corretor/`. Todo PR roda `pnpm -r build`, o empacotador e a suíte; mudou `docs/`,
+roda `pnpm ajuda` e commita `comum/ajuda-gerada.ts`. **Isolamento** = caso novo em `testes/isolamento.test.ts`
+(conta B não lê nem grava o que é da conta A; recurso de outra conta responde "não encontrado"). **Etapa da
+interface** = a etapa da Frente B (`specs/plano_fluxo_e_interface.md`) que desenha a tela do bloco.
+
+| Bloco | Arquivos que mudam | Teste que prova o aceite | Isolamento | Etapa da interface |
+|---|---|---|---|---|
+| B1 Números com contagem | `backend/numeros.ts`, `comum/` (fração e regra de amostra, funções puras), `frontend/telas/inicio.ts`, `frontend/telas/desempenho.ts`, `docs/desempenho.md` | `testes/numeros.test.ts` e `testes/resultados-hoje.test.ts`: cada taxa volta com numerador e denominador; denominador 0 dá frase, 1 a 9 dá só fração, ≥ 10 dá % com uma casa; coorte de 90 dias nas taxas de venda; números batem com a semente | números da conta A não somam negócios da conta B | **I3** |
+| B2 `primeiro_contato_em` | `schema.json`, `migracoes/003_*.js` (preenche pelo 1º contato registrado), `backend/crm.ts` e `backend/conversas.ts` (gravam uma vez, em P4), `backend/numeros.ts`, `manifesto.json` (`versao`), `docs/desempenho.md` | `testes/migracoes.test.ts` (migração idempotente) e teste novo: o 1º contato grava a data, o 2º não muda; mediana do tempo até o 1º contato inclui quem veio do formulário | a migração só preenche contatos da própria conta | I3 |
+| B3 Visita por imóvel e campanha | `schema.json` (`sinais_pagina.imovel_id`, `origem_id`), `manifesto.json` (campos novos em `sinal_pagina` e `formulario_lead`; `versao`), `backend/publico.ts` (webhook e listener resolvem a origem), `frontend/publico/pagina-publica.ts` (lê `utm_*`, guarda na aba, envia), `docs/minha-pagina.md` | `testes/pagina-medicao.test.ts`: sinal da ficha grava o imóvel; `utm_campaign` vira `origens.campanha` e passa ao lead e ao negócio; campanha com texto malicioso é cortada e escapada; `testes/pagina-miami-chromium.test.ts` segue verde | sinal com código de imóvel de outra conta não grava `imovel_id` (o listener confere a conta do ingresso) | **I8** |
+| B4 Números por imóvel | `backend/imoveis.ts` (contagens de 90 dias), `frontend/telas/imoveis.ts`, `frontend/telas/ficha-imovel.ts`, `docs/imoveis.md` | `testes/imoveis.test.ts`: visitas à ficha, contatos, visitas e propostas por imóvel batem com a semente; fração abaixo de 10 | contagem de um imóvel não inclui negócio de outra conta com o mesmo código | **I6** |
+| B5 Campanha nas peças | `backend/estudio.ts` (link da peça com `utm_campaign`), `frontend/telas/estudio.ts`, `docs/estudio.md` | `testes/estudio.test.ts`: o link de cada peça leva a campanha da peça; contatos por peça contam só quem veio dela | campanha de peça da conta A não conta lead da conta B | **I7** |
+| B6 Rodada, validade, mandato e comissão do negócio | `backend/negociacao.ts` (leitura), `frontend/telas/negociacoes.ts`, `frontend/telas/ficha-contato.ts`, `docs/negociacao.md` | `testes/negociacao.test.ts`: "Rodada 2 de 4", "vale até", comissão deste negócio; o cartão do mandato só vem para o corretor e o negociador atribuído | `testes/sigilo.test.ts` e `testes/ataques-sigilo.ts`: recuo, alvo e BATNA nunca no portal, na vitrine, no evento nem na rota de quem não tem o role | **I5** |
+| B7 Documentos do negócio | `schema.json` (tabela `documentos_negocio` e lista padrão por tipo), semente idempotente em `aoIniciar`, `backend/crm.ts`, `frontend/telas/ficha-contato.ts`, `manifesto.json` (`versao`), `docs/negociacao.md` | teste novo: negócio de venda nasce com a lista padrão; o corretor marca, tira e acrescenta; "3 de 5" confere | documento de um negócio não aparece em negócio de outra conta | **I5** |
+| B8 Envelope e registro, sem agente | `schema.json` (`acoes_agente`), `manifesto.json` (evento `entrada_recebida`; `versao`), `backend/automacao.ts` e listeners de `backend/publico.ts` (gravam o envelope), `comum/` (JSON Schema do envelope, regra por código), rota de "Para você" e de Desfazer, `frontend/telas/inicio.ts`, `docs/agentes.md` | teste novo: lead do formulário gera um envelope com `chave_idempotencia` única (reentrega não duplica); Desfazer de `cadastrar` remove só se ninguém mexeu; `responder` não tem Desfazer; `testes/eventos-sem-dado-pessoal.test.ts` segue verde (o evento leva só ids) | envelope e "Para você" só da própria conta; Desfazer de ação de outra conta responde "não encontrado" | **I4** |
+| B9 "Quero vender" no formulário | `manifesto.json` (campo `assunto` em `formulario_lead`; `versao`), `comum/pagina.ts` (`validarLead`), `backend/publico.ts` (abre `venda_captacao` com papel proprietário), `frontend/publico/pagina-publica.ts`, `docs/minha-pagina.md` | `testes/pagina.test.ts`: "vender" cria contato proprietário e negócio de captação; "comprar" segue como hoje; `testes/pagina-miami-chromium.test.ts` com a escolha nova (contraste, toque de 44 px, 320 e 390 px) | captação vai para a conta do ingresso | **I8** |
+| B10 Delegação por verbo | `comum/agentes.ts` (verbos delegáveis e com cadeado), `backend/agentes.ts`, `frontend/telas/agentes.ts`, `docs/agentes.md` | `testes/agentes.test.ts`: verbo com cadeado recusa delegação; delegado executa e registra; padrão ao instalar = tudo desligado | delegação de uma conta não vale em outra | **I4** |
+| B11 Rotas e roles dos agentes | `manifesto.json` (`roles_externos` `porteiro`, `mensageiro`, `negociador_ia`; rotas declaradas com categorias MCP `agentes/*`; `versao`), `backend/agentes-servico.ts` (novo: fila, classificação, plano, movimento), `comum/` (JSON Schemas), `docs/agentes.md` | teste novo por persona: o Porteiro só grava classificação; o Mensageiro não lê mandato (403); resposta fora do JSON Schema é recusada; plano com verbo não delegado vai a "Para você"; `testes/manifesto-rotas.test.ts` e `testes/mcp-ferramentas.test.ts` | **um caso por persona**: token do Porteiro da conta A não lê envelope da conta B; Mensageiro nunca recebe recuo, alvo ou BATNA | I4 |
+| B12 Agente parado e limites | `backend/agentes-servico.ts`, listeners (agendam com `req.eventos.agendar`), `manifesto.json` (evento de aviso; `versao`), `docs/agentes.md` | teste novo: envelope parado 10 min cai na regra por código e vira tarefa; limite diário por persona recusa o excedente e escala | o lembrete só toca envelope da própria conta | I4 |
+| B13 Ativação das personas | nenhum arquivo do app; roteiro em `docs/conectar-seu-agente.md` | roteiro de ativação conferido na instância de teste (F19) | — | — |
+| B14 Negociador como usuário de serviço | `backend/agentes-servico.ts` (rota de movimento com as 7 garantias), `backend/negociador-entrada.ts` (desliga o motor interno quando a persona está ativa), `docs/negociacao.md` | `testes/negociador.test.ts` e `testes/negociador-robustez.test.ts` rodando contra a rota da persona: abaixo do recuo bloqueia, passo, rodadas, concessões, sigilo, validade, canal | `testes/sigilo.test.ts`: o role `negociador_ia` só lê o mandato das negociações conduzidas pela IA na própria conta | I5 |
+| B15 Colar conversa | `frontend/criar.ts` (Novo cliente rápido), rota de entrada `canal` = `app`, `docs/clientes-e-agenda.md` | teste novo: texto colado vira envelope com remetente corretor; o cadastro só grava depois da confirmação; aviso "o texto vai ao Mensageiro" na tela; aviso de LGPD presente (`testes/vazios-lgpd.test.ts`) | entrada colada só na conta ativa (`X-Conta`) | I4 |
+| B16 Pedir visita pela Página | `manifesto.json` (webhook ou campo; `versao`), `backend/publico.ts`, `frontend/publico/pagina-publica.ts`, `docs/minha-pagina.md` | teste novo: pedido nasce atividade `visita` "a confirmar"; teste Miami da página | visita vai para a conta do ingresso | I8 |
 
 ## 15. O que muda nos documentos do repositório (se o dono aprovar tudo)
 
@@ -900,7 +949,7 @@ campanha no link; "quero vender" no formulário.
 | Decisão ou seção revista | Hoje | Revisão |
 |---|---|---|
 | D-114 (moldura, três colunas 360 · flexível · 340) | três colunas | conforme o mockup da rodada 4 (a coordenadora fala em duas colunas; conferir nas referências novas) |
-| D-103 (menu de sete itens, Conversas com o WhatsApp) e § 348 | "Hoje · Clientes · Imóveis · Estúdio · Página · Números · Ajustes" | seis itens: Início · Clientes · Imóveis · Estúdio · Página · Ajustes (já é o `nav` do manifesto, com "Hoje") |
+| D-103 (menu de sete itens, Conversas com o WhatsApp) e § 348 | "Hoje · Clientes · Imóveis · Estúdio · Página · Números · Ajustes" | seis itens hoje: Início · Clientes · Imóveis · Estúdio · Página · Ajustes (já é o `nav` do manifesto, com "Hoje"); Conversas como 7º com o WhatsApp |
 | D-94 (Negociador IA é o padrão) | motor dentro do app | o padrão é o Negociador; dentro do app ou como usuário de serviço |
 | D-112 (negociador humano lê o mandato) | só a pessoa com o role `negociador` | estender ao role `negociador_ia`, só leitura |
 | D-108 (política multi-usuário) | necessária para o negociador humano | também para as personas na conta do corretor |
@@ -914,7 +963,7 @@ campanha no link; "quero vender" no formulário.
 | Regra atual | Muda para |
 |---|---|
 | "**IA só por `req.ia.consultar` com JSON Schema**; … sonda `estadoSlot` e degrada" | IA dentro do app por `req.ia`; IA dos agentes por usuário de serviço, com o JSON Schema conferido na rota que recebe; degrada pela regra por código e pelo lembrete de "agente parado" |
-| "sete telas no menu (Conversas entra com o WhatsApp, D-103)" | seis telas (Início · Clientes · Imóveis · Estúdio · Página · Ajustes) |
+| "sete telas no menu (Conversas entra com o WhatsApp, D-103)" | seis telas hoje (Início · Clientes · Imóveis · Estúdio · Página · Ajustes); Conversas vira a 7ª quando o WhatsApp chegar (decisão do dono, mantém D-103) |
 | "**Negociador humano** (role `negociador`)…" | acrescentar o role `negociador_ia` (persona): lê o mandato só das negociações conduzidas pela IA, nunca envia abaixo do recuo nem aceita o acordo |
 | Lista de roles ("`corretor`, `negociador`, `cliente`, `operacao`, `suporte`") | + `porteiro`, `mensageiro`, `negociador_ia` |
 | "Negociador: … aceite final é sempre do corretor" | sem mudança; acrescentar "o mandato pode sair para o provedor da persona Negociador por decisão do dono (F5)" |
