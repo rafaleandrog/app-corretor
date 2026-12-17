@@ -23,11 +23,11 @@ período anterior; comissão fechada e prevista; quem aprova é o corretor, com 
 UrbiVerso (o resto vira pendência visual); Página pública e Portal do Cliente no padrão Miami (M11); "Início" no
 lugar de "Hoje" (F22); texto de conversa colada pode ir ao Mensageiro, com aviso (F20); lista de documentos padrão
 por tipo de negócio, editável (F21); todas as telas do mapa desenhadas, menos Conversa (M10); "Conversas" vira o
-sétimo item do menu quando o WhatsApp chegar (M12).
+sétimo item do menu quando o WhatsApp chegar (M12); três usuários de serviço por corretor, externos, na conta dele (F1); cada agente roda na conta de IA do próprio corretor, que liga por API e paga o custo — a plataforma só oferece as conexões (F2); isso vale para os três agentes, inclusive o mandato do Negociador (F5).
 
-**A confirmar (o plano usa a recomendação até o dono dizer outra coisa):** M1 a M9 e F1 a F19. Duas pedem atenção:
-**F5** (a recomendação deixa o Negociador dentro do app por ora, diferente do pedido de ter os três como usuários de
-serviço) e **M6** (as telas públicas estão como o dono quer? sem recomendação).
+**A confirmar (o plano usa a recomendação até o dono dizer outra coisa):** M1 a M9; F3, F4, F6 a F19 e F23 (manter
+o botão "Conversar sobre o preço" na seleção do Portal). **M6** não tem recomendação (as telas públicas estão como o
+dono quer?). Em F9 a recomendação passou a ser avisar o corretor, já que o agente roda na conta dele.
 
 ## 3. Frente A — Fluxo de negócio
 
@@ -38,9 +38,9 @@ Os blocos são os B1 a B16 de `specs/fluxo_de_negocio.md` § 14. Um PR por bloco
 | A1 · Medir | B2 (primeiro contato), B3 (visita por imóvel e campanha no link) | números certos por imóvel e por anúncio | nada (muda esquema: `versao`) |
 | A2 · Registrar | B8 (envelope e registro, sem agente) | "Para você" e "fizeram hoje" já com o que o app e as regras fazem, com Desfazer | F10, F11 |
 | A3 · Captar | B9 ("quero vender" no formulário) | captação nasce como proprietário | F14 |
-| A4 · Receber os agentes | B10 (delegação por verbo), B11 (rotas e papéis), B12 (agente parado e limites) | o app pronto para os três agentes | F1, F3, F4, F5, F7, F8, F9, F12 |
-| A5 · Ligar os agentes | B13 (ativação numa conta de teste), B15 (colar conversa) | Porteiro e Mensageiro trabalhando | F2, F19; equipe da plataforma |
-| A6 · Negociador de fora | B14 | Negociador como usuário de serviço, com as mesmas garantias | F4, F5 |
+| A4 · Receber os agentes | B10 (delegação por verbo), B11 (rotas e papéis), B12 (agente parado e limites) | o app pronto para os três agentes | F3, F4, F7, F8, F9, F12 |
+| A5 · Ligar os agentes | B13 (ativação numa conta de teste), B15 (colar conversa) | Porteiro e Mensageiro trabalhando, ligados pelo corretor à conta de IA dele | F19; tela de conexão em Ajustes › Agentes |
+| A6 · Negociador de fora | B14 | Negociador como usuário de serviço, com as mesmas garantias | F4 |
 | Depois | B7 (documentos do negócio), B16 (pedir visita pela Página, Onda 2) | — | F13 |
 
 ## 4. Frente B — Interface
@@ -88,12 +88,12 @@ ele mergeia; blocos que mudam esquema ou manifesto pedem `versao`, logo pedem a 
 ## 7. O que falta do dono para começar
 
 1. Validar a rodada 4 do mockup (e responder M6).
-2. Confirmar ou trocar as recomendações de M1 a M9 e F1 a F19 (em especial F5).
+2. Confirmar ou trocar as recomendações de M1 a M9, F3, F4, F6 a F19 e F23.
 3. Dar a ordem de início, dizendo se as duas frentes começam juntas.
 
 ## 8. Riscos conhecidos
 
 - WhatsApp pelo app segue bloqueado pela plataforma: Conversa e o Mensageiro no WhatsApp ficam fora.
 - Pedidos à plataforma: criar usuários de serviço por conta, emitir e renovar o token deles (F19 confere um deles).
-- Com os agentes fora do app, a regra "IA só por `req.ia`" muda e o preço mínimo do proprietário pode sair da instância (F5).
+- Decidido (F2, F5): os agentes rodam na conta de IA do corretor. A regra "IA só por `req.ia`" do `CLAUDE.md` muda no PR de documentos (I0), e o preço mínimo do proprietário passa a ir ao provedor de IA que o corretor escolheu; a tela de Agentes precisa avisar isso.
 - A UI foi lida no SDK 111; a 118 pode trazer componentes que resolvam pendências visuais (M9).
