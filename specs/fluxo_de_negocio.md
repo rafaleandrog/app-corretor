@@ -4,7 +4,7 @@
 > coordenadora. Nada aqui muda `specs/portal_corretor.md`, o Estado da Arte, o `schema.json` ou o manifesto: o que
 > exigir mudança está marcado **[muda esquema]** ou **[muda manifesto]** e entra em PR próprio, na implementação.
 > Legenda: **[existe]** já está no código · **[novo]** proposta deste documento · **[WA]** depende do WhatsApp
-> (bloqueado pela plataforma, P-31/P-32) · **[shell]** pedido à plataforma · **[?]** pergunta ao dono (§ 11).
+> (bloqueado pela plataforma, P-31/P-32) · **[shell]** pedido à plataforma · **F*n*** dúvida pendente (§ 12).
 > Item do Estado da Arte que avança: § 6 (Agentes), § 8 (Automações), § 9 (Resultados) e M3, M8, M9 do MVP.
 > Base conferida: `schema.json` e `manifesto.json` da 0.1.79, `comum/agentes.ts`, `backend/negociador-*.ts`,
 > `backend/automacao.ts`, `backend/numeros.ts` e os docs do `@urbiverso/sdk` 111 instalado (citados pelo nome do
@@ -27,7 +27,7 @@
 | 11 | Núcleo do MVP | OK | § 5.4 |
 | 12 | Amostra pequena | OK | § 3.3 |
 | A | (regra nova) | Toda taxa aparece com as contagens: "5,3% · 2 de 38" | § 3 |
-| B | (regra nova) | Tela só com o que a UI do UrbiVerso oferece; o resto vira "pendência visual" | § 12 |
+| B | (regra nova) | Tela só com o que a UI do UrbiVerso oferece; o resto vira "pendência visual" | § 13 |
 
 ## 0. A ideia em cinco linhas
 
@@ -516,13 +516,13 @@ quando, o efeito (para desfazer) e `chave_idempotencia` única. As delegações 
 
 1. **Criar as personas.** Para cada conta de corretor, a equipe da plataforma (alçadas `usuarios` e `contas`) cria
    três usuários `externo` na conta dele, com natureza `openclaw` (aviso por webhook) ou `servico` (aviso na caixa
-   de entrada) [?], e emite um token para cada. Exige a política "permite contas multi-usuário" ligada (como o
+   de entrada) (F3), e emite um token para cada. Exige a política "permite contas multi-usuário" ligada (como o
    negociador humano, D-108).
 2. **Roles** em `roles_externos`, nível `escrita` [muda manifesto]: `porteiro` (lê envelopes "a classificar" e grava
    a classificação), `mensageiro` (lê envelopes classificados, a ficha e os imóveis do alvo, grava o plano) e, para o
    Negociador, um role próprio, `negociador_ia`, que lê o mandato só das negociações com `conduzida_por` = ia. O role
    `negociador` que já existe é da pessoa e só alcança as negociações atribuídas a ela; reaproveitá-lo exigiria
-   atribuir cada negociação ao usuário de serviço [?].
+   atribuir cada negociação ao usuário de serviço (F4).
 3. **Chega uma entrada.** O app (listener, rota ou rotina) grava o envelope com a parte do app, em `a_classificar`,
    publica o evento `entrada_recebida` (só ids) e agenda o lembrete de "agente parado" (10 min).
 4. **O Porteiro recebe trabalho** por um destes caminhos, todos documentados: inscrição forte no evento →
@@ -562,8 +562,8 @@ regras de sensibilidade e papel, as 7 garantias do Negociador, o limite diário 
 | O app criar as personas sozinho, por conta | criar externo exige as alçadas `usuarios` e `contas` | ativação assistida pela equipe; ou **[shell]** provisionar usuários de serviço de uma app por conta |
 | O corretor emitir ou renovar o token das personas | externo não emite nem renova o próprio token; quem emite é a alçada Usuários | ativação assistida; **[shell]** emissão pelo titular da conta (já pedido como S3) |
 | Externo com natureza `servico` (sem e-mail) | os docs dizem que criar externo é ato de membership "com um e-mail escolhido por quem cria"; não dizem se aceita natureza sem e-mail | conferir na instância; se não aceitar, **[shell]** |
-| Rodar o cliente de IA das personas | a plataforma não hospeda o processo do agente (o laço que recebe o aviso, pensa e chama a rota) | alguém precisa rodá-lo fora (instância OpenClaw, serviço próprio) [?] |
-| Uma persona atender várias contas | externo tem exatamente uma conta | 3 usuários por corretor; ou usuário **interno** que "atende" várias contas, com o risco concentrado num token só [?] |
+| Rodar o cliente de IA das personas | a plataforma não hospeda o processo do agente (o laço que recebe o aviso, pensa e chama a rota) | alguém precisa rodá-lo fora (instância OpenClaw, serviço próprio) (F2) |
+| Uma persona atender várias contas | externo tem exatamente uma conta | 3 usuários por corretor; ou usuário **interno** que "atende" várias contas, com o risco concentrado num token só (F1) |
 | Fronteira dura entre a persona e o resto da conta | dentro da conta, só o role do app separa (`contas.md`) | as rotas filtram por role; o teste de isolamento ganha casos por persona |
 
 ### 9.5 Regras do repositório que mudam por decisão do dono
@@ -605,20 +605,176 @@ escaladas, tempo fora do ar), e na tela Agentes como cartão **sem** botão de l
 ele as entradas caem na regra por código. O **Organizador** do mockup some: cadastrar, lembrar e avisar são do
 Mensageiro ou do app, e a etiqueta no "fizeram hoje" é "Mensageiro" ou "Rotina".
 
-## 11. Perguntas ao dono
+## 11. O caminho da Página pública
 
-1. **Uma persona por conta ou uma para todas?** Três usuários externos por corretor (isolamento forte, ativação
-   por conta) ou três usuários internos que atendem todas as contas (ativação única, mas um token vazado alcança
-   todos os corretores)?
-2. **Quem roda o cliente de IA das personas** (o processo que recebe o aviso, pensa e chama o app) e quem paga a IA
-   dele? A plataforma não hospeda esse processo.
-3. **Aviso por webhook (`openclaw`) ou caixa de entrada (`servico`)?** O webhook é mais rápido; a caixa não precisa
-   de endereço público do agente.
-4. **Negociador:** role novo `negociador_ia` (lê o mandato das negociações conduzidas pela IA) ou o role
-   `negociador` de hoje, com a negociação atribuída ao usuário de serviço?
-5. **As regras de § 9.5** (IA fora do `req.ia`; mandato saindo para o provedor do Negociador): autoriza a mudança?
+A landing page do corretor é página pública: **CSS próprio no padrão Miami** (`specs/paginas_publicas.md`,
+`frontend/publico/estilo.ts`), não a UI autenticada. Ela mostra o que o corretor cadastrou e todo interessado que
+deixa contato vira cliente no app. A gravação do contato **não depende de agente**: o app grava na hora, e os agentes
+entram depois, sobre o que já está gravado.
 
-## 12. O que o mockup precisa mudar
+### 11.1 De onde vem cada informação
+
+| O corretor cadastra | Onde fica | Vai à vitrine (`vitrine_publica`, D-55) | O visitante vê |
+|---|---|---|---|
+| Imóvel: tipo, título, preço, condomínio, IPTU, áreas, cômodos, características, descrição | `imoveis` | só se **publicável**: marcado para a página (`publicado_pagina`), anunciado e com autorização de venda vigente | cartão na lista e ficha `/p?c=<endereço>&i=<código>` |
+| Fotos marcadas como públicas | `imovel_midias.publica` | link assinado de 24 h, renovado a cada 6 h | galeria |
+| Escolha "endereço público" (região, bairro, completo) | `imoveis.endereco_publico` | só o nível escolhido | cidade, bairro ou endereço |
+| Blocos, textos (Apresentação, Sobre mim, bairros), endereço da página, tema | `paginas_corretor` | ao publicar ou "Atualizar agora" | a página, no tema Miami |
+| Cor, foto, assinatura | `marca_conta`, `marca_arquivos` | ao salvar a marca (republica) | capa e cartão do corretor |
+| Nome profissional, telefone, CRECI (opcional) | `perfis_corretor` | contato profissional | cartão do corretor; CRECI só se houver |
+
+Tudo passa por `backend/vitrine.ts` (a única escrita na vitrine, sempre com o filtro da conta) e as rotas públicas
+leem **só** a vitrine. A autorização que vence tira o imóvel no dia seguinte, sem nova publicação.
+
+**Nunca aparece:** proprietário, comissão, autorização e documentos, fotos privadas, imóvel em rascunho ou não marcado
+para a página, endereço além do nível escolhido, propostas, negociações e mandato, dados e conversas de clientes,
+notas internas [existe: `docs/minha-pagina.md` § O que vai para a internet].
+
+### 11.2 Onde o interessado deixa contato
+
+| Ponto | Campos | Consentimento | O que o app grava | Duplicado | Antispam | Página fora do ar | Hoje |
+|---|---|---|---|---|---|---|---|
+| **Formulário geral** (bloco Formulário) | nome; telefone **ou** e-mail; mensagem (opcional) | caixa obrigatória; gravado como **declarado** (data, versão do texto, origem embaralhada); o contato só fica consentido quando o corretor confirma na ficha (D-129) | evento `lead_recebido` → `contatos` (comprador, origem `pagina`), `consentimentos`, `negocios` (Novo), `linha_do_tempo`, tarefa "Responder" (regra Lead novo) e aviso | mesmo telefone; sem telefone, mesmo e-mail: o cadastro **não muda**; o pedido vira linha do tempo e tarefa; o mesmo envio repetido em 5 min é ignorado | campo escondido (`site`), 3 envios por minuto por origem | os ingressos são revogados: o envio responde 404 e o link mostra "indisponível" | [existe] |
+| **Tenho interesse** (ficha do imóvel) | os mesmos, com o código do imóvel | idem | idem, com origem `ficha_imovel` e o negócio ligado ao imóvel | idem; pedidos de imóveis diferentes contam como pedidos diferentes | idem | idem | [existe] |
+| **Atendente do site** | conversa; o contato só quando o visitante quer | idem, no painel do Atendente | conversa em `atendente_mensagens`; ao deixar o contato, `lead_recebido` com a conversa, campanha "Atendente do site", e as mensagens passam ao cliente | idem | limite diário do Atendente; limite por origem | ingresso do Atendente revogado | [existe] |
+| **Clique no WhatsApp** (capa, cartão, botão fixo, ficha) | nenhum (abre o WhatsApp do corretor com o código do imóvel no texto) | — | só `sinais_pagina` (`whatsapp`), sem dado do visitante; a conversa acontece fora do app | — | robô não conta; 20 por minuto por origem | ingresso revogado | [existe]; o lead nascer daí: [WA] |
+| **Visita à Página** | — | — | `sinais_pagina` (`visita`), uma por aba por dia | — | idem | idem | [existe] |
+| **Pedir visita** | os do formulário + janela preferida | idem | `lead_recebido` + atividade `visita` **a confirmar** | idem | idem | idem | [falta] (Onda 2 no EdA; F13) |
+| **Quero vender meu imóvel** | os do formulário + tipo e bairro do imóvel | idem | contato com papel proprietário + negócio `venda_captacao` (marco `contato`) | idem | idem | idem | [falta]: hoje entra como comprador com a mensagem, e o Porteiro classifica `quer_vender_imovel` (F14) |
+
+### 11.3 Do envio aos agentes
+
+1. O navegador envia ao webhook (`formulario_lead`); o handler confere campos, consentimento, campo escondido e
+   limite, publica `lead_recebido` e responde **na hora** [existe]. O handler não grava (o `req.dados` de webhook não
+   serve em app segregada, `wh.md` § Registrar handler).
+2. O listener `aoReceberLead` grava contato, consentimento, negócio, linha do tempo e a tarefa da regra Lead novo, e
+   avisa o corretor [existe]. **Até aqui nada depende de agente.**
+3. [novo] O mesmo listener grava o envelope com a parte do app (`a_classificar`) e publica `entrada_recebida`.
+4. O **Porteiro** classifica (intenção, verbo, urgência, sensibilidade).
+5. O **Mensageiro** devolve o plano: em geral `responder` (primeira resposta sugerida) e `qualificar`; para "quero
+   vender", `cadastrar` a captação. Tudo vai a "Para você" para o corretor aprovar, a menos que ele tenha delegado o
+   verbo. Sensível (preço, desconto, jurídico): `escalar`.
+6. **Porteiro fora** (§ 9.6): a regra por código já cumpriu o essencial no passo 2 (contato e tarefa); o envelope
+   fica "classificado por regra" com `lembrar`, e não sai resposta ao interessado.
+
+"Tenho interesse no imóvel X":
+
+```json
+{
+  "versao": 1,
+  "chave_idempotencia": "lead_recebido:5530",
+  "recebido_em": "2026-12-17T10:12:40-03:00",
+  "remetente": { "papel": "visitante", "contato_id": 733 },
+  "canal": "ficha_imovel",
+  "origem": { "origem_id": 3, "canal": "pagina", "campanha": "instagram-dez-asa-norte" },
+  "evento_fonte": { "tipo": "lead_recebido", "id": 5530 },
+  "refs": { "contato_id": 733, "imovel_id": 88, "negocio_id": 412 },
+  "entrada_ref": { "tabela": "linha_do_tempo", "id": 20931 },
+  "intencao": "interesse_imovel",
+  "tipo_acao": "responder",
+  "urgencia": "agora",
+  "sensibilidade": ["dado_pessoal"],
+  "destino": "mensageiro",
+  "certeza": "alta",
+  "prazo_ate": "2026-12-17T10:42:40-03:00",
+  "resumo": "Quer saber se o apartamento IM-0088 aceita financiamento e pede para ver no sábado.",
+  "classificado_por": { "nivel": "porteiro", "usuario_id": 9001 }
+}
+```
+
+"Quero vender" (pelo formulário geral):
+
+```json
+{
+  "versao": 1,
+  "chave_idempotencia": "lead_recebido:5531",
+  "recebido_em": "2026-12-17T09:40:00-03:00",
+  "remetente": { "papel": "visitante", "contato_id": 734 },
+  "canal": "formulario",
+  "origem": { "origem_id": 1, "canal": "pagina", "campanha": null },
+  "evento_fonte": { "tipo": "lead_recebido", "id": 5531 },
+  "refs": { "contato_id": 734, "negocio_id": 413 },
+  "entrada_ref": { "tabela": "linha_do_tempo", "id": 20932 },
+  "intencao": "quer_vender_imovel",
+  "tipo_acao": "cadastrar",
+  "urgencia": "hoje",
+  "sensibilidade": ["dado_pessoal"],
+  "destino": "mensageiro",
+  "certeza": "media",
+  "prazo_ate": "2026-12-17T18:00:00-03:00",
+  "resumo": "Quer vender uma casa de 3 quartos no Lago Sul e pede avaliação.",
+  "classificado_por": { "nivel": "porteiro", "usuario_id": 9001 }
+}
+```
+
+Neste segundo caso o listener criou um negócio de **compra** (hoje o formulário não distingue); o plano do Mensageiro
+propõe trocar o papel para proprietário, abrir o negócio de captação e encerrar o de compra, e o corretor aprova.
+
+### 11.4 O que cada um vê
+
+- **Visitante:** na hora em que o envio volta com sucesso, "Recebemos o seu contato. <nome do corretor> vai
+  responder em breve", sem esperar agente. Erro de campo: o formulário mostra o que corrigir; excesso de envios:
+  "Espere um minuto e tente de novo".
+- **Corretor:** o aviso "Novo contato pela sua página"; em Clientes, o cliente novo com origem "Minha Página" (e a
+  campanha, quando houver), o imóvel de interesse no negócio, a tarefa "Responder" no prazo de
+  `configuracoes_conta.prazo_primeiro_atendimento_min` e o tempo até o 1º contato contando a partir da chegada. Em
+  "Para você", a primeira resposta sugerida pelo Mensageiro, quando ele estiver ativo.
+
+### 11.5 Como alimenta a Conversão
+
+- **Visita por imóvel e por campanha** [muda esquema, aprovado]: `sinais_pagina` ganha `imovel_id` e `origem_id`;
+  o sinal da ficha leva o código do imóvel.
+- **Campanha no link:** a página lê `utm_source`, `utm_medium`, `utm_campaign` (e um atalho `?o=<campanha>`) da URL,
+  guarda na aba e manda junto no sinal e no formulário [muda manifesto: campos novos nos webhooks `sinal_pagina` e
+  `formulario_lead`]. O app resolve para `origens` (`canal`, `campanha`), que já tem a unicidade por par. O lead
+  herda a origem; o negócio também (`negocios.origem_id`).
+- **O Estúdio** monta o link da peça com a campanha já preenchida (F16), para o corretor saber de qual anúncio veio.
+- Daí o funil de § 3.1 por origem e por imóvel: visitas à Página → contato → visita → proposta → venda.
+
+### 11.6 O que falta
+
+| Item | Estado |
+|---|---|
+| Vitrine, página Miami, ficha, formulário, consentimento declarado, duplicado, limite, campo escondido, revogação ao tirar do ar | [existe] |
+| Atendente do site com passagem do contato | [existe] |
+| Sinais de visita e de WhatsApp | [existe], mas sem imóvel e sem campanha: [parcial] |
+| Campanha (utm) no link, no sinal e no lead | [falta] [muda manifesto] |
+| `imovel_id` e `origem_id` em `sinais_pagina` | [falta] [muda esquema] |
+| `contatos.primeiro_contato_em` | [falta] [muda esquema] |
+| "Quero vender" no formulário | [falta] [muda manifesto] |
+| Pedir visita pela Página | [falta] (Onda 2; F13) |
+| Envelope e `acoes_agente` | [falta] [muda esquema] |
+| Confirmação ao visitante com o nome do corretor | [parcial]: conferir o texto atual em `pagina-publica.ts` |
+| Teste Miami (`testes/pagina-miami-chromium.test.ts`) para cada bloco novo | obrigatório em todo PR de página |
+
+## 12. Dúvidas pendentes para o dono
+
+Cada uma se responde em uma linha. **Rec.** = recomendação desta proposta.
+
+| # | Dúvida | Opções | Rec. | O que trava sem resposta |
+|---|---|---|---|---|
+| F1 | Quantos usuários de serviço? | 3 externos por corretor · 3 internos que atendem todas as contas | 3 externos por corretor (um token vazado só alcança uma conta) | criar as personas |
+| F2 | Quem roda e paga o programa de cada agente? | equipe da plataforma (OpenClaw ou serviço próprio) · cada corretor · parceiro | equipe da plataforma, com custo repassado no plano | ligar qualquer persona |
+| F3 | Como a persona recebe o aviso? | webhook (`openclaw`) · caixa de entrada (`servico`) · fila consultada | webhook, com a fila como reserva | a rota de entrega |
+| F4 | Qual role dá ao Negociador acesso ao mandato? | role novo `negociador_ia` · o `negociador` de hoje com atribuição | `negociador_ia` | o manifesto do Negociador |
+| F5 | Autoriza as mudanças de regra de § 9.5? | sim · não · só para Porteiro e Mensageiro | só para Porteiro e Mensageiro; o Negociador segue dentro do app até decidir sobre o mandato | todo o modo usuário de serviço |
+| F6 | Atendente do site continua chamando a IA de dentro do app? | sim (exceção à decisão 2) · vira usuário de serviço | sim: o visitante não pode esperar | nada (ele já existe); só registrar a exceção |
+| F7 | Prazo do "agente parado" | 5 · 10 · 30 min | 10 min | a regra por código (§ 9.6) |
+| F8 | Limite diário por persona | Porteiro 1.000, Mensageiro 300, Negociador 300 (o de hoje) · outro | esses | contagem nas rotas |
+| F9 | Quem é avisado quando uma persona cai? | corretor · equipe da plataforma · os dois | equipe da plataforma; o corretor vê no resumo do dia | o aviso |
+| F10 | Retenção de `acoes_agente` | 6 · 12 · 24 meses | 12 meses; depois apaga o texto e guarda as contagens | a tabela |
+| F11 | Janelas do Desfazer (§ 8.2: 24 h; agenda até o horário; responder e negociar sem desfazer) | essas · outras | essas | o "fizeram hoje" |
+| F12 | Delegação padrão ao instalar | tudo desligado · alguns verbos ligados | tudo desligado; o corretor liga | Ajustes › Agentes |
+| F13 | Pedir visita pela Página entra agora? | agora · Onda 2 (como está no EdA) | Onda 2 | o ponto de contato "pedir visita" |
+| F14 | "Quero vender" vira opção do formulário? | sim · não (o Porteiro classifica pela mensagem) | sim: uma escolha "comprar ou vender" no formulário | o caminho de captação |
+| F15 | Formato da campanha no link | `utm_*` · atalho `?o=` · os dois | os dois | o atributo de origem |
+| F16 | O Estúdio põe a campanha no link da peça sozinho? | sim · não | sim | a origem dos leads do Instagram |
+| F17 | O clique no WhatsApp pede o nome antes de abrir? | não (anônimo, como hoje) · sim (vira lead) | não: atrito derruba o clique | nada; só confirma o desenho |
+| F18 | Consentimento e duplicado continuam como hoje (declarado no formulário, confirmado pelo corretor; duplicado por telefone, senão e-mail, sem mudar o cadastro, D-129)? | sim · mudar | sim | nada; só confirma |
+| F19 | Autoriza conferir na instância de teste se ela cria externo com natureza `servico` (sem e-mail)? | sim · não | sim | saber se precisa de pedido ao shell |
+
+## 13. O que o mockup precisa mudar
+
 
 Componentes conferidos em `ui.md`, `ui-componentes-layout.md` e `ui-componentes-conteudo.md` do SDK 111.
 
