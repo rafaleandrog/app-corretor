@@ -1,236 +1,238 @@
 # Fluxo de negócio e agentes — proposta
 
-> **Proposta para o dono validar (17/12/2026). Não é spec.** Pedido do dono na conversa com a sessão coordenadora.
-> Nada aqui muda `specs/portal_corretor.md`, o Estado da Arte, o `schema.json` ou o manifesto: o que exigir mudança
-> está marcado **[muda esquema]** e entra só por decisão do dono, em PR próprio.
+> **Proposta para o dono validar (17/12/2026, revisão 3). Não é spec.** Pedido do dono na conversa com a sessão
+> coordenadora. Nada aqui muda `specs/portal_corretor.md`, o Estado da Arte, o `schema.json` ou o manifesto: o que
+> exigir mudança está marcado **[muda esquema]** ou **[muda manifesto]** e entra em PR próprio, na implementação.
 > Legenda: **[existe]** já está no código · **[novo]** proposta deste documento · **[WA]** depende do WhatsApp
-> (bloqueado pela plataforma, P-31/P-32) · **[?]** pergunta ao dono (§ 11).
+> (bloqueado pela plataforma, P-31/P-32) · **[shell]** pedido à plataforma · **[?]** pergunta ao dono (§ 11).
 > Item do Estado da Arte que avança: § 6 (Agentes), § 8 (Automações), § 9 (Resultados) e M3, M8, M9 do MVP.
 > Base conferida: `schema.json` e `manifesto.json` da 0.1.79, `comum/agentes.ts`, `backend/negociador-*.ts`,
-> `backend/automacao.ts`, `backend/numeros.ts` e os docs do `@urbiverso/sdk` 111 instalado (`ia`, `barramento`,
-> `rotinas`, `wh`, `permissoes`, `mcp`, `tokens-api`).
+> `backend/automacao.ts`, `backend/numeros.ts` e os docs do `@urbiverso/sdk` 111 instalado (citados pelo nome do
+> arquivo e do título da seção).
+
+## Decisões do dono em 17/12/2026
+
+| # | Pergunta | Resposta do dono | Onde entrou |
+|---|---|---|---|
+| 1 | Renomear e reorganizar os agentes? | **Não.** Valem os três nomes e usos que ele deu: Porteiro (IA barata, só classifica), Mensageiro (IA normal, recebe tudo do Porteiro, interpreta e decide a ação), Negociador (IA de poder, momentos críticos da negociação). O que já existe (Atendente do site, Meu agente) fica como está | §§ 0, 10 |
+| 2 | Como rodam os agentes? | Como **usuário externo de serviço com token**, conectado ao app, não a app chamando IA. "Verifica a viabilidade disso" | § 9 |
+| 3 | O Porteiro responde perguntas simples? | **Não.** "Porteiro só classifica, quem responde são os outros" | §§ 5, 6A |
+| 4 | Portal do proprietário? | **Não.** O corretor continua registrando | § 2.2 |
+| 5 | Comparação com outros? | Só com o período anterior do próprio corretor | § 3 |
+| 6 | Comissão do mês? | Só o que dá para calcular hoje: **fechada** e **prevista**; sem "recebida" | § 3 |
+| 7 | Quem aprova? | **Humano**, com opção de delegar ao agente, verbo por verbo, ligável e desligável. O Meu agente não aprova por padrão | §§ 5.1, 8 |
+| 8 | Mudanças de esquema? | OK, em PRs próprios, na implementação | §§ 3, 8.3 |
+| 9 | Limiares 0,5/0,8 e padrões de permissão | "De quem é isso?" → reescrito em linguagem de dono | § 5.3 |
+| 10 | "Qualificado" e "documentação" somem? | **Não**: continuam visíveis como classificação do cliente ou negócio, e como pendência quando houver | § 2 |
+| 11 | Núcleo do MVP | OK | § 5.4 |
+| 12 | Amostra pequena | OK | § 3.3 |
+| A | (regra nova) | Toda taxa aparece com as contagens: "5,3% · 2 de 38" | § 3 |
+| B | (regra nova) | Tela só com o que a UI do UrbiVerso oferece; o resto vira "pendência visual" | § 12 |
 
 ## 0. A ideia em cinco linhas
 
-1. **Toda entrada** (formulário, mensagem do portal, reação, clique, rotina, pedido do corretor, chamada MCP) vira
-   um **envelope** com um verbo, `tipo_acao`, que diz o que deve ser feito.
-2. O **Porteiro** (IA barata) só classifica: preenche os campos fechados do envelope. Não age.
-3. O **Mensageiro** (IA normal) lê o envelope e a entrada, decide e executa o verbo, dentro da permissão por ação.
+1. **Toda entrada** (formulário, mensagem do portal, reação, clique, rotina, pedido do corretor) vira um
+   **envelope** gravado pelo app, com um verbo, `tipo_acao`, que diz o que deve ser feito.
+2. O **Porteiro** (IA barata) só classifica: preenche os campos fechados do envelope. Não age e não responde.
+3. O **Mensageiro** (IA normal) lê o envelope e a entrada, decide e devolve um plano de ação; o app confere e executa.
 4. O **Negociador** (IA de poder) entra só nos momentos críticos de preço e fechamento, com as garantias de código
    que já existem (spec 10.9.7).
-5. Tudo o que um agente faz ganha uma **marca única**, aparece em "Para você" e pode ser conferido, mudado ou
-   desfeito. Preço, desconto, proposta, reserva, comissão e aceite final ficam **sempre** com o corretor.
+5. Os três são **usuários de serviço** da plataforma, cada um com seu token, que recebem trabalho e devolvem
+   resultado pelas rotas do app. **Quem aprova é o corretor**; ele pode delegar verbo por verbo. Preço, desconto,
+   proposta, reserva, comissão e aceite final nunca são delegáveis.
 
 ## 1. Públicos, papéis e canais
 
 | Quem | Como entra no app | O que aciona | Canais hoje | Depois |
 |---|---|---|---|---|
-| **Visitante** (anônimo) | Página `/p`, ficha do imóvel, link `/l` | sinal de visita e clique no WhatsApp; pergunta ao Atendente; formulário | `sinal_pagina`, `atendente_site`, `formulario_lead` (wh) [existe] | WhatsApp e DM [WA] |
+| **Visitante** (anônimo) | Página `/p`, ficha do imóvel, link `/l` | sinal de visita e clique no WhatsApp; pergunta ao Atendente do site; formulário | `sinal_pagina`, `atendente_site`, `formulario_lead` (wh) [existe] | WhatsApp e DM [WA] |
 | **Cliente** (comprador, com token) | Portal `/c`, Seleção `/s` | mensagem, remarcar visita, pendência feita, oferta, aceite de condição, reação | `acao_cliente`, `reacao_selecao` (wh) [existe] | WhatsApp [WA] |
-| **Proprietário** | não entra no app; é um `contato` com `papeis` = proprietário | quer vender (captação), decide proposta | o corretor registra (`propostas.direcao` = proprietario, evento `proposta_decidida`) [existe] | portal do proprietário por token [?] (Onda 3 no EdA) |
-| **Corretor** (role `corretor`) | app autenticado, celular e computador | tudo; decide o que foi escalado | telas, Criar, Assistente [existe] | — |
+| **Proprietário** | não entra no app; é um `contato` com `papeis` = proprietário | quer vender, autoriza, decide proposta | o corretor registra [existe] | portal do proprietário: **fora** (decisão 4) |
+| **Corretor** (role `corretor`) | app autenticado, celular e computador | tudo; aprova o que os agentes propõem | telas, Criar, Assistente [existe] | — |
 | **Negociador humano** (role `negociador`) | app autenticado | conduz as negociações atribuídas; nunca aceita o acordo nem envia abaixo do recuo | `atribuicoes_negociacao` [existe] | — |
-| **Meu agente** (Claude/ChatGPT do corretor) | MCP `/mcp/apps/portal_corretor`, token que age como o corretor | consulta e atualiza pelas 36 ferramentas | MCP [existe, ativação assistida] | token emitido pelo próprio corretor (S3, pedido ao shell) |
-| **Rotina** (sem pessoa) | `rotinas` diárias e `eventos.agendar` | lembretes, esfriamento, vencimentos | 4 rotinas diárias + `lembrete_visita` agendado [existe] | — |
+| **Porteiro, Mensageiro, Negociador** (usuários de serviço) | token Bearer, rotas e ferramentas MCP do app | classificam, planejam, negociam | — | [novo], § 9 |
+| **Atendente do site** | dentro do app (slot `atendente`) | responde visitantes na Página | [existe, fica como está] | — |
+| **Meu agente** (Claude/ChatGPT do corretor) | MCP com token que age como o corretor | consulta e atualiza pelas ferramentas | [existe, ativação assistida] | — |
+| **Rotina** (sem pessoa) | `rotinas` diárias e `eventos.agendar` | lembretes, esfriamento, vencimentos | 4 rotinas diárias + `lembrete_visita` [existe] | — |
 
-**Celular x computador** (pedido do dono): no celular, **acompanhar e decidir** — Início, "Para você" (Enviar / Ver /
-Mudar), ficha do cliente, barra de etapas do negócio. No computador, **cadastrar e configurar** — Novo imóvel em 3
-passos, Página (landing), Ajustes › Agentes. O fluxo abaixo não muda por aparelho; muda só a tela onde a decisão aparece.
+**Celular x computador:** no celular, **acompanhar e decidir** (Início, "Para você", ficha, barra de etapas); no
+computador, **cadastrar e configurar** (Novo imóvel, Página, Ajustes › Agentes). O fluxo é o mesmo nos dois.
 
 ## 2. Estados do potencial cliente
 
-O estado de cada pessoa é o **marco** do negócio dela (`negocios.marco_max`, `etapas_funil.marco`) [existe]. Os cinco
-rótulos do mockup agrupam os marcos que já existem:
+O estado de cada pessoa é o **marco** do negócio dela (`negocios.marco_max`, `etapas_funil.marco`) [existe]. A barra
+do mockup tem cinco etapas; os marcos de dentro de cada etapa **continuam visíveis** (decisão 10), como
+classificação do cliente ou do negócio e como pendência quando houver:
 
-| Etapa do mockup | Marcos (`etapas_funil.marco`) | O que a pessoa é |
+| Etapa da barra | Marcos | Como o marco interno aparece |
 |---|---|---|
 | (antes do funil) | — | visitante anônimo: só `sinais_pagina` e `atendente_mensagens` |
-| **Novo** | `novo` | lead com contato, ainda sem resposta do corretor |
-| **Atendimento** | `atendimento`, `qualificado` | já houve primeiro contato; qualificado = bairro, faixa e prazo conhecidos |
-| **Visita** | `visita`, `visitou` | visita marcada; visitou = visita feita |
-| **Proposta** | `proposta`, `documentacao` | negociação aberta (`negociacoes`), propostas e rodadas |
+| **Novo** | `novo` | — |
+| **Atendimento** | `atendimento`, `qualificado` | etiqueta **Qualificado** na ficha e no cartão; enquanto faltar bairro, faixa ou prazo, pendência "falta qualificar: faixa de preço" |
+| **Visita** | `visita`, `visitou` | etiqueta **Visitou**; visita feita sem retorno vira pendência "registrar o retorno" |
+| **Proposta** | `proposta`, `documentacao` | etiqueta **Documentação**; a lista do que falta (certidões, financiamento) aparece como pendências do negócio |
 | **Fechado** | etapa `tipo` = ganha | `negocios.ganho_em`; depois, pós-venda |
 | (fora da barra) | etapa `tipo` = perdida | `negocios.perdido_em` + `motivo_perda` obrigatório; entra em reativação |
 
-Temperatura (`contatos.temperatura`: frio, morno, quente) é **atributo**, não etapa. Captação de imóvel usa o pipeline
-`venda_captacao` (marcos `contato`, `avaliacao`, `autorizacao`, `anunciado`) [existe].
+Temperatura (`contatos.temperatura`) é atributo, não etapa. Captação de imóvel usa o pipeline `venda_captacao`
+(marcos `contato`, `avaliacao`, `autorizacao`, `anunciado`) [existe].
 
 ### 2.1 Passagens
 
 | # | De → Para | Gatilho | Regra (código) | Evento | Tabelas |
 |---|---|---|---|---|---|
-| P1 | anônimo → sinal | visita ou clique no WhatsApp da Página | sem dado do visitante | wh `sinal_pagina` → `sinais_pagina` | `sinais_pagina` |
-| P2 | anônimo → Novo | formulário (Página, ficha, Atendente quando o visitante deixa o contato) | nome + telefone ou e-mail; duplicado por telefone junta na ficha; origem e consentimento gravados | `lead_recebido` | `contatos`, `origens`, `consentimentos`, `negocios` (marco `novo`), `conversas` |
-| P3 | (entrada manual/importação/MCP) → Novo | Criar › Cliente, planilha, vCard, ferramenta MCP | idem P2; aviso de LGPD; origem `importacao`/`outro` | linha do tempo | idem |
-| P4 | Novo → Atendimento | 1º contato registrado (ligação, mensagem, resposta no portal) | fecha o cronômetro do 1º contato | `mensagem_enviada` ou atividade feita | `atividades` (feita), `conversas.primeira_resposta_humana_em`, `contatos.ultimo_contato_em` |
-| P5 | Atendimento → qualificado | bairro + faixa + prazo conhecidos | campos de `contatos.perfil_busca`; temperatura recalculada com motivo | — | `contatos`, `classificacoes` |
-| P6 | → Visita | visita marcada pelo corretor ou pedida pelo cliente (reação `quero_visitar`, mensagem) | pedido do cliente nasce **a confirmar**; só vale com o corretor | `reacao_recebida`/`acao_cliente_recebida`; `lembrete_visita` agendado | `atividades` (tipo `visita`), `visitas` |
-| P7 | Visita → visitou | corretor marca feita | pede feedback; `nao_compareceu` não avança | — | `atividades.status`, `visitas.feedback_*` |
-| P8 | → Proposta | negócio na etapa Proposta; oferta registrada ou feita no portal; reação `conversar_preco`; fala de preço no portal | negociação única por negócio aberto; o Negociador entra pelos gatilhos ligados (10.9.4) | `negociacao_iniciada`, `proposta_recebida` | `negociacoes`, `propostas`, `mandatos_negociacao` |
-| P9 | Proposta → acordo | cliente aceita condição; corretor aceita a oferta e leva ao proprietário | aceite **sempre do corretor**; proprietário decide (registrado pelo corretor) | `proposta_aceite_cliente`, `negociacao_acordo_proposto`, `proposta_decidida` | `propostas.estado` |
-| P10 | → Fechado | proprietário aceita e corretor confirma | imóvel vai a `reservado`/`vendido` só com confirmação | `negociacao_encerrada` | `negocios.ganho_em`, `negociacoes.valor_final_c`, `imoveis.situacao` |
-| P11 | qualquer → perdido | corretor | motivo obrigatório | `negociacao_encerrada` | `negocios.perdido_em`, `motivo_perda` |
-| P12 | Fechado → pós-venda | regra `pos_venda` | uma vez por negócio | — | `atividades.regra_chave` = `pos_venda` |
-| P13 | qualquer aberto → esfriando | sem contato há N dias (rotina) | `regras_automacao.dias` | — | `contatos.temperatura`, `atividades` (`sem_resposta`) |
+| P1 | anônimo → sinal | visita ou clique no WhatsApp da Página | sem dado do visitante | wh `sinal_pagina` | `sinais_pagina` |
+| P2 | anônimo → Novo | formulário (Página, ficha, Atendente quando o visitante deixa o contato) | nome + telefone ou e-mail; duplicado por telefone junta; origem e consentimento gravados | `lead_recebido` | `contatos`, `origens`, `consentimentos`, `negocios` (`novo`), `conversas` |
+| P3 | entrada manual → Novo | Criar › Cliente, planilha, vCard, ferramenta MCP | idem P2; aviso de LGPD | linha do tempo | idem |
+| P4 | Novo → Atendimento | 1º contato registrado | fecha o cronômetro do 1º contato | `mensagem_enviada` ou atividade feita | `atividades`, `conversas.primeira_resposta_humana_em`, `contatos.ultimo_contato_em` |
+| P5 | → Qualificado | bairro + faixa + prazo conhecidos | `contatos.perfil_busca`; temperatura com motivo | — | `contatos`, `classificacoes` |
+| P6 | → Visita | visita marcada pelo corretor ou pedida pelo cliente | pedido do cliente nasce **a confirmar** | `reacao_recebida`, `acao_cliente_recebida`, `lembrete_visita` | `atividades` (`visita`), `visitas` |
+| P7 | → Visitou | corretor marca feita | `nao_compareceu` não avança | — | `atividades.status`, `visitas.feedback_*` |
+| P8 | → Proposta | etapa Proposta; oferta; reação `conversar_preco`; fala de preço | negociação única por negócio aberto; o Negociador entra pelos gatilhos (10.9.4) | `negociacao_iniciada`, `proposta_recebida` | `negociacoes`, `propostas`, `mandatos_negociacao` |
+| P9 | → Documentação | corretor | lista do que falta | — | `etapas_funil.marco` |
+| P10 | → acordo | cliente aceita condição; corretor leva ao proprietário | aceite **sempre do corretor**; proprietário decide, corretor registra | `proposta_aceite_cliente`, `negociacao_acordo_proposto`, `proposta_decidida` | `propostas.estado` |
+| P11 | → Fechado | proprietário aceita e corretor confirma | imóvel a `reservado`/`vendido` só com confirmação | `negociacao_encerrada` | `negocios.ganho_em`, `negociacoes.valor_final_c`, `imoveis.situacao` |
+| P12 | → perdido | corretor | motivo obrigatório | `negociacao_encerrada` | `negocios.perdido_em`, `motivo_perda` |
+| P13 | Fechado → pós-venda | regra `pos_venda` | uma vez por negócio | — | `atividades.regra_chave` |
+| P14 | aberto → esfriando | sem contato há N dias (rotina) | `regras_automacao.dias` | — | `contatos.temperatura`, `atividades` |
 
-### 2.2 Fluxos do proprietário (independentes de canal)
+### 2.2 Fluxos do proprietário
 
-Hoje o proprietário não entra no app: é um `contato` com `papeis` = proprietário, e o corretor registra o que ele diz.
-Os fluxos abaixo funcionam assim já; um canal próprio (portal do proprietário por token, WhatsApp) só troca o
-`remetente.papel` de "corretor registrando" para "proprietario" e o `canal`, sem mudar verbo nem regra.
+O proprietário não entra no app; o corretor registra o que ele diz (decisão 4: portal do proprietário **fora**).
 
-| Fluxo | Entrada e envelope | Verbo | Quem age | O corretor confirma | Canal novo |
+| Fluxo | Entrada | Verbo | Quem age | O corretor confirma | Canal novo |
 |---|---|---|---|---|---|
-| **Quer vender** (captação) | formulário da Página ou mensagem; Porteiro: `intencao` = `quer_vender_imovel` | `cadastrar` (contato com papel proprietário + negócio `venda_captacao` no marco `contato` + imóvel em `rascunho`) e `agendar` (visita de avaliação, "a confirmar") | Mensageiro | o imóvel (sempre rascunho, nunca público), a visita de avaliação, o preço | não (o formulário já existe) |
-| **Avaliação e preço** | corretor registra a visita de avaliação | `avaliar` (o que falta para publicar; comparáveis da própria carteira) | Mensageiro | o preço é **sempre** do corretor com o proprietário; a IA não sugere valor | não |
-| **Autorização de venda** | corretor sobe o documento (`autorizacoes_venda`) | `registrar` + `lembrar` (renovar antes do `fim`) | código | assinatura e condições (exclusividade, comissão, portais) | portal do proprietário para assinar [?] |
-| **Autorização vencendo** | rotina `avisar_autorizacoes_vencendo` | `lembrar` + `avisar`; mensagem sugerida ao proprietário (`responder`, PA) | rotina, Mensageiro | o envio da mensagem | WhatsApp para enviar direto [WA] |
-| **Retorno de visita** | visita feita com `visitas.compartilhar_com_proprietario` = sim | `resumir` (feedback dos visitantes, sem nome nem contato deles) → `enviar` ao proprietário (PA) | Mensageiro | o texto que vai ao proprietário | portal do proprietário [?] |
-| **Decisão sobre proposta** | acordo proposto (`negociacao_acordo_proposto`) | `escalar` ao corretor com o resumo do acordo; a decisão do proprietário volta como `proposta_decidida` | Negociador (resumo), corretor | **tudo**: o corretor leva, o proprietário decide, o corretor registra | portal do proprietário para decidir [?] |
-| **Contraproposta do proprietário** | corretor registra (`propostas.direcao` = proprietario) | `negociar` (o Negociador ajusta a escada; o mandato pode precisar de nova versão) | Negociador | mudança de mandato é **só** do corretor | portal do proprietário [?] |
+| **Quer vender** | formulário da Página; Porteiro: `intencao` = `quer_vender_imovel` | `cadastrar` (contato proprietário + negócio `venda_captacao` + imóvel em `rascunho`) e `agendar` (avaliação, a confirmar) | Mensageiro | o imóvel (sempre rascunho), a visita, o preço | não |
+| **Avaliação** | corretor registra a visita de avaliação | `avaliar` (o que falta para publicar) | Mensageiro | o preço é **sempre** do corretor; a IA não sugere valor | não |
+| **Autorização de venda** | corretor sobe o documento (`autorizacoes_venda`) | `registrar` + `lembrar` (antes do `fim`) | código | condições (exclusividade, comissão, portais) | não |
+| **Autorização vencendo** | rotina `avisar_autorizacoes_vencendo` | `lembrar` + `avisar`; texto sugerido ao proprietário (`responder`) | rotina, Mensageiro | o envio, que o corretor faz | enviar direto: [WA] |
+| **Retorno de visita** | visita feita com `visitas.compartilhar_com_proprietario` | `resumir` (sem nome nem contato dos visitantes) | Mensageiro | o texto, que o corretor manda | enviar direto: [WA] |
+| **Decisão sobre proposta** | `negociacao_acordo_proposto` | `escalar` com o resumo do acordo; a decisão volta como `proposta_decidida` | Negociador (resumo), corretor | tudo | não |
+| **Contraproposta do proprietário** | corretor registra (`propostas.direcao` = proprietario) | `negociar` | Negociador | nova versão do mandato é **só** do corretor | não |
 
-O que **nunca** vai ao proprietário: dados pessoais dos compradores e visitantes, as conversas com eles, o teto estimado
-do comprador e a comissão de outros negócios.
+Nunca vai ao proprietário: dados dos compradores e visitantes, as conversas com eles, o teto estimado do comprador.
 
 ## 3. Indicadores de conversão
 
-Regras gerais: só a conta do corretor; **coorte** para taxas (negócios **criados** no período e até onde chegaram),
-**fluxo** para somas (o que aconteceu no período). Comparação **só com o período anterior do próprio corretor**
-[existe em `numeros.ts`]. Sem dado, frase ("ainda sem visitas registradas"), nunca zero. Referência anônima da
-plataforma: **[?]** (o isolamento proíbe comparar com outro corretor; uma média anônima de todas as contas exigiria
-leitura fora do RLS, que hoje só existe para `vitrine_publica`).
+Regras: só a conta do corretor; **coorte** para taxas (negócios **criados** no período e até onde chegaram),
+**fluxo** para somas. Comparação **só com o período anterior do próprio corretor** [existe em `numeros.ts`].
+**Toda taxa aparece com as contagens** (regra A): "5,3% · 2 de 38". Sem dado, frase.
 
-| Indicador | Fórmula | Fonte | Hoje |
-|---|---|---|---|
-| **Anúncio → contato** | leads com origem `pagina` no período ÷ visitas à Página no período | `contatos` (criados, `origem_id` → `origens.canal`) ÷ `sinais_pagina` (`tipo` = visita) | **parcial**: só a Página inteira; sem imóvel, campanha nem Instagram |
-| **Contato → visita** | negócios da coorte com `marco_max` ≥ `visita` ÷ negócios da coorte | `negocios` (`created_em`, `marco_max`, pipeline `compra`) | **sim** |
-| **Visita → proposta** | coorte com `marco_max` ≥ `proposta` ÷ coorte com `marco_max` ≥ `visita` | `negocios.marco_max` | **sim** |
-| **Proposta → venda** | coorte com `ganho_em` ÷ coorte com `marco_max` ≥ `proposta` | `negocios.ganho_em`, `marco_max` | **sim** (venda lenta: coorte de 90 dias é a leitura útil) |
-| **Contato → venda (geral)** | coorte com `ganho_em` ÷ coorte | `negocios` | **sim** |
-| **Tempo até o 1º contato** | mediana de (1º contato − chegada do lead) | portal: `conversas.primeira_resposta_humana_em − primeira_entrada_em`; formulário: 1ª `atividades` feita do contato − `contatos.created_em` | **parcial**: falta `contatos.primeiro_contato_em` (o `ultimo_contato_em` é sobrescrito) |
-| **Vendido no mês** | soma e contagem dos negócios com `ganho_em` no mês | `negociacoes.valor_final_c`, senão `negocios.valor_estimado_c` | **sim** (com a ressalva do valor estimado) |
-| **Comissão do mês** | soma da comissão dos ganhos no mês | `negocios.comissao_valor_c`, senão `comissao_pct × valor` | **sim** como "comissão fechada"; **não** existe "recebida" [?] |
-| **Comissão prevista** | soma da comissão dos negócios abertos × probabilidade da etapa | `negocios` abertos, `etapas_funil.probabilidade` | **sim** (mostrar também sem ponderar) |
-| Visitas feitas | atividades `visita` com `status` = feita no período | `atividades` | sim |
-| Leads por origem | contagem por `origens.canal`/`campanha` | `contatos`, `negocios.origem_id` | sim |
-| Decisões dos agentes aceitas sem mudança | aceitas sem edição ÷ decididas | `negociador_execucoes.aprovada_sem_edicao` (só Negociador) | parcial; demais agentes **[muda esquema]** (§ 8.3) |
+| Indicador | Fórmula | Fonte | Números que acompanham | Hoje |
+|---|---|---|---|---|
+| **Anúncio → contato** | leads com origem `pagina` ÷ visitas à Página, no período | `contatos` (`origem_id` → `origens.canal`) ÷ `sinais_pagina` (visita) | leads da Página e visitas à Página | **parcial**: Página inteira; sem imóvel, campanha nem Instagram |
+| **Contato → visita** | coorte com `marco_max` ≥ `visita` ÷ coorte | `negocios` (pipeline `compra`) | visitas marcadas e contatos | sim |
+| **Marcou visita → visitou** | coorte ≥ `visitou` ÷ coorte ≥ `visita` | `negocios.marco_max`; conferência em `atividades` (feita ÷ feita + `nao_compareceu`) | visitas feitas e marcadas | sim |
+| **Visita → proposta** | coorte ≥ `proposta` ÷ coorte ≥ `visitou` | `negocios.marco_max` | propostas e visitas feitas | sim |
+| **Visita → venda** | coorte com `ganho_em` ÷ coorte ≥ `visitou` | `negocios` | vendas e visitas feitas | sim |
+| **Proposta → venda** | coorte com `ganho_em` ÷ coorte ≥ `proposta` | `negocios` | vendas e propostas | sim |
+| **Contato → venda** | coorte com `ganho_em` ÷ coorte | `negocios` | vendas e contatos | sim |
+| **Tempo até o 1º contato** | mediana (1º contato − chegada) | portal: `conversas.primeira_resposta_humana_em − primeira_entrada_em`; formulário: 1ª atividade feita − `contatos.created_em` | quantos leads entraram na conta e quantos ainda esperam | **parcial**: falta `contatos.primeiro_contato_em` |
+| **Vendido no mês** | soma dos ganhos no mês | `negociacoes.valor_final_c`, senão `negocios.valor_estimado_c` | quantos negócios | sim |
+| **Comissão fechada no mês** | soma da comissão dos ganhos no mês | `negocios.comissao_valor_c`, senão `comissao_pct × valor` | quantos negócios | sim |
+| **Comissão prevista** | comissão dos abertos × probabilidade da etapa | `negocios` abertos, `etapas_funil.probabilidade` | quantos negócios abertos e o valor sem ponderar | sim |
+| Leads por origem | contagem por `origens.canal`/`campanha` | `contatos`, `negocios.origem_id` | o total | sim |
+| Decisões aceitas sem mudança | aceitas sem edição ÷ decididas | `negociador_execucoes.aprovada_sem_edicao`; demais agentes em `acoes_agente` [muda esquema] | aceitas e decididas | parcial |
 
-**Filtros da seção Conversão:** período (7, 30, 90 dias, mês, personalizado), origem (`origens.canal`, `campanha`),
-imóvel (`negocios.imovel_id`), categoria (`imoveis.tipo`, `finalidade`), faixa de preço (`imoveis.preco_c`),
-temperatura, pipeline. Ressalva: negócio sem imóvel (comum em Novo e Atendimento) só entra no filtro por imóvel depois
-de ganhar `imovel_id` — mostrar "N negócios sem imóvel" junto do filtro.
+**Filtros da seção Conversão:** período (7, 30, 90 dias, mês, personalizado), origem, imóvel
+(`negocios.imovel_id`), categoria (`imoveis.tipo`, `finalidade`), faixa de preço, temperatura, pipeline. Negócio sem
+imóvel só entra no filtro por imóvel quando ganha `imovel_id`: mostrar "N negócios sem imóvel" junto do filtro.
 
-### 3.1 O funil de seis passos do mockup
+### 3.1 O funil de seis passos
 
-| Passo do mockup | Conta | Fonte |
+| Passo | Conta | Fonte |
 |---|---|---|
-| viram seus anúncios | visitas à Página no período | `sinais_pagina` (`tipo` = visita) |
-| entraram em contato | negócios de compra **criados** no período (a coorte) | `negocios.created_em` |
-| marcaram visita | coorte com `marco_max` ≥ `visita` | `negocios.marco_max` |
-| visitaram | coorte com `marco_max` ≥ `visitou` | `negocios.marco_max` (o marco `visitou` vem da visita marcada como feita) |
-| fizeram proposta | coorte com `marco_max` ≥ `proposta` | `negocios.marco_max` |
+| viram seus anúncios | visitas à Página no período | `sinais_pagina` |
+| entraram em contato | a coorte | `negocios.created_em` |
+| marcaram visita | coorte ≥ `visita` | `negocios.marco_max` |
+| visitaram | coorte ≥ `visitou` | `negocios.marco_max` |
+| fizeram proposta | coorte ≥ `proposta` | `negocios.marco_max` |
 | compraram | coorte com `ganho_em` | `negocios.ganho_em` |
 
-Duas taxas a mais, além da tabela acima:
+Cada passo mostra a contagem e o % da passagem anterior ("12 → 5 · 41,7%"). "Viram seus anúncios" é contagem do
+período, não coorte (visita à Página não tem pessoa); a legenda diz "visitas à Página".
 
-| Indicador | Fórmula | Fonte | Hoje |
-|---|---|---|---|
-| **Marcou visita → visitou** (comparecimento) | coorte com `marco_max` ≥ `visitou` ÷ coorte com `marco_max` ≥ `visita` | `negocios.marco_max`; conferência: `atividades` `visita` com `status` = feita ÷ feita + `nao_compareceu` | **sim** |
-| **Visita → venda** | coorte com `ganho_em` ÷ coorte com `marco_max` ≥ `visitou` | `negocios` | **sim** |
+### 3.2 No Início
 
-O passo "viram seus anúncios" fica de fora da coorte: visita à Página não tem pessoa nem negócio, então a primeira
-passagem é uma razão entre contagens do mesmo período, não uma coorte. O mockup deve dizer "visitas à Página" enquanto o
-Instagram e os portais não tiverem alcance guardado (item 4 abaixo).
+As quatro taxas do mockup: **contato → venda, anúncio → contato, contato → visita, visita → venda**, cada uma com a
+fração ("5,3% · 2 de 38"). Junto, vendido no mês (valor e quantidade), comissão fechada no mês e comissão prevista
+(valor e quantidade de negócios). O resto, a um toque, na seção Conversão.
 
-### 3.2 No Início (celular)
-
-As **quatro taxas do mockup ficam**: contato → venda, anúncio → contato, contato → visita, visita → venda. Junto delas,
-vendido no mês, comissão fechada no mês e comissão prevista. Tempo até o 1º contato, comparecimento e o resto ficam a um
-toque, na seção Conversão. Visita → venda é instável com poucos negócios, mas a regra abaixo resolve isso; não precisa
-trocar no mockup.
-
-### 3.3 Amostra pequena (vale para toda taxa)
+### 3.3 Amostra pequena
 
 | Denominador no período | Como aparece |
 |---|---|
-| 0 | frase: "Ainda sem visitas neste período" (o texto nomeia o denominador) |
-| 1 a 9 | fração, sem porcentagem: "2 de 6" e a etiqueta "poucos casos" |
-| 10 ou mais | porcentagem com uma casa decimal e a fração ao lado em letra menor |
+| 0 | frase: "Ainda sem visitas neste período" |
+| 1 a 9 | só a fração: "2 de 6 · poucos casos" |
+| 10 ou mais | porcentagem com uma casa e a fração: "41,7% · 5 de 12" |
 
-Taxas que terminam em venda (proposta → venda, visita → venda, contato → venda) usam por padrão a coorte de **90 dias**,
-porque a venda leva semanas; com 30 dias a coorte ainda está aberta e a taxa sai baixa. Comparação com o período
-anterior só aparece quando os dois períodos têm denominador ≥ 10.
+Taxas que terminam em venda usam por padrão a coorte de **90 dias**. Comparação com o período anterior só com
+denominador ≥ 10 nos dois períodos.
 
-**O que falta no esquema para o funil completo [muda esquema]:**
-1. `sinais_pagina` sem `imovel_id`, `origem_id`/`campanha`: anúncio → contato por imóvel e por campanha é impossível.
-2. `contatos.primeiro_contato_em` (gravado uma vez, em P4).
-3. Data de cada marco do negócio (hoje só `etapa_desde` e `marco_max`): sem ela não há "tempo entre etapas"; ou uma
-   tabela `marcos_negocio`, ou confirmar se a `linha_do_tempo` já guarda a mudança de etapa e ler dali.
-4. Alcance do Instagram (impressões por peça) não é guardado; "anúncio" no Instagram só entra pela origem do lead.
-5. Comissão recebida (data e valor), se "comissão do mês" for caixa e não fechamento.
+**Falta no esquema [muda esquema]:** `imovel_id` e `origem_id`/`campanha` em `sinais_pagina`;
+`contatos.primeiro_contato_em`; data de cada marco do negócio (tempo entre etapas); alcance do Instagram por peça.
 
 ## 4. O envelope
 
 ### 4.1 Quem preenche o quê
 
-O **código** preenche tudo o que já sabe (quem, canal, origem, referências, idempotência). A **IA** só preenche os
-campos fechados (`intencao`, `tipo_acao`, `urgencia`, `sensibilidade`, `destino`) e o `resumo`. Assim o Porteiro não
-inventa id, valor nem conta, e um erro de classificação nunca muda **onde** algo é gravado.
+O **app** grava o envelope no momento em que a entrada chega (listener, rota ou rotina), com tudo o que já sabe:
+quem, canal, origem, referências, idempotência. O **Porteiro** só preenche os campos fechados (`intencao`,
+`tipo_acao`, `urgencia`, `sensibilidade`, `destino`, `certeza`) e o `resumo`, por uma rota que confere o JSON Schema.
+Assim nenhum agente inventa id, valor ou conta, e um erro de classificação nunca muda **onde** algo é gravado.
 
 ### 4.2 Campos
 
-| Campo | Quem | Por quê (uma linha) |
+| Campo | Quem | Por quê |
 |---|---|---|
-| `versao` | código | o formato vai evoluir; leitor antigo recusa o que não conhece |
-| `chave_idempotencia` | código | `evento_fonte.tipo + id` (ou rotina + alvo + dia): a mesma entrada nunca gera duas ações |
-| `recebido_em` | código | ordena e mede o tempo de resposta |
-| `remetente.papel` | código | visitante, cliente, proprietário, corretor, negociador humano, rotina, meu agente: decide o que o verbo pode fazer |
-| `remetente.contato_id` / `usuario_id` | código | quem é, quando se sabe; nunca vem da IA |
-| `canal` | código | onde chegou; o mesmo verbo responde por canais diferentes |
-| `origem` | código | `origens.canal` + `campanha`: atribuição do funil |
-| `evento_fonte` | código | o evento do manifesto ou a rotina que gerou a entrada (rastro e desfazer) |
-| `refs` | código | contato, imóvel, negócio, negociação, proposta, atividade, seleção, conversa: o alvo da ação |
-| `entrada_ref` | código | ponteiro para o texto original (`mensagens.id`, `atendente_mensagens.id`), que não é copiado para o envelope |
-| `intencao` | IA | o que a pessoa quer (lista fechada, § 4.3) |
-| `tipo_acao` | IA (ou regra) | o verbo do que deve ser feito (§ 5) |
-| `urgencia` | IA | agora, hoje, esta_semana, sem_pressa: ordena "Para você" e o prazo |
-| `confianca` | medida | probabilidade do classificador nativo; **ausente** quando a classificação foi por texto (§ 9.1) |
-| `sensibilidade` | IA + código | preço, desconto, comissão, dado pessoal, jurídico, documental, financiamento, agressividade: qualquer uma restringe o "faz sozinho" |
-| `destino` | IA, corrigido pelo código | mensageiro, negociador, humano, nenhum; o código força `humano` quando a regra manda (§ 5.3) |
-| `prazo_ate` | código, a partir da `urgencia` | quando a ação vence; vira `eventos.agendar` se precisar lembrar |
-| `resumo` | IA | até 280 caracteres, sem valores do mandato; é o texto do cartão |
-| `classificado_por` | código | `porteiro` (IA), `regra` (sem IA) ou `rotina`, com slot e versão das instruções: auditoria e custo |
+| `versao` | app | o formato vai evoluir; leitor antigo recusa o que não conhece |
+| `chave_idempotencia` | app | `evento_fonte.tipo + id` (ou rotina + alvo + dia): a mesma entrada nunca gera duas ações |
+| `recebido_em` | app | ordena e mede o tempo de resposta |
+| `remetente.papel` | app | visitante, cliente, proprietário (registrado pelo corretor), corretor, negociador humano, rotina, meu agente |
+| `remetente.contato_id` / `usuario_id` | app | quem é, quando se sabe; nunca vem de agente |
+| `canal` | app | onde chegou |
+| `origem` | app | `origens.canal` + `campanha`: atribuição do funil |
+| `evento_fonte` | app | o evento do manifesto ou a rotina que gerou a entrada |
+| `refs` | app | contato, imóvel, negócio, negociação, proposta, atividade, seleção, conversa |
+| `entrada_ref` | app | ponteiro para o texto original, que não é copiado para o envelope |
+| `intencao` | Porteiro | o que a pessoa quer (§ 4.3) |
+| `tipo_acao` | Porteiro (ou regra) | o verbo (§ 5) |
+| `urgencia` | Porteiro | agora, hoje, esta_semana, sem_pressa |
+| `sensibilidade` | Porteiro + app | preço, desconto, comissão, dado pessoal, jurídico, documental, financiamento, agressividade |
+| `destino` | Porteiro, corrigido pelo app | mensageiro, negociador, humano, nenhum |
+| `certeza` | Porteiro | alta, média, baixa: a certeza que o próprio Porteiro declara (§ 5.3) |
+| `prazo_ate` | app, a partir da `urgencia` | quando a ação vence |
+| `resumo` | Porteiro | até 280 caracteres, sem valores do mandato |
+| `classificado_por` | app | `porteiro` (com o id do usuário de serviço), `regra` ou `rotina` |
 
 ### 4.3 Listas fechadas
 
 - `intencao`: `interesse_imovel`, `pedir_informacao`, `pedir_visita`, `remarcar_visita`, `falar_preco`,
   `fazer_oferta`, `aceitar_condicao`, `objecao`, `financiamento`, `documentacao`, `quer_vender_imovel`,
-  `reclamacao`, `desistir`, `pedir_pessoa`, `social` (obrigado, ok), `spam`, `outra`.
+  `reclamacao`, `desistir`, `pedir_pessoa`, `social`, `spam`, `outra`.
 - `canal`: `pagina`, `ficha_imovel`, `formulario`, `atendente_site`, `portal_cliente`, `selecao`, `link_rastreado`,
   `app`, `mcp`, `rotina`, `importacao`, `whatsapp` [WA], `instagram_dm` [WA].
-- `remetente.papel`: `visitante`, `cliente`, `proprietario`, `corretor`, `negociador_humano`, `meu_agente`, `rotina`.
 
-### 4.4 JSON Schema (o que a IA devolve)
-
-A IA devolve só esta parte; o código junta com a parte dele e valida o todo antes de seguir.
+### 4.4 JSON Schema da classificação (o que o Porteiro devolve)
 
 ```json
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["intencao", "tipo_acao", "urgencia", "sensibilidade", "destino", "resumo"],
+  "required": ["intencao", "tipo_acao", "urgencia", "sensibilidade", "destino", "certeza", "resumo"],
   "properties": {
     "intencao": { "enum": ["interesse_imovel","pedir_informacao","pedir_visita","remarcar_visita","falar_preco","fazer_oferta","aceitar_condicao","objecao","financiamento","documentacao","quer_vender_imovel","reclamacao","desistir","pedir_pessoa","social","spam","outra"] },
     "tipo_acao": { "enum": ["responder","qualificar","cadastrar","atualizar","agendar","lembrar","avisar","enviar","pesquisar","avaliar","resumir","registrar","negociar","reativar","publicar","escalar","ignorar"] },
     "urgencia": { "enum": ["agora","hoje","esta_semana","sem_pressa"] },
     "sensibilidade": { "type": "array", "uniqueItems": true, "items": { "enum": ["preco","desconto","comissao","dado_pessoal","juridico","documental","financiamento","agressividade"] } },
     "destino": { "enum": ["mensageiro","negociador","humano","nenhum"] },
+    "certeza": { "enum": ["alta","media","baixa"] },
     "resumo": { "type": "string", "maxLength": 280 }
   }
 }
 ```
 
-### 4.5 Envelope completo (exemplos)
+### 4.5 Exemplos
 
 Cliente pede desconto pelo portal:
 
@@ -248,32 +250,16 @@ Cliente pede desconto pelo portal:
   "intencao": "falar_preco",
   "tipo_acao": "negociar",
   "urgencia": "hoje",
-  "confianca": 0.91,
   "sensibilidade": ["preco", "desconto"],
   "destino": "negociador",
+  "certeza": "alta",
   "prazo_ate": "2026-12-17T20:00:00-03:00",
   "resumo": "Pede 10% de desconto no apartamento da Asa Norte; diz que tem outra opção no bairro.",
-  "classificado_por": { "nivel": "porteiro", "slot": "porteiro", "instrucoes": "porteiro-v1" }
+  "classificado_por": { "nivel": "porteiro", "usuario_id": 9001 }
 }
 ```
 
-Proprietário escreve pelo formulário querendo vender (vira captação, decide o Mensageiro):
-
-```json
-{
-  "versao": 1, "chave_idempotencia": "lead_recebido:5531", "recebido_em": "2026-12-17T09:40:00-03:00",
-  "remetente": { "papel": "visitante" }, "canal": "formulario",
-  "origem": { "origem_id": 1, "canal": "pagina", "campanha": null },
-  "evento_fonte": { "tipo": "lead_recebido", "id": 5531 }, "refs": {},
-  "entrada_ref": { "tabela": "lead_recebido", "id": 5531 },
-  "intencao": "quer_vender_imovel", "tipo_acao": "cadastrar", "urgencia": "hoje", "confianca": 0.84,
-  "sensibilidade": ["dado_pessoal"], "destino": "mensageiro", "prazo_ate": "2026-12-17T18:00:00-03:00",
-  "resumo": "Quer vender casa de 3 quartos no Lago Sul e pede avaliação.",
-  "classificado_por": { "nivel": "porteiro", "slot": "porteiro", "instrucoes": "porteiro-v1" }
-}
-```
-
-Rotina (sem IA):
+Rotina (sem agente):
 
 ```json
 {
@@ -283,117 +269,108 @@ Rotina (sem IA):
   "intencao": "outra", "tipo_acao": "lembrar", "urgencia": "hoje", "sensibilidade": ["preco"],
   "destino": "nenhum", "prazo_ate": "2026-12-18T12:00:00-03:00",
   "resumo": "Proposta da negociação NEG-44 vence amanhã ao meio-dia.",
-  "classificado_por": { "nivel": "regra", "regra": "proposta_vencendo" }
+  "classificado_por": { "nivel": "rotina", "regra": "proposta_vencendo" }
 }
 ```
 
 ## 5. Catálogo de `tipo_acao`
 
-### 5.1 Os verbos
+### 5.1 Os verbos e quem aprova
 
-Permissão: **FS** faz sozinho · **PA** pergunta antes · **H** sempre humano (fixo) · **N** nunca. O padrão está em
-negrito; o corretor muda só o que não é fixo (Ajustes › Agentes, como hoje em `agentes_conta.permissoes`).
+Decisão 7: **quem aprova é o corretor**. Em Ajustes › Agentes ele pode **delegar** um verbo ao agente (liga e
+desliga, verbo por verbo); delegado, o agente executa sem perguntar, e a ação aparece em "fizeram hoje" com Desfazer
+quando houver. Três situações não dependem do corretor:
 
-| Verbo | Executa | Parâmetros exigidos | O código valida antes | Permissão | Nunca | Vira `escalar` quando |
+- **Automático, sem agente:** o app faz sozinho porque não há escolha a fazer (registrar um fato, criar o lembrete de
+  uma regra que o corretor ligou, avisar).
+- **Nunca delegável:** fica com o corretor sempre, com cadeado na tela.
+- **Atendente do site:** continua respondendo visitantes sozinho, como hoje.
+
+| Verbo | Quem executa | Parâmetros | O app confere antes | Aprovação | Nunca | Vira `escalar` quando |
 |---|---|---|---|---|---|---|
-| `responder` | Mensageiro | `refs.contato_id` ou conversa do Atendente, texto, fontes citadas | texto sem valor fora das fontes liberadas; sem preço diferente do publicado; sem mandato; canal aberto; limite diário | **FS** para visitante (Atendente, como hoje); **PA** para cliente | prometer preço, desconto, disponibilidade, visita confirmada | sensibilidade preço/jurídico/agressividade; pergunta sem resposta nas fontes |
-| `qualificar` | Mensageiro | contato, campo a perguntar ou preencher (`perfil_busca`) | uma pergunta por vez; não repete o que já se sabe | **FS** perguntar; **PA** gravar temperatura | perguntar renda ou documento | cliente recusa ou irrita-se |
-| `cadastrar` | Mensageiro | tipo (contato, imóvel rascunho, captação), campos mínimos | duplicado por telefone/e-mail junta; LGPD; imóvel nasce `rascunho`, nunca público | **FS** contato vindo de formulário (como hoje); **PA** imóvel | publicar imóvel; definir preço | dado conflita com cadastro existente |
-| `atualizar` | Mensageiro | alvo, campos | só campos não sensíveis (próximo passo, perfil de busca, etiquetas) | **PA** | mudar preço, comissão, etapa para ganha/perdida, mandato | mudança em campo sensível |
-| `agendar` | Mensageiro | contato, tipo (visita, retorno), janela proposta | horário dentro de `horario_atendimento`; sem conflito na agenda; visita do cliente nasce "a confirmar" | **PA** (sempre "a confirmar") | confirmar visita em nome do corretor | conflito de agenda; imóvel não ativo |
-| `lembrar` | código / Mensageiro | alvo, quando, texto | idempotente por (`regra_chave`, `regra_alvo`) | **FS** | — | — |
-| `avisar` | código | destinatário (corretor ou negociador humano), texto, rota | notificação só para quem tem acesso ao alvo | **FS** | avisar cliente de algo interno | — |
-| `enviar` | Mensageiro | contato, o que (imóvel, seleção, link do portal), canal | imóvel público; item vai a `itens_cliente`; link rastreado | **PA** | enviar imóvel não publicado ou dado de outro cliente | contato sem consentimento |
-| `pesquisar` | Mensageiro | critérios (do `perfil_busca` ou da pergunta) | só imóveis da conta; para cliente, só públicos | **FS** (resultado vai ao corretor ou vira `enviar`) | ler outra conta | nada compatível → `avisar` |
-| `avaliar` | Mensageiro (lead, imóvel) · Negociador (proposta) | alvo, critério (temperatura, "o que falta para publicar", proposta x mandato) | só produz juízo e motivo; não muda nada | **FS** | decidir preço | proposta fora do mandato → Negociador ou humano |
-| `resumir` | Mensageiro | alvo (conversa, negócio) | sem mandato no texto se o destino é o cliente | **FS** | — | — |
-| `registrar` | código | alvo, fato (abriu link, reagiu, visitou) | só fato observado | **FS** | — | — |
-| `negociar` | Negociador | negociação, entrada do comprador | as 7 garantias da spec 10.9.7 | conforme `mandatos_negociacao.autonomia` (**PA** padrão); aceite **H**; abaixo do recuo **N** | revelar recuo, alvo, BATNA | os gatilhos da spec 10.9.5 |
-| `reativar` | Mensageiro | contato frio, motivo | intervalo mínimo entre tentativas; consentimento | **PA** | insistir depois de recusa | — |
-| `publicar` | Mensageiro (Estúdio) | peça, quando | peça aprovada (`pecas.aprovada_em`); Instagram conectado | **H** (aprovar é do corretor; depois, agendar é FS) | publicar sem aprovação | erro da Meta |
-| `escalar` | — | motivo, sugestão, opções | — | — | — | é o próprio verbo: leva à decisão humana (§ 7) |
-| `ignorar` | código | motivo (spam, duplicado, social) | nunca para cliente identificado com negócio aberto (vira `registrar`) | **FS** | ignorar `pedir_pessoa` | — |
+| `responder` | Mensageiro | contato ou conversa, texto, fontes citadas | texto sem valor fora das fontes liberadas; sem preço diferente do publicado; sem mandato; limite do dia | corretor; delegável | prometer preço, desconto, disponibilidade, visita confirmada | sensibilidade preço/jurídico/agressividade; pergunta sem resposta nas fontes |
+| `qualificar` | Mensageiro | contato, campo do `perfil_busca` | uma pergunta por vez | corretor; delegável | perguntar renda ou documento | cliente recusa ou se irrita |
+| `cadastrar` | Mensageiro | tipo (contato, imóvel rascunho, captação), campos mínimos | duplicado junta; LGPD; imóvel nasce `rascunho` | contato do formulário: automático (como hoje); imóvel: corretor, delegável | publicar imóvel; definir preço | dado conflita com cadastro existente |
+| `atualizar` | Mensageiro | alvo, campos | só campos não sensíveis (próximo passo, perfil de busca, etiquetas) | corretor; delegável | mudar preço, comissão, etapa ganha/perdida, mandato | campo sensível |
+| `agendar` | Mensageiro | contato, tipo, janela proposta | dentro de `horario_atendimento`; sem conflito; nasce "a confirmar" | corretor; delegável (o "a confirmar" continua) | confirmar visita em nome do corretor | conflito; imóvel não ativo |
+| `lembrar` | app | alvo, quando, texto | idempotente por (`regra_chave`, `regra_alvo`) | automático | — | — |
+| `avisar` | app | destinatário, texto, rota | só para quem tem acesso ao alvo | automático | avisar cliente de algo interno | — |
+| `enviar` | Mensageiro | contato, imóvel/seleção/link do portal | imóvel público; item vai a `itens_cliente`; link rastreado | corretor; delegável | imóvel não publicado ou dado de outro cliente | sem consentimento |
+| `pesquisar` | Mensageiro | critérios | só imóveis da conta; para o cliente, só públicos | automático (o resultado vai ao corretor ou vira `enviar`) | ler outra conta | nada compatível → `avisar` |
+| `avaliar` | Mensageiro (lead, imóvel) · Negociador (proposta) | alvo, critério | só juízo e motivo; não muda nada | automático | decidir ou sugerir preço | proposta fora do mandato |
+| `resumir` | Mensageiro | conversa ou negócio | sem mandato se o destino é o cliente | automático | — | — |
+| `registrar` | app | alvo, fato | só fato observado | automático | — | — |
+| `negociar` | Negociador | negociação, entrada do comprador | as 7 garantias da spec 10.9.7 | corretor; delegável **só** com mandato vigente e autorização do proprietário (`mandatos_negociacao.autonomia`); aceite e abaixo do recuo: nunca delegáveis | revelar recuo, alvo, BATNA | gatilhos da spec 10.9.5 |
+| `reativar` | Mensageiro | contato frio, motivo | intervalo mínimo; consentimento | corretor; delegável | insistir depois de recusa | — |
+| `publicar` | Mensageiro | peça, quando | peça aprovada; Instagram conectado | aprovar a peça é do corretor (nunca delegável); agendar depois é automático | publicar sem aprovação | erro da Meta |
+| `escalar` | — | motivo, sugestão, opções | — | — | — | é o próprio verbo (§ 8) |
+| `ignorar` | app | motivo (spam, duplicado, social) | nunca para cliente com negócio aberto (vira `registrar`) | automático | ignorar `pedir_pessoa` | — |
+
+O **Meu agente** (MCP do corretor) não aprova nada por padrão (decisão 7): a rota de decidir itens de "Para você" não
+vira ferramenta MCP (`classe` `auxiliar_de_tela` no manifesto, `mcp.md` § Rotas próprias das apps).
 
 ### 5.2 Regras que valem para todo verbo
 
 1. **Sensibilidade manda:** com `preco`, `desconto` ou `comissao`, só `negociar` (dentro do mandato) ou `escalar`.
-   Com `juridico`, `documental` ou `agressividade`, `escalar` sempre.
-2. **Papel manda:** visitante só recebe `responder`, `pesquisar`, `cadastrar` (quando deixa o contato). Proprietário
-   e decisões dele vão sempre ao corretor.
-3. **Um atendente por vez** (spec 10.9.4): enquanto o Negociador ou o corretor conduz a conversa, o Mensageiro não responde nela.
-4. **Desligado é desligado:** agente desligado ou slot indisponível → a entrada vira tarefa para o corretor
-   (como hoje: "a mensagem sempre vira tarefa").
-5. **Limite diário** por agente (`agentes_conta.limite_dia`): ao bater, `escalar` com o motivo "limite do dia".
+   Com `juridico`, `documental` ou `agressividade`, `escalar` sempre, mesmo com o verbo delegado.
+2. **Papel manda:** visitante só recebe `responder` (pelo Atendente do site), `pesquisar` e `cadastrar` quando deixa
+   o contato.
+3. **Um atendente por vez** (spec 10.9.4): enquanto o Negociador ou o corretor conduz a conversa, o Mensageiro não
+   responde nela.
+4. **Agente fora do ar ou desligado:** § 9.6.
+5. **Limite diário** por agente (`agentes_conta.limite_dia`), contado na rota que recebe o resultado: ao bater, `escalar`.
 
-### 5.3 Baixa confiança
+### 5.3 A certeza do Porteiro, em linguagem de dono
+
+O dono perguntou de quem eram os números 0,5 e 0,8. **Eram uma proposta deste documento** para a "confiança" que a
+plataforma mede quando o próprio app chama o classificador dela (`req.ia.classificar`, `ia.md` § Classificação).
+Com os agentes como usuários de serviço (decisão 2), o app não chama esse classificador, e **esse número deixa de
+existir**. No lugar dele:
+
+| O quê | De quem é | Quem muda | Onde aparece |
+|---|---|---|---|
+| **Certeza declarada** (alta, média, baixa) | do Porteiro: é a palavra dele sobre a própria classificação, não uma medida | ninguém; é a resposta do agente | na trilha da decisão: "Porteiro classificou · certeza média" |
+| **Concordância** | do app: o Mensageiro lê a mesma entrada; se ele escolhe outro verbo, o app registra a discordância | ninguém | na trilha: "Mensageiro discordou: era pedido de visita" |
+| **Conferência do app** | do app: as regras de § 5.1 e § 5.2 (sensibilidade, papel, campos, mandato) | só por mudança no código | no cartão: "por que parou" |
+
+A regra, fixa no app (não é ajuste da tela):
 
 | Situação | O que acontece |
 |---|---|
-| `confianca` ≥ 0,8 (medida) | segue o `tipo_acao` com a permissão normal |
-| 0,5 ≤ `confianca` < 0,8 | o Mensageiro reclassifica lendo a entrada inteira; nada de FS em verbo que fala com o cliente |
-| `confianca` < 0,5 | `escalar` com o resumo e as duas leituras mais prováveis como opções |
-| sem `confianca` (classificação por texto) | trata como a faixa do meio: pode seguir, nunca FS em `responder`, `enviar`, `reativar` |
-| Porteiro e Mensageiro discordam em verbo sensível | `escalar` |
-| JSON inválido ou fora do schema | não age; `escalar` com "não entendi" e conta em `conversas.nao_entendidas` |
+| certeza alta, Mensageiro concorda | segue o verbo, com a aprovação de § 5.1 |
+| certeza média | segue, mas **nunca** executa sozinho verbo que fala com o cliente (`responder`, `enviar`, `reativar`), mesmo delegado |
+| certeza baixa, ou Porteiro e Mensageiro discordam em verbo sensível | `escalar` com as duas leituras como opções |
+| resposta fora do JSON Schema | a rota recusa; o envelope fica "a classificar" e cai na regra de § 9.6 |
 
-Os limiares 0,5 e 0,8 são ponto de partida **[?]**; a régua só vale para a confiança **medida** (o SDK não devolve
-número na classificação por texto, de propósito).
+### 5.4 Núcleo do MVP (aprovado)
 
-### 5.4 Núcleo do MVP
-
-O mínimo que fecha o fluxo de ponta a ponta com o que o código já tem (formulário, portal, seleção, regras prontas,
-Negociador, Atendente do site):
-
-| Verbo | Entra | Motivo |
+| Leva | Verbos | Motivo |
 |---|---|---|
-| `registrar` | **primeiro** | sem IA; já existe como linha do tempo; é a base do "fizeram hoje" |
-| `lembrar` | **primeiro** | as 5 regras prontas já criam tarefas; só passam a sair pelo envelope |
-| `avisar` | **primeiro** | já existe como notificação dos eventos |
-| `escalar` | **primeiro** | é o "Para você"; sem ele nenhum outro verbo pode pedir aprovação |
-| `responder` | **primeiro** | o Atendente do site já responde; o portal ganha a resposta sugerida (PA) |
-| `cadastrar` | **primeiro** | o formulário já cria o contato; só ganha a marca e o Desfazer |
-| `negociar` | **primeiro** | o Negociador já existe; só passa a receber o envelope |
-| `ignorar` | **primeiro** | spam e "obrigado" não podem virar tarefa para o corretor |
-| `agendar` | depois (2ª leva) | o pedido de visita pelo portal já existe; falta o "a confirmar" com checagem de agenda |
-| `enviar` | depois (2ª leva) | envios já existem, mas o agente enviar sozinho pede regra de consentimento conferida |
-| `qualificar` | depois (2ª leva) | exige o Mensageiro conversando com o cliente no portal; hoje só o Atendente conversa |
-| `resumir` | depois (2ª leva) | o "resumir com IA" da ficha já existe; vira verbo quando o Mensageiro existir |
-| `avaliar` | depois (2ª leva) | temperatura por regra já roda; a versão por IA vem com o Mensageiro |
-| `atualizar` | depois (3ª leva) | mexe em cadastro; só com o Desfazer provado nos verbos anteriores |
-| `pesquisar` | depois (3ª leva) | casamento de imóvel com cliente é Onda 2 no EdA |
-| `reativar` | depois (3ª leva) | fala com cliente frio por iniciativa própria; precisa de canal de saída além do portal |
-| `publicar` | depois (3ª leva) | depende do Instagram conectado (#30) |
+| **1ª** | `registrar`, `lembrar`, `avisar`, `escalar`, `responder`, `cadastrar`, `negociar`, `ignorar` | já têm base no código (linha do tempo, regras prontas, notificações, portal, formulário, Negociador) |
+| 2ª | `agendar`, `enviar`, `qualificar`, `resumir`, `avaliar` | pedem o Mensageiro conversando no portal e checagem de agenda e consentimento |
+| 3ª | `atualizar`, `pesquisar`, `reativar`, `publicar` | mexem em cadastro, dependem de Onda 2 (casamento) ou do Instagram conectado (#30) |
 
 ## 6. Negociador
 
-**Entra** (todos já existem como gatilho ou evento, exceto o último):
+**Entra:**
 
 | Vem de | Gatilho | Envelope |
 |---|---|---|
-| Porteiro | mensagem do portal com intenção `falar_preco`/`fazer_oferta`/`objecao` e negociação aberta | `tipo_acao` = `negociar`, `destino` = negociador |
-| código | reação `conversar_preco`; oferta registrada ou feita no portal; negócio na etapa Proposta | regra, sem IA (hoje: `negociador-entrada.ts`) |
-| Mensageiro | o cliente volta a falar de preço numa conversa que ele atendia | `negociar` com o `resumo` da conversa como instrução |
-| corretor | "Fazer agora" / pede sugestão na negociação | `negociar`, remetente corretor |
-| rotina [novo] | proposta do comprador sem resposta há N horas dentro da validade | `negociar` com `urgencia` = hoje |
+| Porteiro | mensagem do portal com `falar_preco`, `fazer_oferta` ou `objecao` e negociação aberta | `negociar`, destino negociador |
+| app | reação `conversar_preco`; oferta registrada ou feita no portal; negócio na etapa Proposta | regra (hoje: `negociador-entrada.ts`) |
+| Mensageiro | o cliente volta a falar de preço numa conversa que ele atendia | `negociar` com instrução (§ 6A.2) |
+| corretor | "Fazer agora" / pede sugestão | `negociar`, remetente corretor |
+| rotina [novo] | proposta do comprador sem resposta há N horas dentro da validade | `negociar`, urgência hoje |
 
-**Recebe:** o envelope (para saber por que entrou) + o contexto da spec 10.9.8 (mandato marcado como sigiloso,
-escada de propostas, últimas 30 mensagens, objeções, imóvel). O Porteiro e o Mensageiro **nunca** recebem o
-mandato; o Negociador **nunca** o devolve no `resumo`.
-
-**Devolve:** o JSON da spec 10.9.8 que já existe (`movimento`, `contraproposta`, `mensagem`, `passar_ao_corretor`,
-`motivo`), mais, por fora, o envelope de saída: `responder` (mensagem ao cliente, depois das garantias),
-`avaliar` (objeção e teto estimado, para o corretor) ou `escalar` (acordo à vista, limite, ZOPA inexistente). O
-registro continua em `negociador_execucoes`.
-
-**Sai:** acordo proposto → `escalar` ao corretor (aceite **H**); cliente desiste de negociar e volta a buscar imóveis
-→ devolve ao Mensageiro (`pesquisar`); encerrada → `registrar`.
+**Recebe:** a passagem (§ 6A.2) + o contexto da spec 10.9.8 (mandato marcado como sigiloso, escada de propostas,
+últimas 30 mensagens, objeções, imóvel). **Devolve:** o JSON da spec 10.9.8 (`movimento`, `contraproposta`,
+`mensagem`, `passar_ao_corretor`, `motivo`), pela rota que aplica as 7 garantias antes de qualquer envio. O registro
+continua em `negociador_execucoes`. **Sai:** acordo proposto → `escalar` ao corretor; cliente volta a buscar
+imóveis → Mensageiro (`pesquisar`); encerrada → `registrar`.
 
 ## 6A. Contrato por persona
 
-### 6A.1 Saída do Mensageiro (plano de ação)
-
-O Mensageiro recebe o envelope e a entrada e devolve **um plano**; o código valida cada passo (§ 5.1) e decide, pela
-permissão, se executa ou escala. O texto e os parâmetros são proposta; ids e valores são conferidos contra o banco.
+### 6A.1 Plano do Mensageiro
 
 ```json
 {
@@ -428,222 +405,240 @@ permissão, se executa ou escala. O texto e os parâmetros são proposta; ids e 
     },
     "precisa_aprovacao": { "type": "boolean" },
     "motivo": { "type": "string", "maxLength": 280 },
-    "confianca_verbal": { "enum": ["alta","media","baixa"] }
+    "certeza": { "enum": ["alta","media","baixa"] }
   }
 }
 ```
 
-- `precisa_aprovacao` só **endurece**: se o Mensageiro pede aprovação, o código escala mesmo com FS; se ele diz que
-  não precisa, o código ainda aplica a permissão e as regras de § 5.2.
-- `confianca_verbal` nunca é comparada com os limiares de § 5.3 (régua diferente); serve só para escalar quando "baixa".
-- `fontes_citadas`: o código confere que cada fonte está liberada para aquele agente; fonte não liberada = escala.
+`precisa_aprovacao` só **endurece**: pedida pelo Mensageiro, escala mesmo com o verbo delegado. Fonte citada que não
+está liberada para ele: escala.
 
-### 6A.2 Passagem ao Negociador
-
-O que o Porteiro e o Mensageiro mandam quando o destino é o Negociador. **Sem mandato** (nenhum dos dois o lê).
+### 6A.2 Passagem ao Negociador (sem mandato)
 
 | Campo | Quem preenche | Para quê |
 |---|---|---|
-| `envelope` | código | por que entrou (verbo, intenção, sensibilidade, refs) |
-| `negociacao_id` | código | a negociação aberta do negócio; sem ela, o código abre pela regra de 10.9.4 ou escala |
-| `motivo_entrada` | código | `fala_preco`, `oferta`, `objecao`, `conversar_preco`, `etapa_proposta`, `proposta_sem_resposta`, `pedido_corretor` |
-| `trecho_cliente` | código (cópia da mensagem, marcada como texto de terceiro) | a frase que disparou |
-| `valor_citado_c` | código (extraído da oferta registrada; nunca da IA) | a oferta do comprador, quando houver |
-| `instrucao` | Mensageiro (`instrucao_negociador`, até 400 caracteres) ou corretor | o contexto da conversa: "voltou a falar de preço depois da visita; tem outra opção no bairro" |
-| `perfil_comprador` | código | `perfil_busca`, temperatura e motivo |
+| `envelope` | app | por que entrou |
+| `negociacao_id` | app | a negociação aberta; sem ela, o app abre pela regra de 10.9.4 ou escala |
+| `motivo_entrada` | app | `fala_preco`, `oferta`, `objecao`, `conversar_preco`, `etapa_proposta`, `proposta_sem_resposta`, `pedido_corretor` |
+| `trecho_cliente` | app (cópia, marcada como texto de terceiro) | a frase que disparou |
+| `valor_citado_c` | app (da oferta registrada; nunca de agente) | a oferta do comprador |
+| `instrucao` | Mensageiro (até 400 caracteres) ou corretor | o contexto da conversa |
+| `perfil_comprador` | app | `perfil_busca`, temperatura e motivo |
 
 ### 6A.3 Resumo por persona
 
 | Persona | Recebe | Devolve | Contexto liberado | Nunca vê |
 |---|---|---|---|---|
-| **Porteiro** | a entrada (texto curto) + o que o código já sabe (papel, canal, refs) | campos fechados do envelope (§ 4.4) | a própria entrada; nome do imóvel citado | mandato, comissão, outras conversas, dados de outros contatos |
-| **Mensageiro** | envelope + entrada + ficha do contato + imóveis públicos | plano de ação (§ 6A.1) | imóveis da conta (públicos para o cliente), Página, bairros, perguntas e respostas, ficha e histórico **daquele** contato | mandato (recuo, alvo, BATNA), comissão, notas privadas, outros clientes, outra conta |
-| **Negociador** | passagem (§ 6A.2) + contexto da spec 10.9.8 | JSON da spec 10.9.8 + envelope de saída | mandato (como sigiloso), escada de propostas, 30 últimas mensagens, objeções, imóvel | dados de outros clientes, comissão, notas privadas; e nunca devolve o mandato em texto |
-| **Meu agente** (externo) | o que as ferramentas MCP devolvem ao token do corretor | chamadas às rotas | o que o corretor vê | mandato pelas ferramentas (já é assim); conta a que o corretor não tem acesso |
+| **Porteiro** | o envelope com a parte do app + o texto da entrada | a classificação (§ 4.4) | a entrada; nome do imóvel citado | mandato, comissão, ficha completa, outras conversas, outros contatos |
+| **Mensageiro** | envelope classificado + entrada + ficha do contato + imóveis | plano (§ 6A.1) | imóveis da conta (públicos para o cliente), Página, bairros, perguntas e respostas, ficha e histórico **daquele** contato | mandato (recuo, alvo, BATNA), comissão, notas privadas, outros clientes |
+| **Negociador** | passagem (§ 6A.2) + contexto da spec 10.9.8 | JSON da spec 10.9.8 | mandato (sigiloso), propostas, 30 últimas mensagens, objeções, imóvel | outros clientes, comissão, notas privadas; nunca devolve o mandato em texto |
+| **Atendente do site** [existe] | a pergunta do visitante | a resposta | o que o corretor publicou | o da lista "Nunca entra" de `comum/agentes.ts` |
+| **Meu agente** [existe] | o que as ferramentas MCP devolvem ao token do corretor | chamadas às rotas | o que o corretor vê, menos o mandato | aprovar itens de "Para você" |
 
 ## 7. Rotinas no mesmo envelope
 
-Toda rotina gera envelopes com `remetente.papel` = rotina e `classificado_por.nivel` = regra (sem Porteiro: a rotina
-já sabe o verbo).
+Rotina é código do app, sem agente: gera envelopes com `classificado_por.nivel` = rotina, já com o verbo.
 
-| Rotina | Quando | Envelope gerado | Hoje |
+| Rotina | Quando | Envelope | Hoje |
 |---|---|---|---|
-| 1. Lead novo | `lead_recebido` | `lembrar` "responder" (prazo = `prazo_primeiro_atendimento_min`) + `avisar` | [existe] |
-| 2. Sem resposta em N dias | diária | `lembrar` + `reativar` (sugestão de mensagem, PA) | [existe], sugestão [novo] |
-| 3. Visita amanhã | agendada por `eventos.agendar` (`lembrete_visita`) | `lembrar` ao corretor; `avisar` ao cliente no portal [novo] | [existe] |
+| 1. Lead novo | `lead_recebido` | `lembrar` "responder" + `avisar` | [existe] |
+| 2. Sem resposta em N dias | diária | `lembrar` + `reativar` sugerido ao Mensageiro | [existe], sugestão [novo] |
+| 3. Visita amanhã | `lembrete_visita` agendado | `lembrar`; `avisar` o cliente no portal [novo] | [existe] |
 | 4. Proposta que vence | diária | `lembrar`; se o Negociador conduz, `negociar` | [existe], `negociar` [novo] |
-| 5. Negócio ganho | `negociacao_encerrada` ganha | `lembrar` "pedir indicação e depoimento" + `responder` sugerido (PA) | [existe] |
-| Temperatura | diária (`reclassificar_contatos`) | `avaliar` (regra) | [existe] |
+| 5. Negócio ganho | `negociacao_encerrada` ganha | `lembrar` "pedir indicação e depoimento" + `responder` sugerido | [existe] |
+| Temperatura | diária | `avaliar` por regra | [existe] |
 | Autorização vencendo | diária | `lembrar` + `avisar` | [existe] |
-| Visita sem feedback | diária, visita feita há 1 dia | `lembrar` "registrar o retorno" + `qualificar` | [novo] |
-| Seleção não aberta | diária, enviada há 2 dias sem clique | `lembrar` + `reativar` (PA) | [novo] |
+| Visita sem retorno | diária | `lembrar` "registrar o retorno" | [novo] |
+| Seleção não aberta | diária, 2 dias sem clique | `lembrar` + `reativar` sugerido | [novo] |
 | Cliente abriu o link | `link_clicado` | `registrar` + `avisar` | [existe] |
-| Imóvel novo compatível | ao publicar imóvel | `pesquisar` clientes com `perfil_busca` compatível → `enviar` (PA) | Onda 2 no EdA |
-| Resumo semanal | semanal | `resumir` para o corretor | Onda 2 no EdA |
-| Renovar Instagram | diária | fora do envelope (manutenção, sem decisão) | [existe] |
+| Agente parado | `eventos.agendar` 10 min após cada envelope | se ainda "a classificar" ou "a planejar", aplica § 9.6 | [novo] |
+| Imóvel novo compatível · Resumo semanal | ao publicar · semanal | `pesquisar` → `enviar` · `resumir` | Onda 2 no EdA |
 
 ## 8. Escalada ao humano e registro
 
-### 8.1 Cartão de "Para você" (decisões)
+### 8.1 Cartão de "Para você"
 
 | Campo | De onde |
 |---|---|
-| etiqueta do agente | `classificado_por` / quem executou (Mensageiro, Negociador, Rotina) |
+| etiqueta do agente | quem propôs (Porteiro, Mensageiro, Negociador, Rotina) |
 | título | verbo + alvo ("Responder a Ana sobre o apto da Asa Norte") |
 | resumo | `envelope.resumo` |
-| o que o agente sugere | texto pronto e, quando houver, valores (só o valor da contraproposta, nunca o mandato) |
+| o que o agente sugere | texto pronto e, quando houver, só o valor da contraproposta |
 | por que parou | regra de § 5.2/5.3 ou da spec 10.9.5, em frase |
-| prazo | `prazo_ate` e a `urgencia` |
-| opções | **Enviar** (executa a sugestão como está) · **Mudar** (edita e executa) · **Ver** (abre o alvo) · **Assumir** (o corretor conduz; o agente para naquela conversa) · descartar |
+| trilha | "cliente → Porteiro classificou (certeza alta) → Negociador sugeriu → você" |
+| prazo | `prazo_ate` |
+| opções | **Enviar** · **Mudar** · **Ver** · **Assumir** (o agente para naquela conversa) · descartar |
 
-Ordem: `urgencia`, depois `prazo_ate`. O bloco "N decisões esperam você" do Início é a contagem disto.
+Ordem: `urgencia`, depois `prazo_ate`. O bloco "N decisões esperam você" do Início é a contagem.
 
 ### 8.2 "Os agentes fizeram hoje" e o Desfazer
 
-Cada linha: marca do agente, verbo, alvo, quando, e o botão Desfazer enquanto valer.
+Só o que foi **delegado** ou é **automático** aparece aqui.
 
 | Verbo | Desfazer faz | Janela |
 |---|---|---|
-| `cadastrar` contato | remove (soft delete) se ninguém mexeu depois | 24 h |
+| `cadastrar` | remove (soft delete) se ninguém mexeu depois | 24 h |
 | `atualizar` | volta os campos ao valor anterior | 24 h |
-| `lembrar` / `agendar` | cancela a atividade e o `eventos.agendar` | até o horário |
+| `lembrar` / `agendar` | cancela a atividade e o agendamento | até o horário |
 | `registrar` | apaga a linha da linha do tempo | 24 h |
-| `enviar` | revoga o link ou a seleção (a mensagem já saiu) | enquanto o link valer |
-| `responder` | **não desfaz** (a mensagem saiu); por isso FS só para visitante | — |
-| `negociar` | **não desfaz** o que saiu; só existe FS com mandato e autorização do proprietário | — |
+| `enviar` | **Revogar link** (a mensagem já saiu) | enquanto o link valer |
+| `responder`, `negociar` | **não desfaz**: mostra "enviada às 14:02" | — |
 
-### 8.3 Onde isso mora [muda esquema]
+### 8.3 Onde mora [muda esquema]
 
-Hoje o rastro está espalhado: `atividades.criada_por_agente`, `linha_do_tempo.autor_papel`, `negociador_execucoes`,
-`atendente_mensagens`. Para a marca única e o Desfazer, propõe-se **uma** tabela `acoes_agente` (segregada,
-restrita): envelope, verbo, nível, estado (`proposta`, `executada`, `escalada`, `recusada`, `desfeita`, `falhou`),
-quem decidiu e quando, o efeito (ids criados ou valores anteriores, para desfazer), `chave_idempotencia` única. O
-`negociador_execucoes` continua como detalhe do Negociador.
+Uma tabela `acoes_agente` (segregada, restrita): envelope, verbo, estado (`a_classificar`, `a_planejar`,
+`proposta`, `executada`, `escalada`, `recusada`, `desfeita`, `falhou`), qual usuário de serviço agiu, quem aprovou e
+quando, o efeito (para desfazer) e `chave_idempotencia` única. As delegações por verbo ficam em
+`agentes_conta.permissoes` [existe a coluna], com chaves = `tipo_acao`.
 
-## 9. Encaixe na plataforma (SDK 111)
+## 9. Os agentes como usuários de serviço (decisão 2)
 
-| Peça | Como | Conferido em |
+### 9.1 Viabilidade no SDK 111
+
+| Peça | O que o SDK diz | Onde |
 |---|---|---|
-| **Porteiro** | `req.ia.classificar` num slot custom de base `classificador` (devolve `confianca` medida) com perguntas `escolha` para `intencao`, `tipo_acao`, `urgencia`, `destino` e `sim_nao` por sensibilidade; o `resumo` vem de uma `consultar` curta no slot `barato`. Sem `classificador` configurado: `classificarPorTexto` no `barato`, **sem** número de confiança (§ 5.3) | `ia.md` § Classificação |
-| **Mensageiro** | `req.ia.consultar` com JSON Schema do plano de ação (verbo, parâmetros, texto), slot custom de base `normal`; `estadoSlot` antes, para degradar | `ia.md` §§ 2, 5 |
-| **Negociador** | slot `negociador` (base `poder`) que já existe | manifesto |
-| **Entradas anônimas** | `wh` → evento → listener: o handler de `wh` não usa `req.dados` em app segregada, então o Porteiro roda no listener (como `lead_recebido` já faz) | `wh.md` § Registrar handler |
-| **Trabalho sem pressa** | `classificarAsync`/`consultarAsync` com `aoConcluir` (evento de volta) para rotinas e reclassificação | `ia.md` § Modo assíncrono |
-| **Prazos e lembretes** | `req.eventos.agendar` (one-shot; também aceita `recorrencia` cron, granularidade de minuto) | `barramento.md` § Agendamento |
-| **Rotinas** | `rotinas` diária, semanal ou mensal, idempotentes | `rotinas.md` |
-| **Avisos** | eventos segregados por conta, só com ids (sem valores do mandato) | `barramento.md` § Eventos segregados |
-| **Meu agente (MCP)** | entra como `canal` = `mcp`, `remetente.papel` = `meu_agente`; as rotas que ele chama passam pelas mesmas validações | `mcp.md` |
+| Usuário sem e-mail e senha, só token | natureza `servico`: "a única credencial é o token de API" | `autenticacao.md` § Quatro tipos de caller e § Tipos de usuário |
+| Agente que recebe aviso por **webhook** | natureza `openclaw`: notificações por webhook, com `api`, `rota` e `ferramenta` em chaves separadas | `autenticacao.md` § Tipos de usuário; `barramento.md` § Entrega de notificações e § O envelope em linhas |
+| Natureza não decide permissão | "`natureza` é descritiva — nunca eixo de autorização"; o app decide só por `nivelApp` e `rolesApp` | `autenticacao.md` § Tipos de usuário; `permissoes.md` § Isolamento do tipo de usuário |
+| Token herda nível, roles e conta do usuário | "O token é vinculado a um usuário e herda dele o nível nos apps, os roles e a conta" | `autenticacao.md` § Autenticação via token |
+| Quem emite o token de um externo | quem tem a alçada **Usuários**; o externo **não** emite nem roda o próprio token | `tokens-api.md` § Quem pode emitir e § Seus próprios tokens |
+| Externo pertence a **exatamente uma** conta, para sempre | criar externo exige conta e as alçadas `usuarios` **e** `contas` | `contas.md` § Todo usuário externo tem uma conta |
+| Mais de um externo na mesma conta | só com a política "permite contas multi-usuário" ligada; com plano, conta assento | `contas.md` § Políticas de instância e § Plano da conta |
+| Mesma conta = mesmo alcance no banco | "humano + agente autônomo" na mesma conta: a fronteira dentro dela é só o role do app | `contas.md` § Dentro da conta não há graduação |
+| Rotas viram ferramentas MCP | toda rota se declara no bloco `rotas`; "permissão não se declara": a rota decide por `rolesApp`; endereço por `categoria` | `mcp.md` § Rotas próprias das apps |
+| Escutar eventos ao vivo | SSE com ticket efêmero obtido por Bearer; `destinatarios` por usuário | `barramento.md` § Stream SSE e § Destinatários no stream SSE |
+| Inscrição forte da persona no evento | `req.eventos.inscreverUsuario`, só no namespace do app | `barramento.md` § 3. Inscreva o usuário pelo contexto |
+| Lembrete de "agente parado" | `req.eventos.agendar` one-shot, granularidade de minuto | `barramento.md` § Agendamento de eventos |
 
-**Conflitos e perguntas (não contornar):**
+**Conclusão: é viável com o SDK 111**, com os limites de § 9.4.
 
-1. **Agente como "usuário de serviço" [?].** Ver § 9.1: os dois modos lado a lado. Recomendação: modo A para
-   Porteiro e Mensageiro; modo B só onde o raciocínio já é de fora (Meu agente) ou se o dono quiser o Negociador fora.
-2. **Decisões pelo MCP [?].** O token do Meu agente age como o corretor: se a rota de decidir "Para você" for
-   ferramenta, o agente externo do corretor aprova envio de contraproposta. Proposta: decidir verbo sensível **não**
-   vira ferramenta MCP (declarar como `auxiliar_de_tela`); consultar a fila, sim.
-3. **Recorrência menor que um dia.** O EdA § 11 lista como limite, mas o SDK 111 documenta `eventos.agendar` com
-   `recorrencia` cron por minuto. Precisa conferir na instância antes de usar; se valer, o EdA está desatualizado.
-4. **WhatsApp** (P-31, P-32): todo o desenho acima é independente de canal; `canal` = `whatsapp` só passa a existir
-   quando o SDK permitir.
-5. **Classificador TypeSafe:** o slot `classificador` depende de o admin da instância configurar o provedor; sem
-   ele, o Porteiro roda pelo texto e perde a confiança medida.
+### 9.2 Ponta a ponta
 
-### 9.1 Dois modos de rodar uma persona
+1. **Criar as personas.** Para cada conta de corretor, a equipe da plataforma (alçadas `usuarios` e `contas`) cria
+   três usuários `externo` na conta dele, com natureza `openclaw` (aviso por webhook) ou `servico` (aviso na caixa
+   de entrada) [?], e emite um token para cada. Exige a política "permite contas multi-usuário" ligada (como o
+   negociador humano, D-108).
+2. **Roles** em `roles_externos`, nível `escrita` [muda manifesto]: `porteiro` (lê envelopes "a classificar" e grava
+   a classificação), `mensageiro` (lê envelopes classificados, a ficha e os imóveis do alvo, grava o plano) e, para o
+   Negociador, um role próprio, `negociador_ia`, que lê o mandato só das negociações com `conduzida_por` = ia. O role
+   `negociador` que já existe é da pessoa e só alcança as negociações atribuídas a ela; reaproveitá-lo exigiria
+   atribuir cada negociação ao usuário de serviço [?].
+3. **Chega uma entrada.** O app (listener, rota ou rotina) grava o envelope com a parte do app, em `a_classificar`,
+   publica o evento `entrada_recebida` (só ids) e agenda o lembrete de "agente parado" (10 min).
+4. **O Porteiro recebe trabalho** por um destes caminhos, todos documentados: inscrição forte no evento →
+   notificação por webhook (`openclaw`) ou caixa de entrada (`servico`), com a ferramenta MCP a chamar; ou SSE com
+   ticket; ou consulta periódica à fila `GET /agentes/fila`.
+5. **O Porteiro devolve** em `PATCH /agentes/envelopes/:id/classificacao`, que confere o JSON Schema de § 4.4, o
+   role e a idempotência, corrige o `destino` pelas regras e passa o envelope a `a_planejar` (ou executa o verbo
+   automático).
+6. **O Mensageiro** recebe do mesmo jeito e devolve em `POST /agentes/envelopes/:id/plano` (§ 6A.1). A rota aplica
+   §§ 5.1 a 5.3: executa o que está delegado ou é automático, e escala o resto para "Para você".
+7. **O Negociador** recebe a passagem e devolve em `POST /agentes/negociacoes/:id/movimento` (JSON da spec 10.9.8),
+   e a rota aplica as 7 garantias de 10.9.7, iguais às do negociador humano.
+8. **O corretor decide** em "Para você" (tela); a rota de decidir não é ferramenta MCP.
 
-O dono pediu personas usadas por conexão de API, como usuários de serviço. Os dois modos, para escolher sabendo o custo:
+**Ferramentas MCP por persona** (`categoria` própria, cada persona conecta ao endereço dela): `agentes/porteiro`:
+fila e classificação; `agentes/mensageiro`: fila, ficha do alvo, busca de imóveis, plano; `agentes/negociador`:
+negociação com mandato e movimento. A lista do MCP não é filtrada por role (`mcp.md`: "a rota decide cada
+chamada"): uma persona vê o endereço da outra, mas a rota responde 403.
 
-| | **A. Dentro do app** (recomendado para Porteiro e Mensageiro) | **B. Usuário de serviço** (persona com token, por rotas/MCP) |
+**O que o app confere é o mesmo** em qualquer modo: JSON Schema, role, conta (RLS), permissões e delegações, as
+regras de sensibilidade e papel, as 7 garantias do Negociador, o limite diário e a idempotência.
+
+### 9.3 Latência e custo
+
+- **Página pública:** o visitante **não espera** pelos usuários de serviço. O Atendente do site continua
+  respondendo na hora, dentro do app, como hoje; o Porteiro classifica depois, para o corretor.
+- **Portal do cliente:** a resposta depende do agente receber o aviso e responder: segundos por webhook, até o
+  intervalo da consulta na fila. O portal mostra "recebemos a sua mensagem" na hora.
+- **Custo:** a IA roda no cliente de IA de cada persona, **fora da instância**. O custo é de quem roda esse
+  cliente e não aparece no controle de IA da plataforma (`ia.md` § Para administradores); o app só conta o volume
+  (limite diário por persona) pelas chamadas que recebe. O Porteiro vê toda entrada, então é o maior volume.
+
+### 9.4 O que não é possível hoje (sem contornar)
+
+| Limite | Por quê | Saída |
 |---|---|---|
-| Onde roda o raciocínio | listener, rotina ou rota do app, por `req.ia.classificar`/`consultar` com JSON Schema | fora do app: um cliente de IA (Claude, ChatGPT, outro serviço) com o token da persona |
-| Identidade | rótulo gravado em cada ação (`classificado_por`, autor em `acoes_agente`) | usuário da plataforma, tipo `externo`, membro da conta do corretor, com role própria; aparece como autor de verdade |
-| Quem cria | nada a criar; o corretor liga e desliga em Ajustes › Agentes | quem tem a alçada "Usuários" cria o usuário e emite o token, **por persona e por conta** (o corretor não emite: S3, pedido ao shell); conta com vários membros exige a política "permite contas multi-usuário" (D-108), como o negociador humano |
-| Como recebe o envelope | o próprio código monta e passa | **puxa**: `GET /agentes/fila?persona=…` (rota nova, devolve envelopes pendentes da conta, só os do papel dele) — ou **escuta**: stream SSE do shell com ticket efêmero (`POST /api/shell/eventos/sse-ticket` por Bearer, `barramento.md` § Stream SSE), evento segregado com `destinatarios` = o usuário da persona, só com ids; depois lê o envelope pela rota |
-| Como devolve | o código recebe o JSON e valida | `POST /agentes/acoes/:id/plano` com o **mesmo** JSON Schema do § 6A.1 (ou o do Negociador, spec 10.9.8); a rota valida e executa ou escala |
-| Roles (manifesto, `roles_externos`) | — | `porteiro` (só lê a fila e grava a classificação), `mensageiro` (fila + plano), `negociador` (**já existe**: lê o mandato só em leitura e nunca envia abaixo do recuo nem aceita o acordo) **[muda manifesto]** |
-| O que o código valida | §§ 5.1 a 5.3, 6A, as 7 garantias de 10.9.7, permissões, limite diário, idempotência | **exatamente o mesmo**, na rota que recebe o plano: a validação mora na rota, não no agente |
-| IA | `req.ia` (regra do `CLAUDE.md`), custo no slot da app, `estadoSlot` para degradar | fora do `req.ia`: **quebra a regra "IA só por `req.ia.consultar`"**; o custo e o modelo saem do controle da instância e do log de IA; o dono teria de mudar a regra |
-| Sigilo | o mandato só entra no slot `negociador`, dentro do app | o mandato sai da instância para o provedor do cliente de IA da persona Negociador; o role `negociador` já permite ler, mas hoje quem lê é uma pessoa |
-| Latência | na hora (listener) | depende do agente puxar ou escutar; resposta ao visitante na Página fica lenta |
-| O SDK 111 permite hoje | sim, tudo | usuário externo com role e token: **sim**; SSE com ticket para agentes: **sim**; rotas novas de fila e plano: **sim**, são rotas da app. **Não** permite: o corretor emitir o token da persona (S3); app criar usuário sozinha para cada conta (a criação é da alçada "Usuários") |
+| O app criar as personas sozinho, por conta | criar externo exige as alçadas `usuarios` e `contas` | ativação assistida pela equipe; ou **[shell]** provisionar usuários de serviço de uma app por conta |
+| O corretor emitir ou renovar o token das personas | externo não emite nem renova o próprio token; quem emite é a alçada Usuários | ativação assistida; **[shell]** emissão pelo titular da conta (já pedido como S3) |
+| Externo com natureza `servico` (sem e-mail) | os docs dizem que criar externo é ato de membership "com um e-mail escolhido por quem cria"; não dizem se aceita natureza sem e-mail | conferir na instância; se não aceitar, **[shell]** |
+| Rodar o cliente de IA das personas | a plataforma não hospeda o processo do agente (o laço que recebe o aviso, pensa e chama a rota) | alguém precisa rodá-lo fora (instância OpenClaw, serviço próprio) [?] |
+| Uma persona atender várias contas | externo tem exatamente uma conta | 3 usuários por corretor; ou usuário **interno** que "atende" várias contas, com o risco concentrado num token só [?] |
+| Fronteira dura entre a persona e o resto da conta | dentro da conta, só o role do app separa (`contas.md`) | as rotas filtram por role; o teste de isolamento ganha casos por persona |
 
-**Dá para misturar.** Porteiro e Mensageiro dentro (modo A: volume alto, barato, resposta na hora); **Meu agente**
-fora (modo B, já é assim); o **Negociador** pode rodar dentro (como hoje) ou fora como usuário com o role
-`negociador` que já existe, porque as garantias estão na rota de envio e valem igual para o negociador humano. Se o
-dono quiser um só modo para todos, o modo A é o único que cumpre as regras atuais sem pedido ao shell.
+### 9.5 Regras do repositório que mudam por decisão do dono
 
-## 10. Diferenças para o que existe hoje
+Não estão sendo contornadas; a coordenadora leva ao dono:
 
-| Hoje | Proposta |
-|---|---|
-| Agentes por **função** (Negociador, Atendente do site, Mensageiro do WhatsApp, Meu agente) | Agentes por **nível** (Porteiro, Mensageiro, Negociador) + Meu agente externo |
-| Atendente do site responde sozinho no slot `atendente` (barato) | a resposta passa a ser verbo `responder` do Mensageiro (normal); custo maior por resposta [?] |
-| Gatilhos do Negociador por regra e lista de palavras (`falaDePreco`) | o Porteiro classifica `falar_preco`; a lista fica como reserva quando o slot não responde |
-| Permissões por agente em `agentes_conta.permissoes` (ações próprias de cada um) | permissões por **verbo**, na mesma coluna (chaves = `tipo_acao`) |
-| Rastro em quatro lugares | `acoes_agente` única [muda esquema] |
-| "Precisa de você" (EdA 5.1) | "Para você" com Enviar / Mudar / Ver / Assumir e "fizeram hoje" com Desfazer |
-| 5 etapas padrão com qualificado e documentação à parte | 5 rótulos que agrupam os 11 marcos (nada some do esquema) |
+1. **"IA só por `req.ia.consultar` com JSON Schema"** (`CLAUDE.md`, EdA § 3): com os agentes como usuários de
+   serviço, a IA roda fora do `req.ia`. O JSON Schema continua, mas é conferido na rota que recebe o resultado.
+2. **Mandato saindo da instância:** o Negociador como usuário de serviço lê recuo, alvo e BATNA e os manda ao
+   provedor do cliente de IA dele. Hoje só o slot `negociador`, dentro da instância, e a pessoa com o role
+   `negociador` (D-112) os leem. A regra "recuo, alvo e BATNA nunca chegam a rota pública, evento ou exportação"
+   continua de pé (a rota é autenticada e o evento leva só ids), mas o dado passa a sair para um terceiro.
+3. **"Sonda `estadoSlot` e degrada"**: deixa de valer para os três; vale a regra de § 9.6.
+4. **Slots `negociador` e `funil`** e o motor do Negociador que roda hoje dentro do app: continuam no código ("nada
+   some sem decisão do dono") até o dono decidir desligá-los.
 
-**Conflito de nomes — proposta (decisão do dono [?]):**
-- **Mensageiro** passa a ser o **nível normal**, que atende em **qualquer canal** (Página, portal, e o WhatsApp quando
-  existir). O WhatsApp deixa de ser um agente e vira um canal.
-- O **Atendente do site** vira o **rosto público do Mensageiro na Página** (nome, saudação e fontes configuráveis,
-  como hoje), não um agente separado.
-- O **Organizador** do mockup (cadastra, lembra, avisa) **some dentro do Mensageiro** (`cadastrar`, `lembrar`,
-  `avisar`); a etiqueta no "fizeram hoje" é "Mensageiro" ou "Rotina".
-- O **Porteiro**: concordo com a conciliação da coordenadora. Ele aparece na **trilha** de cada decisão ("cliente →
-  Porteiro classificou → Negociador sugeriu → você") e no **resumo do dia** (lidas, resolvidas sem você, escaladas),
-  e na tela Agentes como cartão **sem** botão de ligar e desligar, com o custo do dia. Desligar o Porteiro não faz
-  sentido: ele não age, e sem ele nada chega aos outros.
-- **Porteiro indisponível** (slot sem configuração, cota estourada, erro): o código monta o envelope **por regra**,
-  como já faz hoje (tipo do evento → verbo; `falaDePreco` → `negociar`; reação `quero_visitar` → `agendar`),
-  com `classificado_por.nivel` = regra e sem `confianca`. Vale a faixa do meio de § 5.3: nada que fale com o cliente
-  sai sozinho, e o que a regra não sabe classificar vira tarefa para o corretor ("a mensagem sempre vira tarefa"). A
-  trilha mostra "classificado por regra" e o resumo do dia avisa que o Porteiro esteve fora.
-- Alternativa, se o dono preferir manter os nomes do EdA: níveis chamados **Triagem · Atendimento · Estratégia**,
-  e os agentes atuais seguem com seus nomes por cima deles.
+### 9.6 Persona fora do ar
+
+O lembrete de "agente parado" (10 min) encontra o envelope parado e o app aplica a **regra por código**, como faz
+hoje: tipo do evento → verbo (`lead_recebido` → `lembrar`; reação `quero_visitar` → `agendar` sugerido; fala de
+preço pela lista `falaDePreco` → `negociar` pelo motor de hoje, se ligado). `classificado_por` = regra, e nada que
+fale com o cliente sai sozinho. O que a regra não sabe classificar vira tarefa para o corretor. A trilha mostra
+"classificado por regra" e o resumo do dia avisa "o Porteiro esteve fora das 9h às 11h".
+
+## 10. Convivência com o que existe
+
+| Já existe | Fica | Como convive com os três |
+|---|---|---|
+| **Atendente do site** | como está (decisão 1) | responde o visitante na hora; quando o visitante deixa o contato ou pergunta algo sensível, a conversa vira entrada para o Porteiro |
+| **Meu agente** | como está | é o agente do corretor, com o token dele; consulta e atualiza, não aprova "Para você" por padrão |
+| **Negociador IA dentro do app** (slot `negociador`) | no código até decisão do dono | enquanto o usuário de serviço Negociador não estiver ativo na conta, quem conduz é o motor de hoje |
+| **Mensageiro do WhatsApp** (cartão "em breve") | como está | o canal `whatsapp` entra no envelope quando existir; o Mensageiro (nível normal) é quem atende por ele |
+| Permissões em `agentes_conta.permissoes` | mesma coluna | chaves passam a ser os verbos delegáveis |
+| Rastro em quatro lugares | continua | `acoes_agente` junta tudo para a tela [muda esquema] |
+| Etapas com qualificado e documentação | continuam (decisão 10) | barra de 5 etapas + etiquetas e pendências dos marcos internos |
+
+**Porteiro na tela:** aparece na **trilha** de cada decisão e no **resumo do dia** (lidas, resolvidas sem você,
+escaladas, tempo fora do ar), e na tela Agentes como cartão **sem** botão de ligar e desligar: ele não age, e sem
+ele as entradas caem na regra por código. O **Organizador** do mockup some: cadastrar, lembrar e avisar são do
+Mensageiro ou do app, e a etiqueta no "fizeram hoje" é "Mensageiro" ou "Rotina".
 
 ## 11. Perguntas ao dono
 
-1. **Nomes:** Mensageiro como nível normal em todo canal, Atendente do site como o rosto dele na Página, Organizador
-   dentro do Mensageiro e WhatsApp como canal? Ou os níveis ganham outros nomes (Triagem, Atendimento, Estratégia)?
-2. **Modo de cada persona (§ 9.1):** Porteiro e Mensageiro dentro do app (proposta), e o Negociador dentro ou como
-   usuário de serviço com o role `negociador`? O modo B para qualquer persona exige mudar a regra "IA só por
-   `req.ia`" e tirar o mandato da instância, no caso do Negociador.
-3. **Custo do Atendente:** responder visitante passa do slot barato para o normal. Aceita, ou o Porteiro pode
-   responder sozinho perguntas simples (horário, se o imóvel ainda está à venda) a partir das fontes liberadas?
-4. **Proprietário:** ele ganha um portal por token (ver e decidir proposta, ver visitas e feedback) agora, ou fica
-   na Onda 3 e o corretor continua registrando as decisões dele?
-5. **Comparação:** além do período anterior do próprio corretor, quer uma **média anônima da plataforma**? (Exige
-   uma leitura agregada fora do RLS, nova exceção ao isolamento.)
-6. **"Comissão do mês"** é a comissão dos negócios **fechados** no mês (calculável hoje) ou a **recebida** (precisa
-   de campo novo)?
-7. **Meu agente pelo MCP** pode decidir itens de "Para você" (aprovar envio), ou só consultar?
-8. **Esquema:** autoriza, em PRs próprios, `acoes_agente`, `contatos.primeiro_contato_em`, `imovel_id` e origem em
-   `sinais_pagina` e a data de cada marco do negócio? (Sobe `versao`.)
-9. **Limiares de confiança** (0,5 e 0,8) e **padrões de permissão** do § 5.1: ficam assim para começar?
-10. **Funil de 5 rótulos:** "qualificado" e "documentação" deixam de ser etapas visíveis e viram marcos internos de
-    Atendimento e Proposta?
-11. **Núcleo do MVP (§ 5.4):** os oito verbos da primeira leva estão certos?
-12. **Amostra pequena (§ 3.3):** abaixo de 10 casos, fração ("2 de 6") em vez de porcentagem; venda pela coorte de
-    90 dias. Fica assim?
+1. **Uma persona por conta ou uma para todas?** Três usuários externos por corretor (isolamento forte, ativação
+   por conta) ou três usuários internos que atendem todas as contas (ativação única, mas um token vazado alcança
+   todos os corretores)?
+2. **Quem roda o cliente de IA das personas** (o processo que recebe o aviso, pensa e chama o app) e quem paga a IA
+   dele? A plataforma não hospeda esse processo.
+3. **Aviso por webhook (`openclaw`) ou caixa de entrada (`servico`)?** O webhook é mais rápido; a caixa não precisa
+   de endereço público do agente.
+4. **Negociador:** role novo `negociador_ia` (lê o mandato das negociações conduzidas pela IA) ou o role
+   `negociador` de hoje, com a negociação atribuída ao usuário de serviço?
+5. **As regras de § 9.5** (IA fora do `req.ia`; mandato saindo para o provedor do Negociador): autoriza a mudança?
 
 ## 12. O que o mockup precisa mudar
 
-| Tela | Ajuste | Por quê |
-|---|---|---|
-| "Para você" › fizeram hoje | sem **Desfazer** em `responder` e `negociar` (mostrar "enviada às 14:02", sem botão); em `enviar`, o botão diz **Revogar link** | a mensagem já saiu (§ 8.2) |
-| "Para você" › decisões | quinto botão ou menu "mais": **Assumir** (além de Enviar / Ver / Mudar) | o corretor tira o agente daquela conversa (spec 10.9.4) |
-| "Para você" › decisões | linha "por que parou" em cada cartão | o corretor precisa ver a regra que escalou |
-| "Para você" › trilha | "classificado por regra" quando o Porteiro esteve fora | § 10 |
-| Início | rótulos **"comissão fechada no mês"** e **"comissão prevista"** (não "comissão do mês") até o dono responder a pergunta 6 | não há comissão recebida no esquema |
-| Início e Conversão | taxa com menos de 10 casos mostra **"2 de 6 · poucos casos"**, não porcentagem; sem casos, frase | § 3.3 |
-| Início e Conversão | "anúncio → contato" com a legenda **"visitas à Página"** | Instagram e portais não têm alcance guardado |
-| Conversão › funil | os seis passos com "visitaram" separado de "marcaram visita" e a taxa de **comparecimento** | § 3.1 |
-| Conversão › filtros | **"N negócios sem imóvel"** junto do filtro por imóvel | negócio cedo ainda não tem `imovel_id` |
-| Conversão › comparação | só "período anterior" e só com 10 casos nos dois lados; nada de "média dos corretores" | isolamento; pergunta 5 |
-| Conversão › vendas | período padrão de 90 dias nas taxas que terminam em venda | § 3.3 |
-| Agentes | Porteiro como cartão **sem** botão de ligar; sem cartão "Organizador"; Atendente do site como "Mensageiro na Página" (se o dono aprovar a pergunta 1) | § 10 |
-| Agentes | permissões por **verbo** (Responder, Agendar, Enviar...) com "Pergunta antes / Faz sozinho"; aceite final e "abaixo do recuo" com cadeado | § 5.1 |
-| Negócio | Proposta e Fechado: o botão de fechar diz **"Levar ao proprietário"** antes de "Fechado" | o proprietário decide, o corretor registra (§ 2.2) |
-| Novo imóvel, passo 3 | preço sem sugestão da IA | a IA não decide preço (§ 2.2) |
-| Ficha do proprietário | (quando houver) retorno de visita para enviar ao proprietário, com o texto para revisar | § 2.2 |
+Componentes conferidos em `ui.md`, `ui-componentes-layout.md` e `ui-componentes-conteudo.md` do SDK 111.
+
+| Tela | Ajuste | Por quê | Como se constrói |
+|---|---|---|---|
+| Para você › decisões | cartão com etiqueta do agente, resumo, sugestão, "por que parou" e botões | § 8.1 | `urbi-card` (título, conteúdo, `slot="detalhe"` para a trilha) + `urbi-badge` (etiqueta) + `urbi-botao` (Enviar, Ver, Mudar) + `urbi-dropdown` ou `urbi-menu-contexto` (Assumir, descartar) |
+| Para você › trilha | "cliente → Porteiro → Negociador → você" | § 8.1 | linha de `urbi-badge` com `urbi-icone` em `urbi-linha`; uma linha do tempo com marcadores é **pendência visual** |
+| Para você › fizeram hoje | lista com Desfazer; sem Desfazer em `responder` e `negociar`; "Revogar link" em `enviar` | § 8.2 | `urbi-lista` (ou `urbi-tabela`) com `urbi-botao` por linha; confirmação em `urbi-modal`; retorno em `urbi-toaster` |
+| Início | quatro taxas com fração ("5,3% · 2 de 38") | regra A | `urbi-kpi` com `formato="texto"` em `urbi-grid min="140px"` (o KPI não tem linha secundária: a fração vai no próprio valor; um subtítulo menor sob o número é **pendência visual**) |
+| Início | vendido no mês, comissão fechada no mês, comissão prevista | decisão 6 | `urbi-kpi` |
+| Início | "N decisões esperam você" | § 8.1 | `urbi-banner` ou `urbi-card` com `urbi-botao` |
+| Início e Conversão | "2 de 6 · poucos casos"; sem casos, frase | § 3.3 | `urbi-kpi` texto + `urbi-badge`; frase em `urbi-estado-vazio` |
+| Conversão › funil de seis passos | barra por passo com contagem e % | § 3.1 | `urbi-barra-progresso` por passo (escala 0 a 1) com rótulo, ou `urbi-grafico-colunas`; funil afunilado (trapézios) é **pendência visual** |
+| Conversão › evolução | taxa ao longo do tempo | § 3 | `urbi-grafico-linha` (`formato="porcentagem"`) |
+| Conversão › filtros | período, origem, imóvel, categoria, faixa, temperatura | § 3 | `urbi-chips-atalho` (período), `urbi-badge` interativo (chips de filtro), `urbi-select`, `urbi-seletor-objeto` (imóvel) |
+| Conversão › filtros | "N negócios sem imóvel" junto do filtro por imóvel | § 3 | `urbi-badge` |
+| Conversão | legenda "visitas à Página" em anúncio → contato; nada de média de outros corretores | §§ 3, 3.1; decisão 5 | texto do `urbi-kpi` |
+| Agentes | Porteiro sem botão de ligar; sem cartão "Organizador" | § 10 | `urbi-card` sem `urbi-toggle` |
+| Agentes | delegação por verbo (liga e desliga), com cadeado no que não é delegável | § 5.1, decisão 7 | `urbi-tabela` ou `urbi-lista` com `urbi-toggle` por verbo; cadeado com `urbi-icone` e o toggle desabilitado |
+| Agentes | resumo do dia do Porteiro (lidas, resolvidas, escaladas, fora do ar) | § 10 | `urbi-kpi` em `urbi-grid` |
+| Negócio | barra de 5 etapas + etiquetas Qualificado, Visitou, Documentação + pendências | § 2, decisão 10 | etapas: `urbi-chips-atalho` (seleção) ou `urbi-barra-progresso`; etiquetas: `urbi-badge`; pendências: `urbi-lista` com `urbi-checkbox`. Uma barra de etapas em seta (stepper) é **pendência visual** |
+| Negócio | "Levar ao proprietário" antes de "Fechado" | § 2.2 | `urbi-botao` |
+| Novo imóvel, passo 3 | preço sem sugestão da IA | § 2.2 | `urbi-input-numero` |
