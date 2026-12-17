@@ -28,9 +28,10 @@
 | 12 | Amostra pequena | OK | § 3.3 |
 | A | (regra nova) | Toda taxa aparece com as contagens: "5,3% · 2 de 38" | § 3 |
 | B | (regra nova) | Tela só com o que a UI do UrbiVerso oferece; o resto vira "pendência visual" | § 13 |
+| | **Respondidas pelo dono diretamente nesta sessão, 17/12** | | |
 | F20 | O texto colado de uma conversa pode ir ao provedor de IA do Mensageiro? | **Sim** (com aviso na tela; o corretor confere o cadastro) | §§ 13.1, 14 (B15) |
 | F22 | "Hoje" ou "Início"? | **Início** | §§ 3.2, 15 |
-| F1 | Quantos usuários de serviço? (respondida pelo dono nesta sessão) | **3 por corretor** (externos, na conta dele) | § 9.2 |
+| F1 | Quantos usuários de serviço? | **3 por corretor** (externos, na conta dele) | § 9.2 |
 | F2 | Quem roda e paga o programa de cada agente? | **O corretor.** A plataforma oferece as conexões (usuário de serviço, token, rotas e MCP); o corretor liga cada agente por API às contas de IA dele, e o custo é todo dele | §§ 9.3, 9.4 |
 | F5 | IA dos agentes fora do app e mandato indo ao provedor? | Funciona como no F2: cada agente roda na conta de IA do próprio corretor; nada diferente disso hoje | § 9.5 |
 | F21 | Lista de documentos do negócio | **Lista padrão por tipo de negócio, editável** | § 14 (B7) |
@@ -817,13 +818,13 @@ Componentes conferidos em `ui.md`, `ui-componentes-layout.md` e `ui-componentes-
 | Estúdio | por peça, "214 visitas à Página · 3 contatos" | `sinais_pagina` e `contatos` com a campanha da peça | [muda esquema] + [depende de F16]; só conta quem chegou pelo link da peça (o alcance no Instagram não é guardado) |
 | Negócio | "Rodada 2 de 4" | `negociacoes.rodadas` ÷ `mandatos_negociacao.rodadas_max` | [existe] |
 | Negócio | "proposta vale até" | `propostas.validade_ate` da última proposta | [existe] |
-| Negócio | cartão "O que o proprietário aceita": pedido, alvo, mínimo aceito, rodadas, passo | `mandatos_negociacao` (`preco_pedido_c`, `alvo_c`, `recuo_c`, `rodadas_max`, `passo_max_pct`) | [existe]. Quem vê: o corretor, o negociador humano atribuído (D-112, só leitura) e o Negociador; com o Negociador como usuário de serviço, [depende de F4, F5] |
+| Negócio | cartão "O que o proprietário aceita": pedido, alvo, mínimo aceito, rodadas, passo | `mandatos_negociacao` (`preco_pedido_c`, `alvo_c`, `recuo_c`, `rodadas_max`, `passo_max_pct`) | [existe]. Quem vê: o corretor, o negociador humano atribuído (D-112, só leitura) e o Negociador; com o Negociador como usuário de serviço, [depende de F4] (F5 decidido) |
 | Negócio | "Comissão prevista R$ 47.750 · 5% de R$ 955 mil" | `negocios.comissao_pct` × `valor_estimado_c` (ou `comissao_valor_c`) | [existe]. É a comissão **do negócio**, sem ponderar; a "comissão prevista" do Início (§ 3) é a soma ponderada pela etapa. Os dois rótulos devem deixar isso claro |
 | Negócio | "Documentos 3 de 5" | não há tabela de documentos do negócio (só `autorizacoes_venda.documento_midia_id`) | [muda esquema]; lista padrão por tipo, editável (F21 decidido) |
 | Cliente da Página | trilha "formulário → app cadastrou na hora → Porteiro → Mensageiro → você" | `linha_do_tempo` (`lead.recebido`) + `acoes_agente` | cadastro e tarefa: [existe]; trilha dos agentes: [muda esquema] (B8) e personas ativas (B10 a B12) |
 | Cliente da Página | botões "Ver e enviar", "Escrever eu", "Ligar" | § 8.1 | [existe] como ações de tela; "Ver e enviar" depende do Mensageiro ativo |
 | Novo cliente rápido (celular) | nome, telefone, interesse, de onde veio, anotação | `contatos.nome`, `telefone`, `perfil_busca`, `origem_id`, `observacoes` | [existe]; o aviso de LGPD do cadastro manual é obrigatório (EdA § 3) e precisa estar na tela |
-| Novo cliente rápido | "Colar uma conversa e deixar o Mensageiro cadastrar" | entrada `canal` = `app`, remetente corretor, verbo `cadastrar` | [depende de F1 a F5] (F20 decidido: o texto pode ir ao Mensageiro, com aviso); o corretor confere o cadastro antes de salvar |
+| Novo cliente rápido | "Colar uma conversa e deixar o Mensageiro cadastrar" | entrada `canal` = `app`, remetente corretor, verbo `cadastrar` | [depende de F3, F4] (F1, F2, F5 e F20 decidido: o texto pode ir ao Mensageiro, com aviso); o corretor confere o cadastro antes de salvar |
 | Ficha do Imóvel | números em 90 dias: visitas à ficha · contatos · visitas · propostas | como na lista (B4) | visitas à ficha [muda esquema] (B3); o resto [existe] |
 | Ficha do Imóvel | interessados | contatos com negócio ligado ao imóvel (`negocios.imovel_id`) + reações em seleções (`selecao_itens.reacao`) | [existe] |
 | Ficha do Imóvel | "autorização de venda até" | `autorizacoes_venda.fim` da autorização vigente | [existe]; o aviso de vencimento já roda (rotina diária) |
@@ -874,10 +875,10 @@ quem muda `schema.json`, migração ou manifesto. "Começa já" = não depende d
 | B8 | Envelope e registro, sem agente | "Para você" e "fizeram hoje" já com o que as regras e o app fazem (lead novo, lembretes, avisos), com Desfazer; trilha "app cadastrou na hora" | tabela `acoes_agente`; envelope gravado nos listeners e rotinas; regra por código; telas Para você | F10 e F11 têm recomendação; pode começar com ela | **sim** | **sim** (com as recomendações de F10 e F11) |
 | B9 | "Quero vender" no formulário | captação que nasce como proprietário, não como comprador | campo novo no webhook `formulario_lead`; listener abre `venda_captacao`; bloco da página Miami (+ teste Miami) | F14 | **sim** | não |
 | B10 | Delegação por verbo | Ajustes › Agentes com liga e desliga por verbo e cadeado no que não é delegável | `agentes_conta.permissoes` com chaves = verbos; tela | F12 | não | não |
-| B11 | Rotas e roles dos agentes | o app pronto para receber Porteiro, Mensageiro e Negociador como usuários de serviço | `roles_externos` `porteiro`, `mensageiro`, `negociador_ia`; rotas de fila, classificação, plano e movimento; categorias MCP; testes de isolamento por persona | F1, F3, F4, F5 | **sim** | não |
+| B11 | Rotas e roles dos agentes | o app pronto para receber Porteiro, Mensageiro e Negociador como usuários de serviço | `roles_externos` `porteiro`, `mensageiro`, `negociador_ia`; rotas de fila, classificação, plano e movimento; categorias MCP; testes de isolamento por persona | F3, F4 (F1 e F5 decididos) | **sim** | não |
 | B12 | Agente parado e limites | lembrete de 10 min, regra por código, aviso de persona fora do ar, limite diário por persona | `eventos.agendar` nos listeners; contagem nas rotas; evento novo de aviso | F7, F8, F9 | **sim** (evento novo no manifesto) | não |
-| B13 | Ativação das personas | os três agentes ligados numa conta de teste | nada no código: usuários, tokens e política multi-usuário na instância (equipe da plataforma) | F1, F2, F19 | não | não |
-| B14 | Negociador como usuário de serviço | o Negociador de fora negociando com as mesmas 7 garantias | rota de movimento com as garantias; desligar o motor interno por conta quando a persona estiver ativa | B11, F4, F5 | não | não |
+| B13 | Ativação das personas | os três agentes ligados numa conta de teste | nada no código: usuários, tokens e política multi-usuário na instância (equipe da plataforma) | F19 (F1 e F2 decididos) | não | não |
+| B14 | Negociador como usuário de serviço | o Negociador de fora negociando com as mesmas 7 garantias | rota de movimento com as garantias; desligar o motor interno por conta quando a persona estiver ativa | B11, F4 (F5 decidido) | não | não |
 | B15 | Colar conversa no Novo cliente rápido | o Mensageiro cadastra a partir de uma conversa colada; o corretor confere | entrada `canal` = `app`; tela Novo cliente rápido | B11, B13 (F20 decidido) | não | não |
 | B16 | Pedir visita pela Página | visitante pede visita; nasce "a confirmar" | webhook, listener, bloco Miami (+ teste Miami) | F13 (Onda 2) | **sim** | não |
 
@@ -929,7 +930,7 @@ Lista para o PR do Estado da Arte e dos documentos; nada disto foi editado.
 | § 5.5 Página | "Medição: visitas, cliques no WhatsApp e formulários (hoje '—'; spike S2)" | medição por imóvel e campanha (`utm_*`); "quero vender" no formulário |
 | § 6 Agentes | "Permissão por ação: pergunta antes ou faz sozinho" | aprovação do corretor com delegação por verbo; envelope e `tipo_acao`; Porteiro na trilha e no resumo do dia |
 | § 6.2 Mensageiro | "Atende pelo WhatsApp do corretor. Bloqueado pela plataforma" | o nível normal, que decide e age em todo canal; o WhatsApp é só um dos canais, ainda bloqueado |
-| § 6.3 Negociador | "Já construído… no MVP continua acessível dentro do negócio" | mesmo comportamento, podendo rodar como usuário de serviço com o role `negociador_ia` (F4, F5) |
+| § 6.3 Negociador | "Já construído… no MVP continua acessível dentro do negócio" | mesmo comportamento, podendo rodar como usuário de serviço com o role `negociador_ia` (F4; F5 decidido) |
 | § 6 (novo) | — | § 6.x Porteiro |
 | § 8 Automações | cinco regras | as mesmas, gravando envelope; mais "visita sem retorno", "seleção não aberta" e "agente parado" |
 | § 9 Resultados | quatro números e relatório | funil de seis passos, frações, regra de amostra, comparação só com o período anterior |
@@ -966,7 +967,7 @@ campanha no link; "quero vender" no formulário.
 | "sete telas no menu (Conversas entra com o WhatsApp, D-103)" | seis telas hoje (Início · Clientes · Imóveis · Estúdio · Página · Ajustes); Conversas vira a 7ª quando o WhatsApp chegar (decisão do dono, mantém D-103) |
 | "**Negociador humano** (role `negociador`)…" | acrescentar o role `negociador_ia` (persona): lê o mandato só das negociações conduzidas pela IA, nunca envia abaixo do recuo nem aceita o acordo |
 | Lista de roles ("`corretor`, `negociador`, `cliente`, `operacao`, `suporte`") | + `porteiro`, `mensageiro`, `negociador_ia` |
-| "Negociador: … aceite final é sempre do corretor" | sem mudança; acrescentar "o mandato pode sair para o provedor da persona Negociador por decisão do dono (F5)" |
+| "Negociador: … aceite final é sempre do corretor" | sem mudança; acrescentar "o mandato vai à conta de IA do próprio corretor, onde roda a persona Negociador (decisão do dono, F2 e F5)" |
 | "Telas chamam o app por `chamarApi`" | sem mudança |
 | "Referência visual" | sem mudança (as telas novas seguem a regra) |
 
