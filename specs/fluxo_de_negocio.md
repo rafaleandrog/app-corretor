@@ -30,6 +30,9 @@
 | B | (regra nova) | Tela só com o que a UI do UrbiVerso oferece; o resto vira "pendência visual" | § 13 |
 | F20 | O texto colado de uma conversa pode ir ao provedor de IA do Mensageiro? | **Sim** (com aviso na tela; o corretor confere o cadastro) | §§ 13.1, 14 (B15) |
 | F22 | "Hoje" ou "Início"? | **Início** | §§ 3.2, 15 |
+| F1 | Quantos usuários de serviço? | **3 por corretor** (externos, na conta dele) | § 9.2 |
+| F2 | Quem roda e paga o programa de cada agente? | **O corretor.** A plataforma oferece as conexões (usuário de serviço, token, rotas e MCP); o corretor liga cada agente por API às contas de IA dele, e o custo é todo dele | §§ 9.3, 9.4 |
+| F5 | IA dos agentes fora do app e mandato indo ao provedor? | Funciona como no F2: cada agente roda na conta de IA do próprio corretor; nada diferente disso hoje | § 9.5 |
 
 ## 0. A ideia em cinco linhas
 
@@ -553,8 +556,7 @@ regras de sensibilidade e papel, as 7 garantias do Negociador, o limite diário 
   respondendo na hora, dentro do app, como hoje; o Porteiro classifica depois, para o corretor.
 - **Portal do cliente:** a resposta depende do agente receber o aviso e responder: segundos por webhook, até o
   intervalo da consulta na fila. O portal mostra "recebemos a sua mensagem" na hora.
-- **Custo:** a IA roda no cliente de IA de cada persona, **fora da instância**. O custo é de quem roda esse
-  cliente e não aparece no controle de IA da plataforma (`ia.md` § Para administradores); o app só conta o volume
+- **Custo:** a IA roda na conta de IA do próprio corretor (F2), **fora da instância**. O custo é todo dele e não aparece no controle de IA da plataforma (`ia.md` § Para administradores); o app só conta o volume
   (limite diário por persona) pelas chamadas que recebe. O Porteiro vê toda entrada, então é o maior volume.
 
 ### 9.4 O que não é possível hoje (sem contornar)
@@ -564,13 +566,13 @@ regras de sensibilidade e papel, as 7 garantias do Negociador, o limite diário 
 | O app criar as personas sozinho, por conta | criar externo exige as alçadas `usuarios` e `contas` | ativação assistida pela equipe; ou **[shell]** provisionar usuários de serviço de uma app por conta |
 | O corretor emitir ou renovar o token das personas | externo não emite nem renova o próprio token; quem emite é a alçada Usuários | ativação assistida; **[shell]** emissão pelo titular da conta (já pedido como S3) |
 | Externo com natureza `servico` (sem e-mail) | os docs dizem que criar externo é ato de membership "com um e-mail escolhido por quem cria"; não dizem se aceita natureza sem e-mail | conferir na instância; se não aceitar, **[shell]** |
-| Rodar o cliente de IA das personas | a plataforma não hospeda o processo do agente (o laço que recebe o aviso, pensa e chama a rota) | alguém precisa rodá-lo fora (instância OpenClaw, serviço próprio) (F2) |
+| Rodar o cliente de IA das personas | a plataforma não hospeda o processo do agente (o laço que recebe o aviso, pensa e chama a rota) | decidido (F2): roda na conta de IA do próprio corretor, que paga |
 | Uma persona atender várias contas | externo tem exatamente uma conta | 3 usuários por corretor; ou usuário **interno** que "atende" várias contas, com o risco concentrado num token só (F1) |
 | Fronteira dura entre a persona e o resto da conta | dentro da conta, só o role do app separa (`contas.md`) | as rotas filtram por role; o teste de isolamento ganha casos por persona |
 
 ### 9.5 Regras do repositório que mudam por decisão do dono
 
-Não estão sendo contornadas; a coordenadora leva ao dono:
+O dono decidiu (F2, F5) que cada agente roda na conta de IA do próprio corretor. Ficam por registrar no `CLAUDE.md` e no Estado da Arte (§ 15):
 
 1. **"IA só por `req.ia.consultar` com JSON Schema"** (`CLAUDE.md`, EdA § 3): com os agentes como usuários de
    serviço, a IA roda fora do `req.ia`. O JSON Schema continua, mas é conferido na rota que recebe o resultado.
@@ -755,15 +757,12 @@ Cada uma se responde em uma linha. **Rec.** = recomendação desta proposta.
 
 | # | Dúvida | Opções | Rec. | O que trava sem resposta |
 |---|---|---|---|---|
-| F1 | Quantos usuários de serviço? | 3 externos por corretor · 3 internos que atendem todas as contas | 3 externos por corretor (um token vazado só alcança uma conta) | criar as personas |
-| F2 | Quem roda e paga o programa de cada agente? | equipe da plataforma (OpenClaw ou serviço próprio) · cada corretor · parceiro | equipe da plataforma, com custo repassado no plano | ligar qualquer persona |
 | F3 | Como a persona recebe o aviso? | webhook (`openclaw`) · caixa de entrada (`servico`) · fila consultada | webhook, com a fila como reserva | a rota de entrega |
 | F4 | Qual role dá ao Negociador acesso ao mandato? | role novo `negociador_ia` · o `negociador` de hoje com atribuição | `negociador_ia` | o manifesto do Negociador |
-| F5 | Autoriza as mudanças de regra de § 9.5? | sim · não · só para Porteiro e Mensageiro | só para Porteiro e Mensageiro; o Negociador segue dentro do app até decidir sobre o mandato | todo o modo usuário de serviço |
 | F6 | Atendente do site continua chamando a IA de dentro do app? | sim (exceção à decisão 2) · vira usuário de serviço | sim: o visitante não pode esperar | nada (ele já existe); só registrar a exceção |
 | F7 | Prazo do "agente parado" | 5 · 10 · 30 min | 10 min | a regra por código (§ 9.6) |
 | F8 | Limite diário por persona | Porteiro 1.000, Mensageiro 300, Negociador 300 (o de hoje) · outro | esses | contagem nas rotas |
-| F9 | Quem é avisado quando uma persona cai? | corretor · equipe da plataforma · os dois | equipe da plataforma; o corretor vê no resumo do dia | o aviso |
+| F9 | Quem é avisado quando uma persona cai? | corretor · equipe da plataforma · os dois | o corretor (o agente roda na conta de IA dele, F2), no aviso e no resumo do dia | o aviso |
 | F10 | Retenção de `acoes_agente` | 6 · 12 · 24 meses | 12 meses; depois apaga o texto e guarda as contagens | a tabela |
 | F11 | Janelas do Desfazer (§ 8.2: 24 h; agenda até o horário; responder e negociar sem desfazer) | essas · outras | essas | o "fizeram hoje" |
 | F12 | Delegação padrão ao instalar | tudo desligado · alguns verbos ligados | tudo desligado; o corretor liga | Ajustes › Agentes |

@@ -1,247 +1,82 @@
 <title>Fluxo de negócio do corretor</title>
-<meta name="claude:search" content="Fluxograma interativo do fluxo de negócio do Portal do Corretor: escolha um caminho (interesse pela Página, quero vender, desconto no portal, visita, acordo e venda, rotina, agente fora do ar) e avance passo a passo pelas raias do visitante, do app, do Porteiro, do Mensageiro, do Negociador e do corretor. Traz também o funil de seis passos com contagens, as regras de aprovação e o catálogo de verbos. Parece um diagrama de raias (swimlane) escuro.">
+<meta name="claude:search" content="Fluxograma simples do fluxo de negócio do Portal do Corretor: do anúncio à venda, mostrando o que o app grava sozinho, o Porteiro que classifica, o Mensageiro que prepara a ação, o Negociador nos momentos de preço e o corretor que aprova. Inclui quem aprova o quê e o funil de seis passos com contagens.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24152b;--bg3:#2f1d37;--ink:#fff;--mute:#c9bcd4;--rose:#ff8fa3;--dusk:#8f7aa8;--line:#4a3555;
---l-pessoa:#ff8fa3;--l-app:#b9a6d1;--l-porteiro:#7fd1c7;--l-mensageiro:#ffd27a;--l-negociador:#ff9f6b;--l-corretor:#ffffff}
-:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#fff;--ink:#1d1a22;--mute:#5d5866;--line:#e4e0ea;--rose:#d6336c}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1240px;margin:0 auto}
-h1{font:300 clamp(32px,5vw,52px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 12px}
-h2{font:600 clamp(24px,3vw,32px)/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 8px}
-h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 6px}
-p{margin:0 0 12px;max-width:70ch}
-.mute{color:var(--mute)}
-.lead{font-size:17px;color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px}
-.chip{font:600 14px Inter,sans-serif;color:var(--ink);background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
-.chip[aria-pressed=true]{background:var(--rose);color:#1a0f1f;border-color:var(--rose)}
-.chip:focus-visible,.btn:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
-.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
-@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg2)}
-.lanes{position:relative;display:grid;min-width:max-content}
-.lane-name{position:sticky;left:0;z-index:2;background:var(--bg2);padding:10px 12px;font:600 13px Inter,sans-serif;border-right:1px solid var(--line);display:flex;align-items:center;gap:8px;width:132px}
-.lane-name i{width:10px;height:10px;border-radius:50%;flex:none}
-.cell{border-top:1px solid #33223b;padding:10px 8px;width:168px;display:flex;align-items:center;justify-content:center}
-.row-first .cell,.row-first.lane-name{border-top:0}
-.node{position:relative;z-index:1;width:100%;border-radius:10px;padding:8px 10px;font:600 13px/1.3 Inter,sans-serif;background:var(--bg3);border:2px solid var(--c);color:var(--ink);cursor:pointer;text-align:left;min-height:44px}
-.node small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
-.node.off{opacity:.28}
-.node.on{background:var(--c);color:#1a0f1f;box-shadow:0 0 0 4px rgba(255,143,163,.25)}
-.node.on small{color:#1a0f1f}
-svg.links{position:absolute;inset:0;pointer-events:none;z-index:0}
-.panel{background:var(--bg3);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
-.who{display:inline-flex;align-items:center;gap:8px;font:600 13px Inter,sans-serif;color:var(--c)}
-.who i{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.tag{display:inline-block;font:600 12px Inter,sans-serif;border-radius:6px;padding:2px 8px;margin:0 6px 6px 0;background:#3a2744;color:var(--mute)}
-.tag.existe{background:#1f3b36;color:#7fd1c7}.tag.novo{background:#3d3420;color:#ffd27a}.tag.falta{background:#4a2330;color:#ff8fa3}
-.nav{display:flex;gap:8px;margin-top:auto}
-.btn{flex:1;font:600 14px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
-.btn.pri{background:var(--rose);color:#1a0f1f;border-color:var(--rose)}
-.btn:disabled{opacity:.4;cursor:default}
-.kv{font-size:14px;color:var(--mute)}.kv b{color:var(--ink);font-weight:600}
-.funnel{display:flex;flex-direction:column;gap:10px;margin-top:16px}
-.fs{display:grid;grid-template-columns:190px minmax(0,1fr) 150px;gap:12px;align-items:center}
-@media(max-width:600px){.fs{grid-template-columns:minmax(0,1fr) 110px}.fs .bar{grid-column:1/-1;order:3}}
-.bar{height:28px;background:#33223b;border-radius:6px;overflow:hidden}
-.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--rose),#ffb3c1)}
-.fs .n{font:600 15px Inter,sans-serif;text-align:right}.fs .n small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
-.kpi{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px}
-.kpi .v{font:300 30px/1.1 "Inter Tight",sans-serif}.kpi .v small{font:400 14px Inter;color:var(--mute)}
-.kpi .l{font-size:13px;color:var(--mute)}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
-.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px}
-.card ul{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:15px}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #33223b;vertical-align:top}
-th{color:var(--mute);font-weight:600}
-td b{color:var(--rose)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 8px}
+h2{font-size:22px;margin:32px 0 8px}
+p{margin:0 0 12px;max-width:70ch;color:var(--mute)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;padding:16px;background:#fbfafc}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.col{border:1px solid var(--line);border-radius:12px;padding:14px}
+.col h3{margin:0 0 6px;font-size:16px}
+.col ul{margin:0;padding-left:18px;color:var(--mute);font-size:15px}
+.funil{display:flex;flex-direction:column;gap:6px}
+.f{display:grid;grid-template-columns:170px minmax(0,1fr) 140px;gap:10px;align-items:center;font-size:15px}
+.f .b{height:18px;background:#f1edf5;border-radius:4px;overflow:hidden}.f .b span{display:block;height:100%;background:var(--rose)}
+.f .n{text-align:right;color:var(--mute)}
+@media(max-width:560px){.f{grid-template-columns:minmax(0,1fr) 110px}.f .b{display:none}}
 .note{font-size:13px;color:var(--mute)}
-.alt{background:var(--bg2)}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:no-preference){.node{transition:background .2s,opacity .2s}}
 </style>
 
-<section class="band">
-<div class="wrap">
-<h1>O caminho de cada cliente, do anúncio à venda</h1>
-<p class="lead">Escolha um caminho e avance passo a passo. Cada caixa é quem age naquele momento: a pessoa, o app (código, sem IA), os três agentes ou você. Toque numa caixa para ver o que é gravado e qual regra vale.</p>
-<div class="chips" id="chips" role="group" aria-label="Caminhos"></div>
-<div class="stage">
-  <div class="scroll" id="sc"><div class="lanes" id="lanes"></div></div>
-  <aside class="panel" id="panel" aria-live="polite"></aside>
-</div>
-<p class="note" style="margin-top:10px">Etiquetas: <span class="tag existe">já existe</span><span class="tag novo">proposta</span><span class="tag falta">falta no app</span>. Nomes e números são exemplos.</p>
-</div>
-</section>
+<div class="band"><div class="wrap">
+<h1>Fluxo de negócio do corretor</h1>
+<p>Do anúncio à venda. O app grava o cliente na hora, sem IA. Depois o Porteiro classifica, o Mensageiro ou o Negociador prepara a ação e você aprova. Os três agentes rodam na sua conta de IA, ligados ao app por conexão.</p>
 
-<section class="band alt">
-<div class="wrap">
+<div class="scroll">
+<pre class="mermaid">
+flowchart TD
+  A["Anúncio, Instagram ou link<br/>leva a campanha"] --> B["Visitante abre a Página<br/>conta visita"]
+  B --> C{"Deixa contato?"}
+  C -- "não" --> C2["Só a visita fica contada<br/>clique no WhatsApp também"]
+  C -- "formulário · tenho interesse ·<br/>Atendente do site · quero vender" --> D["App grava na hora, sem IA<br/>cliente · origem · negócio Novo ·<br/>tarefa Responder · aviso a você"]
+  D --> D2["Visitante vê: Recebemos seu contato"]
+  D --> E["Porteiro classifica<br/>o que a pessoa quer e o verbo<br/>não responde, não age"]
+  P["Cliente no portal:<br/>mensagem, oferta, reação"] --> E
+  R["Rotina diária:<br/>sem resposta, visita, proposta vence"] --> L["App cria o lembrete<br/>sem agente"]
+  E --> F{"Assunto de preço<br/>ou desconto?"}
+  F -- "sim" --> N["Negociador sugere<br/>dentro do mandato"]
+  N --> G["App confere as 7 garantias<br/>piso, passo, rodadas, sigilo..."]
+  F -- "não" --> M["Mensageiro prepara a ação<br/>responder, agendar, enviar, cadastrar"]
+  F -- "jurídico, documentos,<br/>tom agressivo" --> H
+  M --> H{"Você delegou<br/>esse verbo?"}
+  G --> H
+  H -- "não" --> I["Para você<br/>Ver e enviar · Escrever eu · Ligar"]
+  H -- "sim" --> J["Agente executa<br/>aparece em: fizeram hoje + Desfazer"]
+  I --> K["Cliente recebe"]
+  J --> K
+  K --> S["Atendimento → Visita → Proposta"]
+  S --> T["Acordo: você leva ao proprietário<br/>aceite final é sempre seu"]
+  T --> U["Fechado → pós-venda<br/>pedir indicação"]
+  E -. "agente fora do ar 10 min" .-> X["App classifica por regra<br/>vira tarefa para você"]
+</pre>
+</div>
+<p class="note">Linha pontilhada: se um agente não responde em 10 minutos, o app segue sozinho pela regra, e nada sai para o cliente sem você.</p>
+
 <h2>Quem aprova o quê</h2>
-<p class="mute">Decisão do dono: quem aprova é você. Você pode passar um verbo ao agente, um por um, e tirar quando quiser.</p>
-<div class="grid3">
-  <div class="card"><h3 style="color:#7fd1c7">O app faz sozinho</h3><p class="mute" style="font-size:15px">Não há escolha a fazer, então não há IA.</p><ul><li>gravar o contato do formulário</li><li>registrar um fato (abriu o link, reagiu)</li><li>criar os lembretes das regras ligadas</li><li>avisar você</li><li>descartar spam</li></ul></div>
-  <div class="card"><h3 style="color:#ffd27a">Você aprova (pode delegar)</h3><p class="mute" style="font-size:15px">Chega em "Para você"; delegado, o agente faz e aparece em "fizeram hoje".</p><ul><li>responder ao cliente</li><li>enviar imóvel, seleção ou link</li><li>marcar visita (sempre "a confirmar")</li><li>cadastrar imóvel, atualizar ficha</li><li>contraproposta dentro do mandato</li></ul></div>
-  <div class="card"><h3 style="color:#ff8fa3">Sempre você</h3><p class="mute" style="font-size:15px">Com cadeado; nunca vai para agente.</p><ul><li>preço e desconto</li><li>aceite final do acordo</li><li>enviar abaixo do ponto de recuo</li><li>comissão, reserva</li><li>aprovar a peça para publicar</li></ul></div>
+<div class="cols">
+  <div class="col"><h3>O app faz sozinho</h3><ul><li>gravar o contato do formulário</li><li>registrar fatos e criar lembretes</li><li>avisar você</li><li>descartar spam</li></ul></div>
+  <div class="col"><h3>Você aprova (pode delegar)</h3><ul><li>responder ao cliente</li><li>enviar imóvel ou seleção</li><li>marcar visita (sempre a confirmar)</li><li>contraproposta dentro do mandato</li></ul></div>
+  <div class="col"><h3>Sempre você</h3><ul><li>preço, desconto, comissão</li><li>aceite final do acordo</li><li>abaixo do ponto de recuo</li><li>aprovar peça para publicar</li></ul></div>
 </div>
-<div class="grid3">
-  <div class="card"><h3>Quando o agente para e pergunta</h3><ul><li>assunto sensível: preço, desconto, comissão → só Negociador ou você</li><li>jurídico, documentos, tom agressivo → sempre você</li><li>Porteiro com certeza baixa, ou Porteiro e Mensageiro discordam</li><li>certeza média: nada que fale com o cliente sai sozinho</li><li>limite do dia atingido</li></ul></div>
-  <div class="card"><h3>O que nunca sai</h3><ul><li>ponto de recuo, alvo e alternativa do vendedor: só você e o Negociador</li><li>Porteiro e Mensageiro nunca leem o mandato</li><li>na Página: nada de proprietário, comissão, documentos, rascunhos</li><li>nenhum corretor vê outro</li></ul></div>
-  <div class="card"><h3>Se um agente cair</h3><ul><li>10 min sem resposta: o app classifica por regra</li><li>o contato já foi gravado antes de qualquer agente</li><li>nada que fale com o cliente sai sozinho</li><li>vira tarefa para você; o resumo do dia mostra o tempo fora</li></ul></div>
-</div>
-</div>
-</section>
 
-<section class="band">
-<div class="wrap">
-<h2>O funil, com as contagens</h2>
-<p class="mute">Cada passo mostra quantos e o % do passo anterior. Abaixo de 10 casos aparece só a fração. Taxas que terminam em venda usam 90 dias.</p>
-<div class="funnel" id="funnel"></div>
-<div class="kpis" id="kpis"></div>
-<p class="note" style="margin-top:10px">Números de exemplo, só para mostrar o formato. "Viram seus anúncios" são visitas à Página; o alcance do Instagram não é guardado.</p>
-</div>
-</section>
-
-<section class="band alt">
-<div class="wrap">
-<h2>Os verbos (tipo_acao)</h2>
-<p class="mute">O Porteiro escolhe o verbo; quem age é o Mensageiro, o Negociador ou o próprio app. Em destaque, a primeira leva a construir.</p>
-<div class="scroll" style="background:none;border:0"><table class="stack"><thead><tr><th>Verbo</th><th>Quem faz</th><th>Aprovação</th><th>Leva</th></tr></thead><tbody id="verbs"></tbody></table></div>
-</div>
-</section>
-
-<section class="band">
-<div class="wrap">
-<h2>O que ainda falta o dono decidir</h2>
-<p class="mute">O fluxo acima usa a recomendação de cada item enquanto não há resposta.</p>
-<div class="scroll" style="background:none;border:0"><table class="stack"><thead><tr><th>#</th><th>Dúvida</th><th>Recomendação</th></tr></thead><tbody id="fq"></tbody></table></div>
-</div>
-</section>
+<h2>O funil, com contagens</h2>
+<div class="funil" id="funil"></div>
+<p class="note" style="margin-top:8px">Números de exemplo. Abaixo de 10 casos aparece só a fração ("2 de 9 · poucos casos").</p>
+</div></div>
 
 <script>
 {
-const L={pessoa:['Visitante ou cliente','--l-pessoa'],app:['App (código)','--l-app'],porteiro:['Porteiro','--l-porteiro'],mensageiro:['Mensageiro','--l-mensageiro'],negociador:['Negociador','--l-negociador'],corretor:['Você (corretor)','--l-corretor']};
-const ORD=['pessoa','app','porteiro','mensageiro','negociador','corretor'];
-const S=[
-{id:'interesse',nome:'Interesse pela Página',passos:[
-['pessoa','Abre a ficha do imóvel','vindo de um anúncio','O link do anúncio leva utm_campaign. A visita conta como sinal da Página, sem dado do visitante.',['existe:sinal de visita','falta:imóvel e campanha no sinal']],
-['pessoa','Envia "Tenho interesse"','nome, telefone, autorização','Campos: nome, telefone ou e-mail, mensagem e a caixa de autorização (LGPD), obrigatória.',['existe:formulário da ficha']],
-['app','Confere e responde na hora','"Recebemos seu contato"','Campo escondido contra robô, no máximo 3 envios por minuto por origem. O visitante não espera agente nenhum.',['existe:limite e campo escondido']],
-['app','Grava o cliente, sem agente','origem Minha Página','Cria o contato (comprador), o consentimento declarado, o negócio Novo ligado ao imóvel, a tarefa "Responder" e o aviso a você. Mesmo telefone ou e-mail: não duplica, vira pedido na ficha.',['existe:lead_recebido','existe:duplicado e tarefa']],
-['app','Abre o envelope','a classificar','Grava quem, canal, origem, campanha, cliente, imóvel e negócio. Avisa o Porteiro.',['novo:envelope e acoes_agente']],
-['porteiro','Classifica','interesse → responder','Intenção: interesse no imóvel. Verbo: responder. Urgência: agora. Certeza: alta. Não age, não responde.',['novo:usuário de serviço']],
-['mensageiro','Prepara a 1ª resposta','com o que está publicado','Usa só imóveis públicos, a Página e a ficha deste cliente. Não promete preço, desconto nem visita confirmada.',['novo:plano de ação']],
-['corretor','Decide em "Para você"','Ver e enviar · Escrever eu · Ligar','A trilha mostra: formulário → app cadastrou → Porteiro → Mensageiro → você. Se você delegou "responder", o agente envia e aparece em "fizeram hoje".',['novo:Para você']],
-['pessoa','Recebe a resposta','no portal','O 1º contato fecha o cronômetro e o cliente passa a Atendimento.',['existe:portal do cliente','falta:primeiro_contato_em']]]},
-{id:'vender',nome:'Quero vender meu imóvel',passos:[
-['pessoa','Escreve que quer vender','formulário da Página','"Quero vender uma casa de 3 quartos no Lago Sul." Proposta: uma escolha "comprar ou vender" no formulário (F14).',['falta:opção vender']],
-['app','Grava o contato e a tarefa','sem agente','Hoje entra como comprador. A tarefa "Responder" e o aviso saem igual.',['existe:lead_recebido']],
-['porteiro','Classifica','quer vender → cadastrar','Certeza média: nada que fale com a pessoa sai sozinho.',['novo:classificação']],
-['mensageiro','Propõe a captação','plano de 3 passos','Trocar o papel para proprietário, abrir o negócio de captação com o imóvel em rascunho, sugerir visita de avaliação "a confirmar".',['novo:plano']],
-['corretor','Aprova e marca a avaliação','o preço é só seu','A IA não sugere valor. O imóvel nasce em rascunho e nunca vai à Página até você publicar.',['existe:imóvel rascunho']],
-['app','Autorização e vencimento','lembrete antes do fim','Você sobe a autorização de venda; a rotina avisa antes de vencer e o Mensageiro sugere a mensagem ao proprietário.',['existe:rotina de autorizações']]]},
-{id:'desconto',nome:'Desconto no portal',passos:[
-['pessoa','"Faz por 10% menos?"','pelo portal','Mensagem do cliente no Portal do Cliente.',['existe:portal']],
-['app','Grava e abre o envelope','acao_cliente_recebida','A mensagem vai à conversa; o envelope leva só ids.',['existe:evento','novo:envelope']],
-['porteiro','Classifica','falar de preço → negociar','Sensibilidade: preço e desconto. Destino: Negociador. O Mensageiro não responde.',['novo:classificação']],
-['app','Passa ao Negociador','sem o mandato','Envia o trecho do cliente, a oferta registrada e a instrução. O Porteiro e o Mensageiro nunca leem o mandato.',['novo:passagem']],
-['negociador','Sugere a contraproposta','dentro do mandato','Lê pedido, alvo, mínimo aceito, rodadas e passo (sigilosos). Propõe R$ 1,395 mi com entrega em 60 dias e a mensagem.',['existe:motor do Negociador','novo:como usuário de serviço']],
-['app','Aplica as 7 garantias','antes de qualquer envio','Piso, passo, rodadas, concessões, sigilo (nenhum valor secreto no texto), validade e canal. Falhou: não envia e passa a você.',['existe:validações 10.9.7']],
-['corretor','Aprova','ou delegado com autorização','Delegar só com mandato vigente e autorização do proprietário. Abaixo do recuo: nunca pelo agente.',['existe:autonomia do mandato']],
-['pessoa','Recebe a contraproposta','Rodada 2 de 4','Vale até a data da proposta. O cliente responde pelo portal.',['existe:propostas']]]},
-{id:'visita',nome:'Pedido de visita',passos:[
-['pessoa','Reage "Quero visitar"','numa seleção','O cliente reage a um imóvel que você enviou.',['existe:reação na seleção']],
-['app','Registra e abre o envelope','reacao_recebida','Linha do tempo na ficha e aviso a você.',['existe:evento','novo:envelope']],
-['porteiro','Classifica','pedir visita → agendar','Urgência: hoje.',['novo:classificação']],
-['mensageiro','Propõe horário','a confirmar','Dentro do seu horário de atendimento e sem conflito na agenda.',['novo:agendar (2ª leva)']],
-['corretor','Confirma','a visita passa a valer','Só vale depois da sua confirmação.',['existe:agenda']],
-['app','Lembra na véspera','agendamento único','Lembrete a você e, proposto, ao cliente no portal.',['existe:lembrete de visita']],
-['corretor','Marca "visitou"','pede o retorno','Sem retorno no dia seguinte, a rotina lembra. O cliente passa a Visitou.',['novo:rotina visita sem retorno']]]},
-{id:'acordo',nome:'Acordo e venda',passos:[
-['pessoa','Aceita a condição','pelo portal','Vira oferta dele; o acordo ainda não fecha.',['existe:proposta_aceite_cliente']],
-['negociador','Resume o acordo','e passa a você','Aceite final é sempre seu.',['existe:passagem ao corretor']],
-['corretor','Leva ao proprietário','fora do app','O proprietário não entra no app (portal do proprietário fora).',['existe:registro pelo corretor']],
-['corretor','Registra a decisão','aceita, recusa ou contra','Contraproposta do proprietário volta ao Negociador; mudar o mandato é só seu.',['existe:proposta_decidida']],
-['corretor','Confirma o fechamento','negócio ganho','Imóvel vai a reservado ou vendido só com a sua confirmação. Entra em "vendido no mês" e "comissão fechada".',['existe:negociacao_encerrada']],
-['app','Pós-venda','pedir indicação','A regra pronta cria a tarefa; o Mensageiro sugere o texto de pedido de indicação e depoimento.',['existe:regra pós-venda']]]},
-{id:'rotina',nome:'Rotina: proposta vence',passos:[
-['app','Rotina diária','proposta vence amanhã','Roda uma vez por dia, sem IA e sem Porteiro: a rotina já sabe o verbo.',['existe:regras_diarias']],
-['app','Envelope "lembrar"','idempotente','Uma tarefa por proposta e dia, mesmo se a rotina rodar duas vezes.',['existe:tarefa da regra','novo:envelope']],
-['negociador','Se ele conduz','sugere o próximo passo','Proposta do comprador parada há horas dentro da validade vira "negociar".',['novo:rotina para o Negociador']],
-['corretor','Vê no Início','e decide','A tarefa e, se houver, a sugestão do Negociador.',['existe:fila do Início']]]},
-{id:'fora',nome:'Agente fora do ar',passos:[
-['pessoa','Uma entrada chega','qualquer canal','Formulário, portal, reação.',['existe:entradas']],
-['app','Grava o essencial','contato e tarefa','O contato e a tarefa nunca dependem de agente.',['existe:listeners']],
-['app','Envelope a classificar','lembrete em 10 min','Agenda um aviso para conferir se o Porteiro respondeu.',['novo:agente parado']],
-['app','Classifica por regra','tipo do evento → verbo','Formulário → lembrar; "quero visitar" → agendar sugerido; fala de preço → Negociador de hoje. Nada sai ao cliente sozinho.',['existe:regras de hoje']],
-['corretor','Recebe a tarefa','e o aviso no resumo','"O Porteiro esteve fora das 9h às 11h". A equipe da plataforma é avisada (F9).',['novo:resumo do dia']]]}
-];
-const FUN=[['Viram seus anúncios',1240,'visitas à Página'],['Entraram em contato',38,''],['Marcaram visita',12,''],['Visitaram',9,''],['Fizeram proposta',4,''],['Compraram',2,'']];
-const KP=[['Contato → venda','5,3%','2 de 38'],['Anúncio → contato','3,1%','38 de 1.240'],['Contato → visita','31,6%','12 de 38'],['Visita → venda','2 de 9','poucos casos'],['Vendido no mês','R$ 1,91 mi','2 negócios'],['Comissão fechada no mês','R$ 95,5 mil','2 negócios'],['Comissão prevista','R$ 142 mil','11 negócios abertos']];
-const V=[['registrar','app','automático',1],['lembrar','app','automático',1],['avisar','app','automático',1],['escalar','qualquer um','leva a você',1],['responder','Mensageiro','você aprova (delegável)',1],['cadastrar','Mensageiro','formulário: automático; imóvel: você aprova',1],['negociar','Negociador','você aprova; aceite sempre seu',1],['ignorar','app','automático (spam, "obrigado")',1],['agendar','Mensageiro','você aprova; sempre "a confirmar"',2],['enviar','Mensageiro','você aprova (delegável)',2],['qualificar','Mensageiro','você aprova (delegável)',2],['resumir','Mensageiro','automático',2],['avaliar','Mensageiro / Negociador','automático; nunca sugere preço',2],['atualizar','Mensageiro','você aprova; nunca preço ou etapa',3],['pesquisar','Mensageiro','automático',3],['reativar','Mensageiro','você aprova (delegável)',3],['publicar','Mensageiro','aprovar a peça é sempre seu',3]];
-const F=[['F1','Quantos usuários de serviço?','3 por corretor (um token vazado só alcança uma conta)'],['F2','Quem roda e paga o programa de cada agente?','a equipe da plataforma, com custo no plano'],['F3','Como o agente recebe o aviso?','webhook, com fila de reserva'],['F4','Qual papel dá ao Negociador acesso ao mandato?','papel novo negociador_ia'],['F5','Agentes fora do app e mandato indo ao provedor de IA','sim para Porteiro e Mensageiro; Negociador dentro do app por ora'],['F6','Atendente do site segue respondendo de dentro do app?','sim'],['F7','Prazo do "agente parado"','10 minutos'],['F8','Limite por dia','Porteiro 1.000, Mensageiro 300, Negociador 300'],['F9','Quem é avisado quando um agente cai?','equipe da plataforma; você vê no resumo'],['F10','Por quanto tempo guardar o registro dos agentes?','12 meses'],['F11','Janelas do Desfazer','24 h; resposta enviada não desfaz'],['F12','Delegação ao instalar','tudo desligado'],['F13','Pedir visita pela Página','Onda 2'],['F14','"Quero vender" no formulário','sim'],['F15','Campanha no link','utm e atalho ?o='],['F16','Estúdio põe a campanha no link da peça','sim'],['F17','WhatsApp pede nome antes de abrir?','não'],['F18','Consentimento e duplicado como hoje','sim'],['F19','Testar na instância o usuário de serviço sem e-mail','sim'],['F21','Lista de documentos do negócio (matrícula, certidões, financiamento, contrato)','lista padrão por tipo, que você edita']];
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cur=S[0],k=0;
-const chips=document.getElementById('chips'),lanes=document.getElementById('lanes'),panel=document.getElementById('panel'),sc=document.getElementById('sc');
-chips.innerHTML=S.map(s=>`<button class="chip" id="c-${s.id}" data-id="${s.id}" aria-pressed="false">${esc(s.nome)}</button>`).join('');
-chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cur=S.find(s=>s.id===b.dataset.id);k=0;draw();try{localStorage.setItem('fluxo-caminho',cur.id)}catch(_){}});
-function draw(){
-  for(const b of chips.children)b.setAttribute('aria-pressed',b.dataset.id===cur.id);
-  const n=cur.passos.length,used=ORD.filter(l=>cur.passos.some(p=>p[0]===l));
-  lanes.style.gridTemplateColumns=`132px repeat(${n},168px)`;
-  let h='';
-  used.forEach((l,ri)=>{
-    h+=`<div class="lane-name ${ri?'':'row-first'}" style="--c:var(${L[l][1]})"><i style="background:var(${L[l][1]})"></i>${esc(L[l][0])}</div>`;
-    cur.passos.forEach((p,i)=>{
-      h+=`<div class="cell ${ri?'':'row-first'}">`+(p[0]===l?`<button class="node ${i===k?'on':i>k?'off':''}" data-i="${i}" style="--c:var(${L[l][1]})">${i+1}. ${esc(p[1])}<small>${esc(p[2])}</small></button>`:'')+`</div>`;
-    });
-  });
-  lanes.innerHTML=h+'<svg class="links" id="lk"></svg>';
-  lanes.querySelectorAll('.node').forEach(b=>b.onclick=()=>{k=+b.dataset.i;draw()});
-  links();info();
-  const on=lanes.querySelector('.node.on');
-  if(on){const r=on.getBoundingClientRect(),s=sc.getBoundingClientRect();if(r.left<s.left+140||r.right>s.right)sc.scrollLeft+=(r.left+r.width/2)-(s.left+140+(s.width-140)/2)}
-}
-function links(){
-  const svg=document.getElementById('lk');if(!svg)return;
-  const box=lanes.getBoundingClientRect();svg.setAttribute('width',box.width);svg.setAttribute('height',box.height);
-  const ns=[...lanes.querySelectorAll('.node')].sort((a,b)=>a.dataset.i-b.dataset.i);
-  let d='';
-  for(let i=0;i<ns.length-1;i++){
-    const a=ns[i].getBoundingClientRect(),b=ns[i+1].getBoundingClientRect();
-    const x1=a.right-box.left,y1=a.top+a.height/2-box.top,x2=b.left-box.left,y2=b.top+b.height/2-box.top,mx=(x1+x2)/2;
-    const done=i<k;
-    d+=`<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2-6},${y2}" fill="none" stroke="${done?'#ff8fa3':'#5a4466'}" stroke-width="2" ${done?'':'stroke-dasharray="4 4"'}/><path d="M${x2-8},${y2-5} L${x2},${y2} L${x2-8},${y2+5}" fill="none" stroke="${done?'#ff8fa3':'#5a4466'}" stroke-width="2"/>`;
-  }
-  svg.innerHTML=d;
-}
-function info(){
-  const p=cur.passos[k],c=`var(${L[p[0]][1]})`;
-  panel.innerHTML=`<span class="who" style="--c:${c}"><i></i>${esc(L[p[0]][0])} · passo ${k+1} de ${cur.passos.length}</span>
-  <h3 style="font-size:20px">${esc(p[1])}</h3><p class="kv"><b>${esc(p[2])}</b></p><p>${esc(p[3])}</p>
-  <div>${p[4].map(t=>{const [s,txt]=t.split(':');return `<span class="tag ${s}">${esc(txt)}</span>`}).join('')}</div>
-  <div class="nav"><button class="btn" id="prev" ${k?'':'disabled'}>Anterior</button><button class="btn pri" id="next" ${k<cur.passos.length-1?'':'disabled'}>Próximo</button></div>`;
-  document.getElementById('prev').onclick=()=>{if(k>0){k--;draw()}};
-  document.getElementById('next').onclick=()=>{if(k<cur.passos.length-1){k++;draw()}};
-}
-document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight'&&k<cur.passos.length-1){k++;draw()}if(e.key==='ArrowLeft'&&k>0){k--;draw()}});
-const ro=new ResizeObserver(links);ro.observe(lanes);
-const fun=document.getElementById('funnel');
-fun.innerHTML=FUN.map((f,i)=>{const prev=i?FUN[i-1][1]:null;let r='';if(prev!==null){r=prev>=10?`${(f[1]/prev*100).toFixed(1).replace('.',',')}% · ${f[1]} de ${prev}`:`${f[1]} de ${prev} · poucos casos`}
- const w=i?Math.max(3,f[1]/FUN[1][1]*100):100;
- return `<div class="fs"><div>${esc(f[0])}${f[2]?`<div class="note">${esc(f[2])}</div>`:''}</div><div class="bar"><span style="width:${w}%"></span></div><div class="n">${f[1].toLocaleString('pt-BR')}<small>${esc(r||'contagem do período')}</small></div></div>`}).join('');
-document.getElementById('kpis').innerHTML=KP.map(x=>`<div class="kpi"><div class="l">${esc(x[0])}</div><div class="v">${esc(x[1])} <small>· ${esc(x[2])}</small></div></div>`).join('');
-document.getElementById('verbs').innerHTML=V.map(v=>`<tr><td>${v[3]===1?`<b>${esc(v[0])}</b>`:esc(v[0])}</td><td>${esc(v[1])}</td><td>${esc(v[2])}</td><td>${v[3]}ª</td></tr>`).join('');
-document.getElementById('fq').innerHTML=F.map(f=>`<tr><td><b>${f[0]}</b></td><td>${esc(f[1])}</td><td>${esc(f[2])}</td></tr>`).join('');
-let ini=null;try{ini=localStorage.getItem('fluxo-caminho')}catch(_){}
-cur=S.find(s=>s.id===ini)||S[0];
-draw();
+const F=[['Viram seus anúncios',1240],['Entraram em contato',38],['Marcaram visita',12],['Visitaram',9],['Fizeram proposta',4],['Compraram',2]];
+document.getElementById('funil').innerHTML=F.map((f,i)=>{
+  const p=i?F[i-1][1]:0;
+  const t=!i?'visitas à Página':p>=10?`${(f[1]/p*100).toFixed(1).replace('.',',')}% · ${f[1]} de ${p}`:`${f[1]} de ${p} · poucos casos`;
+  const w=i?Math.max(3,f[1]/F[1][1]*100):100;
+  return `<div class="f"><div>${f[0]} <b>${f[1].toLocaleString('pt-BR')}</b></div><div class="b"><span style="width:${w}%"></span></div><div class="n">${t}</div></div>`;
+}).join('');
 }
 </script>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
