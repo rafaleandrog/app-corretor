@@ -36,6 +36,12 @@ export interface NegocioNum {
   /** Probabilidade da etapa atual (0–1) e se ela está em andamento. */
   probabilidade?: number | string | null;
   aberto?: boolean;
+  /** Valor final da negociação ganha (`negociacoes.valor_final_c`), quando há. */
+  valor_final_c?: number | null;
+  /** Ids para os filtros da Conversão (#361). */
+  id?: number;
+  origem_id?: number | null;
+  imovel_id?: number | null;
 }
 
 const dentro = (v: unknown, de: string, ate: string) => {
@@ -539,5 +545,228 @@ export function origensDoHoje(origens: { canal: string; leads: number }[], rotul
   return {
     linhas: mostradas.map((o) => ({ ...o, fracao: maior ? o.leads / maior : 0 })),
     outras: resto.length ? { origens: resto.length, leads: resto.reduce((s, o) => s + o.leads, 0) } : null,
+  };
+}
+
+// ---------- Conversão com contagem (#361, bloco B1 de specs/fluxo_de_negocio.md § 3) ----------
+//
+// Regra A do dono: toda taxa sai com o numerador e o denominador. Regra de poucos casos (§ 3.3):
+// denominador 0 → frase; 1 a 9 → só a fração; 10 ou mais → porcentagem com uma casa e a fração.
+// A tela mostra o `texto` como veio: não recalcula nem reformata.
+
+/** A partir deste denominador a taxa vira porcentagem; abaixo dele, só a fração. */
+export const MINIMO_PORCENTAGEM = 10;
+/** Coorte padrão das taxas que terminam em venda: a venda leva semanas, e com 30 dias a coorte ainda está aberta. */
+export const COORTE_VENDA_DIAS = 90;
+
+export type FormaFracao = 'porcentagem' | 'fracao' | 'frase';
+
+export interface Fracao {
+  num: number;
+  den: number;
+  /** Porcentagem com uma casa decimal; `null` abaixo de `MINIMO_PORCENTAGEM` casos. */
+  pct: number | null;
+  forma: FormaFracao;
+  texto: string;
+}
+
+const umaCasa = (v: number) => v.toFixed(1).replace('.', ',');
+const pct1 = (num: number, den: number) => Math.round((num / den) * 1000) / 10;
+
+/**
+ * A fração pela regra de poucos casos. `frase` é o texto de quando não há denominador ("Ainda sem visitas
+ * neste período"). Contagem inválida (negativa ou não inteira) conta como zero.
+ */
+export function fracao(num: number, den: number, frase: string): Fracao {
+  const n = Number.isInteger(num) && num > 0 ? num : 0;
+  const d = Number.isInteger(den) && den > 0 ? den : 0;
+  if (d === 0) return { num: n, den: 0, pct: null, forma: 'frase', texto: frase };
+  if (d < MINIMO_PORCENTAGEM) return { num: n, den: d, pct: null, forma: 'fracao', texto: `${n} de ${d} · poucos casos` };
+  const p = pct1(n, d);
+  return { num: n, den: d, pct: p, forma: 'porcentagem', texto: `${umaCasa(p)}% · ${n} de ${d}` };
+}
+
+/** A passagem de um passo do funil para o seguinte: "412 → 38 · 9,2%", ou "6 → 2 · poucos casos". */
+export function passagem(num: number, den: number, frase: string): Fracao {
+  const f = fracao(num, den, frase);
+  if (f.forma === 'porcentagem') return { ...f, texto: `${f.den} → ${f.num} · ${umaCasa(f.pct!)}%` };
+  if (f.forma === 'fracao') return { ...f, texto: `${f.den} → ${f.num} · poucos casos` };
+  return f;
+}
+
+/** As sete taxas de conversão (§ 3), na ordem do funil. */
+export const TAXAS_CONVERSAO = ['anuncio_contato', 'contato_visita', 'marcou_visitou', 'visita_proposta', 'visita_venda', 'proposta_venda', 'contato_venda'] as const;
+export type ChaveTaxa = (typeof TAXAS_CONVERSAO)[number];
+
+/** Frase de cada taxa sem denominador, e se ela termina em venda (coorte de 90 dias). */
+export const DEF_TAXAS: Record<ChaveTaxa, { frase: string; venda: boolean }> = {
+  anuncio_contato: { frase: 'Ainda sem visitas à Página neste período', venda: false },
+  contato_visita: { frase: 'Ainda sem contatos neste período', venda: false },
+  marcou_visitou: { frase: 'Ainda sem visitas marcadas neste período', venda: false },
+  visita_proposta: { frase: 'Ainda sem visitas neste período', venda: false },
+  visita_venda: { frase: 'Ainda sem visitas neste período', venda: true },
+  proposta_venda: { frase: 'Ainda sem propostas neste período', venda: true },
+  contato_venda: { frase: 'Ainda sem contatos neste período', venda: true },
+};
+
+/** Frase de `anuncio_contato` com filtro: as visitas à Página não guardam imóvel, origem nem cliente. */
+export const FRASE_ANUNCIO_COM_FILTRO = 'Com filtro, sem esta taxa: as visitas à Página não guardam imóvel nem origem';
+
+/** Quantos negócios de compra de uma coorte chegaram a cada passo. */
+export interface ContagemCoorte {
+  /** Negócios de compra criados na janela ("entraram em contato"). */
+  contatos: number;
+  /** Desses, os que vieram pela Página (`origens.canal` = pagina): o numerador de anúncio → contato. */
+  contatos_pagina: number;
+  marcaram_visita: number;
+  visitaram: number;
+  proposta: number;
+  compraram: number;
+}
+
+/** Contagem da coorte de compra criada em [de, ate). */
+export function contarCoorte(negocios: NegocioNum[], de: string, ate: string): ContagemCoorte {
+  const coorte = negocios.filter((n) => n.pipeline === 'compra' && dentro(n.criado_em, de, ate));
+  return {
+    contatos: coorte.length,
+    contatos_pagina: coorte.filter((n) => n.origem_canal === 'pagina').length,
+    marcaram_visita: coorte.filter((n) => chegou(n, 'visita')).length,
+    visitaram: coorte.filter((n) => chegou(n, 'visitou')).length,
+    proposta: coorte.filter((n) => chegou(n, 'proposta')).length,
+    compraram: coorte.filter((n) => !!n.ganho_em).length,
+  };
+}
+
+/** Janela [de, ate) e a coorte das taxas de venda, que termina no mesmo `ate` e tem pelo menos 90 dias. */
+export interface Janela {
+  de: string;
+  ate: string;
+}
+export function janelaDeVenda(j: Janela): Janela & { dias: number } {
+  const ate = new Date(j.ate).getTime();
+  const dias = Math.max(COORTE_VENDA_DIAS, Math.round((ate - new Date(j.de).getTime()) / 86400e3));
+  return { de: new Date(ate - dias * 86400e3).toISOString(), ate: j.ate, dias };
+}
+/** A janela anterior, de mesmo tamanho, terminando onde esta começa. */
+export function janelaAnterior(j: Janela): Janela {
+  const de = new Date(j.de).getTime();
+  return { de: new Date(de - (new Date(j.ate).getTime() - de)).toISOString(), ate: j.de };
+}
+
+/** Numerador e denominador de cada taxa: `periodo` é a coorte da janela; `venda`, a coorte de 90 dias. */
+export function partesDasTaxas(periodo: ContagemCoorte, venda: ContagemCoorte, visitasPagina: number | null): Record<ChaveTaxa, { num: number; den: number } | null> {
+  return {
+    anuncio_contato: visitasPagina === null ? null : { num: periodo.contatos_pagina, den: visitasPagina },
+    contato_visita: { num: periodo.marcaram_visita, den: periodo.contatos },
+    marcou_visitou: { num: periodo.visitaram, den: periodo.marcaram_visita },
+    visita_proposta: { num: periodo.proposta, den: periodo.visitaram },
+    visita_venda: { num: venda.compraram, den: venda.visitaram },
+    proposta_venda: { num: venda.compraram, den: venda.proposta },
+    contato_venda: { num: venda.compraram, den: venda.contatos },
+  };
+}
+
+export interface TaxaConversao extends Fracao {
+  /** Dias da coorte, só nas taxas que terminam em venda. */
+  coorte_dias?: number;
+  legenda?: string;
+  /** O mesmo cálculo no período anterior; só com denominador ≥ 10 nos dois períodos, senão `null`. */
+  anterior?: { num: number; den: number; pct: number } | null;
+}
+
+/** Uma taxa pronta para a resposta, com a comparação quando os dois períodos têm casos suficientes. */
+export function montarTaxa(
+  chave: ChaveTaxa,
+  atual: { num: number; den: number } | null,
+  coorteVendaDias: number,
+  anterior?: { num: number; den: number } | null,
+): TaxaConversao {
+  const def = DEF_TAXAS[chave];
+  const f = atual ? fracao(atual.num, atual.den, def.frase) : fracao(0, 0, FRASE_ANUNCIO_COM_FILTRO);
+  const t: TaxaConversao = { ...f };
+  if (def.venda) t.coorte_dias = coorteVendaDias;
+  if (chave === 'anuncio_contato') t.legenda = 'visitas à Página';
+  if (anterior !== undefined) {
+    t.anterior = atual && anterior && atual.den >= MINIMO_PORCENTAGEM && anterior.den >= MINIMO_PORCENTAGEM ? { num: anterior.num, den: anterior.den, pct: pct1(anterior.num, anterior.den) } : null;
+  }
+  return t;
+}
+
+/** Os seis passos do funil (§ 3.1), sempre nesta ordem. */
+export const PASSOS_FUNIL = ['viram_anuncios', 'contato', 'marcaram_visita', 'visitaram', 'proposta', 'compraram'] as const;
+
+export interface PassoFunil {
+  passo: (typeof PASSOS_FUNIL)[number];
+  /** `null` só em "viram seus anúncios" com filtro (as visitas não guardam imóvel nem origem). */
+  contagem: number | null;
+  legenda?: string;
+  passagem: Fracao | null;
+}
+
+/**
+ * O funil de seis passos da coorte do período. "Viram seus anúncios" é contagem de visitas à Página no
+ * período, não coorte; a passagem dele para "entraram em contato" usa só os contatos que vieram pela Página
+ * (o mesmo numerador de anúncio → contato).
+ */
+export function funilDeSeis(c: ContagemCoorte, visitasPagina: number | null): PassoFunil[] {
+  const frase = (o: string) => `Ainda sem ${o} neste período`;
+  return [
+    { passo: 'viram_anuncios', contagem: visitasPagina, legenda: 'visitas à Página', passagem: null },
+    {
+      passo: 'contato',
+      contagem: c.contatos,
+      legenda: 'pela Página, na passagem',
+      passagem: visitasPagina === null ? fracao(0, 0, FRASE_ANUNCIO_COM_FILTRO) : passagem(c.contatos_pagina, visitasPagina, frase('visitas à Página')),
+    },
+    { passo: 'marcaram_visita', contagem: c.marcaram_visita, passagem: passagem(c.marcaram_visita, c.contatos, frase('contatos')) },
+    { passo: 'visitaram', contagem: c.visitaram, passagem: passagem(c.visitaram, c.marcaram_visita, frase('visitas marcadas')) },
+    { passo: 'proposta', contagem: c.proposta, passagem: passagem(c.proposta, c.visitaram, frase('visitas')) },
+    { passo: 'compraram', contagem: c.compraram, passagem: passagem(c.compraram, c.proposta, frase('propostas')) },
+  ];
+}
+
+/**
+ * Evolução de contato → visita ao longo da janela: um dia por ponto até 7 dias, uma semana até 90 e trinta
+ * dias acima disso. Cada ponto é a coorte criada naquele intervalo e traz só `inicio` e `contato_visita`;
+ * taxa que termina em venda não entra aqui (usa a coorte de 90 dias, em `taxas`).
+ */
+export function evolucaoConversao(negocios: NegocioNum[], j: Janela) {
+  const ini = new Date(j.de).getTime();
+  const fim = new Date(j.ate).getTime();
+  const dias = (fim - ini) / 86400e3;
+  const passo = (dias <= 7 ? 1 : dias <= 90 ? 7 : 30) * 86400e3;
+  const pontos: { inicio: string; contato_visita: { num: number; den: number; pct: number | null } }[] = [];
+  for (let t = ini; t < fim; t += passo) {
+    const c = contarCoorte(negocios, new Date(t).toISOString(), new Date(Math.min(fim, t + passo)).toISOString());
+    const parte = (num: number, den: number) => ({ num, den, pct: den >= MINIMO_PORCENTAGEM ? pct1(num, den) : null });
+    pontos.push({ inicio: new Date(t).toISOString().slice(0, 10), contato_visita: parte(c.marcaram_visita, c.contatos) });
+  }
+  return pontos;
+}
+
+/** Valor de um negócio ganho: o valor final da negociação quando há, senão o estimado. */
+const valorDoGanho = (n: NegocioNum) => (Number.isInteger(n.valor_final_c) && Number(n.valor_final_c) > 0 ? Number(n.valor_final_c) : (n.valor_estimado_c ?? null));
+
+/**
+ * Dinheiro do Início (decisão 6 do dono: só fechada e prevista, sem "recebida"):
+ * - vendido no mês: Σ valor dos negócios ganhos em [mes.de, mes.ate) e quantos;
+ * - comissão fechada no mês: Σ comissão desses negócios (`comissaoValorC` sobre o valor do ganho) e quantos têm comissão;
+ * - comissão prevista: Σ comissão × probabilidade da etapa dos negócios abertos, quantos têm comissão e a soma sem ponderar.
+ * Tudo em centavos inteiros (D-131). Sem nenhum negócio na soma, `valor_c` é `null` (ausência é frase, não zero).
+ */
+export function dinheiroDoInicio(negocios: NegocioNum[], mes: Janela) {
+  const ganhos = negocios.filter((n) => dentro(n.ganho_em, mes.de, mes.ate));
+  const valores = ganhos.map(valorDoGanho).filter((v): v is number => v !== null && Number.isFinite(v));
+  const comissoes = ganhos.map((n) => comissaoValorC(valorDoGanho(n), n.comissao_pct, n.comissao_valor_c)).filter((c): c is number => c !== null);
+  const abertos = negocios.filter((n) => n.aberto).map((n) => ({ c: comissaoPrevista(n), p: Number(n.probabilidade ?? 0) })).filter((x): x is { c: number; p: number } => x.c !== null);
+  const soma = (l: number[]) => l.reduce((s, v) => s + v, 0);
+  return {
+    vendido_mes: { valor_c: valores.length ? soma(valores) : null, negocios: ganhos.length },
+    comissao_fechada_mes: { valor_c: comissoes.length ? soma(comissoes) : null, negocios: comissoes.length },
+    comissao_prevista: {
+      valor_c: abertos.length ? Math.round(soma(abertos.map((x) => x.c * (Number.isFinite(x.p) ? x.p : 0)))) : null,
+      negocios: abertos.length,
+      sem_ponderar_c: abertos.length ? soma(abertos.map((x) => x.c)) : null,
+    },
   };
 }
