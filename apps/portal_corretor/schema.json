@@ -1712,11 +1712,29 @@
           "tipo": "inteiro",
           "obrigatorio": true,
           "unico": true
+        },
+        "imovel_id": {
+          "tipo": "referencia",
+          "tabela_ref": "imoveis",
+          "ao_deletar": "anular"
+        },
+        "origem_id": {
+          "tipo": "referencia",
+          "tabela_ref": "origens",
+          "ao_deletar": "anular"
         }
       },
       "indices": [
         [
           "tipo",
+          "ocorrido_em"
+        ],
+        [
+          "imovel_id",
+          "ocorrido_em"
+        ],
+        [
+          "origem_id",
           "ocorrido_em"
         ]
       ]

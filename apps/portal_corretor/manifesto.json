@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.79",
+  "versao": "0.1.82",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.3",
@@ -189,6 +189,26 @@
           "tipo": "string",
           "obrigatorio": false,
           "exemplo": "c-8f3a2b1d"
+        },
+        "utm_source": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "instagram"
+        },
+        "utm_medium": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "estudio"
+        },
+        "utm_campaign": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "apto-asa-norte"
+        },
+        "o": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "apto-asa-norte"
         }
       }
     },
@@ -205,12 +225,37 @@
     },
     "sinal_pagina": {
       "modo": "recorrente",
-      "descricao": "Visita e clique no WhatsApp da página do corretor, sem dado do visitante (um endereço por conta)",
+      "descricao": "Visita e clique no WhatsApp da página do corretor, com o imóvel da ficha e a campanha do link, sem dado do visitante (um endereço por conta)",
       "campos": {
         "tipo": {
           "tipo": "string",
           "obrigatorio": true,
           "exemplo": "visita"
+        },
+        "imovel_codigo": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "IM-0088"
+        },
+        "utm_source": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "instagram"
+        },
+        "utm_medium": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "estudio"
+        },
+        "utm_campaign": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "apto-asa-norte"
+        },
+        "o": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "apto-asa-norte"
         }
       }
     },
@@ -338,7 +383,9 @@
         "origem",
         "responsavel_id",
         "ip_hash",
-        "conversa"
+        "conversa",
+        "canal",
+        "campanha"
       ],
       "conteudo": "Novo contato pela sua página",
       "api": "pagina",
@@ -835,7 +882,10 @@
     "pagina_sinal": {
       "descricao": "Alguém visitou a página do corretor ou tocou no WhatsApp dela (sem dado do visitante).",
       "campos": [
-        "tipo"
+        "tipo",
+        "imovel_codigo",
+        "canal",
+        "campanha"
       ],
       "conteudo": "Movimento na sua página",
       "api": "pagina",

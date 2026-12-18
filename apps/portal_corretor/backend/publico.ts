@@ -5,6 +5,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import type { ContextoListener, HelperDados } from '@urbiverso/sdk';
 import { CENTAVOS_MAXIMO, ETAPAS_PADRAO } from '../comum/crm';
 import { iso, MARCO_PADRAO } from '../comum/funil';
+import { origemDoLink, campanhaLimpa, type OrigemDoLink } from '../comum/pagina';
 import { validarLead } from '../comum/pagina';
 import { id, temByteNulo } from './acesso';
 import { reclassificar } from './inteligencia';
@@ -289,6 +290,28 @@ const contaDoIngresso = (req: Request) => {
   return Number.isInteger(c) && c > 0 ? c : null;
 };
 
+/** Canal e campanha no payload dos eventos da Página (#363): `null` nos dois quando o link não traz campanha. */
+const camposDaCampanha = (o: OrigemDoLink | null) => ({ canal: o?.canal ?? null, campanha: o?.campanha ?? null });
+
+/** Teto de origens por conta: acima dele, campanha nova do link público não cria linha (ninguém enche a lista de origens). */
+export const MAXIMO_ORIGENS_DO_LINK = 300;
+
+/**
+ * A origem `canal` + `campanha` da conta, criada se faltar e houver espaço. `null` sem campanha no
+ * evento ou com a conta no teto. A criação concorrente cai no único `canal+campanha` e o bloco repete.
+ */
+async function origemDaCampanha(trx: HelperDados, conta: number, p: Linha): Promise<Linha | null> {
+  const canal = typeof p.canal === 'string' ? p.canal : null;
+  if (!canal) return null;
+  const campanha = typeof p.campanha === 'string' ? p.campanha : null;
+  const doCanal = await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal }, maximo: 10_000 });
+  const achada = doCanal.find((o) => (o.campanha ?? null) === campanha);
+  if (achada) return achada;
+  const { total } = await trx.listar('origens', { filtros: { conta_id: conta }, por_pagina: 1 });
+  if (Number(total) >= MAXIMO_ORIGENS_DO_LINK) return null;
+  return trx.criar('origens', { canal, campanha });
+}
+
 const webhooksBrutos = {
   /** Formulário da página e da ficha (7.3): honeypot `site`, limite por IP, consentimento obrigatório. */
   formulario_lead: async (req: Request, res: Response) => {
@@ -312,6 +335,8 @@ const webhooksBrutos = {
         responsavel_id: req.wh?.criado_por ?? null,
         ip_hash: await origemGravada(req),
         conversa: conversaValida(corpo.conversa) ? corpo.conversa : null,
+        // A campanha do link (#363): canal e campanha já limpos; sem `utm_*` nem `o`, `null` (como hoje).
+        ...camposDaCampanha(origemDoLink(corpo)),
       },
       { conta_id: conta },
     );
@@ -419,7 +444,10 @@ const webhooksBrutos = {
     if (!TIPOS_SINAL.includes(tipo)) return res.status(422).json({ erro: true, codigo: 'DADOS_INVALIDOS', mensagem: 'Sinal inválido.' });
     if (ehRobo(req.headers?.['user-agent'])) return res.json({ ok: true });
     if (!dentroDoLimite(`sinal:${conta}:${origem(req)}`, 20)) return res.json({ ok: true });
-    await req.eventos!.publicar('pagina_sinal', { tipo }, { conta_id: conta });
+    const corpo = req.body as Linha;
+    // Ficha do imóvel e campanha do link (#363): o código e a campanha, já cortados; o listener confere o imóvel na conta.
+    const imovel_codigo = campanhaLimpa(corpo.imovel_codigo)?.slice(0, 30) ?? null;
+    await req.eventos!.publicar('pagina_sinal', { tipo, imovel_codigo, ...camposDaCampanha(origemDoLink(corpo)) }, { conta_id: conta });
     res.json({ ok: true });
   },
 
@@ -568,6 +596,8 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
         resumo: `Novo pedido ${onde}${veioComo}${p.mensagem ? `: ${String(p.mensagem).slice(0, 180)}` : ''}`.slice(0, 300),
         dados: {
           origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, existente: true,
+          // A campanha do link (#363) fica só citada: o contato que já existia não muda de origem (D-129).
+          canal: p.canal ?? null, campanha: p.campanha ?? null,
           nome_enviado: p.nome ?? null, nome_diverge: nomeDiverge, email_enviado: emailDiverge ? p.email : null, consentimento_id: Number(consentimento.id),
           // Contato que já existia não ganha a conversa (D-129: o formulário é anônimo); ela fica citada aqui.
           conversa,
@@ -591,11 +621,12 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       avisarA = await destinatarioDoAviso(trx, conta, tarefaDoLead?.responsavel_id, dono);
       return;
     }
-    // Origem: canal `pagina`; pelo Atendente, a campanha "Atendente do site" (criada se faltar).
+    // Origem: canal `pagina`; pelo Atendente, a campanha "Atendente do site" (criada se faltar). Com a
+    // campanha do link (#363), a origem dela (`canal` + `campanha`); conta no teto de origens, a da página.
     const campanha = conversa ? CAMPANHA_ATENDENTE : null;
     const origemPagina = async () =>
       (await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal: 'pagina' }, maximo: 200 })).find((o) => (o.campanha ?? null) === campanha);
-    const origem = (await origemPagina()) ?? (await trx.criar('origens', { canal: 'pagina', campanha }));
+    const origem = (conversa ? null : await origemDaCampanha(trx, conta, p)) ?? (await origemPagina()) ?? (await trx.criar('origens', { canal: 'pagina', campanha }));
     contato = await trx.criar('contatos', {
       nome: p.nome, telefone: p.telefone ?? null, email: p.email ?? null, papeis: 'comprador',
       responsavel_id: dono, origem_id: origem.id, ultimo_contato_em: agora,
@@ -624,7 +655,10 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
         ? `Veio pelo Atendente do site${p.mensagem ? `: ${String(p.mensagem).replace(/^Pelo Atendente do site:\s*/, '').slice(0, 200)}` : ''}`
         : `Pediu contato ${onde}${p.mensagem ? `: ${String(p.mensagem).slice(0, 200)}` : ''}`
       ).slice(0, 300),
-      dados: { origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, negocio_id: negocioId, consentimento_id: Number(consentimento.id), conversa },
+      dados: {
+        origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, negocio_id: negocioId, consentimento_id: Number(consentimento.id), conversa,
+        canal: p.canal ?? null, campanha: p.campanha ?? null,
+      },
       ocorrido_em: agora,
     });
     // As respostas do Atendente nesta conversa passam a ser do cliente novo.
@@ -701,14 +735,17 @@ export async function aoSinalPagina(evento: EventoConta, ctx: ContextoListener) 
   if (!conta || !Number.isSafeInteger(eventoId) || eventoId <= 0 || !TIPOS_SINAL.includes(tipo) || !ctx.dados?.comConta) return;
   const quando = evento.criado_em ? new Date(evento.criado_em) : new Date();
   const ocorrido_em = (Number.isNaN(quando.getTime()) ? new Date() : quando).toISOString();
-  try {
-    await ctx.dados.comConta(conta, async (trx) => {
-      await trx.criar('sinais_pagina', { tipo, ocorrido_em, evento_id: eventoId });
-    });
-  } catch (e) {
-    // Reentrega do mesmo evento: já contado.
-    if ((e as { code?: string })?.code !== '23505') throw e;
-  }
+  const p = evento.payload;
+  const codigo = typeof p.imovel_codigo === 'string' && p.imovel_codigo ? p.imovel_codigo.slice(0, 30) : null;
+  // Uma transação; o único que cair (outro evento criando a mesma origem, ou a reentrega deste) faz
+  // repetir uma vez, e na repetição a linha já existe: a origem é reaproveitada e o sinal não conta de novo.
+  await comContaRepetindo(ctx, conta, async (trx) => {
+    if ((await trx.varrerTudo('sinais_pagina', { filtros: { conta_id: conta, evento_id: eventoId }, maximo: 1 })).length) return;
+    // Imóvel da ficha (#363): só se o código é de um imóvel desta conta; senão o sinal fica sem imóvel.
+    const imovel = codigo ? (await trx.varrerTudo('imoveis', { filtros: { conta_id: conta, codigo }, maximo: 1 }))[0] : null;
+    const origem = await origemDaCampanha(trx, conta, p);
+    await trx.criar('sinais_pagina', { tipo, ocorrido_em, evento_id: eventoId, imovel_id: imovel?.id ?? null, origem_id: origem?.id ?? null });
+  });
 }
 
 /** Tarefa para o corretor, sem repetir uma igual que ainda está pendente. */

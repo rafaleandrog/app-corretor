@@ -186,8 +186,8 @@ não aparece. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
 Com a página no ar, o app conta, nos **últimos 30 dias**:
 
 - **Visitas à página:** a abertura da sua página, **uma vez por dia em cada aba do navegador**
-  (recarregar não conta de novo). A página e a ficha de um imóvel abertas na mesma aba contam como uma
-  só visita no dia, porque a conta é por endereço da página;
+  (recarregar não conta de novo). A ficha de cada imóvel conta à parte, uma vez por dia em cada aba,
+  e a visita à ficha guarda **qual imóvel** foi visto (para os números por imóvel);
 - **Cliques no WhatsApp:** cada toque num botão de WhatsApp da página (capa, cartões, cartão do
   corretor e botão fixo; dois toques no mesmo segundo contam um);
 - **Contatos pelo formulário:** os clientes que chegaram pelo formulário da página e da ficha.
@@ -197,8 +197,39 @@ exemplo), navegadores automatizados, a prévia do editor e o excesso de uma mesm
 sinais por minuto de um mesmo endereço de internet na página de uma mesma conta, contados em memória em cada servidor do app; com
 mais de um servidor, o limite vale por servidor). Por isso o número é **aproximado**, e a tela diz isso.
 
-**Nada pessoal é gravado:** de cada visita ou toque, o app guarda só o tipo e a hora. Nem endereço IP,
-nem navegador, nem cookie. O aviso de privacidade da página diz isso ao visitante.
+**Nada pessoal é gravado:** de cada visita ou toque, o app guarda só o tipo, a hora, o imóvel da ficha
+(quando é a ficha) e a campanha do link (quando houver). Nem endereço IP, nem navegador, nem cookie. O
+aviso de privacidade da página diz isso ao visitante.
+
+#### Link com campanha
+
+Para saber **de qual anúncio** veio cada visita e cada contato, divulgue o link da página (ou da ficha)
+com a campanha no fim:
+
+- atalho: `…/p?c=<seu-endereço>&o=apto-asa-norte`;
+- ou o formato padrão dos anúncios: `…&utm_source=instagram&utm_medium=estudio&utm_campaign=apto-asa-norte`.
+  Se vierem os dois, vale o `utm_campaign`.
+
+O que o app faz com isso:
+
+- a campanha fica guardada **na aba** do visitante: quem chega pelo link e navega até a ficha continua
+  contando para a mesma campanha; um link com outra campanha troca a guardada;
+- a visita, o toque no WhatsApp e o contato pelo formulário levam a campanha. Ela vira uma **origem**
+  (canal + campanha) da sua conta, criada na primeira vez e reaproveitada depois; o cliente novo e o
+  negócio dele nascem com essa origem. Cliente que já existia **não muda de origem** (o formulário é
+  anônimo): a campanha fica só citada no pedido, na linha do tempo;
+- o canal sai do `utm_source`: `instagram`/`ig`, `facebook`/`fb`/`meta`, `tiktok`, `youtube`/`yt`,
+  `whatsapp`/`wa`, portais (`zapimoveis`, `vivareal`, `olx`, `imovelweb`, `quintoandar` → Portal),
+  `indicacao`, `placa`, `evento` e `site`/`pagina`. Valor desconhecido cai em **Outro** (o app nunca
+  cria canal novo); sem `utm_source`, **Página**;
+- a campanha é limpa antes de gravar: só letras, números, espaço, `-`, `_` e `.`, até 80 caracteres;
+  HTML e símbolos saem. O `utm_medium` é aceito e ainda não é gravado;
+- sem campanha no link, tudo segue como antes (origem Página, sem campanha);
+- uma conta guarda até **300 origens** criadas assim: acima disso, campanha nova do link não cria
+  origem (a visita conta sem campanha e o contato nasce com a origem Página).
+
+Os números por imóvel, por origem e por peça aparecem nas telas de números (blocos seguintes da
+medição); esta versão só passa a guardar o imóvel e a campanha.
 
 Na tela:
 

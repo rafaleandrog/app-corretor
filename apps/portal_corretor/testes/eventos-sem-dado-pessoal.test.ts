@@ -29,6 +29,8 @@ const eh_id = (c: string) => c.endsWith('_id') || ['negociacao', 'proposta', 'vi
 const NAO_PESSOAIS = new Set([
   // Atendente do site (#294): o id da conversa (gerado pelo navegador), os códigos citados, o sinal e os tokens.
   'conversa', 'imoveis_citados', 'sem_resposta', 'tokens_entrada', 'tokens_saida',
+  // A campanha do link (#363): canal de `origens` e o texto da campanha, já limpos (nada do visitante).
+  'canal', 'campanha',
   'codigo', 'imovel_codigo', 'reacao', 'tipo', 'origem', 'agendada_para', 'quando', 'valor_c', 'rede', 'total', 'novos', 'atualizados', 'ignorados', 'motivo_perda']);
 /**
  * Tipo auditável (auditoria.md): a trilha da plataforma exige `ator.desc` não vazio, então o nome de quem agiu vai no
@@ -552,11 +554,11 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   });
 
   // Página do corretor: contato pelo formulário e clique no link.
-  await webhook('formulario_lead', { conta_id: 100 }, { nome: her.nome, telefone: her.telefone, email: her.email, mensagem: fala(her), imovel_codigo: 'IM-9901', consentimento: true }, '10.9.0.5');
+  await webhook('formulario_lead', { conta_id: 100 }, { nome: her.nome, telefone: her.telefone, email: her.email, mensagem: fala(her), imovel_codigo: 'IM-9901', consentimento: true, utm_source: 'instagram', utm_campaign: 'apto-asa-norte' }, '10.9.0.5');
   await webhook('clique_link', { conta_id: 100 }, { codigo: 'abc123' }, '10.9.0.6');
   // Medição da página (#292): visita e toque no WhatsApp, só com o tipo.
   const navegador = { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36' };
-  await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'visita' }, '10.9.0.8', navegador);
+  await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'visita', imovel_codigo: 'IM-9901', o: 'apto-asa-norte' }, '10.9.0.8', navegador);
   await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'whatsapp' }, '10.9.0.8', navegador);
   // Atendente do site (#294): ligado, responde a pergunta (com dado pessoal) e o lead pela conversa.
   await comServidor(rotas, A, banco, shell, async (chamar: Chamar) => {

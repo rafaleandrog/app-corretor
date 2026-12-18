@@ -252,7 +252,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 |---|---|---|---|---|---|
 | A-1 | B1 Números com contagem e regra de amostra | #361 | não | — | [ ] |
 | A-2 | B2 Data do primeiro contato (`primeiro_contato_em`) | #362 | sim | — | [ ] |
-| A-3 | B3 Visita por imóvel e campanha no link | #363 | sim | — | [ ] |
+| A-3 | B3 Visita por imóvel e campanha no link | #363 | sim | — | [x] implementado (0.1.82, PR da A3; `versao` reconferida ao trazer a `main`) |
 | A-4 | B6 Negócio: rodada, validade, mandato e comissão do negócio | #366 | não | — | [ ] |
 | A-5 | B8 Envelope e registro, sem agente | #368 | sim | — | [ ] |
 | A-6 | B4 Números por imóvel | #364 | não | B3 | [ ] |
@@ -301,6 +301,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **Recomendações à espera do dono:** F3, F4, F6 a F19, F23 e M1 a M9, menos a M6 (resolvida pela D-158). Quando o dono responder, a resposta vira `D-nn` na spec.
 - **Página pública:** resolvido (D-158, 18/12/2026): vale o desenho da rodada 4 e o PR #356 foi fechado; a I8 não depende mais dele.
 - **B13 (#373):** ligar os agentes numa conta de teste só depois da release final, com a equipe da plataforma (pedidos ao shell 41 a 43).
+- **B3 (#363), etapa 2:** o `utm_medium` é aceito pelo formulário e pelo sinal e ainda não é gravado; o Atendente do site (`pc-atendente-site`) ainda não manda a campanha no lead que nasce nele; o kit 118.3.23 publicado não foi instalado no PR da B3 (fica com o PR do SDK 118, #391).
 - **Mockups antigos:** apagar as rodadas 1 a 3 aguarda o ok do dono; `specs/telas_padrao_b.md` só ganhou nota no topo (não é reescrito neste arco).
 
 ## Fase 2 — Validação com corretores reais (spec 15.2)
@@ -337,6 +338,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 18/12/2026 | A3 · B3 (#363), arco #360 | Visita por imóvel e campanha no link: `sinais_pagina.imovel_id` e `origem_id` (com índices); webhooks `sinal_pagina` e `formulario_lead` com `utm_source`, `utm_medium`, `utm_campaign` e `o`; eventos `pagina_sinal` e `lead_recebido` com código do imóvel, canal e campanha; campanha limpa em `comum/pagina.ts` (`campanhaLimpa`, `canalDaUtm`, `origemDoLink`); listener confere o imóvel na conta e cria ou reaproveita a origem (teto de 300 por conta); contato e negócio novos herdam a origem; página pública guarda a campanha na aba e a ficha conta à parte, sem mudança visual; testes de medição, isolamento e eventos; docs e ajuda; `versao` 0.1.82 | PR da A3 | Coordenadora: revisão e merge; depois B6 (#366) |
 | 18/12/2026 | I0b (#377), arco #360 | Fontes do arco na `main` sem reescrever (`specs/fluxo_de_negocio.md`, `specs/plano_fluxo_e_interface.md`, `specs/telas/rodada4/` com 38 telas, o mapa `R4Mapa.html` e o README); decisões D-141 a D-158 na spec, revisões em D-94, D-103, D-108, D-112, D-114 e D-140 (texto antigo como histórico) e notas em 5.1, 10.1, 10.3, 10.9.7, 10.9.8, 11, 11.0.1, P01, P10 e 14; pendências visuais da rodada 4 na 11.9; pedidos ao shell 41 a 44; `CLAUDE.md` com as regras da § 15.3 do fluxo; fase 1.8 neste plano. Sem código, sem `versao` | #390 | I0a (#374, merge pela coordenadora do arco, por ordem do dono na conversa de 18/12/2026) e I0c (#378); Frente A pelo B1 (#361) |
 | 15/12/2026 | Fotos nas páginas públicas | Em app segregada por conta, `req.arquivos.url` sem conta resolvida dá 404, e a rota pública não tem conta: nenhuma foto aparecia na página, na ficha, na seleção, no portal e no atendente. Agora o link assinado (24 h) é gerado onde a conta é conhecida (a rota do corretor que grava a vitrine) e guardado em `vitrine_publica.dados.links`; o evento por conta `fotos_publicas_renovar` (a cada 6 h) e o `aoIniciar` renovam. Sem mudança de schema nem `versao` | (este PR) | Merge e release (ordem do dono); conferir as fotos dos 12 imóveis de teste do Rafael Leandro no homolog |
 | 14/12/2026 | Reversão do #353 e o padrão Miami das páginas públicas (M7) | A identidade Miami sai das telas autenticadas (volta o Padrão B, `urbi-*`; mantido o kit 116.3.23; `versao` 0.1.79). O Miami vira o tema da Minha Página e o tema com que a página nova nasce (`TEMA_INICIAL`; o Clássico segue de fallback), com miniatura na Aparência, teste `pagina-miami-chromium` das regras medidas, `specs/paginas_publicas.md` e a regra `.claude/rules/paginas-publicas.md` para toda página pública futura | rafaleandrog/app-corretor#354 e #355 | Dono aprovar a referência visual e decidir o merge |

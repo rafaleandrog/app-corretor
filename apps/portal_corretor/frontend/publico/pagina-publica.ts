@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import type { Bloco, FaixaPreco, FiltrosBusca, TemaVisual } from '../../comum/pagina';
-import { avisoPrivacidade, FAIXAS_PRECO, filtrarCartoes, linkWhatsapp, opcoesDeFiltro, temaValido, temFiltro } from '../../comum/pagina';
+import { avisoPrivacidade, CAMPOS_CAMPANHA, campanhaLimpa, FAIXAS_PRECO, filtrarCartoes, linkWhatsapp, opcoesDeFiltro, temaValido, temFiltro } from '../../comum/pagina';
 import { iniciais } from '../../comum/portal-cliente';
 import { enderecoEmTexto } from '../../comum/imoveis';
 import { ROTULO_TIPO_IMOVEL } from '../apoio';
@@ -180,6 +180,38 @@ export class PcPaginaPublica extends LitElement {
 
   private readonly params = new URLSearchParams(window.location.search);
 
+  /**
+   * A campanha do link (#363): `utm_source`, `utm_medium`, `utm_campaign` e o atalho `o` da URL,
+   * guardados na aba (`sessionStorage`) para quem chega pelo link e navega até a ficha continuar na
+   * mesma campanha. Link com campanha nova troca a guardada. Nada disso aparece na tela; vai só no
+   * sinal e no formulário, já cortado (o webhook limpa de novo).
+   */
+  private readonly campanha: Record<string, string> = (() => {
+    const chave = 'pc-campanha';
+    const daUrl: Record<string, string> = {};
+    for (const k of CAMPOS_CAMPANHA) {
+      const v = campanhaLimpa(this.params.get(k));
+      if (v) daUrl[k] = v;
+    }
+    try {
+      if (Object.keys(daUrl).length) {
+        window.sessionStorage.setItem(chave, JSON.stringify(daUrl));
+        return daUrl;
+      }
+      const guardada = JSON.parse(window.sessionStorage.getItem(chave) ?? 'null');
+      const limpa: Record<string, string> = {};
+      if (guardada && typeof guardada === 'object') {
+        for (const k of CAMPOS_CAMPANHA) {
+          const v = campanhaLimpa((guardada as Record<string, unknown>)[k]);
+          if (v) limpa[k] = v;
+        }
+      }
+      return limpa;
+    } catch {
+      return daUrl;
+    }
+  })();
+
   connectedCallback() {
     super.connectedCallback();
     if (this.previa) this.aplicarPrevia();
@@ -297,6 +329,7 @@ export class PcPaginaPublica extends LitElement {
       if (v) corpo[k] = v;
     }
     if (this.imovel) corpo.imovel_codigo = this.imovel.codigo;
+    Object.assign(corpo, this.campanha);
     this.enviando = true;
     this.resposta = null;
     try {
@@ -391,8 +424,8 @@ export class PcPaginaPublica extends LitElement {
   private ultimoZap = 0;
 
   /**
-   * Medição da página (#292): manda só o tipo ao endereço de entrada da conta, sem esperar a resposta e
-   * sem nada do visitante. Sem `url_sinal` (prévia, página publicada antes da medição) e com navegador
+   * Medição da página (#292): manda o tipo (e, desde a #363, o código do imóvel da ficha e a campanha do
+   * link) ao endereço de entrada da conta, sem esperar a resposta e sem nada do visitante. Sem `url_sinal` (prévia, página publicada antes da medição) e com navegador
    * automatizado (`navigator.webdriver`) não faz nada, para visita e para WhatsApp: é o único ponto
    * por onde um sinal sai.
    */
@@ -401,19 +434,23 @@ export class PcPaginaPublica extends LitElement {
     if (!url) return;
     if ((navigator as Navigator & { webdriver?: boolean }).webdriver === true) return;
     try {
-      void fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo }), keepalive: true }).catch(() => {});
+      // A ficha leva o código do imóvel (#363); os dois levam a campanha do link, se houver.
+      const corpo: Record<string, string> = { tipo, ...this.campanha };
+      if (this.imovel?.codigo) corpo.imovel_codigo = String(this.imovel.codigo);
+      void fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: true }).catch(() => {});
     } catch {
       /* a medição nunca atrapalha a página */
     }
   }
 
   /**
-   * Uma visita por página por aba por dia: a chave fica no `sessionStorage` (sem ele, uma por
+   * Uma visita por página (e por ficha de imóvel) por aba por dia: a chave fica no `sessionStorage` (sem ele, uma por
    * carregamento). Navegador automatizado não conta (a guarda está em `sinal`).
    */
   private contarVisita() {
     if (this.previa || !this.pagina?.url_sinal) return;
-    const chave = `pc-visita:${this.pagina.endereco}:${new Date().toLocaleDateString('sv-SE')}`;
+    // A ficha de cada imóvel conta à parte (#363): a chave leva o código.
+    const chave = `pc-visita:${this.pagina.endereco}:${this.imovel?.codigo ?? ''}:${new Date().toLocaleDateString('sv-SE')}`;
     try {
       if (window.sessionStorage.getItem(chave)) return;
       window.sessionStorage.setItem(chave, '1');
