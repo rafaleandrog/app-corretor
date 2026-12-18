@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Router } from 'express';
 import { assincrono } from '../backend/acesso';
 import { rotas } from '../backend/rotas';
+import { marcarPrimeiroContato } from '../backend/primeiro-contato';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 // Teste de isolamento do bloco 1 (spec 4.5, plano R.2): roda em todo PR. Dois corretores em contas
@@ -170,6 +171,18 @@ test('#290: o corretor da conta B não lê nem muda o tema da página da conta A
   await comServidor(rotas, A, banco, semShell, async (chamar) => {
     assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'moderno');
   });
+});
+
+test('primeiro contato (#362): o dados da conta B não alcança o contato da conta A', async () => {
+  const banco = new BancoFalso({ ...UNICOS, contatos: ['telefone'] });
+  let idA = 0;
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    idA = (await chamar('POST', '/contatos', { nome: 'Ana', telefone: '61922220009' })).corpo.id;
+  });
+  assert.equal(await marcarPrimeiroContato(banco.dados(200), idA), false);
+  assert.equal(banco.linhas('contatos').find((c) => c.id === idA)!.primeiro_contato_em ?? null, null);
+  assert.equal(await marcarPrimeiroContato(banco.dados(100), idA), true);
+  assert.ok(banco.linhas('contatos').find((c) => c.id === idA)!.primeiro_contato_em);
 });
 
 test('números e conversão da conta A não somam negócio, sinal da Página nem contato da conta B (#361)', async () => {
