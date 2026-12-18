@@ -64,6 +64,39 @@ test('o primeiro contato grava a data uma vez; tarefa só criada, "não comparec
   });
 });
 
+test('corrida: duas chamadas juntas gravam uma vez só; a que perde devolve false e não sobrescreve', async () => {
+  // Dublê mínimo com intercalação real: buscar cede a vez antes de devolver (a versão antiga lia nulo nas duas),
+  // e atualizarSe confere a condição no momento da escrita, sem ceder a vez entre conferir e gravar.
+  const linha: Record<string, unknown> = { id: 7, primeiro_contato_em: null };
+  const dados = {
+    async buscar(_t: string, id: number) {
+      const lida = id === 7 ? { ...linha } : null;
+      await new Promise((r) => setImmediate(r));
+      return lida;
+    },
+    async atualizar(_t: string, id: number, d: Record<string, unknown>) {
+      if (id !== 7) return null;
+      await new Promise((r) => setImmediate(r));
+      return Object.assign(linha, d);
+    },
+    async atualizarSe(_t: string, id: number, d: Record<string, unknown>, cond: Record<string, unknown>) {
+      await new Promise((r) => setImmediate(r));
+      if (id !== 7 || cond['primeiro_contato_em[nulo]'] !== 'true' || linha.primeiro_contato_em != null) return null;
+      return Object.assign(linha, d);
+    },
+  } as unknown as Parameters<typeof marcarPrimeiroContato>[0];
+  const agora = new Date('2026-12-18T12:00:00.000Z');
+  const t1 = '2026-12-18T10:00:00.000Z';
+  const t2 = '2026-12-18T11:00:00.000Z';
+  const [r1, r2] = await Promise.all([marcarPrimeiroContato(dados, 7, t1, agora), marcarPrimeiroContato(dados, 7, t2, agora)]);
+  assert.deepEqual([r1, r2], [true, false], 'exatamente uma grava');
+  assert.equal(linha.primeiro_contato_em, t1, 'vale a data de quem gravou primeiro, sem sobrescrita');
+  assert.equal(await marcarPrimeiroContato(dados, 7, t2, agora), false, 'depois de gravado, nada muda');
+  assert.equal(linha.primeiro_contato_em, t1);
+  assert.equal(await marcarPrimeiroContato(dados, 999, t1, agora), false, 'contato inexistente');
+  assert.equal(await marcarPrimeiroContato(dados, 'x', t1, agora), false, 'id inválido');
+});
+
 test('mensagem do corretor e envio contam; mensagem de outra conta nunca grava (isolamento)', async () => {
   const banco = new BancoFalso(UNICOS);
   let deA = 0;

@@ -23,10 +23,10 @@ export async function marcarPrimeiroContato(dados: HelperDados, contatoId: unkno
   const id = Number(contatoId);
   if (!Number.isInteger(id) || id <= 0) return false;
   try {
-    const contato = await dados.buscar('contatos', id);
-    if (!contato || contato.primeiro_contato_em) return false;
-    await dados.atualizar('contatos', id, { primeiro_contato_em: instante(quando, agora) });
-    return true;
+    // Guarda e escrita num só UPDATE (atualizarSe): só grava se a coluna ainda é nula; quem chega depois
+    // recebe null e não muda a data. Contato inexistente ou de outra conta também devolve null.
+    const gravado = await dados.atualizarSe('contatos', id, { primeiro_contato_em: instante(quando, agora) }, { 'primeiro_contato_em[nulo]': 'true' });
+    return gravado != null;
   } catch (e) {
     console.warn(`[portal_corretor] contato ${id}: primeiro contato não gravado: ${(e as Error).message}`);
     return false;
