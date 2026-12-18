@@ -34,7 +34,7 @@ test('menu do corretor com os nomes do Padrão B (D-103), seis itens (#287); o `
   assert.deepEqual(
     MENU.map((i) => [i.titulo, i.rota]),
     [
-      ['Hoje', '/'],
+      ['Início', '/'],
       ['Clientes', '/clientes'],
       ['Imóveis', '/imoveis'],
       ['Estúdio', '/estudio'],

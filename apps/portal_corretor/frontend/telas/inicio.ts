@@ -451,7 +451,7 @@ function esquerda(d: DadosHoje, atualizar: () => void, atalhos: boolean, meio: u
     ${vigiaCelular(atualizar)}
     ${atalhos ? atalhosDoDia() : nothing}
     <urbi-stack>
-      ${cabecalhoColuna('Hoje')}
+      ${cabecalhoColuna('Início')}
       <urbi-chips-atalho .opcoes=${ABAS_INICIO.map((a) => ({ id: a.id, rotulo: a.label }))} ativo=${aba}
         @urbi:chip-atalho:click=${(e: CustomEvent) => mudarVisao(e.detail.id, atualizar)}></urbi-chips-atalho>
       <urbi-prosa papel="dica">${hojeExtenso()} · Mensageiro: ainda não disponível</urbi-prosa>
@@ -783,7 +783,7 @@ export function renderHoje(atualizar: () => void) {
   if (precisaCarregar(estado.carga)) void carregar(atualizar);
   // Entrada na mesma conta mantém os dados na tela enquanto relê (sem piscar); a falha da releitura vale mais que eles.
   const d = telaDeHoje(estado.carga) === 'dados' ? estado.carga.dados : null;
-  const rotulos = { lista: 'Hoje', centro: 'Fila', contexto: 'Agenda' };
+  const rotulos = { lista: 'Início', centro: 'Fila', contexto: 'Agenda' };
   if (!d) {
     const conteudo = telaDeHoje(estado.carga) === 'falha' ? estadoDaFalha(estado.carga.falha, () => carregar(atualizar)) : estadoTela('carregando');
     return moldura({ menu: '/', centro: conteudo }, atualizar);
@@ -801,7 +801,7 @@ export function renderHoje(atualizar: () => void) {
     return moldura({ menu: '/', centro: esquerda(d, atualizar, true, meio), contexto: direita(d, atualizar) }, atualizar);
   }
   return moldura(
-    { menu: '/', lista: esquerda(d, atualizar, celular, celular ? filaCompacta(d, atualizar) : nothing), centro: centro(d, atualizar), contexto: direita(d, atualizar), rotulos, painel: celular ? 'esquerda' : 'centro' },
+    { menu: '/', referencia: 'inicio', lista: esquerda(d, atualizar, celular, celular ? filaCompacta(d, atualizar) : nothing), centro: centro(d, atualizar), contexto: direita(d, atualizar), rotulos, painel: celular ? 'esquerda' : 'centro' },
     atualizar,
   );
 }

@@ -21,7 +21,7 @@ test('/agenda é apelido de Hoje na aba Agenda (D-82)', () => {
   assert.doesNotMatch(indice, /<pc-tela-agenda>/);
   // O Assistente segue apontando `/agenda`, agora com o nome da aba.
   assert.equal(telaBase('/agenda'), '/agenda');
-  assert.equal(TELAS_APP['/agenda'].nome, 'Hoje › Agenda');
+  assert.equal(TELAS_APP['/agenda'].nome, 'Início › Agenda');
 });
 
 test('lembrete de visita abre o Início na aba Agenda', () => {

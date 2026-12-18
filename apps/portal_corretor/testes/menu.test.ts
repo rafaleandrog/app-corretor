@@ -13,7 +13,7 @@ import { irPara } from '../frontend/atalhos';
 const manifesto = JSON.parse(readFileSync(resolve(process.cwd(), 'manifesto.json'), 'utf8'));
 
 const SEIS: [string, string, ChaveTela][] = [
-  ['Hoje', '/', 'hoje'],
+  ['Início', '/', 'hoje'],
   ['Clientes', '/clientes', 'clientes'],
   ['Imóveis', '/imoveis', 'imoveis'],
   ['Estúdio', '/estudio', 'estudio'],

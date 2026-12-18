@@ -176,7 +176,7 @@ const cadeia = (pagina: any, de: string) =>
     const w = window as any;
     let n: any = w.achar(document, de);
     const niveis: { tag: string; slot: string | null; expandir: boolean; papelFill: boolean }[] = [];
-    while (n && n.tagName !== 'URBI-3-COLUNAS') {
+    while (n && n.tagName !== 'URBI-3-COLUNAS' && n.tagName !== 'URBI-2X1') {
       niveis.push({ tag: n.tagName.toLowerCase(), slot: n.getAttribute('slot'), expandir: n.hasAttribute('expandir'), papelFill: n.hasAttribute('papel-fill') });
       n = n.parentNode instanceof ShadowRoot ? n.parentNode.host : n.parentElement;
     }
@@ -245,7 +245,7 @@ test('Aba Conversa: a cadeia de altura preenche até o compositor; nas outras ab
     assert.equal(doCompositor[2].slot, 'conversa', 'o painel é slotado direto na aba');
     assert.equal(doCompositor[2].papelFill, true);
     assert.equal(doCompositor[5].papelFill, true);
-    assert.equal(doCompositor[6].slot, 'centro', 'o hospedeiro da coluna centro');
+    assert.equal(doCompositor[6].slot, 'direita', 'o hospedeiro da coluna do foco (duas colunas, D-155)');
     // As mensagens: o hospedeiro `[expandir]` irmão do topo e do compositor, que enche o que sobra e rola.
     const dasMensagens = await cadeia(pagina, 'pc-conversa-mensagens');
     assert.deepEqual(dasMensagens.slice(0, 3).map((n: any) => [n.tag, n.expandir]), [['pc-conversa-mensagens', false], ['urbi-hospedeiro', true], ['urbi-stack', true]]);

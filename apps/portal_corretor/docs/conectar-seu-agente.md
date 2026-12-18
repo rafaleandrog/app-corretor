@@ -19,7 +19,7 @@ contas a que você mesmo tem acesso.
 - **Pode, com acesso só de leitura (o padrão):**
   - procurar e abrir clientes, imóveis e empreendimentos;
   - buscar no app;
-  - ver o funil, o Hoje e os números;
+  - ver o funil, o Início e os números;
   - ver as atividades e a agenda;
   - ver as peças do Estúdio, a sua Página e os envios;
   - ver as conversas;
