@@ -58,7 +58,7 @@ window.estados = () => ESTADOS.map((t) => {
 desenhar();
 `;
 
-test('moldura no Chromium (D-114): árvore de primitivos, três colunas fixas, Assistente na direita e sem CSS próprio', async (t) => {
+test('moldura no Chromium (D-155, rodada 4): árvore de primitivos, duas colunas, Assistente nas três colunas da v2 e sem CSS próprio', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const pacote = await build({
@@ -78,20 +78,18 @@ test('moldura no Chromium (D-114): árvore de primitivos, três colunas fixas, A
 
     const arvore = await pagina.evaluate(() => {
       const q = (s: string) => document.querySelector(s);
-      const colunas = q('#raiz > urbi-3-colunas');
-      const hosp = (slot: string) => q(`urbi-3-colunas > urbi-hospedeiro[slot="${slot}"][expandir]`)?.textContent?.trim();
+      const colunas = q('#raiz > urbi-2x1');
+      const hosp = (slot: string) => q(`urbi-2x1 > urbi-hospedeiro[slot="${slot}"][expandir]`)?.textContent?.trim();
       return {
-        semTrilho: !q('urbi-inbox') && !q('urbi-trilho-atalhos'),
-        colunas: ['largura-esquerda', 'largura-direita', 'painel-ativo'].map((a) => colunas?.getAttribute(a)),
-        flags: ['redimensionavel', 'colapsavel-esquerda', 'colapsavel-direita'].map((a) => colunas?.hasAttribute(a)),
-        conteudo: [hosp('esquerda'), hosp('centro'), hosp('direita')],
+        semTrilho: !q('urbi-inbox') && !q('urbi-trilho-atalhos') && !q('urbi-3-colunas'),
+        colunas: ['largura', 'gap'].map((a) => colunas?.getAttribute(a)),
+        conteudo: [hosp('esquerda'), hosp('direita')],
         estilos: document.querySelectorAll('style, [style]').length,
       };
     });
-    assert.equal(arvore.semTrilho, true, 'sem inbox nem trilho: o menu é o nav do shell');
-    assert.deepEqual(arvore.colunas, ['360px', '340px', 'centro']);
-    assert.deepEqual(arvore.flags, [false, false, false], 'larguras fixas: sem resize nem colapso');
-    assert.deepEqual(arvore.conteudo, ['LISTA', 'CENTRO', 'CONTEXTO']);
+    assert.equal(arvore.semTrilho, true, 'sem inbox, trilho nem terceira coluna: o menu é o nav do shell');
+    assert.deepEqual(arvore.colunas, ['igual', '16px']);
+    assert.deepEqual(arvore.conteudo, ['LISTA', 'CENTROCONTEXTO'], 'o contexto desce para o foco, embaixo do centro');
     assert.equal(arvore.estilos, 0, 'nenhum <style> nem style= na moldura');
 
     // O Assistente abre na coluna da direita (pelo botão do cabeçalho da coluna esquerda, `abrirAssistente`).
@@ -107,9 +105,9 @@ test('moldura no Chromium (D-114): árvore de primitivos, três colunas fixas, A
         centro: document.querySelector('urbi-hospedeiro[slot="centro"]')!.textContent!.trim(),
         largura: document.querySelector('urbi-3-colunas')!.getAttribute('largura-direita'),
       };
-      // Fechar pelo botão do painel devolve o contexto.
+      // Fechar pelo botão do painel devolve as duas colunas, com o contexto no foco.
       (direita.querySelector('urbi-botao[icone="fa-solid fa-xmark"]') as HTMLElement).click();
-      r.contexto = document.querySelector('urbi-hospedeiro[slot="direita"]')!.textContent!.includes('CONTEXTO');
+      r.contexto = document.querySelector('urbi-2x1 > urbi-hospedeiro[slot="direita"]')!.textContent!.includes('CONTEXTO');
       return r;
     });
     assert.equal(depois.chat, true, 'chat filho direto do slot direita do urbi-3-colunas');

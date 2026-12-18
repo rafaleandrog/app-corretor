@@ -275,7 +275,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | B-2 | I0a Estado da Arte | #374 | — | [ ] |
 | B-3 | I0c SDK 111 → 118 | #378 | — | [~] PR #391 aberto (18/12/2026) |
 | B-4 | I1 Referências de layout da rodada 4 | #380 | I0b, I0c | [x] PR #393 mergeado (18/12/2026) |
-| B-5 | I2 Moldura: Início, duas colunas, Criar | #381 | I1 | [ ] |
+| B-5 | I2 Moldura: Início, duas colunas, Criar | #381 | I1 | [~] PR aberto (18/12/2026; espera o #391) |
 | B-6 | I3 Início e Conversão | #382 | I2, B1 | [ ] |
 | B-7 | I4 (parte 1) Para você | #383 | I3, B8 | [ ] |
 | B-8 | I4 (parte 2) Agentes | #383 | B10 | [ ] |
@@ -301,6 +301,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **Recomendações à espera do dono:** F3, F4, F6 a F19, F23 e M1 a M9, menos a M6 (resolvida pela D-158). Quando o dono responder, a resposta vira `D-nn` na spec.
 - **Página pública:** resolvido (D-158, 18/12/2026): vale o desenho da rodada 4 e o PR #356 foi fechado; a I8 não depende mais dele.
 - **B13 (#373):** ligar os agentes numa conta de teste só depois da release final, com a equipe da plataforma (pedidos ao shell 41 a 43).
+- **I2 (#381):** as proporções das duas colunas diferem das referências R4 (o `urbi-2x1` só tem presets; pedido ao shell 45): cada fase de tela (I3 a I10) confere a sua e decide. O Estúdio (I7) e o Funil (I5) seguem nas três colunas da v2 até a fase deles. A conferência na instância (`capturar.mjs` e `comparar.py`) fica para depois da release do arco: a medição da I2 foi no Chromium (`scripts/conferencia-visual/medir-moldura-v3.mjs`). Textos "Hoje" do backend (aviso `lead_novo` "A tarefa está no seu Hoje", padrão de `TELA ATUAL` do Assistente) ficam para a Frente A.
 - **Mockups antigos:** apagar as rodadas 1 a 3 aguarda o ok do dono; `specs/telas_padrao_b.md` só ganhou nota no topo (não é reescrito neste arco).
 
 ## Fase 2 — Validação com corretores reais (spec 15.2)
@@ -337,6 +338,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 18/12/2026 | I2 (#381), arco #360 | Moldura da rodada 4: "Início" no lugar de "Hoje" (`nav`, menu, telas, ajuda); duas colunas no `urbi-2x1 largura="igual" gap="16px"` com o contexto dentro do foco, uma coluna no celular; sem o menu lateral da D-140; Criar na ordem do mockup. Seguem nas três colunas da v2: o Assistente aberto, o Funil (centro solto) e o Estúdio (até a I7). Pedido ao shell 45 (largura livre no `urbi-2x1`). Suíte 997/997 | PR da I2 | revisão; I3 (#382) |
 | 18/12/2026 | I0c (#378), arco #360 | Kit 117.3.23 → 118.3.23 (commit só do kit). `@urbiverso/sdk` 111.0.0 → 118.0.0 no catálogo; `sdk_min` 111 → 118 e `shell_min` 0.57.3 → 0.57.8 (o `urbiverso.shell` do SDK 118), `versao` 0.1.79 → 0.1.80 (autorizada pelo dono via coordenadora). Nenhuma obsolescência do SDK 118 atinge o app; nenhum primitivo novo resolve pendência visual (tabela na spec 11.9). Build, empacotador e suíte (990) verdes. **A versão do shell da instância (≥ 0.57.8) é conferida com o dono na release final do arco** | #391 | I1 (#380) |
 | 18/12/2026 | I1 (#380), arco #360 | Referências de layout da rodada 4 (versão 3), ao lado da versão 2: 37 PNG e `.layout.json` `R4-*` em `specs/layout/` (primitivo previsto anotado por nó; regra Miami conferida nas públicas), seção 7 no `specs/layout/README.md` (duas colunas, menu no nome do app, Criar no cabeçalho da página; item (a) da conferência), `specs/layout/APROVACAO-rodada4.md` com as 9 correções mockup × fluxo para o dono vetar e a lista das telas com um tamanho só; gerador `scripts/conferencia-visual/gerar-referencias-rodada4.mjs`. Nenhuma referência existente mudou | #393 | referências aprovadas pela decisão do dono de 18/12 (vale o mockup da rodada 4; registrado pela coordenadora); I2 (#381) |
 | 18/12/2026 | I0b (#377), arco #360 | Fontes do arco na `main` sem reescrever (`specs/fluxo_de_negocio.md`, `specs/plano_fluxo_e_interface.md`, `specs/telas/rodada4/` com 38 telas, o mapa `R4Mapa.html` e o README); decisões D-141 a D-158 na spec, revisões em D-94, D-103, D-108, D-112, D-114 e D-140 (texto antigo como histórico) e notas em 5.1, 10.1, 10.3, 10.9.7, 10.9.8, 11, 11.0.1, P01, P10 e 14; pendências visuais da rodada 4 na 11.9; pedidos ao shell 41 a 44; `CLAUDE.md` com as regras da § 15.3 do fluxo; fase 1.8 neste plano. Sem código, sem `versao` | #390 | I0a (#374, merge pela coordenadora do arco, por ordem do dono na conversa de 18/12/2026) e I0c (#378); Frente A pelo B1 (#361) |

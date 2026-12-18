@@ -72,6 +72,8 @@ css.textContent = \`
   urbi-trilho-atalhos { display: block; }
   urbi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); min-height: 0; min-width: 0; }
   urbi-3-colunas > * { min-width: 0; min-height: 0; }
+  urbi-2x1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; min-height: 0; min-width: 0; }
+  urbi-2x1 > * { min-width: 0; min-height: 0; }
   urbi-hospedeiro { display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow: auto; box-sizing: border-box; min-width: 0; }
   urbi-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   urbi-linha { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -97,6 +99,7 @@ css.textContent = \`
     urbi-trilho-atalhos { display: none; }
     urbi-3-colunas { grid-template-columns: minmax(0, 1fr); }
     urbi-3-colunas > [slot]:not([data-ativo]) { display: none; }
+    urbi-2x1 { grid-template-columns: minmax(0, 1fr); }
   }
 \`;
 document.head.append(css);
@@ -226,23 +229,12 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       assert.ok(m.fracao >= 0.9, `${largura}px: moldura com ${Math.round(m.fracao * 100)}% da área do app`);
       assert.deepEqual(m.transbordam, [], `${largura}px: contêiner com rolagem horizontal`);
       assert.deepEqual(m.kpisQuebrados, [], `${largura}px: KPI quebrado ou cortado`);
+      // Duas colunas (D-155): a lista e o foco dividem a área (`urbi-2x1 largura="igual"`), sem a terceira coluna.
       const col = Object.fromEntries(m.colunas);
-      assert.equal(col.direita, 340, `${largura}px: a lateral fica na largura de partida`);
-      assert.ok(col.centro > col.esquerda && col.centro > col.direita, `${largura}px: o centro é a coluna mais larga (${JSON.stringify(col)})`);
+      assert.deepEqual(Object.keys(col), ['esquerda', 'direita'], `${largura}px: duas colunas`);
+      assert.ok(Math.abs(col.esquerda - col.direita) <= 1, `${largura}px: colunas iguais (${JSON.stringify(col)})`);
+      assert.deepEqual(m.minDaSemana, ['140px'], 'o urbi-grid de "Resultados" usa o min do contrato do urbi-kpi');
     }
-
-    // A lateral no mínimo do arrasto (300 px): os cartões da direita continuam sem cortar nem rolar.
-    const minimo = await abrir(1280, true, '300px');
-    assert.equal(Object.fromEntries(minimo.colunas).direita, 300);
-    assert.deepEqual(minimo.transbordam, [], 'lateral em 300px: contêiner com rolagem horizontal');
-    assert.deepEqual(minimo.kpisQuebrados, [], 'lateral em 300px: KPI quebrado ou cortado');
-    // Com o `min` de 140px do contrato, a grade decide: a lateral não comporta dois pisos lado a lado (uma linha por contador).
-    assert.equal(minimo.linhasDaSemana, 4, 'lateral em 300px: a grade põe um contador por linha');
-    assert.deepEqual(minimo.minDaSemana, ['140px'], 'o urbi-grid de "Resultados" usa o min do contrato do urbi-kpi');
-
-    // Na lateral de partida (340 px) o miolo do cartão (~274 px) também não comporta dois pisos de 140px mais a folga.
-    const partida = await abrir(1280, true);
-    assert.equal(partida.linhasDaSemana, 4, 'lateral em 340px: a grade põe um contador por linha');
 
     // O defeito relatado, reproduzido: com o teto de 1200 px, em 1920 a moldura fica com ~60% da área.
     const antes = await abrir(1920, false);

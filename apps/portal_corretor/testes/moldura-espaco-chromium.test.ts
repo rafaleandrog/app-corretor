@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// Espaço do centro na moldura v2 (D-114, specs/layout/README.md § 3): as laterais são fixas (lista 360 px,
-// contexto 340 px) em toda tela, com ou sem item escolhido, e o centro fica com o resto (as antigas
-// `listaEstreita` e `recolherContexto` saíram da moldura na etapa 4). Mede em 1280, 1440 e 1920 px, com a moldura
-// de verdade (`moldura()`) e substitutos dos primitivos só com a geometria dos docs do bundle. O respiro
-// (24 px) é modelo, como em moldura-largura. Sem Playwright instalado, pula.
+// Espaço da moldura v3 (D-155, rodada 4; specs/layout/README.md § 7): duas colunas, a lista e o foco, no
+// `urbi-2x1 largura="igual"` com 16 px entre elas (o primitivo só tem presets de largura), e o contexto
+// dentro do foco. O centro solto (quadro do Funil, feed do Estúdio) segue nas três colunas da v2: laterais
+// de 360 e 340 px e o centro com o resto. Mede em 1280, 1440 e 1920 px, com a moldura de verdade
+// (`moldura()`) e substitutos dos primitivos só com a geometria dos docs do bundle. O respiro (24 px) é
+// modelo, como em moldura-largura. Sem Playwright instalado, pula.
 
 function playwright(): any {
   try {
@@ -27,6 +28,8 @@ css.textContent = \`
   #raiz { height: 100%; display: flex; flex-direction: column; padding: 24px; box-sizing: border-box; }
   urbi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); min-height: 0; min-width: 0; }
   urbi-3-colunas > * { min-width: 0; min-height: 0; overflow: hidden; }
+  urbi-2x1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; min-height: 0; min-width: 0; }
+  urbi-2x1 > * { min-width: 0; min-height: 0; overflow: hidden; }
   urbi-hospedeiro { display: block; padding: 16px; box-sizing: border-box; }
 \`;
 document.head.append(css);
@@ -53,22 +56,21 @@ window.urbiVerso = {
 };
 
 const CASOS = {
-  // O Funil antes: filtros em 360 px e a dica do cliente aberta em 340 px.
-  funilAntes: { menu: '/clientes', lista: html\`filtros\`, centro: html\`quadro\`, contexto: html\`dica\` },
-  funil: { menu: '/clientes', lista: html\`filtros\`, centro: html\`quadro\`, contexto: html\`dica\` },
-  funilComCliente: { menu: '/clientes', lista: html\`filtros\`, centro: html\`quadro\`, contexto: html\`cliente\` },
+  ficha: { menu: '/clientes', lista: html\`lista\`, centro: html\`ficha\`, contexto: html\`contexto\` },
   semContexto: { menu: '/imoveis', lista: html\`lista\`, centro: html\`vazio\`, contexto: nothing },
+  // O Funil: o quadro solto no slot do centro (como clientes.ts), nas três colunas da v2.
+  funilSolto: { menu: '/clientes', lista: html\`filtros\`, centro: html\`<div slot="centro">quadro</div>\`, centroSolto: true, contexto: html\`dica\` },
 };
 window.desenhar = (caso) => {
   const pintar = () => render(moldura(CASOS[caso], pintar), document.getElementById('raiz'));
   pintar();
-  const c = document.querySelector('urbi-3-colunas');
-  const largura = (slot) => Math.round(c.querySelector(':scope > [slot="' + slot + '"]').getBoundingClientRect().width);
-  return { esquerda: largura('esquerda'), centro: largura('centro'), direita: largura('direita'), recolhida: c.hasAttribute('colapsada-direita') };
+  const c = document.querySelector('urbi-2x1, urbi-3-colunas');
+  const largura = (slot) => Math.round(c.querySelector(':scope > [slot="' + slot + '"]')?.getBoundingClientRect().width ?? -1);
+  return { tag: c.localName, esquerda: largura('esquerda'), centro: largura('centro'), direita: largura('direita'), foco: c.querySelector(':scope > [slot="direita"]')?.textContent.trim() };
 };
 `;
 
-test('moldura v2: laterais fixas de 360 e 340 px em toda tela; o centro fica com o resto', async (t) => {
+test('moldura v3: duas colunas iguais com 16 px entre elas e o contexto no foco; o centro solto segue em 360 · resto · 340', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const pacote = await build({
@@ -86,14 +88,21 @@ test('moldura v2: laterais fixas de 360 e 340 px em toda tela; o centro fica com
       return m;
     };
     for (const largura of [1280, 1440, 1920]) {
-      for (const caso of ['funilAntes', 'funil', 'funilComCliente', 'semContexto']) {
+      // A área do app tem 24 px de respiro de cada lado; as duas colunas dividem o resto, menos os 16 px do gap.
+      const metade = (largura - 48 - 16) / 2;
+      for (const caso of ['ficha', 'semContexto']) {
         const m = await medir(largura, caso);
-        assert.equal(m.esquerda, 360, `${largura}px ${caso}: lista com 360 px`);
-        assert.equal(m.direita, 340, `${largura}px ${caso}: contexto com 340 px`);
-        assert.equal(m.recolhida, false, `${largura}px ${caso}: nada recolhe`);
-        // O centro é o que sobra da área do app (a página tem 24 px de respiro de cada lado).
-        assert.equal(m.centro, largura - 48 - 360 - 340, `${largura}px ${caso}: o centro fica com o resto`);
+        assert.equal(m.tag, 'urbi-2x1', `${largura}px ${caso}: duas colunas`);
+        assert.ok(Math.abs(m.esquerda - metade) <= 1, `${largura}px ${caso}: lista com a metade (${m.esquerda} × ${metade})`);
+        assert.ok(Math.abs(m.direita - metade) <= 1, `${largura}px ${caso}: foco com a metade (${m.direita} × ${metade})`);
+        assert.equal(m.centro, -1, `${largura}px ${caso}: sem a coluna do centro`);
       }
+      assert.match((await medir(largura, 'ficha')).foco, /ficha\s*contexto/, `${largura}px: o contexto fica no foco, embaixo do centro`);
+      const solto = await medir(largura, 'funilSolto');
+      assert.equal(solto.tag, 'urbi-3-colunas', `${largura}px: o centro solto segue nas três colunas`);
+      assert.equal(solto.esquerda, 360);
+      assert.equal(solto.direita, 340);
+      assert.equal(solto.centro, largura - 48 - 360 - 340, `${largura}px: o centro solto fica com o resto`);
     }
   } finally {
     await navegador.close();

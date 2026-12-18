@@ -209,16 +209,18 @@ um assistente ou integração que só lê não ver o funil vazio), ou no primeir
 escolhida (quem atende várias contas) ou com acesso só de leitura, a leitura das etapas não grava e a
 tela prepara pelo pedido próprio; as outras leituras nunca gravam.
 
-## Hoje (antes, Início)
+## Início (até a 0.1.80, Hoje)
 
-**Hoje** responde "o que eu faço agora". Ela vem em três colunas. No celular, sem abas, tudo numa
+**Início** (o item do menu se chamava **Hoje** até a versão 0.1.80) responde "o que eu faço agora". Ela
+vem em duas colunas: à esquerda, os atalhos, "Precisa de você" e Primeiros passos; à direita, a fila e,
+embaixo, a agenda de hoje, os Resultados e a Dica. No celular, sem abas, tudo numa
 só rolagem: os atalhos do dia (**Criar · Imóveis · Assistente**, e **Conversas** antes deles só com os [recursos congelados](README.md#recursos-congelados) ligados), "Precisa de você", a fila do dia em
 linhas compactas (ou a Agenda dos próximos 14 dias, quando ela está escolhida: a Agenda troca só o
 bloco da fila), os demais blocos da coluna esquerda (Primeiros passos, enquanto houver passo a
 fazer, o aviso de CRECI e o banner da conta de demonstração, quando existem) e, embaixo, o
 contexto: a agenda de hoje, os Resultados e a Dica do Assistente. Ao girar o aparelho ou redimensionar a
-janela, Hoje se redesenha com a estrutura certa. Com o Assistente aberto no celular, a tela volta
-às três colunas, em abas. O endereço `/hoje` também abre a tela.
+janela, a tela se redesenha com a estrutura certa. Com o Assistente aberto, a tela volta às três
+colunas (no celular, em abas). O endereço `/hoje` também abre a tela.
 
 **À esquerda:**
 

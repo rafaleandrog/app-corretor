@@ -300,8 +300,8 @@ O lembrete para o cliente, pelo WhatsApp, chega com o Mensageiro.
 ## Importar planilha ou contatos do celular
 
 **Clientes › Importar** recebe um arquivo CSV com cabeçalho (no Excel: Salvar como › CSV) ou o
-arquivo vCard (`.vcf`) dos contatos do celular. A tela tem três colunas: à esquerda, de onde vêm os
-contatos; no meio, o arquivo, as colunas e a prévia; à direita, as regras.
+arquivo vCard (`.vcf`) dos contatos do celular. A tela tem duas colunas: à esquerda, de onde vêm os
+contatos; à direita, o arquivo, as colunas e a prévia e, embaixo, as regras.
 
 - **Fontes (esquerda).** **Planilha ou CSV** e **Contatos do celular** (vCard). Não há fonte "Outro CRM": uma
   dica abaixo das fontes manda exportar os clientes do outro CRM em CSV e escolher Planilha.

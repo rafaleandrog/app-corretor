@@ -242,7 +242,8 @@ test('Hoje cruzando os 900 px (390 → 1280 → 390): redesenha com a estrutura 
     await pagina.setViewportSize({ width: 1280, height: 800 });
     await pagina.waitForTimeout(100);
     f = await forma(pagina);
-    assert.equal(f.estrutura, '3-colunas', 'no desktop, três colunas sem outro desenho do app');
+    assert.equal(f.estrutura, '2x1', 'no desktop, duas colunas (D-155) sem outro desenho do app');
+    assert.deepEqual(f.slots, ['esquerda', 'direita']);
     assert.ok(f.pos.agenda >= 0, 'a Agenda escolhida na URL continua');
     assert.equal(f.ouvintes, 1);
     await pagina.setViewportSize({ width: 390, height: 844 });

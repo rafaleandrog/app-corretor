@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { nothing } from 'lit';
 import { ENDERECOS, resolverEndereco, contatoDoEndereco } from '../frontend/enderecos';
 import { ESTADOS, estadoDaFalha, estadoTela, type EstadoTela } from '../frontend/estados';
-import { botaoAssistenteColuna, cabecalhoColuna, comAssistente, LARGURAS, moldura } from '../frontend/moldura';
+import { botaoAssistenteColuna, cabecalhoColuna, comAssistente, DUAS_COLUNAS, LARGURAS, moldura } from '../frontend/moldura';
 import { destinoDeCriar, OPCOES_CRIAR } from '../frontend/criar';
 import { abrirAssistente, abrirAssistenteSobre, assistenteAberto, fecharAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
 import { itemDaUrl, itemNaUrl, pedidoDeCriar } from '../frontend/visual';
@@ -124,16 +124,15 @@ test('cada endereço antigo abre a tela nova certa (spec 11.0.5, D-103)', () => 
   assert.equal(contatoDoEndereco('/clientes'), null);
 });
 
-test('estrutura da moldura (D-114): três colunas fixas na página do shell, sem trilho, sem CSS próprio', () => {
+test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, o contexto dentro do foco, sem trilho, sem CSS próprio', () => {
   navegador('/portal_corretor/numeros');
   fecharAssistente();
   const h = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
   const ordem = [
-    /<urbi-3-colunas\s+largura-esquerda="360px" largura-direita="340px"/,
+    /<urbi-2x1 largura="igual" gap="16px">/,
     /<urbi-hospedeiro slot="esquerda" expandir>LISTA<\/urbi-hospedeiro>/,
-    /<urbi-hospedeiro slot="centro" expandir>CENTRO<\/urbi-hospedeiro>/,
-    /<urbi-hospedeiro slot="direita" expandir>CONTEXTO<\/urbi-hospedeiro>/,
-    /<\/urbi-3-colunas>/,
+    /<urbi-hospedeiro slot="direita" expandir>CENTROCONTEXTO<\/urbi-hospedeiro>/,
+    /<\/urbi-2x1>/,
   ];
   let desde = 0;
   for (const r of ordem) {
@@ -141,12 +140,20 @@ test('estrutura da moldura (D-114): três colunas fixas na página do shell, sem
     assert.ok(m, `fora de ordem ou ausente: ${r}`);
     desde += m!.index! + m![0].length;
   }
-  // Sem trilho, sem inbox, sem resize nem colapso: as larguras são fixas (specs/layout/README.md § 3).
-  for (const proibido of ['urbi-inbox', 'urbi-trilho-atalhos', 'redimensionavel', 'colapsavel', 'colapsada']) assert.ok(!h.includes(proibido), proibido);
-  assert.deepEqual(LARGURAS, { lista: '360px', contexto: '340px', assistente: '380px' });
-  // Sem contexto, a direita existe e diz o que a preenche (a referência tem as três colunas abertas).
+  // Sem trilho, sem inbox (o menu lateral da D-140 saiu na rodada 4), sem resize nem colapso, sem a terceira coluna.
+  for (const proibido of ['urbi-inbox', 'urbi-trilho-atalhos', 'urbi-3-colunas', 'redimensionavel', 'colapsavel', 'colapsada']) assert.ok(!h.includes(proibido), proibido);
+  assert.deepEqual(DUAS_COLUNAS, { largura: 'igual', gap: '16px' });
+  // Sem contexto, o foco é só o centro (não há mais a coluna de contexto vazia).
   const semContexto = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO' }, () => {}));
-  assert.match(semContexto, /slot="direita" expandir><urbi-estado-vazio expandir/);
+  assert.match(semContexto, /slot="direita" expandir>CENTRO<\/urbi-hospedeiro>/);
+  assert.doesNotMatch(semContexto, /urbi-estado-vazio/);
+  // Centro solto (quadro do Funil, feed do Estúdio): segue nas três colunas da v2 até a fase da tela.
+  const solto = texto(moldura({ menu: '/clientes', lista: 'LISTA', centro: 'SOLTO', centroSolto: true, contexto: 'CONTEXTO' }, () => {}));
+  assert.match(solto, /<urbi-3-colunas\s+largura-esquerda="360px" largura-direita="340px"[\s\S]*LISTA[\s\S]*SOLTO[\s\S]*slot="direita" expandir>CONTEXTO/);
+  assert.deepEqual(LARGURAS, { lista: '360px', contexto: '340px', assistente: '380px' });
+  // `tresColunas` (o Estúdio até a I7): a tela inteira segue nas três colunas, sem alternar de moldura.
+  const v2 = texto(moldura({ menu: '/estudio', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO', tresColunas: true }, () => {}));
+  assert.match(v2, /<urbi-3-colunas[\s\S]*slot="centro" expandir>CENTRO[\s\S]*slot="direita" expandir>CONTEXTO/);
   // Sem lista: só foco e contexto, no `urbi-2x1`.
   const dois = texto(moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
   assert.match(dois, /<urbi-2x1>\s*<urbi-hospedeiro slot="esquerda" expandir>CENTRO<\/urbi-hospedeiro>\s*<urbi-hospedeiro slot="direita" expandir>CONTEXTO/);
@@ -169,9 +176,10 @@ test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (
   lembrarTela('/clientes/7');
   lembrarContato({ id: 7, nome: 'Ana Souza' });
   const op = { menu: '/clientes', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' };
-  assert.match(texto(moldura(op, () => {})), /slot="direita" expandir>CONTEXTO/);
+  // Fechado: duas colunas, o contexto embaixo do centro, no foco.
+  assert.match(texto(moldura(op, () => {})), /slot="direita" expandir>CENTROCONTEXTO/);
 
-  // O botão do trilho abre: o painel toma o lugar do contexto; esquerda e centro ficam.
+  // Aberto, a moldura volta às três colunas da v2: o painel toma o lugar do contexto; esquerda e centro ficam.
   abrirAssistente();
   assert.equal(assistenteAberto(), true);
   await new Promise((r) => setTimeout(r, 0));
@@ -188,10 +196,11 @@ test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (
   assert.match(h, /painel-ativo="direita"/, 'no celular, a aba do Assistente');
   assert.match(texto(botaoAssistenteColuna()), /variante="primario"[^>]*ariaLabel="Fechar o Assistente"/, 'o botão do cabeçalho mostra o Assistente aberto');
 
-  // Fechar devolve o contexto da tela.
+  // Fechar devolve as duas colunas, com o contexto no foco.
   fecharAssistente();
   h = texto(moldura(op, () => {}));
-  assert.match(h, /slot="direita" expandir>CONTEXTO/);
+  assert.match(h, /slot="direita" expandir>CENTROCONTEXTO/);
+  assert.doesNotMatch(h, /urbi-3-colunas/);
   assert.doesNotMatch(h, /<urbi-chat/);
 
   // Tela fora da moldura: aberto, divide a página com ela; fechado, a tela segue igual.
@@ -249,7 +258,7 @@ test('`?item=` guarda o item selecionado e sobrevive a recarregar', () => {
 });
 
 test('Criar: cada opção leva à criação certa, com o cliente em foco quando há', () => {
-  assert.deepEqual(OPCOES_CRIAR.map((o) => o.rotulo), ['Novo cliente', 'Novo imóvel', 'Novo post', 'Nova visita', 'Nova proposta']);
+  assert.deepEqual(OPCOES_CRIAR.map((o) => o.rotulo), ['Novo cliente', 'Novo imóvel', 'Nova visita', 'Nova proposta', 'Novo post']);
   assert.equal(destinoDeCriar('cliente', '/numeros'), '/clientes?criar=cliente');
   assert.equal(destinoDeCriar('imovel', '/'), '/imoveis/novo', 'Novo imóvel em 4 passos (P07)');
   assert.equal(destinoDeCriar('post', '/'), '/estudio?criar=post');

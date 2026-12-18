@@ -198,7 +198,7 @@ export function renderAjustes(atualizar: () => void) {
         <urbi-card titulo="Precisa de você" icone="fa-solid fa-hand">
           <urbi-stack>
             <urbi-prosa>${estadoMenu.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(estadoMenu.precisa)}</urbi-prosa>
-            <urbi-linha><urbi-botao variante="texto" href=${urbiVerso.href('/')}>Ver no Hoje</urbi-botao></urbi-linha>
+            <urbi-linha><urbi-botao variante="texto" href=${urbiVerso.href('/')}>Ver no Início</urbi-botao></urbi-linha>
           </urbi-stack>
         </urbi-card>`
       : html`<urbi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><urbi-prosa papel="secundario">${ajuda.texto}</urbi-prosa></urbi-card>`}

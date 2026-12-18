@@ -388,6 +388,14 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Proposta mínima:** os sete itens acima como props ou primitivos novos do catálogo `urbi-*`.
 
+## 45. Largura livre (ou proporção) nas duas colunas do `urbi-2x1` (D-155; I2, #381)
+
+**Por quê:** a moldura da rodada 4 tem duas colunas com proporções diferentes por tela (`specs/layout/README.md` § 7): lista estreita e foco largo em Clientes, Para você e Agentes (cerca de 43 % · 57 % da área de 1289 px), e conteúdo largo com lateral estreita à direita em Início, Ajustes, Imóvel, Página, Negócio e Novo imóvel (cerca de 65 % · 35 %). O `urbi-2x1` do SDK 118 (`ui-componentes-layout.md` § `urbi-2x1`) só aceita presets para o painel **esquerdo**: `igual` (50 %), `largo` (30 %), `mediano` (22 %) e `estreito` (15 %), e o doc diz que "os presets deliberadamente substituem valores livres". Nenhum deixa a esquerda maior que a direita, e nenhum dá 43 %.
+
+**Até lá:** a moldura usa `largura="igual"` com `gap="16px"` em toda tela de duas colunas (637 · 637 px na área de 1289). Medido no Chromium com a geometria documentada (`scripts/conferencia-visual/medir-moldura-v3.mjs`), a diferença para as referências vai de 17 a 250 px por coluna; fica registrada no PR da I2 como "diferença do primitivo". O `urbi-3-colunas` aceita larguras livres, mas tem sempre três colunas e abas no celular.
+
+**Proposta mínima:** `largura-esquerda` e `largura-direita` livres no `urbi-2x1` (valores CSS, como no `urbi-3-colunas`), ou um preset do lado direito (`largura-direita="estreito|mediano|largo"`), para a lateral estreita à direita.
+
 ## Se o shell não puder atender 1 e 2 a tempo
 
 Usar um parceiro de soluções da Meta já aprovado (caminho B da spec 9.0) como ponte: ele recebe da Meta e reenvia por `POST` simples para o `wh` do app, sem desafio e com autenticação própria. Custo e dependência a decidir com o dono.

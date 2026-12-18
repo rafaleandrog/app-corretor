@@ -15,7 +15,7 @@ import './telas/previa-pagina.js';
 import { renderEstudio } from './telas/estudio.js';
 import { aoAbrirAjustes, renderAjustes } from './telas/ajustes.js';
 import { abrirAssistente, aoMudarAssistente, contaDoAssistente, lembrarTela } from './telas/assistente.js';
-import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, fichaCanonica, ITEM_DO_MENU, MENU, negociacoesCanonica, normalizar, resolverEndereco, type ChaveTela } from './enderecos.js';
+import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, fichaCanonica, negociacoesCanonica, normalizar, resolverEndereco, type ChaveTela } from './enderecos.js';
 import { comAssistente } from './moldura.js';
 import { botaoAssistente, menuCriar } from './criar.js';
 import { instalarAtalhos } from './atalhos.js';
@@ -50,8 +50,8 @@ interface Tela {
 // Uma entrada por tela; os endereços (com os apelidos antigos) estão em `enderecos.ts`. A tela só
 // abre para quem tem o papel; o backend barra de novo.
 const TELAS: Record<ChaveTela, Tela> = {
-  // Hoje é só do corretor: o negociador humano entra direto nas Negociações (D-125).
-  hoje: { titulo: 'Hoje', papel: 'corretor', moldura: true, aoAbrir: aoAbrirHoje, render: (_p, app) => renderHoje(() => app?.requestUpdate()) },
+  // Início (antes "Hoje", F22/D-152) é só do corretor: o negociador humano entra direto nas Negociações (D-125).
+  hoje: { titulo: 'Início', papel: 'corretor', moldura: true, aoAbrir: aoAbrirHoje, render: (_p, app) => renderHoje(() => app?.requestUpdate()) },
   negociacoes: { titulo: 'Negociações', papel: 'corretor', tambem: ['negociador'], moldura: true, render: (_p, app) => renderNegociacoes(() => app?.requestUpdate()) },
   // Conversas (P02, D-116): a caixa de conversas do corretor; o item fica em `?item=`.
   conversas: { titulo: 'Conversas', papel: 'corretor', moldura: true, render: (_p, app) => renderConversas(() => app?.requestUpdate()) },
@@ -227,7 +227,7 @@ export class AppPortalCorretor extends LitElement {
     this.desligarAtalhos = instalarAtalhos(() => this.papeis.includes('corretor') && !this.semConta && !soNegociador());
   }
 
-  /** O Assistente responde pela tela em que o corretor está; `/assistente` abre Hoje com ele aberto. */
+  /** O Assistente responde pela tela em que o corretor está; `/assistente` abre o Início com ele aberto. */
   private chegar(sub: string) {
     // Nova decisão: a busca de conversa pendente perde a vez e o carregando dela não cobre esta tela.
     this.navegacao++;
@@ -239,7 +239,7 @@ export class AppPortalCorretor extends LitElement {
       sub = '/clientes';
     }
     // Negociador humano (D7, D-125): a app abre direto nas Negociações atribuídas a ele, e qualquer outra
-    // rota (Hoje, a área do corretor, `/assistente`) redireciona para lá, levando o `item` da notificação.
+    // rota (Início, a área do corretor, `/assistente`) redireciona para lá, levando o `item` da notificação.
     if (soNegociador()) {
       const destino = destinoDoNegociador(sub, window.location.search);
       if (destino) {
@@ -338,26 +338,10 @@ export class AppPortalCorretor extends LitElement {
   }
 
   /**
-   * Menu lateral (D-140, decisão do dono de 07/12/2026): as seções do app numa barra fixa à esquerda, como
-   * num painel de administração, em toda tela do corretor no computador. É o `urbi-inbox` no modo nativo
-   * (seções e item ativo), com a tela inteira no `detalhe`. No celular (até 900 px) a tela segue sem ele:
-   * o menu do app continua no nome do app na barra do shell (`nav`), que também segue no computador.
+   * Largura (corte de 900 px dos primitivos): a moldura desenha duas colunas no computador e uma no
+   * celular (`moldura.ts`), e a app redesenha ao cruzar o corte. O menu lateral fixo da D-140 saiu na
+   * rodada 4 (D-155, `specs/layout/README.md` § 7): o menu é o `nav` do manifesto, no nome do app.
    */
-  private itemDoMenuLateral(chave: ChaveTela | null, tela: Tela | undefined): string | null {
-    if (!this.largo || !chave || !tela || tela.papel !== 'corretor' || !this.carregado || !this.liberada(tela) || this.faltaConta(tela) || soNegociador()) return null;
-    return ITEM_DO_MENU[chave];
-  }
-
-  private comMenuLateral(ativo: string, corpo: unknown) {
-    const secoes = [{ itens: MENU.map((m) => ({ id: m.rota, titulo: m.titulo, icone: m.icone })) }];
-    return html`<urbi-inbox largura-sidebar="220px" largura-min-sidebar="180px" largura-max-sidebar="320px" detalhe-visivel
-      .secoes=${secoes} .ativo=${ativo}
-      @urbi:inbox-selecionar=${(e: CustomEvent<{ id: string }>) => urbiVerso.navegarSub(e.detail.id)}>
-      <urbi-stack slot="detalhe" expandir>${corpo}</urbi-stack>
-    </urbi-inbox>`;
-  }
-
-  /** Computador (acima de 900 px, o corte do celular dos primitivos): só aí o menu lateral aparece. */
   @state() private largo = typeof window === 'undefined' || !window.matchMedia ? true : !window.matchMedia('(max-width: 900px)').matches;
   private mediaLargura = typeof window === 'undefined' || !window.matchMedia ? null : window.matchMedia('(max-width: 900px)');
   private aoMudarLargura = () => {
@@ -365,13 +349,11 @@ export class AppPortalCorretor extends LitElement {
   };
 
   render() {
-    // A equipe da plataforma não tem carteira: em Hoje ela cai direto na lista de corretores.
+    // A equipe da plataforma não tem carteira: no Início ela cai direto na lista de corretores.
     const soEquipe = !this.papeis.includes('corretor') && this.papeis.includes('operacao');
     const { chave, param } = this.sub === '/' && soEquipe ? { chave: 'corretores' as const, param: undefined } : resolverEndereco(this.sub);
     const tela = chave ? TELAS[chave] : undefined;
-    const ativo = this.itemDoMenuLateral(chave ?? null, tela);
     const conteudo = this.conteudo(tela, param);
-    // Com o menu lateral, a página vai sem o teto de 1200 px (`dashboard`), como as telas da moldura.
-    return html`<urbi-shell-page titulo=${tela?.titulo ?? 'Portal do Corretor'} ?dashboard=${this.naMoldura(tela)}>${this.acoes(tela)}${this.seletorDeConta()}${ativo === null ? conteudo : this.comMenuLateral(ativo, conteudo)}</urbi-shell-page>`;
+    return html`<urbi-shell-page titulo=${tela?.titulo ?? 'Portal do Corretor'} ?dashboard=${this.naMoldura(tela)}>${this.acoes(tela)}${this.seletorDeConta()}${conteudo}</urbi-shell-page>`;
   }
 }
