@@ -116,6 +116,11 @@ function corrigir(arquivo, html) {
     if (!html.includes(velho)) throw new Error(`${arquivo}: correção não encontrada: ${velho.slice(0, 80)}`);
     if (velho === novo) continue; // marca de posição: só confere que o texto existe
     html = modo === 'todas' ? html.split(velho).join(novo) : html.replace(velho, novo);
+    // o nome acessível (aria-label) do controle carrega o mesmo texto do rótulo visível: acompanha a troca
+    const texto = /^>([^<>]+)<$/;
+    const [, nomeVelho] = velho.match(texto) ?? [];
+    const [, nomeNovo] = novo.match(texto) ?? [];
+    if (nomeVelho && nomeNovo) html = html.split(`aria-label="${nomeVelho}"`).join(`aria-label="${nomeNovo}"`);
     aplicadas.push(`${velho.replace(/<[^>]+>|[<>]/g, '').slice(0, 70)} → ${novo.replace(/<[^>]+>|[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90)}`);
   }
   return { html, aplicadas };

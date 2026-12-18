@@ -274,9 +274,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | B-1 | I0b Documentos e fontes do arco na `main` | #377 | — | [~] PR #390 aberto (18/12/2026) |
 | B-2 | I0a Estado da Arte | #374 | — | [ ] |
 | B-3 | I0c SDK 111 → 118 | #378 | — | [~] PR #391 aberto (18/12/2026) |
-| B-4 | I1 Referências de layout da rodada 4 | #380 | I0b, I0c | [ ] |
-| B-3 | I0c SDK 111 → 118 | #378 | — | [ ] |
-| B-4 | I1 Referências de layout da rodada 4 | #380 | I0b, I0c | [~] PR #393 aberto (18/12/2026) |
+| B-4 | I1 Referências de layout da rodada 4 | #380 | I0b, I0c | [x] PR #393 mergeado (18/12/2026) |
 | B-5 | I2 Moldura: Início, duas colunas, Criar | #381 | I1 | [ ] |
 | B-6 | I3 Início e Conversão | #382 | I2, B1 | [ ] |
 | B-7 | I4 (parte 1) Para você | #383 | I3, B8 | [ ] |

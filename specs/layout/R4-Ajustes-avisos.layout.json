@@ -189,7 +189,7 @@
     "font": "13.3333px/400",
     "color": "rgb(0, 0, 0)"
    },
-   "label": "Contato novo",
+   "label": "Lead novo",
    "primitivo": "urbi-botao (só ícone)"
   },
   {
@@ -261,7 +261,7 @@
     "font": "13.3333px/400",
     "color": "rgb(0, 0, 0)"
    },
-   "label": "Decisão esperando você",
+   "label": "Sem resposta",
    "primitivo": "urbi-botao (só ícone)"
   },
   {
@@ -405,7 +405,7 @@
     "font": "13.3333px/400",
     "color": "rgb(0, 0, 0)"
    },
-   "label": "Resumo do dia",
+   "label": "Pós-venda",
    "primitivo": "urbi-botao (só ícone)"
   },
   {
@@ -477,7 +477,7 @@
     "font": "13.3333px/400",
     "color": "rgb(0, 0, 0)"
    },
-   "label": "Agente fora do ar",
+   "label": "Visita marcada",
    "primitivo": "urbi-botao (só ícone)"
   },
   {
