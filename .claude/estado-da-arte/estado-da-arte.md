@@ -80,7 +80,7 @@ perdido) com etapas editáveis, começando com **3 a 5 etapas padrão**.
 - **O corretor aprova e pode delegar por verbo.** Cada ação de agente é um verbo (`tipo_acao`); o
   corretor aprova ou delega ao agente, verbo por verbo, e liga ou desliga a delegação quando quiser; o
   que nunca é delegável fica com cadeado. O aceite final de uma negociação é sempre do corretor. O Meu
-  agente não aprova.
+  agente não aprova por padrão.
 - **Duas formas de IA.** A IA de dentro do app (Assistente, Estúdio, Funil e, por recomendação, o
   Atendente do site) roda por `req.ia.consultar` com JSON Schema, e degrada com mensagem clara quando o
   slot não está disponível. A IA dos agentes roda **fora** do `req.ia`: cada agente é usuário de serviço na
@@ -401,5 +401,5 @@ e, quando a sessão trabalha sozinha, viram issue com o rótulo `depende-do-dono
   contagem; tela autenticada só com a UI do UrbiVerso; "Início" no lugar de "Hoje"; Página pública e
   Portal do Cliente no padrão Miami, valendo o desenho da rodada 4; conversa colada pode ir ao
   Mensageiro, com aviso; documentos do negócio por lista padrão editável; "Conversas" como sétimo item
-  quando o WhatsApp chegar. **Por recomendação, até o dono dizer outra coisa:** M1 a M9, F3, F4, F6 a
-  F19 e F23 (`specs/fluxo_de_negocio.md` § 12).
+  quando o WhatsApp chegar. **Por recomendação, até o dono dizer outra coisa:** M1 a M9 (menos a M6,
+  resolvida pela D-158), F3, F4, F6 a F19 e F23 (`specs/fluxo_de_negocio.md` § 12).
