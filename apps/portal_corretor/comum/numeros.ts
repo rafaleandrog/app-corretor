@@ -548,6 +548,47 @@ export function origensDoHoje(origens: { canal: string; leads: number }[], rotul
   };
 }
 
+// ---------- Primeiro contato (#362, bloco B2) ----------
+
+export interface PrimeiroContato {
+  /** Mediana, em minutos, de `primeiro_contato_em − criado_em` dos clientes do período que já tiveram contato. */
+  mediana_min: number | null;
+  texto: string;
+  /** Clientes que entraram na conta no período. */
+  leads: number;
+  /** Desses, quantos ainda não tiveram o primeiro contato. */
+  esperando: number;
+  forma: 'valor' | 'frase';
+  /** A leitura dos clientes do período passou do teto: os números podem estar cortados. */
+  parcial: boolean;
+}
+
+/**
+ * Tempo até o primeiro contato (#362): entre os clientes criados em [de, ate), a mediana do tempo entre a
+ * criação e `primeiro_contato_em` (gravado uma vez no primeiro contato humano), com quantos entraram e
+ * quantos ainda esperam. Vale para quem veio do formulário, do Atendente, do portal ou foi cadastrado à mão.
+ * Sem cliente com contato, frase (nunca zero).
+ */
+export function primeiroContatoDoPeriodo(contatos: { criado_em?: unknown; primeiro_contato_em?: unknown }[], de: string, ate: string, parcial = false): PrimeiroContato {
+  const doPeriodo = contatos.filter((c) => dentro(c.criado_em, de, ate));
+  const tempos: number[] = [];
+  let esperando = 0;
+  for (const c of doPeriodo) {
+    const primeiro = ms(c.primeiro_contato_em);
+    if (!Number.isFinite(primeiro)) {
+      esperando++;
+      continue;
+    }
+    tempos.push(Math.max(0, (primeiro - ms(c.criado_em)) / 60000));
+  }
+  const mediana = medianaMinutos(tempos);
+  const base = { leads: doPeriodo.length, esperando, parcial };
+  if (mediana === null) {
+    return { mediana_min: null, texto: doPeriodo.length ? 'Ainda sem primeiro contato neste período' : 'Nenhum cliente novo neste período', forma: 'frase', ...base };
+  }
+  return { mediana_min: mediana, texto: duracaoTexto(mediana)!, forma: 'valor', ...base };
+}
+
 // ---------- Conversão com contagem (#361, bloco B1 de specs/fluxo_de_negocio.md § 3) ----------
 //
 // Regra A do dono: toda taxa sai com o numerador e o denominador. Regra de poucos casos (§ 3.3):

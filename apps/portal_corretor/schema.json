@@ -313,6 +313,9 @@
         "ultimo_contato_em": {
           "tipo": "datahora"
         },
+        "primeiro_contato_em": {
+          "tipo": "datahora"
+        },
         "proximo_passo": {
           "tipo": "texto",
           "limite": 300

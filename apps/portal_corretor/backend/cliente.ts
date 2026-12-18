@@ -9,6 +9,7 @@ import { apagarVitrine, corretorDaConta, limparSelecoesVencidas, publicarSelecao
 import { contaDoRequest, origemPublica, publicavel } from './vitrine';
 import { linkWhatsapp } from '../comum/pagina';
 import { garantirRenovacao } from './fotos-publicas';
+import { marcarPrimeiroContato } from './primeiro-contato';
 
 // Seleções com reação e Portal do Cliente (bloco 5b, spec 11.3, D-56): o corretor monta e envia; o
 // cliente abre por link com o token do ingresso `wh` (sem login) e reage pelo mesmo endereço.
@@ -126,6 +127,8 @@ clienteRotas.post(
     await semErro('linha do tempo', () => registrar(dados, req, { tipo: 'selecao.enviada', alvo_tipo: 'contato', alvo_id: contato.id, contato_id: contato.id, resumo: `Seleção enviada: ${titulo} (${ids.length} imóveis)`, dados: { selecao_id: selecao.id } }));
     await semErro('último contato', async () => {
       await dados.atualizar('contatos', contato.id, { ultimo_contato_em: agora });
+      // Seleção enviada pelo corretor é contato humano (#362).
+      await marcarPrimeiroContato(dados, contato.id, agora);
       await reclassificar(dados, contato.id);
     });
     await semErro('portal do cliente', async () => tentarPortal(dados, conta, contato.id, await corretor(req), { fuso: req.contexto?.fuso }));
