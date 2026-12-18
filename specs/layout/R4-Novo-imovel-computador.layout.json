@@ -1,0 +1,1371 @@
+{
+ "tela": "R4-Novo-imovel-computador",
+ "titulo": "Computador · Novo imóvel",
+ "versao_referencia": 3,
+ "fase": "I6",
+ "moldura": "área da app dentro do shell, 1289 px de largura (viewport 1440), a partir do topo da área da app; sem a barra e a margem do shell",
+ "viewport": {
+  "largura": 1289,
+  "altura_conteudo": 994
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4DImovel.html",
+ "imagem": "specs/layout/png/R4-Novo-imovel-computador.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat",
+  "Fraunces"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 994
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 994
+   },
+   "style": {}
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 0,
+    "y": 6,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "1px 6px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13.3333px/400",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Voltar para Imóveis",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 48,
+    "y": 0,
+    "w": 983,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Novo imóvel",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 48,
+    "y": 29,
+    "w": 983,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Escolha as fotos; o Mensageiro preenche o resto e você confere"
+  },
+  {
+   "id": 6,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 1043,
+    "y": 5,
+    "w": 146,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Salvar rascunho",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 7,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 1197,
+    "y": 5,
+    "w": 92,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Publicar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 8,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 0,
+    "y": 64,
+    "w": 886,
+    "h": 295
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 9,
+   "parent": 8,
+   "tag": "div",
+   "box": {
+    "x": 17,
+    "y": 85,
+    "w": 852,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "1 · Fotos"
+  },
+  {
+   "id": 10,
+   "parent": 8,
+   "tag": "div",
+   "box": {
+    "x": 17,
+    "y": 117,
+    "w": 852,
+    "h": 72
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "16px",
+    "border": "1px dashed rgba(13, 27, 42, 0.22)",
+    "radius": "8px"
+   }
+  },
+  {
+   "id": 11,
+   "parent": 10,
+   "tag": "button",
+   "box": {
+    "x": 34,
+    "y": 134,
+    "w": 158,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Escolher fotos",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 12,
+   "parent": 10,
+   "tag": "div",
+   "box": {
+    "x": 204,
+    "y": 143,
+    "w": 171,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "ou arraste as fotos para cá"
+  },
+  {
+   "id": 13,
+   "parent": 8,
+   "tag": "span",
+   "box": {
+    "x": 45,
+    "y": 204,
+    "w": 727,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "fachada.jpg"
+  },
+  {
+   "id": 14,
+   "parent": 8,
+   "tag": "span",
+   "box": {
+    "x": 784,
+    "y": 205,
+    "w": 38,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "2,1 MB"
+  },
+  {
+   "id": 15,
+   "parent": 8,
+   "tag": "button",
+   "box": {
+    "x": 833,
+    "y": 199,
+    "w": 36,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "label": "Remover fachada.jpg",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 16,
+   "parent": 8,
+   "tag": "span",
+   "box": {
+    "x": 45,
+    "y": 255,
+    "w": 726,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "sala.jpg"
+  },
+  {
+   "id": 17,
+   "parent": 8,
+   "tag": "span",
+   "box": {
+    "x": 783,
+    "y": 256,
+    "w": 39,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "1,8 MB"
+  },
+  {
+   "id": 18,
+   "parent": 8,
+   "tag": "button",
+   "box": {
+    "x": 833,
+    "y": 250,
+    "w": 36,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "label": "Remover sala.jpg",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 19,
+   "parent": 8,
+   "tag": "span",
+   "box": {
+    "x": 45,
+    "y": 306,
+    "w": 723,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "piscina.jpg"
+  },
+  {
+   "id": 20,
+   "parent": 8,
+   "tag": "span",
+   "box": {
+    "x": 780,
+    "y": 307,
+    "w": 41,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "2,4 MB"
+  },
+  {
+   "id": 21,
+   "parent": 8,
+   "tag": "button",
+   "box": {
+    "x": 833,
+    "y": 301,
+    "w": 36,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "label": "Remover piscina.jpg",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 22,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 0,
+    "y": 371,
+    "w": 886,
+    "h": 428
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 23,
+   "parent": 22,
+   "tag": "div",
+   "box": {
+    "x": 17,
+    "y": 392,
+    "w": 852,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "2 · O imóvel"
+  },
+  {
+   "id": 24,
+   "parent": 22,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 426,
+    "w": 325,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(110, 63, 168, 0.1)",
+    "border": "1px solid rgba(110, 63, 168, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(110, 63, 168)"
+   },
+   "text": "Preenchido pelo Mensageiro a partir das fotos",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 25,
+   "parent": 22,
+   "tag": "button",
+   "box": {
+    "x": 350,
+    "y": 424,
+    "w": 71,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgb(23, 111, 160)"
+   },
+   "text": "Refazer",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 26,
+   "parent": 22,
+   "tag": "label",
+   "box": {
+    "x": 17,
+    "y": 466,
+    "w": 852,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 27,
+   "parent": 26,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 466,
+    "w": 852,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Título"
+  },
+  {
+   "id": 28,
+   "parent": 26,
+   "tag": "input",
+   "box": {
+    "x": 17,
+    "y": 488,
+    "w": 852,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Casa de 4 quartos com piscina",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 29,
+   "parent": 22,
+   "tag": "label",
+   "box": {
+    "x": 17,
+    "y": 538,
+    "w": 244,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 30,
+   "parent": 29,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 538,
+    "w": 244,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Tipo"
+  },
+  {
+   "id": 31,
+   "parent": 29,
+   "tag": "div",
+   "box": {
+    "x": 17,
+    "y": 561,
+    "w": 244,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px"
+   }
+  },
+  {
+   "id": 32,
+   "parent": 31,
+   "tag": "span",
+   "box": {
+    "x": 30,
+    "y": 571,
+    "w": 34,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Casa"
+  },
+  {
+   "id": 33,
+   "parent": 22,
+   "tag": "label",
+   "box": {
+    "x": 273,
+    "y": 538,
+    "w": 184,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 34,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 273,
+    "y": 538,
+    "w": 184,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Quartos"
+  },
+  {
+   "id": 35,
+   "parent": 33,
+   "tag": "input",
+   "box": {
+    "x": 273,
+    "y": 561,
+    "w": 184,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "4",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 36,
+   "parent": 22,
+   "tag": "label",
+   "box": {
+    "x": 469,
+    "y": 538,
+    "w": 184,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 37,
+   "parent": 36,
+   "tag": "span",
+   "box": {
+    "x": 469,
+    "y": 538,
+    "w": 184,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Suítes"
+  },
+  {
+   "id": 38,
+   "parent": 36,
+   "tag": "input",
+   "box": {
+    "x": 469,
+    "y": 561,
+    "w": 184,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "2",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 39,
+   "parent": 22,
+   "tag": "label",
+   "box": {
+    "x": 665,
+    "y": 538,
+    "w": 204,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 40,
+   "parent": 39,
+   "tag": "span",
+   "box": {
+    "x": 665,
+    "y": 538,
+    "w": 204,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Área (m²)"
+  },
+  {
+   "id": 41,
+   "parent": 39,
+   "tag": "input",
+   "box": {
+    "x": 665,
+    "y": 561,
+    "w": 204,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "320",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 42,
+   "parent": 22,
+   "tag": "label",
+   "box": {
+    "x": 17,
+    "y": 611,
+    "w": 852,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 43,
+   "parent": 42,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 611,
+    "w": 852,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Bairro e cidade"
+  },
+  {
+   "id": 44,
+   "parent": 42,
+   "tag": "input",
+   "box": {
+    "x": 17,
+    "y": 633,
+    "w": 852,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Jardim Botânico, Brasília",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 45,
+   "parent": 22,
+   "tag": "label",
+   "box": {
+    "x": 17,
+    "y": 683,
+    "w": 852,
+    "h": 98
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 46,
+   "parent": 45,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 683,
+    "w": 852,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Descrição"
+  },
+  {
+   "id": 47,
+   "parent": 45,
+   "tag": "textarea",
+   "box": {
+    "x": 17,
+    "y": 705,
+    "w": 852,
+    "h": 76
+   },
+   "style": {
+    "padding": "10px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Casa térrea com sala ampla integrada à varanda, piscina, quatro quartos sendo du",
+   "primitivo": "urbi-textarea"
+  },
+  {
+   "id": 48,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 0,
+    "y": 810,
+    "w": 886,
+    "h": 184
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 49,
+   "parent": 48,
+   "tag": "div",
+   "box": {
+    "x": 17,
+    "y": 831,
+    "w": 852,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "3 · Preço e quem vê"
+  },
+  {
+   "id": 50,
+   "parent": 48,
+   "tag": "label",
+   "box": {
+    "x": 17,
+    "y": 863,
+    "w": 388,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 51,
+   "parent": 50,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 863,
+    "w": 388,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Preço (R$)"
+  },
+  {
+   "id": 52,
+   "parent": 50,
+   "tag": "input",
+   "box": {
+    "x": 17,
+    "y": 886,
+    "w": 388,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "primitivo": "urbi-input-numero"
+  },
+  {
+   "id": 53,
+   "parent": 48,
+   "tag": "div",
+   "box": {
+    "x": 421,
+    "y": 863,
+    "w": 448,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Quem vê"
+  },
+  {
+   "id": 54,
+   "parent": 48,
+   "tag": "button",
+   "box": {
+    "x": 421,
+    "y": 886,
+    "w": 73,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 14px",
+    "bg": "rgba(13, 117, 169, 0.14)",
+    "border": "1px solid rgb(13, 117, 169)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Todos",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 55,
+   "parent": 48,
+   "tag": "button",
+   "box": {
+    "x": 502,
+    "y": 886,
+    "w": 107,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Só por link",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 56,
+   "parent": 48,
+   "tag": "button",
+   "box": {
+    "x": 616,
+    "y": 886,
+    "w": 85,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Só você",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 57,
+   "parent": 48,
+   "tag": "span",
+   "box": {
+    "x": 45,
+    "y": 946,
+    "w": 796,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Proprietário e autorização de venda"
+  },
+  {
+   "id": 58,
+   "parent": 57,
+   "tag": "span",
+   "box": {
+    "x": 306,
+    "y": 947,
+    "w": 148,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· opcional, só você vê"
+  },
+  {
+   "id": 59,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 902,
+    "y": 64,
+    "w": 387,
+    "h": 330
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 60,
+   "parent": 59,
+   "tag": "div",
+   "box": {
+    "x": 919,
+    "y": 85,
+    "w": 353,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Como fica na sua Página"
+  },
+  {
+   "id": 61,
+   "parent": 59,
+   "tag": "div",
+   "box": {
+    "x": 919,
+    "y": 117,
+    "w": 353,
+    "h": 260
+   },
+   "style": {
+    "bg": "rgb(26, 15, 46)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 62,
+   "parent": 61,
+   "tag": "div",
+   "box": {
+    "x": 919,
+    "y": 117,
+    "w": 353,
+    "h": 150
+   },
+   "style": {
+    "bg": "rgb(42, 27, 71)"
+   }
+  },
+  {
+   "id": 63,
+   "parent": 61,
+   "tag": "div",
+   "box": {
+    "x": 935,
+    "y": 281,
+    "w": 321,
+    "h": 26
+   },
+   "style": {
+    "font": "18px/600",
+    "color": "rgb(241, 236, 250)"
+   },
+   "text": "Casa de 4 quartos com piscina"
+  },
+  {
+   "id": 64,
+   "parent": 61,
+   "tag": "div",
+   "box": {
+    "x": 935,
+    "y": 309,
+    "w": 321,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "Jardim Botânico · 320 m²"
+  },
+  {
+   "id": 65,
+   "parent": 61,
+   "tag": "div",
+   "box": {
+    "x": 935,
+    "y": 334,
+    "w": 321,
+    "h": 25
+   },
+   "style": {
+    "font": "17px/400",
+    "color": "rgb(79, 227, 211)"
+   },
+   "text": "Preço a definir"
+  },
+  {
+   "id": 66,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 902,
+    "y": 406,
+    "w": 387,
+    "h": 241
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 67,
+   "parent": 66,
+   "tag": "div",
+   "box": {
+    "x": 919,
+    "y": 427,
+    "w": 353,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Para publicar: 3 de 4"
+  },
+  {
+   "id": 68,
+   "parent": 66,
+   "tag": "div",
+   "box": {
+    "x": 919,
+    "y": 459,
+    "w": 353,
+    "h": 6
+   },
+   "style": {
+    "bg": "rgba(13, 27, 42, 0.12)",
+    "radius": "999px"
+   },
+   "label": "75 por cento"
+  },
+  {
+   "id": 69,
+   "parent": 68,
+   "tag": "div",
+   "box": {
+    "x": 919,
+    "y": 459,
+    "w": 265,
+    "h": 6
+   },
+   "style": {
+    "bg": "rgb(2, 126, 102)",
+    "radius": "999px"
+   }
+  },
+  {
+   "id": 70,
+   "parent": 66,
+   "tag": "span",
+   "box": {
+    "x": 947,
+    "y": 475,
+    "w": 325,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Fotos"
+  },
+  {
+   "id": 71,
+   "parent": 66,
+   "tag": "span",
+   "box": {
+    "x": 947,
+    "y": 516,
+    "w": 325,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Título e descrição"
+  },
+  {
+   "id": 72,
+   "parent": 66,
+   "tag": "span",
+   "box": {
+    "x": 947,
+    "y": 558,
+    "w": 325,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Bairro"
+  },
+  {
+   "id": 73,
+   "parent": 66,
+   "tag": "span",
+   "box": {
+    "x": 947,
+    "y": 599,
+    "w": 325,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgb(163, 96, 0)"
+   },
+   "text": "Preço"
+  }
+ ]
+}
