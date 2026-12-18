@@ -79,8 +79,10 @@ perdido) com etapas editáveis, começando com **3 a 5 etapas padrão**.
   só as do `CLAUDE.md` (`vitrine_publica`, D-55; conversa do portal, D-132).
 - **O corretor aprova e pode delegar por verbo.** Cada ação de agente é um verbo (`tipo_acao`); o
   corretor aprova ou delega ao agente, verbo por verbo, e liga ou desliga a delegação quando quiser; o
-  que nunca é delegável fica com cadeado. O aceite final de uma negociação é sempre do corretor. O Meu
-  agente não aprova por padrão.
+  que nunca é delegável fica com cadeado. A delegação por verbo não alcança o aceite final do acordo,
+  que é sempre do corretor, nem qualquer movimento abaixo do ponto de recuo. Preço, desconto,
+  proposta, reserva e comissão só saem da IA dentro do mandato aprovado pelo corretor e das
+  validações de código (spec 10.9.7). O Meu agente não aprova por padrão.
 - **Duas formas de IA.** A IA de dentro do app (Assistente, Estúdio, Funil e, por recomendação, o
   Atendente do site) roda por `req.ia.consultar` com JSON Schema, e degrada com mensagem clara quando o
   slot não está disponível. A IA dos agentes roda **fora** do `req.ia`: cada agente é usuário de serviço na
@@ -224,7 +226,8 @@ da IA na hora e a conversa só se grava por listener).
 O **nível normal**: recebe tudo do Porteiro, decide e age em todo canal (portal, Página, conversa colada
 no Novo cliente, e o WhatsApp quando existir), pelos verbos que o corretor delegou; o resto vai a "Para
 você". O WhatsApp pelo app segue **bloqueado pela plataforma** (P-31 e P-32); no código seguem a
-configuração, as permissões e a conversa de teste.
+configuração, as permissões e a conversa de teste. **Nunca lê o mandato de negociação** (recuo, alvo e
+BATNA do vendedor): só o Negociador o lê (§ 6.3).
 
 ### 6.3 Negociador (IA e humano)
 Já construído: mandato sigiloso por negócio, validações de código (piso, passo, rodadas,
@@ -253,6 +256,8 @@ liga, desliga e ajusta**; a criação livre é Onda 2.
 Lê tudo o que chega e **só classifica**: quem é, o que quer, a urgência e a certeza, e passa ao
 Mensageiro, ao Negociador ou ao corretor. **Nunca responde.** Não tem botão de ligar na tela de
 Agentes: aparece na trilha de cada decisão e no resumo do dia (lidas, resolvidas, escaladas, fora do ar).
+**Nunca lê o mandato de negociação** (recuo, alvo e BATNA do vendedor): só o Negociador o lê (§ 6.3), e
+esse conteúdo nunca chega a rota pública, vitrine, evento, exportação ou tela do cliente.
 
 ## 7. Conexões e integrações
 
