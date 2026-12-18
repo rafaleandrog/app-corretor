@@ -1,0 +1,264 @@
+{
+ "tela": "R4-Ajustes-instagram",
+ "titulo": "Celular · Ajustes · Instagram e Canva",
+ "versao_referencia": 3,
+ "fase": "I10",
+ "moldura": "celular 390 px, abaixo do cabeçalho do shell",
+ "viewport": {
+  "largura": 390,
+  "altura_conteudo": 560
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4Instagram.html",
+ "imagem": "specs/layout/png/R4-Ajustes-instagram.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [
+  "Não conectado → Abre fora do app, sem conexão",
+  "Conectar → Abrir o Canva",
+  "Sem o Canva, o Estúdio prepara a legenda e você baixa as fotos; com el → Você faz a arte no Canva e a traz de volta ao Estúdio; o app não se conecta a ele."
+ ],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 560
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 340
+   },
+   "style": {
+    "padding": "16px"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 16,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "1px 6px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13.3333px/400",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Voltar para Ajustes",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 64,
+    "y": 20,
+    "w": 310,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Instagram e Canva",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 68,
+    "w": 358,
+    "h": 209
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 6,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 89,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Contas"
+  },
+  {
+   "id": 7,
+   "parent": 5,
+   "tag": "b",
+   "box": {
+    "x": 33,
+    "y": 132,
+    "w": 75,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Instagram"
+  },
+  {
+   "id": 8,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 151,
+    "w": 207,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "@rafaelgualberto · conectado"
+  },
+  {
+   "id": 9,
+   "parent": 5,
+   "tag": "button",
+   "box": {
+    "x": 252,
+    "y": 136,
+    "w": 105,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Desconectar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 10,
+   "parent": 5,
+   "tag": "b",
+   "box": {
+    "x": 33,
+    "y": 192,
+    "w": 45,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Canva"
+  },
+  {
+   "id": 11,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 211,
+    "w": 202,
+    "h": 38
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Abre fora do app, sem conexão"
+  },
+  {
+   "id": 12,
+   "parent": 5,
+   "tag": "button",
+   "box": {
+    "x": 247,
+    "y": 205,
+    "w": 110,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Abrir o Canva",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 13,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 289,
+    "w": 358,
+    "h": 35
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Você faz a arte no Canva e a traz de volta ao Estúdio; o app não se conecta a el"
+  }
+ ]
+}
