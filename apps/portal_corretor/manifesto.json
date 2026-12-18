@@ -2451,7 +2451,7 @@
     "negociacao_ler": {
       "rota": "GET /negociacoes/:id",
       "classe": "auxiliar_de_tela",
-      "motivo": "Detalhe da negociação (P15): devolve o mandato vigente, as propostas e a sugestão do Negociador. O detalhe da negociação e o mandato trazem recuo, alvo e BATNA, que não saem da tela."
+      "motivo": "Detalhe da negociação (P15 e o Negócio): devolve o mandato vigente sem sigilo, as propostas, a sugestão do Negociador, o resumo (rodada, validade da última proposta e comissão deste negócio) e, só para o corretor e o negociador atribuído, o cartão do mandato com alvo e recuo, que não sai da tela."
     },
     "negociacao_editar": {
       "rota": "PATCH /negociacoes/:id",

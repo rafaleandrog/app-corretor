@@ -6,13 +6,17 @@ import { rotas } from '../backend/rotas';
 import { semearObjecoes } from '../backend/semente';
 import {
   CAMPOS_SIGILOSOS,
+  comissaoDoNegocio,
   corpoDoFormularioMandato,
   errosDoFormularioMandato,
+  mandatoResumo,
   PLAYBOOK_OBJECOES_PADRAO,
   passoMaximo_c,
   proximoCodigoNegociacao,
   rodadaDaProposta,
+  rodadaResumo,
   semSigilo,
+  validadeDaUltimaProposta,
   validarMandato,
 } from '../comum/negociacao';
 import { inicioDoMes } from '../comum/negociador-ajustes';
@@ -163,7 +167,11 @@ test('fluxo do corretor: cria, mandato com versão, propostas com rodada; o sigi
     assert.equal(detalhe.corpo.rodadas, 2, 'rodadas materializadas');
     assert.equal(detalhe.corpo.mandato.preco_pedido_c, MANDATO.preco_pedido_c, 'o resumo do mandato vem sem sigilo');
     assert.equal(detalhe.corpo.propostas.length, 3);
-    semValorSigiloso(JSON.stringify(detalhe.corpo), 'GET /negociacoes/:id');
+    // B6 (#366): o corretor recebe o cartão "O que o proprietário aceita"; fora dele, nada sigiloso.
+    const { mandato_resumo, ...semCartao } = detalhe.corpo;
+    assert.deepEqual(mandato_resumo, { so_voce_ve: true, preco_pedido_c: MANDATO.preco_pedido_c, alvo_c: ALVO, recuo_c: RECUO, rodadas_max: 3, passo_max_pct: 40 });
+    assert.ok(!JSON.stringify(mandato_resumo).includes(BATNA), 'o cartão não leva a BATNA');
+    semValorSigiloso(JSON.stringify(semCartao), 'GET /negociacoes/:id');
 
     const lista = await chamar('GET', '/negociacoes?estado=ativa');
     assert.equal(lista.corpo.dados.length, 1);
@@ -745,4 +753,122 @@ test('números do mês (P17): rodadas e aprovadas sem edição desde o dia 1º n
   await comServidor(rotas, ator(2, 200, ev), banco, {}, async (chamar) => {
     assert.deepEqual((await chamar('GET', '/negociador/numeros')).corpo, { desde, rodadas: 1, decididas: 1, aprovadas_sem_edicao: 1 }, 'B só vê as dela');
   });
+});
+
+// ---------- B6 (#366): resumo da tela do Negócio (rodada, validade, comissão deste negócio e o cartão do mandato) ----------
+
+test('B6: textos do resumo — rodada, comissão deste negócio sem ponderar, validade da última proposta e o cartão do mandato', () => {
+  assert.deepEqual(rodadaResumo(2, 4), { atual: 2, max: 4, texto: 'Rodada 2 de 4' });
+  assert.deepEqual(rodadaResumo(2, null), { atual: 2, max: null, texto: 'Rodada 2' }, 'sem mandato vigente');
+  assert.deepEqual(rodadaResumo(null, undefined), { atual: 0, max: null, texto: 'Rodada 0' });
+  // O exemplo do contrato da issue: 5% de R$ 955 mil.
+  assert.deepEqual(comissaoDoNegocio({ valor_estimado_c: 95_500_000, comissao_pct: '0.0500', comissao_valor_c: null }), {
+    valor_c: 4_775_000, pct: 5, base_c: 95_500_000, rotulo: 'Comissão deste negócio', texto: 'R$ 47.750 · 5% de R$ 955 mil',
+  });
+  // A comissão informada em reais manda; o percentual que aparece é o guardado.
+  assert.equal(comissaoDoNegocio({ valor_estimado_c: 145_000_000, comissao_pct: 0.05, comissao_valor_c: 7_000_000 })!.texto, 'R$ 70.000 · 5% de R$ 1,45 mi');
+  // Só em reais, sem percentual: o que ela representa no valor do negócio.
+  assert.equal(comissaoDoNegocio({ valor_estimado_c: 100_000_000, comissao_pct: null, comissao_valor_c: 3_500_000 })!.texto, 'R$ 35.000 · 3,5% de R$ 1 mi');
+  assert.equal(comissaoDoNegocio({ valor_estimado_c: null, comissao_pct: null, comissao_valor_c: 3_500_000 })!.texto, 'R$ 35.000', 'sem valor do negócio, só o valor');
+  assert.equal(comissaoDoNegocio({ valor_estimado_c: 95_500_000, comissao_pct: null, comissao_valor_c: null }), null, 'sem comissão, nada (nunca R$ 0)');
+  assert.equal(comissaoDoNegocio(null), null);
+  // Sem ponderar: a etapa não entra na conta.
+  for (const etapa_id of [1, 2, 3]) assert.equal(comissaoDoNegocio({ valor_estimado_c: 95_500_000, comissao_pct: 0.05, etapa_id } as never)!.valor_c, 4_775_000);
+  assert.equal(validadeDaUltimaProposta([]), null);
+  assert.equal(validadeDaUltimaProposta([{ id: 3, validade_ate: null }, { id: 1, validade_ate: '2026-12-01T12:00:00Z' }]), null, 'a última (id maior) sem validade');
+  assert.equal(validadeDaUltimaProposta([{ id: 1, validade_ate: '2026-12-01T12:00:00Z' }, { id: 2, validade_ate: new Date('2026-12-20T15:00:00Z') }]), '2026-12-20T15:00:00.000Z');
+  const cartao = mandatoResumo({ ...MANDATO, passo_max_pct: '0.020', rodadas_max: 4 });
+  assert.deepEqual(cartao, { so_voce_ve: true, preco_pedido_c: 95_000_000, alvo_c: ALVO, recuo_c: RECUO, rodadas_max: 4, passo_max_pct: 2 });
+  assert.ok(!JSON.stringify(cartao).includes(BATNA), 'o cartão não leva a BATNA');
+  assert.equal(mandatoResumo(null), null);
+  // Se o cartão passar por `semSigilo()` por engano, alvo e recuo saem.
+  semValorSigiloso(JSON.stringify(semSigilo({ mandato_resumo: cartao })), 'cartão limpo por semSigilo');
+});
+
+test('B6: GET /negociacoes/:id traz o resumo; o cartão do mandato só para o corretor e o negociador atribuído', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const ev = eventosFalsos();
+  const { negocio, imovel } = await base(banco, 100);
+  const neg = banco.linhas('negocios').find((n) => n.id === negocio.id)!;
+  Object.assign(neg, { valor_estimado_c: 95_500_000, comissao_pct: '0.0500', comissao_valor_c: null });
+  let nid = 0;
+  await comServidor(rotas, ator(1, 100, ev), banco, {}, async (chamar) => {
+    nid = (await chamar('POST', '/negociacoes', { negocio_id: negocio.id, imovel_id: imovel.id })).corpo.id;
+    // Sem mandato e sem proposta: rodada sem limite, validade nula, cartão nulo para o corretor.
+    const vazio = (await chamar('GET', `/negociacoes/${nid}`)).corpo;
+    assert.deepEqual(vazio.resumo.rodada, { atual: 0, max: null, texto: 'Rodada 0' });
+    assert.equal(vazio.resumo.proposta_vale_ate, null);
+    assert.equal(vazio.resumo.comissao_negocio.texto, 'R$ 47.750 · 5% de R$ 955 mil');
+    assert.ok('mandato_resumo' in vazio);
+    assert.equal(vazio.mandato_resumo, null);
+
+    assert.equal((await chamar('PUT', `/negociacoes/${nid}/mandato`, { ...MANDATO, passo_max_pct: 0.02, rodadas_max: 4 })).status, 200);
+    await chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c: 85_000_000 });
+    await chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'vendedor', valor_c: 93_000_000 });
+    await chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c: 88_000_000 });
+  });
+  // A validade da última proposta (a gravada pelo envio; aqui, direto no banco).
+  const ultima = banco.linhas('propostas').filter((p) => p.negociacao_id === nid).at(-1)!;
+  ultima.validade_ate = '2026-12-20T15:00:00.000Z';
+  // A etapa do negócio não pondera a comissão deste negócio.
+  neg.etapa_id = 3;
+
+  await comServidor(rotas, ator(1, 100, ev), banco, {}, async (chamar) => {
+    const d = (await chamar('GET', `/negociacoes/${nid}`)).corpo;
+    assert.deepEqual(d.resumo, {
+      rodada: { atual: 2, max: 4, texto: 'Rodada 2 de 4' },
+      proposta_vale_ate: '2026-12-20T15:00:00.000Z',
+      comissao_negocio: { valor_c: 4_775_000, pct: 5, base_c: 95_500_000, rotulo: 'Comissão deste negócio', texto: 'R$ 47.750 · 5% de R$ 955 mil' },
+    });
+    assert.deepEqual(d.mandato_resumo, { so_voce_ve: true, preco_pedido_c: 95_000_000, alvo_c: ALVO, recuo_c: RECUO, rodadas_max: 4, passo_max_pct: 2 });
+    // Fora do cartão, nada sigiloso; e nenhuma outra rota leva o cartão.
+    const { mandato_resumo: _c, ...resto } = d;
+    semValorSigiloso(JSON.stringify(resto), 'detalhe fora do cartão');
+    for (const caminho of ['/negociacoes', `/negociacoes/${nid}/propostas`]) {
+      const texto = JSON.stringify((await chamar('GET', caminho)).corpo);
+      assert.ok(!texto.includes('mandato_resumo'), `${caminho} sem o cartão`);
+      semValorSigiloso(texto, caminho);
+    }
+  });
+  semValorSigiloso(JSON.stringify(ev.publicados), 'eventos');
+
+  // O negociador humano atribuído recebe o cartão (D-112, só leitura); o não atribuído, 404 sem nada.
+  await banco.dados(100).criar('atribuicoes_negociacao', { negociacao_id: nid, usuario_id: 5, ativa: true });
+  await comServidor(rotas, { usuario: 5, conta: 100, papeis: ['negociador'] }, banco, {}, async (chamar) => {
+    const d = await chamar('GET', `/negociacoes/${nid}`);
+    assert.equal(d.status, 200);
+    assert.equal(d.corpo.mandato_resumo.recuo_c, RECUO);
+    assert.equal(d.corpo.resumo.rodada.texto, 'Rodada 2 de 4');
+  });
+  // Quem não é o corretor nem o negociador atribuído: nem a chave nem o valor.
+  const outros: [string, Ator][] = [
+    ['negociador não atribuído', { usuario: 6, conta: 100, papeis: ['negociador'] }],
+    ['operação', { usuario: 7, conta: 100, papeis: ['operacao'] }],
+    ['suporte', { usuario: 8, conta: 100, papeis: ['suporte'] }],
+    ['cliente', { usuario: 9, conta: 100, papeis: ['cliente'] }],
+    ['Negociador IA (usuário de serviço)', { usuario: 10, conta: 100, papeis: ['negociador_ia'] }],
+    ['Porteiro', { usuario: 11, conta: 100, papeis: ['porteiro'] }],
+    ['Mensageiro', { usuario: 12, conta: 100, papeis: ['mensageiro'] }],
+  ];
+  for (const [quem, a] of outros) {
+    await comServidor(rotas, a, banco, {}, async (chamar) => {
+      const r = await chamar('GET', `/negociacoes/${nid}`);
+      assert.ok([403, 404].includes(r.status), `${quem}: ${r.status}`);
+      const texto = JSON.stringify(r.corpo ?? null);
+      assert.ok(!texto.includes('mandato_resumo'), `${quem}: sem a chave`);
+      semValorSigiloso(texto, quem);
+    });
+  }
+  // Corretor de outra conta: "não encontrado".
+  await comServidor(rotas, ator(2, 200, ev), banco, {}, async (chamar) => {
+    const r = await chamar('GET', `/negociacoes/${nid}`);
+    assert.deepEqual([r.status, r.corpo.codigo], [404, 'NAO_ENCONTRADO']);
+    semValorSigiloso(JSON.stringify(r.corpo), 'outra conta');
+  });
+});
+
+test('B6: a rota do detalhe continua fora do MCP (o Meu agente não lê o mandato)', () => {
+  const rotasMcp = (manifesto as unknown as { rotas: Record<string, { rota: string; classe?: string }> }).rotas;
+  const detalhe = Object.values(rotasMcp).find((r) => r.rota === 'GET /negociacoes/:id')!;
+  assert.equal(detalhe.classe, 'auxiliar_de_tela');
 });

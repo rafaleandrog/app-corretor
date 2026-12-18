@@ -1,7 +1,7 @@
 // Negociação (spec 6.16, 10.9): vocabulário, validação do mandato, sigilo e o playbook padrão de
 // objeções (Apêndice D). Sem dependência de backend: o motor do Negociador (D2) e as telas (D3, D4)
 // usam as mesmas regras.
-import { centavosValidos, reaisParaCentavos } from './crm';
+import { bpDoValor, bpEmTexto, centavosValidos, comissaoValorC, fracaoEmBp, reaisCompactos, reaisParaCentavos } from './crm';
 
 export const ESTADOS_NEGOCIACAO = ['ativa', 'aguardando_cliente', 'aguardando_corretor', 'aguardando_proprietario', 'ganha', 'perdida', 'pausada'] as const;
 export type EstadoNegociacao = (typeof ESTADOS_NEGOCIACAO)[number];
@@ -377,4 +377,95 @@ export function errosDoFormularioMandato(f: FormularioMandato): string[] {
   const v = validarMandato(corpoDoFormularioMandato(f));
   if (v.ok) return [];
   return v.detalhes?.length ? v.detalhes.map((d) => d.replace(/^[a-z_[\]0-9.]+: /, '')) : [v.mensagem];
+}
+
+// ---------- Resumo da negociação para a tela do Negócio (B6, issue #366) ----------
+
+/** Valor curto para a base da comissão: "R$ 955 mil", "R$ 1,45 mi" (até duas casas); abaixo de mil, o valor inteiro. */
+export function reaisEmMil(c: number): string {
+  const reais = c / 100;
+  if (reais >= 1_000_000) {
+    const mi = Math.round(reais / 10_000) / 100;
+    return `R$ ${String(mi).replace('.', ',')} mi`;
+  }
+  if (reais >= 1_000) return `R$ ${Math.round(reais / 1_000)} mil`;
+  return reaisCompactos(c);
+}
+
+export interface RodadaResumo {
+  atual: number;
+  max: number | null;
+  texto: string;
+}
+
+/** "Rodada 2 de 4"; sem mandato vigente (sem limite), "Rodada 2". */
+export function rodadaResumo(rodadas: unknown, rodadasMax: unknown): RodadaResumo {
+  const atual = Math.max(0, Number(rodadas) || 0);
+  const max = rodadasMax === null || rodadasMax === undefined || !(Number(rodadasMax) > 0) ? null : Number(rodadasMax);
+  return { atual, max, texto: max === null ? `Rodada ${atual}` : `Rodada ${atual} de ${max}` };
+}
+
+export interface ComissaoNegocio {
+  valor_c: number;
+  pct: number | null;
+  base_c: number | null;
+  rotulo: string;
+  texto: string;
+}
+
+/** Rótulo da comissão de UM negócio: não se confunde com a "comissão prevista" do Início (soma ponderada, B1). */
+export const ROTULO_COMISSAO_NEGOCIO = 'Comissão deste negócio';
+
+/**
+ * Comissão deste negócio (dono, decisão 6): a informada em reais (`comissao_valor_c`), senão o
+ * percentual sobre o valor do negócio. Nunca ponderada pela etapa. Sem os dados, `null` (nunca R$ 0).
+ * O percentual que aparece é o guardado; com só a comissão em reais, o que ela representa no valor.
+ */
+export function comissaoDoNegocio(negocio: { valor_estimado_c?: unknown; comissao_pct?: unknown; comissao_valor_c?: unknown } | null): ComissaoNegocio | null {
+  if (!negocio) return null;
+  const valor = comissaoValorC(negocio.valor_estimado_c ?? null, negocio.comissao_pct ?? null, negocio.comissao_valor_c ?? null);
+  if (valor === null) return null;
+  const base = Number(negocio.valor_estimado_c);
+  const base_c = Number.isInteger(base) && base > 0 ? base : null;
+  const bp = fracaoEmBp(negocio.comissao_pct) ?? (base_c ? bpDoValor(valor, base_c) : null);
+  const pct = bp === null ? null : bp / 100;
+  const partes = [reaisCompactos(valor)];
+  if (bp !== null && base_c) partes.push(`${bpEmTexto(bp)}% de ${reaisEmMil(base_c)}`);
+  return { valor_c: valor, pct, base_c, rotulo: ROTULO_COMISSAO_NEGOCIO, texto: partes.join(' · ') };
+}
+
+/** Validade da última proposta gravada (a de id maior, de qualquer lado); sem proposta ou sem validade, `null`. */
+export function validadeDaUltimaProposta(propostas: Record<string, unknown>[]): string | null {
+  let ultima: Record<string, unknown> | null = null;
+  for (const p of propostas) if (!ultima || Number(p.id) > Number(ultima.id)) ultima = p;
+  const v = ultima?.validade_ate;
+  if (v === null || v === undefined || v === '') return null;
+  return v instanceof Date ? v.toISOString() : String(v);
+}
+
+export interface MandatoResumo {
+  so_voce_ve: true;
+  preco_pedido_c: number;
+  alvo_c: number;
+  recuo_c: number;
+  rodadas_max: number;
+  passo_max_pct: number;
+}
+
+/**
+ * O cartão "O que o proprietário aceita" (só o corretor e o negociador humano atribuído, D-112). Traz
+ * alvo e recuo: quem monta a resposta decide se a chave vai, e ela é acrescentada DEPOIS de
+ * `semSigilo()`. `passo_max_pct` sai em pontos percentuais (0,02 guardado → 2), como a tela mostra.
+ * BATNA não entra: o cartão não a mostra (a rota do mandato a tem).
+ */
+export function mandatoResumo(m: Record<string, unknown> | null): MandatoResumo | null {
+  if (!m) return null;
+  return {
+    so_voce_ve: true,
+    preco_pedido_c: Number(m.preco_pedido_c),
+    alvo_c: Number(m.alvo_c),
+    recuo_c: Number(m.recuo_c),
+    rodadas_max: Number(m.rodadas_max),
+    passo_max_pct: Math.round(Number(m.passo_max_pct) * 1000) / 10,
+  };
 }
