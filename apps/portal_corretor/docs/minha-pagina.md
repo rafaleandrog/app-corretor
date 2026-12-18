@@ -198,7 +198,9 @@ sinais por minuto de um mesmo endereço de internet na página de uma mesma cont
 mais de um servidor, o limite vale por servidor). Por isso o número é **aproximado**, e a tela diz isso.
 
 **Nada pessoal é gravado:** de cada visita ou toque, o app guarda só o tipo, a hora, o imóvel da ficha
-(quando é a ficha) e a campanha do link (quando houver). Nem endereço IP, nem navegador, nem cookie. O
+(quando é a ficha) e a fonte e a campanha que vieram no link (quando houver). A campanha é o texto que
+quem monta o link escolhe, só limpo de símbolos; por isso, não ponha nada pessoal nele. Nem endereço IP,
+nem navegador, nem cookie. O
 aviso de privacidade da página diz isso ao visitante.
 
 #### Link com campanha
@@ -218,15 +220,21 @@ O que o app faz com isso:
   (canal + campanha) da sua conta, criada na primeira vez e reaproveitada depois; o cliente novo e o
   negócio dele nascem com essa origem. Cliente que já existia **não muda de origem** (o formulário é
   anônimo): a campanha fica só citada no pedido, na linha do tempo;
-- o canal sai do `utm_source`: `instagram`/`ig`, `facebook`/`fb`/`meta`, `tiktok`, `youtube`/`yt`,
-  `whatsapp`/`wa`, portais (`zapimoveis`, `vivareal`, `olx`, `imovelweb`, `quintoandar` → Portal),
+- o canal sai do `utm_source` (maiúsculas, espaço, ponto e hífen não importam): `instagram`/`ig`/`insta`,
+  `facebook`/`fb`/`meta`, `tiktok`/`tt`, `youtube`/`yt`, `whatsapp`/`wa`, portais (`portal`,
+  `zap_imoveis`, `zapimoveis`, `vivareal`, `olx`, `imovelweb`, `quintoandar` → Portal),
   `indicacao`, `placa`, `evento` e `site`/`pagina`. Valor desconhecido cai em **Outro** (o app nunca
   cria canal novo); sem `utm_source`, **Página**;
 - a campanha é limpa antes de gravar: só letras, números, espaço, `-`, `_` e `.`, até 80 caracteres;
   HTML e símbolos saem. O `utm_medium` é aceito e ainda não é gravado;
-- sem campanha no link, tudo segue como antes (origem Página, sem campanha);
-- uma conta guarda até **300 origens** criadas assim: acima disso, campanha nova do link não cria
-  origem (a visita conta sem campanha e o contato nasce com a origem Página).
+- se o link não traz nada (nem fonte nem campanha), tudo segue como antes: origem Página, sem campanha;
+- se traz **só a fonte** (`utm_source`, sem campanha), a visita e o contato levam o canal dessa fonte,
+  sem campanha (`utm_source=instagram` vira origem Instagram); fonte desconhecida vira Outro;
+- se traz **campanha** (`utm_campaign` ou `o`), com ou sem fonte, a origem tem a campanha; sem fonte o
+  canal é Página;
+- a conta guarda no máximo **300 origens no total**, contadas todas (as do link e as que você criou
+  ou o app criou por outro caminho): com 300 ou mais, fonte ou campanha nova do link não cria origem
+  (a visita conta sem origem e o contato nasce com a origem Página).
 
 Os números por imóvel, por origem e por peça aparecem nas telas de números (blocos seguintes da
 medição); esta versão só passa a guardar o imóvel e a campanha.

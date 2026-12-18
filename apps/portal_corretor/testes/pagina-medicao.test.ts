@@ -251,6 +251,19 @@ test('#363 listener: imóvel da conta, origem por campanha reaproveitada, reentr
   assert.equal(banco.linhas('sinais_pagina').find((l) => l.evento_id === 705)!.origem_id, null);
 });
 
+test('#363 listener: imóvel removido com o mesmo código não liga; o ativo liga', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }]);
+  const dados = banco.dados(100);
+  const velho = await dados.criar('imoveis', { codigo: 'IM-0500', titulo: 'Removido' });
+  await dados.remover('imoveis', velho.id);
+  await reagir.pagina_sinal({ id: 801, payload: { tipo: 'visita', imovel_codigo: 'IM-0500', canal: null, campanha: null }, conta_id: 100 }, ctx);
+  assert.equal(banco.linhas('sinais_pagina').find((l) => l.evento_id === 801)!.imovel_id, null, 'só removido: sem imóvel');
+  const ativo = await dados.criar('imoveis', { codigo: 'IM-0500', titulo: 'Ativo' });
+  await reagir.pagina_sinal({ id: 802, payload: { tipo: 'visita', imovel_codigo: 'IM-0500', canal: null, campanha: null }, conta_id: 100 }, ctx);
+  assert.equal(banco.linhas('sinais_pagina').find((l) => l.evento_id === 802)!.imovel_id, ativo.id, 'removido e ativo: liga ao ativo');
+});
+
 test('#363 lead com campanha: o formulário leva canal e campanha; contato e negócio novos herdam a origem', async () => {
   limparLimites();
   const banco = new BancoFalso({ ...UNICOS, etapas_funil: ['pipeline+nome'] });

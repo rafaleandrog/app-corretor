@@ -184,10 +184,12 @@ export class PcPaginaPublica extends LitElement {
    * A campanha do link (#363): `utm_source`, `utm_medium`, `utm_campaign` e o atalho `o` da URL,
    * guardados na aba (`sessionStorage`) para quem chega pelo link e navega até a ficha continuar na
    * mesma campanha. Link com campanha nova troca a guardada. Nada disso aparece na tela; vai só no
-   * sinal e no formulário, já cortado (o webhook limpa de novo).
+   * sinal e no formulário, já cortado (o webhook limpa de novo). A campanha vale só para a página em que
+   * foi guardada: a chave leva o endereço (`c` da URL, que a ficha também carrega e já existe na
+   * construção), como a chave da visita; cada página guarda a sua, sem vazar de uma para outra.
    */
   private readonly campanha: Record<string, string> = (() => {
-    const chave = 'pc-campanha';
+    const chave = `pc-campanha:${this.params.get('c') ?? ''}`;
     const daUrl: Record<string, string> = {};
     for (const k of CAMPOS_CAMPANHA) {
       const v = campanhaLimpa(this.params.get(k));

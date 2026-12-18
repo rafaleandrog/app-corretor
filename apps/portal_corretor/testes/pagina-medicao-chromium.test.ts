@@ -159,3 +159,61 @@ test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia
     await navegador.close();
   }
 });
+
+test('#363 no Chromium: a campanha guardada na aba vale só para a página em que foi guardada', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const pacote = await build({
+    stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    tsconfig: 'tsconfig.json',
+    logLevel: 'silent',
+  });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body><script>${pacote.outputFiles[0].text}</script></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+    await contexto.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+    const p = await contexto.newPage();
+    await p.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    // Abre a página na MESMA aba e devolve o que o sinal de visita levou (a visita é uma por aba e dia: a
+    // chave dela sai do caminho para o sinal sair de novo e a campanha poder ser lida nele).
+    const abrir = async (busca: string) => {
+      await p.goto(`${ORIGEM}/portal_corretor/p${busca}`);
+      await p.evaluate(() => {
+        for (const k of Object.keys(sessionStorage)) if (k.startsWith('pc-visita:')) sessionStorage.removeItem(k);
+      });
+      await p.evaluate(() => (window as any).montar());
+      return p.evaluate(() => (window as any).sinais.map((s: any) => s.corpo));
+    };
+    assert.deepEqual(await abrir('?c=a&o=x'), [{ tipo: 'visita', o: 'x' }], 'página A com campanha: o sinal leva a campanha');
+    assert.deepEqual(await abrir('?c=a&i=IM-0001'), [{ tipo: 'visita', o: 'x', imovel_codigo: 'IM-0001' }], 'ficha da mesma página A: continua na campanha');
+    assert.deepEqual(await abrir('?c=b'), [{ tipo: 'visita' }], 'página B sem parâmetros na mesma aba: sem a campanha de A');
+    assert.deepEqual(await abrir('?c=b&o=y'), [{ tipo: 'visita', o: 'y' }], 'página B com campanha própria: a dela');
+    assert.deepEqual(await abrir('?c=a'), [{ tipo: 'visita', o: 'x' }], 'volta a A sem parâmetros: a campanha de A segue guardada (uma por página)');
+    await contexto.close();
+
+    // Sem sessionStorage (o acesso lança): nada quebra e a campanha vem só da URL.
+    const sem = await navegador.newContext();
+    await sem.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+      Object.defineProperty(window, 'sessionStorage', { get: () => { throw new Error('bloqueado'); } });
+    });
+    const q = await sem.newPage();
+    const erros: string[] = [];
+    q.on('pageerror', (e: Error) => erros.push(e.message));
+    await q.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    await q.goto(`${ORIGEM}/portal_corretor/p?c=a&o=x`);
+    await q.evaluate(() => (window as any).montar());
+    // Sem sessionStorage a visita também não é contada por aba (a chave não grava); o sinal, se sai, leva a campanha da URL.
+    const corpos = await q.evaluate(() => (window as any).sinais.map((s: any) => s.corpo));
+    assert.ok(corpos.every((c: any) => c.o === 'x'), 'campanha só da URL, sem quebrar');
+    assert.equal(erros.length, 0, erros.join('\n'));
+    await sem.close();
+  } finally {
+    await navegador.close();
+  }
+});

@@ -193,21 +193,25 @@
         "utm_source": {
           "tipo": "string",
           "obrigatorio": false,
+          "descartar": true,
           "exemplo": "instagram"
         },
         "utm_medium": {
           "tipo": "string",
           "obrigatorio": false,
+          "descartar": true,
           "exemplo": "estudio"
         },
         "utm_campaign": {
           "tipo": "string",
           "obrigatorio": false,
+          "descartar": true,
           "exemplo": "apto-asa-norte"
         },
         "o": {
           "tipo": "string",
           "obrigatorio": false,
+          "descartar": true,
           "exemplo": "apto-asa-norte"
         }
       }
@@ -240,21 +244,25 @@
         "utm_source": {
           "tipo": "string",
           "obrigatorio": false,
+          "descartar": true,
           "exemplo": "instagram"
         },
         "utm_medium": {
           "tipo": "string",
           "obrigatorio": false,
+          "descartar": true,
           "exemplo": "estudio"
         },
         "utm_campaign": {
           "tipo": "string",
           "obrigatorio": false,
+          "descartar": true,
           "exemplo": "apto-asa-norte"
         },
         "o": {
           "tipo": "string",
           "obrigatorio": false,
+          "descartar": true,
           "exemplo": "apto-asa-norte"
         }
       }
