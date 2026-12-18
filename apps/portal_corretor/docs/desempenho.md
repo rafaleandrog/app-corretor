@@ -227,6 +227,72 @@ Na ferramenta `inicio_ler` (em `resultados`) e na `numeros_ler`, a chave **`prim
 (a leitura passou de 5.000 clientes no período). O `tempo_primeiro_contato_min` antigo continua na
 resposta, com a conta de antes (por negócio, a partir das atividades, envios e conversas).
 
+### Conversão com contagem
+
+Toda taxa de conversão vem com os números de que saiu: **"5,3% · 2 de 38"** quer dizer 2 de 38
+negócios de compra. Conta-se negócio, não cliente: o mesmo cliente com dois negócios entra duas vezes. Com poucos casos, a porcentagem engana, então a regra é esta:
+
+| Quantos casos há na base da taxa | Como aparece |
+|---|---|
+| nenhum | uma frase: "Ainda sem visitas neste período" |
+| de 1 a 9 | só a fração: "2 de 6 · poucos casos" |
+| 10 ou mais | porcentagem com uma casa e a fração: "41,7% · 5 de 12" |
+
+**As taxas.** Cada uma olha os negócios de compra **criados** no período (a turma do período) e até onde
+eles chegaram, pelo marco mais avançado do negócio:
+
+| Taxa | Conta | Período |
+|---|---|---|
+| Anúncio → contato | contatos que vieram pela Página ÷ visitas à Página no período | o escolhido |
+| Contato → visita | turma que marcou visita ÷ turma | o escolhido |
+| Marcou visita → visitou | turma que visitou ÷ turma que marcou visita | o escolhido |
+| Visita → proposta | turma que chegou à proposta ÷ turma que visitou | o escolhido |
+| Visita → venda | turma que comprou ÷ turma que visitou | **90 dias** |
+| Proposta → venda | turma que comprou ÷ turma que chegou à proposta | **90 dias** |
+| Contato → venda | turma que comprou ÷ turma | **90 dias** |
+
+As três que terminam em venda olham uma turma de pelo menos **90 dias**, terminando no fim do período:
+a venda leva semanas, e com 7 ou 30 dias a turma ainda não teve tempo de comprar. A resposta diz isso em
+`coorte_dias`.
+
+**O funil de seis passos.** Viram seus anúncios (visitas à Página no período) → entraram em contato →
+marcaram visita → visitaram → fizeram proposta → compraram, cada passo com a contagem e a passagem do
+anterior ("412 → 38 · 9,2%"). A passagem do primeiro passo usa só os contatos que vieram pela Página,
+porque as visitas são da Página. "Viram seus anúncios" ainda é só a Página: o alcance do Instagram não é
+guardado.
+
+**Comparação.** Só com o período anterior, do mesmo tamanho, da sua própria conta (nunca com outros
+corretores), e só quando os dois períodos têm 10 casos ou mais.
+
+**Filtros.** Origem, imóvel, tipo e finalidade do imóvel, faixa de preço e temperatura do cliente. O
+filtro por imóvel diz também quantos negócios do período ainda não têm imóvel (eles ficam de fora do
+filtro). Com qualquer filtro além de `pipeline`, as visitas à Página ficam sem medida, porque elas não guardam imóvel nem
+origem; a taxa anúncio → contato vira frase.
+
+**Dinheiro no Início.** **Vendido no mês**: soma dos negócios ganhos no mês corrente (no fuso da conta),
+pelo valor final da negociação quando há, senão pelo valor do negócio, com a quantidade de negócios.
+**Comissão fechada no mês**: a comissão desses negócios (a informada; sem ela, o percentual sobre o
+valor), com quantos têm comissão. **Comissão prevista**: a comissão dos negócios em andamento ponderada
+pela probabilidade da etapa, com a quantidade e o valor sem ponderar. Tudo em centavos inteiros. Não há
+"comissão recebida": o app ainda não guarda o recebimento.
+
+Na ferramenta `numeros_ler` (e em `GET /numeros`), a chave **`conversao`** traz `periodo`, `dias`,
+`filtros`, `taxas` (as sete acima, cada uma com `num`, `den`, `pct`, `forma` — `porcentagem`, `fracao` ou
+`frase` —, `texto` e `anterior`), `funil` (os seis passos: `passo`, `contagem`, `passagem` e, em dois deles, `legenda`),
+`evolucao` (só contato → visita; cada ponto traz `inicio` e `contato_visita`, e o passo depende do
+período: 1 dia até 7 dias, 7 dias de 8 a 90 dias, e 30 dias corridos, não mês do calendário, acima de 90) e `sem_imovel` (com filtro por
+imóvel; senão `null`). O período da conversão é `dias` (7, 30, 90 ou 365), `mes` (`AAAA-MM`) ou `de` e
+`ate` (`AAAA-MM-DD`, até 731 dias); os filtros são `origem`, `origem_id`, `imovel_id`, `tipo`,
+`finalidade`, `preco_min_c`, `preco_max_c`, `temperatura` e `pipeline` (só `compra`). Vira 422 o `mes` ou o `de` e `ate`
+mal escritos, `de` depois de `ate`, `origem_id` ou `imovel_id` que não é id, `preco_min_c` ou `preco_max_c`
+que não é inteiro sem sinal (ou o mínimo maior que o máximo), `tipo` ou `finalidade` com mais de 30
+caracteres, `temperatura` que não é frio, morno ou quente, `pipeline` diferente de `compra` e período de `de` a `ate` com mais de 731 dias. Duas
+exceções: `origem` fora da lista de canais é ignorada (sem filtro) e `dias` fora de 7, 30, 90 e 365 vira 30.
+Em `GET /inicio`, `resultados` ganha `taxas` (contato → venda, anúncio → contato,
+contato → visita e visita → venda), `vendido_mes`, `comissao_fechada_mes` e `comissao_prevista`; os
+campos antigos continuam. Os três blocos de dinheiro trazem `valor_c` (em centavos, `null` quando não há
+nenhum negócio na soma) e `negocios` (quantos entraram); `comissao_prevista` traz ainda `sem_ponderar_c`.
+
 ## Enviados ao cliente
 
 Na ficha do cliente, na aba **Enviados** (o botão **+**) ou no topo da aba **Linha do tempo**, **Registrar envio** anota o que o corretor mandou (imóvel, arquivo,
@@ -375,6 +441,11 @@ fica no valor mais perto possível dos números do guia (92, 78, 64 e 41) com da
   `{}`.
 - Funil e conversão: Contatos **6**, Contato → visita **50%**, Visita → proposta **67%**, Ganhos
   **0**; Contatos por horário soma 6.
+- Conversão com contagem: contato → visita **"3 de 6 · poucos casos"**, visita → proposta **"2 de 3 ·
+  poucos casos"**, contato → venda **"0 de 6 · poucos casos"** (turma de 90 dias); funil 6 → 3 → 3 → 2 → 0;
+  sem visitas à Página medidas, anúncio → contato vem como frase. No Início, vendido e comissão fechada
+  no mês sem valor (nenhum ganho), comissão prevista **R$ 103.337,50** em 6 negócios, sem ponderar
+  **R$ 228.250,00**.
 - O que melhorar: sem perdas, só a leitura do funil ("67% das visitas viram proposta, mas só 0% das
   propostas viram venda"), sem o botão Ver os N clientes.
 - Melhores origens: primeiro os canais com 1 visita (Instagram, Portal imobiliário e Placa), depois

@@ -539,7 +539,7 @@ funilRotas.get(
     // Os números da Página também são complementares (#292).
     const [semana, resultados, pagina_30d, totalContatos, totalAtividades] = await Promise.all([
       numerosDaSemana(dados, negocios).catch(() => null),
-      resultadosDoHoje(dados, dias, new Date(), negocios).catch(() => null),
+      resultadosDoHoje(dados, dias, new Date(), negocios, fuso).catch(() => null),
       paginaNoHoje(req, conta.pagina).catch(() => null),
       dados.listar('contatos', { por_pagina: 1 }).then((r) => r.total),
       dados.listar('atividades', { por_pagina: 1 }).then((r) => r.total),
