@@ -4,57 +4,50 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { linkWhatsapp } from '../../comum/pagina';
 import { enderecoEmTexto } from '../../comum/imoveis';
 import {
-  abaDoEndereco,
   abasDoPortal,
+  atalhosDoPortal,
+  avisoPrivacidadePortal,
   centavosDoValor,
+  diaMesCurto,
   ofertaPlausivel,
   ofertaProvavel,
+  precisaDeVoce,
   propostaAceitavel,
+  quandoCurto,
+  REACOES_PORTAL,
+  telaDoEndereco,
   type NegociacaoPublica,
   type PropostaPublica,
   type SituacaoNegociacao,
+  type TelaPortal,
   chipDeVisita,
   estadoDoErro,
   imoveisDoPortal,
-  proximaVisita,
-  proximoPassoDoPortal,
   recadosDasSelecoes,
-  iniciais,
-  reacaoDada,
-  type AbaPortal,
 } from '../../comum/portal-cliente';
 import { linkComoChegar, linkRoteiro, lugarNoMapa, quantoFalta, roteiroPorDia, type VisitaDoPortal } from '../../comum/roteiro';
 import { ROTULO_TIPO_IMOVEL } from '../apoio';
-import { estiloPublico } from './estilo';
-import { iconesImovel } from './icones';
-import { css } from 'lit';
+import { estiloPortalMiami, estiloPublico, estiloTemas } from './estilo';
 
 declare const urbiVerso: UrbiVersoAPI;
 
-// Seleção (`/portal_corretor/s?t=<token>`) e Portal do Cliente (`/portal_corretor/c?t=<token>`),
-// bloco 5b, no modelo Compass One desde o bloco 9 e no formato dos mockups M4 e M5 desde o B9:
-// topo "Meu atendimento" com o próximo passo e abas Conversa · Imóveis · Agenda · Arquivos, e Propostas
-// (D5, M5b) quando há negociação: ver as rodadas, aceitar a condição do vendedor ou fazer nova oferta.
-// Página pública: lê a vitrine pela rota anônima e manda reações e pedidos ao webhook.
+// Seleção (`/portal_corretor/s?t=<token>`) e Portal do Cliente (`/portal_corretor/c?t=<token>`) no padrão
+// Miami (I9, #388; referências R4-Portal, R4-Portal-selecao e R4-Portal-proposta): uma coluna só, com a
+// entrada pelo link ("Precisa de você" e os atalhos) e as telas que ela abre — Imóveis para você, Sua
+// proposta, Conversa, Suas visitas e Arquivos. Página pública: lê a vitrine pela rota anônima e manda
+// reações e pedidos ao webhook. O comportamento é o de antes (blocos 5b, 9 e B9); muda a cara e a entrada.
 
 type Linha = Record<string, any>;
 const reais = (c: number | null | undefined) => (c ? (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }) : 'Preço sob consulta');
-const local = (i: Linha) => [i.bairro, i.cidade].filter(Boolean).join(', ');
 const nomeImovel = (i: Linha) => i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo ?? i.codigo;
-const REACOES = [
-  { valor: 'gostei', rotulo: '♥ Gostei' },
-  { valor: 'nao_gostei', rotulo: '✕ Não gostei' },
-  { valor: 'quero_visitar', rotulo: 'Quero visitar' },
-  { valor: 'conversar_preco', rotulo: 'Conversar sobre o preço' },
-];
 // Fuso da conta do corretor (vem no portal publicado): a hora da visita é a mesma em qualquer navegador.
 let fusoDaConta: string | undefined;
 const tz = () => (fusoDaConta ? { timeZone: fusoDaConta } : {});
+const fuso = () => fusoDaConta ?? 'America/Sao_Paulo';
 const diaHora = (q: string) => new Date(q).toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit', ...tz() });
 const hora = (q: string) => new Date(q).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', ...tz() });
 const diaCurto = (q: string) => new Date(q).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', ...tz() });
 const token = () => new URLSearchParams(window.location.search).get('t') ?? '';
-const cor = (c: unknown) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : null);
 const SITUACAO_TEXTO: Record<SituacaoNegociacao, string> = {
   sua_vez: 'Sua vez de responder',
   com_o_corretor: 'Com o corretor',
@@ -70,6 +63,7 @@ const ESTADO_PROPOSTA: Partial<Record<PropostaPublica['estado'], string>> = {
   expirada: 'expirada',
 };
 const primeiroNome = (nome: string | null | undefined) => String(nome ?? '').trim().split(/\s+/)[0] || 'o corretor';
+const SETA = html`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
 
 async function postar(url: string, corpo: unknown): Promise<{ ok: boolean; mensagem?: string }> {
   try {
@@ -81,120 +75,6 @@ async function postar(url: string, corpo: unknown): Promise<{ ok: boolean; mensa
     return { ok: false, mensagem: 'Sem conexão. Tente de novo.' };
   }
 }
-
-const estiloSelecao = css`
-  .topo .rotulo { margin: 0 0 12px; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.85; }
-  .topo .quem { display: flex; align-items: center; gap: 14px; }
-  .topo .foto-corretor { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; background: var(--foto-vazia); }
-  .topo .iniciais { width: 64px; height: 64px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; background: var(--papel); color: var(--acento); font-weight: 700; font-size: 1.3rem; }
-  .topo .passo { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--papel); color: var(--texto); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .topo .passo small { display: block; color: var(--suave); font-size: 0.85rem; }
-  .topo .passo strong { font-size: 1.15rem; }
-  .topo .passo .botao { flex: none; min-height: 44px; padding: 8px 16px; }
-  .abas { position: sticky; top: 0; z-index: 2; display: flex; gap: 0; overflow-x: auto; background: var(--papel); border-bottom: 1px solid var(--linha); padding: 0 8px; }
-  .abas button { flex: none; min-height: 48px; padding: 10px 9px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--suave); font: inherit; font-weight: 600; cursor: pointer; }
-  .abas button[aria-selected='true'] { color: var(--acento); border-bottom-color: var(--acento); }
-  .abas .n { display: inline-block; min-width: 22px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--fundo); color: var(--texto); font-size: 0.82rem; text-align: center; }
-  .datas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
-  .datas div { background: var(--papel); border: 1px solid var(--linha); border-left: 4px solid var(--acento); border-radius: 12px; padding: 10px 14px; }
-  .datas small { display: block; color: var(--suave); font-size: 0.85rem; }
-  .datas strong { font-size: 1.05rem; }
-  .reacoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-  .reacoes button { min-height: 48px; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--borda-campo); background: var(--papel); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
-  .reacoes button[aria-pressed='true'] { background: var(--acento); border-color: var(--acento); color: var(--papel); }
-  .item { background: var(--papel); border: 1px solid var(--linha); border-radius: 16px; overflow: hidden; margin-bottom: 20px; }
-  .item .corpo { padding: 14px 16px 16px; }
-  .item .preco { font-size: 1.45rem; }
-  .item .galeria { border-radius: 0; gap: 0; }
-  .item .galeria img { border-radius: 0; flex-basis: 100%; }
-  .item .lugar { font-weight: 600; }
-  .item .cabeca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--ok-fundo); color: var(--ok-texto); font-size: 0.85rem; font-weight: 600; }
-  .sem-foto { aspect-ratio: 4 / 3; background: var(--foto-vazia); }
-  .outros { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .outros button { width: 100%; display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; border: 1px solid var(--linha); background: var(--papel); color: var(--texto); font: inherit; cursor: pointer; }
-  .outros img, .outros .miniatura { width: 72px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--foto-vazia); }
-  .outros strong { display: block; }
-  .outros .reacao { font-size: 0.85rem; color: var(--suave); }
-  .agenda li { list-style: none; background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
-  .agenda { padding: 0; margin: 0; }
-  .agenda li.parada { display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; }
-  .agenda li.parada > * { grid-column: 2; }
-  .agenda li.parada .numero { grid-column: 1; grid-row: 1 / span 3; width: 32px; height: 32px; border-radius: 50%; background: var(--acento); color: var(--papel); font-weight: 700; display: flex; align-items: center; justify-content: center; }
-  .dia-roteiro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 18px 0 8px; }
-  .dia-roteiro h3 { margin: 0; font-size: 1.05rem; }
-  .datas small.falta { display: inline; margin-left: 6px; color: var(--acento); font-weight: 600; }
-  .pendencias { padding: 0; margin: 0; }
-  .pendencias li { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
-  .jornada { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--linha); }
-  .jornada li { position: relative; padding: 0 0 18px; }
-  .jornada li::before { content: ''; position: absolute; left: -29px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--acento); border: 2px solid var(--fundo); }
-  .jornada li.inicio::before { background: var(--papel); border-color: var(--acento); }
-  .aviso-item { margin-top: 8px; font-size: 0.92rem; }
-  .negociacao { background: var(--papel); border: 1px solid var(--linha); border-radius: 16px; padding: 14px 16px 16px; margin-bottom: 20px; }
-  .negociacao h3 { margin: 0; font-size: 1.05rem; }
-  .situacao { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; background: var(--fundo); color: var(--texto); font-size: 0.85rem; font-weight: 600; }
-  .situacao.sua_vez { background: var(--ok-fundo); color: var(--ok-texto); }
-  .rodadas { list-style: none; margin: 14px 0 0; padding: 0 0 0 22px; border-left: 2px solid var(--linha); }
-  .rodadas li { position: relative; padding: 0 0 14px; }
-  .rodadas li::before { content: ''; position: absolute; left: -29px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--papel); border: 2px solid var(--acento); }
-  .rodadas li.vendedor::before { background: var(--acento); }
-  .rodadas .valor { font-weight: 700; font-size: 1.1rem; }
-  .confirmar { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--fundo); }
-  /* Cartão do imóvel (Seleção e M5, #191): foto baixa, título do imóvel, a linha "bairro · dados", o
-     preço logo abaixo e as reações em botões de 34 px. */
-  .item .galeria img, .item .sem-foto { aspect-ratio: auto; height: 130px; }
-  .item.destaque .galeria img, .item.destaque .sem-foto { height: 170px; }
-  .item .corpo { padding: 10px 14px 12px; }
-  .item .titulo { font-size: 16px; line-height: 22px; font-weight: 700; }
-  .item .dados { font-size: 13px; line-height: 18px; color: var(--suave); }
-  .item .preco { font-size: 18px; line-height: 24px; margin-top: 2px; }
-  .reacoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .reacoes button { flex: 1 1 auto; min-height: 34px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
-  /* Portal (M4, #191): topo de 60 px, faixa do próximo passo, quatro abas que cabem em 390 px. */
-  header.barra { background: var(--papel); border-bottom: 1px solid var(--linha); }
-  header.barra .linha { max-width: 960px; margin: 0 auto; height: 60px; padding: 0 16px; display: flex; align-items: center; gap: 10px; }
-  header.barra .titulo { flex: 1; min-width: 0; }
-  header.barra h1 { margin: 0; font-size: 16px; line-height: 22px; }
-  header.barra .quem { font-size: 12px; line-height: 16px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  header.barra .zap { min-height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
-  header.barra .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; background: var(--fundo); color: var(--texto); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-  .faixa { background: var(--acento); color: var(--papel); }
-  .faixa .linha { max-width: 960px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
-  .faixa .linha > div { flex: 1; min-width: 0; }
-  .faixa small { display: block; font-size: 11px; line-height: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.9; }
-  .faixa strong { display: block; font-size: 16px; line-height: 22px; }
-  .faixa .botao { min-height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 700; background: var(--papel); color: var(--acento); }
-  .abas.quatro { padding: 0; overflow: hidden; }
-  .abas.quatro button { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 1px 4px; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .abas.quatro .n { min-width: 0; margin-left: 3px; padding: 0; background: none; color: inherit; font-size: 13px; }
-  /* Conversa como chat (M4): balões do corretor à esquerda e do cliente à direita, cartões de imóvel e o
-     compositor de uma linha fixo no pé da tela. */
-  .chat { display: flex; flex-direction: column; gap: 10px; padding-bottom: 84px; }
-  .balao { max-width: 78%; padding: 10px 12px; border-radius: 12px; background: var(--papel); border: 1px solid var(--linha); font-size: 14px; line-height: 20px; }
-  .balao .texto-balao { white-space: pre-line; }
-  .balao.voce { align-self: flex-end; background: var(--ok-fundo); border-color: var(--ok-fundo); }
-  .balao .autor { font-size: 11px; line-height: 16px; font-weight: 700; color: var(--acento); }
-  .balao .hora { display: block; margin-top: 4px; font-size: 11px; line-height: 15px; color: var(--suave); text-align: right; }
-  .balao.cartao-chat { padding: 0; overflow: hidden; max-width: 270px; }
-  .cartao-chat img, .cartao-chat .sem-foto { display: block; width: 100%; height: 120px; object-fit: cover; aspect-ratio: auto; }
-  .cartao-chat .corpo { padding: 10px 12px; }
-  .cartao-chat .titulo { font-size: 16px; line-height: 22px; font-weight: 700; }
-  .cartao-chat .dados { font-size: 13px; color: var(--suave); }
-  .cartao-chat .preco { font-size: 16px; font-weight: 700; }
-  .cartao-chat .botoes { display: flex; border-top: 1px solid var(--linha); }
-  .cartao-chat .botoes button { flex: 1; min-height: 34px; border: 0; background: none; color: var(--acento); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-  .cartao-chat .botoes button + button { border-left: 1px solid var(--linha); }
-  .cartao-chat .botoes button[aria-pressed='true'] { background: var(--acento); color: var(--papel); }
-  .compositor { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--papel); border-top: 1px solid var(--linha); }
-  .compositor form { max-width: 960px; margin: 0 auto; padding: 10px 16px 16px; display: flex; align-items: center; gap: 8px; }
-  .compositor input { flex: 1; height: 38px; padding: 0 14px; border-radius: 22px; font-size: 14px; }
-  .compositor button { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--acento); color: var(--papel); display: flex; align-items: center; justify-content: center; cursor: pointer; }
-  .compositor .aviso { margin: 0 16px 8px; }
-  @media (min-width: 720px) {
-    .item.destaque .galeria img { height: 240px; }
-  }
-`;
 
 /** Estado de envio por imóvel: um envio por vez, o comentário aberto e o aviso ao lado do próprio imóvel. */
 export interface EstadoReacoes {
@@ -208,30 +88,31 @@ interface OpcoesItem {
   comentar: ((codigo: string, texto: string) => void) | null;
   abrirComentario: (codigo: string | null) => void;
   chip?: string | null;
-  /** Imóvel em destaque do M5 (foto mais alta). */
-  destaque?: boolean;
 }
 
-/** Cartão de um imóvel, com galeria, os botões de reação e "Comentar" (M5). */
-/** "Jardim Botânico · 320 m² · 4 qts · 3 vagas" (M5): o bairro só se o título ainda não o cita. */
+/** "110 m² · 3 qts · 2 vagas · Sudoeste" (R4): o bairro só se o título ainda não o cita. */
 function dadosDoImovel(i: Linha): string {
   const titulo = String(i.titulo ?? '');
   const area = i.area_util_m2 ?? i.area_total_m2;
   return [
-    i.bairro && !titulo.includes(i.bairro) ? i.bairro : !i.bairro && i.cidade ? i.cidade : null,
     area ? `${area} m²` : null,
     i.quartos ? `${i.quartos} qt${i.quartos > 1 ? 's' : ''}` : null,
     i.vagas ? `${i.vagas} vaga${i.vagas > 1 ? 's' : ''}` : null,
+    i.bairro && !titulo.includes(i.bairro) ? i.bairro : !i.bairro && i.cidade ? i.cidade : null,
   ].filter(Boolean).join(' · ');
 }
 
+/**
+ * Um imóvel da seleção (R4-Portal-selecao): foto, nome, a linha mono, o preço e as reações em pílulas
+ * de contorno — a escolhida fica preenchida. "Conversar sobre o preço" fica (F23) e "Comentar" também.
+ */
 function itemSelecao(i: Linha, estado: EstadoReacoes, o: OpcoesItem): TemplateResult {
   const aviso = estado.avisos.get(i.codigo);
   const ocupado = estado.enviando.has(i.codigo);
-  return html`<article class="item ${o.destaque ? 'destaque' : ''}">
+  return html`<article class="imovel">
     ${i.fotos?.length
       ? html`<div class="galeria">${i.fotos.map((f: Linha, n: number) => html`<img src=${f.url} alt=${f.legenda ?? `Foto ${n + 1} de ${i.fotos.length}: ${nomeImovel(i)}`} loading="lazy" />`)}</div>`
-      : html`<div class="sem-foto"></div>`}
+      : html`<div class="sem-foto" role="img" aria-label=${`Sem foto: ${nomeImovel(i)}`}></div>`}
     <div class="corpo">
       <div class="cabeca">
         <div class="titulo">${nomeImovel(i)}</div>
@@ -239,14 +120,14 @@ function itemSelecao(i: Linha, estado: EstadoReacoes, o: OpcoesItem): TemplateRe
       </div>
       <div class="dados">${dadosDoImovel(i)}${i.fotos?.length > 1 ? ` · ${i.fotos.length} fotos` : ''}</div>
       <div class="preco">${reais(i.preco_c)}</div>
-      ${i.descricao ? html`<details><summary class="suave">Ver descrição</summary><p class="texto">${i.descricao}</p></details>` : nothing}
+      ${i.descricao ? html`<details><summary>Ver descrição</summary><p class="texto">${i.descricao}</p></details>` : nothing}
       ${o.reagir
-        ? html`<div class="reacoes" role="group" aria-label=${`O que você achou de ${nomeImovel(i)}?`}>
-            ${REACOES.map(
-              (r) => html`<button type="button" aria-pressed=${i.reacao === r.valor ? 'true' : 'false'} ?disabled=${ocupado} @click=${() => o.reagir!(i.codigo, r.valor)}>${r.rotulo}</button>`,
+        ? html`<div class="pilulas" role="group" aria-label=${`O que você achou de ${nomeImovel(i)}?`}>
+            ${REACOES_PORTAL.map(
+              (r) => html`<button class="botao contorno" type="button" aria-pressed=${i.reacao === r.valor ? 'true' : 'false'} ?disabled=${ocupado} @click=${() => o.reagir!(i.codigo, r.valor)}>${r.rotulo}</button>`,
             )}
             ${o.comentar
-              ? html`<button type="button" aria-expanded=${estado.comentando === i.codigo ? 'true' : 'false'} ?disabled=${ocupado} @click=${() => o.abrirComentario(estado.comentando === i.codigo ? null : i.codigo)}>Comentar</button>`
+              ? html`<button class="botao contorno" type="button" aria-expanded=${estado.comentando === i.codigo ? 'true' : 'false'} ?disabled=${ocupado} @click=${() => o.abrirComentario(estado.comentando === i.codigo ? null : i.codigo)}>Comentar</button>`
               : nothing}
           </div>
           ${o.comentar && estado.comentando === i.codigo
@@ -261,46 +142,27 @@ function itemSelecao(i: Linha, estado: EstadoReacoes, o: OpcoesItem): TemplateRe
                 <div><button class="botao" type="submit" ?disabled=${ocupado}>${ocupado ? 'Enviando…' : 'Enviar comentário'}</button></div>
               </form>`
             : nothing}
-          ${aviso ? html`<div class="aviso aviso-item ${aviso.ok ? '' : 'erro'}" role=${aviso.ok ? 'status' : 'alert'}>${aviso.texto}</div>` : nothing}`
+          ${aviso ? html`<div class="aviso ${aviso.ok ? '' : 'erro'}" role=${aviso.ok ? 'status' : 'alert'}>${aviso.texto}</div>` : nothing}`
         : nothing}
     </div>
   </article>`;
 }
 
-/** Datas-chave: a próxima visita e até quando a seleção vale (a que vence primeiro). */
-function datasChave(proximaVisita: string | null, valeAte: string | null): TemplateResult | typeof nothing {
-  if (!proximaVisita && !valeAte) return nothing;
-  return html`<div class="datas">
-    ${proximaVisita ? html`<div><small>Próxima visita</small><strong>${diaHora(proximaVisita)}</strong><small class="falta">${quantoFalta(proximaVisita, new Date(), fusoDaConta)}</small></div>` : nothing}
-    ${valeAte ? html`<div><small>Seleção vale até</small><strong>${diaCurto(valeAte)}</strong></div>` : nothing}
-  </div>`;
+/** Rótulo mono do alto: "Rafael Gualberto · corretor de imóveis", com o CRECI só se existir (D-93). */
+function rotuloDoCorretor(corretor: Linha | null): TemplateResult {
+  const nome = corretor?.nome ?? 'Seu corretor';
+  return html`<div class="rotulo-mi">${nome} · corretor de imóveis${corretor?.creci ? ` · CRECI ${corretor.creci}` : ''}</div>`;
 }
 
-/** Topo do corretor: foto (ou iniciais), nome, CRECI só se existir (D-93), WhatsApp e o próximo passo. */
-function topo(corretor: Linha | null, texto: string, extra: { rotulo?: string; proximoPasso?: string | null; ver?: () => void } = {}): TemplateResult {
-  const zap = corretor ? linkWhatsapp(corretor.telefone, texto) : null;
+/** Rodapé de todas as telas: o nome, o WhatsApp do corretor (se houver) e o aviso de privacidade. */
+function rodape(corretor: Linha | null, zap: string | null, aberto: boolean, alternar: () => void): TemplateResult {
   const nome = corretor?.nome ?? 'Seu corretor';
-  return html`<header class="topo">
-    <div class="conteudo">
-      ${extra.rotulo ? html`<p class="rotulo">${extra.rotulo}</p>` : nothing}
-      <div class="quem">
-        ${corretor?.foto_url
-          ? html`<img class="foto-corretor" src=${corretor.foto_url} alt=${`Foto de ${nome}`} />`
-          : html`<span class="iniciais" aria-hidden="true">${iniciais(nome)}</span>`}
-        <div>
-          <h1>${nome}</h1>
-          <p>Corretor de imóveis${corretor?.creci ? ` · CRECI ${corretor.creci}` : ''}</p>
-        </div>
-      </div>
-      ${extra.proximoPasso
-        ? html`<div class="passo">
-            <div><small>Próximo passo</small><strong>${extra.proximoPasso}</strong></div>
-            ${extra.ver ? html`<button class="botao" type="button" @click=${extra.ver}>Ver</button>` : nothing}
-          </div>`
-        : nothing}
-      ${zap ? html`<div class="acoes"><a class="botao verde" href=${zap} target="_blank" rel="noopener">Falar no WhatsApp</a></div>` : nothing}
-    </div>
-  </header>`;
+  return html`<footer class="rodape-portal">
+    <div class="assinatura">© ${new Date().getFullYear()} ${nome}${corretor?.creci ? ` · CRECI ${corretor.creci}` : ''}</div>
+    ${zap ? html`<div class="zap"><a class="botao contorno" href=${zap} target="_blank" rel="noopener">Falar no WhatsApp</a></div>` : nothing}
+    <div><button class="link" type="button" aria-controls="aviso-privacidade" aria-expanded=${aberto ? 'true' : 'false'} @click=${alternar}>Aviso de privacidade</button></div>
+    ${aberto ? html`<div id="aviso-privacidade" class="aviso-privacidade"><strong>Aviso de privacidade.</strong> ${avisoPrivacidadePortal(nome)}</div>` : nothing}
+  </footer>`;
 }
 
 /**
@@ -331,7 +193,7 @@ async function enviarReacao(selecao: Linha, codigo: string, reacao: string, esta
 /**
  * "Comentar" (M5): vai pelo mesmo `reacao_selecao`, junto com a reação já dada. Sem reação ainda,
  * no portal vira mensagem ao corretor (`acao_cliente`) citando o imóvel; na seleção avulsa, pede
- * antes o Gostei ou o Não gostei.
+ * antes o Gostei ou o Não é para mim.
  */
 async function enviarComentario(selecao: Linha, codigo: string, texto: string, urlAcoes: string | null, estado: EstadoReacoes, atualizar: () => void) {
   const item = selecao.itens.find((i: Linha) => i.codigo === codigo);
@@ -362,21 +224,28 @@ async function enviarComentario(selecao: Linha, codigo: string, texto: string, u
 /** "Link expirado" (token revogado, vencido ou trocado) e "tente de novo" (rede). */
 function telaDeErro(estado: 'expirado' | 'falha', oQue: string, tentar: () => void): TemplateResult {
   if (estado === 'expirado') {
-    return html`<div class="centro" role="alert"><h2>Link expirado</h2><p class="suave">${oQue} não está mais disponível por este link. Peça um novo ao corretor que enviou.</p></div>`;
+    return html`<main class="portal centro" role="alert"><h2>Link expirado</h2><p class="suave">${oQue} não está mais disponível por este link. Peça um novo ao corretor que enviou.</p></main>`;
   }
-  return html`<div class="centro"><h2>Não foi possível abrir agora</h2><p><button class="botao" @click=${tentar}>Tentar de novo</button></p></div>`;
+  return html`<main class="portal centro"><h2>Não foi possível abrir agora</h2><p><button class="botao" @click=${tentar}>Tentar de novo</button></p></main>`;
+}
+
+/** O padrão Miami é o único do Portal e da Seleção: o atributo é posto pelo componente, nunca vem do corretor. */
+function emMiami(el: HTMLElement) {
+  el.setAttribute('tema', 'miami');
 }
 
 @customElement('pc-selecao-publica')
 export class PcSelecaoPublica extends LitElement {
-  static styles = [estiloPublico, estiloSelecao];
+  static styles = [estiloPublico, estiloTemas, estiloPortalMiami];
 
   @state() private selecao: Linha | null = null;
   @state() private estado: 'carregando' | 'pronto' | 'expirado' | 'falha' = 'carregando';
+  @state() private avisoAberto = false;
   private reacoes: EstadoReacoes = { enviando: new Set(), avisos: new Map(), comentando: null };
 
   connectedCallback() {
     super.connectedCallback();
+    emMiami(this);
     void this.carregar();
   }
 
@@ -384,8 +253,6 @@ export class PcSelecaoPublica extends LitElement {
     try {
       const r = await urbiVerso.api(`/pub/portal_corretor/vitrine/selecao?t=${encodeURIComponent(token())}`, { anonimo: true });
       this.selecao = r.selecao;
-      const c = cor(r.selecao.corretor?.cor);
-      if (c) this.style.setProperty('--acento', c);
       document.title = `${r.selecao.titulo} · ${r.selecao.corretor?.nome ?? 'Seu corretor'}`;
       this.estado = 'pronto';
     } catch (e) {
@@ -394,69 +261,69 @@ export class PcSelecaoPublica extends LitElement {
   }
 
   render() {
-    if (this.estado === 'carregando') return html`<div class="centro suave">Carregando…</div>`;
+    if (this.estado === 'carregando') return html`<main class="portal centro suave">Carregando…</main>`;
     if (this.estado !== 'pronto') return telaDeErro(this.estado, 'Esta seleção', () => { this.estado = 'carregando'; void this.carregar(); });
     const s = this.selecao!;
     const atualizar = () => this.requestUpdate();
-    return html`
-      ${topo(s.corretor, `Olá! Vi a seleção "${s.titulo}".`)}
-      <div class="conteudo">
-        ${datasChave(null, s.expira_em ?? null)}
-        <section>
-          <h2>${s.titulo}</h2>
-          ${s.mensagem ? html`<p class="texto">${s.mensagem}</p>` : nothing}
-          <p class="suave">Diga o que achou de cada imóvel: o corretor recebe na hora.</p>
-        </section>
-        <section>
-          ${s.itens.length
-            ? s.itens.map((i: Linha) =>
-                itemSelecao(i, this.reacoes, {
-                  reagir: (codigo, reacao) => enviarReacao(s, codigo, reacao, this.reacoes, atualizar),
-                  comentar: (codigo, texto) => enviarComentario(s, codigo, texto, null, this.reacoes, atualizar),
-                  abrirComentario: (codigo) => { this.reacoes.comentando = codigo; atualizar(); },
-                }),
-              )
-            : html`<p class="suave">Os imóveis desta seleção não estão mais anunciados. Fale com o corretor.</p>`}
-        </section>
-      </div>
-    `;
+    const zap = s.corretor ? linkWhatsapp(s.corretor.telefone, `Olá! Vi a seleção "${s.titulo}".`) : null;
+    return html`<main class="portal">
+      ${rotuloDoCorretor(s.corretor)}
+      <h1>${s.titulo || 'Imóveis para você'}</h1>
+      <p class="sub">Diga o que achou de cada um; ${primeiroNome(s.corretor?.nome)} ajusta a busca.</p>
+      ${s.expira_em ? html`<p class="sub mono">Seleção vale até ${diaCurto(s.expira_em)}</p>` : nothing}
+      ${s.mensagem ? html`<section class="bloco"><p class="texto sem-margem">${s.mensagem}</p></section>` : nothing}
+      ${s.itens.length
+        ? s.itens.map((i: Linha) =>
+            itemSelecao(i, this.reacoes, {
+              reagir: (codigo, reacao) => enviarReacao(s, codigo, reacao, this.reacoes, atualizar),
+              comentar: (codigo, texto) => enviarComentario(s, codigo, texto, null, this.reacoes, atualizar),
+              abrirComentario: (codigo) => { this.reacoes.comentando = codigo; atualizar(); },
+            }),
+          )
+        : html`<section class="bloco"><p class="suave sem-margem">Os imóveis desta seleção não estão mais anunciados. Fale com o corretor.</p></section>`}
+      ${rodape(s.corretor, zap, this.avisoAberto, () => { this.avisoAberto = !this.avisoAberto; })}
+    </main>`;
   }
 }
 
 @customElement('pc-portal-cliente')
 export class PcPortalCliente extends LitElement {
-  static styles = [estiloPublico, estiloSelecao];
+  static styles = [estiloPublico, estiloTemas, estiloPortalMiami];
 
   @state() private portal: Linha | null = null;
   @state() private estado: 'carregando' | 'pronto' | 'expirado' | 'falha' = 'carregando';
-  @state() private aba: AbaPortal = abaDoEndereco(window.location.hash);
-  /** Imóvel em destaque na aba Imóveis; `null` é o primeiro da lista. */
-  @state() private destaque: string | null = null;
+  /** A tela aberta: a entrada ou uma das áreas (`#imoveis`, `#propostas`, `#conversa`, `#agenda`, `#arquivos`). */
+  @state() private tela: TelaPortal = telaDoEndereco(window.location.hash);
   @state() private aviso: { ok: boolean; texto: string } | null = null;
   @state() private remarcando: number | null = null;
   @state() private enviando = false;
   @state() private marcando: number | null = null;
+  @state() private avisoAberto = false;
   /** Proposta do vendedor cujo aceite espera a confirmação (o toque duplo evita aceite por engano). */
   @state() private confirmandoAceite: number | null = null;
   /** Negociação com o formulário de nova oferta aberto. */
   @state() private ofertando: number | null = null;
   /** Onde mostrar o aviso: perto do formulário que enviou. */
   @state() private avisoEm: string | null = null;
-  /** Negociação com o campo "Mensagem ao corretor" aberto. */
+  /** Negociação com o campo "Falar com o corretor" aberto. */
   @state() private mensagemEm: number | null = null;
   /** Negociação cujo valor da oferta está inválido (liga o erro ao campo). */
   @state() private erroOferta: number | null = null;
   private reacoes: EstadoReacoes = { enviando: new Set(), avisos: new Map(), comentando: null };
   /** Releituras agendadas depois de oferta/aceite; saem com o componente. */
   private releituras: number[] = [];
+  private aoVoltar = () => { this.tela = telaDoEndereco(window.location.hash); };
 
   connectedCallback() {
     super.connectedCallback();
+    emMiami(this);
+    window.addEventListener('hashchange', this.aoVoltar);
     void this.carregar();
   }
 
   disconnectedCallback() {
     this.cancelarReleituras();
+    window.removeEventListener('hashchange', this.aoVoltar);
     super.disconnectedCallback();
   }
 
@@ -480,10 +347,8 @@ export class PcPortalCliente extends LitElement {
     try {
       const r = await urbiVerso.api(`/pub/portal_corretor/vitrine/portal?t=${encodeURIComponent(token())}`, { anonimo: true });
       this.portal = r.portal;
-      // Endereço com aba que o cliente não tem (`#propostas` sem negociação): cai na Conversa.
-      if (!abasDoPortal(r.portal).some((a) => a.id === this.aba)) this.aba = 'conversa';
-      const c = cor(r.portal.corretor?.cor);
-      if (c) this.style.setProperty('--acento', c);
+      // Endereço com área que o cliente não tem (`#propostas` sem negociação): cai na entrada.
+      if (this.tela !== 'inicio' && this.tela !== 'conversa' && !abasDoPortal(r.portal).some((a) => a.id === this.tela)) this.tela = 'inicio';
       document.title = `Meu atendimento · ${r.portal.corretor?.nome ?? 'Seu corretor'}`;
       this.estado = 'pronto';
     } catch (e) {
@@ -492,33 +357,20 @@ export class PcPortalCliente extends LitElement {
     }
   }
 
-  /** Troca de aba e guarda no endereço (`#imoveis`), sem perder o token da busca. */
-  private irPara(aba: AbaPortal) {
-    this.aba = aba;
+  /** Abre uma tela e guarda no endereço (`#imoveis`), sem perder o token da busca; a entrada não tem âncora. */
+  private irPara(tela: TelaPortal) {
+    this.tela = tela;
+    this.aviso = null;
+    this.avisoEm = null;
     try {
-      history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${aba}`);
+      history.pushState(null, '', `${window.location.pathname}${window.location.search}${tela === 'inicio' ? '' : `#${tela}`}`);
     } catch {
-      // sem histórico (pré-visualização): só a aba muda
+      // sem histórico (pré-visualização): só a tela muda
     }
-    // No celular as abas rolam de lado: a escolhida fica à vista.
-    void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`#guia-${aba}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }));
-  }
-
-  updated(mudou: Map<string, unknown>) {
-    // Aberto direto numa aba (`#propostas`): ela aparece à vista assim que as abas existem.
-    if (mudou.has('estado') && this.estado === 'pronto' && this.aba !== 'conversa') {
-      this.renderRoot.querySelector<HTMLElement>(`#guia-${this.aba}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    }
-  }
-
-  /** Setas, Home e End trocam de aba, como pede o padrão de abas acessíveis. */
-  private teclaNasAbas(e: KeyboardEvent, ids: AbaPortal[]) {
-    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
-    e.preventDefault();
-    const i = Math.max(0, ids.indexOf(this.aba));
-    const prox = e.key === 'Home' ? ids[0] : e.key === 'End' ? ids[ids.length - 1] : ids[(i + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length];
-    this.irPara(prox);
-    void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(`#guia-${prox}`)?.focus());
+    void this.updateComplete.then(() => {
+      window.scrollTo?.(0, 0);
+      this.renderRoot.querySelector<HTMLElement>('h1')?.focus();
+    });
   }
 
   /** O cliente marca uma pendência como feita: sai da lista na hora; se falhar, volta com o aviso. */
@@ -566,17 +418,18 @@ export class PcPortalCliente extends LitElement {
   private visita(v: Linha, numero: number | null) {
     const chegar = linkComoChegar(v.imovel);
     const lugar = lugarNoMapa(v.imovel);
+    const falta = quantoFalta(v.quando, new Date(), fusoDaConta);
     return html`<li class=${numero ? 'parada' : ''}>
       ${numero ? html`<span class="numero" aria-label=${`Parada ${numero}`}>${numero}</span>` : nothing}
-      <strong>${numero ? hora(v.quando) : diaHora(v.quando)}</strong>
+      <h3>${numero ? hora(v.quando) : diaHora(v.quando)}${falta ? html` <span class="chip">${falta}</span>` : nothing}</h3>
       <div>${v.imovel?.titulo ?? v.imovel?.codigo ?? 'Visita'}</div>
       <div class="suave">${[enderecoEmTexto(v.imovel?.endereco), v.imovel?.bairro, v.imovel?.cidade].filter(Boolean).join(' · ')}</div>
-      <div class="acoes">
-        ${chegar ? html`<a class="botao claro" href=${chegar} target="_blank" rel="noopener">${lugar?.exato ? 'Como chegar' : 'Ver o bairro no mapa'}</a>` : nothing}
-        <a class="botao claro" href=${this.calendario(v)} download="visita.ics">Adicionar ao calendário</a>
-        <button class="botao claro" type="button" @click=${() => (this.remarcando = this.remarcando === v.ref ? null : v.ref)}>Pedir para remarcar</button>
+      <div class="pilulas">
+        ${chegar ? html`<a class="botao contorno" href=${chegar} target="_blank" rel="noopener">${lugar?.exato ? 'Como chegar' : 'Ver o bairro no mapa'}</a>` : nothing}
+        <a class="botao contorno" href=${this.calendario(v)} download="visita.ics">Adicionar ao calendário</a>
+        <button class="botao contorno" type="button" aria-expanded=${this.remarcando === v.ref ? 'true' : 'false'} @click=${() => (this.remarcando = this.remarcando === v.ref ? null : v.ref)}>Pedir para remarcar</button>
       </div>
-      ${this.avisoEm === `visita-${v.ref}` && this.aviso ? html`<div class="aviso aviso-item ${this.aviso.ok ? '' : 'erro'}" role=${this.aviso.ok ? 'status' : 'alert'}>${this.aviso.texto}</div>` : nothing}
+      ${this.avisoEm === `visita-${v.ref}` && this.aviso ? html`<div class="aviso ${this.aviso.ok ? '' : 'erro'}" role=${this.aviso.ok ? 'status' : 'alert'}>${this.aviso.texto}</div>` : nothing}
       ${this.remarcando === v.ref
         ? html`<form @submit=${(e: Event) => this.acao(e, { tipo: 'remarcar', visita: v.ref })}>
             <label>Qual horário fica melhor? (opcional)<textarea name="texto" maxlength="1000"></textarea></label>
@@ -593,11 +446,11 @@ export class PcPortalCliente extends LitElement {
       const mapa = varias ? linkRoteiro(visitas) : null;
       return html`${varias
           ? html`<div class="dia-roteiro">
-              <h3>Roteiro de ${new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })} · ${visitas.length} visitas</h3>
+              <h2>Roteiro de ${new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })} · ${visitas.length} visitas</h2>
               ${mapa ? html`<a href=${mapa} target="_blank" rel="noopener">Ver o roteiro no mapa</a>` : nothing}
             </div>`
           : nothing}
-        <ul class="agenda">${visitas.map((v, i) => this.visita(v, varias ? i + 1 : null))}</ul>`;
+        <ul class="lista-mi">${visitas.map((v, i) => this.visita(v, varias ? i + 1 : null))}</ul>`;
     });
   }
 
@@ -642,7 +495,7 @@ export class PcPortalCliente extends LitElement {
         <div class="titulo">${nomeImovel(i)}</div>
         ${dadosDoImovel(i) ? html`<div class="dados">${dadosDoImovel(i)}</div>` : nothing}
         <div class="preco">${reais(i.preco_c)}</div>
-        ${aviso ? html`<div class="aviso aviso-item ${aviso.ok ? '' : 'erro'}" role=${aviso.ok ? 'status' : 'alert'}>${aviso.texto}</div>` : nothing}
+        ${aviso ? html`<div class="aviso ${aviso.ok ? '' : 'erro'}" role=${aviso.ok ? 'status' : 'alert'}>${aviso.texto}</div>` : nothing}
       </div>
       ${naSelecao
         ? html`<div class="botoes" role="group" aria-label=${`O que você achou de ${nomeImovel(i)}?`}>
@@ -666,7 +519,7 @@ export class PcPortalCliente extends LitElement {
     if (!texto) return nothing;
     // Sem espaço em branco entre os filhos: o `white-space: pre-line` do texto contaria cada quebra de linha do
     // modelo como linha em branco dentro do balão.
-    return html`<div class="balao ${voce ? 'voce' : ''}">${voce ? nothing : html`<div class="autor">${corretor}</div>`}<div class="texto-balao">${texto}</div>${m.tipo === 'selecao' ? html`<div><button class="botao claro" type="button" @click=${() => this.irPara('imoveis')}>Ver imóveis</button></div>` : nothing}<span class="hora">${this.horaDoBalao(m.em)}</span></div>`;
+    return html`<div class="balao ${voce ? 'voce' : ''}">${voce ? nothing : html`<div class="autor">${corretor}</div>`}<div class="texto-balao">${texto}</div>${m.tipo === 'selecao' ? html`<div><button class="botao contorno" type="button" @click=${() => this.irPara('imoveis')}>Ver imóveis</button></div>` : nothing}<span class="hora">${this.horaDoBalao(m.em)}</span></div>`;
   }
 
   /** Envio pelo compositor: vai ao `acao_cliente` (tipo `mensagem`); aparece na hora e a tela relê. */
@@ -688,11 +541,52 @@ export class PcPortalCliente extends LitElement {
   }
 
   /**
-   * Conversa (M4, #191): as mensagens trocadas com o corretor (as do cliente e as que o corretor
-   * mandou; avisos internos não aparecem), com os cartões de imóvel e o compositor de uma linha fixo
-   * no pé ("Escreva para …"), que entra pelo `acao_cliente`.
+   * Entrada pelo link (R4-Portal): "Precisa de você" com o que espera resposta, "O que falta de você"
+   * (as pendências que o corretor pediu) e os atalhos das áreas, cada um com o estado real dela.
    */
-  private abaConversa(p: Linha) {
+  private telaInicio(p: Linha) {
+    const precisa = precisaDeVoce(p, Date.now(), fuso());
+    const atalhos = atalhosDoPortal(p, Date.now(), fuso());
+    const tarefas: Linha[] = p.tarefas ?? [];
+    return html`
+      ${precisa
+        ? html`<section class="bloco precisa" aria-labelledby="precisa">
+            <div class="etiqueta">Precisa de você</div>
+            <div class="titulo-bloco" id="precisa">${precisa.titulo}</div>
+            ${precisa.detalhe ? html`<div class="detalhe">${precisa.detalhe}</div>` : html`<div class="detalhe"></div>`}
+            <button class="botao" type="button" @click=${() => this.irPara(precisa.tela)}>${precisa.botao}</button>
+          </section>`
+        : nothing}
+      ${tarefas.length || this.avisoEm === 'tarefas'
+        ? html`<section class="bloco" aria-labelledby="falta">
+            <div class="etiqueta" id="falta">O que falta de você</div>
+            ${tarefas.length
+              ? tarefas.map(
+                  (t) => html`<div class="pendencia">
+                    <span>${t.texto}</span>
+                    <button class="botao contorno" type="button" ?disabled=${this.marcando !== null} aria-label=${`Feito: ${t.texto}`} @click=${() => this.feito(t)}>${this.marcando === t.ref ? 'Enviando…' : 'Feito'}</button>
+                  </div>`,
+                )
+              : html`<p class="suave depois-etiqueta">Nada pendente agora.</p>`}
+            ${this.avisoEm === 'tarefas' && this.aviso ? html`<div class="aviso ${this.aviso.ok ? '' : 'erro'}" role=${this.aviso.ok ? 'status' : 'alert'}>${this.aviso.texto}</div>` : nothing}
+          </section>`
+        : nothing}
+      <nav class="bloco atalhos" aria-label="Seu atendimento">
+        ${atalhos.map(
+          (a) => html`<button type="button" @click=${() => this.irPara(a.tela)}>
+            <span class="texto-atalho"><span class="nome">${a.titulo}</span><span class="estado">${a.linha}</span></span>
+            <span class="seta">${SETA}</span>
+          </button>`,
+        )}
+      </nav>
+    `;
+  }
+
+  /**
+   * Conversa (M4, #191; sem desenho na rodada 4, fica como estava, com a paleta Miami): as mensagens
+   * trocadas com o corretor, os cartões de imóvel e o compositor de uma linha fixo no pé.
+   */
+  private telaConversa(p: Linha) {
     const nome = primeiroNome(p.corretor?.nome);
     const conversa: Linha[] = p.conversa ?? [];
     // O que o cliente escreveu e a vitrine ainda não trouxe.
@@ -718,77 +612,35 @@ export class PcPortalCliente extends LitElement {
     `;
   }
 
-  /** Imóveis (M5): o destaque com galeria e reações, os outros com a reação dada e "O que falta de você". */
-  private abaImoveis(p: Linha) {
+  /** Imóveis para você (R4-Portal-selecao): o recado da seleção e cada imóvel com as reações. */
+  private telaImoveis(p: Linha) {
     const lista = imoveisDoPortal(p.selecoes ?? []);
-    const tarefas: Linha[] = p.tarefas ?? [];
-    const atual = lista.find((x) => x.imovel.codigo === this.destaque) ?? lista[0];
     const atualizar = () => this.requestUpdate();
     const recados = recadosDasSelecoes(p.selecoes ?? []);
     return html`
-      ${recados.length
-        ? html`<section>
-            ${recados.length === 1
-              ? html`<h2>${recados[0].titulo || 'Sua seleção'}</h2>${recados[0].mensagem ? html`<p class="texto">${recados[0].mensagem}</p>` : nothing}`
-              : html`<h2>Suas seleções</h2>${recados.map((r) => html`${r.titulo ? html`<h3>${r.titulo}</h3>` : nothing}${r.mensagem ? html`<p class="texto">${r.mensagem}</p>` : nothing}`)}`}
-          </section>`
-        : nothing}
-      ${atual
-        ? html`<section>
-            <p class="suave">${primeiroNome(p.corretor?.nome)} escolheu para você${recados.length > 1 && atual.selecao.titulo ? html` · da seleção <strong>${atual.selecao.titulo}</strong>` : nothing}${atual.imovel.fotos?.length > 1 ? ' · deslize as fotos' : ''}</p>
-            ${itemSelecao(atual.imovel, this.reacoes, {
-              reagir: (codigo, reacao) => enviarReacao(atual.selecao, codigo, reacao, this.reacoes, atualizar),
-              comentar: (codigo, texto) => enviarComentario(atual.selecao, codigo, texto, p.url_acoes ?? null, this.reacoes, atualizar),
+      ${recados.map(
+        (r) => html`<section class="bloco">
+          ${r.titulo ? html`<h2>${r.titulo}</h2>` : nothing}
+          ${r.mensagem ? html`<p class="texto ${r.titulo ? 'depois-titulo' : 'sem-margem'}">${r.mensagem}</p>` : nothing}
+        </section>`,
+      )}
+      ${lista.length
+        ? lista.map(({ imovel, selecao }) =>
+            itemSelecao(imovel, this.reacoes, {
+              reagir: (codigo, reacao) => enviarReacao(selecao, codigo, reacao, this.reacoes, atualizar),
+              comentar: (codigo, texto) => enviarComentario(selecao, codigo, texto, p.url_acoes ?? null, this.reacoes, atualizar),
               abrirComentario: (codigo) => { this.reacoes.comentando = codigo; atualizar(); },
-              chip: chipDeVisita(atual.imovel.codigo, p.agenda ?? [], Date.now(), p.fuso),
-              destaque: true,
-            })}
-          </section>`
-        : html`<section><p class="suave">Quando o corretor separar imóveis para você, eles aparecem aqui.</p></section>`}
-      ${lista.length > 1
-        ? html`<section>
-            <h2>Outros imóveis</h2>
-            <ul class="outros">
-              ${lista
-                .filter((x) => x !== atual)
-                .map(
-                  ({ imovel: i }) => html`<li>
-                    <button type="button" @click=${() => { this.destaque = i.codigo; this.reacoes.comentando = null; }}>
-                      ${i.fotos?.[0]?.url ? html`<img src=${i.fotos[0].url} alt="" loading="lazy" />` : html`<span class="miniatura"></span>`}
-                      <span><strong>${nomeImovel(i)}</strong><span class="suave">${[i.bairro, reais(i.preco_c)].filter(Boolean).join(' · ')}</span></span>
-                      <span class="reacao">${reacaoDada(i.reacao)}</span>
-                    </button>
-                  </li>`,
-                )}
-            </ul>
-          </section>`
-        : nothing}
-      ${tarefas.length || this.avisoEm === 'tarefas'
-        ? html`<section>
-            <h2>O que falta de você</h2>
-            ${tarefas.length
-              ? html`<ul class="pendencias">
-                  ${tarefas.map(
-                    (t) => html`<li>
-                      <span>${t.texto}</span>
-                      <button class="botao" type="button" ?disabled=${this.marcando !== null} aria-label=${`Feito: ${t.texto}`} @click=${() => this.feito(t)}>${this.marcando === t.ref ? 'Enviando…' : 'Feito'}</button>
-                    </li>`,
-                  )}
-                </ul>`
-              : html`<p class="suave">Nada pendente agora.</p>`}
-            ${this.avisoEm === 'tarefas' && this.aviso ? html`<div class="aviso aviso-item ${this.aviso.ok ? '' : 'erro'}" role=${this.aviso.ok ? 'status' : 'alert'}>${this.aviso.texto}</div>` : nothing}
-          </section>`
-        : nothing}
+              chip: chipDeVisita(imovel.codigo, p.agenda ?? [], Date.now(), p.fuso),
+            }),
+          )
+        : html`<section class="bloco"><p class="suave sem-margem">Quando o corretor separar imóveis para você, eles aparecem aqui.</p></section>`}
     `;
   }
 
-  /** Agenda (M5): as visitas, com calendário e pedido de remarcar, e a jornada ("Sua jornada", M4). */
-  private abaAgenda(p: Linha) {
-    return html`<section>
-        <h2>Suas visitas</h2>
-        ${p.agenda.length ? this.agenda(p.agenda) : html`<p class="suave">Nenhuma visita marcada.</p>`}
-      </section>
-      ${p.jornada ? html`<section><h2>Sua jornada</h2>${this.jornada(p.jornada)}</section>` : nothing}`;
+  /** Suas visitas: as visitas, com calendário e pedido de remarcar, e a jornada. */
+  private telaAgenda(p: Linha) {
+    return html`${p.agenda.length ? this.agenda(p.agenda) : html`<section class="bloco"><p class="suave sem-margem">Nenhuma visita marcada.</p></section>`}
+      ${p.jornada ? html`<section class="secao"><h2>Sua jornada</h2>${this.jornada(p.jornada)}</section>` : nothing}`;
   }
 
   /** Oferta ou aceite: vai ao webhook do portal; o corretor (ou o Negociador) responde por aqui. */
@@ -852,123 +704,132 @@ export class PcPortalCliente extends LitElement {
     }
   }
 
-  private rodada(p: PropostaPublica) {
-    const quem = p.quem === 'voce' ? 'Sua oferta' : 'Proposta do vendedor';
-    const extras = [p.condicoes, p.concessao ? `Inclui: ${p.concessao}` : null, p.contrapartida ? `Em troca de: ${p.contrapartida}` : null].filter(Boolean);
-    return html`<li class=${p.quem}>
-      <div class="suave">${quem}${p.quando ? ` · ${diaCurto(p.quando)}` : ''}${ESTADO_PROPOSTA[p.estado] ? ` · ${ESTADO_PROPOSTA[p.estado]}` : ''}</div>
-      <div class="valor">${reais(p.valor_c)}</div>
+  /** Uma oferta da lista: quem, quando e quanto; a do vendedor que ainda vale traz "vale até". */
+  private oferta(x: PropostaPublica, corretor: string, vale: boolean) {
+    const quem = x.quem === 'voce' ? 'Você' : corretor;
+    const extras = [x.condicoes, x.concessao ? `Inclui: ${x.concessao}` : null, x.contrapartida ? `Em troca de: ${x.contrapartida}` : null].filter(Boolean);
+    const linha = [quem, x.quando ? quandoCurto(x.quando, Date.now(), fuso()) : null, ESTADO_PROPOSTA[x.estado] ?? null, vale && x.validade_ate ? `vale até ${diaMesCurto(x.validade_ate, fuso())}` : null].filter(Boolean).join(' · ');
+    return html`<li class=${vale ? 'vale' : ''}>
+      <div class="quem">${linha}</div>
+      <div class="valor">${reais(x.valor_c)}</div>
       ${extras.length ? html`<div class="texto">${extras.join('\n')}</div>` : nothing}
-      ${p.quem === 'vendedor' && p.validade_ate ? html`<div class="suave">Vale até ${diaHora(p.validade_ate)}</div>` : nothing}
     </li>`;
   }
 
-  /** Propostas (M5b): cada negociação com as rodadas, o aceite da condição e a nova oferta. Nunca o mandato. */
-  private abaPropostas(p: Linha) {
-    const negociacoes: NegociacaoPublica[] = p.negociacoes ?? [];
-    if (!negociacoes.length) return html`<section><p class="suave">Quando houver uma negociação, as propostas aparecem aqui.</p></section>`;
-    return html`<section>
-      <h2>Propostas</h2>
-      <p class="suave">Aceitar uma condição não fecha o negócio: ${primeiroNome(p.corretor?.nome)} confirma com você e com o proprietário.</p>
-      ${negociacoes.map((n) => {
-        const aceitavel = propostaAceitavel(n);
-        const nome = n.imovel ? (n.imovel.titulo ?? n.imovel.codigo ?? 'Imóvel') : 'Imóvel';
-        return html`<article class="negociacao">
-          <h3>${nome}</h3>
-          ${n.imovel && (n.imovel.bairro || n.imovel.cidade) ? html`<div class="suave">${[n.imovel.bairro, n.imovel.cidade].filter(Boolean).join(', ')}</div>` : nothing}
-          <span class="situacao ${n.situacao}">${SITUACAO_TEXTO[n.situacao]}</span>
-          ${n.propostas.length ? html`<ol class="rodadas">${n.propostas.map((x) => this.rodada(x))}</ol>` : html`<p class="suave">Nenhuma proposta ainda.</p>`}
-          ${n.pode_agir
-            ? html`<div class="acoes">
-                ${aceitavel ? html`<button class="botao" type="button" ?disabled=${this.enviando} id=${`aceitar-${n.ref}`} @click=${() => { this.confirmandoAceite = aceitavel.ref; this.focar(`#confirmar-aceite-${n.ref}`); }}>Aceitar condição</button>` : nothing}
-                <button class="botao claro" type="button" ?disabled=${this.enviando} @click=${() => { const abrir = this.ofertando !== n.ref; this.ofertando = abrir ? n.ref : null; this.erroOferta = null; if (abrir) this.focar(`#valor-${n.ref}`); }}>Fazer nova oferta</button>
-                <button class="botao claro" type="button" ?disabled=${this.enviando} @click=${() => { const abrir = this.mensagemEm !== n.ref; this.mensagemEm = abrir ? n.ref : null; if (abrir) this.focar(`#mensagem-${n.ref}`); }}>Mensagem ao corretor</button>
-              </div>`
-            : nothing}
-          ${aceitavel && this.confirmandoAceite === aceitavel.ref
-            ? html`<div class="confirmar" role="group" aria-label="Confirmar aceite">
-                <p>Aceitar ${reais(aceitavel.valor_c)}? ${primeiroNome(p.corretor?.nome)} recebe o seu aceite e confirma com o proprietário.</p>
-                <div class="acoes">
-                  <button class="botao" type="button" id=${`confirmar-aceite-${n.ref}`} ?disabled=${this.enviando} @click=${() => this.proposta(n.ref, { tipo: 'proposta_aceite', proposta: aceitavel.ref }, 'Aceite enviado. O corretor vai confirmar com você e com o proprietário.')}>Confirmar aceite</button>
-                  <button class="botao claro" type="button" @click=${() => { this.confirmandoAceite = null; this.focar(`#aceitar-${n.ref}`); }}>Cancelar</button>
-                </div>
-              </div>`
-            : nothing}
-          ${this.ofertando === n.ref
-            ? html`<form @submit=${(e: Event) => this.ofertar(e, n)}>
-                <label>Sua oferta (R$)<input id=${`valor-${n.ref}`} name="valor" inputmode="decimal" autocomplete="off" required placeholder="1.380.000" aria-invalid=${this.erroOferta === n.ref ? 'true' : 'false'} aria-describedby=${this.erroOferta === n.ref ? `erro-valor-${n.ref}` : nothing} /></label>
-                <div><button class="botao" type="submit" ?disabled=${this.enviando}>${this.enviando ? 'Enviando…' : 'Enviar oferta'}</button></div>
-              </form>`
-            : nothing}
-          ${this.mensagemEm === n.ref
-            ? html`<form @submit=${(e: Event) => this.mensagemDaNegociacao(e, n, nome)}>
-                <label>Mensagem para ${primeiroNome(p.corretor?.nome)} sobre ${nome}<textarea id=${`mensagem-${n.ref}`} name="texto" required maxlength="900"></textarea></label>
-                <div><button class="botao" type="submit" ?disabled=${this.enviando}>${this.enviando ? 'Enviando…' : 'Enviar mensagem'}</button></div>
-              </form>`
-            : nothing}
-          ${this.avisoEm === `negociacao-${n.ref}` && this.aviso ? html`<div id=${`erro-valor-${n.ref}`} class="aviso aviso-item ${this.aviso.ok ? '' : 'erro'}" role=${this.aviso.ok ? 'status' : 'alert'}>${this.aviso.texto}</div>` : nothing}
-        </article>`;
-      })}
-    </section>`;
+  /**
+   * Sua proposta (R4-Portal-proposta): o imóvel e o preço anunciado, as ofertas em ordem e "O que você quer
+   * fazer?" — Aceitar (vira o aceite do cliente e vai ao corretor, que confirma com o proprietário),
+   * Fazer outra oferta e Falar com o corretor. Nunca o mandato, nunca o máximo de rodadas.
+   */
+  private negociacao(n: NegociacaoPublica, p: Linha, varias: boolean) {
+    const corretor = primeiroNome(p.corretor?.nome);
+    const aceitavel = propostaAceitavel(n);
+    const nome = n.imovel ? (n.imovel.titulo ?? n.imovel.codigo ?? 'Imóvel') : 'Imóvel';
+    const linhaImovel = [varias ? null : nome, n.imovel?.bairro, n.preco_pedido_c ? `anunciado por ${reais(n.preco_pedido_c)}` : null].filter(Boolean).join(' · ');
+    const confirmando = aceitavel && this.confirmandoAceite === aceitavel.ref;
+    return html`<article class=${varias ? 'secao' : ''}>
+      ${varias ? html`<h2>${nome}</h2>` : nothing}
+      ${linhaImovel ? html`<p class="sub mono">${linhaImovel}</p>` : nothing}
+      <section class="bloco" aria-label="Ofertas">
+        ${n.propostas.length
+          ? html`<ol class="ofertas">${n.propostas.map((x) => this.oferta(x, corretor, x === aceitavel))}</ol>`
+          : html`<p class="suave sem-margem">Nenhuma proposta ainda.</p>`}
+      </section>
+      <section class="bloco">
+        ${n.pode_agir
+          ? html`<h2>O que você quer fazer?</h2>
+              ${confirmando
+                ? html`<div role="group" aria-label="Confirmar aceite">
+                    <p class="nota">Aceitar ${reais(aceitavel.valor_c)}? ${corretor} recebe o seu aceite e confirma com o proprietário antes de fechar.</p>
+                    <div class="pilulas coluna">
+                      <button class="botao" type="button" id=${`confirmar-aceite-${n.ref}`} ?disabled=${this.enviando} @click=${() => this.proposta(n.ref, { tipo: 'proposta_aceite', proposta: aceitavel.ref }, 'Aceite enviado. O corretor vai confirmar com você e com o proprietário.')}>Confirmar aceite</button>
+                      <button class="botao contorno" type="button" @click=${() => { this.confirmandoAceite = null; this.focar(`#aceitar-${n.ref}`); }}>Cancelar</button>
+                    </div>
+                  </div>`
+                : html`<div class="pilulas coluna">
+                    ${aceitavel ? html`<button class="botao" type="button" ?disabled=${this.enviando} id=${`aceitar-${n.ref}`} @click=${() => { this.confirmandoAceite = aceitavel.ref; this.focar(`#confirmar-aceite-${n.ref}`); }}>Aceitar ${reais(aceitavel.valor_c)}</button>` : nothing}
+                    <button class="botao contorno" type="button" aria-expanded=${this.ofertando === n.ref ? 'true' : 'false'} ?disabled=${this.enviando} @click=${() => { const abrir = this.ofertando !== n.ref; this.ofertando = abrir ? n.ref : null; this.erroOferta = null; if (abrir) this.focar(`#valor-${n.ref}`); }}>Fazer outra oferta</button>
+                    <button class="botao contorno" type="button" aria-expanded=${this.mensagemEm === n.ref ? 'true' : 'false'} ?disabled=${this.enviando} @click=${() => { const abrir = this.mensagemEm !== n.ref; this.mensagemEm = abrir ? n.ref : null; if (abrir) this.focar(`#mensagem-${n.ref}`); }}>Falar com ${corretor === 'o corretor' ? corretor : `o ${corretor}`}</button>
+                  </div>`}
+              ${this.ofertando === n.ref
+                ? html`<form @submit=${(e: Event) => this.ofertar(e, n)}>
+                    <label>Sua oferta (R$)<input id=${`valor-${n.ref}`} name="valor" inputmode="decimal" autocomplete="off" required placeholder="1.380.000" aria-invalid=${this.erroOferta === n.ref ? 'true' : 'false'} aria-describedby=${this.erroOferta === n.ref ? `erro-valor-${n.ref}` : nothing} /></label>
+                    <div><button class="botao" type="submit" ?disabled=${this.enviando}>${this.enviando ? 'Enviando…' : 'Enviar oferta'}</button></div>
+                  </form>`
+                : nothing}
+              ${this.mensagemEm === n.ref
+                ? html`<form @submit=${(e: Event) => this.mensagemDaNegociacao(e, n, nome)}>
+                    <label>Mensagem para ${corretor} sobre ${nome}<textarea id=${`mensagem-${n.ref}`} name="texto" required maxlength="900"></textarea></label>
+                    <div><button class="botao" type="submit" ?disabled=${this.enviando}>${this.enviando ? 'Enviando…' : 'Enviar mensagem'}</button></div>
+                  </form>`
+                : nothing}
+              ${this.avisoEm === `negociacao-${n.ref}` && this.aviso ? html`<div id=${`erro-valor-${n.ref}`} class="aviso ${this.aviso.ok ? '' : 'erro'}" role=${this.aviso.ok ? 'status' : 'alert'}>${this.aviso.texto}</div>` : nothing}
+              <p class="nota">Ao aceitar, ${corretor} confirma com o proprietário antes de fechar.</p>`
+          : html`<div class="etiqueta">Situação</div>
+              <div class="titulo-bloco">${SITUACAO_TEXTO[n.situacao]}</div>
+              ${this.avisoEm === `negociacao-${n.ref}` && this.aviso ? html`<div class="aviso ${this.aviso.ok ? '' : 'erro'}" role=${this.aviso.ok ? 'status' : 'alert'}>${this.aviso.texto}</div>` : nothing}`}
+      </section>
+    </article>`;
   }
 
-  /** Arquivos ainda não têm fonte no app (D-73): a aba diz onde os documentos chegam. */
-  private abaArquivos(p: Linha) {
-    return html`<section>
-      <h2>Arquivos</h2>
-      <p class="suave">Nenhum arquivo por aqui ainda. Por enquanto, ${primeiroNome(p.corretor?.nome)} envia documentos e contratos pelo WhatsApp.</p>
-    </section>`;
+  private telaPropostas(p: Linha) {
+    const negociacoes: NegociacaoPublica[] = p.negociacoes ?? [];
+    if (!negociacoes.length) return html`<section class="bloco"><p class="suave sem-margem">Quando houver uma negociação, as propostas aparecem aqui.</p></section>`;
+    return html`${negociacoes.map((n) => this.negociacao(n, p, negociacoes.length > 1))}`;
+  }
+
+  /** Arquivos ainda não têm fonte no app (D-73): a tela diz onde os documentos chegam. */
+  private telaArquivos(p: Linha) {
+    return html`<section class="bloco"><p class="suave sem-margem">Nenhum arquivo por aqui ainda. Por enquanto, ${primeiroNome(p.corretor?.nome)} envia documentos e contratos pelo WhatsApp.</p></section>`;
+  }
+
+  /** Título e linha de baixo de cada tela (R4): a entrada saúda; as áreas dizem o que são. */
+  private cabecalho(tela: TelaPortal, p: Linha): { titulo: string; sub: TemplateResult | typeof nothing } {
+    const corretor = primeiroNome(p.corretor?.nome);
+    const negociacoes: NegociacaoPublica[] = p.negociacoes ?? [];
+    switch (tela) {
+      case 'imoveis':
+        return { titulo: 'Imóveis para você', sub: html`<p class="sub">Diga o que achou de cada um; ${corretor} ajusta a busca.</p>` };
+      case 'propostas':
+        return { titulo: negociacoes.length > 1 ? 'Suas propostas' : 'Sua proposta', sub: nothing };
+      case 'conversa':
+        return { titulo: 'Conversa', sub: html`<p class="sub">Com ${corretor}: a mensagem chega na hora.</p>` };
+      case 'agenda':
+        return { titulo: 'Suas visitas', sub: nothing };
+      case 'arquivos':
+        return { titulo: 'Arquivos', sub: nothing };
+      default:
+        return { titulo: 'Olá', sub: html`<p class="sub">Aqui fica tudo o que ${corretor} separou para você.</p>` };
+    }
   }
 
   render() {
-    if (this.estado === 'carregando') return html`<div class="centro suave">Carregando…</div>`;
+    if (this.estado === 'carregando') return html`<main class="portal centro suave">Carregando…</main>`;
     if (this.estado !== 'pronto') return telaDeErro(this.estado, 'Seu portal', () => { this.estado = 'carregando'; void this.carregar(); });
     const p = this.portal!;
     fusoDaConta = typeof p.fuso === 'string' && p.fuso ? p.fuso : undefined;
-    const abas = abasDoPortal(p);
-    const ids = abas.map((a) => a.id);
-    // A aba atual é sempre uma das que existem (o endereço pode pedir `#propostas` sem negociação).
-    const atual: AbaPortal = ids.includes(this.aba) ? this.aba : 'conversa';
-    const passo = proximoPassoDoPortal(p, Date.now(), p.fuso);
-    const nome = p.corretor?.nome ?? 'Seu corretor';
+    // A tela atual é sempre uma que existe (o endereço pode pedir `#propostas` sem negociação).
+    const tela: TelaPortal = this.tela === 'inicio' || this.tela === 'conversa' || abasDoPortal(p).some((a) => a.id === this.tela) ? this.tela : 'inicio';
+    const { titulo, sub } = this.cabecalho(tela, p);
     const zap = p.corretor ? linkWhatsapp(p.corretor.telefone, 'Olá! Estou no meu portal e queria falar com você.') : null;
-    return html`
-      <header class="barra">
-        <div class="linha">
-          <div class="titulo">
-            <h1>Meu atendimento</h1>
-            <div class="quem">com ${nome}${p.corretor?.creci ? ` · CRECI ${p.corretor.creci}` : ''}</div>
-          </div>
-          ${zap ? html`<a class="botao verde zap" href=${zap} target="_blank" rel="noopener">WhatsApp</a>` : nothing}
-          ${p.corretor?.foto_url
-            ? html`<img class="avatar" src=${p.corretor.foto_url} alt=${`Foto de ${nome}`} />`
-            : html`<span class="avatar" aria-hidden="true">${iniciais(nome)}</span>`}
-        </div>
-      </header>
-      ${passo
-        ? html`<div class="faixa"><div class="linha">
-            <div><small>Próximo passo</small><strong>${passo.texto}</strong></div>
-            <button class="botao" type="button" @click=${() => this.irPara(passo.aba)}>Ver</button>
-          </div></div>`
-        : nothing}
-      <nav class="abas quatro" role="tablist" aria-label="Seu atendimento" @keydown=${(e: KeyboardEvent) => this.teclaNasAbas(e, ids)}>
-        ${abas.map(
-          (a) => html`<button type="button" role="tab" id=${`guia-${a.id}`} aria-controls="painel" aria-selected=${atual === a.id ? 'true' : 'false'} tabindex=${atual === a.id ? '0' : '-1'} @click=${() => this.irPara(a.id)}>
-            ${a.rotulo}${a.n !== null ? html`<span class="n">${a.n}</span>` : nothing}
-          </button>`,
-        )}
-      </nav>
-      <div class="conteudo" id="painel" role="tabpanel" tabindex="0" aria-labelledby=${`guia-${atual}`}>
-        ${atual === 'imoveis'
-          ? this.abaImoveis(p)
-          : atual === 'agenda'
-            ? this.abaAgenda(p)
-            : atual === 'propostas'
-              ? this.abaPropostas(p)
-              : atual === 'arquivos'
-                ? this.abaArquivos(p)
-                : this.abaConversa(p)}
-      </div>
-    `;
+    const comCompositor = tela === 'conversa' && !!p.url_acoes;
+    return html`<main class="portal ${comCompositor ? 'com-compositor' : ''}">
+      ${tela !== 'inicio' ? html`<button class="voltar" type="button" @click=${() => this.irPara('inicio')}>‹ Início</button>` : nothing}
+      ${rotuloDoCorretor(p.corretor)}
+      <h1 tabindex="-1">${titulo}</h1>
+      ${sub}
+      ${tela === 'imoveis'
+        ? this.telaImoveis(p)
+        : tela === 'agenda'
+          ? this.telaAgenda(p)
+          : tela === 'propostas'
+            ? this.telaPropostas(p)
+            : tela === 'arquivos'
+              ? this.telaArquivos(p)
+              : tela === 'conversa'
+                ? this.telaConversa(p)
+                : this.telaInicio(p)}
+      ${rodape(p.corretor, zap, this.avisoAberto, () => { this.avisoAberto = !this.avisoAberto; })}
+    </main>`;
   }
 }

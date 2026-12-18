@@ -12,5 +12,5 @@ segue o padrão Miami descrito em `specs/paginas_publicas.md`.
    toque de 44 px, nada passando da borda a 320 e 390 px.
 3. **Nunca** cor literal, token do tema da instância, fonte de servidor de terceiros, CSS ou HTML vindo do
    corretor, nem a identidade Miami nas telas autenticadas.
-4. Página pública que ainda está clara (Seleção, Portal do Cliente, Atendente) passa ao padrão quando for
+4. Página pública que ainda está clara (o Atendente; a Seleção e o Portal do Cliente passaram na I9) passa ao padrão quando for
    mexida, ou numa issue própria; não de passagem num PR de outro assunto.

@@ -41,4 +41,4 @@ Moderno, Minimalista, Vitrine) ficam como escolha e não recebem evolução nova
 ## Pendências
 
 - Referência visual (PNG e `.layout.json` em `specs/layout/`) do tema Miami para aprovação do dono; até lá, as capturas da sessão servem de conferência.
-- Levar o padrão para a Seleção (`publico/selecao.ts`), o Portal do Cliente (`publico/link.ts`) e o Atendente do site (`publico/atendente.ts`), que hoje continuam claros.
+- Levar o padrão para o Atendente do site (`publico/atendente.ts`), que hoje continua claro. A Seleção e o Portal do Cliente (`publico/selecao.ts`) passaram ao padrão na I9 (#388), com o teste `testes/portal-miami-chromium.test.ts`.
