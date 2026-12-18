@@ -348,6 +348,46 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Proposta mínima:** `variante="tracejado"` e `selecionado` no `urbi-card`; `mascara="moeda"` no `urbi-input` (exibe `R$ 1.234,56`, emite o número em `urbi:input-change`); `subtitulo?: string` em `UrbiKanbanLista`, para mostrar a soma sem perder a contagem.
 
+## 41. A app criar os usuários de serviço dos agentes, por conta (D-141; arco #360, F1)
+
+**Por quê:** cada corretor tem três agentes (Porteiro, Mensageiro e Negociador), usuários externos de serviço na conta dele (D-141). Conferido no SDK 111 (`contas.md`, "Todo usuário externo tem uma conta"): criar um externo direto exige as alçadas `usuarios` **e** `contas`, que a app não tem. O caminho que o SDK documenta para a app é o convite (`contas.md`, "Provisionamento por app: a app admite externo, por convite"; o manifesto já declara `provisiona_externos` para o corretor), mas ele não atende o usuário de serviço: "A app **não cria usuário**. Ela emite um **convite**", que só resolve "no aceite" ("O convidado recebe um link … e informa o nome"), com e-mail de ativação, e "só a credencial de **e-mail** tem fluxo de aceite implementado"; o agente não tem pessoa nem e-mail para aceitar (item 43). Além disso, mais de um externo na mesma conta só com a política "permite contas multi-usuário" (`contas.md`, "Políticas de instância"). `specs/fluxo_de_negocio.md` § 9.4.
+
+**Até lá:** ativação assistida: a equipe da plataforma cria os três usuários na conta do corretor e liga a política (bloco B13, #373).
+
+**Proposta mínima:** a app declarar no manifesto os usuários de serviço que cada conta recebe (nome, role do app, natureza) e o shell criá-los quando a conta é criada ou a app é instalada nela, sem alçada extra para quem usa a app, com a criação na trilha de auditoria.
+
+## 42. O corretor emitir e renovar o token dos agentes (D-141; arco #360, F2)
+
+**Por quê:** o corretor liga cada agente por API à conta de IA dele (D-141), e para isso precisa do token de cada usuário de serviço. `tokens-api.md` ("Quem pode emitir" e "Seus próprios tokens", SDK 111): quem emite o token de um externo é a alçada Usuários; o externo não emite nem renova. Estende o item 35 (token do Meu agente) aos três usuários de serviço da conta.
+
+**Até lá:** a equipe emite e entrega por canal seguro, com prazo; a renovação também passa por ela.
+
+**Proposta mínima:** o titular da conta emitir, renovar e revogar o token dos usuários de serviço da própria conta, com prazo máximo, escopo de alçadas vazio e registro na trilha de auditoria (mesma forma do item 35).
+
+## 43. Externo de natureza `servico` sem e-mail (D-141; arco #360, F19)
+
+**Por quê:** os agentes não têm e-mail. `autenticacao.md` (SDK 111) descreve a natureza `servico`, em que "a única credencial é o token de API", mas `contas.md` trata a criação de externo como ato de membership "com um e-mail escolhido por quem cria", sem dizer se aceita natureza sem e-mail.
+
+**Até lá:** conferir na instância de teste (F19, por recomendação do plano, até o dono confirmar). Este pedido só vale **se a conferência mostrar que falta**; se a instância aceitar, o item sai daqui.
+
+**Proposta mínima:** criar externo de natureza `servico` sem e-mail, só com o token como credencial.
+
+## 44. Lacunas de UI da rodada 4 do mockup (D-150; spec 11.9)
+
+**Por quê:** a rodada 4 (`specs/telas/rodada4/`) desenha a tela autenticada só com a UI do UrbiVerso (D-150); o que os primitivos do SDK 111 (`ui-componentes-*`) não têm virou pendência visual na spec 11.9, com o substituto que a tela usa. Conferir de novo no SDK 118 (fase I0c, #378) antes de cada fase de tela.
+
+- **a. Miniatura de foto e galeria ordenável.** O `urbi-seletor-arquivo` lista só nome e tamanho; não há imagem quadrada nem galeria que arraste (complementa o item 7, cartão com capa).
+- **b. Campo de dinheiro.** `urbi-input-numero` com máscara "R$" e pontos de milhar (o mesmo do item 40, máscara de moeda).
+- **c. Variação e linha secundária no KPI.** `urbi-kpi` com variação (seta e valor, ex.: "+0,8") e um subtítulo menor sob o número (ex.: "2 de 38").
+- **d. Passos numerados.** Um stepper ("1 de 3") para o cadastro em etapas no celular.
+- **e. Linha do tempo com trilho.** `urbi-feed` com trilho vertical e marcadores.
+- **f. Funil.** Gráfico de funil (trapézios) com contagem e % por etapa.
+- **g. Barra de etapas em seta.** Etapas do negócio em seta, com a atual marcada. A barra de progresso linear do item 11 já existe no SDK 111 (`urbi-barra-progresso`, `ui-componentes-conteudo.md`, "Disponível a partir do **SDK 104**"); o que falta aqui são as etapas em seta com a atual marcada, que ela não faz.
+
+**Até lá:** os substitutos da tabela "Pendências visuais da rodada 4" da spec 11.9; nada de CSS próprio na tela autenticada.
+
+**Proposta mínima:** os sete itens acima como props ou primitivos novos do catálogo `urbi-*`.
+
 ## Se o shell não puder atender 1 e 2 a tempo
 
 Usar um parceiro de soluções da Meta já aprovado (caminho B da spec 9.0) como ponte: ele recebe da Meta e reenvia por `POST` simples para o `wh` do app, sem desafio e com autenticação própria. Custo e dependência a decidir com o dono.
