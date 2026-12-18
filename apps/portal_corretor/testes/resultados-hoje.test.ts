@@ -374,3 +374,24 @@ test('banco falso: gt, gte, lt, lte e neq como no contrato (borda inclusa em gte
   assert.deepEqual(await ids({ 'quando[neq]': t(2) }), [1, 3], 'neq: nulo não passa (NULL <> x não é verdadeiro)');
   assert.deepEqual(await ids({ 'quando[gte]': t(2), 'quando[lte]': t(2) }), [2], 'intervalo fechado de um instante');
 });
+
+test('GET /inicio: as quatro taxas com a fração e o dinheiro do mês entram sem tirar as chaves antigas (#361)', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await semear(banco.ctxSistema([{ id: 100, nome: 'Corretora Teste (demo)' }]));
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    assert.equal((await chamar('POST', '/demo/semear', {})).status, 201);
+    const r = (await chamar('GET', '/inicio?dias=30')).corpo.resultados;
+    assert.deepEqual(Object.keys(r.taxas), ['contato_venda', 'anuncio_contato', 'contato_visita', 'visita_venda']);
+    assert.deepEqual(r.taxas.contato_visita, { num: 3, den: 6, pct: null, forma: 'fracao', texto: '3 de 6 · poucos casos' });
+    assert.deepEqual([r.taxas.contato_venda.texto, r.taxas.contato_venda.coorte_dias, r.taxas.visita_venda.coorte_dias], ['0 de 6 · poucos casos', 90, 90]);
+    assert.equal(r.taxas.anuncio_contato.legenda, 'visitas à Página');
+    assert.equal(r.taxas.anuncio_contato.forma, 'frase', 'sem visita medida, frase');
+    // Nada ganho no mês: valor nulo (frase na tela), quantidade zero.
+    assert.deepEqual(r.vendido_mes, { valor_c: null, negocios: 0 });
+    assert.deepEqual(r.comissao_fechada_mes, { valor_c: null, negocios: 0 });
+    // Prevista ponderada = a previsão de Números da mesma semente (numeros.test.ts); sem ponderar = Σ da comissão dos abertos.
+    assert.deepEqual([r.comissao_prevista.valor_c, r.comissao_prevista.negocios, r.comissao_prevista.sem_ponderar_c], [10333750, 6, r.comissao_em_jogo_c]);
+    // As chaves que a tela atual lê continuam.
+    for (const k of ['leads_novos', 'tempo_primeiro_contato_min', 'visitas_marcadas', 'negocios_abertos', 'comissao_em_jogo_c', 'origens', 'indisponivel', 'parcial']) assert.ok(k in r, k);
+  });
+});
