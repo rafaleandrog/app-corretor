@@ -263,8 +263,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | A-11 | B11 Rotas e papéis dos agentes | #371 | sim | B8, B10, I0b | [ ] |
 | A-12 | B12 Agente parado e limites | #372 | sim | B11 | [ ] |
 | A-13 | B14 Negociador como usuário de serviço | #375 | não | B11 | [ ] |
-| A-14 | B15 Colar conversa no Novo cliente | #376 | não | B11 e B13 (Mensageiro ativo numa conta de teste, para o teste de ponta a ponta) | [ ] só depois do B13, que está na última linha |
-| fim | B13 Ativar os agentes numa conta de teste | #373 | não | release final e ação do dono na instância (o B15 espera por ele) | [ ] espera o dono |
+| A-14 | B15 Colar conversa no Novo cliente | #376 | não | B11 (o teste de ponta a ponta na instância espera o B13) | [ ] entra antes da release final |
+| fim | B13 Ativar os agentes numa conta de teste | #373 | não | release final e ação do dono na instância; depois dele, o teste de ponta a ponta do B15 | [ ] espera o dono |
 | fora | B16 Pedir visita pela Página (Onda 2) | #379 | sim | ordem do dono | fora do arco |
 
 ### Frente B — interface
@@ -272,7 +272,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | Ordem | Fase | Issue | Espera | Status |
 |---|---|---|---|---|
 | B-1 | I0b Documentos e fontes do arco na `main` | #377 | — | [~] PR #390 aberto (18/12/2026) |
-| B-2 | I0a Estado da Arte | #374 | — | [ ] |
+| B-2 | I0a Estado da Arte | #374 | — | [~] PR aberto (18/12/2026) |
 | B-3 | I0c SDK 111 → 118 | #378 | — | [ ] |
 | B-4 | I1 Referências de layout da rodada 4 | #380 | I0b, I0c | [ ] |
 | B-5 | I2 Moldura: Início, duas colunas, Criar | #381 | I1 | [ ] |
@@ -291,7 +291,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 1. I0 e I1 (documentos e referências): tudo o mais depende deles.
 2. Em paralelo: as etapas A1 e A2 do plano (A1 = B2 e B3; A2 = B8; não confundir com as ordens A-1, A-2... da tabela acima), que não mexem em tela, com I2 e I3.
 3. I4 quando B8 estiver na `main`; I5 a I10 na ordem, cada uma depois do bloco que cruza.
-4. B9, depois B10 a B12 e B14 (que depende só do B11); o B13 fica para o fim, com a release e a equipe da plataforma, e o B15 só entra depois dele (depende de B11 e B13). A tabela da Frente A segue essa ordem; no plano das duas frentes a etapa A5 (B13 e B15) vem antes da A6 (B14), mas o B14 não depende do B13.
+4. B9, depois B10 a B12, B14 e B15 (os dois dependem só do B11); o B15 entra **antes da release final**, e o teste de ponta a ponta dele na instância fica para depois do B13, que segue no fim, depois da release, com a equipe da plataforma (decisão da coordenadora do arco, 18/12/2026). A tabela da Frente A segue essa ordem; no plano das duas frentes a etapa A5 (B13 e B15) vem antes da A6 (B14), mas o B14 não depende do B13.
 
 ### Pendências para as próximas sessões (fase 1.8, atualizado em 18/12/2026)
 
@@ -300,7 +300,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **Pendências visuais (spec 11.9, pedido ao shell 44):** conferir no SDK 118 quando a I0c (#378) entrar; o que o SDK novo resolver sai da tabela e do pedido no mesmo PR.
 - **Recomendações à espera do dono:** F3, F4, F6 a F19, F23 e M1 a M9, menos a M6 (resolvida pela D-158). Quando o dono responder, a resposta vira `D-nn` na spec.
 - **Página pública:** resolvido (D-158, 18/12/2026): vale o desenho da rodada 4 e o PR #356 foi fechado; a I8 não depende mais dele.
-- **B13 (#373):** ligar os agentes numa conta de teste só depois da release final, com a equipe da plataforma (pedidos ao shell 41 a 43).
+- **B13 (#373):** ligar os agentes numa conta de teste só depois da release final, com a equipe da plataforma (pedidos ao shell 41 a 43). Depois dele, o teste de ponta a ponta do B15 (#376) na instância: o B15 entra antes da release, testado só no código (decisão da coordenadora, 18/12/2026).
 - **Mockups antigos:** apagar as rodadas 1 a 3 aguarda o ok do dono; `specs/telas_padrao_b.md` só ganhou nota no topo (não é reescrito neste arco).
 
 ## Fase 2 — Validação com corretores reais (spec 15.2)
@@ -337,6 +337,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 18/12/2026 | I0a (#374), arco #360 | Estado da Arte versão 3: a § 15.1 de `specs/fluxo_de_negocio.md` aplicada seção por seção (três agentes como usuários de serviço na conta do corretor, rodando na conta de IA dele; delegação por verbo e envelope; Porteiro; toda taxa com a contagem; Início e duas colunas; Miami no Portal; números por imóvel e por peça; regras novas; limites e pedidos ao shell), com o que é por recomendação marcado. Junto, duas sobras da revisão do #390: a D-94 sem a mistura "conta" × "conta de IA", e a ordem B15 antes da release, com o teste de ponta a ponta depois do B13 | PR da I0a | revisão; I2 (#381) |
 | 18/12/2026 | I0b (#377), arco #360 | Fontes do arco na `main` sem reescrever (`specs/fluxo_de_negocio.md`, `specs/plano_fluxo_e_interface.md`, `specs/telas/rodada4/` com 38 telas, o mapa `R4Mapa.html` e o README); decisões D-141 a D-158 na spec, revisões em D-94, D-103, D-108, D-112, D-114 e D-140 (texto antigo como histórico) e notas em 5.1, 10.1, 10.3, 10.9.7, 10.9.8, 11, 11.0.1, P01, P10 e 14; pendências visuais da rodada 4 na 11.9; pedidos ao shell 41 a 44; `CLAUDE.md` com as regras da § 15.3 do fluxo; fase 1.8 neste plano. Sem código, sem `versao` | #390 | I0a (#374, merge pela coordenadora do arco, por ordem do dono na conversa de 18/12/2026) e I0c (#378); Frente A pelo B1 (#361) |
 | 15/12/2026 | Fotos nas páginas públicas | Em app segregada por conta, `req.arquivos.url` sem conta resolvida dá 404, e a rota pública não tem conta: nenhuma foto aparecia na página, na ficha, na seleção, no portal e no atendente. Agora o link assinado (24 h) é gerado onde a conta é conhecida (a rota do corretor que grava a vitrine) e guardado em `vitrine_publica.dados.links`; o evento por conta `fotos_publicas_renovar` (a cada 6 h) e o `aoIniciar` renovam. Sem mudança de schema nem `versao` | (este PR) | Merge e release (ordem do dono); conferir as fotos dos 12 imóveis de teste do Rafael Leandro no homolog |
 | 14/12/2026 | Reversão do #353 e o padrão Miami das páginas públicas (M7) | A identidade Miami sai das telas autenticadas (volta o Padrão B, `urbi-*`; mantido o kit 116.3.23; `versao` 0.1.79). O Miami vira o tema da Minha Página e o tema com que a página nova nasce (`TEMA_INICIAL`; o Clássico segue de fallback), com miniatura na Aparência, teste `pagina-miami-chromium` das regras medidas, `specs/paginas_publicas.md` e a regra `.claude/rules/paginas-publicas.md` para toda página pública futura | rafaleandrog/app-corretor#354 e #355 | Dono aprovar a referência visual e decidir o merge |
