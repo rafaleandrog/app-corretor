@@ -150,6 +150,11 @@ export interface PreviaPagina {
   destacar?: Bloco['tipo'] | null;
 }
 
+/** O endereço como o servidor o resolve (`texto(c, 40).toLowerCase()` em backend/publico.ts). */
+function enderecoCanonico(c: string | null): string {
+  return (c ?? '').trim().slice(0, 40).toLowerCase();
+}
+
 // Minha Página (`/portal_corretor/p?c=<endereço>`) e ficha pública do imóvel (`…&i=<código>`), no
 // formato do mockup M6 desde o B9: capa com foto, nome, CRECI só se houver (D-93) e WhatsApp;
 // imóveis em destaque com "Quero saber mais"; a cor da marca do corretor (D-85).
@@ -189,7 +194,9 @@ export class PcPaginaPublica extends LitElement {
    * construção), como a chave da visita; cada página guarda a sua, sem vazar de uma para outra.
    */
   private readonly campanha: Record<string, string> = (() => {
-    const chave = `pc-campanha:${this.params.get('c') ?? ''}`;
+    // Forma canônica do endereço (a mesma que o servidor resolve, backend/publico.ts:81: apara, corta em 40 e
+    // põe em minúsculas), para `?c=Rafael` e o `c=rafael` do link da ficha serem a mesma chave.
+    const chave = `pc-campanha:${enderecoCanonico(this.params.get('c'))}`;
     const daUrl: Record<string, string> = {};
     for (const k of CAMPOS_CAMPANHA) {
       const v = campanhaLimpa(this.params.get(k));

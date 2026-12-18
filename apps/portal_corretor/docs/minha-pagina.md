@@ -227,14 +227,17 @@ O que o app faz com isso:
   cria canal novo); sem `utm_source`, **Página**;
 - a campanha é limpa antes de gravar: só letras, números, espaço, `-`, `_` e `.`, até 80 caracteres;
   HTML e símbolos saem. O `utm_medium` é aceito e ainda não é gravado;
-- se o link não traz nada (nem fonte nem campanha), tudo segue como antes: origem Página, sem campanha;
+- se o link não traz nada (nem fonte nem campanha), a **visita** fica sem origem e o **contato novo**
+  nasce com a origem Página, sem campanha (a Página é criada se ainda não existir);
 - se traz **só a fonte** (`utm_source`, sem campanha), a visita e o contato levam o canal dessa fonte,
   sem campanha (`utm_source=instagram` vira origem Instagram); fonte desconhecida vira Outro;
 - se traz **campanha** (`utm_campaign` ou `o`), com ou sem fonte, a origem tem a campanha; sem fonte o
   canal é Página;
-- a conta guarda no máximo **300 origens no total**, contadas todas (as do link e as que você criou
-  ou o app criou por outro caminho): com 300 ou mais, fonte ou campanha nova do link não cria origem
-  (a visita conta sem origem e o contato nasce com a origem Página).
+- a conta tem um teto de **300 origens**, contadas todas (as do link e as que você criou ou o app criou
+  por outro caminho): com 300 ou mais, fonte ou campanha nova do link não cria origem (a visita conta
+  sem origem e o contato nasce com a origem Página). O teto vale só para as origens criadas pelo link;
+  o contato novo ainda cria a origem Página quando ela não existe, e o Atendente do site cria a sua
+  campanha, então o total pode passar um pouco de 300.
 
 Os números por imóvel, por origem e por peça aparecem nas telas de números (blocos seguintes da
 medição); esta versão só passa a guardar o imóvel e a campanha.
@@ -361,12 +364,14 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
   Configurações da app › Webhooks:
   - `formulario_lead`: o formulário da página e da ficha;
   - `clique_link`: o clique no link;
-  - `sinal_pagina`: a visita e o toque no WhatsApp da página ([Medição](#medição)), só com o tipo
-    (`visita` ou `whatsapp`). Página já no ar antes da versão 0.1.72 ganha o endereço no próximo
-    Publicar ou **Atualizar agora**. A página do app manda só o tipo, mas o registro de chamadas da
-    plataforma guarda por até 90 dias o corpo de cada chamada recebida, e campo que o manifesto não
-    declara com `descartar` fica gravado. Quem chamar o endereço direto pode mandar outros campos, e
-    eles também ficam no registro.
+  - `sinal_pagina`: a visita e o toque no WhatsApp da página ([Medição](#medição)). Página já no ar antes
+    da versão 0.1.72 ganha o endereço no próximo Publicar ou **Atualizar agora**. A página manda o
+    tipo (`visita` ou `whatsapp`), o código do imóvel quando é a ficha e a campanha do link, se houver
+    (`utm_source`, `utm_medium`, `utm_campaign`, `o`), nada do visitante. O registro de chamadas da
+    plataforma guarda por até 90 dias o corpo de cada chamada: ficam o tipo e o código do imóvel; os
+    campos da campanha são declarados para não ficarem no registro (aparecem sempre vazios). Campo que
+    o manifesto não declara fica gravado: quem chamar o endereço direto e mandar outros campos os verá
+    no registro.
   - `atendente_site`: as perguntas ao [Atendente do site](atendente-do-site.md#para-o-administrador),
     gerado quando o corretor liga o Atendente com a página no ar; a pergunta e o histórico não ficam
     no registro de chamadas.
@@ -380,7 +385,7 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
   chega ao app) e fica guardado pelo prazo de retenção de eventos da instância. Todo membro da
   conta o lê, inclusive um negociador convidado: é risco residual documentado em Negociação e
   mandato › Negociador humano, até a plataforma deixar o webhook gravar na conta. O
-  `pagina_sinal` leva só o tipo; o app grava uma linha por evento (a reentrega do mesmo evento não
+  `pagina_sinal` leva o tipo, o código do imóvel da ficha e o canal e a campanha do link (sem dado do visitante); o app grava uma linha por evento (a reentrega do mesmo evento não
   conta duas vezes) e não inscreve ninguém para ser avisado dele.
 - **Endereço público da instância:** o link rastreado só é gerado quando a instância tem URL
   pública configurada.

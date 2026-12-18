@@ -35,17 +35,22 @@ const pagina = (o = {}) => ({
   blocos: [
     { tipo: 'apresentacao', ativo: true, titulo: 'Oi', texto: 'Atendo no Sudoeste.' },
     { tipo: 'contato', ativo: true, whatsapp: true, whatsapp_fixo: true, instagram: null },
+    ...(o.comImovel ? [{ tipo: 'imoveis', ativo: true, titulo: 'Imóveis' }] : []),
   ],
 });
 let dados = null;
+// O servidor resolve o endereço apando, cortando em 40 e pondo em minúsculas (backend/publico.ts): a vitrine
+// devolve o endereço canônico do \`c\` pedido, como a de verdade.
 window.urbiVerso = { api: async (url) => {
-  if (String(url).includes('/vitrine/imovel')) return { pagina: dados.pagina, imovel: { codigo: 'IM-0001', tipo: 'casa', titulo: 'Casa', fotos: [], caracteristicas: [] } };
-  return dados;
+  const c = new URL(String(url), location.origin).searchParams.get('c') || '';
+  const pg = { ...dados.pagina, endereco: c.trim().slice(0, 40).toLowerCase() };
+  if (String(url).includes('/vitrine/imovel')) return { pagina: pg, imovel: { codigo: 'IM-0001', tipo: 'casa', titulo: 'Casa', fotos: [], caracteristicas: [] } };
+  return { ...dados, pagina: pg };
 } };
 window.montar = async (o = {}) => {
   document.body.innerHTML = '';
   const el = document.createElement('pc-pagina-publica');
-  dados = { pagina: pagina(o), imoveis: [] };
+  dados = { pagina: pagina(o), imoveis: o.comImovel ? [{ codigo: 'IM-0001', tipo: 'casa', titulo: 'Casa', capa: null, preco_c: 100000000 }] : [] };
   if (o.previa) el.previa = dados;
   document.body.appendChild(el);
   for (let i = 0; i < 50 && !el.shadowRoot?.querySelector('a.zap-fixo'); i++) await new Promise((r) => setTimeout(r, 10));
@@ -194,6 +199,27 @@ test('#363 no Chromium: a campanha guardada na aba vale só para a página em qu
     assert.deepEqual(await abrir('?c=b'), [{ tipo: 'visita' }], 'página B sem parâmetros na mesma aba: sem a campanha de A');
     assert.deepEqual(await abrir('?c=b&o=y'), [{ tipo: 'visita', o: 'y' }], 'página B com campanha própria: a dela');
     assert.deepEqual(await abrir('?c=a'), [{ tipo: 'visita', o: 'x' }], 'volta a A sem parâmetros: a campanha de A segue guardada (uma por página)');
+
+    // O cenário do B6: entra com o endereço em outra forma (maiúsculas e espaços) e campanha, e chega à ficha
+    // pelo link que o próprio cartão da página monta (com o endereço canônico que a vitrine devolveu).
+    await p.goto(`${ORIGEM}/portal_corretor/p?c=%20Rafael%20&o=x`);
+    await p.evaluate(() => (window as any).montar({ comImovel: true }));
+    const href = await p.evaluate(async () => {
+      const el = document.querySelector('pc-pagina-publica') as any;
+      await el.updateComplete;
+      return el.shadowRoot.querySelector('article.cartao a.ver')?.getAttribute('href') ?? null;
+    });
+    assert.equal(href, '/portal_corretor/p?c=rafael&i=IM-0001', 'o cartão monta o link com o endereço canônico');
+    await p.goto(`${ORIGEM}${href}`);
+    await p.evaluate(() => {
+      for (const k of Object.keys(sessionStorage)) if (k.startsWith('pc-visita:')) sessionStorage.removeItem(k);
+    });
+    await p.evaluate(() => (window as any).montar());
+    assert.deepEqual(
+      await p.evaluate(() => (window as any).sinais.map((s: any) => s.corpo)),
+      [{ tipo: 'visita', o: 'x', imovel_codigo: 'IM-0001' }],
+      'entrou por outra forma do endereço: a ficha aberta pelo link da página continua na campanha',
+    );
     await contexto.close();
 
     // Sem sessionStorage (o acesso lança): nada quebra e a campanha vem só da URL.
@@ -210,6 +236,7 @@ test('#363 no Chromium: a campanha guardada na aba vale só para a página em qu
     await q.evaluate(() => (window as any).montar());
     // Sem sessionStorage a visita também não é contada por aba (a chave não grava); o sinal, se sai, leva a campanha da URL.
     const corpos = await q.evaluate(() => (window as any).sinais.map((s: any) => s.corpo));
+    assert.ok(corpos.length >= 1, 'sem sessionStorage o sinal ainda sai');
     assert.ok(corpos.every((c: any) => c.o === 'x'), 'campanha só da URL, sem quebrar');
     assert.equal(erros.length, 0, erros.join('\n'));
     await sem.close();
