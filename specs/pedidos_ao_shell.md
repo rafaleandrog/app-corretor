@@ -350,7 +350,7 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 ## 41. A app criar os usuários de serviço dos agentes, por conta (D-141; arco #360, F1)
 
-**Por quê:** cada corretor tem três agentes (Porteiro, Mensageiro e Negociador), usuários externos de serviço na conta dele (D-141). Conferido no SDK 111 (`contas.md`, "Todo usuário externo tem uma conta"): criar um externo exige as alçadas `usuarios` **e** `contas`, que a app não tem; e mais de um externo na mesma conta só com a política "permite contas multi-usuário" (`contas.md`, "Políticas de instância"). `specs/fluxo_de_negocio.md` § 9.4.
+**Por quê:** cada corretor tem três agentes (Porteiro, Mensageiro e Negociador), usuários externos de serviço na conta dele (D-141). Conferido no SDK 111 (`contas.md`, "Todo usuário externo tem uma conta"): criar um externo direto exige as alçadas `usuarios` **e** `contas`, que a app não tem. O caminho que o SDK documenta para a app é o convite (`contas.md`, "Provisionamento por app: a app admite externo, por convite"; o manifesto já declara `provisiona_externos` para o corretor), mas ele não atende o usuário de serviço: "A app **não cria usuário**. Ela emite um **convite**", que só resolve "no aceite" ("O convidado recebe um link … e informa o nome"), com e-mail de ativação, e "só a credencial de **e-mail** tem fluxo de aceite implementado"; o agente não tem pessoa nem e-mail para aceitar (item 43). Além disso, mais de um externo na mesma conta só com a política "permite contas multi-usuário" (`contas.md`, "Políticas de instância"). `specs/fluxo_de_negocio.md` § 9.4.
 
 **Até lá:** ativação assistida: a equipe da plataforma cria os três usuários na conta do corretor e liga a política (bloco B13, #373).
 
@@ -382,7 +382,7 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 - **d. Passos numerados.** Um stepper ("1 de 3") para o cadastro em etapas no celular.
 - **e. Linha do tempo com trilho.** `urbi-feed` com trilho vertical e marcadores.
 - **f. Funil.** Gráfico de funil (trapézios) com contagem e % por etapa.
-- **g. Barra de etapas em seta.** Etapas do negócio em seta, com a atual marcada (complementa o item 11, barra de progresso).
+- **g. Barra de etapas em seta.** Etapas do negócio em seta, com a atual marcada. A barra de progresso linear do item 11 já existe no SDK 111 (`urbi-barra-progresso`, `ui-componentes-conteudo.md`, "Disponível a partir do **SDK 104**"); o que falta aqui são as etapas em seta com a atual marcada, que ela não faz.
 
 **Até lá:** os substitutos da tabela "Pendências visuais da rodada 4" da spec 11.9; nada de CSS próprio na tela autenticada.
 

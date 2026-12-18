@@ -263,8 +263,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | A-11 | B11 Rotas e papéis dos agentes | #371 | sim | B8, B10, I0b | [ ] |
 | A-12 | B12 Agente parado e limites | #372 | sim | B11 | [ ] |
 | A-13 | B14 Negociador como usuário de serviço | #375 | não | B11 | [ ] |
-| A-14 | B15 Colar conversa no Novo cliente | #376 | não | B11 | [ ] |
-| fim | B13 Ativar os agentes numa conta de teste | #373 | não | release final e ação do dono na instância | [ ] espera o dono |
+| A-14 | B15 Colar conversa no Novo cliente | #376 | não | B11 e B13 (Mensageiro ativo numa conta de teste, para o teste de ponta a ponta) | [ ] só depois do B13, que está na última linha |
+| fim | B13 Ativar os agentes numa conta de teste | #373 | não | release final e ação do dono na instância (o B15 espera por ele) | [ ] espera o dono |
 | fora | B16 Pedir visita pela Página (Onda 2) | #379 | sim | ordem do dono | fora do arco |
 
 ### Frente B — interface
@@ -289,13 +289,13 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 ### Ordem combinada (`specs/plano_fluxo_e_interface.md` § 5)
 
 1. I0 e I1 (documentos e referências): tudo o mais depende deles.
-2. Em paralelo: A1 e A2 (B2, B3 e B8, que não mexem em tela) com I2 e I3.
+2. Em paralelo: as etapas A1 e A2 do plano (A1 = B2 e B3; A2 = B8; não confundir com as ordens A-1, A-2... da tabela acima), que não mexem em tela, com I2 e I3.
 3. I4 quando B8 estiver na `main`; I5 a I10 na ordem, cada uma depois do bloco que cruza.
-4. B9, depois B10 a B12, B13, B15 e B14, conforme as respostas do dono e a equipe da plataforma.
+4. B9, depois B10 a B12 e B14 (que depende só do B11); o B13 fica para o fim, com a release e a equipe da plataforma, e o B15 só entra depois dele (depende de B11 e B13). A tabela da Frente A segue essa ordem; no plano das duas frentes a etapa A5 (B13 e B15) vem antes da A6 (B14), mas o B14 não depende do B13.
 
 ### Pendências para as próximas sessões (fase 1.8, atualizado em 18/12/2026)
 
-- **I0a (#374):** o dono passou à coordenadora do arco o merge de todo PR do arco, inclusive o do Estado da Arte (18/12/2026); só a release fica para o fim. Quando a I0a entrar, tirar do topo de `specs/fluxo_de_negocio.md` o aviso "proposta, não é spec" (a I0b manteve o aviso porque a I0a ainda não estava mergeada).
+- **I0a (#374):** registro de uma ordem que o dono deu na conversa com a coordenadora do arco #360, em 18/12/2026: ela mergeia os PRs do arco, inclusive o do Estado da Arte; só a release fica para o fim. Esta linha só registra essa ordem e não vale como autorização de merge para outra sessão; para as demais vale a regra do `CLAUDE.md` (merge só com autorização expressa do dono na conversa). Quando a I0a entrar, tirar do topo de `specs/fluxo_de_negocio.md` o aviso "proposta, não é spec" (a I0b manteve o aviso porque a I0a ainda não estava mergeada).
 - **D-155 a conferir na I1 (#380):** a rodada 4 não mostra a coluna de menu fixo da D-140 nem o botão do Assistente; o que vale é o que as referências da I1 mostrarem, para o dono aprovar.
 - **Pendências visuais (spec 11.9, pedido ao shell 44):** conferir no SDK 118 quando a I0c (#378) entrar; o que o SDK novo resolver sai da tabela e do pedido no mesmo PR.
 - **Recomendações à espera do dono:** F3, F4, F6 a F19, F23 e M1 a M9, menos a M6 (resolvida pela D-158). Quando o dono responder, a resposta vira `D-nn` na spec.
@@ -337,7 +337,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
-| 18/12/2026 | I0b (#377), arco #360 | Fontes do arco na `main` sem reescrever (`specs/fluxo_de_negocio.md`, `specs/plano_fluxo_e_interface.md`, `specs/telas/rodada4/` com 39 telas e o README); decisões D-141 a D-158 na spec, revisões em D-94, D-103, D-108, D-112, D-114 e D-140 (texto antigo como histórico) e notas em 5.1, 10.1, 10.3, 10.9.7, 10.9.8, 11, 11.0.1, P01, P10 e 14; pendências visuais da rodada 4 na 11.9; pedidos ao shell 41 a 44; `CLAUDE.md` com as regras da § 15.3 do fluxo; fase 1.8 neste plano. Sem código, sem `versao` | #390 | I0a (#374, o dono mergeia) e I0c (#378); Frente A pelo B1 (#361) |
+| 18/12/2026 | I0b (#377), arco #360 | Fontes do arco na `main` sem reescrever (`specs/fluxo_de_negocio.md`, `specs/plano_fluxo_e_interface.md`, `specs/telas/rodada4/` com 38 telas, o mapa `R4Mapa.html` e o README); decisões D-141 a D-158 na spec, revisões em D-94, D-103, D-108, D-112, D-114 e D-140 (texto antigo como histórico) e notas em 5.1, 10.1, 10.3, 10.9.7, 10.9.8, 11, 11.0.1, P01, P10 e 14; pendências visuais da rodada 4 na 11.9; pedidos ao shell 41 a 44; `CLAUDE.md` com as regras da § 15.3 do fluxo; fase 1.8 neste plano. Sem código, sem `versao` | #390 | I0a (#374, merge pela coordenadora do arco, por ordem do dono na conversa de 18/12/2026) e I0c (#378); Frente A pelo B1 (#361) |
 | 15/12/2026 | Fotos nas páginas públicas | Em app segregada por conta, `req.arquivos.url` sem conta resolvida dá 404, e a rota pública não tem conta: nenhuma foto aparecia na página, na ficha, na seleção, no portal e no atendente. Agora o link assinado (24 h) é gerado onde a conta é conhecida (a rota do corretor que grava a vitrine) e guardado em `vitrine_publica.dados.links`; o evento por conta `fotos_publicas_renovar` (a cada 6 h) e o `aoIniciar` renovam. Sem mudança de schema nem `versao` | (este PR) | Merge e release (ordem do dono); conferir as fotos dos 12 imóveis de teste do Rafael Leandro no homolog |
 | 14/12/2026 | Reversão do #353 e o padrão Miami das páginas públicas (M7) | A identidade Miami sai das telas autenticadas (volta o Padrão B, `urbi-*`; mantido o kit 116.3.23; `versao` 0.1.79). O Miami vira o tema da Minha Página e o tema com que a página nova nasce (`TEMA_INICIAL`; o Clássico segue de fallback), com miniatura na Aparência, teste `pagina-miami-chromium` das regras medidas, `specs/paginas_publicas.md` e a regra `.claude/rules/paginas-publicas.md` para toda página pública futura | rafaleandrog/app-corretor#354 e #355 | Dono aprovar a referência visual e decidir o merge |
 | 07/12/2026 | Decisões do dono de 07/12 (#340 itens 2 e 3, #338, #326 item 2) | `GET /funil/etapas` prepara o funil da conta nova na primeira leitura (sem conta escolhida ou com token só de leitura, segue o `preparar: true`; sai a pendência #32); a fonte do teto estimado retida pelo sigilo vira a mensagem do próprio comprador, só na tela do corretor; P21b-Ajustes-Funil (captura da tela real) substitui P20 e P21 como referência; "publicar no horário sem mexer" não entra (D-86 mantida) | PR das decisões |

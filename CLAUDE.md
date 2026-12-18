@@ -21,7 +21,7 @@ specs/pedidos_ao_shell.md          ajustes necessários no shell do UrbiVerso
 specs/paginas_publicas.md          o padrão Miami de toda página pública (cor, conteúdo, links, conexões com o app) e as regras medidas
 specs/telas_padrao_b.md            guia visual do Padrão B: moldura, componentes, wireframe de cada tela, dados de exemplo
 specs/telas/                       mockups HTML estáticos de cada tela (abrir index.html no navegador; só referência visual)
-specs/telas/rodada4/               mockup da rodada 4 (39 telas e o mapa R4Mapa.html; README com a lista): referência de trabalho do arco #360, abaixo de specs/layout/
+specs/telas/rodada4/               mockup da rodada 4 (38 telas e o mapa R4Mapa.html; README com a lista): referência de trabalho do arco #360, abaixo de specs/layout/
 specs/fluxo_de_negocio.md          fluxo de negócio e agentes: estados, envelope, verbos (tipo_acao), agentes, Página pública, blocos B1 a B16
 specs/plano_fluxo_e_interface.md   plano das duas frentes do arco #360 (fluxo e interface) e a ordem combinada
 specs/layout/                      referência visual oficial, versão 2 (moldura do shell): README.md (contrato), png/ (25 imagens, área da app 1289 px e 390 × 844) e 25 .layout.json (medidas); ver regra abaixo
