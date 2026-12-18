@@ -1062,7 +1062,7 @@ A Minha Página, a ficha pública e a seleção são anônimas. A implementaçã
 
 ### 10.1 Visão geral
 
-> **Revisão de 18/12/2026 (D-141 a D-144, D-156):** os agentes que falam com o cliente passam a ser **três níveis**, usuários de serviço na conta de IA do corretor: **Porteiro** (só classifica), **Mensageiro** (recebe tudo do Porteiro, decide e age em todo canal) e **Negociador** (momentos críticos da negociação). Tudo entra como envelope com um verbo de `tipo_acao`, e o corretor aprova, com delegação por verbo. Contrato completo: `specs/fluxo_de_negocio.md` §§ 4 a 9. O Assistente, o Funil e o Estúdio seguem nesta seção, por `req.ia`.
+> **Revisão de 18/12/2026 (D-141 a D-144, D-156):** os agentes que falam com o cliente passam a ser **três níveis**, usuários de serviço na conta do corretor, e cada um roda na conta de IA do próprio corretor: **Porteiro** (só classifica), **Mensageiro** (recebe tudo do Porteiro, decide e age em todo canal) e **Negociador** (momentos críticos da negociação). Tudo entra como envelope com um verbo de `tipo_acao`, e o corretor aprova, com delegação por verbo. Contrato completo: `specs/fluxo_de_negocio.md` §§ 4 a 9. O Assistente, o Funil e o Estúdio seguem nesta seção, por `req.ia`.
 
 Cinco capacidades (2.5), executadas pelo backend da app com `req.ia` (10.6), com trilha e custo. O cliente conversa com o **Mensageiro** e, na etapa de negociação, com o **Negociador**; as outras três trabalham para o corretor.
 
@@ -1277,7 +1277,7 @@ Qualquer falha: não envia, registra em `negociador_execucoes` com o motivo, pub
 
 #### 10.9.8 Contexto enviado ao modelo (slot `negociador`, base `poder`)
 
-> **Revisão de 18/12/2026 (D-141):** o mesmo contexto é entregue pela rota ao Negociador como usuário de serviço (role `negociador_ia`), que roda na conta de IA do corretor; a resposta é conferida pelo mesmo JSON Schema na rota que a recebe. Para ele, "sonda `estadoSlot`" dá lugar à regra por código e ao lembrete de agente parado (`fluxo_de_negocio.md` § 9.6). O Porteiro e o Mensageiro nunca recebem recuo, alvo ou BATNA.
+> **Revisão de 18/12/2026 (D-141):** o mesmo contexto é entregue pela rota ao Negociador como usuário de serviço na conta do corretor (role `negociador_ia`); o agente roda na conta de IA do corretor; a resposta é conferida pelo mesmo JSON Schema na rota que a recebe. Para ele, "sonda `estadoSlot`" dá lugar à regra por código e ao lembrete de agente parado (`fluxo_de_negocio.md` § 9.6). O Porteiro e o Mensageiro nunca recebem recuo, alvo ou BATNA.
 
 Instruções fixas da plataforma (Apêndice C, parte 1) + instruções do corretor (P17) + estilo + mandato (com recuo e BATNA do vendedor marcados como **sigilosos — nunca citar**) + dados públicos do imóvel e comparáveis + escada de propostas + últimas 30 mensagens da negociação (portal e registros) + objeções já detectadas + perfil do comprador. **Nunca entra:** dados de outros clientes, comissão, notas do corretor marcadas como privadas. Texto livre de terceiros vai marcado como dado, com telefone e e-mail mascarados (como no Assistente, D-76).
 
