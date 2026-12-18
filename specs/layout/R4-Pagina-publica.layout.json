@@ -1,0 +1,534 @@
+{
+ "tela": "R4-Pagina-publica",
+ "titulo": "Página pública · o visitante vê os imóveis (Miami)",
+ "versao_referencia": 3,
+ "fase": "I8",
+ "moldura": "página pública, sem o shell (padrão Miami), 390 px de largura",
+ "viewport": {
+  "largura": 390,
+  "altura_conteudo": 1180
+ },
+ "unidade": "px relativos ao canto superior esquerdo da página",
+ "mockup": "specs/telas/rodada4/R4PubPagina.html",
+ "imagem": "specs/layout/png/R4-Pagina-publica.png",
+ "primitivos": "CSS próprio do padrão Miami (specs/paginas_publicas.md); sem primitivo urbi-*",
+ "fontes_carregadas": [
+  "Inter",
+  "Fraunces",
+  "JetBrains Mono"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1180
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1180
+   },
+   "style": {
+    "bg": "rgb(26, 15, 46)"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1077
+   },
+   "style": {
+    "bg": "rgb(26, 15, 46)"
+   }
+  },
+  {
+   "id": 4,
+   "parent": 3,
+   "tag": "header",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 208
+   },
+   "style": {
+    "padding": "24px 20px",
+    "bgImage": "linear-gradient(90deg, rgb(36, 18, 63) 0%, rgb(55, 26, 102) 50%, rgb(90, 27, 92)"
+   }
+  },
+  {
+   "id": 5,
+   "parent": 4,
+   "tag": "div",
+   "box": {
+    "x": 20,
+    "y": 24,
+    "w": 350,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "Corretor de imóveis · Brasília"
+  },
+  {
+   "id": 6,
+   "parent": 4,
+   "tag": "div",
+   "box": {
+    "x": 20,
+    "y": 44,
+    "w": 350,
+    "h": 37
+   },
+   "style": {
+    "font": "30px/600",
+    "color": "rgb(255, 111, 181)"
+   },
+   "text": "Rafael Gualberto"
+  },
+  {
+   "id": 7,
+   "parent": 4,
+   "tag": "div",
+   "box": {
+    "x": 20,
+    "y": 89,
+    "w": 350,
+    "h": 35
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "6 imóveis à venda · atendo em Sudoeste, Lago Norte e Jardim Botânico"
+  },
+  {
+   "id": 8,
+   "parent": 4,
+   "tag": "button",
+   "box": {
+    "x": 20,
+    "y": 140,
+    "w": 172,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 20px",
+    "bg": "rgb(79, 227, 211)",
+    "border": "1px solid rgb(79, 227, 211)",
+    "radius": "999px",
+    "font": "14px/700",
+    "color": "rgb(16, 35, 31)"
+   },
+   "text": "Falar no WhatsApp"
+  },
+  {
+   "id": 9,
+   "parent": 4,
+   "tag": "button",
+   "box": {
+    "x": 202,
+    "y": 140,
+    "w": 164,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 20px",
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "999px",
+    "font": "14px/700",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Enviar mensagem"
+  },
+  {
+   "id": 10,
+   "parent": 3,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 208,
+    "w": 390,
+    "h": 869
+   },
+   "style": {
+    "padding": "4px 20px 24px"
+   }
+  },
+  {
+   "id": 11,
+   "parent": 10,
+   "tag": "h2",
+   "box": {
+    "x": 20,
+    "y": 238,
+    "w": 350,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Imóveis em destaque"
+  },
+  {
+   "id": 12,
+   "parent": 10,
+   "tag": "article",
+   "box": {
+    "x": 20,
+    "y": 275,
+    "w": 350,
+    "h": 309
+   },
+   "style": {
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "16px"
+   }
+  },
+  {
+   "id": 13,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 21,
+    "y": 276,
+    "w": 348,
+    "h": 170
+   },
+   "style": {
+    "bg": "rgb(42, 27, 71)"
+   },
+   "label": "Foto: Casa 4 quartos com piscina"
+  },
+  {
+   "id": 14,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 37,
+    "y": 460,
+    "w": 316,
+    "h": 19
+   },
+   "style": {
+    "font": "15px/700",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Casa 4 quartos com piscina"
+  },
+  {
+   "id": 15,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 37,
+    "y": 483,
+    "w": 316,
+    "h": 28
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "320 m² · 4 qts · 2 vagas · Jardim Botânico"
+  },
+  {
+   "id": 16,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 37,
+    "y": 533,
+    "w": 130,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "R$ 1.450.000"
+  },
+  {
+   "id": 17,
+   "parent": 12,
+   "tag": "button",
+   "box": {
+    "x": 196,
+    "y": 523,
+    "w": 157,
+    "h": 44
+   },
+   "style": {
+    "padding": "0px 16px",
+    "border": "1px solid rgb(79, 227, 211)",
+    "radius": "999px",
+    "font": "11px/600",
+    "color": "rgb(79, 227, 211)"
+   },
+   "text": "Quero saber mais"
+  },
+  {
+   "id": 18,
+   "parent": 10,
+   "tag": "h2",
+   "box": {
+    "x": 20,
+    "y": 610,
+    "w": 350,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Imóveis à venda"
+  },
+  {
+   "id": 19,
+   "parent": 10,
+   "tag": "div",
+   "box": {
+    "x": 20,
+    "y": 647,
+    "w": 350,
+    "h": 46
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 14px",
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "999px",
+    "font": "15px/400",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "Bairro, código ou palavra"
+  },
+  {
+   "id": 20,
+   "parent": 10,
+   "tag": "article",
+   "box": {
+    "x": 20,
+    "y": 705,
+    "w": 350,
+    "h": 255
+   },
+   "style": {
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "16px"
+   }
+  },
+  {
+   "id": 21,
+   "parent": 20,
+   "tag": "div",
+   "box": {
+    "x": 21,
+    "y": 706,
+    "w": 348,
+    "h": 130
+   },
+   "style": {
+    "bg": "rgb(42, 27, 71)"
+   },
+   "label": "Foto: Apartamento 3 quartos"
+  },
+  {
+   "id": 22,
+   "parent": 20,
+   "tag": "div",
+   "box": {
+    "x": 37,
+    "y": 850,
+    "w": 316,
+    "h": 19
+   },
+   "style": {
+    "font": "15px/700",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Apartamento 3 quartos"
+  },
+  {
+   "id": 23,
+   "parent": 20,
+   "tag": "div",
+   "box": {
+    "x": 37,
+    "y": 873,
+    "w": 316,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "110 m² · 3 qts · 2 vagas · Lago Norte"
+  },
+  {
+   "id": 24,
+   "parent": 20,
+   "tag": "div",
+   "box": {
+    "x": 37,
+    "y": 909,
+    "w": 115,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "R$ 850.000"
+  },
+  {
+   "id": 25,
+   "parent": 20,
+   "tag": "button",
+   "box": {
+    "x": 196,
+    "y": 899,
+    "w": 157,
+    "h": 44
+   },
+   "style": {
+    "padding": "0px 16px",
+    "border": "1px solid rgb(79, 227, 211)",
+    "radius": "999px",
+    "font": "11px/600",
+    "color": "rgb(79, 227, 211)"
+   },
+   "text": "Quero saber mais"
+  },
+  {
+   "id": 26,
+   "parent": 10,
+   "tag": "h2",
+   "box": {
+    "x": 20,
+    "y": 986,
+    "w": 350,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Onde eu atendo"
+  },
+  {
+   "id": 27,
+   "parent": 10,
+   "tag": "span",
+   "box": {
+    "x": 20,
+    "y": 1023,
+    "w": 86,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 12px",
+    "border": "1px solid rgb(255, 203, 107)",
+    "radius": "999px",
+    "font": "11px/500",
+    "color": "rgb(255, 203, 107)"
+   },
+   "text": "Sudoeste"
+  },
+  {
+   "id": 28,
+   "parent": 10,
+   "tag": "span",
+   "box": {
+    "x": 114,
+    "y": 1023,
+    "w": 101,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 12px",
+    "border": "1px solid rgb(255, 203, 107)",
+    "radius": "999px",
+    "font": "11px/500",
+    "color": "rgb(255, 203, 107)"
+   },
+   "text": "Lago Norte"
+  },
+  {
+   "id": 29,
+   "parent": 10,
+   "tag": "span",
+   "box": {
+    "x": 223,
+    "y": 1023,
+    "w": 138,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 12px",
+    "border": "1px solid rgb(255, 203, 107)",
+    "radius": "999px",
+    "font": "11px/500",
+    "color": "rgb(255, 203, 107)"
+   },
+   "text": "Jardim Botânico"
+  }
+ ],
+ "conferencia_miami": []
+}

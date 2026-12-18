@@ -1,0 +1,974 @@
+{
+ "tela": "R4-Negocio",
+ "titulo": "Celular · Negócio (proposta e decisão)",
+ "versao_referencia": 3,
+ "fase": "I5",
+ "moldura": "celular 390 px, abaixo do cabeçalho do shell",
+ "viewport": {
+  "largura": 390,
+  "altura_conteudo": 1330
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4Negocio.html",
+ "imagem": "specs/layout/png/R4-Negocio.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1330
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1142
+   },
+   "style": {
+    "padding": "16px"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 17,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "1px 6px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13.3333px/400",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Voltar para Clientes",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 64,
+    "y": 21,
+    "w": 250,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Negócio",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 326,
+    "y": 16,
+    "w": 48,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Mais ações",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 6,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 16,
+    "y": 77,
+    "w": 46,
+    "h": 46
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "17px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "JP"
+  },
+  {
+   "id": 7,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 70,
+    "y": 70,
+    "w": 304,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Juliana Prado"
+  },
+  {
+   "id": 8,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 70,
+    "y": 93,
+    "w": 304,
+    "h": 38
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Apartamento 3 quartos · Sudoeste · anunciado por R$ 980.000"
+  },
+  {
+   "id": 9,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 16,
+    "y": 143,
+    "w": 101,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Em proposta",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 10,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 125,
+    "y": 143,
+    "w": 110,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Rodada 2 de 4",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 11,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 16,
+    "y": 176,
+    "w": 199,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(163, 96, 0, 0.1)",
+    "border": "1px solid rgba(163, 96, 0, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(163, 96, 0)"
+   },
+   "text": "Proposta dela vale até 19 dez",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 12,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 214,
+    "w": 358,
+    "h": 274
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 13,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 235,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Sua decisão"
+  },
+  {
+   "id": 14,
+   "parent": 12,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 267,
+    "w": 112,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(110, 63, 168, 0.1)",
+    "border": "1px solid rgba(110, 63, 168, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(110, 63, 168)"
+   },
+   "text": "Negociador",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 15,
+   "parent": 12,
+   "tag": "span",
+   "box": {
+    "x": 153,
+    "y": 267,
+    "w": 103,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "decidir preço",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 16,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 298,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Contrapropor R$ 955 mil"
+  },
+  {
+   "id": 17,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 324,
+    "w": 324,
+    "h": 57
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Ela ofereceu R$ 920 mil. Fica dentro do que o proprietário aceita e ainda sobra "
+  },
+  {
+   "id": 18,
+   "parent": 12,
+   "tag": "button",
+   "box": {
+    "x": 33,
+    "y": 387,
+    "w": 156,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Enviar R$ 955 mil",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 19,
+   "parent": 12,
+   "tag": "button",
+   "box": {
+    "x": 197,
+    "y": 387,
+    "w": 118,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Mudar valor",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 20,
+   "parent": 12,
+   "tag": "button",
+   "box": {
+    "x": 33,
+    "y": 433,
+    "w": 48,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Mais: recusar, assumir a conversa",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 21,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 500,
+    "w": 358,
+    "h": 283
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 22,
+   "parent": 21,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 522,
+    "w": 256,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "O que o proprietário aceita"
+  },
+  {
+   "id": 23,
+   "parent": 21,
+   "tag": "button",
+   "box": {
+    "x": 297,
+    "y": 517,
+    "w": 60,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgb(23, 111, 160)"
+   },
+   "text": "Editar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 24,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 566,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Pedido"
+  },
+  {
+   "id": 25,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 565,
+    "w": 202,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "R$ 980.000"
+  },
+  {
+   "id": 26,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 607,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Alvo"
+  },
+  {
+   "id": 27,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 606,
+    "w": 202,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "R$ 960.000"
+  },
+  {
+   "id": 28,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 648,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Mínimo aceito"
+  },
+  {
+   "id": 29,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 647,
+    "w": 202,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "R$ 930.000"
+  },
+  {
+   "id": 30,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 700,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Rodadas"
+  },
+  {
+   "id": 31,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 689,
+    "w": 202,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "até 4 · passo mínimo R$ 5 mil"
+  },
+  {
+   "id": 32,
+   "parent": 21,
+   "tag": "div",
+   "box": {
+    "x": 55,
+    "y": 748,
+    "w": 300,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Só você e o Negociador veem. A cliente nunca vê."
+  },
+  {
+   "id": 33,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 795,
+    "w": 358,
+    "h": 331
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 34,
+   "parent": 33,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 816,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Rodadas"
+  },
+  {
+   "id": 35,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 856,
+    "w": 34,
+    "h": 34
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "12px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "J"
+  },
+  {
+   "id": 36,
+   "parent": 33,
+   "tag": "b",
+   "box": {
+    "x": 77,
+    "y": 857,
+    "w": 93,
+    "h": 16
+   },
+   "style": {
+    "font": "13px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Juliana Prado"
+  },
+  {
+   "id": 37,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 173,
+    "y": 858,
+    "w": 119,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "ontem 18:20 · portal"
+  },
+  {
+   "id": 38,
+   "parent": 33,
+   "tag": "div",
+   "box": {
+    "x": 77,
+    "y": 875,
+    "w": 216,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Ofereceu R$ 900 mil, à vista."
+  },
+  {
+   "id": 39,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 911,
+    "w": 32,
+    "h": 32
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(110, 63, 168, 0.12)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 40,
+   "parent": 33,
+   "tag": "b",
+   "box": {
+    "x": 75,
+    "y": 912,
+    "w": 79,
+    "h": 16
+   },
+   "style": {
+    "font": "13px/700",
+    "color": "rgb(110, 63, 168)"
+   },
+   "text": "Negociador"
+  },
+  {
+   "id": 41,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 158,
+    "y": 913,
+    "w": 70,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "ontem 18:21"
+  },
+  {
+   "id": 42,
+   "parent": 33,
+   "tag": "div",
+   "box": {
+    "x": 75,
+    "y": 930,
+    "w": 282,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Preparou: contrapropor R$ 970 mil. Você aprovou às 18:40."
+  },
+  {
+   "id": 43,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 986,
+    "w": 34,
+    "h": 34
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "12px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "J"
+  },
+  {
+   "id": 44,
+   "parent": 33,
+   "tag": "b",
+   "box": {
+    "x": 77,
+    "y": 987,
+    "w": 93,
+    "h": 16
+   },
+   "style": {
+    "font": "13px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Juliana Prado"
+  },
+  {
+   "id": 45,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 173,
+    "y": 988,
+    "w": 105,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "hoje 09:12 · portal"
+  },
+  {
+   "id": 46,
+   "parent": 33,
+   "tag": "div",
+   "box": {
+    "x": 77,
+    "y": 1005,
+    "w": 201,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Subiu para R$ 920 mil."
+  },
+  {
+   "id": 47,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 1041,
+    "w": 32,
+    "h": 32
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(110, 63, 168, 0.12)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 48,
+   "parent": 33,
+   "tag": "b",
+   "box": {
+    "x": 75,
+    "y": 1042,
+    "w": 79,
+    "h": 16
+   },
+   "style": {
+    "font": "13px/700",
+    "color": "rgb(110, 63, 168)"
+   },
+   "text": "Negociador"
+  },
+  {
+   "id": 49,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 158,
+    "y": 1043,
+    "w": 59,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "hoje 09:13"
+  },
+  {
+   "id": 50,
+   "parent": 33,
+   "tag": "div",
+   "box": {
+    "x": 75,
+    "y": 1060,
+    "w": 282,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Preparou: contrapropor R$ 955 mil. Espera a sua decisão."
+  }
+ ]
+}
