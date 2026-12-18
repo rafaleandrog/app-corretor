@@ -1,0 +1,980 @@
+{
+ "tela": "R4-Menu",
+ "titulo": "Celular · menu no nome do app (barra do shell)",
+ "versao_referencia": 3,
+ "fase": "I2",
+ "moldura": "celular 390 px, COM a barra do shell no topo (a tela mostra o menu ou o Criar do shell)",
+ "viewport": {
+  "largura": 390,
+  "altura_conteudo": 844
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4Menu.html",
+ "imagem": "specs/layout/png/R4-Menu.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 844
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "header",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 53
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 16px",
+    "bg": "rgb(255, 255, 255)"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 54,
+    "y": 8,
+    "w": 172,
+    "h": 36
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "6px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 10px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "radius": "8px",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Portal do Corretor",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 342,
+    "y": 10,
+    "w": 32,
+    "h": 32
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "11px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "RG"
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 52,
+    "y": 48,
+    "w": 222,
+    "h": 322
+   },
+   "style": {
+    "padding": "6px 0px",
+    "bg": "rgb(255, 255, 255)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px"
+   }
+  },
+  {
+   "id": 6,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 53,
+    "y": 55,
+    "w": 220,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 14px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Home"
+  },
+  {
+   "id": 7,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 53,
+    "y": 99,
+    "w": 220,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 14px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "font": "14px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Início"
+  },
+  {
+   "id": 8,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 53,
+    "y": 143,
+    "w": 220,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 14px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Clientes"
+  },
+  {
+   "id": 9,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 53,
+    "y": 187,
+    "w": 220,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 14px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Imóveis"
+  },
+  {
+   "id": 10,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 53,
+    "y": 231,
+    "w": 220,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 14px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Estúdio"
+  },
+  {
+   "id": 11,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 53,
+    "y": 275,
+    "w": 220,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 14px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Página"
+  },
+  {
+   "id": 12,
+   "parent": 5,
+   "tag": "div",
+   "box": {
+    "x": 53,
+    "y": 319,
+    "w": 220,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 14px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Ajustes"
+  },
+  {
+   "id": 13,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 53,
+    "w": 390,
+    "h": 639
+   },
+   "style": {
+    "padding": "16px"
+   }
+  },
+  {
+   "id": 14,
+   "parent": 13,
+   "tag": "h1",
+   "box": {
+    "x": 16,
+    "y": 69,
+    "w": 256,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Início",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 15,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 98,
+    "w": 256,
+    "h": 38
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Últimos 90 dias · comparado com os 90 anteriores"
+  },
+  {
+   "id": 16,
+   "parent": 13,
+   "tag": "button",
+   "box": {
+    "x": 284,
+    "y": 83,
+    "w": 90,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Criar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 17,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 152,
+    "w": 358,
+    "h": 64
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px 12px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "12px 14px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "8px"
+   }
+  },
+  {
+   "id": 18,
+   "parent": 17,
+   "tag": "span",
+   "box": {
+    "x": 59,
+    "y": 165,
+    "w": 246,
+    "h": 38
+   },
+   "style": {
+    "font": "13.5px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Os agentes resolveram outras 5 hoje."
+  },
+  {
+   "id": 19,
+   "parent": 18,
+   "tag": "b",
+   "box": {
+    "x": 59,
+    "y": 166,
+    "w": 179,
+    "h": 16
+   },
+   "style": {
+    "font": "13.5px/900",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "2 decisões esperam você."
+  },
+  {
+   "id": 20,
+   "parent": 17,
+   "tag": "button",
+   "box": {
+    "x": 317,
+    "y": 169,
+    "w": 42,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Ver",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 21,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 223,
+    "w": 358,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Conversão"
+  },
+  {
+   "id": 22,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 252,
+    "w": 358,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 23,
+   "parent": 22,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 266,
+    "w": 142,
+    "h": 16
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Contato vira venda"
+  },
+  {
+   "id": 24,
+   "parent": 22,
+   "tag": "div",
+   "box": {
+    "x": 269,
+    "y": 262,
+    "w": 90,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "5,3%"
+  },
+  {
+   "id": 25,
+   "parent": 24,
+   "tag": "span",
+   "box": {
+    "x": 306,
+    "y": 267,
+    "w": 53,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· 2 de 38"
+  },
+  {
+   "id": 26,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 304,
+    "w": 358,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 27,
+   "parent": 26,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 318,
+    "w": 203,
+    "h": 16
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Visita à Página vira contato"
+  },
+  {
+   "id": 28,
+   "parent": 26,
+   "tag": "div",
+   "box": {
+    "x": 251,
+    "y": 314,
+    "w": 108,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "2,1%"
+  },
+  {
+   "id": 29,
+   "parent": 28,
+   "tag": "span",
+   "box": {
+    "x": 285,
+    "y": 319,
+    "w": 74,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· 38 de 1.810"
+  },
+  {
+   "id": 30,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 356,
+    "w": 358,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 31,
+   "parent": 30,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 370,
+    "w": 138,
+    "h": 16
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Contato vira visita"
+  },
+  {
+   "id": 32,
+   "parent": 30,
+   "tag": "div",
+   "box": {
+    "x": 268,
+    "y": 366,
+    "w": 91,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "32%"
+  },
+  {
+   "id": 33,
+   "parent": 32,
+   "tag": "span",
+   "box": {
+    "x": 301,
+    "y": 371,
+    "w": 58,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· 12 de 38"
+  },
+  {
+   "id": 34,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 408,
+    "w": 358,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 35,
+   "parent": 34,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 422,
+    "w": 123,
+    "h": 16
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Visita vira venda"
+  },
+  {
+   "id": 36,
+   "parent": 34,
+   "tag": "div",
+   "box": {
+    "x": 279,
+    "y": 418,
+    "w": 80,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "17%"
+  },
+  {
+   "id": 37,
+   "parent": 36,
+   "tag": "span",
+   "box": {
+    "x": 309,
+    "y": 423,
+    "w": 50,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· 2 de 12"
+  },
+  {
+   "id": 38,
+   "parent": 13,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 460,
+    "w": 193,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgb(23, 111, 160)"
+   },
+   "text": "Ver a conversão completa",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 39,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 498,
+    "w": 358,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Dinheiro"
+  },
+  {
+   "id": 40,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 526,
+    "w": 358,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 41,
+   "parent": 40,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 540,
+    "w": 59,
+    "h": 16
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Vendido"
+  },
+  {
+   "id": 42,
+   "parent": 40,
+   "tag": "div",
+   "box": {
+    "x": 214,
+    "y": 536,
+    "w": 145,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "R$ 1,23 mi"
+  },
+  {
+   "id": 43,
+   "parent": 42,
+   "tag": "span",
+   "box": {
+    "x": 296,
+    "y": 541,
+    "w": 63,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· 2 vendas"
+  },
+  {
+   "id": 44,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 578,
+    "w": 358,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 45,
+   "parent": 44,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 592,
+    "w": 132,
+    "h": 16
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Comissão fechada"
+  },
+  {
+   "id": 46,
+   "parent": 44,
+   "tag": "div",
+   "box": {
+    "x": 206,
+    "y": 588,
+    "w": 153,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "R$ 61.500"
+  },
+  {
+   "id": 47,
+   "parent": 46,
+   "tag": "span",
+   "box": {
+    "x": 284,
+    "y": 593,
+    "w": 75,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· 2 negócios"
+  },
+  {
+   "id": 48,
+   "parent": 13,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 630,
+    "w": 358,
+    "h": 46
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 49,
+   "parent": 48,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 637,
+    "w": 114,
+    "h": 32
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Comissão prevista"
+  },
+  {
+   "id": 50,
+   "parent": 48,
+   "tag": "div",
+   "box": {
+    "x": 157,
+    "y": 641,
+    "w": 202,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "R$ 38 mil"
+  },
+  {
+   "id": 51,
+   "parent": 50,
+   "tag": "span",
+   "box": {
+    "x": 234,
+    "y": 646,
+    "w": 125,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· 7 negócios abertos"
+  }
+ ]
+}

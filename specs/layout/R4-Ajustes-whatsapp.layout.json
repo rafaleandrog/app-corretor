@@ -1,0 +1,417 @@
+{
+ "tela": "R4-Ajustes-whatsapp",
+ "titulo": "Celular · Ajustes · WhatsApp",
+ "versao_referencia": 3,
+ "fase": "I10",
+ "moldura": "celular 390 px, abaixo do cabeçalho do shell",
+ "viewport": {
+  "largura": 390,
+  "altura_conteudo": 760
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4WhatsApp.html",
+ "imagem": "specs/layout/png/R4-Ajustes-whatsapp.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [
+  "Ligado · 86 cliques em 90 dias → Ligado · 86 cliques no botão de WhatsApp da sua Página em 90 dias"
+ ],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 760
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 617
+   },
+   "style": {
+    "padding": "16px"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 16,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "1px 6px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13.3333px/400",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Voltar para Ajustes",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 64,
+    "y": 20,
+    "w": 310,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "WhatsApp",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 68,
+    "w": 358,
+    "h": 83
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px 12px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "12px 14px",
+    "bg": "rgba(163, 96, 0, 0.1)",
+    "border": "1px solid rgba(163, 96, 0, 0.3)",
+    "radius": "8px"
+   }
+  },
+  {
+   "id": 6,
+   "parent": 5,
+   "tag": "span",
+   "box": {
+    "x": 59,
+    "y": 81,
+    "w": 300,
+    "h": 57
+   },
+   "style": {
+    "font": "13.5px/600",
+    "color": "rgb(163, 96, 0)"
+   },
+   "text": "O WhatsApp pelo app ainda depende da plataforma. Por enquanto o botão da sua Pág"
+  },
+  {
+   "id": 7,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 163,
+    "w": 358,
+    "h": 252
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 8,
+   "parent": 7,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 184,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Situação"
+  },
+  {
+   "id": 9,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 226,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Número"
+  },
+  {
+   "id": 10,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 226,
+    "w": 202,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "(61) 9 9999-0000"
+  },
+  {
+   "id": 11,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 288,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Botão na Página"
+  },
+  {
+   "id": 12,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 267,
+    "w": 202,
+    "h": 61
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Ligado · 86 cliques no botão de WhatsApp da sua Página em 90 dias"
+  },
+  {
+   "id": 13,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 349,
+    "w": 110,
+    "h": 38
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Conversas no app"
+  },
+  {
+   "id": 14,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 358,
+    "w": 202,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Indisponível"
+  },
+  {
+   "id": 15,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 427,
+    "w": 358,
+    "h": 175
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 16,
+   "parent": 15,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 447,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "O que está ligado"
+  },
+  {
+   "id": 17,
+   "parent": 15,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 490,
+    "w": 272,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Mostrar o botão do WhatsApp na Página"
+  },
+  {
+   "id": 18,
+   "parent": 15,
+   "tag": "button",
+   "box": {
+    "x": 317,
+    "y": 499,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-end",
+    "padding": "2px",
+    "bg": "rgb(2, 126, 102)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Botão do WhatsApp",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 19,
+   "parent": 18,
+   "tag": "span",
+   "box": {
+    "x": 337,
+    "y": 501,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 20,
+   "parent": 15,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 552,
+    "w": 272,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Mensageiro responde no WhatsApp"
+  },
+  {
+   "id": 21,
+   "parent": 15,
+   "tag": "button",
+   "box": {
+    "x": 317,
+    "y": 551,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-start",
+    "padding": "2px",
+    "bg": "rgba(13, 27, 42, 0.22)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Mensageiro no WhatsApp",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 22,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 319,
+    "y": 553,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  }
+ ]
+}

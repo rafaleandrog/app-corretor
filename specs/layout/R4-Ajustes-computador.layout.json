@@ -1,0 +1,414 @@
+{
+ "tela": "R4-Ajustes-computador",
+ "titulo": "Computador · Ajustes",
+ "versao_referencia": 3,
+ "fase": "I10",
+ "moldura": "área da app dentro do shell, 1289 px de largura (viewport 1440), a partir do topo da área da app; sem a barra e a margem do shell",
+ "viewport": {
+  "largura": 1289,
+  "altura_conteudo": 431
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4DAjustes.html",
+ "imagem": "specs/layout/png/R4-Ajustes-computador.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [
+  "Conectado · (61) 9 9999-0000 → Botão da Página ligado · conversas no app indisponíveis",
+  "Instagram conectado · Canva não conectado → Instagram conectado · Canva por atalho",
+  "O que chega por notificação e por e-mail → As regras prontas que avisam você",
+  "Conectado → Indisponível no app"
+ ],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 431
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 431
+   },
+   "style": {}
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Ajustes",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 0,
+    "y": 45,
+    "w": 835,
+    "h": 386
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 5,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 72,
+    "w": 773,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Seu perfil"
+  },
+  {
+   "id": 6,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 92,
+    "w": 773,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Nome, foto, WhatsApp e CRECI (opcional)"
+  },
+  {
+   "id": 7,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 131,
+    "w": 773,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Agentes"
+  },
+  {
+   "id": 8,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 151,
+    "w": 773,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Porteiro, Mensageiro e Negociador: o que cada um faz sozinho"
+  },
+  {
+   "id": 9,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 189,
+    "w": 773,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "WhatsApp"
+  },
+  {
+   "id": 10,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 210,
+    "w": 773,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Botão da Página ligado · conversas no app indisponíveis"
+  },
+  {
+   "id": 11,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 248,
+    "w": 773,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Instagram e Canva"
+  },
+  {
+   "id": 12,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 268,
+    "w": 773,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Instagram conectado · Canva por atalho"
+  },
+  {
+   "id": 13,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 307,
+    "w": 773,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Equipe"
+  },
+  {
+   "id": 14,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 327,
+    "w": 773,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Negociador humano: nenhum"
+  },
+  {
+   "id": 15,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 365,
+    "w": 773,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Avisos"
+  },
+  {
+   "id": 16,
+   "parent": 4,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 386,
+    "w": 773,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "As regras prontas que avisam você"
+  },
+  {
+   "id": 17,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 851,
+    "y": 45,
+    "w": 438,
+    "h": 194
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 18,
+   "parent": 17,
+   "tag": "div",
+   "box": {
+    "x": 868,
+    "y": 66,
+    "w": 404,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Situação"
+  },
+  {
+   "id": 19,
+   "parent": 17,
+   "tag": "span",
+   "box": {
+    "x": 868,
+    "y": 109,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Página"
+  },
+  {
+   "id": 20,
+   "parent": 17,
+   "tag": "span",
+   "box": {
+    "x": 990,
+    "y": 108,
+    "w": 282,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "No ar · 6 imóveis"
+  },
+  {
+   "id": 21,
+   "parent": 17,
+   "tag": "span",
+   "box": {
+    "x": 868,
+    "y": 150,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "WhatsApp"
+  },
+  {
+   "id": 22,
+   "parent": 17,
+   "tag": "span",
+   "box": {
+    "x": 990,
+    "y": 149,
+    "w": 282,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Indisponível no app"
+  },
+  {
+   "id": 23,
+   "parent": 17,
+   "tag": "span",
+   "box": {
+    "x": 868,
+    "y": 191,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Agentes"
+  },
+  {
+   "id": 24,
+   "parent": 17,
+   "tag": "span",
+   "box": {
+    "x": 990,
+    "y": 191,
+    "w": 282,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "3 ligados · 2 decisões esperam você"
+  }
+ ]
+}
