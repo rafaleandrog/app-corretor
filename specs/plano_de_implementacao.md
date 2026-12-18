@@ -263,8 +263,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | A-11 | B11 Rotas e papéis dos agentes | #371 | sim | B8, B10, I0b | [ ] |
 | A-12 | B12 Agente parado e limites | #372 | sim | B11 | [ ] |
 | A-13 | B14 Negociador como usuário de serviço | #375 | não | B11 | [ ] |
-| A-14 | B15 Colar conversa no Novo cliente | #376 | não | B11 e B13 (Mensageiro ativo numa conta de teste, para o teste de ponta a ponta) | [ ] só depois do B13, que está na última linha |
-| fim | B13 Ativar os agentes numa conta de teste | #373 | não | release final e ação do dono na instância (o B15 espera por ele) | [ ] espera o dono |
+| A-14 | B15 Colar conversa no Novo cliente | #376 | não | B11 (o teste de ponta a ponta na instância espera o B13) | [ ] entra antes da release final |
+| fim | B13 Ativar os agentes numa conta de teste | #373 | não | release final e ação do dono na instância; depois dele, o teste de ponta a ponta do B15 | [ ] espera o dono |
 | fora | B16 Pedir visita pela Página (Onda 2) | #379 | sim | ordem do dono | fora do arco |
 
 ### Frente B — interface
@@ -272,7 +272,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | Ordem | Fase | Issue | Espera | Status |
 |---|---|---|---|---|
 | B-1 | I0b Documentos e fontes do arco na `main` | #377 | — | [~] PR #390 aberto (18/12/2026) |
-| B-2 | I0a Estado da Arte | #374 | — | [ ] |
+| B-2 | I0a Estado da Arte | #374 | — | [~] PR aberto (18/12/2026) |
 | B-3 | I0c SDK 111 → 118 | #378 | — | [~] PR #391 aberto (18/12/2026) |
 | B-4 | I1 Referências de layout da rodada 4 | #380 | I0b, I0c | [~] PR #393 aberto (18/12/2026) |
 | B-5 | I2 Moldura: Início, duas colunas, Criar | #381 | I1 | [ ] |
@@ -291,16 +291,15 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 1. I0 e I1 (documentos e referências): tudo o mais depende deles.
 2. Em paralelo: as etapas A1 e A2 do plano (A1 = B2 e B3; A2 = B8; não confundir com as ordens A-1, A-2... da tabela acima), que não mexem em tela, com I2 e I3.
 3. I4 quando B8 estiver na `main`; I5 a I10 na ordem, cada uma depois do bloco que cruza.
-4. B9, depois B10 a B12 e B14 (que depende só do B11); o B13 fica para o fim, com a release e a equipe da plataforma, e o B15 só entra depois dele (depende de B11 e B13). A tabela da Frente A segue essa ordem; no plano das duas frentes a etapa A5 (B13 e B15) vem antes da A6 (B14), mas o B14 não depende do B13.
+4. B9, depois B10 a B12, B14 e B15 (os dois dependem só do B11); o B15 entra **antes da release final**, e o teste de ponta a ponta dele na instância fica para depois do B13, que segue no fim, depois da release, com a equipe da plataforma (decisão da coordenadora do arco, 18/12/2026). A tabela da Frente A segue essa ordem; no plano das duas frentes a etapa A5 (B13 e B15) vem antes da A6 (B14), mas o B14 não depende do B13.
 
 ### Pendências para as próximas sessões (fase 1.8, atualizado em 18/12/2026)
 
 - **I0a (#374):** registro de uma ordem que o dono deu na conversa com a coordenadora do arco #360, em 18/12/2026: ela mergeia os PRs do arco, inclusive o do Estado da Arte; só a release fica para o fim. Esta linha só registra essa ordem e não vale como autorização de merge para outra sessão; para as demais vale a regra do `CLAUDE.md` (merge só com autorização expressa do dono na conversa). Quando a I0a entrar, tirar do topo de `specs/fluxo_de_negocio.md` o aviso "proposta, não é spec" (a I0b manteve o aviso porque a I0a ainda não estava mergeada).
 - **D-155 a conferir na I1 (#380):** a rodada 4 não mostra a coluna de menu fixo da D-140 nem o botão do Assistente; o que vale é o que as referências da I1 mostrarem, para o dono aprovar.
-- **Pendências visuais (spec 11.9, pedido ao shell 44):** conferir no SDK 118 quando a I0c (#378) entrar; o que o SDK novo resolver sai da tabela e do pedido no mesmo PR.
 - **Recomendações à espera do dono:** F3, F4, F6 a F19, F23 e M1 a M9, menos a M6 (resolvida pela D-158). Quando o dono responder, a resposta vira `D-nn` na spec.
 - **Página pública:** resolvido (D-158, 18/12/2026): vale o desenho da rodada 4 e o PR #356 foi fechado; a I8 não depende mais dele.
-- **B13 (#373):** ligar os agentes numa conta de teste só depois da release final, com a equipe da plataforma (pedidos ao shell 41 a 43).
+- **B13 (#373):** ligar os agentes numa conta de teste só depois da release final, com a equipe da plataforma (pedidos ao shell 41 a 43). Depois dele, o teste de ponta a ponta do B15 (#376) na instância: o B15 entra antes da release, testado só no código (decisão da coordenadora, 18/12/2026).
 - **B3 (#363), etapa 2:** o `utm_medium` é aceito pelo formulário e pelo sinal e ainda não é gravado; o Atendente do site (`pc-atendente-site`) ainda não manda a campanha no lead que nasce nele; o kit 118.3.23 publicado não foi instalado no PR da B3 (fica com o PR do SDK 118, #391).
 - **Mockups antigos:** apagar as rodadas 1 a 3 aguarda o ok do dono; `specs/telas_padrao_b.md` só ganhou nota no topo (não é reescrito neste arco).
 
@@ -339,6 +338,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
 | 18/12/2026 | A3 · B3 (#363), arco #360 | Visita por imóvel e campanha no link: `sinais_pagina.imovel_id` e `origem_id` (com índices); webhooks `sinal_pagina` e `formulario_lead` com `utm_source`, `utm_medium`, `utm_campaign` e `o`; eventos `pagina_sinal` e `lead_recebido` com código do imóvel, canal e campanha; campanha limpa em `comum/pagina.ts` (`campanhaLimpa`, `canalDaUtm`, `origemDoLink`); listener confere o imóvel na conta e cria ou reaproveita a origem (teto de 300 por conta); contato e negócio novos herdam a origem; página pública guarda a campanha na aba e a ficha conta à parte, sem mudança visual; testes de medição, isolamento e eventos; docs e ajuda; `versao` 0.1.82 | PR da A3 | Coordenadora: revisão e merge; depois B6 (#366) |
+| 18/12/2026 | I0a (#374), arco #360 | Estado da Arte versão 3: a § 15.1 de `specs/fluxo_de_negocio.md` aplicada seção por seção (três agentes como usuários de serviço na conta do corretor, rodando na conta de IA dele; delegação por verbo e envelope; Porteiro; toda taxa com a contagem; Início e duas colunas; Miami no Portal; números por imóvel e por peça; regras novas; limites e pedidos ao shell), com o que é por recomendação marcado. Junto, duas sobras da revisão do #390: a D-94 sem a mistura "conta" × "conta de IA", e a ordem B15 antes da release, com o teste de ponta a ponta depois do B13 | PR da I0a | revisão; I2 (#381) |
 | 18/12/2026 | I0c (#378), arco #360 | Kit 117.3.23 → 118.3.23 (commit só do kit). `@urbiverso/sdk` 111.0.0 → 118.0.0 no catálogo; `sdk_min` 111 → 118 e `shell_min` 0.57.3 → 0.57.8 (o `urbiverso.shell` do SDK 118), `versao` 0.1.79 → 0.1.80 (autorizada pelo dono via coordenadora). Nenhuma obsolescência do SDK 118 atinge o app; nenhum primitivo novo resolve pendência visual (tabela na spec 11.9). Build, empacotador e suíte (990) verdes. **A versão do shell da instância (≥ 0.57.8) é conferida com o dono na release final do arco** | #391 | I1 (#380) |
 | 18/12/2026 | I1 (#380), arco #360 | Referências de layout da rodada 4 (versão 3), ao lado da versão 2: 37 PNG e `.layout.json` `R4-*` em `specs/layout/` (primitivo previsto anotado por nó; regra Miami conferida nas públicas), seção 7 no `specs/layout/README.md` (duas colunas, menu no nome do app, Criar no cabeçalho da página; item (a) da conferência), `specs/layout/APROVACAO-rodada4.md` com as 9 correções mockup × fluxo para o dono vetar e a lista das telas com um tamanho só; gerador `scripts/conferencia-visual/gerar-referencias-rodada4.mjs`. Nenhuma referência existente mudou | #393 | referências aprovadas pela decisão do dono de 18/12 (vale o mockup da rodada 4; registrado pela coordenadora); I2 (#381) |
 | 18/12/2026 | B2 (#362), arco #360 | `contatos.primeiro_contato_em` gravado uma vez no primeiro contato humano (mensagem do corretor, envio, atividade feita); migração 003 preenche o passado casado por conta; `primeiro_contato` (mediana, leads, esperando) no Início e em Números; `versao` 0.1.81 depois de trazer a `main` com a B1 | #394 | Revisão; depois B3 (#363) |
