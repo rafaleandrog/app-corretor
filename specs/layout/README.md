@@ -139,7 +139,7 @@ Uma tela só está pronta sem diferença estrutural (bloco faltando, fora de ord
 
 ## 7. Versão 3 (rodada 4) — referências novas, ao lado da versão 2
 
-**Rodada 4 (18/12/2026, I1, #380).** As referências abaixo vêm do mockup da rodada 4 (`specs/telas/rodada4/`), aprovado pelo dono como desenho (D-155, D-158), com as correções mockup × fluxo de `specs/fluxo_de_negocio.md` § 13.1 já aplicadas. **Elas somam; nenhuma referência da versão 2 foi apagada ou trocada.** Cada uma só passa a valer para a fase dela depois que o dono a marcar como aprovada em `APROVACAO-rodada4.md`; até lá, vale a versão 2. O nome final dos arquivos é do dono.
+**Rodada 4 (18/12/2026, I1, #380).** As referências abaixo vêm do mockup da rodada 4 (`specs/telas/rodada4/`), aprovado pelo dono como desenho (D-155, D-158), com as correções mockup × fluxo de `specs/fluxo_de_negocio.md` § 13.1 já aplicadas. **Elas somam; nenhuma referência da versão 2 foi apagada ou trocada.** Todas estão aprovadas (aprovado pelo dono em 18/12/2026 (vale o mockup da rodada 4), registrado pela coordenadora do arco #360; correções e telas de um tamanho só ficam vetáveis; `APROVACAO-rodada4.md`) e valem para as fases I2 a I10 no lugar das telas da versão 2 que revêem. O nome final dos arquivos é do dono.
 
 ### 7.1 Arquivos
 
@@ -208,4 +208,4 @@ Uma tela só está pronta sem diferença estrutural (bloco faltando, fora de ord
 
 ### 7.4 Conferência visual na versão 3 (complementa a seção 6)
 
-Para tela da fase I2 em diante, aprovada na versão 3, o item (a) da seção 6 passa a ser: **(a) duas colunas — a principal e a lateral — com as larguras do JSON da tela; no celular, uma coluna**. Os itens (b) a (e) não mudam. Tela sem aprovação continua conferida contra a versão 2.
+Para tela da fase I2 em diante, aprovada na versão 3, o item (a) da seção 6 passa a ser: **(a) duas colunas — a principal e a lateral — com as larguras do JSON da tela; no celular, uma coluna**. Os itens (b) a (e) não mudam. Tela que o dono vetar volta a ser conferida contra a versão 2 até a nova referência.
