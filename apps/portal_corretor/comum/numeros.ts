@@ -726,19 +726,20 @@ export function funilDeSeis(c: ContagemCoorte, visitasPagina: number | null): Pa
 }
 
 /**
- * Evolução de contato → visita e de contato → venda ao longo da janela: um dia por ponto até 7 dias, uma
- * semana até 90 e trinta dias acima disso. Cada ponto é a coorte criada naquele intervalo.
+ * Evolução de contato → visita ao longo da janela: um dia por ponto até 7 dias, uma semana até 90 e trinta
+ * dias acima disso. Cada ponto é a coorte criada naquele intervalo e traz só `inicio` e `contato_visita`;
+ * taxa que termina em venda não entra aqui (usa a coorte de 90 dias, em `taxas`).
  */
 export function evolucaoConversao(negocios: NegocioNum[], j: Janela) {
   const ini = new Date(j.de).getTime();
   const fim = new Date(j.ate).getTime();
   const dias = (fim - ini) / 86400e3;
   const passo = (dias <= 7 ? 1 : dias <= 90 ? 7 : 30) * 86400e3;
-  const pontos: { inicio: string; contato_visita: { num: number; den: number; pct: number | null }; contato_venda: { num: number; den: number; pct: number | null } }[] = [];
+  const pontos: { inicio: string; contato_visita: { num: number; den: number; pct: number | null } }[] = [];
   for (let t = ini; t < fim; t += passo) {
     const c = contarCoorte(negocios, new Date(t).toISOString(), new Date(Math.min(fim, t + passo)).toISOString());
     const parte = (num: number, den: number) => ({ num, den, pct: den >= MINIMO_PORCENTAGEM ? pct1(num, den) : null });
-    pontos.push({ inicio: new Date(t).toISOString().slice(0, 10), contato_visita: parte(c.marcaram_visita, c.contatos), contato_venda: parte(c.compraram, c.contatos) });
+    pontos.push({ inicio: new Date(t).toISOString().slice(0, 10), contato_visita: parte(c.marcaram_visita, c.contatos) });
   }
   return pontos;
 }

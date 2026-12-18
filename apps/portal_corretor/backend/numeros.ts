@@ -203,7 +203,12 @@ export function mesCorrente(agora: Date, fuso: string): Janela {
 
 const DIA_CIVIL = /^\d{4}-\d{2}-\d{2}$/;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
-const diaValido = (d: string) => DIA_CIVIL.test(d) && new Date(`${d}T00:00:00.000Z`).toISOString().slice(0, 10) === d;
+const diaValido = (d: string) => {
+  if (!DIA_CIVIL.test(d)) return false;
+  const data = new Date(`${d}T00:00:00.000Z`);
+  // Dia que não existe no calendário (mês 13, dia 32, 30 de fevereiro) dá Date inválida: `toISOString` lançaria.
+  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === d;
+};
 /** Período mais longo aceito em `de`/`ate`: dois anos. */
 const MAXIMO_DIAS_PERIODO = 731;
 
@@ -253,7 +258,7 @@ export function lerPedidoConversao(q: Record<string, unknown>, agora: Date, fuso
   }
   const inteiro = (nome: string) => {
     const v = q[nome];
-    if (v === undefined || v === '') return null;
+    if (v === undefined || (typeof v === 'string' && v.trim() === '')) return null;
     const n = Number(v);
     if (!Number.isInteger(n) || n < 0) {
       erros.push(`${nome}: use um número inteiro, sem sinal.`);
@@ -324,7 +329,8 @@ export async function conversaoDaConta(dados: HelperDados, negocios: NegocioNum[
     if (!i) return false;
     if (f.tipo !== null && i.tipo !== f.tipo) return false;
     if (f.finalidade !== null && i.finalidade !== f.finalidade) return false;
-    const preco = Number(i.preco_c);
+    // Imóvel sem preço conhecido (sob consulta: nulo) não entra quando há filtro de preço; `Number(null)` seria 0.
+    const preco = i.preco_c === null || i.preco_c === undefined || i.preco_c === '' ? NaN : Number(i.preco_c);
     if (f.preco_min_c !== null && !(preco >= f.preco_min_c)) return false;
     if (f.preco_max_c !== null && !(preco <= f.preco_max_c)) return false;
     return true;

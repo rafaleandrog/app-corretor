@@ -204,7 +204,7 @@ atendidos e comissão prevista ponderada dos últimos 7 dias) continua na respos
 ### Conversão com contagem
 
 Toda taxa de conversão vem com os números de que saiu: **"5,3% · 2 de 38"** quer dizer 2 de 38
-clientes. Com poucos casos, a porcentagem engana, então a regra é esta:
+negócios de compra. Conta-se negócio, não cliente: o mesmo cliente com dois negócios entra duas vezes. Com poucos casos, a porcentagem engana, então a regra é esta:
 
 | Quantos casos há na base da taxa | Como aparece |
 |---|---|
@@ -252,14 +252,20 @@ pela probabilidade da etapa, com a quantidade e o valor sem ponderar. Tudo em ce
 
 Na ferramenta `numeros_ler` (e em `GET /numeros`), a chave **`conversao`** traz `periodo`, `dias`,
 `filtros`, `taxas` (as sete acima, cada uma com `num`, `den`, `pct`, `forma` — `porcentagem`, `fracao` ou
-`frase` —, `texto` e `anterior`), `funil` (os seis passos: `passo`, `contagem`, `passagem`),
-`evolucao` (contato → visita e contato → venda por dia, semana ou mês) e `sem_imovel` (com filtro por
+`frase` —, `texto` e `anterior`), `funil` (os seis passos: `passo`, `contagem`, `passagem` e, em dois deles, `legenda`),
+`evolucao` (só contato → visita; cada ponto traz `inicio` e `contato_visita`, e o passo depende do
+período: 1 dia até 7 dias, 7 dias de 8 a 90 dias, e 30 dias corridos, não mês do calendário, acima de 90) e `sem_imovel` (com filtro por
 imóvel; senão `null`). O período da conversão é `dias` (7, 30, 90 ou 365), `mes` (`AAAA-MM`) ou `de` e
 `ate` (`AAAA-MM-DD`, até 731 dias); os filtros são `origem`, `origem_id`, `imovel_id`, `tipo`,
-`finalidade`, `preco_min_c`, `preco_max_c`, `temperatura` e `pipeline` (só `compra`). Valor inválido é
-recusado com 422. Em `GET /inicio`, `resultados` ganha `taxas` (contato → venda, anúncio → contato,
+`finalidade`, `preco_min_c`, `preco_max_c`, `temperatura` e `pipeline` (só `compra`). Vira 422 o `mes` ou o `de` e `ate`
+mal escritos, `de` depois de `ate`, `origem_id` ou `imovel_id` que não é id, `preco_min_c` ou `preco_max_c`
+que não é inteiro sem sinal (ou o mínimo maior que o máximo), `tipo` ou `finalidade` com mais de 30
+caracteres, `temperatura` que não é frio, morno ou quente e `pipeline` diferente de `compra`. Duas
+exceções: `origem` fora da lista de canais é ignorada (sem filtro) e `dias` fora de 7, 30, 90 e 365 vira 30.
+Em `GET /inicio`, `resultados` ganha `taxas` (contato → venda, anúncio → contato,
 contato → visita e visita → venda), `vendido_mes`, `comissao_fechada_mes` e `comissao_prevista`; os
-campos antigos continuam.
+campos antigos continuam. Os três blocos de dinheiro trazem `valor_c` (em centavos, `null` quando não há
+nenhum negócio na soma) e `negocios` (quantos entraram); `comissao_prevista` traz ainda `sem_ponderar_c`.
 
 ## Enviados ao cliente
 

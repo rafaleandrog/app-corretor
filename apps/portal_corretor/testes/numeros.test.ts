@@ -285,6 +285,8 @@ test('GET /numeros: conversão da semente com contagem, filtro por imóvel, per�
     assert.equal(f.taxas.anuncio_contato.forma, 'frase');
     const comImovel = banco.linhas('negocios').filter((n) => n.conta_id === 100 && n.pipeline === 'compra');
     assert.equal(f.sem_imovel, comImovel.filter((n) => !n.imovel_id).length);
+    assert.deepEqual(r.corpo.conversao.evolucao.map((p: any) => Object.keys(p)), r.corpo.conversao.evolucao.map(() => ['inicio', 'contato_visita']), 'a evolução traz só inicio e contato_visita');
+    assert.ok(r.corpo.conversao.evolucao.length > 0);
     assert.equal(f.taxas.contato_visita.den, comImovel.filter((n) => n.imovel_id === imovel).length);
     // Período por mês e por datas.
     const mes = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 7);
@@ -292,10 +294,28 @@ test('GET /numeros: conversão da semente com contagem, filtro por imóvel, per�
     assert.equal(m.dias, null);
     assert.equal(m.funil[1].contagem, 6);
     assert.equal((await chamar('GET', '/numeros?de=2020-01-01&ate=2020-01-31')).corpo.conversao.funil[1].contagem, 0);
-    for (const q of ['pipeline=venda_captacao', 'de=2026-01-01', 'mes=2026-13', 'de=2026-02-01&ate=2026-01-01', 'temperatura=fervendo', 'preco_min_c=-1', 'imovel_id=abc', 'de=2020-01-01&ate=2026-01-01']) {
+    for (const q of ['pipeline=venda_captacao', 'de=2026-01-01', 'mes=2026-13', 'de=2026-02-01&ate=2026-01-01', 'temperatura=fervendo', 'preco_min_c=-1', 'imovel_id=abc', 'de=2020-01-01&ate=2026-01-01', 'de=2026-13-01&ate=2026-12-31', 'de=2026-01-32&ate=2026-02-01', 'de=2026-01-01&ate=2026-00-10', 'de=2026-02-30&ate=2026-03-10', 'de=2026-01-01&ate=2026-04-31']) {
       const e = await chamar('GET', `/numeros?${q}`);
       assert.equal(e.status, 422, q);
       assert.equal(e.corpo.codigo ?? e.corpo.erro?.codigo, 'DADOS_INVALIDOS', q);
     }
+    // Valor só com espaços conta como ausente: sem erro e sem filtro de preço.
+    const semFiltro = (await chamar('GET', '/numeros?dias=30')).corpo.conversao;
+    const espacos = await chamar('GET', '/numeros?dias=30&preco_min_c=%20&preco_max_c=%20%20');
+    assert.equal(espacos.status, 200);
+    assert.equal(espacos.corpo.conversao.funil[1].contagem, semFiltro.funil[1].contagem, 'espaços não viram filtro 0');
+    // Imóvel sem preço (sob consulta) não entra na conversão filtrada por preço; com preço na faixa entra.
+    const limpo = (l: Record<string, any>) => Object.fromEntries(Object.entries(l).filter(([k]) => !['id', 'conta_id', 'criado_em', 'atualizado_em', 'removido_em'].includes(k)));
+    const modelo = banco.linhas('imoveis').find((i) => i.conta_id === 100)!;
+    const semPreco = await d.criar('imoveis', { ...limpo(modelo), codigo: 'SP-1', preco_c: null });
+    const comPreco = await d.criar('imoveis', { ...limpo(modelo), codigo: 'CP-1', preco_c: 50000000 });
+    const modeloNeg = banco.linhas('negocios').find((n) => n.conta_id === 100 && n.pipeline === 'compra')!;
+    const novo = (imovel_id: unknown) => d.criar('negocios', { ...limpo(modeloNeg), imovel_id, criado_em: new Date().toISOString() });
+    await novo((semPreco as any).id);
+    await novo((comPreco as any).id);
+    const contatos = async (q: string) => (await chamar('GET', `/numeros?dias=30&${q}`)).corpo.conversao.funil[1].contagem;
+    assert.equal(await contatos('preco_max_c=999999999999&imovel_id=' + (semPreco as any).id), 0, 'sem preço fora do preco_max_c');
+    assert.equal(await contatos('preco_min_c=0&imovel_id=' + (semPreco as any).id), 0, 'sem preço fora do preco_min_c=0');
+    assert.equal(await contatos('preco_min_c=0&preco_max_c=60000000&imovel_id=' + (comPreco as any).id), 1, 'com preço na faixa entra');
   });
 });
