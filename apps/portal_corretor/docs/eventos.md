@@ -34,6 +34,7 @@ Os eventos são sempre da **sua conta**: o corretor de outra conta não recebe n
 | Um imóvel entra, é anunciado, baixa de preço, muda de visibilidade ou é vendido | `imovel_criado`, `imovel_ativado`, `imovel_preco_reduzido`, `imovel_visibilidade_mudou`, `imovel_vendido` |
 | Uma autorização de venda vence em até 30 dias (aviso diário, uma vez por autorização) | `autorizacao_vencendo` |
 | Uma proposta ativa vence nos próximos dias, com a regra pronta "Proposta que vence" ligada (aviso diário, uma vez por proposta, salvo falha ao guardar o registro do aviso e propostas de antes da versão 0.1.74, que podem ganhar um aviso a mais; ver [Regras prontas](funil.md#regras-prontas)) | `proposta_vencendo` |
+| Uma entrada (formulário, portal, reação, primeiro clique, lembrete ou rotina) vira registro em "Para você" ou em "fizeram hoje" (só o número do registro; ver [Para você e fizeram hoje](agentes.md#para-você-e-fizeram-hoje)) | `entrada_recebida` |
 | A página é publicada | `pagina_publicada` |
 | Alguém visita a sua página ou toca no WhatsApp dela (só o tipo, sem dado do visitante; o app não inscreve ninguém nesse aviso; quem quiser o recebe pelas Preferências de notificação — ver [Medição](minha-pagina.md#medição)) | `pagina_sinal` |
 | Uma peça do Estúdio fica pronta; é publicada no Instagram (pelo app ou marcada por fora); a publicação falha | `peca_pronta`, `publicacao_feita`, `publicacao_falhou`, e `publicacao_programada` na hora agendada |

@@ -254,7 +254,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | A-2 | B2 Data do primeiro contato (`primeiro_contato_em`) | #362 | sim | — | [~] PR #394 aberto (0.1.81, `main` com a B1 trazida), aguarda revisão |
 | A-3 | B3 Visita por imóvel e campanha no link | #363 | sim | — | [ ] |
 | A-4 | B6 Negócio: rodada, validade, mandato e comissão do negócio | #366 | não | — | [ ] |
-| A-5 | B8 Envelope e registro, sem agente | #368 | sim | — | [ ] |
+| A-5 | B8 Envelope e registro, sem agente | #368 | sim | — | [~] PR aberto (0.1.83; tabela `acoes_agente`, `GET /para-voce`, decidir e Desfazer), aguarda revisão |
 | A-6 | B4 Números por imóvel | #364 | não | B3 | [ ] |
 | A-7 | B5 Campanha nas peças do Estúdio | #365 | não | B3 | [ ] |
 | A-8 | B9 "Quero vender" no formulário | #369 | sim | B3 | [ ] |
@@ -300,6 +300,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **Recomendações à espera do dono:** F3, F4, F6 a F19, F23 e M1 a M9, menos a M6 (resolvida pela D-158). Quando o dono responder, a resposta vira `D-nn` na spec.
 - **Página pública:** resolvido (D-158, 18/12/2026): vale o desenho da rodada 4 e o PR #356 foi fechado; a I8 não depende mais dele.
 - **B13 (#373):** ligar os agentes numa conta de teste só depois da release final, com a equipe da plataforma (pedidos ao shell 41 a 43). Depois dele, o teste de ponta a ponta do B15 (#376) na instância: o B15 entra antes da release, testado só no código (decisão da coordenadora, 18/12/2026).
+- **B8 (#368), `versao` 0.1.83:** o PR #397 leva a `main` a 0.1.82 e também mexe em `schema.json` (tabelas diferentes); quem entrar depois resolve o conflito de `versao` na revisão. Etapa 2 do B8: `enviar` em Para você (texto pronto do Mensageiro e do Negociador, B11), Revogar link do `enviar`, Desfazer de `registrar` e de `atualizar`, e as rotinas "visita sem retorno" e "seleção não aberta".
 - **Mockups antigos:** apagar as rodadas 1 a 3 aguarda o ok do dono; `specs/telas_padrao_b.md` só ganhou nota no topo (não é reescrito neste arco).
 
 ## Fase 2 — Validação com corretores reais (spec 15.2)
@@ -336,6 +337,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 18/12/2026 | B8 (#368), arco #360 | Envelope de cada entrada sem agente: tabela `acoes_agente` (segregada, restrita, `chave_idempotencia` única) gravada pelos listeners (lead, portal, reação, primeiro clique, lembrete de visita, pós-venda) e rotinas (regras do dia, temperatura, autorizações), com o verbo da regra por código (`comum/envelope.ts`: listas fechadas, JSON Schema da classificação, § 5.2, trilha, janelas do Desfazer); evento `entrada_recebida` (só o id); `GET /para-voce`, `POST /para-voce/:id/decidir` e `/desfazer` fora do MCP; `decisoes_pendentes` no `GET /inicio`; retenção de 12 meses; `versao` 0.1.83 | (este PR) | Revisão; depois I4 (#383) e a contagem na I3 |
 | 18/12/2026 | I0a (#374), arco #360 | Estado da Arte versão 3: a § 15.1 de `specs/fluxo_de_negocio.md` aplicada seção por seção (três agentes como usuários de serviço na conta do corretor, rodando na conta de IA dele; delegação por verbo e envelope; Porteiro; toda taxa com a contagem; Início e duas colunas; Miami no Portal; números por imóvel e por peça; regras novas; limites e pedidos ao shell), com o que é por recomendação marcado. Junto, duas sobras da revisão do #390: a D-94 sem a mistura "conta" × "conta de IA", e a ordem B15 antes da release, com o teste de ponta a ponta depois do B13 | PR da I0a | revisão; I2 (#381) |
 | 18/12/2026 | I0c (#378), arco #360 | Kit 117.3.23 → 118.3.23 (commit só do kit). `@urbiverso/sdk` 111.0.0 → 118.0.0 no catálogo; `sdk_min` 111 → 118 e `shell_min` 0.57.3 → 0.57.8 (o `urbiverso.shell` do SDK 118), `versao` 0.1.79 → 0.1.80 (autorizada pelo dono via coordenadora). Nenhuma obsolescência do SDK 118 atinge o app; nenhum primitivo novo resolve pendência visual (tabela na spec 11.9). Build, empacotador e suíte (990) verdes. **A versão do shell da instância (≥ 0.57.8) é conferida com o dono na release final do arco** | #391 | I1 (#380) |
 | 18/12/2026 | I1 (#380), arco #360 | Referências de layout da rodada 4 (versão 3), ao lado da versão 2: 37 PNG e `.layout.json` `R4-*` em `specs/layout/` (primitivo previsto anotado por nó; regra Miami conferida nas públicas), seção 7 no `specs/layout/README.md` (duas colunas, menu no nome do app, Criar no cabeçalho da página; item (a) da conferência), `specs/layout/APROVACAO-rodada4.md` com as 9 correções mockup × fluxo para o dono vetar e a lista das telas com um tamanho só; gerador `scripts/conferencia-visual/gerar-referencias-rodada4.mjs`. Nenhuma referência existente mudou | #393 | referências aprovadas pela decisão do dono de 18/12 (vale o mockup da rodada 4; registrado pela coordenadora); I2 (#381) |

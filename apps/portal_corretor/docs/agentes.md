@@ -118,6 +118,50 @@ abordagens · Horário de atendimento · Privacidade**. **Negociador** e **Mensa
 Agentes; os endereços de antes continuam valendo (`/ajustes?aba=negociador`, `/ajustes/negociador`,
 `/ajustes?aba=mensageiro`). Abertos, o menu marca **Agentes** e o topo tem **← Agentes**.
 
+## Para você e fizeram hoje
+
+Toda entrada que chega ao app vira um **registro** (o "envelope"): o pedido do formulário da página, a
+mensagem, o pedido de remarcar, a oferta e a pendência feita pelo portal, a reação à seleção, o primeiro
+clique num link que você mandou, o lembrete de visita e as tarefas das regras prontas e das rotinas do dia.
+O registro diz **o que deve ser feito** (o verbo: responder, cadastrar, lembrar, avisar, registrar,
+negociar, combinar visita) e quem fez. O que o app já fazia — cadastrar o cliente, criar a tarefa, avisar
+você — continua igual; o registro é a mais.
+
+Nesta versão **ainda não há agente** classificando as entradas: quem decide o verbo é uma **regra fixa do
+app** ("classificado por regra"), e quem age é o próprio app. O Porteiro, o Mensageiro e o Negociador
+entram depois, no mesmo registro.
+
+**Para você** são as decisões que esperam você, cada uma com o resumo, o **porquê de ter parado** e a
+**trilha** (por exemplo, "Fernanda (portal) → classificado por regra → você"). Ficam em Para você:
+
+- mensagem do cliente pelo portal (**nada que fale com o cliente sai sozinho**);
+- fala de preço, desconto ou comissão, e assunto jurídico, de documento ou em tom agressivo: **nunca**
+  são executados sozinhos;
+- oferta e aceite pelo portal (o aceite final é sempre seu);
+- pedido de visita ("quero visitar" e "remarcar": só você confirma o horário).
+
+Em cada decisão você pode **Escrever eu** (você assume), **Ligar** (quando o cliente tem telefone) ou
+**Descartar**. **Ver e enviar** só aparece quando há um texto pronto, o que nesta versão ainda não acontece.
+A ordem é pela urgência e depois pelo prazo. O Início mostra a contagem ("N decisões esperam você").
+
+**Os agentes fizeram hoje** mostra o que o app fez sozinho desde a meia-noite (no seu fuso): cliente novo
+cadastrado, lembretes, avisos, registros. Onde é seguro, há **Desfazer**:
+
+| O que foi feito | O Desfazer | Até quando |
+|---|---|---|
+| Cadastrar o cliente da página | remove (vai para a lixeira) o cliente, o negócio e a tarefa, **só se ninguém mexeu** depois: com o cadastro editado, outro pedido, mensagem, atividade, seleção ou portal, o Desfazer recusa e diz por quê | 24 horas |
+| Lembrete (tarefa de uma regra pronta ou do pedido de quem já é cliente) | cancela a tarefa, se ela ainda está pendente e ninguém a mudou | até o horário do lembrete (no mínimo 24 horas) |
+| Registro na linha do tempo, aviso, temperatura, lembrete de visita já enviado | **sem Desfazer**: o cartão mostra "feita às 14:02" | — |
+| Responder e negociar | **nunca** se desfazem (a mensagem já saiu) | — |
+
+O que você mesmo decidiu em Para você não aparece em "fizeram hoje" e não tem Desfazer.
+
+Depois de **12 meses**, a rotina do dia apaga o texto do registro (título, resumo, efeito) e guarda só a
+contagem (o verbo, o estado e as datas).
+
+O registro **nunca** guarda o texto que o cliente escreveu (só aponta para a mensagem ou a linha do tempo
+de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
+
 ## Para o administrador
 
 - As preferências ficam na tabela `agentes_conta`, uma linha por conta e agente, criada na primeira vez
@@ -125,3 +169,20 @@ Agentes; os endereços de antes continuam valendo (`/ajustes?aba=negociador`, `/
   é o de `agentes_conta` (o slot de IA e o webhook dele: [Atendente do site](atendente-do-site.md#para-o-administrador)).
 - Só o papel `corretor` (ou o administrador do app) abre esta tela; o negociador humano não.
 - Estas rotas não viram ferramentas do agente pelo MCP: o sigilo do Negociador fica fora do MCP.
+- **Para você e fizeram hoje** moram na tabela `acoes_agente` (segregada por conta, restrita), uma linha
+  por entrada, com a chave de idempotência única (`evento + id`, ou `rotina + regra + alvo + dia`): o mesmo
+  evento entregue de novo, ou a rotina rodada duas vezes no dia, não gera um segundo registro. Cada registro
+  novo publica `entrada_recebida` (só o número do registro).
+- Rotas (todas só do corretor e **fora do MCP**: o Meu agente não aprova nem desfaz):
+  - `GET /para-voce` → `decisoes` (`total`, a contagem real, e `itens`, até 200, na ordem urgência e prazo;
+    cada item com `id`, `agente`, `verbo`, `titulo`, `resumo`, `sugestao` {`texto`, `valor_c`},
+    `por_que_parou`, `trilha`, `urgencia`, `prazo_ate`, `acoes` e `refs`), `fizeram_hoje` (até 100, cada um com
+    `desfazer` {`tipo`: `desfazer`, `revogar_link` ou nulo, `ate`; nulo traz `texto`}) e `fizeram_hoje_total`.
+    `agente` é `app` ou `rotina` nesta versão.
+  - `POST /para-voce/:id/decidir` com `{ "decisao": "assumir" | "descartar" | "enviar", "texto"? }` →
+    `{ "estado": "executada" }` (assumir) ou `{ "estado": "recusada" }` (descartar). Decidida antes: 409.
+    `enviar` responde 409 enquanto não houver texto pronto.
+  - `POST /para-voce/:id/desfazer` → `{ "estado": "desfeita" }`; sem Desfazer, fora do prazo ou com alguém
+    tendo mexido depois: 409 com `motivo` em frase.
+  - `GET /inicio` traz `decisoes_pendentes` (nulo se a contagem falhar).
+- Registro de outra conta responde "não encontrado". O negociador humano não lê Para você.

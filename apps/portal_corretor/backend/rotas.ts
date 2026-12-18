@@ -23,6 +23,7 @@ import { buscaRotas } from './busca';
 import { conversasRotas } from './conversas';
 import { automacaoRotas, regrasDiarias } from './automacao';
 import { agentesRotas } from './agentes';
+import { paraVoceRotas } from './para-voce';
 import { atendenteRotas } from './atendente';
 import { escopoDeConta } from './escopo';
 import { semByteNulo } from './acesso';
@@ -77,6 +78,8 @@ rotas.use(negociadorHumanoRotas);
 rotas.use(buscaRotas);
 rotas.use(conversasRotas);
 rotas.use(automacaoRotas);
+// "Para você" e "fizeram hoje" (B8): o envelope de cada entrada, a decisão do corretor e o Desfazer.
+rotas.use(paraVoceRotas);
 // As rotas próprias do Atendente (`/agentes/atendente_site/...`) antes das genéricas de `/agentes/:modelo`.
 rotas.use(atendenteRotas);
 rotas.use(agentesRotas);

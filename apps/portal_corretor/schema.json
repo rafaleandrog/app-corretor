@@ -3409,6 +3409,241 @@
           "ocorrido_em"
         ]
       ]
+    },
+    "acoes_agente": {
+      "segregada_por_conta": true,
+      "acesso_externo": "restrito",
+      "colunas": {
+        "versao": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "padrao": 1,
+          "intervalo": {
+            "min": 1
+          }
+        },
+        "chave_idempotencia": {
+          "tipo": "texto",
+          "limite": 200,
+          "obrigatorio": true,
+          "unico": true
+        },
+        "recebido_em": {
+          "tipo": "datahora",
+          "obrigatorio": true
+        },
+        "remetente": {
+          "tipo": "json"
+        },
+        "canal": {
+          "tipo": "texto",
+          "limite": 20,
+          "opcoes": [
+            "pagina",
+            "ficha_imovel",
+            "formulario",
+            "atendente_site",
+            "portal_cliente",
+            "selecao",
+            "link_rastreado",
+            "app",
+            "mcp",
+            "rotina",
+            "importacao",
+            "whatsapp",
+            "instagram_dm"
+          ]
+        },
+        "origem": {
+          "tipo": "json"
+        },
+        "evento_fonte": {
+          "tipo": "json"
+        },
+        "refs": {
+          "tipo": "json"
+        },
+        "entrada_ref": {
+          "tipo": "json"
+        },
+        "intencao": {
+          "tipo": "texto",
+          "limite": 20,
+          "opcoes": [
+            "interesse_imovel",
+            "pedir_informacao",
+            "pedir_visita",
+            "remarcar_visita",
+            "falar_preco",
+            "fazer_oferta",
+            "aceitar_condicao",
+            "objecao",
+            "financiamento",
+            "documentacao",
+            "quer_vender_imovel",
+            "reclamacao",
+            "desistir",
+            "pedir_pessoa",
+            "social",
+            "spam",
+            "outra"
+          ]
+        },
+        "tipo_acao": {
+          "tipo": "texto",
+          "limite": 20,
+          "obrigatorio": true,
+          "opcoes": [
+            "responder",
+            "qualificar",
+            "cadastrar",
+            "atualizar",
+            "agendar",
+            "lembrar",
+            "avisar",
+            "enviar",
+            "pesquisar",
+            "avaliar",
+            "resumir",
+            "registrar",
+            "negociar",
+            "reativar",
+            "publicar",
+            "escalar",
+            "ignorar"
+          ]
+        },
+        "urgencia": {
+          "tipo": "texto",
+          "limite": 15,
+          "opcoes": [
+            "agora",
+            "hoje",
+            "esta_semana",
+            "sem_pressa"
+          ]
+        },
+        "sensibilidade": {
+          "tipo": "json"
+        },
+        "destino": {
+          "tipo": "texto",
+          "limite": 15,
+          "opcoes": [
+            "mensageiro",
+            "negociador",
+            "humano",
+            "nenhum"
+          ]
+        },
+        "certeza": {
+          "tipo": "texto",
+          "limite": 10,
+          "opcoes": [
+            "alta",
+            "media",
+            "baixa"
+          ]
+        },
+        "prazo_ate": {
+          "tipo": "datahora"
+        },
+        "resumo": {
+          "tipo": "texto",
+          "limite": 280
+        },
+        "titulo": {
+          "tipo": "texto",
+          "limite": 200
+        },
+        "sugestao": {
+          "tipo": "json"
+        },
+        "por_que_parou": {
+          "tipo": "texto",
+          "limite": 300
+        },
+        "classificado_por": {
+          "tipo": "json"
+        },
+        "agente": {
+          "tipo": "texto",
+          "limite": 15,
+          "obrigatorio": true,
+          "padrao": "app",
+          "opcoes": [
+            "porteiro",
+            "mensageiro",
+            "negociador",
+            "rotina",
+            "app"
+          ]
+        },
+        "estado": {
+          "tipo": "texto",
+          "limite": 15,
+          "obrigatorio": true,
+          "padrao": "a_classificar",
+          "opcoes": [
+            "a_classificar",
+            "a_planejar",
+            "proposta",
+            "executada",
+            "escalada",
+            "recusada",
+            "desfeita",
+            "falhou"
+          ]
+        },
+        "executado_por_id": {
+          "tipo": "referencia",
+          "tabela_ref": "shell.usuarios",
+          "ao_deletar": "anular"
+        },
+        "aprovado_por_id": {
+          "tipo": "referencia",
+          "tabela_ref": "shell.usuarios",
+          "ao_deletar": "anular"
+        },
+        "decisao": {
+          "tipo": "texto",
+          "limite": 15,
+          "opcoes": [
+            "enviar",
+            "assumir",
+            "descartar"
+          ]
+        },
+        "decidido_em": {
+          "tipo": "datahora"
+        },
+        "feito_em": {
+          "tipo": "datahora"
+        },
+        "efeito": {
+          "tipo": "json"
+        },
+        "desfeito_em": {
+          "tipo": "datahora"
+        },
+        "desfeito_por_id": {
+          "tipo": "referencia",
+          "tabela_ref": "shell.usuarios",
+          "ao_deletar": "anular"
+        },
+        "texto_apagado_em": {
+          "tipo": "datahora"
+        }
+      },
+      "indices": [
+        [
+          "estado",
+          "recebido_em"
+        ],
+        [
+          "feito_em"
+        ]
+      ]
     }
   }
 }

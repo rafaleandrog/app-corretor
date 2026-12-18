@@ -145,7 +145,8 @@ test('portal: a mensagem do cliente entra na conversa como não lida e publica m
   assert.equal(banco.linhas('conversas').length, 1, 'uma conversa por cliente');
   assert.equal(banco.linhas('mensagens').length, 1, 'o mesmo evento entregue de novo não duplica');
   assert.equal(banco.linhas('conversas')[0].conta_id, 100);
-  assert.deepEqual(publicados.map((p) => p.tipo), ['mensagem_recebida'], 'a reentrega não publica o evento de novo');
+  // B8: a primeira entrega também grava o envelope e publica `entrada_recebida`, uma vez só.
+  assert.deepEqual(publicados.map((p) => p.tipo), ['mensagem_recebida', 'entrada_recebida'], 'a reentrega não publica o evento de novo');
   assert.ok(!JSON.stringify(publicados[0].payload).includes('minha mãe'), 'evento sem o texto');
 
   await comServidor(rotas, A, banco, semShell, async (chamar) => {
