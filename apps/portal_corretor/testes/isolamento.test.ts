@@ -171,3 +171,97 @@ test('#290: o corretor da conta B não lê nem muda o tema da página da conta A
     assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'moderno');
   });
 });
+
+test('números e conversão da conta A não somam negócio, sinal da Página nem contato da conta B (#361)', async () => {
+  const banco = new BancoFalso({ ...UNICOS, contatos: ['telefone'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'] });
+  const agora = () => new Date(Date.now() - 86400e3).toISOString();
+  // Conta B: dois contatos com negócio e três visitas à Página.
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    await chamar('POST', '/funil/preparar', {});
+    for (const [nome, tel] of [['Bia', '61911110001'], ['Bruno', '61911110002']]) {
+      const c = (await chamar('POST', '/contatos', { nome, telefone: tel, origem_canal: 'pagina' })).corpo;
+      assert.equal((await chamar('POST', '/negocios', { contato_id: c.id })).status, 201);
+    }
+    for (let i = 0; i < 3; i++) await banco.dados(200).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora() });
+  });
+  // Conta A: um contato com negócio e uma visita.
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    await chamar('POST', '/funil/preparar', {});
+    const c = (await chamar('POST', '/contatos', { nome: 'Ana', telefone: '61922220001', origem_canal: 'pagina' })).corpo;
+    assert.equal((await chamar('POST', '/negocios', { contato_id: c.id })).status, 201);
+    await banco.dados(100).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora() });
+    const n = (await chamar('GET', '/numeros?dias=30')).corpo.conversao;
+    assert.deepEqual(n.funil.map((p: any) => p.contagem).slice(0, 2), [1, 1], 'uma visita e um contato, só da conta A');
+    assert.equal(n.taxas.contato_visita.den, 1);
+    const r = (await chamar('GET', '/inicio?dias=30')).corpo.resultados;
+    assert.equal(r.taxas.contato_visita.den, 1);
+    assert.equal(r.taxas.anuncio_contato.den, 1);
+    // Filtro com id de origem de B não traz nada de B (o de imóvel, com negócio ganho e comissão, está no teste seguinte).
+    const origemB = banco.linhas('origens').find((o) => o.conta_id === 200)!.id;
+    assert.equal((await chamar('GET', `/numeros?origem_id=${origemB}`)).corpo.conversao.funil[1].contagem, 0);
+  });
+});
+
+test('dinheiro, funil de seis passos e filtro por imóvel da conta A não somam negócio ganho, negociação, comissão nem imóvel da conta B (#361)', async () => {
+  const banco = new BancoFalso({ ...UNICOS, contatos: ['telefone'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'] });
+  const DIA = 86400e3;
+  const ha = (ms: number) => new Date(Date.now() - ms).toISOString();
+  const agora = new Date().toISOString();
+  const etapa = (conta: number, tipo: string) => banco.linhas('etapas_funil').find((e) => e.conta_id === conta && e.pipeline === 'compra' && e.tipo === tipo)!;
+  const negocio = (id: number, conta: number, etapaId: number, extra: Record<string, unknown>) =>
+    banco.linhas('negocios').push({ id, conta_id: conta, contato_id: null, titulo: `Compra ${id}`, pipeline: 'compra', etapa_id: etapaId, comissao_pct: null, comissao_valor_c: null, valor_estimado_c: null, marco_max: 'novo', ganho_em: null, perdido_em: null, origem_id: null, imovel_id: null, atualizado_em: agora, removido_em: null, ...extra });
+  const semear = async (ator: Ator) => comServidor(rotas, ator, banco, semShell, async (chamar) => { await chamar('POST', '/funil/preparar', {}); });
+  await semear(B);
+  await semear(A);
+  // Conta B: o que mudaria cada número se vazasse. Dois imóveis (um de cada conta), um negócio ganho neste mês
+  // (R$ 800.000,00 estimado, R$ 790.000,00 de valor final na negociação ganha, comissão de R$ 40.000,00) criado
+  // há 5 dias e com imóvel, e um negócio aberto na etapa Novo, com marco de proposta, e comissão de R$ 15.000,00.
+  banco.linhas('imoveis').push({ id: 700001, conta_id: 200, codigo: 'B-1', titulo: 'Casa de B', removido_em: null });
+  banco.linhas('imoveis').push({ id: 700002, conta_id: 100, codigo: 'A-1', titulo: 'Apto de A', removido_em: null });
+  negocio(710001, 200, etapa(200, 'ganha').id, { criado_em: ha(5 * DIA), ganho_em: agora, marco_max: 'proposta', valor_estimado_c: 80000000, comissao_valor_c: 4000000, imovel_id: 700001 });
+  banco.linhas('negociacoes').push({ id: 720001, conta_id: 200, negocio_id: 710001, estado: 'ganha', valor_final_c: 79000000, removido_em: null });
+  negocio(710002, 200, etapa(200, 'aberta').id, { criado_em: ha(4 * DIA), marco_max: 'proposta', valor_estimado_c: 30000000, comissao_valor_c: 1500000, imovel_id: 700001 });
+  // Conta A: um lead novo de hoje (Ana, sem imóvel), um negócio ganho neste mês criado há 40 dias (fora dos 30,
+  // dentro dos 90) com imóvel, R$ 190.000,00 de valor final e comissão de R$ 4.000,00, e um aberto na etapa Novo
+  // criado há 40 dias, sem imóvel, com comissão de R$ 2.500,00.
+  const etapaAberta = etapa(100, 'aberta');
+  negocio(710003, 100, etapa(100, 'ganha').id, { criado_em: ha(40 * DIA), ganho_em: agora, marco_max: 'proposta', valor_estimado_c: 20000000, comissao_valor_c: 400000, imovel_id: 700002 });
+  banco.linhas('negociacoes').push({ id: 720002, conta_id: 100, negocio_id: 710003, estado: 'ganha', valor_final_c: 19000000, removido_em: null });
+  negocio(710004, 100, etapaAberta.id, { criado_em: ha(40 * DIA), valor_estimado_c: 50000000, comissao_valor_c: 250000 });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const c = (await chamar('POST', '/contatos', { nome: 'Ana', telefone: '61922220001', origem_canal: 'pagina' })).corpo;
+    assert.equal((await chamar('POST', '/negocios', { contato_id: c.id })).status, 201);
+    const n = (await chamar('GET', '/numeros?dias=30')).corpo.conversao;
+    // Coorte de 30 dias: só Ana (sem nenhuma visita à Página, sem marco). Os negócios de B, criados há 4 e 5 dias, não entram.
+    assert.deepEqual(n.funil.map((p: any) => p.contagem), [0, 1, 0, 0, 0, 0], 'os seis passos, só da conta A');
+    assert.deepEqual([n.taxas.contato_visita.num, n.taxas.contato_visita.den], [0, 1]);
+    assert.deepEqual([n.taxas.marcou_visitou.num, n.taxas.marcou_visitou.den], [0, 0]);
+    assert.deepEqual([n.taxas.visita_proposta.num, n.taxas.visita_proposta.den], [0, 0]);
+    // Coorte de venda de 90 dias: Ana, o ganho e o aberto de A. B tem mais dois negócios, que ficam de fora.
+    assert.deepEqual([n.taxas.contato_venda.num, n.taxas.contato_venda.den], [1, 3]);
+    assert.deepEqual([n.taxas.visita_venda.num, n.taxas.visita_venda.den], [1, 1]);
+    assert.deepEqual([n.taxas.proposta_venda.num, n.taxas.proposta_venda.den], [1, 1]);
+    assert.equal(n.sem_imovel, null);
+    assert.equal(n.evolucao.reduce((s: number, p: any) => s + p.contato_visita.den, 0), 1, 'a evolução soma só o lead de A');
+    // O Início: dinheiro do mês e taxas de venda, só da conta A.
+    const r = (await chamar('GET', '/inicio?dias=30')).corpo.resultados;
+    assert.deepEqual(r.vendido_mes, { valor_c: 19000000, negocios: 1 });
+    assert.deepEqual(r.comissao_fechada_mes, { valor_c: 400000, negocios: 1 });
+    assert.equal(r.comissao_prevista.negocios, 1);
+    assert.equal(r.comissao_prevista.sem_ponderar_c, 250000);
+    assert.equal(r.comissao_prevista.valor_c, 12500, 'R$ 2.500,00 × 5% da etapa Novo');
+    assert.deepEqual([r.taxas.contato_venda.num, r.taxas.contato_venda.den], [1, 3]);
+    assert.deepEqual([r.taxas.visita_venda.num, r.taxas.visita_venda.den], [1, 1]);
+    // Filtro por imóvel de B, chamado por A, não conta nada de B e responde igual a um imóvel que não existe.
+    const deB = (await chamar('GET', '/numeros?dias=90&imovel_id=700001')).corpo.conversao;
+    const inexistente = (await chamar('GET', '/numeros?dias=90&imovel_id=799999')).corpo.conversao;
+    assert.deepEqual(deB.funil.map((p: any) => p.contagem), [null, 0, 0, 0, 0, 0]);
+    assert.deepEqual(deB.funil.map((p: any) => p.contagem), inexistente.funil.map((p: any) => p.contagem));
+    assert.deepEqual([deB.sem_imovel, inexistente.sem_imovel], [2, 2], 'sem imóvel: Ana e o aberto de A');
+    assert.deepEqual([deB.taxas.contato_venda.num, deB.taxas.contato_venda.den], [0, 0]);
+    assert.deepEqual([deB.taxas.visita_venda.num, deB.taxas.visita_venda.den], [0, 0]);
+    // Controle positivo: o imóvel de A, no mesmo pedido, traz o ganho de A.
+    const deA = (await chamar('GET', '/numeros?dias=90&imovel_id=700002')).corpo.conversao;
+    assert.deepEqual(deA.funil.map((p: any) => p.contagem), [null, 1, 1, 1, 1, 1]);
+  });
+});
