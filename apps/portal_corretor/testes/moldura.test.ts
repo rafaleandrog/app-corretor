@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { nothing } from 'lit';
 import { ENDERECOS, resolverEndereco, contatoDoEndereco } from '../frontend/enderecos';
 import { ESTADOS, estadoDaFalha, estadoTela, type EstadoTela } from '../frontend/estados';
-import { botaoAssistenteColuna, cabecalhoColuna, comAssistente, DUAS_COLUNAS, LARGURAS, moldura } from '../frontend/moldura';
+import { botaoAssistenteColuna, cabecalhoColuna, comAssistente, DUAS_COLUNAS, LARGURAS, largurasDuasColunas, moldura, REFERENCIAS_R4 } from '../frontend/moldura';
 import { destinoDeCriar, OPCOES_CRIAR } from '../frontend/criar';
 import { abrirAssistente, abrirAssistenteSobre, assistenteAberto, fecharAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
 import { itemDaUrl, itemNaUrl, pedidoDeCriar } from '../frontend/visual';
@@ -128,11 +128,14 @@ test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, 
   navegador('/portal_corretor/numeros');
   fecharAssistente();
   const h = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
+  // Duas colunas visíveis no `urbi-3-colunas` (largura livre): a lista na esquerda, o foco na direita e o
+  // centro vazio, com as larguras da referência R4 (padrão: Clientes, 551 · 722 na área de 1289).
+  const l = largurasDuasColunas('clientes');
   const ordem = [
-    /<urbi-2x1 largura="igual" gap="16px">/,
+    new RegExp(`<urbi-3-colunas gap="8px"\\s+largura-esquerda="${l.esquerda.replace(/[()*]/g, '\\$&')}" largura-direita="${l.direita.replace(/[()*]/g, '\\$&')}"\\s+painel-esquerda="principal" painel-direita="principal"`),
     /<urbi-hospedeiro slot="esquerda" expandir>LISTA<\/urbi-hospedeiro>/,
     /<urbi-hospedeiro slot="direita" expandir>CENTROCONTEXTO<\/urbi-hospedeiro>/,
-    /<\/urbi-2x1>/,
+    /<\/urbi-3-colunas>/,
   ];
   let desde = 0;
   for (const r of ordem) {
@@ -140,9 +143,17 @@ test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, 
     assert.ok(m, `fora de ordem ou ausente: ${r}`);
     desde += m!.index! + m![0].length;
   }
-  // Sem trilho, sem inbox (o menu lateral da D-140 saiu na rodada 4), sem resize nem colapso, sem a terceira coluna.
-  for (const proibido of ['urbi-inbox', 'urbi-trilho-atalhos', 'urbi-3-colunas', 'redimensionavel', 'colapsavel', 'colapsada']) assert.ok(!h.includes(proibido), proibido);
-  assert.deepEqual(DUAS_COLUNAS, { largura: 'igual', gap: '16px' });
+  // Sem trilho, sem inbox (o menu lateral da D-140 saiu na rodada 4), sem resize nem colapso, nada no centro.
+  for (const proibido of ['urbi-inbox', 'urbi-trilho-atalhos', 'urbi-2x1', 'redimensionavel', 'colapsavel', 'colapsada', 'slot="centro"']) assert.ok(!h.includes(proibido), proibido);
+  assert.deepEqual(DUAS_COLUNAS, { area: 1289, entre: 16, gap: '8px' });
+  // Cada referência: a esquerda é a fração da área útil (1289 − 16) que a referência dá à lista; a direita, o resto.
+  for (const [ref, px] of Object.entries(REFERENCIAS_R4)) {
+    const { esquerda, direita } = largurasDuasColunas(ref as keyof typeof REFERENCIAS_R4);
+    const fr = (v: string) => Number(v.match(/\* ([\d.]+)\)$/)![1]);
+    assert.ok(Math.abs(fr(esquerda) * 1273 - px) < 0.05, `${ref}: esquerda ${esquerda}`);
+    assert.ok(Math.abs(fr(direita) * 1273 - (1273 - px)) < 0.05, `${ref}: direita ${direita}`);
+  }
+  assert.match(texto(moldura({ menu: '/', referencia: 'inicio', lista: 'L', centro: 'C' }, () => {})), /largura-esquerda="calc\(\(100% - 16px\) \* 0\.67636\)"/);
   // Sem contexto, o foco é só o centro (não há mais a coluna de contexto vazia).
   const semContexto = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO' }, () => {}));
   assert.match(semContexto, /slot="direita" expandir>CENTRO<\/urbi-hospedeiro>/);
@@ -179,15 +190,16 @@ test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (
   // Fechado: duas colunas, o contexto embaixo do centro, no foco.
   assert.match(texto(moldura(op, () => {})), /slot="direita" expandir>CENTROCONTEXTO/);
 
-  // Aberto, a moldura volta às três colunas da v2: o painel toma o lugar do contexto; esquerda e centro ficam.
+  // Aberto, o mesmo `urbi-3-colunas`: o foco (centro e contexto) passa ao slot do centro, as larguras voltam às
+  // da v2 (360 · flexível · 380) e o painel entra na direita.
   abrirAssistente();
   assert.equal(assistenteAberto(), true);
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(chamadas.includes('/assistente/ia'), 'sonda o slot ao abrir');
   let h = texto(moldura(op, () => {}));
   assert.match(h, /slot="esquerda" expandir>LISTA/);
-  assert.match(h, /slot="centro" expandir>CENTRO/);
-  assert.doesNotMatch(h, /CONTEXTO/);
+  assert.match(h, /slot="centro" expandir>CENTROCONTEXTO/);
+  assert.match(h, /largura-esquerda="360px" largura-direita="380px"/);
   // Topo (título, Fechar, aviso, contato) num hospedeiro de altura natural; o chat solto no slot `direita`.
   assert.match(h, /<urbi-hospedeiro slot="direita">[\s\S]*Assistente[\s\S]*Fechar[\s\S]*Sobre: Ana Souza[\s\S]*<\/urbi-hospedeiro>\s*<urbi-chat/);
   chatSolto(h);
@@ -200,7 +212,7 @@ test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (
   fecharAssistente();
   h = texto(moldura(op, () => {}));
   assert.match(h, /slot="direita" expandir>CENTROCONTEXTO/);
-  assert.doesNotMatch(h, /urbi-3-colunas/);
+  assert.doesNotMatch(h, /slot="centro"/);
   assert.doesNotMatch(h, /<urbi-chat/);
 
   // Tela fora da moldura: aberto, divide a página com ela; fechado, a tela segue igual.

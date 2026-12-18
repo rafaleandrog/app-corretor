@@ -801,7 +801,7 @@ export function renderHoje(atualizar: () => void) {
     return moldura({ menu: '/', centro: esquerda(d, atualizar, true, meio), contexto: direita(d, atualizar) }, atualizar);
   }
   return moldura(
-    { menu: '/', lista: esquerda(d, atualizar, celular, celular ? filaCompacta(d, atualizar) : nothing), centro: centro(d, atualizar), contexto: direita(d, atualizar), rotulos, painel: celular ? 'esquerda' : 'centro' },
+    { menu: '/', referencia: 'inicio', lista: esquerda(d, atualizar, celular, celular ? filaCompacta(d, atualizar) : nothing), centro: centro(d, atualizar), contexto: direita(d, atualizar), rotulos, painel: celular ? 'esquerda' : 'centro' },
     atualizar,
   );
 }

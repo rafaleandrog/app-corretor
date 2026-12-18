@@ -248,8 +248,8 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
       pagina.evaluate(() => {
         const w = window as any;
         // Duas colunas (D-155): a lista à esquerda; a ficha e, embaixo dela, o contexto, no foco à direita.
-        const centro = document.querySelector('urbi-2x1 > urbi-hospedeiro[slot="direita"] > pc-ficha-contato-foco') as any;
-        const direita = document.querySelector('urbi-2x1 > urbi-hospedeiro[slot="direita"] > pc-ficha-contato-contexto') as any;
+        const centro = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"] > pc-ficha-contato-foco') as any;
+        const direita = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"] > pc-ficha-contato-contexto') as any;
         const abas = w.achar(centro, 'urbi-abas') as any;
         return {
           url: location.search,
@@ -259,7 +259,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
           abas: abas?.abas?.map((a: any) => a.label),
           ativa: abas?.getAttribute('ativa'),
           direita: w.profundo(direita),
-          lista: !!document.querySelector('urbi-2x1 > urbi-hospedeiro[slot="esquerda"] pc-tela-clientes'),
+          lista: !!document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="esquerda"] pc-tela-clientes'),
           ativoNaLista: w.achar(document, 'urbi-lista')?.itemAtivo?.({ id: 7 }),
         };
       });

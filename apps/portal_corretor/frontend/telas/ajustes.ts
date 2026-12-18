@@ -55,7 +55,7 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
     titulo: 'Como funciona',
     texto:
       'Use de 3 a 5 etapas abertas. Mais que isso esconde o que importa. "Conta como" liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta): é o que calcula as taxas do funil e escolhe a próxima abordagem. Etapa com negócio aberto não pode sair. Ganho e Perdido são fixos e ficam no fim. ' +
-      'Daqui também saem as regras prontas e a abordagem sugerida para cada etapa e temperatura, que alimentam a fila do dia e a mensagem sugerida na ficha do cliente. Regras prontas criam tarefas e avisos no Hoje. Nada é enviado ao cliente sozinho. “Sem resposta” e “Proposta que vence” rodam uma vez por dia; as outras reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta.',
+      'Daqui também saem as regras prontas e a abordagem sugerida para cada etapa e temperatura, que alimentam a fila do dia e a mensagem sugerida na ficha do cliente. Regras prontas criam tarefas e avisos no Início. Nada é enviado ao cliente sozinho. “Sem resposta” e “Proposta que vence” rodam uma vez por dia; as outras reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta.',
   },
   atendimento: {
     titulo: 'Horário de atendimento',
@@ -212,7 +212,7 @@ export function renderAjustes(atualizar: () => void) {
   </urbi-stack>`;
   // Trocar de seção recria o centro: nada da anterior fica na tela.
   return moldura(
-    { menu: '/ajustes', lista, centro: keyed(aba, conteudo(aba, escolher)), contexto, rotulos: { lista: 'Seções', centro: 'Ajustes', contexto: 'Ajuda' } },
+    { menu: '/ajustes', referencia: itemDoMenu(aba) === 'agentes' ? 'agentes' : 'ajustes', lista, centro: keyed(aba, conteudo(aba, escolher)), contexto, rotulos: { lista: 'Seções', centro: 'Ajustes', contexto: 'Ajuda' } },
     atualizar,
   );
 }

@@ -8,19 +8,29 @@ import { alternarAssistente, assistenteAberto, painelAssistente } from './telas/
 //   urbi-shell-page (index.ts, modo dashboard)   barra e cabeçalho do shell, com o Criar no cabeçalho da
 //                                                página; o menu é o `nav` do manifesto, no nome do app —
 //                                                a app NÃO desenha trilho nem coluna de menu própria
-//     urbi-2x1 (gap 16 px)                       DUAS colunas: a lista e o foco; o que era a terceira
-//                                                coluna (contexto) desce para dentro do foco, embaixo do
-//                                                centro. Sem lista: foco e contexto lado a lado
+//     urbi-3-colunas (gap 8 px)                  DUAS colunas visíveis: a lista na `esquerda` e o foco na
+//                                                `direita`, cada uma com a largura da referência R4 da tela
+//                                                (`REFERENCIAS_R4`); o `centro` fica vazio e com largura 0,
+//                                                e os dois gaps de 8 px somam os 16 px entre as colunas. O que
+//                                                era a terceira coluna (contexto) desce para dentro do foco,
+//                                                embaixo do centro. Sem lista: foco e contexto no `urbi-2x1`
 //     celular (≤ 900 px)                         UMA coluna: o painel ativo primeiro (`painel`), o resto
 //                                                embaixo, sem abas
 //
-// Seguem em `urbi-3-colunas` (360 · flexível · 340, a moldura v2) até a fase de cada tela: o Assistente
-// aberto (ele ocupa a coluna de contexto, D-109), o centro solto (`centroSolto`: o quadro do Funil, que só
-// enche a altura como filho direto do slot do centro) e o Estúdio inteiro (`tresColunas`: o par feed +
-// redator do pedido aberto tem a mesma regra, e a tela não alterna de moldura; I7).
+// Por que o `urbi-3-colunas` e não o `urbi-2x1`: o `urbi-2x1` só tem presets de largura (`igual`, 15, 22 e
+// 30%; ui-componentes-layout.md § urbi-2x1), e o `urbi-3-colunas` aceita largura livre nas laterais
+// (`largura-esquerda`/`largura-direita`, § urbi-3-colunas). E o Assistente aberto usa o MESMO template:
+// o foco muda do slot `direita` para o `centro` (só o atributo `slot` do mesmo hospedeiro) e o painel
+// entra na `direita` (D-109). Lista e foco não são recriados ao abrir e fechar, e o rascunho de um
+// formulário no foco sobrevive (`PcTelaConta`).
+//
+// Seguem em `urbi-3-colunas` com 360 · flexível · 340 (a moldura v2) até a fase de cada tela: o centro solto
+// (`centroSolto`: o quadro do Funil, que só enche a altura como filho direto do slot do centro) e o Estúdio
+// inteiro (`tresColunas`: o par feed + redator do pedido aberto tem a mesma regra, e a tela não alterna de
+// moldura; I7).
 //
 // O botão Assistente fica no fim do cabeçalho da coluna esquerda de toda tela (`botaoAssistenteColuna`,
-// D-114); aberto, o Assistente ocupa a coluna de contexto (D-109). Só primitivos, sem CSS estrutural:
+// D-114); aberto, o Assistente ocupa a coluna da direita (D-109). Só primitivos, sem CSS estrutural:
 // as larguras são atributos do `urbi-3-colunas`, e os tamanhos (botão só ícone 48 × 29 por D-123, campo 36 px, raio 12) são
 // os dos primitivos (D-115).
 
@@ -37,7 +47,7 @@ export interface OpcoesMoldura {
    * altura (ui-componentes-conteudo.md § Onde pôr o par feed + redator). Também o quadro do Funil
    * (`pc-clientes-quadro`, `papel-fill` de light DOM): medido assim na 0.1.51, solto na coluna do
    * `urbi-3-colunas` ele enche a altura (#180); dentro do hospedeiro ficou `display: block`. Ele traz o próprio hospedeiro. Só vale com `lista`
-   * (`urbi-3-colunas`); no `urbi-2x1` o centro segue embrulhado.
+   * (nas três colunas da v2); sem lista, no `urbi-2x1`, o centro segue embrulhado.
    */
   centroSolto?: boolean;
   /**
@@ -45,23 +55,60 @@ export interface OpcoesMoldura {
    * alternaria entre duas e três colunas conforme o centro fica solto (pedido aberto, feed + redator).
    */
   tresColunas?: boolean;
-  /** Direita, "o que eu preciso saber para decidir". O Assistente aberto ocupa o lugar dela. */
+  /**
+   * "O que eu preciso saber para decidir": nas duas colunas, embaixo do centro, no foco (com o Assistente
+   * aberto também). Nas três colunas da v2, a coluna da direita, onde o Assistente aberto toma o lugar dela.
+   */
   contexto?: unknown;
+  /**
+   * Referência R4 do computador cujas larguras a tela usa (lista · foco). Tela sem referência própria usa a
+   * da análoga mais próxima. Padrão: `clientes` (lista e ficha). Só vale com `lista` e fora das exceções v2.
+   */
+  referencia?: ReferenciaR4;
   /** Rótulos das abas do celular. */
   rotulos?: { lista?: string; centro?: string; contexto?: string };
   /** Coluna aberta no celular (padrão: o centro). Clientes sem cliente escolhido abre na lista. */
   painel?: 'esquerda' | 'centro' | 'direita';
 }
 
-/** Larguras da moldura v2 (`specs/layout/README.md` § 3), que seguem nas duas exceções de três colunas. */
+/** Larguras da moldura v2 (`specs/layout/README.md` § 3): as duas exceções de três colunas e o Assistente aberto. */
 export const LARGURAS = { lista: '360px', contexto: '340px', assistente: '380px' } as const;
 
 /**
- * Duas colunas da versão 3: o `urbi-2x1` só aceita presets de largura (`igual`, `estreito`, `mediano`,
- * `largo`; ui-componentes-layout.md § urbi-2x1). O mais perto da referência (lista 551 px · foco 722 px
- * na área de 1289) é `igual` (636 · 636 com o gap); a diferença é do primitivo e está registrada no PR.
+ * Largura da coluna esquerda de cada referência R4 do computador, em px na área da app de 1289 px
+ * (`specs/layout/R4-*-computador.layout.json`); a direita é o resto menos os 16 px entre as colunas.
  */
-export const DUAS_COLUNAS = { largura: 'igual', gap: '16px' } as const;
+export const REFERENCIAS_R4 = {
+  clientes: 551,
+  'para-voce': 551,
+  agentes: 525,
+  inicio: 861,
+  conversao: 654,
+  negocio: 783,
+  ajustes: 835,
+  imovel: 835,
+  pagina: 835,
+  'novo-imovel': 886,
+} as const;
+export type ReferenciaR4 = keyof typeof REFERENCIAS_R4;
+
+/**
+ * Duas colunas da versão 3 no `urbi-3-colunas`: área de 1289 px e 16 px entre as colunas, como nas
+ * referências. O `gap` do primitivo vale entre as três colunas (ui-componentes-layout.md § urbi-3-colunas);
+ * com o centro vazio de largura 0, os dois gaps de 8 px somam os 16 px. As larguras são proporcionais à
+ * área (`calc` sobre os 100% menos os 16 px): em 1289 px saem as da referência, e em outra largura o centro
+ * segue com 0 e nada rola de lado. O primitivo passa o valor ao CSS (o `calc()` "o CSS renderiza", § urbi-inbox,
+ * Resize da sidebar); sem `redimensionavel`, não há arrasto que o leia.
+ */
+export const DUAS_COLUNAS = { area: 1289, entre: 16, gap: '8px' } as const;
+
+/** As larguras (esquerda, direita) da referência, em fração da área útil (a área menos os 16 px). */
+export function largurasDuasColunas(ref: ReferenciaR4 = 'clientes'): { esquerda: string; direita: string } {
+  const util = DUAS_COLUNAS.area - DUAS_COLUNAS.entre;
+  const f = REFERENCIAS_R4[ref] / util;
+  const parte = (x: number) => `calc((100% - ${DUAS_COLUNAS.entre}px) * ${x.toFixed(5)})`;
+  return { esquerda: parte(f), direita: parte(1 - f) };
+}
 
 /** Celular (até 900 px, o corte dos primitivos): uma coluna só. O `index.ts` redesenha ao cruzar o corte. */
 export const celular = () => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 900px)').matches;
@@ -125,7 +172,7 @@ const contextoVazio = () => html`<urbi-estado-vazio expandir icone="fa-regular f
 
 const temContexto = (op: OpcoesMoldura) => op.contexto !== undefined && op.contexto !== nothing;
 
-/** As três colunas da v2: só com o Assistente aberto ou com o centro solto (ver o topo do arquivo). */
+/** As três colunas da v2: só com o centro solto ou na tela que segue inteira nelas (ver o topo do arquivo). */
 function tresColunas(op: OpcoesMoldura, aberto: boolean): TemplateResult {
   const r = op.rotulos ?? {};
   const contexto = temContexto(op) ? op.contexto : contextoVazio();
@@ -156,6 +203,27 @@ function umaColuna(op: OpcoesMoldura): TemplateResult {
   return html`<urbi-hospedeiro expandir>${partes}</urbi-hospedeiro>`;
 }
 
+/**
+ * As duas colunas da versão 3 e o Assistente aberto, no MESMO template (B2 da revisão do PR #400): a lista
+ * fica sempre no hospedeiro da `esquerda`, e o foco num só hospedeiro, que muda de slot (`direita` fechado,
+ * `centro` aberto). O Lit só troca atributos: as telas da lista e do foco não são recriadas e o que elas
+ * guardam em `@state` (o rascunho de um formulário) fica. Aberto, as larguras voltam às da v2 (360 ·
+ * flexível · 380) e o painel do Assistente entra na `direita` (D-109); no celular, a aba dele.
+ */
+function duasColunas(op: OpcoesMoldura, aberto: boolean): TemplateResult {
+  const r = op.rotulos ?? {};
+  const l = largurasDuasColunas(op.referencia);
+  return html`<urbi-3-colunas gap=${DUAS_COLUNAS.gap}
+    largura-esquerda=${aberto ? LARGURAS.lista : l.esquerda} largura-direita=${aberto ? LARGURAS.assistente : l.direita}
+    painel-esquerda="principal" painel-direita=${aberto ? 'secundario' : 'principal'}
+    label-esquerda=${r.lista ?? 'Lista'} label-centro=${r.centro ?? 'Foco'} label-direita=${aberto ? 'Assistente' : (r.centro ?? 'Foco')}
+    painel-ativo=${aberto ? 'direita' : (op.painel === 'esquerda' ? 'esquerda' : 'direita')}>
+    ${coluna('esquerda', op.lista)}
+    <urbi-hospedeiro slot=${aberto ? 'centro' : 'direita'} expandir>${foco(op)}</urbi-hospedeiro>
+    ${aberto ? direitaAssistente('direita') : nothing}
+  </urbi-3-colunas>`;
+}
+
 function colunas(op: OpcoesMoldura): TemplateResult {
   const aberto = assistenteAberto() && !soNegociador();
   if (op.lista === undefined) {
@@ -164,12 +232,11 @@ function colunas(op: OpcoesMoldura): TemplateResult {
       ${aberto ? direitaAssistente('direita-topo') : op.contexto === undefined ? nothing : coluna('direita', op.contexto)}
     </urbi-2x1>`;
   }
-  if (aberto || op.centroSolto || op.tresColunas) return tresColunas(op, aberto);
-  if (celular()) return umaColuna(op);
-  return html`<urbi-2x1 largura=${DUAS_COLUNAS.largura} gap=${DUAS_COLUNAS.gap}>
-    ${coluna('esquerda', op.lista)}
-    ${coluna('direita', foco(op))}
-  </urbi-2x1>`;
+  if (op.centroSolto || op.tresColunas) return tresColunas(op, aberto);
+  // Celular sem o Assistente: uma coluna. Cruzar os 900 px troca de template e recria as telas (o
+  // `index.ts` redesenha ao cruzar o corte); abrir e fechar o Assistente no computador não.
+  if (celular() && !aberto) return umaColuna(op);
+  return duasColunas(op, aberto);
 }
 
 /** A moldura de uma tela do corretor. `atualizar` redesenha o app (Assistente, celular). */

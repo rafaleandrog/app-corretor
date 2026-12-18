@@ -381,7 +381,7 @@ test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha
     await esperar(pagina);
     assert.equal(new URL(pagina.url()).searchParams.get('item'), '101');
     // A ficha aberta lê rotas que este teste não simula por inteiro: aqui só importa que as colunas voltaram.
-    assert.equal(await pagina.evaluate(() => !!(window as any).achar('urbi-2x1')), true, 'com o imóvel aberto, as duas colunas voltam (D-155)');
+    assert.equal(await pagina.evaluate(() => !!(window as any).achar('urbi-3-colunas > urbi-hospedeiro[slot="direita"]')), true, 'com o imóvel aberto, as duas colunas voltam (D-155)');
   } finally {
     await navegador.close();
   }

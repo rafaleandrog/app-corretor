@@ -28,7 +28,7 @@ e a garantia é do banco de dados da plataforma, não só das telas.
 | Negociador humano | **Negociações** (a única entrada do menu; qualquer outro endereço da app leva para lá) | Só as negociações que o corretor atribuiu a ele: pede sugestão, envia, edita e registra propostas dentro do mandato; vê o mandato completo (recuo, alvo e BATNA) só em leitura e não aceita o acordo final. O corretor convida a pessoa em Ajustes › Agentes › Configurar o Negociador (só o e-mail, sem CRECI) e atribui na negociação — ver [Negociador humano](negociacao.md#negociador-humano) |
 | Corretor | **Buscar** e atalhos de teclado | Busca clientes, imóveis e negociações da sua conta: o botão de lupa no cabeçalho da coluna esquerda de toda tela (ao lado do Assistente) ou a tecla `/`; `C` Criar, `A` Assistente, `J`/`K` próximo e anterior na lista, `E` editar — ver [Atalhos e busca](#atalhos-e-busca) |
 | Corretor | **Criar** (no alto de toda tela) | Novo cliente, Novo imóvel, Nova visita, Nova proposta e Novo post — ver [Como as telas se organizam](#como-as-telas-se-organizam) |
-| Corretor | Endereços antigos | `/hoje`, `/agenda`, `/funil`, `/empreendimentos`, `/minha-pagina`, `/desempenho` e `/assistente` abrem o Início, Início › Agenda, Clientes › Funil, Imóveis (com o interruptor de recursos congelados desligado, que é o padrão, `/empreendimentos` abre a Carteira com um aviso; ligado, abre Imóveis › Empreendimentos; ver [Recursos congelados](#recursos-congelados)), Página, Números e Hoje com o Assistente aberto; `/conta` e `/ajustes/marca` abrem Ajustes › Conta e marca |
+| Corretor | Endereços antigos | `/hoje`, `/agenda`, `/funil`, `/empreendimentos`, `/minha-pagina`, `/desempenho` e `/assistente` abrem o Início, Início › Agenda, Clientes › Funil, Imóveis (com o interruptor de recursos congelados desligado, que é o padrão, `/empreendimentos` abre a Carteira com um aviso; ligado, abre Imóveis › Empreendimentos; ver [Recursos congelados](#recursos-congelados)), Página, Números e o Início com o Assistente aberto; `/conta` e `/ajustes/marca` abrem Ajustes › Conta e marca |
 | Corretor | **Avisos e eventos** (sininho e Preferências de notificação) | O que o app avisa (contatos, visitas, negócios, imóveis, página, Estúdio, Instagram) e o que fica na trilha de auditoria — ver [Avisos e eventos](eventos.md) |
 | Equipe da plataforma | **Equipe da plataforma › Corretores** (no menu do app, no alto da página) | Convida corretores e acompanha os convites — ver [Convidar corretores](convidar-corretores.md) |
 
@@ -61,7 +61,7 @@ no app pode editar; vale para todas as contas da instância). Ele vem **desligad
 
 | | Desligado (padrão) | Ligado |
 |---|---|---|
-| Tela **Conversas** | `/conversas?item=<conversa>` leva à ficha do cliente dessa conversa, na aba Conversa; `/conversas` sem item leva a Clientes. O atalho **Conversas** do Hoje no celular some | Abre como antes, e o atalho volta |
+| Tela **Conversas** | `/conversas?item=<conversa>` leva à ficha do cliente dessa conversa, na aba Conversa; `/conversas` sem item leva a Clientes. O atalho **Conversas** do Início no celular some | Abre como antes, e o atalho volta |
 | Aba **Empreendimentos** de Imóveis | A barra de abas some (só a Carteira). `/empreendimentos`, `/empreendimentos/<número>` e `/imoveis?aba=empreendimentos` levam à Carteira, com o aviso "Empreendimentos estão congelados". Na ficha do imóvel, **Editar dados** não tem o campo Empreendimento, e o empreendimento já ligado continua ligado | Abre como antes |
 
 O parâmetro governa só as telas: as rotas e as ferramentas do app (`conversas_*`, `empreendimentos_*`)
@@ -69,14 +69,17 @@ continuam respondendo do mesmo jeito, e nenhuma permissão muda. Se o app não c
 trata como desligado e segue. O item **Conversas** não volta ao menu ao ligar o parâmetro: o menu do shell
 não muda sozinho por parâmetro (pedido ao shell registrado); a tela abre pelo endereço.
 
-No computador, as telas têm **duas colunas** que dividem a largura da área do app: à esquerda, a lista
-(ou as seções, em Ajustes); à direita, o item aberto e, embaixo dele, o que antes ficava numa terceira
-coluna (o perfil de busca do cliente, a qualidade do imóvel, a ajuda de Ajustes). Duas telas seguem por
+No computador, as telas têm **duas colunas**, cada uma com a largura do desenho aprovado daquela tela
+(em Clientes, por exemplo, a lista com 551 px e a ficha com 722 px numa área de 1289 px; em outra largura
+de janela, a mesma proporção), com 16 px entre elas: à esquerda, a lista (ou as seções, em Ajustes); à
+direita, o item aberto e, embaixo dele, o que antes ficava numa terceira coluna (o perfil de busca do
+cliente, a qualidade do imóvel, a ajuda de Ajustes). As larguras não se arrastam. Duas telas seguem por
 enquanto em três colunas (a lista com 360 px, a da direita com 340 px e a do meio com o resto): o
-**Estúdio** e o **Funil** de Clientes; e qualquer tela volta a três colunas com o **Assistente** aberto,
-que ocupa a coluna da direita (380 px). No celular (até 900 px de largura), uma coluna só, numa rolagem:
-o que você abriu vem primeiro e o resto embaixo, sem abas (o Estúdio, o Funil e o Assistente aberto
-seguem com as abas).
+**Estúdio** e o **Funil** de Clientes. Com o **Assistente** aberto, ele ocupa a coluna da direita (380 px),
+a lista fica com 360 px e o item aberto vai para o meio, sem recarregar: o que você estava escrevendo num
+formulário continua lá quando o Assistente fecha. No celular (até 900 px de largura), uma coluna só, numa
+rolagem: o que você abriu vem primeiro e o resto embaixo, sem abas (o Estúdio, o Funil e o Assistente
+aberto seguem com as abas).
 
 ### Mapa das telas
 
@@ -110,7 +113,7 @@ seguem com as abas).
 | **Lista** | Coluna da esquerda | O que existe naquela tela (em Números, os relatórios; em Página, os blocos). O item escolhido fica no endereço (`?item=`; em Números, `?relatorio=`): recarregar ou abrir o link guardado reabre o mesmo |
 | **Foco** | Coluna da direita | O que você está fazendo: o item aberto e as ações principais e, embaixo, o que ajuda a decidir sobre ele (o antigo contexto) |
 
-- No computador, as duas colunas dividem a largura da área do app. O Estúdio e o Funil de Clientes seguem por enquanto em três colunas (360 px · o resto · 340 px), e o Assistente aberto leva qualquer tela de volta a três colunas, na coluna da direita.
+- No computador, as duas colunas têm a largura do desenho aprovado de cada tela, na proporção da área do app, com 16 px entre elas. O Estúdio e o Funil de Clientes seguem por enquanto em três colunas (360 px · o resto · 340 px). O Assistente aberto fica na coluna da direita e o item aberto passa para o meio, sem perder o que você estava fazendo.
 - No celular, uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo. O Estúdio, o Funil e o Assistente aberto seguem com abas.
 
 **Criar**, no alto de toda tela do corretor, abre:
@@ -156,7 +159,7 @@ volta com o valor para você ajustar.
 - Se algo não carregou, aparece uma frase curta com **Tentar de novo**.
 - O que não existe ou é de outra conta aparece como **Não encontrado**, nunca como "sem permissão".
 - Quando o Instagram desconecta, o Estúdio não mostra faixa: a coluna da esquerda traz uma frase discreta, "Seu Instagram desconectou. Para publicar direto daqui, reconecte em", com o atalho **Ajustes › Conexões**, e a peça passa a oferecer **Baixar** no lugar de Publicar.
-- Quando a IA não está liberada, aparece o aviso "IA indisponível agora" e o resto da tela funciona (Hoje, ficha do cliente, Negociações, Estúdio, Ajustes › Agentes › Negociador e o Assistente).
+- Quando a IA não está liberada, aparece o aviso "IA indisponível agora" e o resto da tela funciona (Início, ficha do cliente, Negociações, Estúdio, Ajustes › Agentes › Negociador e o Assistente).
 - A faixa "Créditos do mês acabaram" está pronta, mas ainda não aparece: nenhuma função gasta crédito antes do Mensageiro.
 
 ## Atalhos e busca

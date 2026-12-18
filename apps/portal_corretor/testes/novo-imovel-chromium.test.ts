@@ -191,29 +191,29 @@ test('Novo imóvel no Chromium: 4 passos, fotos primeiro, rascunho na primeira f
     assert.doesNotMatch(inicio.centro, /Obrigatório/, 'a tela não abre em vermelho (#182, item 4)');
     assert.equal(inicio.estilos, 0, 'sem CSS próprio');
 
-    // Estrutura (moldura.ts, D-155, rodada 4): urbi-2x1 > 2 urbi-hospedeiro[expandir], a lista (passos) à
+    // Estrutura (moldura.ts, D-155, rodada 4): urbi-3-colunas > 2 urbi-hospedeiro[expandir], a lista (passos) à
     // esquerda e o foco à direita, com o passo e, embaixo dele, a qualidade (que era a coluna de contexto).
     const estrutura = await pagina.evaluate(() => {
       const q = (s: string) => document.querySelector(s);
-      const duas = q('#raiz > urbi-2x1') as HTMLElement;
+      const duas = q('#raiz > urbi-3-colunas') as HTMLElement;
       const filhos = [...(duas?.children ?? [])];
-      const hosp = (slot: string) => q(`urbi-2x1 > urbi-hospedeiro[slot="${slot}"][expandir]`) as HTMLElement | null;
+      const hosp = (slot: string) => q(`urbi-3-colunas > urbi-hospedeiro[slot="${slot}"][expandir]`) as HTMLElement | null;
       const caixas = ['esquerda', 'direita'].map((s) => hosp(s)?.getBoundingClientRect());
       const lefts = caixas.map((c) => c?.left ?? NaN);
       return {
         filhos: filhos.map((f) => `${f.localName}[${f.getAttribute('slot')}]`),
         esquerda: [...(hosp('esquerda')?.children ?? [])].map((e) => e.localName),
         direita: [...(hosp('direita')?.children ?? [])].map((e) => e.localName),
-        tresColunas: !!q('urbi-3-colunas'),
-        largura: duas?.getAttribute('largura'),
+        centro: !!q('urbi-3-colunas > [slot="centro"]'),
+        largura: duas?.getAttribute('largura-esquerda'),
         dentro: lefts.every((l) => l >= 0 && l < window.innerWidth),
       };
     });
     assert.deepEqual(estrutura.filhos, ['urbi-hospedeiro[esquerda]', 'urbi-hospedeiro[direita]']);
     assert.deepEqual(estrutura.esquerda, ['pc-novo-imovel-passos']);
     assert.deepEqual(estrutura.direita, ['pc-novo-imovel-passo', 'pc-novo-imovel-qualidade'], 'o contexto (qualidade) desce para o foco');
-    assert.equal(estrutura.tresColunas, false, 'sem a terceira coluna');
-    assert.equal(estrutura.largura, 'igual');
+    assert.equal(estrutura.centro, false, 'nada no centro: duas colunas visíveis');
+    assert.equal(estrutura.largura, 'calc((100% - 16px) * 0.69599)', 'a esquerda de R4-Novo-imovel-computador (886 de 1273)');
     assert.equal(estrutura.dentro, true, 'as duas colunas começam dentro do viewport');
     assert.deepEqual(await ev(`rodape()`), ['Voltar [desabilitado]', 'Salvar rascunho', 'Próximo: dados'], 'passo 1: sem volta');
 
