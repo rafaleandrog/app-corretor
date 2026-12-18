@@ -215,14 +215,14 @@ test('dinheiro, funil de seis passos e filtro por imóvel da conta A não somam 
   await semear(A);
   // Conta B: o que mudaria cada número se vazasse. Dois imóveis (um de cada conta), um negócio ganho neste mês
   // (R$ 800.000,00 estimado, R$ 790.000,00 de valor final na negociação ganha, comissão de R$ 40.000,00) criado
-  // há 5 dias e com imóvel, e um negócio aberto em proposta com comissão de R$ 15.000,00.
+  // há 5 dias e com imóvel, e um negócio aberto na etapa Novo, com marco de proposta, e comissão de R$ 15.000,00.
   banco.linhas('imoveis').push({ id: 700001, conta_id: 200, codigo: 'B-1', titulo: 'Casa de B', removido_em: null });
   banco.linhas('imoveis').push({ id: 700002, conta_id: 100, codigo: 'A-1', titulo: 'Apto de A', removido_em: null });
   negocio(710001, 200, etapa(200, 'ganha').id, { criado_em: ha(5 * DIA), ganho_em: agora, marco_max: 'proposta', valor_estimado_c: 80000000, comissao_valor_c: 4000000, imovel_id: 700001 });
   banco.linhas('negociacoes').push({ id: 720001, conta_id: 200, negocio_id: 710001, estado: 'ganha', valor_final_c: 79000000, removido_em: null });
   negocio(710002, 200, etapa(200, 'aberta').id, { criado_em: ha(4 * DIA), marco_max: 'proposta', valor_estimado_c: 30000000, comissao_valor_c: 1500000, imovel_id: 700001 });
   // Conta A: um lead novo de hoje (Ana, sem imóvel), um negócio ganho neste mês criado há 40 dias (fora dos 30,
-  // dentro dos 90) com imóvel, R$ 190.000,00 de valor final e comissão de R$ 4.000,00, e um aberto em atendimento
+  // dentro dos 90) com imóvel, R$ 190.000,00 de valor final e comissão de R$ 4.000,00, e um aberto na etapa Novo
   // criado há 40 dias, sem imóvel, com comissão de R$ 2.500,00.
   const etapaAberta = etapa(100, 'aberta');
   negocio(710003, 100, etapa(100, 'ganha').id, { criado_em: ha(40 * DIA), ganho_em: agora, marco_max: 'proposta', valor_estimado_c: 20000000, comissao_valor_c: 400000, imovel_id: 700002 });

@@ -240,7 +240,7 @@ corretores), e só quando os dois períodos têm 10 casos ou mais.
 
 **Filtros.** Origem, imóvel, tipo e finalidade do imóvel, faixa de preço e temperatura do cliente. O
 filtro por imóvel diz também quantos negócios do período ainda não têm imóvel (eles ficam de fora do
-filtro). Com qualquer filtro, as visitas à Página ficam sem medida, porque elas não guardam imóvel nem
+filtro). Com qualquer filtro além de `pipeline`, as visitas à Página ficam sem medida, porque elas não guardam imóvel nem
 origem; a taxa anúncio → contato vira frase.
 
 **Dinheiro no Início.** **Vendido no mês**: soma dos negócios ganhos no mês corrente (no fuso da conta),
@@ -260,7 +260,7 @@ imóvel; senão `null`). O período da conversão é `dias` (7, 30, 90 ou 365), 
 `finalidade`, `preco_min_c`, `preco_max_c`, `temperatura` e `pipeline` (só `compra`). Vira 422 o `mes` ou o `de` e `ate`
 mal escritos, `de` depois de `ate`, `origem_id` ou `imovel_id` que não é id, `preco_min_c` ou `preco_max_c`
 que não é inteiro sem sinal (ou o mínimo maior que o máximo), `tipo` ou `finalidade` com mais de 30
-caracteres, `temperatura` que não é frio, morno ou quente e `pipeline` diferente de `compra`. Duas
+caracteres, `temperatura` que não é frio, morno ou quente, `pipeline` diferente de `compra` e período de `de` a `ate` com mais de 731 dias. Duas
 exceções: `origem` fora da lista de canais é ignorada (sem filtro) e `dias` fora de 7, 30, 90 e 365 vira 30.
 Em `GET /inicio`, `resultados` ganha `taxas` (contato → venda, anúncio → contato,
 contato → visita e visita → venda), `vendido_mes`, `comissao_fechada_mes` e `comissao_prevista`; os
