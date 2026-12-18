@@ -1,0 +1,911 @@
+{
+ "tela": "R4-Pagina-publica-computador",
+ "titulo": "Página pública no computador (Miami)",
+ "versao_referencia": 3,
+ "fase": "I8",
+ "moldura": "página pública, sem o shell (padrão Miami), 1440 px de largura",
+ "viewport": {
+  "largura": 1440,
+  "altura_conteudo": 1240
+ },
+ "unidade": "px relativos ao canto superior esquerdo da página",
+ "mockup": "specs/telas/rodada4/R4DPublica.html",
+ "imagem": "specs/layout/png/R4-Pagina-publica-computador.png",
+ "primitivos": "CSS próprio do padrão Miami (specs/paginas_publicas.md); sem primitivo urbi-*",
+ "fontes_carregadas": [
+  "Inter",
+  "Fraunces",
+  "JetBrains Mono"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 1240
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 1240
+   },
+   "style": {
+    "bg": "rgb(26, 15, 46)"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 1212
+   },
+   "style": {
+    "bg": "rgb(26, 15, 46)"
+   }
+  },
+  {
+   "id": 4,
+   "parent": 3,
+   "tag": "header",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 191
+   },
+   "style": {
+    "padding": "24px 64px",
+    "bgImage": "linear-gradient(90deg, rgb(36, 18, 63) 0%, rgb(55, 26, 102) 50%, rgb(90, 27, 92)"
+   }
+  },
+  {
+   "id": 5,
+   "parent": 4,
+   "tag": "div",
+   "box": {
+    "x": 64,
+    "y": 24,
+    "w": 1312,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "Corretor de imóveis · Brasília"
+  },
+  {
+   "id": 6,
+   "parent": 4,
+   "tag": "div",
+   "box": {
+    "x": 64,
+    "y": 44,
+    "w": 1312,
+    "h": 37
+   },
+   "style": {
+    "font": "30px/600",
+    "color": "rgb(255, 111, 181)"
+   },
+   "text": "Rafael Gualberto"
+  },
+  {
+   "id": 7,
+   "parent": 4,
+   "tag": "div",
+   "box": {
+    "x": 64,
+    "y": 89,
+    "w": 1312,
+    "h": 18
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "6 imóveis à venda · atendo em Sudoeste, Lago Norte e Jardim Botânico"
+  },
+  {
+   "id": 8,
+   "parent": 4,
+   "tag": "button",
+   "box": {
+    "x": 64,
+    "y": 123,
+    "w": 172,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 20px",
+    "bg": "rgb(79, 227, 211)",
+    "border": "1px solid rgb(79, 227, 211)",
+    "radius": "999px",
+    "font": "14px/700",
+    "color": "rgb(16, 35, 31)"
+   },
+   "text": "Falar no WhatsApp"
+  },
+  {
+   "id": 9,
+   "parent": 4,
+   "tag": "button",
+   "box": {
+    "x": 246,
+    "y": 123,
+    "w": 164,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 20px",
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "999px",
+    "font": "14px/700",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Enviar mensagem"
+  },
+  {
+   "id": 10,
+   "parent": 3,
+   "tag": "main",
+   "box": {
+    "x": 80,
+    "y": 191,
+    "w": 1280,
+    "h": 1022
+   },
+   "style": {
+    "padding": "4px 64px 32px"
+   }
+  },
+  {
+   "id": 11,
+   "parent": 10,
+   "tag": "h2",
+   "box": {
+    "x": 144,
+    "y": 221,
+    "w": 1152,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Imóveis à venda"
+  },
+  {
+   "id": 12,
+   "parent": 10,
+   "tag": "article",
+   "box": {
+    "x": 144,
+    "y": 258,
+    "w": 373,
+    "h": 315
+   },
+   "style": {
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "16px"
+   }
+  },
+  {
+   "id": 13,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 145,
+    "y": 259,
+    "w": 371,
+    "h": 190
+   },
+   "style": {
+    "bg": "rgb(42, 27, 71)"
+   },
+   "label": "Foto: Casa 4 quartos com piscina"
+  },
+  {
+   "id": 14,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 161,
+    "y": 463,
+    "w": 339,
+    "h": 19
+   },
+   "style": {
+    "font": "15px/700",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Casa 4 quartos com piscina"
+  },
+  {
+   "id": 15,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 161,
+    "y": 486,
+    "w": 339,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "320 m² · 4 qts · Jardim Botânico"
+  },
+  {
+   "id": 16,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 161,
+    "y": 521,
+    "w": 130,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "R$ 1.450.000"
+  },
+  {
+   "id": 17,
+   "parent": 12,
+   "tag": "button",
+   "box": {
+    "x": 343,
+    "y": 512,
+    "w": 157,
+    "h": 44
+   },
+   "style": {
+    "padding": "0px 16px",
+    "border": "1px solid rgb(79, 227, 211)",
+    "radius": "999px",
+    "font": "11px/600",
+    "color": "rgb(79, 227, 211)"
+   },
+   "text": "Quero saber mais"
+  },
+  {
+   "id": 18,
+   "parent": 10,
+   "tag": "article",
+   "box": {
+    "x": 533,
+    "y": 258,
+    "w": 373,
+    "h": 315
+   },
+   "style": {
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "16px"
+   }
+  },
+  {
+   "id": 19,
+   "parent": 18,
+   "tag": "div",
+   "box": {
+    "x": 534,
+    "y": 259,
+    "w": 371,
+    "h": 190
+   },
+   "style": {
+    "bg": "rgb(42, 27, 71)"
+   },
+   "label": "Foto: Apartamento 3 quartos"
+  },
+  {
+   "id": 20,
+   "parent": 18,
+   "tag": "div",
+   "box": {
+    "x": 550,
+    "y": 463,
+    "w": 339,
+    "h": 19
+   },
+   "style": {
+    "font": "15px/700",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Apartamento 3 quartos"
+  },
+  {
+   "id": 21,
+   "parent": 18,
+   "tag": "div",
+   "box": {
+    "x": 550,
+    "y": 486,
+    "w": 339,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "110 m² · 3 qts · Lago Norte"
+  },
+  {
+   "id": 22,
+   "parent": 18,
+   "tag": "div",
+   "box": {
+    "x": 550,
+    "y": 521,
+    "w": 115,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "R$ 850.000"
+  },
+  {
+   "id": 23,
+   "parent": 18,
+   "tag": "button",
+   "box": {
+    "x": 732,
+    "y": 512,
+    "w": 157,
+    "h": 44
+   },
+   "style": {
+    "padding": "0px 16px",
+    "border": "1px solid rgb(79, 227, 211)",
+    "radius": "999px",
+    "font": "11px/600",
+    "color": "rgb(79, 227, 211)"
+   },
+   "text": "Quero saber mais"
+  },
+  {
+   "id": 24,
+   "parent": 10,
+   "tag": "article",
+   "box": {
+    "x": 923,
+    "y": 258,
+    "w": 373,
+    "h": 315
+   },
+   "style": {
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "16px"
+   }
+  },
+  {
+   "id": 25,
+   "parent": 24,
+   "tag": "div",
+   "box": {
+    "x": 924,
+    "y": 259,
+    "w": 371,
+    "h": 190
+   },
+   "style": {
+    "bg": "rgb(42, 27, 71)"
+   },
+   "label": "Foto: Apartamento 3 quartos"
+  },
+  {
+   "id": 26,
+   "parent": 24,
+   "tag": "div",
+   "box": {
+    "x": 940,
+    "y": 463,
+    "w": 339,
+    "h": 19
+   },
+   "style": {
+    "font": "15px/700",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Apartamento 3 quartos"
+  },
+  {
+   "id": 27,
+   "parent": 24,
+   "tag": "div",
+   "box": {
+    "x": 940,
+    "y": 486,
+    "w": 339,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "110 m² · 3 qts · Sudoeste"
+  },
+  {
+   "id": 28,
+   "parent": 24,
+   "tag": "div",
+   "box": {
+    "x": 940,
+    "y": 521,
+    "w": 116,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "R$ 980.000"
+  },
+  {
+   "id": 29,
+   "parent": 24,
+   "tag": "button",
+   "box": {
+    "x": 1122,
+    "y": 512,
+    "w": 157,
+    "h": 44
+   },
+   "style": {
+    "padding": "0px 16px",
+    "border": "1px solid rgb(79, 227, 211)",
+    "radius": "999px",
+    "font": "11px/600",
+    "color": "rgb(79, 227, 211)"
+   },
+   "text": "Quero saber mais"
+  },
+  {
+   "id": 30,
+   "parent": 10,
+   "tag": "h2",
+   "box": {
+    "x": 144,
+    "y": 599,
+    "w": 560,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Sobre mim"
+  },
+  {
+   "id": 31,
+   "parent": 10,
+   "tag": "section",
+   "box": {
+    "x": 144,
+    "y": 636,
+    "w": 560,
+    "h": 61
+   },
+   "style": {
+    "padding": "18px",
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "16px",
+    "font": "15px/400",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Corretor desde 2014. Especialista em casas no Jardim Botânico."
+  },
+  {
+   "id": 32,
+   "parent": 10,
+   "tag": "h2",
+   "box": {
+    "x": 144,
+    "y": 722,
+    "w": 560,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Onde eu atendo"
+  },
+  {
+   "id": 33,
+   "parent": 10,
+   "tag": "span",
+   "box": {
+    "x": 144,
+    "y": 759,
+    "w": 86,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 12px",
+    "border": "1px solid rgb(255, 203, 107)",
+    "radius": "999px",
+    "font": "11px/500",
+    "color": "rgb(255, 203, 107)"
+   },
+   "text": "Sudoeste"
+  },
+  {
+   "id": 34,
+   "parent": 10,
+   "tag": "span",
+   "box": {
+    "x": 238,
+    "y": 759,
+    "w": 101,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 12px",
+    "border": "1px solid rgb(255, 203, 107)",
+    "radius": "999px",
+    "font": "11px/500",
+    "color": "rgb(255, 203, 107)"
+   },
+   "text": "Lago Norte"
+  },
+  {
+   "id": 35,
+   "parent": 10,
+   "tag": "span",
+   "box": {
+    "x": 347,
+    "y": 759,
+    "w": 138,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "normal",
+    "padding": "0px 12px",
+    "border": "1px solid rgb(255, 203, 107)",
+    "radius": "999px",
+    "font": "11px/500",
+    "color": "rgb(255, 203, 107)"
+   },
+   "text": "Jardim Botânico"
+  },
+  {
+   "id": 36,
+   "parent": 10,
+   "tag": "h2",
+   "box": {
+    "x": 736,
+    "y": 599,
+    "w": 560,
+    "h": 25
+   },
+   "style": {
+    "font": "20px/600",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Fale comigo"
+  },
+  {
+   "id": 37,
+   "parent": 10,
+   "tag": "section",
+   "box": {
+    "x": 736,
+    "y": 636,
+    "w": 560,
+    "h": 434
+   },
+   "style": {
+    "padding": "18px",
+    "bg": "rgb(34, 21, 58)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "16px"
+   }
+  },
+  {
+   "id": 38,
+   "parent": 37,
+   "tag": "label",
+   "box": {
+    "x": 755,
+    "y": 669,
+    "w": 522,
+    "h": 64
+   },
+   "style": {}
+  },
+  {
+   "id": 39,
+   "parent": 38,
+   "tag": "div",
+   "box": {
+    "x": 755,
+    "y": 669,
+    "w": 522,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "Nome"
+  },
+  {
+   "id": 40,
+   "parent": 38,
+   "tag": "input",
+   "box": {
+    "x": 755,
+    "y": 689,
+    "w": 522,
+    "h": 44
+   },
+   "style": {
+    "display": "inline-block",
+    "padding": "0px 12px",
+    "bg": "rgb(42, 27, 71)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "12px",
+    "font": "15px/400",
+    "color": "rgb(244, 240, 250)"
+   }
+  },
+  {
+   "id": 41,
+   "parent": 37,
+   "tag": "label",
+   "box": {
+    "x": 755,
+    "y": 747,
+    "w": 522,
+    "h": 64
+   },
+   "style": {}
+  },
+  {
+   "id": 42,
+   "parent": 41,
+   "tag": "div",
+   "box": {
+    "x": 755,
+    "y": 747,
+    "w": 522,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "WhatsApp ou telefone"
+  },
+  {
+   "id": 43,
+   "parent": 41,
+   "tag": "input",
+   "box": {
+    "x": 755,
+    "y": 767,
+    "w": 522,
+    "h": 44
+   },
+   "style": {
+    "display": "inline-block",
+    "padding": "0px 12px",
+    "bg": "rgb(42, 27, 71)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "12px",
+    "font": "15px/400",
+    "color": "rgb(244, 240, 250)"
+   }
+  },
+  {
+   "id": 44,
+   "parent": 37,
+   "tag": "label",
+   "box": {
+    "x": 755,
+    "y": 825,
+    "w": 522,
+    "h": 110
+   },
+   "style": {}
+  },
+  {
+   "id": 45,
+   "parent": 44,
+   "tag": "div",
+   "box": {
+    "x": 755,
+    "y": 825,
+    "w": 522,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "Mensagem"
+  },
+  {
+   "id": 46,
+   "parent": 44,
+   "tag": "textarea",
+   "box": {
+    "x": 755,
+    "y": 845,
+    "w": 522,
+    "h": 83
+   },
+   "style": {
+    "display": "inline-block",
+    "padding": "12px",
+    "bg": "rgb(42, 27, 71)",
+    "border": "1px solid rgb(61, 44, 97)",
+    "radius": "12px"
+   }
+  },
+  {
+   "id": 47,
+   "parent": 37,
+   "tag": "label",
+   "box": {
+    "x": 755,
+    "y": 948,
+    "w": 522,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "flow-start",
+    "justify": "normal",
+    "font": "14px/400",
+    "color": "rgb(244, 240, 250)"
+   },
+   "text": "Autorizo Rafael Gualberto a entrar em contato comigo sobre imóveis."
+  },
+  {
+   "id": 48,
+   "parent": 47,
+   "tag": "input",
+   "box": {
+    "x": 759,
+    "y": 950,
+    "w": 20,
+    "h": 20
+   },
+   "style": {
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "text": "on"
+  },
+  {
+   "id": 49,
+   "parent": 37,
+   "tag": "button",
+   "box": {
+    "x": 755,
+    "y": 1006,
+    "w": 85,
+    "h": 44
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 20px",
+    "bg": "rgb(79, 227, 211)",
+    "border": "1px solid rgb(79, 227, 211)",
+    "radius": "999px",
+    "font": "14px/700",
+    "color": "rgb(16, 35, 31)"
+   },
+   "text": "Enviar"
+  },
+  {
+   "id": 50,
+   "parent": 10,
+   "tag": "footer",
+   "box": {
+    "x": 144,
+    "y": 1097,
+    "w": 1152,
+    "h": 83
+   },
+   "style": {
+    "padding": "16px 0px 0px",
+    "border": "1px solid rgb(61, 44, 97)"
+   }
+  },
+  {
+   "id": 51,
+   "parent": 50,
+   "tag": "div",
+   "box": {
+    "x": 144,
+    "y": 1114,
+    "w": 1152,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/500",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "© 2026 Rafael Gualberto"
+  },
+  {
+   "id": 52,
+   "parent": 50,
+   "tag": "div",
+   "box": {
+    "x": 144,
+    "y": 1136,
+    "w": 1152,
+    "h": 44
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "Aviso de privacidade"
+  }
+ ],
+ "conferencia_miami": []
+}

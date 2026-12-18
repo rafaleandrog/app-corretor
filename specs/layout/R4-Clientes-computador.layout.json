@@ -1,0 +1,1549 @@
+{
+ "tela": "R4-Clientes-computador",
+ "titulo": "Computador · Clientes (lista e ficha)",
+ "versao_referencia": 3,
+ "fase": "I5",
+ "moldura": "área da app dentro do shell, 1289 px de largura (viewport 1440), a partir do topo da área da app; sem a barra e a margem do shell",
+ "viewport": {
+  "largura": 1289,
+  "altura_conteudo": 753
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4DClientes.html",
+ "imagem": "specs/layout/png/R4-Clientes-computador.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [
+  "Sua comissão → Comissão deste negócio",
+  "R$ 46.000 previstos → R$ 46.000"
+ ],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 753
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 753
+   },
+   "style": {}
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1027,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Clientes",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 29,
+    "w": 1027,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "38 clientes · 5 em proposta"
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 1039,
+    "y": 5,
+    "w": 96,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Importar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 6,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 1143,
+    "y": 5,
+    "w": 146,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Novo cliente",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 7,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 0,
+    "y": 64,
+    "w": 551,
+    "h": 628
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 8,
+   "parent": 7,
+   "tag": "label",
+   "box": {
+    "x": 17,
+    "y": 81,
+    "w": 517,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 9,
+   "parent": 8,
+   "tag": "input",
+   "box": {
+    "x": 17,
+    "y": 81,
+    "w": 517,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 10,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 129,
+    "w": 77,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Todos 38",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 11,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 102,
+    "y": 129,
+    "w": 71,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Novos 6",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 12,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 180,
+    "y": 129,
+    "w": 115,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Qualificados 14",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 13,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 303,
+    "y": 129,
+    "w": 112,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Em proposta 5",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 14,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 162,
+    "w": 130,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Com pendência 3",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 15,
+   "parent": 7,
+   "tag": "div",
+   "box": {
+    "x": 17,
+    "y": 198,
+    "w": 517,
+    "h": 96
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "10px",
+    "align": "normal",
+    "justify": "normal",
+    "padding": "12px",
+    "bg": "rgba(13, 117, 169, 0.1)"
+   }
+  },
+  {
+   "id": 16,
+   "parent": 15,
+   "tag": "span",
+   "box": {
+    "x": 32,
+    "y": 210,
+    "w": 34,
+    "h": 34
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "12px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "JP"
+  },
+  {
+   "id": 17,
+   "parent": 15,
+   "tag": "b",
+   "box": {
+    "x": 76,
+    "y": 210,
+    "w": 100,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Juliana Prado"
+  },
+  {
+   "id": 18,
+   "parent": 15,
+   "tag": "span",
+   "box": {
+    "x": 462,
+    "y": 210,
+    "w": 60,
+    "h": 20
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "há 26 min"
+  },
+  {
+   "id": 19,
+   "parent": 15,
+   "tag": "div",
+   "box": {
+    "x": 76,
+    "y": 230,
+    "w": 446,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Ofereceu R$ 920 mil no apartamento do Sudoeste"
+  },
+  {
+   "id": 20,
+   "parent": 15,
+   "tag": "span",
+   "box": {
+    "x": 76,
+    "y": 255,
+    "w": 92,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "Qualificada",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 21,
+   "parent": 15,
+   "tag": "span",
+   "box": {
+    "x": 174,
+    "y": 255,
+    "w": 101,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Em proposta",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 22,
+   "parent": 15,
+   "tag": "span",
+   "box": {
+    "x": 281,
+    "y": 255,
+    "w": 188,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(163, 96, 0, 0.1)",
+    "border": "1px solid rgba(163, 96, 0, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(163, 96, 0)"
+   },
+   "text": "Pendência: documentação",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 23,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 32,
+    "y": 305,
+    "w": 34,
+    "h": 34
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "12px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "FS"
+  },
+  {
+   "id": 24,
+   "parent": 7,
+   "tag": "b",
+   "box": {
+    "x": 76,
+    "y": 305,
+    "w": 118,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Fernanda Souza"
+  },
+  {
+   "id": 25,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 465,
+    "y": 305,
+    "w": 57,
+    "h": 20
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "há 12 min"
+  },
+  {
+   "id": 26,
+   "parent": 7,
+   "tag": "div",
+   "box": {
+    "x": 76,
+    "y": 325,
+    "w": 446,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Quer saber se a casa aceita R$ 1,3 mi"
+  },
+  {
+   "id": 27,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 76,
+    "y": 350,
+    "w": 53,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Nova",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 28,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 135,
+    "y": 350,
+    "w": 114,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Veio da Página",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 29,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 32,
+    "y": 401,
+    "w": 34,
+    "h": 34
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "12px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "AR"
+  },
+  {
+   "id": 30,
+   "parent": 7,
+   "tag": "b",
+   "box": {
+    "x": 76,
+    "y": 401,
+    "w": 85,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Ana Ribeiro"
+  },
+  {
+   "id": 31,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 485,
+    "y": 401,
+    "w": 37,
+    "h": 20
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "há 2 h"
+  },
+  {
+   "id": 32,
+   "parent": 7,
+   "tag": "div",
+   "box": {
+    "x": 76,
+    "y": 421,
+    "w": 446,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Visita hoje às 10 h na casa do Jardim Botânico"
+  },
+  {
+   "id": 33,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 76,
+    "y": 446,
+    "w": 92,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "Qualificada",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 34,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 174,
+    "y": 446,
+    "w": 114,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Visita marcada",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 35,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 32,
+    "y": 496,
+    "w": 34,
+    "h": 34
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "12px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "CM"
+  },
+  {
+   "id": 36,
+   "parent": 7,
+   "tag": "b",
+   "box": {
+    "x": 76,
+    "y": 496,
+    "w": 114,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Carlos Menezes"
+  },
+  {
+   "id": 37,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 482,
+    "y": 496,
+    "w": 41,
+    "h": 20
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "ontem"
+  },
+  {
+   "id": 38,
+   "parent": 7,
+   "tag": "div",
+   "box": {
+    "x": 76,
+    "y": 517,
+    "w": 446,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Proposta vence amanhã"
+  },
+  {
+   "id": 39,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 76,
+    "y": 541,
+    "w": 101,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Em proposta",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 40,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 32,
+    "y": 592,
+    "w": 34,
+    "h": 34
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "12px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "RL"
+  },
+  {
+   "id": 41,
+   "parent": 7,
+   "tag": "b",
+   "box": {
+    "x": 76,
+    "y": 592,
+    "w": 99,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Roberto Lima"
+  },
+  {
+   "id": 42,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 489,
+    "y": 592,
+    "w": 33,
+    "h": 20
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "8 dez"
+  },
+  {
+   "id": 43,
+   "parent": 7,
+   "tag": "div",
+   "box": {
+    "x": 76,
+    "y": 612,
+    "w": 446,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Sem resposta há 9 dias"
+  },
+  {
+   "id": 44,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 76,
+    "y": 637,
+    "w": 127,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Em atendimento",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 45,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 209,
+    "y": 637,
+    "w": 46,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Frio",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 46,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 567,
+    "y": 64,
+    "w": 46,
+    "h": 46
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "17px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "JP"
+  },
+  {
+   "id": 47,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 621,
+    "y": 66,
+    "w": 668,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Juliana Prado"
+  },
+  {
+   "id": 48,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 621,
+    "y": 89,
+    "w": 668,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Compra · apartamento no Sudoeste"
+  },
+  {
+   "id": 49,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 567,
+    "y": 122,
+    "w": 92,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "Qualificada",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 50,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 667,
+    "y": 122,
+    "w": 68,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(191, 73, 43, 0.1)",
+    "border": "1px solid rgba(191, 73, 43, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(191, 73, 43)"
+   },
+   "text": "Quente",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 51,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 744,
+    "y": 122,
+    "w": 101,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Em proposta",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 52,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 853,
+    "y": 122,
+    "w": 135,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Veio do Instagram",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 53,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 567,
+    "y": 159,
+    "w": 722,
+    "h": 56
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px 12px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "12px 14px",
+    "bg": "rgba(163, 96, 0, 0.1)",
+    "border": "1px solid rgba(163, 96, 0, 0.3)",
+    "radius": "8px"
+   }
+  },
+  {
+   "id": 54,
+   "parent": 53,
+   "tag": "span",
+   "box": {
+    "x": 610,
+    "y": 178,
+    "w": 596,
+    "h": 19
+   },
+   "style": {
+    "font": "13.5px/600",
+    "color": "rgb(163, 96, 0)"
+   },
+   "text": "Falta o comprovante de renda."
+  },
+  {
+   "id": 55,
+   "parent": 54,
+   "tag": "b",
+   "box": {
+    "x": 610,
+    "y": 179,
+    "w": 193,
+    "h": 16
+   },
+   "style": {
+    "font": "13.5px/900",
+    "color": "rgb(163, 96, 0)"
+   },
+   "text": "Pendência: documentação."
+  },
+  {
+   "id": 56,
+   "parent": 53,
+   "tag": "button",
+   "box": {
+    "x": 1218,
+    "y": 172,
+    "w": 56,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Pedir",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 57,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 567,
+    "y": 227,
+    "w": 722,
+    "h": 159
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 58,
+   "parent": 57,
+   "tag": "div",
+   "box": {
+    "x": 584,
+    "y": 248,
+    "w": 688,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Próximo passo"
+  },
+  {
+   "id": 59,
+   "parent": 57,
+   "tag": "div",
+   "box": {
+    "x": 584,
+    "y": 280,
+    "w": 688,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Responder a oferta de R$ 920 mil"
+  },
+  {
+   "id": 60,
+   "parent": 57,
+   "tag": "div",
+   "box": {
+    "x": 584,
+    "y": 307,
+    "w": 688,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "O Negociador sugere contrapropor R$ 955 mil."
+  },
+  {
+   "id": 61,
+   "parent": 57,
+   "tag": "button",
+   "box": {
+    "x": 584,
+    "y": 331,
+    "w": 84,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Decidir",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 62,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 567,
+    "y": 398,
+    "w": 722,
+    "h": 355
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 63,
+   "parent": 62,
+   "tag": "div",
+   "box": {
+    "x": 584,
+    "y": 420,
+    "w": 620,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Negócio e datas"
+  },
+  {
+   "id": 64,
+   "parent": 62,
+   "tag": "button",
+   "box": {
+    "x": 1212,
+    "y": 415,
+    "w": 60,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgb(23, 111, 160)"
+   },
+   "text": "Editar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 65,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 584,
+    "y": 464,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Imóvel"
+  },
+  {
+   "id": 66,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 706,
+    "y": 463,
+    "w": 566,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Apartamento 3 quartos · Sudoeste"
+  },
+  {
+   "id": 67,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 584,
+    "y": 505,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Pedido"
+  },
+  {
+   "id": 68,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 706,
+    "y": 505,
+    "w": 566,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "R$ 980 mil"
+  },
+  {
+   "id": 69,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 584,
+    "y": 547,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Oferta dela"
+  },
+  {
+   "id": 70,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 706,
+    "y": 546,
+    "w": 566,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "R$ 920 mil · hoje 09:12"
+  },
+  {
+   "id": 71,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 584,
+    "y": 587,
+    "w": 110,
+    "h": 38
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Comissão deste negócio"
+  },
+  {
+   "id": 72,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 706,
+    "y": 596,
+    "w": 566,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "R$ 46.000"
+  },
+  {
+   "id": 73,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 584,
+    "y": 647,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Aniversário"
+  },
+  {
+   "id": 74,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 706,
+    "y": 646,
+    "w": 566,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "14 de março"
+  },
+  {
+   "id": 75,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 584,
+    "y": 687,
+    "w": 110,
+    "h": 38
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Primeiro contato"
+  },
+  {
+   "id": 76,
+   "parent": 62,
+   "tag": "span",
+   "box": {
+    "x": 706,
+    "y": 696,
+    "w": 566,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "2 de dezembro"
+  }
+ ]
+}
