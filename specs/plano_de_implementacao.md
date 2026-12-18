@@ -242,7 +242,7 @@ Itens extras da sessão de 09/11/2026, fora da tabela: #216 (dívida do #187, 0.
 
 Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: medir a conversão com contagem, registrar o que o app e os agentes fazem, captar pelo formulário e receber os três agentes como usuários de serviço) e **Frente B** (interface: a rodada 4 do mockup, com Início, duas colunas e só a UI do UrbiVerso no app; Página pública e Portal do Cliente no padrão Miami). Item do Estado da Arte: §§ 4, 5, 6, 8 e 9.
 
-**Fontes:** `specs/fluxo_de_negocio.md` (blocos B1 a B16 em § 14, roteiro de PR em § 14.1), `specs/plano_fluxo_e_interface.md` (plano das duas frentes, ordem em § 5) e `specs/telas/rodada4/` (mockup; mapa em `R4Mapa.html`). **Decisões:** D-141 a D-157 na spec; F3, F4, F6 a F19, F23 e M1 a M9 seguem **por recomendação do plano, até o dono confirmar**. O mapa vivo de issue → PR está no comentário "Checklist vivo" da #360.
+**Fontes:** `specs/fluxo_de_negocio.md` (blocos B1 a B16 em § 14, roteiro de PR em § 14.1), `specs/plano_fluxo_e_interface.md` (plano das duas frentes, ordem em § 5) e `specs/telas/rodada4/` (mockup; mapa em `R4Mapa.html`). **Decisões:** D-141 a D-158 na spec; F3, F4, F6 a F19, F23 e M1 a M9 (menos a M6, D-158) seguem **por recomendação do plano, até o dono confirmar**. O mapa vivo de issue → PR está no comentário "Checklist vivo" da #360.
 
 **Regras do arco:** um PR por issue, com `Closes #<issue>`; a rota da Frente A entra na `main` antes da tela da Frente B que a consome; `manifesto.json` (`versao`), `schema.json`, `comum/ajuda-gerada.ts` e este plano são arquivos de colisão e vão **em sequência**, nunca em dois PRs abertos ao mesmo tempo sem que o segundo traga a `main` antes da revisão; tela nova ou alterada só com PNG e `.layout.json` aprovados em `specs/layout/` e com a conferência visual no PR.
 
@@ -272,7 +272,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | Ordem | Fase | Issue | Espera | Status |
 |---|---|---|---|---|
 | B-1 | I0b Documentos e fontes do arco na `main` | #377 | — | [~] PR #390 aberto (18/12/2026) |
-| B-2 | I0a Estado da Arte (só o dono mergeia) | #374 | — | [ ] |
+| B-2 | I0a Estado da Arte | #374 | — | [ ] |
 | B-3 | I0c SDK 111 → 118 | #378 | — | [ ] |
 | B-4 | I1 Referências de layout da rodada 4 | #380 | I0b, I0c | [ ] |
 | B-5 | I2 Moldura: Início, duas colunas, Criar | #381 | I1 | [ ] |
@@ -282,7 +282,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | B-9 | I5 Clientes, ficha, Novo cliente, Negócio | #384 | I4, B6, B7 | [ ] |
 | B-10 | I6 Imóveis | #385 | I2, B4 | [ ] |
 | B-11 | I7 Estúdio | #386 | I2, B5 | [ ] |
-| B-12 | I8 Página e Página pública | #387 | I2, B3, B9, PR #356 | [ ] |
+| B-12 | I8 Página e Página pública | #387 | I2, B3, B9 | [ ] |
 | B-13 | I9 Portal do Cliente em Miami | #388 | I1 | [ ] |
 | B-14 | I10 Ajustes | #389 | I4 | [ ] |
 
@@ -295,11 +295,11 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 
 ### Pendências para as próximas sessões (fase 1.8, atualizado em 18/12/2026)
 
-- **I0a (#374):** o PR do Estado da Arte só o dono mergeia. Quando ele entrar, tirar do topo de `specs/fluxo_de_negocio.md` o aviso "proposta, não é spec" (a I0b manteve o aviso porque a I0a ainda não estava mergeada).
+- **I0a (#374):** o dono passou à coordenadora do arco o merge de todo PR do arco, inclusive o do Estado da Arte (18/12/2026); só a release fica para o fim. Quando a I0a entrar, tirar do topo de `specs/fluxo_de_negocio.md` o aviso "proposta, não é spec" (a I0b manteve o aviso porque a I0a ainda não estava mergeada).
 - **D-155 a conferir na I1 (#380):** a rodada 4 não mostra a coluna de menu fixo da D-140 nem o botão do Assistente; o que vale é o que as referências da I1 mostrarem, para o dono aprovar.
 - **Pendências visuais (spec 11.9, pedido ao shell 44):** conferir no SDK 118 quando a I0c (#378) entrar; o que o SDK novo resolver sai da tabela e do pedido no mesmo PR.
-- **Recomendações à espera do dono:** F3, F4, F6 a F19, F23 e M1 a M9 (M6 sem recomendação). Quando o dono responder, a resposta vira `D-nn` na spec.
-- **Página pública:** o PR #356 (aberto desde 15/12) tem desenho diferente da rodada 4; o dono decide qual vale (trava só a I8).
+- **Recomendações à espera do dono:** F3, F4, F6 a F19, F23 e M1 a M9, menos a M6 (resolvida pela D-158). Quando o dono responder, a resposta vira `D-nn` na spec.
+- **Página pública:** resolvido (D-158, 18/12/2026): vale o desenho da rodada 4 e o PR #356 foi fechado; a I8 não depende mais dele.
 - **B13 (#373):** ligar os agentes numa conta de teste só depois da release final, com a equipe da plataforma (pedidos ao shell 41 a 43).
 - **Mockups antigos:** apagar as rodadas 1 a 3 aguarda o ok do dono; `specs/telas_padrao_b.md` só ganhou nota no topo (não é reescrito neste arco).
 
@@ -337,7 +337,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
-| 18/12/2026 | I0b (#377), arco #360 | Fontes do arco na `main` sem reescrever (`specs/fluxo_de_negocio.md`, `specs/plano_fluxo_e_interface.md`, `specs/telas/rodada4/` com 39 telas e o README); decisões D-141 a D-157 na spec, revisões em D-94, D-103, D-108, D-112, D-114 e D-140 (texto antigo como histórico) e notas em 5.1, 10.1, 10.3, 10.9.7, 10.9.8, 11, 11.0.1, P01, P10 e 14; pendências visuais da rodada 4 na 11.9; pedidos ao shell 41 a 44; `CLAUDE.md` com as regras da § 15.3 do fluxo; fase 1.8 neste plano. Sem código, sem `versao` | #390 | I0a (#374, o dono mergeia) e I0c (#378); Frente A pelo B1 (#361) |
+| 18/12/2026 | I0b (#377), arco #360 | Fontes do arco na `main` sem reescrever (`specs/fluxo_de_negocio.md`, `specs/plano_fluxo_e_interface.md`, `specs/telas/rodada4/` com 39 telas e o README); decisões D-141 a D-158 na spec, revisões em D-94, D-103, D-108, D-112, D-114 e D-140 (texto antigo como histórico) e notas em 5.1, 10.1, 10.3, 10.9.7, 10.9.8, 11, 11.0.1, P01, P10 e 14; pendências visuais da rodada 4 na 11.9; pedidos ao shell 41 a 44; `CLAUDE.md` com as regras da § 15.3 do fluxo; fase 1.8 neste plano. Sem código, sem `versao` | #390 | I0a (#374, o dono mergeia) e I0c (#378); Frente A pelo B1 (#361) |
 | 15/12/2026 | Fotos nas páginas públicas | Em app segregada por conta, `req.arquivos.url` sem conta resolvida dá 404, e a rota pública não tem conta: nenhuma foto aparecia na página, na ficha, na seleção, no portal e no atendente. Agora o link assinado (24 h) é gerado onde a conta é conhecida (a rota do corretor que grava a vitrine) e guardado em `vitrine_publica.dados.links`; o evento por conta `fotos_publicas_renovar` (a cada 6 h) e o `aoIniciar` renovam. Sem mudança de schema nem `versao` | (este PR) | Merge e release (ordem do dono); conferir as fotos dos 12 imóveis de teste do Rafael Leandro no homolog |
 | 14/12/2026 | Reversão do #353 e o padrão Miami das páginas públicas (M7) | A identidade Miami sai das telas autenticadas (volta o Padrão B, `urbi-*`; mantido o kit 116.3.23; `versao` 0.1.79). O Miami vira o tema da Minha Página e o tema com que a página nova nasce (`TEMA_INICIAL`; o Clássico segue de fallback), com miniatura na Aparência, teste `pagina-miami-chromium` das regras medidas, `specs/paginas_publicas.md` e a regra `.claude/rules/paginas-publicas.md` para toda página pública futura | rafaleandrog/app-corretor#354 e #355 | Dono aprovar a referência visual e decidir o merge |
 | 07/12/2026 | Decisões do dono de 07/12 (#340 itens 2 e 3, #338, #326 item 2) | `GET /funil/etapas` prepara o funil da conta nova na primeira leitura (sem conta escolhida ou com token só de leitura, segue o `preparar: true`; sai a pendência #32); a fonte do teto estimado retida pelo sigilo vira a mensagem do próprio comprador, só na tela do corretor; P21b-Ajustes-Funil (captura da tela real) substitui P20 e P21 como referência; "publicar no horário sem mexer" não entra (D-86 mantida) | PR das decisões |
