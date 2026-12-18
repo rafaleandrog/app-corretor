@@ -1,5 +1,7 @@
 # Telas do Padrão B — guia visual para a implementação
 
+> **Rodada 4 (18/12/2026, D-155):** a rodada 4 do mockup (`specs/telas/rodada4/`) revê a moldura deste guia: duas colunas no lugar de três, "Início" no lugar de "Hoje", Conversão no lugar de Números e só a UI do UrbiVerso nas telas autenticadas. Onde este guia e a rodada 4 divergem, vale a rodada 4 (e, acima dela, `specs/layout/`). Este guia não é reescrito.
+
 > **Versão 2 (08/11/2026, D-114 e D-115):** os mockups de `specs/telas/` e as referências de `specs/layout/` foram regenerados na **moldura do shell** (menu pelo `nav`, Criar no cabeçalho do shell, Assistente no cabeçalho da coluna esquerda, colunas 360 · flexível · 340, botão 34 px, campo 36 px, raio 12, peso até 700). Onde este guia ainda fala em trilho, vale `specs/layout/README.md`.
 
 > **Divergências com a spec (nota de 27/10/2026, spec 1.2).** Este guia e os mockups vieram do insumo do dono de 27/10, desenhado antes de decisões que a `main` já tinha tomado. **Onde a spec decidiu diferente do mockup, vale a spec** (`specs/portal_corretor.md`, seção 11):
