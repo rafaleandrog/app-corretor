@@ -1,0 +1,1170 @@
+{
+ "tela": "R4-Pagina-computador",
+ "titulo": "Computador · Configurar a Página",
+ "versao_referencia": 3,
+ "fase": "I8",
+ "moldura": "área da app dentro do shell, 1289 px de largura (viewport 1440), a partir do topo da área da app; sem a barra e a margem do shell",
+ "viewport": {
+  "largura": 1289,
+  "altura_conteudo": 841
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4DPagina.html",
+ "imagem": "specs/layout/png/R4-Pagina-computador.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat",
+  "Fraunces",
+  "JetBrains Mono"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 841
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 841
+   },
+   "style": {}
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1059,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Minha Página",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 29,
+    "w": 1059,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "O que o visitante vê quando abre o seu link"
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 1071,
+    "y": 5,
+    "w": 134,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Abrir a Página",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 6,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 1214,
+    "y": 5,
+    "w": 76,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Salvar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 7,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 64,
+    "w": 835,
+    "h": 56
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px 12px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "12px 14px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "8px"
+   }
+  },
+  {
+   "id": 8,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 43,
+    "y": 82,
+    "w": 673,
+    "h": 19
+   },
+   "style": {
+    "font": "13.5px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "Sua Página está no ar em"
+  },
+  {
+   "id": 9,
+   "parent": 8,
+   "tag": "b",
+   "box": {
+    "x": 223,
+    "y": 83,
+    "w": 269,
+    "h": 16
+   },
+   "style": {
+    "font": "13.5px/900",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "urbiverso.up.bsb.br/p/rafael-gualberto"
+  },
+  {
+   "id": 10,
+   "parent": 7,
+   "tag": "button",
+   "box": {
+    "x": 728,
+    "y": 77,
+    "w": 92,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Copiar link",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 11,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 0,
+    "y": 132,
+    "w": 835,
+    "h": 275
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 12,
+   "parent": 11,
+   "tag": "div",
+   "box": {
+    "x": 17,
+    "y": 153,
+    "w": 801,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Quem é você"
+  },
+  {
+   "id": 13,
+   "parent": 11,
+   "tag": "label",
+   "box": {
+    "x": 17,
+    "y": 185,
+    "w": 801,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 14,
+   "parent": 13,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 185,
+    "w": 801,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Seu nome"
+  },
+  {
+   "id": 15,
+   "parent": 13,
+   "tag": "input",
+   "box": {
+    "x": 17,
+    "y": 207,
+    "w": 801,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Rafael Gualberto",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 16,
+   "parent": 11,
+   "tag": "label",
+   "box": {
+    "x": 17,
+    "y": 257,
+    "w": 801,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 17,
+   "parent": 16,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 257,
+    "w": 801,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Frase de apresentação"
+  },
+  {
+   "id": 18,
+   "parent": 16,
+   "tag": "input",
+   "box": {
+    "x": 17,
+    "y": 280,
+    "w": 801,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Casas e apartamentos em Brasília, do primeiro contato às chaves.",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 19,
+   "parent": 11,
+   "tag": "label",
+   "box": {
+    "x": 17,
+    "y": 330,
+    "w": 406,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 20,
+   "parent": 19,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 330,
+    "w": 406,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "WhatsApp"
+  },
+  {
+   "id": 21,
+   "parent": 19,
+   "tag": "input",
+   "box": {
+    "x": 17,
+    "y": 352,
+    "w": 406,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "(61) 9 9999-0000",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 22,
+   "parent": 11,
+   "tag": "label",
+   "box": {
+    "x": 431,
+    "y": 330,
+    "w": 386,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 23,
+   "parent": 22,
+   "tag": "span",
+   "box": {
+    "x": 431,
+    "y": 330,
+    "w": 386,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "CRECI (opcional)"
+  },
+  {
+   "id": 24,
+   "parent": 22,
+   "tag": "input",
+   "box": {
+    "x": 431,
+    "y": 352,
+    "w": 386,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 25,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 0,
+    "y": 419,
+    "w": 835,
+    "h": 422
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 26,
+   "parent": 25,
+   "tag": "div",
+   "box": {
+    "x": 17,
+    "y": 440,
+    "w": 801,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "O que aparece"
+  },
+  {
+   "id": 27,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 482,
+    "w": 749,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Imóveis em destaque"
+  },
+  {
+   "id": 28,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 502,
+    "w": 749,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "6 imóveis publicados"
+  },
+  {
+   "id": 29,
+   "parent": 25,
+   "tag": "button",
+   "box": {
+    "x": 778,
+    "y": 490,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-end",
+    "padding": "2px",
+    "bg": "rgb(2, 126, 102)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Imóveis em destaque",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 30,
+   "parent": 29,
+   "tag": "span",
+   "box": {
+    "x": 798,
+    "y": 492,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 31,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 541,
+    "w": 749,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Busca por bairro e preço"
+  },
+  {
+   "id": 32,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 561,
+    "w": 749,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "O visitante filtra sozinho"
+  },
+  {
+   "id": 33,
+   "parent": 25,
+   "tag": "button",
+   "box": {
+    "x": 778,
+    "y": 549,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-end",
+    "padding": "2px",
+    "bg": "rgb(2, 126, 102)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Busca por bairro e preço",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 34,
+   "parent": 33,
+   "tag": "span",
+   "box": {
+    "x": 798,
+    "y": 551,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 35,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 599,
+    "w": 749,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Formulário de contato"
+  },
+  {
+   "id": 36,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 620,
+    "w": 749,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Vira cliente novo e aviso para você"
+  },
+  {
+   "id": 37,
+   "parent": 25,
+   "tag": "button",
+   "box": {
+    "x": 778,
+    "y": 607,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-end",
+    "padding": "2px",
+    "bg": "rgb(2, 126, 102)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Formulário de contato",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 38,
+   "parent": 37,
+   "tag": "span",
+   "box": {
+    "x": 798,
+    "y": 609,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 39,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 658,
+    "w": 749,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Atendente do site"
+  },
+  {
+   "id": 40,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 678,
+    "w": 749,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Responde o visitante com o que você liberou"
+  },
+  {
+   "id": 41,
+   "parent": 25,
+   "tag": "button",
+   "box": {
+    "x": 778,
+    "y": 666,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-end",
+    "padding": "2px",
+    "bg": "rgb(2, 126, 102)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Atendente do site",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 42,
+   "parent": 41,
+   "tag": "span",
+   "box": {
+    "x": 798,
+    "y": 668,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 43,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 717,
+    "w": 749,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Depoimentos"
+  },
+  {
+   "id": 44,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 737,
+    "w": 749,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Nenhum cadastrado"
+  },
+  {
+   "id": 45,
+   "parent": 25,
+   "tag": "button",
+   "box": {
+    "x": 778,
+    "y": 725,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-start",
+    "padding": "2px",
+    "bg": "rgba(13, 27, 42, 0.22)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Depoimentos",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 46,
+   "parent": 45,
+   "tag": "span",
+   "box": {
+    "x": 780,
+    "y": 727,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 47,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 775,
+    "w": 749,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Quero vender meu imóvel"
+  },
+  {
+   "id": 48,
+   "parent": 25,
+   "tag": "span",
+   "box": {
+    "x": 17,
+    "y": 796,
+    "w": 749,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Cria o proprietário e o imóvel em rascunho"
+  },
+  {
+   "id": 49,
+   "parent": 25,
+   "tag": "button",
+   "box": {
+    "x": 778,
+    "y": 783,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-end",
+    "padding": "2px",
+    "bg": "rgb(2, 126, 102)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Quero vender meu imóvel",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 50,
+   "parent": 49,
+   "tag": "span",
+   "box": {
+    "x": 798,
+    "y": 785,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 51,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 851,
+    "y": 64,
+    "w": 438,
+    "h": 519
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 52,
+   "parent": 51,
+   "tag": "div",
+   "box": {
+    "x": 868,
+    "y": 85,
+    "w": 404,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Prévia"
+  },
+  {
+   "id": 53,
+   "parent": 51,
+   "tag": "button",
+   "box": {
+    "x": 868,
+    "y": 117,
+    "w": 80,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 14px",
+    "bg": "rgba(13, 117, 169, 0.14)",
+    "border": "1px solid rgb(13, 117, 169)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Celular",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 54,
+   "parent": 51,
+   "tag": "button",
+   "box": {
+    "x": 956,
+    "y": 117,
+    "w": 121,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Computador",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 55,
+   "parent": 51,
+   "tag": "div",
+   "box": {
+    "x": 868,
+    "y": 167,
+    "w": 404,
+    "h": 399
+   },
+   "style": {
+    "padding": "22px 18px",
+    "bg": "rgb(26, 15, 46)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 56,
+   "parent": 55,
+   "tag": "div",
+   "box": {
+    "x": 886,
+    "y": 189,
+    "w": 368,
+    "h": 14
+   },
+   "style": {
+    "font": "11px/600",
+    "color": "rgb(255, 203, 107)"
+   },
+   "text": "CORRETOR · BRASÍLIA"
+  },
+  {
+   "id": 57,
+   "parent": 55,
+   "tag": "div",
+   "box": {
+    "x": 886,
+    "y": 211,
+    "w": 368,
+    "h": 35
+   },
+   "style": {
+    "font": "24px/600",
+    "color": "rgb(241, 236, 250)"
+   },
+   "text": "Rafael Gualberto"
+  },
+  {
+   "id": 58,
+   "parent": 55,
+   "tag": "div",
+   "box": {
+    "x": 886,
+    "y": 252,
+    "w": 368,
+    "h": 38
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "Casas e apartamentos em Brasília, do primeiro contato às chaves."
+  },
+  {
+   "id": 59,
+   "parent": 55,
+   "tag": "div",
+   "box": {
+    "x": 886,
+    "y": 305,
+    "w": 368,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgb(79, 227, 211)",
+    "radius": "999px",
+    "font": "14px/700",
+    "color": "rgb(16, 35, 31)"
+   },
+   "text": "Falar comigo"
+  },
+  {
+   "id": 60,
+   "parent": 55,
+   "tag": "div",
+   "box": {
+    "x": 886,
+    "y": 367,
+    "w": 368,
+    "h": 177
+   },
+   "style": {
+    "border": "1px solid rgb(58, 42, 92)",
+    "radius": "14px"
+   }
+  },
+  {
+   "id": 61,
+   "parent": 60,
+   "tag": "div",
+   "box": {
+    "x": 887,
+    "y": 368,
+    "w": 366,
+    "h": 110
+   },
+   "style": {
+    "bg": "rgb(42, 27, 71)"
+   }
+  },
+  {
+   "id": 62,
+   "parent": 60,
+   "tag": "div",
+   "box": {
+    "x": 901,
+    "y": 490,
+    "w": 338,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/400",
+    "color": "rgb(241, 236, 250)"
+   },
+   "text": "Casa de 4 quartos com piscina"
+  },
+  {
+   "id": 63,
+   "parent": 60,
+   "tag": "div",
+   "box": {
+    "x": 901,
+    "y": 514,
+    "w": 338,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgb(201, 190, 223)"
+   },
+   "text": "Jardim Botânico · R$ 1.450.000"
+  }
+ ]
+}

@@ -1,0 +1,892 @@
+{
+ "tela": "R4-Cliente-da-pagina",
+ "titulo": "Celular · o contato da Página já está no app",
+ "versao_referencia": 3,
+ "fase": "I5",
+ "moldura": "celular 390 px, abaixo do cabeçalho do shell",
+ "viewport": {
+  "largura": 390,
+  "altura_conteudo": 1230
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4NovoContato.html",
+ "imagem": "specs/layout/png/R4-Cliente-da-pagina.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1230
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1134
+   },
+   "style": {
+    "padding": "16px"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 17,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "1px 6px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13.3333px/400",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Voltar para Clientes",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 64,
+    "y": 21,
+    "w": 250,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Cliente",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 326,
+    "y": 16,
+    "w": 48,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Mais ações",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 6,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 16,
+    "y": 70,
+    "w": 46,
+    "h": 46
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "17px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "FS"
+  },
+  {
+   "id": 7,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 70,
+    "y": 72,
+    "w": 304,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Fernanda Souza"
+  },
+  {
+   "id": 8,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 70,
+    "y": 95,
+    "w": 304,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "(61) 9 9888-1234 · autorizou o contato"
+  },
+  {
+   "id": 9,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 16,
+    "y": 128,
+    "w": 53,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Nova",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 10,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 77,
+    "y": 128,
+    "w": 156,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Veio da Minha Página",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 11,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 16,
+    "y": 161,
+    "w": 213,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Anúncio Instagram · dezembro",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 12,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 199,
+    "w": 358,
+    "h": 209
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 13,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 220,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Próximo passo"
+  },
+  {
+   "id": 14,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 252,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Responder a Fernanda"
+  },
+  {
+   "id": 15,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 278,
+    "w": 324,
+    "h": 38
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Chegou há 2 min. O relógio do primeiro contato está contando."
+  },
+  {
+   "id": 16,
+   "parent": 12,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 322,
+    "w": 240,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(110, 63, 168, 0.1)",
+    "border": "1px solid rgba(110, 63, 168, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(110, 63, 168)"
+   },
+   "text": "Mensageiro preparou a resposta",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 17,
+   "parent": 12,
+   "tag": "button",
+   "box": {
+    "x": 33,
+    "y": 353,
+    "w": 117,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Ver e enviar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 18,
+   "parent": 12,
+   "tag": "button",
+   "box": {
+    "x": 158,
+    "y": 353,
+    "w": 116,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Escrever eu",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 19,
+   "parent": 12,
+   "tag": "button",
+   "box": {
+    "x": 282,
+    "y": 353,
+    "w": 69,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Ligar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 20,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 420,
+    "w": 358,
+    "h": 295
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 21,
+   "parent": 20,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 441,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "O que ela pediu"
+  },
+  {
+   "id": 22,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 494,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Interesse"
+  },
+  {
+   "id": 23,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 483,
+    "w": 202,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Casa 4 quartos com piscina · Jardim Botânico"
+  },
+  {
+   "id": 24,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 576,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Mensagem"
+  },
+  {
+   "id": 25,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 545,
+    "w": 202,
+    "h": 81
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "“Tenho interesse na casa de 4 quartos no Jardim Botânico. Podemos conversar?”"
+  },
+  {
+   "id": 26,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 658,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Negócio"
+  },
+  {
+   "id": 27,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 647,
+    "w": 202,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Criado na etapa Novo · R$ 1.450.000"
+  },
+  {
+   "id": 28,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 728,
+    "w": 358,
+    "h": 391
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 29,
+   "parent": 28,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 748,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Como chegou até você"
+  },
+  {
+   "id": 30,
+   "parent": 28,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 789,
+    "w": 34,
+    "h": 34
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "12px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "F"
+  },
+  {
+   "id": 31,
+   "parent": 28,
+   "tag": "b",
+   "box": {
+    "x": 77,
+    "y": 790,
+    "w": 109,
+    "h": 16
+   },
+   "style": {
+    "font": "13px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Fernanda Souza"
+  },
+  {
+   "id": 32,
+   "parent": 28,
+   "tag": "span",
+   "box": {
+    "x": 77,
+    "y": 791,
+    "w": 238,
+    "h": 34
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "09:46 · formulário da Minha Página"
+  },
+  {
+   "id": 33,
+   "parent": 28,
+   "tag": "div",
+   "box": {
+    "x": 77,
+    "y": 826,
+    "w": 280,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Enviou o contato pela ficha do imóvel."
+  },
+  {
+   "id": 34,
+   "parent": 28,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 863,
+    "w": 34,
+    "h": 34
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "12px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "A"
+  },
+  {
+   "id": 35,
+   "parent": 28,
+   "tag": "b",
+   "box": {
+    "x": 77,
+    "y": 864,
+    "w": 28,
+    "h": 16
+   },
+   "style": {
+    "font": "13px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "App"
+  },
+  {
+   "id": 36,
+   "parent": 28,
+   "tag": "span",
+   "box": {
+    "x": 108,
+    "y": 865,
+    "w": 167,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "09:46 · na hora, sem agente"
+  },
+  {
+   "id": 37,
+   "parent": 28,
+   "tag": "div",
+   "box": {
+    "x": 77,
+    "y": 881,
+    "w": 280,
+    "h": 61
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Cadastrou a cliente, guardou a autorização, criou o negócio ligado ao imóvel e a"
+  },
+  {
+   "id": 38,
+   "parent": 28,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 958,
+    "w": 32,
+    "h": 32
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(110, 63, 168, 0.12)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 39,
+   "parent": 28,
+   "tag": "b",
+   "box": {
+    "x": 75,
+    "y": 959,
+    "w": 55,
+    "h": 16
+   },
+   "style": {
+    "font": "13px/700",
+    "color": "rgb(110, 63, 168)"
+   },
+   "text": "Porteiro"
+  },
+  {
+   "id": 40,
+   "parent": 28,
+   "tag": "span",
+   "box": {
+    "x": 134,
+    "y": 960,
+    "w": 34,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "09:46"
+  },
+  {
+   "id": 41,
+   "parent": 28,
+   "tag": "div",
+   "box": {
+    "x": 75,
+    "y": 977,
+    "w": 282,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Classificou: · interesse em imóvel · certeza alta."
+  },
+  {
+   "id": 42,
+   "parent": 41,
+   "tag": "b",
+   "box": {
+    "x": 157,
+    "y": 978,
+    "w": 75,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "responder"
+  },
+  {
+   "id": 43,
+   "parent": 28,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 1034,
+    "w": 32,
+    "h": 32
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(110, 63, 168, 0.12)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 44,
+   "parent": 28,
+   "tag": "b",
+   "box": {
+    "x": 75,
+    "y": 1035,
+    "w": 80,
+    "h": 16
+   },
+   "style": {
+    "font": "13px/700",
+    "color": "rgb(110, 63, 168)"
+   },
+   "text": "Mensageiro"
+  },
+  {
+   "id": 45,
+   "parent": 28,
+   "tag": "span",
+   "box": {
+    "x": 158,
+    "y": 1036,
+    "w": 33,
+    "h": 15
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.48)"
+   },
+   "text": "09:47"
+  },
+  {
+   "id": 46,
+   "parent": 28,
+   "tag": "div",
+   "box": {
+    "x": 75,
+    "y": 1053,
+    "w": 282,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Preparou a primeira resposta. Espera a sua aprovação."
+  }
+ ]
+}

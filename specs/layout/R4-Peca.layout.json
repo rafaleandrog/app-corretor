@@ -1,0 +1,592 @@
+{
+ "tela": "R4-Peca",
+ "titulo": "Celular · Estúdio · Peça",
+ "versao_referencia": 3,
+ "fase": "I7",
+ "moldura": "celular 390 px, abaixo do cabeçalho do shell",
+ "viewport": {
+  "largura": 390,
+  "altura_conteudo": 1160
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4Peca.html",
+ "imagem": "specs/layout/png/R4-Peca.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1160
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1091
+   },
+   "style": {
+    "padding": "16px"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 22,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "1px 6px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13.3333px/400",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Voltar para Estúdio",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 64,
+    "y": 16,
+    "w": 250,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Peça",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 64,
+    "y": 45,
+    "w": 250,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Casa com piscina no Jardim Botânico"
+  },
+  {
+   "id": 6,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 326,
+    "y": 21,
+    "w": 48,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Mais: duplicar, descartar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 7,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 16,
+    "y": 80,
+    "w": 173,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(110, 63, 168, 0.1)",
+    "border": "1px solid rgba(110, 63, 168, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(110, 63, 168)"
+   },
+   "text": "Mensageiro preparou",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 8,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 197,
+    "y": 80,
+    "w": 96,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(163, 96, 0, 0.1)",
+    "border": "1px solid rgba(163, 96, 0, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(163, 96, 0)"
+   },
+   "text": "Espera você",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 9,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 117,
+    "w": 358,
+    "h": 434
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 10,
+   "parent": 9,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 138,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Imagens"
+  },
+  {
+   "id": 11,
+   "parent": 9,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 170,
+    "w": 324,
+    "h": 324
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "label": "Prévia da peça",
+   "text": "Imagem 1 de 5 · feita no Canva"
+  },
+  {
+   "id": 12,
+   "parent": 9,
+   "tag": "button",
+   "box": {
+    "x": 33,
+    "y": 504,
+    "w": 119,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Abrir no Canva",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 13,
+   "parent": 9,
+   "tag": "button",
+   "box": {
+    "x": 160,
+    "y": 504,
+    "w": 99,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Trocar fotos",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 14,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 563,
+    "w": 358,
+    "h": 225
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 15,
+   "parent": 14,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 584,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Legenda"
+  },
+  {
+   "id": 16,
+   "parent": 14,
+   "tag": "label",
+   "box": {
+    "x": 33,
+    "y": 616,
+    "w": 324,
+    "h": 76
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 17,
+   "parent": 16,
+   "tag": "textarea",
+   "box": {
+    "x": 33,
+    "y": 616,
+    "w": 324,
+    "h": 76
+   },
+   "style": {
+    "padding": "10px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Casa térrea com piscina no Jardim Botânico. 4 quartos, 2 suítes, 320 m². Agende ",
+   "primitivo": "urbi-textarea"
+  },
+  {
+   "id": 18,
+   "parent": 14,
+   "tag": "button",
+   "box": {
+    "x": 33,
+    "y": 698,
+    "w": 118,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgb(23, 111, 160)"
+   },
+   "text": "Reescrever",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 19,
+   "parent": 14,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 736,
+    "w": 324,
+    "h": 35
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Link da peça já leva a campanha “instagram-dez-casa-jb”."
+  },
+  {
+   "id": 20,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 800,
+    "w": 358,
+    "h": 175
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 21,
+   "parent": 20,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 822,
+    "w": 252,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Publicação"
+  },
+  {
+   "id": 22,
+   "parent": 20,
+   "tag": "button",
+   "box": {
+    "x": 293,
+    "y": 817,
+    "w": 64,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgb(23, 111, 160)"
+   },
+   "text": "Mudar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 23,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 866,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Quando"
+  },
+  {
+   "id": 24,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 865,
+    "w": 202,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Sexta, 19 dez, 18 h"
+  },
+  {
+   "id": 25,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 917,
+    "w": 110,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Onde"
+  },
+  {
+   "id": 26,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 155,
+    "y": 906,
+    "w": 202,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Instagram @rafaelgualberto"
+  },
+  {
+   "id": 27,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 987,
+    "w": 358,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Aprovar e agendar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 28,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 1037,
+    "w": 358,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Baixar as imagens",
+   "primitivo": "urbi-botao"
+  }
+ ]
+}

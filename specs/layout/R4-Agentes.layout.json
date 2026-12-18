@@ -1,0 +1,715 @@
+{
+ "tela": "R4-Agentes",
+ "titulo": "Celular · Agentes",
+ "versao_referencia": 3,
+ "fase": "I4",
+ "moldura": "celular 390 px, abaixo do cabeçalho do shell",
+ "viewport": {
+  "largura": 390,
+  "altura_conteudo": 1020
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4Agentes.html",
+ "imagem": "specs/layout/png/R4-Agentes.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 1020
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 861
+   },
+   "style": {
+    "padding": "16px"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 22,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "1px 6px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13.3333px/400",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Voltar para Ajustes",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 64,
+    "y": 16,
+    "w": 310,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Agentes",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 64,
+    "y": 45,
+    "w": 310,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Você decide o que cada um faz sozinho"
+  },
+  {
+   "id": 6,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 80,
+    "w": 358,
+    "h": 152
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 7,
+   "parent": 6,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 101,
+    "w": 204,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Porteiro"
+  },
+  {
+   "id": 8,
+   "parent": 7,
+   "tag": "span",
+   "box": {
+    "x": 125,
+    "y": 101,
+    "w": 71,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· classifica"
+  },
+  {
+   "id": 9,
+   "parent": 6,
+   "tag": "span",
+   "box": {
+    "x": 245,
+    "y": 98,
+    "w": 112,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "Sempre ligado",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 10,
+   "parent": 6,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 133,
+    "w": 324,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Lê tudo que chega e diz o que fazer com cada coisa. Não responde ninguém."
+  },
+  {
+   "id": 11,
+   "parent": 6,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 177,
+    "w": 324,
+    "h": 38
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Hoje: 23 lidas · 21 passadas ao Mensageiro · 2 ao Negociador"
+  },
+  {
+   "id": 12,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 244,
+    "w": 358,
+    "h": 133
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 13,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 265,
+    "w": 276,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Mensageiro"
+  },
+  {
+   "id": 14,
+   "parent": 13,
+   "tag": "span",
+   "box": {
+    "x": 151,
+    "y": 265,
+    "w": 34,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· age"
+  },
+  {
+   "id": 15,
+   "parent": 12,
+   "tag": "button",
+   "box": {
+    "x": 317,
+    "y": 264,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-end",
+    "padding": "2px",
+    "bg": "rgb(2, 126, 102)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Mensageiro ligado",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 16,
+   "parent": 15,
+   "tag": "span",
+   "box": {
+    "x": 337,
+    "y": 266,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 17,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 297,
+    "w": 324,
+    "h": 41
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Recebe do Porteiro, decide a ação e faz o que você liberou."
+  },
+  {
+   "id": 18,
+   "parent": 12,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 342,
+    "w": 324,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Hoje: 17 resolvidas · 1 passada a você"
+  },
+  {
+   "id": 19,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 390,
+    "w": 358,
+    "h": 154
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 20,
+   "parent": 19,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 410,
+    "w": 276,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Negociador"
+  },
+  {
+   "id": 21,
+   "parent": 20,
+   "tag": "span",
+   "box": {
+    "x": 150,
+    "y": 410,
+    "w": 154,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "· momentos decisivos"
+  },
+  {
+   "id": 22,
+   "parent": 19,
+   "tag": "button",
+   "box": {
+    "x": 317,
+    "y": 410,
+    "w": 40,
+    "h": 22
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "normal",
+    "justify": "flow-end",
+    "padding": "2px",
+    "bg": "rgb(2, 126, 102)",
+    "radius": "999px",
+    "font": "13.3333px/400",
+    "color": "rgb(0, 0, 0)"
+   },
+   "label": "Negociador ligado",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 23,
+   "parent": 22,
+   "tag": "span",
+   "box": {
+    "x": 337,
+    "y": 412,
+    "w": 18,
+    "h": 18
+   },
+   "style": {
+    "bg": "rgb(255, 255, 255)",
+    "radius": "50%"
+   }
+  },
+  {
+   "id": 24,
+   "parent": 19,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 443,
+    "w": 324,
+    "h": 61
+   },
+   "style": {
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Entra na negociação de preço, dentro do seu mandato. Preço e acordo final são se"
+  },
+  {
+   "id": 25,
+   "parent": 19,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 507,
+    "w": 324,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Hoje: 1 resolvida · 1 passada a você"
+  },
+  {
+   "id": 26,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 555,
+    "w": 358,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 27,
+   "parent": 26,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 569,
+    "w": 75,
+    "h": 16
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Lidas hoje"
+  },
+  {
+   "id": 28,
+   "parent": 26,
+   "tag": "div",
+   "box": {
+    "x": 340,
+    "y": 566,
+    "w": 19,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "23"
+  },
+  {
+   "id": 29,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 611,
+    "w": 358,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 30,
+   "parent": 29,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 625,
+    "w": 148,
+    "h": 16
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Resolvidas sem você"
+  },
+  {
+   "id": 31,
+   "parent": 29,
+   "tag": "div",
+   "box": {
+    "x": 342,
+    "y": 622,
+    "w": 17,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "18"
+  },
+  {
+   "id": 32,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 667,
+    "w": 358,
+    "h": 44
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "12px",
+    "align": "center",
+    "justify": "space-between",
+    "padding": "6px 14px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 33,
+   "parent": 32,
+   "tag": "div",
+   "box": {
+    "x": 31,
+    "y": 681,
+    "w": 118,
+    "h": 16
+   },
+   "style": {
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Passadas a você"
+  },
+  {
+   "id": 34,
+   "parent": 32,
+   "tag": "div",
+   "box": {
+    "x": 350,
+    "y": 678,
+    "w": 9,
+    "h": 23
+   },
+   "style": {
+    "font": "16px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "2"
+  },
+  {
+   "id": 35,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 723,
+    "w": 358,
+    "h": 122
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 36,
+   "parent": 35,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 750,
+    "w": 296,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "O que cada um faz sozinho"
+  },
+  {
+   "id": 37,
+   "parent": 35,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 794,
+    "w": 180,
+    "h": 20
+   },
+   "style": {
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Conexão dos agentes"
+  },
+  {
+   "id": 38,
+   "parent": 35,
+   "tag": "span",
+   "box": {
+    "x": 225,
+    "y": 792,
+    "w": 104,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "3 conectados",
+   "primitivo": "urbi-badge"
+  }
+ ]
+}
