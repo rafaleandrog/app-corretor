@@ -2,7 +2,7 @@ import '@urbiverso/sdk/express';
 import { Router } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import { iso, MARCO_PADRAO } from '../comum/funil';
-import { calcularKpis, chegou, leadsPorHora, melhoresOrigens, oQueMelhorar, periodos, previsaoPonderada, resumoDoHoje, serieDeLeads, TETO_HOJE, type NegocioNum } from '../comum/numeros';
+import { calcularKpis, chegou, leadsPorHora, melhoresOrigens, oQueMelhorar, periodos, previsaoPonderada, primeiroContatoDoPeriodo, resumoDoHoje, serieDeLeads, TETO_HOJE, type NegocioNum } from '../comum/numeros';
 import { CANAIS, ROTULO_MOTIVO_PERDA } from '../comum/crm';
 import { assincrono, guardarCorretor } from './acesso';
 import { etapasPorId } from './inteligencia';
@@ -65,6 +65,8 @@ numerosRotas.get(
     const anterior = calcularKpis(negocios, p.anterior.de, p.anterior.ate);
     const melhoria = oQueMelhorar(negocios, atual, p.atual.de, p.atual.ate, (m) => ROTULO_MOTIVO_PERDA[m] ?? m);
     res.json({
+      // Tempo até o primeiro contato (#362): clientes que entraram no período, de todas as origens.
+      primeiro_contato: await primeiroContatoDaConta(dados, p.atual.de, p.atual.ate),
       dias,
       origem: canal,
       // Canais que tiveram leads nos dois períodos, para o filtro de origem (sempre de todos os negócios).
@@ -131,7 +133,8 @@ export async function resultadosDoHoje(dados: HelperDados, dias: number, agora =
     ler('atividades', { tipo: 'visita', 'criado_em[gte]': p.de, 'criado_em[lt]': ate }, 'criado_em'),
   ]);
   const parcial = [feitas, envios, conversas, visitas].some((r) => (r.total ?? r.dados.length) > r.dados.length);
-  return resumoDoHoje({
+  const primeiro_contato = await primeiroContatoDaConta(dados, p.de, ate);
+  const resumo = resumoDoHoje({
     dias,
     agora,
     negocios,
@@ -141,4 +144,12 @@ export async function resultadosDoHoje(dados: HelperDados, dias: number, agora =
     visitas: visitas.dados,
     parcial,
   });
+  // As chaves antigas continuam (a tela atual lê `tempo_primeiro_contato_min`); a nova (#362) entra junto.
+  return { ...resumo, primeiro_contato };
+}
+
+/** Clientes criados em [de, ate) com a data do primeiro contato, até `TETO_HOJE` (acima disso, `parcial`). */
+export async function primeiroContatoDaConta(dados: HelperDados, de: string, ate: string) {
+  const r = await dados.listar('contatos', { filtros: { 'criado_em[gte]': de, 'criado_em[lt]': ate }, ordenar: 'criado_em', ordem: 'asc', por_pagina: TETO_HOJE });
+  return primeiroContatoDoPeriodo(r.dados, de, ate, (r.total ?? r.dados.length) > r.dados.length);
 }

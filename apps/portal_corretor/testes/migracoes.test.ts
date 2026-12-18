@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import semJanela from '../migracoes/001_sem_aprovacao_por_janela.js';
 // @ts-expect-error idem.
 import semColunasDaJanela from '../migracoes/002_sem_colunas_da_janela.js';
+// @ts-expect-error idem.
+import primeiroContato from '../migracoes/003_primeiro_contato.js';
 import schema from '../schema.json';
 import { BancoFalso } from './apoio';
 
@@ -78,4 +80,42 @@ test('migração 002 (#62, release B): as colunas da aprovação por janela saem
   const limpas: string[] = [];
   await semColunasDaJanela({ dados: { limparColuna: async (t: string, c: string) => limpas.push(`${t}.${c}`) } });
   assert.deepEqual(limpas, ['configuracoes_conta.modo_aprovacao_conteudo', 'configuracoes_conta.janela_aprovacao_horas']);
+});
+
+test('migração 003 (#362): preenche o primeiro contato pelo menor registro humano depois da criação, só da própria conta; idempotente', async () => {
+  const banco = new BancoFalso();
+  banco.linhas('contatos').push(
+    // Conta 100: contato com atividade feita, envio e resposta na conversa; vale a menor depois da criação.
+    { id: 1, conta_id: 100, nome: 'Ana', criado_em: '2026-10-01T10:00:00.000Z' },
+    // Conta 100: só tarefa pendente e visita "não compareceu": nada conta.
+    { id: 2, conta_id: 100, nome: 'Bia', criado_em: '2026-10-01T10:00:00.000Z' },
+    // Conta 100: já tem a data; não muda.
+    { id: 3, conta_id: 100, nome: 'Caio', criado_em: '2026-10-01T10:00:00.000Z', primeiro_contato_em: '2026-10-05T00:00:00.000Z' },
+    // Conta 200, mesmo id de contato nas fontes da conta 100 abaixo não pode preencher este.
+    { id: 4, conta_id: 200, nome: 'Davi', criado_em: '2026-10-01T10:00:00.000Z' },
+  );
+  banco.linhas('atividades').push(
+    { id: 1, conta_id: 100, contato_id: 1, status: 'feita', quando: '2026-10-02T12:00:00.000Z' },
+    // Registro anterior à criação do contato não conta.
+    { id: 2, conta_id: 100, contato_id: 1, status: 'feita', quando: '2026-09-01T12:00:00.000Z' },
+    { id: 3, conta_id: 100, contato_id: 2, status: 'pendente', quando: '2026-10-02T09:00:00.000Z' },
+    { id: 4, conta_id: 100, contato_id: 2, status: 'nao_compareceu', quando: '2026-10-02T09:00:00.000Z' },
+    // Fonte da conta 100 apontando para o id 4 (que é da conta 200): não preenche.
+    { id: 5, conta_id: 100, contato_id: 4, status: 'feita', quando: '2026-10-02T09:00:00.000Z' },
+  );
+  banco.linhas('envios').push(
+    { id: 1, conta_id: 100, contato_id: 1, autor_tipo: 'humano', enviado_em: '2026-10-02T11:00:00.000Z' },
+    { id: 2, conta_id: 100, contato_id: 2, autor_tipo: 'mensageiro', enviado_em: '2026-10-02T11:00:00.000Z' },
+  );
+  banco.linhas('conversas').push({ id: 1, conta_id: 100, contato_id: 1, primeira_resposta_humana_em: '2026-10-01T10:30:00.000Z' });
+  const m = contextoMigracao(banco);
+  await primeiroContato(m.ctx);
+  const c = (id: number) => banco.linhas('contatos').find((x) => x.id === id)!;
+  assert.equal(c(1).primeiro_contato_em, '2026-10-01T10:30:00.000Z', 'a resposta na conversa é a menor depois da criação');
+  assert.equal(c(2).primeiro_contato_em ?? null, null, 'tarefa pendente, não compareceu e envio de agente não contam');
+  assert.equal(c(3).primeiro_contato_em, '2026-10-05T00:00:00.000Z', 'quem já tem a data não muda');
+  assert.equal(c(4).primeiro_contato_em ?? null, null, 'registro de outra conta nunca preenche');
+  const antes = JSON.stringify(banco.linhas('contatos'));
+  await primeiroContato(contextoMigracao(banco).ctx);
+  assert.equal(JSON.stringify(banco.linhas('contatos')), antes, 'segunda execução não muda nada');
 });

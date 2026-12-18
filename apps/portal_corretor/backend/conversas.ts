@@ -17,6 +17,7 @@ import {
   resumoDaMensagem,
   type TipoMensagem,
 } from '../comum/conversas';
+import { marcarPrimeiroContato } from './primeiro-contato';
 
 // Conversas (spec 11.1 P02, 6.5; D-116): uma conversa por cliente, alimentada pelas mensagens do Portal
 // do Cliente (listener em publico.ts), pelos envios (envios.ts, cliente.ts) e pelo que o corretor manda
@@ -128,6 +129,8 @@ export async function registrarMensagem(dados: HelperDados, m: NovaMensagem): Pr
     if (m.autor_tipo === 'humano' && !conversa.responsavel_id && m.autor_id) mudanca.responsavel_id = m.autor_id;
   }
   let salva = await dados.atualizar('conversas', conversa.id, mudanca);
+  // Mensagem do corretor ao cliente é contato humano (#362): grava o primeiro, uma vez só.
+  if (m.autor_tipo === 'humano' && m.direcao === 'saida') await marcarPrimeiroContato(dados, m.contato_id, em);
   if (!salva) throw Object.assign(new Error('Conversa não encontrada.'), { codigo: 'NAO_ENCONTRADO' });
   // O contador soma com `incrementar`, nunca ler-somar-gravar (banco-de-dados.md § Contratos): duas entradas juntas somam duas.
   if (m.autor_tipo !== 'sistema' && m.direcao === 'entrada') salva = (await dados.incrementar('conversas', conversa.id, { nao_lidas: 1 })) ?? salva;
