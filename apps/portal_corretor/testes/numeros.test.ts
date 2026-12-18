@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rotas } from '../backend/rotas';
 import { semear } from '../backend/semente';
-import { calcularKpis, chegou, marcoMaisAvancado, previsaoPonderada, serieDeLeads } from '../comum/numeros';
+import { calcularKpis, chegou, dinheiroDoInicio, fracao, funilDeSeis, janelaDeVenda, marcoMaisAvancado, montarTaxa, passagem, previsaoPonderada, serieDeLeads } from '../comum/numeros';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 const UNICOS = { contatos: ['telefone'], etapas_funil: ['pipeline+nome'], playbook_funil: ['etapa_id+temperatura'], imoveis: ['codigo'], visitas: ['atividade_id'], origens: ['canal+campanha'] };
@@ -190,5 +190,132 @@ test('negócio guarda o marco mais avançado e a comissão em fração', async (
     assert.equal((await chamar('PATCH', `/negocios/${n.id}`, { comissao: 4 })).status, 200);
     assert.equal(Number(banco.linhas('negocios')[0].comissao_pct), 0.04);
     assert.equal((await chamar('PATCH', `/negocios/${n.id}`, { comissao: -1 })).status, 422);
+  });
+});
+
+// ---------- Conversão com contagem (#361) ----------
+
+test('regra de poucos casos: 0 dá frase, 1 a 9 só a fração, 10 ou mais porcentagem com uma casa e a fração', () => {
+  assert.deepEqual(fracao(0, 0, 'Ainda sem visitas neste período'), { num: 0, den: 0, pct: null, forma: 'frase', texto: 'Ainda sem visitas neste período' });
+  assert.deepEqual(fracao(2, 6, 'x'), { num: 2, den: 6, pct: null, forma: 'fracao', texto: '2 de 6 · poucos casos' });
+  assert.deepEqual(fracao(0, 9, 'x'), { num: 0, den: 9, pct: null, forma: 'fracao', texto: '0 de 9 · poucos casos' });
+  assert.deepEqual(fracao(5, 12, 'x'), { num: 5, den: 12, pct: 41.7, forma: 'porcentagem', texto: '41,7% · 5 de 12' });
+  assert.deepEqual(fracao(2, 38, 'x'), { num: 2, den: 38, pct: 5.3, forma: 'porcentagem', texto: '5,3% · 2 de 38' });
+  assert.equal(fracao(10, 10, 'x').texto, '100,0% · 10 de 10');
+  assert.equal(fracao(-3, 2.5, 'nada').forma, 'frase', 'contagem inválida conta como zero');
+  assert.equal(passagem(38, 412, 'x').texto, '412 → 38 · 9,2%');
+  assert.equal(passagem(2, 6, 'x').texto, '6 → 2 · poucos casos');
+  assert.equal(passagem(0, 0, 'Ainda sem contatos neste período').texto, 'Ainda sem contatos neste período');
+});
+
+test('taxas: coorte de 90 dias nas de venda, comparação só com 10 casos nos dois períodos, funil de seis passos', () => {
+  const t = montarTaxa('contato_venda', { num: 2, den: 38 }, 90, { num: 1, den: 12 });
+  assert.deepEqual(t, { num: 2, den: 38, pct: 5.3, forma: 'porcentagem', texto: '5,3% · 2 de 38', coorte_dias: 90, anterior: { num: 1, den: 12, pct: 8.3 } });
+  assert.equal(montarTaxa('contato_visita', { num: 5, den: 12 }, 90, { num: 3, den: 9 }).anterior, null, 'anterior com menos de 10 casos não compara');
+  assert.equal(montarTaxa('contato_visita', { num: 2, den: 6 }, 90, { num: 30, den: 90 }).anterior, null, 'atual com menos de 10 casos não compara');
+  assert.equal(montarTaxa('contato_visita', { num: 5, den: 12 }, 90).coorte_dias, undefined, 'só as de venda trazem a coorte');
+  const sem = montarTaxa('anuncio_contato', null, 90, null);
+  assert.equal(sem.forma, 'frase');
+  assert.equal(sem.legenda, 'visitas à Página');
+  assert.equal(janelaDeVenda({ de: '2026-12-11T00:00:00.000Z', ate: '2026-12-18T00:00:00.000Z' }).dias, 90);
+  assert.equal(janelaDeVenda({ de: '2025-12-18T00:00:00.000Z', ate: '2026-12-18T00:00:00.000Z' }).dias, 365, 'período maior que 90 dias usa o próprio período');
+  const funil = funilDeSeis({ contatos: 38, contatos_pagina: 30, marcaram_visita: 12, visitaram: 9, proposta: 4, compraram: 2 }, 412);
+  assert.deepEqual(funil.map((p) => p.passo), ['viram_anuncios', 'contato', 'marcaram_visita', 'visitaram', 'proposta', 'compraram']);
+  assert.equal(funil[0].legenda, 'visitas à Página');
+  assert.equal(funil[1].passagem!.texto, '412 → 30 · 7,3%', 'a passagem do anúncio usa só os contatos que vieram pela Página');
+  assert.equal(funil[2].passagem!.texto, '38 → 12 · 31,6%');
+  assert.equal(funil[3].passagem!.texto, '12 → 9 · 75,0%');
+  assert.equal(funil[4].passagem!.texto, '9 → 4 · poucos casos');
+  assert.equal(funilDeSeis({ contatos: 1, contatos_pagina: 0, marcaram_visita: 0, visitaram: 0, proposta: 0, compraram: 0 }, null)[0].contagem, null);
+});
+
+test('dinheiro do Início: vendido e comissão fechada do mês com a quantidade; prevista ponderada e sem ponderar', () => {
+  const base = { pipeline: 'compra', perdido_em: null, motivo_perda: null, marco_max: 'proposta', criado_em: '2026-11-01T00:00:00.000Z' };
+  const mes = { de: '2026-12-01T03:00:00.000Z', ate: '2027-01-01T03:00:00.000Z' };
+  const d = dinheiroDoInicio(
+    [
+      // Ganho no mês com valor final da negociação: vale o final.
+      { ...base, ganho_em: '2026-12-05T00:00:00.000Z', valor_estimado_c: 100000000, valor_final_c: 95500000, comissao_pct: 0.05 },
+      // Ganho no mês com comissão informada.
+      { ...base, ganho_em: '2026-12-06T00:00:00.000Z', valor_estimado_c: 50000000, comissao_pct: null, comissao_valor_c: 2000000 },
+      // Ganho fora do mês: não conta.
+      { ...base, ganho_em: '2026-11-30T00:00:00.000Z', valor_estimado_c: 70000000, comissao_pct: 0.05 },
+      // Abertos: um com comissão, um sem.
+      { ...base, ganho_em: null, aberto: true, probabilidade: 0.5, valor_estimado_c: 40000000, comissao_pct: 0.05 },
+      { ...base, ganho_em: null, aberto: true, probabilidade: 0.5, valor_estimado_c: null, comissao_pct: null },
+    ],
+    mes,
+  );
+  assert.deepEqual(d.vendido_mes, { valor_c: 145500000, negocios: 2 });
+  assert.deepEqual(d.comissao_fechada_mes, { valor_c: 4775000 + 2000000, negocios: 2 });
+  assert.deepEqual(d.comissao_prevista, { valor_c: 1000000, negocios: 1, sem_ponderar_c: 2000000 });
+  const vazio = dinheiroDoInicio([], mes);
+  assert.deepEqual([vazio.vendido_mes.valor_c, vazio.comissao_fechada_mes.valor_c, vazio.comissao_prevista.valor_c], [null, null, null], 'ausência é null, nunca zero');
+});
+
+test('GET /numeros: conversão da semente com contagem, filtro por imóvel, período e 422', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await semear(banco.ctxSistema([{ id: 100, nome: 'Corretora Teste (demo)' }]));
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    assert.equal((await chamar('POST', '/demo/semear', {})).status, 201);
+    // Duas visitas à Página no período e uma antiga, fora dele.
+    const d = banco.dados(100);
+    await d.criar('sinais_pagina', { tipo: 'visita', ocorrido_em: new Date(Date.now() - 2 * 86400e3).toISOString() });
+    await d.criar('sinais_pagina', { tipo: 'visita', ocorrido_em: new Date(Date.now() - 3 * 86400e3).toISOString() });
+    await d.criar('sinais_pagina', { tipo: 'whatsapp', ocorrido_em: new Date(Date.now() - 3 * 86400e3).toISOString() });
+    await d.criar('sinais_pagina', { tipo: 'visita', ocorrido_em: '2020-01-01T00:00:00.000Z' });
+    const r = await chamar('GET', '/numeros?dias=30');
+    assert.equal(r.status, 200);
+    const c = r.corpo.conversao;
+    // Conferência com os números antigos da mesma semente (docs/desempenho.md): 6 leads, 3 visitaram, 2 propostas, 0 ganhos.
+    assert.deepEqual(Object.keys(c.taxas), ['anuncio_contato', 'contato_visita', 'marcou_visitou', 'visita_proposta', 'visita_venda', 'proposta_venda', 'contato_venda']);
+    for (const t of Object.values(c.taxas) as any[]) for (const k of ['num', 'den', 'forma', 'texto']) assert.ok(k in t, `${k} em toda taxa`);
+    assert.deepEqual(c.taxas.contato_visita, { num: 3, den: 6, pct: null, forma: 'fracao', texto: '3 de 6 · poucos casos', anterior: null });
+    assert.deepEqual([c.taxas.visita_proposta.texto, c.taxas.contato_venda.texto, c.taxas.contato_venda.coorte_dias], ['2 de 3 · poucos casos', '0 de 6 · poucos casos', 90]);
+    assert.deepEqual([c.taxas.anuncio_contato.num, c.taxas.anuncio_contato.den, c.taxas.anuncio_contato.texto], [1, 2, '1 de 2 · poucos casos'], 'um lead da Página para duas visitas do período');
+    assert.deepEqual(c.funil.map((p: any) => p.contagem), [2, 6, 3, 3, 2, 0]);
+    assert.equal(c.funil[0].legenda, 'visitas à Página');
+    assert.equal(c.sem_imovel, null, 'sem filtro por imóvel, sem a contagem');
+    // Os campos que a tela atual lê continuam.
+    assert.deepEqual([r.corpo.atual.leads, r.corpo.atual.etapas.visitou], [6, 3]);
+    // Filtro por imóvel: a coorte encolhe, o anúncio vira frase e os sem imóvel aparecem.
+    const imovel = banco.linhas('negocios').find((n) => n.conta_id === 100 && n.imovel_id)!.imovel_id;
+    const f = (await chamar('GET', `/numeros?dias=30&imovel_id=${imovel}`)).corpo.conversao;
+    assert.equal(f.funil[0].contagem, null);
+    assert.equal(f.taxas.anuncio_contato.forma, 'frase');
+    const comImovel = banco.linhas('negocios').filter((n) => n.conta_id === 100 && n.pipeline === 'compra');
+    assert.equal(f.sem_imovel, comImovel.filter((n) => !n.imovel_id).length);
+    assert.deepEqual(r.corpo.conversao.evolucao.map((p: any) => Object.keys(p)), r.corpo.conversao.evolucao.map(() => ['inicio', 'contato_visita']), 'a evolução traz só inicio e contato_visita');
+    assert.ok(r.corpo.conversao.evolucao.length > 0);
+    assert.equal(f.taxas.contato_visita.den, comImovel.filter((n) => n.imovel_id === imovel).length);
+    // Período por mês e por datas.
+    const mes = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 7);
+    const m = (await chamar('GET', `/numeros?mes=${mes}`)).corpo.conversao;
+    assert.equal(m.dias, null);
+    assert.equal(m.funil[1].contagem, 6);
+    assert.equal((await chamar('GET', '/numeros?de=2020-01-01&ate=2020-01-31')).corpo.conversao.funil[1].contagem, 0);
+    for (const q of ['pipeline=venda_captacao', 'de=2026-01-01', 'mes=2026-13', 'de=2026-02-01&ate=2026-01-01', 'temperatura=fervendo', 'preco_min_c=-1', 'imovel_id=abc', 'de=2020-01-01&ate=2026-01-01', 'de=2026-13-01&ate=2026-12-31', 'de=2026-01-32&ate=2026-02-01', 'de=2026-01-01&ate=2026-00-10', 'de=2026-02-30&ate=2026-03-10', 'de=2026-01-01&ate=2026-04-31']) {
+      const e = await chamar('GET', `/numeros?${q}`);
+      assert.equal(e.status, 422, q);
+      assert.equal(e.corpo.codigo ?? e.corpo.erro?.codigo, 'DADOS_INVALIDOS', q);
+    }
+    // Valor só com espaços conta como ausente: sem erro e sem filtro de preço.
+    const semFiltro = (await chamar('GET', '/numeros?dias=30')).corpo.conversao;
+    const espacos = await chamar('GET', '/numeros?dias=30&preco_min_c=%20&preco_max_c=%20%20');
+    assert.equal(espacos.status, 200);
+    assert.equal(espacos.corpo.conversao.funil[1].contagem, semFiltro.funil[1].contagem, 'espaços não viram filtro 0');
+    // Imóvel sem preço (sob consulta) não entra na conversão filtrada por preço; com preço na faixa entra.
+    const limpo = (l: Record<string, any>) => Object.fromEntries(Object.entries(l).filter(([k]) => !['id', 'conta_id', 'criado_em', 'atualizado_em', 'removido_em'].includes(k)));
+    const modelo = banco.linhas('imoveis').find((i) => i.conta_id === 100)!;
+    const semPreco = await d.criar('imoveis', { ...limpo(modelo), codigo: 'SP-1', preco_c: null });
+    const comPreco = await d.criar('imoveis', { ...limpo(modelo), codigo: 'CP-1', preco_c: 50000000 });
+    const modeloNeg = banco.linhas('negocios').find((n) => n.conta_id === 100 && n.pipeline === 'compra')!;
+    const novo = (imovel_id: unknown) => d.criar('negocios', { ...limpo(modeloNeg), imovel_id, criado_em: new Date().toISOString() });
+    await novo((semPreco as any).id);
+    await novo((comPreco as any).id);
+    const contatos = async (q: string) => (await chamar('GET', `/numeros?dias=30&${q}`)).corpo.conversao.funil[1].contagem;
+    assert.equal(await contatos('preco_max_c=999999999999&imovel_id=' + (semPreco as any).id), 0, 'sem preço fora do preco_max_c');
+    assert.equal(await contatos('preco_min_c=0&imovel_id=' + (semPreco as any).id), 0, 'sem preço fora do preco_min_c=0');
+    assert.equal(await contatos('preco_min_c=0&preco_max_c=60000000&imovel_id=' + (comPreco as any).id), 1, 'com preço na faixa entra');
   });
 });
