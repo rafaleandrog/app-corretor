@@ -53,6 +53,7 @@ const LIMITE_IMPORTACAO = LIMITE_LINHAS_IMPORTACAO;
 const LIMITE_PREVIA = 50;
 const eu = (req: Request) => req.contexto!.usuario.id;
 import { publicarEvento } from './eventos';
+import { marcarPrimeiroContato } from './primeiro-contato';
 const agora = () => new Date().toISOString();
 const violouUnico = (e: unknown) => (e as { code?: string })?.code === '23505';
 
@@ -793,6 +794,8 @@ crmRotas.post(
       );
       await semErro('último contato', () => dados.atualizar('contatos', Number(cont.id), { ultimo_contato_em: agora(), abordagem_adiada_em: null }));
     }
+    // Atividade registrada já feita é contato humano (#362), na hora dela.
+    if (atividade.contato_id && atividade.status === 'feita') await semErro('primeiro contato', () => marcarPrimeiroContato(dados, atividade.contato_id, atividade.quando));
     if (atividade.contato_id) {
       const cidAtividade = Number(atividade.contato_id);
       await semErro('linha do tempo', () => registrar(dados, req, { tipo: 'atividade.criada', alvo_tipo: 'atividade', alvo_id: atividade.id, contato_id: cidAtividade, resumo: `${atividade.status === 'feita' ? 'Registrado' : 'Agendado'}: ${atividade.titulo}` }));
@@ -820,7 +823,11 @@ crmRotas.patch(
     if (atual.contato_id && v.dados.status && v.dados.status !== atual.status) {
       const rotulo: Record<string, string> = { feita: 'Feito', cancelada: 'Cancelado', nao_compareceu: 'Não compareceu', pendente: 'Reaberto' };
       await registrar(dados, req, { tipo: 'atividade.status', alvo_tipo: 'atividade', alvo_id: aid!, contato_id: atual.contato_id, resumo: `${rotulo[v.dados.status as string]}: ${atual.titulo}` });
-      if (v.dados.status === 'feita') await dados.atualizar('contatos', atual.contato_id, { ultimo_contato_em: agora() });
+      if (v.dados.status === 'feita') {
+        await dados.atualizar('contatos', atual.contato_id, { ultimo_contato_em: agora() });
+        // Marcada como feita: contato humano (#362). "Não compareceu" e "cancelada" não contam.
+        await marcarPrimeiroContato(dados, atual.contato_id, atividade.quando ?? atual.quando);
+      }
       await reclassificar(dados, atual.contato_id);
     }
     if (atual.tipo === 'visita') await tentarPortal(dados, req.contexto?.contaEscrita, atual.contato_id, undefined, { fuso: req.contexto?.fuso });
@@ -870,6 +877,7 @@ crmRotas.post(
           resumo: `Retorno da visita${nota ? ` (nota ${nota})` : ''}${texto ? `: ${texto}` : ''}`,
         });
         await dados.atualizar('contatos', atividade.contato_id, { ultimo_contato_em: agora() });
+        if (atividade.status === 'pendente' || atividade.status === 'feita') await marcarPrimeiroContato(dados, atividade.contato_id, atividade.quando);
         await reclassificar(dados, atividade.contato_id);
       }
       return res.json({ atividade_id: aid, feedback_nota: nota, feedback_texto: texto, sem_imovel: true });
@@ -884,6 +892,7 @@ crmRotas.post(
         resumo: `Retorno da visita ao ${visita.imovel_codigo ?? 'imóvel'}${nota ? ` (nota ${nota})` : ''}${texto ? `: ${texto}` : ''}`,
       });
       await dados.atualizar('contatos', atividade.contato_id, { ultimo_contato_em: agora() });
+      if (atividade.status === 'pendente' || atividade.status === 'feita') await marcarPrimeiroContato(dados, atividade.contato_id, atividade.quando);
       await reclassificar(dados, atividade.contato_id);
       await tentarPortal(dados, req.contexto?.contaEscrita, atividade.contato_id, undefined, { fuso: req.contexto?.fuso });
     }

@@ -3,8 +3,8 @@
   "versao": "0.1.82",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
-  "shell_min": "0.57.3",
-  "sdk_min": 111,
+  "shell_min": "0.57.8",
+  "sdk_min": 118,
   "aceita_externos": true,
   "ia": {
     "slots": {
@@ -1074,7 +1074,7 @@
     },
     "inicio_ler": {
       "rota": "GET /inicio",
-      "descricao": "Mostra o dia do corretor: a fila de quem abordar agora, a agenda de hoje, as passagens a tratar, os primeiros passos da conta e, em `resultados`, os números: leads novos, tempo de primeiro contato, visitas marcadas e origem dos leads seguem o período de 7 ou 30 dias; negócios em aberto e comissão em jogo são do momento da leitura. Em `resultados`, `indisponivel` lista cada número sem medida com o motivo (ausência de dado, não zero; vazio quando tudo foi medido) e `parcial` verdadeiro avisa que alguma fonte do período passou do teto de leitura e os números podem estar cortados. `resultados` traz também `taxas` (contato_venda, anuncio_contato, contato_visita e visita_venda, cada uma com numerador, denominador e `texto` pela regra de poucos casos; as de venda pela coorte de 90 dias), `vendido_mes` e `comissao_fechada_mes` do mês corrente (valor e quantidade de negócios) e `comissao_prevista` (ponderada pela etapa, quantidade e o valor sem ponderar). `resultados` vem nulo se o cálculo falhar, e `semana` é o resumo antigo dos últimos 7 dias, mantido por compatibilidade. Só leitura; período fora de 7 ou 30 dias é recusado com 422 DADOS_INVALIDOS.",
+      "descricao": "Mostra o dia do corretor: a fila de quem abordar agora, a agenda de hoje, as passagens a tratar, os primeiros passos da conta e, em `resultados`, os números: leads novos, tempo de primeiro contato, visitas marcadas e origem dos leads seguem o período de 7 ou 30 dias; negócios em aberto e comissão em jogo são do momento da leitura. Em `resultados`, `indisponivel` lista cada número sem medida com o motivo (ausência de dado, não zero; vazio quando tudo foi medido) e `parcial` verdadeiro avisa que alguma fonte do período passou do teto de leitura e os números podem estar cortados. `resultados` traz também `taxas` (contato_venda, anuncio_contato, contato_visita e visita_venda, cada uma com numerador, denominador e `texto` pela regra de poucos casos; as de venda pela coorte de 90 dias), `vendido_mes` e `comissao_fechada_mes` do mês corrente (valor e quantidade de negócios) e `comissao_prevista` (ponderada pela etapa, quantidade e o valor sem ponderar). `resultados` traz também `primeiro_contato`: entre os clientes que entraram no período, a mediana do tempo até o primeiro contato humano (`mediana_min` e `texto`), quantos entraram (`leads`) e quantos ainda esperam (`esperando`); sem cliente com contato, `forma` frase. `resultados` vem nulo se o cálculo falhar, e `semana` é o resumo antigo dos últimos 7 dias, mantido por compatibilidade. Só leitura; período fora de 7 ou 30 dias é recusado com 422 DADOS_INVALIDOS.",
       "campos": {
         "dias": {
           "tipo": "inteiro",
@@ -1084,7 +1084,7 @@
     },
     "numeros_ler": {
       "rota": "GET /numeros",
-      "descricao": "Mostra os números do corretor no período: negócios, visitas feitas e peças publicadas, comparados com o período anterior, e, em `conversao`, as sete taxas de conversão com numerador e denominador (anuncio_contato, contato_visita, marcou_visitou, visita_proposta, visita_venda, proposta_venda, contato_venda), o funil de seis passos (visitas à Página, contato, marcaram visita, visitaram, proposta, compraram), a evolução e, com filtro por imóvel, quantos negócios ainda não têm imóvel. Cada taxa traz `texto` pronto pela regra de poucos casos: sem casos, uma frase; de 1 a 9, só a fração; de 10 em diante, porcentagem com uma casa e a fração. As taxas que terminam em venda usam a coorte de pelo menos 90 dias (`coorte_dias`). A comparação (`anterior`) é só com o período anterior do próprio corretor e só aparece com 10 casos ou mais nos dois períodos. Com qualquer filtro além de `pipeline`, as visitas à Página ficam sem medida, porque não guardam imóvel, origem nem cliente. Só leitura; período (`mes`, `de` e `ate`) ou filtro mal formado é recusado com 422 DADOS_INVALIDOS; `dias` e `origem` fora da lista não são recusados.",
+      "descricao": "Mostra os números do corretor no período: negócios, visitas feitas e peças publicadas, comparados com o período anterior; em `primeiro_contato`, o tempo até o primeiro contato dos clientes que entraram no período, com quantos entraram e quantos ainda esperam; e, em `conversao`, as sete taxas de conversão com numerador e denominador (anuncio_contato, contato_visita, marcou_visitou, visita_proposta, visita_venda, proposta_venda, contato_venda), o funil de seis passos (visitas à Página, contato, marcaram visita, visitaram, proposta, compraram), a evolução e, com filtro por imóvel, quantos negócios ainda não têm imóvel. Cada taxa traz `texto` pronto pela regra de poucos casos: sem casos, uma frase; de 1 a 9, só a fração; de 10 em diante, porcentagem com uma casa e a fração. As taxas que terminam em venda usam a coorte de pelo menos 90 dias (`coorte_dias`). A comparação (`anterior`) é só com o período anterior do próprio corretor e só aparece com 10 casos ou mais nos dois períodos. Com qualquer filtro além de `pipeline`, as visitas à Página ficam sem medida, porque não guardam imóvel, origem nem cliente. Só leitura; período (`mes`, `de` e `ate`) ou filtro mal formado é recusado com 422 DADOS_INVALIDOS; `dias` e `origem` fora da lista não são recusados.",
       "campos": {
         "dias": {
           "tipo": "inteiro",

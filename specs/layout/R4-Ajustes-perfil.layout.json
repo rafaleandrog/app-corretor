@@ -1,0 +1,461 @@
+{
+ "tela": "R4-Ajustes-perfil",
+ "titulo": "Celular · Ajustes · Seu perfil",
+ "versao_referencia": 3,
+ "fase": "I10",
+ "moldura": "celular 390 px, abaixo do cabeçalho do shell",
+ "viewport": {
+  "largura": 390,
+  "altura_conteudo": 844
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4Perfil.html",
+ "imagem": "specs/layout/png/R4-Ajustes-perfil.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 844
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 646
+   },
+   "style": {
+    "padding": "16px"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 16,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "padding": "1px 6px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13.3333px/400",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "label": "Voltar para Ajustes",
+   "primitivo": "urbi-botao (só ícone)"
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 64,
+    "y": 20,
+    "w": 310,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Seu perfil",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 16,
+    "y": 68,
+    "w": 58,
+    "h": 58
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "align": "center",
+    "justify": "center",
+    "bg": "rgba(13, 117, 169, 0.12)",
+    "border": "1px solid rgba(13, 117, 169, 0.32)",
+    "radius": "50%",
+    "font": "21px/700",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "RG"
+  },
+  {
+   "id": 6,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 82,
+    "y": 82,
+    "w": 93,
+    "h": 30
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 10px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "13px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Trocar foto",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 7,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 16,
+    "y": 138,
+    "w": 358,
+    "h": 348
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 8,
+   "parent": 7,
+   "tag": "div",
+   "box": {
+    "x": 33,
+    "y": 159,
+    "w": 324,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "normal",
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Seus dados"
+  },
+  {
+   "id": 9,
+   "parent": 7,
+   "tag": "label",
+   "box": {
+    "x": 33,
+    "y": 191,
+    "w": 324,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 10,
+   "parent": 9,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 191,
+    "w": 324,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Nome profissional"
+  },
+  {
+   "id": 11,
+   "parent": 9,
+   "tag": "input",
+   "box": {
+    "x": 33,
+    "y": 213,
+    "w": 324,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Rafael Gualberto",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 12,
+   "parent": 7,
+   "tag": "label",
+   "box": {
+    "x": 33,
+    "y": 263,
+    "w": 324,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 13,
+   "parent": 12,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 263,
+    "w": 324,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "WhatsApp"
+  },
+  {
+   "id": 14,
+   "parent": 12,
+   "tag": "input",
+   "box": {
+    "x": 33,
+    "y": 286,
+    "w": 324,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "(61) 9 9999-0000",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 15,
+   "parent": 7,
+   "tag": "label",
+   "box": {
+    "x": 33,
+    "y": 336,
+    "w": 324,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 16,
+   "parent": 15,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 336,
+    "w": 324,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "E-mail"
+  },
+  {
+   "id": 17,
+   "parent": 15,
+   "tag": "input",
+   "box": {
+    "x": 33,
+    "y": 358,
+    "w": 324,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "contato@exemplo.com.br",
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 18,
+   "parent": 7,
+   "tag": "label",
+   "box": {
+    "x": 33,
+    "y": 408,
+    "w": 324,
+    "h": 60
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 19,
+   "parent": 18,
+   "tag": "span",
+   "box": {
+    "x": 33,
+    "y": 408,
+    "w": 324,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "CRECI (opcional)"
+  },
+  {
+   "id": 20,
+   "parent": 18,
+   "tag": "input",
+   "box": {
+    "x": 33,
+    "y": 431,
+    "w": 324,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 21,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 16,
+    "y": 498,
+    "w": 358,
+    "h": 83
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px 12px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "12px 14px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "8px"
+   }
+  },
+  {
+   "id": 22,
+   "parent": 21,
+   "tag": "span",
+   "box": {
+    "x": 59,
+    "y": 511,
+    "w": 300,
+    "h": 57
+   },
+   "style": {
+    "font": "13.5px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Sem CRECI você usa tudo normalmente. Ele só aparece na sua Página se você preenc"
+  },
+  {
+   "id": 23,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 16,
+    "y": 592,
+    "w": 358,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Salvar",
+   "primitivo": "urbi-botao"
+  }
+ ]
+}

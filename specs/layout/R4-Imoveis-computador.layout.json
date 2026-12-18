@@ -1,0 +1,1244 @@
+{
+ "tela": "R4-Imoveis-computador",
+ "titulo": "Computador · Imóveis (lista com números)",
+ "versao_referencia": 3,
+ "fase": "I6",
+ "moldura": "área da app dentro do shell, 1289 px de largura (viewport 1440), a partir do topo da área da app; sem a barra e a margem do shell",
+ "viewport": {
+  "largura": 1289,
+  "altura_conteudo": 511
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área da app",
+ "mockup": "specs/telas/rodada4/R4DImoveis.html",
+ "imagem": "specs/layout/png/R4-Imoveis-computador.png",
+ "primitivos": "o mockup imita os primitivos com estilo em linha; a medida que vale é a do primitivo urbi-* anotado em cada nó (campo primitivo); onde diferirem, vale o primitivo e a diferença vai ao PR da tela",
+ "fontes_carregadas": [
+  "Montserrat"
+ ],
+ "correcoes_aplicadas": [
+  "14 · 2,3% → 2,3% · 14 de 612",
+  "9 · 2,3% → 2,3% · 9 de 388",
+  "8 · 2,7% → 2,7% · 8 de 301",
+  "4 · 1,5% → 1,5% · 4 de 274"
+ ],
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 511
+   },
+   "style": {
+    "bg": "rgb(242, 244, 247)"
+   }
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "main",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1289,
+    "h": 511
+   },
+   "style": {}
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "h1",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1028,
+    "h": 29
+   },
+   "style": {
+    "font": "20px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Imóveis",
+   "primitivo": "urbi-prosa papel=\"titulo\""
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 29,
+    "w": 1028,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "6 publicados · 1 rascunho"
+  },
+  {
+   "id": 5,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 1040,
+    "y": 5,
+    "w": 96,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bg": "rgba(13, 27, 42, 0.07)",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Importar",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 6,
+   "parent": 2,
+   "tag": "button",
+   "box": {
+    "x": 1144,
+    "y": 5,
+    "w": 145,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "8px",
+    "align": "center",
+    "justify": "center",
+    "padding": "0px 16px",
+    "bgImage": "linear-gradient(135deg, rgb(13, 117, 169), rgb(2, 126, 102))",
+    "radius": "8px",
+    "font": "14px/600",
+    "color": "rgb(255, 255, 255)"
+   },
+   "text": "Novo imóvel",
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 7,
+   "parent": 2,
+   "tag": "label",
+   "box": {
+    "x": 0,
+    "y": 64,
+    "w": 891,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "5px",
+    "align": "normal",
+    "justify": "normal"
+   }
+  },
+  {
+   "id": 8,
+   "parent": 7,
+   "tag": "input",
+   "box": {
+    "x": 0,
+    "y": 64,
+    "w": 891,
+    "h": 38
+   },
+   "style": {
+    "padding": "0px 12px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.22)",
+    "radius": "8px",
+    "font": "14px/500",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "primitivo": "urbi-input"
+  },
+  {
+   "id": 9,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 907,
+    "y": 70,
+    "w": 69,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Todos 7",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 10,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 984,
+    "y": 70,
+    "w": 101,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Publicados 6",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 11,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 1093,
+    "y": 70,
+    "w": 98,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Rascunhos 1",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 12,
+   "parent": 2,
+   "tag": "span",
+   "box": {
+    "x": 1199,
+    "y": 70,
+    "w": 90,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.12)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Vendidos 2",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 13,
+   "parent": 2,
+   "tag": "section",
+   "box": {
+    "x": 0,
+    "y": 114,
+    "w": 1289,
+    "h": 368
+   },
+   "style": {
+    "padding": "16px",
+    "bg": "rgba(13, 27, 42, 0.04)",
+    "border": "1px solid rgba(13, 27, 42, 0.08)",
+    "radius": "12px"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 14,
+   "parent": 13,
+   "tag": "table",
+   "box": {
+    "x": 17,
+    "y": 131,
+    "w": 1255,
+    "h": 334
+   },
+   "style": {
+    "display": "table"
+   },
+   "primitivo": "urbi-tabela"
+  },
+  {
+   "id": 15,
+   "parent": 14,
+   "tag": "th",
+   "box": {
+    "x": 17,
+    "y": 131,
+    "w": 288,
+    "h": 32
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "8px 10px",
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Imóvel"
+  },
+  {
+   "id": 16,
+   "parent": 14,
+   "tag": "th",
+   "box": {
+    "x": 305,
+    "y": 131,
+    "w": 294,
+    "h": 32
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "8px 10px",
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Situação"
+  },
+  {
+   "id": 17,
+   "parent": 14,
+   "tag": "th",
+   "box": {
+    "x": 599,
+    "y": 131,
+    "w": 141,
+    "h": 32
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "8px 10px",
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Preço"
+  },
+  {
+   "id": 18,
+   "parent": 14,
+   "tag": "th",
+   "box": {
+    "x": 740,
+    "y": 131,
+    "w": 158,
+    "h": 32
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "8px 10px",
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Visitas à ficha"
+  },
+  {
+   "id": 19,
+   "parent": 14,
+   "tag": "th",
+   "box": {
+    "x": 898,
+    "y": 131,
+    "w": 162,
+    "h": 32
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "8px 10px",
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Contatos"
+  },
+  {
+   "id": 20,
+   "parent": 14,
+   "tag": "th",
+   "box": {
+    "x": 1060,
+    "y": 131,
+    "w": 88,
+    "h": 32
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "8px 10px",
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Visitas"
+  },
+  {
+   "id": 21,
+   "parent": 14,
+   "tag": "th",
+   "box": {
+    "x": 1148,
+    "y": 131,
+    "w": 124,
+    "h": 32
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "8px 10px",
+    "font": "11px/700",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Propostas"
+  },
+  {
+   "id": 22,
+   "parent": 14,
+   "tag": "b",
+   "box": {
+    "x": 27,
+    "y": 175,
+    "w": 201,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Casa 4 quartos com piscina"
+  },
+  {
+   "id": 23,
+   "parent": 14,
+   "tag": "div",
+   "box": {
+    "x": 27,
+    "y": 194,
+    "w": 268,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Jardim Botânico"
+  },
+  {
+   "id": 24,
+   "parent": 14,
+   "tag": "span",
+   "box": {
+    "x": 315,
+    "y": 181,
+    "w": 84,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "Publicado",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 25,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 599,
+    "y": 163,
+    "w": 141,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "R$ 1.450.000"
+  },
+  {
+   "id": 26,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 740,
+    "y": 163,
+    "w": 158,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "612"
+  },
+  {
+   "id": 27,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 898,
+    "y": 163,
+    "w": 162,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "2,3% · 14 de 612"
+  },
+  {
+   "id": 28,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1060,
+    "y": 163,
+    "w": 88,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "5"
+  },
+  {
+   "id": 29,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1148,
+    "y": 163,
+    "w": 124,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "1"
+  },
+  {
+   "id": 30,
+   "parent": 14,
+   "tag": "b",
+   "box": {
+    "x": 27,
+    "y": 235,
+    "w": 171,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Apartamento 3 quartos"
+  },
+  {
+   "id": 31,
+   "parent": 14,
+   "tag": "div",
+   "box": {
+    "x": 27,
+    "y": 254,
+    "w": 268,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Sudoeste"
+  },
+  {
+   "id": 32,
+   "parent": 14,
+   "tag": "span",
+   "box": {
+    "x": 315,
+    "y": 241,
+    "w": 84,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "Publicado",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 33,
+   "parent": 14,
+   "tag": "span",
+   "box": {
+    "x": 403,
+    "y": 241,
+    "w": 117,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 117, 169, 0.1)",
+    "border": "1px solid rgba(13, 117, 169, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(13, 117, 169)"
+   },
+   "text": "Em negociação",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 34,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 599,
+    "y": 223,
+    "w": 141,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "R$ 980.000"
+  },
+  {
+   "id": 35,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 740,
+    "y": 223,
+    "w": 158,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "388"
+  },
+  {
+   "id": 36,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 898,
+    "y": 223,
+    "w": 162,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "2,3% · 9 de 388"
+  },
+  {
+   "id": 37,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1060,
+    "y": 223,
+    "w": 88,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "4"
+  },
+  {
+   "id": 38,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1148,
+    "y": 223,
+    "w": 124,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "2"
+  },
+  {
+   "id": 39,
+   "parent": 14,
+   "tag": "b",
+   "box": {
+    "x": 27,
+    "y": 295,
+    "w": 171,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Apartamento 3 quartos"
+  },
+  {
+   "id": 40,
+   "parent": 14,
+   "tag": "div",
+   "box": {
+    "x": 27,
+    "y": 314,
+    "w": 268,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Lago Norte"
+  },
+  {
+   "id": 41,
+   "parent": 14,
+   "tag": "span",
+   "box": {
+    "x": 315,
+    "y": 301,
+    "w": 84,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "Publicado",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 42,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 599,
+    "y": 284,
+    "w": 141,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "R$ 850.000"
+  },
+  {
+   "id": 43,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 740,
+    "y": 284,
+    "w": 158,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "301"
+  },
+  {
+   "id": 44,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 898,
+    "y": 284,
+    "w": 162,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "2,7% · 8 de 301"
+  },
+  {
+   "id": 45,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1060,
+    "y": 284,
+    "w": 88,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "2"
+  },
+  {
+   "id": 46,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1148,
+    "y": 284,
+    "w": 124,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "1"
+  },
+  {
+   "id": 47,
+   "parent": 14,
+   "tag": "b",
+   "box": {
+    "x": 27,
+    "y": 355,
+    "w": 128,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Cobertura duplex"
+  },
+  {
+   "id": 48,
+   "parent": 14,
+   "tag": "div",
+   "box": {
+    "x": 27,
+    "y": 375,
+    "w": 268,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Noroeste"
+  },
+  {
+   "id": 49,
+   "parent": 14,
+   "tag": "span",
+   "box": {
+    "x": 315,
+    "y": 361,
+    "w": 84,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(2, 126, 102, 0.1)",
+    "border": "1px solid rgba(2, 126, 102, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(2, 126, 102)"
+   },
+   "text": "Publicado",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 50,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 599,
+    "y": 344,
+    "w": 141,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "R$ 2.100.000"
+  },
+  {
+   "id": 51,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 740,
+    "y": 344,
+    "w": 158,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "274"
+  },
+  {
+   "id": 52,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 898,
+    "y": 344,
+    "w": 162,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "1,5% · 4 de 274"
+  },
+  {
+   "id": 53,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1060,
+    "y": 344,
+    "w": 88,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "1"
+  },
+  {
+   "id": 54,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1148,
+    "y": 344,
+    "w": 124,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "1"
+  },
+  {
+   "id": 55,
+   "parent": 14,
+   "tag": "b",
+   "box": {
+    "x": 27,
+    "y": 415,
+    "w": 108,
+    "h": 18
+   },
+   "style": {
+    "font": "14px/700",
+    "color": "rgba(13, 27, 42, 0.96)"
+   },
+   "text": "Casa 3 quartos"
+  },
+  {
+   "id": 56,
+   "parent": 14,
+   "tag": "div",
+   "box": {
+    "x": 27,
+    "y": 435,
+    "w": 268,
+    "h": 19
+   },
+   "style": {
+    "font": "13px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Lago Sul"
+  },
+  {
+   "id": 57,
+   "parent": 14,
+   "tag": "span",
+   "box": {
+    "x": 315,
+    "y": 421,
+    "w": 84,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(13, 27, 42, 0.1)",
+    "border": "1px solid rgba(13, 27, 42, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "Rascunho",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 58,
+   "parent": 14,
+   "tag": "span",
+   "box": {
+    "x": 402,
+    "y": 421,
+    "w": 94,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "5px",
+    "align": "center",
+    "justify": "normal",
+    "padding": "3px 10px",
+    "bg": "rgba(163, 96, 0, 0.1)",
+    "border": "1px solid rgba(163, 96, 0, 0.3)",
+    "radius": "999px",
+    "font": "12px/600",
+    "color": "rgb(163, 96, 0)"
+   },
+   "text": "Falta: preço",
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 59,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 599,
+    "y": 404,
+    "w": 141,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "A definir"
+  },
+  {
+   "id": 60,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 740,
+    "y": 404,
+    "w": 158,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "0"
+  },
+  {
+   "id": 61,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 898,
+    "y": 404,
+    "w": 162,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "0"
+  },
+  {
+   "id": 62,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1060,
+    "y": 404,
+    "w": 88,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "0"
+  },
+  {
+   "id": 63,
+   "parent": 14,
+   "tag": "td",
+   "box": {
+    "x": 1148,
+    "y": 404,
+    "w": 124,
+    "h": 60
+   },
+   "style": {
+    "display": "table-cell",
+    "padding": "10px",
+    "font": "14px/400",
+    "color": "rgba(13, 27, 42, 0.87)"
+   },
+   "text": "0"
+  },
+  {
+   "id": 64,
+   "parent": 2,
+   "tag": "div",
+   "box": {
+    "x": 0,
+    "y": 493,
+    "w": 1289,
+    "h": 17
+   },
+   "style": {
+    "font": "12px/400",
+    "color": "rgba(13, 27, 42, 0.62)"
+   },
+   "text": "Números dos últimos 90 dias. O percentual é contatos sobre visitas à ficha."
+  }
+ ]
+}

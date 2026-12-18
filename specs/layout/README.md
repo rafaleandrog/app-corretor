@@ -136,3 +136,76 @@ Cada arquivo tem `viewport` (largura da área e altura do conteúdo) e `nos`: el
 4. No PR, tabela "diferença · causa · decisão" para tudo fora da tolerância e as duas capturas anexadas.
 
 Uma tela só está pronta sem diferença estrutural (bloco faltando, fora de ordem ou na coluna errada).
+
+## 7. Versão 3 (rodada 4) — referências novas, ao lado da versão 2
+
+**Rodada 4 (18/12/2026, I1, #380).** As referências abaixo vêm do mockup da rodada 4 (`specs/telas/rodada4/`), aprovado pelo dono como desenho (D-155, D-158), com as correções mockup × fluxo de `specs/fluxo_de_negocio.md` § 13.1 já aplicadas. **Elas somam; nenhuma referência da versão 2 foi apagada ou trocada.** Todas estão aprovadas (aprovado pelo dono em 18/12/2026 (vale o mockup da rodada 4), registrado pela coordenadora do arco #360; correções e telas de um tamanho só ficam vetáveis; `APROVACAO-rodada4.md`) e valem para as fases I2 a I10 no lugar das telas da versão 2 que revêem. O nome final dos arquivos é do dono.
+
+### 7.1 Arquivos
+
+| Tela | Título | Fase | Área (px) | Imagem | Medidas | Mockup |
+|---|---|---|---|---|---|---|
+| R4-Menu | Celular · menu no nome do app (barra do shell) | I2 | 390 × 844 | `png/R4-Menu.png` | `R4-Menu.layout.json` | `../telas/rodada4/R4Menu.html` |
+| R4-Criar | Celular · Criar no cabeçalho da página | I2 | 390 × 844 | `png/R4-Criar.png` | `R4-Criar.layout.json` | `../telas/rodada4/R4Criar.html` |
+| R4-Inicio | Celular · Início | I3 | 390 × 844 | `png/R4-Inicio.png` | `R4-Inicio.layout.json` | `../telas/rodada4/R4Inicio.html` |
+| R4-Inicio-computador | Computador · Início | I2, I3 | 1289 × 579 | `png/R4-Inicio-computador.png` | `R4-Inicio-computador.layout.json` | `../telas/rodada4/R4DInicio.html` |
+| R4-Conversao | Celular · Conversão | I3 | 390 × 1080 | `png/R4-Conversao.png` | `R4-Conversao.layout.json` | `../telas/rodada4/R4Conversao.html` |
+| R4-Conversao-computador | Computador · Conversão | I3 | 1289 × 908 | `png/R4-Conversao-computador.png` | `R4-Conversao-computador.layout.json` | `../telas/rodada4/R4DConversao.html` |
+| R4-Para-voce | Celular · Para você | I4 | 390 × 1010 | `png/R4-Para-voce.png` | `R4-Para-voce.layout.json` | `../telas/rodada4/R4ParaVoce.html` |
+| R4-Para-voce-computador | Computador · Para você (lista e decisão) | I4 | 1289 × 581 | `png/R4-Para-voce-computador.png` | `R4-Para-voce-computador.layout.json` | `../telas/rodada4/R4DParaVoce.html` |
+| R4-Agentes | Celular · Agentes | I4 | 390 × 1020 | `png/R4-Agentes.png` | `R4-Agentes.layout.json` | `../telas/rodada4/R4Agentes.html` |
+| R4-Agentes-computador | Computador · Agentes | I4 | 1289 × 787 | `png/R4-Agentes-computador.png` | `R4-Agentes-computador.layout.json` | `../telas/rodada4/R4DAgentes.html` |
+| R4-Cliente | Celular · Cliente (classificação e pendências) | I5 | 390 × 900 | `png/R4-Cliente.png` | `R4-Cliente.layout.json` | `../telas/rodada4/R4Cliente.html` |
+| R4-Clientes-computador | Computador · Clientes (lista e ficha) | I5 | 1289 × 753 | `png/R4-Clientes-computador.png` | `R4-Clientes-computador.layout.json` | `../telas/rodada4/R4DClientes.html` |
+| R4-Novo-cliente | Celular · Novo cliente (rápido) | I5 | 390 × 844 | `png/R4-Novo-cliente.png` | `R4-Novo-cliente.layout.json` | `../telas/rodada4/R4NovoCliente.html` |
+| R4-Cliente-da-pagina | Celular · o contato da Página já está no app | I5 | 390 × 1230 | `png/R4-Cliente-da-pagina.png` | `R4-Cliente-da-pagina.layout.json` | `../telas/rodada4/R4NovoContato.html` |
+| R4-Negocio | Celular · Negócio (proposta e decisão) | I5 | 390 × 1330 | `png/R4-Negocio.png` | `R4-Negocio.layout.json` | `../telas/rodada4/R4Negocio.html` |
+| R4-Negocio-computador | Computador · Negócio (proposta, mandato e rodadas) | I5 | 1289 × 642 | `png/R4-Negocio-computador.png` | `R4-Negocio-computador.layout.json` | `../telas/rodada4/R4DNegocio.html` |
+| R4-Imoveis | Celular · Imóveis | I6 | 390 × 900 | `png/R4-Imoveis.png` | `R4-Imoveis.layout.json` | `../telas/rodada4/R4Imoveis.html` |
+| R4-Imoveis-computador | Computador · Imóveis (lista com números) | I6 | 1289 × 511 | `png/R4-Imoveis-computador.png` | `R4-Imoveis-computador.layout.json` | `../telas/rodada4/R4DImoveis.html` |
+| R4-Imovel-computador | Computador · Imóvel (ficha, números e interessados) | I6 | 1289 × 873 | `png/R4-Imovel-computador.png` | `R4-Imovel-computador.layout.json` | `../telas/rodada4/R4DImovelFicha.html` |
+| R4-Novo-imovel-computador | Computador · Novo imóvel | I6 | 1289 × 994 | `png/R4-Novo-imovel-computador.png` | `R4-Novo-imovel-computador.layout.json` | `../telas/rodada4/R4DImovel.html` |
+| R4-Estudio | Celular · Estúdio | I7 | 390 × 844 | `png/R4-Estudio.png` | `R4-Estudio.layout.json` | `../telas/rodada4/R4Estudio.html` |
+| R4-Peca | Celular · Estúdio · Peça | I7 | 390 × 1160 | `png/R4-Peca.png` | `R4-Peca.layout.json` | `../telas/rodada4/R4Peca.html` |
+| R4-Nova-peca | Celular · Estúdio · Nova peça | I7 | 390 × 700 | `png/R4-Nova-peca.png` | `R4-Nova-peca.layout.json` | `../telas/rodada4/R4NovaPeca.html` |
+| R4-Pagina-computador | Computador · Configurar a Página | I8 | 1289 × 841 | `png/R4-Pagina-computador.png` | `R4-Pagina-computador.layout.json` | `../telas/rodada4/R4DPagina.html` |
+| R4-Pagina-publica | Página pública · o visitante vê os imóveis (Miami) | I8 | 390 × 1180 | `png/R4-Pagina-publica.png` | `R4-Pagina-publica.layout.json` | `../telas/rodada4/R4PubPagina.html` |
+| R4-Pagina-publica-formulario | Página pública · o interessado deixa o contato (Miami) | I8 | 390 × 870 | `png/R4-Pagina-publica-formulario.png` | `R4-Pagina-publica-formulario.layout.json` | `../telas/rodada4/R4PubForm.html` |
+| R4-Pagina-publica-confirmacao | Página pública · confirmação na hora (Miami) | I8 | 390 × 844 | `png/R4-Pagina-publica-confirmacao.png` | `R4-Pagina-publica-confirmacao.layout.json` | `../telas/rodada4/R4PubOk.html` |
+| R4-Pagina-publica-computador | Página pública no computador (Miami) | I8 | 1440 × 1240 | `png/R4-Pagina-publica-computador.png` | `R4-Pagina-publica-computador.layout.json` | `../telas/rodada4/R4DPublica.html` |
+| R4-Portal | Portal do Cliente · entrada pelo link (Miami) | I9 | 390 × 760 | `png/R4-Portal.png` | `R4-Portal.layout.json` | `../telas/rodada4/R4Portal.html` |
+| R4-Portal-selecao | Portal do Cliente · seleção de imóveis (Miami) | I9 | 390 × 1056 | `png/R4-Portal-selecao.png` | `R4-Portal-selecao.layout.json` | `../telas/rodada4/R4PortalSelecao.html` |
+| R4-Portal-proposta | Portal do Cliente · proposta e resposta (Miami) | I9 | 390 × 1010 | `png/R4-Portal-proposta.png` | `R4-Portal-proposta.layout.json` | `../telas/rodada4/R4PortalProposta.html` |
+| R4-Ajustes-computador | Computador · Ajustes | I10 | 1289 × 431 | `png/R4-Ajustes-computador.png` | `R4-Ajustes-computador.layout.json` | `../telas/rodada4/R4DAjustes.html` |
+| R4-Ajustes-perfil | Celular · Ajustes · Seu perfil | I10 | 390 × 844 | `png/R4-Ajustes-perfil.png` | `R4-Ajustes-perfil.layout.json` | `../telas/rodada4/R4Perfil.html` |
+| R4-Ajustes-whatsapp | Celular · Ajustes · WhatsApp | I10 | 390 × 760 | `png/R4-Ajustes-whatsapp.png` | `R4-Ajustes-whatsapp.layout.json` | `../telas/rodada4/R4WhatsApp.html` |
+| R4-Ajustes-instagram | Celular · Ajustes · Instagram e Canva | I10 | 390 × 560 | `png/R4-Ajustes-instagram.png` | `R4-Ajustes-instagram.layout.json` | `../telas/rodada4/R4Instagram.html` |
+| R4-Ajustes-equipe | Celular · Ajustes · Equipe | I10 | 390 × 640 | `png/R4-Ajustes-equipe.png` | `R4-Ajustes-equipe.layout.json` | `../telas/rodada4/R4Equipe.html` |
+| R4-Ajustes-avisos | Celular · Ajustes · Avisos | I10 | 390 × 640 | `png/R4-Ajustes-avisos.png` | `R4-Ajustes-avisos.layout.json` | `../telas/rodada4/R4Avisos.html` |
+
+`R4Mapa.html` (mapa de telas) e `R4DPendencias.html` (pendências visuais) não são telas do app e não geram referência. Conversa (depende do WhatsApp) e a conversa do Portal não têm desenho na rodada 4.
+
+### 7.2 Constantes de layout (versão 3)
+
+**Moldura no computador.** Como na versão 2, a imagem e o JSON mostram **só a área da app**, com 1289 px de largura (viewport de 1440), sem a barra e a margem do shell. Mudam:
+
+| Elemento | Versão 3 |
+|---|---|
+| Menu principal | **No nome do app** (barra do shell, `nav` do manifesto), seis itens: Início · Clientes · Imóveis · Estúdio · Página · Ajustes; Conversas como sétimo quando o WhatsApp chegar (D-154). Sem trilho e sem coluna de menu fixo na área da app (D-155; a coluna da D-140 não aparece na rodada 4) |
+| Criar | **No cabeçalho da página**, à direita do título, com o período em chips quando a tela tem período (`R4-Inicio-computador`, `R4-Criar`) |
+| Colunas | **Duas**, no lugar de 360 · flexível · 340: a principal (mais larga, `flex: 1 1 420px` no mockup) e a lateral (`flex: 1 1 160px`), com 16 px entre elas; as larguras medidas estão no JSON de cada tela. No celular, uma coluna só, a lateral abaixo |
+| Assistente | Não aparece na rodada 4; o lugar dele segue a versão 2 até o dono decidir |
+| Cartão | raio 12 px, borda 1 px, padding 16 px (o véu cinza do `urbi-card`, sem cartão branco) |
+| Texto | maior texto 20 px, fora o valor do KPI (28 px no computador) |
+| Celular | 390 px de largura, abaixo do cabeçalho do shell, conteúdo com padding 16 px; `R4-Menu` e `R4-Criar` mostram a barra do shell de propósito |
+| Páginas públicas e Portal | Padrão Miami (`specs/paginas_publicas.md`), sem shell: 390 px no celular e 1440 px no computador; fundo escuro, um só brilho, texto até 36 px, toque de 44 px. O JSON de cada uma traz `conferencia_miami` (vazio = passou nas três regras medíveis) |
+
+### 7.3 Como as referências foram geradas
+
+`apps/portal_corretor/scripts/conferencia-visual/gerar-referencias-rodada4.mjs` abre cada mockup no Chromium (Playwright pré-instalado), com as correções aplicadas numa cópia temporária (o mockup não muda). Na tela autenticada tira a barra do topo (é a barra do shell) e, no computador, a margem do shell e o limite de 1200 px do mockup: a área da app passa a 1289 px, e o conteúdo do mockup (desenhado em 1280 com 24 px de margem) se estica nessa largura. Mede os nós no formato da seção 5 e anota em cada um o **primitivo `urbi-*` previsto** (campo `primitivo`; tabela de `specs/fluxo_de_negocio.md` § 13): o HTML imita o primitivo com estilo em linha, e **onde a medida do primitivo real diferir, vale o primitivo** (seção 1) e a diferença vai ao PR da tela. Fontes do mockup (Montserrat, Inter, Fraunces, JetBrains Mono) carregadas dos pacotes `@fontsource` (o Google Fonts não é alcançável daqui); o JSON lista as que carregaram. Cada JSON traz também `correcoes_aplicadas`.
+
+**Pendências visuais.** As referências mostram o substituto, não o desejo (spec 11.9; o SDK 118 não resolve nenhuma): fotos em lista ou na grade de exceção, dinheiro com "(R$)" no rótulo, variação em texto abaixo do KPI, a fração sob o valor do KPI (`R4-Inicio-computador` desenha "2 de 38" abaixo de "5,3%"; o `urbi-kpi` não tem linha secundária, `specs/fluxo_de_negocio.md` § 13), cartões numerados no lugar de passos, `urbi-feed` no lugar de trilho, tabela com `urbi-barra-progresso` no lugar do funil. O campo `primitivo` do interruptor (`button` com `role="switch"`, 40×22 px, em `R4-Ajustes-whatsapp`) sai como `urbi-botao (só ícone)`, porque o gerador só lê a tag: o primitivo correto é `urbi-toggle` (fluxo § 13), e vale sobre o campo.
+
+### 7.4 Conferência visual na versão 3 (complementa a seção 6)
+
+Para tela da fase I2 em diante, aprovada na versão 3, o item (a) da seção 6 passa a ser: **(a) duas colunas — a principal e a lateral — com as larguras do JSON da tela; no celular, uma coluna**. Os itens (b) a (e) não mudam. Tela que o dono vetar volta a ser conferida contra a versão 2 até a nova referência.

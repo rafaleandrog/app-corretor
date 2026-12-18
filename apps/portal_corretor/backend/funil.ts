@@ -19,6 +19,7 @@ import { seloDaRegra, textoDaRegra } from '../comum/automacao';
 import { lerRegras } from './automacao';
 import { passadasPeloLimite } from './agentes-dados';
 import { MOTIVO_LIMITE_DIARIO } from '../comum/agentes';
+import { marcarPrimeiroContato } from './primeiro-contato';
 
 // Funil (bloco 4): quadro por etapa, playbook de abordagens, fila do dia do Início e a rotina que
 // esfria quem ficou sem contato. Tudo segregado por conta pelo `req.dados`.
@@ -255,6 +256,8 @@ funilRotas.post(
       }
     }
     await dados.atualizar('contatos', cid!, { ultimo_contato_em: agora(), abordagem_adiada_em: null });
+    // Abordagem feita é contato humano (#362); com texto, a mensagem já gravou.
+    await marcarPrimeiroContato(dados, cid!);
     await reclassificar(dados, cid!);
     res.status(201).json({ ok: true });
   }),

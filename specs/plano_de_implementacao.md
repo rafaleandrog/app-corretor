@@ -251,8 +251,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | Ordem | Bloco | Issue | Sobe `versao` | Espera | Status |
 |---|---|---|---|---|---|
 | A-1 | B1 Números com contagem e regra de amostra | #361 | não | — | [ ] |
-| A-2 | B2 Data do primeiro contato (`primeiro_contato_em`) | #362 | sim | — | [ ] |
-| A-3 | B3 Visita por imóvel e campanha no link | #363 | sim | — | [x] implementado (0.1.82, PR da A3; `versao` reconferida ao trazer a `main`) |
+| A-2 | B2 Data do primeiro contato (`primeiro_contato_em`) | #362 | sim | — | [x] implementado (0.1.81, #394) |
+| A-3 | B3 Visita por imóvel e campanha no link | #363 | sim | — | [x] implementado (0.1.82, PR #397; `main` com a B2 trazida) |
 | A-4 | B6 Negócio: rodada, validade, mandato e comissão do negócio | #366 | não | — | [ ] |
 | A-5 | B8 Envelope e registro, sem agente | #368 | sim | — | [ ] |
 | A-6 | B4 Números por imóvel | #364 | não | B3 | [ ] |
@@ -273,8 +273,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 |---|---|---|---|---|
 | B-1 | I0b Documentos e fontes do arco na `main` | #377 | — | [~] PR #390 aberto (18/12/2026) |
 | B-2 | I0a Estado da Arte | #374 | — | [ ] |
-| B-3 | I0c SDK 111 → 118 | #378 | — | [ ] |
-| B-4 | I1 Referências de layout da rodada 4 | #380 | I0b, I0c | [ ] |
+| B-3 | I0c SDK 111 → 118 | #378 | — | [~] PR #391 aberto (18/12/2026) |
+| B-4 | I1 Referências de layout da rodada 4 | #380 | I0b, I0c | [~] PR #393 aberto (18/12/2026) |
 | B-5 | I2 Moldura: Início, duas colunas, Criar | #381 | I1 | [ ] |
 | B-6 | I3 Início e Conversão | #382 | I2, B1 | [ ] |
 | B-7 | I4 (parte 1) Para você | #383 | I3, B8 | [ ] |
@@ -339,6 +339,9 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
 | 18/12/2026 | A3 · B3 (#363), arco #360 | Visita por imóvel e campanha no link: `sinais_pagina.imovel_id` e `origem_id` (com índices); webhooks `sinal_pagina` e `formulario_lead` com `utm_source`, `utm_medium`, `utm_campaign` e `o`; eventos `pagina_sinal` e `lead_recebido` com código do imóvel, canal e campanha; campanha limpa em `comum/pagina.ts` (`campanhaLimpa`, `canalDaUtm`, `origemDoLink`); listener confere o imóvel na conta e cria ou reaproveita a origem (teto de 300 por conta); contato e negócio novos herdam a origem; página pública guarda a campanha na aba e a ficha conta à parte, sem mudança visual; testes de medição, isolamento e eventos; docs e ajuda; `versao` 0.1.82 | PR da A3 | Coordenadora: revisão e merge; depois B6 (#366) |
+| 18/12/2026 | I0c (#378), arco #360 | Kit 117.3.23 → 118.3.23 (commit só do kit). `@urbiverso/sdk` 111.0.0 → 118.0.0 no catálogo; `sdk_min` 111 → 118 e `shell_min` 0.57.3 → 0.57.8 (o `urbiverso.shell` do SDK 118), `versao` 0.1.79 → 0.1.80 (autorizada pelo dono via coordenadora). Nenhuma obsolescência do SDK 118 atinge o app; nenhum primitivo novo resolve pendência visual (tabela na spec 11.9). Build, empacotador e suíte (990) verdes. **A versão do shell da instância (≥ 0.57.8) é conferida com o dono na release final do arco** | #391 | I1 (#380) |
+| 18/12/2026 | I1 (#380), arco #360 | Referências de layout da rodada 4 (versão 3), ao lado da versão 2: 37 PNG e `.layout.json` `R4-*` em `specs/layout/` (primitivo previsto anotado por nó; regra Miami conferida nas públicas), seção 7 no `specs/layout/README.md` (duas colunas, menu no nome do app, Criar no cabeçalho da página; item (a) da conferência), `specs/layout/APROVACAO-rodada4.md` com as 9 correções mockup × fluxo para o dono vetar e a lista das telas com um tamanho só; gerador `scripts/conferencia-visual/gerar-referencias-rodada4.mjs`. Nenhuma referência existente mudou | #393 | referências aprovadas pela decisão do dono de 18/12 (vale o mockup da rodada 4; registrado pela coordenadora); I2 (#381) |
+| 18/12/2026 | B2 (#362), arco #360 | `contatos.primeiro_contato_em` gravado uma vez no primeiro contato humano (mensagem do corretor, envio, atividade feita); migração 003 preenche o passado casado por conta; `primeiro_contato` (mediana, leads, esperando) no Início e em Números; `versao` 0.1.81 depois de trazer a `main` com a B1 | #394 | Revisão; depois B3 (#363) |
 | 18/12/2026 | I0b (#377), arco #360 | Fontes do arco na `main` sem reescrever (`specs/fluxo_de_negocio.md`, `specs/plano_fluxo_e_interface.md`, `specs/telas/rodada4/` com 38 telas, o mapa `R4Mapa.html` e o README); decisões D-141 a D-158 na spec, revisões em D-94, D-103, D-108, D-112, D-114 e D-140 (texto antigo como histórico) e notas em 5.1, 10.1, 10.3, 10.9.7, 10.9.8, 11, 11.0.1, P01, P10 e 14; pendências visuais da rodada 4 na 11.9; pedidos ao shell 41 a 44; `CLAUDE.md` com as regras da § 15.3 do fluxo; fase 1.8 neste plano. Sem código, sem `versao` | #390 | I0a (#374, merge pela coordenadora do arco, por ordem do dono na conversa de 18/12/2026) e I0c (#378); Frente A pelo B1 (#361) |
 | 15/12/2026 | Fotos nas páginas públicas | Em app segregada por conta, `req.arquivos.url` sem conta resolvida dá 404, e a rota pública não tem conta: nenhuma foto aparecia na página, na ficha, na seleção, no portal e no atendente. Agora o link assinado (24 h) é gerado onde a conta é conhecida (a rota do corretor que grava a vitrine) e guardado em `vitrine_publica.dados.links`; o evento por conta `fotos_publicas_renovar` (a cada 6 h) e o `aoIniciar` renovam. Sem mudança de schema nem `versao` | (este PR) | Merge e release (ordem do dono); conferir as fotos dos 12 imóveis de teste do Rafael Leandro no homolog |
 | 14/12/2026 | Reversão do #353 e o padrão Miami das páginas públicas (M7) | A identidade Miami sai das telas autenticadas (volta o Padrão B, `urbi-*`; mantido o kit 116.3.23; `versao` 0.1.79). O Miami vira o tema da Minha Página e o tema com que a página nova nasce (`TEMA_INICIAL`; o Clássico segue de fallback), com miniatura na Aparência, teste `pagina-miami-chromium` das regras medidas, `specs/paginas_publicas.md` e a regra `.claude/rules/paginas-publicas.md` para toda página pública futura | rafaleandrog/app-corretor#354 e #355 | Dono aprovar a referência visual e decidir o merge |
