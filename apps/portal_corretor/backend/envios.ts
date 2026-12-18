@@ -7,6 +7,7 @@ import { reclassificar } from './inteligencia';
 import { criarLink } from './vitrine';
 import { payloadDaMensagem, registrarMensagem } from './conversas';
 import { imovelAnunciavel } from './imoveis';
+import { marcarPrimeiroContato } from './primeiro-contato';
 
 // Envios (bloco 4b, spec 6.15): o histórico de tudo que o corretor mandou a cada cliente. Nesta
 // versão o envio é registrado pelo corretor (ele manda pelo próprio WhatsApp). Com a página no ar e
@@ -58,6 +59,8 @@ enviosRotas.post(
     const oQue = imovel ? `${imovel.codigo}${imovel.titulo ? ` · ${imovel.titulo}` : ''}` : (descricao ?? tipo);
     await registrar(dados, req, { tipo: 'envio.registrado', alvo_tipo: 'contato', alvo_id: cid!, contato_id: cid!, resumo: `Enviado por ${canal}: ${oQue}` });
     await dados.atualizar('contatos', cid!, { ultimo_contato_em: agora });
+    // Envio do corretor ao cliente é contato humano (#362).
+    await marcarPrimeiroContato(dados, cid!, agora);
     await reclassificar(dados, cid!);
     // Link rastreado só quando o imóvel está na página pública; sem ele, a mensagem segue sem link.
     const link = imovel ? await criarLink(req, codigoLink, imovel.id).catch(() => null) : null;

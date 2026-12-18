@@ -201,6 +201,32 @@ O campo antigo `semana` (contatos novos, visitas feitas, leads,
 atendidos e comissão prevista ponderada dos últimos 7 dias) continua na resposta, mas está
 **obsoleto**: a tela não o usa mais.
 
+### Primeiro contato de cada cliente
+
+Cada cliente guarda a **data do primeiro contato**: o primeiro momento em que você falou com ele. Ela
+é gravada uma vez só e não muda depois. Conta como contato:
+- uma mensagem sua na conversa (inclusive a confirmação de visita e a abordagem);
+- um envio ao cliente (imóvel, seleção, link do portal);
+- uma atividade marcada como feita (ligação, visita, a tarefa "Responder").
+
+Não contam a tarefa só criada, a visita com "não compareceu", a atividade cancelada, a mensagem do
+sistema ou de agente e o que o próprio cliente faz no portal. A data aparece na ficha do cliente.
+
+Para os clientes que já existiam antes desta versão, o app preencheu a data uma vez, pelo primeiro
+contato já registrado depois do cadastro: atividade feita, envio seu ou sua primeira resposta na
+conversa. Quem não tinha nada registrado fica sem data até o primeiro contato.
+
+**Tempo até o 1º contato**, com as contagens: entre os clientes que entraram no período (pelo
+formulário da Página, pelo Atendente, pelo portal ou cadastrados à mão), a **mediana** do tempo entre o
+cadastro e o primeiro contato, com quantos entraram e quantos ainda esperam ("42 min · 3 de 38
+esperando"). Sem nenhum cliente com contato no período, uma frase: "Ainda sem primeiro contato neste
+período" (ou "Nenhum cliente novo neste período").
+
+Na ferramenta `inicio_ler` (em `resultados`) e na `numeros_ler`, a chave **`primeiro_contato`** traz
+`mediana_min` (ou `null`), `texto`, `leads`, `esperando`, `forma` (`valor` ou `frase`) e `parcial`
+(a leitura passou de 5.000 clientes no período). O `tempo_primeiro_contato_min` antigo continua na
+resposta, com a conta de antes (por negócio, a partir das atividades, envios e conversas).
+
 ### Conversão com contagem
 
 Toda taxa de conversão vem com os números de que saiu: **"5,3% · 2 de 38"** quer dizer 2 de 38
