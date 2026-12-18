@@ -171,3 +171,33 @@ test('#290: o corretor da conta B não lê nem muda o tema da página da conta A
     assert.equal((await chamar('GET', '/pagina')).corpo.pagina.tema_visual, 'moderno');
   });
 });
+
+test('números e conversão da conta A não somam negócio, sinal da Página nem contato da conta B (#361)', async () => {
+  const banco = new BancoFalso({ ...UNICOS, contatos: ['telefone'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'] });
+  const agora = () => new Date(Date.now() - 86400e3).toISOString();
+  // Conta B: dois contatos com negócio e três visitas à Página.
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    await chamar('POST', '/funil/preparar', {});
+    for (const [nome, tel] of [['Bia', '61911110001'], ['Bruno', '61911110002']]) {
+      const c = (await chamar('POST', '/contatos', { nome, telefone: tel, origem_canal: 'pagina' })).corpo;
+      assert.equal((await chamar('POST', '/negocios', { contato_id: c.id })).status, 201);
+    }
+    for (let i = 0; i < 3; i++) await banco.dados(200).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora() });
+  });
+  // Conta A: um contato com negócio e uma visita.
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    await chamar('POST', '/funil/preparar', {});
+    const c = (await chamar('POST', '/contatos', { nome: 'Ana', telefone: '61922220001', origem_canal: 'pagina' })).corpo;
+    assert.equal((await chamar('POST', '/negocios', { contato_id: c.id })).status, 201);
+    await banco.dados(100).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora() });
+    const n = (await chamar('GET', '/numeros?dias=30')).corpo.conversao;
+    assert.deepEqual(n.funil.map((p: any) => p.contagem).slice(0, 2), [1, 1], 'uma visita e um contato, só da conta A');
+    assert.equal(n.taxas.contato_visita.den, 1);
+    const r = (await chamar('GET', '/inicio?dias=30')).corpo.resultados;
+    assert.equal(r.taxas.contato_visita.den, 1);
+    assert.equal(r.taxas.anuncio_contato.den, 1);
+    // Filtro com id de negócio, imóvel ou origem de B não traz nada de B.
+    const origemB = banco.linhas('origens').find((o) => o.conta_id === 200)!.id;
+    assert.equal((await chamar('GET', `/numeros?origem_id=${origemB}`)).corpo.conversao.funil[1].contagem, 0);
+  });
+});
