@@ -66,7 +66,7 @@ Contradições mockup × fluxo (`specs/fluxo_de_negocio.md` § 13.1), corrigidas
 
 Geradas só no tamanho que o mockup desenhou (#380). O outro tamanho segue a regra da moldura (uma coluna no celular; duas no computador). O dono pode pedir o desenho do outro tamanho depois (vetável).
 
-- **Só celular:** R4-Estudio, R4-Peca, R4-Nova-peca, R4-Novo-cliente, R4-Cliente-da-pagina, R4-Ajustes-perfil, R4-Ajustes-whatsapp, R4-Ajustes-instagram, R4-Ajustes-equipe, R4-Ajustes-avisos, R4-Portal, R4-Portal-selecao, R4-Portal-proposta, R4-Pagina-publica, R4-Pagina-publica-formulario, R4-Pagina-publica-confirmacao. (Para as páginas públicas, o computador é `R4-Pagina-publica-computador`, que cobre a página; formulário e confirmação no computador não têm desenho.)
+- **Só celular:** R4-Estudio, R4-Peca, R4-Nova-peca, R4-Novo-cliente, R4-Cliente-da-pagina, R4-Ajustes-perfil, R4-Ajustes-whatsapp, R4-Ajustes-instagram, R4-Ajustes-equipe, R4-Ajustes-avisos, R4-Portal, R4-Portal-selecao, R4-Portal-proposta, R4-Pagina-publica-formulario, R4-Pagina-publica-confirmacao, R4-Menu, R4-Criar. (Para as páginas públicas, o computador é `R4-Pagina-publica-computador`, que cobre a página; formulário e confirmação no computador não têm desenho.)
 - **Só computador:** R4-Imovel-computador, R4-Novo-imovel-computador, R4-Pagina-computador, R4-Ajustes-computador. (`R4-Para-voce` e `R4-Para-voce-computador` têm os dois.)
 
 ## Perguntas ao dono
