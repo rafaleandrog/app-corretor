@@ -1,6 +1,6 @@
 ---
 titulo: Funil, temperatura e fila do dia
-descricao: A visão Funil de Clientes, temperatura do contato com motivo, abordagens recomendadas e a fila do dia em Hoje.
+descricao: A visão Funil de Clientes, os documentos do negócio, temperatura do contato com motivo, abordagens recomendadas e a fila do dia em Hoje.
 ---
 
 # Funil, temperatura e fila do dia
@@ -94,6 +94,39 @@ perda mostram só a contagem. A comissão é uma estimativa sua (ver
   playbook; sem abordagem, o formulário de agendar), **Abrir conversa** (a conversa do cliente em
   [Conversas](conversas.md)) e **Abrir ficha**.
 - **Enviados**: o que foi mandado ao cliente, quando ele abriu o link e quantos cliques deu.
+
+## Documentos do negócio
+
+Cada negócio tem a lista dos documentos que faltam para fechar, com a contagem pronta: **"Documentos 3
+de 5"** (3 já chegaram, de 5 na lista). Lista vazia aparece como "Sem documentos nesta lista". A tela
+do Negócio ainda vai mostrar a lista; por enquanto ela é lida e mudada pelas rotas abaixo.
+
+- **A lista nasce pronta.** Todo negócio novo (aberto por você, pela Página, pelo "quero vender" ou
+  pela demonstração) recebe a lista padrão do tipo dele: uma para **compra** e outra para **venda e
+  captação**. O negócio que já existia antes recebe a lista padrão na primeira vez que a lista dele é
+  lida, uma vez só.
+- **Você marca, desmarca, muda o nome, tira e acrescenta.** Marcar guarda a data e quem marcou;
+  desmarcar limpa as duas. Tirar um item é remoção lógica: ele some da lista e da contagem, e a lista
+  padrão não volta, nem se você tirar todos. Acrescentar põe o item no fim. Até 50 documentos por
+  negócio, nome com até 120 caracteres.
+- **A lista padrão é sua.** Você troca a lista padrão de cada tipo (até 30 itens, sem nome repetido;
+  vazia também vale) pela rota de ajustes abaixo; a tela vem junto com a do Negócio. A troca vale para os negócios abertos daqui em diante; os que já
+  existem guardam a lista que receberam. Enquanto você não muda, vale a lista de fábrica:
+  - compra: documentos pessoais do comprador, comprovante de renda, aprovação do financiamento,
+    matrícula atualizada do imóvel e certidões do vendedor;
+  - venda e captação: documentos pessoais do proprietário, matrícula atualizada do imóvel, IPTU do
+    ano, certidões do proprietário e declaração de quitação do condomínio.
+- **Só você vê.** A lista é do corretor da conta: o cliente (Portal do Cliente), a Página, a vitrine
+  e o negociador humano não a leem. Negócio ou documento de outra conta responde "não encontrado".
+- **Só a lista.** O arquivo do documento (anexo), o envio pelo cliente e o lembrete de documento
+  faltando ficam para depois.
+
+Rotas: `GET /negocios/:id/documentos` (contagem e itens), `POST /negocios/:id/documentos` com
+`{ "nome" }`, `PATCH /negocios/:id/documentos/:doc` com `{ "feito": true }`, `{ "feito": false }` ou
+`{ "nome" }`, `PATCH /negocios/:id/documentos/:doc/remover`; a lista padrão em
+`GET /ajustes/documentos-padrao?pipeline=compra` e `PUT /ajustes/documentos-padrao` com
+`{ "pipeline": "compra", "itens": ["..."] }` (o tipo também vale na query). As escritas devolvem a
+lista com a nova contagem.
 
 ## Temperatura do contato
 

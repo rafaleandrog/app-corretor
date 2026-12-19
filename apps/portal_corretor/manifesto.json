@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.83",
+  "versao": "0.1.84",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.8",
@@ -1550,6 +1550,36 @@
         }
       },
       "destrutiva": true
+    },
+    "negocio_documentos_ler": {
+      "rota": "GET /negocios/:id/documentos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Lista de documentos do Negócio (\"Documentos 3 de 5\"), lida pela tela do Negócio (etapa I5); vira ferramenta do agente quando a tela e a lista de \"Conectar seu agente\" a mostrarem."
+    },
+    "negocio_documento_criar": {
+      "rota": "POST /negocios/:id/documentos",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Acrescenta um documento à lista do Negócio, pela tela do Negócio (etapa I5)."
+    },
+    "negocio_documento_editar": {
+      "rota": "PATCH /negocios/:id/documentos/:doc",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Marca, desmarca ou renomeia um documento do Negócio, pela tela do Negócio (etapa I5)."
+    },
+    "negocio_documento_remover": {
+      "rota": "PATCH /negocios/:id/documentos/:doc/remover",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Tira um documento da lista do Negócio (remoção lógica), pela tela do Negócio (etapa I5)."
+    },
+    "documentos_padrao_ler": {
+      "rota": "GET /ajustes/documentos-padrao",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes: lê a lista padrão de documentos de um tipo de negócio."
+    },
+    "documentos_padrao_gravar": {
+      "rota": "PUT /ajustes/documentos-padrao",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Ajustes: grava a lista padrão de documentos de um tipo de negócio; ajuste raro que fica na tela."
     },
     "atividade_listar": {
       "rota": "GET /atividades",

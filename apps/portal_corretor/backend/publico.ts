@@ -27,6 +27,7 @@ import { aoAtendenteResponder, atenderVisitante } from './atendente';
 import { aoRenovarFotos, linkGuardado } from './fotos-publicas';
 import { chaveDe, gravarEnvelope, marca, publicarEntradas } from './envelope';
 import { classificarPorRegra, tituloDaAcao, type Canal, type EntradaRegra } from '../comum/envelope';
+import { prepararDocumentos } from './documentos';
 
 // Superfícies públicas do bloco 5 (paginas-publicas.md, wh.md, D-55):
 // - rotas GET anônimas que leem só a vitrine pública (a página, a ficha do imóvel, o link);
@@ -706,6 +707,7 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
           responsavel_id: dono, origem_id: origem.id, imovel_id: imovel?.id ?? null, marco_max: novo.marco ?? MARCO_PADRAO[novo.nome] ?? null,
         });
         negocioId = n.id;
+        await prepararDocumentos(trx, n, conta);
       }
     }
     const pedido = await trx.criar('linha_do_tempo', {
@@ -776,6 +778,7 @@ async function abrirCaptacao(
     contato_id: c.contato_id, titulo: `Captação — ${c.nome}`.slice(0, 200), pipeline: 'venda_captacao', etapa_id: etapa.id, etapa_desde: c.agora,
     responsavel_id: c.dono, origem_id: c.origem_id, imovel_id: null, marco_max: marcoDe(etapa),
   });
+  await prepararDocumentos(trx, n, conta);
   return { id: Number(n.id), etapa: String(etapa.nome) };
 }
 

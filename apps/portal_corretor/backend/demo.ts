@@ -12,6 +12,7 @@ import { prepararFunil, reclassificar } from './inteligencia';
 import { enderecoLivre, publicarPagina } from './pagina';
 import { corretorDaConta, publicarSelecao, sincronizarPortal } from './portal';
 import { contaDoRequest, origemPublica, paginaDaConta, publicavel, sincronizarTudo } from './vitrine';
+import { prepararDocumentos } from './documentos';
 
 // Dados de demonstração (spec 12.2; guia das telas, specs/telas_padrao_b.md §5): só nas contas de
 // teste "(demo)" e só quando a conta ainda não tem contato. O corretor de teste gera pelo Hoje; o
@@ -250,6 +251,7 @@ demoRotas.post(
             valor_estimado_c: p.valor * 100, comissao_pct: COMISSAO, responsavel_id: eu, origem_id: origens.get(p.canal),
             marco_max: e.marco ?? MARCO_PADRAO[e.nome] ?? null, imovel_id: p.imovel ? imoveis.get(p.imovel) : null,
           });
+          await prepararDocumentos(trx, n);
           negocioDe.set(p.nome, { contato: c.id, negocio: n.id });
         }
         if (!principal) return;
