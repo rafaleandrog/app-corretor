@@ -10,7 +10,7 @@ import {
   validarListaPadrao,
 } from '../comum/documentos';
 import type { Pipeline } from '../comum/crm';
-import { assincrono, erro, guardarCorretor, id, salvarUnico } from './acesso';
+import { assincrono, erro, guardarCorretor, id, primeiro, salvarUnico } from './acesso';
 
 // Documentos do negócio (B7, #367; D-157): a lista do que falta num negócio e a lista padrão de cada
 // tipo de negócio, editável pelo corretor. Só o corretor da conta lê e muda: o cliente (portal), as
@@ -80,20 +80,23 @@ documentosRotas.get(
 documentosRotas.post(
   '/negocios/:id/documentos',
   assincrono(async (req, res) => {
-    const nome = nomeDocumento(req.body?.nome);
-    if (!nome) return erro(res, 422, 'DADOS_INVALIDOS', 'Dê um nome ao documento, com até 120 caracteres.');
+    // O negócio antes do corpo: de outra conta, removido ou inexistente é 404 qualquer que seja o corpo.
     const negocio = await negocioComLista(req);
     if (!negocio) return erro(res, 404, 'NAO_ENCONTRADO', NAO_ENCONTRADO);
+    const nome = nomeDocumento(req.body?.nome);
+    if (!nome) return erro(res, 422, 'DADOS_INVALIDOS', 'Dê um nome ao documento, com até 120 caracteres.');
     const nid = Number(negocio.id);
     const dados = req.dados!;
     // Teto e ordem contados com o negócio travado: dois acréscimos ao mesmo tempo não passam do teto.
+    // Removido entre a leitura de fora e a trava, a leitura travada vem `null` e nada nasce.
     const criado = await dados.transaction(async (trx) => {
-      await trx.buscar('negocios', nid, { travar: true });
+      if (!(await trx.buscar('negocios', nid, { travar: true }))) return 'sumiu' as const;
       const vivos = await linhasDoNegocio(trx, nid);
       if (vivos.length >= LIMITE_DOCUMENTOS_NEGOCIO) return null;
       const ordem = vivos.reduce((m, l) => Math.max(m, Number(l.ordem) || 0), 0) + 1;
       return trx.criar('documentos_negocio', { negocio_id: nid, nome, ordem, origem: 'corretor' });
     });
+    if (criado === 'sumiu') return erro(res, 404, 'NAO_ENCONTRADO', NAO_ENCONTRADO);
     if (!criado) return erro(res, 422, 'DADOS_INVALIDOS', `Um negócio tem no máximo ${LIMITE_DOCUMENTOS_NEGOCIO} documentos na lista.`);
     const resumo = resumoDocumentos(await linhasDoNegocio(dados, nid));
     res.status(201).json({ item: resumo.itens.find((i) => i.id === Number(criado.id)) ?? null, ...resumo });
@@ -110,6 +113,12 @@ async function documentoDoNegocio(req: Request, nid: number) {
 documentosRotas.patch(
   '/negocios/:id/documentos/:doc',
   assincrono(async (req, res) => {
+    // Negócio e documento antes do corpo: o que não existe nesta conta é 404 qualquer que seja o corpo.
+    const negocio = await negocioComLista(req);
+    if (!negocio) return erro(res, 404, 'NAO_ENCONTRADO', NAO_ENCONTRADO);
+    const nid = Number(negocio.id);
+    const doc = await documentoDoNegocio(req, nid);
+    if (!doc) return erro(res, 404, 'NAO_ENCONTRADO', 'Documento não encontrado neste negócio.');
     const corpo = req.body ?? {};
     const mudar: Record<string, unknown> = {};
     if ('feito' in corpo) {
@@ -121,11 +130,6 @@ documentosRotas.patch(
       mudar.nome = nome;
     }
     if (!('feito' in corpo) && !('nome' in corpo)) return erro(res, 422, 'DADOS_INVALIDOS', 'Mande "feito" ou "nome".');
-    const negocio = await negocioComLista(req);
-    if (!negocio) return erro(res, 404, 'NAO_ENCONTRADO', NAO_ENCONTRADO);
-    const nid = Number(negocio.id);
-    const doc = await documentoDoNegocio(req, nid);
-    if (!doc) return erro(res, 404, 'NAO_ENCONTRADO', 'Documento não encontrado neste negócio.');
     // Marcar o que já está feito mantém a data e quem marcou; desmarcar limpa os dois.
     if (corpo.feito === true && !doc.feito_em) Object.assign(mudar, { feito_em: agora(), feito_por_id: eu(req) });
     if (corpo.feito === false && doc.feito_em) Object.assign(mudar, { feito_em: null, feito_por_id: null });
@@ -176,9 +180,17 @@ documentosRotas.put(
     const dados = req.dados!;
     // Só o tipo pedido muda; o outro tipo e as demais configurações da conta ficam como estão. Vale para
     // os negócios novos: os que já existem guardam a lista que receberam.
-    const gravada = await gravadaDaConta(dados);
-    const atual = gravada && typeof gravada === 'object' && !Array.isArray(gravada) ? (gravada as Record<string, unknown>) : {};
-    await salvarUnico(dados, 'configuracoes_conta', { chave: 'conta' }, { documentos_padrao: { ...atual, [pipeline]: v.itens } });
+    // A linha da conta existe antes da transação (`salvarUnico` resolve a corrida de criação pelo único
+    // em `chave`: quem perde atualiza a vencedora); dentro dela, ler-mesclar-gravar roda com a linha
+    // travada, e dois PUTs ao mesmo tempo (compra e venda_captacao) terminam com as duas listas.
+    const linha = (await primeiro(dados, 'configuracoes_conta', { chave: 'conta' })) ?? (await salvarUnico(dados, 'configuracoes_conta', { chave: 'conta' }, { chave: 'conta' }));
+    await dados.transaction(async (trx) => {
+      const travada = await trx.buscar('configuracoes_conta', Number(linha.id), { travar: true });
+      if (!travada) throw new Error('configuracoes_conta: a linha da conta sumiu durante a gravação');
+      const gravada = travada.documentos_padrao;
+      const atual = gravada && typeof gravada === 'object' && !Array.isArray(gravada) ? (gravada as Record<string, unknown>) : {};
+      await trx.atualizar('configuracoes_conta', Number(linha.id), { documentos_padrao: { ...atual, [pipeline]: v.itens } });
+    });
     res.json({ pipeline, itens: v.itens, de_fabrica: false });
   }),
 );

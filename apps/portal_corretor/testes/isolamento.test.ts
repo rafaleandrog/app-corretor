@@ -460,3 +460,56 @@ test('B7 (#367): documentos do negócio da conta A não aparecem para B; negóci
   assert.equal(docsLead.length, 5);
   assert.ok(docsLead.every((d) => d.conta_id === 100 && d.nome !== 'Só de B'));
 });
+
+test('O4 (#367): o mesmo corretor com as contas 100 e 200, alternando a conta ativa, não mistura lista padrão nem documentos; sem conta ativa as rotas recusam', async () => {
+  const banco = new BancoFalso({ ...UNICOS, contatos: ['telefone'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'] });
+  const emA: Ator = { usuario: 1, conta: 100, contas: [100, 200], papeis: ['corretor'] };
+  const emB: Ator = { usuario: 1, conta: 200, contas: [100, 200], papeis: ['corretor'] };
+  const semAtiva: Ator = { usuario: 1, conta: null, contas: [100, 200], papeis: ['corretor'] };
+  let negA = 0;
+  let docA = 0;
+  await comServidor(rotas, emA, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('PUT', '/ajustes/documentos-padrao?pipeline=compra', { itens: ['Só da conta A'] })).status, 200);
+    const cid = (await chamar('POST', '/contatos', { nome: 'Cliente de A', telefone: '61988887777', papeis: 'comprador' })).corpo.id;
+    negA = (await chamar('POST', '/negocios', { contato_id: cid })).corpo.id;
+    const r = await chamar('GET', `/negocios/${negA}/documentos`);
+    assert.deepEqual(r.corpo.itens.map((i: any) => i.nome), ['Só da conta A']);
+    docA = r.corpo.itens[0].id;
+  });
+  await comServidor(rotas, emB, banco, semShell, async (chamar) => {
+    // A lista de A não aparece em B; o negócio e o documento de A respondem "não encontrado".
+    const padrao = (await chamar('GET', '/ajustes/documentos-padrao?pipeline=compra')).corpo;
+    assert.equal(padrao.de_fabrica, true);
+    assert.ok(!padrao.itens.includes('Só da conta A'));
+    for (const [m, c, corpo] of [
+      ['GET', `/negocios/${negA}/documentos`, undefined],
+      ['POST', `/negocios/${negA}/documentos`, { nome: 'Invasão' }],
+      ['PATCH', `/negocios/${negA}/documentos/${docA}`, { feito: true }],
+      ['PATCH', `/negocios/${negA}/documentos/${docA}/remover`, undefined],
+    ] as const) {
+      const r = await chamar(m, c, corpo);
+      assert.deepEqual([r.status, r.corpo.codigo], [404, 'NAO_ENCONTRADO'], `${m} ${c}`);
+    }
+    assert.equal((await chamar('PUT', '/ajustes/documentos-padrao?pipeline=compra', { itens: ['Só da conta B'] })).status, 200);
+  });
+  // Volta para A: a lista de B não vazou e nada de A foi mexido.
+  await comServidor(rotas, emA, banco, semShell, async (chamar) => {
+    assert.deepEqual((await chamar('GET', '/ajustes/documentos-padrao?pipeline=compra')).corpo.itens, ['Só da conta A']);
+    const r = (await chamar('GET', `/negocios/${negA}/documentos`)).corpo;
+    assert.deepEqual(r.itens.map((i: any) => [i.nome, i.feito]), [['Só da conta A', false]]);
+  });
+  // Sem conta ativa (várias contas e nenhum X-Conta): recusa com 400 CONTA_NAO_INFORMADA (backend/escopo.ts:96-98).
+  await comServidor(rotas, semAtiva, banco, semShell, async (chamar) => {
+    for (const [m, c, corpo] of [
+      ['GET', `/negocios/${negA}/documentos`, undefined],
+      ['POST', `/negocios/${negA}/documentos`, { nome: 'X' }],
+      ['PATCH', `/negocios/${negA}/documentos/${docA}`, { feito: true }],
+      ['GET', '/ajustes/documentos-padrao?pipeline=compra', undefined],
+      ['PUT', '/ajustes/documentos-padrao?pipeline=compra', { itens: ['X'] }],
+    ] as const) {
+      const r = await chamar(m, c, corpo);
+      assert.deepEqual([r.status, r.corpo.codigo], [400, 'CONTA_NAO_INFORMADA'], `${m} ${c}`);
+    }
+  });
+  assert.ok(!banco.linhas('documentos_negocio').some((d) => d.nome === 'X' || d.nome === 'Invasão'));
+});

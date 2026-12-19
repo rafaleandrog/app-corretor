@@ -10,8 +10,18 @@ import { BancoFalso, comServidor, type Ator } from './apoio';
 const UNICOS = { contatos: ['telefone'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'], configuracoes_conta: ['chave'] };
 const A: Ator = { usuario: 1, conta: 100, papeis: ['corretor'] };
 
+// Telefone sempre válido (DDD 61, nove dígitos) e distinto entre chamadas: o contador não repete.
+let sequenciaTelefone = 0;
+const telefoneNovo = () => `6199${String(++sequenciaTelefone).padStart(7, '0')}`;
+
+/** Espera, sem travar o teste, até a condição valer; devolve se valeu. */
+async function ate(condicao: () => boolean, voltas = 200): Promise<boolean> {
+  for (let i = 0; i < voltas && !condicao(); i++) await new Promise((ok) => setTimeout(ok, 1));
+  return condicao();
+}
+
 async function novoContato(chamar: (m: string, c: string, b?: unknown) => Promise<{ status: number; corpo: any }>, nome: string) {
-  const r = await chamar('POST', '/contatos', { nome, telefone: `6199${Math.floor(Math.random() * 1e7)}`, papeis: 'comprador' });
+  const r = await chamar('POST', '/contatos', { nome, telefone: telefoneNovo(), papeis: 'comprador' });
   assert.equal(r.status, 201, JSON.stringify(r.corpo));
   return Number(r.corpo.id);
 }
@@ -86,6 +96,14 @@ test('negócio novo nasce com a lista padrão do tipo dele; marcar, desmarcar, r
     assert.equal((await chamar('PATCH', `/negocios/${compra.id}/documentos/${d1}`, {})).status, 422);
     assert.equal((await chamar('PATCH', `/negocios/${compra.id}/documentos/${d1}`, { feito: 'sim' })).status, 422);
     assert.equal((await chamar('PATCH', `/negocios/${compra.id}/documentos/${d1}`, { nome: '' })).status, 422);
+    // Negócio ou documento que não existe nesta conta é 404 mesmo com o corpo inválido.
+    banco.linhas('negocios').push({ id: 6001, conta_id: 200, contato_id: 1, pipeline: 'compra', titulo: 'Outra conta', removido_em: null });
+    for (const nid of [6001, 999999]) {
+      assert.equal((await chamar('POST', `/negocios/${nid}/documentos`, { nome: '  ' })).status, 404, `POST ${nid}`);
+      assert.equal((await chamar('PATCH', `/negocios/${nid}/documentos/${d1}`, { feito: 'sim' })).status, 404, `PATCH ${nid}`);
+    }
+    assert.equal((await chamar('PATCH', `/negocios/${compra.id}/documentos/999999`, {})).status, 404, 'documento inexistente');
+    assert.equal((await chamar('PATCH', `/negocios/${compra.id}/documentos/${d2}`, { nome: '' })).status, 404, 'documento removido');
     // Documento de outro negócio da mesma conta: não encontrado.
     const deVenda = v.itens[0].id;
     assert.equal((await chamar('PATCH', `/negocios/${compra.id}/documentos/${deVenda}`, { feito: true })).status, 404);
@@ -138,6 +156,64 @@ test('editar a lista padrão vale para os negócios novos e não mexe nos que j�
     await chamar('PUT', '/ajustes/documentos-padrao', { pipeline: 'compra', itens: ['Outro'] });
     assert.equal((await chamar('GET', `/negocios/${vazio.id}/documentos`)).corpo.total, 0);
   });
+});
+
+test('lista padrão: criar a linha da conta, preservar o resto e dois PUTs ao mesmo tempo não perdem uma das listas', async () => {
+  // (a) e (d): conta sem linha de configuração; dois PUTs ao mesmo tempo criam uma linha só, com as duas listas.
+  const semLinha = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, semLinha, {}, async (chamar) => {
+    const [c, v] = await Promise.all([
+      chamar('PUT', '/ajustes/documentos-padrao', { pipeline: 'compra', itens: ['C1'] }),
+      chamar('PUT', '/ajustes/documentos-padrao', { pipeline: 'venda_captacao', itens: ['V1'] }),
+    ]);
+    assert.deepEqual([c.status, v.status], [200, 200]);
+  });
+  assert.equal(semLinha.linhas('configuracoes_conta').length, 1, 'uma linha só');
+  assert.deepEqual(semLinha.linhas('configuracoes_conta')[0].documentos_padrao, { compra: ['C1'], venda_captacao: ['V1'] });
+
+  // (b) e (c): linha existente com outras colunas; a primeira transação para com a linha travada, a
+  // segunda espera a trava e, solta a primeira, lê o que ela gravou.
+  const banco = new BancoFalso(UNICOS);
+  banco.linhas('configuracoes_conta').push({ id: 7001, conta_id: 100, chave: 'conta', prazo_primeiro_atendimento_min: 9, dias_cliente_parado: 3, documentos_padrao: { venda_captacao: ['Antiga'] }, removido_em: null });
+  let soltar!: () => void;
+  let parou = false;
+  banco.pausaNaTransacao = async (t) => {
+    if (t !== 'configuracoes_conta:travada' || parou) return;
+    parou = true;
+    await new Promise<void>((ok) => (soltar = ok));
+  };
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const p1 = chamar('PUT', '/ajustes/documentos-padrao', { pipeline: 'compra', itens: ['RG'] });
+    assert.ok(await ate(() => parou), 'a primeira gravação trava a linha da conta numa transação');
+    const p2 = chamar('PUT', '/ajustes/documentos-padrao', { pipeline: 'venda_captacao', itens: ['Matrícula'] });
+    assert.ok(await ate(() => banco.esperando('configuracoes_conta:7001') === 1), 'a segunda espera a trava');
+    soltar();
+    const [r1, r2] = await Promise.all([p1, p2]);
+    assert.deepEqual([r1.status, r2.status], [200, 200]);
+  });
+  const [linha] = banco.linhas('configuracoes_conta');
+  assert.equal(banco.linhas('configuracoes_conta').length, 1);
+  assert.deepEqual(linha.documentos_padrao, { compra: ['RG'], venda_captacao: ['Matrícula'] }, 'as duas listas');
+  assert.deepEqual([linha.prazo_primeiro_atendimento_min, linha.dias_cliente_parado], [9, 3], 'as demais colunas não mudam');
+});
+
+test('negócio removido entre a leitura e a trava: o acréscimo responde 404 e nada nasce', async () => {
+  const banco = new BancoFalso(UNICOS);
+  banco.linhas('negocios').push({ id: 5003, conta_id: 100, contato_id: 1, pipeline: 'compra', titulo: 'N', removido_em: null, documentos_preparados_em: '2026-12-01T00:00:00Z' });
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const dados = banco.dados(100) as any;
+    let pedido!: Promise<{ status: number; corpo: any }>;
+    // Segura a trava do negócio; o POST já leu o negócio de fora e espera a trava; remove e solta.
+    await dados.transaction(async (trx: any) => {
+      await trx.buscar('negocios', 5003, { travar: true });
+      pedido = chamar('POST', '/negocios/5003/documentos', { nome: 'Laudo' });
+      assert.ok(await ate(() => banco.esperando('negocios:5003') === 1), 'o POST espera a trava do negócio');
+      await trx.remover('negocios', 5003, 1);
+    });
+    const r = await pedido;
+    assert.deepEqual([r.status, r.corpo.codigo], [404, 'NAO_ENCONTRADO']);
+  });
+  assert.equal(banco.linhas('documentos_negocio').length, 0, 'nada criado');
 });
 
 test('negócio que já existia recebe a lista na primeira leitura, uma vez só; a semente é idempotente', async () => {
