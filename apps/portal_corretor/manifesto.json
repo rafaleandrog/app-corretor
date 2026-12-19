@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.82",
+  "versao": "0.1.83",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.8",
@@ -1039,6 +1039,16 @@
       "conteudo": "Links das fotos das páginas públicas renovados",
       "api": "pagina",
       "rota": "pagina",
+      "segregado_por_conta": true
+    },
+    "entrada_recebida": {
+      "descricao": "Uma entrada (formulário, portal, reação, clique ou rotina) virou envelope em \"Para você\" ou em \"fizeram hoje\".",
+      "campos": [
+        "acao_id"
+      ],
+      "conteudo": "Nova entrada registrada",
+      "api": "para-voce/{acao_id}",
+      "rota": "?aba=hoje",
       "segregado_por_conta": true
     }
   },
@@ -2670,6 +2680,26 @@
       "rota": "POST /agentes/atendente_site/testar",
       "classe": "auxiliar_de_tela",
       "motivo": "Ajustes › Agentes: ajustes e conversas do Atendente do site; tela."
+    },
+    "para_voce_ler": {
+      "rota": "GET /para-voce",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura das telas Para você e Início (I3, I4): decisões que esperam o corretor e o que o app fez hoje. Fica fora do MCP neste bloco, como decidir e desfazer."
+    },
+    "para_voce_ler_uma": {
+      "rota": "GET /para-voce/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Uma ação de Para você (o recurso do evento entrada_recebida), no mesmo cartão da lista; tela, fora do MCP como a lista."
+    },
+    "para_voce_decidir": {
+      "rota": "POST /para-voce/:id/decidir",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Quem aprova é o corretor (decisão 7 do dono): o Meu agente não decide itens de Para você."
+    },
+    "para_voce_desfazer": {
+      "rota": "POST /para-voce/:id/desfazer",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Desfazer o que o app fez sozinho é do corretor, na tela; não vira ferramenta MCP."
     }
   }
 }

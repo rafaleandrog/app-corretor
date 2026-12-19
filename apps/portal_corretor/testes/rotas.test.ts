@@ -44,6 +44,8 @@ test('manifesto e backend andam juntos: rotas públicas, webhooks, eventos e pá
     'negocio_etapa_mudou', 'negocio_perdido', 'imovel_criado', 'imovel_ativado', 'imovel_preco_reduzido', 'imovel_vendido',
     'imovel_visibilidade_mudou', 'autorizacao_vencendo', 'proposta_vencendo', 'pagina_publicada', 'peca_pronta', 'publicacao_feita', 'publicacao_falhou',
     'integracao_erro', 'canal_conectado', 'canal_desconectado', 'negociador_config_alterada',
+    // Envelope de cada entrada (B8): avisa; quem reagir a ele são os agentes (B11), não um listener da app.
+    'entrada_recebida',
   ];
   for (const e of soNotificam) assert.ok(m.eventos[e], `evento ${e} declarado`);
   const comListener = Object.keys(m.eventos).filter((e) => !soNotificam.includes(e));

@@ -279,6 +279,29 @@ test('dinheiro, funil de seis passos e filtro por imóvel da conta A não somam 
   });
 });
 
+test('B8 (#368): o envelope e "Para você" são só da própria conta; decidir ou desfazer ação de outra conta é "não encontrado"', async () => {
+  const banco = new BancoFalso({ ...UNICOS, acoes_agente: ['chave_idempotencia'] });
+  const daA = await banco.dados(100).criar('acoes_agente', {
+    chave_idempotencia: 'teste:1', recebido_em: new Date().toISOString(), tipo_acao: 'responder', estado: 'escalada', agente: 'app', urgencia: 'hoje', resumo: 'Da conta A',
+  });
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    const r = await chamar('GET', '/para-voce');
+    assert.equal(r.status, 200);
+    assert.equal(r.corpo.decisoes.total, 0);
+    assert.ok(!JSON.stringify(r.corpo).includes('Da conta A'));
+    const uma = await chamar('GET', `/para-voce/${daA.id}`);
+    assert.equal(uma.status, 404);
+    assert.ok(!JSON.stringify(uma.corpo).includes('Da conta A'));
+    assert.equal((await chamar('POST', `/para-voce/${daA.id}/decidir`, { decisao: 'assumir' })).status, 404);
+    assert.equal((await chamar('POST', `/para-voce/${daA.id}/desfazer`)).status, 404);
+  });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', '/para-voce')).corpo.decisoes.total, 1);
+    assert.equal((await chamar('GET', `/para-voce/${daA.id}`)).status, 200, 'controle positivo: A lê a própria');
+  });
+  assert.equal(banco.linhas('acoes_agente')[0].estado, 'escalada', 'B não mudou nada');
+});
+
 test('campanha e imóvel da Página (#363): imóvel de outra conta não entra no sinal; origem de uma conta não aparece na outra', async () => {
   const banco = new BancoFalso({ ...UNICOS, origens: ['canal+campanha'], sinais_pagina: ['evento_id'] });
   const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]);
