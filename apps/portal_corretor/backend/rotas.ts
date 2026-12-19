@@ -3,6 +3,7 @@ import { Router } from 'express';
 import manifesto from '../manifesto.json';
 import { contaRotas } from './conta';
 import { crmRotas } from './crm';
+import { documentosRotas } from './documentos';
 import { equipeRotas } from './equipe';
 import { avisarAutorizacoesVencendo, imoveisRotas } from './imoveis';
 import { funilRotas, reclassificarContatos } from './funil';
@@ -60,6 +61,7 @@ rotas.use(escopoDeConta);
 
 rotas.use('/conta', contaRotas);
 rotas.use(crmRotas);
+rotas.use(documentosRotas);
 rotas.use(imoveisRotas);
 rotas.use(funilRotas);
 rotas.use(numerosRotas);

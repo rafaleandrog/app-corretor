@@ -1,6 +1,6 @@
 ---
 titulo: Funil, temperatura e fila do dia
-descricao: A visão Funil de Clientes, temperatura do contato com motivo, abordagens recomendadas e a fila do dia em Hoje.
+descricao: A visão Funil de Clientes, os documentos do negócio, temperatura do contato com motivo, abordagens recomendadas e a fila do dia em Hoje.
 ---
 
 # Funil, temperatura e fila do dia
@@ -94,6 +94,53 @@ perda mostram só a contagem. A comissão é uma estimativa sua (ver
   playbook; sem abordagem, o formulário de agendar), **Abrir conversa** (a conversa do cliente em
   [Conversas](conversas.md)) e **Abrir ficha**.
 - **Enviados**: o que foi mandado ao cliente, quando ele abriu o link e quantos cliques deu.
+
+## Documentos do negócio
+
+Cada negócio tem a lista dos documentos que faltam para fechar, com a contagem pronta: **"Documentos 3
+de 5"** (3 já chegaram, de 5 na lista). Lista vazia aparece como "Sem documentos nesta lista". A tela
+do Negócio ainda vai mostrar a lista; por enquanto ela é lida e mudada pelas rotas abaixo.
+
+- **A lista nasce pronta.** Todo negócio novo (aberto por você, pela Página, pelo "quero vender" ou
+  pela demonstração) recebe a lista padrão do tipo dele: uma para **compra** e outra para **venda e
+  captação**. Se isso falhar na hora de abrir pelo "novo negócio", o negócio abre assim mesmo e a lista
+  vem na primeira leitura. O negócio que já existia antes recebe a lista padrão **vigente naquele
+  momento** na primeira vez que alguém abre a lista dele, ou acrescenta, marca, renomeia ou tira um documento
+  (se você trocou a padrão antes disso, vale a nova), uma vez só. Quem entra com acesso só de leitura não dispara isso: vê "Sem documentos nesta lista" até
+  alguém com acesso de escrita abrir a lista.
+- **Você marca, desmarca, muda o nome, tira e acrescenta.** Marcar guarda a data e quem marcou;
+  desmarcar limpa as duas. Tirar um item é remoção lógica: ele some da lista e da contagem, e a lista
+  padrão não volta, nem se você tirar todos. Acrescentar põe o item no fim. Até 50 documentos por
+  negócio, nome com até 120 caracteres.
+- **A lista padrão é sua.** Você troca a lista padrão de cada tipo (até 30 itens, sem nome repetido;
+  vazia também vale) pela rota de ajustes abaixo; a tela vem junto com a do Negócio. A troca vale para os negócios que ainda não receberam a lista (os novos
+  e os antigos ainda não lidos); os que já a receberam a guardam. Enquanto você não muda, vale a lista de fábrica:
+  - compra: documentos pessoais do comprador, comprovante de renda, aprovação do financiamento,
+    matrícula atualizada do imóvel e certidões do vendedor;
+  - venda e captação: documentos pessoais do proprietário, matrícula atualizada do imóvel, IPTU do
+    ano, certidões do proprietário e declaração de quitação do condomínio.
+- **Só você vê.** A lista é do corretor da conta: o cliente (Portal do Cliente), a Página, a vitrine
+  e o negociador humano não a leem. Negócio ou documento de outra conta responde "não encontrado".
+- **Só a lista.** O arquivo do documento (anexo), o envio pelo cliente e o lembrete de documento
+  faltando ficam para depois.
+
+Rotas: `GET /negocios/:id/documentos` (contagem e itens), `POST /negocios/:id/documentos` com
+`{ "nome" }`, `PATCH /negocios/:id/documentos/:doc` com `{ "feito": true }`, `{ "feito": false }` ou
+`{ "nome" }`, `PATCH /negocios/:id/documentos/:doc/remover`; a lista padrão em
+`GET /ajustes/documentos-padrao?pipeline=compra` e `PUT /ajustes/documentos-padrao` com
+`{ "pipeline": "compra", "itens": ["..."] }` (o tipo também vale na query).
+
+O que cada rota devolve: a leitura, a contagem e os itens; criar (`201`) e marcar ou renomear (`200`),
+o item e a contagem com a lista; remover (`200`), `{ id, removido: true }` com a contagem e a lista; o
+`PUT` da lista padrão, só `{ pipeline, itens, de_fabrica: false }` (sem contagem). Erros, na ordem em que
+são checados: `422` para texto com caractere nulo (corpo ou query), antes de qualquer rota, até em negócio
+inexistente; `409` para quem é corretor e não tem conta; `400` para quem atende várias contas e não
+escolheu a ativa (`X-Conta`), mesmo sem o papel de corretor; `403` sem o papel de corretor; `404` para
+negócio ou documento inexistente, removido, de outra conta ou de outro negócio, conferido antes do corpo
+(corpo ruim em negócio inexistente é `404`, não `422`, salvo o caractere nulo); `422` para nome vazio ou
+com mais de 120 caracteres, `PATCH` sem `feito` nem `nome` (ou `feito` que não é verdadeiro/falso), mais
+de 50 documentos no negócio, tipo da lista padrão diferente de `compra` ou `venda_captacao`, e lista
+padrão com mais de 30 itens, item inválido ou repetido.
 
 ## Temperatura do contato
 

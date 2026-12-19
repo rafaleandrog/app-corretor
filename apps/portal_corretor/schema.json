@@ -155,6 +155,9 @@
             "min": 0,
             "max": 168
           }
+        },
+        "documentos_padrao": {
+          "tipo": "json"
         }
       }
     },
@@ -1159,6 +1162,9 @@
             "autorizacao",
             "anunciado"
           ]
+        },
+        "documentos_preparados_em": {
+          "tipo": "datahora"
         }
       },
       "indices": [
@@ -1167,6 +1173,57 @@
         ],
         [
           "etapa_id"
+        ]
+      ]
+    },
+    "documentos_negocio": {
+      "segregada_por_conta": true,
+      "acesso_externo": "restrito",
+      "soft_delete": true,
+      "id_legivel": "{nome}",
+      "colunas": {
+        "negocio_id": {
+          "tipo": "referencia",
+          "tabela_ref": "negocios",
+          "obrigatorio": true,
+          "ao_deletar": "restringir"
+        },
+        "nome": {
+          "tipo": "texto",
+          "limite": 120,
+          "obrigatorio": true
+        },
+        "ordem": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "padrao": 0,
+          "intervalo": {
+            "min": 0,
+            "max": 10000
+          }
+        },
+        "feito_em": {
+          "tipo": "datahora"
+        },
+        "feito_por_id": {
+          "tipo": "referencia",
+          "tabela_ref": "shell.usuarios",
+          "ao_deletar": "anular"
+        },
+        "origem": {
+          "tipo": "texto",
+          "limite": 10,
+          "obrigatorio": true,
+          "padrao": "padrao",
+          "opcoes": [
+            "padrao",
+            "corretor"
+          ]
+        }
+      },
+      "indices": [
+        [
+          "negocio_id"
         ]
       ]
     },
