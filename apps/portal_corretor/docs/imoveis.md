@@ -163,6 +163,27 @@ Autorização; senão, Onde aparece). O endereço com o número de um imóvel de
 - O formulário de dados pede só o que o corretor usa agora; campos das fases seguintes
   (compartilhamento na rede, origem do estoque, posição no mapa) não aparecem.
 
+### Números do imóvel (90 dias)
+
+Cada imóvel da lista e a ficha trazem os números dos **últimos 90 dias**, contados em dias do fuso da conta
+(hoje incluído):
+
+- **Visitas à ficha:** quantas vezes a ficha do imóvel foi aberta na sua Página — uma por aba, por dia e por
+  imóvel (a mesma regra da visita da Página). O clique no WhatsApp não conta.
+- **Contatos:** negócios de compra ligados ao imóvel e criados no período (a mesma contagem de "contatos"
+  dos Números). A captação do proprietário não entra.
+- **Visitas:** visitas ao imóvel marcadas como feitas, com a data no período.
+- **Propostas:** negociações do imóvel com pelo menos uma proposta no período; as rodadas da mesma
+  negociação contam uma vez.
+- **Taxa de contato:** contatos sobre visitas à ficha, sempre com a contagem: "5,3% · 2 de 38". Com menos de
+  10 visitas à ficha, só a fração ("2 de 6 · poucos casos"); sem nenhuma, uma frase ("Ainda sem visitas à
+  ficha nos últimos 90 dias"). Imóvel que nunca foi à Página aparece com 0 visitas e a frase.
+
+Só entra o que é da sua conta: sinal, negócio, visita ou proposta de outro corretor não soma, mesmo com o
+mesmo código de imóvel. Para a tela, os números chegam em `numeros_90d` (em cada item de `GET /imoveis` e
+dentro do `imovel` de `GET /imoveis/:id`), e o texto da taxa vem pronto. As telas que mostram estes números
+chegam com a lista e a ficha da rodada 4.
+
 ### Fotos e arquivos
 
 Cada arquivo tem tipo (foto, vídeo, planta, tour, documento), legenda e a marca "pode aparecer no

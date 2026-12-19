@@ -25,7 +25,10 @@ import {
   validarAutorizacao,
   validarEmpreendimento,
   validarImovel,
+  janelaNumerosImovel,
+  numerosPorImovel,
   type Autorizacao,
+  type NumerosImovel,
 } from '../comum/imoveis';
 import { normalizarPapeis } from '../comum/crm';
 import { ENCERRADOS } from '../comum/negociacao';
@@ -96,6 +99,50 @@ async function complementos(req: Request, imoveis: Record<string, any>[]) {
   for (const m of midias) mapa.get(m.imovel_id)?.midias.push(m);
   for (const a of autorizacoes) mapa.get(a.imovel_id)?.autorizacoes.push(a);
   return mapa;
+}
+
+/** Teto de linhas por tabela nos números por imóvel: a rota não falha pelo tamanho da conta (passou, conta até ali). */
+const LIMITE_NUMEROS_IMOVEL = 50_000;
+
+/**
+ * Números de 90 dias (#364) de um conjunto de imóveis: uma leitura por tabela para todos os imóveis da página,
+ * nunca uma por imóvel. Tudo pelo `req.dados`, já restrito à conta ativa: sinal, negócio, visita ou proposta
+ * de outra conta não entra, mesmo com o mesmo código de imóvel (o filtro é pelo id do imóvel desta conta).
+ */
+async function numerosDosImoveis(req: Request, imoveis: Record<string, any>[]): Promise<Map<number, NumerosImovel>> {
+  if (!imoveis.length) return new Map();
+  const dados = req.dados!;
+  const ids = imoveis.map((i) => Number(i.id));
+  const lista = ids.join(',');
+  const j = janelaNumerosImovel(new Date(), req.contexto?.fuso || 'America/Sao_Paulo');
+  const janela = (coluna: string) => ({ [`${coluna}[gte]`]: j.de, [`${coluna}[lt]`]: j.ate });
+  const [sinais, negocios, visitas, negociacoes] = await Promise.all([
+    lerAte(dados, 'sinais_pagina', { imovel_id: lista, tipo: 'visita,ficha', ...janela('ocorrido_em') }, LIMITE_NUMEROS_IMOVEL),
+    lerAte(dados, 'negocios', { imovel_id: lista, pipeline: 'compra', ...janela('criado_em') }, LIMITE_NUMEROS_IMOVEL),
+    lerAte(dados, 'visitas', { imovel_id: lista }, LIMITE_NUMEROS_IMOVEL),
+    lerAte(dados, 'negociacoes', { imovel_id: lista }, LIMITE_NUMEROS_IMOVEL),
+  ]);
+  const idsAtividade = [...new Set(visitas.map((v) => v.atividade_id).filter((x) => x != null))];
+  const idsNegociacao = negociacoes.map((n) => n.id);
+  const [atividades, propostas] = await Promise.all([
+    idsAtividade.length ? lerAte(dados, 'atividades', { id: idsAtividade.join(','), tipo: 'visita', status: 'feita', ...janela('quando') }, LIMITE_NUMEROS_IMOVEL) : [],
+    idsNegociacao.length ? lerAte(dados, 'propostas', { negociacao_id: idsNegociacao.join(','), ...janela('criado_em') }, LIMITE_NUMEROS_IMOVEL) : [],
+  ]);
+  const atividadePorId = new Map(atividades.map((a) => [a.id, a]));
+  const imovelDaNegociacao = new Map(negociacoes.map((n) => [n.id, n.imovel_id]));
+  return numerosPorImovel(
+    ids,
+    {
+      sinais,
+      negocios,
+      visitas: visitas.flatMap((v) => {
+        const a = atividadePorId.get(v.atividade_id);
+        return a ? [{ imovel_id: v.imovel_id, quando: a.quando, status: a.status }] : [];
+      }),
+      propostas: propostas.map((p) => ({ imovel_id: imovelDaNegociacao.get(p.negociacao_id), negociacao_id: p.negociacao_id, criado_em: p.criado_em })),
+    },
+    j,
+  );
 }
 
 function resumo(im: Record<string, any>, extra: { midias: any[]; autorizacoes: any[] }, dia: string) {
@@ -171,13 +218,13 @@ imoveisRotas.get(
       pagina,
       por_pagina: POR_PAGINA,
     });
-    const extras = await complementos(req, r.dados);
+    const [extras, numeros] = await Promise.all([complementos(req, r.dados), numerosDosImoveis(req, r.dados)]);
     const dia = hoje(req);
     const dados = await Promise.all(
       r.dados.map(async (im) => {
         const extra = extras.get(im.id)!;
         const capa = extra.midias.find((m) => m.tipo === 'foto');
-        return { ...im, ...resumo(im, extra, dia), capa_url: await url(req, capa?.arquivo) };
+        return { ...im, ...resumo(im, extra, dia), capa_url: await url(req, capa?.arquivo), numeros_90d: numeros.get(Number(im.id)) };
       }),
     );
     res.json({ ...r, dados });
@@ -256,11 +303,12 @@ imoveisRotas.get(
     const dados = req.dados!;
     const imovel = iid ? await dados.buscar('imoveis', iid) : null;
     if (!imovel) return erro(res, 404, 'NAO_ENCONTRADO', 'Imóvel não encontrado.');
-    const [extras, creci, visitas, negocios] = await Promise.all([
+    const [extras, creci, visitas, negocios, numeros] = await Promise.all([
       complementos(req, [imovel]),
       temCreci(req),
       dados.listar('visitas', { filtros: { imovel_id: iid }, ordenar: 'id', ordem: 'desc', por_pagina: 100 }),
       dados.listar('negocios', { filtros: { imovel_id: iid }, por_pagina: 100 }),
+      numerosDosImoveis(req, [imovel]),
     ]);
     const extra = extras.get(iid!)!;
     const dia = hoje(req);
@@ -268,7 +316,8 @@ imoveisRotas.get(
     const atividades = idsAtividade.length ? (await dados.listar('atividades', { filtros: { id: idsAtividade.join(',') }, por_pagina: 100 })).dados : [];
     const porAtividade = new Map(atividades.map((a) => [a.id, a]));
     res.json({
-      imovel,
+      // Números de 90 dias (#364) dentro do imóvel, a mesma chave de cada item da lista.
+      imovel: { ...imovel, numeros_90d: numeros.get(Number(imovel.id)) },
       ...resumo(imovel, extra, dia),
       // Só para o aviso discreto em "o que falta" (D-93): o CRECI não pesa na nota.
       sem_creci: !creci,

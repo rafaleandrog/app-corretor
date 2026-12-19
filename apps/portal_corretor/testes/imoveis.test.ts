@@ -15,6 +15,10 @@ import {
   situacaoAutorizacao,
   sugerirOrdem,
   validarImovel,
+  DIAS_NUMEROS_IMOVEL,
+  FRASE_SEM_VISITA_FICHA,
+  janelaNumerosImovel,
+  numerosPorImovel,
 } from '../comum/imoveis';
 import { TELAS_APP, telaBase } from '../comum/assistente';
 import { MENU, resolverEndereco } from '../frontend/enderecos';
@@ -369,4 +373,150 @@ test('Rascunho das fotos com cidade preenchida e tipo de reserva continua sem ti
   assert.deepEqual(obrigatoriosVaziosDoConserto({ tipo: '', cidade: 'Brasília' }), ['Tipo']);
   assert.equal(rascunhoSemTipoDoConserto({ situacao: 'ativo', tipo: 'outro', cidade: '' }), false);
   assert.equal(rascunhoSemTipoDoConserto({ situacao: 'rascunho', tipo: 'casa', cidade: '' }), false);
+});
+
+// ---------- Números por imóvel (#364, B4) ----------
+
+test('B4: janela de 90 dias civis no fuso da conta, hoje incluído', () => {
+  const agora = new Date('2026-12-19T02:00:00Z'); // ainda 18/12 em São Paulo
+  assert.deepEqual(janelaNumerosImovel(agora, 'America/Sao_Paulo'), { de: '2026-09-20T03:00:00.000Z', ate: '2026-12-19T03:00:00.000Z' });
+  assert.deepEqual(janelaNumerosImovel(agora, 'UTC'), { de: '2026-09-21T00:00:00.000Z', ate: '2026-12-20T00:00:00.000Z' });
+  assert.equal(DIAS_NUMEROS_IMOVEL, 90);
+});
+
+test('B4: números por imóvel contam só o que é do imóvel e da janela; taxa com a contagem e a regra de poucos casos', () => {
+  const j = { de: '2026-09-20T03:00:00.000Z', ate: '2026-12-19T03:00:00.000Z' };
+  const dentro = '2026-12-01T12:00:00Z';
+  const fora = '2026-09-01T12:00:00Z';
+  const r = numerosPorImovel(
+    [1, 2, 3],
+    {
+      sinais: [
+        ...Array.from({ length: 38 }, (_, k) => ({ imovel_id: 1, tipo: k % 2 ? 'visita' : 'ficha', ocorrido_em: dentro })),
+        { imovel_id: 1, tipo: 'whatsapp', ocorrido_em: dentro },
+        { imovel_id: 1, tipo: 'visita', ocorrido_em: fora },
+        { imovel_id: 1, tipo: 'visita', ocorrido_em: j.ate }, // o fim é aberto
+        { imovel_id: 9, tipo: 'visita', ocorrido_em: dentro }, // imóvel fora da lista
+        ...Array.from({ length: 6 }, () => ({ imovel_id: 2, tipo: 'ficha', ocorrido_em: dentro })),
+      ],
+      negocios: [
+        { imovel_id: 1, pipeline: 'compra', criado_em: dentro },
+        { imovel_id: 1, pipeline: 'compra', criado_em: j.de }, // o início é fechado
+        { imovel_id: 1, pipeline: 'venda_captacao', criado_em: dentro },
+        { imovel_id: 1, pipeline: 'compra', criado_em: fora },
+        { imovel_id: 2, pipeline: 'compra', criado_em: dentro },
+        { imovel_id: 2, pipeline: 'compra', criado_em: dentro },
+      ],
+      visitas: [
+        { imovel_id: 1, quando: dentro, status: 'feita' },
+        { imovel_id: 1, quando: dentro, status: 'pendente' },
+        { imovel_id: 1, quando: dentro, status: 'cancelada' },
+        { imovel_id: 1, quando: fora, status: 'feita' },
+      ],
+      propostas: [
+        { imovel_id: 1, negociacao_id: 50, criado_em: dentro },
+        { imovel_id: 1, negociacao_id: 50, criado_em: dentro }, // outra rodada da mesma negociação
+        { imovel_id: 1, negociacao_id: 51, criado_em: fora },
+        { imovel_id: 2, negociacao_id: 52, criado_em: dentro },
+      ],
+    },
+    j,
+  );
+  assert.deepEqual(r.get(1), {
+    visitas_ficha: 38, contatos: 2, visitas: 1, propostas: 1,
+    taxa_contato: { num: 2, den: 38, pct: 5.3, forma: 'porcentagem', texto: '5,3% · 2 de 38' },
+  });
+  assert.deepEqual(r.get(2)!.taxa_contato, { num: 2, den: 6, pct: null, forma: 'fracao', texto: '2 de 6 · poucos casos' });
+  assert.equal(r.get(2)!.propostas, 1);
+  assert.deepEqual(r.get(3), {
+    visitas_ficha: 0, contatos: 0, visitas: 0, propostas: 0,
+    taxa_contato: { num: 0, den: 0, pct: null, forma: 'frase', texto: FRASE_SEM_VISITA_FICHA },
+  });
+  assert.equal(r.has(9), false);
+});
+
+/** `req.dados` que conta as leituras por tabela (a lista não pode ler uma vez por imóvel). */
+function contandoLeituras(dados: any, leituras: Map<string, number>) {
+  return new Proxy(dados, {
+    get(alvo, chave) {
+      const v = alvo[chave];
+      if (typeof v !== 'function') return v;
+      return (tabela: unknown, ...resto: unknown[]) => {
+        if (typeof tabela === 'string' && ['listar', 'varrerTudo', 'buscar'].includes(String(chave))) leituras.set(tabela, (leituras.get(tabela) ?? 0) + 1);
+        return v.call(alvo, tabela, ...resto);
+      };
+    },
+  });
+}
+
+/** Semente dos números por imóvel: imóvel `id` da conta, com o que cada contagem deve achar. */
+function semearNumeros(banco: BancoFalso, conta: number, imovelId: number, base: number) {
+  const dentro = new Date(Date.now() - 5 * 86400e3).toISOString();
+  const fora = new Date(Date.now() - 120 * 86400e3).toISOString();
+  const viva = { conta_id: conta, removido_em: null };
+  // 12 visitas à ficha na janela (uma de WhatsApp e uma antiga não contam).
+  for (let k = 0; k < 12; k++) banco.linhas('sinais_pagina').push({ ...viva, id: base + k, tipo: k < 4 ? 'visita' : 'ficha', ocorrido_em: dentro, evento_id: base + k, imovel_id: imovelId });
+  banco.linhas('sinais_pagina').push({ ...viva, id: base + 20, tipo: 'whatsapp', ocorrido_em: dentro, evento_id: base + 20, imovel_id: imovelId });
+  banco.linhas('sinais_pagina').push({ ...viva, id: base + 21, tipo: 'visita', ocorrido_em: fora, evento_id: base + 21, imovel_id: imovelId });
+  // 2 contatos (negócios de compra na janela); captação e negócio antigo não contam.
+  banco.linhas('negocios').push({ ...viva, id: base + 30, pipeline: 'compra', criado_em: dentro, imovel_id: imovelId });
+  banco.linhas('negocios').push({ ...viva, id: base + 31, pipeline: 'compra', criado_em: dentro, imovel_id: imovelId });
+  banco.linhas('negocios').push({ ...viva, id: base + 32, pipeline: 'venda_captacao', criado_em: dentro, imovel_id: imovelId });
+  banco.linhas('negocios').push({ ...viva, id: base + 33, pipeline: 'compra', criado_em: fora, imovel_id: imovelId });
+  // 1 visita feita na janela; pendente e feita antiga não contam.
+  for (const [k, status, quando] of [[0, 'feita', dentro], [1, 'pendente', dentro], [2, 'feita', fora]] as const) {
+    banco.linhas('atividades').push({ ...viva, id: base + 40 + k, tipo: 'visita', titulo: 'Visita', status, quando });
+    banco.linhas('visitas').push({ ...viva, id: base + 50 + k, atividade_id: base + 40 + k, imovel_id: imovelId });
+  }
+  // 1 proposta: duas rodadas da mesma negociação na janela; a outra negociação só tem proposta antiga.
+  banco.linhas('negociacoes').push({ ...viva, id: base + 60, imovel_id: imovelId, negocio_id: base + 30 });
+  banco.linhas('negociacoes').push({ ...viva, id: base + 61, imovel_id: imovelId, negocio_id: base + 31 });
+  for (const [k, neg, quando] of [[0, 60, dentro], [1, 60, dentro], [2, 61, fora]] as const) banco.linhas('propostas').push({ ...viva, id: base + 70 + k, negociacao_id: base + neg, rodada: k + 1, criado_em: quando });
+}
+
+const NUMEROS_SEMENTE = {
+  visitas_ficha: 12, contatos: 2, visitas: 1, propostas: 1,
+  taxa_contato: { num: 2, den: 12, pct: 16.7, forma: 'porcentagem', texto: '16,7% · 2 de 12' },
+};
+
+test('B4: GET /imoveis e GET /imoveis/:id trazem numeros_90d batendo com a semente; os campos de antes continuam', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const im = (await chamar('POST', '/imoveis', { tipo: 'casa', cidade: 'Brasília' })).corpo;
+    const outro = (await chamar('POST', '/imoveis', { tipo: 'apartamento', cidade: 'Brasília' })).corpo;
+    semearNumeros(banco, 100, im.id, 900000);
+    const lista = (await chamar('GET', '/imoveis')).corpo.dados;
+    const doIm = lista.find((i: any) => i.id === im.id);
+    assert.deepEqual(doIm.numeros_90d, NUMEROS_SEMENTE);
+    for (const campo of ['codigo', 'qualidade', 'autorizacao_vigente', 'publicavel', 'fotos_publicas', 'capa_url']) assert.ok(campo in doIm, `a lista segue com ${campo}`);
+    assert.deepEqual(lista.find((i: any) => i.id === outro.id).numeros_90d.taxa_contato.forma, 'frase', 'imóvel que nunca foi à Página: taxa em frase');
+    const ficha = (await chamar('GET', `/imoveis/${im.id}`)).corpo;
+    assert.deepEqual(ficha.imovel.numeros_90d, NUMEROS_SEMENTE);
+    for (const campo of ['qualidade', 'midias', 'autorizacoes', 'visitas', 'negocios', 'sem_creci']) assert.ok(campo in ficha, `a ficha segue com ${campo}`);
+    assert.equal(ficha.imovel.codigo, im.codigo);
+  });
+});
+
+test('B4: a lista lê cada tabela dos números uma vez, com 1 ou com 5 imóveis', async () => {
+  const contar = async (quantos: number) => {
+    const banco = new BancoFalso(UNICOS);
+    const leituras = new Map<string, number>();
+    await comServidor(rotas, A, banco, {}, async (chamar) => {
+      for (let k = 0; k < quantos; k++) {
+        const im = (await chamar('POST', '/imoveis', { tipo: 'casa', cidade: 'Brasília' })).corpo;
+        semearNumeros(banco, 100, im.id, 900000 + k * 1000);
+      }
+    });
+    const ator: Ator = { ...A, extras: { ...A.extras, dados: contandoLeituras(banco.dados(100), leituras) } };
+    await comServidor(rotas, ator, banco, {}, async (chamar) => {
+      const lista = (await chamar('GET', '/imoveis')).corpo.dados;
+      assert.equal(lista.length, quantos);
+      for (const i of lista) assert.deepEqual(i.numeros_90d, NUMEROS_SEMENTE);
+    });
+    return Object.fromEntries(['sinais_pagina', 'negocios', 'visitas', 'atividades', 'negociacoes', 'propostas'].map((t) => [t, leituras.get(t) ?? 0]));
+  };
+  const um = await contar(1);
+  const cinco = await contar(5);
+  assert.deepEqual(cinco, um, 'o número de leituras não cresce com os imóveis');
+  assert.ok(Object.values(um).every((n) => n === 1), JSON.stringify(um));
 });
