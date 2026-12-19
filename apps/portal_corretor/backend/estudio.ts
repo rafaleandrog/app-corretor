@@ -29,7 +29,7 @@ import {
 } from '../comum/estudio';
 import { autorizacaoVigente, type Autorizacao } from '../comum/imoveis';
 import { fracao } from '../comum/numeros';
-import { diaCivil } from '../comum/fuso';
+import { mesCorrente } from './numeros';
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
 import { uploadRecusado } from './imoveis';
 import { contaDoRequest, origemPublica, paginaPublicada, ressincronizarMarca } from './vitrine';
@@ -244,21 +244,25 @@ async function comImovel(req: Request, pecas: Record<string, any>[]) {
  * grava (B3): visitas = sinais `visita` com essa origem; contatos = contatos com essa origem. Tudo pelo
  * `req.dados` (preso à conta): a campanha de uma peça nunca conta visita nem contato de outra conta.
  */
-async function comCampanha(req: Request, pecas: Record<string, any>[]) {
+async function comCampanha(req: Request, pecas: Record<string, any>[]): Promise<Record<string, any>[]> {
   if (!pecas.length) return pecas;
   const pagina = await paginaPublicada(req.dados!, contaDoRequest(req));
   const base = origemPublica(pagina?.url_formulario);
   const campanhas = pecas.map((p) => campanhaDaPeca(p.id)).filter((c): c is string => !!c);
-  const origens = campanhas.length ? await req.dados!.varrerTudo('origens', { filtros: { canal: 'pagina', campanha: campanhas.join(',') }, maximo: 500 }) : [];
+  const origens = campanhas.length ? await req.dados!.varrerTudo('origens', { filtros: { canal: 'pagina', campanha: campanhas.join(',') }, maximo: 300 }) : [];
   const origemDe = new Map(origens.map((o) => [String(o.campanha), Number(o.id)]));
-  const ids = [...origemDe.values()];
-  const [sinais, contatos] = ids.length
-    ? await Promise.all([
-        req.dados!.varrerTudo('sinais_pagina', { filtros: { tipo: 'visita', origem_id: ids.join(',') }, maximo: 50000 }),
-        req.dados!.varrerTudo('contatos', { filtros: { origem_id: ids.join(',') }, maximo: 50000 }),
-      ])
-    : [[], []];
-  const contar = (linhas: Record<string, any>[], origem: number | undefined) => (origem === undefined ? 0 : linhas.filter((l) => Number(l.origem_id) === origem).length);
+  // Uma contagem por origem (`total` de uma página de 1): sem varrer sinais nem contatos, sem teto que derrube a rota.
+  const contagens = new Map<number, { visitas: number; contatos: number }>();
+  await Promise.all(
+    [...origemDe.values()].map(async (oid) => {
+      const [v, c] = await Promise.all([
+        req.dados!.listar('sinais_pagina', { filtros: { tipo: 'visita', origem_id: oid }, por_pagina: 1 }),
+        req.dados!.listar('contatos', { filtros: { origem_id: oid }, por_pagina: 1 }),
+      ]);
+      contagens.set(oid, { visitas: v.total, contatos: c.total });
+    }),
+  );
+  const contar = (campo: 'visitas' | 'contatos', origem: number | undefined) => (origem === undefined ? 0 : (contagens.get(origem)?.[campo] ?? 0));
   return pecas.map((p) => {
     const campanha = campanhaDaPeca(p.id);
     const origem = campanha ? origemDe.get(campanha) : undefined;
@@ -267,28 +271,29 @@ async function comCampanha(req: Request, pecas: Record<string, any>[]) {
       ...p,
       link_campanha: link,
       ...(motivo ? { motivo_link: motivo } : {}),
-      numeros: { visitas_pagina: contar(sinais, origem), contatos: contar(contatos, origem), legenda: LEGENDA_LINK_DA_PECA },
+      numeros: { visitas_pagina: contar('visitas', origem), contatos: contar('contatos', origem), legenda: LEGENDA_LINK_DA_PECA },
     };
   });
 }
 
-/** O mês corrente (primeiro dia, fuso padrão): quantas peças foram publicadas e quantos contatos do mês vieram pelo link delas. */
+/** O mês civil corrente no fuso da conta: quantas peças foram publicadas e quantos contatos do mês vieram pelo link delas. */
 async function resumoDoMes(req: Request) {
-  const dia = diaCivil(new Date());
-  const de = new Date(`${dia.slice(0, 8)}01T00:00:00-03:00`).toISOString();
-  const [publicadas, contatos] = await Promise.all([
-    req.dados!.listar('pecas', { filtros: { estado: 'publicada', 'publicada_em[gte]': de }, por_pagina: 1 }),
-    req.dados!.varrerTudo('contatos', { filtros: { 'criado_em[gte]': de }, maximo: 50000 }),
+  const { de } = mesCorrente(new Date(), req.contexto?.fuso || 'America/Sao_Paulo');
+  const dados = req.dados!;
+  const [publicadas, contatos, origensPagina] = await Promise.all([
+    dados.listar('pecas', { filtros: { estado: 'publicada', 'publicada_em[gte]': de }, por_pagina: 1 }),
+    dados.listar('contatos', { filtros: { 'criado_em[gte]': de }, por_pagina: 1 }),
+    dados.varrerTudo('origens', { filtros: { canal: 'pagina' }, maximo: 300 }),
   ]);
   // Só a campanha de uma peça que existe nesta conta (um `peca-N` de texto livre sem peça por trás não conta).
-  const [minhas, origensPagina] = await Promise.all([req.dados!.varrerTudo('pecas', { maximo: 5000 }), req.dados!.varrerTudo('origens', { filtros: { canal: 'pagina' }, maximo: 5000 })]);
-  const idsDePecas = new Set(minhas.map((p) => Number(p.id)));
-  const origensDePeca = origensPagina.filter((o) => idsDePecas.has(pecaDaCampanha(o.campanha) ?? -1)).map((o) => Number(o.id));
-  const das = new Set(origensDePeca);
-  const num = contatos.filter((c) => c.origem_id !== null && c.origem_id !== undefined && das.has(Number(c.origem_id))).length;
+  const candidatas = origensPagina.map((o) => ({ origem: Number(o.id), peca: pecaDaCampanha(o.campanha) })).filter((o): o is { origem: number; peca: number } => o.peca !== null);
+  const existentes = candidatas.length ? await dados.listar('pecas', { filtros: { id: [...new Set(candidatas.map((o) => o.peca))].join(',') }, por_pagina: 200 }) : { dados: [] as Record<string, any>[] };
+  const idsDePecas = new Set(existentes.dados.map((p) => Number(p.id)));
+  const origensDePeca = candidatas.filter((o) => idsDePecas.has(o.peca)).map((o) => o.origem);
+  const num = origensDePeca.length ? (await dados.listar('contatos', { filtros: { 'criado_em[gte]': de, origem_id: origensDePeca.join(',') }, por_pagina: 1 })).total : 0;
   return {
     publicadas: publicadas.total,
-    contatos_das_pecas: fracao(num, contatos.length, 'Ainda sem contatos neste mês'),
+    contatos_das_pecas: fracao(num, contatos.total, 'Ainda sem contatos neste mês'),
     legenda: LEGENDA_LINK_DA_PECA,
   };
 }

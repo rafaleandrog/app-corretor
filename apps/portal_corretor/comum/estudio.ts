@@ -389,7 +389,7 @@ export function campanhaDaPeca(pecaId: unknown): string | null {
 
 /** O id da peça de uma campanha `peca-<id>`; `null` para qualquer outro texto. */
 export function pecaDaCampanha(campanha: unknown): number | null {
-  const m = typeof campanha === 'string' ? /^peca-(\d{1,12})$/.exec(campanha) : null;
+  const m = typeof campanha === 'string' ? /^peca-([1-9]\d{0,11})$/.exec(campanha) : null;
   return m && Number(m[1]) > 0 ? Number(m[1]) : null;
 }
 

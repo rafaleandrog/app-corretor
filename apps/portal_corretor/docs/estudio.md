@@ -326,6 +326,6 @@ Cada peça tem um **link pronto** para a sua Página, com a campanha da peça j�
 - **O link não leva dado pessoal**: só o endereço público da Página, o código do imóvel e o número da peça.
 - **Sem Página publicada, não há link**: a peça mostra "Publique a sua Página para ter o link", em vez de um link quebrado.
 - **Por peça** (desde que a peça existe): quantas visitas à Página vieram pelo link dela e quantos contatos chegaram por ele. A legenda é sempre **"pelo link da peça"**: o app só conta quem chegou pelo link, não o alcance no Instagram.
-- **No mês** (mês corrente): quantas peças foram publicadas e quantos dos contatos do mês vieram pelo link de alguma peça, sempre com a contagem real ("28,9% · 11 de 38"). Com menos de 10 contatos no mês, só a fração ("2 de 4 · poucos casos"), sem porcentagem.
+- **No mês** (mês corrente): quantas peças foram publicadas e quantos dos contatos do mês vieram pelo link de alguma peça, sempre com a contagem real ("28,9% · 11 de 38"). Com 0 contatos no mês, uma frase ("Ainda sem contatos neste mês"); de 1 a 9, só a fração ("2 de 4 · poucos casos"), sem porcentagem; a partir de 10, a porcentagem com a contagem.
 - Contato que já existia e volta pelo link da peça não muda de origem; conta o contato novo.
 

@@ -273,6 +273,7 @@ test('campanha da peça (#365): texto estável, link com utm, sem Página vem nu
   for (const ruim of [0, -1, 1.5, 'abc', '3 1', null, undefined, '<script>']) assert.equal(campanhaDaPeca(ruim), null);
   assert.equal(pecaDaCampanha('peca-31'), 31);
   assert.equal(pecaDaCampanha('peca-31x'), null);
+  assert.equal(pecaDaCampanha('peca-00031'), null);
   assert.equal(pecaDaCampanha('apto-asa-norte'), null);
   const l = linkDaPeca({ base: 'https://x.test', endereco: 'marina-imoveis', imovelCodigo: 'IM-0088', pecaId: 31 });
   assert.equal(l.link, 'https://x.test/portal_corretor/p?c=marina-imoveis&i=IM-0088&utm_source=instagram&utm_medium=estudio&utm_campaign=peca-31');
@@ -298,6 +299,12 @@ test('campanha da peça nas rotas: link, números só pelo link da peça, resumo
     banco.dados(100).criar('paginas_corretor', { chave: 'conta', endereco: 'marina', nome_exibicao: 'Marina', blocos: [], tema_visual: 'miami', publicada_em: agora, url_formulario: 'https://x.test/api/portal_corretor/webhook/formulario_lead' });
   });
   const dados = (conta: number) => banco.dados(conta);
+  // Conta B ainda sem contato no mês: uma frase, nunca "0 de 0".
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    const vazio = (await chamar('GET', '/estudio/pecas')).corpo.resumo_mes.contatos_das_pecas;
+    assert.deepEqual([vazio.forma, vazio.num, vazio.den], ['frase', 0, 0]);
+    assert.equal(vazio.texto, 'Ainda sem contatos neste mês');
+  });
   // Conta A: peça 1 com 2 visitas e 2 contatos; peça 2 sem nada; um contato de outra origem.
   const oA = await dados(100).criar('origens', { canal: 'pagina', campanha: `peca-${p1}` });
   const outra = await dados(100).criar('origens', { canal: 'pagina', campanha: 'apto-asa-norte' });
@@ -332,6 +339,13 @@ test('campanha da peça nas rotas: link, números só pelo link da peça, resumo
   await comServidor(rotas, A, banco, {}, async (chamar) => {
     const m = (await chamar('GET', '/estudio/pecas')).corpo.resumo_mes.contatos_das_pecas;
     assert.deepEqual([m.num, m.den, m.pct, m.forma, m.texto], [2, 12, 16.7, 'porcentagem', '16,7% · 2 de 12']);
+  });
+  // `publicadas`: só a peça publicada neste mês conta; a de 40 dias atrás fica fora.
+  const antes = new Date(Date.now() - 40 * 86400000).toISOString();
+  await dados(100).criar('pecas', { formato: 'post_1x1', objetivo: 'destaque', titulo: 'Deste mês', estado: 'publicada', publicada_em: agora });
+  await dados(100).criar('pecas', { formato: 'post_1x1', objetivo: 'destaque', titulo: 'De antes', estado: 'publicada', publicada_em: antes });
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', '/estudio/pecas')).corpo.resumo_mes.publicadas, 1);
   });
   // Conta B não enxerga a peça nem o link da conta A.
   await comServidor(rotas, B, banco, {}, async (chamar) => {

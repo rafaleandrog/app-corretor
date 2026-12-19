@@ -377,6 +377,10 @@ test('campanha da peça (#365): visita e contato com o mesmo texto de campanha e
   await banco.dados(100).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora, origem_id: oA.id });
   await banco.dados(200).criar('contatos', { nome: 'Lead B', telefone: '61922220001', origem_id: oB.id });
   for (let i = 0; i < 3; i++) await banco.dados(200).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora, origem_id: oB.id });
+  // B também tem a origem da campanha da própria peça, com 2 visitas e 1 contato: B os vê, A não.
+  const oB2 = await banco.dados(200).criar('origens', { canal: 'pagina', campanha: `peca-${outraConta.id}` });
+  for (let i = 0; i < 2; i++) await banco.dados(200).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora, origem_id: oB2.id });
+  await banco.dados(200).criar('contatos', { nome: 'Lead B2', telefone: '61922220002', origem_id: oB2.id });
   await comServidor(rotas, A, banco, semShell, async (chamar) => {
     const n = (await chamar('GET', `/estudio/pecas/${peca.id}`)).corpo.peca.numeros;
     assert.deepEqual([n.visitas_pagina, n.contatos], [1, 0], 'só a visita da conta A; o lead e as visitas de B ficam fora');
@@ -384,7 +388,7 @@ test('campanha da peça (#365): visita e contato com o mesmo texto de campanha e
   });
   await comServidor(rotas, B, banco, semShell, async (chamar) => {
     const n = (await chamar('GET', `/estudio/pecas/${outraConta.id}`)).corpo.peca.numeros;
-    assert.deepEqual([n.visitas_pagina, n.contatos], [0, 0], 'a origem de B é de outra campanha (outro id de peça)');
+    assert.deepEqual([n.visitas_pagina, n.contatos], [2, 1], 'só as visitas e o contato da campanha da peça de B');
     assert.equal((await chamar('GET', `/estudio/pecas/${peca.id}`)).status, 404);
   });
 });
