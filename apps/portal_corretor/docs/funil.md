@@ -105,8 +105,8 @@ do Negócio ainda vai mostrar a lista; por enquanto ela é lida e mudada pelas r
   pela demonstração) recebe a lista padrão do tipo dele: uma para **compra** e outra para **venda e
   captação**. Se isso falhar na hora de abrir pelo "novo negócio", o negócio abre assim mesmo e a lista
   vem na primeira leitura. O negócio que já existia antes recebe a lista padrão **vigente naquele
-  momento** na primeira vez que a lista dele é lida (se você trocou a padrão antes disso, vale a nova),
-  uma vez só. Quem entra com acesso só de leitura não dispara isso: vê "Sem documentos nesta lista" até
+  momento** na primeira vez que alguém abre a lista dele, ou acrescenta, marca, renomeia ou tira um documento
+  (se você trocou a padrão antes disso, vale a nova), uma vez só. Quem entra com acesso só de leitura não dispara isso: vê "Sem documentos nesta lista" até
   alguém com acesso de escrita abrir a lista.
 - **Você marca, desmarca, muda o nome, tira e acrescenta.** Marcar guarda a data e quem marcou;
   desmarcar limpa as duas. Tirar um item é remoção lógica: ele some da lista e da contagem, e a lista
@@ -132,10 +132,12 @@ Rotas: `GET /negocios/:id/documentos` (contagem e itens), `POST /negocios/:id/do
 
 O que cada rota devolve: a leitura, a contagem e os itens; criar (`201`) e marcar ou renomear (`200`),
 o item e a contagem com a lista; remover (`200`), `{ id, removido: true }` com a contagem e a lista; o
-`PUT` da lista padrão, só `{ pipeline, itens, de_fabrica: false }` (sem contagem). Erros: `403` sem o
-papel de corretor; `409` sem conta; `400` para quem atende várias contas e não escolheu a ativa
-(`X-Conta`); `404` para negócio ou documento inexistente, removido, de outra conta ou de outro negócio,
-conferido antes do corpo (corpo ruim em negócio inexistente é `404`, não `422`); `422` para nome vazio ou
+`PUT` da lista padrão, só `{ pipeline, itens, de_fabrica: false }` (sem contagem). Erros, na ordem em que
+são checados: `422` para texto com caractere nulo (corpo ou query), antes de qualquer rota, até em negócio
+inexistente; `409` para quem é corretor e não tem conta; `400` para quem atende várias contas e não
+escolheu a ativa (`X-Conta`), mesmo sem o papel de corretor; `403` sem o papel de corretor; `404` para
+negócio ou documento inexistente, removido, de outra conta ou de outro negócio, conferido antes do corpo
+(corpo ruim em negócio inexistente é `404`, não `422`, salvo o caractere nulo); `422` para nome vazio ou
 com mais de 120 caracteres, `PATCH` sem `feito` nem `nome` (ou `feito` que não é verdadeiro/falso), mais
 de 50 documentos no negócio, tipo da lista padrão diferente de `compra` ou `venda_captacao`, e lista
 padrão com mais de 30 itens, item inválido ou repetido.
