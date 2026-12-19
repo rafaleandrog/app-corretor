@@ -114,8 +114,9 @@ seção dele.
 ## O que cada agente faz sozinho (delegação)
 
 **Quem aprova é você.** Você pode **delegar** ao agente, ação por ação, o que ele faz sem perguntar, e
-voltar atrás quando quiser: desligada, o agente prepara e você aprova em **Para você**; ligada, ele faz, e a
-ação aparece em **Os agentes fizeram hoje** (com Desfazer quando houver). **Ao instalar, nada está
+voltar atrás quando quiser: desligada, a ação vai para **Para você**, com o motivo, e você decide (o agente
+não deixa texto pronto para aprovar); ligada, ele faz, e a ação aparece em **Os agentes fizeram hoje** (com
+Desfazer quando houver). **Ao instalar, nada está
 delegado**: você liga o que quiser. Desligar vale já na ação seguinte. A tela com os interruptores chega
 numa próxima versão; a regra já vale no app.
 
@@ -131,13 +132,26 @@ que ligar.
 
 Mesmo com a ação delegada, o agente **para e passa a você** quando:
 
-- o assunto é jurídico, de documento ou em tom agressivo;
-- fala de preço, desconto ou comissão (só o Negociador, dentro do mandato, fala de preço);
-- o Porteiro não teve certeza do que era; com certeza média, nada que fale com o cliente (responder,
-  mandar, retomar) sai sem você;
-- é negociação: sem mandato vigente, sem "Faz sozinho" com a autorização do proprietário no mandato, ou com
-  a negociação conduzida por você ou pelo negociador da equipe. Aceitar o acordo e ficar abaixo do recuo
-  **nunca** saem sozinhos, e toda contraproposta continua passando pelas travas do mandato.
+- o assunto é jurídico, de documento ou em tom agressivo (sempre, em qualquer agente);
+- fala de preço, desconto ou comissão, em qualquer ação que não seja a do Negociador: só o Negociador fala
+  de preço, e só dentro do mandato e das travas dele (ver a última regra);
+- o Porteiro não teve certeza do que era; com certeza média (ou sem Porteiro), nada que fale com o cliente
+  (responder, mandar, retomar) sai sem você;
+- o Mensageiro quer agir num cliente com **negociação em andamento**: ali quem conduz é o Negociador ou
+  você;
+- quem escreveu é **visitante** (ou um papel que o app não reconhece): ao visitante quem responde é o
+  Atendente do site, e o agente só pesquisa e, se o visitante deixou o contato, cadastra; o resto vai para
+  você;
+- a ação não é daquele agente ou você não a delegou;
+- é negociação e falta alguma coisa: não há negociação desta conta, o Negociador não disse o que faria, ele
+  mesmo passou o caso a você (ou um gatilho de passagem do mandato mandou), a negociação está com você, com
+  o negociador da equipe, pausada, aguardando o proprietário ou encerrada, não há mandato vigente, o mandato
+  não está em "Faz sozinho" com a autorização do proprietário, ou o movimento não passou nas travas do
+  mandato (piso, passo máximo, rodadas, concessões, sigilo, validade e canal; o cartão diz quais).
+  Aceitar o acordo e ficar abaixo do recuo **nunca** saem sozinhos.
+
+Lembrar, avisar, registrar e os outros automáticos seguem valendo para o visitante: não passam por essas
+regras de delegação, só pelas de assunto sensível acima.
 
 "Responder contraproposta" é o mesmo ajuste de **Enviar contraproposta dentro do mandato** (Faz sozinho =
 delegada): mudar um muda o outro.
@@ -158,16 +172,19 @@ O registro diz **o que deve ser feito** (o verbo: responder, cadastrar, lembrar,
 negociar, combinar visita) e quem fez. O que o app já fazia — cadastrar o cliente, criar a tarefa, avisar
 você — continua igual; o registro é a mais.
 
-Nesta versão **ainda não há agente** classificando as entradas: quem decide o verbo é uma **regra fixa do
-app** ("classificado por regra"), e quem age é o próprio app. O Porteiro, o Mensageiro e o Negociador
-entram depois, no mesmo registro.
+Hoje quem decide o verbo é uma **regra fixa do app** ("classificado por regra"), e quem age é o próprio app:
+nenhuma parte do app grava ainda um registro em nome do Mensageiro ou do Negociador. A regra que decide se um
+agente age sozinho ou passa a você já está pronta (a seção sobre delegação, acima) e vale para eles
+quando se conectarem ao mesmo registro, numa próxima versão.
 
 **Para você** são as decisões que esperam você, cada uma com o resumo, o **porquê de ter parado** e a
 **trilha** (por exemplo, "Fernanda (portal) → classificado por regra → você"). Ficam em Para você:
 
 - mensagem do cliente pelo portal (o registro em si não manda nada ao cliente);
 - fala de preço, desconto ou comissão, e assunto jurídico, de documento ou em tom agressivo: o registro
-  **nunca** os executa sozinho;
+  das regras fixas do app não os executa sozinho. (Um Negociador com a negociação delegada pode agir em preço,
+  mas só nas condições da seção de delegação, acima, com mandato e travas; jurídico, documento e tom agressivo
+  ele nunca executa.)
 - oferta e aceite pelo portal (o aceite final é sempre seu);
 - pedido de visita ("quero visitar" e "remarcar": só você confirma o horário).
 
@@ -179,8 +196,9 @@ Em cada decisão você pode **Escrever eu** (você assume), **Ligar** (quando o 
 **Descartar**. **Ver e enviar** só aparece quando há um texto pronto, o que nesta versão ainda não acontece.
 A ordem é pela urgência e depois pelo prazo. O Início mostra a contagem ("N decisões esperam você").
 
-**Os agentes fizeram hoje** mostra o que o app fez sozinho desde a meia-noite (no seu fuso): cliente novo
-cadastrado, lembretes, avisos, registros. Onde é seguro, há **Desfazer**:
+**Os agentes fizeram hoje** mostra o que o app (ou, quando se conectarem, um agente com a ação delegada) fez
+sozinho desde a meia-noite (no seu fuso): cliente novo cadastrado, lembretes, avisos, registros. Onde é
+seguro, há **Desfazer**:
 
 | O que foi feito | O Desfazer | Até quando |
 |---|---|---|
@@ -189,7 +207,8 @@ cadastrado, lembretes, avisos, registros. Onde é seguro, há **Desfazer**:
 | Registro na linha do tempo, aviso, temperatura, lembrete de visita já enviado | **sem Desfazer**: o cartão mostra "feita às 14:02" | — |
 | Responder e negociar | **nunca** se desfazem (a mensagem já saiu) | — |
 
-O que você mesmo decidiu em Para você não aparece em "fizeram hoje" e não tem Desfazer.
+O que você mesmo decidiu em Para você não aparece em "fizeram hoje" e não tem Desfazer: o que separa uma
+ação feita por delegação de uma decidida por você é o registro da decisão no cartão (só a sua decisão o tem).
 
 Depois de **12 meses**, a rotina do dia apaga os textos do registro (título, resumo, sugestão, porquê de
 ter parado e efeito). O resto fica: o verbo, o estado, as datas e as referências por número (o cliente, a
@@ -203,7 +222,8 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
 - As preferências ficam na tabela `agentes_conta`, uma linha por conta e agente, criada na primeira vez
   que o corretor salva. O "ligado" do Negociador continua em `config_negociador`; o do Atendente do site
   é o de `agentes_conta` (o slot de IA e o webhook dele: [Atendente do site](atendente-do-site.md#para-o-administrador)).
-- Só o papel `corretor` (ou o administrador do app) abre esta tela; o negociador humano não.
+- Abre esta tela (e as rotas `/agentes`) quem tem o papel `corretor` ou o nível admin do app, que vale por todos
+  os papéis; o negociador humano e os outros papéis recebem 403 `SEM_PAPEL`, e sem conta resolvida a resposta é 409 `SEM_CONTA`.
 - Estas rotas não viram ferramentas do agente pelo MCP: o sigilo do Negociador fica fora do MCP.
 - **Para você e fizeram hoje** moram na tabela `acoes_agente` (segregada por conta, restrita), uma linha
   por entrada, com a chave de idempotência única (`evento + id`, ou `rotina + regra + alvo + dia`): o mesmo
@@ -214,7 +234,10 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     cada item com `id`, `agente`, `verbo`, `titulo`, `resumo`, `sugestao` {`texto`, `valor_c`},
     `por_que_parou`, `trilha`, `urgencia`, `prazo_ate`, `acoes` e `refs`), `fizeram_hoje` (até 100, cada um com
     `desfazer` {`tipo`: `desfazer`, `revogar_link` ou nulo, `ate`; nulo traz `texto`}) e `fizeram_hoje_total`.
-    `agente` é `app` ou `rotina` nesta versão.
+    `agente` é `app`, `rotina`, `mensageiro` ou `negociador`; hoje as entradas gravadas pelo app vêm só como `app` ou
+    `rotina`, e as dos agentes vão aparecer quando um agente gravar o registro. `sugestao` vem sempre vazia
+    (`texto` e `valor_c` nulos). Ação executada por delegação entra em `fizeram_hoje` sem `decisao`, e seu
+    `desfazer` segue o verbo e o `efeito` gravado (cadastrar, lembrar, `revogar_link` em enviar; responder e negociar não).
   - `GET /para-voce/:id` → uma ação da conta, no mesmo cartão da lista: a que espera você vem como um item
     de `decisoes.itens`; as outras, como um item de `fizeram_hoje`. Sem o efeito e sem o texto da entrada. A que você já decidiu vem sem Desfazer, com a hora da decisão no texto ("feita às 14:02" ou "descartada às 14:02").
     De outra conta, ou inexistente: 404. É o endereço do evento `entrada_recebida` (`para-voce/{acao_id}`).
@@ -235,9 +258,16 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
   - `PATCH /agentes/:modelo` com `{ "versao": n, "delegacoes": { "responder": true } }` → o agente
     atualizado (Mensageiro e Negociador). Verbo com cadeado: **422 `NAO_DELEGAVEL`** com `motivo` em frase.
     Verbo automático, de outro agente, desconhecido ou valor que não seja verdadeiro ou falso: 422
-    `CAMPO_INVALIDO`. No Mensageiro, só `delegacoes` (ligar e limite: 422). Só o corretor (403 aos outros papéis).
-  - Quando um agente (Mensageiro ou Negociador) propõe uma ação, o app lê a delegação da conta na hora e
-    decide: executada, com `aprovado_por_id` = quem delegou e `executado_por_id` = o usuário do agente (sem
-    `decisao`, que é a de um cartão); ou em Para você, com o motivo em `por_que_parou`. Em `negociar`, o app
-    lê o mandato e a negociação ele mesmo (vigência, autonomia, autorização, quem conduz) e compara o valor
-    com o recuo sem guardar nem devolver o recuo.
+    `CAMPO_INVALIDO`. No Mensageiro, só `delegacoes` (ligar e limite: 422). Quem passa é o papel `corretor` ou o admin do app; os outros papéis levam 403.
+  - Quando um agente (Mensageiro ou Negociador) propõe uma ação (`gravarEnvelope` com `agente` igual a um
+    dos dois; hoje nenhum chamador em produção faz isso), o app lê a delegação da conta na hora e decide:
+    executada, com `executado_por_id` = o usuário do agente (sem `decisao`, que é a de um cartão); ou
+    escalada para Para você, com o motivo em `por_que_parou` e sem texto pronto (`sugestao` nula). O
+    `aprovado_por_id` só leva o `por_id` gravado na delegação, isto é, quem comprovadamente ligou o verbo; se
+    a delegação não tem autoria (por exemplo, só a chave antiga `enviar_contraproposta`, sem `por_id`), a linha
+    fica sem `aprovado_por_id`, e nunca se credita a quem mudou outro ajuste.
+  - Em `negociar` o agente manda o `movimento` no formato da resposta do motor do Negociador:
+    `{ movimento, contraproposta: { valor_c, ... }, mensagem, passar_ao_corretor }`. O app o sanea e passa
+    pelas 7 garantias do mandato (10.9.7) e pelos gatilhos de passagem; sem `movimento`, nada sai sozinho. O app
+    lê o mandato, as propostas e a negociação (conta, vigência, autonomia, autorização, quem conduz) do banco,
+    nunca do agente, na mesma transação, e compara o valor com o recuo sem guardar nem devolver o recuo.

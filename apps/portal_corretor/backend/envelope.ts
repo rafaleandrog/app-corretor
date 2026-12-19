@@ -14,7 +14,10 @@ import {
 } from '../comum/envelope';
 import { iso } from '../comum/funil';
 import { diaCivil } from '../comum/fuso';
+import { ENCERRADOS } from '../comum/negociacao';
+import { exigePassagem, sanearResposta, validarMovimento, type Garantia, type RespostaNegociador } from '../comum/negociador';
 import { publicarDoSistema } from './eventos';
+import { paraMotor, paraResumo } from './negociacao';
 
 // Gravação do envelope (B8; `specs/fluxo_de_negocio.md` § 4). É o registro a mais de cada entrada: o que o
 // listener ou a rotina já fazia (contato, tarefa, aviso) continua igual, e o envelope grava, na mesma
@@ -43,38 +46,72 @@ export interface NovoEnvelope {
   recebido_em?: Date;
   /** O usuário de serviço que agiu (B11). */
   executado_por_id?: number | null;
-  /** `negociar`: o movimento que o Negociador quer fazer. O mandato o backend lê de `refs.negociacao_id`. */
-  movimento?: { aceite?: boolean; valor_c?: number | null } | null;
+  /**
+   * `negociar`: o movimento que o Negociador quer fazer, no formato da resposta do motor (10.9.8,
+   * `RespostaNegociador`: `movimento`, `contraproposta`, `mensagem`, `passar_ao_corretor`). É saneado por
+   * `sanearResposta` e passa pelas 7 garantias (`validarMovimento`) contra o mandato e as propostas que o
+   * backend lê de `refs.negociacao_id`; nada do mandato vem do agente.
+   */
+  movimento?: Partial<Pick<RespostaNegociador, 'movimento' | 'contraproposta' | 'mensagem' | 'passar_ao_corretor'>> | null;
 }
 
 type Plano = { estado: string; por_que_parou: string | null; aprovado_por_id: number | null };
 
+/** Lê a negociação da conta (nunca de outra) e a trava na transação, como o motor faz antes de decidir. */
+async function negociacaoDaConta(trx: HelperDados, conta: number, negociacao_id: number | null | undefined, travar: boolean): Promise<Linha | null> {
+  const id = Number(negociacao_id);
+  if (!negociacao_id || !Number.isInteger(id) || id <= 0) return null;
+  const n = (await trx.varrerTudo('negociacoes', { filtros: { conta_id: conta, id }, maximo: 1 }))[0];
+  if (!n || !travar) return n ?? null;
+  const viva = await trx.buscar('negociacoes', id, { travar: true });
+  return viva && Number(viva.conta_id ?? conta) === conta ? viva : null;
+}
+
 /**
- * O que a conta diz de `negociar` naquela negociação, lido do banco (nunca do agente): aberta e com a IA,
- * mandato vigente, autonomia "faz sozinho" com autorização do proprietário, e o movimento contra o recuo.
- * O recuo só é comparado aqui; não sai desta função.
+ * O que a conta diz de `negociar` naquela negociação, lido do banco dentro da transação (nunca do agente):
+ * aberta e com a IA, mandato vigente da própria negociação, autonomia "faz sozinho" com autorização do
+ * proprietário, e o movimento passado pelas MESMAS validações do motor do Negociador: as 7 garantias de
+ * 10.9.7 (`validarMovimento`, envio automático pelo portal) e os gatilhos de passagem de 10.9.5
+ * (`exigePassagem`). Devolve só booleanos e nomes de garantia: recuo, alvo e BATNA não saem desta função.
  */
-async function condicaoNegociar(trx: HelperDados, conta: number, negociacao_id: number | null | undefined, movimento: NovoEnvelope['movimento']): Promise<CondicaoNegociar | null> {
-  if (!negociacao_id) return null;
-  const n = (await trx.varrerTudo('negociacoes', { filtros: { conta_id: conta, id: Number(negociacao_id) }, maximo: 1 }))[0];
+async function condicaoNegociar(trx: HelperDados, conta: number, negociacao_id: number | null | undefined, bruto: NovoEnvelope['movimento']): Promise<CondicaoNegociar | null> {
+  const n = await negociacaoDaConta(trx, conta, negociacao_id, true);
   if (!n) return null;
-  const m = n.mandato_id ? (await trx.varrerTudo('mandatos_negociacao', { filtros: { conta_id: conta, id: Number(n.mandato_id) }, maximo: 1 }))[0] : null;
+  const linhaMandato = n.mandato_id ? (await trx.varrerTudo('mandatos_negociacao', { filtros: { conta_id: conta, id: Number(n.mandato_id) }, maximo: 1 }))[0] : null;
+  // Mandato de outra negociação não vale (o mesmo cuidado de `mandatoVigente`).
+  const mandato = linhaMandato && Number(linhaMandato.negociacao_id) === Number(n.id) ? paraMotor(linhaMandato) : null;
+  const propostas = (await trx.varrerTudo('propostas', { filtros: { conta_id: conta, negociacao_id: Number(n.id) }, ordenar: 'id', ordem: 'asc', maximo: 500 })).map(paraResumo);
   const hoje = diaCivil(new Date(), 'America/Sao_Paulo');
-  const valor = movimento?.valor_c;
+  const conduzida_pela_ia = n.conduzida_por === 'ia' && !(ENCERRADOS as readonly string[]).includes(String(n.estado)) && !['pausada', 'aguardando_proprietario'].includes(String(n.estado));
+  const base = {
+    conduzida_pela_ia,
+    mandato_vigente: !!mandato && mandato.validade >= hoje,
+    autonomia_faz_sozinho: mandato?.autonomia === 'faz_sozinho',
+    autorizacao_proprietario: !!mandato?.autorizacao_proprietario,
+  };
+  if (!bruto || typeof bruto !== 'object') return { ...base, movimento: false, garantias_ok: false };
+  const resposta = sanearResposta(bruto);
+  const validacao = validarMovimento(resposta, mandato, propostas, { hoje, canal: 'portal', automatico: true });
+  const passagem = exigePassagem({ resposta, mensagem_cliente: null, mandato, propostas, teto_estimado_c: n.teto_estimado_comprador_c, hoje });
+  const valor = resposta.contraproposta?.valor_c;
   return {
-    conduzida_pela_ia: n.conduzida_por === 'ia' && !['ganha', 'perdida', 'pausada'].includes(String(n.estado)),
-    mandato_vigente: !!m && String(m.validade ?? '') >= hoje,
-    autonomia_faz_sozinho: m?.autonomia === 'faz_sozinho',
-    autorizacao_proprietario: !!m?.autorizacao_proprietario,
-    aceite: !!movimento?.aceite,
-    abaixo_do_recuo: !!m && typeof valor === 'number' && valor < Number(m.recuo_c),
+    ...base,
+    movimento: true,
+    aceite: resposta.movimento === 'resumir_acordo',
+    passa_ao_corretor: validacao.passa_ao_corretor || resposta.passar_ao_corretor || passagem.length > 0,
+    abaixo_do_recuo: !!mandato && typeof valor === 'number' && valor < mandato.recuo_c,
+    garantias_ok: validacao.ok,
+    garantias_barradas: validacao.verificacoes.filter((v) => !v.ok).map((v) => v.garantia as Garantia),
   };
 }
 
 /**
  * O estado de uma ação proposta por um agente (B10, §§ 5.1 a 5.3): a delegação é lida da conta dentro da
- * transação (desligar vale na ação seguinte) e `decidirExecucao` decide. Executada por delegação, a linha
- * leva em `aprovado_por_id` quem delegou (sem `decisao`, que é a do cartão); senão vai a "Para você" com o motivo.
+ * transação (desligar vale na ação seguinte) e `decidirExecucao` decide, com o papel do remetente e, para o
+ * Mensageiro, se `refs.negociacao_id` aponta para negociação em andamento (um atendente por vez). Executada
+ * por delegação, a linha leva em `aprovado_por_id` quem comprovadamente delegou (o `por_id` gravado na
+ * delegação); sem autoria conhecida, fica sem (nunca se credita a quem mudou outro ajuste). Senão vai a
+ * "Para você" com o motivo.
  */
 async function planoDoAgente(trx: HelperDados, conta: number, e: NovoEnvelope & { agente: 'mensageiro' | 'negociador' }): Promise<Plano> {
   const c = e.classificacao;
@@ -83,8 +120,14 @@ async function planoDoAgente(trx: HelperDados, conta: number, e: NovoEnvelope & 
   const linha = delegavel ? (await trx.varrerTudo('agentes_conta', { filtros: { conta_id: conta, modelo: e.agente }, maximo: 1 }))[0] : null;
   const gravada = delegavel ? delegacaoGravada(e.agente, verbo, linha?.permissoes) : { delegado: false, por_id: null };
   const negociacao = verbo === 'negociar' ? await condicaoNegociar(trx, conta, e.refs.negociacao_id, e.movimento) : null;
-  const d = decidirExecucao({ verbo, agente: e.agente, delegado: gravada.delegado, sensibilidade: c.sensibilidade, certeza: c.certeza, negociacao });
-  if (d.executar) return { estado: 'executada', por_que_parou: null, aprovado_por_id: delegavel ? (gravada.por_id ?? (Number(linha?.atualizado_por_id) || null)) : null };
+  const emAndamento = e.agente === 'mensageiro' && e.refs.negociacao_id
+    ? ((n) => !!n && !(ENCERRADOS as readonly string[]).includes(String(n.estado)))(await negociacaoDaConta(trx, conta, e.refs.negociacao_id, false))
+    : false;
+  const d = decidirExecucao({
+    verbo, agente: e.agente, delegado: gravada.delegado, sensibilidade: c.sensibilidade, certeza: c.certeza, negociacao,
+    papel: e.remetente?.papel ?? null, contato_deixado: !!e.remetente?.contato_id, negociacao_em_andamento: emAndamento,
+  });
+  if (d.executar) return { estado: 'executada', por_que_parou: null, aprovado_por_id: delegavel ? gravada.por_id : null };
   return { estado: 'escalada', por_que_parou: d.motivo, aprovado_por_id: null };
 }
 

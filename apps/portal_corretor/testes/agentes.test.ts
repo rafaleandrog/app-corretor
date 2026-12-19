@@ -507,7 +507,7 @@ test('B10 catálogo: delegáveis, automáticos fora da lista e cadeados com moti
 });
 
 test('B10 decidirExecucao: delegação, sensibilidade, certeza e mandato', () => {
-  const base = { agente: 'mensageiro' as const, sensibilidade: [] as never[], certeza: 'alta' as const };
+  const base = { agente: 'mensageiro' as const, sensibilidade: [] as never[], certeza: 'alta' as const, papel: 'cliente' };
   const sim = { executar: true };
   // Não delegado → Para você; delegado → executa.
   assert.equal(decidirExecucao({ ...base, verbo: 'responder', delegado: false }).executar, false);
@@ -532,19 +532,46 @@ test('B10 decidirExecucao: delegação, sensibilidade, certeza e mandato', () =>
   assert.equal(decidirExecucao({ ...base, verbo: 'atualizar', delegado: true, certeza: 'baixa' }).executar, false);
   // Verbo de outro agente não vale: o Negociador não responde pela delegação do Mensageiro.
   assert.equal(decidirExecucao({ ...base, agente: 'negociador', verbo: 'responder', delegado: true }).executar, false);
-  // negociar: delegado, conduzida pela IA, mandato vigente, faz sozinho e autorização; aceite e abaixo do recuo nunca.
-  const ok = { conduzida_pela_ia: true, mandato_vigente: true, autonomia_faz_sozinho: true, autorizacao_proprietario: true };
-  const neg = { agente: 'negociador' as const, verbo: 'negociar' as const, delegado: true, sensibilidade: ['preco'] as never[], certeza: 'alta' as const };
+  // negociar: delegado, conduzida pela IA, mandato vigente, faz sozinho e autorização, com movimento que passou
+  // nas 7 garantias de 10.9.7 (garantias_ok); aceite, abaixo do recuo e passagem ao corretor nunca.
+  const ok = { conduzida_pela_ia: true, mandato_vigente: true, autonomia_faz_sozinho: true, autorizacao_proprietario: true, movimento: true, garantias_ok: true };
+  const neg = { agente: 'negociador' as const, verbo: 'negociar' as const, delegado: true, sensibilidade: ['preco'] as never[], certeza: 'alta' as const, papel: 'cliente' };
   assert.deepEqual(decidirExecucao({ ...neg, negociacao: ok }), sim);
   assert.equal(decidirExecucao({ ...neg, delegado: false, negociacao: ok }).executar, false);
-  for (const falta of ['conduzida_pela_ia', 'mandato_vigente', 'autonomia_faz_sozinho', 'autorizacao_proprietario'] as const) {
+  for (const falta of ['conduzida_pela_ia', 'mandato_vigente', 'autonomia_faz_sozinho', 'autorizacao_proprietario', 'movimento', 'garantias_ok'] as const) {
     assert.equal(decidirExecucao({ ...neg, negociacao: { ...ok, [falta]: false } }).executar, false, falta);
   }
   assert.equal(decidirExecucao({ ...neg, negociacao: null }).executar, false);
   const aceite = decidirExecucao({ ...neg, negociacao: { ...ok, aceite: true } });
   assert.deepEqual(aceite, { executar: false, motivo: 'O aceite final é sempre seu.' });
-  assert.equal(decidirExecucao({ ...neg, negociacao: { ...ok, abaixo_do_recuo: true } }).executar, false);
+  assert.deepEqual(decidirExecucao({ ...neg, negociacao: { ...ok, abaixo_do_recuo: true } }), { executar: false, motivo: MOTIVO_CADEADO.abaixo_do_recuo });
+  assert.notEqual(MOTIVO_CADEADO.abaixo_do_recuo, MOTIVO_CADEADO.aceite_final, 'os dois motivos são distintos');
+  assert.equal(decidirExecucao({ ...neg, negociacao: { ...ok, passa_ao_corretor: true } }).executar, false, 'passagem ao corretor');
+  const passo = decidirExecucao({ ...neg, negociacao: { ...ok, garantias_ok: false, garantias_barradas: ['passo'] } });
+  assert.equal(passo.executar, false);
+  assert.match((passo as { motivo: string }).motivo, /garantias do mandato \(passo máximo\)/);
   assert.equal(decidirExecucao({ ...neg, sensibilidade: ['juridico'] as never[], negociacao: ok }).executar, false, 'jurídico escala mesmo em negociar');
+  // B7: o motivo da escalada sem delegação não promete nada preparado.
+  assert.doesNotMatch((decidirExecucao({ ...base, verbo: 'responder', delegado: false }) as { motivo: string }).motivo, /preparou/);
+  // B4: um atendente por vez — com negociação em andamento o Mensageiro não age sozinho; o Negociador sim.
+  const andamento = decidirExecucao({ ...base, verbo: 'responder', delegado: true, negociacao_em_andamento: true });
+  assert.equal(andamento.executar, false);
+  assert.match((andamento as { motivo: string }).motivo, /negociação em andamento/);
+  assert.deepEqual(decidirExecucao({ ...base, verbo: 'responder', delegado: true, negociacao_em_andamento: false }), sim);
+  assert.deepEqual(decidirExecucao({ ...neg, negociacao: ok, negociacao_em_andamento: true }), sim, 'a regra é do Mensageiro');
+  // B5: papel manda — ao visitante o agente só pesquisa e cadastra quem deixou o contato; responder é do Atendente.
+  const vis = { ...base, papel: 'visitante' };
+  for (const verbo of ['responder', 'qualificar', 'agendar', 'enviar', 'reativar', 'atualizar'] as const) {
+    assert.equal(decidirExecucao({ ...vis, verbo, delegado: true }).executar, false, verbo);
+  }
+  assert.match((decidirExecucao({ ...vis, verbo: 'responder', delegado: true }) as { motivo: string }).motivo, /Atendente do site/);
+  assert.equal(decidirExecucao({ ...vis, agente: 'negociador', verbo: 'negociar', delegado: true, sensibilidade: ['preco'] as never[], negociacao: ok }).executar, false, 'negociar com visitante');
+  assert.deepEqual(decidirExecucao({ ...vis, verbo: 'pesquisar', delegado: false }), sim);
+  assert.deepEqual(decidirExecucao({ ...vis, verbo: 'registrar', delegado: false }), sim, 'o automático segue');
+  assert.equal(decidirExecucao({ ...vis, verbo: 'cadastrar', delegado: true }).executar, false, 'sem contato deixado');
+  assert.deepEqual(decidirExecucao({ ...vis, verbo: 'cadastrar', delegado: true, contato_deixado: true }), sim);
+  assert.equal(decidirExecucao({ ...base, papel: 'inventado', verbo: 'responder', delegado: true }).executar, false, 'papel fora da lista conta como visitante');
+  assert.deepEqual(decidirExecucao({ ...base, papel: 'cliente', verbo: 'responder', delegado: true }), sim);
 });
 
 test('B10 rotas: padrão desligado; o corretor liga e desliga; cadeado e automático recusados na rota; negociar usa a chave antiga', async () => {
@@ -641,29 +668,84 @@ test('B10 execução: delegado executa e registra em acoes_agente com quem deleg
   });
   assert.equal((await env('mensageiro', 'responder')).linha.estado, 'escalada');
 
-  // negociar: delegado + mandato vigente com faz sozinho e autorização + conduzida pela IA.
+  // negociar: delegado + mandato vigente com faz sozinho e autorização + conduzida pela IA + as 7 garantias.
   const neg = await d.criar('negociacoes', { codigo: 'N-1', estado: 'ativa', conduzida_por: 'ia' });
-  const mand = await d.criar('mandatos_negociacao', { negociacao_id: neg.id, versao: 1, ...MANDATO, autonomia: 'faz_sozinho', autorizacao_proprietario: { tipo: 'mensagem', data: '2026-10-20' } });
+  const mand = await d.criar('mandatos_negociacao', { negociacao_id: neg.id, versao: 1, ...MANDATO, passo_max_pct: 0.4, rodadas_max: 4, autonomia: 'faz_sozinho', autorizacao_proprietario: { tipo: 'mensagem', data: '2026-10-20' } });
   await d.atualizar('negociacoes', Number(neg.id), { mandato_id: mand.id });
   const preco = { sensibilidade: ['preco'], intencao: 'fazer_oferta' };
   const negociar = (extra: Record<string, unknown> = {}) => env('negociador', 'negociar', { refs: { negociacao_id: neg.id }, ...extra }, preco);
-  assert.equal((await negociar()).linha.estado, 'escalada', 'sem delegação');
+  const contra = (valor_c: number) => ({ movimento: { movimento: 'contraproposta', contraproposta: { valor_c }, mensagem: null } });
+  const semSigilo = (linha: Record<string, unknown>) => {
+    const t = JSON.stringify(linha);
+    for (const v of [RECUO, ALVO, RECUO - 1]) assert.ok(!t.includes(String(v)), `sem ${v} no envelope`);
+    assert.ok(!t.includes(BATNA), 'sem BATNA no envelope');
+  };
+  assert.equal((await negociar(contra(PEDIDO - 1_000_000))).linha.estado, 'escalada', 'sem delegação');
   await comServidor(rotas, { ...A, extras: { eventos: eventosFalsos(), ia: iaFalsa() } }, banco, {}, async (chamar) => {
     assert.equal((await chamar('PATCH', '/agentes/negociador', { versao: 0, delegacoes: { negociar: true } })).status, 200);
   });
-  r = await negociar({ movimento: { valor_c: PEDIDO - 1_000_000 } });
+  // B3: movimento válido (dentro do passo, rodada 1, portal) executa.
+  r = await negociar(contra(PEDIDO - 1_000_000));
   assert.equal(r.linha.estado, 'executada', JSON.stringify(r.linha.por_que_parou));
   assert.equal(r.linha.aprovado_por_id, 1);
-  // Abaixo do recuo e aceite: nunca; e o motivo não traz o valor do recuo.
-  r = await negociar({ movimento: { valor_c: RECUO - 1 } });
+  // B3: acima do recuo, mas concessão maior que o passo máximo: escala, com a garantia nomeada e sem valor.
+  r = await negociar(contra(RECUO + 4_000_000));
   assert.equal(r.linha.estado, 'escalada');
-  assert.ok(!JSON.stringify(r.linha).includes(String(RECUO)) && !JSON.stringify(r.linha).includes(String(RECUO - 1)), 'sem valor do recuo no envelope');
-  assert.equal((await negociar({ movimento: { aceite: true } })).linha.por_que_parou, 'O aceite final é sempre seu.');
+  assert.match(r.linha.por_que_parou, /garantias do mandato \(passo máximo\)/);
+  semSigilo(r.linha);
+  // B3: sigilo — mensagem que revela o recuo escala, e o envelope não guarda a mensagem.
+  r = await negociar({ movimento: { movimento: 'contraproposta', contraproposta: { valor_c: PEDIDO - 1_000_000 }, mensagem: `nosso mínimo é ${RECUO / 100}` } });
+  assert.equal(r.linha.estado, 'escalada');
+  semSigilo(r.linha);
+  // Abaixo do recuo e aceite: nunca, com motivos distintos; o motivo não traz o valor do recuo.
+  r = await negociar(contra(RECUO - 1));
+  assert.equal(r.linha.estado, 'escalada');
+  assert.equal(r.linha.por_que_parou, MOTIVO_CADEADO.abaixo_do_recuo);
+  semSigilo(r.linha);
+  assert.equal((await negociar({ movimento: { movimento: 'resumir_acordo', contraproposta: null, mensagem: null } })).linha.por_que_parou, 'O aceite final é sempre seu.');
+  // Passar ao corretor, movimento fora da lista e sem movimento: escala.
+  assert.equal((await negociar({ movimento: { movimento: 'passar_ao_corretor' } })).linha.estado, 'escalada');
+  assert.equal((await negociar({ movimento: { movimento: 'aceitar_acordo' } })).linha.estado, 'escalada');
+  r = await negociar();
+  assert.equal(r.linha.estado, 'escalada', 'sem movimento');
+  assert.match(r.linha.por_que_parou, /não disse o que faria/);
+  // B5: o mesmo movimento válido com remetente visitante não sai sozinho.
+  assert.equal((await negociar({ ...contra(PEDIDO - 1_000_000), remetente: { papel: 'visitante' } })).linha.estado, 'escalada');
+  // B3: rodadas esgotadas (mandato de 1 rodada e o comprador já na 2ª): escala mesmo dentro do recuo e do passo.
+  await d.atualizar('mandatos_negociacao', Number(mand.id), { rodadas_max: 1 });
+  for (const valor_c of [137_000_000, 138_000_000]) await d.criar('propostas', { negociacao_id: neg.id, direcao: 'comprador', valor_c, estado: 'ativa', canal: 'portal' });
+  r = await negociar(contra(PEDIDO - 1_000_000));
+  assert.equal(r.linha.estado, 'escalada', 'rodadas esgotadas');
+  semSigilo(r.linha);
+  await d.atualizar('mandatos_negociacao', Number(mand.id), { rodadas_max: 4 });
+  assert.equal((await negociar(contra(PEDIDO - 1_000_000))).linha.estado, 'executada', 'de volta dentro das rodadas');
+  // O1: delegação sem autoria (conta anterior ao B10, só a chave antiga): executa, mas sem inventar quem aprovou.
+  const linhaNeg = banco.linhas('agentes_conta').find((l) => l.modelo === 'negociador')!;
+  await d.atualizar('agentes_conta', Number(linhaNeg.id), { permissoes: { enviar_contraproposta: 'faz_sozinho' } });
+  r = await negociar(contra(PEDIDO - 1_000_000));
+  assert.equal(r.linha.estado, 'executada');
+  assert.ok(!r.linha.aprovado_por_id, 'sem por_id, aprovado_por_id fica nulo');
   // Mandato vencido, negociação com o corretor ou sem negociação: escala.
   await d.atualizar('mandatos_negociacao', Number(mand.id), { validade: '2020-01-01' });
-  assert.equal((await negociar()).linha.estado, 'escalada');
+  assert.equal((await negociar(contra(PEDIDO - 1_000_000))).linha.estado, 'escalada');
   await d.atualizar('mandatos_negociacao', Number(mand.id), { validade: '2099-12-31' });
   await d.atualizar('negociacoes', Number(neg.id), { conduzida_por: 'corretor' });
-  assert.equal((await negociar()).linha.estado, 'escalada');
-  assert.equal((await env('negociador', 'negociar', {}, preco)).linha.estado, 'escalada', 'sem negociação');
+  assert.equal((await negociar(contra(PEDIDO - 1_000_000))).linha.estado, 'escalada');
+  assert.equal((await env('negociador', 'negociar', contra(PEDIDO - 1_000_000), preco)).linha.estado, 'escalada', 'sem negociação');
+
+  // B4: um atendente por vez — o Mensageiro delegado não responde sozinho na negociação em andamento.
+  await comServidor(rotas, { ...A, extras: { eventos: eventosFalsos(), ia: iaFalsa() } }, banco, {}, async (chamar) => {
+    assert.equal((await chamar('PATCH', '/agentes/mensageiro', { versao: 2, delegacoes: { responder: true } })).status, 200);
+  });
+  assert.equal((await env('mensageiro', 'responder')).linha.estado, 'executada', 'sem negociação apontada');
+  r = await env('mensageiro', 'responder', { refs: { negociacao_id: neg.id } });
+  assert.equal(r.linha.estado, 'escalada');
+  assert.match(r.linha.por_que_parou, /negociação em andamento/);
+  await d.atualizar('negociacoes', Number(neg.id), { estado: 'ganha' });
+  assert.equal((await env('mensageiro', 'responder', { refs: { negociacao_id: neg.id } })).linha.estado, 'executada', 'encerrada não impede');
+  // B5: ao visitante quem responde é o Atendente do site; pesquisar segue.
+  r = await env('mensageiro', 'responder', { remetente: { papel: 'visitante' } });
+  assert.equal(r.linha.estado, 'escalada');
+  assert.match(r.linha.por_que_parou, /Atendente do site/);
+  assert.equal((await env('mensageiro', 'pesquisar', { remetente: { papel: 'visitante' } })).linha.estado, 'executada');
 });

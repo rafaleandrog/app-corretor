@@ -6,7 +6,8 @@
 // Sigilo (regra do dono): nada aqui é valor de mandato. Recuo, alvo e BATNA aparecem só como NOMES na
 // lista "Nunca entra", nunca como valores.
 
-import type { Certeza, Sensibilidade, TipoAcao } from './envelope';
+import { PAPEIS_REMETENTE, type Certeza, type Sensibilidade, type TipoAcao } from './envelope';
+import type { Garantia } from './negociador';
 
 /** Os modelos do catálogo, na ordem da tela (grade 2 × 2 da P18). */
 export const MODELOS_AGENTE = ['negociador', 'meu_agente', 'atendente_site', 'mensageiro'] as const;
@@ -515,7 +516,12 @@ export const AGENTE_DO_VERBO: Record<VerboDelegavel, 'mensageiro' | 'negociador'
   enviar: 'mensageiro', reativar: 'mensageiro', negociar: 'negociador',
 };
 
-/** O estado da negociação que `negociar` precisa para valer (lido do mandato pelo backend, nunca do agente). */
+/**
+ * O estado da negociação que `negociar` precisa para valer, lido pelo backend do banco (negociação, mandato
+ * vigente e propostas da conta, nunca do que o agente diz) e com o movimento passado pelas MESMAS validações
+ * do motor do Negociador (`validarMovimento`, as 7 garantias de 10.9.7, e `exigePassagem`, 10.9.5). Só
+ * booleanos e nomes de garantia: nenhum valor do mandato sai daqui.
+ */
 export interface CondicaoNegociar {
   /** A negociação está aberta e quem conduz é a IA (um atendente por vez, § 5.2). */
   conduzida_pela_ia: boolean;
@@ -523,10 +529,18 @@ export interface CondicaoNegociar {
   /** `mandatos_negociacao.autonomia` = "faz_sozinho": a autonomia que o corretor deu naquele mandato. */
   autonomia_faz_sozinho: boolean;
   autorizacao_proprietario: boolean;
-  /** O movimento é o aceite do acordo: nunca sai sozinho. */
+  /** O agente mandou um movimento no formato do motor (`RespostaNegociador`). Sem ele, nada sai sozinho. */
+  movimento: boolean;
+  /** O movimento é o acordo (`resumir_acordo`): o aceite final nunca sai sozinho. */
   aceite?: boolean;
+  /** O movimento passa ao corretor (`passar_ao_corretor`, fora da lista ou um gatilho de 10.9.5). */
+  passa_ao_corretor?: boolean;
   /** O valor fica abaixo do recuo: nunca sai, nem com o corretor (as travas 10.9.7 recusam). */
   abaixo_do_recuo?: boolean;
+  /** As 7 garantias de 10.9.7 passaram (`validarMovimento(...).ok`). Só `true` explícito libera. */
+  garantias_ok: boolean;
+  /** As garantias que barraram, pelo nome (piso, passo, rodadas...): só para o motivo, sem valor. */
+  garantias_barradas?: readonly Garantia[];
 }
 
 export interface EntradaDecisao {
@@ -539,6 +553,15 @@ export interface EntradaDecisao {
   /** A certeza que o Porteiro declarou; `null` (sem Porteiro) conta como média. */
   certeza: Certeza | null;
   negociacao?: CondicaoNegociar | null;
+  /** `remetente.papel` do envelope (§ 5.2 regra 2). Papel fora da lista conta como visitante. */
+  papel?: string | null;
+  /** O remetente deixou o contato (`remetente.contato_id`): o visitante só pode ser cadastrado assim. */
+  contato_deixado?: boolean;
+  /**
+   * O envelope aponta (`refs.negociacao_id`) para uma negociação da conta em andamento (não encerrada):
+   * o Negociador ou o corretor conduz a conversa, e o Mensageiro não age nela sozinho (§ 5.2 regra 3).
+   */
+  negociacao_em_andamento?: boolean;
 }
 
 export type DecisaoExecucao = { executar: true } | { executar: false; motivo: string };
@@ -549,11 +572,22 @@ export const VERBOS_QUE_FALAM_COM_O_CLIENTE: readonly TipoAcao[] = ['responder',
 const SENSIBILIDADE_SEMPRE_ESCALA: readonly Sensibilidade[] = ['juridico', 'documental', 'agressividade'];
 const SENSIBILIDADE_SO_NEGOCIAR: readonly Sensibilidade[] = ['preco', 'desconto', 'comissao'];
 
+/** Verbos que o agente faz sozinho com remetente visitante (§ 5.2 regra 2), além dos automáticos. */
+export const VERBOS_DO_VISITANTE: readonly TipoAcao[] = ['pesquisar', 'cadastrar'];
+
+/** Nome curto de cada garantia de 10.9.7 no motivo do cartão (sem valor nenhum do mandato). */
+const NOME_GARANTIA: Record<Garantia, string> = {
+  piso: 'piso', passo: 'passo máximo', rodadas: 'rodadas', concessoes: 'concessões', sigilo: 'sigilo', validade: 'validade', canal: 'canal',
+};
+
+const papelDeVisitante = (papel: string | null | undefined) =>
+  !papel || papel === 'visitante' || !(PAPEIS_REMETENTE as readonly string[]).includes(papel);
+
 /**
- * Executa sozinho ou vai a "Para você" (§§ 5.1, 5.2 e 5.3). Pura: quem chama lê a delegação e o mandato da
- * conta. A ordem das regras é a ordem dos motivos: o primeiro que barra é o que o cartão mostra.
- * `negociar` liberado aqui ainda passa pelas travas de código da spec 10.9.7 no motor do Negociador; esta
- * função não as substitui.
+ * Executa sozinho ou vai a "Para você" (§§ 5.1, 5.2 e 5.3). Pura: quem chama lê a delegação, a negociação
+ * e o mandato da conta. A ordem das regras é a ordem dos motivos: o primeiro que barra é o que o cartão
+ * mostra. `negociar` só executa com `negociacao.garantias_ok` (as 7 garantias de 10.9.7, conferidas pelo
+ * backend com `validarMovimento`, as mesmas do motor do Negociador).
  */
 export function decidirExecucao(e: EntradaDecisao): DecisaoExecucao {
   const para = (motivo: string): DecisaoExecucao => ({ executar: false, motivo });
@@ -565,10 +599,21 @@ export function decidirExecucao(e: EntradaDecisao): DecisaoExecucao {
   }
   if (e.verbo !== 'negociar' && sens.some((s) => SENSIBILIDADE_SO_NEGOCIAR.includes(s))) return para('Fala de preço: quem decide é você.');
   if (e.certeza === 'baixa') return para('O Porteiro não teve certeza do que era: quem decide é você.');
+  // Um atendente por vez (§ 5.2 regra 3): na negociação em andamento quem conduz é o Negociador ou você.
+  if (e.agente === 'mensageiro' && e.negociacao_em_andamento) {
+    return para('Há uma negociação em andamento com este cliente: quem conduz é o Negociador ou você, não o Mensageiro.');
+  }
+  // Papel manda (§ 5.2 regra 2): ao visitante quem responde é o Atendente do site; o agente só pesquisa e
+  // cadastra quem deixou o contato. O automático (registrar, avisar o corretor) segue.
+  if (papelDeVisitante(e.papel) && !VERBOS_SEM_ESCOLHA.includes(e.verbo)) {
+    if (!VERBOS_DO_VISITANTE.includes(e.verbo) || (e.verbo === 'cadastrar' && !e.contato_deixado)) {
+      return para('Quem escreveu é visitante: a ele quem responde é o Atendente do site, e o agente não age sozinho.');
+    }
+  }
   if (VERBOS_SEM_ESCOLHA.includes(e.verbo)) return { executar: true };
   const delegavel = (VERBOS_DELEGAVEIS as readonly string[]).includes(e.verbo);
   if (!delegavel || AGENTE_DO_VERBO[e.verbo as VerboDelegavel] !== e.agente) return para('Esta ação não é deste agente: quem decide é você.');
-  if (!e.delegado) return para('Você não delegou esta ação ao agente: ele preparou e você aprova.');
+  if (!e.delegado) return para('Você não delegou esta ação ao agente: ela fica com você.');
   if ((e.certeza ?? 'media') === 'media' && VERBOS_QUE_FALAM_COM_O_CLIENTE.includes(e.verbo)) {
     return para('O Porteiro teve certeza média: nada sai para o cliente sem você.');
   }
@@ -576,9 +621,16 @@ export function decidirExecucao(e: EntradaDecisao): DecisaoExecucao {
     const n = e.negociacao;
     if (n?.abaixo_do_recuo) return para(MOTIVO_CADEADO.abaixo_do_recuo);
     if (n?.aceite) return para(MOTIVO_CADEADO.aceite_final);
-    if (!n?.conduzida_pela_ia) return para('Esta negociação está com você ou com quem você atribuiu: o Negociador não age nela.');
+    if (!n) return para('Sem negociação desta conta o Negociador não age sozinho.');
+    if (!n.movimento) return para('O Negociador não disse o que faria: quem decide é você.');
+    if (n.passa_ao_corretor) return para('O caso pede você: o Negociador passou a decisão.');
+    if (!n.conduzida_pela_ia) return para('Esta negociação está com você ou com quem você atribuiu: o Negociador não age nela.');
     if (!n.mandato_vigente) return para('Sem mandato vigente o Negociador não age sozinho.');
     if (!n.autonomia_faz_sozinho || !n.autorizacao_proprietario) return para('O mandato não dá ao Negociador autonomia com a autorização do proprietário.');
+    if (n.garantias_ok !== true) {
+      const quais = (n.garantias_barradas ?? []).map((g) => NOME_GARANTIA[g]).filter(Boolean);
+      return para(`O movimento não passou nas garantias do mandato${quais.length ? ` (${quais.join(', ')})` : ''}: quem decide é você.`);
+    }
   }
   return { executar: true };
 }
