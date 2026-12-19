@@ -365,3 +365,30 @@ test('B4 (#364): os números do imóvel da conta A não somam sinal, negócio, v
     assert.equal((await chamar('GET', `/imoveis/${imB.id}`)).status, 404, 'o imóvel de B não existe para A');
   });
 });
+
+test('campanha da peça (#365): visita e contato com o mesmo texto de campanha em outra conta não entram nos números da peça', async () => {
+  const banco = new BancoFalso({ origens: ['canal+campanha'], paginas_corretor: ['chave'] });
+  const agora = new Date().toISOString();
+  const peca = await banco.dados(100).criar('pecas', { formato: 'post_1x1', objetivo: 'destaque', estado: 'rascunho' });
+  const outraConta = await banco.dados(200).criar('pecas', { formato: 'post_1x1', objetivo: 'destaque', estado: 'rascunho' });
+  const campanha = `peca-${peca.id}`;
+  const oA = await banco.dados(100).criar('origens', { canal: 'pagina', campanha });
+  const oB = await banco.dados(200).criar('origens', { canal: 'pagina', campanha });
+  await banco.dados(100).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora, origem_id: oA.id });
+  await banco.dados(200).criar('contatos', { nome: 'Lead B', telefone: '61922220001', origem_id: oB.id });
+  for (let i = 0; i < 3; i++) await banco.dados(200).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora, origem_id: oB.id });
+  // B também tem a origem da campanha da própria peça, com 2 visitas e 1 contato: B os vê, A não.
+  const oB2 = await banco.dados(200).criar('origens', { canal: 'pagina', campanha: `peca-${outraConta.id}` });
+  for (let i = 0; i < 2; i++) await banco.dados(200).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora, origem_id: oB2.id });
+  await banco.dados(200).criar('contatos', { nome: 'Lead B2', telefone: '61922220002', origem_id: oB2.id });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const n = (await chamar('GET', `/estudio/pecas/${peca.id}`)).corpo.peca.numeros;
+    assert.deepEqual([n.visitas_pagina, n.contatos], [1, 0], 'só a visita da conta A; o lead e as visitas de B ficam fora');
+    assert.equal((await chamar('GET', `/estudio/pecas/${outraConta.id}`)).status, 404, 'peça de B responde não encontrado');
+  });
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    const n = (await chamar('GET', `/estudio/pecas/${outraConta.id}`)).corpo.peca.numeros;
+    assert.deepEqual([n.visitas_pagina, n.contatos], [2, 1], 'só as visitas e o contato da campanha da peça de B');
+    assert.equal((await chamar('GET', `/estudio/pecas/${peca.id}`)).status, 404);
+  });
+});
