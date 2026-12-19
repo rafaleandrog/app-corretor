@@ -134,11 +134,15 @@ entram depois, no mesmo registro.
 **Para você** são as decisões que esperam você, cada uma com o resumo, o **porquê de ter parado** e a
 **trilha** (por exemplo, "Fernanda (portal) → classificado por regra → você"). Ficam em Para você:
 
-- mensagem do cliente pelo portal (**nada que fale com o cliente sai sozinho**);
-- fala de preço, desconto ou comissão, e assunto jurídico, de documento ou em tom agressivo: **nunca**
-  são executados sozinhos;
+- mensagem do cliente pelo portal (o registro em si não manda nada ao cliente);
+- fala de preço, desconto ou comissão, e assunto jurídico, de documento ou em tom agressivo: o registro
+  **nunca** os executa sozinho;
 - oferta e aceite pelo portal (o aceite final é sempre seu);
 - pedido de visita ("quero visitar" e "remarcar": só você confirma o horário).
+
+O registro não muda o que o Negociador faz: se ele está ligado e conduz a negociação, continua como antes,
+respondendo à mensagem ou à oferta do cliente dentro do mandato que você deu; a decisão em Para você fica ao
+lado, para você acompanhar, e o aceite final continua sendo seu.
 
 Em cada decisão você pode **Escrever eu** (você assume), **Ligar** (quando o cliente tem telefone) ou
 **Descartar**. **Ver e enviar** só aparece quando há um texto pronto, o que nesta versão ainda não acontece.
@@ -156,8 +160,9 @@ cadastrado, lembretes, avisos, registros. Onde é seguro, há **Desfazer**:
 
 O que você mesmo decidiu em Para você não aparece em "fizeram hoje" e não tem Desfazer.
 
-Depois de **12 meses**, a rotina do dia apaga o texto do registro (título, resumo, efeito) e guarda só a
-contagem (o verbo, o estado e as datas).
+Depois de **12 meses**, a rotina do dia apaga os textos do registro (título, resumo, sugestão, porquê de
+ter parado e efeito). O resto fica: o verbo, o estado, as datas e as referências por número (o cliente, a
+negociação, de onde veio a entrada e a origem), sem texto.
 
 O registro **nunca** guarda o texto que o cliente escreveu (só aponta para a mensagem ou a linha do tempo
 de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
@@ -179,6 +184,9 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     `por_que_parou`, `trilha`, `urgencia`, `prazo_ate`, `acoes` e `refs`), `fizeram_hoje` (até 100, cada um com
     `desfazer` {`tipo`: `desfazer`, `revogar_link` ou nulo, `ate`; nulo traz `texto`}) e `fizeram_hoje_total`.
     `agente` é `app` ou `rotina` nesta versão.
+  - `GET /para-voce/:id` → uma ação da conta, no mesmo cartão da lista: a que espera você vem como um item
+    de `decisoes.itens`; as outras, como um item de `fizeram_hoje`. Sem o efeito e sem o texto da entrada.
+    De outra conta, ou inexistente: 404. É o endereço do evento `entrada_recebida` (`para-voce/{acao_id}`).
   - `POST /para-voce/:id/decidir` com `{ "decisao": "assumir" | "descartar" | "enviar", "texto"? }` →
     `{ "estado": "executada" }` (assumir) ou `{ "estado": "recusada" }` (descartar). Decidida antes: 409.
     `enviar` responde 409 enquanto não houver texto pronto.

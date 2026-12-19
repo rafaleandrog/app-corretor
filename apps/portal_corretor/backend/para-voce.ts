@@ -69,38 +69,84 @@ function cartao(a: Linha, contato: Linha | undefined) {
   };
 }
 
+/** O cartão de "fizeram hoje": o que o app fez sozinho e se ainda dá para desfazer. */
+function feita(a: Linha, contato: Linha | undefined, fuso: string) {
+  const nome = nomeDe(contato);
+  const janela = janelaDesfazer(a as never, a.feito_em ? horaNoFuso(a.feito_em, fuso) : '');
+  const vale = dentroDaJanela(janela);
+  return {
+    id: Number(a.id),
+    agente: a.agente,
+    verbo: a.tipo_acao,
+    estado: a.estado,
+    titulo: a.titulo ?? tituloDaAcao(a.tipo_acao, nome ?? 'cliente'),
+    resumo: a.resumo ?? null,
+    feito_em: a.feito_em,
+    refs: a.refs ?? {},
+    desfazer: vale ? { tipo: janela.tipo, ate: janela.ate } : { tipo: null, ate: null, texto: janela.texto ?? `feita às ${a.feito_em ? horaNoFuso(a.feito_em, fuso) : ''}` },
+  };
+}
+
+const comoTexto = (a: Linha): Linha & { id: number } => ({ ...a, id: Number(a.id), prazo_ate: iso(a.prazo_ate), recebido_em: iso(a.recebido_em), feito_em: iso(a.feito_em) });
+const esperaOCorretor = (a: Linha) => !a.decidido_em && ESPERAM.split(',').includes(a.estado);
+
+/**
+ * Os até `MAX_DECISOES` cartões mais urgentes, na ordem de `ordenarDecisoes`. O vocabulário só ordena por uma
+ * coluna, e `prazo_ate` sozinho não basta (é `recebido_em` + 1 h, 8 h ou 120 h conforme a urgência: um `hoje`
+ * antigo vence antes de um `agora` recente). Então lê por faixa de urgência, da mais urgente para a menos, cada
+ * uma pelo prazo (dentro da faixa, prazo e chegada andam juntos), e para quando enche.
+ */
+async function maisUrgentes(dados: HelperDados): Promise<Linha[]> {
+  const faixas: Record<string, string>[] = [
+    { urgencia: 'agora' }, { urgencia: 'hoje' }, { urgencia: 'esta_semana' }, { urgencia: 'sem_pressa' }, { 'urgencia[nulo]': 'true' },
+  ];
+  const lidas: Linha[] = [];
+  for (const faixa of faixas) {
+    if (lidas.length >= MAX_DECISOES) break;
+    const semPrazo = 'urgencia[nulo]' in faixa || faixa.urgencia === 'sem_pressa';
+    const r = await dados.listar('acoes_agente', {
+      filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true', ...faixa }, ordenar: semPrazo ? 'recebido_em' : 'prazo_ate', ordem: 'asc', por_pagina: MAX_DECISOES - lidas.length,
+    });
+    lidas.push(...r.dados);
+  }
+  return lidas;
+}
+
 paraVoceRotas.get(
   '/para-voce',
   assincrono(async (req: Request, res) => {
     const dados = req.dados!;
     const fuso = fusoDe(req);
     const inicioDoDia = instanteNoDia(diaCivil(new Date(), fuso), 0, fuso).toISOString();
-    const [esperam, feitas] = await Promise.all([
-      dados.listar('acoes_agente', { filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, ordenar: 'recebido_em', ordem: 'asc', por_pagina: MAX_DECISOES }),
+    const [esperam, total, feitas] = await Promise.all([
+      maisUrgentes(dados),
+      decisoesPendentes(dados),
       dados.listar('acoes_agente', {
         filtros: { estado: 'executada,desfeita', 'feito_em[gte]': inicioDoDia, 'aprovado_por_id[nulo]': 'true' }, ordenar: 'feito_em', ordem: 'desc', por_pagina: MAX_FEITAS,
       }),
     ]);
-    const contatos = await contatosDe(dados, [...esperam.dados, ...feitas.dados]);
-    const comoTexto = (a: Linha): Linha & { id: number } => ({ ...a, id: Number(a.id), prazo_ate: iso(a.prazo_ate), recebido_em: iso(a.recebido_em), feito_em: iso(a.feito_em) });
-    const itens = ordenarDecisoes(esperam.dados.map(comoTexto)).map((a) => cartao(a, contatos.get(Number(a.refs?.contato_id))));
-    const fizeram_hoje = feitas.dados.map(comoTexto).map((a) => {
-      const nome = nomeDe(contatos.get(Number(a.refs?.contato_id)));
-      const janela = janelaDesfazer(a as never, a.feito_em ? horaNoFuso(a.feito_em, fuso) : '');
-      const vale = dentroDaJanela(janela);
-      return {
-        id: Number(a.id),
-        agente: a.agente,
-        verbo: a.tipo_acao,
-        estado: a.estado,
-        titulo: a.titulo ?? tituloDaAcao(a.tipo_acao, nome ?? 'cliente'),
-        resumo: a.resumo ?? null,
-        feito_em: a.feito_em,
-        refs: a.refs ?? {},
-        desfazer: vale ? { tipo: janela.tipo, ate: janela.ate } : { tipo: null, ate: null, texto: janela.texto ?? `feita às ${a.feito_em ? horaNoFuso(a.feito_em, fuso) : ''}` },
-      };
-    });
-    res.json({ decisoes: { total: esperam.total, itens }, fizeram_hoje, fizeram_hoje_total: feitas.total });
+    const contatos = await contatosDe(dados, [...esperam, ...feitas.dados]);
+    const itens = ordenarDecisoes(esperam.map(comoTexto)).map((a) => cartao(a, contatos.get(Number(a.refs?.contato_id))));
+    const fizeram_hoje = feitas.dados.map(comoTexto).map((a) => feita(a, contatos.get(Number(a.refs?.contato_id)), fuso));
+    res.json({ decisoes: { total, itens }, fizeram_hoje, fizeram_hoje_total: feitas.total });
+  }),
+);
+
+/**
+ * Uma ação da conta (o `api` do evento `entrada_recebida`): o mesmo cartão da lista. A que espera o
+ * corretor vem como em `decisoes.itens`; as outras, como em `fizeram_hoje`. Sem o efeito, sem o texto da
+ * entrada e sem nada do mandato. De outra conta, ou inexistente: 404.
+ */
+paraVoceRotas.get(
+  '/para-voce/:id',
+  assincrono(async (req: Request, res) => {
+    const aid = id(req.params.id);
+    const dados = req.dados!;
+    const a = aid ? await dados.buscar('acoes_agente', aid) : null;
+    if (!a) return erro(res, 404, 'NAO_ENCONTRADO', 'Ação não encontrada.');
+    const contato = (await contatosDe(dados, [a])).get(Number(a.refs?.contato_id));
+    const linha = comoTexto(a);
+    res.json(esperaOCorretor(linha) ? cartao(linha, contato) : feita(linha, contato, fusoDe(req)));
   }),
 );
 
@@ -158,7 +204,9 @@ async function mexeramNoCliente(trx: HelperDados, contatoId: number, efeito: Efe
 /** A linha ainda é a que o app deixou (existe e o `atualizado_em` não mudou)? */
 async function intacta(trx: HelperDados, tabela: string, m: { id: number; atualizado_em: string | null } | undefined): Promise<Linha | null> {
   if (!m) return null;
-  const l = await trx.buscar(tabela, m.id);
+  // `SELECT … FOR UPDATE` (banco-de-dados.md § buscar-travar): a conferência e a escrita abaixo veem a mesma
+  // linha, e quem editar ou concluir depois espera o COMMIT. Removida devolve null (e fica travada).
+  const l = await trx.buscar(tabela, m.id, { travar: true });
   if (!l) throw new Conflito('O que o app criou já foi removido.');
   if (iso(l.atualizado_em) !== m.atualizado_em) throw new Conflito('Alguém mexeu depois: desfaça pela ficha.');
   return l;
@@ -182,7 +230,9 @@ paraVoceRotas.post(
     try {
       await dados.transaction(async (trx: HelperDados) => {
         if (a.tipo_acao === 'cadastrar') {
-          // Remove (soft delete) o que o cadastro criou, só se ninguém mexeu depois.
+          // Remove (soft delete) o que o cadastro criou, só se ninguém mexeu depois. Trava sempre na mesma ordem
+          // (contato, negócio, tarefa) e só então confere: a varredura de `mexeramNoCliente` vem depois da trava
+          // do contato e enxerga o que outra transação já commitou.
           const contato = await intacta(trx, 'contatos', efeito.contato);
           const negocio = await intacta(trx, 'negocios', efeito.negocio);
           const tarefa = await intacta(trx, 'atividades', efeito.atividade);
@@ -193,7 +243,8 @@ paraVoceRotas.post(
           if (negocio) await trx.remover('negocios', Number(negocio.id), eu(req));
           await trx.remover('contatos', Number(contato.id), eu(req));
         } else if (a.tipo_acao === 'lembrar') {
-          // Cancela a tarefa do lembrete (não há agendamento à parte: a tarefa é o lembrete).
+          // Cancela a tarefa do lembrete (não há agendamento à parte: a tarefa é o lembrete). A tarefa vem travada
+          // por `intacta`: ninguém a conclui entre a conferência e esta escrita.
           const tarefa = await intacta(trx, 'atividades', efeito.atividade);
           if (!tarefa || tarefa.status !== 'pendente') throw new Conflito('O lembrete já foi tratado.');
           await trx.atualizar('atividades', Number(tarefa.id), { status: 'cancelada' });

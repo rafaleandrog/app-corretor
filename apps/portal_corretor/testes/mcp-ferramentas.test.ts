@@ -391,7 +391,7 @@ test('contatos_listar declara temperatura_desde como texto, e a descrição menc
 
 test('B8 (#368): "Para você" (ler, decidir e desfazer) não é ferramenta MCP — quem aprova é o corretor, na tela', () => {
   const paraVoce = Object.entries(bloco).filter(([, d]) => d.rota.split(' ')[1].startsWith('/para-voce'));
-  assert.deepEqual(paraVoce.map(([, d]) => d.rota).sort(), ['GET /para-voce', 'POST /para-voce/:id/decidir', 'POST /para-voce/:id/desfazer']);
+  assert.deepEqual(paraVoce.map(([, d]) => d.rota).sort(), ['GET /para-voce', 'GET /para-voce/:id', 'POST /para-voce/:id/decidir', 'POST /para-voce/:id/desfazer']);
   for (const [nome, d] of paraVoce) assert.equal(d.classe, 'auxiliar_de_tela', `${nome}: fora do MCP`);
   assert.ok(!ferramentas.some((f) => f.caminho.startsWith('/para-voce')));
 });

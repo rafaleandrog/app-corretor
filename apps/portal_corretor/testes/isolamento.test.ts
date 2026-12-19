@@ -289,11 +289,15 @@ test('B8 (#368): o envelope e "Para você" são só da própria conta; decidir o
     assert.equal(r.status, 200);
     assert.equal(r.corpo.decisoes.total, 0);
     assert.ok(!JSON.stringify(r.corpo).includes('Da conta A'));
+    const uma = await chamar('GET', `/para-voce/${daA.id}`);
+    assert.equal(uma.status, 404);
+    assert.ok(!JSON.stringify(uma.corpo).includes('Da conta A'));
     assert.equal((await chamar('POST', `/para-voce/${daA.id}/decidir`, { decisao: 'assumir' })).status, 404);
     assert.equal((await chamar('POST', `/para-voce/${daA.id}/desfazer`)).status, 404);
   });
   await comServidor(rotas, A, banco, semShell, async (chamar) => {
     assert.equal((await chamar('GET', '/para-voce')).corpo.decisoes.total, 1);
+    assert.equal((await chamar('GET', `/para-voce/${daA.id}`)).status, 200, 'controle positivo: A lê a própria');
   });
   assert.equal(banco.linhas('acoes_agente')[0].estado, 'escalada', 'B não mudou nada');
 });

@@ -1047,7 +1047,7 @@
         "acao_id"
       ],
       "conteudo": "Nova entrada registrada",
-      "api": "para-voce",
+      "api": "para-voce/{acao_id}",
       "rota": "?aba=hoje",
       "segregado_por_conta": true
     }
@@ -2685,6 +2685,11 @@
       "rota": "GET /para-voce",
       "classe": "auxiliar_de_tela",
       "motivo": "Leitura das telas Para você e Início (I3, I4): decisões que esperam o corretor e o que o app fez hoje. Fica fora do MCP neste bloco, como decidir e desfazer."
+    },
+    "para_voce_ler_uma": {
+      "rota": "GET /para-voce/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Uma ação de Para você (o recurso do evento entrada_recebida), no mesmo cartão da lista; tela, fora do MCP como a lista."
     },
     "para_voce_decidir": {
       "rota": "POST /para-voce/:id/decidir",

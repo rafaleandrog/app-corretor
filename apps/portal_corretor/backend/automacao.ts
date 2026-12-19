@@ -102,7 +102,8 @@ export async function envelopeDaTarefa(trx: HelperDados, conta: number, t: Linha
 
 /**
  * Retenção (F10): o envelope com mais de 12 meses perde o texto (resumo, título, sugestão, por que parou e
- * efeito) e fica só com as contagens (verbo, estado, datas). Até 500 por conta por dia; o resto, amanhã.
+ * efeito) e mantém o resto da linha: verbo, estado, datas, remetente, origem, refs e entrada_ref
+ * (marcada com `texto_apagado_em`). Até 500 por conta por dia; o resto, amanhã.
  */
 export async function aposentarTextos(trx: HelperDados, conta: number, agora = new Date()): Promise<number> {
   const velhos = await trx.listar('acoes_agente', {
@@ -254,11 +255,7 @@ export async function regrasDiarias(ctx: ContextoListener) {
   const falhas: string[] = [];
   for (const { id: conta } of contas) {
     try {
-      const r = (await ctx.dados.comConta(conta, async (trx) => {
-        const daConta = await regrasDaConta(trx, conta);
-        await aposentarTextos(trx, conta);
-        return daConta;
-      })) as DaConta;
+      const r = (await ctx.dados.comConta(conta, (trx) => regrasDaConta(trx, conta))) as DaConta;
       await publicarEntradas(ctx, conta, r.novas);
       criadas += r.criadas;
       ignoradas += r.ignoradas;
@@ -266,6 +263,12 @@ export async function regrasDiarias(ctx: ContextoListener) {
       avisos += await publicarAvisos(ctx, conta, r.avisos, falhas);
     } catch (e) {
       falhas.push(`conta ${conta}: ${(e as Error).message}`);
+    }
+    // A retenção tem transação própria: a falha dela não desfaz as tarefas do dia nem os avisos, e a das regras não a impede.
+    try {
+      await ctx.dados.comConta(conta, (trx) => aposentarTextos(trx, conta));
+    } catch (e) {
+      falhas.push(`conta ${conta}: retenção dos envelopes: ${(e as Error).message}`);
     }
   }
   const resumo = `${criadas} tarefa(s) criada(s) pelas regras prontas${adiadas ? `, ${adiadas} para amanhã (limite do dia)` : ''}${falhas.length ? `; ${falhas.length} falha(s)` : ''}`;

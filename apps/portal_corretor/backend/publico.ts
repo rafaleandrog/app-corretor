@@ -1133,9 +1133,10 @@ export async function aoReceberAcaoCliente(evento: EventoConta, ctx: ContextoLis
 }
 
 /**
- * Envelope da oferta ou do aceite pelo portal (B8): o registro a mais, depois do fluxo do Negociador de
- * hoje, que segue igual. Fala de preço nunca sai sozinha: vira decisão em "Para você". Só ids: o valor da
- * oferta fica na proposta, e nada do mandato entra aqui.
+ * Envelope da oferta ou do aceite pelo portal (B8): só registra a entrada; não manda nada ao cliente. É
+ * gravado numa transação à parte, depois de `aoPropostaDoPortal`, que segue igual: com o Negociador ligado,
+ * o motor ainda responde a oferta dentro do mandato antes deste registro. O aceite final é do corretor.
+ * Só ids: o valor da oferta fica na proposta, e nada do mandato entra aqui.
  */
 async function envelopeDaPropostaDoPortal(evento: EventoConta, ctx: ContextoListener, conta: number) {
   const p = evento.payload;
