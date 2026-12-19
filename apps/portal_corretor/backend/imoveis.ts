@@ -107,14 +107,15 @@ export const LIMITE_NUMEROS_IMOVEL = 50_000;
 /**
  * `maximo` do `varrerTudo` nos números: o dobro do teto. Quem decide "passou do teto" é o `total` do `listar`
  * (banco-de-dados.md: o envelope traz `total`, o COUNT do mesmo recorte) e, depois da leitura, o tamanho do que
- * veio; o `maximo` é só a folga para linhas que cheguem entre as duas idas ao banco, e se ainda assim estourar
- * o erro sobe como qualquer outro (o doc diz que `maximo` lança, não corta; a mensagem não é contrato).
+ * veio; o `maximo` é só a folga para linhas que cheguem entre essa leitura do `total` e a varredura, e se ainda
+ * assim estourar o erro sobe como qualquer outro (o doc diz que `maximo` lança, não corta; a mensagem não é contrato).
+ * A varredura pagina em lotes (`lote`, 500 por default, cada lote uma ida ao banco): o `maximo` vale para o total, não por lote.
  */
 const MAXIMO_LEITURA_NUMEROS = LIMITE_NUMEROS_IMOVEL * 2;
 
 /**
  * Números de 90 dias (#364) de um conjunto de imóveis. Cada tabela é lida para todos os imóveis da página, nunca
- * por imóvel: um `listar` de uma linha (só o `total`) e, cabendo no teto, um `varrerTudo`, no máximo duas chamadas
+ * por imóvel: um `listar` de uma linha (`por_pagina: 1`, para ler o `total`) e, cabendo no teto, um `varrerTudo`, no máximo duas chamadas do helper
  * por tabela, qualquer que seja o número de imóveis; `atividades` e `propostas` só são lidas se houver visita ou
  * negociação para ligar (senão, zero chamada). Número nunca vem de leitura parcial: se o `total` de alguma tabela
  * (ou o que a varredura trouxe) passa de `LIMITE_NUMEROS_IMOVEL`, todos os imóveis da página saem com

@@ -471,6 +471,7 @@ test('B4: tabela acima do teto dá numeros_90d null e a rota responde 200; qualq
       }),
     },
   });
+  assert.equal(LIMITE_NUMEROS_IMOVEL, 50_000, 'a doc promete 50 mil de teto');
   // Tabela com mais linhas que o teto do código: o `total` do `listar` (a única fonte da decisão) passa dele.
   const acimaDoTeto = (tabela: string) =>
     com(async (verbo, t, op, original) => {
@@ -540,7 +541,8 @@ test('B4: o fuso da conta decide pela rota se um registro perto da virada do dia
   const KIR = 'Pacific/Kiritimati'; // UTC+14: o fim da janela cai 17 h antes do de São Paulo
   // Relógio fixo (só `Date`): a semente e a janela da rota partem do mesmo instante, em qualquer hora real.
   const agora = new Date('2026-12-19T12:00:00Z');
-  mock.timers.enable({ apis: ['Date'], now: agora });
+  try {
+    mock.timers.enable({ apis: ['Date'], now: agora });
   const ate = (fuso: string) => new Date(janelaNumerosImovel(new Date(), fuso).ate);
   const [tardio, cedo] = ate(SP) > ate(KIR) ? [SP, KIR] : [KIR, SP];
   const quando = new Date(ate(tardio).getTime() - 60_000).toISOString(); // 1 min antes do fim da janela do fuso tardio
@@ -559,7 +561,6 @@ test('B4: o fuso da conta decide pela rota se um registro perto da virada do dia
       return (await chamar('GET', `/imoveis/${im.id}`)).corpo.imovel.numeros_90d.visitas_ficha;
     });
   };
-  try {
     assert.notEqual(ate(SP).getTime(), ate(KIR).getTime(), 'os dois fusos têm janelas diferentes no instante fixo');
     assert.equal(await contar(tardio), 1, 'dentro da janela do fuso em que o dia ainda não virou');
     assert.equal(await contar(cedo), 0, 'fora da janela do fuso em que o dia já virou');
