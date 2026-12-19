@@ -312,8 +312,8 @@ async function origemDaCampanha(trx: HelperDados, conta: number, p: Linha): Prom
   const campanha = typeof p.campanha === 'string' && p.campanha ? p.campanha : null;
   if (!campanha) return null;
   const canal = 'pagina';
-  const doCanal = await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal }, maximo: 10_000 });
-  const achada = doCanal.find((o) => (o.campanha ?? null) === campanha);
+  // Filtro da campanha no banco (campanha nunca é nula aqui): não depende de quantas origens `pagina` a conta tem.
+  const [achada] = await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal, campanha }, maximo: 200 });
   if (achada) return achada;
   const { total } = await trx.listar('origens', { filtros: { conta_id: conta }, por_pagina: 1 });
   if (Number(total) >= MAXIMO_ORIGENS_DO_LINK) return null;

@@ -6,8 +6,8 @@ import { campanhaLimpa, CANAL_DA_UTM, canalDaUtm, LIMITE_CAMPANHA, origemDoLink 
 import schema from '../schema.json';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
-// Medição da Página (#292, spike S2): o wh `sinal_pagina` (visita e toque no WhatsApp, só o tipo), o
-// evento segregado `pagina_sinal`, o listener que grava uma linha por evento em `sinais_pagina` e os
+// Medição da Página (#292, spike S2): o wh `sinal_pagina` (visita, ficha ou toque no WhatsApp, com o tipo,
+// o código do imóvel da ficha e a campanha do link, sem dado do visitante), o evento segregado `pagina_sinal`, o listener que grava uma linha por evento em `sinais_pagina` e os
 // números de 30 dias na Página e no Hoje. Nada do visitante é gravado, e uma conta não lê a outra.
 
 const UNICOS = { paginas_corretor: ['chave'], vitrine_publica: ['tipo+chave'], origens: ['canal+campanha'], contatos: ['telefone'], sinais_pagina: ['evento_id'] };
