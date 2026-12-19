@@ -22,7 +22,8 @@ o padrão:
 
 - **Funis**: "Compra" e "Venda e captação", cada um com quantos negócios estão em andamento. Quem
   pede pela Página para **vender** um imóvel e ainda não é seu cliente entra direto em "Venda e captação",
-  na etapa Contato, como proprietário; quem já é cliente só ganha o papel proprietário, e a captação você
+  na etapa Contato (ou na primeira etapa em andamento ligada, se você desligou a Contato; sem nenhuma,
+  a captação não é aberta e a tarefa avisa), como proprietário; quem já é cliente só ganha o papel proprietário, e a captação você
   abre depois de confirmar (ver [Formulário de contato](minha-pagina.md#formulário-de-contato)).
 - **Filtros prontos**: Novos, Sem contato, Quentes e Retorno vencido, os mesmos da Lista ("Sem
   contato" usa o N de Ajustes › Horário de atendimento).

@@ -408,8 +408,8 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
   dia o formulário for posto em outro site, cadastre esse site na variável de origens dos
   webhooks (Admin › Variáveis).
 - **Eventos:** `lead_recebido`, `link_clicado`, `pagina_sinal` e `atendente_respondeu` são da conta: só os membros da conta os veem. O
-  `lead_recebido` leva nome, telefone, e-mail e mensagem do visitante (é por ele que o contato
-  chega ao app) e fica guardado pelo prazo de retenção de eventos da instância. Todo membro da
+  `lead_recebido` leva nome, telefone, e-mail e mensagem do visitante e, de quem quer vender, o
+  assunto, o tipo e o bairro do imóvel (é por ele que o contato chega ao app) e fica guardado pelo prazo de retenção de eventos da instância. Todo membro da
   conta o lê, inclusive um negociador convidado: é risco residual documentado em Negociação e
   mandato › Negociador humano, até a plataforma deixar o webhook gravar na conta. O
   `pagina_sinal` leva o tipo, o código do imóvel da ficha e a fonte e a campanha do link (sem dado do visitante); o app grava uma linha por evento (a reentrega do mesmo evento não
