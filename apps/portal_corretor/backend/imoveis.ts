@@ -35,6 +35,9 @@ import { ENCERRADOS } from '../comum/negociacao';
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
 import { contaDoRequest, tentarSincronizar } from './vitrine';
 import { publicarDoSistema, publicarEvento } from './eventos';
+import { chaveDaRotina, classificarPorRegra, tituloDaAcao } from '../comum/envelope';
+import { diaCivil } from '../comum/fuso';
+import { gravarEnvelope, publicarEntradas } from './envelope';
 import schema from '../schema.json';
 
 // Imóveis (anúncios), mídias, autorizações de venda e empreendimentos (bloco 3). Tabelas
@@ -1012,8 +1015,22 @@ export async function avisarAutorizacoesVencendo(ctx: ContextoListener) {
         falhas.push(`conta ${conta}: evento autorizacao_vencendo recusado (autorização ${a.id})`);
         continue;
       }
-      const marcada = await ctx.dados.comConta(conta, (trx) => trx.atualizar('autorizacoes_venda', a.id, { aviso_vencimento_em: new Date().toISOString() }));
+      let nova: number | null = null;
+      const marcada = await ctx.dados.comConta(conta, async (trx) => {
+        const m = await trx.atualizar('autorizacoes_venda', a.id, { aviso_vencimento_em: new Date().toISOString() });
+        if (!m) return m;
+        // O aviso é a entrada (B8, § 7): `avisar` pela rotina, um por autorização.
+        const e = await gravarEnvelope(trx, conta, {
+          chave: chaveDaRotina('autorizacao_vencendo', `autorizacao${a.id}`, diaCivil(new Date(), 'America/Sao_Paulo')), agente: 'rotina', canal: 'rotina',
+          classificacao: classificarPorRegra({ evento: 'rotina', regra: 'autorizacao_vencendo' }), nivel: 'rotina', regra: 'autorizacao_vencendo',
+          titulo: tituloDaAcao('avisar', 'autorização de venda vencendo'), remetente: { papel: 'rotina' }, evento_fonte: { tipo: 'avisar_autorizacoes_vencendo', id: null },
+          refs: { imovel_id: Number(a.imovel_id), autorizacao_id: Number(a.id) }, entrada_ref: { tabela: 'autorizacoes_venda', id: Number(a.id) },
+        });
+        nova = e.nova ? Number(e.linha.id) : null;
+        return m;
+      });
       if (!marcada) throw new Error(`autorização ${a.id} não encontrada ao marcar`);
+      if (nova) await publicarEntradas(ctx, conta, [nova]);
       avisadas++;
     } catch (e) {
       falhas.push(`conta ${conta}: ${(e as Error).message}`);

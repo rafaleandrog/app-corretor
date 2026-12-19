@@ -21,6 +21,9 @@ import { iso } from '../comum/funil';
 import { assincrono, erro, guardarCorretor, salvarUnico } from './acesso';
 import { publicarDoSistema } from './eventos';
 import { encerrada } from './negociacao';
+import { chaveDaRotina, classificarPorRegra, limiteDaRetencao, tituloDaAcao, type EntradaRegra } from '../comum/envelope';
+import { diaCivil } from '../comum/fuso';
+import { gravarEnvelope, marca, publicarEntradas } from './envelope';
 
 // Regras prontas de automação (#284, M3; Estado da Arte § 8). Cinco regras fixas, ligadas ou não por
 // conta (`regras_automacao`; linha ausente = padrão do catálogo em `comum/automacao.ts`). Cada regra
@@ -83,6 +86,35 @@ export async function criarTarefaDeRegra(dados: HelperDados, conta: number, t: T
   });
 }
 
+/**
+ * O envelope da tarefa que uma regra pronta acabou de criar (B8, § 7): `lembrar`, feito pela rotina, com a
+ * tarefa no efeito (o Desfazer a cancela). Chave `rotina + regra + alvo + dia`: a mesma tarefa não gera dois.
+ */
+export async function envelopeDaTarefa(trx: HelperDados, conta: number, t: Linha, regra: ChaveRegra, alvo: string, entrada: EntradaRegra, titulo: string, agora = new Date()) {
+  const atividade = await marca(trx, 'atividades', Number(t.id));
+  return gravarEnvelope(trx, conta, {
+    chave: chaveDaRotina(regra, alvo, diaCivil(agora, 'America/Sao_Paulo')), agente: 'rotina', canal: 'rotina', classificacao: classificarPorRegra(entrada), nivel: 'rotina', regra,
+    titulo: tituloDaAcao('lembrar', titulo), remetente: { papel: 'rotina' }, evento_fonte: { tipo: regra === 'pos_venda' ? 'negocio_ganho' : 'regras_diarias', id: null },
+    refs: { atividade_id: Number(t.id), contato_id: Number(t.contato_id) || null, negocio_id: Number(t.negocio_id) || null }, entrada_ref: { tabela: 'atividades', id: Number(t.id) },
+    efeito: atividade ? { atividade: { ...atividade, quando: iso(t.quando) } } : null, recebido_em: agora,
+  });
+}
+
+/**
+ * Retenção (F10): o envelope com mais de 12 meses perde o texto (resumo, título, sugestão, por que parou e
+ * efeito) e mantém o resto da linha: verbo, estado, datas, remetente, origem, refs e entrada_ref
+ * (marcada com `texto_apagado_em`). Até 500 por conta por dia; o resto, amanhã.
+ */
+export async function aposentarTextos(trx: HelperDados, conta: number, agora = new Date()): Promise<number> {
+  const velhos = await trx.listar('acoes_agente', {
+    filtros: { conta_id: conta, 'recebido_em[lt]': limiteDaRetencao(agora), 'texto_apagado_em[nulo]': 'true' }, ordenar: 'recebido_em', ordem: 'asc', por_pagina: 500,
+  });
+  for (const a of velhos.dados) {
+    await trx.atualizar('acoes_agente', Number(a.id), { resumo: null, titulo: null, sugestao: null, por_que_parou: null, efeito: null, texto_apagado_em: agora.toISOString() });
+  }
+  return velhos.dados.length;
+}
+
 // ---------- Regras 2 e 4: a rotina diária ----------
 
 interface DaConta {
@@ -90,13 +122,15 @@ interface DaConta {
   ignoradas: number;
   adiadas: number;
   avisos: { proposta_id: number; negociacao_id: number; quando: string }[];
+  /** Envelopes que nasceram (B8): `entrada_recebida` sai depois do commit. */
+  novas: number[];
 }
 
 const nomeDe = (c: Linha | undefined) => (c && !c.anonimizado_em && c.nome ? String(c.nome) : 'cliente');
 
 /** As regras diárias de uma conta, numa transação dela (`comConta`). Toda leitura filtra a conta. */
 export async function regrasDaConta(trx: HelperDados, conta: number, agora = new Date()): Promise<DaConta> {
-  const r: DaConta = { criadas: 0, ignoradas: 0, adiadas: 0, avisos: [] };
+  const r: DaConta = { criadas: 0, ignoradas: 0, adiadas: 0, avisos: [], novas: [] };
   const { estado } = await lerRegras(trx, conta);
   const agoraIso = agora.toISOString();
   const cabe = () => r.criadas < LIMITE_POR_CONTA;
@@ -122,12 +156,16 @@ export async function regrasDaConta(trx: HelperDados, conta: number, agora = new
       }
       const dono = await responsavel(trx, conta, c);
       if (!dono) continue;
+      const alvo = chaveSemResposta(Number(c.id), c.ultimo_contato_em, c.criado_em);
       const t = await criarTarefaDeRegra(trx, conta, {
-        regra: 'sem_resposta', alvo: chaveSemResposta(Number(c.id), c.ultimo_contato_em, c.criado_em), contato_id: Number(c.id),
+        regra: 'sem_resposta', alvo, contato_id: Number(c.id),
         negocio_id: Number(negocioDe.get(Number(c.id))?.id) || null, titulo: tituloSemResposta(nomeDe(c)), quando: agoraIso, responsavel_id: dono,
       });
-      if (t) r.criadas++;
-      else r.ignoradas++;
+      if (t) {
+        r.criadas++;
+        const e = await envelopeDaTarefa(trx, conta, t, 'sem_resposta', alvo, { evento: 'rotina', regra: 'sem_resposta' }, 'retomar o cliente sem resposta', agora);
+        if (e.nova) r.novas.push(Number(e.linha.id));
+      } else r.ignoradas++;
     }
   }
 
@@ -157,8 +195,11 @@ export async function regrasDaConta(trx: HelperDados, conta: number, agora = new
         regra: 'proposta_vencendo', alvo: chaveProposta(Number(p.id)), contato_id: c ? Number(c.id) : null, negocio_id: Number(n.negocio_id) || null,
         titulo: tituloPropostaVencendo(nomeDe(c), p.validade_ate), quando: agoraIso, responsavel_id: dono,
       });
-      if (t) r.criadas++;
-      else r.ignoradas++;
+      if (t) {
+        r.criadas++;
+        const e = await envelopeDaTarefa(trx, conta, t, 'proposta_vencendo', chaveProposta(Number(p.id)), { evento: 'rotina', regra: 'proposta_vencendo' }, 'proposta perto de vencer', agora);
+        if (e.nova) r.novas.push(Number(e.linha.id));
+      } else r.ignoradas++;
       // O aviso sai enquanto a proposta não tem o marcador de publicação (#319): o da tarefa que nasceu agora
       // e o de uma execução anterior cuja publicação falhou (a tarefa já existe, o marcador ficou vazio).
       if (!p.aviso_vencimento_em) r.avisos.push({ proposta_id: Number(p.id), negociacao_id: Number(n.id), quando: diaCivilSp(iso(p.validade_ate)) });
@@ -215,12 +256,19 @@ export async function regrasDiarias(ctx: ContextoListener) {
   for (const { id: conta } of contas) {
     try {
       const r = (await ctx.dados.comConta(conta, (trx) => regrasDaConta(trx, conta))) as DaConta;
+      await publicarEntradas(ctx, conta, r.novas);
       criadas += r.criadas;
       ignoradas += r.ignoradas;
       adiadas += r.adiadas;
       avisos += await publicarAvisos(ctx, conta, r.avisos, falhas);
     } catch (e) {
       falhas.push(`conta ${conta}: ${(e as Error).message}`);
+    }
+    // A retenção tem transação própria: a falha dela não desfaz as tarefas do dia nem os avisos, e a das regras não a impede.
+    try {
+      await ctx.dados.comConta(conta, (trx) => aposentarTextos(trx, conta));
+    } catch (e) {
+      falhas.push(`conta ${conta}: retenção dos envelopes: ${(e as Error).message}`);
     }
   }
   const resumo = `${criadas} tarefa(s) criada(s) pelas regras prontas${adiadas ? `, ${adiadas} para amanhã (limite do dia)` : ''}${falhas.length ? `; ${falhas.length} falha(s)` : ''}`;
@@ -243,7 +291,9 @@ interface EventoConta {
 export async function aoNegocioGanho(evento: EventoConta, ctx: ContextoListener) {
   const conta = evento.conta_id ? Number(evento.conta_id) : null;
   if (!conta || !ctx.dados?.comConta) return;
+  let novas: number[] = [];
   await ctx.dados.comConta(conta, async (trx) => {
+    novas = [];
     const regra = (await lerRegras(trx, conta)).estado('pos_venda');
     if (!regra.ativa) return;
     const negocio = (await trx.varrerTudo('negocios', { filtros: { conta_id: conta, id: Number(evento.payload.negocio_id) }, maximo: 1 }))[0];
@@ -252,11 +302,15 @@ export async function aoNegocioGanho(evento: EventoConta, ctx: ContextoListener)
     const contato = negocio.contato_id ? (await trx.varrerTudo('contatos', { filtros: { conta_id: conta, id: Number(negocio.contato_id) }, maximo: 1 }))[0] : undefined;
     const dono = await responsavel(trx, conta, contato ?? null, negocio.responsavel_id);
     if (!dono) return;
-    await criarTarefaDeRegra(trx, conta, {
+    const t = await criarTarefaDeRegra(trx, conta, {
       regra: 'pos_venda', alvo: chaveNegocio(Number(negocio.id)), contato_id: contato ? Number(contato.id) : null, negocio_id: Number(negocio.id),
       titulo: tituloPosVenda(nomeDe(contato)), quando: new Date(Date.parse(ganho) + (regra.dias ?? 0) * DIA).toISOString(), responsavel_id: dono,
     });
+    if (!t) return;
+    const e = await envelopeDaTarefa(trx, conta, t, 'pos_venda', chaveNegocio(Number(negocio.id)), { evento: 'negocio_ganho' }, 'pedir indicação e depoimento');
+    if (e.nova) novas.push(Number(e.linha.id));
   });
+  await publicarEntradas(ctx, conta, novas);
 }
 
 // ---------- Rotas (Ajustes › Funil e abordagens, P21) ----------

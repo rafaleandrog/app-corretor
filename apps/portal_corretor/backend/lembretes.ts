@@ -4,6 +4,8 @@ import type { ContextoListener } from '@urbiverso/sdk';
 import { CONFIGURACOES_PADRAO } from '../comum/conta';
 import { iso, ROTA_AGENDA } from '../comum/funil';
 import { primeiro } from './acesso';
+import { chaveDoEvento, classificarPorRegra, tituloDaAcao } from '../comum/envelope';
+import { gravarEnvelope, publicarEntradas } from './envelope';
 
 // Lembrete de visita para o corretor (bloco 10, spec 15.1 item 4): notificação na plataforma
 // algumas horas antes de cada visita pendente. O lembrete ao cliente vem com o WhatsApp (blocos 6 e 7).
@@ -44,7 +46,9 @@ export async function aoLembreteVisita(evento: EventoConta, ctx: ContextoListene
   const conta = evento.conta_id ? Number(evento.conta_id) : null;
   if (!conta || !ctx.dados?.comConta) return;
   const quando = String(evento.payload.quando ?? '');
+  let novas: number[] = [];
   const visita = await ctx.dados.comConta(conta, async (trx): Promise<Linha | null> => {
+    novas = [];
     const a = (await trx.varrerTudo('atividades', { filtros: { conta_id: conta, id: Number(evento.payload.atividade_id) }, maximo: 1 }))[0];
     if (!a || a.removido_em || a.tipo !== 'visita' || a.status !== 'pendente') return null;
     if (iso(a.quando) !== quando || iso(a.lembrete_enviado_para) === quando) return null;
@@ -58,8 +62,16 @@ export async function aoLembreteVisita(evento: EventoConta, ctx: ContextoListene
     const guarda = a.lembrete_enviado_para ? { lembrete_enviado_para: iso(a.lembrete_enviado_para) } : { 'lembrete_enviado_para[nulo]': 'true' };
     if (!(await trx.atualizarSe('atividades', a.id, { lembrete_enviado_para: quando }, guarda))) return null;
     const contato = a.contato_id ? (await trx.varrerTudo('contatos', { filtros: { conta_id: conta, id: a.contato_id }, maximo: 1 }))[0] : null;
+    // O lembrete é a entrada (B8): `lembrar`, uma vez por visita e horário, feito pelo app.
+    const r = await gravarEnvelope(trx, conta, {
+      chave: chaveDoEvento('lembrete_visita', `${a.id}:${quando}`), agente: 'rotina', canal: 'rotina', classificacao: classificarPorRegra({ evento: 'lembrete_visita' }),
+      nivel: 'rotina', regra: 'visita_lembrete', titulo: tituloDaAcao('lembrar', 'visita marcada'), remetente: { papel: 'rotina' },
+      evento_fonte: { tipo: 'lembrete_visita', id: null }, refs: { atividade_id: Number(a.id), contato_id: a.contato_id ? Number(a.contato_id) : null }, entrada_ref: { tabela: 'atividades', id: Number(a.id) },
+    });
+    if (r.nova) novas.push(Number(r.linha.id));
     return { ...a, contato_nome: contato && !contato.anonimizado_em ? contato.nome : null };
   });
+  await publicarEntradas(ctx, conta, novas);
   if (!visita || !ctx.notificacoes) return;
   const hora = new Date(quando).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const partes = [`Lembrete de visita: ${visita.titulo}`, hora, visita.contato_nome, visita.local].filter(Boolean);

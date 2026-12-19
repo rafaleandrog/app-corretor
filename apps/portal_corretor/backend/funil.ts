@@ -20,6 +20,10 @@ import { lerRegras } from './automacao';
 import { passadasPeloLimite } from './agentes-dados';
 import { MOTIVO_LIMITE_DIARIO } from '../comum/agentes';
 import { marcarPrimeiroContato } from './primeiro-contato';
+import { chaveDaRotina, classificarPorRegra, tituloDaAcao } from '../comum/envelope';
+import { diaCivil } from '../comum/fuso';
+import { gravarEnvelope, publicarEntradas } from './envelope';
+import { decisoesPendentes } from './para-voce';
 
 // Funil (bloco 4): quadro por etapa, playbook de abordagens, fila do dia do Início e a rotina que
 // esfria quem ficou sem contato. Tudo segregado por conta pelo `req.dados`.
@@ -537,12 +541,14 @@ funilRotas.get(
     // O exemplo do vazio (#283) é só de conta sem nenhum registro do tipo: `tem_cliente` (contato) para a fila e
     // `tem_atividade` (qualquer status) para a agenda; removidos (soft delete) não contam.
     // Os números da Página também são complementares (#292).
-    const [semana, resultados, pagina_30d, totalContatos, totalAtividades] = await Promise.all([
+    const [semana, resultados, pagina_30d, totalContatos, totalAtividades, decisoes_pendentes] = await Promise.all([
       numerosDaSemana(dados, negocios).catch(() => null),
       resultadosDoHoje(dados, dias, new Date(), negocios, fuso).catch(() => null),
       paginaNoHoje(req, conta.pagina).catch(() => null),
       dados.listar('contatos', { por_pagina: 1 }).then((r) => r.total),
       dados.listar('atividades', { por_pagina: 1 }).then((r) => r.total),
+      // "N decisões esperam você" (B8, I3): a contagem de "Para você"; nula se a leitura falhar.
+      decisoesPendentes(dados).catch(() => null),
     ]);
     const tem_cliente = totalContatos > 0;
     const tem_atividade = totalAtividades > 0;
@@ -562,6 +568,7 @@ funilRotas.get(
       demo_disponivel,
       tem_cliente,
       tem_atividade,
+      decisoes_pendentes,
       // Sem playbook a fila não traz abordagem vencida; o GET não grava, então a tela pede `POST /funil/preparar`.
       preparar,
       dica: dicaValidada(fila, conta.primeiros_passos, fuso),
@@ -601,13 +608,25 @@ export async function reclassificarContatos(ctx: ContextoListener) {
   const falhas: string[] = [];
   for (const [conta, ids] of porConta) {
     try {
+      const novas: number[] = [];
       await ctx.dados.comConta(conta, async (trx) => {
+        novas.length = 0;
         for (const cid of ids) {
           const antes = await trx.buscar('contatos', cid);
           const nova = await reclassificar(trx, cid);
-          if (nova && antes?.temperatura !== (await trx.buscar('contatos', cid))?.temperatura) trocados++;
+          if (nova && antes?.temperatura !== (await trx.buscar('contatos', cid))?.temperatura) {
+            trocados++;
+            // A troca é a entrada (B8, § 7 "Temperatura"): `avaliar` pela rotina, um por contato e dia.
+            const e = await gravarEnvelope(trx, conta, {
+              chave: chaveDaRotina('temperatura', `contato${cid}`, diaCivil(new Date(), 'America/Sao_Paulo')), agente: 'rotina', canal: 'rotina',
+              classificacao: classificarPorRegra({ evento: 'rotina', regra: 'temperatura' }), nivel: 'rotina', regra: 'temperatura', titulo: tituloDaAcao('avaliar', 'cliente esfriou'),
+              remetente: { papel: 'rotina' }, evento_fonte: { tipo: 'reclassificar_contatos', id: null }, refs: { contato_id: cid }, entrada_ref: { tabela: 'contatos', id: cid },
+            });
+            if (e.nova) novas.push(Number(e.linha.id));
+          }
         }
       });
+      await publicarEntradas(ctx, conta, novas);
     } catch (e) {
       falhas.push(`conta ${conta}: ${(e as Error).message}`);
     }
