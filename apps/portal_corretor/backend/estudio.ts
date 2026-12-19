@@ -240,15 +240,11 @@ async function comImovel(req: Request, pecas: Record<string, any>[]) {
   return pecas.map((p) => ({ ...p, imovel_codigo: por.get(p.imovel_id)?.codigo ?? null, imovel_titulo: por.get(p.imovel_id)?.titulo ?? null }));
 }
 
-/** Lê todas as linhas de uma tabela paginando com `listar` (200 por página), sem teto que lance. */
-async function lerTodas(dados: HelperDados, tabela: string, filtros: Record<string, unknown>): Promise<Record<string, any>[]> {
-  const linhas: Record<string, any>[] = [];
-  for (let pagina = 1; ; pagina++) {
-    const r = await dados.listar(tabela, { filtros, por_pagina: 200, pagina });
-    linhas.push(...r.dados);
-    if (!r.dados.length || linhas.length >= r.total) return linhas;
-  }
-}
+/**
+ * Lê todas as linhas de uma tabela com `varrerTudo` (ordena por `id` ascendente: inserção concorrente cai no fim e a
+ * varredura não repete nem pula linha). Teto de 100 mil linhas, que uma conta não alcança em origens nem peças.
+ */
+const lerTodas = (dados: HelperDados, tabela: string, filtros: Record<string, unknown>): Promise<Record<string, any>[]> => dados.varrerTudo(tabela, { filtros, maximo: 100_000 });
 
 const emLotes = <T>(itens: T[], n: number): T[][] => Array.from({ length: Math.ceil(itens.length / n) }, (_, i) => itens.slice(i * n, (i + 1) * n));
 
