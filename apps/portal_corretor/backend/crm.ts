@@ -29,6 +29,7 @@ import { marcoMaisAvancado } from '../comum/numeros';
 import { programarLembreteVisita } from './lembretes';
 import { payloadDaMensagem, registrarMensagem } from './conversas';
 import { linkWhatsapp } from '../comum/pagina';
+import { prepararDocumentos } from './documentos';
 
 const marcoDe = (e: Record<string, any> | null | undefined): string | null => (e ? (e.marco ?? MARCO_PADRAO[e.nome] ?? null) : null);
 
@@ -574,6 +575,13 @@ crmRotas.post(
       responsavel_id: eu(req),
       origem_id: contato.origem_id ?? null,
     });
+    // Documentos do negócio (B7, #367): nasce com a lista padrão do tipo dele. Falha aqui não desfaz o
+    // negócio: a primeira leitura de `/negocios/:id/documentos` dá a lista.
+    try {
+      await dados.transaction(async (trx) => prepararDocumentos(trx, (await trx.buscar('negocios', Number(negocio.id), { travar: true }))!));
+    } catch (e) {
+      console.warn(`[portal_corretor] negócio ${negocio.id}: lista de documentos não preparada: ${(e as Error).message}`);
+    }
     await registrar(dados, req, { tipo: 'negocio.criado', alvo_tipo: 'negocio', alvo_id: negocio.id, contato_id: cid, resumo: `Negócio aberto: ${negocio.titulo} (${primeira.nome})` });
     // Gatilho `etapa_proposta` (10.9.4) também no negócio que já nasce na Proposta (o funil cuja primeira
     // etapa em andamento é ela): o Negociador entra como entraria se o negócio tivesse chegado lá.
