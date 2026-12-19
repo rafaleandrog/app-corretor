@@ -128,7 +128,7 @@ paraVoceRotas.get(
       maisUrgentes(dados),
       decisoesPendentes(dados),
       dados.listar('acoes_agente', {
-        filtros: { estado: 'executada,desfeita', 'feito_em[gte]': inicioDoDia, 'aprovado_por_id[nulo]': 'true' }, ordenar: 'feito_em', ordem: 'desc', por_pagina: MAX_FEITAS,
+        filtros: { estado: 'executada,desfeita', 'feito_em[gte]': inicioDoDia, 'decidido_em[nulo]': 'true' }, ordenar: 'feito_em', ordem: 'desc', por_pagina: MAX_FEITAS,
       }),
     ]);
     const contatos = await contatosDe(dados, [...esperam, ...feitas.dados]);
@@ -233,7 +233,7 @@ paraVoceRotas.post(
     if (a.estado === 'desfeita') return conflito(res, 'JA_DESFEITA', 'Esta ação já foi desfeita.');
     const feitoEm = iso(a.feito_em);
     const janela = janelaDesfazer({ ...a, feito_em: feitoEm } as never, feitoEm ? horaNoFuso(feitoEm, fusoDe(req)) : '');
-    if (a.aprovado_por_id || janela.tipo === null) return conflito(res, 'SEM_DESFAZER', 'Esta ação não tem Desfazer.');
+    if (a.decidido_em || janela.tipo === null) return conflito(res, 'SEM_DESFAZER', 'Esta ação não tem Desfazer.');
     if (janela.tipo === 'revogar_link') return conflito(res, 'SEM_DESFAZER', 'Revogue o link pela ficha do cliente.');
     if (!dentroDaJanela(janela)) return conflito(res, 'FORA_DA_JANELA', `Passou o prazo do Desfazer (até ${horaNoFuso(janela.ate!, fusoDe(req))}).`);
     const efeito = (a.efeito ?? {}) as Efeito;

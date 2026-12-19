@@ -454,3 +454,39 @@ test('Para você com mais de 200 pendentes: o recorte pega as mais urgentes (uma
     assert.ok(!r.corpo.decisoes.itens.some((i: any) => i.titulo === 't900'), 'sem urgência fica para depois');
   });
 });
+
+test('ação executada por delegação (aprovado_por_id sem decidido_em) aparece em "fizeram hoje" e desfaz; a decidida pelo corretor não', async () => {
+  const { banco, ctx } = cenario();
+  const cadastro = async (n: number, nome: string) => {
+    await reagir.lead_recebido(lead(n, nome, `+55619999908${n % 100}`), ctx);
+    const c = banco.linhas('contatos').find((x) => x.nome === nome)!;
+    return acoes(banco).find((x) => x.tipo_acao === 'cadastrar' && x.refs.contato_id === c.id)!;
+  };
+  // Delegada: o agente executou em nome do corretor; sem `decisao` nem `decidido_em`.
+  const delegada = await cadastro(751, 'Delma');
+  Object.assign(delegada, { agente: 'mensageiro', aprovado_por_id: 1, decisao: null, decidido_em: null });
+  // Decidida pelo corretor no cartão: tem `decidido_em` (e `decisao`).
+  const decidida = await cadastro(752, 'Dora');
+  Object.assign(decidida, { aprovado_por_id: 1, decisao: 'assumir', decidido_em: new Date().toISOString() });
+  // Automática do app: igual a antes.
+  const automatica = await cadastro(753, 'Alda');
+  assert.ok(!automatica.aprovado_por_id && !automatica.decidido_em);
+
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const r = await chamar('GET', '/para-voce');
+    assert.equal(r.status, 200);
+    const ids = r.corpo.fizeram_hoje.map((f: any) => f.id);
+    assert.ok(ids.includes(delegada.id), 'a delegada aparece em "fizeram hoje"');
+    assert.ok(ids.includes(automatica.id));
+    assert.ok(!ids.includes(decidida.id), 'a decidida pelo corretor continua fora');
+    assert.equal(r.corpo.fizeram_hoje_total, 2);
+    assert.equal(r.corpo.fizeram_hoje.find((f: any) => f.id === delegada.id).desfazer.tipo, 'desfazer');
+
+    // O Desfazer da delegada não é recusado por SEM_DESFAZER (e, intocada, desfaz).
+    assert.deepEqual((await chamar('POST', `/para-voce/${delegada.id}/desfazer`)).corpo, { id: delegada.id, estado: 'desfeita' });
+    // A decidida pelo corretor segue sem Desfazer.
+    const sem = await chamar('POST', `/para-voce/${decidida.id}/desfazer`);
+    assert.equal(sem.status, 409);
+    assert.equal(sem.corpo.codigo, 'SEM_DESFAZER');
+  });
+});

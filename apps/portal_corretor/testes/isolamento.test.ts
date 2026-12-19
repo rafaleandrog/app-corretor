@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { assincrono } from '../backend/acesso';
 import { rotas, reagir } from '../backend/rotas';
 import { marcarPrimeiroContato } from '../backend/primeiro-contato';
+import { gravarEnvelope } from '../backend/envelope';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 // Teste de isolamento do bloco 1 (spec 4.5, plano R.2): roda em todo PR. Dois corretores em contas
@@ -418,6 +419,39 @@ test('campanha da peça (#365): visita e contato com o mesmo texto de campanha e
     assert.deepEqual([n.visitas_pagina, n.contatos], [2, 1], 'só as visitas e o contato da campanha da peça de B');
     assert.equal((await chamar('GET', `/estudio/pecas/${peca.id}`)).status, 404);
   });
+});
+
+test('B10 (#370): a delegação de uma conta não vale em outra; B não lê nem muda as delegações de A', async () => {
+  const banco = new BancoFalso({ ...UNICOS, agentes_conta: ['modelo'], acoes_agente: ['chave_idempotencia'] });
+  const ia = { estadoSlot: async (slot: string) => ({ pedido: slot, efetivo: null, backup: null }) };
+  const eventos = { publicar: async () => ({ id: 1 }) };
+  await comServidor(rotas, { ...A, extras: { ia, eventos } }, banco, semShell, async (chamar) => {
+    const r = await chamar('PATCH', '/agentes/mensageiro', { versao: 0, delegacoes: { responder: true } });
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  });
+  await comServidor(rotas, { ...B, extras: { ia, eventos } }, banco, semShell, async (chamar) => {
+    const lista = await chamar('GET', '/agentes');
+    const msg = lista.corpo.agentes.find((a: any) => a.modelo === 'mensageiro');
+    assert.equal(msg.delegacoes.find((d: any) => d.verbo === 'responder').delegado, false, 'B não vê a delegação de A');
+    assert.equal(msg.versao, 0);
+    // B grava a própria linha, sem tocar na de A.
+    assert.equal((await chamar('PATCH', '/agentes/mensageiro', { versao: 0, delegacoes: { agendar: true } })).status, 200);
+  });
+  const linhas = banco.linhas('agentes_conta');
+  assert.equal(linhas.length, 2);
+  const deA = linhas.find((l) => l.conta_id === 100)!;
+  assert.deepEqual([deA.permissoes.responder?.delegado, deA.permissoes.agendar], [true, undefined], 'a linha de A ficou como A deixou');
+  // O agente agindo em B não usa a delegação de A: vai a "Para você" de B.
+  const envelope = (conta: number) =>
+    banco.dados(conta).transaction((trx: any) =>
+      gravarEnvelope(trx, conta, {
+        chave: `b10-iso:${conta}`, agente: 'mensageiro', canal: 'portal_cliente', nivel: 'porteiro', titulo: 'Teste', remetente: { papel: 'cliente' },
+        evento_fonte: { tipo: 'teste', id: conta }, refs: {},
+        classificacao: { intencao: 'pedir_informacao', tipo_acao: 'responder', urgencia: 'hoje', sensibilidade: [], destino: 'mensageiro', certeza: 'alta', resumo: 'x' },
+      } as never),
+    );
+  assert.equal((await envelope(200)).linha.estado, 'escalada', 'em B, responder não foi delegado');
+  assert.equal((await envelope(100)).linha.estado, 'executada', 'controle positivo: em A, foi');
 });
 
 test('B7 (#367): documentos do negócio da conta A não aparecem para B; negócio e documento de A respondem "não encontrado"; a lista padrão de B não vale em A', async () => {
