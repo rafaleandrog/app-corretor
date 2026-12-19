@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rotas } from '../backend/rotas';
-import { AVISO_CRECI_NAO_COUBE, OBJETIVOS, pedidoPadraoDoPacote, checarPeca, imovelParaArte, legendaComCreci, promptFerramenta, textosDaIa, textosPadrao, validarMarca } from '../comum/estudio';
+import { AVISO_CRECI_NAO_COUBE, campanhaDaPeca, linkDaPeca, pecaDaCampanha, OBJETIVOS, pedidoPadraoDoPacote, checarPeca, imovelParaArte, legendaComCreci, promptFerramenta, textosDaIa, textosPadrao, validarMarca } from '../comum/estudio';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 const UNICOS = { contatos: ['telefone'], imoveis: ['codigo'], marca_conta: ['chave'], marca_arquivos: ['tipo'], perfis_corretor: ['usuario_id'] };
@@ -264,5 +264,79 @@ test('pedido padrão do pacote (#182, item 15): acompanha o objetivo; o pedido e
     const invalido = await chamar('POST', '/estudio/pacote', { imovel_id: imovel.id, objetivo: 'inexistente' });
     assert.equal(invalido.status, 201);
     assert.ok(invalido.corpo.pecas.every((p: any) => p.objetivo === 'novo_imovel' && p.pedido === 'Pacote de lançamento do imóvel'));
+  });
+});
+
+test('campanha da peça (#365): texto estável, link com utm, sem Página vem null com motivo', () => {
+  assert.equal(campanhaDaPeca(31), 'peca-31');
+  assert.equal(campanhaDaPeca('31'), 'peca-31');
+  for (const ruim of [0, -1, 1.5, 'abc', '3 1', null, undefined, '<script>']) assert.equal(campanhaDaPeca(ruim), null);
+  assert.equal(pecaDaCampanha('peca-31'), 31);
+  assert.equal(pecaDaCampanha('peca-31x'), null);
+  assert.equal(pecaDaCampanha('apto-asa-norte'), null);
+  const l = linkDaPeca({ base: 'https://x.test', endereco: 'marina-imoveis', imovelCodigo: 'IM-0088', pecaId: 31 });
+  assert.equal(l.link, 'https://x.test/portal_corretor/p?c=marina-imoveis&i=IM-0088&utm_source=instagram&utm_medium=estudio&utm_campaign=peca-31');
+  assert.equal(linkDaPeca({ base: '', endereco: 'marina-imoveis', pecaId: 5 }).link, '/portal_corretor/p?c=marina-imoveis&utm_source=instagram&utm_medium=estudio&utm_campaign=peca-5');
+  assert.deepEqual(linkDaPeca({ base: 'https://x.test', endereco: null, pecaId: 31 }), { link: null, motivo: 'Publique a sua Página para ter o link' });
+  assert.equal(linkDaPeca({ base: '', endereco: 'a-b', pecaId: 'x' }).link, null);
+});
+
+test('campanha da peça nas rotas: link, números só pelo link da peça, resumo do mês com fração e isolamento', async () => {
+  const banco = new BancoFalso({ ...UNICOS, origens: ['canal+campanha'], paginas_corretor: ['chave'] });
+  const agora = new Date().toISOString();
+  let p1 = 0;
+  let p2 = 0;
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const im = await imovelAnunciado(chamar);
+    const r = await chamar('POST', '/estudio/pedido', { pedido: 'Post', imovel_id: im.id, objetivo: 'novo_imovel', formatos: ['post_1x1', 'story'] });
+    [p1, p2] = r.corpo.pecas.map((p: any) => p.id);
+    // Sem Página publicada: link null com o motivo, nunca link quebrado.
+    const sem = (await chamar('GET', `/estudio/pecas/${p1}`)).corpo.peca;
+    assert.equal(sem.link_campanha, null);
+    assert.equal(sem.motivo_link, 'Publique a sua Página para ter o link');
+    assert.deepEqual(sem.numeros, { visitas_pagina: 0, contatos: 0, legenda: 'pelo link da peça' });
+    banco.dados(100).criar('paginas_corretor', { chave: 'conta', endereco: 'marina', nome_exibicao: 'Marina', blocos: [], tema_visual: 'miami', publicada_em: agora, url_formulario: 'https://x.test/api/portal_corretor/webhook/formulario_lead' });
+  });
+  const dados = (conta: number) => banco.dados(conta);
+  // Conta A: peça 1 com 2 visitas e 2 contatos; peça 2 sem nada; um contato de outra origem.
+  const oA = await dados(100).criar('origens', { canal: 'pagina', campanha: `peca-${p1}` });
+  const outra = await dados(100).criar('origens', { canal: 'pagina', campanha: 'apto-asa-norte' });
+  for (let i = 0; i < 2; i++) await dados(100).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora, origem_id: oA.id });
+  await dados(100).criar('sinais_pagina', { tipo: 'whatsapp', ocorrido_em: agora, origem_id: oA.id });
+  for (const t of ['61911110001', '61911110002']) await dados(100).criar('contatos', { nome: 'Lead', telefone: t, origem_id: oA.id });
+  await dados(100).criar('contatos', { nome: 'Outro', telefone: '61911110003', origem_id: outra.id });
+  // Conta B: mesma campanha em texto (mesmo id de peça), com visita e contato: não pode contar na conta A.
+  const oB = await dados(200).criar('origens', { canal: 'pagina', campanha: `peca-${p1}` });
+  for (let i = 0; i < 5; i++) await dados(200).criar('sinais_pagina', { tipo: 'visita', ocorrido_em: agora, origem_id: oB.id });
+  await dados(200).criar('contatos', { nome: 'Lead B', telefone: '61922220001', origem_id: oB.id });
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const lista = (await chamar('GET', '/estudio/pecas')).corpo;
+    const a = lista.dados.find((p: any) => p.id === p1);
+    const b = lista.dados.find((p: any) => p.id === p2);
+    assert.match(a.link_campanha, new RegExp(`^https://x\\.test/portal_corretor/p\\?c=marina&i=IM-\\d+&utm_source=instagram&utm_medium=estudio&utm_campaign=peca-${p1}$`));
+    assert.deepEqual(a.numeros, { visitas_pagina: 2, contatos: 2, legenda: 'pelo link da peça' }, 'só visita e contato da peça, da conta A');
+    assert.deepEqual(b.numeros, { visitas_pagina: 0, contatos: 0, legenda: 'pelo link da peça' });
+    assert.ok(!/telefone|nome=|proprietario/i.test(a.link_campanha), 'o link não leva dado pessoal');
+    const m = lista.resumo_mes;
+    assert.equal(m.legenda, 'pelo link da peça');
+    assert.equal(m.publicadas, 0);
+    assert.deepEqual([m.contatos_das_pecas.num, m.contatos_das_pecas.den, m.contatos_das_pecas.forma], [2, 4, 'fracao'], 'poucos casos: fração, sem porcentagem');
+    assert.equal(m.contatos_das_pecas.pct, null);
+    assert.match(m.contatos_das_pecas.texto, /^2 de 4 · poucos casos$/);
+    // A campanha não muda quando a peça é editada.
+    await chamar('PATCH', `/estudio/pecas/${p1}`, { legenda: 'Outra legenda' });
+    assert.equal((await chamar('GET', `/estudio/pecas/${p1}`)).corpo.peca.link_campanha, a.link_campanha);
+  });
+  // Muitos casos: a porcentagem aparece junto da contagem.
+  for (let i = 0; i < 8; i++) await dados(100).criar('contatos', { nome: `C${i}`, telefone: `6193000000${i}`, origem_id: outra.id });
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const m = (await chamar('GET', '/estudio/pecas')).corpo.resumo_mes.contatos_das_pecas;
+    assert.deepEqual([m.num, m.den, m.pct, m.forma, m.texto], [2, 12, 16.7, 'porcentagem', '16,7% · 2 de 12']);
+  });
+  // Conta B não enxerga a peça nem o link da conta A.
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', `/estudio/pecas/${p1}`)).status, 404);
+    const m = (await chamar('GET', '/estudio/pecas')).corpo.resumo_mes.contatos_das_pecas;
+    assert.deepEqual([m.num, m.den], [0, 1], 'B conta só os contatos dela; origem peca-N de B sem peça em B não conta');
   });
 });

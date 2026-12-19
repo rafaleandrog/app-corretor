@@ -317,3 +317,15 @@ versão 0.1.50 (a atualização apaga as duas configurações antigas que ainda 
 
 **Agendamento atrasado:** se a plataforma ficar fora do ar e só voltar mais de 6 horas depois da
 hora marcada, a peça não é publicada atrasada: fica com erro, para você decidir.
+
+## O link de cada peça e o que veio por ele
+
+Cada peça tem um **link pronto** para a sua Página, com a campanha da peça já preenchida: o app põe `utm_source=instagram`, `utm_medium=estudio` e `utm_campaign=peca-<número da peça>` sozinho. Se a peça é de um imóvel, o link leva à ficha dele; senão, à Página. Use esse link na bio, no story ou na legenda, e o app mostra de qual peça veio cada visita e cada contato.
+
+- **A campanha não muda** quando você edita a peça: ela é só o número da peça (`peca-31`), nunca o título nem o texto.
+- **O link não leva dado pessoal**: só o endereço público da Página, o código do imóvel e o número da peça.
+- **Sem Página publicada, não há link**: a peça mostra "Publique a sua Página para ter o link", em vez de um link quebrado.
+- **Por peça** (desde que a peça existe): quantas visitas à Página vieram pelo link dela e quantos contatos chegaram por ele. A legenda é sempre **"pelo link da peça"**: o app só conta quem chegou pelo link, não o alcance no Instagram.
+- **No mês** (mês corrente): quantas peças foram publicadas e quantos dos contatos do mês vieram pelo link de alguma peça, sempre com a contagem real ("28,9% · 11 de 38"). Com menos de 10 contatos no mês, só a fração ("2 de 4 · poucos casos"), sem porcentagem.
+- Contato que já existia e volta pelo link da peça não muda de origem; conta o contato novo.
+

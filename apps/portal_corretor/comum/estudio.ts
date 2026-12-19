@@ -368,3 +368,43 @@ export function checarPeca(p: { formato: string; legenda: string | null; hashtag
   if ((p.hashtags ?? '').split(/\s+/).filter((h) => h.startsWith('#')).length > 30) pendencias.push('Mais de 30 hashtags (limite do Instagram).');
   return { ok: !pendencias.length, pendencias, avisos };
 }
+
+// ---------- Campanha automática da peça (#365, B5) ----------
+
+/** Legenda de todo número que sai do link da peça: só conta quem chegou por ele (o alcance no Instagram não é guardado). */
+export const LEGENDA_LINK_DA_PECA = 'pelo link da peça';
+/** Frase quando a peça não tem Página publicada para receber o link. */
+export const MOTIVO_SEM_PAGINA = 'Publique a sua Página para ter o link';
+/** `utm_medium` dos links do Estúdio. */
+export const MEIO_ESTUDIO = 'estudio';
+
+/**
+ * Campanha da peça: `peca-<id>`. Estável (só o id da peça, nunca o título nem o texto, que o corretor edita),
+ * curta, única na conta e sem dado pessoal. `null` para id que não é inteiro positivo.
+ */
+export function campanhaDaPeca(pecaId: unknown): string | null {
+  const n = typeof pecaId === 'number' ? pecaId : typeof pecaId === 'string' && /^\d{1,12}$/.test(pecaId) ? Number(pecaId) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? `peca-${n}` : null;
+}
+
+/** O id da peça de uma campanha `peca-<id>`; `null` para qualquer outro texto. */
+export function pecaDaCampanha(campanha: unknown): number | null {
+  const m = typeof campanha === 'string' ? /^peca-(\d{1,12})$/.exec(campanha) : null;
+  return m && Number(m[1]) > 0 ? Number(m[1]) : null;
+}
+
+/**
+ * Link da peça: a Página do corretor (ou a ficha do imóvel da peça, com `i=<código>`) com `utm_source=instagram`,
+ * `utm_medium=estudio` e `utm_campaign=peca-<id>`. Sem endereço de Página publicada ou sem peça válida, `link: null`
+ * com o motivo em frase (nunca um link quebrado). O link leva só o endereço público da Página, o código público do
+ * imóvel e o código da peça: nenhum dado pessoal nem outro id interno. `base` é a origem pública da instância
+ * (vazia quando a instância não tem URL pública: o caminho sai relativo, como o da tela Página).
+ */
+export function linkDaPeca(o: { base: string; endereco: string | null; imovelCodigo?: string | null; pecaId: unknown }): { link: string | null; motivo: string | null } {
+  const campanha = campanhaDaPeca(o.pecaId);
+  if (!o.endereco || !campanha) return { link: null, motivo: MOTIVO_SEM_PAGINA };
+  const q = [`c=${encodeURIComponent(o.endereco)}`];
+  if (o.imovelCodigo) q.push(`i=${encodeURIComponent(o.imovelCodigo)}`);
+  q.push('utm_source=instagram', `utm_medium=${MEIO_ESTUDIO}`, `utm_campaign=${campanha}`);
+  return { link: `${o.base}/portal_corretor/p?${q.join('&')}`, motivo: null };
+}

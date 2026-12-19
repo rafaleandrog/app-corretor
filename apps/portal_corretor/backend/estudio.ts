@@ -1,7 +1,11 @@
 import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
 import {
+  campanhaDaPeca,
   checarPeca,
+  LEGENDA_LINK_DA_PECA,
+  linkDaPeca,
+  pecaDaCampanha,
   contextoPeca,
   FORMATOS,
   imovelParaArte,
@@ -24,9 +28,11 @@ import {
   type TextosPeca,
 } from '../comum/estudio';
 import { autorizacaoVigente, type Autorizacao } from '../comum/imoveis';
+import { fracao } from '../comum/numeros';
+import { diaCivil } from '../comum/fuso';
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
 import { uploadRecusado } from './imoveis';
-import { contaDoRequest, ressincronizarMarca } from './vitrine';
+import { contaDoRequest, origemPublica, paginaPublicada, ressincronizarMarca } from './vitrine';
 import { publicarEvento } from './eventos';
 
 // Estúdio de Conteúdo (bloco 8a, spec 9.4, 10.5, D-74): marca, pedido → textos (IA com JSON Schema,
@@ -233,6 +239,60 @@ async function comImovel(req: Request, pecas: Record<string, any>[]) {
   return pecas.map((p) => ({ ...p, imovel_codigo: por.get(p.imovel_id)?.codigo ?? null, imovel_titulo: por.get(p.imovel_id)?.titulo ?? null }));
 }
 
+/**
+ * Link da campanha e números de cada peça (#365). A origem da campanha é a `pagina` + `peca-<id>` que a Página
+ * grava (B3): visitas = sinais `visita` com essa origem; contatos = contatos com essa origem. Tudo pelo
+ * `req.dados` (preso à conta): a campanha de uma peça nunca conta visita nem contato de outra conta.
+ */
+async function comCampanha(req: Request, pecas: Record<string, any>[]) {
+  if (!pecas.length) return pecas;
+  const pagina = await paginaPublicada(req.dados!, contaDoRequest(req));
+  const base = origemPublica(pagina?.url_formulario);
+  const campanhas = pecas.map((p) => campanhaDaPeca(p.id)).filter((c): c is string => !!c);
+  const origens = campanhas.length ? await req.dados!.varrerTudo('origens', { filtros: { canal: 'pagina', campanha: campanhas.join(',') }, maximo: 500 }) : [];
+  const origemDe = new Map(origens.map((o) => [String(o.campanha), Number(o.id)]));
+  const ids = [...origemDe.values()];
+  const [sinais, contatos] = ids.length
+    ? await Promise.all([
+        req.dados!.varrerTudo('sinais_pagina', { filtros: { tipo: 'visita', origem_id: ids.join(',') }, maximo: 50000 }),
+        req.dados!.varrerTudo('contatos', { filtros: { origem_id: ids.join(',') }, maximo: 50000 }),
+      ])
+    : [[], []];
+  const contar = (linhas: Record<string, any>[], origem: number | undefined) => (origem === undefined ? 0 : linhas.filter((l) => Number(l.origem_id) === origem).length);
+  return pecas.map((p) => {
+    const campanha = campanhaDaPeca(p.id);
+    const origem = campanha ? origemDe.get(campanha) : undefined;
+    const { link, motivo } = linkDaPeca({ base, endereco: pagina?.endereco ?? null, imovelCodigo: p.imovel_codigo ?? null, pecaId: p.id });
+    return {
+      ...p,
+      link_campanha: link,
+      ...(motivo ? { motivo_link: motivo } : {}),
+      numeros: { visitas_pagina: contar(sinais, origem), contatos: contar(contatos, origem), legenda: LEGENDA_LINK_DA_PECA },
+    };
+  });
+}
+
+/** O mês corrente (primeiro dia, fuso padrão): quantas peças foram publicadas e quantos contatos do mês vieram pelo link delas. */
+async function resumoDoMes(req: Request) {
+  const dia = diaCivil(new Date());
+  const de = new Date(`${dia.slice(0, 8)}01T00:00:00-03:00`).toISOString();
+  const [publicadas, contatos] = await Promise.all([
+    req.dados!.listar('pecas', { filtros: { estado: 'publicada', 'publicada_em[gte]': de }, por_pagina: 1 }),
+    req.dados!.varrerTudo('contatos', { filtros: { 'criado_em[gte]': de }, maximo: 50000 }),
+  ]);
+  // Só a campanha de uma peça que existe nesta conta (um `peca-N` de texto livre sem peça por trás não conta).
+  const [minhas, origensPagina] = await Promise.all([req.dados!.varrerTudo('pecas', { maximo: 5000 }), req.dados!.varrerTudo('origens', { filtros: { canal: 'pagina' }, maximo: 5000 })]);
+  const idsDePecas = new Set(minhas.map((p) => Number(p.id)));
+  const origensDePeca = origensPagina.filter((o) => idsDePecas.has(pecaDaCampanha(o.campanha) ?? -1)).map((o) => Number(o.id));
+  const das = new Set(origensDePeca);
+  const num = contatos.filter((c) => c.origem_id !== null && c.origem_id !== undefined && das.has(Number(c.origem_id))).length;
+  return {
+    publicadas: publicadas.total,
+    contatos_das_pecas: fracao(num, contatos.length, 'Ainda sem contatos neste mês'),
+    legenda: LEGENDA_LINK_DA_PECA,
+  };
+}
+
 async function comArquivos(req: Request, pecas: Record<string, any>[]) {
   if (!pecas.length) return [];
   const arquivos = await req.dados!.varrerTudo('peca_arquivos', { filtros: { peca_id: pecas.map((p) => p.id).join(',') }, ordenar: 'ordem', ordem: 'asc', maximo: 2000 });
@@ -253,7 +313,7 @@ estudioRotas.get(
     if (iid) filtros.imovel_id = iid;
     const [r, ia] = await Promise.all([req.dados!.listar('pecas', { filtros, ordenar: 'criado_em', ordem: 'desc', por_pagina: 200 }), conteudoDisponivel(req)]);
     // `ia`: o slot `conteudo` está liberado agora (sonda sem custo); a tela mostra "IA indisponível" sem ele.
-    res.json({ ...r, dados: await comImovel(req, await comArquivos(req, r.dados)), ia });
+    res.json({ ...r, dados: await comCampanha(req, await comImovel(req, await comArquivos(req, r.dados))), resumo_mes: await resumoDoMes(req), ia });
   }),
 );
 
@@ -327,7 +387,8 @@ estudioRotas.get(
   assincrono(async (req, res) => {
     const p = await pecaOu404(req);
     if (!p) return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
-    const [peca] = await comArquivos(req, [p]);
+    const [peca0] = await comArquivos(req, [p]);
+    const [peca] = await comCampanha(req, await comImovel(req, [peca0]));
     const imovel = await imovelDaPeca(req, p.imovel_id ?? null);
     const checagem = checarPeca(campos(p, peca.arquivos.length), { creci: await creci(req), imovel: !!p.imovel_id, autorizacaoVigente: !!imovel?.vigente });
     res.json({ peca, imovel: imovel ? { arte: imovel.arte, fotos: imovel.fotos } : null, marca: await marca(req), checagem });
