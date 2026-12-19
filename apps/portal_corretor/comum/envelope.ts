@@ -131,7 +131,7 @@ export function porQueParou(c: Pick<Classificacao, 'tipo_acao' | 'sensibilidade'
 
 /** A entrada como o app a vê, sem o texto: o texto só entra para a lista `falaDePreco`, avaliada antes. */
 export type EntradaRegra =
-  | { evento: 'lead_recebido'; contato_novo: boolean; tarefa: boolean }
+  | { evento: 'lead_recebido'; contato_novo: boolean; tarefa: boolean; assunto?: 'comprar' | 'vender'; captacao_aberta?: boolean }
   | { evento: 'acao_cliente_recebida'; tipo: 'mensagem'; fala_de_preco: boolean; negociador_ligado?: boolean }
   | { evento: 'acao_cliente_recebida'; tipo: 'remarcar' | 'tarefa_feita' | 'proposta_nova' | 'proposta_aceite' }
   | { evento: 'reacao_recebida'; reacao: string }
@@ -153,13 +153,23 @@ const c = (
 
 /**
  * Tipo do evento → verbo (§ 9.6, § 7). `lead_recebido` → `cadastrar` (contato novo) ou `lembrar` (pedido de
- * quem já existe); reação `quero_visitar` → `agendar` sugerido; fala de preço pela lista `falaDePreco` →
+ * quem já existe), com `quer_vender_imovel` quando o formulário diz "vender" (#369); reação `quero_visitar` → `agendar` sugerido; fala de preço pela lista `falaDePreco` →
  * `negociar` (pelo motor de hoje, se ligado). O resumo é do app, sem o texto do cliente e sem valor do mandato.
  * O que a regra não sabe classificar fica com o corretor (`escalar`).
  */
 export function classificarPorRegra(e: EntradaRegra): ClassificacaoPorRegra {
   switch (e.evento) {
     case 'lead_recebido':
+      // "Quero vender" no formulário (#369, B9): a captação, com a intenção `quer_vender_imovel`.
+      if (e.assunto === 'vender') {
+        if (e.contato_novo) {
+          const resumo = e.captacao_aberta === false ? 'o app cadastrou o proprietário; a captação não foi aberta (funil sem etapa ligada).' : 'o app cadastrou o proprietário e abriu a captação.';
+          return c('quer_vender_imovel', 'cadastrar', 'agora', 'humano', `Quer vender um imóvel pela página: ${resumo}`);
+        }
+        return e.tarefa
+          ? c('quer_vender_imovel', 'lembrar', 'agora', 'humano', 'Quem já é seu cliente quer vender um imóvel: lembrete para responder.')
+          : c('quer_vender_imovel', 'registrar', 'agora', 'humano', 'Quem já é seu cliente quer vender um imóvel, na linha do tempo.');
+      }
       if (e.contato_novo) return c('interesse_imovel', 'cadastrar', 'agora', 'humano', 'Pediu contato pela página: o app cadastrou o cliente.');
       return e.tarefa
         ? c('interesse_imovel', 'lembrar', 'agora', 'humano', 'Novo pedido de quem já é seu cliente: lembrete para responder.')

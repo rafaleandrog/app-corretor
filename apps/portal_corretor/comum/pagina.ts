@@ -1,7 +1,7 @@
 // Minha Página, ficha pública e formulário de contato (bloco 5, spec 6.15, 7.2, 7.3, 11.3).
 // Puro: validação da página, o que de um imóvel pode ir a público e a validação do formulário.
 import { emailValido, normalizarTelefone, telefoneValido } from './conta';
-import { enderecoEmTexto, listaDeCaracteristicas } from './imoveis';
+import { enderecoEmTexto, listaDeCaracteristicas, TIPOS_IMOVEL } from './imoveis';
 
 export const TIPOS_BLOCO = ['apresentacao', 'destaques', 'imoveis', 'sobre', 'bairros', 'formulario', 'contato'] as const;
 export type TipoBloco = (typeof TIPOS_BLOCO)[number];
@@ -220,9 +220,26 @@ export interface Lead {
   email: string | null;
   mensagem: string | null;
   imovel_codigo: string | null;
+  /** "Comprar ou vender" (#369, B9): sem o campo, `comprar` (o formulário de antes). */
+  assunto: AssuntoLead;
+  /** Só com `vender`: o tipo do imóvel a vender, nos valores de `imoveis.tipo`. */
+  imovel_tipo: string | null;
+  /** Só com `vender`: o bairro do imóvel a vender, limpo como a campanha ({@link LIMITE_BAIRRO_LEAD}). */
+  imovel_bairro: string | null;
 }
 
-/** Formulário de contato da página (7.3): consentimento obrigatório, telefone ou e-mail. */
+/** O que a pessoa quer no formulário da Página (#369, B9): comprar (como sempre foi) ou vender um imóvel. */
+export const ASSUNTOS_LEAD = ['comprar', 'vender'] as const;
+export type AssuntoLead = (typeof ASSUNTOS_LEAD)[number];
+/** Tamanho máximo do bairro do imóvel a vender, depois da limpeza. */
+export const LIMITE_BAIRRO_LEAD = 60;
+
+/**
+ * Formulário de contato da página (7.3): consentimento obrigatório, telefone ou e-mail. `assunto` fora de
+ * "comprar" ou "vender" e `imovel_tipo` fora de `imoveis.tipo` são recusados; o bairro é limpo (só letras,
+ * números, espaço, `-`, `_` e `.`) e cortado. Com "comprar" (ou sem `assunto`), tipo e bairro não valem; com
+ * "vender", o código de imóvel não vale (a captação é do imóvel da pessoa, não de um anunciado).
+ */
 export function validarLead(corpo: Record<string, unknown>): Resultado<Lead> {
   const erros: string[] = [];
   const nome = textoCurto(corpo.nome, 120);
@@ -234,8 +251,26 @@ export function validarLead(corpo: Record<string, unknown>): Resultado<Lead> {
   if (!telefone && !email) erros.push('Informe telefone ou e-mail para o corretor responder.');
   if (corpo.consentimento !== true) erros.push('É preciso autorizar o contato.');
   const codigo = textoCurto(corpo.imovel_codigo, 30);
+  const semValor = (v: unknown) => v === undefined || v === null || v === '';
+  let assunto: AssuntoLead = 'comprar';
+  if (!semValor(corpo.assunto)) {
+    if ((ASSUNTOS_LEAD as readonly unknown[]).includes(corpo.assunto)) assunto = corpo.assunto as AssuntoLead;
+    else erros.push('Escolha se quer comprar ou vender.');
+  }
+  let imovel_tipo: string | null = null;
+  let imovel_bairro: string | null = null;
+  if (assunto === 'vender') {
+    if (!semValor(corpo.imovel_tipo)) {
+      if ((TIPOS_IMOVEL as readonly unknown[]).includes(corpo.imovel_tipo)) imovel_tipo = corpo.imovel_tipo as string;
+      else erros.push('Escolha o tipo do imóvel na lista.');
+    }
+    imovel_bairro = campanhaLimpa(corpo.imovel_bairro)?.slice(0, LIMITE_BAIRRO_LEAD).trim() || null;
+  }
   if (erros.length) return { ok: false, erros };
-  return { ok: true, dados: { nome: nome!, telefone, email, mensagem: textoCurto(corpo.mensagem, 1000), imovel_codigo: codigo } };
+  return {
+    ok: true,
+    dados: { nome: nome!, telefone, email, mensagem: textoCurto(corpo.mensagem, 1000), imovel_codigo: assunto === 'vender' ? null : codigo, assunto, imovel_tipo, imovel_bairro },
+  };
 }
 
 // ---------- Campanha do link (#363, B3) ----------
