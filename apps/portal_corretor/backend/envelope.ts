@@ -50,9 +50,17 @@ export interface NovoEnvelope {
    * `negociar`: o movimento que o Negociador quer fazer, no formato da resposta do motor (10.9.8,
    * `RespostaNegociador`: `movimento`, `contraproposta`, `mensagem`, `passar_ao_corretor`). É saneado por
    * `sanearResposta` e passa pelas 7 garantias (`validarMovimento`) contra o mandato e as propostas que o
-   * backend lê de `refs.negociacao_id`; nada do mandato vem do agente.
+   * backend lê de `refs.negociacao_id`; nada do mandato vem do agente. `teto_estimado_comprador_c`, se vier,
+   * entra nos gatilhos de passagem como no motor (senão vale o da negociação).
    */
-  movimento?: Partial<Pick<RespostaNegociador, 'movimento' | 'contraproposta' | 'mensagem' | 'passar_ao_corretor'>> | null;
+  movimento?: Partial<Pick<RespostaNegociador, 'movimento' | 'contraproposta' | 'mensagem' | 'passar_ao_corretor' | 'teto_estimado_comprador_c'>> | null;
+  /**
+   * `negociar`: o texto que o cliente mandou NESTA entrada, lido pelo backend que chama (a rota que recebe a
+   * entrada), nunca o que o agente diz que o cliente escreveu. Os gatilhos de passagem de 10.9.5
+   * (`exigePassagem`) são avaliados com ele; `''` = a entrada não trouxe texto. Sem ele (`null` ou ausente)
+   * os gatilhos não podem ser conferidos e nada sai sozinho. Não é gravado no envelope (§ 4.2).
+   */
+  mensagem_cliente?: string | null;
 }
 
 type Plano = { estado: string; por_que_parou: string | null; aprovado_por_id: number | null };
@@ -74,7 +82,13 @@ async function negociacaoDaConta(trx: HelperDados, conta: number, negociacao_id:
  * 10.9.7 (`validarMovimento`, envio automático pelo portal) e os gatilhos de passagem de 10.9.5
  * (`exigePassagem`). Devolve só booleanos e nomes de garantia: recuo, alvo e BATNA não saem desta função.
  */
-async function condicaoNegociar(trx: HelperDados, conta: number, negociacao_id: number | null | undefined, bruto: NovoEnvelope['movimento']): Promise<CondicaoNegociar | null> {
+async function condicaoNegociar(
+  trx: HelperDados,
+  conta: number,
+  negociacao_id: number | null | undefined,
+  bruto: NovoEnvelope['movimento'],
+  mensagem_cliente: string | null | undefined,
+): Promise<CondicaoNegociar | null> {
   const n = await negociacaoDaConta(trx, conta, negociacao_id, true);
   if (!n) return null;
   const linhaMandato = n.mandato_id ? (await trx.varrerTudo('mandatos_negociacao', { filtros: { conta_id: conta, id: Number(n.mandato_id) }, maximo: 1 }))[0] : null;
@@ -89,14 +103,21 @@ async function condicaoNegociar(trx: HelperDados, conta: number, negociacao_id: 
     autonomia_faz_sozinho: mandato?.autonomia === 'faz_sozinho',
     autorizacao_proprietario: !!mandato?.autorizacao_proprietario,
   };
-  if (!bruto || typeof bruto !== 'object') return { ...base, movimento: false, garantias_ok: false };
+  // A mensagem só vale se o chamador a deu (string); sem ela os gatilhos de 10.9.5 não são conferidos.
+  const mensagem_cliente_conferida = typeof mensagem_cliente === 'string';
+  if (!bruto || typeof bruto !== 'object') return { ...base, movimento: false, garantias_ok: false, mensagem_cliente_conferida, contraproposta_com_valor: false };
   const resposta = sanearResposta(bruto);
   const validacao = validarMovimento(resposta, mandato, propostas, { hoje, canal: 'portal', automatico: true });
-  const passagem = exigePassagem({ resposta, mensagem_cliente: null, mandato, propostas, teto_estimado_c: n.teto_estimado_comprador_c, hoje });
+  // Como o motor (executarMotor): a mensagem real do cliente e a estimativa nova do teto, se veio.
+  const teto_c = resposta.teto_estimado_comprador_c ?? n.teto_estimado_comprador_c;
+  const passagem = exigePassagem({ resposta, mensagem_cliente: mensagem_cliente_conferida ? mensagem_cliente : null, mandato, propostas, teto_estimado_c: teto_c, hoje });
   const valor = resposta.contraproposta?.valor_c;
   return {
     ...base,
     movimento: true,
+    mensagem_cliente_conferida,
+    // Sozinho, só contraproposta com valor (o `enviaSozinho` do motor); texto livre da IA passa pelo corretor.
+    contraproposta_com_valor: resposta.movimento === 'contraproposta' && typeof valor === 'number' && valor > 0,
     aceite: resposta.movimento === 'resumir_acordo',
     passa_ao_corretor: validacao.passa_ao_corretor || resposta.passar_ao_corretor || passagem.length > 0,
     abaixo_do_recuo: !!mandato && typeof valor === 'number' && valor < mandato.recuo_c,
@@ -105,10 +126,41 @@ async function condicaoNegociar(trx: HelperDados, conta: number, negociacao_id: 
   };
 }
 
+const idValido = (v: unknown): number | null => {
+  const id = Number(v);
+  return v !== null && v !== undefined && Number.isInteger(id) && id > 0 ? id : null;
+};
+const aberta = (n: Linha | null | undefined) => !!n && !(ENCERRADOS as readonly string[]).includes(String(n.estado));
+
+/**
+ * O cliente deste envelope tem negociação da conta em andamento? (§ 5.2 regra 3, um atendente por vez.) O
+ * cliente é achado por todo campo que o identifica nos envelopes: a negociação (`refs.negociacao_id`), o
+ * negócio (`refs.negocio_id`, `negociacoes.negocio_id`) e o contato (`refs.contato_id` e
+ * `remetente.contato_id`, `negociacoes.contato_id`). Toda leitura é filtrada pela conta: negociação de
+ * outra conta com o mesmo número não conta.
+ */
+async function clienteEmNegociacao(trx: HelperDados, conta: number, e: NovoEnvelope): Promise<boolean> {
+  const nid = idValido(e.refs?.negociacao_id);
+  if (nid && aberta(await negociacaoDaConta(trx, conta, nid, false))) return true;
+  const porColuna: [string, number | null][] = [
+    ['negocio_id', idValido(e.refs?.negocio_id)],
+    ['contato_id', idValido(e.refs?.contato_id)],
+    ['contato_id', idValido(e.remetente?.contato_id)],
+  ];
+  const vistos = new Set<string>();
+  for (const [coluna, id] of porColuna) {
+    if (!id || vistos.has(`${coluna}:${id}`)) continue;
+    vistos.add(`${coluna}:${id}`);
+    const linhas = await trx.varrerTudo('negociacoes', { filtros: { conta_id: conta, [coluna]: id }, maximo: 500 });
+    if (linhas.some((n) => Number(n.conta_id ?? conta) === conta && aberta(n))) return true;
+  }
+  return false;
+}
+
 /**
  * O estado de uma ação proposta por um agente (B10, §§ 5.1 a 5.3): a delegação é lida da conta dentro da
  * transação (desligar vale na ação seguinte) e `decidirExecucao` decide, com o papel do remetente e, para o
- * Mensageiro, se `refs.negociacao_id` aponta para negociação em andamento (um atendente por vez). Executada
+ * Mensageiro, se o cliente do envelope tem negociação em andamento (`clienteEmNegociacao`, um atendente por vez). Executada
  * por delegação, a linha leva em `aprovado_por_id` quem comprovadamente delegou (o `por_id` gravado na
  * delegação); sem autoria conhecida, fica sem (nunca se credita a quem mudou outro ajuste). Senão vai a
  * "Para você" com o motivo.
@@ -119,10 +171,8 @@ async function planoDoAgente(trx: HelperDados, conta: number, e: NovoEnvelope & 
   const delegavel = (VERBOS_DELEGAVEIS as readonly string[]).includes(verbo) && AGENTE_DO_VERBO[verbo as VerboDelegavel] === e.agente;
   const linha = delegavel ? (await trx.varrerTudo('agentes_conta', { filtros: { conta_id: conta, modelo: e.agente }, maximo: 1 }))[0] : null;
   const gravada = delegavel ? delegacaoGravada(e.agente, verbo, linha?.permissoes) : { delegado: false, por_id: null };
-  const negociacao = verbo === 'negociar' ? await condicaoNegociar(trx, conta, e.refs.negociacao_id, e.movimento) : null;
-  const emAndamento = e.agente === 'mensageiro' && e.refs.negociacao_id
-    ? ((n) => !!n && !(ENCERRADOS as readonly string[]).includes(String(n.estado)))(await negociacaoDaConta(trx, conta, e.refs.negociacao_id, false))
-    : false;
+  const negociacao = verbo === 'negociar' ? await condicaoNegociar(trx, conta, e.refs.negociacao_id, e.movimento, e.mensagem_cliente) : null;
+  const emAndamento = e.agente === 'mensageiro' ? await clienteEmNegociacao(trx, conta, e) : false;
   const d = decidirExecucao({
     verbo, agente: e.agente, delegado: gravada.delegado, sensibilidade: c.sensibilidade, certeza: c.certeza, negociacao,
     papel: e.remetente?.papel ?? null, contato_deixado: !!e.remetente?.contato_id, negociacao_em_andamento: emAndamento,

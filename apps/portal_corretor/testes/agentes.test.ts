@@ -534,11 +534,11 @@ test('B10 decidirExecucao: delegação, sensibilidade, certeza e mandato', () =>
   assert.equal(decidirExecucao({ ...base, agente: 'negociador', verbo: 'responder', delegado: true }).executar, false);
   // negociar: delegado, conduzida pela IA, mandato vigente, faz sozinho e autorização, com movimento que passou
   // nas 7 garantias de 10.9.7 (garantias_ok); aceite, abaixo do recuo e passagem ao corretor nunca.
-  const ok = { conduzida_pela_ia: true, mandato_vigente: true, autonomia_faz_sozinho: true, autorizacao_proprietario: true, movimento: true, garantias_ok: true };
+  const ok = { conduzida_pela_ia: true, mandato_vigente: true, autonomia_faz_sozinho: true, autorizacao_proprietario: true, movimento: true, garantias_ok: true, mensagem_cliente_conferida: true, contraproposta_com_valor: true };
   const neg = { agente: 'negociador' as const, verbo: 'negociar' as const, delegado: true, sensibilidade: ['preco'] as never[], certeza: 'alta' as const, papel: 'cliente' };
   assert.deepEqual(decidirExecucao({ ...neg, negociacao: ok }), sim);
   assert.equal(decidirExecucao({ ...neg, delegado: false, negociacao: ok }).executar, false);
-  for (const falta of ['conduzida_pela_ia', 'mandato_vigente', 'autonomia_faz_sozinho', 'autorizacao_proprietario', 'movimento', 'garantias_ok'] as const) {
+  for (const falta of ['conduzida_pela_ia', 'mandato_vigente', 'autonomia_faz_sozinho', 'autorizacao_proprietario', 'movimento', 'garantias_ok', 'mensagem_cliente_conferida', 'contraproposta_com_valor'] as const) {
     assert.equal(decidirExecucao({ ...neg, negociacao: { ...ok, [falta]: false } }).executar, false, falta);
   }
   assert.equal(decidirExecucao({ ...neg, negociacao: null }).executar, false);
@@ -673,7 +673,8 @@ test('B10 execução: delegado executa e registra em acoes_agente com quem deleg
   const mand = await d.criar('mandatos_negociacao', { negociacao_id: neg.id, versao: 1, ...MANDATO, passo_max_pct: 0.4, rodadas_max: 4, autonomia: 'faz_sozinho', autorizacao_proprietario: { tipo: 'mensagem', data: '2026-10-20' } });
   await d.atualizar('negociacoes', Number(neg.id), { mandato_id: mand.id });
   const preco = { sensibilidade: ['preco'], intencao: 'fazer_oferta' };
-  const negociar = (extra: Record<string, unknown> = {}) => env('negociador', 'negociar', { refs: { negociacao_id: neg.id }, ...extra }, preco);
+  // A mensagem do cliente daquela entrada vem do backend que chama (R2-B2); neutra por padrão.
+  const negociar = (extra: Record<string, unknown> = {}) => env('negociador', 'negociar', { refs: { negociacao_id: neg.id }, mensagem_cliente: 'Consegue melhorar o valor?', ...extra }, preco);
   const contra = (valor_c: number) => ({ movimento: { movimento: 'contraproposta', contraproposta: { valor_c }, mensagem: null } });
   const semSigilo = (linha: Record<string, unknown>) => {
     const t = JSON.stringify(linha);
@@ -748,4 +749,99 @@ test('B10 execução: delegado executa e registra em acoes_agente com quem deleg
   assert.equal(r.linha.estado, 'escalada');
   assert.match(r.linha.por_que_parou, /Atendente do site/);
   assert.equal((await env('mensageiro', 'pesquisar', { remetente: { papel: 'visitante' } })).linha.estado, 'executada');
+});
+
+// B10, segunda passagem da revisão (R2): um atendente por vez achado pelo cliente (não só pela negociação),
+// só os verbos que falam com o cliente, gatilhos de passagem com a mensagem real e, sozinho, só contraproposta com valor.
+test('B10 R2-O1 decidirExecucao: com negociação em andamento só o que fala com o cliente é barrado; o automático segue', () => {
+  const base = { agente: 'mensageiro' as const, sensibilidade: [] as never[], certeza: 'alta' as const, papel: 'cliente', negociacao_em_andamento: true };
+  for (const verbo of ['responder', 'qualificar', 'agendar', 'enviar', 'reativar'] as const) {
+    const d = decidirExecucao({ ...base, verbo, delegado: true });
+    assert.equal(d.executar, false, verbo);
+    assert.match((d as { motivo: string }).motivo, /negociação em andamento/, verbo);
+  }
+  for (const verbo of ['registrar', 'avisar', 'lembrar', 'pesquisar', 'avaliar', 'resumir'] as const) {
+    assert.deepEqual(decidirExecucao({ ...base, verbo, delegado: false }), { executar: true }, verbo);
+  }
+  assert.deepEqual(decidirExecucao({ ...base, verbo: 'atualizar', delegado: true }), { executar: true }, 'atualizar fica no CRM');
+});
+
+test('B10 R2 execução: cliente em negociação pelo contato; gatilhos com a mensagem do cliente; sozinho só contraproposta com valor', async () => {
+  const banco = new BancoFalso(UNICOS_B10);
+  const d = banco.dados(100);
+  let n = 0;
+  const env = (agente: 'mensageiro' | 'negociador', tipo_acao: string, extra: Record<string, unknown> = {}, classe: Record<string, unknown> = {}) =>
+    d.transaction((trx: any) =>
+      gravarEnvelope(trx, 100, {
+        chave: `b10r2:${++n}`, agente, canal: 'portal_cliente', nivel: 'porteiro', titulo: 'Teste', remetente: { papel: 'cliente' },
+        evento_fonte: { tipo: 'teste', id: n }, refs: {},
+        classificacao: { intencao: 'pedir_informacao', tipo_acao, urgencia: 'hoje', sensibilidade: [], destino: agente, certeza: 'alta', resumo: 'x', ...classe },
+        ...extra,
+      } as never),
+    );
+  await comServidor(rotas, { ...A, extras: { eventos: eventosFalsos(), ia: iaFalsa() } }, banco, {}, async (chamar) => {
+    assert.equal((await chamar('PATCH', '/agentes/mensageiro', { versao: 0, delegacoes: { responder: true } })).status, 200);
+    assert.equal((await chamar('PATCH', '/agentes/negociador', { versao: 0, delegacoes: { negociar: true } })).status, 200);
+  });
+
+  // R2-B1: só `refs.contato_id`, com negociação aberta desse cliente → escala; pelo remetente e pelo negócio também.
+  const neg = await d.criar('negociacoes', { codigo: 'N-R2', estado: 'ativa', conduzida_por: 'ia', contato_id: 501, negocio_id: 601 });
+  let r = await env('mensageiro', 'responder', { refs: { contato_id: 501 } });
+  assert.equal(r.linha.estado, 'escalada', 'pelo refs.contato_id');
+  assert.match(r.linha.por_que_parou, /negociação em andamento/);
+  assert.equal((await env('mensageiro', 'responder', { remetente: { papel: 'cliente', contato_id: 501 } })).linha.estado, 'escalada', 'pelo remetente.contato_id');
+  assert.equal((await env('mensageiro', 'responder', { refs: { negocio_id: 601 } })).linha.estado, 'escalada', 'pelo refs.negocio_id');
+  // R2-O1: o automático do Mensageiro com a negociação aberta segue.
+  assert.equal((await env('mensageiro', 'registrar', { refs: { contato_id: 501 } })).linha.estado, 'executada', 'automático não é barrado');
+  // Outro cliente da mesma conta: responde.
+  assert.equal((await env('mensageiro', 'responder', { refs: { contato_id: 502 } })).linha.estado, 'executada', 'outro cliente');
+  // Negociação de OUTRA conta com o mesmo contato_id não conta.
+  await banco.dados(200).criar('negociacoes', { codigo: 'N-OUTRA', estado: 'ativa', conduzida_por: 'ia', contato_id: 502, negocio_id: 602 });
+  assert.equal((await env('mensageiro', 'responder', { refs: { contato_id: 502, negocio_id: 602 } })).linha.estado, 'executada', 'outra conta não conta');
+  // Encerrada não impede.
+  await d.atualizar('negociacoes', Number(neg.id), { estado: 'perdida' });
+  assert.equal((await env('mensageiro', 'responder', { refs: { contato_id: 501 } })).linha.estado, 'executada', 'encerrada não impede');
+  await d.atualizar('negociacoes', Number(neg.id), { estado: 'ativa' });
+
+  // negociar: mandato vigente, faz sozinho e autorização.
+  const mand = await d.criar('mandatos_negociacao', { negociacao_id: neg.id, versao: 1, ...MANDATO, passo_max_pct: 0.4, rodadas_max: 4, autonomia: 'faz_sozinho', autorizacao_proprietario: { tipo: 'mensagem', data: '2026-10-20' } });
+  await d.atualizar('negociacoes', Number(neg.id), { mandato_id: mand.id });
+  const preco = { sensibilidade: ['preco'], intencao: 'fazer_oferta' };
+  const negociar = (extra: Record<string, unknown>) => env('negociador', 'negociar', { refs: { negociacao_id: neg.id }, ...extra }, preco);
+  const valido = { movimento: 'contraproposta', contraproposta: { valor_c: PEDIDO - 1_000_000 }, mensagem: null };
+  const semSigiloNemTexto = (linha: Record<string, unknown>, texto?: string) => {
+    const t = JSON.stringify(linha);
+    for (const v of [RECUO, ALVO, RECUO - 1]) assert.ok(!t.includes(String(v)), `sem ${v} no envelope`);
+    assert.ok(!t.includes(BATNA), 'sem BATNA no envelope');
+    if (texto) assert.ok(!t.includes(texto), 'sem o texto do cliente no envelope');
+  };
+
+  // R2-B2: mensagem neutra + contraproposta válida → executa.
+  r = await negociar({ movimento: valido, mensagem_cliente: 'Consegue melhorar o valor?' });
+  assert.equal(r.linha.estado, 'executada', JSON.stringify(r.linha.por_que_parou));
+  // Pedido de pessoa ou aceite na mensagem do cliente → escala, sem o texto no envelope.
+  for (const texto of ['Quero falar com o corretor, por favor', 'Fechado, eu topo!']) {
+    r = await negociar({ movimento: valido, mensagem_cliente: texto });
+    assert.equal(r.linha.estado, 'escalada', texto);
+    assert.match(r.linha.por_que_parou, /pede você/, texto);
+    semSigiloNemTexto(r.linha, texto);
+  }
+  // Sem a mensagem fornecida pelo chamador → escala com motivo em frase.
+  for (const extra of [{}, { mensagem_cliente: null }]) {
+    r = await negociar({ movimento: valido, ...extra });
+    assert.equal(r.linha.estado, 'escalada', JSON.stringify(extra));
+    assert.match(r.linha.por_que_parou, /Sem a mensagem do cliente/);
+  }
+  // A estimativa nova do teto entra nos gatilhos como no motor: teto abaixo do recuo (sem ZOPA) → escala.
+  r = await negociar({ movimento: { ...valido, teto_estimado_comprador_c: 100_000_000 }, mensagem_cliente: 'Consegue melhorar o valor?' });
+  assert.equal(r.linha.estado, 'escalada', 'sem ZOPA pela estimativa nova');
+  semSigiloNemTexto(r.linha);
+
+  // R2-B3: responder objeção ou pedir informação (texto livre da IA) não sai sozinho.
+  for (const movimento of ['responder_objecao', 'pedir_informacao']) {
+    r = await negociar({ movimento: { movimento, contraproposta: null, mensagem: 'Entendo, o imóvel tem vaga coberta e reforma recente.' }, mensagem_cliente: 'Achei o preço alto.' });
+    assert.equal(r.linha.estado, 'escalada', movimento);
+    assert.match(r.linha.por_que_parou, /contraproposta com valor/, movimento);
+    semSigiloNemTexto(r.linha, 'Achei o preço alto.');
+  }
 });

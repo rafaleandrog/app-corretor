@@ -541,6 +541,18 @@ export interface CondicaoNegociar {
   garantias_ok: boolean;
   /** As garantias que barraram, pelo nome (piso, passo, rodadas...): só para o motivo, sem valor. */
   garantias_barradas?: readonly Garantia[];
+  /**
+   * Os gatilhos de passagem de 10.9.5 foram avaliados com a mensagem do cliente DAQUELA entrada, fornecida
+   * pelo backend que chama (nunca pelo agente). Sem ela não há como conferir "quero falar com uma pessoa"
+   * ou "fechado": nada sai sozinho. Só `true` explícito libera.
+   */
+  mensagem_cliente_conferida: boolean;
+  /**
+   * O movimento é contraproposta com valor (`movimento` = "contraproposta" e `valor_c`). É o único que sai
+   * sozinho, como no motor (`enviaSozinho`): o resto (responder objeção, pedir informação) leva texto livre
+   * da IA e passa pelo corretor. Só `true` explícito libera.
+   */
+  contraproposta_com_valor: boolean;
 }
 
 export interface EntradaDecisao {
@@ -558,8 +570,10 @@ export interface EntradaDecisao {
   /** O remetente deixou o contato (`remetente.contato_id`): o visitante só pode ser cadastrado assim. */
   contato_deixado?: boolean;
   /**
-   * O envelope aponta (`refs.negociacao_id`) para uma negociação da conta em andamento (não encerrada):
-   * o Negociador ou o corretor conduz a conversa, e o Mensageiro não age nela sozinho (§ 5.2 regra 3).
+   * O cliente do envelope tem negociação da conta em andamento (não encerrada), achada pela negociação
+   * (`refs.negociacao_id`), pelo negócio (`refs.negocio_id`) ou pelo contato (`refs.contato_id`,
+   * `remetente.contato_id`): o Negociador ou o corretor conduz a conversa, e o Mensageiro não fala nela
+   * sozinho (§ 5.2 regra 3; vale para `VERBOS_BARRADOS_NA_NEGOCIACAO`).
    */
   negociacao_em_andamento?: boolean;
 }
@@ -568,6 +582,13 @@ export type DecisaoExecucao = { executar: true } | { executar: false; motivo: st
 
 /** Verbos que falam com o cliente: certeza média nunca os executa sozinha (§ 5.3). */
 export const VERBOS_QUE_FALAM_COM_O_CLIENTE: readonly TipoAcao[] = ['responder', 'enviar', 'reativar'];
+
+/**
+ * Verbos do Mensageiro que falam com o cliente ou o comprometem (§ 5.1): com negociação em andamento quem
+ * fala com ele é o Negociador ou o corretor (§ 5.2 regra 3). `qualificar` pergunta ao cliente e `agendar`
+ * propõe visita; `cadastrar` e `atualizar` ficam no CRM e os automáticos seguem.
+ */
+export const VERBOS_BARRADOS_NA_NEGOCIACAO: readonly TipoAcao[] = ['responder', 'qualificar', 'agendar', 'enviar', 'reativar'];
 
 const SENSIBILIDADE_SEMPRE_ESCALA: readonly Sensibilidade[] = ['juridico', 'documental', 'agressividade'];
 const SENSIBILIDADE_SO_NEGOCIAR: readonly Sensibilidade[] = ['preco', 'desconto', 'comissao'];
@@ -600,7 +621,7 @@ export function decidirExecucao(e: EntradaDecisao): DecisaoExecucao {
   if (e.verbo !== 'negociar' && sens.some((s) => SENSIBILIDADE_SO_NEGOCIAR.includes(s))) return para('Fala de preço: quem decide é você.');
   if (e.certeza === 'baixa') return para('O Porteiro não teve certeza do que era: quem decide é você.');
   // Um atendente por vez (§ 5.2 regra 3): na negociação em andamento quem conduz é o Negociador ou você.
-  if (e.agente === 'mensageiro' && e.negociacao_em_andamento) {
+  if (e.agente === 'mensageiro' && e.negociacao_em_andamento && VERBOS_BARRADOS_NA_NEGOCIACAO.includes(e.verbo)) {
     return para('Há uma negociação em andamento com este cliente: quem conduz é o Negociador ou você, não o Mensageiro.');
   }
   // Papel manda (§ 5.2 regra 2): ao visitante quem responde é o Atendente do site; o agente só pesquisa e
@@ -623,7 +644,13 @@ export function decidirExecucao(e: EntradaDecisao): DecisaoExecucao {
     if (n?.aceite) return para(MOTIVO_CADEADO.aceite_final);
     if (!n) return para('Sem negociação desta conta o Negociador não age sozinho.');
     if (!n.movimento) return para('O Negociador não disse o que faria: quem decide é você.');
+    if (n.mensagem_cliente_conferida !== true) {
+      return para('Sem a mensagem do cliente desta entrada não dá para conferir se o caso pede você: quem decide é você.');
+    }
     if (n.passa_ao_corretor) return para('O caso pede você: o Negociador passou a decisão.');
+    if (n.contraproposta_com_valor !== true) {
+      return para('Sozinho o Negociador só envia contraproposta com valor; resposta em texto passa por você.');
+    }
     if (!n.conduzida_pela_ia) return para('Esta negociação está com você ou com quem você atribuiu: o Negociador não age nela.');
     if (!n.mandato_vigente) return para('Sem mandato vigente o Negociador não age sozinho.');
     if (!n.autonomia_faz_sozinho || !n.autorizacao_proprietario) return para('O mandato não dá ao Negociador autonomia com a autorização do proprietário.');

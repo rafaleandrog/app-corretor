@@ -135,23 +135,30 @@ Mesmo com a ação delegada, o agente **para e passa a você** quando:
 - o assunto é jurídico, de documento ou em tom agressivo (sempre, em qualquer agente);
 - fala de preço, desconto ou comissão, em qualquer ação que não seja a do Negociador: só o Negociador fala
   de preço, e só dentro do mandato e das travas dele (ver a última regra);
-- o Porteiro não teve certeza do que era; com certeza média (ou sem Porteiro), nada que fale com o cliente
-  (responder, mandar, retomar) sai sem você;
-- o Mensageiro quer agir num cliente com **negociação em andamento**: ali quem conduz é o Negociador ou
-  você;
+- o Porteiro não teve certeza do que era (certeza baixa: vale para qualquer ação, até as automáticas); com
+  certeza média (ou sem Porteiro), nada que fale com o cliente (responder, mandar, retomar) sai sem você;
+- o Mensageiro quer **responder, fazer perguntas de perfil, marcar visita, mandar imóvel ou retomar** um
+  cliente com **negociação em andamento** (não encerrada): ali quem conduz é o Negociador ou você. Cadastrar e
+  atualizar o cadastro continuam. O app descobre a negociação pelo próprio registro: a negociação citada, o
+  negócio ou o cliente (contato) do registro ou de quem escreveu; negociação de outra conta não conta;
 - quem escreveu é **visitante** (ou um papel que o app não reconhece): ao visitante quem responde é o
   Atendente do site, e o agente só pesquisa e, se o visitante deixou o contato, cadastra; o resto vai para
   você;
 - a ação não é daquele agente ou você não a delegou;
-- é negociação e falta alguma coisa: não há negociação desta conta, o Negociador não disse o que faria, ele
-  mesmo passou o caso a você (ou um gatilho de passagem do mandato mandou), a negociação está com você, com
+- é negociação e falta alguma coisa: não há negociação desta conta, o Negociador não disse o que faria, o app
+  não recebeu a mensagem que o cliente mandou nesta entrada (sem ela não dá para conferir se ele pediu uma
+  pessoa ou fechou o acordo), ele mesmo passou o caso a você (ou um gatilho de passagem do mandato mandou:
+  cliente pedindo uma pessoa, aceitando ou fechando), o movimento não é uma contraproposta com valor (o
+  Negociador só envia sozinho a contraproposta com valor; resposta em texto, como contornar objeção ou pedir
+  informação, passa por você), a negociação está com você, com
   o negociador da equipe, pausada, aguardando o proprietário ou encerrada, não há mandato vigente, o mandato
   não está em "Faz sozinho" com a autorização do proprietário, ou o movimento não passou nas travas do
   mandato (piso, passo máximo, rodadas, concessões, sigilo, validade e canal; o cartão diz quais).
   Aceitar o acordo e ficar abaixo do recuo **nunca** saem sozinhos.
 
-Lembrar, avisar, registrar e os outros automáticos seguem valendo para o visitante: não passam por essas
-regras de delegação, só pelas de assunto sensível acima.
+Lembrar, avisar, registrar e os outros automáticos não dependem de delegação e seguem valendo para o
+visitante e na negociação em andamento. Eles só param pelas duas primeiras regras acima (assunto sensível,
+inclusive preço, desconto e comissão) e quando o Porteiro não teve certeza.
 
 "Responder contraproposta" é o mesmo ajuste de **Enviar contraproposta dentro do mandato** (Faz sozinho =
 delegada): mudar um muda o outro.
@@ -268,6 +275,14 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     fica sem `aprovado_por_id`, e nunca se credita a quem mudou outro ajuste.
   - Em `negociar` o agente manda o `movimento` no formato da resposta do motor do Negociador:
     `{ movimento, contraproposta: { valor_c, ... }, mensagem, passar_ao_corretor }`. O app o sanea e passa
-    pelas 7 garantias do mandato (10.9.7) e pelos gatilhos de passagem; sem `movimento`, nada sai sozinho. O app
+    pelas 7 garantias do mandato (10.9.7) e pelos gatilhos de passagem; sem `movimento`, nada sai sozinho.
+    Só sai sozinho `movimento` = `contraproposta` com `valor_c` maior que zero; qualquer outro movimento
+    (texto livre) vai a Para você, e `resumir_acordo` (aceite) e valor abaixo do recuo nunca saem. O app
     lê o mandato, as propostas e a negociação (conta, vigência, autonomia, autorização, quem conduz) do banco,
     nunca do agente, na mesma transação, e compara o valor com o recuo sem guardar nem devolver o recuo.
+  - O chamador de `gravarEnvelope` passa também `mensagem_cliente`: o texto que o cliente mandou nesta
+    entrada, lido pela rota que recebe a entrada (nunca o que o agente diz); `''` = entrada sem texto. Os
+    gatilhos de passagem (10.9.5) são avaliados com ele; ausente ou nulo, nada sai sozinho. A mensagem não é
+    gravada no registro. Para o Mensageiro, o app também checa na hora se o cliente do registro
+    (`refs.negociacao_id`, `refs.negocio_id`, `refs.contato_id` ou `remetente.contato_id`) tem negociação
+    em andamento e barra responder, qualificar, agendar, enviar e reativar.
