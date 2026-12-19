@@ -276,6 +276,14 @@ test('decidir: assumir executa, descartar recusa, decidir de novo é 409, enviar
     assert.ok(!r.corpo.fizeram_hoje.some((f: any) => f.id === d1.id), 'decidido pelo corretor não entra em "fizeram hoje"');
     // O que o corretor aprovou não se desfaz por aqui.
     assert.equal((await chamar('POST', `/para-voce/${d1.id}/desfazer`)).status, 409);
+    // A decisão do corretor, lida por GET /para-voce/:id: texto completo com a hora, sem Desfazer, nunca "feita às " vazio.
+    for (const [d, frase] of [[d2, /^descartada às \d{1,2}[:h]\d{2}/], [d1, /^feita às \d{1,2}[:h]\d{2}/]] as const) {
+      const g = await chamar('GET', `/para-voce/${d.id}`);
+      assert.equal(g.status, 200);
+      assert.equal(g.corpo.desfazer.tipo, null);
+      assert.match(g.corpo.desfazer.texto, frase, JSON.stringify(g.corpo.desfazer));
+      assert.ok(!/às\s*$/.test(g.corpo.desfazer.texto));
+    }
   });
   const feita = banco.linhas('acoes_agente').find((a) => a.id === d1.id)!;
   assert.deepEqual([feita.decisao, feita.aprovado_por_id], ['assumir', 1]);
@@ -347,6 +355,21 @@ test('Desfazer de cadastrar trava contato, negócio e tarefa nessa ordem; negóc
   });
   banco.pausaNaTransacao = null;
   assert.deepEqual(travadas, ['contatos:travada', 'negocios:travada', 'atividades:travada']);
+
+  // (1b) Contato editado: o 409 sai, mas só depois das três travas (contato, negócio, tarefa), e nada é removido.
+  const editado = await cadastro(744, 'Edna');
+  banco.linhas('contatos').find((x) => x.id === editado.c.id)!.atualizado_em = depois();
+  const travadasNoConflito: string[] = [];
+  banco.pausaNaTransacao = async (t) => void (t.endsWith(':travada') && travadasNoConflito.push(t));
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/para-voce/${editado.a.id}/desfazer`);
+    assert.equal(r.status, 409, JSON.stringify(r.corpo));
+    assert.match(r.corpo.motivo, /mexeu depois/);
+  });
+  banco.pausaNaTransacao = null;
+  assert.deepEqual(travadasNoConflito, ['contatos:travada', 'negocios:travada', 'atividades:travada']);
+  nada(editado.c.id);
+  assert.equal(editado.a.estado, 'executada');
 
   // Negócio alterado depois do cadastro (o `atualizado_em` mudou): 409, nada removido.
   const neg = await cadastro(742, 'Nina');

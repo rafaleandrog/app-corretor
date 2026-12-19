@@ -72,8 +72,14 @@ function cartao(a: Linha, contato: Linha | undefined) {
 /** O cartão de "fizeram hoje": o que o app fez sozinho e se ainda dá para desfazer. */
 function feita(a: Linha, contato: Linha | undefined, fuso: string) {
   const nome = nomeDe(contato);
-  const janela = janelaDesfazer(a as never, a.feito_em ? horaNoFuso(a.feito_em, fuso) : '');
-  const vale = dentroDaJanela(janela);
+  // A decisão do corretor (assumida ou descartada) não tem Desfazer; sem `feito_em` (descartada), vale a hora da decisão.
+  const decidida = Boolean(a.decidido_em);
+  const quando = a.feito_em ?? iso(a.decidido_em);
+  const hora = quando ? horaNoFuso(quando, fuso) : '';
+  const janela = decidida
+    ? { tipo: null, ate: null, texto: a.estado === 'recusada' ? `descartada às ${hora}` : `feita às ${hora}` }
+    : janelaDesfazer(a as never, hora);
+  const vale = dentroDaJanela(janela as never);
   return {
     id: Number(a.id),
     agente: a.agente,
@@ -83,7 +89,7 @@ function feita(a: Linha, contato: Linha | undefined, fuso: string) {
     resumo: a.resumo ?? null,
     feito_em: a.feito_em,
     refs: a.refs ?? {},
-    desfazer: vale ? { tipo: janela.tipo, ate: janela.ate } : { tipo: null, ate: null, texto: janela.texto ?? `feita às ${a.feito_em ? horaNoFuso(a.feito_em, fuso) : ''}` },
+    desfazer: vale ? { tipo: janela.tipo, ate: janela.ate } : { tipo: null, ate: null, texto: janela.texto ?? `feita às ${hora}` },
   };
 }
 
@@ -201,12 +207,17 @@ async function mexeramNoCliente(trx: HelperDados, contatoId: number, efeito: Efe
   return false;
 }
 
-/** A linha ainda é a que o app deixou (existe e o `atualizado_em` não mudou)? */
-async function intacta(trx: HelperDados, tabela: string, m: { id: number; atualizado_em: string | null } | undefined): Promise<Linha | null> {
+/**
+ * Trava a linha (`SELECT … FOR UPDATE`, banco-de-dados.md § buscar-travar) sem conferir nada: quem edita ou conclui
+ * depois espera o COMMIT. Removida devolve null (e fica travada).
+ */
+async function travar(trx: HelperDados, tabela: string, m: { id: number; atualizado_em: string | null } | undefined): Promise<Linha | null> {
+  return m ? trx.buscar(tabela, m.id, { travar: true }) : null;
+}
+
+/** A linha travada ainda é a que o app deixou (existe e o `atualizado_em` não mudou)? Sem marca (`m` ausente), não há o que conferir. */
+function intacta(m: { id: number; atualizado_em: string | null } | undefined, l: Linha | null): Linha | null {
   if (!m) return null;
-  // `SELECT … FOR UPDATE` (banco-de-dados.md § buscar-travar): a conferência e a escrita abaixo veem a mesma
-  // linha, e quem editar ou concluir depois espera o COMMIT. Removida devolve null (e fica travada).
-  const l = await trx.buscar(tabela, m.id, { travar: true });
   if (!l) throw new Conflito('O que o app criou já foi removido.');
   if (iso(l.atualizado_em) !== m.atualizado_em) throw new Conflito('Alguém mexeu depois: desfaça pela ficha.');
   return l;
@@ -230,12 +241,18 @@ paraVoceRotas.post(
     try {
       await dados.transaction(async (trx: HelperDados) => {
         if (a.tipo_acao === 'cadastrar') {
-          // Remove (soft delete) o que o cadastro criou, só se ninguém mexeu depois. Trava sempre na mesma ordem
-          // (contato, negócio, tarefa) e só então confere: a varredura de `mexeramNoCliente` vem depois da trava
-          // do contato e enxerga o que outra transação já commitou.
-          const contato = await intacta(trx, 'contatos', efeito.contato);
-          const negocio = await intacta(trx, 'negocios', efeito.negocio);
-          const tarefa = await intacta(trx, 'atividades', efeito.atividade);
+          // Remove (soft delete) o que o cadastro criou, só se ninguém mexeu depois. Primeiro trava as três linhas que
+          // existirem, sempre na mesma ordem (contato, negócio, tarefa), antes de qualquer conferência (`atualizado_em`,
+          // status, `mexeramNoCliente`); só então confere e remove. Assim nenhum 409 sai com linha por travar, e a
+          // varredura de `mexeramNoCliente` enxerga o que outra transação já commitou.
+          const [lContato, lNegocio, lTarefa] = [
+            await travar(trx, 'contatos', efeito.contato),
+            await travar(trx, 'negocios', efeito.negocio),
+            await travar(trx, 'atividades', efeito.atividade),
+          ];
+          const contato = intacta(efeito.contato, lContato);
+          const negocio = intacta(efeito.negocio, lNegocio);
+          const tarefa = intacta(efeito.atividade, lTarefa);
           if (!contato) throw new Conflito('Não há cadastro a desfazer.');
           if (tarefa && tarefa.status !== 'pendente') throw new Conflito('A tarefa do cliente já foi tratada: desfaça pela ficha.');
           if (await mexeramNoCliente(trx, Number(contato.id), efeito)) throw new Conflito('O cliente já tem outros registros: desfaça pela ficha.');
@@ -243,9 +260,9 @@ paraVoceRotas.post(
           if (negocio) await trx.remover('negocios', Number(negocio.id), eu(req));
           await trx.remover('contatos', Number(contato.id), eu(req));
         } else if (a.tipo_acao === 'lembrar') {
-          // Cancela a tarefa do lembrete (não há agendamento à parte: a tarefa é o lembrete). A tarefa vem travada
-          // por `intacta`: ninguém a conclui entre a conferência e esta escrita.
-          const tarefa = await intacta(trx, 'atividades', efeito.atividade);
+          // Cancela a tarefa do lembrete (não há agendamento à parte: a tarefa é o lembrete). É a única linha do
+          // efeito: travada antes de conferir, ninguém a conclui entre a conferência e esta escrita.
+          const tarefa = intacta(efeito.atividade, await travar(trx, 'atividades', efeito.atividade));
           if (!tarefa || tarefa.status !== 'pendente') throw new Conflito('O lembrete já foi tratado.');
           await trx.atualizar('atividades', Number(tarefa.id), { status: 'cancelada' });
         } else {

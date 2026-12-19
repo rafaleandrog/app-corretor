@@ -185,7 +185,7 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     `desfazer` {`tipo`: `desfazer`, `revogar_link` ou nulo, `ate`; nulo traz `texto`}) e `fizeram_hoje_total`.
     `agente` é `app` ou `rotina` nesta versão.
   - `GET /para-voce/:id` → uma ação da conta, no mesmo cartão da lista: a que espera você vem como um item
-    de `decisoes.itens`; as outras, como um item de `fizeram_hoje`. Sem o efeito e sem o texto da entrada.
+    de `decisoes.itens`; as outras, como um item de `fizeram_hoje`. Sem o efeito e sem o texto da entrada. A que você já decidiu vem sem Desfazer, com a hora da decisão no texto ("feita às 14:02" ou "descartada às 14:02").
     De outra conta, ou inexistente: 404. É o endereço do evento `entrada_recebida` (`para-voce/{acao_id}`).
   - `POST /para-voce/:id/decidir` com `{ "decisao": "assumir" | "descartar" | "enviar", "texto"? }` →
     `{ "estado": "executada" }` (assumir) ou `{ "estado": "recusada" }` (descartar). Decidida antes: 409.
