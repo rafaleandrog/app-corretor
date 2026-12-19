@@ -1704,7 +1704,8 @@
           "obrigatorio": true,
           "opcoes": [
             "visita",
-            "whatsapp"
+            "whatsapp",
+            "ficha"
           ]
         },
         "ocorrido_em": {
@@ -1725,6 +1726,26 @@
           "tipo": "referencia",
           "tabela_ref": "origens",
           "ao_deletar": "anular"
+        },
+        "fonte": {
+          "tipo": "texto",
+          "limite": 20,
+          "opcoes": [
+            "pagina",
+            "whatsapp",
+            "instagram",
+            "facebook",
+            "tiktok",
+            "youtube",
+            "portal",
+            "indicacao",
+            "rede",
+            "incorporadora",
+            "placa",
+            "evento",
+            "importacao",
+            "outro"
+          ]
         }
       },
       "indices": [

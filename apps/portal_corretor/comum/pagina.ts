@@ -240,12 +240,13 @@ export function validarLead(corpo: Record<string, unknown>): Resultado<Lead> {
 
 // ---------- Campanha do link (#363, B3) ----------
 
-/** Tamanho máximo da campanha (`utm_campaign` ou `?o=`), do canal e do meio, depois da limpeza. */
+/** Tamanho máximo da campanha (`utm_campaign` ou `?o=`), da fonte e do meio, depois da limpeza. */
 export const LIMITE_CAMPANHA = 80;
 
 /**
- * `utm_source` → `origens.canal`. Valor conhecido cai no canal dele; valor desconhecido cai em
- * `outro` (nunca cria canal novo); sem `utm_source`, `pagina`, como hoje.
+ * `utm_source` → fonte, no vocabulário de `origens.canal`. Valor conhecido cai no canal dele; valor
+ * desconhecido cai em `outro` (nunca cria valor novo); sem `utm_source`, `pagina`. A fonte não vira o
+ * canal da origem: o contato da Página segue com o canal `pagina` (decisão do B3).
  */
 export const CANAL_DA_UTM: Record<string, string> = {
   instagram: 'instagram', ig: 'instagram', insta: 'instagram',
@@ -276,30 +277,35 @@ export function campanhaLimpa(v: unknown): string | null {
   return t || null;
 }
 
-/** O canal de `origens` para um `utm_source` (ver {@link CANAL_DA_UTM}). */
+/** A fonte de um `utm_source`, no vocabulário de `origens.canal` (ver {@link CANAL_DA_UTM}). */
 export function canalDaUtm(source: unknown): string {
   const s = campanhaLimpa(source)?.toLowerCase().replace(/[\s.-]+/g, '_') ?? null;
   if (!s) return 'pagina';
   return CANAL_DA_UTM[s] ?? 'outro';
 }
 
-/** A origem que o link traz: canal e campanha. `null` quando o link não traz nada (segue como hoje). */
+/**
+ * O que o link traz (#363, decisão do B3): a **fonte** do anúncio (`utm_source` já no vocabulário de
+ * `origens.canal`, ver {@link canalDaUtm}) e a **campanha**. A fonte é atributo à parte: quem entra pela
+ * Página continua com o canal `pagina` (a porta de entrada); a origem guardada é `pagina` + campanha.
+ * `null` quando o link não traz nada (segue como hoje).
+ */
 export interface OrigemDoLink {
-  canal: string;
+  fonte: string | null;
   campanha: string | null;
 }
 
 /**
  * Lê `utm_source`, `utm_campaign` e o atalho `o` de um corpo (webhook) ou da URL. `utm_campaign`
- * vale sobre `o` quando os dois vêm. Sem nenhum dos três, `null`. `utm_medium` é aceito e não muda a
- * origem (fica para a etapa 2).
+ * vale sobre `o` quando os dois vêm. Sem nenhum dos três, `null`. `utm_medium` é aceito e não é
+ * gravado (fica para a etapa 2).
  */
 export function origemDoLink(corpo: Record<string, unknown> | null | undefined): OrigemDoLink | null {
   if (!corpo) return null;
   const campanha = campanhaLimpa(corpo.utm_campaign) ?? campanhaLimpa(corpo.o);
-  const temFonte = !!campanhaLimpa(corpo.utm_source);
-  if (!campanha && !temFonte) return null;
-  return { canal: canalDaUtm(corpo.utm_source), campanha };
+  const fonte = campanhaLimpa(corpo.utm_source) ? canalDaUtm(corpo.utm_source) : null;
+  if (!campanha && !fonte) return null;
+  return { fonte, campanha };
 }
 
 /** Os campos da campanha que a página pública guarda na aba e manda no sinal e no formulário. */

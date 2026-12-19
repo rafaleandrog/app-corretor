@@ -5,7 +5,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import type { ContextoListener, HelperDados } from '@urbiverso/sdk';
 import { CENTAVOS_MAXIMO, ETAPAS_PADRAO } from '../comum/crm';
 import { iso, MARCO_PADRAO } from '../comum/funil';
-import { origemDoLink, campanhaLimpa, type OrigemDoLink } from '../comum/pagina';
+import { CANAL_DA_UTM, origemDoLink, campanhaLimpa, type OrigemDoLink } from '../comum/pagina';
 import { validarLead } from '../comum/pagina';
 import { id, temByteNulo } from './acesso';
 import { reclassificar } from './inteligencia';
@@ -276,8 +276,14 @@ const VALOR_MAXIMO_C = CENTAVOS_MAXIMO;
 /** Começo do recado ao corretor quando a oferta do portal é implausível (#194). */
 const AVISO_OFERTA_IMPLAUSIVEL = 'Pelo portal, o cliente';
 
-/** O que a página pública mede (#292). */
-const TIPOS_SINAL = ['visita', 'whatsapp'];
+/**
+ * O que a página pública mede (#292). `visita` é a visita da aba no dia (uma por aba e dia, entre pela
+ * página ou direto pela ficha; é o denominador de anúncio → contato). `ficha` (#363) é a ficha de outro
+ * imóvel aberta na mesma aba e dia: conta só nos números por imóvel, nunca de novo como visita.
+ */
+const TIPOS_SINAL = ['visita', 'whatsapp', 'ficha'];
+/** As fontes que o sinal aceita gravar: o vocabulário de `CANAL_DA_UTM` (o mesmo de `origens.canal`). */
+const FONTES = new Set(Object.values(CANAL_DA_UTM));
 /** User-Agent de robô, prévia de link ou ferramenta de linha de comando: não conta (vazio também não). */
 const ROBO = /bot|crawl|spider|slurp|preview|headless|facebookexternalhit|whatsapp|telegram|curl|wget|python/i;
 export function ehRobo(userAgent: unknown): boolean {
@@ -290,20 +296,22 @@ const contaDoIngresso = (req: Request) => {
   return Number.isInteger(c) && c > 0 ? c : null;
 };
 
-/** Canal e campanha no payload dos eventos da Página (#363): `null` nos dois quando o link não traz nada; só com `utm_source`, canal sem campanha. */
-const camposDaCampanha = (o: OrigemDoLink | null) => ({ canal: o?.canal ?? null, campanha: o?.campanha ?? null });
+/** Fonte e campanha no payload dos eventos da Página (#363): `null` nos dois quando o link não traz nada; só com `utm_source`, fonte sem campanha. */
+const camposDaCampanha = (o: OrigemDoLink | null) => ({ fonte: o?.fonte ?? null, campanha: o?.campanha ?? null });
 
-/** Teto de origens por conta (todas as da conta, não só as do link): com o teto, fonte ou campanha nova do link público não cria linha (ninguém enche a lista de origens). */
+/** Teto de origens por conta (todas as da conta, não só as do link): com o teto, campanha nova do link público não cria linha (ninguém enche a lista de origens). */
 export const MAXIMO_ORIGENS_DO_LINK = 300;
 
 /**
- * A origem `canal` + `campanha` da conta, criada se faltar e houver espaço. `null` sem canal no
- * evento (link sem fonte nem campanha) ou com a conta no teto (conta todas as origens dela). Só fonte: campanha nula. A criação concorrente cai no único `canal+campanha` e o bloco repete.
+ * A origem `pagina` + `campanha` da conta (decisão do B3: quem entra pela Página fica no canal `pagina`; a
+ * fonte do anúncio é guardada à parte), criada se faltar e houver espaço. `null` sem campanha no evento
+ * (link sem campanha, só com fonte ou sem nada) ou com a conta no teto (conta todas as origens dela). A
+ * criação concorrente cai no único `canal+campanha` e o bloco repete.
  */
 async function origemDaCampanha(trx: HelperDados, conta: number, p: Linha): Promise<Linha | null> {
-  const canal = typeof p.canal === 'string' ? p.canal : null;
-  if (!canal) return null;
-  const campanha = typeof p.campanha === 'string' ? p.campanha : null;
+  const campanha = typeof p.campanha === 'string' && p.campanha ? p.campanha : null;
+  if (!campanha) return null;
+  const canal = 'pagina';
   const doCanal = await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal }, maximo: 10_000 });
   const achada = doCanal.find((o) => (o.campanha ?? null) === campanha);
   if (achada) return achada;
@@ -447,6 +455,8 @@ const webhooksBrutos = {
     const corpo = req.body as Linha;
     // Ficha do imóvel e campanha do link (#363): o código e a campanha, já cortados; o listener confere o imóvel na conta.
     const imovel_codigo = campanhaLimpa(corpo.imovel_codigo)?.slice(0, 30) ?? null;
+    // A ficha sem imóvel não é sinal de nada.
+    if (tipo === 'ficha' && !imovel_codigo) return res.status(422).json({ erro: true, codigo: 'DADOS_INVALIDOS', mensagem: 'Sinal inválido.' });
     await req.eventos!.publicar('pagina_sinal', { tipo, imovel_codigo, ...camposDaCampanha(origemDoLink(corpo)) }, { conta_id: conta });
     res.json({ ok: true });
   },
@@ -596,8 +606,8 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
         resumo: `Novo pedido ${onde}${veioComo}${p.mensagem ? `: ${String(p.mensagem).slice(0, 180)}` : ''}`.slice(0, 300),
         dados: {
           origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, existente: true,
-          // A campanha do link (#363) fica só citada: o contato que já existia não muda de origem (D-129).
-          canal: p.canal ?? null, campanha: p.campanha ?? null,
+          // A fonte e a campanha do link (#363) ficam só citadas: o contato que já existia não muda de origem (D-129).
+          fonte: p.fonte ?? null, campanha: p.campanha ?? null,
           nome_enviado: p.nome ?? null, nome_diverge: nomeDiverge, email_enviado: emailDiverge ? p.email : null, consentimento_id: Number(consentimento.id),
           // Contato que já existia não ganha a conversa (D-129: o formulário é anônimo); ela fica citada aqui.
           conversa,
@@ -622,7 +632,8 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       return;
     }
     // Origem: canal `pagina`; pelo Atendente, a campanha "Atendente do site" (criada se faltar). Com a
-    // campanha do link (#363), a origem dela (`canal` + `campanha`); conta no teto de origens, a da página.
+    // campanha do link (#363), `pagina` + a campanha (a fonte do anúncio fica à parte, nos dados da
+    // atividade); conta no teto de origens, a da página.
     const campanha = conversa ? CAMPANHA_ATENDENTE : null;
     const origemPagina = async () =>
       (await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal: 'pagina' }, maximo: 200 })).find((o) => (o.campanha ?? null) === campanha);
@@ -657,7 +668,7 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       ).slice(0, 300),
       dados: {
         origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, negocio_id: negocioId, consentimento_id: Number(consentimento.id), conversa,
-        canal: p.canal ?? null, campanha: p.campanha ?? null,
+        fonte: p.fonte ?? null, campanha: p.campanha ?? null,
       },
       ocorrido_em: agora,
     });
@@ -743,8 +754,12 @@ export async function aoSinalPagina(evento: EventoConta, ctx: ContextoListener) 
     if ((await trx.varrerTudo('sinais_pagina', { filtros: { conta_id: conta, evento_id: eventoId }, maximo: 1 })).length) return;
     // Imóvel da ficha (#363): só se o código é de um imóvel desta conta; senão o sinal fica sem imóvel.
     const imovel = codigo ? (await trx.varrerTudo('imoveis', { filtros: { conta_id: conta, codigo }, maximo: 1 }))[0] : null;
+    // A ficha (#363) só vale pelo imóvel: sem imóvel desta conta, não grava nada (não é visita).
+    if (tipo === 'ficha' && !imovel) return;
     const origem = await origemDaCampanha(trx, conta, p);
-    await trx.criar('sinais_pagina', { tipo, ocorrido_em, evento_id: eventoId, imovel_id: imovel?.id ?? null, origem_id: origem?.id ?? null });
+    // A fonte do anúncio fica à parte da origem (decisão do B3), só com valor do vocabulário.
+    const fonte = typeof p.fonte === 'string' && FONTES.has(p.fonte) ? p.fonte : null;
+    await trx.criar('sinais_pagina', { tipo, ocorrido_em, evento_id: eventoId, imovel_id: imovel?.id ?? null, origem_id: origem?.id ?? null, fonte });
   });
 }
 

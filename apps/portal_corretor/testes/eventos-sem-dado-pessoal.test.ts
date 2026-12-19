@@ -29,8 +29,8 @@ const eh_id = (c: string) => c.endsWith('_id') || ['negociacao', 'proposta', 'vi
 const NAO_PESSOAIS = new Set([
   // Atendente do site (#294): o id da conversa (gerado pelo navegador), os códigos citados, o sinal e os tokens.
   'conversa', 'imoveis_citados', 'sem_resposta', 'tokens_entrada', 'tokens_saida',
-  // A campanha do link (#363): canal de `origens` e o texto da campanha, já limpos (nada do visitante).
-  'canal', 'campanha',
+  // A campanha do link (#363): a fonte do anúncio (vocabulário de `origens.canal`) e o texto da campanha, já limpos (nada do visitante).
+  'fonte', 'campanha',
   'codigo', 'imovel_codigo', 'reacao', 'tipo', 'origem', 'agendada_para', 'quando', 'valor_c', 'rede', 'total', 'novos', 'atualizados', 'ignorados', 'motivo_perda']);
 /**
  * Tipo auditável (auditoria.md): a trilha da plataforma exige `ator.desc` não vazio, então o nome de quem agiu vai no

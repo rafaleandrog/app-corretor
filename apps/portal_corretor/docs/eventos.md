@@ -21,7 +21,7 @@ Os eventos são sempre da **sua conta**: o corretor de outra conta não recebe n
 
 | Quando | Evento |
 |---|---|
-| Alguém pede contato pela sua página ou pela ficha de um imóvel (com o canal e a campanha do link, quando houver) | `lead_recebido` |
+| Alguém pede contato pela sua página ou pela ficha de um imóvel (com a fonte e a campanha do link, quando houver) | `lead_recebido` |
 | O cliente clica num link de imóvel que você mandou | `link_clicado` |
 | O Atendente do site responde um visitante da sua página (ninguém é avisado; é o que grava a conversa) | `atendente_respondeu` |
 | O cliente reage a uma seleção (gostei, quero visitar, conversar sobre o preço) | `reacao_recebida`; "quero visitar" também avisa `visita_pedida` |

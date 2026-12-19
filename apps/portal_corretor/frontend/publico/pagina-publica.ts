@@ -434,11 +434,11 @@ export class PcPaginaPublica extends LitElement {
 
   /**
    * Medição da página (#292): manda o tipo (e, desde a #363, o código do imóvel da ficha e a campanha do
-   * link) ao endereço de entrada da conta, sem esperar a resposta e sem nada do visitante. Sem `url_sinal` (prévia, página publicada antes da medição) e com navegador
+   * link; `ficha` é a ficha aberta depois da visita do dia, ver `contarVisita`) ao endereço de entrada da conta, sem esperar a resposta e sem nada do visitante. Sem `url_sinal` (prévia, página publicada antes da medição) e com navegador
    * automatizado (`navigator.webdriver`) não faz nada, para visita e para WhatsApp: é o único ponto
    * por onde um sinal sai.
    */
-  private sinal(tipo: 'visita' | 'whatsapp') {
+  private sinal(tipo: 'visita' | 'ficha' | 'whatsapp') {
     const url = this.previa ? null : this.pagina?.url_sinal;
     if (!url) return;
     if ((navigator as Navigator & { webdriver?: boolean }).webdriver === true) return;
@@ -453,20 +453,28 @@ export class PcPaginaPublica extends LitElement {
   }
 
   /**
-   * Uma visita por página (e por ficha de imóvel) por aba por dia: a chave fica no `sessionStorage` (sem ele, uma por
-   * carregamento). Navegador automatizado não conta (a guarda está em `sinal`).
+   * Uma visita por aba por dia (#292; #363, decisão do B3): entre pela página ou direto pela ficha de um
+   * imóvel, a primeira abertura do dia na aba manda `visita` (com o código do imóvel, se é a ficha) — é o
+   * denominador de anúncio → contato. Página → ficha (ou ficha → outra ficha) na mesma aba e dia não é
+   * visita de novo: a ficha de um imóvel ainda não visto manda `ficha`, que conta só nos números por
+   * imóvel. As chaves ficam no `sessionStorage` (sem ele, uma visita por carregamento). Navegador
+   * automatizado não conta (a guarda está em `sinal`).
    */
   private contarVisita() {
     if (this.previa || !this.pagina?.url_sinal) return;
-    // A ficha de cada imóvel conta à parte (#363): a chave leva o código.
-    const chave = `pc-visita:${this.pagina.endereco}:${this.imovel?.codigo ?? ''}:${new Date().toLocaleDateString('sv-SE')}`;
+    const dia = new Date().toLocaleDateString('sv-SE');
+    const daAba = `pc-visita:${this.pagina.endereco}:${dia}`;
+    const codigo = this.imovel?.codigo ? String(this.imovel.codigo) : null;
+    const doImovel = codigo ? `pc-visita:${this.pagina.endereco}:${dia}:${codigo}` : null;
+    let tipo: 'visita' | 'ficha' | null = 'visita';
     try {
-      if (window.sessionStorage.getItem(chave)) return;
-      window.sessionStorage.setItem(chave, '1');
+      if (window.sessionStorage.getItem(daAba)) tipo = doImovel && !window.sessionStorage.getItem(doImovel) ? 'ficha' : null;
+      window.sessionStorage.setItem(daAba, '1');
+      if (doImovel) window.sessionStorage.setItem(doImovel, '1');
     } catch {
-      /* sem armazenamento: conta este carregamento */
+      /* sem armazenamento: conta este carregamento como visita */
     }
-    this.sinal('visita');
+    if (tipo) this.sinal(tipo);
   }
 
   /**

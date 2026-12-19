@@ -392,7 +392,7 @@
         "responsavel_id",
         "ip_hash",
         "conversa",
-        "canal",
+        "fonte",
         "campanha"
       ],
       "conteudo": "Novo contato pela sua página",
@@ -892,7 +892,7 @@
       "campos": [
         "tipo",
         "imovel_codigo",
-        "canal",
+        "fonte",
         "campanha"
       ],
       "conteudo": "Movimento na sua página",

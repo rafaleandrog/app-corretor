@@ -185,9 +185,11 @@ não aparece. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
 
 Com a página no ar, o app conta, nos **últimos 30 dias**:
 
-- **Visitas à página:** a abertura da sua página, **uma vez por dia em cada aba do navegador**
-  (recarregar não conta de novo). A ficha de cada imóvel conta à parte, uma vez por dia em cada aba,
-  e a visita à ficha guarda **qual imóvel** foi visto (para os números por imóvel);
+- **Visitas à página:** **uma por dia em cada aba do navegador**, entre o visitante pela sua página ou
+  direto pela ficha de um imóvel (recarregar não conta de novo). Página → ficha na mesma aba e dia é
+  **uma** visita, não duas. Quando a ficha é aberta, o app guarda também **qual imóvel** foi visto (a
+  ficha de cada imóvel, uma vez por dia em cada aba), para os números por imóvel; essa contagem fica à
+  parte e não soma de novo nas visitas;
 - **Cliques no WhatsApp:** cada toque num botão de WhatsApp da página (capa, cartões, cartão do
   corretor e botão fixo; dois toques no mesmo segundo contam um);
 - **Contatos pelo formulário:** os clientes que chegaram pelo formulário da página e da ficha.
@@ -216,25 +218,28 @@ O que o app faz com isso:
 
 - a campanha fica guardada **na aba** do visitante: quem chega pelo link e navega até a ficha continua
   contando para a mesma campanha; um link com outra campanha troca a guardada;
-- a visita, o toque no WhatsApp e o contato pelo formulário levam a campanha. Ela vira uma **origem**
-  (canal + campanha) da sua conta, criada na primeira vez e reaproveitada depois; o cliente novo e o
-  negócio dele nascem com essa origem. Cliente que já existia **não muda de origem** (o formulário é
-  anônimo): a campanha fica só citada no pedido, na linha do tempo;
-- o canal sai do `utm_source` (maiúsculas, espaço, ponto e hífen não importam): `instagram`/`ig`/`insta`,
+- quem chega pela página continua vindo **pela Página**: o canal da origem é sempre Página, e é por ele
+  que contam "Contatos pelo formulário" e a taxa anúncio → contato dos Números. A **fonte** do anúncio
+  (`utm_source`) e a **campanha** ficam guardadas à parte, sem trocar o canal;
+- a visita, o toque no WhatsApp e o contato pelo formulário levam a fonte e a campanha. A campanha vira
+  uma **origem** da sua conta (Página + campanha), criada na primeira vez e reaproveitada depois; o
+  cliente novo e o negócio dele nascem com essa origem. A fonte fica gravada na visita e no toque, e
+  citada no pedido, na linha do tempo. Cliente que já existia **não muda de origem** (o formulário é
+  anônimo): a fonte e a campanha ficam só citadas no pedido;
+- a fonte sai do `utm_source` (maiúsculas, espaço, ponto e hífen não importam): `instagram`/`ig`/`insta`,
   `facebook`/`fb`/`meta`, `tiktok`/`tt`, `youtube`/`yt`, `whatsapp`/`wa`, portais (`portal`,
   `zap_imoveis`, `zapimoveis`, `vivareal`, `olx`, `imovelweb`, `quintoandar` → Portal),
   `indicacao`, `placa`, `evento` e `site`/`pagina`. Valor desconhecido cai em **Outro** (o app nunca
-  cria canal novo); sem `utm_source`, **Página**;
+  cria valor novo);
 - a campanha é limpa antes de gravar: só letras, números, espaço, `-`, `_` e `.`, até 80 caracteres;
   HTML e símbolos saem. O `utm_medium` é aceito e ainda não é gravado;
 - se o link não traz nada (nem fonte nem campanha), a **visita** fica sem origem e o **contato novo**
   nasce com a origem Página, sem campanha (a Página é criada se ainda não existir);
-- se traz **só a fonte** (`utm_source`, sem campanha), a visita e o contato levam o canal dessa fonte,
-  sem campanha (`utm_source=instagram` vira origem Instagram); fonte desconhecida vira Outro;
-- se traz **campanha** (`utm_campaign` ou `o`), com ou sem fonte, a origem tem a campanha; sem fonte o
-  canal é Página;
+- se traz **só a fonte** (`utm_source`, sem campanha), a visita fica sem origem e com a fonte, e o
+  contato novo nasce com a origem Página, sem campanha (a fonte fica citada no pedido);
+- se traz **campanha** (`utm_campaign` ou `o`), com ou sem fonte, a origem é Página + a campanha;
 - a conta tem um teto de **300 origens**, contadas todas (as do link e as que você criou ou o app criou
-  por outro caminho): com 300 ou mais, fonte ou campanha nova do link não cria origem (a visita conta
+  por outro caminho): com 300 ou mais, campanha nova do link não cria origem (a visita conta
   sem origem e o contato nasce com a origem Página). O teto vale só para as origens criadas pelo link;
   o contato novo ainda cria a origem Página quando ela não existe, e o Atendente do site cria a sua
   campanha, então o total pode passar um pouco de 300.
@@ -366,12 +371,13 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
   - `clique_link`: o clique no link;
   - `sinal_pagina`: a visita e o toque no WhatsApp da página ([Medição](#medição)). Página já no ar antes
     da versão 0.1.72 ganha o endereço no próximo Publicar ou **Atualizar agora**. A página manda o
-    tipo (`visita` ou `whatsapp`), o código do imóvel quando é a ficha e a campanha do link, se houver
+    tipo (`visita`; `ficha`, a ficha aberta depois da visita do dia na mesma aba; ou `whatsapp`), o código do imóvel quando é a ficha e a campanha do link, se houver
     (`utm_source`, `utm_medium`, `utm_campaign`, `o`), nada do visitante. O registro de chamadas da
     plataforma guarda por até 90 dias o corpo de cada chamada: ficam o tipo e o código do imóvel; os
-    campos da campanha são declarados para não ficarem no registro (aparecem sempre vazios). Campo que
-    o manifesto não declara fica gravado: quem chamar o endereço direto e mandar outros campos os verá
-    no registro.
+    campos da campanha são declarados com `descartar`, então o registro não os guarda a partir desta
+    versão (0.1.82), e o detalhe da chamada mostra o selo **conteúdo descartado**. Chamadas gravadas
+    antes desta versão mantêm o conteúdo até a purga do registro. Campo que o manifesto não declara
+    fica gravado: quem chamar o endereço direto e mandar outros campos os verá no registro.
   - `atendente_site`: as perguntas ao [Atendente do site](atendente-do-site.md#para-o-administrador),
     gerado quando o corretor liga o Atendente com a página no ar; a pergunta e o histórico não ficam
     no registro de chamadas.
@@ -385,7 +391,7 @@ deixou de ser anunciado mostra "Imóvel indisponível" (a abertura ainda é cont
   chega ao app) e fica guardado pelo prazo de retenção de eventos da instância. Todo membro da
   conta o lê, inclusive um negociador convidado: é risco residual documentado em Negociação e
   mandato › Negociador humano, até a plataforma deixar o webhook gravar na conta. O
-  `pagina_sinal` leva o tipo, o código do imóvel da ficha e o canal e a campanha do link (sem dado do visitante); o app grava uma linha por evento (a reentrega do mesmo evento não
+  `pagina_sinal` leva o tipo, o código do imóvel da ficha e a fonte e a campanha do link (sem dado do visitante); o app grava uma linha por evento (a reentrega do mesmo evento não
   conta duas vezes) e não inscreve ninguém para ser avisado dele.
 - **Endereço público da instância:** o link rastreado só é gerado quando a instância tem URL
   pública configurada.

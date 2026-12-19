@@ -243,7 +243,7 @@ eles chegaram, pelo marco mais avançado do negócio:
 
 | Taxa | Conta | Período |
 |---|---|---|
-| Anúncio → contato | contatos que vieram pela Página ÷ visitas à Página no período | o escolhido |
+| Anúncio → contato | contatos que vieram pela Página (origem de canal Página, com ou sem fonte e campanha do link) ÷ visitas à Página no período (uma por aba e dia, entrando pela página ou direto pela ficha de um imóvel; página → ficha na mesma aba é uma visita) | o escolhido |
 | Contato → visita | turma que marcou visita ÷ turma | o escolhido |
 | Marcou visita → visitou | turma que visitou ÷ turma que marcou visita | o escolhido |
 | Visita → proposta | turma que chegou à proposta ÷ turma que visitou | o escolhido |

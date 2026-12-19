@@ -283,7 +283,7 @@ test('campanha e imóvel da Página (#363): imóvel de outra conta não entra no
   const banco = new BancoFalso({ ...UNICOS, origens: ['canal+campanha'], sinais_pagina: ['evento_id'] });
   const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]);
   await banco.dados(200).criar('imoveis', { codigo: 'IM-0200', titulo: 'Casa de B' });
-  const p = { tipo: 'visita', imovel_codigo: 'IM-0200', canal: 'instagram', campanha: 'so-de-a' };
+  const p = { tipo: 'visita', imovel_codigo: 'IM-0200', fonte: 'instagram', campanha: 'so-de-a' };
   await reagir.pagina_sinal({ id: 9001, payload: p, conta_id: 100 }, ctx);
   const sinalA = banco.linhas('sinais_pagina')[0];
   assert.deepEqual([sinalA.conta_id, sinalA.imovel_id], [100, null], 'código de imóvel de B não liga o sinal de A');
