@@ -31,8 +31,8 @@ const NAO_PESSOAIS = new Set([
   'conversa', 'imoveis_citados', 'sem_resposta', 'tokens_entrada', 'tokens_saida',
   // A campanha do link (#363): a fonte do anúncio (vocabulário de `origens.canal`) e o texto da campanha, já limpos (nada do visitante).
   'fonte', 'campanha',
-  // "Quero vender" (#369): o assunto e o tipo do imóvel são rótulos fechados; o bairro, um lugar já limpo (sem nome, telefone nem e-mail).
-  'assunto', 'imovel_tipo', 'imovel_bairro',
+  // "Quero vender" (#369): o assunto e o tipo do imóvel são rótulos fechados (o bairro é texto livre: residual, abaixo).
+  'assunto', 'imovel_tipo',
   'codigo', 'imovel_codigo', 'reacao', 'tipo', 'origem', 'agendada_para', 'quando', 'valor_c', 'rede', 'total', 'novos', 'atualizados', 'ignorados', 'motivo_perda']);
 /**
  * Tipo auditável (auditoria.md): a trilha da plataforma exige `ator.desc` não vazio, então o nome de quem agiu vai no
@@ -46,7 +46,8 @@ const auditavel = (tipo: string) => !!(manifesto.eventos as Record<string, { aud
  */
 const RESIDUAL: Record<string, string[]> = {
   // `ip_hash`: a origem do envio embaralhada (D-129), guardada com a declaração de consentimento.
-  lead_recebido: ['nome', 'telefone', 'email', 'mensagem', 'ip_hash'],
+  // `imovel_bairro` (#369): o bairro do imóvel a vender, texto do visitante (só limpo de sinais e cortado).
+  lead_recebido: ['nome', 'telefone', 'email', 'mensagem', 'ip_hash', 'imovel_bairro'],
   reacao_recebida: ['comentario'],
   acao_cliente_recebida: ['texto'],
   // Atendente do site (#294): a pergunta do visitante e a resposta dada a ele nascem no `wh`.

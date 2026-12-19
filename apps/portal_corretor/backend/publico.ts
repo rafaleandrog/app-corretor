@@ -588,13 +588,14 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       const recentes = await trx.varrerTudo('linha_do_tempo', {
         filtros: { conta_id: conta, contato_id: contato.id, tipo: 'lead.recebido', 'ocorrido_em[gte]': limite }, maximo: 50,
       });
-      // Igual = mesma mensagem, mesmo imóvel E o mesmo assunto (#369: "vender" e "comprar" são pedidos diferentes);
-      // imóveis diferentes sem mensagem são pedidos diferentes.
+      // Igual = mesma mensagem, mesmo imóvel E o mesmo assunto (#369: "vender" e "comprar" são pedidos diferentes, e
+      // com "vender" o imóvel é o tipo e o bairro contados); imóveis diferentes sem mensagem são pedidos diferentes.
       const igual = (l: Linha) => {
         const d = (l.dados as Linha | null) ?? {};
         return (
           (d.mensagem ?? null) === (p.mensagem ?? null) && (d.imovel_codigo ?? null) === (p.imovel_codigo ?? null) &&
-          (d.assunto ?? 'comprar') === (vender ? 'vender' : 'comprar')
+          (d.assunto ?? 'comprar') === dadosDoAssunto.assunto &&
+          (d.imovel_tipo ?? null) === dadosDoAssunto.imovel_tipo && (d.imovel_bairro ?? null) === dadosDoAssunto.imovel_bairro
         );
       };
       if (recentes.some((l) => (iso(l.ocorrido_em) ?? '') >= limite && igual(l))) return;
@@ -690,16 +691,13 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
     });
     const consentimento = await declarar(Number(contato!.id));
     let negocioId: number | null = null;
-    // "Quero vender" (#369): a captação; senão, a compra (como antes).
-    if (vender) negocioId = await abrirCaptacao(trx, conta, { contato_id: Number(contato!.id), nome: String(p.nome ?? ''), dono, origem_id: Number(origem.id), agora });
-    else {
-      let etapas = await trx.varrerTudo('etapas_funil', { filtros: { conta_id: conta, pipeline: 'compra' }, maximo: 200 });
-      // Conta ainda sem etapas (criada depois do último início do app): semeia as padrão, como
-      // `POST /funil/preparar` faria.
-      if (!etapas.length) {
-        for (const e of ETAPAS_PADRAO) await trx.criar('etapas_funil', { ...e, ativa: true, marco: MARCO_PADRAO[e.nome] ?? null });
-        etapas = await trx.varrerTudo('etapas_funil', { filtros: { conta_id: conta, pipeline: 'compra' }, maximo: 200 });
-      }
+    // "Quero vender" (#369): a captação, com o nome da etapa em que ela nasceu (para a tarefa); senão, a compra (como antes).
+    let captacao: { id: number; etapa: string } | null = null;
+    if (vender) {
+      captacao = await abrirCaptacao(trx, conta, { contato_id: Number(contato!.id), nome: String(p.nome ?? ''), dono, origem_id: Number(origem.id), agora });
+      negocioId = captacao?.id ?? null;
+    } else {
+      const etapas = await etapasDoPipeline(trx, conta, 'compra');
       const novo = etapas.filter((e) => e.tipo === 'aberta' && e.ativa !== false).sort((a, b) => a.ordem - b.ordem)[0];
       if (novo) {
         // Imóvel citado (ficha pública): liga o negócio a ele, se ainda for da conta.
@@ -734,7 +732,12 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       tarefaDoLead = await criarTarefaDeRegra(trx, conta, {
         regra: 'lead_novo', alvo: chaveLeadNovo(Number(contato!.id), evento.id ?? `lt${pedido.id}`), contato_id: Number(contato!.id), negocio_id: negocioId,
         titulo: tituloLeadNovo(String(p.nome ?? 'cliente')), responsavel_id: Number(dono), quando: agora,
-        resultado: [`Pedido ${onde}.`, vender ? `${querVender}: a captação está aberta no funil de venda, no marco Contato.` : null, p.mensagem ? `Mensagem: ${String(p.mensagem).slice(0, 600)}` : null].filter(Boolean).join('\n'),
+        resultado: [
+          `Pedido ${onde}.`,
+          !vender ? null
+            : captacao ? `${querVender}: a captação está aberta no funil Venda e captação, na etapa ${captacao.etapa}.`
+            : `${querVender}: o funil Venda e captação não tem etapa em andamento ligada, então a captação não foi aberta.`,
+          p.mensagem ? `Mensagem: ${String(p.mensagem).slice(0, 600)}` : null].filter(Boolean).join('\n'),
       });
       nomeDoLead = String(p.nome ?? '');
       avisarA = await destinatarioDoAviso(trx, conta, tarefaDoLead?.responsavel_id, dono);
@@ -759,20 +762,12 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
 /**
  * O negócio de captação do "quero vender" (#369, B9): pipeline `venda_captacao`, na etapa aberta de marco
  * `contato` (a primeira aberta, se o corretor a renomeou ou tirou). Conta sem etapas de captação ganha as da
- * semente. Não cria imóvel nem preço (§ 2.2: o imóvel nasce em rascunho, pelo corretor).
+ * semente ({@link etapasDoPipeline}). `null` sem etapa em andamento ligada. Não cria imóvel nem preço (§ 2.2: o imóvel nasce em rascunho, pelo corretor).
  */
 async function abrirCaptacao(
   trx: HelperDados, conta: number, c: { contato_id: number; nome: string; dono: number; origem_id: number; agora: string },
-): Promise<number | null> {
-  const ler = () => trx.varrerTudo('etapas_funil', { filtros: { conta_id: conta, pipeline: 'venda_captacao' }, maximo: 200 });
-  let etapas = await ler();
-  if (!etapas.length) {
-    // Conta sem etapa nenhuma: a semente inteira, como o lead de compra; com as de compra, só as de captação.
-    const temAlguma = (await trx.listar('etapas_funil', { filtros: { conta_id: conta }, por_pagina: 1 })).dados.length > 0;
-    const semente = temAlguma ? ETAPAS_PADRAO.filter((x) => x.pipeline === 'venda_captacao') : ETAPAS_PADRAO;
-    for (const e of semente) await trx.criar('etapas_funil', { ...e, ativa: true, marco: MARCO_PADRAO[e.nome] ?? null });
-    etapas = await ler();
-  }
+): Promise<{ id: number; etapa: string } | null> {
+  const etapas = await etapasDoPipeline(trx, conta, 'venda_captacao');
   const abertas = etapas.filter((e) => e.tipo === 'aberta' && e.ativa !== false).sort((a, b) => a.ordem - b.ordem);
   const marcoDe = (e: Linha) => e.marco ?? MARCO_PADRAO[e.nome] ?? null;
   const etapa = abertas.find((e) => marcoDe(e) === 'contato') ?? abertas[0];
@@ -781,7 +776,23 @@ async function abrirCaptacao(
     contato_id: c.contato_id, titulo: `Captação — ${c.nome}`.slice(0, 200), pipeline: 'venda_captacao', etapa_id: etapa.id, etapa_desde: c.agora,
     responsavel_id: c.dono, origem_id: c.origem_id, imovel_id: null, marco_max: marcoDe(etapa),
   });
-  return Number(n.id);
+  return { id: Number(n.id), etapa: String(etapa.nome) };
+}
+
+/**
+ * As etapas de um pipeline da conta. Sem nenhuma (conta criada depois do último início do app), semeia as
+ * padrão, como `POST /funil/preparar` faria: a semente inteira na conta sem etapa nenhuma; só as do pipeline
+ * que falta na conta que já tem as do outro (sem colidir no único `pipeline+nome`).
+ */
+async function etapasDoPipeline(trx: HelperDados, conta: number, pipeline: 'compra' | 'venda_captacao'): Promise<Linha[]> {
+  const ler = () => trx.varrerTudo('etapas_funil', { filtros: { conta_id: conta, pipeline }, maximo: 200 });
+  const etapas = await ler();
+  if (etapas.length) return etapas;
+  const temAlguma = (await trx.listar('etapas_funil', { filtros: { conta_id: conta }, por_pagina: 1 })).dados.length > 0;
+  for (const e of temAlguma ? ETAPAS_PADRAO.filter((x) => x.pipeline === pipeline) : ETAPAS_PADRAO) {
+    await trx.criar('etapas_funil', { ...e, ativa: true, marco: MARCO_PADRAO[e.nome] ?? null });
+  }
+  return ler();
 }
 
 /**

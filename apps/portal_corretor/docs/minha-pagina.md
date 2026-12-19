@@ -328,13 +328,14 @@ Quem preenche o formulário vira cliente em **Clientes**:
     etapa, a primeira etapa em andamento do funil). Nenhum negócio de compra é aberto, e o app **não
     cria imóvel nem preço**: o imóvel da captação é você quem cadastra, como rascunho. A linha do tempo
     registra "Quer vender um imóvel (casa, Lago Sul) pela sua página", e a tarefa da regra **Lead
-    novo** lembra que a captação está aberta.
+    novo** diz em que etapa a captação nasceu (se o funil não tiver etapa em andamento ligada, a
+    captação não é aberta e a tarefa avisa).
   - **Telefone já cadastrado** (ou o mesmo e-mail): vale a regra de cima, o cadastro não muda, com
     uma exceção: o papel **proprietário** é acrescentado, sem tirar os que o cliente já tem (quem era
     comprador fica comprador e proprietário). Nenhum negócio é aberto: a tarefa **Quer vender um
     imóvel pela página** pede que você abra a captação depois de confirmar com o cliente.
   - O mesmo envio repetido em poucos minutos é ignorado como sempre; "comprar" e "vender" com a mesma
-    mensagem contam como dois pedidos. Em "Para você", o pedido aparece com a intenção "quer vender
+    mensagem contam como dois pedidos, e dois pedidos de venda com tipo ou bairro diferentes também. Em "Para você", o pedido aparece com a intenção "quer vender
     imóvel".
   - O campo "comprar ou vender" no formulário da página pública chega numa próxima versão; hoje o app
     já recebe e trata o pedido quando ele vem.

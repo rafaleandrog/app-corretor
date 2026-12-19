@@ -21,8 +21,9 @@ temperatura (é o chip que desliga o filtro); em Funis um funil fica sempre esco
 o padrão:
 
 - **Funis**: "Compra" e "Venda e captação", cada um com quantos negócios estão em andamento. Quem
-  pede pela Página para **vender** um imóvel entra direto em "Venda e captação", na etapa Contato, como
-  proprietário (ver [Formulário de contato](minha-pagina.md#formulário-de-contato)).
+  pede pela Página para **vender** um imóvel e ainda não é seu cliente entra direto em "Venda e captação",
+  na etapa Contato, como proprietário; quem já é cliente só ganha o papel proprietário, e a captação você
+  abre depois de confirmar (ver [Formulário de contato](minha-pagina.md#formulário-de-contato)).
 - **Filtros prontos**: Novos, Sem contato, Quentes e Retorno vencido, os mesmos da Lista ("Sem
   contato" usa o N de Ajustes › Horário de atendimento).
 - **Por temperatura**: Quentes, Mornos e Frios, cada um com quantos clientes têm negócio em
@@ -166,7 +167,7 @@ Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **
 
 | Regra | Quando dispara | O que faz | Padrão |
 |---|---|---|---|
-| **Lead novo** | na hora, quando chega um pedido pela sua página (contato novo ou que já existia) | tarefa "Responder <nome>" (para quem já existia, "Novo pedido pela página", com o que veio no pedido) para agora e um aviso a você | ligada |
+| **Lead novo** | na hora, quando chega um pedido pela sua página (contato novo ou que já existia) | tarefa "Responder <nome>" (para quem já existia, "Novo pedido pela página", com o que veio no pedido; quem já existia e quer vender, "Quer vender um imóvel pela página") para agora e um aviso a você | ligada |
 | **Sem resposta** | uma vez por dia | contato com negócio aberto e sem conversa há mais de N dias (desde o último contato ou, se nunca houve, desde o cadastro) vira a tarefa "Retomar contato com <nome>" | ligada, 3 dias (1 a 30) |
 | **Visita marcada** | na hora marcada | lembrete a você N horas antes de cada visita (é o mesmo lembrete de Ajustes › Horário de atendimento; desligar aqui é o mesmo que pôr 0 lá) | ligada, 24 horas (1 a 168) |
 | **Proposta que vence** | uma vez por dia | proposta ativa (registrada ou enviada) cuja validade vence nos próximos N dias vira a tarefa "Proposta de <nome> vence <data>" e o aviso `proposta_vencendo`; proposta sem validade não avisa | ligada, 1 dia (1 a 7) |
