@@ -340,6 +340,12 @@ test('campanha da peça nas rotas: link, números só pelo link da peça, resumo
     const m = (await chamar('GET', '/estudio/pecas')).corpo.resumo_mes.contatos_das_pecas;
     assert.deepEqual([m.num, m.den, m.pct, m.forma, m.texto], [2, 12, 16.7, 'porcentagem', '16,7% · 2 de 12']);
   });
+  // Mais de 200 origens `pagina` de peças inexistentes: a leitura pagina e o numerador continua certo.
+  for (let i = 0; i < 230; i++) await dados(100).criar('origens', { canal: 'pagina', campanha: `peca-${900000 + i}` });
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const m = (await chamar('GET', '/estudio/pecas')).corpo.resumo_mes.contatos_das_pecas;
+    assert.deepEqual([m.num, m.den], [2, 12], 'origens de peça que não existe não contam e as 230 extras não truncam a leitura');
+  });
   // `publicadas`: só a peça publicada neste mês conta; a de 40 dias atrás fica fora.
   const antes = new Date(Date.now() - 40 * 86400000).toISOString();
   await dados(100).criar('pecas', { formato: 'post_1x1', objetivo: 'destaque', titulo: 'Deste mês', estado: 'publicada', publicada_em: agora });

@@ -1,5 +1,6 @@
 import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
+import type { HelperDados } from '@urbiverso/sdk';
 import {
   campanhaDaPeca,
   checarPeca,
@@ -239,6 +240,18 @@ async function comImovel(req: Request, pecas: Record<string, any>[]) {
   return pecas.map((p) => ({ ...p, imovel_codigo: por.get(p.imovel_id)?.codigo ?? null, imovel_titulo: por.get(p.imovel_id)?.titulo ?? null }));
 }
 
+/** Lê todas as linhas de uma tabela paginando com `listar` (200 por página), sem teto que lance. */
+async function lerTodas(dados: HelperDados, tabela: string, filtros: Record<string, unknown>): Promise<Record<string, any>[]> {
+  const linhas: Record<string, any>[] = [];
+  for (let pagina = 1; ; pagina++) {
+    const r = await dados.listar(tabela, { filtros, por_pagina: 200, pagina });
+    linhas.push(...r.dados);
+    if (!r.dados.length || linhas.length >= r.total) return linhas;
+  }
+}
+
+const emLotes = <T>(itens: T[], n: number): T[][] => Array.from({ length: Math.ceil(itens.length / n) }, (_, i) => itens.slice(i * n, (i + 1) * n));
+
 /**
  * Link da campanha e números de cada peça (#365). A origem da campanha é a `pagina` + `peca-<id>` que a Página
  * grava (B3): visitas = sinais `visita` com essa origem; contatos = contatos com essa origem. Tudo pelo
@@ -249,19 +262,22 @@ async function comCampanha(req: Request, pecas: Record<string, any>[]): Promise<
   const pagina = await paginaPublicada(req.dados!, contaDoRequest(req));
   const base = origemPublica(pagina?.url_formulario);
   const campanhas = pecas.map((p) => campanhaDaPeca(p.id)).filter((c): c is string => !!c);
-  const origens = campanhas.length ? await req.dados!.varrerTudo('origens', { filtros: { canal: 'pagina', campanha: campanhas.join(',') }, maximo: 300 }) : [];
+  const origens = campanhas.length ? await lerTodas(req.dados!, 'origens', { canal: 'pagina', campanha: campanhas.join(',') }) : [];
   const origemDe = new Map(origens.map((o) => [String(o.campanha), Number(o.id)]));
   // Uma contagem por origem (`total` de uma página de 1): sem varrer sinais nem contatos, sem teto que derrube a rota.
   const contagens = new Map<number, { visitas: number; contatos: number }>();
-  await Promise.all(
-    [...origemDe.values()].map(async (oid) => {
-      const [v, c] = await Promise.all([
-        req.dados!.listar('sinais_pagina', { filtros: { tipo: 'visita', origem_id: oid }, por_pagina: 1 }),
-        req.dados!.listar('contatos', { filtros: { origem_id: oid }, por_pagina: 1 }),
-      ]);
-      contagens.set(oid, { visitas: v.total, contatos: c.total });
-    }),
-  );
+  // Em lotes de 20 origens por vez, para não abrir dezenas de consultas juntas.
+  for (const lote of emLotes([...origemDe.values()], 20)) {
+    await Promise.all(
+      lote.map(async (oid) => {
+        const [v, c] = await Promise.all([
+          req.dados!.listar('sinais_pagina', { filtros: { tipo: 'visita', origem_id: oid }, por_pagina: 1 }),
+          req.dados!.listar('contatos', { filtros: { origem_id: oid }, por_pagina: 1 }),
+        ]);
+        contagens.set(oid, { visitas: v.total, contatos: c.total });
+      }),
+    );
+  }
   const contar = (campo: 'visitas' | 'contatos', origem: number | undefined) => (origem === undefined ? 0 : (contagens.get(origem)?.[campo] ?? 0));
   return pecas.map((p) => {
     const campanha = campanhaDaPeca(p.id);
@@ -283,14 +299,19 @@ async function resumoDoMes(req: Request) {
   const [publicadas, contatos, origensPagina] = await Promise.all([
     dados.listar('pecas', { filtros: { estado: 'publicada', 'publicada_em[gte]': de }, por_pagina: 1 }),
     dados.listar('contatos', { filtros: { 'criado_em[gte]': de }, por_pagina: 1 }),
-    dados.varrerTudo('origens', { filtros: { canal: 'pagina' }, maximo: 300 }),
+    lerTodas(dados, 'origens', { canal: 'pagina' }),
   ]);
   // Só a campanha de uma peça que existe nesta conta (um `peca-N` de texto livre sem peça por trás não conta).
   const candidatas = origensPagina.map((o) => ({ origem: Number(o.id), peca: pecaDaCampanha(o.campanha) })).filter((o): o is { origem: number; peca: number } => o.peca !== null);
-  const existentes = candidatas.length ? await dados.listar('pecas', { filtros: { id: [...new Set(candidatas.map((o) => o.peca))].join(',') }, por_pagina: 200 }) : { dados: [] as Record<string, any>[] };
-  const idsDePecas = new Set(existentes.dados.map((p) => Number(p.id)));
+  const idsDePecas = new Set<number>();
+  for (const lote of emLotes([...new Set(candidatas.map((o) => o.peca))], 200)) {
+    for (const p of await lerTodas(dados, 'pecas', { id: lote.join(',') })) idsDePecas.add(Number(p.id));
+  }
   const origensDePeca = candidatas.filter((o) => idsDePecas.has(o.peca)).map((o) => o.origem);
-  const num = origensDePeca.length ? (await dados.listar('contatos', { filtros: { 'criado_em[gte]': de, origem_id: origensDePeca.join(',') }, por_pagina: 1 })).total : 0;
+  let num = 0;
+  for (const lote of emLotes(origensDePeca, 200)) {
+    num += (await dados.listar('contatos', { filtros: { 'criado_em[gte]': de, origem_id: lote.join(',') }, por_pagina: 1 })).total;
+  }
   return {
     publicadas: publicadas.total,
     contatos_das_pecas: fracao(num, contatos.total, 'Ainda sem contatos neste mês'),
