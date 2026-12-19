@@ -465,7 +465,9 @@ test('decisão: aprovar grava a contraproposta; editar revalida (nem o corretor 
     const s1 = (await chamar('POST', `/negociacoes/${nid}/sugestao`, { mensagem_cliente: 'Faço 1,4 mi.' })).corpo;
     assert.equal(s1.passagem, false, JSON.stringify(s1));
     // O detalhe (P15) traz a sugestão que espera o corretor e a última fala do cliente, sem o sigilo.
-    const detalhe = (await chamar('GET', `/negociacoes/${nid}`)).corpo;
+    // B6 (#366): o corretor recebe o cartão do mandato à parte (`mandato_resumo`); o resto, sem sigilo.
+    const { mandato_resumo, ...detalhe } = (await chamar('GET', `/negociacoes/${nid}`)).corpo;
+    assert.equal(mandato_resumo.recuo_c, RECUO);
     assert.equal(detalhe.sugestao.execucao_id, s1.execucao_id);
     assert.equal(detalhe.sugestao.resposta.contraproposta.valor_c, 146_000_000);
     assert.equal(detalhe.ultima_fala.texto, 'Faço 1,4 mi.');

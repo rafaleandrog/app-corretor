@@ -295,3 +295,22 @@ test('campanha e imóvel da Página (#363): imóvel de outra conta não entra no
   assert.ok(deB.every((o: any) => o.conta_id === 200), 'B lê só a própria origem');
   assert.equal(banco.linhas('sinais_pagina').find((l) => l.conta_id === 200)!.origem_id, deB[0].id);
 });
+
+test('B6 (#366): o corretor da conta B não lê o resumo nem o cartão do mandato da negociação da conta A', async () => {
+  const banco = new BancoFalso(UNICOS);
+  banco.linhas('negocios').push({ id: 730001, conta_id: 100, valor_estimado_c: 95_500_000, comissao_pct: '0.0500', removido_em: null });
+  banco.linhas('mandatos_negociacao').push({ id: 730002, conta_id: 100, negociacao_id: 730003, versao: 1, preco_pedido_c: 99_000_000, alvo_c: 96_000_000, recuo_c: 93_000_000, rodadas_max: 4, passo_max_pct: '0.020', removido_em: null });
+  banco.linhas('negociacoes').push({ id: 730003, conta_id: 100, negocio_id: 730001, mandato_id: 730002, estado: 'ativa', rodadas: 2, removido_em: null });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const r = await chamar('GET', '/negociacoes/730003');
+    assert.equal(r.status, 200);
+    assert.equal(r.corpo.resumo.rodada.texto, 'Rodada 2 de 4');
+    assert.equal(r.corpo.mandato_resumo.recuo_c, 93_000_000);
+  });
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    const r = await chamar('GET', '/negociacoes/730003');
+    assert.deepEqual([r.status, r.corpo.codigo], [404, 'NAO_ENCONTRADO']);
+    const texto = JSON.stringify(r.corpo);
+    assert.ok(!texto.includes('mandato_resumo') && !texto.includes('93000000') && !texto.includes('96000000'));
+  });
+});
