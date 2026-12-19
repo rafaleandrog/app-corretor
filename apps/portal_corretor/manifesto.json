@@ -2253,7 +2253,7 @@
     },
     "estudio_pecas_listar": {
       "rota": "GET /estudio/pecas",
-      "descricao": "Lista até 200 peças de conteúdo do Estúdio (posts e artes para Instagram), da mais nova à mais antiga, com o imóvel e os arquivos de cada uma. Filtra por situação e por imóvel. Só leitura.",
+      "descricao": "Lista até 200 peças de conteúdo do Estúdio (posts e artes para Instagram), da mais nova à mais antiga, com o imóvel e os arquivos de cada uma. Cada peça traz link_campanha (o link da Página com a campanha da peça; null com motivo_link quando não há Página publicada) e numeros (visitas à Página e contatos pelo link da peça, legenda \"pelo link da peça\"). O envelope traz resumo_mes: peças publicadas no mês e contatos das peças, com a fração. Filtra por situação e por imóvel. Só leitura.",
       "campos": {
         "estado": {
           "tipo": "texto",
@@ -2267,7 +2267,7 @@
     },
     "estudio_peca_ler": {
       "rota": "GET /estudio/pecas/:id",
-      "descricao": "Mostra uma peça do Estúdio: textos, arquivos, o imóvel, a marca e a checagem do que falta antes de aprovar. Só leitura. Peça de outra conta responde 404.",
+      "descricao": "Mostra uma peça do Estúdio: textos, arquivos, o imóvel, a marca e a checagem do que falta antes de aprovar, mais link_campanha (link da Página com a campanha da peça) e numeros (visitas à Página e contatos pelo link da peça). Só leitura. Peça de outra conta responde 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",

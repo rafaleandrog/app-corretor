@@ -1,7 +1,12 @@
 import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
+import type { HelperDados } from '@urbiverso/sdk';
 import {
+  campanhaDaPeca,
   checarPeca,
+  LEGENDA_LINK_DA_PECA,
+  linkDaPeca,
+  pecaDaCampanha,
   contextoPeca,
   FORMATOS,
   imovelParaArte,
@@ -24,9 +29,11 @@ import {
   type TextosPeca,
 } from '../comum/estudio';
 import { autorizacaoVigente, type Autorizacao } from '../comum/imoveis';
+import { fracao } from '../comum/numeros';
+import { mesCorrente } from './numeros';
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
 import { uploadRecusado } from './imoveis';
-import { contaDoRequest, ressincronizarMarca } from './vitrine';
+import { contaDoRequest, origemPublica, paginaPublicada, ressincronizarMarca } from './vitrine';
 import { publicarEvento } from './eventos';
 
 // Estúdio de Conteúdo (bloco 8a, spec 9.4, 10.5, D-74): marca, pedido → textos (IA com JSON Schema,
@@ -233,6 +240,81 @@ async function comImovel(req: Request, pecas: Record<string, any>[]) {
   return pecas.map((p) => ({ ...p, imovel_codigo: por.get(p.imovel_id)?.codigo ?? null, imovel_titulo: por.get(p.imovel_id)?.titulo ?? null }));
 }
 
+/**
+ * Lê todas as linhas de uma tabela com `varrerTudo` (ordena por `id` ascendente: inserção concorrente cai no fim e a
+ * varredura não repete nem pula linha). Teto de 100 mil linhas, que uma conta não alcança em origens nem peças.
+ */
+const lerTodas = (dados: HelperDados, tabela: string, filtros: Record<string, unknown>): Promise<Record<string, any>[]> => dados.varrerTudo(tabela, { filtros, maximo: 100_000 });
+
+const emLotes = <T>(itens: T[], n: number): T[][] => Array.from({ length: Math.ceil(itens.length / n) }, (_, i) => itens.slice(i * n, (i + 1) * n));
+
+/**
+ * Link da campanha e números de cada peça (#365). A origem da campanha é a `pagina` + `peca-<id>` que a Página
+ * grava (B3): visitas = sinais `visita` com essa origem; contatos = contatos com essa origem. Tudo pelo
+ * `req.dados` (preso à conta): a campanha de uma peça nunca conta visita nem contato de outra conta.
+ */
+async function comCampanha(req: Request, pecas: Record<string, any>[]): Promise<Record<string, any>[]> {
+  if (!pecas.length) return pecas;
+  const pagina = await paginaPublicada(req.dados!, contaDoRequest(req));
+  const base = origemPublica(pagina?.url_formulario);
+  const campanhas = pecas.map((p) => campanhaDaPeca(p.id)).filter((c): c is string => !!c);
+  const origens = campanhas.length ? await lerTodas(req.dados!, 'origens', { canal: 'pagina', campanha: campanhas.join(',') }) : [];
+  const origemDe = new Map(origens.map((o) => [String(o.campanha), Number(o.id)]));
+  // Uma contagem por origem (`total` de uma página de 1): sem varrer sinais nem contatos, sem teto que derrube a rota.
+  const contagens = new Map<number, { visitas: number; contatos: number }>();
+  // Em lotes de 20 origens por vez, para não abrir dezenas de consultas juntas.
+  for (const lote of emLotes([...origemDe.values()], 20)) {
+    await Promise.all(
+      lote.map(async (oid) => {
+        const [v, c] = await Promise.all([
+          req.dados!.listar('sinais_pagina', { filtros: { tipo: 'visita', origem_id: oid }, por_pagina: 1 }),
+          req.dados!.listar('contatos', { filtros: { origem_id: oid }, por_pagina: 1 }),
+        ]);
+        contagens.set(oid, { visitas: v.total, contatos: c.total });
+      }),
+    );
+  }
+  const contar = (campo: 'visitas' | 'contatos', origem: number | undefined) => (origem === undefined ? 0 : (contagens.get(origem)?.[campo] ?? 0));
+  return pecas.map((p) => {
+    const campanha = campanhaDaPeca(p.id);
+    const origem = campanha ? origemDe.get(campanha) : undefined;
+    const { link, motivo } = linkDaPeca({ base, endereco: pagina?.endereco ?? null, imovelCodigo: p.imovel_codigo ?? null, pecaId: p.id });
+    return {
+      ...p,
+      link_campanha: link,
+      ...(motivo ? { motivo_link: motivo } : {}),
+      numeros: { visitas_pagina: contar('visitas', origem), contatos: contar('contatos', origem), legenda: LEGENDA_LINK_DA_PECA },
+    };
+  });
+}
+
+/** O mês civil corrente no fuso da conta: quantas peças foram publicadas e quantos contatos do mês vieram pelo link delas. */
+async function resumoDoMes(req: Request) {
+  const { de } = mesCorrente(new Date(), req.contexto?.fuso || 'America/Sao_Paulo');
+  const dados = req.dados!;
+  const [publicadas, contatos, origensPagina] = await Promise.all([
+    dados.listar('pecas', { filtros: { estado: 'publicada', 'publicada_em[gte]': de }, por_pagina: 1 }),
+    dados.listar('contatos', { filtros: { 'criado_em[gte]': de }, por_pagina: 1 }),
+    lerTodas(dados, 'origens', { canal: 'pagina' }),
+  ]);
+  // Só a campanha de uma peça que existe nesta conta (um `peca-N` de texto livre sem peça por trás não conta).
+  const candidatas = origensPagina.map((o) => ({ origem: Number(o.id), peca: pecaDaCampanha(o.campanha) })).filter((o): o is { origem: number; peca: number } => o.peca !== null);
+  const idsDePecas = new Set<number>();
+  for (const lote of emLotes([...new Set(candidatas.map((o) => o.peca))], 200)) {
+    for (const p of await lerTodas(dados, 'pecas', { id: lote.join(',') })) idsDePecas.add(Number(p.id));
+  }
+  const origensDePeca = candidatas.filter((o) => idsDePecas.has(o.peca)).map((o) => o.origem);
+  let num = 0;
+  for (const lote of emLotes(origensDePeca, 200)) {
+    num += (await dados.listar('contatos', { filtros: { 'criado_em[gte]': de, origem_id: lote.join(',') }, por_pagina: 1 })).total;
+  }
+  return {
+    publicadas: publicadas.total,
+    contatos_das_pecas: fracao(num, contatos.total, 'Ainda sem contatos neste mês'),
+    legenda: LEGENDA_LINK_DA_PECA,
+  };
+}
+
 async function comArquivos(req: Request, pecas: Record<string, any>[]) {
   if (!pecas.length) return [];
   const arquivos = await req.dados!.varrerTudo('peca_arquivos', { filtros: { peca_id: pecas.map((p) => p.id).join(',') }, ordenar: 'ordem', ordem: 'asc', maximo: 2000 });
@@ -253,7 +335,7 @@ estudioRotas.get(
     if (iid) filtros.imovel_id = iid;
     const [r, ia] = await Promise.all([req.dados!.listar('pecas', { filtros, ordenar: 'criado_em', ordem: 'desc', por_pagina: 200 }), conteudoDisponivel(req)]);
     // `ia`: o slot `conteudo` está liberado agora (sonda sem custo); a tela mostra "IA indisponível" sem ele.
-    res.json({ ...r, dados: await comImovel(req, await comArquivos(req, r.dados)), ia });
+    res.json({ ...r, dados: await comCampanha(req, await comImovel(req, await comArquivos(req, r.dados))), resumo_mes: await resumoDoMes(req), ia });
   }),
 );
 
@@ -327,7 +409,8 @@ estudioRotas.get(
   assincrono(async (req, res) => {
     const p = await pecaOu404(req);
     if (!p) return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
-    const [peca] = await comArquivos(req, [p]);
+    const [peca0] = await comArquivos(req, [p]);
+    const [peca] = await comCampanha(req, await comImovel(req, [peca0]));
     const imovel = await imovelDaPeca(req, p.imovel_id ?? null);
     const checagem = checarPeca(campos(p, peca.arquivos.length), { creci: await creci(req), imovel: !!p.imovel_id, autorizacaoVigente: !!imovel?.vigente });
     res.json({ peca, imovel: imovel ? { arte: imovel.arte, fotos: imovel.fotos } : null, marca: await marca(req), checagem });
