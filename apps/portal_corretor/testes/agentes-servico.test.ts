@@ -1,0 +1,471 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import manifesto from '../manifesto.json';
+import { rotas } from '../backend/rotas';
+import { certezaDoPlano, corrigirDestino, textoComValor, validarMovimentoDoAgente, validarPlano } from '../comum/agentes-servico';
+import { trilha } from '../comum/envelope';
+import { BancoFalso, comServidor, type Ator, type Unico } from './apoio';
+
+// B11 (#371): as rotas dos agentes como usuários de serviço. Porteiro, Mensageiro e Negociador são usuários
+// externos da conta, cada um com o seu role (`porteiro`, `mensageiro`, `negociador_ia`); a rota decide por
+// `rolesApp`. Um caso por persona: o que cada uma lê, o que devolve, o que nunca vê, o que fica com o
+// corretor, a idempotência e o isolamento entre contas.
+
+const UNICOS: Record<string, Unico[]> = {
+  contatos: ['telefone'],
+  acoes_agente: ['chave_idempotencia'],
+  conversas: [{ colunas: ['contato_id'], onde: [{ coluna: 'removido_em', operador: 'nulo' }] }],
+};
+const A = 100;
+const B = 200;
+const semEfeito = async () => undefined;
+const EXTRAS = { eventos: { publicar: semEfeito, agendar: semEfeito, cancelar: semEfeito }, notificacoes: { enviar: semEfeito, criar: semEfeito, notificar: semEfeito } };
+const ator = (usuario: number, conta: number, papeis: string[], extra: Partial<Ator> = {}): Ator => ({ usuario, conta, papeis, extras: EXTRAS, ...extra });
+const PORTEIRO = ator(51, A, ['porteiro']);
+const MENSAGEIRO = ator(52, A, ['mensageiro']);
+const NEGOCIADOR_IA = ator(53, A, ['negociador_ia']);
+const CORRETOR = ator(1, A, ['corretor']);
+const NEGOCIADOR_PESSOA = ator(3, A, ['negociador']);
+const ADMIN = ator(8, A, [], { nivel: 'admin' });
+const PORTEIRO_B = ator(61, B, ['porteiro']);
+const MENSAGEIRO_B = ator(62, B, ['mensageiro']);
+const NEGOCIADOR_IA_B = ator(63, B, ['negociador_ia']);
+
+// Valores marcados do mandato: se aparecerem numa resposta a quem não é o Negociador, é vazamento.
+const MANDATO = { preco_pedido_c: 150_000_000, alvo_c: 141_357_913, recuo_c: 132_468_024, batna_vendedor: 'BATNA-MARCADA-alugar-ao-vizinho' };
+const MARCAS = [String(MANDATO.alvo_c), String(MANDATO.recuo_c), String(MANDATO.alvo_c / 100), String(MANDATO.recuo_c / 100), 'BATNA-MARCADA', '"recuo_c"', '"alvo_c"', '"batna_vendedor"'];
+const semMandato = (corpo: unknown, onde: string) => {
+  const t = JSON.stringify(corpo);
+  for (const m of MARCAS) assert.ok(!t.includes(m), `${onde}: devolveu ${m}`);
+};
+
+type Ids = { contato: number; outro: number; imovel: number; negocio: number; negociacao: number; negociacao_corretor: number; mensagem: number; conversa: number };
+
+/** Uma conta com cliente, imóvel, conversa com uma mensagem de entrada e duas negociações: uma da IA e uma do corretor. */
+async function semearConta(banco: BancoFalso, conta: number, rotulo: string): Promise<Ids> {
+  const d = banco.dados(conta);
+  const contato = await d.criar('contatos', { nome: `Fernanda ${rotulo}`, telefone: `+55619${conta}0001`, email: `f${conta}@exemplo.com`, papeis: 'comprador', responsavel_id: conta === A ? 1 : 2, observacoes: `NOTA-PRIVADA-${rotulo}`, temperatura: 'morno', perfil_busca: { quartos: 3 } });
+  const outro = await d.criar('contatos', { nome: `Paulo ${rotulo}`, telefone: `+55619${conta}0002`, papeis: 'comprador', responsavel_id: conta === A ? 1 : 2 });
+  const imovel = await d.criar('imoveis', { codigo: `IM-${rotulo}`, titulo: `Apto ${rotulo}`, tipo: 'apartamento', situacao: 'ativo', preco_c: 150_000_000, bairro: 'Asa Norte', cidade: 'Brasília', endereco: `SQN 1 ${rotulo}`, proprietario_id: outro.id, publicado_pagina: true });
+  const negocio = await d.criar('negocios', { contato_id: outro.id, titulo: `Compra ${rotulo}`, imovel_id: imovel.id, pipeline: 'compra', comissao_pct: 5 });
+  const negociacao = await d.criar('negociacoes', { codigo: `NEG-${rotulo}`, negocio_id: negocio.id, imovel_id: imovel.id, contato_id: outro.id, estado: 'ativa', conduzida_por: 'ia', rodadas: 1 });
+  const mandato = await d.criar('mandatos_negociacao', { negociacao_id: negociacao.id, ...MANDATO, concessoes: [], passo_max_pct: 0.03, rodadas_max: 5, validade: '2099-12-31', autonomia: 'pergunta_antes', versao: 1 });
+  await d.atualizar('negociacoes', negociacao.id, { mandato_id: mandato.id });
+  await d.criar('propostas', { negociacao_id: negociacao.id, rodada: 1, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 130_000_000, canal: 'portal', estado: 'registrada' });
+  const negocio2 = await d.criar('negocios', { contato_id: contato.id, titulo: `Outra ${rotulo}`, pipeline: 'compra' });
+  const negociacao_corretor = await d.criar('negociacoes', { codigo: `NEG-C-${rotulo}`, negocio_id: negocio2.id, imovel_id: imovel.id, contato_id: contato.id, estado: 'perdida', conduzida_por: 'corretor', rodadas: 0 });
+  const conversa = await d.criar('conversas', { contato_id: contato.id, canal: 'portal', atendido_por: 'humano', estado: 'aberta', nao_lidas: 0, nao_entendidas: 0, ultima_mensagem_em: new Date().toISOString() });
+  const mensagem = await d.criar('mensagens', { conversa_id: conversa.id, contato_id: contato.id, direcao: 'entrada', autor_tipo: 'contato', canal: 'portal', tipo: 'texto', conteudo: `O ${rotulo} aceita financiamento?`, em: new Date().toISOString() });
+  banco.linhas('vitrine_publica').push({ id: 90_000 + conta, conta, tipo: 'imovel', chave: `${conta}:${imovel.id}`, codigo: `IM-${rotulo}`, dados: { codigo: `IM-${rotulo}`, titulo: `Apto ${rotulo}`, tipo: 'apartamento', bairro: 'Asa Norte', cidade: 'Brasília', preco_c: 150_000_000, quartos: 3 } } as any);
+  return { contato: contato.id, outro: outro.id, imovel: imovel.id, negocio: negocio.id, negociacao: negociacao.id, negociacao_corretor: negociacao_corretor.id, mensagem: mensagem.id, conversa: conversa.id };
+}
+
+let chaves = 0;
+/** Um envelope na conta, no estado pedido, com a parte do app (remetente, refs, ponteiro da entrada). */
+async function envelope(banco: BancoFalso, conta: number, ids: Ids, extra: Record<string, unknown> = {}) {
+  return banco.dados(conta).criar('acoes_agente', {
+    versao: 1, chave_idempotencia: `teste:${++chaves}`, recebido_em: new Date().toISOString(), remetente: { papel: 'cliente', contato_id: ids.contato },
+    canal: 'portal_cliente', evento_fonte: { tipo: 'acao_cliente_recebida', id: chaves }, refs: { contato_id: ids.contato, imovel_id: ids.imovel },
+    entrada_ref: { tabela: 'mensagens', id: ids.mensagem }, tipo_acao: 'escalar', estado: 'a_classificar', agente: 'app', titulo: 'Entrada', sensibilidade: [],
+    ...extra,
+  });
+}
+
+async function cenario() {
+  const banco = new BancoFalso(UNICOS);
+  const a = await semearConta(banco, A, 'Alfa');
+  const b = await semearConta(banco, B, 'Bravo');
+  return { banco, a, b };
+}
+
+const CLASSIFICACAO = { intencao: 'pedir_informacao', tipo_acao: 'responder', urgencia: 'hoje', sensibilidade: [], destino: 'mensageiro', certeza: 'alta', resumo: 'Quer saber se aceita financiamento.' };
+const PLANO = { passos: [{ tipo_acao: 'responder', parametros: { texto: 'Olá, Fernanda! Aceita sim, posso te explicar como funciona.' }, fontes_citadas: ['imoveis_publicos'] }], precisa_aprovacao: false, motivo: 'Primeira resposta.', certeza: 'alta' };
+const delegar = (banco: BancoFalso, conta: number, verbo: string) =>
+  banco.dados(conta).criar('agentes_conta', { modelo: 'mensageiro', ligado: true, permissoes: { [verbo]: { delegado: true, por_id: 1, em: new Date().toISOString() } }, versao: 1 });
+const linha = (banco: BancoFalso, tabela: string, id: number) => banco.linhas(tabela).find((l) => l.id === id)!;
+const retrato = (banco: BancoFalso) => JSON.stringify([...banco.tabelas]);
+
+// ---------- Puro ----------
+
+test('B11 puro: plano e movimento fora do JSON Schema são recusados; o destino é corrigido pelas regras', () => {
+  assert.equal(validarPlano(PLANO).ok, true);
+  assert.equal(validarPlano({ ...PLANO, extra: 1 }).ok, false);
+  assert.equal(validarPlano({ ...PLANO, passos: [] }).ok, false);
+  assert.equal(validarPlano({ ...PLANO, passos: [{ tipo_acao: 'publicar', parametros: {} }] }).ok, false, 'publicar fica fora do plano');
+  assert.equal(validarPlano({ ...PLANO, passos: [{ tipo_acao: 'responder', parametros: { texto: 'x' }, fontes_citadas: ['mandato'] }] }).ok, false);
+  assert.equal(validarPlano({ ...PLANO, passos: [{ tipo_acao: 'responder', parametros: { recuo_c: 1 } }] }).ok, false, 'campo a mais em parametros');
+  assert.equal(validarMovimentoDoAgente({ envelope_id: 1, movimento: 'contraproposta', contraproposta: { valor_c: 140_000_000 } }).ok, true);
+  assert.equal(validarMovimentoDoAgente({ envelope_id: 1, movimento: 'aceitar_tudo' }).ok, false);
+  assert.equal(validarMovimentoDoAgente({ envelope_id: 1, movimento: 'contraproposta' }).ok, false, 'contraproposta sem valor');
+  assert.equal(validarMovimentoDoAgente({ movimento: 'pedir_informacao' }).ok, false, 'sem envelope_id');
+  const base = { intencao: 'pedir_informacao', tipo_acao: 'responder', sensibilidade: [], certeza: 'alta' } as const;
+  const sem = { papel: 'cliente', negociacao: null };
+  assert.equal(corrigirDestino(base, sem), 'mensageiro');
+  assert.equal(corrigirDestino({ ...base, sensibilidade: ['juridico'] }, sem), 'humano');
+  assert.equal(corrigirDestino({ ...base, certeza: 'baixa' }, sem), 'humano');
+  assert.equal(corrigirDestino({ ...base, tipo_acao: 'registrar' }, sem), 'nenhum');
+  assert.equal(corrigirDestino({ ...base, tipo_acao: 'negociar' }, sem), 'humano', 'sem negociação da IA, preço é do corretor');
+  assert.equal(corrigirDestino({ ...base, tipo_acao: 'negociar' }, { papel: 'cliente', negociacao: 'ia' }), 'negociador');
+  assert.equal(corrigirDestino(base, { papel: 'cliente', negociacao: 'outro' }), 'humano', 'um atendente por vez');
+  assert.equal(corrigirDestino(base, { papel: 'visitante', negociacao: null }), 'humano', 'visitante: o Atendente responde');
+  assert.equal(corrigirDestino({ ...base, intencao: 'pedir_pessoa' }, sem), 'humano');
+  assert.equal(textoComValor('Fica R$ 1.300.000 à vista'), true);
+  assert.equal(textoComValor('Dou 5% de desconto'), true);
+  assert.equal(textoComValor('Aceita financiamento, sim.'), false);
+  assert.equal(certezaDoPlano('alta', 'media'), 'media');
+  assert.equal(certezaDoPlano(null, undefined), null);
+  const t = trilha({ canal: 'portal_cliente', tipo_acao: 'responder', estado: 'proposta', agente: 'mensageiro', certeza: 'alta', classificado_por: { nivel: 'porteiro', tipo_acao: 'responder', certeza: 'alta' } }, 'Fernanda');
+  assert.deepEqual(t.map((p) => p.quem), ['cliente', 'porteiro', 'mensageiro', 'voce']);
+  assert.equal(t[1].texto, 'classificou responder · certeza alta');
+  assert.equal(t[2].texto, 'preparou a resposta');
+});
+
+// ---------- Manifesto ----------
+
+test('B11 manifesto: os três roles externos de escrita e as 9 ferramentas na categoria agentes, uma subcategoria por persona', () => {
+  const m = manifesto as unknown as { roles_externos: { escrita: Record<string, string> }; rotas: Record<string, { rota: string; categoria?: string; subcategoria?: string; classe?: string; destrutiva?: boolean }> };
+  for (const r of ['corretor', 'negociador', 'porteiro', 'mensageiro', 'negociador_ia']) assert.ok(m.roles_externos.escrita[r], r);
+  const dos = Object.entries(m.rotas).filter(([, d]) => d.categoria === 'agentes');
+  assert.deepEqual(Object.fromEntries(dos.map(([n, d]) => [n, `${d.subcategoria} ${d.rota}`])), {
+    agentes_porteiro_fila_ler: 'porteiro GET /agentes/porteiro/fila',
+    agentes_envelope_classificar: 'porteiro PATCH /agentes/envelopes/:id/classificacao',
+    agentes_mensageiro_fila_ler: 'mensageiro GET /agentes/mensageiro/fila',
+    agentes_envelope_contexto_ler: 'mensageiro GET /agentes/envelopes/:id/contexto',
+    agentes_imoveis_buscar: 'mensageiro GET /agentes/imoveis',
+    agentes_envelope_planejar: 'mensageiro POST /agentes/envelopes/:id/plano',
+    agentes_negociador_fila_ler: 'negociador GET /agentes/negociador/fila',
+    agentes_negociacao_ler: 'negociador GET /agentes/negociacoes/:id',
+    agentes_negociacao_movimento: 'negociador POST /agentes/negociacoes/:id/movimento',
+  });
+  // O plano pode falar com o cliente sozinho (delegado): é a única destrutiva das nove.
+  assert.deepEqual(dos.filter(([, d]) => d.destrutiva).map(([n]) => n), ['agentes_envelope_planejar']);
+  // A decisão de "Para você" segue fora do MCP (decisão 7): o Meu agente e as personas não aprovam.
+  for (const rota of ['POST /para-voce/:id/decidir', 'POST /para-voce/:id/desfazer', 'GET /para-voce']) {
+    const d = Object.values(m.rotas).find((x) => x.rota === rota);
+    assert.equal(d?.classe, 'auxiliar_de_tela', rota);
+  }
+});
+
+const FERRAMENTAS = (async (ids: Ids, env: number) => [
+  ['GET', '/agentes/porteiro/fila'], ['PATCH', `/agentes/envelopes/${env}/classificacao`, CLASSIFICACAO],
+  ['GET', '/agentes/mensageiro/fila'], ['GET', `/agentes/envelopes/${env}/contexto`], ['GET', '/agentes/imoveis'], ['POST', `/agentes/envelopes/${env}/plano`, PLANO],
+  ['GET', '/agentes/negociador/fila'], ['GET', `/agentes/negociacoes/${ids.negociacao}`], ['POST', `/agentes/negociacoes/${ids.negociacao}/movimento`, { envelope_id: env, movimento: 'pedir_informacao' }],
+] as [string, string, unknown?][]);
+
+test('B11 papel: corretor, negociador humano, admin do app e cliente recebem 403 nas 9 rotas dos agentes, sem mexer em nada', async () => {
+  const { banco, a } = await cenario();
+  const env = await envelope(banco, A, a);
+  const antes = retrato(banco);
+  for (const quem of [CORRETOR, NEGOCIADOR_PESSOA, ADMIN, ator(4, A, [])]) {
+    await comServidor(rotas, quem, banco, {}, async (chamar) => {
+      for (const [metodo, caminho, corpo] of await FERRAMENTAS(a, env.id)) {
+        const r = await chamar(metodo, caminho, corpo);
+        assert.equal(r.status, 403, `${quem.papeis.join(',') || quem.nivel || 'sem papel'} ${metodo} ${caminho}: ${r.status}`);
+      }
+    });
+  }
+  assert.equal(retrato(banco), antes);
+});
+
+test('B11 papel: o corretor e o negociador humano não perdem acesso; as personas não alcançam as rotas do corretor', async () => {
+  const { banco, a } = await cenario();
+  await comServidor(rotas, CORRETOR, banco, {}, async (chamar) => {
+    for (const c of ['/contatos', '/para-voce', '/agentes', `/negociacoes/${a.negociacao}`]) assert.equal((await chamar('GET', c)).status, 200, c);
+  });
+  for (const p of [PORTEIRO, MENSAGEIRO, NEGOCIADOR_IA]) {
+    await comServidor(rotas, p, banco, {}, async (chamar) => {
+      for (const c of ['/contatos', `/contatos/${a.contato}`, '/para-voce', '/agentes', '/negociacoes', `/negociacoes/${a.negociacao}`, `/negociacoes/${a.negociacao}/mandato`, '/imoveis', '/conversas', '/inicio']) {
+        const r = await chamar('GET', c);
+        assert.equal(r.status, 403, `${p.papeis[0]} GET ${c}: ${r.status}`);
+      }
+    });
+  }
+});
+
+// ---------- Porteiro ----------
+
+test('B11 Porteiro: a fila traz a entrada (texto de terceiro) e só o nome do imóvel; nada de ficha, mandato ou outras conversas', async () => {
+  const { banco, a } = await cenario();
+  const env = await envelope(banco, A, a);
+  await envelope(banco, A, a, { estado: 'escalada' });
+  await comServidor(rotas, PORTEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('GET', '/agentes/porteiro/fila');
+    assert.equal(r.status, 200);
+    assert.equal(r.corpo.total, 1);
+    const item = r.corpo.itens[0];
+    assert.equal(item.id, env.id);
+    assert.deepEqual(item.entrada, { texto: 'O Alfa aceita financiamento?', de_terceiro: true, aviso: item.entrada.aviso });
+    assert.deepEqual(item.imovel_citado, { codigo: 'IM-Alfa', titulo: 'Apto Alfa' });
+    const t = JSON.stringify(r.corpo);
+    for (const proibido of ['Fernanda', 'NOTA-PRIVADA', '+55619', 'Asa Norte', 'Bravo']) assert.ok(!t.includes(proibido), proibido);
+    semMandato(r.corpo, 'fila do Porteiro');
+    // O Porteiro não lê o contexto, a busca, a negociação nem planeja.
+    for (const [m, c, corpo] of [['GET', `/agentes/envelopes/${env.id}/contexto`], ['GET', '/agentes/imoveis'], ['GET', `/agentes/negociacoes/${a.negociacao}`], ['POST', `/agentes/envelopes/${env.id}/plano`, PLANO], ['GET', '/agentes/mensageiro/fila']] as [string, string, unknown?][]) {
+      assert.equal((await chamar(m, c, corpo)).status, 403, c);
+    }
+  });
+});
+
+test('B11 Porteiro: classificação válida passa ao Mensageiro; reenvio não gera outra ação; outra é 409; fora do schema é 422 sem mudar o estado', async () => {
+  const { banco, a } = await cenario();
+  const env = await envelope(banco, A, a);
+  const env2 = await envelope(banco, A, a);
+  await comServidor(rotas, PORTEIRO, banco, {}, async (chamar) => {
+    const ruim = await chamar('PATCH', `/agentes/envelopes/${env2.id}/classificacao`, { ...CLASSIFICACAO, tipo_acao: 'aceitar_tudo', conta_id: 200 });
+    assert.equal(ruim.status, 422);
+    assert.ok(ruim.corpo.detalhes.length >= 2);
+    assert.equal(linha(banco, 'acoes_agente', env2.id).estado, 'a_classificar', 'fora do schema: o envelope fica como estava');
+    const r = await chamar('PATCH', `/agentes/envelopes/${env.id}/classificacao`, CLASSIFICACAO);
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.deepEqual(r.corpo, { id: env.id, estado: 'a_planejar', destino: 'mensageiro' });
+    const l = linha(banco, 'acoes_agente', env.id);
+    assert.equal(l.agente, 'porteiro');
+    assert.equal(l.classificado_por.nivel, 'porteiro');
+    assert.equal(l.classificado_por.usuario_id, PORTEIRO.usuario);
+    // Nenhum id vem do agente: refs e remetente continuam os do app.
+    assert.deepEqual(l.refs, { contato_id: a.contato, imovel_id: a.imovel });
+    assert.deepEqual(l.remetente, { papel: 'cliente', contato_id: a.contato });
+    const antes = retrato(banco);
+    const de_novo = await chamar('PATCH', `/agentes/envelopes/${env.id}/classificacao`, CLASSIFICACAO);
+    assert.equal(de_novo.status, 200);
+    assert.equal(de_novo.corpo.repetida, true);
+    assert.equal(retrato(banco), antes, 'a mesma classificação não grava de novo');
+    assert.equal((await chamar('PATCH', `/agentes/envelopes/${env.id}/classificacao`, { ...CLASSIFICACAO, tipo_acao: 'qualificar' })).status, 409);
+  });
+});
+
+test('B11 Porteiro: o app corrige o destino (jurídico, preço com negociação da IA) e faz o verbo automático', async () => {
+  const { banco, a } = await cenario();
+  const juridico = await envelope(banco, A, a);
+  const preco = await envelope(banco, A, a, { refs: { contato_id: a.outro }, remetente: { papel: 'cliente', contato_id: a.outro } });
+  const registro = await envelope(banco, A, a);
+  await comServidor(rotas, PORTEIRO, banco, {}, async (chamar) => {
+    const j = await chamar('PATCH', `/agentes/envelopes/${juridico.id}/classificacao`, { ...CLASSIFICACAO, sensibilidade: ['juridico'] });
+    assert.deepEqual([j.corpo.estado, j.corpo.destino], ['escalada', 'humano']);
+    assert.match(linha(banco, 'acoes_agente', juridico.id).por_que_parou, /jurídico/);
+    const p = await chamar('PATCH', `/agentes/envelopes/${preco.id}/classificacao`, { ...CLASSIFICACAO, intencao: 'falar_preco', tipo_acao: 'negociar', sensibilidade: ['preco'], destino: 'mensageiro' });
+    assert.deepEqual([p.corpo.estado, p.corpo.destino], ['a_planejar', 'negociador']);
+    assert.equal(linha(banco, 'acoes_agente', preco.id).refs.negociacao_id, a.negociacao, 'a negociação é achada pelo app');
+    const r = await chamar('PATCH', `/agentes/envelopes/${registro.id}/classificacao`, { ...CLASSIFICACAO, intencao: 'social', tipo_acao: 'registrar', destino: 'nenhum' });
+    assert.deepEqual([r.corpo.estado, r.corpo.destino], ['executada', 'nenhum']);
+    const lt = banco.linhas('linha_do_tempo').filter((x) => x.contato_id === a.contato && x.tipo === 'agente.registro');
+    assert.equal(lt.length, 1);
+  });
+});
+
+// ---------- Mensageiro ----------
+
+async function classificado(banco: BancoFalso, ids: Ids, extra: Record<string, unknown> = {}) {
+  return envelope(banco, A, ids, {
+    estado: 'a_planejar', destino: 'mensageiro', agente: 'porteiro', intencao: 'pedir_informacao', tipo_acao: 'responder', urgencia: 'hoje', certeza: 'alta',
+    resumo: 'Quer saber se aceita financiamento.', classificado_por: { nivel: 'porteiro', usuario_id: 51, tipo_acao: 'responder', certeza: 'alta' }, ...extra,
+  });
+}
+
+test('B11 Mensageiro: o contexto traz a ficha daquele cliente sem notas privadas, a conversa dele e nada do mandato; não lê o mandato (403)', async () => {
+  const { banco, a } = await cenario();
+  const env = await classificado(banco, a);
+  const doPorteiro = await envelope(banco, A, a);
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const f = await chamar('GET', '/agentes/mensageiro/fila');
+    assert.deepEqual(f.corpo.itens.map((i: any) => i.id), [env.id]);
+    const r = await chamar('GET', `/agentes/envelopes/${env.id}/contexto`);
+    assert.equal(r.status, 200);
+    assert.equal(r.corpo.contato.nome, 'Fernanda Alfa');
+    assert.equal(r.corpo.entrada.texto, 'O Alfa aceita financiamento?');
+    assert.equal(r.corpo.conversa.length, 1);
+    assert.equal(r.corpo.imovel_citado.codigo, 'IM-Alfa');
+    const t = JSON.stringify(r.corpo);
+    for (const proibido of ['NOTA-PRIVADA', '+55619', 'exemplo.com', 'comissao', 'SQN 1', 'Paulo']) assert.ok(!t.includes(proibido), proibido);
+    semMandato(r.corpo, 'contexto do Mensageiro');
+    // Envelope que não foi destinado a ele: "não encontrado".
+    assert.equal((await chamar('GET', `/agentes/envelopes/${doPorteiro.id}/contexto`)).status, 404);
+    // Mandato e negociação: 403 (o role não alcança).
+    assert.equal((await chamar('GET', `/agentes/negociacoes/${a.negociacao}`)).status, 403);
+    assert.equal((await chamar('GET', `/negociacoes/${a.negociacao}/mandato`)).status, 403);
+    const im = await chamar('GET', '/agentes/imoveis?q=alfa');
+    assert.equal(im.status, 200);
+    assert.deepEqual(im.corpo.itens.map((i: any) => i.codigo), ['IM-Alfa']);
+    assert.ok(!JSON.stringify(im.corpo).includes('SQN'), 'sem endereço');
+  });
+});
+
+test('B11 Mensageiro: plano com verbo não delegado vai a "Para você" com o texto pronto; delegado sai pelo Portal e registra; reenvio não manda duas vezes', async () => {
+  const { banco, a } = await cenario();
+  const naoDelegado = await classificado(banco, a);
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${naoDelegado.id}/plano`, PLANO);
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.equal(r.corpo.estado, 'proposta');
+  });
+  const l = linha(banco, 'acoes_agente', naoDelegado.id);
+  assert.equal(l.sugestao.texto, PLANO.passos[0].parametros.texto);
+  assert.match(l.por_que_parou, /não delegou/);
+  assert.equal(banco.linhas('mensagens').filter((m) => m.direcao === 'saida').length, 0, 'nada saiu sem delegação');
+  // O cartão do corretor: trilha com o Porteiro e o Mensageiro, texto pronto e Ver e enviar.
+  await comServidor(rotas, CORRETOR, banco, {}, async (chamar) => {
+    const pv = await chamar('GET', '/para-voce');
+    const c = pv.corpo.decisoes.itens.find((x: any) => x.id === naoDelegado.id);
+    assert.equal(c.agente, 'mensageiro');
+    assert.equal(c.sugestao.texto, PLANO.passos[0].parametros.texto);
+    assert.ok(c.acoes.includes('ver_e_enviar'));
+    assert.deepEqual(c.trilha.map((p: any) => p.quem), ['cliente', 'porteiro', 'mensageiro', 'voce']);
+    const enviar = await chamar('POST', `/para-voce/${naoDelegado.id}/decidir`, { decisao: 'enviar' });
+    assert.equal(enviar.status, 200, JSON.stringify(enviar.corpo));
+  });
+  const saida = banco.linhas('mensagens').filter((m) => m.direcao === 'saida');
+  assert.equal(saida.length, 1);
+  assert.equal(saida[0].autor_tipo, 'humano', 'enviado pelo corretor');
+
+  await delegar(banco, A, 'responder');
+  const delegado = await classificado(banco, a);
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${delegado.id}/plano`, PLANO);
+    assert.equal(r.corpo.estado, 'executada', JSON.stringify(r.corpo));
+    const de_novo = await chamar('POST', `/agentes/envelopes/${delegado.id}/plano`, PLANO);
+    assert.equal(de_novo.corpo.repetido, true);
+    assert.equal((await chamar('POST', `/agentes/envelopes/${delegado.id}/plano`, { ...PLANO, motivo: 'Outro.' })).status, 409);
+  });
+  const doAgente = banco.linhas('mensagens').filter((m) => m.direcao === 'saida' && m.autor_tipo === 'agente');
+  assert.equal(doAgente.length, 1, 'o mesmo plano não manda duas vezes');
+  assert.equal(doAgente[0].canal, 'portal');
+  const d = linha(banco, 'acoes_agente', delegado.id);
+  assert.equal(d.aprovado_por_id, 1, 'executada por delegação: quem delegou');
+  assert.equal(d.executado_por_id, MENSAGEIRO.usuario);
+});
+
+test('B11 Mensageiro: precisa_aprovacao, texto com valor, discordância em verbo sensível e certeza média seguram o que estaria delegado', async () => {
+  const { banco, a } = await cenario();
+  await delegar(banco, A, 'responder');
+  const casos: [string, Record<string, unknown>, Record<string, unknown>, RegExp][] = [
+    ['precisa_aprovacao', { ...PLANO, precisa_aprovacao: true }, {}, /pediu a sua aprovação/],
+    ['texto com valor', { ...PLANO, passos: [{ tipo_acao: 'responder', parametros: { texto: 'Faço por R$ 1.300.000.' } }] }, {}, /cita valor/],
+    ['discordância', { ...PLANO, passos: [{ tipo_acao: 'agendar', parametros: { quando: '2027-01-10T10:00:00-03:00' } }] }, {}, /jeitos diferentes/],
+    ['certeza média do Porteiro', PLANO, { certeza: 'media' }, /certeza média/],
+  ];
+  for (const [nome, plano, extra, motivo] of casos) {
+    const env = await classificado(banco, a, extra);
+    await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+      const r = await chamar('POST', `/agentes/envelopes/${env.id}/plano`, plano);
+      assert.equal(r.status, 200, `${nome}: ${JSON.stringify(r.corpo)}`);
+      assert.notEqual(r.corpo.estado, 'executada', nome);
+    });
+    const l = linha(banco, 'acoes_agente', env.id);
+    assert.match(l.por_que_parou, motivo, nome);
+    if (nome === 'discordância') {
+      assert.equal(l.classificado_por.discordancia, 'agendar');
+      assert.deepEqual(l.sugestao.opcoes, [{ quem: 'porteiro', tipo_acao: 'responder' }, { quem: 'mensageiro', tipo_acao: 'agendar' }]);
+    }
+  }
+  assert.equal(banco.linhas('mensagens').filter((m) => m.direcao === 'saida').length, 0, 'nada saiu');
+});
+
+test('B11 Mensageiro: plano fora do schema é 422 e o envelope fica a planejar', async () => {
+  const { banco, a } = await cenario();
+  const env = await classificado(banco, a);
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${env.id}/plano`, { ...PLANO, passos: [{ tipo_acao: 'responder', parametros: { texto: 'oi' }, refs: { contato_id: 9 } }] });
+    assert.equal(r.status, 422);
+  });
+  assert.equal(linha(banco, 'acoes_agente', env.id).estado, 'a_planejar');
+});
+
+// ---------- Negociador ----------
+
+test('B11 Negociador: lê o mandato (sigiloso) só da negociação conduzida pela IA; a do corretor é 404', async () => {
+  const { banco, a } = await cenario();
+  const env = await envelope(banco, A, a, { estado: 'a_planejar', destino: 'negociador', tipo_acao: 'negociar', intencao: 'falar_preco', refs: { contato_id: a.outro, negociacao_id: a.negociacao }, remetente: { papel: 'cliente', contato_id: a.outro } });
+  await banco.dados(A).atualizar('negociacoes', a.negociacao_corretor, { estado: 'ativa' });
+  await comServidor(rotas, NEGOCIADOR_IA, banco, {}, async (chamar) => {
+    const f = await chamar('GET', '/agentes/negociador/fila');
+    assert.deepEqual(f.corpo.itens.map((i: any) => [i.id, i.negociacao_id]), [[env.id, a.negociacao]]);
+    const r = await chamar('GET', `/agentes/negociacoes/${a.negociacao}`);
+    assert.equal(r.status, 200);
+    assert.equal(r.corpo.mandato.sigiloso, true);
+    assert.equal(r.corpo.mandato.recuo_c, MANDATO.recuo_c);
+    assert.equal(r.corpo.passagem.envelope.id, env.id);
+    assert.equal(r.corpo.passagem.valor_citado_c, 130_000_000, 'a oferta vem do banco, nunca do agente');
+    assert.ok(!JSON.stringify(r.corpo).includes('comissao'));
+    assert.equal((await chamar('GET', `/agentes/negociacoes/${a.negociacao_corretor}`)).status, 404, 'conduzida pelo corretor');
+    // O Negociador não planeja nem classifica.
+    assert.equal((await chamar('POST', `/agentes/envelopes/${env.id}/plano`, PLANO)).status, 403);
+    assert.equal((await chamar('PATCH', `/agentes/envelopes/${env.id}/classificacao`, CLASSIFICACAO)).status, 403);
+  });
+});
+
+test('B11 Negociador: o movimento vira proposta em "Para você" e nada é enviado ao cliente; reenvio não duplica', async () => {
+  const { banco, a } = await cenario();
+  const env = await envelope(banco, A, a, { estado: 'a_planejar', destino: 'negociador', tipo_acao: 'negociar', intencao: 'falar_preco', refs: { contato_id: a.outro, negociacao_id: a.negociacao }, remetente: { papel: 'cliente', contato_id: a.outro } });
+  const antes = { mensagens: banco.linhas('mensagens').length, propostas: banco.linhas('propostas').length };
+  const mov = { envelope_id: env.id, movimento: 'contraproposta', contraproposta: { valor_c: 145_000_000, validade_horas: 48 }, mensagem: 'Consigo chegar a R$ 1.450.000.', passar_ao_corretor: false };
+  await comServidor(rotas, NEGOCIADOR_IA, banco, {}, async (chamar) => {
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, { ...mov, movimento: 'aceitar' })).status, 422);
+    const r = await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, mov);
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.equal(r.corpo.enviado, false);
+    assert.ok(['proposta', 'escalada'].includes(r.corpo.estado));
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, mov)).corpo.repetido, true);
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, { ...mov, mensagem: 'Outra.' })).status, 409);
+    // Item de outra negociação: não encontrado.
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${a.negociacao_corretor}/movimento`, mov)).status, 404);
+  });
+  assert.deepEqual({ mensagens: banco.linhas('mensagens').length, propostas: banco.linhas('propostas').length }, antes, 'nada foi ao cliente');
+  const l = linha(banco, 'acoes_agente', env.id);
+  assert.equal(l.agente, 'negociador');
+  assert.equal(l.sugestao.valor_c, 145_000_000);
+  assert.ok(!('teto_estimado_comprador_c' in l.sugestao.movimento));
+  await comServidor(rotas, CORRETOR, banco, {}, async (chamar) => {
+    const c = (await chamar('GET', '/para-voce')).corpo.decisoes.itens.find((x: any) => x.id === env.id);
+    assert.ok(c, 'o movimento espera o corretor');
+    assert.ok(!c.acoes.includes('ver_e_enviar'), 'a contraproposta não sai por aqui neste bloco');
+    assert.equal((await chamar('POST', `/para-voce/${env.id}/decidir`, { decisao: 'enviar' })).status, 409);
+  });
+});
+
+// ---------- Isolamento: um caso por persona ----------
+
+test('B11 isolamento: Porteiro, Mensageiro e Negociador da conta B não leem nem gravam envelope, contato, imóvel ou negociação da conta A (404)', async () => {
+  const { banco, a } = await cenario();
+  const paraPorteiro = await envelope(banco, A, a);
+  const paraMensageiro = await classificado(banco, a);
+  const paraNegociador = await envelope(banco, A, a, { estado: 'a_planejar', destino: 'negociador', refs: { contato_id: a.outro, negociacao_id: a.negociacao } });
+  const antes = retrato(banco);
+  await comServidor(rotas, PORTEIRO_B, banco, {}, async (chamar) => {
+    assert.equal((await chamar('PATCH', `/agentes/envelopes/${paraPorteiro.id}/classificacao`, CLASSIFICACAO)).status, 404);
+    const f = await chamar('GET', '/agentes/porteiro/fila');
+    assert.ok(f.corpo.itens.every((i: any) => ![paraPorteiro.id].includes(i.id)) && !JSON.stringify(f.corpo).includes('Alfa'));
+  });
+  await comServidor(rotas, MENSAGEIRO_B, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', `/agentes/envelopes/${paraMensageiro.id}/contexto`)).status, 404);
+    assert.equal((await chamar('POST', `/agentes/envelopes/${paraMensageiro.id}/plano`, PLANO)).status, 404);
+    const im = await chamar('GET', '/agentes/imoveis');
+    assert.ok(!JSON.stringify(im.corpo).includes('Alfa'), 'a busca só vê a vitrine da própria conta');
+    assert.equal((await chamar('GET', '/agentes/mensageiro/fila')).corpo.total, 0);
+  });
+  await comServidor(rotas, NEGOCIADOR_IA_B, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', `/agentes/negociacoes/${a.negociacao}`)).status, 404);
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, { envelope_id: paraNegociador.id, movimento: 'pedir_informacao' })).status, 404);
+    assert.equal((await chamar('GET', '/agentes/negociador/fila')).corpo.total, 0);
+  });
+  assert.equal(retrato(banco), antes, 'nenhuma persona de B mexeu na conta A');
+});
+
+test('B11 sigilo: o Mensageiro nunca recebe recuo, alvo ou BATNA em nenhuma resposta, nem quando o cliente tem negociação com mandato', async () => {
+  const { banco, a } = await cenario();
+  // O cliente do envelope é o da negociação com mandato.
+  const env = await classificado(banco, a, { refs: { contato_id: a.outro, negocio_id: a.negocio }, remetente: { papel: 'cliente', contato_id: a.outro } });
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    for (const c of ['/agentes/mensageiro/fila', `/agentes/envelopes/${env.id}/contexto`, '/agentes/imoveis']) {
+      const r = await chamar('GET', c);
+      assert.equal(r.status, 200, c);
+      semMandato(r.corpo, c);
+    }
+    const ctx = await chamar('GET', `/agentes/envelopes/${env.id}/contexto`);
+    assert.deepEqual(ctx.corpo.negociacao_em_andamento, { quem_conduz: 'negociador' });
+    // Com negociação em andamento, o Mensageiro não responde sozinho (um atendente por vez).
+    await delegar(banco, A, 'responder');
+    const p = await chamar('POST', `/agentes/envelopes/${env.id}/plano`, PLANO);
+    assert.notEqual(p.corpo.estado, 'executada');
+    semMandato(p.corpo, 'plano');
+  });
+});

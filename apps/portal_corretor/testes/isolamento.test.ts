@@ -547,3 +547,38 @@ test('O4 (#367): o mesmo corretor com as contas 100 e 200, alternando a conta at
   });
   assert.ok(!banco.linhas('documentos_negocio').some((d) => d.nome === 'X' || d.nome === 'Invasão'));
 });
+
+test('B11 (#371): o token do Porteiro, do Mensageiro e do Negociador da conta B não lê nem grava envelope, contato, imóvel ou negociação da conta A', async () => {
+  const banco = new BancoFalso({ ...UNICOS, acoes_agente: ['chave_idempotencia'] });
+  const dA = banco.dados(100);
+  const contato = await dA.criar('contatos', { nome: 'Cliente de A', papeis: 'comprador', responsavel_id: 1 });
+  const imovel = await dA.criar('imoveis', { codigo: 'IM-A', titulo: 'Apto de A', tipo: 'apartamento', situacao: 'ativo' });
+  const negociacao = await dA.criar('negociacoes', { codigo: 'NEG-A', contato_id: contato.id, imovel_id: imovel.id, estado: 'ativa', conduzida_por: 'ia', rodadas: 0 });
+  const base = { versao: 1, recebido_em: new Date().toISOString(), remetente: { papel: 'cliente', contato_id: contato.id }, canal: 'portal_cliente', agente: 'app', titulo: 'x', sensibilidade: [], tipo_acao: 'responder' };
+  const aClassificar = await dA.criar('acoes_agente', { ...base, chave_idempotencia: 'b11:1', estado: 'a_classificar', refs: { contato_id: contato.id, imovel_id: imovel.id } });
+  const aPlanejar = await dA.criar('acoes_agente', { ...base, chave_idempotencia: 'b11:2', estado: 'a_planejar', destino: 'mensageiro', refs: { contato_id: contato.id } });
+  const doNegociador = await dA.criar('acoes_agente', { ...base, chave_idempotencia: 'b11:3', estado: 'a_planejar', destino: 'negociador', tipo_acao: 'negociar', refs: { contato_id: contato.id, negociacao_id: negociacao.id } });
+  const antes = JSON.stringify([...banco.tabelas]);
+  const classificacao = { intencao: 'outra', tipo_acao: 'registrar', urgencia: 'hoje', sensibilidade: [], destino: 'nenhum', certeza: 'alta', resumo: 'x' };
+  const plano = { passos: [{ tipo_acao: 'responder', parametros: { texto: 'Oi' } }], precisa_aprovacao: false, motivo: 'x' };
+  await comServidor(rotas, { usuario: 61, conta: 200, papeis: ['porteiro'] }, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('PATCH', `/agentes/envelopes/${aClassificar.id}/classificacao`, classificacao)).status, 404);
+    const fila = await chamar('GET', '/agentes/porteiro/fila');
+    assert.equal(fila.corpo.total, 0, 'a fila de B não traz o envelope de A');
+  });
+  await comServidor(rotas, { usuario: 62, conta: 200, papeis: ['mensageiro'] }, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', `/agentes/envelopes/${aPlanejar.id}/contexto`)).status, 404);
+    assert.equal((await chamar('POST', `/agentes/envelopes/${aPlanejar.id}/plano`, plano)).status, 404);
+    assert.equal((await chamar('GET', '/agentes/mensageiro/fila')).corpo.total, 0);
+  });
+  await comServidor(rotas, { usuario: 63, conta: 200, papeis: ['negociador_ia'] }, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', `/agentes/negociacoes/${negociacao.id}`)).status, 404);
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${negociacao.id}/movimento`, { envelope_id: doNegociador.id, movimento: 'pedir_informacao' })).status, 404);
+    assert.equal((await chamar('GET', '/agentes/negociador/fila')).corpo.total, 0);
+  });
+  assert.equal(JSON.stringify([...banco.tabelas]), antes, 'nenhuma persona de B gravou na conta A');
+  // Controle positivo: a persona de A alcança o próprio envelope.
+  await comServidor(rotas, { usuario: 51, conta: 100, papeis: ['porteiro'] }, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', '/agentes/porteiro/fila')).corpo.total, 1);
+  });
+});

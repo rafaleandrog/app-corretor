@@ -9,9 +9,13 @@ import { ALIAS_CONECTAR_AGENTE, ehAbaAjustes } from '../comum/ajustes';
 // itens nomeiam a área, nunca o efeito de uma ferramenta. A tela em si é conferida em `agentes-chromium.test.ts`.
 
 const manifesto = JSON.parse(readFileSync(new URL('../manifesto.json', import.meta.url), 'utf8'));
-const rotas: Record<string, { rota: string; descricao?: string; destrutiva?: boolean; classe?: string }> = manifesto.rotas;
-/** Ferramenta = rota com `descricao` (as demais são auxiliares de tela, cobertas ou transporte). */
-const ferramentas = Object.entries(rotas).filter(([, r]) => r.descricao);
+const rotas: Record<string, { rota: string; descricao?: string; destrutiva?: boolean; classe?: string; categoria?: string }> = manifesto.rotas;
+/**
+ * Ferramenta = rota com `descricao` (as demais são auxiliares de tela, cobertas ou transporte), no endereço do
+ * Meu agente (a raiz do app). As da categoria `agentes` são do Porteiro, do Mensageiro e do Negociador (B11):
+ * cada uma só responde ao role da persona, e o Meu agente (token do corretor) recebe 403 nelas.
+ */
+const ferramentas = Object.entries(rotas).filter(([, r]) => r.descricao && r.categoria !== 'agentes');
 
 const plataforma = new Set<string>(FERRAMENTAS_DA_PLATAFORMA);
 

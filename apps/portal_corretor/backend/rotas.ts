@@ -24,6 +24,7 @@ import { buscaRotas } from './busca';
 import { conversasRotas } from './conversas';
 import { automacaoRotas, regrasDiarias } from './automacao';
 import { agentesRotas } from './agentes';
+import { agentesServicoRotas } from './agentes-servico';
 import { paraVoceRotas } from './para-voce';
 import { atendenteRotas } from './atendente';
 import { escopoDeConta } from './escopo';
@@ -82,6 +83,8 @@ rotas.use(conversasRotas);
 rotas.use(automacaoRotas);
 // "Para você" e "fizeram hoje" (B8): o envelope de cada entrada, a decisão do corretor e o Desfazer.
 rotas.use(paraVoceRotas);
-// As rotas próprias do Atendente (`/agentes/atendente_site/...`) antes das genéricas de `/agentes/:modelo`.
+// As rotas dos agentes como usuários de serviço (B11: Porteiro, Mensageiro e Negociador, cada um com o seu role)
+// e as do Atendente (`/agentes/atendente_site/...`) antes das genéricas de `/agentes/:modelo` (Ajustes › Agentes).
+rotas.use(agentesServicoRotas);
 rotas.use(atendenteRotas);
 rotas.use(agentesRotas);

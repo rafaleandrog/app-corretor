@@ -97,3 +97,63 @@ O corretor é usuário externo e **não emite o próprio token** (a plataforma d
 7. **Registro:** anote, fora do app, quem recebeu, quando, com que modo e o prazo.
 
 Somente leitura é **imutável**: para passar à escrita, emita um token novo e revogue o antigo.
+
+## Porteiro, Mensageiro e Negociador
+
+Além do Meu agente (o seu Claude ou ChatGPT, que age como você), a sua conta pode ter três agentes que
+trabalham para você: o **Porteiro**, o **Mensageiro** e o **Negociador** (o que cada um faz está em
+[Agentes](agentes.md#os-agentes-como-usuarios-de-servico)). Cada um roda na sua conta de IA, fora do app, e
+conecta como um usuário de serviço da sua conta, com o token dele.
+
+### Para a equipe da plataforma: conectar as três personas
+
+1. **Pré-requisitos:** os do Meu agente (servidor MCP ligado e URL pública) e a política "permite contas
+   multi-usuário" ligada na instância (são três usuários a mais na conta do corretor).
+2. **Crie três usuários externos na conta do corretor** (alçadas Usuários e Contas), um por persona, e dê a
+   cada um o papel dele no Portal do Corretor, nível escrita: `porteiro`, `mensageiro` ou `negociador_ia`.
+   Nunca dê `corretor` nem `negociador` a um agente: o papel `negociador` é da pessoa.
+3. **Emita um token por persona** (Admin › Usuários › Tokens › **+ Servidor MCP**, escrita), com o endereço da
+   persona:
+
+   | Persona | Endereço MCP | Ferramentas |
+   |---|---|---|
+   | Porteiro | `/mcp/apps/portal_corretor/agentes/porteiro` | `agentes_porteiro_fila_ler`, `agentes_envelope_classificar` |
+   | Mensageiro | `/mcp/apps/portal_corretor/agentes/mensageiro` | `agentes_mensageiro_fila_ler`, `agentes_envelope_contexto_ler`, `agentes_imoveis_buscar`, `agentes_envelope_planejar` |
+   | Negociador | `/mcp/apps/portal_corretor/agentes/negociador` | `agentes_negociador_fila_ler`, `agentes_negociacao_ler`, `agentes_negociacao_movimento` |
+
+   `/mcp/apps/portal_corretor/agentes` traz as nove. A lista não é cortada por papel: uma persona vê a
+   ferramenta da outra, mas a rota responde 403.
+4. **Aviso de trabalho novo:** cada registro novo publica `entrada_recebida` (só o número). A persona pode se
+   inscrever nele; a fila (`agentes_*_fila_ler`) é a reserva, consultada de tempos em tempos.
+5. **Mande a configuração ao corretor por canal seguro** e registre, fora do app, quem recebeu e o prazo.
+   Revogar é na mesma tela de Tokens. Até o agente se conectar, o app segue com a regra fixa.
+
+### O que cada rota recebe e devolve
+
+Todas exigem o papel da persona e a conta; o que não é da conta da persona, ou não foi destinado a ela, responde
+404. O que vem fora do formato responde 422 com `detalhes` e não muda nada. O mesmo envio repetido responde
+200 com `repetida` ou `repetido`; outro envio para o mesmo item já tratado responde 409.
+
+- **Porteiro**
+  - `GET /agentes/porteiro/fila?limite=20` → `{ persona, total, itens: [{ id, recebido_em, canal, remetente: { papel }, evento, entrada: { texto, de_terceiro: true, aviso }, imovel_citado: { codigo, titulo } }] }`.
+  - `PATCH /agentes/envelopes/:id/classificacao` com `{ intencao, tipo_acao, urgencia, sensibilidade, destino, certeza, resumo }`
+    (o JSON Schema da classificação, sem campo a mais) → `{ id, estado, destino }`: `a_planejar` (Mensageiro ou
+    Negociador), `escalada` (você) ou `executada` (registrar, lembrar, avisar, ignorar; ignorar vira registrar
+    quando o cliente tem negócio aberto).
+- **Mensageiro**
+  - `GET /agentes/mensageiro/fila` → os registros com `estado` `a_planejar` e `destino` `mensageiro`: `{ id, recebido_em, canal, remetente, intencao, tipo_acao, urgencia, sensibilidade, certeza, resumo, prazo_ate }`.
+  - `GET /agentes/envelopes/:id/contexto` → `{ envelope, entrada, contato: { nome, papeis, temperatura, temperatura_motivo, perfil_busca, etiquetas, proximo_passo, ultimo_contato_em, consentimento }, conversa: [{ direcao, quem, texto, em }], negociacao_em_andamento: { quem_conduz } | null, imovel_citado, fontes_liberadas }`.
+  - `GET /agentes/imoveis?q=&tipo=&bairro=&quartos_min=&preco_max_c=` → até 20 imóveis publicados na Página, só com o que o visitante já vê (`so_publicados: true`).
+  - `POST /agentes/envelopes/:id/plano` com `{ passos: [{ tipo_acao, parametros: { texto?, campo?, valor?, quando?, imovel_codigos?, tipo_envio?, instrucao_negociador? }, fontes_citadas? }], precisa_aprovacao, motivo, certeza? }` (1 a 3 passos, sem `publicar`)
+    → `{ id, estado, passos: [{ tipo_acao, estado, por_que_parou }] }`. `estado`: `executada` (delegado e
+    seguro: a resposta saiu pelo Portal), `proposta` (texto pronto em Para você), `escalada` (com você) ou
+    `a_planejar` (`negociar`: passou ao Negociador, que conduz a negociação do cliente). Hoje o app executa
+    sozinho responder, perguntar (`qualificar`) e retomar (`reativar`), além dos automáticos; cadastrar,
+    atualizar, agendar e enviar delegados ainda vêm a você.
+- **Negociador**
+  - `GET /agentes/negociador/fila` → os registros com `estado` `a_planejar` e `destino` `negociador`, com `negociacao_id`.
+  - `GET /agentes/negociacoes/:id?envelope_id=` → só negociação aberta conduzida pela IA: `{ negociacao, passagem: { envelope, negociacao_id, motivo_entrada, trecho_cliente, valor_citado_c, instrucao, perfil_comprador }, mandato: { sigiloso: true, aviso, preco_pedido_c, alvo_c, recuo_c, batna_vendedor, concessoes, passo_max_pct, rodadas_max, validade, validade_contraproposta_horas, autonomia }, propostas, mensagens, objecoes, imovel, comprador }`.
+    O mandato é sigiloso: alvo, recuo e BATNA nunca vão ao comprador.
+  - `POST /agentes/negociacoes/:id/movimento` com `{ envelope_id, movimento, contraproposta?, mensagem?, passar_ao_corretor?, motivo?, ... }`
+    (o JSON da resposta do Negociador) → `{ id, estado: "proposta" | "escalada", enviado: false }`. **Nada é
+    enviado ao cliente:** o movimento espera você em Para você, com o resultado das travas do mandato.

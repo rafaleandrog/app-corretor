@@ -249,17 +249,43 @@ export interface PassoTrilha {
  * A trilha do cartão (§ 8.1): "Fernanda (formulário) → app cadastrou na hora, sem agente → classificado por
  * regra → você". `nome` é o do cadastro (lido na hora da tela, nunca guardado no envelope).
  */
-export function trilha(a: { canal?: string | null; tipo_acao: string; estado: string; classificado_por?: { nivel?: string } | null; agente?: string | null }, nome: string | null): PassoTrilha[] {
+export function trilha(
+  a: {
+    canal?: string | null; tipo_acao: string; estado: string; certeza?: string | null; agente?: string | null;
+    classificado_por?: { nivel?: string; tipo_acao?: string | null; certeza?: string | null; discordancia?: string | null } | null;
+  },
+  nome: string | null,
+): PassoTrilha[] {
   const passos: PassoTrilha[] = [];
-  const nivel = a.classificado_por?.nivel;
+  const cp = a.classificado_por ?? null;
+  const nivel = cp?.nivel;
   const canal = ROTULO_CANAL[a.canal ?? ''] ?? null;
+  const doAgente = a.agente === 'porteiro' || a.agente === 'mensageiro' || a.agente === 'negociador';
   if (nivel === 'rotina') passos.push({ quem: 'rotina', texto: 'rotina do app' });
   else passos.push({ quem: 'cliente', texto: `${nome || 'Cliente'}${canal ? ` (${canal})` : ''}` });
   const feito = FEITO[a.tipo_acao as TipoAcao];
-  if (feito && a.estado !== 'escalada' && a.estado !== 'proposta') passos.push({ quem: 'app', texto: feito });
+  if (!doAgente && feito && a.estado !== 'escalada' && a.estado !== 'proposta') passos.push({ quem: 'app', texto: feito });
   if (nivel === 'regra') passos.push({ quem: 'regra', texto: 'classificado por regra' });
+  // B11: os passos dos agentes, no mesmo formato (§ 8.1): "Porteiro classificou responder · certeza alta".
+  if (nivel === 'porteiro') {
+    const certeza = cp?.certeza ?? a.certeza;
+    passos.push({ quem: 'porteiro', texto: `classificou ${cp?.tipo_acao ?? a.tipo_acao}${certeza ? ` · certeza ${ROTULO_CERTEZA[certeza] ?? certeza}` : ''}` });
+  }
+  if (cp?.discordancia) passos.push({ quem: 'mensageiro', texto: `discordou: era ${cp.discordancia}` });
+  if (a.agente === 'mensageiro') passos.push({ quem: 'mensageiro', texto: FEITO_MENSAGEIRO(a.tipo_acao, a.estado === 'executada') });
+  if (a.agente === 'negociador') passos.push({ quem: 'negociador', texto: 'preparou um movimento' });
   if (a.estado === 'escalada' || a.estado === 'proposta') passos.push({ quem: 'voce', texto: 'você' });
   return passos;
+}
+
+const ROTULO_CERTEZA: Record<string, string> = { alta: 'alta', media: 'média', baixa: 'baixa' };
+/** O passo do Mensageiro na trilha: o que ele fez sozinho (delegado) ou o que preparou para o corretor. */
+function FEITO_MENSAGEIRO(verbo: string, feito: boolean): string {
+  if (verbo === 'responder') return feito ? 'respondeu ao cliente' : 'preparou a resposta';
+  if (verbo === 'qualificar') return feito ? 'perguntou ao cliente' : 'preparou a pergunta';
+  if (verbo === 'reativar') return feito ? 'retomou o cliente' : 'preparou a retomada';
+  if (verbo === 'negociar') return 'passou ao Negociador';
+  return feito ? `fez: ${verbo}` : `sugeriu: ${verbo}`;
 }
 
 const TITULO: Partial<Record<TipoAcao, (n: string) => string>> = {
