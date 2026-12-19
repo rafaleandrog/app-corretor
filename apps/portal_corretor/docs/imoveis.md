@@ -179,9 +179,13 @@ Cada imóvel da lista e a ficha trazem os números dos **últimos 90 dias**, con
   10 visitas à ficha, só a fração ("2 de 6 · poucos casos"); sem nenhuma, uma frase ("Ainda sem visitas à
   ficha nos últimos 90 dias"). Imóvel que nunca foi à Página aparece com 0 visitas e a frase.
 
-Só entra o que é da sua conta: sinal, negócio, visita ou proposta de outro corretor não soma, mesmo com o
-mesmo código de imóvel. Para a tela, os números chegam em `numeros_90d` (em cada item de `GET /imoveis` e
-dentro do `imovel` de `GET /imoveis/:id`), e o texto da taxa vem pronto. As telas que mostram estes números
+Só entra o que é da conta ativa: o app lê tudo restrito a ela, e sinal, negócio, visita ou proposta de outra
+conta não soma, mesmo com o mesmo código de imóvel. Para a tela, os números chegam em `numeros_90d` (em cada
+item de `GET /imoveis` e dentro do `imovel` de `GET /imoveis/:id`), e o texto da taxa vem pronto. Os números
+nunca saem de leitura parcial: se alguma das tabelas lidas passa de 50 mil linhas, `numeros_90d` vem `null`
+nos imóveis da página (ausência, nunca um número menor que o real) e o resto da resposta segue igual. A
+lista lê cada tabela dos números com uma só chamada de `varrerTudo` para a página inteira, não uma por imóvel.
+As telas que mostram estes números
 chegam com a lista e a ficha da rodada 4.
 
 ### Fotos e arquivos

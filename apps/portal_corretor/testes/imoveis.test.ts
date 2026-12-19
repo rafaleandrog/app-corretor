@@ -449,6 +449,69 @@ function contandoLeituras(dados: any, leituras: Map<string, number>) {
   });
 }
 
+test('B4: leitura que passa do máximo dá numeros_90d null e a rota responde 200; outro erro de leitura não é engolido', async () => {
+  const banco = new BancoFalso(UNICOS);
+  let imId = 0;
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    imId = (await chamar('POST', '/imoveis', { tipo: 'casa', cidade: 'Brasília' })).corpo.id;
+    semearNumeros(banco, 100, imId, 900000);
+  });
+  const falhando = (tabela: string, mensagem: string): Ator => ({
+    ...A,
+    extras: {
+      ...A.extras,
+      dados: new Proxy(banco.dados(100), {
+        get(alvo, chave) {
+          const v = alvo[chave];
+          if (chave !== 'varrerTudo') return v;
+          return (t: string, ...resto: unknown[]) => (t === tabela ? Promise.reject(new Error(mensagem)) : v.call(alvo, t, ...resto));
+        },
+      }),
+    },
+  });
+  // Tabela maior que o `maximo`: o verbo lança dizendo o tamanho real; nada de contagem parcial.
+  await comServidor(rotas, falhando('visitas', 'varrerTudo(visitas): a tabela tem 60000 linhas, acima do maximo (50000)'), banco, {}, async (chamar) => {
+    const lista = await chamar('GET', '/imoveis');
+    assert.equal(lista.status, 200);
+    const item = lista.corpo.dados.find((i: any) => i.id === imId);
+    assert.equal(item.numeros_90d, null);
+    for (const campo of ['codigo', 'qualidade', 'autorizacao_vigente', 'publicavel', 'fotos_publicas', 'capa_url']) assert.ok(campo in item, `a lista segue com ${campo}`);
+    const ficha = await chamar('GET', `/imoveis/${imId}`);
+    assert.equal(ficha.status, 200);
+    assert.equal(ficha.corpo.imovel.numeros_90d, null);
+    assert.ok('midias' in ficha.corpo && ficha.corpo.imovel.codigo);
+  });
+  // Erro que não é o teto (banco fora do ar, por exemplo) não vira "sem números" calado.
+  await comServidor(rotas, falhando('negocios', 'conexão perdida'), banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', '/imoveis')).status, 500);
+  });
+});
+
+test('B4: o fuso da conta decide pela rota se um registro perto da virada do dia entra na janela', async () => {
+  const SP = 'America/Sao_Paulo';
+  const KIR = 'Pacific/Kiritimati'; // UTC+14: o fim da janela cai 17 h antes do de São Paulo
+  const ate = (fuso: string) => new Date(janelaNumerosImovel(new Date(), fuso).ate);
+  const [tardio, cedo] = ate(SP) > ate(KIR) ? [SP, KIR] : [KIR, SP];
+  const quando = new Date(ate(tardio).getTime() - 60_000).toISOString(); // 1 min antes do fim da janela do fuso tardio
+  const contar = async (fuso: string) => {
+    const banco = new BancoFalso(UNICOS);
+    const ator: Ator = {
+      ...A,
+      extras: {
+        ...A.extras,
+        contexto: { usuario: { id: 1, nome: 'Usuário 1', tipo: 'nao_informado', natureza: 'nao_informado', avatar_url: null }, nivelApp: 'escrita', rolesApp: ['corretor'], permissoesApps: {}, resolucao: 'escopado', contas: [100], contaEscrita: 100, fuso },
+      },
+    };
+    return comServidor(rotas, ator, banco, {}, async (chamar) => {
+      const im = (await chamar('POST', '/imoveis', { tipo: 'casa', cidade: 'Brasília' })).corpo;
+      banco.linhas('sinais_pagina').push({ conta_id: 100, removido_em: null, id: 1, tipo: 'ficha', ocorrido_em: quando, evento_id: 1, imovel_id: im.id });
+      return (await chamar('GET', `/imoveis/${im.id}`)).corpo.imovel.numeros_90d.visitas_ficha;
+    });
+  };
+  assert.equal(await contar(tardio), 1, 'dentro da janela do fuso em que o dia ainda não virou');
+  assert.equal(await contar(cedo), 0, 'fora da janela do fuso em que o dia já virou');
+});
+
 /** Semente dos números por imóvel: imóvel `id` da conta, com o que cada contagem deve achar. */
 function semearNumeros(banco: BancoFalso, conta: number, imovelId: number, base: number) {
   const dentro = new Date(Date.now() - 5 * 86400e3).toISOString();
