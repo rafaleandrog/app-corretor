@@ -610,14 +610,14 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
     // O envelope do lead (B8): um por entrega, com o verbo da regra por código e o efeito para o Desfazer.
     const envelope = async (c: Linha, pedidoId: number, extra: { negocio_id?: number | null; origem_id?: number | null; novo: boolean }) => {
       const t = tarefaDoLead as Linha | null;
-      const classificacao = classificarPorRegra({ evento: 'lead_recebido', contato_novo: extra.novo, tarefa: !!t, assunto: vender ? 'vender' : 'comprar' });
+      const classificacao = classificarPorRegra({ evento: 'lead_recebido', contato_novo: extra.novo, tarefa: !!t, assunto: vender ? 'vender' : 'comprar', captacao_aberta: !!extra.negocio_id });
       const atividade = t ? await marca(trx, 'atividades', Number(t.id)) : undefined;
       const r = await gravarEnvelope(trx, conta, {
         chave: chaveDe('lead_recebido', evento, `lt${pedidoId}`), agente: 'app', canal, classificacao, nivel: 'regra',
         titulo: tituloDaAcao(
           classificacao.tipo_acao,
           vender
-            ? (classificacao.tipo_acao === 'lembrar' ? 'responder a quem quer vender' : 'captação pela página')
+            ? (classificacao.tipo_acao === 'lembrar' ? 'responder a quem quer vender' : classificacao.tipo_acao === 'cadastrar' ? 'captação pela página' : 'pedido de venda pela página')
             : (classificacao.tipo_acao === 'lembrar' ? 'responder ao pedido pela página' : 'pedido pela página'),
         ), remetente: { papel: 'visitante', contato_id: Number(c.id) },
         evento_fonte: { tipo: 'lead_recebido', id: evento.id ?? null }, refs: { contato_id: Number(c.id), imovel_id: imovel ? Number(imovel.id) : null, negocio_id: extra.negocio_id ?? null },
