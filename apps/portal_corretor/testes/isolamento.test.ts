@@ -337,3 +337,31 @@ test('B6 (#366): o corretor da conta B não lê o resumo nem o cartão do mandat
     assert.ok(!texto.includes('mandato_resumo') && !texto.includes('93000000') && !texto.includes('96000000'));
   });
 });
+
+test('B4 (#364): os números do imóvel da conta A não somam sinal, negócio, visita nem proposta da conta B, mesmo com o mesmo código', async () => {
+  const banco = new BancoFalso({ ...UNICOS, imoveis: ['codigo'] });
+  const dentro = new Date(Date.now() - 3 * 86400e3).toISOString();
+  const imA = await banco.dados(100).criar('imoveis', { codigo: 'IM-0088', tipo: 'casa', situacao: 'ativo', finalidade: 'venda', origem_estoque: 'proprio' });
+  const imB = await banco.dados(200).criar('imoveis', { codigo: 'IM-0088', tipo: 'casa', situacao: 'ativo', finalidade: 'venda', origem_estoque: 'proprio' });
+  // Conta B: tudo o que mudaria os números de A se vazasse, apontando para o imóvel de B e (linha forjada) para o de A.
+  for (const [k, alvo] of [[0, imB.id], [1, imA.id]] as const) {
+    const viva = { conta_id: 200, removido_em: null };
+    for (let s = 0; s < 5; s++) banco.linhas('sinais_pagina').push({ ...viva, id: 990000 + k * 100 + s, tipo: 'ficha', ocorrido_em: dentro, evento_id: 990000 + k * 100 + s, imovel_id: alvo });
+    banco.linhas('negocios').push({ ...viva, id: 991000 + k, pipeline: 'compra', criado_em: dentro, imovel_id: alvo });
+    banco.linhas('atividades').push({ ...viva, id: 992000 + k, tipo: 'visita', titulo: 'Visita', status: 'feita', quando: dentro });
+    banco.linhas('visitas').push({ ...viva, id: 993000 + k, atividade_id: 992000 + k, imovel_id: alvo });
+    banco.linhas('negociacoes').push({ ...viva, id: 994000 + k, imovel_id: alvo, negocio_id: 991000 + k });
+    banco.linhas('propostas').push({ ...viva, id: 995000 + k, negociacao_id: 994000 + k, rodada: 1, criado_em: dentro });
+  }
+  // Conta A: uma visita à ficha e um contato.
+  banco.linhas('sinais_pagina').push({ conta_id: 100, removido_em: null, id: 996000, tipo: 'visita', ocorrido_em: dentro, evento_id: 996000, imovel_id: imA.id });
+  banco.linhas('negocios').push({ conta_id: 100, removido_em: null, id: 996001, pipeline: 'compra', criado_em: dentro, imovel_id: imA.id });
+  const esperado = { visitas_ficha: 1, contatos: 1, visitas: 0, propostas: 0, taxa_contato: { num: 1, den: 1, pct: null, forma: 'fracao', texto: '1 de 1 · poucos casos' } };
+  await comServidor(rotas, { ...A, extras: { arquivos: { url: async () => null } } }, banco, semShell, async (chamar) => {
+    const lista = (await chamar('GET', '/imoveis')).corpo.dados;
+    assert.deepEqual(lista.map((i: any) => i.id), [imA.id], 'A lista só o próprio imóvel');
+    assert.deepEqual(lista[0].numeros_90d, esperado);
+    assert.deepEqual((await chamar('GET', `/imoveis/${imA.id}`)).corpo.imovel.numeros_90d, esperado);
+    assert.equal((await chamar('GET', `/imoveis/${imB.id}`)).status, 404, 'o imóvel de B não existe para A');
+  });
+});

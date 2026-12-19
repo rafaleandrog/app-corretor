@@ -1755,7 +1755,7 @@
     },
     "imoveis_listar": {
       "rota": "GET /imoveis",
-      "descricao": "Lista os imóveis da conta, do mais recente ao mais antigo, com um resumo e a capa de cada um. Filtra por situação, empreendimento, texto e se está na página. Só leitura, paginada.",
+      "descricao": "Lista os imóveis da conta, do mais recente ao mais antigo, com um resumo, a capa e os números de 90 dias de cada um (visitas à ficha, contatos, visitas, propostas e a taxa de contato com a contagem). Filtra por situação, empreendimento, texto e se está na página. Só leitura, paginada.",
       "campos": {
         "situacao": {
           "tipo": "texto",
@@ -1889,7 +1889,7 @@
     },
     "imovel_ler": {
       "rota": "GET /imoveis/:id",
-      "descricao": "Mostra um imóvel por inteiro: dados, mídias, visitas e negócios ligados. Só leitura. Imóvel de outra conta responde 404.",
+      "descricao": "Mostra um imóvel por inteiro: dados, mídias, visitas, negócios ligados e os números de 90 dias. Só leitura. Imóvel de outra conta responde 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",

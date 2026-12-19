@@ -25,7 +25,10 @@ import {
   validarAutorizacao,
   validarEmpreendimento,
   validarImovel,
+  janelaNumerosImovel,
+  numerosPorImovel,
   type Autorizacao,
+  type NumerosImovel,
 } from '../comum/imoveis';
 import { normalizarPapeis } from '../comum/crm';
 import { ENCERRADOS } from '../comum/negociacao';
@@ -85,7 +88,7 @@ export function uploadRecusado(e: unknown): { status: number; mensagem: string }
   };
 }
 
-/** Mídias, autorizações e a qualidade de um conjunto de imóveis, numa leitura por tabela. */
+/** Mídias, autorizações e a qualidade de um conjunto de imóveis, numa chamada de `varrerTudo` por tabela. */
 async function complementos(req: Request, imoveis: Record<string, any>[]) {
   const dados = req.dados!;
   if (!imoveis.length) return new Map<number, { midias: any[]; autorizacoes: any[] }>();
@@ -99,6 +102,73 @@ async function complementos(req: Request, imoveis: Record<string, any>[]) {
   for (const m of midias) mapa.get(m.imovel_id)?.midias.push(m);
   for (const a of autorizacoes) mapa.get(a.imovel_id)?.autorizacoes.push(a);
   return mapa;
+}
+
+/** Teto de linhas, por tabela, nas leituras dos números por imóvel: acima dele o imóvel sai com `numeros_90d: null`. */
+export const LIMITE_NUMEROS_IMOVEL = 50_000;
+
+/**
+ * `maximo` do `varrerTudo` nos números: o dobro do teto. Quem decide "passou do teto" é o `total` do `listar`
+ * (banco-de-dados.md: o envelope traz `total`, o COUNT do mesmo recorte) e, depois da leitura, o tamanho do que
+ * veio; o `maximo` é só a folga para linhas que cheguem entre essa leitura do `total` e a varredura, e se ainda
+ * assim estourar o erro sobe como qualquer outro (o doc diz que `maximo` lança, não corta; a mensagem não é contrato).
+ * A varredura pagina em lotes (`lote`, 500 por default, cada lote uma ida ao banco): o `maximo` vale para o total, não por lote.
+ */
+const MAXIMO_LEITURA_NUMEROS = LIMITE_NUMEROS_IMOVEL * 2;
+
+/**
+ * Números de 90 dias (#364) de um conjunto de imóveis. Cada tabela é lida para todos os imóveis da página, nunca
+ * por imóvel: um `listar` de uma linha (`por_pagina: 1`, para ler o `total`) e, cabendo no teto, um `varrerTudo`, no máximo duas chamadas do helper
+ * por tabela, qualquer que seja o número de imóveis; `atividades` e `propostas` só são lidas se houver visita ou
+ * negociação para ligar (senão, zero chamada). Número nunca vem de leitura parcial: se o `total` de alguma tabela
+ * (ou o que a varredura trouxe) passa de `LIMITE_NUMEROS_IMOVEL`, todos os imóveis da página saem com
+ * `numeros_90d: null` (ausência explícita), sem derrubar a rota. Qualquer erro de leitura sobe. Tudo pelo
+ * `req.dados`, restrito à conta ativa: o recorte é por conta.
+ */
+async function numerosDosImoveis(req: Request, imoveis: Record<string, any>[]): Promise<Map<number, NumerosImovel | null>> {
+  if (!imoveis.length) return new Map();
+  const dados = req.dados!;
+  const ids = imoveis.map((i) => Number(i.id));
+  const lista = ids.join(',');
+  const j = janelaNumerosImovel(new Date(), req.contexto?.fuso || 'America/Sao_Paulo');
+  const janela = (coluna: string) => ({ [`${coluna}[gte]`]: j.de, [`${coluna}[lt]`]: j.ate });
+  const semNumeros = () => new Map<number, NumerosImovel | null>(ids.map((i) => [i, null]));
+  /** Linhas da tabela no recorte, ou `null` se passam do teto (nunca uma fatia). */
+  const ler = async (tabela: string, filtros: Record<string, unknown>): Promise<Record<string, any>[] | null> => {
+    const { total } = await dados.listar(tabela, { filtros, por_pagina: 1 });
+    if (total > LIMITE_NUMEROS_IMOVEL) return null;
+    const linhas = await dados.varrerTudo(tabela, { filtros, maximo: MAXIMO_LEITURA_NUMEROS });
+    return linhas.length > LIMITE_NUMEROS_IMOVEL ? null : linhas;
+  };
+  const [sinais, negocios, visitas, negociacoes] = await Promise.all([
+    ler('sinais_pagina', { imovel_id: lista, tipo: 'visita,ficha', ...janela('ocorrido_em') }),
+    ler('negocios', { imovel_id: lista, pipeline: 'compra', ...janela('criado_em') }),
+    ler('visitas', { imovel_id: lista }),
+    ler('negociacoes', { imovel_id: lista }),
+  ]);
+  if (!sinais || !negocios || !visitas || !negociacoes) return semNumeros();
+  const idsAtividade = [...new Set(visitas.map((v) => v.atividade_id).filter((x) => x != null))];
+  const idsNegociacao = negociacoes.map((n) => n.id);
+  const [atividades, propostas] = await Promise.all([
+    idsAtividade.length ? ler('atividades', { id: idsAtividade.join(','), tipo: 'visita', status: 'feita', ...janela('quando') }) : [],
+    idsNegociacao.length ? ler('propostas', { negociacao_id: idsNegociacao.join(','), ...janela('criado_em') }) : [],
+  ]);
+  if (!atividades || !propostas) return semNumeros();
+  const atividadePorId = new Map(atividades.map((a) => [a.id, a]));
+  const imovelDaNegociacao = new Map(negociacoes.map((n) => [n.id, n.imovel_id]));
+  return numerosPorImovel(
+    ids,
+    {
+      sinais,
+      negocios,
+      visitas: visitas.flatMap((v) => {
+        const a = atividadePorId.get(v.atividade_id);
+        return a ? [{ imovel_id: v.imovel_id, quando: a.quando, status: a.status }] : [];
+      }),
+      propostas: propostas.map((p) => ({ imovel_id: imovelDaNegociacao.get(p.negociacao_id), negociacao_id: p.negociacao_id, criado_em: p.criado_em })),
+    },
+    j,
+  );
 }
 
 function resumo(im: Record<string, any>, extra: { midias: any[]; autorizacoes: any[] }, dia: string) {
@@ -174,13 +244,13 @@ imoveisRotas.get(
       pagina,
       por_pagina: POR_PAGINA,
     });
-    const extras = await complementos(req, r.dados);
+    const [extras, numeros] = await Promise.all([complementos(req, r.dados), numerosDosImoveis(req, r.dados)]);
     const dia = hoje(req);
     const dados = await Promise.all(
       r.dados.map(async (im) => {
         const extra = extras.get(im.id)!;
         const capa = extra.midias.find((m) => m.tipo === 'foto');
-        return { ...im, ...resumo(im, extra, dia), capa_url: await url(req, capa?.arquivo) };
+        return { ...im, ...resumo(im, extra, dia), capa_url: await url(req, capa?.arquivo), numeros_90d: numeros.get(Number(im.id)) ?? null };
       }),
     );
     res.json({ ...r, dados });
@@ -259,11 +329,12 @@ imoveisRotas.get(
     const dados = req.dados!;
     const imovel = iid ? await dados.buscar('imoveis', iid) : null;
     if (!imovel) return erro(res, 404, 'NAO_ENCONTRADO', 'Imóvel não encontrado.');
-    const [extras, creci, visitas, negocios] = await Promise.all([
+    const [extras, creci, visitas, negocios, numeros] = await Promise.all([
       complementos(req, [imovel]),
       temCreci(req),
       dados.listar('visitas', { filtros: { imovel_id: iid }, ordenar: 'id', ordem: 'desc', por_pagina: 100 }),
       dados.listar('negocios', { filtros: { imovel_id: iid }, por_pagina: 100 }),
+      numerosDosImoveis(req, [imovel]),
     ]);
     const extra = extras.get(iid!)!;
     const dia = hoje(req);
@@ -271,7 +342,8 @@ imoveisRotas.get(
     const atividades = idsAtividade.length ? (await dados.listar('atividades', { filtros: { id: idsAtividade.join(',') }, por_pagina: 100 })).dados : [];
     const porAtividade = new Map(atividades.map((a) => [a.id, a]));
     res.json({
-      imovel,
+      // Números de 90 dias (#364) dentro do imóvel, a mesma chave de cada item da lista.
+      imovel: { ...imovel, numeros_90d: numeros.get(Number(imovel.id)) ?? null },
       ...resumo(imovel, extra, dia),
       // Só para o aviso discreto em "o que falta" (D-93): o CRECI não pesa na nota.
       sem_creci: !creci,
