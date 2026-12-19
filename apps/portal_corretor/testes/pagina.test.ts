@@ -219,7 +219,7 @@ test('formulário: valida, barra robô e excesso, e publica o lead só na conta 
   assert.equal(ok.publicados.length, 1);
   assert.equal(ok.publicados[0].tipo, 'lead_recebido');
   assert.deepEqual(ok.publicados[0].opcoes, { conta_id: 100 });
-  assert.deepEqual(Object.keys(ok.publicados[0].payload).sort(), ['conversa', 'email', 'imovel_codigo', 'ip_hash', 'mensagem', 'nome', 'origem', 'responsavel_id', 'telefone']);
+  assert.deepEqual(Object.keys(ok.publicados[0].payload).sort(), ['campanha', 'conversa', 'email', 'fonte', 'imovel_codigo', 'ip_hash', 'mensagem', 'nome', 'origem', 'responsavel_id', 'telefone']);
   assert.equal(ok.publicados[0].payload.ip_hash, null, 'sem o segredo configurado, a origem não é gravada (o formulário segue)');
   assert.equal(ok.publicados[0].payload.origem, 'ficha_imovel');
   // Conta no corpo não vale nada: a conta é sempre a do ingresso.

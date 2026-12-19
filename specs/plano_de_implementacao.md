@@ -251,9 +251,9 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | Ordem | Bloco | Issue | Sobe `versao` | Espera | Status |
 |---|---|---|---|---|---|
 | A-1 | B1 Números com contagem e regra de amostra | #361 | não | — | [ ] |
-| A-2 | B2 Data do primeiro contato (`primeiro_contato_em`) | #362 | sim | — | [~] PR #394 aberto (0.1.81, `main` com a B1 trazida), aguarda revisão |
-| A-3 | B3 Visita por imóvel e campanha no link | #363 | sim | — | [ ] |
-| A-4 | B6 Negócio: rodada, validade, mandato e comissão do negócio | #366 | não | — | [~] PR aberto (sem schema nem `versao`), aguarda revisão |
+| A-2 | B2 Data do primeiro contato (`primeiro_contato_em`) | #362 | sim | — | [x] implementado (0.1.81, #394) |
+| A-3 | B3 Visita por imóvel e campanha no link | #363 | sim | — | [x] implementado (0.1.82, PR #397; `main` com a B2 trazida) |
+| A-4 | B6 Negócio: rodada, validade, mandato e comissão do negócio | #366 | não | — | [x] implementado (#403) |
 | A-5 | B8 Envelope e registro, sem agente | #368 | sim | — | [ ] |
 | A-6 | B4 Números por imóvel | #364 | não | B3 | [ ] |
 | A-7 | B5 Campanha nas peças do Estúdio | #365 | não | B3 | [ ] |
@@ -300,6 +300,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **Recomendações à espera do dono:** F3, F4, F6 a F19, F23 e M1 a M9, menos a M6 (resolvida pela D-158). Quando o dono responder, a resposta vira `D-nn` na spec.
 - **Página pública:** resolvido (D-158, 18/12/2026): vale o desenho da rodada 4 e o PR #356 foi fechado; a I8 não depende mais dele.
 - **B13 (#373):** ligar os agentes numa conta de teste só depois da release final, com a equipe da plataforma (pedidos ao shell 41 a 43). Depois dele, o teste de ponta a ponta do B15 (#376) na instância: o B15 entra antes da release, testado só no código (decisão da coordenadora, 18/12/2026).
+- **B3 (#363), etapa 2:** o `utm_medium` é aceito pelo formulário e pelo sinal e ainda não é gravado; o Atendente do site (`pc-atendente-site`) ainda não manda a campanha no lead que nasce nele; o kit 118.3.23 publicado não foi instalado no PR da B3 (fica com o PR do SDK 118, #391).
 - **Mockups antigos:** apagar as rodadas 1 a 3 aguarda o ok do dono; `specs/telas_padrao_b.md` só ganhou nota no topo (não é reescrito neste arco).
 
 ## Fase 2 — Validação com corretores reais (spec 15.2)
@@ -336,6 +337,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 18/12/2026 | A3 · B3 (#363), arco #360 | Visita por imóvel e campanha no link: `sinais_pagina.imovel_id` e `origem_id` (com índices); webhooks `sinal_pagina` e `formulario_lead` com `utm_source`, `utm_medium`, `utm_campaign` e `o`; eventos `pagina_sinal` e `lead_recebido` com código do imóvel, fonte e campanha; campanha limpa em `comum/pagina.ts` (`campanhaLimpa`, `canalDaUtm`, `origemDoLink`); listener confere o imóvel na conta e cria ou reaproveita a origem (teto de 300 por conta); contato e negócio novos herdam a origem; página pública guarda a campanha na aba, sem mudança visual. Ciclo 2 (decisão da coordenadora sobre o B3): o contato da Página fica no canal `pagina` (origem Página + campanha) e a fonte do `utm_source` fica à parte (`sinais_pagina.fonte`, dados do pedido); visita = uma por aba e dia, pela página ou direto pela ficha, e a ficha aberta depois na mesma aba vira o sinal `ficha` (só números por imóvel); testes de medição, isolamento e eventos; docs e ajuda; `versao` 0.1.82 | PR da A3 | Coordenadora: revisão e merge; depois B6 (#366) |
 | 18/12/2026 | B6 (#366), arco #360 | `GET /negociacoes/:id` passa a trazer `resumo` (rodada "Rodada 2 de 4", validade da última proposta, "Comissão deste negócio" sem ponderar pela etapa) e, só para o corretor e o negociador humano atribuído, o cartão `mandato_resumo` (pedido, alvo, mínimo aceito, rodadas, passo em pontos percentuais; sem BATNA), acrescentado depois de `semSigilo()`. Funções puras em `comum/negociacao.ts`; testes de rota, papéis, semente, isolamento e frases de ataque com o vocabulário do cartão; três asserções antigas de "detalhe sem sigilo" passam a separar o cartão. Sem schema, migração nem `versao` | PR do B6 | revisão; I5 (#384) consome o contrato |
 | 18/12/2026 | I0a (#374), arco #360 | Estado da Arte versão 3: a § 15.1 de `specs/fluxo_de_negocio.md` aplicada seção por seção (três agentes como usuários de serviço na conta do corretor, rodando na conta de IA dele; delegação por verbo e envelope; Porteiro; toda taxa com a contagem; Início e duas colunas; Miami no Portal; números por imóvel e por peça; regras novas; limites e pedidos ao shell), com o que é por recomendação marcado. Junto, duas sobras da revisão do #390: a D-94 sem a mistura "conta" × "conta de IA", e a ordem B15 antes da release, com o teste de ponta a ponta depois do B13 | PR da I0a | revisão; I2 (#381) |
 | 18/12/2026 | I0c (#378), arco #360 | Kit 117.3.23 → 118.3.23 (commit só do kit). `@urbiverso/sdk` 111.0.0 → 118.0.0 no catálogo; `sdk_min` 111 → 118 e `shell_min` 0.57.3 → 0.57.8 (o `urbiverso.shell` do SDK 118), `versao` 0.1.79 → 0.1.80 (autorizada pelo dono via coordenadora). Nenhuma obsolescência do SDK 118 atinge o app; nenhum primitivo novo resolve pendência visual (tabela na spec 11.9). Build, empacotador e suíte (990) verdes. **A versão do shell da instância (≥ 0.57.8) é conferida com o dono na release final do arco** | #391 | I1 (#380) |

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Router } from 'express';
 import { assincrono } from '../backend/acesso';
-import { rotas } from '../backend/rotas';
+import { rotas, reagir } from '../backend/rotas';
 import { marcarPrimeiroContato } from '../backend/primeiro-contato';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
@@ -277,6 +277,23 @@ test('dinheiro, funil de seis passos e filtro por imóvel da conta A não somam 
     const deA = (await chamar('GET', '/numeros?dias=90&imovel_id=700002')).corpo.conversao;
     assert.deepEqual(deA.funil.map((p: any) => p.contagem), [null, 1, 1, 1, 1, 1]);
   });
+});
+
+test('campanha e imóvel da Página (#363): imóvel de outra conta não entra no sinal; origem de uma conta não aparece na outra', async () => {
+  const banco = new BancoFalso({ ...UNICOS, origens: ['canal+campanha'], sinais_pagina: ['evento_id'] });
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]);
+  await banco.dados(200).criar('imoveis', { codigo: 'IM-0200', titulo: 'Casa de B' });
+  const p = { tipo: 'visita', imovel_codigo: 'IM-0200', fonte: 'instagram', campanha: 'so-de-a' };
+  await reagir.pagina_sinal({ id: 9001, payload: p, conta_id: 100 }, ctx);
+  const sinalA = banco.linhas('sinais_pagina')[0];
+  assert.deepEqual([sinalA.conta_id, sinalA.imovel_id], [100, null], 'código de imóvel de B não liga o sinal de A');
+  // A mesma campanha em B cria a origem de B, sem reaproveitar a de A.
+  await reagir.pagina_sinal({ id: 9002, payload: { ...p, imovel_codigo: null }, conta_id: 200 }, ctx);
+  const origens = banco.linhas('origens');
+  assert.deepEqual(origens.map((o) => o.conta_id).sort(), [100, 200]);
+  const deB = (await banco.dados(200).listar('origens', { por_pagina: 100 })).dados;
+  assert.ok(deB.every((o: any) => o.conta_id === 200), 'B lê só a própria origem');
+  assert.equal(banco.linhas('sinais_pagina').find((l) => l.conta_id === 200)!.origem_id, deB[0].id);
 });
 
 test('B6 (#366): o corretor da conta B não lê o resumo nem o cartão do mandato da negociação da conta A', async () => {
