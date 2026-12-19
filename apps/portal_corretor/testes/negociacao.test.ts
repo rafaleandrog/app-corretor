@@ -13,6 +13,7 @@ import {
   PLAYBOOK_OBJECOES_PADRAO,
   passoMaximo_c,
   proximoCodigoNegociacao,
+  reaisEmMil,
   rodadaDaProposta,
   rodadaResumo,
   semSigilo,
@@ -772,6 +773,7 @@ test('B6: textos do resumo — rodada, comissão deste negócio sem ponderar, va
   assert.equal(comissaoDoNegocio({ valor_estimado_c: null, comissao_pct: null, comissao_valor_c: 3_500_000 })!.texto, 'R$ 35.000', 'sem valor do negócio, só o valor');
   assert.equal(comissaoDoNegocio({ valor_estimado_c: 95_500_000, comissao_pct: null, comissao_valor_c: null }), null, 'sem comissão, nada (nunca R$ 0)');
   assert.equal(comissaoDoNegocio(null), null);
+  assert.deepEqual([reaisEmMil(99_950_000), reaisEmMil(99_999_999), reaisEmMil(95_500_000), reaisEmMil(100_000_000)], ['R$ 1 mi', 'R$ 1 mi', 'R$ 955 mil', 'R$ 1 mi'], 'fronteira: nunca "1000 mil"');
   // Sem ponderar: a etapa não entra na conta.
   for (const etapa_id of [1, 2, 3]) assert.equal(comissaoDoNegocio({ valor_estimado_c: 95_500_000, comissao_pct: 0.05, etapa_id } as never)!.valor_c, 4_775_000);
   assert.equal(validadeDaUltimaProposta([]), null);

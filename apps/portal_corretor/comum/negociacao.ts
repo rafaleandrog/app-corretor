@@ -384,7 +384,8 @@ export function errosDoFormularioMandato(f: FormularioMandato): string[] {
 /** Valor curto para a base da comissão: "R$ 955 mil", "R$ 1,45 mi" (até duas casas); abaixo de mil, o valor inteiro. */
 export function reaisEmMil(c: number): string {
   const reais = c / 100;
-  if (reais >= 1_000_000) {
+  // Quem arredonda para 1000 mil já é milhão: nunca "1000 mil".
+  if (Math.round(reais / 1_000) >= 1_000) {
     const mi = Math.round(reais / 10_000) / 100;
     return `R$ ${String(mi).replace('.', ',')} mi`;
   }

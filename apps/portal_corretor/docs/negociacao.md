@@ -202,8 +202,8 @@ Para o **corretor** e para o **negociador humano** a quem a negociação está a
 traz também o cartão **"O que o proprietário aceita"** (`mandato_resumo`), sempre com a marca "só
 você vê": preço pedido, alvo, **mínimo aceito** (o ponto de recuo), número de rodadas e passo máximo
 (em pontos percentuais: 2 quer dizer 2%). A BATNA do vendedor não entra no cartão; continua só no
-mandato completo. Sem mandato vigente, o cartão vem vazio para o corretor. Para qualquer outra
-pessoa o cartão não vem, nem vazio.
+mandato completo. Sem mandato vigente, o cartão vem vazio para o corretor e para o negociador humano
+atribuído. Para qualquer outra pessoa o cartão não vem, nem vazio.
 
 ## Mandato: até onde o Negociador pode ir
 
