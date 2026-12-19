@@ -636,7 +636,7 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
     // atividade); conta no teto de origens, a da página.
     const campanha = conversa ? CAMPANHA_ATENDENTE : null;
     const origemPagina = async () =>
-      (await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal: 'pagina' }, maximo: 200 })).find((o) => (o.campanha ?? null) === campanha);
+      (await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal: 'pagina', ...(campanha ? { campanha } : { 'campanha[nulo]': 'true' }) }, maximo: 200 }))[0];
     const origem = (conversa ? null : await origemDaCampanha(trx, conta, p)) ?? (await origemPagina()) ?? (await trx.criar('origens', { canal: 'pagina', campanha }));
     contato = await trx.criar('contatos', {
       nome: p.nome, telefone: p.telefone ?? null, email: p.email ?? null, papeis: 'comprador',

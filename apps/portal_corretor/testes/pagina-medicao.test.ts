@@ -309,6 +309,23 @@ test('#363 lead com campanha: o formulário leva fonte e campanha; contato e neg
   assert.deepEqual([daPagina.canal, daPagina.campanha ?? null], ['pagina', null]);
 });
 
+test('#363 origem da Página sem campanha: com mais de 200 origens `pagina` na conta, o lead novo é criado (o `maximo` do varrerTudo lança, não corta)', async () => {
+  limparLimites();
+  const banco = new BancoFalso({ ...UNICOS, etapas_funil: ['pipeline+nome'] });
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }]);
+  await banco.dados(100).criar('perfis_corretor', { usuario_id: 1, ativo: true });
+  for (let i = 0; i < 250; i++) await banco.dados(100).criar('origens', { canal: 'pagina', campanha: `camp-${i}` });
+  await reagir.lead_recebido({ id: 810, payload: { nome: 'Hugo', telefone: '+5561966660000', origem: 'pagina', fonte: null, campanha: null }, conta_id: 100 }, ctx);
+  const hugo = banco.linhas('contatos').find((c) => c.nome === 'Hugo')!;
+  assert.ok(hugo, 'o contato foi criado');
+  const daPagina = banco.linhas('origens').find((o) => o.id === hugo.origem_id)!;
+  assert.deepEqual([daPagina.canal, daPagina.campanha ?? null], ['pagina', null], 'origem Página sem campanha');
+  // O segundo lead sem campanha reaproveita a mesma origem.
+  await reagir.lead_recebido({ id: 811, payload: { nome: 'Ivo', telefone: '+5561966660001', origem: 'pagina', fonte: null, campanha: null }, conta_id: 100 }, ctx);
+  assert.equal(banco.linhas('contatos').find((c) => c.nome === 'Ivo')!.origem_id, hugo.origem_id);
+  assert.equal(banco.linhas('origens').length, 251);
+});
+
 test('#363 decisão do B3: lead com utm_source=instagram segue no canal Página (numerador e Contatos 30 dias); página → ficha na mesma aba conta uma visita', async () => {
   limparLimites();
   const banco = new BancoFalso({ ...UNICOS, etapas_funil: ['pipeline+nome'] });
