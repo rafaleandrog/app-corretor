@@ -147,8 +147,9 @@ Mesmo com a ação delegada, o agente **para e passa a você** quando:
   negócio ou o cliente (contato) do registro ou de quem escreveu; negociação de outra conta não conta. Se a
   negociação citada já foi encerrada, o app procura outra em andamento do mesmo cliente (também pelo cliente
   e pelo negócio daquela negociação) e, achando, vale esta mesma regra;
-- o registro cita uma negociação **já encerrada** e o cliente não tem outra em andamento: nenhuma ação sai
-  sozinha, nem as automáticas; vai para você com o motivo "A negociação citada já foi encerrada e este
+- o registro, proposto pelo Mensageiro ou pelo Negociador, cita uma negociação **já encerrada** e o cliente
+  não tem outra em andamento: nenhuma ação dele sai sozinha, nem as automáticas (os registros do próprio app
+  e das rotinas não passam por esta checagem); vai para você com o motivo "A negociação citada já foi encerrada e este
   cliente não tem outra em andamento";
 - quem escreveu é **visitante** (ou um papel que o app não reconhece): ao visitante quem responde é o
   Atendente do site, e o agente só pesquisa e, se o visitante deixou o contato, cadastra; o resto vai para
