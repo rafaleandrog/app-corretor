@@ -3,7 +3,7 @@ import { fusoValido } from '../comum/assistente';
 import { Router, type Request, type Response } from 'express';
 import { createHmac, randomBytes } from 'node:crypto';
 import type { ContextoListener, HelperDados } from '@urbiverso/sdk';
-import { CENTAVOS_MAXIMO, ETAPAS_PADRAO } from '../comum/crm';
+import { CENTAVOS_MAXIMO, ETAPAS_PADRAO, normalizarPapeis } from '../comum/crm';
 import { iso, MARCO_PADRAO } from '../comum/funil';
 import { CANAL_DA_UTM, origemDoLink, campanhaLimpa, type OrigemDoLink } from '../comum/pagina';
 import { validarLead } from '../comum/pagina';
@@ -550,6 +550,12 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
   const conta = evento.conta_id;
   if (!conta || !ctx.dados?.comConta) return;
   const p = evento.payload;
+  // "Quero vender" no formulário (#369, B9): nasce proprietário, com o negócio de captação. Sem `assunto`, comprar (como antes).
+  const vender = p.assunto === 'vender';
+  // O que a pessoa contou do imóvel a vender (tipo e bairro, já conferidos no `validarLead`), para a linha do tempo e a tarefa.
+  const doImovel = vender ? [p.imovel_tipo, p.imovel_bairro].filter((x) => typeof x === 'string' && x).join(', ').slice(0, 80) : '';
+  const querVender = `Quer vender um imóvel${doImovel ? ` (${doImovel})` : ''}`;
+  const dadosDoAssunto = { assunto: vender ? 'vender' : 'comprar', imovel_tipo: vender ? (p.imovel_tipo ?? null) : null, imovel_bairro: vender ? (p.imovel_bairro ?? null) : null };
   // A tarefa que a regra "Lead novo" criou nesta entrega (o aviso sai só depois do commit).
   let tarefaDoLead: Linha | null = null;
   let nomeDoLead = '';
@@ -582,10 +588,14 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       const recentes = await trx.varrerTudo('linha_do_tempo', {
         filtros: { conta_id: conta, contato_id: contato.id, tipo: 'lead.recebido', 'ocorrido_em[gte]': limite }, maximo: 50,
       });
-      // Igual = mesma mensagem E mesmo imóvel; imóveis diferentes sem mensagem são pedidos diferentes.
+      // Igual = mesma mensagem, mesmo imóvel E o mesmo assunto (#369: "vender" e "comprar" são pedidos diferentes);
+      // imóveis diferentes sem mensagem são pedidos diferentes.
       const igual = (l: Linha) => {
         const d = (l.dados as Linha | null) ?? {};
-        return (d.mensagem ?? null) === (p.mensagem ?? null) && (d.imovel_codigo ?? null) === (p.imovel_codigo ?? null);
+        return (
+          (d.mensagem ?? null) === (p.mensagem ?? null) && (d.imovel_codigo ?? null) === (p.imovel_codigo ?? null) &&
+          (d.assunto ?? 'comprar') === (vender ? 'vender' : 'comprar')
+        );
       };
       if (recentes.some((l) => (iso(l.ocorrido_em) ?? '') >= limite && igual(l))) return;
     }
@@ -599,11 +609,16 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
     // O envelope do lead (B8): um por entrega, com o verbo da regra por código e o efeito para o Desfazer.
     const envelope = async (c: Linha, pedidoId: number, extra: { negocio_id?: number | null; origem_id?: number | null; novo: boolean }) => {
       const t = tarefaDoLead as Linha | null;
-      const classificacao = classificarPorRegra({ evento: 'lead_recebido', contato_novo: extra.novo, tarefa: !!t });
+      const classificacao = classificarPorRegra({ evento: 'lead_recebido', contato_novo: extra.novo, tarefa: !!t, assunto: vender ? 'vender' : 'comprar' });
       const atividade = t ? await marca(trx, 'atividades', Number(t.id)) : undefined;
       const r = await gravarEnvelope(trx, conta, {
         chave: chaveDe('lead_recebido', evento, `lt${pedidoId}`), agente: 'app', canal, classificacao, nivel: 'regra',
-        titulo: tituloDaAcao(classificacao.tipo_acao, classificacao.tipo_acao === 'lembrar' ? 'responder ao pedido pela página' : 'pedido pela página'), remetente: { papel: 'visitante', contato_id: Number(c.id) },
+        titulo: tituloDaAcao(
+          classificacao.tipo_acao,
+          vender
+            ? (classificacao.tipo_acao === 'lembrar' ? 'responder a quem quer vender' : 'captação pela página')
+            : (classificacao.tipo_acao === 'lembrar' ? 'responder ao pedido pela página' : 'pedido pela página'),
+        ), remetente: { papel: 'visitante', contato_id: Number(c.id) },
         evento_fonte: { tipo: 'lead_recebido', id: evento.id ?? null }, refs: { contato_id: Number(c.id), imovel_id: imovel ? Number(imovel.id) : null, negocio_id: extra.negocio_id ?? null },
         entrada_ref: { tabela: 'linha_do_tempo', id: pedidoId }, origem: extra.origem_id ? { origem_id: extra.origem_id, canal: 'pagina', campanha: conversa ? CAMPANHA_ATENDENTE : null } : null,
         efeito: {
@@ -625,11 +640,16 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       const emailDiverge = !!p.email && String(p.email).toLowerCase() !== String(contato.email ?? '').toLowerCase();
       const consentimento = await declarar(Number(contato.id));
       const veioComo = nomeDiverge ? ` (veio como ${String(p.nome).slice(0, 80)})` : '';
+      // "Quero vender" de quem já existe (#369): só o papel proprietário é acrescentado, sem tirar nenhum (o resto do
+      // cadastro não muda, D-129). O negócio de captação fica com o corretor, depois de confirmar com o cliente.
+      const papeis = normalizarPapeis(contato.papeis);
+      const papelNovo = vender && !papeis.includes('proprietario');
+      if (papelNovo) await trx.atualizar('contatos', contato.id, { papeis: normalizarPapeis([...papeis, 'proprietario']).join(',') });
       const pedido = await trx.criar('linha_do_tempo', {
         tipo: 'lead.recebido', alvo_tipo: 'contato', alvo_id: contato.id, contato_id: contato.id, autor_id: null, autor_papel: 'sistema',
-        resumo: `Novo pedido ${onde}${veioComo}${p.mensagem ? `: ${String(p.mensagem).slice(0, 180)}` : ''}`.slice(0, 300),
+        resumo: `${vender ? `${querVender} ${onde}` : `Novo pedido ${onde}`}${veioComo}${p.mensagem ? `: ${String(p.mensagem).slice(0, 180)}` : ''}`.slice(0, 300),
         dados: {
-          origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, existente: true,
+          origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, existente: true, ...dadosDoAssunto, papel_acrescentado: papelNovo ? 'proprietario' : null,
           // A fonte e a campanha do link (#363) ficam só citadas: o contato que já existia não muda de origem (D-129).
           fonte: p.fonte ?? null, campanha: p.campanha ?? null,
           nome_enviado: p.nome ?? null, nome_diverge: nomeDiverge, email_enviado: emailDiverge ? p.email : null, consentimento_id: Number(consentimento.id),
@@ -642,9 +662,10 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       if (!regraLead.ativa) return envelope(contato, Number(pedido.id), { novo: false });
       tarefaDoLead = await criarTarefaDeRegra(trx, conta, {
         regra: 'lead_novo', alvo: chaveLeadNovo(Number(contato.id), evento.id ?? `lt${pedido.id}`), contato_id: Number(contato.id),
-        titulo: `Novo pedido pela página${veioComo}`, responsavel_id: Number(contato.responsavel_id ?? dono), quando: agora,
+        titulo: `${vender ? `${querVender} pela página` : 'Novo pedido pela página'}${veioComo}`.slice(0, 200), responsavel_id: Number(contato.responsavel_id ?? dono), quando: agora,
         resultado: [
           `Pedido ${onde}. Confira com o cliente antes de mudar o cadastro.`,
+          vender ? `${querVender}. O papel proprietário foi acrescentado; abra a captação depois de confirmar com o cliente.` : null,
           nomeDiverge ? `Nome enviado: ${String(p.nome).slice(0, 120)} (cadastro: ${contato.nome}).` : null,
           emailDiverge ? `E-mail enviado: ${String(p.email).slice(0, 200)} (não foi gravado).` : null,
           'Consentimento declarado no formulário: confirme na ficha se o cliente autorizou.',
@@ -664,35 +685,39 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       (await trx.varrerTudo('origens', { filtros: { conta_id: conta, canal: 'pagina', ...(campanha ? { campanha } : { 'campanha[nulo]': 'true' }) }, maximo: 200 }))[0];
     const origem = (conversa ? null : await origemDaCampanha(trx, conta, p)) ?? (await origemPagina()) ?? (await trx.criar('origens', { canal: 'pagina', campanha }));
     contato = await trx.criar('contatos', {
-      nome: p.nome, telefone: p.telefone ?? null, email: p.email ?? null, papeis: 'comprador',
+      nome: p.nome, telefone: p.telefone ?? null, email: p.email ?? null, papeis: vender ? 'proprietario' : 'comprador',
       responsavel_id: dono, origem_id: origem.id, ultimo_contato_em: agora,
     });
     const consentimento = await declarar(Number(contato!.id));
-    let etapas = await trx.varrerTudo('etapas_funil', { filtros: { conta_id: conta, pipeline: 'compra' }, maximo: 200 });
-    // Conta ainda sem etapas (criada depois do último início do app): semeia as padrão, como
-    // `POST /funil/preparar` faria.
-    if (!etapas.length) {
-      for (const e of ETAPAS_PADRAO) await trx.criar('etapas_funil', { ...e, ativa: true, marco: MARCO_PADRAO[e.nome] ?? null });
-      etapas = await trx.varrerTudo('etapas_funil', { filtros: { conta_id: conta, pipeline: 'compra' }, maximo: 200 });
-    }
     let negocioId: number | null = null;
-    const novo = etapas.filter((e) => e.tipo === 'aberta' && e.ativa !== false).sort((a, b) => a.ordem - b.ordem)[0];
-    if (novo) {
-      // Imóvel citado (ficha pública): liga o negócio a ele, se ainda for da conta.
-      const n = await trx.criar('negocios', {
-        contato_id: contato!.id, titulo: `Compra — ${p.nome}`.slice(0, 200), pipeline: 'compra', etapa_id: novo.id, etapa_desde: agora,
-        responsavel_id: dono, origem_id: origem.id, imovel_id: imovel?.id ?? null, marco_max: novo.marco ?? MARCO_PADRAO[novo.nome] ?? null,
-      });
-      negocioId = n.id;
+    // "Quero vender" (#369): a captação; senão, a compra (como antes).
+    if (vender) negocioId = await abrirCaptacao(trx, conta, { contato_id: Number(contato!.id), nome: String(p.nome ?? ''), dono, origem_id: Number(origem.id), agora });
+    else {
+      let etapas = await trx.varrerTudo('etapas_funil', { filtros: { conta_id: conta, pipeline: 'compra' }, maximo: 200 });
+      // Conta ainda sem etapas (criada depois do último início do app): semeia as padrão, como
+      // `POST /funil/preparar` faria.
+      if (!etapas.length) {
+        for (const e of ETAPAS_PADRAO) await trx.criar('etapas_funil', { ...e, ativa: true, marco: MARCO_PADRAO[e.nome] ?? null });
+        etapas = await trx.varrerTudo('etapas_funil', { filtros: { conta_id: conta, pipeline: 'compra' }, maximo: 200 });
+      }
+      const novo = etapas.filter((e) => e.tipo === 'aberta' && e.ativa !== false).sort((a, b) => a.ordem - b.ordem)[0];
+      if (novo) {
+        // Imóvel citado (ficha pública): liga o negócio a ele, se ainda for da conta.
+        const n = await trx.criar('negocios', {
+          contato_id: contato!.id, titulo: `Compra — ${p.nome}`.slice(0, 200), pipeline: 'compra', etapa_id: novo.id, etapa_desde: agora,
+          responsavel_id: dono, origem_id: origem.id, imovel_id: imovel?.id ?? null, marco_max: novo.marco ?? MARCO_PADRAO[novo.nome] ?? null,
+        });
+        negocioId = n.id;
+      }
     }
     const pedido = await trx.criar('linha_do_tempo', {
       tipo: 'lead.recebido', alvo_tipo: 'contato', alvo_id: contato!.id, contato_id: contato!.id, autor_id: null, autor_papel: 'sistema',
       resumo: (conversa
         ? `Veio pelo Atendente do site${p.mensagem ? `: ${String(p.mensagem).replace(/^Pelo Atendente do site:\s*/, '').slice(0, 200)}` : ''}`
-        : `Pediu contato ${onde}${p.mensagem ? `: ${String(p.mensagem).slice(0, 200)}` : ''}`
+        : `${vender ? `${querVender} ${onde}` : `Pediu contato ${onde}`}${p.mensagem ? `: ${String(p.mensagem).slice(0, 200)}` : ''}`
       ).slice(0, 300),
       dados: {
-        origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, negocio_id: negocioId, consentimento_id: Number(consentimento.id), conversa,
+        origem: p.origem, imovel_codigo: p.imovel_codigo ?? null, mensagem: p.mensagem ?? null, negocio_id: negocioId, consentimento_id: Number(consentimento.id), conversa, ...dadosDoAssunto,
         fonte: p.fonte ?? null, campanha: p.campanha ?? null,
       },
       ocorrido_em: agora,
@@ -709,7 +734,7 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       tarefaDoLead = await criarTarefaDeRegra(trx, conta, {
         regra: 'lead_novo', alvo: chaveLeadNovo(Number(contato!.id), evento.id ?? `lt${pedido.id}`), contato_id: Number(contato!.id), negocio_id: negocioId,
         titulo: tituloLeadNovo(String(p.nome ?? 'cliente')), responsavel_id: Number(dono), quando: agora,
-        resultado: [`Pedido ${onde}.`, p.mensagem ? `Mensagem: ${String(p.mensagem).slice(0, 600)}` : null].filter(Boolean).join('\n'),
+        resultado: [`Pedido ${onde}.`, vender ? `${querVender}: a captação está aberta no funil de venda, no marco Contato.` : null, p.mensagem ? `Mensagem: ${String(p.mensagem).slice(0, 600)}` : null].filter(Boolean).join('\n'),
       });
       nomeDoLead = String(p.nome ?? '');
       avisarA = await destinatarioDoAviso(trx, conta, tarefaDoLead?.responsavel_id, dono);
@@ -729,6 +754,34 @@ export async function aoReceberLead(evento: EventoConta, ctx: ContextoListener) 
       console.warn(`[portal_corretor] aviso do lead novo não enviado (conta ${conta}):`, (e as Error).message);
     }
   }
+}
+
+/**
+ * O negócio de captação do "quero vender" (#369, B9): pipeline `venda_captacao`, na etapa aberta de marco
+ * `contato` (a primeira aberta, se o corretor a renomeou ou tirou). Conta sem etapas de captação ganha as da
+ * semente. Não cria imóvel nem preço (§ 2.2: o imóvel nasce em rascunho, pelo corretor).
+ */
+async function abrirCaptacao(
+  trx: HelperDados, conta: number, c: { contato_id: number; nome: string; dono: number; origem_id: number; agora: string },
+): Promise<number | null> {
+  const ler = () => trx.varrerTudo('etapas_funil', { filtros: { conta_id: conta, pipeline: 'venda_captacao' }, maximo: 200 });
+  let etapas = await ler();
+  if (!etapas.length) {
+    // Conta sem etapa nenhuma: a semente inteira, como o lead de compra; com as de compra, só as de captação.
+    const temAlguma = (await trx.listar('etapas_funil', { filtros: { conta_id: conta }, por_pagina: 1 })).dados.length > 0;
+    const semente = temAlguma ? ETAPAS_PADRAO.filter((x) => x.pipeline === 'venda_captacao') : ETAPAS_PADRAO;
+    for (const e of semente) await trx.criar('etapas_funil', { ...e, ativa: true, marco: MARCO_PADRAO[e.nome] ?? null });
+    etapas = await ler();
+  }
+  const abertas = etapas.filter((e) => e.tipo === 'aberta' && e.ativa !== false).sort((a, b) => a.ordem - b.ordem);
+  const marcoDe = (e: Linha) => e.marco ?? MARCO_PADRAO[e.nome] ?? null;
+  const etapa = abertas.find((e) => marcoDe(e) === 'contato') ?? abertas[0];
+  if (!etapa) return null;
+  const n = await trx.criar('negocios', {
+    contato_id: c.contato_id, titulo: `Captação — ${c.nome}`.slice(0, 200), pipeline: 'venda_captacao', etapa_id: etapa.id, etapa_desde: c.agora,
+    responsavel_id: c.dono, origem_id: c.origem_id, imovel_id: null, marco_max: marcoDe(etapa),
+  });
+  return Number(n.id);
 }
 
 /**

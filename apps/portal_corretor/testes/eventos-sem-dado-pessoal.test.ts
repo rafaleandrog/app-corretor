@@ -31,6 +31,8 @@ const NAO_PESSOAIS = new Set([
   'conversa', 'imoveis_citados', 'sem_resposta', 'tokens_entrada', 'tokens_saida',
   // A campanha do link (#363): a fonte do anúncio (vocabulário de `origens.canal`) e o texto da campanha, já limpos (nada do visitante).
   'fonte', 'campanha',
+  // "Quero vender" (#369): o assunto e o tipo do imóvel são rótulos fechados; o bairro, um lugar já limpo (sem nome, telefone nem e-mail).
+  'assunto', 'imovel_tipo', 'imovel_bairro',
   'codigo', 'imovel_codigo', 'reacao', 'tipo', 'origem', 'agendada_para', 'quando', 'valor_c', 'rede', 'total', 'novos', 'atualizados', 'ignorados', 'motivo_perda']);
 /**
  * Tipo auditável (auditoria.md): a trilha da plataforma exige `ator.desc` não vazio, então o nome de quem agiu vai no
@@ -568,6 +570,8 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   ia.fila.push({ resposta: 'Tem, sim: o IM-9901.', imoveis_citados: ['IM-9901'], sem_resposta: false, sugerir_contato: true });
   await webhook('atendente_site', { conta_id: 100 }, { conversa: 'c-abcdefgh12345678', mensagem: fala(teo) }, '10.9.0.9');
   await webhook('formulario_lead', { conta_id: 100 }, { nome: teo.nome, telefone: teo.telefone, mensagem: `Pelo Atendente do site: ${fala(teo)}`, consentimento: true, conversa: 'c-abcdefgh12345678' }, '10.9.0.10');
+  // "Quero vender" (#369): o tipo e o bairro do imóvel vão no evento; nome, telefone e mensagem só nos residuais.
+  await webhook('formulario_lead', { conta_id: 100 }, { nome: zu.nome, telefone: zu.telefone, mensagem: fala(zu), consentimento: true, assunto: 'vender', imovel_tipo: 'casa', imovel_bairro: 'Lago Sul' }, '10.9.0.11');
 
   // Nenhuma recusa: todo payload com exatamente as chaves do manifesto.
   assert.deepEqual(bus.recusas, []);

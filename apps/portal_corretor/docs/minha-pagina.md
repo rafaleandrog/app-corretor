@@ -318,6 +318,26 @@ Quem preenche o formulário vira cliente em **Clientes**:
   desligada, o pedido entra só na linha do tempo, sem tarefa. O aviso só vai a corretor ativo desta
   conta: se o responsável pelo cliente saiu da conta ou foi desativado, ele não é avisado e o aviso
   vai a quem receberia um contato novo; sem nenhum corretor ativo, a tarefa nasce sem aviso.
+- **Quero vender:** o formulário pode dizer se a pessoa quer **comprar** ou **vender** um imóvel
+  (campo `assunto`; sem ele, vale comprar, como sempre foi). Quem escolhe vender pode contar também o
+  **tipo** do imóvel (os mesmos tipos de Imóveis: casa, apartamento, lote, sala, loja, galpão, rural ou
+  outro) e o **bairro** (até 60 letras e números; outros sinais são tirados). Assunto ou tipo fora da
+  lista fazem o formulário pedir correção.
+  - **Contato novo:** nasce como **proprietário**, não como comprador, com um negócio no funil
+    **Venda e captação**, na etapa **Contato** (o marco `contato`; se você renomeou ou desligou essa
+    etapa, a primeira etapa em andamento do funil). Nenhum negócio de compra é aberto, e o app **não
+    cria imóvel nem preço**: o imóvel da captação é você quem cadastra, como rascunho. A linha do tempo
+    registra "Quer vender um imóvel (casa, Lago Sul) pela sua página", e a tarefa da regra **Lead
+    novo** lembra que a captação está aberta.
+  - **Telefone já cadastrado** (ou o mesmo e-mail): vale a regra de cima, o cadastro não muda, com
+    uma exceção: o papel **proprietário** é acrescentado, sem tirar os que o cliente já tem (quem era
+    comprador fica comprador e proprietário). Nenhum negócio é aberto: a tarefa **Quer vender um
+    imóvel pela página** pede que você abra a captação depois de confirmar com o cliente.
+  - O mesmo envio repetido em poucos minutos é ignorado como sempre; "comprar" e "vender" com a mesma
+    mensagem contam como dois pedidos. Em "Para você", o pedido aparece com a intenção "quer vender
+    imóvel".
+  - O campo "comprar ou vender" no formulário da página pública chega numa próxima versão; hoje o app
+    já recebe e trata o pedido quando ele vem.
 - **Consentimento declarado:** a autorização de contato é obrigatória no formulário, mas é uma
   **declaração** de quem preencheu, não a prova de que foi o cliente. Ela fica guardada com a data, a
   versão do texto (`formulario-v1`) e uma versão embaralhada do endereço de internet de quem enviou

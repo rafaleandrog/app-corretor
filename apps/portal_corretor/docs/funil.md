@@ -20,7 +20,9 @@ Quadro vazio: sem negócio neste funil, o centro diz "Nenhum negócio neste funi
 temperatura (é o chip que desliga o filtro); em Funis um funil fica sempre escolhido, e Compra é
 o padrão:
 
-- **Funis**: "Compra" e "Venda e captação", cada um com quantos negócios estão em andamento.
+- **Funis**: "Compra" e "Venda e captação", cada um com quantos negócios estão em andamento. Quem
+  pede pela Página para **vender** um imóvel entra direto em "Venda e captação", na etapa Contato, como
+  proprietário (ver [Formulário de contato](minha-pagina.md#formulário-de-contato)).
 - **Filtros prontos**: Novos, Sem contato, Quentes e Retorno vencido, os mesmos da Lista ("Sem
   contato" usa o N de Ajustes › Horário de atendimento).
 - **Por temperatura**: Quentes, Mornos e Frios, cada um com quantos clientes têm negócio em

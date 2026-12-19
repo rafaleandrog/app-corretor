@@ -213,6 +213,22 @@
           "obrigatorio": false,
           "descartar": true,
           "exemplo": "apto-asa-norte"
+        },
+        "assunto": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "vender"
+        },
+        "imovel_tipo": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "casa"
+        },
+        "imovel_bairro": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": "Lago Sul"
         }
       }
     },
@@ -393,7 +409,10 @@
         "ip_hash",
         "conversa",
         "fonte",
-        "campanha"
+        "campanha",
+        "assunto",
+        "imovel_tipo",
+        "imovel_bairro"
       ],
       "conteudo": "Novo contato pela sua página",
       "api": "pagina",

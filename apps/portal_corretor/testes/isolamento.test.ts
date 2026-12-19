@@ -319,6 +319,33 @@ test('campanha e imóvel da Página (#363): imóvel de outra conta não entra no
   assert.equal(banco.linhas('sinais_pagina').find((l) => l.conta_id === 200)!.origem_id, deB[0].id);
 });
 
+test('B9 (#369): a captação do "quero vender" vai para a conta do ingresso; o contato de mesmo telefone em B não ganha papel nem negócio', async () => {
+  const banco = new BancoFalso({ ...UNICOS, contatos: ['telefone'], etapas_funil: ['pipeline+nome'], origens: ['canal+campanha'] });
+  let deB = 0;
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    deB = (await chamar('POST', '/contatos', { nome: 'Cliente de B', telefone: '61999990000', papeis: 'comprador' })).corpo.id;
+    await chamar('POST', '/funil/preparar');
+  });
+  banco.linhas('perfis_corretor').push({ id: 9101, conta_id: 200, usuario_id: 2, ativo: true } as any, { id: 9102, conta_id: 100, usuario_id: 1, ativo: true } as any);
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]);
+  // `responsavel_id` de B no payload não leva a captação para B.
+  const payload = { nome: 'Carlos', telefone: '+5561999990000', email: null, mensagem: null, imovel_codigo: null, origem: 'pagina', responsavel_id: 2, assunto: 'vender', imovel_tipo: 'casa', imovel_bairro: 'Lago Sul' };
+  await reagir.lead_recebido({ id: 9201, payload, conta_id: 100 }, ctx);
+  const captacao = banco.linhas('negocios').filter((n) => n.pipeline === 'venda_captacao');
+  assert.deepEqual(captacao.map((n) => [n.conta_id, n.responsavel_id]), [[100, 1]]);
+  assert.equal(banco.linhas('etapas_funil').find((e) => e.id === captacao[0].etapa_id)!.conta_id, 100, 'etapa da própria conta, não a de B');
+  const b = banco.linhas('contatos').find((c) => c.id === deB)!;
+  assert.deepEqual([b.nome, b.papeis], ['Cliente de B', 'comprador']);
+  assert.equal(banco.linhas('negocios').filter((n) => n.conta_id === 200).length, 0);
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    const lista = (await chamar('GET', '/contatos')).corpo;
+    const ids = (lista.contatos ?? lista.itens ?? lista.dados ?? lista).map((c: any) => c.id);
+    assert.deepEqual(ids, [deB], 'B não lista o proprietário de A');
+    const deA = banco.linhas('contatos').find((c) => c.conta_id === 100)!;
+    assert.equal((await chamar('GET', `/contatos/${deA.id}`)).status, 404);
+  });
+});
+
 test('B6 (#366): o corretor da conta B não lê o resumo nem o cartão do mandato da negociação da conta A', async () => {
   const banco = new BancoFalso(UNICOS);
   banco.linhas('negocios').push({ id: 730001, conta_id: 100, valor_estimado_c: 95_500_000, comissao_pct: '0.0500', removido_em: null });
