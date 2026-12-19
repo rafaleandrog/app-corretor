@@ -1,8 +1,9 @@
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { rotas } from '../backend/rotas';
+import { LIMITE_NUMEROS_IMOVEL } from '../backend/imoveis';
 import {
   ABAS_IMOVEIS,
   APELIDOS_IMOVEIS,
@@ -449,47 +450,97 @@ function contandoLeituras(dados: any, leituras: Map<string, number>) {
   });
 }
 
-test('B4: leitura que passa do máximo dá numeros_90d null e a rota responde 200; outro erro de leitura não é engolido', async () => {
+test('B4: tabela acima do teto dá numeros_90d null e a rota responde 200; qualquer erro de leitura sobe', async () => {
   const banco = new BancoFalso(UNICOS);
   let imId = 0;
   await comServidor(rotas, A, banco, {}, async (chamar) => {
     imId = (await chamar('POST', '/imoveis', { tipo: 'casa', cidade: 'Brasília' })).corpo.id;
     semearNumeros(banco, 100, imId, 900000);
   });
-  const falhando = (tabela: string, mensagem: string): Ator => ({
+  /** Dublê do `req.dados`: `listar`, `varrerTudo` e `buscar` da tabela passam por `desvio`, que pode trocar o desfecho. */
+  const com = (desvio: (verbo: string, tabela: string, op: any, original: () => Promise<any>) => Promise<any>): Ator => ({
     ...A,
     extras: {
       ...A.extras,
       dados: new Proxy(banco.dados(100), {
         get(alvo, chave) {
           const v = alvo[chave];
-          if (chave !== 'varrerTudo') return v;
-          return (t: string, ...resto: unknown[]) => (t === tabela ? Promise.reject(new Error(mensagem)) : v.call(alvo, t, ...resto));
+          if (chave !== 'listar' && chave !== 'varrerTudo') return v;
+          return (t: string, op: any) => desvio(String(chave), t, op, () => v.call(alvo, t, op));
         },
       }),
     },
   });
-  // Tabela maior que o `maximo`: o verbo lança dizendo o tamanho real; nada de contagem parcial.
-  await comServidor(rotas, falhando('visitas', 'varrerTudo(visitas): a tabela tem 60000 linhas, acima do maximo (50000)'), banco, {}, async (chamar) => {
-    const lista = await chamar('GET', '/imoveis');
-    assert.equal(lista.status, 200);
-    const item = lista.corpo.dados.find((i: any) => i.id === imId);
-    assert.equal(item.numeros_90d, null);
-    for (const campo of ['codigo', 'qualidade', 'autorizacao_vigente', 'publicavel', 'fotos_publicas', 'capa_url']) assert.ok(campo in item, `a lista segue com ${campo}`);
-    const ficha = await chamar('GET', `/imoveis/${imId}`);
-    assert.equal(ficha.status, 200);
-    assert.equal(ficha.corpo.imovel.numeros_90d, null);
-    assert.ok('midias' in ficha.corpo && ficha.corpo.imovel.codigo);
-  });
-  // Erro que não é o teto (banco fora do ar, por exemplo) não vira "sem números" calado.
-  await comServidor(rotas, falhando('negocios', 'conexão perdida'), banco, {}, async (chamar) => {
-    assert.equal((await chamar('GET', '/imoveis')).status, 500);
-  });
+  // Tabela com mais linhas que o teto do código: o `total` do `listar` (a única fonte da decisão) passa dele.
+  const acimaDoTeto = (tabela: string) =>
+    com(async (verbo, t, op, original) => {
+      const r = await original();
+      return verbo === 'listar' && t === tabela && op?.por_pagina === 1 ? { ...r, total: LIMITE_NUMEROS_IMOVEL + 1 } : r;
+    });
+  for (const tabela of ['visitas', 'sinais_pagina']) {
+    await comServidor(rotas, acimaDoTeto(tabela), banco, {}, async (chamar) => {
+      const lista = await chamar('GET', '/imoveis');
+      assert.equal(lista.status, 200);
+      const item = lista.corpo.dados.find((i: any) => i.id === imId);
+      assert.equal(item.numeros_90d, null, tabela);
+      for (const campo of ['codigo', 'qualidade', 'autorizacao_vigente', 'publicavel', 'fotos_publicas', 'capa_url']) assert.ok(campo in item, `a lista segue com ${campo}`);
+      const ficha = await chamar('GET', `/imoveis/${imId}`);
+      assert.equal(ficha.status, 200);
+      assert.equal(ficha.corpo.imovel.numeros_90d, null, tabela);
+      assert.ok('midias' in ficha.corpo && ficha.corpo.imovel.codigo);
+    });
+  }
+  // No limite exato (total == teto) ainda há número: o teto é inclusivo.
+  await comServidor(
+    rotas,
+    com(async (verbo, t, op, original) => {
+      const r = await original();
+      return verbo === 'listar' && t === 'visitas' && op?.por_pagina === 1 ? { ...r, total: LIMITE_NUMEROS_IMOVEL } : r;
+    }),
+    banco,
+    {},
+    async (chamar) => {
+      assert.deepEqual((await chamar('GET', `/imoveis/${imId}`)).corpo.imovel.numeros_90d, NUMEROS_SEMENTE);
+    },
+  );
+  // Linhas que chegam entre o `total` e a varredura: a varredura traz mais que o teto, e o desfecho é `null`, não contagem.
+  await comServidor(
+    rotas,
+    com(async (verbo, t, _op, original) => {
+      const r = await original();
+      return verbo === 'varrerTudo' && t === 'negocios' ? Array.from({ length: LIMITE_NUMEROS_IMOVEL + 1 }, (_, k) => ({ ...r[0], id: k })) : r;
+    }),
+    banco,
+    {},
+    async (chamar) => {
+      const ficha = await chamar('GET', `/imoveis/${imId}`);
+      assert.equal(ficha.status, 200);
+      assert.equal(ficha.corpo.imovel.numeros_90d, null);
+    },
+  );
+  // Qualquer erro de leitura sobe, inclusive um cuja mensagem cita "máximo" ou "maximo" (não é o teto), no `listar` ou no `varrerTudo`.
+  const falhas: [string, string, string][] = [
+    ['varrerTudo', 'visitas', 'varrerTudo(visitas): a tabela tem 60000 linhas, acima do maximo (50000)'],
+    ['varrerTudo', 'negocios', 'valor máximo da conexão excedido'],
+    ['varrerTudo', 'sinais_pagina', 'conexão perdida'],
+    ['listar', 'negociacoes', 'passo máximo inválido'],
+    ['listar', 'visitas', 'conexão perdida'],
+  ];
+  for (const [verbo, tabela, mensagem] of falhas) {
+    const ator = com((v, t, op, original) => (v === verbo && t === tabela && (verbo === 'varrerTudo' || op?.por_pagina === 1) ? Promise.reject(new Error(mensagem)) : original()));
+    await comServidor(rotas, ator, banco, {}, async (chamar) => {
+      assert.equal((await chamar('GET', '/imoveis')).status, 500, `${verbo} ${tabela}: ${mensagem}`);
+      assert.equal((await chamar('GET', `/imoveis/${imId}`)).status, 500, `${verbo} ${tabela}: ${mensagem}`);
+    });
+  }
 });
 
 test('B4: o fuso da conta decide pela rota se um registro perto da virada do dia entra na janela', async () => {
   const SP = 'America/Sao_Paulo';
   const KIR = 'Pacific/Kiritimati'; // UTC+14: o fim da janela cai 17 h antes do de São Paulo
+  // Relógio fixo (só `Date`): a semente e a janela da rota partem do mesmo instante, em qualquer hora real.
+  const agora = new Date('2026-12-19T12:00:00Z');
+  mock.timers.enable({ apis: ['Date'], now: agora });
   const ate = (fuso: string) => new Date(janelaNumerosImovel(new Date(), fuso).ate);
   const [tardio, cedo] = ate(SP) > ate(KIR) ? [SP, KIR] : [KIR, SP];
   const quando = new Date(ate(tardio).getTime() - 60_000).toISOString(); // 1 min antes do fim da janela do fuso tardio
@@ -508,8 +559,13 @@ test('B4: o fuso da conta decide pela rota se um registro perto da virada do dia
       return (await chamar('GET', `/imoveis/${im.id}`)).corpo.imovel.numeros_90d.visitas_ficha;
     });
   };
-  assert.equal(await contar(tardio), 1, 'dentro da janela do fuso em que o dia ainda não virou');
-  assert.equal(await contar(cedo), 0, 'fora da janela do fuso em que o dia já virou');
+  try {
+    assert.notEqual(ate(SP).getTime(), ate(KIR).getTime(), 'os dois fusos têm janelas diferentes no instante fixo');
+    assert.equal(await contar(tardio), 1, 'dentro da janela do fuso em que o dia ainda não virou');
+    assert.equal(await contar(cedo), 0, 'fora da janela do fuso em que o dia já virou');
+  } finally {
+    mock.timers.reset();
+  }
 });
 
 /** Semente dos números por imóvel: imóvel `id` da conta, com o que cada contagem deve achar. */
@@ -560,26 +616,31 @@ test('B4: GET /imoveis e GET /imoveis/:id trazem numeros_90d batendo com a semen
   });
 });
 
-test('B4: a lista lê cada tabela dos números uma vez, com 1 ou com 5 imóveis', async () => {
-  const contar = async (quantos: number) => {
+test('B4: a lista lê cada tabela dos números por uma chamada de total e uma de varredura, com 1 ou com 5 imóveis', async () => {
+  const contar = async (quantos: number, semear = true) => {
     const banco = new BancoFalso(UNICOS);
     const leituras = new Map<string, number>();
     await comServidor(rotas, A, banco, {}, async (chamar) => {
       for (let k = 0; k < quantos; k++) {
         const im = (await chamar('POST', '/imoveis', { tipo: 'casa', cidade: 'Brasília' })).corpo;
-        semearNumeros(banco, 100, im.id, 900000 + k * 1000);
+        if (semear) semearNumeros(banco, 100, im.id, 900000 + k * 1000);
       }
     });
     const ator: Ator = { ...A, extras: { ...A.extras, dados: contandoLeituras(banco.dados(100), leituras) } };
     await comServidor(rotas, ator, banco, {}, async (chamar) => {
       const lista = (await chamar('GET', '/imoveis')).corpo.dados;
       assert.equal(lista.length, quantos);
-      for (const i of lista) assert.deepEqual(i.numeros_90d, NUMEROS_SEMENTE);
+      if (semear) for (const i of lista) assert.deepEqual(i.numeros_90d, NUMEROS_SEMENTE);
     });
     return Object.fromEntries(['sinais_pagina', 'negocios', 'visitas', 'atividades', 'negociacoes', 'propostas'].map((t) => [t, leituras.get(t) ?? 0]));
   };
   const um = await contar(1);
   const cinco = await contar(5);
   assert.deepEqual(cinco, um, 'o número de leituras não cresce com os imóveis');
-  assert.ok(Object.values(um).every((n) => n === 1), JSON.stringify(um));
+  assert.ok(Object.values(um).every((n) => n === 2), `um listar (total) e um varrerTudo por tabela: ${JSON.stringify(um)}`);
+  // Sem visita nem negociação para ligar, `atividades` e `propostas` não são lidas.
+  const vazio = await contar(3, false);
+  assert.equal(vazio.atividades, 0);
+  assert.equal(vazio.propostas, 0);
+  assert.ok(['sinais_pagina', 'negocios', 'visitas', 'negociacoes'].every((t) => (vazio as any)[t] === 2), JSON.stringify(vazio));
 });

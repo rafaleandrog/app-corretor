@@ -182,9 +182,12 @@ Cada imóvel da lista e a ficha trazem os números dos **últimos 90 dias**, con
 Só entra o que é da conta ativa: o app lê tudo restrito a ela, e sinal, negócio, visita ou proposta de outra
 conta não soma, mesmo com o mesmo código de imóvel. Para a tela, os números chegam em `numeros_90d` (em cada
 item de `GET /imoveis` e dentro do `imovel` de `GET /imoveis/:id`), e o texto da taxa vem pronto. Os números
-nunca saem de leitura parcial: se alguma das tabelas lidas passa de 50 mil linhas, `numeros_90d` vem `null`
-nos imóveis da página (ausência, nunca um número menor que o real) e o resto da resposta segue igual. A
-lista lê cada tabela dos números com uma só chamada de `varrerTudo` para a página inteira, não uma por imóvel.
+nunca saem de leitura parcial: se o total de linhas de alguma das tabelas lidas (decidido pelo `total` do
+`listar`, não pelo texto de um erro) passa de 50 mil, `numeros_90d` vem `null` nos imóveis da página (ausência,
+nunca um número menor que o real) e o resto da resposta segue igual; qualquer erro de leitura derruba a rota.
+A lista lê cada tabela dos números para a página inteira, não uma por imóvel: no máximo uma chamada de `listar`
+(só o total) e uma de `varrerTudo` por tabela, e nenhuma nas tabelas de atividades e propostas quando não há
+visita nem negociação para ligar.
 As telas que mostram estes números
 chegam com a lista e a ficha da rodada 4.
 
