@@ -743,7 +743,10 @@ test('B10 execução: delegado executa e registra em acoes_agente com quem deleg
   assert.equal(r.linha.estado, 'escalada');
   assert.match(r.linha.por_que_parou, /negociação em andamento/);
   await d.atualizar('negociacoes', Number(neg.id), { estado: 'ganha' });
-  assert.equal((await env('mensageiro', 'responder', { refs: { negociacao_id: neg.id } })).linha.estado, 'executada', 'encerrada não impede');
+  // R3-B2: a entrada cita negociação encerrada e o cliente não tem outra ativa → não executa sozinha.
+  r = await env('mensageiro', 'responder', { refs: { negociacao_id: neg.id } });
+  assert.equal(r.linha.estado, 'escalada', 'encerrada sem outra ativa');
+  assert.match(r.linha.por_que_parou, /já foi encerrada/);
   // B5: ao visitante quem responde é o Atendente do site; pesquisar segue.
   r = await env('mensageiro', 'responder', { remetente: { papel: 'visitante' } });
   assert.equal(r.linha.estado, 'escalada');
@@ -844,4 +847,82 @@ test('B10 R2 execução: cliente em negociação pelo contato; gatilhos com a me
     assert.match(r.linha.por_que_parou, /contraproposta com valor/, movimento);
     semSigiloNemTexto(r.linha, 'Achei o preço alto.');
   }
+});
+
+// B10, terceira passagem da revisão (R3): `ignorar` nunca para cliente com negócio aberto (§ 5.1) e a
+// negociação citada que já acabou procura a ativa do mesmo cliente (§ 5.2 regra 3).
+test('B10 R3 decidirExecucao: negociação citada encerrada sem outra ativa não executa nada sozinha', () => {
+  const base = { agente: 'mensageiro' as const, sensibilidade: [] as never[], certeza: 'alta' as const, papel: 'cliente', negociacao_encerrada_sem_ativa: true };
+  for (const verbo of ['responder', 'registrar', 'avisar'] as const) {
+    const d = decidirExecucao({ ...base, verbo, delegado: true });
+    assert.equal(d.executar, false, verbo);
+    assert.match((d as { motivo: string }).motivo, /já foi encerrada/, verbo);
+  }
+  assert.deepEqual(decidirExecucao({ ...base, verbo: 'registrar', delegado: false, negociacao_encerrada_sem_ativa: false }), { executar: true });
+});
+
+test('B10 R3 execução: ignorar com negócio aberto vira registrar; negociação citada encerrada procura a ativa do cliente', async () => {
+  const banco = new BancoFalso(UNICOS_B10);
+  const d = banco.dados(100);
+  let n = 0;
+  const env = (agente: 'mensageiro' | 'negociador', tipo_acao: string, extra: Record<string, unknown> = {}) =>
+    d.transaction((trx: any) =>
+      gravarEnvelope(trx, 100, {
+        chave: `b10r3:${++n}`, agente, canal: 'portal_cliente', nivel: 'porteiro', titulo: 'Teste', remetente: { papel: 'cliente' },
+        evento_fonte: { tipo: 'teste', id: n }, refs: {},
+        classificacao: { intencao: 'pedir_informacao', tipo_acao, urgencia: 'hoje', sensibilidade: [], destino: agente, certeza: 'alta', resumo: 'x' },
+        ...extra,
+      } as never),
+    );
+  await comServidor(rotas, { ...A, extras: { eventos: eventosFalsos(), ia: iaFalsa() } }, banco, {}, async (chamar) => {
+    assert.equal((await chamar('PATCH', '/agentes/mensageiro', { versao: 0, delegacoes: { responder: true } })).status, 200);
+  });
+
+  // R3-B1: negócio aberto (sem ganho_em nem perdido_em) do contato 701 → `ignorar` é gravado como `registrar`.
+  const negocio = await d.criar('negocios', { contato_id: 701, titulo: 'Compra', pipeline: 'compra', etapa_id: 1, etapa_desde: '2026-12-01T12:00:00Z', responsavel_id: 1 });
+  for (const extra of [{ refs: { contato_id: 701 } }, { remetente: { papel: 'cliente', contato_id: 701 } }, { refs: { negocio_id: negocio.id } }]) {
+    const r = await env('mensageiro', 'ignorar', extra);
+    assert.equal(r.linha.tipo_acao, 'registrar', JSON.stringify(extra));
+    assert.equal(r.linha.estado, 'executada', JSON.stringify(extra));
+  }
+  // Pela negociação citada: o contato dela tem o negócio aberto.
+  const negr = await d.criar('negociacoes', { codigo: 'N-R3A', estado: 'ativa', conduzida_por: 'ia', contato_id: 701, negocio_id: negocio.id });
+  assert.equal((await env('negociador', 'ignorar', { refs: { negociacao_id: negr.id } })).linha.tipo_acao, 'registrar', 'pela negociação');
+  // Sem negócio aberto: `ignorar` segue. Negócio ganho, perdido ou removido não conta.
+  assert.equal((await env('mensageiro', 'ignorar', { refs: { contato_id: 702 } })).linha.tipo_acao, 'ignorar', 'sem negócio');
+  const ganho = await d.criar('negocios', { contato_id: 703, titulo: 'Ganho', pipeline: 'compra', etapa_id: 1, etapa_desde: '2026-12-01T12:00:00Z', responsavel_id: 1, ganho_em: '2026-12-10T12:00:00Z' });
+  assert.equal((await env('mensageiro', 'ignorar', { refs: { contato_id: 703 } })).linha.tipo_acao, 'ignorar', 'ganho não é aberto');
+  assert.equal((await env('mensageiro', 'ignorar', { refs: { negocio_id: ganho.id } })).linha.tipo_acao, 'ignorar', 'ganho pelo negócio');
+  const removido = await d.criar('negocios', { contato_id: 704, titulo: 'Removido', pipeline: 'compra', etapa_id: 1, etapa_desde: '2026-12-01T12:00:00Z', responsavel_id: 1 });
+  await d.remover('negocios', Number(removido.id), 1);
+  assert.equal((await env('mensageiro', 'ignorar', { refs: { contato_id: 704 } })).linha.tipo_acao, 'ignorar', 'removido não conta');
+  // Negócio aberto de OUTRA conta, com o mesmo contato e o mesmo número, não conta.
+  const outro = await banco.dados(200).criar('negocios', { contato_id: 705, titulo: 'Outra conta', pipeline: 'compra', etapa_id: 1, etapa_desde: '2026-12-01T12:00:00Z', responsavel_id: 1 });
+  assert.equal((await env('mensageiro', 'ignorar', { refs: { contato_id: 705 } })).linha.tipo_acao, 'ignorar', 'outra conta pelo contato');
+  assert.equal((await env('mensageiro', 'ignorar', { refs: { negocio_id: outro.id } })).linha.tipo_acao, 'ignorar', 'outra conta pelo negócio');
+
+  // R3-B2: negociação citada encerrada + outra ativa do mesmo contato (achada pelo contato DA encerrada) → escala.
+  const velha = await d.criar('negociacoes', { codigo: 'N-R3V', estado: 'perdida', conduzida_por: 'ia', contato_id: 801, negocio_id: 901 });
+  const ativa = await d.criar('negociacoes', { codigo: 'N-R3N', estado: 'ativa', conduzida_por: 'ia', contato_id: 801, negocio_id: 902 });
+  let r = await env('mensageiro', 'responder', { refs: { negociacao_id: velha.id } });
+  assert.equal(r.linha.estado, 'escalada', 'encerrada com outra ativa do contato');
+  assert.match(r.linha.por_que_parou, /negociação em andamento/);
+  // Também pelo negócio da encerrada.
+  const encerrada903 = await d.criar('negociacoes', { codigo: 'N-R3W', estado: 'ganha', conduzida_por: 'ia', contato_id: 802, negocio_id: 903 });
+  const pelaNegocio = await d.criar('negociacoes', { codigo: 'N-R3X', estado: 'ativa', conduzida_por: 'ia', contato_id: 803, negocio_id: 903 });
+  assert.equal((await env('mensageiro', 'responder', { refs: { negociacao_id: encerrada903.id } })).linha.estado, 'escalada', 'pelo negócio da encerrada');
+  // Encerrada sem nenhuma ativa do cliente → escala e não executa, nem o automático; com motivo em frase.
+  await d.atualizar('negociacoes', Number(ativa.id), { estado: 'ganha' });
+  await d.atualizar('negociacoes', Number(pelaNegocio.id), { estado: 'perdida' });
+  for (const verbo of ['responder', 'registrar']) {
+    r = await env('mensageiro', verbo, { refs: { negociacao_id: velha.id } });
+    assert.equal(r.linha.estado, 'escalada', verbo);
+    assert.match(r.linha.por_que_parou, /já foi encerrada e este cliente não tem outra em andamento/, verbo);
+    assert.equal(r.linha.efeito, null, `${verbo}: sem efeito executado`);
+  }
+  // Ativa de OUTRA conta com o mesmo contato e o mesmo negócio não conta: segue encerrada sem ativa.
+  await banco.dados(200).criar('negociacoes', { codigo: 'N-R3O', estado: 'ativa', conduzida_por: 'ia', contato_id: 801, negocio_id: 901 });
+  r = await env('mensageiro', 'responder', { refs: { negociacao_id: velha.id } });
+  assert.equal(r.linha.estado, 'escalada');
+  assert.match(r.linha.por_que_parou, /já foi encerrada/, 'outra conta não conta como ativa');
 });

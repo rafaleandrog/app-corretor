@@ -130,6 +130,10 @@ O que o app faz sem escolha a fazer — **lembrar, avisar, registrar, pesquisar,
 ignorar** (spam, duplicado), e cadastrar o cliente que chega pelo formulário — não entra na lista: não há o
 que ligar.
 
+**Ignorar nunca vale para cliente com negócio aberto** (negócio sem ganho nem perda, não removido, da sua
+conta): quando um agente propõe ignorar uma entrada desse cliente, o app a grava como **registrar**, e ela
+fica no histórico do cliente em vez de sumir.
+
 Mesmo com a ação delegada, o agente **para e passa a você** quando:
 
 - o assunto é jurídico, de documento ou em tom agressivo (sempre, em qualquer agente);
@@ -140,7 +144,12 @@ Mesmo com a ação delegada, o agente **para e passa a você** quando:
 - o Mensageiro quer **responder, fazer perguntas de perfil, marcar visita, mandar imóvel ou retomar** um
   cliente com **negociação em andamento** (não encerrada): ali quem conduz é o Negociador ou você. Cadastrar e
   atualizar o cadastro continuam. O app descobre a negociação pelo próprio registro: a negociação citada, o
-  negócio ou o cliente (contato) do registro ou de quem escreveu; negociação de outra conta não conta;
+  negócio ou o cliente (contato) do registro ou de quem escreveu; negociação de outra conta não conta. Se a
+  negociação citada já foi encerrada, o app procura outra em andamento do mesmo cliente (também pelo cliente
+  e pelo negócio daquela negociação) e, achando, vale esta mesma regra;
+- o registro cita uma negociação **já encerrada** e o cliente não tem outra em andamento: nenhuma ação sai
+  sozinha, nem as automáticas; vai para você com o motivo "A negociação citada já foi encerrada e este
+  cliente não tem outra em andamento";
 - quem escreveu é **visitante** (ou um papel que o app não reconhece): ao visitante quem responde é o
   Atendente do site, e o agente só pesquisa e, se o visitante deixou o contato, cadastra; o resto vai para
   você;
@@ -285,4 +294,13 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     gatilhos de passagem (10.9.5) são avaliados com ele; ausente ou nulo, nada sai sozinho. A mensagem não é
     gravada no registro. Para o Mensageiro, o app também checa na hora se o cliente do registro
     (`refs.negociacao_id`, `refs.negocio_id`, `refs.contato_id` ou `remetente.contato_id`) tem negociação
-    em andamento e barra responder, qualificar, agendar, enviar e reativar.
+    em andamento e barra responder, qualificar, agendar, enviar e reativar. Com `refs.negociacao_id` de
+    negociação encerrada (`ganha` ou `perdida`), a ativa do cliente é procurada também pelo `contato_id` e
+    pelo `negocio_id` daquela negociação (`situacaoDoCliente` em `backend/envelope.ts`); sem nenhuma ativa,
+    `decidirExecucao` recebe `negociacao_encerrada_sem_ativa` e nada executa sozinho, de nenhum agente.
+    Toda leitura é filtrada pela conta.
+  - `ignorar` com cliente de negócio aberto vira `registrar` em `gravarEnvelope`, antes do plano: a linha é
+    gravada com `tipo_acao` `registrar` e segue a regra dele. Negócio aberto é o critério do CRM ao remover
+    o contato (`NEGOCIO_ABERTO`): linha viva de `negocios` com `ganho_em` e `perdido_em` nulos, da conta. O
+    cliente é achado por `refs.negocio_id`, `refs.contato_id`, `remetente.contato_id` e pelo contato e o
+    negócio da negociação de `refs.negociacao_id`.

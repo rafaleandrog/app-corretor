@@ -576,6 +576,12 @@ export interface EntradaDecisao {
    * sozinho (§ 5.2 regra 3; vale para `VERBOS_BARRADOS_NA_NEGOCIACAO`).
    */
   negociacao_em_andamento?: boolean;
+  /**
+   * `refs.negociacao_id` aponta para negociação da conta já encerrada e o cliente não tem outra ativa
+   * (procurada pelos refs e pelo contato e pelo negócio daquela negociação): a entrada cita um assunto que
+   * acabou, e nenhuma ação executa sozinha (§ 5.2 regra 3).
+   */
+  negociacao_encerrada_sem_ativa?: boolean;
 }
 
 export type DecisaoExecucao = { executar: true } | { executar: false; motivo: string };
@@ -623,6 +629,10 @@ export function decidirExecucao(e: EntradaDecisao): DecisaoExecucao {
   // Um atendente por vez (§ 5.2 regra 3): na negociação em andamento quem conduz é o Negociador ou você.
   if (e.agente === 'mensageiro' && e.negociacao_em_andamento && VERBOS_BARRADOS_NA_NEGOCIACAO.includes(e.verbo)) {
     return para('Há uma negociação em andamento com este cliente: quem conduz é o Negociador ou você, não o Mensageiro.');
+  }
+  // A entrada cita negociação encerrada e o cliente não tem outra ativa: nada executa sozinho (§ 5.2 regra 3).
+  if (e.negociacao_encerrada_sem_ativa) {
+    return para('A negociação citada já foi encerrada e este cliente não tem outra em andamento: quem decide é você.');
   }
   // Papel manda (§ 5.2 regra 2): ao visitante quem responde é o Atendente do site; o agente só pesquisa e
   // cadastra quem deixou o contato. O automático (registrar, avisar o corretor) segue.

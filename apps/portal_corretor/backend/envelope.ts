@@ -132,27 +132,63 @@ const idValido = (v: unknown): number | null => {
 };
 const aberta = (n: Linha | null | undefined) => !!n && !(ENCERRADOS as readonly string[]).includes(String(n.estado));
 
+/** Os contatos e o negócio que identificam o cliente do envelope (ids válidos, sem repetir). */
+function idsDoCliente(e: NovoEnvelope, extra: Linha | null = null): [string, number][] {
+  const brutos: [string, number | null][] = [
+    ['negocio_id', idValido(e.refs?.negocio_id)],
+    ['contato_id', idValido(e.refs?.contato_id)],
+    ['contato_id', idValido(e.remetente?.contato_id)],
+    ['negocio_id', idValido(extra?.negocio_id)],
+    ['contato_id', idValido(extra?.contato_id)],
+  ];
+  const vistos = new Set<string>();
+  return brutos.filter((par): par is [string, number] => {
+    if (!par[1] || vistos.has(`${par[0]}:${par[1]}`)) return false;
+    vistos.add(`${par[0]}:${par[1]}`);
+    return true;
+  });
+}
+
+interface SituacaoDoCliente {
+  /** O cliente tem negociação da conta em andamento (§ 5.2 regra 3, um atendente por vez). */
+  em_andamento: boolean;
+  /** `refs.negociacao_id` aponta para negociação da conta ENCERRADA e o cliente não tem outra ativa. */
+  encerrada_sem_ativa: boolean;
+}
+
 /**
  * O cliente deste envelope tem negociação da conta em andamento? (§ 5.2 regra 3, um atendente por vez.) O
  * cliente é achado por todo campo que o identifica nos envelopes: a negociação (`refs.negociacao_id`), o
  * negócio (`refs.negocio_id`, `negociacoes.negocio_id`) e o contato (`refs.contato_id` e
- * `remetente.contato_id`, `negociacoes.contato_id`). Toda leitura é filtrada pela conta: negociação de
- * outra conta com o mesmo número não conta.
+ * `remetente.contato_id`, `negociacoes.contato_id`). Quando `refs.negociacao_id` aponta para negociação
+ * encerrada, a ativa do mesmo cliente é procurada também pelo contato e pelo negócio DAQUELA negociação; sem
+ * nenhuma ativa, `encerrada_sem_ativa` (a ação não executa sozinha). Toda leitura é filtrada pela conta:
+ * negociação de outra conta com o mesmo número não conta.
  */
-async function clienteEmNegociacao(trx: HelperDados, conta: number, e: NovoEnvelope): Promise<boolean> {
+async function situacaoDoCliente(trx: HelperDados, conta: number, e: NovoEnvelope): Promise<SituacaoDoCliente> {
   const nid = idValido(e.refs?.negociacao_id);
-  if (nid && aberta(await negociacaoDaConta(trx, conta, nid, false))) return true;
-  const porColuna: [string, number | null][] = [
-    ['negocio_id', idValido(e.refs?.negocio_id)],
-    ['contato_id', idValido(e.refs?.contato_id)],
-    ['contato_id', idValido(e.remetente?.contato_id)],
-  ];
-  const vistos = new Set<string>();
-  for (const [coluna, id] of porColuna) {
-    if (!id || vistos.has(`${coluna}:${id}`)) continue;
-    vistos.add(`${coluna}:${id}`);
+  const citada = nid ? await negociacaoDaConta(trx, conta, nid, false) : null;
+  if (aberta(citada)) return { em_andamento: true, encerrada_sem_ativa: false };
+  for (const [coluna, id] of idsDoCliente(e, citada)) {
     const linhas = await trx.varrerTudo('negociacoes', { filtros: { conta_id: conta, [coluna]: id }, maximo: 500 });
-    if (linhas.some((n) => Number(n.conta_id ?? conta) === conta && aberta(n))) return true;
+    if (linhas.some((n) => Number(n.conta_id ?? conta) === conta && aberta(n))) return { em_andamento: true, encerrada_sem_ativa: false };
+  }
+  return { em_andamento: false, encerrada_sem_ativa: !!citada };
+}
+
+/**
+ * O cliente deste envelope tem negócio aberto na conta? "Negócio aberto" é o mesmo critério do CRM ao
+ * remover o contato (`backend/crm.ts`, `NEGOCIO_ABERTO`): linha viva de `negocios` sem `ganho_em` nem
+ * `perdido_em` (o removido não conta). O cliente é achado pelos mesmos campos de `situacaoDoCliente`
+ * (`refs.negocio_id`, `refs.contato_id`, `remetente.contato_id` e o contato e o negócio da negociação de
+ * `refs.negociacao_id`). Toda leitura é filtrada pela conta.
+ */
+async function clienteComNegocioAberto(trx: HelperDados, conta: number, e: NovoEnvelope): Promise<boolean> {
+  const citada = await negociacaoDaConta(trx, conta, e.refs?.negociacao_id, false);
+  for (const [coluna, id] of idsDoCliente(e, citada)) {
+    const filtros = { conta_id: conta, [coluna === 'negocio_id' ? 'id' : coluna]: id, 'ganho_em[nulo]': 'true', 'perdido_em[nulo]': 'true' };
+    const linhas = await trx.varrerTudo('negocios', { filtros, maximo: 500 });
+    if (linhas.some((n) => Number(n.conta_id ?? conta) === conta && !n.ganho_em && !n.perdido_em)) return true;
   }
   return false;
 }
@@ -160,7 +196,8 @@ async function clienteEmNegociacao(trx: HelperDados, conta: number, e: NovoEnvel
 /**
  * O estado de uma ação proposta por um agente (B10, §§ 5.1 a 5.3): a delegação é lida da conta dentro da
  * transação (desligar vale na ação seguinte) e `decidirExecucao` decide, com o papel do remetente e, para o
- * Mensageiro, se o cliente do envelope tem negociação em andamento (`clienteEmNegociacao`, um atendente por vez). Executada
+ * Mensageiro, se o cliente do envelope tem negociação em andamento (`situacaoDoCliente`, um atendente por vez); com
+ * `refs.negociacao_id` encerrada e nenhuma ativa do cliente, nada executa sozinho. Executada
  * por delegação, a linha leva em `aprovado_por_id` quem comprovadamente delegou (o `por_id` gravado na
  * delegação); sem autoria conhecida, fica sem (nunca se credita a quem mudou outro ajuste). Senão vai a
  * "Para você" com o motivo.
@@ -172,10 +209,12 @@ async function planoDoAgente(trx: HelperDados, conta: number, e: NovoEnvelope & 
   const linha = delegavel ? (await trx.varrerTudo('agentes_conta', { filtros: { conta_id: conta, modelo: e.agente }, maximo: 1 }))[0] : null;
   const gravada = delegavel ? delegacaoGravada(e.agente, verbo, linha?.permissoes) : { delegado: false, por_id: null };
   const negociacao = verbo === 'negociar' ? await condicaoNegociar(trx, conta, e.refs.negociacao_id, e.movimento, e.mensagem_cliente) : null;
-  const emAndamento = e.agente === 'mensageiro' ? await clienteEmNegociacao(trx, conta, e) : false;
+  const situacao = await situacaoDoCliente(trx, conta, e);
   const d = decidirExecucao({
     verbo, agente: e.agente, delegado: gravada.delegado, sensibilidade: c.sensibilidade, certeza: c.certeza, negociacao,
-    papel: e.remetente?.papel ?? null, contato_deixado: !!e.remetente?.contato_id, negociacao_em_andamento: emAndamento,
+    papel: e.remetente?.papel ?? null, contato_deixado: !!e.remetente?.contato_id,
+    negociacao_em_andamento: e.agente === 'mensageiro' && situacao.em_andamento,
+    negociacao_encerrada_sem_ativa: situacao.encerrada_sem_ativa,
   });
   if (d.executar) return { estado: 'executada', por_que_parou: null, aprovado_por_id: delegavel ? gravada.por_id : null };
   return { estado: 'escalada', por_que_parou: d.motivo, aprovado_por_id: null };
@@ -188,10 +227,16 @@ const semNulos = (o: Record<string, unknown>) => Object.fromEntries(Object.entri
  * `entrada_recebida`). A corrida de duas entregas cai no único da chave (23505): a transação volta e a
  * reentrega acha a linha. Recusa (lança) o envelope que trouxer chave do mandato (recuo, alvo, BATNA).
  */
-export async function gravarEnvelope(trx: HelperDados, conta: number, e: NovoEnvelope): Promise<{ linha: Linha; nova: boolean }> {
+export async function gravarEnvelope(trx: HelperDados, conta: number, entrada: NovoEnvelope): Promise<{ linha: Linha; nova: boolean }> {
+  let e = entrada;
   const ja = (await trx.varrerTudo('acoes_agente', { filtros: { conta_id: conta, chave_idempotencia: e.chave }, maximo: 1 }))[0];
   if (ja) return { linha: ja, nova: false };
   if (temChaveSigilosa(e.refs) || temChaveSigilosa(e.efeito) || temChaveSigilosa(e.origem)) throw new Error('envelope com dado do mandato recusado');
+  // § 5.1, `ignorar`: nunca para cliente com negócio aberto. A ação vira `registrar` (gravada assim e com a
+  // regra do `registrar`): o que chegou fica no histórico do cliente em vez de sumir.
+  if (e.classificacao.tipo_acao === 'ignorar' && (await clienteComNegocioAberto(trx, conta, e))) {
+    e = { ...e, classificacao: { ...e.classificacao, tipo_acao: 'registrar' } as NovoEnvelope['classificacao'] };
+  }
   const recebido = e.recebido_em ?? new Date();
   const c = e.classificacao;
   const plano: Plano =
