@@ -209,7 +209,7 @@ async function mexeramNoCliente(trx: HelperDados, contatoId: number, efeito: Efe
 
 /**
  * Trava a linha (`SELECT … FOR UPDATE`, banco-de-dados.md § buscar-travar) sem conferir nada: quem edita ou conclui
- * depois espera o COMMIT. Removida devolve null (e fica travada).
+ * depois espera o COMMIT. Linha ausente devolve null, e nada fica travado.
  */
 async function travar(trx: HelperDados, tabela: string, m: { id: number; atualizado_em: string | null } | undefined): Promise<Linha | null> {
   return m ? trx.buscar(tabela, m.id, { travar: true }) : null;
@@ -243,8 +243,9 @@ paraVoceRotas.post(
         if (a.tipo_acao === 'cadastrar') {
           // Remove (soft delete) o que o cadastro criou, só se ninguém mexeu depois. Primeiro trava as três linhas que
           // existirem, sempre na mesma ordem (contato, negócio, tarefa), antes de qualquer conferência (`atualizado_em`,
-          // status, `mexeramNoCliente`); só então confere e remove. Assim nenhum 409 sai com linha por travar, e a
-          // varredura de `mexeramNoCliente` enxerga o que outra transação já commitou.
+          // status, `mexeramNoCliente`); só então confere e remove. Assim, os 409 deste bloco saem com as linhas
+          // já travadas, e a transação as solta ao sair; os 409 da rota antes da transação (já desfeita, sem Desfazer,
+          // fora da janela) não chegam aqui. A varredura de `mexeramNoCliente` enxerga o que outra transação já commitou.
           const [lContato, lNegocio, lTarefa] = [
             await travar(trx, 'contatos', efeito.contato),
             await travar(trx, 'negocios', efeito.negocio),
