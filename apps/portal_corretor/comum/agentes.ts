@@ -6,6 +6,8 @@
 // Sigilo (regra do dono): nada aqui é valor de mandato. Recuo, alvo e BATNA aparecem só como NOMES na
 // lista "Nunca entra", nunca como valores.
 
+import type { Certeza, Sensibilidade, TipoAcao } from './envelope';
+
 /** Os modelos do catálogo, na ordem da tela (grade 2 × 2 da P18). */
 export const MODELOS_AGENTE = ['negociador', 'meu_agente', 'atendente_site', 'mensageiro'] as const;
 export type ModeloAgente = (typeof MODELOS_AGENTE)[number];
@@ -338,3 +340,245 @@ export function textoDoPedido(d: { nome?: string | null; email?: string | null; 
 export const pedidoIncompleto = (texto: string) => /\{[^}]+\}/.test(texto);
 
 export const FRASE_PEDIDO_INCOMPLETO = 'Preencha seus dados antes de enviar';
+
+// ---------- Delegação por verbo (B10, #370; `specs/fluxo_de_negocio.md` §§ 5.1, 5.2, 5.3, 8.3 e 10) ----------
+//
+// Quem aprova é o corretor (decisão 7 do dono). Em Ajustes › Agentes ele delega ao agente, verbo por verbo,
+// o que o agente pode fazer sem perguntar. Três grupos (§ 5.1):
+// - delegáveis: liga e desliga, gravados em `agentes_conta.permissoes` com chave = `tipo_acao`;
+// - automáticos: o app faz sem escolha (não vêm na lista, não há o que ligar);
+// - nunca delegáveis: cadeado com o motivo; a rota recusa delegá-los (422).
+// Ao instalar nada está delegado (F12, por recomendação): o corretor liga.
+
+
+/** Os modelos que `GET /agentes` lista: os quatro de sempre e o Porteiro no fim (só classifica; sem linha em `agentes_conta`). */
+export const MODELOS_LISTADOS = [...MODELOS_AGENTE, 'porteiro'] as const;
+export type ModeloListado = (typeof MODELOS_LISTADOS)[number];
+
+/** O cartão do Porteiro (§ 10): só classifica, não age; sem liga e desliga e sem delegação. */
+export const CARTAO_PORTEIRO = {
+  modelo: 'porteiro' as const,
+  nome: 'Porteiro',
+  funcao: 'Lê tudo que chega e diz o que fazer com cada coisa. Não responde ninguém.',
+  texto_estado: 'Chega com a conexão dos agentes. Até lá, as entradas são classificadas pela regra do app.',
+};
+
+/** Verbos que o corretor pode delegar (§ 5.1). `negociar` só vale com mandato vigente e autorização do proprietário. */
+export const VERBOS_DELEGAVEIS = ['responder', 'qualificar', 'cadastrar', 'atualizar', 'agendar', 'enviar', 'reativar', 'negociar'] as const;
+export type VerboDelegavel = (typeof VERBOS_DELEGAVEIS)[number];
+
+/** Verbos que o app faz sem escolha (§ 5.1, "Automático"): não entram na lista de delegação. */
+export const VERBOS_SEM_ESCOLHA: readonly TipoAcao[] = ['lembrar', 'avisar', 'registrar', 'pesquisar', 'avaliar', 'resumir', 'ignorar'];
+
+/** O que nunca é delegável (§ 0 e § 5.1): fica com o corretor, com cadeado. `publicar` = aprovar a peça do Estúdio. */
+export const NUNCA_DELEGAVEIS = ['preco', 'desconto', 'proposta', 'reserva', 'comissao', 'aceite_final', 'abaixo_do_recuo', 'publicar'] as const;
+export type NuncaDelegavel = (typeof NUNCA_DELEGAVEIS)[number];
+
+export interface ItemDelegacao {
+  verbo: VerboDelegavel | NuncaDelegavel;
+  rotulo: string;
+  delegavel: boolean;
+  /** Nota de como o verbo continua se comportando mesmo delegado. */
+  observacao?: string;
+  /** Condição sem a qual a delegação não vale. */
+  condicao?: string;
+  /** Motivo do cadeado (só nos nunca delegáveis). */
+  cadeado?: string;
+}
+
+/** O motivo, em frase, de cada cadeado (a tela mostra; a rota devolve no 422). */
+export const MOTIVO_CADEADO: Record<NuncaDelegavel, string> = {
+  preco: 'Preço é sempre seu. O Negociador só fala de preço dentro do mandato que você deu.',
+  desconto: 'Desconto é sempre seu.',
+  proposta: 'Fazer ou aceitar proposta é sempre seu.',
+  reserva: 'Reservar o imóvel é sempre seu.',
+  comissao: 'Comissão é sempre sua.',
+  aceite_final: 'O aceite final é sempre seu.',
+  abaixo_do_recuo: 'Nunca abaixo do seu recuo: nem o agente, nem por delegação.',
+  publicar: 'Aprovar a peça é sempre seu.',
+};
+
+const cadeado = (verbo: NuncaDelegavel, rotulo: string): ItemDelegacao => ({ verbo, rotulo, delegavel: false, cadeado: MOTIVO_CADEADO[verbo] });
+
+/** A lista de delegação de cada modelo, na ordem da tela. Porteiro, Meu agente e Atendente: vazia. */
+export const DELEGACOES_POR_MODELO: Record<ModeloListado, ItemDelegacao[]> = {
+  porteiro: [],
+  meu_agente: [],
+  atendente_site: [],
+  mensageiro: [
+    { verbo: 'responder', rotulo: 'Responder clientes', delegavel: true, observacao: 'Só com o que você liberou; nunca promete preço, desconto ou visita confirmada.' },
+    { verbo: 'qualificar', rotulo: 'Fazer perguntas de perfil', delegavel: true, observacao: 'Uma pergunta por vez; nunca pergunta renda ou documento.' },
+    { verbo: 'cadastrar', rotulo: 'Cadastrar imóvel em rascunho', delegavel: true, observacao: 'O imóvel nasce em rascunho. O cliente que chega pelo formulário o app cadastra sempre.' },
+    { verbo: 'atualizar', rotulo: 'Atualizar o cadastro', delegavel: true, observacao: 'Só próximo passo, perfil de busca e etiquetas; nunca preço, comissão ou etapa.' },
+    { verbo: 'agendar', rotulo: 'Marcar visita', delegavel: true, observacao: 'A visita continua nascendo "a confirmar".' },
+    { verbo: 'enviar', rotulo: 'Mandar imóvel, seleção ou link do Portal', delegavel: true, observacao: 'Só imóvel publicado.' },
+    { verbo: 'reativar', rotulo: 'Retomar cliente frio', delegavel: true, observacao: 'Nunca insiste depois de uma recusa.' },
+    cadeado('preco', 'Combinar preço'),
+    cadeado('desconto', 'Dar desconto'),
+    cadeado('reserva', 'Reservar o imóvel'),
+    cadeado('comissao', 'Combinar comissão'),
+    cadeado('publicar', 'Aprovar peça do Estúdio'),
+  ],
+  negociador: [
+    {
+      verbo: 'negociar',
+      rotulo: 'Responder contraproposta',
+      delegavel: true,
+      condicao: 'Só com mandato vigente e autorização do proprietário; toda contraproposta passa pelas travas do mandato.',
+    },
+    cadeado('proposta', 'Fazer ou aceitar proposta'),
+    cadeado('aceite_final', 'Aceitar o acordo'),
+    cadeado('abaixo_do_recuo', 'Enviar abaixo do seu recuo'),
+  ],
+};
+
+/** O agente tem algo que o corretor liga e desliga? O Porteiro e o Meu agente não. */
+export const PODE_LIGAR: Record<ModeloListado, boolean> = {
+  porteiro: false,
+  meu_agente: false,
+  atendente_site: true,
+  mensageiro: true,
+  negociador: true,
+};
+
+/**
+ * `negociar` usa a chave que já existia (`enviar_contraproposta`, #296): delegado = "Faz sozinho". Uma só
+ * fonte; ligar ou desligar por qualquer das duas grava as duas.
+ */
+export const CHAVE_LEGADA_NEGOCIAR = 'enviar_contraproposta';
+
+/** O valor gravado de uma delegação: `{ delegado, por_id, em }` (quem ligou ou desligou e quando). */
+export interface DelegacaoGravada {
+  delegado: boolean;
+  por_id: number | null;
+  em: string | null;
+}
+
+/**
+ * A delegação gravada de um verbo de um modelo. Sem linha, sem chave ou valor estranho: não delegado (F12).
+ * `negociar` lê a chave legada: só "faz_sozinho" é delegado.
+ */
+export function delegacaoGravada(modelo: ModeloListado, verbo: string, permissoes: Record<string, unknown> | null | undefined): DelegacaoGravada {
+  const item = DELEGACOES_POR_MODELO[modelo].find((d) => d.verbo === verbo);
+  const nada: DelegacaoGravada = { delegado: false, por_id: null, em: null };
+  if (!item?.delegavel || !permissoes || typeof permissoes !== 'object') return nada;
+  const v = permissoes[verbo] as Partial<DelegacaoGravada> | null | undefined;
+  const marca = v && typeof v === 'object' ? { por_id: Number.isInteger(v.por_id) ? (v.por_id as number) : null, em: typeof v.em === 'string' ? v.em : null } : { por_id: null, em: null };
+  if (verbo === 'negociar') return { delegado: permissoes[CHAVE_LEGADA_NEGOCIAR] === 'faz_sozinho', ...marca };
+  return { delegado: !!v && typeof v === 'object' && v.delegado === true, ...marca };
+}
+
+/** A lista de delegação de um modelo como `GET /agentes` a devolve. */
+export function delegacoesDoModelo(modelo: ModeloListado, permissoes: Record<string, unknown> | null | undefined) {
+  return DELEGACOES_POR_MODELO[modelo].map((d) => (d.delegavel ? { ...d, delegado: delegacaoGravada(modelo, d.verbo, permissoes).delegado } : { ...d }));
+}
+
+/**
+ * Confere o corpo `delegacoes` do `PATCH`: objeto `{ verbo: true | false }` com verbos da lista do modelo.
+ * Devolve os erros em frase, os pares aceitos e, se pediu verbo com cadeado, o motivo do primeiro (a rota
+ * responde 422 `NAO_DELEGAVEL` com ele). Verbo com cadeado é recusado em qualquer agente, mesmo fora da lista dele.
+ */
+export function conferirDelegacoes(modelo: ModeloListado, corpo: unknown): { erros: string[]; pares: [VerboDelegavel, boolean][]; cadeado: string | null } {
+  const erros: string[] = [];
+  const pares: [VerboDelegavel, boolean][] = [];
+  let cadeado: string | null = null;
+  if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo)) return { erros: ['delegacoes: envie um objeto { verbo: verdadeiro ou falso }.'], pares, cadeado };
+  const lista = DELEGACOES_POR_MODELO[modelo];
+  for (const [verbo, valor] of Object.entries(corpo as Record<string, unknown>)) {
+    const item = lista.find((d) => d.verbo === verbo);
+    if ((NUNCA_DELEGAVEIS as readonly string[]).includes(verbo)) {
+      cadeado ??= MOTIVO_CADEADO[verbo as NuncaDelegavel];
+      erros.push(`delegacoes.${verbo}: ${MOTIVO_CADEADO[verbo as NuncaDelegavel]}`);
+    }
+    else if ((VERBOS_SEM_ESCOLHA as readonly string[]).includes(verbo)) erros.push(`delegacoes.${verbo}: o app já faz isso sozinho; não há o que ligar.`);
+    else if (!item) erros.push(`delegacoes.${verbo}: este agente não tem essa ação.`);
+    else if (typeof valor !== 'boolean') erros.push(`delegacoes.${verbo}: use verdadeiro ou falso.`);
+    else pares.push([verbo as VerboDelegavel, valor]);
+  }
+  if (!erros.length && !pares.length) erros.push('delegacoes: diga ao menos uma ação.');
+  return { erros, pares, cadeado };
+}
+
+/** As permissões novas depois de aplicar os pares (com quem mudou e quando); `negociar` grava também a chave legada. */
+export function aplicarDelegacoes(atuais: Record<string, unknown> | null | undefined, pares: [VerboDelegavel, boolean][], por_id: number | null, em: string): Record<string, unknown> {
+  const novas: Record<string, unknown> = { ...(atuais ?? {}) };
+  for (const [verbo, delegado] of pares) {
+    novas[verbo] = { delegado, por_id, em };
+    if (verbo === 'negociar') novas[CHAVE_LEGADA_NEGOCIAR] = delegado ? 'faz_sozinho' : 'pergunta_antes';
+  }
+  return novas;
+}
+
+/** Quem age por qual verbo delegável: a delegação mora na linha desse agente. */
+export const AGENTE_DO_VERBO: Record<VerboDelegavel, 'mensageiro' | 'negociador'> = {
+  responder: 'mensageiro', qualificar: 'mensageiro', cadastrar: 'mensageiro', atualizar: 'mensageiro', agendar: 'mensageiro',
+  enviar: 'mensageiro', reativar: 'mensageiro', negociar: 'negociador',
+};
+
+/** O estado da negociação que `negociar` precisa para valer (lido do mandato pelo backend, nunca do agente). */
+export interface CondicaoNegociar {
+  /** A negociação está aberta e quem conduz é a IA (um atendente por vez, § 5.2). */
+  conduzida_pela_ia: boolean;
+  mandato_vigente: boolean;
+  /** `mandatos_negociacao.autonomia` = "faz_sozinho": a autonomia que o corretor deu naquele mandato. */
+  autonomia_faz_sozinho: boolean;
+  autorizacao_proprietario: boolean;
+  /** O movimento é o aceite do acordo: nunca sai sozinho. */
+  aceite?: boolean;
+  /** O valor fica abaixo do recuo: nunca sai, nem com o corretor (as travas 10.9.7 recusam). */
+  abaixo_do_recuo?: boolean;
+}
+
+export interface EntradaDecisao {
+  verbo: TipoAcao;
+  /** O agente que quer agir. A delegação vale só para os verbos dele. */
+  agente: 'mensageiro' | 'negociador';
+  /** A delegação desse verbo para esse agente, lida da conta na hora (desligar vale na ação seguinte). */
+  delegado: boolean;
+  sensibilidade: readonly Sensibilidade[];
+  /** A certeza que o Porteiro declarou; `null` (sem Porteiro) conta como média. */
+  certeza: Certeza | null;
+  negociacao?: CondicaoNegociar | null;
+}
+
+export type DecisaoExecucao = { executar: true } | { executar: false; motivo: string };
+
+/** Verbos que falam com o cliente: certeza média nunca os executa sozinha (§ 5.3). */
+export const VERBOS_QUE_FALAM_COM_O_CLIENTE: readonly TipoAcao[] = ['responder', 'enviar', 'reativar'];
+
+const SENSIBILIDADE_SEMPRE_ESCALA: readonly Sensibilidade[] = ['juridico', 'documental', 'agressividade'];
+const SENSIBILIDADE_SO_NEGOCIAR: readonly Sensibilidade[] = ['preco', 'desconto', 'comissao'];
+
+/**
+ * Executa sozinho ou vai a "Para você" (§§ 5.1, 5.2 e 5.3). Pura: quem chama lê a delegação e o mandato da
+ * conta. A ordem das regras é a ordem dos motivos: o primeiro que barra é o que o cartão mostra.
+ * `negociar` liberado aqui ainda passa pelas travas de código da spec 10.9.7 no motor do Negociador; esta
+ * função não as substitui.
+ */
+export function decidirExecucao(e: EntradaDecisao): DecisaoExecucao {
+  const para = (motivo: string): DecisaoExecucao => ({ executar: false, motivo });
+  const sens = e.sensibilidade ?? [];
+  if (e.verbo === 'publicar') return para(MOTIVO_CADEADO.publicar);
+  if (e.verbo === 'escalar') return para('O agente passou a decisão para você.');
+  if (sens.some((s) => SENSIBILIDADE_SEMPRE_ESCALA.includes(s))) {
+    return para(sens.includes('agressividade') ? 'Mensagem em tom agressivo: sempre com você.' : 'Assunto jurídico ou de documento: sempre com você.');
+  }
+  if (e.verbo !== 'negociar' && sens.some((s) => SENSIBILIDADE_SO_NEGOCIAR.includes(s))) return para('Fala de preço: quem decide é você.');
+  if (e.certeza === 'baixa') return para('O Porteiro não teve certeza do que era: quem decide é você.');
+  if (VERBOS_SEM_ESCOLHA.includes(e.verbo)) return { executar: true };
+  const delegavel = (VERBOS_DELEGAVEIS as readonly string[]).includes(e.verbo);
+  if (!delegavel || AGENTE_DO_VERBO[e.verbo as VerboDelegavel] !== e.agente) return para('Esta ação não é deste agente: quem decide é você.');
+  if (!e.delegado) return para('Você não delegou esta ação ao agente: ele preparou e você aprova.');
+  if ((e.certeza ?? 'media') === 'media' && VERBOS_QUE_FALAM_COM_O_CLIENTE.includes(e.verbo)) {
+    return para('O Porteiro teve certeza média: nada sai para o cliente sem você.');
+  }
+  if (e.verbo === 'negociar') {
+    const n = e.negociacao;
+    if (n?.abaixo_do_recuo) return para(MOTIVO_CADEADO.abaixo_do_recuo);
+    if (n?.aceite) return para(MOTIVO_CADEADO.aceite_final);
+    if (!n?.conduzida_pela_ia) return para('Esta negociação está com você ou com quem você atribuiu: o Negociador não age nela.');
+    if (!n.mandato_vigente) return para('Sem mandato vigente o Negociador não age sozinho.');
+    if (!n.autonomia_faz_sozinho || !n.autorizacao_proprietario) return para('O mandato não dá ao Negociador autonomia com a autorização do proprietário.');
+  }
+  return { executar: true };
+}

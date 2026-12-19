@@ -1,4 +1,5 @@
 import type { ContextoListener, HelperDados } from '@urbiverso/sdk';
+import { AGENTE_DO_VERBO, decidirExecucao, delegacaoGravada, VERBOS_DELEGAVEIS, type CondicaoNegociar, type VerboDelegavel } from '../comum/agentes';
 import {
   chaveDoEvento,
   estadoInicial,
@@ -7,10 +8,12 @@ import {
   temChaveSigilosa,
   VERSAO_ENVELOPE,
   type Canal,
+  type Classificacao,
   type ClassificacaoPorRegra,
   type Efeito,
 } from '../comum/envelope';
 import { iso } from '../comum/funil';
+import { diaCivil } from '../comum/fuso';
 import { publicarDoSistema } from './eventos';
 
 // Gravação do envelope (B8; `specs/fluxo_de_negocio.md` § 4). É o registro a mais de cada entrada: o que o
@@ -22,11 +25,12 @@ type Linha = Record<string, any>;
 
 export interface NovoEnvelope {
   chave: string;
-  agente: 'app' | 'rotina';
+  /** `app` e `rotina`: a regra fixa de `estadoInicial`. `mensageiro` e `negociador`: a delegação (B10). */
+  agente: 'app' | 'rotina' | 'mensageiro' | 'negociador';
   canal: Canal;
-  classificacao: ClassificacaoPorRegra;
-  /** `regra` (§ 9.6) ou `rotina` (§ 7), com o nome da regra quando há. */
-  nivel: 'regra' | 'rotina';
+  classificacao: ClassificacaoPorRegra | (Classificacao & { sugerida?: boolean });
+  /** `regra` (§ 9.6), `rotina` (§ 7) ou `porteiro` (B11), com o nome da regra quando há. */
+  nivel: 'regra' | 'rotina' | 'porteiro';
   regra?: string;
   titulo: string;
   remetente: { papel: string; contato_id?: number | null };
@@ -37,6 +41,51 @@ export interface NovoEnvelope {
   origem?: { origem_id?: number | null; canal?: string | null; campanha?: string | null } | null;
   efeito?: Efeito | null;
   recebido_em?: Date;
+  /** O usuário de serviço que agiu (B11). */
+  executado_por_id?: number | null;
+  /** `negociar`: o movimento que o Negociador quer fazer. O mandato o backend lê de `refs.negociacao_id`. */
+  movimento?: { aceite?: boolean; valor_c?: number | null } | null;
+}
+
+type Plano = { estado: string; por_que_parou: string | null; aprovado_por_id: number | null };
+
+/**
+ * O que a conta diz de `negociar` naquela negociação, lido do banco (nunca do agente): aberta e com a IA,
+ * mandato vigente, autonomia "faz sozinho" com autorização do proprietário, e o movimento contra o recuo.
+ * O recuo só é comparado aqui; não sai desta função.
+ */
+async function condicaoNegociar(trx: HelperDados, conta: number, negociacao_id: number | null | undefined, movimento: NovoEnvelope['movimento']): Promise<CondicaoNegociar | null> {
+  if (!negociacao_id) return null;
+  const n = (await trx.varrerTudo('negociacoes', { filtros: { conta_id: conta, id: Number(negociacao_id) }, maximo: 1 }))[0];
+  if (!n) return null;
+  const m = n.mandato_id ? (await trx.varrerTudo('mandatos_negociacao', { filtros: { conta_id: conta, id: Number(n.mandato_id) }, maximo: 1 }))[0] : null;
+  const hoje = diaCivil(new Date(), 'America/Sao_Paulo');
+  const valor = movimento?.valor_c;
+  return {
+    conduzida_pela_ia: n.conduzida_por === 'ia' && !['ganha', 'perdida', 'pausada'].includes(String(n.estado)),
+    mandato_vigente: !!m && String(m.validade ?? '') >= hoje,
+    autonomia_faz_sozinho: m?.autonomia === 'faz_sozinho',
+    autorizacao_proprietario: !!m?.autorizacao_proprietario,
+    aceite: !!movimento?.aceite,
+    abaixo_do_recuo: !!m && typeof valor === 'number' && valor < Number(m.recuo_c),
+  };
+}
+
+/**
+ * O estado de uma ação proposta por um agente (B10, §§ 5.1 a 5.3): a delegação é lida da conta dentro da
+ * transação (desligar vale na ação seguinte) e `decidirExecucao` decide. Executada por delegação, a linha
+ * leva em `aprovado_por_id` quem delegou (sem `decisao`, que é a do cartão); senão vai a "Para você" com o motivo.
+ */
+async function planoDoAgente(trx: HelperDados, conta: number, e: NovoEnvelope & { agente: 'mensageiro' | 'negociador' }): Promise<Plano> {
+  const c = e.classificacao;
+  const verbo = c.tipo_acao;
+  const delegavel = (VERBOS_DELEGAVEIS as readonly string[]).includes(verbo) && AGENTE_DO_VERBO[verbo as VerboDelegavel] === e.agente;
+  const linha = delegavel ? (await trx.varrerTudo('agentes_conta', { filtros: { conta_id: conta, modelo: e.agente }, maximo: 1 }))[0] : null;
+  const gravada = delegavel ? delegacaoGravada(e.agente, verbo, linha?.permissoes) : { delegado: false, por_id: null };
+  const negociacao = verbo === 'negociar' ? await condicaoNegociar(trx, conta, e.refs.negociacao_id, e.movimento) : null;
+  const d = decidirExecucao({ verbo, agente: e.agente, delegado: gravada.delegado, sensibilidade: c.sensibilidade, certeza: c.certeza, negociacao });
+  if (d.executar) return { estado: 'executada', por_que_parou: null, aprovado_por_id: delegavel ? (gravada.por_id ?? (Number(linha?.atualizado_por_id) || null)) : null };
+  return { estado: 'escalada', por_que_parou: d.motivo, aprovado_por_id: null };
 }
 
 const semNulos = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
@@ -52,7 +101,14 @@ export async function gravarEnvelope(trx: HelperDados, conta: number, e: NovoEnv
   if (temChaveSigilosa(e.refs) || temChaveSigilosa(e.efeito) || temChaveSigilosa(e.origem)) throw new Error('envelope com dado do mandato recusado');
   const recebido = e.recebido_em ?? new Date();
   const c = e.classificacao;
-  const estado = estadoInicial(c, c.sugerida);
+  const plano: Plano =
+    e.agente === 'mensageiro' || e.agente === 'negociador'
+      ? await planoDoAgente(trx, conta, e as NovoEnvelope & { agente: 'mensageiro' | 'negociador' })
+      : (() => {
+          const estado = estadoInicial(c, !!c.sugerida);
+          return { estado, por_que_parou: estado === 'executada' ? null : porQueParou(c), aprovado_por_id: null };
+        })();
+  const estado = plano.estado;
   const linha = await trx.criar('acoes_agente', {
     versao: VERSAO_ENVELOPE,
     chave_idempotencia: e.chave.slice(0, 200),
@@ -73,12 +129,14 @@ export async function gravarEnvelope(trx: HelperDados, conta: number, e: NovoEnv
     resumo: c.resumo.slice(0, 280),
     titulo: e.titulo.slice(0, 200),
     sugestao: null,
-    por_que_parou: estado === 'executada' ? null : porQueParou(c),
+    por_que_parou: estado === 'executada' ? null : (plano.por_que_parou ?? porQueParou(c)),
     classificado_por: semNulos({ nivel: e.nivel, regra: e.regra ?? null }),
     agente: e.agente,
     estado,
     feito_em: estado === 'executada' ? new Date().toISOString() : null,
     efeito: estado === 'executada' ? (e.efeito ?? null) : null,
+    ...(plano.aprovado_por_id ? { aprovado_por_id: plano.aprovado_por_id } : {}),
+    ...(e.executado_por_id ? { executado_por_id: e.executado_por_id } : {}),
   });
   return { linha, nova: true };
 }

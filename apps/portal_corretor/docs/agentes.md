@@ -1,6 +1,6 @@
 ---
 titulo: Agentes
-descricao: Ajustes › Agentes — os agentes de IA que trabalham com você (Negociador, Meu agente, Atendente do site e Mensageiro), o que cada um vê e faz, as permissões, o limite diário e o uso.
+descricao: Ajustes › Agentes — os agentes de IA que trabalham com você (Negociador, Meu agente, Atendente do site, Mensageiro e Porteiro), o que cada um vê e faz, o que você delega a cada um, as permissões, o limite diário e o uso.
 ---
 
 # Agentes
@@ -111,6 +111,37 @@ do mês; em vez do histórico, **Conversas recentes**. Tudo sobre ele em [Atende
 O **Mensageiro** vai atender pelo seu WhatsApp e chega com a conexão do WhatsApp. **Saber mais** abre a
 seção dele.
 
+## O que cada agente faz sozinho (delegação)
+
+**Quem aprova é você.** Você pode **delegar** ao agente, ação por ação, o que ele faz sem perguntar, e
+voltar atrás quando quiser: desligada, o agente prepara e você aprova em **Para você**; ligada, ele faz, e a
+ação aparece em **Os agentes fizeram hoje** (com Desfazer quando houver). **Ao instalar, nada está
+delegado**: você liga o que quiser. Desligar vale já na ação seguinte. A tela com os interruptores chega
+numa próxima versão; a regra já vale no app.
+
+| Agente | Ações que você pode delegar | Sempre com você (cadeado) |
+|---|---|---|
+| **Mensageiro** | Responder clientes · Fazer perguntas de perfil · Cadastrar imóvel em rascunho · Atualizar o cadastro (próximo passo, perfil de busca e etiquetas) · Marcar visita (continua nascendo "a confirmar") · Mandar imóvel, seleção ou link do Portal · Retomar cliente frio | Combinar preço · Dar desconto · Reservar o imóvel · Combinar comissão · Aprovar peça do Estúdio |
+| **Negociador** | Responder contraproposta, **só** com mandato vigente e a autorização do proprietário | Fazer ou aceitar proposta · Aceitar o acordo · Enviar abaixo do seu recuo |
+| **Porteiro** | — (ele só classifica o que chega; não age e não tem liga e desliga) | — |
+
+O que o app faz sem escolha a fazer — **lembrar, avisar, registrar, pesquisar, avaliar, resumir e
+ignorar** (spam, duplicado), e cadastrar o cliente que chega pelo formulário — não entra na lista: não há o
+que ligar.
+
+Mesmo com a ação delegada, o agente **para e passa a você** quando:
+
+- o assunto é jurídico, de documento ou em tom agressivo;
+- fala de preço, desconto ou comissão (só o Negociador, dentro do mandato, fala de preço);
+- o Porteiro não teve certeza do que era; com certeza média, nada que fale com o cliente (responder,
+  mandar, retomar) sai sem você;
+- é negociação: sem mandato vigente, sem "Faz sozinho" com a autorização do proprietário no mandato, ou com
+  a negociação conduzida por você ou pelo negociador da equipe. Aceitar o acordo e ficar abaixo do recuo
+  **nunca** saem sozinhos, e toda contraproposta continua passando pelas travas do mandato.
+
+"Responder contraproposta" é o mesmo ajuste de **Enviar contraproposta dentro do mandato** (Faz sozinho =
+delegada): mudar um muda o outro.
+
 ## Onde ficaram Negociador e Mensageiro
 
 Desde a versão 0.1.71, o menu de Ajustes tem seis itens: **Conta e marca · Agentes · Conexões · Funil e
@@ -194,3 +225,19 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     tendo mexido depois: 409 com `motivo` em frase.
   - `GET /inicio` traz `decisoes_pendentes` (nulo se a contagem falhar).
 - Registro de outra conta responde "não encontrado". O negociador humano não lê Para você.
+- **Delegação por verbo:** fica em `agentes_conta.permissoes` da linha do agente, com a chave = o verbo e o
+  valor `{ "delegado": true|false, "por_id": <quem mudou>, "em": <quando> }`. `negociar` lê a chave antiga
+  `enviar_contraproposta` (`faz_sozinho` = delegado) e grava as duas. Sem linha ou sem chave: não delegado.
+  - `GET /agentes` traz, em cada agente, `pode_ligar` e `delegacoes`: lista de
+    `{ verbo, rotulo, delegavel, delegado?, observacao?, condicao?, cadeado? }` (`delegado` só nos delegáveis,
+    `cadeado` com o motivo só nos outros). O **Porteiro** vem no fim, com `pode_ligar: false`, `delegacoes: []`
+    e estado `em_breve`; a tela de hoje ainda não o desenha.
+  - `PATCH /agentes/:modelo` com `{ "versao": n, "delegacoes": { "responder": true } }` → o agente
+    atualizado (Mensageiro e Negociador). Verbo com cadeado: **422 `NAO_DELEGAVEL`** com `motivo` em frase.
+    Verbo automático, de outro agente, desconhecido ou valor que não seja verdadeiro ou falso: 422
+    `CAMPO_INVALIDO`. No Mensageiro, só `delegacoes` (ligar e limite: 422). Só o corretor (403 aos outros papéis).
+  - Quando um agente (Mensageiro ou Negociador) propõe uma ação, o app lê a delegação da conta na hora e
+    decide: executada, com `aprovado_por_id` = quem delegou e `executado_por_id` = o usuário do agente (sem
+    `decisao`, que é a de um cartão); ou em Para você, com o motivo em `por_que_parou`. Em `negociar`, o app
+    lê o mandato e a negociação ele mesmo (vigência, autonomia, autorização, quem conduz) e compara o valor
+    com o recuo sem guardar nem devolver o recuo.
