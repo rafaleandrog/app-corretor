@@ -189,6 +189,30 @@
           "tipo": "string",
           "obrigatorio": false,
           "exemplo": "c-8f3a2b1d"
+        },
+        "utm_source": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": "instagram"
+        },
+        "utm_medium": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": "estudio"
+        },
+        "utm_campaign": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": "apto-asa-norte"
+        },
+        "o": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": "apto-asa-norte"
         }
       }
     },
@@ -205,12 +229,41 @@
     },
     "sinal_pagina": {
       "modo": "recorrente",
-      "descricao": "Visita e clique no WhatsApp da página do corretor, sem dado do visitante (um endereço por conta)",
+      "descricao": "Visita e clique no WhatsApp da página do corretor, com o imóvel da ficha e a campanha do link, sem dado do visitante (um endereço por conta)",
       "campos": {
         "tipo": {
           "tipo": "string",
           "obrigatorio": true,
           "exemplo": "visita"
+        },
+        "imovel_codigo": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "exemplo": "IM-0088"
+        },
+        "utm_source": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": "instagram"
+        },
+        "utm_medium": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": "estudio"
+        },
+        "utm_campaign": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": "apto-asa-norte"
+        },
+        "o": {
+          "tipo": "string",
+          "obrigatorio": false,
+          "descartar": true,
+          "exemplo": "apto-asa-norte"
         }
       }
     },
@@ -338,7 +391,9 @@
         "origem",
         "responsavel_id",
         "ip_hash",
-        "conversa"
+        "conversa",
+        "fonte",
+        "campanha"
       ],
       "conteudo": "Novo contato pela sua página",
       "api": "pagina",
@@ -835,7 +890,10 @@
     "pagina_sinal": {
       "descricao": "Alguém visitou a página do corretor ou tocou no WhatsApp dela (sem dado do visitante).",
       "campos": [
-        "tipo"
+        "tipo",
+        "imovel_codigo",
+        "fonte",
+        "campanha"
       ],
       "conteudo": "Movimento na sua página",
       "api": "pagina",
@@ -2461,7 +2519,7 @@
     "negociacao_ler": {
       "rota": "GET /negociacoes/:id",
       "classe": "auxiliar_de_tela",
-      "motivo": "Detalhe da negociação (P15): devolve o mandato vigente, as propostas e a sugestão do Negociador. O detalhe da negociação e o mandato trazem recuo, alvo e BATNA, que não saem da tela."
+      "motivo": "Detalhe da negociação (P15 e o Negócio): devolve o mandato vigente sem sigilo, as propostas, a sugestão do Negociador, o resumo (rodada, validade da última proposta e comissão deste negócio) e, só para o corretor e o negociador atribuído, o cartão do mandato com alvo e recuo, que não sai da tela."
     },
     "negociacao_editar": {
       "rota": "PATCH /negociacoes/:id",

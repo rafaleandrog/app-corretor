@@ -35,17 +35,22 @@ const pagina = (o = {}) => ({
   blocos: [
     { tipo: 'apresentacao', ativo: true, titulo: 'Oi', texto: 'Atendo no Sudoeste.' },
     { tipo: 'contato', ativo: true, whatsapp: true, whatsapp_fixo: true, instagram: null },
+    ...(o.comImovel ? [{ tipo: 'imoveis', ativo: true, titulo: 'Imóveis' }] : []),
   ],
 });
 let dados = null;
+// O servidor resolve o endereço apando, cortando em 40 e pondo em minúsculas (backend/publico.ts): a vitrine
+// devolve o endereço canônico do \`c\` pedido, como a de verdade.
 window.urbiVerso = { api: async (url) => {
-  if (String(url).includes('/vitrine/imovel')) return { pagina: dados.pagina, imovel: { codigo: 'IM-0001', tipo: 'casa', titulo: 'Casa', fotos: [], caracteristicas: [] } };
-  return dados;
+  const c = new URL(String(url), location.origin).searchParams.get('c') || '';
+  const pg = { ...dados.pagina, endereco: c.trim().slice(0, 40).toLowerCase() };
+  if (String(url).includes('/vitrine/imovel')) return { pagina: pg, imovel: { codigo: 'IM-0001', tipo: 'casa', titulo: 'Casa', fotos: [], caracteristicas: [] } };
+  return { ...dados, pagina: pg };
 } };
 window.montar = async (o = {}) => {
   document.body.innerHTML = '';
   const el = document.createElement('pc-pagina-publica');
-  dados = { pagina: pagina(o), imoveis: [] };
+  dados = { pagina: pagina(o), imoveis: o.comImovel ? [{ codigo: 'IM-0001', tipo: 'casa', titulo: 'Casa', capa: null, preco_c: 100000000 }] : [] };
   if (o.previa) el.previa = dados;
   document.body.appendChild(el);
   for (let i = 0; i < 50 && !el.shadowRoot?.querySelector('a.zap-fixo'); i++) await new Promise((r) => setTimeout(r, 10));
@@ -155,6 +160,132 @@ test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia
     assert.match(zero, /^Visitasàpágina0CliquesnoWhatsApp0Contatospeloformulário0Contagemaproximada/, 'zero é zero');
     assert.match(zero, /Medindodesde\d{2}\/\d{2}\.$/, 'há menos de 30 dias: desde quando');
     await robo.close();
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('#363 no Chromium: a campanha guardada na aba vale só para a página em que foi guardada', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const pacote = await build({
+    stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    tsconfig: 'tsconfig.json',
+    logLevel: 'silent',
+  });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body><script>${pacote.outputFiles[0].text}</script></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+    await contexto.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+    const p = await contexto.newPage();
+    await p.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    // Abre a página na MESMA aba e devolve o que o sinal de visita levou (a visita é uma por aba e dia: a
+    // chave dela sai do caminho para o sinal sair de novo e a campanha poder ser lida nele).
+    const abrir = async (busca: string) => {
+      await p.goto(`${ORIGEM}/portal_corretor/p${busca}`);
+      await p.evaluate(() => {
+        for (const k of Object.keys(sessionStorage)) if (k.startsWith('pc-visita:')) sessionStorage.removeItem(k);
+      });
+      await p.evaluate(() => (window as any).montar());
+      return p.evaluate(() => (window as any).sinais.map((s: any) => s.corpo));
+    };
+    assert.deepEqual(await abrir('?c=a&o=x'), [{ tipo: 'visita', o: 'x' }], 'página A com campanha: o sinal leva a campanha');
+    assert.deepEqual(await abrir('?c=a&i=IM-0001'), [{ tipo: 'visita', o: 'x', imovel_codigo: 'IM-0001' }], 'ficha da mesma página A: continua na campanha');
+    assert.deepEqual(await abrir('?c=b'), [{ tipo: 'visita' }], 'página B sem parâmetros na mesma aba: sem a campanha de A');
+    assert.deepEqual(await abrir('?c=b&o=y'), [{ tipo: 'visita', o: 'y' }], 'página B com campanha própria: a dela');
+    assert.deepEqual(await abrir('?c=a'), [{ tipo: 'visita', o: 'x' }], 'volta a A sem parâmetros: a campanha de A segue guardada (uma por página)');
+
+    // O cenário do B6: entra com o endereço em outra forma (maiúsculas e espaços) e campanha, e chega à ficha
+    // pelo link que o próprio cartão da página monta (com o endereço canônico que a vitrine devolveu).
+    await p.goto(`${ORIGEM}/portal_corretor/p?c=%20Rafael%20&o=x`);
+    await p.evaluate(() => (window as any).montar({ comImovel: true }));
+    const href = await p.evaluate(async () => {
+      const el = document.querySelector('pc-pagina-publica') as any;
+      await el.updateComplete;
+      return el.shadowRoot.querySelector('article.cartao a.ver')?.getAttribute('href') ?? null;
+    });
+    assert.equal(href, '/portal_corretor/p?c=rafael&i=IM-0001', 'o cartão monta o link com o endereço canônico');
+    await p.goto(`${ORIGEM}${href}`);
+    await p.evaluate(() => {
+      for (const k of Object.keys(sessionStorage)) if (k.startsWith('pc-visita:')) sessionStorage.removeItem(k);
+    });
+    await p.evaluate(() => (window as any).montar());
+    assert.deepEqual(
+      await p.evaluate(() => (window as any).sinais.map((s: any) => s.corpo)),
+      [{ tipo: 'visita', o: 'x', imovel_codigo: 'IM-0001' }],
+      'entrou por outra forma do endereço: a ficha aberta pelo link da página continua na campanha',
+    );
+    await contexto.close();
+
+    // Sem sessionStorage (o acesso lança): nada quebra e a campanha vem só da URL.
+    const sem = await navegador.newContext();
+    await sem.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+      Object.defineProperty(window, 'sessionStorage', { get: () => { throw new Error('bloqueado'); } });
+    });
+    const q = await sem.newPage();
+    const erros: string[] = [];
+    q.on('pageerror', (e: Error) => erros.push(e.message));
+    await q.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    await q.goto(`${ORIGEM}/portal_corretor/p?c=a&o=x`);
+    await q.evaluate(() => (window as any).montar());
+    // Sem sessionStorage a visita também não é contada por aba (a chave não grava); o sinal, se sai, leva a campanha da URL.
+    const corpos = await q.evaluate(() => (window as any).sinais.map((s: any) => s.corpo));
+    assert.ok(corpos.length >= 1, 'sem sessionStorage o sinal ainda sai');
+    assert.ok(corpos.every((c: any) => c.o === 'x'), 'campanha só da URL, sem quebrar');
+    assert.equal(erros.length, 0, erros.join('\n'));
+    await sem.close();
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('#363 no Chromium (decisão do B3): página → ficha na mesma aba e dia é uma visita; a ficha conta só pelo imóvel', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const pacote = await build({
+    stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    tsconfig: 'tsconfig.json',
+    logLevel: 'silent',
+  });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body><script>${pacote.outputFiles[0].text}</script></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+    await contexto.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+    const aba = async () => {
+      const p = await contexto.newPage();
+      await p.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+      // Navega na MESMA aba (o sessionStorage segue) e devolve o que saiu nesta abertura.
+      const abrir = async (busca: string) => {
+        await p.goto(`${ORIGEM}/portal_corretor/p${busca}`);
+        await p.evaluate(() => (window as any).montar());
+        return p.evaluate(() => (window as any).sinais.map((s: any) => s.corpo));
+      };
+      return abrir;
+    };
+
+    // Entra pela página do anúncio e vai à ficha: uma `visita` (a da página) e uma `ficha` (só o imóvel).
+    const a = await aba();
+    assert.deepEqual(await a('?c=rafael&utm_source=instagram'), [{ tipo: 'visita', utm_source: 'instagram' }]);
+    assert.deepEqual(await a('?c=rafael&i=IM-0001'), [{ tipo: 'ficha', utm_source: 'instagram', imovel_codigo: 'IM-0001' }], 'a ficha depois da página não é visita de novo');
+    assert.deepEqual(await a('?c=rafael&i=IM-0001'), [], 'a mesma ficha de novo: nada');
+    assert.deepEqual(await a('?c=rafael'), [], 'de volta à página: a mesma visita');
+
+    // Entra direto pela ficha (anúncio de um imóvel): é a visita da aba, com o imóvel; a página depois não conta.
+    const b = await aba();
+    assert.deepEqual(await b('?c=rafael&i=IM-0001&o=apto'), [{ tipo: 'visita', o: 'apto', imovel_codigo: 'IM-0001' }], 'direto na ficha: uma visita');
+    assert.deepEqual(await b('?c=rafael'), [], 'ficha → página: nada a mais');
+    await contexto.close();
   } finally {
     await navegador.close();
   }

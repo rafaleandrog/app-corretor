@@ -4,6 +4,10 @@ import { Router, type Request } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import {
   CATEGORIAS_OBJECAO,
+  comissaoDoNegocio,
+  mandatoResumo,
+  rodadaResumo,
+  validadeDaUltimaProposta,
   CONFIG_NEGOCIADOR_PADRAO,
   DIRECOES,
   ENCERRADOS,
@@ -37,7 +41,8 @@ import { contaDoRequest } from './vitrine';
 // pelo Fazer agora) é o D2; o negociador humano, o D7. Sigilo (regra do dono): recuo, alvo e BATNA
 // do vendedor só saem para a equipe do corretor nas duas rotas do mandato: GET /negociacoes/:id/mandato
 // (corretor e negociador humano da negociação atribuída) e a resposta do PUT /negociacoes/:id/mandato
-// (só o corretor, que devolve a versão que ele acabou de gravar). Toda outra resposta e todo evento
+// (só o corretor, que devolve a versão que ele acabou de gravar), e o cartão `mandato_resumo` do
+// detalhe (B6, alvo e recuo, mesmos papéis da rota do mandato). Toda outra resposta e todo evento
 // passam por `semSigilo()`. O negociador humano (D7, papel `negociador`) passa só nas negociações
 // atribuídas a ele (`guardarNegociacao`), lê o mandato completo (spec 11.6 e 14, "Mandato: ler") e a
 // resposta do vendedor que ele registra passa pelas mesmas validações do Negociador IA (10.9.7).
@@ -389,8 +394,21 @@ negociacaoRotas.get(
     const sugestao = pendente
       ? { execucao_id: pendente.id, resposta: pendente.saida ?? null, validacoes: pendente.validacoes?.verificacoes ?? [], bloqueado_por: pendente.bloqueado_por ?? null, criado_em: pendente.criado_em }
       : null;
-    // O mandato aparece aqui só no resumo, sem recuo, alvo nem BATNA (o completo é a rota /mandato).
-    res.json(semSigilo({ ...negociacao, ...rotulos(negociacao), mandato, propostas, objecoes, ultima_fala: fala ? { texto: fala.mensagem_cliente, em: fala.criado_em } : null, sugestao }));
+    // Resumo da tela do Negócio (B6): rodada, validade da última proposta e a comissão deste negócio
+    // (nunca ponderada pela etapa). Nada sigiloso.
+    const negocio = negociacao.negocio_id ? await dados.buscar('negocios', Number(negociacao.negocio_id)) : null;
+    const resumo = {
+      rodada: rodadaResumo(negociacao.rodadas, mandato?.rodadas_max),
+      proposta_vale_ate: validadeDaUltimaProposta(propostas),
+      comissao_negocio: comissaoDoNegocio(negocio),
+    };
+    // O mandato aparece em `mandato` sem recuo, alvo nem BATNA (o completo é a rota /mandato). O cartão
+    // "O que o proprietário aceita" (`mandato_resumo`, com alvo e recuo) entra DEPOIS de `semSigilo()`,
+    // só para o corretor e o negociador humano (a guarda já o restringiu à negociação atribuída, D-112).
+    // Qualquer outro papel não chega aqui (guarda `corretor`/`negociador`); mesmo assim, sem a chave.
+    const corpo = semSigilo({ ...negociacao, ...rotulos(negociacao), mandato, propostas, objecoes, ultima_fala: fala ? { texto: fala.mensagem_cliente, em: fala.criado_em } : null, sugestao, resumo });
+    const veMandato = ehCorretor(req) || soNegociador(req);
+    res.json(veMandato ? { ...corpo, mandato_resumo: mandatoResumo(mandato) } : corpo);
   }),
 );
 

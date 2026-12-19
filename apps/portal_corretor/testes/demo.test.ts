@@ -421,3 +421,16 @@ test('#189: conta que já tem peça no Estúdio não recebe as da semente', asyn
     assert.equal(banco.linhas('pecas').filter((x) => x.conta_id === 100).length, 1);
   });
 });
+
+test('B6 (#366): o resumo do Negócio da Ana bate com a semente — Rodada 2 de 4, comissão de 5% sobre 1,45 mi, cartão só do corretor', async () => {
+  const banco = await duasContasDemo();
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    assert.equal((await chamar('POST', '/demo/semear', {})).status, 201);
+    const n = (await chamar('GET', '/negociacoes')).corpo.dados[0];
+    const d = (await chamar('GET', `/negociacoes/${n.id}`)).corpo;
+    assert.deepEqual(d.resumo.rodada, { atual: 2, max: 4, texto: 'Rodada 2 de 4' });
+    assert.equal(d.resumo.proposta_vale_ate, null, 'a escada da semente não grava validade');
+    assert.deepEqual(d.resumo.comissao_negocio, { valor_c: 7_250_000, pct: 5, base_c: 145_000_000, rotulo: 'Comissão deste negócio', texto: 'R$ 72.500 · 5% de R$ 1,45 mi' });
+    assert.deepEqual(d.mandato_resumo, { so_voce_ve: true, preco_pedido_c: 145_000_000, alvo_c: 140_000_000, recuo_c: 136_000_000, rodadas_max: 4, passo_max_pct: 40 });
+  });
+});

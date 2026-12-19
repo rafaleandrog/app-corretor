@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Router } from 'express';
 import { assincrono } from '../backend/acesso';
-import { rotas } from '../backend/rotas';
+import { rotas, reagir } from '../backend/rotas';
 import { marcarPrimeiroContato } from '../backend/primeiro-contato';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
@@ -296,4 +296,40 @@ test('B8 (#368): o envelope e "Para você" são só da própria conta; decidir o
     assert.equal((await chamar('GET', '/para-voce')).corpo.decisoes.total, 1);
   });
   assert.equal(banco.linhas('acoes_agente')[0].estado, 'escalada', 'B não mudou nada');
+});
+
+test('campanha e imóvel da Página (#363): imóvel de outra conta não entra no sinal; origem de uma conta não aparece na outra', async () => {
+  const banco = new BancoFalso({ ...UNICOS, origens: ['canal+campanha'], sinais_pagina: ['evento_id'] });
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]);
+  await banco.dados(200).criar('imoveis', { codigo: 'IM-0200', titulo: 'Casa de B' });
+  const p = { tipo: 'visita', imovel_codigo: 'IM-0200', fonte: 'instagram', campanha: 'so-de-a' };
+  await reagir.pagina_sinal({ id: 9001, payload: p, conta_id: 100 }, ctx);
+  const sinalA = banco.linhas('sinais_pagina')[0];
+  assert.deepEqual([sinalA.conta_id, sinalA.imovel_id], [100, null], 'código de imóvel de B não liga o sinal de A');
+  // A mesma campanha em B cria a origem de B, sem reaproveitar a de A.
+  await reagir.pagina_sinal({ id: 9002, payload: { ...p, imovel_codigo: null }, conta_id: 200 }, ctx);
+  const origens = banco.linhas('origens');
+  assert.deepEqual(origens.map((o) => o.conta_id).sort(), [100, 200]);
+  const deB = (await banco.dados(200).listar('origens', { por_pagina: 100 })).dados;
+  assert.ok(deB.every((o: any) => o.conta_id === 200), 'B lê só a própria origem');
+  assert.equal(banco.linhas('sinais_pagina').find((l) => l.conta_id === 200)!.origem_id, deB[0].id);
+});
+
+test('B6 (#366): o corretor da conta B não lê o resumo nem o cartão do mandato da negociação da conta A', async () => {
+  const banco = new BancoFalso(UNICOS);
+  banco.linhas('negocios').push({ id: 730001, conta_id: 100, valor_estimado_c: 95_500_000, comissao_pct: '0.0500', removido_em: null });
+  banco.linhas('mandatos_negociacao').push({ id: 730002, conta_id: 100, negociacao_id: 730003, versao: 1, preco_pedido_c: 99_000_000, alvo_c: 96_000_000, recuo_c: 93_000_000, rodadas_max: 4, passo_max_pct: '0.020', removido_em: null });
+  banco.linhas('negociacoes').push({ id: 730003, conta_id: 100, negocio_id: 730001, mandato_id: 730002, estado: 'ativa', rodadas: 2, removido_em: null });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const r = await chamar('GET', '/negociacoes/730003');
+    assert.equal(r.status, 200);
+    assert.equal(r.corpo.resumo.rodada.texto, 'Rodada 2 de 4');
+    assert.equal(r.corpo.mandato_resumo.recuo_c, 93_000_000);
+  });
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    const r = await chamar('GET', '/negociacoes/730003');
+    assert.deepEqual([r.status, r.corpo.codigo], [404, 'NAO_ENCONTRADO']);
+    const texto = JSON.stringify(r.corpo);
+    assert.ok(!texto.includes('mandato_resumo') && !texto.includes('93000000') && !texto.includes('96000000'));
+  });
 });

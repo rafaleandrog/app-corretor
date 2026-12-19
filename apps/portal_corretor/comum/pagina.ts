@@ -238,6 +238,79 @@ export function validarLead(corpo: Record<string, unknown>): Resultado<Lead> {
   return { ok: true, dados: { nome: nome!, telefone, email, mensagem: textoCurto(corpo.mensagem, 1000), imovel_codigo: codigo } };
 }
 
+// ---------- Campanha do link (#363, B3) ----------
+
+/** Tamanho máximo da campanha (`utm_campaign` ou `?o=`), da fonte e do meio, depois da limpeza. */
+export const LIMITE_CAMPANHA = 80;
+
+/**
+ * `utm_source` → fonte, no vocabulário de `origens.canal`. Valor conhecido cai no canal dele; valor
+ * desconhecido cai em `outro` (nunca cria valor novo); sem `utm_source`, `pagina`. A fonte não vira o
+ * canal da origem: o contato da Página segue com o canal `pagina` (decisão do B3).
+ */
+export const CANAL_DA_UTM: Record<string, string> = {
+  instagram: 'instagram', ig: 'instagram', insta: 'instagram',
+  facebook: 'facebook', fb: 'facebook', meta: 'facebook',
+  tiktok: 'tiktok', tt: 'tiktok',
+  youtube: 'youtube', yt: 'youtube',
+  whatsapp: 'whatsapp', wa: 'whatsapp',
+  portal: 'portal', zap_imoveis: 'portal', zapimoveis: 'portal', vivareal: 'portal', olx: 'portal', imovelweb: 'portal', quintoandar: 'portal',
+  indicacao: 'indicacao', placa: 'placa', evento: 'evento',
+  pagina: 'pagina', site: 'pagina',
+};
+
+/**
+ * Limpa um texto de campanha que veio da URL: só letras, números, espaço, `-`, `_` e `.`; o resto
+ * (HTML, aspas, script, controle) sai; espaços repetidos viram um; corta em {@link LIMITE_CAMPANHA}.
+ * Vazio vira `null`. Mesmo limpo, a tela escapa o texto ao mostrar.
+ */
+export function campanhaLimpa(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v
+    .slice(0, 500)
+    .replace(/<[^>]*>?/g, ' ')
+    .replace(/[^\p{L}\p{N} _.-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, LIMITE_CAMPANHA)
+    .trim();
+  return t || null;
+}
+
+/** A fonte de um `utm_source`, no vocabulário de `origens.canal` (ver {@link CANAL_DA_UTM}). */
+export function canalDaUtm(source: unknown): string {
+  const s = campanhaLimpa(source)?.toLowerCase().replace(/[\s.-]+/g, '_') ?? null;
+  if (!s) return 'pagina';
+  return CANAL_DA_UTM[s] ?? 'outro';
+}
+
+/**
+ * O que o link traz (#363, decisão do B3): a **fonte** do anúncio (`utm_source` já no vocabulário de
+ * `origens.canal`, ver {@link canalDaUtm}) e a **campanha**. A fonte é atributo à parte: quem entra pela
+ * Página continua com o canal `pagina` (a porta de entrada); a origem guardada é `pagina` + campanha.
+ * `null` quando o link não traz nada (segue como hoje).
+ */
+export interface OrigemDoLink {
+  fonte: string | null;
+  campanha: string | null;
+}
+
+/**
+ * Lê `utm_source`, `utm_campaign` e o atalho `o` de um corpo (webhook) ou da URL. `utm_campaign`
+ * vale sobre `o` quando os dois vêm. Sem nenhum dos três, `null`. `utm_medium` é aceito e não é
+ * gravado (fica para a etapa 2).
+ */
+export function origemDoLink(corpo: Record<string, unknown> | null | undefined): OrigemDoLink | null {
+  if (!corpo) return null;
+  const campanha = campanhaLimpa(corpo.utm_campaign) ?? campanhaLimpa(corpo.o);
+  const fonte = campanhaLimpa(corpo.utm_source) ? canalDaUtm(corpo.utm_source) : null;
+  if (!campanha && !fonte) return null;
+  return { fonte, campanha };
+}
+
+/** Os campos da campanha que a página pública guarda na aba e manda no sinal e no formulário. */
+export const CAMPOS_CAMPANHA = ['utm_source', 'utm_medium', 'utm_campaign', 'o'] as const;
+
 /** Link de WhatsApp para o telefone do corretor, já com o texto. */
 export function linkWhatsapp(telefone: string | null | undefined, texto: string): string | null {
   const digitos = String(telefone ?? '').replace(/\D/g, '');
