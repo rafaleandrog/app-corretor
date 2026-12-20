@@ -257,12 +257,13 @@ for (const modo of MODOS) {
     });
   });
 
-  test(`Novo imóvel (${modo}): Concluir com o PATCH em voo; a conta muda; sem envio, aviso nem ida à ficha de A`, async (t) => {
-    await cenario(t, modo, '/imoveis/novo?item=101&passo=onde', '', async (p) => {
+  test(`Novo imóvel (${modo}): Salvar rascunho com o PATCH em voo; a conta muda; sem envio, aviso nem ida à ficha de A`, async (t) => {
+    await cenario(t, modo, '/imoveis/novo?item=101', '', async (p) => {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'PATCH' && k === 100;
-        w.clicar('urbi-botao', 'Concluir');
+        w.achar('urbi-input[label="Cidade"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Cidade CONTA 100' } }));
+        w.clicar('urbi-botao', 'Salvar rascunho');
       });
       await esperar(p, 50);
       assert.ok((await p.evaluate(() => (window as any).chamadas.some((c: string) => c.startsWith('PATCH /imoveis/101 @100')))), 'o PATCH de A saiu');
@@ -278,8 +279,8 @@ for (const modo of MODOS) {
     });
   });
 
-  test(`Novo imóvel (${modo}): avançar cria o rascunho; a conta muda com o POST em voo; o resto da cadeia não roda em B`, async (t) => {
-    await cenario(t, modo, '/imoveis/novo?passo=dados', '', async (p) => {
+  test(`Novo imóvel (${modo}): salvar cria o rascunho; a conta muda com o POST em voo; o resto da cadeia não roda em B`, async (t) => {
+    await cenario(t, modo, '/imoveis/novo', '', async (p) => {
       await p.evaluate(() => {
         const w = window as any;
         w.achar('urbi-select[label="Tipo"]').dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: 'casa' } }));
@@ -289,7 +290,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'POST' && c === '/imoveis' && k === 100;
-        w.clicar('urbi-botao', 'Próximo');
+        w.clicar('urbi-botao', 'Salvar rascunho');
       });
       await esperar(p, 50);
       assert.ok((await p.evaluate(() => (window as any).chamadas.some((c: string) => c.startsWith('POST /imoveis @100')))), 'o POST de A saiu');
@@ -327,24 +328,25 @@ for (const modo of MODOS) {
     });
   });
 
-  test(`Novo imóvel (${modo}): sem troca, Concluir segue como antes (PATCH em A, aviso e ida à ficha)`, async (t) => {
-    await cenario(t, modo, '/imoveis/novo?item=101&passo=onde', '', async (p) => {
+  test(`Novo imóvel (${modo}): sem troca, Salvar rascunho segue como antes (PATCH em A, aviso e ida à ficha)`, async (t) => {
+    await cenario(t, modo, '/imoveis/novo?item=101', '', async (p) => {
       await p.evaluate(() => {
         const w = window as any;
         w.marco = w.chamadas.length;
-        w.clicar('urbi-botao', 'Concluir');
+        w.achar('urbi-input[label="Cidade"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Cidade CONTA 100' } }));
+        w.clicar('urbi-botao', 'Salvar rascunho');
       });
       await esperar(p);
       const r = await depoisDaTroca(p);
       assert.ok(r.chamadas.some((c) => c.startsWith('PATCH /imoveis/101 @100')), 'o PATCH sai em A');
-      assert.deepEqual(r.avisos, ['Imóvel ativo e na sua página.']);
+      assert.deepEqual(r.avisos, ['Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.']);
       assert.deepEqual(r.alertas, []);
       assert.equal(r.url, '/portal_corretor/imoveis?item=101', 'vai à ficha do imóvel');
     });
   });
 
   test(`Novo imóvel (${modo}): Registrar autorização com a carga de proprietários em voo; a conta muda; nada de A no diálogo nem POST em B`, async (t) => {
-    await cenario(t, modo, '/imoveis/novo?item=101&passo=autorizacao', '', async (p) => {
+    await cenario(t, modo, '/imoveis/novo?item=101', '', async (p) => {
       await p.evaluate((resposta: unknown) => {
         const w = window as any;
         w.RESPOSTA_FORMULARIO = resposta;
@@ -366,7 +368,7 @@ for (const modo of MODOS) {
   });
 
   test(`Novo imóvel (${modo}): sem troca, Registrar autorização segue como antes (diálogo com o proprietário de A e POST em A)`, async (t) => {
-    await cenario(t, modo, '/imoveis/novo?item=101&passo=autorizacao', '', async (p) => {
+    await cenario(t, modo, '/imoveis/novo?item=101', '', async (p) => {
       await p.evaluate((resposta: unknown) => {
         const w = window as any;
         w.marco = w.chamadas.length;
@@ -382,7 +384,7 @@ for (const modo of MODOS) {
   });
 
   test(`Novo imóvel (${modo}): ida e volta A → B → A com a carga de proprietários em voo também encerra o gesto`, async (t) => {
-    await cenario(t, modo, '/imoveis/novo?item=101&passo=autorizacao', '', async (p) => {
+    await cenario(t, modo, '/imoveis/novo?item=101', '', async (p) => {
       await p.evaluate((resposta: unknown) => {
         const w = window as any;
         w.RESPOSTA_FORMULARIO = resposta;
@@ -407,12 +409,13 @@ for (const modo of MODOS) {
     });
   });
 
-  test(`Novo imóvel (${modo}): ida e volta A → B → A com o PATCH de Concluir em voo; sem aviso nem ida à ficha`, async (t) => {
-    await cenario(t, modo, '/imoveis/novo?item=101&passo=onde', '', async (p) => {
+  test(`Novo imóvel (${modo}): ida e volta A → B → A com o PATCH de Salvar rascunho em voo; sem aviso nem ida à ficha`, async (t) => {
+    await cenario(t, modo, '/imoveis/novo?item=101', '', async (p) => {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, k: string, c: number) => m === 'PATCH' && c === 100;
-        w.clicar('urbi-botao', 'Concluir');
+        w.achar('urbi-input[label="Cidade"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Cidade CONTA 100' } }));
+        w.clicar('urbi-botao', 'Salvar rascunho');
       });
       await esperar(p, 50);
       await idaEVolta(p);

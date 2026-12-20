@@ -121,7 +121,7 @@ aberto seguem com as abas).
 | Opção | O que acontece |
 |---|---|
 | Novo cliente | Abre Clientes já com o cadastro de contato |
-| Novo imóvel | Abre a tela Novo imóvel em 4 passos (`/imoveis/novo`), em branco e no passo Fotos |
+| Novo imóvel | Abre a tela Novo imóvel (`/imoveis/novo`), uma página só com três cartões, em branco |
 | Novo post | Abre o Estúdio já com o pedido de peça |
 | Nova visita | Pede o cliente, o imóvel, o dia e a hora ali mesmo; com a ficha de um cliente aberta, ele já vem escolhido. Depois abre a ficha do cliente |
 | Nova proposta | Pede o cliente (o da ficha aberta já vem escolhido), o imóvel e o valor oferecido; registra a oferta e abre a negociação em Clientes › Negociações |
