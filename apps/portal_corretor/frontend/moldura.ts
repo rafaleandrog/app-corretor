@@ -197,9 +197,10 @@ const foco = (op: OpcoesMoldura) => html`${op.centro}${temContexto(op) ? op.cont
 /** Celular: uma coluna, o painel ativo primeiro e o resto embaixo (nada some; não há abas). */
 function umaColuna(op: OpcoesMoldura): TemplateResult {
   const lista = op.lista === undefined || op.lista === nothing ? nothing : op.lista;
-  const partes = op.painel === 'centro' || op.painel === 'direita'
-    ? html`${foco(op)}${lista}`
-    : html`${lista}${foco(op)}`;
+  // Sem `painel`, o padrão é o centro (OpcoesMoldura.painel): o foco vem primeiro.
+  const partes = op.painel === 'esquerda'
+    ? html`${lista}${foco(op)}`
+    : html`${foco(op)}${lista}`;
   return html`<urbi-hospedeiro expandir>${partes}</urbi-hospedeiro>`;
 }
 
