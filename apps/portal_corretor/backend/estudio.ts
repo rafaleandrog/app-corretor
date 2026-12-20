@@ -432,8 +432,12 @@ estudioRotas.post(
     const imovel = await imovelDaPeca(req, p.imovel_id ?? null);
     const t = await textos(req, p.pedido ?? '', imovel?.arte ?? null, p.objetivo, p.formato);
     if (!t.ia) return erro(res, 503, 'IA_INDISPONIVEL', 'A IA não está disponível agora.');
+    // A IA demora: o estado vale o de AGORA (outra aba pode ter aprovado, agendado ou publicado enquanto escrevia).
+    const atual = await pecaOu404(req);
+    if (!atual) return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
+    if (['agendada', 'publicando', 'publicada'].includes(atual.estado)) return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
     const mudar: Record<string, unknown> = { legenda: t.textos.legenda, hashtags: t.textos.hashtags.join(' ') };
-    if (['aprovada', 'rejeitada', 'erro'].includes(p.estado)) Object.assign(mudar, { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null });
+    if (['aprovada', 'rejeitada', 'erro'].includes(atual.estado)) Object.assign(mudar, { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null });
     res.json(await req.dados!.atualizar('pecas', p.id, mudar));
   }),
 );

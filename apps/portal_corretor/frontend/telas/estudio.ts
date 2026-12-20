@@ -1068,11 +1068,22 @@ export class Estudio {
       const ok = await this.esperar(urbiVerso.confirmar({ titulo: 'Reescrever a legenda', mensagem: 'A legenda que você está editando é trocada pela nova.', rotuloConfirmar: 'Reescrever' }));
       if (!ok) return;
     }
-    await this.acao(async () => {
-      const r = await this.esperar(enviar('POST', `/estudio/pecas/${p.id}/reescrever`));
-      this.descartarLegenda(p);
-      return r;
-    }, 'Legenda reescrita.');
+    const rascunho = this.legendas[p.id];
+    // Com a IA escrevendo o campo e os botões ficam travados (`trabalhando`): nada é digitado no meio.
+    this.trabalhando = 'Reescrevendo a legenda…';
+    this.redesenhar();
+    try {
+      await this.acao(async () => {
+        const r = await this.esperar(enviar('POST', `/estudio/pecas/${p.id}/reescrever`));
+        if (this.legendas[p.id] === rascunho) this.descartarLegenda(p);
+        return r;
+      }, 'Legenda reescrita.');
+    } finally {
+      if (this.vivo) {
+        this.trabalhando = null;
+        this.redesenhar();
+      }
+    }
   }
 
   private async copiarLink(link: string) {

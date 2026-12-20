@@ -394,3 +394,27 @@ test('POST /estudio/pecas/:id/reescrever: com IA troca legenda e hashtags e devo
     assert.equal((await chamar('POST', `/estudio/pecas/${pid}/reescrever`)).status, 404, 'recurso de outra conta responde não encontrado');
   });
 });
+
+test('reescrever relê a peça depois da IA: peça agendada enquanto a IA escrevia recusa (409) e não troca o texto', async () => {
+  const banco = new BancoFalso(UNICOS);
+  let pid = 0;
+  let antes = '';
+  const iaQueAgenda = {
+    estadoSlot: iaLigada.estadoSlot,
+    consultar: async (o: { contexto: string }) => {
+      // Outra aba agenda a peça enquanto a IA escreve.
+      const alvo = pid ? banco.linhas('pecas').find((p) => p.id === pid) : null;
+      if (alvo && alvo.estado === 'rascunho') alvo.estado = 'agendada';
+      return iaLigada.consultar(o);
+    },
+  };
+  await comServidor(rotas, { ...A, extras: { arquivos, ia: iaQueAgenda } }, banco, {}, async (chamar) => {
+    const im = await imovelAnunciado(chamar as Chamar);
+    pid = (await chamar('POST', '/estudio/pedido', { imovel_id: im.id, objetivo: 'novo_imovel', formatos: ['post_1x1'] })).corpo.pecas[0].id;
+    antes = banco.linhas('pecas').find((p) => p.id === pid)!.legenda;
+    banco.linhas('pecas').find((p) => p.id === pid)!.estado = 'rascunho';
+    const r = await chamar('POST', `/estudio/pecas/${pid}/reescrever`);
+    assert.equal(r.status, 409);
+    assert.equal(banco.linhas('pecas').find((p) => p.id === pid)!.legenda, antes, 'o texto não foi trocado');
+  });
+});
