@@ -304,7 +304,28 @@ Em cada decisão você pode **Escrever eu** (você assume), **Ligar** (quando o 
 (ou as duas, ou nenhuma), e um texto igual ao que acabou de ser enviado nessa conversa (nos últimos 2 minutos)
 é recusado. A contraproposta do Negociador ainda
 não sai por aqui: você lê o que ele propôs e responde pela negociação.
-A ordem é pela urgência e depois pelo prazo. O Início mostra a contagem ("N decisões esperam você").
+A ordem é pela urgência e depois pelo prazo. O Início mostra as contagens ("N decisões esperam você. Os agentes
+resolveram outras N hoje.") com o botão **Ver**, que abre a tela.
+
+### A tela Para você
+
+Para você não fica no menu: abre pelo botão **Ver** do aviso do Início e pela notificação de entrada nova (que
+já abre a decisão dela). No computador, a lista fica à esquerda e a decisão escolhida, à direita; no celular,
+cada decisão vem num cartão inteiro, uma embaixo da outra.
+
+- **Esperam sua decisão · N**: um cartão por decisão, com a etiqueta de quem passou (Negociador, Mensageiro ou
+  App), o assunto ("decidir preço", "responder"), o título, o resumo, a sugestão do agente (o texto pronto ou o
+  valor da contraproposta) e **Parou porque: …**. Os botões: a ação pronta (**Responder**, quando o Mensageiro
+  deixou o texto: abre o texto para você ver, mudar e enviar; **Abrir a negociação**, quando quem passou foi o
+  Negociador; **Abrir o cliente** ou **Combinar a visita** nos outros casos), **Eu assumo a conversa** (a
+  decisão fica com você e a conversa do cliente abre na ficha) e, no menu **…**, **Ligar** (abre o cliente,
+  quando ele tem telefone) e **Descartar** (pede confirmação; nada vai ao cliente). O cartão nunca mostra o
+  ponto de recuo, o alvo nem a BATNA de uma negociação.
+- **Como chegou até você** (computador, ao lado do cartão): a trilha, do cliente ao agente e a você, com o que
+  cada um fez.
+- **Os agentes fizeram hoje · N**: o verbo (cadastrou, lembrou, enviou…), o quê e a hora, e o botão quando dá
+  para voltar atrás: **Desfazer** (cadastrar, lembrar) ou **Revogar link** (enviar), sempre com confirmação.
+  **Respondeu** e **negociou** nunca têm Desfazer. Aparecem as 4 mais recentes e **Ver os N** mostra as outras.
 
 **Os agentes fizeram hoje** mostra o que o app (ou, quando se conectarem, um agente com a ação delegada) fez
 sozinho desde a meia-noite (no seu fuso): cliente novo cadastrado, lembretes, avisos, registros. Onde é
@@ -373,7 +394,8 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     últimos 2 minutos é recusado: 409 `MENSAGEM_REPETIDA`, e a decisão continua esperando.
   - `POST /para-voce/:id/desfazer` → `{ "estado": "desfeita" }`; sem Desfazer, fora do prazo ou com alguém
     tendo mexido depois: 409 com `motivo` em frase.
-  - `GET /inicio` traz `decisoes_pendentes` (nulo se a contagem falhar).
+  - `GET /inicio` traz `decisoes_pendentes` e `agentes_fizeram_hoje` (a contagem de "fizeram hoje"; cada um
+    nulo se a contagem falhar).
 - Registro de outra conta responde "não encontrado". O negociador humano não lê Para você.
 - **Os agentes como usuários de serviço (B11):** roles externos de escrita `porteiro`, `mensageiro` e
   `negociador_ia` (o `negociador` sem `_ia` continua sendo a pessoa). As rotas ficam em

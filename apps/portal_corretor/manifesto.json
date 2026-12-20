@@ -1070,7 +1070,7 @@
       ],
       "conteudo": "Nova entrada registrada",
       "api": "para-voce/{acao_id}",
-      "rota": "?aba=hoje",
+      "rota": "para-voce?item={acao_id}",
       "segregado_por_conta": true
     },
     "agente_parado": {
@@ -1080,7 +1080,7 @@
       ],
       "conteudo": "Entrada parada à espera de um agente",
       "api": "para-voce/{acao_id}",
-      "rota": "?aba=hoje",
+      "rota": "para-voce?item={acao_id}",
       "segregado_por_conta": true
     },
     "agente_fora_do_ar": {

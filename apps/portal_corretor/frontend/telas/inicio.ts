@@ -15,6 +15,7 @@ import { abrirNegociacao, novaProposta } from './negociacoes.js';
 import { abrirConversaDoContato } from './conversas.js';
 import { fusoDaConta, recursosOuDesligado } from '../recursos.js';
 import { horaNoFuso } from '../../comum/fuso.js';
+import { fraseDoAviso } from '../../comum/para-voce';
 import { enderecoDaConversaNaFicha } from '../enderecos.js';
 import './agenda.js';
 
@@ -87,6 +88,8 @@ interface DadosHoje {
   resultados?: (ResultadosHoje & Partial<Dinheiro>) | null;
   /** "N decisões esperam você" (B8); `null` se a contagem falhou. */
   decisoes_pendentes?: number | null;
+  /** "Os agentes resolveram outras N hoje" (I4): a contagem de "fizeram hoje"; `null` se a leitura falhou. */
+  agentes_fizeram_hoje?: number | null;
   demo_disponivel: boolean;
   /** A conta tem algum cliente / alguma atividade (a rota conta; o exemplo do vazio só vale sem nenhum, #283). */
   tem_cliente: boolean;
@@ -640,15 +643,16 @@ function kpiDinheiro(rotulo: string, centavos: number | null | undefined, contag
 const plural = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 
 /**
- * "N decisões esperam você" e o dinheiro (R4Inicio): vendido e comissão fechada no mês, comissão prevista dos
- * negócios abertos. O botão Ver (abre Para você) chega com a I4; o "os agentes resolveram outras N hoje" com
- * o resumo do dia na rota do Início.
+ * "N decisões esperam você. Os agentes resolveram outras N hoje." com o botão Ver, que abre Para você (I4), e o
+ * dinheiro (R4Inicio): vendido e comissão fechada no mês, comissão prevista dos negócios abertos.
  */
 function painelDoDinheiro(d: DadosHoje) {
   const r = d.resultados;
-  const n = d.decisoes_pendentes;
+  const aviso = fraseDoAviso(d.decisoes_pendentes, d.agentes_fizeram_hoje);
   return html`<urbi-stack>
-    ${typeof n === 'number' && n > 0 ? html`<urbi-banner variante="info">${plural(n, 'decisão espera', 'decisões esperam')} você.</urbi-banner>` : nothing}
+    ${aviso
+      ? html`<urbi-banner variante="info">${aviso}<urbi-botao slot="acao" variante="secundario" href=${urbiVerso.href('/para-voce')}>Ver</urbi-botao></urbi-banner>`
+      : nothing}
     ${r && r.vendido_mes
       ? html`<urbi-grid min="140px">
           ${kpiDinheiro('Vendido no mês', r.vendido_mes.valor_c, plural(r.vendido_mes.negocios, 'venda', 'vendas'), 'Nenhuma venda neste mês')}

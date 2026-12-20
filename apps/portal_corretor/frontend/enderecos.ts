@@ -4,6 +4,7 @@
 
 export type ChaveTela =
   | 'hoje'
+  | 'para_voce'
   | 'conversas'
   | 'clientes'
   | 'importar'
@@ -25,6 +26,8 @@ export const ENDERECOS: Record<string, ChaveTela> = {
   '/hoje': 'hoje',
   // Apelido: a Agenda virou a aba Agenda de Hoje (D-82).
   '/agenda': 'hoje',
+  // Para você (I4): fora do menu; abre pelo aviso do Início e pela notificação de entrada (`?item=<id>`).
+  '/para-voce': 'para_voce',
   // Apelido: o Assistente saiu do menu e abre na coluna de contexto (D-109); `/assistente` abre Hoje com ele aberto.
   '/assistente': 'hoje',
   // Conversas (P02, D-116): a caixa de conversas, sem WhatsApp até o bloco 6. Fora do menu (#287) e

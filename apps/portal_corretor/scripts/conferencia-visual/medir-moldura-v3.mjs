@@ -64,7 +64,7 @@ const referencias = {
 };
 // Cada tela da moldura com lista e a referência que ela passa (frontend/telas/*.ts); a análoga, quando não tem a sua.
 const telas = [
-  ['Início', 'inicio'], ['Clientes (ficha)', 'clientes'], ['Conversas (análoga: Clientes)', 'clientes'], ['Negociações (análoga: Negócio)', 'negocio'],
+  ['Início', 'inicio'], ['Para você', 'para-voce'], ['Clientes (ficha)', 'clientes'], ['Conversas (análoga: Clientes)', 'clientes'], ['Negociações (análoga: Negócio)', 'negocio'],
   ['Importar (análoga: Novo imóvel)', 'novo-imovel'], ['Imóveis (ficha)', 'imovel'], ['Empreendimento (análoga: Imóvel)', 'imovel'], ['Novo imóvel', 'novo-imovel'],
   ['Página', 'pagina'], ['Números (análoga: Conversão)', 'conversao'], ['Ajustes', 'ajustes'], ['Ajustes › Agentes', 'agentes'],
 ];

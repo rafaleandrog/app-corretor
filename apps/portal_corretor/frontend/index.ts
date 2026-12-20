@@ -3,6 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { aoAbrirHoje, renderHoje } from './telas/inicio.js';
+import { aoAbrirParaVoce, renderParaVoce } from './telas/para-voce.js';
 import './telas/corretores.js';
 import { renderClientes, renderNegociacoes } from './telas/clientes.js';
 import { renderConversas } from './telas/conversas.js';
@@ -52,6 +53,8 @@ interface Tela {
 const TELAS: Record<ChaveTela, Tela> = {
   // Início (antes "Hoje", F22/D-152) é só do corretor: o negociador humano entra direto nas Negociações (D-125).
   hoje: { titulo: 'Início', papel: 'corretor', moldura: true, aoAbrir: aoAbrirHoje, render: (_p, app) => renderHoje(() => app?.requestUpdate()) },
+  // Para você (I4): só do corretor, fora do menu; a rota `GET /para-voce` também só responde ao corretor.
+  para_voce: { titulo: 'Para você', papel: 'corretor', moldura: true, aoAbrir: aoAbrirParaVoce, render: (_p, app) => renderParaVoce(() => app?.requestUpdate()) },
   negociacoes: { titulo: 'Negociações', papel: 'corretor', tambem: ['negociador'], moldura: true, render: (_p, app) => renderNegociacoes(() => app?.requestUpdate()) },
   // Conversas (P02, D-116): a caixa de conversas do corretor; o item fica em `?item=`.
   conversas: { titulo: 'Conversas', papel: 'corretor', moldura: true, render: (_p, app) => renderConversas(() => app?.requestUpdate()) },
