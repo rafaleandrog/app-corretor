@@ -230,9 +230,14 @@ cliente sai sozinho quando um agente cai.**
   passada) não responde em 10 minutos, o app aplica a **regra por código**: a entrada vem a você em Para você,
   com "O Porteiro não respondeu em 10 minutos (fora do ar): …" em "Por que parou", e a trilha mostra
   "classificado por regra". O agente que responder depois encontra a entrada já tratada: nada é feito em dobro.
-- **Fora do ar:** a primeira entrada parada marca o agente como fora do ar e você recebe **um aviso por queda**
-  (não um por entrada). Enquanto ele está fora, as entradas novas não esperam: vão direto à regra. Quando ele
-  volta a chamar o app, a queda se fecha.
+- **Sem lembrete:** se o app não conseguiu agendar o prazo de 10 minutos, a entrada vem a você na hora, com
+  "O Porteiro não foi acionado com prazo (lembrete não agendado): …" em "Por que parou"; isso não conta como
+  queda do agente.
+- **Fora do ar:** quando o prazo de 10 minutos vence com a entrada ainda esperando, o agente passa a constar
+  como fora do ar e você recebe **um aviso por queda** (não um por entrada). Só a queda do **Porteiro** muda
+  o que vem depois: enquanto ele está fora, as entradas novas de fora não esperam a classificação dele e vão
+  direto à regra. Uma entrada já passada ao Mensageiro ou ao Negociador espera os 10 minutos dele mesmo que
+  ele conste como fora do ar. Quando o agente volta a chamar o app, a queda se fecha.
 - **Limite do dia:** cada agente tem um limite de respostas por dia: Porteiro 1.000, Mensageiro 300 e
   Negociador 300 (o Negociador usa o mesmo limite que você ajusta para ele). Ao bater, o que passar vem a você
   ("O Porteiro atingiu o limite do dia (1.000): esta entrada veio a você."). A contagem recomeça à meia-noite,
@@ -375,8 +380,12 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     `JA_TRATADO`.
   - O texto do Mensageiro que citar valor do mandato do cliente é descartado (o app confere com as mesmas
     regras de sigilo do Negociador); o que citar valor em reais ou percentual vem a você.
-  - Nenhuma destas rotas publica evento. O aviso à persona é o evento `entrada_recebida` (só o número do
-    registro), com a fila como reserva.
+  - Nenhuma destas rotas publica evento, mas a classificação que passa a entrada a `a_planejar` e o passo do
+    plano que passa ao Negociador **agendam** `agente_parado` (só `acao_id`, 10 min). O aviso à persona é o
+    evento `entrada_recebida` (só o número do registro), com a fila como reserva.
+  - Toda chamada à rota da persona com o papel certo e a conta resolvida conta como sinal (o middleware
+    `persona` grava o sinal e fecha a queda aberta antes de validar o corpo): um 422 não muda o envelope, mas
+    já vale como sinal.
 - **Delegação por verbo:** fica em `agentes_conta.permissoes` da linha do agente, com a chave = o verbo e o
   valor `{ "delegado": true|false, "por_id": <quem mudou>, "em": <quando> }`. `negociar` lê a chave antiga
   `enviar_contraproposta` (`faz_sozinho` = delegado) e grava as duas. Sem linha ou sem chave: não delegado.
@@ -396,14 +405,27 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     `escalada` ou `proposta`), fora `negociar`, quando o Porteiro está conectado; o que a regra decidiu fica
     em `classificado_por.se_parar` (`{ estado, por_que_parou }`). `publicarEntradas` agenda para ela o evento
     `agente_parado` (só `acao_id`, 10 min). A classificação que passa a `a_planejar` e o passo do plano que
-    passa ao Negociador agendam o mesmo evento pela rota.
+    passa ao Negociador agendam o mesmo evento pela rota. Só o Porteiro é conferido na gravação
+    (`porteiroConectado`: sinal nas últimas 24 h e sem queda aberta); a passagem ao Mensageiro e ao
+    Negociador sempre agenda o lembrete, mesmo com a persona constando como fora do ar.
+  - O prazo é da espera de agora: toda transição para `a_classificar` ou `a_planejar` grava
+    `classificado_por.espera_desde`, e o listener só trata quando essa espera já durou o prazo (menos 30 s de
+    folga). O lembrete de uma etapa anterior chega, encontra espera mais nova e não faz nada. Sem
+    `espera_desde` (registro antigo), o lembrete vale.
+  - Se o lembrete não pôde ser agendado (sem `eventos`, ou o `agendar` falhou), a entrada é tratada na hora
+    (`tratarSemLembrete`), pela mesma regra, com `classificado_por.sem_lembrete` = a persona, e **sem abrir
+    queda** nem publicar `agente_fora_do_ar`.
   - O listener de `agente_parado` só age se o registro **da conta do evento** ainda está `a_classificar` ou
     `a_planejar`, com a gravação condicionada ao estado (reentrega não trata duas vezes). `a_classificar` volta
-    ao `se_parar` com `classificado_por` `{ nivel: "regra", regra, fora_do_ar: "porteiro" }`; `a_planejar`
-    vira `escalada` e mantém a classificação do Porteiro com `fora_do_ar` = a persona. Nunca executa: o estado
-    final é `escalada` ou `proposta`. `por_que_parou` começa com "O <agente> não respondeu em 10 minutos (fora
-    do ar)". A queda abre um intervalo (desde o `recebido_em` da entrada) se não há um aberto e publica
-    `agente_fora_do_ar` (só `agente_id`, a linha de `agentes_conta`) uma vez.
+    ao `se_parar` com `classificado_por` `{ nivel: "regra", regra?, fora_do_ar: "porteiro" }` (sem
+    `espera_desde`); `a_planejar`
+    vira `escalada` e mantém a classificação do Porteiro (sem `espera_desde`) com `fora_do_ar` = a persona.
+    Nunca executa: o estado final é `escalada` ou `proposta`. `por_que_parou` começa com "O <agente> não
+    respondeu em 10 minutos (fora do ar)" (no tratamento sem lembrete, com "O <agente> não foi acionado com
+    prazo (lembrete não agendado)", e a marca é `sem_lembrete`). No prazo vencido, a queda abre um intervalo
+    (desde `espera_desde`, ou do `recebido_em` se não houver) se não há um aberto e publica
+    `agente_fora_do_ar` (só `agente_id`, a linha de `agentes_conta`) uma vez. Abrir e fechar a queda leem a
+    lista e gravam com a linha da persona travada, na mesma transação: só quem abre publica o aviso.
   - O limite é contado na rota que recebe o resultado (classificação, plano, movimento), na mesma transação,
     com a linha da persona travada: o `limite_dia` gravado (1 a 1.000) ou o padrão (1.000, 300, 300). No
     limite, a rota responde **429 `LIMITE_DIA`** com `motivo` e `limite_dia`, não conta, e o registro vira

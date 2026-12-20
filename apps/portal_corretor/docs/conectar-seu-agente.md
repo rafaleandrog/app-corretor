@@ -142,7 +142,7 @@ conecta como um usuário de serviço da sua conta, com o token dele.
 ### O que cada rota recebe e devolve
 
 Todas exigem o papel da persona e a conta; o que não é da conta da persona, ou não foi destinado a ela, responde
-404. O que vem fora do formato responde 422 com `detalhes` e não muda nada. O mesmo envio repetido responde
+404. O que vem fora do formato responde 422 com `detalhes` e não muda o item (a chamada, porém, já conta como sinal de que a persona está no ar). O mesmo envio repetido responde
 200 com `repetida` ou `repetido`; outro envio para o mesmo item já tratado responde 409.
 
 As filas (`/agentes/porteiro/fila` e `/agentes/mensageiro/fila`, `/agentes/negociador/fila`) e a busca de
