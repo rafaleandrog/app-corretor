@@ -1,9 +1,10 @@
 import { html, nothing, type ChildPart } from 'lit';
 import { AsyncDirective, directive } from 'lit/async-directive.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chip, contaDeTrabalho, dataHora, enviar, escutarCelular, gesto, lerPreparandoFunil, mensagemDeErro, noCelular, noGesto, reais, ROTULO_ORIGEM, type OpcoesAba } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chip, contaDeTrabalho, dataHora, enviar, escutarCelular, filtrosDaUrl, filtrosNaUrl, gesto, lerPreparandoFunil, mensagemDeErro, noCelular, noGesto, reais, ROTULO_ORIGEM, type OpcoesAba } from '../apoio.js';
 import { ABAS_INICIO, APELIDOS_INICIO, type TipoFila } from '../../comum/funil';
-import { duracaoTexto, origensDoHoje, MOTIVO_LEITURA_PARCIAL_HOJE, TETO_HOJE, type ResultadosHoje } from '../../comum/numeros';
+import { reaisKpi, type ResultadosHoje } from '../../comum/numeros';
+import { gradeDeTaxas, linkDaConversao, tabelaFunil, type PassoTela, type TaxaTela } from '../conversao.js';
 import { ACOES_FILA, cargaVazia, entrarEmHoje, FILA_VISIVEL, iniciarCarga, marcarEntrada, mostrarTudo, motivoDoItem, precisaCarregar, receberCarga, telaDeHoje, type AcaoFila, type PassoInicial } from '../../comum/hoje';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
@@ -61,6 +62,19 @@ interface AcaoDica {
   corpo: Record<string, unknown>;
 }
 
+interface Dinheiro {
+  vendido_mes: { valor_c: number | null; negocios: number };
+  comissao_fechada_mes: { valor_c: number | null; negocios: number };
+  comissao_prevista: { valor_c: number | null; negocios: number };
+}
+
+/** A conversão do período (`GET /numeros`, chave `conversao`): as taxas com contagem e o funil de seis passos. */
+interface ConversaoInicio {
+  dias: number | null;
+  taxas: Record<string, TaxaTela>;
+  funil: PassoTela[];
+}
+
 interface DadosHoje {
   fila: ItemFila[];
   passagens: Passagem[];
@@ -69,8 +83,10 @@ interface DadosHoje {
   sem_creci: boolean;
   /** Obsoleto desde #285: a tela desenha `resultados`. */
   semana?: Record<string, number | null> | null;
-  /** Cartão "Resultados" (#285); `null` quando o cálculo falhou (a fila continua de pé). */
-  resultados?: ResultadosHoje | null;
+  /** O dinheiro do mês (I3: vendido, comissão fechada e prevista); `null` quando o cálculo falhou (a fila continua de pé). */
+  resultados?: (ResultadosHoje & Partial<Dinheiro>) | null;
+  /** "N decisões esperam você" (B8); `null` se a contagem falhou. */
+  decisoes_pendentes?: number | null;
   demo_disponivel: boolean;
   /** A conta tem algum cliente / alguma atividade (a rota conta; o exemplo do vazio só vale sem nenhum, #283). */
   tem_cliente: boolean;
@@ -90,7 +106,7 @@ export const abaInicio = () => abaDaUrl(ABAS, OPCOES_ABA);
 // Hoje (spec 11.1 P01, 11.5 M1) na moldura do Padrão B. Esquerda: o cabeçalho do dia com as abas Hoje ·
 // Agenda (D-82), "Precisa de você" (só as passagens, com Assumir) e os Primeiros passos. Centro: a fila
 // do dia em cartões de ação, na ordem de `filaDoDia`, ou a agenda de 14 dias. Direita: a agenda de
-// hoje, os Resultados do período (#285) e a Dica do Assistente, com a ação proposta. No celular (M1), sem as abas
+// hoje, o dinheiro do mês (I3) e a Dica do Assistente, com a ação proposta. No celular (M1), sem as abas
 // das colunas: a linha de atalhos do dia, "Precisa de você", a fila em linhas compactas e, embaixo, o
 // contexto, numa só rolagem (`renderHoje`). Os dados vêm de uma chamada só (`GET /inicio`) e ficam fora do
 // componente, como os da moldura: as três colunas leem o mesmo estado, e o app pede o redesenho.
@@ -106,20 +122,21 @@ const estado = {
   fazendoDica: false,
   /** "Fiz", "Visita feita" ou "Agora não" em voo (a chave do botão), para o registro não sair duas vezes. */
   registrando: null as string | null,
-  /** Período do cartão "Resultados" (#285): 7 (padrão) ou 30 dias. */
-  dias: 7 as 7 | 30,
-  /** O pedido vigente de resultados (o último: carga completa ou leitura só deles) está em voo. */
-  lendoResultados: false,
-  /** O pedido vigente de resultados falhou. */
-  erroResultados: false,
+  /** As quatro taxas e o funil do período da URL (`dias`: 30, 90 ou 365); lidos à parte da fila. */
+  conversao: { conta: null as number | null, dias: 0, dados: null as ConversaoInicio | null, lendo: false, falha: false },
 };
 
-/**
- * Numera os pedidos de resultados, os da carga completa e os da leitura só deles, num contador só: só o
- * último pedido (o vigente) grava resultados, erro ou apaga o "carregando". A carga completa que perde a
- * vez grava o resto de Hoje (fila, agenda...), mas não os resultados dela (B5).
- */
-let ultimoPedidoResultados = 0;
+/** Períodos do Início (I3): 90 dias é o padrão, comparado com os 90 anteriores. */
+const PERIODOS_INICIO = [
+  { id: '30', rotulo: '30 dias', texto: 'Últimos 30 dias · comparado com os 30 anteriores' },
+  { id: '90', rotulo: '90 dias', texto: 'Últimos 90 dias · comparado com os 90 anteriores' },
+  { id: '365', rotulo: '12 meses', texto: 'Últimos 12 meses · comparado com os 12 anteriores' },
+];
+/** O período do endereço (`?dias=`); fora dos três, 90. */
+export const diasDoInicio = (): 30 | 90 | 365 => {
+  const d = Number(filtrosDaUrl().get('dias'));
+  return d === 30 || d === 365 ? d : 90;
+};
 
 /** O app avisa que o corretor entrou em Hoje (ou trocou de conta): os dados são relidos. */
 export function aoAbrirHoje() {
@@ -131,38 +148,63 @@ export function aoAbrirHoje() {
 function trocarDeConta() {
   const antes = estado.carga;
   estado.carga = entrarEmHoje(antes, contaDeTrabalho());
-  if (estado.carga !== antes) estado.ia = null;
+  if (estado.carga !== antes) {
+    estado.ia = null;
+    estado.conversao = { conta: null, dias: 0, dados: null, lendo: false, falha: false };
+  }
 }
 
 async function carregar(atualizar: () => void) {
   trocarDeConta();
   estado.carga = iniciarCarga(estado.carga);
-  // A carga inteira traz os resultados do período atual e passa a ser o pedido vigente deles: a leitura só
-  // deles, em voo ou falha, deixa de valer, e o cartão sem os números do período diz "carregando", não erro.
-  const dias = estado.dias;
-  const pedido = ++ultimoPedidoResultados;
-  estado.lendoResultados = true;
-  estado.erroResultados = false;
   atualizar();
   const geracao = estado.carga.geracao;
+  void lerConversao(atualizar);
   // A carga é da conta de agora: trocada no meio, a resposta (ou a falha) não é gravada como desta.
   const g = gesto();
   try {
-    const [lidos, ia] = await g.esperar(Promise.all([lerPreparandoFunil(`/inicio?dias=${dias}`), chamarApi('/assistente/ia').then((r) => !!r?.assistente, () => false)]));
+    const [lidos, ia] = await g.esperar(Promise.all([lerPreparandoFunil('/inicio'), chamarApi('/assistente/ia').then((r) => !!r?.assistente, () => false)]));
     const antes = estado.carga;
-    // Os resultados da carga valem só se ela ainda é o pedido vigente deles (nenhuma leitura mais nova, mesmo
-    // período); senão ficam os que já estão no cartão, e o resto de Hoje entra normalmente.
-    const vigente = pedido === ultimoPedidoResultados && estado.dias === dias;
-    const dados = lidos && !vigente ? { ...lidos, resultados: antes.dados?.resultados ?? null } : lidos;
-    estado.carga = receberCarga(antes, geracao, { dados });
+    estado.carga = receberCarga(antes, geracao, { dados: lidos });
     if (estado.carga !== antes) estado.ia = ia;
   } catch (e) {
     if (!g.encerrado(e)) estado.carga = receberCarga(estado.carga, geracao, { falha: e });
   } finally {
-    // Só o pedido vigente apaga o "carregando" (a falha inteira já mostra a falha geral de Hoje).
-    if (pedido === ultimoPedidoResultados) estado.lendoResultados = false;
     atualizar();
   }
+}
+
+let pedidoConversao = 0;
+
+/**
+ * Lê as quatro taxas e o funil do período da URL (`GET /numeros?dias=`, chave `conversao`). Só o último pedido
+ * grava; a resposta de outra conta ou de outro período nunca é desenhada sob o rótulo do período atual.
+ */
+export async function lerConversao(atualizar: () => void) {
+  const dias = diasDoInicio();
+  const c = estado.conversao;
+  c.conta = contaDeTrabalho();
+  c.dias = dias;
+  c.lendo = true;
+  c.falha = false;
+  const pedido = ++pedidoConversao;
+  atualizar();
+  const g = gesto();
+  try {
+    const r = await g.esperar(chamarApi(`/numeros?dias=${dias}`));
+    if (pedido === pedidoConversao && estado.conversao === c) c.dados = r?.conversao ?? null;
+    if (pedido === pedidoConversao && !r?.conversao) c.falha = true;
+  } catch (e) {
+    if (!g.encerrado(e) && pedido === pedidoConversao) c.falha = true;
+  } finally {
+    if (pedido === pedidoConversao) c.lendo = false;
+    atualizar();
+  }
+}
+
+function mudarPeriodo(dias: string, atualizar: () => void) {
+  filtrosNaUrl(filtrosDaUrl(), { dias: dias === '90' ? null : dias });
+  void lerConversao(atualizar);
 }
 
 /**
@@ -456,6 +498,8 @@ function esquerda(d: DadosHoje, atualizar: () => void, atalhos: boolean, meio: u
         @urbi:chip-atalho:click=${(e: CustomEvent) => mudarVisao(e.detail.id, atualizar)}></urbi-chips-atalho>
       <urbi-prosa papel="dica">${hojeExtenso()} · Mensageiro: ainda não disponível</urbi-prosa>
     </urbi-stack>
+    ${blocoConversao(atualizar)}
+    ${atalhos ? painelDoDinheiro(d) : nothing}
     ${precisaDeVoce(d, atualizar)}
     ${meio}
     ${feitos < total
@@ -543,140 +587,76 @@ function centro(d: DadosHoje, atualizar: () => void) {
 
 const hora = (q: string) => horaNoFuso(q, fusoDaConta());
 
-/**
- * Relê só os resultados (#285) no período `dias`: troca de 7/30 ou "Tentar de novo". A resposta vale só
- * se a carga de Hoje ainda é a mesma (nem outra conta, nem outra carga no meio) e o período não mudou.
- */
-export async function lerResultados(dias: 7 | 30, atualizar: () => void) {
-  estado.dias = dias;
-  estado.lendoResultados = true;
-  estado.erroResultados = false;
-  atualizar();
-  const geracao = estado.carga.geracao;
-  const leitura = ++ultimoPedidoResultados;
-  const g = gesto();
-  // Vigente: o último pedido de resultados (nenhuma carga ou leitura depois), na mesma carga de Hoje (nem
-  // outra conta) e no mesmo período. Uma carga completa já em voo não a derruba: perde a vez para ela.
-  const vigente = () => leitura === ultimoPedidoResultados && estado.carga.geracao === geracao && estado.dias === dias;
-  try {
-    const r = await g.esperar(chamarApi(`/inicio?dias=${dias}`));
-    const c = estado.carga;
-    if (vigente() && c.dados) {
-      estado.carga = { ...c, dados: { ...c.dados, resultados: r?.resultados ?? null } };
-      estado.erroResultados = !r?.resultados;
-    }
-  } catch (e) {
-    if (!g.encerrado(e) && vigente()) estado.erroResultados = true;
-  } finally {
-    // Só o pedido vigente apaga o "carregando": uma leitura velha não mexe no de um pedido mais novo.
-    if (leitura === ultimoPedidoResultados) estado.lendoResultados = false;
-    atualizar();
+/** O que as taxas têm de mostrar quando a conversão ainda não chegou (ou falhou). */
+function corpoDaConversao(atualizar: () => void) {
+  const c = estado.conversao;
+  const certos = !!c.dados && c.dias === diasDoInicio() && c.conta === contaDeTrabalho() && !c.falha;
+  if (certos) return null;
+  if (c.falha) {
+    return html`<urbi-banner variante="erro">
+      Não foi possível carregar a conversão.
+      <urbi-botao slot="acao" variante="secundario" @click=${() => void lerConversao(atualizar)}>Tentar de novo</urbi-botao>
+    </urbi-banner>`;
   }
+  return html`<urbi-loading mensagem="Carregando a conversão..."></urbi-loading>`;
 }
 
-const PERIODOS_HOJE = [
-  { id: '7', rotulo: '7 dias' },
-  { id: '30', rotulo: '30 dias' },
-];
-
-/** Rótulo de uma origem em "De onde vêm": o do catálogo; sem origem, "Não informada". */
-const rotuloOrigem = (c: string) => (c === 'nao_informada' ? 'Não informada' : (ROTULO_ORIGEM[c] ?? c));
-
-/** Um dos quatro números: valor e rótulo, ou o rótulo e a frase de ausência (nunca um zero no lugar dela). */
-function numeroHoje(rotulo: string, valor: string | number | null, fonte: string, ausencia: string) {
+/**
+ * Início (I3, R4Inicio): o período, as quatro taxas, cada uma com a fração, e "Da visita à Página até a
+ * venda". Toda taxa vem da rota com numerador, denominador e texto; a tela só mostra.
+ */
+function blocoConversao(atualizar: () => void) {
+  const dias = diasDoInicio();
+  const periodo = PERIODOS_INICIO.find((p) => p.id === String(dias))!;
+  const espera = corpoDaConversao(atualizar);
+  const c = estado.conversao.dados;
   return html`<urbi-stack>
-    ${valor === null
-      ? html`<urbi-prosa papel="secundario">${rotulo}</urbi-prosa><urbi-prosa papel="dica">${ausencia}</urbi-prosa>`
-      : html`<urbi-kpi rotulo=${rotulo} .valor=${valor} formato=${typeof valor === 'number' ? 'numero' : 'texto'}></urbi-kpi>`}
-    <!-- Fonte · período · fórmula (Estado da Arte § 3); o title repete no toque longo do celular. -->
-    <urbi-prosa papel="dica" title=${fonte}>${fonte}</urbi-prosa>
+    <urbi-prosa papel="dica">${periodo.texto}</urbi-prosa>
+    <urbi-chips-atalho .opcoes=${PERIODOS_INICIO.map((p) => ({ id: p.id, rotulo: p.rotulo }))} ativo=${String(dias)}
+      @urbi:chip-atalho:click=${(e: CustomEvent) => mudarPeriodo(String(e.detail.id), atualizar)}></urbi-chips-atalho>
+    ${espera ?? html`${gradeDeTaxas(c!.taxas)}
+      <urbi-card titulo="Da visita à Página até a venda">
+        <urbi-stack>
+          ${tabelaFunil(c!.funil)}
+          <urbi-linha>
+            <urbi-botao variante="texto" @click=${() => irParaComQuery(linkDaConversao(dias))}>Ver a conversão por imóvel, origem e período</urbi-botao>
+          </urbi-linha>
+        </urbi-stack>
+      </urbi-card>`}
   </urbi-stack>`;
 }
 
-/**
- * "Sua página (30 dias)" (#327): visitas, cliques no WhatsApp e contatos pelo formulário, os mesmos números da
- * tela Página (sempre 30 dias, qualquer que seja o período do cartão). Fora do ar, a frase e o atalho para a Página.
- */
-export function textoDaPagina(p: DadosHoje['pagina_30d']): string {
-  if (!p) return 'Sua página não está no ar.';
-  const n = (v: number | null, um: string, varios: string) => (v === null ? `— ${varios}` : `${v} ${v === 1 ? um : varios}`);
-  return [n(p.visitas, 'visita', 'visitas'), n(p.cliques_whatsapp, 'clique no WhatsApp', 'cliques no WhatsApp'), n(p.contatos, 'contato', 'contatos')].join(' · ');
-}
-
-function linhaDaPagina(p: DadosHoje['pagina_30d']) {
-  return html`<urbi-prosa papel="secao">Sua página (30 dias)</urbi-prosa>
-    <urbi-linha justificar="entre" quebrar>
-      <urbi-prosa>${textoDaPagina(p)}</urbi-prosa>
-      <urbi-botao variante="texto" @click=${() => urbiVerso.navegarSub('/pagina')}>${p ? 'Ver a Página' : 'Abrir a Página'}</urbi-botao>
-    </urbi-linha>
-    ${p && (p.visitas === null || p.cliques_whatsapp === null)
-      ? html`<urbi-prosa papel="dica">Visitas e cliques começam a contar quando você toca em Atualizar agora, na Página.</urbi-prosa>`
-      : nothing}`;
-}
-
-/** O link "Ver relatório completo": Números, relatório Resumo, no mesmo período do cartão. */
-export const linkDoRelatorio = (dias: number) => `/numeros?relatorio=resumo&dias=${dias}`;
-
-/**
- * Cartão "Resultados" (#285, P01-Hoje-resultados): período 7/30, os quatro números com fonte, período e
- * fórmula, a comissão prevista em jogo, "De onde vêm" e o relatório completo a um toque. Ausência é frase.
- */
-function cartaoResultados(d: DadosHoje, atualizar: () => void) {
-  const r = d.resultados;
-  const periodo = `${estado.dias} dias`;
-  const seletor = html`<urbi-chips-atalho .opcoes=${PERIODOS_HOJE} ativo=${String(estado.dias)}
-    @urbi:chip-atalho:click=${(e: CustomEvent) => {
-      const dias = Number(e.detail.id) === 30 ? 30 : 7;
-      if (dias !== estado.dias || estado.erroResultados) void lerResultados(dias, atualizar);
-    }}></urbi-chips-atalho>`;
-  const relatorio = html`<urbi-linha>
-    <urbi-botao variante="secundario" icone="fa-solid fa-chart-line" @click=${() => irParaComQuery(linkDoRelatorio(estado.dias))}>Ver relatório completo</urbi-botao>
-  </urbi-linha>`;
-  // Erro só quando o pedido vigente falhou; números só os do período escolhido (os de outro período nunca);
-  // sem eles e com o pedido vigente em voo, "carregando"; sem eles e sem nada em voo, o erro com "Tentar de novo".
-  const certos = !!r && r.dias === estado.dias && !estado.erroResultados;
-  let corpo;
-  if (!certos && estado.lendoResultados && !estado.erroResultados) corpo = html`<urbi-loading mensagem="Carregando os resultados..."></urbi-loading>`;
-  else if (!certos) {
-    corpo = html`<urbi-banner variante="erro">
-      Não foi possível carregar os resultados.
-      <urbi-botao slot="acao" variante="secundario" @click=${() => void lerResultados(estado.dias, atualizar)}>Tentar de novo</urbi-botao>
-    </urbi-banner>`;
-  } else {
-    const origens = origensDoHoje(r.origens, rotuloOrigem);
-    const tempo = duracaoTexto(r.tempo_primeiro_contato_min);
-    corpo = html`
-      ${r.parcial ? html`<urbi-banner variante="alerta">Período com muito movimento: os números usam os primeiros ${TETO_HOJE.toLocaleString('pt-BR')} registros de cada fonte.</urbi-banner>` : nothing}
-      <!-- 140px é o piso do urbi-kpi no contrato: a grade põe dois por linha quando cabem (2×2) e um na lateral estreita. -->
-      <urbi-grid min="140px">
-        ${numeroHoje('Leads novos', r.tem_negocios ? r.leads_novos : null, `Negócios de compra · ${periodo} · criados no período`,
-          'Ainda sem leads. Cadastre um cliente ou publique sua Página.')}
-        ${numeroHoje('Tempo de primeiro contato', tempo, `Atividades, envios e conversas · ${periodo} · mediana; ${r.leads_com_contato} de ${r.leads_total} leads com contato`,
-          r.indisponivel?.tempo_primeiro_contato_min === MOTIVO_LEITURA_PARCIAL_HOJE ? 'Medida incompleta: leitura parcial dos registros' : 'Sem contato registrado ainda')}
-        ${numeroHoje('Visitas marcadas', r.visitas_marcadas || null, `Visitas · ${periodo} · criadas no período, fora as canceladas`,
-          'Nenhuma visita marcada neste período')}
-        ${numeroHoje('Negócios em aberto', r.negocios_abertos || null, 'Negócios de compra · agora · numa etapa em andamento',
-          'Nenhum negócio em aberto')}
-      </urbi-grid>
-      ${numeroHoje('Comissão prevista em jogo', r.comissao_em_jogo_c === null ? '—' : reais(r.comissao_em_jogo_c),
-        'Negócios abertos · agora · soma da comissão prevista, se todos fecharem', '—')}
-      <urbi-prosa papel="secao">De onde vêm</urbi-prosa>
-      ${origens.linhas.length
-        ? html`<urbi-lista .itens=${[...origens.linhas, ...(origens.outras ? [{ canal: 'outras', rotulo: `Outras (${origens.outras.origens})`, leads: origens.outras.leads, fracao: 0 }] : [])]}
-            .render_item=${(o: { canal: string; rotulo: string; leads: number; fracao: number }) => html`<urbi-stack>
-              <urbi-linha justificar="entre"><urbi-prosa>${o.rotulo}</urbi-prosa><urbi-prosa>${o.leads}</urbi-prosa></urbi-linha>
-              ${o.canal === 'outras' ? nothing : html`<urbi-barra-progresso valor=${String(o.fracao)} rotulo=${`${o.rotulo}: ${o.leads}`}></urbi-barra-progresso>`}
-            </urbi-stack>`}></urbi-lista>`
-        : html`<urbi-prosa papel="dica">Quando chegarem leads, mostramos por onde vieram.</urbi-prosa>`}`;
+/** Uma linha de dinheiro: o valor e, embaixo, a contagem ("2 vendas"); sem nenhum, a frase no lugar do número. */
+function kpiDinheiro(rotulo: string, centavos: number | null | undefined, contagem: string, ausencia: string) {
+  if (centavos === null || centavos === undefined) {
+    return html`<urbi-card titulo=${rotulo}><urbi-prosa papel="dica">${ausencia}</urbi-prosa></urbi-card>`;
   }
-  return html`<urbi-card titulo="Resultados" icone="fa-solid fa-chart-simple">
-    <urbi-stack>
-      ${seletor}
-      ${corpo}
-      ${linhaDaPagina(d.pagina_30d)}
-      ${relatorio}
-    </urbi-stack>
-  </urbi-card>`;
+  return html`<urbi-stack>
+    <urbi-kpi rotulo=${rotulo} formato="texto" .valor=${reaisKpi(centavos)}></urbi-kpi>
+    <urbi-prosa papel="dica">${contagem}</urbi-prosa>
+  </urbi-stack>`;
+}
+
+const plural = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
+
+/**
+ * "N decisões esperam você" e o dinheiro (R4Inicio): vendido e comissão fechada no mês, comissão prevista dos
+ * negócios abertos. O botão Ver (abre Para você) chega com a I4; o "os agentes resolveram outras N hoje" com
+ * o resumo do dia na rota do Início.
+ */
+function painelDoDinheiro(d: DadosHoje) {
+  const r = d.resultados;
+  const n = d.decisoes_pendentes;
+  return html`<urbi-stack>
+    ${typeof n === 'number' && n > 0 ? html`<urbi-banner variante="info">${plural(n, 'decisão espera', 'decisões esperam')} você.</urbi-banner>` : nothing}
+    ${r && r.vendido_mes
+      ? html`<urbi-grid min="140px">
+          ${kpiDinheiro('Vendido no mês', r.vendido_mes.valor_c, plural(r.vendido_mes.negocios, 'venda', 'vendas'), 'Nenhuma venda neste mês')}
+          ${kpiDinheiro('Comissão fechada no mês', r.comissao_fechada_mes?.valor_c, plural(r.comissao_fechada_mes?.negocios ?? 0, 'negócio', 'negócios'), 'Nenhuma comissão fechada neste mês')}
+          ${kpiDinheiro('Comissão prevista', r.comissao_prevista?.valor_c, `${plural(r.comissao_prevista?.negocios ?? 0, 'negócio aberto', 'negócios abertos')}, pela chance de cada etapa`, 'Nenhum negócio aberto com comissão')}
+        </urbi-grid>`
+      : html`<urbi-prosa papel="dica">Não foi possível calcular o dinheiro agora.</urbi-prosa>`}
+  </urbi-stack>`;
 }
 
 const ROTULO_ACAO_DICA: Record<string, string> = { criar_atividade: 'Criar o lembrete', agendar_peca: 'Agendar a peça' };
@@ -706,7 +686,7 @@ function direita(d: DadosHoje, atualizar: () => void) {
         </urbi-linha>
       </urbi-stack>
     </urbi-card>
-    ${cartaoResultados(d, atualizar)}
+    ${noCelular() ? nothing : painelDoDinheiro(d)}
     <urbi-card titulo="Dica do Assistente" icone="fa-solid fa-wand-magic-sparkles">
       <urbi-stack>
         <urbi-prosa>${dica.texto}</urbi-prosa>

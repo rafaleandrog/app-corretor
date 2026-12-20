@@ -306,7 +306,7 @@ test('Página e Números no Chromium: duas colunas (D-155), prévia com destaque
     assert.notEqual(contorno.cor, 'rgba(0, 0, 0, 0)');
 
     // ── P10 · Números ──
-    await pagina.goto(`${ORIGEM}/portal_corretor/numeros`);
+    await pagina.goto(`${ORIGEM}/portal_corretor/numeros?relatorio=funil`);
     await pagina.evaluate(() => (window as any).abrir('numeros'));
     await esperar();
     r = await colunas();
@@ -315,8 +315,8 @@ test('Página e Números no Chromium: duas colunas (D-155), prévia com destaque
       const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
       return lista.itens.map((x: any) => x.titulo);
     });
-    // Grupo 5: sem Tempo de resposta nem "Mensageiro · em breve" (#182 item 9); abre em Funil e conversão.
-    assert.deepEqual(relatorios, ['Resumo', 'Funil e conversão', 'Origem dos contatos', 'Conteúdo', 'Negociação']);
+    // Grupo 5: sem Tempo de resposta nem "Mensageiro · em breve" (#182 item 9). I3: Números abre na Conversão; o Funil e conversão abre por `?relatorio=funil`.
+    assert.deepEqual(relatorios, ['Conversão', 'Resumo', 'Funil e conversão', 'Origem dos contatos', 'Conteúdo', 'Negociação']);
     assert.doesNotMatch(r.esquerda, /Créditos|em breve/, 'créditos não entram (D-87)');
     assert.match(r.centro, /Funil e conversão/);
     await medirMoldura('Números');

@@ -45,11 +45,14 @@ const DADOS = {
     { id: 'pagina', rotulo: 'Publique a sua página', rota: '/pagina', feito: false },
   ],
   sem_creci: false,
-  // #285: o cartão "Resultados" substituiu "Sua semana"; quatro números na grade de KPI e a comissão em jogo.
+  // I3 (#382): as quatro taxas e o dinheiro do mês substituem o cartão "Resultados" (#285).
   resultados: {
     dias: 7, periodo: { de: '', ate: '' }, tem_negocios: true, leads_novos: 9, tempo_primeiro_contato_min: 200, leads_com_contato: 7, leads_total: 9,
     visitas_marcadas: 6, negocios_abertos: 23, comissao_em_jogo_c: 99811500, parcial: false, origens: [{ canal: 'pagina', leads: 5 }, { canal: 'portal', leads: 4 }],
+    // I3: o dinheiro do mês no Início.
+    vendido_mes: { valor_c: 123000000, negocios: 2 }, comissao_fechada_mes: { valor_c: 6150000, negocios: 2 }, comissao_prevista: { valor_c: 3800000, negocios: 7, sem_ponderar_c: 9000000 },
   },
+  decisoes_pendentes: 2,
   demo_disponivel: false,
 };
 
@@ -166,6 +169,11 @@ window.urbiVerso = {
     const [caminho] = rota.split('?');
     if (caminho === '/inicio') return ${JSON.stringify(DADOS)};
     if (caminho === '/assistente/ia') return { assistente: true };
+    if (caminho === '/numeros') {
+      const t = (num, den, texto) => ({ num, den, pct: den >= 10 ? 1 : null, forma: den >= 10 ? 'porcentagem' : 'fracao', texto });
+      return { conversao: { dias: 90, taxas: { contato_venda: t(2, 38, '5,3% · 2 de 38'), anuncio_contato: t(38, 1810, '2,1% · 38 de 1.810'), contato_visita: t(12, 38, '31,6% · 12 de 38'), visita_venda: t(2, 12, '16,7% · 2 de 12') },
+        funil: [{ passo: 'viram_anuncios', contagem: 1810, passagem: null }, { passo: 'contato', contagem: 38, passagem: t(38, 1810, '1810 → 38 · 2,1%') }] } };
+    }
     return {};
   },
 };
@@ -192,9 +200,9 @@ window.medir = () => {
     .map((v) => v.parentElement.getAttribute('rotulo'));
   const caixas = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) *')].filter((e) => e.getClientRects().length)
     .map((e) => { const r = e.getBoundingClientRect(); return [e.localName, Math.round(r.x), Math.round(r.width)].join(':'); });
-  // Cada número do cartão "Resultados" (#285) é uma célula da grade (o KPI e a linha de fonte embaixo).
-  const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid > urbi-stack')].map((k) => Math.round(k.getBoundingClientRect().top))).size;
-  const minDaSemana = [...new Set([...document.querySelectorAll('urbi-grid > urbi-stack')].map((k) => k.parentElement.getAttribute('min')))];
+  // As grades de KPI do Início (taxas e dinheiro): o piso de 140 px do contrato do `urbi-kpi`.
+  const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid')].map((k) => Math.round(k.getBoundingClientRect().top))).size;
+  const minDaSemana = [...new Set([...document.querySelectorAll('urbi-grid')].map((k) => k.parentElement.getAttribute('min')))];
   return { area, inbox, fracao: inbox / area, colunas, transbordam, kpisQuebrados, caixas, linhasDaSemana, minDaSemana };
 };
 `;
@@ -217,7 +225,7 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       await pagina.setContent('<!doctype html><html><body><div id="raiz"></div></body></html>');
       await pagina.addScriptTag({ content: pacote.outputFiles[0].text });
       await pagina.evaluate((d: boolean) => (window as any).desenhar(d), dashboard);
-      await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Comissão prevista em jogo"]'));
+      await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Contato vira venda"]') && document.querySelector('urbi-kpi[rotulo="Comissão prevista"]'));
       // A lateral arrastada até o mínimo (o atributo é o que o arrasto muda no primitivo real).
       if (direita) await pagina.evaluate((d: string) => document.querySelector('urbi-3-colunas')!.setAttribute('largura-direita', d), direita);
       await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -240,7 +248,7 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       const esq = ((m.inbox - 16) * 861) / 1273;
       assert.ok(Math.abs(col.esquerda - esq) <= 1, `${largura}px: a esquerda de Início (${JSON.stringify(col)} × ${esq})`);
       assert.ok(Math.abs(col.esquerda + col.direita + 16 - m.inbox) <= 1, `${largura}px: a direita com o resto (${JSON.stringify(col)})`);
-      assert.deepEqual(m.minDaSemana, ['140px'], 'o urbi-grid de "Resultados" usa o min do contrato do urbi-kpi');
+      assert.deepEqual(m.minDaSemana, ['140px'], 'os urbi-grid das taxas e do dinheiro usam o min do contrato do urbi-kpi');
     }
 
     // O defeito relatado, reproduzido: com o teto de 1200 px, em 1920 a moldura fica com ~60% da área.
