@@ -1,7 +1,7 @@
 import { html, nothing } from 'lit';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { ROTULO_BLOCO, type Bloco } from '../../comum/pagina';
-import { acoesComMais, avisoCreci, chamarApi, contaDeTrabalho, dataHora, ehContaTrocada, enviar, formularioQueSalva, gesto, itemDaUrl, itemNaUrl, mensagemDeErro, noGesto, type Gesto } from '../apoio';
+import { acoesComMais, avisoCreci, chamarApi, contaDeTrabalho, ehContaTrocada, enviar, formularioQueSalva, gesto, itemDaUrl, itemNaUrl, mensagemDeErro, noGesto, type Gesto } from '../apoio';
 import { estadoDaFalha, estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
 import type { PreviaPagina } from '../publico/pagina-publica.js';
@@ -27,13 +27,16 @@ interface Visao {
 }
 
 // Página (P09, spec 11.1) na moldura do Padrão B:
-// - esquerda: endereço e estado com [Publicar], os blocos na ordem (selecionado destacado, Mostrar)
-//   e [Refazer a página com IA];
-// - centro: Celular | Computador e a prévia — a própria página pública (`pc-pagina-publica`, CSS
-//   próprio, spec 11.3) com os dados de `GET /pagina/previa` e o bloco selecionado contornado;
-// - direita: ajustes do bloco selecionado, a marca (de Ajustes › Conta e marca, D-85), contatos e
-//   visitas da página e [Copiar link].
-// Os dados vivem no módulo (as três colunas leem o mesmo estado); `aoAbrirPagina` os relê a cada
+// Duas colunas (D-155, `duasColunas` em moldura.ts): a lista à esquerda e, no foco à direita, o centro e
+// embaixo o contexto.
+// - esquerda (`colunaBlocos`): endereço e estado com [Publicar], "Quem é você", "O que aparece" (a chave
+//   de cada bloco e o atalho do Atendente do site) e [Refazer a página com IA];
+// - foco, em cima (`colunaPrevia`): Celular | Computador e a prévia — a própria página pública
+//   (`pc-pagina-publica`, CSS próprio, spec 11.3) com os dados de `GET /pagina/previa` e o bloco
+//   selecionado contornado;
+// - foco, embaixo (`colunaAjustes`): ajustes do bloco selecionado, a marca (de Ajustes › Conta e marca,
+//   D-85), contatos e visitas da página e [Copiar link].
+// Os dados vivem no módulo (as colunas leem o mesmo estado); `aoAbrirPagina` os relê a cada
 // entrada e na troca de conta. O bloco selecionado fica em `?item=<tipo>`.
 //
 // Cada gesto (editar, mover, nome e endereço, publicar, tirar do ar, refazer com IA) roda num `gesto` da
@@ -377,19 +380,9 @@ const DICA_BLOCO: Partial<Record<Bloco['tipo'], string>> = {
 
 // ── Esquerda ──────────────────────────────────────────────────────────────────
 
-const ICONE_BLOCO: Record<Bloco['tipo'], string> = {
-  apresentacao: 'fa-solid fa-id-card',
-  destaques: 'fa-solid fa-star',
-  imoveis: 'fa-solid fa-house',
-  sobre: 'fa-solid fa-user',
-  bairros: 'fa-solid fa-map-location-dot',
-  formulario: 'fa-solid fa-envelope',
-  contato: 'fa-brands fa-whatsapp',
-};
-
 /** Para cada bloco, o texto de apoio da linha em "O que aparece" (R4DPagina). */
 const APOIO_BLOCO: Record<Bloco['tipo'], (v: Visao) => string> = {
-  apresentacao: () => 'A capa com seu nome e a frase de apresentação',
+  apresentacao: () => 'O título e o texto de apresentação, logo abaixo da capa',
   destaques: (v) => `${v.marcados_para_pagina} ${v.marcados_para_pagina === 1 ? 'imóvel publicado' : 'imóveis publicados'}`,
   imoveis: () => 'A busca por bairro, código ou palavra, com todos os imóveis',
   sobre: () => 'Um texto seu sobre o seu trabalho',
@@ -451,7 +444,7 @@ function cartaoOQueAparece(v: Visao) {
           <urbi-prosa>Atendente do site</urbi-prosa>
           <urbi-prosa papel="dica">Responde o visitante com o que você liberou</urbi-prosa>
         </urbi-stack>
-        <urbi-botao variante="texto" href=${urbiVerso.href('/agentes')}>Em Agentes</urbi-botao>
+        <urbi-botao variante="texto" href=${urbiVerso.href('/ajustes/agentes')}>Em Agentes</urbi-botao>
       </urbi-linha>
     </urbi-stack>
   </urbi-card>`;

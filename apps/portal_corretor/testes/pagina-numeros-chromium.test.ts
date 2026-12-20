@@ -217,6 +217,12 @@ test('Página e Números no Chromium: duas colunas (D-155), prévia com destaque
     });
     assert.deepEqual(blocos.tipos, ['apresentacao', 'destaques', 'imoveis', 'sobre', 'bairros', 'formulario', 'contato', 'atendente']);
     assert.equal(blocos.chaves, 7, 'uma chave por bloco; o Atendente do site liga em Agentes');
+    const hrefAgentes = await pagina.evaluate(() => {
+      const w = window as any;
+      const esq = document.querySelector('urbi-hospedeiro[slot="esquerda"]');
+      return w.todos(esq, 'urbi-linha[data-bloco="atendente"] urbi-botao').map((b: Element) => b.getAttribute('href'));
+    });
+    assert.deepEqual(hrefAgentes, ['/portal_corretor/ajustes/agentes'], 'o atalho "Em Agentes" usa o endereço registrado');
     assert.match(r.esquerda, /Quem é você/);
     assert.match(r.esquerda, /O que aparece/);
     assert.match(r.centro, /Pré-visualização/);
