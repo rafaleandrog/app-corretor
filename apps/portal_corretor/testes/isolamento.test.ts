@@ -257,6 +257,10 @@ test('dinheiro, funil de seis passos e filtro por imóvel da conta A não somam 
     assert.deepEqual([n.taxas.proposta_venda.num, n.taxas.proposta_venda.den], [1, 1]);
     assert.equal(n.sem_imovel, null);
     assert.equal(n.evolucao.reduce((s: number, p: any) => s + p.contato_visita.den, 0), 1, 'a evolução soma só o lead de A');
+    // I3: "Por origem" soma os 3 contatos da coorte de venda de A (nenhum de B) e a fração acompanha vendas e contatos.
+    assert.equal(n.por_origem.reduce((t: number, o: any) => t + o.contatos, 0), 3, 'por origem: só a conta A');
+    assert.equal(n.por_origem.reduce((t: number, o: any) => t + o.vendas, 0), 1);
+    for (const o of n.por_origem) assert.deepEqual([o.contato_venda.num, o.contato_venda.den], [o.vendas, o.contatos]);
     // O Início: dinheiro do mês e taxas de venda, só da conta A.
     const r = (await chamar('GET', '/inicio?dias=30')).corpo.resultados;
     assert.deepEqual(r.vendido_mes, { valor_c: 19000000, negocios: 1 });
