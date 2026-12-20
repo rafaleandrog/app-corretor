@@ -92,6 +92,8 @@ async function visao(req: Request) {
     marcados_para_pagina: imoveis.total,
     // CRECI opcional (D-93): a página publica sem ele; o editor só mostra o aviso discreto.
     sem_creci: !eu?.creci && !conta?.creci_juridico,
+    // Só para mostrar em "Quem é você" (R4): o telefone e o CRECI do perfil do próprio corretor.
+    contato: { whatsapp: eu?.telefone ?? null, creci: eu?.creci ?? null },
     // Últimos 30 dias (P09b, direita; #292): visitas e cliques no WhatsApp medidos pela página pública e
     // os contatos que chegaram pelo formulário.
     numeros,

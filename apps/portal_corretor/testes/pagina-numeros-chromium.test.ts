@@ -195,18 +195,18 @@ test('Página e Números no Chromium: duas colunas (D-155), prévia com destaque
     await esperar();
     let r: any = await colunas();
     assert.match(r.esquerda, /rafael/);
-    assert.match(r.esquerda, /Publicada desde/);
+    assert.match(r.esquerda, /Sua Página está no ar em/);
     assert.match(r.esquerda, /Refazer a página com IA/);
-    // Blocos arrastáveis (D-119) no `urbi-arvore`: a caixa é o "Mostrar"; as setas movem o selecionado.
+    // "O que aparece" (R4): uma linha por bloco, com a chave `urbi-toggle` que mostra ou oculta.
     const blocos = await pagina.evaluate(() => {
       const w = window as any;
-      const arv = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-arvore')[0];
-      return { tipos: arv.nos.map((n: any) => n.id), ativo: arv.selecionados, marcados: arv.nos.filter((n: any) => n.marcado === 'sim').length, arrasta: arv.hasAttribute('arrastavel') && arv.hasAttribute('marcavel') };
+      const esq = document.querySelector('urbi-hospedeiro[slot="esquerda"]');
+      return { tipos: w.todos(esq, 'urbi-linha[data-bloco]').map((l: Element) => l.getAttribute('data-bloco')), chaves: w.todos(esq, 'urbi-toggle').length };
     });
-    assert.deepEqual(blocos.tipos, ['apresentacao', 'destaques', 'imoveis', 'sobre', 'bairros', 'formulario', 'contato']);
-    assert.deepEqual(blocos.ativo, ['apresentacao'], 'sem ?item=, o primeiro bloco');
-    assert.equal(blocos.arrasta, true);
-    assert.match(r.esquerda, /Arraste para mudar a ordem/);
+    assert.deepEqual(blocos.tipos, ['apresentacao', 'destaques', 'imoveis', 'sobre', 'bairros', 'formulario', 'contato', 'atendente']);
+    assert.equal(blocos.chaves, 7, 'uma chave por bloco; o Atendente do site liga em Agentes');
+    assert.match(r.esquerda, /Quem é você/);
+    assert.match(r.esquerda, /O que aparece/);
     assert.match(r.centro, /Pré-visualização/);
     assert.match(r.centro, /Rafael Gualberto/, 'a prévia é a página pública');
     assert.doesNotMatch(r.centro, /CRECI/, 'sem CRECI, a capa não o mostra (D-93)');
@@ -278,8 +278,7 @@ test('Página e Números no Chromium: duas colunas (D-155), prévia com destaque
     // Escolher "Imóveis em destaque": vira o selecionado, vai para a URL e ganha contorno na prévia.
     await pagina.evaluate(() => {
       const w = window as any;
-      const arv = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-arvore')[0];
-      arv.dispatchEvent(new CustomEvent('urbi:arvore-selecao', { detail: { ids: ['destaques'] }, bubbles: true, composed: true }));
+      w.todos(document, 'urbi-botao').find((b: Element) => b.textContent!.trim().startsWith('Imóveis em destaque'))!.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     });
     await esperar();
     await esperar();

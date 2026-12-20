@@ -20,6 +20,8 @@ interface Visao {
   marcados_para_pagina: number;
   /** Conta sem CRECI: só o aviso discreto no editor (D-93); a página publica sem ele. */
   sem_creci?: boolean;
+  /** WhatsApp e CRECI do perfil do corretor, só para mostrar (a edição é em Ajustes › Perfil). */
+  contato?: { whatsapp: string | null; creci: string | null };
   /** Últimos 30 dias (#292): visitas e cliques no WhatsApp (`null` sem a medição ligada) e contatos do formulário. */
   numeros?: { contatos_30d: number; visitas_30d: number | null; cliques_whatsapp_30d?: number | null; medindo_desde?: string | null };
 }
@@ -65,6 +67,8 @@ const estado = {
   temaEmEscolha: null as string | null,
   /** Recusa ao gravar o tema (422), no topo do cartão Aparência. */
   erroTema: null as string | null,
+  /** Rascunho de "Quem é você" (nome e frase): só vai ao servidor no Salvar. */
+  quem: null as { nome?: string; frase?: string } | null,
 };
 let redesenhar: () => void = () => {};
 
@@ -77,6 +81,7 @@ export function aoAbrirPagina() {
     estado.publicaveis = null;
     estado.temaEmEscolha = null;
     estado.erroTema = null;
+    estado.quem = null;
     // As travas são do gesto da conta anterior, que termina em silêncio e não as solta: a nova começa livre.
     estado.salvando = false;
     estado.ocupado = false;
@@ -392,46 +397,100 @@ const ICONE_BLOCO: Record<Bloco['tipo'], string> = {
   contato: 'fa-brands fa-whatsapp',
 };
 
+/** Para cada bloco, o texto de apoio da linha em "O que aparece" (R4DPagina). */
+const APOIO_BLOCO: Record<Bloco['tipo'], (v: Visao) => string> = {
+  apresentacao: () => 'A capa com seu nome e a frase de apresentação',
+  destaques: (v) => `${v.marcados_para_pagina} ${v.marcados_para_pagina === 1 ? 'imóvel publicado' : 'imóveis publicados'}`,
+  imoveis: () => 'A busca por bairro, código ou palavra, com todos os imóveis',
+  sobre: () => 'Um texto seu sobre o seu trabalho',
+  bairros: () => 'Onde você atende',
+  formulario: () => 'Vira cliente novo e aviso para você',
+  contato: () => 'O cartão do corretor, com WhatsApp e Instagram',
+};
+
+/** Rascunho de "Quem é você": o nome e a frase só vão ao servidor no Salvar. */
+const quem = () => {
+  const p = estado.visao!.pagina;
+  const frase = p.blocos.find((b) => b.tipo === 'apresentacao')?.texto ?? '';
+  return { nome: estado.quem?.nome ?? p.nome_exibicao, frase: estado.quem?.frase ?? frase, sujo: !!estado.quem };
+};
+
+/** Salva o nome e a frase de apresentação (o texto do bloco Apresentação) numa gravação só. */
+const salvarQuem = () => noGesto(async (g) => {
+  if (!estado.quem || !estado.visao) return;
+  const q = quem();
+  const blocos = estado.visao.pagina.blocos.map((b) => (b.tipo === 'apresentacao' ? { ...b, texto: q.frase.trim() || null } : b));
+  if (await salvar(g, { nome_exibicao: q.nome.trim() || estado.visao.pagina.nome_exibicao, blocos })) estado.quem = null;
+  redesenhar();
+});
+
+function cartaoQuemEVoce(v: Visao) {
+  const q = quem();
+  const c = v.contato;
+  return html`<urbi-card titulo="Quem é você" icone="fa-solid fa-id-card">
+    <urbi-stack>
+      <urbi-input label="Seu nome" valor=${q.nome} @urbi:input-change=${(e: CustomEvent) => { estado.quem = { ...estado.quem, nome: String(e.detail.valor ?? '') }; redesenhar(); }}></urbi-input>
+      <urbi-textarea label="Frase de apresentação" rows="2" valor=${q.frase} @urbi:input-change=${(e: CustomEvent) => { estado.quem = { ...estado.quem, frase: String(e.detail.valor ?? '') }; redesenhar(); }}></urbi-textarea>
+      <urbi-linha quebrar>
+        <urbi-prosa papel="secundario">WhatsApp: ${c?.whatsapp || 'não informado'}</urbi-prosa>
+        <urbi-prosa papel="secundario">CRECI (opcional): ${c?.creci || 'sem CRECI'}</urbi-prosa>
+      </urbi-linha>
+      <urbi-linha><urbi-botao variante="texto" href=${urbiVerso.href('/ajustes?aba=conta')}>Editar WhatsApp e CRECI em Ajustes › Conta e marca</urbi-botao></urbi-linha>
+      ${v.sem_creci ? avisoCreci() : nothing}
+    </urbi-stack>
+  </urbi-card>`;
+}
+
+/** "O que aparece": uma linha por bloco, com a chave que liga e desliga; tocar no nome abre os ajustes do bloco. */
+function cartaoOQueAparece(v: Visao) {
+  const sel = selecionado();
+  return html`<urbi-card titulo="O que aparece" icone="fa-solid fa-toggle-on">
+    <urbi-stack>
+      ${v.pagina.blocos.map(
+        (b, i) => html`<urbi-linha justificar="entre" alinhar="centro" data-bloco=${b.tipo}>
+          <urbi-stack>
+            <urbi-botao variante="texto" @click=${() => selecionar(b.tipo)} ariaLabel=${`Ajustar ${ROTULO_BLOCO[b.tipo]}`}>${i === sel ? '› ' : ''}${ROTULO_BLOCO[b.tipo]}</urbi-botao>
+            <urbi-prosa papel="dica">${APOIO_BLOCO[b.tipo](v)}</urbi-prosa>
+          </urbi-stack>
+          <urbi-toggle ?checked=${b.ativo} ?disabled=${estado.salvando} .ariaLabel=${`Mostrar ${ROTULO_BLOCO[b.tipo]}`}
+            @urbi-toggle:change=${(e: CustomEvent<boolean>) => void alternar(i, e.detail)}></urbi-toggle>
+        </urbi-linha>`,
+      )}
+      <urbi-linha justificar="entre" alinhar="centro" data-bloco="atendente">
+        <urbi-stack>
+          <urbi-prosa>Atendente do site</urbi-prosa>
+          <urbi-prosa papel="dica">Responde o visitante com o que você liberou</urbi-prosa>
+        </urbi-stack>
+        <urbi-botao variante="texto" href=${urbiVerso.href('/agentes')}>Em Agentes</urbi-botao>
+      </urbi-linha>
+    </urbi-stack>
+  </urbi-card>`;
+}
+
 function colunaBlocos() {
   const v = estado.visao!;
   const p = v.pagina;
   const noAr = !!p.publicada_em;
-  const sel = selecionado();
-  const atual = p.blocos[sel];
-  const nos = p.blocos.map((b) => ({ id: b.tipo, rotulo: `${ROTULO_BLOCO[b.tipo]}${b.ativo ? '' : ' (oculto)'}`, icone: ICONE_BLOCO[b.tipo], marcado: b.ativo ? 'sim' : 'nao', desabilitado: estado.salvando }));
+  const q = quem();
   return html`<urbi-stack>
-    ${cabecalhoColuna('Página', noAr
-      ? nothing
-      : html`<urbi-botao icone="fa-solid fa-rocket" ?carregando=${estado.ocupado} ?desabilitado=${!v.salva}
-          @click=${() => void acao('/pagina/publicar', 'Página publicada.')}>Publicar</urbi-botao>`)}
-    <urbi-linha>
-      <urbi-prosa papel="secundario" truncar expandir title=${urlCompleta()}>${noAr && urlCompleta()
-        ? html`<a class="link-pagina" href=${urlCompleta()} target="_blank" rel="noopener">${urlCompleta()}</a>`
-        : urlCompleta()}</urbi-prosa>
-    </urbi-linha>
-    <urbi-linha quebrar>
-      <urbi-badge cor=${noAr ? 'sucesso' : 'padrao'}>${noAr ? `Publicada desde ${dataHora(p.publicada_em)}` : 'Rascunho'}</urbi-badge>
-      <urbi-botao variante="texto" @click=${() => void nomeEEndereco()}>Nome e endereço</urbi-botao>
-    </urbi-linha>
+    ${cabecalhoColuna('Minha Página', html`${noAr ? html`<urbi-botao variante="secundario" @click=${() => window.open(urlCompleta(), '_blank', 'noopener')}>Abrir a Página</urbi-botao>` : nothing}
+      <urbi-botao ?desabilitado=${!q.sujo || estado.salvando} ?carregando=${estado.salvando} @click=${() => void salvarQuem()}>Salvar</urbi-botao>`)}
+    <urbi-prosa papel="secundario">O que o visitante vê quando abre o seu link</urbi-prosa>
+    ${noAr
+      ? html`<urbi-banner variante="sucesso"><urbi-linha justificar="entre" alinhar="centro" quebrar>
+          <urbi-prosa>Sua Página está no ar em <a class="link-pagina" href=${urlCompleta()} target="_blank" rel="noopener">${urlCompleta()}</a></urbi-prosa>
+          <urbi-botao variante="secundario" @click=${() => void copiar()}>Copiar link</urbi-botao></urbi-linha></urbi-banner>`
+      : html`<urbi-banner variante="info"><urbi-linha justificar="entre" alinhar="centro" quebrar>
+          <urbi-prosa>Sua Página ainda não está no ar: ${urlCompleta()}</urbi-prosa>
+          <urbi-botao icone="fa-solid fa-rocket" ?carregando=${estado.ocupado} ?desabilitado=${!v.salva} @click=${() => void acao('/pagina/publicar', 'Página publicada.')}>Publicar</urbi-botao></urbi-linha></urbi-banner>`}
     ${!v.salva ? html`<urbi-prosa papel="dica">Esta é uma sugestão de página: ela é salva na primeira mudança, e aí dá para publicar.</urbi-prosa>` : nothing}
     ${v.marcados_para_pagina === 0
       ? html`<urbi-banner variante="alerta">Nenhum imóvel marcado para a página. Na ficha do imóvel, ligue "Aparece na minha página" (precisa estar anunciado e com autorização vigente).</urbi-banner>`
       : nothing}
-    <urbi-prosa papel="secao">Blocos</urbi-prosa>
-    <urbi-arvore marcavel arrastavel aria-label="Blocos da página" .nos=${nos} .selecionados=${atual ? [atual.tipo] : []}
-      @urbi:arvore-selecao=${(e: CustomEvent) => e.detail.ids?.[0] && selecionar(e.detail.ids[0])}
-      @urbi:arvore-marcar=${(e: CustomEvent) => void alternar(p.blocos.findIndex((b) => b.tipo === e.detail.id), e.detail.valor === 'sim')}
-      @urbi:arvore-mover=${(e: CustomEvent) => void moverPara(e.detail.ids, e.detail.alvoId, e.detail.posicao)}></urbi-arvore>
-    <urbi-linha justificar="entre" alinhar="centro">
-      <urbi-prosa papel="dica">Arraste para mudar a ordem; a caixa mostra ou oculta o bloco.</urbi-prosa>
-      <urbi-linha>
-        <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-up" ariaLabel=${`Subir ${atual ? ROTULO_BLOCO[atual.tipo] : 'bloco'}`} title="Subir o bloco selecionado"
-          ?desabilitado=${sel === 0 || estado.salvando} @click=${() => void mover(sel, -1)}></urbi-botao>
-        <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-down" ariaLabel=${`Descer ${atual ? ROTULO_BLOCO[atual.tipo] : 'bloco'}`} title="Descer o bloco selecionado"
-          ?desabilitado=${sel === p.blocos.length - 1 || estado.salvando} @click=${() => void mover(sel, 1)}></urbi-botao>
-      </urbi-linha>
-    </urbi-linha>
-    <urbi-linha>
+    ${cartaoQuemEVoce(v)}
+    ${cartaoOQueAparece(v)}
+    <urbi-linha quebrar>
+      <urbi-botao variante="texto" @click=${() => void nomeEEndereco()}>Nome e endereço</urbi-botao>
       <urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${estado.ocupado}
         @click=${() => void refazerComIa()}>Refazer a página com IA</urbi-botao>
     </urbi-linha>
@@ -606,7 +665,7 @@ function colunaAjustes() {
 
 export function renderPagina(atualizar: () => void) {
   redesenhar = atualizar;
-  const rotulos = { lista: 'Blocos', centro: 'Prévia', contexto: 'Ajustes' };
+  const rotulos = { lista: 'Página', centro: 'Prévia', contexto: 'Ajustes' };
   if (!estado.visao) {
     const centro = estado.falha ? estadoDaFalha(estado.falha, () => void carregar()) : estadoTela('carregando', { mensagem: 'Carregando a página…' });
     return moldura({ menu: '/pagina', referencia: 'pagina', lista: nothing, centro, contexto: nothing, rotulos }, atualizar);
