@@ -62,6 +62,15 @@ export const SCHEMA_PLANO = {
               imovel_codigos: { type: 'array', maxItems: 6, items: { type: 'string', maxLength: 20 } },
               tipo_envio: { enum: [...TIPOS_ENVIO] },
               instrucao_negociador: { type: 'string', maxLength: 400 },
+              // `cadastrar` de uma conversa colada (B15): o cadastro sugerido, que o corretor confere antes de salvar.
+              cadastro: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                  nome: { type: 'string', maxLength: 200 }, telefone: { type: 'string', maxLength: 30 }, interesse: { type: 'string', maxLength: 300 },
+                  origem: { type: 'string', maxLength: 30 }, anotacao: { type: 'string', maxLength: 1000 },
+                },
+              },
             },
           },
           fontes_citadas: { type: 'array', items: { enum: [...FONTES] } },
@@ -79,6 +88,7 @@ export interface PassoPlano {
   parametros: {
     texto?: string; campo?: string; valor?: string; quando?: string; imovel_codigos?: string[];
     tipo_envio?: (typeof TIPOS_ENVIO)[number]; instrucao_negociador?: string;
+    cadastro?: { nome?: string; telefone?: string; interesse?: string; origem?: string; anotacao?: string };
   };
   fontes_citadas?: Fonte[];
 }
@@ -115,13 +125,21 @@ export function validarPlano(v: unknown): Resultado<Plano> {
       if (!objeto(p.parametros)) erros.push(`${onde}parametros é um objeto.`);
       else {
         const q = p.parametros;
-        erros.push(...sobra(q, ['texto', 'campo', 'valor', 'quando', 'imovel_codigos', 'tipo_envio', 'instrucao_negociador'], `${onde}parametros.`));
+        erros.push(...sobra(q, ['texto', 'campo', 'valor', 'quando', 'imovel_codigos', 'tipo_envio', 'instrucao_negociador', 'cadastro'], `${onde}parametros.`));
         if ('texto' in q && !texto(q.texto, 1200)) erros.push(`${onde}parametros.texto é texto de até 1200 caracteres.`);
         if ('campo' in q && !texto(q.campo, 60)) erros.push(`${onde}parametros.campo é texto de até 60 caracteres.`);
         if ('valor' in q && !texto(q.valor, 300)) erros.push(`${onde}parametros.valor é texto de até 300 caracteres.`);
         if ('quando' in q && !(typeof q.quando === 'string' && DATA_HORA.test(q.quando) && Number.isFinite(Date.parse(q.quando)))) erros.push(`${onde}parametros.quando é data e hora (ISO 8601).`);
         if ('imovel_codigos' in q && !(Array.isArray(q.imovel_codigos) && q.imovel_codigos.length <= 6 && q.imovel_codigos.every((c) => texto(c, 20)))) erros.push(`${onde}parametros.imovel_codigos tem até 6 códigos de até 20 caracteres.`);
         if ('tipo_envio' in q && !em(TIPOS_ENVIO, q.tipo_envio)) erros.push(`${onde}parametros.tipo_envio fora da lista.`);
+        if ('cadastro' in q) {
+          const k = q.cadastro;
+          if (!objeto(k)) erros.push(`${onde}parametros.cadastro é um objeto.`);
+          else {
+            erros.push(...sobra(k, ['nome', 'telefone', 'interesse', 'origem', 'anotacao'], `${onde}parametros.cadastro.`));
+            for (const [c, max] of [['nome', 200], ['telefone', 30], ['interesse', 300], ['origem', 30], ['anotacao', 1000]] as const) if (c in k && !texto(k[c], max)) erros.push(`${onde}parametros.cadastro.${c} é texto de até ${max} caracteres.`);
+          }
+        }
         if ('instrucao_negociador' in q && !texto(q.instrucao_negociador, 400)) erros.push(`${onde}parametros.instrucao_negociador é texto de até 400 caracteres.`);
       }
       if ('fontes_citadas' in p && !(Array.isArray(p.fontes_citadas) && p.fontes_citadas.every((f) => em(FONTES, f)))) erros.push(`${onde}fontes_citadas é uma lista de fontes da lista.`);

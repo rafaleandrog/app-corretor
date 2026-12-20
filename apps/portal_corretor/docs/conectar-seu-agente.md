@@ -165,15 +165,17 @@ detectado. Não o altere. As filas vêm da mais antiga para a mais nova; os imó
     mensagens do sistema e envios que falharam ficam de fora. Mensagem que cita recuo, alvo ou BATNA de uma
     negociação do cliente vem retida: `{ texto: null, retida: true, aviso }`) → `{ envelope, entrada, contato: { nome, papeis, temperatura, temperatura_motivo, perfil_busca, etiquetas, proximo_passo, ultimo_contato_em, consentimento }, conversa: [{ direcao, quem, texto, em }], negociacao_em_andamento: { quem_conduz } | null, imovel_citado, fontes_liberadas }`.
   - `GET /agentes/imoveis?q=&tipo=&bairro=&quartos_min=&preco_max_c=` → `{ total, itens, so_publicados: true, proximo_cursor }`: os imóveis publicados na Página, só com o que o visitante já vê.
-  - `POST /agentes/envelopes/:id/plano` com `{ passos: [{ tipo_acao, parametros: { texto?, campo?, valor?, quando?, imovel_codigos?, tipo_envio?, instrucao_negociador? }, fontes_citadas? }], precisa_aprovacao, motivo, certeza? }` (1 a 3 passos, sem `publicar`)
+  - `POST /agentes/envelopes/:id/plano` com `{ passos: [{ tipo_acao, parametros: { texto?, campo?, valor?, quando?, imovel_codigos?, tipo_envio?, instrucao_negociador?, cadastro? }, fontes_citadas? }], precisa_aprovacao, motivo, certeza? }` (1 a 3 passos, sem `publicar`). Numa entrada de conversa colada pelo corretor (canal `app`, texto em `entrada`), o plano traz, como **primeiro** passo, um `cadastrar` com `parametros.cadastro = { nome?, telefone?, interesse?, origem?, anotacao? }`; o app limpa o cadastro, nunca o executa (vira cadastro sugerido, que o corretor confirma) e, sem `cadastro`, devolve a entrada ao corretor
     → `{ id, estado, passos: [{ tipo_acao, estado, por_que_parou }] }`. `estado`: `executada` (delegado e
     seguro: a resposta saiu pelo Portal), `proposta` (texto pronto em Para você), `escalada` (com você) ou
     `a_planejar` (`negociar`: passou ao Negociador, que conduz a negociação do cliente). Hoje o app executa
     sozinho responder, perguntar (`qualificar`) e retomar (`reativar`), além dos automáticos; cadastrar,
     atualizar, agendar e enviar delegados, e `pesquisar`, `avaliar` e `resumir`, vão a você com o conteúdo que
     você trouxe, em vez de executar. `lembrar` usa o `quando` pedido quando é uma hora no futuro; senão, o prazo da urgência.
-    Se o envio da resposta pelo Portal falhar, a rota responde 503 `ENVIO_FALHOU`, nada do plano é gravado e o
-    envelope continua a planejar: reenvie o plano. O `resumo` do envelope que citar o mandato do cliente vem
+    Se gravar a mensagem da resposta falhar (qualquer erro lançado, de banco ou não), a rota responde 503
+    `ENVIO_FALHOU`, nada do plano é gravado e o envelope continua a planejar: reenvie o plano. Só a sincronia da
+    mensagem com o portal, quando falha sem lançar erro, fica no log do app e não desfaz nada: a
+    mensagem e o plano continuam gravados. O `resumo` do envelope que citar o mandato do cliente vem
     `null` com `resumo_retido: true`.
 - **Negociador**
   - `GET /agentes/negociador/fila` → os registros com `estado` `a_planejar` e `destino` `negociador`, com `negociacao_id`.

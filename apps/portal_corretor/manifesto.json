@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.86",
+  "versao": "0.1.89",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.8",
@@ -2772,6 +2772,21 @@
       "rota": "POST /para-voce/:id/desfazer",
       "classe": "auxiliar_de_tela",
       "motivo": "Desfazer o que o app fez sozinho é do corretor, na tela; não vira ferramenta MCP."
+    },
+    "entradas_conversa_colada": {
+      "rota": "POST /entradas/conversa-colada",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Novo cliente rápido: o corretor cola uma conversa e o Mensageiro monta o cadastro. Fluxo da tela, com aviso de envio à IA; fora do MCP."
+    },
+    "entradas_ler": {
+      "rota": "GET /entradas/:id",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Novo cliente rápido: a tela consulta o cadastro sugerido pelo Mensageiro; fora do MCP."
+    },
+    "entradas_confirmar": {
+      "rota": "POST /entradas/:id/confirmar",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Quem confirma e grava o cadastro é o corretor, na tela; o Meu agente não cadastra por aqui."
     },
     "agentes_porteiro_fila_ler": {
       "rota": "GET /agentes/porteiro/fila",

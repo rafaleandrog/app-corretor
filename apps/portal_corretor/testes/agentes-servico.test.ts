@@ -872,3 +872,56 @@ test('O16: a busca de imóveis paginada com q ou bairro continua filtrada na pá
     }
   });
 });
+
+// ---------- Consertos da revisão (lote J) ----------
+
+test('B15: cada passo registrar grava o próprio texto na linha do tempo; lembrar com texto o usa no título; sem texto, o motivo do plano', async () => {
+  const { banco, a } = await cenario();
+  const classe = (v: string) => ({ tipo_acao: v, classificado_por: { nivel: 'porteiro', usuario_id: 51, tipo_acao: v, certeza: 'alta' } });
+  const env = await classificado(banco, a, classe('registrar'));
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${env.id}/plano`, {
+      passos: [{ tipo_acao: 'registrar', parametros: { texto: 'Prefere apartamento no térreo.' } }, { tipo_acao: 'registrar', parametros: { texto: 'Orçamento fechado com o banco.' } }, { tipo_acao: 'registrar', parametros: {} }],
+      precisa_aprovacao: false, motivo: 'Motivo geral do plano.', certeza: 'alta',
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.deepEqual(r.corpo.passos.map((p: any) => p.estado), ['executada', 'executada', 'executada'], JSON.stringify(r.corpo));
+  });
+  const resumos = banco.linhas('linha_do_tempo').filter((l) => l.tipo === 'agente.registro').map((l) => l.resumo);
+  assert.deepEqual([...resumos].sort(), ['Motivo geral do plano.', 'Orçamento fechado com o banco.', 'Prefere apartamento no térreo.']);
+  const env2 = await classificado(banco, a, classe('lembrar'));
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${env2.id}/plano`, { passos: [{ tipo_acao: 'lembrar', parametros: { texto: 'Ligar na sexta sobre a vistoria' } }], precisa_aprovacao: false, motivo: 'Motivo do lembrete.', certeza: 'alta' });
+    assert.equal(r.corpo.estado, 'executada', JSON.stringify(r.corpo));
+  });
+  const titulos = banco.linhas('atividades').map((t) => String(t.titulo));
+  assert.ok(titulos.some((t) => t.includes('Ligar na sexta sobre a vistoria')), titulos.join('|'));
+  assert.ok(!titulos.some((t) => t.includes('Motivo do lembrete.')));
+});
+
+test('O18: erro de banco (SQLSTATE) no envio pelo Portal desfaz o plano: 503 ENVIO_FALHOU, nada gravado, envelope a_planejar', async () => {
+  const { banco, a } = await cenario();
+  await delegar(banco, A, 'responder');
+  const env = await classificado(banco, a);
+  const original = banco.dados.bind(banco);
+  let gravou = 0;
+  (banco as any).dados = (conta: number | null, global = false) => {
+    const h = original(conta, global);
+    const transacao = h.transaction;
+    h.transaction = (fn: (trx: any) => Promise<unknown>) => transacao.call(h, (trx: any) => fn({
+      ...trx,
+      criar: async (t: string, d: unknown) => { const r = await trx.criar(t, d); if (t === 'mensagens') gravou++; return r; },
+      atualizar: async (t: string, ...r: unknown[]) => { if (t === 'conversas') throw Object.assign(new Error('duplicate key'), { code: '23505' }); return trx.atualizar(t, ...r); },
+    }));
+    return h;
+  };
+  const antes = banco.linhas('acoes_agente').length;
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${env.id}/plano`, PLANO);
+    assert.deepEqual([r.status, r.corpo.codigo], [503, 'ENVIO_FALHOU'], JSON.stringify(r.corpo));
+  });
+  assert.equal(gravou, 1, 'a mensagem chegou a ser gravada antes do erro');
+  assert.equal(banco.linhas('mensagens').filter((m) => m.direcao === 'saida' && m.autor_tipo === 'agente').length, 0);
+  assert.equal(linha(banco, 'acoes_agente', env.id).estado, 'a_planejar');
+  assert.equal(banco.linhas('acoes_agente').length, antes);
+});

@@ -1,3 +1,4 @@
+import { ehEntradaColada, marcaDoPlano, proporCadastro, textoDaEntradaColada } from './conversa-colada';
 import '@urbiverso/sdk/express';
 import { createHash } from 'node:crypto';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
@@ -163,6 +164,8 @@ const contatoDoEnvelope = (a: Linha): number | null => id(a.refs?.contato_id) ??
 async function textoDaEntrada(dados: HelperDados, ref: Linha | null | undefined): Promise<string | null> {
   const rid = id(ref?.id);
   if (!rid) return null;
+  // A conversa que o corretor colou (B15): só o texto dela, o mesmo corte de 2000.
+  if (ref!.tabela === 'entradas_coladas') return (await textoDaEntradaColada(dados, ref))?.slice(0, 2000) ?? null;
   if (ref!.tabela === 'mensagens') {
     const m = await dados.buscar('mensagens', rid);
     return m && m.direcao === 'entrada' && typeof m.conteudo === 'string' ? m.conteudo.slice(0, 2000) : null;
@@ -694,7 +697,7 @@ async function decidirPasso(
   if (!fala && !VERBOS_DO_APP.includes(verbo)) return pedido(MOTIVO_SEM_EFEITO);
   if (!fala) {
     const quando = typeof passo.parametros.quando === 'string' ? passo.parametros.quando : null;
-    const r = await efeitoDoApp(trx, a, verbo, plano.motivo || a.resumo || tituloDaAcao(verbo, 'cliente'), 'mensageiro', null, quando);
+    const r = await efeitoDoApp(trx, a, verbo, texto || plano.motivo || a.resumo || tituloDaAcao(verbo, 'cliente'), 'mensageiro', null, quando);
     if ('motivo' in r) return para(r.motivo);
     return { estado: 'executada', por_que_parou: null, aprovado_por_id: d.aprovado_por_id, texto, efeito: r.efeito };
   }
@@ -717,9 +720,6 @@ export function chaveDoPasso(chave: string, passo: number): string {
   return `${chave.slice(0, CHAVE_MAXIMO - sufixo.length - impressao.length - 1)}#${impressao}${sufixo}`;
 }
 
-/** Erro vindo do PostgreSQL (SQLSTATE de 5 caracteres em `code`): aborta a transação, não se engole. */
-const ehErroDoBanco = (e: unknown) => /^[0-9A-Z]{5}$/.test(String((e as { code?: unknown })?.code ?? ''));
-
 /** O plano guardado para conferir a reentrega (o mesmo plano não gera outra ação). */
 /** `classificado_por` sem o início da espera anterior (a do Mensageiro não vale para o passo seguinte). */
 const semEspera = (cp: Linha): Linha => Object.fromEntries(Object.entries(cp).filter(([k]) => k !== 'espera_desde'));
@@ -738,7 +738,7 @@ agentesServicoRotas.post(
     const a = eid ? await dados.buscar('acoes_agente', eid) : null;
     if (!doMensageiro(a)) return naoEncontrado(res, 'Envelope não encontrado.');
     if (a!.estado !== 'a_planejar') {
-      if (a!.sugestao?.plano === impressaoDoPlano(plano)) return res.json({ id: eid, estado: a!.estado, repetido: true });
+      if (a!.sugestao?.plano === (ehEntradaColada(a) ? marcaDoPlano(impressaoDoPlano(plano)) : impressaoDoPlano(plano))) return res.json({ id: eid, estado: a!.estado, repetido: true });
       return conflito(res, 'JA_PLANEJADO', 'Este envelope já foi planejado.');
     }
     const conta = contaDoRequest(req);
@@ -762,6 +762,18 @@ agentesServicoRotas.post(
           limite = uso.limite;
           return;
         }
+        // Conversa colada pelo corretor (B15): o `cadastrar` nunca executa sozinho, mesmo delegado. Vira o cadastro
+        // sugerido (`proposta`), à espera da confirmação; sem cadastro no plano, o corretor preenche à mão.
+        if (ehEntradaColada(atual)) {
+          const p0 = plano.passos[0];
+          const cadastro = p0.tipo_acao === 'cadastrar' ? p0.parametros.cadastro : undefined;
+          const feita = cadastro
+            ? await proporCadastro(trx, atual, cadastro, plano.motivo, usuario, impressaoDoPlano(plano))
+            : await trx.atualizarSe('acoes_agente', eid!, { estado: 'escalada', agente: 'mensageiro', executado_por_id: usuario, por_que_parou: 'O Mensageiro não montou o cadastro. Preencha à mão.', sugestao: { texto: null, plano: marcaDoPlano(impressaoDoPlano(plano)) } }, { estado: 'a_planejar' });
+          if (!feita) throw new Conflito('Este envelope acabou de ser planejado.');
+          passos.push({ tipo_acao: 'cadastrar', estado: feita.estado, por_que_parou: feita.por_que_parou ?? null });
+          return;
+        }
         const certeza = certezaDoPlano(atual.certeza, plano.certeza);
         const verboDoPorteiro = (atual.classificado_por?.tipo_acao ?? atual.tipo_acao) as TipoAcao;
         const primeiro = plano.passos[0].tipo_acao as TipoAcao;
@@ -783,14 +795,12 @@ agentesServicoRotas.post(
           // é confirmado, o envelope fica a planejar e o agente reenvia. Engolir o erro e seguir confirmaria a
           // mensagem já gravada com o passo `escalada`, sem o par. Este é o único ponto do arquivo que grava
           // mensagem ao cliente. Sem `conta` (modo de rota): o modo de listener deduplica texto igual em 2 min, e aqui engoliria
-          // uma resposta legítima igual à que o corretor acabou de mandar. A falha do banco que a sincronia do
-          // portal registra só no log (`tentarPortal` fora do listener) aborta a transação no PostgreSQL, e a
-          // gravação do passo, logo abaixo, a faz subir: nada é confirmado pela metade.
+          // uma resposta legítima igual à que o corretor acabou de mandar. Erro de banco também vira `FalhaDoEnvio`
+          // (503 `ENVIO_FALHOU`): a transação desfaz tudo e o agente reenvia.
           if (d.estado === 'executada' && VERBOS_QUE_O_APP_EXECUTA.includes(verbo) && d.texto) {
             try {
               await registrarMensagem(trx, { contato_id: contatoDoEnvelope(atual)!, direcao: 'saida', autor_tipo: 'agente', autor_id: usuario, canal: 'portal', tipo: 'texto', conteudo: d.texto });
             } catch (e) {
-              if (ehErroDoBanco(e)) throw e;
               console.warn('[portal_corretor] envio do Mensageiro falhou:', (e as Error)?.message);
               throw new FalhaDoEnvio('O envio pelo Portal falhou e nada do plano foi gravado: o envelope continua a planejar. Reenvie o plano.');
             }

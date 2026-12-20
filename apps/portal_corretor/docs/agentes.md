@@ -111,6 +111,16 @@ do mês; em vez do histórico, **Conversas recentes**. Tudo sobre ele em [Atende
 O **Mensageiro** vai atender pelo seu WhatsApp e chega com a conexão do WhatsApp. **Saber mais** abre a
 seção dele.
 
+### Cadastro por conversa colada
+
+O Mensageiro também monta o cadastro de um cliente a partir de uma conversa que você cola no **Novo cliente
+rápido** (detalhe em [Clientes e agenda](clientes-e-agenda.md), "Colar uma conversa"). A entrada nasce pelo
+app, com canal `app`, você como remetente e o verbo `cadastrar`, já classificada por regra: não passa pelo
+Porteiro. Aqui o `cadastrar` **nunca** executa sozinho, mesmo que você tenha delegado o verbo: vira o
+cadastro sugerido, à espera da sua confirmação, e só então o app grava o contato (telefone repetido junta,
+origem gravada, aviso de LGPD). Com o Mensageiro desligado, o app responde na hora que o cadastro automático
+não está disponível. O cadastro sugerido não aparece em Para você: ele espera na tela do cadastro.
+
 ## O que cada agente faz sozinho (delegação)
 
 **Quem aprova é você.** Você pode **delegar** ao agente, ação por ação, o que ele faz sem perguntar, e
@@ -368,8 +378,12 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
   - A resposta que sai sozinha é gravada como mensagem do agente (`autor_tipo` = `agente`) na conversa do
     Portal do cliente **na mesma transação** do registro: ou as duas coisas existem, ou nenhuma. Qualquer
     falha ao gravar a mensagem desfaz o plano inteiro: nada é gravado, o envelope continua a planejar e a rota
-    responde 503 `ENVIO_FALHOU`, para o agente reenviar o plano. Só a sincronia da mensagem com o Portal do
-    cliente, quando falha sem erro de banco, fica no log: a mensagem continua gravada.
+    responde 503 `ENVIO_FALHOU`, para o agente reenviar o plano. A exceção é a sincronia da mensagem com o
+    Portal do cliente (`tentarPortal`): quando ela falha sem lançar erro, só fica no log do app, e a mensagem e o
+    plano continuam gravados.
+  - **Sigilo do mandato:** a garantia que vale é a estrutural. O Porteiro e o Mensageiro nunca recebem recuo,
+    alvo ou BATNA como dado. A retenção do texto livre que repete um valor do mandato é defesa em profundidade,
+    não promessa de cobertura total (outras negociações do mesmo contato, sem teto: issue #415).
   - `lembrar` usa o `quando` do plano quando é uma hora no futuro; no passado, ou sem ele, o lembrete nasce
     pelo prazo da urgência.
   - Discordância entre Porteiro e Mensageiro em verbo sensível vale para **cada passo** do plano: o primeiro
