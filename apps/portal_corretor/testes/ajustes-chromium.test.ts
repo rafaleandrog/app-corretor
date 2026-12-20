@@ -131,7 +131,7 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     await esperar();
     let r: any = await ler();
     // #296: Mensageiro e Negociador saíram do menu e abrem pela tela Agentes.
-    assert.deepEqual(r.secoes, ['Conta e marca', 'Agentes', 'Conexões', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+    assert.deepEqual(r.secoes, ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
     assert.deepEqual(r.ativa, ['conta']);
     // P13 (grupo 5): formulário na tela com Salvar, não diálogo; campos com rótulo no primitivo (#192).
     assert.match(r.centro, /Seu perfil/);
@@ -267,16 +267,14 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     assert.match(r.direita, /IA indisponível agora/);
     for (const bloco of ['1 · Quando entra', '2 · Quem negocia por padrão', '3 · Estilo', '4 · Regras fixas', '5 · Suas instruções', '6 · Respostas a objeções']) assert.match(r.centro, new RegExp(bloco), bloco);
 
-    // O retorno do Instagram (/ajustes/conexoes) abre Conexões: Instagram real, WhatsApp e Agenda.
+    // O retorno do Instagram (/ajustes/conexoes) abre Instagram e Canva (#389): Instagram real e o Canva só como atalho.
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes/conexoes`);
     await esperar();
     r = await ler();
-    assert.deepEqual(r.ativa, ['conexoes']);
+    assert.deepEqual(r.ativa, ['instagram']);
     assert.match(r.centro, /Conectar Instagram/);
-    // WhatsApp com os 3 passos e o botão desligado (D-119, D-78); Agenda na fase 6 (grupo 5).
-    assert.match(r.centro, /WhatsApp chega numa próxima versão/);
-    assert.match(r.centro, /Entrar com a sua conta da Meta.*Digitar o número.*Confirmar no celular/);
-    assert.match(r.centro, /Agenda opcional · fase 6/);
+    assert.match(r.centro, /Abrir o Canva/);
+    assert.doesNotMatch(r.centro, /Conectar Canva|Conectar WhatsApp|Conectar agenda/);
     assert.match(r.direita, /Por que conectar aqui/);
 
     // Apelidos: /ajustes/marca e ?aba=marca abrem Conta e marca; /conta também. Com CRECI, sem aviso.

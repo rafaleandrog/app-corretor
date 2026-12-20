@@ -159,7 +159,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes`);
     await esperar();
     let r: any = await ler();
-    assert.deepEqual(r.secoes, ['Conta e marca', 'Agentes', 'Conexões', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+    assert.deepEqual(r.secoes, ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
     assert.deepEqual(r.ativa, ['agentes']);
     assert.match(r.menu, /Agentes 1 ligado · 2 em breve/);
     // Centro: cabeçalho, os quatro cartões e o detalhe do Negociador (o padrão).

@@ -152,10 +152,10 @@ test('rótulos do histórico e linha do menu', () => {
   assert.equal(rotuloDaExecucao({ decisao: 'passagem', bloqueado_por: 'ABAIXO_DO_RECUO' }), 'Bloqueado pela validação: piso do mandato');
   assert.equal(linhaDosAgentes([{ modelo: 'negociador', estado: 'ligado' }, { modelo: 'meu_agente', estado: 'ativacao_assistida' }, { modelo: 'atendente_site', estado: 'em_breve' }, { modelo: 'mensageiro', estado: 'em_breve' }]), '1 ligado · 2 em breve');
   assert.equal(linhaDeEstado('agentes', {}), 'quem trabalha com você');
-  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Conta e marca', 'Agentes', 'Conexões', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
   assert.equal(itemDoMenu('negociador'), 'agentes');
   assert.equal(itemDoMenu('mensageiro'), 'agentes');
-  assert.equal(itemDoMenu('conexoes'), 'conexoes');
+  assert.equal(itemDoMenu('conexoes'), 'instagram');
   // O dia começa às 00:00 de Brasília: 03:00 em UTC.
   assert.equal(inicioDoDiaNoFuso('America/Sao_Paulo', '2026-12-03'), '2026-12-03T03:00:00.000Z');
   assert.equal(inicioDoDiaNoFuso('America/Sao_Paulo', undefined, new Date('2026-12-04T02:00:00Z')), '2026-12-03T03:00:00.000Z');

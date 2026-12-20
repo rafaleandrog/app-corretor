@@ -5,18 +5,16 @@ descricao: Como o corretor conecta o Instagram para publicar e agendar pelo Est�
 
 # Conexões (Instagram)
 
-Em **Ajustes**, seção **Conexões**, o corretor conecta a conta profissional do Instagram. O login é feito
+Em **Ajustes**, seção **Instagram e Canva** (antes Conexões), o corretor conecta a conta profissional do Instagram. O login é feito
 no próprio Instagram e não exige página do Facebook.
 
-Na mesma seção ficam dois cartões sem nada para configurar ainda, com os botões desligados e o porquê:
-**WhatsApp** ("chega numa próxima versão"; o cartão já mostra os três passos que a conexão vai ter:
-entrar com a conta da Meta, digitar o número que você já usa no WhatsApp Business e confirmar no
-celular; até lá o Fazer agora abre o WhatsApp do seu celular) e **Agenda** ("opcional · fase 6": a
-sincronização com uma agenda externa). À direita, uma frase de por que conectar e o lembrete de que
-você pode desconectar quando quiser.
+Na mesma seção, o **Canva** é só um atalho (**Abrir o Canva**): a arte é feita lá e trazida de volta ao
+Estúdio, sem conexão. O **WhatsApp** tem a própria seção em Ajustes e não tem botão de conectar: o WhatsApp
+pelo app depende da plataforma, e o botão da sua Página abre o seu WhatsApp normal. À direita, uma frase de
+por que conectar o Instagram e o lembrete de que você pode desconectar quando quiser.
 
-No menu de Ajustes, cada seção tem uma linha com o que está valendo: em Conexões, "Instagram
-conectado", "Instagram precisa de atenção", "nada conectado" ou "Instagram e WhatsApp indisponíveis"
+No menu de Ajustes, cada seção tem uma linha com o que está valendo: em Instagram e Canva, "Instagram
+conectado · Canva por atalho", "Instagram precisa de atenção", "Instagram desconectado" ou "Instagram indisponível"
 (quando a equipe ainda não configurou a conexão); no Negociador, ligado ou pausado, quem negocia e o
 estilo; em Horário de atendimento, os prazos de cliente parado e da seleção.
 

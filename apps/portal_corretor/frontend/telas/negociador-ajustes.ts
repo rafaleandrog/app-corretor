@@ -33,22 +33,22 @@ interface Config {
 
 @customElement('pc-ajustes-negociador')
 export class PcAjustesNegociador extends LitElement {
-  @state() private config: Config | null = null;
+  @state() protected config: Config | null = null;
   @state() private objecoes: Linha[] = [];
-  @state() private falha: unknown = null;
+  @state() protected falha: unknown = null;
   @state() private instrucoes = '';
   @state() private salvando = false;
   /** Convites de negociador da conta e quem aceitou (D7); `indisponivel` diz por que não carregou. */
-  @state() private equipe: { convites: Linha[]; negociadores: Linha[]; indisponivel: string | null } | null = null;
+  @state() protected equipe: { convites: Linha[]; negociadores: Linha[]; indisponivel: string | null } | null = null;
   /** O convite foi recusado pela política "contas multi-usuário" desligada (D-108): o botão sai. */
-  @state() private semMultiUsuario = false;
+  @state() protected semMultiUsuario = false;
   /**
    * A conta em que a tela nasceu (a troca de conta a recria). Toda continuação passa por `vida.esperar`:
    * trocada a conta com o diálogo aberto (preenchido com dado de A) ou o envio em voo, nada sai com o
    * `X-Conta` da nova (o PUT de objeção e o de config são por categoria/campo: sobrescreveriam B), nem há
    * estado, aviso ou alerta.
    */
-  private readonly vida = gesto();
+  protected readonly vida = gesto();
 
   connectedCallback() {
     super.connectedCallback();
@@ -56,7 +56,7 @@ export class PcAjustesNegociador extends LitElement {
   }
 
   /** Um gesto com diálogo ou cadeia de awaits: conta trocada no meio termina em silêncio. */
-  private async semAvisoDeOutraConta(fn: () => Promise<unknown>) {
+  protected async semAvisoDeOutraConta(fn: () => Promise<unknown>) {
     try {
       if (this.vida.vivo()) await fn();
     } catch (e) {
@@ -64,7 +64,7 @@ export class PcAjustesNegociador extends LitElement {
     }
   }
 
-  private async carregar() {
+  protected async carregar() {
     this.falha = null;
     try {
       const [config, objecoes] = await this.vida.esperar(Promise.all([chamarApi('/negociador/config'), chamarApi('/negociador/objecoes')]));
@@ -79,7 +79,7 @@ export class PcAjustesNegociador extends LitElement {
   }
 
   /** Convites e negociadores: falhar aqui não derruba a seção (a política multi-usuário pode estar desligada). */
-  private async carregarEquipe() {
+  protected async carregarEquipe() {
     try {
       const [c, n] = await this.vida.esperar(Promise.all([chamarApi('/negociador/convites'), chamarApi('/negociador/negociadores')]));
       this.equipe = { convites: c?.convites ?? [], negociadores: n?.dados ?? [], indisponivel: null };
@@ -90,7 +90,7 @@ export class PcAjustesNegociador extends LitElement {
   }
 
   /** Convidar negociador: só o e-mail (D-94, sem CRECI). Os erros da plataforma chegam traduzidos pela rota. */
-  private convidar() {
+  protected convidar() {
     return this.semAvisoDeOutraConta(async () => {
       // Recusado (#187): o formulário reabre com o e-mail e a frase do erro. Sem contas multi-usuário na
       // instância, convidar não tem como dar certo: a tela mostra o aviso fixo e o formulário não volta.
@@ -123,7 +123,7 @@ export class PcAjustesNegociador extends LitElement {
     });
   }
 
-  private revogar(c: Linha) {
+  protected revogar(c: Linha) {
     return this.semAvisoDeOutraConta(async () => {
       const ok = await this.vida.esperar(urbiVerso.confirmar({ titulo: 'Revogar convite', mensagem: `O convite para ${c.email} deixa de valer.`, rotuloConfirmar: 'Revogar' }));
       if (!ok) return;
@@ -139,7 +139,7 @@ export class PcAjustesNegociador extends LitElement {
   }
 
   /** Bloco do negociador humano dentro de "Quem negocia" (D7). */
-  private pessoas() {
+  protected pessoas() {
     const eq = this.equipe;
     const ROTULO: Record<string, string> = { emitido: 'pendente', resgatado: 'aceito', expirado: 'expirado', invalidado: 'invalidado', revogado: 'revogado' };
     return html`<urbi-linha justificar="entre" quebrar>
@@ -183,7 +183,7 @@ export class PcAjustesNegociador extends LitElement {
    * Quem conduz as negociações novas (F3): o Negociador IA (padrão, D-94) ou uma pessoa que aceitou o
    * convite e já tem o papel negociador. A negociação nova já nasce atribuída a ela, que recebe o aviso.
    */
-  private quemConduz(c: Config) {
+  protected quemConduz(c: Config) {
     const prontos = (this.equipe?.negociadores ?? []).filter((n) => n.tem_papel);
     const atual = c.conduz_padrao === 'humano' && c.negociador_padrao_id ? `pessoa:${c.negociador_padrao_id}` : 'ia';
     const opcoes = [
@@ -211,7 +211,7 @@ export class PcAjustesNegociador extends LitElement {
    * voltam do servidor quando foram elas a mudança: o que está digitado e não salvo sobrevive a um
    * estilo, gatilho ou liga/desliga. Se falha, o controle (`alvo`) volta ao valor gravado.
    */
-  private async gravar(mudanca: Partial<Config>, aviso = 'Salvo.', alvo?: { el: any; prop: 'marcado' | 'checked'; anterior: boolean }) {
+  protected async gravar(mudanca: Partial<Config>, aviso = 'Salvo.', alvo?: { el: any; prop: 'marcado' | 'checked'; anterior: boolean }) {
     if (!this.vida.vivo()) return;
     this.salvando = true;
     try {
@@ -485,6 +485,48 @@ export class PcNegociadorTeste extends LitElement {
         </urbi-grid>
         <urbi-prosa papel="dica">Custo estimado por rodada: ${CUSTO_POR_RODADA.toLowerCase()}.</urbi-prosa>
       </urbi-card>
+    </urbi-stack>`;
+  }
+}
+
+
+/**
+ * Ajustes › Equipe (#389, R4Equipe): "Quem negocia por você". O Negociador IA é o padrão de todo negócio e
+ * o aceite final é sempre do corretor; o negociador humano é opcional, convidado por e-mail (sem CRECI) e só
+ * existe com a política "contas multi-usuário" ligada (D-108): recusado o convite por ela, o bloco some.
+ * Não mostra mínimo, alvo nem BATNA: esses valores só moram no mandato de cada negociação.
+ */
+@customElement('pc-ajustes-equipe')
+export class PcAjustesEquipe extends PcAjustesNegociador {
+  render() {
+    if (this.falha && !this.config) return html`<urbi-banner variante="erro">${mensagemDeErro(this.falha)}<urbi-botao slot="acao" variante="secundario" @click=${() => void this.carregar()}>Tentar de novo</urbi-botao></urbi-banner>`;
+    if (!this.config) return html`<urbi-loading></urbi-loading>`;
+    const c = this.config;
+    const humanoPossivel = !this.semMultiUsuario && !!this.equipe && !this.equipe.indisponivel;
+    const comPessoa = c.conduz_padrao === 'humano';
+    return html`<urbi-stack>
+      <urbi-card titulo="Quem negocia por você" icone="fa-solid fa-scale-balanced">
+        <urbi-stack>
+          <urbi-linha justificar="entre" alinhar="centro" quebrar>
+            <urbi-stack expandir>
+              <urbi-prosa><strong>Negociador</strong></urbi-prosa>
+              <urbi-prosa papel="secundario">Padrão em todo negócio. O aceite final é sempre seu.</urbi-prosa>
+            </urbi-stack>
+            <urbi-badge cor=${c.ligado ? 'sucesso' : 'alerta'}>${c.ligado ? 'Ativo' : 'Pausado'}</urbi-badge>
+          </urbi-linha>
+          ${comPessoa ? html`<urbi-prosa papel="dica">Hoje as negociações novas vão para uma pessoa da equipe.</urbi-prosa>` : nothing}
+          <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-sliders" href=${urbiVerso.href('/ajustes?aba=negociador')}>Ajustar o Negociador</urbi-botao></urbi-linha>
+        </urbi-stack>
+      </urbi-card>
+      ${humanoPossivel
+        ? html`<urbi-card titulo="Negociador humano (opcional)" icone="fa-solid fa-user-plus">
+            <urbi-stack>
+              <urbi-prosa papel="secundario">A pessoa vê só as negociações que você atribuir e nunca envia abaixo do mínimo.</urbi-prosa>
+              ${this.pessoas()}
+              ${this.equipe!.negociadores.some((n) => n.tem_papel) ? this.quemConduz(c) : nothing}
+            </urbi-stack>
+          </urbi-card>`
+        : nothing}
     </urbi-stack>`;
   }
 }

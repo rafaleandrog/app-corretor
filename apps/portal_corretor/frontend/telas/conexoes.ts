@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { chamarApi, data, dataHora, enviar, filtrosNaUrl, gesto, mensagemDeErro } from '../apoio';
 
@@ -15,18 +16,11 @@ interface Conexoes {
 
 const CHAVE_ESTADO = 'pc-instagram-state';
 
-// Ajustes › Conexões (P12; bloco 8b, spec 9.2): o Instagram com o estado real, conectado pelo login do
+// Ajustes › Instagram e Canva (era Conexões; P12; bloco 8b, spec 9.2): o Instagram com o estado real, conectado pelo login do
 // próprio Instagram (Conectar · Conectado com o tipo de conta e o que pode publicar · Testar publicação ·
 // Desconectar); sem as credenciais da Meta na instância (#30), o cartão fica à vista, desligado e com o
 // porquê. O WhatsApp mostra os 3 passos da conexão, desligados até o bloco 6 (D-119, D-78), e a Agenda
 // a fase 6. A volta da Meta chega nesta tela com `?code=&state=`; o `state` gerado aqui confere a origem.
-
-/** Os 3 passos da conexão do WhatsApp (spec 11.1 P12), à vista e desligados até o bloco 6 (D-119, D-78). */
-export const PASSOS_WHATSAPP = [
-  { titulo: 'Entrar com a sua conta da Meta', texto: 'A mesma que você usa no Instagram ou no Facebook.' },
-  { titulo: 'Digitar o número que você já usa no WhatsApp Business', texto: 'Você continua usando o WhatsApp no celular; as conversas aparecem aqui também.' },
-  { titulo: 'Confirmar no celular', texto: 'Abra o WhatsApp Business no celular e leia o código que vai aparecer.' },
-] as const;
 
 /** O que cada tipo de conta publica pelo app (stories pela API pedem conta Comercial). */
 export const PODE_PUBLICAR = (tipo: string | null) =>
@@ -211,30 +205,111 @@ export class PcTelaConexoes extends LitElement {
     if (this.falha) return html`<urbi-banner variante="erro">${this.falha}<urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao></urbi-banner>`;
     if (!this.dados) return html`<urbi-loading></urbi-loading>`;
     return html`<urbi-stack>
-      <urbi-card titulo="WhatsApp" icone="fa-brands fa-whatsapp">
+      ${this.cartaoInstagram()}
+      ${cartaoCanva()}
+    </urbi-stack>`;
+  }
+}
+
+/** Canva (#389): sem conexão no MVP (integração por API é a #47). Só o atalho; a arte é feita lá e trazida de volta ao Estúdio. */
+export const URL_CANVA = 'https://www.canva.com/';
+export const FRASE_CANVA = 'A arte é feita no Canva e trazida de volta para o Estúdio. Não há conexão: o app não acessa a sua conta do Canva.';
+export function cartaoCanva() {
+  return html`<urbi-card titulo="Canva" icone="fa-solid fa-palette">
+    <urbi-stack>
+      <urbi-prosa papel="secundario">${FRASE_CANVA}</urbi-prosa>
+      <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" href=${URL_CANVA}>Abrir o Canva</urbi-botao></urbi-linha>
+    </urbi-stack>
+  </urbi-card>`;
+}
+
+interface DadosWhatsapp {
+  telefone: string | null;
+  cliques: number | null;
+  noAr: boolean;
+  botao: boolean;
+  pagina: Record<string, any>;
+}
+
+/** O que a tela de WhatsApp diz sobre as conversas no app (P-31 e P-32: bloqueado pela plataforma). */
+export const AVISO_WHATSAPP = 'O WhatsApp pelo app ainda depende da plataforma. Por enquanto o botão da sua Página abre o seu WhatsApp normal.';
+export const MOTIVO_MENSAGEIRO = 'Indisponível até o WhatsApp pelo app chegar.';
+
+// Ajustes › WhatsApp (#389, R4WhatsApp): sem botão de conectar. Situação (número, botão da Página com os
+// cliques dos últimos 30 dias, conversas no app indisponíveis) e duas chaves: "Mostrar o botão do WhatsApp
+// na Página" (o `whatsapp` do bloco Contato, `PUT /pagina`) e "Mensageiro responde no WhatsApp" (desabilitada).
+@customElement('pc-ajustes-whatsapp')
+export class PcAjustesWhatsapp extends LitElement {
+  @state() private d: DadosWhatsapp | null = null;
+  @state() private falha: string | null = null;
+  @state() private gravando = false;
+  private readonly vida = gesto();
+
+  connectedCallback() {
+    super.connectedCallback();
+    void this.carregar();
+  }
+
+  private async carregar() {
+    this.falha = null;
+    try {
+      const [conta, v] = await this.vida.esperar(Promise.all([chamarApi('/conta'), chamarApi('/pagina')]));
+      const contato = ((v?.pagina?.blocos ?? []) as Record<string, any>[]).find((b) => b.tipo === 'contato');
+      this.d = {
+        telefone: conta?.meu_perfil?.telefone ?? null,
+        cliques: v?.numeros?.cliques_whatsapp_30d ?? null,
+        noAr: !!v?.pagina?.publicada_em,
+        botao: !!contato && contato.ativo !== false && contato.whatsapp !== false,
+        pagina: v?.pagina ?? {},
+      };
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      this.falha = mensagemDeErro(e);
+    }
+  }
+
+  private async mostrarBotao(ligar: boolean) {
+    if (!this.d || this.gravando || !this.vida.vivo()) return;
+    this.gravando = true;
+    try {
+      const p = this.d.pagina;
+      const blocos = ((p.blocos ?? []) as Record<string, any>[]).map((b) => (b.tipo === 'contato' ? { ...b, whatsapp: ligar, ...(ligar ? { ativo: true } : {}) } : b));
+      await this.vida.esperar(enviar('PUT', '/pagina', { endereco: p.endereco, nome_exibicao: p.nome_exibicao, blocos, ...(p.tema_visual ? { tema_visual: p.tema_visual } : {}) }));
+      urbiVerso.notificar('Salvo.', 'sucesso');
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      await urbiVerso.alertar({ titulo: 'Não foi possível salvar', mensagem: mensagemDeErro(e), tipo: 'erro' });
+    } finally {
+      this.gravando = false;
+    }
+    await this.carregar();
+  }
+
+  render() {
+    if (this.falha) return html`<urbi-banner variante="erro">${this.falha}<urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao></urbi-banner>`;
+    if (!this.d) return html`<urbi-loading></urbi-loading>`;
+    const d = this.d;
+    return html`<urbi-stack>
+      <urbi-banner variante="info">${AVISO_WHATSAPP}</urbi-banner>
+      <urbi-card titulo="Situação" icone="fa-brands fa-whatsapp">
         <urbi-stack>
-          <urbi-linha quebrar><urbi-badge>chega numa próxima versão</urbi-badge></urbi-linha>
-          <urbi-prosa papel="secundario">A conexão com o WhatsApp depende de ajustes da plataforma. Quando chegar, ela leva três passos. Até lá, o Fazer agora abre o WhatsApp do seu celular com a mensagem pronta.</urbi-prosa>
-          <urbi-stack>
-            ${PASSOS_WHATSAPP.map(
-              (p, i) => html`<urbi-linha alinhar="inicio">
-                <urbi-badge>${i + 1}</urbi-badge>
-                <urbi-stack>
-                  <urbi-prosa>${p.titulo}</urbi-prosa>
-                  <urbi-prosa papel="dica">${p.texto}</urbi-prosa>
-                </urbi-stack>
-              </urbi-linha>`,
-            )}
-          </urbi-stack>
-          <urbi-linha><urbi-botao icone="fa-brands fa-whatsapp" desabilitado title="Indisponível até a conexão com o WhatsApp chegar">Conectar WhatsApp</urbi-botao></urbi-linha>
+          <urbi-linha justificar="entre" quebrar><urbi-prosa papel="secundario">Seu número</urbi-prosa><urbi-prosa>${d.telefone ?? 'Não informado'}</urbi-prosa></urbi-linha>
+          <urbi-linha justificar="entre" quebrar alinhar="centro"><urbi-prosa papel="secundario">Botão na sua Página</urbi-prosa><urbi-badge cor=${d.botao ? 'sucesso' : 'padrao'}>${d.botao ? 'Ligado' : 'Desligado'}</urbi-badge></urbi-linha>
+          <urbi-linha justificar="entre" quebrar><urbi-prosa papel="secundario">Cliques no botão de WhatsApp da sua Página (30 dias)</urbi-prosa><urbi-prosa>${d.cliques === null ? (d.noAr ? 'Ainda sem medição' : 'Página fora do ar') : d.cliques}</urbi-prosa></urbi-linha>
+          <urbi-linha justificar="entre" quebrar alinhar="centro"><urbi-prosa papel="secundario">Conversas no app</urbi-prosa><urbi-badge cor="alerta">Indisponível</urbi-badge></urbi-linha>
+          ${d.telefone ? nothing : html`<urbi-prosa papel="dica">Sem número, o botão da Página não aparece. Informe o seu WhatsApp em Seu perfil.</urbi-prosa>`}
         </urbi-stack>
       </urbi-card>
-      ${this.cartaoInstagram()}
-      <urbi-card titulo="Agenda" icone="fa-solid fa-calendar-days">
+      <urbi-card titulo="Chaves" icone="fa-solid fa-toggle-on">
         <urbi-stack>
-          <urbi-linha quebrar><urbi-badge>opcional · fase 6</urbi-badge></urbi-linha>
-          <urbi-prosa papel="secundario">A sincronização com uma agenda externa está prevista para a fase 6. Por enquanto, as visitas ficam na agenda do app, em Início.</urbi-prosa>
-          <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-calendar-days" desabilitado title="Indisponível até a fase 6">Conectar agenda</urbi-botao></urbi-linha>
+          <urbi-linha justificar="entre" alinhar="centro" quebrar>
+            <urbi-prosa>Mostrar o botão do WhatsApp na Página</urbi-prosa>
+            <urbi-toggle .checked=${live(d.botao)} ?disabled=${this.gravando} .ariaLabel=${'Mostrar o botão do WhatsApp na Página'} @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.mostrarBotao(e.detail)}></urbi-toggle>
+          </urbi-linha>
+          <urbi-linha justificar="entre" alinhar="centro" quebrar>
+            <urbi-stack expandir><urbi-prosa>Mensageiro responde no WhatsApp</urbi-prosa><urbi-prosa papel="dica">${MOTIVO_MENSAGEIRO}</urbi-prosa></urbi-stack>
+            <urbi-toggle .checked=${false} disabled .ariaLabel=${'Mensageiro responde no WhatsApp (indisponível)'}></urbi-toggle>
+          </urbi-linha>
         </urbi-stack>
       </urbi-card>
     </urbi-stack>`;

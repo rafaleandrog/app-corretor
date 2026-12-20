@@ -20,7 +20,11 @@ export const TELAS_APP: Record<string, { nome: string; doc: string }> = {
   '/ajustes/mensageiro': { nome: 'Ajustes › Agentes › Mensageiro', doc: 'conta-e-ajustes' },
   '/ajustes/negociador': { nome: 'Ajustes › Agentes › Negociador', doc: 'negociacao' },
   '/ajustes/conexoes': { nome: 'Ajustes › Conexões', doc: 'conexoes' },
-  '/ajustes/conta': { nome: 'Ajustes › Conta e marca', doc: 'conta-e-ajustes' },
+  '/ajustes/conta': { nome: 'Ajustes › Seu perfil', doc: 'conta-e-ajustes' },
+  '/ajustes/whatsapp': { nome: 'Ajustes › WhatsApp', doc: 'conta-e-ajustes' },
+  '/ajustes/instagram': { nome: 'Ajustes › Instagram e Canva', doc: 'conexoes' },
+  '/ajustes/equipe': { nome: 'Ajustes › Equipe', doc: 'negociacao' },
+  '/ajustes/avisos': { nome: 'Ajustes › Avisos', doc: 'automacao' },
   // A Marca virou parte de Conta e marca (P13); o endereço antigo segue valendo.
   '/ajustes/marca': { nome: 'Ajustes › Conta e marca', doc: 'estudio' },
   '/ajustes/funil': { nome: 'Ajustes › Funil e abordagens', doc: 'funil' },
@@ -51,6 +55,10 @@ export const PERGUNTAS_SUGERIDAS: Record<string, readonly [string, string, strin
   '/ajustes/agentes': ['O que o Negociador nunca vê?', 'Como limito as respostas do Negociador por dia?', 'Por que o Meu agente não tem interruptor?'],
   '/ajustes/negociador': ['O Negociador revela o meu ponto de recuo?', 'Quando o Negociador entra na conversa?', 'Como mudo o estilo do Negociador?'],
   '/ajustes/conexoes': ['Como conecto meu Instagram?', 'Que tipo de conta do Instagram eu preciso?', 'Quando chega o WhatsApp?'],
+  '/ajustes/whatsapp': ['Quando chega o WhatsApp pelo app?', 'O botão de WhatsApp da minha página funciona?', 'O que são os cliques no botão?'],
+  '/ajustes/instagram': ['Como conecto meu Instagram?', 'O Canva conecta com o app?', 'Que tipo de conta do Instagram eu preciso?'],
+  '/ajustes/equipe': ['Quem negocia por mim?', 'Como convido um negociador humano?', 'O negociador vê o meu ponto de recuo?'],
+  '/ajustes/avisos': ['O que cada aviso faz?', 'Como desligo um aviso?', 'Por onde o aviso chega?'],
   '/ajustes/conta': ['Onde cadastro meu CRECI?', 'Onde mudo as cores da minha marca?', 'Para que serve o tom de voz?'],
   '/ajustes/funil': ['Como mudo as etapas do funil?', 'Como o app decide a temperatura do contato?', 'O que é a abordagem do playbook?'],
 };

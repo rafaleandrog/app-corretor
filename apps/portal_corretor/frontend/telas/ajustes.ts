@@ -11,6 +11,7 @@ import { abrirAssistente } from './assistente.js';
 import './conta.js';
 import './marca.js';
 import './conexoes.js';
+import './regras-prontas.js';
 import './funil-ajustes.js';
 import './negociador-ajustes.js';
 import { agenteDaUrl } from './agentes.js';
@@ -41,6 +42,22 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
   negociador: {
     titulo: 'O que é o Negociador',
     texto: 'O assistente que conduz propostas e contrapropostas dentro do mandato de cada negociação. Aqui ficam o jeito dele (quando entra, estilo, suas instruções e respostas a objeções); os valores de cada negociação ficam no mandato, em Clientes › Negociações. Nada sai para o cliente sem passar pelas regras fixas.',
+  },
+  whatsapp: {
+    titulo: 'Sobre o WhatsApp',
+    texto: 'O botão da sua Página abre o WhatsApp normal do visitante com o seu número. As conversas dentro do app chegam quando a plataforma liberar a conexão.',
+  },
+  instagram: {
+    titulo: 'Instagram e Canva',
+    texto: 'Com o Instagram conectado, o Estúdio publica e agenda os posts por você. A conexão é da sua conta e você pode desconectar quando quiser. O Canva é só um atalho: a arte é feita lá e trazida de volta.',
+  },
+  equipe: {
+    titulo: 'Quem negocia por você',
+    texto: 'O Negociador conduz as propostas dentro do mandato de cada negociação. O aceite final é sempre seu.',
+  },
+  avisos: {
+    titulo: 'Sobre os avisos',
+    texto: 'São as regras prontas do app: cada uma cria tarefas e avisos no Início. Por onde o aviso chega (celular, e-mail) é uma preferência da plataforma, não do app.',
   },
   conexoes: {
     titulo: 'Por que conectar aqui',
@@ -98,15 +115,19 @@ export function lerEstadoDoMenu() {
   void Promise.all([
     ler('/conexoes', (r) => (!r?.disponivel ? 'indisponivel' : r.instagram ? (r.instagram.ultimo_erro ? 'atencao' : 'conectado') : 'desconectado') as EstadoAjustes['instagram']),
     ler('/negociador/config', (r) => (r ? { ligado: !!r.ligado, estilo: String(r.estilo ?? ''), conduz_padrao: String(r.conduz_padrao ?? 'ia') } : null)),
-    ler('/conta', (r) => r?.configuracoes ?? null),
+    ler('/conta', (r) => (r ? { configuracoes: r.configuracoes ?? null, telefone: (r.meu_perfil?.telefone ?? null) as string | null } : null)),
+    ler('/pagina', (r) => ({ cliques_30d: r?.numeros?.cliques_whatsapp_30d ?? null })),
+    ler('/automacoes', (r) => ({ ligadas: ((r?.regras ?? []) as { ativa: boolean }[]).filter((x) => x.ativa).length, total: (r?.regras ?? []).length })),
     ler('/agentes', (r) => (r ? { agentes: ((r.agentes ?? []) as { modelo: string; estado: string }[]).filter((a) => a.modelo !== 'porteiro').map((a) => ({ modelo: a.modelo, estado: a.estado })), precisa: Number(r.precisa_de_voce ?? 0) } : null)),
-  ]).then(([instagram, negociador, configuracoes, agentes]) => {
+  ]).then(([instagram, negociador, configuracoes, pagina, avisos, agentes]) => {
     if (minha !== estadoMenu.seq || !g.vivo()) return;
     estadoMenu.dados = {
       instagram: instagram ?? null,
       negociador: negociador ?? null,
-      configuracoes: configuracoes ?? null,
+      configuracoes: configuracoes?.configuracoes ?? null,
       agentes: (agentes?.agentes as EstadoAjustes['agentes']) ?? null,
+      whatsapp: { telefone: configuracoes?.telefone ?? null, cliques_30d: pagina?.cliques_30d ?? null },
+      avisos: avisos ?? null,
     };
     estadoMenu.precisa = agentes ? agentes.precisa : null;
     redesenharMenu();
@@ -143,8 +164,15 @@ function conteudoDa(aba: AbaAjustes, ir: (aba: string) => void) {
       });
     case 'negociador':
       return html`<pc-ajustes-negociador></pc-ajustes-negociador>`;
+    case 'whatsapp':
+      return html`<pc-ajustes-whatsapp></pc-ajustes-whatsapp>`;
+    case 'instagram':
     case 'conexoes':
       return html`<pc-tela-conexoes></pc-tela-conexoes>`;
+    case 'equipe':
+      return html`<pc-ajustes-equipe></pc-ajustes-equipe>`;
+    case 'avisos':
+      return html`<pc-regras-prontas></pc-regras-prontas>`;
     case 'conta':
       return html`<urbi-stack><pc-tela-conta parte="conta"></pc-tela-conta><pc-tela-marca></pc-tela-marca></urbi-stack>`;
     case 'funil':

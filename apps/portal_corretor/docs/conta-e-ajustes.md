@@ -1,6 +1,6 @@
 ---
 titulo: Conta e ajustes
-descricao: A tela de Ajustes (Conta e marca, Agentes, Conexões, Funil e abordagens, Horário de atendimento, Privacidade) — seus dados de corretor, a conta, a marca e as regras de atendimento.
+descricao: A tela de Ajustes (Seu perfil, Agentes, WhatsApp, Instagram e Canva, Equipe, Avisos, Funil e abordagens, Horário de atendimento, Privacidade) — seus dados de corretor, a conta, a marca e as regras de atendimento.
 ---
 
 # Conta e ajustes
@@ -10,7 +10,7 @@ esquerda e, à direita, o conteúdo com a ajuda embaixo (no celular, uma coluna 
 segue descreve cada parte:
 
 - **à esquerda**, as seções, cada uma com uma linha do que está valendo (por exemplo, "Instagram
-  conectado" em Conexões ou "1 ligado · 2 em breve" em Agentes);
+  conectado" em Instagram e Canva ou "1 ligado · 2 em breve" em Agentes);
 - **à direita**, o conteúdo da seção escolhida. Em **Conta e marca**, os campos ficam na própria tela,
   com **Salvar perfil e conta** e **Salvar marca**; em Horário de atendimento, o bloco tem o botão de
   lápis para editar;
@@ -19,12 +19,15 @@ segue descreve cada parte:
 
 | Seção | O que tem |
 |---|---|
-| **Conta e marca** | Seu perfil (nome profissional, CRECI, WhatsApp e regiões que atende), os dados da conta e a marca (logo, sua foto, cores, estilo, assinatura e tom de voz) |
+| **Seu perfil** (antes Conta e marca) | Seu perfil (nome profissional, WhatsApp, e-mail, **CRECI (opcional)** e regiões que atende; "Sem CRECI você usa tudo normalmente. Ele só aparece na sua Página se você preencher."), os dados da conta e a marca (logo, sua foto, cores, estilo, assinatura e tom de voz) |
 | **Agentes** | Os agentes de IA da conta (Negociador, Meu agente, Atendente do site e Mensageiro): o que cada um vê e faz, as permissões, o limite diário do Negociador, o uso e o histórico — ver [Agentes](agentes.md) |
 | **Agentes › Meu agente** | O passo a passo para ligar o seu Claude ou ChatGPT ao app (endereço do servidor, pedido de ativação à equipe, o que ele pode e não pode) — ver [Conectar seu agente](conectar-seu-agente.md) |
 | **Agentes › Mensageiro** | Ainda nada para configurar: o Mensageiro chega com a conexão do WhatsApp |
 | **Agentes › Negociador** | Quando entra (quatro momentos), quem negocia por padrão (o Negociador IA ou uma pessoa, com **Convidar negociador**, só o e-mail, e os convites), estilo, regras fixas, suas instruções e respostas a objeções; à direita, **Testar** e os números do mês — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) e [Negociador humano](negociacao.md#negociador-humano) |
-| **Conexões** | O Instagram (com **Testar publicação**), o WhatsApp (os três passos, quando chegar) e a Agenda ("fase 6") — ver [Conexões (Instagram)](conexoes.md) |
+| **WhatsApp** | Aviso de que o WhatsApp pelo app ainda depende da plataforma (o botão da sua Página abre o seu WhatsApp normal); o seu número, o botão na Página (ligado ou não), os **cliques no botão de WhatsApp da sua Página** nos últimos 30 dias e "Conversas no app: Indisponível". Duas chaves: **Mostrar o botão do WhatsApp na Página** (funciona) e **Mensageiro responde no WhatsApp** (desabilitada, com o motivo). Não há botão para conectar |
+| **Instagram e Canva** | O Instagram (com **Testar publicação** e o aviso da renovação de 60 dias) e o Canva, que é só o atalho **Abrir o Canva**: a arte é feita lá e trazida de volta ao Estúdio, sem conexão — ver [Instagram](conexoes.md) |
+| **Equipe** | "Quem negocia por você": o Negociador (padrão em todo negócio; o aceite final é sempre seu) e, só onde a instalação permite mais de uma pessoa por conta, o **Negociador humano (opcional)** com **Convidar negociador** — ver [Negociador humano](negociacao.md#negociador-humano) |
+| **Avisos** | As regras prontas do app (contato novo, decisão esperando você, proposta que vence, resumo do dia…), cada uma com liga e desliga. Por onde o aviso chega (celular, e-mail) é preferência da plataforma e não fica no app |
 | **Funil e abordagens** | Etapas de cada funil e a abordagem por etapa e temperatura — ver [Funil](funil.md) |
 | **Horário de atendimento** | As regras de atendimento, abaixo |
 | **Privacidade** | O consentimento dos clientes (que fica na ficha de cada um) e **Exportar contatos** |
@@ -145,3 +148,6 @@ volta junto com o WhatsApp, quando houver mensagem para medir. O valor gravado c
 - **Exportar contatos:** baixa a planilha com os contatos da sua conta, a mesma do botão
   **Exportar dados** da ficha do cliente (cartão Privacidade). Para tirar um contato da lista, use
   **Remover cliente** no mesmo cartão: o histórico fica guardado.
+
+
+Os endereços antigos continuam abrindo: `?aba=conexoes` e `/ajustes/conexoes` (retorno do Instagram) abrem Instagram e Canva; `?aba=negociador` abre o Negociador dentro de Agentes. As regras prontas, que ficavam em Funil e abordagens, agora estão em Avisos.

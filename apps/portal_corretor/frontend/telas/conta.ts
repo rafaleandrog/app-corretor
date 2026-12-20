@@ -56,6 +56,9 @@ function rascunhoDe(d: DadosConta): Rascunho {
 // `pc-tela-marca`) e Ajustes › Horário de atendimento: o mesmo `GET /conta`, cada seção mostra a sua
 // parte. O CRECI é opcional e sem estado de verificação (D-93): vazio, só a frase. O aviso do CRECI
 // (C1) fica na direita.
+/** Texto de apoio do campo CRECI (D-93): opcional, nunca bloqueia. */
+export const TEXTO_CRECI = 'Sem CRECI você usa tudo normalmente. Ele só aparece na sua Página se você preencher.';
+
 @customElement('pc-tela-conta')
 export class PcTelaConta extends LitElement {
   @property() parte: 'conta' | 'atendimento' = 'conta';
@@ -227,8 +230,10 @@ export class PcTelaConta extends LitElement {
             ${campo('Nome profissional', 'nome_profissional', { placeholder: urbiVerso.usuario()?.nome ?? 'Como os clientes te conhecem', desabilitado: bloqueado })}
             ${campo('CRECI (opcional)', 'creci', { placeholder: 'DF-12345-F', desabilitado: bloqueado })}
             ${campo('WhatsApp', 'telefone', { placeholder: '(61) 99999-9999', tipo: 'tel', desabilitado: bloqueado })}
+            <urbi-input label="E-mail" tipo="email" valor=${urbiVerso.usuario()?.email ?? ''} desabilitado></urbi-input>
             ${campo('Regiões que atende', 'regioes', { placeholder: 'Ex.: Lago Sul, Sudoeste, Jardim Botânico', desabilitado: bloqueado })}
           </urbi-grid>
+          <urbi-prosa papel="dica">${TEXTO_CRECI}</urbi-prosa>
           <urbi-prosa papel="dica">A foto do perfil fica em Sua marca, logo abaixo, e aparece na sua página, nas seleções e no portal do cliente.</urbi-prosa>
         </urbi-stack>
       </urbi-card>
