@@ -32,8 +32,8 @@ assim que existe um cliente, e não aparece quando a lista está vazia só por c
 O mesmo vale, para conta sem registro do tipo, no Início (a fila só em conta sem nenhum cliente e a Agenda de hoje, à direita, só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
 Estúdio e na Página antes de publicar.
 
-**Novo cliente** traz um aviso discreto — "Cadastre só quem já falou com você ou pediu contato. Registrar a
-autorização do cliente protege você (LGPD)." — e a caixa **O cliente autorizou ser contatado**, desmarcada
+**Novo cliente** traz, sempre visível, o aviso "Cadastre só quem autorizou o contato." e que o resto (faixa
+de preço, bairros, prazo) o Mensageiro preenche a partir da conversa e você confere depois — e a caixa **O cliente autorizou ser contatado**, desmarcada
 por padrão. Marcada, o app registra o consentimento (canal "cadastro manual", confirmado por você) na
 mesma hora do cadastro e na linha do tempo; desmarcada, o cliente fica "sem consentimento registrado" na
 ficha e você registra depois. Nunca impede de salvar. A rota `POST /contatos` aceita o campo opcional
@@ -72,8 +72,8 @@ Na **Lista**:
   **origem** (por onde o contato chegou) e mostra quantos estão ligados. Tudo combina com a busca e
   com o filtro pronto.
 - A busca e os filtros ficam no endereço da página: dá para voltar ou guardar o link.
-- **Novo** (o diálogo **Novo cliente**, o mesmo nome do menu Criar): nome, telefone ou e-mail, papel (comprador ou proprietário) e por onde chegou. Sem papel
-  informado, o contato entra como comprador. O telefone é guardado no formato internacional
+- **Novo** (o diálogo **Novo cliente**, o mesmo nome do menu Criar): nome e WhatsApp ou telefone (os dois obrigatórios), interesse, de onde veio e anotação (interesse e anotação
+  entram nas observações do contato). O contato entra como comprador; e-mail, papel e campanha se editam na ficha. O telefone é guardado no formato internacional
   (`+55…`); sem o `+`, o app assume Brasil. Salvo, a ficha do contato novo abre. Se o app recusar
   (telefone inválido, nome em branco), o formulário reabre com o que você digitou e a mensagem no
   alto; se o telefone já for de outro contato, **Abrir <nome>** abre a ficha dele (ou **Corrigir**
@@ -92,7 +92,8 @@ e **Corrigir** reabre o formulário com o que você digitou. Clicar fora do form
 
 No celular, os contatos chegam por conversa fora do app. Em vez de digitar, você cola a conversa e o
 **Mensageiro** monta o cadastro (nome, telefone, interesse, de onde veio, anotação). **Nenhum contato é gravado até
-você conferir e confirmar.** A tela desta função chega depois; estas são as rotas que ela usa (todas do
+você conferir e confirmar.** A tela é o botão **Colar uma conversa e deixar o Mensageiro cadastrar**, em Clientes: ela mostra o aviso de que o
+texto vai ao Mensageiro, espera o cadastro sugerido, deixa você conferir e só então grava; estas são as rotas que ela usa (todas do
 corretor da conta, nenhuma é ferramenta MCP):
 
 - `POST /entradas/conversa-colada` com `{ "texto": "...", "ciente_envio_ia": true }`. O texto vai ao Mensageiro,
@@ -158,10 +159,10 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
 - **Enviados:** imóveis, arquivos e mensagens registrados, com os cliques no link; o **+** registra um
   envio (ver [Enviados ao cliente](desempenho.md#enviados-ao-cliente)).
 - **Negócios:**
-  - **Negócios:** cada negócio com a etapa, o valor, o imóvel e a **comissão prevista**
-    ("Comissão prevista R$ 72.500 · 5%", ou "Sem comissão prevista"), e os botões **Editar valores**
+  - **Negócios:** cada negócio com a etapa, o valor, o imóvel e a **comissão deste negócio**
+    ("Comissão deste negócio R$ 72.500 · 5%", ou "Sem comissão prevista"), e os botões **Editar valores**
     e **Mudar etapa**; o **+** abre um negócio novo. **Editar valores** abre, dentro do negócio, os
-    três campos **Valor do negócio (R$)**, **Comissão prevista (%)** e **Comissão prevista (R$)**: ao
+    três campos **Valor do negócio (R$)**, **Comissão deste negócio (%)** e **Comissão deste negócio (R$)**: ao
     digitar num, o outro de comissão é recalculado na hora; **Salvar** grava, **Cancelar** desfaz (ver
     [Comissão prevista](#comissão-prevista)). Com a aba Negócios aberta, a coluna da direita mostra o
     cartão **Negócio** (o que está em edição, ou o primeiro em andamento): etapa, chance da etapa,
@@ -385,3 +386,13 @@ importar de novo. Contatos importados entram
 preservados): nome, telefone, e-mail, papéis, temperatura, origem e campanha (por onde cada um chegou), próximo passo (o quê e quando) e
 data de cadastro. Células que começam como fórmula (`=`, `@`, ou `+`/`-` seguidos de texto) ganham um
 apóstrofo para o Excel não executá-las; telefones e números com sinal saem como estão.
+
+### Lista, ficha e Negócio (I5)
+
+- A lista mostra, acima das linhas, "38 clientes · 5 em proposta" (o total da consulta e os clientes em
+  proposta da conta; com filtro, "neste filtro"). Só contagens reais.
+- Na ficha, enquanto o cliente é novo (veio da Página e ainda não teve o primeiro contato), o cartão **Como
+  chegou até você** mostra o formulário e o cadastro na hora pelo app. Depois do primeiro contato o cartão sai e
+  a trilha fica na linha do tempo. Os passos do Porteiro e do Mensageiro entram com o registro das ações dos agentes.
+- Na tela do Negócio, o cabeçalho traz "Rodada 2 de 4" e "Proposta vale até 19 dez", o resumo traz a **Comissão
+  deste negócio** e, só para o corretor e o negociador humano atribuído, o cartão **O que o proprietário aceita**.

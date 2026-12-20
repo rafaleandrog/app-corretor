@@ -183,7 +183,7 @@ test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha
     assert.match(r.lista, /R\$ 1,32 mi × R\$ 1,45 mi · −9%/);
     assert.match(r.lista, /Você · (agora|há )/, 'quem conduz e o tempo desde a última rodada');
     assert.match(r.centro, /Ana Ribeiro · Casa 4 quartos, Jardim Botânico/);
-    assert.match(r.centro, /rodada 1 de 4/);
+    assert.match(r.centro, /Rodada 1 de 4/);
     assert.equal(r.tabela, 0, 'a escada não é mais a tabela de 8 colunas');
     assert.ok(r.escada >= 1);
 
