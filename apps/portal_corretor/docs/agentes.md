@@ -32,8 +32,8 @@ agente novo.
   - **O que cada um faz sozinho:** uma linha por verbo, com quem faz e o que é. **Registrar** e **escalar**
     têm cadeado ("Sempre"); o que a lista do agente marca como seu (preço, desconto, reserva, comissão,
     aprovar peça, proposta, aceite final, abaixo do recuo) tem cadeado e "Sempre com você". O resto tem a
-    chave de ligar: desligado, o agente prepara e você aprova em **Para você**; ligado, ele faz e você
-    pode desfazer. A chave grava pelo próprio agente, com a versão lida.
+    chave de ligar: desligado, o agente prepara e você aprova em **Para você**; ligado, ele faz sozinho e o que já foi
+    enviado ao cliente não se desfaz. A chave grava pelo próprio agente, com a versão lida.
 - **À direita**, **Como funcionam os agentes** e **Precisa de você**, com quantas negociações esperam a
   sua decisão e o atalho **Ver no Início**. Com o **Meu agente** aberto, ela mostra no lugar **Por que a
   equipe ativa?** e **Ajuda**.

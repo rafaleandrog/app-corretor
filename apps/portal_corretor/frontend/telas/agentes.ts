@@ -78,7 +78,7 @@ const FRASE_CARTAO: Record<string, string> = {
 /** O aviso de custo e do mínimo do proprietário: sempre visível (decisão do dono). */
 export const AVISO_CUSTO =
   'Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para essa conta; no Negociador, isso inclui o mínimo que o proprietário aceita.';
-export const FRASE_DELEGACAO = 'Desligado = o agente prepara e você aprova em “Para você”. Ligado = ele faz e você pode desfazer.';
+export const FRASE_DELEGACAO = 'Desligado = o agente prepara e você aprova em “Para você”. Ligado = ele faz sozinho; o que já foi enviado ao cliente não se desfaz.';
 /** Os verbos que o app e o Porteiro fazem sempre (não têm chave): a linha mostra o cadeado. */
 const SEMPRE: { verbo: string; quem: string; o_que: string }[] = [
   { verbo: 'registrar', quem: 'App', o_que: 'Anota na linha do tempo o que aconteceu' },
@@ -111,8 +111,8 @@ export function quando(iso: string, agora = new Date()): string {
   return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hora}`;
 }
 
-/** O agente do endereço (`?agente=`), ou o Negociador. */
-export const agenteDaUrl = (): ModeloAgente => abaDaUrl([...MODELOS_AGENTE], { chave: 'agente' }) as ModeloAgente;
+/** O agente do endereço (`?agente=`, inclusive `porteiro`), ou o Negociador. */
+export const agenteDaUrl = (): ModeloAgente | 'porteiro' => abaDaUrl([...MODELOS_AGENTE, 'porteiro'], { chave: 'agente' }) as ModeloAgente | 'porteiro';
 
 // Ajustes › Agentes (#296, P18-Agentes): a grade 2 × 2 dos agentes da conta e, embaixo, o detalhe do
 // escolhido (o que faz, o que pode ver, o que nunca entra, permissões, limite e uso, histórico). Mudam o

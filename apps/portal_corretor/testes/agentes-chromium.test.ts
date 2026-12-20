@@ -267,6 +267,11 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     assert.match(r.centro, /Chega com a conexão do WhatsApp\./);
     assert.match(r.centro, /Saber mais/);
     assert.doesNotMatch(r.centro, /Limite e uso|Permissões/);
+    // `?agente=porteiro` sobrevive ao recarregar (antes voltava ao Negociador).
+    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes&agente=porteiro`);
+    await esperar();
+    r = await ler();
+    assert.ok(r.centro.includes('Sempre ligado'), 'Porteiro selecionado pela URL');
     // Meu agente (#298, P19): os cinco cartões, o endereço do servidor MCP e o pedido de ativação.
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes&agente=meu_agente`);
     await pagina.evaluate(() => {
