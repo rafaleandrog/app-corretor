@@ -37,7 +37,9 @@ test('A lista mostra "N clientes · M em proposta" com as contagens reais', () =
 test('A ficha e o Negócio dizem "Comissão deste negócio", nunca "comissão prevista"', () => {
   for (const f of ['frontend/telas/ficha-contato.ts', 'frontend/telas/negociacoes.ts']) {
     const t = fonte(f);
-    assert.doesNotMatch(t, /Comissão prevista/, f);
+    // Nenhum texto da tela usa o termo da soma ponderada do Início, em qualquer caixa e sem a função que o monta.
+    assert.doesNotMatch(t, /comiss(ã|a)o prevista/i, f);
+    assert.doesNotMatch(t, /rotuloComissaoPrevista/, f);
     assert.match(t, /Comissão deste negócio/, f);
   }
 });

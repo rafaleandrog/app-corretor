@@ -160,13 +160,13 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
   envio (ver [Enviados ao cliente](desempenho.md#enviados-ao-cliente)).
 - **Negócios:**
   - **Negócios:** cada negócio com a etapa, o valor, o imóvel e a **comissão deste negócio**
-    ("Comissão deste negócio R$ 72.500 · 5%", ou "Sem comissão prevista"), e os botões **Editar valores**
+    ("Comissão deste negócio R$ 72.500 · 5%", ou "Sem comissão neste negócio"), e os botões **Editar valores**
     e **Mudar etapa**; o **+** abre um negócio novo. **Editar valores** abre, dentro do negócio, os
     três campos **Valor do negócio (R$)**, **Comissão deste negócio (%)** e **Comissão deste negócio (R$)**: ao
     digitar num, o outro de comissão é recalculado na hora; **Salvar** grava, **Cancelar** desfaz (ver
     [Comissão prevista](#comissão-prevista)). Com a aba Negócios aberta, a coluna da direita mostra o
     cartão **Negócio** (o que está em edição, ou o primeiro em andamento): etapa, chance da etapa,
-    valor, comissão prevista e imóvel, com o lembrete de que a comissão fica só com você.
+    valor, comissão deste negócio e imóvel, com o lembrete de que a comissão fica só com você.
   - **Agenda:** as atividades marcadas com o contato, da mais próxima para a mais distante, com
     **Feito** e, nas visitas, **Retorno**; o **+** agenda. As já feitas, canceladas ou sem
     comparecimento ficam na seta do cartão.

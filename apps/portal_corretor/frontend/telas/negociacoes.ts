@@ -414,7 +414,7 @@ class NegociacaoAberta {
         como === 'ganha'
           ? {
               titulo: 'Encerrar como ganha',
-              mensagem: 'O valor final passa a ser o valor do negócio, e o app calcula a comissão prevista.',
+              mensagem: 'O valor final passa a ser o valor do negócio, e o app calcula a comissão deste negócio.',
               campos: [{ nome: 'valor', tipo: 'texto', rotulo: 'Valor final (R$)', obrigatorio: true, valor: oferta ? (oferta.valor_c / 100).toLocaleString('pt-BR') : '' }],
               rotuloConfirmar: 'Encerrar como ganha',
             }

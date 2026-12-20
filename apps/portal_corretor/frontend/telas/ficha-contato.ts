@@ -9,7 +9,7 @@ import { tarefaDaAbordagem } from '../../comum/funil';
 import { avisoDeEntrada } from '../../comum/negociador-gatilhos';
 import {
   AVISO_PERCENTUAL_AJUSTADO, bpEmTexto, chipsDoPerfilBusca, corpoDoRascunho, fracaoEmBp, PAPEIS_NA_TELA, rascunhoDoNegocio, recalcularRascunho, reaisCompactos,
-  rotuloComissaoPrevista, temperaturaVisivel, type RascunhoValores,
+  temperaturaVisivel, type RascunhoValores,
 } from '../../comum/crm';
 import { linkWhatsapp } from '../../comum/pagina';
 import { abaDaUrl, abaNaUrl, chamarApi, chamarFetch, chip, contaDeTrabalho, seNaoContaTrocada, data, dataHora, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, juntarDataHora, mensagemDeErro, opcoes, opcoesChip, reais, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil } from '../apoio.js';
@@ -428,7 +428,7 @@ export class FichaContato {
         <urbi-input label="Comissão deste negócio (%)" valor=${r.pct} placeholder="5" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('pct', e.detail?.valor)}></urbi-input>
         <urbi-input label="Comissão deste negócio (R$)" valor=${r.rs} placeholder="72.500,00" @urbi:input-change=${(e: CustomEvent) => this.digitarValor('rs', e.detail?.valor)}></urbi-input>
       </urbi-grid>
-      <urbi-prosa papel="secundario">A comissão prevista é uma estimativa sua. O app não decide valor nem desconto.</urbi-prosa>
+      <urbi-prosa papel="secundario">A comissão deste negócio é uma estimativa sua. O app não decide valor nem desconto.</urbi-prosa>
       <urbi-linha>
         <urbi-botao ?carregando=${this.s.salvandoValores} @click=${() => void this.salvarValores()}>Salvar</urbi-botao>
         <urbi-botao variante="secundario" ?desabilitado=${this.s.salvandoValores} @click=${() => this.cancelarValores()}>Cancelar</urbi-botao>
@@ -893,15 +893,22 @@ export class FichaContato {
     </urbi-card>`;
   }
 
-  /** "Comissão deste negócio R$ 72.500 · 5%" ou a frase, nunca R$ 0 (#282). */
-  private textoComissao(n: Linha) {
+  /** "R$ 72.500 · 5%" ou null quando o negócio não tem comissão (nunca R$ 0, #282). */
+  private valorDaComissao(n: Linha): string | null {
+    if (!n.comissao_prevista_c) return null;
     const bp = fracaoEmBp(n.comissao_pct);
-    return `${rotuloComissaoPrevista(n.comissao_prevista_c)}${n.comissao_prevista_c && bp !== null ? ` · ${bpEmTexto(bp)}%` : ''}`;
+    return `${reaisCompactos(Number(n.comissao_prevista_c))}${bp !== null ? ` · ${bpEmTexto(bp)}%` : ''}`;
+  }
+
+  /** "Comissão deste negócio R$ 72.500 · 5%" ou a frase sem comissão (#384). */
+  private textoComissao(n: Linha) {
+    const v = this.valorDaComissao(n);
+    return v ? `Comissão deste negócio ${v}` : 'Sem comissão neste negócio';
   }
 
   /**
    * Direita da aba Negócios (P04-Cliente-negocio-edicao): o negócio em edição (ou o primeiro em
-   * andamento) com etapa, probabilidade, valor, comissão prevista e imóvel, e o aviso de sigilo.
+   * andamento) com etapa, probabilidade, valor, comissão do negócio e imóvel, e o aviso de sigilo.
    */
   private cartaoNegocioContexto() {
     const negocios = this.s.ficha!.negocios;
@@ -909,12 +916,11 @@ export class FichaContato {
     if (!n) return nothing;
     const etapa = this.s.etapas.find((e) => e.id === n.etapa_id);
     const prob = etapa?.probabilidade === null || etapa?.probabilidade === undefined ? null : Math.round(Number(etapa.probabilidade) * 100);
-    const bp = fracaoEmBp(n.comissao_pct);
     const linhas: [string, string][] = [
       ['Etapa', n.etapa_nome ?? '—'],
       ['Probabilidade da etapa', prob === null ? '—' : `${prob}%`],
       ['Valor do negócio', n.valor_estimado_c ? reaisCompactos(Number(n.valor_estimado_c)) : '—'],
-      ['Comissão deste negócio', n.comissao_prevista_c ? `${reaisCompactos(Number(n.comissao_prevista_c))}${bp !== null ? ` · ${bpEmTexto(bp)}%` : ''}` : 'Sem comissão prevista'],
+      ['Comissão deste negócio', this.valorDaComissao(n) ?? 'Sem comissão neste negócio'],
       ['Imóvel', n.imovel_codigo ? `${n.imovel_titulo ? `${n.imovel_titulo} · ` : ''}${n.imovel_codigo}` : '—'],
     ];
     return html`<urbi-card titulo="Negócio" icone="fa-solid fa-handshake">
