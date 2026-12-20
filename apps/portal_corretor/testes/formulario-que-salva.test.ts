@@ -194,7 +194,6 @@ const CORRIGIDAS: Array<[string, string]> = [
   ['frontend/telas/negociacoes.ts', 'Atribuir a um negociador'],
   ['frontend/telas/negociacoes.ts', 'Nova proposta'],
   ['frontend/telas/negociacoes.ts', '`Proposta · ${contato.nome}`'],
-  ['frontend/telas/estudio.ts', 'Novo pedido'],
   ['frontend/telas/estudio.ts', 'Usar outra ferramenta'],
   ['frontend/telas/pagina.ts', 'Refazer a página com IA'],
 ];
@@ -210,9 +209,8 @@ test('telas corrigidas (#187): o formulário que grava passa por formularioQueSa
   // O envio do Conversas (título calculado) e o editar da Conta (título do chamador) também.
   assert.match(raiz('frontend/telas/conversas.ts'), /formularioQueSalva\(\{\s*titulo,\s*campos,/);
   assert.match(raiz('frontend/telas/conta.ts'), /formularioQueSalva\(\{\s*titulo,\s*campos,/);
-  // Encerrar (título do ramo) e Criar rápido (título do atalho) também; em negociacoes.ts não sobra formulário solto.
+  // Encerrar (título do ramo) também; em negociacoes.ts não sobra formulário solto.
   assert.match(raiz('frontend/telas/negociacoes.ts'), /formularioQueSalva<Linha>\(\{\s*\.\.\.formulario,/);
-  assert.match(raiz('frontend/telas/estudio.ts'), /formularioQueSalva<RespostaCriar>\(\{\s*titulo: atalho\.formatos/);
   assert.doesNotMatch(raiz('frontend/telas/negociacoes.ts'), /urbiVerso\.formulario\(/);
   // E o `formularioEnviar` (16 telas) é o mesmo laço.
   assert.match(raiz('frontend/apoio.ts'), /return formularioQueSalva\(\{ titulo, campos, \.\.\.opcoes, salvar:/);

@@ -253,11 +253,15 @@ export const MOTIVOS_NOVA_PECA: { valor: Objetivo; rotulo: string }[] = [
   { valor: 'visita_aberta', rotulo: 'Visita aberta' },
 ];
 
-/** O corpo de `POST /estudio/pedido` do "Nova peça": um imóvel, um formato, o motivo; sem texto de pedido. */
-export function corpoNovaPeca(v: { imovel_id?: unknown; formato?: unknown; objetivo?: unknown }): { imovel_id: number; formatos: Formato[]; objetivo: Objetivo } {
+/**
+ * O corpo de `POST /estudio/pedido` do "Nova peça": um imóvel, um formato e o motivo (Imóvel novo, o padrão); o "O que
+ * destacar" do corretor, quando escrito, vai como `pedido` (a rota o passa aos textos). Vazio, sem a chave.
+ */
+export function corpoNovaPeca(v: { imovel_id?: unknown; formato?: unknown; objetivo?: unknown; destaque?: unknown }): { imovel_id: number; formatos: Formato[]; objetivo: Objetivo; pedido?: string } {
   const formato = FORMATOS_NOVA_PECA.find((f) => f.valor === v.formato)?.valor ?? FORMATOS_NOVA_PECA[0].valor;
   const objetivo = MOTIVOS_NOVA_PECA.find((m) => m.valor === v.objetivo)?.valor ?? MOTIVOS_NOVA_PECA[0].valor;
-  return { imovel_id: Number(v.imovel_id), formatos: [formato], objetivo };
+  const pedido = String(v.destaque ?? '').trim().slice(0, 1000);
+  return { imovel_id: Number(v.imovel_id), formatos: [formato], objetivo, ...(pedido ? { pedido } : {}) };
 }
 
 // ---------- Baixar (#299) ----------

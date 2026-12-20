@@ -360,3 +360,61 @@ test('campanha da peça nas rotas: link, números só pelo link da peça, resumo
     assert.deepEqual([m.num, m.den], [0, 1], 'B conta só os contatos dela; origem peca-N de B sem peça em B não conta');
   });
 });
+
+// I7 (#386): Reescrever a legenda da Peça. Mesma geração da criação; sem IA recusa (503) e não troca o texto.
+test('POST /estudio/pecas/:id/reescrever: com IA troca legenda e hashtags e devolve a aprovada a rascunho; sem IA, travada e outra conta recusam', async () => {
+  const banco = new BancoFalso(UNICOS);
+  let pid = 0;
+  await comServidor(rotas, AcomIA, banco, {}, async (chamar) => {
+    const im = await imovelAnunciado(chamar as Chamar);
+    pid = (await chamar('POST', '/estudio/pedido', { imovel_id: im.id, objetivo: 'novo_imovel', formatos: ['post_1x1'] })).corpo.pecas[0].id;
+    await chamar('PUT', `/estudio/pecas/${pid}/arquivos`, { upload_ids: [11], motor: 'canva_ia' });
+    assert.equal((await chamar('POST', `/estudio/pecas/${pid}/aprovar`)).status, 200);
+    await chamar('PATCH', `/estudio/pecas/${pid}`, { legenda: 'x' }); // volta a rascunho
+    await chamar('POST', `/estudio/pecas/${pid}/aprovar`);
+    const r = await chamar('POST', `/estudio/pecas/${pid}/reescrever`);
+    assert.equal(r.status, 200);
+    assert.notEqual(r.corpo.legenda, 'x', 'a legenda é a que a IA escreveu');
+    assert.equal(r.corpo.estado, 'rascunho', 'peça aprovada volta a rascunho: texto novo pede nova aprovação');
+    assert.equal(r.corpo.aprovada_em, null);
+    assert.equal((await chamar('POST', '/estudio/pecas/999999/reescrever')).status, 404);
+  });
+  // Sem IA: 503 e o texto fica como estava.
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const antes = banco.linhas('pecas').find((p) => p.id === pid)!.legenda;
+    const r = await chamar('POST', `/estudio/pecas/${pid}/reescrever`);
+    assert.equal(r.status, 503);
+    assert.equal(banco.linhas('pecas').find((p) => p.id === pid)!.legenda, antes, 'sem IA nada muda');
+    // Peça travada (agendada, publicando ou publicada) não muda.
+    banco.linhas('pecas').find((p) => p.id === pid)!.estado = 'publicada';
+    assert.equal((await chamar('POST', `/estudio/pecas/${pid}/reescrever`)).status, 409);
+  });
+  // Isolamento (spec 4.5): a peça de A responde 404 para B, mesmo com IA ligada.
+  await comServidor(rotas, { ...B, extras: { arquivos, ia: iaLigada } }, banco, {}, async (chamar) => {
+    assert.equal((await chamar('POST', `/estudio/pecas/${pid}/reescrever`)).status, 404, 'recurso de outra conta responde não encontrado');
+  });
+});
+
+test('reescrever relê a peça depois da IA: peça agendada enquanto a IA escrevia recusa (409) e não troca o texto', async () => {
+  const banco = new BancoFalso(UNICOS);
+  let pid = 0;
+  let antes = '';
+  const iaQueAgenda = {
+    estadoSlot: iaLigada.estadoSlot,
+    consultar: async (o: { contexto: string }) => {
+      // Outra aba agenda a peça enquanto a IA escreve.
+      const alvo = pid ? banco.linhas('pecas').find((p) => p.id === pid) : null;
+      if (alvo && alvo.estado === 'rascunho') alvo.estado = 'agendada';
+      return iaLigada.consultar(o);
+    },
+  };
+  await comServidor(rotas, { ...A, extras: { arquivos, ia: iaQueAgenda } }, banco, {}, async (chamar) => {
+    const im = await imovelAnunciado(chamar as Chamar);
+    pid = (await chamar('POST', '/estudio/pedido', { imovel_id: im.id, objetivo: 'novo_imovel', formatos: ['post_1x1'] })).corpo.pecas[0].id;
+    antes = banco.linhas('pecas').find((p) => p.id === pid)!.legenda;
+    banco.linhas('pecas').find((p) => p.id === pid)!.estado = 'rascunho';
+    const r = await chamar('POST', `/estudio/pecas/${pid}/reescrever`);
+    assert.equal(r.status, 409);
+    assert.equal(banco.linhas('pecas').find((p) => p.id === pid)!.legenda, antes, 'o texto não foi trocado');
+  });
+});
