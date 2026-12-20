@@ -17,6 +17,7 @@ import { diaCivil } from '../comum/fuso';
 import { ENCERRADOS } from '../comum/negociacao';
 import { exigePassagem, sanearResposta, validarMovimento, type Garantia, type RespostaNegociador } from '../comum/negociador';
 import { publicarDoSistema } from './eventos';
+import { agendarLembreteDoSistema, marcarEsperando, porteiroConectado, tirarEsperando } from './agente-parado';
 import { paraMotor, paraResumo } from './negociacao';
 
 // Gravação do envelope (B8; `specs/fluxo_de_negocio.md` § 4). É o registro a mais de cada entrada: o que o
@@ -246,7 +247,13 @@ export async function gravarEnvelope(trx: HelperDados, conta: number, entrada: N
           const estado = estadoInicial(c, !!c.sugerida);
           return { estado, por_que_parou: estado === 'executada' ? null : porQueParou(c), aprovado_por_id: null };
         })();
-  const estado = plano.estado;
+  // B12 (§ 9.2 passo 3): com o Porteiro conectado, a entrada de fora que a regra mandaria ao corretor espera
+  // a classificação dele (`a_classificar`), e o que a regra decidiu fica guardado em `classificado_por.se_parar`
+  // para o lembrete de agente parado (10 min). O que a regra já executou (a parte do app) não espera, e a fala
+  // de preço segue com a regra e o motor do Negociador de hoje (o Negociador de fora é o B14).
+  const esperaPorteiro =
+    e.agente === 'app' && plano.estado !== 'executada' && c.tipo_acao !== 'negociar' && (await porteiroConectado(trx, conta));
+  const estado = esperaPorteiro ? 'a_classificar' : plano.estado;
   const linha = await trx.criar('acoes_agente', {
     versao: VERSAO_ENVELOPE,
     chave_idempotencia: e.chave.slice(0, 200),
@@ -263,12 +270,16 @@ export async function gravarEnvelope(trx: HelperDados, conta: number, entrada: N
     sensibilidade: c.sensibilidade,
     destino: c.destino,
     certeza: c.certeza,
-    prazo_ate: estado === 'executada' ? null : prazoDaUrgencia(c.urgencia, recebido),
+    prazo_ate: estado === 'executada' || esperaPorteiro ? null : prazoDaUrgencia(c.urgencia, recebido),
     resumo: c.resumo.slice(0, 280),
     titulo: e.titulo.slice(0, 200),
     sugestao: null,
-    por_que_parou: estado === 'executada' ? null : (plano.por_que_parou ?? porQueParou(c)),
-    classificado_por: semNulos({ nivel: e.nivel, regra: e.regra ?? null }),
+    por_que_parou: estado === 'executada' || esperaPorteiro ? null : (plano.por_que_parou ?? porQueParou(c)),
+    classificado_por: semNulos({
+      nivel: e.nivel,
+      regra: e.regra ?? null,
+      se_parar: esperaPorteiro ? { estado: plano.estado, por_que_parou: plano.por_que_parou ?? porQueParou(c) } : null,
+    }),
     agente: e.agente,
     estado,
     feito_em: estado === 'executada' ? new Date().toISOString() : null,
@@ -276,6 +287,7 @@ export async function gravarEnvelope(trx: HelperDados, conta: number, entrada: N
     ...(plano.aprovado_por_id ? { aprovado_por_id: plano.aprovado_por_id } : {}),
     ...(e.executado_por_id ? { executado_por_id: e.executado_por_id } : {}),
   });
+  if (esperaPorteiro) marcarEsperando(conta, Number(linha.id));
   return { linha, nova: true };
 }
 
@@ -295,5 +307,9 @@ export const chaveDe = (tipo: string, evento: { id?: number | string | null }, a
  * falha ao publicar não desfaz nada (eventos.ts).
  */
 export async function publicarEntradas(ctx: Pick<ContextoListener, 'eventos'>, conta: number, ids: number[]): Promise<void> {
-  for (const acao_id of ids) await publicarDoSistema(ctx, conta, 'entrada_recebida', { acao_id });
+  for (const acao_id of ids) {
+    await publicarDoSistema(ctx, conta, 'entrada_recebida', { acao_id });
+    // B12: a entrada que espera o Porteiro agenda o lembrete de agente parado (10 min).
+    if (tirarEsperando(conta, acao_id)) await agendarLembreteDoSistema(ctx, conta, acao_id);
+  }
 }

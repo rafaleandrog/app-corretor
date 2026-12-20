@@ -133,6 +133,11 @@ conecta como um usuário de serviço da sua conta, com o token dele.
    inscrever nele; a fila (`agentes_*_fila_ler`) é a reserva, consultada de tempos em tempos.
 5. **Mande a configuração ao corretor por canal seguro** e registre, fora do app, quem recebeu e o prazo.
    Revogar é na mesma tela de Tokens. Até o agente se conectar, o app segue com a regra fixa.
+6. **Prazo e limite:** a persona tem 10 minutos para tratar cada item; depois disso a entrada vai ao corretor
+   pela regra e a resposta atrasada recebe 409. Cada persona tem um limite de respostas por dia (Porteiro 1.000,
+   Mensageiro 300, Negociador 300); no limite, a rota responde **429 `LIMITE_DIA`** e a entrada vai ao
+   corretor. Toda chamada às rotas da persona conta como sinal de que ela está no ar
+   ([Agente parado e limite do dia](agentes.md#agente-parado-e-limite-do-dia)).
 
 ### O que cada rota recebe e devolve
 

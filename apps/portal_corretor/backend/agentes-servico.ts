@@ -39,6 +39,7 @@ import { mandatoVigente, paraMotor, paraResumo } from './negociacao';
 import type { MandatoMotor } from '../comum/negociador';
 import { ehAvisoInterno, veioDeEnvio } from './portal';
 import { contaDoRequest } from './vitrine';
+import { agendarLembrete, contarUso, motivoLimite, registrarSinal } from './agente-parado';
 
 // As rotas dos agentes como usuários de serviço (B11, #371; `specs/fluxo_de_negocio.md` §§ 4.4, 5, 6A e 9.2).
 // Porteiro, Mensageiro e Negociador são usuários externos da conta do corretor, cada um com o seu token e um
@@ -71,8 +72,13 @@ const NOME: Record<Persona, string> = { porteiro: 'Porteiro', mensageiro: 'Mensa
 const persona = (p: Persona): RequestHandler => (req, res, next) => {
   if (!req.contexto?.rolesApp?.includes(ROLE_DA_PERSONA[p])) return erro(res, 403, 'SEM_PAPEL', `Esta rota é do ${NOME[p]}, um agente da conta.`);
   if (semConta(req)) return erro(res, 409, 'SEM_CONTA', MENSAGEM_SEM_CONTA);
-  next();
+  // B12: toda chamada da persona é o sinal dela (fecha a queda aberta). Falha aqui só vai ao log.
+  registrarSinal(req.dados!, contaDoRequest(req), p).then(() => next(), next);
 };
+
+/** B12 (§ 5.2 regra 5): o limite do dia atingido. A entrada já veio ao corretor; a rota recusa com 429. */
+const limiteAtingido = (res: Response, p: Persona, limite: number) =>
+  res.status(429).json({ erro: true, codigo: 'LIMITE_DIA', mensagem: motivoLimite(p, limite), motivo: motivoLimite(p, limite), limite_dia: limite });
 
 const eu = (req: Request) => req.contexto!.usuario.id;
 const agoraIso = () => new Date().toISOString();
@@ -398,6 +404,19 @@ agentesServicoRotas.patch(
       await dados.transaction(async (trx: HelperDados) => {
         const atual = await trx.buscar('acoes_agente', eid!, { travar: true });
         if (!atual || atual.estado !== 'a_classificar') throw new Conflito('Este envelope acabou de ser classificado.');
+        // B12: o limite do dia do Porteiro. No limite, a entrada vem ao corretor como a regra decidiu.
+        const uso = await contarUso(trx, conta, 'porteiro', req.contexto?.fuso);
+        if (!uso.ok) {
+          const se = atual.classificado_por?.se_parar ?? {};
+          const feita = await trx.atualizarSe('acoes_agente', eid!, {
+            estado: se.estado === 'proposta' ? 'proposta' : 'escalada', por_que_parou: motivoLimite('porteiro', uso.limite),
+            classificado_por: { nivel: 'regra', ...(atual.classificado_por?.regra ? { regra: atual.classificado_por.regra } : {}), limite_dia: 'porteiro' },
+            prazo_ate: prazoDaUrgencia(atual.urgencia ?? 'hoje', new Date(iso(atual.recebido_em) ?? agoraIso())),
+          }, { estado: 'a_classificar' });
+          if (!feita) throw new Conflito('Este envelope acabou de ser classificado.');
+          resposta = { limite: uso.limite };
+          return;
+        }
         const conducao = await conducaoDoCliente(trx, conta, atual);
         const destino = corrigirDestino(c, { papel: atual.remetente?.papel ?? null, negociacao: conducao?.quem ?? null });
         let verbo: TipoAcao = c.tipo_acao;
@@ -428,6 +447,9 @@ agentesServicoRotas.patch(
       if (e instanceof Conflito) return conflito(res, 'JA_CLASSIFICADA', e.message);
       throw e;
     }
+    if (resposta.limite) return limiteAtingido(res, 'porteiro', resposta.limite);
+    // B12: a entrada passou a esperar o Mensageiro ou o Negociador: o lembrete de agente parado (10 min).
+    if (resposta.estado === 'a_planejar') await agendarLembrete(req, eid!);
     res.json(resposta);
   }),
 );
@@ -713,10 +735,24 @@ agentesServicoRotas.post(
     const conta = contaDoRequest(req);
     const usuario = eu(req);
     const passos: Linha[] = [];
+    let limite = 0;
+    /** Passos que passaram ao Negociador (`a_planejar`): agendam o lembrete de agente parado depois do commit. */
+    const aoNegociador: number[] = [];
     try {
       await dados.transaction(async (trx: HelperDados) => {
         const atual = await trx.buscar('acoes_agente', eid!, { travar: true });
         if (!atual || atual.estado !== 'a_planejar' || atual.destino !== 'mensageiro') throw new Conflito('Este envelope acabou de ser planejado.');
+        // B12: o limite do dia do Mensageiro. No limite, a entrada vem ao corretor.
+        const uso = await contarUso(trx, conta, 'mensageiro', req.contexto?.fuso);
+        if (!uso.ok) {
+          const feita = await trx.atualizarSe('acoes_agente', eid!, {
+            estado: 'escalada', por_que_parou: motivoLimite('mensageiro', uso.limite), classificado_por: { ...(atual.classificado_por ?? {}), limite_dia: 'mensageiro' },
+            prazo_ate: iso(atual.prazo_ate) ?? prazoDaUrgencia(atual.urgencia ?? 'hoje', new Date()),
+          }, { estado: 'a_planejar' });
+          if (!feita) throw new Conflito('Este envelope acabou de ser planejado.');
+          limite = uso.limite;
+          return;
+        }
         const certeza = certezaDoPlano(atual.certeza, plano.certeza);
         const verboDoPorteiro = (atual.classificado_por?.tipo_acao ?? atual.tipo_acao) as TipoAcao;
         const primeiro = plano.passos[0].tipo_acao as TipoAcao;
@@ -785,6 +821,7 @@ agentesServicoRotas.post(
             });
           }
           passos.push({ tipo_acao: verbo, estado: d.estado, por_que_parou: d.por_que_parou });
+          if (d.estado === 'a_planejar') aoNegociador.push(Number(linha.id));
         }
       });
     } catch (e) {
@@ -792,6 +829,8 @@ agentesServicoRotas.post(
       if (e instanceof FalhaDoEnvio) return erro(res, 503, 'ENVIO_FALHOU', e.message);
       throw e;
     }
+    if (limite) return limiteAtingido(res, 'mensageiro', limite);
+    for (const nid of aoNegociador) await agendarLembrete(req, nid);
     res.json({ id: eid, estado: passos[0].estado, passos });
   }),
 );
@@ -910,6 +949,17 @@ agentesServicoRotas.post(
       await dados.transaction(async (trx: HelperDados) => {
         const atual = await trx.buscar('acoes_agente', Number(a.id), { travar: true });
         if (!atual || atual.estado !== 'a_planejar' || atual.destino !== 'negociador') throw new Conflito('Este item da fila acabou de ser tratado.');
+        // B12: o limite do dia do Negociador. No limite, o item vem ao corretor.
+        const uso = await contarUso(trx, conta, 'negociador', req.contexto?.fuso);
+        if (!uso.ok) {
+          const feita = await trx.atualizarSe('acoes_agente', Number(atual.id), {
+            estado: 'escalada', por_que_parou: motivoLimite('negociador', uso.limite), classificado_por: { ...(atual.classificado_por ?? {}), limite_dia: 'negociador' },
+            prazo_ate: iso(atual.prazo_ate) ?? prazoDaUrgencia(atual.urgencia ?? 'hoje', new Date()),
+          }, { estado: 'a_planejar' });
+          if (!feita) throw new Conflito('Este item da fila acabou de ser tratado.');
+          resposta = { limite: uso.limite };
+          return;
+        }
         // As mesmas conferências do motor (as 7 garantias de 10.9.7 e os gatilhos de 10.9.5), só para dizer ao
         // corretor por que parou. Neste bloco nada é enviado: o movimento é proposta em "Para você" (B14 envia).
         const d = await planoDoAgente(trx, conta, {
@@ -936,6 +986,7 @@ agentesServicoRotas.post(
       if (e instanceof Conflito) return conflito(res, 'JA_TRATADO', e.message);
       throw e;
     }
+    if (resposta.limite) return limiteAtingido(res, 'negociador', resposta.limite);
     res.json(resposta);
   }),
 );

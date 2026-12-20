@@ -217,6 +217,29 @@ Negociador traz são o da contraproposta e a estimativa do teto do comprador (op
 contraproposta contra o mandato antes de qualquer coisa. Do movimento fica guardado o que o cartão mostra, sem
 o teto estimado: dele só se guarda a impressão, para reconhecer o reenvio. Um agente de outra conta nunca alcança nada da sua ("não encontrado").
 
+## Agente parado e limite do dia
+
+Os agentes rodam fora do app e podem cair ou atrasar. **Nada fica parado por isso, e nada que fale com o
+cliente sai sozinho quando um agente cai.**
+
+- **Quem espera o Porteiro:** com o Porteiro conectado (ele deu sinal nas últimas 24 horas e não está fora do
+  ar), a entrada de fora que a regra do app traria a você espera a classificação dele. A que o app já resolveu
+  sozinho (cadastrar o cliente novo, registrar, lembrar) não espera, e a fala de preço continua com a regra e
+  o Negociador de hoje. Sem o Porteiro conectado, tudo segue como antes: a regra decide na hora.
+- **10 minutos:** se o agente da vez (o Porteiro, ou o Mensageiro ou o Negociador a quem a entrada foi
+  passada) não responde em 10 minutos, o app aplica a **regra por código**: a entrada vem a você em Para você,
+  com "O Porteiro não respondeu em 10 minutos (fora do ar): …" em "Por que parou", e a trilha mostra
+  "classificado por regra". O agente que responder depois encontra a entrada já tratada: nada é feito em dobro.
+- **Fora do ar:** a primeira entrada parada marca o agente como fora do ar e você recebe **um aviso por queda**
+  (não um por entrada). Enquanto ele está fora, as entradas novas não esperam: vão direto à regra. Quando ele
+  volta a chamar o app, a queda se fecha.
+- **Limite do dia:** cada agente tem um limite de respostas por dia: Porteiro 1.000, Mensageiro 300 e
+  Negociador 300 (o Negociador usa o mesmo limite que você ajusta para ele). Ao bater, o que passar vem a você
+  ("O Porteiro atingiu o limite do dia (1.000): esta entrada veio a você."). A contagem recomeça à meia-noite,
+  no fuso da sua conta.
+- **Resumo do dia:** por agente, quantas entradas ele leu, quantas resolveu sem você, quantas vieram a você e
+  quanto tempo ficou fora do ar ("O Porteiro esteve fora das 9h às 11h.").
+
 ## Para você e fizeram hoje
 
 Toda entrada que chega ao app vira um **registro** (o "envelope"): o pedido do formulário da página, a
@@ -361,8 +384,31 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     `{ verbo, rotulo, delegavel, delegado?, observacao?, condicao?, cadeado? }` (`delegado` só nos delegáveis,
     `cadeado` com o motivo só nos outros). O **Porteiro** vem no fim, com `pode_ligar: false`, `delegacoes: []`
     e estado `em_breve`; a tela de hoje ainda não o desenha. Porteiro, Mensageiro e Negociador trazem também
-    `conexao: { "ativa": false, "ultimo_sinal_em": null }`: a conexão como usuário de serviço (ativada pela
-    equipe da plataforma; o último sinal entra com o lembrete de agente parado).
+    (B12) `conexao: { "ativa", "ultimo_sinal_em" }` (ativa = sinal nas últimas 24 h e sem queda aberta),
+    `resumo_dia: { lidas, resolvidas_sem_voce, escaladas, fora_do_ar: [{ de, ate }], texto_fora_do_ar }` (as
+    contagens são dos registros recebidos hoje, no fuso da conta, e vêm nulas se passarem de 10.000; sem queda,
+    `fora_do_ar` é `[]` e `texto_fora_do_ar` é nulo; `ate` nulo = ainda fora) e `uso: { hoje, limite_dia }`.
+- **Agente parado e limite do dia (B12):** o estado de cada persona mora na linha dela em `agentes_conta`
+  (`modelo` `porteiro`, `mensageiro` ou `negociador`): `ultimo_sinal_em` (gravado em toda chamada a uma rota
+  da persona, no máximo uma vez por minuto, e que fecha a queda aberta), `fora_do_ar` (até 30 intervalos
+  `{ de, ate }`), `uso_dia` e `uso_dia_em` (o dia civil no fuso da conta).
+  - `gravarEnvelope` grava em `a_classificar` a entrada com `agente` `app` cuja regra não executou (ficaria
+    `escalada` ou `proposta`), fora `negociar`, quando o Porteiro está conectado; o que a regra decidiu fica
+    em `classificado_por.se_parar` (`{ estado, por_que_parou }`). `publicarEntradas` agenda para ela o evento
+    `agente_parado` (só `acao_id`, 10 min). A classificação que passa a `a_planejar` e o passo do plano que
+    passa ao Negociador agendam o mesmo evento pela rota.
+  - O listener de `agente_parado` só age se o registro **da conta do evento** ainda está `a_classificar` ou
+    `a_planejar`, com a gravação condicionada ao estado (reentrega não trata duas vezes). `a_classificar` volta
+    ao `se_parar` com `classificado_por` `{ nivel: "regra", regra, fora_do_ar: "porteiro" }`; `a_planejar`
+    vira `escalada` e mantém a classificação do Porteiro com `fora_do_ar` = a persona. Nunca executa: o estado
+    final é `escalada` ou `proposta`. `por_que_parou` começa com "O <agente> não respondeu em 10 minutos (fora
+    do ar)". A queda abre um intervalo (desde o `recebido_em` da entrada) se não há um aberto e publica
+    `agente_fora_do_ar` (só `agente_id`, a linha de `agentes_conta`) uma vez.
+  - O limite é contado na rota que recebe o resultado (classificação, plano, movimento), na mesma transação,
+    com a linha da persona travada: o `limite_dia` gravado (1 a 1.000) ou o padrão (1.000, 300, 300). No
+    limite, a rota responde **429 `LIMITE_DIA`** com `motivo` e `limite_dia`, não conta, e o registro vira
+    `escalada` (o do Porteiro, o `se_parar`) com o motivo do limite e `classificado_por.limite_dia` = a
+    persona. A trilha de quem veio pela regra traz `{ "quem": "regra", "texto": "classificado por regra" }`.
   - `PATCH /agentes/:modelo` com `{ "versao": n, "delegacoes": { "responder": true } }` → o agente
     atualizado (Mensageiro e Negociador). Verbo com cadeado: **422 `NAO_DELEGAVEL`** com `motivo` em frase.
     Verbo automático, de outro agente, desconhecido ou valor que não seja verdadeiro ou falso: 422

@@ -252,7 +252,7 @@ export interface PassoTrilha {
 export function trilha(
   a: {
     canal?: string | null; tipo_acao: string; estado: string; certeza?: string | null; agente?: string | null;
-    classificado_por?: { nivel?: string; tipo_acao?: string | null; certeza?: string | null; discordancia?: string | null } | null;
+    classificado_por?: { nivel?: string; tipo_acao?: string | null; certeza?: string | null; discordancia?: string | null; fora_do_ar?: string | null; limite_dia?: string | null } | null;
   },
   nome: string | null,
 ): PassoTrilha[] {
@@ -274,6 +274,8 @@ export function trilha(
   if (cp?.discordancia) passos.push({ quem: 'mensageiro', texto: `discordou: era ${cp.discordancia}` });
   if (a.agente === 'mensageiro') passos.push({ quem: 'mensageiro', texto: FEITO_MENSAGEIRO(a.tipo_acao, a.estado === 'executada') });
   if (a.agente === 'negociador') passos.push({ quem: 'negociador', texto: 'preparou um movimento' });
+  // B12 (§ 9.6): o agente da vez não respondeu a tempo, ou bateu o limite do dia: a regra trouxe a você.
+  if (nivel !== 'regra' && (cp?.fora_do_ar || cp?.limite_dia)) passos.push({ quem: 'regra', texto: 'classificado por regra' });
   if (a.estado === 'escalada' || a.estado === 'proposta') passos.push({ quem: 'voce', texto: 'você' });
   return passos;
 }

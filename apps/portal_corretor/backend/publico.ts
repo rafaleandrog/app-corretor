@@ -26,6 +26,7 @@ import { CAMPANHA_ATENDENTE, conversaValida, FRASES, PERGUNTAS_POR_MINUTO } from
 import { aoAtendenteResponder, atenderVisitante } from './atendente';
 import { aoRenovarFotos, linkGuardado } from './fotos-publicas';
 import { chaveDe, gravarEnvelope, marca, publicarEntradas } from './envelope';
+import { aoAgenteParado } from './agente-parado';
 import { classificarPorRegra, tituloDaAcao, type Canal, type EntradaRegra } from '../comum/envelope';
 import { prepararDocumentos } from './documentos';
 
@@ -1240,4 +1241,6 @@ export const reagir = {
   negocio_ganho: aoNegocioGanho,
   // Renova os links das fotos das páginas públicas (fotos-publicas.ts), a cada 6 h.
   fotos_publicas_renovar: aoRenovarFotos,
+  // Agente parado (B12): 10 min depois de a entrada passar a esperar um agente, a regra por código a trata.
+  agente_parado: aoAgenteParado,
 };
