@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// Novo imóvel em 4 passos (B5 parte 2, issue #94: P07 e M3) no DOM de verdade (Chromium), com uma api
-// falsa: tipo e cidade antes da primeira foto, o rascunho criado na primeira foto, a leitura da IA que
-// preenche as características e sugere a capa, o obrigatório vazio destacado, o salvar por passo, a
+// Novo imóvel numa página só (I6, issue #385: três cartões numerados e a lateral; antes, B5 parte 2, issue #94, em 4 passos) no DOM de verdade (Chromium), com uma api
+// falsa: o rascunho criado na primeira foto, a leitura da IA que
+// preenche as características e sugere a capa, o "Publicar" que só habilita com os quatro itens, o salvar do rascunho, a
 // retomada pelo `?item=` e o imóvel de outra conta como "não encontrado". Os primitivos `urbi-*` são
 // elementos sem registro: o teste mede a estrutura e os dados que a tela entrega a eles. Sem Playwright
 // instalado (o CI do kit não traz navegador), pula.
@@ -161,61 +161,55 @@ async function montar(pw: any) {
   return { navegador, pagina };
 }
 
-test('Novo imóvel no Chromium: 4 passos, fotos primeiro, rascunho na primeira foto, IA nas características, obrigatório só depois de mexer, valores no formato brasileiro', async (t) => {
+test('Novo imóvel no Chromium: uma página, três cartões, rascunho na primeira foto, IA nas características, Publicar só com os quatro itens, valores no formato brasileiro', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
   const espera = () => pagina.waitForTimeout(60);
   const ev = (fn: string) => pagina.evaluate(fn);
+  const digitar = (rotulo: string, valor: string, tag = 'urbi-input') =>
+    ev(`disparar(todos('${tag}').find((i) => i.getAttribute('label') === '${rotulo}'), 'urbi:input-change', { valor: '${valor}' })`);
   try {
     await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo`);
     await espera();
-    // Passo 1: "Passo 1 de 4", o botão grande de fotos no topo e livre (P07 e M3: fotos primeiro); passos à esquerda; qualidade à direita.
     const inicio = await pagina.evaluate(() => {
       const w = window as any;
       return {
-        centro: w.coluna('pc-novo-imovel-passo'),
-        esquerda: w.coluna('pc-novo-imovel-passos'),
-        direita: w.coluna('pc-novo-imovel-qualidade'),
+        principal: w.coluna('pc-novo-imovel-passo'),
+        lateral: w.coluna('pc-novo-imovel-lateral'),
         travado: w.todos('urbi-seletor-arquivo')[0].hasAttribute('desabilitado'),
         estilos: document.querySelectorAll('style, [style]').length + w.todos('style').length,
       };
     });
-    assert.match(inicio.centro, /Fotos Passo 1 de 4/);
-    assert.match(inicio.centro, /Tirar fotos ou escolher da galeria/);
-    assert.match(inicio.centro, /Salvar rascunho/);
-    assert.match(inicio.esquerda, /Fotos .*Dados .*Autorização .*Onde aparece/);
-    assert.match(inicio.esquerda, /Nenhum passo pede CRECI/);
-    assert.match(inicio.direita, /Qualidade agora · 0/);
+    assert.match(inicio.principal, /1 · Fotos .*2 · O imóvel .*3 · Preço e quem vê .*Reservado · opcional/);
+    assert.match(inicio.principal, /Tirar fotos ou escolher da galeria/);
+    assert.match(inicio.principal, /Salvar rascunho/);
+    assert.doesNotMatch(inicio.principal, /Passo \d de|Obrigatório/, 'sem passos, e a tela não abre em vermelho (#182, item 4)');
+    assert.match(inicio.lateral, /Como fica na sua Página/);
+    assert.match(inicio.lateral, /Para publicar: 0 de 4/);
     assert.equal(inicio.travado, false, 'as fotos vêm primeiro, sem pedir tipo e cidade');
-    assert.doesNotMatch(inicio.centro, /Obrigatório/, 'a tela não abre em vermelho (#182, item 4)');
     assert.equal(inicio.estilos, 0, 'sem CSS próprio');
 
-    // Estrutura (moldura.ts, D-155, rodada 4): urbi-3-colunas > 2 urbi-hospedeiro[expandir], a lista (passos) à
-    // esquerda e o foco à direita, com o passo e, embaixo dele, a qualidade (que era a coluna de contexto).
+    // Estrutura (moldura.ts, D-155): urbi-3-colunas > 2 urbi-hospedeiro[expandir], o principal à esquerda e a lateral à direita.
     const estrutura = await pagina.evaluate(() => {
       const q = (s: string) => document.querySelector(s);
       const duas = q('#raiz > urbi-3-colunas') as HTMLElement;
-      const filhos = [...(duas?.children ?? [])];
       const hosp = (slot: string) => q(`urbi-3-colunas > urbi-hospedeiro[slot="${slot}"][expandir]`) as HTMLElement | null;
-      const caixas = ['esquerda', 'direita'].map((s) => hosp(s)?.getBoundingClientRect());
-      const lefts = caixas.map((c) => c?.left ?? NaN);
+      const lefts = ['esquerda', 'direita'].map((s) => hosp(s)?.getBoundingClientRect().left ?? NaN);
       return {
-        filhos: filhos.map((f) => `${f.localName}[${f.getAttribute('slot')}]`),
+        filhos: [...(duas?.children ?? [])].map((f) => `${f.localName}[${f.getAttribute('slot')}]`),
         esquerda: [...(hosp('esquerda')?.children ?? [])].map((e) => e.localName),
         direita: [...(hosp('direita')?.children ?? [])].map((e) => e.localName),
-        centro: !!q('urbi-3-colunas > [slot="centro"]'),
         largura: duas?.getAttribute('largura-esquerda'),
         dentro: lefts.every((l) => l >= 0 && l < window.innerWidth),
       };
     });
     assert.deepEqual(estrutura.filhos, ['urbi-hospedeiro[esquerda]', 'urbi-hospedeiro[direita]']);
-    assert.deepEqual(estrutura.esquerda, ['pc-novo-imovel-passos']);
-    assert.deepEqual(estrutura.direita, ['pc-novo-imovel-passo', 'pc-novo-imovel-qualidade'], 'o contexto (qualidade) desce para o foco');
-    assert.equal(estrutura.centro, false, 'nada no centro: duas colunas visíveis');
+    assert.deepEqual(estrutura.esquerda, ['pc-novo-imovel-passo']);
+    assert.deepEqual(estrutura.direita, ['pc-novo-imovel-lateral']);
     assert.equal(estrutura.largura, 'calc((100% - 16px) * 0.69599)', 'a esquerda de R4-Novo-imovel-computador (886 de 1273)');
-    assert.equal(estrutura.dentro, true, 'as duas colunas começam dentro do viewport');
-    assert.deepEqual(await ev(`rodape()`), ['Voltar [desabilitado]', 'Salvar rascunho', 'Próximo: dados'], 'passo 1: sem volta');
+    assert.equal(estrutura.dentro, true);
+    assert.deepEqual(await ev(`rodape()`), ['Salvar rascunho', 'Publicar [desabilitado]'], 'Publicar só com os quatro itens');
 
     // A primeira foto cria o rascunho vazio (sem tipo nem cidade), a IA lê e sugere a capa.
     await ev(`disparar(todos('urbi-seletor-arquivo')[0], 'urbi:seletor-arquivo-change', {
@@ -223,74 +217,68 @@ test('Novo imóvel no Chromium: 4 passos, fotos primeiro, rascunho na primeira f
     await pagina.waitForTimeout(200);
     const fotos = await pagina.evaluate(() => {
       const w = window as any;
-      return { centro: w.coluna('pc-novo-imovel-passo'), direita: w.coluna('pc-novo-imovel-qualidade'), url: location.search, chamadas: w.chamadas.filter((c: string) => !c.startsWith('GET')) };
+      const area = w.todos('urbi-textarea').find((x: any) => (x.getAttribute('label') ?? '').startsWith('Características'));
+      return {
+        principal: w.coluna('pc-novo-imovel-passo'),
+        lateral: w.coluna('pc-novo-imovel-lateral'),
+        url: location.search,
+        chamadas: w.chamadas.filter((c: string) => !c.startsWith('GET')),
+        rotulo: area.getAttribute('label'),
+        valor: area.getAttribute('valor'),
+      };
     });
     assert.deepEqual(fotos.chamadas.filter((c: string) => /^POST \/imoveis(\/7\/midias)?$/.test(c)), ['POST /imoveis', 'POST /imoveis/7/midias', 'POST /imoveis/7/midias']);
     assert.ok(fotos.chamadas.includes('POST /imoveis/7/midias/ordem-sugerida'), 'ordem sugerida depois da leitura');
-    assert.match(fotos.centro, /Capa sugerida Fachada/, 'a fachada vira a capa sugerida');
-    assert.match(fotos.direita, /Li 2 foto\(s\)/);
-    assert.match(fotos.direita, /varanda/);
-    assert.match(fotos.direita, /avisar 2 cliente\(s\) que combinam/);
-    assert.match(fotos.direita, /Depois de salvar posso:/);
-    assert.match(fotos.centro, /A IA já entendeu/);
-    assert.equal(fotos.url, '?item=7&passo=fotos');
-    assert.equal(await ev(`window.banco.imovel.rascunho`), true, 'rascunho vazio: tipo e cidade vêm no passo 2');
+    assert.match(fotos.principal, /Capa sugerida Fachada/, 'a fachada vira a capa sugerida');
+    assert.match(fotos.principal, /A IA já entendeu/);
+    assert.match(fotos.lateral, /Li 2 foto\(s\)/);
+    assert.match(fotos.lateral, /avisar 2 cliente\(s\) que combinam/);
+    assert.match(fotos.lateral, /Para publicar: 1 de 4/);
+    assert.equal(fotos.url, '?item=7');
+    assert.equal(await ev(`window.banco.imovel.rascunho`), true, 'rascunho vazio: tipo e cidade vêm no cartão 2');
+    assert.equal(fotos.rotulo, 'Características (separe por vírgula) · preenchido pela IA');
+    assert.equal(fotos.valor, 'varanda');
+    assert.ok(await ev(`!!botao('Refazer')`), 'Refazer no cartão 2');
 
-    // Passo 2: as características vêm da leitura das fotos, com o rótulo; cidade apagada fica destacada e não avança.
-    await ev(`botao('Próximo').click()`);
-    await espera();
-    const dados = await pagina.evaluate(() => {
-      const w = window as any;
-      const area = w.todos('urbi-textarea')[0];
-      return { rotulo: area.getAttribute('label'), valor: area.getAttribute('valor'), url: location.search };
-    });
-    assert.equal(dados.rotulo, 'Características (separe por vírgula) · preenchido pela IA');
-    assert.equal(dados.valor, 'varanda');
-    assert.equal(dados.url, '?item=7&passo=dados');
-    assert.deepEqual(await ev(`rodape()`), ['Voltar', 'Salvar rascunho', 'Próximo: autorização'], 'passo 2: Voltar habilitado');
-    // Ninguém mexeu ainda: tipo e cidade vazios, sem vermelho; ao tentar avançar, o destaque aparece e não avança.
-    assert.equal(await ev(`todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade').getAttribute('erro')`), '');
-    await ev(`botao('Próximo').click()`);
-    await espera();
-    assert.match(await ev(`coluna('pc-novo-imovel-passo')`), /Dados Passo 2 de 4/, 'obrigatório vazio não avança');
-    assert.equal(await ev(`todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade').getAttribute('erro')`), 'Obrigatório');
-    // Preenchido, avança e salva os dados (PATCH) ao sair do passo. Preço e área em texto, no formato brasileiro (#185).
+    // Quem vê: Todos · Só por link · Só você; o preço é campo de texto com "(R$)", sem sugestão.
+    const preco = await ev(`todos('urbi-input').find((i) => i.getAttribute('label') === 'Preço (R$)').getAttribute('valor')`);
+    assert.equal(preco, '');
+    assert.deepEqual(await ev(`todos('urbi-botao-alternar').map((b) => b.getAttribute('aria-label'))`), ['Todos', 'Só por link', 'Só você']);
+
+    // Os quatro itens: título e descrição, bairro e preço (as fotos já estão). Preço em texto, no formato brasileiro (#185).
     await ev(`disparar(todos('urbi-select')[0], 'urbi:select-change', { valor: 'casa' })`);
-    await ev(`disparar(todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade'), 'urbi:input-change', { valor: 'Brasília' })`);
-    await ev(`disparar(todos('urbi-input').find((i) => i.getAttribute('label') === 'Preço (R$)'), 'urbi:input-change', { valor: '1.450.000' })`);
-    await ev(`disparar(todos('urbi-input').find((i) => i.getAttribute('label') === 'Área útil (m²)'), 'urbi:input-change', { valor: '120,5' })`);
+    await digitar('Cidade', 'Brasília');
+    await digitar('Bairro', 'Jardim Botânico');
+    await digitar('Título', 'Casa com piscina');
+    await digitar('Descrição', 'Casa ampla e arejada', 'urbi-textarea');
+    await digitar('Área útil (m²)', '120,5');
     await ev(`disparar(todos('urbi-input-numero').find((i) => i.getAttribute('label') === 'Quartos'), 'urbi:input-numero-change', { valor: 4 })`);
     await espera();
-    await ev(`botao('Próximo').click()`);
+    assert.match(await ev(`coluna('pc-novo-imovel-lateral')`), /Para publicar: 3 de 4/, 'falta o preço');
+    assert.deepEqual(await ev(`rodape()`), ['Salvar rascunho', 'Publicar [desabilitado]']);
+    await digitar('Preço (R$)', '1.450.000');
     await espera();
-    const autorizacao = await pagina.evaluate(() => {
-      const w = window as any;
-      return { centro: w.coluna('pc-novo-imovel-passo'), patch: w.chamadas.includes('PATCH /imoveis/7'), banco: w.banco.imovel };
-    });
-    assert.match(autorizacao.centro, /Autorização Passo 3 de 4/);
-    assert.deepEqual(await ev(`rodape()`), ['Voltar', 'Salvar rascunho', 'Próximo: onde aparece'], 'passo 3');
-    assert.match(autorizacao.centro, /Opcional para o rascunho/);
-    assert.equal(autorizacao.patch, true);
-    assert.equal(autorizacao.banco.quartos, 4);
-    assert.equal(autorizacao.banco.caracteristicas, 'varanda');
-    assert.equal(autorizacao.banco.tipo, 'casa');
-    assert.equal(autorizacao.banco.preco, '1.450.000', 'o texto vai como digitado; o backend lê (validarImovel)');
-    assert.equal(autorizacao.banco.area_util_m2, '120,5');
+    assert.match(await ev(`coluna('pc-novo-imovel-lateral')`), /Para publicar: 4 de 4/);
+    assert.deepEqual(await ev(`rodape()`), ['Salvar rascunho', 'Publicar'], 'com os quatro itens, Publicar habilita');
 
-    // Passo 4: sem autorização, "Público" não fica escolhido; Concluir com "Só você" vai à ficha.
-    await ev(`botao('Próximo').click()`);
+    // Publicar sem autorização vigente: a rota recusa (409) e a tela avisa, sem sair dela.
+    await ev(`botao('Publicar').click()`);
+    await pagina.waitForTimeout(200);
+    assert.match(String(await ev(`window.avisos.join(' | ')`)), /Não foi possível concluir/);
+    assert.equal(await ev(`location.pathname`), '/portal_corretor/imoveis/novo');
+    const salvo = await ev(`window.banco.imovel`) as any;
+    assert.equal(salvo.preco, '1.450.000', 'o texto vai como digitado; o backend lê (validarImovel)');
+    assert.equal(salvo.area_util_m2, '120,5');
+    assert.equal(salvo.tipo, 'casa');
+    assert.equal(salvo.descricao, 'Casa ampla e arejada');
+
+    // Só você + Salvar rascunho: vai à ficha do rascunho.
+    await ev(`disparar(todos('urbi-botao-alternar').at(-1), 'urbi:botao-alternar-change', {})`);
     await espera();
-    await ev(`disparar(todos('urbi-lista').at(-1), 'urbi:lista-click', { item: { id: 'publico' } })`);
-    await espera();
-    const onde = await ev(`coluna('pc-novo-imovel-passo')`);
-    assert.match(onde, /Onde aparece Passo 4 de 4/);
-    assert.deepEqual(await ev(`rodape()`), ['Voltar', 'Salvar rascunho', 'Concluir'], 'passo 4: Concluir no lugar do Próximo');
-    assert.match(onde, /Só você · escolhido/);
-    assert.match(onde, /Precisa da autorização assinada e vigente/);
-    await ev(`botao('Concluir').click()`);
-    await espera();
+    assert.deepEqual(await ev(`rodape()`), ['Salvar rascunho', 'Publicar [desabilitado]'], 'só "Todos" publica');
+    await ev(`botao('Salvar rascunho').click()`);
+    await pagina.waitForTimeout(150);
     assert.equal(await ev(`location.pathname + location.search`), '/portal_corretor/imoveis?item=7');
-
   } finally {
     await navegador.close();
   }
@@ -301,7 +289,6 @@ test('Novo imóvel no Chromium: retoma o rascunho pelo ?item= e o de outra conta
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
   try {
-    // Um rascunho com fotos e dados, sem autorização: retoma em Autorização.
     await pagina.addInitScript(() => {
       (window as any).SEMENTE = {
         imovel: { id: 7, codigo: 'IM-0007', situacao: 'rascunho', publicado_pagina: false, tipo: 'casa', cidade: 'Brasília', quartos: 3 },
@@ -312,85 +299,56 @@ test('Novo imóvel no Chromium: retoma o rascunho pelo ?item= e o de outra conta
     });
     await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?item=7`);
     await pagina.waitForTimeout(80);
-    const retomado = await pagina.evaluate(() => ({ centro: (window as any).coluna('pc-novo-imovel-passo'), esquerda: (window as any).coluna('pc-novo-imovel-passos'), url: location.search }));
-    assert.match(retomado.centro, /Autorização Passo 3 de 4/);
-    assert.match(retomado.esquerda, /IM-0007 · rascunho/);
-    assert.match(retomado.esquerda, /2 enviada\(s\)/);
-    assert.equal(retomado.url, '?item=7&passo=autorizacao');
-    // `?passo=` explícito vale mais que a retomada.
-    await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?item=7&passo=dados`);
-    await pagina.waitForTimeout(80);
-    assert.match(await pagina.evaluate(() => (window as any).coluna('pc-novo-imovel-passo')), /Dados Passo 2 de 4/);
-    const caracteristicas = await pagina.evaluate(() => {
-      const area = (window as any).todos('urbi-textarea')[0];
-      return { valor: area.getAttribute('valor') ?? '', rotulo: area.getAttribute('label') };
+    const retomado = await pagina.evaluate(() => {
+      const w = window as any;
+      const area = w.todos('urbi-textarea').find((x: any) => (x.getAttribute('label') ?? '').startsWith('Características'));
+      return { principal: w.coluna('pc-novo-imovel-passo'), lateral: w.coluna('pc-novo-imovel-lateral'), url: location.search, valor: area.getAttribute('valor') ?? '', rotulo: area.getAttribute('label') };
     });
-    assert.equal(caracteristicas.valor, '', 'o que o corretor apagou não volta ao retomar');
-    assert.doesNotMatch(caracteristicas.rotulo, /preenchido pela IA/);
-    // Sem rascunho, `?passo=onde` abre em Dados.
-    await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?passo=onde`);
-    await pagina.waitForTimeout(80);
-    assert.match(await pagina.evaluate(() => (window as any).coluna('pc-novo-imovel-passo')), /Dados Passo 2 de 4/);
+    assert.match(retomado.principal, /IM-0007 · rascunho/);
+    assert.match(retomado.lateral, /Para publicar: 1 de 4/);
+    assert.equal(retomado.url, '?item=7');
+    assert.equal(retomado.valor, '', 'o que o corretor apagou não volta ao retomar');
+    assert.doesNotMatch(retomado.rotulo, /preenchido pela IA/);
     await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?item=99`);
     await pagina.waitForTimeout(80);
-    const fora = await pagina.evaluate(() => (window as any).todos('urbi-estado-vazio').length);
-    assert.ok(fora > 0, 'imóvel de outra conta: estado "não encontrado", sem passo');
-    assert.doesNotMatch(await pagina.evaluate(() => (window as any).coluna('pc-novo-imovel-passo')), /Passo \d de 4/);
-    assert.equal(await pagina.evaluate(() => (window as any).coluna('pc-novo-imovel-passos') + (window as any).coluna('pc-novo-imovel-qualidade')), '', 'esquerda e direita vazias');
+    assert.ok((await pagina.evaluate(() => (window as any).todos('urbi-estado-vazio').length)) > 0, 'imóvel de outra conta: estado "não encontrado"');
+    assert.equal(await pagina.evaluate(() => (window as any).coluna('pc-novo-imovel-lateral')), '', 'a lateral fica vazia');
   } finally {
     await navegador.close();
   }
 });
 
-test('Novo imóvel no Chromium: o que se digita com o PATCH em voo chega ao servidor antes de Salvar rascunho e Concluir saírem da tela', async (t) => {
+test('Novo imóvel no Chromium: o que se digita com o PATCH em voo chega ao servidor antes de Salvar rascunho sair da tela', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  for (const acao of ['Salvar rascunho', 'Concluir']) {
-    const { navegador, pagina } = await montar(pw);
-    try {
-      await pagina.addInitScript(() => {
-        const w = window as any;
-        w.SEMENTE = {
-          imovel: { id: 7, codigo: 'IM-0007', situacao: 'rascunho', publicado_pagina: false, tipo: 'casa', cidade: 'Brasília' },
-          midias: [],
-          autorizacoes: [],
-        };
-        // Segura o primeiro PATCH até o teste liberar; os seguintes passam direto.
-        w.corposPatch = [];
-        w.liberarPatch = null;
-        let primeiro = true;
-        w.gancho = async (corpo: unknown) => {
-          w.corposPatch.push(JSON.stringify(corpo));
-          if (!primeiro) return;
-          primeiro = false;
-          await new Promise((r) => (w.liberarPatch = r));
-        };
-      });
-      await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?item=7&passo=dados`);
-      await pagina.waitForTimeout(80);
-      // O campo Cidade só existe no passo Dados: guarda o elemento, cujo ouvinte segue valendo nos outros passos.
-      await pagina.evaluate(`window.campo = todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade'); 0`);
-      const cidade = (v: string) => `disparar(window.campo, 'urbi:input-change', { valor: '${v}' })`;
-      if (acao === 'Concluir') {
-        for (let i = 0; i < 2; i++) {
-          await pagina.evaluate(`botao('Próximo').click()`);
-          await pagina.waitForTimeout(80);
-        }
-      }
-      await pagina.evaluate(cidade('Gama'));
-      await pagina.evaluate(`botao('${acao}').click()`);
-      await pagina.waitForFunction(() => (window as any).liberarPatch);
-      // Digita com o PATCH a caminho, depois libera.
-      await pagina.evaluate(cidade('Taguatinga'));
-      await pagina.evaluate(`window.liberarPatch(); 0`);
-      await pagina.waitForTimeout(150);
-      const fim = await pagina.evaluate(() => ({ cidade: (window as any).banco.imovel.cidade, url: location.pathname + location.search, avisos: (window as any).avisos }));
-      const saiu = fim.url === '/portal_corretor/imoveis?item=7';
-      assert.ok(!saiu || fim.cidade === 'Taguatinga', `${acao}: saiu da tela com "${fim.cidade}" no servidor, e o digitado se perdeu`);
-      assert.equal(fim.cidade, 'Taguatinga', `${acao}: o texto digitado durante o PATCH tem que chegar ao servidor`);
-      assert.ok(saiu, `${acao}: sem edição pendente, segue para a ficha`);
-    } finally {
-      await navegador.close();
-    }
+  const { navegador, pagina } = await montar(pw);
+  try {
+    await pagina.addInitScript(() => {
+      const w = window as any;
+      w.SEMENTE = { imovel: { id: 7, codigo: 'IM-0007', situacao: 'rascunho', publicado_pagina: false, tipo: 'casa', cidade: 'Brasília' }, midias: [], autorizacoes: [] };
+      // Segura o primeiro PATCH até o teste liberar; os seguintes passam direto.
+      w.liberarPatch = null;
+      let primeiro = true;
+      w.gancho = async () => {
+        if (!primeiro) return;
+        primeiro = false;
+        await new Promise((r) => (w.liberarPatch = r));
+      };
+    });
+    await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?item=7`);
+    await pagina.waitForTimeout(80);
+    const cidade = (v: string) => `disparar(todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade'), 'urbi:input-change', { valor: '${v}' })`;
+    await pagina.evaluate(cidade('Gama'));
+    await pagina.evaluate(`botao('Salvar rascunho').click()`);
+    await pagina.waitForFunction(() => (window as any).liberarPatch);
+    // Digita com o PATCH a caminho, depois libera.
+    await pagina.evaluate(cidade('Taguatinga'));
+    await pagina.evaluate(`window.liberarPatch(); 0`);
+    await pagina.waitForTimeout(150);
+    const fim = await pagina.evaluate(() => ({ cidade: (window as any).banco.imovel.cidade, url: location.pathname + location.search }));
+    assert.equal(fim.cidade, 'Taguatinga', 'o texto digitado durante o PATCH tem que chegar ao servidor');
+    assert.equal(fim.url, '/portal_corretor/imoveis?item=7', 'sem edição pendente, segue para a ficha');
+  } finally {
+    await navegador.close();
   }
 });

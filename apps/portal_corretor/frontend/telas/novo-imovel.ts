@@ -798,7 +798,7 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
       <urbi-prosa>Quem vê este imóvel</urbi-prosa>
       <urbi-linha quebrar>
         ${opcoesOnde.map(
-          (o) => html`<urbi-botao-alternar icone=${o.icone} .ligado=${e.onde === o.id} ?desabilitado=${!!e.ocupado}
+          (o) => html`<urbi-botao-alternar icone=${o.icone} aria-label=${o.rotulo} .ligado=${e.onde === o.id} ?desabilitado=${!!e.ocupado}
             @urbi:botao-alternar-change=${() => e.escolherOnde(o.id)}>${o.rotulo}</urbi-botao-alternar>`,
         )}
       </urbi-linha>
@@ -899,7 +899,7 @@ export class PcNovoImovelLateral extends ColunaNovoImovel {
     return html`<urbi-stack>
       <urbi-card titulo="Como fica na sua Página" icone="fa-solid fa-eye">${cartaoImovel(comoFica(e))}</urbi-card>
       <urbi-card titulo=${`Para publicar: ${itens.filter((i) => i.ok).length} de ${itens.length}`} icone="fa-solid fa-list-check">
-        <urbi-lista separador .itens=${itens} .render_item=${(i: (typeof itens)[number]) => html`<urbi-checkbox desabilitado .marcado=${i.ok}>${i.rotulo}</urbi-checkbox>`}></urbi-lista>
+        <urbi-lista separador .itens=${itens} .render_item=${(i: (typeof itens)[number]) => html`<urbi-checkbox label=${i.rotulo} desabilitado .marcado=${i.ok}></urbi-checkbox>`}></urbi-lista>
       </urbi-card>
       <urbi-card titulo="A IA" icone="fa-solid fa-wand-magic-sparkles">
         <urbi-stack>

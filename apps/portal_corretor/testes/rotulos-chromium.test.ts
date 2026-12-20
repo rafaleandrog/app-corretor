@@ -138,16 +138,12 @@ test('Rótulos (#192): todo campo que o app monta em Ajustes, Novo imóvel, Impo
     faltam.push(...(await semNome(pagina, '/portal_corretor/ajustes?aba=atendimento', 0)));
     faltam.push(...(await semNome(pagina, '/portal_corretor/ajustes?aba=negociador', 3)));
     for (const aba of ['conexoes', 'funil', 'privacidade', 'mensageiro']) faltam.push(...(await semNome(pagina, `/portal_corretor/ajustes?aba=${aba}`, 0)));
-    // Novo imóvel: Fotos e Dados sem rascunho; Autorização e Onde aparece com um rascunho retomado.
-    faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo', 2)));
-    faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo?passo=dados', 5)));
+    // Novo imóvel (uma página, três cartões): sem rascunho e com um rascunho retomado.
+    faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo', 9)));
     await pagina.addInitScript(() => {
       (window as any).SEMENTE = { imovel: { id: 7, codigo: 'IM-0007', situacao: 'rascunho', publicado_pagina: false, tipo: 'casa', cidade: 'Brasília' } };
     });
-    faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo?item=7&passo=dados', 5)));
-    faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo?item=7&passo=autorizacao', 1)));
-    // Mínimo 0: o passo Onde é só uma `urbi-lista` clicável com as duas opções (Só você, Público), sem campo de primitivo; não usa `escolhaUnica`.
-    faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo?item=7&passo=onde', 0)));
+    faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo?item=7', 9)));
     // Importar (o botão Importar de Clientes): a origem e o arquivo; com um CSV lido, cada coluna mapeada.
     faltam.push(...(await semNome(pagina, '/portal_corretor/clientes/importar', 2)));
     const comArquivo = await semNome(pagina, '/portal_corretor/clientes/importar', 6, () =>
