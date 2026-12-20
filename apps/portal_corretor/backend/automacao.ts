@@ -115,6 +115,20 @@ export async function aposentarTextos(trx: HelperDados, conta: number, agora = n
   return velhos.dados.length;
 }
 
+/** Quantos dias o texto de uma conversa colada que ninguém confirmou fica guardado (B15). */
+export const DIAS_DO_TEXTO_COLADO = 30;
+
+/**
+ * A conversa colada que o corretor não confirmou perde o texto depois de `DIAS_DO_TEXTO_COLADO` dias (é texto
+ * de terceiro): a linha fica, marcada com `texto_apagado_em`. Até 500 por conta por dia.
+ */
+export async function apagarTextosColados(trx: HelperDados, conta: number, agora = new Date()): Promise<number> {
+  const limite = new Date(agora.getTime() - DIAS_DO_TEXTO_COLADO * 86_400_000).toISOString();
+  const velhas = await trx.listar('entradas_coladas', { filtros: { conta_id: conta, 'criado_em[lt]': limite, 'texto_apagado_em[nulo]': 'true' }, ordenar: 'id', ordem: 'asc', por_pagina: 500 });
+  for (const e of velhas.dados) await trx.atualizar('entradas_coladas', Number(e.id), { texto: null, texto_apagado_em: agora.toISOString() });
+  return velhas.dados.length;
+}
+
 // ---------- Regras 2 e 4: a rotina diária ----------
 
 interface DaConta {
@@ -266,7 +280,7 @@ export async function regrasDiarias(ctx: ContextoListener) {
     }
     // A retenção tem transação própria: a falha dela não desfaz as tarefas do dia nem os avisos, e a das regras não a impede.
     try {
-      await ctx.dados.comConta(conta, (trx) => aposentarTextos(trx, conta));
+      await ctx.dados.comConta(conta, async (trx) => { await aposentarTextos(trx, conta); await apagarTextosColados(trx, conta); });
     } catch (e) {
       falhas.push(`conta ${conta}: retenção dos envelopes: ${(e as Error).message}`);
     }

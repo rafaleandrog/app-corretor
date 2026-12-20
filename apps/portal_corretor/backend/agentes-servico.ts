@@ -1,3 +1,4 @@
+import { ehEntradaColada, marcaDoPlano, proporCadastro, textoDaEntradaColada } from './conversa-colada';
 import '@urbiverso/sdk/express';
 import { createHash } from 'node:crypto';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
@@ -156,6 +157,8 @@ const contatoDoEnvelope = (a: Linha): number | null => id(a.refs?.contato_id) ??
 async function textoDaEntrada(dados: HelperDados, ref: Linha | null | undefined): Promise<string | null> {
   const rid = id(ref?.id);
   if (!rid) return null;
+  // A conversa que o corretor colou (B15): só o texto dela, o mesmo corte de 2000.
+  if (ref!.tabela === 'entradas_coladas') return (await textoDaEntradaColada(dados, ref))?.slice(0, 2000) ?? null;
   if (ref!.tabela === 'mensagens') {
     const m = await dados.buscar('mensagens', rid);
     return m && m.direcao === 'entrada' && typeof m.conteudo === 'string' ? m.conteudo.slice(0, 2000) : null;
@@ -704,7 +707,7 @@ agentesServicoRotas.post(
     const a = eid ? await dados.buscar('acoes_agente', eid) : null;
     if (!doMensageiro(a)) return naoEncontrado(res, 'Envelope não encontrado.');
     if (a!.estado !== 'a_planejar') {
-      if (a!.sugestao?.plano === impressaoDoPlano(plano)) return res.json({ id: eid, estado: a!.estado, repetido: true });
+      if (a!.sugestao?.plano === (ehEntradaColada(a) ? marcaDoPlano(impressaoDoPlano(plano)) : impressaoDoPlano(plano))) return res.json({ id: eid, estado: a!.estado, repetido: true });
       return conflito(res, 'JA_PLANEJADO', 'Este envelope já foi planejado.');
     }
     const conta = contaDoRequest(req);
@@ -714,6 +717,18 @@ agentesServicoRotas.post(
       await dados.transaction(async (trx: HelperDados) => {
         const atual = await trx.buscar('acoes_agente', eid!, { travar: true });
         if (!atual || atual.estado !== 'a_planejar' || atual.destino !== 'mensageiro') throw new Conflito('Este envelope acabou de ser planejado.');
+        // Conversa colada pelo corretor (B15): o `cadastrar` nunca executa sozinho, mesmo delegado. Vira o cadastro
+        // sugerido (`proposta`), à espera da confirmação; sem cadastro no plano, o corretor preenche à mão.
+        if (ehEntradaColada(atual)) {
+          const p0 = plano.passos[0];
+          const cadastro = p0.tipo_acao === 'cadastrar' ? p0.parametros.cadastro : undefined;
+          const feita = cadastro
+            ? await proporCadastro(trx, atual, cadastro, plano.motivo, usuario, impressaoDoPlano(plano))
+            : await trx.atualizarSe('acoes_agente', eid!, { estado: 'escalada', agente: 'mensageiro', executado_por_id: usuario, por_que_parou: 'O Mensageiro não montou o cadastro. Preencha à mão.', sugestao: { texto: null, plano: marcaDoPlano(impressaoDoPlano(plano)) } }, { estado: 'a_planejar' });
+          if (!feita) throw new Conflito('Este envelope acabou de ser planejado.');
+          passos.push({ tipo_acao: 'cadastrar', estado: feita.estado, por_que_parou: feita.por_que_parou ?? null });
+          return;
+        }
         const certeza = certezaDoPlano(atual.certeza, plano.certeza);
         const verboDoPorteiro = (atual.classificado_por?.tipo_acao ?? atual.tipo_acao) as TipoAcao;
         const primeiro = plano.passos[0].tipo_acao as TipoAcao;

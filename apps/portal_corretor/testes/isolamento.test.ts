@@ -548,6 +548,26 @@ test('O4 (#367): o mesmo corretor com as contas 100 e 200, alternando a conta at
   assert.ok(!banco.linhas('documentos_negocio').some((d) => d.nome === 'X' || d.nome === 'Invasão'));
 });
 
+test('B15 (#376): a conversa colada só existe na conta ativa; B não lê, não confirma nem alcança o texto de A', async () => {
+  const banco = new BancoFalso({ ...UNICOS, contatos: ['telefone'], acoes_agente: ['chave_idempotencia'], agentes_conta: ['modelo'], origens: ['canal+campanha'] });
+  await banco.dados(100).criar('agentes_conta', { modelo: 'mensageiro', ligado: true, permissoes: {}, versao: 1 });
+  const id = await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const r = await chamar('POST', '/entradas/conversa-colada', { texto: 'Marina Lopes, 61 99999-0000', ciente_envio_ia: true });
+    assert.equal(r.status, 202);
+    return r.corpo.id as number;
+  });
+  await banco.dados(100).atualizar('acoes_agente', id, { estado: 'proposta', sugestao: { cadastro: { nome: 'Marina Lopes', telefone: '61999990000' } } });
+  const antes = JSON.stringify([...banco.tabelas]);
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    const lida = await chamar('GET', `/entradas/${id}`);
+    assert.equal(lida.status, 404);
+    assert.ok(!JSON.stringify(lida.corpo).includes('Marina'));
+    assert.equal((await chamar('POST', `/entradas/${id}/confirmar`, { nome: 'Marina', telefone: '61999990000' })).status, 404);
+  });
+  assert.equal(JSON.stringify([...banco.tabelas]), antes, 'B não mudou nada de A');
+  await comServidor(rotas, A, banco, semShell, async (chamar) => assert.equal((await chamar('GET', `/entradas/${id}`)).status, 200, 'controle positivo'));
+});
+
 test('B11 (#371): o token do Porteiro, do Mensageiro e do Negociador da conta B não lê nem grava envelope, contato, imóvel ou negociação da conta A', async () => {
   const banco = new BancoFalso({ ...UNICOS, acoes_agente: ['chave_idempotencia'] });
   const dA = banco.dados(100);
