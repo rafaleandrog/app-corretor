@@ -1,4 +1,5 @@
 import '@urbiverso/sdk/express';
+import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import { AVISO_LGPD_CADASTRO, MENSAGEIRO_FORA, observacoesDoCadastro, sanearCadastro, validarConfirmacao, validarEntradaColada } from '../comum/conversa-colada';
@@ -51,6 +52,9 @@ export async function mensageiroLigado(dados: HelperDados): Promise<boolean> {
   return l?.ligado === true;
 }
 
+/** A marca do plano para conferir a reentrega: só a impressão digital, nunca o plano (que traz o motivo livre do agente). */
+export const marcaDoPlano = (impressao: string) => createHash('sha256').update(impressao).digest('hex');
+
 /**
  * O passo `cadastrar` de uma entrada colada: o envelope vira `proposta` com o cadastro sugerido (limpo pelo
  * app), à espera do corretor. Nunca `executada`, qualquer que seja a delegação. Chamada pela rota do plano
@@ -63,7 +67,7 @@ export async function proporCadastro(trx: HelperDados, acao: Linha, cadastro: un
     Number(acao.id),
     {
       estado: 'proposta',
-      sugestao: { cadastro: limpo, texto: null, ...(impressao ? { plano: impressao } : {}) },
+      sugestao: { cadastro: limpo, texto: null, ...(impressao ? { plano: marcaDoPlano(impressao) } : {}) },
       por_que_parou: 'Cadastro montado pelo Mensageiro: confira antes de salvar.',
       // O resumo fica o do app: o `motivo` do agente é texto livre e poderia repetir dado da conversa, que o envelope nunca guarda.
       agente: 'mensageiro',

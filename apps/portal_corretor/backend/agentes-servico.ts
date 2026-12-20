@@ -1,4 +1,4 @@
-import { ehEntradaColada, proporCadastro, textoDaEntradaColada } from './conversa-colada';
+import { ehEntradaColada, marcaDoPlano, proporCadastro, textoDaEntradaColada } from './conversa-colada';
 import '@urbiverso/sdk/express';
 import { createHash } from 'node:crypto';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
@@ -710,7 +710,7 @@ agentesServicoRotas.post(
     const a = eid ? await dados.buscar('acoes_agente', eid) : null;
     if (!doMensageiro(a)) return naoEncontrado(res, 'Envelope não encontrado.');
     if (a!.estado !== 'a_planejar') {
-      if (a!.sugestao?.plano === impressaoDoPlano(plano)) return res.json({ id: eid, estado: a!.estado, repetido: true });
+      if (a!.sugestao?.plano === (ehEntradaColada(a) ? marcaDoPlano(impressaoDoPlano(plano)) : impressaoDoPlano(plano))) return res.json({ id: eid, estado: a!.estado, repetido: true });
       return conflito(res, 'JA_PLANEJADO', 'Este envelope já foi planejado.');
     }
     const conta = contaDoRequest(req);
@@ -727,7 +727,7 @@ agentesServicoRotas.post(
           const cadastro = p0.tipo_acao === 'cadastrar' ? p0.parametros.cadastro : undefined;
           const feita = cadastro
             ? await proporCadastro(trx, atual, cadastro, plano.motivo, usuario, impressaoDoPlano(plano))
-            : await trx.atualizarSe('acoes_agente', eid!, { estado: 'escalada', agente: 'mensageiro', executado_por_id: usuario, por_que_parou: 'O Mensageiro não montou o cadastro. Preencha à mão.', sugestao: { texto: null, plano: impressaoDoPlano(plano) } }, { estado: 'a_planejar' });
+            : await trx.atualizarSe('acoes_agente', eid!, { estado: 'escalada', agente: 'mensageiro', executado_por_id: usuario, por_que_parou: 'O Mensageiro não montou o cadastro. Preencha à mão.', sugestao: { texto: null, plano: marcaDoPlano(impressaoDoPlano(plano)) } }, { estado: 'a_planejar' });
           if (!feita) throw new Conflito('Este envelope acabou de ser planejado.');
           passos.push({ tipo_acao: 'cadastrar', estado: feita.estado, por_que_parou: feita.por_que_parou ?? null });
           return;

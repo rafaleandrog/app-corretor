@@ -286,6 +286,10 @@ test('B15 revisão: depois de confirmar o Mensageiro não alcança mais a entrad
     assert.equal((await chamar('POST', `/agentes/envelopes/${id}/plano`, plano)).status, 200);
   });
   assert.ok(!JSON.stringify(banco.linhas('acoes_agente')[0].resumo).includes('Marina'), 'o motivo livre do agente não vira resumo');
+  assert.ok(!JSON.stringify(banco.linhas('acoes_agente')[0].sugestao).includes('quer apto'), 'nem fica no envelope dentro da marca do plano');
+  await comServidor(rotas, MENSAGEIRO, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('POST', `/agentes/envelopes/${id}/plano`, plano)).corpo.repetido, true, 'a reentrega continua reconhecida pela marca');
+  });
   await comServidor(rotas, A, banco, semShell, async (chamar) => {
     assert.equal((await chamar('POST', `/entradas/${id}/confirmar`, { nome: 'Marina', telefone: '61999990000' })).status, 200);
     assert.ok(banco.linhas('linha_do_tempo').some((l) => l.contato_id === existente.id && l.tipo === 'contato.atualizado'));
