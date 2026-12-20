@@ -31,6 +31,7 @@ import {
   type NumerosImovel,
 } from '../comum/imoveis';
 import { normalizarPapeis } from '../comum/crm';
+import { ROTULO_REACAO_CLIENTE } from '../comum/portal-cliente';
 import { ENCERRADOS } from '../comum/negociacao';
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
 import { contaDoRequest, tentarSincronizar } from './vitrine';
@@ -329,13 +330,15 @@ imoveisRotas.get(
     const dados = req.dados!;
     const imovel = iid ? await dados.buscar('imoveis', iid) : null;
     if (!imovel) return erro(res, 404, 'NAO_ENCONTRADO', 'Imóvel não encontrado.');
-    const [extras, creci, visitas, negocios, numeros] = await Promise.all([
+    const [extras, creci, visitas, negocios, numeros, reacoes] = await Promise.all([
       complementos(req, [imovel]),
       temCreci(req),
       dados.listar('visitas', { filtros: { imovel_id: iid }, ordenar: 'id', ordem: 'desc', por_pagina: 100 }),
       dados.listar('negocios', { filtros: { imovel_id: iid }, por_pagina: 100 }),
       numerosDosImoveis(req, [imovel]),
+      dados.listar('selecao_itens', { filtros: { imovel_id: iid }, ordenar: 'id', ordem: 'desc', por_pagina: 100 }),
     ]);
+    const interessados = await interessadosDoImovel(dados, negocios.dados, reacoes.dados, negocios.total > negocios.dados.length || reacoes.total > reacoes.dados.length);
     const extra = extras.get(iid!)!;
     const dia = hoje(req);
     const idsAtividade = visitas.dados.map((v) => v.atividade_id);
@@ -354,9 +357,45 @@ imoveisRotas.get(
         return { ...v, quando: a?.quando ?? null, status: a?.status ?? null, contato_id: a?.contato_id ?? null, contato_nome: a?.contato_nome ?? null };
       }),
       negocios: negocios.dados,
+      // Interessados (I6): quem tem negócio ligado ao imóvel ou reagiu a ele numa seleção, com a situação de cada um.
+      interessados: interessados.lista,
+      // Passou dos tetos de leitura (100 negócios, 100 reações, 50 pessoas): a lista é dos primeiros, e a tela diz isso.
+      interessados_truncado: interessados.truncado,
     });
   }),
 );
+
+/**
+ * Interessados do imóvel: o contato de cada negócio ligado a ele (etapa do negócio) e de cada seleção com
+ * reação dele ao imóvel. Um contato aparece uma vez (o negócio vale mais que a reação). Só leitura da conta
+ * ativa (`req.dados`); contato anonimizado ou removido não entra.
+ */
+async function interessadosDoImovel(dados: HelperDados, negocios: Record<string, any>[], itens: Record<string, any>[], leituraCortada: boolean) {
+  const comReacao = itens.filter((i) => i.reacao);
+  const selecoes = comReacao.length ? (await dados.listar('selecoes', { filtros: { id: [...new Set(comReacao.map((i) => i.selecao_id))].join(',') }, por_pagina: 100 })).dados : [];
+  const contatoDaSelecao = new Map(selecoes.map((s) => [Number(s.id), Number(s.contato_id)]));
+  const etapaIds = [...new Set(negocios.map((n) => n.etapa_id).filter(Boolean))];
+  const etapas = etapaIds.length ? (await dados.listar('etapas_funil', { filtros: { id: etapaIds.join(',') }, por_pagina: 100 })).dados : [];
+  const nomeEtapa = new Map(etapas.map((e) => [Number(e.id), String(e.nome)]));
+  const situacao = new Map<number, { situacao: string; origem: 'negocio' | 'selecao' }>();
+  for (const n of negocios) {
+    const c = Number(n.contato_id);
+    if (c && !situacao.has(c)) situacao.set(c, { situacao: n.ganho_em ? 'Fechou' : n.perdido_em ? 'Perdeu' : (nomeEtapa.get(Number(n.etapa_id)) ?? 'Negócio aberto'), origem: 'negocio' });
+  }
+  for (const i of comReacao) {
+    const c = contatoDaSelecao.get(Number(i.selecao_id));
+    if (c && !situacao.has(c)) situacao.set(c, { situacao: ROTULO_REACAO_CLIENTE[String(i.reacao)] ?? 'Reagiu', origem: 'selecao' });
+  }
+  const todos = [...situacao.keys()];
+  const ids = todos.slice(0, 50);
+  const truncado = leituraCortada || todos.length > ids.length;
+  if (!ids.length) return { lista: [], truncado };
+  const contatos = (await dados.listar('contatos', { filtros: { id: ids.join(',') }, por_pagina: 50 })).dados;
+  const lista = contatos
+    .filter((c) => !c.anonimizado_em)
+    .map((c) => ({ contato_id: Number(c.id), nome: String(c.nome ?? 'Cliente'), ...situacao.get(Number(c.id))! }));
+  return { lista, truncado };
+}
 
 /** Linhas por ida ao banco e tetos da rota de contexto: `varrerTudo` lança ao passar do `maximo`, e a rota não pode falhar pelo tamanho da conta. */
 const LOTE_CONTEXTO = 500;

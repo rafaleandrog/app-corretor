@@ -471,7 +471,7 @@ export function combina(perfil: unknown, im: Record<string, any>): string[] | nu
   return motivos.length ? motivos : null;
 }
 
-// ---------- Novo imóvel em 4 passos (P07, M3; B5 parte 2) ----------
+// ---------- Passos do Novo imóvel (P07, M3; B5 parte 2; hoje só os testes e `passoParaRetomar` os usam, a tela é uma página só) ----------
 
 /** Centavos no formato brasileiro de um campo de texto (#185): 145000000 → "1.450.000", 12345 → "123,45". */
 export function reaisEmTexto(c: unknown): string {
