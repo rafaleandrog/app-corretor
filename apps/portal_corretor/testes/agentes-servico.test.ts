@@ -81,10 +81,16 @@ async function cenario() {
 
 const CLASSIFICACAO = { intencao: 'pedir_informacao', tipo_acao: 'responder', urgencia: 'hoje', sensibilidade: [], destino: 'mensageiro', certeza: 'alta', resumo: 'Quer saber se aceita financiamento.' };
 const PLANO = { passos: [{ tipo_acao: 'responder', parametros: { texto: 'Olá, Fernanda! Aceita sim, posso te explicar como funciona.' }, fontes_citadas: ['imoveis_publicos'] }], precisa_aprovacao: false, motivo: 'Primeira resposta.', certeza: 'alta' };
-const delegar = (banco: BancoFalso, conta: number, verbo: string) =>
-  banco.dados(conta).criar('agentes_conta', { modelo: 'mensageiro', ligado: true, permissoes: { [verbo]: { delegado: true, por_id: 1, em: new Date().toISOString() } }, versao: 1 });
+const delegar = async (banco: BancoFalso, conta: number, verbo: string) => {
+  const valores = { ligado: true, permissoes: { [verbo]: { delegado: true, por_id: 1, em: new Date().toISOString() } }, versao: 1 };
+  // B12: o sinal do Mensageiro já pode ter criado a linha dele (a mesma, única por conta e modelo).
+  const ja = banco.linhas('agentes_conta').find((l) => l.conta_id === conta && l.modelo === 'mensageiro');
+  return ja ? banco.dados(conta).atualizar('agentes_conta', Number(ja.id), valores) : banco.dados(conta).criar('agentes_conta', { modelo: 'mensageiro', ...valores });
+};
 const linha = (banco: BancoFalso, tabela: string, id: number) => banco.linhas(tabela).find((l) => l.id === id)!;
-const retrato = (banco: BancoFalso) => JSON.stringify([...banco.tabelas]);
+// B12: a linha da persona em `agentes_conta` (sinal e uso do dia) muda a cada chamada dela: o retrato deixa
+// essa tabela de fora (o isolamento dela tem teste próprio em `isolamento.test.ts`).
+const retrato = (banco: BancoFalso) => JSON.stringify([...banco.tabelas].filter(([t]) => t !== 'agentes_conta'));
 
 // ---------- Puro ----------
 

@@ -1072,6 +1072,26 @@
       "api": "para-voce/{acao_id}",
       "rota": "?aba=hoje",
       "segregado_por_conta": true
+    },
+    "agente_parado": {
+      "descricao": "Passaram 10 minutos desde que uma entrada passou a esperar um agente (Porteiro, Mensageiro ou Negociador): se ainda espera, a regra por código a trata e ela vem a você.",
+      "campos": [
+        "acao_id"
+      ],
+      "conteudo": "Entrada parada à espera de um agente",
+      "api": "para-voce/{acao_id}",
+      "rota": "?aba=hoje",
+      "segregado_por_conta": true
+    },
+    "agente_fora_do_ar": {
+      "descricao": "Um agente da conta (Porteiro, Mensageiro ou Negociador) não respondeu a tempo: as entradas dele vêm a você pela regra por código até ele voltar. Sai uma vez por queda.",
+      "campos": [
+        "agente_id"
+      ],
+      "conteudo": "Um agente da sua conta está fora do ar",
+      "api": "agentes",
+      "rota": "ajustes?aba=agentes",
+      "segregado_por_conta": true
     }
   },
   "parametros": {

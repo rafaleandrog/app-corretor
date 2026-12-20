@@ -140,7 +140,8 @@ test('catálogo: quatro modelos na ordem da grade, Negociador com as três açõ
   const t = (schema.tabelas as Record<string, any>).agentes_conta;
   assert.equal(t.segregada_por_conta, true);
   assert.equal(t.acesso_externo, 'restrito');
-  assert.deepEqual(t.colunas.modelo.opcoes, [...MODELOS_AGENTE]);
+  // B12: a linha da persona Porteiro (sinal, quedas e uso do dia) mora na mesma tabela.
+  assert.deepEqual(t.colunas.modelo.opcoes, [...MODELOS_AGENTE, 'porteiro']);
   assert.deepEqual(t.colunas.limite_dia.intervalo, { min: 1, max: 1000 });
 });
 

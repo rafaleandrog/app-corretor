@@ -3380,7 +3380,8 @@
             "negociador",
             "meu_agente",
             "atendente_site",
-            "mensageiro"
+            "mensageiro",
+            "porteiro"
           ],
           "unico": true
         },
@@ -3411,6 +3412,22 @@
           "tipo": "referencia",
           "tabela_ref": "shell.usuarios",
           "ao_deletar": "anular"
+        },
+        "ultimo_sinal_em": {
+          "tipo": "datahora"
+        },
+        "fora_do_ar": {
+          "tipo": "json"
+        },
+        "uso_dia": {
+          "tipo": "inteiro",
+          "intervalo": {
+            "min": 0
+          }
+        },
+        "uso_dia_em": {
+          "tipo": "texto",
+          "limite": 10
         }
       }
     },
