@@ -60,6 +60,8 @@ window.urbiVerso = {
       const corpo = JSON.parse(opcoes.body);
       (window.puts = window.puts ?? []).push(corpo);
       window.blocosAtuais = corpo.blocos;
+      // Só os casos que armam \`window.portaoPut\` seguram a resposta; nos demais não existe e nada muda.
+      if (window.portaoPut) await window.portaoPut;
     }
     if (caminho === '/pagina') return {
       pagina: { endereco: 'rafael', nome_exibicao: 'Rafael Gualberto', blocos: window.blocosAtuais, publicada_em: '2026-10-20T12:00:00.000Z', gerada_por_ia: false },
@@ -569,6 +571,67 @@ test('Página no Chromium: Subir e Descer nos ajustes do bloco gravam a nova ord
     assert.equal(contornados.length, 1, 'um só bloco contornado na prévia');
     assert.match(contornados[0], /Encontre o imóvel certo comigo/, 'o bloco movido segue contornado');
     assert.equal((await estadoBotoes()).titulo, primeiro, 'depois de Subir, os ajustes seguem no mesmo bloco');
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Página no Chromium: o que o corretor digita em "Quem é você" com o salvar em voo não se perde e o Salvar segue habilitado', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${MOLDURA_DE_TESTE}</style></head><body><div id="raiz"></div><script>${PROFUNDO}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
+    const erros: string[] = [];
+    pagina.on('pageerror', (e: Error) => erros.push(e.message));
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    const esperar = () => pagina.waitForTimeout(120);
+    await pagina.goto(`${ORIGEM}/portal_corretor/pagina`);
+    await pagina.evaluate(() => (window as any).abrir('pagina'));
+    await esperar();
+    const digitar = (rotulo: string, valor: string) => pagina.evaluate(([r, v]: string[]) => {
+      const w = window as any;
+      const card = w.todos(document.body, 'urbi-card').find((c: Element) => c.getAttribute('titulo') === 'Quem é você');
+      const campo = w.todos(card, 'urbi-input, urbi-textarea').find((c: Element) => c.getAttribute('label') === r);
+      campo.dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: v }, bubbles: true }));
+    }, [rotulo, valor]);
+    const lerEstado = () => pagina.evaluate(() => {
+      const w = window as any;
+      const card = w.todos(document.body, 'urbi-card').find((c: Element) => c.getAttribute('titulo') === 'Quem é você');
+      const nome = w.todos(card, 'urbi-input').find((c: Element) => c.getAttribute('label') === 'Seu nome');
+      const salvar = w.todos(document.body, 'urbi-botao').find((b: Element) => (b.textContent ?? '').trim() === 'Salvar');
+      return { nome: nome.getAttribute('valor'), desabilitado: salvar.hasAttribute('desabilitado') };
+    });
+    const clicarSalvar = () => pagina.evaluate(() => {
+      const w = window as any;
+      w.todos(document.body, 'urbi-botao').find((b: Element) => (b.textContent ?? '').trim() === 'Salvar').click();
+    });
+    // Segura a resposta do PUT: o teste controla quando o salvar volta.
+    await pagina.evaluate(() => { const w = window as any; w.portaoPut = new Promise((ok) => { w.liberarPut = ok; }); });
+    await digitar('Seu nome', 'Rafael G.');
+    await esperar();
+    assert.equal((await lerEstado()).desabilitado, false, 'com rascunho, Salvar habilitado');
+    await clicarSalvar();
+    await pagina.waitForFunction(() => ((window as any).puts?.length ?? 0) >= 1, null, { timeout: 5000 });
+    await digitar('Seu nome', 'Rafael Gualberto Silva');
+    await pagina.evaluate(() => (window as any).liberarPut());
+    await pagina.evaluate(() => { (window as any).portaoPut = null; });
+    await esperar();
+    let e = await lerEstado();
+    assert.equal(e.nome, 'Rafael Gualberto Silva', 'o campo mantém o texto digitado durante o voo');
+    assert.equal(e.desabilitado, false, 'Salvar habilitado para gravar a diferença');
+    await clicarSalvar();
+    await pagina.waitForFunction(() => ((window as any).puts?.length ?? 0) >= 2, null, { timeout: 5000 });
+    await esperar();
+    const puts = await pagina.evaluate(() => (window as any).puts);
+    assert.equal(puts[0].nome_exibicao, 'Rafael G.', 'o primeiro PUT leva o que foi enviado no clique');
+    assert.equal(puts[1].nome_exibicao, 'Rafael Gualberto Silva', 'o segundo PUT leva o texto novo');
+    // Sem edição durante o voo (caso 1 da tabela): rascunho limpo e Salvar desabilitado.
+    e = await lerEstado();
+    assert.equal(e.desabilitado, true, 'sem edição no voo, depois do sucesso o Salvar fica desabilitado');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();

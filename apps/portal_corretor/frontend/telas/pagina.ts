@@ -402,8 +402,10 @@ const quem = () => {
 const salvarQuem = () => noGesto(async (g) => {
   if (!estado.quem || !estado.visao) return;
   const q = quem();
+  // Cada digitação troca o objeto do rascunho: se ainda é este quando o salvar volta, nada foi digitado no voo.
+  const enviado = estado.quem;
   const blocos = estado.visao.pagina.blocos.map((b) => (b.tipo === 'apresentacao' ? { ...b, texto: q.frase.trim() || null } : b));
-  if (await salvar(g, { nome_exibicao: q.nome.trim() || estado.visao.pagina.nome_exibicao, blocos })) estado.quem = null;
+  if (await salvar(g, { nome_exibicao: q.nome.trim() || estado.visao.pagina.nome_exibicao, blocos }) && estado.quem === enviado) estado.quem = null;
   redesenhar();
 });
 
