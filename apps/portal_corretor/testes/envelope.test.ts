@@ -202,7 +202,10 @@ test('GET /para-voce, /inicio, decidir e Desfazer: cadastrar desfaz só sem mexi
     const feitos = new Map(r.corpo.fizeram_hoje.map((f: any) => [f.id, f]));
     assert.equal((feitos.get(cadFer.id) as any).desfazer.tipo, 'desfazer');
     assert.equal((feitos.get(lembrete.id) as any).desfazer.tipo, 'desfazer');
-    assert.equal((await chamar('GET', '/inicio')).corpo.decisoes_pendentes, 1);
+    const inicio = (await chamar('GET', '/inicio')).corpo;
+    assert.equal(inicio.decisoes_pendentes, 1);
+    // I4: "os agentes resolveram outras N hoje" é a mesma contagem de "fizeram hoje".
+    assert.equal(inicio.agentes_fizeram_hoje, 3);
 
     // Desfazer de quem não tem: `responder` (decisão) responde 409 com a frase.
     const semDesfazer = await chamar('POST', `/para-voce/${resp.id}/desfazer`);

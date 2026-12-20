@@ -139,18 +139,26 @@ async function maisUrgentes(dados: HelperDados): Promise<Linha[]> {
   return lidas;
 }
 
+/** O filtro de "fizeram hoje": o que o app (ou um agente por delegação) fez sozinho desde a meia-noite no fuso da conta. */
+function filtroFeitasHoje(fuso: string): Record<string, string> {
+  const inicioDoDia = instanteNoDia(diaCivil(new Date(), fuso), 0, fuso).toISOString();
+  return { estado: 'executada,desfeita', 'feito_em[gte]': inicioDoDia, 'decidido_em[nulo]': 'true' };
+}
+
+/** "Os agentes resolveram outras N hoje" (Início, I4): a contagem real de "fizeram hoje", sem teto. */
+export async function feitasHoje(dados: HelperDados, fuso: string): Promise<number> {
+  return (await dados.listar('acoes_agente', { filtros: filtroFeitasHoje(fuso), por_pagina: 1 })).total;
+}
+
 paraVoceRotas.get(
   '/para-voce',
   assincrono(async (req: Request, res) => {
     const dados = req.dados!;
     const fuso = fusoDe(req);
-    const inicioDoDia = instanteNoDia(diaCivil(new Date(), fuso), 0, fuso).toISOString();
     const [esperam, total, feitas] = await Promise.all([
       maisUrgentes(dados),
       decisoesPendentes(dados),
-      dados.listar('acoes_agente', {
-        filtros: { estado: 'executada,desfeita', 'feito_em[gte]': inicioDoDia, 'decidido_em[nulo]': 'true' }, ordenar: 'feito_em', ordem: 'desc', por_pagina: MAX_FEITAS,
-      }),
+      dados.listar('acoes_agente', { filtros: filtroFeitasHoje(fuso), ordenar: 'feito_em', ordem: 'desc', por_pagina: MAX_FEITAS }),
     ]);
     const contatos = await contatosDe(dados, [...esperam, ...feitas.dados]);
     const itens = ordenarDecisoes(esperam.map(comoTexto)).map((a) => cartao(a, contatos.get(Number(a.refs?.contato_id))));

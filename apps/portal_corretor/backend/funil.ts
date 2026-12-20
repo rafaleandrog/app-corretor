@@ -23,7 +23,7 @@ import { marcarPrimeiroContato } from './primeiro-contato';
 import { chaveDaRotina, classificarPorRegra, tituloDaAcao } from '../comum/envelope';
 import { diaCivil } from '../comum/fuso';
 import { gravarEnvelope, publicarEntradas } from './envelope';
-import { decisoesPendentes } from './para-voce';
+import { decisoesPendentes, feitasHoje } from './para-voce';
 
 // Funil (bloco 4): quadro por etapa, playbook de abordagens, fila do dia do Início e a rotina que
 // esfria quem ficou sem contato. Tudo segregado por conta pelo `req.dados`.
@@ -541,7 +541,7 @@ funilRotas.get(
     // O exemplo do vazio (#283) é só de conta sem nenhum registro do tipo: `tem_cliente` (contato) para a fila e
     // `tem_atividade` (qualquer status) para a agenda; removidos (soft delete) não contam.
     // Os números da Página também são complementares (#292).
-    const [semana, resultados, pagina_30d, totalContatos, totalAtividades, decisoes_pendentes] = await Promise.all([
+    const [semana, resultados, pagina_30d, totalContatos, totalAtividades, decisoes_pendentes, agentes_fizeram_hoje] = await Promise.all([
       numerosDaSemana(dados, negocios).catch(() => null),
       resultadosDoHoje(dados, dias, new Date(), negocios, fuso).catch(() => null),
       paginaNoHoje(req, conta.pagina).catch(() => null),
@@ -549,6 +549,8 @@ funilRotas.get(
       dados.listar('atividades', { por_pagina: 1 }).then((r) => r.total),
       // "N decisões esperam você" (B8, I3): a contagem de "Para você"; nula se a leitura falhar.
       decisoesPendentes(dados).catch(() => null),
+      // "Os agentes resolveram outras N hoje" (I4): a contagem de "fizeram hoje"; nula se a leitura falhar.
+      feitasHoje(dados, fuso).catch(() => null),
     ]);
     const tem_cliente = totalContatos > 0;
     const tem_atividade = totalAtividades > 0;
@@ -569,6 +571,7 @@ funilRotas.get(
       tem_cliente,
       tem_atividade,
       decisoes_pendentes,
+      agentes_fizeram_hoje,
       // Sem playbook a fila não traz abordagem vencida; o GET não grava, então a tela pede `POST /funil/preparar`.
       preparar,
       dica: dicaValidada(fila, conta.primeiros_passos, fuso),
