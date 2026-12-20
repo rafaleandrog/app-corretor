@@ -666,7 +666,7 @@ async function decidirPasso(
   if (!fala && !VERBOS_DO_APP.includes(verbo)) return pedido(MOTIVO_SEM_EFEITO);
   if (!fala) {
     const quando = typeof passo.parametros.quando === 'string' ? passo.parametros.quando : null;
-    const r = await efeitoDoApp(trx, a, verbo, plano.motivo || a.resumo || tituloDaAcao(verbo, 'cliente'), 'mensageiro', null, quando);
+    const r = await efeitoDoApp(trx, a, verbo, texto || plano.motivo || a.resumo || tituloDaAcao(verbo, 'cliente'), 'mensageiro', null, quando);
     if ('motivo' in r) return para(r.motivo);
     return { estado: 'executada', por_que_parou: null, aprovado_por_id: d.aprovado_por_id, texto, efeito: r.efeito };
   }
@@ -688,9 +688,6 @@ export function chaveDoPasso(chave: string, passo: number): string {
   const impressao = createHash('sha256').update(chave).digest('hex').slice(0, 24);
   return `${chave.slice(0, CHAVE_MAXIMO - sufixo.length - impressao.length - 1)}#${impressao}${sufixo}`;
 }
-
-/** Erro vindo do PostgreSQL (SQLSTATE de 5 caracteres em `code`): aborta a transação, não se engole. */
-const ehErroDoBanco = (e: unknown) => /^[0-9A-Z]{5}$/.test(String((e as { code?: unknown })?.code ?? ''));
 
 /** O plano guardado para conferir a reentrega (o mesmo plano não gera outra ação). */
 const impressaoDoPlano = (p: Plano) => JSON.stringify({ passos: p.passos, precisa_aprovacao: p.precisa_aprovacao, motivo: p.motivo, certeza: p.certeza ?? null });
@@ -738,14 +735,12 @@ agentesServicoRotas.post(
           // é confirmado, o envelope fica a planejar e o agente reenvia. Engolir o erro e seguir confirmaria a
           // mensagem já gravada com o passo `escalada`, sem o par. Este é o único ponto do arquivo que grava
           // mensagem ao cliente. Sem `conta` (modo de rota): o modo de listener deduplica texto igual em 2 min, e aqui engoliria
-          // uma resposta legítima igual à que o corretor acabou de mandar. A falha do banco que a sincronia do
-          // portal registra só no log (`tentarPortal` fora do listener) aborta a transação no PostgreSQL, e a
-          // gravação do passo, logo abaixo, a faz subir: nada é confirmado pela metade.
+          // uma resposta legítima igual à que o corretor acabou de mandar. Erro de banco também vira `FalhaDoEnvio`
+          // (503 `ENVIO_FALHOU`): a transação desfaz tudo e o agente reenvia.
           if (d.estado === 'executada' && VERBOS_QUE_O_APP_EXECUTA.includes(verbo) && d.texto) {
             try {
               await registrarMensagem(trx, { contato_id: contatoDoEnvelope(atual)!, direcao: 'saida', autor_tipo: 'agente', autor_id: usuario, canal: 'portal', tipo: 'texto', conteudo: d.texto });
             } catch (e) {
-              if (ehErroDoBanco(e)) throw e;
               console.warn('[portal_corretor] envio do Mensageiro falhou:', (e as Error)?.message);
               throw new FalhaDoEnvio('O envio pelo Portal falhou e nada do plano foi gravado: o envelope continua a planejar. Reenvie o plano.');
             }

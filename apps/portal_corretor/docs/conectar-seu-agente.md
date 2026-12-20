@@ -167,8 +167,10 @@ detectado. Não o altere. As filas vêm da mais antiga para a mais nova; os imó
     sozinho responder, perguntar (`qualificar`) e retomar (`reativar`), além dos automáticos; cadastrar,
     atualizar, agendar e enviar delegados, e `pesquisar`, `avaliar` e `resumir`, vão a você com o conteúdo que
     você trouxe, em vez de executar. `lembrar` usa o `quando` pedido quando é uma hora no futuro; senão, o prazo da urgência.
-    Se o envio da resposta pelo Portal falhar, a rota responde 503 `ENVIO_FALHOU`, nada do plano é gravado e o
-    envelope continua a planejar: reenvie o plano. O `resumo` do envelope que citar o mandato do cliente vem
+    Se gravar a mensagem da resposta falhar (qualquer erro lançado, de banco ou não), a rota responde 503
+    `ENVIO_FALHOU`, nada do plano é gravado e o envelope continua a planejar: reenvie o plano. Só a sincronia da
+    mensagem com o portal, quando falha sem lançar erro, fica no log do app e não desfaz nada: a
+    mensagem e o plano continuam gravados. O `resumo` do envelope que citar o mandato do cliente vem
     `null` com `resumo_retido: true`.
 - **Negociador**
   - `GET /agentes/negociador/fila` → os registros com `estado` `a_planejar` e `destino` `negociador`, com `negociacao_id`.
