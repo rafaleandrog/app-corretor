@@ -25,13 +25,8 @@ export const PERSONAS: readonly Persona[] = ['porteiro', 'mensageiro', 'negociad
 /** O role de cada persona (o que a rota confere em `rolesApp`). */
 export const ROLE_DA_PERSONA: Record<Persona, RoleDeAgente> = { porteiro: 'porteiro', mensageiro: 'mensageiro', negociador: 'negociador_ia' };
 
-/** Quantos itens a fila devolve de uma vez (o agente chama de novo depois de tratar). */
-export const FILA_PADRAO = 20;
-export const FILA_MAXIMO = 50;
 /** As últimas mensagens da conversa que o Mensageiro e o Negociador leem (spec 10.9.8: 30). */
 export const MENSAGENS_DO_CONTEXTO = 30;
-/** Teto da busca de imóveis do Mensageiro. */
-export const IMOVEIS_MAXIMO = 20;
 
 // ---------- § 6A.1: o plano do Mensageiro ----------
 
@@ -207,10 +202,14 @@ export interface ContextoDestino {
  * ele conduz uma negociação aberta, senão `humano`; um atendente por vez; visitante só com pesquisar e cadastrar.
  */
 export function corrigirDestino(c: Leitura, ctx: ContextoDestino): Destino {
-  if (VERBOS_DO_APP.includes(c.tipo_acao)) return 'nenhum';
-  if (c.tipo_acao === 'escalar' || c.tipo_acao === 'publicar' || c.intencao === 'pedir_pessoa') return 'humano';
-  if (c.sensibilidade.some((s) => SENSIBILIDADE_SEMPRE_HUMANO.includes(s))) return 'humano';
-  if (c.certeza === 'baixa') return 'humano';
+  // As regras de parada (§ 5.1 e § 5.2) vêm antes do verbo do app: pedir pessoa, jurídico, documental,
+  // agressividade e certeza baixa vão ao corretor mesmo com `registrar`, `ignorar`, `lembrar` ou `avisar`.
+  const paraOCorretor = c.tipo_acao === 'escalar' || c.tipo_acao === 'publicar' || c.intencao === 'pedir_pessoa'
+    || c.sensibilidade.some((s) => SENSIBILIDADE_SEMPRE_HUMANO.includes(s)) || c.certeza === 'baixa';
+  if (paraOCorretor) return 'humano';
+  // Verbo do app com preço, desconto ou comissão não executa sozinho: `decidirExecucao` (agentes.ts) manda ao
+  // corretor e `estadoInicial` (envelope.ts) o deixa `escalada`. Como o verbo não é `negociar`, o destino é `humano`.
+  if (VERBOS_DO_APP.includes(c.tipo_acao)) return c.sensibilidade.some((s) => SENSIBILIDADE_DE_PRECO.includes(s)) ? 'humano' : 'nenhum';
   if (c.tipo_acao === 'negociar' || c.sensibilidade.some((s) => SENSIBILIDADE_DE_PRECO.includes(s))) return ctx.negociacao === 'ia' ? 'negociador' : 'humano';
   if (ctx.negociacao && VERBOS_DA_CONVERSA.includes(c.tipo_acao)) return ctx.negociacao === 'ia' ? 'negociador' : 'humano';
   const visitante = !ctx.papel || ctx.papel === 'visitante';

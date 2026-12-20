@@ -1,13 +1,11 @@
 import '@urbiverso/sdk/express';
+import { createHash } from 'node:crypto';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import {
   certezaDoPlano,
   corrigirDestino,
-  FILA_MAXIMO,
-  FILA_PADRAO,
   FONTES_LIBERADAS_MENSAGEIRO,
-  IMOVEIS_MAXIMO,
   MENSAGENS_DO_CONTEXTO,
   MOTIVO_DISCORDANCIA,
   MOTIVO_FONTE,
@@ -34,10 +32,12 @@ import { prazoDaUrgencia, tituloDaAcao, validarClassificacao, type Certeza, type
 import { ENCERRADOS } from '../comum/negociacao';
 import { sanearResposta, vazamentos } from '../comum/negociador';
 import { iso } from '../comum/funil';
+import { resumoDaMensagem } from '../comum/conversas';
 import { assincrono, erro, id, MENSAGEM_SEM_CONTA, semConta } from './acesso';
 import { aberta, clienteComNegocioAberto, idsDoCliente, marca, negociacaoDaConta, planoDoAgente, type NovoEnvelope } from './envelope';
 import { registrarMensagem } from './conversas';
 import { mandatoVigente, paraMotor, paraResumo } from './negociacao';
+import { ehAvisoInterno, veioDeEnvio } from './portal';
 import { contaDoRequest } from './vitrine';
 
 // As rotas dos agentes como usuários de serviço (B11, #371; `specs/fluxo_de_negocio.md` §§ 4.4, 5, 6A e 9.2).
@@ -81,9 +81,66 @@ const naoEncontrado = (res: Response, o_que = 'Item não encontrado.') => erro(r
 /** Erro de dentro de uma transação que vira 409 com a frase. */
 class Conflito extends Error {}
 
-function limiteDa(req: Request): number {
-  const n = Number(req.query.limite ?? FILA_PADRAO);
-  return Number.isInteger(n) && n > 0 ? Math.min(n, FILA_MAXIMO) : FILA_PADRAO;
+// Listas paginadas (contrato do SDK, mcp.md § Listas paginadas): `limite` (padrão 100, máximo 500) e `cursor`
+// opaco, o `proximo_cursor` da página anterior; a resposta mantém as chaves e acrescenta `proximo_cursor`
+// (null na última). Ordem da rota com desempate pelo id, estável entre páginas: o cursor leva a chave de
+// ordem e o id do último item entregue, e a página seguinte recomeça logo depois dele.
+const LIMITE_PADRAO = 100;
+const LIMITE_MAXIMO = 500;
+const CURSOR_MAXIMO = 512;
+interface Ancora { k: string; i: number }
+interface PedidoDePagina { limite: number; depois: Ancora | null }
+
+const codificarCursor = (a: Ancora) => Buffer.from(JSON.stringify([a.k, a.i]), 'utf8').toString('base64url');
+function decodificarCursor(c: string): Ancora | null {
+  if (!/^[A-Za-z0-9_-]+$/.test(c) || c.length > CURSOR_MAXIMO) return null;
+  try {
+    const v = JSON.parse(Buffer.from(c, 'base64url').toString('utf8'));
+    if (!Array.isArray(v) || v.length !== 2 || typeof v[0] !== 'string' || v[0].length > 64) return null;
+    if (!Number.isSafeInteger(v[1]) || v[1] < 1) return null;
+    return { k: v[0], i: v[1] };
+  } catch {
+    return null;
+  }
+}
+
+/** Lê `limite` e `cursor` da query; fora da forma, responde 400 (LIMITE_INVALIDO, CURSOR_INVALIDO) e volta null. */
+function pedidoDePagina(req: Request, res: Response): PedidoDePagina | null {
+  const l = req.query.limite;
+  let limite = LIMITE_PADRAO;
+  if (l !== undefined) {
+    const n = typeof l === 'string' && /^\d+$/.test(l) ? Number(l) : NaN;
+    if (!Number.isInteger(n) || n < 1 || n > LIMITE_MAXIMO) {
+      erro(res, 400, 'LIMITE_INVALIDO', `limite é um inteiro de 1 a ${LIMITE_MAXIMO}.`);
+      return null;
+    }
+    limite = n;
+  }
+  const c = req.query.cursor;
+  if (c === undefined) return { limite, depois: null };
+  const depois = typeof c === 'string' ? decodificarCursor(c) : null;
+  if (!depois) {
+    erro(res, 400, 'CURSOR_INVALIDO', 'cursor é o proximo_cursor da página anterior, sem alterar.');
+    return null;
+  }
+  return { limite, depois };
+}
+
+/** A página das linhas: ordena pela chave e pelo id (no mesmo sentido), recomeça depois da âncora e diz se há mais. */
+function paginar<T>(linhas: T[], chave: (l: T) => Ancora, ordem: 'asc' | 'desc', p: PedidoDePagina): { itens: T[]; proximo_cursor: string | null } {
+  const dir = ordem === 'desc' ? -1 : 1;
+  const comparar = (x: Ancora, y: Ancora) => dir * (x.k < y.k ? -1 : x.k > y.k ? 1 : x.i - y.i);
+  const ordenadas = linhas.map((l) => ({ l, a: chave(l) })).sort((x, y) => comparar(x.a, y.a));
+  const resto = p.depois ? ordenadas.filter((x) => comparar(x.a, p.depois!) > 0) : ordenadas;
+  const pagina = resto.slice(0, p.limite);
+  const ultimo = pagina[pagina.length - 1];
+  return { itens: pagina.map((x) => x.l), proximo_cursor: resto.length > p.limite && ultimo ? codificarCursor(ultimo.a) : null };
+}
+
+/** A fila de uma persona, paginada por `recebido_em` (mais antiga primeiro) e id. */
+async function filaPaginada(dados: HelperDados, filtros: Record<string, unknown>, p: PedidoDePagina) {
+  const todas = (await dados.varrerTudo('acoes_agente', { filtros })) as Linha[];
+  return { total: todas.length, ...paginar(todas, (a) => ({ k: iso(a.recebido_em) ?? '', i: Number(a.id) }), 'asc', p) };
 }
 
 /** Contato do envelope: `refs.contato_id`, senão o do remetente (lidos do banco, nunca do agente). */
@@ -117,6 +174,11 @@ async function imovelCitado(dados: HelperDados, a: Linha): Promise<{ codigo: str
   return im ? { codigo: im.codigo ?? null, titulo: im.titulo ?? null } : null;
 }
 
+/** Estados de negociação aberta em que a IA não conduz: pausada ou com o acordo no proprietário. */
+const ESTADOS_SEM_IA = ['pausada', 'aguardando_proprietario'];
+/** A IA conduz a negociação agora: `conduzida_por` = ia e o estado não a tira da conversa. */
+const conduzidaPelaIa = (n: Linha) => n.conduzida_por === 'ia' && !ESTADOS_SEM_IA.includes(String(n.estado));
+
 /**
  * A negociação aberta do cliente do envelope, na conta, e quem a conduz: `ia` (o Negociador, e ela não está
  * pausada nem com o acordo no proprietário) ou `outro` (o corretor ou a pessoa atribuída). Achada pela
@@ -134,7 +196,7 @@ async function conducaoDoCliente(dados: HelperDados, conta: number, a: Linha): P
   }
   const n = candidatas.sort((x, y) => Number(y.id) - Number(x.id))[0];
   if (!n) return null;
-  const pelaIa = n.conduzida_por === 'ia' && !['pausada', 'aguardando_proprietario'].includes(String(n.estado));
+  const pelaIa = conduzidaPelaIa(n);
   return { negociacao: n, quem: pelaIa ? 'ia' : 'outro' };
 }
 
@@ -193,11 +255,13 @@ agentesServicoRotas.get(
   '/agentes/porteiro/fila',
   persona('porteiro'),
   assincrono(async (req, res) => {
+    const p = pedidoDePagina(req, res);
+    if (!p) return;
     const dados = req.dados!;
-    const r = await dados.listar('acoes_agente', { filtros: { estado: 'a_classificar' }, ordenar: 'recebido_em', ordem: 'asc', por_pagina: limiteDa(req) });
+    const r = await filaPaginada(dados, { estado: 'a_classificar' }, p);
     const itens = [];
-    for (const a of r.dados as Linha[]) itens.push(filaPorteiro(a, await textoDaEntrada(dados, a.entrada_ref), await imovelCitado(dados, a)));
-    res.json({ persona: 'porteiro', total: r.total, itens });
+    for (const a of r.itens) itens.push(filaPorteiro(a, await textoDaEntrada(dados, a.entrada_ref), await imovelCitado(dados, a)));
+    res.json({ persona: 'porteiro', total: r.total, itens, proximo_cursor: r.proximo_cursor });
   }),
 );
 
@@ -220,8 +284,10 @@ agentesServicoRotas.get(
   '/agentes/mensageiro/fila',
   persona('mensageiro'),
   assincrono(async (req, res) => {
-    const r = await req.dados!.listar('acoes_agente', { filtros: { estado: 'a_planejar', destino: 'mensageiro' }, ordenar: 'recebido_em', ordem: 'asc', por_pagina: limiteDa(req) });
-    res.json({ persona: 'mensageiro', total: r.total, itens: (r.dados as Linha[]).map(envelopeClassificado) });
+    const p = pedidoDePagina(req, res);
+    if (!p) return;
+    const r = await filaPaginada(req.dados!, { estado: 'a_planejar', destino: 'mensageiro' }, p);
+    res.json({ persona: 'mensageiro', total: r.total, itens: r.itens.map(envelopeClassificado), proximo_cursor: r.proximo_cursor });
   }),
 );
 
@@ -229,11 +295,14 @@ agentesServicoRotas.get(
   '/agentes/negociador/fila',
   persona('negociador'),
   assincrono(async (req, res) => {
-    const r = await req.dados!.listar('acoes_agente', { filtros: { estado: 'a_planejar', destino: 'negociador' }, ordenar: 'recebido_em', ordem: 'asc', por_pagina: limiteDa(req) });
+    const p = pedidoDePagina(req, res);
+    if (!p) return;
+    const r = await filaPaginada(req.dados!, { estado: 'a_planejar', destino: 'negociador' }, p);
     res.json({
       persona: 'negociador',
       total: r.total,
-      itens: (r.dados as Linha[]).map((a) => ({ ...envelopeClassificado(a), negociacao_id: id(a.refs?.negociacao_id) })),
+      itens: r.itens.map((a) => ({ ...envelopeClassificado(a), negociacao_id: id(a.refs?.negociacao_id) })),
+      proximo_cursor: r.proximo_cursor,
     });
   }),
 );
@@ -309,7 +378,7 @@ agentesServicoRotas.patch(
 /** O envelope é do Mensageiro? (destinado a ele pela classificação). O resto da conta ele não lê. */
 const doMensageiro = (a: Linha | null) => !!a && a.destino === 'mensageiro';
 
-/** A conversa do contato, das mais antigas às mais novas, só o que foi dito (sem os dados internos). */
+/** A conversa do contato para o Negociador, das mais antigas às mais novas, só o que foi dito (sem os dados internos). */
 async function conversaDo(dados: HelperDados, contatoId: number | null): Promise<Linha[]> {
   if (!contatoId) return [];
   const r = await dados.listar('mensagens', { filtros: { contato_id: contatoId }, ordenar: 'em', ordem: 'desc', por_pagina: MENSAGENS_DO_CONTEXTO });
@@ -317,6 +386,56 @@ async function conversaDo(dados: HelperDados, contatoId: number | null): Promise
     .filter((m) => m.tipo !== 'sistema' && !m.dados?.aviso)
     .reverse()
     .map((m) => ({ direcao: m.direcao, quem: m.direcao === 'entrada' ? 'cliente' : m.autor_tipo === 'agente' ? 'agente' : 'corretor', texto: m.conteudo ?? null, em: iso(m.em) }));
+}
+
+/**
+ * Canais em que a mensagem foi de fato escrita entre o cliente e o corretor (o mesmo critério do chat do
+ * portal, `backend/portal.ts`): `registro` é anotação do corretor sem entrega, `sistema` é aviso interno.
+ */
+const CANAIS_QUE_O_CLIENTE_VE = ['portal', 'whatsapp', 'wa_me'];
+
+/** O cliente viu ou mandou esta mensagem? (o critério de `conversaDoPortal`, D-132). */
+const clienteViu = (m: Linha) =>
+  ((m.direcao === 'entrada' && m.autor_tipo === 'contato') || (m.direcao === 'saida' && m.autor_tipo !== 'sistema')) &&
+  CANAIS_QUE_O_CLIENTE_VE.includes(String(m.canal)) &&
+  m.status !== 'falhou' &&
+  m.tipo !== 'sistema' &&
+  m.tipo !== 'link_portal' &&
+  !ehAvisoInterno(m) &&
+  (!veioDeEnvio(m) || m.tipo === 'imovel');
+
+const AVISO_RETIDA = 'Mensagem retida: cita dado sigiloso de uma negociação deste cliente.';
+
+/** Os mandatos vigentes das negociações do contato (todas, abertas ou não) e da negociação que conduz o envelope. */
+async function mandatosDoContato(dados: HelperDados, conta: number, contatoId: number, extra: Linha | null) {
+  const negociacoes = (await dados.varrerTudo('negociacoes', { filtros: { conta_id: conta, contato_id: contatoId }, maximo: 500 })) as Linha[];
+  if (extra && !negociacoes.some((n) => Number(n.id) === Number(extra.id))) negociacoes.push(extra);
+  const mandatos = [];
+  for (const n of negociacoes) {
+    const m = paraMotor(await mandatoVigente(dados, n));
+    if (m) mandatos.push(m);
+  }
+  return mandatos;
+}
+
+/**
+ * A conversa que o Mensageiro lê (§ 6A.3): só o que o cliente de fato viu ou mandou, das mais antigas às
+ * mais novas, até 30. A mensagem que cita recuo, alvo ou BATNA de uma negociação do cliente (`vazamentos`
+ * contra o mandato vigente) é retida: no lugar dela vai só um marcador, nunca o texto.
+ */
+async function conversaParaOMensageiro(dados: HelperDados, conta: number, contatoId: number, conducao: Linha | null): Promise<Linha[]> {
+  const r = await dados.listar('mensagens', {
+    filtros: { contato_id: contatoId, canal: CANAIS_QUE_O_CLIENTE_VE.join(',') }, ordenar: 'em', ordem: 'desc', por_pagina: MENSAGENS_DO_CONTEXTO * 3,
+  });
+  const vistas = (r.dados as Linha[]).filter(clienteViu).slice(0, MENSAGENS_DO_CONTEXTO).reverse();
+  if (!vistas.length) return [];
+  const mandatos = await mandatosDoContato(dados, conta, contatoId, conducao);
+  return vistas.map((m) => {
+    const base = { direcao: m.direcao, quem: m.direcao === 'entrada' ? 'cliente' : m.autor_tipo === 'agente' ? 'agente' : 'corretor', em: iso(m.em) };
+    const texto = m.tipo === 'texto' || !m.tipo ? (m.conteudo ?? null) : resumoDaMensagem({ tipo: m.tipo, conteudo: m.conteudo, dados: m.dados });
+    if (texto && mandatos.some((md) => vazamentos(texto, md).length)) return { ...base, texto: null, retida: true, aviso: AVISO_RETIDA };
+    return { ...base, texto };
+  });
 }
 
 /** A ficha que o Mensageiro lê: sem notas privadas (`observacoes`), telefone, e-mail nem nada de negócio. */
@@ -342,10 +461,15 @@ function publico(d: Linha | null | undefined): Linha | null {
   return o;
 }
 const hojeSp = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-/** Os imóveis da conta publicados na Página (a vitrine pública, D-55), no prazo da autorização. */
-async function vitrineDaConta(dados: HelperDados, conta: number): Promise<Linha[]> {
+/** As linhas da vitrine pública (D-55) com os imóveis da conta publicados na Página, no prazo da autorização. */
+async function linhasDaVitrine(dados: HelperDados, conta: number): Promise<Linha[]> {
   const linhas = await dados.varrerTudo('vitrine_publica', { filtros: { tipo: 'imovel', conta }, ordenar: 'publicado_em', ordem: 'desc', maximo: 5000 });
-  return linhas.filter((l) => !l.dados?.vigente_ate || String(l.dados.vigente_ate) >= hojeSp()).map((l) => ({ ...(l.dados ?? {}), codigo: l.dados?.codigo ?? l.codigo }));
+  return linhas.filter((l) => !l.dados?.vigente_ate || String(l.dados.vigente_ate) >= hojeSp());
+}
+const imovelDaVitrine = (l: Linha): Linha => ({ ...(l.dados ?? {}), codigo: l.dados?.codigo ?? l.codigo });
+/** Os imóveis da conta publicados na Página. */
+async function vitrineDaConta(dados: HelperDados, conta: number): Promise<Linha[]> {
+  return (await linhasDaVitrine(dados, conta)).map(imovelDaVitrine);
 }
 
 agentesServicoRotas.get(
@@ -359,12 +483,12 @@ agentesServicoRotas.get(
     const conta = contaDoRequest(req);
     const contatoId = contatoDoEnvelope(a!);
     const contato = contatoId ? await dados.buscar('contatos', contatoId) : null;
-    const [entrada, conversa, conducao, vitrine] = await Promise.all([
+    const [entrada, conducao, vitrine] = await Promise.all([
       textoDaEntrada(dados, a!.entrada_ref),
-      contato && !contato.anonimizado_em ? conversaDo(dados, contatoId) : Promise.resolve([]),
       conducaoDoCliente(dados, conta, a!),
       id(a!.refs?.imovel_id) ? vitrineDaConta(dados, conta) : Promise.resolve([] as Linha[]),
     ]);
+    const conversa = contato && !contato.anonimizado_em ? await conversaParaOMensageiro(dados, conta, contatoId!, conducao?.negociacao ?? null) : [];
     const im = id(a!.refs?.imovel_id) ? await dados.buscar('imoveis', id(a!.refs.imovel_id)!) : null;
     res.json({
       envelope: envelopeClassificado(a!),
@@ -390,13 +514,18 @@ agentesServicoRotas.get(
     const quartos = req.query.quartos_min === undefined ? null : Number(req.query.quartos_min);
     const teto = req.query.preco_max_c === undefined ? null : Number(req.query.preco_max_c);
     if ((quartos !== null && !Number.isInteger(quartos)) || (teto !== null && !Number.isInteger(teto))) return erro(res, 422, 'DADOS_INVALIDOS', 'quartos_min e preco_max_c são números inteiros.');
-    const todos = await vitrineDaConta(req.dados!, contaDoRequest(req));
-    const casam = todos.filter((d) =>
-      (!q || [d.codigo, d.titulo, d.bairro, d.cidade].some((x) => String(x ?? '').toLowerCase().includes(q))) &&
-      (!tipo || d.tipo === tipo) && (!bairro || String(d.bairro ?? '').toLowerCase() === bairro) &&
-      (quartos === null || Number(d.quartos ?? 0) >= quartos) && (teto === null || (typeof d.preco_c === 'number' && d.preco_c <= teto)),
-    );
-    res.json({ total: casam.length, itens: casam.slice(0, IMOVEIS_MAXIMO).map(publico), so_publicados: true });
+    const p = pedidoDePagina(req, res);
+    if (!p) return;
+    const todos = await linhasDaVitrine(req.dados!, contaDoRequest(req));
+    const casam = todos.filter((l) => {
+      const d = imovelDaVitrine(l);
+      return (!q || [d.codigo, d.titulo, d.bairro, d.cidade].some((x) => String(x ?? '').toLowerCase().includes(q))) &&
+        (!tipo || d.tipo === tipo) && (!bairro || String(d.bairro ?? '').toLowerCase() === bairro) &&
+        (quartos === null || Number(d.quartos ?? 0) >= quartos) && (teto === null || (typeof d.preco_c === 'number' && d.preco_c <= teto));
+    });
+    // Mais recente na Página primeiro, desempate pelo id.
+    const r = paginar(casam, (l) => ({ k: iso(l.publicado_em) ?? '', i: Number(l.id) }), 'desc', p);
+    res.json({ total: casam.length, itens: r.itens.map((l) => publico(imovelDaVitrine(l))), so_publicados: true, proximo_cursor: r.proximo_cursor });
   }),
 );
 
@@ -442,7 +571,7 @@ async function decidirPasso(
   }
   const pedido = (motivo: string) => para(motivo, fala && texto && !textoComValor(texto) ? 'proposta' : 'escalada');
   if (plano.precisa_aprovacao) return pedido(MOTIVO_PEDIU_APROVACAO);
-  if (i === 0 && discorda) return para(MOTIVO_DISCORDANCIA);
+  if (discorda) return para(MOTIVO_DISCORDANCIA);
   if ((passo.fontes_citadas ?? []).some((f) => !FONTES_LIBERADAS_MENSAGEIRO.includes(f))) return para(MOTIVO_FONTE);
   if (fala) {
     if (!contatoDoEnvelope(a)) return para(MOTIVO_SEM_CONTATO);
@@ -471,6 +600,27 @@ async function decidirPasso(
   return { estado: 'executada', por_que_parou: null, aprovado_por_id: d.aprovado_por_id, texto, efeito: null };
 }
 
+/** Limite da coluna `acoes_agente.chave_idempotencia` (schema.json). */
+const CHAVE_MAXIMO = 200;
+
+/**
+ * A chave de um passo irmão do plano: a do envelope com o número do passo. Determinística (o mesmo plano
+ * gera as mesmas chaves) e única entre os irmãos; se não cabe nos 200, a chave do envelope é encurtada e
+ * leva junto uma impressão dela inteira, para dois envelopes de chaves longas parecidas não colidirem.
+ */
+export function chaveDoPasso(chave: string, passo: number): string {
+  const sufixo = `:passo:${passo}`;
+  const inteira = `${chave}${sufixo}`;
+  if (inteira.length <= CHAVE_MAXIMO) return inteira;
+  const impressao = createHash('sha256').update(chave).digest('hex').slice(0, 24);
+  return `${chave.slice(0, CHAVE_MAXIMO - sufixo.length - impressao.length - 1)}#${impressao}${sufixo}`;
+}
+
+/** Erro vindo do PostgreSQL (SQLSTATE de 5 caracteres em `code`): aborta a transação, não se engole. */
+const ehErroDoBanco = (e: unknown) => /^[0-9A-Z]{5}$/.test(String((e as { code?: unknown })?.code ?? ''));
+
+const MOTIVO_ENVIO_FALHOU = 'O envio pelo Portal falhou: confira o texto e envie você.';
+
 /** O plano guardado para conferir a reentrega (o mesmo plano não gera outra ação). */
 const impressaoDoPlano = (p: Plano) => JSON.stringify({ passos: p.passos, precisa_aprovacao: p.precisa_aprovacao, motivo: p.motivo, certeza: p.certeza ?? null });
 
@@ -491,7 +641,6 @@ agentesServicoRotas.post(
     }
     const conta = contaDoRequest(req);
     const usuario = eu(req);
-    const envios: { acao_id: number; contato_id: number; texto: string; passo: number }[] = [];
     const passos: Linha[] = [];
     try {
       await dados.transaction(async (trx: HelperDados) => {
@@ -501,18 +650,37 @@ agentesServicoRotas.post(
         const verboDoPorteiro = (atual.classificado_por?.tipo_acao ?? atual.tipo_acao) as TipoAcao;
         const primeiro = plano.passos[0].tipo_acao as TipoAcao;
         const discordancia = primeiro !== verboDoPorteiro ? primeiro : null;
-        // § 5.3: verbo diferente do Porteiro fica na trilha; em verbo sensível, escala com as duas leituras.
+        // § 5.3: verbo diferente do Porteiro fica na trilha; em verbo sensível, escala com as duas leituras. Vale
+        // para todo passo: o primeiro discorda se um dos dois verbos é sensível; um passo seguinte, se o verbo
+        // dele é sensível e não é o que o Porteiro leu (nenhum verbo sensível sai sem a leitura do Porteiro).
         const discordaSensivel = !!discordancia && (VERBOS_SENSIVEIS.includes(primeiro) || VERBOS_SENSIVEIS.includes(verboDoPorteiro));
         for (const [i, original] of plano.passos.entries()) {
           // § 5.1, `ignorar`: nunca para cliente com negócio aberto (vira `registrar`).
           const virouRegistro = original.tipo_acao === 'ignorar' && (await clienteComNegocioAberto(trx, conta, atual as never));
           const passo: PassoPlano = virouRegistro ? { ...original, tipo_acao: 'registrar' } : original;
-          const d = await decidirPasso(trx, conta, atual, passo, plano, i, certeza, discordaSensivel);
           const verbo = passo.tipo_acao as TipoAcao;
+          const discordaAqui = i === 0 ? discordaSensivel : VERBOS_SENSIVEIS.includes(verbo) && verbo !== verboDoPorteiro;
+          const d = await decidirPasso(trx, conta, atual, passo, plano, i, certeza, discordaAqui);
+          // A resposta delegada sai pelo Portal DENTRO da transação: o registro `executada` e a mensagem ao
+          // cliente existem juntos ou nenhum dos dois. Erro do banco sobe e desfaz o plano inteiro (o envelope
+          // fica a planejar e o reenvio refaz); outra falha do envio leva o passo a "Para você" com o texto.
+          // Sem `conta` (modo de rota): o modo de listener deduplica texto igual em 2 min, e aqui engoliria
+          // uma resposta legítima igual à que o corretor acabou de mandar. A falha do banco que a sincronia do
+          // portal registra só no log (`tentarPortal` fora do listener) aborta a transação no PostgreSQL, e a
+          // gravação do passo, logo abaixo, a faz subir: nada é confirmado pela metade.
+          if (d.estado === 'executada' && VERBOS_QUE_O_APP_EXECUTA.includes(verbo) && d.texto) {
+            try {
+              await registrarMensagem(trx, { contato_id: contatoDoEnvelope(atual)!, direcao: 'saida', autor_tipo: 'agente', autor_id: usuario, canal: 'portal', tipo: 'texto', conteudo: d.texto });
+            } catch (e) {
+              if (ehErroDoBanco(e)) throw e;
+              console.warn('[portal_corretor] envio do Mensageiro falhou:', (e as Error).message);
+              Object.assign(d, { estado: 'escalada', por_que_parou: MOTIVO_ENVIO_FALHOU, aprovado_por_id: null, efeito: null });
+            }
+          }
           const sugestao: Linha = {
             texto: d.texto,
             ...(i === 0 ? { plano: impressaoDoPlano(plano) } : {}),
-            ...(i === 0 && discordaSensivel ? { opcoes: [{ quem: 'porteiro', tipo_acao: verboDoPorteiro }, { quem: 'mensageiro', tipo_acao: primeiro }] } : {}),
+            ...(discordaAqui ? { opcoes: [{ quem: 'porteiro', tipo_acao: verboDoPorteiro }, { quem: 'mensageiro', tipo_acao: verbo }] } : {}),
             ...(verbo === 'negociar' && passo.parametros.instrucao_negociador ? { instrucao_negociador: passo.parametros.instrucao_negociador.slice(0, 400) } : {}),
           };
           const valores: Linha = {
@@ -520,7 +688,11 @@ agentesServicoRotas.post(
             titulo: tituloDaAcao(verbo, 'cliente'), destino: d.estado === 'a_planejar' ? 'negociador' : 'mensageiro',
             refs: d.negociacao_id ? { ...(atual.refs ?? {}), negociacao_id: d.negociacao_id } : atual.refs ?? {},
             executado_por_id: usuario,
-            classificado_por: { ...(atual.classificado_por ?? { nivel: 'porteiro' }), ...(i === 0 && discordancia ? { discordancia } : {}) },
+            classificado_por: {
+              ...(atual.classificado_por ?? { nivel: 'porteiro' }),
+              ...(i === 0 && discordancia ? { discordancia } : {}),
+              ...(i > 0 && discordaAqui ? { discordancia: verbo } : {}),
+            },
             prazo_ate: d.estado === 'executada' ? null : (iso(atual.prazo_ate) ?? prazoDaUrgencia(atual.urgencia ?? 'hoje', new Date())),
             ...(d.estado === 'executada' ? { feito_em: agoraIso(), efeito: d.efeito } : {}),
             ...(d.aprovado_por_id ? { aprovado_por_id: d.aprovado_por_id } : {}),
@@ -533,30 +705,18 @@ agentesServicoRotas.post(
           } else {
             // Os passos seguintes viram ações irmãs, com a chave do envelope e o número do passo (uma vez só).
             linha = await trx.criar('acoes_agente', {
-              versao: atual.versao ?? 1, chave_idempotencia: `${atual.chave_idempotencia}:passo:${i + 1}`.slice(0, 200), recebido_em: iso(atual.recebido_em) ?? agoraIso(),
+              versao: atual.versao ?? 1, chave_idempotencia: chaveDoPasso(String(atual.chave_idempotencia), i + 1), recebido_em: iso(atual.recebido_em) ?? agoraIso(),
               remetente: atual.remetente ?? null, canal: atual.canal ?? null, origem: atual.origem ?? null, evento_fonte: atual.evento_fonte ?? null,
               entrada_ref: atual.entrada_ref ?? null, intencao: atual.intencao ?? null, urgencia: atual.urgencia ?? null,
               sensibilidade: atual.sensibilidade ?? [], resumo: atual.resumo ?? null, ...valores,
             });
           }
           passos.push({ tipo_acao: verbo, estado: d.estado, por_que_parou: d.por_que_parou });
-          if (d.estado === 'executada' && VERBOS_QUE_O_APP_EXECUTA.includes(verbo) && d.texto) envios.push({ acao_id: Number(linha.id), contato_id: contatoDoEnvelope(atual)!, texto: d.texto, passo: i });
         }
       });
     } catch (e) {
       if (e instanceof Conflito) return conflito(res, 'JA_PLANEJADO', e.message);
       throw e;
-    }
-    // Depois do commit, o que foi delegado sai pelo Portal do Cliente (a conversa do contato). Se o envio
-    // falhar, a ação volta a "Para você" (`escalada`) com o motivo e o texto pronto.
-    for (const envio of envios) {
-      try {
-        await registrarMensagem(dados, { contato_id: envio.contato_id, direcao: 'saida', autor_tipo: 'agente', autor_id: usuario, canal: 'portal', tipo: 'texto', conteudo: envio.texto });
-      } catch (e) {
-        console.warn('[portal_corretor] envio do Mensageiro falhou:', (e as Error).message);
-        await dados.atualizar('acoes_agente', envio.acao_id, { estado: 'escalada', por_que_parou: 'O envio pelo Portal falhou: confira o texto e envie você.', feito_em: null, efeito: null });
-        if (passos[envio.passo]) passos[envio.passo].estado = 'escalada';
-      }
     }
     res.json({ id: eid, estado: passos[0].estado, passos });
   }),
@@ -566,10 +726,13 @@ agentesServicoRotas.post(
 // Negociador: a negociação com o mandato e o movimento (§§ 6, 6A.2 e 9.2 passo 7)
 // =====================================================================================================
 
-/** A negociação que o Negociador alcança: da conta, aberta e conduzida pela IA. Fora disso, "não encontrada". */
+/**
+ * A negociação que o Negociador alcança: da conta, aberta e conduzida pela IA agora (o mesmo critério de
+ * `conducaoDoCliente`: pausada ou com o acordo no proprietário não é da IA). Fora disso, "não encontrada".
+ */
 async function negociacaoDaIa(dados: HelperDados, nid: number | null): Promise<Linha | null> {
   const n = nid ? await dados.buscar('negociacoes', nid) : null;
-  return n && n.conduzida_por === 'ia' && !(ENCERRADOS as readonly string[]).includes(String(n.estado)) ? n : null;
+  return n && conduzidaPelaIa(n) && !(ENCERRADOS as readonly string[]).includes(String(n.estado)) ? n : null;
 }
 
 const MOTIVO_ENTRADA: Record<string, string> = { falar_preco: 'fala_preco', fazer_oferta: 'oferta', aceitar_condicao: 'oferta', objecao: 'objecao' };
@@ -627,13 +790,25 @@ agentesServicoRotas.get(
   }),
 );
 
-/** O movimento guardado para conferir a reentrega, sem a estimativa do teto do comprador. */
+/** O movimento guardado no cartão, sem a estimativa do teto do comprador (ela não fica em texto no registro). */
 function movimentoGuardado(bruto: Record<string, unknown>) {
   const s = sanearResposta(bruto) as unknown as Linha;
   delete s.teto_estimado_comprador_c;
   delete s.fonte_estimativa;
   return s;
 }
+
+/** JSON com as chaves em ordem: o mesmo corpo dá o mesmo texto, qualquer que seja a ordem em que veio. */
+const canonico = (v: unknown): string =>
+  Array.isArray(v) ? `[${v.map(canonico).join(',')}]`
+    : v && typeof v === 'object' ? `{${Object.keys(v as Linha).sort().map((k) => `${JSON.stringify(k)}:${canonico((v as Linha)[k])}`).join(',')}}`
+      : JSON.stringify(v ?? null);
+
+/**
+ * A impressão do corpo inteiro do movimento (com o teto estimado): o reenvio idêntico é `repetido`, qualquer
+ * diferença, inclusive só no teto, é 409. Guarda-se só a impressão, nunca o teto em texto.
+ */
+const impressaoDoMovimento = (bruto: Record<string, unknown>) => createHash('sha256').update(canonico(bruto)).digest('hex');
 
 agentesServicoRotas.post(
   '/agentes/negociacoes/:id/movimento',
@@ -648,8 +823,13 @@ agentesServicoRotas.post(
     if (!a || Number(a.refs?.negociacao_id) !== Number(n.id)) return naoEncontrado(res, 'Item da fila não encontrado nesta negociação.');
     const { envelope_id: _e, ...bruto } = v.dados;
     const guardado = movimentoGuardado(bruto);
+    const impressao = impressaoDoMovimento(bruto);
     if (a.estado !== 'a_planejar' || a.destino !== 'negociador') {
-      if (a.agente === 'negociador' && JSON.stringify(a.sugestao?.movimento ?? null) === JSON.stringify(guardado)) return res.json({ id: Number(a.id), estado: a.estado, repetido: true });
+      // Registro anterior a esta conferência (sem a impressão): compara o movimento guardado, como antes.
+      const igual = typeof a.sugestao?.movimento_impressao === 'string'
+        ? a.sugestao.movimento_impressao === impressao
+        : JSON.stringify(a.sugestao?.movimento ?? null) === JSON.stringify(guardado);
+      if (a.agente === 'negociador' && igual) return res.json({ id: Number(a.id), estado: a.estado, repetido: true });
       return conflito(res, 'JA_TRATADO', 'Este item da fila já foi tratado.');
     }
     const conta = contaDoRequest(req);
@@ -675,7 +855,7 @@ agentesServicoRotas.post(
         const feita = await trx.atualizarSe('acoes_agente', Number(atual.id), {
           agente: 'negociador', tipo_acao: 'negociar', estado, executado_por_id: eu(req), titulo: tituloDaAcao('negociar', 'cliente'),
           por_que_parou: passou ? MOTIVO_MOVIMENTO : (d.por_que_parou ?? MOTIVO_MOVIMENTO),
-          sugestao: { ...(atual.sugestao ?? {}), texto, valor_c: guardado.contraproposta?.valor_c ?? null, movimento: guardado },
+          sugestao: { ...(atual.sugestao ?? {}), texto, valor_c: guardado.contraproposta?.valor_c ?? null, movimento: guardado, movimento_impressao: impressao },
           prazo_ate: iso(atual.prazo_ate) ?? prazoDaUrgencia(atual.urgencia ?? 'hoje', new Date()),
         }, { estado: 'a_planejar' });
         if (!feita) throw new Conflito('Este item da fila acabou de ser tratado.');

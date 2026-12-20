@@ -1,6 +1,6 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.84",
+  "versao": "0.1.85",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
   "shell_min": "0.57.8",
@@ -2757,11 +2757,15 @@
       "rota": "GET /agentes/porteiro/fila",
       "categoria": "agentes",
       "subcategoria": "porteiro",
-      "descricao": "Fila do Porteiro: as entradas que esperam classificação (estado a_classificar), cada uma com o canal, o papel de quem escreveu, o texto da entrada marcado como texto de terceiro e só o nome do imóvel citado da conta, da mais antiga para a mais nova, com `total` (a contagem real) e até `limite` itens. Só o token do Porteiro (role porteiro); outro papel recebe 403.",
+      "descricao": "Fila do Porteiro: as entradas que esperam classificação (estado a_classificar), cada uma com o canal, o papel de quem escreveu, o texto da entrada marcado como texto de terceiro e só o nome do imóvel citado da conta, da mais antiga para a mais nova (desempate pelo id), paginada: `limite` itens por página (padrão 100, máximo 500) e `proximo_cursor` para a seguinte (null na última), com `total` (a contagem real). Só o token do Porteiro (role porteiro); outro papel recebe 403.",
       "campos": {
         "limite": {
           "tipo": "inteiro",
-          "descricao": "Quantos itens trazer (1 a 50; padrão 20)."
+          "descricao": "Quantos itens por página (1 a 500; padrão 100). Fora disso: 400 LIMITE_INVALIDO."
+        },
+        "cursor": {
+          "tipo": "texto",
+          "descricao": "O proximo_cursor da página anterior, sem alterar; ausente, a primeira página. Fora da forma: 400 CURSOR_INVALIDO."
         }
       }
     },
@@ -2769,7 +2773,8 @@
       "rota": "PATCH /agentes/envelopes/:id/classificacao",
       "categoria": "agentes",
       "subcategoria": "porteiro",
-      "descricao": "O Porteiro devolve a classificação de uma entrada da fila, no JSON Schema da § 4.4 (intencao, tipo_acao, urgencia, sensibilidade, destino, certeza e resumo; nada a mais). O app corrige o destino pelas regras, passa o envelope ao Mensageiro ou ao Negociador (a_planejar), ao corretor (escalada) ou faz o verbo automático (executada). Fora do formato: 422 e o envelope fica como estava. A mesma classificação reenviada não gera outra ação; outra, depois de classificado: 409. Envelope de outra conta: 404.",
+      "destrutiva": true,
+      "descricao": "O Porteiro devolve a classificação de uma entrada da fila, no JSON Schema da § 4.4 (intencao, tipo_acao, urgencia, sensibilidade, destino, certeza e resumo; nada a mais). O app corrige o destino pelas regras, passa o envelope ao Mensageiro ou ao Negociador (a_planejar), ao corretor (escalada) ou faz o verbo automático (executada); a classificação aceita não se desfaz por nenhuma ferramenta. Fora do formato: 422 e o envelope fica como estava. A mesma classificação reenviada não gera outra ação; outra, depois de classificado: 409. Envelope de outra conta: 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -2820,11 +2825,15 @@
       "rota": "GET /agentes/mensageiro/fila",
       "categoria": "agentes",
       "subcategoria": "mensageiro",
-      "descricao": "Fila do Mensageiro: as entradas classificadas e destinadas a ele (estado a_planejar), com os campos fechados e o resumo do Porteiro da conta, da mais antiga para a mais nova, com `total` (a contagem real) e até `limite` itens. Só o token do Mensageiro (role mensageiro); outro papel recebe 403.",
+      "descricao": "Fila do Mensageiro: as entradas classificadas e destinadas a ele (estado a_planejar), com os campos fechados e o resumo do Porteiro da conta, da mais antiga para a mais nova (desempate pelo id), paginada: `limite` itens por página (padrão 100, máximo 500) e `proximo_cursor` para a seguinte (null na última), com `total` (a contagem real). Só o token do Mensageiro (role mensageiro); outro papel recebe 403.",
       "campos": {
         "limite": {
           "tipo": "inteiro",
-          "descricao": "Quantos itens trazer (1 a 50; padrão 20)."
+          "descricao": "Quantos itens por página (1 a 500; padrão 100). Fora disso: 400 LIMITE_INVALIDO."
+        },
+        "cursor": {
+          "tipo": "texto",
+          "descricao": "O proximo_cursor da página anterior, sem alterar; ausente, a primeira página. Fora da forma: 400 CURSOR_INVALIDO."
         }
       }
     },
@@ -2832,7 +2841,7 @@
       "rota": "GET /agentes/envelopes/:id/contexto",
       "categoria": "agentes",
       "subcategoria": "mensageiro",
-      "descricao": "O que o Mensageiro precisa para planejar uma entrada destinada a ele: o envelope classificado, o texto da entrada (de terceiro), a ficha daquele cliente (sem notas privadas, telefone e e-mail), as 30 últimas mensagens da conversa dele, se há negociação em andamento e quem a conduz (sem nada do mandato) e o imóvel citado, se publicado. Envelope que não é dele ou de outra conta: 404.",
+      "descricao": "O que o Mensageiro precisa para planejar uma entrada destinada a ele: o envelope classificado, o texto da entrada (de terceiro), a ficha daquele cliente (sem notas privadas, telefone e e-mail), as 30 últimas mensagens que o cliente viu ou mandou (sem as anotações do corretor; a que cita dado sigiloso de negociação vem retida, só com um marcador), se há negociação em andamento e quem a conduz (sem nada do mandato) e o imóvel citado, se publicado. Envelope que não é dele ou de outra conta: 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -2845,8 +2854,16 @@
       "rota": "GET /agentes/imoveis",
       "categoria": "agentes",
       "subcategoria": "mensageiro",
-      "descricao": "Busca nos imóveis da conta publicados na Página (só o que o visitante já vê: sem endereço nem proprietário), por texto, tipo, bairro, quartos mínimos e preço máximo. Devolve até 20, com `total`. Só o token do Mensageiro.",
+      "descricao": "Busca nos imóveis da conta publicados na Página (só o que o visitante já vê: sem endereço nem proprietário), por texto, tipo, bairro, quartos mínimos e preço máximo, do publicado mais recente ao mais antigo (desempate pelo id). Lista paginada: `limite` itens por página (padrão 100, máximo 500) e `proximo_cursor` para a seguinte (null na última), com `total` (a contagem real). Só o token do Mensageiro.",
       "campos": {
+        "limite": {
+          "tipo": "inteiro",
+          "descricao": "Quantos itens por página (1 a 500; padrão 100). Fora disso: 400 LIMITE_INVALIDO."
+        },
+        "cursor": {
+          "tipo": "texto",
+          "descricao": "O proximo_cursor da página anterior, sem alterar; ausente, a primeira página. Fora da forma: 400 CURSOR_INVALIDO."
+        },
         "q": {
           "tipo": "texto",
           "descricao": "Texto no código, título, bairro ou cidade."
@@ -2961,11 +2978,15 @@
       "rota": "GET /agentes/negociador/fila",
       "categoria": "agentes",
       "subcategoria": "negociador",
-      "descricao": "Fila do Negociador: as entradas que pedem movimento numa negociação conduzida pela IA (estado a_planejar), com o número da negociação da conta, da mais antiga para a mais nova, com `total` (a contagem real) e até `limite` itens. Só o token do Negociador (role negociador_ia); outro papel recebe 403.",
+      "descricao": "Fila do Negociador: as entradas que pedem movimento numa negociação conduzida pela IA (estado a_planejar), com o número da negociação da conta, da mais antiga para a mais nova (desempate pelo id), paginada: `limite` itens por página (padrão 100, máximo 500) e `proximo_cursor` para a seguinte (null na última), com `total` (a contagem real). Só o token do Negociador (role negociador_ia); outro papel recebe 403.",
       "campos": {
         "limite": {
           "tipo": "inteiro",
-          "descricao": "Quantos itens trazer (1 a 50; padrão 20)."
+          "descricao": "Quantos itens por página (1 a 500; padrão 100). Fora disso: 400 LIMITE_INVALIDO."
+        },
+        "cursor": {
+          "tipo": "texto",
+          "descricao": "O proximo_cursor da página anterior, sem alterar; ausente, a primeira página. Fora da forma: 400 CURSOR_INVALIDO."
         }
       }
     },

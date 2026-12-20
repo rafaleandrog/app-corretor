@@ -114,8 +114,9 @@ seção dele.
 ## O que cada agente faz sozinho (delegação)
 
 **Quem aprova é você.** Você pode **delegar** ao agente, ação por ação, o que ele faz sem perguntar, e
-voltar atrás quando quiser: desligada, a ação vai para **Para você**, com o motivo, e você decide (o agente
-não deixa texto pronto para aprovar); ligada, ele faz, e a ação aparece em **Os agentes fizeram hoje** (com
+voltar atrás quando quiser: desligada, a ação vai para **Para você**, com o motivo, e você decide (ao
+responder, perguntar ou retomar, o Mensageiro deixa no cartão o texto que preparou, para você ver e enviar; só
+o texto que cita dado sigiloso do vendedor é descartado); ligada, ele faz, e a ação aparece em **Os agentes fizeram hoje** (com
 Desfazer quando houver). **Ao instalar, nada está
 delegado**: você liga o que quiser. Desligar vale já na ação seguinte. A tela com os interruptores chega
 numa próxima versão; a regra já vale no app.
@@ -199,14 +200,18 @@ token) ainda é feito pela equipe da plataforma; o roteiro está em
   que você delegou (seção sobre delegação, acima) e é seguro: a resposta sem valor em reais nem percentual,
   com o Porteiro e ele concordando e com certeza alta. O resto vem a Para você com o texto pronto. Ele nunca
   lê o mandato, a comissão nem outros clientes, e não responde quando há negociação em andamento com o
-  cliente.
-- **Negociador:** lê só as negociações abertas que **a IA conduz**, com o mandato marcado como sigiloso, e
+  cliente. Da conversa ele lê só as últimas 30 mensagens que o cliente de fato viu ou mandou (portal e
+  WhatsApp; sem avisos internos, links do Portal, mensagens do sistema nem envios que falharam). A mensagem
+  que cita o recuo, o alvo ou a BATNA de uma negociação do cliente chega retida: no lugar do texto vai só um
+  aviso.
+- **Negociador:** lê só as negociações abertas que **a IA conduz**, fora de **pausada** e de **aguardando o
+  proprietário** (nessas duas, e nas encerradas, a negociação responde "não encontrada"), com o mandato marcado como sigiloso, e
   propõe o movimento. **Nesta versão nada do que ele propõe é enviado ao cliente:** o movimento vem a Para
   você, com o resultado das travas do mandato, e você decide. O aceite final é sempre seu.
 
 O que eles devolvem fora do formato combinado é recusado e a entrada fica onde estava; o mesmo resultado
-enviado duas vezes não gera duas ações. Nenhum número de cliente, valor ou conta vem deles: o app lê tudo
-do banco. Um agente de outra conta nunca alcança nada da sua ("não encontrado").
+enviado duas vezes não gera duas ações. Nenhum número de cliente nem conta vem deles: o app lê tudo do banco. O único valor que o
+Negociador traz é o da contraproposta, e o app o confere contra o mandato antes de qualquer coisa. Um agente de outra conta nunca alcança nada da sua ("não encontrado").
 
 ## Para você e fizeram hoje
 
@@ -241,7 +246,9 @@ lado, para você acompanhar, e o aceite final continua sendo seu.
 
 Em cada decisão você pode **Escrever eu** (você assume), **Ligar** (quando o cliente tem telefone) ou
 **Descartar**. **Ver e enviar** aparece quando o Mensageiro deixou uma resposta pronta: enviar manda o texto
-(como está ou com a sua mudança) ao cliente pelo Portal, em seu nome. A contraproposta do Negociador ainda
+(como está ou com a sua mudança) ao cliente pelo Portal, em seu nome; a decisão e a mensagem valem juntas
+(ou as duas, ou nenhuma), e um texto igual ao que acabou de ser enviado nessa conversa (nos últimos 2 minutos)
+é recusado. A contraproposta do Negociador ainda
 não sai por aqui: você lê o que ele propôs e responde pela negociação.
 A ordem é pela urgência e depois pelo prazo. O Início mostra a contagem ("N decisões esperam você").
 
@@ -271,9 +278,14 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
 - As preferências ficam na tabela `agentes_conta`, uma linha por conta e agente, criada na primeira vez
   que o corretor salva. O "ligado" do Negociador continua em `config_negociador`; o do Atendente do site
   é o de `agentes_conta` (o slot de IA e o webhook dele: [Atendente do site](atendente-do-site.md#para-o-administrador)).
-- Abre esta tela (e as rotas `/agentes`) quem tem o papel `corretor` ou o nível admin do app, que vale por todos
-  os papéis; o negociador humano e os outros papéis recebem 403 `SEM_PAPEL`, e sem conta resolvida a resposta é 409 `SEM_CONTA`.
-- Estas rotas não viram ferramentas do agente pelo MCP: o sigilo do Negociador fica fora do MCP.
+- Abre esta tela (e as rotas de Ajustes › Agentes, `GET /agentes` e `PATCH /agentes/:modelo`) quem tem o papel
+  `corretor` ou o nível admin do app, que vale por todos os papéis; o negociador humano e os outros papéis
+  recebem 403 `SEM_PAPEL`, e sem conta resolvida a resposta é 409 `SEM_CONTA`. As rotas das personas
+  (`/agentes/porteiro/...`, `/agentes/mensageiro/...`, `/agentes/negociador/...`, `/agentes/envelopes/...`,
+  `/agentes/imoveis`, `/agentes/negociacoes/...`) são o contrário: só o papel da persona (`porteiro`,
+  `mensageiro` ou `negociador_ia`) passa; `corretor` e admin do app recebem 403 `SEM_PAPEL`.
+- As rotas de Ajustes › Agentes não viram ferramentas do agente pelo MCP: o sigilo do Negociador fica fora
+  dele. As das personas viram (categoria `agentes`), cada uma só com o token da sua persona.
 - **Para você e fizeram hoje** moram na tabela `acoes_agente` (segregada por conta, restrita), uma linha
   por entrada, com a chave de idempotência única (`evento + id`, ou `rotina + regra + alvo + dia`): o mesmo
   evento entregue de novo, ou a rotina rodada duas vezes no dia, não gera um segundo registro. Cada registro
@@ -300,7 +312,9 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     `{ "estado": "executada" }` (assumir) ou `{ "estado": "recusada" }` (descartar). Decidida antes: 409.
     `enviar` manda `texto` (ou, sem ele, o texto pronto) pelo Portal ao cliente, como mensagem sua, e responde
     `{ "estado": "executada" }`; sem texto pronto do Mensageiro (inclusive no movimento do Negociador): 409
-    `SEM_SUGESTAO`. Se o envio falhar, a decisão volta a Para você com o motivo.
+    `SEM_SUGESTAO`. A decisão e a mensagem são gravadas juntas, numa transação: se o envio falhar, nada é
+    gravado e a decisão continua esperando você. Texto idêntico a uma mensagem já enviada nessa conversa nos
+    últimos 2 minutos é recusado: 409 `MENSAGEM_REPETIDA`, e a decisão continua esperando.
   - `POST /para-voce/:id/desfazer` → `{ "estado": "desfeita" }`; sem Desfazer, fora do prazo ou com alguém
     tendo mexido depois: 409 com `motivo` em frase.
   - `GET /inicio` traz `decisoes_pendentes` (nulo se a contagem falhar).
@@ -318,7 +332,15 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     Negociador, em `sugestao.movimento` (sem a estimativa do teto do comprador). Os passos 2 e 3 de um plano
     viram registros irmãos, com a chave `<chave do envelope>:passo:<n>`.
   - A resposta que sai sozinha é gravada como mensagem do agente (`autor_tipo` = `agente`) na conversa do
-    Portal do cliente, depois do commit; se o envio falhar, o registro volta a `escalada` com o motivo.
+    Portal do cliente **na mesma transação** do registro: ou as duas coisas existem, ou nenhuma. Falha do
+    banco desfaz o plano inteiro (o envelope continua a planejar e o reenvio refaz). Outra falha do envio
+    leva só esse passo a `escalada`, com o motivo "O envio pelo Portal falhou" e o texto no cartão.
+  - Discordância entre Porteiro e Mensageiro em verbo sensível vale para **cada passo** do plano: o primeiro
+    escala se o verbo dele ou o do Porteiro é sensível e eles diferem; um passo seguinte escala se o verbo
+    dele é sensível e não é o que o Porteiro leu. O cartão traz as duas leituras em `opcoes`.
+  - O reenvio do movimento do Negociador compara o corpo inteiro (inclusive a estimativa do teto do comprador,
+    de que só a impressão é guardada): igual responde 200 `repetido`; qualquer diferença responde 409
+    `JA_TRATADO`.
   - O texto do Mensageiro que citar valor do mandato do cliente é descartado (o app confere com as mesmas
     regras de sigilo do Negociador); o que citar valor em reais ou percentual vem a você.
   - Nenhuma destas rotas publica evento. O aviso à persona é o evento `entrada_recebida` (só o número do
@@ -336,10 +358,14 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     atualizado (Mensageiro e Negociador). Verbo com cadeado: **422 `NAO_DELEGAVEL`** com `motivo` em frase.
     Verbo automático, de outro agente, desconhecido ou valor que não seja verdadeiro ou falso: 422
     `CAMPO_INVALIDO`. No Mensageiro, só `delegacoes` (ligar e limite: 422). Quem passa é o papel `corretor` ou o admin do app; os outros papéis levam 403.
-  - Quando um agente (Mensageiro ou Negociador) propõe uma ação (`gravarEnvelope` com `agente` igual a um
-    dos dois; as rotas dos agentes, abaixo, fazem isso), o app lê a delegação da conta na hora e decide:
-    executada, com `executado_por_id` = o usuário do agente (sem `decisao`, que é a de um cartão); ou
-    escalada para Para você, com o motivo em `por_que_parou` e sem texto pronto (`sugestao` nula). O
+  - Quando um agente (Mensageiro ou Negociador) propõe uma ação, o app lê a delegação da conta na hora
+    (`planoDoAgente`) e decide: executada, com `executado_por_id` = o usuário do agente (sem `decisao`, que é
+    a de um cartão); ou escalada para Para você, com o motivo em `por_que_parou`. As rotas dos agentes não
+    passam por `gravarEnvelope` (ele grava entradas novas, com `sugestao` nula): o plano do Mensageiro
+    **atualiza a linha do envelope** (o primeiro passo, só se ainda estiver a planejar) e **cria registros
+    irmãos** para os passos 2 e 3; o movimento do Negociador atualiza a linha. Nelas `sugestao` leva o
+    `texto` (o do Mensageiro; a mensagem do Negociador, sem vazamento do mandato), então a ação escalada ou
+    proposta pode vir com texto pronto. O
     `aprovado_por_id` só leva o `por_id` gravado na delegação, isto é, quem comprovadamente ligou o verbo; se
     a delegação não tem autoria (por exemplo, só a chave antiga `enviar_contraproposta`, sem `por_id`), a linha
     fica sem `aprovado_por_id`, e nunca se credita a quem mudou outro ajuste.

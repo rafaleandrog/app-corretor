@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import manifesto from '../manifesto.json';
 import { rotas } from '../backend/rotas';
+import { chaveDoPasso } from '../backend/agentes-servico';
 import { certezaDoPlano, corrigirDestino, textoComValor, validarMovimentoDoAgente, validarPlano } from '../comum/agentes-servico';
 import { trilha } from '../comum/envelope';
 import { BancoFalso, comServidor, type Ator, type Unico } from './apoio';
@@ -137,8 +138,13 @@ test('B11 manifesto: os três roles externos de escrita e as 9 ferramentas na ca
     agentes_negociacao_ler: 'negociador GET /agentes/negociacoes/:id',
     agentes_negociacao_movimento: 'negociador POST /agentes/negociacoes/:id/movimento',
   });
-  // O plano pode falar com o cliente sozinho (delegado): é a única destrutiva das nove.
-  assert.deepEqual(dos.filter(([, d]) => d.destrutiva).map(([n]) => n), ['agentes_envelope_planejar']);
+  // O plano pode falar com o cliente sozinho (delegado); a classificação leva o envelope a um estado que
+  // nenhuma ferramenta desfaz (mcp.md: "na dúvida, marque"). As duas são destrutivas.
+  assert.deepEqual(dos.filter(([, d]) => d.destrutiva).map(([n]) => n).sort(), ['agentes_envelope_classificar', 'agentes_envelope_planejar']);
+  // As quatro listas paginam no contrato do SDK (mcp.md § Listas paginadas): `limite` e `cursor`.
+  const paginadas = dos.filter(([, d]) => (d as { campos?: Record<string, unknown> }).campos?.cursor).map(([n]) => n).sort();
+  assert.deepEqual(paginadas, ['agentes_imoveis_buscar', 'agentes_mensageiro_fila_ler', 'agentes_negociador_fila_ler', 'agentes_porteiro_fila_ler']);
+  for (const n of paginadas) assert.ok((m.rotas[n] as { campos?: Record<string, unknown> }).campos?.limite, n);
   // A decisão de "Para você" segue fora do MCP (decisão 7): o Meu agente e as personas não aprovam.
   for (const rota of ['POST /para-voce/:id/decidir', 'POST /para-voce/:id/desfazer', 'GET /para-voce']) {
     const d = Object.values(m.rotas).find((x) => x.rota === rota);
@@ -468,4 +474,195 @@ test('B11 sigilo: o Mensageiro nunca recebe recuo, alvo ou BATNA em nenhuma resp
     assert.notEqual(p.corpo.estado, 'executada');
     semMandato(p.corpo, 'plano');
   });
+});
+
+// ---------- Consertos da revisão (lote A1) ----------
+
+test('B2: a chave de cada passo irmão é única, determinística e cabe em 200, qualquer que seja a chave do envelope', () => {
+  for (const tamanho of [10, 185, 190, 195, 200]) {
+    const chave = 'k'.repeat(tamanho);
+    const [p2, p3] = [chaveDoPasso(chave, 2), chaveDoPasso(chave, 3)];
+    assert.notEqual(p2, p3, `tamanho ${tamanho}`);
+    assert.notEqual(p2, chave);
+    assert.ok(p2.length <= 200 && p3.length <= 200, `tamanho ${tamanho}`);
+    assert.equal(chaveDoPasso(chave, 2), p2, 'determinística');
+  }
+  // Duas chaves longas que só diferem no fim não colidem.
+  const base = 'x'.repeat(199);
+  assert.notEqual(chaveDoPasso(`${base}a`, 2), chaveDoPasso(`${base}b`, 2));
+  assert.equal(chaveDoPasso('curta', 2), 'curta:passo:2');
+});
+
+test('B2: plano de três passos com a chave do envelope de 200 caracteres cria os dois irmãos sem colidir', async () => {
+  const { banco, a } = await cenario();
+  const env = await classificado(banco, a, { chave_idempotencia: 'c'.repeat(200) });
+  const plano = { passos: [{ tipo_acao: 'registrar', parametros: {} }, { tipo_acao: 'lembrar', parametros: {} }, { tipo_acao: 'registrar', parametros: {} }], precisa_aprovacao: false, motivo: 'Três passos.', certeza: 'alta' };
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${env.id}/plano`, plano);
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.equal(r.corpo.passos.length, 3);
+  });
+  const irmaos = banco.linhas('acoes_agente').filter((l) => String(l.chave_idempotencia).startsWith('ccc') && l.id !== env.id);
+  assert.equal(irmaos.length, 2);
+  assert.notEqual(irmaos[0].chave_idempotencia, irmaos[1].chave_idempotencia);
+});
+
+test('B3: a resposta delegada e a mensagem ao cliente existem juntas ou nenhuma (queda no meio desfaz o plano; reenvio entrega)', async () => {
+  const { banco, a } = await cenario();
+  await delegar(banco, A, 'responder');
+  const env = await classificado(banco, a);
+  // Simula a queda: o banco falha ao gravar a mensagem e o processo não consegue mais gravar nada fora da transação.
+  const original = banco.dados.bind(banco);
+  let quebrado = true;
+  const falha = () => Object.assign(new Error('conexão perdida'), { code: '57P01' });
+  (banco as any).dados = (conta: number | null, global = false) => {
+    const h = original(conta, global);
+    const criar = h.criar;
+    const atualizar = h.atualizar;
+    const transacao = h.transaction;
+    h.criar = async (t: string, d: unknown) => { if (quebrado && t === 'mensagens') throw falha(); return criar.call(h, t, d); };
+    h.atualizar = async (t: string, ...r: unknown[]) => { if (quebrado && t === 'acoes_agente') throw falha(); return atualizar.call(h, t, ...r); };
+    h.transaction = (fn: (trx: any) => Promise<unknown>) => transacao.call(h, (trx: any) => fn({
+      ...trx, criar: async (t: string, d: unknown) => { if (quebrado && t === 'mensagens') throw falha(); return trx.criar(t, d); },
+    }));
+    return h;
+  };
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${env.id}/plano`, PLANO);
+    assert.notEqual(r.status, 200, JSON.stringify(r.corpo));
+  });
+  const saidas = () => banco.linhas('mensagens').filter((m) => m.direcao === 'saida' && m.autor_tipo === 'agente');
+  const l = linha(banco, 'acoes_agente', env.id);
+  assert.equal(saidas().length, 0);
+  assert.notEqual(l.estado, 'executada', 'executada sem mensagem ao cliente');
+  assert.equal(l.estado, 'a_planejar', 'o plano foi desfeito inteiro');
+  quebrado = false;
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${env.id}/plano`, PLANO);
+    assert.equal(r.corpo.estado, 'executada', JSON.stringify(r.corpo));
+  });
+  assert.equal(saidas().length, 1);
+  assert.equal(linha(banco, 'acoes_agente', env.id).estado, 'executada');
+});
+
+test('B5: o contexto do Mensageiro não traz anotação de canal registro nem mensagem que cite o recuo (retida com marcador)', async () => {
+  const { banco, a } = await cenario();
+  const d = banco.dados(A);
+  const conversa = await d.criar('conversas', { contato_id: a.outro, canal: 'portal', atendido_por: 'humano', estado: 'aberta', nao_lidas: 0, nao_entendidas: 0, ultima_mensagem_em: new Date().toISOString() });
+  const em = (s: number) => new Date(Date.now() - s * 1000).toISOString();
+  await d.criar('mensagens', { conversa_id: conversa.id, contato_id: a.outro, direcao: 'entrada', autor_tipo: 'contato', canal: 'portal', tipo: 'texto', conteudo: 'Oi, tudo bem?', em: em(50) });
+  await d.criar('mensagens', { conversa_id: conversa.id, contato_id: a.outro, direcao: 'saida', autor_tipo: 'humano', canal: 'registro', tipo: 'texto', conteudo: 'ANOTACAO-DO-CORRETOR liguei e ele gostou', em: em(40) });
+  await d.criar('mensagens', { conversa_id: conversa.id, contato_id: a.outro, direcao: 'saida', autor_tipo: 'humano', canal: 'portal', tipo: 'texto', conteudo: 'O vendedor aceita até R$ 1.324.680, não mais que isso.', em: em(30) });
+  const env = await classificado(banco, a, { refs: { contato_id: a.outro }, remetente: { papel: 'cliente', contato_id: a.outro } });
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('GET', `/agentes/envelopes/${env.id}/contexto`);
+    assert.equal(r.status, 200);
+    const t = JSON.stringify(r.corpo);
+    assert.ok(!t.includes('ANOTACAO-DO-CORRETOR'), 'mensagem de canal registro não entra');
+    assert.ok(!t.includes('1.324.680'), 'mensagem com o valor do recuo não entra');
+    assert.deepEqual(r.corpo.conversa.map((m: any) => m.texto), ['Oi, tudo bem?', null]);
+    assert.equal(r.corpo.conversa[1].retida, true);
+    semMandato(r.corpo, 'contexto do Mensageiro');
+  });
+});
+
+test('B6: negociação da IA pausada ou com o acordo no proprietário é 404 para o Negociador (leitura e movimento)', async () => {
+  const { banco, a } = await cenario();
+  const env = await envelope(banco, A, a, { estado: 'a_planejar', destino: 'negociador', tipo_acao: 'negociar', intencao: 'falar_preco', refs: { contato_id: a.outro, negociacao_id: a.negociacao }, remetente: { papel: 'cliente', contato_id: a.outro } });
+  for (const estado of ['pausada', 'aguardando_proprietario']) {
+    await banco.dados(A).atualizar('negociacoes', a.negociacao, { estado });
+    await comServidor(rotas, NEGOCIADOR_IA, banco, {}, async (chamar) => {
+      const r = await chamar('GET', `/agentes/negociacoes/${a.negociacao}`);
+      assert.equal(r.status, 404, estado);
+      semMandato(r.corpo, estado);
+      assert.equal((await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, { envelope_id: env.id, movimento: 'pedir_informacao' })).status, 404, estado);
+    });
+  }
+  assert.equal(linha(banco, 'acoes_agente', env.id).estado, 'a_planejar');
+});
+
+test('B7: passo seguinte com verbo sensível diferente do Porteiro escala com as duas leituras; nada sai ao cliente', async () => {
+  const { banco, a } = await cenario();
+  await delegar(banco, A, 'responder');
+  const env = await classificado(banco, a, { tipo_acao: 'qualificar', classificado_por: { nivel: 'porteiro', usuario_id: 51, tipo_acao: 'qualificar', certeza: 'alta' } });
+  const plano = { passos: [{ tipo_acao: 'registrar', parametros: {} }, PLANO.passos[0]], precisa_aprovacao: false, motivo: 'Registrar e responder.', certeza: 'alta' };
+  await comServidor(rotas, MENSAGEIRO, banco, {}, async (chamar) => {
+    const r = await chamar('POST', `/agentes/envelopes/${env.id}/plano`, plano);
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.notEqual(r.corpo.passos[1].estado, 'executada');
+  });
+  assert.equal(banco.linhas('mensagens').filter((m) => m.direcao === 'saida').length, 0, 'nada saiu');
+  const irmao = banco.linhas('acoes_agente').find((l) => l.chave_idempotencia === `${env.chave_idempotencia}:passo:2`)!;
+  assert.match(irmao.por_que_parou, /jeitos diferentes/);
+  assert.deepEqual(irmao.sugestao.opcoes, [{ quem: 'porteiro', tipo_acao: 'qualificar' }, { quem: 'mensageiro', tipo_acao: 'responder' }]);
+  assert.equal(irmao.classificado_por.discordancia, 'responder');
+});
+
+test('B8: as quatro listas paginam por cursor (sem repetir) e recusam limite e cursor fora da forma', async () => {
+  const { banco, a } = await cenario();
+  const base = Date.now();
+  const porteiro: number[] = [];
+  const mensageiro: number[] = [];
+  const negociador: number[] = [];
+  // Mesmo recebido_em em pares: o desempate pelo id mantém a ordem estável.
+  for (let i = 0; i < 5; i++) {
+    const quando = new Date(base - Math.floor(i / 2) * 1000).toISOString();
+    porteiro.push((await envelope(banco, A, a, { recebido_em: quando })).id);
+    mensageiro.push((await classificado(banco, a, { recebido_em: quando })).id);
+    negociador.push((await envelope(banco, A, a, { recebido_em: quando, estado: 'a_planejar', destino: 'negociador', refs: { contato_id: a.outro, negociacao_id: a.negociacao } })).id);
+  }
+  for (let i = 0; i < 4; i++) {
+    banco.linhas('vitrine_publica').push({ id: 91_000 + i, conta: A, tipo: 'imovel', chave: `${A}:x${i}`, codigo: `IM-X${i}`, publicado_em: new Date(base - i * 1000).toISOString(), dados: { codigo: `IM-X${i}`, titulo: `Casa ${i}`, tipo: 'casa' } } as any);
+  }
+  const casos: [string, Ator, number][] = [['/agentes/porteiro/fila', PORTEIRO, 5], ['/agentes/mensageiro/fila', MENSAGEIRO, 5], ['/agentes/negociador/fila', NEGOCIADOR_IA, 5], ['/agentes/imoveis', MENSAGEIRO, 5]];
+  for (const [rota, quem, total] of casos) {
+    await comServidor(rotas, quem, banco, {}, async (chamar) => {
+      const p1 = await chamar('GET', `${rota}?limite=2`);
+      assert.equal(p1.status, 200, rota);
+      assert.equal(p1.corpo.total, total, rota);
+      assert.equal(p1.corpo.itens.length, 2, rota);
+      assert.equal(typeof p1.corpo.proximo_cursor, 'string', rota);
+      const vistos: string[] = [];
+      let pagina = p1;
+      for (;;) {
+        vistos.push(...pagina.corpo.itens.map((x: any) => String(x.id ?? x.codigo)));
+        if (!pagina.corpo.proximo_cursor) break;
+        pagina = await chamar('GET', `${rota}?limite=2&cursor=${pagina.corpo.proximo_cursor}`);
+        assert.equal(pagina.status, 200, rota);
+      }
+      assert.equal(vistos.length, total, `${rota}: ${vistos}`);
+      assert.equal(new Set(vistos).size, total, `${rota}: repetiu`);
+      const tudo = await chamar('GET', rota);
+      assert.equal(tudo.corpo.proximo_cursor, null, `${rota}: padrão 100 cabe tudo`);
+      assert.deepEqual(tudo.corpo.itens.map((x: any) => String(x.id ?? x.codigo)), vistos, `${rota}: mesma ordem`);
+      for (const ruim of ['0', '501', '2.5', 'abc', '-1']) {
+        const r = await chamar('GET', `${rota}?limite=${ruim}`);
+        assert.deepEqual([r.status, r.corpo.codigo], [400, 'LIMITE_INVALIDO'], `${rota} limite=${ruim}`);
+      }
+      for (const ruim of ['%%%', 'bm9wZQ', Buffer.from('[1,2]').toString('base64url')]) {
+        const r = await chamar('GET', `${rota}?cursor=${ruim}`);
+        assert.deepEqual([r.status, r.corpo.codigo], [400, 'CURSOR_INVALIDO'], `${rota} cursor=${ruim}`);
+      }
+    });
+  }
+  // A fila sai da mais antiga para a mais nova, com desempate pelo id.
+  await comServidor(rotas, PORTEIRO, banco, {}, async (chamar) => {
+    const ids = (await chamar('GET', '/agentes/porteiro/fila')).corpo.itens.map((x: any) => x.id);
+    assert.deepEqual(ids, [porteiro[4], porteiro[2], porteiro[3], porteiro[0], porteiro[1]]);
+  });
+});
+
+test('O1: movimento que só muda o teto estimado é 409; o idêntico é repetido; o teto não fica em texto no registro', async () => {
+  const { banco, a } = await cenario();
+  const env = await envelope(banco, A, a, { estado: 'a_planejar', destino: 'negociador', tipo_acao: 'negociar', intencao: 'falar_preco', refs: { contato_id: a.outro, negociacao_id: a.negociacao }, remetente: { papel: 'cliente', contato_id: a.outro } });
+  const mov = { envelope_id: env.id, movimento: 'pedir_informacao', mensagem: 'Qual o prazo que você precisa?', teto_estimado_comprador_c: 137_777_777, fonte_estimativa: 'FONTE-MARCADA' };
+  await comServidor(rotas, NEGOCIADOR_IA, banco, {}, async (chamar) => {
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, mov)).status, 200);
+    const igual = await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, Object.fromEntries(Object.entries(mov).reverse()));
+    assert.equal(igual.corpo.repetido, true, 'o mesmo corpo, em outra ordem, é repetido');
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, { ...mov, teto_estimado_comprador_c: 139_999_999 })).status, 409);
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, { ...mov, fonte_estimativa: 'outra' })).status, 409);
+  });
+  const t = JSON.stringify(linha(banco, 'acoes_agente', env.id));
+  assert.ok(!t.includes('137777777') && !t.includes('FONTE-MARCADA'), 'o teto e a fonte não ficam em texto');
 });

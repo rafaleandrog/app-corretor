@@ -16,6 +16,7 @@ import { iso } from '../comum/funil';
 import { VERBOS_QUE_O_APP_EXECUTA } from '../comum/agentes-servico';
 import { assincrono, erro, guardarCorretor, id } from './acesso';
 import { registrarMensagem } from './conversas';
+import { contaDoRequest } from './vitrine';
 
 // "Para você" e "Os agentes fizeram hoje" (B8; `specs/fluxo_de_negocio.md` § 8). Leitura do que espera o
 // corretor e do que o app fez sozinho hoje, a decisão do corretor e o Desfazer. Só o corretor da conta (o
@@ -171,6 +172,9 @@ paraVoceRotas.get(
 /** 409 com a frase do porquê (`motivo`), como a tela mostra. */
 const conflito = (res: Response, codigo: string, motivo: string) => res.status(409).json({ erro: true, codigo, mensagem: motivo, motivo });
 
+/** Texto igual já enviado há instantes: desfaz a transação da decisão. */
+class MensagemRepetida extends Error {}
+
 paraVoceRotas.post(
   '/para-voce/:id/decidir',
   assincrono(async (req: Request, res) => {
@@ -193,19 +197,28 @@ paraVoceRotas.post(
       const texto = (typeof corpo.texto === 'string' && corpo.texto.trim() ? corpo.texto.trim() : typeof a.sugestao?.texto === 'string' ? a.sugestao.texto : '').slice(0, 2000);
       const contatoId = id(a.refs?.contato_id) ?? id(a.remetente?.contato_id);
       if (typeof a.sugestao?.texto !== 'string' || !a.sugestao.texto || !texto || !podeEnviar(a) || !contatoId) return conflito(res, 'SEM_SUGESTAO', 'Ainda não há texto pronto para enviar nesta decisão: use Escrever eu.');
-      const tomada = await dados.atualizarSe(
-        'acoes_agente', aid!,
-        { estado: 'executada', decisao, aprovado_por_id: eu(req), decidido_em: agora, feito_em: agora },
-        { estado: a.estado, 'decidido_em[nulo]': 'true' },
-      );
-      if (!tomada) return conflito(res, 'JA_DECIDIDA', 'Esta decisão acabou de ser tomada por outra tela.');
-      try {
-        await registrarMensagem(dados, { contato_id: contatoId, direcao: 'saida', autor_tipo: 'humano', autor_id: eu(req), canal: 'portal', tipo: 'texto', conteudo: texto });
-      } catch (e) {
-        // Volta a "Para você" com o motivo (a decisão não valeu).
-        await dados.atualizar('acoes_agente', aid!, { estado: 'escalada', decisao: null, decidido_em: null, aprovado_por_id: null, feito_em: null, por_que_parou: 'O envio pelo Portal falhou: tente de novo ou responda pela conversa.' });
+      // Decisão e mensagem numa transação só: as duas existem juntas ou nenhuma, e a falha em qualquer ponto
+      // desfaz tudo (a decisão continua esperando o corretor). `conta` liga o modo transacional do
+      // `registrarMensagem`: erro do banco sobe em vez de ser engolido no `tentarPortal` (numa transação
+      // abortada o commit viraria rollback calado e a rota responderia 200). Esse modo também recusa texto
+      // idêntico repetido em 2 min (`repetida`), que aqui desfaz tudo e vira 409.
+      const conta = contaDoRequest(req);
+      const resultado = await dados.transaction(async (trx) => {
+        const tomada = await trx.atualizarSe(
+          'acoes_agente', aid!,
+          { estado: 'executada', decisao, aprovado_por_id: eu(req), decidido_em: agora, feito_em: agora },
+          { estado: a.estado, 'decidido_em[nulo]': 'true' },
+        );
+        if (!tomada) return 'JA_DECIDIDA' as const;
+        const r = await registrarMensagem(trx, { contato_id: contatoId, direcao: 'saida', autor_tipo: 'humano', autor_id: eu(req), canal: 'portal', tipo: 'texto', conteudo: texto, conta });
+        if (r.repetida) throw new MensagemRepetida();
+        return 'OK' as const;
+      }).catch((e: unknown) => {
+        if (e instanceof MensagemRepetida) return 'REPETIDA' as const;
         throw e;
-      }
+      });
+      if (resultado === 'JA_DECIDIDA') return conflito(res, 'JA_DECIDIDA', 'Esta decisão acabou de ser tomada por outra tela.');
+      if (resultado === 'REPETIDA') return conflito(res, 'MENSAGEM_REPETIDA', 'Esse mesmo texto acabou de ser enviado a este cliente.');
       return res.json({ id: aid, estado: 'executada' });
     }
     const estado = decisao === 'descartar' ? 'recusada' : 'executada';
