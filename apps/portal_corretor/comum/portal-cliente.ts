@@ -278,3 +278,134 @@ export function centavosDoValor(texto: string): number | null {
   const c = Number(inteiro) * 100 + Number(frac.padEnd(2, '0'));
   return Number.isSafeInteger(c) && c > 0 ? c : null;
 }
+
+// ---------------------------------------------------------------------------------------------------
+// Portal no padrão Miami (I9, #388; referências R4-Portal, R4-Portal-selecao e R4-Portal-proposta): a
+// entrada pelo link com "Precisa de você" e os atalhos, e as telas que eles abrem. Tudo a partir do que a
+// vitrine já entrega; nenhum campo novo.
+
+/** A tela aberta: a entrada (`inicio`) ou uma das áreas. */
+export type TelaPortal = 'inicio' | AbaPortal;
+
+/** Tela pedida no endereço: sem âncora (ou desconhecida), a entrada; `#conversa` e as áreas de sempre abrem direto. */
+export function telaDoEndereco(hash: string): TelaPortal {
+  const a = hash.replace(/^#/, '');
+  if (a === 'conversa') return 'conversa';
+  const aba = abaDoEndereco(hash);
+  return aba === 'conversa' ? 'inicio' : aba;
+}
+
+/** Rótulos das reações no Portal (R4): "Não é para mim" é só o rótulo novo de `nao_gostei`. */
+export const REACOES_PORTAL: { valor: string; rotulo: string }[] = [
+  { valor: 'gostei', rotulo: 'Gostei' },
+  { valor: 'nao_gostei', rotulo: 'Não é para mim' },
+  { valor: 'quero_visitar', rotulo: 'Quero visitar' },
+  { valor: 'conversar_preco', rotulo: 'Conversar sobre o preço' },
+];
+
+/**
+ * Número da rodada em que a negociação está ("Rodada 2"): a maior rodada entre as propostas que o cliente
+ * vê. Nunca o máximo de rodadas, que é do mandato. `null` quando nenhuma traz rodada.
+ */
+export function rodadaAtual(n: Pick<NegociacaoPublica, 'propostas'>): number | null {
+  const r = n.propostas.map((p) => p.rodada).filter((x): x is number => typeof x === 'number' && x > 0);
+  return r.length ? Math.max(...r) : null;
+}
+
+/** "19 dez" no fuso da conta. */
+export function diaMesCurto(q: string, fuso = 'America/Sao_Paulo'): string {
+  return new Date(q).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: fuso }).replace(' de ', ' ').replace('.', '');
+}
+
+/** "hoje, 09:13", "ontem, 18:20" ou "12 dez, 10:00", no fuso da conta. */
+export function quandoCurto(q: string, agora = Date.now(), fuso = 'America/Sao_Paulo'): string {
+  const d = new Date(q);
+  const dia = (x: Date) => x.toLocaleDateString('sv-SE', { timeZone: fuso });
+  const h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fuso });
+  const hoje = dia(new Date(agora));
+  if (dia(d) === hoje) return `hoje, ${h}`;
+  if (dia(d) === dia(new Date(agora - 86400e3))) return `ontem, ${h}`;
+  return `${diaMesCurto(q, fuso)}, ${h}`;
+}
+
+/** A negociação que a entrada destaca: a que espera o cliente; senão, a primeira. */
+export function negociacaoEmFoco(negociacoes: NegociacaoPublica[], agora = Date.now()): NegociacaoPublica | null {
+  return negociacoes.find((n) => propostaAceitavel(n, agora)) ?? negociacoes[0] ?? null;
+}
+
+/** "Rodada 2 · vale até 19 dez": só a rodada atual e a validade da proposta que ainda vale. */
+export function linhaDaProposta(n: NegociacaoPublica, agora = Date.now(), fuso = 'America/Sao_Paulo'): string {
+  const rodada = rodadaAtual(n);
+  const aceitavel = propostaAceitavel(n, agora);
+  const partes = [rodada ? `Rodada ${rodada}` : n.propostas.length ? null : 'Sem proposta ainda', aceitavel?.validade_ate ? `vale até ${diaMesCurto(aceitavel.validade_ate, fuso)}` : null];
+  return partes.filter(Boolean).join(' · ') || 'Em andamento';
+}
+
+const primeiro = (nome: unknown) => String(nome ?? '').trim().split(/\s+/)[0] || 'o corretor';
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** Um atalho da entrada (R4-Portal): o nome da área, a linha com o estado dela e a tela que abre. */
+export interface AtalhoPortal {
+  tela: AbaPortal;
+  titulo: string;
+  linha: string;
+}
+
+/**
+ * Atalhos da entrada: Imóveis para você, Sua proposta (só com negociação), Conversa e Suas visitas, e
+ * Arquivos só sem negociação (como a quarta aba de antes). Cada linha com o estado real da área.
+ */
+export function atalhosDoPortal(p: Linha, agora = Date.now(), fuso = 'America/Sao_Paulo'): AtalhoPortal[] {
+  const imoveis = imoveisDoPortal(p.selecoes ?? []);
+  const semOpiniao = imoveis.filter((x) => !x.imovel.reacao).length;
+  const negociacoes: NegociacaoPublica[] = p.negociacoes ?? [];
+  const conversa: Linha[] = Array.isArray(p.conversa) ? p.conversa : [];
+  const ultima = [...conversa].reverse().find((m) => m.em)?.em as string | undefined;
+  const visita = proximaVisita(p.agenda ?? [], agora);
+  const foco = negociacaoEmFoco(negociacoes, agora);
+  const lista: AtalhoPortal[] = [
+    {
+      tela: 'imoveis',
+      titulo: 'Imóveis para você',
+      linha: imoveis.length ? [plural(imoveis.length, 'imóvel', 'imóveis'), semOpiniao ? `${semOpiniao} sem sua opinião` : null].filter(Boolean).join(' · ') : 'Nenhum imóvel ainda',
+    },
+  ];
+  if (foco) lista.push({ tela: 'propostas', titulo: negociacoes.length > 1 ? 'Suas propostas' : 'Sua proposta', linha: negociacoes.length > 1 ? `${negociacoes.length} imóveis · ${linhaDaProposta(foco, agora, fuso)}` : linhaDaProposta(foco, agora, fuso) });
+  lista.push({ tela: 'conversa', titulo: 'Conversa', linha: ultima ? `Última mensagem ${quandoCurto(ultima, agora, fuso)}` : `Escreva para ${primeiro(p.corretor?.nome)}` });
+  lista.push({ tela: 'agenda', titulo: 'Suas visitas', linha: visita ? `Próxima ${quandoCurto(visita, agora, fuso)}` : 'Nenhuma visita marcada' });
+  if (!negociacoes.length) lista.push({ tela: 'arquivos', titulo: 'Arquivos', linha: 'Nenhum arquivo ainda' });
+  return lista;
+}
+
+/** O cartão "Precisa de você" da entrada: o que espera resposta do cliente, com o botão que leva até lá. */
+export interface PrecisaDeVoce {
+  titulo: string;
+  detalhe: string | null;
+  botao: string;
+  tela: AbaPortal;
+}
+
+const lugarDoImovel = (i: Linha | null | undefined) => (i ? [i.titulo ?? i.codigo, i.bairro].filter(Boolean).join(' · ') || null : null);
+
+/** A partir do próximo passo: a resposta do vendedor vira "Resposta à sua proposta"; o resto mantém o texto. */
+export function precisaDeVoce(p: Linha, agora = Date.now(), fuso = 'America/Sao_Paulo'): PrecisaDeVoce | null {
+  const passo = proximoPassoDoPortal(p, agora, fuso);
+  if (!passo) return null;
+  if (passo.aba === 'propostas') {
+    const n = (p.negociacoes ?? []).find((x: NegociacaoPublica) => propostaAceitavel(x, agora)) as NegociacaoPublica | undefined;
+    return { titulo: 'Resposta à sua proposta', detalhe: lugarDoImovel(n?.imovel), botao: 'Ver a resposta', tela: 'propostas' };
+  }
+  if (passo.aba === 'agenda') return { titulo: passo.texto, detalhe: null, botao: 'Ver a visita', tela: 'agenda' };
+  return { titulo: passo.texto, detalhe: null, botao: 'Ver os imóveis', tela: passo.aba };
+}
+
+/** Aviso de privacidade do rodapé do Portal e da Seleção, com `{nome}` no lugar do nome do corretor. */
+export const AVISO_PRIVACIDADE_PORTAL =
+  'Este link é pessoal: o que você vê aqui foi separado por {nome}, corretor(a) de imóveis, só para você. ' +
+  'O que você envia por esta página (opiniões sobre os imóveis, ofertas e mensagens) vai para {nome} e para quem cuida do seu atendimento com ele(a), inclusive os assistentes do app, ' +
+  'e não é vendido nem usado para publicidade. Para corrigir ou apagar seus dados, fale com {nome}. ' +
+  'Esta página não usa cookies de publicidade.';
+
+export function avisoPrivacidadePortal(nome: string): string {
+  return AVISO_PRIVACIDADE_PORTAL.replaceAll('{nome}', nome);
+}
