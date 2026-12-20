@@ -207,7 +207,7 @@ test('Miami no Chromium: envio real do formulário (sem prévia), confirmação 
       await pagina.check(`${f} input[name="consentimento"]`);
       for (const [codigo, texto] of [[422, 'Confira o telefone.'], [500, 'Não foi possível enviar agora. Tente de novo em instantes.']] as const) {
         status = codigo;
-        const antes = posts.length;
+        const antes: number = posts.length;
         await pagina.click(`${f} button[type="submit"]`);
         await pagina.waitForSelector(`${f} .aviso.erro`);
         assert.equal(posts.length, antes + 1, `${codigo}: um POST`);
