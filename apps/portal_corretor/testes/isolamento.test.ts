@@ -578,7 +578,9 @@ test('B11 (#371): o token do Porteiro, do Mensageiro e do Negociador da conta B 
   const aClassificar = await dA.criar('acoes_agente', { ...base, chave_idempotencia: 'b11:1', estado: 'a_classificar', refs: { contato_id: contato.id, imovel_id: imovel.id } });
   const aPlanejar = await dA.criar('acoes_agente', { ...base, chave_idempotencia: 'b11:2', estado: 'a_planejar', destino: 'mensageiro', refs: { contato_id: contato.id } });
   const doNegociador = await dA.criar('acoes_agente', { ...base, chave_idempotencia: 'b11:3', estado: 'a_planejar', destino: 'negociador', tipo_acao: 'negociar', refs: { contato_id: contato.id, negociacao_id: negociacao.id } });
-  const antes = JSON.stringify([...banco.tabelas]);
+  // B12: o sinal de cada persona grava a linha dela em `agentes_conta`, na conta dela (200); a conta A não muda.
+  const daContaA = () => JSON.stringify([...banco.tabelas].map(([t, ls]) => [t, (ls as Record<string, unknown>[]).filter((l) => l.conta_id === 100)]).filter(([, ls]) => (ls as unknown[]).length));
+  const antes = daContaA();
   const classificacao = { intencao: 'outra', tipo_acao: 'registrar', urgencia: 'hoje', sensibilidade: [], destino: 'nenhum', certeza: 'alta', resumo: 'x' };
   const plano = { passos: [{ tipo_acao: 'responder', parametros: { texto: 'Oi' } }], precisa_aprovacao: false, motivo: 'x' };
   await comServidor(rotas, { usuario: 61, conta: 200, papeis: ['porteiro'] }, banco, semShell, async (chamar) => {
@@ -596,9 +598,48 @@ test('B11 (#371): o token do Porteiro, do Mensageiro e do Negociador da conta B 
     assert.equal((await chamar('POST', `/agentes/negociacoes/${negociacao.id}/movimento`, { envelope_id: doNegociador.id, movimento: 'pedir_informacao' })).status, 404);
     assert.equal((await chamar('GET', '/agentes/negociador/fila')).corpo.total, 0);
   });
-  assert.equal(JSON.stringify([...banco.tabelas]), antes, 'nenhuma persona de B gravou na conta A');
+  assert.equal(daContaA(), antes, 'nenhuma persona de B gravou na conta A');
   // Controle positivo: a persona de A alcança o próprio envelope.
   await comServidor(rotas, { usuario: 51, conta: 100, papeis: ['porteiro'] }, banco, semShell, async (chamar) => {
     assert.equal((await chamar('GET', '/agentes/porteiro/fila')).corpo.total, 1);
   });
+});
+
+test('B12 (#372): o lembrete de agente parado só toca envelope da própria conta; o limite e o resumo do dia de uma conta não contam a outra', async () => {
+  const banco = new BancoFalso({ ...UNICOS, acoes_agente: ['chave_idempotencia'] });
+  const hoje = new Date().toISOString();
+  const env = (conta: number, chave: string) =>
+    banco.dados(conta).criar('acoes_agente', {
+      versao: 1, chave_idempotencia: chave, recebido_em: hoje, remetente: { papel: 'cliente' }, canal: 'portal_cliente', agente: 'app', titulo: 'x',
+      sensibilidade: [], tipo_acao: 'responder', estado: 'a_classificar', refs: {}, classificado_por: { nivel: 'regra', se_parar: { estado: 'escalada', por_que_parou: null } },
+    });
+  const deA = await env(100, 'b12:a');
+  await banco.dados(100).criar('agentes_conta', { modelo: 'porteiro', ligado: false, ultimo_sinal_em: hoje, uso_dia: 7, uso_dia_em: hoje.slice(0, 10) });
+  const ctx = { ...banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]), eventos: { publicar: async () => ({ id: 1 }), agendar: async () => ({ id: 1 }) } };
+  // O lembrete com a conta B e o id do envelope de A não muda nada (nem em A, nem cria queda em B).
+  const antes = JSON.stringify(banco.linhas('acoes_agente'));
+  await reagir.agente_parado({ payload: { acao_id: deA.id }, conta_id: 200 } as never, ctx as never);
+  assert.equal(JSON.stringify(banco.linhas('acoes_agente')), antes, 'envelope de A intocado pelo lembrete de B');
+  assert.equal(banco.linhas('agentes_conta').filter((l) => l.conta_id === 200).length, 0, 'nenhuma queda aberta em B');
+  // O Porteiro de B classifica um envelope de B: conta só em B; o uso de A continua 7.
+  const deB = await env(200, 'b12:b');
+  await comServidor(rotas, { usuario: 61, conta: 200, papeis: ['porteiro'] }, banco, semShell, async (chamar) => {
+    const r = await chamar('PATCH', `/agentes/envelopes/${deB.id}/classificacao`, { intencao: 'outra', tipo_acao: 'registrar', urgencia: 'hoje', sensibilidade: [], destino: 'nenhum', certeza: 'alta', resumo: 'x' });
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  });
+  const uso = (conta: number) => banco.linhas('agentes_conta').find((l) => l.conta_id === conta && l.modelo === 'porteiro')?.uso_dia;
+  assert.deepEqual([uso(100), uso(200)], [7, 1]);
+  // O resumo do dia de A não conta a leitura do Porteiro de B.
+  await comServidor(rotas, { usuario: 1, conta: 100, papeis: ['corretor'] }, banco, semShell, async (chamar) => {
+    const p = (await chamar('GET', '/agentes')).corpo.agentes.find((x: any) => x.modelo === 'porteiro');
+    assert.equal(p.resumo_dia.lidas, 0);
+    assert.equal(p.uso.hoje >= 0, true);
+  });
+  await comServidor(rotas, { usuario: 2, conta: 200, papeis: ['corretor'] }, banco, semShell, async (chamar) => {
+    const p = (await chamar('GET', '/agentes')).corpo.agentes.find((x: any) => x.modelo === 'porteiro');
+    assert.deepEqual([p.resumo_dia.lidas, p.uso.hoje], [1, 1]);
+  });
+  // Na conta certa, o lembrete trata o envelope de A.
+  await reagir.agente_parado({ payload: { acao_id: deA.id }, conta_id: 100 } as never, ctx as never);
+  assert.equal(banco.linhas('acoes_agente').find((l) => l.id === deA.id)!.estado, 'escalada');
 });

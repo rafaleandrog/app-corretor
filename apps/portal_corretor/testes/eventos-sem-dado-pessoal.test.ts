@@ -574,6 +574,20 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   // "Quero vender" (#369): o tipo e o bairro do imóvel vão no evento; nome, telefone e mensagem só nos residuais.
   await webhook('formulario_lead', { conta_id: 100 }, { nome: zu.nome, telefone: zu.telefone, mensagem: fala(zu), consentimento: true, assunto: 'vender', imovel_tipo: 'casa', imovel_bairro: 'Lago Sul' }, '10.9.0.11');
 
+  // Agente parado (B12): com o Porteiro conectado, a mensagem do portal espera a classificação e agenda o
+  // lembrete (`agente_parado`, só o id); na hora, a regra a trata e o aviso de queda sai uma vez (`agente_fora_do_ar`).
+  await banco.dados(100).criar('agentes_conta', { modelo: 'porteiro', ligado: false, ultimo_sinal_em: new Date().toISOString() });
+  await webhook('acao_cliente', { conta_id: 100, contato_id: ids.zu }, { tipo: 'mensagem', texto: fala(zu) }, '10.9.0.12');
+  const parado = bus.emitidos.filter((e) => e.tipo === 'agente_parado');
+  assert.equal(parado.length, 1, 'um lembrete para a entrada que espera o Porteiro');
+  assert.equal(parado[0].conta, 100);
+  // O tempo passa: a espera de agora começou há mais que o prazo de 10 min (o lembrete só vale depois disso).
+  const esperando = banco.linhas('acoes_agente').find((l) => l.id === (parado[0].payload as { acao_id: number }).acao_id)!;
+  esperando.classificado_por = { ...esperando.classificado_por, espera_desde: new Date(Date.now() - 11 * 60_000).toISOString() };
+  await reagir.agente_parado({ payload: parado[0].payload, conta_id: 100 } as never, ctx as never);
+  await reagir.agente_parado({ payload: parado[0].payload, conta_id: 100 } as never, ctx as never);
+  assert.equal(bus.emitidos.filter((e) => e.tipo === 'agente_fora_do_ar').length, 1, 'uma vez por queda');
+
   // Nenhuma recusa: todo payload com exatamente as chaves do manifesto.
   assert.deepEqual(bus.recusas, []);
   // A conta (issue #157): o cenário é todo da conta 100; nenhum evento sai declarando outra.

@@ -5,6 +5,7 @@ import {
   CARTAO_PORTEIRO,
   CATALOGO_AGENTES,
   CHAVE_LEGADA_NEGOCIAR,
+  FUSO_AGENTES,
   HISTORICO_POR_PAGINA,
   MODELOS_LISTADOS,
   PODE_LIGAR,
@@ -30,6 +31,8 @@ import { contarPassagens } from './funil';
 import { configDaConta, gravarConfigNegociador } from './negociacao';
 import { slotDisponivel } from './negociador';
 import { contaDoRequest, paginaPublicada, sincronizarTudo } from './vitrine';
+import { conexaoDe, envelopesDeHoje, linhaDaPersona, resumoDaPersona } from './agente-parado';
+import { fusoUtilizavel } from '../comum/fuso';
 
 // Ajustes › Agentes (#296, M8; P18-Agentes): a lista dos agentes da conta, as permissões por ação, o limite
 // diário e o uso, e o histórico do que cada um fez. Só do corretor da conta (papel `corretor` ou admin do
@@ -52,7 +55,7 @@ guardarCorretor(agentesRotas, ['/agentes']);
 type Linha = Record<string, any>;
 
 /** O cartão do Porteiro: só classifica, sem liga e desliga nem delegação (§ 10). Até o B11, "em breve". */
-const porteiro = () => ({
+const porteiro = (persona: Awaited<ReturnType<typeof daPersona>>) => ({
   ...CARTAO_PORTEIRO,
   estado: 'em_breve' as EstadoAgente,
   pode_ligar: false,
@@ -65,21 +68,27 @@ const porteiro = () => ({
   uso_mes: null,
   configurar: null,
   versao: 0,
-  conexao: conexaoDaPersona(),
+  ...persona,
 });
 
+type Hoje = Promise<Record<string, any>[] | null>;
+
 /**
- * A conexão do agente como usuário de serviço (B11): Porteiro, Mensageiro e Negociador. Ativar a persona
- * (criar o usuário de serviço e emitir o token) é da equipe da plataforma (B13), e medir o último sinal é do
- * B12: até lá, desligada e sem sinal.
+ * A conexão do agente como usuário de serviço (Porteiro, Mensageiro e Negociador), o resumo do dia e o uso
+ * (B12, #372): `conexao` `{ ativa, ultimo_sinal_em }` (ativa = deu sinal nas últimas 24 h e não está numa
+ * queda aberta), `resumo_dia` (lidas, resolvidas sem você, escaladas, quedas de hoje e a frase) e `uso`
+ * (`hoje` e `limite_dia`). Ativar a persona é da equipe da plataforma (B13).
  */
-function conexaoDaPersona() {
-  return { ativa: false, ultimo_sinal_em: null as string | null };
+async function daPersona(req: Request, dados: HelperDados, conta: number, p: 'porteiro' | 'mensageiro' | 'negociador', hoje: Hoje) {
+  const fuso = fusoUtilizavel(req.contexto?.fuso) ?? FUSO_AGENTES;
+  const [linha, doDia] = await Promise.all([linhaDaPersona(dados, conta, p), hoje]);
+  return { conexao: conexaoDe(linha), ...resumoDaPersona(p, linha, doDia, fuso) };
 }
 
 /** Um agente como a tela o desenha (o item de `GET /agentes` e a resposta do `PATCH`). */
-async function agenteDaConta(req: Request, dados: HelperDados, conta: number, modelo: ModeloListado) {
-  if (modelo === 'porteiro') return porteiro();
+async function agenteDaConta(req: Request, dados: HelperDados, conta: number, modelo: ModeloListado, hoje?: Hoje) {
+  const doDia = () => (hoje ??= envelopesDeHoje(dados, conta, fusoUtilizavel(req.contexto?.fuso) ?? FUSO_AGENTES));
+  if (modelo === 'porteiro') return porteiro(await daPersona(req, dados, conta, 'porteiro', doDia()));
   const def = CATALOGO_AGENTES[modelo];
   const linha = await linhaDoAgente(dados, conta, modelo);
   let estado: EstadoAgente = def.estado_fixo ?? 'desligado';
@@ -125,7 +134,7 @@ async function agenteDaConta(req: Request, dados: HelperDados, conta: number, mo
     limite,
     uso_mes,
     configurar: def.configurar,
-    ...(modelo === 'mensageiro' || modelo === 'negociador' ? { conexao: conexaoDaPersona() } : {}),
+    ...(modelo === 'mensageiro' || modelo === 'negociador' ? await daPersona(req, dados, conta, modelo, doDia()) : {}),
     ...(ia_disponivel === undefined ? {} : { ia_disponivel }),
     ...(bloqueio === undefined ? {} : { bloqueio }),
     versao: Number(linha?.versao ?? 0),
@@ -137,8 +146,10 @@ agentesRotas.get(
   assincrono(async (req, res) => {
     const dados = req.dados!;
     const conta = contaDoRequest(req);
+    // Os envelopes de hoje, lidos uma vez para o resumo das três personas.
+    const hoje = envelopesDeHoje(dados, conta, fusoUtilizavel(req.contexto?.fuso) ?? FUSO_AGENTES);
     const [agentes, precisa_de_voce] = await Promise.all([
-      Promise.all(MODELOS_LISTADOS.map((m) => agenteDaConta(req, dados, conta, m))),
+      Promise.all(MODELOS_LISTADOS.map((m) => agenteDaConta(req, dados, conta, m, hoje))),
       contarPassagens(dados),
     ]);
     res.json({ agentes, precisa_de_voce });
