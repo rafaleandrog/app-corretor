@@ -10,10 +10,11 @@ descricao: Os números do corretor (leads, conversão por etapa e por canal, gr�
 **Números** (o antigo Desempenho; o endereço `/desempenho` continua abrindo) fica no desenho em
 colunas (no celular, uma por vez, com abas):
 
-- **À esquerda, os relatórios:** **Resumo** · **Funil e conversão** · **Origem dos contatos** ·
-  **Conteúdo** · **Negociação**. Números abre em **Funil e conversão**. Tempo de resposta e
+- **Conversão** (a primeira, e a que Números abre) tem a tela própria descrita [abaixo](#conversão-da-visita-à-página-até-a-compra), em duas colunas; os outros relatórios seguem este desenho.
+- **À esquerda, os relatórios:** **Conversão** · **Resumo** · **Funil e conversão** · **Origem dos contatos** ·
+  **Conteúdo** · **Negociação**. Tempo de resposta e
   Mensageiro só aparecem quando o WhatsApp chegar, e Créditos não entram em Números.
-  O relatório aberto fica no endereço (`/numeros?relatorio=funil`; o antigo `?item=` também abre).
+  O relatório aberto fica no endereço (`/numeros?relatorio=conversao`; o antigo `?relatorio=funil` e o `?item=` continuam abrindo).
 - **No centro, o relatório aberto.** No alto, o título e três escolhas:
   - o **período**: 7, 30 ou 90 dias, ou 12 meses (`?dias=30`), sempre comparado ao período anterior
     de mesmo tamanho;
@@ -53,6 +54,16 @@ um, em texto pequeno, a comparação com o período anterior ("+3 que nos 30 dia
 taxas, em pontos). A comissão prevista não tem comparação: é a previsão de hoje, sobre os negócios
 em andamento. Depois, **Resultados** (VGV, ciclo médio, visitas feitas e captações) e **Leads ao
 longo do período**.
+
+### Conversão: da visita à Página até a compra
+
+É a primeira tela de **Números** (`/numeros`, `/numeros?relatorio=conversao`; no menu, a conversão que o **Início** resume e para onde o atalho dele leva). **Toda taxa aparece com a contagem de que saiu** (regra do dono): "5,3% · 2 de 38"; com poucos casos, só a fração ("2 de 5 · poucos casos"); sem casos, uma frase, nunca "0%". A tela não faz conta: mostra o numerador, o denominador e o texto que a rota devolve ([Conversão com contagem](#conversão-com-contagem)).
+
+- **Período**: 30 dias, **90 dias** (o padrão) ou 12 meses (`?dias=`). **Filtros**: imóvel (o campo de busca de imóvel, `?imovel=<id>`), origem (`?origem=`) e tipo do imóvel (`?tipo=`; no celular ficam só período, imóvel e origem; um tipo que já está no endereço continua aparecendo, para poder ser limpo). O filtro de bairro ainda não existe: a rota não o lê. Junto dos filtros, o aviso de quantos negócios ainda não têm imóvel e por isso ficam de fora quando se filtra por imóvel ("Ao filtrar por imóvel, 9 negócios ainda sem imóvel ficam de fora. Você só é comparado com você mesmo."); sem filtro por imóvel, o aviso vem sem o número. Com filtro, as visitas à Página ficam sem medida e a taxa **Visita à Página vira contato** diz isso numa frase.
+- **Quatro taxas**: Contato vira venda, Visita à Página vira contato, Contato vira visita e Visita vira venda, cada uma com a fração dentro do próprio valor.
+- **Contato vira visita, por semana**: duas linhas, o período e o período anterior de mesmo tamanho (a rota só devolve a evolução de contato → visita, por isso o gráfico é dela); semana com menos de 10 contatos fica sem ponto (poucos casos). Embaixo, a frase que explica **Contato vira venda**: "De cada 100 pessoas que entraram em contato, 5 compraram (2 de 38). Nos 90 dias anteriores foram 4,5% (2 de 44)." (com poucos casos, só a fração, e a comparação só aparece quando os dois períodos têm 10 casos ou mais).
+- **Etapa por etapa** (à direita): as seis etapas, quantos chegaram e a passagem da etapa anterior, com uma barra. **Por origem**: contatos, visitas, propostas, vendas e o contato vira venda de cada origem, na coorte de venda (90 dias ou mais, a mesma de **Contato vira venda**).
+- Mais embaixo, **Outros relatórios** e **O que melhorar**.
 
 ### Funil e conversão
 
@@ -157,10 +168,16 @@ Ainda sem fonte: tempo de primeiro atendimento e números do atendimento automá
 que chegam com o WhatsApp; alcance do conteúdo; custo por lead e por venda (o investimento por
 canal ainda não se informa no app), comissão recebida e metas, em versões seguintes.
 
-### Resultados no Hoje
+### O Início: conversão e dinheiro (I3)
 
-**Hoje** mostra, à direita, o cartão **Resultados**: os números do dia a dia, para você não precisar abrir
-Números. O período se escolhe no próprio cartão, **7 dias** (o padrão) ou **30 dias**, e é a janela que
+**Início** abre com **Últimos 90 dias · comparado com os 90 anteriores** e a escolha do período (**30 dias**, **90 dias** ou **12 meses**; fica no endereço, `?dias=`). Logo abaixo, as **quatro taxas**, cada uma com a fração ("5,3% · 2 de 38"): **Contato vira venda**, **Visita à Página vira contato**, **Contato vira visita** e **Visita vira venda**. No computador e no celular vem também a tabela **Da visita à Página até a venda** (etapa, quantos e a passagem da etapa anterior) e o atalho **Ver a conversão por imóvel, origem e período** (no celular, **Ver a conversão completa**), que abre a [Conversão](#conversão-da-visita-à-página-até-a-compra) no mesmo período. À direita (no celular, logo abaixo das taxas), o aviso **"N decisões esperam você. Os agentes resolveram outras N hoje."** com o botão **Ver**, que abre [Para você](agentes.md#a-tela-para-você) (cada parte só aparece com a contagem maior que zero; sem nenhuma das duas, o aviso não aparece) e o dinheiro: **Vendido no mês** (com o número de vendas), **Comissão fechada no mês** (com o número de negócios) e **Comissão prevista** (com o número de negócios abertos). As taxas e a tabela vêm de `GET /numeros` (chave `conversao`); o dinheiro e as duas contagens do aviso, de `GET /inicio` (`decisoes_pendentes` e `agentes_fizeram_hoje`). Valor e contagem são os da rota: a tela não calcula taxa.
+
+Até a 0.1.89 o Início tinha o cartão **Resultados**, descrito a seguir: a rota continua a mesma (`resultados` em `GET /inicio`, `inicio_ler`), mas a tela não o desenha mais.
+
+#### O cartão Resultados (até a 0.1.89)
+
+**Início** mostrava, à direita, o cartão **Resultados**: os números do dia a dia, para você não precisar abrir
+Números. O período se escolhia no próprio cartão, **7 dias** (o padrão) ou **30 dias**, e era a janela que
 termina agora (os últimos 7 ou 30 dias). Embaixo de cada número vem uma linha pequena com **fonte ·
 período · fórmula**, para você saber de onde ele saiu. Quando não há dado, o cartão diz isso numa frase,
 nunca com um zero no lugar.
@@ -201,6 +218,32 @@ O campo antigo `semana` (contatos novos, visitas feitas, leads,
 atendidos e comissão prevista ponderada dos últimos 7 dias) continua na resposta, mas está
 **obsoleto**: a tela não o usa mais.
 
+### Primeiro contato de cada cliente
+
+Cada cliente guarda a **data do primeiro contato**: o primeiro momento em que você falou com ele. Ela
+é gravada uma vez só e não muda depois. Conta como contato:
+- uma mensagem sua na conversa (inclusive a confirmação de visita e a abordagem);
+- um envio ao cliente (imóvel, seleção, link do portal);
+- uma atividade marcada como feita (ligação, visita, a tarefa "Responder").
+
+Não contam a tarefa só criada, a visita com "não compareceu", a atividade cancelada, a mensagem do
+sistema ou de agente e o que o próprio cliente faz no portal. A data aparece na ficha do cliente.
+
+Para os clientes que já existiam antes desta versão, o app preencheu a data uma vez, pelo primeiro
+contato já registrado depois do cadastro: atividade feita, envio seu ou sua primeira resposta na
+conversa. Quem não tinha nada registrado fica sem data até o primeiro contato.
+
+**Tempo até o 1º contato**, com as contagens: entre os clientes que entraram no período (pelo
+formulário da Página, pelo Atendente, pelo portal ou cadastrados à mão), a **mediana** do tempo entre o
+cadastro e o primeiro contato, com quantos entraram e quantos ainda esperam ("42 min · 3 de 38
+esperando"). Sem nenhum cliente com contato no período, uma frase: "Ainda sem primeiro contato neste
+período" (ou "Nenhum cliente novo neste período").
+
+Na ferramenta `inicio_ler` (em `resultados`) e na `numeros_ler`, a chave **`primeiro_contato`** traz
+`mediana_min` (ou `null`), `texto`, `leads`, `esperando`, `forma` (`valor` ou `frase`) e `parcial`
+(a leitura passou de 5.000 clientes no período). O `tempo_primeiro_contato_min` antigo continua na
+resposta, com a conta de antes (por negócio, a partir das atividades, envios e conversas).
+
 ### Conversão com contagem
 
 Toda taxa de conversão vem com os números de que saiu: **"5,3% · 2 de 38"** quer dizer 2 de 38
@@ -217,7 +260,7 @@ eles chegaram, pelo marco mais avançado do negócio:
 
 | Taxa | Conta | Período |
 |---|---|---|
-| Anúncio → contato | contatos que vieram pela Página ÷ visitas à Página no período | o escolhido |
+| Anúncio → contato | contatos que vieram pela Página (origem de canal Página, com ou sem fonte e campanha do link) ÷ visitas à Página no período (uma por aba e dia, entrando pela página ou direto pela ficha de um imóvel; página → ficha na mesma aba é uma visita) | o escolhido |
 | Contato → visita | turma que marcou visita ÷ turma | o escolhido |
 | Marcou visita → visitou | turma que visitou ÷ turma que marcou visita | o escolhido |
 | Visita → proposta | turma que chegou à proposta ÷ turma que visitou | o escolhido |
@@ -240,8 +283,10 @@ corretores), e só quando os dois períodos têm 10 casos ou mais.
 
 **Filtros.** Origem, imóvel, tipo e finalidade do imóvel, faixa de preço e temperatura do cliente. O
 filtro por imóvel diz também quantos negócios do período ainda não têm imóvel (eles ficam de fora do
-filtro). Com qualquer filtro além de `pipeline`, as visitas à Página ficam sem medida, porque elas não guardam imóvel nem
-origem; a taxa anúncio → contato vira frase.
+filtro). Com qualquer filtro além de `pipeline` (origem, imóvel, tipo, finalidade, faixa de preço ou temperatura),
+as visitas à Página ficam sem medida: o app ainda não lê as visitas por imóvel ou origem, as visitas mais
+antigas foram gravadas sem imóvel e sem origem (as novas guardam quando o link traz), e a visita não é de
+nenhum cliente, então não há como filtrá-la por temperatura; a taxa anúncio → contato vira frase.
 
 **Dinheiro no Início.** **Vendido no mês**: soma dos negócios ganhos no mês corrente (no fuso da conta),
 pelo valor final da negociação quando há, senão pelo valor do negócio, com a quantidade de negócios.
@@ -253,8 +298,8 @@ pela probabilidade da etapa, com a quantidade e o valor sem ponderar. Tudo em ce
 Na ferramenta `numeros_ler` (e em `GET /numeros`), a chave **`conversao`** traz `periodo`, `dias`,
 `filtros`, `taxas` (as sete acima, cada uma com `num`, `den`, `pct`, `forma` — `porcentagem`, `fracao` ou
 `frase` —, `texto` e `anterior`), `funil` (os seis passos: `passo`, `contagem`, `passagem` e, em dois deles, `legenda`),
-`evolucao` (só contato → visita; cada ponto traz `inicio` e `contato_visita`, e o passo depende do
-período: 1 dia até 7 dias, 7 dias de 8 a 90 dias, e 30 dias corridos, não mês do calendário, acima de 90) e `sem_imovel` (com filtro por
+`evolucao` e `evolucao_anterior` (só contato → visita; a anterior é a mesma conta na janela anterior, de mesmo tamanho; cada ponto traz `inicio` e `contato_visita`, e o passo depende do
+período: 1 dia até 7 dias, 7 dias de 8 a 90 dias, e 30 dias corridos, não mês do calendário, acima de 90) `por_origem` (por canal, na coorte de venda: `contatos`, `visitas`, `propostas`, `vendas` e `contato_venda`, a fração contato → venda no formato das taxas; do canal com mais contatos para o com menos) e `sem_imovel` (com filtro por
 imóvel; senão `null`). O período da conversão é `dias` (7, 30, 90 ou 365), `mes` (`AAAA-MM`) ou `de` e
 `ate` (`AAAA-MM-DD`, até 731 dias); os filtros são `origem`, `origem_id`, `imovel_id`, `tipo`,
 `finalidade`, `preco_min_c`, `preco_max_c`, `temperatura` e `pipeline` (só `compra`). Vira 422 o `mes` ou o `de` e `ate`
@@ -280,7 +325,7 @@ Com a Página no ar e o imóvel publicado, a mensagem leva um link rastreado: o 
 
 ## Dados de demonstração
 
-Nas contas de teste (nome terminado em "(demo)"), Hoje oferece **Gerar dados de
+Nas contas de teste (nome terminado em "(demo)"), o Início oferece **Gerar dados de
 demonstração** enquanto a conta não tem nenhum contato. Os dados são os do guia das telas, e o
 corretor de teste é o responsável por tudo. Origens que já existem são reaproveitadas, e imóveis
 e negociações recebem o próximo código livre. Se alguma etapa padrão foi renomeada ou removida, o
@@ -405,7 +450,7 @@ fica no valor mais perto possível dos números do guia (92, 78, 64 e 41) com da
 - Visitas feitas: **1** (Marcos).
 - Por origem: cada canal com 1 lead em andamento (Instagram, Portal imobiliário, Minha Página,
   Indicação, WhatsApp, Placa).
-- Hoje, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato **0 min**, com "1 de 6
+- Início, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato **0 min**, com "1 de 6
   leads com contato": a Ana, porque o link do portal dela é enviado na geração, segundos depois de o
   lead ser criado. Os outros contatos registrados são anteriores aos leads e não contam: a resposta à
   Ana na conversa é de 49 h antes e a visita feita do Marcos, de 12 dias antes. **2** visitas marcadas

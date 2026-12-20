@@ -86,6 +86,13 @@ function responder(caminho, c) {
     previsao: { valor_c: 100, sem_dados: 0 }, serie_leads: { categorias: [], atual: [], anterior: [] },
     por_hora: { horas: Array(24).fill(0), fora: 0, inicio: 8, fim: 19 }, melhores_origens: [],
     o_que_melhorar: { texto: 'Melhorar ' + M, motivo: null, clientes: 0, perdido_desde: agora }, conteudo: { publicadas: 0, publicadas_anterior: 0 },
+    // I3: a Conversão (a tela que Números abre) lê conversao; os textos levam a marca da conta.
+    conversao: {
+      dias: 30, filtros: {}, sem_imovel: null, evolucao: [], evolucao_anterior: [],
+      taxas: Object.fromEntries(['contato_venda', 'anuncio_contato', 'contato_visita', 'visita_venda'].map((k) => [k, { num: 0, den: 0, pct: null, forma: 'frase', texto: 'Sem casos ' + M }])),
+      funil: [{ passo: 'contato', contagem: c + 1, passagem: null }],
+      por_origem: [{ canal: 'pagina', contatos: c + 1, visitas: 0, propostas: 0, vendas: 0, contato_venda: { num: 0, den: c + 1, pct: null, forma: 'fracao', texto: '0 de ' + (c + 1) + ' · poucos casos' } }],
+    },
   };
   if (caminho === '/funil/etapas') return { etapas: [{ id: c + 1, pipeline: 'compra', nome: 'Etapa ' + M, tipo: 'aberta', ordem: 1, ativa: true }] };
   if (caminho === '/funil/playbook') return { abordagens: [], etapas_sem_abordagem: [] };
@@ -337,40 +344,27 @@ test('Novo imóvel: o rascunho digitado na conta A não segue para a conta B', a
   }
 });
 
-test('menu lateral (D-140): as seções do app à esquerda, a do endereço acesa, e o clique navega', async (t) => {
+test('sem menu lateral (D-155, rodada 4; revê a D-140): o menu é o `nav` do shell, no computador e no celular', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await montar(pw);
   try {
-    await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
-    await esperar(pagina);
-    const menu = () => pagina.evaluate(() => {
-      const inbox = (window as any).app.shadowRoot.querySelector('urbi-shell-page > urbi-inbox');
-      return inbox && { titulos: inbox.secoes[0].itens.map((i: any) => i.titulo), ativo: inbox.ativo, detalhe: inbox.hasAttribute('detalhe-visivel') };
-    });
-    assert.deepEqual(await menu(), { titulos: ['Hoje', 'Clientes', 'Imóveis', 'Estúdio', 'Página', 'Ajustes'], ativo: '/clientes', detalhe: true });
-    await pagina.evaluate(() => {
-      const inbox = (window as any).app.shadowRoot.querySelector('urbi-shell-page > urbi-inbox');
-      inbox.dispatchEvent(new CustomEvent('urbi:inbox-selecionar', { detail: { id: '/imoveis' }, bubbles: true, composed: true }));
-    });
-    await esperar(pagina);
-    assert.equal(new URL(pagina.url()).pathname, '/portal_corretor/imoveis');
-    assert.equal((await menu())?.ativo, '/imoveis');
-    // Dentro de uma seção (Ajustes › Funil) a seção dela continua acesa.
-    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes/funil`);
-    await esperar(pagina);
-    assert.equal((await menu())?.ativo, '/ajustes');
-    // No celular (até 900 px) o menu é o do shell: sem a coluna lateral.
+    const inbox = () => pagina.evaluate(() => !!(window as any).app.shadowRoot.querySelector('urbi-shell-page urbi-inbox'));
+    for (const endereco of ['/clientes', '/imoveis', '/ajustes/funil']) {
+      await pagina.goto(`${ORIGEM}/portal_corretor${endereco}`);
+      await esperar(pagina);
+      assert.equal(await inbox(), false, `${endereco}: sem a coluna de menu fixo`);
+    }
     await pagina.setViewportSize({ width: 390, height: 844 });
     await esperar(pagina);
-    assert.equal(await menu(), null);
+    assert.equal(await inbox(), false, 'celular: sem a coluna de menu fixo');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();
   }
 });
 
-test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha abre a ficha nas colunas', async (t) => {
+test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha abre a ficha nas duas colunas', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await montar(pw);
@@ -379,10 +373,10 @@ test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha
     await esperar(pagina);
     const tabela = () => pagina.evaluate(() => {
       const tab = (window as any).achar('urbi-tabela');
-      return tab && { colunas: tab.colunas.map((c: any) => c.label), linhas: tab.linhas.map((l: any) => l.titulo), moldura: !!(window as any).achar('urbi-3-colunas') };
+      return tab && { colunas: tab.colunas.map((c: any) => c.label), linhas: tab.linhas.map((l: any) => l.titulo), moldura: !!(window as any).achar('urbi-3-colunas') || !!(window as any).achar('urbi-2x1') };
     });
     assert.deepEqual(await tabela(), {
-      colunas: ['Foto', 'Imóvel', 'Código', 'Bairro ou cidade', 'Preço', 'Situação', 'Na página', 'Qualidade'],
+      colunas: ['Foto', 'Imóvel', 'Situação', 'Preço'], // sem `numeros_90d` na resposta, nada de coluna de números
       linhas: ['Casa CONTA 100'],
       moldura: false,
     });
@@ -394,7 +388,7 @@ test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha
     await esperar(pagina);
     assert.equal(new URL(pagina.url()).searchParams.get('item'), '101');
     // A ficha aberta lê rotas que este teste não simula por inteiro: aqui só importa que as colunas voltaram.
-    assert.equal(await pagina.evaluate(() => !!(window as any).achar('urbi-3-colunas')), true, 'com o imóvel aberto, as colunas voltam');
+    assert.equal(await pagina.evaluate(() => !!(window as any).achar('urbi-3-colunas > urbi-hospedeiro[slot="direita"]')), true, 'com o imóvel aberto, as duas colunas voltam (D-155)');
   } finally {
     await navegador.close();
   }

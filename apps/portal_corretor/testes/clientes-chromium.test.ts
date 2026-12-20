@@ -225,7 +225,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
         colunas: tabela?.colunas?.map((c: any) => c.label),
         clicavel: tabela?.hasAttribute('clicavel'),
         lista: !!w.achar(document, 'urbi-lista'),
-        colunasDaMoldura: !!document.querySelector('urbi-3-colunas'),
+        colunasDaMoldura: !!document.querySelector('urbi-3-colunas, urbi-2x1'),
         visoes: w.achar(document, 'urbi-chips-atalho')?.opcoes?.map((o: any) => o.rotulo),
         estilos: document.querySelectorAll('#raiz style, #raiz [style]').length,
       };
@@ -234,7 +234,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     assert.deepEqual(r.colunas, ['Nome', 'Telefone ou e-mail', 'Estado', 'Temperatura', 'Origem', 'Papel', 'Próximo passo']);
     assert.equal(r.clicavel, true);
     assert.equal(r.lista, false, 'sem a lista estreita');
-    assert.equal(r.colunasDaMoldura, false, 'sem as três colunas enquanto ninguém está aberto');
+    assert.equal(r.colunasDaMoldura, false, 'sem as colunas enquanto ninguém está aberto');
     assert.deepEqual(r.visoes, ['Funil', 'Lista', 'Negociações']);
     assert.equal(r.estilos, 0, 'nenhum <style> nem style= na tela');
 
@@ -247,8 +247,9 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     const ficha = () =>
       pagina.evaluate(() => {
         const w = window as any;
-        const centro = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="centro"] pc-ficha-contato-foco') as any;
-        const direita = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"] pc-ficha-contato-contexto') as any;
+        // Duas colunas (D-155): a lista à esquerda; a ficha e, embaixo dela, o contexto, no foco à direita.
+        const centro = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"] > pc-ficha-contato-foco') as any;
+        const direita = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"] > pc-ficha-contato-contexto') as any;
         const abas = w.achar(centro, 'urbi-abas') as any;
         return {
           url: location.search,
@@ -258,7 +259,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
           abas: abas?.abas?.map((a: any) => a.label),
           ativa: abas?.getAttribute('ativa'),
           direita: w.profundo(direita),
-          painel: document.querySelector('urbi-3-colunas')?.getAttribute('painel-ativo'),
+          lista: !!document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="esquerda"] pc-tela-clientes'),
           ativoNaLista: w.achar(document, 'urbi-lista')?.itemAtivo?.({ id: 7 }),
         };
       });
@@ -279,7 +280,7 @@ test('Clientes no Chromium: lista, ficha no centro, contexto à direita, ?item= 
     assert.match(f.direita, /Portal do cliente/);
     assert.match(f.direita, /Reenviar link/);
     assert.match(f.direita, /Privacidade/);
-    assert.equal(f.painel, 'centro');
+    assert.equal(f.lista, true, 'a lista fica na coluna da esquerda');
     assert.equal(f.ativoNaLista, true, 'o cliente aberto fica marcado na lista');
 
     // Aba Negócios: vai para `?secao=` e mostra negócios, agenda e seleções.

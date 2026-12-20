@@ -12,10 +12,15 @@ de outra conta (proprietário, empreendimento, imóvel, documento) é recusado c
 ## Carteira
 
 No menu, **Imóveis** abre numa **tabela** da Carteira na largura toda: uma linha por imóvel, com foto,
-imóvel, código, bairro ou cidade, preço, situação, se está na página (Público ou Privado) e a nota de
-qualidade, com a busca e os chips de situação e visibilidade em cima (no celular, cada linha vira um
-cartão). Conta sem nenhum imóvel: o exemplo que ensina aparece embaixo da tabela. Clicar numa linha abre
-o imóvel em três colunas (no celular, uma por vez, em abas: **Carteira · Ficha · Contexto**).
+imóvel (título, código e bairro), situação, preço e, quando o app tem os [números do imóvel](#números-do-imóvel-90-dias),
+**visitas à ficha**, **contatos** (com a taxa e a contagem), **visitas** e **propostas** dos últimos 90 dias.
+Em cima, "3 publicados · 1 rascunho", a busca e os chips (no celular, cada linha vira um cartão com os
+mesmos dados). Embaixo da tabela: "Números dos últimos 90 dias. O percentual é contatos sobre visitas à ficha."
+Sem os números (a rota não os entrega, ou o imóvel passa do teto de leitura), as quatro colunas e a nota do
+rodapé não aparecem: nunca há um zero inventado, e o imóvel sem número mostra "—".
+Num **rascunho**, a linha diz o que falta ("Falta: preço informado.") e "Ainda não aparece na sua Página". Conta sem nenhum imóvel: o exemplo que ensina aparece embaixo da tabela. Clicar numa linha abre
+o imóvel em duas colunas: a Carteira à esquerda e, à direita, a ficha com o contexto embaixo (no
+celular, uma coluna só: a ficha primeiro e a Carteira embaixo).
 
 **À esquerda**, o título **Imóveis** com **Novo** e a Carteira. Com os [recursos congelados](README.md#recursos-congelados)
 ligados, duas abas, cada uma com o total: **Carteira** (a primeira) e **Empreendimentos**; desligados (o
@@ -23,8 +28,8 @@ padrão desde a versão 0.1.75), não há barra de abas. Na Carteira:
 
 - No alto, **Imóveis** com **Novo** e o **Assistente**, como no cabeçalho das outras telas.
 - **Busca** por código, título, bairro ou cidade.
-- **Chips** de situação, um de cada vez: **Todas**, **Ativos**, **Rascunhos** e **Vendidos** (as
-  demais situações aparecem em Todas); e de visibilidade: **Todas**, **Públicos** (na sua página) e
+- **Chips** de situação, um de cada vez, cada um com a contagem: **Todos · 7**, **Publicados · 6**
+  (os ativos), **Rascunhos · 1** e **Vendidos · 0** (as demais situações aparecem em Todos); e de visibilidade: **Todas**, **Públicos** (na sua página) e
   **Privados** (só você vê).
 - A **lista**, do mais recente para o mais antigo, com a miniatura da capa, o título curto e, na linha
   de baixo, o bairro e o preço ("Jardim Botânico · R$ 1.450.000"), a situação e a nota de qualidade.
@@ -36,7 +41,7 @@ padrão desde a versão 0.1.75), não há barra de abas. Na Carteira:
 **No centro, sem imóvel escolhido**: conta sem nenhum imóvel mostra o vazio que ensina, com o ícone,
 "Cadastre o primeiro imóvel", a explicação, um cartão **Exemplo** ("Apto 2 quartos · R$ 450.000", só
 para ver como fica: nunca é gravado) e o botão **Novo imóvel (com fotos)**, que abre o mesmo cadastro
-em 4 passos do **Novo**. Conta com imóveis (mesmo que a busca esteja sem resultado) mostra só
+do **Novo**. Conta com imóveis (mesmo que a busca esteja sem resultado) mostra só
 "Escolha um imóvel na lista". Na aba **Empreendimentos**, o centro continua "Escolha um empreendimento
 na lista".
 
@@ -45,7 +50,7 @@ então o link que você guardar volta no mesmo lugar. O endereço antigo `/empre
 a aba Empreendimentos (congelada: desligada, leva à Carteira com o aviso "Empreendimentos estão
 congelados"), e `/imoveis/<número>` abre a mesma tela com o imóvel escolhido.
 
-**No centro**, a ficha do imóvel escolhido (abaixo). **À direita**, o contexto dele:
+**À direita**, a ficha do imóvel escolhido (abaixo) e, **embaixo dela**, o contexto:
 
 - **Qualidade do anúncio**: a nota de 0 a 100 (verde a partir de 80, âmbar de 60 a 79, vermelho
   abaixo de 60; no código, as cores `sucesso`, `alerta` e `erro` do selo), com as bolinhas de 0 a 10 no lugar da barra, que o catálogo de telas ainda não
@@ -66,68 +71,52 @@ congelados"), e `/imoveis/<número>` abre a mesma tela com o imóvel escolhido.
   conta muito grande a busca olha só os primeiros 10 000 contatos com perfil (em ordem de cadastro) e
   para ao achar 10; os números dos últimos 30 dias contam até 10 000 envios do imóvel no período.
 
-### Novo imóvel em 4 passos
+### Novo imóvel
 
-**Novo** (na Carteira), **Criar › Novo imóvel** (no alto de toda tela) e o passo "Cadastrar o
-primeiro imóvel" de Hoje abrem o **Novo imóvel** (`/imoveis/novo`), na mesma moldura: os passos à
-esquerda, o passo no centro e a qualidade à direita. No celular, uma coluna por vez, abrindo no
-passo. Nenhum passo pede o CRECI, e a autorização de venda é opcional para o rascunho.
+**Novo** (na Carteira), **Criar › Novo imóvel** (no alto de toda tela) e o passo "Cadastrar o primeiro
+imóvel" do Início abrem o **Novo imóvel** (`/imoveis/novo`): **uma página só**, em duas colunas (no celular,
+uma coluna só, sem rolagem lateral). Nada pede o CRECI, e o rascunho salva sem completar.
 
-**À esquerda**, os quatro passos com o resumo de cada um (e o ✓ quando já tem o essencial) e
-**Salvar rascunho**. Tocar num passo vai até ele. **No centro**, o título do passo e "Passo n de 4",
-o conteúdo e, embaixo, **Voltar**, **Salvar rascunho** e **Próximo** (no último passo, **Concluir**).
+**À esquerda**, três cartões numerados e, opcional, o bloco **Reservado**:
 
-1. **Fotos.** O cadastro começa pelas fotos: **Tirar fotos ou escolher da galeria**, o botão grande
-   no topo (no celular, abre a câmera ou a galeria; no computador, dá para arrastar várias): JPG, PNG
-   ou WEBP, até 25 MB cada. Não pede tipo nem cidade: a primeira foto cria o **rascunho** (sem tipo e
-   cidade, que vêm no passo 2) e, se quiser, um código seu (sem código, o app numera `IM-0001`,
-   `IM-0002`…, sem repetir na conta). Com a leitura de fotos ligada, a IA diz o ambiente de cada foto
-   ("A IA já entendeu: fachada, sala, cozinha") e põe a melhor de fachada, sala ou vista como capa,
-   marcada **Capa sugerida** (se nenhuma foto do envio pôde ser lida, a ordem fica como estava e não
-   há sugestão). Cada foto tem as setas **Mover para antes** e **Mover para depois** (a primeira é a
-   capa) e **Apagar**. Dá para seguir sem fotos e voltar depois.
-   **No celular (M3)** o passo 1 traz tudo numa tela, nesta ordem: **Tirar fotos ou escolher da
-   galeria**, a grade de miniaturas (3 colunas), **A IA já entendeu**, **Ditar o resto** e o rodapé
-   **Salvar rascunho** · **Continuar**; o ditado preenche os mesmos campos e, no celular, não aparece
-   mais no passo Dados. No computador a ordem segue a de cima, com o botão **Próximo: dados**.
-2. **Dados.** Tipo, bairro, cidade, UF, quartos, suítes, banheiros, vagas, área útil, preço,
-   condomínio, título e características. Preço, condomínio e área se escrevem como de costume, com
-   ponto de milhar e vírgula decimal ("1.450.000", "120,5"). **Tipo e cidade são obrigatórios**: o
-   destaque "Obrigatório" aparece só depois de você mexer no campo ou tentar avançar, e o
-   **Próximo** não avança sem eles (o **Salvar rascunho** salva assim mesmo). **Ditar o resto**
-   (com a IA de conteúdo ligada): toque no microfone e fale, ou escreva, o que falta ("apartamento
-   de 3 quartos no Sudoeste, 120 metros, um milhão e quatrocentos"); a IA preenche os campos que
-   você ainda não mexeu, com o rótulo **preenchido pela IA**, e nada é salvo até você conferir. As características que as fotos mostram (varanda, área de lazer, vista, garagem) chegam
-   preenchidas, com o rótulo **preenchido pela IA** até você mexer no campo. Isso acontece quando as
-   fotos são lidas: ao retomar um rascunho, o que você apagou das características não volta. Quartos, área e preço
-   não se deduzem de foto: ficam com você.
-3. **Autorização.** As autorizações do imóvel, **Registrar autorização** (o mesmo formulário da
-   ficha), **Anexar o documento assinado** (PDF ou foto; fica interno, nunca aparece no anúncio) e
-   **Marcar como assinada**. Pode pular: o rascunho não depende dela.
-4. **Onde aparece.** **Só você** (fica na carteira; você envia aos clientes pelas seleções) ou
-   **Público** (fica ativo e aparece na sua página). Público só com a autorização assinada e vigente;
-   sem ela, a opção explica o que falta. **Concluir** aplica a escolha e abre a ficha do imóvel na
-   carteira. "Só você" não muda a situação: o rascunho continua rascunho até você ativá-lo.
+1. **Fotos.** **Tirar fotos ou escolher da galeria**, o botão grande no topo (no celular abre a câmera ou
+   a galeria; no computador dá para arrastar várias): JPG, PNG ou WEBP, até 25 MB cada. Não pede tipo nem
+   cidade: a primeira foto cria o **rascunho** e, se quiser, um código seu (sem código, o app numera
+   `IM-0001`, `IM-0002`…). Com a leitura de fotos ligada, a IA diz o ambiente de cada foto ("A IA já
+   entendeu: fachada, sala, cozinha") e põe a melhor de fachada, sala ou vista como capa, marcada **Capa
+   sugerida**. Cada foto tem as setas **Mover para antes** e **Mover para depois** (a primeira é a capa) e
+   **Apagar**. Sem miniatura no seletor: a grade de fotos é a mesma exceção da ficha.
+2. **O imóvel.** Tipo, bairro, cidade, UF, quartos, suítes, banheiros, vagas, área útil, título, descrição e
+   características, **preenchidos a partir das fotos** (as características que as fotos mostram chegam com o
+   rótulo **preenchido pela IA** até você mexer no campo) e com **Refazer**, que pede de novo à IA o que as
+   fotos mostram (o que você digitou não se perde). **Tipo e cidade são obrigatórios**: o destaque
+   "Obrigatório" só aparece depois de mexer no campo ou de tentar publicar. **Ditar o resto** (com a IA de
+   conteúdo ligada): fale ou escreva o que falta; a IA preenche só o que você ainda não mexeu, e nada é
+   salvo até você conferir.
+3. **Preço e quem vê.** **Preço (R$)** e **Condomínio (R$)** se escrevem como de costume, com ponto de
+   milhar e vírgula decimal ("1.450.000"). **O preço não tem sugestão da IA.** Quem vê: **Todos** (aparece
+   na sua Página), **Só por link** (fora da Página; você envia o link aos clientes pelas seleções) e
+   **Só você** (só na sua carteira). Hoje **Só por link** e **Só você** têm o mesmo efeito: tiram o imóvel da
+   Página ao **Salvar rascunho** (o app não guarda a diferença entre eles).
+4. **Reservado · opcional.** Proprietário e autorização de venda: **Registrar autorização** (o mesmo
+   formulário da ficha), **Anexar o documento assinado** e **Marcar como assinada**. Só o corretor vê: nunca
+   vai para a Página nem para a prévia.
 
-**À direita**, **Qualidade agora · n**: a mesma nota de 0 a 100 da ficha, calculada com o que está na
-tela (antes mesmo de salvar), e o que falta. Embaixo, a caixa da **IA**: quantas fotos ela leu e os
-ambientes, o que pôs nas características e a frase "Depois de salvar posso: escrever a descrição,
-montar o pacote de lançamento no Estúdio, avisar N clientes que combinam", com o atalho **Pacote de
-lançamento** (abre o Estúdio com o imóvel já escolhido).
-Com a IA desligada, a caixa diz que os dados são preenchidos à mão, e nada trava.
+**À direita**, **Como fica na sua Página** (o cartão do imóvel como a Página o mostra, com o que já está na
+tela), **Para publicar: 3 de 4** (fotos, título e descrição, bairro e preço, cada um com o visto) e a caixa
+da **IA** (quantas fotos ela leu, o que pôs nas características e "Depois de salvar posso: …", com o atalho
+**Pacote de lançamento**, que abre o Estúdio com o imóvel já escolhido). Com a IA desligada, a caixa diz
+que os dados são preenchidos à mão, e nada trava.
 
-**Rascunho salvo em cada passo.** As fotos e a autorização salvam na hora; os dados, ao sair do
-passo (Próximo, Voltar, tocar noutro passo, Salvar rascunho ou Concluir). **Salvar rascunho** leva à
-ficha. O endereço guarda o imóvel e o passo (`/imoveis/novo?item=<número>&passo=dados`): recarregar a
-página volta no mesmo lugar. Autorização e Onde aparece pedem tipo e cidade: sem eles, a tela abre
-em Dados, com os dois destacados. Se a pessoa digita enquanto um salvamento está a
-caminho, esse texto fica pendente e vai no salvamento seguinte. Ao trocar de passo, a tela salva uma
-vez; em Salvar rascunho e Concluir, ela repete o salvamento até três vezes. Se ainda houver texto novo,
-aparece o aviso "Você continuou editando enquanto salvava. Tente de novo.", a tela fica onde está e o
-que foi digitado continua lá. Na ficha de um rascunho, **Continuar cadastro** abre o Novo imóvel no
-primeiro passo com o que fazer (sem foto, Fotos; sem tipo ou cidade, Dados; sem autorização,
-Autorização; senão, Onde aparece). O endereço com o número de um imóvel de outra conta responde
-"não encontrado".
+**Rodapé:** **Salvar rascunho** e **Publicar**. **Salvar rascunho** grava o que está na tela e abre a
+ficha do imóvel na carteira (a ficha de um rascunho tem **Continuar cadastro**, que volta a esta página).
+**Publicar** só habilita com **Todos** escolhido e os quatro itens de "Para publicar" completos (e, na hora, tipo
+e cidade); ele ativa o imóvel e o põe na Página, e a rota confere a autorização de venda assinada e vigente:
+sem ela, o app avisa o que falta e a página continua aberta. As fotos e a autorização salvam na hora; os
+dados, em Salvar rascunho ou Publicar (o texto digitado com um salvamento a caminho vai no salvamento
+seguinte; se a pessoa não para de digitar, aparece "Você continuou editando enquanto salvava. Tente de
+novo."). O endereço guarda o imóvel (`/imoveis/novo?item=<número>`): recarregar volta ao mesmo rascunho. O
+endereço com o número de um imóvel de outra conta responde "não encontrado".
 
 ### Depois do cadastro
 
@@ -144,14 +133,25 @@ Autorização; senão, Onde aparece). O endereço com o número de um imóvel de
 
 ### A ficha do imóvel
 
-- No alto, o código e o título, **Editar** (os dados) e **Criar conteúdo** (abre o Estúdio com um
-  post novo e este imóvel já escolhido). No **Mais**: situação e remover. Num rascunho, também
-  **Continuar cadastro**, que volta ao Novo imóvel em 4 passos.
+- No alto, o título, o bairro e o código, **Ver na Página** (com o imóvel na Página), **Editar** (os dados) e
+  **Criar peça** (abre o Estúdio com um post novo e este imóvel já escolhido). No **Mais**: situação e remover. Num rascunho, também
+  **Continuar cadastro**, que volta ao Novo imóvel.
 - **O que falta**, logo abaixo: a nota de 0 a 100 e cada pendência como um atalho para resolvê-la.
+- **Números · últimos 90 dias** (só quando o app os tem; sem eles, o cartão não aparece): visitas à ficha,
+  contatos (com a taxa e a contagem, "2,3% · 14 de 612"; abaixo de 10 visitas à ficha, só a fração e
+  "poucos casos"), visitas e propostas. "O percentual é contatos sobre visitas à ficha."
+- **Interessados · N**: quem tem negócio ligado ao imóvel (com a etapa do negócio) ou reagiu a ele numa
+  seleção (Gostei, Quero visitar…), com a situação de cada um; tocar abre o cliente. Cada pessoa aparece uma
+  vez (o negócio vale mais que a reação). A lista tem tetos de leitura (100 negócios, 100 reações e 50 pessoas); acima deles a tela mostra "Mostrando os primeiros N" (`interessados_truncado`). A rota `GET /imoveis/:id` entrega a lista em `interessados`, lida só
+  na conta ativa e sem contato anonimizado.
+- **Reservado**: proprietário, autorização de venda ("Até 30/03/2026") e comissão da autorização. **Só você
+  vê. Nunca vai para a Página**: a Página pública e a prévia não levam nenhum desses três (a vitrine guarda só a data-limite da autorização, que a rota pública remove).
+  **Abrir autorização** rola até a autorização de venda da ficha (ou, sem nenhuma, **Nova autorização**).
 - A **grade de fotos**: a capa e as miniaturas das outras, até 6, e **+N fotos** quando há mais (leva ao
   cartão de fotos). As miniaturas usam o componente de avatar da plataforma até existir um de galeria.
-- **Dados**, em grade de pares rótulo/valor: situação, qualidade, tipo, preço, condomínio, local, cômodos,
-  proprietário, empreendimento e características.
+- **Dados**, em grade de pares rótulo/valor: situação, qualidade, tipo, preço, condomínio, local, **endereço
+  público** (Só o bairro, Só a região ou Endereço completo, pela escolha do corretor), cômodos, proprietário,
+  empreendimento e características.
 - **Descrição** (com **Melhorar com IA**) e **Autorização de venda** abertas, nessa ordem.
 - **Quem vê este imóvel**: se ele está na sua página pública, e o botão **Publicar na página** (ou
   **Tirar da página**, se já está marcado).
@@ -162,6 +162,36 @@ Autorização; senão, Onde aparece). O endereço com o número de um imóvel de
   mesmo formulário de Clientes › Negociações.
 - O formulário de dados pede só o que o corretor usa agora; campos das fases seguintes
   (compartilhamento na rede, origem do estoque, posição no mapa) não aparecem.
+
+### Números do imóvel (90 dias)
+
+Os números dos **últimos 90 dias** de cada imóvel, na lista e na ficha, contados em dias do fuso da conta
+(hoje incluído). Eles chegam na resposta das rotas e a lista e a ficha os mostram:
+
+- **Visitas à ficha:** quantas vezes a ficha do imóvel foi aberta na sua Página — uma por aba, por dia e por
+  imóvel (a mesma regra da visita da Página). O clique no WhatsApp não conta.
+- **Contatos:** negócios de compra ligados ao imóvel e criados no período (a mesma contagem de "contatos"
+  dos Números). A captação do proprietário não entra.
+- **Visitas:** visitas ao imóvel marcadas como feitas, com a data no período.
+- **Propostas:** negociações do imóvel com pelo menos uma proposta no período; as rodadas da mesma
+  negociação contam uma vez.
+- **Taxa de contato:** contatos sobre visitas à ficha, sempre com a contagem: "5,3% · 2 de 38". Com menos de
+  10 visitas à ficha, só a fração ("2 de 6 · poucos casos"); sem nenhuma, uma frase ("Ainda sem visitas à
+  ficha nos últimos 90 dias"). Imóvel que nunca foi à Página sai com 0 visitas e a frase.
+
+Só entra o que é da conta ativa: o app lê tudo restrito a ela, e sinal, negócio, visita ou proposta de outra
+conta não soma, mesmo com o mesmo código de imóvel. Na resposta das rotas, os números vêm em `numeros_90d` (em cada
+item de `GET /imoveis` e dentro do `imovel` de `GET /imoveis/:id`), e o texto da taxa vem pronto. Os números
+nunca saem de leitura parcial: se o total de linhas de alguma das tabelas lidas (decidido pelo `total` do
+`listar`, não pelo texto de um erro) passa de 50 mil, `numeros_90d` vem `null` nos imóveis da página (ausência,
+nunca um número menor que o real) e o resto da resposta segue igual; qualquer erro de leitura derruba a rota.
+A lista lê cada tabela dos números para a página inteira, não uma por imóvel: no máximo uma chamada de `listar`
+(com `por_pagina: 1`, para ler o `total`) e uma de `varrerTudo` por tabela, e nenhuma nas tabelas de atividades e
+propostas quando não há visita nem negociação para ligar. Essas são chamadas do helper; por dentro, o `varrerTudo`
+pagina em lotes de 500 linhas por default, e cada lote é uma ida ao banco.
+A lista (colunas **Visitas à ficha**, **Contatos**, **Visitas** e **Propostas**) e a ficha (cartão **Números ·
+últimos 90 dias**) mostram o texto da taxa como a rota o entrega, sem recalcular. Sem `numeros_90d` na resposta
+(ou `null`), nenhuma coluna nem cartão de números aparece: nada de zero inventado.
 
 ### Fotos e arquivos
 

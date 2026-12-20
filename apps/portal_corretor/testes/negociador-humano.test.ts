@@ -344,7 +344,10 @@ test('matriz do negociador: só as atribuídas, mandato completo, sem sigilo no 
     // A atribuída: detalhe e propostas sem o sigilo; o mandato completo, em leitura (spec 14).
     const det = await chamar('GET', `/negociacoes/${minha}`);
     assert.equal(det.status, 200);
-    semSigiloNaResposta(det.corpo, 'detalhe');
+    // B6 (#366): o negociador atribuído recebe o cartão do mandato (D-112, só leitura); o resto, sem sigilo.
+    const { mandato_resumo, ...detSemCartao } = det.corpo;
+    assert.deepEqual([mandato_resumo.so_voce_ve, mandato_resumo.recuo_c, mandato_resumo.alvo_c], [true, RECUO, ALVO]);
+    semSigiloNaResposta(detSemCartao, 'detalhe');
     const mandato = await chamar('GET', `/negociacoes/${minha}/mandato`);
     assert.equal(mandato.status, 200);
     assert.deepEqual(
@@ -380,7 +383,8 @@ test('matriz do negociador: só as atribuídas, mandato completo, sem sigilo no 
     const sug = await chamar('POST', `/negociacoes/${minha}/sugestao`, { mensagem_cliente: 'Pode melhorar um pouco o preço?' });
     assert.equal(sug.status, 200, JSON.stringify(sug.corpo));
     semSigiloNaResposta(sug.corpo, 'sugestão');
-    semSigiloNaResposta((await chamar('GET', `/negociacoes/${minha}`)).corpo, 'detalhe com sugestão');
+    const { mandato_resumo: _cartao, ...comSugestao } = (await chamar('GET', `/negociacoes/${minha}`)).corpo;
+    semSigiloNaResposta(comSugestao, 'detalhe com sugestão');
     const apr = await chamar('POST', `/negociacoes/${minha}/decisao`, { acao: 'aprovar', execucao_id: sug.corpo.execucao_id, canal: 'portal' });
     assert.equal(apr.status, 200, JSON.stringify(apr.corpo));
     semSigiloNaResposta(apr.corpo, 'decisão');

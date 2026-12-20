@@ -4,6 +4,7 @@
 
 export type ChaveTela =
   | 'hoje'
+  | 'para_voce'
   | 'conversas'
   | 'clientes'
   | 'importar'
@@ -25,6 +26,8 @@ export const ENDERECOS: Record<string, ChaveTela> = {
   '/hoje': 'hoje',
   // Apelido: a Agenda virou a aba Agenda de Hoje (D-82).
   '/agenda': 'hoje',
+  // Para você (I4): fora do menu; abre pelo aviso do Início e pela notificação de entrada (`?item=<id>`).
+  '/para-voce': 'para_voce',
   // Apelido: o Assistente saiu do menu e abre na coluna de contexto (D-109); `/assistente` abre Hoje com ele aberto.
   '/assistente': 'hoje',
   // Conversas (P02, D-116): a caixa de conversas, sem WhatsApp até o bloco 6. Fora do menu (#287) e
@@ -152,43 +155,20 @@ export function negociacoesCanonica(sub: string, busca = ''): string | null {
 
 /**
  * Menu do corretor com os nomes do Padrão B (D-103): os 6 itens do MVP v2 (#287, decisão do dono de
- * 03/12/2026). Conversas virou a aba Conversa da ficha e Números fica a um toque do Hoje ("Ver relatório
+ * 03/12/2026). Conversas virou a aba Conversa da ficha e Números fica a um toque do Início ("Ver relatório
  * completo"); os dois endereços continuam abrindo (`ENDERECOS`). Espelha o `nav` do manifesto (D-114;
  * testes/menu.test.ts confere que são os mesmos itens); o `nav` traz a mais só Equipe da plataforma ›
  * Corretores, que não tem outro caminho. O `nav` é estático (sem condição por parâmetro): o item só volta
  * por `versao` ou pelo nav condicional pedido ao shell.
  */
 export const MENU: { titulo: string; rota: string; icone: string }[] = [
-  { titulo: 'Hoje', rota: '/', icone: 'fa-solid fa-house' },
+  { titulo: 'Início', rota: '/', icone: 'fa-solid fa-house' },
   { titulo: 'Clientes', rota: '/clientes', icone: 'fa-solid fa-address-book' },
   { titulo: 'Imóveis', rota: '/imoveis', icone: 'fa-solid fa-building' },
   { titulo: 'Estúdio', rota: '/estudio', icone: 'fa-solid fa-wand-magic-sparkles' },
   { titulo: 'Página', rota: '/pagina', icone: 'fa-solid fa-globe' },
   { titulo: 'Ajustes', rota: '/ajustes', icone: 'fa-solid fa-sliders' },
 ];
-
-/**
- * Item do menu lateral (D-140) aceso em cada tela: a seção a que ela pertence. Negociações, Conversas e
- * Importar moram em Clientes; a ficha e o cadastro de imóvel, em Imóveis; Números abre a partir do Hoje.
- * Tela fora do menu (a da equipe) não acende nenhum.
- */
-export const ITEM_DO_MENU: Record<ChaveTela, string | null> = {
-  hoje: '/',
-  numeros: '/',
-  clientes: '/clientes',
-  cliente: '/clientes',
-  importar: '/clientes',
-  conversas: '/clientes',
-  negociacoes: '/clientes',
-  imoveis: '/imoveis',
-  imovel: '/imoveis',
-  novo_imovel: '/imoveis',
-  empreendimento: '/imoveis',
-  estudio: '/estudio',
-  pagina: '/pagina',
-  ajustes: '/ajustes',
-  corretores: null,
-};
 
 /** A conversa do cliente mora na aba Conversa da ficha (#286): o mesmo endereço da `main`. */
 export const enderecoDaConversaNaFicha = (contatoId: number) => `/clientes?item=${contatoId}&secao=conversa`;

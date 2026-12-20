@@ -548,6 +548,47 @@ export function origensDoHoje(origens: { canal: string; leads: number }[], rotul
   };
 }
 
+// ---------- Primeiro contato (#362, bloco B2) ----------
+
+export interface PrimeiroContato {
+  /** Mediana, em minutos, de `primeiro_contato_em − criado_em` dos clientes do período que já tiveram contato. */
+  mediana_min: number | null;
+  texto: string;
+  /** Clientes que entraram na conta no período. */
+  leads: number;
+  /** Desses, quantos ainda não tiveram o primeiro contato. */
+  esperando: number;
+  forma: 'valor' | 'frase';
+  /** A leitura dos clientes do período passou do teto: os números podem estar cortados. */
+  parcial: boolean;
+}
+
+/**
+ * Tempo até o primeiro contato (#362): entre os clientes criados em [de, ate), a mediana do tempo entre a
+ * criação e `primeiro_contato_em` (gravado uma vez no primeiro contato humano), com quantos entraram e
+ * quantos ainda esperam. Vale para quem veio do formulário, do Atendente, do portal ou foi cadastrado à mão.
+ * Sem cliente com contato, frase (nunca zero).
+ */
+export function primeiroContatoDoPeriodo(contatos: { criado_em?: unknown; primeiro_contato_em?: unknown }[], de: string, ate: string, parcial = false): PrimeiroContato {
+  const doPeriodo = contatos.filter((c) => dentro(c.criado_em, de, ate));
+  const tempos: number[] = [];
+  let esperando = 0;
+  for (const c of doPeriodo) {
+    const primeiro = ms(c.primeiro_contato_em);
+    if (!Number.isFinite(primeiro)) {
+      esperando++;
+      continue;
+    }
+    tempos.push(Math.max(0, (primeiro - ms(c.criado_em)) / 60000));
+  }
+  const mediana = medianaMinutos(tempos);
+  const base = { leads: doPeriodo.length, esperando, parcial };
+  if (mediana === null) {
+    return { mediana_min: null, texto: doPeriodo.length ? 'Ainda sem primeiro contato neste período' : 'Nenhum cliente novo neste período', forma: 'frase', ...base };
+  }
+  return { mediana_min: mediana, texto: duracaoTexto(mediana)!, forma: 'valor', ...base };
+}
+
 // ---------- Conversão com contagem (#361, bloco B1 de specs/fluxo_de_negocio.md § 3) ----------
 //
 // Regra A do dono: toda taxa sai com o numerador e o denominador. Regra de poucos casos (§ 3.3):
@@ -742,6 +783,32 @@ export function evolucaoConversao(negocios: NegocioNum[], j: Janela) {
     pontos.push({ inicio: new Date(t).toISOString().slice(0, 10), contato_visita: parte(c.marcaram_visita, c.contatos) });
   }
   return pontos;
+}
+
+/** Uma linha de "Por origem" (Conversão): a coorte de venda (90 dias ou mais) de um canal, com a fração contato → venda. */
+export interface LinhaOrigemConversao {
+  canal: string;
+  contatos: number;
+  visitas: number;
+  propostas: number;
+  vendas: number;
+  contato_venda: Fracao;
+}
+
+/**
+ * "Por origem" da Conversão: para cada canal com contatos na coorte de venda `j`, quantos contatos, visitas
+ * feitas, propostas e vendas, e a fração contato → venda pela regra de poucos casos. Sem origem, `nao_informada`.
+ * Do maior número de contatos para o menor; empate pelo nome do canal (determinístico).
+ */
+export function porOrigemConversao(negocios: NegocioNum[], j: Janela): LinhaOrigemConversao[] {
+  const canal = (n: NegocioNum) => n.origem_canal ?? 'nao_informada';
+  const coorte = negocios.filter((n) => n.pipeline === 'compra' && dentro(n.criado_em, j.de, j.ate));
+  return [...new Set(coorte.map(canal))]
+    .map((c) => {
+      const k = contarCoorte(coorte.filter((n) => canal(n) === c), j.de, j.ate);
+      return { canal: c, contatos: k.contatos, visitas: k.visitaram, propostas: k.proposta, vendas: k.compraram, contato_venda: fracao(k.compraram, k.contatos, DEF_TAXAS.contato_venda.frase) };
+    })
+    .sort((a, b) => b.contatos - a.contatos || a.canal.localeCompare(b.canal, 'pt-BR'));
 }
 
 /** Valor de um negócio ganho: o valor final da negociação quando há, senão o estimado. */

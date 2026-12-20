@@ -16,64 +16,84 @@ com a conta do Instagram conectada em [Conexões](conexoes.md).
 
 ## A tela
 
-O Estúdio abre em três colunas (no celular, três abas: **Pedidos**, **Pedido** e **Semana**):
+O Estúdio abre em **duas colunas**: à esquerda a **lista de peças**, à direita a **Peça** aberta (ou a
+**Nova peça**). No celular é uma coluna de cada vez: a lista primeiro, e a peça (ou a Nova peça) abre
+por cima, com a seta **Voltar** no alto.
 
-| Coluna | O que tem |
-|---|---|
-| **Esquerda** | O título **Estúdio** com o estado do Instagram ("@sua.conta conectado", com o ícone do Instagram, ou "Instagram não conectado"); o botão principal **Nova peça**; sem o Instagram conectado, uma frase discreta (abaixo); **Seus pedidos**, em lista, com o pedido aberto marcado, e acima dela as etapas |
-| **Centro** | O pedido aberto, como uma conversa: o seu texto (ou o motivo e o imóvel) e, logo abaixo, uma mensagem do Estúdio por peça (formato, título, legenda e hashtags, a arte quando já enviada e o cartão da peça, com a prévia, a legenda como sairá no post, o próximo passo e os botões). Embaixo, a **caixa do pedido** ("Ou escreva/fale o pedido") para pedir por texto ou voz |
-| **Direita** | **Esta semana** (em **Agendadas**, as peças com hora marcada de ontem até daqui a 7 dias, inclusive a que está sendo publicada agora, da mais próxima para a mais distante; em **Publicadas**, as publicadas de 7 dias atrás até daqui a 1 dia, a mais recente primeiro; cada uma com **Abrir**); a **Biblioteca** (o seu logo, a sua foto e as suas referências, para abrir e baixar, e o atalho **Sua marca**); **Créditos do mês** (ver abaixo); e, só quando falta o CRECI, o aviso discreto de sempre |
+**A lista (esquerda).** De cima para baixo:
 
-**A frase do Instagram.** Sem o Instagram conectado, a coluna da esquerda diz, logo abaixo de **Nova
-peça**: "Para publicar direto daqui, conecte o Instagram em **Ajustes › Conexões**" (com o atalho; se a
-conta desconectou, "reconecte"). Quando a instância ainda não tem o app aprovado na Meta, a frase é
-"Conectar depende da aprovação do app na Meta…", com o caminho de baixar e publicar por fora. Não há
-bloqueio nem erro: o Estúdio inteiro funciona sem o Instagram, e só **Publicar** e **Agendar** não
-aparecem.
+- o título **Estúdio**, o botão principal **Novo** (abre a **Nova peça**) e, logo abaixo, "Conteúdo para o
+  Instagram" com o estado da conta ("@sua.conta conectado", com o ícone do Instagram, ou "Instagram não
+  conectado");
+- dois números: **Publicados no mês** e **Contatos pelo link das peças**, este com a fração dos contatos do
+  mês ("28,9% · 11 de 38"; com menos de 10 casos, só a fração e "poucos casos"; sem contato nenhum no mês, a
+  frase "Ainda sem contatos neste mês"). Os dois só aparecem quando a rota os entrega: nunca um zero
+  inventado;
+- os filtros, com a contagem: **Todos** · **Esperam você** · **Agendados** · **Publicados**. Cada peça
+  está em exatamente um dos três últimos: *Esperam você* é tudo o que ainda não foi agendado nem
+  publicado (falta a arte, para aprovar, aprovada ou com erro); *Agendados* inclui a que está sendo
+  publicada agora;
+- uma linha por peça, a mais nova primeiro: o **título**, o **formato** ("Carrossel · 5 imagens ·
+  legenda pronta"), o selo **Escrita pela IA** (quando foi a IA que escreveu os textos) e a **situação**
+  ("Espera você", "Agendado · sex 19 dez, 18 h", "Publicado · 12 dez"). Na peça publicada, o que o link
+  dela trouxe: **"Pelo link da peça: 214 visitas · 3 contatos"**.
 
-**Pedido** é o que você pediu de uma vez: uma **Nova peça** ou um envio da caixa. Cada um vira uma
-peça por formato, e a lista junta as peças do mesmo envio. O Estúdio
-reconhece um envio pelas peças: mesmo texto, imóvel e objetivo, cada peça criada até 2 minutos depois
-da anterior, sem peça de outro pedido no meio. Um pacote demorado (a IA lenta) continua um pedido só.
-Por isso, dois pedidos iguais enviados no mesmo par de minutos aparecem juntos, como um só.
-Quando o pedido novo se junta ao anterior, é o pedido anterior que abre, com as peças novas dentro.
-Se no meio dos dois houve uma peça de outro pedido, ou passaram mais de 2 minutos desde a última peça
-do anterior, o pedido novo aparece separado e é ele que abre.
-O link da página leva ao que está aberto: copie o endereço e, ao abri-lo, o mesmo pedido (ou a mesma
-peça, com a conversa rolada até ela) aparece.
-Link de um pedido que não é da sua conta (ou que já não existe) abre o Estúdio sem pedido
-escolhido, e o endereço fica limpo. Se o pedido aberto deixa de existir enquanto você está na tela
-(removido em outra aba, por exemplo), o centro mostra "Não encontrado".
+A legenda dos números é sempre **"pelo link da peça"**, nunca "do Instagram": o app só conta quem chegou pelo
+link; o alcance no Instagram não é guardado.
+
+**A Peça (direita).** Em cartões, de cima para baixo:
+
+- o título e a situação;
+- **Imagens**: as miniaturas da arte ("Imagem única" ou "5 imagens", "feita no Canva"), com **Abrir no
+  Canva** (só um atalho para o site: não há integração com o Canva) e **Trocar fotos** (envia outra arte, com
+  confirmação). Sem arte, o cartão mostra a descrição para o Canva, **Copiar descrição**, **Abrir no Canva** e a
+  área para enviar a arte;
+- **Legenda**: o texto como sairá no post, que você pode editar na hora (**Salvar legenda** aparece quando
+  há mudança, e **Descartar** a desfaz) ou mandar a IA **Reescrever** (troca a legenda e as hashtags; a peça
+  aprovada volta a rascunho; sem IA o botão fica desabilitado), as hashtags e, quando a Página está no ar, "Link da peça já leva a
+  campanha “peca-12”", com **Copiar o link**. O link e a campanha vêm prontos da rota, sem dado pessoal;
+- **Publicação**: **Quando** e **Onde**, com **Mudar** (escolher outro horário, na peça aprovada ou
+  agendada). Na peça publicada, os números pelo link dela;
+- as ações: **uma só principal** (veja a tabela abaixo; **Aprovar e agendar** na peça para aprovar com o
+  Instagram conectado) e **Baixar as imagens**; o resto está no **Mais**, no alto da peça.
+
+**Nada é publicado nem agendado sem o seu clique.** **Aprovar e agendar** aprova a peça e abre o horário;
+se você fechar o horário sem escolher, a peça fica aprovada e nada é agendado. Sem o Instagram conectado, o botão
+é só **Aprovar**, e a peça mostra um aviso: "O Instagram não está conectado. Para publicar, baixe as imagens
+e a legenda e publique pelo Instagram; depois marque 'Publiquei por fora' no Mais." com o atalho **Ajustes ›
+Conexões** (quando a instância ainda não tem o app aprovado na Meta, o aviso diz isso e não há atalho). O
+Estúdio inteiro funciona sem o Instagram: só **Publicar**, **Agendar** e **Mudar** não aparecem.
+
+**O endereço.** O filtro fica em `?filtro=` e a peça aberta em `?item=<id>`: copie o endereço e, ao abri-lo,
+a mesma lista e a mesma peça aparecem. Links de antes (`?etapa=` e `?pedido=`) continuam abrindo: o pedido abre a
+primeira peça dele. Link de uma peça que não é da sua conta (ou que já não existe) abre o Estúdio sem peça
+escolhida, e o endereço fica limpo. Se a peça aberta deixa de existir enquanto você está na tela (removida em
+outra aba, por exemplo), o foco mostra "Não encontrado".
 
 **Trocou de conta, ou saiu do Estúdio, no meio de uma operação?** O Estúdio abre de novo, do zero,
 a cada troca de conta e a cada entrada nele (inclusive vindo de outra app). O que estava em andamento
 (criar, enviar a arte, publicar, aprovar, buscar a descrição) termina em silêncio: nada dele aparece
-na tela nova, nenhum aviso de sucesso é mostrado e o pedido escrito na caixa não conta como enviado.
-O que o servidor já tinha feito fica feito, na conta em que foi pedido, e aparece quando você abrir o
-Estúdio nela.
+na tela nova e nenhum aviso de sucesso é mostrado. O que o servidor já tinha feito fica feito, na conta
+em que foi pedido, e aparece quando você abrir o Estúdio nela.
 
-**Trocou de conta com um pedido aberto?** A conta nova abre como se você tivesse acabado de entrar no
-Estúdio: nenhum pedido ou peça escolhido na conta anterior fica aberto, e um "Novo post" pedido pelo
-menu Criar que ainda não tinha aberto não abre na conta nova. A etapa escolhida acima de **Seus
-pedidos** continua (é só o filtro da lista). Ao voltar para a conta anterior, ela também abre sem
-pedido escolhido. Sem conta nenhuma, o Estúdio não mostra nada da conta de antes: só o aviso de que
-você não está em nenhuma conta.
+**Trocou de conta com uma peça aberta?** A conta nova abre como se você tivesse acabado de entrar no
+Estúdio: nenhuma peça escolhida na conta anterior fica aberta, e a **Nova peça** preenchida na conta
+anterior (ou um "Novo post" do menu Criar que ainda não tinha aberto) não passa para a conta nova. O filtro
+escolhido continua (é só o filtro da lista). Sem conta nenhuma, o Estúdio não mostra nada da conta de
+antes: só o aviso de que você não está em nenhuma conta.
 
 **Quando algo não está disponível**, o resto continua:
-- **Instagram não conectado** (ou desconectado): a frase da esquerda (acima). **Publicar** e
-  **Agendar** voltam depois de conectar; **Baixar** e publicar você funciona sem ele.
-- **IA indisponível agora**: uma faixa no topo do centro; os textos saem do modelo do app, e a
-  descrição da arte e o resto do Estúdio funcionam.
-- **Sem peça nenhuma**: o centro diz "Nenhuma peça ainda", com **Criar peça** (abre a **Nova peça**).
+- **Instagram não conectado** (ou desconectado): o aviso na peça (acima). **Publicar**, **Agendar** e **Mudar**
+  voltam depois de conectar; **Baixar** e publicar você funciona sem ele.
+- **IA indisponível agora**: uma faixa no topo da direita; os textos saem do modelo do app, e a descrição
+  da arte e o resto do Estúdio funcionam.
+- **Sem os números pelo link** (a rota ainda não os entrega): a lista e a peça aparecem sem eles, sem erro.
+- **Sem peça nenhuma**: o foco diz "Nenhuma peça ainda", com **Nova peça**.
 - **Não deu para carregar o Estúdio**: a tela de erro com **Tentar de novo**.
-
-**Créditos do mês.** O cartão mostra "—" nos créditos de IA usados: a plataforma ainda não informa
-ao app o consumo de IA (pedido ao shell 27), e o número aparece quando ela passar a informar. Logo
-abaixo, o que o app sabe: quantas peças a IA escreveu neste mês.
 
 ## Sua marca
 
-A marca fica em **Ajustes › Conta e marca** (o Estúdio tem o atalho **Sua marca**): a cor principal, a cor
+A marca fica em **Ajustes › Conta e marca**: a cor principal, a cor
 de apoio, o estilo (moderno, clássico ou minimalista), uma assinatura curta opcional (por exemplo
 "Seu corretor no Lago Sul"), o tom de voz, o logo, a sua foto e as suas **referências** (abaixo). O Estúdio lê
 a marca de lá a cada peça; o **tom de voz** da marca (Próximo e direto, Sofisticado ou Formal) vai para a
@@ -84,9 +104,9 @@ legenda" (confira se ele está na arte): é um aviso, nunca uma pendência.
 
 **O CRECI é opcional e não trava nada.** Sem CRECI cadastrado (Ajustes › Conta e marca), a descrição e a
 legenda saem sem ele, e a peça é aprovada, agendada e publicada normalmente. Enquanto ele falta, a
-coluna da direita do Estúdio mostra o aviso discreto *"Adicione seu CRECI ao perfil para que ele
-apareça nos anúncios"*, com o atalho **Ajustes › Conta e marca**. É um aviso só da tela, não um por
-peça; o topo do Estúdio não mostra aviso. A aprovação devolve o mesmo lembrete.
+linha de conferências da peça (acima das ações) traz o lembrete discreto *"Adicione seu CRECI ao perfil
+para que ele apareça nos anúncios"*; o atalho está em **Ajustes › Conta e marca**. A lista e o topo do
+Estúdio não mostram aviso. A aprovação devolve o mesmo lembrete.
 
 A marca é a mesma da sua página, das seleções e do portal do cliente: a cor principal e a foto
 aparecem lá também ([A marca](conta-e-ajustes.md#a-marca)).
@@ -98,29 +118,27 @@ quais). Para tirar uma, use a lixeira ao lado dela.
 
 ## Criar
 
-**Nova peça** (o botão principal da coluna esquerda) é o fluxo único. Abre um formulário curto:
+**Novo** (o botão principal da lista) abre a **Nova peça** na coluna da direita. É o fluxo único, em três
+campos:
 
-1. **Imóvel**: um dos seus imóveis ativos ou reservados, com busca. Obrigatório. Sem imóvel cadastrado,
-   o Estúdio diz "Cadastre um imóvel primeiro", com **Novo imóvel**.
+1. **Sobre o quê**: um dos seus imóveis ativos ou reservados, com busca. Obrigatório. Sem imóvel cadastrado, o
+   Estúdio diz "Cadastre um imóvel primeiro", com **Novo imóvel**.
 2. **Formato**: **Post (4:5)** (o padrão), **Post quadrado**, **Story** ou **Carrossel**.
-3. **Motivo**: **Imóvel novo** (o padrão), **Baixou o preço**, **Vendido** ou **Visita aberta**.
+3. **O que destacar** (opcional): uma frase livre, por exemplo "a varanda gourmet e a vista". Vai para a IA
+   que escreve os textos.
 
-**Criar peça** cria a peça e a abre no centro, em **Em andamento**, com a descrição da arte já à vista. Os
-textos saem da IA, com a sua marca (ou do modelo do app, sem a IA). Se a criação for recusada ou a
-conexão cair, o formulário reabre com o que você escolheu; se a peça já tinha sido criada, o app a acha
-na lista relida e não cria de novo.
+Embaixo, o aviso fixo: "O Estúdio escreve a legenda e a descrição da arte com as fotos públicas do imóvel.
+Nada é publicado sem a sua aprovação." **Preparar a peça** cria a peça (o motivo é sempre **Imóvel novo**) e a
+abre ao lado, com a descrição da arte já à vista. Os textos saem da IA, com a sua marca (ou do modelo do app,
+sem a IA). Se a criação for recusada ou a conexão cair, a frase do erro aparece no próprio formulário, com o que
+você escolheu; se a peça já tinha sido criada, o app a acha na lista relida e não cria de novo.
 
-**Pela caixa do pedido** (embaixo do centro): escreva o que quer, ou use o **microfone** para falar (a fala
-vira texto pela IA da plataforma; o microfone só aparece quando o administrador liberou a transcrição).
-Ao enviar, abre o **Novo pedido**: confira o texto, escolha o imóvel (ou nenhum, para uma peça
-institucional), o objetivo e os formatos. Sai uma peça por formato. Cancelar devolve o texto à caixa. O
-**Criar conteúdo** da ficha do imóvel também abre esse formulário (`?criar=post&imovel=<id>`), já com o
-imóvel escolhido. O **Novo post** do botão Criar abre direto uma **Nova peça** em branco, pronta para
-receber a arte do Canva.
+O **Criar conteúdo** da ficha do imóvel abre a Nova peça já com o imóvel escolhido
+(`?criar=post&imovel=<id>`). O **Novo post** do botão Criar abre a Nova peça em branco.
 
-**O Criar rápido e o Pacote de lançamento saíram da tela** (desde o Estúdio simplificado). O pacote
-continua existindo no app (a rota `POST /estudio/pacote`), sem botão: volta numa versão seguinte se fizer
-falta. Para um post, um story e um carrossel do mesmo imóvel, crie três peças.
+**Saíram da tela:** o Criar rápido, o Pacote de lançamento, a caixa de pedido (texto ou microfone) e o motivo
+da peça. O pacote continua existindo no app (a rota `POST /estudio/pacote`), sem botão. Para um post, um story
+e um carrossel do mesmo imóvel, crie três peças.
 
 **Formatos:**
 
@@ -187,60 +205,40 @@ Mudou os textos? A descrição muda junto: copie de novo e refaça a arte. Com a
 **Mais › Ver a descrição** mostra a descrição e as fotos de novo (e vira **Esconder a descrição** enquanto ela está à vista), e **Mais › Trocar a arte** envia
 outra (com confirmação). As peças antigas, com arte do gerador do app que saiu, continuam valendo.
 
-## Os pedidos, por etapa
-
-Acima de **Seus pedidos**, quatro etapas:
-
-| Etapa | O que tem |
-|---|---|
-| **Em andamento** | Falta a arte, para aprovar, ou de volta a rascunho |
-| **Prontas** | Aprovadas, inclusive as que deram erro ao publicar |
-| **Agendadas** | Com hora marcada, inclusive a que está sendo publicada agora. Só aparece quando há alguma, ou quando é a etapa escolhida (assim você consegue sair dela) |
-| **Publicadas** | Publicadas pelo app ou marcadas como publicadas por fora |
-
-Sem etapa escolhida, a lista mostra todos os pedidos, o atualizado por último primeiro. Escolher uma
-etapa deixa só os pedidos com ao menos uma peça nela; tocar de novo na etapa escolhida volta à lista
-inteira. A etapa fica no endereço da página (recarregar ou abrir o link guardado volta a ela; links
-antigos, das etapas de antes, abrem na equivalente). Um pedido novo volta a lista para todos. Cada
-pedido mostra quantas peças tem e em que pé estão ("3 peças · 1 sem arte · 1 agendada").
-
 ## Os botões da peça
 
-Cada peça, na conversa, mostra o formato, o título, a situação, quem fez a arte, o **próximo
-passo**, a **prévia** (a arte enviada em miniaturas, na ordem dos slides, com **Ver a arte**; sem
-arte, a descrição em blocos), a **legenda como sairá no post** (legenda e hashtags, inteira, só leitura),
-**Copiar descrição** e **Abrir no Canva** e a **ferramenta da arte** (enquanto a peça não está agendada
-nem publicada). O próximo passo é escrito (por exemplo "Próximo passo: confira a arte e
-aprove"). Ela tem **um botão principal**, que depende da situação, e o resto no **Mais**:
+A peça tem **uma ação principal**, que depende da situação, **Baixar as imagens** ao lado (quando há arte) e o
+resto no **Mais**, no alto da peça. O próximo passo é escrito no cartão **Imagens** quando falta a arte ("Próximo
+passo: copie a descrição, gere a arte no Canva e envie aqui").
 
-| Situação | Botão principal |
+| Situação | Ação principal |
 |---|---|
-| falta a arte | **Enviar a arte do Canva** (a área de arrastar), com **Copiar descrição**, **Abrir no Canva** e **Ver descrição e fotos** ao lado |
-| rascunho (ou de volta a rascunho) | **Aprovar** |
-| aprovada, sem Instagram conectado | **Baixar**. **Publicar** e **Agendar** não aparecem |
-| aprovada, com Instagram conectado | **Publicar** (escolha: agora ou agendar), com **Baixar** ao lado |
-| agendada | **Cancelar agendamento** |
+| falta a arte | **Enviar a arte do Canva** (a área de arrastar), no cartão Imagens, com **Copiar descrição**, **Abrir no Canva** e **Ver descrição e fotos** ao lado |
+| rascunho (ou de volta a rascunho), com o Instagram conectado | **Aprovar e agendar** (aprova e abre o horário) |
+| rascunho, sem Instagram conectado | **Aprovar** |
+| aprovada, sem Instagram conectado | **Baixar as imagens**. **Publicar** e **Agendar** não aparecem |
+| aprovada, com Instagram conectado | **Publicar** (escolha: agora ou agendar) |
+| agendada | **Cancelar agendamento** (e **Mudar** no cartão Publicação) |
 | publicando… | **Destravar** (vale depois de 15 minutos) |
-| com erro, sem Instagram conectado | **Baixar**, com a frase "A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Conexões." |
-| com erro, com Instagram conectado | **Tentar de novo** (abre as mesmas escolhas de Publicar), com **Baixar** ao lado |
+| com erro, sem Instagram conectado | **Baixar as imagens**, com o motivo do erro e o aviso de que o Instagram não está conectado (publique baixando; reconecte em Ajustes › Conexões) |
+| com erro, com Instagram conectado | **Tentar de novo** (abre as mesmas escolhas de Publicar) |
 | publicada | **Ver no Instagram** (publicada por fora sem link: **Copiar legenda**) |
 
 No **Mais**, conforme a situação:
 
 | Item | O que faz |
 |---|---|
-| **Baixar (arte e legenda)** | Nos estados com arte em que **Baixar** não é botão (rascunho, agendada, publicada): o mesmo que o botão (ver [Baixar](#baixar)) |
 | **Ver a arte** | Abre cada imagem numa aba, para conferir e salvar |
 | **Textos** | Edita título, chamada, destaques, legenda e hashtags |
 | **Ver a descrição** / **Esconder a descrição** | Mostra de novo a descrição e as fotos, na peça com arte; com a descrição à vista, o item vira **Esconder a descrição** e a recolhe |
-| **Trocar a arte** | Abre o envio para pôr outra arte no lugar da atual |
+| **Trocar a arte** | Abre o envio para pôr outra arte no lugar da atual (o mesmo que **Trocar fotos**) |
 | **Usar outra ferramenta** | Ver acima |
 | **Voltar a rascunho** | Tira a aprovação de uma peça aprovada (ou com erro depois de aprovada) |
 | **Publiquei por fora** | Registra que você publicou pelo Instagram, com o link do post se quiser. Só para peça aprovada, inclusive a agendada, a que deu erro e a presa em "publicando" (rascunho e rejeitada pedem **Aprovar** antes), e com o imóvel ainda à venda |
 | **Copiar legenda** | Copia a legenda com as hashtags |
-| **Remover** | Tira a peça do Estúdio. O pedido continua aberto com as peças que sobraram; se era a única, o Estúdio fica sem pedido aberto |
+| **Remover** | Tira a peça do Estúdio. O endereço deixa de apontar para ela e o foco volta a "Escolha uma peça na lista" (ou a "Nenhuma peça ainda", se era a única) |
 
-Peça agendada, publicando ou publicada não muda: Textos, descrição, arte e Remover não aparecem.
+Peça agendada, publicando ou publicada não muda: a legenda fica só para leitura, e Reescrever, Textos, descrição, arte e Remover não aparecem.
 
 **O que a aprovação confere:**
 - o CRECI: se estiver cadastrado, põe na legenda quando faltar e couber; se não couber, ou se não
@@ -250,17 +248,17 @@ Peça agendada, publicando ou publicada não muda: Textos, descrição, arte e R
 - a legenda com até 2.200 caracteres;
 - no máximo 30 hashtags.
 
-Mudar os textos ou a arte de uma peça aprovada a devolve para rascunho: o que muda precisa de
-nova aprovação. O Estúdio mostra as 200 peças mais recentes.
+Mudar os textos (inclusive a legenda editada na peça) ou a arte de uma peça aprovada a devolve para
+rascunho: o que muda precisa de nova aprovação. O Estúdio mostra as 200 peças mais recentes.
 
-**Conferências antes de publicar.** Na peça com arte, acima dos botões, uma linha diz **CRECI e
+**Conferências antes de publicar.** Na peça com arte, acima das ações, uma linha diz **CRECI e
 autorização de venda conferidos** quando está tudo certo; se faltar algo, cada pendência aparece como
 alerta e cada lembrete como dica (por exemplo o CRECI que ainda não está no perfil, que nunca bloqueia:
 D-93). Se a conferência não puder ser lida, a linha simplesmente não aparece.
 
 ## Baixar
 
-**Baixar** está sempre disponível na peça com arte (como botão na peça aprovada, ou no **Mais**). Ele
+**Baixar** está sempre disponível na peça com arte (o botão **Baixar as imagens**, ao lado da ação principal). Ele
 baixa:
 
 - **cada imagem** num arquivo, com o nome `{código do imóvel}-{formato}-{n}` (por exemplo
@@ -317,3 +315,15 @@ versão 0.1.50 (a atualização apaga as duas configurações antigas que ainda 
 
 **Agendamento atrasado:** se a plataforma ficar fora do ar e só voltar mais de 6 horas depois da
 hora marcada, a peça não é publicada atrasada: fica com erro, para você decidir.
+
+## O link de cada peça e o que veio por ele
+
+Cada peça tem um **link pronto** para a sua Página, com a campanha da peça já preenchida: o app põe `utm_source=instagram`, `utm_medium=estudio` e `utm_campaign=peca-<número da peça>` sozinho. Se a peça é de um imóvel, o link leva à ficha dele; senão, à Página. Use esse link na bio, no story ou na legenda, e o app mostra de qual peça veio cada visita e cada contato.
+
+- **A campanha não muda** quando você edita a peça: ela é só o número da peça (`peca-31`), nunca o título nem o texto.
+- **O link não leva dado pessoal**: só o endereço público da Página, o código do imóvel e o número da peça.
+- **Sem Página publicada, não há link**: a peça mostra "Publique a sua Página para ter o link", em vez de um link quebrado.
+- **Por peça** (desde que a peça existe): quantas visitas à Página vieram pelo link dela e quantos contatos chegaram por ele. A legenda é sempre **"pelo link da peça"**: o app só conta quem chegou pelo link, não o alcance no Instagram.
+- **No mês** (mês corrente): quantas peças foram publicadas e quantos dos contatos do mês vieram pelo link de alguma peça, sempre com a contagem real ("28,9% · 11 de 38"). Com 0 contatos no mês, uma frase ("Ainda sem contatos neste mês"); de 1 a 9, só a fração ("2 de 4 · poucos casos"), sem porcentagem; a partir de 10, a porcentagem com a contagem.
+- Contato que já existia e volta pelo link da peça não muda de origem; conta o contato novo.
+

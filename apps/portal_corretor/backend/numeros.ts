@@ -8,6 +8,7 @@ import {
   contarCoorte,
   dinheiroDoInicio,
   evolucaoConversao,
+  porOrigemConversao,
   funilDeSeis,
   janelaAnterior,
   janelaDeVenda,
@@ -18,6 +19,7 @@ import {
   partesDasTaxas,
   periodos,
   previsaoPonderada,
+  primeiroContatoDoPeriodo,
   resumoDoHoje,
   serieDeLeads,
   TAXAS_CONVERSAO,
@@ -99,6 +101,8 @@ numerosRotas.get(
     if ('erros' in pedido) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira o período e os filtros da conversão.', pedido.erros);
     const conversao = await conversaoDaConta(dados, todos, pedido);
     res.json({
+      // Tempo até o primeiro contato (#362): clientes que entraram no período, de todas as origens.
+      primeiro_contato: await primeiroContatoDaConta(dados, p.atual.de, p.atual.ate),
       conversao,
       dias,
       origem: canal,
@@ -167,6 +171,7 @@ export async function resultadosDoHoje(dados: HelperDados, dias: number, agora =
   ]);
   const parcial = [feitas, envios, conversas, visitas].some((r) => (r.total ?? r.dados.length) > r.dados.length);
   const conversao = await taxasDoInicio(dados, negocios, dias, agora, fuso);
+  const primeiro_contato = await primeiroContatoDaConta(dados, p.de, ate);
   const resumo = resumoDoHoje({
     dias,
     agora,
@@ -177,8 +182,14 @@ export async function resultadosDoHoje(dados: HelperDados, dias: number, agora =
     visitas: visitas.dados,
     parcial,
   });
-  // As chaves antigas continuam (a tela atual lê); as novas (#361) entram junto.
-  return { ...resumo, ...conversao };
+  // As chaves antigas continuam (a tela atual lê); as novas (#361, #362) entram junto.
+  return { ...resumo, ...conversao, primeiro_contato };
+}
+
+/** Clientes criados em [de, ate) com a data do primeiro contato, até `TETO_HOJE` (acima disso, `parcial`). */
+export async function primeiroContatoDaConta(dados: HelperDados, de: string, ate: string) {
+  const r = await dados.listar('contatos', { filtros: { 'criado_em[gte]': de, 'criado_em[lt]': ate }, ordenar: 'criado_em', ordem: 'asc', por_pagina: TETO_HOJE });
+  return primeiroContatoDoPeriodo(r.dados, de, ate, (r.total ?? r.dados.length) > r.dados.length);
 }
 
 // ---------- Conversão com contagem (#361) ----------
@@ -353,6 +364,10 @@ export async function conversaoDaConta(dados: HelperDados, negocios: NegocioNum[
     taxas,
     funil: funilDeSeis(atual, visitas),
     evolucao: evolucaoConversao(filtrados, j),
+    // A mesma evolução na janela anterior, de mesmo tamanho, para a segunda série do gráfico.
+    evolucao_anterior: evolucaoConversao(filtrados, ant),
+    // "Por origem": a coorte de venda de cada canal (mesma coorte de "contato vira venda").
+    por_origem: porOrigemConversao(filtrados, venda),
     sem_imovel: semImovel,
   };
 }

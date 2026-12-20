@@ -45,11 +45,14 @@ const DADOS = {
     { id: 'pagina', rotulo: 'Publique a sua página', rota: '/pagina', feito: false },
   ],
   sem_creci: false,
-  // #285: o cartão "Resultados" substituiu "Sua semana"; quatro números na grade de KPI e a comissão em jogo.
+  // I3 (#382): as quatro taxas e o dinheiro do mês substituem o cartão "Resultados" (#285).
   resultados: {
     dias: 7, periodo: { de: '', ate: '' }, tem_negocios: true, leads_novos: 9, tempo_primeiro_contato_min: 200, leads_com_contato: 7, leads_total: 9,
     visitas_marcadas: 6, negocios_abertos: 23, comissao_em_jogo_c: 99811500, parcial: false, origens: [{ canal: 'pagina', leads: 5 }, { canal: 'portal', leads: 4 }],
+    // I3: o dinheiro do mês no Início.
+    vendido_mes: { valor_c: 123000000, negocios: 2 }, comissao_fechada_mes: { valor_c: 6150000, negocios: 2 }, comissao_prevista: { valor_c: 3800000, negocios: 7, sem_ponderar_c: 9000000 },
   },
+  decisoes_pendentes: 2,
   demo_disponivel: false,
 };
 
@@ -70,8 +73,13 @@ css.textContent = \`
   urbi-shell-page .pc-corpo > [expandir], urbi-shell-page .pc-corpo > urbi-inbox { flex: 1 1 0%; min-height: 0; }
   urbi-inbox { display: grid; grid-template-columns: 64px minmax(0, 1fr); min-height: 0; }
   urbi-trilho-atalhos { display: block; }
-  urbi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); min-height: 0; min-width: 0; }
-  urbi-3-colunas > * { min-width: 0; min-height: 0; }
+  urbi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); gap: var(--g, 0px); min-height: 0; min-width: 0; }
+  urbi-3-colunas > * { min-width: 0; min-height: 0; grid-row: 1; }
+  urbi-3-colunas > [slot="esquerda"] { grid-column: 1; }
+  urbi-3-colunas > [slot="centro"] { grid-column: 2; }
+  urbi-3-colunas > [slot="direita"] { grid-column: 3; }
+  urbi-2x1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; min-height: 0; min-width: 0; }
+  urbi-2x1 > * { min-width: 0; min-height: 0; }
   urbi-hospedeiro { display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow: auto; box-sizing: border-box; min-width: 0; }
   urbi-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   urbi-linha { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -86,6 +94,8 @@ css.textContent = \`
   @media (max-width: 900px) { urbi-kpi { min-width: 0; padding: 4px 8px; } }
   urbi-kpi > .pc-rotulo { display: block; font-size: 12px; }
   urbi-kpi > .pc-valor { display: block; font-size: 24px; font-weight: 700; white-space: nowrap; }
+  /* Contrato do urbi-kpi: com formato="texto" o valor quebra dentro do cartão. */
+  urbi-kpi[formato="texto"] > .pc-valor { white-space: normal; overflow-wrap: anywhere; }
   urbi-botao { display: inline-flex; white-space: nowrap; overflow: hidden; padding: 4px 10px; border: 1px solid #999; }
   urbi-prosa { display: block; overflow-wrap: break-word; }
   urbi-prosa[papel="titulo"] { font-size: 22px; }
@@ -97,6 +107,7 @@ css.textContent = \`
     urbi-trilho-atalhos { display: none; }
     urbi-3-colunas { grid-template-columns: minmax(0, 1fr); }
     urbi-3-colunas > [slot]:not([data-ativo]) { display: none; }
+    urbi-2x1 { grid-template-columns: minmax(0, 1fr); }
   }
 \`;
 document.head.append(css);
@@ -110,12 +121,13 @@ class Pagina extends HTMLElement {
   }
 }
 class TresColunas extends HTMLElement {
-  static observedAttributes = ['largura-esquerda', 'largura-direita', 'colapsada-direita', 'painel-ativo'];
+  static observedAttributes = ['largura-esquerda', 'largura-direita', 'colapsada-direita', 'painel-ativo', 'gap'];
   attributeChangedCallback() { this.aplicar(); }
   connectedCallback() { this.aplicar(); queueMicrotask(() => this.aplicar()); }
   aplicar() {
     this.style.setProperty('--e', this.getAttribute('largura-esquerda') ?? '220px');
     this.style.setProperty('--d', this.hasAttribute('colapsada-direita') ? '0px' : (this.getAttribute('largura-direita') ?? '280px'));
+    this.style.setProperty('--g', this.getAttribute('gap') || '0px');
     const ativo = this.getAttribute('painel-ativo') ?? 'centro';
     for (const f of this.children) f.toggleAttribute('data-ativo', f.getAttribute('slot') === ativo);
   }
@@ -159,6 +171,11 @@ window.urbiVerso = {
     const [caminho] = rota.split('?');
     if (caminho === '/inicio') return ${JSON.stringify(DADOS)};
     if (caminho === '/assistente/ia') return { assistente: true };
+    if (caminho === '/numeros') {
+      const t = (num, den, texto) => ({ num, den, pct: den >= 10 ? 1 : null, forma: den >= 10 ? 'porcentagem' : 'fracao', texto });
+      return { conversao: { dias: 90, taxas: { contato_venda: t(2, 38, '5,3% · 2 de 38'), anuncio_contato: t(38, 1810, '2,1% · 38 de 1.810'), contato_visita: t(12, 38, '31,6% · 12 de 38'), visita_venda: t(2, 12, '16,7% · 2 de 12') },
+        funil: [{ passo: 'viram_anuncios', contagem: 1810, passagem: null }, { passo: 'contato', contagem: 38, passagem: t(38, 1810, '1810 → 38 · 2,1%') }] } };
+    }
     return {};
   },
 };
@@ -185,9 +202,9 @@ window.medir = () => {
     .map((v) => v.parentElement.getAttribute('rotulo'));
   const caixas = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) *')].filter((e) => e.getClientRects().length)
     .map((e) => { const r = e.getBoundingClientRect(); return [e.localName, Math.round(r.x), Math.round(r.width)].join(':'); });
-  // Cada número do cartão "Resultados" (#285) é uma célula da grade (o KPI e a linha de fonte embaixo).
-  const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid > urbi-stack')].map((k) => Math.round(k.getBoundingClientRect().top))).size;
-  const minDaSemana = [...new Set([...document.querySelectorAll('urbi-grid > urbi-stack')].map((k) => k.parentElement.getAttribute('min')))];
+  // As grades de KPI do Início (taxas e dinheiro): o piso de 140 px do contrato do urbi-kpi.
+  const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid')].filter((g) => g.querySelector('urbi-kpi')).map((k) => Math.round(k.getBoundingClientRect().top))).size;
+  const minDaSemana = [...new Set([...document.querySelectorAll('urbi-grid')].filter((g) => g.querySelector('urbi-kpi')).map((k) => k.getAttribute('min')))];
   return { area, inbox, fracao: inbox / area, colunas, transbordam, kpisQuebrados, caixas, linhasDaSemana, minDaSemana };
 };
 `;
@@ -210,7 +227,7 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       await pagina.setContent('<!doctype html><html><body><div id="raiz"></div></body></html>');
       await pagina.addScriptTag({ content: pacote.outputFiles[0].text });
       await pagina.evaluate((d: boolean) => (window as any).desenhar(d), dashboard);
-      await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Comissão prevista em jogo"]'));
+      await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Contato vira venda"]') && document.querySelector('urbi-kpi[rotulo="Comissão prevista"]'));
       // A lateral arrastada até o mínimo (o atributo é o que o arrasto muda no primitivo real).
       if (direita) await pagina.evaluate((d: string) => document.querySelector('urbi-3-colunas')!.setAttribute('largura-direita', d), direita);
       await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -226,23 +243,15 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       assert.ok(m.fracao >= 0.9, `${largura}px: moldura com ${Math.round(m.fracao * 100)}% da área do app`);
       assert.deepEqual(m.transbordam, [], `${largura}px: contêiner com rolagem horizontal`);
       assert.deepEqual(m.kpisQuebrados, [], `${largura}px: KPI quebrado ou cortado`);
+      // Duas colunas (D-155): a lista e o foco dividem a área na proporção de R4-Inicio-computador (861 · 412
+      // na área útil de 1273 = 1289 − 16), com 16 px entre elas e nada no centro.
       const col = Object.fromEntries(m.colunas);
-      assert.equal(col.direita, 340, `${largura}px: a lateral fica na largura de partida`);
-      assert.ok(col.centro > col.esquerda && col.centro > col.direita, `${largura}px: o centro é a coluna mais larga (${JSON.stringify(col)})`);
+      assert.deepEqual(Object.keys(col), ['esquerda', 'direita'], `${largura}px: duas colunas`);
+      const esq = ((m.inbox - 16) * 861) / 1273;
+      assert.ok(Math.abs(col.esquerda - esq) <= 1, `${largura}px: a esquerda de Início (${JSON.stringify(col)} × ${esq})`);
+      assert.ok(Math.abs(col.esquerda + col.direita + 16 - m.inbox) <= 1, `${largura}px: a direita com o resto (${JSON.stringify(col)})`);
+      assert.deepEqual(m.minDaSemana, ['140px'], 'os urbi-grid das taxas e do dinheiro usam o min do contrato do urbi-kpi');
     }
-
-    // A lateral no mínimo do arrasto (300 px): os cartões da direita continuam sem cortar nem rolar.
-    const minimo = await abrir(1280, true, '300px');
-    assert.equal(Object.fromEntries(minimo.colunas).direita, 300);
-    assert.deepEqual(minimo.transbordam, [], 'lateral em 300px: contêiner com rolagem horizontal');
-    assert.deepEqual(minimo.kpisQuebrados, [], 'lateral em 300px: KPI quebrado ou cortado');
-    // Com o `min` de 140px do contrato, a grade decide: a lateral não comporta dois pisos lado a lado (uma linha por contador).
-    assert.equal(minimo.linhasDaSemana, 4, 'lateral em 300px: a grade põe um contador por linha');
-    assert.deepEqual(minimo.minDaSemana, ['140px'], 'o urbi-grid de "Resultados" usa o min do contrato do urbi-kpi');
-
-    // Na lateral de partida (340 px) o miolo do cartão (~274 px) também não comporta dois pisos de 140px mais a folga.
-    const partida = await abrir(1280, true);
-    assert.equal(partida.linhasDaSemana, 4, 'lateral em 340px: a grade põe um contador por linha');
 
     // O defeito relatado, reproduzido: com o teto de 1200 px, em 1920 a moldura fica com ~60% da área.
     const antes = await abrir(1920, false);

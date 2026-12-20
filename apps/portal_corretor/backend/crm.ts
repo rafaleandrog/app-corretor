@@ -29,6 +29,7 @@ import { marcoMaisAvancado } from '../comum/numeros';
 import { programarLembreteVisita } from './lembretes';
 import { payloadDaMensagem, registrarMensagem } from './conversas';
 import { linkWhatsapp } from '../comum/pagina';
+import { prepararDocumentos } from './documentos';
 
 const marcoDe = (e: Record<string, any> | null | undefined): string | null => (e ? (e.marco ?? MARCO_PADRAO[e.nome] ?? null) : null);
 
@@ -53,6 +54,7 @@ const LIMITE_IMPORTACAO = LIMITE_LINHAS_IMPORTACAO;
 const LIMITE_PREVIA = 50;
 const eu = (req: Request) => req.contexto!.usuario.id;
 import { publicarEvento } from './eventos';
+import { marcarPrimeiroContato } from './primeiro-contato';
 const agora = () => new Date().toISOString();
 const violouUnico = (e: unknown) => (e as { code?: string })?.code === '23505';
 
@@ -77,7 +79,7 @@ export async function registrar(
 }
 
 /** A origem (canal + campanha) é reaproveitada: uma linha por par na conta. */
-async function origem(dados: HelperDados, canal: unknown, campanha: unknown): Promise<number | null> {
+export async function origem(dados: HelperDados, canal: unknown, campanha: unknown): Promise<number | null> {
   const c = typeof canal === 'string' && (CANAIS as readonly string[]).includes(canal) ? canal : null;
   if (!c) return null;
   const camp = typeof campanha === 'string' && campanha.trim() ? campanha.trim().slice(0, 200) : null;
@@ -249,7 +251,7 @@ crmRotas.get(
  * Registra o consentimento confirmado pelo corretor (linha em `consentimentos`, `contatos.consentimento_em` e a linha do
  * tempo). Usada pela rota própria e pelo cadastro manual de cliente; devolve o `aceito_em`.
  */
-async function gravarConsentimento(dados: HelperDados, req: Request, contatoId: number, canal: string): Promise<string> {
+export async function gravarConsentimento(dados: HelperDados, req: Request, contatoId: number, canal: string): Promise<string> {
   const aceito_em = agora();
   await dados.criar('consentimentos', { contato_id: contatoId, texto_versao: 'v1', canal, declarado: false, registrado_por_id: eu(req), aceito_em });
   await dados.atualizar('contatos', contatoId, { consentimento_em: aceito_em });
@@ -573,6 +575,13 @@ crmRotas.post(
       responsavel_id: eu(req),
       origem_id: contato.origem_id ?? null,
     });
+    // Documentos do negócio (B7, #367): nasce com a lista padrão do tipo dele. Falha aqui não desfaz o
+    // negócio: a primeira leitura de `/negocios/:id/documentos` dá a lista.
+    try {
+      await dados.transaction(async (trx) => prepararDocumentos(trx, (await trx.buscar('negocios', Number(negocio.id), { travar: true }))!));
+    } catch (e) {
+      console.warn(`[portal_corretor] negócio ${negocio.id}: lista de documentos não preparada: ${(e as Error).message}`);
+    }
     await registrar(dados, req, { tipo: 'negocio.criado', alvo_tipo: 'negocio', alvo_id: negocio.id, contato_id: cid, resumo: `Negócio aberto: ${negocio.titulo} (${primeira.nome})` });
     // Gatilho `etapa_proposta` (10.9.4) também no negócio que já nasce na Proposta (o funil cuja primeira
     // etapa em andamento é ela): o Negociador entra como entraria se o negócio tivesse chegado lá.
@@ -793,6 +802,8 @@ crmRotas.post(
       );
       await semErro('último contato', () => dados.atualizar('contatos', Number(cont.id), { ultimo_contato_em: agora(), abordagem_adiada_em: null }));
     }
+    // Atividade registrada já feita é contato humano (#362), na hora dela.
+    if (atividade.contato_id && atividade.status === 'feita') await semErro('primeiro contato', () => marcarPrimeiroContato(dados, atividade.contato_id, atividade.quando));
     if (atividade.contato_id) {
       const cidAtividade = Number(atividade.contato_id);
       await semErro('linha do tempo', () => registrar(dados, req, { tipo: 'atividade.criada', alvo_tipo: 'atividade', alvo_id: atividade.id, contato_id: cidAtividade, resumo: `${atividade.status === 'feita' ? 'Registrado' : 'Agendado'}: ${atividade.titulo}` }));
@@ -820,7 +831,11 @@ crmRotas.patch(
     if (atual.contato_id && v.dados.status && v.dados.status !== atual.status) {
       const rotulo: Record<string, string> = { feita: 'Feito', cancelada: 'Cancelado', nao_compareceu: 'Não compareceu', pendente: 'Reaberto' };
       await registrar(dados, req, { tipo: 'atividade.status', alvo_tipo: 'atividade', alvo_id: aid!, contato_id: atual.contato_id, resumo: `${rotulo[v.dados.status as string]}: ${atual.titulo}` });
-      if (v.dados.status === 'feita') await dados.atualizar('contatos', atual.contato_id, { ultimo_contato_em: agora() });
+      if (v.dados.status === 'feita') {
+        await dados.atualizar('contatos', atual.contato_id, { ultimo_contato_em: agora() });
+        // Marcada como feita: contato humano (#362). "Não compareceu" e "cancelada" não contam.
+        await marcarPrimeiroContato(dados, atual.contato_id, atividade.quando ?? atual.quando);
+      }
       await reclassificar(dados, atual.contato_id);
     }
     if (atual.tipo === 'visita') await tentarPortal(dados, req.contexto?.contaEscrita, atual.contato_id, undefined, { fuso: req.contexto?.fuso });
@@ -870,6 +885,7 @@ crmRotas.post(
           resumo: `Retorno da visita${nota ? ` (nota ${nota})` : ''}${texto ? `: ${texto}` : ''}`,
         });
         await dados.atualizar('contatos', atividade.contato_id, { ultimo_contato_em: agora() });
+        if (atividade.status === 'pendente' || atividade.status === 'feita') await marcarPrimeiroContato(dados, atividade.contato_id, atividade.quando);
         await reclassificar(dados, atividade.contato_id);
       }
       return res.json({ atividade_id: aid, feedback_nota: nota, feedback_texto: texto, sem_imovel: true });
@@ -884,6 +900,7 @@ crmRotas.post(
         resumo: `Retorno da visita ao ${visita.imovel_codigo ?? 'imóvel'}${nota ? ` (nota ${nota})` : ''}${texto ? `: ${texto}` : ''}`,
       });
       await dados.atualizar('contatos', atividade.contato_id, { ultimo_contato_em: agora() });
+      if (atividade.status === 'pendente' || atividade.status === 'feita') await marcarPrimeiroContato(dados, atividade.contato_id, atividade.quando);
       await reclassificar(dados, atividade.contato_id);
       await tentarPortal(dados, req.contexto?.contaEscrita, atividade.contato_id, undefined, { fuso: req.contexto?.fuso });
     }

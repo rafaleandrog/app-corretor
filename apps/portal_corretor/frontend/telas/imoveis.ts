@@ -54,8 +54,8 @@ export const abaImoveis = () => abaDaUrl(abasVisiveis().map((a) => a.id), OPCOES
 
 /** Chips da carteira (P06): uma situação de cada vez; "Todos" tira o filtro. */
 export const CHIPS_SITUACAO = [
-  { valor: '', rotulo: 'Todas' },
-  { valor: 'ativo', rotulo: 'Ativos' },
+  { valor: '', rotulo: 'Todos' },
+  { valor: 'ativo', rotulo: 'Publicados' },
   { valor: 'rascunho', rotulo: 'Rascunhos' },
   { valor: 'vendido', rotulo: 'Vendidos' },
 ] as const;
@@ -105,6 +105,7 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
     return moldura(
       {
         menu: '/imoveis',
+        referencia: 'imovel',
         lista,
         centro: item
           ? keyed(`e${item}`, html`<pc-tela-ficha-empreendimento .empreendimentoId=${item}></pc-tela-ficha-empreendimento>`)
@@ -128,6 +129,7 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
   return moldura(
     {
       menu: '/imoveis',
+      referencia: 'imovel',
       lista,
       centro: item
         ? keyed(`i${item}`, html`<pc-tela-ficha-imovel .imovelId=${item}></pc-tela-ficha-imovel>`)
@@ -204,6 +206,8 @@ export class PcListaImoveis extends LitElement {
   @property({ attribute: false }) comEmpreendimentos = false;
   @state() private imoveis: Imovel[] = [];
   @state() private total = 0;
+  /** Contagem de cada filtro (Todos, Publicados, Rascunhos, Vendidos), sem busca; `null` enquanto não lida. */
+  @state() private contagens: Record<string, number> | null = null;
   @state() private totalEmpreendimentos: number | null = null;
   @state() private carregando = true;
   @state() private falha: unknown = null;
@@ -227,7 +231,7 @@ export class PcListaImoveis extends LitElement {
     void this.carregar();
     window.addEventListener(EVENTO_IMOVEL_MUDOU, this.aoImovelMudar);
     window.addEventListener(EVENTO_EMPREENDIMENTO_MUDOU, this.aoEmpreendimentoMudar);
-    // Endereço antigo do Criar (`?criar=imovel`): leva ao Novo imóvel em 4 passos.
+    // Endereço antigo do Criar (`?criar=imovel`): leva ao Novo imóvel.
     if (pedidoDeCriar('imovel')) this.novo();
     // J/K (11.0.6): próximo e anterior na carteira.
     registrarLista(this, {
@@ -261,6 +265,7 @@ export class PcListaImoveis extends LitElement {
     const g = gesto();
     // Empreendimentos congelados (#287): sem a aba, o total nem é pedido.
     if (recursosOuDesligado().empreendimentos) void this.lerTotalEmpreendimentos();
+    void this.lerContagens(g, geracao);
     try {
       const r = await g.esperar(chamarApi(`/imoveis?${this.consulta()}`));
       if (geracao !== this.geracao) return;
@@ -271,6 +276,18 @@ export class PcListaImoveis extends LitElement {
       if (geracao === this.geracao) this.falha = e;
     } finally {
       if (geracao === this.geracao) this.carregando = false;
+    }
+  }
+
+  /** O número de cada filtro (chips e subtítulo): um total por situação, sem busca. Falha deixa os chips sem número. */
+  private async lerContagens(g: ReturnType<typeof gesto>, geracao: number) {
+    try {
+      const total = async (situacao: string) => Number((await g.esperar(chamarApi(`/imoveis?por_pagina=1${situacao ? `&situacao=${situacao}` : ''}`))).total ?? 0);
+      const [todos, ativo, rascunho, vendido] = await Promise.all([total(''), total('ativo'), total('rascunho'), total('vendido')]);
+      if (geracao === this.geracao) this.contagens = { todos, ativo, rascunho, vendido };
+    } catch (e) {
+      if (g.encerrado(e)) return;
+      if (geracao === this.geracao) this.contagens = null;
     }
   }
 
@@ -300,7 +317,7 @@ export class PcListaImoveis extends LitElement {
     void this.carregar();
   }
 
-  /** Novo imóvel em 4 passos (P07, M3): tela própria, `/imoveis/novo`. */
+  /** Novo imóvel (I6): tela própria, `/imoveis/novo`. */
   private novo() {
     urbiVerso.navegarSub('/imoveis/novo');
   }
@@ -325,14 +342,50 @@ export class PcListaImoveis extends LitElement {
     </urbi-linha>`;
   }
 
-  /** Colunas da tabela (D-140): o que a linha da lista estreita mostra, uma informação por coluna. */
+  /** O que ainda falta num rascunho, na ordem da nota ("Falta: preço"), e o aviso de que ele não aparece na Página. */
+  private faltaDoRascunho(i: Imovel) {
+    if (i.situacao !== 'rascunho') return null;
+    const faltas = (i.qualidade?.faltas ?? []).map((f) => f.toLowerCase());
+    return `${faltas.length ? `Falta: ${faltas.join(', ')}. ` : ''}Ainda não aparece na sua Página.`;
+  }
+
+  /** Só com a rota dos números (B4) a lista ganha as quatro colunas; sem ela, nada de zero inventado. */
+  private temNumeros() {
+    return this.imoveis.some((i) => (i as Linha).numeros_90d);
+  }
+
+  /** Colunas da tabela: o imóvel, a situação, o preço e, com a rota do B4, os números dos últimos 90 dias. */
   private colunas() {
+    const n = (i: Imovel) => (i as Linha).numeros_90d as NonNullable<ImovelCartao['numeros_90d']> | null | undefined;
+    const numeros = this.temNumeros()
+      ? [
+          { id: 'visitas_ficha', label: 'Visitas à ficha', valor: (i: Imovel) => (n(i) ? String(n(i)!.visitas_ficha) : '—') },
+          {
+            id: 'contatos',
+            label: 'Contatos',
+            render: (i: Imovel) =>
+              n(i)
+                ? html`<urbi-stack><urbi-prosa>${n(i)!.contatos}</urbi-prosa><urbi-prosa papel="dica">${n(i)!.taxa_contato.texto}</urbi-prosa></urbi-stack>`
+                : '—',
+          },
+          { id: 'visitas', label: 'Visitas', valor: (i: Imovel) => (n(i) ? String(n(i)!.visitas) : '—') },
+          { id: 'propostas', label: 'Propostas', valor: (i: Imovel) => (n(i) ? String(n(i)!.propostas) : '—') },
+        ]
+      : [];
     return [
       { id: 'capa', label: 'Foto', render: (i: Imovel) => html`<urbi-avatar nome=${i.codigo} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="40"></urbi-avatar>` },
-      { id: 'titulo', label: 'Imóvel', valor: (i: Imovel) => i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo },
-      { id: 'codigo', label: 'Código', valor: (i: Imovel) => i.codigo },
-      { id: 'local', label: 'Bairro ou cidade', valor: (i: Imovel) => i.bairro || i.cidade || '—' },
-      { id: 'preco', label: 'Preço', valor: (i: Imovel) => (i.preco_c ? reaisCurto(i.preco_c) : 'Sob consulta') },
+      {
+        id: 'titulo',
+        label: 'Imóvel',
+        render: (i: Imovel) => {
+          const falta = this.faltaDoRascunho(i);
+          return html`<urbi-stack>
+            <urbi-prosa>${i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo}</urbi-prosa>
+            <urbi-prosa papel="dica">${[i.codigo, i.bairro || i.cidade].filter(Boolean).join(' · ')}</urbi-prosa>
+            ${falta ? html`<urbi-prosa papel="dica">${falta}</urbi-prosa>` : nothing}
+          </urbi-stack>`;
+        },
+      },
       {
         id: 'situacao',
         label: 'Situação',
@@ -341,8 +394,8 @@ export class PcListaImoveis extends LitElement {
           return html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>`;
         },
       },
-      { id: 'pagina', label: 'Na página', valor: (i: Imovel) => ((i as Linha).publicado_pagina ? 'Público' : 'Privado') },
-      { id: 'qualidade', label: 'Qualidade', render: (i: Imovel) => (i.qualidade ? html`<urbi-badge cor=${corQualidade(i.qualidade.nota)} title="Qualidade do anúncio">${i.qualidade.nota}</urbi-badge>` : "—") },
+      { id: 'preco', label: 'Preço', valor: (i: Imovel) => (i.preco_c ? reaisCurto(i.preco_c) : 'Sob consulta') },
+      ...numeros,
     ];
   }
 
@@ -361,6 +414,7 @@ export class PcListaImoveis extends LitElement {
         .render_item=${(i: Imovel) => this.item(i)}
         @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Imovel).id)}></urbi-lista>`;
     return html`${lista}
+      ${this.tabela && this.temNumeros() ? html`<urbi-prosa papel="dica">Números dos últimos 90 dias. O percentual é contatos sobre visitas à ficha.</urbi-prosa>` : nothing}
       ${this.total > this.imoveis.length
         ? html`<urbi-prosa papel="dica">Mostrando ${this.imoveis.length} de ${this.total}. Refine a busca para achar os demais.</urbi-prosa>`
         : nothing}`;
@@ -373,7 +427,7 @@ export class PcListaImoveis extends LitElement {
     return html`<urbi-stack>
       <urbi-input label="Buscar imóvel" icone="fa-solid fa-magnifying-glass" placeholder="Código, título, bairro ou cidade"
         valor=${this.filtros.get('busca') ?? ''} @urbi:input-change=${(e: CustomEvent) => this.filtrar({ busca: e.detail.valor })}></urbi-input>
-      <urbi-chips-atalho .opcoes=${CHIPS_SITUACAO.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${situacao || 'todas'}
+      <urbi-chips-atalho .opcoes=${CHIPS_SITUACAO.map((c) => ({ id: c.valor || 'todas', rotulo: this.contagens ? `${c.rotulo} · ${this.contagens[c.valor || 'todos']}` : c.rotulo }))} ativo=${situacao || 'todas'}
         @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ situacao: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
       <urbi-chips-atalho .opcoes=${CHIPS_VISIBILIDADE.map((c) => ({ id: c.valor || 'todas', rotulo: c.rotulo }))} ativo=${visibilidade || 'todas'}
         @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ visibilidade: e.detail.id === 'todas' ? '' : e.detail.id })}></urbi-chips-atalho>
@@ -389,6 +443,9 @@ export class PcListaImoveis extends LitElement {
     // Cabeçalho comum da moldura (D-128): título, Novo e Assistente, botões de 34 px.
     return html`<urbi-stack>
       ${cabecalhoColuna('Imóveis', this.aba === 'carteira' ? html`<urbi-botao icone="fa-solid fa-plus" @click=${() => this.novo()}>Novo</urbi-botao>` : nothing)}
+      ${this.contagens && this.aba === 'carteira'
+        ? html`<urbi-prosa papel="dica">${this.contagens.ativo} ${this.contagens.ativo === 1 ? 'publicado' : 'publicados'} · ${this.contagens.rascunho} ${this.contagens.rascunho === 1 ? 'rascunho' : 'rascunhos'}</urbi-prosa>`
+        : nothing}
       ${this.avisoEmpreendimentos
         ? html`<urbi-banner variante="info" fechavel @urbi:banner-fechar=${() => (this.avisoEmpreendimentos = false)}>Empreendimentos estão congelados. A carteira continua com todos os imóveis, e os empreendimentos já cadastrados não foram apagados.</urbi-banner>`
         : nothing}

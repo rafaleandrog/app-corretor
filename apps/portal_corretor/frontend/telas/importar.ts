@@ -116,6 +116,7 @@ export function renderImportar(atualizar: () => void) {
   return moldura(
     {
       menu: '/clientes',
+      referencia: 'novo-imovel',
       lista: html`<pc-importar-fontes></pc-importar-fontes>`,
       centro: html`<pc-tela-importar></pc-tela-importar>`,
       contexto: html`<pc-importar-regras></pc-importar-regras>`,

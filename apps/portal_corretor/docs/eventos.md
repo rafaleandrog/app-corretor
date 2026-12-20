@@ -21,7 +21,7 @@ Os eventos são sempre da **sua conta**: o corretor de outra conta não recebe n
 
 | Quando | Evento |
 |---|---|
-| Alguém pede contato pela sua página ou pela ficha de um imóvel | `lead_recebido` |
+| Alguém pede contato pela sua página ou pela ficha de um imóvel (com a fonte e a campanha do link, quando houver) | `lead_recebido` |
 | O cliente clica num link de imóvel que você mandou | `link_clicado` |
 | O Atendente do site responde um visitante da sua página (ninguém é avisado; é o que grava a conversa) | `atendente_respondeu` |
 | O cliente reage a uma seleção (gostei, quero visitar, conversar sobre o preço) | `reacao_recebida`; "quero visitar" também avisa `visita_pedida` |
@@ -34,8 +34,10 @@ Os eventos são sempre da **sua conta**: o corretor de outra conta não recebe n
 | Um imóvel entra, é anunciado, baixa de preço, muda de visibilidade ou é vendido | `imovel_criado`, `imovel_ativado`, `imovel_preco_reduzido`, `imovel_visibilidade_mudou`, `imovel_vendido` |
 | Uma autorização de venda vence em até 30 dias (aviso diário, uma vez por autorização) | `autorizacao_vencendo` |
 | Uma proposta ativa vence nos próximos dias, com a regra pronta "Proposta que vence" ligada (aviso diário, uma vez por proposta, salvo falha ao guardar o registro do aviso e propostas de antes da versão 0.1.74, que podem ganhar um aviso a mais; ver [Regras prontas](funil.md#regras-prontas)) | `proposta_vencendo` |
+| Uma entrada (formulário, portal, reação, primeiro clique, lembrete ou rotina) vira registro em "Para você" ou em "fizeram hoje" (só o número do registro; o clique abre a entrada em Para você; ver [Para você e fizeram hoje](agentes.md#para-você-e-fizeram-hoje)) | `entrada_recebida` |
+| Um agente da conta (Porteiro, Mensageiro ou Negociador) não respondeu em 10 minutos: aquela entrada vem a você pela regra e, enquanto o Porteiro está fora do ar, as entradas novas de fora também (um aviso por queda, só o número da linha do agente; ver [Agente parado e limite do dia](agentes.md#agente-parado-e-limite-do-dia)) | `agente_fora_do_ar`, e o `agente_parado` 10 minutos depois de cada entrada que passa a esperar um agente (sem lembrete agendado, a entrada vem a você na hora e não há queda) |
 | A página é publicada | `pagina_publicada` |
-| Alguém visita a sua página ou toca no WhatsApp dela (só o tipo, sem dado do visitante; o app não inscreve ninguém nesse aviso; quem quiser o recebe pelas Preferências de notificação — ver [Medição](minha-pagina.md#medição)) | `pagina_sinal` |
+| Alguém visita a sua página ou toca no WhatsApp dela (o tipo, o código do imóvel da ficha, a fonte e a campanha do link, sem dado do visitante; o app não inscreve ninguém nesse aviso; quem quiser o recebe pelas Preferências de notificação — ver [Medição](minha-pagina.md#medição)) | `pagina_sinal` |
 | Uma peça do Estúdio fica pronta; é publicada no Instagram (pelo app ou marcada por fora); a publicação falha | `peca_pronta`, `publicacao_feita`, `publicacao_falhou`, e `publicacao_programada` na hora agendada |
 | O Instagram recusa, vence ou fica fora do ar | `integracao_erro` |
 | Negociações (propostas, contrapropostas, mandato, acordo, limite, objeções, assumir e devolver) | ver [Negociação e mandato](negociacao.md) |
@@ -48,7 +50,7 @@ só o número do registro, nenhum dado do cliente:
 
 | Tipo | Quando | Para quem | Abre em | `payload` |
 |---|---|---|---|---|
-| `lead_novo` | Chega um pedido pela sua página e nasce a tarefa de responder (regra pronta **Lead novo** ligada) | quem responde pela tarefa, se ainda for corretor ativo da conta; senão, quem a página indica ou o primeiro corretor ativo; se nenhum estiver ativo, ninguém é avisado | Hoje | `tarefa_id` |
+| `lead_novo` | Chega um pedido pela sua página e nasce a tarefa de responder (regra pronta **Lead novo** ligada) | quem responde pela tarefa, se ainda for corretor ativo da conta; senão, quem a página indica ou o primeiro corretor ativo; se nenhum estiver ativo, ninguém é avisado | Início | `tarefa_id` |
 | `lembrete_visita` | No prazo do **Lembrete de visita** (Ajustes), antes de cada visita pendente | o responsável pela visita | Agenda | `atividade_id` |
 | `negociacao_atribuida` | Uma negociação passa a um negociador humano | o negociador | a negociação | `negociacao_id` |
 

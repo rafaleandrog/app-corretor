@@ -5,15 +5,16 @@ descricao: A tela de Ajustes (Conta e marca, Agentes, Conexões, Funil e abordag
 
 # Conta e ajustes
 
-**Ajustes** é a última tela do menu. Ela segue o desenho novo das outras telas, em três colunas (no
-celular, uma por vez, em abas):
+**Ajustes** é a última tela do menu. Ela segue o desenho das outras telas, em duas colunas: as seções à
+esquerda e, à direita, o conteúdo com a ajuda embaixo (no celular, uma coluna só, numa rolagem). O que
+segue descreve cada parte:
 
 - **à esquerda**, as seções, cada uma com uma linha do que está valendo (por exemplo, "Instagram
   conectado" em Conexões ou "1 ligado · 2 em breve" em Agentes);
-- **no centro**, o conteúdo da seção escolhida. Em **Conta e marca**, os campos ficam na própria tela,
+- **à direita**, o conteúdo da seção escolhida. Em **Conta e marca**, os campos ficam na própria tela,
   com **Salvar perfil e conta** e **Salvar marca**; em Horário de atendimento, o bloco tem o botão de
   lápis para editar;
-- **à direita**, uma ajuda curta da seção e o botão **Perguntar ao Assistente**. Em Conta e marca,
+- **embaixo do conteúdo**, uma ajuda curta da seção e o botão **Perguntar ao Assistente**. Em Conta e marca,
   aparece ali também o aviso do CRECI, quando ele falta; no Negociador, o simulador e os números do mês.
 
 | Seção | O que tem |
@@ -60,9 +61,9 @@ real, use uma conta de demonstração (nome terminado em "(demo)"). Os dados da 
   assim mesmo e o app avisa para você conferir; só recusa o que passa de 20 caracteres. Com o CRECI
   cadastrado, ele aparece no rodapé das artes (pela descrição do Estúdio), na legenda das peças, na
   sua página, nas seleções e no portal do cliente.
-- **Sem CRECI nada fica travado.** Onde ele faria falta (Hoje, o Estúdio na coluna da direita, o editor da
+- **Sem CRECI nada fica travado.** Onde ele faria falta (o Início, a peça do Estúdio, o editor da
   página e "o que falta" na ficha do imóvel), aparece só o aviso discreto *"Adicione seu CRECI ao
-  perfil para que ele apareça nos anúncios"*, com o atalho **Ajustes › Conta e marca**, e também na coluna da direita desta seção. O CRECI jurídico da
+  perfil para que ele apareça nos anúncios"*, com o atalho **Ajustes › Conta e marca** (na peça do Estúdio, só o lembrete), e também na coluna da direita desta seção. O CRECI jurídico da
   conta também vale: com ele, o aviso some.
 - **WhatsApp** com DDD, por exemplo `(61) 99999-9999` (o zero antes do DDD pode ficar).
   Sem o `+` do país, o app entende que é um número do Brasil e exige DDD e 8 ou 9 dígitos.

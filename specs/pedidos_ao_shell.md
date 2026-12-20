@@ -103,7 +103,7 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Por quê:** o negociador humano (D7) é membro da conta do corretor e lê, pelo barramento (listagem, busca individual e notificações por inscrição), todo evento segregado da conta: o recorte é por conta, não por papel nem por registro. O `destinatarios` do `publicar` recorta só o stream SSE (`barramento.md` § Destinatários). Os eventos de negociação já saem só com ids, mas quatro eventos nascem num handler de `wh`, onde o `req.dados` não é segregado e o app não pode gravar na conta antes de publicar (`wh.md`, `contas.md` § Modo de conexão). O dado pessoal só chega ao listener pelo evento:
 
-- `lead_recebido`: nome, telefone, e-mail e mensagem de quem pediu contato, e `ip_hash` (a origem do envio embaralhada, nunca o IP);
+- `lead_recebido`: nome, telefone, e-mail e mensagem de quem pediu contato, o bairro do imóvel de quem quer vender (`imovel_bairro`, #369), e `ip_hash` (a origem do envio embaralhada, nunca o IP);
 - `reacao_recebida`: o comentário do cliente na seleção;
 - `acao_cliente_recebida`: o texto da mensagem do cliente pelo portal;
 - `atendente_respondeu` (#294): a pergunta do visitante ao Atendente do site e a resposta dada a ele.
@@ -387,6 +387,14 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 **Até lá:** os substitutos da tabela "Pendências visuais da rodada 4" da spec 11.9; nada de CSS próprio na tela autenticada.
 
 **Proposta mínima:** os sete itens acima como props ou primitivos novos do catálogo `urbi-*`.
+
+## 45. Largura livre (ou proporção) nas duas colunas do `urbi-2x1` (D-155; I2, #381) — resolvido no SDK 118 sem pedido
+
+**Por quê era pedido:** a moldura da rodada 4 tem duas colunas com proporções diferentes por tela (`specs/layout/README.md` § 7): lista estreita e foco largo em Clientes, Para você e Agentes (cerca de 43 % · 57 % da área de 1289 px), e conteúdo largo com lateral estreita à direita em Início, Ajustes, Imóvel, Página, Negócio e Novo imóvel (cerca de 65 % · 35 %). O `urbi-2x1` do SDK 118 (`ui-componentes-layout.md` § `urbi-2x1`) só aceita presets para o painel esquerdo (`igual`, `largo`, `mediano`, `estreito`), e "os presets deliberadamente substituem valores livres".
+
+**Por que não é lacuna (revisão do PR #400, 18/12/2026):** o SDK 118 já oferece largura livre em dois primitivos de estrutura macro, conferido no bundle (`ui-componentes-layout.md`): o `urbi-3-colunas` (`largura-esquerda`, `largura-direita`, `gap`, `painel-esquerda`/`painel-direita`; § `urbi-3-colunas`) e o `urbi-inbox` (`largura-sidebar`, `sem-redimensionar`, `painel-sidebar`; § `urbi-inbox`, Resize da sidebar). A moldura usa o `urbi-3-colunas`: a lista na `esquerda` e o foco na `direita`, cada um com a largura da referência R4 da tela (proporcional à área), o `centro` vazio com largura 0 e `gap="8px"` (os dois gaps somam os 16 px entre as colunas). O `urbi-inbox` não serve: não tem coluna para o Assistente aberto (D-109) e tem arrasto e voltar próprios. As abas do `urbi-3-colunas` no celular não aparecem porque, abaixo de 900 px, a moldura usa uma coluna só (`frontend/moldura.ts`).
+
+**O que fica para a conferência visual na instância:** que o `urbi-3-colunas` real aceite `calc()` nas larguras (o doc diz que o primitivo passa o valor ao CSS, § `urbi-inbox`, e só o arrasto lê `px`/`%`; a moldura não liga `redimensionavel`) e que a coluna do `centro` vazia saia com largura 0. Se não sair, volta a ser pedido: um `urbi-2x1` com largura livre, ou o `urbi-3-colunas` sem o centro.
 
 ## Se o shell não puder atender 1 e 2 a tempo
 

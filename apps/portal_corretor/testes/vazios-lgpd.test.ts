@@ -50,7 +50,7 @@ test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por
     ['frontend/telas/clientes.ts', [/Seus clientes aparecem aqui/, /Marina Souza · Novo · veio pela Página/, /Novo cliente/, /Importar planilha ou contatos/]],
     ['frontend/telas/clientes-quadro.ts', [/Nenhum negócio neste funil/, /Coluna Visita/, /Abrir negócio pela ficha de um cliente/]],
     ['frontend/telas/imoveis.ts', [/Cadastre o primeiro imóvel/, /Apto 2 quartos · R\$ 450\.000/, /Novo imóvel \(com fotos\)/]],
-    ['frontend/telas/estudio.ts', [/Nenhuma peça ainda/, /Legenda e arte do apartamento da Rua das Flores/, /Criar peça/]],
+    ['frontend/telas/estudio.ts', [/Nenhuma peça ainda/, /Carrossel · 5 imagens · legenda pronta/, /Nova peça/]],
     ['frontend/telas/pagina.ts', [/Sua página ainda não está no ar/, /Capa com seu nome/, /Editar a página/]],
   ];
   for (const [arquivo, padroes] of casos) for (const p of padroes) assert.match(fonte(arquivo), p, `${arquivo}: ${p}`);
@@ -186,5 +186,21 @@ test('GET /funil/quadro: tem_negocio é true com só um negócio ganho; a conta 
   await comServidor(rotas, B, banco, {}, async (chamar) => {
     await chamar('POST', '/funil/preparar');
     assert.equal((await chamar('GET', '/funil/quadro')).corpo.tem_negocio, false);
+  });
+});
+
+test('B15 (#376): o cadastro sugerido pela conversa colada traz o aviso de LGPD do cadastro manual e só grava depois da confirmação', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const ator: Ator = { usuario: 1, conta: 100, papeis: ['corretor'] };
+  await banco.dados(100).criar('agentes_conta', { modelo: 'mensageiro', ligado: true, permissoes: {}, versao: 1 });
+  await comServidor(rotas, ator, banco, {}, async (chamar) => {
+    const id = (await chamar('POST', '/entradas/conversa-colada', { texto: 'Marina, 61 99999-0000', ciente_envio_ia: true })).corpo.id;
+    await banco.dados(100).atualizar('acoes_agente', id, { estado: 'proposta', sugestao: { cadastro: { nome: 'Marina', telefone: '61999990000' } } });
+    const r = await chamar('GET', `/entradas/${id}`);
+    assert.match(r.corpo.aviso_lgpd, /Cadastre só quem já falou com você ou pediu contato\. Registrar a autorização do cliente protege você \(LGPD\)\./);
+    assert.equal(banco.linhas('contatos').length, 0);
+    const c = await chamar('POST', `/entradas/${id}/confirmar`, { nome: 'Marina', telefone: '61999990000' });
+    assert.equal(c.status, 201);
+    assert.equal(banco.linhas('consentimentos').length, 0, 'a caixa desmarcada não grava consentimento e não bloqueia');
   });
 });

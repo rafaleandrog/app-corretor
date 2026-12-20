@@ -29,7 +29,7 @@ contatos sai pelo **Exportar dados** da ficha (cartão Privacidade).
 aqui", uma frase do porquê e um cartão cinza com o selo **Exemplo** (uma ficha de mentira, que nunca é
 gravada nem abre ficha), com os botões **Novo cliente** e **Importar planilha ou contatos**. O exemplo some
 assim que existe um cliente, e não aparece quando a lista está vazia só por causa de busca ou filtro.
-O mesmo vale, para conta sem registro do tipo, em Hoje (a fila só em conta sem nenhum cliente e a Agenda de hoje, à direita, só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
+O mesmo vale, para conta sem registro do tipo, no Início (a fila só em conta sem nenhum cliente e a Agenda de hoje, à direita, só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
 Estúdio e na Página antes de publicar.
 
 **Novo cliente** traz um aviso discreto — "Cadastre só quem já falou com você ou pediu contato. Registrar a
@@ -87,6 +87,34 @@ Na mesma conta não existem dois contatos ativos com o mesmo telefone. Ao cadast
 um telefone que já existe, o app recusa e, em geral, diz o nome de quem já tem aquele número: no
 **Novo cliente** e no **Editar contato** da ficha, **Abrir <nome>** abre a ficha de quem já tem o número,
 e **Corrigir** reabre o formulário com o que você digitou. Clicar fora do formulário ou apertar Esc também cancela e descarta o que foi digitado, como o **Cancelar**. Se a gravação falhar por rede ou erro do servidor, antes de salvar de novo confira na lista se o registro já não entrou, porque o servidor pode ter gravado antes de a resposta se perder. Contato removido libera o telefone.
+
+### Colar uma conversa no Novo cliente rápido
+
+No celular, os contatos chegam por conversa fora do app. Em vez de digitar, você cola a conversa e o
+**Mensageiro** monta o cadastro (nome, telefone, interesse, de onde veio, anotação). **Nenhum contato é gravado até
+você conferir e confirmar.** A tela desta função chega depois; estas são as rotas que ela usa (todas do
+corretor da conta, nenhuma é ferramenta MCP):
+
+- `POST /entradas/conversa-colada` com `{ "texto": "...", "ciente_envio_ia": true }`. O texto vai ao Mensageiro,
+  que roda na conta de IA do corretor, por isso a tela mostra o aviso antes e `ciente_envio_ia` registra que
+  você viu. Sem `ciente_envio_ia: true`, texto vazio ou com mais de 2000 caracteres, a resposta é 422 e nada
+  sai. Com o Mensageiro desligado, a resposta é 409 na hora ("O Mensageiro não está ligado. Preencha o
+  cadastro à mão.") e nada é gravado. Deu certo: 202 com `{ id, estado: "a_planejar" }`.
+- `GET /entradas/:id` mostra em que ponto está. `a_planejar`: o Mensageiro ainda trabalha, consulte de novo
+  ou preencha à mão. `proposta`: vem o `cadastro_sugerido`, o `duplicado_de` (o contato que já tem aquele
+  telefone, ou nulo) e o `aviso_lgpd`, o mesmo do cadastro manual. `executada`: já confirmada, com o
+  `contato_id`. `escalada`: o Mensageiro não conseguiu, com o `motivo`; preencha à mão.
+- `POST /entradas/:id/confirmar` com o cadastro como você o deixou (`nome` e `telefone` obrigatórios;
+  `interesse`, `anotacao`, `origem_id`, `consentimento`). Grava pelas mesmas regras do cadastro manual: telefone
+  que já existe **junta ao contato** (200, `junto: true`; o que o contato já tinha fica, o que veio entra na
+  nota), a origem é gravada (sem `origem_id`, vale a que o Mensageiro viu ou "outro") e o consentimento só
+  é registrado se você marcar. Confirmar duas vezes devolve o mesmo contato (`repetido: true`). Ao confirmar,
+  o texto colado é apagado do app; a conversa que ninguém confirma perde o texto em 30 dias.
+
+O texto colado fica numa linha própria; o registro da entrada (o envelope de "Para você") guarda só o
+ponteiro, nunca o texto. O app entrega ao Mensageiro apenas o texto colado, como texto de terceiro, sem juntar mandato,
+comissão nem dados de outro cliente. Depois da confirmação ele não alcança mais a entrada. A entrada colada só existe na conta ativa: de outra conta, a
+resposta é "não encontrado".
 
 ### Ficha do contato
 
@@ -160,7 +188,7 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
   conta) e **Remover cliente** (o contato sai das listas, mas não é apagado). Contato com negócio em
   andamento não pode ser removido: encerre o negócio antes.
 
-Vindo do **Fazer agora** de Hoje, a ficha abre na aba **Resumo**, com o cartão **Próximo passo** e a
+Vindo do **Fazer agora** do Início, a ficha abre na aba **Resumo**, com o cartão **Próximo passo** e a
 **Mensagem sugerida** já carregada (o endereço traz `?sugerir=1`), e o **Fazer agora** dela abre o
 WhatsApp (por outro caminho vale a regra de sempre: a **Linha do tempo**, ou a aba do endereço). No Funil, tocar num cartão
 com **Abordagem atrasada** abre o cliente na coluna da direita, sem sair do Funil, também com a
@@ -271,12 +299,12 @@ das etapas de ganho e perda, até ele sair.
 Atividades são tarefas, ligações, mensagens, visitas, reuniões e retornos, com dia, hora e local,
 ligadas ou não a um contato e a um negócio.
 
-A **Agenda** abre em Hoje, pelo **Ver agenda** da Agenda de hoje (o endereço `/agenda` abre Hoje direto nela). Mostra as pendentes
+A **Agenda** abre no Início, pelo **Ver agenda** da Agenda de hoje (o endereço `/agenda` abre o Início direto nela). Mostra as pendentes
 dos próximos 14 dias agrupadas em Atrasadas, Hoje, Amanhã e os dias seguintes, até 500 de uma vez;
 passando disso, um aviso pede para resolver as atrasadas. Cada atividade tem o botão **Feito**; no
 **Mais**, abrir o cliente, "não veio" (visitas) e cancelar. Marcar como **feita** registra o contato
 com o cliente; feita, cancelada e "não compareceu" vão para a linha do tempo. Sem nada pendente, o
-botão **Abrir Clientes** leva à lista para agendar pela ficha. Essa lista de 14 dias não traz exemplo; o exemplo com **Agendar visita** fica na Agenda de hoje, na coluna da direita de Hoje.
+botão **Abrir Clientes** leva à lista para agendar pela ficha. Essa lista de 14 dias não traz exemplo; o exemplo com **Agendar visita** fica na Agenda de hoje, na coluna da direita do Início.
 
 Cada linha mostra o cliente e, nas visitas, o código do imóvel. O detalhe da visita (retorno do
 cliente) fica na ficha do imóvel; numa visita marcada sem imóvel, o retorno vai para a linha do tempo
@@ -287,7 +315,7 @@ do cliente.
 
 **Lembrete de visita:** um dia antes de cada visita pendente (ou no prazo escolhido em Ajustes ›
 Horário de atendimento), você recebe uma notificação na plataforma com a visita, a hora, o
-cliente e o local. Clicar nela abre Hoje na agenda dos próximos 14 dias.
+cliente e o local. Clicar nela abre o Início na agenda dos próximos 14 dias.
 - Visita feita, cancelada ou removida antes da hora não gera lembrete.
 - Visita marcada para dali a menos tempo que o prazo também não gera.
 - Mudar o prazo (ou desligar com 0) vale na hora para os lembretes que ainda não saíram; com outro
@@ -300,8 +328,8 @@ O lembrete para o cliente, pelo WhatsApp, chega com o Mensageiro.
 ## Importar planilha ou contatos do celular
 
 **Clientes › Importar** recebe um arquivo CSV com cabeçalho (no Excel: Salvar como › CSV) ou o
-arquivo vCard (`.vcf`) dos contatos do celular. A tela tem três colunas: à esquerda, de onde vêm os
-contatos; no meio, o arquivo, as colunas e a prévia; à direita, as regras.
+arquivo vCard (`.vcf`) dos contatos do celular. A tela tem duas colunas: à esquerda, de onde vêm os
+contatos; à direita, o arquivo, as colunas e a prévia e, embaixo, as regras.
 
 - **Fontes (esquerda).** **Planilha ou CSV** e **Contatos do celular** (vCard). Não há fonte "Outro CRM": uma
   dica abaixo das fontes manda exportar os clientes do outro CRM em CSV e escolher Planilha.

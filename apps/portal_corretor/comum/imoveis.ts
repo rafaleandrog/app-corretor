@@ -1,6 +1,8 @@
 // Regras puras de imóveis, autorizações, empreendimentos e visitas (bloco 3). Sem I/O.
 import type { Resultado } from './conta';
 import { reaisParaCentavos } from './crm';
+import { diaCivil, instanteNoDia, somarDias } from './fuso';
+import { fracao, type Fracao } from './numeros';
 
 export const TIPOS_IMOVEL = ['casa', 'apartamento', 'lote', 'sala', 'loja', 'galpao', 'rural', 'outro'] as const;
 export const SITUACOES_IMOVEL = ['rascunho', 'captacao', 'ativo', 'reservado', 'vendido', 'suspenso', 'encerrado'] as const;
@@ -469,7 +471,7 @@ export function combina(perfil: unknown, im: Record<string, any>): string[] | nu
   return motivos.length ? motivos : null;
 }
 
-// ---------- Novo imóvel em 4 passos (P07, M3; B5 parte 2) ----------
+// ---------- Passos do Novo imóvel (P07, M3; B5 parte 2; hoje só os testes e `passoParaRetomar` os usam, a tela é uma página só) ----------
 
 /** Centavos no formato brasileiro de um campo de texto (#185): 145000000 → "1.450.000", 12345 → "123,45". */
 export function reaisEmTexto(c: unknown): string {
@@ -576,4 +578,87 @@ export function passoParaRetomar(r: { fotos: number; dados: Record<string, unkno
   if (obrigatoriosVazios(r.dados).length) return 'dados';
   if (!r.autorizacoes) return 'autorizacao';
   return 'onde';
+}
+
+// ---------- Números por imóvel (#364, bloco B4 de specs/fluxo_de_negocio.md § 13.1) ----------
+//
+// Os números de 90 dias de cada imóvel: visitas à ficha na Página, contatos, visitas feitas e propostas,
+// e a taxa de contatos sobre visitas à ficha com a contagem (regra A do dono) e a regra de poucos casos
+// (§ 3.3, decisão 12). Puro: o backend lê as linhas de todos os imóveis da página de uma vez e passa aqui.
+
+/** Janela dos números por imóvel, em dias civis no fuso da conta (hoje incluído). */
+export const DIAS_NUMEROS_IMOVEL = 90;
+/** Frase da taxa quando o imóvel não teve visita à ficha na janela. */
+export const FRASE_SEM_VISITA_FICHA = 'Ainda sem visitas à ficha nos últimos 90 dias';
+
+export interface NumerosImovel {
+  visitas_ficha: number;
+  contatos: number;
+  visitas: number;
+  propostas: number;
+  taxa_contato: Fracao;
+}
+
+/** Linhas já lidas, de todos os imóveis pedidos (o backend filtra conta, imóvel e janela na leitura). */
+export interface LinhasNumerosImovel {
+  /** `sinais_pagina` de tipo `visita` ou `ficha` com `imovel_id` (B3). */
+  sinais: { imovel_id?: unknown; tipo?: unknown; ocorrido_em?: unknown }[];
+  /** `negocios` ligados ao imóvel. */
+  negocios: { imovel_id?: unknown; pipeline?: unknown; criado_em?: unknown }[];
+  /** `visitas` (imóvel da visita) com a atividade dela (`quando`, `status`). */
+  visitas: { imovel_id?: unknown; quando?: unknown; status?: unknown }[];
+  /** `propostas` com o imóvel da negociação delas. */
+  propostas: { imovel_id?: unknown; negociacao_id?: unknown; criado_em?: unknown }[];
+}
+
+/** Janela `[de, ate)` dos últimos `dias` dias civis no fuso da conta, hoje incluído. */
+export function janelaNumerosImovel(agora: Date, fuso: string, dias = DIAS_NUMEROS_IMOVEL): { de: string; ate: string } {
+  const hojeNoFuso = diaCivil(agora, fuso);
+  return { de: instanteNoDia(somarDias(hojeNoFuso, 1 - dias), 0, fuso).toISOString(), ate: instanteNoDia(somarDias(hojeNoFuso, 1), 0, fuso).toISOString() };
+}
+
+const instante = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const t = new Date(v as string).getTime();
+  return Number.isFinite(t) ? t : null;
+};
+
+/**
+ * Números de cada imóvel pedido, na janela `[de, ate)`. Conta:
+ * - visitas à ficha: sinal `visita` ou `ficha` com o imóvel (uma por aba por dia e imóvel, decisão do B3);
+ * - contatos: negócios de compra ligados ao imóvel criados na janela (a mesma contagem de "contatos" da Conversão);
+ * - visitas: visitas ao imóvel feitas (atividade `feita`) com a data na janela;
+ * - propostas: negociações do imóvel com pelo menos uma proposta na janela (rodadas da mesma negociação contam uma).
+ * Imóvel sem linha nenhuma sai com zeros e a taxa em frase. Linha de imóvel fora da lista não conta.
+ */
+export function numerosPorImovel(ids: number[], linhas: LinhasNumerosImovel, janela: { de: string; ate: string }): Map<number, NumerosImovel> {
+  const de = new Date(janela.de).getTime();
+  const ate = new Date(janela.ate).getTime();
+  const naJanela = (v: unknown) => {
+    const t = instante(v);
+    return t !== null && t >= de && t < ate;
+  };
+  const conta = new Map<number, { visitas_ficha: number; contatos: number; visitas: number; propostas: Set<string> }>();
+  for (const i of ids) conta.set(i, { visitas_ficha: 0, contatos: 0, visitas: 0, propostas: new Set() });
+  const de_ = (v: unknown) => conta.get(Number(v));
+  for (const s of linhas.sinais) {
+    const c = de_(s.imovel_id);
+    if (c && (s.tipo === 'visita' || s.tipo === 'ficha') && naJanela(s.ocorrido_em)) c.visitas_ficha++;
+  }
+  for (const n of linhas.negocios) {
+    const c = de_(n.imovel_id);
+    if (c && n.pipeline === 'compra' && naJanela(n.criado_em)) c.contatos++;
+  }
+  for (const v of linhas.visitas) {
+    const c = de_(v.imovel_id);
+    if (c && v.status === 'feita' && naJanela(v.quando)) c.visitas++;
+  }
+  for (const p of linhas.propostas) {
+    const c = de_(p.imovel_id);
+    if (c && p.negociacao_id != null && naJanela(p.criado_em)) c.propostas.add(String(p.negociacao_id));
+  }
+  const r = new Map<number, NumerosImovel>();
+  for (const [i, c] of conta)
+    r.set(i, { visitas_ficha: c.visitas_ficha, contatos: c.contatos, visitas: c.visitas, propostas: c.propostas.size, taxa_contato: fracao(c.contatos, c.visitas_ficha, FRASE_SEM_VISITA_FICHA) });
+  return r;
 }

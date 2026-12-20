@@ -2,17 +2,25 @@ import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import {
+  CARTAO_PORTEIRO,
   CATALOGO_AGENTES,
+  CHAVE_LEGADA_NEGOCIAR,
+  FUSO_AGENTES,
   HISTORICO_POR_PAGINA,
-  MODELOS_AGENTE,
+  MODELOS_LISTADOS,
+  PODE_LIGAR,
   VALORES_PERMISSAO,
   acoesEditaveis,
+  aplicarDelegacoes,
+  conferirDelegacoes,
+  delegacoesDoModelo,
   ehModeloAgente,
   limiteDoDia,
   rotuloDaExecucao,
   valorDaAcao,
   type EstadoAgente,
   type ModeloAgente,
+  type ModeloListado,
 } from '../comum/agentes';
 import { semSigilo } from '../comum/negociacao';
 import { assincrono, erro, guardarCorretor, id } from './acesso';
@@ -23,6 +31,8 @@ import { contarPassagens } from './funil';
 import { configDaConta, gravarConfigNegociador } from './negociacao';
 import { slotDisponivel } from './negociador';
 import { contaDoRequest, paginaPublicada, sincronizarTudo } from './vitrine';
+import { conexaoDe, envelopesDeHoje, linhaDaPersona, resumoDaPersona } from './agente-parado';
+import { fusoUtilizavel } from '../comum/fuso';
 
 // Ajustes › Agentes (#296, M8; P18-Agentes): a lista dos agentes da conta, as permissões por ação, o limite
 // diário e o uso, e o histórico do que cada um fez. Só do corretor da conta (papel `corretor` ou admin do
@@ -33,6 +43,10 @@ import { contaDoRequest, paginaPublicada, sincronizarTudo } from './vitrine';
 // estimado). Tudo o que sai passa por `semSigilo`, e o histórico só leva a decisão e o motivo, nunca a
 // entrada ou a saída da IA.
 //
+// Delegação por verbo (B10, #370): cada agente traz `pode_ligar` e `delegacoes` (a lista de verbos com
+// liga e desliga e os de cadeado), gravadas em `agentes_conta.permissoes` com chave = verbo. O `PATCH`
+// recusa (422) delegar verbo com cadeado. O Porteiro entra na lista só como cartão: não age, não tem linha.
+//
 // O Meu agente (MCP) não tem interruptor nem limite: o app não sabe se a chamada veio da tela ou de um
 // agente (permissoes.md: a credencial não chega à rota). O controle dele é o token, na plataforma.
 export const agentesRotas = Router();
@@ -40,8 +54,41 @@ guardarCorretor(agentesRotas, ['/agentes']);
 
 type Linha = Record<string, any>;
 
+/** O cartão do Porteiro: só classifica, sem liga e desliga nem delegação (§ 10). Até o B11, "em breve". */
+const porteiro = (persona: Awaited<ReturnType<typeof daPersona>>) => ({
+  ...CARTAO_PORTEIRO,
+  estado: 'em_breve' as EstadoAgente,
+  pode_ligar: false,
+  delegacoes: [],
+  habilidades: [],
+  contexto_liberado: [],
+  nunca_entra: [],
+  permissoes: [],
+  limite: null,
+  uso_mes: null,
+  configurar: null,
+  versao: 0,
+  ...persona,
+});
+
+type Hoje = Promise<Record<string, any>[] | null>;
+
+/**
+ * A conexão do agente como usuário de serviço (Porteiro, Mensageiro e Negociador), o resumo do dia e o uso
+ * (B12, #372): `conexao` `{ ativa, ultimo_sinal_em }` (ativa = deu sinal nas últimas 24 h e não está numa
+ * queda aberta), `resumo_dia` (lidas, resolvidas sem você, escaladas, quedas de hoje e a frase) e `uso`
+ * (`hoje` e `limite_dia`). Ativar a persona é da equipe da plataforma (B13).
+ */
+async function daPersona(req: Request, dados: HelperDados, conta: number, p: 'porteiro' | 'mensageiro' | 'negociador', hoje: Hoje) {
+  const fuso = fusoUtilizavel(req.contexto?.fuso) ?? FUSO_AGENTES;
+  const [linha, doDia] = await Promise.all([linhaDaPersona(dados, conta, p), hoje]);
+  return { conexao: conexaoDe(linha), ...resumoDaPersona(p, linha, doDia, fuso) };
+}
+
 /** Um agente como a tela o desenha (o item de `GET /agentes` e a resposta do `PATCH`). */
-async function agenteDaConta(req: Request, dados: HelperDados, conta: number, modelo: ModeloAgente) {
+async function agenteDaConta(req: Request, dados: HelperDados, conta: number, modelo: ModeloListado, hoje?: Hoje) {
+  const doDia = () => (hoje ??= envelopesDeHoje(dados, conta, fusoUtilizavel(req.contexto?.fuso) ?? FUSO_AGENTES));
+  if (modelo === 'porteiro') return porteiro(await daPersona(req, dados, conta, 'porteiro', doDia()));
   const def = CATALOGO_AGENTES[modelo];
   const linha = await linhaDoAgente(dados, conta, modelo);
   let estado: EstadoAgente = def.estado_fixo ?? 'desligado';
@@ -82,9 +129,12 @@ async function agenteDaConta(req: Request, dados: HelperDados, conta: number, mo
       valor: a.editavel ? valorDaAcao(modelo, a.acao, linha?.permissoes) : a.fixo,
       editavel: a.editavel,
     })),
+    pode_ligar: PODE_LIGAR[modelo],
+    delegacoes: delegacoesDoModelo(modelo, linha?.permissoes),
     limite,
     uso_mes,
     configurar: def.configurar,
+    ...(modelo === 'mensageiro' || modelo === 'negociador' ? await daPersona(req, dados, conta, modelo, doDia()) : {}),
     ...(ia_disponivel === undefined ? {} : { ia_disponivel }),
     ...(bloqueio === undefined ? {} : { bloqueio }),
     versao: Number(linha?.versao ?? 0),
@@ -96,16 +146,18 @@ agentesRotas.get(
   assincrono(async (req, res) => {
     const dados = req.dados!;
     const conta = contaDoRequest(req);
+    // Os envelopes de hoje, lidos uma vez para o resumo das três personas.
+    const hoje = envelopesDeHoje(dados, conta, fusoUtilizavel(req.contexto?.fuso) ?? FUSO_AGENTES);
     const [agentes, precisa_de_voce] = await Promise.all([
-      Promise.all(MODELOS_AGENTE.map((m) => agenteDaConta(req, dados, conta, m))),
+      Promise.all(MODELOS_LISTADOS.map((m) => agenteDaConta(req, dados, conta, m, hoje))),
       contarPassagens(dados),
     ]);
     res.json({ agentes, precisa_de_voce });
   }),
 );
 
-/** Modelos que aceitam escrita nesta versão. */
-const GRAVAVEIS: ReadonlySet<ModeloAgente> = new Set(['negociador', 'atendente_site']);
+/** Modelos que aceitam escrita nesta versão. O Mensageiro, só as delegações (B10). */
+const GRAVAVEIS: ReadonlySet<ModeloAgente> = new Set(['negociador', 'atendente_site', 'mensageiro']);
 
 agentesRotas.patch(
   '/agentes/:modelo',
@@ -119,6 +171,18 @@ agentesRotas.patch(
     const erros: string[] = [];
     if (!Number.isInteger(b.versao) || (b.versao as number) < 0) erros.push('versao: envie a versão que você leu.');
     if (b.ligado !== undefined && typeof b.ligado !== 'boolean') erros.push('ligado: use verdadeiro ou falso.');
+    if (modelo === 'mensageiro') {
+      // O Mensageiro chega com a conexão dos agentes: nesta versão só as delegações se gravam.
+      for (const k of ['ligado', 'limite_dia', 'permissoes']) if (b[k] !== undefined) erros.push(`${k}: o Mensageiro ainda não tem este ajuste; só as ações delegadas.`);
+    }
+    let delegacoes: ReturnType<typeof conferirDelegacoes>['pares'] = [];
+    if (b.delegacoes !== undefined) {
+      const r = conferirDelegacoes(modelo, b.delegacoes);
+      // Verbo com cadeado: recusa com o motivo em frase, antes de qualquer outra conferência (§ 5.1).
+      if (r.cadeado) return res.status(422).json({ erro: true, codigo: 'NAO_DELEGAVEL', mensagem: r.cadeado, motivo: r.cadeado, detalhes: r.erros });
+      erros.push(...r.erros);
+      delegacoes = r.pares;
+    }
     const valores: Record<string, unknown> = {};
     if (b.limite_dia !== undefined) {
       const lim = def.limite;
@@ -156,9 +220,18 @@ agentesRotas.patch(
       valores.ligado = b.ligado;
     }
 
-    if (b.permissoes !== undefined) valores.permissoes = { ...((linha?.permissoes as Linha | null) ?? {}), ...(b.permissoes as Linha) };
+    const quem = req.contexto?.usuario.id ?? null;
+    const agora = new Date().toISOString();
+    if (b.permissoes !== undefined || delegacoes.length) {
+      let p: Linha = { ...((linha?.permissoes as Linha | null) ?? {}), ...((b.permissoes as Linha | undefined) ?? {}) };
+      // A chave antiga do Negociador é a mesma delegação de `negociar`: mudar por ela marca quem mudou.
+      const legada = (b.permissoes as Linha | undefined)?.[CHAVE_LEGADA_NEGOCIAR];
+      if (modelo === 'negociador' && legada !== undefined && !delegacoes.some(([v]) => v === 'negociar')) delegacoes.push(['negociar', legada === 'faz_sozinho']);
+      p = aplicarDelegacoes(p, delegacoes, quem, agora);
+      valores.permissoes = p;
+    }
     if (Object.keys(valores).length) {
-      const gravar = { ...valores, versao: atual + 1, atualizado_por_id: req.contexto?.usuario.id ?? null };
+      const gravar = { ...valores, versao: atual + 1, atualizado_por_id: quem };
       if (linha) {
         const salva = await dados.atualizarSe('agentes_conta', Number(linha.id), gravar, { versao: atual });
         if (!salva) return conflito();

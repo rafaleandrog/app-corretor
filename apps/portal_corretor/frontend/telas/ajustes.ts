@@ -55,7 +55,7 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
     titulo: 'Como funciona',
     texto:
       'Use de 3 a 5 etapas abertas. Mais que isso esconde o que importa. "Conta como" liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta): é o que calcula as taxas do funil e escolhe a próxima abordagem. Etapa com negócio aberto não pode sair. Ganho e Perdido são fixos e ficam no fim. ' +
-      'Daqui também saem as regras prontas e a abordagem sugerida para cada etapa e temperatura, que alimentam a fila do dia e a mensagem sugerida na ficha do cliente. Regras prontas criam tarefas e avisos no Hoje. Nada é enviado ao cliente sozinho. “Sem resposta” e “Proposta que vence” rodam uma vez por dia; as outras reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta.',
+      'Daqui também saem as regras prontas e a abordagem sugerida para cada etapa e temperatura, que alimentam a fila do dia e a mensagem sugerida na ficha do cliente. Regras prontas criam tarefas e avisos no Início. Nada é enviado ao cliente sozinho. “Sem resposta” e “Proposta que vence” rodam uma vez por dia; as outras reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta.',
   },
   atendimento: {
     titulo: 'Horário de atendimento',
@@ -99,7 +99,7 @@ export function lerEstadoDoMenu() {
     ler('/conexoes', (r) => (!r?.disponivel ? 'indisponivel' : r.instagram ? (r.instagram.ultimo_erro ? 'atencao' : 'conectado') : 'desconectado') as EstadoAjustes['instagram']),
     ler('/negociador/config', (r) => (r ? { ligado: !!r.ligado, estilo: String(r.estilo ?? ''), conduz_padrao: String(r.conduz_padrao ?? 'ia') } : null)),
     ler('/conta', (r) => r?.configuracoes ?? null),
-    ler('/agentes', (r) => (r ? { agentes: ((r.agentes ?? []) as { modelo: string; estado: string }[]).map((a) => ({ modelo: a.modelo, estado: a.estado })), precisa: Number(r.precisa_de_voce ?? 0) } : null)),
+    ler('/agentes', (r) => (r ? { agentes: ((r.agentes ?? []) as { modelo: string; estado: string }[]).filter((a) => a.modelo !== 'porteiro').map((a) => ({ modelo: a.modelo, estado: a.estado })), precisa: Number(r.precisa_de_voce ?? 0) } : null)),
   ]).then(([instagram, negociador, configuracoes, agentes]) => {
     if (minha !== estadoMenu.seq || !g.vivo()) return;
     estadoMenu.dados = {
@@ -198,7 +198,7 @@ export function renderAjustes(atualizar: () => void) {
         <urbi-card titulo="Precisa de você" icone="fa-solid fa-hand">
           <urbi-stack>
             <urbi-prosa>${estadoMenu.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(estadoMenu.precisa)}</urbi-prosa>
-            <urbi-linha><urbi-botao variante="texto" href=${urbiVerso.href('/')}>Ver no Hoje</urbi-botao></urbi-linha>
+            <urbi-linha><urbi-botao variante="texto" href=${urbiVerso.href('/')}>Ver no Início</urbi-botao></urbi-linha>
           </urbi-stack>
         </urbi-card>`
       : html`<urbi-card titulo=${ajuda.titulo} icone="fa-solid fa-circle-info"><urbi-prosa papel="secundario">${ajuda.texto}</urbi-prosa></urbi-card>`}
@@ -212,7 +212,7 @@ export function renderAjustes(atualizar: () => void) {
   </urbi-stack>`;
   // Trocar de seção recria o centro: nada da anterior fica na tela.
   return moldura(
-    { menu: '/ajustes', lista, centro: keyed(aba, conteudo(aba, escolher)), contexto, rotulos: { lista: 'Seções', centro: 'Ajustes', contexto: 'Ajuda' } },
+    { menu: '/ajustes', referencia: itemDoMenu(aba) === 'agentes' ? 'agentes' : 'ajustes', lista, centro: keyed(aba, conteudo(aba, escolher)), contexto, rotulos: { lista: 'Seções', centro: 'Ajustes', contexto: 'Ajuda' } },
     atualizar,
   );
 }

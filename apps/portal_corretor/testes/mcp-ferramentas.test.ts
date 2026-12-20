@@ -16,10 +16,13 @@ import { BancoFalso, comServidor, type Ator } from './apoio';
 // `roles_externos`, `corretor` e `negociador`). Não há o que testar para ele; se o papel entrar no
 // manifesto, este teste precisa de um caso novo.
 
-type Declaracao = { rota: string; classe?: string; descricao?: string; destrutiva?: boolean; campos?: Record<string, { tipo: string; obrigatorio?: boolean }> };
+type Declaracao = { rota: string; classe?: string; descricao?: string; destrutiva?: boolean; categoria?: string; campos?: Record<string, { tipo: string; obrigatorio?: boolean }> };
 const bloco = (manifesto as unknown as { rotas: Record<string, Declaracao> }).rotas;
+// As ferramentas do corretor (o Meu agente). As da categoria `agentes` (B11) são do Porteiro, do Mensageiro e do
+// Negociador, cada uma só com o role da persona: o teste delas, por persona, papel e conta, é
+// `agentes-servico.test.ts` (o corretor e o admin recebem 403 lá).
 const ferramentas = Object.entries(bloco)
-  .filter(([, d]) => !d.classe || d.classe === 'ferramenta')
+  .filter(([, d]) => (!d.classe || d.classe === 'ferramenta') && d.categoria !== 'agentes')
   .map(([nome, d]) => ({ nome, metodo: d.rota.split(' ')[0], caminho: d.rota.split(' ')[1], d }));
 
 // ---------- Semente: duas contas, cada uma com um de tudo ----------
@@ -387,4 +390,11 @@ test('contatos_listar declara temperatura_desde como texto, e a descrição menc
   assert.equal(d.campos?.temperatura_desde?.tipo, 'texto');
   assert.ok(!d.campos?.temperatura_desde?.obrigatorio);
   assert.match(d.descricao ?? '', /esfriou desde/);
+});
+
+test('B8 (#368): "Para você" (ler, decidir e desfazer) não é ferramenta MCP — quem aprova é o corretor, na tela', () => {
+  const paraVoce = Object.entries(bloco).filter(([, d]) => d.rota.split(' ')[1].startsWith('/para-voce'));
+  assert.deepEqual(paraVoce.map(([, d]) => d.rota).sort(), ['GET /para-voce', 'GET /para-voce/:id', 'POST /para-voce/:id/decidir', 'POST /para-voce/:id/desfazer']);
+  for (const [nome, d] of paraVoce) assert.equal(d.classe, 'auxiliar_de_tela', `${nome}: fora do MCP`);
+  assert.ok(!ferramentas.some((f) => f.caminho.startsWith('/para-voce')));
 });
