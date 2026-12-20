@@ -354,7 +354,7 @@ export const estiloPortalMiami = css`
   :host([tema="miami"]) .ofertas .valor { margin-top: 4px; font: 600 20px/26px var(--mi-serifa); color: var(--mi-t1); }
   :host([tema="miami"]) .ofertas li.vale .quem { color: var(--mi-ambar); }
   :host([tema="miami"]) .ofertas li.vale .valor { color: var(--mi-turquesa); }
-  :host([tema="miami"]) .ofertas .texto { margin-top: 4px; font-size: 14px; line-height: 20px; }
+  :host([tema="miami"]) .ofertas .texto { margin-top: 4px; font-size: 14px; line-height: 20px; white-space: pre-line; overflow-wrap: anywhere; }
   :host([tema="miami"]) .portal form { margin-top: 12px; }
   :host([tema="miami"]) .portal .aviso { margin-top: 12px; font-size: 14px; }
   /* Visitas, pendências e jornada na mesma superfície. */

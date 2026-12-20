@@ -91,7 +91,7 @@ sem login.
 O portal é curado por você (o modelo do Compass One) e pensado para o celular. Toda tela tem no
 alto o seu nome com "corretor de imóveis" (e o CRECI, só se você tiver preenchido) e um título; no pé,
 o seu nome, **Falar no WhatsApp** e o **Aviso de privacidade**, que abre num toque e explica que o
-link é pessoal e que o que o cliente envia vai só para você.
+link é pessoal e que o que o cliente envia vai para você e para quem cuida do atendimento com você (o negociador convidado e os assistentes do app).
 
 **A entrada pelo link** saúda o cliente ("Olá") com "Aqui fica tudo o que <seu primeiro nome> separou
 para você." e mostra, nesta ordem:

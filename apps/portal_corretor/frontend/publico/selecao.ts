@@ -747,7 +747,7 @@ export class PcPortalCliente extends LitElement {
                     </div>
                   </div>`
                 : html`<div class="pilulas coluna">
-                    ${aceitavel ? html`<button class="botao" type="button" ?disabled=${this.enviando} id=${`aceitar-${n.ref}`} @click=${() => { this.confirmandoAceite = aceitavel.ref; this.focar(`#confirmar-aceite-${n.ref}`); }}>Aceitar ${reais(aceitavel.valor_c)}</button>` : nothing}
+                    ${aceitavel ? html`<button class=${this.ofertando === n.ref || this.mensagemEm === n.ref ? 'botao contorno' : 'botao'} type="button" ?disabled=${this.enviando} id=${`aceitar-${n.ref}`} @click=${() => { this.confirmandoAceite = aceitavel.ref; this.focar(`#confirmar-aceite-${n.ref}`); }}>Aceitar ${reais(aceitavel.valor_c)}</button>` : nothing}
                     <button class="botao contorno" type="button" aria-expanded=${this.ofertando === n.ref ? 'true' : 'false'} ?disabled=${this.enviando} @click=${() => { const abrir = this.ofertando !== n.ref; this.ofertando = abrir ? n.ref : null; this.erroOferta = null; if (abrir) this.focar(`#valor-${n.ref}`); }}>Fazer outra oferta</button>
                     <button class="botao contorno" type="button" aria-expanded=${this.mensagemEm === n.ref ? 'true' : 'false'} ?disabled=${this.enviando} @click=${() => { const abrir = this.mensagemEm !== n.ref; this.mensagemEm = abrir ? n.ref : null; if (abrir) this.focar(`#mensagem-${n.ref}`); }}>Falar com ${corretor === 'o corretor' ? corretor : `o ${corretor}`}</button>
                   </div>`}

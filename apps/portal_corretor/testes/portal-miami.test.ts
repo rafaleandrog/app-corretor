@@ -63,5 +63,5 @@ test('I9: Precisa de você — a resposta do vendedor vira "Resposta à sua prop
 });
 
 test('I9: aviso de privacidade do portal com o nome do corretor', () => {
-  assert.match(avisoPrivacidadePortal('Rafael'), /link é pessoal.*vai só para Rafael/);
+  assert.match(avisoPrivacidadePortal('Rafael'), /link é pessoal.*vai para Rafael e para quem cuida do seu atendimento/);
 });
