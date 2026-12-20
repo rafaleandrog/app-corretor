@@ -183,7 +183,11 @@ detectado. Não o altere. As filas vêm da mais antiga para a mais nova; os imó
     `pausada`, `aguardando_proprietario`, `ganha` nem `perdida` (as outras respondem 404): `{ negociacao, passagem: { envelope, negociacao_id, motivo_entrada, trecho_cliente, valor_citado_c, instrucao, perfil_comprador }, mandato: { sigiloso: true, aviso, preco_pedido_c, alvo_c, recuo_c, batna_vendedor, concessoes, passo_max_pct, rodadas_max, validade, validade_contraproposta_horas, autonomia }, propostas, mensagens, objecoes, imovel, comprador }`.
     O mandato é sigiloso: alvo, recuo e BATNA nunca vão ao comprador.
   - `POST /agentes/negociacoes/:id/movimento` com `{ envelope_id, movimento, contraproposta?, mensagem?, passar_ao_corretor?, motivo?, ... }`
-    (o JSON da resposta do Negociador) → `{ id, estado: "proposta" | "escalada", enviado: false }`. **Nada é
-    enviado ao cliente:** o movimento espera você em Para você, com o resultado das travas do mandato. O mesmo
+    (o JSON da resposta do Negociador) → `{ id, estado: "executada", enviado: true }` quando a contraproposta
+    sai pelo Portal, ou `{ id, estado: "escalada", enviado: false, motivo }` quando vai a Para você.
+    Só sai a contraproposta que traz `valor_c`, com **Negociar** delegado, mandato vigente em "Faz sozinho" com a
+    autorização do proprietário e as 7 garantias do mandato aprovadas (as mesmas do Negociador do app); ao
+    cliente vai só o texto montado pelo app, nunca a `mensagem` do agente. Aceite, mudança de mandato e envio
+    abaixo do recuo não existem nesta rota. O `motivo` nunca cita recuo, alvo nem BATNA. O mesmo
     corpo reenviado (comparado inteiro, inclusive o teto estimado do comprador) responde 200 `repetido`; corpo
     diferente para o item já tratado, 409 `JA_TRATADO`.

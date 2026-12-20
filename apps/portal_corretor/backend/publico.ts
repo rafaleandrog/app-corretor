@@ -14,6 +14,7 @@ import { semSigilo } from '../comum/negociacao';
 import { negociacaoPublica, ofertaPlausivel, ofertaProvavel, propostaAceitavel } from '../comum/portal-cliente';
 import { configDaConta, encerrada, gravarPropostaTravada, mandatoVigente } from './negociacao';
 import { executarMotor } from './negociador';
+import { negociadorDeForaAtivo } from './negociador-persona';
 import { depoisDeEntrarNoListener, entrarPeloCliente, meioDoListener, motorNaMensagem, rodarMotorNaMensagem, type Entrada } from './negociador-entrada';
 import { falaDePreco } from '../comum/negociador-gatilhos';
 import { aoPublicacaoProgramada } from './instagram';
@@ -1031,9 +1032,12 @@ async function aoPropostaDoPortal(conta: number, p: Linha, ctx: ContextoListener
     const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
     // O motor roda só numa oferta nova (o aceite é sempre passagem), com o Negociador ligado e conduzindo,
     // o gatilho "oferta registrada" ligado e mandato vigente.
+    // B14: com o Negociador de fora ativo na conta, a oferta nova da negociação da IA vai para ele (o envelope
+    // da oferta entra na fila dele, `envelopeDaPropostaDoPortal`): nem o motor do app, nem a tarefa de agora.
+    const persona = !aceite && viva.conduzida_por === 'ia' && (await negociadorDeForaAtivo(trx, conta));
     const motor =
-      !aceite && config.ligado && config.gatilhos.oferta_registrada !== false && viva.conduzida_por === 'ia' && !!mandato && String(mandato.validade).slice(0, 10) >= hoje;
-    if (!motor) {
+      !persona && !aceite && config.ligado && config.gatilhos.oferta_registrada !== false && viva.conduzida_por === 'ia' && !!mandato && String(mandato.validade).slice(0, 10) >= hoje;
+    if (!motor && !persona) {
       await trx.atualizarSe('negociacoes', nid, { estado: 'aguardando_corretor' }, { estado: viva.estado });
       await tarefa(trx, conta, contato, aceite ? `Cliente aceitou a proposta de ${reaisPt(valor_c)}: confirme e leve ao proprietário` : `Responder a oferta do portal: ${reaisPt(valor_c)}`);
     }

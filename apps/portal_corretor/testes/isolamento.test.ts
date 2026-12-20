@@ -643,3 +643,39 @@ test('B12 (#372): o lembrete de agente parado só toca envelope da própria cont
   await reagir.agente_parado({ payload: { acao_id: deA.id }, conta_id: 100 } as never, ctx as never);
   assert.equal(banco.linhas('acoes_agente').find((l) => l.id === deA.id)!.estado, 'escalada');
 });
+
+test('B14 (#375): o Negociador de fora de uma conta não envia nem lê na outra; a persona ativa em A não desliga o motor de B', async () => {
+  const banco = new BancoFalso({ ...UNICOS, acoes_agente: ['chave_idempotencia'] });
+  const semear = async (conta: number) => {
+    const d = banco.dados(conta);
+    const contato = await d.criar('contatos', { nome: `Cliente ${conta}`, papeis: 'comprador', responsavel_id: 1 });
+    const n = await d.criar('negociacoes', { codigo: `NEG-${conta}`, contato_id: contato.id, estado: 'ativa', conduzida_por: 'ia', rodadas: 1 });
+    const m = await d.criar('mandatos_negociacao', { negociacao_id: n.id, preco_pedido_c: 150_000_000, alvo_c: 141_357_913, recuo_c: 132_468_024, concessoes: [], passo_max_pct: 0.3, rodadas_max: 5, validade: '2099-12-31', autonomia: 'faz_sozinho', autorizacao_proprietario: { por: 'corretor' }, versao: 1 });
+    await d.atualizar('negociacoes', n.id, { mandato_id: m.id });
+    await d.criar('propostas', { negociacao_id: n.id, rodada: 1, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 135_000_000, canal: 'portal', estado: 'registrada' });
+    await d.criar('agentes_conta', { modelo: 'negociador', ligado: true, versao: 1, permissoes: { enviar_contraproposta: 'faz_sozinho' }, ...(conta === 100 ? { ultimo_sinal_em: new Date().toISOString() } : {}) });
+    const env = await d.criar('acoes_agente', { versao: 1, chave_idempotencia: `b14:${conta}`, recebido_em: new Date(Date.now() + 1000).toISOString(), remetente: { papel: 'cliente', contato_id: contato.id }, canal: 'portal_cliente', agente: 'app', titulo: 'x', sensibilidade: ['preco'], certeza: 'alta', tipo_acao: 'negociar', intencao: 'falar_preco', estado: 'a_planejar', destino: 'negociador', refs: { contato_id: contato.id, negociacao_id: n.id } });
+    return { n, env };
+  };
+  const a = await semear(100);
+  const b = await semear(200);
+  // Quem conduz: a persona ativa em A não vale em B (lá segue o motor do app). Antes de a persona de B dar sinal.
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', `/negociacoes/${a.n.id}`)).status, 404);
+    assert.equal((await chamar('GET', `/negociacoes/${b.n.id}`)).corpo.conducao.por, 'motor');
+  });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', `/negociacoes/${a.n.id}`)).corpo.conducao.por, 'persona');
+  });
+  const daContaA = () => JSON.stringify([...banco.tabelas].map(([t, ls]) => [t, (ls as Record<string, unknown>[]).filter((l) => l.conta_id === 100 && t !== 'agentes_conta')]));
+  const antes = daContaA();
+  const mov = { envelope_id: a.env.id, movimento: 'contraproposta', contraproposta: { valor_c: 147_000_000, validade_horas: 48 }, passar_ao_corretor: false };
+  await comServidor(rotas, { usuario: 63, conta: 200, papeis: ['negociador_ia'] }, banco, semShell, async (chamar) => {
+    const r = await chamar('POST', `/agentes/negociacoes/${a.n.id}/movimento`, mov);
+    assert.equal(r.status, 404);
+    assert.ok(!JSON.stringify(r.corpo).includes('132468024'));
+    assert.equal((await chamar('POST', `/agentes/negociacoes/${b.n.id}/movimento`, mov)).status, 404, 'envelope de A na negociação de B');
+  });
+  assert.equal(daContaA(), antes, 'a persona de B não enviou nada na conta A');
+  assert.ok(!banco.linhas('propostas').some((p) => p.direcao === 'vendedor'));
+});

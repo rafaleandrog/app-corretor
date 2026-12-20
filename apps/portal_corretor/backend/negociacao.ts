@@ -34,6 +34,7 @@ import { publicarEvento } from './eventos';
 import { comAutonomiaPadrao } from './agentes-dados';
 import { registrarMensagem } from './conversas';
 import { tentarPortal } from './portal';
+import { conducaoDa } from './negociador-persona';
 import { contaDoRequest } from './vitrine';
 
 // Negociação (bloco D1 da fase 1.6; spec 6.16, 7.1, 10.9.2, 10.9.3, 13 e Apêndice D). Só os dados e
@@ -406,7 +407,9 @@ negociacaoRotas.get(
     // "O que o proprietário aceita" (`mandato_resumo`, com alvo e recuo) entra DEPOIS de `semSigilo()`,
     // só para o corretor e o negociador humano (a guarda já o restringiu à negociação atribuída, D-112).
     // Qualquer outro papel não chega aqui (guarda `corretor`/`negociador`); mesmo assim, sem a chave.
-    const corpo = semSigilo({ ...negociacao, ...rotulos(negociacao), mandato, propostas, objecoes, ultima_fala: fala ? { texto: fala.mensagem_cliente, em: fala.criado_em } : null, sugestao, resumo });
+    // Quem conduz (B14, para a tela do Negócio): o Negociador de fora, o motor do app, a pessoa ou o corretor.
+    const conducao = await conducaoDa(dados, contaDoRequest(req), negociacao, (await configDaConta(dados)).ligado);
+    const corpo = semSigilo({ ...negociacao, ...rotulos(negociacao), mandato, propostas, objecoes, ultima_fala: fala ? { texto: fala.mensagem_cliente, em: fala.criado_em } : null, sugestao, resumo, conducao });
     const veMandato = ehCorretor(req) || soNegociador(req);
     res.json(veMandato ? { ...corpo, mandato_resumo: mandatoResumo(mandato) } : corpo);
   }),
