@@ -29,7 +29,7 @@ contatos sai pelo **Exportar dados** da ficha (cartão Privacidade).
 aqui", uma frase do porquê e um cartão cinza com o selo **Exemplo** (uma ficha de mentira, que nunca é
 gravada nem abre ficha), com os botões **Novo cliente** e **Importar planilha ou contatos**. O exemplo some
 assim que existe um cliente, e não aparece quando a lista está vazia só por causa de busca ou filtro.
-O mesmo vale, para conta sem registro do tipo, em Hoje (a fila só em conta sem nenhum cliente e a Agenda de hoje, à direita, só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
+O mesmo vale, para conta sem registro do tipo, no Início (a fila só em conta sem nenhum cliente e a Agenda de hoje, à direita, só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
 Estúdio e na Página antes de publicar.
 
 **Novo cliente** traz um aviso discreto — "Cadastre só quem já falou com você ou pediu contato. Registrar a
@@ -188,7 +188,7 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
   conta) e **Remover cliente** (o contato sai das listas, mas não é apagado). Contato com negócio em
   andamento não pode ser removido: encerre o negócio antes.
 
-Vindo do **Fazer agora** de Hoje, a ficha abre na aba **Resumo**, com o cartão **Próximo passo** e a
+Vindo do **Fazer agora** do Início, a ficha abre na aba **Resumo**, com o cartão **Próximo passo** e a
 **Mensagem sugerida** já carregada (o endereço traz `?sugerir=1`), e o **Fazer agora** dela abre o
 WhatsApp (por outro caminho vale a regra de sempre: a **Linha do tempo**, ou a aba do endereço). No Funil, tocar num cartão
 com **Abordagem atrasada** abre o cliente na coluna da direita, sem sair do Funil, também com a
@@ -299,12 +299,12 @@ das etapas de ganho e perda, até ele sair.
 Atividades são tarefas, ligações, mensagens, visitas, reuniões e retornos, com dia, hora e local,
 ligadas ou não a um contato e a um negócio.
 
-A **Agenda** abre em Hoje, pelo **Ver agenda** da Agenda de hoje (o endereço `/agenda` abre Hoje direto nela). Mostra as pendentes
+A **Agenda** abre no Início, pelo **Ver agenda** da Agenda de hoje (o endereço `/agenda` abre o Início direto nela). Mostra as pendentes
 dos próximos 14 dias agrupadas em Atrasadas, Hoje, Amanhã e os dias seguintes, até 500 de uma vez;
 passando disso, um aviso pede para resolver as atrasadas. Cada atividade tem o botão **Feito**; no
 **Mais**, abrir o cliente, "não veio" (visitas) e cancelar. Marcar como **feita** registra o contato
 com o cliente; feita, cancelada e "não compareceu" vão para a linha do tempo. Sem nada pendente, o
-botão **Abrir Clientes** leva à lista para agendar pela ficha. Essa lista de 14 dias não traz exemplo; o exemplo com **Agendar visita** fica na Agenda de hoje, na coluna da direita de Hoje.
+botão **Abrir Clientes** leva à lista para agendar pela ficha. Essa lista de 14 dias não traz exemplo; o exemplo com **Agendar visita** fica na Agenda de hoje, na coluna da direita do Início.
 
 Cada linha mostra o cliente e, nas visitas, o código do imóvel. O detalhe da visita (retorno do
 cliente) fica na ficha do imóvel; numa visita marcada sem imóvel, o retorno vai para a linha do tempo
@@ -315,7 +315,7 @@ do cliente.
 
 **Lembrete de visita:** um dia antes de cada visita pendente (ou no prazo escolhido em Ajustes ›
 Horário de atendimento), você recebe uma notificação na plataforma com a visita, a hora, o
-cliente e o local. Clicar nela abre Hoje na agenda dos próximos 14 dias.
+cliente e o local. Clicar nela abre o Início na agenda dos próximos 14 dias.
 - Visita feita, cancelada ou removida antes da hora não gera lembrete.
 - Visita marcada para dali a menos tempo que o prazo também não gera.
 - Mudar o prazo (ou desligar com 0) vale na hora para os lembretes que ainda não saíram; com outro

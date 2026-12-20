@@ -9,7 +9,7 @@ O **Assistente** abre um chat **na coluna da direita da tela em que você está*
 tela continua ali, e **Fechar** (×), no topo do chat, o tira da coluna. Em **Números**, já no desenho novo, a lista e o centro ficam como estavam. Nas demais telas, a tela recarrega ao abrir e ao fechar o Assistente. Ele não está mais no menu:
 - Nas telas em colunas, é o botão **Assistente** (✦) no fim do cabeçalho da coluna esquerda.
 - Nas demais, é o botão **Assistente** no alto da tela, ao lado de **Criar**.
-- O endereço antigo `/assistente` abre **Hoje** com o Assistente aberto.
+- O endereço antigo `/assistente` abre o **Início** com o Assistente aberto.
 
 Dá para perguntar por escrito ou ditar pelo microfone do campo, quando a transcrição de voz estiver liberada.
 - No topo do chat ficam **três perguntas sugeridas** da tela em que você está (por exemplo, em Números:
@@ -24,7 +24,7 @@ Dá para perguntar por escrito ou ditar pelo microfone do campo, quando a transc
 | Pergunta | Exemplo | De onde vem a resposta |
 |---|---|---|
 | **Como usar o app** | "como conecto meu Instagram?", "dá para mandar uma seleção para o cliente?" | Deste manual (os artigos da documentação do app) e do que já está ligado na sua conta |
-| **Quem atender** | "quem eu atendo primeiro hoje?" | Da fila do dia de Hoje, com o motivo de cada um |
+| **Quem atender** | "quem eu atendo primeiro hoje?" | Da fila do dia do Início, com o motivo de cada um |
 | **Sobre um cliente** | "esse cliente vale insistir?" | Da ficha do cliente: temperatura, último contato, próximo passo, perfil de busca e histórico recente |
 
 **A resposta:**

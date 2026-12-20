@@ -255,7 +255,7 @@ Na tela:
 - medição ligada e primeiro sinal gravado há menos de 30 dias: "Medindo desde {dia}." embaixo dos
   números (sem nenhum sinal gravado ainda, a frase não aparece).
 
-O **Hoje** mostra os mesmos três números no cartão Resultados, na linha **Sua página (30 dias)**
+O **Início** mostra os mesmos três números no cartão Resultados, na linha **Sua página (30 dias)**
 (`pagina_30d` em `GET /inicio`).
 
 ## Que imóvel aparece
