@@ -407,6 +407,8 @@ class NovoImovel extends EventTarget {
       await this.salvarTudo();
       // "Só por link" e "Só você" tiram da Página um imóvel que estava publicado.
       if (this.onde !== 'publico' && this.ficha?.imovel.publicado_pagina) await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, { publicado_pagina: false }));
+      // Digitado durante esse PATCH: ainda vai, antes de sair (mesma garantia do Publicar).
+      if (this.sujo) await this.salvarTudo();
     });
     if (!ok) return;
     urbiVerso.notificar('Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.', 'sucesso');
@@ -579,6 +581,7 @@ class NovoImovel extends EventTarget {
         if (lidas) this.leuFotosAgora = true;
         this.editados.delete('caracteristicas');
         await this.reler();
+        if (this.falha) throw this.falha; // sem a releitura, as novas leituras não chegaram à tela
         this.sugerirDasFotos();
       });
       if (ok) urbiVerso.notificar('Leitura das fotos refeita. Confira as características.', 'sucesso');
