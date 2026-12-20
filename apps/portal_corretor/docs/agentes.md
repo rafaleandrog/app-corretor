@@ -15,11 +15,25 @@ agente novo.
 
 - **À esquerda**, o menu de Ajustes. A linha de **Agentes** diz quantos estão ligados e quantos chegam
   em breve (por exemplo, "1 ligado · 2 em breve").
-- **No centro**, os quatro agentes em cartões (dois por linha; no celular, um embaixo do outro). Cada
-  cartão tem o nome, o que ele faz e o estado (**Ligado**, **Desligado**, **Em breve** e, no Meu agente,
-  o da tabela abaixo). O do Negociador e o do Atendente do site têm o interruptor que liga e desliga.
-  Clique num cartão para ver o detalhe embaixo. O agente escolhido fica no endereço
-  (`/ajustes?aba=agentes&agente=negociador`); sem ele, abre o Negociador.
+- **No centro**, de cima para baixo:
+  - **Resumo do dia** (do Porteiro): **Lidas hoje**, **Resolvidas sem você** e **Passadas a você**, sempre com
+    a contagem real ("18 de 23 lidas"); "—" quando o app ainda não somou.
+  - **Os agentes em cartões** (dois por linha; no celular, um embaixo do outro): **Porteiro · classifica**
+    (com "Sempre ligado", sem interruptor: ele só lê e diz o que fazer, não responde ninguém),
+    **Mensageiro · age** e **Negociador · momentos decisivos** ("Preço e acordo final são sempre seus"),
+    cada um com a linha **Hoje: 23 lidas · 18 resolvidas sem você · 2 passadas a você**, mais o Meu agente e
+    o Atendente do site. O do Negociador e o do Atendente do site têm o interruptor que liga e desliga.
+    Clique num cartão para ver o detalhe embaixo. O agente escolhido fica no endereço
+    (`/ajustes?aba=agentes&agente=negociador`); sem ele, abre o Negociador.
+  - **Conexão dos agentes:** o estado de cada um (**Conectado** ou **Ainda não disponível**) e o último
+    sinal. Enquanto a ativação dos agentes não chega, não há botão de conectar. Fica sempre visível o
+    aviso: "Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para
+    essa conta; no Negociador, isso inclui o mínimo que o proprietário aceita."
+  - **O que cada um faz sozinho:** uma linha por verbo, com quem faz e o que é. **Registrar** e **escalar**
+    têm cadeado ("Sempre"); o que a lista do agente marca como seu (preço, desconto, reserva, comissão,
+    aprovar peça, proposta, aceite final, abaixo do recuo) tem cadeado e "Sempre com você". O resto tem a
+    chave de ligar: desligado, o agente prepara e você aprova em **Para você**; ligado, ele faz sozinho e o que já foi
+    enviado ao cliente não se desfaz. A chave grava pelo próprio agente, com a versão lida.
 - **À direita**, **Como funcionam os agentes** e **Precisa de você**, com quantas negociações esperam a
   sua decisão e o atalho **Ver no Início**. Com o **Meu agente** aberto, ela mostra no lugar **Por que a
   equipe ativa?** e **Ajuda**.
