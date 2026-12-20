@@ -287,3 +287,127 @@ export const estiloTemas = css`
     :host([tema="vitrine"]) header.topo h1 { font-size: 16px; line-height: 20px; }
   }
 `;
+
+// Portal do Cliente e Seleção no padrão Miami (I9, #388; referências R4-Portal, R4-Portal-selecao e
+// R4-Portal-proposta): uma coluna só, centralizada, com rótulo mono, título serifado (o único brilho da
+// tela), cartões planos de 1 px e raio 16, pílulas de 44 px e o rodapé com o aviso de privacidade. Usa a
+// paleta do bloco :host([tema="miami"]) acima (o componente põe o atributo); nada aqui muda a Página.
+export const estiloPortalMiami = css`
+  :host([tema="miami"]) main.portal { max-width: 560px; margin: 0 auto; padding: 20px 20px 24px; }
+  :host([tema="miami"]) main.portal.com-compositor { padding-bottom: 112px; }
+  :host([tema="miami"]) .portal h1 { margin: 8px 0 0; font: 600 26px/32px var(--mi-serifa); color: var(--mi-t1); letter-spacing: -0.01em; overflow-wrap: anywhere;
+    text-shadow: 0 0 18px color-mix(in srgb, var(--mi-rosa) 45%, transparent); }
+  :host([tema="miami"]) .portal .rotulo-mi { color: var(--mi-t2); font-size: 11px; letter-spacing: 0.1em; overflow-wrap: anywhere; }
+  :host([tema="miami"]) .portal .sub { margin: 6px 0 0; color: var(--mi-t2); }
+  :host([tema="miami"]) .portal .sub.mono { font: 500 11px/1.6 var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+  :host([tema="miami"]) .portal h2 { font: 600 18px/24px var(--mi-serifa); margin: 0; color: var(--mi-t1); }
+  :host([tema="miami"]) .portal h3 { font: 600 15px/20px var(--mi-corpo); margin: 0; color: var(--mi-t1); }
+  :host([tema="miami"]) .portal .suave { color: var(--mi-t2); font-size: 14px; }
+  :host([tema="miami"]) .portal .texto { color: var(--mi-t2); }
+  :host([tema="miami"]) .voltar { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0 0 -4px; padding: 0 4px; border: 0; background: none;
+    color: var(--mi-turquesa); font: 600 11px/14px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+  /* Cartão Miami: superfície 1, borda de 1 px, raio 16; o "Precisa de você" com a borda turquesa. */
+  :host([tema="miami"]) .bloco { background: var(--mi-s1); border: 1px solid var(--mi-borda); border-radius: 16px; padding: 16px; margin-top: 12px; color: var(--mi-t1); }
+  :host([tema="miami"]) .bloco.precisa { border-color: var(--mi-turquesa); }
+  :host([tema="miami"]) .bloco .etiqueta { font: 500 11px/14px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mi-ambar); }
+  :host([tema="miami"]) .bloco .titulo-bloco { font: 600 18px/24px var(--mi-serifa); margin-top: 6px; color: var(--mi-t1); overflow-wrap: anywhere; }
+  :host([tema="miami"]) .bloco .detalhe { color: var(--mi-t2); margin: 4px 0 12px; }
+  :host([tema="miami"]) .bloco .nota { color: var(--mi-t2); font-size: 13px; line-height: 20px; margin: 12px 0 0; }
+  /* Atalhos da entrada: linhas de 56 px separadas por filete, com o chevron turquesa. */
+  :host([tema="miami"]) .atalhos { padding: 0 16px; }
+  :host([tema="miami"]) .atalhos button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border: 0; border-top: 1px solid var(--mi-borda);
+    background: none; color: var(--mi-t1); font: inherit; text-align: left; cursor: pointer; }
+  :host([tema="miami"]) .atalhos button:first-child { border-top: 0; }
+  :host([tema="miami"]) .atalhos .nome { display: block; font: 700 15px/20px var(--mi-corpo); color: var(--mi-t1); }
+  :host([tema="miami"]) .atalhos .estado { display: block; margin-top: 2px; font: 500 11px/16px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mi-t2); }
+  :host([tema="miami"]) .atalhos .texto-atalho { flex: 1; min-width: 0; }
+  :host([tema="miami"]) .atalhos .seta { flex: none; color: var(--mi-turquesa); display: inline-flex; }
+  /* Pílulas: a principal (turquesa, texto escuro) e as de contorno; nunca branco sobre o acento. */
+  :host([tema="miami"]) .portal .botao { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--mi-turquesa); background: var(--mi-turquesa); color: var(--mi-sobre);
+    font: 700 14px/18px var(--mi-corpo); text-align: center; }
+  :host([tema="miami"]) .portal .botao.contorno { background: var(--mi-s1); color: var(--mi-t1); border-color: var(--mi-borda-forte); }
+  :host([tema="miami"]) .portal .botao.contorno:hover { background: var(--mi-s2); }
+  :host([tema="miami"]) .portal .botao[aria-pressed="true"] { background: var(--mi-turquesa); color: var(--mi-sobre); border-color: var(--mi-turquesa); }
+  :host([tema="miami"]) .pilulas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  :host([tema="miami"]) .pilulas.coluna { flex-direction: column; }
+  :host([tema="miami"]) .pilulas.coluna .botao { width: 100%; }
+  /* Imóvel da seleção: foto de 120 px, nome, linha mono, preço serifado e as reações. */
+  :host([tema="miami"]) .imovel { background: var(--mi-s1); border: 1px solid var(--mi-borda); border-radius: 16px; overflow: hidden; margin-top: 12px; }
+  :host([tema="miami"]) .imovel .galeria { border-radius: 0; gap: 0; }
+  :host([tema="miami"]) .imovel .galeria img { border-radius: 0; flex-basis: 100%; height: 120px; aspect-ratio: auto; }
+  :host([tema="miami"]) .imovel .sem-foto { height: 120px; background: var(--mi-s2); }
+  :host([tema="miami"]) .imovel .corpo { padding: 14px 16px 16px; }
+  :host([tema="miami"]) .imovel .cabeca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  :host([tema="miami"]) .imovel .titulo { font: 700 15px/20px var(--mi-corpo); color: var(--mi-t1); overflow-wrap: anywhere; }
+  :host([tema="miami"]) .imovel .dados { margin-top: 4px; font: 500 11px/16px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mi-t2); }
+  :host([tema="miami"]) .imovel .preco { margin-top: 8px; font: 600 20px/26px var(--mi-serifa); color: var(--mi-t1); }
+  :host([tema="miami"]) .imovel details { margin-top: 8px; }
+  :host([tema="miami"]) .imovel summary { display: flex; align-items: center; min-height: 44px; color: var(--mi-turquesa); font-size: 14px; cursor: pointer; }
+  :host([tema="miami"]) .chip { display: inline-block; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--mi-ambar) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--mi-ambar) 40%, transparent); color: var(--mi-ambar); font: 600 11px/14px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+  /* Proposta: as ofertas em ordem (quem, quando, quanto); a última que vale em âmbar e turquesa. */
+  :host([tema="miami"]) .ofertas { list-style: none; margin: 0; padding: 0; }
+  :host([tema="miami"]) .ofertas li { padding: 12px 0; border-bottom: 1px solid var(--mi-borda); }
+  :host([tema="miami"]) .ofertas li:first-child { padding-top: 0; }
+  :host([tema="miami"]) .ofertas li:last-child { border-bottom: 0; padding-bottom: 0; }
+  :host([tema="miami"]) .ofertas .quem { font: 500 11px/16px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mi-t2); }
+  :host([tema="miami"]) .ofertas .valor { margin-top: 4px; font: 600 20px/26px var(--mi-serifa); color: var(--mi-t1); }
+  :host([tema="miami"]) .ofertas li.vale .quem { color: var(--mi-ambar); }
+  :host([tema="miami"]) .ofertas li.vale .valor { color: var(--mi-turquesa); }
+  :host([tema="miami"]) .ofertas .texto { margin-top: 4px; font-size: 14px; line-height: 20px; white-space: pre-line; overflow-wrap: anywhere; }
+  :host([tema="miami"]) .portal form { margin-top: 12px; }
+  :host([tema="miami"]) .portal .aviso { margin-top: 12px; font-size: 14px; }
+  /* Visitas, pendências e jornada na mesma superfície. */
+  :host([tema="miami"]) .lista-mi { list-style: none; margin: 0; padding: 0; }
+  :host([tema="miami"]) .lista-mi > li { background: var(--mi-s1); border: 1px solid var(--mi-borda); border-radius: 16px; padding: 16px; margin-top: 12px; color: var(--mi-t1); }
+  :host([tema="miami"]) .lista-mi > li.parada { display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; }
+  :host([tema="miami"]) .lista-mi > li.parada > * { grid-column: 2; }
+  :host([tema="miami"]) .lista-mi .numero { grid-column: 1; grid-row: 1 / span 3; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--mi-turquesa); color: var(--mi-turquesa);
+    font: 600 13px/1 var(--mi-mono); display: flex; align-items: center; justify-content: center; }
+  :host([tema="miami"]) .dia-roteiro { margin: 20px 0 0; }
+  :host([tema="miami"]) .dia-roteiro a { display: inline-flex; align-items: center; min-height: 44px; }
+  :host([tema="miami"]) .pendencia { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  :host([tema="miami"]) .pendencia + .pendencia { border-top: 1px solid var(--mi-borda); padding-top: 12px; margin-top: 12px; }
+  :host([tema="miami"]) .jornada { list-style: none; margin: 12px 0 0; padding: 0 0 0 22px; border-left: 1px solid var(--mi-borda); }
+  :host([tema="miami"]) .jornada li { position: relative; padding: 0 0 16px; color: var(--mi-t1); }
+  :host([tema="miami"]) .jornada li::before { content: ''; position: absolute; left: -28px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--mi-turquesa); border: 1px solid var(--mi-bg); }
+  :host([tema="miami"]) .jornada li.inicio::before { background: var(--mi-bg); border-color: var(--mi-turquesa); }
+  :host([tema="miami"]) .secao { margin-top: 28px; }
+  :host([tema="miami"]) .portal .sem-margem { margin: 0; }
+  :host([tema="miami"]) .portal .depois-titulo { margin: 6px 0 0; }
+  :host([tema="miami"]) .portal .depois-etiqueta { margin: 12px 0 0; }
+  :host([tema="miami"]) .bloco .etiqueta + .pendencia { margin-top: 12px; }
+  /* Conversa: a mesma estrutura de antes (balões e o compositor fixo), só com a paleta. */
+  :host([tema="miami"]) .chat { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  :host([tema="miami"]) .balao { max-width: 82%; padding: 10px 12px; border-radius: 16px; background: var(--mi-s1); border: 1px solid var(--mi-borda); font-size: 14px; line-height: 20px; color: var(--mi-t1); }
+  :host([tema="miami"]) .balao .texto-balao { white-space: pre-line; overflow-wrap: anywhere; }
+  :host([tema="miami"]) .balao.voce { align-self: flex-end; background: var(--mi-s3); border-color: var(--mi-borda-forte); }
+  :host([tema="miami"]) .balao .autor { font: 500 11px/16px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mi-turquesa); }
+  :host([tema="miami"]) .balao .hora { display: block; margin-top: 4px; font: 400 11px/15px var(--mi-mono); color: var(--mi-t2); text-align: right; }
+  :host([tema="miami"]) .balao .botao { margin-top: 8px; }
+  :host([tema="miami"]) .balao.cartao-chat { padding: 0; overflow: hidden; max-width: 270px; }
+  :host([tema="miami"]) .cartao-chat img, :host([tema="miami"]) .cartao-chat .sem-foto { display: block; width: 100%; height: 120px; object-fit: cover; background: var(--mi-s2); }
+  :host([tema="miami"]) .cartao-chat .corpo { padding: 10px 12px; }
+  :host([tema="miami"]) .cartao-chat .titulo { font: 700 15px/20px var(--mi-corpo); }
+  :host([tema="miami"]) .cartao-chat .dados { font: 500 11px/16px var(--mi-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mi-t2); }
+  :host([tema="miami"]) .cartao-chat .preco { font: 600 17px/22px var(--mi-serifa); }
+  :host([tema="miami"]) .cartao-chat .botoes { display: flex; border-top: 1px solid var(--mi-borda); }
+  :host([tema="miami"]) .cartao-chat .botoes button { flex: 1; min-height: 44px; border: 0; background: none; color: var(--mi-turquesa); font: 700 13px/16px var(--mi-corpo); cursor: pointer; }
+  :host([tema="miami"]) .cartao-chat .botoes button + button { border-left: 1px solid var(--mi-borda); }
+  :host([tema="miami"]) .cartao-chat .botoes button[aria-pressed="true"] { background: var(--mi-turquesa); color: var(--mi-sobre); }
+  :host([tema="miami"]) .compositor { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--mi-lateral); border-top: 1px solid var(--mi-borda); }
+  :host([tema="miami"]) .compositor form { max-width: 560px; margin: 0 auto; padding: 10px 20px 16px; display: flex; align-items: center; gap: 8px; }
+  :host([tema="miami"]) .compositor input { flex: 1; min-width: 0; border-radius: 999px; padding: 0 16px; }
+  :host([tema="miami"]) .compositor button { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--mi-turquesa); color: var(--mi-sobre);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  :host([tema="miami"]) .compositor .aviso { margin: 10px 20px 0; }
+  /* Rodapé: o nome em mono e o aviso de privacidade (botão de 44 px que abre o texto). */
+  :host([tema="miami"]) footer.rodape-portal { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--mi-borda); text-align: center; }
+  :host([tema="miami"]) footer.rodape-portal .assinatura { font: 500 11px/16px var(--mi-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mi-t2); overflow-wrap: anywhere; }
+  :host([tema="miami"]) footer.rodape-portal .zap { margin-top: 12px; }
+  :host([tema="miami"]) footer.rodape-portal button.link { min-height: 44px; margin-top: 4px; padding: 0 8px; border: 0; background: none; color: var(--mi-t2); font: 400 13px/18px var(--mi-corpo);
+    text-decoration: underline; cursor: pointer; }
+  :host([tema="miami"]) footer.rodape-portal .aviso-privacidade { margin-top: 8px; text-align: left; background: var(--mi-s1); border: 1px solid var(--mi-borda); border-radius: 16px; padding: 12px 14px;
+    font-size: 13px; line-height: 20px; color: var(--mi-t2); }
+  :host([tema="miami"]) .centro h2 { font: 600 22px/28px var(--mi-serifa); color: var(--mi-t1); }
+`;
