@@ -8,6 +8,7 @@ import {
   contarCoorte,
   dinheiroDoInicio,
   evolucaoConversao,
+  porOrigemConversao,
   funilDeSeis,
   janelaAnterior,
   janelaDeVenda,
@@ -363,6 +364,10 @@ export async function conversaoDaConta(dados: HelperDados, negocios: NegocioNum[
     taxas,
     funil: funilDeSeis(atual, visitas),
     evolucao: evolucaoConversao(filtrados, j),
+    // A mesma evolução na janela anterior, de mesmo tamanho, para a segunda série do gráfico.
+    evolucao_anterior: evolucaoConversao(filtrados, ant),
+    // "Por origem": a coorte de venda de cada canal (mesma coorte de "contato vira venda").
+    por_origem: porOrigemConversao(filtrados, venda),
     sem_imovel: semImovel,
   };
 }
