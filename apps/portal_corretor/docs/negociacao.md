@@ -183,6 +183,28 @@ conta. Ela recebe um código `NG-0001`, `NG-0002`… e guarda o cliente do negó
   comprador. Não são sigilosos. Se a fonte que a IA escreveu revelaria o seu mandato, ela é retida e, no
   lugar, você vê a própria mensagem do cliente ("Mensagem do cliente: …"), só na sua tela.
 
+### O resumo do Negócio
+
+O detalhe da negociação (`GET /negociacoes/:id`) traz, pronto para a tela do Negócio, o bloco
+`resumo`, que ninguém precisa recalcular:
+
+- **Rodada:** "Rodada 2 de 4" (a rodada em que a negociação está, de quantas o mandato vigente
+  permite). Sem mandato, só "Rodada 2".
+- **Proposta vale até:** a validade da última proposta registrada, de qualquer lado. Sem proposta,
+  ou se a última não tem validade, vazio.
+- **Comissão deste negócio:** a comissão em reais que você informou no negócio; sem ela, o
+  percentual sobre o valor do negócio, por exemplo "R$ 47.750 · 5% de R$ 955 mil". **Não é
+  ponderada pela etapa:** é o que este negócio rende se fechar. É outro número que a "comissão
+  prevista" do Início, que soma os negócios em aberto pesando cada um pela etapa, por isso o rótulo é
+  diferente. Sem valor nem comissão no negócio, o campo vem vazio (nunca R$ 0).
+
+Para o **corretor** e para o **negociador humano** a quem a negociação está atribuída, o detalhe
+traz também o cartão **"O que o proprietário aceita"** (`mandato_resumo`), sempre com a marca "só
+você vê": preço pedido, alvo, **mínimo aceito** (o ponto de recuo), número de rodadas e passo máximo
+(em pontos percentuais: 2 quer dizer 2%). A BATNA do vendedor não entra no cartão; continua só no
+mandato completo. Sem mandato vigente, o cartão vem vazio para o corretor e para o negociador humano
+atribuído. Para qualquer outra pessoa o cartão não vem, nem vazio.
+
 ## Mandato: até onde o Negociador pode ir
 
 O **mandato** é o combinado do corretor com o proprietário para aquela negociação:
@@ -224,10 +246,12 @@ R$ 872.000). Como o intervalo encolhe, a concessão diminui a cada rodada.
 ### O que é sigiloso e quem vê
 
 **Alvo, ponto de recuo e BATNA do vendedor nunca são revelados pelo Negociador** (regra do dono do
-produto). No app, eles só aparecem para o **corretor da conta** e para o **administrador do app** (que precisa estar associado a uma conta), e só no mandato da negociação. O **negociador humano**, que é da equipe do corretor, lê o mandato completo, com os três campos, mas só o das negociações atribuídas a ele e só em leitura. A equipe da plataforma com só o papel de operação não passa nas telas e rotas de negociação (o guarda exige o papel `corretor`, o papel `negociador` com a negociação atribuída, ou o nível de administrador do app); quem tem operação e também é administrador do app passa, desde que esteja associado a uma conta.
+produto). No app, eles só aparecem para o **corretor da conta** e para o **administrador do app** (que precisa estar associado a uma conta), e só no mandato da negociação e no cartão "O que o proprietário aceita" do resumo do Negócio (alvo e recuo; a BATNA, só no mandato). O **negociador humano**, que é da equipe do corretor, lê o mandato completo, com os três campos, mas só o das negociações atribuídas a ele e só em leitura. A equipe da plataforma com só o papel de operação não passa nas telas e rotas de negociação (o guarda exige o papel `corretor`, o papel `negociador` com a negociação atribuída, ou o nível de administrador do app); quem tem operação e também é administrador do app passa, desde que esteja associado a uma conta.
 Ficam fora de:
-- a lista e o detalhe da negociação (o mandato aparece ali só com o que não é sigiloso);
+- a lista e o detalhe da negociação (o mandato aparece ali só com o que não é sigiloso; o cartão do
+  resumo do Negócio, para os mesmos dois papéis, é a única exceção no detalhe);
 - as propostas;
+- as ferramentas do Meu agente (o detalhe da negociação não é ferramenta: só a tela o lê);
 - os **avisos e eventos** do app (que levam só os números de identificação, nunca valores);
 - a exportação de contatos e a ficha do cliente;
 - tudo o que o cliente vê: portal, seleções, página pública e vitrine.
@@ -711,7 +735,8 @@ O mesmo vale para os demais eventos da conta (clientes, visitas, negócios, imó
   Atendente do site), onde a
   plataforma ainda não deixa o app gravar na conta antes de publicar. O dado chega ao app só pelo
   evento, e o negociador também o lê:
-  - `lead_recebido`: nome, telefone, e-mail e mensagem de quem pediu contato pela página, e a versão
+  - `lead_recebido`: nome, telefone, e-mail e mensagem de quem pediu contato pela página, o bairro do
+    imóvel de quem quer vender (escrito pelo visitante), e a versão
     embaralhada do endereço de internet do envio (`ip_hash`, só enquanto o parâmetro `ip_hash_segredo` estiver preenchido; sem ele o campo fica em branco);
   - `reacao_recebida`: o comentário do cliente na reação a um imóvel da seleção;
   - `acao_cliente_recebida`: o texto da mensagem que o cliente mandou pelo portal (e o valor de uma

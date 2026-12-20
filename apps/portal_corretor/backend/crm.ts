@@ -29,6 +29,7 @@ import { marcoMaisAvancado } from '../comum/numeros';
 import { programarLembreteVisita } from './lembretes';
 import { payloadDaMensagem, registrarMensagem } from './conversas';
 import { linkWhatsapp } from '../comum/pagina';
+import { prepararDocumentos } from './documentos';
 
 const marcoDe = (e: Record<string, any> | null | undefined): string | null => (e ? (e.marco ?? MARCO_PADRAO[e.nome] ?? null) : null);
 
@@ -78,7 +79,7 @@ export async function registrar(
 }
 
 /** A origem (canal + campanha) é reaproveitada: uma linha por par na conta. */
-async function origem(dados: HelperDados, canal: unknown, campanha: unknown): Promise<number | null> {
+export async function origem(dados: HelperDados, canal: unknown, campanha: unknown): Promise<number | null> {
   const c = typeof canal === 'string' && (CANAIS as readonly string[]).includes(canal) ? canal : null;
   if (!c) return null;
   const camp = typeof campanha === 'string' && campanha.trim() ? campanha.trim().slice(0, 200) : null;
@@ -250,7 +251,7 @@ crmRotas.get(
  * Registra o consentimento confirmado pelo corretor (linha em `consentimentos`, `contatos.consentimento_em` e a linha do
  * tempo). Usada pela rota própria e pelo cadastro manual de cliente; devolve o `aceito_em`.
  */
-async function gravarConsentimento(dados: HelperDados, req: Request, contatoId: number, canal: string): Promise<string> {
+export async function gravarConsentimento(dados: HelperDados, req: Request, contatoId: number, canal: string): Promise<string> {
   const aceito_em = agora();
   await dados.criar('consentimentos', { contato_id: contatoId, texto_versao: 'v1', canal, declarado: false, registrado_por_id: eu(req), aceito_em });
   await dados.atualizar('contatos', contatoId, { consentimento_em: aceito_em });
@@ -574,6 +575,13 @@ crmRotas.post(
       responsavel_id: eu(req),
       origem_id: contato.origem_id ?? null,
     });
+    // Documentos do negócio (B7, #367): nasce com a lista padrão do tipo dele. Falha aqui não desfaz o
+    // negócio: a primeira leitura de `/negocios/:id/documentos` dá a lista.
+    try {
+      await dados.transaction(async (trx) => prepararDocumentos(trx, (await trx.buscar('negocios', Number(negocio.id), { travar: true }))!));
+    } catch (e) {
+      console.warn(`[portal_corretor] negócio ${negocio.id}: lista de documentos não preparada: ${(e as Error).message}`);
+    }
     await registrar(dados, req, { tipo: 'negocio.criado', alvo_tipo: 'negocio', alvo_id: negocio.id, contato_id: cid, resumo: `Negócio aberto: ${negocio.titulo} (${primeira.nome})` });
     // Gatilho `etapa_proposta` (10.9.4) também no negócio que já nasce na Proposta (o funil cuja primeira
     // etapa em andamento é ela): o Negociador entra como entraria se o negócio tivesse chegado lá.

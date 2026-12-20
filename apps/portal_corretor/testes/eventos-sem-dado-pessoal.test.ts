@@ -29,6 +29,10 @@ const eh_id = (c: string) => c.endsWith('_id') || ['negociacao', 'proposta', 'vi
 const NAO_PESSOAIS = new Set([
   // Atendente do site (#294): o id da conversa (gerado pelo navegador), os códigos citados, o sinal e os tokens.
   'conversa', 'imoveis_citados', 'sem_resposta', 'tokens_entrada', 'tokens_saida',
+  // A campanha do link (#363): a fonte do anúncio (vocabulário de `origens.canal`) e o texto da campanha, já limpos (nada do visitante).
+  'fonte', 'campanha',
+  // "Quero vender" (#369): o assunto e o tipo do imóvel são rótulos fechados (o bairro é texto livre: residual, abaixo).
+  'assunto', 'imovel_tipo',
   'codigo', 'imovel_codigo', 'reacao', 'tipo', 'origem', 'agendada_para', 'quando', 'valor_c', 'rede', 'total', 'novos', 'atualizados', 'ignorados', 'motivo_perda']);
 /**
  * Tipo auditável (auditoria.md): a trilha da plataforma exige `ator.desc` não vazio, então o nome de quem agiu vai no
@@ -42,7 +46,8 @@ const auditavel = (tipo: string) => !!(manifesto.eventos as Record<string, { aud
  */
 const RESIDUAL: Record<string, string[]> = {
   // `ip_hash`: a origem do envio embaralhada (D-129), guardada com a declaração de consentimento.
-  lead_recebido: ['nome', 'telefone', 'email', 'mensagem', 'ip_hash'],
+  // `imovel_bairro` (#369): o bairro do imóvel a vender, texto do visitante (só limpo de sinais e cortado).
+  lead_recebido: ['nome', 'telefone', 'email', 'mensagem', 'ip_hash', 'imovel_bairro'],
   reacao_recebida: ['comentario'],
   acao_cliente_recebida: ['texto'],
   // Atendente do site (#294): a pergunta do visitante e a resposta dada a ele nascem no `wh`.
@@ -552,11 +557,11 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   });
 
   // Página do corretor: contato pelo formulário e clique no link.
-  await webhook('formulario_lead', { conta_id: 100 }, { nome: her.nome, telefone: her.telefone, email: her.email, mensagem: fala(her), imovel_codigo: 'IM-9901', consentimento: true }, '10.9.0.5');
+  await webhook('formulario_lead', { conta_id: 100 }, { nome: her.nome, telefone: her.telefone, email: her.email, mensagem: fala(her), imovel_codigo: 'IM-9901', consentimento: true, utm_source: 'instagram', utm_campaign: 'apto-asa-norte' }, '10.9.0.5');
   await webhook('clique_link', { conta_id: 100 }, { codigo: 'abc123' }, '10.9.0.6');
-  // Medição da página (#292): visita e toque no WhatsApp, só com o tipo.
+  // Medição da página (#292): visita, ficha e toque no WhatsApp, com o tipo, o código do imóvel da ficha e a campanha do link.
   const navegador = { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36' };
-  await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'visita' }, '10.9.0.8', navegador);
+  await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'visita', imovel_codigo: 'IM-9901', o: 'apto-asa-norte' }, '10.9.0.8', navegador);
   await webhook('sinal_pagina', { conta_id: 100 }, { tipo: 'whatsapp' }, '10.9.0.8', navegador);
   // Atendente do site (#294): ligado, responde a pergunta (com dado pessoal) e o lead pela conversa.
   await comServidor(rotas, A, banco, shell, async (chamar: Chamar) => {
@@ -566,6 +571,22 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   ia.fila.push({ resposta: 'Tem, sim: o IM-9901.', imoveis_citados: ['IM-9901'], sem_resposta: false, sugerir_contato: true });
   await webhook('atendente_site', { conta_id: 100 }, { conversa: 'c-abcdefgh12345678', mensagem: fala(teo) }, '10.9.0.9');
   await webhook('formulario_lead', { conta_id: 100 }, { nome: teo.nome, telefone: teo.telefone, mensagem: `Pelo Atendente do site: ${fala(teo)}`, consentimento: true, conversa: 'c-abcdefgh12345678' }, '10.9.0.10');
+  // "Quero vender" (#369): o tipo e o bairro do imóvel vão no evento; nome, telefone e mensagem só nos residuais.
+  await webhook('formulario_lead', { conta_id: 100 }, { nome: zu.nome, telefone: zu.telefone, mensagem: fala(zu), consentimento: true, assunto: 'vender', imovel_tipo: 'casa', imovel_bairro: 'Lago Sul' }, '10.9.0.11');
+
+  // Agente parado (B12): com o Porteiro conectado, a mensagem do portal espera a classificação e agenda o
+  // lembrete (`agente_parado`, só o id); na hora, a regra a trata e o aviso de queda sai uma vez (`agente_fora_do_ar`).
+  await banco.dados(100).criar('agentes_conta', { modelo: 'porteiro', ligado: false, ultimo_sinal_em: new Date().toISOString() });
+  await webhook('acao_cliente', { conta_id: 100, contato_id: ids.zu }, { tipo: 'mensagem', texto: fala(zu) }, '10.9.0.12');
+  const parado = bus.emitidos.filter((e) => e.tipo === 'agente_parado');
+  assert.equal(parado.length, 1, 'um lembrete para a entrada que espera o Porteiro');
+  assert.equal(parado[0].conta, 100);
+  // O tempo passa: a espera de agora começou há mais que o prazo de 10 min (o lembrete só vale depois disso).
+  const esperando = banco.linhas('acoes_agente').find((l) => l.id === (parado[0].payload as { acao_id: number }).acao_id)!;
+  esperando.classificado_por = { ...esperando.classificado_por, espera_desde: new Date(Date.now() - 11 * 60_000).toISOString() };
+  await reagir.agente_parado({ payload: parado[0].payload, conta_id: 100 } as never, ctx as never);
+  await reagir.agente_parado({ payload: parado[0].payload, conta_id: 100 } as never, ctx as never);
+  assert.equal(bus.emitidos.filter((e) => e.tipo === 'agente_fora_do_ar').length, 1, 'uma vez por queda');
 
   // Nenhuma recusa: todo payload com exatamente as chaves do manifesto.
   assert.deepEqual(bus.recusas, []);

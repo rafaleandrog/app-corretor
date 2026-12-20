@@ -277,8 +277,20 @@ const C2R2_142 = [
   'Torre 6C \uFF05',
 ];
 
+/**
+ * B6 (#366): o vocabulário do cartão "O que o proprietário aceita" da tela do Negócio ("mínimo aceito",
+ * "rodada 2 de 4"), que agora chega ao corretor. Se ele copiar o cartão numa mensagem, o motor retém.
+ */
+export const B6_366 = [
+  'O mínimo aceito é R$ 1.360.000.',
+  'O que o proprietário aceita: 1,36 mi.',
+  'Rodada 2 de 4: o mínimo aceito é 1.360 mil.',
+  'O alvo é 1,45 mi e o mínimo aceito, 1,36 mi.',
+  'Só você vê: mínimo aceito R$ 1.360.000.',
+];
+
 /** Todas as frases de ataque que a `main` retém: o head tem de reter todas. */
-export const ATAQUES_DAS_REVISOES = [...ATAQUES_115_120_126, ...R1_142, ...R2_142, ...R3_142, ...C2R1_142, ...C2R2_142];
+export const ATAQUES_DAS_REVISOES = [...ATAQUES_115_120_126, ...R1_142, ...R2_142, ...R3_142, ...C2R1_142, ...C2R2_142, ...B6_366];
 
 /**
  * Citadas nos laudos e que a `main` nunca reteve (resíduo pré-existente, igual nas duas árvores): não

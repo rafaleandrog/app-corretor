@@ -122,9 +122,12 @@ export const CODIGOS_DO_APP: ReadonlySet<string> = new Set([
   'OFERTA_IMPLAUSIVEL', 'PAGINA_FORA_DO_AR', 'PAGINA_NAO_SALVA', 'PECA_AGENDADA', 'PECA_MUDOU', 'PECA_TRAVADA',
   'PROPOSTA_INDISPONIVEL', 'PROPOSTA_VENCIDA', 'RECUO_ACIMA_DO_ALVO', 'SEM_ABORDAGEM', 'SEM_ACORDO', 'SEM_AGENTE',
   'SEM_ARTE', 'SEM_AUTORIZACAO', 'SEM_ETAPA', 'SEM_WHATSAPP', 'SO_DEMO', 'SO_O_CORRETOR', 'SUGESTAO_JA_DECIDIDA', 'SUGESTAO_SUPERADA', 'TOKEN_INVALIDO',
-  'UPLOAD_RECUSADO', 'CAMPO_INVALIDO', 'LIMITE_DIARIO_AGENTE', 'VERSAO_CONFLITO',
+  'UPLOAD_RECUSADO', 'CAMPO_INVALIDO', 'LIMITE_DIARIO_AGENTE', 'VERSAO_CONFLITO', 'NAO_DELEGAVEL',
   // Atendente do site (#294): respostas do `wh` à página pública, com frase própria.
   'ATENDENTE_INDISPONIVEL', 'MUITAS_PERGUNTAS',
+  // Filas dos agentes e Para você (paginação do contrato mcp.md e rotas de serviço).
+  'LIMITE_INVALIDO', 'CURSOR_INVALIDO', 'MENSAGEM_REPETIDA', 'FORA_DA_JANELA', 'JA_CLASSIFICADA', 'JA_DECIDIDA', 'JA_DESFEITA',
+  'JA_PLANEJADO', 'JA_TRATADO', 'NAO_DESFEITA', 'SEM_DESFAZER', 'SEM_SUGESTAO', 'ENVIO_FALHOU', 'LIMITE_DIA',
 ]);
 
 const RECARREGAR_CONTA = 'Esta conta não está mais disponível para você. Recarregue a página e, se atende mais de uma conta, escolha outra no seletor do alto da tela.';

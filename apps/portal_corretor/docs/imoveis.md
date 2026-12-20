@@ -164,6 +164,35 @@ Autorização; senão, Onde aparece). O endereço com o número de um imóvel de
 - O formulário de dados pede só o que o corretor usa agora; campos das fases seguintes
   (compartilhamento na rede, origem do estoque, posição no mapa) não aparecem.
 
+### Números do imóvel (90 dias)
+
+Os números dos **últimos 90 dias** de cada imóvel, na lista e na ficha, contados em dias do fuso da conta
+(hoje incluído). Hoje eles chegam na resposta das rotas; as telas ainda não os mostram:
+
+- **Visitas à ficha:** quantas vezes a ficha do imóvel foi aberta na sua Página — uma por aba, por dia e por
+  imóvel (a mesma regra da visita da Página). O clique no WhatsApp não conta.
+- **Contatos:** negócios de compra ligados ao imóvel e criados no período (a mesma contagem de "contatos"
+  dos Números). A captação do proprietário não entra.
+- **Visitas:** visitas ao imóvel marcadas como feitas, com a data no período.
+- **Propostas:** negociações do imóvel com pelo menos uma proposta no período; as rodadas da mesma
+  negociação contam uma vez.
+- **Taxa de contato:** contatos sobre visitas à ficha, sempre com a contagem: "5,3% · 2 de 38". Com menos de
+  10 visitas à ficha, só a fração ("2 de 6 · poucos casos"); sem nenhuma, uma frase ("Ainda sem visitas à
+  ficha nos últimos 90 dias"). Imóvel que nunca foi à Página sai com 0 visitas e a frase.
+
+Só entra o que é da conta ativa: o app lê tudo restrito a ela, e sinal, negócio, visita ou proposta de outra
+conta não soma, mesmo com o mesmo código de imóvel. Na resposta das rotas, os números vêm em `numeros_90d` (em cada
+item de `GET /imoveis` e dentro do `imovel` de `GET /imoveis/:id`), e o texto da taxa vem pronto. Os números
+nunca saem de leitura parcial: se o total de linhas de alguma das tabelas lidas (decidido pelo `total` do
+`listar`, não pelo texto de um erro) passa de 50 mil, `numeros_90d` vem `null` nos imóveis da página (ausência,
+nunca um número menor que o real) e o resto da resposta segue igual; qualquer erro de leitura derruba a rota.
+A lista lê cada tabela dos números para a página inteira, não uma por imóvel: no máximo uma chamada de `listar`
+(com `por_pagina: 1`, para ler o `total`) e uma de `varrerTudo` por tabela, e nenhuma nas tabelas de atividades e
+propostas quando não há visita nem negociação para ligar. Essas são chamadas do helper; por dentro, o `varrerTudo`
+pagina em lotes de 500 linhas por default, e cada lote é uma ida ao banco.
+As telas ainda não mostram estes números: eles chegam só na resposta das rotas, e a exibição vem em outro bloco,
+sem data definida.
+
 ### Fotos e arquivos
 
 Cada arquivo tem tipo (foto, vídeo, planta, tour, documento), legenda e a marca "pode aparecer no

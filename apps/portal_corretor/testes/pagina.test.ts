@@ -219,7 +219,9 @@ test('formulário: valida, barra robô e excesso, e publica o lead só na conta 
   assert.equal(ok.publicados.length, 1);
   assert.equal(ok.publicados[0].tipo, 'lead_recebido');
   assert.deepEqual(ok.publicados[0].opcoes, { conta_id: 100 });
-  assert.deepEqual(Object.keys(ok.publicados[0].payload).sort(), ['conversa', 'email', 'imovel_codigo', 'ip_hash', 'mensagem', 'nome', 'origem', 'responsavel_id', 'telefone']);
+  assert.deepEqual(Object.keys(ok.publicados[0].payload).sort(), ['assunto', 'campanha', 'conversa', 'email', 'fonte', 'imovel_bairro', 'imovel_codigo', 'imovel_tipo', 'ip_hash', 'mensagem', 'nome', 'origem', 'responsavel_id', 'telefone']);
+  // Sem `assunto`, comprar (como antes); tipo e bairro só com "vender".
+  assert.deepEqual([ok.publicados[0].payload.assunto, ok.publicados[0].payload.imovel_tipo, ok.publicados[0].payload.imovel_bairro], ['comprar', null, null]);
   assert.equal(ok.publicados[0].payload.ip_hash, null, 'sem o segredo configurado, a origem não é gravada (o formulário segue)');
   assert.equal(ok.publicados[0].payload.origem, 'ficha_imovel');
   // Conta no corpo não vale nada: a conta é sempre a do ingresso.
@@ -280,6 +282,145 @@ test('lead vira contato, negócio novo, consentimento e linha do tempo na conta 
   await assert.rejects(reagir.lead_recebido({ ...evento, conta_id: 300 }, ctx), { codigo: 'CONTA_INVALIDA' });
   assert.equal(banco.linhas('linha_do_tempo').length, antes);
   assert.equal(banco.linhas('contatos').filter((c) => c.conta_id === 300).length, 0);
+});
+
+test('#369 validarLead: "comprar ou vender", tipo da lista e bairro limpo; fora da lista é recusado', () => {
+  const base = { nome: 'Carlos', telefone: '61999990000', consentimento: true };
+  const v = validarLead({ ...base, assunto: 'vender', imovel_tipo: 'casa', imovel_bairro: ' Lago Sul ', imovel_codigo: 'IM-0001' });
+  assert.ok(v.ok);
+  assert.deepEqual([v.dados.assunto, v.dados.imovel_tipo, v.dados.imovel_bairro, v.dados.imovel_codigo], ['vender', 'casa', 'Lago Sul', null], 'vender: sem código de imóvel anunciado');
+  const semAssunto = validarLead(base);
+  assert.ok(semAssunto.ok && semAssunto.dados.assunto === 'comprar' && semAssunto.dados.imovel_tipo === null);
+  const comprar = validarLead({ ...base, assunto: 'comprar', imovel_tipo: 'casa', imovel_bairro: 'Lago Sul', imovel_codigo: 'IM-0001' });
+  assert.ok(comprar.ok);
+  assert.deepEqual([comprar.dados.imovel_tipo, comprar.dados.imovel_bairro, comprar.dados.imovel_codigo], [null, null, 'IM-0001'], 'comprar: tipo e bairro não valem');
+  for (const assunto of ['alugar', 'VENDER', '<script>', 1, true]) assert.equal(validarLead({ ...base, assunto }).ok, false, `assunto ${String(assunto)}`);
+  for (const imovel_tipo of ['castelo', '<b>casa</b>', 3]) assert.equal(validarLead({ ...base, assunto: 'vender', imovel_tipo }).ok, false, `tipo ${String(imovel_tipo)}`);
+  const sujo = validarLead({ ...base, assunto: 'vender', imovel_bairro: '<script>alert(1)</script>Asa   Norte"; DROP' + 'x'.repeat(200) });
+  assert.ok(sujo.ok);
+  assert.ok(!/[<>"]/.test(sujo.dados.imovel_bairro!) && sujo.dados.imovel_bairro!.length <= 60, sujo.dados.imovel_bairro!);
+  const soSujeira = validarLead({ ...base, assunto: 'vender', imovel_bairro: '<>' });
+  assert.ok(soSujeira.ok && soSujeira.dados.imovel_bairro === null, 'só sujeira vira nulo');
+});
+
+test('#369 "vender" pelo webhook: o evento leva assunto, tipo e bairro, só na conta do ingresso', async () => {
+  limparLimites();
+  const r = await chamarWebhook('formulario_lead', 100, { nome: 'Carlos', telefone: '+5561999990000', mensagem: 'Peço avaliação', consentimento: true, assunto: 'vender', imovel_tipo: 'casa', imovel_bairro: 'Lago Sul', conta_id: 200 }, '10.3.0.1');
+  assert.equal(r.status, 200);
+  const { payload, opcoes } = r.publicados[0];
+  assert.deepEqual([payload.assunto, payload.imovel_tipo, payload.imovel_bairro, payload.origem, opcoes.conta_id], ['vender', 'casa', 'Lago Sul', 'pagina', 100]);
+  const ruim = await chamarWebhook('formulario_lead', 100, { nome: 'Carlos', telefone: '+5561999990000', consentimento: true, assunto: 'alugar' }, '10.3.0.2');
+  assert.deepEqual([ruim.status, ruim.publicados.length], [422, 0]);
+});
+
+test('#369 "vender" cria proprietário e captação (marco contato) na conta do evento; nada de compra nem imóvel; reentrega não duplica', async () => {
+  const banco = new BancoFalso(UNICOS);
+  // Conta 200 com contato de mesmo telefone e as etapas dela: o lead da conta 100 não toca em nada disso.
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    await chamar('POST', '/contatos', { nome: 'Cliente de B', telefone: '61999990000' });
+    await chamar('POST', '/funil/preparar');
+  });
+  banco.linhas('perfis_corretor').push({ id: 9001, conta_id: 200, usuario_id: 2, ativo: true } as any, { id: 9002, conta_id: 100, usuario_id: 1, ativo: true } as any);
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]);
+  const antesB = { negocios: banco.linhas('negocios').filter((n) => n.conta_id === 200).length, contatos: JSON.stringify(banco.linhas('contatos').filter((c) => c.conta_id === 200)) };
+  const evento = {
+    id: 7001,
+    payload: { nome: 'Carlos Lima', telefone: '+5561999990000', email: null, mensagem: 'Quero vender minha casa', imovel_codigo: null, origem: 'pagina', responsavel_id: 1, assunto: 'vender', imovel_tipo: 'casa', imovel_bairro: 'Lago Sul' },
+    conta_id: 100,
+  };
+  await reagir.lead_recebido(evento, ctx);
+  const contatos = banco.linhas('contatos').filter((c) => c.conta_id === 100);
+  assert.deepEqual(contatos.map((c) => [c.nome, c.papeis]), [['Carlos Lima', 'proprietario']]);
+  const negocios = banco.linhas('negocios').filter((n) => n.conta_id === 100);
+  assert.equal(negocios.length, 1);
+  const etapa = banco.linhas('etapas_funil').find((e) => e.id === negocios[0].etapa_id)!;
+  assert.deepEqual([negocios[0].pipeline, negocios[0].marco_max, negocios[0].imovel_id, etapa.nome, etapa.conta_id], ['venda_captacao', 'contato', null, 'Contato', 100]);
+  assert.equal(banco.linhas('imoveis').filter((i) => i.conta_id === 100).length, 0, 'não cria imóvel');
+  assert.deepEqual(banco.linhas('consentimentos').filter((c) => c.conta_id === 100).map((c) => c.declarado), [true]);
+  const lt = banco.linhas('linha_do_tempo').find((l) => l.conta_id === 100 && l.tipo === 'lead.recebido')!;
+  assert.deepEqual([lt.dados.assunto, lt.dados.imovel_tipo, lt.dados.imovel_bairro, lt.dados.negocio_id], ['vender', 'casa', 'Lago Sul', negocios[0].id]);
+  assert.match(lt.resumo, /^Quer vender um imóvel \(casa, Lago Sul\)/);
+  assert.ok(banco.linhas('atividades').some((a) => a.conta_id === 100 && a.contato_id === contatos[0].id), 'tarefa da regra Lead novo');
+  const env = banco.linhas('acoes_agente').filter((a) => a.conta_id === 100);
+  assert.deepEqual(env.map((a) => [a.intencao, a.tipo_acao]), [['quer_vender_imovel', 'cadastrar']]);
+  // Reentrega do mesmo evento: nada novo (negócio, contato, consentimento, tarefa nem envelope).
+  const contar = () => ['negocios', 'contatos', 'consentimentos', 'atividades', 'acoes_agente', 'linha_do_tempo'].map((t) => banco.linhas(t).filter((l) => l.conta_id === 100).length);
+  const antes = contar();
+  await reagir.lead_recebido(evento, ctx);
+  assert.deepEqual(contar(), antes, 'reentrega não grava nada');
+  assert.equal(banco.linhas('negocios').filter((n) => n.conta_id === 100).length, 1);
+  assert.match(banco.linhas('atividades').find((a) => a.conta_id === 100)!.resultado, /na etapa Contato/);
+  // A conta 200 ficou como estava.
+  assert.equal(banco.linhas('negocios').filter((n) => n.conta_id === 200).length, antesB.negocios);
+  assert.equal(JSON.stringify(banco.linhas('contatos').filter((c) => c.conta_id === 200)), antesB.contatos);
+});
+
+test('#369 "vender" de contato que já existe: só acrescenta o papel proprietário; cadastro e funil não mudam', async () => {
+  const banco = new BancoFalso(UNICOS);
+  let contatoId = 0;
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const c = (await chamar('POST', '/contatos', { nome: 'Ana Souza', telefone: '61999991111', email: 'ana@exemplo.com', papeis: 'comprador' })).corpo;
+    contatoId = c.id;
+    await chamar('POST', '/negocios', { contato_id: c.id });
+  });
+  banco.linhas('perfis_corretor').push({ id: 9002, conta_id: 100, usuario_id: 1, ativo: true } as any);
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }]);
+  const negocios = banco.linhas('negocios').filter((n) => n.conta_id === 100).map((n) => [n.id, n.pipeline]);
+  const evento = { id: 7002, payload: { nome: 'Outro Nome', telefone: '+5561999991111', email: 'outro@exemplo.com', mensagem: 'Quero vender o apto', imovel_codigo: null, origem: 'pagina', responsavel_id: 1, assunto: 'vender', imovel_tipo: 'apartamento', imovel_bairro: null }, conta_id: 100 };
+  await reagir.lead_recebido(evento, ctx);
+  const c = banco.linhas('contatos').find((x) => x.id === contatoId)!;
+  assert.deepEqual([c.nome, c.email, c.papeis], ['Ana Souza', 'ana@exemplo.com', 'comprador,proprietario'], 'nome e e-mail não mudam; o papel de comprador fica');
+  assert.deepEqual(banco.linhas('negocios').filter((n) => n.conta_id === 100).map((n) => [n.id, n.pipeline]), negocios, 'nenhum negócio novo');
+  const lt = banco.linhas('linha_do_tempo').filter((l) => l.contato_id === contatoId && l.tipo === 'lead.recebido');
+  assert.deepEqual(lt.map((l) => [l.dados.assunto, l.dados.papel_acrescentado]), [['vender', 'proprietario']]);
+  assert.ok(banco.linhas('atividades').some((a) => a.contato_id === contatoId && /Quer vender um imóvel \(apartamento\)/.test(a.titulo)));
+  assert.deepEqual(banco.linhas('acoes_agente').filter((a) => a.conta_id === 100).map((a) => [a.intencao, a.tipo_acao]), [['quer_vender_imovel', 'lembrar']]);
+  // Reentrega: o papel não se repete e nada se duplica.
+  const contar = () => ['consentimentos', 'atividades', 'acoes_agente'].map((t) => banco.linhas(t).filter((l) => l.conta_id === 100).length);
+  const antes = contar();
+  await reagir.lead_recebido(evento, ctx);
+  assert.deepEqual(contar(), antes, 'reentrega não grava consentimento, tarefa nem envelope');
+  assert.equal(banco.linhas('contatos').find((x) => x.id === contatoId)!.papeis, 'comprador,proprietario');
+  assert.equal(banco.linhas('linha_do_tempo').filter((l) => l.contato_id === contatoId && l.tipo === 'lead.recebido').length, 1);
+  // "Comprar" com a mesma mensagem logo depois é outro pedido (assunto diferente), e não tira o papel.
+  await reagir.lead_recebido({ ...evento, id: 7003, payload: { ...evento.payload, assunto: 'comprar', imovel_tipo: null } }, ctx);
+  assert.equal(banco.linhas('linha_do_tempo').filter((l) => l.contato_id === contatoId && l.tipo === 'lead.recebido').length, 2);
+  assert.equal(banco.linhas('contatos').find((x) => x.id === contatoId)!.papeis, 'comprador,proprietario');
+});
+
+test('#369 "vender" em conta só com etapas de compra semeia só as de captação; Contato desligada cai na primeira em andamento; bairro diferente é outro pedido', async () => {
+  const banco = new BancoFalso(UNICOS);
+  // Só as etapas de compra (conta antiga): o lead de venda semeia as de captação sem colidir com as de compra.
+  for (const [ordem, nome, tipo] of [[0, 'Novo', 'aberta'], [1, 'Ganho', 'ganha'], [2, 'Perdido', 'perdida']] as const) {
+    banco.linhas('etapas_funil').push({ id: 500 + ordem, conta_id: 100, pipeline: 'compra', nome, tipo, ordem, ativa: true, probabilidade: 0, marco: null } as any);
+  }
+  banco.linhas('perfis_corretor').push({ id: 9002, conta_id: 100, usuario_id: 1, ativo: true } as any);
+  const ctx = banco.ctxSistema([{ id: 100, nome: 'A' }]);
+  const payload = { nome: 'Rui Prado', telefone: '+5561977770000', email: null, mensagem: null, imovel_codigo: null, origem: 'pagina', responsavel_id: 1, assunto: 'vender', imovel_tipo: 'lote', imovel_bairro: 'Park Way' };
+  await reagir.lead_recebido({ id: 7101, payload, conta_id: 100 }, ctx);
+  const etapas = banco.linhas('etapas_funil').filter((e) => e.conta_id === 100);
+  assert.deepEqual(etapas.filter((e) => e.pipeline === 'compra').length, 3, 'as de compra ficam como estavam');
+  assert.ok(etapas.some((e) => e.pipeline === 'venda_captacao' && e.nome === 'Contato'), 'as de captação foram semeadas');
+  const n1 = banco.linhas('negocios').find((n) => n.conta_id === 100)!;
+  assert.equal(etapas.find((e) => e.id === n1.etapa_id)!.nome, 'Contato');
+  // Bairro diferente, sem mensagem, logo em seguida: outro pedido (linha do tempo nova), não duplicata.
+  await reagir.lead_recebido({ id: 7102, payload: { ...payload, imovel_bairro: 'Lago Norte' }, conta_id: 100 }, ctx);
+  const pedidos = banco.linhas('linha_do_tempo').filter((l) => l.conta_id === 100 && l.tipo === 'lead.recebido');
+  assert.deepEqual(pedidos.map((l) => l.dados.imovel_bairro), ['Park Way', 'Lago Norte']);
+  // Outra conta-cenário: Contato desligada → a captação nasce na primeira etapa em andamento ligada, e a tarefa diz qual.
+  for (const e of etapas) if (e.pipeline === 'venda_captacao' && e.nome === 'Contato') e.ativa = false;
+  await reagir.lead_recebido({ id: 7103, payload: { ...payload, telefone: '+5561977771111', nome: 'Lia Prado' }, conta_id: 100 }, ctx);
+  const lia = banco.linhas('contatos').find((c) => c.nome === 'Lia Prado')!;
+  const n2 = banco.linhas('negocios').find((n) => n.contato_id === lia.id)!;
+  assert.deepEqual([etapas.find((e) => e.id === n2.etapa_id)!.nome, n2.pipeline, n2.marco_max], ['Avaliação', 'venda_captacao', 'avaliacao']);
+  assert.match(banco.linhas('atividades').find((a) => a.contato_id === lia.id)!.resultado, /na etapa Avaliação/);
+  // Nenhuma etapa em andamento ligada: sem negócio, e a tarefa avisa (não diz que abriu).
+  for (const e of banco.linhas('etapas_funil')) if (e.pipeline === 'venda_captacao') e.ativa = false;
+  await reagir.lead_recebido({ id: 7104, payload: { ...payload, telefone: '+5561977772222', nome: 'Ivo Prado' }, conta_id: 100 }, ctx);
+  const ivo = banco.linhas('contatos').find((c) => c.nome === 'Ivo Prado')!;
+  assert.equal(ivo.papeis, 'proprietario');
+  assert.equal(banco.linhas('negocios').filter((n) => n.contato_id === ivo.id).length, 0);
+  assert.match(banco.linhas('atividades').find((a) => a.contato_id === ivo.id)!.resultado, /a captação não foi aberta/);
 });
 
 test('link rastreado: envio de imóvel publicado leva o link; o clique conta no envio da conta', async () => {

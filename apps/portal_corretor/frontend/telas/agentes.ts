@@ -107,7 +107,8 @@ export class PcAjustesAgentes extends LitElement {
     this.falha = null;
     try {
       const r = await this.vida.esperar(chamarApi('/agentes'));
-      this.agentes = (r?.agentes ?? []) as AgenteTela[];
+      // O cartão do Porteiro (B10) entra na tela com a I4; até lá a grade segue com os quatro de sempre.
+      this.agentes = ((r?.agentes ?? []) as AgenteTela[]).filter((a) => (MODELOS_AGENTE as readonly string[]).includes(a.modelo));
       this.limite = this.agente()?.limite?.dia ?? null;
       void this.carregarHistorico(1);
     } catch (e) {

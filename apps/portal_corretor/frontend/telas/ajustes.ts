@@ -99,7 +99,7 @@ export function lerEstadoDoMenu() {
     ler('/conexoes', (r) => (!r?.disponivel ? 'indisponivel' : r.instagram ? (r.instagram.ultimo_erro ? 'atencao' : 'conectado') : 'desconectado') as EstadoAjustes['instagram']),
     ler('/negociador/config', (r) => (r ? { ligado: !!r.ligado, estilo: String(r.estilo ?? ''), conduz_padrao: String(r.conduz_padrao ?? 'ia') } : null)),
     ler('/conta', (r) => r?.configuracoes ?? null),
-    ler('/agentes', (r) => (r ? { agentes: ((r.agentes ?? []) as { modelo: string; estado: string }[]).map((a) => ({ modelo: a.modelo, estado: a.estado })), precisa: Number(r.precisa_de_voce ?? 0) } : null)),
+    ler('/agentes', (r) => (r ? { agentes: ((r.agentes ?? []) as { modelo: string; estado: string }[]).filter((a) => a.modelo !== 'porteiro').map((a) => ({ modelo: a.modelo, estado: a.estado })), precisa: Number(r.precisa_de_voce ?? 0) } : null)),
   ]).then(([instagram, negociador, configuracoes, agentes]) => {
     if (minha !== estadoMenu.seq || !g.vivo()) return;
     estadoMenu.dados = {

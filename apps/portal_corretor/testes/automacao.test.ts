@@ -216,8 +216,10 @@ test('rotina regras_diarias: sem resposta uma vez por período, proposta que ven
   await rotinas.regras_diarias(ctx);
   assert.deepEqual(tarefas(banco, 100, 'proposta_vencendo').map((t) => [t.regra_alvo, t.contato_id]), [[`proposta:${vence.id}`, calado.contato.id]]);
   assert.match(tarefas(banco, 100, 'proposta_vencendo')[0].titulo, /^Proposta de Roberto Lima vence \d{2}\/\d{2}$/);
-  assert.deepEqual(bus.emitidos.map((e) => [e.tipo, e.payload.proposta_id, e.payload.negociacao_id, e.conta]), [['proposta_vencendo', vence.id, neg.id, 100]]);
-  assert.deepEqual(Object.keys(bus.emitidos[0].payload).sort(), ['negociacao_id', 'proposta_id', 'quando'], 'só ids e a data');
+  // B8: a tarefa nova também publica `entrada_recebida` (o envelope); aqui conta só o aviso da proposta.
+  const avisos = bus.emitidos.filter((e) => e.tipo !== 'entrada_recebida');
+  assert.deepEqual(avisos.map((e) => [e.tipo, e.payload.proposta_id, e.payload.negociacao_id, e.conta]), [['proposta_vencendo', vence.id, neg.id, 100]]);
+  assert.deepEqual(Object.keys(avisos[0].payload).sort(), ['negociacao_id', 'proposta_id', 'quando'], 'só ids e a data');
   // Desligada: nada novo.
   await d.criar('propostas', { negociacao_id: neg.id, rodada: 4, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 100_000_00, estado: 'registrada', validade_ate: new Date(Date.now() + 3600e3).toISOString() });
   await comServidor(rotas, A, banco, {}, async (chamar) => {
@@ -438,8 +440,10 @@ test('proposta que vence (B1): validade 23:59:59 de São Paulo (dia seguinte em 
 
   const r = await rotinas.regras_diarias(ctx);
   assert.equal(r.ok, true, JSON.stringify(r));
-  assert.equal(emitidos.length, 1);
-  assert.equal(emitidos[0].payload.quando, diaSp);
+  // B8: o envelope da tarefa publica `entrada_recebida`; aqui conta só o aviso da proposta.
+  const avisos = emitidos.filter((e) => e.tipo !== 'entrada_recebida');
+  assert.equal(avisos.length, 1);
+  assert.equal(avisos[0].payload.quando, diaSp);
   const [ano, mes, dia] = diaSp.split('-');
   assert.match(String(tarefas(banco, 100, 'proposta_vencendo')[0].titulo), new RegExp(`vence ${dia}/${mes}$`));
   assert.ok(ano);

@@ -1,7 +1,7 @@
 // Minha Página, ficha pública e formulário de contato (bloco 5, spec 6.15, 7.2, 7.3, 11.3).
 // Puro: validação da página, o que de um imóvel pode ir a público e a validação do formulário.
 import { emailValido, normalizarTelefone, telefoneValido } from './conta';
-import { enderecoEmTexto, listaDeCaracteristicas } from './imoveis';
+import { enderecoEmTexto, listaDeCaracteristicas, TIPOS_IMOVEL } from './imoveis';
 
 export const TIPOS_BLOCO = ['apresentacao', 'destaques', 'imoveis', 'sobre', 'bairros', 'formulario', 'contato'] as const;
 export type TipoBloco = (typeof TIPOS_BLOCO)[number];
@@ -220,9 +220,26 @@ export interface Lead {
   email: string | null;
   mensagem: string | null;
   imovel_codigo: string | null;
+  /** "Comprar ou vender" (#369, B9): sem o campo, `comprar` (o formulário de antes). */
+  assunto: AssuntoLead;
+  /** Só com `vender`: o tipo do imóvel a vender, nos valores de `imoveis.tipo`. */
+  imovel_tipo: string | null;
+  /** Só com `vender`: o bairro do imóvel a vender, limpo como a campanha ({@link LIMITE_BAIRRO_LEAD}). */
+  imovel_bairro: string | null;
 }
 
-/** Formulário de contato da página (7.3): consentimento obrigatório, telefone ou e-mail. */
+/** O que a pessoa quer no formulário da Página (#369, B9): comprar (como sempre foi) ou vender um imóvel. */
+export const ASSUNTOS_LEAD = ['comprar', 'vender'] as const;
+export type AssuntoLead = (typeof ASSUNTOS_LEAD)[number];
+/** Tamanho máximo do bairro do imóvel a vender, depois da limpeza. */
+export const LIMITE_BAIRRO_LEAD = 60;
+
+/**
+ * Formulário de contato da página (7.3): consentimento obrigatório, telefone ou e-mail. `assunto` fora de
+ * "comprar" ou "vender" e `imovel_tipo` fora de `imoveis.tipo` são recusados; o bairro é limpo (só letras,
+ * números, espaço, `-`, `_` e `.`) e cortado. Com "comprar" (ou sem `assunto`), tipo e bairro não valem; com
+ * "vender", o código de imóvel não vale (a captação é do imóvel da pessoa, não de um anunciado).
+ */
 export function validarLead(corpo: Record<string, unknown>): Resultado<Lead> {
   const erros: string[] = [];
   const nome = textoCurto(corpo.nome, 120);
@@ -234,9 +251,100 @@ export function validarLead(corpo: Record<string, unknown>): Resultado<Lead> {
   if (!telefone && !email) erros.push('Informe telefone ou e-mail para o corretor responder.');
   if (corpo.consentimento !== true) erros.push('É preciso autorizar o contato.');
   const codigo = textoCurto(corpo.imovel_codigo, 30);
+  const semValor = (v: unknown) => v === undefined || v === null || v === '';
+  let assunto: AssuntoLead = 'comprar';
+  if (!semValor(corpo.assunto)) {
+    if ((ASSUNTOS_LEAD as readonly unknown[]).includes(corpo.assunto)) assunto = corpo.assunto as AssuntoLead;
+    else erros.push('Escolha se quer comprar ou vender.');
+  }
+  let imovel_tipo: string | null = null;
+  let imovel_bairro: string | null = null;
+  if (assunto === 'vender') {
+    if (!semValor(corpo.imovel_tipo)) {
+      if ((TIPOS_IMOVEL as readonly unknown[]).includes(corpo.imovel_tipo)) imovel_tipo = corpo.imovel_tipo as string;
+      else erros.push('Escolha o tipo do imóvel na lista.');
+    }
+    imovel_bairro = campanhaLimpa(corpo.imovel_bairro)?.slice(0, LIMITE_BAIRRO_LEAD).trim() || null;
+  }
   if (erros.length) return { ok: false, erros };
-  return { ok: true, dados: { nome: nome!, telefone, email, mensagem: textoCurto(corpo.mensagem, 1000), imovel_codigo: codigo } };
+  return {
+    ok: true,
+    dados: { nome: nome!, telefone, email, mensagem: textoCurto(corpo.mensagem, 1000), imovel_codigo: assunto === 'vender' ? null : codigo, assunto, imovel_tipo, imovel_bairro },
+  };
 }
+
+// ---------- Campanha do link (#363, B3) ----------
+
+/** Tamanho máximo da campanha (`utm_campaign` ou `?o=`), da fonte e do meio, depois da limpeza. */
+export const LIMITE_CAMPANHA = 80;
+
+/**
+ * `utm_source` → fonte, no vocabulário de `origens.canal`. Valor conhecido cai no canal dele; valor
+ * desconhecido cai em `outro` (nunca cria valor novo); sem `utm_source`, `pagina`. A fonte não vira o
+ * canal da origem: o contato da Página segue com o canal `pagina` (decisão do B3).
+ */
+export const CANAL_DA_UTM: Record<string, string> = {
+  instagram: 'instagram', ig: 'instagram', insta: 'instagram',
+  facebook: 'facebook', fb: 'facebook', meta: 'facebook',
+  tiktok: 'tiktok', tt: 'tiktok',
+  youtube: 'youtube', yt: 'youtube',
+  whatsapp: 'whatsapp', wa: 'whatsapp',
+  portal: 'portal', zap_imoveis: 'portal', zapimoveis: 'portal', vivareal: 'portal', olx: 'portal', imovelweb: 'portal', quintoandar: 'portal',
+  indicacao: 'indicacao', placa: 'placa', evento: 'evento',
+  pagina: 'pagina', site: 'pagina',
+};
+
+/**
+ * Limpa um texto de campanha que veio da URL: só letras, números, espaço, `-`, `_` e `.`; o resto
+ * (HTML, aspas, script, controle) sai; espaços repetidos viram um; corta em {@link LIMITE_CAMPANHA}.
+ * Vazio vira `null`. Mesmo limpo, a tela escapa o texto ao mostrar.
+ */
+export function campanhaLimpa(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v
+    .slice(0, 500)
+    .replace(/<[^>]*>?/g, ' ')
+    .replace(/[^\p{L}\p{N} _.-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, LIMITE_CAMPANHA)
+    .trim();
+  return t || null;
+}
+
+/** A fonte de um `utm_source`, no vocabulário de `origens.canal` (ver {@link CANAL_DA_UTM}). */
+export function canalDaUtm(source: unknown): string {
+  const s = campanhaLimpa(source)?.toLowerCase().replace(/[\s.-]+/g, '_') ?? null;
+  if (!s) return 'pagina';
+  return CANAL_DA_UTM[s] ?? 'outro';
+}
+
+/**
+ * O que o link traz (#363, decisão do B3): a **fonte** do anúncio (`utm_source` já no vocabulário de
+ * `origens.canal`, ver {@link canalDaUtm}) e a **campanha**. A fonte é atributo à parte: quem entra pela
+ * Página continua com o canal `pagina` (a porta de entrada); a origem guardada é `pagina` + campanha.
+ * `null` quando o link não traz nada (segue como hoje).
+ */
+export interface OrigemDoLink {
+  fonte: string | null;
+  campanha: string | null;
+}
+
+/**
+ * Lê `utm_source`, `utm_campaign` e o atalho `o` de um corpo (webhook) ou da URL. `utm_campaign`
+ * vale sobre `o` quando os dois vêm. Sem nenhum dos três, `null`. `utm_medium` é aceito e não é
+ * gravado (fica para a etapa 2).
+ */
+export function origemDoLink(corpo: Record<string, unknown> | null | undefined): OrigemDoLink | null {
+  if (!corpo) return null;
+  const campanha = campanhaLimpa(corpo.utm_campaign) ?? campanhaLimpa(corpo.o);
+  const fonte = campanhaLimpa(corpo.utm_source) ? canalDaUtm(corpo.utm_source) : null;
+  if (!campanha && !fonte) return null;
+  return { fonte, campanha };
+}
+
+/** Os campos da campanha que a página pública guarda na aba e manda no sinal e no formulário. */
+export const CAMPOS_CAMPANHA = ['utm_source', 'utm_medium', 'utm_campaign', 'o'] as const;
 
 /** Link de WhatsApp para o telefone do corretor, já com o texto. */
 export function linkWhatsapp(telefone: string | null | undefined, texto: string): string | null {

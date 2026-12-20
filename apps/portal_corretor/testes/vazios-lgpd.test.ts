@@ -188,3 +188,19 @@ test('GET /funil/quadro: tem_negocio é true com só um negócio ganho; a conta 
     assert.equal((await chamar('GET', '/funil/quadro')).corpo.tem_negocio, false);
   });
 });
+
+test('B15 (#376): o cadastro sugerido pela conversa colada traz o aviso de LGPD do cadastro manual e só grava depois da confirmação', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const ator: Ator = { usuario: 1, conta: 100, papeis: ['corretor'] };
+  await banco.dados(100).criar('agentes_conta', { modelo: 'mensageiro', ligado: true, permissoes: {}, versao: 1 });
+  await comServidor(rotas, ator, banco, {}, async (chamar) => {
+    const id = (await chamar('POST', '/entradas/conversa-colada', { texto: 'Marina, 61 99999-0000', ciente_envio_ia: true })).corpo.id;
+    await banco.dados(100).atualizar('acoes_agente', id, { estado: 'proposta', sugestao: { cadastro: { nome: 'Marina', telefone: '61999990000' } } });
+    const r = await chamar('GET', `/entradas/${id}`);
+    assert.match(r.corpo.aviso_lgpd, /Cadastre só quem já falou com você ou pediu contato\. Registrar a autorização do cliente protege você \(LGPD\)\./);
+    assert.equal(banco.linhas('contatos').length, 0);
+    const c = await chamar('POST', `/entradas/${id}/confirmar`, { nome: 'Marina', telefone: '61999990000' });
+    assert.equal(c.status, 201);
+    assert.equal(banco.linhas('consentimentos').length, 0, 'a caixa desmarcada não grava consentimento e não bloqueia');
+  });
+});

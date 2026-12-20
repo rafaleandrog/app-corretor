@@ -243,7 +243,7 @@ eles chegaram, pelo marco mais avançado do negócio:
 
 | Taxa | Conta | Período |
 |---|---|---|
-| Anúncio → contato | contatos que vieram pela Página ÷ visitas à Página no período | o escolhido |
+| Anúncio → contato | contatos que vieram pela Página (origem de canal Página, com ou sem fonte e campanha do link) ÷ visitas à Página no período (uma por aba e dia, entrando pela página ou direto pela ficha de um imóvel; página → ficha na mesma aba é uma visita) | o escolhido |
 | Contato → visita | turma que marcou visita ÷ turma | o escolhido |
 | Marcou visita → visitou | turma que visitou ÷ turma que marcou visita | o escolhido |
 | Visita → proposta | turma que chegou à proposta ÷ turma que visitou | o escolhido |
@@ -266,8 +266,10 @@ corretores), e só quando os dois períodos têm 10 casos ou mais.
 
 **Filtros.** Origem, imóvel, tipo e finalidade do imóvel, faixa de preço e temperatura do cliente. O
 filtro por imóvel diz também quantos negócios do período ainda não têm imóvel (eles ficam de fora do
-filtro). Com qualquer filtro além de `pipeline`, as visitas à Página ficam sem medida, porque elas não guardam imóvel nem
-origem; a taxa anúncio → contato vira frase.
+filtro). Com qualquer filtro além de `pipeline` (origem, imóvel, tipo, finalidade, faixa de preço ou temperatura),
+as visitas à Página ficam sem medida: o app ainda não lê as visitas por imóvel ou origem, as visitas mais
+antigas foram gravadas sem imóvel e sem origem (as novas guardam quando o link traz), e a visita não é de
+nenhum cliente, então não há como filtrá-la por temperatura; a taxa anúncio → contato vira frase.
 
 **Dinheiro no Início.** **Vendido no mês**: soma dos negócios ganhos no mês corrente (no fuso da conta),
 pelo valor final da negociação quando há, senão pelo valor do negócio, com a quantidade de negócios.
