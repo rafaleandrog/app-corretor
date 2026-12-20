@@ -146,6 +146,19 @@ async function escala(nome: string, corpo: Record<string, unknown>, o: { mandato
   return { banco, ids };
 }
 
+test('B14: dois itens da fila da mesma negociação não mandam duas contrapropostas', async () => {
+  const banco = new BancoFalso({ acoes_agente: ['chave_idempotencia'] });
+  const ids = await semear(banco, A);
+  await conta(banco, A, { ativa: true });
+  const um = await naFila(banco, A, ids);
+  const dois = await naFila(banco, A, ids, { recebido_em: new Date(Date.now() + 1000).toISOString() });
+  assert.equal((await mover(banco, ids, um.id, cp(147_000_000))).corpo.estado, 'executada');
+  const r = await mover(banco, ids, dois.id, cp(146_000_000));
+  assert.deepEqual([r.corpo.estado, r.corpo.enviado], ['escalada', false]);
+  assert.match(r.corpo.motivo, /outra proposta depois deste pedido/);
+  assert.equal(propostas(banco, ids).filter((p) => p.direcao === 'vendedor').length, 1);
+});
+
 test('B14: as 7 garantias valem na rota da persona (piso, passo, rodadas, concessões, sigilo, validade) e o que não passa vai a "Para você"', async () => {
   await escala('piso (abaixo do recuo)', cp(131_000_000), { motivo: /limite combinado com o proprietário/ });
   await escala('passo', cp(140_000_000), { motivo: /passo máximo/ });
@@ -231,5 +244,8 @@ test('B14: com a persona ativa a oferta do portal entra na fila do Negociador; o
   await comServidor(rotas, NEGOCIADOR_IA, banco, {}, async (chamar) => {
     const f = await chamar('GET', '/agentes/negociador/fila');
     assert.ok(f.corpo.itens.some((i: any) => i.id === oferta.id));
+    // A oferta não tem texto: o movimento válido sobre ela sai (não escala por "sem a mensagem do cliente").
+    const r = await chamar('POST', `/agentes/negociacoes/${a.negociacao}/movimento`, { envelope_id: oferta.id, ...cp(147_000_000) });
+    assert.deepEqual([r.corpo.estado, r.corpo.enviado], ['executada', true], JSON.stringify(r.corpo));
   });
 });

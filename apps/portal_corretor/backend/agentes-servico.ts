@@ -952,6 +952,8 @@ const impressaoDoMovimento = (bruto: Record<string, unknown>) => createHash('sha
 /** Frase do cartão quando o movimento passaria do recuo: o limite, sem dizer qual (nada do mandato no texto). */
 const MOTIVO_ABAIXO_DO_LIMITE = 'A contraproposta sugerida passa do limite combinado com o proprietário: quem decide é você.';
 const MOTIVO_PROPOSTA_DEPOIS = 'Chegou outra proposta depois deste pedido: o Negociador respondeu a uma situação que mudou. Quem decide é você.';
+/** Folga de relógio na guarda da proposta do vendedor depois do pedido. */
+const FOLGA_RELOGIO_MS = 5_000;
 const MOTIVO_TEXTO_DO_ENVIO = 'O texto que sairia ao cliente citaria um valor sigiloso do mandato: quem decide é você.';
 
 type DesfechoPersona =
@@ -985,7 +987,14 @@ async function movimentoDaPersona(
   let motivo: string | null = o.plano.estado === 'executada' ? null : (o.plano.por_que_parou ?? 'O Negociador passou a decisão para você.');
   if (motivo === MOTIVO_CADEADO.abaixo_do_recuo) motivo = MOTIVO_ABAIXO_DO_LIMITE;
   const desde = Date.parse(iso(o.acao.recebido_em) ?? '');
-  if (!motivo && Number.isFinite(desde) && agora.linhas.some((p) => Date.parse(iso(p.criado_em) ?? '') > desde)) motivo = MOTIVO_PROPOSTA_DEPOIS;
+  // A situação mudou depois do pedido: proposta do comprador depois dele, ou do vendedor desde pouco antes dele (outra
+  // resposta já saiu: dois movimentos de itens diferentes da mesma negociação não mandam duas contrapropostas, mesmo
+  // com empate ou defasagem de relógio entre o app e o banco).
+  const mudou = (p: Linha) => {
+    const em = Date.parse(iso(p.criado_em) ?? '');
+    return Number.isFinite(em) && (p.direcao === 'vendedor' ? em >= desde - FOLGA_RELOGIO_MS : em > desde);
+  };
+  if (!motivo && Number.isFinite(desde) && agora.linhas.some(mudou)) motivo = MOTIVO_PROPOSTA_DEPOIS;
   // A validade da contraproposta: a do movimento, ou a padrão do mandato (como na aprovação do corretor).
   const validade_horas = cp?.validade_horas ?? agora.mandato?.validade_contraproposta_horas ?? null;
   const envio = !motivo && cp?.valor_c ? envioAutomatico({ ...cp, validade_horas }, agora.mandato, agora.propostas, (await trx.buscar('contatos', Number(viva.contato_id)))?.nome) : null;
@@ -998,7 +1007,7 @@ async function movimentoDaPersona(
   }
   const execucao = await trx.criar('negociador_execucoes', {
     negociacao_id: Number(viva.id),
-    mensagem_cliente: o.mensagem_cliente,
+    mensagem_cliente: o.mensagem_cliente || null,
     entrada: { canal: 'portal', automatico: true, persona: true, acao_id: Number(o.acao.id), mandato_versao: agora.mandato ? (viva.mandato_id ?? null) : null, rodadas: Number(viva.rodadas ?? 0) },
     saida: guardada,
     validacoes: { verificacoes: validacao.verificacoes, passagem: [], retidos: guardavel?.vazados ?? [] },
@@ -1030,7 +1039,10 @@ agentesServicoRotas.post(
       return conflito(res, 'JA_TRATADO', 'Este item da fila já foi tratado.');
     }
     const conta = contaDoRequest(req);
-    const mensagem_cliente = await textoDaEntrada(dados, a.entrada_ref);
+    // A oferta pelo Portal (`entrada_ref` = a própria negociação) não tem texto: é a entrada sem mensagem (`''`),
+    // como o motor do app a trata (os gatilhos de 10.9.5 sem texto). Entrada com texto que não se lê escala.
+    const ofertaSemTexto = a.entrada_ref?.tabela === 'negociacoes' && Number(a.entrada_ref?.id) === Number(n.id);
+    const mensagem_cliente = ofertaSemTexto ? '' : await textoDaEntrada(dados, a.entrada_ref);
     let resposta: Linha = {};
     const enviada: { proposta_id: number | null } = { proposta_id: null };
     try {
