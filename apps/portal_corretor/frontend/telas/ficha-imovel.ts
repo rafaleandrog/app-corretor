@@ -26,6 +26,10 @@ interface Ficha {
   autorizacoes: Linha[];
   visitas: Linha[];
   negocios: Linha[];
+  /** Quem tem negócio ligado ao imóvel ou reagiu a ele numa seleção, com a situação de cada um. */
+  /** A lista passou dos tetos de leitura: são os primeiros, não todos. */
+  interessados_truncado?: boolean;
+  interessados?: { contato_id: number; nome: string; situacao: string; origem: 'negocio' | 'selecao' }[];
 }
 
 /** Par rótulo/valor da grade de dados: só primitivos `urbi-*`. */
@@ -33,6 +37,9 @@ const par = (rotulo: string, valor: unknown) => html`<urbi-stack>
   <urbi-prosa papel="dica">${rotulo}</urbi-prosa>
   ${typeof valor === 'string' ? html`<urbi-prosa>${valor}</urbi-prosa>` : valor}
 </urbi-stack>`;
+
+/** O que o endereço mostra na Página, pela escolha do corretor. */
+const ENDERECO_PUBLICO: Record<string, string> = { bairro: 'Só o bairro', regiao: 'Só a região', completo: 'Endereço completo' };
 
 /** A ficha avisa que o imóvel mudou ou saiu (dados, fotos, situação, publicação, autorização): o contexto da direita e a lista da esquerda releem. */
 export const EVENTO_IMOVEL_MUDOU = 'pc:imovel-mudou';
@@ -453,6 +460,54 @@ export class PcTelaFichaImovel extends LitElement {
 
   // ---------- Tela ----------
 
+  /**
+   * Números dos últimos 90 dias (B4): cada taxa com a contagem, no texto que a rota já entrega
+   * ("2,3% · 14 de 612"; abaixo de 10 casos, só a fração). Sem `numeros_90d` (rota sem os números ou leitura
+   * grande demais), o cartão não aparece: nada de zero inventado.
+   */
+  private cartaoNumeros(n: Linha | null | undefined) {
+    if (!n) return '';
+    return html`<urbi-card titulo="Números · últimos 90 dias" icone="fa-solid fa-chart-simple">
+      <urbi-grid min="150px" gap="12px">
+        <urbi-kpi rotulo="Visitas à ficha" formato="texto" .valor=${String(n.visitas_ficha)}></urbi-kpi>
+        <urbi-kpi rotulo="Contatos" formato="texto" .valor=${n.taxa_contato?.forma === 'frase' ? String(n.contatos) : (n.taxa_contato?.texto ?? String(n.contatos))}></urbi-kpi>
+        <urbi-kpi rotulo="Visitas" formato="texto" .valor=${String(n.visitas)}></urbi-kpi>
+        <urbi-kpi rotulo="Propostas" formato="texto" .valor=${String(n.propostas)}></urbi-kpi>
+      </urbi-grid>
+      <urbi-prosa papel="dica">${n.taxa_contato?.forma === 'frase' ? n.taxa_contato.texto : 'O percentual é contatos sobre visitas à ficha.'}</urbi-prosa>
+    </urbi-card>`;
+  }
+
+  /** Interessados · N: quem tem negócio ligado ao imóvel ou reagiu a ele numa seleção, com a situação de cada um. */
+  private cartaoInteressados() {
+    const lista = this.ficha?.interessados ?? [];
+    return html`<urbi-card titulo=${`Interessados · ${lista.length}`} icone="fa-solid fa-users">
+      ${lista.length
+        ? html`${this.ficha?.interessados_truncado ? html`<urbi-prosa papel="dica">Mostrando os primeiros ${lista.length}.</urbi-prosa>` : ''}<urbi-lista separador clicavel .itens=${lista} .render_item=${(c: { nome: string; situacao: string }) => html`<urbi-linha justificar="entre">
+              <urbi-linha><urbi-avatar nome=${c.nome} tamanho="32"></urbi-avatar><urbi-prosa>${c.nome}</urbi-prosa></urbi-linha>
+              <urbi-badge>${c.situacao}</urbi-badge>
+            </urbi-linha>`}
+            @urbi:lista-click=${(e: CustomEvent) => irParaComQuery(`/clientes/${(e.detail.item as { contato_id: number }).contato_id}`)}></urbi-lista>`
+        : html`<urbi-prosa papel="dica">Ninguém ainda: aparece aqui quem tem negócio ligado a este imóvel ou reage a ele numa seleção.</urbi-prosa>`}
+    </urbi-card>`;
+  }
+
+  /** Reservado: proprietário, autorização de venda e comissão. Só o corretor vê; nunca vai à Página nem à prévia. */
+  private cartaoReservado() {
+    const f = this.ficha!;
+    const vigente = f.autorizacoes.find((a) => a.vigente) ?? null;
+    const ultima = vigente ?? f.autorizacoes.find((a) => a.situacao !== 'revogada') ?? null;
+    return html`<urbi-card titulo="Reservado" icone="fa-solid fa-lock">
+      ${this.acao(ultima ? 'Abrir autorização' : 'Nova autorização', 'fa-solid fa-file-signature', () => (ultima ? this.renderRoot.querySelector('#autorizacao')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : this.novaAutorizacao()))}
+      <urbi-grid min="170px" gap="12px">
+        ${par('Proprietário', f.imovel.proprietario_nome || 'Não informado')}
+        ${par('Autorização de venda', vigente ? `Até ${data(vigente.fim)}` : ultima ? `${SITUACAO_AUTORIZACAO[ultima.situacao_efetiva]?.rotulo ?? ultima.situacao_efetiva}` : 'Sem autorização')}
+        ${par('Comissão', ultima ? `${Number(ultima.comissao_pct)}% · ${reais(Math.round((Number(ultima.preco_autorizado_c) * Number(ultima.comissao_pct)) / 100))} de ${reais(ultima.preco_autorizado_c)}` : 'Não informada')}
+      </urbi-grid>
+      <urbi-prosa papel="dica">Só você vê. Nunca vai para a Página.</urbi-prosa>
+    </urbi-card>`;
+  }
+
   // Ficha (P06): Editar e Criar conteúdo no alto, o resto em "Mais"; publicar ou tirar da página fica
   // em "Quem vê este imóvel". Os cartões mostram um resumo e guardam a lista no `detalhe`, recolhido.
   // Sem foto, fotos e arquivos ficam abertos: é por onde o cadastro continua.
@@ -486,13 +541,17 @@ export class PcTelaFichaImovel extends LitElement {
     return html`<urbi-stack>
       ${banner}
       <urbi-linha justificar="entre" quebrar>
-        <urbi-prosa papel="titulo">${im.codigo} · ${im.titulo ?? ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo}</urbi-prosa>
+        <urbi-stack>
+          <urbi-prosa papel="titulo">${im.titulo ?? ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo}</urbi-prosa>
+          <urbi-prosa papel="dica">${[im.bairro || im.cidade, im.codigo].filter(Boolean).join(' · ')}</urbi-prosa>
+        </urbi-stack>
         <urbi-linha quebrar>
+          ${im.publicado_pagina ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => urbiVerso.navegarSub('/pagina')}>Ver na Página</urbi-botao>` : ''}
           ${im.situacao === 'rascunho'
             ? html`<urbi-botao icone="fa-solid fa-list-check" @click=${() => irParaComQuery(`/imoveis/novo?item=${im.id}`)}>Continuar cadastro</urbi-botao>`
             : ''}
           <urbi-botao variante="secundario" icone="fa-solid fa-pen" @click=${() => this.editar()}>Editar</urbi-botao>
-          ${acoesComMais({ rotulo: 'Criar conteúdo', icone: 'fa-solid fa-wand-magic-sparkles', sub: `/estudio?criar=post&imovel=${im.id}` }, [
+          ${acoesComMais({ rotulo: 'Criar peça', icone: 'fa-solid fa-wand-magic-sparkles', sub: `/estudio?criar=post&imovel=${im.id}` }, [
             { rotulo: 'Situação', icone: 'fa-solid fa-flag', aoEscolher: () => void this.situacao() },
             { rotulo: 'Remover', icone: 'fa-solid fa-trash', perigo: true, aoEscolher: () => void this.remover() },
           ])}
@@ -505,6 +564,8 @@ export class PcTelaFichaImovel extends LitElement {
             </urbi-linha>
           </urbi-card>`
         : ''}
+      ${this.cartaoNumeros(im.numeros_90d)}
+      ${this.cartaoInteressados()}
       ${fotosComUrl.length
         ? html`<urbi-grid min="96px" gap="8px">
             ${fotosComUrl.slice(0, 6).map((m) => html`<urbi-avatar nome=${m.legenda ?? im.codigo} foto=${m.url} tamanho="96"></urbi-avatar>`)}
@@ -522,6 +583,7 @@ export class PcTelaFichaImovel extends LitElement {
           ${par('Preço', im.preco_c ? reais(im.preco_c) : 'Sob consulta')}
           ${im.condominio_c ? par('Condomínio', reais(im.condominio_c)) : ''}
           ${par('Local', [im.bairro, im.cidade, im.uf].filter(Boolean).join(', ') || 'Não informado')}
+          ${par('Endereço público', ENDERECO_PUBLICO[im.endereco_publico as string] ?? 'Só o bairro')}
           ${comodos.length ? par('Cômodos', comodos.join(' · ')) : ''}
           ${im.proprietario_nome ? par('Proprietário', im.proprietario_nome) : ''}
           ${im.empreendimento_nome ? par('Empreendimento', im.empreendimento_nome) : ''}
@@ -538,7 +600,7 @@ export class PcTelaFichaImovel extends LitElement {
           ? html`<urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${this.escrevendo} @click=${() => this.escreverComIa()}>Melhorar com IA</urbi-botao></urbi-linha>`
           : ''}
       </urbi-card>`)}
-      ${keyed(`autorizacao|aberta|${autorizacoes.length > 0}`, html`<urbi-card titulo="Autorização de venda" icone="fa-solid fa-file-signature">
+      ${keyed(`autorizacao|aberta|${autorizacoes.length > 0}`, html`<urbi-card id="autorizacao" titulo="Autorização de venda" icone="fa-solid fa-file-signature">
         ${this.acao('Nova autorização', 'fa-solid fa-plus', () => this.novaAutorizacao())}
         ${autorizacoes.length
           ? html`<urbi-prosa papel="secundario">${this.ficha.autorizacao_vigente ? 'Assinada e vigente.' : 'Nenhuma assinada e vigente.'} ${autorizacoes.length} registrada(s).</urbi-prosa>
@@ -560,6 +622,7 @@ export class PcTelaFichaImovel extends LitElement {
               </urbi-stack>`
           : html`<urbi-prosa papel="dica">Sem autorização. Para anunciar, registre a autorização e anexe o documento assinado.</urbi-prosa>`}
       </urbi-card>`)}
+      ${this.cartaoReservado()}
       <urbi-card titulo="Quem vê este imóvel" icone="fa-solid fa-eye">
         <urbi-stack>
           <urbi-prosa papel="secundario">${this.ficha.publicavel

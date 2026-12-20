@@ -181,7 +181,10 @@ export interface ImovelCartao {
   area_total_m2?: number | null;
   vagas?: number | null;
   publicavel?: boolean;
-  qualidade?: { nota: number };
+  qualidade?: { nota: number; faltas?: string[] };
+  /** Números dos últimos 90 dias (B4); ausente ou `null` quando a rota não os dá. */
+  numeros_90d?: { visitas_ficha: number; contatos: number; visitas: number; propostas: number; taxa_contato: { texto: string; forma: string } } | null;
+  publicado_pagina?: boolean;
 }
 
 export function cartaoImovel(i: ImovelCartao, aoAbrir?: (i: ImovelCartao) => void): TemplateResult {

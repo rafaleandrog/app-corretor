@@ -1961,7 +1961,7 @@
     },
     "imovel_ler": {
       "rota": "GET /imoveis/:id",
-      "descricao": "Mostra um imóvel por inteiro: dados, mídias, visitas, negócios ligados e os números de 90 dias. Só leitura. Imóvel de outra conta responde 404.",
+      "descricao": "Mostra um imóvel por inteiro: dados, mídias, visitas, negócios ligados, os interessados (negócio ou reação em seleção) e os números de 90 dias. Só leitura. Imóvel de outra conta responde 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",

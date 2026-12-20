@@ -3,37 +3,28 @@ import { customElement, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import {
   caracteristicasDasFotos,
-  indicePasso,
   juntarCaracteristicas,
   obrigatoriosVazios,
-  PASSOS_NOVO_IMOVEL,
-  passoParaRetomar,
-  passoSemRascunho,
-  passoValido,
-  qualidadeAnuncio,
   numeroEmTexto,
   rascunhoSemTipo,
   reaisEmTexto,
-  type PassoNovoImovel,
 } from '../../comum/imoveis';
 import { reaisParaCentavos } from '../../comum/crm';
 import {
   chamarApi,
-  corQualidade,
   data,
   enviar,
-  escutarCelular,
   filtrosDaUrl,
   filtrosNaUrl,
   gesto,
   mensagemDeErro,
-  noCelular,
   opcoes,
   reais,
   ROTULO_AMBIENTE,
   ROTULO_TIPO_IMOVEL,
   subirArquivo,
 } from '../apoio.js';
+import { cartaoImovel, type ImovelCartao } from '../visual.js';
 import { irParaComQuery } from '../criar.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
 import { cabecalhoColuna, moldura } from '../moldura.js';
@@ -43,7 +34,7 @@ declare const urbiVerso: UrbiVersoAPI;
 
 type Linha = Record<string, any>;
 
-// Novo imóvel em 4 passos (spec 11.1 P07 e 11.5 M3; B5 parte 2, issue #94), em `/imoveis/novo`:
+// Novo imóvel numa página só (I6, issue #385; antes, em 4 passos: spec 11.1 P07 e 11.5 M3), em `/imoveis/novo`. O desenho abaixo é o antigo, de passos; a página tem três cartões e a lateral (ver o render):
 //
 //   esquerda   os passos (Fotos · Dados · Autorização · Onde aparece), com o resumo de cada um, e [Salvar rascunho]
 //   centro     o passo: "Passo n de 4", o conteúdo, e [Voltar] [Salvar rascunho] [Próximo]
@@ -65,6 +56,7 @@ interface Formulario {
   /** Código do corretor: só na criação (vazio, o app numera `IM-0001`…). */
   codigo: string;
   titulo: string;
+  descricao: string;
   bairro: string;
   cidade: string;
   uf: string;
@@ -92,6 +84,7 @@ const VAZIO: Formulario = {
   tipo: '',
   codigo: '',
   titulo: '',
+  descricao: '',
   bairro: '',
   cidade: '',
   uf: '',
@@ -112,6 +105,7 @@ const doImovel = (im: Linha): Formulario => {
     tipo: rascunhoSemTipo(im) ? '' : (im.tipo ?? ''),
     codigo: im.codigo ?? '',
     titulo: im.titulo ?? '',
+    descricao: im.descricao ?? '',
     bairro: im.bairro ?? '',
     cidade: im.cidade ?? '',
     uf: im.uf ?? '',
@@ -143,7 +137,6 @@ function tipoDoArquivo(f: File): 'foto' | 'video' | 'documento' {
 class NovoImovel extends EventTarget {
   private readonly vida = gesto();
   id: number | null = null;
-  passo: PassoNovoImovel = 'fotos';
   ficha: Ficha | null = null;
   form: Formulario = { ...VAZIO };
   /** Há dados do passo Dados ainda não salvos. */
@@ -170,7 +163,8 @@ class NovoImovel extends EventTarget {
   /** A ordem das fotos veio da IA (`ordem-sugerida`) nesta visita: a primeira é a "capa sugerida". */
   capaSugerida = false;
   combinam: number | null = null;
-  onde: 'so_voce' | 'publico' = 'so_voce';
+  /** Quem vê (cartão 3): Todos (na Página), Só por link ou Só você. Os dois últimos não aparecem na Página. */
+  onde: 'publico' | 'por_link' | 'so_voce' = 'publico';
 
   mudou() {
     if (this === atual && this.vida.vivo()) canal.dispatchEvent(new Event('mudou'));
@@ -200,13 +194,11 @@ class NovoImovel extends EventTarget {
   private async abrirNaConta() {
     const q = filtrosDaUrl();
     const item = Number(q.get('item')) || null;
-    const pedido = passoValido(q.get('passo'));
     void chamarApi('/imoveis/ia').then(
       (r) => void ((this.ia = r), this.mudou()), // conta trocada em voo: `ContaTrocada` (guarda do envio)
       () => undefined,
     );
     if (!item) {
-      this.passo = passoSemRascunho(pedido);
       this.mudou();
       return;
     }
@@ -215,13 +207,7 @@ class NovoImovel extends EventTarget {
     this.mudou();
     await this.reler();
     this.carregando = false;
-    if (this.ficha) {
-      this.passo =
-        pedido ??
-        passoParaRetomar({ fotos: this.fotos().length, dados: this.form as unknown as Record<string, unknown>, autorizacoes: this.ficha.autorizacoes.length });
-      this.onde = this.ficha.imovel.publicado_pagina ? 'publico' : 'so_voce';
-      this.naUrl();
-    }
+    if (this.ficha) this.onde = this.ficha.imovel.publicado_pagina ? 'publico' : 'so_voce';
     this.mudou();
   }
 
@@ -326,9 +312,9 @@ class NovoImovel extends EventTarget {
     });
   }
 
-  /** `?item=` e `?passo=` no endereço, sem empilhar histórico: recarregar a página volta aqui. */
+  /** `?item=` no endereço, sem empilhar histórico: recarregar a página volta ao mesmo rascunho. */
   private naUrl() {
-    filtrosNaUrl(filtrosDaUrl(), { item: this.id, passo: this.passo });
+    filtrosNaUrl(filtrosDaUrl(), { item: this.id });
   }
 
   /** O corpo do PATCH/POST: os campos do formulário, como as rotas recebem. */
@@ -409,46 +395,6 @@ class NovoImovel extends EventTarget {
     }
   }
 
-  /** Vai a outro passo salvando o atual. Os passos 3 e 4 precisam do rascunho criado. */
-  async irPara(passo: PassoNovoImovel) {
-    if (passo === this.passo || !this.vida.vivo()) return;
-    // Autorização e Onde aparece pedem tipo e cidade (o rascunho já pode existir pelas fotos): sem eles, vai a Dados.
-    if (indicePasso(passo) >= indicePasso('autorizacao') && this.faltamObrigatorios().length) {
-      urbiVerso.notificar('Antes, preencha tipo e cidade no passo Dados.', 'info');
-      this.tentouAvancar = true;
-      passo = 'dados';
-      if (passo === this.passo) return this.mudou();
-    }
-    const ok = await this.tentar('Salvando…', 'Não foi possível salvar o rascunho', async () => {
-      await this.salvarDados();
-      if (indicePasso(passo) >= indicePasso('autorizacao')) await this.garantirRascunho();
-    });
-    if (!ok) return;
-    this.passo = passo;
-    if (this.id) this.naUrl();
-    else filtrosNaUrl(filtrosDaUrl(), { passo });
-    this.mudou();
-  }
-
-  /** O passo Dados só avança com os obrigatórios preenchidos; os outros avançam sempre. */
-  async proximo() {
-    if (!this.vida.vivo()) return;
-    if (this.passo === 'dados' && this.faltamObrigatorios().length) {
-      this.tentouAvancar = true;
-      this.mudou();
-      urbiVerso.notificar('Preencha os campos destacados para continuar. Para parar agora, salve o rascunho.', 'info');
-      return;
-    }
-    const i = indicePasso(this.passo);
-    if (i < PASSOS_NOVO_IMOVEL.length - 1) await this.irPara(PASSOS_NOVO_IMOVEL[i + 1].id);
-    else await this.concluir();
-  }
-
-  async voltar() {
-    const i = indicePasso(this.passo);
-    if (i > 0) await this.irPara(PASSOS_NOVO_IMOVEL[i - 1].id);
-  }
-
   /** Salva o que há e vai para a ficha do rascunho na carteira. */
   async salvarRascunho() {
     if (!this.vida.vivo()) return;
@@ -459,9 +405,13 @@ class NovoImovel extends EventTarget {
     }
     const ok = await this.tentar('Salvando…', 'Não foi possível salvar o rascunho', async () => {
       await this.salvarTudo();
+      // "Só por link" e "Só você" tiram da Página um imóvel que estava publicado.
+      if (this.onde !== 'publico' && this.ficha?.imovel.publicado_pagina) await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, { publicado_pagina: false }));
+      // Digitado durante esse PATCH: ainda vai, antes de sair (mesma garantia do Publicar).
+      if (this.sujo) await this.salvarTudo();
     });
     if (!ok) return;
-    urbiVerso.notificar('Rascunho salvo. Na ficha, "Continuar cadastro" volta a este passo.', 'sucesso');
+    urbiVerso.notificar('Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.', 'sucesso');
     irParaComQuery(`/imoveis?item=${this.id}`);
   }
 
@@ -555,9 +505,25 @@ class NovoImovel extends EventTarget {
     });
   }
 
+  /**
+   * A autorização e o documento pedem o imóvel criado (e, como sempre, tipo e cidade): sem rascunho ainda, ele nasce
+   * aqui; faltando tipo ou cidade, a tela avisa e destaca os campos em vez de calar.
+   */
+  private async prepararRascunho(): Promise<boolean> {
+    if (!this.vida.vivo()) return false;
+    if (this.faltamObrigatorios().length) {
+      this.tentouAvancar = true;
+      this.mudou();
+      urbiVerso.notificar('Antes, preencha tipo e cidade no cartão 2.', 'info');
+      return false;
+    }
+    if (this.id && this.ficha) return true;
+    return this.tentar('Preparando o rascunho…', 'Não foi possível criar o rascunho', () => this.salvarTudo());
+  }
+
   /** Autorização: o documento assinado entra como arquivo interno do imóvel. */
   async anexarDocumento(arquivo: File | null) {
-    if (!arquivo || !this.id) return;
+    if (!arquivo || !(await this.prepararRascunho())) return;
     const ok = await this.tentar('Enviando o documento…', 'Não foi possível enviar o documento', async () => {
       const upload_id = await this.esperar(subirArquivo('imovel_midias', 'arquivo', arquivo));
       await this.esperar(enviar('POST', `/imoveis/${this.id}/midias`, { upload_id, tipo: 'documento' }));
@@ -571,7 +537,7 @@ class NovoImovel extends EventTarget {
   // A autorização tem os próprios diálogos (autorizacao-venda.ts); aqui, a releitura depois só se a conta é a mesma.
   registrarAutorizacao() {
     return this.semAvisoDeOutraConta(async () => {
-      if (!this.ficha) return;
+      if (!(await this.prepararRascunho()) || !this.ficha) return;
       if (await this.esperar(registrarAutorizacao(this.ficha.imovel, { gesto: this.vida }))) await this.reler();
     });
   }
@@ -582,21 +548,58 @@ class NovoImovel extends EventTarget {
     });
   }
 
-  escolherOnde(onde: 'so_voce' | 'publico') {
+  escolherOnde(onde: 'publico' | 'por_link' | 'so_voce') {
     if (!this.vida.vivo()) return;
-    if (onde === 'publico' && !this.ficha?.autorizacao_vigente) {
-      urbiVerso.notificar('Para aparecer na sua página, a autorização precisa estar assinada e vigente (passo 3).', 'info');
-      return;
-    }
     this.onde = onde;
     this.mudou();
   }
 
+  /** O que falta para publicar: fotos, título e descrição, bairro e preço (rascunho salva sem eles). */
+  itensParaPublicar(): { rotulo: string; ok: boolean }[] {
+    const f = this.form;
+    return [
+      { rotulo: 'Fotos', ok: this.fotos().length > 0 },
+      { rotulo: 'Título e descrição', ok: !!f.titulo.trim() && !!f.descricao.trim() },
+      { rotulo: 'Bairro', ok: !!f.bairro.trim() },
+      { rotulo: 'Preço', ok: (reaisParaCentavos(f.preco) ?? 0) > 0 },
+    ];
+  }
+
   /**
-   * Fim: "público" ativa o imóvel e o publica na página (a rota confere a autorização vigente); "só você"
+   * "Refazer": pede de novo à IA a leitura de cada foto (`/analisar`) e preenche as características com o que elas
+   * mostram (o que o corretor digitou não se perde). Sem a leitura de fotos ligada, só recombina o que já foi lido.
+   */
+  refazerDasFotos() {
+    return this.semAvisoDeOutraConta(async () => {
+      const ok = await this.tentar('A IA está lendo as fotos…', 'Não foi possível refazer a leitura', async () => {
+        let lidas = 0;
+        if (this.ia.fotos && this.id) {
+          for (const m of this.fotos()) {
+            await this.esperar(enviar('POST', `/imoveis/${this.id}/midias/${m.id}/analisar`, {}).then(() => lidas++, () => undefined)); // a leitura é bônus
+          }
+        }
+        if (lidas) this.leuFotosAgora = true;
+        this.editados.delete('caracteristicas');
+        await this.reler();
+        if (this.falha) throw this.falha; // sem a releitura, as novas leituras não chegaram à tela
+        this.sugerirDasFotos();
+      });
+      if (ok) urbiVerso.notificar('Leitura das fotos refeita. Confira as características.', 'sucesso');
+    });
+  }
+
+  /**
+   * Publicar: ativa o imóvel e o publica na página (a rota confere a autorização vigente); "só você"
    * tira da página se estava, sem mudar a situação. Depois, a ficha na carteira.
    */
   async concluir() {
+    if (!this.vida.vivo()) return;
+    if (this.faltamObrigatorios().length) {
+      this.tentouAvancar = true;
+      this.mudou();
+      urbiVerso.notificar('Preencha tipo e cidade para publicar. Para parar agora, salve o rascunho.', 'info');
+      return;
+    }
     const ok = await this.tentar('Concluindo…', 'Não foi possível concluir', async () => {
       await this.salvarTudo();
       // A última leitura pode ter falhado: decidir sobre a ficha nula ou velha publicaria às cegas.
@@ -630,11 +633,10 @@ export function renderNovoImovel(atualizar: () => void) {
     {
       menu: '/imoveis',
       referencia: 'novo-imovel',
-      lista: html`<pc-novo-imovel-passos></pc-novo-imovel-passos>`,
-      centro: html`<pc-novo-imovel-passo></pc-novo-imovel-passo>`,
-      contexto: html`<pc-novo-imovel-qualidade></pc-novo-imovel-qualidade>`,
-      rotulos: { lista: 'Passos', centro: 'Novo imóvel', contexto: 'Qualidade' },
-      painel: 'centro',
+      lista: html`<pc-novo-imovel-passo></pc-novo-imovel-passo>`,
+      centro: html`<pc-novo-imovel-lateral></pc-novo-imovel-lateral>`,
+      rotulos: { lista: 'Novo imóvel', centro: 'Como fica' },
+      painel: 'esquerda',
     },
     atualizar,
   );
@@ -661,79 +663,36 @@ class ColunaNovoImovel extends LitElement {
   }
 }
 
-/** Resumo de cada passo na coluna da esquerda. */
-function resumoDoPasso(e: NovoImovel, passo: PassoNovoImovel): string {
-  const f = e.ficha;
-  switch (passo) {
-    case 'fotos': {
-      const n = e.fotos().length;
-      return n ? `${n} enviada(s)` : 'a IA lê e ordena';
-    }
-    case 'dados': {
-      const faltam = obrigatoriosVazios(e.form as unknown as Record<string, unknown>);
-      return faltam.length ? `falta: ${faltam.join(', ').toLowerCase()}` : e.preenchidoPelaIa('caracteristicas') ? 'a IA ajudou' : 'conferidos';
-    }
-    case 'autorizacao':
-      return f?.autorizacao_vigente ? 'assinada e vigente' : f?.autorizacoes.length ? 'registrada' : 'opcional no rascunho';
-    case 'onde':
-      return e.onde === 'publico' ? 'público' : 'só você ou público';
-  }
+/** Avisa as duas colunas que o estado mudou; elas leem sempre o estado `atual`. */
+/** O imóvel como o cartão da Página o mostraria, com o que já está na tela (a capa é a primeira foto). */
+function comoFica(e: NovoImovel): ImovelCartao {
+  const f = e.form;
+  const preco = reaisParaCentavos(f.preco) || null;
+  return {
+    id: e.id ?? 0,
+    codigo: e.ficha?.imovel.codigo ?? 'IM-0000',
+    titulo: f.titulo || null,
+    tipo: f.tipo || 'outro',
+    situacao: 'ativo',
+    bairro: f.bairro || null,
+    cidade: f.cidade || null,
+    preco_c: preco,
+    capa_url: e.fotos()[0]?.url ?? null,
+    quartos: f.quartos,
+    vagas: f.vagas,
+    area_util_m2: Number(String(f.area_util_m2).replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || null,
+  };
 }
 
-// Esquerda (P07): título, os 4 passos com ✓ quando têm o essencial e [Salvar rascunho].
-@customElement('pc-novo-imovel-passos')
-export class PcNovoImovelPassos extends ColunaNovoImovel {
-  render() {
-    const e = this.estado;
-    // Imóvel que a conta não enxerga (de outra conta, ou removido): só o centro fala, com "não encontrado".
-    if (e.falha && !e.ficha) return nothing;
-    const feito = (p: PassoNovoImovel) =>
-      p === 'fotos'
-        ? e.fotos().length > 0
-        : p === 'dados'
-          ? !!e.id && !obrigatoriosVazios(e.form as unknown as Record<string, unknown>).length
-          : p === 'autorizacao'
-            ? !!e.ficha?.autorizacao_vigente
-            : !!e.ficha?.imovel.publicado_pagina;
-    const passos = PASSOS_NOVO_IMOVEL.map((p, i) => ({ ...p, i }));
-    return html`<urbi-stack>
-      <urbi-stack>
-        ${cabecalhoColuna(e.ficha ? `${e.ficha.imovel.codigo} · rascunho` : 'Novo imóvel')}
-        <urbi-prosa papel="dica">Leva cerca de 3 minutos. Nenhum passo pede CRECI.</urbi-prosa>
-      </urbi-stack>
-      <urbi-lista separador clicavel .itens=${passos} .itemAtivo=${(p: (typeof passos)[number]) => p.id === e.passo}
-        .render_item=${(p: (typeof passos)[number]) => html`<urbi-linha>
-          ${feito(p.id)
-            ? html`<urbi-badge cor="sucesso" title="Pronto"><urbi-icone classe="fa-solid fa-check"></urbi-icone></urbi-badge>`
-            : html`<urbi-badge>${p.i + 1}</urbi-badge>`}
-          <urbi-stack>
-            <urbi-prosa>${p.rotulo}</urbi-prosa>
-            <urbi-prosa papel="dica" truncar>${resumoDoPasso(e, p.id)}</urbi-prosa>
-          </urbi-stack>
-        </urbi-linha>`}
-        @urbi:lista-click=${(ev: CustomEvent) => void e.irPara((ev.detail.item as (typeof passos)[number]).id)}></urbi-lista>
-      <urbi-botao variante="secundario" icone="fa-solid fa-floppy-disk" ?desabilitado=${!!e.ocupado} @click=${() => e.salvarRascunho()}>Salvar rascunho</urbi-botao>
-    </urbi-stack>`;
-  }
-}
-
-// Centro (P07 e M3): o passo, com "Passo n de 4" e o rodapé [Voltar] [Salvar rascunho] [Próximo].
+// Principal (P07 e R4DImovel): UMA página, três cartões numerados — 1 · Fotos, 2 · O imóvel, 3 · Preço e quem vê —
+// e, opcional, o bloco Reservado (autorização de venda). Rodapé: Salvar rascunho e Publicar. Cada edição fica
+// no estado e vai ao servidor em Salvar rascunho ou Publicar; as fotos e a autorização salvam na hora.
 @customElement('pc-novo-imovel-passo')
 export class PcNovoImovelPasso extends ColunaNovoImovel {
-  private desligarCelular: (() => void) | null = null;
-
   connectedCallback() {
     atual = new NovoImovel();
     super.connectedCallback();
     void atual.abrir();
-    // Mesma tela nos dois layouts: a ordem do passo 1 (M3) só vale no celular, e redesenha ao cruzar os 900 px.
-    this.desligarCelular = escutarCelular(() => this.requestUpdate());
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    this.desligarCelular?.();
-    this.desligarCelular = null;
   }
 
   /** Tipo e cidade: obrigatórios; o "Obrigatório" só depois de mexer no campo ou de tentar avançar (#182, item 4). */
@@ -776,7 +735,7 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
     const e = this.estado;
     const fotos = e.fotos();
     // Celular (M3): fotos, grade de 3 colunas, "A IA já entendeu" e "Ditar o resto", nesta ordem (specs/layout).
-    const celular = noCelular();
+    const celular = false;
     // O cadastro começa pelas fotos (P07 e M3): o rascunho nasce com a primeira, sem pedir tipo nem
     // cidade (que vêm no passo 2). O botão grande vem no topo.
     return html`<urbi-stack>
@@ -836,7 +795,7 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
       <urbi-prosa papel="secundario">${e.sugeridasPelasFotos().length
         ? 'A IA leu as fotos e preencheu o que elas mostram. Confira e complete o resto.'
         : 'Confira e complete. Só tipo e cidade são obrigatórios; o resto conta para a qualidade do anúncio.'}</urbi-prosa>
-      ${noCelular() ? nothing : this.ditar()}
+      ${this.ditar()}
       <urbi-grid min="180px" gap="12px">
         ${this.campoTipo()}
         ${texto('bairro', 'Bairro')}
@@ -847,12 +806,39 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
         ${num('banheiros', 'Banheiros', { max: 99 })}
         ${num('vagas', 'Vagas', { max: 99 })}
         ${valor('area_util_m2', 'Área útil (m²)', '120,5')}
-        ${valor('preco', 'Preço (R$)', '1.450.000')}
-        ${valor('condominio', 'Condomínio (R$)', '1.200')}
       </urbi-grid>
-      ${texto('titulo', 'Título (opcional)', { placeholder: 'Ex.: Casa com piscina no Jardim Botânico' })}
+      ${texto('titulo', 'Título', { placeholder: 'Ex.: Casa com piscina no Jardim Botânico' })}
+      <urbi-textarea label=${rotulo('descricao', 'Descrição')} valor=${f.descricao} placeholder="Conte o que torna este imóvel especial"
+        @urbi:input-change=${(ev: CustomEvent) => e.editar('descricao', ev.detail.valor)}></urbi-textarea>
       <urbi-textarea label=${rotulo('caracteristicas', 'Características (separe por vírgula)')} valor=${f.caracteristicas}
         placeholder="piscina, churrasqueira, armários planejados" @urbi:input-change=${(ev: CustomEvent) => e.editar('caracteristicas', ev.detail.valor)}></urbi-textarea>
+    </urbi-stack>`;
+  }
+
+  /** Cartão 3: preço, condomínio e quem vê. O preço não tem sugestão da IA. */
+  private precoEQuemVe() {
+    const e = this.estado;
+    const f = e.form;
+    const dinheiro = (campo: 'preco' | 'condominio', base: string, exemplo: string) =>
+      html`<urbi-input label=${base} valor=${f[campo]} placeholder=${exemplo} @urbi:input-change=${(ev: CustomEvent) => e.editar(campo, ev.detail.valor)}></urbi-input>`;
+    const opcoesOnde = [
+      { id: 'publico' as const, icone: 'fa-solid fa-globe', rotulo: 'Todos', dica: 'Aparece na sua Página (precisa da autorização assinada e vigente).' },
+      { id: 'por_link' as const, icone: 'fa-solid fa-link', rotulo: 'Só por link', dica: 'Fora da Página; você envia o link aos clientes pelas seleções.' },
+      { id: 'so_voce' as const, icone: 'fa-solid fa-lock', rotulo: 'Só você', dica: 'Fica só na sua carteira.' },
+    ];
+    return html`<urbi-stack>
+      <urbi-grid min="180px" gap="12px">
+        ${dinheiro('preco', 'Preço (R$)', '1.450.000')}
+        ${dinheiro('condominio', 'Condomínio (R$)', '1.200')}
+      </urbi-grid>
+      <urbi-prosa>Quem vê este imóvel</urbi-prosa>
+      <urbi-linha quebrar>
+        ${opcoesOnde.map(
+          (o) => html`<urbi-botao-alternar icone=${o.icone} aria-label=${o.rotulo} .ligado=${e.onde === o.id} ?desabilitado=${!!e.ocupado}
+            @urbi:botao-alternar-change=${() => e.escolherOnde(o.id)}>${o.rotulo}</urbi-botao-alternar>`,
+        )}
+      </urbi-linha>
+      <urbi-prosa papel="dica">${opcoesOnde.find((o) => o.id === e.onde)!.dica} Dá para mudar depois, na ficha.</urbi-prosa>
     </urbi-stack>`;
   }
 
@@ -889,84 +875,37 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
     </urbi-stack>`;
   }
 
-  private onde() {
-    const e = this.estado;
-    const vigente = !!e.ficha?.autorizacao_vigente;
-    const opcoesOnde = [
-      { id: 'so_voce' as const, icone: 'fa-solid fa-lock', titulo: 'Só você', texto: 'Fica na sua carteira. Você envia aos clientes quando quiser, pelas seleções.' },
-      {
-        id: 'publico' as const,
-        icone: 'fa-solid fa-globe',
-        titulo: 'Público',
-        texto: vigente ? 'Fica ativo e aparece na sua página pública.' : 'Precisa da autorização assinada e vigente (passo 3).',
-      },
-    ];
-    return html`<urbi-stack>
-      <urbi-prosa papel="secundario">Quem vê este imóvel. Dá para mudar depois, na ficha.</urbi-prosa>
-      <urbi-lista separador clicavel .itens=${opcoesOnde} .itemAtivo=${(o: (typeof opcoesOnde)[number]) => o.id === e.onde}
-        .render_item=${(o: (typeof opcoesOnde)[number]) => html`<urbi-linha>
-          <urbi-icone classe=${o.icone}></urbi-icone>
-          <urbi-stack>
-            <urbi-prosa>${o.titulo}${o.id === e.onde ? ' · escolhido' : ''}</urbi-prosa>
-            <urbi-prosa papel="dica">${o.texto}</urbi-prosa>
-          </urbi-stack>
-        </urbi-linha>`}
-        @urbi:lista-click=${(ev: CustomEvent) => e.escolherOnde((ev.detail.item as (typeof opcoesOnde)[number]).id)}></urbi-lista>
-    </urbi-stack>`;
-  }
-
   render() {
     const e = this.estado;
     if (e.falha && !e.ficha) return estadoDaFalha(e.falha, () => void e.recarregar());
     if (e.carregando) return estadoTela('carregando');
-    const i = indicePasso(e.passo);
-    const passo = PASSOS_NOVO_IMOVEL[i];
-    const ultimo = i === PASSOS_NOVO_IMOVEL.length - 1;
-    const proximo = ultimo ? 'Concluir' : noCelular() ? 'Continuar' : `Próximo: ${PASSOS_NOVO_IMOVEL[i + 1].rotulo.toLowerCase()}`;
-    const conteudo = { fotos: () => this.fotos(), dados: () => this.dados(), autorizacao: () => this.autorizacao(), onde: () => this.onde() }[e.passo]();
+    const itens = e.itensParaPublicar();
+    const pronto = itens.every((i) => i.ok) && e.onde === 'publico';
     return html`<urbi-stack>
-      <urbi-linha justificar="entre" quebrar>
-        <urbi-prosa papel="titulo">${passo.rotulo}</urbi-prosa>
-        <urbi-badge cor="info">Passo ${i + 1} de ${PASSOS_NOVO_IMOVEL.length}</urbi-badge>
-      </urbi-linha>
-      ${conteudo}
+      ${cabecalhoColuna(e.ficha ? `${e.ficha.imovel.codigo} · rascunho` : 'Novo imóvel')}
+      <urbi-prosa papel="dica">Leva cerca de 3 minutos. Nada pede CRECI. Rascunho salva sem completar.</urbi-prosa>
+      <urbi-card titulo="1 · Fotos" icone="fa-solid fa-camera">${this.fotos()}</urbi-card>
+      <urbi-card titulo="2 · O imóvel" icone="fa-solid fa-house">
+        <urbi-linha justificar="fim"><urbi-botao variante="secundario" icone="fa-solid fa-rotate" ?desabilitado=${!e.fotos().length || !!e.ocupado} @click=${() => e.refazerDasFotos()}>Refazer</urbi-botao></urbi-linha>
+        ${this.dados()}
+      </urbi-card>
+      <urbi-card titulo="3 · Preço e quem vê" icone="fa-solid fa-tag">${this.precoEQuemVe()}</urbi-card>
+      <urbi-card titulo="Reservado · opcional" icone="fa-solid fa-lock">
+        <urbi-prosa papel="dica">Proprietário e autorização de venda. Só você vê. Nunca vai para a Página.</urbi-prosa>
+        ${this.autorizacao()}
+      </urbi-card>
       ${e.ocupado ? html`<urbi-prosa papel="secundario">${e.ocupado}</urbi-prosa>` : nothing}
-      <urbi-linha justificar="entre" quebrar>
-        ${i === 0 && noCelular() ? nothing : html`<urbi-botao variante="texto" icone="fa-solid fa-arrow-left" ?desabilitado=${i === 0 || !!e.ocupado} @click=${() => e.voltar()}>Voltar</urbi-botao>`}
-        <urbi-linha quebrar>
-          <urbi-botao variante="secundario" ?desabilitado=${!!e.ocupado} @click=${() => e.salvarRascunho()}>Salvar rascunho</urbi-botao>
-          <urbi-botao ?desabilitado=${!!e.ocupado} @click=${() => e.proximo()}>${proximo}</urbi-botao>
-        </urbi-linha>
+      <urbi-linha justificar="fim" quebrar>
+        <urbi-botao variante="secundario" ?desabilitado=${!!e.ocupado} @click=${() => e.salvarRascunho()}>Salvar rascunho</urbi-botao>
+        <urbi-botao ?desabilitado=${!!e.ocupado || !pronto} title=${pronto ? '' : 'Para publicar: Todos, e os quatro itens ao lado'} @click=${() => e.concluir()}>Publicar</urbi-botao>
       </urbi-linha>
     </urbi-stack>`;
   }
 }
 
-// Direita (P07): "Qualidade agora · n" com o que falta, calculada dos dados na tela (antes de salvar),
-// e a caixa da IA: o que ela leu das fotos e o que faz depois de salvar. A barra de qualidade é lacuna
-// (spec 11.9): a nota vai em `urbi-badge` colorido com `urbi-bolinhas`, a mesma exceção nomeada da ficha.
-@customElement('pc-novo-imovel-qualidade')
-export class PcNovoImovelQualidade extends ColunaNovoImovel {
-  private qualidade() {
-    const e = this.estado;
-    const f = e.form;
-    const im = e.ficha?.imovel ?? {};
-    return qualidadeAnuncio(
-      {
-        tipo: f.tipo,
-        descricao: im.descricao ?? null,
-        preco_c: reaisParaCentavos(f.preco) || null,
-        area_util_m2: Number(String(f.area_util_m2).replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || null,
-        area_total_m2: im.area_total_m2 ?? null,
-        quartos: f.quartos,
-        banheiros: f.banheiros,
-        bairro: f.bairro || null,
-        cidade: f.cidade || null,
-      },
-      { fotosPublicas: e.ficha?.fotos_publicas ?? 0, autorizacaoVigente: !!e.ficha?.autorizacao_vigente },
-    );
-  }
-
+// Lateral (R4DImovel): "Como fica na sua Página" e "Para publicar: n de 4", mais a caixa da IA.
+@customElement('pc-novo-imovel-lateral')
+export class PcNovoImovelLateral extends ColunaNovoImovel {
   private ia() {
     const e = this.estado;
     const fotos = e.fotos();
@@ -990,29 +929,20 @@ export class PcNovoImovelQualidade extends ColunaNovoImovel {
   }
 
   render() {
-    if (this.estado.falha && !this.estado.ficha) return nothing;
-    const q = this.qualidade();
+    const e = this.estado;
+    if (e.falha && !e.ficha) return nothing;
+    const itens = e.itensParaPublicar();
     return html`<urbi-stack>
-      <urbi-card titulo=${`Qualidade agora · ${q.nota}`} icone="fa-solid fa-list-check">
-        <urbi-stack>
-          <urbi-linha>
-            <urbi-badge cor=${corQualidade(q.nota)}>${q.nota} de 100</urbi-badge>
-            <urbi-bolinhas valor=${Math.round(q.nota / 10)} maximo="10" .glow=${false}></urbi-bolinhas>
-          </urbi-linha>
-          ${q.faltas.length
-            ? html`<urbi-lista separador .itens=${q.faltas} .render_item=${(f: string) => html`<urbi-linha>
-                <urbi-icone classe="fa-solid fa-plus"></urbi-icone>
-                <urbi-prosa>${f}</urbi-prosa>
-              </urbi-linha>`}></urbi-lista>`
-            : html`<urbi-prosa papel="sucesso">Nada falta no anúncio.</urbi-prosa>`}
-        </urbi-stack>
+      <urbi-card titulo="Como fica na sua Página" icone="fa-solid fa-eye">${cartaoImovel(comoFica(e))}</urbi-card>
+      <urbi-card titulo=${`Para publicar: ${itens.filter((i) => i.ok).length} de ${itens.length}`} icone="fa-solid fa-list-check">
+        <urbi-lista separador .itens=${itens} .render_item=${(i: (typeof itens)[number]) => html`<urbi-checkbox label=${i.rotulo} desabilitado .marcado=${i.ok}></urbi-checkbox>`}></urbi-lista>
       </urbi-card>
       <urbi-card titulo="A IA" icone="fa-solid fa-wand-magic-sparkles">
         <urbi-stack>
           ${this.ia().map((f) => html`<urbi-prosa papel="secundario">${f}</urbi-prosa>`)}
-          <urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?desabilitado=${!this.estado.id}
-            title=${this.estado.id ? 'Abre o Estúdio com este imóvel' : 'Envie uma foto ou salve o rascunho antes'}
-            @click=${() => irParaComQuery(`/estudio?criar=post&imovel=${this.estado.id}`)}>Pacote de lançamento</urbi-botao>
+          <urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?desabilitado=${!e.id}
+            title=${e.id ? 'Abre o Estúdio com este imóvel' : 'Envie uma foto ou salve o rascunho antes'}
+            @click=${() => irParaComQuery(`/estudio?criar=post&imovel=${e.id}`)}>Pacote de lançamento</urbi-botao>
         </urbi-stack>
       </urbi-card>
     </urbi-stack>`;

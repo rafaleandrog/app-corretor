@@ -85,12 +85,12 @@ test('/imoveis/novo abre o Novo imóvel; o Criar, o [Novo] e o primeiro passo de
   assert.doesNotMatch(tela, /sem_creci|CRECI_AUSENTE|avisoCreci/);
   // Sem CSS próprio: só primitivos e a moldura.
   assert.doesNotMatch(tela, /static styles|<style|style=/);
-  for (const t of ['Passo ${i + 1} de ${PASSOS_NOVO_IMOVEL.length}', 'Tirar fotos ou escolher da galeria', 'Salvar rascunho', 'Capa sugerida', 'preenchido pela IA', 'Qualidade agora · ']) {
+  for (const t of ['1 · Fotos', '2 · O imóvel', '3 · Preço e quem vê', 'Tirar fotos ou escolher da galeria', 'Salvar rascunho', 'Publicar', 'Capa sugerida', 'preenchido pela IA', 'Como fica na sua Página', 'Para publicar: ', 'Refazer', 'Só por link', 'Reservado']) {
     assert.ok(tela.includes(t), t);
   }
 });
 
-test('M3 (celular), passo 1: fotos, grade, "A IA já entendeu", "Ditar o resto", rodapé; a P07 (computador) fica como era', () => {
+test('Novo imóvel numa página só: três cartões numerados, duas colunas, sem passos e sem sugestão de preço pela IA', () => {
   const tela = raiz('frontend/telas/novo-imovel.ts');
   const corte = (de: string, ate: string) => {
     const i = tela.indexOf(de);
@@ -98,17 +98,23 @@ test('M3 (celular), passo 1: fotos, grade, "A IA já entendeu", "Ditar o resto",
     assert.ok(i >= 0 && j > i, de);
     return tela.slice(i, j);
   };
-  const fotos = corte('  private fotos() {', '  private dados() {');
-  const ordem = ['urbi-seletor-arquivo', '<urbi-grid min=', '${celular ? this.entendeu() : nothing}', '${celular ? this.ditar() : nothing}'].map((t) => fotos.indexOf(t));
-  assert.ok(ordem.every((n) => n >= 0), 'os quatro blocos estão no passo 1');
-  assert.deepEqual([...ordem].sort((a, b) => a - b), ordem, 'celular: seletor, grade, A IA já entendeu, Ditar o resto');
-  // Computador (P07): o banner continua antes da grade e o ditado fica em Dados.
-  assert.ok(fotos.indexOf('${celular ? nothing : this.entendeu()}') < fotos.indexOf('<urbi-grid min='), 'P07: banner antes da grade');
-  assert.match(corte('  private dados() {', '  private autorizacao() {'), /\$\{noCelular\(\) \? nothing : this\.ditar\(\)\}/, 'P07: Ditar fica em Dados; no celular sai de lá');
-  assert.match(fotos, /gap=\$\{celular \? '6px' : '12px'\}/, 'celular: grade com gap 6');
-  assert.match(tela, /\$\{i === 0 && noCelular\(\) \? nothing : html`<urbi-botao variante="texto"[^`]*>Voltar<\/urbi-botao>`\}/, 'celular, passo 1: sem Voltar');
-  // Rodapé: "Continuar" no celular, "Próximo: …" no computador.
-  assert.match(tela, /noCelular\(\) \? 'Continuar' : `Próximo: \$\{PASSOS_NOVO_IMOVEL\[i \+ 1\]\.rotulo\.toLowerCase\(\)\}`/);
+  // Os três cartões, na ordem, e o bloco Reservado (opcional) depois deles.
+  const principal = corte('  render() {\n    const e = this.estado;\n    if (e.falha && !e.ficha) return estadoDaFalha', '// Lateral');
+  const ordem = ['1 · Fotos', '2 · O imóvel', '3 · Preço e quem vê', 'Reservado · opcional'].map((t) => principal.indexOf(t));
+  assert.ok(ordem.every((n) => n >= 0) && [...ordem].sort((a, b) => a - b).join() === ordem.join(), 'cartões na ordem');
+  // Uma página com duas colunas: o principal e a lateral (sem a coluna de passos).
+  assert.match(tela, /lista: html`<pc-novo-imovel-passo><\/pc-novo-imovel-passo>`,\s*centro: html`<pc-novo-imovel-lateral>/);
+  assert.doesNotMatch(tela, /PASSOS_NOVO_IMOVEL|irPara\(|Passo \$\{/, 'sem wizard');
+  // O preço é campo de dinheiro "(R$)", sem nenhuma sugestão da IA.
+  const preco = corte('  private precoEQuemVe() {', '  private autorizacao() {');
+  assert.match(preco, /Preço \(R\$\)/);
+  assert.doesNotMatch(preco, /sugest|ia\./i, 'o preço não tem sugestão da IA');
+  // Quem vê: três botões lado a lado, na ordem Todos · Só por link · Só você.
+  assert.ok(preco.indexOf("rotulo: 'Todos'") < preco.indexOf("rotulo: 'Só por link'") && preco.indexOf("rotulo: 'Só por link'") < preco.indexOf("rotulo: 'Só você'"));
+  // Publicar só habilita com os quatro itens (fotos, título e descrição, bairro, preço) e "Todos".
+  assert.match(principal, /const pronto = itens\.every\(\(i\) => i\.ok\) && e\.onde === 'publico'/);
+  assert.match(principal, /\?desabilitado=\$\{!!e\.ocupado \|\| !pronto\}[\s\S]{0,200}>Publicar<\/urbi-botao>/);
+  assert.match(tela, /rotulo: 'Título e descrição'[\s\S]{0,200}rotulo: 'Bairro'[\s\S]{0,120}rotulo: 'Preço'/);
 });
 
 test('o caminho da tela: rascunho na primeira foto, dados salvos por passo, autorização opcional, público só com ela', async () => {
