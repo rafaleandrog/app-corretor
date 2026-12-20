@@ -246,7 +246,7 @@ function filtrosConversao(c: Linha | null) {
       <urbi-select label="Origem" valor=${origem}
         .opcoes=${[{ valor: '', rotulo: 'Todas as origens' }, ...canais.map((x) => ({ valor: x, rotulo: canal(x) }))]}
         @urbi:select-change=${(e: CustomEvent) => mudar({ origem: e.detail.valor || null })}></urbi-select>
-      ${celular
+      ${celular && !tipo
         ? nothing
         : html`<urbi-select label="Tipo" valor=${tipo}
             .opcoes=${[{ valor: '', rotulo: 'Todos os tipos' }, ...TIPOS_IMOVEL.map((x) => ({ valor: x, rotulo: ROTULO_TIPO_IMOVEL[x] ?? x }))]}
@@ -331,7 +331,7 @@ function conversaoLateral() {
         </urbi-stack>`}
         @urbi:lista-click=${(e: CustomEvent) => mudar({ relatorio: (e.detail.item as Relatorio).id, dias: null })}></urbi-lista>
     </urbi-card>
-    ${contexto()}
+    ${c ? contexto() : nothing}
   </urbi-stack>`;
 }
 
