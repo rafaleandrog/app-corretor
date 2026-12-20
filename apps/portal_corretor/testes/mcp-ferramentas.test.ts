@@ -16,10 +16,13 @@ import { BancoFalso, comServidor, type Ator } from './apoio';
 // `roles_externos`, `corretor` e `negociador`). Não há o que testar para ele; se o papel entrar no
 // manifesto, este teste precisa de um caso novo.
 
-type Declaracao = { rota: string; classe?: string; descricao?: string; destrutiva?: boolean; campos?: Record<string, { tipo: string; obrigatorio?: boolean }> };
+type Declaracao = { rota: string; classe?: string; descricao?: string; destrutiva?: boolean; categoria?: string; campos?: Record<string, { tipo: string; obrigatorio?: boolean }> };
 const bloco = (manifesto as unknown as { rotas: Record<string, Declaracao> }).rotas;
+// As ferramentas do corretor (o Meu agente). As da categoria `agentes` (B11) são do Porteiro, do Mensageiro e do
+// Negociador, cada uma só com o role da persona: o teste delas, por persona, papel e conta, é
+// `agentes-servico.test.ts` (o corretor e o admin recebem 403 lá).
 const ferramentas = Object.entries(bloco)
-  .filter(([, d]) => !d.classe || d.classe === 'ferramenta')
+  .filter(([, d]) => (!d.classe || d.classe === 'ferramenta') && d.categoria !== 'agentes')
   .map(([nome, d]) => ({ nome, metodo: d.rota.split(' ')[0], caminho: d.rota.split(' ')[1], d }));
 
 // ---------- Semente: duas contas, cada uma com um de tudo ----------

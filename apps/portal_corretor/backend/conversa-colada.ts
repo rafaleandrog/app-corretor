@@ -56,14 +56,14 @@ export async function mensageiroLigado(dados: HelperDados): Promise<boolean> {
  * app), à espera do corretor. Nunca `executada`, qualquer que seja a delegação. Chamada pela rota do plano
  * do Mensageiro (B11), dentro da transação dela; devolve a linha só se o envelope ainda estava a planejar.
  */
-export async function proporCadastro(trx: HelperDados, acao: Linha, cadastro: unknown, motivo: string | null, usuario: number | null): Promise<Linha | null> {
+export async function proporCadastro(trx: HelperDados, acao: Linha, cadastro: unknown, motivo: string | null, usuario: number | null, impressao?: string): Promise<Linha | null> {
   const limpo = sanearCadastro(cadastro);
   return trx.atualizarSe(
     'acoes_agente',
     Number(acao.id),
     {
       estado: 'proposta',
-      sugestao: { cadastro: limpo, texto: null },
+      sugestao: { cadastro: limpo, texto: null, ...(impressao ? { plano: impressao } : {}) },
       por_que_parou: 'Cadastro montado pelo Mensageiro: confira antes de salvar.',
       resumo: (motivo ?? acao.resumo ?? 'Cadastro sugerido a partir de uma conversa colada.').slice(0, 280),
       agente: 'mensageiro',

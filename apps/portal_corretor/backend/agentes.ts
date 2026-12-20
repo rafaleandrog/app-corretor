@@ -65,7 +65,17 @@ const porteiro = () => ({
   uso_mes: null,
   configurar: null,
   versao: 0,
+  conexao: conexaoDaPersona(),
 });
+
+/**
+ * A conexão do agente como usuário de serviço (B11): Porteiro, Mensageiro e Negociador. Ativar a persona
+ * (criar o usuário de serviço e emitir o token) é da equipe da plataforma (B13), e medir o último sinal é do
+ * B12: até lá, desligada e sem sinal.
+ */
+function conexaoDaPersona() {
+  return { ativa: false, ultimo_sinal_em: null as string | null };
+}
 
 /** Um agente como a tela o desenha (o item de `GET /agentes` e a resposta do `PATCH`). */
 async function agenteDaConta(req: Request, dados: HelperDados, conta: number, modelo: ModeloListado) {
@@ -115,6 +125,7 @@ async function agenteDaConta(req: Request, dados: HelperDados, conta: number, mo
     limite,
     uso_mes,
     configurar: def.configurar,
+    ...(modelo === 'mensageiro' || modelo === 'negociador' ? { conexao: conexaoDaPersona() } : {}),
     ...(ia_disponivel === undefined ? {} : { ia_disponivel }),
     ...(bloqueio === undefined ? {} : { bloqueio }),
     versao: Number(linha?.versao ?? 0),

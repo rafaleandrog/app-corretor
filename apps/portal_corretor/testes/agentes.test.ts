@@ -448,8 +448,10 @@ test('sigilo: GET /agentes e o histórico não trazem recuo, alvo nem BATNA', as
 });
 
 test('manifesto: as rotas de Agentes são auxiliares de tela, nenhuma vira ferramenta MCP, e a versão subiu', () => {
-  const bloco = manifesto.rotas as Record<string, { rota: string; classe?: string }>;
-  const minhas = Object.values(bloco).filter((d) => d.rota.split(' ')[1].startsWith('/agentes'));
+  const bloco = manifesto.rotas as Record<string, { rota: string; classe?: string; categoria?: string }>;
+  // As ferramentas dos agentes como usuários de serviço (B11, categoria `agentes`) têm teste próprio
+  // (`agentes-servico.test.ts`): aqui ficam as de Ajustes › Agentes, do corretor.
+  const minhas = Object.values(bloco).filter((d) => d.rota.split(' ')[1].startsWith('/agentes') && d.categoria !== 'agentes');
   // As do Atendente do site (#294) entram no mesmo grupo.
   assert.deepEqual(minhas.map((d) => d.rota).sort(), [
     'GET /agentes', 'GET /agentes/:modelo/historico', 'GET /agentes/atendente_site/ajustes', 'GET /agentes/atendente_site/conversas/:conversa',

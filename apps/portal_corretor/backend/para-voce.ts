@@ -13,7 +13,10 @@ import {
 } from '../comum/envelope';
 import { diaCivil, horaNoFuso, instanteNoDia } from '../comum/fuso';
 import { iso } from '../comum/funil';
+import { VERBOS_QUE_O_APP_EXECUTA } from '../comum/agentes-servico';
 import { assincrono, erro, guardarCorretor, id } from './acesso';
+import { registrarMensagem } from './conversas';
+import { contaDoRequest } from './vitrine';
 
 // "Para você" e "Os agentes fizeram hoje" (B8; `specs/fluxo_de_negocio.md` § 8). Leitura do que espera o
 // corretor e do que o app fez sozinho hoje, a decisão do corretor e o Desfazer. Só o corretor da conta (o
@@ -56,8 +59,15 @@ async function contatosDe(dados: HelperDados, acoes: Linha[]): Promise<Map<numbe
 
 function cartao(a: Linha, contato: Linha | undefined) {
   const nome = nomeDe(contato);
-  const sugestao = a.sugestao && typeof a.sugestao === 'object' ? { texto: a.sugestao.texto ?? null, valor_c: a.sugestao.valor_c ?? null } : { texto: null, valor_c: null };
-  const acoes = [...(sugestao.texto ? ['ver_e_enviar'] : []), 'escrever_eu', ...(contato?.telefone && !contato.anonimizado_em ? ['ligar'] : []), 'descartar'];
+  const s = a.sugestao && typeof a.sugestao === 'object' ? a.sugestao : null;
+  // Só o texto, o valor da contraproposta e, na discordância do Porteiro e do Mensageiro (§ 5.3), as duas
+  // leituras: o plano e o movimento guardados ficam no banco.
+  const sugestao = {
+    texto: s?.texto ?? null,
+    valor_c: s?.valor_c ?? null,
+    ...(Array.isArray(s?.opcoes) ? { opcoes: s.opcoes.map((o: Linha) => ({ quem: o.quem, tipo_acao: o.tipo_acao })) } : {}),
+  };
+  const acoes = [...(sugestao.texto && podeEnviar(a) ? ['ver_e_enviar'] : []), 'escrever_eu', ...(contato?.telefone && !contato.anonimizado_em ? ['ligar'] : []), 'descartar'];
   return {
     id: Number(a.id),
     agente: a.agente,
@@ -74,6 +84,9 @@ function cartao(a: Linha, contato: Linha | undefined) {
     refs: a.refs ?? {},
   };
 }
+
+/** "Ver e enviar" vale para o texto ao cliente que o app sabe mandar (B11): a resposta do Mensageiro pelo Portal. */
+const podeEnviar = (a: Linha) => (VERBOS_QUE_O_APP_EXECUTA as readonly string[]).includes(a.tipo_acao) && !!Number(a.refs?.contato_id ?? a.remetente?.contato_id);
 
 /** O cartão de "fizeram hoje": o que o app fez sozinho e se ainda dá para desfazer. */
 function feita(a: Linha, contato: Linha | undefined, fuso: string) {
@@ -167,6 +180,9 @@ paraVoceRotas.get(
 /** 409 com a frase do porquê (`motivo`), como a tela mostra. */
 const conflito = (res: Response, codigo: string, motivo: string) => res.status(409).json({ erro: true, codigo, mensagem: motivo, motivo });
 
+/** Texto igual já enviado há instantes: desfaz a transação da decisão. */
+class MensagemRepetida extends Error {}
+
 paraVoceRotas.post(
   '/para-voce/:id/decidir',
   assincrono(async (req: Request, res) => {
@@ -181,10 +197,38 @@ paraVoceRotas.post(
     const a = aid ? await dados.buscar('acoes_agente', aid) : null;
     if (!a) return erro(res, 404, 'NAO_ENCONTRADO', 'Decisão não encontrada.');
     if (a.decidido_em || !ESPERAM.split(',').includes(a.estado) || a.canal === 'app') return conflito(res, 'JA_DECIDIDA', 'Esta decisão já foi tomada.');
-    // Enviar executa a sugestão do agente (Ver e enviar). Neste bloco ainda não há agente e nenhuma decisão traz
-    // texto pronto: o envio ao cliente entra com o Mensageiro e o Negociador (B11).
-    if (decisao === 'enviar') return conflito(res, 'SEM_SUGESTAO', 'Ainda não há texto pronto para enviar nesta decisão: use Escrever eu.');
     const agora = new Date().toISOString();
+    // Enviar executa a sugestão do agente (Ver e enviar): o texto do Mensageiro, como está ou com a mudança feita
+    // ali, sai pelo Portal do Cliente em nome do corretor (B11). A contraproposta do Negociador de fora ainda não
+    // sai por aqui (o envio com as 7 garantias é o B14).
+    if (decisao === 'enviar') {
+      const texto = (typeof corpo.texto === 'string' && corpo.texto.trim() ? corpo.texto.trim() : typeof a.sugestao?.texto === 'string' ? a.sugestao.texto : '').slice(0, 2000);
+      const contatoId = id(a.refs?.contato_id) ?? id(a.remetente?.contato_id);
+      if (typeof a.sugestao?.texto !== 'string' || !a.sugestao.texto || !texto || !podeEnviar(a) || !contatoId) return conflito(res, 'SEM_SUGESTAO', 'Ainda não há texto pronto para enviar nesta decisão: use Escrever eu.');
+      // Decisão e mensagem numa transação só: as duas existem juntas ou nenhuma, e a falha em qualquer ponto
+      // desfaz tudo (a decisão continua esperando o corretor). `conta` liga o modo transacional do
+      // `registrarMensagem`: erro do banco sobe em vez de ser engolido no `tentarPortal` (numa transação
+      // abortada o commit viraria rollback calado e a rota responderia 200). Esse modo também recusa texto
+      // idêntico repetido em 2 min (`repetida`), que aqui desfaz tudo e vira 409.
+      const conta = contaDoRequest(req);
+      const resultado = await dados.transaction(async (trx) => {
+        const tomada = await trx.atualizarSe(
+          'acoes_agente', aid!,
+          { estado: 'executada', decisao, aprovado_por_id: eu(req), decidido_em: agora, feito_em: agora },
+          { estado: a.estado, 'decidido_em[nulo]': 'true' },
+        );
+        if (!tomada) return 'JA_DECIDIDA' as const;
+        const r = await registrarMensagem(trx, { contato_id: contatoId, direcao: 'saida', autor_tipo: 'humano', autor_id: eu(req), canal: 'portal', tipo: 'texto', conteudo: texto, conta });
+        if (r.repetida) throw new MensagemRepetida();
+        return 'OK' as const;
+      }).catch((e: unknown) => {
+        if (e instanceof MensagemRepetida) return 'REPETIDA' as const;
+        throw e;
+      });
+      if (resultado === 'JA_DECIDIDA') return conflito(res, 'JA_DECIDIDA', 'Esta decisão acabou de ser tomada por outra tela.');
+      if (resultado === 'REPETIDA') return conflito(res, 'MENSAGEM_REPETIDA', 'Esse mesmo texto acabou de ser enviado a este cliente.');
+      return res.json({ id: aid, estado: 'executada' });
+    }
     const estado = decisao === 'descartar' ? 'recusada' : 'executada';
     const feita = await dados.atualizarSe(
       'acoes_agente', aid!,

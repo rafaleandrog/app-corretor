@@ -241,3 +241,36 @@ test('B15 isolamento: a entrada colada só existe na conta ativa; ler ou confirm
   assert.equal(retrato(banco), antes);
   await comServidor(rotas, A, banco, semShell, async (chamar) => assert.equal((await chamar('GET', `/entradas/${id}`)).status, 200, 'controle positivo: A lê a própria'));
 });
+
+test('B15 ponta a ponta no código: o Mensageiro lê o texto colado pela fila, devolve o plano com `cadastrar` e o app só propõe, mesmo delegado; o corretor confirma', async () => {
+  const banco = novo();
+  await banco.dados(100).criar('agentes_conta', { modelo: 'mensageiro', ligado: true, permissoes: { cadastrar: { delegado: true, por_id: 1, em: new Date().toISOString() } }, versao: 1 });
+  const MENSAGEIRO: Ator = { usuario: 52, conta: 100, papeis: ['mensageiro'] };
+  const id = await comServidor(rotas, A, banco, semShell, async (chamar) => (await chamar('POST', '/entradas/conversa-colada', COLAR)).corpo.id as number);
+  const plano = { passos: [{ tipo_acao: 'cadastrar', parametros: { cadastro: CADASTRO } }], precisa_aprovacao: false, motivo: 'Cadastro da conversa.', certeza: 'alta' };
+  await comServidor(rotas, MENSAGEIRO, banco, semShell, async (chamar) => {
+    const fila = await chamar('GET', '/agentes/mensageiro/fila');
+    assert.equal(fila.corpo.itens.length, 1);
+    const ctx = await chamar('GET', `/agentes/envelopes/${id}/contexto`);
+    assert.equal(ctx.status, 200, JSON.stringify(ctx.corpo));
+    assert.equal(ctx.corpo.entrada.texto, TEXTO);
+    assert.equal(ctx.corpo.entrada.de_terceiro, true);
+    assert.equal((await chamar('POST', `/agentes/envelopes/${id}/plano`, { ...plano, passos: [{ tipo_acao: 'cadastrar', parametros: { cadastro: { ...CADASTRO, recuo_c: 1 } } }] })).status, 422, 'campo a mais no cadastro');
+    const r = await chamar('POST', `/agentes/envelopes/${id}/plano`, plano);
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.equal(r.corpo.estado, 'proposta');
+    assert.equal(banco.linhas('contatos').length, 0, 'nada gravado antes da confirmação');
+    assert.equal((await chamar('POST', `/agentes/envelopes/${id}/plano`, plano)).corpo.repetido, true, 'o mesmo plano de novo não muda nada');
+  });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', `/entradas/${id}`)).corpo.cadastro_sugerido.nome, 'Marina Lopes');
+    assert.equal((await chamar('GET', '/para-voce')).corpo.decisoes.total, 0);
+    assert.equal((await chamar('POST', `/entradas/${id}/confirmar`, { nome: 'Marina Lopes', telefone: '61999990000' })).status, 201);
+  });
+  // Plano sem cadastro: o corretor preenche à mão.
+  const id2 = await comServidor(rotas, A, banco, semShell, async (chamar) => (await chamar('POST', '/entradas/conversa-colada', COLAR)).corpo.id as number);
+  await comServidor(rotas, MENSAGEIRO, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('POST', `/agentes/envelopes/${id2}/plano`, { passos: [{ tipo_acao: 'registrar', parametros: { texto: 'x' } }], precisa_aprovacao: false, motivo: 'Sem dados.' })).corpo.estado, 'escalada');
+  });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => assert.equal((await chamar('GET', `/entradas/${id2}`)).corpo.estado, 'escalada'));
+});

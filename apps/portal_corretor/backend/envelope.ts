@@ -63,10 +63,10 @@ export interface NovoEnvelope {
   mensagem_cliente?: string | null;
 }
 
-type Plano = { estado: string; por_que_parou: string | null; aprovado_por_id: number | null };
+export type Plano = { estado: string; por_que_parou: string | null; aprovado_por_id: number | null };
 
 /** Lê a negociação da conta (nunca de outra) e a trava na transação, como o motor faz antes de decidir. */
-async function negociacaoDaConta(trx: HelperDados, conta: number, negociacao_id: number | null | undefined, travar: boolean): Promise<Linha | null> {
+export async function negociacaoDaConta(trx: HelperDados, conta: number, negociacao_id: number | null | undefined, travar: boolean): Promise<Linha | null> {
   const id = Number(negociacao_id);
   if (!negociacao_id || !Number.isInteger(id) || id <= 0) return null;
   const n = (await trx.varrerTudo('negociacoes', { filtros: { conta_id: conta, id }, maximo: 1 }))[0];
@@ -130,10 +130,10 @@ const idValido = (v: unknown): number | null => {
   const id = Number(v);
   return v !== null && v !== undefined && Number.isInteger(id) && id > 0 ? id : null;
 };
-const aberta = (n: Linha | null | undefined) => !!n && !(ENCERRADOS as readonly string[]).includes(String(n.estado));
+export const aberta = (n: Linha | null | undefined) => !!n && !(ENCERRADOS as readonly string[]).includes(String(n.estado));
 
 /** Os contatos e o negócio que identificam o cliente do envelope (ids válidos, sem repetir). */
-function idsDoCliente(e: NovoEnvelope, extra: Linha | null = null): [string, number][] {
+export function idsDoCliente(e: Pick<NovoEnvelope, 'refs' | 'remetente'>, extra: Linha | null = null): [string, number][] {
   const brutos: [string, number | null][] = [
     ['negocio_id', idValido(e.refs?.negocio_id)],
     ['contato_id', idValido(e.refs?.contato_id)],
@@ -183,7 +183,7 @@ async function situacaoDoCliente(trx: HelperDados, conta: number, e: NovoEnvelop
  * (`refs.negocio_id`, `refs.contato_id`, `remetente.contato_id` e o contato e o negócio da negociação de
  * `refs.negociacao_id`). Toda leitura é filtrada pela conta.
  */
-async function clienteComNegocioAberto(trx: HelperDados, conta: number, e: NovoEnvelope): Promise<boolean> {
+export async function clienteComNegocioAberto(trx: HelperDados, conta: number, e: Pick<NovoEnvelope, 'refs' | 'remetente'>): Promise<boolean> {
   const citada = await negociacaoDaConta(trx, conta, e.refs?.negociacao_id, false);
   for (const [coluna, id] of idsDoCliente(e, citada)) {
     const filtros = { conta_id: conta, [coluna === 'negocio_id' ? 'id' : coluna]: id, 'ganho_em[nulo]': 'true', 'perdido_em[nulo]': 'true' };
@@ -202,7 +202,7 @@ async function clienteComNegocioAberto(trx: HelperDados, conta: number, e: NovoE
  * delegação); sem autoria conhecida, fica sem (nunca se credita a quem mudou outro ajuste). Senão vai a
  * "Para você" com o motivo.
  */
-async function planoDoAgente(trx: HelperDados, conta: number, e: NovoEnvelope & { agente: 'mensageiro' | 'negociador' }): Promise<Plano> {
+export async function planoDoAgente(trx: HelperDados, conta: number, e: NovoEnvelope & { agente: 'mensageiro' | 'negociador' }): Promise<Plano> {
   const c = e.classificacao;
   const verbo = c.tipo_acao;
   const delegavel = (VERBOS_DELEGAVEIS as readonly string[]).includes(verbo) && AGENTE_DO_VERBO[verbo as VerboDelegavel] === e.agente;

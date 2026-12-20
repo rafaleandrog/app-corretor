@@ -24,6 +24,7 @@ import { buscaRotas } from './busca';
 import { conversasRotas } from './conversas';
 import { automacaoRotas, regrasDiarias } from './automacao';
 import { agentesRotas } from './agentes';
+import { agentesServicoRotas } from './agentes-servico';
 import { paraVoceRotas } from './para-voce';
 import { conversaColadaRotas } from './conversa-colada';
 import { atendenteRotas } from './atendente';
@@ -85,6 +86,8 @@ rotas.use(automacaoRotas);
 rotas.use(paraVoceRotas);
 // Colar uma conversa no Novo cliente rápido (B15): o texto vai ao Mensageiro e o corretor confere o cadastro.
 rotas.use(conversaColadaRotas);
-// As rotas próprias do Atendente (`/agentes/atendente_site/...`) antes das genéricas de `/agentes/:modelo`.
+// As rotas dos agentes como usuários de serviço (B11: Porteiro, Mensageiro e Negociador, cada um com o seu role)
+// e as do Atendente (`/agentes/atendente_site/...`) antes das genéricas de `/agentes/:modelo` (Ajustes › Agentes).
+rotas.use(agentesServicoRotas);
 rotas.use(atendenteRotas);
 rotas.use(agentesRotas);

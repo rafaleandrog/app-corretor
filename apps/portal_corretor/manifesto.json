@@ -48,7 +48,10 @@
   "roles_externos": {
     "escrita": {
       "corretor": "Corretor: usa o app inteiro na própria conta",
-      "negociador": "Negociador: conduz as negociações atribuídas pelo corretor, dentro do mandato; vê o mandato completo (inclusive recuo, alvo e BATNA) só em leitura e não aceita o acordo final"
+      "negociador": "Negociador: conduz as negociações atribuídas pelo corretor, dentro do mandato; vê o mandato completo (inclusive recuo, alvo e BATNA) só em leitura e não aceita o acordo final",
+      "porteiro": "Porteiro (agente da conta, usuário de serviço): lê as entradas que esperam classificação e devolve a classificação; não lê ficha, mandato, comissão nem conversas, e não responde ninguém",
+      "mensageiro": "Mensageiro (agente da conta, usuário de serviço): lê as entradas destinadas a ele, a ficha e a conversa daquele cliente e os imóveis publicados, e devolve o plano; nunca lê mandato, comissão nem notas privadas; o que não foi delegado vai ao corretor",
+      "negociador_ia": "Negociador IA (agente da conta, usuário de serviço): lê só as negociações abertas conduzidas pela IA, com o mandato como sigiloso, e propõe o movimento; nunca aceita o acordo nem envia abaixo do recuo"
     }
   },
   "provisiona_externos": {
@@ -2764,6 +2767,355 @@
       "rota": "POST /entradas/:id/confirmar",
       "classe": "auxiliar_de_tela",
       "motivo": "Quem confirma e grava o cadastro é o corretor, na tela; o Meu agente não cadastra por aqui."
+    },
+    "agentes_porteiro_fila_ler": {
+      "rota": "GET /agentes/porteiro/fila",
+      "categoria": "agentes",
+      "subcategoria": "porteiro",
+      "descricao": "Fila do Porteiro: as entradas que esperam classificação (estado a_classificar), cada uma com o canal, o papel de quem escreveu, o texto da entrada marcado como texto de terceiro e só o nome do imóvel citado da conta, da mais antiga para a mais nova (desempate pelo id), paginada: `limite` itens por página (padrão 100, máximo 500) e `proximo_cursor` para a seguinte (null na última), com `total` (a contagem real). Só o token do Porteiro (role porteiro); outro papel recebe 403.",
+      "campos": {
+        "limite": {
+          "tipo": "inteiro",
+          "descricao": "Quantos itens por página (1 a 500; padrão 100). Fora disso: 400 LIMITE_INVALIDO."
+        },
+        "cursor": {
+          "tipo": "texto",
+          "descricao": "O proximo_cursor da página anterior, sem alterar; ausente, a primeira página. Fora da forma: 400 CURSOR_INVALIDO."
+        }
+      }
+    },
+    "agentes_envelope_classificar": {
+      "rota": "PATCH /agentes/envelopes/:id/classificacao",
+      "categoria": "agentes",
+      "subcategoria": "porteiro",
+      "destrutiva": true,
+      "descricao": "O Porteiro devolve a classificação de uma entrada da fila, no JSON Schema da § 4.4 (intencao, tipo_acao, urgencia, sensibilidade, destino, certeza e resumo; nada a mais). O app corrige o destino pelas regras, passa o envelope ao Mensageiro ou ao Negociador (a_planejar), ao corretor (escalada) ou faz o verbo automático (executada); a classificação aceita não se desfaz por nenhuma ferramenta. Fora do formato: 422 e o envelope fica como estava. A mesma classificação reenviada não gera outra ação; outra, depois de classificado: 409. Envelope de outra conta: 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do envelope (o id do item da fila)."
+        },
+        "intencao": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "O que a pessoa quer (lista fechada da § 4.3)."
+        },
+        "tipo_acao": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "O verbo (lista fechada da § 5)."
+        },
+        "urgencia": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "agora, hoje, esta_semana ou sem_pressa."
+        },
+        "sensibilidade": {
+          "tipo": "lista",
+          "obrigatorio": true,
+          "item": {
+            "tipo": "texto"
+          },
+          "descricao": "Lista sem repetição: preco, desconto, comissao, dado_pessoal, juridico, documental, financiamento, agressividade."
+        },
+        "destino": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "mensageiro, negociador, humano ou nenhum (o app corrige pelas regras)."
+        },
+        "certeza": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "alta, media ou baixa: a certeza que o Porteiro declara."
+        },
+        "resumo": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Até 280 caracteres, para o corretor."
+        }
+      }
+    },
+    "agentes_mensageiro_fila_ler": {
+      "rota": "GET /agentes/mensageiro/fila",
+      "categoria": "agentes",
+      "subcategoria": "mensageiro",
+      "descricao": "Fila do Mensageiro: as entradas classificadas e destinadas a ele (estado a_planejar), com os campos fechados e o resumo do Porteiro da conta, da mais antiga para a mais nova (desempate pelo id), paginada: `limite` itens por página (padrão 100, máximo 500) e `proximo_cursor` para a seguinte (null na última), com `total` (a contagem real). Só o token do Mensageiro (role mensageiro); outro papel recebe 403.",
+      "campos": {
+        "limite": {
+          "tipo": "inteiro",
+          "descricao": "Quantos itens por página (1 a 500; padrão 100). Fora disso: 400 LIMITE_INVALIDO."
+        },
+        "cursor": {
+          "tipo": "texto",
+          "descricao": "O proximo_cursor da página anterior, sem alterar; ausente, a primeira página. Fora da forma: 400 CURSOR_INVALIDO."
+        }
+      }
+    },
+    "agentes_envelope_contexto_ler": {
+      "rota": "GET /agentes/envelopes/:id/contexto",
+      "categoria": "agentes",
+      "subcategoria": "mensageiro",
+      "descricao": "O que o Mensageiro precisa para planejar uma entrada destinada a ele: o envelope classificado, o texto da entrada (de terceiro), a ficha daquele cliente (sem notas privadas, telefone e e-mail), as 30 últimas mensagens que o cliente viu ou mandou (sem as anotações do corretor; a que cita dado sigiloso de negociação vem retida, só com um marcador), se há negociação em andamento e quem a conduz (sem nada do mandato) e o imóvel citado, se publicado. Envelope que não é dele ou de outra conta: 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do envelope (o id do item da fila)."
+        }
+      }
+    },
+    "agentes_imoveis_buscar": {
+      "rota": "GET /agentes/imoveis",
+      "categoria": "agentes",
+      "subcategoria": "mensageiro",
+      "descricao": "Busca nos imóveis da conta publicados na Página (só o que o visitante já vê: sem endereço nem proprietário), por texto, tipo, bairro, quartos mínimos e preço máximo, do publicado mais recente ao mais antigo (desempate pelo id). Lista paginada: `limite` itens por página (padrão 100, máximo 500) e `proximo_cursor` para a seguinte (null na última), com `total` (a contagem real). Só o token do Mensageiro.",
+      "campos": {
+        "limite": {
+          "tipo": "inteiro",
+          "descricao": "Quantos itens por página (1 a 500; padrão 100). Fora disso: 400 LIMITE_INVALIDO."
+        },
+        "cursor": {
+          "tipo": "texto",
+          "descricao": "O proximo_cursor da página anterior, sem alterar; ausente, a primeira página. Fora da forma: 400 CURSOR_INVALIDO."
+        },
+        "q": {
+          "tipo": "texto",
+          "descricao": "Texto no código, título, bairro ou cidade."
+        },
+        "tipo": {
+          "tipo": "texto",
+          "descricao": "Tipo do imóvel (apartamento, casa...)."
+        },
+        "bairro": {
+          "tipo": "texto",
+          "descricao": "Bairro, igual ao anunciado."
+        },
+        "quartos_min": {
+          "tipo": "inteiro",
+          "descricao": "Quartos, no mínimo."
+        },
+        "preco_max_c": {
+          "tipo": "inteiro",
+          "descricao": "Preço anunciado máximo, em centavos."
+        }
+      }
+    },
+    "agentes_envelope_planejar": {
+      "rota": "POST /agentes/envelopes/:id/plano",
+      "categoria": "agentes",
+      "subcategoria": "mensageiro",
+      "destrutiva": true,
+      "descricao": "O Mensageiro devolve o plano de uma entrada destinada a ele, no JSON Schema da § 6A.1 (1 a 3 passos, precisa_aprovacao, motivo, certeza). O app aplica as regras: o que o corretor delegou e é seguro sai sozinho (a resposta vai ao cliente pelo Portal); o resto vai a Para você, com o texto pronto. precisa_aprovacao só endurece; texto com valor, fonte não liberada, verbo diferente do Porteiro em verbo sensível e negociação em andamento escalam. Fora do formato: 422. O mesmo plano reenviado não gera outra ação; outro: 409.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número do envelope (o id do item da fila)."
+        },
+        "passos": {
+          "tipo": "lista",
+          "obrigatorio": true,
+          "descricao": "De 1 a 3 passos, na ordem.",
+          "item": {
+            "tipo": "objeto",
+            "campos": {
+              "tipo_acao": {
+                "tipo": "texto",
+                "obrigatorio": true,
+                "descricao": "O verbo do passo (sem publicar)."
+              },
+              "parametros": {
+                "tipo": "objeto",
+                "obrigatorio": true,
+                "descricao": "Os parâmetros do verbo.",
+                "campos": {
+                  "texto": {
+                    "tipo": "texto",
+                    "descricao": "Texto ao cliente (até 1200)."
+                  },
+                  "campo": {
+                    "tipo": "texto",
+                    "descricao": "Campo do cadastro (até 60)."
+                  },
+                  "valor": {
+                    "tipo": "texto",
+                    "descricao": "Valor do campo (até 300)."
+                  },
+                  "quando": {
+                    "tipo": "datahora",
+                    "descricao": "Data e hora (ISO 8601)."
+                  },
+                  "imovel_codigos": {
+                    "tipo": "lista",
+                    "item": {
+                      "tipo": "texto"
+                    },
+                    "descricao": "Até 6 códigos de imóvel."
+                  },
+                  "tipo_envio": {
+                    "tipo": "texto",
+                    "descricao": "imovel, selecao ou link_portal."
+                  },
+                  "instrucao_negociador": {
+                    "tipo": "texto",
+                    "descricao": "O contexto para o Negociador, em `negociar` (até 400)."
+                  }
+                }
+              },
+              "fontes_citadas": {
+                "tipo": "lista",
+                "item": {
+                  "tipo": "texto"
+                },
+                "descricao": "imoveis_publicos, pagina, bairros, perguntas_respostas, ficha_contato, historico_conversa."
+              }
+            }
+          }
+        },
+        "precisa_aprovacao": {
+          "tipo": "booleano",
+          "obrigatorio": true,
+          "descricao": "Verdadeiro manda ao corretor mesmo com o verbo delegado."
+        },
+        "motivo": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Por que este plano (até 280)."
+        },
+        "certeza": {
+          "tipo": "texto",
+          "descricao": "alta, media ou baixa."
+        }
+      }
+    },
+    "agentes_negociador_fila_ler": {
+      "rota": "GET /agentes/negociador/fila",
+      "categoria": "agentes",
+      "subcategoria": "negociador",
+      "descricao": "Fila do Negociador: as entradas que pedem movimento numa negociação conduzida pela IA (estado a_planejar), com o número da negociação da conta, da mais antiga para a mais nova (desempate pelo id), paginada: `limite` itens por página (padrão 100, máximo 500) e `proximo_cursor` para a seguinte (null na última), com `total` (a contagem real). Só o token do Negociador (role negociador_ia); outro papel recebe 403.",
+      "campos": {
+        "limite": {
+          "tipo": "inteiro",
+          "descricao": "Quantos itens por página (1 a 500; padrão 100). Fora disso: 400 LIMITE_INVALIDO."
+        },
+        "cursor": {
+          "tipo": "texto",
+          "descricao": "O proximo_cursor da página anterior, sem alterar; ausente, a primeira página. Fora da forma: 400 CURSOR_INVALIDO."
+        }
+      }
+    },
+    "agentes_negociacao_ler": {
+      "rota": "GET /agentes/negociacoes/:id",
+      "categoria": "agentes",
+      "subcategoria": "negociador",
+      "descricao": "A passagem e o contexto de uma negociação aberta conduzida pela IA: o envelope que pede movimento, o trecho do cliente (de terceiro), a última oferta do comprador, a instrução do Mensageiro, o mandato marcado como SIGILOSO (alvo, recuo e BATNA nunca vão ao comprador), as propostas, as 30 últimas mensagens, as objeções e o imóvel. Só o token do Negociador (role negociador_ia); negociação do corretor, da pessoa atribuída, encerrada ou de outra conta: 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número da negociação."
+        },
+        "envelope_id": {
+          "tipo": "inteiro",
+          "descricao": "O item da fila (padrão: o mais recente desta negociação)."
+        }
+      }
+    },
+    "agentes_negociacao_movimento": {
+      "rota": "POST /agentes/negociacoes/:id/movimento",
+      "categoria": "agentes",
+      "subcategoria": "negociador",
+      "descricao": "O Negociador propõe o movimento de um item da fila, no JSON da spec 10.9.8 (movimento, contraproposta, mensagem, passar_ao_corretor, motivo...). Nesta versão nada é enviado ao cliente: o movimento vira proposta em Para você, com o resultado das garantias do mandato, e o corretor decide. Fora do formato: 422. O mesmo movimento reenviado não gera outra ação; outro: 409. Negociação que não é da IA ou de outra conta: 404.",
+      "campos": {
+        "id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "Número da negociação."
+        },
+        "envelope_id": {
+          "tipo": "inteiro",
+          "obrigatorio": true,
+          "descricao": "O item da fila que este movimento responde."
+        },
+        "movimento": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "responder_objecao, contraproposta, pedir_informacao, resumir_acordo ou passar_ao_corretor."
+        },
+        "contraproposta": {
+          "tipo": "objeto",
+          "anulavel": true,
+          "descricao": "O valor e as condições, no movimento contraproposta.",
+          "campos": {
+            "valor_c": {
+              "tipo": "inteiro",
+              "obrigatorio": true,
+              "descricao": "Em centavos."
+            },
+            "condicoes": {
+              "tipo": "texto",
+              "anulavel": true,
+              "descricao": "Condições."
+            },
+            "concessao": {
+              "tipo": "texto",
+              "anulavel": true,
+              "descricao": "Item do mandato concedido."
+            },
+            "contrapartida": {
+              "tipo": "texto",
+              "anulavel": true,
+              "descricao": "O que se pede em troca."
+            },
+            "validade_horas": {
+              "tipo": "inteiro",
+              "anulavel": true,
+              "descricao": "Validade da contraproposta, em horas."
+            }
+          }
+        },
+        "mensagem": {
+          "tipo": "texto",
+          "anulavel": true,
+          "descricao": "Texto para o comprador (até 3 frases)."
+        },
+        "passar_ao_corretor": {
+          "tipo": "booleano",
+          "descricao": "Verdadeiro passa a decisão ao corretor."
+        },
+        "motivo": {
+          "tipo": "texto",
+          "anulavel": true,
+          "descricao": "Por quê (até 300)."
+        },
+        "resumo_rodada": {
+          "tipo": "texto",
+          "anulavel": true,
+          "descricao": "Resumo da rodada (até 300)."
+        },
+        "objecao": {
+          "tipo": "livre",
+          "descricao": "A objeção identificada: { categoria, trecho } ou null."
+        },
+        "interesses_identificados": {
+          "tipo": "lista",
+          "item": {
+            "tipo": "texto"
+          },
+          "descricao": "Até 10 interesses do comprador."
+        },
+        "teto_estimado_comprador_c": {
+          "tipo": "inteiro",
+          "anulavel": true,
+          "descricao": "Estimativa do teto do comprador, em centavos (não é guardada nesta versão)."
+        },
+        "fonte_estimativa": {
+          "tipo": "texto",
+          "anulavel": true,
+          "descricao": "De onde veio a estimativa."
+        }
+      }
     }
   }
 }
