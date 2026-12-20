@@ -55,8 +55,14 @@ window.urbiVerso = {
   alertar: async () => {},
   api: async (rota, opcoes) => {
     const [caminho] = rota.split('?');
+    window.blocosAtuais = window.blocosAtuais ?? ${JSON.stringify(BLOCOS)};
+    if (caminho === '/pagina' && opcoes?.method === 'PUT') {
+      const corpo = JSON.parse(opcoes.body);
+      (window.puts = window.puts ?? []).push(corpo);
+      window.blocosAtuais = corpo.blocos;
+    }
     if (caminho === '/pagina') return {
-      pagina: { endereco: 'rafael', nome_exibicao: 'Rafael Gualberto', blocos: ${JSON.stringify(BLOCOS)}, publicada_em: '2026-10-20T12:00:00.000Z', gerada_por_ia: false },
+      pagina: { endereco: 'rafael', nome_exibicao: 'Rafael Gualberto', blocos: window.blocosAtuais, publicada_em: '2026-10-20T12:00:00.000Z', gerada_por_ia: false },
       salva: true, url: 'https://corretor.exemplo/portal_corretor/p?c=rafael', marcados_para_pagina: 2, sem_creci: true,
       numeros: { contatos_30d: 14, visitas_30d: null },
     };
@@ -453,6 +459,77 @@ test('Página e Números no Chromium: duas colunas (D-155), prévia com destaque
       (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])[0],
     );
     assert.deepEqual(propostasB, ['Propostas recebidas', '9'], 'a leitura da conta B é a exibida');
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Página no Chromium: Subir e Descer nos ajustes do bloco gravam a nova ordem e mantêm o mesmo bloco', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${MOLDURA_DE_TESTE}</style></head><body><div id="raiz"></div><script>${PROFUNDO}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
+    const erros: string[] = [];
+    pagina.on('pageerror', (e: Error) => erros.push(e.message));
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    const esperar = () => pagina.waitForTimeout(120);
+    await pagina.goto(`${ORIGEM}/portal_corretor/pagina?item=imoveis`);
+    await pagina.evaluate(() => (window as any).abrir('pagina'));
+    await esperar();
+    // Os dois controles ficam no cartão "Bloco: …" da coluna da direita, com rótulo que nomeia o bloco.
+    const estadoBotoes = () => pagina.evaluate(() => {
+      const w = window as any;
+      const dir = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]');
+      const card = w.todos(dir, 'urbi-card')[0];
+      const bot = (pref: string) => w.todos(card, 'urbi-botao').find((b: Element) => (b.getAttribute('ariaLabel') ?? '').startsWith(pref));
+      return { titulo: card.getAttribute('titulo'), subir: bot('Subir')?.hasAttribute('desabilitado'), descer: bot('Descer')?.hasAttribute('desabilitado'), rotuloDescer: bot('Descer')?.getAttribute('ariaLabel') };
+    });
+    const clicar = async (pref: string) => {
+      await pagina.evaluate((p: string) => {
+        const w = window as any;
+        const card = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-card')[0];
+        w.todos(card, 'urbi-botao').find((b: Element) => (b.getAttribute('ariaLabel') ?? '').startsWith(p)).click();
+      }, pref);
+      await esperar();
+    };
+    const tipos = (b: { tipo: string }[]) => b.map((x) => x.tipo);
+    const antes = BLOCOS.map((b) => b.tipo);
+    let e = await estadoBotoes();
+    assert.match(e.titulo!, /^Bloco: /);
+    assert.equal(e.subir, false);
+    assert.equal(e.descer, false);
+    assert.match(e.rotuloDescer!, /^Descer /);
+    const tituloAntes = e.titulo;
+    await clicar('Descer');
+    let puts = await pagina.evaluate(() => (window as any).puts);
+    assert.equal(puts.length, 1, 'um PUT');
+    const esperado = [...antes];
+    [esperado[2], esperado[3]] = [esperado[3], esperado[2]];
+    assert.deepEqual(tipos(puts[0].blocos), esperado, 'o bloco desceu uma posição');
+    e = await estadoBotoes();
+    assert.equal(e.titulo, tituloAntes, 'os ajustes seguem mostrando o mesmo bloco');
+    // Limites: Subir no primeiro e Descer no último ficam desabilitados.
+    await pagina.evaluate(() => { history.replaceState(null, '', '/portal_corretor/pagina?item=apresentacao'); (window as any).desenhar(); });
+    await esperar();
+    e = await estadoBotoes();
+    assert.deepEqual([e.subir, e.descer], [true, false], 'primeiro bloco: só Descer');
+    await pagina.evaluate(() => { history.replaceState(null, '', '/portal_corretor/pagina?item=contato'); (window as any).desenhar(); });
+    await esperar();
+    e = await estadoBotoes();
+    assert.deepEqual([e.subir, e.descer], [false, true], 'último bloco: só Subir');
+    // Sem `?item` o primeiro bloco é o selecionado; ao descer, a seleção acompanha o bloco movido.
+    await pagina.evaluate(() => { history.replaceState(null, '', '/portal_corretor/pagina'); (window as any).desenhar(); });
+    await esperar();
+    const primeiro = (await estadoBotoes()).titulo;
+    await clicar('Descer');
+    puts = await pagina.evaluate(() => (window as any).puts);
+    assert.equal(puts.length, 2);
+    assert.equal(puts[1].blocos[1].tipo, 'apresentacao', 'o primeiro bloco foi para a segunda posição');
+    assert.equal((await estadoBotoes()).titulo, primeiro, 'sem ?item, os ajustes continuam no mesmo bloco');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();

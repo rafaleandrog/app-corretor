@@ -27,8 +27,8 @@ interface Visao {
 }
 
 // Página (P09, spec 11.1) na moldura do Padrão B:
-// - esquerda: endereço e estado com [Publicar], os blocos na ordem (selecionado destacado, Mostrar,
-//   subir e descer) e [Refazer a página com IA];
+// - esquerda: endereço e estado com [Publicar], os blocos na ordem (selecionado destacado, Mostrar)
+//   e [Refazer a página com IA];
 // - centro: Celular | Computador e a prévia — a própria página pública (`pc-pagina-publica`, CSS
 //   próprio, spec 11.3) com os dados de `GET /pagina/previa` e o bloco selecionado contornado;
 // - direita: ajustes do bloco selecionado, a marca (de Ajustes › Conta e marca, D-85), contatos e
@@ -41,10 +41,9 @@ interface Visao {
 // envio em voo), ele termina em silêncio, sem gravar, avisar nem mexer em `salvando`/`ocupado`, que a
 // troca zera para a conta nova.
 //
-// Blocos arrastáveis (D-119) pelo `urbi-arvore` (lista de folhas com `arrastavel` e `marcavel`: a
-// caixa é o "Mostrar"); as setas Subir e Descer do bloco selecionado ficam abaixo, como alternativa
-// acessível (a árvore não move pelo teclado). Ajustes do bloco na própria coluna da direita, com os
-// campos do bloco (não em diálogo). Exceção de UI nomeada (spec 11.9): a prévia é a página pública
+// Ordem dos blocos: sem arrastar; Subir e Descer ficam nos "Ajustes do bloco" (coluna da direita), no
+// bloco selecionado, e gravam a nova ordem na hora. "O que aparece" (esquerda) liga e desliga cada bloco.
+// Ajustes do bloco na própria coluna da direita, com os campos do bloco (não em diálogo). Exceção de UI nomeada (spec 11.9): a prévia é a página pública
 // dentro do editor, que tem CSS próprio por ser página pública, numa largura de celular
 // (`pc-previa-pagina`); `urbi-hospedeiro` e `urbi-moldura` não mostram uma página com estilo próprio
 // nem limitam a largura.
@@ -199,20 +198,11 @@ async function mover(i: number, passo: number) {
   const blocos = [...estado.visao!.pagina.blocos];
   const j = i + passo;
   if (j < 0 || j >= blocos.length) return;
+  // A seleção vive na URL por tipo; sem `?item` ela cai no primeiro bloco, que após mover seria outro:
+  // fixa o tipo do bloco movido para os ajustes seguirem mostrando o mesmo bloco na nova posição.
+  itemNaUrl(blocos[i].tipo);
   [blocos[i], blocos[j]] = [blocos[j], blocos[i]];
   await salvar(gesto(), { blocos });
-}
-
-/** Soltura do arrastar (`urbi:arvore-mover`): os blocos levados vão para antes ou depois do alvo. */
-async function moverPara(ids: string[], alvoId: string, posicao: string) {
-  const blocos = estado.visao!.pagina.blocos;
-  const levados = blocos.filter((b) => ids.includes(b.tipo));
-  const resto = blocos.filter((b) => !ids.includes(b.tipo));
-  const alvo = resto.findIndex((b) => b.tipo === alvoId);
-  if (!levados.length || alvo < 0) return;
-  const novo = [...resto.slice(0, posicao === 'antes' ? alvo : alvo + 1), ...levados, ...resto.slice(posicao === 'antes' ? alvo : alvo + 1)];
-  if (novo.every((b, k) => b.tipo === blocos[k].tipo)) return;
-  await salvar(gesto(), { blocos: novo });
 }
 
 async function alternar(i: number, ativo?: boolean) {
@@ -477,12 +467,12 @@ function colunaBlocos() {
       <urbi-botao ?desabilitado=${!q.sujo || estado.salvando} ?carregando=${estado.salvando} @click=${() => void salvarQuem()}>Salvar</urbi-botao>`)}
     <urbi-prosa papel="secundario">O que o visitante vê quando abre o seu link</urbi-prosa>
     ${noAr
-      ? html`<urbi-banner variante="sucesso"><urbi-linha justificar="entre" alinhar="centro" quebrar>
-          <urbi-prosa>Sua Página está no ar em <a class="link-pagina" href=${urlCompleta()} target="_blank" rel="noopener">${urlCompleta()}</a></urbi-prosa>
-          <urbi-botao variante="secundario" @click=${() => void copiar()}>Copiar link</urbi-botao></urbi-linha></urbi-banner>`
-      : html`<urbi-banner variante="info"><urbi-linha justificar="entre" alinhar="centro" quebrar>
-          <urbi-prosa>Sua Página ainda não está no ar: ${urlCompleta()}</urbi-prosa>
-          <urbi-botao icone="fa-solid fa-rocket" ?carregando=${estado.ocupado} ?desabilitado=${!v.salva} @click=${() => void acao('/pagina/publicar', 'Página publicada.')}>Publicar</urbi-botao></urbi-linha></urbi-banner>`}
+      ? html`<urbi-banner variante="sucesso">
+          <urbi-prosa truncar title=${urlCompleta()}>Sua Página está no ar em <a class="link-pagina" href=${urlCompleta()} target="_blank" rel="noopener">${urlCompleta()}</a></urbi-prosa>
+          <urbi-botao slot="acao" variante="secundario" @click=${() => void copiar()}>Copiar link</urbi-botao></urbi-banner>`
+      : html`<urbi-banner variante="info">
+          <urbi-prosa truncar title=${urlCompleta()}>Sua Página ainda não está no ar: ${urlCompleta()}</urbi-prosa>
+          <urbi-botao slot="acao" icone="fa-solid fa-rocket" ?carregando=${estado.ocupado} ?desabilitado=${!v.salva} @click=${() => void acao('/pagina/publicar', 'Página publicada.')}>Publicar</urbi-botao></urbi-banner>`}
     ${!v.salva ? html`<urbi-prosa papel="dica">Esta é uma sugestão de página: ela é salva na primeira mudança, e aí dá para publicar.</urbi-prosa>` : nothing}
     ${v.marcados_para_pagina === 0
       ? html`<urbi-banner variante="alerta">Nenhum imóvel marcado para a página. Na ficha do imóvel, ligue "Aparece na minha página" (precisa estar anunciado e com autorização vigente).</urbi-banner>`
@@ -576,6 +566,12 @@ function camposDoBloco(i: number) {
               )}`
           : html`<urbi-prosa papel="dica">Marque imóveis para a página (na ficha do imóvel) para escolher os destaques.</urbi-prosa>`
       : nothing}
+    <urbi-linha quebrar>
+      <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-up" ariaLabel=${`Subir ${ROTULO_BLOCO[b.tipo]}`} title="Subir o bloco"
+        ?desabilitado=${i === 0 || estado.salvando} @click=${() => void mover(i, -1)}>Subir</urbi-botao>
+      <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-down" ariaLabel=${`Descer ${ROTULO_BLOCO[b.tipo]}`} title="Descer o bloco"
+        ?desabilitado=${i === estado.visao!.pagina.blocos.length - 1 || estado.salvando} @click=${() => void mover(i, 1)}>Descer</urbi-botao>
+    </urbi-linha>
     <urbi-linha>
       <urbi-botao icone="fa-solid fa-check" ?desabilitado=${!sujo} ?carregando=${estado.salvando} @click=${() => void salvarBloco(i)}>Salvar bloco</urbi-botao>
       ${sujo ? html`<urbi-botao variante="texto" @click=${() => { estado.rascunho = null; redesenhar(); }}>Descartar</urbi-botao>` : nothing}
