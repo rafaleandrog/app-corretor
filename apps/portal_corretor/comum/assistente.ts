@@ -19,14 +19,14 @@ export const TELAS_APP: Record<string, { nome: string; doc: string }> = {
   '/ajustes/agentes': { nome: 'Ajustes › Agentes', doc: 'agentes' },
   '/ajustes/mensageiro': { nome: 'Ajustes › Agentes › Mensageiro', doc: 'conta-e-ajustes' },
   '/ajustes/negociador': { nome: 'Ajustes › Agentes › Negociador', doc: 'negociacao' },
-  '/ajustes/conexoes': { nome: 'Ajustes › Conexões', doc: 'conexoes' },
+  '/ajustes/conexoes': { nome: 'Ajustes › Instagram e Canva', doc: 'conexoes' },
   '/ajustes/conta': { nome: 'Ajustes › Seu perfil', doc: 'conta-e-ajustes' },
   '/ajustes/whatsapp': { nome: 'Ajustes › WhatsApp', doc: 'conta-e-ajustes' },
   '/ajustes/instagram': { nome: 'Ajustes › Instagram e Canva', doc: 'conexoes' },
   '/ajustes/equipe': { nome: 'Ajustes › Equipe', doc: 'negociacao' },
-  '/ajustes/avisos': { nome: 'Ajustes › Avisos', doc: 'automacao' },
-  // A Marca virou parte de Conta e marca (P13); o endereço antigo segue valendo.
-  '/ajustes/marca': { nome: 'Ajustes › Conta e marca', doc: 'estudio' },
+  '/ajustes/avisos': { nome: 'Ajustes › Avisos', doc: 'funil' },
+  // A Marca virou parte de Seu perfil, antes Conta e marca (P13); o endereço antigo segue valendo.
+  '/ajustes/marca': { nome: 'Ajustes › Seu perfil', doc: 'estudio' },
   '/ajustes/funil': { nome: 'Ajustes › Funil e abordagens', doc: 'funil' },
   '/ajustes/atendimento': { nome: 'Ajustes › Horário de atendimento', doc: 'conta-e-ajustes' },
   '/ajustes/privacidade': { nome: 'Ajustes › Privacidade', doc: 'conta-e-ajustes' },
@@ -72,7 +72,7 @@ export function perguntasSugeridas(sub: string): readonly string[] {
 /** Apelidos que não são aba de outra tela: o endereço antigo responde pela tela nova. */
 const APELIDOS: Record<string, string> = { '/conta': '/ajustes/conta', '/desempenho': '/numeros', '/assistente': '/' };
 
-/** Tela base de um endereço (`/clientes/12` → `/clientes`; o apelido `/conta` → Ajustes › Conta e marca). */
+/** Tela base de um endereço (`/clientes/12` → `/clientes`; o apelido `/conta` → Ajustes › Seu perfil). */
 export function telaBase(sub: string): string {
   if (TELAS_APP[sub]) return sub;
   if (APELIDOS[sub]) return APELIDOS[sub];

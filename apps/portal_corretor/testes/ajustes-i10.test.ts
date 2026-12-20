@@ -30,6 +30,41 @@ test('I10: linhas de estado: WhatsApp mostra o número e conversas indisponívei
   assert.equal(linhaDeEstado('equipe', { negociador: { ligado: true, estilo: 'firme', conduz_padrao: 'ia' } }), 'Negociador IA · ativo');
 });
 
+test('I10: card "Situação": três linhas (Página, WhatsApp, Agentes), só leitura, e degrada sem dado', async () => {
+  const { linhasDaSituacao } = await import('../comum/ajustes');
+  const l = linhasDaSituacao({
+    pagina: { no_ar: true, imoveis: 4 },
+    whatsapp: { telefone: '(61) 99999-0000', cliques_30d: 0 },
+    agentes: [{ modelo: 'mensageiro', estado: 'em_breve' }, { modelo: 'negociador', estado: 'ligado' }],
+    precisa: 2,
+  });
+  assert.deepEqual(l.map((x) => x.rotulo), ['Página', 'WhatsApp', 'Agentes']);
+  assert.deepEqual([l[0].badge?.texto, l[0].valor], ['No ar', '4 imóveis']);
+  assert.equal(l[1].valor, '(61) 99999-0000 · conversas no app: indisponível');
+  assert.doesNotMatch(l[1].valor, /onectado/);
+  assert.equal(l[2].valor, '1 ligado · 1 em breve · 2 decisões esperam você');
+  const fora = linhasDaSituacao({ pagina: { no_ar: false, imoveis: 4 }, precisa: 1 });
+  assert.deepEqual([fora[0].badge?.texto, fora[0].valor], ['Fora do ar', '']);
+  assert.match(fora[2].valor, /1 decisão espera você$/);
+  const vazio = linhasDaSituacao({});
+  assert.equal(vazio.length, 3);
+  assert.deepEqual([vazio[0].badge, vazio[0].valor], [undefined, '']);
+  assert.equal(vazio[1].valor, 'sem número · conversas no app: indisponível');
+  assert.equal(vazio[2].valor, 'quem trabalha com você');
+  const f = ler('frontend/telas/ajustes.ts');
+  assert.match(f, /titulo="Situação"/);
+  assert.match(f, /publicada_em/);
+  assert.match(f, /marcados_para_pagina/);
+});
+
+test('I10: o atalho do banner de conversas leva a Ajustes › WhatsApp, com o rótulo do item do menu', async () => {
+  const { MENU_AJUSTES } = await import('../comum/ajustes');
+  const label = MENU_AJUSTES.find((a) => a.id === 'whatsapp')!.label;
+  const f = ler('frontend/telas/conversas.ts');
+  assert.ok(f.includes(`href=\${urbiVerso.href('/ajustes/whatsapp')}>${label}</urbi-botao>`));
+  assert.doesNotMatch(f, /ajustes\/conexoes/);
+});
+
 test('I10: WhatsApp diz que o app está indisponível, tem a chave do Mensageiro desabilitada com o motivo e fala em "cliques no botão de WhatsApp da sua Página"', () => {
   const f = ler('frontend/telas/conexoes.ts');
   assert.match(f, /O WhatsApp pelo app ainda depende da plataforma\. Por enquanto o botão da sua Página abre o seu WhatsApp normal\./);

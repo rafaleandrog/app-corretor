@@ -78,6 +78,10 @@ export interface EstadoAjustes {
   whatsapp?: { telefone: string | null; cliques_30d: number | null } | null;
   /** Regras prontas ligadas e total (`GET /automacoes`). */
   avisos?: { ligadas: number; total: number } | null;
+  /** Página no ar (`pagina.publicada_em`) e imóveis marcados para ela (`marcados_para_pagina`), de `GET /pagina`. */
+  pagina?: { no_ar: boolean; imoveis: number } | null;
+  /** Decisões que esperam o corretor (`precisa_de_voce` de `GET /agentes`). */
+  precisa?: number | null;
   configuracoes?: { validade_selecao_dias: number; dias_cliente_parado: number } | null;
 }
 
@@ -126,4 +130,27 @@ export function linhaDeEstado(id: AbaAjustes, e: EstadoAjustes = {}): string {
     case 'privacidade':
       return 'consentimentos e exportação';
   }
+}
+
+/** Uma linha do card "Situação" da entrada de Ajustes: rótulo, selo opcional e valor (vazio enquanto o dado não chegou). */
+export interface LinhaSituacao {
+  rotulo: string;
+  badge?: { texto: string; cor: 'sucesso' | 'padrao' };
+  valor: string;
+}
+
+/** As três linhas do card "Situação" (#389): Página, WhatsApp e Agentes. Só leitura; sem o dado, a linha fica sem valor. */
+export function linhasDaSituacao(e: EstadoAjustes = {}): LinhaSituacao[] {
+  const p = e.pagina;
+  const n = p?.imoveis ?? 0;
+  const decisoes = e.precisa == null ? '' : e.precisa === 0 ? ' · nenhuma decisão espera você' : e.precisa === 1 ? ' · 1 decisão espera você' : ` · ${e.precisa} decisões esperam você`;
+  return [
+    {
+      rotulo: 'Página',
+      badge: p ? (p.no_ar ? { texto: 'No ar', cor: 'sucesso' } : { texto: 'Fora do ar', cor: 'padrao' }) : undefined,
+      valor: p?.no_ar ? `${n} ${n === 1 ? 'imóvel' : 'imóveis'}` : '',
+    },
+    { rotulo: 'WhatsApp', valor: linhaDeEstado('whatsapp', e) },
+    { rotulo: 'Agentes', valor: linhaDosAgentes(e.agentes) + decisoes },
+  ];
 }

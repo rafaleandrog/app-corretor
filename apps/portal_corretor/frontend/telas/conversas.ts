@@ -371,7 +371,7 @@ export class PcConversaTopo extends ParteDaConversa {
         ? nothing
         : html`<urbi-banner variante="alerta" icone="fa-brands fa-whatsapp">
             WhatsApp ainda não conectado: o que você escreve sai pelo WhatsApp do seu celular e fica registrado aqui.
-            <urbi-botao slot="acao" variante="secundario" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</urbi-botao>
+            <urbi-botao slot="acao" variante="secundario" href=${urbiVerso.href('/ajustes/whatsapp')}>WhatsApp</urbi-botao>
           </urbi-banner>`}
       <urbi-linha alinhar="inicio" justificar="entre" quebrar>
         <urbi-linha alinhar="inicio">

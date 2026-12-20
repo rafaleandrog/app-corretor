@@ -1,9 +1,9 @@
 ---
-titulo: Conexões (Instagram)
+titulo: Instagram e Canva
 descricao: Como o corretor conecta o Instagram para publicar e agendar pelo Estúdio, e o que a equipe da plataforma configura antes.
 ---
 
-# Conexões (Instagram)
+# Instagram e Canva
 
 Em **Ajustes**, seção **Instagram e Canva** (antes Conexões), o corretor conecta a conta profissional do Instagram. O login é feito
 no próprio Instagram e não exige página do Facebook.
@@ -48,8 +48,8 @@ de publicar.
    contas adicionadas como testadoras conectam, o que basta para o MVP.
 2. **URI de redirecionamento:** cadastre `https://<instância>/portal_corretor/ajustes/conexoes`.
    Ajustes virou uma tela com seções, mas esse endereço continua valendo: ele abre Ajustes na seção
-   Conexões e conclui a conexão. Não precisa mudar nada na Meta.
-   Enquanto a conexão não está configurada, a tela de Conexões de um corretor mostra esse endereço
+   Instagram e Canva (antes Conexões) e conclui a conexão. Não precisa mudar nada na Meta.
+   Enquanto a conexão não está configurada, a seção Instagram e Canva de um corretor mostra esse endereço
    exato, com o botão **Copiar endereço**.
 3. **Permissões pedidas pelo app:** `instagram_business_basic` e
    `instagram_business_content_publish`.

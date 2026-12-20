@@ -7,14 +7,15 @@ descricao: A tela de Ajustes (Seu perfil, Agentes, WhatsApp, Instagram e Canva, 
 
 **Ajustes** é a última tela do menu. Ela segue o desenho das outras telas, em duas colunas: as seções à
 esquerda e, à direita, o conteúdo com a ajuda embaixo (no celular, uma coluna só, numa rolagem). O que
-segue descreve cada parte:
+segue descreve cada parte. No topo da entrada de Ajustes, um cartão **Situação** resume o que está
+valendo: Página (no ar · N imóveis), WhatsApp e Agentes (N ligados · N decisões esperam você).
 
 - **à esquerda**, as seções, cada uma com uma linha do que está valendo (por exemplo, "Instagram
   conectado" em Instagram e Canva ou "1 ligado · 2 em breve" em Agentes);
-- **à direita**, o conteúdo da seção escolhida. Em **Conta e marca**, os campos ficam na própria tela,
+- **à direita**, o conteúdo da seção escolhida. Em **Seu perfil**, os campos ficam na própria tela,
   com **Salvar perfil e conta** e **Salvar marca**; em Horário de atendimento, o bloco tem o botão de
   lápis para editar;
-- **embaixo do conteúdo**, uma ajuda curta da seção e o botão **Perguntar ao Assistente**. Em Conta e marca,
+- **embaixo do conteúdo**, uma ajuda curta da seção e o botão **Perguntar ao Assistente**. Em Seu perfil,
   aparece ali também o aviso do CRECI, quando ele falta; no Negociador, o simulador e os números do mês.
 
 | Seção | O que tem |
@@ -27,7 +28,7 @@ segue descreve cada parte:
 | **WhatsApp** | Aviso de que o WhatsApp pelo app ainda depende da plataforma (o botão da sua Página abre o seu WhatsApp normal); o seu número, o botão na Página (ligado ou não), os **cliques no botão de WhatsApp da sua Página** nos últimos 30 dias e "Conversas no app: Indisponível". Duas chaves: **Mostrar o botão do WhatsApp na Página** (funciona) e **Mensageiro responde no WhatsApp** (desabilitada, com o motivo). Não há botão para conectar |
 | **Instagram e Canva** | O Instagram (com **Testar publicação** e o aviso da renovação de 60 dias) e o Canva, que é só o atalho **Abrir o Canva**: a arte é feita lá e trazida de volta ao Estúdio, sem conexão — ver [Instagram](conexoes.md) |
 | **Equipe** | "Quem negocia por você": o Negociador (padrão em todo negócio; o aceite final é sempre seu) e, só onde a instalação permite mais de uma pessoa por conta, o **Negociador humano (opcional)** com **Convidar negociador** — ver [Negociador humano](negociacao.md#negociador-humano) |
-| **Avisos** | As regras prontas do app (contato novo, decisão esperando você, proposta que vence, resumo do dia…), cada uma com liga e desliga. Por onde o aviso chega (celular, e-mail) é preferência da plataforma e não fica no app |
+| **Avisos** | As cinco regras prontas do app, cada uma com liga e desliga: **Lead novo**, **Sem resposta**, **Visita marcada**, **Proposta que vence** e **Pós-venda** (desligada por padrão) — ver [Regras prontas](funil.md#regras-prontas). Por onde o aviso chega (celular, e-mail) é preferência da plataforma e não fica no app |
 | **Funil e abordagens** | Etapas de cada funil e a abordagem por etapa e temperatura — ver [Funil](funil.md) |
 | **Horário de atendimento** | As regras de atendimento, abaixo |
 | **Privacidade** | O consentimento dos clientes (que fica na ficha de cada um) e **Exportar contatos** |
@@ -35,14 +36,14 @@ segue descreve cada parte:
 A seção aberta fica no endereço (`/ajustes?aba=conexoes`, por exemplo): dá para guardar ou mandar o
 link direto, e recarregar a tela volta à mesma seção. Os endereços antigos continuam abrindo:
 
-- `/conta` abre Conta e marca;
-- `/ajustes/marca` e `?aba=marca` também abrem Conta e marca, porque a Marca agora fica nessa seção;
+- `/conta` abre Seu perfil (antes Conta e marca);
+- `/ajustes/marca` e `?aba=marca` também abrem Seu perfil, porque a Marca agora fica nessa seção;
 - `/ajustes/conexoes` e `/ajustes/funil` abrem as seções deles;
 - Negociador e Mensageiro saíram do menu (versão 0.1.71) e abrem pela tela Agentes, mas
   `/ajustes?aba=negociador`, `/ajustes/negociador` e `/ajustes?aba=mensageiro` continuam abrindo. Abertos,
   o menu marca **Agentes** e o topo tem **← Agentes**.
 
-## Conta e marca › Seu perfil
+## Seu perfil › Perfil
 
 Os campos ficam na tela; **Salvar perfil e conta** grava o seu perfil e, se mudou, a conta. Um erro
 de preenchimento aparece logo acima do botão, com os campos como você deixou.
@@ -66,13 +67,13 @@ real, use uma conta de demonstração (nome terminado em "(demo)"). Os dados da 
   sua página, nas seleções e no portal do cliente.
 - **Sem CRECI nada fica travado.** Onde ele faria falta (o Início, a peça do Estúdio, o editor da
   página e "o que falta" na ficha do imóvel), aparece só o aviso discreto *"Adicione seu CRECI ao
-  perfil para que ele apareça nos anúncios"*, com o atalho **Ajustes › Conta e marca** (na peça do Estúdio, só o lembrete), e também na coluna da direita desta seção. O CRECI jurídico da
+  perfil para que ele apareça nos anúncios"*, com o atalho **Ajustes › Seu perfil** (na peça do Estúdio, só o lembrete), e também na coluna da direita desta seção. O CRECI jurídico da
   conta também vale: com ele, o aviso some.
 - **WhatsApp** com DDD, por exemplo `(61) 99999-9999` (o zero antes do DDD pode ficar).
   Sem o `+` do país, o app entende que é um número do Brasil e exige DDD e 8 ou 9 dígitos.
 - Não há verificação nem selo do CRECI: o app não mostra "verificado" nem "não verificado".
 
-## Conta e marca › Conta
+## Seu perfil › Conta
 
 - **Nome da conta**: o nome com que você trabalha; nas próximas versões aparece na sua página e
   para os seus clientes.
@@ -99,7 +100,7 @@ conta só: ela recomeça vazia na conta nova.
 
 ## A marca
 
-A seção **Conta e marca** guarda também a marca da conta, e ela é uma só para tudo o que o cliente vê.
+A seção **Seu perfil** guarda também a marca da conta, e ela é uma só para tudo o que o cliente vê.
 Na tela: **Logo** e **Sua foto** com a prévia e o botão de trocar (salvos ao escolher o arquivo), **Cor
 principal** e **Cor de apoio** com a amostra da cor (o seletor de cor do navegador), o **estilo das
 artes**, a **assinatura** e o **tom de voz** (Próximo e direto · Sofisticado · Formal), que vai para
@@ -116,11 +117,11 @@ não tem mais cor própria. Quem tinha escolhido uma cor para a página antes de
 fosse o "Oceano", que já é o azul padrão) e ainda não tinha salvo a marca ganha essa cor como cor
 principal da marca; o app faz isso sozinho, ao iniciar, uma vez por conta. Quem já tinha marca
 salva fica com a marca. Se a página for refeita antes de esse preenchimento rodar, ela sai no azul
-padrão, e o preenchimento não a refaz: ela só ganha a cor quando for refeita de novo, por **Atualizar agora** (Página) ou **Atualizar o que está no ar** (Ajustes › Conta e marca), ou ao salvar a marca.
+padrão, e o preenchimento não a refaz: ela só ganha a cor quando for refeita de novo, por **Atualizar agora** (Página) ou **Atualizar o que está no ar** (Ajustes › Seu perfil), ou ao salvar a marca.
 
 **Salvar a marca, ou trocar a foto, já atualiza o que está no ar**: a página publicada, as seleções
 válidas e os portais dos clientes passam a usar a cor e a foto novas, sem publicar de novo. Se algo
-disso não acompanhar, a marca fica salva mesmo assim e a seção **Conta e marca** mostra o alerta "A marca
+disso não acompanhar, a marca fica salva mesmo assim e a seção **Seu perfil** mostra o alerta "A marca
 foi salva, mas a sua página, as seleções ou o portal do cliente ainda mostram a marca anterior",
 com o botão **Atualizar o que está no ar**. Ele refaz a página (se estiver publicada), as seleções
 e os portais com a marca salva, e também funciona com a página fora do ar. O **Atualizar agora**
@@ -133,7 +134,7 @@ Estúdio.
 |---|---|---|
 | Cliente parado depois de | 7 dias | Quando um cliente sem conversa entra na fila de retomada |
 | Validade da seleção enviada | 14 dias | Por quanto tempo o link de uma seleção de imóveis vale |
-| Lembrete de visita | 24 horas antes | Notificação para você antes de cada visita pendente; 0 desliga (é a regra pronta "Visita marcada" de Ajustes › Funil e abordagens: as duas telas mexem no mesmo valor) |
+| Lembrete de visita | 24 horas antes | Notificação para você antes de cada visita pendente; 0 desliga (é a regra pronta "Visita marcada" de Ajustes › Avisos: as duas telas mexem no mesmo valor) |
 
 Enquanto você não salvar, valem os padrões.
 

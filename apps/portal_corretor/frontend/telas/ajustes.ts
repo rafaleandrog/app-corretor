@@ -2,7 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { ABAS_AJUSTES_IDS, ALIAS_CONECTAR_AGENTE, MENU_AJUSTES, OPCOES_ABA_AJUSTES, ehAbaAjustes, itemDoMenu, linhaDeEstado, type AbaAjustes, type EstadoAjustes } from '../../comum/ajustes';
+import { ABAS_AJUSTES_IDS, ALIAS_CONECTAR_AGENTE, MENU_AJUSTES, OPCOES_ABA_AJUSTES, ehAbaAjustes, itemDoMenu, linhaDeEstado, linhasDaSituacao, type AbaAjustes, type EstadoAjustes } from '../../comum/ajustes';
 import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chamarFetch, contaDeTrabalho, gesto, mensagemDeErro } from '../apoio.js';
 import { filtrosDaUrl } from '../visual.js';
 import { estadoTela } from '../estados.js';
@@ -57,7 +57,7 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
   },
   avisos: {
     titulo: 'Sobre os avisos',
-    texto: 'São as regras prontas do app: cada uma cria tarefas e avisos no Início. Por onde o aviso chega (celular, e-mail) é uma preferência da plataforma, não do app.',
+    texto: 'São as regras prontas do app: cada uma cria tarefas e avisos no Início. "Sem resposta" e "Proposta que vence" rodam uma vez por dia; "Lead novo", "Visita marcada" e "Pós-venda" reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta. Nada é enviado ao cliente sozinho. Por onde o aviso chega (celular, e-mail) é uma preferência da plataforma, não do app.',
   },
   conexoes: {
     titulo: 'Por que conectar aqui',
@@ -68,11 +68,10 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
     texto: 'O seu nome, o telefone e a marca aparecem na sua página, nas seleções, no portal do cliente e nas artes do Estúdio. O CRECI é opcional: com ele, os anúncios o mostram.',
   },
   funil: {
-    // P20 (#281) intitula o card "Como funciona" e explica as etapas; P21 (#284) acrescenta as regras prontas.
+    // P20 (#281) intitula o card "Como funciona" e explica as etapas; as regras prontas moram em Avisos.
     titulo: 'Como funciona',
     texto:
-      'Use de 3 a 5 etapas abertas. Mais que isso esconde o que importa. "Conta como" liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta): é o que calcula as taxas do funil e escolhe a próxima abordagem. Etapa com negócio aberto não pode sair. Ganho e Perdido são fixos e ficam no fim. ' +
-      'Daqui também saem as regras prontas e a abordagem sugerida para cada etapa e temperatura, que alimentam a fila do dia e a mensagem sugerida na ficha do cliente. Regras prontas criam tarefas e avisos no Início. Nada é enviado ao cliente sozinho. “Sem resposta” e “Proposta que vence” rodam uma vez por dia; as outras reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta.',
+      'Use de 3 a 5 etapas abertas. Mais que isso esconde o que importa. "Conta como" liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta): é o que calcula as taxas do funil e escolhe a próxima abordagem. Etapa com negócio aberto não pode sair. Ganho e Perdido são fixos e ficam no fim. As regras prontas que criam tarefas e avisos ficam em Avisos.',
   },
   atendimento: {
     titulo: 'Horário de atendimento',
@@ -116,7 +115,7 @@ export function lerEstadoDoMenu() {
     ler('/conexoes', (r) => (!r?.disponivel ? 'indisponivel' : r.instagram ? (r.instagram.ultimo_erro ? 'atencao' : 'conectado') : 'desconectado') as EstadoAjustes['instagram']),
     ler('/negociador/config', (r) => (r ? { ligado: !!r.ligado, estilo: String(r.estilo ?? ''), conduz_padrao: String(r.conduz_padrao ?? 'ia') } : null)),
     ler('/conta', (r) => (r ? { configuracoes: r.configuracoes ?? null, telefone: (r.meu_perfil?.telefone ?? null) as string | null } : null)),
-    ler('/pagina', (r) => ({ cliques_30d: r?.numeros?.cliques_whatsapp_30d ?? null })),
+    ler('/pagina', (r) => ({ cliques_30d: r?.numeros?.cliques_whatsapp_30d ?? null, no_ar: r ? !!r.pagina?.publicada_em : null, imoveis: Number(r?.marcados_para_pagina ?? 0) })),
     ler('/automacoes', (r) => ({ ligadas: ((r?.regras ?? []) as { ativa: boolean }[]).filter((x) => x.ativa).length, total: (r?.regras ?? []).length })),
     ler('/agentes', (r) => (r ? { agentes: ((r.agentes ?? []) as { modelo: string; estado: string }[]).filter((a) => a.modelo !== 'porteiro').map((a) => ({ modelo: a.modelo, estado: a.estado })), precisa: Number(r.precisa_de_voce ?? 0) } : null)),
   ]).then(([instagram, negociador, configuracoes, pagina, avisos, agentes]) => {
@@ -128,6 +127,8 @@ export function lerEstadoDoMenu() {
       agentes: (agentes?.agentes as EstadoAjustes['agentes']) ?? null,
       whatsapp: { telefone: configuracoes?.telefone ?? null, cliques_30d: pagina?.cliques_30d ?? null },
       avisos: avisos ?? null,
+      pagina: pagina && pagina.no_ar !== null ? { no_ar: pagina.no_ar, imoveis: pagina.imoveis } : null,
+      precisa: agentes ? agentes.precisa : null,
     };
     estadoMenu.precisa = agentes ? agentes.precisa : null;
     redesenharMenu();
@@ -204,8 +205,16 @@ export function renderAjustes(atualizar: () => void) {
   };
   // Negociador e Mensageiro saíram do menu (#296): abertos, marcam Agentes.
   const marcado = itemDoMenu(aba);
+  // "Situação" (#389): só leitura, no topo da coluna do menu (duas colunas; empilha em 390 px). Sem dado, a linha fica sem valor.
+  const situacao = html`<urbi-card titulo="Situação" icone="fa-solid fa-gauge"><urbi-stack>
+    ${linhasDaSituacao(estadoMenu.dados).map((l) => html`<urbi-linha justificar="entre" alinhar="centro">
+      <urbi-prosa papel="secundario">${l.rotulo}</urbi-prosa>
+      <urbi-linha alinhar="centro">${l.badge ? html`<urbi-badge cor=${l.badge.cor}>${l.badge.texto}</urbi-badge>` : nothing}${l.valor ? html`<urbi-prosa>${l.valor}</urbi-prosa>` : nothing}</urbi-linha>
+    </urbi-linha>`)}
+  </urbi-stack></urbi-card>`;
   const lista = html`<urbi-stack>
     ${cabecalhoColuna('Ajustes')}
+    ${situacao}
     <urbi-lista clicavel separador .itens=${MENU_AJUSTES}
       .itemAtivo=${(s: (typeof MENU_AJUSTES)[number]) => s.id === marcado}
       .indicador=${(s: (typeof MENU_AJUSTES)[number]) => (s.id === marcado ? 'var(--cor-primaria)' : '')}
