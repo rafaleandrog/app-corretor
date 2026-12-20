@@ -211,22 +211,23 @@ test('Portal no Chromium: Aceitar pede confirmação e manda o aceite ao correto
       const preenchidos = () => ([...raiz.querySelectorAll('.botao:not(.contorno)')] as HTMLElement[]).filter((x) => x.getClientRects().length).map((x) => x.textContent!.trim());
       await clicar('Fazer outra oferta');
       const comOferta = preenchidos();
-      await clicar('Fazer outra oferta');
+      // Abrir a mensagem fecha a oferta; tocar em Aceitar fecha a mensagem: nunca dois preenchidos.
       await clicar('Falar com');
       const comMensagem = preenchidos();
-      await clicar('Falar com');
       await clicar('Aceitar');
+      const confirmando = preenchidos();
       const pedeConfirmacao = raiz.textContent!.includes('confirma com o proprietário antes de fechar');
       await clicar('Confirmar aceite');
       await new Promise((ok) => setTimeout(ok, 50));
       await el.updateComplete;
       const depois = raiz.textContent!.replace(/\s+/g, ' ');
       await clicar('‹ Início');
-      return { endereco, comOferta, comMensagem, pedeConfirmacao, depois, voltou: location.hash === '' && !!raiz.querySelector('nav.atalhos') };
+      return { endereco, comOferta, comMensagem, confirmando, pedeConfirmacao, depois, voltou: location.hash === '' && !!raiz.querySelector('nav.atalhos') };
     });
     assert.equal(r.endereco, '#propostas');
     assert.deepEqual(r.comOferta, ['Enviar oferta'], 'com a oferta aberta, Aceitar fica de contorno');
     assert.deepEqual(r.comMensagem, ['Enviar mensagem'], 'com a mensagem aberta, Aceitar fica de contorno');
+    assert.deepEqual(r.confirmando, ['Confirmar aceite'], 'na confirmação, os formulários fecham');
     assert.ok(r.pedeConfirmacao);
     assert.deepEqual(enviados, [{ tipo: 'proposta_aceite', proposta: 4, negociacao: 11 }], 'o aceite vai ao webhook do corretor, com a proposta');
     assert.match(r.depois, /Aceite enviado\. O corretor vai confirmar com você e com o proprietário\./);

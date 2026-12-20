@@ -403,7 +403,7 @@ export function precisaDeVoce(p: Linha, agora = Date.now(), fuso = 'America/Sao_
 export const AVISO_PRIVACIDADE_PORTAL =
   'Este link é pessoal: o que você vê aqui foi separado por {nome}, corretor(a) de imóveis, só para você. ' +
   'O que você envia por esta página (opiniões sobre os imóveis, ofertas e mensagens) vai para {nome} e para quem cuida do seu atendimento com ele(a), inclusive os assistentes do app, ' +
-  'e não é vendido nem repassado a terceiros. Para corrigir ou apagar seus dados, fale com {nome}. ' +
+  'e não é vendido nem usado para publicidade. Para corrigir ou apagar seus dados, fale com {nome}. ' +
   'Esta página não usa cookies de publicidade.';
 
 export function avisoPrivacidadePortal(nome: string): string {
