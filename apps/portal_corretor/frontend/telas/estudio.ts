@@ -1,37 +1,38 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { AsyncDirective, directive } from 'lit/async-directive.js';
-import { ref } from 'lit/directives/ref.js';
-import type { CampoFormulario, ChatMensagem, UrbiVersoAPI } from '@urbiverso/sdk';
-import { FERRAMENTA, FERRAMENTAS_NA_TELA, FORMATOS, MAX_SLIDES, OBJETIVOS, ROTULO_FORMATO, ROTULO_OBJETIVO, type Ferramenta, type Formato, type Objetivo } from '../../comum/estudio';
+import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
+import { FERRAMENTA, FERRAMENTAS_NA_TELA, MAX_SLIDES, ROTULO_FORMATO, ROTULO_OBJETIVO, type Ferramenta, type Formato, type Objetivo } from '../../comum/estudio';
 import {
   acaoPrincipal,
-  agruparPedidos,
   arquivosParaBaixar,
   corpoNovaPeca,
-  CRIAR_RAPIDO,
-  estaSemana,
-  etapasVisiveis,
-  etapaValida,
   FORMATOS_NOVA_PECA,
-  MOTIVOS_NOVA_PECA,
-  pedidoEscolhido,
-  pedidosNaEtapa,
   proximoPasso,
-  resumoPedido,
   semArte,
-  tituloPedido,
   TRAVADA,
   type AcaoPrincipal,
-  type Pedido,
   type PecaTela,
 } from '../../comum/estudio-pedidos';
 import {
-  avisoCreci,
+  campanhaDoLink,
+  chipsDaLista,
+  diaCurto,
+  filtroValido,
+  formatoDaPeca,
+  numerosDaPeca,
+  numerosDoAlto,
+  pecaAberta,
+  pecasDoFiltro,
+  quandoCurto,
+  situacaoDaPeca,
+  tituloDaPeca,
+  type ResumoMes,
+} from '../../comum/estudio-lista';
+import {
   chamarApi,
   gesto,
   contaDeTrabalho,
-  dataHora,
   ehContaTrocada,
   enviar,
   falhaAmbigua,
@@ -46,7 +47,7 @@ import {
   type Gesto,
 } from '../apoio.js';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import { cabecalhoColuna, celular, moldura } from '../moldura.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -82,44 +83,29 @@ interface Instrucao {
   abrir: string | null;
 }
 
-const ESTADO: Record<string, { cor: string; rotulo: string }> = {
-  rascunho: { cor: 'padrao', rotulo: 'rascunho' },
-  aprovada: { cor: 'sucesso', rotulo: 'aprovada' },
-  agendada: { cor: 'info', rotulo: 'agendada' },
-  publicando: { cor: 'info', rotulo: 'publicando…' },
-  publicada: { cor: 'sucesso', rotulo: 'publicada' },
-  rejeitada: { cor: 'alerta', rotulo: 'de volta a rascunho' },
-  erro: { cor: 'erro', rotulo: 'com erro' },
-};
 // `motor` guarda os valores de sempre (D-86, D-89): `canva_ia` é a arte feita no Canva, `upload` a de
 // outra ferramenta; `interno` só existe nas peças antigas, do gerador do app que saiu.
-const MOTOR: Record<string, string> = { interno: 'gerador do app', canva_ia: 'arte do Canva', upload: 'arte de outra ferramenta' };
+const MOTOR_FRASE: Record<string, string> = { interno: 'gerada pelo app', canva_ia: 'feita no Canva', upload: 'feita em outra ferramenta' };
 const QUINZE_MIN = 15 * 60e3;
-/** Autor das mensagens do Estúdio no feed (as peças); o corretor é o usuário logado. */
-const AUTOR_ESTUDIO = -1;
 
-// Estúdio no Padrão B (spec 11.1 P08, D-105; B6 do arco #87). O comportamento é o de D-89 a D-91: o
-// app escreve os textos e a DESCRIÇÃO da arte (instruções em inglês, texto da arte em português); a
-// arte é feita fora do app, no Canva IA (ou em outra ferramenta), e enviada na própria peça. Sem
-// aprovação por janela (D-86), sem preenchimento automático do Canva e sem créditos (D-87).
+// Estúdio da rodada 4 (I7, issue #386; spec 11.1 P08, D-105, D-155). O comportamento da arte é o de D-89 a D-91: o
+// app escreve os textos e a DESCRIÇÃO da arte (instruções em inglês, texto da arte em português); a arte é feita
+// fora do app, no Canva IA (ou em outra ferramenta), e enviada na própria peça. Sem aprovação por janela (D-86),
+// sem preenchimento automático do Canva e sem créditos (D-87). Nada é publicado nem agendado sem o clique do corretor.
 //
-// Estúdio simplificado (#299, M6): um fluxo único. "Nova peça" (imóvel, formato, motivo) cria a peça;
-// a peça mostra a prévia e a legenda como sairá no post; aprovada, a ação principal é "Baixar" sem o
-// Instagram conectado e "Publicar" (agora ou agendar) com ele, e "Baixar" fica sempre à vista. O Criar
-// rápido 2×2 e o Pacote de lançamento saíram da tela (congelados: `Estudio.criarRapidoNaTela`).
+// Moldura de duas colunas (specs/layout/README.md § 7): à esquerda a lista de peças (os dois números do alto, os
+// filtros com contagem e uma linha por peça); à direita o foco, que é a Peça aberta ou a Nova peça. No celular, uma
+// coluna de cada vez. A peça aberta fica em `?item=<id>` e o filtro em `?filtro=` (o `?pedido=` e o `?etapa=` de
+// antes seguem abrindo: o pedido abre a primeira peça dele). A Nova peça vem do botão Novo ou do Criar (`?criar=post`).
 //
-// Moldura: esquerda "Estúdio" (estado do Instagram), "Nova peça", a frase de conectar e Seus pedidos
-// (com as quatro etapas); centro o pedido como conversa (`urbi-feed`: o texto do corretor e as peças, cada uma com a
-// sua ação principal no rodapé) e o compositor (`urbi-redator`); direita Esta semana, Biblioteca e o
-// aviso de CRECI quando falta. O pedido aberto fica em `?pedido=<id>` (o id da primeira peça) ou
-// `?item=<id>` (uma peça); a etapa em `?etapa=`.
+// Números por peça, o link com campanha e os dois números do alto vêm da rota (B5): sem eles a tela não mostra
+// nada no lugar (nunca um zero inventado), e a legenda é sempre "pelo link da peça", nunca "do Instagram".
 //
 // ---------- O estado é da INSTÂNCIA da tela (decisão de desenho do B6) ----------
 //
 // Cada `Estudio` é uma instância da tela, nascida quando ela entra no DOM e encerrada quando sai. Todo
-// o estado (peças, marca, ação em andamento, descrições abertas, "Novo post" pendente) é dela; nada
-// fica no módulo, nem passa de uma instância para outra, a não ser o `?pedido=`/`?item=`/`?etapa=` que
-// ela mesma escreve na URL e lê ao nascer.
+// o estado (peças, marca, ação em andamento, descrições abertas, Nova peça) é dela; nada fica no módulo, nem passa
+// de uma instância para outra, a não ser o `?item=`/`?filtro=` que ela mesma escreve na URL e lê ao nascer.
 //
 // - Troca de conta é instância nova: o app recria o conteúdo pela chave `sub|conta|visita`
 //   (frontend/index.ts, `keyed`); a instância guarda a chave com que nasceu e, quando a do app muda, já
@@ -130,13 +116,12 @@ const AUTOR_ESTUDIO = -1;
 //   (lit-html/async-directive.js, `notifyChildPartConnectedChanged` lê o valor já zerado). Sem isso a
 //   instância velha seguiria "viva", fora da tela.
 // - Ao nascer, a instância começa do zero, consome o `?criar=post` e carrega. Na primeira carga, se o
-//   `?pedido=`/`?item=` da URL não é desta conta, a URL é limpa.
+//   `?item=`/`?pedido=` da URL não é desta conta, a URL é limpa.
 // - Toda continuação assíncrona passa por `esperar`, que confere `vivo`. Instância morta termina em
 //   SILÊNCIO: não desenha, não avisa, não mexe na URL; o que ficou nela some com ela.
 //
-// A instância mora numa diretiva assíncrona do lit (`AsyncDirective`), e não num elemento próprio: a
-// moldura exige o `urbi-3-colunas` (ou o `urbi-2x1`) direto no body do `urbi-shell-page` (moldura.ts). `disconnected()` da
-// diretiva faz o papel do `disconnectedCallback`.
+// A instância mora numa diretiva assíncrona do lit (`AsyncDirective`), e não num elemento próprio:
+// `disconnected()` da diretiva faz o papel do `disconnectedCallback`.
 
 /** A instância saiu do DOM: a continuação para aqui, em silêncio. */
 export class InstanciaEncerrada extends Error {
@@ -158,41 +143,21 @@ const opcaoImovel = (i: Record<string, any>) => ({ valor: String(i.id), rotulo: 
 
 function escolha() {
   const q = filtrosDaUrl();
-  return { pedido: q.get('pedido'), item: q.get('item'), etapa: q.get('etapa') };
+  return { pedido: q.get('pedido'), item: q.get('item'), etapa: q.get('etapa'), filtro: q.get('filtro') };
 }
 
-/** Mensagens do feed: o texto do corretor e uma mensagem do Estúdio por peça (id da mensagem = id da peça). */
-export function mensagensDoPedido(x: Pedido<Peca>, eu: { id: number; nome?: string }): ChatMensagem[] {
-  const pedido: ChatMensagem = {
-    id: -x.id,
-    autorId: eu.id,
-    autorNome: 'Você',
-    texto: x.texto?.trim() || `${ROTULO_OBJETIVO[x.objetivo as Objetivo] ?? x.objetivo}${x.pecas[0]?.imovel_codigo ? ` · ${x.pecas[0].imovel_codigo}` : ''}`,
-    criadoEm: x.criado_em,
-  };
-  const pecas = x.pecas.map(
-    (p): ChatMensagem => ({
-      id: p.id,
-      autorId: AUTOR_ESTUDIO,
-      autorNome: 'Estúdio',
-      autorIcone: 'fa-solid fa-wand-magic-sparkles',
-      texto: [`${ROTULO_FORMATO[p.formato as Formato] ?? p.formato} · ${p.titulo ?? ''}`, p.legenda, p.hashtags].filter(Boolean).join('\n\n'),
-      criadoEm: p.criado_em,
-      anexos: ((p.arquivos ?? []) as Record<string, any>[]).filter((a) => a.url).map((a, i) => ({ id: a.id ?? i, nome: `${p.formato}-${i + 1}`, mime: 'image/jpeg', tamanho: 0, urlDownload: a.url })),
-    }),
-  );
-  return [pedido, ...pecas];
+/** O que a Nova peça guarda enquanto o corretor preenche (nada vai à URL: some com a instância, como um formulário). */
+interface FormNova {
+  imovel: number | null;
+  rotuloImovel: string;
+  formato: string;
+  destaque: string;
 }
 
 /** Uma instância da tela do Estúdio. */
 export class Estudio {
   /** Gancho de teste (o teste do Chromium guarda a instância viva); nulo no app. Não guarda estado. */
   static aoNascer: ((e: Estudio) => void) | null = null;
-  /**
-   * Interruptor do Criar rápido 2×2 (com o Pacote de lançamento): desligado desde o Estúdio simplificado
-   * (#299). O código fica ("congelar não é apagar") e volta numa onda se o dono quiser.
-   */
-  static criarRapidoNaTela = false;
 
   /** A conta em que a instância nasceu (`contaDeTrabalho`); `null`: sem contexto de conta (o estado vazio da moldura). */
   private conta: number | null = null;
@@ -225,8 +190,17 @@ export class Estudio {
   private instrucoes: Record<number, Instrucao> = {};
   /** Peças já baixadas nesta instância: o cartão mostra os links um a um (se o navegador bloqueou algum). */
   private baixadas = new Set<number>();
-  /** Peça do `?item=` à qual o feed já rolou: rola uma vez por escolha, não a cada redesenho. */
-  private rolada: number | null = null;
+  /** Os dois números do alto da lista e a legenda deles (`resumo_mes` da rota; ausente, a tela não mostra). */
+  private resumoMes: ResumoMes | null = null;
+  /** A Nova peça está no foco. */
+  private nova = false;
+  private formNova: FormNova = { imovel: null, rotuloImovel: '', formato: FORMATOS_NOVA_PECA[0].valor, destaque: '' };
+  private erroNova: string | null = null;
+  /** Os imóveis anunciáveis, lidos ao abrir a Nova peça; `null` até chegarem. */
+  private imoveis: Record<string, any>[] | null = null;
+  private falhaImoveis: unknown = null;
+  /** A legenda que o corretor está editando, por peça, enquanto não salva. */
+  private legendas: Record<number, string> = {};
 
   constructor(
     public atualizar: () => void,
@@ -323,6 +297,7 @@ export class Estudio {
       );
       if (minha !== this.geracao) return;
       this.pecas = p.dados;
+      this.resumoMes = p.resumo_mes ?? null;
       this.ia = p.ia !== false;
       this.marca = m;
       this.conexao = c;
@@ -341,43 +316,34 @@ export class Estudio {
     this.redesenhar();
     if (this.criarPost && this.marca) {
       this.criarPost = false;
-      // "Novo post" do Criar abre a Nova peça (#326), o mesmo fluxo único do botão da tela. Cancelar é só
-      // fechar; outro erro aparece (instância encerrada: silêncio).
-      this.novaPeca().catch((e) => {
-        if (silencioso(e) || !this.vivo) return;
-        void urbiVerso.alertar({ titulo: 'Não foi possível abrir a peça', mensagem: mensagemDeErro(e), tipo: 'erro' });
-      });
+      // "Novo post" do Criar abre a Nova peça no foco (#326), o mesmo fluxo do botão Novo.
+      this.novaPeca();
     }
   }
 
   private recarregar = () => this.solto(this.carregar());
 
   /**
-   * Ao nascer: o `?pedido=`/`?item=` que não acha nada nesta conta é de outra (ficou da conta anterior,
-   * ou é um link de outra conta). A URL é limpa e a tela abre como numa entrada no Estúdio. `?etapa=` é
-   * só o filtro das listas e fica.
+   * Ao nascer: o `?item=`/`?pedido=` que não acha nada nesta conta é de outra (ficou da conta anterior,
+   * ou é um link de outra conta). A URL é limpa e a tela abre como numa entrada no Estúdio. `?filtro=` é
+   * só o filtro da lista e fica.
    */
   private limparEscolhaDeOutraConta() {
-    if (pedidoEscolhido(agruparPedidos(this.pecas), escolha()).naoEncontrado) filtrosNaUrl(filtrosDaUrl(), {}, ['pedido', 'item']);
+    if (pecaAberta(this.pecas, escolha()).naoEncontrado) filtrosNaUrl(filtrosDaUrl(), {}, ['pedido', 'item']);
   }
 
   // ---------- Endereço ----------
 
-  private abrirPedido(id: number) {
-    filtrosNaUrl(filtrosDaUrl(), { pedido: id }, ['item']);
-    this.rolada = null;
-    this.redesenhar();
-  }
-
+  /** Abrir uma peça: `?item=`, e a Nova peça, se estava aberta, fecha (o digitado se perde). */
   private abrirPeca(id: number) {
     filtrosNaUrl(filtrosDaUrl(), { item: id }, ['pedido']);
-    this.rolada = null;
+    if (this.nova) this.fecharNova();
     this.redesenhar();
   }
 
-  /** Escolhe a etapa; clicar na etapa já escolhida volta à lista inteira (não há chip "Todas"). */
-  private mudarEtapa(id: string) {
-    filtrosNaUrl(filtrosDaUrl(), { etapa: etapaValida(escolha().etapa)?.id === id ? '' : id });
+  /** Escolhe o filtro (`?filtro=`); "Todos" é o padrão e tira a chave. */
+  private mudarFiltro(id: string) {
+    filtrosNaUrl(filtrosDaUrl(), { filtro: id === 'todos' ? '' : id }, ['etapa']);
     this.redesenhar();
   }
 
@@ -392,123 +358,81 @@ export class Estudio {
         if (pagina >= (r.paginas ?? 1)) break;
       }
     }
-    return lista;
+    // Sem repetir o mesmo imóvel (a paginação pode devolver a fronteira duas vezes).
+    return lista.filter((i, k) => lista.findIndex((j) => j.id === i.id) === k);
   }
 
   /**
-   * O pedido vem do urbi-redator (texto ou microfone). Só resolve quando o pedido foi criado: cancelar o
-   * formulário ou falhar rejeita (o redator devolve o texto), e a instância encerrada rejeita em
-   * silêncio. Nunca um sucesso falso.
+   * "Nova peça" (R4NovaPeca, I7): o foco da direita vira o formulário. Sobre o quê (imóvel ativo ou reservado,
+   * obrigatório), o formato e "O que destacar" (opcional, vai no `pedido`). "Preparar a peça" chama
+   * `POST /estudio/pedido` com `{ imovel_id, formatos: [formato], objetivo, pedido }`. Nada é publicado nem
+   * agendado aqui: a peça nasce rascunho. A recusa da rota aparece no próprio formulário, com o digitado.
    */
-  async novoPedido(falado: string) {
-    let imoveis: Record<string, any>[];
-    try {
-      imoveis = await this.imoveisAnunciaveis();
-    } catch (e) {
-      if (e instanceof InstanciaEncerrada) throw e;
-      imoveis = [];
-    }
-    const campos: CampoFormulario[] = [
-      { nome: 'pedido', tipo: 'texto_longo', rotulo: 'O que você quer?', valor: falado, placeholder: 'Ex.: post de lançamento desta casa e um story, tom sofisticado.' },
-      {
-        nome: 'imovel_id',
-        tipo: 'selecao',
-        rotulo: 'Imóvel',
-        pesquisavel: true,
-        // Vindo da ficha (Criar conteúdo), o imóvel já escolhido, se for desta conta e anunciável.
-        valor: this.imovelDoPedido && imoveis.some((i) => Number(i.id) === this.imovelDoPedido) ? String(this.imovelDoPedido) : '',
-        opcoes: [{ valor: '', rotulo: 'Sem imóvel (peça institucional)' }, ...imoveis.map(opcaoImovel)],
-      },
-      { nome: 'objetivo', tipo: 'selecao', rotulo: 'Objetivo', valor: 'novo_imovel', opcoes: OBJETIVOS.map((o) => ({ valor: o, rotulo: ROTULO_OBJETIVO[o] })) },
-      ...FORMATOS.map((f): CampoFormulario => ({ nome: `f_${f}`, tipo: 'booleano', rotulo: ROTULO_FORMATO[f], valor: f === 'post_1x1' })),
-    ];
-    // Recusado (#187: sem formato, sem pedido nem imóvel, a rede): reabre com o digitado e a frase do erro.
-    const r = await formularioQueSalva<RespostaCriar>({
-      titulo: 'Novo pedido',
-      campos,
-      mensagem: 'O app escreve os textos (com IA, quando liberada) e a descrição da arte para colar no Canva IA, com a sua marca. Você gera lá, envia a arte aqui e revisa antes de aprovar.',
-      rotuloConfirmar: 'Criar',
-      gesto: this.comoGesto(),
-      aviso: null,
-      salvar: (v) =>
-        this.enviarCriacao('/estudio/pedido', { pedido: v.pedido, imovel_id: v.imovel_id ? Number(v.imovel_id) : null, objetivo: v.objetivo, formatos: FORMATOS.filter((f) => v[`f_${f}`] === true) }),
-    });
-    if (!this.vivo) throw new InstanciaEncerrada();
-    if (!r) throw cancelado();
-    await this.aposCriar(r);
-  }
-
-  /**
-   * "Nova peça" (#299): o fluxo único. Um imóvel (obrigatório), o formato e o motivo; "Criar peça" chama
-   * `POST /estudio/pedido` com `{ imovel_id, formatos: [formato], objetivo }`. Sem imóvel anunciado, o
-   * convite para cadastrar um. Os textos saem da IA (ou do modelo do app, sem ela), com a marca.
-   */
-  async novaPeca() {
+  novaPeca() {
     if (this.trabalhando) return;
-    let imoveis: Record<string, any>[];
-    try {
-      imoveis = await this.imoveisAnunciaveis();
-    } catch (e) {
-      if (e instanceof InstanciaEncerrada) throw e;
-      await this.esperar(urbiVerso.alertar({ titulo: 'Não foi possível carregar os imóveis', mensagem: mensagemDeErro(e), tipo: 'erro' }));
-      return;
-    }
-    if (!imoveis.length) {
-      const ok = await this.esperar(
-        urbiVerso.confirmar({ titulo: 'Cadastre um imóvel primeiro', mensagem: 'A peça é sempre de um imóvel ativo ou reservado. Cadastre o imóvel e volte aqui.', rotuloConfirmar: 'Novo imóvel' }),
-      );
-      if (ok) urbiVerso.navegarSub('/imoveis/novo');
-      return;
-    }
-    const escolhido = this.imovelDoPedido && imoveis.some((i) => Number(i.id) === this.imovelDoPedido) ? String(this.imovelDoPedido) : '';
-    const r = await formularioQueSalva<RespostaCriar>({
-      titulo: 'Nova peça',
-      mensagem: 'O Estúdio escreve os textos (com IA, quando liberada) e a descrição da arte para o Canva IA, com a sua marca. Você gera a arte lá, envia aqui, aprova e baixa.',
-      campos: [
-        { nome: 'imovel_id', tipo: 'selecao', rotulo: 'Imóvel', obrigatorio: true, pesquisavel: true, valor: escolhido, opcoes: imoveis.map(opcaoImovel) },
-        { nome: 'formato', tipo: 'selecao', rotulo: 'Formato', obrigatorio: true, valor: FORMATOS_NOVA_PECA[0].valor, opcoes: FORMATOS_NOVA_PECA },
-        { nome: 'objetivo', tipo: 'selecao', rotulo: 'Motivo', obrigatorio: true, valor: MOTIVOS_NOVA_PECA[0].valor, opcoes: MOTIVOS_NOVA_PECA },
-      ],
-      rotuloConfirmar: 'Criar peça',
-      gesto: this.comoGesto(),
-      aviso: null,
-      salvar: (v) => this.enviarCriacao('/estudio/pedido', corpoNovaPeca(v)),
-    });
-    if (r && this.vivo) await this.aposCriar(r);
+    this.nova = true;
+    this.erroNova = null;
+    this.redesenhar();
+    this.solto(this.prepararNova());
   }
 
-  /** Criar rápido (2×2): sempre de um imóvel; Lançamento é o Pacote de lançamento. Congelado (#299): só com `criarRapidoNaTela`. */
-  private async criarRapido(id: string) {
-    const atalho = CRIAR_RAPIDO.find((a) => a.id === id);
-    if (!atalho || this.trabalhando) return;
-    let imoveis: Record<string, any>[];
+  /** Fecha a Nova peça (Voltar): o digitado se perde, como ao sair de um formulário. */
+  private fecharNova() {
+    if (this.trabalhando) return;
+    this.nova = false;
+    this.formNova = { imovel: null, rotuloImovel: '', formato: FORMATOS_NOVA_PECA[0].valor, destaque: '' };
+    this.erroNova = null;
+    this.redesenhar();
+  }
+
+  /** Lê os imóveis anunciáveis uma vez por abertura do formulário; falha vira faixa com "Tentar de novo". */
+  private async prepararNova() {
+    this.imoveis = null;
+    this.falhaImoveis = null;
     try {
-      imoveis = await this.imoveisAnunciaveis();
+      this.imoveis = await this.imoveisAnunciaveis();
     } catch (e) {
       if (e instanceof InstanciaEncerrada) throw e;
-      await this.esperar(urbiVerso.alertar({ titulo: 'Não foi possível carregar os imóveis', mensagem: mensagemDeErro(e), tipo: 'erro' }));
+      this.falhaImoveis = e;
+    }
+    if (this.imoveis && !this.formNova.imovel) {
+      // Vindo da ficha (Criar conteúdo): o imóvel já escolhido, se for desta conta e anunciável.
+      const vindo = this.imovelDoPedido && this.imoveis.find((i) => Number(i.id) === this.imovelDoPedido);
+      if (vindo) this.formNova = { ...this.formNova, imovel: Number(vindo.id), rotuloImovel: opcaoImovel(vindo).rotulo };
+    }
+    this.imovelDoPedido = null;
+    this.redesenhar();
+  }
+
+  /** A busca do seletor de imóvel: sobre a lista já lida (código, título, bairro e cidade). */
+  private buscarImovel = async (termo: string): Promise<{ id: number; id_legivel: string }[]> => {
+    const t = String(termo ?? '').trim().toLowerCase();
+    return (this.imoveis ?? [])
+      .filter((i) => !t || `${opcaoImovel(i).rotulo} ${opcaoImovel(i).textoBusca}`.toLowerCase().includes(t))
+      .slice(0, 20)
+      .map((i) => ({ id: Number(i.id), id_legivel: opcaoImovel(i).rotulo }));
+  };
+
+  /** "Preparar a peça": cria pela rota; a recusa fica no formulário. */
+  private async prepararPeca() {
+    if (this.trabalhando) return;
+    const f = this.formNova;
+    if (!f.imovel) {
+      this.erroNova = 'Escolha o imóvel da peça.';
+      this.redesenhar();
       return;
     }
-    if (!imoveis.length) {
-      await this.esperar(urbiVerso.alertar({ titulo: 'Nenhum imóvel anunciado', mensagem: `"${atalho.rotulo}" é para imóvel ativo ou reservado.`, tipo: 'alerta' }));
+    this.erroNova = null;
+    let r: RespostaCriar;
+    try {
+      r = await this.enviarCriacao('/estudio/pedido', corpoNovaPeca({ imovel_id: f.imovel, formato: f.formato, destaque: f.destaque }));
+    } catch (e) {
+      if (silencioso(e) || !this.vivo) return;
+      this.erroNova = mensagemDeErro(e);
+      this.redesenhar();
       return;
     }
-    const r = await formularioQueSalva<RespostaCriar>({
-      titulo: atalho.formatos ? atalho.rotulo : 'Pacote de lançamento',
-      mensagem: `Sai ${atalho.resumo}: os textos e uma descrição para o Canva IA de cada peça.`,
-      campos: [
-        { nome: 'imovel_id', tipo: 'selecao', rotulo: 'Imóvel', obrigatorio: true, pesquisavel: true, opcoes: imoveis.map(opcaoImovel) },
-        { nome: 'pedido', tipo: 'texto_longo', rotulo: 'Algum pedido? (opcional)', placeholder: 'Ex.: destacar a varanda gourmet.' },
-      ],
-      rotuloConfirmar: 'Criar',
-      gesto: this.comoGesto(),
-      aviso: null,
-      salvar: (v) =>
-        !atalho.formatos
-          ? this.enviarCriacao('/estudio/pacote', { imovel_id: Number(v.imovel_id), pedido: v.pedido, objetivo: atalho.objetivo })
-          : this.enviarCriacao('/estudio/pedido', { imovel_id: Number(v.imovel_id), pedido: v.pedido || atalho.rotulo, objetivo: atalho.objetivo, formatos: atalho.formatos }),
-    });
-    if (r && this.vivo) await this.aposCriar(r);
+    if (this.vivo) await this.aposCriar(r);
   }
 
   /**
@@ -548,7 +472,7 @@ export class Estudio {
     }
   }
 
-  /** Depois de criar: o aviso e o pedido novo aberto no centro. */
+  /** Depois de criar: o aviso, a Nova peça fecha e a peça nova abre no foco (`?item=`), com a descrição da arte à vista. */
   private async aposCriar(r: RespostaCriar) {
     const pecas = r.pecas;
     const criadas = new Set(pecas.map((p) => p.id));
@@ -558,32 +482,16 @@ export class Estudio {
         : `${pecas.length} peça(s) criada(s)${r.ia ? '' : ' (textos pelo modelo: a IA não está liberada agora)'}. Copie a descrição, gere a arte no Canva e envie na peça.`,
       r.conferida ? 'info' : 'sucesso',
     );
-    // O pedido novo abre no centro, na etapa "Todas", com a descrição e as fotos à vista. O id do pedido
-    // não é o da peça criada: um envio igual ao anterior em menos de 2 min junta as peças ao pedido dele
-    // (`agruparPedidos`). As peças criadas entram na lista já, e a URL vai ao pedido que as contém.
-    this.pecas = [...this.pecas.filter((p) => !criadas.has(p.id)), ...pecas];
-    filtrosNaUrl(filtrosDaUrl(), { pedido: this.pedidoDasPecas(criadas) ?? Math.min(...criadas) }, ['item', 'etapa']);
-    const urlGravada = location.search;
+    // As peças criadas entram na lista já (a mais nova primeiro) e a primeira abre no foco, fora de qualquer filtro.
+    this.pecas = [...pecas, ...this.pecas.filter((p) => !criadas.has(p.id))];
+    this.nova = false;
+    this.formNova = { imovel: null, rotuloImovel: '', formato: FORMATOS_NOVA_PECA[0].valor, destaque: '' };
+    this.erroNova = null;
+    filtrosNaUrl(filtrosDaUrl(), { item: Math.min(...criadas) }, ['pedido', 'filtro', 'etapa']);
     for (const p of pecas) this.solto(this.abrirInstrucao(p.id));
-    const antes = this.geracao;
     await this.carregar();
     // `carregar` pode voltar normalmente com a instância já encerrada: morta, termina aqui, em silêncio.
     if (!this.vivo) throw new InstanciaEncerrada();
-    // A carga desta criação gravou a lista do servidor (nenhuma outra a passou na frente, e não falhou):
-    // o pedido aberto é o que contém as peças criadas. O servidor pode ter separado os grupos (outra aba
-    // criou uma peça entre as nossas), e então o pedido da URL, mesmo existindo, não as contém.
-    // Se o usuário abriu outro pedido ou peça durante a carga, a URL mudou: a escolha dele fica.
-    if (this.geracao !== antes + 1 || this.falha || location.search !== urlGravada) return;
-    const deNovo = this.pedidoDasPecas(criadas);
-    if (deNovo !== null && pedidoEscolhido(agruparPedidos(this.pecas), escolha()).pedido?.id !== deNovo) {
-      filtrosNaUrl(filtrosDaUrl(), { pedido: deNovo }, ['item']);
-      this.redesenhar();
-    }
-  }
-
-  /** O id do pedido (agrupado) que contém as peças `ids`, ou `null`. */
-  private pedidoDasPecas(ids: Set<number>): number | null {
-    return agruparPedidos(this.pecas).find((x) => x.pecas.some((p) => ids.has(p.id)))?.id ?? null;
   }
 
   // ---------- A descrição (D-89 a D-91) ----------
@@ -910,19 +818,10 @@ export class Estudio {
     }, 'Peça removida.');
   }
 
-  /**
-   * Depois de remover uma peça: o id do pedido é o da sua peça de menor id, então tirar a primeira (ou a
-   * do `?item=`) faria o endereço apontar para o nada. Se sobram peças do pedido aberto, a URL passa ao
-   * pedido delas; se não sobra nada, volta a "nenhum pedido escolhido". Nunca "Não encontrado".
-   */
+  /** Depois de remover uma peça: a lista a perde e o endereço deixa de apontar para ela. Nunca "Não encontrado". */
   private seguirSemPeca(id: number) {
-    const aberto = pedidoEscolhido(agruparPedidos(this.pecas), escolha()).pedido;
     this.pecas = this.pecas.filter((x) => x.id !== id);
-    if (!aberto || !aberto.pecas.some((x) => x.id === id)) return;
-    const resto = aberto.pecas.find((x) => x.id !== id);
-    const novo = resto ? agruparPedidos(this.pecas).find((x) => x.pecas.some((y) => y.id === resto.id)) : null;
-    if (novo) filtrosNaUrl(filtrosDaUrl(), { pedido: novo.id }, ['item']);
-    else filtrosNaUrl(filtrosDaUrl(), {}, ['pedido', 'item']);
+    if (pecaAberta([{ id } as Peca], escolha()).peca) filtrosNaUrl(filtrosDaUrl(), {}, ['pedido', 'item']);
   }
 
   private async copiarLegenda(p: Peca) {
@@ -988,23 +887,9 @@ export class Estudio {
     return mais;
   }
 
-  /** "Baixar" é botão (e não item do Mais): como ação principal, ou ao lado de Publicar e Tentar de novo. */
-  private baixarAVista(principal: AcaoPrincipal) {
-    return principal === 'baixar' || principal === 'publicar' || principal === 'tentar_de_novo';
-  }
-
-  /**
-   * A ação principal, "Baixar" ao lado quando a principal é publicar (com o Instagram conectado, #299) e
-   * o "Mais". É o `acoesComMais` com o secundário à vista.
-   */
-  private acoesDaPeca(p: Peca, principal: Exclude<AcaoPrincipal, 'enviar_arte'>): TemplateResult {
-    const a = this.solta(this.acaoDe(principal, p));
-    const ao = principal === 'publicar' || principal === 'tentar_de_novo';
-    return html`<urbi-linha quebrar>
-      <urbi-botao icone=${a.icone ?? nothing} @click=${() => a.aoEscolher?.()}>${a.rotulo}</urbi-botao>
-      ${ao ? html`<urbi-botao variante="secundario" icone="fa-solid fa-download" @click=${() => this.solto(this.baixar(p))}>Baixar</urbi-botao>` : nothing}
-      ${this.soMais(this.soltas(this.maisDe(p, principal)))}
-    </urbi-linha>`;
+  /** "Baixar as imagens" é sempre o botão da Peça (R4Peca), nunca item do Mais. */
+  private baixarAVista(_principal: AcaoPrincipal) {
+    return true;
   }
 
   /** A ferramenta da arte (#299): Canva IA ou outra; a descrição muda para a escolhida. */
@@ -1017,16 +902,6 @@ export class Estudio {
           @urbi:botao-alternar-change=${() => this.solto(this.abrirInstrucao(p.id, f.valor))}>${f.rotulo}</urbi-botao-alternar>`,
       )}
     </urbi-linha>`;
-  }
-
-  /** A legenda como sairá no post (#299): a legenda e as hashtags, só leitura. */
-  private legendaDoPost(p: Peca) {
-    const texto = [p.legenda, p.hashtags].filter(Boolean).join('\n\n');
-    if (!texto) return nothing;
-    return html`<urbi-stack>
-      <urbi-prosa papel="secao">Legenda como sairá no post</urbi-prosa>
-      <urbi-prosa pre>${texto}</urbi-prosa>
-    </urbi-stack>`;
   }
 
   /** Só o "Mais" (o mesmo de `acoesComMais`), para a peça sem arte, cujo principal é a área de envio. */
@@ -1075,27 +950,10 @@ export class Estudio {
     </urbi-stack>`;
   }
 
-  /**
-   * Prévia da arte enviada (D-119): as imagens em miniatura, na ordem dos slides (exceção nomeada
-   * "cartão de arte": `urbi-avatar`, o único primitivo que mostra uma imagem pequena; D-65). Abrir mostra
-   * a imagem inteira.
-   */
-  private previaArte(p: Peca) {
-    const artes = ((p.arquivos ?? []) as Record<string, any>[]).filter((a) => a.url);
-    if (!artes.length) return nothing;
-    return html`<urbi-linha quebrar>
-      ${artes.map((a, i) => html`<urbi-avatar nome=${`Arte ${i + 1}`} foto=${a.url} tamanho="72" title=${`Arte ${i + 1} de ${artes.length}`}></urbi-avatar>`)}
-      <urbi-botao variante="fantasma" icone="fa-solid fa-expand" @click=${() => this.verArte(p)}>${artes.length > 1 ? 'Ver as artes' : 'Ver a arte'}</urbi-botao>
-    </urbi-linha>`;
-  }
+  // ---------- A Peça (R4Peca, I7) ----------
 
-  /**
-   * O cartão da peça, no rodapé da mensagem do Estúdio: situação, próximo passo, UMA ação principal
-   * (D-86) e o "Mais". Sem arte, a principal é a área de envio; Copiar descrição e Abrir no Canva vão
-   * como secundários ao lado.
-   */
-  cartaoPeca(p: Peca): TemplateResult {
-    const e = ESTADO[p.estado] ?? ESTADO.rascunho;
+  /** "Imagens": a arte que já há (miniaturas, com Abrir no Canva e Trocar fotos) ou o caminho para fazê-la e enviá-la. */
+  private cartaoImagens(p: Peca, principal: AcaoPrincipal): TemplateResult {
     const travada = TRAVADA.includes(p.estado);
     const falta = semArte(p) && !travada;
     // Sem arte, a descrição em blocos fica à vista (D-119: a prévia da peça é a descrição até a arte chegar).
@@ -1104,85 +962,271 @@ export class Estudio {
     const r = this.instrucoes[p.id];
     const ferramenta = FERRAMENTA[r?.ferramenta ?? 'canva'];
     const abrir = r ? r.abrir : FERRAMENTA.canva.abrir;
-    const conectado = this.instagram().conectado;
-    const principal = acaoPrincipal(p, conectado);
-    const passo = proximoPasso(p, ferramenta.rotulo, conectado);
+    const artes = ((p.arquivos ?? []) as Record<string, any>[]).filter((a) => a.url);
+    const atalhoCanva = abrir ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</urbi-botao>` : nothing;
+    return html`<urbi-card titulo="Imagens" icone="fa-solid fa-images">
+      <urbi-stack>
+        ${principal === 'enviar_arte'
+          ? html`<urbi-prosa papel="secundario">Falta a arte. ${proximoPasso(p, ferramenta.rotulo, this.instagram().conectado)}</urbi-prosa>
+              <urbi-linha quebrar>
+                <urbi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar descrição</urbi-botao>
+                ${atalhoCanva}
+                <urbi-botao variante="fantasma" icone=${aberta ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'} @click=${() => this.alternarInstrucao(p)}>${aberta ? 'Esconder descrição e fotos' : 'Ver descrição e fotos'}</urbi-botao>
+              </urbi-linha>
+              ${this.escolhaFerramenta(p)}
+              ${aberta ? this.instrucao(p) : nothing}
+              ${this.seletorArte(p, true)}`
+          : html`<urbi-prosa papel="secundario">${artes.length === 1 ? 'Imagem única' : `${artes.length} imagens`} · ${MOTOR_FRASE[p.motor] ?? p.motor}</urbi-prosa>
+              <urbi-linha quebrar>
+                ${artes.map((a, i) => html`<urbi-avatar nome=${`Imagem ${i + 1}`} foto=${a.url} tamanho="72" title=${`Imagem ${i + 1} de ${artes.length}`}></urbi-avatar>`)}
+              </urbi-linha>
+              ${travada
+                ? nothing
+                : html`<urbi-linha quebrar>
+                    ${atalhoCanva}
+                    <urbi-botao variante="secundario" icone="fa-solid fa-upload" @click=${() => ((this.trocando = this.trocando === p.id ? null : p.id), this.redesenhar())}>Trocar fotos</urbi-botao>
+                  </urbi-linha>`}
+              ${aberta && !travada ? html`${this.escolhaFerramenta(p)}${this.instrucao(p)}` : nothing}
+              ${this.trocando === p.id && !travada
+                ? html`<urbi-linha quebrar>
+                    ${this.seletorArte(p, false)}
+                    <urbi-botao variante="fantasma" @click=${() => ((this.trocando = null), this.redesenhar())}>Fechar</urbi-botao>
+                  </urbi-linha>`
+                : nothing}`}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  /** "Legenda": o texto como sairá no post, editável enquanto a peça não está agendada nem publicada. */
+  private cartaoLegenda(p: Peca): TemplateResult {
+    const travada = TRAVADA.includes(p.estado);
+    const salva = String(p.legenda ?? '');
+    const valor = this.legendas[p.id] ?? salva;
+    const sujo = valor !== salva;
+    const link = typeof p.link_campanha === 'string' && p.link_campanha ? p.link_campanha : null;
+    const campanha = campanhaDoLink(link);
+    return html`<urbi-card titulo="Legenda" icone="fa-solid fa-align-left">
+      <urbi-stack>
+        <urbi-textarea label="Legenda" rows="5" auto-resize max-rows="14" .valor=${valor} ?desabilitado=${travada || !!this.trabalhando}
+          @urbi:input-change=${(e: CustomEvent) => this.editarLegenda(p, String(e.detail?.valor ?? ''))}></urbi-textarea>
+        ${p.hashtags ? html`<urbi-prosa papel="dica">${p.hashtags}</urbi-prosa>` : nothing}
+        ${sujo
+          ? html`<urbi-linha quebrar>
+              <urbi-botao icone="fa-solid fa-floppy-disk" ?desabilitado=${!!this.trabalhando} @click=${() => this.solto(this.salvarLegenda(p, valor))}>Salvar legenda</urbi-botao>
+              <urbi-botao variante="fantasma" @click=${() => this.descartarLegenda(p)}>Descartar</urbi-botao>
+              ${p.estado === 'aprovada' || p.estado === 'erro' ? html`<urbi-prosa papel="dica">Mudar a legenda pede nova aprovação.</urbi-prosa>` : nothing}
+            </urbi-linha>`
+          : nothing}
+        ${link
+          ? html`<urbi-linha quebrar>
+              <urbi-prosa papel="dica">Link da peça já leva a campanha${campanha ? html` “${campanha}”` : nothing}.</urbi-prosa>
+              <urbi-botao variante="secundario" icone="fa-solid fa-link" @click=${() => this.solto(this.copiarLink(link))}>Copiar o link</urbi-botao>
+            </urbi-linha>`
+          : typeof p.motivo_link === 'string' && p.motivo_link
+            ? html`<urbi-prosa papel="dica">${p.motivo_link}</urbi-prosa>`
+            : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  private editarLegenda(p: Peca, valor: string) {
+    const antes = (this.legendas[p.id] ?? String(p.legenda ?? '')) !== String(p.legenda ?? '');
+    this.legendas = { ...this.legendas, [p.id]: valor };
+    // Só redesenha quando o "Salvar" aparece ou some: o campo não perde o cursor a cada tecla.
+    if (antes !== (valor !== String(p.legenda ?? ''))) this.redesenhar();
+  }
+
+  private descartarLegenda(p: Peca) {
+    const { [p.id]: _descartada, ...resto } = this.legendas;
+    this.legendas = resto;
+    this.redesenhar();
+  }
+
+  private async salvarLegenda(p: Peca, valor: string) {
+    await this.acao(async () => {
+      const r = await this.esperar(enviar('PATCH', `/estudio/pecas/${p.id}`, { legenda: valor }));
+      this.descartarLegenda(p);
+      return r;
+    }, 'Legenda salva.');
+  }
+
+  private async copiarLink(link: string) {
+    try {
+      await this.esperar(navigator.clipboard.writeText(link));
+    } catch (e) {
+      if (e instanceof InstanciaEncerrada) throw e;
+      await this.esperar(urbiVerso.alertar({ titulo: 'Link da peça', mensagem: link }));
+      return;
+    }
+    urbiVerso.notificar('Link da peça copiado.', 'sucesso');
+  }
+
+  /** "Publicação": quando e onde, com Mudar; na peça publicada, os números pelo link (só com a rota do B5). */
+  private cartaoPublicacao(p: Peca): TemplateResult {
+    const ig = this.instagram();
+    const usuario = this.conexao?.instagram?.usuario;
+    const quando =
+      p.estado === 'agendada' || p.estado === 'publicando'
+        ? quandoCurto(p.agendada_para)
+        : p.estado === 'publicada'
+          ? `${diaCurto(p.publicada_em)}${p.publicada_por === 'fora' ? ' (por fora)' : ''}`
+          : 'Ainda sem data';
+    const podeMudar = ig.conectado && (p.estado === 'aprovada' || p.estado === 'agendada');
+    const numeros = numerosDaPeca(p);
     const publicandoHa = p.estado === 'publicando' ? Date.now() - new Date(p.atualizado_em ?? p.criado_em).getTime() : 0;
+    return html`<urbi-card titulo="Publicação" icone="fa-regular fa-calendar">
+      ${podeMudar ? html`<span slot="acoes"><urbi-botao variante="fantasma" @click=${() => this.solto(this.mudarQuando(p))}>Mudar</urbi-botao></span>` : nothing}
+      <urbi-stack>
+        <urbi-linha justificar="entre"><urbi-prosa papel="secundario">Quando</urbi-prosa><urbi-prosa>${quando}</urbi-prosa></urbi-linha>
+        <urbi-linha justificar="entre"><urbi-prosa papel="secundario">Onde</urbi-prosa><urbi-prosa>${ig.conectado && usuario ? `Instagram @${usuario}` : 'Instagram não conectado'}</urbi-prosa></urbi-linha>
+        ${numeros ? html`<urbi-prosa>${numeros}</urbi-prosa>` : nothing}
+        ${p.estado === 'publicando' && publicandoHa < QUINZE_MIN ? html`<urbi-prosa papel="dica">Publicando. Se passar de 15 minutos assim, use "Destravar".</urbi-prosa>` : nothing}
+        ${p.estado === 'erro' && p.erro ? html`<urbi-prosa papel="secundario">${p.erro}</urbi-prosa>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  /** Mudar o horário: na agendada, cancela o agendamento (com confirmação) e abre o formulário do novo horário. */
+  private async mudarQuando(p: Peca) {
+    if (p.estado === 'agendada') {
+      const ok = await this.esperar(urbiVerso.confirmar({ titulo: 'Mudar o horário', mensagem: 'O agendamento atual é cancelado e você escolhe um novo horário.', rotuloConfirmar: 'Continuar' }));
+      if (!ok) return;
+      await this.acao(() => enviar('POST', `/estudio/pecas/${p.id}/cancelar-agendamento`), 'Agendamento cancelado.');
+    }
+    await this.agendar(p);
+  }
+
+  /** O aviso de quando o Instagram não pode publicar daqui: Baixar continua, sem erro, com o atalho para Ajustes. */
+  private avisoInstagram(p: Peca): TemplateResult | typeof nothing {
+    if (this.instagram().conectado || !this.conexao) return nothing;
+    if (!['rascunho', 'rejeitada', 'aprovada', 'erro'].includes(p.estado) || semArte(p)) return nothing;
+    const desconectou = !!this.conexao.instagram;
+    const porque = !this.conexao.disponivel
+      ? 'Conectar depende da aprovação do app na Meta, que esta instância ainda não tem.'
+      : desconectou
+        ? 'Seu Instagram desconectou.'
+        : 'O Instagram não está conectado.';
+    return html`<urbi-banner variante="info">
+      ${porque} Para publicar, baixe as imagens e a legenda e publique pelo Instagram; depois marque "Publiquei por fora" no Mais.
+      ${this.conexao.disponivel ? html`<urbi-botao slot="acao" pequeno variante="secundario" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</urbi-botao>` : nothing}
+    </urbi-banner>`;
+  }
+
+  /** "Aprovar e agendar": aprova e, com o Instagram conectado, abre o horário; nada agenda nem publica sem o clique e o formulário. */
+  private async aprovarEAgendar(p: Peca) {
+    await this.aprovar(p);
+    if (this.vivo && this.instagram().conectado) await this.agendar(p);
+  }
+
+  /** A ação principal da peça (uma só, D-86) e "Baixar as imagens" ao lado; o resto está no Mais do cabeçalho. */
+  private acoesDaPeca(p: Peca, principal: AcaoPrincipal): TemplateResult {
+    const arte = !semArte(p);
+    const conectado = this.instagram().conectado;
+    let a: Acao | null = null;
+    if (principal === 'aprovar') {
+      a = this.solta({ rotulo: conectado ? 'Aprovar e agendar' : 'Aprovar', icone: 'fa-solid fa-check', aoEscolher: () => this.aprovarEAgendar(p) });
+    } else if (principal !== 'enviar_arte' && principal !== 'baixar') {
+      a = this.solta(this.acaoDe(principal, p));
+    }
     return html`<urbi-stack>
-      <urbi-linha quebrar>
-        ${falta ? html`<urbi-badge cor="alerta">falta a arte</urbi-badge>` : html`<urbi-badge cor=${e.cor}>${e.rotulo}</urbi-badge>`}
-        <urbi-prosa papel="dica">${ROTULO_FORMATO[p.formato as Formato] ?? p.formato} · ${ROTULO_OBJETIVO[p.objetivo as Objetivo] ?? p.objetivo}${semArte(p) ? '' : ` · ${MOTOR[p.motor] ?? p.motor}`}</urbi-prosa>
-      </urbi-linha>
-      ${p.estado === 'agendada' ? html`<urbi-prosa papel="secundario">Agendada para ${dataHora(p.agendada_para)}</urbi-prosa>` : nothing}
-      ${p.estado === 'publicada' ? html`<urbi-prosa papel="secundario">Publicada em ${dataHora(p.publicada_em)}${p.publicada_por === 'fora' ? ' (por fora)' : ''}</urbi-prosa>` : nothing}
-      ${p.estado === 'publicando' && publicandoHa < QUINZE_MIN ? html`<urbi-prosa papel="dica">Publicando. Se passar de 15 minutos assim, use "Destravar".</urbi-prosa>` : nothing}
-      ${p.estado === 'erro' && p.erro && principal !== 'baixar' ? html`<urbi-prosa papel="secundario">${p.erro}</urbi-prosa>` : nothing}
-      ${passo ? html`<urbi-prosa papel="dica">${passo}</urbi-prosa>` : nothing}
-      ${this.previaArte(p)}
-      ${this.legendaDoPost(p)}
-      ${principal === 'enviar_arte'
-        ? html`<urbi-linha quebrar>
-            <urbi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar descrição</urbi-botao>
-            ${abrir ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</urbi-botao>` : nothing}
-            <urbi-botao variante="fantasma" icone=${aberta ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'} @click=${() => this.alternarInstrucao(p)}>${aberta ? 'Esconder descrição e fotos' : 'Ver descrição e fotos'}</urbi-botao>
-            ${this.soMais(this.soltas(this.maisDe(p, principal)))}
-          </urbi-linha>
-          ${this.escolhaFerramenta(p)}
-          ${aberta ? this.instrucao(p) : nothing}
-          ${this.seletorArte(p, true)}`
-        : html`${travada
-            ? nothing
-            : html`<urbi-linha quebrar>
-                  <urbi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar descrição</urbi-botao>
-                  ${abrir ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</urbi-botao>` : nothing}
-                </urbi-linha>
-                ${this.escolhaFerramenta(p)}`}
-          ${travada ? nothing : html`<pc-peca-conferencias .pecaId=${p.id} .versao=${p.atualizado_em ?? p.criado_em}></pc-peca-conferencias>`}
-          ${this.acoesDaPeca(p, principal)}
-          ${this.linksBaixar(p)}
-          ${aberta && !travada ? this.instrucao(p) : nothing}
-          ${this.trocando === p.id && !travada
-            ? html`<urbi-linha quebrar>
-                ${this.seletorArte(p, false)}
-                <urbi-botao variante="fantasma" @click=${() => ((this.trocando = null), this.redesenhar())}>Fechar</urbi-botao>
-              </urbi-linha>`
-            : nothing}`}
+      ${a ? html`<urbi-botao icone=${a.icone ?? nothing} @click=${() => a!.aoEscolher?.()}>${a.rotulo}</urbi-botao>` : nothing}
+      ${arte
+        ? html`<urbi-botao variante=${a ? 'secundario' : 'primario'} icone="fa-solid fa-download" @click=${() => this.solto(this.baixar(p))}>Baixar as imagens</urbi-botao>`
+        : nothing}
+      ${this.linksBaixar(p)}
     </urbi-stack>`;
   }
 
-  // ---------- O pedido como conversa ----------
-
-  private conversa(x: Pedido<Peca>, peca: number | null) {
-    const eu = urbiVerso.usuario() ?? { id: 0 };
-    const porId = new Map(x.pecas.map((p) => [p.id, p]));
-    return html`<urbi-feed slot="centro" expandir usuario-atual-id=${eu.id} agrupar-minutos="0"
-      .itens=${mensagensDoPedido(x, eu)}
-      .renderRodape=${(m: ChatMensagem) => (porId.has(m.id) ? this.cartaoPeca(porId.get(m.id)!) : nothing)}
-      ${ref((el) => this.rolarAte(el, peca))}></urbi-feed>`;
+  /** A Peça no foco da direita. */
+  private pecaView(p: Peca): TemplateResult {
+    const s = situacaoDaPeca(p);
+    const travada = TRAVADA.includes(p.estado);
+    const conectado = this.instagram().conectado;
+    const principal = acaoPrincipal(p, conectado);
+    return html`<urbi-stack data-peca-id=${p.id}>
+      ${this.cabecalhoFoco('Peça', tituloDaPeca(p), () => this.fecharPeca(), this.soMais(this.soltas(this.maisDe(p, principal))))}
+      <urbi-linha quebrar>
+        ${p.gerada_por_ia ? html`<urbi-badge cor="padrao">Escrita pela IA</urbi-badge>` : nothing}
+        <urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>
+        <urbi-prosa papel="dica">${ROTULO_FORMATO[p.formato as Formato] ?? p.formato} · ${ROTULO_OBJETIVO[p.objetivo as Objetivo] ?? p.objetivo}</urbi-prosa>
+      </urbi-linha>
+      ${this.avisoInstagram(p)}
+      ${this.cartaoImagens(p, principal)}
+      ${this.cartaoLegenda(p)}
+      ${this.cartaoPublicacao(p)}
+      ${travada ? nothing : html`<pc-peca-conferencias .pecaId=${p.id} .versao=${p.atualizado_em ?? p.criado_em}></pc-peca-conferencias>`}
+      ${this.acoesDaPeca(p, principal)}
+    </urbi-stack>`;
   }
 
-  /** `?item=`: o feed rola até a peça depois de desenhar (o `rolarPara` resolve `false` se ela não está). */
-  private rolarAte(el: Element | undefined, peca: number | null) {
-    if (!el || !peca || this.rolada === peca) return;
-    this.rolada = peca;
-    const feed = el as unknown as { rolarPara?: (id: number) => Promise<boolean>; updateComplete?: Promise<unknown> };
-    void Promise.resolve(feed.updateComplete).then(() => this.vivo && feed.rolarPara?.(peca));
+  /** O cabeçalho do foco: Voltar (só no celular, onde a lista é outra tela), o título e, à direita, o Mais. */
+  private cabecalhoFoco(titulo: string, sub: unknown, voltar: () => void, mais?: unknown): TemplateResult {
+    return html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
+      <urbi-linha alinhar="centro">
+        ${celular() ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-left" ariaLabel="Voltar para Estúdio" @click=${voltar}></urbi-botao>` : nothing}
+        <urbi-stack>
+          <urbi-prosa papel="titulo">${titulo}</urbi-prosa>
+          ${sub ? html`<urbi-prosa papel="dica">${sub}</urbi-prosa>` : nothing}
+        </urbi-stack>
+      </urbi-linha>
+      ${mais ?? nothing}
+    </urbi-linha>`;
   }
 
-  /**
-   * O redator é da instância: o envio que termina depois de ela morrer rejeita em silêncio
-   * (`InstanciaEncerrada`), e o texto que o redator devolve fica nele, fora da tela.
-   */
-  private compositor() {
-    return html`<urbi-redator
-      audio
-      chave-audio="portal_corretor:estudio-pedido"
-      ?upload-em-andamento=${!!this.trabalhando}
-      placeholder="Ou escreva/fale o pedido. Ex.: post do apartamento do Sudoeste, tom sofisticado."
-      .aoEnviar=${(d: { texto: string }) => this.novoPedido(d.texto)}
-    ></urbi-redator>`;
+  /** Voltar da Peça (celular): tira o `?item=` e a lista volta a ser a tela. */
+  private fecharPeca() {
+    filtrosNaUrl(filtrosDaUrl(), {}, ['item', 'pedido']);
+    this.redesenhar();
   }
 
+  /** A Nova peça no foco da direita. */
+  private novaView(): TemplateResult {
+    const f = this.formNova;
+    const volta = () => this.fecharNova();
+    let corpo: unknown;
+    if (this.falhaImoveis) {
+      corpo = html`<urbi-banner variante="erro">Não foi possível carregar os imóveis. ${mensagemDeErro(this.falhaImoveis)}
+        <urbi-botao slot="acao" pequeno variante="secundario" @click=${() => this.solto(this.prepararNova())}>Tentar de novo</urbi-botao></urbi-banner>`;
+    } else if (!this.imoveis) {
+      corpo = estadoTela('carregando');
+    } else if (!this.imoveis.length) {
+      corpo = estadoTela('vazio', {
+        icone: 'fa-solid fa-house',
+        mensagem: 'Cadastre um imóvel primeiro',
+        submensagem: 'A peça é sempre de um imóvel ativo ou reservado. Cadastre o imóvel e volte aqui.',
+        acoes: [{ rotulo: 'Novo imóvel', icone: 'fa-solid fa-plus', aoEscolher: () => urbiVerso.navegarSub('/imoveis/novo') }],
+      });
+    } else {
+      corpo = html`<urbi-card titulo="Nova peça" icone="fa-solid fa-wand-magic-sparkles">
+          <urbi-stack>
+            <urbi-seletor-objeto rotulo="Sobre o quê" placeholder="Buscar o imóvel…" obrigatorio ?desabilitado=${!!this.trabalhando}
+              .buscar=${this.buscarImovel} .valor=${f.imovel} .rotuloValor=${f.rotuloImovel}
+              @urbi:seletor-objeto-selecionou=${(e: CustomEvent) => this.escolherImovel(Number(e.detail?.id))}
+              @urbi:seletor-objeto-limpou=${() => this.escolherImovel(null)}></urbi-seletor-objeto>
+            <urbi-select label="Formato" ?desabilitado=${!!this.trabalhando} .opcoes=${FORMATOS_NOVA_PECA.map((x) => ({ valor: x.valor, rotulo: x.rotulo }))} .valor=${f.formato}
+              @urbi:select-change=${(e: CustomEvent) => (this.formNova = { ...this.formNova, formato: String(e.detail?.valor ?? f.formato) })}></urbi-select>
+            <urbi-textarea label="O que destacar (opcional)" rows="3" placeholder="Ex.: a varanda gourmet e a vista." ?desabilitado=${!!this.trabalhando} .valor=${f.destaque}
+              @urbi:input-change=${(e: CustomEvent) => (this.formNova = { ...this.formNova, destaque: String(e.detail?.valor ?? '') })}></urbi-textarea>
+          </urbi-stack>
+        </urbi-card>
+        <urbi-banner variante="info">O Estúdio escreve a legenda e a descrição da arte com as fotos públicas do imóvel. Nada é publicado sem a sua aprovação.</urbi-banner>
+        ${this.erroNova ? html`<urbi-banner variante="erro">${this.erroNova}</urbi-banner>` : nothing}
+        <urbi-linha quebrar>
+          <urbi-botao icone="fa-solid fa-wand-magic-sparkles" ?desabilitado=${!!this.trabalhando} @click=${() => this.solto(this.prepararPeca())}>Preparar a peça</urbi-botao>
+          ${this.trabalhando ? html`<urbi-prosa papel="secundario">${this.trabalhando}</urbi-prosa>` : nothing}
+        </urbi-linha>`;
+    }
+    return html`<urbi-stack>${this.cabecalhoFoco('Nova peça', null, volta)}${corpo}</urbi-stack>`;
+  }
+
+  private escolherImovel(id: number | null) {
+    const achado = id ? (this.imoveis ?? []).find((i) => Number(i.id) === id) : null;
+    this.formNova = { ...this.formNova, imovel: achado ? id : null, rotuloImovel: achado ? opcaoImovel(achado).rotulo : '' };
+    if (this.erroNova) {
+      this.erroNova = null;
+      this.redesenhar();
+    }
+  }
   // ---------- Colunas ----------
 
   private instagram(): { conectado: boolean; texto: string } {
@@ -1192,157 +1236,72 @@ export class Estudio {
     return { conectado: false, texto: 'Instagram não conectado' };
   }
 
-  /**
-   * A frase da conexão (#299), discreta, na coluna esquerda: sem bloqueio nem erro. Conectado, nada. Sem
-   * o app aprovado na Meta (`disponivel` falso), o porquê de não dar para conectar ainda.
-   */
-  private fraseConexao() {
-    if (this.instagram().conectado) return nothing;
-    if (this.conexao && !this.conexao.disponivel) {
-      return html`<urbi-prosa papel="dica">Conectar depende da aprovação do app na Meta, que esta instância ainda não tem. Enquanto isso, use "Baixar" na peça e publique pelo Instagram; depois marque "Publiquei por fora".</urbi-prosa>`;
-    }
-    const desconectou = !!this.conexao?.instagram;
-    return html`<urbi-linha quebrar>
-      <urbi-prosa papel="dica">${desconectou ? 'Seu Instagram desconectou. Para publicar direto daqui, reconecte em' : 'Para publicar direto daqui, conecte o Instagram em'}</urbi-prosa>
-      <urbi-botao variante="texto" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</urbi-botao>
-    </urbi-linha>`;
-  }
-
-  private esquerda(pedidos: Pedido<Peca>[], aberto: number | null) {
-    const etapa = etapaValida(escolha().etapa);
-    const visiveis = pedidosNaEtapa(pedidos, etapa?.id);
+  /** A lista de peças (coluna da esquerda): os dois números do alto, os filtros com contagem e as peças. */
+  private esquerda(aberta: number | null): TemplateResult {
+    const q = escolha();
+    const filtro = filtroValido(q.filtro, q.etapa);
+    const visiveis = pecasDoFiltro(this.pecas, filtro);
     const ig = this.instagram();
+    const alto = numerosDoAlto(this.resumoMes);
     return html`<urbi-stack>
       <urbi-stack>
-        ${cabecalhoColuna('Estúdio')}
-        <urbi-linha>${ig.conectado ? html`<urbi-icone icone="instagram" familia="brands"></urbi-icone>` : nothing}<urbi-prosa papel=${ig.conectado ? 'dica' : 'secundario'}>${ig.texto}</urbi-prosa></urbi-linha>
+        ${cabecalhoColuna('Estúdio', html`<urbi-botao icone="fa-solid fa-plus" ?desabilitado=${!!this.trabalhando} @click=${() => this.novaPeca()}>Novo</urbi-botao>`)}
+        <urbi-linha alinhar="centro">
+          ${ig.conectado ? html`<urbi-icone icone="instagram" familia="brands"></urbi-icone>` : nothing}
+          <urbi-prosa papel=${ig.conectado ? 'dica' : 'secundario'}>Conteúdo para o Instagram · ${ig.texto}</urbi-prosa>
+        </urbi-linha>
       </urbi-stack>
-      <urbi-linha><urbi-botao icone="fa-solid fa-plus" ?desabilitado=${!!this.trabalhando} @click=${() => this.solto(this.novaPeca())}>Nova peça</urbi-botao></urbi-linha>
-      ${this.fraseConexao()}
-      ${Estudio.criarRapidoNaTela
-        ? html`<urbi-prosa papel="secao">Criar rápido</urbi-prosa>
-            <urbi-grid min="140px">
-              ${CRIAR_RAPIDO.map(
-                (a) => html`<urbi-card clicavel expandir titulo=${a.rotulo} icone=${a.icone} aria-disabled=${this.trabalhando ? 'true' : 'false'}
-                  @urbi:card-click=${() => !this.trabalhando && this.solto(this.criarRapido(a.id))}>
-                  <urbi-prosa papel="dica">${a.resumo}</urbi-prosa>
-                </urbi-card>`,
-              )}
-            </urbi-grid>`
+      ${alto.publicados !== null
+        ? html`<urbi-grid min="140px">
+            <urbi-kpi rotulo="Publicados no mês" .valor=${alto.publicados}></urbi-kpi>
+            ${alto.contatos !== null ? html`<urbi-kpi rotulo=${alto.legendaContatos} .valor=${alto.contatos} formato="texto"></urbi-kpi>` : nothing}
+          </urbi-grid>`
         : nothing}
-      ${this.trabalhando ? html`<urbi-prosa papel="secundario">${this.trabalhando}</urbi-prosa>` : nothing}
-      <urbi-prosa papel="secao">Seus pedidos</urbi-prosa>
-      <urbi-chips-atalho .opcoes=${etapasVisiveis(this.pecas, etapa?.id).map((e) => ({ id: e.id, rotulo: e.rotulo }))} ativo=${etapa?.id ?? ''}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.mudarEtapa(e.detail.id)}></urbi-chips-atalho>
+      <urbi-chips-atalho .opcoes=${chipsDaLista(this.pecas)} ativo=${filtro.id} @urbi:chip-atalho:click=${(e: CustomEvent) => this.mudarFiltro(e.detail.id)}></urbi-chips-atalho>
       ${visiveis.length
-        ? html`<urbi-lista separador clicavel .itens=${visiveis} .itemAtivo=${(x: Pedido) => x.id === aberto}
-            .render_item=${(x: Pedido<Peca>) => html`<urbi-stack>
-              <urbi-linha justificar="entre">
-                <urbi-prosa>${tituloPedido(x, x.pecas[0]?.imovel_codigo)}</urbi-prosa>
-                ${x.id === aberto ? html`<urbi-badge cor="info">aberto</urbi-badge>` : nothing}
-              </urbi-linha>
-              <urbi-prosa papel="dica">${resumoPedido(x)} · ${dataHora(x.criado_em)}</urbi-prosa>
-            </urbi-stack>`}
-            @urbi:lista-click=${(e: CustomEvent) => this.abrirPedido((e.detail.item as Pedido).id)}></urbi-lista>`
-        : pedidos.length
-          ? html`<urbi-prosa papel="dica">Nenhum pedido nesta etapa. Escolha outra acima, ou toque de novo nesta para ver todos.</urbi-prosa>`
-          : html`<urbi-prosa papel="dica">Nenhum pedido ainda. Use "Nova peça" ou escreva o pedido no centro.</urbi-prosa>`}
+        ? html`<urbi-lista separador clicavel .itens=${visiveis} .itemAtivo=${(p: Peca) => p.id === aberta}
+            .render_item=${(p: Peca) => this.linhaDaPeca(p)}
+            @urbi:lista-click=${(e: CustomEvent) => this.abrirPeca((e.detail.item as Peca).id)}></urbi-lista>`
+        : this.pecas.length
+          ? html`<urbi-prosa papel="dica">Nenhuma peça neste filtro. Escolha outro acima.</urbi-prosa>`
+          : html`<urbi-prosa papel="dica">Nenhuma peça ainda. Use "Novo": o Estúdio escreve a legenda e a descrição da arte.</urbi-prosa>`}
     </urbi-stack>`;
   }
 
-  /**
-   * Com pedido aberto o centro é o par feed + redator no `slot="centro"` do `urbi-3-colunas`: o feed
-   * `expandir` é filho direto (o fill só se mantém aí), as faixas de estado e o redator vão em
-   * `urbi-hospedeiro` do mesmo slot (`centroSolto` na moldura). Sem pedido aberto o centro é um bloco só.
-   */
-  private centro(pedidos: Pedido<Peca>[]): { solto: boolean; conteudo: unknown } {
-    const { pedido, peca, naoEncontrado } = pedidoEscolhido(pedidos, escolha());
-    // O Instagram desconectado não é faixa (#299): é a frase discreta da coluna esquerda.
-    const temFaixa = !!this.falha || this.ia === false;
+  /** Uma peça na lista: título, formato, quem escreveu, a situação e, na publicada, os números pelo link da peça. */
+  private linhaDaPeca(p: Peca): TemplateResult {
+    const s = situacaoDaPeca(p);
+    const n = numerosDaPeca(p);
+    return html`<urbi-stack>
+      <urbi-prosa>${tituloDaPeca(p)}</urbi-prosa>
+      <urbi-prosa papel="dica">${formatoDaPeca(p)}</urbi-prosa>
+      <urbi-linha quebrar>
+        ${p.gerada_por_ia ? html`<urbi-badge cor="padrao">Escrita pela IA</urbi-badge>` : nothing}
+        <urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>
+      </urbi-linha>
+      ${n ? html`<urbi-prosa papel="secundario">${n}</urbi-prosa>` : nothing}
+    </urbi-stack>`;
+  }
+
+  /** O foco da direita: a Nova peça, a Peça aberta, o "Não encontrado" ou o convite a escolher. As faixas vêm antes. */
+  private foco(): TemplateResult {
+    const { peca, naoEncontrado } = pecaAberta(this.pecas, escolha());
     const faixas = html`${this.falha
-        ? estadoTela('erro', {
-            mensagem: 'Não foi possível atualizar o Estúdio agora. O que está na tela pode estar desatualizado.',
-            aoTentar: this.recarregar,
-          })
+        ? estadoTela('erro', { mensagem: 'Não foi possível atualizar o Estúdio agora. O que está na tela pode estar desatualizado.', aoTentar: this.recarregar })
         : nothing}
       ${this.ia === false
         ? estadoTela('ia_indisponivel', { mensagem: `${DICA_IA_INDISPONIVEL}: os textos saem do modelo do app. A descrição da arte e o resto do Estúdio funcionam.` })
         : nothing}`;
-    if (pedido) {
-      // As faixas aparecem com o pedido aberto (a falha de recarga precisa ser vista); sem faixa, nem o
-      // hospedeiro delas, que deixaria um vão acima do feed.
-      return {
-        solto: true,
-        conteudo: html`${temFaixa ? html`<urbi-hospedeiro slot="centro">${faixas}</urbi-hospedeiro>` : nothing}${this.conversa(pedido, peca)}<urbi-hospedeiro slot="centro">${this.compositor()}</urbi-hospedeiro>`,
-      };
-    }
     let corpo: unknown;
-    if (naoEncontrado) corpo = estadoTela('sem_permissao');
-    else if (pedidos.length) corpo = estadoTela('vazio', { icone: 'fa-solid fa-wand-magic-sparkles', mensagem: 'Escolha um pedido na lista', submensagem: 'Ou use "Nova peça": o app escreve os textos e a descrição da arte para o Canva IA.' });
-    else corpo = estadoTela('vazio', { icone: 'fa-solid fa-images', mensagem: 'Nenhuma peça ainda', submensagem: 'Escreva ou fale o pedido abaixo: o app escreve a descrição para você levar ao Canva.', exemplo: ['Legenda e arte do apartamento da Rua das Flores'], acoes: [{ rotulo: 'Criar peça', icone: 'fa-solid fa-wand-magic-sparkles', aoEscolher: () => this.solto(this.novaPeca()) }] });
-    return { solto: false, conteudo: html`${faixas}${corpo}${this.compositor()}` };
+    if (this.nova) corpo = this.novaView();
+    else if (peca) corpo = this.pecaView(peca);
+    else if (naoEncontrado) corpo = estadoTela('sem_permissao');
+    else if (this.pecas.length) corpo = estadoTela('vazio', { icone: 'fa-solid fa-wand-magic-sparkles', mensagem: 'Escolha uma peça na lista', submensagem: 'Ou use "Novo": o Estúdio escreve a legenda e a descrição da arte.' });
+    else corpo = estadoTela('vazio', { icone: 'fa-solid fa-images', mensagem: 'Nenhuma peça ainda', submensagem: 'Escolha um imóvel: o Estúdio escreve a legenda e a descrição da arte para você levar ao Canva.', exemplo: ['Carrossel · 5 imagens · legenda pronta'], acoes: [{ rotulo: 'Nova peça', icone: 'fa-solid fa-wand-magic-sparkles', aoEscolher: () => this.novaPeca() }] });
+    return html`<urbi-stack>${faixas}${corpo}</urbi-stack>`;
   }
 
-  private direita() {
-    const { agendadas, publicadas } = estaSemana(this.pecas);
-    const m = this.marca;
-    const linhaSemana = (p: Peca, quando: string | null | undefined) => html`<urbi-linha justificar="entre">
-      <urbi-stack>
-        <urbi-prosa>${ROTULO_FORMATO[p.formato as Formato] ?? p.formato} · ${p.titulo ?? ''}</urbi-prosa>
-        <urbi-prosa papel="dica">${dataHora(quando)}</urbi-prosa>
-      </urbi-stack>
-      <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-right" @click=${() => this.abrirPeca(p.id)}>Abrir</urbi-botao>
-    </urbi-linha>`;
-    const arquivos = [
-      ...(m?.logo_url ? [{ rotulo: 'Logo', url: m.logo_url, nome: 'logo.png', mime: 'image/png' }] : []),
-      ...(m?.foto_url ? [{ rotulo: 'Sua foto', url: m.foto_url, nome: 'foto.jpg', mime: 'image/jpeg' }] : []),
-      ...(m?.referencias ?? []).map((r, i) => ({ rotulo: `Referência ${i + 1}`, url: r.url, nome: `referencia-${i + 1}.jpg`, mime: 'image/jpeg' })),
-    ];
-    return html`<urbi-stack>
-      <urbi-card titulo="Esta semana" icone="fa-solid fa-calendar-week">
-        <urbi-stack>
-          <urbi-prosa papel="secao">Agendadas · ${agendadas.length}</urbi-prosa>
-          ${agendadas.length ? agendadas.map((p) => linhaSemana(p, p.agendada_para)) : html`<urbi-prosa papel="dica">Nada agendado de ontem até daqui a 7 dias.</urbi-prosa>`}
-          <urbi-prosa papel="secao">Publicadas · ${publicadas.length}</urbi-prosa>
-          ${publicadas.length ? publicadas.map((p) => linhaSemana(p, p.publicada_em)) : html`<urbi-prosa papel="dica">Nada publicado nos últimos 7 dias.</urbi-prosa>`}
-        </urbi-stack>
-      </urbi-card>
-      <urbi-card titulo="Biblioteca" icone="fa-solid fa-folder-open">
-        <urbi-stack>
-          ${arquivos.length
-            ? html`<urbi-linha quebrar>
-                ${arquivos.map((a) => html`<urbi-visualizador-arquivo pequeno variante="secundario" rotulo=${a.rotulo} url=${a.url} nome=${a.nome} mime=${a.mime}></urbi-visualizador-arquivo>`)}
-              </urbi-linha>
-              <urbi-prosa papel="dica">Abra para ver e baixar. Leve ao Canva junto com a descrição.</urbi-prosa>`
-            : html`<urbi-prosa papel="dica">Sem logo, foto ou referências ainda.</urbi-prosa>`}
-          <urbi-linha><urbi-botao variante="fantasma" icone="fa-solid fa-palette" href=${urbiVerso.href('/ajustes/marca')}>Sua marca (logo, cores, estilo)</urbi-botao></urbi-linha>
-        </urbi-stack>
-      </urbi-card>
-      ${this.cartaoCreditos()}
-      ${m && !m.creci ? avisoCreci() : nothing}
-    </urbi-stack>`;
-  }
-
-  /**
-   * Créditos do mês (D-119, P08 direita): o SDK 100 não dá à app o consumo de IA (o uso fica na aba
-   * Utilização do admin, `ia.md` § Observabilidade); até o shell expor (pedido 27), o número é "—" com
-   * a explicação, e o cartão conta o que o app sabe: as peças escritas pela IA neste mês.
-   */
-  private cartaoCreditos() {
-    const inicio = new Date();
-    inicio.setDate(1);
-    inicio.setHours(0, 0, 0, 0);
-    const doMes = this.pecas.filter((p) => p.gerada_por_ia && new Date(p.criado_em).getTime() >= inicio.getTime()).length;
-    return html`<urbi-card titulo="Créditos do mês" icone="fa-solid fa-coins">
-      <urbi-stack>
-        <urbi-kpi rotulo="Créditos de IA usados" valor="—" formato="texto"></urbi-kpi>
-        <urbi-prosa papel="dica">O consumo de IA ainda não chega ao app: aparece aqui quando a plataforma passar a informar.</urbi-prosa>
-        <urbi-prosa papel="secundario">${doMes ? `${doMes} peça${doMes > 1 ? 's' : ''} escrita${doMes > 1 ? 's' : ''} pela IA neste mês.` : 'Nenhuma peça escrita pela IA neste mês.'}</urbi-prosa>
-      </urbi-stack>
-    </urbi-card>`;
-  }
-
-  /** O Estúdio na moldura: pedidos · conversa · contexto, com o menu no `nav` do shell (D-114; abas no celular). */
+  /** O Estúdio na moldura da rodada 4: a lista de peças e o foco (Peça ou Nova peça), no celular uma coluna de cada vez. */
   desenhar(): TemplateResult {
     // Sem conta ativa não há o que mostrar: o estado vazio padrão, sem nada herdado.
     if (this.conta === null) {
@@ -1355,21 +1314,15 @@ export class Estudio {
       const conteudo = this.falha ? estadoDaFalha(this.falha, this.recarregar) : estadoTela('carregando');
       return moldura({ menu: '/estudio', centro: conteudo }, this.atualizar);
     }
-    const pedidos = agruparPedidos(this.pecas);
-    const { pedido, naoEncontrado } = pedidoEscolhido(pedidos, escolha());
-    const c = this.centro(pedidos);
+    const { peca, naoEncontrado } = pecaAberta(this.pecas, escolha());
     return moldura(
       {
         menu: '/estudio',
-        // Três colunas da v2 até a fase do Estúdio (I7): o feed do pedido aberto precisa do slot do centro.
-        tresColunas: true,
-        lista: this.esquerda(pedidos, pedido?.id ?? null),
-        centro: c.conteudo,
-        centroSolto: c.solto,
-        contexto: this.direita(),
-        rotulos: { lista: 'Pedidos', centro: 'Pedido', contexto: 'Semana' },
-        // Id na URL que não acha pedido: o "Não encontrado" está no centro, e o celular abre nele.
-        painel: pedido || naoEncontrado ? 'centro' : 'esquerda',
+        lista: this.esquerda(this.nova ? null : (peca?.id ?? null)),
+        centro: this.foco(),
+        rotulos: { lista: 'Peças', centro: 'Peça' },
+        // Peça ou Nova peça abertas (ou um id que não acha peça: o "Não encontrado" está no foco): o celular abre nele.
+        painel: this.nova || peca || naoEncontrado ? 'centro' : 'esquerda',
       },
       this.atualizar,
     );

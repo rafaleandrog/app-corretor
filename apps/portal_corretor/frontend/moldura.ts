@@ -24,10 +24,9 @@ import { alternarAssistente, assistenteAberto, painelAssistente } from './telas/
 // entra na `direita` (D-109). Lista e foco não são recriados ao abrir e fechar, e o rascunho de um
 // formulário no foco sobrevive (`PcTelaConta`).
 //
-// Seguem em `urbi-3-colunas` com 360 · flexível · 340 (a moldura v2) até a fase de cada tela: o centro solto
-// (`centroSolto`: o quadro do Funil, que só enche a altura como filho direto do slot do centro) e o Estúdio
-// inteiro (`tresColunas`: o par feed + redator do pedido aberto tem a mesma regra, e a tela não alterna de
-// moldura; I7).
+// Segue em `urbi-3-colunas` com 360 · flexível · 340 (a moldura v2) até a fase da tela o centro solto
+// (`centroSolto`: o quadro do Funil, que só enche a altura como filho direto do slot do centro). O Estúdio saiu
+// dessa exceção na I7: lista de peças e foco, nas duas colunas.
 //
 // O botão Assistente fica no fim do cabeçalho da coluna esquerda de toda tela (`botaoAssistenteColuna`,
 // D-114); aberto, o Assistente ocupa a coluna da direita (D-109). Só primitivos, sem CSS estrutural:
@@ -50,11 +49,6 @@ export interface OpcoesMoldura {
    * (nas três colunas da v2); sem lista, no `urbi-2x1`, o centro segue embrulhado.
    */
   centroSolto?: boolean;
-  /**
-   * A tela segue inteira nas três colunas da v2 até a fase dela (D-155: o Estúdio, I7). Sem isso ela
-   * alternaria entre duas e três colunas conforme o centro fica solto (pedido aberto, feed + redator).
-   */
-  tresColunas?: boolean;
   /**
    * "O que eu preciso saber para decidir": nas duas colunas, embaixo do centro, no foco (com o Assistente
    * aberto também). Nas três colunas da v2, a coluna da direita, onde o Assistente aberto toma o lugar dela.
@@ -172,7 +166,7 @@ const contextoVazio = () => html`<urbi-estado-vazio expandir icone="fa-regular f
 
 const temContexto = (op: OpcoesMoldura) => op.contexto !== undefined && op.contexto !== nothing;
 
-/** As três colunas da v2: só com o centro solto ou na tela que segue inteira nelas (ver o topo do arquivo). */
+/** As três colunas da v2: só com o centro solto (ver o topo do arquivo). */
 function tresColunas(op: OpcoesMoldura, aberto: boolean): TemplateResult {
   const r = op.rotulos ?? {};
   const contexto = temContexto(op) ? op.contexto : contextoVazio();
@@ -233,7 +227,7 @@ function colunas(op: OpcoesMoldura): TemplateResult {
       ${aberto ? direitaAssistente('direita-topo') : op.contexto === undefined ? nothing : coluna('direita', op.contexto)}
     </urbi-2x1>`;
   }
-  if (op.centroSolto || op.tresColunas) return tresColunas(op, aberto);
+  if (op.centroSolto) return tresColunas(op, aberto);
   // Celular sem o Assistente: uma coluna. Cruzar os 900 px troca de template e recria as telas (o
   // `index.ts` redesenha ao cruzar o corte); abrir e fechar o Assistente no computador não.
   if (celular() && !aberto) return umaColuna(op);
