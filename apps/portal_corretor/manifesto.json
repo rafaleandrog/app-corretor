@@ -2398,6 +2398,11 @@
       "classe": "auxiliar_de_tela",
       "motivo": "Aprovação da peça pelo corretor, depois da checagem na tela; aprovar é decisão que fica na tela."
     },
+    "estudio_peca_reescrever": {
+      "rota": "POST /estudio/pecas/:id/reescrever",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Reescrever a legenda da peça com a IA, pelo botão da Peça; o corretor confere o novo texto na tela antes de aprovar."
+    },
     "estudio_peca_rejeitar": {
       "rota": "POST /estudio/pecas/:id/rejeitar",
       "classe": "auxiliar_de_tela",

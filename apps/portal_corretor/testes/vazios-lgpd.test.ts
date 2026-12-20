@@ -50,7 +50,7 @@ test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por
     ['frontend/telas/clientes.ts', [/Seus clientes aparecem aqui/, /Marina Souza · Novo · veio pela Página/, /Novo cliente/, /Importar planilha ou contatos/]],
     ['frontend/telas/clientes-quadro.ts', [/Nenhum negócio neste funil/, /Coluna Visita/, /Abrir negócio pela ficha de um cliente/]],
     ['frontend/telas/imoveis.ts', [/Cadastre o primeiro imóvel/, /Apto 2 quartos · R\$ 450\.000/, /Novo imóvel \(com fotos\)/]],
-    ['frontend/telas/estudio.ts', [/Nenhuma peça ainda/, /Legenda e arte do apartamento da Rua das Flores/, /Criar peça/]],
+    ['frontend/telas/estudio.ts', [/Nenhuma peça ainda/, /Carrossel · 5 imagens · legenda pronta/, /Nova peça/]],
     ['frontend/telas/pagina.ts', [/Sua página ainda não está no ar/, /Capa com seu nome/, /Editar a página/]],
   ];
   for (const [arquivo, padroes] of casos) for (const p of padroes) assert.match(fonte(arquivo), p, `${arquivo}: ${p}`);

@@ -52,7 +52,7 @@ const PRIMITIVOS: Record<string, keyof typeof ATRIBUTO> = {
  * dist/index.d.ts, classe UrbiRedator). Não dá para exigir rótulo deles: ficam nesta lista explícita, são
  * contados (mínimo abaixo) e, enquanto o SDK não ganhar a prop, a exigência é ao menos `placeholder` com valor.
  */
-const SEM_NOME_NO_SDK: Record<string, number> = { 'urbi-redator': 3, 'urbi-chat': 1 };
+const SEM_NOME_NO_SDK: Record<string, number> = { 'urbi-redator': 2, 'urbi-chat': 1 };
 
 /** Tag `urbi-*` que parece campo/entrada: precisa estar em PRIMITIVOS ou em SEM_NOME_NO_SDK, senão o teste falha. */
 const PARECE_CAMPO = /^urbi-(.*(input|select|textarea|redator|chat|busca|seletor|checkbox|toggle|slider|alternar|data|hora|numero|editor))/;

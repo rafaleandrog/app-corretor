@@ -158,13 +158,10 @@ test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, 
   const semContexto = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO' }, () => {}));
   assert.match(semContexto, /slot="direita" expandir>CENTRO<\/urbi-hospedeiro>/);
   assert.doesNotMatch(semContexto, /urbi-estado-vazio/);
-  // Centro solto (quadro do Funil, feed do Estúdio): segue nas três colunas da v2 até a fase da tela.
+  // Centro solto (quadro do Funil): segue nas três colunas da v2 até a fase da tela.
   const solto = texto(moldura({ menu: '/clientes', lista: 'LISTA', centro: 'SOLTO', centroSolto: true, contexto: 'CONTEXTO' }, () => {}));
   assert.match(solto, /<urbi-3-colunas\s+largura-esquerda="360px" largura-direita="340px"[\s\S]*LISTA[\s\S]*SOLTO[\s\S]*slot="direita" expandir>CONTEXTO/);
   assert.deepEqual(LARGURAS, { lista: '360px', contexto: '340px', assistente: '380px' });
-  // `tresColunas` (o Estúdio até a I7): a tela inteira segue nas três colunas, sem alternar de moldura.
-  const v2 = texto(moldura({ menu: '/estudio', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO', tresColunas: true }, () => {}));
-  assert.match(v2, /<urbi-3-colunas[\s\S]*slot="centro" expandir>CENTRO[\s\S]*slot="direita" expandir>CONTEXTO/);
   // Sem lista: só foco e contexto, no `urbi-2x1`.
   const dois = texto(moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
   assert.match(dois, /<urbi-2x1>\s*<urbi-hospedeiro slot="esquerda" expandir>CENTRO<\/urbi-hospedeiro>\s*<urbi-hospedeiro slot="direita" expandir>CONTEXTO/);
