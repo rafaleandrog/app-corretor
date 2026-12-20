@@ -350,8 +350,12 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
   - A resposta que sai sozinha é gravada como mensagem do agente (`autor_tipo` = `agente`) na conversa do
     Portal do cliente **na mesma transação** do registro: ou as duas coisas existem, ou nenhuma. Qualquer
     falha ao gravar a mensagem desfaz o plano inteiro: nada é gravado, o envelope continua a planejar e a rota
-    responde 503 `ENVIO_FALHOU`, para o agente reenviar o plano. Só a sincronia da mensagem com o Portal do
-    cliente, quando falha sem erro de banco, fica no log: a mensagem continua gravada.
+    responde 503 `ENVIO_FALHOU`, para o agente reenviar o plano. A exceção é a sincronia da mensagem com o
+    Portal do cliente (`tentarPortal`): quando ela falha sem lançar erro, só fica no log do app, e a mensagem e o
+    plano continuam gravados.
+  - **Sigilo do mandato:** a garantia que vale é a estrutural. O Porteiro e o Mensageiro nunca recebem recuo,
+    alvo ou BATNA como dado. A retenção do texto livre que repete um valor do mandato é defesa em profundidade,
+    não promessa de cobertura total (outras negociações do mesmo contato, sem teto: issue #415).
   - `lembrar` usa o `quando` do plano quando é uma hora no futuro; no passado, ou sem ele, o lembrete nasce
     pelo prazo da urgência.
   - Discordância entre Porteiro e Mensageiro em verbo sensível vale para **cada passo** do plano: o primeiro
