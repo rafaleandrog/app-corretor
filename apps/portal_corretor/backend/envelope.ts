@@ -18,7 +18,7 @@ import { ENCERRADOS } from '../comum/negociacao';
 import { exigePassagem, sanearResposta, validarMovimento, type Garantia, type RespostaNegociador } from '../comum/negociador';
 import { publicarDoSistema } from './eventos';
 import { negociadorDeForaAtivo } from './negociador-persona';
-import { agendarLembreteDoSistema, marcarEsperando, porteiroConectado, tirarEsperando } from './agente-parado';
+import { agendarLembreteDoSistema, marcarEsperando, porteiroConectado, tirarEsperando, tratarSemLembreteDoSistema } from './agente-parado';
 import { paraMotor, paraResumo } from './negociacao';
 
 // Gravação do envelope (B8; `specs/fluxo_de_negocio.md` § 4). É o registro a mais de cada entrada: o que o
@@ -298,6 +298,8 @@ export async function gravarEnvelope(trx: HelperDados, conta: number, entrada: N
       nivel: e.nivel,
       regra: e.regra ?? null,
       se_parar: espera ? { estado: plano.estado, por_que_parou: plano.por_que_parou ?? porQueParou(c) } : null,
+      // B12: o início da espera do agente (o prazo do lembrete conta daqui, não do `recebido_em`).
+      espera_desde: espera ? new Date().toISOString() : null,
     }),
     agente: e.agente,
     estado,
@@ -323,12 +325,18 @@ export const chaveDe = (tipo: string, evento: { id?: number | string | null }, a
 
 /**
  * Publica `entrada_recebida` (só o id) de cada envelope que nasceu, depois do commit. O evento é aviso:
- * falha ao publicar não desfaz nada (eventos.ts).
+ * falha ao publicar não desfaz nada (eventos.ts). A entrada que espera o Porteiro agenda o lembrete; sem ele,
+ * ela vem ao corretor na hora (nada fica esperando o agente sem prazo).
  */
-export async function publicarEntradas(ctx: Pick<ContextoListener, 'eventos'>, conta: number, ids: number[]): Promise<void> {
+export async function publicarEntradas(ctx: Pick<ContextoListener, 'eventos' | 'dados'>, conta: number, ids: number[]): Promise<void> {
   for (const acao_id of ids) {
     await publicarDoSistema(ctx, conta, 'entrada_recebida', { acao_id });
     // B12: a entrada que espera o Porteiro agenda o lembrete de agente parado (10 min).
-    if (tirarEsperando(conta, acao_id)) await agendarLembreteDoSistema(ctx, conta, acao_id);
+    if (!tirarEsperando(conta, acao_id) || (await agendarLembreteDoSistema(ctx, conta, acao_id))) continue;
+    try {
+      await tratarSemLembreteDoSistema(ctx, conta, acao_id);
+    } catch (e) {
+      console.warn(`[portal_corretor] envelope ${acao_id} sem lembrete não tratado (conta ${conta}):`, (e as Error).message);
+    }
   }
 }

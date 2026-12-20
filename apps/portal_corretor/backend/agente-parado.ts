@@ -21,12 +21,23 @@ import { publicarDoSistema } from './eventos';
 // precisou agir, `[{ de, ate }]`, `ate` nulo enquanto a queda dura), `uso_dia` e `uso_dia_em` (o contador do
 // dia, no fuso da conta). Uma queda abre um intervalo e publica `agente_fora_do_ar` (só o id da linha) uma vez;
 // o próximo sinal da persona fecha o intervalo. Tudo filtrado pela conta.
+//
+// O prazo é de cada persona: `classificado_por.espera_desde` guarda quando a entrada passou a esperar o agente
+// de agora (gravado em toda transição para `a_classificar` ou `a_planejar`: `gravarEnvelope`, a classificação
+// do Porteiro e o passo do plano que passa ao Negociador). O lembrete da etapa anterior chega e encontra uma
+// espera mais nova que o prazo: não faz nada, e o lembrete desta espera é que a trata.
+//
+// Abrir e fechar a queda leem a lista, decidem e gravam com a linha da persona travada, na mesma transação.
+// A linha da persona é criada antes, fora da transação que a trava (o 23505 de duas criações aborta a
+// transação no PostgreSQL e não se recupera dentro dela).
 
 type Linha = Record<string, any>;
 type Persona = 'porteiro' | 'mensageiro' | 'negociador';
 
 /** Prazo para o agente responder antes de a regra agir (F7). */
 export const PRAZO_AGENTE_MS = 10 * 60_000;
+/** Folga para o relógio de quem entrega o lembrete (o worker entrega até 1 min depois, nunca antes). */
+export const FOLGA_LEMBRETE_MS = 30_000;
 /** Sem sinal há mais que isto, a persona não está conectada: a entrada vai direto à regra, sem esperar. */
 export const SINAL_VALIDO_MS = 24 * 3600_000;
 /** Sinal mais novo que isto não é regravado (uma escrita por minuto, no máximo). */
@@ -66,34 +77,62 @@ export function conectada(l: Linha | null, agora = Date.now()): boolean {
 /** `conexao` de `GET /agentes`: `{ ativa, ultimo_sinal_em }`. */
 export const conexaoDe = (l: Linha | null) => ({ ativa: conectada(l), ultimo_sinal_em: iso(l?.ultimo_sinal_em) });
 
-/** Cria a linha da persona, se não existe (a corrida de duas criações cai no único e relê). */
+const ehUnico = (e: unknown) => (e as { code?: string })?.code === '23505';
+
+/**
+ * Cria a linha da persona, se não existe. Só FORA de transação (`req.dados` solto, em que cada comando é a
+ * própria transação): a corrida de duas criações cai no único e relê. Dentro de transação, o 23505 a abortaria.
+ */
 async function garantirLinha(dados: HelperDados, conta: number, p: Persona): Promise<Linha> {
   const l = await linhaDaPersona(dados, conta, p);
   if (l) return l;
   try {
     return await dados.criar('agentes_conta', { modelo: p, ligado: false });
   } catch (e) {
-    if ((e as { code?: string })?.code !== '23505') throw e;
+    if (!ehUnico(e)) throw e;
     const vencedora = await linhaDaPersona(dados, conta, p);
     if (!vencedora) throw e;
     return vencedora;
   }
 }
 
+/** A mesma garantia num listener: cada tentativa no seu `comConta` (o 23505 desfaz só a dela). */
+async function garantirLinhaDoSistema(ctx: Pick<ContextoListener, 'dados'>, conta: number, p: Persona): Promise<Linha> {
+  try {
+    return (await ctx.dados!.comConta!(conta, async (trx: HelperDados) => (await linhaDaPersona(trx, conta, p)) ?? trx.criar('agentes_conta', { modelo: p, ligado: false }))) as Linha;
+  } catch (e) {
+    if (!ehUnico(e)) throw e;
+    const vencedora = (await ctx.dados!.comConta!(conta, (trx: HelperDados) => linhaDaPersona(trx, conta, p))) as Linha | null;
+    if (!vencedora) throw e;
+    return vencedora;
+  }
+}
+
+/** A linha da persona travada (dentro de transação), ou nula se ela ainda não existe. */
+async function linhaTravada(trx: HelperDados, conta: number, p: Persona): Promise<Linha | null> {
+  const l = await linhaDaPersona(trx, conta, p);
+  return l ? trx.buscar('agentes_conta', Number(l.id), { travar: true }) : null;
+}
+
 /**
- * O sinal da persona (cada chamada a uma rota dela, pelo `req.dados` já restrito à conta): grava
- * `ultimo_sinal_em` e fecha a queda aberta. Falha aqui não barra a rota (vai ao log).
+ * O sinal da persona (cada chamada a uma rota dela, pelo `req.dados` já restrito à conta): garante a linha
+ * (falha aqui lança: a rota conta o uso nela) e, com a linha travada, grava `ultimo_sinal_em` e fecha a queda
+ * aberta. Falha ao gravar o sinal não barra a rota (vai ao log).
  */
 export async function registrarSinal(dados: HelperDados, conta: number, p: Persona): Promise<void> {
+  await garantirLinha(dados, conta, p);
   try {
-    const l = await garantirLinha(dados, conta, p);
-    const agora = new Date();
-    const sinal = iso(l.ultimo_sinal_em);
-    const aberta = emQueda(l);
-    if (!aberta && sinal && agora.getTime() - Date.parse(sinal) < SINAL_REGRAVAR_MS) return;
-    const valores: Linha = { ultimo_sinal_em: agora.toISOString() };
-    if (aberta) valores.fora_do_ar = quedas(l).map((q) => (q.ate === null ? { de: q.de, ate: agora.toISOString() } : q));
-    await dados.atualizar('agentes_conta', Number(l.id), valores);
+    await dados.transaction(async (trx: HelperDados) => {
+      const l = await linhaTravada(trx, conta, p);
+      if (!l) return;
+      const agora = new Date();
+      const sinal = iso(l.ultimo_sinal_em);
+      const aberta = emQueda(l);
+      if (!aberta && sinal && agora.getTime() - Date.parse(sinal) < SINAL_REGRAVAR_MS) return;
+      const valores: Linha = { ultimo_sinal_em: agora.toISOString() };
+      if (aberta) valores.fora_do_ar = quedas(l).map((q) => (q.ate === null ? { de: q.de, ate: agora.toISOString() } : q));
+      await trx.atualizar('agentes_conta', Number(l.id), valores);
+    });
   } catch (e) {
     console.warn(`[portal_corretor] sinal do ${NOME_PERSONA[p]} não gravado: ${(e as Error).message}`);
   }
@@ -104,8 +143,9 @@ export async function registrarSinal(dados: HelperDados, conta: number, p: Perso
  * linha travada. Abaixo do limite, soma 1 e devolve `ok`; no limite, não soma e devolve `ok: false`.
  */
 export async function contarUso(trx: HelperDados, conta: number, p: Persona, fuso: string | undefined): Promise<{ ok: boolean; hoje: number; limite: number }> {
-  const base = await garantirLinha(trx, conta, p);
-  const l = (await trx.buscar('agentes_conta', Number(base.id), { travar: true })) ?? base;
+  // A linha já existe: o sinal da rota (middleware `persona`) a garantiu antes, fora desta transação.
+  const l = await linhaTravada(trx, conta, p);
+  if (!l) throw new Error(`a linha do ${NOME_PERSONA[p]} não existe (o sinal da rota não a criou)`);
   const dia = diaCivil(new Date(), fusoUtilizavel(fuso) ?? FUSO_AGENTES);
   const usados = l.uso_dia_em === dia ? Number(l.uso_dia ?? 0) : 0;
   const limite = limiteDaPersona(p, l.limite_dia);
@@ -128,23 +168,33 @@ const ESPERANDO = new Set<string>();
 export const marcarEsperando = (conta: number, id: number) => ESPERANDO.add(`${conta}:${id}`);
 export const tirarEsperando = (conta: number, id: number) => ESPERANDO.delete(`${conta}:${id}`);
 
-/** Num listener (conta explícita). Falha ao agendar vai ao log: o envelope segue na fila da persona. */
-export async function agendarLembreteDoSistema(ctx: Pick<ContextoListener, 'eventos'>, conta: number, acao_id: number): Promise<void> {
-  if (!ctx.eventos) return;
+/** `classificado_por.espera_desde`: quando a entrada passou a esperar o agente de agora (o início do prazo). */
+export const esperaDesde = (a: Linha | null | undefined): string | null => iso(a?.classificado_por?.espera_desde);
+
+/**
+ * Num listener (conta explícita). Devolve se o lembrete ficou agendado: sem ele (sem `eventos`, ou o `agendar`
+ * falhou), quem chamou trata a entrada na hora (`tratarSemLembreteDoSistema`), para nada ficar esperando sem prazo.
+ */
+export async function agendarLembreteDoSistema(ctx: Pick<ContextoListener, 'eventos'>, conta: number, acao_id: number): Promise<boolean> {
+  if (!ctx.eventos) return false;
   try {
     await ctx.eventos.agendar('agente_parado', { acao_id }, { em: new Date(Date.now() + PRAZO_AGENTE_MS), conta_id: conta });
+    return true;
   } catch (e) {
     console.warn(`[portal_corretor] lembrete do envelope ${acao_id} não agendado (conta ${conta}):`, (e as Error).message);
+    return false;
   }
 }
 
-/** Numa rota (a conta é a do request). */
-export async function agendarLembrete(req: Request, acao_id: number): Promise<void> {
-  if (!req.eventos) return;
+/** Numa rota (a conta é a do request). Devolve se ficou agendado; sem ele, a rota trata na hora (`tratarSemLembrete`). */
+export async function agendarLembrete(req: Request, acao_id: number): Promise<boolean> {
+  if (!req.eventos) return false;
   try {
     await req.eventos.agendar('agente_parado', { acao_id }, { em: new Date(Date.now() + PRAZO_AGENTE_MS) });
+    return true;
   } catch (e) {
     console.warn(`[portal_corretor] lembrete do envelope ${acao_id} não agendado:`, (e as Error).message);
+    return false;
   }
 }
 
@@ -153,55 +203,124 @@ interface EventoConta {
   conta_id?: number | string | null;
 }
 
+/** `lembrete`: o prazo venceu (agente fora do ar). `sem_lembrete`: o lembrete não pôde ser agendado. */
+type Motivo = 'lembrete' | 'sem_lembrete';
+
+/** Frase de "Por que parou" quando o lembrete não pôde ser agendado (a entrada vem na hora, sem prazo ao agente). */
+export const motivoSemLembrete = (p: Persona, resto: string | null) =>
+  `O ${NOME_PERSONA[p]} não foi acionado com prazo (lembrete não agendado): ${resto ?? 'a entrada veio a você.'}`.slice(0, 300);
+
+interface Tratada {
+  persona: Persona;
+  estado: string;
+  /** Início da queda: quando a entrada começou a esperar a persona. */
+  de: string;
+  /** Linha da persona em que a queda foi aberta nesta transação (publica o aviso). */
+  aviso: number | null;
+  /** A linha da persona não existia: a queda é aberta depois, com a linha criada fora desta transação. */
+  semLinha: boolean;
+}
+
 /**
- * Hora do lembrete (§ 9.6). Idempotente: só age se o envelope DESTA conta ainda espera o agente, e grava com
- * a guarda do estado (dois disparos não tratam duas vezes). `a_classificar`: volta ao que a regra por código
- * já tinha decidido na gravação (`classificado_por.se_parar`), com `classificado_por.nivel` = regra.
- * `a_planejar`: a classificação do Porteiro fica, e a entrada vem ao corretor. Nunca executa nada: o estado
- * final é `escalada` ou `proposta` (nada fala com o cliente). A queda da persona abre um intervalo e avisa
- * uma vez (`agente_fora_do_ar`).
+ * Trata o envelope que ainda espera um agente, dentro da transação de quem chama (§ 9.6). Idempotente: trava o
+ * envelope DESTA conta e só age se ele ainda espera; no `lembrete`, só se a espera de agora já durou o prazo
+ * (o lembrete de uma etapa anterior não faz nada). `a_classificar` volta ao que a regra por código já tinha
+ * decidido na gravação (`classificado_por.se_parar`), com `classificado_por.nivel` = regra; `a_planejar`
+ * mantém a classificação do Porteiro e vem ao corretor. Nunca executa: o estado final é `escalada` ou
+ * `proposta` (nada fala com o cliente). No `lembrete`, abre a queda da persona com a linha dela travada.
+ */
+async function tratarEspera(trx: HelperDados, conta: number, acao: number, motivo: Motivo): Promise<Tratada | null> {
+  const achado = (await trx.varrerTudo('acoes_agente', { filtros: { conta_id: conta, id: acao }, maximo: 1 }))[0];
+  if (!achado || Number(achado.conta_id ?? conta) !== conta) return null;
+  const a = await trx.buscar('acoes_agente', acao, { travar: true });
+  if (!a || Number(a.conta_id ?? conta) !== conta) return null;
+  if (a.estado !== 'a_classificar' && a.estado !== 'a_planejar') return null;
+  const p: Persona | null = a.estado === 'a_classificar' ? 'porteiro' : a.destino === 'mensageiro' || a.destino === 'negociador' ? a.destino : null;
+  if (!p) return null;
+  const desde = esperaDesde(a);
+  // B1: o prazo é da espera de agora. Sem `espera_desde` (registro anterior a ela), o lembrete vale.
+  if (motivo === 'lembrete' && desde && Date.now() - Date.parse(desde) < PRAZO_AGENTE_MS - FOLGA_LEMBRETE_MS) return null;
+  const sensibilidade = Array.isArray(a.sensibilidade) ? a.sensibilidade : [];
+  const frase = motivo === 'lembrete' ? motivoForaDoAr : motivoSemLembrete;
+  const marca = motivo === 'lembrete' ? { fora_do_ar: p } : { sem_lembrete: p };
+  const { espera_desde: _espera, ...classificacao } = (a.classificado_por ?? {}) as Linha;
+  let valores: Linha;
+  if (a.estado === 'a_classificar') {
+    const se = classificacao.se_parar ?? {};
+    const estado = se.estado === 'proposta' ? 'proposta' : 'escalada';
+    valores = {
+      estado,
+      por_que_parou: frase(p, typeof se.por_que_parou === 'string' ? se.por_que_parou : porQueParou({ tipo_acao: a.tipo_acao, sensibilidade })),
+      classificado_por: { nivel: 'regra', ...(classificacao.regra ? { regra: classificacao.regra } : {}), ...marca },
+    };
+  } else {
+    valores = {
+      estado: 'escalada',
+      por_que_parou: frase(p, porQueParou({ tipo_acao: a.tipo_acao, sensibilidade })),
+      classificado_por: { ...classificacao, ...marca },
+    };
+  }
+  valores.prazo_ate = iso(a.prazo_ate) ?? prazoDaUrgencia(a.urgencia ?? 'hoje', new Date(iso(a.recebido_em) ?? Date.now()));
+  // A guarda leva o destino: a passagem do Mensageiro ao Negociador mantém `a_planejar` na mesma linha.
+  const feita = await trx.atualizarSe('acoes_agente', acao, valores, a.estado === 'a_planejar' ? { estado: a.estado, destino: a.destino } : { estado: a.estado });
+  if (!feita) return null;
+  const de = new Date(Math.min(Date.now(), Date.parse(desde ?? iso(a.recebido_em) ?? new Date().toISOString()))).toISOString();
+  const tratada: Tratada = { persona: p, estado: valores.estado, de, aviso: null, semLinha: false };
+  if (motivo !== 'lembrete') return tratada;
+  const l = await linhaTravada(trx, conta, p);
+  if (!l) tratada.semLinha = true;
+  else tratada.aviso = await abrirQueda(trx, l, de);
+  return tratada;
+}
+
+/** Com a linha da persona já travada: abre o intervalo se não há um aberto. Devolve o id da linha se abriu. */
+async function abrirQueda(trx: HelperDados, l: Linha, de: string): Promise<number | null> {
+  const lista = quedas(l);
+  if (lista.some((q) => q.ate === null)) return null;
+  await trx.atualizar('agentes_conta', Number(l.id), { fora_do_ar: [...lista, { de, ate: null }].slice(-QUEDAS_GUARDADAS) });
+  return Number(l.id);
+}
+
+/**
+ * Hora do lembrete (§ 9.6): trata o envelope que ainda espera o agente há o prazo inteiro (`tratarEspera`). A
+ * queda da persona abre um intervalo e avisa uma vez (`agente_fora_do_ar`), só por quem a abriu.
  */
 export async function aoAgenteParado(evento: EventoConta, ctx: ContextoListener): Promise<void> {
   const conta = evento.conta_id ? Number(evento.conta_id) : null;
   const acao = Number(evento.payload?.acao_id);
   if (!conta || !Number.isInteger(acao) || acao <= 0 || !ctx.dados?.comConta) return;
-  let aviso: number | null = null;
-  await ctx.dados.comConta(conta, async (trx: HelperDados) => {
-    aviso = null;
-    const a = (await trx.varrerTudo('acoes_agente', { filtros: { conta_id: conta, id: acao }, maximo: 1 }))[0];
-    if (!a || Number(a.conta_id ?? conta) !== conta) return;
-    if (a.estado !== 'a_classificar' && a.estado !== 'a_planejar') return;
-    const p: Persona | null = a.estado === 'a_classificar' ? 'porteiro' : a.destino === 'mensageiro' || a.destino === 'negociador' ? a.destino : null;
-    if (!p) return;
-    const sensibilidade = Array.isArray(a.sensibilidade) ? a.sensibilidade : [];
-    let valores: Linha;
-    if (a.estado === 'a_classificar') {
-      const se = a.classificado_por?.se_parar ?? {};
-      const estado = se.estado === 'proposta' ? 'proposta' : 'escalada';
-      valores = {
-        estado,
-        por_que_parou: motivoForaDoAr(p, typeof se.por_que_parou === 'string' ? se.por_que_parou : porQueParou({ tipo_acao: a.tipo_acao, sensibilidade })),
-        classificado_por: { nivel: 'regra', ...(a.classificado_por?.regra ? { regra: a.classificado_por.regra } : {}), fora_do_ar: p },
-      };
-    } else {
-      valores = {
-        estado: 'escalada',
-        por_que_parou: motivoForaDoAr(p, porQueParou({ tipo_acao: a.tipo_acao, sensibilidade })),
-        classificado_por: { ...(a.classificado_por ?? {}), fora_do_ar: p },
-      };
+  const t = (await ctx.dados.comConta(conta, (trx: HelperDados) => tratarEspera(trx, conta, acao, 'lembrete'))) as Tratada | null;
+  if (!t) return;
+  let aviso = t.aviso;
+  if (t.semLinha) {
+    // A persona nunca deu sinal nesta conta: a linha nasce fora da transação, e a queda abre travando-a.
+    try {
+      await garantirLinhaDoSistema(ctx, conta, t.persona);
+      aviso = (await ctx.dados.comConta(conta, async (trx: HelperDados) => {
+        const l = await linhaTravada(trx, conta, t.persona);
+        return l ? abrirQueda(trx, l, t.de) : null;
+      })) as number | null;
+    } catch (e) {
+      console.warn(`[portal_corretor] queda do ${NOME_PERSONA[t.persona]} não registrada (conta ${conta}):`, (e as Error).message);
     }
-    valores.prazo_ate = iso(a.prazo_ate) ?? prazoDaUrgencia(a.urgencia ?? 'hoje', new Date(iso(a.recebido_em) ?? Date.now()));
-    const feita = await trx.atualizarSe('acoes_agente', acao, valores, { estado: a.estado });
-    if (!feita) return;
-    // A queda: abre um intervalo (desde que a entrada começou a esperar) se não há um aberto.
-    const l = await garantirLinha(trx, conta, p);
-    const lista = quedas(l);
-    if (lista.some((q) => q.ate === null)) return;
-    const de = new Date(Math.min(Date.now(), Date.parse(iso(a.recebido_em) ?? new Date().toISOString()))).toISOString();
-    await trx.atualizar('agentes_conta', Number(l.id), { fora_do_ar: [...lista, { de, ate: null }].slice(-QUEDAS_GUARDADAS) });
-    aviso = Number(l.id);
-  });
+  }
   if (aviso) await publicarDoSistema(ctx, conta, 'agente_fora_do_ar', { agente_id: aviso });
+}
+
+/** Sem lembrete agendado, num listener: a entrada vem ao corretor na hora (pela regra; nada fala com o cliente). */
+export async function tratarSemLembreteDoSistema(ctx: Pick<ContextoListener, 'dados'>, conta: number, acao: number): Promise<string | null> {
+  if (!ctx.dados?.comConta) {
+    console.warn(`[portal_corretor] envelope ${acao} sem lembrete e sem dados para tratá-lo (conta ${conta})`);
+    return null;
+  }
+  const t = (await ctx.dados.comConta(conta, (trx: HelperDados) => tratarEspera(trx, conta, acao, 'sem_lembrete'))) as Tratada | null;
+  return t?.estado ?? null;
+}
+
+/** Sem lembrete agendado, numa rota (`req.dados`, já restrito à conta): o mesmo tratamento, na hora. */
+export async function tratarSemLembrete(dados: HelperDados, conta: number, acao: number): Promise<string | null> {
+  const t = (await dados.transaction((trx: HelperDados) => tratarEspera(trx, conta, acao, 'sem_lembrete'))) as Tratada | null;
+  return t?.estado ?? null;
 }
 
 // ---------------------------------------------------------------------------------------------------

@@ -581,6 +581,9 @@ test('em execução: todos os eventos do app, pelos caminhos reais, com dado pes
   const parado = bus.emitidos.filter((e) => e.tipo === 'agente_parado');
   assert.equal(parado.length, 1, 'um lembrete para a entrada que espera o Porteiro');
   assert.equal(parado[0].conta, 100);
+  // O tempo passa: a espera de agora começou há mais que o prazo de 10 min (o lembrete só vale depois disso).
+  const esperando = banco.linhas('acoes_agente').find((l) => l.id === (parado[0].payload as { acao_id: number }).acao_id)!;
+  esperando.classificado_por = { ...esperando.classificado_por, espera_desde: new Date(Date.now() - 11 * 60_000).toISOString() };
   await reagir.agente_parado({ payload: parado[0].payload, conta_id: 100 } as never, ctx as never);
   await reagir.agente_parado({ payload: parado[0].payload, conta_id: 100 } as never, ctx as never);
   assert.equal(bus.emitidos.filter((e) => e.tipo === 'agente_fora_do_ar').length, 1, 'uma vez por queda');

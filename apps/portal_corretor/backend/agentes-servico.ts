@@ -42,7 +42,7 @@ import { diaCivil } from '../comum/fuso';
 import type { MandatoMotor } from '../comum/negociador';
 import { ehAvisoInterno, veioDeEnvio } from './portal';
 import { contaDoRequest } from './vitrine';
-import { agendarLembrete, contarUso, motivoLimite, registrarSinal } from './agente-parado';
+import { agendarLembrete, contarUso, motivoLimite, registrarSinal, tratarSemLembrete } from './agente-parado';
 
 // As rotas dos agentes como usuários de serviço (B11, #371; `specs/fluxo_de_negocio.md` §§ 4.4, 5, 6A e 9.2).
 // Porteiro, Mensageiro e Negociador são usuários externos da conta do corretor, cada um com o seu token e um
@@ -75,7 +75,8 @@ const NOME: Record<Persona, string> = { porteiro: 'Porteiro', mensageiro: 'Mensa
 const persona = (p: Persona): RequestHandler => (req, res, next) => {
   if (!req.contexto?.rolesApp?.includes(ROLE_DA_PERSONA[p])) return erro(res, 403, 'SEM_PAPEL', `Esta rota é do ${NOME[p]}, um agente da conta.`);
   if (semConta(req)) return erro(res, 409, 'SEM_CONTA', MENSAGEM_SEM_CONTA);
-  // B12: toda chamada da persona é o sinal dela (fecha a queda aberta). Falha aqui só vai ao log.
+  // B12: toda chamada da persona é o sinal dela (fecha a queda aberta). Garante a linha da persona antes da
+  // transação da rota, que a trava ao contar o uso (sem a linha, a rota não segue); o sinal em si só vai ao log.
   registrarSinal(req.dados!, contaDoRequest(req), p).then(() => next(), next);
 };
 
@@ -442,7 +443,11 @@ agentesServicoRotas.patch(
           intencao: c.intencao, tipo_acao: verbo, urgencia: c.urgencia, sensibilidade: c.sensibilidade, destino, certeza: c.certeza,
           resumo: c.resumo.slice(0, 280), titulo: tituloDaAcao(verbo, 'cliente'), refs, agente: 'porteiro', estado, por_que_parou,
           prazo_ate: estado === 'executada' ? null : prazoDaUrgencia(c.urgencia, recebido),
-          classificado_por: { nivel: 'porteiro', usuario_id: eu(req), tipo_acao: c.tipo_acao, certeza: c.certeza, porteiro: Object.fromEntries(CAMPOS_CLASSIFICACAO.map((k) => [k, c[k]])) },
+          classificado_por: {
+            nivel: 'porteiro', usuario_id: eu(req), tipo_acao: c.tipo_acao, certeza: c.certeza, porteiro: Object.fromEntries(CAMPOS_CLASSIFICACAO.map((k) => [k, c[k]])),
+            // B12: passou a esperar o Mensageiro ou o Negociador: o prazo dele conta daqui.
+            ...(estado === 'a_planejar' ? { espera_desde: agoraIso() } : {}),
+          },
           ...(estado === 'executada' ? { feito_em: agoraIso(), efeito } : {}),
         }, { estado: 'a_classificar' });
         if (!feita) throw new Conflito('Este envelope acabou de ser classificado.');
@@ -453,8 +458,9 @@ agentesServicoRotas.patch(
       throw e;
     }
     if (resposta.limite) return limiteAtingido(res, 'porteiro', resposta.limite);
-    // B12: a entrada passou a esperar o Mensageiro ou o Negociador: o lembrete de agente parado (10 min).
-    if (resposta.estado === 'a_planejar') await agendarLembrete(req, eid!);
+    // B12: a entrada passou a esperar o Mensageiro ou o Negociador: o lembrete de agente parado (10 min). Sem
+    // lembrete agendado, ela vem ao corretor na hora (nada fica esperando o agente sem prazo).
+    if (resposta.estado === 'a_planejar' && !(await agendarLembrete(req, eid!))) resposta.estado = (await tratarSemLembrete(dados, conta, eid!)) ?? resposta.estado;
     res.json(resposta);
   }),
 );
@@ -717,6 +723,9 @@ export function chaveDoPasso(chave: string, passo: number): string {
 }
 
 /** O plano guardado para conferir a reentrega (o mesmo plano não gera outra ação). */
+/** `classificado_por` sem o início da espera anterior (a do Mensageiro não vale para o passo seguinte). */
+const semEspera = (cp: Linha): Linha => Object.fromEntries(Object.entries(cp).filter(([k]) => k !== 'espera_desde'));
+
 const impressaoDoPlano = (p: Plano) => JSON.stringify({ passos: p.passos, precisa_aprovacao: p.precisa_aprovacao, motivo: p.motivo, certeza: p.certeza ?? null });
 
 agentesServicoRotas.post(
@@ -738,8 +747,8 @@ agentesServicoRotas.post(
     const usuario = eu(req);
     const passos: Linha[] = [];
     let limite = 0;
-    /** Passos que passaram ao Negociador (`a_planejar`): agendam o lembrete de agente parado depois do commit. */
-    const aoNegociador: number[] = [];
+    /** Passos que passaram ao Negociador (`a_planejar`, id e índice): agendam o lembrete de agente parado depois do commit. */
+    const aoNegociador: { id: number; i: number }[] = [];
     try {
       await dados.transaction(async (trx: HelperDados) => {
         const atual = await trx.buscar('acoes_agente', eid!, { travar: true });
@@ -810,9 +819,11 @@ agentesServicoRotas.post(
             refs: d.negociacao_id ? { ...(atual.refs ?? {}), negociacao_id: d.negociacao_id } : atual.refs ?? {},
             executado_por_id: usuario,
             classificado_por: {
-              ...(atual.classificado_por ?? { nivel: 'porteiro' }),
+              ...semEspera(atual.classificado_por ?? { nivel: 'porteiro' }),
               ...(i === 0 && discordancia ? { discordancia } : {}),
               ...(i > 0 && discordaAqui ? { discordancia: verbo } : {}),
+              // B12: o passo que passa ao Negociador começa a espera dele agora (não herda a do Mensageiro).
+              ...(d.estado === 'a_planejar' ? { espera_desde: agoraIso() } : {}),
             },
             prazo_ate: d.estado === 'executada' ? null : (iso(atual.prazo_ate) ?? prazoDaUrgencia(atual.urgencia ?? 'hoje', new Date())),
             ...(d.estado === 'executada' ? { feito_em: agoraIso(), efeito: d.efeito } : {}),
@@ -833,7 +844,7 @@ agentesServicoRotas.post(
             });
           }
           passos.push({ tipo_acao: verbo, estado: d.estado, por_que_parou: d.por_que_parou });
-          if (d.estado === 'a_planejar') aoNegociador.push(Number(linha.id));
+          if (d.estado === 'a_planejar') aoNegociador.push({ id: Number(linha.id), i });
         }
       });
     } catch (e) {
@@ -842,7 +853,10 @@ agentesServicoRotas.post(
       throw e;
     }
     if (limite) return limiteAtingido(res, 'mensageiro', limite);
-    for (const nid of aoNegociador) await agendarLembrete(req, nid);
+    // Sem lembrete agendado, o passo vem ao corretor na hora (nada fica esperando o Negociador sem prazo).
+    for (const { id: nid, i } of aoNegociador) {
+      if (!(await agendarLembrete(req, nid))) passos[i].estado = (await tratarSemLembrete(dados, conta, nid)) ?? passos[i].estado;
+    }
     res.json({ id: eid, estado: passos[0].estado, passos });
   }),
 );
