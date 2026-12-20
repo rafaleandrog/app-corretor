@@ -25,6 +25,7 @@ import { conversasRotas } from './conversas';
 import { automacaoRotas, regrasDiarias } from './automacao';
 import { agentesRotas } from './agentes';
 import { paraVoceRotas } from './para-voce';
+import { conversaColadaRotas } from './conversa-colada';
 import { atendenteRotas } from './atendente';
 import { escopoDeConta } from './escopo';
 import { semByteNulo } from './acesso';
@@ -82,6 +83,8 @@ rotas.use(conversasRotas);
 rotas.use(automacaoRotas);
 // "Para você" e "fizeram hoje" (B8): o envelope de cada entrada, a decisão do corretor e o Desfazer.
 rotas.use(paraVoceRotas);
+// Colar uma conversa no Novo cliente rápido (B15): o texto vai ao Mensageiro e o corretor confere o cadastro.
+rotas.use(conversaColadaRotas);
 // As rotas próprias do Atendente (`/agentes/atendente_site/...`) antes das genéricas de `/agentes/:modelo`.
 rotas.use(atendenteRotas);
 rotas.use(agentesRotas);

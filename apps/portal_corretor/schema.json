@@ -3740,6 +3740,31 @@
           "feito_em"
         ]
       ]
+    },
+    "entradas_coladas": {
+      "segregada_por_conta": true,
+      "acesso_externo": "restrito",
+      "colunas": {
+        "texto": {
+          "tipo": "texto_longo"
+        },
+        "ciente_envio_ia": {
+          "tipo": "booleano",
+          "obrigatorio": true,
+          "padrao": false
+        },
+        "contato_id": {
+          "tipo": "referencia",
+          "tabela_ref": "contatos",
+          "ao_deletar": "anular"
+        },
+        "confirmado_em": {
+          "tipo": "datahora"
+        },
+        "texto_apagado_em": {
+          "tipo": "datahora"
+        }
+      }
     }
   }
 }

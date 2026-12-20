@@ -88,6 +88,34 @@ um telefone que já existe, o app recusa e, em geral, diz o nome de quem já tem
 **Novo cliente** e no **Editar contato** da ficha, **Abrir <nome>** abre a ficha de quem já tem o número,
 e **Corrigir** reabre o formulário com o que você digitou. Clicar fora do formulário ou apertar Esc também cancela e descarta o que foi digitado, como o **Cancelar**. Se a gravação falhar por rede ou erro do servidor, antes de salvar de novo confira na lista se o registro já não entrou, porque o servidor pode ter gravado antes de a resposta se perder. Contato removido libera o telefone.
 
+### Colar uma conversa no Novo cliente rápido
+
+No celular, os contatos chegam por conversa fora do app. Em vez de digitar, você cola a conversa e o
+**Mensageiro** monta o cadastro (nome, telefone, interesse, de onde veio, anotação). **Nada é gravado até
+você conferir e confirmar.** A tela desta função chega depois; estas são as rotas que ela usa (todas do
+corretor da conta, nenhuma é ferramenta MCP):
+
+- `POST /entradas/conversa-colada` com `{ "texto": "...", "ciente_envio_ia": true }`. O texto vai ao Mensageiro,
+  que roda na conta de IA do corretor, por isso a tela mostra o aviso antes e `ciente_envio_ia` registra que
+  você viu. Sem `ciente_envio_ia: true`, texto vazio ou com mais de 2000 caracteres, a resposta é 422 e nada
+  sai. Com o Mensageiro desligado, a resposta é 409 na hora ("O Mensageiro não está ligado. Preencha o
+  cadastro à mão.") e nada é gravado. Deu certo: 202 com `{ id, estado: "a_planejar" }`.
+- `GET /entradas/:id` mostra em que ponto está. `a_planejar`: o Mensageiro ainda trabalha, consulte de novo
+  ou preencha à mão. `proposta`: vem o `cadastro_sugerido`, o `duplicado_de` (o contato que já tem aquele
+  telefone, ou nulo) e o `aviso_lgpd`, o mesmo do cadastro manual. `executada`: já confirmada, com o
+  `contato_id`. `escalada`: o Mensageiro não conseguiu, com o `motivo`; preencha à mão.
+- `POST /entradas/:id/confirmar` com o cadastro como você o deixou (`nome` e `telefone` obrigatórios;
+  `interesse`, `anotacao`, `origem_id`, `consentimento`). Grava pelas mesmas regras do cadastro manual: telefone
+  que já existe **junta ao contato** (200, `junto: true`; o que o contato já tinha fica, o que veio entra na
+  nota), a origem é gravada (sem `origem_id`, vale a que o Mensageiro viu ou "outro") e o consentimento só
+  é registrado se você marcar. Confirmar duas vezes devolve o mesmo contato (`repetido: true`). Ao confirmar,
+  o texto colado é apagado do app.
+
+O texto colado fica numa linha própria; o registro da entrada (o envelope de "Para você") guarda só o
+ponteiro, nunca o texto. O Mensageiro recebe apenas o texto colado, como texto de terceiro: nunca o mandato,
+a comissão nem dados de outro cliente. A entrada colada só existe na conta ativa: de outra conta, a
+resposta é "não encontrado".
+
 ### Ficha do contato
 
 A ficha ocupa o meio e a direita da tela (no desenho da ficha de pessoa do Follow Up Boss).

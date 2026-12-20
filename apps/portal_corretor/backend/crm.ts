@@ -79,7 +79,7 @@ export async function registrar(
 }
 
 /** A origem (canal + campanha) é reaproveitada: uma linha por par na conta. */
-async function origem(dados: HelperDados, canal: unknown, campanha: unknown): Promise<number | null> {
+export async function origem(dados: HelperDados, canal: unknown, campanha: unknown): Promise<number | null> {
   const c = typeof canal === 'string' && (CANAIS as readonly string[]).includes(canal) ? canal : null;
   if (!c) return null;
   const camp = typeof campanha === 'string' && campanha.trim() ? campanha.trim().slice(0, 200) : null;
@@ -251,7 +251,7 @@ crmRotas.get(
  * Registra o consentimento confirmado pelo corretor (linha em `consentimentos`, `contatos.consentimento_em` e a linha do
  * tempo). Usada pela rota própria e pelo cadastro manual de cliente; devolve o `aceito_em`.
  */
-async function gravarConsentimento(dados: HelperDados, req: Request, contatoId: number, canal: string): Promise<string> {
+export async function gravarConsentimento(dados: HelperDados, req: Request, contatoId: number, canal: string): Promise<string> {
   const aceito_em = agora();
   await dados.criar('consentimentos', { contato_id: contatoId, texto_versao: 'v1', canal, declarado: false, registrado_por_id: eu(req), aceito_em });
   await dados.atualizar('contatos', contatoId, { consentimento_em: aceito_em });

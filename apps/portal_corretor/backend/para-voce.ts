@@ -27,6 +27,9 @@ guardarCorretor(paraVoceRotas, ['/para-voce']);
 
 /** Estados que esperam o corretor. */
 const ESPERAM = 'escalada,proposta';
+/** A conversa colada (canal `app`) espera na tela do Novo cliente rápido, não aqui (B15): fora de "Para você" e da contagem. */
+const DA_CONVERSA_COLADA = { estado: ESPERAM, canal: 'app', 'decidido_em[nulo]': 'true' };
+const colada = (a: Record<string, any>) => a.canal === 'app';
 /** Teto de cartões lidos de uma vez; `total` é sempre a contagem real. */
 const MAX_DECISOES = 200;
 const MAX_FEITAS = 100;
@@ -37,8 +40,11 @@ const nomeDe = (c: Linha | undefined) => (c && !c.anonimizado_em && c.nome ? Str
 
 /** "N decisões esperam você" (Início, I3): a contagem real, sem teto. */
 export async function decisoesPendentes(dados: HelperDados): Promise<number> {
-  const r = await dados.listar('acoes_agente', { filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, por_pagina: 1 });
-  return r.total;
+  const [todas, coladas] = await Promise.all([
+    dados.listar('acoes_agente', { filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, por_pagina: 1 }),
+    dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 }),
+  ]);
+  return todas.total - coladas.total;
 }
 
 async function contatosDe(dados: HelperDados, acoes: Linha[]): Promise<Map<number, Linha>> {
@@ -107,13 +113,15 @@ async function maisUrgentes(dados: HelperDados): Promise<Linha[]> {
     { urgencia: 'agora' }, { urgencia: 'hoje' }, { urgencia: 'esta_semana' }, { urgencia: 'sem_pressa' }, { 'urgencia[nulo]': 'true' },
   ];
   const lidas: Linha[] = [];
+  // As da conversa colada saem da leitura; pede-se a mais o tanto que há delas, para não faltar cartão.
+  const coladas = (await dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 })).total;
   for (const faixa of faixas) {
     if (lidas.length >= MAX_DECISOES) break;
     const semPrazo = 'urgencia[nulo]' in faixa || faixa.urgencia === 'sem_pressa';
     const r = await dados.listar('acoes_agente', {
-      filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true', ...faixa }, ordenar: semPrazo ? 'recebido_em' : 'prazo_ate', ordem: 'asc', por_pagina: MAX_DECISOES - lidas.length,
+      filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true', ...faixa }, ordenar: semPrazo ? 'recebido_em' : 'prazo_ate', ordem: 'asc', por_pagina: MAX_DECISOES - lidas.length + coladas,
     });
-    lidas.push(...r.dados);
+    lidas.push(...r.dados.filter((a) => !colada(a)).slice(0, MAX_DECISOES - lidas.length));
   }
   return lidas;
 }
@@ -172,7 +180,7 @@ paraVoceRotas.post(
     const dados = req.dados!;
     const a = aid ? await dados.buscar('acoes_agente', aid) : null;
     if (!a) return erro(res, 404, 'NAO_ENCONTRADO', 'Decisão não encontrada.');
-    if (a.decidido_em || !ESPERAM.split(',').includes(a.estado)) return conflito(res, 'JA_DECIDIDA', 'Esta decisão já foi tomada.');
+    if (a.decidido_em || !ESPERAM.split(',').includes(a.estado) || a.canal === 'app') return conflito(res, 'JA_DECIDIDA', 'Esta decisão já foi tomada.');
     // Enviar executa a sugestão do agente (Ver e enviar). Neste bloco ainda não há agente e nenhuma decisão traz
     // texto pronto: o envio ao cliente entra com o Mensageiro e o Negociador (B11).
     if (decisao === 'enviar') return conflito(res, 'SEM_SUGESTAO', 'Ainda não há texto pronto para enviar nesta decisão: use Escrever eu.');
