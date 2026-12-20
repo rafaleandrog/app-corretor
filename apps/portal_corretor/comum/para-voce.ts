@@ -24,7 +24,7 @@ export interface DecisaoTela {
   refs: Record<string, unknown>;
 }
 
-/** Uma linha de `fizeram_hoje`. */
+/** Uma linha de `fizeram_hoje` (e o cartão de `GET /para-voce/:id` de uma ação que já não espera o corretor). */
 export interface FeitaTela {
   id: number;
   agente: string;
@@ -112,22 +112,24 @@ export const ROTULO_PASSO: Record<string, string> = {
 /** Verbos que nunca se desfazem, mesmo que a rota mandasse um botão (a mensagem já saiu; § 8.2 do fluxo). */
 const NUNCA_DESFAZ = new Set(['responder', 'negociar']);
 
+/** Enquanto `POST /para-voce/:id/desfazer` recusa o `revogar_link` (409; etapa 2 do B8), a linha diz isto, sem botão. */
+export const REVOGAR_LINK_EM_BREVE = 'Revogar link: ainda não disponível';
+
 /**
- * O botão da linha de "fizeram hoje": "Desfazer", "Revogar link" (em enviar) ou nenhum, com o texto no lugar
- * ("feita às 14:02"). A rota decide a janela; a tela ainda tira o botão de responder e negociar.
+ * O botão da linha de "fizeram hoje": "Desfazer" ou nenhum, com o texto no lugar ("feita às 14:02"). A rota
+ * decide a janela; a tela ainda tira o botão de responder e negociar. "Revogar link" (em enviar) ainda não tem
+ * botão: a rota de desfazer o recusa, e um botão que sempre falha não entra na tela.
  */
-export function botaoDesfazer(f: Pick<FeitaTela, 'verbo' | 'desfazer'>, agora = Date.now()): { rotulo: 'Desfazer' | 'Revogar link' | null; texto: string | null } {
+export function botaoDesfazer(f: Pick<FeitaTela, 'verbo' | 'desfazer'>, agora = Date.now()): { rotulo: 'Desfazer' | null; texto: string | null } {
   const d = f.desfazer;
+  if (d?.tipo === 'revogar_link') return { rotulo: null, texto: REVOGAR_LINK_EM_BREVE };
   const vale = !!d?.tipo && !NUNCA_DESFAZ.has(f.verbo) && (d.ate === null || Date.parse(d.ate) > agora);
   if (!vale) return { rotulo: null, texto: d?.texto ?? null };
-  return { rotulo: d.tipo === 'revogar_link' ? 'Revogar link' : 'Desfazer', texto: null };
+  return { rotulo: 'Desfazer', texto: null };
 }
 
 /** A pergunta do `urbi-modal` de confirmação do Desfazer (critério de aceite: Desfazer pede confirmação). */
-export function confirmacaoDesfazer(f: Pick<FeitaTela, 'verbo' | 'titulo'>, rotulo: 'Desfazer' | 'Revogar link') {
-  if (rotulo === 'Revogar link') {
-    return { titulo: 'Revogar o link', mensagem: `O link de "${f.titulo}" deixa de abrir para o cliente.`, rotuloConfirmar: 'Revogar link' };
-  }
+export function confirmacaoDesfazer(f: Pick<FeitaTela, 'verbo' | 'titulo'>) {
   const oque = f.verbo === 'cadastrar' ? 'O cliente, o negócio e a tarefa vão para a lixeira.' : f.verbo === 'lembrar' ? 'O lembrete é cancelado.' : 'O que o agente fez é desfeito.';
   return { titulo: 'Desfazer', mensagem: `${f.titulo}. ${oque}`, rotuloConfirmar: 'Desfazer' };
 }
@@ -159,6 +161,15 @@ export function acaoPrincipal(d: Pick<DecisaoTela, 'agente' | 'verbo' | 'acoes' 
   if (contato) return { tipo: 'ficha', rotulo: d.verbo === 'agendar' ? 'Combinar a visita' : 'Abrir o cliente', contato_id: contato };
   if (negociacao) return { tipo: 'negociacao', rotulo: 'Abrir a negociação', negociacao_id: negociacao };
   return null;
+}
+
+/** O cartão de `GET /para-voce/:id` é de decisão (espera o corretor: traz `acoes`) ou de feita (traz `desfazer`). */
+export const ehDecisao = (x: DecisaoTela | FeitaTela): x is DecisaoTela => Array.isArray((x as DecisaoTela).acoes);
+
+/** O `?item=` do endereço (a notificação de entrada abre `para-voce?item=<id>`): um id positivo, ou nulo. */
+export function itemPedido(valor: string | null): number | null {
+  const n = Number(valor);
+  return valor && Number.isInteger(n) && n > 0 ? n : null;
 }
 
 /** A contagem com o substantivo certo ("1 decisão", "2 decisões"). */

@@ -257,6 +257,10 @@ test('dinheiro, funil de seis passos e filtro por imóvel da conta A não somam 
     assert.deepEqual([n.taxas.proposta_venda.num, n.taxas.proposta_venda.den], [1, 1]);
     assert.equal(n.sem_imovel, null);
     assert.equal(n.evolucao.reduce((s: number, p: any) => s + p.contato_visita.den, 0), 1, 'a evolução soma só o lead de A');
+    // I3: "Por origem" soma os 3 contatos da coorte de venda de A (nenhum de B) e a fração acompanha vendas e contatos.
+    assert.equal(n.por_origem.reduce((t: number, o: any) => t + o.contatos, 0), 3, 'por origem: só a conta A');
+    assert.equal(n.por_origem.reduce((t: number, o: any) => t + o.vendas, 0), 1);
+    for (const o of n.por_origem) assert.deepEqual([o.contato_venda.num, o.contato_venda.den], [o.vendas, o.contatos]);
     // O Início: dinheiro do mês e taxas de venda, só da conta A.
     const r = (await chamar('GET', '/inicio?dias=30')).corpo.resultados;
     assert.deepEqual(r.vendido_mes, { valor_c: 19000000, negocios: 1 });
@@ -301,6 +305,26 @@ test('B8 (#368): o envelope e "Para você" são só da própria conta; decidir o
     assert.equal((await chamar('GET', `/para-voce/${daA.id}`)).status, 200, 'controle positivo: A lê a própria');
   });
   assert.equal(banco.linhas('acoes_agente')[0].estado, 'escalada', 'B não mudou nada');
+});
+
+test('I4 (#383): "os agentes resolveram outras N hoje" do Início conta só o que foi feito na própria conta, sem conteúdo', async () => {
+  const banco = new BancoFalso({ ...UNICOS, acoes_agente: ['chave_idempotencia'] });
+  const feita = (conta: number, n: number) => banco.dados(conta).criar('acoes_agente', {
+    chave_idempotencia: `i4:${conta}:${n}`, recebido_em: new Date().toISOString(), feito_em: new Date().toISOString(), tipo_acao: 'responder',
+    estado: 'executada', agente: 'mensageiro', resumo: `Feita na conta ${conta}`,
+  });
+  await feita(100, 1);
+  await feita(200, 1);
+  await feita(200, 2);
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const r = await chamar('GET', '/inicio');
+    assert.equal(r.status, 200);
+    assert.equal(r.corpo.agentes_fizeram_hoje, 1, 'A não conta as duas de B');
+    assert.ok(!JSON.stringify(r.corpo).includes('Feita na conta'), 'só a contagem, sem o conteúdo');
+  });
+  await comServidor(rotas, B, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', '/inicio')).corpo.agentes_fizeram_hoje, 2, 'controle: B conta as suas');
+  });
 });
 
 test('campanha e imóvel da Página (#363): imóvel de outra conta não entra no sinal; origem de uma conta não aparece na outra', async () => {

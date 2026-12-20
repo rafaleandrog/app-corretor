@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { acaoPrincipal, botaoDesfazer, confirmacaoDesfazer, fraseDoAviso, VERBO_FEITO, ASSUNTO_DO_VERBO } from '../comum/para-voce';
+import { acaoPrincipal, botaoDesfazer, confirmacaoDesfazer, ehDecisao, fraseDoAviso, itemPedido, REVOGAR_LINK_EM_BREVE, VERBO_FEITO, ASSUNTO_DO_VERBO } from '../comum/para-voce';
 import { TIPOS_ACAO } from '../comum/envelope';
 import { resolverEndereco } from '../frontend/enderecos';
 
@@ -9,10 +9,11 @@ import { resolverEndereco } from '../frontend/enderecos';
 const futuro = new Date(Date.now() + 3600_000).toISOString();
 const passado = new Date(Date.now() - 3600_000).toISOString();
 
-test('Desfazer: botão em cadastrar e lembrar dentro da janela; "Revogar link" em enviar; nunca em responder e negociar', () => {
+test('Desfazer: botão em cadastrar e lembrar dentro da janela; enviar diz que Revogar link ainda não está disponível; nunca em responder e negociar', () => {
   assert.equal(botaoDesfazer({ verbo: 'cadastrar', desfazer: { tipo: 'desfazer', ate: futuro } }).rotulo, 'Desfazer');
   assert.equal(botaoDesfazer({ verbo: 'lembrar', desfazer: { tipo: 'desfazer', ate: futuro } }).rotulo, 'Desfazer');
-  assert.equal(botaoDesfazer({ verbo: 'enviar', desfazer: { tipo: 'revogar_link', ate: null } }).rotulo, 'Revogar link');
+  // A rota de desfazer recusa `revogar_link` (409; etapa 2 do B8): sem botão que sempre falha.
+  assert.deepEqual(botaoDesfazer({ verbo: 'enviar', desfazer: { tipo: 'revogar_link', ate: null } }), { rotulo: null, texto: REVOGAR_LINK_EM_BREVE });
   // Mesmo que a rota mandasse o botão, a tela não o mostra em responder e negociar.
   assert.equal(botaoDesfazer({ verbo: 'responder', desfazer: { tipo: 'desfazer', ate: futuro } }).rotulo, null);
   assert.equal(botaoDesfazer({ verbo: 'negociar', desfazer: { tipo: 'desfazer', ate: null } }).rotulo, null);
@@ -22,8 +23,8 @@ test('Desfazer: botão em cadastrar e lembrar dentro da janela; "Revogar link" e
 });
 
 test('Confirmação do Desfazer diz o que acontece', () => {
-  assert.match(confirmacaoDesfazer({ verbo: 'cadastrar', titulo: 'Cliente novo: Ana' }, 'Desfazer').mensagem, /lixeira/);
-  assert.equal(confirmacaoDesfazer({ verbo: 'enviar', titulo: 'Seleção' }, 'Revogar link').rotuloConfirmar, 'Revogar link');
+  assert.match(confirmacaoDesfazer({ verbo: 'cadastrar', titulo: 'Cliente novo: Ana' }).mensagem, /lixeira/);
+  assert.match(confirmacaoDesfazer({ verbo: 'lembrar', titulo: 'Lembrete: Ana' }).mensagem, /cancelado/);
 });
 
 test('Ação principal: Responder com texto pronto; Negociador abre a negociação (a contraproposta não sai por Para você)', () => {
@@ -40,6 +41,13 @@ test('Aviso do Início: as contagens reais, sem aviso quando não há nada', () 
   assert.equal(fraseDoAviso(0, 4), 'Os agentes resolveram 4 coisas hoje.');
   assert.equal(fraseDoAviso(0, 0), null);
   assert.equal(fraseDoAviso(null, null), null);
+});
+
+test('?item= da notificação: só id positivo; o cartão avulso é decisão quando traz acoes', () => {
+  assert.equal(itemPedido('12'), 12);
+  for (const v of [null, '', '0', '-3', '1.5', 'abc']) assert.equal(itemPedido(v), null, String(v));
+  assert.equal(ehDecisao({ acoes: ['descartar'] } as never), true);
+  assert.equal(ehDecisao({ desfazer: { tipo: null, ate: null } } as never), false);
 });
 
 test('Todo verbo tem rótulo; /para-voce abre a tela e não está no menu', () => {

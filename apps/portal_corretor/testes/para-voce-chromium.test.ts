@@ -5,7 +5,8 @@ import { build } from 'esbuild';
 
 // Para você (I4, #383) no DOM de verdade (Chromium): todo cartão com o agente, a sugestão e "Parou porque"; a
 // trilha "Como chegou até você"; "Os agentes fizeram hoje" sem Desfazer em respondeu e negociou, com "Revogar
-// link" em enviou e com confirmação antes de desfazer; no computador, a lista à esquerda e a decisão à direita;
+// link" em enviou ainda indisponível (sem botão: a rota recusa) e confirmação antes de desfazer; `?item=` fora da
+// lista lido à parte, nunca trocado por outra decisão; no computador, a lista à esquerda e a decisão à direita;
 // no celular a 390 px, uma rolagem sem nada passando da borda. Sigilo: o cartão do Negociador nunca mostra
 // recuo, alvo nem BATNA, nem quando a resposta traz um campo a mais com eles. E o Início: o aviso com as duas
 // contagens e o botão Ver. Os primitivos `urbi-*` são elementos sem registro: o teste lê o que a tela entregou
@@ -80,6 +81,9 @@ window.urbiVerso = {
     const caminho = rota.split('?')[0];
     window.chamadas.push({ rota, metodo: op?.method ?? 'GET', corpo: op?.body ?? null, conta: op?.headers?.['X-Conta'] ?? null });
     if (caminho === '/para-voce') return DADOS;
+    // A notificação de uma ação que já não espera: a rota da ação avulsa (GET /para-voce/:id).
+    if (caminho === '/para-voce/99') return { id: 99, agente: 'app', verbo: 'cadastrar', estado: 'executada', titulo: 'Cliente novo: Bruno Lima', resumo: null, feito_em: hojeIso(5), refs: {}, desfazer: { tipo: 'desfazer', ate: new Date(agora + 3600000).toISOString() } };
+    if (caminho === '/para-voce/98') { const e = new Error('Não encontrado'); e.status = 404; throw e; }
     if (caminho === '/inicio') {
       return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
         decisoes_pendentes: 2, agentes_fizeram_hoje: 5, dica: { texto: 'Dica.', acao: null }, resultados: null };
@@ -226,7 +230,7 @@ test('Para você: ?item= abre a decisão do Mensageiro; Responder mostra o texto
   }
 });
 
-test('Fizeram hoje: sem Desfazer em respondeu e negociou, "Revogar link" em enviou, Desfazer pede confirmação', async (t) => {
+test('Fizeram hoje: sem Desfazer em respondeu e negociou, enviou sem botão (Revogar link ainda indisponível), Desfazer pede confirmação', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
@@ -240,12 +244,13 @@ test('Fizeram hoje: sem Desfazer em respondeu e negociou, "Revogar link" em envi
     const de = (t: string) => linhas.find((l) => l.titulo === t)?.botoes ?? null;
     assert.deepEqual(de('Cliente novo: Fernanda Souza'), ['Desfazer']);
     assert.deepEqual(de('Paula: horário de visita'), [], 'respondeu: sem Desfazer');
-    assert.deepEqual(de('Seleção para Ana'), ['Revogar link']);
+    assert.deepEqual(de('Seleção para Ana'), [], 'enviou: a rota recusa revogar_link, sem botão que sempre falha');
     // Só as 4 primeiras antes de "Ver os 18": o negociou vem na quarta.
     assert.deepEqual(de('Contraproposta a Carlos'), [], 'negociou: sem Desfazer');
     assert.equal(linhas.length, 4);
     const texto = await textoDaTela(pagina);
     assert.match(texto, /Ver os 18/);
+    assert.match(texto, /Revogar link: ainda não disponível/);
     // Desfazer: confirmação antes; recusada, nada vai à rota.
     await pagina.evaluate(() => {
       const b = [...document.querySelectorAll('.item-desenhado urbi-botao')].find((x) => x.textContent?.trim() === 'Desfazer') as HTMLElement;
@@ -257,14 +262,43 @@ test('Fizeram hoje: sem Desfazer em respondeu e negociou, "Revogar link" em envi
     // Confirmada, vai à rota de desfazer.
     await pagina.evaluate(() => {
       (window as any).confirmarResposta = true;
-      const b = [...document.querySelectorAll('.item-desenhado urbi-botao')].find((x) => x.textContent?.trim() === 'Revogar link') as HTMLElement;
+      const b = [...document.querySelectorAll('.item-desenhado urbi-botao')].find((x) => x.textContent?.trim() === 'Desfazer') as HTMLElement;
       b.click();
     });
     await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.metodo === 'POST'), null, { timeout: 3000 });
     const post = await pagina.evaluate(() => (window as any).chamadas.find((c: any) => c.metodo === 'POST'));
-    assert.equal(post.rota, '/para-voce/23/desfazer');
+    assert.equal(post.rota, '/para-voce/21/desfazer');
     const conf = await pagina.evaluate(() => (window as any).confirmacoes[1]);
-    assert.equal(conf.rotuloConfirmar, 'Revogar link');
+    assert.equal(conf.rotuloConfirmar, 'Desfazer');
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Notificação de uma ação fora da lista: lida por GET /para-voce/:id e mostrada como está, nunca outra decisão; 404 diz que não está mais aqui', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const [largura, url] of [[1440, '/para-voce?item=99'], [390, '/para-voce?item=99']] as const) {
+    const { navegador, pagina } = await montar(pw, { largura, url });
+    try {
+      await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/para-voce/99'), null, { timeout: 3000 });
+      await pagina.waitForTimeout(100);
+      const texto = await textoDaTela(pagina);
+      assert.match(texto, /Já não espera você/, `${largura}`);
+      assert.match(texto, /Cliente novo: Bruno Lima/, `${largura}`);
+      if (largura === 1440) assert.doesNotMatch(texto, /Negociador sugere/, 'não abre a primeira decisão no lugar');
+      else assert.match(texto, /Aberta pela notificação/);
+    } finally {
+      await navegador.close();
+    }
+  }
+  const { navegador, pagina } = await montar(pw, { url: '/para-voce?item=98' });
+  try {
+    await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/para-voce/98'), null, { timeout: 3000 });
+    await pagina.waitForTimeout(100);
+    const texto = await textoDaTela(pagina);
+    assert.match(texto, /Esta entrada não está mais aqui/);
+    assert.doesNotMatch(texto, /Negociador sugere/);
   } finally {
     await navegador.close();
   }

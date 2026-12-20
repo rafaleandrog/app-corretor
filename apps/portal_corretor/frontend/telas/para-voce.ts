@@ -8,6 +8,8 @@ import {
   botaoDesfazer,
   confirmacaoDesfazer,
   ehAgente,
+  ehDecisao,
+  itemPedido,
   ROTULO_AGENTE,
   ROTULO_PASSO,
   VERBO_FEITO,
@@ -43,7 +45,14 @@ const estado = {
   /** Decisão ou Desfazer em voo (`d<id>` ou `f<id>`), para o botão não ser clicado duas vezes. */
   emVoo: null as string | null,
   verTodas: false,
+  /**
+   * A ação do `?item=` que não está entre as decisões carregadas (já decidida, feita sozinha, ou além das 200):
+   * lida à parte por `GET /para-voce/:id`, da conta em que foi pedida. `ausente` = 404 (de outra conta ou apagada).
+   */
+  avulsa: { id: null as number | null, conta: null as number | null, lendo: false, cartao: null as DecisaoTela | FeitaTela | null, ausente: false, falha: false },
 };
+
+const avulsaVazia = () => ({ id: null, conta: null, lendo: false, cartao: null, ausente: false, falha: false });
 
 /** O app avisa que o corretor entrou em Para você (ou trocou de conta): os dados são relidos. */
 export function aoAbrirParaVoce() {
@@ -54,6 +63,7 @@ export function aoAbrirParaVoce() {
 
 function trocarDeConta() {
   estado.carga = entrarEmHoje(estado.carga, contaDeTrabalho());
+  if (estado.avulsa.conta !== null && estado.avulsa.conta !== contaDeTrabalho()) estado.avulsa = avulsaVazia();
 }
 
 async function carregar(atualizar: () => void) {
@@ -61,6 +71,8 @@ async function carregar(atualizar: () => void) {
   estado.carga = iniciarCarga(estado.carga);
   atualizar();
   const geracao = estado.carga.geracao;
+  // A ação avulsa pode ter mudado de estado (decidida, desfeita): relida junto.
+  estado.avulsa = avulsaVazia();
   const g = gesto();
   try {
     const lidos = (await g.esperar(chamarApi('/para-voce'))) as DadosParaVoce;
@@ -72,10 +84,45 @@ async function carregar(atualizar: () => void) {
   }
 }
 
-/** A decisão aberta: a do `?item=` se ela ainda espera; senão, no computador, a primeira. */
-function aberta(d: DadosParaVoce): DecisaoTela | null {
-  const item = Number(itemDaUrl());
-  return d.decisoes.itens.find((x) => x.id === item) ?? (noCelular() ? null : d.decisoes.itens[0] ?? null);
+/** Lê a ação do `?item=` que não veio na lista (`GET /para-voce/:id`); trocada a conta no meio, nada é gravado. */
+async function lerAvulsa(id: number, atualizar: () => void) {
+  const a = { ...avulsaVazia(), id, conta: contaDeTrabalho(), lendo: true };
+  estado.avulsa = a;
+  atualizar();
+  const g = gesto();
+  try {
+    const cartao = (await g.esperar(chamarApi(`/para-voce/${id}`))) as DecisaoTela | FeitaTela;
+    if (estado.avulsa === a) estado.avulsa = { ...a, lendo: false, cartao };
+  } catch (e) {
+    if (g.encerrado(e) || estado.avulsa !== a) return;
+    const status = (e as { status?: number } | null)?.status;
+    estado.avulsa = { ...a, lendo: false, ausente: status === 404, falha: status !== 404 };
+  } finally {
+    atualizar();
+  }
+}
+
+type Foco = { tipo: 'decisao'; d: DecisaoTela } | { tipo: 'avulsa'; id: number } | null;
+
+/**
+ * O que abre: a decisão do `?item=` quando ela está na lista; o `?item=` fora da lista (a notificação de uma
+ * ação que já não espera, ou além das 200) é lido à parte e mostrado como está, nunca trocado por outra
+ * decisão; sem `?item=`, no computador, a primeira decisão (no celular, nenhuma: os cartões já estão abertos).
+ */
+function foco(d: DadosParaVoce, atualizar: () => void): Foco {
+  const item = itemPedido(itemDaUrl());
+  if (item === null) {
+    const primeira = noCelular() ? null : d.decisoes.itens[0] ?? null;
+    return primeira ? { tipo: 'decisao', d: primeira } : null;
+  }
+  const naLista = d.decisoes.itens.find((x) => x.id === item);
+  if (naLista) return { tipo: 'decisao', d: naLista };
+  if (estado.avulsa.id !== item && !estado.emVoo) {
+    // Marca já (o próximo desenho não pede de novo) e lê depois deste desenho, fora dele.
+    estado.avulsa = { ...avulsaVazia(), id: item, conta: contaDeTrabalho(), lendo: true };
+    queueMicrotask(() => void lerAvulsa(item, atualizar));
+  }
+  return { tipo: 'avulsa', id: item };
 }
 
 /** Etiqueta de quem fez: os agentes com o ícone de brilho (a cor lilás de "feito por IA" é pendência visual). */
@@ -154,17 +201,17 @@ function fazerPrincipal(d: DecisaoTela, atualizar: () => void) {
   irParaComQuery(`/clientes?item=${a.contato_id}`);
 }
 
-/** Desfazer (ou Revogar link), com confirmação; a rota confere a janela e se alguém mexeu depois. */
-function desfazer(f: FeitaTela, rotulo: 'Desfazer' | 'Revogar link', atualizar: () => void) {
+/** Desfazer, com confirmação; a rota confere a janela e se alguém mexeu depois. */
+function desfazer(f: FeitaTela, atualizar: () => void) {
   return noGesto(async (g) => {
     if (estado.emVoo !== null || !g.vivo()) return;
-    const ok = await g.esperar(urbiVerso.confirmar({ ...confirmacaoDesfazer(f, rotulo), perigo: true }));
+    const ok = await g.esperar(urbiVerso.confirmar({ ...confirmacaoDesfazer(f), perigo: true }));
     if (!ok) return;
     estado.emVoo = `f${f.id}`;
     atualizar();
     try {
       await g.esperar(enviar('POST', `/para-voce/${f.id}/desfazer`, {}));
-      urbiVerso.notificar(rotulo === 'Revogar link' ? 'Link revogado.' : 'Desfeito.', 'sucesso');
+      urbiVerso.notificar('Desfeito.', 'sucesso');
       await carregar(atualizar);
     } catch (e) {
       if (g.encerrado(e)) throw e;
@@ -258,7 +305,7 @@ function linhaFeita(f: FeitaTela, atualizar: () => void) {
     <urbi-prosa expandir>${f.titulo}${ehAgente(f.agente) ? '' : ' · App'}</urbi-prosa>
     <urbi-prosa papel="dica">${hora}</urbi-prosa>
     ${b.rotulo
-      ? html`<urbi-botao variante="texto" ?carregando=${voo} ?desabilitado=${estado.emVoo !== null && !voo} @click=${() => void desfazer(f, b.rotulo!, atualizar)}>${b.rotulo}</urbi-botao>`
+      ? html`<urbi-botao variante="texto" ?carregando=${voo} ?desabilitado=${estado.emVoo !== null && !voo} @click=${() => void desfazer(f, atualizar)}>${b.rotulo}</urbi-botao>`
       : b.texto && b.texto !== `feita às ${hora}`
         ? html`<urbi-prosa papel="dica">${b.texto}</urbi-prosa>`
         : nothing}
@@ -311,12 +358,34 @@ function esquerda(d: DadosParaVoce, sel: DecisaoTela | null, atualizar: () => vo
   </urbi-stack>`;
 }
 
-/** Celular: uma rolagem, cada decisão num cartão completo, e "fizeram hoje" embaixo. */
-function celular(d: DadosParaVoce, atualizar: () => void) {
+/**
+ * O `?item=` fora da lista: a decisão como a rota a manda (com os botões), ou a ação já feita ou decidida, com
+ * a hora no texto e o Desfazer quando ainda vale. Lendo, o carregando; 404, o aviso de que não está mais aqui.
+ */
+function blocoAvulsa(atualizar: () => void, compacto = false) {
+  const a = estado.avulsa;
+  if (a.lendo || (!a.cartao && !a.ausente && !a.falha)) return estadoTela('carregando', { mensagem: 'Abrindo a entrada…' });
+  if (a.falha) return estadoTela('erro', { aoTentar: () => { if (a.id) void lerAvulsa(a.id, atualizar); } });
+  if (!a.cartao) return estadoTela('vazio', { icone: 'fa-regular fa-circle-check', mensagem: 'Esta entrada não está mais aqui', submensagem: 'Ela já foi tratada ou não é desta conta.' });
+  const c = a.cartao;
+  if (ehDecisao(c)) return html`<urbi-stack>${cartaoDecisao(c, atualizar, compacto)}${compacto ? nothing : trilha(c)}</urbi-stack>`;
+  return html`<urbi-card titulo="Já não espera você">
+    <urbi-stack>
+      <urbi-prosa papel="dica">Esta entrada já foi feita ou decidida. Como está agora:</urbi-prosa>
+      <urbi-lista .itens=${[c]} .render_item=${(f: FeitaTela) => linhaFeita(f, atualizar)}></urbi-lista>
+    </urbi-stack>
+  </urbi-card>`;
+}
+
+/** Celular: uma rolagem, a entrada da notificação primeiro, cada decisão num cartão completo, e "fizeram hoje" embaixo. */
+function celular(d: DadosParaVoce, f: Foco, atualizar: () => void) {
+  const aberta = f?.tipo === 'decisao' ? f.d : null;
+  const resto = aberta ? d.decisoes.itens.filter((x) => x.id !== aberta.id) : d.decisoes.itens;
   return html`<urbi-stack>
     ${titulo()}
+    ${f ? html`<urbi-prosa papel="secao">Aberta pela notificação</urbi-prosa>${aberta ? cartaoDecisao(aberta, atualizar, true) : blocoAvulsa(atualizar, true)}` : nothing}
     <urbi-prosa papel="secao">Esperam sua decisão · ${d.decisoes.total.toLocaleString('pt-BR')}</urbi-prosa>
-    ${d.decisoes.itens.length ? d.decisoes.itens.map((x) => cartaoDecisao(x, atualizar, true)) : semDecisoes()}
+    ${resto.length ? resto.map((x) => cartaoDecisao(x, atualizar, true)) : aberta ? nothing : semDecisoes()}
     ${blocoFeitas(d, atualizar)}
   </urbi-stack>`;
 }
@@ -329,8 +398,9 @@ export function renderParaVoce(atualizar: () => void) {
     const conteudo = telaDeHoje(estado.carga) === 'falha' ? estadoDaFalha(estado.carga.falha, () => carregar(atualizar)) : estadoTela('carregando');
     return moldura({ menu: '/', centro: conteudo }, atualizar);
   }
-  if (noCelular()) return moldura({ menu: '/', centro: celular(d, atualizar) }, atualizar);
-  const sel = aberta(d);
+  const f = foco(d, atualizar);
+  if (noCelular()) return moldura({ menu: '/', centro: celular(d, f, atualizar) }, atualizar);
+  const sel = f?.tipo === 'decisao' ? f.d : null;
   return moldura(
     {
       menu: '/',
@@ -338,11 +408,12 @@ export function renderParaVoce(atualizar: () => void) {
       lista: esquerda(d, sel, atualizar),
       centro: sel
         ? html`<urbi-stack>${cartaoDecisao(sel, atualizar)}${trilha(sel)}</urbi-stack>`
-        : estadoTela('vazio', { icone: 'fa-regular fa-circle-check', mensagem: 'Nada espera você agora', submensagem: 'Quando um agente ou o app parar para a sua decisão, ela abre aqui.' }),
+        : f?.tipo === 'avulsa'
+          ? blocoAvulsa(atualizar)
+          : estadoTela('vazio', { icone: 'fa-regular fa-circle-check', mensagem: 'Nada espera você agora', submensagem: 'Quando um agente ou o app parar para a sua decisão, ela abre aqui.' }),
       rotulos: { lista: 'Para você', centro: 'Decisão' },
-      painel: sel ? 'centro' : 'esquerda',
+      painel: f ? 'centro' : 'esquerda',
     },
     atualizar,
   );
 }
-

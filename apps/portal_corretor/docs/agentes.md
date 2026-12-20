@@ -310,7 +310,8 @@ resolveram outras N hoje.") com o botão **Ver**, que abre a tela.
 ### A tela Para você
 
 Para você não fica no menu: abre pelo botão **Ver** do aviso do Início e pela notificação de entrada nova (que
-já abre a decisão dela). No computador, a lista fica à esquerda e a decisão escolhida, à direita; no celular,
+já abre a entrada dela: a decisão, se ainda espera você; senão, como ela está agora, já feita ou decidida, ou o
+aviso de que não está mais aqui). No computador, a lista fica à esquerda e a decisão escolhida, à direita; no celular,
 cada decisão vem num cartão inteiro, uma embaixo da outra.
 
 - **Esperam sua decisão · N**: um cartão por decisão, com a etiqueta de quem passou (Negociador, Mensageiro ou
@@ -324,8 +325,10 @@ cada decisão vem num cartão inteiro, uma embaixo da outra.
 - **Como chegou até você** (computador, ao lado do cartão): a trilha, do cliente ao agente e a você, com o que
   cada um fez.
 - **Os agentes fizeram hoje · N**: o verbo (cadastrou, lembrou, enviou…), o quê e a hora, e o botão quando dá
-  para voltar atrás: **Desfazer** (cadastrar, lembrar) ou **Revogar link** (enviar), sempre com confirmação.
-  **Respondeu** e **negociou** nunca têm Desfazer. Aparecem as 4 mais recentes e **Ver os N** mostra as outras.
+  para voltar atrás: **Desfazer** (cadastrar, lembrar), sempre com confirmação. **Respondeu** e **negociou**
+  nunca têm Desfazer. Em **enviou**, a linha diz "Revogar link: ainda não disponível": revogar o link por
+  aqui ainda não existe. Aparecem as 4 mais recentes e **Ver os N** mostra as outras (até as 100 mais
+  recentes do dia; passando disso, a tela avisa quantas mostra).
 
 **Os agentes fizeram hoje** mostra o que o app (ou, quando se conectarem, um agente com a ação delegada) fez
 sozinho desde a meia-noite (no seu fuso): cliente novo cadastrado, lembretes, avisos, registros. Onde é
