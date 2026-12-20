@@ -289,6 +289,51 @@ test('decidir: assumir executa, descartar recusa, decidir de novo é 409, enviar
   assert.deepEqual([feita.decisao, feita.aprovado_por_id], ['assumir', 1]);
 });
 
+test('decidir enviar: decisão e mensagem juntas ou nenhuma; falha depois do insert desfaz tudo; enviar de novo é 409 sem segunda mensagem', async () => {
+  const { banco } = cenario();
+  banco.linhas('contatos').push({ id: 501, conta_id: 100, nome: 'Rui', telefone: '+5561999990501' } as any);
+  const semear = (id: number) =>
+    banco.linhas('acoes_agente').push({
+      id, conta_id: 100, tipo_acao: 'responder', estado: 'proposta', agente: 'mensageiro', decidido_em: null,
+      sugestao: { texto: 'Olá, Rui!' }, refs: { contato_id: 501 }, chave_idempotencia: `k${id}`,
+    } as any);
+  semear(901);
+  semear(902);
+  const acao = (id: number) => banco.linhas('acoes_agente').find((a) => a.id === id)!;
+  const mensagens = () => banco.linhas('mensagens').filter((m) => m.contato_id === 501);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    // Falha depois do insert da mensagem (na leitura seguinte da transação): nada fica gravado.
+    let gravada = false;
+    banco.pausaNaTransacao = async () => {
+      if (mensagens().length) {
+        gravada = true;
+        throw Object.assign(new Error('falha simulada'), { code: '40001' });
+      }
+    };
+    const falha = await chamar('POST', '/para-voce/901/decidir', { decisao: 'enviar' });
+    banco.pausaNaTransacao = null;
+    assert.ok(gravada, 'a falha simulada aconteceu depois do insert da mensagem');
+    assert.ok(falha.status >= 500, `status ${falha.status}`);
+    assert.equal(mensagens().length, 0, 'nenhuma mensagem gravada');
+    assert.equal(acao(901).estado, 'proposta');
+    assert.equal(acao(901).decidido_em ?? null, null);
+    // Sem a falha, enviar funciona; de novo é 409 e não cria segunda mensagem.
+    assert.deepEqual((await chamar('POST', '/para-voce/901/decidir', { decisao: 'enviar' })).corpo, { id: 901, estado: 'executada' });
+    assert.equal(mensagens().length, 1);
+    assert.equal((await chamar('POST', '/para-voce/901/decidir', { decisao: 'enviar' })).status, 409);
+    assert.equal(mensagens().length, 1, 'segundo enviar não cria outra mensagem');
+    // Outra decisão com o mesmo texto, logo depois: 409 MENSAGEM_REPETIDA, sem nova mensagem, e a decisão segue esperando.
+    const antes902 = { estado: acao(902).estado, decidido_em: acao(902).decidido_em ?? null };
+    const repetida = await chamar('POST', '/para-voce/902/decidir', { decisao: 'enviar' });
+    assert.equal(repetida.status, 409);
+    assert.equal(repetida.corpo.codigo, 'MENSAGEM_REPETIDA');
+    assert.equal(mensagens().length, 1, 'texto repetido não grava outra mensagem');
+    assert.deepEqual({ estado: acao(902).estado, decidido_em: acao(902).decidido_em ?? null }, antes902);
+    assert.equal(acao(902).estado, 'proposta');
+    assert.equal(acao(902).decidido_em ?? null, null);
+  });
+});
+
 test('isolamento: B não lê, não decide e não desfaz o que é de A (404); o negociador humano não lê "Para você"', async () => {
   const { banco, ctx } = cenario();
   await reagir.lead_recebido(lead(731, 'Marta', '+5561999990731'), ctx);
