@@ -619,7 +619,7 @@ function blocoConversao(atualizar: () => void) {
         <urbi-stack>
           ${tabelaFunil(c!.funil)}
           <urbi-linha>
-            <urbi-botao variante="texto" @click=${() => irParaComQuery(linkDaConversao(dias))}>Ver a conversão por imóvel, origem e período</urbi-botao>
+            <urbi-botao variante="texto" @click=${() => irParaComQuery(linkDaConversao(dias))}>${noCelular() ? 'Ver a conversão completa' : 'Ver a conversão por imóvel, origem e período'}</urbi-botao>
           </urbi-linha>
         </urbi-stack>
       </urbi-card>`}

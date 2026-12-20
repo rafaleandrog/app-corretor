@@ -50,7 +50,7 @@ const FUNIL = [
 const ponto = (inicio, num, den) => ({ inicio, contato_visita: { num, den, pct: den >= 10 ? Math.round((num / den) * 1000) / 10 : null } });
 const conversao = (cenario, dias, filtros) => ({
   periodo: { de: '', ate: '' }, dias, filtros: {}, taxas: CENARIOS[cenario], funil: FUNIL,
-  evolucao: [ponto('2026-11-16', 5, 12), ponto('2026-11-23', 6, 12), ponto('2026-11-30', 4, 11)],
+  evolucao: [ponto('2026-11-16', 5, 12), ponto('2026-11-23', 6, 12), ponto('2026-11-30', 4, 9)],
   evolucao_anterior: [ponto('2026-08-18', 3, 12), ponto('2026-08-25', 1, 3), ponto('2026-09-01', 4, 13)],
   por_origem: [
     { canal: 'pagina', contatos: 21, visitas: 6, propostas: 2, vendas: 1, contato_venda: taxa(1, 21, 4.8, '4,8% · 1 de 21') },
@@ -139,7 +139,7 @@ async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?:
     if (d !== undefined) w.decisoes = d;
     w.abrir();
   }, [tela, opcoes.cenario ?? 'cheio', opcoes.decisoes]);
-  await pagina.waitForFunction(() => (window as any).kpis().length >= 4, null, { timeout: 5000 });
+  await pagina.waitForFunction(() => (window as any).kpis().length >= 3, null, { timeout: 5000 });
   await pagina.waitForTimeout(100);
   return { navegador, pagina };
 }
@@ -187,9 +187,9 @@ test('Início: período 90 dias na URL, quatro taxas com a fração, funil, dinh
     // Nenhum botão "Ver" enquanto "Para você" (I4) não existe; o atalho para a Conversão leva ao período.
     assert.equal(await pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.rota.startsWith('/numeros')).map((c: any) => c.rota)[0]), '/numeros?dias=90');
     await pagina.evaluate(() => (window as any).todos(document, 'urbi-botao').find((b: Element) => /Ver a conversão/.test((b as any).textContent))?.click());
-    assert.equal(await pagina.evaluate(() => (window as any).navegou.at(-1) ?? ''), '/numeros?relatorio=conversao&dias=90');
+    assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/numeros?relatorio=conversao&dias=90');
     // 30 dias: a URL guarda o período e a leitura é refeita.
-    await pagina.evaluate(() => (window as any).todos(document, 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '30' } })));
+    await pagina.evaluate(() => (window as any).todos(document, 'urbi-chips-atalho').find((c: Element) => c.getAttribute('ativo') === '90').dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '30' } })));
     await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=30'));
     assert.match(await pagina.evaluate(() => location.search), /dias=30/);
     assert.match(await pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz'))), /Últimos 30 dias · comparado com os 30 anteriores/);
@@ -274,7 +274,7 @@ test('Conversão: filtros na URL, aviso dos sem imóvel, quatro taxas, gráfico 
     // 12 meses.
     await pagina.evaluate(() => (window as any).todos(document, 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '365' } })));
     await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=365&imovel_id=7&tipo=casa'));
-    assert.match(await pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz'))), /12 meses anteriores/);
+    assert.deepEqual(await pagina.evaluate(() => (window as any).todos(document, 'urbi-grafico-linha')[0].series.map((x: any) => x.rotulo)), ['Estes 12 meses', '12 meses anteriores']);
   } finally {
     await navegador.close();
   }

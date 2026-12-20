@@ -94,6 +94,8 @@ css.textContent = \`
   @media (max-width: 900px) { urbi-kpi { min-width: 0; padding: 4px 8px; } }
   urbi-kpi > .pc-rotulo { display: block; font-size: 12px; }
   urbi-kpi > .pc-valor { display: block; font-size: 24px; font-weight: 700; white-space: nowrap; }
+  /* Contrato do urbi-kpi: com formato="texto" o valor quebra dentro do cartão. */
+  urbi-kpi[formato="texto"] > .pc-valor { white-space: normal; overflow-wrap: anywhere; }
   urbi-botao { display: inline-flex; white-space: nowrap; overflow: hidden; padding: 4px 10px; border: 1px solid #999; }
   urbi-prosa { display: block; overflow-wrap: break-word; }
   urbi-prosa[papel="titulo"] { font-size: 22px; }
@@ -200,9 +202,9 @@ window.medir = () => {
     .map((v) => v.parentElement.getAttribute('rotulo'));
   const caixas = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) *')].filter((e) => e.getClientRects().length)
     .map((e) => { const r = e.getBoundingClientRect(); return [e.localName, Math.round(r.x), Math.round(r.width)].join(':'); });
-  // As grades de KPI do Início (taxas e dinheiro): o piso de 140 px do contrato do `urbi-kpi`.
-  const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid')].map((k) => Math.round(k.getBoundingClientRect().top))).size;
-  const minDaSemana = [...new Set([...document.querySelectorAll('urbi-grid')].map((k) => k.parentElement.getAttribute('min')))];
+  // As grades de KPI do Início (taxas e dinheiro): o piso de 140 px do contrato do urbi-kpi.
+  const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid')].filter((g) => g.querySelector('urbi-kpi')).map((k) => Math.round(k.getBoundingClientRect().top))).size;
+  const minDaSemana = [...new Set([...document.querySelectorAll('urbi-grid')].filter((g) => g.querySelector('urbi-kpi')).map((k) => k.getAttribute('min')))];
   return { area, inbox, fracao: inbox / area, colunas, transbordam, kpisQuebrados, caixas, linhasDaSemana, minDaSemana };
 };
 `;
