@@ -49,7 +49,8 @@ link; o alcance no Instagram não é guardado.
   confirmação). Sem arte, o cartão mostra a descrição para o Canva, **Copiar descrição**, **Abrir no Canva** e a
   área para enviar a arte;
 - **Legenda**: o texto como sairá no post, que você pode editar na hora (**Salvar legenda** aparece quando
-  há mudança, e **Descartar** a desfaz), as hashtags e, quando a Página está no ar, "Link da peça já leva a
+  há mudança, e **Descartar** a desfaz) ou mandar a IA **Reescrever** (troca a legenda e as hashtags; a peça
+  aprovada volta a rascunho; sem IA o botão fica desabilitado), as hashtags e, quando a Página está no ar, "Link da peça já leva a
   campanha “peca-12”", com **Copiar o link**. O link e a campanha vêm prontos da rota, sem dado pessoal;
 - **Publicação**: **Quando** e **Onde**, com **Mudar** (escolher outro horário, na peça aprovada ou
   agendada). Na peça publicada, os números pelo link dela;
@@ -92,7 +93,7 @@ antes: só o aviso de que você não está em nenhuma conta.
 
 ## Sua marca
 
-A marca fica em **Ajustes › Conta e marca** (o Estúdio tem o atalho **Sua marca**): a cor principal, a cor
+A marca fica em **Ajustes › Conta e marca**: a cor principal, a cor
 de apoio, o estilo (moderno, clássico ou minimalista), uma assinatura curta opcional (por exemplo
 "Seu corretor no Lago Sul"), o tom de voz, o logo, a sua foto e as suas **referências** (abaixo). O Estúdio lê
 a marca de lá a cada peça; o **tom de voz** da marca (Próximo e direto, Sofisticado ou Formal) vai para a
@@ -219,7 +220,7 @@ passo: copie a descrição, gere a arte no Canva e envie aqui").
 | aprovada, com Instagram conectado | **Publicar** (escolha: agora ou agendar) |
 | agendada | **Cancelar agendamento** (e **Mudar** no cartão Publicação) |
 | publicando… | **Destravar** (vale depois de 15 minutos) |
-| com erro, sem Instagram conectado | **Baixar as imagens**, com a frase "A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Conexões." |
+| com erro, sem Instagram conectado | **Baixar as imagens**, com o motivo do erro e o aviso de que o Instagram não está conectado (publique baixando; reconecte em Ajustes › Conexões) |
 | com erro, com Instagram conectado | **Tentar de novo** (abre as mesmas escolhas de Publicar) |
 | publicada | **Ver no Instagram** (publicada por fora sem link: **Copiar legenda**) |
 
@@ -235,9 +236,9 @@ No **Mais**, conforme a situação:
 | **Voltar a rascunho** | Tira a aprovação de uma peça aprovada (ou com erro depois de aprovada) |
 | **Publiquei por fora** | Registra que você publicou pelo Instagram, com o link do post se quiser. Só para peça aprovada, inclusive a agendada, a que deu erro e a presa em "publicando" (rascunho e rejeitada pedem **Aprovar** antes), e com o imóvel ainda à venda |
 | **Copiar legenda** | Copia a legenda com as hashtags |
-| **Remover** | Tira a peça do Estúdio. O endereço deixa de apontar para ela e o foco volta a "Escolha uma peça na lista" |
+| **Remover** | Tira a peça do Estúdio. O endereço deixa de apontar para ela e o foco volta a "Escolha uma peça na lista" (ou a "Nenhuma peça ainda", se era a única) |
 
-Peça agendada, publicando ou publicada não muda: legenda, Textos, descrição, arte e Remover não aparecem.
+Peça agendada, publicando ou publicada não muda: a legenda fica só para leitura, e Reescrever, Textos, descrição, arte e Remover não aparecem.
 
 **O que a aprovação confere:**
 - o CRECI: se estiver cadastrado, põe na legenda quando faltar e couber; se não couber, ou se não

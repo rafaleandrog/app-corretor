@@ -1010,6 +1010,12 @@ export class Estudio {
         <urbi-textarea label="Legenda" rows="5" auto-resize max-rows="14" .valor=${valor} ?desabilitado=${travada || !!this.trabalhando}
           @urbi:input-change=${(e: CustomEvent) => this.editarLegenda(p, String(e.detail?.valor ?? ''))}></urbi-textarea>
         ${p.hashtags ? html`<urbi-prosa papel="dica">${p.hashtags}</urbi-prosa>` : nothing}
+        ${travada
+          ? nothing
+          : html`<urbi-linha quebrar alinhar="centro">
+              <urbi-botao variante="fantasma" icone="fa-solid fa-wand-magic-sparkles" ?desabilitado=${this.ia !== true || !!this.trabalhando} @click=${() => this.solto(this.reescrever(p, sujo))}>Reescrever</urbi-botao>
+              ${this.ia === false ? html`<urbi-prosa papel="dica">A IA não está disponível agora.</urbi-prosa>` : nothing}
+            </urbi-linha>`}
         ${sujo
           ? html`<urbi-linha quebrar>
               <urbi-botao icone="fa-solid fa-floppy-disk" ?desabilitado=${!!this.trabalhando} @click=${() => this.solto(this.salvarLegenda(p, valor))}>Salvar legenda</urbi-botao>
@@ -1030,10 +1036,15 @@ export class Estudio {
   }
 
   private editarLegenda(p: Peca, valor: string) {
-    const antes = (this.legendas[p.id] ?? String(p.legenda ?? '')) !== String(p.legenda ?? '');
-    this.legendas = { ...this.legendas, [p.id]: valor };
+    const salva = String(p.legenda ?? '');
+    const antes = (this.legendas[p.id] ?? salva) !== salva;
+    // Voltou ao texto da peça: o rascunho some (um rascunho igual ao original esconderia o que o servidor mudar depois).
+    if (valor === salva) {
+      const { [p.id]: _igual, ...resto } = this.legendas;
+      this.legendas = resto;
+    } else this.legendas = { ...this.legendas, [p.id]: valor };
     // Só redesenha quando o "Salvar" aparece ou some: o campo não perde o cursor a cada tecla.
-    if (antes !== (valor !== String(p.legenda ?? ''))) this.redesenhar();
+    if (antes !== (valor !== salva)) this.redesenhar();
   }
 
   private descartarLegenda(p: Peca) {
@@ -1045,9 +1056,23 @@ export class Estudio {
   private async salvarLegenda(p: Peca, valor: string) {
     await this.acao(async () => {
       const r = await this.esperar(enviar('PATCH', `/estudio/pecas/${p.id}`, { legenda: valor }));
-      this.descartarLegenda(p);
+      // O que foi digitado durante a gravação fica: só some o rascunho que é exatamente o que foi enviado.
+      if (this.legendas[p.id] === valor) this.descartarLegenda(p);
       return r;
     }, 'Legenda salva.');
+  }
+
+  /** Reescrever (R4Peca): a IA escreve de novo a legenda e as hashtags; a peça aprovada volta a rascunho. Nada é publicado. */
+  private async reescrever(p: Peca, comEdicao: boolean) {
+    if (comEdicao) {
+      const ok = await this.esperar(urbiVerso.confirmar({ titulo: 'Reescrever a legenda', mensagem: 'A legenda que você está editando é trocada pela nova.', rotuloConfirmar: 'Reescrever' }));
+      if (!ok) return;
+    }
+    await this.acao(async () => {
+      const r = await this.esperar(enviar('POST', `/estudio/pecas/${p.id}/reescrever`));
+      this.descartarLegenda(p);
+      return r;
+    }, 'Legenda reescrita.');
   }
 
   private async copiarLink(link: string) {

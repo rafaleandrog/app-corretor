@@ -417,6 +417,27 @@ estudioRotas.get(
   }),
 );
 
+/**
+ * Reescrever a legenda (R4Peca): a mesma geração de textos da criação (`textos`, slot `conteudo`, JSON Schema, com a
+ * marca), só a legenda e as hashtags mudam. Sem IA o botão da tela fica desabilitado e a rota recusa (503), nunca
+ * troca o texto pelo modelo do app. Peça aprovada volta a rascunho, como em qualquer mudança de texto.
+ */
+estudioRotas.post(
+  '/estudio/pecas/:id/reescrever',
+  assincrono(async (req, res) => {
+    const p = await pecaOu404(req);
+    if (!p) return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
+    if (['agendada', 'publicando', 'publicada'].includes(p.estado)) return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
+    if (!(await conteudoDisponivel(req))) return erro(res, 503, 'IA_INDISPONIVEL', 'A IA não está disponível agora.');
+    const imovel = await imovelDaPeca(req, p.imovel_id ?? null);
+    const t = await textos(req, p.pedido ?? '', imovel?.arte ?? null, p.objetivo, p.formato);
+    if (!t.ia) return erro(res, 503, 'IA_INDISPONIVEL', 'A IA não está disponível agora.');
+    const mudar: Record<string, unknown> = { legenda: t.textos.legenda, hashtags: t.textos.hashtags.join(' ') };
+    if (['aprovada', 'rejeitada', 'erro'].includes(p.estado)) Object.assign(mudar, { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null });
+    res.json(await req.dados!.atualizar('pecas', p.id, mudar));
+  }),
+);
+
 /** Editar os textos; peça já aprovada volta a rascunho (o que muda precisa de nova aprovação). */
 estudioRotas.patch(
   '/estudio/pecas/:id',

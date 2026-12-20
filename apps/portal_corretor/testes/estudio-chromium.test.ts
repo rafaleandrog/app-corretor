@@ -579,6 +579,28 @@ test('Estúdio no Chromium: a legenda é editável e se salva pelo PATCH existen
     const r: any = await pagina.evaluate(() => ({ corpos: (window as any).corpos.filter((c: any[]) => c[0] === 'PATCH'), avisos: (window as any).avisos }));
     assert.deepEqual(r.corpos, [['PATCH', '/estudio/pecas/12', { legenda: 'Nova legenda do story' }]]);
     assert.deepEqual(r.avisos, ['Legenda salva.']);
+
+    // Voltar ao texto da peça apaga o rascunho (nada de "Salvar" para um texto igual ao salvo).
+    await pagina.evaluate(() => { (window as any).PECAS[1].legenda = 'Nova legenda do story'; (window as any).recarregar(); });
+    await pagina.waitForTimeout(100);
+    await digitar('outra');
+    await pagina.waitForTimeout(40);
+    assert.ok((await botoes()).includes('primario:Salvar legenda'));
+    await digitar('Nova legenda do story');
+    await pagina.waitForTimeout(40);
+    assert.ok(!(await botoes()).some((b: string) => /Salvar legenda/.test(b)), 'texto igual ao da peça: sem rascunho');
+
+    // Reescrever: com IA o botão chama a rota; sem IA fica desabilitado com a frase.
+    const reescrever = () => pagina.evaluate(() => { const b = [...(window as any).direita().querySelectorAll('urbi-botao')].find((x: Element) => x.textContent!.trim() === 'Reescrever'); return { achou: !!b, desabilitado: b?.hasAttribute('desabilitado') }; });
+    assert.deepEqual(await reescrever(), { achou: true, desabilitado: false });
+    await pagina.evaluate(() => { (window as any).avisos = []; (window as any).clicar((window as any).direita(), 'Reescrever'); });
+    await pagina.waitForTimeout(150);
+    assert.ok(await pagina.evaluate(() => (window as any).chamadas.includes('POST /estudio/pecas/12/reescrever')));
+    assert.deepEqual(await pagina.evaluate(() => (window as any).avisos), ['Legenda reescrita.']);
+    await pagina.evaluate(() => { (window as any).IA = false; (window as any).recarregar(); });
+    await pagina.waitForTimeout(120);
+    assert.deepEqual(await reescrever(), { achou: true, desabilitado: true });
+    assert.match((await ler(pagina)).dir, /A IA não está disponível agora\./);
   } finally {
     await navegador.close();
   }
