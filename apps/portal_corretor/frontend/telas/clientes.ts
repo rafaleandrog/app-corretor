@@ -295,7 +295,13 @@ async function colarConversa(): Promise<number | null> {
   for (let i = 0; i < 15 && r.estado === 'a_planejar'; i++) {
     await vida.esperar(dormir(2000));
     if (!vida.vivo()) return null;
-    r = await vida.esperar(chamarApi(`/entradas/${entrada.id}`));
+    try {
+      r = await vida.esperar(chamarApi(`/entradas/${entrada.id}`));
+    } catch (e) {
+      if (vida.encerrado(e)) return null;
+      await urbiVerso.alertar({ titulo: 'Não foi possível consultar o cadastro', mensagem: `${mensagemDeErro(e)} Use Novo cliente para cadastrar à mão.`, tipo: 'alerta' });
+      return null;
+    }
   }
   if (r.estado === 'executada' && r.contato_id) return Number(r.contato_id);
   if (r.estado !== 'proposta') {
@@ -307,10 +313,14 @@ async function colarConversa(): Promise<number | null> {
     return null;
   }
   const c = r.cadastro_sugerido ?? {};
-  const v = await vida.esperar(urbiVerso.formulario({
+  // Recusado (422 etc.), o formulário reabre com o digitado e o erro e confirma a MESMA entrada (idempotente),
+  // até salvar ou cancelar; a conversa nunca é reenviada.
+  const ok = await formularioQueSalva<Record<string, any>>({
     titulo: 'Confira o cadastro',
     mensagem: `${r.aviso_lgpd ?? AVISO_LGPD}${r.duplicado_de ? ' Já existe um cliente com este telefone: os dados serão juntados a ele.' : ''} Nada é salvo antes de você confirmar.`,
     rotuloConfirmar: 'Salvar cliente',
+    gesto: vida,
+    aviso: null,
     campos: [
       { nome: 'nome', tipo: 'texto', rotulo: 'Nome', obrigatorio: true, valor: c.nome ?? '' },
       { nome: 'telefone', tipo: 'texto', rotulo: 'WhatsApp ou telefone', obrigatorio: true, valor: c.telefone ?? '' },
@@ -318,15 +328,9 @@ async function colarConversa(): Promise<number | null> {
       { nome: 'anotacao', tipo: 'texto_longo', rotulo: 'Anotação', valor: c.anotacao ?? '' },
       { nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: false },
     ],
-  }));
-  if (!v || !vida.vivo()) return null;
-  try {
-    const ok = await vida.esperar(enviar('POST', `/entradas/${entrada.id}/confirmar`, { ...v, consentimento: v.consentimento === true }));
-    return Number(ok.contato_id) || null;
-  } catch (e) {
-    if (!vida.encerrado(e)) await urbiVerso.alertar({ titulo: 'Não foi possível salvar', mensagem: mensagemDeErro(e), tipo: 'alerta' });
-    return null;
-  }
+    salvar: (v) => enviar('POST', `/entradas/${entrada.id}/confirmar`, { ...v, consentimento: v.consentimento === true }),
+  });
+  return Number(ok?.contato_id) || null;
 }
 
 /** Topo da coluna esquerda de Clientes (P03 e P04, D-128): o cabeçalho comum com Importar e Novo, e as visões. */

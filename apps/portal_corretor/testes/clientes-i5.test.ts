@@ -28,6 +28,17 @@ test('Colar uma conversa: o aviso do envio vem antes e o cadastro só grava depo
   assert.ok(tela.indexOf("titulo: 'Confira o cadastro'") < tela.indexOf('/confirmar`'));
 });
 
+test('Colar uma conversa: consulta que falha avisa, e a confirmação recusada reabre o formulário sobre a mesma entrada', () => {
+  const tela = fonte('frontend/telas/clientes.ts');
+  const f = tela.slice(tela.indexOf('async function colarConversa'), tela.indexOf('function topoClientes'));
+  // (B) a consulta do laço de espera está num try/catch com alerta (nenhuma exceção solta).
+  assert.match(f, /try\s*\{\s*r = await vida\.esperar\(chamarApi\(`\/entradas\/\$\{entrada\.id\}`\)\)[\s\S]*?\}\s*catch \(e\) \{[\s\S]*?urbiVerso\.alertar/);
+  // (A) a confirmação passa por formularioQueSalva (reabre com o digitado e o erro), sem chamada solta e sem reenviar a conversa.
+  assert.match(f, /formularioQueSalva[\s\S]*?salvar:[\s\S]*?\/entradas\/\$\{entrada\.id\}\/confirmar/);
+  assert.equal(f.split('/entradas/conversa-colada').length - 1, 1);
+  assert.doesNotMatch(f, /await vida\.esperar\(enviar\('POST', `\/entradas\/\$\{entrada\.id\}\/confirmar`/);
+});
+
 test('A lista mostra "N clientes · M em proposta" com as contagens reais', () => {
   const tela = fonte('frontend/telas/clientes.ts');
   assert.match(tela, /em proposta/);
