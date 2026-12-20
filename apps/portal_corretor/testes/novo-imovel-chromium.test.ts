@@ -352,3 +352,41 @@ test('Novo imóvel no Chromium: o que se digita com o PATCH em voo chega ao serv
     await navegador.close();
   }
 });
+
+test('Novo imóvel no Chromium: a autorização cria o rascunho (pedindo tipo e cidade antes) e "Só você" tira da Página um imóvel publicado', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  const ev = (fn: string) => pagina.evaluate(fn);
+  try {
+    await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo`);
+    await pagina.waitForTimeout(80);
+    // Sem rascunho e sem tipo e cidade: avisa e não cria nada.
+    await ev(`botao('Registrar autorização').click()`);
+    await pagina.waitForTimeout(100);
+    assert.match(String(await ev(`window.avisos.join(' | ')`)), /preencha tipo e cidade/);
+    assert.deepEqual(await ev(`window.chamadas.filter((c) => c.startsWith('POST /imoveis'))`), []);
+    // Com os dois, o rascunho nasce antes de a autorização abrir.
+    await ev(`disparar(todos('urbi-select')[0], 'urbi:select-change', { valor: 'casa' })`);
+    await ev(`disparar(todos('urbi-input').find((i) => i.getAttribute('label') === 'Cidade'), 'urbi:input-change', { valor: 'Brasília' })`);
+    await ev(`botao('Registrar autorização').click()`);
+    await pagina.waitForTimeout(150);
+    assert.ok((await ev(`window.chamadas`) as string[]).includes('POST /imoveis'), 'o rascunho nasce');
+  } finally {
+    await navegador.close();
+  }
+  const outra = await montar(pw);
+  try {
+    await outra.pagina.addInitScript(() => {
+      (window as any).SEMENTE = { imovel: { id: 7, codigo: 'IM-0007', situacao: 'ativo', publicado_pagina: true, tipo: 'casa', cidade: 'Brasília' }, midias: [], autorizacoes: [] };
+    });
+    await outra.pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?item=7`);
+    await outra.pagina.waitForTimeout(80);
+    await outra.pagina.evaluate(`disparar(todos('urbi-botao-alternar').at(-1), 'urbi:botao-alternar-change', {})`);
+    await outra.pagina.evaluate(`botao('Salvar rascunho').click()`);
+    await outra.pagina.waitForTimeout(150);
+    assert.equal(await outra.pagina.evaluate(`window.banco.imovel.publicado_pagina`), false, 'Só você tira da Página');
+  } finally {
+    await outra.navegador.close();
+  }
+});

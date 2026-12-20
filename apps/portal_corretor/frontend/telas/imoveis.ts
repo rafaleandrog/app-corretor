@@ -231,7 +231,7 @@ export class PcListaImoveis extends LitElement {
     void this.carregar();
     window.addEventListener(EVENTO_IMOVEL_MUDOU, this.aoImovelMudar);
     window.addEventListener(EVENTO_EMPREENDIMENTO_MUDOU, this.aoEmpreendimentoMudar);
-    // Endereço antigo do Criar (`?criar=imovel`): leva ao Novo imóvel em 4 passos.
+    // Endereço antigo do Criar (`?criar=imovel`): leva ao Novo imóvel.
     if (pedidoDeCriar('imovel')) this.novo();
     // J/K (11.0.6): próximo e anterior na carteira.
     registrarLista(this, {
@@ -317,7 +317,7 @@ export class PcListaImoveis extends LitElement {
     void this.carregar();
   }
 
-  /** Novo imóvel em 4 passos (P07, M3): tela própria, `/imoveis/novo`. */
+  /** Novo imóvel (I6): tela própria, `/imoveis/novo`. */
   private novo() {
     urbiVerso.navegarSub('/imoveis/novo');
   }

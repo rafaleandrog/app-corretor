@@ -34,7 +34,7 @@ declare const urbiVerso: UrbiVersoAPI;
 
 type Linha = Record<string, any>;
 
-// Novo imóvel em 4 passos (spec 11.1 P07 e 11.5 M3; B5 parte 2, issue #94), em `/imoveis/novo`:
+// Novo imóvel numa página só (I6, issue #385; antes, em 4 passos: spec 11.1 P07 e 11.5 M3), em `/imoveis/novo`. O desenho abaixo é o antigo, de passos; a página tem três cartões e a lateral (ver o render):
 //
 //   esquerda   os passos (Fotos · Dados · Autorização · Onde aparece), com o resumo de cada um, e [Salvar rascunho]
 //   centro     o passo: "Passo n de 4", o conteúdo, e [Voltar] [Salvar rascunho] [Próximo]
@@ -405,6 +405,8 @@ class NovoImovel extends EventTarget {
     }
     const ok = await this.tentar('Salvando…', 'Não foi possível salvar o rascunho', async () => {
       await this.salvarTudo();
+      // "Só por link" e "Só você" tiram da Página um imóvel que estava publicado.
+      if (this.onde !== 'publico' && this.ficha?.imovel.publicado_pagina) await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, { publicado_pagina: false }));
     });
     if (!ok) return;
     urbiVerso.notificar('Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.', 'sucesso');
@@ -501,9 +503,25 @@ class NovoImovel extends EventTarget {
     });
   }
 
+  /**
+   * A autorização e o documento pedem o imóvel criado (e, como sempre, tipo e cidade): sem rascunho ainda, ele nasce
+   * aqui; faltando tipo ou cidade, a tela avisa e destaca os campos em vez de calar.
+   */
+  private async prepararRascunho(): Promise<boolean> {
+    if (!this.vida.vivo()) return false;
+    if (this.faltamObrigatorios().length) {
+      this.tentouAvancar = true;
+      this.mudou();
+      urbiVerso.notificar('Antes, preencha tipo e cidade no cartão 2.', 'info');
+      return false;
+    }
+    if (this.id && this.ficha) return true;
+    return this.tentar('Preparando o rascunho…', 'Não foi possível criar o rascunho', () => this.salvarTudo());
+  }
+
   /** Autorização: o documento assinado entra como arquivo interno do imóvel. */
   async anexarDocumento(arquivo: File | null) {
-    if (!arquivo || !this.id) return;
+    if (!arquivo || !(await this.prepararRascunho())) return;
     const ok = await this.tentar('Enviando o documento…', 'Não foi possível enviar o documento', async () => {
       const upload_id = await this.esperar(subirArquivo('imovel_midias', 'arquivo', arquivo));
       await this.esperar(enviar('POST', `/imoveis/${this.id}/midias`, { upload_id, tipo: 'documento' }));
@@ -517,7 +535,7 @@ class NovoImovel extends EventTarget {
   // A autorização tem os próprios diálogos (autorizacao-venda.ts); aqui, a releitura depois só se a conta é a mesma.
   registrarAutorizacao() {
     return this.semAvisoDeOutraConta(async () => {
-      if (!this.ficha) return;
+      if (!(await this.prepararRascunho()) || !this.ficha) return;
       if (await this.esperar(registrarAutorizacao(this.ficha.imovel, { gesto: this.vida }))) await this.reler();
     });
   }
@@ -545,11 +563,26 @@ class NovoImovel extends EventTarget {
     ];
   }
 
-  /** "Refazer": a IA volta a preencher as características com o que as fotos mostram (o que o corretor digitou não se perde). */
+  /**
+   * "Refazer": pede de novo à IA a leitura de cada foto (`/analisar`) e preenche as características com o que elas
+   * mostram (o que o corretor digitou não se perde). Sem a leitura de fotos ligada, só recombina o que já foi lido.
+   */
   refazerDasFotos() {
-    this.editados.delete('caracteristicas');
-    this.sugerirDasFotos();
-    this.mudou();
+    return this.semAvisoDeOutraConta(async () => {
+      const ok = await this.tentar('A IA está lendo as fotos…', 'Não foi possível refazer a leitura', async () => {
+        let lidas = 0;
+        if (this.ia.fotos && this.id) {
+          for (const m of this.fotos()) {
+            await this.esperar(enviar('POST', `/imoveis/${this.id}/midias/${m.id}/analisar`, {}).then(() => lidas++, () => undefined)); // a leitura é bônus
+          }
+        }
+        if (lidas) this.leuFotosAgora = true;
+        this.editados.delete('caracteristicas');
+        await this.reler();
+        this.sugerirDasFotos();
+      });
+      if (ok) urbiVerso.notificar('Leitura das fotos refeita. Confira as características.', 'sucesso');
+    });
   }
 
   /**
@@ -850,7 +883,7 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
       <urbi-prosa papel="dica">Leva cerca de 3 minutos. Nada pede CRECI. Rascunho salva sem completar.</urbi-prosa>
       <urbi-card titulo="1 · Fotos" icone="fa-solid fa-camera">${this.fotos()}</urbi-card>
       <urbi-card titulo="2 · O imóvel" icone="fa-solid fa-house">
-        <span slot="acoes"><urbi-botao variante="fantasma" icone="fa-solid fa-rotate" ?desabilitado=${!e.fotos().length || !!e.ocupado} @click=${() => e.refazerDasFotos()}>Refazer</urbi-botao></span>
+        <urbi-linha justificar="fim"><urbi-botao variante="secundario" icone="fa-solid fa-rotate" ?desabilitado=${!e.fotos().length || !!e.ocupado} @click=${() => e.refazerDasFotos()}>Refazer</urbi-botao></urbi-linha>
         ${this.dados()}
       </urbi-card>
       <urbi-card titulo="3 · Preço e quem vê" icone="fa-solid fa-tag">${this.precoEQuemVe()}</urbi-card>

@@ -41,7 +41,7 @@ padrão desde a versão 0.1.75), não há barra de abas. Na Carteira:
 **No centro, sem imóvel escolhido**: conta sem nenhum imóvel mostra o vazio que ensina, com o ícone,
 "Cadastre o primeiro imóvel", a explicação, um cartão **Exemplo** ("Apto 2 quartos · R$ 450.000", só
 para ver como fica: nunca é gravado) e o botão **Novo imóvel (com fotos)**, que abre o mesmo cadastro
-em 4 passos do **Novo**. Conta com imóveis (mesmo que a busca esteja sem resultado) mostra só
+do **Novo**. Conta com imóveis (mesmo que a busca esteja sem resultado) mostra só
 "Escolha um imóvel na lista". Na aba **Empreendimentos**, o centro continua "Escolha um empreendimento
 na lista".
 
@@ -96,8 +96,8 @@ uma coluna só, sem rolagem lateral). Nada pede o CRECI, e o rascunho salva sem 
 3. **Preço e quem vê.** **Preço (R$)** e **Condomínio (R$)** se escrevem como de costume, com ponto de
    milhar e vírgula decimal ("1.450.000"). **O preço não tem sugestão da IA.** Quem vê: **Todos** (aparece
    na sua Página), **Só por link** (fora da Página; você envia o link aos clientes pelas seleções) e
-   **Só você** (só na sua carteira). Hoje **Só por link** e **Só você** gravam o mesmo estado (fora da
-   Página): o app não guarda a diferença entre eles.
+   **Só você** (só na sua carteira). Hoje **Só por link** e **Só você** têm o mesmo efeito: tiram o imóvel da
+   Página ao **Salvar rascunho** (o app não guarda a diferença entre eles).
 4. **Reservado · opcional.** Proprietário e autorização de venda: **Registrar autorização** (o mesmo
    formulário da ficha), **Anexar o documento assinado** e **Marcar como assinada**. Só o corretor vê: nunca
    vai para a Página nem para a prévia.
@@ -142,10 +142,10 @@ endereço com o número de um imóvel de outra conta responde "não encontrado".
   "poucos casos"), visitas e propostas. "O percentual é contatos sobre visitas à ficha."
 - **Interessados · N**: quem tem negócio ligado ao imóvel (com a etapa do negócio) ou reagiu a ele numa
   seleção (Gostei, Quero visitar…), com a situação de cada um; tocar abre o cliente. Cada pessoa aparece uma
-  vez (o negócio vale mais que a reação). A rota `GET /imoveis/:id` entrega a lista em `interessados`, lida só
+  vez (o negócio vale mais que a reação). A lista tem tetos de leitura (100 negócios, 100 reações e 50 pessoas); acima deles a tela mostra "Mostrando os primeiros N" (`interessados_truncado`). A rota `GET /imoveis/:id` entrega a lista em `interessados`, lida só
   na conta ativa e sem contato anonimizado.
 - **Reservado**: proprietário, autorização de venda ("Até 30/03/2026") e comissão da autorização. **Só você
-  vê. Nunca vai para a Página**: a Página pública, a vitrine e a prévia não levam nenhum desses três.
+  vê. Nunca vai para a Página**: a Página pública e a prévia não levam nenhum desses três (a vitrine guarda só a data-limite da autorização, que a rota pública remove).
   **Abrir autorização** rola até a autorização de venda da ficha (ou, sem nenhuma, **Nova autorização**).
 - A **grade de fotos**: a capa e as miniaturas das outras, até 6, e **+N fotos** quando há mais (leva ao
   cartão de fotos). As miniaturas usam o componente de avatar da plataforma até existir um de galeria.

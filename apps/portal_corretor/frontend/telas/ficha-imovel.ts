@@ -27,6 +27,8 @@ interface Ficha {
   visitas: Linha[];
   negocios: Linha[];
   /** Quem tem negócio ligado ao imóvel ou reagiu a ele numa seleção, com a situação de cada um. */
+  /** A lista passou dos tetos de leitura: são os primeiros, não todos. */
+  interessados_truncado?: boolean;
   interessados?: { contato_id: number; nome: string; situacao: string; origem: 'negocio' | 'selecao' }[];
 }
 
@@ -481,7 +483,7 @@ export class PcTelaFichaImovel extends LitElement {
     const lista = this.ficha?.interessados ?? [];
     return html`<urbi-card titulo=${`Interessados · ${lista.length}`} icone="fa-solid fa-users">
       ${lista.length
-        ? html`<urbi-lista separador clicavel .itens=${lista} .render_item=${(c: { nome: string; situacao: string }) => html`<urbi-linha justificar="entre">
+        ? html`${this.ficha?.interessados_truncado ? html`<urbi-prosa papel="dica">Mostrando os primeiros ${lista.length}.</urbi-prosa>` : ''}<urbi-lista separador clicavel .itens=${lista} .render_item=${(c: { nome: string; situacao: string }) => html`<urbi-linha justificar="entre">
               <urbi-linha><urbi-avatar nome=${c.nome} tamanho="32"></urbi-avatar><urbi-prosa>${c.nome}</urbi-prosa></urbi-linha>
               <urbi-badge>${c.situacao}</urbi-badge>
             </urbi-linha>`}
@@ -500,7 +502,7 @@ export class PcTelaFichaImovel extends LitElement {
       <urbi-grid min="170px" gap="12px">
         ${par('Proprietário', f.imovel.proprietario_nome || 'Não informado')}
         ${par('Autorização de venda', vigente ? `Até ${data(vigente.fim)}` : ultima ? `${SITUACAO_AUTORIZACAO[ultima.situacao_efetiva]?.rotulo ?? ultima.situacao_efetiva}` : 'Sem autorização')}
-        ${par('Comissão', ultima ? `${Number(ultima.comissao_pct)}%` : 'Não informada')}
+        ${par('Comissão', ultima ? `${Number(ultima.comissao_pct)}% · ${reais(Math.round((Number(ultima.preco_autorizado_c) * Number(ultima.comissao_pct)) / 100))} de ${reais(ultima.preco_autorizado_c)}` : 'Não informada')}
       </urbi-grid>
       <urbi-prosa papel="dica">Só você vê. Nunca vai para a Página.</urbi-prosa>
     </urbi-card>`;

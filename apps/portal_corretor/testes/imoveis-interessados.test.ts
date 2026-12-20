@@ -32,12 +32,17 @@ test('a ficha traz os interessados: negócio (com a etapa) e reação em seleç�
   const imovelB = await db.criar('imoveis', { codigo: 'IM-1', tipo: 'casa', cidade: 'Gama', situacao: 'rascunho' });
   const intruso = await db.criar('contatos', { nome: 'Intruso B', telefone: '+5561900000009', papeis: 'comprador' });
   await db.criar('negocios', { contato_id: intruso.id, titulo: 'B', pipeline: 'compra', imovel_id: imovelB.id });
+  // E linhas de B apontando para o MESMO id do imóvel de A (negócio e reação): o escopo da conta é que as esconde de A.
+  await db.criar('negocios', { contato_id: intruso.id, titulo: 'B→A', pipeline: 'compra', imovel_id: ids.imovel });
+  const selB = await db.criar('selecoes', { contato_id: intruso.id, titulo: 'Seleção B', enviada_em: new Date().toISOString() });
+  await db.criar('selecao_itens', { selecao_id: selB.id, imovel_id: ids.imovel, ordem: 1, reacao: 'gostei', reacao_em: new Date().toISOString() });
 
   await comServidor(rotas, A, banco, {}, async (chamar) => {
     const r = (await chamar('GET', `/imoveis/${ids.imovel}`)).corpo;
     const lista = r.interessados.map((i: any) => `${i.nome}:${i.situacao}:${i.origem}`).sort();
     assert.deepEqual(lista, ['Ana:Proposta:negocio', 'Beto:Gostei:selecao']);
     assert.ok(!JSON.stringify(r.interessados).includes('Intruso'));
+    assert.equal(r.interessados_truncado, false);
   });
   await comServidor(rotas, B, banco, {}, async (chamar) => {
     assert.equal((await chamar('GET', `/imoveis/${ids.imovel}`)).status, 404, 'B não abre o imóvel de A');
