@@ -86,6 +86,13 @@ function responder(caminho, c) {
     previsao: { valor_c: 100, sem_dados: 0 }, serie_leads: { categorias: [], atual: [], anterior: [] },
     por_hora: { horas: Array(24).fill(0), fora: 0, inicio: 8, fim: 19 }, melhores_origens: [],
     o_que_melhorar: { texto: 'Melhorar ' + M, motivo: null, clientes: 0, perdido_desde: agora }, conteudo: { publicadas: 0, publicadas_anterior: 0 },
+    // I3: a Conversão (a tela que Números abre) lê conversao; os textos levam a marca da conta.
+    conversao: {
+      dias: 30, filtros: {}, sem_imovel: null, evolucao: [], evolucao_anterior: [],
+      taxas: Object.fromEntries(['contato_venda', 'anuncio_contato', 'contato_visita', 'visita_venda'].map((k) => [k, { num: 0, den: 0, pct: null, forma: 'frase', texto: 'Sem casos ' + M }])),
+      funil: [{ passo: 'contato', contagem: c + 1, passagem: null }],
+      por_origem: [{ canal: 'pagina', contatos: c + 1, visitas: 0, propostas: 0, vendas: 0, contato_venda: { num: 0, den: c + 1, pct: null, forma: 'fracao', texto: '0 de ' + (c + 1) + ' · poucos casos' } }],
+    },
   };
   if (caminho === '/funil/etapas') return { etapas: [{ id: c + 1, pipeline: 'compra', nome: 'Etapa ' + M, tipo: 'aberta', ordem: 1, ativa: true }] };
   if (caminho === '/funil/playbook') return { abordagens: [], etapas_sem_abordagem: [] };

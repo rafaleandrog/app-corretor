@@ -173,7 +173,7 @@ test('P10: abre em Funil e conversão; sem "Mensageiro · em breve"; KPI em reai
   assert.equal(reaisKpi(0).replace(/\s/g, ' '), 'R$ 0,00');
   assert.equal(reaisKpi(null), '—');
   const fonte = readFileSync(resolve(RAIZ, 'frontend/telas/desempenho.ts'), 'utf8');
-  assert.match(fonte, /RELATORIO_PADRAO: Relatorio = RELATORIOS\[1\]/);
+  assert.match(fonte, /RELATORIO_PADRAO: Relatorio = RELATORIOS\[0\]/);
   assert.match(fonte, /\{ id: 'funil', titulo: 'Funil e conversão'/);
   assert.doesNotMatch(fonte, /em breve|id: 'mensageiro'|id: 'tempo'/);
   assert.doesNotMatch(fonte, /\bpequeno\b/);

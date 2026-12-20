@@ -287,6 +287,16 @@ test('GET /numeros: conversão da semente com contagem, filtro por imóvel, per�
     assert.equal(f.sem_imovel, comImovel.filter((n) => !n.imovel_id).length);
     assert.deepEqual(r.corpo.conversao.evolucao.map((p: any) => Object.keys(p)), r.corpo.conversao.evolucao.map(() => ['inicio', 'contato_visita']), 'a evolução traz só inicio e contato_visita');
     assert.ok(r.corpo.conversao.evolucao.length > 0);
+    // I3: a evolução anterior tem a forma da atual e "Por origem" fecha com o funil (a coorte de venda, sem recalcular na tela).
+    assert.equal(r.corpo.conversao.evolucao_anterior.length, r.corpo.conversao.evolucao.length, 'mesmo número de pontos na janela anterior');
+    const origens = r.corpo.conversao.por_origem as any[];
+    assert.equal(origens.reduce((t, o) => t + o.contatos, 0), 6, 'os contatos por origem somam os da coorte');
+    for (const o of origens) {
+      assert.equal(o.contato_venda.num, o.vendas);
+      assert.equal(o.contato_venda.den, o.contatos);
+      assert.ok(o.contato_venda.texto.includes(`${o.vendas} de ${o.contatos}`) || o.contatos === 0, 'a fração acompanha o texto');
+    }
+    assert.deepEqual(origens.map((o) => o.contatos), [...origens.map((o) => o.contatos)].sort((x, y) => y - x), 'do maior para o menor');
     assert.equal(f.taxas.contato_visita.den, comImovel.filter((n) => n.imovel_id === imovel).length);
     // Período por mês e por datas.
     const mes = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 7);

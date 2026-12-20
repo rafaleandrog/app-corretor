@@ -264,12 +264,12 @@ tela prepara pelo pedido próprio; as outras leituras nunca gravam.
 
 **Início** (o item do menu se chamava **Hoje** até a versão 0.1.80) responde "o que eu faço agora". Ela
 vem em duas colunas: à esquerda, os atalhos, "Precisa de você" e Primeiros passos; à direita, a fila e,
-embaixo, a agenda de hoje, os Resultados e a Dica. No celular, sem abas, tudo numa
+embaixo, a agenda de hoje, o dinheiro do mês e a Dica. No celular, sem abas, tudo numa
 só rolagem: os atalhos do dia (**Criar · Imóveis · Assistente**, e **Conversas** antes deles só com os [recursos congelados](README.md#recursos-congelados) ligados), "Precisa de você", a fila do dia em
 linhas compactas (ou a Agenda dos próximos 14 dias, quando ela está escolhida: a Agenda troca só o
 bloco da fila), os demais blocos da coluna esquerda (Primeiros passos, enquanto houver passo a
 fazer, o aviso de CRECI e o banner da conta de demonstração, quando existem) e, embaixo, o
-contexto: a agenda de hoje, os Resultados e a Dica do Assistente. Ao girar o aparelho ou redimensionar a
+contexto: a agenda de hoje e a Dica do Assistente (o período, as taxas e o dinheiro vêm antes de "Precisa de você"). Ao girar o aparelho ou redimensionar a
 janela, a tela se redesenha com a estrutura certa. Com o Assistente aberto, a tela volta às três
 colunas (no celular, em abas). O endereço `/hoje` também abre a tela.
 
@@ -341,14 +341,7 @@ tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadast
 - **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. Sem nada marcado, diz "Nada marcado para hoje"; na conta sem nenhuma atividade (`tem_atividade` de `GET /inicio`: nenhuma atividade de qualquer status e dia, removidas não contam; não é a regra da fila, que olha clientes), mostra também o cartão **Exemplo** ("15h visita com João, Rua das Flores") e o botão **Agendar visita**, que abre o formulário de nova visita. **Ver agenda** troca o centro pela lista
   dos próximos 14 dias (ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda)), e **Voltar
   para a fila** desfaz. O endereço `/agenda` abre o Início direto na agenda.
-- **Resultados**: com o período em **7 dias** ou **30 dias**, quatro números — **Leads novos**, **Tempo de
-  primeiro contato**, **Visitas marcadas** e **Negócios em aberto** —, cada um com a linha de fonte, período e
-  fórmula embaixo, que se arrumam lado a lado conforme a largura que sobra no cartão (quando sobra pouco,
-  ficam um embaixo do outro); a **Comissão prevista em jogo**; **De onde vêm** (a origem dos leads); **Sua página (30 dias)**, com as
-  visitas, os cliques no WhatsApp e os contatos pelo formulário da [Página](minha-pagina.md#medição) (sempre
-  30 dias, qualquer que seja o período escolhido) e o atalho **Ver a Página**; fora do ar, "Sua página não
-  está no ar." e **Abrir a Página**; e **Ver relatório completo**, que abre Números. Sem dado, uma frase no lugar do número. Como cada número é
-  contado: [Números › Resultados no Início](desempenho.md#resultados-no-início).
+- **Conversão e dinheiro** (I3): o período (**30 dias**, **90 dias** ou **12 meses**, no endereço), as quatro taxas com a fração ("5,3% · 2 de 38"), a tabela **Da visita à Página até a venda**, o aviso "N decisões esperam você" (sem o botão **Ver**, que chega com Para você) e o dinheiro do mês (**Vendido**, **Comissão fechada** e **Comissão prevista**, cada um com a contagem). Como cada número é contado: [Números › O Início: conversão e dinheiro](desempenho.md#o-início-conversão-e-dinheiro-i3). A Página dos últimos 30 dias e **De onde vêm** saíram do Início: a Página mostra as visitas, e a Conversão, o caminho por origem.
 - **Dica do Assistente**: uma sugestão a partir do que está na tela e um botão só: com uma **ação**
   quando há o que fazer, o botão da ação; sem ação, **Perguntar ao Assistente**. Com ação: com um quente sem resposta, **Criar o lembrete** (uma ligação daqui a 1 hora para
   responder a ele); com uma abordagem atrasada, um retorno daqui a 2 horas; com uma peça aprovada
