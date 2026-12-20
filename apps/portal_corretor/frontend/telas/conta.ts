@@ -164,6 +164,7 @@ export class PcTelaConta extends LitElement {
       // Salvo com aviso (CRECI fora do formato usual, D-93): avisa sem desfazer nada.
       urbiVerso.notificar(avisos.length ? `Salvo. ${avisos.join(' ')}` : 'Salvo.', avisos.length ? 'info' : 'sucesso');
       window.dispatchEvent(new CustomEvent('pc-conta-salva'));
+      window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
       await this.carregar();
     } catch (e) {
       if (this.vida.encerrado(e)) return;
@@ -173,6 +174,7 @@ export class PcTelaConta extends LitElement {
         // O segundo PUT falhou depois de o primeiro gravar: diz qual parte foi salva e mantém os avisos.
         this.errosSalvar = ['O seu perfil foi salvo, mas os dados da conta não.', ...erros, ...avisos];
         window.dispatchEvent(new CustomEvent('pc-conta-salva'));
+        window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
         await this.carregar();
         this.rascunho = r; // o que o corretor digitou continua na tela para ele corrigir a conta
       } else {
