@@ -127,7 +127,7 @@ export const CODIGOS_DO_APP: ReadonlySet<string> = new Set([
   'ATENDENTE_INDISPONIVEL', 'MUITAS_PERGUNTAS',
   // Filas dos agentes e Para você (paginação do contrato mcp.md e rotas de serviço).
   'LIMITE_INVALIDO', 'CURSOR_INVALIDO', 'MENSAGEM_REPETIDA', 'FORA_DA_JANELA', 'JA_CLASSIFICADA', 'JA_DECIDIDA', 'JA_DESFEITA',
-  'JA_PLANEJADO', 'JA_TRATADO', 'NAO_DESFEITA', 'SEM_DESFAZER', 'SEM_SUGESTAO',
+  'JA_PLANEJADO', 'JA_TRATADO', 'NAO_DESFEITA', 'SEM_DESFAZER', 'SEM_SUGESTAO', 'ENVIO_FALHOU',
 ]);
 
 const RECARREGAR_CONTA = 'Esta conta não está mais disponível para você. Recarregue a página e, se atende mais de uma conta, escolha outra no seletor do alto da tela.';

@@ -322,6 +322,15 @@ test('decidir enviar: decisão e mensagem juntas ou nenhuma; falha depois do ins
     assert.equal(mensagens().length, 1);
     assert.equal((await chamar('POST', '/para-voce/901/decidir', { decisao: 'enviar' })).status, 409);
     assert.equal(mensagens().length, 1, 'segundo enviar não cria outra mensagem');
+    // Outra decisão com o mesmo texto, logo depois: 409 MENSAGEM_REPETIDA, sem nova mensagem, e a decisão segue esperando.
+    const antes902 = { estado: acao(902).estado, decidido_em: acao(902).decidido_em ?? null };
+    const repetida = await chamar('POST', '/para-voce/902/decidir', { decisao: 'enviar' });
+    assert.equal(repetida.status, 409);
+    assert.equal(repetida.corpo.codigo, 'MENSAGEM_REPETIDA');
+    assert.equal(mensagens().length, 1, 'texto repetido não grava outra mensagem');
+    assert.deepEqual({ estado: acao(902).estado, decidido_em: acao(902).decidido_em ?? null }, antes902);
+    assert.equal(acao(902).estado, 'proposta');
+    assert.equal(acao(902).decidido_em ?? null, null);
   });
 });
 

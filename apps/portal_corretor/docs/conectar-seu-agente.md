@@ -143,11 +143,12 @@ Todas exigem o papel da persona e a conta; o que não é da conta da persona, ou
 As filas (`/agentes/porteiro/fila` e `/agentes/mensageiro/fila`, `/agentes/negociador/fila`) e a busca de
 imóveis (`/agentes/imoveis`) são paginadas: `limite` (padrão 100, de 1 a 500) e `cursor` (o `proximo_cursor` da
 página anterior, sem alterar). A resposta mantém as chaves e acrescenta `proximo_cursor` (`null` na última
-página). `limite` fora de 1 a 500 responde 400 `LIMITE_INVALIDO`; `cursor` alterado responde 400
-`CURSOR_INVALIDO`. As filas vêm da mais antiga para a mais nova; os imóveis, do mais recente na Página.
+página). `limite` fora de 1 a 500 responde 400 `LIMITE_INVALIDO`; `cursor` sem a forma de um `proximo_cursor` responde 400
+`CURSOR_INVALIDO`. O cursor não é assinado: só a forma é conferida, então alterá-lo sem quebrar a forma não é
+detectado. Não o altere. As filas vêm da mais antiga para a mais nova; os imóveis, do mais recente na Página.
 
 - **Porteiro**
-  - `GET /agentes/porteiro/fila?limite=20` → `{ persona, total, itens: [{ id, recebido_em, canal, remetente: { papel }, evento, entrada: { texto, de_terceiro: true, aviso }, imovel_citado: { codigo, titulo } }], proximo_cursor }`.
+  - `GET /agentes/porteiro/fila?limite=20` → `{ persona, total, itens: [{ id, recebido_em, canal, remetente: { papel }, evento, entrada: { texto, de_terceiro: true, aviso } (se citar o mandato do cliente: `{ texto: null, de_terceiro: true, retida: true, aviso }`), imovel_citado: { codigo, titulo } }], proximo_cursor }`.
   - `PATCH /agentes/envelopes/:id/classificacao` com `{ intencao, tipo_acao, urgencia, sensibilidade, destino, certeza, resumo }`
     (o JSON Schema da classificação, sem campo a mais) → `{ id, estado, destino }`: `a_planejar` (Mensageiro ou
     Negociador), `escalada` (você) ou `executada` (registrar, lembrar, avisar, ignorar; ignorar vira registrar
@@ -164,7 +165,11 @@ página). `limite` fora de 1 a 500 responde 400 `LIMITE_INVALIDO`; `cursor` alte
     seguro: a resposta saiu pelo Portal), `proposta` (texto pronto em Para você), `escalada` (com você) ou
     `a_planejar` (`negociar`: passou ao Negociador, que conduz a negociação do cliente). Hoje o app executa
     sozinho responder, perguntar (`qualificar`) e retomar (`reativar`), além dos automáticos; cadastrar,
-    atualizar, agendar e enviar delegados ainda vêm a você.
+    atualizar, agendar e enviar delegados, e `pesquisar`, `avaliar` e `resumir`, vão a você com o conteúdo que
+    você trouxe, em vez de executar. `lembrar` usa o `quando` pedido quando é uma hora no futuro; senão, o prazo da urgência.
+    Se o envio da resposta pelo Portal falhar, a rota responde 503 `ENVIO_FALHOU`, nada do plano é gravado e o
+    envelope continua a planejar: reenvie o plano. O `resumo` do envelope que citar o mandato do cliente vem
+    `null` com `resumo_retido: true`.
 - **Negociador**
   - `GET /agentes/negociador/fila` → os registros com `estado` `a_planejar` e `destino` `negociador`, com `negociacao_id`.
   - `GET /agentes/negociacoes/:id?envelope_id=` → só negociação aberta conduzida pela IA e que não esteja

@@ -127,9 +127,10 @@ numa próxima versão; a regra já vale no app.
 | **Negociador** | Responder contraproposta, **só** com mandato vigente e a autorização do proprietário | Fazer ou aceitar proposta · Aceitar o acordo · Enviar abaixo do seu recuo |
 | **Porteiro** | — (ele só classifica o que chega; não age e não tem liga e desliga) | — |
 
-O que o app faz sem escolha a fazer — **lembrar, avisar, registrar, pesquisar, avaliar, resumir e
+O que o app faz sem escolha a fazer — **lembrar, avisar, registrar e
 ignorar** (spam, duplicado), e cadastrar o cliente que chega pelo formulário — não entra na lista: não há o
-que ligar.
+que ligar. Pesquisar, avaliar e resumir, que o Mensageiro pode pedir num plano, o app ainda não faz: vão a
+Para você com o conteúdo que ele trouxe, nunca como feitos.
 
 **Ignorar nunca vale para cliente com negócio aberto** (negócio sem ganho nem perda, não removido, da sua
 conta): quando um agente propõe ignorar uma entrada desse cliente, o app a grava como **registrar**, e ela
@@ -192,7 +193,8 @@ token) ainda é feito pela equipe da plataforma; o roteiro está em
 
 - **Porteiro:** lê cada entrada que chega (o texto que a pessoa escreveu e só o nome do imóvel citado) e diz o
   que ela é e o que fazer com ela. Não responde ninguém e não lê a ficha, o mandato, a comissão nem outras
-  conversas. O app corrige o destino pelas regras: preço vai ao Negociador só quando ele conduz a negociação
+  conversas. O texto da entrada que cita o recuo, o alvo ou a BATNA de uma negociação do cliente chega retido:
+  no lugar dele vai só um aviso. O app corrige o destino pelas regras: preço vai ao Negociador só quando ele conduz a negociação
   daquele cliente; jurídico, documento, tom agressivo, pedido de falar com uma pessoa e certeza baixa vêm a
   você; registrar, lembrar, avisar e ignorar o app faz sozinho.
 - **Mensageiro:** lê o que o Porteiro passou a ele, a ficha **daquele** cliente (sem as suas notas, o telefone
@@ -203,15 +205,17 @@ token) ainda é feito pela equipe da plataforma; o roteiro está em
   cliente. Da conversa ele lê só as últimas 30 mensagens que o cliente de fato viu ou mandou (portal e
   WhatsApp; sem avisos internos, links do Portal, mensagens do sistema nem envios que falharam). A mensagem
   que cita o recuo, o alvo ou a BATNA de uma negociação do cliente chega retida: no lugar do texto vai só um
-  aviso.
+  aviso. O mesmo vale para a entrada que ele lê e para o resumo que o Porteiro deixou no envelope.
 - **Negociador:** lê só as negociações abertas que **a IA conduz**, fora de **pausada** e de **aguardando o
   proprietário** (nessas duas, e nas encerradas, a negociação responde "não encontrada"), com o mandato marcado como sigiloso, e
   propõe o movimento. **Nesta versão nada do que ele propõe é enviado ao cliente:** o movimento vem a Para
   você, com o resultado das travas do mandato, e você decide. O aceite final é sempre seu.
 
 O que eles devolvem fora do formato combinado é recusado e a entrada fica onde estava; o mesmo resultado
-enviado duas vezes não gera duas ações. Nenhum número de cliente nem conta vem deles: o app lê tudo do banco. O único valor que o
-Negociador traz é o da contraproposta, e o app o confere contra o mandato antes de qualquer coisa. Um agente de outra conta nunca alcança nada da sua ("não encontrado").
+enviado duas vezes não gera duas ações. Nenhum número de cliente nem conta vem deles: o app lê tudo do banco. Os valores que o
+Negociador traz são o da contraproposta e a estimativa do teto do comprador (opcional). O app confere a
+contraproposta contra o mandato antes de qualquer coisa. Do movimento fica guardado o que o cartão mostra, sem
+o teto estimado: dele só se guarda a impressão, para reconhecer o reenvio. Um agente de outra conta nunca alcança nada da sua ("não encontrado").
 
 ## Para você e fizeram hoje
 
@@ -312,8 +316,10 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     `{ "estado": "executada" }` (assumir) ou `{ "estado": "recusada" }` (descartar). Decidida antes: 409.
     `enviar` manda `texto` (ou, sem ele, o texto pronto) pelo Portal ao cliente, como mensagem sua, e responde
     `{ "estado": "executada" }`; sem texto pronto do Mensageiro (inclusive no movimento do Negociador): 409
-    `SEM_SUGESTAO`. A decisão e a mensagem são gravadas juntas, numa transação: se o envio falhar, nada é
-    gravado e a decisão continua esperando você. Texto idêntico a uma mensagem já enviada nessa conversa nos
+    `SEM_SUGESTAO`. A decisão e a mensagem são gravadas juntas, numa transação: se a gravação da mensagem falhar,
+    nada é gravado e a decisão continua esperando você. Uma exceção: se só a sincronia da mensagem com o
+    Portal do cliente falhar, sem erro de banco, a falha fica no log do app e a mensagem e a decisão
+    continuam gravadas. Texto idêntico a uma mensagem já enviada nessa conversa nos
     últimos 2 minutos é recusado: 409 `MENSAGEM_REPETIDA`, e a decisão continua esperando.
   - `POST /para-voce/:id/desfazer` → `{ "estado": "desfeita" }`; sem Desfazer, fora do prazo ou com alguém
     tendo mexido depois: 409 com `motivo` em frase.
@@ -332,9 +338,12 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     Negociador, em `sugestao.movimento` (sem a estimativa do teto do comprador). Os passos 2 e 3 de um plano
     viram registros irmãos, com a chave `<chave do envelope>:passo:<n>`.
   - A resposta que sai sozinha é gravada como mensagem do agente (`autor_tipo` = `agente`) na conversa do
-    Portal do cliente **na mesma transação** do registro: ou as duas coisas existem, ou nenhuma. Falha do
-    banco desfaz o plano inteiro (o envelope continua a planejar e o reenvio refaz). Outra falha do envio
-    leva só esse passo a `escalada`, com o motivo "O envio pelo Portal falhou" e o texto no cartão.
+    Portal do cliente **na mesma transação** do registro: ou as duas coisas existem, ou nenhuma. Qualquer
+    falha ao gravar a mensagem desfaz o plano inteiro: nada é gravado, o envelope continua a planejar e a rota
+    responde 503 `ENVIO_FALHOU`, para o agente reenviar o plano. Só a sincronia da mensagem com o Portal do
+    cliente, quando falha sem erro de banco, fica no log: a mensagem continua gravada.
+  - `lembrar` usa o `quando` do plano quando é uma hora no futuro; no passado, ou sem ele, o lembrete nasce
+    pelo prazo da urgência.
   - Discordância entre Porteiro e Mensageiro em verbo sensível vale para **cada passo** do plano: o primeiro
     escala se o verbo dele ou o do Porteiro é sensível e eles diferem; um passo seguinte escala se o verbo
     dele é sensível e não é o que o Porteiro leu. O cartão traz as duas leituras em `opcoes`.
