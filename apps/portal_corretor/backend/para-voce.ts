@@ -47,7 +47,7 @@ export async function decisoesPendentes(dados: HelperDados): Promise<number> {
     dados.listar('acoes_agente', { filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, por_pagina: 1 }),
     dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 }),
   ]);
-  return todas.total - coladas.total;
+  return Math.max(0, todas.total - coladas.total);
 }
 
 async function contatosDe(dados: HelperDados, acoes: Linha[]): Promise<Map<number, Linha>> {
@@ -196,7 +196,7 @@ paraVoceRotas.post(
     const dados = req.dados!;
     const a = aid ? await dados.buscar('acoes_agente', aid) : null;
     if (!a) return erro(res, 404, 'NAO_ENCONTRADO', 'Decisão não encontrada.');
-    if (a.decidido_em || !ESPERAM.split(',').includes(a.estado) || a.canal === 'app') return conflito(res, 'JA_DECIDIDA', 'Esta decisão já foi tomada.');
+    if (a.decidido_em || !ESPERAM.split(',').includes(a.estado) || (a.canal === 'app' && a.entrada_ref?.tabela === 'entradas_coladas')) return conflito(res, 'JA_DECIDIDA', 'Esta decisão já foi tomada.');
     const agora = new Date().toISOString();
     // Enviar executa a sugestão do agente (Ver e enviar): o texto do Mensageiro, como está ou com a mudança feita
     // ali, sai pelo Portal do Cliente em nome do corretor (B11). A contraproposta do Negociador de fora ainda não

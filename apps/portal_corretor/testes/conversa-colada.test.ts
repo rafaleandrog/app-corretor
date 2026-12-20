@@ -274,3 +274,32 @@ test('B15 ponta a ponta no código: o Mensageiro lê o texto colado pela fila, d
   });
   await comServidor(rotas, A, banco, semShell, async (chamar) => assert.equal((await chamar('GET', `/entradas/${id2}`)).corpo.estado, 'escalada'));
 });
+
+test('B15 revisão: depois de confirmar o Mensageiro não alcança mais a entrada; o motivo do agente não vai ao envelope; o texto não confirmado some em 30 dias', async () => {
+  const banco = novo();
+  await ligar(banco, 100);
+  const MENSAGEIRO: Ator = { usuario: 52, conta: 100, papeis: ['mensageiro'] };
+  const existente = await banco.dados(100).criar('contatos', { nome: 'Marina', telefone: '+5561999990000', papeis: 'comprador', responsavel_id: 1 });
+  const id = await comServidor(rotas, A, banco, semShell, async (chamar) => (await chamar('POST', '/entradas/conversa-colada', COLAR)).corpo.id as number);
+  const plano = { passos: [{ tipo_acao: 'cadastrar', parametros: { cadastro: CADASTRO } }], precisa_aprovacao: false, motivo: 'Marina Lopes 61 99999-0000 quer apto' };
+  await comServidor(rotas, MENSAGEIRO, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('POST', `/agentes/envelopes/${id}/plano`, plano)).status, 200);
+  });
+  assert.ok(!JSON.stringify(banco.linhas('acoes_agente')[0].resumo).includes('Marina'), 'o motivo livre do agente não vira resumo');
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('POST', `/entradas/${id}/confirmar`, { nome: 'Marina', telefone: '61999990000' })).status, 200);
+    assert.ok(banco.linhas('linha_do_tempo').some((l) => l.contato_id === existente.id && l.tipo === 'contato.atualizado'));
+  });
+  await comServidor(rotas, MENSAGEIRO, banco, semShell, async (chamar) => {
+    assert.equal((await chamar('GET', `/agentes/envelopes/${id}/contexto`)).status, 404, 'o contexto do contato não é mais alcançável');
+  });
+  // Texto de uma conversa que ninguém confirmou.
+  const id2 = await comServidor(rotas, A, banco, semShell, async (chamar) => (await chamar('POST', '/entradas/conversa-colada', COLAR)).corpo.id as number);
+  const linha = banco.linhas('entradas_coladas').find((l) => l.texto)!;
+  assert.ok(id2 && linha);
+  const { apagarTextosColados } = await import('../backend/automacao');
+  const depois = new Date(Date.now() + 31 * 86_400_000);
+  const n = await banco.dados(100).transaction((trx: any) => apagarTextosColados(trx, 100, depois));
+  assert.equal(n, 1);
+  assert.equal(banco.linhas('entradas_coladas').find((l) => l.id === linha.id)!.texto, null);
+});

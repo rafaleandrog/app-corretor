@@ -91,7 +91,7 @@ e **Corrigir** reabre o formulário com o que você digitou. Clicar fora do form
 ### Colar uma conversa no Novo cliente rápido
 
 No celular, os contatos chegam por conversa fora do app. Em vez de digitar, você cola a conversa e o
-**Mensageiro** monta o cadastro (nome, telefone, interesse, de onde veio, anotação). **Nada é gravado até
+**Mensageiro** monta o cadastro (nome, telefone, interesse, de onde veio, anotação). **Nenhum contato é gravado até
 você conferir e confirmar.** A tela desta função chega depois; estas são as rotas que ela usa (todas do
 corretor da conta, nenhuma é ferramenta MCP):
 
@@ -109,11 +109,11 @@ corretor da conta, nenhuma é ferramenta MCP):
   que já existe **junta ao contato** (200, `junto: true`; o que o contato já tinha fica, o que veio entra na
   nota), a origem é gravada (sem `origem_id`, vale a que o Mensageiro viu ou "outro") e o consentimento só
   é registrado se você marcar. Confirmar duas vezes devolve o mesmo contato (`repetido: true`). Ao confirmar,
-  o texto colado é apagado do app.
+  o texto colado é apagado do app; a conversa que ninguém confirma perde o texto em 30 dias.
 
 O texto colado fica numa linha própria; o registro da entrada (o envelope de "Para você") guarda só o
-ponteiro, nunca o texto. O Mensageiro recebe apenas o texto colado, como texto de terceiro: nunca o mandato,
-a comissão nem dados de outro cliente. A entrada colada só existe na conta ativa: de outra conta, a
+ponteiro, nunca o texto. O app entrega ao Mensageiro apenas o texto colado, como texto de terceiro, sem juntar mandato,
+comissão nem dados de outro cliente. Depois da confirmação ele não alcança mais a entrada. A entrada colada só existe na conta ativa: de outra conta, a
 resposta é "não encontrado".
 
 ### Ficha do contato

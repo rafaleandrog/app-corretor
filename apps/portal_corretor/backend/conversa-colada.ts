@@ -56,7 +56,7 @@ export async function mensageiroLigado(dados: HelperDados): Promise<boolean> {
  * app), à espera do corretor. Nunca `executada`, qualquer que seja a delegação. Chamada pela rota do plano
  * do Mensageiro (B11), dentro da transação dela; devolve a linha só se o envelope ainda estava a planejar.
  */
-export async function proporCadastro(trx: HelperDados, acao: Linha, cadastro: unknown, motivo: string | null, usuario: number | null, impressao?: string): Promise<Linha | null> {
+export async function proporCadastro(trx: HelperDados, acao: Linha, cadastro: unknown, _motivo: string | null, usuario: number | null, impressao?: string): Promise<Linha | null> {
   const limpo = sanearCadastro(cadastro);
   return trx.atualizarSe(
     'acoes_agente',
@@ -65,7 +65,7 @@ export async function proporCadastro(trx: HelperDados, acao: Linha, cadastro: un
       estado: 'proposta',
       sugestao: { cadastro: limpo, texto: null, ...(impressao ? { plano: impressao } : {}) },
       por_que_parou: 'Cadastro montado pelo Mensageiro: confira antes de salvar.',
-      resumo: (motivo ?? acao.resumo ?? 'Cadastro sugerido a partir de uma conversa colada.').slice(0, 280),
+      // O resumo fica o do app: o `motivo` do agente é texto livre e poderia repetir dado da conversa, que o envelope nunca guarda.
       agente: 'mensageiro',
       ...(usuario ? { executado_por_id: usuario } : {}),
     },
@@ -173,7 +173,9 @@ conversaColadaRotas.post(
       resultado = await dados.transaction(async (trx) => {
         const viva = await trx.buscar('acoes_agente', Number(a.id), { travar: true });
         if (!viva || viva.estado !== 'proposta') return 'ja_confirmada' as const;
-        const existente = await contatoDoTelefone(trx, c.telefone);
+        let existente = await contatoDoTelefone(trx, c.telefone);
+        // Duas junções ao mesmo contato não se sobrescrevem: a linha é travada antes de ler a nota.
+        if (existente) existente = (await trx.buscar('contatos', Number(existente.id), { travar: true })) ?? existente;
         let contato: Linha;
         if (existente) {
           // P3: telefone repetido junta, sem criar outro contato. O que veio entra como nota; o que já estava fica.
@@ -183,12 +185,16 @@ conversaColadaRotas.post(
           contato = await trx.criar('contatos', { nome: c.nome, telefone: c.telefone, papeis: 'comprador', observacoes, responsavel_id: eu(req), origem_id, ultimo_contato_em: agora() });
         }
         if (c.consentimento && !contato.consentimento_em) await gravarConsentimento(trx, req, Number(contato.id), 'cadastro_manual');
+        await registrar(trx, req, existente
+          ? { tipo: 'contato.atualizado', alvo_tipo: 'contato', alvo_id: Number(contato.id), contato_id: Number(contato.id), resumo: 'Dados de uma conversa colada juntados ao contato' }
+          : { tipo: 'contato.criado', alvo_tipo: 'contato', alvo_id: Number(contato.id), contato_id: Number(contato.id), resumo: 'Contato cadastrado a partir de uma conversa colada' });
         const efeito = existente ? null : { contato: await marca(trx, 'contatos', Number(contato.id)) };
         const fechada = await trx.atualizarSe(
           'acoes_agente',
           Number(a.id),
           {
-            estado: 'executada', decisao: 'assumir', decidido_em: agora(), feito_em: agora(), aprovado_por_id: eu(req), efeito, sugestao: null,
+            // `destino` `nenhum`: o Mensageiro não alcança mais o envelope, que agora aponta para o contato (e seu histórico).
+            destino: 'nenhum', estado: 'executada', decisao: 'assumir', decidido_em: agora(), feito_em: agora(), aprovado_por_id: eu(req), efeito, sugestao: null,
             refs: { contato_id: Number(contato.id) }, por_que_parou: null, prazo_ate: null,
           },
           { estado: 'proposta' },
@@ -207,12 +213,8 @@ conversaColadaRotas.post(
       const atual = await dados.buscar('acoes_agente', Number(a.id));
       return res.json({ contato_id: id(atual?.refs?.contato_id), repetido: true });
     }
-    if (resultado.novo) {
-      await registrar(dados, req, { tipo: 'contato.criado', alvo_tipo: 'contato', alvo_id: resultado.contato_id, contato_id: resultado.contato_id, resumo: 'Contato cadastrado a partir de uma conversa colada' });
-      await reclassificar(dados, resultado.contato_id);
-    } else {
-      await registrar(dados, req, { tipo: 'contato.atualizado', alvo_tipo: 'contato', alvo_id: resultado.contato_id, contato_id: resultado.contato_id, resumo: 'Dados de uma conversa colada juntados ao contato' });
-    }
+    // A classificação do funil é derivada e se refaz sozinha: falhar aqui não desfaz o cadastro já confirmado.
+    if (resultado.novo) await reclassificar(dados, resultado.contato_id).catch((e) => console.warn('[portal_corretor] reclassificar após conversa colada:', (e as Error)?.message));
     res.status(resultado.junto ? 200 : 201).json({ contato_id: resultado.contato_id, ...(resultado.junto ? { junto: true } : {}) });
   }),
 );
