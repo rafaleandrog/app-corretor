@@ -338,7 +338,7 @@ fonte dessa estimativa e quem conduz. O app monta o que vai ao portal por uma li
 **permitidos**: campo novo numa tabela não chega ao cliente sem alguém o pôr nessa lista.
 
 Pelo portal o cliente tem três botões:
-- **Fazer nova oferta:** ela entra na escada como oferta do comprador, pelo canal portal, e você
+- **Fazer outra oferta:** ela entra na escada como oferta do comprador, pelo canal portal, e você
   recebe o aviso. Oferta implausível (menos de R$ 10 mil ou de metade do preço pedido) não entra:
   não gasta rodada nem chama o Negociador, e chega a você só como recado na conversa (ver
   [Seleções e Portal do Cliente](selecoes-e-portal.md#propostas)). Se o Negociador IA conduz a negociação, está ligado, tem mandato vigente e o
@@ -347,9 +347,9 @@ Pelo portal o cliente tem três botões:
   montado pelo código; em qualquer outro caso (só sugere, pergunta antes, passagem, IA fora do ar),
   a negociação vai para "aguardando o corretor", com a tarefa de responder ou de aprovar a sugestão.
   Uma oferta abaixo do recuo é sempre passagem a você.
-- **Mensagem ao corretor:** um texto livre sobre a negociação, que chega a você como qualquer
+- **Falar com o <seu primeiro nome>:** um texto livre sobre a negociação, que chega a você como qualquer
   mensagem do portal, já citando o imóvel. Não é oferta nem aceite e não mexe na escada.
-- **Aceitar a condição** da última proposta do vendedor, enquanto ela vale. O aceite **não fecha o
+- **Aceitar** ("Aceitar R$ 955.000") a última proposta do vendedor, enquanto ela vale. O aceite **não fecha o
   acordo**: vira uma oferta do cliente no mesmo valor e a negociação vai para "aguardando o
   corretor", com a tarefa de confirmar e levar ao proprietário. Quem aceita o acordo é você (ver
   abaixo).
@@ -548,7 +548,7 @@ comprador está abaixo do recuo). Sem mandato, ele nem chama a IA.
   app monta uma mensagem curta só com o valor, a concessão e a contrapartida como estão no seu
   mandato e a validade (por exemplo: "Olá, Ana. O vendedor propõe R$ 1.460.000, com prazo de
   entrega de 90 dias, pedindo em troca entrada de 30%. A proposta vale por 48 horas."). O cliente
-  vê a proposta na aba Propostas do portal.
+  vê a proposta na tela Sua proposta do portal.
 
 **O Negociador nunca aceita o acordo.** Aceitar a proposta do comprador é uma ação separada, feita
 só por quem tem o papel de corretor (o administrador do app também pode, pois vale por todos os

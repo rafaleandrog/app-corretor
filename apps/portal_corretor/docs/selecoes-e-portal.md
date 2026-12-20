@@ -1,12 +1,15 @@
 ---
 titulo: Seleções e Portal do Cliente
-descricao: Seleção de imóveis que o cliente abre pelo link e marca gostei, não gostei, quero visitar, conversar sobre o preço ou comenta, e o portal do cliente (Meu atendimento) com o próximo passo e as abas Conversa, Imóveis, Agenda e Propostas (ou Arquivos).
+descricao: Seleção de imóveis que o cliente abre pelo link e marca gostei, não é para mim, quero visitar, conversar sobre o preço ou comenta, e o portal do cliente, no padrão Miami, com Precisa de você e os atalhos Imóveis para você, Sua proposta, Conversa e Suas visitas (ou Arquivos).
 ---
 
 # Seleções e Portal do Cliente
 
 O cliente não precisa de login: ele abre tudo por um **link pessoal**, que funciona como chave.
-O corretor pode revogar o link quando quiser. Seleção e portal são pensados para o celular.
+O corretor pode revogar o link quando quiser. Seleção e portal são pensados para o celular e
+seguem o **padrão Miami**, o mesmo da sua [Página](minha-pagina.md): fundo roxo quase preto, títulos
+em serifada, rótulos em letra de máquina, botões em pílula turquesa. No computador, é a mesma coluna
+do celular, centralizada. A cor da sua marca não pinta o portal nem a seleção (o padrão é um só).
 
 ## Seleção de imóveis
 
@@ -24,23 +27,24 @@ a ficha e a Conversa completam o link com o endereço em que você está). Criad
 passo seguinte (o registro na conversa, por exemplo) falhe: o link volta para você do mesmo jeito, sem criar outra. Vale pelo prazo de
 "validade da seleção enviada" de Ajustes › Horário de atendimento (14 dias, se você não mudar).
 
-No topo, o cliente vê o seu nome, o CRECI (só se cadastrado), o botão de WhatsApp e a sua
-foto (sem foto, as suas iniciais), na cor principal da
-sua marca ([Ajustes › Conta e marca](conta-e-ajustes.md#a-marca)). Mudar a cor ou a foto na marca muda as
-seleções válidas e os portais já enviados, sem mandar link novo.
-
-Logo abaixo do topo, em destaque, a data até quando a seleção vale.
+No alto, o cliente vê o seu nome com "corretor de imóveis" (e o CRECI, só se cadastrado), o título
+da seleção, a frase "Diga o que achou de cada um; <seu primeiro nome> ajusta a busca." e a data até
+quando a seleção vale; a sua mensagem vem num cartão logo abaixo. No pé da página, o seu nome, o
+botão **Falar no WhatsApp** e o **Aviso de privacidade**, que abre num toque. Mudar o nome na marca
+([Ajustes › Conta e marca](conta-e-ajustes.md#a-marca)) muda as seleções válidas e os portais já
+enviados, sem mandar link novo.
 
 Cada imóvel é um cartão pensado para o celular, com a foto baixa (as fotos passam de lado) para o
 preço e as reações ficarem perto:
-- o **título do imóvel**; embaixo, numa linha, o bairro (só se o título ainda não o cita), a área,
-  os quartos e as vagas ("Jardim Botânico · 320 m² · 4 qts · 3 vagas"); o **preço** logo abaixo; a
+- o **título do imóvel**; embaixo, numa linha, a área, os quartos, as vagas e o bairro (só se o
+  título ainda não o cita): "110 m² · 3 qts · 2 vagas · Sudoeste"; o **preço** logo abaixo; a
   descrição abre num toque;
-- os botões **Gostei**, **Não gostei**, **Quero visitar**, **Conversar sobre o preço** e **Comentar**.
+- os botões **Gostei**, **Não é para mim**, **Quero visitar**, **Conversar sobre o preço** e
+  **Comentar**, todos em pílula de contorno; a reação escolhida fica preenchida.
 
 **Comentar** abre um campo (até 300 letras). O comentário vai junto com a reação já dada e
 aparece na linha do tempo, por exemplo "Gostou do IM-0001: a cozinha é pequena (seleção
-"Casas")". Sem reação ainda, a seleção avulsa pede antes o Gostei ou o Não gostei; no portal,
+"Casas")". Sem reação ainda, a seleção avulsa pede antes o Gostei ou o Não é para mim; no portal,
 o comentário vai como mensagem ao corretor, citando o imóvel.
 
 Os ícones de quartos, área e vagas são os mesmos na sua página e na ficha pública do imóvel
@@ -84,28 +88,40 @@ com o mesmo link. **Liberar item** monta uma seleção nova, que o cliente vê n
 vence. **Revogar** faz ele parar de abrir, e um novo pode ser gerado depois. O portal abre por link,
 sem login.
 
-O portal se chama **Meu atendimento** e é curado por você (o modelo do Compass One), pensado
-para o celular:
+O portal é curado por você (o modelo do Compass One) e pensado para o celular. Toda tela tem no
+alto o seu nome com "corretor de imóveis" (e o CRECI, só se você tiver preenchido) e um título; no pé,
+o seu nome, **Falar no WhatsApp** e o **Aviso de privacidade**, que abre num toque e explica que o
+link é pessoal e que o que o cliente envia vai para você e para quem cuida do atendimento com você (o negociador convidado e os assistentes do app).
 
-- **Topo** baixo: "Meu atendimento", o seu nome (o da Página, se houver) e o CRECI só se você tiver
-  preenchido, o botão **WhatsApp** e a sua foto (sem foto, as iniciais), na cor da marca.
-- **Próximo passo**, logo abaixo, numa faixa na cor da marca com o botão **Ver**, que leva à aba
-  certa. Vale, nesta ordem: o texto que você escreveu para o cliente (ver abaixo); uma proposta do
-  vendedor esperando a resposta dele ("Proposta do vendedor aguardando sua resposta" → Propostas);
-  a próxima visita ("Visita sábado às 10 h" → Agenda); a seleção que vence em até 3 dias ("Sua
-  seleção vale até 20 de novembro" → Imóveis); os imóveis ainda sem reação ("2 imóveis esperando
-  sua opinião" → Imóveis). Sem nada disso, a faixa não aparece.
-- **Quatro abas**, que cabem na largura do celular: **Conversa · Imóveis N · Agenda N · Propostas
-  N**. Sem negociação, a quarta aba é **Arquivos**. A aba fica no endereço (`…#imoveis`), então o
-  cliente volta para a mesma aba ao recarregar.
+**A entrada pelo link** saúda o cliente ("Olá") com "Aqui fica tudo o que <seu primeiro nome> separou
+para você." e mostra, nesta ordem:
 
-| Aba | O que tem |
+- **Precisa de você**, num cartão com a borda turquesa, quando há algo esperando o cliente. Vale,
+  nesta ordem: o texto que você escreveu para ele (ver abaixo); uma proposta do vendedor esperando a
+  resposta dele (**Resposta à sua proposta**, com o imóvel e o botão **Ver a resposta**, que abre Sua
+  proposta); a próxima visita ("Visita sábado às 10 h", com **Ver a visita**); a seleção que vence em
+  até 3 dias ("Sua seleção vale até 20 de novembro") ou os imóveis ainda sem reação ("2 imóveis
+  esperando sua opinião"), com **Ver os imóveis**. Sem nada disso, o cartão não aparece.
+- **O que falta de você**: as pendências que você pediu, cada uma com o botão **Feito** (só aparece se
+  houver alguma).
+- **Os atalhos**, cada um com o estado real da área numa linha embaixo: **Imóveis para você** ("4
+  imóveis · 1 sem sua opinião"); **Sua proposta**, só com negociação ("Rodada 2 · vale até 19 dez": só
+  o número da rodada em que a negociação está, nunca o máximo de rodadas, que é do seu mandato; com
+  mais de uma negociação, **Suas propostas**); **Conversa** ("Última mensagem hoje, 09:13"); **Suas
+  visitas** ("Próxima 20 dez, 10:00" ou "Nenhuma visita marcada"); e, sem negociação, **Arquivos**.
+
+Cada área abre numa tela própria, com **‹ Início** no alto para voltar. A tela fica no endereço
+(`…#imoveis`, `#propostas`, `#conversa`, `#agenda`, `#arquivos`; a entrada não tem nada depois do
+`#`), então o cliente volta para a mesma tela ao recarregar, e o botão de voltar do celular volta à
+entrada.
+
+| Tela | O que tem |
 |---|---|
-| Conversa | A conversa com você, como num aplicativo de mensagens: as mensagens que você mandou para o cliente, à esquerda, e as dele, à direita, com a hora (a hora do dia da sua conta, igual em qualquer celular; mensagem de outro dia mostra também o dia da semana). Um imóvel enviado aparece como cartão (foto, título, dados e preço, sem texto ao lado) com **Gostei · Quero visitar** quando ele está numa seleção válida do cliente; a seleção enviada aparece como "Separei 3 imóveis para você" com **Ver imóveis**. O que o cliente vê e o que nunca vê está logo abaixo da tabela. No pé da tela fica o campo **Escreva para o <seu primeiro nome>**, de uma linha, com o botão de enviar: a mensagem aparece na hora, entra na sua conversa com o cliente em [Conversas](conversas.md), na linha do tempo e vira a tarefa "Responder a mensagem do portal". Mostra as 40 mensagens mais recentes |
-| Imóveis | No alto, o recado das seleções válidas. Só entra seleção que tem título ou mensagem (a que não tem nenhum dos dois não aparece, nem que traga imóveis novos). Com **uma só**, o bloco se chama **Sua seleção**, ou leva o título dela, se tiver, e mostra a mensagem. Com **várias**, o bloco se chama **Suas seleções** e lista cada uma, da mais recente para a mais antiga (pela data de envio), com o seu título e a sua mensagem (cada uma só com o que tem). Sem nenhuma, o bloco some. Depois, o imóvel em **destaque**, com o nome da seleção a que pertence (só quando há várias seleções no recado e ela tem título), no cartão descrito acima (foto um pouco mais alta), com o selo **Visita sáb.** quando há visita marcada a ele. Embaixo, **Outros imóveis**, cada um com a miniatura, o bairro, o preço e a reação dada ("Gostei", "Sem reação"); um toque põe o imóvel no destaque. Por fim, **O que falta de você**: as pendências que você pediu, cada uma com o botão **Feito** (só aparece se houver alguma). O número da aba conta os imóveis das seleções válidas, sem repetir o mesmo imóvel |
-| Agenda | As visitas marcadas, por dia, com hora e imóvel. Um dia com mais de uma visita vira um **roteiro**: as paradas numeradas na ordem do horário e o link **Ver o roteiro no mapa**, com o trajeto todo. O dia e a hora de cada visita saem no **horário da sua conta** (o mesmo que você vê no app), não no do celular do cliente: quem abre o portal em outra cidade ou país vê "sábado às 10 h" igual a você. O mesmo vale para o "Visita sábado às 10 h" do **Próximo passo**, o selo de visita no imóvel, a divisão por dia do roteiro e as datas da **Sua jornada**. Em cada visita, **Como chegar** (abre o mapa do celular com a rota), **Adicionar ao calendário** (arquivo que abre no calendário do celular, que mostra a hora no fuso do próprio celular) e **Pedir para remarcar**. O mapa só usa o que o imóvel mostra em público: com o endereço publicado, a rota vai até ele; só com o bairro, o botão vira **Ver o bairro no mapa**; publicado só como região, não há mapa. Embaixo, **Sua jornada**: uma linha do tempo, da mais recente para a mais antiga, com cada seleção recebida ("Recebeu 3 imóveis: Casas no Noroeste"), cada visita feita, cada pendência resolvida e, embaixo, o começo. O número da aba, o **Próximo passo** e o selo de visita usam o mesmo critério: visita que ainda vai acontecer ou que começou há até 1 hora (para a visita em andamento não sumir) |
-| Propostas | Ver [Propostas](#propostas), abaixo. O número conta as negociações do cliente, como as outras abas contam os seus itens |
-| Arquivos | Só sem negociação. Ainda sem arquivos (D-73): a aba avisa que, por enquanto, os documentos chegam pelo WhatsApp. O número fica em 0 |
+| Conversa | Sem desenho novo: a mesma de antes, com as cores do padrão. A conversa com você, como num aplicativo de mensagens: as mensagens que você mandou para o cliente, à esquerda, e as dele, à direita, com a hora (a hora do dia da sua conta, igual em qualquer celular; mensagem de outro dia mostra também o dia da semana). Um imóvel enviado aparece como cartão (foto, título, dados e preço, sem texto ao lado) com **Gostei · Quero visitar** quando ele está numa seleção válida do cliente; a seleção enviada aparece como "Separei 3 imóveis para você" com **Ver imóveis**. O que o cliente vê e o que nunca vê está logo abaixo da tabela. No pé da tela fica o campo **Escreva para o <seu primeiro nome>**, de uma linha, com o botão de enviar: a mensagem aparece na hora, entra na sua conversa com o cliente em [Conversas](conversas.md), na linha do tempo e vira a tarefa "Responder a mensagem do portal". Mostra as 40 mensagens mais recentes |
+| Imóveis para você | Diga o que achou de cada um; <seu primeiro nome> ajusta a busca. Primeiro, o recado das seleções válidas, cada um num cartão. Só entra seleção que tem título ou mensagem, da mais recente para a mais antiga, com o título e a mensagem que ela tem. Depois, **todos os imóveis** das seleções válidas, cada um no cartão descrito acima, com o selo **Visita sáb.** quando há visita marcada a ele. O mesmo imóvel em duas seleções aparece uma vez, e é o que o atalho conta |
+| Suas visitas | As visitas marcadas, por dia, com hora e imóvel. Um dia com mais de uma visita vira um **roteiro**: as paradas numeradas na ordem do horário e o link **Ver o roteiro no mapa**, com o trajeto todo. O dia e a hora de cada visita saem no **horário da sua conta** (o mesmo que você vê no app), não no do celular do cliente: quem abre o portal em outra cidade ou país vê "sábado às 10 h" igual a você. O mesmo vale para o "Visita sábado às 10 h" do **Precisa de você**, o selo de visita no imóvel, a divisão por dia do roteiro e as datas da **Sua jornada**. Em cada visita, **Como chegar** (abre o mapa do celular com a rota), **Adicionar ao calendário** (arquivo que abre no calendário do celular, que mostra a hora no fuso do próprio celular) e **Pedir para remarcar**. O mapa só usa o que o imóvel mostra em público: com o endereço publicado, a rota vai até ele; só com o bairro, o botão vira **Ver o bairro no mapa**; publicado só como região, não há mapa. Embaixo, **Sua jornada**: uma linha do tempo, da mais recente para a mais antiga, com cada seleção recebida ("Recebeu 3 imóveis: Casas no Noroeste"), cada visita feita, cada pendência resolvida e, embaixo, o começo. O atalho, o **Precisa de você** e o selo de visita usam o mesmo critério: visita que ainda vai acontecer ou que começou há até 1 hora (para a visita em andamento não sumir) |
+| Sua proposta | Ver [Propostas](#propostas), abaixo |
+| Arquivos | Só sem negociação. Ainda sem arquivos (D-73): a tela avisa que, por enquanto, os documentos chegam pelo WhatsApp |
 
 **O que o cliente vê na Conversa.** Só o que ele mesmo escreveu e o que você mandou **por escrito**
 para ele:
@@ -115,8 +131,8 @@ para ele:
 - o **cartão do imóvel** que você registrou em **Registrar envio**: foto, título, dados e preço, sem
   nenhum texto ao lado. O cartão da seleção ("Separei 3 imóveis para você") também vai sem texto livre.
 
-O Negociador não escreve na Conversa: o que ele propõe ao cliente aparece como proposta, na aba
-[Propostas](#propostas).
+O Negociador não escreve na Conversa: o que ele propõe ao cliente aparece como proposta, em
+[Sua proposta](#propostas).
 
 **O que o cliente nunca vê:**
 - o que você só **registrou** (cliente sem WhatsApp cadastrado, "só registrar", abordagem por ligação,
@@ -135,21 +151,27 @@ dono (D-132). Remover o cliente ou revogar o link tira tudo do ar na hora.
 
 ### Propostas
 
-Uma negociação por imóvel (a perdida some do portal), com o momento dela ("Sua vez de responder",
-"Com o corretor", "Aguardando a decisão do proprietário", "Negócio fechado", "Pausada") e as rodadas
-numa linha do tempo: as ofertas do cliente (só o valor e a data) e as propostas do vendedor que
-foram enviadas a ele, com condições, concessão, contrapartida e validade. Abaixo, três botões:
-- **Aceitar condição** (só na última proposta do vendedor, dentro da validade): pede confirmação
-  ("Aceitar R$ 1.460.000?") e avisa que **aceitar não fecha o negócio** — você confirma com ele e
-  com o proprietário;
-- **Fazer nova oferta:** o cliente digita o valor em reais (por exemplo, 1.380.000). Um valor
+A tela **Sua proposta** mostra, para cada negociação (a perdida some do portal), o imóvel e o preço
+anunciado ("Apartamento 3 quartos · Sudoeste · anunciado por R$ 980.000") e as ofertas em ordem:
+quem ("Você" ou o seu primeiro nome, que fala pelo vendedor), quando ("ontem, 18:20") e quanto. As
+ofertas do cliente trazem só o valor e a data; as propostas do vendedor que foram enviadas a ele
+trazem também condições, concessão e contrapartida. A última proposta do vendedor que ainda vale vem
+destacada, com "vale até 19 dez". Com mais de uma negociação, a tela se chama **Suas propostas** e
+cada uma leva o nome do imóvel.
+
+Embaixo, **O que você quer fazer?**:
+- **Aceitar R$ 955.000** (só na última proposta do vendedor, dentro da validade; é o único botão
+  preenchido): pede confirmação ("Aceitar R$ 955.000?") e **não fecha o negócio**: o aceite vai a
+  você, que confirma com o proprietário antes de fechar. A frase "Ao aceitar, <seu primeiro nome>
+  confirma com o proprietário antes de fechar." fica sempre à vista;
+- **Fazer outra oferta:** o cliente digita o valor em reais (por exemplo, 1.380.000). Um valor
   muito baixo (menos de R$ 10 mil ou de metade do preço pedido) é quase sempre erro de digitação:
   o portal pergunta "Você quis dizer R$ 1.350.000?" e envia o valor corrigido só se o cliente
   confirmar. Se um valor assim chegar mesmo assim, o app recusa com a mesma pergunta, **não grava a
   oferta, não gasta rodada do mandato nem chama o Negociador**; você recebe só um recado na conversa
   ("Pelo portal, o cliente tentou ofertar R$ 1.350,00; a oferta não foi registrada");
-- **Mensagem ao corretor:** abre um campo de texto ali mesmo, na negociação. A mensagem vai pelo mesmo
-  caminho da aba Conversa (e, no app, entra em **Conversas**, ver [Conversas](conversas.md)) e já cita o imóvel ("Sobre a negociação do imóvel …"), então o corretor
+- **Falar com o <seu primeiro nome>:** abre um campo de texto ali mesmo, na negociação. A mensagem vai pelo mesmo
+  caminho da Conversa (e, no app, entra em **Conversas**, ver [Conversas](conversas.md)) e já cita o imóvel ("Sobre a negociação do imóvel …"), então o corretor
   sabe de qual negociação se trata. Se o cliente pede desconto ou fala de preço, o Negociador entra
   nessa negociação (ver [Quando o Negociador entra](negociacao.md#quando-o-negociador-entra)).
 
@@ -157,7 +179,8 @@ Ao abrir a confirmação do aceite ou a nova oferta, o cursor já vai para ela. 
 de um aceite, o portal se atualiza sozinho algumas vezes por cerca de um minuto, para mostrar a
 resposta assim que ela chegar.
 
-Com o acordo já com o proprietário, negociação pausada ou encerrada, os botões somem. O que acontece
+Com o acordo já com o proprietário, negociação pausada ou encerrada, os botões dão lugar à situação
+("Aguardando a decisão do proprietário", "Negócio fechado", "Pausada", "Encerrada"). O que acontece
 depois de cada ação está em [Negociação › No Portal do Cliente](negociacao.md#no-portal-do-cliente).
 O portal nunca mostra o mandato: o recuo, o alvo, a BATNA, o teto estimado do comprador nem quem
 conduz.
@@ -169,7 +192,7 @@ novo**.
 ### Próximo passo para o cliente
 
 Na ficha, no cartão **Próximo passo**, o lápis (**Combinar próximo passo**) tem o campo **Para o
-cliente** (opcional, até 120 letras). O que você escrever ali aparece no topo do portal, por
+cliente** (opcional, até 120 letras). O que você escrever ali aparece no **Precisa de você** da entrada do portal, por
 exemplo "Visita sábado às 10h". Deixar vazio tira do portal. O passo combinado, o seu, é
 nota interna: nunca vai ao portal. Mudar o texto entra na linha do tempo.
 
