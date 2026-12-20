@@ -12,7 +12,7 @@ O **Estúdio** cria peças para o Instagram com a marca do corretor, num fluxo s
 Aqui saem os **textos** e a **descrição** para gerar a arte no **Canva IA**; a imagem é gerada lá e
 enviada de volta na própria peça. **Baixar** (as imagens e a legenda) está sempre disponível: publique
 pelo Instagram e marque **Publiquei por fora**. **Publicar agora** e **Agendar** pelo app aparecem só
-com a conta do Instagram conectada em [Conexões](conexoes.md).
+com a conta do Instagram conectada em [Instagram e Canva](conexoes.md).
 
 ## A tela
 
@@ -61,7 +61,7 @@ link; o alcance no Instagram não é guardado.
 se você fechar o horário sem escolher, a peça fica aprovada e nada é agendado. Sem o Instagram conectado, o botão
 é só **Aprovar**, e a peça mostra um aviso: "O Instagram não está conectado. Para publicar, baixe as imagens
 e a legenda e publique pelo Instagram; depois marque 'Publiquei por fora' no Mais." com o atalho **Ajustes ›
-Conexões** (quando a instância ainda não tem o app aprovado na Meta, o aviso diz isso e não há atalho). O
+Instagram e Canva** (quando a instância ainda não tem o app aprovado na Meta, o aviso diz isso e não há atalho). O
 Estúdio inteiro funciona sem o Instagram: só **Publicar**, **Agendar** e **Mudar** não aparecem.
 
 **O endereço.** O filtro fica em `?filtro=` e a peça aberta em `?item=<id>`: copie o endereço e, ao abri-lo,
@@ -93,7 +93,7 @@ antes: só o aviso de que você não está em nenhuma conta.
 
 ## Sua marca
 
-A marca fica em **Ajustes › Conta e marca**: a cor principal, a cor
+A marca fica em **Ajustes › Seu perfil**: a cor principal, a cor
 de apoio, o estilo (moderno, clássico ou minimalista), uma assinatura curta opcional (por exemplo
 "Seu corretor no Lago Sul"), o tom de voz, o logo, a sua foto e as suas **referências** (abaixo). O Estúdio lê
 a marca de lá a cada peça; o **tom de voz** da marca (Próximo e direto, Sofisticado ou Formal) vai para a
@@ -102,16 +102,16 @@ da arte, e a aprovação acrescenta o CRECI à legenda quando ele falta **e cabe
 caracteres. Se não couber, a legenda fica como está e a aprovação avisa "o CRECI não coube na
 legenda" (confira se ele está na arte): é um aviso, nunca uma pendência.
 
-**O CRECI é opcional e não trava nada.** Sem CRECI cadastrado (Ajustes › Conta e marca), a descrição e a
+**O CRECI é opcional e não trava nada.** Sem CRECI cadastrado (Ajustes › Seu perfil), a descrição e a
 legenda saem sem ele, e a peça é aprovada, agendada e publicada normalmente. Enquanto ele falta, a
 linha de conferências da peça (acima das ações) traz o lembrete discreto *"Adicione seu CRECI ao perfil
-para que ele apareça nos anúncios"*; o atalho está em **Ajustes › Conta e marca**. A lista e o topo do
+para que ele apareça nos anúncios"*; o atalho está em **Ajustes › Seu perfil**. A lista e o topo do
 Estúdio não mostram aviso. A aprovação devolve o mesmo lembrete.
 
 A marca é a mesma da sua página, das seleções e do portal do cliente: a cor principal e a foto
 aparecem lá também ([A marca](conta-e-ajustes.md#a-marca)).
 
-**Referências:** em Ajustes › Conta e marca, no cartão **Referências**, você guarda até 6 imagens que admira
+**Referências:** em Ajustes › Seu perfil, no cartão **Referências**, você guarda até 6 imagens que admira
 (um post antigo seu, uma arte de que gostou). Só você as vê. Elas entram no fim da descrição, por
 link, como inspiração de estilo (todas, por padrão; **Mais › Usar outra ferramenta** deixa escolher
 quais). Para tirar uma, use a lixeira ao lado dela.
@@ -220,7 +220,7 @@ passo: copie a descrição, gere a arte no Canva e envie aqui").
 | aprovada, com Instagram conectado | **Publicar** (escolha: agora ou agendar) |
 | agendada | **Cancelar agendamento** (e **Mudar** no cartão Publicação) |
 | publicando… | **Destravar** (vale depois de 15 minutos) |
-| com erro, sem Instagram conectado | **Baixar as imagens**, com o motivo do erro e o aviso de que o Instagram não está conectado (publique baixando; reconecte em Ajustes › Conexões) |
+| com erro, sem Instagram conectado | **Baixar as imagens**, com o motivo do erro e o aviso de que o Instagram não está conectado (publique baixando; reconecte em Ajustes › Instagram e Canva) |
 | com erro, com Instagram conectado | **Tentar de novo** (abre as mesmas escolhas de Publicar) |
 | publicada | **Ver no Instagram** (publicada por fora sem link: **Copiar legenda**) |
 
@@ -307,7 +307,7 @@ Se não, use **Tentar de novo**.
 **Quando não sai:** a peça fica **com erro**. Com o Instagram conectado, ela mostra o motivo, por exemplo
 "reconecte o Instagram" ou o que o Instagram respondeu; sem o Instagram conectado (a ação principal é
 **Baixar**), o motivo não aparece e no lugar vem a frase "A publicação falhou. Baixe e publique pelo
-Instagram, ou reconecte em Ajustes › Conexões." Resolva e use **Tentar de novo** (com o Instagram conectado) ou
+Instagram, ou reconecte em Ajustes › Instagram e Canva." Resolva e use **Tentar de novo** (com o Instagram conectado) ou
 **Baixar** e publique por fora. Se você editar os textos de uma peça com erro, ela volta a rascunho e precisa de nova
 aprovação. Peça com erro e sem aprovação (sobra de versões antigas do app) mostra **Aprovar**:
 resolva e aprove. Toda peça é aprovada por você: a aprovação automática por prazo saiu de vez na

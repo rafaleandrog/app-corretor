@@ -56,6 +56,9 @@ function rascunhoDe(d: DadosConta): Rascunho {
 // `pc-tela-marca`) e Ajustes › Horário de atendimento: o mesmo `GET /conta`, cada seção mostra a sua
 // parte. O CRECI é opcional e sem estado de verificação (D-93): vazio, só a frase. O aviso do CRECI
 // (C1) fica na direita.
+/** Texto de apoio do campo CRECI (D-93): opcional, nunca bloqueia. */
+export const TEXTO_CRECI = 'Sem CRECI você usa tudo normalmente. Ele só aparece na sua Página se você preencher.';
+
 @customElement('pc-tela-conta')
 export class PcTelaConta extends LitElement {
   @property() parte: 'conta' | 'atendimento' = 'conta';
@@ -161,6 +164,7 @@ export class PcTelaConta extends LitElement {
       // Salvo com aviso (CRECI fora do formato usual, D-93): avisa sem desfazer nada.
       urbiVerso.notificar(avisos.length ? `Salvo. ${avisos.join(' ')}` : 'Salvo.', avisos.length ? 'info' : 'sucesso');
       window.dispatchEvent(new CustomEvent('pc-conta-salva'));
+      window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
       await this.carregar();
     } catch (e) {
       if (this.vida.encerrado(e)) return;
@@ -170,6 +174,7 @@ export class PcTelaConta extends LitElement {
         // O segundo PUT falhou depois de o primeiro gravar: diz qual parte foi salva e mantém os avisos.
         this.errosSalvar = ['O seu perfil foi salvo, mas os dados da conta não.', ...erros, ...avisos];
         window.dispatchEvent(new CustomEvent('pc-conta-salva'));
+        window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
         await this.carregar();
         this.rascunho = r; // o que o corretor digitou continua na tela para ele corrigir a conta
       } else {
@@ -227,8 +232,10 @@ export class PcTelaConta extends LitElement {
             ${campo('Nome profissional', 'nome_profissional', { placeholder: urbiVerso.usuario()?.nome ?? 'Como os clientes te conhecem', desabilitado: bloqueado })}
             ${campo('CRECI (opcional)', 'creci', { placeholder: 'DF-12345-F', desabilitado: bloqueado })}
             ${campo('WhatsApp', 'telefone', { placeholder: '(61) 99999-9999', tipo: 'tel', desabilitado: bloqueado })}
+            <urbi-input label="E-mail" tipo="email" valor=${urbiVerso.usuario()?.email ?? ''} desabilitado></urbi-input>
             ${campo('Regiões que atende', 'regioes', { placeholder: 'Ex.: Lago Sul, Sudoeste, Jardim Botânico', desabilitado: bloqueado })}
           </urbi-grid>
+          <urbi-prosa papel="dica">${TEXTO_CRECI}</urbi-prosa>
           <urbi-prosa papel="dica">A foto do perfil fica em Sua marca, logo abaixo, e aparece na sua página, nas seleções e no portal do cliente.</urbi-prosa>
         </urbi-stack>
       </urbi-card>
