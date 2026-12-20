@@ -12,10 +12,10 @@ e a garantia é do banco de dados da plataforma, não só das telas.
 
 | Para quem | Tela | O que faz |
 |---|---|---|
-| Corretor | **Hoje** (antes, Início) | Em três colunas: as abas **Hoje · Agenda**, **Precisa de você** (as negociações que o Negociador passou a você, com **Assumir**) e **Primeiros passos** (x de 5, sem o CRECI); a **fila do dia** em cartões (quentes sem resposta, abordagens atrasadas, visitas, propostas recebidas, retornos vencidos, peças sem data, autorizações a vencer e as tarefas automáticas das regras prontas, com o selo **Automático**), cada um com um botão principal e, quando o cartão tem um cliente, um secundário e **Agora não** (os de peça e de autorização só têm o principal; a tarefa automática tem **Abrir tarefa** e **Feito**, que conclui a tarefa); e, à direita, a agenda de hoje (com **Ver agenda**), **Resultados** (leads novos, tempo de primeiro contato, visitas marcadas, negócios em aberto, comissão em jogo e de onde vêm os leads, em 7 ou 30 dias, com **Ver relatório completo**) e a **Dica do Assistente**, que propõe uma ação e a executa depois da sua confirmação. No celular, sem abas e numa só rolagem: a linha de atalhos do dia, Precisa de você, a fila e, embaixo, a agenda, os Resultados e a Dica — ver [Funil, temperatura e fila do dia](funil.md) |
+| Corretor | **Início** (até a 0.1.80, Hoje) | Em duas colunas: as abas **Hoje · Agenda**, **Precisa de você** (as negociações que o Negociador passou a você, com **Assumir**) e **Primeiros passos** (x de 5, sem o CRECI); a **fila do dia** em cartões (quentes sem resposta, abordagens atrasadas, visitas, propostas recebidas, retornos vencidos, peças sem data, autorizações a vencer e as tarefas automáticas das regras prontas, com o selo **Automático**), cada um com um botão principal e, quando o cartão tem um cliente, um secundário e **Agora não** (os de peça e de autorização só têm o principal; a tarefa automática tem **Abrir tarefa** e **Feito**, que conclui a tarefa); e, à direita, a agenda de hoje (com **Ver agenda**), **Resultados** (leads novos, tempo de primeiro contato, visitas marcadas, negócios em aberto, comissão em jogo e de onde vêm os leads, em 7 ou 30 dias, com **Ver relatório completo**) e a **Dica do Assistente**, que propõe uma ação e a executa depois da sua confirmação. No celular, sem abas e numa só rolagem: a linha de atalhos do dia, Precisa de você, a fila e, embaixo, a agenda, os Resultados e a Dica — ver [Funil, temperatura e fila do dia](funil.md) |
 | Corretor | **Conversas** (congelada: só aparece com o parâmetro ligado, ver [Recursos congelados](#recursos-congelados)) | A caixa de conversas, uma por cliente: o que ele escreve pelo Portal do Cliente e o que você manda (texto, imóvel, seleção, localização, visita e link do portal; o arquivo que você mandou pelo seu WhatsApp fica só registrado, e **Proposta** abre a negociação em Clientes › Negociações), com busca, filtros (Minha vez, Mensageiro, Negociador, Aguardando, Não lidas, Arquivadas) e, à direita, a próxima abordagem, o que foi enviado e os imóveis que combinam. O WhatsApp ainda não está ligado: o que você escreve fica registrado aqui e abre o WhatsApp do seu celular com a mensagem pronta (cliente sem WhatsApp cadastrado: só fica registrado), e o Mensageiro e os modelos de mensagem chegam com a conexão — ver [Conversas](conversas.md) |
 | Corretor | **Números** (antes, Desempenho) | No desenho novo: à esquerda, os relatórios (Resumo, Funil e conversão, Origem dos contatos, Conteúdo e Negociação; abre em Funil e conversão); no centro, o relatório com período, **Comparar**, origem e quatro números numa linha; à direita, **O que melhorar** (com **Ver os N clientes**), as melhores origens e **Exportar CSV** — ver [Números, envios e dados de demonstração](desempenho.md) |
-| Corretor | **Clientes** | Ao abrir, a **tabela** de pessoas na largura toda (Nome, Telefone ou e-mail, Estado, Temperatura, Origem, Papel e Próximo passo; clicar na linha abre a ficha). Com um cliente aberto, em três colunas: a lista (visões **Funil · Lista · Negociações**, busca por nome ou telefone, chips de papel, os filtros prontos Novos · Sem contato · Quentes · Retorno vencido e os chips de estado do lead (Novo · Em atendimento · Visita · Proposta · Fechado · Perdido, com a contagem), o botão **Filtros** com temperatura e origem, e **Mostrar mais** de 50 em 50), a **ficha** do cliente escolhido (cabeçalho com **Conversa**, que abre a conversa dele, e **Resumir**; abas Resumo · **Linha do tempo** (a que abre) · Enviados · Negócios, com a contagem) e, à direita, o perfil de busca com **Editar perfil**, o portal do cliente com o último acesso e a privacidade; importar e exportar planilha — ver [Clientes, negócios e agenda](clientes-e-agenda.md) e [Funil, temperatura e fila do dia](funil.md) |
+| Corretor | **Clientes** | Ao abrir, a **tabela** de pessoas na largura toda (Nome, Telefone ou e-mail, Estado, Temperatura, Origem, Papel e Próximo passo; clicar na linha abre a ficha). Com um cliente aberto, em duas colunas: a lista (visões **Funil · Lista · Negociações**, busca por nome ou telefone, chips de papel, os filtros prontos Novos · Sem contato · Quentes · Retorno vencido e os chips de estado do lead (Novo · Em atendimento · Visita · Proposta · Fechado · Perdido, com a contagem), o botão **Filtros** com temperatura e origem, e **Mostrar mais** de 50 em 50), a **ficha** do cliente escolhido (cabeçalho com **Conversa**, que abre a conversa dele, e **Resumir**; abas Resumo · **Linha do tempo** (a que abre) · Enviados · Negócios, com a contagem) e, embaixo da ficha, o perfil de busca com **Editar perfil**, o portal do cliente com o último acesso e a privacidade; importar e exportar planilha — ver [Clientes, negócios e agenda](clientes-e-agenda.md) e [Funil, temperatura e fila do dia](funil.md) |
 | Corretor | **Imóveis** (a aba Empreendimentos está congelada: só aparece com o parâmetro ligado, ver [Recursos congelados](#recursos-congelados)) | Ao abrir, a **tabela** da Carteira na largura toda (foto, imóvel, código, bairro, preço, situação, na página e qualidade; clicar na linha abre o imóvel). Com um imóvel aberto: à esquerda, a lista da **Carteira** (com miniatura, busca e chips de situação Todas · Ativos · Rascunhos · Vendidos e de visibilidade Todas · Públicos · Privados); a aba **Empreendimentos** só aparece com o parâmetro ligado; no centro, a ficha (**O que falta**, grade de fotos, dados, quem vê, descrição com IA, autorização e visitas); à direita, a qualidade com o que falta, o **Mandato** resumido (com negociação em andamento), os números de 30 dias e os clientes que combinam. **Novo imóvel** em 4 passos (Fotos · Dados · Autorização · Onde aparece), com rascunho salvo em cada passo, a IA lendo as fotos e nenhum passo pedindo CRECI — ver [Imóveis e empreendimentos](imoveis.md#novo-imóvel-em-4-passos) |
 | Corretor | **Estúdio** | Peças para o Instagram com a sua marca, num fluxo único: **Nova peça** (imóvel, formato e motivo), textos com IA e descrição pronta para gerar a arte no Canva IA (ou em outra ferramenta), a prévia da arte e a legenda como sairá no post, envio da arte, aprovação e **Baixar** (sempre); **Publicar** e **Agendar** só com o Instagram conectado; os pedidos em quatro etapas; à direita, Esta semana, a biblioteca e os créditos do mês — ver [Estúdio de conteúdo](estudio.md) |
 | Corretor | **Página** (antes, Minha página) | No desenho novo: à esquerda, o endereço, **Publicar** e os blocos (arraste para ordenar, a caixa mostra ou oculta, e as setas movem o selecionado); no centro, a **prévia** da página no Celular ou no Computador, com o bloco escolhido destacado; à direita, os campos do bloco escolhido, a marca, os **últimos 30 dias** (visitas à página, cliques no WhatsApp e contatos pelo formulário, numa contagem aproximada e anônima) e **Copiar link** — ver [Página, ficha pública e link rastreado](minha-pagina.md) |
@@ -23,12 +23,12 @@ e a garantia é do banco de dados da plataforma, não só das telas.
 | Corretor | **Clientes › ficha › Seleções e Portal do cliente** | Monta seleções de imóveis (aba Negócios), gera, reenvia e revoga o link do portal do cliente e pede pendências a ele (**Pedir ao cliente**), na coluna da direita; o próximo passo que ele vê no portal fica no cartão Próximo passo — ver [Seleções e Portal do Cliente](selecoes-e-portal.md) |
 | Cliente | **Seleção e Portal do Cliente** (link pessoal, sem login) | O portal "Meu atendimento" com a faixa **Próximo passo** e as abas Conversa (a conversa com o corretor, com o campo de mensagem no pé), Imóveis, Agenda e Propostas (quando há negociação: vê as rodadas, aceita a condição do vendedor, que não fecha o acordo, ou faz nova oferta; sem negociação, a quarta aba é Arquivos): reage aos imóveis (gostei, não gostei, quero visitar, comentar), vê as visitas, pede para remarcar, manda mensagem ao corretor e marca como feitas as pendências que o corretor pediu (botão **Feito**); link revogado mostra "Link expirado" |
 | Corretor | **Assistente** (botão, abre à direita da tela) | Tira dúvidas pelo manual, com três perguntas sugeridas da tela em que você está, ajuda a decidir quem atender e cria lembretes ou agenda peças com a sua confirmação — ver [Assistente do Corretor](assistente.md) |
-| Corretor | **Ajustes** | No desenho novo, em três colunas: as seções à esquerda (Conta e marca, Agentes, Conexões, Funil e abordagens, Horário de atendimento, Privacidade), cada uma com a linha do que está valendo; o conteúdo no centro (Conta e marca com os campos na própria tela e **Salvar**) e a ajuda à direita. Em **Agentes**, os agentes de IA da conta em cartões (Negociador, Meu agente, Atendente do site e Mensageiro), com o que cada um vê e nunca vê, as permissões, o limite diário do Negociador e do Atendente do site, o uso do dia e do mês e o histórico (no Atendente, as conversas); o Negociador e o Mensageiro abrem por ali — ver [Conta e ajustes](conta-e-ajustes.md), [Agentes](agentes.md), [Conectar seu agente](conectar-seu-agente.md), [Atendente do site](atendente-do-site.md) e [Conexões (Instagram)](conexoes.md) |
+| Corretor | **Ajustes** | Em duas colunas: as seções à esquerda (Conta e marca, Agentes, Conexões, Funil e abordagens, Horário de atendimento, Privacidade), cada uma com a linha do que está valendo; o conteúdo à direita (Conta e marca com os campos na própria tela e **Salvar**) e a ajuda embaixo dele. Em **Agentes**, os agentes de IA da conta em cartões (Negociador, Meu agente, Atendente do site e Mensageiro), com o que cada um vê e nunca vê, as permissões, o limite diário do Negociador e do Atendente do site, o uso do dia e do mês e o histórico (no Atendente, as conversas); o Negociador e o Mensageiro abrem por ali — ver [Conta e ajustes](conta-e-ajustes.md), [Agentes](agentes.md), [Conectar seu agente](conectar-seu-agente.md), [Atendente do site](atendente-do-site.md) e [Conexões (Instagram)](conexoes.md) |
 | Corretor | **Clientes › Negociações** | A negociação de cada negócio: a faixa com a ZOPA, a escada de propostas, a sugestão do Negociador IA (Enviar, Fazer agora, Editar, Descartar), o mandato do vendedor (recuo e BATNA mascarados) e o aceite, que é sempre seu; o jeito do Negociador fica em Ajustes › Agentes › Configurar o Negociador — ver [Negociação e mandato](negociacao.md) |
 | Negociador humano | **Negociações** (a única entrada do menu; qualquer outro endereço da app leva para lá) | Só as negociações que o corretor atribuiu a ele: pede sugestão, envia, edita e registra propostas dentro do mandato; vê o mandato completo (recuo, alvo e BATNA) só em leitura e não aceita o acordo final. O corretor convida a pessoa em Ajustes › Agentes › Configurar o Negociador (só o e-mail, sem CRECI) e atribui na negociação — ver [Negociador humano](negociacao.md#negociador-humano) |
 | Corretor | **Buscar** e atalhos de teclado | Busca clientes, imóveis e negociações da sua conta: o botão de lupa no cabeçalho da coluna esquerda de toda tela (ao lado do Assistente) ou a tecla `/`; `C` Criar, `A` Assistente, `J`/`K` próximo e anterior na lista, `E` editar — ver [Atalhos e busca](#atalhos-e-busca) |
-| Corretor | **Criar** (no alto de toda tela) | Novo cliente, Novo imóvel, Novo post, Nova visita e Nova proposta — ver [Como as telas se organizam](#como-as-telas-se-organizam) |
-| Corretor | Endereços antigos | `/hoje`, `/agenda`, `/funil`, `/empreendimentos`, `/minha-pagina`, `/desempenho` e `/assistente` abrem Hoje, Hoje › Agenda, Clientes › Funil, Imóveis (com o interruptor de recursos congelados desligado, que é o padrão, `/empreendimentos` abre a Carteira com um aviso; ligado, abre Imóveis › Empreendimentos; ver [Recursos congelados](#recursos-congelados)), Página, Números e Hoje com o Assistente aberto; `/conta` e `/ajustes/marca` abrem Ajustes › Conta e marca |
+| Corretor | **Criar** (no alto de toda tela) | Novo cliente, Novo imóvel, Nova visita, Nova proposta e Novo post — ver [Como as telas se organizam](#como-as-telas-se-organizam) |
+| Corretor | Endereços antigos | `/hoje`, `/agenda`, `/funil`, `/empreendimentos`, `/minha-pagina`, `/desempenho` e `/assistente` abrem o Início, Início › Agenda, Clientes › Funil, Imóveis (com o interruptor de recursos congelados desligado, que é o padrão, `/empreendimentos` abre a Carteira com um aviso; ligado, abre Imóveis › Empreendimentos; ver [Recursos congelados](#recursos-congelados)), Página, Números e o Início com o Assistente aberto; `/conta` e `/ajustes/marca` abrem Ajustes › Conta e marca |
 | Corretor | **Avisos e eventos** (sininho e Preferências de notificação) | O que o app avisa (contatos, visitas, negócios, imóveis, página, Estúdio, Instagram) e o que fica na trilha de auditoria — ver [Avisos e eventos](eventos.md) |
 | Equipe da plataforma | **Equipe da plataforma › Corretores** (no menu do app, no alto da página) | Convida corretores e acompanha os convites — ver [Convidar corretores](convidar-corretores.md) |
 
@@ -37,19 +37,18 @@ quando liberada pelo administrador. Cada funcionalidade passa a constar aqui na 
 
 ## Como as telas se organizam
 
-O menu das telas tem seis itens desde a versão 0.1.75: **Hoje · Clientes · Imóveis · Estúdio · Página ·
-Ajustes**. No computador (tela com mais de 900 px), eles ficam numa **coluna fixa à esquerda**, como no
-painel de um site: um clique leva à seção, e a seção em que você está fica acesa (dentro de Ajustes ou
-de um cliente, continua acesa a seção de origem). No celular, o menu é o do shell (**Portal do Corretor
-▾**), que também continua no alto da página no computador. Todas as telas do corretor estão num desenho
-só, em colunas (o "Padrão B"): Hoje, Clientes (Lista, Funil, Negociações e Importar), Imóveis (e Novo
-imóvel), Estúdio, Página, Números e Ajustes. A tela **Corretores**, da equipe da plataforma, fica fora
-desse desenho.
+O menu das telas tem seis itens: **Início · Clientes · Imóveis · Estúdio · Página · Ajustes** (o primeiro
+se chamava **Hoje** até a versão 0.1.80; o endereço é o mesmo). O menu fica no nome do app, na barra do
+alto (**Portal do Corretor ▾**), no celular e no computador; não há mais a coluna fixa de menu à esquerda.
+O **Conversas** volta ao menu, como sétimo item, quando o WhatsApp chegar. Todas as telas do corretor
+estão num desenho só, em colunas (o "Padrão B"): Início, Clientes (Lista, Funil, Negociações e Importar),
+Imóveis (e Novo imóvel), Estúdio, Página, Números e Ajustes. A tela **Corretores**, da equipe da
+plataforma, fica fora desse desenho.
 
 **Números** e **Conversas** saíram do menu, mas os endereços continuam abrindo (links, notificações e
 favoritos antigos não quebram):
 
-- **Números** fica a um toque do Hoje, em **Ver relatório completo** (endereço `/numeros`, sempre disponível).
+- **Números** fica a um toque do Início, em **Ver relatório completo** (endereço `/numeros`, sempre disponível).
 - **Conversas** virou a aba **Conversa** da ficha do cliente. A tela antiga (`/conversas`) e a aba
   **Empreendimentos** de Imóveis estão **congeladas**: somem das telas, mas nada é apagado (veja
   [Recursos congelados](#recursos-congelados)).
@@ -62,7 +61,7 @@ no app pode editar; vale para todas as contas da instância). Ele vem **desligad
 
 | | Desligado (padrão) | Ligado |
 |---|---|---|
-| Tela **Conversas** | `/conversas?item=<conversa>` leva à ficha do cliente dessa conversa, na aba Conversa; `/conversas` sem item leva a Clientes. O atalho **Conversas** do Hoje no celular some | Abre como antes, e o atalho volta |
+| Tela **Conversas** | `/conversas?item=<conversa>` leva à ficha do cliente dessa conversa, na aba Conversa; `/conversas` sem item leva a Clientes. O atalho **Conversas** do Início no celular some | Abre como antes, e o atalho volta |
 | Aba **Empreendimentos** de Imóveis | A barra de abas some (só a Carteira). `/empreendimentos`, `/empreendimentos/<número>` e `/imoveis?aba=empreendimentos` levam à Carteira, com o aviso "Empreendimentos estão congelados". Na ficha do imóvel, **Editar dados** não tem o campo Empreendimento, e o empreendimento já ligado continua ligado | Abre como antes |
 
 O parâmetro governa só as telas: as rotas e as ferramentas do app (`conversas_*`, `empreendimentos_*`)
@@ -70,17 +69,23 @@ continuam respondendo do mesmo jeito, e nenhuma permissão muda. Se o app não c
 trata como desligado e segue. O item **Conversas** não volta ao menu ao ligar o parâmetro: o menu do shell
 não muda sozinho por parâmetro (pedido ao shell registrado); a tela abre pelo endereço.
 
-Em telas largas, as colunas usam a largura inteira da área do app. Nas telas de três colunas, as
-laterais têm largura fixa (a lista com 360 px e a coluna da direita com 340 px, ou 380 px com o
-Assistente aberto) e a coluna do meio fica com todo o resto, então cresce em monitores grandes. Quando a
-coluna da direita não tem nada a mostrar ainda (nenhum item escolhido), ela diz "Escolha um item". Em telas estreitas (até 900 px de largura, como celular e tablets menores em pé),
-as colunas viram abas, como antes (exceção: Hoje, que tem uma só rolagem e só usa abas com o Assistente aberto).
+No computador, as telas têm **duas colunas**, cada uma com a largura do desenho aprovado daquela tela
+(em Clientes, por exemplo, a lista com 551 px e a ficha com 722 px numa área de 1289 px; em outra largura
+de janela, a mesma proporção), com 16 px entre elas: à esquerda, a lista (ou as seções, em Ajustes); à
+direita, o item aberto e, embaixo dele, o que antes ficava numa terceira coluna (o perfil de busca do
+cliente, a qualidade do imóvel, a ajuda de Ajustes). As larguras não se arrastam. Duas telas seguem por
+enquanto em três colunas (a lista com 360 px, a da direita com 340 px e a do meio com o resto): o
+**Estúdio** e o **Funil** de Clientes. Com o **Assistente** aberto, ele ocupa a coluna da direita (380 px),
+a lista fica com 360 px e o item aberto vai para o meio, sem recarregar: o que você estava escrevendo num
+formulário continua lá quando o Assistente fecha. No celular (até 900 px de largura), uma coluna só, numa
+rolagem: o que você abriu vem primeiro e o resto embaixo, sem abas (o Estúdio, o Funil e o Assistente
+aberto seguem com as abas).
 
 ### Mapa das telas
 
 | Tela | Como chegar | Endereço | Onde está explicada |
 |---|---|---|---|
-| Hoje | Menu › **Hoje** | `/` (ou `/hoje`; aba Agenda: `/agenda`) | [Funil, temperatura e fila do dia](funil.md) |
+| Início | Menu › **Início** | `/` (ou `/hoje`; aba Agenda: `/agenda`) | [Funil, temperatura e fila do dia](funil.md) |
 | Conversas (congelada) | Aba **Conversa** da ficha do cliente; a tela antiga só com os [recursos congelados](#recursos-congelados) ligados | `/conversas?item=<número>` | [Conversas](conversas.md) |
 | Clientes › Lista e ficha | Menu › **Clientes** › escolha um cliente | `/clientes?item=<número>` | [Clientes, negócios e agenda](clientes-e-agenda.md) |
 | Clientes › Funil | Menu › **Clientes** › botão **Funil** | `/clientes?visao=funil` (ou `/funil`) | [Funil, temperatura e fila do dia](funil.md) |
@@ -91,26 +96,25 @@ as colunas viram abas, como antes (exceção: Hoje, que tem uma só rolagem e s�
 | Novo imóvel | **Criar** › Novo imóvel, ou Imóveis › **Novo** | `/imoveis/novo` | [Imóveis e empreendimentos](imoveis.md#novo-imóvel-em-4-passos) |
 | Estúdio | Menu › **Estúdio** | `/estudio` | [Estúdio de conteúdo](estudio.md) |
 | Página | Menu › **Página** | `/pagina` (ou `/minha-pagina`) | [Página, ficha pública e link rastreado](minha-pagina.md) |
-| Números | Hoje › **Ver relatório completo** | `/numeros?relatorio=<relatório>` (ou `/desempenho`) | [Números, envios e dados de demonstração](desempenho.md) |
+| Números | Início › **Ver relatório completo** | `/numeros?relatorio=<relatório>` (ou `/desempenho`) | [Números, envios e dados de demonstração](desempenho.md) |
 | Ajustes › Conta e marca | Menu › **Ajustes** › Conta e marca | `/ajustes/conta` | [Conta e ajustes](conta-e-ajustes.md) |
 | Ajustes › Conexões | Menu › **Ajustes** › Conexões | `/ajustes/conexoes` | [Conexões (Instagram)](conexoes.md) |
 | Ajustes › Agentes | Menu › **Ajustes** › Agentes | `/ajustes/agentes` (um agente: `/ajustes?aba=agentes&agente=<agente>`) | [Agentes](agentes.md) |
 | Ajustes › Agentes › Meu agente | Menu › **Ajustes** › Agentes › Meu agente | `/ajustes?aba=agentes&agente=meu_agente` (apelido: `?aba=conectar-agente`) | [Conectar seu agente](conectar-seu-agente.md) |
 | Ajustes › Negociador | Menu › **Ajustes** › Agentes › **Configurar o Negociador** | `/ajustes/negociador` | [Negociação e mandato](negociacao.md#ajustes-do-negociador) |
 | Ajustes › Funil e abordagens | Menu › **Ajustes** › Funil e abordagens | `/ajustes/funil` | [Funil, temperatura e fila do dia](funil.md) |
-| Assistente | Botão **Assistente** (✦) no cabeçalho da coluna esquerda de toda tela (ou tecla `A`) | `/assistente` abre Hoje com ele aberto | [Assistente do Corretor](assistente.md) |
+| Assistente | Botão **Assistente** (✦) no cabeçalho da coluna esquerda de toda tela (ou tecla `A`) | `/assistente` abre o Início com ele aberto | [Assistente do Corretor](assistente.md) |
 | Página pública e ficha do imóvel | Link da Página (sem login) | página pública do app | [Página, ficha pública e link rastreado](minha-pagina.md) |
 | Portal do Cliente e seleção | Link pessoal do cliente (sem login) | página pública do app | [Seleções e Portal do Cliente](selecoes-e-portal.md) |
 
 | Parte | Onde fica | O que faz |
 |---|---|---|
-| **Menu** | Coluna fixa à esquerda no computador; nome do app no alto da página (**Portal do Corretor ▾**) | As telas do corretor na ordem **Hoje · Clientes · Imóveis · Estúdio · Página · Ajustes** (desde a 0.1.75), mais Equipe da plataforma › Corretores para a equipe, que fica só no menu do shell. A coluna à esquerda voltou depois da 0.1.77 (decisão D-140); no celular, só o menu do shell |
+| **Menu** | Nome do app no alto da página (**Portal do Corretor ▾**), no celular e no computador | As telas do corretor na ordem **Início · Clientes · Imóveis · Estúdio · Página · Ajustes**, mais Equipe da plataforma › Corretores para a equipe. A coluna fixa de menu à esquerda saiu na versão 0.1.80 |
 | **Lista** | Coluna da esquerda | O que existe naquela tela (em Números, os relatórios; em Página, os blocos). O item escolhido fica no endereço (`?item=`; em Números, `?relatorio=`): recarregar ou abrir o link guardado reabre o mesmo |
-| **Foco** | Coluna do meio, a mais larga | O que você está fazendo: o item aberto e as ações principais |
-| **Contexto** | Coluna da direita | O que ajuda a decidir sobre o item aberto. O Assistente, quando aberto, ocupa esta coluna |
+| **Foco** | Coluna da direita | O que você está fazendo: o item aberto e as ações principais e, embaixo, o que ajuda a decidir sobre ele (o antigo contexto) |
 
-- As colunas da esquerda (360 px) e da direita (340 px) têm largura fixa; a do meio fica com o resto. A da direita mostra "Escolha um item" enquanto nada está aberto.
-- No celular, aparece uma coluna por vez, com abas para trocar entre elas. Exceção: Hoje, numa só rolagem, com abas só quando o Assistente está aberto.
+- No computador, as duas colunas têm a largura do desenho aprovado de cada tela, na proporção da área do app, com 16 px entre elas. O Estúdio e o Funil de Clientes seguem por enquanto em três colunas (360 px · o resto · 340 px). O Assistente aberto fica na coluna da direita e o item aberto passa para o meio, sem perder o que você estava fazendo.
+- No celular, uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo. O Estúdio, o Funil e o Assistente aberto seguem com abas.
 
 **Criar**, no alto de toda tela do corretor, abre:
 
@@ -155,7 +159,7 @@ volta com o valor para você ajustar.
 - Se algo não carregou, aparece uma frase curta com **Tentar de novo**.
 - O que não existe ou é de outra conta aparece como **Não encontrado**, nunca como "sem permissão".
 - Quando o Instagram desconecta, o Estúdio não mostra faixa: a coluna da esquerda traz uma frase discreta, "Seu Instagram desconectou. Para publicar direto daqui, reconecte em", com o atalho **Ajustes › Conexões**, e a peça passa a oferecer **Baixar** no lugar de Publicar.
-- Quando a IA não está liberada, aparece o aviso "IA indisponível agora" e o resto da tela funciona (Hoje, ficha do cliente, Negociações, Estúdio, Ajustes › Agentes › Negociador e o Assistente).
+- Quando a IA não está liberada, aparece o aviso "IA indisponível agora" e o resto da tela funciona (Início, ficha do cliente, Negociações, Estúdio, Ajustes › Agentes › Negociador e o Assistente).
 - A faixa "Créditos do mês acabaram" está pronta, mas ainda não aparece: nenhuma função gasta crédito antes do Mensageiro.
 
 ## Atalhos e busca

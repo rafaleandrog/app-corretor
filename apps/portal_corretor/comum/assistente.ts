@@ -7,7 +7,7 @@ export { ARTIGOS, type ArtigoAjuda };
 
 /** Telas do app, com os nomes do Padrão B (D-103): nome, para a IA dizer aonde ir, e o artigo da ajuda que fala dela. */
 export const TELAS_APP: Record<string, { nome: string; doc: string }> = {
-  '/': { nome: 'Hoje', doc: 'funil' },
+  '/': { nome: 'Início', doc: 'funil' },
   '/clientes': { nome: 'Clientes', doc: 'clientes-e-agenda' },
   '/imoveis': { nome: 'Imóveis', doc: 'imoveis' },
   '/imoveis/novo': { nome: 'Imóveis › Novo imóvel', doc: 'imoveis' },
@@ -29,7 +29,7 @@ export const TELAS_APP: Record<string, { nome: string; doc: string }> = {
   // `/funil` é apelido que abre Clientes na visão Funil (D-83).
   '/funil': { nome: 'Clientes › Funil', doc: 'funil' },
   // `/agenda` é apelido que abre Hoje na aba Agenda (D-82).
-  '/agenda': { nome: 'Hoje › Agenda', doc: 'clientes-e-agenda' },
+  '/agenda': { nome: 'Início › Agenda', doc: 'clientes-e-agenda' },
   // `/empreendimentos` é apelido que abre Imóveis na aba Empreendimentos (D-84).
   '/empreendimentos': { nome: 'Imóveis › Empreendimentos', doc: 'imoveis' },
 };

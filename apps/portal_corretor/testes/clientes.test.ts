@@ -39,7 +39,7 @@ test('Clientes entra na moldura do Padrão B e o app troca o endereço antigo ao
   assert.match(indice, /clientes: \{ titulo: 'Clientes', papel: 'corretor', moldura: true/);
   assert.match(indice, /fichaCanonica\(sub, window\.location\.search\)/);
   const tela = raiz('frontend/telas/clientes.ts');
-  assert.match(tela, /moldura\(\s*\{ menu: '\/clientes', lista, centro, contexto/);
+  assert.match(tela, /moldura\(\s*\{ menu: '\/clientes', referencia: 'clientes', lista, centro, contexto/);
   // A ficha nas abas da P04; a Negociação entra com o D3.
   assert.match(raiz('frontend/telas/ficha-contato.ts'), /\{ id: 'resumo', label: 'Resumo' \},\s*\{ id: 'linha', label: 'Linha do tempo' \},\s*\{ id: 'enviados', label: 'Enviados' \},\s*\{ id: 'negocios', label: 'Negócios' \},/);
 });

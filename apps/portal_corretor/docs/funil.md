@@ -1,6 +1,6 @@
 ---
 titulo: Funil, temperatura e fila do dia
-descricao: A visão Funil de Clientes, os documentos do negócio, temperatura do contato com motivo, abordagens recomendadas e a fila do dia em Hoje.
+descricao: A visão Funil de Clientes, os documentos do negócio, temperatura do contato com motivo, abordagens recomendadas e a fila do dia no Início.
 ---
 
 # Funil, temperatura e fila do dia
@@ -35,7 +35,7 @@ o padrão:
   motivo "Novo, sem conversa registrada" (a data de último contato é a do cadastro, de propósito, para
   o filtro "parados há N dias"; o texto "Conversou hoje" só aparece com conversa de fato).
 - **Quem é só proprietário não mostra chip nem motivo de temperatura** na Lista de Clientes, na
-  ficha, no quadro do Funil, na fila de Hoje e em Conversas: a temperatura mede a intenção de
+  ficha, no quadro do Funil, na fila do Início e em Conversas: a temperatura mede a intenção de
   compra. Quem também é comprador (ou tem outro papel) mantém o chip. O que **segue pelo valor
   gravado**, sem mudança: os filtros e as contagens por temperatura, a entrada na fila do dia como
   "quente sem resposta" (o cartão sai sem chip e com o texto "Sem contato há mais de um dia"), o
@@ -210,7 +210,7 @@ na lista de **Nova abordagem** enquanto faltar alguma das três temperaturas; qu
 Na mesma tela, abaixo das etapas, a seção **Regras prontas**: cinco regras fixas que você liga e desliga,
 uma por linha, com o interruptor, o número de dias (ou de horas, na visita) quando a regra tem um, e a
 linha do último disparo ("Último disparo: hoje, 9:12 · 14 nos últimos 30 dias", ou "Ainda não disparou").
-Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **tarefas e avisos no Hoje** e
+Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **tarefas e avisos no Início** e
 **nada é enviado ao cliente sozinho**.
 
 | Regra | Quando dispara | O que faz | Padrão |
@@ -224,7 +224,7 @@ Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **
 - **Cada tarefa nasce uma vez só**, mesmo que a regra rode de novo ou o aviso chegue duas vezes. A tarefa
   que você apagou ou concluiu **não volta**. No "Sem resposta", se você falar com o cliente e ele sumir de
   novo, é outro período de silêncio e outra tarefa.
-- **Desligar** uma regra mostra "Desligada. Nada novo será criado; o que já foi criado continua no Hoje."
+- **Desligar** uma regra mostra "Desligada. Nada novo será criado; o que já foi criado continua no Início."
 - "Sem resposta" e "Proposta que vence" rodam **uma vez por dia**, no horário que o administrador da
   instância escolheu para as rotinas do app (rotina "Regras prontas do dia"). Em cada execução, cada conta recebe no
   máximo 200 tarefas novas entre as duas (o teto é somado, não por regra); o que passar fica para a execução seguinte, e só entra se ainda for elegível: o contato segue sem conversa e a proposta segue dentro do prazo. Proposta com validade já vencida não entra. Se o teto estourar de novo, espera mais um dia.
@@ -234,7 +234,7 @@ Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **
   escolhido). Vale até num dia que já passou não é aceito: o formulário reabre com o aviso "a validade já
   passou". Sem o campo, a oferta fica sem prazo e a regra não avisa.
 - **O aviso sai uma vez por proposta, e não se perde.** O app guarda quando o aviso `proposta_vencendo` foi
-  publicado. Se a publicação falhar (o aviso não saiu), a tarefa continua no Hoje e o aviso é tentado de novo
+  publicado. Se a publicação falhar (o aviso não saiu), a tarefa continua no Início e o aviso é tentado de novo
   na execução seguinte, enquanto a proposta estiver dentro do prazo e a regra ligada. Duas exceções: se o app
   não conseguir guardar esse registro depois de publicar, o aviso sai de novo na execução seguinte; e as
   propostas de antes da versão 0.1.74 não têm o registro, então as que ainda estão no prazo recebem um aviso
@@ -260,16 +260,18 @@ um assistente ou integração que só lê não ver o funil vazio), ou no primeir
 escolhida (quem atende várias contas) ou com acesso só de leitura, a leitura das etapas não grava e a
 tela prepara pelo pedido próprio; as outras leituras nunca gravam.
 
-## Hoje (antes, Início)
+## Início (até a 0.1.80, Hoje)
 
-**Hoje** responde "o que eu faço agora". Ela vem em três colunas. No celular, sem abas, tudo numa
+**Início** (o item do menu se chamava **Hoje** até a versão 0.1.80) responde "o que eu faço agora". Ela
+vem em duas colunas: à esquerda, os atalhos, "Precisa de você" e Primeiros passos; à direita, a fila e,
+embaixo, a agenda de hoje, os Resultados e a Dica. No celular, sem abas, tudo numa
 só rolagem: os atalhos do dia (**Criar · Imóveis · Assistente**, e **Conversas** antes deles só com os [recursos congelados](README.md#recursos-congelados) ligados), "Precisa de você", a fila do dia em
 linhas compactas (ou a Agenda dos próximos 14 dias, quando ela está escolhida: a Agenda troca só o
 bloco da fila), os demais blocos da coluna esquerda (Primeiros passos, enquanto houver passo a
 fazer, o aviso de CRECI e o banner da conta de demonstração, quando existem) e, embaixo, o
 contexto: a agenda de hoje, os Resultados e a Dica do Assistente. Ao girar o aparelho ou redimensionar a
-janela, Hoje se redesenha com a estrutura certa. Com o Assistente aberto no celular, a tela volta
-às três colunas, em abas. O endereço `/hoje` também abre a tela.
+janela, a tela se redesenha com a estrutura certa. Com o Assistente aberto, a tela volta às três
+colunas (no celular, em abas). O endereço `/hoje` também abre a tela.
 
 **À esquerda:**
 
@@ -331,14 +333,14 @@ O cartão da tarefa automática traz o ícone de raio, o selo **Automático**, o
 (por exemplo "Sem resposta · 3 dias"), o título da tarefa e, em uma linha, por que ela nasceu.
 
 Aparecem 8 cartões; o resto fica em **Mais N para depois**. O WhatsApp abre na ficha, no clique do
-**Fazer agora** de lá: Hoje e a visão Funil só levam até a mensagem pronta (e ela só é gerada se o contato
+**Fazer agora** de lá: o Início e a visão Funil só levam até a mensagem pronta (e ela só é gerada se o contato
 tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadastrar um cliente** e **Importar planilha**; na conta sem nenhum cliente (`tem_cliente` de `GET /inicio`: nenhum contato, removidos não contam), também um cartão cinza com o selo **Exemplo** ("Responder Marina"), que nunca é gravado nem clicável. Com clientes cadastrados, num dia só tranquilo, sem o exemplo, mesmo que os Primeiros passos estejam por fazer.
 
 **À direita:**
 
 - **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. Sem nada marcado, diz "Nada marcado para hoje"; na conta sem nenhuma atividade (`tem_atividade` de `GET /inicio`: nenhuma atividade de qualquer status e dia, removidas não contam; não é a regra da fila, que olha clientes), mostra também o cartão **Exemplo** ("15h visita com João, Rua das Flores") e o botão **Agendar visita**, que abre o formulário de nova visita. **Ver agenda** troca o centro pela lista
   dos próximos 14 dias (ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda)), e **Voltar
-  para a fila** desfaz. O endereço `/agenda` abre Hoje direto na agenda.
+  para a fila** desfaz. O endereço `/agenda` abre o Início direto na agenda.
 - **Resultados**: com o período em **7 dias** ou **30 dias**, quatro números — **Leads novos**, **Tempo de
   primeiro contato**, **Visitas marcadas** e **Negócios em aberto** —, cada um com a linha de fonte, período e
   fórmula embaixo, que se arrumam lado a lado conforme a largura que sobra no cartão (quando sobra pouco,
@@ -346,7 +348,7 @@ tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadast
   visitas, os cliques no WhatsApp e os contatos pelo formulário da [Página](minha-pagina.md#medição) (sempre
   30 dias, qualquer que seja o período escolhido) e o atalho **Ver a Página**; fora do ar, "Sua página não
   está no ar." e **Abrir a Página**; e **Ver relatório completo**, que abre Números. Sem dado, uma frase no lugar do número. Como cada número é
-  contado: [Números › Resultados no Hoje](desempenho.md#resultados-no-hoje).
+  contado: [Números › Resultados no Início](desempenho.md#resultados-no-início).
 - **Dica do Assistente**: uma sugestão a partir do que está na tela e um botão só: com uma **ação**
   quando há o que fazer, o botão da ação; sem ação, **Perguntar ao Assistente**. Com ação: com um quente sem resposta, **Criar o lembrete** (uma ligação daqui a 1 hora para
   responder a ele); com uma abordagem atrasada, um retorno daqui a 2 horas; com uma peça aprovada
@@ -355,9 +357,9 @@ tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadast
   ação (o primeiro passo ainda não feito, ou "nada urgente"), **Perguntar ao Assistente** abre o
   Assistente já com a dica como pergunta; quando a IA não está liberada, esse botão fica desligado,
   com a nota "IA indisponível agora" embaixo. O botão de uma ação não usa IA e funciona igual com a
-  IA fora do ar. Sem IA, uma faixa no alto do centro avisa; o resto de Hoje funciona.
+  IA fora do ar. Sem IA, uma faixa no alto do centro avisa; o resto do Início funciona.
 
-Tudo vem numa chamada só (`GET /inicio`), relida a cada vez que você entra em Hoje ou troca de conta. Ao trocar de conta, Hoje mostra
+Tudo vem numa chamada só (`GET /inicio`), relida a cada vez que você entra no Início ou troca de conta. Ao trocar de conta, o Início mostra
 "carregando" até chegarem os dados da conta nova (nada da conta anterior fica na tela); se a
 releitura falhar, aparece o erro com **Tentar de novo** no lugar dos dados; se a resposta for 403 ou 404, aparece **Não encontrado**.
 

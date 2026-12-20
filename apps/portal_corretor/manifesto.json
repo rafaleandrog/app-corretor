@@ -60,7 +60,7 @@
   },
   "nav": [
     {
-      "titulo": "Hoje",
+      "titulo": "Início",
       "rota": "/",
       "icone": "fa-solid fa-house"
     },

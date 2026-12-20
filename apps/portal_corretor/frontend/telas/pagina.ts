@@ -609,7 +609,7 @@ export function renderPagina(atualizar: () => void) {
   const rotulos = { lista: 'Blocos', centro: 'Prévia', contexto: 'Ajustes' };
   if (!estado.visao) {
     const centro = estado.falha ? estadoDaFalha(estado.falha, () => void carregar()) : estadoTela('carregando', { mensagem: 'Carregando a página…' });
-    return moldura({ menu: '/pagina', lista: nothing, centro, contexto: nothing, rotulos }, atualizar);
+    return moldura({ menu: '/pagina', referencia: 'pagina', lista: nothing, centro, contexto: nothing, rotulos }, atualizar);
   }
-  return moldura({ menu: '/pagina', lista: colunaBlocos(), centro: colunaPrevia(), contexto: colunaAjustes(), rotulos }, atualizar);
+  return moldura({ menu: '/pagina', referencia: 'pagina', lista: colunaBlocos(), centro: colunaPrevia(), contexto: colunaAjustes(), rotulos }, atualizar);
 }
