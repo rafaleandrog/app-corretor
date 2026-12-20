@@ -7,7 +7,7 @@ descricao: A tela de Ajustes (Seu perfil, Agentes, WhatsApp, Instagram e Canva, 
 
 **Ajustes** é a última tela do menu. Ela segue o desenho das outras telas, em duas colunas: as seções à
 esquerda e, à direita, o conteúdo com a ajuda embaixo (no celular, uma coluna só, numa rolagem). O que
-segue descreve cada parte. No topo da entrada de Ajustes, um cartão **Situação** resume o que está
+segue descreve cada parte. No topo do menu de Ajustes, um cartão **Situação** resume o que está
 valendo: Página (no ar · N imóveis), WhatsApp e Agentes (N ligados · N decisões esperam você).
 
 - **à esquerda**, as seções, cada uma com uma linha do que está valendo (por exemplo, "Instagram

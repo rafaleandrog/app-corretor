@@ -207,9 +207,9 @@ export function renderAjustes(atualizar: () => void) {
   const marcado = itemDoMenu(aba);
   // "Situação" (#389): só leitura, no topo da coluna do menu (duas colunas; empilha em 390 px). Sem dado, a linha fica sem valor.
   const situacao = html`<urbi-card titulo="Situação" icone="fa-solid fa-gauge"><urbi-stack>
-    ${linhasDaSituacao(estadoMenu.dados).map((l) => html`<urbi-linha justificar="entre" alinhar="centro">
+    ${linhasDaSituacao(estadoMenu.dados).map((l) => html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
       <urbi-prosa papel="secundario">${l.rotulo}</urbi-prosa>
-      <urbi-linha alinhar="centro">${l.badge ? html`<urbi-badge cor=${l.badge.cor}>${l.badge.texto}</urbi-badge>` : nothing}${l.valor ? html`<urbi-prosa>${l.valor}</urbi-prosa>` : nothing}</urbi-linha>
+      <urbi-linha alinhar="centro" quebrar>${l.badge ? html`<urbi-badge cor=${l.badge.cor}>${l.badge.texto}</urbi-badge>` : nothing}${l.valor ? html`<urbi-prosa>${l.valor}</urbi-prosa>` : nothing}</urbi-linha>
     </urbi-linha>`)}
   </urbi-stack></urbi-card>`;
   const lista = html`<urbi-stack>

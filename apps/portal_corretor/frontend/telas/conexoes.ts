@@ -297,7 +297,7 @@ export class PcAjustesWhatsapp extends LitElement {
           <urbi-linha justificar="entre" quebrar alinhar="centro"><urbi-prosa papel="secundario">Botão na sua Página</urbi-prosa><urbi-badge cor=${d.botao ? 'sucesso' : 'padrao'}>${d.botao ? 'Ligado' : 'Desligado'}</urbi-badge></urbi-linha>
           <urbi-linha justificar="entre" quebrar><urbi-prosa papel="secundario">Cliques no botão de WhatsApp da sua Página (30 dias)</urbi-prosa><urbi-prosa>${d.cliques === null ? (d.noAr ? 'Ainda sem medição' : 'Página fora do ar') : d.cliques}</urbi-prosa></urbi-linha>
           <urbi-linha justificar="entre" quebrar alinhar="centro"><urbi-prosa papel="secundario">Conversas no app</urbi-prosa><urbi-badge cor="alerta">Indisponível</urbi-badge></urbi-linha>
-          ${d.telefone ? nothing : html`<urbi-prosa papel="dica">Sem número, o botão da Página não aparece. Informe o seu WhatsApp em Seu perfil.</urbi-prosa>`}
+          ${d.telefone ? nothing : html`<urbi-prosa papel="dica">Informe o seu WhatsApp em Seu perfil, porque sem número o botão da Página não aparece.</urbi-prosa>`}
         </urbi-stack>
       </urbi-card>
       <urbi-card titulo="Chaves" icone="fa-solid fa-toggle-on">
