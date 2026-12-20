@@ -198,6 +198,10 @@ O detalhe da negociação (`GET /negociacoes/:id`) traz, pronto para a tela do N
   prevista" do Início, que soma os negócios em aberto pesando cada um pela etapa, por isso o rótulo é
   diferente. Sem valor nem comissão no negócio, o campo vem vazio (nunca R$ 0).
 
+Ao lado do resumo vem `conducao`, quem conduz a negociação agora: `{ "por", "rotulo", "ativa" }`, com `por`
+`persona` (o Negociador conectado à sua conta, "Negociador"), `motor` (o Negociador do app, "Negociador do app",
+`ativa` = ligado nos ajustes), `humano` (a pessoa atribuída, "Negociador da equipe") ou `corretor` ("Você").
+
 Para o **corretor** e para o **negociador humano** a quem a negociação está atribuída, o detalhe
 traz também o cartão **"O que o proprietário aceita"** (`mandato_resumo`), sempre com a marca "só
 você vê": preço pedido, alvo, **mínimo aceito** (o ponto de recuo), número de rodadas e passo máximo
@@ -357,6 +361,14 @@ A **rodada** é calculada pelo app: cada oferta do comprador abre uma rodada, e 
 vendedor ou do proprietário fica na rodada aberta. A negociação guarda o número de rodadas.
 
 ## Como o Negociador IA decide e o que ele nunca faz
+
+O Negociador IA roda de dois jeitos, **um por vez em cada conta**: dentro do app (o motor de sempre, com
+Pedir sugestão e o "Faz sozinho") ou **conectado à sua conta**, como usuário de serviço na sua conta de IA
+(Ajustes › Agentes; ver "Os agentes como usuários de serviço" em Agentes). Com o conectado ativo, a fala de
+preço e a oferta do cliente vão para ele e o motor do app não age na sua conta; sem ele, ou com ele fora do ar,
+vale o motor do app. Os dois passam pelas **mesmas 7 garantias abaixo, no mesmo código**, e o conectado só
+envia sozinho com Negociar delegado. A tela da negociação diz quem conduz (`conducao`: o Negociador
+conectado, o do app, a pessoa atribuída ou você).
 
 Ao pedir uma sugestão (com a última mensagem do cliente, se houver), o Negociador recebe o imóvel,
 o mandato, a escada de propostas, as últimas 30 mensagens da negociação, as objeções já vistas e as

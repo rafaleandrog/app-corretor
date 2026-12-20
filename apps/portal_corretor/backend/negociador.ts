@@ -44,6 +44,7 @@ import {
   ultimaPropostaId,
 } from './negociacao';
 import { contaDoRequest } from './vitrine';
+import { negociadorDeForaAtivo } from './negociador-persona';
 import { BLOQUEIO_LIMITE_DIARIO, mensagemLimiteDiario } from '../comum/agentes';
 import { limiteDiarioNegociador, respostasDeHoje } from './agentes-dados';
 
@@ -155,7 +156,7 @@ async function carregar(dados: HelperDados, negociacao: Linha, conta: number, us
 }
 
 /** Valores públicos que um texto pode citar sem vazar: a contraproposta, o preço pedido e as propostas. */
-const permitidosDe = (mandato: MandatoMotor, propostas: PropostaResumo[], valor_c?: number | null) => [valor_c ?? 0, mandato.preco_pedido_c, ...propostas.map((p) => p.valor_c)];
+export const permitidosDe = (mandato: MandatoMotor, propostas: PropostaResumo[], valor_c?: number | null) => [valor_c ?? 0, mandato.preco_pedido_c, ...propostas.map((p) => p.valor_c)];
 
 /** Os vazamentos de um texto contra cada mandato dado (o lido antes e o lido sob a trava, se diferem). */
 const vazaEm = (texto: string | null | undefined, mandatos: MandatoMotor[], permitidos: number[]) => mandatos.flatMap((m) => vazamentos(texto, m, permitidos));
@@ -165,7 +166,7 @@ const vazaEm = (texto: string | null | undefined, mandatos: MandatoMotor[], perm
  * condições, concessão, contrapartida, fonte da estimativa, resumo, motivo, interesses e o trecho da
  * objeção) que revele recuo, alvo ou BATNA é retido, nunca gravado nem devolvido. `vazados` diz quais.
  */
-function respostaGuardavel(resposta: RespostaNegociador, mandatos: MandatoMotor[], permitidos: number[]): { guardada: RespostaNegociador; vazados: string[] } {
+export function respostaGuardavel(resposta: RespostaNegociador, mandatos: MandatoMotor[], permitidos: number[]): { guardada: RespostaNegociador; vazados: string[] } {
   const vazados: string[] = [];
   const reter = (campo: string, texto: string | null) => {
     if (!texto || !vazaEm(texto, mandatos, permitidos).length) return texto;
@@ -198,7 +199,7 @@ function respostaGuardavel(resposta: RespostaNegociador, mandatos: MandatoMotor[
 }
 
 /** Mandato e propostas lidos com a negociação já travada (dentro da transação). */
-async function estadoTravado(trx: Parameters<typeof gravarPropostaTravada>[0], viva: Linha) {
+export async function estadoTravado(trx: Parameters<typeof gravarPropostaTravada>[0], viva: Linha) {
   const [mandato, propostas] = await Promise.all([
     mandatoVigente(trx, viva),
     trx.varrerTudo('propostas', { filtros: { negociacao_id: Number(viva.id) }, ordenar: 'id', ordem: 'asc', maximo: 500 }),
@@ -217,7 +218,64 @@ async function gravarEstado(trx: Parameters<typeof gravarPropostaTravada>[0], vi
   if (!salva) throw new Error(`negociação ${viva.id} mudou de estado sob a própria trava`);
 }
 
-type RecusaMotor = 'nao_encontrada' | 'encerrada' | 'acordo';
+/**
+ * O envio automático ("faz sozinho", no portal), o MESMO para o motor do app e para o Negociador de fora (B14,
+ * rota da persona): o texto que o cliente recebe é montado pelo código (valor, item e contrapartida como estão
+ * no mandato, validade), nunca o do modelo, e a segunda trava confere que nem ele cita recuo, alvo ou BATNA
+ * (o corretor pode ter escrito o recuo no item do mandato). `limpo` falso: nada sai sozinho.
+ */
+export function envioAutomatico(
+  cp: { valor_c: number | null; concessao: string | null; validade_horas: number | null } | null | undefined,
+  mandato: MandatoMotor | null,
+  propostas: PropostaResumo[],
+  nomeCliente: unknown,
+): { item: ReturnType<typeof itemDoMandato> | null; texto: string | null; limpo: boolean } {
+  const item = cp?.concessao && mandato ? itemDoMandato(cp.concessao, mandato.concessoes) : null;
+  const texto = cp?.valor_c
+    ? mensagemDoEnvioAutomatico({ valor_c: cp.valor_c, item, validade_horas: cp.validade_horas, primeiro_nome: String(nomeCliente ?? '').split(/\s+/)[0] })
+    : null;
+  const limpo = !!texto && !!mandato && vazamentos(texto, mandato, permitidosDe(mandato, propostas, cp?.valor_c)).length === 0;
+  return { item, texto, limpo };
+}
+
+/**
+ * Grava o envio automático com a negociação já TRAVADA nesta transação: a proposta do vendedor (sem texto do
+ * modelo: condições de fora, concessão e contrapartida do mandato) e a negociação em `aguardando_cliente`.
+ * Recusa aqui é bug (a trava é de quem chama), e lançar desfaz a transação inteira.
+ */
+export async function gravarEnvioAutomatico(
+  trx: Parameters<typeof gravarPropostaTravada>[0],
+  viva: Linha,
+  cp: { valor_c: number; validade_horas: number | null },
+  item: ReturnType<typeof itemDoMandato> | null,
+  autor_usuario_id: number | null,
+): Promise<Linha> {
+  const nid = Number(viva.id);
+  const r = await gravarPropostaTravada(trx, nid, {
+    direcao: 'vendedor',
+    autor_tipo: 'negociador_ia',
+    autor_usuario_id,
+    valor_c: cp.valor_c,
+    condicoes: null,
+    concessao: item?.item ?? null,
+    contrapartida: item?.contrapartida ?? null,
+    validade_ate: cp.validade_horas ? new Date(Date.now() + cp.validade_horas * 3600e3) : null,
+    canal: 'portal',
+    estado: 'enviada',
+  });
+  if ('recusa' in r) throw new Error(`negociação ${nid} recusou a proposta sob a própria trava`);
+  await gravarEstado(trx, viva, 'aguardando_cliente');
+  return r.proposta;
+}
+
+type RecusaMotor = 'nao_encontrada' | 'encerrada' | 'acordo' | 'persona';
+
+const MENSAGEM_PERSONA = 'O Negociador conectado à sua conta conduz esta negociação: o Negociador do app não age nela enquanto ele estiver ativo.';
+
+/** B14: com o Negociador de fora ativo na conta, o motor do app não age na negociação conduzida pela IA. */
+async function personaConduz(dados: HelperDados, conta: number, n: Linha) {
+  return n.conduzida_por === 'ia' && (await negociadorDeForaAtivo(dados, conta));
+}
 
 /** Por que o motor não age nesta negociação (encerrada ou acordo proposto), ou null se ele age. */
 const recusaDe = (viva: Linha): RecusaMotor | null => (encerrada(viva) ? 'encerrada' : viva.estado === ACORDO_PROPOSTO ? 'acordo' : null);
@@ -225,6 +283,7 @@ const recusaDe = (viva: Linha): RecusaMotor | null => (encerrada(viva) ? 'encerr
 function responderRecusa(res: Response, recusa: RecusaMotor) {
   if (recusa === 'nao_encontrada') return erro(res, 404, 'NAO_ENCONTRADO', NAO_ENCONTRADA);
   if (recusa === 'encerrada') return erro(res, 409, 'NEGOCIACAO_ENCERRADA', MENSAGEM_ENCERRADA);
+  if (recusa === 'persona') return erro(res, 409, 'NEGOCIADOR_DE_FORA', MENSAGEM_PERSONA);
   return erro(res, 409, 'ACORDO_PROPOSTO', MENSAGEM_ACORDO);
 }
 
@@ -294,12 +353,14 @@ export async function executarMotor(meio: MeioMotor, nid: number, entrada: { men
   const lido = await meio.emLeitura(async (dados) => {
     const negociacao = await dados.buscar('negociacoes', nid);
     if (!negociacao || Number(negociacao.conta_id) !== meio.conta) return null;
-    return { negociacao, ctx: await carregar(dados, negociacao, meio.conta, meio.usuario.id) };
+    return { negociacao, ctx: await carregar(dados, negociacao, meio.conta, meio.usuario.id), persona: await personaConduz(dados, meio.conta, negociacao) };
   });
   if (!lido) return { recusa: 'nao_encontrada' };
   const { negociacao, ctx } = lido;
   const recusaAntes = recusaDe(negociacao);
   if (recusaAntes) return { recusa: recusaAntes };
+  // Um só conduz por vez (B14): com o Negociador de fora ativo na conta, o motor não roda (nem gasta IA).
+  if (lido.persona) return { recusa: 'persona' };
 
   // Sem mandato vigente o Negociador não age (10.9.5): passa ao corretor sem gastar chamada de IA.
   // A chamada de IA fica FORA da transação (não segura a trava da negociação esperando o modelo).
@@ -352,6 +413,8 @@ export async function executarMotor(meio: MeioMotor, nid: number, entrada: { men
     if (!viva) return { recusa: 'nao_encontrada' as const };
     const recusa = recusaDe(viva);
     if (recusa) return { recusa };
+    // A persona pode ter ficado ativa (ou a negociação voltado à IA) enquanto a IA pensava: o motor não grava.
+    if (await personaConduz(trx, meio.conta, viva)) return { recusa: 'persona' as const };
     const agora = await estadoTravado(trx, viva);
     const automatico = agora.mandato?.autonomia === 'faz_sozinho' && viva.conduzida_por === 'ia';
     const validacao = validarMovimento(movimento, agora.mandato, agora.propostas, { hoje: dia, canal, automatico });
@@ -364,13 +427,7 @@ export async function executarMotor(meio: MeioMotor, nid: number, entrada: { men
     const cp = resposta?.movimento === 'contraproposta' ? resposta.contraproposta : null;
     // O que sai sozinho é só o que o código monta com campos estruturados (decisão do dono): o valor,
     // a concessão e a contrapartida como estão no mandato e a validade. O texto do modelo, não.
-    const item = cp?.concessao && agora.mandato ? itemDoMandato(cp.concessao, agora.mandato.concessoes) : null;
-    const textoAutomatico = cp?.valor_c
-      ? mensagemDoEnvioAutomatico({ valor_c: cp.valor_c, item, validade_horas: cp.validade_horas, primeiro_nome: String(ctx.contato?.nome ?? '').split(/\s+/)[0] })
-      : null;
-    // Segunda trava: se o próprio texto montado citasse algo sigiloso (o corretor escreveu o recuo no
-    // item do mandato), ele não sai sozinho.
-    const textoLimpo = !!textoAutomatico && !!agora.mandato && vazamentos(textoAutomatico, agora.mandato, permitidosDe(agora.mandato, agora.propostas, cp?.valor_c)).length === 0;
+    const { item, texto: textoAutomatico, limpo: textoLimpo } = envioAutomatico(cp, agora.mandato, agora.propostas, ctx.contato?.nome);
     const enviaSozinho = !passagem && !mudou && automatico && canal === 'portal' && !!cp?.valor_c && textoLimpo;
     // Sigilo do que se grava e se devolve: contra o mandato lido antes (o que a IA viu) e o de agora.
     const mandatos = [ctx.mandato, agora.mandato].filter((m): m is MandatoMotor => !!m);
@@ -401,24 +458,7 @@ export async function executarMotor(meio: MeioMotor, nid: number, entrada: { men
     // Faz sozinho, dentro do mandato e no portal: a contraproposta sai sem o corretor (10.9.3).
     let proposta: Linha | null = null;
     if (enviaSozinho) {
-      const r = await gravarPropostaTravada(trx, nid, {
-        direcao: 'vendedor',
-        autor_tipo: 'negociador_ia',
-        autor_usuario_id: null,
-        valor_c: cp!.valor_c!,
-        // Sem texto do modelo na proposta que o cliente vê: as condições ficam de fora, e a concessão e
-        // a contrapartida são as do mandato.
-        condicoes: null,
-        concessao: item?.item ?? null,
-        contrapartida: item?.contrapartida ?? null,
-        validade_ate: cp!.validade_horas ? new Date(Date.now() + cp!.validade_horas * 3600e3) : null,
-        canal: 'portal',
-        estado: 'enviada',
-      });
-      // A trava já é nossa: recusa aqui é bug, e lançar desfaz tudo.
-      if ('recusa' in r) throw new Error(`negociação ${nid} recusou a proposta sob a própria trava`);
-      proposta = r.proposta;
-      await gravarEstado(trx, viva, 'aguardando_cliente');
+      proposta = await gravarEnvioAutomatico(trx, viva, { valor_c: cp!.valor_c!, validade_horas: cp!.validade_horas }, item, null);
     }
     const execucao = await trx.criar('negociador_execucoes', {
       negociacao_id: nid,
