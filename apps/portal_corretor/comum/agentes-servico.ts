@@ -264,8 +264,6 @@ export const MOTIVO_TEXTO_COM_VALOR = 'A resposta cita valor: só você fala de 
 export const MOTIVO_SEM_TEXTO = 'O Mensageiro não escreveu o texto: quem responde é você.';
 export const MOTIVO_SEM_CONTATO = 'A entrada não tem cliente identificado: quem responde é você.';
 export const MOTIVO_DISCORDANCIA = 'O Porteiro e o Mensageiro leram a entrada de jeitos diferentes: escolha você.';
-export const MOTIVO_MOVIMENTO = 'O Negociador de fora ainda só sugere: o envio da contraproposta é seu.';
-
 /** O texto cita valor em reais ou percentual? Quem fala de valor com o cliente é o corretor (§ 5.1, `responder`). */
 export function textoComValor(t: string | null | undefined): boolean {
   if (!t) return false;

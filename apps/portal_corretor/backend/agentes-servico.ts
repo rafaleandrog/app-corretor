@@ -10,7 +10,6 @@ import {
   MENSAGENS_DO_CONTEXTO,
   MOTIVO_DISCORDANCIA,
   MOTIVO_FONTE,
-  MOTIVO_MOVIMENTO,
   MOTIVO_PEDIU_APROVACAO,
   MOTIVO_SEM_CONTATO,
   MOTIVO_SEM_EFEITO,
@@ -30,13 +29,16 @@ import {
 } from '../comum/agentes-servico';
 import { prazoDaUrgencia, tituloDaAcao, validarClassificacao, type Certeza, type Classificacao, type TipoAcao } from '../comum/envelope';
 import { ENCERRADOS } from '../comum/negociacao';
-import { sanearResposta, vazamentos } from '../comum/negociador';
+import { sanearResposta, validarMovimento, vazamentos } from '../comum/negociador';
 import { iso } from '../comum/funil';
 import { resumoDaMensagem } from '../comum/conversas';
 import { assincrono, erro, id, MENSAGEM_SEM_CONTA, semConta } from './acesso';
-import { aberta, clienteComNegocioAberto, idsDoCliente, marca, negociacaoDaConta, planoDoAgente, type NovoEnvelope } from './envelope';
+import { aberta, clienteComNegocioAberto, idsDoCliente, marca, negociacaoDaConta, planoDoAgente, type NovoEnvelope, type Plano as PlanoDoApp } from './envelope';
 import { registrarMensagem } from './conversas';
-import { mandatoVigente, paraMotor, paraResumo } from './negociacao';
+import { mandatoVigente, paraMotor, paraResumo, portalDa, publicar as publicarNegociacao } from './negociacao';
+import { envioAutomatico, estadoTravado, fonteDaEstimativa, gravarEnvioAutomatico, permitidosDe, respostaGuardavel } from './negociador';
+import { MOTIVO_CADEADO } from '../comum/agentes';
+import { diaCivil } from '../comum/fuso';
 import type { MandatoMotor } from '../comum/negociador';
 import { ehAvisoInterno, veioDeEnvio } from './portal';
 import { contaDoRequest } from './vitrine';
@@ -57,8 +59,8 @@ import { agendarLembrete, contarUso, motivoLimite, registrarSinal, tratarSemLemb
 //   Devolve o plano (§ 6A.1).
 // - Negociador (`negociador_ia`): só negociações abertas com `conduzida_por` = ia, com o mandato marcado
 //   como sigiloso, as propostas, as 30 últimas mensagens, as objeções e o imóvel. Devolve o movimento
-//   (10.9.8), que neste bloco vira só uma proposta em "Para você": nada é enviado ao cliente (o envio com
-//   as 7 garantias é o B14).
+//   (10.9.8). B14 (#375): a contraproposta delegada que passa nas 7 garantias (o mesmo código do motor do app)
+//   sai pelo Portal; o resto vai a "Para você" com o motivo.
 //
 // Nenhum id, valor ou conta vem do agente: `refs`, `remetente`, `valor_citado_c` e o texto da entrada são
 // lidos do banco. As rotas são montadas antes das de `/agentes/:modelo` (Ajustes › Agentes, do corretor).
@@ -947,6 +949,76 @@ const canonico = (v: unknown): string =>
  */
 const impressaoDoMovimento = (bruto: Record<string, unknown>) => createHash('sha256').update(canonico(bruto)).digest('hex');
 
+/** Frase do cartão quando o movimento passaria do recuo: o limite, sem dizer qual (nada do mandato no texto). */
+const MOTIVO_ABAIXO_DO_LIMITE = 'A contraproposta sugerida passa do limite combinado com o proprietário: quem decide é você.';
+const MOTIVO_PROPOSTA_DEPOIS = 'Chegou outra proposta depois deste pedido: o Negociador respondeu a uma situação que mudou. Quem decide é você.';
+/** Folga de relógio na guarda da proposta do vendedor depois do pedido. */
+const FOLGA_RELOGIO_MS = 5_000;
+const MOTIVO_TEXTO_DO_ENVIO = 'O texto que sairia ao cliente citaria um valor sigiloso do mandato: quem decide é você.';
+
+type DesfechoPersona =
+  | { estado: 'executada'; por_que_parou: null; texto: string; proposta_id: number; execucao_id: number }
+  | { estado: 'escalada'; por_que_parou: string; texto: string | null; proposta_id?: undefined; execucao_id: number };
+
+/**
+ * O movimento do Negociador de fora (B14), dentro da transação da rota, com a negociação já TRAVADA por
+ * `planoDoAgente`. Liberado pelo plano (as 7 garantias, os gatilhos de passagem e a delegação), o envio é o
+ * MESMO do motor do app (`envioAutomatico` e `gravarEnvioAutomatico`): a proposta do vendedor pelo Portal, com
+ * o texto montado pelo código (nunca o do agente) e a segunda trava do sigilo sobre esse texto. Não sai se
+ * chegou proposta depois do pedido (o "mudou" do motor). A persona nunca aceita o acordo, nunca envia abaixo do
+ * recuo e nunca muda o mandato: aqui não há caminho para isso. Toda passagem fica em `negociador_execucoes`.
+ */
+async function movimentoDaPersona(
+  trx: HelperDados,
+  o: { conta: number; acao: Linha; plano: PlanoDoApp; bruto: Record<string, unknown>; mensagem_cliente: string | null; autor: number },
+): Promise<DesfechoPersona> {
+  const viva = (await negociacaoDaConta(trx, o.conta, o.acao.refs?.negociacao_id, true))!;
+  const agora = await estadoTravado(trx, viva);
+  const resposta = sanearResposta(o.bruto);
+  const hoje = diaCivil(new Date(), 'America/Sao_Paulo');
+  const validacao = validarMovimento(resposta, agora.mandato, agora.propostas, { hoje, canal: 'portal', automatico: true });
+  const cp = resposta.movimento === 'contraproposta' ? resposta.contraproposta : null;
+  const permitidos = agora.mandato ? permitidosDe(agora.mandato, agora.propostas, cp?.valor_c) : [];
+  const guardavel = agora.mandato ? respostaGuardavel(resposta, [agora.mandato], permitidos) : null;
+  const guardada = guardavel?.guardada ?? null;
+  // O texto do agente vai ao cartão só sem vazamento (é rascunho: ao cliente sai só o texto montado pelo código).
+  const textoDoAgente = guardada?.mensagem && guardada.mensagem === resposta.mensagem ? guardada.mensagem : null;
+
+  let motivo: string | null = o.plano.estado === 'executada' ? null : (o.plano.por_que_parou ?? 'O Negociador passou a decisão para você.');
+  if (motivo === MOTIVO_CADEADO.abaixo_do_recuo) motivo = MOTIVO_ABAIXO_DO_LIMITE;
+  const desde = Date.parse(iso(o.acao.recebido_em) ?? '');
+  // A situação mudou depois do pedido: proposta do comprador depois dele, ou do vendedor desde pouco antes dele (outra
+  // resposta já saiu: dois movimentos de itens diferentes da mesma negociação não mandam duas contrapropostas, mesmo
+  // com empate ou defasagem de relógio entre o app e o banco).
+  const mudou = (p: Linha) => {
+    const em = Date.parse(iso(p.criado_em) ?? '');
+    return Number.isFinite(em) && (p.direcao === 'vendedor' ? em >= desde - FOLGA_RELOGIO_MS : em > desde);
+  };
+  if (!motivo && Number.isFinite(desde) && agora.linhas.some(mudou)) motivo = MOTIVO_PROPOSTA_DEPOIS;
+  // A validade da contraproposta: a do movimento, ou a padrão do mandato (como na aprovação do corretor).
+  const validade_horas = cp?.validade_horas ?? agora.mandato?.validade_contraproposta_horas ?? null;
+  const envio = !motivo && cp?.valor_c ? envioAutomatico({ ...cp, validade_horas }, agora.mandato, agora.propostas, (await trx.buscar('contatos', Number(viva.contato_id)))?.nome) : null;
+  if (!motivo && !envio?.limpo) motivo = MOTIVO_TEXTO_DO_ENVIO;
+
+  let proposta: Linha | null = null;
+  if (!motivo) proposta = await gravarEnvioAutomatico(trx, viva, { valor_c: cp!.valor_c!, validade_horas }, envio!.item, o.autor);
+  if (guardada?.teto_estimado_comprador_c) {
+    await trx.atualizar('negociacoes', Number(viva.id), { teto_estimado_comprador_c: guardada.teto_estimado_comprador_c, fonte_estimativa: fonteDaEstimativa(guardada.fonte_estimativa, o.mensagem_cliente) });
+  }
+  const execucao = await trx.criar('negociador_execucoes', {
+    negociacao_id: Number(viva.id),
+    mensagem_cliente: o.mensagem_cliente || null,
+    entrada: { canal: 'portal', automatico: true, persona: true, acao_id: Number(o.acao.id), mandato_versao: agora.mandato ? (viva.mandato_id ?? null) : null, rodadas: Number(viva.rodadas ?? 0) },
+    saida: guardada,
+    validacoes: { verificacoes: validacao.verificacoes, passagem: [], retidos: guardavel?.vazados ?? [] },
+    bloqueado_por: validacao.bloqueado_por.length ? validacao.bloqueado_por.join(',').slice(0, 300) : null,
+    decisao: proposta ? 'automatica' : 'passagem',
+    ...(proposta ? { proposta_id: proposta.id, mensagem_enviada: envio!.texto, decidida_em: new Date() } : {}),
+  });
+  if (proposta) return { estado: 'executada', por_que_parou: null, texto: envio!.texto!, proposta_id: Number(proposta.id), execucao_id: Number(execucao.id) };
+  return { estado: 'escalada', por_que_parou: motivo!.slice(0, 300), texto: textoDoAgente, execucao_id: Number(execucao.id) };
+}
+
 agentesServicoRotas.post(
   '/agentes/negociacoes/:id/movimento',
   persona('negociador'),
@@ -967,8 +1039,12 @@ agentesServicoRotas.post(
       return conflito(res, 'JA_TRATADO', 'Este item da fila já foi tratado.');
     }
     const conta = contaDoRequest(req);
-    const mensagem_cliente = await textoDaEntrada(dados, a.entrada_ref);
+    // A oferta pelo Portal (`entrada_ref` = a própria negociação) não tem texto: é a entrada sem mensagem (`''`),
+    // como o motor do app a trata (os gatilhos de 10.9.5 sem texto). Entrada com texto que não se lê escala.
+    const ofertaSemTexto = a.entrada_ref?.tabela === 'negociacoes' && Number(a.entrada_ref?.id) === Number(n.id);
+    const mensagem_cliente = ofertaSemTexto ? '' : await textoDaEntrada(dados, a.entrada_ref);
     let resposta: Linha = {};
+    const enviada: { proposta_id: number | null } = { proposta_id: null };
     try {
       await dados.transaction(async (trx: HelperDados) => {
         const atual = await trx.buscar('acoes_agente', Number(a.id), { travar: true });
@@ -984,31 +1060,37 @@ agentesServicoRotas.post(
           resposta = { limite: uso.limite };
           return;
         }
-        // As mesmas conferências do motor (as 7 garantias de 10.9.7 e os gatilhos de 10.9.5), só para dizer ao
-        // corretor por que parou. Neste bloco nada é enviado: o movimento é proposta em "Para você" (B14 envia).
+        // As 7 garantias de 10.9.7 e os gatilhos de 10.9.5, pelo MESMO código do motor do app (`planoDoAgente` →
+        // `validarMovimento` e `exigePassagem`, com a negociação travada), mais a delegação de `negociar` (B10):
+        // só sai sozinho a contraproposta com valor, delegada, com mandato vigente em "faz sozinho" com a
+        // autorização do proprietário. O resto vai a "Para você" com o motivo, sem citar recuo, alvo nem BATNA.
         const d = await planoDoAgente(trx, conta, {
           chave: String(atual.chave_idempotencia), agente: 'negociador', canal: atual.canal, nivel: 'porteiro', titulo: '',
           classificacao: { intencao: atual.intencao ?? 'falar_preco', tipo_acao: 'negociar', urgencia: atual.urgencia ?? 'hoje', sensibilidade: Array.isArray(atual.sensibilidade) ? atual.sensibilidade : [], destino: 'negociador', certeza: atual.certeza ?? 'media', resumo: atual.resumo ?? '' },
           remetente: atual.remetente ?? { papel: 'cliente' }, evento_fonte: atual.evento_fonte ?? { tipo: 'agente', id: null },
           refs: { ...(atual.refs ?? {}), negociacao_id: Number(n.id) }, movimento: bruto as NovoEnvelope['movimento'], mensagem_cliente,
         });
-        const passou = d.estado === 'executada';
-        // O texto do agente vai ao cartão só sem vazamento (o corretor confere e escreve; quem envia é o B14).
-        const m = paraMotor(await mandatoVigente(trx, n));
-        const texto = typeof guardado.mensagem === 'string' && !(m && vazamentos(guardado.mensagem, m, [guardado.contraproposta?.valor_c ?? 0, m.preco_pedido_c]).length) ? guardado.mensagem : null;
-        const estado = passou ? 'proposta' : 'escalada';
+        const desfecho = await movimentoDaPersona(trx, { conta, acao: atual, plano: d, bruto, mensagem_cliente, autor: eu(req) });
         const feita = await trx.atualizarSe('acoes_agente', Number(atual.id), {
-          agente: 'negociador', tipo_acao: 'negociar', estado, executado_por_id: eu(req), titulo: tituloDaAcao('negociar', 'cliente'),
-          por_que_parou: passou ? MOTIVO_MOVIMENTO : (d.por_que_parou ?? MOTIVO_MOVIMENTO),
-          sugestao: { ...(atual.sugestao ?? {}), texto, valor_c: guardado.contraproposta?.valor_c ?? null, movimento: guardado, movimento_impressao: impressao },
-          prazo_ate: iso(atual.prazo_ate) ?? prazoDaUrgencia(atual.urgencia ?? 'hoje', new Date()),
+          agente: 'negociador', tipo_acao: 'negociar', estado: desfecho.estado, executado_por_id: eu(req), titulo: tituloDaAcao('negociar', 'cliente'),
+          por_que_parou: desfecho.por_que_parou,
+          sugestao: { ...(atual.sugestao ?? {}), texto: desfecho.texto, valor_c: guardado.contraproposta?.valor_c ?? null, movimento: guardado, movimento_impressao: impressao },
+          ...(desfecho.estado === 'executada'
+            ? { feito_em: agoraIso(), prazo_ate: null, efeito: { proposta_id: desfecho.proposta_id, execucao_id: desfecho.execucao_id }, ...(d.aprovado_por_id ? { aprovado_por_id: d.aprovado_por_id } : {}) }
+            : { prazo_ate: iso(atual.prazo_ate) ?? prazoDaUrgencia(atual.urgencia ?? 'hoje', new Date()) }),
         }, { estado: 'a_planejar' });
         if (!feita) throw new Conflito('Este item da fila acabou de ser tratado.');
-        resposta = { id: Number(atual.id), estado, enviado: false };
+        enviada.proposta_id = desfecho.estado === 'executada' ? desfecho.proposta_id : null;
+        resposta = { id: Number(atual.id), estado: desfecho.estado, enviado: desfecho.estado === 'executada', ...(desfecho.estado === 'executada' ? {} : { motivo: desfecho.por_que_parou }) };
       });
     } catch (e) {
       if (e instanceof Conflito) return conflito(res, 'JA_TRATADO', e.message);
       throw e;
+    }
+    // Depois do commit (avisos: falha aqui não desfaz o envio): o evento só com ids e o Portal do cliente.
+    if (enviada.proposta_id) {
+      await publicarNegociacao(req, 'contraproposta_enviada', { negociacao_id: Number(n.id), proposta_id: enviada.proposta_id });
+      await portalDa(req, n);
     }
     if (resposta.limite) return limiteAtingido(res, 'negociador', resposta.limite);
     res.json(resposta);

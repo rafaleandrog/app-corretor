@@ -17,6 +17,7 @@ import { diaCivil } from '../comum/fuso';
 import { ENCERRADOS } from '../comum/negociacao';
 import { exigePassagem, sanearResposta, validarMovimento, type Garantia, type RespostaNegociador } from '../comum/negociador';
 import { publicarDoSistema } from './eventos';
+import { negociadorDeForaAtivo } from './negociador-persona';
 import { agendarLembreteDoSistema, marcarEsperando, porteiroConectado, tirarEsperando, tratarSemLembreteDoSistema } from './agente-parado';
 import { paraMotor, paraResumo } from './negociacao';
 
@@ -224,6 +225,19 @@ export async function planoDoAgente(trx: HelperDados, conta: number, e: NovoEnve
 const semNulos = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
 
 /**
+ * B14: a entrada do app que vai ao Negociador de fora. Fala de preço ou oferta (`negociar`, destino negociador,
+ * nunca o aceite do cliente) de uma negociação desta conta, aberta e conduzida pela IA agora (não pausada nem
+ * com o acordo no proprietário), com a persona Negociador ativa na conta.
+ */
+async function vaiAoNegociadorDeFora(trx: HelperDados, conta: number, e: NovoEnvelope, plano: Plano): Promise<boolean> {
+  const c = e.classificacao;
+  if (e.agente !== 'app' || plano.estado === 'executada' || c.tipo_acao !== 'negociar' || c.destino !== 'negociador' || c.intencao === 'aceitar_condicao') return false;
+  const n = await negociacaoDaConta(trx, conta, e.refs?.negociacao_id, false);
+  if (!n || !aberta(n) || n.conduzida_por !== 'ia' || ['pausada', 'aguardando_proprietario'].includes(String(n.estado))) return false;
+  return negociadorDeForaAtivo(trx, conta);
+}
+
+/**
  * Grava o envelope, uma vez por chave. Devolve a linha e se ela nasceu agora (só a nova publica
  * `entrada_recebida`). A corrida de duas entregas cai no único da chave (23505): a transação volta e a
  * reentrega acha a linha. Recusa (lança) o envelope que trouxer chave do mandato (recuo, alvo, BATNA).
@@ -253,7 +267,12 @@ export async function gravarEnvelope(trx: HelperDados, conta: number, entrada: N
   // de preço segue com a regra e o motor do Negociador de hoje (o Negociador de fora é o B14).
   const esperaPorteiro =
     e.agente === 'app' && plano.estado !== 'executada' && c.tipo_acao !== 'negociar' && (await porteiroConectado(trx, conta));
-  const estado = esperaPorteiro ? 'a_classificar' : plano.estado;
+  // B14 (§ 9.2 passo 7): com o Negociador de fora ativo, a fala de preço ou a oferta da negociação conduzida pela
+  // IA espera o movimento dele (`a_planejar`, na fila do Negociador), com o lembrete de agente parado. O aceite
+  // do cliente é sempre do corretor e não vai a ele.
+  const esperaNegociador = !esperaPorteiro && (await vaiAoNegociadorDeFora(trx, conta, e, plano));
+  const espera = esperaPorteiro || esperaNegociador;
+  const estado = esperaPorteiro ? 'a_classificar' : esperaNegociador ? 'a_planejar' : plano.estado;
   const linha = await trx.criar('acoes_agente', {
     versao: VERSAO_ENVELOPE,
     chave_idempotencia: e.chave.slice(0, 200),
@@ -270,17 +289,17 @@ export async function gravarEnvelope(trx: HelperDados, conta: number, entrada: N
     sensibilidade: c.sensibilidade,
     destino: c.destino,
     certeza: c.certeza,
-    prazo_ate: estado === 'executada' || esperaPorteiro ? null : prazoDaUrgencia(c.urgencia, recebido),
+    prazo_ate: estado === 'executada' || espera ? null : prazoDaUrgencia(c.urgencia, recebido),
     resumo: c.resumo.slice(0, 280),
     titulo: e.titulo.slice(0, 200),
     sugestao: null,
-    por_que_parou: estado === 'executada' || esperaPorteiro ? null : (plano.por_que_parou ?? porQueParou(c)),
+    por_que_parou: estado === 'executada' || espera ? null : (plano.por_que_parou ?? porQueParou(c)),
     classificado_por: semNulos({
       nivel: e.nivel,
       regra: e.regra ?? null,
-      se_parar: esperaPorteiro ? { estado: plano.estado, por_que_parou: plano.por_que_parou ?? porQueParou(c) } : null,
-      // B12: o início da espera do Porteiro (o prazo do lembrete conta daqui, não do `recebido_em`).
-      espera_desde: esperaPorteiro ? new Date().toISOString() : null,
+      se_parar: espera ? { estado: plano.estado, por_que_parou: plano.por_que_parou ?? porQueParou(c) } : null,
+      // B12: o início da espera do agente (o prazo do lembrete conta daqui, não do `recebido_em`).
+      espera_desde: espera ? new Date().toISOString() : null,
     }),
     agente: e.agente,
     estado,
@@ -289,7 +308,7 @@ export async function gravarEnvelope(trx: HelperDados, conta: number, entrada: N
     ...(plano.aprovado_por_id ? { aprovado_por_id: plano.aprovado_por_id } : {}),
     ...(e.executado_por_id ? { executado_por_id: e.executado_por_id } : {}),
   });
-  if (esperaPorteiro) marcarEsperando(conta, Number(linha.id));
+  if (espera) marcarEsperando(conta, Number(linha.id));
   return { linha, nova: true };
 }
 

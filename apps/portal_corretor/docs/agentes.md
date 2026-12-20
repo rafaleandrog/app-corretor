@@ -218,8 +218,20 @@ token) ainda é feito pela equipe da plataforma; o roteiro está em
   aviso. O mesmo vale para a entrada que ele lê e para o resumo que o Porteiro deixou no envelope.
 - **Negociador:** lê só as negociações abertas que **a IA conduz**, fora de **pausada** e de **aguardando o
   proprietário** (nessas duas, e nas encerradas, a negociação responde "não encontrada"), com o mandato marcado como sigiloso, e
-  propõe o movimento. **Nesta versão nada do que ele propõe é enviado ao cliente:** o movimento vem a Para
-  você, com o resultado das travas do mandato, e você decide. O aceite final é sempre seu.
+  propõe o movimento. **Ele só envia sozinho a contraproposta com valor**, pelo Portal do cliente, quando
+  tudo isto vale: você delegou a ele **Negociar** (Ajustes › Agentes), o mandato está vigente em "Faz sozinho"
+  com a autorização do proprietário, e o movimento passou nas **7 garantias** do mandato (piso, passo, rodadas,
+  concessões, sigilo, validade e canal), as mesmas do Negociador do app, conferidas pelo mesmo código. Ao
+  cliente sai só o texto que o app monta (valor, item do mandato e validade), nunca o texto do agente. Qualquer
+  outra coisa (abaixo do limite combinado com o proprietário, garantia que não passou, pedido de passagem,
+  proposta nova que chegou depois do pedido) vem a Para você com o motivo, sem citar recuo, alvo nem BATNA. Ele
+  nunca aceita o acordo, nunca envia abaixo do recuo e nunca muda o mandato: o aceite final é sempre seu.
+
+**Um Negociador por vez.** Com o Negociador conectado à sua conta (ativo: deu sinal nas últimas 24 horas e não
+está fora do ar), a fala de preço e a oferta do cliente numa negociação conduzida pela IA vão para ele, e o
+Negociador do app não age na sua conta (Pedir sugestão responde que o Negociador conectado conduz). Sem ele
+conectado, ou com ele fora do ar, vale o Negociador do app, como antes, se estiver ligado. O aceite do cliente
+pelo Portal vem sempre a você. Cada movimento dele fica no registro do Negociador da negociação.
 
 O que eles devolvem fora do formato combinado é recusado e a entrada fica onde estava; o mesmo resultado
 enviado duas vezes não gera duas ações. Nenhum número de cliente nem conta vem deles: o app lê tudo do banco. Os valores que o

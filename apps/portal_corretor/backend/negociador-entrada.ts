@@ -9,6 +9,7 @@ import { conducaoNova, avisarNegociador } from './negociador-padrao';
 import { configDaConta, criarNegociacao, depoisDeCriar, encerrada, mandatoVigente } from './negociacao';
 import { executarMotor, type MeioMotor } from './negociador';
 import { contaDoRequest } from './vitrine';
+import { negociadorDeForaAtivo } from './negociador-persona';
 
 // Quando o Negociador entra (spec 10.9.4; issue #135, F3). Além da oferta registrada ou feita no portal
 // (que já existia), três gatilhos, cada um com a sua caixa em Ajustes › Negociador:
@@ -183,6 +184,8 @@ export async function motorNaMensagem(trx: HelperDados, conta: number, negociaca
   if (!viva || Number(viva.conta_id ?? conta) !== conta) return false;
   if (viva.conduzida_por !== 'ia' || encerrada(viva)) return false;
   if (viva.estado === 'aguardando_proprietario' || viva.estado === 'pausada') return false;
+  // Um só conduz por vez (B14): com o Negociador de fora ativo na conta, a mensagem vai para ele (envelope).
+  if (await negociadorDeForaAtivo(trx, conta)) return false;
   const mandato = await mandatoVigente(trx, viva);
   const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
   if (!mandato || String(mandato.validade).slice(0, 10) < hoje) return false;
