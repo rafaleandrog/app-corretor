@@ -55,23 +55,37 @@ window.montarReal = () => {
 
 // Contraste WCAG entre duas cores computadas (rgb/rgba sobre o fundo; o Chromium devolve color(srgb …) para color-mix).
 const MEDIR = `
-window.rgb = (c) => {
-  const m = c.match(/color\\(srgb ([\\d.]+) ([\\d.]+) ([\\d.]+)/);
-  if (m) return [+m[1] * 255, +m[2] * 255, +m[3] * 255];
-  const n = c.match(/rgba?\\(([\\d.]+), ([\\d.]+), ([\\d.]+)/);
-  return n ? [+n[1], +n[2], +n[3]] : null;
+// Cor computada -> [r, g, b, alfa] (0 a 255; alfa 0 a 1), nos dois formatos: color(srgb r g b / a) e rgb(a)(r, g, b, a).
+window.rgba = (c) => {
+  const m = c.match(/color\\(srgb ([\\d.]+) ([\\d.]+) ([\\d.]+)(?: \\/ ([\\d.]+%?))?\\)/);
+  const alfa = (v) => (v === undefined ? 1 : v.endsWith('%') ? parseFloat(v) / 100 : +v);
+  if (m) return [+m[1] * 255, +m[2] * 255, +m[3] * 255, alfa(m[4])];
+  const n = c.match(/rgba?\\(([\\d.]+), ([\\d.]+), ([\\d.]+)(?:, ([\\d.]+))?\\)/);
+  return n ? [+n[1], +n[2], +n[3], alfa(n[4])] : null;
 };
-// Fundo efetivo: sobe pelos ancestrais (atravessando a raiz sombra) até a primeira cor com alfa > 0.
+window.rgb = (c) => {
+  if (Array.isArray(c)) return c.slice(0, 3);
+  const v = window.rgba(c);
+  return v ? v.slice(0, 3) : null;
+};
+// Fundo efetivo: compõe, em ordem, as camadas de fundo dos ancestrais (atravessando a raiz sombra), cada alfa sobre a
+// camada de baixo, parando na primeira camada opaca. Chegou à raiz sem camada opaca: lança erro (nunca inventa preto).
 window.fundoEfetivo = (x) => {
-  for (let n = x; n; n = n.parentElement || (n.getRootNode() && n.getRootNode().host) || null) {
+  const camadas = [];
+  let opaca = false;
+  for (let n = x; n && !opaca; n = n.parentElement || (n.getRootNode() && n.getRootNode().host) || null) {
     const c = getComputedStyle(n).backgroundColor;
-    const a = c.match(/\\/ ([\\d.]+)\\)/) || c.match(/rgba\\([^)]*, ([\\d.]+)\\)/);
-    if (window.rgb(c) && !(a && +a[1] === 0)) return c;
+    const v = window.rgba(c);
+    if (!v) throw new Error('fundo ilegível: ' + c);
+    if (v[3] > 0) { camadas.push(v); opaca = v[3] >= 1; }
   }
-  return 'rgb(0, 0, 0)';
+  if (!opaca) throw new Error('sem camada de fundo opaca até a raiz: o fundo efetivo é indefinido');
+  const base = camadas.pop();
+  const f = camadas.reduceRight((b, [r, g, bl, a]) => [r * a + b[0] * (1 - a), g * a + b[1] * (1 - a), bl * a + b[2] * (1 - a)], base.slice(0, 3));
+  return 'rgb(' + f.join(', ') + ')';
 };
 window.contraste = (a, b) => {
-  const l = (c) => { const [r, g, bl] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+  const l = (c) => { const [r, g, bl] = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
   const [x, y] = [l(window.rgb(a)), l(window.rgb(b))].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 };
@@ -117,7 +131,7 @@ test('Miami no Chromium: formulário com a escolha e confirmação na hora', asy
             // Todo texto, botões inclusive, contra o fundo efetivo do próprio elemento.
             leitura: Math.min(...comTexto.map((x) => w.contraste(cs(x).color, w.fundoEfetivo(x)))),
             botoesMedidos: comTexto.filter((x) => x.closest('.botao') || x.matches('button, .botao')).map((x) => x.textContent!.trim()),
-            fundoEscuro: w.contraste(w.fundoEfetivo(caixa), 'rgb(0, 0, 0)') < 1.3 && w.contraste(cs(el).backgroundColor, 'rgb(0, 0, 0)') < 1.3,
+            fundoEscuro: w.contraste(w.fundoEfetivo(caixa), 'rgb(0, 0, 0)') < 1.3 && w.contraste(w.fundoEfetivo(el), 'rgb(0, 0, 0)') < 1.3,
             largura: document.documentElement.scrollWidth,
             passaDaBorda: fora.map((x) => `${x.tagName.toLowerCase()}.${x.className}`),
           };

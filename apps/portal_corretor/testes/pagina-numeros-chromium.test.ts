@@ -67,12 +67,18 @@ window.urbiVerso = {
       numeros: { contatos_30d: 14, visitas_30d: null },
     };
     if (caminho === '/imoveis') return { dados: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', publicado_pagina: true }, { codigo: 'IM-0002', titulo: 'Apto', tipo: 'apartamento', publicado_pagina: true }] };
-    if (caminho === '/pagina/previa') return {
-      publicada: true,
-      pagina: { endereco: 'rafael', nome: 'Rafael Gualberto', creci: null, telefone: '+5561999990000', cor: '#12302F', foto_url: null, url_formulario: null,
-        blocos: ${JSON.stringify(BLOCOS.filter((b) => b.ativo))} },
-      imoveis: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null }],
-    };
+    if (caminho === '/pagina/previa') {
+      // A prévia acompanha a ordem gravada pelo último PUT (blocosAtuais), como a rota real.
+      const ativos = window.blocosAtuais.filter((b) => b.ativo);
+      window.previas = (window.previas ?? 0) + 1;
+      window.previaServida = ativos.map((b) => b.tipo);
+      return {
+        publicada: true,
+        pagina: { endereco: 'rafael', nome: 'Rafael Gualberto', creci: null, telefone: '+5561999990000', cor: '#12302F', foto_url: null, url_formulario: null,
+          blocos: ativos },
+        imoveis: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null }],
+      };
+    }
     if (caminho === '/numeros/negociacao') {
       window.ultimaNegociacao = rota;
       // Cenário de duas contas: cada leitura espera o seu portão e devolve números próprios da conta.
@@ -530,6 +536,33 @@ test('Página no Chromium: Subir e Descer nos ajustes do bloco gravam a nova ord
     assert.equal(puts.length, 2);
     assert.equal(puts[1].blocos[1].tipo, 'apresentacao', 'o primeiro bloco foi para a segunda posição');
     assert.equal((await estadoBotoes()).titulo, primeiro, 'sem ?item, os ajustes continuam no mesmo bloco');
+    // Subir: a apresentação está agora na 2ª posição (no meio), então Subir está habilitado. Espera por
+    // condição observável (PUT gravado, prévia relida e redesenhada), sem tempo fixo.
+    assert.equal((await estadoBotoes()).subir, false, 'bloco no meio: Subir habilitado');
+    const previasAntes: number = await pagina.evaluate(() => (window as any).previas ?? 0);
+    await pagina.evaluate(() => {
+      const w = window as any;
+      const card = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-card')[0];
+      w.todos(card, 'urbi-botao').find((b: Element) => (b.getAttribute('ariaLabel') ?? '').startsWith('Subir')).click();
+    });
+    await pagina.waitForFunction((n: number) => ((window as any).puts?.length ?? 0) >= 3 && ((window as any).previas ?? 0) > n, previasAntes, { timeout: 5000 });
+    puts = await pagina.evaluate(() => (window as any).puts);
+    assert.equal(puts.length, 3, 'Subir gravou um PUT');
+    const aposSubir = tipos(puts[1].blocos);
+    [aposSubir[0], aposSubir[1]] = [aposSubir[1], aposSubir[0]];
+    assert.deepEqual(tipos(puts[2].blocos), aposSubir, 'o bloco subiu uma posição');
+    assert.equal(puts[2].blocos[0].tipo, 'apresentacao', 'a apresentação voltou à primeira posição');
+    // A prévia servida acompanha a nova ordem e o bloco movido segue contornado (`destacar` → classe `destacado`).
+    await pagina.waitForFunction((titulo: string) => {
+      const w = window as any;
+      return w.todos(document.body, '.destacado').some((e: Element) => (e.textContent ?? '').includes(titulo));
+    }, 'Encontre o imóvel certo comigo', { timeout: 5000 });
+    const servida: string[] = await pagina.evaluate(() => (window as any).previaServida);
+    assert.deepEqual(servida, tipos(puts[2].blocos).filter((tp: string) => BLOCOS.find((b) => b.tipo === tp)!.ativo), 'a prévia reflete a ordem gravada');
+    const contornados: string[] = await pagina.evaluate(() => (window as any).todos(document.body, '.destacado').map((e: Element) => (e.textContent ?? '').replace(/\s+/g, ' ').trim()));
+    assert.equal(contornados.length, 1, 'um só bloco contornado na prévia');
+    assert.match(contornados[0], /Encontre o imóvel certo comigo/, 'o bloco movido segue contornado');
+    assert.equal((await estadoBotoes()).titulo, primeiro, 'depois de Subir, os ajustes seguem no mesmo bloco');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();
