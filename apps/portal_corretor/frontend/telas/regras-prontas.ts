@@ -21,7 +21,7 @@ interface RegraTela {
 }
 
 /** Aviso da regra desligada (P21): o que já foi criado fica; nada novo nasce. */
-export const AVISO_DESLIGADA = 'Desligada. Nada novo será criado; o que já foi criado continua no Hoje.';
+export const AVISO_DESLIGADA = 'Desligada. Nada novo será criado; o que já foi criado continua no Início.';
 
 // Ajustes › Funil e abordagens, seção "Regras prontas" (#284, P21-Ajustes-Regras-prontas): as cinco
 // regras fixas, cada uma com o interruptor, o número (dias ou horas) quando a regra tem um e a linha do
@@ -119,7 +119,7 @@ export class PcRegrasProntas extends LitElement {
         <urbi-linha quebrar>
           <urbi-badge cor="sucesso">${ligadas} de ${this.regras.length} ligadas</urbi-badge>
         </urbi-linha>
-        <urbi-prosa papel="secundario">Ligue o que quer que o app faça por você. Cada regra cria tarefas e avisos no Hoje.</urbi-prosa>
+        <urbi-prosa papel="secundario">Ligue o que quer que o app faça por você. Cada regra cria tarefas e avisos no Início.</urbi-prosa>
         ${this.regras.map((r) => this.linha(r))}
       </urbi-stack>
     </urbi-card>`;

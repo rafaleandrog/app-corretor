@@ -15,7 +15,8 @@ No menu, **Imóveis** abre numa **tabela** da Carteira na largura toda: uma linh
 imóvel, código, bairro ou cidade, preço, situação, se está na página (Público ou Privado) e a nota de
 qualidade, com a busca e os chips de situação e visibilidade em cima (no celular, cada linha vira um
 cartão). Conta sem nenhum imóvel: o exemplo que ensina aparece embaixo da tabela. Clicar numa linha abre
-o imóvel em três colunas (no celular, uma por vez, em abas: **Carteira · Ficha · Contexto**).
+o imóvel em duas colunas: a Carteira à esquerda e, à direita, a ficha com o contexto embaixo (no
+celular, uma coluna só: a ficha primeiro e a Carteira embaixo).
 
 **À esquerda**, o título **Imóveis** com **Novo** e a Carteira. Com os [recursos congelados](README.md#recursos-congelados)
 ligados, duas abas, cada uma com o total: **Carteira** (a primeira) e **Empreendimentos**; desligados (o
@@ -45,7 +46,7 @@ então o link que você guardar volta no mesmo lugar. O endereço antigo `/empre
 a aba Empreendimentos (congelada: desligada, leva à Carteira com o aviso "Empreendimentos estão
 congelados"), e `/imoveis/<número>` abre a mesma tela com o imóvel escolhido.
 
-**No centro**, a ficha do imóvel escolhido (abaixo). **À direita**, o contexto dele:
+**À direita**, a ficha do imóvel escolhido (abaixo) e, **embaixo dela**, o contexto:
 
 - **Qualidade do anúncio**: a nota de 0 a 100 (verde a partir de 80, âmbar de 60 a 79, vermelho
   abaixo de 60; no código, as cores `sucesso`, `alerta` e `erro` do selo), com as bolinhas de 0 a 10 no lugar da barra, que o catálogo de telas ainda não
@@ -69,9 +70,9 @@ congelados"), e `/imoveis/<número>` abre a mesma tela com o imóvel escolhido.
 ### Novo imóvel em 4 passos
 
 **Novo** (na Carteira), **Criar › Novo imóvel** (no alto de toda tela) e o passo "Cadastrar o
-primeiro imóvel" de Hoje abrem o **Novo imóvel** (`/imoveis/novo`), na mesma moldura: os passos à
-esquerda, o passo no centro e a qualidade à direita. No celular, uma coluna por vez, abrindo no
-passo. Nenhum passo pede o CRECI, e a autorização de venda é opcional para o rascunho.
+primeiro imóvel" do Início abrem o **Novo imóvel** (`/imoveis/novo`), na mesma moldura: os passos à
+esquerda e, à direita, o passo com a qualidade embaixo. No celular, uma coluna só, com o passo
+primeiro. Nenhum passo pede o CRECI, e a autorização de venda é opcional para o rascunho.
 
 **À esquerda**, os quatro passos com o resumo de cada um (e o ✓ quando já tem o essencial) e
 **Salvar rascunho**. Tocar num passo vai até ele. **No centro**, o título do passo e "Passo n de 4",

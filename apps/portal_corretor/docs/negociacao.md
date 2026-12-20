@@ -53,7 +53,7 @@ Negociador conduz), Cliente, Proprietário e Encerradas. Cada linha mostra o cli
 conduz e o tempo desde a última rodada ("há 2 dias"). **Nova proposta**, no alto, abre o registro de
 proposta (ver abaixo). Sem uma negociação no endereço, a lista é uma **tabela** na largura toda
 (Cliente, Imóvel, Estado, Última oferta, Pedido, Diferença, Quem negocia, Última rodada; nada do
-mandato) e nenhuma negociação abre sozinha; clicar numa linha abre a negociação nas três colunas. Depois de qualquer ação (oferta, envio, decisão, assumir, devolver, mandato,
+mandato) e nenhuma negociação abre sozinha; clicar numa linha abre a negociação nas duas colunas (a lista à esquerda; a negociação e, embaixo, o mandato à direita). Depois de qualquer ação (oferta, envio, decisão, assumir, devolver, mandato,
 encerrar), a lista relê e mostra o que mudou.
 
 **Centro: a negociação.**

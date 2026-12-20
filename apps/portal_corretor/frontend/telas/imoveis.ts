@@ -105,6 +105,7 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
     return moldura(
       {
         menu: '/imoveis',
+        referencia: 'imovel',
         lista,
         centro: item
           ? keyed(`e${item}`, html`<pc-tela-ficha-empreendimento .empreendimentoId=${item}></pc-tela-ficha-empreendimento>`)
@@ -128,6 +129,7 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
   return moldura(
     {
       menu: '/imoveis',
+      referencia: 'imovel',
       lista,
       centro: item
         ? keyed(`i${item}`, html`<pc-tela-ficha-imovel .imovelId=${item}></pc-tela-ficha-imovel>`)

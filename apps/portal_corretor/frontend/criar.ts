@@ -19,9 +19,9 @@ export type OpcaoCriar = 'cliente' | 'imovel' | 'post' | 'visita' | 'proposta';
 export const OPCOES_CRIAR: { id: OpcaoCriar; rotulo: string; icone: string }[] = [
   { id: 'cliente', rotulo: 'Novo cliente', icone: 'fa-solid fa-user-plus' },
   { id: 'imovel', rotulo: 'Novo imóvel', icone: 'fa-solid fa-house-chimney' },
-  { id: 'post', rotulo: 'Novo post', icone: 'fa-solid fa-wand-magic-sparkles' },
   { id: 'visita', rotulo: 'Nova visita', icone: 'fa-solid fa-calendar-plus' },
   { id: 'proposta', rotulo: 'Nova proposta', icone: 'fa-solid fa-file-signature' },
+  { id: 'post', rotulo: 'Novo post', icone: 'fa-solid fa-wand-magic-sparkles' },
 ];
 
 /** Para onde cada opção leva, a partir da sub-rota e da query atuais (`null`: abre o formulário aqui mesmo). */

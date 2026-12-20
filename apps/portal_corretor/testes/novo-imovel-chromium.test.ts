@@ -191,34 +191,30 @@ test('Novo imóvel no Chromium: 4 passos, fotos primeiro, rascunho na primeira f
     assert.doesNotMatch(inicio.centro, /Obrigatório/, 'a tela não abre em vermelho (#182, item 4)');
     assert.equal(inicio.estilos, 0, 'sem CSS próprio');
 
-    // Estrutura (moldura.ts, D-114): urbi-3-colunas > 3 urbi-hospedeiro[expandir] nos slots
-    // esquerda, centro e direita, nessa ordem, cada um com a sua coluna; o celular abre no centro (painel-ativo, M3).
+    // Estrutura (moldura.ts, D-155, rodada 4): urbi-3-colunas > 2 urbi-hospedeiro[expandir], a lista (passos) à
+    // esquerda e o foco à direita, com o passo e, embaixo dele, a qualidade (que era a coluna de contexto).
     const estrutura = await pagina.evaluate(() => {
       const q = (s: string) => document.querySelector(s);
-      const tres = q('#raiz > urbi-3-colunas') as HTMLElement;
-      const filhos = [...(tres?.children ?? [])];
+      const duas = q('#raiz > urbi-3-colunas') as HTMLElement;
+      const filhos = [...(duas?.children ?? [])];
       const hosp = (slot: string) => q(`urbi-3-colunas > urbi-hospedeiro[slot="${slot}"][expandir]`) as HTMLElement | null;
-      // Medida: os `urbi-*` não estão registrados aqui (inline, sem layout de colunas: o `left` fica igual nos três),
-      // então o estável é: nenhuma coluna sobe acima da anterior (top não decrescente), a ordem no DOM e o `left` dentro do viewport.
-      const caixas = ['esquerda', 'centro', 'direita'].map((s) => hosp(s)?.getBoundingClientRect());
+      const caixas = ['esquerda', 'direita'].map((s) => hosp(s)?.getBoundingClientRect());
       const lefts = caixas.map((c) => c?.left ?? NaN);
-      const tops = caixas.map((c) => c?.top ?? NaN);
       return {
         filhos: filhos.map((f) => `${f.localName}[${f.getAttribute('slot')}]`),
-        colunas: ['esquerda', 'centro', 'direita'].map((s) => hosp(s)?.firstElementChild?.localName),
-        painel: tres?.getAttribute('painel-ativo'),
-        rotulos: ['label-esquerda', 'label-centro', 'label-direita'].map((a) => tres?.getAttribute(a)),
-        tops, crescente: tops.every((t, i) => Number.isFinite(t) && (i === 0 || t >= tops[i - 1])) &&
-          [hosp('esquerda'), hosp('centro'), hosp('direita')].every((h, i, a) => i === 0 || !!(a[i - 1]!.compareDocumentPosition(h!) & Node.DOCUMENT_POSITION_FOLLOWING)),
+        esquerda: [...(hosp('esquerda')?.children ?? [])].map((e) => e.localName),
+        direita: [...(hosp('direita')?.children ?? [])].map((e) => e.localName),
+        centro: !!q('urbi-3-colunas > [slot="centro"]'),
+        largura: duas?.getAttribute('largura-esquerda'),
         dentro: lefts.every((l) => l >= 0 && l < window.innerWidth),
       };
     });
-    assert.deepEqual(estrutura.filhos, ['urbi-hospedeiro[esquerda]', 'urbi-hospedeiro[centro]', 'urbi-hospedeiro[direita]']);
-    assert.deepEqual(estrutura.colunas, ['pc-novo-imovel-passos', 'pc-novo-imovel-passo', 'pc-novo-imovel-qualidade']);
-    assert.equal(estrutura.painel, 'centro', 'o celular abre no centro');
-    assert.deepEqual(estrutura.rotulos, ['Passos', 'Novo imóvel', 'Qualidade']);
-    assert.equal(estrutura.crescente, true, 'esquerda, centro e direita na ordem, medidas no viewport de desktop');
-    assert.equal(estrutura.dentro, true, 'as três colunas começam dentro do viewport');
+    assert.deepEqual(estrutura.filhos, ['urbi-hospedeiro[esquerda]', 'urbi-hospedeiro[direita]']);
+    assert.deepEqual(estrutura.esquerda, ['pc-novo-imovel-passos']);
+    assert.deepEqual(estrutura.direita, ['pc-novo-imovel-passo', 'pc-novo-imovel-qualidade'], 'o contexto (qualidade) desce para o foco');
+    assert.equal(estrutura.centro, false, 'nada no centro: duas colunas visíveis');
+    assert.equal(estrutura.largura, 'calc((100% - 16px) * 0.69599)', 'a esquerda de R4-Novo-imovel-computador (886 de 1273)');
+    assert.equal(estrutura.dentro, true, 'as duas colunas começam dentro do viewport');
     assert.deepEqual(await ev(`rodape()`), ['Voltar [desabilitado]', 'Salvar rascunho', 'Próximo: dados'], 'passo 1: sem volta');
 
     // A primeira foto cria o rascunho vazio (sem tipo nem cidade), a IA lê e sugere a capa.

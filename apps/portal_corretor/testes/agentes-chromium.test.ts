@@ -131,6 +131,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     const ler = () =>
       pagina.evaluate(() => {
         const w = window as any;
+        // Duas colunas (D-155): a lista à esquerda; o centro e, embaixo, o que era o contexto, no foco à direita.
         const colunas = document.querySelector('urbi-3-colunas')!;
         const lista = w.todos(colunas.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
         return {
@@ -143,7 +144,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
             w.render(lista.render_item(o), div);
             return w.profundo(div);
           }).join(' | '),
-          centro: w.profundo(colunas.querySelector('urbi-hospedeiro[slot="centro"]')),
+          centro: w.profundo(colunas.querySelector('urbi-hospedeiro[slot="direita"]')),
           direita: w.profundo(colunas.querySelector('urbi-hospedeiro[slot="direita"]')),
           estilos: document.querySelectorAll('#raiz style, #raiz [style]').length,
         };
@@ -151,7 +152,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     const clicarBotao = (texto: string) =>
       pagina.evaluate((t: string) => {
         const w = window as any;
-        const b = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-botao').find((x: any) => x.textContent.trim() === t);
+        const b = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-botao').find((x: any) => x.textContent.trim() === t);
         b.click();
       }, texto);
 
@@ -171,18 +172,18 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     // Direita: como funcionam e "Precisa de você" com o número do GET.
     assert.match(r.direita, /Como funcionam os agentes/);
     assert.match(r.direita, /Preço, desconto e acordo final são sempre seus\./);
-    assert.match(r.direita, /2 negociações esperando você Ver no Hoje/);
+    assert.match(r.direita, /2 negociações esperando você Ver no Início/);
     assert.equal(r.estilos, 0, 'nenhum <style> nem style= na tela');
-    const grades = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-grid').map((g: any) => g.getAttribute('min')));
+    const grades = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-grid').map((g: any) => g.getAttribute('min')));
     assert.deepEqual(grades, ['240px'], 'a grade dos cartões');
-    const barra = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-barra-progresso').map((b: any) => b.getAttribute('valor')));
+    const barra = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-barra-progresso').map((b: any) => b.getAttribute('valor')));
     assert.deepEqual(barra, [String(4 / 300)]);
 
     // A permissão: "Faz sozinho" grava pelo PATCH com a versão lida.
     await pagina.evaluate(() => {
       const w = window as any;
       // A linha da permissão sai do `render_item` da lista (o urbi-lista não está registrado aqui).
-      const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-lista').find((l: any) => l.itens?.[0]?.acao);
+      const lista = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-lista').find((l: any) => l.itens?.[0]?.acao);
       const div = document.createElement('div');
       w.render(lista.render_item(lista.itens[0]), div);
       const sozinho = [...div.querySelectorAll('urbi-botao-alternar')].find((x: any) => x.textContent.trim() === 'Faz sozinho')!;
@@ -194,7 +195,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     // O interruptor desliga com a versão nova; o menu relê a linha de estado.
     await pagina.evaluate(() => {
       const w = window as any;
-      const t = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-toggle')[0];
+      const t = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-toggle')[0];
       t.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: false, bubbles: true, composed: true }));
     });
     await esperar();
@@ -207,7 +208,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
       (window as any).conflito = true;
       (window as any).chamadas = [];
       const w = window as any;
-      const t = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-toggle')[0];
+      const t = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-toggle')[0];
       t.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: true, bubbles: true, composed: true }));
     });
     await esperar();
@@ -218,7 +219,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     // Outro agente: `?agente=` na URL e o detalhe dele (Mensageiro: função, estado e "Saber mais").
     await pagina.evaluate(() => {
       const w = window as any;
-      const card = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-card').find((c: any) => c.getAttribute('titulo') === 'Mensageiro');
+      const card = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-card').find((c: any) => c.getAttribute('titulo') === 'Mensageiro');
       card.dispatchEvent(new CustomEvent('urbi:card-click', { bubbles: true, composed: true }));
     });
     await esperar();
@@ -241,7 +242,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     assert.match(r.centro, /Quem esfriou esta semana\?/);
     assert.match(r.centro, /O token é como uma senha/);
     assert.doesNotMatch(r.centro, /Conectar seu agente: em breve/);
-    const campos = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-input, urbi-textarea, input, textarea').length);
+    const campos = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-input, urbi-textarea, input, textarea').length);
     assert.equal(campos, 0, 'não existe campo para colar token');
     const lidas = await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => !c.startsWith('NOTIFICAR')));
     // A tela só lê: o pedido é montado com `GET /conta`; nada é gravado e nenhuma rota fala de token.
@@ -251,7 +252,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     const copiar = async (rotulo: string) => {
       await pagina.evaluate((rot: string) => {
         const w = window as any;
-        const b = w.todos(document.querySelector('urbi-hospedeiro[slot="centro"]'), 'urbi-botao, urbi-botao-alternar').find((x: any) => x.textContent.trim().startsWith(rot) || (rot === 'Copiar pedido' && x.textContent.trim() === 'Pedido copiado'));
+        const b = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-botao, urbi-botao-alternar').find((x: any) => x.textContent.trim().startsWith(rot) || (rot === 'Copiar pedido' && x.textContent.trim() === 'Pedido copiado'));
         if (b.localName === 'urbi-botao-alternar') b.dispatchEvent(new CustomEvent('urbi:botao-alternar-change', { detail: true, bubbles: true, composed: true }));
         else b.click();
       }, rotulo);

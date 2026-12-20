@@ -196,7 +196,7 @@ const forma = (pagina: any) =>
     const pos = (x: string) => texto.indexOf(x);
     return {
       estrutura: dois ? '2x1' : tres ? '3-colunas' : '',
-      slots: dois ? [...dois.children].map((c: Element) => c.getAttribute('slot')) : [],
+      slots: [...((dois ?? tres)?.children ?? [])].map((c: Element) => c.getAttribute('slot')),
       botoes: w.todos(dois ?? tres ?? document, 'urbi-botao').map((b: Element) => w.profundo(b)),
       pos: { atalhos: pos('Criar'), precisa: pos('Precisa de você'), fila: pos('Fila do dia'), agenda: pos('Agenda dos próximos 14 dias'), contexto: pos('Nada marcado para hoje') },
       ouvintes: w.ouvintes,
@@ -242,7 +242,8 @@ test('Hoje cruzando os 900 px (390 → 1280 → 390): redesenha com a estrutura 
     await pagina.setViewportSize({ width: 1280, height: 800 });
     await pagina.waitForTimeout(100);
     f = await forma(pagina);
-    assert.equal(f.estrutura, '3-colunas', 'no desktop, três colunas sem outro desenho do app');
+    assert.equal(f.estrutura, '3-colunas', 'no desktop, as duas colunas visíveis (D-155) no urbi-3-colunas de largura livre');
+    assert.deepEqual(f.slots, ['esquerda', 'direita']);
     assert.ok(f.pos.agenda >= 0, 'a Agenda escolhida na URL continua');
     assert.equal(f.ouvintes, 1);
     await pagina.setViewportSize({ width: 390, height: 844 });

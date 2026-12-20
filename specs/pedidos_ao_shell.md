@@ -388,6 +388,14 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Proposta mínima:** os sete itens acima como props ou primitivos novos do catálogo `urbi-*`.
 
+## 45. Largura livre (ou proporção) nas duas colunas do `urbi-2x1` (D-155; I2, #381) — resolvido no SDK 118 sem pedido
+
+**Por quê era pedido:** a moldura da rodada 4 tem duas colunas com proporções diferentes por tela (`specs/layout/README.md` § 7): lista estreita e foco largo em Clientes, Para você e Agentes (cerca de 43 % · 57 % da área de 1289 px), e conteúdo largo com lateral estreita à direita em Início, Ajustes, Imóvel, Página, Negócio e Novo imóvel (cerca de 65 % · 35 %). O `urbi-2x1` do SDK 118 (`ui-componentes-layout.md` § `urbi-2x1`) só aceita presets para o painel esquerdo (`igual`, `largo`, `mediano`, `estreito`), e "os presets deliberadamente substituem valores livres".
+
+**Por que não é lacuna (revisão do PR #400, 18/12/2026):** o SDK 118 já oferece largura livre em dois primitivos de estrutura macro, conferido no bundle (`ui-componentes-layout.md`): o `urbi-3-colunas` (`largura-esquerda`, `largura-direita`, `gap`, `painel-esquerda`/`painel-direita`; § `urbi-3-colunas`) e o `urbi-inbox` (`largura-sidebar`, `sem-redimensionar`, `painel-sidebar`; § `urbi-inbox`, Resize da sidebar). A moldura usa o `urbi-3-colunas`: a lista na `esquerda` e o foco na `direita`, cada um com a largura da referência R4 da tela (proporcional à área), o `centro` vazio com largura 0 e `gap="8px"` (os dois gaps somam os 16 px entre as colunas). O `urbi-inbox` não serve: não tem coluna para o Assistente aberto (D-109) e tem arrasto e voltar próprios. As abas do `urbi-3-colunas` no celular não aparecem porque, abaixo de 900 px, a moldura usa uma coluna só (`frontend/moldura.ts`).
+
+**O que fica para a conferência visual na instância:** que o `urbi-3-colunas` real aceite `calc()` nas larguras (o doc diz que o primitivo passa o valor ao CSS, § `urbi-inbox`, e só o arrasto lê `px`/`%`; a moldura não liga `redimensionavel`) e que a coluna do `centro` vazia saia com largura 0. Se não sair, volta a ser pedido: um `urbi-2x1` com largura livre, ou o `urbi-3-colunas` sem o centro.
+
 ## Se o shell não puder atender 1 e 2 a tempo
 
 Usar um parceiro de soluções da Meta já aprovado (caminho B da spec 9.0) como ponte: ele recebe da Meta e reenvia por `POST` simples para o `wh` do app, sem desafio e com autenticação própria. Custo e dependência a decidir com o dono.

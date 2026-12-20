@@ -1361,6 +1361,8 @@ export class Estudio {
     return moldura(
       {
         menu: '/estudio',
+        // Três colunas da v2 até a fase do Estúdio (I7): o feed do pedido aberto precisa do slot do centro.
+        tresColunas: true,
         lista: this.esquerda(pedidos, pedido?.id ?? null),
         centro: c.conteudo,
         centroSolto: c.solto,

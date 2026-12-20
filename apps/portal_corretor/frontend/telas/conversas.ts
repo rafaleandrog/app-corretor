@@ -873,6 +873,7 @@ export function renderConversas(atualizar: () => void) {
     return moldura(
       {
         menu: '/conversas',
+        referencia: 'clientes',
         lista,
         centro: estadoTela('vazio', { icone: 'fa-regular fa-comments', mensagem: 'Escolha uma conversa', submensagem: 'Ou abra uma nova pelo botão Nova.' }),
         rotulos: { lista: 'Conversas', centro: 'Conversa', contexto: 'Cliente' },
@@ -895,6 +896,7 @@ export function renderConversas(atualizar: () => void) {
   return moldura(
     {
       menu: '/conversas',
+      referencia: 'clientes',
       lista,
       centro,
       contexto: keyed(item, html`<pc-conversa-contexto .conversaId=${item}></pc-conversa-contexto>`),

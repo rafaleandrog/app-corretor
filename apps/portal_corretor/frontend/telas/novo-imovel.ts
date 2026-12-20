@@ -629,6 +629,7 @@ export function renderNovoImovel(atualizar: () => void) {
   return moldura(
     {
       menu: '/imoveis',
+      referencia: 'novo-imovel',
       lista: html`<pc-novo-imovel-passos></pc-novo-imovel-passos>`,
       centro: html`<pc-novo-imovel-passo></pc-novo-imovel-passo>`,
       contexto: html`<pc-novo-imovel-qualidade></pc-novo-imovel-qualidade>`,

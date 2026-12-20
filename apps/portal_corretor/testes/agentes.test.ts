@@ -481,7 +481,7 @@ test('tela Agentes: chama o app só por chamarApi/enviar, mostra "Nunca entra" e
   const ajustes = raiz('frontend/telas/ajustes.ts');
   assert.match(ajustes, /<pc-ajustes-agentes \.ir=\$\{ir\}>/);
   assert.match(ajustes, /voltarAgentes/);
-  assert.match(ajustes, /Ver no Hoje/);
+  assert.match(ajustes, /Ver no Início/);
 });
 
 // ------------------------------------------------------------------------------------------------

@@ -157,9 +157,9 @@ Ainda sem fonte: tempo de primeiro atendimento e números do atendimento automá
 que chegam com o WhatsApp; alcance do conteúdo; custo por lead e por venda (o investimento por
 canal ainda não se informa no app), comissão recebida e metas, em versões seguintes.
 
-### Resultados no Hoje
+### Resultados no Início
 
-**Hoje** mostra, à direita, o cartão **Resultados**: os números do dia a dia, para você não precisar abrir
+**Início** mostra, à direita, o cartão **Resultados**: os números do dia a dia, para você não precisar abrir
 Números. O período se escolhe no próprio cartão, **7 dias** (o padrão) ou **30 dias**, e é a janela que
 termina agora (os últimos 7 ou 30 dias). Embaixo de cada número vem uma linha pequena com **fonte ·
 período · fórmula**, para você saber de onde ele saiu. Quando não há dado, o cartão diz isso numa frase,
@@ -308,7 +308,7 @@ Com a Página no ar e o imóvel publicado, a mensagem leva um link rastreado: o 
 
 ## Dados de demonstração
 
-Nas contas de teste (nome terminado em "(demo)"), Hoje oferece **Gerar dados de
+Nas contas de teste (nome terminado em "(demo)"), o Início oferece **Gerar dados de
 demonstração** enquanto a conta não tem nenhum contato. Os dados são os do guia das telas, e o
 corretor de teste é o responsável por tudo. Origens que já existem são reaproveitadas, e imóveis
 e negociações recebem o próximo código livre. Se alguma etapa padrão foi renomeada ou removida, o
@@ -433,7 +433,7 @@ fica no valor mais perto possível dos números do guia (92, 78, 64 e 41) com da
 - Visitas feitas: **1** (Marcos).
 - Por origem: cada canal com 1 lead em andamento (Instagram, Portal imobiliário, Minha Página,
   Indicação, WhatsApp, Placa).
-- Hoje, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato **0 min**, com "1 de 6
+- Início, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato **0 min**, com "1 de 6
   leads com contato": a Ana, porque o link do portal dela é enviado na geração, segundos depois de o
   lead ser criado. Os outros contatos registrados são anteriores aos leads e não contam: a resposta à
   Ana na conversa é de 49 h antes e a visita feita do Marcos, de 12 dias antes. **2** visitas marcadas

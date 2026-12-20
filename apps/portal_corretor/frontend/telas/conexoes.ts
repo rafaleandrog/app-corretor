@@ -233,7 +233,7 @@ export class PcTelaConexoes extends LitElement {
       <urbi-card titulo="Agenda" icone="fa-solid fa-calendar-days">
         <urbi-stack>
           <urbi-linha quebrar><urbi-badge>opcional · fase 6</urbi-badge></urbi-linha>
-          <urbi-prosa papel="secundario">A sincronização com uma agenda externa está prevista para a fase 6. Por enquanto, as visitas ficam na agenda do app, em Hoje.</urbi-prosa>
+          <urbi-prosa papel="secundario">A sincronização com uma agenda externa está prevista para a fase 6. Por enquanto, as visitas ficam na agenda do app, em Início.</urbi-prosa>
           <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-calendar-days" desabilitado title="Indisponível até a fase 6">Conectar agenda</urbi-botao></urbi-linha>
         </urbi-stack>
       </urbi-card>

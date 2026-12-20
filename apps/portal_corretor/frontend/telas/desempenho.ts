@@ -471,7 +471,7 @@ export function renderNumeros(atualizar: () => void) {
   redesenhar = atualizar;
   const { relatorio } = lerFiltros();
   return moldura(
-    { menu: '/numeros', lista: lista(relatorio), centro: centro(relatorio), contexto: contexto(), rotulos: { lista: 'Relatórios', centro: relatorio.titulo, contexto: 'O que melhorar' } },
+    { menu: '/numeros', referencia: 'conversao', lista: lista(relatorio), centro: centro(relatorio), contexto: contexto(), rotulos: { lista: 'Relatórios', centro: relatorio.titulo, contexto: 'O que melhorar' } },
     atualizar,
   );
 }
