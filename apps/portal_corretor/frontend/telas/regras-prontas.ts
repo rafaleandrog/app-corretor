@@ -59,6 +59,7 @@ export class PcRegrasProntas extends LitElement {
     try {
       const nova = (await this.vida.esperar(enviar('PUT', `/automacoes/${regra.chave}`, corpo))) as RegraTela;
       this.regras = (this.regras ?? []).map((r) => (r.chave === nova.chave ? nova : r));
+      window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       await urbiVerso.alertar({ titulo: 'Não foi possível salvar a regra', mensagem: mensagemDeErro(e), tipo: 'erro' });

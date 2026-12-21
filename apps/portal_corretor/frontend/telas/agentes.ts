@@ -12,7 +12,7 @@ declare const urbiVerso: UrbiVersoAPI;
 
 /** Um agente como `GET /agentes` o devolve. */
 export interface AgenteTela {
-  modelo: ModeloAgente;
+  modelo: ModeloAgente | 'porteiro';
   nome: string;
   estado: EstadoAgente;
   funcao: string;
@@ -28,6 +28,21 @@ export interface AgenteTela {
   /** Atendente do site (#294): o que impede ligar agora. */
   bloqueio?: 'pagina_fora_do_ar' | 'ia_indisponivel' | null;
   versao: number;
+  /** B10: o que o corretor pode delegar neste agente; `delegavel: false` é cadeado. */
+  delegacoes?: ItemDelegacaoTela[];
+  /** B12: o agente como usuário de serviço (Porteiro, Mensageiro e Negociador). */
+  conexao?: { ativa: boolean; ultimo_sinal_em: string | null };
+  resumo_dia?: { lidas: number | null; resolvidas_sem_voce: number | null; escaladas: number | null; fora_do_ar: { de: string; ate: string | null }[]; texto_fora_do_ar: string | null };
+}
+
+export interface ItemDelegacaoTela {
+  verbo: string;
+  rotulo: string;
+  delegavel: boolean;
+  delegado?: boolean;
+  observacao?: string;
+  condicao?: string;
+  cadeado?: string;
 }
 
 interface ItemHistorico {
@@ -52,10 +67,36 @@ export const FRASE_ATENDENTE_SEM_PAGINA = 'Publique a Página para ligar.';
 export const FRASE_ATENDENTE_SEM_IA = 'A IA do Atendente ainda não foi liberada nesta instância.';
 export const FRASE_CONVERSAS_VAZIO = 'Nenhuma conversa ainda. Quando alguém perguntar na sua Página, aparece aqui.';
 
+/** Os três agentes de serviço da conta, na ordem do desenho (R4Agentes). */
+const TRES_AGENTES = ['porteiro', 'mensageiro', 'negociador'] as const;
+const ETIQUETA_AGENTE: Record<string, string> = { porteiro: 'classifica', mensageiro: 'age', negociador: 'momentos decisivos' };
+const FRASE_CARTAO: Record<string, string> = {
+  porteiro: 'Lê tudo que chega e diz o que fazer com cada coisa. Não responde ninguém.',
+  mensageiro: 'Recebe do Porteiro, decide a ação e faz o que você liberou.',
+  negociador: 'Entra na negociação de preço, dentro do seu mandato. Preço e acordo final são sempre seus.',
+};
+/** O aviso de custo e do mínimo do proprietário: sempre visível (decisão do dono). */
+export const AVISO_CUSTO =
+  'Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para essa conta; no Negociador, isso inclui o mínimo que o proprietário aceita.';
+export const FRASE_DELEGACAO = 'Desligado = o agente prepara e você aprova em “Para você”. Ligado = ele faz sozinho; o que já foi enviado ao cliente não se desfaz.';
+/** Os verbos que o app e o Porteiro fazem sempre (não têm chave): a linha mostra o cadeado. */
+const SEMPRE: { verbo: string; quem: string; o_que: string }[] = [
+  { verbo: 'registrar', quem: 'App', o_que: 'Anota na linha do tempo o que aconteceu' },
+  { verbo: 'escalar', quem: 'Porteiro', o_que: 'Passa a decisão para você' },
+];
+const QUEM_DO_VERBO: Record<string, string> = { mensageiro: 'Mensageiro', negociador: 'Negociador' };
+
+/** "18 de 23 lidas" (contagem real ao lado de qualquer relação), ou "—" quando o app não somou. */
+export const fracao = (parte: number | null | undefined, total: number | null | undefined, sufixo: string): string =>
+  parte == null || total == null ? '—' : `${parte} de ${total} ${sufixo}`;
+/** "Hoje: 23 lidas · 18 resolvidas sem você · 2 passadas a você". */
+export const frasePersonaHoje = (r: AgenteTela['resumo_dia']): string =>
+  !r || r.lidas == null ? 'Hoje: sem contagem ainda.' : `Hoje: ${r.lidas} lidas · ${r.resolvidas_sem_voce ?? 0} resolvidas sem você · ${r.escaladas ?? 0} passadas a você`;
+
 /** Agentes com interruptor no cartão. */
-const COM_INTERRUPTOR: ReadonlySet<ModeloAgente> = new Set(['negociador', 'atendente_site']);
+const COM_INTERRUPTOR: ReadonlySet<string> = new Set(['negociador', 'atendente_site']);
 /** Agentes com histórico (o do Atendente são as conversas). */
-const COM_HISTORICO: ReadonlySet<ModeloAgente> = new Set(['negociador', 'atendente_site']);
+const COM_HISTORICO: ReadonlySet<string> = new Set(['negociador', 'atendente_site']);
 
 /** Itens do histórico mostrados antes de "Ver mais". */
 const HISTORICO_INICIAL = 10;
@@ -70,8 +111,8 @@ export function quando(iso: string, agora = new Date()): string {
   return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hora}`;
 }
 
-/** O agente do endereço (`?agente=`), ou o Negociador. */
-export const agenteDaUrl = (): ModeloAgente => abaDaUrl([...MODELOS_AGENTE], { chave: 'agente' }) as ModeloAgente;
+/** O agente do endereço (`?agente=`, inclusive `porteiro`), ou o Negociador. */
+export const agenteDaUrl = (): ModeloAgente | 'porteiro' => abaDaUrl([...MODELOS_AGENTE, 'porteiro'], { chave: 'agente' }) as ModeloAgente | 'porteiro';
 
 // Ajustes › Agentes (#296, P18-Agentes): a grade 2 × 2 dos agentes da conta e, embaixo, o detalhe do
 // escolhido (o que faz, o que pode ver, o que nunca entra, permissões, limite e uso, histórico). Mudam o
@@ -84,7 +125,7 @@ export class PcAjustesAgentes extends LitElement {
   @property({ attribute: false }) ir: (aba: string) => void = () => {};
   @state() private agentes: AgenteTela[] | null = null;
   @state() private falha: string | null = null;
-  @state() private escolhido: ModeloAgente = agenteDaUrl();
+  @state() private escolhido: ModeloAgente | 'porteiro' = agenteDaUrl();
   @state() private gravando = false;
   /** O limite digitado e ainda não salvo. */
   @state() private limite: number | null = null;
@@ -107,8 +148,7 @@ export class PcAjustesAgentes extends LitElement {
     this.falha = null;
     try {
       const r = await this.vida.esperar(chamarApi('/agentes'));
-      // O cartão do Porteiro (B10) entra na tela com a I4; até lá a grade segue com os quatro de sempre.
-      this.agentes = ((r?.agentes ?? []) as AgenteTela[]).filter((a) => (MODELOS_AGENTE as readonly string[]).includes(a.modelo));
+      this.agentes = ((r?.agentes ?? []) as AgenteTela[]).filter((a) => [...MODELOS_AGENTE, 'porteiro'].includes(a.modelo as string));
       this.limite = this.agente()?.limite?.dia ?? null;
       void this.carregarHistorico(1);
     } catch (e) {
@@ -143,7 +183,7 @@ export class PcAjustesAgentes extends LitElement {
     }
   }
 
-  private escolher(modelo: ModeloAgente) {
+  private escolher(modelo: ModeloAgente | 'porteiro') {
     if (modelo === this.escolhido) return;
     this.escolhido = modelo;
     // A seção primeiro (o apelido `/ajustes/agentes` vira `/ajustes?aba=agentes`), depois o agente.
@@ -159,14 +199,14 @@ export class PcAjustesAgentes extends LitElement {
   }
 
   /** `PATCH /agentes/:modelo` com a versão lida; conflito recarrega, outra recusa avisa e volta ao gravado. */
-  private async alterar(corpo: { ligado?: boolean; limite_dia?: number | null; permissoes?: Record<string, string> }) {
-    const a = this.agente();
+  private async alterar(corpo: { ligado?: boolean; limite_dia?: number | null; permissoes?: Record<string, string>; delegacoes?: Record<string, boolean> }, modelo?: string) {
+    const a = modelo ? this.agentes?.find((x) => x.modelo === modelo) : this.agente();
     if (!a || !this.vida.vivo() || this.gravando) return;
     this.gravando = true;
     try {
       const novo = (await this.vida.esperar(enviar('PATCH', `/agentes/${a.modelo}`, { ...corpo, versao: a.versao }))) as AgenteTela;
       this.agentes = (this.agentes ?? []).map((x) => (x.modelo === novo.modelo ? novo : x));
-      this.limite = novo.limite?.dia ?? null;
+      if (!modelo || modelo === this.escolhido) this.limite = novo.limite?.dia ?? null;
       // O menu de Ajustes relê a linha de estado ("1 ligado · 2 em breve").
       window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
     } catch (e) {
@@ -180,6 +220,7 @@ export class PcAjustesAgentes extends LitElement {
   }
 
   private cartao(a: AgenteTela) {
+    if ((TRES_AGENTES as readonly string[]).includes(a.modelo)) return this.cartaoServico(a);
     const estado = ROTULO_ESTADO[a.estado];
     const aberto = a.modelo === this.escolhido;
     return html`<urbi-card clicavel expandir titulo=${a.nome} icone=${aberto ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
@@ -194,6 +235,88 @@ export class PcAjustesAgentes extends LitElement {
         ${a.modelo === 'negociador' && a.ia_disponivel === false ? html`<urbi-prosa papel="alerta">${FRASE_IA_INDISPONIVEL}</urbi-prosa>` : nothing}
         ${a.bloqueio === 'pagina_fora_do_ar' ? html`<urbi-prosa papel="dica">${FRASE_ATENDENTE_SEM_PAGINA}</urbi-prosa>` : nothing}
         ${a.bloqueio === 'ia_indisponivel' ? html`<urbi-prosa papel="alerta">${FRASE_ATENDENTE_SEM_IA}</urbi-prosa>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  /** Porteiro, Mensageiro e Negociador (R4Agentes): etiqueta, frase e o resumo do dia. O Porteiro não tem chave. */
+  private cartaoServico(a: AgenteTela) {
+    const aberto = a.modelo === this.escolhido;
+    const porteiro = a.modelo === 'porteiro';
+    return html`<urbi-card clicavel expandir titulo=${a.nome} icone=${aberto ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'}
+      @urbi:card-click=${() => this.escolher(a.modelo as ModeloAgente)}>
+      ${!porteiro && COM_INTERRUPTOR.has(a.modelo as ModeloAgente)
+        ? html`<span slot="acoes"><urbi-toggle ?checked=${a.estado === 'ligado'} ?disabled=${this.gravando} .ariaLabel=${`Ligar o ${a.nome}`}
+            @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar({ ligado: e.detail }, a.modelo)}></urbi-toggle></span>`
+        : html`<span slot="acoes"></span>`}
+      <urbi-stack>
+        <urbi-linha quebrar><urbi-badge cor="info">${ETIQUETA_AGENTE[a.modelo]}</urbi-badge>${porteiro ? html`<urbi-badge cor="sucesso">Sempre ligado</urbi-badge>` : html`<urbi-badge cor=${ROTULO_ESTADO[a.estado].cor}>${ROTULO_ESTADO[a.estado].rotulo}</urbi-badge>`}</urbi-linha>
+        <urbi-prosa papel="secundario">${FRASE_CARTAO[a.modelo]}</urbi-prosa>
+        <urbi-prosa>${frasePersonaHoje(a.resumo_dia)}</urbi-prosa>
+        ${a.resumo_dia?.texto_fora_do_ar ? html`<urbi-prosa papel="alerta">${a.resumo_dia.texto_fora_do_ar}</urbi-prosa>` : nothing}
+        ${a.modelo === 'negociador' && a.ia_disponivel === false ? html`<urbi-prosa papel="alerta">${FRASE_IA_INDISPONIVEL}</urbi-prosa>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  /** Lidas, resolvidas sem você e passadas a você: o resumo do dia do Porteiro, só contagens. */
+  private resumoDoDia() {
+    const r = this.agentes?.find((x) => x.modelo === 'porteiro')?.resumo_dia;
+    return html`<urbi-grid min="140px" sem-expandir>
+      <urbi-kpi rotulo="Lidas hoje" formato="texto" .valor=${r?.lidas == null ? '—' : String(r.lidas)}></urbi-kpi>
+      <urbi-kpi rotulo="Resolvidas sem você" formato="texto" .valor=${fracao(r?.resolvidas_sem_voce, r?.lidas, 'lidas')}></urbi-kpi>
+      <urbi-kpi rotulo="Passadas a você" formato="texto" .valor=${fracao(r?.escaladas, r?.lidas, 'lidas')}></urbi-kpi>
+    </urbi-grid>`;
+  }
+
+  /** Conexão dos agentes: o estado de cada um. Sem botão enquanto a ativação (B13) não vem; nível e conta de IA não vêm do servidor. */
+  private conexaoDosAgentes() {
+    const linhas = TRES_AGENTES.map((m) => this.agentes?.find((x) => x.modelo === m)).filter((a): a is AgenteTela => !!a);
+    const colunas = [
+      { id: 'agente', label: 'Agente', valor: (a: AgenteTela) => a.nome },
+      {
+        id: 'conexao',
+        label: 'Conexão',
+        render: (a: AgenteTela) =>
+          a.conexao?.ativa ? html`<urbi-badge cor="sucesso">Conectado</urbi-badge>` : html`<urbi-badge cor="padrao">Ainda não disponível</urbi-badge>`,
+      },
+      { id: 'sinal', label: 'Último sinal', valor: (a: AgenteTela) => (a.conexao?.ultimo_sinal_em ? quando(a.conexao.ultimo_sinal_em) : '—') },
+    ];
+    return html`<urbi-card titulo="Conexão dos agentes">
+      <urbi-stack>
+        <urbi-tabela responsivo="multiline" .colunas=${colunas} .linhas=${linhas}></urbi-tabela>
+        <urbi-banner variante="info">${AVISO_CUSTO}</urbi-banner>
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  /** O que cada um faz sozinho: uma linha por verbo, a chave de ligar e o cadeado no que não se delega. */
+  private fazSozinho() {
+    const linha = (verbo: string, quem: string, oQue: string, controle: unknown) => html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
+      <urbi-stack>
+        <urbi-prosa><strong>${verbo}</strong> · ${quem}</urbi-prosa>
+        <urbi-prosa papel="secundario">${oQue}</urbi-prosa>
+      </urbi-stack>
+      ${controle}
+    </urbi-linha>`;
+    const cadeado = (texto: string) => html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-lock"></urbi-icone><urbi-prosa papel="secundario">${texto}</urbi-prosa></urbi-linha>`;
+    const itens: unknown[] = SEMPRE.map((v) => linha(v.verbo, v.quem, v.o_que, cadeado('Sempre')));
+    for (const m of ['mensageiro', 'negociador']) {
+      const a = this.agentes?.find((x) => x.modelo === m);
+      for (const d of a?.delegacoes ?? []) {
+        const oQue = d.observacao ?? d.condicao ?? d.cadeado ?? '';
+        itens.push(
+          d.delegavel
+            ? linha(d.rotulo, QUEM_DO_VERBO[m], oQue, html`<urbi-toggle ?checked=${d.delegado === true} ?disabled=${this.gravando} .ariaLabel=${`Deixar o ${QUEM_DO_VERBO[m]} fazer: ${d.rotulo}`}
+                @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar({ delegacoes: { [d.verbo]: e.detail } }, m)}></urbi-toggle>`)
+            : linha(d.rotulo, QUEM_DO_VERBO[m], oQue, cadeado('Sempre com você')),
+        );
+      }
+    }
+    return html`<urbi-card titulo="O que cada um faz sozinho">
+      <urbi-stack>
+        <urbi-lista separador .itens=${itens} .render_item=${(x: unknown) => x}></urbi-lista>
+        <urbi-prosa papel="dica">${FRASE_DELEGACAO}</urbi-prosa>
       </urbi-stack>
     </urbi-card>`;
   }
@@ -353,7 +476,7 @@ export class PcAjustesAgentes extends LitElement {
     }
     const cabecalho = html`<urbi-stack>
       <urbi-prosa papel="titulo">Agentes</urbi-prosa>
-      <urbi-prosa papel="secundario">Assistentes de IA que trabalham com você. Você decide o que cada um vê e faz.</urbi-prosa>
+      <urbi-prosa papel="secundario">Você decide o que cada um faz sozinho. Quem aprova é você.</urbi-prosa>
     </urbi-stack>`;
     if (!this.agentes) {
       // Esqueleto: a grade dos quatro cartões carregando.
@@ -364,7 +487,10 @@ export class PcAjustesAgentes extends LitElement {
     const a = this.agente();
     return html`<urbi-stack>
       ${cabecalho}
-      <urbi-grid min="240px" sem-expandir>${this.agentes.map((x) => this.cartao(x))}</urbi-grid>
+      ${this.resumoDoDia()}
+      <urbi-grid min="240px" sem-expandir>${[...TRES_AGENTES, ...this.agentes.map((x) => x.modelo).filter((m) => !(TRES_AGENTES as readonly string[]).includes(m))].map((m) => this.agentes?.find((x) => x.modelo === m)).filter((x): x is AgenteTela => !!x).map((x) => this.cartao(x))}</urbi-grid>
+      ${this.conexaoDosAgentes()}
+      ${this.fazSozinho()}
       ${a ? this.detalhe(a) : nothing}
     </urbi-stack>`;
   }

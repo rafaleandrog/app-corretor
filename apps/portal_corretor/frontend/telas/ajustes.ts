@@ -2,7 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { ABAS_AJUSTES_IDS, ALIAS_CONECTAR_AGENTE, MENU_AJUSTES, OPCOES_ABA_AJUSTES, ehAbaAjustes, itemDoMenu, linhaDeEstado, type AbaAjustes, type EstadoAjustes } from '../../comum/ajustes';
+import { ABAS_AJUSTES_IDS, ALIAS_CONECTAR_AGENTE, MENU_AJUSTES, OPCOES_ABA_AJUSTES, ehAbaAjustes, itemDoMenu, linhaDeEstado, linhasDaSituacao, type AbaAjustes, type EstadoAjustes } from '../../comum/ajustes';
 import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chamarFetch, contaDeTrabalho, gesto, mensagemDeErro } from '../apoio.js';
 import { filtrosDaUrl } from '../visual.js';
 import { estadoTela } from '../estados.js';
@@ -11,6 +11,7 @@ import { abrirAssistente } from './assistente.js';
 import './conta.js';
 import './marca.js';
 import './conexoes.js';
+import './regras-prontas.js';
 import './funil-ajustes.js';
 import './negociador-ajustes.js';
 import { agenteDaUrl } from './agentes.js';
@@ -42,6 +43,22 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
     titulo: 'O que é o Negociador',
     texto: 'O assistente que conduz propostas e contrapropostas dentro do mandato de cada negociação. Aqui ficam o jeito dele (quando entra, estilo, suas instruções e respostas a objeções); os valores de cada negociação ficam no mandato, em Clientes › Negociações. Nada sai para o cliente sem passar pelas regras fixas.',
   },
+  whatsapp: {
+    titulo: 'Sobre o WhatsApp',
+    texto: 'O botão da sua Página abre o WhatsApp normal do visitante com o seu número. As conversas dentro do app chegam quando a plataforma liberar a conexão.',
+  },
+  instagram: {
+    titulo: 'Instagram e Canva',
+    texto: 'Com o Instagram conectado, o Estúdio publica e agenda os posts por você. A conexão é da sua conta e você pode desconectar quando quiser. O Canva é só um atalho: a arte é feita lá e trazida de volta.',
+  },
+  equipe: {
+    titulo: 'Quem negocia por você',
+    texto: 'O Negociador conduz as propostas dentro do mandato de cada negociação. O aceite final é sempre seu.',
+  },
+  avisos: {
+    titulo: 'Sobre os avisos',
+    texto: 'São as regras prontas do app: cada uma cria tarefas e avisos no Início. "Sem resposta" e "Proposta que vence" rodam uma vez por dia; "Lead novo", "Visita marcada" e "Pós-venda" reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta. Nada é enviado ao cliente sozinho. Por onde o aviso chega (celular, e-mail) é uma preferência da plataforma, não do app.',
+  },
   conexoes: {
     titulo: 'Por que conectar aqui',
     texto: 'Com o Instagram conectado, o Estúdio publica e agenda os posts por você. A conexão é da sua conta: ninguém de outra conta usa nem vê, e você pode desconectar quando quiser.',
@@ -51,11 +68,10 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
     texto: 'O seu nome, o telefone e a marca aparecem na sua página, nas seleções, no portal do cliente e nas artes do Estúdio. O CRECI é opcional: com ele, os anúncios o mostram.',
   },
   funil: {
-    // P20 (#281) intitula o card "Como funciona" e explica as etapas; P21 (#284) acrescenta as regras prontas.
+    // P20 (#281) intitula o card "Como funciona" e explica as etapas; as regras prontas moram em Avisos.
     titulo: 'Como funciona',
     texto:
-      'Use de 3 a 5 etapas abertas. Mais que isso esconde o que importa. "Conta como" liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta): é o que calcula as taxas do funil e escolhe a próxima abordagem. Etapa com negócio aberto não pode sair. Ganho e Perdido são fixos e ficam no fim. ' +
-      'Daqui também saem as regras prontas e a abordagem sugerida para cada etapa e temperatura, que alimentam a fila do dia e a mensagem sugerida na ficha do cliente. Regras prontas criam tarefas e avisos no Início. Nada é enviado ao cliente sozinho. “Sem resposta” e “Proposta que vence” rodam uma vez por dia; as outras reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta.',
+      'Use de 3 a 5 etapas abertas. Mais que isso esconde o que importa. "Conta como" liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta): é o que calcula as taxas do funil e escolhe a próxima abordagem. Etapa com negócio aberto não pode sair. Ganho e Perdido são fixos e ficam no fim. As regras prontas que criam tarefas e avisos ficam em Avisos.',
   },
   atendimento: {
     titulo: 'Horário de atendimento',
@@ -98,15 +114,21 @@ export function lerEstadoDoMenu() {
   void Promise.all([
     ler('/conexoes', (r) => (!r?.disponivel ? 'indisponivel' : r.instagram ? (r.instagram.ultimo_erro ? 'atencao' : 'conectado') : 'desconectado') as EstadoAjustes['instagram']),
     ler('/negociador/config', (r) => (r ? { ligado: !!r.ligado, estilo: String(r.estilo ?? ''), conduz_padrao: String(r.conduz_padrao ?? 'ia') } : null)),
-    ler('/conta', (r) => r?.configuracoes ?? null),
+    ler('/conta', (r) => (r ? { configuracoes: r.configuracoes ?? null, telefone: (r.meu_perfil?.telefone ?? null) as string | null } : null)),
+    ler('/pagina', (r) => ({ cliques_30d: r?.numeros?.cliques_whatsapp_30d ?? null, no_ar: r ? !!r.pagina?.publicada_em : null, imoveis: Number(r?.marcados_para_pagina ?? 0) })),
+    ler('/automacoes', (r) => ({ ligadas: ((r?.regras ?? []) as { ativa: boolean }[]).filter((x) => x.ativa).length, total: (r?.regras ?? []).length })),
     ler('/agentes', (r) => (r ? { agentes: ((r.agentes ?? []) as { modelo: string; estado: string }[]).filter((a) => a.modelo !== 'porteiro').map((a) => ({ modelo: a.modelo, estado: a.estado })), precisa: Number(r.precisa_de_voce ?? 0) } : null)),
-  ]).then(([instagram, negociador, configuracoes, agentes]) => {
+  ]).then(([instagram, negociador, configuracoes, pagina, avisos, agentes]) => {
     if (minha !== estadoMenu.seq || !g.vivo()) return;
     estadoMenu.dados = {
       instagram: instagram ?? null,
       negociador: negociador ?? null,
-      configuracoes: configuracoes ?? null,
+      configuracoes: configuracoes?.configuracoes ?? null,
       agentes: (agentes?.agentes as EstadoAjustes['agentes']) ?? null,
+      whatsapp: { telefone: configuracoes?.telefone ?? null, cliques_30d: pagina?.cliques_30d ?? null },
+      avisos: avisos ?? null,
+      pagina: pagina && pagina.no_ar !== null ? { no_ar: pagina.no_ar, imoveis: pagina.imoveis } : null,
+      precisa: agentes ? agentes.precisa : null,
     };
     estadoMenu.precisa = agentes ? agentes.precisa : null;
     redesenharMenu();
@@ -143,8 +165,15 @@ function conteudoDa(aba: AbaAjustes, ir: (aba: string) => void) {
       });
     case 'negociador':
       return html`<pc-ajustes-negociador></pc-ajustes-negociador>`;
+    case 'whatsapp':
+      return html`<pc-ajustes-whatsapp></pc-ajustes-whatsapp>`;
+    case 'instagram':
     case 'conexoes':
       return html`<pc-tela-conexoes></pc-tela-conexoes>`;
+    case 'equipe':
+      return html`<pc-ajustes-equipe></pc-ajustes-equipe>`;
+    case 'avisos':
+      return html`<pc-regras-prontas></pc-regras-prontas>`;
     case 'conta':
       return html`<urbi-stack><pc-tela-conta parte="conta"></pc-tela-conta><pc-tela-marca></pc-tela-marca></urbi-stack>`;
     case 'funil':
@@ -176,8 +205,16 @@ export function renderAjustes(atualizar: () => void) {
   };
   // Negociador e Mensageiro saíram do menu (#296): abertos, marcam Agentes.
   const marcado = itemDoMenu(aba);
+  // "Situação" (#389): só leitura, no topo da coluna do menu (duas colunas; empilha em 390 px). Sem dado, a linha fica sem valor.
+  const situacao = html`<urbi-card titulo="Situação" icone="fa-solid fa-gauge"><urbi-stack>
+    ${linhasDaSituacao(estadoMenu.dados).map((l) => html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
+      <urbi-prosa papel="secundario">${l.rotulo}</urbi-prosa>
+      <urbi-linha alinhar="centro" quebrar>${l.badge ? html`<urbi-badge cor=${l.badge.cor}>${l.badge.texto}</urbi-badge>` : nothing}${l.valor ? html`<urbi-prosa>${l.valor}</urbi-prosa>` : nothing}</urbi-linha>
+    </urbi-linha>`)}
+  </urbi-stack></urbi-card>`;
   const lista = html`<urbi-stack>
     ${cabecalhoColuna('Ajustes')}
+    ${situacao}
     <urbi-lista clicavel separador .itens=${MENU_AJUSTES}
       .itemAtivo=${(s: (typeof MENU_AJUSTES)[number]) => s.id === marcado}
       .indicador=${(s: (typeof MENU_AJUSTES)[number]) => (s.id === marcado ? 'var(--cor-primaria)' : '')}

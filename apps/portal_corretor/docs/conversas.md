@@ -11,7 +11,7 @@ titulo: Conversas
 
 **Conversas** (endereço `/conversas`) é a caixa de conversas do corretor: tudo o que cada
 cliente escreveu e tudo o que o corretor mandou a ele, numa conversa por cliente. Nesta versão o WhatsApp
-ainda não está ligado ao app (ele chega com a conexão em Ajustes › Conexões), então a conversa é alimentada
+ainda não está ligado ao app (ele chega com a conexão em Ajustes › WhatsApp), então a conversa é alimentada
 por:
 
 - **o que o cliente escreve pelo Portal do Cliente** (a aba Conversa do portal e a mensagem ao corretor de
@@ -21,7 +21,7 @@ por:
   celular** com a mensagem pronta e ficam registrados aqui; os **envios** (imóvel, arquivo, localização,
   link do portal), com o cartão do que foi enviado.
 
-Uma faixa no topo da conversa lembra que o WhatsApp não está conectado, com o atalho para Ajustes › Conexões.
+Uma faixa no topo da conversa lembra que o WhatsApp não está conectado, com o atalho para Ajustes › WhatsApp.
 Até lá, "Reativar Mensageiro", a janela de 24 horas e os modelos de mensagem ficam desligados.
 
 ## A tela

@@ -31,7 +31,7 @@ No alto, o cliente vê o seu nome com "corretor de imóveis" (e o CRECI, só se 
 da seleção, a frase "Diga o que achou de cada um; <seu primeiro nome> ajusta a busca." e a data até
 quando a seleção vale; a sua mensagem vem num cartão logo abaixo. No pé da página, o seu nome, o
 botão **Falar no WhatsApp** e o **Aviso de privacidade**, que abre num toque. Mudar o nome na marca
-([Ajustes › Conta e marca](conta-e-ajustes.md#a-marca)) muda as seleções válidas e os portais já
+([Ajustes › Seu perfil](conta-e-ajustes.md#a-marca)) muda as seleções válidas e os portais já
 enviados, sem mandar link novo.
 
 Cada imóvel é um cartão pensado para o celular, com a foto baixa (as fotos passam de lado) para o

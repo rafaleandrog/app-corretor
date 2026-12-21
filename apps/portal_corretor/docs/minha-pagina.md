@@ -47,8 +47,8 @@ diz que ela pode estar desatualizada.
   várias contas com o mesmo nome), a sugestão já vem livre, com um sufixo: `joao-corretor-2`,
   `joao-corretor-3`… **Quem reserva o endereço é a página no ar:** ao despublicar, a página sai
   da vitrine e o endereço fica livre para outra conta.
-- **Cor:** a página usa a cor principal da sua marca, em [Ajustes › Conta e marca](conta-e-ajustes.md#a-marca).
-  Mudar a marca muda a página no ar na hora; se não acompanhar, Ajustes › Conta e marca avisa e tem o botão
+- **Cor:** a página usa a cor principal da sua marca, em [Ajustes › Seu perfil](conta-e-ajustes.md#a-marca).
+  Mudar a marca muda a página no ar na hora; se não acompanhar, Ajustes › Seu perfil avisa e tem o botão
   **Atualizar o que está no ar**. Quem tinha escolhido uma cor para a página antes passou a tê-la
   como cor da marca (menos o "Oceano", que é o azul padrão).
 - **Blocos**, na ordem escolhida, cada um podendo aparecer ou ficar oculto:
@@ -73,8 +73,8 @@ diz que ela pode estar desatualizada.
   contar.
 
 O nome, o CRECI e o telefone de WhatsApp da página vêm do perfil de quem salva ou publica a página
-(Ajustes › Conta e marca). Mudou o CRECI ou o telefone? Use **Atualizar agora**. A foto da capa é a foto da
-sua marca ([Ajustes › Conta e marca](conta-e-ajustes.md#a-marca)) e acompanha a marca como a cor. Página
+(Ajustes › Seu perfil). Mudou o CRECI ou o telefone? Use **Atualizar agora**. A foto da capa é a foto da
+sua marca ([Ajustes › Seu perfil](conta-e-ajustes.md#a-marca)) e acompanha a marca como a cor. Página
 publicada antes de a capa ter foto mostra as iniciais até o próximo **Atualizar agora**.
 
 O CRECI é opcional (D-93): sem ele, a capa mostra só "Corretor de imóveis", e nada deixa de
@@ -160,7 +160,7 @@ do app entra na instância, sem republicar (o bloco do WhatsApp e Instagram já 
 O CRECI é opcional: a página publica sem ele, e a capa, o cartão do corretor e o rodapé só mostram
 o CRECI se ele existir (sem ele, nada diz que falta).
 Sem o seu CRECI nesta conta e sem o CRECI jurídico dela, o editor mostra o aviso discreto *"Adicione seu CRECI ao perfil para que ele apareça nos
-anúncios"*, com o atalho **Ajustes › Conta e marca**.
+anúncios"*, com o atalho **Ajustes › Seu perfil**.
 
 O link da página tem a forma `https://<instância>/portal_corretor/p?c=<endereço>`. **Copiar link**
 copia o endereço completo.

@@ -207,7 +207,7 @@ na lista de **Nova abordagem** enquanto faltar alguma das três temperaturas; qu
 
 ### Regras prontas
 
-Na mesma tela, abaixo das etapas, a seção **Regras prontas**: cinco regras fixas que você liga e desliga,
+Em **Ajustes › Avisos** (não mais em Funil e abordagens), a seção **Regras prontas**: cinco regras fixas que você liga e desliga,
 uma por linha, com o interruptor, o número de dias (ou de horas, na visita) quando a regra tem um, e a
 linha do último disparo ("Último disparo: hoje, 9:12 · 14 nos últimos 30 dias", ou "Ainda não disparou").
 Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **tarefas e avisos no Início** e
@@ -289,7 +289,7 @@ colunas (no celular, em abas). O endereço `/hoje` também abre a tela.
   publicar a Página. Some quando os 5 estão feitos. Quando o WhatsApp e o Mensageiro existirem, os
   passos deles entram aqui.
 - O CRECI **não** é um passo: sem ele, aparece só o aviso discreto *"Adicione seu CRECI ao perfil para
-  que ele apareça nos anúncios"*, com o atalho **Ajustes › Conta e marca** (o CRECI jurídico da conta também vale).
+  que ele apareça nos anúncios"*, com o atalho **Ajustes › Seu perfil** (o CRECI jurídico da conta também vale).
 - Nas contas de teste ainda sem contatos, o convite para **Gerar dados de demonstração**.
 
 **No centro**, a **fila do dia** em cartões, na ordem do mais urgente, com cada cliente uma vez só
