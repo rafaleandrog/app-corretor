@@ -12,31 +12,28 @@ login, no celular ou no computador.
 
 ### A tela
 
-A tela fica no desenho em colunas (no celular, uma por vez, com as abas Blocos · Prévia · Ajustes):
+A tela **Minha Página** tem duas colunas (no celular, uma só, uma embaixo da outra):
 
-- **À esquerda:** o cabeçalho **Página** (com **Publicar** enquanto ela não está no ar, Buscar e
-  Assistente), o endereço da página numa linha (longo, termina em "…"; o endereço completo aparece
-  ao passar o mouse e em **Copiar link**; com a página no ar, clicar nele abre a página pública numa aba nova), o estado (**Publicada desde …** ou **Rascunho**) e o
-  atalho **Nome e endereço**. Abaixo, os **blocos**, na ordem em que aparecem: **arraste** um bloco
-  para mudar de lugar, e a caixa ao lado de cada um mostra ou oculta o bloco (o oculto leva
-  "(oculto)" no nome). Tocar num bloco o seleciona: ele fica marcado na lista, no endereço
-  (`/pagina?item=destaques`, por exemplo) e na prévia. Logo abaixo, as setas **Subir** e
-  **Descer** movem o bloco selecionado (o mesmo que arrastar, para quem usa teclado ou leitor de
-  tela). No fim, **Refazer a página com IA** (a mesma escrita com IA descrita abaixo).
-- **No centro:** a **pré-visualização**, com a escolha **Celular** ou **Computador**. A prévia é a
-  própria página que o visitante vê (a mesma capa, os mesmos cartões e a sua cor), montada com a
-  página salva e os imóveis que estão publicáveis agora; o bloco selecionado aparece contornado. No
-  Celular, ela fica na largura de um celular (300 px), com borda e cantos arredondados. Na prévia
-  nada sai da tela: os links não abrem e o formulário não envia. Bloco oculto não aparece na
-  prévia, e um aviso lembra de ligar a caixa. Antes de salvar a primeira mudança, a prévia mostra a
-  sugestão de página.
-- **À direita:** os **ajustes do bloco selecionado**, com os campos dele na própria coluna (título,
-  texto, bairros, o cartão do corretor, ou a escolha dos imóveis em destaque, até 6) e **Salvar
-  bloco** (ou **Descartar**); a **Aparência**, com os temas da página (ver abaixo), a cor da
-  marca, a sua foto e o atalho **Editar em Ajustes › Seu perfil** (a cor e a foto vêm de lá);
-  **Últimos 30 dias**, uma linha embaixo da outra: as **visitas à página**, os **cliques no
-  WhatsApp** e os **contatos pelo formulário** (ver [Medição](#medição)); e, com a página no ar, **Copiar link** e, em **Mais**, Abrir minha página,
-  Atualizar agora e Tirar do ar.
+- **À esquerda:** o título **Minha Página** ("O que o visitante vê quando abre o seu link"), com **Abrir a Página**
+  (quando ela está no ar) e **Salvar**. Logo abaixo, a faixa **Sua Página está no ar em …** com **Copiar link** (o
+  endereço abre a página pública numa aba nova); fora do ar, a faixa avisa e traz **Publicar**.
+  - **Quem é você:** o **nome** e a **frase de apresentação** (o texto do bloco Apresentação), que só vão ao servidor
+    no **Salvar**. O **WhatsApp** e o **CRECI (opcional)** aparecem só para conferir, vindos do seu perfil; para mudar
+    é em **Ajustes › Conta e marca**. Sem CRECI, a página publica do mesmo jeito (aviso discreto, nunca erro).
+  - **O que aparece:** uma linha por bloco, com a chave que liga e desliga (Imóveis em destaque, Todos os imóveis com a
+    busca, Sobre mim, Bairros que atendo, Formulário de contato "Vira cliente novo e aviso para você", o cartão do
+    corretor e a Apresentação). Tocar no nome abre os ajustes daquele bloco. **Atendente do site** leva a **Agentes**,
+    onde ele se liga.
+  - No fim, **Nome e endereço** e **Refazer a página com IA** (a mesma escrita com IA descrita abaixo).
+- **À direita:** a **Prévia**, com **Celular** e **Computador**. É a própria página que o visitante vê (a mesma capa,
+  os mesmos cartões), montada com a página salva e os imóveis publicáveis agora; o bloco selecionado aparece contornado e
+  na prévia nada sai da tela. Embaixo da prévia ficam os **ajustes do bloco selecionado** (título, texto, bairros, o
+  cartão do corretor ou a escolha dos destaques, até 6; **Salvar bloco** ou **Descartar**, e as setas **Subir** e
+  **Descer** que mudam a ordem), a **Aparência** (os temas, a cor e a foto da marca), **Últimos 30 dias** (ver
+  [Medição](#medição)) e, com a página no ar, **Mais** com Atualizar agora e Tirar do ar.
+
+Ainda **não** estão na tela: a chave **Quero vender meu imóvel** e **Depoimentos**, porque a página não tem esses
+ajustes guardados. O formulário da página pública já traz a escolha comprar ou vender para todo visitante.
 
 Se a releitura da página falhar ao voltar à tela, o editor segue com a última leitura e um aviso
 diz que ela pode estar desatualizada.
@@ -337,8 +334,9 @@ Quem preenche o formulário vira cliente em **Clientes**:
   - O mesmo envio repetido em poucos minutos é ignorado como sempre; "comprar" e "vender" com a mesma
     mensagem contam como dois pedidos, e dois pedidos de venda com tipo ou bairro diferentes também. Em "Para você", o pedido aparece com a intenção "quer vender
     imóvel".
-  - O campo "comprar ou vender" no formulário da página pública chega numa próxima versão; hoje o app
-    já recebe e trata o pedido quando ele vem.
+  - Na página pública, o formulário abre com **Quero comprar** e **Quero vender**; sem mexer, vale comprar. A autorização
+    de contato continua obrigatória. Enviado, a página mostra na hora **Recebemos o seu contato, {nome}** com **Falar
+    agora no WhatsApp** e **Ver outros imóveis**; a confirmação não depende de nenhum agente.
 - **Consentimento declarado:** a autorização de contato é obrigatória no formulário, mas é uma
   **declaração** de quem preencheu, não a prova de que foi o cliente. Ela fica guardada com a data, a
   versão do texto (`formulario-v1`) e uma versão embaralhada do endereço de internet de quem enviou

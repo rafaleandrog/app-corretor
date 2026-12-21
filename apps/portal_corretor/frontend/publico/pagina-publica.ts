@@ -169,6 +169,10 @@ export class PcPaginaPublica extends LitElement {
   @state() private estado: 'carregando' | 'pronto' | 'nao_encontrada' | 'falha' = 'carregando';
   @state() private enviando = false;
   @state() private resposta: { ok: boolean; texto: string } | null = null;
+  /** Confirmação na hora (R4PubOk): vem da resposta do webhook, sem esperar agente nenhum. */
+  @state() private confirmacao: { nome: string } | null = null;
+  /** "Comprar ou vender" do formulário (B9, F14): sem escolha, comprar, como sempre. */
+  @state() private assunto: 'comprar' | 'vender' = 'comprar';
   @state() private foto: string | null = null;
   /** Aviso de privacidade do rodapé aberto. */
   @state() private avisoAberto = false;
@@ -338,6 +342,7 @@ export class PcPaginaPublica extends LitElement {
       if (v) corpo[k] = v;
     }
     if (this.imovel) corpo.imovel_codigo = this.imovel.codigo;
+    if (this.assunto === 'vender') corpo.assunto = 'vender';
     Object.assign(corpo, this.campanha);
     this.enviando = true;
     this.resposta = null;
@@ -345,8 +350,9 @@ export class PcPaginaPublica extends LitElement {
       const r = await fetch(this.pagina!.url_formulario!, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
       const dados = await r.json().catch(() => ({}));
       if (r.ok) {
-        this.resposta = { ok: true, texto: 'Recebido! O corretor vai falar com você em breve.' };
+        this.confirmacao = { nome: String(campos.get('nome') ?? '').trim().split(/\s+/)[0] ?? '' };
         form.reset();
+        this.assunto = 'comprar';
       } else {
         const detalhes = Array.isArray(dados.detalhes) ? dados.detalhes.join(' ') : '';
         this.resposta = { ok: false, texto: detalhes || dados.mensagem || 'Não foi possível enviar agora. Tente de novo em instantes.' };
@@ -360,10 +366,16 @@ export class PcPaginaPublica extends LitElement {
 
   private formulario(titulo: string) {
     if (!this.pagina || (!this.pagina.url_formulario && !this.previa)) return nothing;
+    if (this.confirmacao) return this.confirmacaoNaHora();
     return html`<section id="fale-comigo" class=${this.destaque('formulario')}>
       <h2>${titulo}</h2>
+      ${this.imovel ? html`<p class="suave">Sobre: ${this.imovel.titulo ?? this.imovel.codigo}</p>` : nothing}
       <div class="caixa">
         <form @submit=${(e: Event) => this.enviar(e)}>
+          <div class="acoes" role="group" aria-label="O que você procura">
+            <button type="button" class=${this.assunto === 'comprar' ? 'botao' : 'botao contorno'} aria-pressed=${this.assunto === 'comprar'} @click=${() => (this.assunto = 'comprar')}>Quero comprar</button>
+            <button type="button" class=${this.assunto === 'vender' ? 'botao' : 'botao contorno'} aria-pressed=${this.assunto === 'vender'} @click=${() => (this.assunto = 'vender')}>Quero vender</button>
+          </div>
           <label>Nome <input name="nome" required maxlength="120" autocomplete="name" /></label>
           <label>WhatsApp ou telefone <input name="telefone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(61) 99999-9999" /></label>
           <label>E-mail <input name="email" type="email" autocomplete="email" maxlength="200" /></label>
@@ -376,6 +388,29 @@ export class PcPaginaPublica extends LitElement {
         </form>
       </div>
     </section>`;
+  }
+
+  /** A confirmação que aparece no lugar do formulário assim que o webhook responde (R4PubOk). */
+  private confirmacaoNaHora() {
+    const p = this.pagina!;
+    const zap = this.whatsapp(this.imovel ? `Olá! Acabei de enviar o contato sobre o imóvel ${this.imovel.codigo}.` : 'Olá! Acabei de enviar o meu contato pela sua página.');
+    return html`<section id="fale-comigo" class=${this.destaque('formulario')}>
+      <div class="caixa confirmacao" role="status">
+        <p class="suave">Mensagem enviada</p>
+        <h2>Recebemos o seu contato${this.confirmacao!.nome ? `, ${this.confirmacao!.nome}` : ''}</h2>
+        <p>${p.nome} vai responder em breve${p.telefone ? ' pelo WhatsApp' : ''}.</p>
+        <div class="acoes">
+          ${zap ? html`<a class="botao" href=${zap} target="_blank" rel="noopener" @click=${() => this.abrirWhatsapp('capa')}>Falar agora no WhatsApp</a>` : nothing}
+          <button class="botao contorno" type="button" @click=${() => this.verOutros()}>Ver outros imóveis</button>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  /** "Ver outros imóveis": fecha a confirmação e, na ficha, volta à lista da página. */
+  private verOutros() {
+    this.confirmacao = null;
+    if (this.imovel) window.location.assign(`/portal_corretor/p?c=${encodeURIComponent(this.pagina!.endereco)}`);
   }
 
   /** "Quero saber mais" (M6): abre o WhatsApp do corretor citando o imóvel; sem WhatsApp, a ficha. */

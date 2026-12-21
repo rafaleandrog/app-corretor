@@ -204,7 +204,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'GET' && c === '/imoveis' && k === 100;
-        w.achar('urbi-arvore').dispatchEvent(new CustomEvent('urbi:arvore-selecao', { detail: { ids: ['destaques'] }, bubbles: true, composed: true }));
+        w.clicar('urbi-botao', 'Imóveis em destaque');
       });
       await esperar(p, 50);
       assert.ok((await p.evaluate(() => (window as any).pendentes.length)) > 0, 'a carga dos imóveis de A está em voo');
