@@ -131,7 +131,7 @@ test('catálogo: quatro modelos na ordem da grade, Negociador com as três açõ
   const n = CATALOGO_AGENTES.negociador;
   assert.deepEqual(n.acoes.map((a) => [a.acao, a.editavel]), [['enviar_contraproposta', true], ['aceitar_acordo', false], ['abaixo_do_recuo', false]]);
   assert.deepEqual(n.limite, { padrao: 300, min: 1, max: 1000 });
-  assert.deepEqual(n.nunca_entra.slice(0, 2), ['Seu mínimo, seu alvo e a BATNA aparecendo para o cliente, na Página, no Portal, em evento ou exportação', 'Dados de outros clientes']);
+  assert.deepEqual(n.nunca_entra.slice(0, 2), ['Seu mínimo, seu alvo e a BATNA aparecendo para o cliente, na Página ou no Portal', 'Dados de outros clientes']);
   // O Meu agente não tem interruptor nem limite: o controle é o token (permissoes.md).
   assert.equal(CATALOGO_AGENTES.meu_agente.limite, null);
   assert.deepEqual(CATALOGO_AGENTES.meu_agente.acoes, []);

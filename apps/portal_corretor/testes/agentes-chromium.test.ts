@@ -29,7 +29,7 @@ window.versao = 3;
 const agentes = () => ({
   agentes: [
     { modelo: 'negociador', nome: 'Negociador', estado: window.desligado ? 'desligado' : 'ligado', funcao: 'Conduz a negociação de preço.',
-      habilidades: ['Sugere contraproposta'], contexto_liberado: ['O mandato da negociação'], nunca_entra: ['Seu mínimo, seu alvo e a BATNA aparecendo para o cliente, na Página, no Portal, em evento ou exportação'], texto_estado: null,
+      habilidades: ['Sugere contraproposta'], contexto_liberado: ['O mandato da negociação'], nunca_entra: ['Seu mínimo, seu alvo e a BATNA aparecendo para o cliente, na Página ou no Portal'], texto_estado: null,
       permissoes: [
         { acao: 'enviar_contraproposta', rotulo: 'Enviar contraproposta dentro do mandato', valor: window.sozinho ? 'faz_sozinho' : 'pergunta_antes', editavel: true },
         { acao: 'aceitar_acordo', rotulo: 'Aceitar o acordo final', valor: 'Sempre você', editavel: false },
