@@ -33,7 +33,7 @@ export const abaAtual = (): AbaAjustes => abaDaUrl(ABAS_AJUSTES_IDS, OPCOES_ABA_
 const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
   agentes: {
     titulo: 'Como funcionam os agentes',
-    texto: 'Cada agente só vê o que está em "O que pode ver". O que está em "Nunca entra" ele não lê nem diz, em nenhuma hipótese. Preço, desconto e acordo final são sempre seus.',
+    texto: 'Cada agente só vê o que está em "O que pode ver". O que está em "Nunca entra" é o limite de cada agente; o Negociador lê o mandato da negociação delegada, e esses valores nunca vão ao cliente. Preço, desconto e acordo final são sempre seus.',
   },
   mensageiro: {
     titulo: 'O que é o Mensageiro',
@@ -86,7 +86,7 @@ const AJUDA: Record<AbaAjustes, { titulo: string; texto: string }> = {
 /** As três frases de "Como funcionam os agentes" (P18, direita). */
 export const COMO_FUNCIONAM = [
   'Cada agente só vê o que está em "O que pode ver".',
-  'O que está em "Nunca entra" ele não lê nem diz, em nenhuma hipótese.',
+  'O que está em "Nunca entra" é o limite de cada agente; o Negociador lê o mandato da negociação delegada, e esses valores nunca vão ao cliente.',
   'Preço, desconto e acordo final são sempre seus.',
 ];
 

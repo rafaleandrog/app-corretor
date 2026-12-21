@@ -77,7 +77,7 @@ const FRASE_CARTAO: Record<string, string> = {
 };
 /** O aviso de custo e do mínimo do proprietário: sempre visível (decisão do dono). */
 export const AVISO_CUSTO =
-  'Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para essa conta; no Negociador, isso inclui o mínimo que o proprietário aceita.';
+  'Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para essa conta. O Negociador recebe o mandato da negociação que você delegou a ele (o mínimo que o proprietário aceita, o alvo e a alternativa) para negociar dentro do limite; o Porteiro e o Mensageiro nunca recebem esses valores.';
 export const FRASE_DELEGACAO = 'Desligado = o agente prepara e você aprova em “Para você”. Ligado = ele faz sozinho; o que já foi enviado ao cliente não se desfaz.';
 /** Os verbos que o app e o Porteiro fazem sempre (não têm chave): a linha mostra o cadeado. */
 const SEMPRE: { verbo: string; quem: string; o_que: string }[] = [

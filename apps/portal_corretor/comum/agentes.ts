@@ -78,7 +78,7 @@ export const CATALOGO_AGENTES: Record<ModeloAgente, ModeloCatalogo> = {
     funcao: 'Conduz a negociação de preço pelo portal do cliente, dentro do mandato que você define.',
     habilidades: ['Sugere contraproposta', 'Responde objeções', 'Passa a negociação a você quando chega num limite'],
     contexto_liberado: ['O mandato da negociação', 'As propostas daquela negociação', 'A ficha do imóvel', 'Suas respostas para objeções'],
-    nunca_entra: ['Seu ponto de recuo', 'Seu alvo', 'A alternativa do vendedor (BATNA)', 'Dados de outros clientes', 'Qualquer coisa de outra conta'],
+    nunca_entra: ['Seu mínimo, seu alvo e a BATNA aparecendo para o cliente, na Página, no Portal, em evento ou exportação', 'Dados de outros clientes', 'Qualquer coisa de outra conta'],
     texto_estado: null,
     configurar: 'ajustes?aba=negociador',
     acoes: [
