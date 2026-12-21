@@ -80,7 +80,7 @@ test('o exemplo nunca é gravado: o centro vazio de Clientes só lê', () => {
 
 test('cadastro manual: aviso de LGPD e caixa desmarcada que não bloqueia; importação avisa uma vez', () => {
   const tela = fonte('frontend/telas/clientes.ts');
-  assert.match(tela, /Cadastre só quem já falou com você ou pediu contato\. Registrar a autorização do cliente protege você \(LGPD\)\./);
+  assert.match(tela, /Cadastre só quem autorizou o contato\./);
   assert.match(tela, /nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: v\.consentimento === true/);
   assert.doesNotMatch(tela, /nome: 'consentimento'[^}]*obrigatorio/);
   assert.match(fonte('frontend/telas/importar.ts'), /Contatos importados entram sem autorização registrada; registre na ficha de cada um\./);
@@ -197,7 +197,7 @@ test('B15 (#376): o cadastro sugerido pela conversa colada traz o aviso de LGPD 
     const id = (await chamar('POST', '/entradas/conversa-colada', { texto: 'Marina, 61 99999-0000', ciente_envio_ia: true })).corpo.id;
     await banco.dados(100).atualizar('acoes_agente', id, { estado: 'proposta', sugestao: { cadastro: { nome: 'Marina', telefone: '61999990000' } } });
     const r = await chamar('GET', `/entradas/${id}`);
-    assert.match(r.corpo.aviso_lgpd, /Cadastre só quem já falou com você ou pediu contato\. Registrar a autorização do cliente protege você \(LGPD\)\./);
+    assert.match(r.corpo.aviso_lgpd, /Cadastre só quem autorizou o contato\./);
     assert.equal(banco.linhas('contatos').length, 0);
     const c = await chamar('POST', `/entradas/${id}/confirmar`, { nome: 'Marina', telefone: '61999990000' });
     assert.equal(c.status, 201);

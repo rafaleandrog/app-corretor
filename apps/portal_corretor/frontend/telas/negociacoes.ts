@@ -12,6 +12,9 @@ import { estadoDaFalha, estadoTela } from '../estados.js';
 import './mandato.js';
 import { registrarLista, soltarLista } from '../atalhos.js';
 
+/** "19 dez": o dia e o mês, sem ponto. */
+const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+
 declare const urbiVerso: UrbiVersoAPI;
 
 type Linha = Record<string, any>;
@@ -396,7 +399,7 @@ class NegociacaoAberta {
       const r = await this.vida.esperar(enviar('PATCH', `/propostas/${acordo.id}`, corpo));
       urbiVerso.notificar(
         decisao === 'aceita'
-          ? `Negociação ganha.${r?.comissao_prevista_c ? ` Comissão prevista: ${reais(r.comissao_prevista_c)}.` : ''}`
+          ? `Negociação ganha.${r?.comissao_prevista_c ? ` Comissão deste negócio: ${reais(r.comissao_prevista_c)}.` : ''}`
           : 'Decisão do proprietário registrada.',
         'sucesso',
       );
@@ -411,7 +414,7 @@ class NegociacaoAberta {
         como === 'ganha'
           ? {
               titulo: 'Encerrar como ganha',
-              mensagem: 'O valor final passa a ser o valor do negócio, e o app calcula a comissão prevista.',
+              mensagem: 'O valor final passa a ser o valor do negócio, e o app calcula a comissão deste negócio.',
               campos: [{ nome: 'valor', tipo: 'texto', rotulo: 'Valor final (R$)', obrigatorio: true, valor: oferta ? (oferta.valor_c / 100).toLocaleString('pt-BR') : '' }],
               rotuloConfirmar: 'Encerrar como ganha',
             }
@@ -437,7 +440,7 @@ class NegociacaoAberta {
         },
       });
       if (!r) return;
-      urbiVerso.notificar(como === 'ganha' ? `Negociação ganha.${r.comissao_prevista_c ? ` Comissão prevista: ${reais(r.comissao_prevista_c)}.` : ''}` : 'Negociação encerrada como perdida.', 'sucesso');
+      urbiVerso.notificar(como === 'ganha' ? `Negociação ganha.${r.comissao_prevista_c ? ` Comissão deste negócio: ${reais(r.comissao_prevista_c)}.` : ''}` : 'Negociação encerrada como perdida.', 'sucesso');
     });
   }
 
@@ -880,6 +883,36 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
     </urbi-card>`;
   }
 
+  /** Resumo do Negócio (B6): só o que a rota entrega; "Documentos" fica de fora até o B7 existir. */
+  private resumoDoNegocio(d: Linha) {
+    const c = d.resumo?.comissao_negocio as { rotulo: string; texto: string } | null | undefined;
+    if (!c) return nothing;
+    return html`<urbi-card titulo="Resumo" icone="fa-solid fa-receipt">
+      <urbi-linha justificar="entre"><urbi-prosa papel="secundario" inline>${c.rotulo}</urbi-prosa><urbi-prosa inline>${c.texto}</urbi-prosa></urbi-linha>
+    </urbi-card>`;
+  }
+
+  /**
+   * "O que o proprietário aceita": só aparece quando a rota entrega `mandato_resumo`, isto é, para o corretor e
+   * para o negociador humano atribuído (D-112). Para qualquer outro papel a chave nem vem: a tela não decide o sigilo.
+   */
+  private cartaoAceita(d: Linha) {
+    const m = d.mandato_resumo as Linha | null | undefined;
+    if (!m) return nothing;
+    const linhas: [string, string][] = [
+      ['Pedido', reais(m.preco_pedido_c)],
+      ['Alvo', reais(m.alvo_c)],
+      ['Mínimo aceito', reais(m.recuo_c)],
+      ['Rodadas e passo', `até ${m.rodadas_max} rodadas · passo de até ${m.passo_max_pct}%`],
+    ];
+    return html`<urbi-card titulo="O que o proprietário aceita" icone="fa-solid fa-lock">
+      <urbi-lista separador .itens=${linhas} .render_item=${([r, v]: [string, string]) => html`<urbi-linha justificar="entre">
+          <urbi-prosa papel="secundario" inline>${r}</urbi-prosa><urbi-prosa inline>${v}</urbi-prosa>
+        </urbi-linha>`}></urbi-lista>
+      <urbi-prosa papel="dica">Só você e o Negociador veem. O cliente nunca vê.</urbi-prosa>
+    </urbi-card>`;
+  }
+
   render() {
     const { detalhe: d, mandato: m, falha } = this.n!.s;
     if (!d) return falha ? estadoDaFalha(falha, () => void this.n!.carregar()) : estadoTela('carregando');
@@ -905,11 +938,12 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
     return html`<urbi-stack>
       <urbi-stack>
         <urbi-prosa papel="titulo">${titulo}</urbi-prosa>
-        <urbi-prosa papel="dica">${d.codigo}${d.imovel_codigo ? ` · ${d.imovel_codigo}` : ''} · rodada ${d.rodadas ?? 0}${resumo?.rodadas_max ? ` de ${resumo.rodadas_max}` : ''}</urbi-prosa>
+        <urbi-prosa papel="dica">${d.codigo}${d.imovel_codigo ? ` · ${d.imovel_codigo}` : ''}</urbi-prosa>
       </urbi-stack>
       <urbi-linha quebrar>
         <urbi-badge cor=${COR_ESTADO[d.estado] ?? ''}>${ROTULO_ESTADO[d.estado] ?? d.estado}</urbi-badge>
-        <urbi-badge>Rodada ${d.rodadas ?? 0}${resumo?.rodadas_max ? ` de ${resumo.rodadas_max}` : ''}</urbi-badge>
+        <urbi-badge>${d.resumo?.rodada?.texto ?? `Rodada ${d.rodadas ?? 0}${resumo?.rodadas_max ? ` de ${resumo.rodadas_max}` : ''}`}</urbi-badge>
+        ${d.resumo?.proposta_vale_ate ? html`<urbi-badge>Proposta vale até ${dataCurta(d.resumo.proposta_vale_ate)}</urbi-badge>` : nothing}
         <urbi-badge>${quemConduz(d)}${resumo?.autonomia && d.conduzida_por === 'ia' ? ` · ${AUTONOMIA[resumo.autonomia]}` : ''}</urbi-badge>
         ${resumo?.validade
           ? html`<urbi-badge>Mandato válido até ${data(`${resumo.validade}T12:00:00`)}</urbi-badge>`
@@ -918,6 +952,8 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
       ${encerrada ? '' : acoesComMais(principal, mais)}
       ${this.faixa(d, m)}
       ${encerrada ? '' : this.sugestao(d)}
+      ${this.resumoDoNegocio(d)}
+      ${this.cartaoAceita(d)}
       ${encerrada || d.estado === 'aguardando_proprietario'
         ? ''
         : html`<urbi-linha quebrar>

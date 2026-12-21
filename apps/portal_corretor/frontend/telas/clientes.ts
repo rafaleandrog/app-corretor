@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { CONFIGURACOES_PADRAO } from '../../comum/conta';
+import { AVISO_RESTO_CADASTRO, AVISO_ENVIO_IA, MENSAGEIRO_FORA, observacoesDoCadastro } from '../../comum/conversa-colada';
 import { DIAS_NOVOS, FILTROS_PRONTOS, formatarTelefone, parametrosDoPronto, temperaturaVisivel, type FiltroPronto } from '../../comum/crm';
 import { ESTADOS_FILTRO, ROTULO_ESTADO } from '../../comum/funil';
 import {
@@ -116,6 +117,7 @@ export function renderClientes(atualizar: () => void) {
     atualizar();
   };
   const novo = () => void novoContato(escolher).then((r) => r?.id && escolher(r.id));
+  const colar = () => void colarConversa().then((id) => id && escolher(id));
   if (visao === 'negociacoes') {
     // P15: título 'Clientes', 'Nova proposta' na linha do título e o alternador logo abaixo (sem Importar nem Novo).
     const topo = (nova: () => void) => html`${cabecalhoColuna(
@@ -131,7 +133,7 @@ export function renderClientes(atualizar: () => void) {
     // `urbi-3-colunas` que lhe dá a estrutura de coluna, e o quadro enche a altura do centro (#180).
     const item = contatoDoFunil();
     const esquerda = html`<urbi-stack>
-      ${topoClientes(visao, trocarVisao, novo)}
+      ${topoClientes(visao, trocarVisao, novo, colar)}
       <pc-clientes-funil-filtros .aoMudar=${atualizar}></pc-clientes-funil-filtros>
     </urbi-stack>`;
     const centro = keyed(chaveDoQuadro(), html`<pc-clientes-quadro slot="centro" expandir></pc-clientes-quadro>`);
@@ -214,21 +216,31 @@ const OPCOES_ORIGEM_NOVO = [
 ];
 
 /** Aviso do cadastro manual (LGPD): vai no topo do diálogo, porque o formulário da plataforma só tem texto acima dos campos. */
-export const AVISO_LGPD = 'Cadastre só quem já falou com você ou pediu contato. Registrar a autorização do cliente protege você (LGPD).';
+export const AVISO_LGPD = 'Cadastre só quem autorizou o contato.';
 
-/** Os campos do novo contato, com os valores já digitados (o formulário reabre com eles quando o servidor recusa). */
+/**
+ * Os campos do Novo cliente rápido (`R4NovoCliente`): nome e telefone obrigatórios, interesse, de onde veio e
+ * anotação, com os valores já digitados (o formulário reabre com eles quando o servidor recusa). O interesse e a
+ * anotação viram as observações do contato; o resto (e-mail, papel, campanha) se edita na ficha.
+ */
 function camposDoContato(v: Record<string, unknown>): CampoFormulario[] {
   const texto = (k: string) => (typeof v[k] === 'string' ? (v[k] as string) : '');
   return [
     { nome: 'nome', tipo: 'texto', rotulo: 'Nome', obrigatorio: true, valor: texto('nome') },
-    { nome: 'telefone', tipo: 'texto', rotulo: 'Telefone (WhatsApp)', placeholder: '(61) 99999-9999', valor: texto('telefone') },
-    { nome: 'email', tipo: 'texto', rotulo: 'E-mail', valor: texto('email') },
-    { nome: 'papeis', tipo: 'selecao', rotulo: 'Papel', opcoes: opcoesPapelNaTela(), valor: texto('papeis') || 'comprador' },
-    { nome: 'origem_canal', tipo: 'selecao', rotulo: 'Como chegou', valor: texto('origem_canal') || 'indicacao', opcoes: OPCOES_ORIGEM_NOVO },
-    { nome: 'origem_campanha', tipo: 'texto', rotulo: 'Campanha ou detalhe (opcional)', valor: texto('origem_campanha') },
+    { nome: 'telefone', tipo: 'texto', rotulo: 'WhatsApp ou telefone', obrigatorio: true, placeholder: '(61) 99999-9999', valor: texto('telefone') },
+    { nome: 'interesse', tipo: 'texto', rotulo: 'Interesse', placeholder: 'Ex.: casa 4 quartos com piscina · Jardim Botânico', valor: texto('interesse') },
+    { nome: 'origem_canal', tipo: 'selecao', rotulo: 'De onde veio', valor: texto('origem_canal') || 'indicacao', opcoes: OPCOES_ORIGEM_NOVO },
+    { nome: 'anotacao', tipo: 'texto_longo', rotulo: 'Anotação', valor: texto('anotacao') },
     // Aviso, nunca bloqueio (mesma regra do CRECI, D-93): salvar vale marcado ou não. Desmarcado por padrão (#283).
     { nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: v.consentimento === true },
   ];
+}
+
+/** O corpo de `POST /contatos` a partir do formulário rápido: interesse e anotação entram em `observacoes`. */
+export function corpoDoNovoCliente(v: Record<string, unknown>): Record<string, unknown> {
+  const t = (k: string) => (typeof v[k] === 'string' && (v[k] as string).trim() ? (v[k] as string).trim() : null);
+  const { interesse: _i, anotacao: _a, ...resto } = v;
+  return { ...resto, papeis: 'comprador', observacoes: observacoesDoCadastro(t('interesse'), t('anotacao')), consentimento: v.consentimento === true };
 }
 
 /**
@@ -241,20 +253,94 @@ function novoContato(abrir: (id: number) => void): Promise<Record<string, any> |
   return formularioQueSalva({
     titulo: 'Novo cliente',
     campos: camposDoContato,
-    rotuloConfirmar: 'Salvar',
-    mensagem: AVISO_LGPD,
-    salvar: (v) => enviar('POST', '/contatos', { ...v, consentimento: v.consentimento === true }),
+    rotuloConfirmar: 'Salvar cliente',
+    mensagem: `${AVISO_LGPD} ${AVISO_RESTO_CADASTRO}`,
+    salvar: (v) => enviar('POST', '/contatos', corpoDoNovoCliente(v)),
     duplicata: duplicataDeContato(abrir),
   });
 }
 
+const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * "Colar uma conversa e deixar o Mensageiro cadastrar" (B15, F20): o aviso de que o texto vai ao Mensageiro
+ * vem antes de enviar; o cadastro só grava depois de o corretor conferir e confirmar. Devolve o id do contato.
+ */
+async function colarConversa(): Promise<number | null> {
+  const vida = gesto();
+  const dados = await vida.esperar(urbiVerso.formulario({
+    titulo: 'Colar uma conversa',
+    mensagem: AVISO_ENVIO_IA,
+    rotuloConfirmar: 'Enviar ao Mensageiro',
+    campos: [
+      { nome: 'texto', tipo: 'texto_longo', rotulo: 'Conversa', obrigatorio: true },
+      { nome: 'ciente', tipo: 'booleano', rotulo: 'Estou ciente: o texto vai ao Mensageiro', valor: false },
+    ],
+  }));
+  if (!dados || !vida.vivo()) return null;
+  if (dados.ciente !== true) {
+    await urbiVerso.alertar({ titulo: 'Confirme o envio', mensagem: AVISO_ENVIO_IA, tipo: 'alerta' });
+    return null;
+  }
+  let entrada: Record<string, any>;
+  try {
+    entrada = await vida.esperar(enviar('POST', '/entradas/conversa-colada', { texto: String(dados.texto ?? ''), ciente_envio_ia: true }));
+  } catch (e) {
+    if (vida.encerrado(e)) return null;
+    await urbiVerso.alertar({ titulo: 'Não foi possível enviar', mensagem: mensagemDeErro(e) || MENSAGEIRO_FORA, tipo: 'alerta' });
+    return null;
+  }
+  // O Mensageiro leva um tempo: espera até 30 s pelo cadastro sugerido.
+  let r: Record<string, any> = { estado: 'a_planejar' };
+  for (let i = 0; i < 15 && r.estado === 'a_planejar'; i++) {
+    await vida.esperar(dormir(2000));
+    if (!vida.vivo()) return null;
+    try {
+      r = await vida.esperar(chamarApi(`/entradas/${entrada.id}`));
+    } catch (e) {
+      if (vida.encerrado(e)) return null;
+      await urbiVerso.alertar({ titulo: 'Não foi possível consultar o cadastro', mensagem: `${mensagemDeErro(e)} Use Novo cliente para cadastrar à mão.`, tipo: 'alerta' });
+      return null;
+    }
+  }
+  if (r.estado === 'executada' && r.contato_id) return Number(r.contato_id);
+  if (r.estado !== 'proposta') {
+    await urbiVerso.alertar({
+      titulo: 'O cadastro ainda não ficou pronto',
+      mensagem: r.estado === 'a_planejar' ? 'O Mensageiro ainda está lendo a conversa. Use Novo cliente para cadastrar à mão.' : `${r.motivo ?? 'O Mensageiro não montou o cadastro.'} Use Novo cliente para cadastrar à mão.`,
+      tipo: 'alerta',
+    });
+    return null;
+  }
+  const c = r.cadastro_sugerido ?? {};
+  // Recusado (422 etc.), o formulário reabre com o digitado e o erro e confirma a MESMA entrada (idempotente),
+  // até salvar ou cancelar; a conversa nunca é reenviada.
+  const ok = await formularioQueSalva<Record<string, any>>({
+    titulo: 'Confira o cadastro',
+    mensagem: `${r.aviso_lgpd ?? AVISO_LGPD}${r.duplicado_de ? ' Já existe um cliente com este telefone: os dados serão juntados a ele.' : ''} Nada é salvo antes de você confirmar.`,
+    rotuloConfirmar: 'Salvar cliente',
+    gesto: vida,
+    aviso: null,
+    campos: [
+      { nome: 'nome', tipo: 'texto', rotulo: 'Nome', obrigatorio: true, valor: c.nome ?? '' },
+      { nome: 'telefone', tipo: 'texto', rotulo: 'WhatsApp ou telefone', obrigatorio: true, valor: c.telefone ?? '' },
+      { nome: 'interesse', tipo: 'texto', rotulo: 'Interesse', valor: c.interesse ?? '' },
+      { nome: 'anotacao', tipo: 'texto_longo', rotulo: 'Anotação', valor: c.anotacao ?? '' },
+      { nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: false },
+    ],
+    salvar: (v) => enviar('POST', `/entradas/${entrada.id}/confirmar`, { ...v, consentimento: v.consentimento === true }),
+  });
+  return Number(ok?.contato_id) || null;
+}
+
 /** Topo da coluna esquerda de Clientes (P03 e P04, D-128): o cabeçalho comum com Importar e Novo, e as visões. */
-function topoClientes(visao: string, aoTrocarVisao: (v: string) => void, aoNovo: () => void) {
+function topoClientes(visao: string, aoTrocarVisao: (v: string) => void, aoNovo: () => void, aoColar?: () => void) {
   return html`${cabecalhoColuna(
       'Clientes',
       html`<urbi-botao variante="secundario" icone="fa-solid fa-file-import" href=${urbiVerso.href('/clientes/importar')}>Importar</urbi-botao>
         <urbi-botao icone="fa-solid fa-user-plus" @click=${aoNovo}>Novo</urbi-botao>`,
     )}
+    ${aoColar ? html`<urbi-botao variante="texto" icone="fa-solid fa-paste" @click=${aoColar}>Colar uma conversa e deixar o Mensageiro cadastrar</urbi-botao>` : nothing}
     <urbi-chips-atalho .opcoes=${VISOES} ativo=${visao} @urbi:chip-atalho:click=${(e: CustomEvent) => aoTrocarVisao(e.detail.id)}></urbi-chips-atalho>`;
 }
 
@@ -422,6 +508,23 @@ export class PcTelaClientes extends LitElement {
     if (this.vida.vivo()) this.aoEscolher(r.id);
   }
 
+  /** "38 clientes · 5 em proposta": só contagens reais (o total da consulta e os estados da conta). */
+  private resumo() {
+    if (this.carregando && this.pagina === 1) return nothing;
+    const filtrado = [...this.filtros.keys()].some((k) => !['item', 'visao', 'secao', 'sugerir', 'pagina'].includes(k));
+    const n = `${this.total} ${this.total === 1 ? 'cliente' : 'clientes'}${filtrado ? ' neste filtro' : ''}`;
+    const prop = this.estados?.proposta;
+    return html`<urbi-prosa papel="dica">${n}${prop !== undefined ? ` · ${prop} em proposta` : ''}</urbi-prosa>`;
+  }
+
+  /** Colar uma conversa (B15): o Mensageiro monta o cadastro e o corretor confere; abre a ficha do criado. */
+  private async colar() {
+    const id = await colarConversa();
+    if (!id) return;
+    await this.carregar();
+    if (this.vida.vivo()) this.aoEscolher(id);
+  }
+
   /** Filtros (issue #172): temperatura e origem num diálogo, para a coluna caber a lista; o botão mostra quantos estão ligados. */
   private filtrosAvancados() {
     return this.calado(async (g) => {
@@ -527,7 +630,8 @@ export class PcTelaClientes extends LitElement {
     const ligados = [temperatura, origem].filter(Boolean).length;
     const restam = this.total - this.contatos.length;
     return html`<urbi-stack>
-      ${topoClientes(this.visao, this.aoTrocarVisao, () => void this.novo())}
+      ${topoClientes(this.visao, this.aoTrocarVisao, () => void this.novo(), () => void this.colar())}
+      ${this.resumo()}
       <urbi-input label="Buscar cliente" icone="fa-solid fa-magnifying-glass" placeholder="Buscar nome ou telefone"
         valor=${this.filtros.get('busca') ?? ''} @urbi:input-change=${(e: CustomEvent) => this.filtrar({ busca: e.detail.valor })}></urbi-input>
       <urbi-chips-atalho
