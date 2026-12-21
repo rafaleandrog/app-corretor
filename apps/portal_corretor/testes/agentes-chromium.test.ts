@@ -29,7 +29,7 @@ window.versao = 3;
 const agentes = () => ({
   agentes: [
     { modelo: 'negociador', nome: 'Negociador', estado: window.desligado ? 'desligado' : 'ligado', funcao: 'Conduz a negociação de preço.',
-      habilidades: ['Sugere contraproposta'], contexto_liberado: ['O mandato da negociação'], nunca_entra: ['Seu ponto de recuo', 'Seu alvo'], texto_estado: null,
+      habilidades: ['Sugere contraproposta'], contexto_liberado: ['O mandato da negociação'], nunca_entra: ['Seu mínimo, seu alvo e a BATNA aparecendo para o cliente, na Página ou no Portal'], texto_estado: null,
       permissoes: [
         { acao: 'enviar_contraproposta', rotulo: 'Enviar contraproposta dentro do mandato', valor: window.sozinho ? 'faz_sozinho' : 'pergunta_antes', editavel: true },
         { acao: 'aceitar_acordo', rotulo: 'Aceitar o acordo final', valor: 'Sempre você', editavel: false },
@@ -176,7 +176,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     // Centro: cabeçalho, os quatro cartões e o detalhe do Negociador (o padrão).
     assert.match(r.centro, /^Agentes Você decide o que cada um faz sozinho\. Quem aprova é você\./);
     // I4 parte 2: Porteiro sem chave e "Sempre ligado"; resumo com contagem real; aviso de custo sempre visível; cadeado nos verbos fixos.
-    for (const t of ['Porteiro', 'Sempre ligado', 'Hoje: 23 lidas · 18 resolvidas sem você · 2 passadas a você', 'Conexão dos agentes', 'Cada agente roda na sua conta de IA: você conecta e o custo é seu.', 'inclui o mínimo que o proprietário aceita', 'O que cada um faz sozinho', 'Desligado = o agente prepara']) assert.ok(r.centro.includes(t), t);
+    for (const t of ['Porteiro', 'Sempre ligado', 'Hoje: 23 lidas · 18 resolvidas sem você · 2 passadas a você', 'Conexão dos agentes', 'Cada agente roda na sua conta de IA: você conecta e o custo é seu.', 'O Negociador recebe o mandato da negociação que você delegou a ele', 'o Porteiro e o Mensageiro nunca recebem esses valores', 'O que cada um faz sozinho', 'Desligado = o agente prepara']) assert.ok(r.centro.includes(t), t);
     const nr = await pagina.evaluate(() => {
       const w = window as any;
       const c = document.querySelector('urbi-3-colunas')!;
@@ -205,7 +205,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     assert.ok((await pagina.evaluate(() => (window as any).chamadas)).includes('PATCH /agentes/mensageiro {"delegacoes":{"responder":true},"versao":0}'));
     for (const nome of ['Negociador', 'Meu agente', 'Atendente do site', 'Mensageiro']) assert.ok(r.centro.includes(nome), nome);
     for (const chip of ['Ligado', 'Ativação assistida', 'Em breve']) assert.ok(r.centro.includes(chip), chip);
-    for (const bloco of ['O que faz', 'O que pode ver', 'Nunca entra', 'Seu ponto de recuo', 'Permissões', 'Limite e uso', '4 de 300 respostas hoje', 'Limite por dia', '18.230 tokens no mês · custo em reais: —', 'pedido ao shell 27', 'Histórico', 'Configurar o Negociador']) {
+    for (const bloco of ['O que faz', 'O que pode ver', 'Nunca entra', 'Seu mínimo, seu alvo e a BATNA aparecendo para o cliente', 'Permissões', 'Limite e uso', '4 de 300 respostas hoje', 'Limite por dia', '18.230 tokens no mês · custo em reais: —', 'pedido ao shell 27', 'Histórico', 'Configurar o Negociador']) {
       assert.ok(r.centro.includes(bloco), `falta: ${bloco}`);
     }
     // Direita: como funcionam e "Precisa de você" com o número do GET.

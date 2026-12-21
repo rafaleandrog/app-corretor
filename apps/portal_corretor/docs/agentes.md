@@ -28,7 +28,8 @@ agente novo.
   - **Conexão dos agentes:** o estado de cada um (**Conectado** ou **Ainda não disponível**) e o último
     sinal. Enquanto a ativação dos agentes não chega, não há botão de conectar. Fica sempre visível o
     aviso: "Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para
-    essa conta; no Negociador, isso inclui o mínimo que o proprietário aceita."
+    essa conta. O Negociador recebe o mandato da negociação que você delegou a ele (o mínimo que o proprietário
+    aceita, o alvo e a alternativa) para negociar dentro do limite; o Porteiro e o Mensageiro nunca recebem esses valores."
   - **O que cada um faz sozinho:** uma linha por verbo, com quem faz e o que é. **Registrar** e **escalar**
     têm cadeado ("Sempre"); o que a lista do agente marca como seu (preço, desconto, reserva, comissão,
     aprovar peça, proposta, aceite final, abaixo do recuo) tem cadeado e "Sempre com você". O resto tem a
@@ -42,7 +43,7 @@ O detalhe tem, conforme o agente:
 
 1. **O que faz:** a função e as habilidades.
 2. **O que pode ver:** o que o agente lê.
-3. **Nunca entra:** o que ele não lê nem diz, em nenhuma hipótese.
+3. **Nunca entra:** o que ele não lê nem diz. No Negociador, o mínimo, o alvo e a BATNA ele lê (da negociação delegada), mas nunca aparecem para o cliente.
 4. **Permissões:** uma linha por ação. A que dá para mudar tem **Pergunta antes · Faz sozinho**; a
    que não muda aparece com um cadeado.
 5. **Limite e uso:** as respostas de hoje contra o limite, o campo **Limite por dia** com **Salvar**,
@@ -56,7 +57,7 @@ Recarregamos para você." e mostra o que está gravado.
 
 | Agente | Estado | O que pode ver | Nunca entra |
 |---|---|---|---|
-| **Negociador** | Ligado ou desligado | O mandato da negociação, as propostas daquela negociação, a ficha do imóvel e suas respostas para objeções | Seu ponto de recuo, seu alvo e a alternativa do vendedor (BATNA), para o outro lado; dados de outros clientes; qualquer coisa de outra conta |
+| **Negociador** | Ligado ou desligado | O mandato da negociação, as propostas daquela negociação, a ficha do imóvel e suas respostas para objeções | Seu mínimo, seu alvo e a BATNA aparecendo para o cliente, na Página ou no Portal (o Negociador os lê só da negociação delegada, para negociar dentro do limite); dados de outros clientes; qualquer coisa de outra conta |
 | **Meu agente** | Ativação assistida | Clientes, negócios e atividades; imóveis e empreendimentos; funil, busca e números do Início; peças do Estúdio, sua Página, envios e conversas | Mandato, recuo, alvo e BATNA das negociações; conta a que você não tem acesso (quem atende várias contas: o agente alcança todas elas) |
 | **Atendente do site** | Ligado ou desligado | Imóveis publicados na Página, textos da Página (Apresentação e Sobre mim), bairros que você atende e suas perguntas e respostas | Endereço exato dos imóveis, dados de proprietários, comissão, propostas, negociações e o seu mandato, outros clientes e conversas, notas internas, imóveis não publicados |
 | **Mensageiro** | Em breve | — | — |

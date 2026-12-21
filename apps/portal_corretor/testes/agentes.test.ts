@@ -116,7 +116,7 @@ function semMandato(rotulo: string, corpo: unknown) {
     else if (v && typeof v === 'object') Object.values(v).forEach(juntar);
   };
   juntar(corpo);
-  // Os rótulos fixos do catálogo nomeiam o que nunca entra ("Seu ponto de recuo"): são nomes, não valores.
+  // Os rótulos fixos do catálogo nomeiam o que nunca entra ("Seu mínimo, seu alvo e a BATNA…"): são nomes, não valores.
   const fixos = new Set(Object.values(CATALOGO_AGENTES).flatMap((m) => [...m.nunca_entra, ...m.acoes.map((a) => a.rotulo), ...m.habilidades]));
   for (const t of textos.filter((x) => !fixos.has(x))) assert.deepEqual(vazamentos(t, MOTOR, [PEDIDO]), [], `${rotulo}: ${t}`);
 }
@@ -131,7 +131,7 @@ test('catálogo: quatro modelos na ordem da grade, Negociador com as três açõ
   const n = CATALOGO_AGENTES.negociador;
   assert.deepEqual(n.acoes.map((a) => [a.acao, a.editavel]), [['enviar_contraproposta', true], ['aceitar_acordo', false], ['abaixo_do_recuo', false]]);
   assert.deepEqual(n.limite, { padrao: 300, min: 1, max: 1000 });
-  assert.deepEqual(n.nunca_entra.slice(0, 3), ['Seu ponto de recuo', 'Seu alvo', 'A alternativa do vendedor (BATNA)']);
+  assert.deepEqual(n.nunca_entra.slice(0, 2), ['Seu mínimo, seu alvo e a BATNA aparecendo para o cliente, na Página ou no Portal', 'Dados de outros clientes']);
   // O Meu agente não tem interruptor nem limite: o controle é o token (permissoes.md).
   assert.equal(CATALOGO_AGENTES.meu_agente.limite, null);
   assert.deepEqual(CATALOGO_AGENTES.meu_agente.acoes, []);
