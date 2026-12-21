@@ -38,7 +38,14 @@ const agentes = () => ({
       configurar: 'ajustes?aba=negociador', ia_disponivel: !window.semIa, versao: window.versao },
     { modelo: 'meu_agente', nome: 'Meu agente', estado: 'ativacao_assistida', funcao: 'O seu Claude ou ChatGPT consulta e atualiza o app por você.', habilidades: [], contexto_liberado: ['Clientes'], nunca_entra: ['Negociações'], texto_estado: 'Quem controla o seu agente é o acesso que a equipe da plataforma emite.', permissoes: [], limite: null, uso_mes: null, configurar: null, versao: 0 },
     { modelo: 'atendente_site', nome: 'Atendente do site', estado: 'em_breve', funcao: 'Responde visitantes.', habilidades: [], contexto_liberado: [], nunca_entra: ['Endereço exato'], texto_estado: 'Em teste. Entra se o teste técnico passar.', permissoes: [], limite: null, uso_mes: null, configurar: null, versao: 0 },
-    { modelo: 'mensageiro', nome: 'Mensageiro', estado: 'em_breve', funcao: 'Atende pelo seu WhatsApp.', habilidades: [], contexto_liberado: [], nunca_entra: [], texto_estado: 'Chega com a conexão do WhatsApp.', permissoes: [], limite: null, uso_mes: null, configurar: 'ajustes?aba=mensageiro', versao: 0 },
+    { modelo: 'mensageiro', nome: 'Mensageiro', estado: 'em_breve', funcao: 'Atende pelo seu WhatsApp.', habilidades: [], contexto_liberado: [], nunca_entra: [], texto_estado: 'Chega com a conexão do WhatsApp.', permissoes: [], limite: null, uso_mes: null, configurar: 'ajustes?aba=mensageiro', versao: 0,
+      conexao: { ativa: false, ultimo_sinal_em: null }, resumo_dia: { lidas: 17, resolvidas_sem_voce: 15, escaladas: 1, fora_do_ar: [], texto_fora_do_ar: null },
+      delegacoes: [
+        { verbo: 'responder', rotulo: 'Responder clientes', delegavel: true, delegado: !!window.respondeLigado, observacao: 'Só com o que você liberou.' },
+        { verbo: 'preco', rotulo: 'Combinar preço', delegavel: false, cadeado: 'Preço é sempre seu.' },
+      ] },
+    { modelo: 'porteiro', nome: 'Porteiro', estado: 'em_breve', funcao: 'Lê tudo.', habilidades: [], contexto_liberado: [], nunca_entra: [], texto_estado: null, permissoes: [], limite: null, uso_mes: null, configurar: null, versao: 0, pode_ligar: false, delegacoes: [],
+      conexao: { ativa: true, ultimo_sinal_em: new Date().toISOString() }, resumo_dia: { lidas: 23, resolvidas_sem_voce: 18, escaladas: 2, fora_do_ar: [], texto_fora_do_ar: null } },
   ],
   precisa_de_voce: 2,
 });
@@ -54,6 +61,10 @@ window.urbiVerso = {
     window.chamadas.push(op?.method ? op.method + ' ' + rota + ' ' + (op.body ?? '') : rota);
     const [caminho] = rota.split('?');
     if (caminho === '/agentes') return agentes();
+    if (caminho === '/agentes/mensageiro' && op?.method === 'PATCH') {
+      window.respondeLigado = JSON.parse(op.body).delegacoes.responder;
+      return agentes().agentes.find((a) => a.modelo === 'mensageiro');
+    }
     if (caminho === '/agentes/negociador' && op?.method === 'PATCH') {
       const corpo = JSON.parse(op.body);
       if (window.conflito) {
@@ -159,11 +170,39 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes`);
     await esperar();
     let r: any = await ler();
-    assert.deepEqual(r.secoes, ['Conta e marca', 'Agentes', 'Conexões', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+    assert.deepEqual(r.secoes, ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
     assert.deepEqual(r.ativa, ['agentes']);
     assert.match(r.menu, /Agentes 1 ligado · 2 em breve/);
     // Centro: cabeçalho, os quatro cartões e o detalhe do Negociador (o padrão).
-    assert.match(r.centro, /^Agentes Assistentes de IA que trabalham com você\. Você decide o que cada um vê e faz\./);
+    assert.match(r.centro, /^Agentes Você decide o que cada um faz sozinho\. Quem aprova é você\./);
+    // I4 parte 2: Porteiro sem chave e "Sempre ligado"; resumo com contagem real; aviso de custo sempre visível; cadeado nos verbos fixos.
+    for (const t of ['Porteiro', 'Sempre ligado', 'Hoje: 23 lidas · 18 resolvidas sem você · 2 passadas a você', 'Conexão dos agentes', 'Cada agente roda na sua conta de IA: você conecta e o custo é seu.', 'inclui o mínimo que o proprietário aceita', 'O que cada um faz sozinho', 'Desligado = o agente prepara']) assert.ok(r.centro.includes(t), t);
+    const nr = await pagina.evaluate(() => {
+      const w = window as any;
+      const c = document.querySelector('urbi-3-colunas')!;
+      const cartoes = w.todos(c, 'urbi-card');
+      const porteiro = cartoes.find((x: any) => x.getAttribute('titulo') === 'Porteiro');
+      const kpis = w.todos(c, 'urbi-kpi').map((k: any) => k.valor);
+      // As linhas de "O que cada um faz sozinho" saem do `render_item` da lista (o primitivo não está registrado aqui).
+      const lista = w.todos(c, 'urbi-lista').find((l: any) => (l.itens ?? []).length && typeof l.itens[0] !== 'object' || (l.itens ?? []).length === 4);
+      const caixa = document.createElement('div');
+      w.render(lista.itens.map((i: any) => lista.render_item(i)), caixa);
+      w.caixa = caixa;
+      const toggles = w.todos(caixa, 'urbi-toggle').map((x: any) => x.ariaLabel);
+      const cadeados = w.todos(caixa, 'urbi-icone').filter((x: any) => x.getAttribute('classe') === 'fa-solid fa-lock').length;
+      return { semChave: !w.todos(porteiro, 'urbi-toggle').length, kpis, toggles, cadeados };
+    });
+    assert.equal(nr.semChave, true, 'o cartão do Porteiro não tem chave');
+    assert.deepEqual(nr.kpis, ['23', '18 de 23 lidas', '2 de 23 lidas']);
+    assert.ok(nr.toggles.includes('Deixar o Mensageiro fazer: Responder clientes'));
+    assert.ok(nr.cadeados >= 3, 'registrar, escalar e o verbo fixo do Mensageiro têm cadeado');
+    // Ligar "Responder clientes" grava pelo PATCH do Mensageiro, com a versão lida.
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.todos(w.caixa, 'urbi-toggle').find((x: any) => x.ariaLabel === 'Deixar o Mensageiro fazer: Responder clientes').dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: true }));
+    });
+    await esperar();
+    assert.ok((await pagina.evaluate(() => (window as any).chamadas)).includes('PATCH /agentes/mensageiro {"delegacoes":{"responder":true},"versao":0}'));
     for (const nome of ['Negociador', 'Meu agente', 'Atendente do site', 'Mensageiro']) assert.ok(r.centro.includes(nome), nome);
     for (const chip of ['Ligado', 'Ativação assistida', 'Em breve']) assert.ok(r.centro.includes(chip), chip);
     for (const bloco of ['O que faz', 'O que pode ver', 'Nunca entra', 'Seu ponto de recuo', 'Permissões', 'Limite e uso', '4 de 300 respostas hoje', 'Limite por dia', '18.230 tokens no mês · custo em reais: —', 'pedido ao shell 27', 'Histórico', 'Configurar o Negociador']) {
@@ -175,7 +214,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     assert.match(r.direita, /2 negociações esperando você Ver no Início/);
     assert.equal(r.estilos, 0, 'nenhum <style> nem style= na tela');
     const grades = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-grid').map((g: any) => g.getAttribute('min')));
-    assert.deepEqual(grades, ['240px'], 'a grade dos cartões');
+    assert.deepEqual(grades, ['140px', '240px'], 'o resumo do dia e a grade dos cartões');
     const barra = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-barra-progresso').map((b: any) => b.getAttribute('valor')));
     assert.deepEqual(barra, [String(4 / 300)]);
 
@@ -228,6 +267,11 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     assert.match(r.centro, /Chega com a conexão do WhatsApp\./);
     assert.match(r.centro, /Saber mais/);
     assert.doesNotMatch(r.centro, /Limite e uso|Permissões/);
+    // `?agente=porteiro` sobrevive ao recarregar (antes voltava ao Negociador).
+    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes&agente=porteiro`);
+    await esperar();
+    r = await ler();
+    assert.ok(r.centro.includes('Sempre ligado'), 'Porteiro selecionado pela URL');
     // Meu agente (#298, P19): os cinco cartões, o endereço do servidor MCP e o pedido de ativação.
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes&agente=meu_agente`);
     await pagina.evaluate(() => {
@@ -286,7 +330,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     await esperar();
     r = await ler();
     assert.equal(r.url, '/portal_corretor/ajustes?aba=agentes');
-    assert.match(r.centro, /^Agentes Assistentes de IA/);
+    assert.match(r.centro, /^Agentes Você decide o que cada um faz sozinho/);
 
     // IA indisponível na instância: a frase no cartão do Negociador.
     await pagina.addInitScript(() => ((window as any).semIa = true));

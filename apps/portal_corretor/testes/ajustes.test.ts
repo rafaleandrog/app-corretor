@@ -44,11 +44,11 @@ test('menu do corretor com os nomes do Padrão B (D-103), seis itens (#287); o `
   );
 });
 
-test('Ajustes (B8; #296): seis seções no menu, `?aba=` em /ajustes e Conta e marca quando não há seção', () => {
+test('Ajustes (I10, #389): nove itens no menu, `?aba=` em /ajustes e Seu perfil quando não há seção', () => {
   // #296 (P18): Mensageiro e Negociador saíram do menu e abrem pela tela Agentes; os endereços seguem.
-  assert.deepEqual(MENU_AJUSTES.map((a) => a.id), ['conta', 'agentes', 'conexoes', 'funil', 'atendimento', 'privacidade']);
-  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Conta e marca', 'Agentes', 'Conexões', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
-  assert.deepEqual(ABAS_AJUSTES.map((a) => a.id).sort(), ['agentes', 'atendimento', 'conexoes', 'conta', 'funil', 'mensageiro', 'negociador', 'privacidade']);
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.id), ['conta', 'agentes', 'whatsapp', 'instagram', 'equipe', 'avisos', 'funil', 'atendimento', 'privacidade']);
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+  assert.deepEqual(ABAS_AJUSTES.map((a) => a.id).sort(), ['agentes', 'atendimento', 'avisos', 'conexoes', 'conta', 'equipe', 'funil', 'instagram', 'mensageiro', 'negociador', 'privacidade', 'whatsapp']);
   assert.equal(abaDoEndereco('/ajustes?aba=negociador'), 'negociador');
   assert.equal(abaDoEndereco('/ajustes?aba=mensageiro'), 'mensageiro');
   assert.ok(!ABAS_AJUSTES.some((a) => /plano|cr[eé]dito/i.test(a.label)), 'Plano e créditos não entra (D-87)');
