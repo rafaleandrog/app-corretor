@@ -769,3 +769,23 @@ comPagina('Lista que saiu da página: a resposta tardia não grava a ordem do J/
     assert.ok(await pagina.evaluate(() => !!(window as any).achar((window as any).tela, 'urbi-tabela')), 'e mostra a tabela');
   }
 });
+
+comPagina('Clientes › o cliente criado abre a ficha em /clientes, mesmo que a pessoa já esteja em outra tela', async (pagina, esperar) => {
+  await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
+  await esperar();
+  await pagina.evaluate(() => {
+    const w = window as any;
+    const api = w.urbiVerso.api;
+    w.urbiVerso.formulario = async () => ({ texto: 'Oi', ciente: true });
+    w.urbiVerso.api = async (rota: string, ...resto: unknown[]) =>
+      rota === '/entradas/conversa-colada' ? { id: 1 } : rota === '/entradas/1' ? { estado: 'executada', contato_id: 7 } : api(rota, ...resto);
+    w.cabecalho().acoes[2].aoEscolher();
+    // Durante a espera pelo Mensageiro, a pessoa vai a outra tela.
+    history.pushState(null, '', '/portal_corretor/imoveis?visao=mapa&busca=casa');
+  });
+  await pagina.waitForFunction(() => location.search.includes('item=7'), null, { timeout: 10000 });
+  assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/clientes?item=7');
+  await pagina.goBack();
+  await esperar();
+  assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/imoveis?visao=mapa&busca=casa');
+});

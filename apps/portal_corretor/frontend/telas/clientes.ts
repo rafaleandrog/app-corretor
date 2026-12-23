@@ -116,6 +116,8 @@ function gestosDeClientes(atualizar: () => void) {
 
 /** O cliente criado abre a ficha dele, na Lista: a visão de onde se partiu (Funil, Negociações) sai. */
 function abrirCriado(id: number, atualizar: () => void) {
+  // A criação demora (Colar uma conversa): já em outra tela, vai a `/clientes` sem a query nem a sub-rota dela.
+  if (!/^\/(clientes|funil)\/?$/.test(urbiVerso.subRota())) return irParaComQuery(`/clientes?item=${id}`);
   if (visaoAtual() !== 'lista' || filtrosDaUrl().has('visao')) abaNaUrl('', OPCOES_VISAO);
   gestosDeClientes(atualizar).abrir(id);
 }
