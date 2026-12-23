@@ -120,8 +120,8 @@ um toque do Início. Para quem atende várias
 contas, "Equipe da plataforma › Corretores" continua à parte.
 
 **Presente em toda tela (Padrão B revisto pela rodada 4):** botão **Criar** no cabeçalho da página
-(novo cliente, imóvel, peça, tarefa, visita, proposta); **Buscar**; **Assistente**; **duas colunas**, a
-principal e a lateral, no lugar das três de 360 · flexível · 340; no celular, uma coluna. Estados de carregamento, vazio e erro em todas as telas.
+(novo cliente, imóvel, peça, tarefa, visita, proposta); **Assistente e Buscar em janela, em qualquer tela**;
+**duas colunas em quatro formas; tabelas e o Funil na largura inteira**, no lugar das três de 360 · flexível · 340; no celular, uma coluna. Estados de carregamento, vazio e erro em todas as telas.
 
 **Entrada pública (sem login):** página do corretor, ficha do imóvel, link rastreado, Seleção,
 Portal do Cliente por token.
@@ -129,12 +129,12 @@ Portal do Cliente por token.
 ## 5. As telas, uma a uma
 
 ### 5.1 Início — "o que eu faço agora?"
-Fila do dia com uma ação principal por cartão; **Para você**: as decisões que esperam o corretor, cada
-uma com a trilha (cliente → Porteiro → Mensageiro ou Negociador → você), o porquê de ter parado e os
+Abas **Hoje, Tarefas e agenda e Conversão**, com **tarefa rápida**. Uma lista única **Para você**, que junta as
+decisões dos agentes e a fila do dia, com uma ação principal por cartão; cada decisão com a trilha (cliente → Porteiro → Mensageiro ou Negociador → você), o porquê de ter parado e os
 botões, e o que os agentes e as regras **fizeram hoje**, com **Desfazer** onde cabe; **Primeiros
-passos** dispensável; agenda do dia; Dica do Assistente; **quatro taxas com a contagem** (contato →
-venda, anúncio → contato, contato → visita, visita → venda); **vendido**, **comissão fechada** e
-**comissão prevista**, com a quantidade de negócios. A seção **Conversão** (funil de seis passos, filtros
+passos** dispensável; agenda do dia; **três números do dia**; as **quatro taxas com a contagem** (contato →
+venda, anúncio → contato, contato → visita, visita → venda) ficam na aba Conversão; **comissão prevista** em
+Hoje; **vendido**, **comissão fechada** e **prevista** na aba Conversão, com a quantidade de negócios. A seção **Conversão** (funil de seis passos, filtros
 por período, origem, imóvel, categoria, faixa e temperatura) fica a um toque. Estado vazio com exemplo. As regras prontas de automação (§
 8) aparecem aqui como tarefas e avisos.
 
@@ -144,7 +144,7 @@ negócio, uma **barra de 5 etapas**; "Qualificado" e "Documentação" continuam 
 **pendência** quando houver, não como etapa. **Novo cliente rápido** no celular (nome, telefone,
 interesse, de onde veio, anotação, com o aviso de LGPD). **Ficha:**
 resumo (temperatura com motivo, próxima abordagem, resumir com IA), linha do tempo, enviados,
-negócios, tarefas, agenda e visitas, **conversa** (aba), **comissão prevista** no negócio
+negócios, **imóveis que combinam com o que o cliente procura**, tarefas, agenda e visitas, **conversa** (aba), **comissão prevista** no negócio
 (percentual e valor; campo simples), origem. Cadastro manual com aviso de LGPD; **importação** de
 planilha e vCard com detecção de duplicado; exportação. A **Negociação** é aba do negócio:
 propostas e rodadas, aceite do corretor (agente Negociador em § 6).
@@ -152,8 +152,8 @@ propostas e rodadas, aceite do corretor (agente Negociador em § 6).
 ### 5.3 Imóveis — "o que tenho para vender?"
 Carteira numa tela, com **números por imóvel** (visitas à ficha, contatos, visitas e propostas, com a
 taxa e a contagem). **Novo imóvel** guiado, **fotos primeiro**: a IA lê as fotos e escreve a
-descrição; "o que falta" para publicar; autorização de venda com documento; visibilidade (privado,
-oculto, público). Etiquetas como "novo" e "destaque" e preço anterior ("de/por") nos cartões
+descrição; "o que falta" para publicar; autorização de venda com documento; quem vê: todos ou só
+você ("só por link" volta quando houver o campo no banco). Etiquetas como "novo" e "destaque" e preço anterior ("de/por") nos cartões
 (Onda 2). Empreendimentos congelados no MVP.
 
 ### 5.4 Estúdio — "o que eu publico?" (simplificado)
@@ -177,15 +177,18 @@ publicar e tirar do ar; endereço próprio dentro da plataforma. Itens essenciai
 corretor: capa com nome, foto e cor; destaques; lista com **busca simples e filtros**; ficha com fotos
 e "Quero saber mais"; formulário; **botão fixo de WhatsApp**; sobre mim; bairros; cartão do corretor
 (CRECI só se houver); rodapé com aviso de privacidade. **Medição:** visitas, cliques no WhatsApp e
-formulários, **por imóvel e por campanha** (a Página lê os `utm_*` do link; o atalho `?o=` por
+formulários, **por imóvel e por campanha**, e **mapa de horários das visitas** (a Página lê os `utm_*` do link; o atalho `?o=` por
 recomendação). O formulário tem a escolha **"comprar ou vender"** (por recomendação): "vender" chega
 como captação, com o contato como proprietário. A Página pública segue o desenho da rodada 4. Não é HTML livre (P-30): o app guarda a
 página como **dados** e a renderiza.
 
 ### 5.6 Ajustes
-**Conta e marca** (a cor e a foto vêm daqui para a Página e o Estúdio); **Conexões** (Instagram;
-WhatsApp "em breve"); **Agentes** (§ 6; posição a confirmar, ver § Perguntas); **Funil e
-abordagens**; **Horário de atendimento**; **Privacidade**; **Conectar seu agente** (§ 6.4).
+Quatro grupos:
+- **Você:** Seu perfil, com a conta e a marca (a cor e a foto vêm daqui para a Página e o Estúdio); Horário de
+  atendimento; Privacidade.
+- **Agentes:** Agentes (§ 6, com Conectar seu agente, § 6.4); Negociador; Equipe.
+- **Conexões:** WhatsApp ("em breve"); Instagram e Canva.
+- **Regras:** Avisos; Funil e abordagens.
 
 ### 5.7 Portal do Cliente e Seleções (páginas públicas por token)
 O cliente abre pelo celular, sem senha, "Meu atendimento": próximo passo, conversa, imóveis,
@@ -288,7 +291,7 @@ rotinas diárias, notificações. Rotinas existentes: reclassificar contatos, re
 tokens do Instagram, avisar autorizações vencendo.
 
 ## 9. Resultados e medição
-Quatro taxas no Início e a seção Conversão a um toque: o **funil de seis passos**, cada passo com a
+Quatro taxas na aba Conversão do Início e a seção Conversão a um toque: o **funil de seis passos**, cada passo com a
 contagem e o % da passagem; **toda taxa com a fração** e a **regra de amostra** (frase sem casos; só a
 fração abaixo de 10; porcentagem com uma casa e a fração com 10 ou mais); comparação **só com o período
 anterior do próprio corretor**, nunca com outros corretores; vendido, comissão **fechada** e **prevista**
@@ -324,12 +327,12 @@ ao shell).
 | M1 | **Captar e cadastrar:** Página, ficha com formulário, cadastro manual com LGPD, importação, duplicado, origem | Visitante envia contato e ele aparece no funil com origem e consentimento | feito; falta aviso de LGPD e exemplos nos vazios |
 | M2 | **Funil e ficha:** 3 a 5 etapas, ficha, tarefas, agenda, temperatura | Cadastrar, mover, agendar visita e registrar retorno no computador e no celular | parcial |
 | M3 | **Início e cinco regras prontas, gravando envelope** | Cada regra dispara uma vez, grava o que fez no envelope, aparece em "fizeram hoje" e pode ser desligada | fila feita; regras como conjunto ligável faltam |
-| M4 | **Imóveis** com fotos primeiro e IA | Imóvel com fotos em menos de 3 minutos; só os públicos aparecem fora | parcial (PR #226 aguarda conferência visual) |
+| M4 | **Imóveis** com fotos primeiro, IA e **imóvel por link** | Imóvel com fotos em menos de 3 minutos; só os públicos aparecem fora | parcial (PR #226 aguarda conferência visual) |
 | M5 | **Enviar e acompanhar:** Seleção e Portal | Cliente de teste abre, reage, remarca e vê só o que recebeu | feito |
 | M6 | **Estúdio e Instagram** simplificados | Peça criada e baixada; publicada numa conta de teste quando conectada | parcial (depende de #30) |
 | M7 | **Página/landing personalizável**: blocos, cor, temas (o Miami como modelo inicial das páginas públicas), busca, botão de WhatsApp, medição | Corretor monta e publica em minutos; contato chega ao funil | blocos e IA feitos; temas, busca, botão fixo e medição faltam |
 | M8 | **Agentes:** Porteiro, Mensageiro e Negociador como usuários de serviço na conta do corretor, rodando na conta de IA dele, delegação por verbo, tela Agentes, Meu agente por MCP, fonte liberada e "nunca entra" | Numa conta de teste, os três agentes ligados respeitam a conta e as delegações; o corretor de teste, com token da plataforma, pergunta "quem esfriou esta semana?" e o agente respeita a conta | Negociador e ferramentas MCP feitos; tela Agentes e ativação faltam |
-| M9 | **Resultados no Início com a contagem** | Cada taxa traz numerador e denominador, segue a regra de amostra e bate com a conferência manual sobre a semente | parcial |
+| M9 | **Resultados na aba Conversão do Início com a contagem** | Cada taxa traz numerador e denominador, segue a regra de amostra e bate com a conferência manual sobre a semente | parcial |
 
 ### Spikes (viram MVP só se passarem)
 S1 Atendente do site (o `wh` devolve a resposta da IA na hora? custo por conversa e por dia?) ·
@@ -347,7 +350,7 @@ S2 Medição da Página por sinal público · S3 token do agente emitido pelo co
   parcerias (exige exceção de isolamento); equipe, metas e comissões.
 - **Portal do proprietário:** fora (decisão do dono, 17/12/2026); o corretor continua registrando.
 - **Fora:** blog e Google (por ora), dados de mercado por bairro, geração de imagem por IA, mapa
-  de calor, planos e cobrança (da plataforma), login, ajuda, temas e branding da instância (da
+  de calor (menos o mapa de horários da Página), planos e cobrança (da plataforma), login, ajuda, temas e branding da instância (da
   plataforma), HTML livre como página (P-30).
 
 ### Pedidos ao shell (a registrar em `specs/pedidos_ao_shell.md`)

@@ -91,7 +91,8 @@ uma coluna só, sem rolagem lateral). Nada pede o CRECI, e o rascunho salva sem 
    fotos mostram (o que você digitou não se perde). **Tipo e cidade são obrigatórios**: o destaque
    "Obrigatório" só aparece depois de mexer no campo ou de tentar publicar. **Ditar o resto** (com a IA de
    conteúdo ligada): fale ou escreva o que falta; a IA preenche só o que você ainda não mexeu, e nada é
-   salvo até você conferir.
+   salvo até você conferir. O app também já sabe ler o **link de um anúncio** com as mesmas regras, mas esta
+   tela ainda não tem o campo para colar o link ([Imóvel por link](#imóvel-por-link)).
 3. **Preço e quem vê.** **Preço (R$)** e **Condomínio (R$)** se escrevem como de costume, com ponto de
    milhar e vírgula decimal ("1.450.000"). **O preço não tem sugestão da IA.** Quem vê: **Todos** (aparece
    na sua Página), **Só por link** (fora da Página; você envia o link aos clientes pelas seleções) e
@@ -262,6 +263,27 @@ revoga), a primeira grava e a segunda é recusada com "Esta autorização foi al
 tela. Abra de novo." (`AUTORIZACAO_ALTERADA`): abra de novo, confira e repita se ainda fizer sentido.
 
 O proprietário escolhido ganha o papel "proprietário" na ficha dele, se ainda não tinha.
+
+## Imóvel por link
+
+A partir do endereço de um anúncio que já está na internet, a IA lê a página e devolve os campos do **Novo
+imóvel** (tipo, bairro, cidade, UF, quartos, suítes, banheiros, vagas, área útil, preço, condomínio e
+características). **A tela ainda não tem o campo para colar o link**; por enquanto existe só a rota,
+`POST /imoveis/ia` com `{ "url": "https://…" }` no lugar de `{ "texto": "…" }`. Resposta:
+`{ campos, origem: { host }, avisos }`.
+
+- É sugestão: **nada é gravado**, a página não é guardada e **as fotos não são copiadas**. Vem só o que está
+  escrito no anúncio. A IA recebe a ordem de não estimar o preço (sem preço de venda escrito, o campo fica
+  vazio), mas nenhum código confere o valor contra a página; por isso o preço sempre chega com o aviso para
+  conferir. Nome e telefone de pessoas são ignorados.
+- O link precisa começar com `https://` e ser de um site público. Endereço escrito em número (IP), com outra
+  porta, com usuário e senha ou de rede interna é recusado, também quando o site redireciona para um deles.
+  São seguidos até três redirecionamentos.
+- A leitura espera no máximo 8 segundos e lê até 1,5 MB; de página maior, só o começo, com aviso.
+- Respostas que não são sucesso: `422 LINK_INVALIDO` (não é um endereço `https` aceito); `422 LINK_ILEGIVEL`
+  ("Não consegui ler este link. Cole o texto do anúncio em Ditar o resto.": site que bloqueia, demora, não é
+  página ou não pode ser alcançado); `429 MUITAS_LEITURAS` (até **20 leituras por hora** por conta, contando as
+  que falham; a contagem fica na memória do servidor, então reiniciar a instância zera); `503 IA_INDISPONIVEL` (IA de conteúdo desligada ou fora do ar).
 
 ## Visitas
 
