@@ -1,7 +1,7 @@
 # Mockup da rodada 5
 
-Proposta de desenho das telas autenticadas do Portal do Corretor, à espera da aprovação do dono. O plano inteiro
-está em [`specs/plano_rodada5.md`](../../plano_rodada5.md); as issues a criar, em
+Desenho das telas autenticadas do Portal do Corretor, aprovado pelo dono em 23/12/2026. O plano inteiro
+está em [`specs/plano_rodada5.md`](../../plano_rodada5.md); o texto das issues (guarda-chuva #468), em
 [`specs/rodada5_issues.md`](../../rodada5_issues.md).
 
 ## O que há nesta pasta
@@ -189,20 +189,20 @@ referência de cada tela é a `R5-*` de `specs/layout/`, no escuro. Para repetir
 <!-- ESTADO -->
 **Atualizado em 23/12/2026. O mockup está pronto, o fluxo foi conferido contra as telas (plano § 15) e as issues foram criadas: guarda-chuva #468, filhas #445 a #467.**
 
-Feito e na branch `claude/adoring-cerf-sr93cq` (PR #444, só documentos, sem merge):
+Feito, e na `main` pelo PR #444 (só documentos; merge por ordem do dono em 23/12/2026):
 
 - o plano (`specs/plano_rodada5.md`), o texto das issues (`specs/rodada5_issues.md`), as regras e o roteiro;
 - as decisões D-159 a D-173 na spec e a fase 1.9 no plano de implementação;
 - o script de montagem (sem tema próprio: D-173);
 - os fontes de todas as telas em `telas/`: 61 telas e variações;
-- as referências `R5-*` em `specs/layout/` (119 imagens e 119 arquivos de medidas, marcados como "proposta") e o
+- as referências `R5-*` em `specs/layout/` (119 imagens e 119 arquivos de medidas, aprovados pelo dono) e o
   mapa das telas acima;
 - a **conferência de conjunto**: todas as telas olhadas no computador e no celular (escuro), mais uma tela de cada
   grupo no claro; os desvios do roteiro foram decididos (tabela acima) e as telas que mudaram foram geradas de novo.
 
 **Falta, e não é desta sessão:**
 
-1. O dono aprovar as referências e mergear o PR #444 (plano § 13).
+1. O dono dizer quando as sessões de implementação começam (plano § 13.1). As referências já foram aprovadas e o PR #444 já entrou.
 2. Com a ordem do dono: criar as issues de `specs/rodada5_issues.md` e seguir a ordem do plano § 11.3.
 
 Nada em `apps/` foi alterado, e nenhuma issue foi criada.

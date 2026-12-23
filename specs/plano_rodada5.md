@@ -1,6 +1,7 @@
 # Rodada 5 — diagnóstico, desenho e plano da interface e do fluxo
 
-**Situação:** proposta completa, à espera da aprovação do dono. Nenhuma linha de código do app foi alterada para
+**Situação:** telas aprovadas pelo dono e plano na `main` por ordem dele (PR #444, 23/12/2026); issues criadas
+(guarda-chuva #468); implementação ainda não começou. Nenhuma linha de código do app foi alterada para
 escrever este documento. **Data:** 23/12/2026. **Item do Estado da Arte:** §§ 4 e 5 (as telas, uma a uma), sem mexer
 no § 6 (o fluxo dos agentes).
 
@@ -728,11 +729,11 @@ Depende de: #<issues>. Item do Estado da Arte: § 5.
 |---|---|---|
 | 1 | Olhar as telas (`specs/telas/rodada5/README.md`) | **Feito:** aprovadas na conversa de 23/12/2026 |
 | 2 | Mandar criar as issues | **Feito:** guarda-chuva #468 e #445 a #467 |
-| 3 | **Mergear o PR de documentos (#444)** | **Falta.** Com ele as referências R5 passam a valer e as issues podem começar |
+| 3 | Mergear o PR de documentos (#444) | **Feito:** ordem do dono em 23/12/2026. As referências R5 valem e as issues podem começar |
 | 4 | Mandar abrir o PR do Estado da Arte (#445; as onze trocas estão na seção 10) e mergear ou recusar | Falta. Não trava as outras issues |
 | 5 | Dizer quando as sessões de implementação começam | Falta |
 
-Nada disso tem prazo; enquanto o item 3 não acontecer, vale a rodada 4.
+Nada disso tem prazo. Cada tela continua como está (rodada 4) até a issue dela entrar na `main`.
 
 ### 13.1 Como continuar em outra sessão
 
@@ -740,7 +741,7 @@ Cada passo abaixo é uma sessão nova. O texto entre aspas pode ser colado como 
 
 | Passo | Quando | O que dizer à sessão |
 |---|---|---|
-| 1. Entrar com os documentos | Agora | "Pode mergear o PR #444." |
+| 1. Entrar com os documentos | Feito em 23/12/2026 | PR #444 na `main` |
 | 2. Estado da Arte | Depois do passo 1 | "Implemente a issue #445." O dono mergeia ou recusa o PR que ela abrir |
 | 3. Base | Depois do passo 1 | "Implemente a issue #446." Depois #447, e então #448 e #449 |
 | 3, em paralelo | Depois do passo 1 | As quatro rotas, cada uma numa sessão: #450, #451, #452 (modelo forte) e #453 |
