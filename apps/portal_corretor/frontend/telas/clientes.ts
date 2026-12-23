@@ -33,6 +33,7 @@ import {
   ROTULO_ORIGEM,
   type OpcoesAba,
 } from '../apoio.js';
+import { irParaComQuery } from '../criar.js';
 import { contatoDoItem, semItem } from '../enderecos.js';
 import { estadoCarregando, estadoErro, estadoVazio } from '../estados.js';
 import { informarFrase, type Cabecalho } from '../cabecalho.js';
@@ -98,8 +99,11 @@ function gestosDeClientes(atualizar: () => void) {
   const abrir = (id: number) => {
     const q = filtrosDaUrl();
     for (const k of ['secao', 'sugerir']) q.delete(k);
+    // Lista mostrada por uma visão desconhecida: sem tirá-la, a ficha não abriria (`contatoDoItem`).
+    if (visaoAtual() === 'lista') q.delete('visao');
     q.set('item', String(id));
-    history.pushState(history.state, '', `${urbiVerso.href(urbiVerso.subRota())}?${q}`);
+    // Navegação de verdade: o `popstate` acorda o `escutarRota` (overview.md). `atualizar` cobre quem monta a tela sem o index.
+    irParaComQuery(`${urbiVerso.subRota()}?${q}`);
     atualizar();
   };
   /** Próximo e anterior (J/K) na página do item: troca o item sem empilhar histórico. */
@@ -427,6 +431,8 @@ export class PcTelaClientes extends LitElement {
     super.disconnectedCallback();
     soltarLista(this);
     this.soltarCelular();
+    // Fora da página, a resposta tardia não vale mais (nem grava a ordem do J/K).
+    this.geracao++;
   }
 
   private async iniciar() {
@@ -436,7 +442,7 @@ export class PcTelaClientes extends LitElement {
     } catch {
       // A lista não depende da configuração: segue com o padrão.
     }
-    if (this.vida.vivo()) await this.carregar();
+    if (this.isConnected && this.vida.vivo()) await this.carregar();
   }
 
   /** Os filtros da Lista viram a consulta; o filtro pronto entra por cima (spec 15.8). */

@@ -77,7 +77,7 @@ na ficha de um cliente, por exemplo, a ficha com 67% e o apoio com 33%), com 16 
 seções, em Ajustes); à direita, o item aberto e, embaixo dele, o que antes ficava numa terceira coluna (o perfil
 de busca do cliente, a qualidade do imóvel, a ajuda de Ajustes). As larguras não se arrastam. Em Clientes, as três
 abas usam a largura toda, sem colunas; o cliente e a negociação abrem como página de duas colunas. No celular (até
-900 px de largura), uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo, sem abas. O
+900 px de largura), uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo, sem abas entre as duas (as abas de Clientes continuam). O
 **Assistente** e o **Buscar** abrem em janela, por cima da tela, e não mudam coluna nenhuma.
 
 ### Mapa das telas
@@ -114,7 +114,7 @@ abas usam a largura toda, sem colunas; o cliente e a negociação abrem como pá
 | **Foco** | Coluna da direita | O que você está fazendo: o item aberto e as ações principais e, embaixo, o que ajuda a decidir sobre ele (o antigo contexto) |
 
 - No computador, as duas colunas seguem uma de quatro proporções: conteúdo e apoio (67 e 33), lista e item (43 e 57), menu e seção (26 e 74) ou metade e metade, com 16 px entre elas. As três abas de Clientes usam a largura toda, sem colunas.
-- No celular, uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo.
+- No celular, uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo. As abas Lista · Funil · Negociações de Clientes continuam.
 
 **Criar**, no alto de toda tela do corretor, abre:
 

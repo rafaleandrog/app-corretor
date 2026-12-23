@@ -14,6 +14,7 @@ lista e quadro 20 e 350 no celular.
 | Último contato igual em todos, "O que procura" e "Próximo passo" com "—", nenhum prazo no Funil nem em Negociações | A conta demo não tem perfil de busca, próximo passo nem validade de proposta | Nenhuma; os casos com dado estão no teste `clientes-chromium` |
 | Sete etapas em andamento no Funil, com rolagem para o lado; a referência tem quatro | São as etapas da conta | Mantido |
 | Contagem da etapa com a comissão ("2 · comissão R$ 50.000"), que quebra em até três linhas na coluna estreita | O roteiro pede a comissão somada no título da etapa; a imagem não a mostra, e o `urbi-kanban` só aceita texto em `contagem` | Mantida; etapa vazia mostra só "0" |
+| Linha "5 negócios em andamento · Role o quadro para o lado: Ganho e Perdido ficam no fim" acima do quadro do Funil; a referência não a tem | Informações da tela de antes que não estão em "Sai" (roteiro § 12.1) | Mantida; o quadro começa cerca de 20 px mais baixo |
 | Contagem nos atalhos do Funil ("Compra (5)") | Já existia; saiu da coluna de filtros | Mantida |
 | Cartão do Funil com o último sinal e o selo "Abordagem atrasada" | São informações de hoje que a imagem não mostra | Mantidas |
 | Título do cartão "Compra — Nome" no lugar do imóvel | O quadro devolve só o título do negócio | Sem rota nova: ver o PR |

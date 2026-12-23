@@ -85,7 +85,7 @@ Na **Lista**:
   alto; se o telefone já for de outro contato, **Abrir <nome>** abre a ficha dele (ou **Corrigir**
   volta ao formulário).
 - **Papéis de rede** (investidor, parceiro, fornecedor) não se escolhem no filtro nem no cadastro;
-  quem já os tem (por planilha ou edição na ficha) continua com eles, e a lista os mostra.
+  quem já os tem (por planilha ou edição na ficha) continua com eles, e a ficha os mostra.
 
 ### Duplicatas
 

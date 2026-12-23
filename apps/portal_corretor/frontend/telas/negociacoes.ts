@@ -723,6 +723,8 @@ export class PcNegociacoesLista extends LitElement {
     soltarLista(this);
     this.soltarCelular();
     window.removeEventListener(EVENTO_NEGOCIACAO_MUDOU, this.aoMudar);
+    // Fora da página, a resposta tardia não vale mais (nem grava a ordem do J/K, nem pede a página seguinte).
+    this.geracao++;
   }
 
   private filtro() {

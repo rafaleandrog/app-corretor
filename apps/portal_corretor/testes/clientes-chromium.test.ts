@@ -55,6 +55,8 @@ window.urbiVerso = {
   api: async (rota) => {
     chamadas.push(rota);
     const [caminho] = rota.split('?');
+    // Resposta presa da lista, para chegar depois de a tela sair da página.
+    if (window.seguraLista && (caminho === '/contatos' || caminho === '/negociacoes')) await window.seguraLista;
     // Várias páginas: \`window.muitos\` clientes, dois por página.
     if (caminho === '/contatos' && window.muitos) {
       const p = Number(new URLSearchParams(rota.split('?')[1]).get('pagina') ?? 1);
@@ -689,4 +691,81 @@ comPagina('Negociações: Aguardando você lê todas as páginas, sem repetir; v
   await pagina.goto(`${ORIGEM}/portal_corretor/clientes?visao=negociacoes`);
   await esperar();
   assert.equal(await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c.startsWith('/negociacoes?')).length), 1);
+});
+
+comPagina('Abrir um item avisa a rota como qualquer navegação, com uma entrada nova no histórico; o voltar devolve a lista', async (pagina, esperar) => {
+  const medir = () =>
+    pagina.evaluate(() => {
+      const w = window as any;
+      return { entradas: history.length, avisos: w.avisos, url: location.pathname.replace('/portal_corretor', '') + location.search };
+    });
+  for (const [rota, item] of [['/clientes', 7], ['/clientes?visao=negociacoes', 1], ['/negociacoes', 1]] as const) {
+    await pagina.goto(`${ORIGEM}/portal_corretor${rota}`);
+    await esperar();
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.avisos = 0;
+      window.addEventListener('popstate', () => w.avisos++);
+    });
+    const antes = await medir();
+    await clicarLinha(pagina, item);
+    await esperar();
+    const depois = await medir();
+    assert.deepEqual(depois, { entradas: antes.entradas + 1, avisos: 1, url: `${rota}${rota.includes('?') ? '&' : '?'}item=${item}` });
+    await pagina.goBack();
+    await esperar();
+    assert.equal((await medir()).url, rota);
+  }
+});
+
+comPagina('Visão desconhecida mostra a Lista, e abrir um cliente dela abre a ficha', async (pagina, esperar) => {
+  await pagina.goto(`${ORIGEM}/portal_corretor/clientes?visao=xyz`);
+  await esperar();
+  await clicarLinha(pagina, 7);
+  await esperar();
+  const f = await lerFicha(pagina);
+  assert.equal(f.url, '?item=7');
+  assert.match(f.foco, /Ana Ribeiro/);
+});
+
+comPagina('Lista que saiu da página: a resposta tardia não grava a ordem do J/K nem pede outra página; de volta, o mesmo elemento lê de novo', async (pagina, esperar) => {
+  await pagina.addInitScript(() => {
+    const w = window as any;
+    w.duasPaginas = true;
+    w.seguraLista = new Promise((resolver) => (w.soltarLista = resolver));
+  });
+  for (const [rota, seletor] of [['/clientes', 'pc-tela-clientes'], ['/clientes?visao=negociacoes&neg=voce', 'pc-negociacoes-lista']]) {
+    await pagina.goto(`${ORIGEM}/portal_corretor${rota}`);
+    await esperar();
+    await pagina.evaluate((s: string) => {
+      const w = window as any;
+      w.tela = document.querySelector(s);
+      w.pai = w.tela.parentNode;
+      w.tela.remove();
+      w.soltarLista();
+    }, seletor);
+    await esperar();
+    const paginas = await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c.startsWith('/negociacoes?') && c.includes('pagina=2')).length);
+    assert.equal(paginas, 0, 'não segue pedindo páginas');
+    // O item aberto por fora não tem vizinhos: a lista que saiu não guardou ordem nenhuma.
+    const item = seletor === 'pc-tela-clientes' ? '?item=7' : '?visao=negociacoes&item=2';
+    await pagina.evaluate((q: string) => {
+      history.replaceState(null, '', location.pathname + q);
+      (window as any).desenhar();
+    }, item);
+    await esperar();
+    await pagina.keyboard.press(seletor === 'pc-tela-clientes' ? 'j' : 'k');
+    await esperar();
+    assert.equal(await pagina.evaluate(() => location.search), item);
+    // O mesmo elemento de volta à página.
+    const lidas = await pagina.evaluate(() => {
+      const w = window as any;
+      const n = w.chamadas.length;
+      document.body.appendChild(w.tela);
+      return n;
+    });
+    await esperar();
+    assert.ok(await pagina.evaluate((n: number) => (window as any).chamadas.slice(n).some((c: string) => /^\/(contatos|negociacoes)\?/.test(c)), lidas), 'lê de novo');
+    assert.ok(await pagina.evaluate(() => !!(window as any).achar((window as any).tela, 'urbi-tabela')), 'e mostra a tabela');
+  }
 });
