@@ -325,6 +325,59 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **I10 (#389), PR #433:** (1) os cliques no botão de WhatsApp em 90 dias (hoje 30) dependem de `numerosPagina` no backend do app (`backend/pagina.ts`). (2) O dono confere os 9 itens da entrada de Ajustes (os seis da issue mais Funil e abordagens, Horário de atendimento e Privacidade): ficam ou saem (spec 2.6). (3) "Decisão esperando você", "resumo do dia" e "agente fora do ar" não existem como regra de Avisos. (4) O bloco do negociador humano só some depois que o convite é recusado pela política multi-usuário: a plataforma não expõe a política antes (pedido 17).
 - **Mockups antigos:** apagar as rodadas 1 a 3 aguarda o ok do dono; `specs/telas_padrao_b.md` só ganhou nota no topo (não é reescrito neste arco).
 
+## Fase 1.9 — Rodada 5 da interface (23/12/2026)
+
+**Situação: telas aprovadas pelo dono na conversa de 23/12/2026; issues criadas (guarda-chuva #468); os documentos entraram na `main` pelo PR #444, por ordem do dono; nada desta fase foi implementado.** A rodada 5 reorganiza as telas autenticadas sobre o que a rodada 4 entregou: cores só da plataforma (sem tema próprio, D-173), cabeçalho igual em toda tela, listas com uma fileira de filtros, fichas em abas, Início curto e quatro acréscimos de fluxo (imóveis que combinam, mapa de horários, tarefa rápida, imóvel por link). Não muda tabela, coluna nem migração; não mexe nas páginas públicas nem nas regras dos agentes. Item do Estado da Arte: §§ 4 e 5.
+
+**Fontes (ler nesta ordem):** `specs/plano_rodada5.md` (diagnóstico, decisões, fluxo e plano), `specs/rodada5_issues.md` (o texto de cada issue a criar), `specs/telas/rodada5/REGRAS.md` (como compor qualquer tela), `specs/telas/rodada5/ROTEIRO.md` (o que cada tela tem), as referências `R5-*` em `specs/layout/` e os fontes do mockup em `specs/telas/rodada5/telas/`. **Decisões:** D-159 a D-173 na spec (a D-160, tema próprio, foi revogada pela D-173 no mesmo dia, por decisão do dono).
+
+**Regras da fase:** as dez regras de `specs/plano_rodada5.md` § 11.1 (um PR por issue; só a tela muda, salvo o que a issue diz; só primitivos `urbi-*`; teste de estrutura no Chromium; doc e `pnpm ajuda`; conferência visual contra a referência R5 no computador, no celular e no claro; merge só com ordem do dono). Arquivos de colisão, em sequência: `manifesto.json`, `comum/ajuda-gerada.ts`, `frontend/index.ts`, `frontend/moldura.ts`, `frontend/visual.ts`, `frontend/criar.ts` e este plano. Nenhuma issue muda `schema.json`, cria migração, sobe o SDK, sobe `versao` ou faz release.
+
+**As issues existem desde 23/12/2026**, criadas por ordem do dono: a guarda-chuva é a **#468** e as 23 filhas vão da #445 à #467 (a R5-00 não é issue: é o PR #444). Cada issue traz no corpo a ficha da tela copiada do roteiro e os links das referências. O texto-fonte continua em `specs/rodada5_issues.md`: se mudar lá, atualize a issue.
+
+| Código | O que faz | Depende de | Tamanho | Status |
+|---|---|---|---|---|
+| R5-00 | Documentos da rodada 5 na `main` (plano, regras, roteiro, mockup, referências, decisões) | — | — | [x] PR #444, mergeado por ordem do dono em 23/12/2026 |
+| R5-01 | Estado da Arte: as onze trocas de texto (PR separado, só o dono mergeia) | R5-00 | P | #445 (o texto das trocas está no plano § 10) |
+| R5-02 | Cores só da plataforma: teste que trava cor literal e `"tema"` no manifesto; opções de tema e esquema no script de conferência visual | R5-00 | P | #446 |
+| R5-03 | Moldura: cabeçalho igual, quatro formas de coluna, Criar com seis opções | R5-00 | G | #447 |
+| R5-04 | Assistente e Buscar em janela; Nova tarefa e Nova visita | R5-03 | M | #448 |
+| R5-05 | Filtros e estados comuns | R5-03 | P | #449 |
+| R5-N1 | Rota "imóveis que combinam com o cliente" | — | P | #450 |
+| R5-N2 | Rota "números da Página por período" (com o mapa de horários e as visitas por fonte) | — | P | #451 |
+| R5-N4 | Ler o link de um anúncio no Novo imóvel (com a conferência do endereço) | — | M | #452 |
+| R5-F1 | Leituras pequenas: último contato na lista, hora na trilha, prazo no Funil e na lista de negociações | — | P | #453 |
+| R5-10 | Início · Hoje e primeiro uso (fecha a #429) | R5-03, R5-04, R5-05 | M | #454 |
+| R5-11 | Início · Tarefas e agenda e Conversão | R5-10 | M | #455 |
+| R5-12 | Para você | R5-03, R5-F1 | P | #456 |
+| R5-13 | Clientes: Lista, Funil e Negociações | R5-03, R5-05, R5-F1 | G | #457 |
+| R5-14 | Ficha do cliente | R5-13, R5-N1 | G | #458 |
+| R5-15 | Novo cliente e Importar | R5-13 | P | #459 |
+| R5-16 | Negócio | R5-13 | M | #460 |
+| R5-17 | Imóveis: carteira e ficha do imóvel | R5-03, R5-05 | G | #461 |
+| R5-18 | Novo imóvel | R5-17, R5-N4 | M | #462 |
+| R5-19 | Estúdio e Nova peça | R5-03, R5-05 | M | #463 |
+| R5-20 | Página | R5-03, R5-N2 | M | #464 |
+| R5-21 | Ajustes | R5-03 | M | #465 |
+| R5-22 | Agentes e Negociador | R5-21 | M | #466 |
+| R5-30 | Limpeza e conferência geral | todas | M | #467 |
+
+**Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
+
+### Pendências para as próximas sessões (fase 1.9, atualizado em 23/12/2026)
+
+- **O mockup da rodada 5 está conferido** (23/12/2026): as 61 telas foram olhadas no computador e no celular, uma de cada grupo também no esquema claro, e os desvios do roteiro foram decididos (tabela "Desvios do roteiro: decididos" em `specs/telas/rodada5/README.md`). As referências `R5-*` (119 imagens e medidas, marcadas "proposta") estão em `specs/layout/`. Desta parte não sobra nada para outra sessão.
+- **As referências R5 estão aprovadas** (dono, conversa de 23/12/2026) e na `main` (PR #444). Cada tela pode ser implementada pela issue dela; até a issue entrar, a tela continua como está.
+- **Cores (D-173, decisão do dono em 23/12/2026):** o app não tem tema próprio; nenhuma tela escreve cor. Os temas e a fonte que a primeira versão do plano propunha foram retirados, e as referências `R5-*` foram capturadas de novo no tema padrão da plataforma. A trava (teste) é a issue R5-02.
+- **O PR do Estado da Arte (R5-01) ainda não foi aberto:** a sessão que escreveu o plano só grava na própria branch, e o Estado da Arte pede PR separado. O texto das onze trocas está pronto em `specs/plano_rodada5.md` § 10; a sessão da R5-01 (#445) abre o PR e o dono mergeia ou recusa.
+- **As issues foram criadas** (23/12/2026): guarda-chuva #468 e #445 a #467. **Nenhuma sessão de implementação foi disparada.** O próximo passo é do dono: abrir a sessão que conduz o arco (a skill `orquestrar` na #468, ou uma issue por sessão na ordem da guarda-chuva). Começa pela #446, depois a #447; as rotas #450, #451, #452 e #453 andam em paralelo.
+- **O fluxo e o Estado da Arte foram conferidos contra as telas** (23/12/2026, a pedido do dono): a estrutura bate; o que divergia (regras que o desenho mudava sem querer, funções de hoje sem lugar, exemplos que nenhuma rota devolve, endereços antigos) foi corrigido no mockup, no roteiro e no texto das issues. Resultado em `specs/plano_rodada5.md` § 15; as três regras que valem em toda tela estão no roteiro § 12 (nada de hoje some sem estar em "Sai"; a imagem não é promessa de dado; nenhuma regra de negócio muda).
+- **Limite conhecido da conferência:** ela leu código e documentos, não rodou o app. Cada sessão de tela relê a tela de hoje antes de mexer e lista no PR o que achar a mais.
+- **Issue #429** (onde ficam a Fila do dia, a Agenda, a Dica e "Precisa de você"): a resposta proposta é a D-162; a issue fecha quando a R5-10 entrar na `main`, ou antes, se o dono confirmar a decisão.
+- **Sobras da rodada 4 que a rodada 5 absorve:** "Mínimo aceito" e "Alvo" escondidos e o botão Editar do mandato (I5, PR #435) vão na R5-16; a hora na trilha de Para você (I4) vai na R5-F1 e na R5-12; "Só por link" igual a "Só você" (I6) vira duas opções na R5-18 (D-170); documentos e trilha dos agentes na ficha (I5) vão na R5-14. As demais sobras da fase 1.8 continuam como estão.
+- **O arco #360 continua pausado** por ordem do dono (20/12/2026). A rodada 5 não o reabre: o B13 e a conferência visual das telas da rodada 4 seguem com o dono.
+- **A versão 0.1.90** (PR #443, SDK 131) entrou na `main` em 23/12/2026 e não mudou tela; a rodada 5 não mexe em `versao`. O plano e o mockup continuam valendo como estão (os componentes são os mesmos no SDK 118 e no 131).
+
 ## Fase 2 — Validação com corretores reais (spec 15.2)
 
 | # | Bloco | Pronto quando | Status |
@@ -359,6 +412,9 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 23/12/2026 | Rodada 5 (fase 1.9), plano | Sessão só de documentos, a pedido do dono: diagnóstico das 36 telas, plano da rodada 5 (`specs/plano_rodada5.md`), o texto das 24 issues e da guarda-chuva (`specs/rodada5_issues.md`), regras e roteiro das telas, três opções de tema e o mockup montado com os primitivos reais (`specs/telas/rodada5/`); D-159 a D-172 na spec e a fase 1.9 neste plano. Nada em `apps/`, sem `versao`, sem issue criada | #444 (só documentos, sem merge) | Conferência de conjunto do mockup (`specs/telas/rodada5/README.md`, "Estado do trabalho"); depois o dono aprova as referências, mergeia e manda criar as issues |
+| 23/12/2026 | Rodada 5 (fase 1.9), conferência e issues | Mesma sessão, a pedido do dono ao aprovar as telas: (1) as cores passaram a ser só as da plataforma (D-173; a D-160 foi revogada) e as 119 referências foram capturadas de novo; (2) quatro conferências compararam o roteiro e o mockup com o fluxo de negócio, o código de hoje e o Estado da Arte, e o que divergia foi corrigido no mockup, no roteiro e no texto das issues (`specs/plano_rodada5.md` § 15); (3) as issues foram criadas: guarda-chuva #468 e #445 a #467. Nada em `apps/` mudou; nenhum merge; nenhuma sessão de implementação disparada. O PR #444 foi mergeado por ordem do dono no fim da sessão. Próximo passo: a sessão que conduz o arco #468 começa pela #446 (e as rotas #450, #451, #452, #453 em paralelo) |
+| 23/12/2026 | Rodada 5 (fase 1.9), conferência do mockup | Segunda parte da sessão do plano, só documentos: branch em dia com a `main` (0.1.90, SDK 131); conferência de conjunto das 61 telas no computador e no celular e uma de cada grupo no esquema claro (`specs/telas/rodada5/temas/claro-*.png`); desvios do roteiro decididos e levados às regras, ao roteiro, ao plano e às issues (Avisos com as cinco regras que o app já tem, lembrete de visita só em Avisos, Bairro e Cidade em dois campos, a faixa de resumo da ficha só na Visão geral no celular, o botão do Assistente com o verbo da ação, a regra dos cartões: quatro na principal e três na lateral); 26 telas geradas de novo. Nada em `apps/`, nenhuma issue criada, sem merge (PR #444). |
 | 23/12/2026 | Avisos do boot do Pinguim (#440, #441) | Por ordem do dono, os dois avisos da operação #1184. Kit 131.3.23 (commit só do kit) e `@urbiverso/sdk` 118.0.0 → 131.0.0; `sdk_min` 131, `shell_min` 0.58.1, `versao` 0.1.90, sem schema nem migração. `provisiona_externos.papel_externo` saiu: convida o titular da conta, e quem não é recebe `CONVITE_SO_TITULAR`. As 5 ferramentas de empreendimentos foram para a categoria `empreendimentos` (raiz do MCP: 39 → 34, teto 35), com teste do teto por endereço | este PR | Titulares na instância (#442) e release da 0.1.90, por ordem do dono |
 | 21/12/2026 | I5 (#384), arco #360 | Clientes, ficha, Novo cliente e Negócio na rodada 4: Novo cliente rápido com o aviso de autorização e Colar uma conversa (F20); lista com "N clientes · M em proposta"; ficha com "Como chegou até você" e "Comissão deste negócio"; Negócio com "Rodada N de M", validade da proposta e o cartão "O que o proprietário aceita" (só de `mandato_resumo`, sem BATNA); testes `clientes-i5.test.ts`, e `vazios-lgpd` e `negociacoes-grupo3-chromium` ajustados; sem schema, migração nem `versao`; pendências: filtros Qualificados e Com pendência, Documentos, trilha dos agentes, aniversário e primeiro contato, Levar ao proprietário, botão Editar do cartão do mandato | #435 | Conferência visual com o dono; merge pela coordenadora |
 | 20/12/2026 | I10 (#389), arco #360 | Ajustes na rodada 4: entrada com o card Situação e seis itens (Seu perfil · Agentes · WhatsApp · Instagram e Canva · Equipe · Avisos), mais Funil e abordagens, Horário de atendimento e Privacidade mantidos; WhatsApp sem botão de conectar (chave do Mensageiro desabilitada, cliques rotulados); Canva só como atalho; Equipe com o Negociador e o negociador humano opcional; Avisos com as regras prontas (movidas do Funil); sem schema, migração nem `versao`; revisado pela `revisar-pr-apps` (2 rodadas) e pelo Codex | #433 | Conferência visual com o dono; revisão e merge |

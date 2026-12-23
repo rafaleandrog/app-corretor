@@ -1,0 +1,2757 @@
+{
+ "tela": "R5-Ajustes-funil-venda-computador",
+ "titulo": "Computador · Ajustes · Funil e abordagens · Venda e captação",
+ "versao_referencia": 4,
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
+ "grupo": "Ajustes",
+ "roteiro": "specs/telas/rodada5/ROTEIRO.md",
+ "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
+ "viewport": {
+  "largura": 1440,
+  "altura_conteudo": 762
+ },
+ "unidade": "px relativos ao canto superior esquerdo da área capturada",
+ "mockup": "specs/telas/rodada5/telas/ajustes.js",
+ "imagem": "specs/layout/png/R5-Ajustes-funil-venda-computador.png",
+ "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
+ "shell": "homologação (pinguim)",
+ "nos": [
+  {
+   "id": 1,
+   "parent": 0,
+   "tag": "urbi-shell-page",
+   "label": "Ajustes",
+   "text": "",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 770
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-shell-page"
+  },
+  {
+   "id": 2,
+   "parent": 1,
+   "tag": "header",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 24,
+    "y": 24,
+    "w": 1392,
+    "h": 54
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "16px",
+    "padding": "0px 0px 12px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 3,
+   "parent": 2,
+   "tag": "h1",
+   "label": "",
+   "text": "Ajustes",
+   "box": {
+    "x": 24,
+    "y": 24,
+    "w": 199,
+    "h": 23
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "20px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 4,
+   "parent": 2,
+   "tag": "div",
+   "label": "",
+   "text": "Tudo certo. 1 item pede atenção.",
+   "box": {
+    "x": 24,
+    "y": 51,
+    "w": 199,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 5,
+   "parent": 1,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1147,
+    "y": 24,
+    "w": 269,
+    "h": 34
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 6,
+   "parent": 5,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1147,
+    "y": 27,
+    "w": 48,
+    "h": 29
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 7,
+   "parent": 6,
+   "tag": "button",
+   "label": "Buscar",
+   "text": "",
+   "box": {
+    "x": 1147,
+    "y": 27,
+    "w": 48,
+    "h": 29
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "8px 16px",
+    "radius": "8px",
+    "font": "13px/600",
+    "bg": "rgba(255, 255, 255, 0.08)"
+   }
+  },
+  {
+   "id": 8,
+   "parent": 7,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1163,
+    "y": 35,
+    "w": 16,
+    "h": 13
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 9,
+   "parent": 5,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "Assistente",
+   "box": {
+    "x": 1203,
+    "y": 24,
+    "w": 120,
+    "h": 34
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 10,
+   "parent": 9,
+   "tag": "button",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1203,
+    "y": 24,
+    "w": 120,
+    "h": 34
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "8px 16px",
+    "radius": "8px",
+    "font": "13px/600",
+    "bg": "rgba(255, 255, 255, 0.08)"
+   }
+  },
+  {
+   "id": 11,
+   "parent": 10,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1219,
+    "y": 35,
+    "w": 16,
+    "h": 13
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 12,
+   "parent": 5,
+   "tag": "urbi-dropdown",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1331,
+    "y": 24,
+    "w": 85,
+    "h": 34
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-dropdown"
+  },
+  {
+   "id": 13,
+   "parent": 12,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "Criar",
+   "box": {
+    "x": 1331,
+    "y": 24,
+    "w": 85,
+    "h": 34
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 14,
+   "parent": 13,
+   "tag": "button",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1331,
+    "y": 24,
+    "w": 85,
+    "h": 34
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "8px 16px",
+    "radius": "8px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 15,
+   "parent": 14,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1347,
+    "y": 35,
+    "w": 16,
+    "h": 13
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 16,
+   "parent": 1,
+   "tag": "urbi-3-colunas",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 24,
+    "y": 90,
+    "w": 1392,
+    "h": 664
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-3-colunas"
+  },
+  {
+   "id": 17,
+   "parent": 16,
+   "tag": "urbi-hospedeiro",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 24,
+    "y": 90,
+    "w": 358,
+    "h": 664
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-hospedeiro"
+  },
+  {
+   "id": 18,
+   "parent": 17,
+   "tag": "urbi-nav",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 40,
+    "y": 106,
+    "w": 326,
+    "h": 632
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-nav"
+  },
+  {
+   "id": 19,
+   "parent": 18,
+   "tag": "nav",
+   "label": "Navegação",
+   "text": "",
+   "box": {
+    "x": 40,
+    "y": 106,
+    "w": 326,
+    "h": 632
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 20,
+   "parent": 19,
+   "tag": "section",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 40,
+    "y": 116,
+    "w": 326,
+    "h": 174
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 21,
+   "parent": 20,
+   "tag": "div",
+   "label": "",
+   "text": "Você",
+   "box": {
+    "x": 40,
+    "y": 116,
+    "w": 326,
+    "h": 24
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "8px 16px 4px",
+    "radius": "0px",
+    "font": "11px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 22,
+   "parent": 20,
+   "tag": "button",
+   "label": "",
+   "text": "Seu perfil",
+   "box": {
+    "x": 40,
+    "y": 140,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 23,
+   "parent": 22,
+   "tag": "span",
+   "label": "",
+   "text": "Nome, contato e marca",
+   "box": {
+    "x": 63,
+    "y": 166,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 24,
+   "parent": 20,
+   "tag": "button",
+   "label": "",
+   "text": "Horário de atendimento",
+   "box": {
+    "x": 40,
+    "y": 190,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 25,
+   "parent": 24,
+   "tag": "span",
+   "label": "",
+   "text": "Prazos e lembretes",
+   "box": {
+    "x": 63,
+    "y": 216,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 26,
+   "parent": 20,
+   "tag": "button",
+   "label": "",
+   "text": "Privacidade",
+   "box": {
+    "x": 40,
+    "y": 240,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 27,
+   "parent": 26,
+   "tag": "span",
+   "label": "",
+   "text": "Consentimento e exportação",
+   "box": {
+    "x": 63,
+    "y": 266,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 28,
+   "parent": 19,
+   "tag": "section",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 40,
+    "y": 296,
+    "w": 326,
+    "h": 174
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 29,
+   "parent": 28,
+   "tag": "div",
+   "label": "",
+   "text": "Agentes",
+   "box": {
+    "x": 40,
+    "y": 296,
+    "w": 326,
+    "h": 24
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "8px 16px 4px",
+    "radius": "0px",
+    "font": "11px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 30,
+   "parent": 28,
+   "tag": "button",
+   "label": "",
+   "text": "Agentes",
+   "box": {
+    "x": 40,
+    "y": 320,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 31,
+   "parent": 30,
+   "tag": "span",
+   "label": "",
+   "text": "4 de 5 ligados",
+   "box": {
+    "x": 63,
+    "y": 346,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 32,
+   "parent": 28,
+   "tag": "button",
+   "label": "",
+   "text": "Negociador",
+   "box": {
+    "x": 40,
+    "y": 369,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 33,
+   "parent": 32,
+   "tag": "span",
+   "label": "",
+   "text": "Ligado · cooperativo",
+   "box": {
+    "x": 63,
+    "y": 395,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 34,
+   "parent": 28,
+   "tag": "button",
+   "label": "",
+   "text": "Equipe",
+   "box": {
+    "x": 40,
+    "y": 419,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 35,
+   "parent": 34,
+   "tag": "span",
+   "label": "",
+   "text": "O Negociador conduz",
+   "box": {
+    "x": 63,
+    "y": 445,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 36,
+   "parent": 19,
+   "tag": "section",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 40,
+    "y": 475,
+    "w": 326,
+    "h": 124
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 37,
+   "parent": 36,
+   "tag": "div",
+   "label": "",
+   "text": "Conexões",
+   "box": {
+    "x": 40,
+    "y": 475,
+    "w": 326,
+    "h": 24
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "8px 16px 4px",
+    "radius": "0px",
+    "font": "11px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 38,
+   "parent": 36,
+   "tag": "button",
+   "label": "",
+   "text": "WhatsApp",
+   "box": {
+    "x": 40,
+    "y": 499,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 39,
+   "parent": 38,
+   "tag": "span",
+   "label": "",
+   "text": "Ainda não conectado",
+   "box": {
+    "x": 63,
+    "y": 525,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 40,
+   "parent": 36,
+   "tag": "button",
+   "label": "",
+   "text": "Instagram e Canva",
+   "box": {
+    "x": 40,
+    "y": 549,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 41,
+   "parent": 40,
+   "tag": "span",
+   "label": "",
+   "text": "Reconectar o Instagram",
+   "box": {
+    "x": 63,
+    "y": 575,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 42,
+   "parent": 19,
+   "tag": "section",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 40,
+    "y": 605,
+    "w": 326,
+    "h": 124
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 43,
+   "parent": 42,
+   "tag": "div",
+   "label": "",
+   "text": "Regras",
+   "box": {
+    "x": 40,
+    "y": 605,
+    "w": 326,
+    "h": 24
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "8px 16px 4px",
+    "radius": "0px",
+    "font": "11px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 44,
+   "parent": 42,
+   "tag": "button",
+   "label": "",
+   "text": "Avisos",
+   "box": {
+    "x": 40,
+    "y": 629,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 45,
+   "parent": 44,
+   "tag": "span",
+   "label": "",
+   "text": "4 de 5 ligadas",
+   "box": {
+    "x": 63,
+    "y": 655,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 46,
+   "parent": 42,
+   "tag": "button",
+   "label": "",
+   "text": "Funil e abordagens",
+   "box": {
+    "x": 40,
+    "y": 679,
+    "w": 326,
+    "h": 50
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "9px 16px 9px 20px",
+    "radius": "0px",
+    "font": "13.6px/600",
+    "bg": "rgba(42, 169, 224, 0.12)"
+   }
+  },
+  {
+   "id": 47,
+   "parent": 46,
+   "tag": "span",
+   "label": "",
+   "text": "4 etapas · 12 abordagens",
+   "box": {
+    "x": 63,
+    "y": 705,
+    "w": 287,
+    "h": 15
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "11px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 48,
+   "parent": 16,
+   "tag": "urbi-hospedeiro",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 398,
+    "y": 90,
+    "w": 1018,
+    "h": 664
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-hospedeiro"
+  },
+  {
+   "id": 49,
+   "parent": 48,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 414,
+    "y": 106,
+    "w": 986,
+    "h": 53
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 50,
+   "parent": 49,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Funil e abordagens",
+   "box": {
+    "x": 414,
+    "y": 106,
+    "w": 986,
+    "h": 26
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "20px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 51,
+   "parent": 49,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "As etapas dos seus negócios e o que fazer em cada uma.",
+   "box": {
+    "x": 414,
+    "y": 140,
+    "w": 986,
+    "h": 19
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 52,
+   "parent": 48,
+   "tag": "urbi-abas",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 414,
+    "y": 171,
+    "w": 986,
+    "h": 568
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-abas"
+  },
+  {
+   "id": 53,
+   "parent": 52,
+   "tag": "button",
+   "label": "Compra",
+   "text": "Compra",
+   "box": {
+    "x": 422,
+    "y": 171,
+    "w": 65,
+    "h": 27
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "5px 8px",
+    "radius": "0px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 54,
+   "parent": 52,
+   "tag": "button",
+   "label": "Venda e captação",
+   "text": "Venda e captação",
+   "box": {
+    "x": 487,
+    "y": 171,
+    "w": 125,
+    "h": 27
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "5px 8px",
+    "radius": "0px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 55,
+   "parent": 52,
+   "tag": "button",
+   "label": "Abordagens",
+   "text": "Abordagens",
+   "box": {
+    "x": 612,
+    "y": 171,
+    "w": 92,
+    "h": 27
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "5px 8px",
+    "radius": "0px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 56,
+   "parent": 52,
+   "tag": "urbi-hospedeiro",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 414,
+    "y": 198,
+    "w": 986,
+    "h": 541
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-hospedeiro"
+  },
+  {
+   "id": 57,
+   "parent": 56,
+   "tag": "urbi-card",
+   "label": "Funil de venda e captação",
+   "text": "",
+   "box": {
+    "x": 430,
+    "y": 214,
+    "w": 954,
+    "h": 481
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-card"
+  },
+  {
+   "id": 58,
+   "parent": 57,
+   "tag": "span",
+   "label": "",
+   "text": "Funil de venda e captação",
+   "box": {
+    "x": 447,
+    "y": 229,
+    "w": 916,
+    "h": 16
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 59,
+   "parent": 58,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 447,
+    "y": 229,
+    "w": 16,
+    "h": 13
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 60,
+   "parent": 57,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 447,
+    "y": 257,
+    "w": 920,
+    "h": 421
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 61,
+   "parent": 60,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 447,
+    "y": 257,
+    "w": 920,
+    "h": 17
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 62,
+   "parent": 61,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "“Conta como” diz em que ponto do caminho a etapa está.",
+   "box": {
+    "x": 447,
+    "y": 257,
+    "w": 306,
+    "h": 17
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 63,
+   "parent": 60,
+   "tag": "urbi-tabela",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 447,
+    "y": 282,
+    "w": 920,
+    "h": 328
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-tabela"
+  },
+  {
+   "id": 64,
+   "parent": 63,
+   "tag": "th",
+   "label": "",
+   "text": "Etapa",
+   "box": {
+    "x": 447,
+    "y": 282,
+    "w": 354,
+    "h": 33
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "11px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 65,
+   "parent": 63,
+   "tag": "th",
+   "label": "",
+   "text": "Conta como",
+   "box": {
+    "x": 801,
+    "y": 282,
+    "w": 249,
+    "h": 33
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "11px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 66,
+   "parent": 63,
+   "tag": "th",
+   "label": "",
+   "text": "Chance",
+   "box": {
+    "x": 1049,
+    "y": 282,
+    "w": 177,
+    "h": 33
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "11px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 67,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Contato",
+   "box": {
+    "x": 447,
+    "y": 315,
+    "w": 354,
+    "h": 42
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 68,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Contato",
+   "box": {
+    "x": 801,
+    "y": 315,
+    "w": 249,
+    "h": 42
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 69,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "5%",
+   "box": {
+    "x": 1049,
+    "y": 315,
+    "w": 177,
+    "h": 42
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 70,
+   "parent": 63,
+   "tag": "urbi-dropdown",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 326,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-dropdown"
+  },
+  {
+   "id": 71,
+   "parent": 70,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 326,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 72,
+   "parent": 71,
+   "tag": "button",
+   "label": "Ações da etapa Contato",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 326,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 73,
+   "parent": 72,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1330,
+    "y": 330,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 74,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Avaliação",
+   "box": {
+    "x": 447,
+    "y": 357,
+    "w": 354,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 75,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Avaliação",
+   "box": {
+    "x": 801,
+    "y": 357,
+    "w": 249,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 76,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "15%",
+   "box": {
+    "x": 1049,
+    "y": 357,
+    "w": 177,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 77,
+   "parent": 63,
+   "tag": "urbi-dropdown",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 367,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-dropdown"
+  },
+  {
+   "id": 78,
+   "parent": 77,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 367,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 79,
+   "parent": 78,
+   "tag": "button",
+   "label": "Ações da etapa Avaliação",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 367,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 80,
+   "parent": 79,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1330,
+    "y": 371,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 81,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Autorização assinada",
+   "box": {
+    "x": 447,
+    "y": 398,
+    "w": 354,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 82,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Autorização",
+   "box": {
+    "x": 801,
+    "y": 398,
+    "w": 249,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 83,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "40%",
+   "box": {
+    "x": 1049,
+    "y": 398,
+    "w": 177,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 84,
+   "parent": 63,
+   "tag": "urbi-dropdown",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 408,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-dropdown"
+  },
+  {
+   "id": 85,
+   "parent": 84,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 408,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 86,
+   "parent": 85,
+   "tag": "button",
+   "label": "Ações da etapa Autorização assinada",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 408,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 87,
+   "parent": 86,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1330,
+    "y": 412,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 88,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Anunciado",
+   "box": {
+    "x": 447,
+    "y": 439,
+    "w": 354,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 89,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Anunciado",
+   "box": {
+    "x": 801,
+    "y": 439,
+    "w": 249,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 90,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "50%",
+   "box": {
+    "x": 1049,
+    "y": 439,
+    "w": 177,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 91,
+   "parent": 63,
+   "tag": "urbi-dropdown",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 449,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-dropdown"
+  },
+  {
+   "id": 92,
+   "parent": 91,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 449,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 93,
+   "parent": 92,
+   "tag": "button",
+   "label": "Ações da etapa Anunciado",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 449,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 94,
+   "parent": 93,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1330,
+    "y": 453,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 95,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Proposta recebida",
+   "box": {
+    "x": 447,
+    "y": 480,
+    "w": 354,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 96,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Proposta",
+   "box": {
+    "x": 801,
+    "y": 480,
+    "w": 249,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 97,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "75%",
+   "box": {
+    "x": 1049,
+    "y": 480,
+    "w": 177,
+    "h": 41
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 98,
+   "parent": 63,
+   "tag": "urbi-dropdown",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 490,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-dropdown"
+  },
+  {
+   "id": 99,
+   "parent": 98,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 490,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 100,
+   "parent": 99,
+   "tag": "button",
+   "label": "Ações da etapa Proposta recebida",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 490,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 101,
+   "parent": 100,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1330,
+    "y": 494,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 102,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Vendido",
+   "box": {
+    "x": 447,
+    "y": 521,
+    "w": 354,
+    "h": 45
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 103,
+   "parent": 63,
+   "tag": "urbi-badge",
+   "label": "",
+   "text": "final",
+   "box": {
+    "x": 813,
+    "y": 531,
+    "w": 41,
+    "h": 24
+   },
+   "style": {
+    "display": "inline-block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 104,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "100%",
+   "box": {
+    "x": 1049,
+    "y": 521,
+    "w": 177,
+    "h": 45
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 105,
+   "parent": 63,
+   "tag": "urbi-dropdown",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 533,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-dropdown"
+  },
+  {
+   "id": 106,
+   "parent": 105,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 533,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 107,
+   "parent": 106,
+   "tag": "button",
+   "label": "Ações da etapa Vendido",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 533,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 108,
+   "parent": 107,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1330,
+    "y": 537,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 109,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "Encerrado",
+   "box": {
+    "x": 447,
+    "y": 565,
+    "w": 354,
+    "h": 45
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 110,
+   "parent": 63,
+   "tag": "urbi-badge",
+   "label": "",
+   "text": "final",
+   "box": {
+    "x": 813,
+    "y": 576,
+    "w": 41,
+    "h": 24
+   },
+   "style": {
+    "display": "inline-block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 111,
+   "parent": 63,
+   "tag": "td",
+   "label": "",
+   "text": "0%",
+   "box": {
+    "x": 1049,
+    "y": 565,
+    "w": 177,
+    "h": 45
+   },
+   "style": {
+    "display": "table-cell",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "10px 12px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 112,
+   "parent": 63,
+   "tag": "urbi-dropdown",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 578,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-dropdown"
+  },
+  {
+   "id": 113,
+   "parent": 112,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 578,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 114,
+   "parent": 113,
+   "tag": "button",
+   "label": "Ações da etapa Encerrado",
+   "text": "",
+   "box": {
+    "x": 1320,
+    "y": 578,
+    "w": 35,
+    "h": 20
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 115,
+   "parent": 114,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1330,
+    "y": 582,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 116,
+   "parent": 60,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 447,
+    "y": 618,
+    "w": 920,
+    "h": 34
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 117,
+   "parent": 116,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "Adicionar etapa",
+   "box": {
+    "x": 447,
+    "y": 623,
+    "w": 131,
+    "h": 25
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 118,
+   "parent": 117,
+   "tag": "button",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 447,
+    "y": 623,
+    "w": 131,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(255, 255, 255, 0.08)"
+   }
+  },
+  {
+   "id": 119,
+   "parent": 118,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 457,
+    "y": 630,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 120,
+   "parent": 116,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "Salvar",
+   "box": {
+    "x": 1296,
+    "y": 618,
+    "w": 71,
+    "h": 34
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 121,
+   "parent": 120,
+   "tag": "button",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 1296,
+    "y": 618,
+    "w": 71,
+    "h": 34
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "8px 16px",
+    "radius": "8px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 122,
+   "parent": 60,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Etapa tirada do funil não some dos negócios que estão nela: fica inativa e deixa",
+   "box": {
+    "x": 447,
+    "y": 661,
+    "w": 920,
+    "h": 17
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  }
+ ]
+}

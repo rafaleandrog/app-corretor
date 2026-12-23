@@ -5,6 +5,11 @@
 > `specs/plano_de_implementacao.md`: quando o dono der a ordem de início, os blocos entram lá.
 > Item do Estado da Arte que avança: § 4 (estrutura e menu), § 5 (telas), § 6 (agentes), § 8 (automações), § 9 (resultados).
 
+> **Rodada 5 (23/12/2026).** A interface ganhou uma proposta nova, sobre o que este plano entregou:
+> `specs/plano_rodada5.md` (cabeçalho igual, listas e fichas, Início em abas, cores só da plataforma e quatro acréscimos de
+> fluxo). Ela não muda a Frente A (fluxo) nem as páginas públicas; a Frente B deste arquivo continua valendo até o
+> dono aprovar as referências R5.
+
 ## 1. Onde está cada coisa
 
 | O quê | Onde |

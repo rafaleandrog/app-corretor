@@ -464,6 +464,13 @@ Rotina é código do app, sem agente: gera envelopes com `classificado_por.nivel
 
 ## 8. Escalada ao humano e registro
 
+> **Rodada 5 (23/12/2026, proposta).** Nada deste capítulo muda de regra. O que a rodada 5 propõe
+> (`specs/plano_rodada5.md` § 5): (1) a lista "Para você" do Início mostra as mesmas decisões da tela Para você, na
+> mesma ordem, junto com a fila do dia (D-162); (2) cada passo de "Como chegou até você" ganha a hora (campo `em`
+> na trilha); (3) o que um agente fez aparece na aba Atividade da ficha do cliente; (4) quatro acréscimos fora dos
+> agentes, sem mudança de esquema: imóveis que combinam (N1), mapa de horários da Página (N2), tarefa rápida (N3)
+> e imóvel por link (N4).
+
 ### 8.1 Cartão de "Para você"
 
 | Campo | De onde |
