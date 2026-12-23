@@ -37,6 +37,9 @@ quando liberada pelo administrador. Cada funcionalidade passa a constar aqui na 
 
 ## Como as telas se organizam
 
+As telas do app usam as cores, a fonte e os cantos da plataforma: seguem o **tema** e o **esquema** (claro ou
+escuro) que você escolheu nas preferências dela. Só as páginas públicas têm cores próprias.
+
 O menu das telas tem seis itens: **Início · Clientes · Imóveis · Estúdio · Página · Ajustes** (o primeiro
 se chamava **Hoje** até a versão 0.1.80; o endereço é o mesmo). O menu fica no nome do app, na barra do
 alto (**Portal do Corretor ▾**), no celular e no computador; não há mais a coluna fixa de menu à esquerda.
