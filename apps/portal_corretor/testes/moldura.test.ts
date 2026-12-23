@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { nothing } from 'lit';
+import { acoesDoCabecalho, fraseDoCabecalho, informarFrase, soltarFrase, voltarDoCabecalho } from '../frontend/cabecalho';
 import { ENDERECOS, resolverEndereco, contatoDoEndereco } from '../frontend/enderecos';
 import { ESTADOS, estadoDaFalha, estadoTela, type EstadoTela } from '../frontend/estados';
-import { botaoAssistenteColuna, cabecalhoColuna, comAssistente, DUAS_COLUNAS, LARGURAS, largurasDuasColunas, moldura, REFERENCIAS_R4 } from '../frontend/moldura';
+import { comAssistente, DUAS_COLUNAS, FORMAS, LARGURAS, largurasDuasColunas, moldura, telaInteira, type FormaColunas } from '../frontend/moldura';
 import { destinoDeCriar, OPCOES_CRIAR } from '../frontend/criar';
 import { abrirAssistente, abrirAssistenteSobre, assistenteAberto, fecharAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
 import { itemDaUrl, itemNaUrl, pedidoDeCriar } from '../frontend/visual';
@@ -24,6 +25,8 @@ function texto(v: unknown): string {
     return t.strings.reduce((acc, s, i) => {
       if (i >= t.values!.length) return acc + s;
       const v = texto(t.values![i]);
+      // `nome=${nothing}`: o atributo não existe no elemento.
+      if (t.values![i] === nothing && /[\w-]=$/.test(s)) return acc + s.replace(/\s+[\w-]+=$/, '');
       return acc + s + (/[\w-]=$/.test(s) ? `"${v}"` : v);
     }, '');
   }
@@ -124,15 +127,18 @@ test('cada endereço antigo abre a tela nova certa (spec 11.0.5, D-103)', () => 
   assert.equal(contatoDoEndereco('/clientes'), null);
 });
 
+/** O lado direito do cabeçalho de uma tela do corretor sem ação própria. */
+const comuns = () => texto(acoesDoCabecalho({ titulo: 'Clientes' }, { comum: true, conta: nothing }));
+
 test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, o contexto dentro do foco, sem trilho, sem CSS próprio', () => {
   navegador('/portal_corretor/numeros');
   fecharAssistente();
   const h = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
   // Duas colunas visíveis no `urbi-3-colunas` (largura livre): a lista na esquerda, o foco na direita e o
-  // centro vazio, com as larguras da referência R4 (padrão: Clientes, 551 · 722 na área de 1289).
-  const l = largurasDuasColunas('clientes');
+  // centro vazio, com as larguras da forma (padrão: `lista-foco`).
+  const l = largurasDuasColunas('lista-foco');
   const ordem = [
-    new RegExp(`<urbi-3-colunas gap="8px"\\s+largura-esquerda="${l.esquerda.replace(/[()*]/g, '\\$&')}" largura-direita="${l.direita.replace(/[()*]/g, '\\$&')}"\\s+painel-esquerda="principal" painel-direita="principal"`),
+    new RegExp(`<urbi-3-colunas gap="8px"\\s+largura-esquerda="${l.esquerda.replace(/[()*.]/g, '\\$&')}" largura-direita="${l.direita.replace(/[()*.]/g, '\\$&')}"\\s+painel-esquerda="principal" painel-direita="principal"`),
     /<urbi-hospedeiro slot="esquerda" expandir>LISTA<\/urbi-hospedeiro>/,
     /<urbi-hospedeiro slot="direita" expandir>CENTROCONTEXTO<\/urbi-hospedeiro>/,
     /<\/urbi-3-colunas>/,
@@ -145,15 +151,24 @@ test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, 
   }
   // Sem trilho, sem inbox (o menu lateral da D-140 saiu na rodada 4), sem resize nem colapso, nada no centro.
   for (const proibido of ['urbi-inbox', 'urbi-trilho-atalhos', 'urbi-2x1', 'redimensionavel', 'colapsavel', 'colapsada', 'slot="centro"']) assert.ok(!h.includes(proibido), proibido);
-  assert.deepEqual(DUAS_COLUNAS, { area: 1289, entre: 16, gap: '8px' });
-  // Cada referência: a esquerda é a fração da área útil (1289 − 16) que a referência dá à lista; a direita, o resto.
-  for (const [ref, px] of Object.entries(REFERENCIAS_R4)) {
-    const { esquerda, direita } = largurasDuasColunas(ref as keyof typeof REFERENCIAS_R4);
-    const fr = (v: string) => Number(v.match(/\* ([\d.]+)\)$/)![1]);
-    assert.ok(Math.abs(fr(esquerda) * 1273 - px) < 0.05, `${ref}: esquerda ${esquerda}`);
-    assert.ok(Math.abs(fr(direita) * 1273 - (1273 - px)) < 0.05, `${ref}: direita ${direita}`);
+  assert.deepEqual(DUAS_COLUNAS, { entre: 16, gap: '8px' });
+  // As quatro formas da rodada 5 (REGRAS.md § 3), e só elas: a esquerda é a fração da área útil; a direita, o resto.
+  assert.deepEqual(FORMAS, { 'principal-lateral': 0.67, 'lista-foco': 0.43, 'menu-foco': 0.26, meio: 0.5 });
+  for (const [forma, f] of Object.entries(FORMAS)) {
+    const h = texto(moldura({ menu: '/', forma: forma as FormaColunas, lista: 'L', centro: 'C' }, () => {}));
+    assert.ok(h.includes(`largura-esquerda="calc((100% - 16px) * ${f.toFixed(2)})" largura-direita="calc((100% - 16px) * ${(1 - f).toFixed(2)})"`), forma);
   }
-  assert.match(texto(moldura({ menu: '/', referencia: 'inicio', lista: 'L', centro: 'C' }, () => {})), /largura-esquerda="calc\(\(100% - 16px\) \* 0\.67636\)"/);
+  // O destaque abre a coluna da direita, antes do centro.
+  assert.match(texto(moldura({ menu: '/', destaque: 'AGORA', lista: 'L', centro: 'C', contexto: 'X' }, () => {})), /slot="direita" expandir>AGORACX</);
+  assert.match(texto(moldura({ menu: '/', destaque: 'AGORA', centro: 'C', contexto: 'X' }, () => {})), /slot="direita" expandir>AGORAX</, 'sem lista');
+  // No celular ele sobe para o topo da tela, com o painel ativo e o resto embaixo.
+  Object.assign((globalThis as any).window, { matchMedia: () => ({ matches: true }) });
+  const op = { menu: '/', destaque: 'AGORA', lista: 'L', centro: 'C', contexto: 'X' };
+  assert.equal(texto(moldura(op, () => {})), '<urbi-hospedeiro expandir>AGORACXL</urbi-hospedeiro>');
+  assert.equal(texto(moldura({ ...op, painel: 'esquerda' }, () => {})), '<urbi-hospedeiro expandir>AGORALCX</urbi-hospedeiro>');
+  delete (globalThis as any).window.matchMedia;
+  // Dentro da aba de um `urbi-abas`: a moldura entra no slot da aba.
+  assert.match(texto(moldura({ menu: '/', slot: 'aba-ficha', lista: 'L', centro: 'C' }, () => {})), /<urbi-3-colunas slot="aba-ficha"/);
   // Sem contexto, o foco é só o centro (não há mais a coluna de contexto vazia).
   const semContexto = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO' }, () => {}));
   assert.match(semContexto, /slot="direita" expandir>CENTRO<\/urbi-hospedeiro>/);
@@ -167,15 +182,38 @@ test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, 
   assert.match(dois, /<urbi-2x1>\s*<urbi-hospedeiro slot="esquerda" expandir>CENTRO<\/urbi-hospedeiro>\s*<urbi-hospedeiro slot="direita" expandir>CONTEXTO/);
   assert.doesNotMatch(dois, /urbi-3-colunas/);
   // Nenhum CSS estrutural nos arquivos da moldura (spec 11.0.1: as larguras são as do primitivo).
-  for (const arq of ['frontend/moldura.ts', 'frontend/estados.ts', 'frontend/criar.ts', 'frontend/enderecos.ts']) {
+  for (const arq of ['frontend/moldura.ts', 'frontend/cabecalho.ts', 'frontend/estados.ts', 'frontend/criar.ts', 'frontend/enderecos.ts']) {
     const fonte = readFileSync(resolve(process.cwd(), arq), 'utf8');
     assert.doesNotMatch(fonte, /\bcss`|style=|<style|static styles/, arq);
   }
-  // O cabeçalho da coluna esquerda: título à esquerda; ações, o Buscar (D-126) e o Assistente (só ícone) à direita.
-  // As duas linhas quebram (#171): quando as ações não cabem ao lado do título, descem em vez de sair cortadas.
-  const cab = texto(cabecalhoColuna('Conversas', 'ACOES'));
-  assert.match(cab, /<urbi-linha justificar="entre" alinhar="centro" quebrar>\s*<urbi-prosa papel="titulo">Conversas<\/urbi-prosa>\s*<urbi-linha quebrar>ACOES<urbi-botao variante="secundario" icone="fa-solid fa-magnifying-glass" ariaLabel="Buscar" title="Buscar \(\/\)"[^>]*><\/urbi-botao><urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles"/);
-  assert.match(texto(botaoAssistenteColuna()), /ariaLabel="Abrir o Assistente"/);
+});
+
+test('cabeçalho igual (rodada 5): ações da tela, conta, Buscar, Assistente e Criar, nessa ordem, no slot actions', () => {
+  navegador('/portal_corretor/clientes');
+  fecharAssistente();
+  const cab = { titulo: 'Clientes', subtitulo: '6 clientes', voltar: { texto: 'Início', sub: '/' }, acoes: [
+    { rotulo: 'Importar', sub: '/clientes/importar' },
+    { rotulo: 'Salvar', variante: 'primario' as const, desabilitado: true, aoEscolher: () => {} },
+    { rotulo: 'Tirar do ar', perigo: true, noMenu: true as const, aoEscolher: () => {} },
+  ] };
+  const h = texto(acoesDoCabecalho(cab, { comum: true, conta: 'CONTA' }));
+  assert.match(h, /^<urbi-linha slot="actions" quebrar>/, 'a linha quebra (#171): nada sai cortado');
+  const ordem = ['>Importar<', '>Salvar<', 'ariaLabel="Mais ações"', '>Tirar do ar<', 'CONTA', 'ariaLabel="Buscar"', 'ariaLabel="Abrir o Assistente"', '>Criar<', ...OPCOES_CRIAR.map((o) => `>${o.rotulo}<`)].map((t) => h.indexOf(t));
+  assert.ok(ordem.every((n, i) => n >= 0 && (i === 0 || n > ordem[i - 1])), String(ordem));
+  assert.match(h, /href="\/portal_corretor\/clientes\/importar"/, 'ação com sub-rota é link');
+  // Negociador humano e equipe: sem os três; sem ação própria e sem seletor, nada no slot.
+  assert.doesNotMatch(texto(acoesDoCabecalho(cab, { comum: false, conta: nothing })), /Buscar|Assistente|Criar/);
+  assert.equal(acoesDoCabecalho({ titulo: 'X' }, { comum: false, conta: nothing }), nothing);
+  assert.match(texto(voltarDoCabecalho(cab)), /<urbi-botao-voltar slot="voltar" texto="Início" rotulo="Voltar para Início" href="\/portal_corretor\/"/);
+  assert.equal(voltarDoCabecalho({ titulo: 'X' }), nothing);
+  // A frase: a do componente que leu o dado vence a da tela, e sai com ele.
+  const dono = {};
+  assert.equal(fraseDoCabecalho(cab), '6 clientes');
+  informarFrase(dono, '2 atrasados');
+  assert.equal(fraseDoCabecalho(cab), '2 atrasados');
+  soltarFrase(dono);
+  assert.equal(fraseDoCabecalho(cab), '6 clientes');
+  assert.equal(fraseDoCabecalho({ titulo: 'X' }), '', 'pode ficar vazia');
 });
 
 test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (D-109)', async () => {
@@ -203,7 +241,7 @@ test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (
   assert.match(h, /Sobre: Ana Souza/, 'leva o contato da ficha aberta');
   assert.match(h, /IA indisponível agora/, 'slot desligado: o Assistente avisa e segue pela ajuda');
   assert.match(h, /painel-ativo="direita"/, 'no celular, a aba do Assistente');
-  assert.match(texto(botaoAssistenteColuna()), /variante="primario"[^>]*ariaLabel="Fechar o Assistente"/, 'o botão do cabeçalho mostra o Assistente aberto');
+  assert.match(comuns(), /variante="primario"[^>]*ariaLabel="Fechar o Assistente"/, 'o botão do cabeçalho mostra o Assistente aberto');
 
   // Fechar devolve as duas colunas, com o contexto no foco.
   fecharAssistente();
@@ -214,8 +252,10 @@ test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (
 
   // Tela fora da moldura: aberto, divide a página com ela; fechado, a tela segue igual.
   assert.equal(comAssistente('TELA'), 'TELA');
+  assert.match(texto(telaInteira('TABELA')), /^<urbi-hospedeiro expandir>TABELA<\/urbi-hospedeiro>$/, 'a lista na largura toda');
   abrirAssistenteSobre({ id: 9, nome: 'Bruno' });
   const solta = texto(comAssistente('TELA'));
+  assert.match(texto(telaInteira('TABELA')), /<urbi-2x1>[\s\S]*TABELA[\s\S]*Sobre: Bruno/, 'a lista na largura toda também divide a página');
   assert.match(solta, /<urbi-2x1><urbi-hospedeiro slot="esquerda" expandir>TELA<\/urbi-hospedeiro><urbi-hospedeiro slot="direita-topo">[\s\S]*Sobre: Bruno[\s\S]*<\/urbi-hospedeiro>\s*<urbi-chat/);
   chatSolto(solta);
   // `urbi-2x1` da moldura (sem lista): o mesmo desenho, topo na zona fixa e chat solto em `direita`.
@@ -267,11 +307,12 @@ test('`?item=` guarda o item selecionado e sobrevive a recarregar', () => {
 });
 
 test('Criar: cada opção leva à criação certa, com o cliente em foco quando há', () => {
-  assert.deepEqual(OPCOES_CRIAR.map((o) => o.rotulo), ['Novo cliente', 'Novo imóvel', 'Nova visita', 'Nova proposta', 'Novo post']);
+  assert.deepEqual(OPCOES_CRIAR.map((o) => o.rotulo), ['Novo cliente', 'Novo imóvel', 'Nova tarefa', 'Nova visita', 'Nova proposta', 'Nova peça']);
   assert.equal(destinoDeCriar('cliente', '/numeros'), '/clientes?criar=cliente');
   assert.equal(destinoDeCriar('imovel', '/'), '/imoveis/novo', 'Novo imóvel em 4 passos (P07)');
   assert.equal(destinoDeCriar('post', '/'), '/estudio?criar=post');
   assert.equal(destinoDeCriar('visita', '/'), null, 'abre o formulário ali mesmo');
+  assert.equal(destinoDeCriar('tarefa', '/clientes'), null, 'a tarefa também');
   // Nova proposta abre o formulário aqui mesmo (cliente em foco já escolhido) e depois a negociação (P15).
   assert.equal(destinoDeCriar('proposta', '/clientes/7'), null);
   assert.equal(destinoDeCriar('proposta', '/imoveis'), null);

@@ -8,7 +8,8 @@ import { chamarApi, contaDeTrabalho, filtrosDaUrl, gesto, filtrosNaUrl, noCelula
 import { TIPOS_IMOVEL } from '../../comum/imoveis';
 import { gradeDeTaxas, tabelaFunil, type PassoTela, type TaxaTela } from '../conversao.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import type { Cabecalho } from '../cabecalho.js';
+import { moldura } from '../moldura.js';
 import { abrirAssistente } from './assistente.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -305,10 +306,6 @@ function conversaoPrincipal() {
     corpo = html`${gradeDeTaxas(c.taxas as Record<string, TaxaTela>)}${graficoConversao(c)}`;
   }
   return html`<urbi-stack>
-    <urbi-stack>
-      ${cabecalhoColuna('Conversão')}
-      <urbi-prosa papel="secundario">Da visita à sua Página até a compra</urbi-prosa>
-    </urbi-stack>
     ${filtrosConversao(c)}
     ${estado.falha && c ? estadoTela('erro', { mensagem: 'Não foi possível atualizar a conversão.', aoTentar: () => void carregar() }) : nothing}
     ${corpo}
@@ -575,10 +572,6 @@ function centro(rel: Relatorio) {
 
 function lista(rel: Relatorio) {
   return html`<urbi-stack>
-    <urbi-stack>
-      ${cabecalhoColuna('Números')}
-      <urbi-prosa papel="secundario">${PERIODOS.find((p) => p.valor === String(lerFiltros().dias))?.rotulo === '12 meses' ? 'Últimos 12 meses' : `Últimos ${lerFiltros().dias} dias`}</urbi-prosa>
-    </urbi-stack>
     <urbi-lista clicavel separador .itens=${RELATORIOS} .itemAtivo=${(r: Relatorio) => r.id === rel.id}
       .render_item=${(r: Relatorio) => html`<urbi-linha justificar="entre">
         <urbi-stack>
@@ -640,14 +633,22 @@ function contexto() {
   </urbi-stack>`;
 }
 
+/** O cabeçalho (cabecalho.ts): a Conversão tem o nome dela; os outros relatórios são de Números, com o período. */
+export function cabecalhoNumeros(): Cabecalho {
+  const { relatorio, dias } = lerFiltros();
+  if (relatorio.id === 'conversao') return { titulo: 'Conversão', subtitulo: 'Da visita à sua Página até a compra' };
+  const periodo = PERIODOS.find((p) => p.valor === String(dias))?.rotulo === '12 meses' ? '12 meses' : `${dias} dias`;
+  return { titulo: 'Números', subtitulo: `Últimos ${periodo}` };
+}
+
 export function renderNumeros(atualizar: () => void) {
   redesenhar = atualizar;
   const { relatorio } = lerFiltros();
   if (relatorio.id === 'conversao') {
-    return moldura({ menu: '/numeros', referencia: 'conversao', lista: conversaoPrincipal(), centro: conversaoLateral(), rotulos: { lista: 'Conversão', centro: 'Etapas e origens' } }, atualizar);
+    return moldura({ menu: '/numeros', forma: 'meio', lista: conversaoPrincipal(), centro: conversaoLateral(), rotulos: { lista: 'Conversão', centro: 'Etapas e origens' } }, atualizar);
   }
   return moldura(
-    { menu: '/numeros', referencia: 'conversao', lista: lista(relatorio), centro: centro(relatorio), contexto: contexto(), rotulos: { lista: 'Relatórios', centro: relatorio.titulo, contexto: 'O que melhorar' } },
+    { menu: '/numeros', forma: 'meio', lista: lista(relatorio), centro: centro(relatorio), contexto: contexto(), rotulos: { lista: 'Relatórios', centro: relatorio.titulo, contexto: 'O que melhorar' } },
     atualizar,
   );
 }

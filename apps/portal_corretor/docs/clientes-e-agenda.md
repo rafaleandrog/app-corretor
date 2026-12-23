@@ -21,8 +21,8 @@ página ou abrir o link guardado reabre o mesmo cliente. O endereço antigo de u
 (`/clientes/<número>`) continua funcionando e abre o mesmo cliente na lista. No celular aparece uma
 coluna por vez, com abas (Clientes · Ficha · Portal); sem cliente escolhido, abre na tabela.
 
-No alto da lista, o cabeçalho comum das telas: **Importar** (planilha), **Novo** (cadastro rápido),
-**Buscar** e o Assistente; abaixo, as três visões (Funil · Lista · Negociações). A planilha dos
+No cabeçalho da tela: **Novo** (cadastro rápido) e, no **⋯**, **Importar** (planilha), antes de **Buscar**, Assistente e
+**Criar** (no celular, os dois ficam no **⋯**); na Lista, a frase embaixo do título diz quantos clientes há. No alto da lista, as três visões (Funil · Lista · Negociações). A planilha dos
 contatos sai pelo **Exportar dados** da ficha (cartão Privacidade).
 
 **Conta sem nenhum cliente.** Embaixo da tabela vazia, a Lista ensina em vez de ficar em branco: "Seus clientes aparecem

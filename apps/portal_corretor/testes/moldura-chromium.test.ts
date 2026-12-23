@@ -46,7 +46,7 @@ let menu = '/numeros';
 const desenhar = () => render(
   modo === 'sem-lista' ? moldura({ menu, centro: 'CENTRO', contexto: 'CONTEXTO' }, desenhar)
     : modo === 'comAssistente' ? comAssistente('TELA')
-    : modo === 'telas' ? moldura({ menu, referencia: 'ajustes', lista: html\`<pc-teste-lista></pc-teste-lista>\`, centro: html\`<pc-teste-centro></pc-teste-centro>\`, contexto: 'CONTEXTO' }, desenhar)
+    : modo === 'telas' ? moldura({ menu, forma: 'menu-foco', lista: html\`<pc-teste-lista></pc-teste-lista>\`, centro: html\`<pc-teste-centro></pc-teste-centro>\`, contexto: 'CONTEXTO' }, desenhar)
     : moldura({ menu, lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' }, desenhar),
   raiz,
 );
@@ -98,8 +98,8 @@ test('moldura no Chromium (D-155, rodada 4): árvore de primitivos, duas colunas
       };
     });
     assert.equal(arvore.semTrilho, true, 'sem inbox nem trilho: o menu é o nav do shell');
-    // Clientes (o padrão): 551 · 722 da área útil de 1273 (1289 − 16), os dois lados no papel principal.
-    assert.deepEqual(arvore.colunas, ['8px', 'calc((100% - 16px) * 0.43284)', 'calc((100% - 16px) * 0.56716)', 'principal', 'principal']);
+    // `lista-foco` (o padrão): 0,43 e 0,57 da área útil (menos os 16 px), os dois lados no papel principal.
+    assert.deepEqual(arvore.colunas, ['8px', 'calc((100% - 16px) * 0.43)', 'calc((100% - 16px) * 0.57)', 'principal', 'principal']);
     assert.deepEqual(arvore.slots, ['esquerda', 'direita'], 'nada no centro: duas colunas visíveis');
     assert.deepEqual(arvore.conteudo, ['LISTA', 'CENTROCONTEXTO'], 'o contexto desce para o foco, embaixo do centro');
     assert.equal(arvore.estilos, 0, 'nenhum <style> nem style= na moldura');

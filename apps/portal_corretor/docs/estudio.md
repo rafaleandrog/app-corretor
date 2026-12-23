@@ -22,8 +22,7 @@ por cima, com a seta **Voltar** no alto.
 
 **A lista (esquerda).** De cima para baixo:
 
-- o título **Estúdio**, o botão principal **Novo** (abre a **Nova peça**) e, logo abaixo, "Conteúdo para o
-  Instagram" com o estado da conta ("@sua.conta conectado", com o ícone do Instagram, ou "Instagram não
+- "Conteúdo para o Instagram" com o estado da conta ("@sua.conta conectado", com o ícone do Instagram, ou "Instagram não
   conectado");
 - dois números: **Publicados no mês** e **Contatos pelo link das peças**, este com a fração dos contatos do
   mês ("28,9% · 11 de 38"; com menos de 10 casos, só a fração e "poucos casos"; sem contato nenhum no mês, a
@@ -78,7 +77,7 @@ em que foi pedido, e aparece quando você abrir o Estúdio nela.
 
 **Trocou de conta com uma peça aberta?** A conta nova abre como se você tivesse acabado de entrar no
 Estúdio: nenhuma peça escolhida na conta anterior fica aberta, e a **Nova peça** preenchida na conta
-anterior (ou um "Novo post" do menu Criar que ainda não tinha aberto) não passa para a conta nova. O filtro
+anterior (ou uma "Nova peça" do menu Criar que ainda não tinha aberto) não passa para a conta nova. O filtro
 escolhido continua (é só o filtro da lista). Sem conta nenhuma, o Estúdio não mostra nada da conta de
 antes: só o aviso de que você não está em nenhuma conta.
 
@@ -118,7 +117,7 @@ quais). Para tirar uma, use a lixeira ao lado dela.
 
 ## Criar
 
-**Novo** (o botão principal da lista) abre a **Nova peça** na coluna da direita. É o fluxo único, em três
+**Novo** (no cabeçalho; no celular, dentro do **⋯**) abre a **Nova peça** na coluna da direita. É o fluxo único, em três
 campos:
 
 1. **Sobre o quê**: um dos seus imóveis ativos ou reservados, com busca. Obrigatório. Sem imóvel cadastrado, o
@@ -134,7 +133,7 @@ sem a IA). Se a criação for recusada ou a conexão cair, a frase do erro apare
 você escolheu; se a peça já tinha sido criada, o app a acha na lista relida e não cria de novo.
 
 O **Criar conteúdo** da ficha do imóvel abre a Nova peça já com o imóvel escolhido
-(`?criar=post&imovel=<id>`). O **Novo post** do botão Criar abre a Nova peça em branco.
+(`?criar=post&imovel=<id>`). A **Nova peça** do botão Criar abre o formulário em branco.
 
 **Saíram da tela:** o Criar rápido, o Pacote de lançamento, a caixa de pedido (texto ou microfone) e o motivo
 da peça. O pacote continua existindo no app (a rota `POST /estudio/pacote`), sem botão. Para um post, um story

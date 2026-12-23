@@ -323,3 +323,11 @@ Para tela implementada pela rodada 5, depois da aprovação: (a) as duas colunas
 com as larguras do JSON; no celular, uma coluna na ordem destaque, principal, lateral; (b) a (e) como na seção 6; e
 mais (f) o cabeçalho com Buscar, Assistente e Criar; (g) no máximo uma fileira de filtros, quatro cartões na coluna principal e três na lateral;
 (h) uma captura no esquema claro.
+
+**Como capturar.** `apps/portal_corretor/scripts/conferencia-visual/capturar.mjs` tem a lista das telas `R5-*` (nome da
+referência e endereço), nos dois tamanhos. Com `--frontend`, ele abre a homologação com o `frontend/index.js` compilado
+da sua branch no lugar do instalado, só dentro do navegador da captura: nada é instalado e toda gravação é barrada. As
+rotas são as da versão instalada: tela que depende de rota nova da mesma branch não se confere assim.
+
+    cd apps/portal_corretor && pnpm build
+    CONTA=<id da conta demo> node scripts/conferencia-visual/capturar.mjs pinguim <pasta> R5-Clientes= --frontend --esquema escuro

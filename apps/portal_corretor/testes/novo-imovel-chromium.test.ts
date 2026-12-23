@@ -23,7 +23,9 @@ const ORIGEM = 'https://app.exemplo';
 const ENTRADA = `
 import { render } from 'lit';
 window.render = render;
-import { renderNovoImovel } from './frontend/telas/novo-imovel';
+import { aoMudarFrase } from './frontend/cabecalho';
+import { desenharCabecalho } from './testes/apoio-cabecalho';
+import { cabecalhoNovoImovel, renderNovoImovel } from './frontend/telas/novo-imovel';
 const AMBIENTES = ['varanda', 'fachada'];
 // Um rascunho já salvo pode vir semeado (window.SEMENTE) antes da tela abrir.
 const banco = window.SEMENTE ?? { imovel: null, midias: [], autorizacoes: [] };
@@ -88,7 +90,8 @@ window.urbiVerso = {
   },
 };
 const raiz = document.getElementById('raiz');
-const desenhar = () => render(renderNovoImovel(desenhar), raiz);
+const desenhar = () => { render(renderNovoImovel(desenhar), raiz); desenharCabecalho(cabecalhoNovoImovel()); };
+aoMudarFrase(() => desenharCabecalho(cabecalhoNovoImovel()));
 desenhar();
 `;
 
@@ -207,7 +210,7 @@ test('Novo imóvel no Chromium: uma página, três cartões, rascunho na primeir
     assert.deepEqual(estrutura.filhos, ['urbi-hospedeiro[esquerda]', 'urbi-hospedeiro[direita]']);
     assert.deepEqual(estrutura.esquerda, ['pc-novo-imovel-passo']);
     assert.deepEqual(estrutura.direita, ['pc-novo-imovel-lateral']);
-    assert.equal(estrutura.largura, 'calc((100% - 16px) * 0.69599)', 'a esquerda de R4-Novo-imovel-computador (886 de 1273)');
+    assert.equal(estrutura.largura, 'calc((100% - 16px) * 0.67)', 'a forma principal-lateral');
     assert.equal(estrutura.dentro, true);
     assert.deepEqual(await ev(`rodape()`), ['Salvar rascunho', 'Publicar [desabilitado]'], 'Publicar só com os quatro itens');
 
@@ -304,7 +307,7 @@ test('Novo imóvel no Chromium: retoma o rascunho pelo ?item= e o de outra conta
       const area = w.todos('urbi-textarea').find((x: any) => (x.getAttribute('label') ?? '').startsWith('Características'));
       return { principal: w.coluna('pc-novo-imovel-passo'), lateral: w.coluna('pc-novo-imovel-lateral'), url: location.search, valor: area.getAttribute('valor') ?? '', rotulo: area.getAttribute('label') };
     });
-    assert.match(retomado.principal, /IM-0007 · rascunho/);
+    assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > p')!.textContent), 'IM-0007 · rascunho', 'a frase do cabeçalho');
     assert.match(retomado.lateral, /Para publicar: 1 de 4/);
     assert.equal(retomado.url, '?item=7');
     assert.equal(retomado.valor, '', 'o que o corretor apagou não volta ao retomar');

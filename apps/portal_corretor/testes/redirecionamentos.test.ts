@@ -1,0 +1,97 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { enderecoDoAssistente, REDIRECIONAMENTOS, redirecionar, resolverEndereco } from '../frontend/enderecos';
+import { abaAtual } from '../frontend/telas/ajustes';
+
+// Endereços antigos da rodada 5 (roteiro § 12.4): um teste por linha da tabela. O esperado é escrito à mão, e
+// não lido da tabela, para a troca de um destino numa issue de tela aparecer aqui.
+
+/** [endereço de hoje, onde ele abre agora (`null`: já é o certo), o destino do roteiro que ainda não existe]. */
+const LINHAS: [string, string | null, string?][] = [
+  ['/agenda', '/?aba=agenda', '/?aba=tarefas'],
+  ['/?aba=agenda', null, '/?aba=tarefas'],
+  ['/desempenho', '/numeros'],
+  ['/numeros', null, '/?aba=conversao'],
+  ['/funil', '/clientes?visao=funil'],
+  ['/minha-pagina', '/pagina'],
+  ['/conta', '/ajustes?aba=conta'],
+  ['/ajustes/conta', '/ajustes?aba=conta'],
+  ['/ajustes/marca', '/ajustes?aba=conta'],
+  ['/ajustes?aba=marca', '/ajustes?aba=conta'],
+  ['/ajustes/agentes', '/ajustes?aba=agentes'],
+  ['/ajustes/whatsapp', '/ajustes?aba=whatsapp'],
+  ['/ajustes/instagram', '/ajustes?aba=instagram'],
+  ['/ajustes/conexoes', '/ajustes?aba=instagram'],
+  ['/ajustes?aba=conexoes', '/ajustes?aba=instagram'],
+  ['/ajustes/equipe', '/ajustes?aba=equipe'],
+  ['/ajustes/avisos', '/ajustes?aba=avisos'],
+  ['/ajustes/funil', '/ajustes?aba=funil'],
+  ['/ajustes/atendimento', '/ajustes?aba=atendimento'],
+  ['/ajustes/privacidade', '/ajustes?aba=privacidade'],
+  ['/ajustes/negociador', '/ajustes?aba=negociador'],
+  ['/ajustes/mensageiro', '/ajustes?aba=agentes&agente=mensageiro'],
+  ['/ajustes?aba=conectar-agente', '/ajustes?aba=agentes&agente=meu_agente'],
+  ['/ajustes?aba=atendente', '/ajustes?aba=agentes&agente=atendente_site'],
+];
+const partes = (e: string): [string, string] => (e.includes('?') ? [e.slice(0, e.indexOf('?')), e.slice(e.indexOf('?'))] : [e, '']);
+
+test('a tabela de redirecionamento inteira está coberta, linha por linha', () => {
+  assert.equal(LINHAS.length, REDIRECIONAMENTOS.length);
+});
+
+for (const [i, [de, para, final]] of LINHAS.entries()) {
+  test(`endereço antigo ${de} → ${para ?? 'o de hoje'}${final ? ` (depois, ${final})` : ''}`, () => {
+    const [sub, busca] = partes(de);
+    assert.equal(redirecionar(sub, busca), para);
+    assert.equal(redirecionar(sub === '/' ? sub : `${sub}/`, busca), para, 'com a barra no fim');
+    // O destino abre uma tela que existe hoje, nunca uma vazia, e é estável: chegar nele não troca de novo.
+    const destino = para ?? de;
+    assert.ok(resolverEndereco(partes(destino)[0]).chave, destino);
+    assert.equal(redirecionar(...partes(destino)), null, 'o destino é estável');
+    assert.equal(REDIRECIONAMENTOS[i].final?.para, final, 'o destino que falta está anotado na tabela');
+  });
+}
+
+test('o retorno do Instagram leva `code` e `state` inteiros para a seção', () => {
+  assert.equal(redirecionar('/ajustes/conexoes', '?code=AQB%2Fx-1%3D&state=st_9.z'), '/ajustes?code=AQB%2Fx-1%3D&state=st_9.z&aba=instagram');
+  const erro = new URLSearchParams(redirecionar('/ajustes/conexoes', '?error=access_denied&error_reason=user_denied&state=st')!.split('?')[1]);
+  assert.deepEqual([...erro], [['error', 'access_denied'], ['error_reason', 'user_denied'], ['state', 'st'], ['aba', 'instagram']]);
+  // A seção consome só o que é do retorno: a aba fica na barra.
+  const tela = readFileSync(resolve(process.cwd(), 'frontend/telas/conexoes.ts'), 'utf8');
+  assert.match(tela, /'code'/);
+  assert.doesNotMatch(tela, /replaceState\([^)]*href\('\/ajustes'\)\s*\)/, 'não apaga a query inteira');
+});
+
+test('a query que chegou vale mais que a do destino, e o resto dela segue', () => {
+  assert.equal(redirecionar('/funil', '?busca=ana&visao=lista'), '/clientes?busca=ana&visao=lista');
+  assert.equal(redirecionar('/desempenho', '?dias=90'), '/numeros?dias=90');
+  assert.equal(redirecionar('/ajustes', '?aba=conectar-agente&agente=x&y=1'), '/ajustes?y=1&aba=agentes&agente=meu_agente');
+  for (const [sub, busca] of [['/', ''], ['/clientes', '?item=7'], ['/ajustes', ''], ['/ajustes', '?aba=equipe'], ['/numeros', '?relatorio=resumo'], ['/assistente', '']]) {
+    assert.equal(redirecionar(sub, busca), null, `${sub}${busca}`);
+  }
+});
+
+test('trocar o destino pelo do roteiro basta para a issue da tela: a cadeia segue', () => {
+  const definitiva = REDIRECIONAMENTOS.map((r) => (r.final ? { ...r, para: r.final.para, troca: ['aba'] } : r));
+  assert.equal(redirecionar('/agenda', '', definitiva), '/?aba=tarefas');
+  assert.equal(redirecionar('/', '?aba=agenda', definitiva), '/?aba=tarefas');
+  assert.equal(redirecionar('/desempenho', '?dias=90', definitiva), '/?dias=90&aba=conversao', 'Desempenho → Números → a aba do Início');
+});
+
+test('cada seção de Ajustes abre pela aba do endereço novo e o Assistente continua sabendo qual é', () => {
+  const g = globalThis as Record<string, unknown>;
+  for (const [de, para] of LINHAS) {
+    if (!para?.startsWith('/ajustes')) continue;
+    const [sub, busca] = partes(para);
+    g.window = { location: { pathname: `/portal_corretor${sub}`, search: busca } };
+    g.urbiVerso = { subRota: () => sub, contexto: () => ({ roles: ['corretor'] }) };
+    const aba = new URLSearchParams(busca).get('aba')!;
+    assert.equal(abaAtual(), aba, de);
+    assert.equal(enderecoDoAssistente(sub, busca), `/ajustes/${aba}`);
+  }
+  assert.equal(enderecoDoAssistente('/', '?aba=agenda'), '/agenda');
+  assert.equal(enderecoDoAssistente('/clientes', '?aba=x'), '/clientes');
+  assert.equal(enderecoDoAssistente('/ajustes', '?aba=__proto__'), '/ajustes');
+});

@@ -4,7 +4,8 @@ import type { UrbiColunaTabela, UrbiVersoAPI } from '@urbiverso/sdk';
 import { csvDasRejeitadas, dividirEmLotes, LIMITE_LINHAS_IMPORTACAO, lerCsv, mapearPorModelo, MODELOS_IMPORTACAO, somarRelatorios, sugerirMapeamento, type RelatorioImportacao } from '../../comum/csv.js';
 import { ehVcard, lerVcard } from '../../comum/vcard.js';
 import { ehContaTrocada, enviar, escolhaUnica, mensagemDeErro } from '../apoio.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import type { Cabecalho } from '../cabecalho.js';
+import { moldura } from '../moldura.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -111,12 +112,19 @@ class ColunaImportar extends LitElement {
   }
 }
 
+/** O cabeçalho (cabecalho.ts), com o Voltar para Clientes. */
+export const cabecalhoImportar = (): Cabecalho => ({
+  titulo: 'Importar contatos',
+  subtitulo: 'Seus contatos ficam só na sua conta.',
+  voltar: { texto: 'Clientes', sub: '/clientes' },
+});
+
 /** Importar na moldura do Padrão B (P14). */
 export function renderImportar(atualizar: () => void) {
   return moldura(
     {
       menu: '/clientes',
-      referencia: 'novo-imovel',
+      forma: 'principal-lateral',
       lista: html`<pc-importar-fontes></pc-importar-fontes>`,
       centro: html`<pc-tela-importar></pc-tela-importar>`,
       contexto: html`<pc-importar-regras></pc-importar-regras>`,
@@ -140,11 +148,6 @@ export class PcImportarFontes extends ColunaImportar {
 
   render() {
     return html`<urbi-stack>
-      <urbi-linha quebrar>
-        <urbi-botao variante="texto" icone="fa-solid fa-arrow-left" href=${urbiVerso.href('/clientes')}>Clientes</urbi-botao>
-      </urbi-linha>
-      ${cabecalhoColuna('Importar contatos')}
-      <urbi-prosa papel="dica">Seus contatos ficam só na sua conta.</urbi-prosa>
       <urbi-prosa papel="dica">Contatos importados entram sem autorização registrada; registre na ficha de cada um.</urbi-prosa>
       <urbi-prosa papel="secao">De onde vêm</urbi-prosa>
       <urbi-lista clicavel separador .itens=${FONTES} .itemAtivo=${(f: (typeof FONTES)[number]) => f.id === estado.fonte}

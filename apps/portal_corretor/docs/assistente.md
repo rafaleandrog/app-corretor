@@ -7,8 +7,7 @@ descricao: O chat que abre à direita de qualquer tela — tira dúvidas pelo ma
 
 O **Assistente** abre um chat **na coluna da direita da tela em que você está** (380 px de largura): a
 tela continua ali, e **Fechar** (×), no topo do chat, o tira da coluna. Em **Números**, já no desenho novo, a lista e o centro ficam como estavam. Nas demais telas, a tela recarrega ao abrir e ao fechar o Assistente. Ele não está mais no menu:
-- Nas telas em colunas, é o botão **Assistente** (✦) no fim do cabeçalho da coluna esquerda.
-- Nas demais, é o botão **Assistente** no alto da tela, ao lado de **Criar**.
+- É o botão **Assistente** (✦) no cabeçalho de toda tela, entre **Buscar** e **Criar** (no celular, só o ícone). Nas listas em tabela (Clientes, Imóveis) ele abre ao lado da tabela.
 - O endereço antigo `/assistente` abre o **Início** com o Assistente aberto.
 
 Dá para perguntar por escrito ou ditar pelo microfone do campo, quando a transcrição de voz estiver liberada.

@@ -2,7 +2,8 @@ import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import type { Cabecalho } from '../cabecalho.js';
+import { moldura } from '../moldura.js';
 import { buscaDoGesto, chamarApi, data as dataCurta, enviar, formularioQueSalva, gesto, mensagemDeErro, reais, seNaoContaTrocada, type Gesto } from '../apoio.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
 import { filtrosDaUrl, filtrosNaUrl } from '../visual.js';
@@ -145,6 +146,9 @@ async function abrirWhatsapp(telefone: string | null | undefined, texto: string)
 
 // ---------- Esquerda: a caixa de conversas ----------
 
+/** A lista que está na página: a Nova do cabeçalho (desenhado pelo app) é dela. */
+let listaAberta: PcConversasLista | null = null;
+
 @customElement('pc-conversas-lista')
 export class PcConversasLista extends LitElement {
   @property({ type: Number }) selecionado: number | null = null;
@@ -166,6 +170,7 @@ export class PcConversasLista extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    listaAberta = this;
     const ouvinte = () => {
       if (this.versaoVista !== loja.versaoLista) void this.carregar();
     };
@@ -176,6 +181,7 @@ export class PcConversasLista extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (listaAberta === this) listaAberta = null;
     this.soltar?.();
   }
 
@@ -208,7 +214,7 @@ export class PcConversasLista extends LitElement {
   }
 
   /** Nova conversa: escolhe o cliente e abre (ou reabre) a conversa dele. */
-  private async nova() {
+  async nova() {
     const vida = gesto();
     // Recusado (#187): o formulário reabre com o cliente escolhido e a frase do erro.
     const r = (await formularioQueSalva({
@@ -248,7 +254,6 @@ export class PcConversasLista extends LitElement {
   render() {
     const opcoes = [{ id: '', rotulo: 'Todas' }, ...FILTROS_CONVERSA.map((f) => ({ id: f, rotulo: `${ROTULO_FILTRO[f]}${this.contadores[f] ? ` ${this.contadores[f]}` : ''}` }))];
     return html`<urbi-stack>
-      ${cabecalhoColuna('Conversas', html`<urbi-botao variante="secundario" icone="fa-solid fa-plus" @click=${() => void this.nova()}>Nova</urbi-botao>`)}
       <urbi-input label="Buscar conversa" icone="fa-solid fa-magnifying-glass" placeholder="Buscar nome, telefone ou imóvel" valor=${this.busca}
         @urbi:input-change=${(e: CustomEvent) => this.filtrar({ q: e.detail.valor })}></urbi-input>
       <urbi-chips-atalho .opcoes=${opcoes} ativo=${this.filtro} @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar({ filtro: e.detail.id })}></urbi-chips-atalho>
@@ -864,6 +869,12 @@ export class PcConversaContexto extends ParteDaConversa {
 
 // ---------- A tela ----------
 
+/** O cabeçalho (cabecalho.ts): a Nova conversa é da lista que está na tela. */
+export const cabecalhoConversas = (): Cabecalho => ({
+  titulo: 'Conversas',
+  acoes: [{ rotulo: 'Nova', icone: 'fa-solid fa-plus', aoEscolher: () => void listaAberta?.nova() }],
+});
+
 /** Conversas (P02) na moldura: `?item=` guarda a conversa aberta. */
 export function renderConversas(atualizar: () => void) {
   const item = conversaDaUrl();
@@ -873,7 +884,7 @@ export function renderConversas(atualizar: () => void) {
     return moldura(
       {
         menu: '/conversas',
-        referencia: 'clientes',
+        forma: 'lista-foco',
         lista,
         centro: estadoTela('vazio', { icone: 'fa-regular fa-comments', mensagem: 'Escolha uma conversa', submensagem: 'Ou abra uma nova pelo botão Nova.' }),
         rotulos: { lista: 'Conversas', centro: 'Conversa', contexto: 'Cliente' },
@@ -896,7 +907,7 @@ export function renderConversas(atualizar: () => void) {
   return moldura(
     {
       menu: '/conversas',
-      referencia: 'clientes',
+      forma: 'lista-foco',
       lista,
       centro,
       contexto: keyed(item, html`<pc-conversa-contexto .conversaId=${item}></pc-conversa-contexto>`),

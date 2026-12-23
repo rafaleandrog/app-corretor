@@ -2,23 +2,23 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { aoAbrirHoje, renderHoje } from './telas/inicio.js';
-import { aoAbrirParaVoce, renderParaVoce } from './telas/para-voce.js';
+import { aoAbrirHoje, cabecalhoHoje, renderHoje } from './telas/inicio.js';
+import { aoAbrirParaVoce, cabecalhoParaVoce, renderParaVoce } from './telas/para-voce.js';
 import './telas/corretores.js';
-import { renderClientes, renderNegociacoes } from './telas/clientes.js';
-import { renderConversas } from './telas/conversas.js';
-import { aoAbrirImportar, renderImportar } from './telas/importar.js';
-import { renderImoveis } from './telas/imoveis.js';
-import { renderNovoImovel } from './telas/novo-imovel.js';
-import { aoAbrirNumeros, renderNumeros } from './telas/desempenho.js';
-import { aoAbrirPagina, renderPagina } from './telas/pagina.js';
+import { cabecalhoClientes, cabecalhoNegociacoes, renderClientes, renderNegociacoes } from './telas/clientes.js';
+import { cabecalhoConversas, renderConversas } from './telas/conversas.js';
+import { aoAbrirImportar, cabecalhoImportar, renderImportar } from './telas/importar.js';
+import { cabecalhoImoveis, renderImoveis } from './telas/imoveis.js';
+import { cabecalhoNovoImovel, renderNovoImovel } from './telas/novo-imovel.js';
+import { aoAbrirNumeros, cabecalhoNumeros, renderNumeros } from './telas/desempenho.js';
+import { aoAbrirPagina, cabecalhoPagina, renderPagina } from './telas/pagina.js';
 import './telas/previa-pagina.js';
-import { renderEstudio } from './telas/estudio.js';
-import { aoAbrirAjustes, renderAjustes } from './telas/ajustes.js';
+import { cabecalhoEstudio, renderEstudio } from './telas/estudio.js';
+import { aoAbrirAjustes, cabecalhoAjustes, renderAjustes } from './telas/ajustes.js';
 import { abrirAssistente, aoMudarAssistente, contaDoAssistente, lembrarTela } from './telas/assistente.js';
-import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, fichaCanonica, negociacoesCanonica, normalizar, resolverEndereco, type ChaveTela } from './enderecos.js';
+import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, enderecoDoAssistente, fichaCanonica, negociacoesCanonica, normalizar, redirecionar, resolverEndereco, type ChaveTela } from './enderecos.js';
 import { comAssistente } from './moldura.js';
-import { botaoAssistente, menuCriar } from './criar.js';
+import { acoesDoCabecalho, aoMudarFrase, fraseDoCabecalho, voltarDoCabecalho, type Cabecalho } from './cabecalho.js';
 import { instalarAtalhos } from './atalhos.js';
 import { chamarApi, contaDeTrabalho, contasDoUsuario, ehContextoDoApp, escolherConta, semConta, seNaoContaTrocada, soNegociador } from './apoio.js';
 import { avisarCongelado, carregarRecursos, recursos } from './recursos.js';
@@ -32,7 +32,13 @@ declare const urbiVerso: UrbiVersoAPI;
 type Papel = 'corretor' | 'operacao' | 'negociador';
 
 interface Tela {
+  /** O título enquanto a tela não está aberta (carregando, sem papel, sem conta) e o de quem não tem `cabecalho`. */
   titulo: string;
+  /**
+   * Título, frase de estado, Voltar e ações da tela aberta (`Cabecalho`, cabecalho.ts). Roda a cada redesenho,
+   * com o mesmo `atualizar` e o mesmo `param` do `render`; a tela não desenha o próprio título.
+   */
+  cabecalho?: (atualizar: () => void, param?: string) => Cabecalho;
   papel: Papel;
   /** Outros papéis que também abrem a tela (o negociador humano só em Negociações, D-125). */
   tambem?: Papel[];
@@ -52,33 +58,34 @@ interface Tela {
 // abre para quem tem o papel; o backend barra de novo.
 const TELAS: Record<ChaveTela, Tela> = {
   // Início (antes "Hoje", F22/D-152) é só do corretor: o negociador humano entra direto nas Negociações (D-125).
-  hoje: { titulo: 'Início', papel: 'corretor', moldura: true, aoAbrir: aoAbrirHoje, render: (_p, app) => renderHoje(() => app?.requestUpdate()) },
+  hoje: { titulo: 'Início', papel: 'corretor', moldura: true, aoAbrir: aoAbrirHoje, render: (_p, app) => renderHoje(() => app?.requestUpdate()), cabecalho: cabecalhoHoje },
   // Para você (I4): só do corretor, fora do menu; a rota `GET /para-voce` também só responde ao corretor.
-  para_voce: { titulo: 'Para você', papel: 'corretor', moldura: true, aoAbrir: aoAbrirParaVoce, render: (_p, app) => renderParaVoce(() => app?.requestUpdate()) },
-  negociacoes: { titulo: 'Negociações', papel: 'corretor', tambem: ['negociador'], moldura: true, render: (_p, app) => renderNegociacoes(() => app?.requestUpdate()) },
+  para_voce: { titulo: 'Para você', papel: 'corretor', moldura: true, aoAbrir: aoAbrirParaVoce, render: (_p, app) => renderParaVoce(() => app?.requestUpdate()), cabecalho: cabecalhoParaVoce },
+  negociacoes: { titulo: 'Negociações', papel: 'corretor', tambem: ['negociador'], moldura: true, render: (_p, app) => renderNegociacoes(() => app?.requestUpdate()), cabecalho: cabecalhoNegociacoes },
   // Conversas (P02, D-116): a caixa de conversas do corretor; o item fica em `?item=`.
-  conversas: { titulo: 'Conversas', papel: 'corretor', moldura: true, render: (_p, app) => renderConversas(() => app?.requestUpdate()) },
-  clientes: { titulo: 'Clientes', papel: 'corretor', moldura: true, render: (_p, app) => renderClientes(() => app?.requestUpdate()) },
-  importar: { titulo: 'Importar contatos', papel: 'corretor', moldura: true, aoAbrir: aoAbrirImportar, render: (_p, app) => renderImportar(() => app?.requestUpdate()) },
+  conversas: { titulo: 'Conversas', papel: 'corretor', moldura: true, render: (_p, app) => renderConversas(() => app?.requestUpdate()), cabecalho: cabecalhoConversas },
+  clientes: { titulo: 'Clientes', papel: 'corretor', moldura: true, render: (_p, app) => renderClientes(() => app?.requestUpdate()), cabecalho: cabecalhoClientes },
+  importar: { titulo: 'Importar contatos', papel: 'corretor', moldura: true, aoAbrir: aoAbrirImportar, render: (_p, app) => renderImportar(() => app?.requestUpdate()), cabecalho: cabecalhoImportar },
   // `/clientes/:id` é apelido: `chegar` troca o endereço por `/clientes?item=:id` antes de desenhar.
-  cliente: { titulo: 'Clientes', papel: 'corretor', moldura: true, render: (_p, app) => renderClientes(() => app?.requestUpdate()) },
-  imoveis: { titulo: 'Imóveis', papel: 'corretor', moldura: true, render: (_p, app) => renderImoveis(() => app?.requestUpdate()) },
+  cliente: { titulo: 'Clientes', papel: 'corretor', moldura: true, render: (_p, app) => renderClientes(() => app?.requestUpdate()), cabecalho: cabecalhoClientes },
+  imoveis: { titulo: 'Imóveis', papel: 'corretor', moldura: true, render: (_p, app) => renderImoveis(() => app?.requestUpdate()), cabecalho: () => cabecalhoImoveis() },
   // Novo imóvel em 4 passos (P07, M3), na moldura: passos à esquerda, o passo no centro, a qualidade à direita.
-  novo_imovel: { titulo: 'Novo imóvel', papel: 'corretor', moldura: true, render: (_p, app) => renderNovoImovel(() => app?.requestUpdate()) },
+  novo_imovel: { titulo: 'Novo imóvel', papel: 'corretor', moldura: true, render: (_p, app) => renderNovoImovel(() => app?.requestUpdate()), cabecalho: cabecalhoNovoImovel },
   // A ficha abre na moldura de Imóveis, com o item já escolhido (P06).
-  imovel: { titulo: 'Imóveis', papel: 'corretor', moldura: true, render: (id, app) => renderImoveis(() => app?.requestUpdate(), { imovel: Number(id) || undefined }) },
+  imovel: { titulo: 'Imóveis', papel: 'corretor', moldura: true, render: (id, app) => renderImoveis(() => app?.requestUpdate(), { imovel: Number(id) || undefined }), cabecalho: () => cabecalhoImoveis('carteira') },
   empreendimento: {
     titulo: 'Imóveis',
     papel: 'corretor',
     moldura: true,
+    cabecalho: () => cabecalhoImoveis('empreendimentos'),
     render: (id, app) => renderImoveis(() => app?.requestUpdate(), { empreendimento: Number(id) || undefined }),
   },
   // O Estúdio guarda o estado na instância da tela (estudio.ts): a chave de `conteudo` (endereço, conta e
   // visita) recria a instância na troca de conta, na navegação e na volta ao Estúdio. Sem `aoAbrir`.
-  estudio: { titulo: 'Estúdio', papel: 'corretor', moldura: true, render: (_p, app, chave) => renderEstudio(() => app?.requestUpdate(), chave) },
-  pagina: { titulo: 'Página', papel: 'corretor', moldura: true, aoAbrir: aoAbrirPagina, render: (_p, app) => renderPagina(() => app?.requestUpdate()) },
-  numeros: { titulo: 'Números', papel: 'corretor', moldura: true, aoAbrir: aoAbrirNumeros, render: (_p, app) => renderNumeros(() => app?.requestUpdate()) },
-  ajustes: { titulo: 'Ajustes', papel: 'corretor', moldura: true, aoAbrir: aoAbrirAjustes, render: (_p, app) => renderAjustes(() => app?.requestUpdate()) },
+  estudio: { titulo: 'Estúdio', papel: 'corretor', moldura: true, render: (_p, app, chave) => renderEstudio(() => app?.requestUpdate(), chave), cabecalho: cabecalhoEstudio },
+  pagina: { titulo: 'Página', papel: 'corretor', moldura: true, aoAbrir: aoAbrirPagina, render: (_p, app) => renderPagina(() => app?.requestUpdate()), cabecalho: cabecalhoPagina },
+  numeros: { titulo: 'Números', papel: 'corretor', moldura: true, aoAbrir: aoAbrirNumeros, render: (_p, app) => renderNumeros(() => app?.requestUpdate()), cabecalho: cabecalhoNumeros },
+  ajustes: { titulo: 'Ajustes', papel: 'corretor', moldura: true, aoAbrir: aoAbrirAjustes, render: (_p, app) => renderAjustes(() => app?.requestUpdate()), cabecalho: cabecalhoAjustes },
   corretores: { titulo: 'Corretores', papel: 'operacao', render: () => html`<pc-tela-corretores></pc-tela-corretores>` },
 };
 
@@ -219,6 +226,7 @@ export class AppPortalCorretor extends LitElement {
     super.connectedCallback();
     this.mediaLargura?.addEventListener('change', this.aoMudarLargura);
     aoMudarAssistente(() => this.requestUpdate());
+    aoMudarFrase(() => this.requestUpdate());
     this.chegar(normalizar(urbiVerso.subRota()));
     this.cancelarRota = urbiVerso.escutarRota((sub) => {
       this.visita++;
@@ -257,6 +265,13 @@ export class AppPortalCorretor extends LitElement {
         history.replaceState(history.state, '', `${urbiVerso.href('/clientes')}${neg}`);
         sub = '/clientes';
       }
+      // Endereço antigo (rodada 5, roteiro § 12.4): a barra passa a mostrar o lugar de hoje, com a query que veio.
+      const novo = redirecionar(sub, window.location.search);
+      if (novo) {
+        const [caminho, query] = novo.split('?');
+        history.replaceState(history.state, '', `${urbiVerso.href(caminho)}${query ? `?${query}` : ''}`);
+        sub = caminho;
+      }
     }
     // Recursos congelados (#287) com o interruptor desligado: a tela não abre e o endereço antigo leva ao lugar
     // novo (Conversas → ficha do cliente; Empreendimentos → carteira de Imóveis, com aviso). Gate só de tela.
@@ -272,7 +287,7 @@ export class AppPortalCorretor extends LitElement {
     }
     this.sub = sub;
     this.avisarTela(sub);
-    lembrarTela(sub);
+    lembrarTela(enderecoDoAssistente(sub, window.location.search));
     if (sub === '/assistente' && !soNegociador()) abrirAssistente();
   }
 
@@ -334,10 +349,13 @@ export class AppPortalCorretor extends LitElement {
    */
   private chaveDaTela = () => `${this.sub}|${this.conta}|${this.visita}`;
 
-  /** Criar em toda tela do corretor; o Assistente no cabeçalho só nas telas ainda fora da moldura (a moldura o põe na coluna esquerda). */
-  private acoes(tela: Tela | undefined) {
-    if (!tela || tela.papel !== 'corretor' || !this.papeis.includes('corretor') || this.semConta) return nothing;
-    return html`${menuCriar()}${tela.moldura ? nothing : botaoAssistente()}`;
+  /** Buscar, Assistente e Criar: em toda tela do corretor, para quem é corretor e tem conta (o negociador humano não tem os três). */
+  private temAcoesComuns = (tela: Tela | undefined) => tela?.papel === 'corretor' && this.papeis.includes('corretor') && !this.semConta;
+
+  /** O cabeçalho que a tela informa; carregando, sem papel ou sem conta, só o título. */
+  private cabecalho(tela: Tela | undefined, param?: string): Cabecalho {
+    if (tela?.cabecalho && this.naMoldura(tela)) return tela.cabecalho(() => this.requestUpdate(), param);
+    return { titulo: tela?.titulo ?? 'Portal do Corretor' };
   }
 
   /**
@@ -357,6 +375,9 @@ export class AppPortalCorretor extends LitElement {
     const { chave, param } = this.sub === '/' && soEquipe ? { chave: 'corretores' as const, param: undefined } : resolverEndereco(this.sub);
     const tela = chave ? TELAS[chave] : undefined;
     const conteudo = this.conteudo(tela, param);
-    return html`<urbi-shell-page titulo=${tela?.titulo ?? 'Portal do Corretor'} ?dashboard=${this.naMoldura(tela)}>${this.acoes(tela)}${this.seletorDeConta()}${conteudo}</urbi-shell-page>`;
+    const cab = this.cabecalho(tela, param);
+    return html`<urbi-shell-page titulo=${cab.titulo} subtitulo=${this.naMoldura(tela) ? fraseDoCabecalho(cab) : ''} ?dashboard=${this.naMoldura(tela)}>
+      ${voltarDoCabecalho(cab)}${acoesDoCabecalho(cab, { comum: this.temAcoesComuns(tela), conta: this.seletorDeConta() })}${conteudo}
+    </urbi-shell-page>`;
   }
 }

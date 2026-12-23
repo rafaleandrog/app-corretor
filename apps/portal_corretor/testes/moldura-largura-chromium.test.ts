@@ -243,11 +243,11 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       assert.ok(m.fracao >= 0.9, `${largura}px: moldura com ${Math.round(m.fracao * 100)}% da área do app`);
       assert.deepEqual(m.transbordam, [], `${largura}px: contêiner com rolagem horizontal`);
       assert.deepEqual(m.kpisQuebrados, [], `${largura}px: KPI quebrado ou cortado`);
-      // Duas colunas (D-155): a lista e o foco dividem a área na proporção de R4-Inicio-computador (861 · 412
-      // na área útil de 1273 = 1289 − 16), com 16 px entre elas e nada no centro.
+      // Duas colunas (D-155): a lista e o foco dividem a área na forma `principal-lateral`
+      // (0,67), com 16 px entre elas e nada no centro.
       const col = Object.fromEntries(m.colunas);
       assert.deepEqual(Object.keys(col), ['esquerda', 'direita'], `${largura}px: duas colunas`);
-      const esq = ((m.inbox - 16) * 861) / 1273;
+      const esq = (m.inbox - 16) * 0.67;
       assert.ok(Math.abs(col.esquerda - esq) <= 1, `${largura}px: a esquerda de Início (${JSON.stringify(col)} × ${esq})`);
       assert.ok(Math.abs(col.esquerda + col.direita + 16 - m.inbox) <= 1, `${largura}px: a direita com o resto (${JSON.stringify(col)})`);
       assert.deepEqual(m.minDaSemana, ['140px'], 'os urbi-grid das taxas e do dinheiro usam o min do contrato do urbi-kpi');
@@ -270,7 +270,7 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
 
 test('o app raiz tira o teto da página só quando a moldura está na tela (#164)', () => {
   const index = readFileSync(resolve(process.cwd(), 'frontend/index.ts'), 'utf8');
-  assert.match(index, /<urbi-shell-page titulo=\$\{[^}]+\} \?dashboard=\$\{this\.naMoldura\(tela\)\}>/);
+  assert.match(index, /<urbi-shell-page titulo=\$\{cab\.titulo\} subtitulo=\$\{[^}]+\} \?dashboard=\$\{this\.naMoldura\(tela\)\}>/);
   // Moldura, e não o carregando, a falta de papel ou de conta (que vêm no lugar dela).
   assert.match(index, /naMoldura = \(tela: Tela \| undefined\) => !!tela\?\.moldura && this\.carregado && this\.liberada\(tela\) && !this\.faltaConta\(tela\);/);
   // Toda tela do corretor está na moldura (Hoje, Clientes, Imóveis, Estúdio, Página, Números, Ajustes,

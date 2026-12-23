@@ -19,7 +19,8 @@ import {
 } from '../../comum/para-voce';
 import { horaNoFuso } from '../../comum/fuso.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import type { Cabecalho } from '../cabecalho.js';
+import { moldura } from '../moldura.js';
 import { irParaComQuery } from '../criar.js';
 import { fusoDaConta } from '../recursos.js';
 import { enderecoDaConversaNaFicha } from '../enderecos.js';
@@ -326,15 +327,12 @@ function blocoFeitas(d: DadosParaVoce, atualizar: () => void) {
       : html`<urbi-prosa papel="dica">Nada feito sozinho hoje. O que o app e os agentes fizerem sem você aparece aqui, com Desfazer quando é seguro.</urbi-prosa>`}`;
 }
 
-const SUBTITULO = 'O que os agentes passaram para a sua decisão e o que resolveram sozinhos';
-
-/** O título com o Voltar para o Início (R4DParaVoce): a tela não está no menu. */
-function titulo() {
-  return html`<urbi-linha alinhar="centro">
-    <urbi-botao variante="secundario" icone="fa-solid fa-chevron-left" ariaLabel="Voltar para Início" title="Voltar para Início" href=${urbiVerso.href('/')}></urbi-botao>
-    <urbi-stack expandir>${cabecalhoColuna('Para você')}</urbi-stack>
-  </urbi-linha>`;
-}
+/** O cabeçalho (cabecalho.ts), com o Voltar para o Início (R4DParaVoce): a tela não está no menu. */
+export const cabecalhoParaVoce = (): Cabecalho => ({
+  titulo: 'Para você',
+  subtitulo: 'O que os agentes passaram para a sua decisão e o que resolveram sozinhos',
+  voltar: { texto: 'Início', sub: '/' },
+});
 
 function semDecisoes() {
   return html`<urbi-prosa papel="dica">Nada espera você agora. Quando um agente ou o app parar para a sua decisão, ela aparece aqui, com o motivo.</urbi-prosa>`;
@@ -343,8 +341,6 @@ function semDecisoes() {
 /** A coluna da esquerda (computador): as decisões em lista e "fizeram hoje". */
 function esquerda(d: DadosParaVoce, sel: DecisaoTela | null, atualizar: () => void) {
   return html`<urbi-stack>
-    ${titulo()}
-    <urbi-prosa papel="dica">${SUBTITULO}</urbi-prosa>
     <urbi-prosa papel="secao">Esperam sua decisão · ${d.decisoes.total.toLocaleString('pt-BR')}</urbi-prosa>
     ${d.decisoes.itens.length
       ? html`<urbi-lista clicavel separador .itens=${d.decisoes.itens}
@@ -382,7 +378,6 @@ function celular(d: DadosParaVoce, f: Foco, atualizar: () => void) {
   const aberta = f?.tipo === 'decisao' ? f.d : null;
   const resto = aberta ? d.decisoes.itens.filter((x) => x.id !== aberta.id) : d.decisoes.itens;
   return html`<urbi-stack>
-    ${titulo()}
     ${f ? html`<urbi-prosa papel="secao">Aberta pela notificação</urbi-prosa>${aberta ? cartaoDecisao(aberta, atualizar, true) : blocoAvulsa(atualizar, true)}` : nothing}
     <urbi-prosa papel="secao">Esperam sua decisão · ${d.decisoes.total.toLocaleString('pt-BR')}</urbi-prosa>
     ${resto.length ? resto.map((x) => cartaoDecisao(x, atualizar, true)) : aberta ? nothing : semDecisoes()}
@@ -404,7 +399,7 @@ export function renderParaVoce(atualizar: () => void) {
   return moldura(
     {
       menu: '/',
-      referencia: 'para-voce',
+      forma: 'lista-foco',
       lista: esquerda(d, sel, atualizar),
       centro: sel
         ? html`<urbi-stack>${cartaoDecisao(sel, atualizar)}${trilha(sel)}</urbi-stack>`

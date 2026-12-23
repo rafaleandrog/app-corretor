@@ -167,6 +167,7 @@ window.profundo = (no) => {
   andar(no);
   return partes.join(' ').replace(/\\s+/g, ' ').trim();
 };
+window.cabecalho = () => app.shadowRoot.querySelector('urbi-shell-page');
 window.esquerda = () => window.$q('urbi-3-colunas > [slot="esquerda"]');
 window.direita = () => window.$q('urbi-3-colunas > [slot="direita"]');
 // Botão pelo texto (dentro de \`no\`): clica nele.
@@ -277,8 +278,12 @@ test('Estúdio no Chromium: duas colunas, lista com os números do alto, filtros
     assert.match(r.linhas[4], /3 dicas para financiar.*Publicado · \d+ \S+.*Pelo link da peça: 214 visitas · 3 contatos/);
     assert.doesNotMatch(r.linhas.slice(0, 4).join(' '), /Pelo link da peça/, 'só a peça publicada tem número');
     assert.doesNotMatch(r.linhas.join(' '), /do Instagram/, 'a legenda é "pelo link da peça", nunca "do Instagram"');
-    assert.match(r.esq, /Estúdio.*Conteúdo para o Instagram · @rafael\.imoveis conectado/);
-    assert.deepEqual(r.botoesEsquerda.filter((b: string) => b.startsWith('primario:')), ['primario:Novo'], 'uma ação principal na lista');
+    assert.match(r.esq, /^Conteúdo para o Instagram · @rafael\.imoveis conectado/);
+    assert.deepEqual(r.botoesEsquerda.filter((b: string) => b.startsWith('primario:')), [], 'a ação da tela fica no cabeçalho');
+    assert.deepEqual(await pagina.evaluate(() => {
+      const p = (window as any).cabecalho();
+      return [p.getAttribute('titulo'), [...p.querySelectorAll(':scope > [slot="actions"] > urbi-botao')].map((b: any) => b.textContent.trim())];
+    }), ['Estúdio', ['Novo', '', 'Assistente']]);
     assert.doesNotMatch(`${r.esq} ${r.dir}`, /Esta semana|Biblioteca|Créditos|Seus pedidos|Pacote de lançamento|Criar rápido/);
     assert.match(r.dir, /Escolha uma peça na lista/);
     assert.equal(r.painel, 'esquerda', 'sem peça escolhida, o celular abre na lista');
@@ -614,7 +619,7 @@ test('Estúdio no Chromium: Nova peça no foco (imóvel, formato, o que destacar
   try {
     await pagina.goto(`${ORIGEM}/portal_corretor/estudio`);
     await pagina.waitForTimeout(150);
-    await pagina.evaluate(() => { (window as any).CRIAR = true; (window as any).clicar((window as any).esquerda(), 'Novo'); });
+    await pagina.evaluate(() => { (window as any).CRIAR = true; (window as any).clicar((window as any).cabecalho(), 'Novo'); });
     await pagina.waitForTimeout(150);
     let r: any = await foco();
     assert.match(r.dir, /Nova peça.*Sobre o quê.*Formato.*O que destacar \(opcional\).*Nada é publicado sem a sua aprovação\./);
@@ -672,7 +677,7 @@ test('Estúdio no Chromium: Nova peça no foco (imóvel, formato, o que destacar
       const w = window as any;
       w.FALHA_CRIAR = [Object.assign(new Error('Imóvel não encontrado.'), { status: 422, codigo: 'DADOS_INVALIDOS' })];
       w.corpos.length = 0;
-      w.clicar(w.esquerda(), 'Novo');
+      w.clicar(w.cabecalho(), 'Novo');
     });
     await pagina.waitForTimeout(150);
     await pagina.evaluate(() => {
@@ -699,7 +704,7 @@ test('Estúdio no Chromium: Nova peça sem imóvel anunciado convida a cadastrar
     await pagina.addInitScript(() => ((window as any).SEM_IMOVEIS = true));
     await pagina.goto(`${ORIGEM}/portal_corretor/estudio`);
     await pagina.waitForTimeout(150);
-    await pagina.evaluate(() => (window as any).clicar((window as any).esquerda(), 'Novo'));
+    await pagina.evaluate(() => (window as any).clicar((window as any).cabecalho(), 'Novo'));
     await pagina.waitForTimeout(150);
     let r = await ler(pagina);
     assert.match(r.dir, /Cadastre um imóvel primeiro.*ativo ou reservado/);
@@ -715,7 +720,7 @@ test('Estúdio no Chromium: Nova peça sem imóvel anunciado convida a cadastrar
         if (rota.startsWith('/imoveis') && w.falhas-- > 0) throw Object.assign(new Error('x'), { status: 500 });
         return original(rota, o);
       };
-      w.clicar(w.esquerda(), 'Novo');
+      w.clicar(w.cabecalho(), 'Novo');
     });
     await pagina.waitForTimeout(150);
     r = await ler(pagina);
@@ -949,7 +954,7 @@ test('Estúdio no Chromium: depois da troca de conta, a peça e o formulário da
     // A Nova peça aberta em A não passa para B.
     await pagina.evaluate(() => (window as any).trocar(100));
     await pagina.waitForTimeout(150);
-    await pagina.evaluate(() => (window as any).clicar((window as any).esquerda(), 'Novo'));
+    await pagina.evaluate(() => (window as any).clicar((window as any).cabecalho(), 'Novo'));
     await pagina.waitForTimeout(120);
     assert.match((await ler(pagina)).dir, /Preparar a peça/);
     await pagina.evaluate(() => (window as any).trocar(200));

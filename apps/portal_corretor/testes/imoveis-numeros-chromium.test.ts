@@ -20,7 +20,9 @@ const ORIGEM = 'https://app.exemplo';
 
 const ENTRADA = `
 import { render } from 'lit';
-import { renderImoveis } from './frontend/telas/imoveis';
+import { aoMudarFrase } from './frontend/cabecalho';
+import { desenharCabecalho } from './testes/apoio-cabecalho';
+import { cabecalhoImoveis, renderImoveis } from './frontend/telas/imoveis';
 const rascunho = { id: 3, codigo: 'IM-0003', titulo: null, tipo: 'casa', situacao: 'rascunho', bairro: null, cidade: 'Brasília', preco_c: null, publicado_pagina: false, capa_url: null, qualidade: { nota: 20, faltas: ['Preço informado'] }, numeros_90d: null };
 const grande = { id: 1, codigo: 'IM-0001', titulo: 'Casa com piscina', tipo: 'casa', situacao: 'ativo', bairro: 'Jardim Botânico', cidade: 'Brasília', preco_c: 145000000, publicado_pagina: true, capa_url: null, qualidade: { nota: 90, faltas: [] },
   numeros_90d: { visitas_ficha: 612, contatos: 14, visitas: 5, propostas: 1, taxa_contato: { num: 14, den: 612, pct: 2.3, forma: 'porcentagem', texto: '2,3% · 14 de 612' } } };
@@ -59,7 +61,8 @@ window.urbiVerso = {
   },
 };
 const raiz = document.getElementById('raiz');
-const desenhar = () => render(renderImoveis(desenhar), raiz);
+const desenhar = () => { render(renderImoveis(desenhar), raiz); desenharCabecalho(cabecalhoImoveis()); };
+aoMudarFrase(() => desenharCabecalho(cabecalhoImoveis()));
 desenhar();
 `;
 
@@ -129,7 +132,7 @@ test('Imóveis (lista): os números dos 90 dias com a fração, "poucos casos", 
     assert.deepEqual(por('IM-0003').slice(4), ['—', '—', '—', '—'], 'sem número, nada de zero inventado');
     assert.match(por('IM-0003')[1], /Falta: preço informado\. Ainda não aparece na sua Página\./);
     assert.match(r.tela, /Números dos últimos 90 dias\. O percentual é contatos sobre visitas à ficha\./);
-    assert.match(r.tela, /3 publicados · 1 rascunho/);
+    assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > p')!.textContent), '3 publicados · 1 rascunho', 'a frase do cabeçalho');
     assert.deepEqual(r.chips, ['Todos · 4', 'Publicados · 3', 'Rascunhos · 1', 'Vendidos · 0']);
   } finally {
     await navegador.close();

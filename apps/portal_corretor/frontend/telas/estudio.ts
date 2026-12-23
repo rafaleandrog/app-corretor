@@ -47,7 +47,8 @@ import {
   type Gesto,
 } from '../apoio.js';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
-import { cabecalhoColuna, celular, moldura } from '../moldura.js';
+import type { Cabecalho } from '../cabecalho.js';
+import { celular, moldura } from '../moldura.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -154,6 +155,9 @@ interface FormNova {
   destaque: string;
 }
 
+/** A instância que está na página: o Novo do cabeçalho (desenhado pelo app) é dela. */
+let naTela: Estudio | null = null;
+
 /** Uma instância da tela do Estúdio. */
 export class Estudio {
   /** Gancho de teste (o teste do Chromium guarda a instância viva); nulo no app. Não guarda estado. */
@@ -176,7 +180,7 @@ export class Estudio {
   private geracao = 0;
   /** A primeira carga já conferiu se o `?pedido=`/`?item=` da URL é desta conta. */
   private escolhaConferida = false;
-  /** "Novo post" do menu Criar (`?criar=post` ao nascer): abre o formulário depois da primeira carga. */
+  /** "Nova peça" do menu Criar (`?criar=post` ao nascer): abre o formulário depois da primeira carga. */
   private criarPost = false;
   /** "Criar conteúdo" da ficha do imóvel (`?criar=post&imovel=<id>`): o imóvel já vem escolhido no pedido. */
   private imovelDoPedido: number | null = null;
@@ -219,6 +223,7 @@ export class Estudio {
 
   nascer() {
     this.ligada = true;
+    naTela = this;
     this.minhaChave = this.chaveVigente();
     this.conta = contaDeTrabalho();
     Estudio.aoNascer?.(this);
@@ -235,6 +240,7 @@ export class Estudio {
 
   morrer() {
     this.ligada = false;
+    if (naTela === this) naTela = null;
   }
 
   /** Pede o redesenho ao app, só se viva. */
@@ -316,7 +322,7 @@ export class Estudio {
     this.redesenhar();
     if (this.criarPost && this.marca) {
       this.criarPost = false;
-      // "Novo post" do Criar abre a Nova peça no foco (#326), o mesmo fluxo do botão Novo.
+      // A opção do Criar abre a Nova peça no foco (#326), o mesmo fluxo do botão Novo.
       this.novaPeca();
     }
   }
@@ -368,6 +374,11 @@ export class Estudio {
    * `POST /estudio/pedido` com `{ imovel_id, formatos: [formato], objetivo, pedido }`. Nada é publicado nem
    * agendado aqui: a peça nasce rascunho. A recusa da rota aparece no próprio formulário, com o digitado.
    */
+  /** O Novo do cabeçalho só vale com a tela carregada e sem trabalho em voo. */
+  get podeNova() {
+    return this.vivo && !!this.marca && !this.trabalhando;
+  }
+
   novaPeca() {
     if (this.trabalhando) return;
     this.nova = true;
@@ -1281,7 +1292,6 @@ export class Estudio {
     const alto = numerosDoAlto(this.resumoMes);
     return html`<urbi-stack>
       <urbi-stack>
-        ${cabecalhoColuna('Estúdio', html`<urbi-botao icone="fa-solid fa-plus" ?desabilitado=${!!this.trabalhando} @click=${() => this.novaPeca()}>Novo</urbi-botao>`)}
         <urbi-linha alinhar="centro">
           ${ig.conectado ? html`<urbi-icone icone="instagram" familia="brands"></urbi-icone>` : nothing}
           <urbi-prosa papel=${ig.conectado ? 'dica' : 'secundario'}>Conteúdo para o Instagram · ${ig.texto}</urbi-prosa>
@@ -1396,6 +1406,12 @@ class DiretivaEstudio extends AsyncDirective {
 }
 
 const estudio = directive(DiretivaEstudio);
+
+/** O cabeçalho (cabecalho.ts). A linha do Instagram segue na lista, com o ícone. */
+export const cabecalhoEstudio = (): Cabecalho => ({
+  titulo: 'Estúdio',
+  acoes: [{ rotulo: 'Novo', icone: 'fa-solid fa-plus', desabilitado: !naTela?.podeNova, aoEscolher: () => naTela?.novaPeca() }],
+});
 
 /**
  * A tela do Estúdio. `chave` lê a chave vigente do app (`sub|conta|visita`). O `html` em volta dá à

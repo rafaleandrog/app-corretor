@@ -379,7 +379,8 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
     assert.doesNotMatch(fonte, /<urbi-botao[^>]*\bpequeno\b/, `${arq}: botão pequeno (D-128: 34 px)`);
   }
   const clientes = raiz('frontend/telas/clientes.ts');
-  assert.match(clientes, /cabecalhoColuna\(\s*'Clientes'/, 'o cabeçalho comum da moldura');
+  assert.match(clientes, /export function cabecalhoClientes\(atualizar: \(\) => void\): Cabecalho/, 'o cabeçalho comum, que a tela só informa');
+  assert.doesNotMatch(clientes, /papel="titulo">Clientes</, 'o título não se repete no corpo');
   assert.match(clientes, /\{ id: 'todas', rotulo: 'Todas' \}, \.\.\.FILTROS_PRONTOS/);
   assert.match(clientes, /placeholder="Buscar nome ou telefone"/);
   assert.match(clientes, /formatarTelefone\(c\.telefone\)/);

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
 // Espaço da moldura v3 (D-155, rodada 4; specs/layout/README.md § 7): duas colunas, a lista e o foco, no
-// `urbi-3-colunas` com a largura livre da referência R4 de cada tela (o centro vazio fica com 0 e os dois gaps
+// `urbi-3-colunas` com a largura de uma das quatro formas da rodada 5 (o centro vazio fica com 0 e os dois gaps
 // de 8 px somam os 16 px entre elas), e o contexto dentro do foco. O centro solto (quadro do Funil, feed do Estúdio) segue nas três colunas da v2: laterais
 // de 360 e 340 px e o centro com o resto. Mede em 1280, 1440 e 1920 px, com a moldura de verdade
 // (`moldura()`) e substitutos dos primitivos só com a geometria dos docs do bundle. O respiro (24 px) é
@@ -21,8 +21,6 @@ function playwright(): any {
 const ENTRADA = `
 import { html, nothing, render } from 'lit';
 import { moldura } from './frontend/moldura';
-import { REFERENCIAS_R4 } from './frontend/moldura';
-window.REFERENCIAS_R4 = REFERENCIAS_R4;
 
 const css = document.createElement('style');
 css.textContent = \`
@@ -63,8 +61,9 @@ window.urbiVerso = {
 
 const CASOS = {
   ficha: { menu: '/clientes', lista: html\`lista\`, centro: html\`ficha\`, contexto: html\`contexto\` },
-  inicio: { menu: '/', referencia: 'inicio', lista: html\`lista\`, centro: html\`fila\`, contexto: html\`agenda\` },
-  novoImovel: { menu: '/imoveis', referencia: 'novo-imovel', lista: html\`passos\`, centro: html\`passo\`, contexto: html\`qualidade\` },
+  inicio: { menu: '/', forma: 'principal-lateral', lista: html\`lista\`, centro: html\`fila\`, contexto: html\`agenda\` },
+  menuFoco: { menu: '/ajustes', forma: 'menu-foco', lista: html\`passos\`, centro: html\`passo\`, contexto: html\`qualidade\` },
+  meio: { menu: '/pagina', forma: 'meio', lista: html\`formulário\`, centro: html\`prévia\` },
   semContexto: { menu: '/imoveis', lista: html\`lista\`, centro: html\`vazio\`, contexto: nothing },
   // O Funil: o quadro solto no slot do centro (como clientes.ts), nas três colunas da v2.
   funilSolto: { menu: '/clientes', lista: html\`filtros\`, centro: html\`<div slot="centro">quadro</div>\`, centroSolto: true, contexto: html\`dica\` },
@@ -78,7 +77,7 @@ window.desenhar = (caso) => {
 };
 `;
 
-test('moldura v3: duas colunas com a proporção da referência R4, 16 px entre elas e o contexto no foco; o centro solto segue em 360 · resto · 340', async (t) => {
+test('moldura v3: duas colunas com a proporção da forma, 16 px entre elas e o contexto no foco; o centro solto segue em 360 · resto · 340', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const pacote = await build({
@@ -97,15 +96,14 @@ test('moldura v3: duas colunas com a proporção da referência R4, 16 px entre 
     };
     for (const largura of [1280, 1440, 1920]) {
       // A área do app tem 24 px de respiro de cada lado; as duas colunas dividem o resto, menos os 16 px entre
-      // elas, na proporção da referência (área útil de 1289 − 16 = 1273 px).
+      // elas, na proporção da forma.
       const util = largura - 48 - 16;
-      const ref = { ficha: 'clientes', semContexto: 'clientes', inicio: 'inicio', novoImovel: 'novo-imovel' } as const;
-      for (const caso of ['ficha', 'semContexto', 'inicio', 'novoImovel'] as const) {
+      const fracao = { ficha: 0.43, semContexto: 0.43, inicio: 0.67, menuFoco: 0.26, meio: 0.5 } as const;
+      for (const caso of ['ficha', 'semContexto', 'inicio', 'menuFoco', 'meio'] as const) {
         const m = await medir(largura, caso);
-        const px = { clientes: 551, inicio: 861, 'novo-imovel': 886 }[ref[caso]];
-        const esq = (util * px) / 1273;
+        const esq = util * fracao[caso];
         assert.equal(m.tag, 'urbi-3-colunas', `${largura}px ${caso}: a moldura de largura livre`);
-        assert.ok(Math.abs(m.esquerda - esq) <= 1, `${largura}px ${caso}: lista com ${px}/1273 (${m.esquerda} × ${esq})`);
+        assert.ok(Math.abs(m.esquerda - esq) <= 1, `${largura}px ${caso}: lista com ${fracao[caso]} (${m.esquerda} × ${esq})`);
         assert.ok(Math.abs(m.direita - (util - esq)) <= 1, `${largura}px ${caso}: foco com o resto (${m.direita} × ${util - esq})`);
         assert.ok(Math.abs(m.esquerda + m.direita + 16 - (largura - 48)) <= 1, `${largura}px ${caso}: 16 px entre as colunas, nada sobra`);
         assert.equal(m.centro, -1, `${largura}px ${caso}: nada no centro`);

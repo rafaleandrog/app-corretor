@@ -38,8 +38,10 @@ const kpis = (leads: number) => ({
 
 const ENTRADA = `
 import { render } from 'lit';
-import { aoAbrirPagina, renderPagina } from './frontend/telas/pagina';
-import { aoAbrirNumeros, renderNumeros } from './frontend/telas/desempenho';
+import { aoMudarFrase } from './frontend/cabecalho';
+import { desenharCabecalho } from './testes/apoio-cabecalho';
+import { aoAbrirPagina, cabecalhoPagina, renderPagina } from './frontend/telas/pagina';
+import { aoAbrirNumeros, cabecalhoNumeros, renderNumeros } from './frontend/telas/desempenho';
 import './frontend/telas/previa-pagina';
 window.navegou = [];
 window.litRender = render;
@@ -113,7 +115,8 @@ window.urbiVerso = {
 };
 const raiz = document.getElementById('raiz');
 window.tela = 'pagina';
-const desenhar = () => render(window.tela === 'pagina' ? renderPagina(desenhar) : renderNumeros(desenhar), raiz);
+const desenhar = () => { render(window.tela === 'pagina' ? renderPagina(desenhar) : renderNumeros(desenhar), raiz); desenharCabecalho(window.tela === 'pagina' ? cabecalhoPagina() : cabecalhoNumeros()); };
+aoMudarFrase(() => desenharCabecalho(window.tela === 'pagina' ? cabecalhoPagina() : cabecalhoNumeros()));
 window.desenhar = desenhar;
 window.abrir = (t) => { window.tela = t; desenhar(); (t === 'pagina' ? aoAbrirPagina : aoAbrirNumeros)(); };
 `;

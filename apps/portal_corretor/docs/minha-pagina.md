@@ -12,10 +12,10 @@ login, no celular ou no computador.
 
 ### A tela
 
-A tela **Minha Página** tem duas colunas (no celular, uma só, uma embaixo da outra):
+A tela **Página** tem duas colunas (no celular, uma só, uma embaixo da outra):
 
-- **À esquerda:** o título **Minha Página** ("O que o visitante vê quando abre o seu link"), com **Abrir a Página**
-  (quando ela está no ar) e **Salvar**. Logo abaixo, a faixa **Sua Página está no ar em …** com **Copiar link** (o
+- **No cabeçalho:** **Abrir a Página** (quando ela está no ar; no celular, dentro do **⋯**) e **Salvar**.
+- **À esquerda:** a faixa **Sua Página está no ar em …** com **Copiar link** (o
   endereço abre a página pública numa aba nova); fora do ar, a faixa avisa e traz **Publicar**.
   - **Quem é você:** o **nome** e a **frase de apresentação** (o texto do bloco Apresentação), que só vão ao servidor
     no **Salvar**. O **WhatsApp** e o **CRECI (opcional)** aparecem só para conferir, vindos do seu perfil; para mudar
