@@ -187,11 +187,11 @@ referência de cada tela é a `R5-*` de `specs/layout/`, no escuro. Para repetir
 ## Estado do trabalho
 
 <!-- ESTADO -->
-**Atualizado em 23/12/2026, no fim da sessão do plano. O mockup está pronto.**
+**Atualizado em 23/12/2026. O mockup está pronto, o fluxo foi conferido contra as telas (plano § 15) e as issues foram criadas: guarda-chuva #468, filhas #445 a #467.**
 
 Feito e na branch `claude/adoring-cerf-sr93cq` (PR #444, só documentos, sem merge):
 
-- o plano (`specs/plano_rodada5.md`), as issues a criar (`specs/rodada5_issues.md`), as regras e o roteiro;
+- o plano (`specs/plano_rodada5.md`), o texto das issues (`specs/rodada5_issues.md`), as regras e o roteiro;
 - as decisões D-159 a D-173 na spec e a fase 1.9 no plano de implementação;
 - o script de montagem (sem tema próprio: D-173);
 - os fontes de todas as telas em `telas/`: 61 telas e variações;

@@ -1,11 +1,38 @@
-# Rodada 5 — as issues a criar
+# Rodada 5 — as issues
 
-As 24 issues e a guarda-chuva que saem de `specs/plano_rodada5.md`. Cada bloco abaixo é o texto de uma issue, pronto
-para ser criado no GitHub. **Nenhuma foi criada ainda**: elas nascem quando o dono aprovar o plano (plano § 13).
+O texto-fonte das 23 issues e da guarda-chuva que saem de `specs/plano_rodada5.md`. **As issues foram criadas no
+GitHub em 23/12/2026**, por ordem do dono: a guarda-chuva é a **#468**. A R5-00 não é issue (é o PR #444).
 
-**Como criar:** uma issue por bloco, com o título e o corpo como estão; trocar `R5-xx` pelo número real nas linhas
-"Depende de" depois que as issues existirem; rótulos sugeridos em cada bloco; a guarda-chuva por último, com a lista
-de conferência apontando para os números reais.
+| Código | Issue |
+|---|---|
+| Guarda-chuva | #468 |
+| R5-01 | #445 |
+| R5-02 | #446 |
+| R5-03 | #447 |
+| R5-04 | #448 |
+| R5-05 | #449 |
+| R5-N1 | #450 |
+| R5-N2 | #451 |
+| R5-N4 | #452 |
+| R5-F1 | #453 |
+| R5-10 | #454 |
+| R5-11 | #455 |
+| R5-12 | #456 |
+| R5-13 | #457 |
+| R5-14 | #458 |
+| R5-15 | #459 |
+| R5-16 | #460 |
+| R5-17 | #461 |
+| R5-18 | #462 |
+| R5-19 | #463 |
+| R5-20 | #464 |
+| R5-21 | #465 |
+| R5-22 | #466 |
+| R5-30 | #467 |
+
+**Como foram criadas:** uma issue por bloco, com o título e o corpo abaixo, mais a ficha da tela copiada de
+`specs/telas/rodada5/ROTEIRO.md` (ou a seção do plano, nas issues de rota), os links das referências `R5-*` e o
+trecho "Vale para todas". Se o texto mudar aqui, atualize a issue correspondente.
 
 **Vale para todas** (não repetido em cada bloco):
 
@@ -36,7 +63,7 @@ sessão com modelo mais barato dá conta seguindo o roteiro.
 
 ## Guarda-chuva
 
-**Título:** Arco: rodada 5 da interface (telas limpas, cores só da plataforma e quatro acréscimos de fluxo)
+**Título:** Arco: rodada 5 da interface (telas limpas, cores só da plataforma e quatro acréscimos de fluxo) · **Issue:** #468
 **Rótulos:** `enhancement`, `prioridade:alta`, `plano-grande`
 
 Reorganiza as telas autenticadas do app sobre o que a rodada 4 entregou: cabeçalho igual, listas com
@@ -72,7 +99,7 @@ as decisões D-159 a D-173 na spec, a fase 1.9 no plano de implementação e a l
 **Aceite:** o dono olhou as telas, aprovou as referências e mergeou. A partir daí as referências R5 valem para as
 telas autenticadas (regra do `CLAUDE.md`: tela só é implementada com referência aprovada).
 
-### R5-01 — Estado da Arte: o que a rodada 5 muda
+### R5-01 — Estado da Arte: o que a rodada 5 muda (#445)
 
 **Rótulos:** `estado-da-arte`, `depende-do-dono` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** R5-00
 
@@ -83,7 +110,7 @@ formas; quem vê o imóvel (todos ou só você); Ajustes em quatro grupos.
 
 **Aceite:** o diff tem só essas onze trocas (a frase "a área autenticada segue o visual da plataforma" não muda, D-173); o dono mergeia ou recusa.
 
-### R5-02 — Cores só da plataforma: trava contra cor literal e conferência nos temas
+### R5-02 — Cores só da plataforma: trava contra cor literal e conferência nos temas (#446)
 
 **Rótulos:** `enhancement` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** R5-00
 **Leia:** plano § 4 (G1), § 2.4 e § 7 (D-173); a doc `ui.md` do SDK, seções "Temas" e "O que nunca fazer";
@@ -111,7 +138,7 @@ qualquer tela, mexer em `frontend/publico/`.
 **Aceite:** o teste passa na `main` de hoje e falha quando se põe uma cor literal de propósito numa tela (mostrar
 no PR); o script captura a mesma tela em `urbiverso` escuro e claro; `git diff` não toca em `frontend/telas/`.
 
-### R5-03 — Moldura: cabeçalho igual, quatro formas de coluna e Criar
+### R5-03 — Moldura: cabeçalho igual, quatro formas de coluna e Criar (#447)
 
 **Rótulos:** `enhancement`, `prioridade:alta` · **Tamanho:** G · **Modelo simples:** não · **Depende de:** R5-00
 **Leia:** plano § 4 (G2, G7, G9) e § 8 (itens 9 e 10); `REGRAS.md` §§ 2 e 3; `specs/telas/rodada5/telas/_comum.js`
@@ -138,7 +165,7 @@ no PR); o script captura a mesma tela em `urbiverso` escuro e claro; `git diff` 
 corpo; o negociador humano continua sem os três; os testes existentes passam; conferência visual do cabeçalho em
 três telas (Início, Clientes, Ajustes), computador e celular.
 
-### R5-04 — Assistente e Buscar em janela; Nova tarefa e Nova visita
+### R5-04 — Assistente e Buscar em janela; Nova tarefa e Nova visita (#448)
 
 **Rótulos:** `enhancement` · **Tamanho:** M · **Modelo simples:** não · **Depende de:** R5-03
 **Leia:** plano § 4 (G3, G4) e § 5.3; roteiro § 8; referências `R5-Assistente`, `R5-Buscar`, `R5-Nova-tarefa`,
@@ -161,7 +188,7 @@ três telas (Início, Clientes, Ajustes), computador e celular.
 **Aceite:** abrir e fechar o Assistente não muda a largura de coluna nenhuma nem recria a tela (um rascunho de
 formulário sobrevive: teste); as seis teclas de hoje continuam (A, `/`, C, J, K e E); as quatro referências batem.
 
-### R5-05 — Filtros e estados comuns
+### R5-05 — Filtros e estados comuns (#449)
 
 **Rótulos:** `enhancement` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** R5-03
 **Leia:** plano § 4 (G5, G8); `REGRAS.md` §§ 5 e 9; referências `R5-Estado-carregando`, `R5-Estado-vazio`, `R5-Estado-erro`.
@@ -180,7 +207,7 @@ formulário sobrevive: teste); as seis teclas de hoje continuam (A, `/`, C, J, K
 
 ## Fase 1 — fluxo (rotas)
 
-### R5-N1 — Rota "imóveis que combinam com o cliente"
+### R5-N1 — Rota "imóveis que combinam com o cliente" (#450)
 
 **Rótulos:** `enhancement` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** nada
 **Leia:** plano § 5.1; `comum/imoveis.ts` (função `combina`); `backend/imoveis.ts` (como `/imoveis/:id/contexto` usa
@@ -194,7 +221,7 @@ documentar em `apps/portal_corretor/docs/`.
 nunca aparece), perfil em branco (`perfil_vazio`), teto (`truncado`), negociador humano recusado; o teste de
 isolamento geral do app continua passando.
 
-### R5-N2 — Rota "números da Página por período" (com o mapa de horários)
+### R5-N2 — Rota "números da Página por período" (com o mapa de horários) (#451)
 
 **Rótulos:** `enhancement` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** nada
 **Leia:** plano § 5.2; `backend/pagina.ts` (como `numerosPagina` lê `sinais_pagina`); `comum/fuso.ts`.
@@ -212,7 +239,7 @@ Declarar no manifesto; documentar. `GET /pagina` não muda.
 trinta visitas devolve a frase "ainda há poucas visitas"; sem medição ligada os números vêm `null` (nunca zero);
 os três números de `dias=30` batem com os de `GET /pagina`; isolamento.
 
-### R5-N4 — Ler o link de um anúncio no Novo imóvel
+### R5-N4 — Ler o link de um anúncio no Novo imóvel (#452)
 
 **Rótulos:** `enhancement`, `prioridade:media` · **Tamanho:** M · **Modelo simples:** **não** · **Depende de:** nada
 **Leia:** plano § 5.4 inteiro; `backend/imoveis.ts` (`POST /imoveis/ia`, `SCHEMA_DITADO`, `camposDoDitado`).
@@ -226,7 +253,7 @@ plano § 5.4. A conferência do endereço fica numa função própria em `comum/
 `http`, porta diferente de 443); tamanho e prazo; duas páginas de exemplo (com e sem dados estruturados) com a IA
 simulada; IA fora do ar responde 503; a revisão do PR olha de propósito o acesso a endereços internos.
 
-### R5-F1 — Leituras pequenas: último contato, hora na trilha e dois prazos
+### R5-F1 — Leituras pequenas: último contato, hora na trilha e dois prazos (#453)
 
 **Rótulos:** `enhancement`, `prioridade:baixa` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** nada
 **Leia:** plano § 5.5.
@@ -243,7 +270,7 @@ já calcula em `resumo.proposta_vale_ate`). Só leitura, só por `req.dados`.
 
 ## Fase 2 — telas
 
-### R5-10 — Início · Hoje e primeiro uso
+### R5-10 — Início · Hoje e primeiro uso (#454)
 
 **Rótulos:** `enhancement`, `prioridade:alta` · **Tamanho:** M · **Modelo simples:** sim · **Depende de:** R5-03, R5-04, R5-05
 **Leia:** plano § 5.3 e § 7 (D-162); roteiro §§ 1.1 e 1.2; referências `R5-Inicio`, `R5-Inicio-primeiro-uso`;
@@ -260,7 +287,7 @@ Tirar a Dica do Assistente, "Precisa de você" como bloco, o painel de dinheiro,
 do celular.
 **Aceite:** os itens "Aceite" das fichas 1.1 e 1.2; teste da data da tarefa rápida no fuso (antes e depois das 18h).
 
-### R5-11 — Início · Tarefas e agenda e Conversão
+### R5-11 — Início · Tarefas e agenda e Conversão (#455)
 
 **Rótulos:** `enhancement` · **Tamanho:** M · **Modelo simples:** sim · **Depende de:** R5-10
 **Leia:** roteiro §§ 1.3 e 1.4; plano § 5.5 (redirecionamentos); referências `R5-Inicio-tarefas`, `R5-Inicio-conversao`.
@@ -274,7 +301,7 @@ ficam no botão "Filtros" da fileira do período. Os endereços antigos seguem a
 `/numeros` continua com os outros relatórios.
 **Aceite:** os das fichas 1.3 e 1.4; a conversão aparece num lugar só.
 
-### R5-12 — Para você
+### R5-12 — Para você (#456)
 
 **Rótulos:** `enhancement`, `prioridade:baixa` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** R5-03, R5-F1
 **Leia:** roteiro § 2; `specs/fluxo_de_negocio.md` § 8; referências `R5-Para-voce`, `R5-Para-voce-feito`, `R5-Para-voce-decisao`.
@@ -288,7 +315,7 @@ O botão principal de cada decisão é o que `acaoPrincipal` (`comum/para-voce.t
 rota não aceita.
 **Aceite:** o da ficha 2; a ordem da lista é igual à do Início.
 
-### R5-13 — Clientes: Lista, Funil e Negociações
+### R5-13 — Clientes: Lista, Funil e Negociações (#457)
 
 **Rótulos:** `enhancement`, `prioridade:alta` · **Tamanho:** G · **Modelo simples:** não · **Depende de:** R5-03, R5-05, R5-F1
 **Leia:** roteiro §§ 3.1 a 3.3 e § 10; plano § 4 (G5, G7) e § 5.5; referências `R5-Clientes`, `R5-Clientes-funil`,
@@ -309,7 +336,7 @@ rota não aceita.
 
 **Aceite:** os das fichas 3.1 a 3.3; nenhuma tela do app usa três colunas; o negociador humano vê só as negociações dele.
 
-### R5-14 — Ficha do cliente
+### R5-14 — Ficha do cliente (#458)
 
 **Rótulos:** `enhancement`, `prioridade:alta` · **Tamanho:** G · **Modelo simples:** não · **Depende de:** R5-13, R5-N1
 **Leia:** roteiro § 3.4; plano §§ 5.1 e 5.3; referências `R5-Cliente`, `R5-Cliente-atividade`, `-imoveis`,
@@ -329,7 +356,7 @@ visita, Resumir com IA (na hora, sem gravar), registrar e revogar consentimento,
 **Não fazer:** mudar o que cada ação grava; mexer no consentimento ou na exportação além de mudar de lugar.
 **Aceite:** os da ficha 3.4; "Próximo passo" aparece uma vez; nenhum dado de outro cliente aparece (teste).
 
-### R5-15 — Novo cliente e Importar
+### R5-15 — Novo cliente e Importar (#459)
 
 **Rótulos:** `enhancement` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** R5-13
 **Leia:** roteiro §§ 3.5 e 3.6; referências `R5-Novo-cliente`, `R5-Importar`.
@@ -343,7 +370,7 @@ onde vem a planilha?" só aparece quando `MODELOS_IMPORTACAO` (`comum/csv.ts`) t
 um, então o campo fica escondido e o modelo simples vale sozinho (o código dos modelos não muda).
 **Aceite:** cadastrar sem sair da tela de origem; com "Criar outro em seguida" a janela reabre vazia; as duas referências batem.
 
-### R5-16 — Negócio
+### R5-16 — Negócio (#460)
 
 **Rótulos:** `enhancement`, `prioridade:alta` · **Tamanho:** M · **Modelo simples:** **não** (sigilo) · **Depende de:** R5-13
 **Leia:** roteiro § 3.7; `specs/fluxo_de_negocio.md` § 13; as regras do Negociador no `CLAUDE.md`; plano § 5.5;
@@ -364,7 +391,7 @@ continuam no menu da página.
 **Aceite:** o da ficha 3.7; teste de que o cartão do mandato não aparece em nenhuma rota pública nem na tela do
 cliente (o teste de sigilo existente continua passando); para o negociador humano o cartão é só leitura.
 
-### R5-17 — Imóveis: carteira e ficha do imóvel
+### R5-17 — Imóveis: carteira e ficha do imóvel (#461)
 
 **Rótulos:** `enhancement`, `prioridade:alta` · **Tamanho:** G · **Modelo simples:** não · **Depende de:** R5-03, R5-05
 **Leia:** roteiro §§ 4.1 e 4.2; referências `R5-Imoveis`, `R5-Imovel`, `R5-Imovel-interessados`, `-reservado`, `-arquivos`.
@@ -378,7 +405,7 @@ negociação em andamento e leva a ela; a autorização mantém Anexar, Ver as a
 preço filtram na tela (a rota não muda). O rascunho mantém "Continuar cadastro".
 **Aceite:** os das fichas 4.1 e 4.2; a aba Reservado leva o selo "só você vê" e nada dela aparece na vitrine pública (teste existente).
 
-### R5-18 — Novo imóvel
+### R5-18 — Novo imóvel (#462)
 
 **Rótulos:** `enhancement` · **Tamanho:** M · **Modelo simples:** sim · **Depende de:** R5-17, R5-N4
 **Leia:** roteiro § 4.3; plano § 5.4 (a parte "Na tela") e § 7 (D-170); referência `R5-Novo-imovel`.
@@ -392,7 +419,7 @@ do link não aparece. **Sem autorização de venda assinada e vigente o rascunho
 como hoje (a rota responde 409 `SEM_AUTORIZACAO`); o cartão Reservado diz isso e mantém "Anexar o documento assinado".
 **Aceite:** o da ficha 4.3; o link nunca publica nem grava sozinho.
 
-### R5-19 — Estúdio e Nova peça
+### R5-19 — Estúdio e Nova peça (#463)
 
 **Rótulos:** `enhancement` · **Tamanho:** M · **Modelo simples:** sim · **Depende de:** R5-03, R5-05
 **Leia:** roteiro § 5; referências `R5-Estudio`, `R5-Estudio-peca`, `R5-Nova-peca`.
@@ -408,7 +435,7 @@ por fora), e a linha "Contatos que vieram desta peça" também.
 **Não fazer:** mudar `checarPeca`; prometer na tela que o Estúdio gera a imagem (ele escreve a legenda e a descrição).
 **Aceite:** os das fichas 5.1 e 5.2.
 
-### R5-20 — Página
+### R5-20 — Página (#464)
 
 **Rótulos:** `enhancement` · **Tamanho:** M · **Modelo simples:** sim · **Depende de:** R5-03, R5-N2
 **Leia:** roteiro § 6; plano § 5.2; `.claude/rules/paginas-publicas.md`; referências `R5-Pagina-conteudo`,
@@ -422,7 +449,7 @@ fonte); Endereço (endereço, copiar, código QR, a chave "no ar").
 **Não fazer:** mexer na página pública nem no componente da prévia (são Miami e têm CSS próprio por serem públicos).
 **Aceite:** o da ficha 6; `escolha-tema.ts` sem `static styles`.
 
-### R5-21 — Ajustes
+### R5-21 — Ajustes (#465)
 
 **Rótulos:** `enhancement` · **Tamanho:** M · **Modelo simples:** sim · **Depende de:** R5-03
 **Leia:** roteiro §§ 7.1 e 7.3; plano § 7 (D-171); referências `R5-Ajustes` e `R5-Ajustes-<seção>`.
@@ -444,7 +471,7 @@ mesmo campo, `configuracoes_conta.lembrete_visita_horas`; `PUT /conta` continua 
 **Aceite:** nenhum ajuste em uso some (saem só o lembrete repetido e a chave desabilitada); mudar as horas em
 "Visita marcada" continua agendando o lembrete (teste); CRECI com a palavra "opcional" e sem bloquear nada.
 
-### R5-22 — Agentes e Negociador
+### R5-22 — Agentes e Negociador (#466)
 
 **Rótulos:** `enhancement` · **Tamanho:** M · **Modelo simples:** não · **Depende de:** R5-21
 **Leia:** roteiro § 7.2 e a linha do Negociador em § 7.3; `specs/fluxo_de_negocio.md` § 5 (verbos e o que nunca se
@@ -465,7 +492,7 @@ histórico que a rota não aceita.
 
 ## Fase 3 — fechamento
 
-### R5-30 — Limpeza e conferência geral
+### R5-30 — Limpeza e conferência geral (#467)
 
 **Rótulos:** `enhancement` · **Tamanho:** M · **Modelo simples:** sim · **Depende de:** todas as anteriores
 **Leia:** plano § 4 (G10), § 9 e § 13.

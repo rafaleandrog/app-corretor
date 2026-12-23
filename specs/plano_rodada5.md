@@ -43,7 +43,7 @@ repositório para que outras sessões implementem depois, a partir de issues.
 sete garantias e o sigilo do Negociador; o isolamento entre corretores; LGPD; CRECI opcional; as páginas públicas
 (Página, Seleção, Portal do Cliente, Atendente), que seguem a rodada 4 e o padrão Miami; os seis itens do menu.
 
-**Tamanho:** 61 telas e variações desenhadas (119 imagens, computador e celular), 15 decisões novas (D-159 a D-173), 24 issues
+**Tamanho:** 61 telas e variações desenhadas (119 imagens, computador e celular), 15 decisões novas (D-159 a D-173), 23 issues e a guarda-chuva (#468)
 e uma guarda-chuva propostas (seção 11), nenhuma mudança de esquema.
 
 ---
@@ -618,46 +618,46 @@ uma sessão com modelo mais barato dá conta, seguindo o roteiro.
 | Issue | Faz | Depende | Tamanho | Modelo simples | Aceite |
 |---|---|---|---|---|---|
 | **R5-00** Documentos da rodada 5 | Este PR: plano, regras, roteiro, mockup, referências, decisões | — | — | — | O dono aprova as referências R5 e mergeia |
-| **R5-01** Estado da Arte | O PR separado da seção 10 | R5-00 | P | sim | O dono mergeia |
-| **R5-02** Cores só da plataforma: trava e conferência (G1) | Teste que falha com cor literal, `style=` com cor ou `"tema"` no manifesto; opções `--tema` e `--esquema` no script de conferência visual | R5-00 | P | sim | O teste passa na `main` e falha com uma cor literal de propósito; nenhuma tela alterada |
-| **R5-03** Moldura e cabeçalho (G2, G7, G9) | O cabeçalho igual, as quatro formas de coluna, as seis opções do Criar, a lista de telas R5 no script de conferência visual | R5-00 | G | não | As telas de hoje continuam funcionando, agora com o cabeçalho novo; o teste de moldura passa com as quatro formas |
-| **R5-04** Janelas (G3, G4, N3 em parte) | Assistente em `urbi-janela`, Buscar com resultados, Nova tarefa e Nova visita em janela | R5-03 | M | não | Abrir o Assistente não muda a tela; `R5-Assistente`, `R5-Buscar`, `R5-Nova-tarefa`, `R5-Nova-visita` |
-| **R5-05** Filtros e estados comuns (G5, G8) | A peça `filtros`, o botão "Filtros" com formulário, as três funções de estado | R5-03 | P | sim | `R5-Estado-*`; nenhuma tela ainda muda de filtro (as telas adotam nas issues delas) |
+| **R5-01** (#445) Estado da Arte | O PR separado da seção 10 | R5-00 | P | sim | O dono mergeia |
+| **R5-02** (#446) Cores só da plataforma: trava e conferência (G1) | Teste que falha com cor literal, `style=` com cor ou `"tema"` no manifesto; opções `--tema` e `--esquema` no script de conferência visual | R5-00 | P | sim | O teste passa na `main` e falha com uma cor literal de propósito; nenhuma tela alterada |
+| **R5-03** (#447) Moldura e cabeçalho (G2, G7, G9) | O cabeçalho igual, as quatro formas de coluna, as seis opções do Criar, a lista de telas R5 no script de conferência visual | R5-00 | G | não | As telas de hoje continuam funcionando, agora com o cabeçalho novo; o teste de moldura passa com as quatro formas |
+| **R5-04** (#448) Janelas (G3, G4, N3 em parte) | Assistente em `urbi-janela`, Buscar com resultados, Nova tarefa e Nova visita em janela | R5-03 | M | não | Abrir o Assistente não muda a tela; `R5-Assistente`, `R5-Buscar`, `R5-Nova-tarefa`, `R5-Nova-visita` |
+| **R5-05** (#449) Filtros e estados comuns (G5, G8) | A peça `filtros`, o botão "Filtros" com formulário, as três funções de estado | R5-03 | P | sim | `R5-Estado-*`; nenhuma tela ainda muda de filtro (as telas adotam nas issues delas) |
 
 **Fase 1 — fluxo (rotas; pode andar junto com a fase 0)**
 
 | Issue | Faz | Depende | Tamanho | Modelo simples | Aceite |
 |---|---|---|---|---|---|
-| **R5-N1** Rota "imóveis que combinam" | Seção 5.1 | — | P | sim | Testes de isolamento, perfil em branco e teto |
-| **R5-N2** Rota "horários da Página" | Seção 5.2 | — | P | sim | Testes de fuso, teto e período vazio |
-| **R5-N4** Ler o link do anúncio | Seção 5.4 | — | M | **não** (segurança) | Todos os testes de segurança da seção 5.4; IA simulada; revisão com atenção ao acesso a endereços internos |
-| **R5-F1** Leituras pequenas | Último contato em `GET /contatos` e a hora na trilha de `GET /para-voce` (seção 5.5) | — | P | sim | Testes das duas rotas |
+| **R5-N1** (#450) Rota "imóveis que combinam" | Seção 5.1 | — | P | sim | Testes de isolamento, perfil em branco e teto |
+| **R5-N2** (#451) Rota "números da Página por período" | Seção 5.2 | — | P | sim | Testes de fuso, teto, período vazio e os números de 30 dias iguais aos de `GET /pagina` |
+| **R5-N4** (#452) Ler o link do anúncio | Seção 5.4 | — | M | **não** (segurança) | Todos os testes de segurança da seção 5.4; IA simulada; revisão com atenção ao acesso a endereços internos |
+| **R5-F1** (#453) Leituras pequenas | Último contato em `GET /contatos`, a hora na trilha de `GET /para-voce`, o prazo no quadro do Funil e na lista de negociações (seção 5.5) | — | P | sim | Testes das quatro rotas |
 
 **Fase 2 — telas (cada uma depende de R5-03 e R5-05; quatro trilhas em paralelo)**
 
 | Trilha | Issue | Faz | Depende também de | Tamanho | Modelo simples |
 |---|---|---|---|---|---|
-| A | **R5-10** Início · Hoje e primeiro uso | Roteiro 1.1 e 1.2; a tarefa rápida no Início. Fecha a #429 | R5-04 | M | sim |
-| A | **R5-11** Início · Tarefas e agenda e Conversão | Roteiro 1.3 e 1.4; os redirecionamentos | R5-10 | M | sim |
-| A | **R5-12** Para você | Roteiro 2: cabeçalho novo e a hora na trilha | R5-F1 | P | sim |
-| B | **R5-13** Clientes: Lista, Funil e Negociações | Roteiro 3.1 a 3.3; a ficha como página; sai `centroSolto` | R5-F1 | G | não |
-| B | **R5-14** Ficha do cliente | Roteiro 3.4: faixa de resumo, seis abas, lateral, N1 e N3 na ficha | R5-13, R5-N1 | G | não |
-| B | **R5-15** Novo cliente e Importar | Roteiro 3.5 e 3.6 | R5-13 | P | sim |
-| B | **R5-16** Negócio | Roteiro 3.7; o "Mínimo aceito" escondido e o "Editar" do mandato | R5-13 | M | **não** (sigilo) |
-| C | **R5-17** Imóveis e ficha do imóvel | Roteiro 4.1 e 4.2 | — | G | não |
-| C | **R5-18** Novo imóvel | Roteiro 4.3; o cartão do link | R5-17, R5-N4 | M | sim |
-| C | **R5-19** Estúdio e Nova peça | Roteiro 5 | — | M | sim |
-| D | **R5-20** Página | Roteiro 6; o mapa de horários; os modelos sem CSS próprio | R5-N2 | M | sim |
-| D | **R5-21** Ajustes | Roteiro 7.1 e 7.3 (menos o Negociador) | — | M | sim |
-| D | **R5-22** Agentes e Negociador | Roteiro 7.2 e a linha do Negociador em 7.3 | R5-21 | M | não |
+| A | **R5-10** (#454) Início · Hoje e primeiro uso | Roteiro 1.1 e 1.2; a tarefa rápida no Início. Fecha a #429 | R5-04 | M | sim |
+| A | **R5-11** (#455) Início · Tarefas e agenda e Conversão | Roteiro 1.3 e 1.4; os redirecionamentos | R5-10 | M | sim |
+| A | **R5-12** (#456) Para você | Roteiro 2: cabeçalho novo e a hora na trilha | R5-F1 | P | sim |
+| B | **R5-13** (#457) Clientes: Lista, Funil e Negociações | Roteiro 3.1 a 3.3; a ficha como página; sai `centroSolto` | R5-F1 | G | não |
+| B | **R5-14** (#458) Ficha do cliente | Roteiro 3.4: faixa de resumo, seis abas, lateral, N1 e N3 na ficha | R5-13, R5-N1 | G | não |
+| B | **R5-15** (#459) Novo cliente e Importar | Roteiro 3.5 e 3.6 | R5-13 | P | sim |
+| B | **R5-16** (#460) Negócio | Roteiro 3.7; o "Mínimo aceito" escondido e o "Editar" do mandato | R5-13 | M | **não** (sigilo) |
+| C | **R5-17** (#461) Imóveis e ficha do imóvel | Roteiro 4.1 e 4.2 | — | G | não |
+| C | **R5-18** (#462) Novo imóvel | Roteiro 4.3; o cartão do link | R5-17, R5-N4 | M | sim |
+| C | **R5-19** (#463) Estúdio e Nova peça | Roteiro 5 | — | M | sim |
+| D | **R5-20** (#464) Página | Roteiro 6; o mapa de horários; os modelos sem CSS próprio | R5-N2 | M | sim |
+| D | **R5-21** (#465) Ajustes | Roteiro 7.1 e 7.3 (menos o Negociador) | — | M | sim |
+| D | **R5-22** (#466) Agentes e Negociador | Roteiro 7.2 e a linha do Negociador em 7.3 | R5-21 | M | não |
 
 **Fase 3 — fechamento**
 
 | Issue | Faz | Depende | Tamanho |
 |---|---|---|---|
-| **R5-30** Limpeza e conferência geral | G10; tirar de `moldura.ts` o que ficou sem uso; os pedidos ao shell das pendências visuais; a ajuda; a conferência visual de todas as telas na instância; marcar as R4 autenticadas como substituídas no README do layout | todas | M |
+| **R5-30** (#467) Limpeza e conferência geral | G10; tirar de `moldura.ts` o que ficou sem uso; os pedidos ao shell das pendências visuais; a ajuda; a conferência visual de todas as telas na instância; marcar as R4 autenticadas como substituídas no README do layout | todas | M |
 
-São 24 issues e uma guarda-chuva ("Arco: rodada 5 da interface"), que traz esta tabela como lista de conferência.
+São 23 issues e uma guarda-chuva ("Arco: rodada 5 da interface", **#468**), que traz esta tabela como lista de conferência. Foram criadas em 23/12/2026; a R5-00 é o PR #444.
 
 ### 11.3 Ordem
 
@@ -724,29 +724,36 @@ Depende de: #<issues>. Item do Estado da Arte: § 5.
 
 ## 13. O que o dono precisa fazer
 
-1. **Olhar as telas** em `specs/telas/rodada5/README.md` (o mapa com todas as imagens) e dizer o que não gostou.
-2. **Mergear o PR de documentos** (R5-00). Com isso as referências R5 passam a valer.
-3. **Mandar abrir o PR do Estado da Arte** (R5-01; as seis trocas de texto estão na seção 10) e mergear ou recusar.
-4. **Mandar criar as issues** (a guarda-chuva e as 24) e dizer quando as sessões podem começar.
+| | O quê | Situação |
+|---|---|---|
+| 1 | Olhar as telas (`specs/telas/rodada5/README.md`) | **Feito:** aprovadas na conversa de 23/12/2026 |
+| 2 | Mandar criar as issues | **Feito:** guarda-chuva #468 e #445 a #467 |
+| 3 | **Mergear o PR de documentos (#444)** | **Falta.** Com ele as referências R5 passam a valer e as issues podem começar |
+| 4 | Mandar abrir o PR do Estado da Arte (#445; as onze trocas estão na seção 10) e mergear ou recusar | Falta. Não trava as outras issues |
+| 5 | Dizer quando as sessões de implementação começam | Falta |
 
-Nada disso tem prazo; enquanto o item 2 não acontecer, vale a rodada 4.
+Nada disso tem prazo; enquanto o item 3 não acontecer, vale a rodada 4.
 
 ### 13.1 Como continuar em outra sessão
 
-Cada passo abaixo é uma sessão nova. O texto entre aspas pode ser colado como está; a sessão lê este plano e segue.
+Cada passo abaixo é uma sessão nova. O texto entre aspas pode ser colado como está; a sessão lê a issue e segue.
 
 | Passo | Quando | O que dizer à sessão |
 |---|---|---|
-| 1. Entrar com os documentos | Depois de olhar as telas | "Pode mergear o PR #444." (pode ser nesta mesma sessão) |
-| 2. Estado da Arte | Depois do passo 1 | "Abra o PR do Estado da Arte da rodada 5, conforme a issue R5-01 em `specs/rodada5_issues.md` e o plano `specs/plano_rodada5.md` § 10." O dono mergeia ou recusa |
-| 3. Criar as issues | Depois do passo 1 | "Crie no GitHub a issue guarda-chuva e as 24 issues da rodada 5, com o texto de `specs/rodada5_issues.md`, sem mudar o texto, e preencha os números na fase 1.9 do plano de implementação." |
-| 4. Implementar, uma issue por sessão | Depois do passo 3, na ordem do § 11.3 | "Implemente a issue #N da rodada 5. Leia antes `specs/plano_rodada5.md` § 11.1 e o que a issue manda ler." |
-| 4, em lote | Opcional, no lugar do passo 4 | "Use a skill orquestrar na guarda-chuva da rodada 5, seguindo a ordem de `specs/plano_rodada5.md` § 11.3." |
-| 5. Fechar | Depois da última tela | "Implemente a issue R5-30 (limpeza e conferência geral)." |
+| 1. Entrar com os documentos | Agora | "Pode mergear o PR #444." |
+| 2. Estado da Arte | Depois do passo 1 | "Implemente a issue #445." O dono mergeia ou recusa o PR que ela abrir |
+| 3. Base | Depois do passo 1 | "Implemente a issue #446." Depois #447, e então #448 e #449 |
+| 3, em paralelo | Depois do passo 1 | As quatro rotas, cada uma numa sessão: #450, #451, #452 (modelo forte) e #453 |
+| 4. Telas | Depois do passo 3 | Quatro trilhas ao mesmo tempo, uma issue de cada vez na trilha: A #454 → #455 → #456 · B #457 → #458 → #459 → #460 · C #461 → #462 → #463 · D #464 → #465 → #466 |
+| 3 e 4, em lote | Opcional, no lugar dos passos 3 e 4 | "Use a skill orquestrar na issue #468, seguindo a ordem de `specs/plano_rodada5.md` § 11.3." |
+| 5. Fechar | Depois da última tela | "Implemente a issue #467." Depois, a conferência na instância e, por ordem do dono, a release |
+
+A frase de cada sessão é sempre a mesma: **"Implemente a issue #N da rodada 5. Leia antes `specs/plano_rodada5.md` §
+11.1 e o que a issue manda ler."** Cada issue já traz no corpo a ficha da tela e os links das referências.
 
 Regras que valem em todos os passos: merge, release e `versao` só com ordem do dono; cada PR de tela traz a
-conferência visual contra a referência `R5-*` (`specs/layout/README.md` § 8.4); a fase 0 (R5-02 a R5-05) vem antes de
-qualquer tela, e as quatro rotas da fase 1 podem andar em paralelo com ela.
+conferência visual contra a referência `R5-*` (`specs/layout/README.md` § 8.4); a fase 0 vem antes de qualquer tela,
+e as quatro rotas da fase 1 podem andar em paralelo com ela.
 
 ---
 
@@ -797,7 +804,7 @@ conferido no código antes de virar correção.
 
 - **N2** cresceu: de "horários das visitas" para "números da Página por período" (os três números, o mapa e as
   visitas por fonte numa leitura só).
-- **R5-F1** ganhou duas leituras pequenas: o prazo do próximo passo no quadro do Funil e a validade da proposta na
+- **R5-F1** (#453) ganhou duas leituras pequenas: o prazo do próximo passo no quadro do Funil e a validade da proposta na
   lista de negociações.
 - A ficha do cliente passa a usar as rotas de **documentos do negócio**, que já existiam sem tela.
 - Tudo o mais foi resolvido mudando o desenho para o que o código já faz.
