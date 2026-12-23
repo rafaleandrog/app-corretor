@@ -262,8 +262,9 @@ números no período, `medindo_desde` e:
 
 - **Mapa de horários** (`horarios`): as visitas nos sete dias da semana por seis faixas de três horas,
   das 6h às 24h, no fuso da conta. A visita da madrugada (0h às 6h) não entra na grade, mas entra no
-  total. A frase aponta os dois dias e a faixa com mais visitas; com menos de 30 visitas no mapa, diz
-  "Ainda há poucas visitas para ver um padrão.";
+  total. A frase aponta os dois dias com mais visitas na grade (um só, se apenas um dia teve visita) e a
+  faixa com mais visitas dentro dos dias citados; no empate, o dia que vem antes na semana e a faixa mais
+  cedo. Com menos de 30 visitas no mapa, diz "Ainda há poucas visitas para ver um padrão.";
 - **De onde vêm** (`fontes`): as visitas do período pela fonte do link; sem fonte, "Sem origem no link".
   Só visitas: os contatos não são separados por fonte.
 

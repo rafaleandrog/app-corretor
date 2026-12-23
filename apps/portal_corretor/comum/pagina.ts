@@ -464,20 +464,20 @@ export interface MapaHorarios {
 
 const NOMES_DOS_DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 
-/** A frase por regra: os dois dias e a faixa com mais visitas no mapa. */
+/** A frase por regra: até dois dias com mais visitas no mapa e a faixa com mais visitas dentro deles. */
 export function fraseDosHorarios(matriz: number[][]): string {
   const porDia = matriz.map((l) => l.reduce((s, n) => s + n, 0));
   if (porDia.reduce((s, n) => s + n, 0) < MINIMO_VISITAS_PADRAO) return FRASE_POUCAS_VISITAS;
-  const porFaixa = FAIXAS_DO_MAPA.map((_, c) => matriz.reduce((s, l) => s + l[c], 0));
-  // Empate: o primeiro da semana (e a faixa mais cedo); os dois dias saem na ordem da semana.
-  const dias = porDia
+  // Empate: o primeiro da semana (e a faixa mais cedo); os dias saem na ordem da semana.
+  const citados = porDia
     .map((n, i) => [n, i])
     .filter(([n]) => n > 0)
     .sort((a, b) => b[0] - a[0] || a[1] - b[1])
     .slice(0, 2)
     .map(([, i]) => i)
-    .sort((a, b) => a - b)
-    .map((i) => NOMES_DOS_DIAS[i]);
+    .sort((a, b) => a - b);
+  const porFaixa = FAIXAS_DO_MAPA.map((_, c) => citados.reduce((s, i) => s + matriz[i][c], 0));
+  const dias = citados.map((i) => NOMES_DOS_DIAS[i]);
   const inicio = 6 + 3 * porFaixa.indexOf(Math.max(...porFaixa));
   return `Suas visitas se concentram em ${dias.join(' e ')}, das ${inicio}h às ${inicio + 3}h.`;
 }
@@ -522,4 +522,3 @@ export interface NumerosDoPeriodo {
   horarios: MapaHorarios | null;
   fontes: { fonte: string; visitas: number }[];
 }
-

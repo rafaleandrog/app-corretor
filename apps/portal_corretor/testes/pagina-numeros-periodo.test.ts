@@ -45,6 +45,26 @@ test('#451 frase: trinta visitas no mapa; os dois dias na ordem da semana e a fa
   assert.equal(fraseDosHorarios(m), 'Suas visitas se concentram em terça e quinta, das 18h às 21h.');
 });
 
+test('#451 frase: a faixa é a mais forte dentro dos dias citados, não na semana inteira', () => {
+  const m = Array.from({ length: 7 }, (_, d) => (d === 1 || d === 3 ? [0, 20, 0, 0, 0, 0] : [0, 0, 0, 0, 15, 0]));
+  assert.equal(fraseDosHorarios(m), 'Suas visitas se concentram em terça e quinta, das 9h às 12h.');
+  const um = Array.from({ length: 7 }, (_, d) => [0, 0, 0, 0, d === 3 ? 30 : 0, 0]);
+  assert.equal(fraseDosHorarios(um), 'Suas visitas se concentram em quinta, das 18h às 21h.');
+});
+
+test('#451 a rota usa o fuso do contexto da requisição', async () => {
+  const banco = new BancoFalso();
+  comPagina(banco, 100);
+  // Anteontem às 02h30 UTC: 11h30 do mesmo dia em Tóquio; 23h30 da véspera em São Paulo.
+  const instante = new Date(Date.now() - 2 * 86400e3);
+  instante.setUTCHours(2, 30, 0, 0);
+  sinal(banco, 100, 'visita', instante.toISOString());
+  const contexto = { usuario: { id: A.usuario }, rolesApp: A.papeis, resolucao: 'escopado', contas: [100], contaEscrita: 100, fuso: 'Asia/Tokyo' };
+  const r = (await ler({ ...A, extras: { contexto } }, banco, '?dias=7')).corpo;
+  assert.equal(r.fuso, 'Asia/Tokyo');
+  assert.equal(r.horarios.matriz[(instante.getUTCDay() + 6) % 7][1], 1, 'no dia UTC, das 9h às 12h');
+});
+
 test('#451 períodos: 7, 30 e 90 dias; sem dias ou outro valor, 30; fontes só de visitas', async () => {
   const banco = new BancoFalso();
   comPagina(banco, 100);
