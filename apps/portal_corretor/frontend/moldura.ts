@@ -211,11 +211,14 @@ export function moldura(op: OpcoesMoldura, _atualizar: () => void): TemplateResu
 }
 
 /**
- * Tela de uma coluna na largura toda (as listas em tabela, sem item aberto; D-140). Com o Assistente aberto, ele
- * divide a página com ela, como nas outras telas.
+ * Tela de uma coluna na largura toda (as listas em tabela, sem item aberto; D-140). Com o Assistente aberto, no
+ * computador ele divide a página com ela. No celular o `urbi-2x1` empilha na ordem do DOM e o chat ficaria embaixo
+ * da tabela inteira (ui-componentes-layout.md § urbi-2x1): a tabela sai, só o Assistente fica, e Fechar volta a ela.
  */
 export function telaInteira(conteudo: unknown): TemplateResult {
-  if (assistenteAberto() && !soNegociador()) return html`<urbi-2x1>${coluna('esquerda', conteudo)}${direitaAssistente('direita-topo')}</urbi-2x1>`;
+  if (assistenteAberto() && !soNegociador()) {
+    return html`<urbi-2x1>${celular() ? nothing : coluna('esquerda', conteudo)}${direitaAssistente('direita-topo')}</urbi-2x1>`;
+  }
   return html`<urbi-hospedeiro expandir>${conteudo}</urbi-hospedeiro>`;
 }
 

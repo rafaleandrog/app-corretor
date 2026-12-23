@@ -29,7 +29,9 @@ declare const urbiVerso: UrbiVersoAPI;
 // app: leia o estado do módulo nela e chame o `atualizar` que a tela já recebe quando ele mudar.
 //
 // Frase que só um componente conhece (a contagem que ele leu da API): `informarFrase(this, '6 clientes')`
-// quando o dado chega e `soltarFrase(this)` no `disconnectedCallback`. Ela vale mais que o `subtitulo`.
+// quando o dado chega. Ela vale mais que o `subtitulo`. Saindo o componente da página, a frase sai sozinha, e
+// a que ele informar depois de sair (resposta atrasada) é ignorada: a tela não precisa cuidar disso.
+// `soltarFrase(this)` serve para quando o componente continua na página e o dado deixou de existir (falha, outra aba).
 
 export interface AcaoCabecalho extends Acao {
   /** Sempre no menu ⋯. Sem ele: botão no computador e item do ⋯ no celular. */
@@ -62,15 +64,25 @@ export function aoMudarFrase(fn: () => void) {
   aoMudar = fn;
 }
 
+/** Componentes que já soltam a frase sozinhos ao sair da página. */
+const vigiados = new WeakSet<object>();
+
 /** A frase de estado de quem conhece o dado. `dono` é o componente; a última informada vale. */
 export function informarFrase(dono: object, frase: string) {
+  const componente = dono as { isConnected?: boolean; addController?: (c: { hostDisconnected(): void }) => void };
+  // O Lit ainda roda `updated()` num componente que já saiu da página.
+  if (componente.isConnected === false) return;
+  if (!vigiados.has(dono)) {
+    vigiados.add(dono);
+    componente.addController?.({ hostDisconnected: () => soltarFrase(dono) });
+  }
   if (frases.get(dono) === frase) return;
   frases.delete(dono);
   frases.set(dono, frase);
   aoMudar();
 }
 
-/** O componente saiu da página (ou da conta): a frase dele sai do cabeçalho. */
+/** A frase deste componente sai do cabeçalho. */
 export function soltarFrase(dono: object) {
   if (frases.delete(dono)) aoMudar();
 }

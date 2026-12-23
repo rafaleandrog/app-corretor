@@ -22,7 +22,7 @@ e a garantia é do banco de dados da plataforma, não só das telas.
 | Visitante | **Página e ficha pública** (sem login) | A página do corretor (capa compacta com foto, nome, CRECI se houver e WhatsApp; a apresentação logo abaixo; imóveis em destaque em cartões com o preço e **Quero saber mais** na mesma linha) e a ficha de cada imóvel anunciado; o contato vira cliente no funil, e quem já é cliente vira pedido para você conferir (o cadastro dele não muda) |
 | Corretor | **Clientes › ficha › Seleções e Portal do cliente** | Monta seleções de imóveis (aba Negócios), gera, reenvia e revoga o link do portal do cliente e pede pendências a ele (**Pedir ao cliente**), na coluna da direita; o próximo passo que ele vê no portal fica no cartão Próximo passo — ver [Seleções e Portal do Cliente](selecoes-e-portal.md) |
 | Cliente | **Seleção e Portal do Cliente** (link pessoal, sem login) | O portal no padrão Miami: a entrada com **Precisa de você** e os atalhos Imóveis para você, Sua proposta (quando há negociação: vê as ofertas, aceita a do vendedor, que não fecha o acordo, ou faz outra oferta), Conversa (com o campo de mensagem no pé) e Suas visitas (sem negociação, também Arquivos): reage aos imóveis (gostei, não é para mim, quero visitar, conversar sobre o preço, comentar), vê as visitas, pede para remarcar, manda mensagem ao corretor e marca como feitas as pendências que o corretor pediu (botão **Feito**); link revogado mostra "Link expirado" |
-| Corretor | **Assistente** (botão, abre à direita da tela) | Tira dúvidas pelo manual, com três perguntas sugeridas da tela em que você está, ajuda a decidir quem atender e cria lembretes ou agenda peças com a sua confirmação — ver [Assistente do Corretor](assistente.md) |
+| Corretor | **Assistente** (botão no cabeçalho; no computador abre à direita da tela) | Tira dúvidas pelo manual, com três perguntas sugeridas da tela em que você está, ajuda a decidir quem atender e cria lembretes ou agenda peças com a sua confirmação — ver [Assistente do Corretor](assistente.md) |
 | Corretor | **Ajustes** | Em duas colunas: as seções à esquerda (Seu perfil, Agentes, Instagram e Canva, Funil e abordagens, Horário de atendimento, Privacidade), cada uma com a linha do que está valendo; o conteúdo à direita (Seu perfil com os campos na própria tela e **Salvar**) e a ajuda embaixo dele. Em **Agentes**, os agentes de IA da conta em cartões (Negociador, Meu agente, Atendente do site e Mensageiro), com o que cada um vê e nunca vê, as permissões, o limite diário do Negociador e do Atendente do site, o uso do dia e do mês e o histórico (no Atendente, as conversas); o Negociador e o Mensageiro abrem por ali — ver [Conta e ajustes](conta-e-ajustes.md), [Agentes](agentes.md), [Conectar seu agente](conectar-seu-agente.md), [Atendente do site](atendente-do-site.md) e [Conexões (Instagram)](conexoes.md) |
 | Corretor | **Clientes › Negociações** | A negociação de cada negócio: a faixa com a ZOPA, a escada de propostas, a sugestão do Negociador IA (Enviar, Fazer agora, Editar, Descartar), o mandato do vendedor (recuo e BATNA mascarados) e o aceite, que é sempre seu; o jeito do Negociador fica em Ajustes › Agentes › Configurar o Negociador — ver [Negociação e mandato](negociacao.md) |
 | Negociador humano | **Negociações** (a única entrada do menu; qualquer outro endereço da app leva para lá) | Só as negociações que o corretor atribuiu a ele: pede sugestão, envia, edita e registra propostas dentro do mandato; vê o mandato completo (recuo, alvo e BATNA) só em leitura e não aceita o acordo final. O corretor convida a pessoa em Ajustes › Agentes › Configurar o Negociador (só o e-mail, sem CRECI) e atribui na negociação — ver [Negociador humano](negociacao.md#negociador-humano) |
@@ -72,17 +72,17 @@ continuam respondendo do mesmo jeito, e nenhuma permissão muda. Se o app não c
 trata como desligado e segue. O item **Conversas** não volta ao menu ao ligar o parâmetro: o menu do shell
 não muda sozinho por parâmetro (pedido ao shell registrado); a tela abre pelo endereço.
 
-No computador, as telas têm **duas colunas**, cada uma com a largura do desenho aprovado daquela tela
-(em Clientes, por exemplo, a lista com 551 px e a ficha com 722 px numa área de 1289 px; em outra largura
-de janela, a mesma proporção), com 16 px entre elas: à esquerda, a lista (ou as seções, em Ajustes); à
-direita, o item aberto e, embaixo dele, o que antes ficava numa terceira coluna (o perfil de busca do
-cliente, a qualidade do imóvel, a ajuda de Ajustes). As larguras não se arrastam. Uma tela segue por
+No computador, as telas têm **duas colunas**, numa de quatro proporções (descritas depois do mapa das telas;
+em Clientes, por exemplo, a lista com 43% e a ficha com 57%), com 16 px entre elas: à esquerda, a lista (ou as
+seções, em Ajustes); à direita, o item aberto e, embaixo dele, o que antes ficava numa terceira coluna (o perfil
+de busca do cliente, a qualidade do imóvel, a ajuda de Ajustes). As larguras não se arrastam. Uma tela segue por
 enquanto em três colunas (a lista com 360 px, a da direita com 340 px e a do meio com o resto): o
-**Funil** de Clientes. Com o **Assistente** aberto, ele ocupa a coluna da direita (380 px),
-a lista fica com 360 px e o item aberto vai para o meio, sem recarregar: o que você estava escrevendo num
-formulário continua lá quando o Assistente fecha. No celular (até 900 px de largura), uma coluna só, numa
-rolagem: o que você abriu vem primeiro e o resto embaixo, sem abas (o Funil e o Assistente
-aberto seguem com as abas).
+**Funil** de Clientes. Com o **Assistente** aberto numa tela de duas colunas, ele ocupa a coluna da direita
+(380 px), a lista fica com 360 px e o item aberto vai para o meio, sem recarregar: o que você estava escrevendo
+num formulário continua lá quando o Assistente fecha. Nas listas em tabela (Clientes, Imóveis e Negociações sem
+item aberto), ele divide a página com a tabela. No celular (até 900 px de largura), uma coluna só, numa
+rolagem: o que você abriu vem primeiro e o resto embaixo, sem abas (o Funil e o Assistente aberto seguem com as
+abas; numa lista em tabela, o Assistente toma o lugar da tabela, e **Fechar** volta a ela).
 
 ### Mapa das telas
 
@@ -117,8 +117,8 @@ aberto seguem com as abas).
 | **Lista** | Coluna da esquerda | O que existe naquela tela (em Números, os relatórios; em Página, os blocos). O item escolhido fica no endereço (`?item=`; em Números, `?relatorio=`): recarregar ou abrir o link guardado reabre o mesmo |
 | **Foco** | Coluna da direita | O que você está fazendo: o item aberto e as ações principais e, embaixo, o que ajuda a decidir sobre ele (o antigo contexto) |
 
-- No computador, as duas colunas seguem uma de quatro proporções: conteúdo e apoio (67 e 33), lista e item (43 e 57), menu e seção (26 e 74) ou metade e metade, com 16 px entre elas. O Funil de Clientes segue por enquanto em três colunas (360 px · o resto · 340 px). O Assistente aberto fica na coluna da direita e o item aberto passa para o meio, sem perder o que você estava fazendo.
-- No celular, uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo. O Funil e o Assistente aberto seguem com abas.
+- No computador, as duas colunas seguem uma de quatro proporções: conteúdo e apoio (67 e 33), lista e item (43 e 57), menu e seção (26 e 74) ou metade e metade, com 16 px entre elas. O Funil de Clientes segue por enquanto em três colunas (360 px · o resto · 340 px). Numa tela de duas colunas, o Assistente aberto fica na coluna da direita e o item aberto passa para o meio, sem perder o que você estava fazendo; numa lista em tabela, ele divide a página com a tabela.
+- No celular, uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo. O Funil e o Assistente aberto seguem com abas; numa lista em tabela, o Assistente toma o lugar da tabela, e **Fechar** volta a ela.
 
 **Criar**, no alto de toda tela do corretor, abre:
 
@@ -131,8 +131,8 @@ aberto seguem com as abas).
 | Nova proposta | Pede o cliente (o da ficha aberta já vem escolhido), o imóvel e o valor oferecido; registra a oferta e abre a negociação em Clientes › Negociações |
 | Nova peça | Abre o Estúdio já com a Nova peça |
 
-**Assistente:** abre na coluna da direita da tela em que você está, sem sair dela, em todas as telas do
-corretor. **Fechar** devolve o contexto no lugar do Assistente, e a lista e o centro ficam como estavam —
+**Assistente:** abre em todas as telas do corretor, sem trocar de endereço: no computador, à direita; no
+celular, numa aba ou no lugar da tabela. **Fechar** volta à tela —
 ver [Assistente do Corretor](assistente.md).
 
 **Quando o app recusa o que você salvou** (telefone inválido, endereço já em uso, horário no passado, ou

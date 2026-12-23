@@ -256,6 +256,16 @@ test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (
   abrirAssistenteSobre({ id: 9, nome: 'Bruno' });
   const solta = texto(comAssistente('TELA'));
   assert.match(texto(telaInteira('TABELA')), /<urbi-2x1>[\s\S]*TABELA[\s\S]*Sobre: Bruno/, 'a lista na largura toda também divide a página');
+  // No celular o `urbi-2x1` empilha na ordem do DOM: só o Assistente, sem a tabela por cima (B2).
+  Object.assign((globalThis as any).window, { matchMedia: () => ({ matches: true }) });
+  const noCelular = texto(telaInteira('TABELA'));
+  assert.doesNotMatch(noCelular, /TABELA|slot="esquerda"|urbi-3-colunas/);
+  assert.match(noCelular, /^<urbi-2x1><urbi-hospedeiro slot="direita-topo">[\s\S]*ariaLabel="Fechar o Assistente"[\s\S]*<urbi-chat/);
+  chatSolto(noCelular);
+  fecharAssistente();
+  assert.equal(texto(telaInteira('TABELA')), '<urbi-hospedeiro expandir>TABELA</urbi-hospedeiro>', 'Fechar volta à tabela');
+  delete (globalThis as any).window.matchMedia;
+  abrirAssistenteSobre({ id: 9, nome: 'Bruno' });
   assert.match(solta, /<urbi-2x1><urbi-hospedeiro slot="esquerda" expandir>TELA<\/urbi-hospedeiro><urbi-hospedeiro slot="direita-topo">[\s\S]*Sobre: Bruno[\s\S]*<\/urbi-hospedeiro>\s*<urbi-chat/);
   chatSolto(solta);
   // `urbi-2x1` da moldura (sem lista): o mesmo desenho, topo na zona fixa e chat solto em `direita`.

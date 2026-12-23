@@ -153,11 +153,14 @@ export function redirecionar(sub: string, busca = '', tabela = REDIRECIONAMENTOS
 }
 
 /**
- * O endereço pelo qual o Assistente conhece a tela (`TELAS_APP`, comum/assistente.ts): lá, a seção de Ajustes e a
- * Agenda têm nome de caminho; na barra, elas são `?aba=`.
+ * O endereço pelo qual o Assistente conhece a tela (`TELAS_APP`, comum/assistente.ts): lá, a seção de Ajustes, a
+ * Agenda, o Funil e o Mensageiro têm nome de caminho; na barra, eles são `?aba=`, `?visao=` e `?agente=`.
  */
 export function enderecoDoAssistente(sub: string, busca = ''): string {
-  const aba = new URLSearchParams(busca).get('aba') ?? '';
+  const q = new URLSearchParams(busca);
+  const aba = q.get('aba') ?? '';
+  if (sub === '/clientes' && q.get('visao') === 'funil') return '/funil';
+  if (sub === '/ajustes' && aba === 'agentes' && q.get('agente') === 'mensageiro') return '/ajustes/mensageiro';
   if (sub === '/ajustes' && /^[a-z]+$/.test(aba)) return ENDERECOS[`/ajustes/${aba}`] ? `/ajustes/${aba}` : sub;
   return sub === '/' && aba === 'agenda' ? '/agenda' : sub;
 }
@@ -210,13 +213,15 @@ export function buscaDaVisao(busca: string, atual: string, para: string): string
 
 /**
  * Contato em foco no endereço (ficha aberta), para o Assistente e o Criar levarem o contexto: o item
- * selecionado na Lista de Clientes (`contatoDoItem`) ou o caminho antigo `/clientes/7`.
+ * selecionado na Lista de Clientes (`contatoDoItem`) ou o caminho antigo `/clientes/7`. `/funil` vale como
+ * `/clientes`: é o nome que o Assistente guarda da visão Funil (`enderecoDoAssistente`), e a visão troca sem
+ * trocar de tela.
  */
 export function contatoDoEndereco(sub: string, busca = ''): number | null {
   const s = normalizar(sub);
   const m = s.match(/^\/clientes\/(\d+)$/);
   if (m) return Number(m[1]);
-  return s === '/clientes' ? contatoDoItem(busca) : null;
+  return s === '/clientes' || s === '/funil' ? contatoDoItem(busca) : null;
 }
 
 /**

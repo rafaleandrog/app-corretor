@@ -6,7 +6,8 @@
 // Como entra sem senha: a tela do shell só reconhece sessão por cookie, mas a API aceita o token
 // Bearer. O script injeta o token em todas as chamadas e responde ele mesmo à única rota que exige
 // cookie (`/api/shell/auth/eu-sistema`) com o corpo da rota equivalente que aceita token
-// (`/api/shell/auth/identidade`). Nada é gravado na instância.
+// (`/api/shell/auth/identidade`). O script não grava por conta própria, mas abrir telas pode gravar (ver abaixo):
+// use uma conta de demonstração já preparada.
 //
 // Uso (na raiz do repositório, com URBIVERSO_INSTANCIAS no ambiente):
 //   node apps/portal_corretor/scripts/conferencia-visual/capturar.mjs <nome da instância> <pasta de saída> [P01,M4,...]
@@ -14,11 +15,15 @@
 // --tema e --esquema só trocam `data-theme` e `data-esquema` do <html> antes da captura (como o
 // specs/telas/rodada5/montar.mjs); sem eles, vale o que a plataforma aplicar. Tema de um esquema só leva o dele.
 // --frontend serve o `frontend/index.js` COMPILADO DESTA BRANCH (rode `pnpm build` antes; ou o arquivo dado) no lugar
-// do instalado, só dentro deste navegador, por interceptação do Playwright. Nada é instalado nem gravado: com a opção,
-// toda chamada à API que não seja leitura é barrada. As rotas continuam sendo as da versão instalada.
+// do instalado, só dentro deste navegador, por interceptação do Playwright. Nada é instalado. Com a opção, toda chamada
+// do navegador à `/api/` que não seja GET ou HEAD é barrada, e service workers ficam bloqueados (o pedido deles não
+// passa pela interceptação). GET não é barrado, e há leitura que grava: `/funil/etapas` cria as etapas e abordagens
+// padrão da conta que não as tem, `/negocios/:id/documentos` cria a lista de documentos do negócio ainda sem ela, e
+// uma tela pode consultar a IA por GET (a mensagem sugerida). As rotas continuam sendo as da versão instalada.
 // Rodada 5: as telas `R5-*` (contrato v4, § 8) só entram quando o filtro as pede (`R5`, `R5-Clientes`, `R5-Inicio=`
-// com `=` no fim para o nome exato). Cada uma sai nos dois tamanhos, com o nome da referência:
-// `R5-Clientes-computador.png` (1440 de largura) e `R5-Clientes.png` (390), e a área é a da app inteira, com o cabeçalho.
+// com `=` no fim para o nome exato). Saem com o nome da referência, `R5-Clientes-computador.png` (1440 de largura) e
+// `R5-Clientes.png` (390), e a área é a da app inteira, com o cabeçalho. A maioria sai nos dois tamanhos; as marcadas
+// com `so:` saem num só, e as de endereço `null` (os `Estado-*`) ou sem dado de apoio na conta são puladas.
 //   CONTA=<id da conta demo> node …/capturar.mjs pinguim /tmp/saida R5-Inicio=,R5-Clientes=,R5-Ajustes= --frontend
 // Contrato v2 (specs/layout/README.md): no computador, a imagem e as medidas são só da ÁREA DA APP (a moldura
 // de três colunas dentro da página do shell, 1289 px em viewport de 1440), com x e y a partir do canto dela.
@@ -112,7 +117,7 @@ const browser = await chromium.launch();
 /** Quantas vezes o compilado da branch entrou no lugar do instalado: zero quer dizer que a captura é da versão instalada. */
 let servidos = 0;
 async function contexto(vp) {
-  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, extraHTTPHeaders: H, ...(vp.width < 500 ? { isMobile: true, hasTouch: true } : {}) });
+  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, extraHTTPHeaders: H, ...(vp.width < 500 ? { isMobile: true, hasTouch: true } : {}), ...(FRONTEND ? { serviceWorkers: 'block' } : {}) });
   const id = await (await ctx.request.get(inst.url + '/api/shell/auth/identidade')).json();
   const eu = { ...id, email: 'conferencia@exemplo.invalid', origem: 'local', tem_senha: true, email_verificado_em: new Date().toISOString() };
   delete eu.credencial;

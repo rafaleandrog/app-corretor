@@ -2,6 +2,7 @@ import { html, type TemplateResult } from 'lit';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { buscaDoGesto, formularioEnviar, gesto, juntarDataHora, opcoes, ROTULO_TIPO_ATIVIDADE } from './apoio.js';
 import { fecharMenu } from './visual.js';
+import { resolverEndereco } from './enderecos.js';
 import { contatoEmFoco } from './telas/assistente.js';
 import { abrirNegociacao, novaProposta } from './telas/negociacoes.js';
 
@@ -69,7 +70,8 @@ const TIPOS_TAREFA = Object.fromEntries(Object.entries(ROTULO_TIPO_ATIVIDADE).fi
 
 /**
  * Nova tarefa (rodada 5): o que fazer, quando e, se houver, com quem; o cliente da ficha aberta já vem escolhido.
- * É o formulário simples; a janela definitiva é da R5-04 (#448). Fica na tela em que o corretor está.
+ * É o formulário simples; a janela definitiva é da R5-04 (#448). Fica na tela em que o corretor está; no Início,
+ * a tela é relida para a tarefa aparecer (nas outras, nada é recriado e os rascunhos ficam).
  */
 export async function novaTarefa() {
   const vida = gesto();
@@ -88,7 +90,11 @@ export async function novaTarefa() {
     (v) => ({ tipo: v.tipo || 'tarefa', titulo: v.titulo, quando: juntarDataHora(v.dia, v.hora), contato_id: v.contato_id ?? undefined }),
     { gesto: vida },
   );
-  if (r?.id && vida.vivo()) urbiVerso.notificar('Tarefa criada. Ela aparece na Agenda do Início.', 'sucesso');
+  if (!r?.id || !vida.vivo()) return;
+  urbiVerso.notificar('Tarefa criada. Ela aparece na Agenda do Início.', 'sucesso');
+  // Só o evento, sem empilhar histórico nem mexer no endereço: é ele que acorda o `escutarRota` (overview.md), e o
+  // `index.ts` recria e relê o Início na mesma aba.
+  if (resolverEndereco(urbiVerso.subRota()).chave === 'hoje') window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
 /**

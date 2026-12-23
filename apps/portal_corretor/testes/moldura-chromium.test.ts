@@ -20,7 +20,7 @@ function playwright(): any {
 
 const ENTRADA = `
 import { html, render } from 'lit';
-import { comAssistente, moldura } from './frontend/moldura';
+import { comAssistente, moldura, telaInteira } from './frontend/moldura';
 import { ESTADOS, estadoTela } from './frontend/estados';
 import { abrirAssistente, aoMudarAssistente, fecharAssistente } from './frontend/telas/assistente';
 const navegou = [];
@@ -46,6 +46,7 @@ let menu = '/numeros';
 const desenhar = () => render(
   modo === 'sem-lista' ? moldura({ menu, centro: 'CENTRO', contexto: 'CONTEXTO' }, desenhar)
     : modo === 'comAssistente' ? comAssistente('TELA')
+    : modo === 'tabela' ? telaInteira('TABELA')
     : modo === 'telas' ? moldura({ menu, forma: 'menu-foco', lista: html\`<pc-teste-lista></pc-teste-lista>\`, centro: html\`<pc-teste-centro></pc-teste-centro>\`, contexto: 'CONTEXTO' }, desenhar)
     : moldura({ menu, lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' }, desenhar),
   raiz,
@@ -54,6 +55,7 @@ window.desenhar = () => ((modo = 'completa'), desenhar());
 window.desenharSemLista = () => ((modo = 'sem-lista'), desenhar());
 window.desenharComAssistente = () => ((modo = 'comAssistente'), desenhar());
 window.desenharMenu = (m) => ((menu = m), (modo = 'completa'), desenhar());
+window.desenharTabela = () => ((modo = 'tabela'), desenhar());
 window.desenharTelas = () => ((modo = 'telas'), desenhar());
 // Como o app raiz (index.ts): a conversa redesenha a página quando muda.
 aoMudarAssistente(desenhar);
@@ -186,6 +188,28 @@ test('moldura no Chromium (D-155, rodada 4): árvore de primitivos, duas colunas
       return { semLista, comAssist };
     });
     for (const [nome, m] of Object.entries(doisLayouts)) assert.deepEqual(m, { chat: true, topo: true, emHospedeiro: false }, nome);
+
+    // Lista em tabela (B2): no computador, tabela e Assistente; no celular (o `urbi-2x1` empilha), só o
+    // Assistente; Fechar volta à tabela.
+    const tabela = async (width: number) => {
+      await pagina.setViewportSize({ width, height: 844 });
+      return pagina.evaluate(async () => {
+        const w = window as any;
+        const medir = () => ({
+          tabela: document.getElementById('raiz')!.textContent!.includes('TABELA'),
+          chat: !!document.querySelector('urbi-2x1 > urbi-chat[slot="direita"][expandir]'),
+        });
+        w.desenharTabela();
+        w.abrirAssistente();
+        await new Promise((r) => setTimeout(r, 0));
+        const aberto = medir();
+        (document.querySelector('urbi-botao[icone="fa-solid fa-xmark"]') as HTMLElement).click();
+        return { aberto, fechado: medir() };
+      });
+    };
+    const soTabela = { tabela: true, chat: false };
+    assert.deepEqual(await tabela(1440), { aberto: { tabela: true, chat: true }, fechado: soTabela }, 'computador');
+    assert.deepEqual(await tabela(390), { aberto: { tabela: false, chat: true }, fechado: soTabela }, 'celular');
 
     // Os 7 estados no DOM: cada um com o primitivo certo.
     const estados = Object.fromEntries(await pagina.evaluate(() => (window as any).estados()));

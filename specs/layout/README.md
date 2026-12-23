@@ -325,8 +325,11 @@ mais (f) o cabeçalho com Buscar, Assistente e Criar; (g) no máximo uma fileira
 (h) uma captura no esquema claro.
 
 **Como capturar.** `apps/portal_corretor/scripts/conferencia-visual/capturar.mjs` tem a lista das telas `R5-*` (nome da
-referência e endereço), nos dois tamanhos. Com `--frontend`, ele abre a homologação com o `frontend/index.js` compilado
-da sua branch no lugar do instalado, só dentro do navegador da captura: nada é instalado e toda gravação é barrada. As
+referência e endereço), nos dois tamanhos, salvo as de um tamanho só; as `R5-Estado-*` são puladas. Com `--frontend`, ele abre a homologação com o `frontend/index.js` compilado
+da sua branch no lugar do instalado, só dentro do navegador da captura: nada é instalado, e toda chamada do navegador à
+`/api/` que não seja GET ou HEAD é barrada (service workers ficam bloqueados). GET não é barrado, e há leitura que grava:
+as etapas e abordagens padrão do funil numa conta que não as tem, a lista de documentos de um negócio ainda sem ela e a
+consulta à IA da mensagem sugerida. Por isso use uma conta de demonstração já preparada. As
 rotas são as da versão instalada: tela que depende de rota nova da mesma branch não se confere assim.
 
     cd apps/portal_corretor && pnpm build

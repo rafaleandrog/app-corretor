@@ -5,18 +5,18 @@ import { montar, ORIGEM, playwright } from './apoio-app-chromium';
 // O cabeçalho igual em toda tela do corretor (rodada 5, R5-03), com o app inteiro no Chromium: título, frase de
 // estado e, no slot `actions`, as ações da tela, Buscar, Assistente e Criar. O corpo não repete o título.
 
-/** Uma entrada por tela, com o título e as ações próprias no computador. */
-const TELAS: { endereco: string; titulo: string; acoes: string[]; voltar?: string; frase?: RegExp }[] = [
+/** Uma entrada por tela, com o título, as ações próprias no computador e os itens do ⋯ no celular (`mais`). */
+const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[]; voltar?: string; frase?: RegExp }[] = [
   { endereco: '/', titulo: 'Início', acoes: [], frase: / · Mensageiro: / },
   { endereco: '/agenda', titulo: 'Início', acoes: [] },
   { endereco: '/para-voce', titulo: 'Para você', acoes: [], voltar: 'Início' },
-  { endereco: '/clientes', titulo: 'Clientes', acoes: ['Novo', 'Mais ações'] },
-  { endereco: '/clientes?visao=funil', titulo: 'Clientes', acoes: ['Novo', 'Mais ações'] },
-  { endereco: '/clientes?visao=negociacoes', titulo: 'Clientes', acoes: ['Nova proposta'] },
+  { endereco: '/clientes', titulo: 'Clientes', acoes: ['Novo', 'Mais ações'], mais: ['Importar', 'Novo'] },
+  { endereco: '/clientes?visao=funil', titulo: 'Clientes', acoes: ['Novo', 'Mais ações'], mais: ['Importar', 'Novo'] },
+  { endereco: '/clientes?visao=negociacoes', titulo: 'Clientes', acoes: ['Nova proposta'], mais: ['Nova proposta'] },
   { endereco: '/clientes/importar', titulo: 'Importar contatos', acoes: [], voltar: 'Clientes' },
-  { endereco: '/imoveis', titulo: 'Imóveis', acoes: ['Novo'] },
+  { endereco: '/imoveis', titulo: 'Imóveis', acoes: ['Novo'], mais: ['Novo'] },
   { endereco: '/imoveis/novo', titulo: 'Novo imóvel', acoes: [] },
-  { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Novo'] },
+  { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Novo'], mais: ['Novo'] },
   { endereco: '/pagina', titulo: 'Página', acoes: ['Salvar'] },
   { endereco: '/numeros', titulo: 'Conversão', acoes: [] },
   { endereco: '/ajustes', titulo: 'Ajustes', acoes: [] },
@@ -46,6 +46,8 @@ const ler = (pagina: any) =>
       acoes: linha ? [...linha.children].map(nome) : null,
       soIcone: linha ? [...linha.children].filter((e: any) => !(e.querySelector('[slot="trigger"]') ?? e).textContent.trim()).map(nome) : [],
       criar: linha ? [...linha.querySelectorAll(':scope > urbi-dropdown:last-child urbi-dropdown-item')].map((i: any) => i.textContent.trim()) : [],
+      // Os itens do ⋯ (o dropdown cujo gatilho é "Mais ações").
+      mais: [...(linha?.querySelector('[slot="trigger"][ariaLabel="Mais ações"]')?.parentElement.querySelectorAll('urbi-dropdown-item') ?? [])].map((i: any) => i.textContent.trim()),
       titulos,
       estilos: p.querySelectorAll('[style]').length,
       caminho: location.pathname.replace('/portal_corretor', '') + location.search,
@@ -78,8 +80,144 @@ test('cabeçalho igual: toda tela do corretor tem título, Buscar, Assistente e 
       assert.equal(m.titulo, tela.titulo);
       assert.deepEqual(m.acoes!.slice(-3), ['Buscar', 'Abrir o Assistente', 'Criar'], `${tela.endereco} no celular`);
       assert.deepEqual(m.soIcone.filter((n: string) => n !== 'Mais ações'), ['Buscar', 'Abrir o Assistente']);
+      assert.deepEqual(m.mais, tela.mais ?? [], `${tela.endereco} no celular: os itens do ⋯`);
       const noCelular = tela.acoes.length ? ['Mais ações'] : [];
       assert.deepEqual(m.acoes!.slice(0, -3).sort(), tela.endereco === '/pagina' ? ['Salvar'] : noCelular, `${tela.endereco} no celular: as ações da tela no ⋯`);
+    }
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+/** Aciona um item de menu do cabeçalho (do ⋯ ou do Criar) pelo nome. */
+const acionar = (pagina: any, rotulo: string) =>
+  pagina.evaluate((r: string) => {
+    const linha = (window as any).app.shadowRoot.querySelector('urbi-shell-page [slot="actions"]');
+    const item: any = [...linha.querySelectorAll('urbi-dropdown-item')].find((i: any) => i.textContent.trim() === r);
+    item.dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
+  }, rotulo);
+
+const irPara = async (pagina: any, sub: string) => {
+  await pagina.evaluate((s: string) => (window as any).urbiVerso.navegarSub(s), sub);
+  await pagina.waitForTimeout(150);
+};
+
+/** Solta as respostas em voo; uma resposta dispara o pedido seguinte, então solta algumas vezes. */
+const soltarRespostas = async (pagina: any) => {
+  for (let i = 0; i < 5; i++) {
+    await pagina.evaluate(() => (window as any).liberar());
+    await pagina.waitForTimeout(100);
+  }
+};
+
+test('cabeçalho no celular: o item do ⋯ funciona (Importar em Clientes)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    await pagina.setViewportSize({ width: 390, height: 844 });
+    await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
+    await pagina.waitForTimeout(150);
+    await acionar(pagina, 'Importar');
+    await pagina.waitForTimeout(150);
+    assert.equal((await ler(pagina)).caminho, '/clientes/importar');
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+for (const sub of ['/clientes', '/imoveis']) {
+  test(`cabeçalho: a resposta que chega depois de sair de ${sub} não põe a frase na tela seguinte`, async (t) => {
+    const pw = playwright();
+    if (!pw) return t.skip('Playwright não instalado neste ambiente');
+    const { navegador, pagina, erros } = await montar(pw);
+    try {
+      await pagina.addInitScript(() => ((window as any).SEGURAR = true));
+      await pagina.goto(`${ORIGEM}/portal_corretor${sub}`);
+      await pagina.waitForTimeout(150);
+      await irPara(pagina, '/ajustes');
+      await soltarRespostas(pagina);
+      assert.equal((await ler(pagina)).frase, '');
+      // De volta à tela, a frase aparece quando o dado chega.
+      await irPara(pagina, sub);
+      await soltarRespostas(pagina);
+      assert.match((await ler(pagina)).frase, /\d/);
+      assert.deepEqual(erros, []);
+    } finally {
+      await navegador.close();
+    }
+  });
+}
+
+test('cabeçalho: a resposta atrasada da conta anterior não vira frase depois da troca de conta', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    await pagina.addInitScript(() => Object.assign(window, { VARIAS: true, SEGURAR: true }));
+    await pagina.goto(`${ORIGEM}/portal_corretor/imoveis`);
+    await pagina.waitForTimeout(150);
+    await pagina.evaluate(() => (window as any).trocarConta(200));
+    await pagina.waitForTimeout(150);
+    await irPara(pagina, '/ajustes');
+    await soltarRespostas(pagina);
+    assert.equal((await ler(pagina)).frase, '');
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Nova tarefa: pede os campos, envia POST /atividades e, no Início, relê sem mexer no endereço; fora dele, não recria a tela', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    // Como o shell: o `popstate` acorda o `escutarRota` (overview.md), o que o simulado não faz sozinho.
+    await pagina.addInitScript(() => {
+      let atual: any;
+      Object.defineProperty(window, 'urbiVerso', {
+        get: () => atual,
+        set: (v) => {
+          const escutar = v.escutarRota;
+          v.escutarRota = (cb: (s: string) => void) => (window.addEventListener('popstate', () => cb(v.subRota())), escutar(cb));
+          atual = v;
+        },
+      });
+    });
+    for (const [endereco, leitura] of [['/', 'GET /inicio '], ['/?aba=agenda', 'GET /atividades?status=pendente'], ['/clientes?visao=funil', null]] as const) {
+      await pagina.goto(`${ORIGEM}/portal_corretor${endereco}`);
+      await pagina.waitForTimeout(200);
+      await pagina.evaluate(() => {
+        const w = window as any;
+        const api = w.urbiVerso.api;
+        w.posts = [];
+        w.urbiVerso.api = async (rota: string, o: any) => (o?.method === 'POST' && rota === '/atividades' ? (w.posts.push(JSON.parse(o.body)), { id: 9 }) : api(rota, o));
+        w.urbiVerso.formulario = async (o: any) => ((w.pedido = o), { titulo: 'Ligar para Ana', tipo: 'ligacao', dia: '2026-12-30', hora: '14:00', contato_id: 101 });
+        w.tela = w.achar('urbi-shell-page').lastElementChild;
+        w.historico = history.length;
+      });
+      const contar = () => pagina.evaluate((l: string | null) => (l ? (window as any).chamadas.filter((c: string) => c.startsWith(l)).length : (window as any).chamadas.length), leitura);
+      const antes = await contar();
+      await acionar(pagina, 'Nova tarefa');
+      await pagina.waitForTimeout(250);
+      const r = await pagina.evaluate(() => {
+        const w = window as any;
+        return { titulo: w.pedido.titulo, campos: w.pedido.campos.map((c: any) => c.nome), posts: w.posts, avisos: w.avisos, mesma: w.tela.isConnected, empilhou: history.length - w.historico };
+      });
+      assert.equal(r.titulo, 'Nova tarefa');
+      assert.deepEqual(r.campos, ['titulo', 'tipo', 'dia', 'hora', 'contato_id']);
+      assert.deepEqual(r.posts, [{ tipo: 'ligacao', titulo: 'Ligar para Ana', quando: await pagina.evaluate(() => new Date('2026-12-30T14:00:00').toISOString()), contato_id: 101 }], endereco);
+      assert.ok(r.avisos.includes('Tarefa criada. Ela aparece na Agenda do Início.'), endereco);
+      assert.equal((await ler(pagina)).caminho, endereco, 'a aba e a query ficam');
+      assert.equal(r.empilhou, 0, 'sem entrada nova no histórico');
+      if (leitura) assert.equal(await contar(), antes + 1, `${endereco}: o Início relê`);
+      else {
+        assert.equal(await contar(), antes, `${endereco}: nada é relido`);
+        assert.equal(r.mesma, true, `${endereco}: a tela não é recriada`);
+      }
     }
     assert.deepEqual(erros, []);
   } finally {

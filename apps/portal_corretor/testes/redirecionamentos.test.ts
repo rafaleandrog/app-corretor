@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { enderecoDoAssistente, REDIRECIONAMENTOS, redirecionar, resolverEndereco } from '../frontend/enderecos';
+import { contatoDoEndereco, enderecoDoAssistente, REDIRECIONAMENTOS, redirecionar, resolverEndereco } from '../frontend/enderecos';
 import { abaAtual } from '../frontend/telas/ajustes';
+import { TELAS_APP } from '../comum/assistente';
 
 // Endereços antigos da rodada 5 (roteiro § 12.4): um teste por linha da tabela. O esperado é escrito à mão, e
 // não lido da tabela, para a troca de um destino numa issue de tela aparecer aqui.
@@ -89,9 +90,32 @@ test('cada seção de Ajustes abre pela aba do endereço novo e o Assistente con
     g.urbiVerso = { subRota: () => sub, contexto: () => ({ roles: ['corretor'] }) };
     const aba = new URLSearchParams(busca).get('aba')!;
     assert.equal(abaAtual(), aba, de);
-    assert.equal(enderecoDoAssistente(sub, busca), `/ajustes/${aba}`);
+    const agente = new URLSearchParams(busca).get('agente');
+    assert.equal(enderecoDoAssistente(sub, busca), agente === 'mensageiro' ? '/ajustes/mensageiro' : `/ajustes/${aba}`);
   }
   assert.equal(enderecoDoAssistente('/', '?aba=agenda'), '/agenda');
   assert.equal(enderecoDoAssistente('/clientes', '?aba=x'), '/clientes');
   assert.equal(enderecoDoAssistente('/ajustes', '?aba=__proto__'), '/ajustes');
+});
+
+test('quem chega por um endereço antigo mantém o contexto que o Assistente tinha dele', () => {
+  for (const [de, para] of LINHAS) {
+    const [sub, busca] = partes(de);
+    const antigo = TELAS_APP[sub];
+    if (!antigo || busca) continue;
+    const novo = TELAS_APP[enderecoDoAssistente(...partes(para ?? de))];
+    // `/ajustes/marca` cai em Seu perfil: o mesmo nome, com o artigo de ajuda do perfil.
+    assert.equal(novo.nome, antigo.nome, de);
+    if (de !== '/ajustes/marca') assert.equal(novo.doc, antigo.doc, de);
+  }
+});
+
+test('o nome que o Assistente guarda não muda o cliente em foco, com o Funil ou a Lista', () => {
+  assert.equal(enderecoDoAssistente('/clientes', '?visao=funil&item=7'), '/funil');
+  // A visão troca sem trocar de tela: a tela guardada segue `/funil` com a query da Lista.
+  for (const busca of ['', '?item=7', '?visao=lista&item=7', '?visao=funil', '?visao=funil&item=7', '?visao=negociacoes&item=7', '?item=abc']) {
+    assert.equal(contatoDoEndereco('/funil', busca), contatoDoEndereco('/clientes', busca), busca);
+  }
+  assert.equal(contatoDoEndereco('/funil', '?item=7'), 7);
+  assert.equal(contatoDoEndereco('/funil', '?visao=funil&item=7'), null);
 });
