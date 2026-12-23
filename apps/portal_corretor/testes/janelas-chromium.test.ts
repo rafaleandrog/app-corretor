@@ -1,5 +1,6 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { build } from 'esbuild';
 import { montar, ORIGEM, playwright } from './apoio-app-chromium';
 
 // As janelas da rodada 5 (R5-04, #448) no app inteiro, no Chromium: o Assistente e o Buscar em `urbi-janela`, Nova
@@ -334,10 +335,24 @@ test('Nova visita: cliente e dia obrigatórios; grava com o imóvel e abre a fic
       await w.app.updateComplete;
       const m = [w.modal().getAttribute('title'), w.campo('Tipo').opcoes.map((o: any) => o.valor).sort(), w.campo('Cliente (opcional)').valor, w.campo('Cliente (opcional)').getAttribute('rotulo-valor')];
       await w.emitir(w.campo('Tipo'), 'urbi:select-change', { valor: 'visita' });
-      return { m, rotulos: w.rotulos(), botao: !!w.botao(w.modal(), 'Marcar visita') };
+      const botao = !!w.botao(w.modal(), 'Marcar visita');
+      const rotulos = w.rotulos();
+      // Visita sem cliente não sai, também aqui; trocado o tipo, o cliente volta a ser opcional e sem erro.
+      const posts = w.posts.length;
+      const obrigatorio = [w.campo('Cliente').hasAttribute('obrigatorio')];
+      await w.emitir(w.campo('O que fazer'), 'urbi:input-change', { valor: 'Visitar' });
+      await w.emitir(w.campo('Cliente'), 'urbi:seletor-objeto-limpou');
+      w.botao(w.modal(), 'Marcar visita').click();
+      await w.app.updateComplete;
+      const semCliente = [w.campo('Cliente').getAttribute('erro'), w.posts.length - posts];
+      await w.emitir(w.campo('Tipo'), 'urbi:select-change', { valor: 'ligacao' });
+      const opcional = w.campo('Cliente (opcional)');
+      obrigatorio.push(opcional.hasAttribute('obrigatorio'));
+      return { m, rotulos, botao, obrigatorio, semCliente, erro: opcional.getAttribute('erro') };
     });
     assert.deepEqual(f.m, ['Agendar', ['ligacao', 'mensagem', 'retorno', 'reuniao', 'tarefa', 'visita'], 101, 'Ana']);
-    assert.deepEqual([f.rotulos, f.botao], [['O que fazer', 'Tipo', 'Cliente (opcional)', 'Imóvel (opcional)', 'Local (opcional)'], true]);
+    assert.deepEqual([f.rotulos, f.botao], [['O que fazer', 'Tipo', 'Cliente', 'Imóvel (opcional)', 'Local (opcional)'], true]);
+    assert.deepEqual([f.obrigatorio, f.semCliente, f.erro], [[true, false], ['Escolha o cliente.', 0], '']);
   });
 });
 
@@ -371,6 +386,285 @@ test('conta trocada com a janela aberta ou o envio em voo: Nova tarefa e Nova vi
         }, emVoo);
         assert.deepEqual(r, { modal: false, posts: emVoo ? 1 : 0, avisos: [], alertas: [], url: '', lista: [] }, `${opcao}${emVoo ? ' em voo' : ''}`);
       }
+    }
+  });
+});
+
+/** Na página: a ficha 101 com um negócio, o editor de valores aberto com um rascunho, e as leituras dela contadas. */
+async function comFicha(pagina: any, endereco = '/clientes?item=101&secao=negocios') {
+  await ir(pagina, endereco);
+  await pagina.evaluate(async () => {
+    const w = window as any;
+    const ler = w.respostas['GET /contatos/101'];
+    w.lidas = 0;
+    w.respostas['GET /contatos/101'] = async () => {
+      w.lidas++;
+      const f = await ler();
+      return { ...f, negocios: [{ id: 5, titulo: 'Compra', pipeline: 'compra', etapa_id: 1, etapa_nome: 'Novo', etapa_tipo: 'aberta', valor_estimado_c: 100000 }] };
+    };
+    w.espera = (ms = 80) => new Promise((ok) => setTimeout(ok, ms));
+    w.gravar = (contato_id: number | null) => (w.respostas['POST /atividades'] = async () => ({ id: 9, contato_id }));
+    w.gravar(101);
+    w.preencher = async (cliente: number | null, tipo?: string) => {
+      if (tipo) await w.emitir(w.campo('Tipo'), 'urbi:select-change', { valor: tipo });
+      if (w.campo('O que fazer')) await w.emitir(w.campo('O que fazer'), 'urbi:input-change', { valor: 'Ligar' });
+      else await w.emitir(w.campo('Dia'), 'urbi:input-data-change', { valor: '2027-01-30' });
+      const c = w.campo('Cliente') ?? w.campo('Cliente (opcional)');
+      if (cliente) await w.emitir(c, 'urbi:seletor-objeto-selecionou', { id: cliente, id_legivel: 'X' });
+      else await w.emitir(c, 'urbi:seletor-objeto-limpou');
+    };
+    w.salvar = async () => {
+      (w.botao(w.modal(), 'Salvar tarefa') ?? w.botao(w.modal(), 'Marcar visita')).click();
+      await w.espera();
+    };
+    w.propor = async (rota = '/atividades') => {
+      w.respostas['POST /assistente/perguntar'] = async () => ({ resposta: 'Certo.', artigos: [], tela: null, acao: { tipo: 'criar_atividade', resumo: 'Ligar.', rota, corpo: { tipo: 'ligacao' } } });
+      if (!w.aberta('Assistente')) w.cabecalho('Abrir o Assistente');
+      await w.app.updateComplete;
+      await w.J('Assistente').querySelector('urbi-redator').aoEnviar({ texto: 'x' });
+      await w.espera();
+    };
+    w.anuncios = [];
+    window.addEventListener('pc:tarefa-criada', (e: any) => w.anuncios.push(e.detail?.contato_id));
+  });
+}
+
+test('atividade criada com a ficha do cliente aberta: só ela relê, uma vez, e a tela, a aba e o rascunho ficam', async (t) => {
+  await noApp(t, async (pagina) => {
+    await comFicha(pagina);
+    const r = await pagina.evaluate(async () => {
+      const w = window as any;
+      // Relê uma vez com a resposta nova (o negócio) e abre o editor de valores, com um rascunho.
+      window.dispatchEvent(new CustomEvent('pc:tarefa-criada', { detail: { contato_id: 101 } }));
+      await w.espera();
+      w.anuncios.length = 0;
+      const ficha = w.achar('pc-ficha-contato-foco');
+      const lado = w.achar('pc-ficha-contato-contexto');
+      // O editor é desenhado pelo `urbi-lista` (sem registro aqui): o rascunho é lido no estado que ele mostra.
+      const estado = ficha.ficha;
+      estado.editarValores(estado.s.ficha.negocios[0]);
+      estado.digitarValor('valor', '7.777,00');
+      const url = location.pathname + location.search;
+      const historico = history.length;
+      const saida: Record<string, unknown> = {};
+      const passo = async (nome: string, fn: () => Promise<void>) => {
+        const [lidas, anuncios] = [w.lidas, w.anuncios.length];
+        await fn();
+        const mesma = w.achar('pc-ficha-contato-foco') === ficha && ficha.isConnected && w.achar('pc-ficha-contato-contexto') === lado 
+          && ficha.ficha === estado && estado.s.editando === 5 && estado.s.rascunho.valor === '7.777,00' && estado.s.aba === 'negocios';
+        saida[nome] = [w.lidas - lidas, w.anuncios.slice(anuncios), mesma, location.pathname + location.search === url && history.length === historico];
+      };
+      const abrir: Record<string, () => void> = {
+        'Nova tarefa': () => w.criar('Nova tarefa'),
+        'Nova visita': () => w.criar('Nova visita'),
+        Agendar: () => w.achar('urbi-botao[ariaLabel="Agendar"]').click(),
+      };
+      const focos: unknown[] = [];
+      for (const [nome, clicar] of Object.entries(abrir)) {
+        await passo(nome, async () => {
+          clicar();
+          await w.app.updateComplete;
+          focos.push((w.campo('Cliente') ?? w.campo('Cliente (opcional)')).valor);
+          await w.preencher(101);
+          await w.salvar();
+        });
+      }
+      await passo('Agendar visita', async () => { abrir.Agendar(); await w.app.updateComplete; await w.preencher(101, 'visita'); await w.salvar(); });
+      await passo('Assistente', async () => { await w.propor(); w.botao(w.J('Assistente'), 'Criar a ligação').click(); await w.espera(); });
+      await passo('Assistente, outra rota', async () => { await w.propor('/estudio/pecas/1/agendar'); w.botao(w.J('Assistente'), 'Criar a ligação').click(); await w.espera(); });
+      // De outro cliente, ou sem cliente: anunciada, e esta ficha não relê.
+      w.gravar(102);
+      await passo('Agendar para outro', async () => { abrir.Agendar(); await w.app.updateComplete; await w.preencher(102); await w.salvar(); });
+      await passo('Assistente para outro', async () => { await w.propor(); w.botao(w.J('Assistente'), 'Criar a ligação').click(); await w.espera(); });
+      w.gravar(null);
+      await passo('sem cliente', async () => { abrir['Nova tarefa'](); await w.app.updateComplete; await w.preencher(null); await w.salvar(); });
+      return { saida, focos };
+    });
+    const desta = [1, [101], true, true];
+    assert.deepEqual(r.focos, [101, 101, 101], 'o Criar traz o cliente em foco');
+    assert.deepEqual(r.saida, {
+      'Nova tarefa': desta, 'Nova visita': desta, Agendar: desta, 'Agendar visita': desta, Assistente: desta,
+      'Assistente, outra rota': [0, [], true, true],
+      'Agendar para outro': [0, [102], true, true], 'Assistente para outro': [0, [102], true, true], 'sem cliente': [0, [null], true, true],
+    });
+
+    // Fora da tela, a ficha para de ouvir. Nova visita de um cliente que não está na tela abre a ficha dele.
+    const fora = await pagina.evaluate(async () => {
+      const w = window as any;
+      w.urbiVerso.navegarSub('/imoveis');
+      await w.espera();
+      const antes = w.lidas;
+      window.dispatchEvent(new CustomEvent('pc:tarefa-criada', { detail: { contato_id: 101 } }));
+      await w.espera();
+      const parada = w.lidas - antes;
+      w.gravar(101);
+      w.criar('Nova visita');
+      await w.app.updateComplete;
+      await w.preencher(101);
+      await w.salvar();
+      return [parada, location.pathname + location.search];
+    });
+    assert.deepEqual(fora, [0, '/portal_corretor/clientes?item=101']);
+  });
+});
+
+test('à direita do Funil, a tarefa só relê o cliente e a Nova visita vai à ficha dele; pelo caminho antigo, a ficha fica', async (t) => {
+  await noApp(t, async (pagina) => {
+    const FICHA = '/portal_corretor/clientes?item=101';
+    const FUNIL = '/portal_corretor/clientes?visao=funil&item=101';
+    const casos = [
+      ['/clientes?visao=funil&item=101', 'pc-ficha-contato-funil', 'Nova tarefa', FUNIL],
+      ['/clientes?visao=funil&item=101', 'pc-ficha-contato-funil', 'Nova visita', FICHA],
+      ['/clientes/101', 'pc-ficha-contato-foco', 'Nova tarefa', FICHA],
+      ['/clientes/101', 'pc-ficha-contato-foco', 'Nova visita', FICHA],
+    ];
+    for (const [endereco, coluna, opcao, destino] of casos) {
+      await comFicha(pagina, endereco);
+      const r = await pagina.evaluate(async ([o, c]: string[]) => {
+        const w = window as any;
+        const antes = w.achar(c);
+        w.criar(o);
+        await w.app.updateComplete;
+        await w.preencher(101);
+        await w.salvar();
+        return { havia: !!antes, mesma: w.achar(c) === antes, lidas: w.lidas, ficha: !!w.achar('pc-ficha-contato-foco'), url: location.pathname + location.search };
+      }, [opcao, coluna]);
+      const caso = `${endereco}, ${opcao}`;
+      const saiDoFunil = destino === FICHA && coluna === 'pc-ficha-contato-funil';
+      assert.deepEqual([r.havia, r.mesma, r.ficha, r.url], [true, !saiDoFunil, destino === FICHA, destino], caso);
+      // Ao sair do Funil, a coluna relê pelo aviso e a ficha nova lê ao abrir.
+      assert.equal(r.lidas, saiDoFunil ? 2 : 1, caso);
+    }
+  });
+});
+
+test('conta trocada: a ficha não relê, e a confirmação do Assistente em voo não anuncia nada; o campo dele é recriado', async (t) => {
+  await noApp(t, async (pagina) => {
+    await comFicha(pagina);
+    const r = await pagina.evaluate(async () => {
+      const w = window as any;
+      await w.propor();
+      let soltar = (_v: unknown) => {};
+      w.respostas['POST /atividades'] = () => new Promise((ok) => (soltar = ok));
+      const campo = w.J('Assistente').querySelector('urbi-redator');
+      w.botao(w.J('Assistente'), 'Criar a ligação').click();
+      await w.espera();
+      const enviados = w.posts.filter(([rota]: string[]) => rota === '/atividades').length;
+      // Trocada a conta no shell e ainda não na tela: a ficha antiga ouve o aviso, e não lê.
+      const antes = w.lidas;
+      w.CONTA = 200;
+      window.dispatchEvent(new CustomEvent('pc:tarefa-criada', { detail: { contato_id: 101 } }));
+      const leuNaOutra = w.lidas - antes;
+      w.anuncios.length = 0;
+      w.trocarConta(200);
+      await w.espera();
+      soltar({ id: 9, contato_id: 101 });
+      await w.espera();
+      const novo = w.J('Assistente').querySelector('urbi-redator');
+      return { enviados, leuNaOutra, anuncios: w.anuncios, avisos: w.avisos, campo: !!novo && novo !== campo, chat: !!w.J('Assistente').querySelector('urbi-chat') };
+    });
+    assert.deepEqual(r, { enviados: 1, leuNaOutra: 0, anuncios: [], avisos: [], campo: true, chat: false });
+  });
+});
+
+test('pedir outra janela com uma aberta mantém o digitado; Cancelar e fechar não gravam; clique duplo grava uma vez', async (t) => {
+  await noApp(t, async (pagina) => {
+    await comFicha(pagina);
+    const r = await pagina.evaluate(async () => {
+      const w = window as any;
+      const pedidos = [() => w.criar('Nova tarefa'), () => w.criar('Nova visita'), () => w.achar('urbi-botao[ariaLabel="Agendar"]').click()];
+      const mantidos: unknown[] = [];
+      for (const abrir of pedidos) {
+        abrir();
+        await w.app.updateComplete;
+        const m = w.modal();
+        const local = !w.campo('O que fazer');
+        const rotulo = local ? 'Local (opcional)' : 'O que fazer';
+        await w.emitir(w.campo(rotulo), 'urbi:input-change', { valor: 'digitado' });
+        const titulo = m.getAttribute('title');
+        for (const outra of pedidos) outra();
+        await w.espera();
+        w.app.requestUpdate();
+        await w.app.updateComplete;
+        mantidos.push(w.modal() === m && m.getAttribute('title') === titulo && w.campo(rotulo).getAttribute('valor') === 'digitado');
+        // Cancelar numa, o × do modal nas outras.
+        if (local) await w.emitir(m, 'urbi-modal:close');
+        else w.botao(m, 'Cancelar').click();
+        await w.espera();
+        mantidos.push(!w.modal());
+      }
+      const semGravar = [w.posts.length, w.anuncios.length, w.lidas];
+      // Com o POST em voo: o segundo clique não envia, e o × espera a resposta.
+      let soltar = (_v: unknown) => {};
+      w.respostas['POST /atividades'] = () => new Promise((ok) => (soltar = ok));
+      w.criar('Nova tarefa');
+      await w.app.updateComplete;
+      await w.preencher(101);
+      const salvar = w.botao(w.modal(), 'Salvar tarefa');
+      salvar.click();
+      salvar.click();
+      await w.app.updateComplete;
+      salvar.click();
+      await w.emitir(w.modal(), 'urbi-modal:close');
+      const emVoo = !!w.modal();
+      soltar({ id: 9, contato_id: 101 });
+      await w.espera();
+      return { mantidos, semGravar, emVoo, posts: w.posts.length, anuncios: w.anuncios.length, fechou: !w.modal(), avisos: w.avisos.length };
+    });
+    assert.deepEqual(r, { mantidos: Array(6).fill(true), semGravar: [0, 0, 0], emVoo: true, posts: 1, anuncios: 1, fechou: true, avisos: 1 });
+  });
+});
+
+test('quem pede uma janela com outra aberta recebe null, e a aberta segue até o fim', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { outputFiles } = await build({
+    stdin: { contents: "import * as n from './frontend/telas/nova-atividade'; window.N = n;", resolveDir: process.cwd(), loader: 'ts' },
+    bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent',
+  });
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage();
+    await pagina.addScriptTag({ content: `window.urbiVerso = { contexto: () => ({ contaEscrita: 100, roles: ['corretor'] }), api: async () => ({}) };${outputFiles[0].text}` });
+    const r = await pagina.evaluate(async () => {
+      const { abrirNovaTarefa, abrirNovaVisita, atividadeAberta } = (window as any).N;
+      let primeira = 'aberta';
+      void abrirNovaTarefa().then(() => (primeira = 'fechada'));
+      // Quem ficasse esperando a janela aberta apareceria como 'preso', sem travar o teste.
+      const logo = (p: Promise<unknown>) => Promise.race([p, new Promise((ok) => setTimeout(() => ok('preso'), 50))]);
+      const outras = [await logo(abrirNovaTarefa()), await logo(abrirNovaVisita()), await logo(abrirNovaTarefa({ naFicha: true }))];
+      return { outras, primeira, aberta: atividadeAberta() };
+    });
+    assert.deepEqual(r, { outras: [null, null, null], primeira: 'aberta', aberta: true });
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('o × fecha o Buscar; "Ir para" fecha a folha do Assistente no celular, e não a janela no computador', async (t) => {
+  await noApp(t, async (pagina) => {
+    for (const [tamanho, aberta] of [[COMPUTADOR, true], [CELULAR, false]] as const) {
+      await pagina.setViewportSize(tamanho);
+      await ir(pagina, '/clientes');
+      const r = await pagina.evaluate(async () => {
+        const w = window as any;
+        const espera = () => new Promise((ok) => setTimeout(ok, 60));
+        w.cabecalho('Buscar');
+        await espera();
+        const buscar = [w.aberta('Buscar')];
+        await w.emitir(w.J('Buscar'), 'urbi:janela-fechar', { motivo: 'botao' });
+        await espera();
+        buscar.push(w.aberta('Buscar'));
+        w.respostas['POST /assistente/perguntar'] = async () => ({ resposta: 'Veja.', artigos: [], tela: { sub: '/imoveis', nome: 'Imóveis' }, acao: null });
+        w.cabecalho('Abrir o Assistente');
+        await espera();
+        await w.J('Assistente').querySelector('urbi-redator').aoEnviar({ texto: 'x' });
+        await espera();
+        w.botao(w.J('Assistente'), 'Ir para Imóveis').click();
+        await espera();
+        return { buscar, assistente: w.aberta('Assistente') };
+      });
+      assert.deepEqual(r, { buscar: [true, false], assistente: aberta }, `${tamanho.width} px`);
     }
   });
 });

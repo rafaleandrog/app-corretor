@@ -5,6 +5,7 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { chamarApi, ehContaTrocada, enviar, mensagemDeErro, noCelular, seNaoContaTrocada } from '../apoio';
 import { contatoDoEndereco } from '../enderecos';
 import { estadoTela } from '../estados';
+import { anunciarAtividade } from './agenda';
 import { perguntasSugeridas } from '../../comum/assistente';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -234,7 +235,9 @@ async function confirmar() {
   conversa.proposta = null;
   conversa.atualizar();
   try {
-    await enviar('POST', p.rota, p.corpo);
+    // Conta trocada com o envio em voo: `enviar` rejeita, e nada é anunciado.
+    const criada = await enviar('POST', p.rota, p.corpo);
+    if (p.rota === '/atividades') anunciarAtividade(criada);
     anotar(ASSISTENTE, `Feito: ${p.resumo}`);
     urbiVerso.notificar('Feito.', 'sucesso');
   } catch (e) {

@@ -158,7 +158,10 @@ test('P05: três perguntas sugeridas por tela, que preenchem o campo; exemplo na
   const fonte = readFileSync(resolve(RAIZ, 'frontend/telas/assistente.ts'), 'utf8');
   assert.match(fonte, /\.valorInicial=\$\{conversa\.rascunho\}/, 'o chip preenche o campo do chat');
   assert.match(fonte, /@urbi:chip-atalho:click=\$\{.*preencherPergunta\(e\.detail\.id\)\}/);
-  assert.match(fonte, /\baudio\b/, 'microfone no campo');
+  // O nome inteiro do atributo: `chave-audio` não prova o microfone.
+  const atributos = /<urbi-redator\b([^>]*?)\.valorInicial/.exec(fonte)![1].replace(/="[^"]*"/g, '').split(/\s+/);
+  assert.ok(atributos.includes('audio'), 'microfone no campo');
+  assert.ok(atributos.includes('enter-envia'), 'Enter envia');
   // Rodada 5 (#448): o botão principal diz a ação, nunca "Confirmar".
   assert.match(fonte, />\$\{rotuloDaAcao\(p\)\}<\/urbi-botao>[\s\S]*>Cancelar<\/urbi-botao>/);
   assert.doesNotMatch(fonte, />Confirmar</);

@@ -7,7 +7,8 @@ descricao: O chat que abre a partir de qualquer tela — tira dúvidas pelo manu
 
 O **Assistente** abre numa **janela por cima da tela em que você está**, sem tirar você do endereço e sem
 mexer na tela: nenhuma coluna muda de largura, nada recarrega e o que você estava escrevendo num formulário
-continua lá. Fechar é no **×** da janela, na tecla `Esc` ou no mesmo botão do cabeçalho.
+continua lá. Fechar é no **×** da janela, no mesmo botão do cabeçalho ou na tecla `Esc`, que só
+vale com o foco dentro da janela (clique nela antes, se estava na tela de baixo).
 - **No computador**, a janela abre à direita e não trava o resto: dá para clicar na lista ou no item com ela
   aberta e arrastá-la pelo título. Ela reabre onde você a deixou, enquanto o app estiver aberto.
 - **No celular**, ela sobe como uma folha de baixo. **Ir para** uma tela fecha a folha, para você ver a tela.
@@ -51,7 +52,8 @@ Abrir o Assistente com a ficha de um cliente na tela também o leva junto. O nom
 
 Antes de fazer, o Assistente mostra o cartão **Vou fazer isto** com o que vai acontecer, escrito pelo
 próprio app: a data e a hora conferidas e o cliente ou a peça encontrados. O botão principal diz a ação
-(**Criar a tarefa**, **Criar a ligação**, **Agendar a peça**), e nada acontece até você clicar nele. Em **Cancelar**, nada é feito. As mesmas regras das telas valem aqui: por
+(**Criar a tarefa**, **Criar a ligação**, **Agendar a peça**), e nada acontece até você clicar nele. Em **Cancelar**, nada é feito.
+A atividade criada aparece na hora na Agenda do Início ou na ficha do cliente, se estiver aberta. As mesmas regras das telas valem aqui: por
 exemplo, agendar só de 5 minutos a 90 dias à frente, com o Instagram conectado.
 
 **O que ele nunca faz:**

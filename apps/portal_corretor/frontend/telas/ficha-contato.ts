@@ -20,6 +20,7 @@ import './conversa-painel.js';
 import { enderecoDaConversaNaFicha } from '../enderecos.js';
 import { irParaComQuery } from '../criar.js';
 import { abrirNovaTarefa } from './nova-atividade.js';
+import { TAREFA_CRIADA } from './agenda.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -143,10 +144,20 @@ export class FichaContato {
     return aberta?.ficha === this && this.emUso;
   }
 
+  /** Uma coluna entra. Enquanto houver alguma, a ficha relê (uma vez, pelas duas) a cada atividade criada para este cliente. */
   ouvir(fn: () => void): () => void {
+    if (!this.emUso) window.addEventListener(TAREFA_CRIADA, this.aoCriarAtividade);
     this.ouvintes.add(fn);
-    return () => this.ouvintes.delete(fn);
+    return () => {
+      this.ouvintes.delete(fn);
+      if (!this.emUso) window.removeEventListener(TAREFA_CRIADA, this.aoCriarAtividade);
+    };
   }
+
+  /** Só os dados: a tela, a aba e o rascunho ficam. De outro cliente, ou com a conta trocada, nada é lido. */
+  private aoCriarAtividade = (e: Event) => {
+    if (this.vida.vivo() && (e as CustomEvent<{ contato_id: number | null }>).detail?.contato_id === this.contatoId) void this.carregar();
+  };
 
   /** O centro abriu: (re)lê a ficha e, na primeira vez, sonda os slots de IA. */
   entrar() {
@@ -220,7 +231,7 @@ export class FichaContato {
     else irParaComQuery(enderecoDaConversaNaFicha(this.contatoId));
   }
 
-  /** Criar tarefa (P03): a abordagem do playbook vira tarefa no prazo dele; sem abordagem, o formulário de agendar. */
+  /** Criar tarefa (P03): a abordagem do playbook vira tarefa no prazo dele; sem abordagem, a janela Agendar. */
   private criarTarefa() {
     if (this.s.ficha?.abordagem) void this.virarTarefa();
     else this.novaAtividade();
@@ -460,10 +471,10 @@ export class FichaContato {
     await this.carregar();
   }
 
-  /** "Agendar": a janela da Nova tarefa com este cliente já escolhido e também com o tipo Visita. */
+  /** "Agendar": a janela da Nova tarefa com este cliente já escolhido e também com o tipo Visita. Criada, a ficha relê pelo aviso (`ouvir`). */
   private novaAtividade() {
     if (!this.vida.vivo()) return;
-    void abrirNovaTarefa({ contato: { id: this.contatoId, nome: String(this.s.ficha?.contato.nome ?? '') }, naFicha: true }).then((r) => this.depois(r));
+    void abrirNovaTarefa({ contato: { id: this.contatoId, nome: String(this.s.ficha?.contato.nome ?? '') }, naFicha: true });
   }
 
   private retornoVisita(a: Linha) {

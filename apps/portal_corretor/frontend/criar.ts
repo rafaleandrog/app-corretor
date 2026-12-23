@@ -1,6 +1,7 @@
 import { html, type TemplateResult } from 'lit';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { gesto } from './apoio.js';
+import { contatoDoEndereco } from './enderecos.js';
 import { fecharMenu } from './visual.js';
 import { contatoEmFoco } from './telas/assistente.js';
 import { abrirNegociacao, novaProposta } from './telas/negociacoes.js';
@@ -43,12 +44,15 @@ export function destinoDeCriar(opcao: OpcaoCriar, _sub: string, _busca = ''): st
   }
 }
 
-/** Nova visita (11.7), com o cliente da ficha aberta já escolhido; marcada, abre a ficha dele. */
+/** Nova visita (11.7), com o cliente da ficha aberta já escolhido; marcada, abre a ficha dele, se ela já não é a tela aberta. */
 export async function novaVisita() {
   // Um gesto da conta de agora: trocada com a janela aberta ou o envio em voo, nada é enviado nem aberto.
   const vida = gesto();
   const r = await abrirNovaVisita({ contato: contatoEmFoco() });
-  if (r?.id && r.contato_id && vida.vivo()) urbiVerso.navegarSub(`/clientes/${r.contato_id}`);
+  if (!r?.id || !r.contato_id || !vida.vivo()) return;
+  // A ficha dele já aberta na Lista relê os dados pelo aviso da atividade: navegar a recriaria e perderia a aba e o
+  // rascunho. Do Funil vai à ficha: a coluna da direita não lista as visitas.
+  if (contatoDoEndereco(urbiVerso.subRota(), window.location.search) !== Number(r.contato_id)) urbiVerso.navegarSub(`/clientes/${r.contato_id}`);
 }
 
 /** Nova tarefa, com o cliente da ficha aberta já escolhido. O corretor fica na tela em que está. */

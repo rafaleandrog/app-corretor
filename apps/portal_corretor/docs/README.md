@@ -123,13 +123,14 @@ em janela, por cima da tela, e não mudam coluna nenhuma.
 |---|---|
 | Novo cliente | Abre Clientes já com o cadastro de contato |
 | Novo imóvel | Abre a tela Novo imóvel (`/imoveis/novo`), uma página só com três cartões, em branco |
-| Nova tarefa | Abre uma janela que pede o que fazer, o tipo (Tarefa, Ligação, Reunião, Retorno ou Mensagem), quando e, se quiser, o cliente (o da ficha aberta já vem escolhido); na Reunião, também o local. **Hoje** marca às 18h e **Amanhã**, às 9h; depois das 18h, a escolhida é **Amanhã**. Em **Escolher o dia e a hora**, você decide. O aviso diz para quando ficou ("Tarefa criada para amanhã, 9h."); você continua na tela em que estava, e a tarefa aparece na Agenda do Início |
-| Nova visita | Abre uma janela que pede o cliente, o dia, a hora e, se quiser, o imóvel e o local; com a ficha de um cliente aberta, ele já vem escolhido. Depois abre a ficha do cliente |
+| Nova tarefa | Abre uma janela que pede o que fazer, o tipo (Tarefa, Ligação, Reunião, Retorno ou Mensagem), quando e, se quiser, o cliente (o da ficha aberta já vem escolhido); na Reunião, também o local. **Hoje** marca às 18h e **Amanhã**, às 9h; depois das 18h, a escolhida é **Amanhã**. Em **Escolher o dia e a hora**, você decide. O aviso diz para quando ficou ("Tarefa criada para amanhã, 9h."); você continua na tela em que estava, e a tarefa aparece na Agenda do Início e, com a ficha do cliente dela aberta, na ficha, na hora |
+| Nova visita | Abre uma janela que pede o cliente, o dia, a hora e, se quiser, o imóvel e o local; com a ficha de um cliente aberta, ele já vem escolhido. Depois abre a ficha do cliente; se ela já estiver aberta na Lista, você continua onde está e os dados se atualizam na hora |
 | Nova proposta | Pede o cliente (o da ficha aberta já vem escolhido), o imóvel e o valor oferecido; registra a oferta e abre a negociação em Clientes › Negociações |
 | Nova peça | Abre o Estúdio já com a Nova peça |
 
 Nas duas janelas, os dias e as horas são os do fuso da sua conta, clicar fora não fecha e, se algo der
-errado ao salvar, o que você escreveu continua lá.
+errado ao salvar, o que você escreveu continua lá. Com uma delas aberta, pedir outra não a troca nem apaga o
+que você escreveu.
 
 **Assistente:** abre em todas as telas do corretor, numa janela por cima da tela (no celular, uma folha de
 baixo) —
@@ -139,7 +140,7 @@ ver [Assistente do Corretor](assistente.md).
 a conexão que caiu): o formulário **reabre com o que você digitou** e a mensagem do erro no alto, para
 corrigir e salvar de novo; **Cancelar** desiste. Vale para os formulários que gravam (Novo cliente,
 Editar contato, Perfil de busca, Próximo passo, Mudar etapa, Registrar envio, os dados do imóvel e a
-situação dele, a autorização de venda, Nova visita, Pedir ao cliente, Nova seleção, Nome e endereço da
+situação dele, a autorização de venda, Pedir ao cliente, Nova seleção, Nome e endereço da
 Página, os textos e o agendamento das peças do Estúdio, os convites e as suas respostas às objeções do
 Negociador, os formulários de Clientes › Negociações e da Nova proposta, a Nova peça, o Novo pedido e
 o Usar outra ferramenta do Estúdio e o Refazer a página com IA, entre outros). Se o telefone já é de outro contato, **Abrir <nome>** abre a ficha dele, e

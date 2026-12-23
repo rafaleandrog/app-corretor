@@ -115,7 +115,9 @@ export class AppPortalCorretor extends LitElement {
   @state() private redirecionando = false;
   /** Sobe a cada decisão de endereço: só a busca da conversa da decisão mais recente leva à ficha. */
   private navegacao = 0;
-  private lendoRecursos = false;
+  /** A conta da última leitura de `GET /conta` (`undefined`: nenhuma) e o número dela: só a mais recente vale. */
+  private contaLida: number | null | undefined;
+  private leitura = 0;
   private cancelarRota?: () => void;
   private desligarAtalhos?: () => void;
   // Contexto chega assíncrono: até `carregado`, roles vazias são falta de resposta, não de acesso.
@@ -134,19 +136,39 @@ export class AppPortalCorretor extends LitElement {
   };
 
   /**
-   * Recursos congelados (#287): o parâmetro é da instância, então basta ler uma vez (com a conta, que
-   * `GET /conta` exige). Lido, o endereço é decidido de novo: a tela congelada redireciona. Conta trocada no
-   * meio da leitura: lê de novo com a conta nova.
+   * `GET /conta`, uma vez por conta de trabalho. Os recursos congelados (#287) são parâmetro da instância: só a
+   * primeira resposta decide o endereço de novo (a tela congelada redireciona). O fuso (#262) é de cada conta:
+   * nas trocas seguintes a tela só se redesenha com ele. Conta trocada no meio: vale a leitura da conta nova.
    */
   private lerRecursos() {
-    if (this.recursos || this.lendoRecursos || !this.carregado || this.semConta || !this.papeis.includes('corretor') || soNegociador()) return;
-    this.lendoRecursos = true;
+    if (this.contaLida === this.conta || !this.carregado || this.semConta || !this.papeis.includes('corretor') || soNegociador()) return;
+    this.contaLida = this.conta;
+    const minha = ++this.leitura;
     void carregarRecursos().then((r) => {
-      this.lendoRecursos = false;
-      if (!r) return this.lerRecursos();
-      this.recursos = r;
-      this.chegar(normalizar(urbiVerso.subRota()));
+      if (minha !== this.leitura) return;
+      if (!r) {
+        // Ida e volta à mesma conta com a leitura em voo: a resposta foi descartada, lê de novo.
+        this.contaLida = undefined;
+        return this.lerRecursos();
+      }
+      if (!this.recursos) {
+        this.recursos = r;
+        this.chegar(normalizar(urbiVerso.subRota()));
+      }
+      this.redesenharComFuso();
     });
+  }
+
+  /** Redesenha, sem recriar, a página e os componentes que mostram hora no fuso da conta (o Lit não os alcança pela raiz). */
+  private redesenharComFuso() {
+    this.requestUpdate();
+    const andar = (raiz: ParentNode) => {
+      for (const el of raiz.querySelectorAll('*')) {
+        if (el.matches('pc-tela-agenda, pc-conversa-mensagens')) (el as LitElement).requestUpdate();
+        if (el.shadowRoot) andar(el.shadowRoot);
+      }
+    };
+    if (this.shadowRoot) andar(this.shadowRoot);
   }
 
   /** Troca o endereço sem empilhar histórico (`destino` com a query) e decide a tela de novo. */
@@ -189,6 +211,7 @@ export class AppPortalCorretor extends LitElement {
   private aoEscolherConta = (e: CustomEvent) => {
     escolherConta(Number(e.detail.valor));
     this.mudarConta();
+    this.lerRecursos();
   };
 
   /**

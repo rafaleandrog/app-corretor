@@ -3,7 +3,7 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { instanteEscolhido, passouDasDezoito, quandoCurto, quandoDaTarefa } from '../../comum/tarefa';
 import { buscaDoGesto, enviar, gesto, mensagemDaRecusa, opcoes, ROTULO_TIPO_ATIVIDADE, type Gesto } from '../apoio.js';
 import { fusoDaConta } from '../recursos.js';
-import { TAREFA_CRIADA } from './agenda.js';
+import { anunciarAtividade } from './agenda.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -61,6 +61,8 @@ function fechar(criada: Record<string, any> | null = null) {
 }
 
 function abrir(op: Pick<Formulario, 'qual' | 'titulo' | 'tipos' | 'tipo' | 'quando' | 'hora' | 'contato'>): Promise<Record<string, any> | null> {
+  // Uma já aberta fica com o que foi digitado; o pedido novo termina como cancelado. A da conta anterior dá lugar.
+  if (atividadeAberta()) return Promise.resolve(null);
   fechar();
   const vida = gesto();
   // O `urbi-seletor-objeto` pede `{ id, id_legivel }`.
@@ -80,7 +82,7 @@ const TIPOS_TAREFA = Object.fromEntries(['tarefa', 'ligacao', 'reuniao', 'retorn
 
 /**
  * Abre a Nova tarefa. `naFicha`: o "Agendar" da ficha do cliente, que também marca visita. Devolve a atividade criada,
- * ou `null` se o corretor cancelou ou a conta mudou.
+ * ou `null` se o corretor cancelou, a conta mudou ou outra janela destas já estava aberta.
  */
 export function abrirNovaTarefa(op: { contato?: Escolhido | null; naFicha?: boolean } = {}) {
   return abrir({
@@ -103,7 +105,7 @@ export function abrirNovaVisita(op: { contato?: Escolhido | null } = {}) {
 function conferir(f: Formulario): Date | null {
   f.erros = {};
   if (f.qual === 'tarefa' && !f.oQue.trim()) f.erros.oQue = 'Escreva o que fazer.';
-  if (f.qual === 'visita' && !f.contato) f.erros.contato = 'Escolha o cliente.';
+  if (f.tipo === 'visita' && !f.contato) f.erros.contato = 'Escolha o cliente.';
   const fuso = fusoDaConta();
   let quando: Date | null;
   if (f.quando === 'escolher') {
@@ -140,10 +142,9 @@ async function salvar() {
     const para = quandoCurto(quando, new Date(), fusoDaConta());
     urbiVerso.notificar(visita ? `Visita marcada para ${para}.` : `Tarefa criada para ${para}.`, 'sucesso');
     fechar(criada ?? {});
-    // Só avisa, sem mexer no endereço nem recriar a tela: quem mostra pendências relê os próprios dados (o Início,
-    // pelo `index.ts`, e a Agenda aberta nele). Os rascunhos da tela e do Assistente ficam. Marcada pela Nova visita,
-    // o corretor vai à ficha do cliente (`criar.ts`).
-    if (f.qual === 'tarefa') window.dispatchEvent(new CustomEvent(TAREFA_CRIADA));
+    // Só avisa, sem mexer no endereço nem recriar a tela: quem mostra a atividade relê os próprios dados. Os rascunhos
+    // da tela e do Assistente ficam. Marcada pela Nova visita, o corretor vai à ficha do cliente (`criar.ts`).
+    anunciarAtividade(criada);
   } catch (e) {
     if (aberto !== f) return;
     if (f.vida.encerrado(e)) return fechar();
@@ -175,8 +176,9 @@ function aoTeclar(e: KeyboardEvent) {
 }
 
 function seletor(f: Formulario, campo: 'contato' | 'imovel', op: { rotulo: string; placeholder: string; obrigatorio?: boolean }) {
+  // Só o cliente é cobrado, e só na visita: trocado o tipo, o erro dele sai.
   return html`<urbi-seletor-objeto rotulo=${op.rotulo} placeholder=${op.placeholder} ?obrigatorio=${!!op.obrigatorio}
-    .valor=${f[campo]?.id ?? null} rotulo-valor=${f[campo]?.nome ?? ''} erro=${campo === 'contato' ? (f.erros.contato ?? '') : ''}
+    .valor=${f[campo]?.id ?? null} rotulo-valor=${f[campo]?.nome ?? ''} erro=${op.obrigatorio ? (f.erros.contato ?? '') : ''}
     .buscar=${f.buscar[campo]}
     @urbi:seletor-objeto-selecionou=${(e: CustomEvent) => mudar({ [campo]: { id: Number(e.detail.id), nome: String(e.detail.id_legivel ?? '') } })}
     @urbi:seletor-objeto-limpou=${() => mudar({ [campo]: null })}></urbi-seletor-objeto>`;
@@ -190,7 +192,9 @@ const diaEHora = (f: Formulario) => html`<urbi-grid min="140px" sem-expandir>
 const local = (f: Formulario, rotulo: string, placeholder = '') =>
   html`<urbi-input label=${rotulo} placeholder=${placeholder} valor=${f.local} @urbi:input-change=${(e: CustomEvent) => digitar({ local: e.detail.valor })}></urbi-input>`;
 
-const CLIENTE = { placeholder: 'Nome ou telefone' };
+/** O cliente é obrigatório na visita, também na aberta pelo Agendar. */
+const cliente = (f: Formulario) =>
+  seletor(f, 'contato', { rotulo: f.tipo === 'visita' ? 'Cliente' : 'Cliente (opcional)', placeholder: 'Nome ou telefone', obrigatorio: f.tipo === 'visita' });
 const IMOVEL = { rotulo: 'Imóvel (opcional)', placeholder: 'Código, bairro ou título' };
 const LOCAL_DA_VISITA = 'Se for diferente do endereço do imóvel';
 const QUANDO = [
@@ -205,12 +209,12 @@ function camposDaTarefa(f: Formulario) {
     <urbi-chips-atalho aria-label="Quando" .opcoes=${QUANDO} ativo=${f.quando} @urbi:chip-atalho:click=${(e: CustomEvent) => mudar({ quando: e.detail.id })}></urbi-chips-atalho>
     ${f.quando === 'hoje' && passouDasDezoito(new Date(), fusoDaConta()) ? html`<urbi-prosa papel="dica">Já passa das 18h: fica para amanhã, 9h.</urbi-prosa>` : nothing}
     ${f.quando === 'escolher' ? diaEHora(f) : nothing}
-    ${seletor(f, 'contato', { rotulo: 'Cliente (opcional)', ...CLIENTE })}
+    ${cliente(f)}
     ${f.tipo === 'visita' ? html`${seletor(f, 'imovel', IMOVEL)}${local(f, 'Local (opcional)', LOCAL_DA_VISITA)}` : nothing}
     ${f.tipo === 'reuniao' ? local(f, 'Local') : nothing}`;
 }
 
-const camposDaVisita = (f: Formulario) => html`${seletor(f, 'contato', { rotulo: 'Cliente', obrigatorio: true, ...CLIENTE })}
+const camposDaVisita = (f: Formulario) => html`${cliente(f)}
   ${seletor(f, 'imovel', IMOVEL)}
   ${diaEHora(f)}
   ${local(f, 'Local (opcional)', LOCAL_DA_VISITA)}`;

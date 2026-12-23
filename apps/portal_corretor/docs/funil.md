@@ -93,7 +93,7 @@ perda mostram só a contagem. A comissão é uma estimativa sua (ver
 - **Registrar proposta**: registra a oferta do cliente (imóvel e valor) e abre a negociação em
   Clientes › Negociações — ver [Negociação e mandato](negociacao.md#nova-proposta-e-o-cartão-negociação).
 - **Resumir** (quando a IA está liberada), **Criar tarefa** (a abordagem vira tarefa no prazo do
-  playbook; sem abordagem, o formulário de agendar), **Abrir conversa** (a conversa do cliente em
+  playbook; sem abordagem, a janela **Agendar**), **Abrir conversa** (a conversa do cliente em
   [Conversas](conversas.md)) e **Abrir ficha**.
 - **Enviados**: o que foi mandado ao cliente, quando ele abriu o link e quantos cliques deu.
 

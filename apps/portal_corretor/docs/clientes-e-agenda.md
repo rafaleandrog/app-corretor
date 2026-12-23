@@ -169,7 +169,9 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
     valor, comissão deste negócio e imóvel, com o lembrete de que a comissão fica só com você.
   - **Agenda:** as atividades marcadas com o contato, da mais próxima para a mais distante, com
     **Feito** e, nas visitas, **Retorno**; o **+** abre a janela **Agendar**, com o cliente já escolhido:
-    tarefa, ligação, reunião, retorno, mensagem ou visita (esta com o imóvel). As já feitas, canceladas ou sem
+    tarefa, ligação, reunião, retorno, mensagem ou visita (esta com o imóvel, e só com um cliente
+    escolhido). O que você cria para este cliente ali, no **Criar** ou pelo Assistente aparece na hora, sem
+    mudar de aba nem perder o que estava em edição. As já feitas, canceladas ou sem
     comparecimento ficam na seta do cartão.
   - **Seleções:** as seleções de imóveis enviadas, com as reações; o **+** monta uma seleção nova
     (ver [Seleções e Portal do Cliente](selecoes-e-portal.md)).
