@@ -111,7 +111,7 @@ em janela, por cima da tela, e não mudam coluna nenhuma.
 |---|---|---|
 | **Menu** | Nome do app no alto da página (**Portal do Corretor ▾**), no celular e no computador | As telas do corretor na ordem **Início · Clientes · Imóveis · Estúdio · Página · Ajustes**, mais Equipe da plataforma › Corretores para a equipe. A coluna fixa de menu à esquerda saiu na versão 0.1.80 |
 | **Cabeçalho** | No alto de toda tela, com o título e, embaixo dele, uma frase com o estado ("6 clientes") | À direita, sempre na mesma ordem: a ação da tela (e **⋯** com as outras), a conta (só para quem atende várias), **Buscar**, **Assistente** e **Criar**. No celular, Buscar e Assistente viram ícones e as ações da tela ficam no **⋯**. Nas telas abertas por outra (Para você, Importar), a seta no alto volta |
-| **Lista** | Coluna da esquerda | O que existe naquela tela (em Números, os relatórios; em Página, os blocos). O item escolhido fica no endereço (`?item=`; em Números, `?relatorio=`): recarregar ou abrir o link guardado reabre o mesmo |
+| **Lista** | Coluna da esquerda | O que existe naquela tela (em Números, os relatórios; em Página, as abas Conteúdo, Aparência, Números e Endereço). O item escolhido fica no endereço (`?item=`; em Números, `?relatorio=`): recarregar ou abrir o link guardado reabre o mesmo |
 | **Foco** | Coluna da direita | O que você está fazendo: o item aberto e as ações principais e, embaixo, o que ajuda a decidir sobre ele (o antigo contexto) |
 
 - No computador, as duas colunas seguem uma de quatro proporções: conteúdo e apoio (67 e 33), lista e item (43 e 57), menu e seção (26 e 74) ou metade e metade, com 16 px entre elas. O Funil de Clientes segue por enquanto em três colunas (360 px · o resto · 340 px).

@@ -173,8 +173,8 @@ o CRECI se ele existir (sem ele, nada diz que falta).
 Sem o seu CRECI nesta conta e sem o CRECI jurídico dela, o editor mostra o aviso discreto *"Adicione seu CRECI ao perfil para que ele apareça nos
 anúncios"*, com o atalho **Ajustes › Seu perfil**.
 
-O link da página tem a forma `https://<instância>/portal_corretor/p?c=<endereço>`. **Copiar link**
-copia o endereço completo.
+O link da página tem a forma `https://<instância>/portal_corretor/p?c=<endereço>`. **Copiar**, na aba Endereço,
+e **Copiar o link**, no ⋯ do cabeçalho, copiam o endereço completo.
 
 Ainda não há prévia do link no WhatsApp (a foto e o título que aparecem ao colar um link): quem
 monta a prévia lê só o endereço servido, e a plataforma ainda não deixa a app escrever essas

@@ -53,6 +53,8 @@ const ROTULO_ABA: Record<string, string> = { conteudo: 'Conteúdo', aparencia: '
 /** Rótulos das linhas do mapa de horários, na ordem da rota (`DIAS_DO_MAPA`). */
 const DIA_CURTO: Record<string, string> = { seg: 'Seg', ter: 'Ter', qua: 'Qua', qui: 'Qui', sex: 'Sex', sab: 'Sáb', dom: 'Dom' };
 
+type Publicavel = { codigo: string; titulo: string | null; tipo: string };
+
 const estado = {
   visao: null as Visao | null,
   previa: null as Omit<PreviaPagina, 'destacar'> | null,
@@ -64,7 +66,9 @@ const estado = {
   /** O digitado e não salvo de cada bloco; some só ao salvar ou descartar aquele bloco e na troca de conta. */
   rascunhos: {} as Partial<Record<Bloco['tipo'], Partial<Bloco>>>,
   /** Imóveis marcados para a página, para escolher os destaques. */
-  publicaveis: null as { codigo: string; titulo: string | null; tipo: string }[] | null,
+  publicaveis: null as Publicavel[] | null,
+  lendoPublicaveis: false,
+  geracaoPublicaveis: 0,
   conta: null as number | null,
   geracao: 0,
   /** Período dos números da aba Números. */
@@ -93,7 +97,6 @@ export function aoAbrirPagina() {
     estado.visao = null;
     estado.previa = null;
     estado.rascunhos = {};
-    estado.publicaveis = null;
     estado.temaEmEscolha = null;
     estado.erroTema = null;
     estado.atendente = null;
@@ -104,6 +107,7 @@ export function aoAbrirPagina() {
   }
   estado.conta = contaDeTrabalho();
   estado.previaAberta = false;
+  esquecerPublicaveis();
   // Os números são relidos a cada entrada, e o período volta ao do endereço (ou 30).
   esquecerNumeros();
   const dias = Number(new URLSearchParams(window.location.search).get('dias'));
@@ -333,23 +337,29 @@ const escolherTema = (id: string) => noGesto(async (g) => {
   }
 });
 
+/** Os imóveis lidos deixam de valer, com a leitura em voo: a próxima escolha de destaques lê de novo. */
+function esquecerPublicaveis() {
+  estado.geracaoPublicaveis++;
+  estado.publicaveis = null;
+  estado.lendoPublicaveis = false;
+}
+
 /** Os imóveis marcados para a página, lidos uma vez por entrada (para os destaques). */
-let carregandoPublicaveis = false;
 async function carregarPublicaveis() {
-  if (estado.publicaveis || carregandoPublicaveis) return;
-  carregandoPublicaveis = true;
-  // Conta trocada com a leitura em voo: a lista de A não aparece em B (a conta nova lê a dela).
-  const conta = estado.conta;
+  if (estado.publicaveis || estado.lendoPublicaveis) return;
+  // Só vale a leitura desta entrada: a de antes (ou a da outra conta) não aparece nem solta a trava da nova.
+  const geracao = estado.geracaoPublicaveis;
+  estado.lendoPublicaveis = true;
+  let lidos: Publicavel[] = [];
   try {
     const r = await chamarApi('/imoveis?publicado_pagina=true&por_pagina=50');
-    if (conta !== estado.conta) return;
-    estado.publicaveis = (r.dados ?? []).filter((i: any) => i.publicado_pagina).map((i: any) => ({ codigo: i.codigo, titulo: i.titulo ?? null, tipo: i.tipo }));
+    lidos = (r.dados ?? []).filter((i: any) => i.publicado_pagina).map((i: any) => ({ codigo: i.codigo, titulo: i.titulo ?? null, tipo: i.tipo }));
   } catch (e) {
-    if (ehContaTrocada(e) || conta !== estado.conta) return;
-    estado.publicaveis = [];
-  } finally {
-    carregandoPublicaveis = false;
+    if (ehContaTrocada(e)) return;
   }
+  if (geracao !== estado.geracaoPublicaveis) return;
+  estado.lendoPublicaveis = false;
+  estado.publicaveis = lidos;
   redesenhar();
 }
 
@@ -714,7 +724,7 @@ function abaEndereco(v: Visao) {
   const noAr = !!v.pagina.publicada_em;
   const url = urlCompleta();
   const texto = html`<urbi-stack expandir>
-    <urbi-prosa papel="mono">${noAr ? html`<a href=${url} target="_blank" rel="noopener">${url}</a>` : url}</urbi-prosa>
+    <urbi-prosa papel="mono" pre>${noAr ? html`<a href=${url} target="_blank" rel="noopener">${url}</a>` : url}</urbi-prosa>
     <urbi-prosa papel="secundario">É o link da sua bio e o que você manda ao cliente. O código abre o mesmo endereço.</urbi-prosa>
     <urbi-linha alinhar="centro" quebrar>
       <urbi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => void copiar()}>Copiar</urbi-botao>

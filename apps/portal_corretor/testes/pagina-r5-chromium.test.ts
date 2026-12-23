@@ -47,6 +47,8 @@ window.conta = 100;
 window.avisos = [];
 window.alertas = [];
 window.confirma = true;
+window.formularios = [];
+window.respostas = [];
 // Uma vez por chamada, pela chave 'METODO /caminho': \`falhar\` recusa sem gravar; \`segurar\` prende a resposta, já
 // montada com os dados da hora do pedido, até \`soltar\`.
 const falhas = {}, portoes = {}, presas = {};
@@ -63,7 +65,8 @@ window.urbiVerso = {
   notificar: (m) => void window.avisos.push(m),
   alertar: async (a) => void window.alertas.push(a),
   confirmar: async () => window.confirma,
-  formulario: async () => null,
+  // Cada abertura fica em \`formularios\`; a resposta sai de \`respostas\` (vazia: cancelado).
+  formulario: async (o) => (window.formularios.push(o), window.respostas.shift() ?? null),
   api: async (rota, opcoes) => {
     const chave = (opcoes?.method ?? 'GET') + ' ' + rota.split('?')[0];
     const erro = falhas[chave], portao = portoes[chave];
@@ -82,7 +85,7 @@ async function responder(rota, opcoes) {
     const [caminho] = rota.split('?');
     window.chamadas.push(metodo + ' ' + rota);
     const visao = () => ({
-      pagina: { endereco: 'rafael', nome_exibicao: 'Rafael Gualberto', blocos: e.blocos, tema_visual: e.tema, publicada_em: e.publicada_em, gerada_por_ia: false },
+      pagina: { endereco: e.endereco ?? 'rafael', nome_exibicao: e.nome ?? 'Rafael Gualberto', blocos: e.blocos, tema_visual: e.tema, publicada_em: e.publicada_em, gerada_por_ia: false },
       salva: true, temas: ${JSON.stringify(TEMAS)}, url: 'https://corretor.exemplo/portal_corretor/p?c=rafael', marcados_para_pagina: 2, sem_creci: true,
       contato: { whatsapp: '+5561999990000', creci: null }, numeros: { contatos_30d: 14, visitas_30d: null },
     });
@@ -91,6 +94,8 @@ async function responder(rota, opcoes) {
       window.puts.push(corpo);
       e.blocos = corpo.blocos;
       e.tema = corpo.tema_visual ?? e.tema;
+      e.nome = corpo.nome_exibicao;
+      e.endereco = corpo.endereco;
       if (window.portaoPut) await window.portaoPut;
       return visao();
     }
@@ -100,7 +105,7 @@ async function responder(rota, opcoes) {
       pagina: { endereco: 'rafael', nome: 'Rafael Gualberto', creci: null, telefone: '+5561999990000', cor: '#12302F', foto_url: null, url_formulario: null, tema_visual: e.tema, blocos: e.blocos.filter((b) => b.ativo) },
       imoveis: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null }],
     };
-    if (caminho === '/imoveis') return { dados: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', publicado_pagina: true }, { codigo: 'IM-0002', titulo: 'Apto', tipo: 'apartamento', publicado_pagina: true }] };
+    if (caminho === '/imoveis') return { dados: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', publicado_pagina: true }, { codigo: 'IM-0002', titulo: 'Apto', tipo: 'apartamento', publicado_pagina: true }, ...(e.imoveisNovos ?? [])] };
     if (caminho === '/agentes') return { agentes: [{ modelo: 'atendente_site', nome: 'Atendente do site', estado: e.atendente, pode_ligar: true, bloqueio: null, versao: e.versao, ...e.agente }] };
     if (caminho === '/agentes/atendente_site') {
       const corpo = JSON.parse(opcoes.body);
@@ -325,11 +330,19 @@ test('Página: Aparência, Números e Endereço, com a prévia sempre à direita
     assert.deepEqual(await cartoes(pagina, ESQ), ['Endereço da Página', 'No ar']);
     assert.equal(await pagina.evaluate(() => document.querySelector('urbi-qrcode')!.getAttribute('conteudo')), 'https://corretor.exemplo/portal_corretor/p?c=rafael');
     assert.equal(await pagina.evaluate(() => document.querySelector('urbi-prosa a')!.getAttribute('target')), '_blank');
+    // O endereço quebra inteiro no celular (`pre`), e o molde não põe espaço nem quebra em volta dele.
+    const endereco = () => pagina.evaluate(() => {
+      const e = document.querySelector('urbi-prosa[papel="mono"]')!;
+      return { pre: e.hasAttribute('pre'), texto: e.textContent, link: !!e.querySelector('a') };
+    });
+    const inteiro = { pre: true, texto: 'https://corretor.exemplo/portal_corretor/p?c=rafael' };
+    assert.deepEqual(await endereco(), { ...inteiro, link: true });
     const chave = (v: boolean) => pagina.evaluate((v: boolean) => document.querySelector('[data-bloco="no-ar"] urbi-toggle')!.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: v })), v);
     await chave(false);
     await esperar();
     assert.ok(await pagina.evaluate(() => (window as any).chamadas.includes('POST /pagina/despublicar')));
     assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho p')!.textContent), 'Fora do ar.');
+    assert.deepEqual(await endereco(), { ...inteiro, link: false });
     await chave(true);
     await esperar();
     assert.ok(await pagina.evaluate(() => (window as any).chamadas.includes('POST /pagina/publicar')));
@@ -461,14 +474,38 @@ naTela('Números: publicar e tirar do ar também invalidam; ação que falha man
   assert.equal(await chamadas(pagina, 'GET /pagina/numeros'), 1, 'não releu');
   assert.deepEqual(await kpisDe(pagina), ['30', '1', '2']);
 
+  // A Página muda de no ar para fora do ar (ou volta) por fora: uma gravação de bloco traz a visão nova, sem invalidar nada.
+  const mudarPorFora = async (publicada_em: string | null) => {
+    await pagina.evaluate((p: string | null) => ((window as any).estado.publicada_em = p), publicada_em);
+    await aba(pagina, 'conteudo');
+    await clicar(pagina, 'Descer Apresentação');
+    await esperar();
+  };
+  const verNumeros = async () => {
+    await aba(pagina, 'numeros');
+    await esperar();
+  };
+
+  // Só tirar do ar.
   await aba(pagina, 'endereco');
   await virar(pagina, 'no-ar', false);
   await esperar();
+  await verNumeros();
+  assert.deepEqual(await kpisDe(pagina), [], 'fora do ar, sem números');
+  assert.match(await textoEsq(pagina), /[Pp]ublique/);
+  assert.equal(await chamadas(pagina, 'GET /pagina/numeros'), 1, 'fora do ar não lê');
+  await mudarPorFora('2026-11-05T12:00:00.000Z');
+  await verNumeros();
+  assert.equal(await chamadas(pagina, 'GET /pagina/numeros'), 2, 'tirar do ar invalidou os lidos');
+
+  // Só publicar.
+  await mudarPorFora(null);
+  await aba(pagina, 'endereco');
   await virar(pagina, 'no-ar', true);
   await esperar();
-  await aba(pagina, 'numeros');
-  await esperar();
-  assert.equal(await chamadas(pagina, 'GET /pagina/numeros'), 2);
+  assert.equal(await chamadas(pagina, 'POST /pagina/publicar'), 1);
+  await verNumeros();
+  assert.equal(await chamadas(pagina, 'GET /pagina/numeros'), 3, 'publicar invalidou os lidos');
 });
 
 naTela('Números: erro ao ler mostra o erro, e Tentar de novo mostra que está carregando já no toque', '/pagina?aba=endereco', async ({ pagina, esperar }) => {
@@ -598,6 +635,69 @@ naTela('Bloco: a gravação que falha mantém a janela e o digitado; a chave vol
   assert.equal(await janelaDe(pagina), 'Bloco: Apresentação');
   assert.equal(await digitado(pagina), 'Rascunho A');
   assert.equal(await alertas(pagina), 2);
+});
+
+naTela('Bloco: a chave que grava muda o ativo só daquele bloco', '/pagina', async ({ pagina, esperar }) => {
+  await virar(pagina, 'imoveis', false);
+  await esperar();
+  assert.deepEqual(await pagina.evaluate(() => (window as any).puts.map((p: any) => p.blocos)), [BLOCOS.map((b) => (b.tipo === 'imoveis' ? { ...b, ativo: false } : b))]);
+  assert.equal(await ligada(pagina, 'imoveis'), false);
+});
+
+naTela('Endereço: Mudar o nome e o endereço grava, e recusado reabre com o digitado', '/pagina?aba=endereco', async ({ pagina, esperar }) => {
+  const digitados = { nome_exibicao: 'Rafa Imóveis', endereco: '  Rafa-Imoveis ' };
+  await pagina.evaluate((v: unknown) => (window as any).respostas.push(v), digitados);
+  await falhar(pagina, 'PUT /pagina', { status: 409, codigo: 'ENDERECO_EM_USO', message: 'Este endereço já está em uso.' });
+  await clicar(pagina, 'Mudar o nome e o endereço');
+  await esperar();
+  const formularios = await pagina.evaluate(() => (window as any).formularios.map((f: any) => ({ valores: f.campos.map((c: any) => c.valor), mensagem: f.mensagem ?? '' })));
+  assert.equal(formularios.length, 2, 'reabriu');
+  assert.deepEqual(formularios[0].valores, ['Rafael Gualberto', 'rafael']);
+  assert.deepEqual(formularios[1].valores, [digitados.nome_exibicao, digitados.endereco]);
+  assert.match(formularios[1].mensagem, /Este endereço já está em uso\./);
+  assert.equal(await chamadas(pagina, 'PUT /pagina'), 1);
+
+  await pagina.evaluate((v: unknown) => (window as any).respostas.push(v), digitados);
+  await clicar(pagina, 'Mudar o nome e o endereço');
+  await esperar();
+  const enviados = await pagina.evaluate(() => (window as any).puts.map((p: any) => [p.nome_exibicao, p.endereco, p.blocos]));
+  assert.deepEqual(enviados, [['Rafa Imóveis', 'rafa-imoveis', BLOCOS]]);
+  await aba(pagina, 'conteudo');
+  await esperar();
+  assert.match(await textoEsq(pagina), /Rafa Imóveis/);
+  assert.doesNotMatch(await textoEsq(pagina), /Rafael Gualberto/);
+});
+
+naTela('Destaques: os imóveis são relidos a cada entrada, e a leitura da entrada anterior não vale', '/pagina', async (x) => {
+  const { pagina, esperar } = x;
+  const escolhas = () => pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-modal'), 'urbi-checkbox').map((c: Element) => c.getAttribute('label')!.split(' ')[0])) as Promise<string[]>;
+  const entrar = async () => {
+    await fecharJanela(pagina);
+    await pagina.evaluate(() => (window as any).abrir());
+    await esperar();
+  };
+  const marcar = (...codigos: string[]) =>
+    pagina.evaluate((c: string[]) => ((window as any).estado.imoveisNovos = c.map((codigo) => ({ codigo, titulo: 'Novo', tipo: 'casa', publicado_pagina: true }))), codigos);
+
+  await abrirBloco(x, 'Imóveis em destaque');
+  assert.deepEqual(await escolhas(), ['IM-0001', 'IM-0002']);
+  await marcar('IM-0003');
+  await entrar();
+  await abrirBloco(x, 'Imóveis em destaque');
+  assert.deepEqual(await escolhas(), ['IM-0001', 'IM-0002', 'IM-0003'], 'relidos na entrada nova');
+
+  // A leitura presa da entrada anterior não impede a nova nem a sobrescreve.
+  await entrar();
+  await segurar(pagina, 'GET /imoveis');
+  await abrirBloco(x, 'Imóveis em destaque');
+  await marcar('IM-0003', 'IM-0004');
+  await entrar();
+  await abrirBloco(x, 'Imóveis em destaque');
+  const novos = ['IM-0001', 'IM-0002', 'IM-0003', 'IM-0004'];
+  assert.deepEqual(await escolhas(), novos);
+  await soltar(pagina, 'GET /imoveis');
+  await esperar();
+  assert.deepEqual(await escolhas(), novos, 'a resposta velha não entra');
 });
 
 naTela('Atendente: a leitura antiga não sobrescreve a gravação concluída', '/pagina', async ({ pagina, esperar }) => {
