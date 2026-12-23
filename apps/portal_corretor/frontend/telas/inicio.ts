@@ -178,6 +178,33 @@ async function carregar(atualizar: () => void) {
   }
 }
 
+let pedidoReleitura = 0;
+
+/**
+ * Relê o `GET /inicio` sem trocar o que está na página (uma tarefa criada pelo Criar): os dados velhos ficam
+ * até a resposta, e a falha os mantém. Um carregando ou um erro aqui mudaria a moldura e recriaria o Assistente.
+ */
+export async function relerHoje(atualizar: () => void) {
+  trocarDeConta();
+  // Sem dados na tela, ou com uma carga em voo (que pode ter saído antes da tarefa): a próxima carga resolve.
+  if (estado.carga.carregando || telaDeHoje(estado.carga) !== 'dados') {
+    estado.carga = { ...estado.carga, pendente: true };
+    return atualizar();
+  }
+  const pedido = ++pedidoReleitura;
+  const geracao = estado.carga.geracao;
+  const g = gesto();
+  try {
+    const dados = (await g.esperar(chamarApi('/inicio'))) as DadosHoje | null;
+    // Outra carga (ou a troca de conta) passou na frente: ela é a mais nova.
+    if (!dados || pedido !== pedidoReleitura || geracao !== estado.carga.geracao) return;
+    estado.carga = { ...estado.carga, dados };
+    atualizar();
+  } catch (e) {
+    if (!g.encerrado(e)) console.error('[portal_corretor]', e);
+  }
+}
+
 let pedidoConversao = 0;
 
 /**

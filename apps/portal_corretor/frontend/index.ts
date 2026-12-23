@@ -2,7 +2,8 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { aoAbrirHoje, cabecalhoHoje, renderHoje } from './telas/inicio.js';
+import { aoAbrirHoje, cabecalhoHoje, relerHoje, renderHoje } from './telas/inicio.js';
+import { TAREFA_CRIADA } from './telas/agenda.js';
 import { aoAbrirParaVoce, cabecalhoParaVoce, renderParaVoce } from './telas/para-voce.js';
 import './telas/corretores.js';
 import { cabecalhoClientes, cabecalhoNegociacoes, renderClientes, renderNegociacoes } from './telas/clientes.js';
@@ -15,9 +16,9 @@ import { aoAbrirPagina, cabecalhoPagina, renderPagina } from './telas/pagina.js'
 import './telas/previa-pagina.js';
 import { cabecalhoEstudio, renderEstudio } from './telas/estudio.js';
 import { aoAbrirAjustes, cabecalhoAjustes, renderAjustes } from './telas/ajustes.js';
-import { abrirAssistente, aoMudarAssistente, contaDoAssistente, lembrarTela } from './telas/assistente.js';
+import { abrirAssistente, aoMudarAssistente, assistenteAberto, contaDoAssistente, fecharAssistente, lembrarTela } from './telas/assistente.js';
 import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, enderecoDoAssistente, fichaCanonica, negociacoesCanonica, normalizar, redirecionar, resolverEndereco, type ChaveTela } from './enderecos.js';
-import { comAssistente } from './moldura.js';
+import { celular, comAssistente } from './moldura.js';
 import { acoesDoCabecalho, aoMudarFrase, fraseDoCabecalho, voltarDoCabecalho, type Cabecalho } from './cabecalho.js';
 import { instalarAtalhos } from './atalhos.js';
 import { chamarApi, contaDeTrabalho, contasDoUsuario, ehContextoDoApp, escolherConta, semConta, seNaoContaTrocada, soNegociador } from './apoio.js';
@@ -209,6 +210,11 @@ export class AppPortalCorretor extends LitElement {
     if (chave) TELAS[chave].aoAbrir?.();
   }
 
+  /** Tarefa criada com o corretor no Início: os dados dele são relidos, sem recriar a tela. */
+  private aoCriarTarefa = () => {
+    if (resolverEndereco(this.sub).chave === 'hoje' && this.naMoldura(TELAS.hoje)) void relerHoje(() => this.requestUpdate());
+  };
+
   private seletorDeConta() {
     if (this.contas.length < 2) return nothing;
     return html`<urbi-select label="Conta" valor=${String(this.conta ?? '')}
@@ -234,6 +240,7 @@ export class AppPortalCorretor extends LitElement {
     });
     this.aoMudarContexto();
     window.addEventListener('urbi:contexto-app', this.aoEventoContexto);
+    window.addEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
     // Atalhos de teclado (11.0.6, B10): busca, Criar e Assistente só na área do corretor, com conta.
     this.desligarAtalhos = instalarAtalhos(() => this.papeis.includes('corretor') && !this.semConta && !soNegociador());
   }
@@ -288,6 +295,9 @@ export class AppPortalCorretor extends LitElement {
     this.sub = sub;
     this.avisarTela(sub);
     lembrarTela(enderecoDoAssistente(sub, window.location.search));
+    // No celular o Assistente toma o lugar da lista em tabela (`telaInteira`), e é a tela dela que abre o pedido do
+    // Criar (`?criar=`): ele fecha (a conversa fica guardada). No computador os dois dividem a página.
+    if (celular() && assistenteAberto() && new URLSearchParams(window.location.search).has('criar')) fecharAssistente();
     if (sub === '/assistente' && !soNegociador()) abrirAssistente();
   }
 
@@ -297,6 +307,7 @@ export class AppPortalCorretor extends LitElement {
     this.cancelarRota?.();
     this.desligarAtalhos?.();
     window.removeEventListener('urbi:contexto-app', this.aoEventoContexto);
+    window.removeEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
   }
 
   private conteudo(tela: Tela | undefined, param?: string) {

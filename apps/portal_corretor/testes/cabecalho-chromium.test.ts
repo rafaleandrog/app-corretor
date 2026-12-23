@@ -170,26 +170,86 @@ test('cabeçalho: a resposta atrasada da conta anterior não vira frase depois d
   }
 });
 
-test('Nova tarefa: pede os campos, envia POST /atividades e, no Início, relê sem mexer no endereço; fora dele, não recria a tela', async (t) => {
+/** Como o shell: o `popstate` acorda o `escutarRota` (overview.md), o que o simulado não faz sozinho. */
+const comoOShell = (pagina: any) =>
+  pagina.addInitScript(() => {
+    let atual: any;
+    Object.defineProperty(window, 'urbiVerso', {
+      get: () => atual,
+      set: (v) => {
+        const escutar = v.escutarRota;
+        v.escutarRota = (cb: (s: string) => void) => (window.addEventListener('popstate', () => cb(v.subRota())), escutar(cb));
+        atual = v;
+      },
+    });
+  });
+
+const abrirPeloBotao = async (pagina: any) => {
+  await pagina.evaluate(() => (window as any).app.shadowRoot.querySelector('urbi-shell-page [slot="actions"] urbi-botao[ariaLabel="Abrir o Assistente"]').click());
+  await pagina.waitForTimeout(100);
+};
+
+test('Novo cliente com o Assistente aberto: no celular ele fecha e o formulário é pedido; no computador continua aberto', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await montar(pw);
   try {
-    // Como o shell: o `popstate` acorda o `escutarRota` (overview.md), o que o simulado não faz sozinho.
-    await pagina.addInitScript(() => {
-      let atual: any;
-      Object.defineProperty(window, 'urbiVerso', {
-        get: () => atual,
-        set: (v) => {
-          const escutar = v.escutarRota;
-          v.escutarRota = (cb: (s: string) => void) => (window.addEventListener('popstate', () => cb(v.subRota())), escutar(cb));
-          atual = v;
-        },
-      });
-    });
-    for (const [endereco, leitura] of [['/', 'GET /inicio '], ['/?aba=agenda', 'GET /atividades?status=pendente'], ['/clientes?visao=funil', null]] as const) {
+    await comoOShell(pagina);
+    const gestos = {
+      'menu Criar': () => acionar(pagina, 'Novo cliente'),
+      'link (cartão do Início)': () => pagina.evaluate(() => (window as any).urbiVerso.navegarSub('/clientes?criar=cliente')),
+    };
+    for (const [largura, altura] of [[390, 844], [1440, 900]]) {
+      for (const inicio of ['/clientes', '/']) {
+        for (const [nome, gesto] of Object.entries(gestos)) {
+          const caso = `${nome} a partir de ${inicio} a ${largura} px`;
+          await pagina.setViewportSize({ width: largura, height: altura });
+          await pagina.goto(`${ORIGEM}/portal_corretor${inicio}`);
+          await pagina.waitForTimeout(150);
+          await abrirPeloBotao(pagina);
+          await pagina.evaluate(() => {
+            const w = window as any;
+            w.pedidos = [];
+            w.urbiVerso.formulario = async (o: any) => (w.pedidos.push(o.titulo), null);
+          });
+          await gesto();
+          await pagina.waitForTimeout(250);
+          const r = await pagina.evaluate(() => ({ pedidos: (window as any).pedidos, chat: !!(window as any).achar('urbi-chat') }));
+          assert.deepEqual(r.pedidos, ['Novo cliente'], `${caso}: o formulário é pedido`);
+          assert.equal(r.chat, largura > 900, `${caso}: o Assistente`);
+          assert.equal((await ler(pagina)).caminho, '/clientes', `${caso}: o pedido é consumido`);
+        }
+      }
+    }
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Nova tarefa: pede os campos, envia POST /atividades e, no Início, relê sem recriar a tela nem mexer no endereço; fora dele, nada é relido', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    await comoOShell(pagina);
+    const casos = [
+      ['/', ['GET /inicio '], false],
+      ['/', ['GET /inicio '], true],
+      // Na aba Agenda, a lista dos 14 dias e o cartão "Agenda de hoje" (do /inicio) mostram pendências.
+      ['/?aba=agenda', ['GET /atividades?status=pendente', 'GET /inicio '], false],
+      ['/?aba=agenda', ['GET /atividades?status=pendente', 'GET /inicio '], true],
+      ['/clientes?visao=funil', null, false],
+      ['/clientes?visao=funil', null, true],
+    ] as const;
+    for (const [endereco, leituras, comAssistente] of casos) {
+      const caso = `${endereco}${comAssistente ? ' com o Assistente' : ''}`;
       await pagina.goto(`${ORIGEM}/portal_corretor${endereco}`);
       await pagina.waitForTimeout(200);
+      if (comAssistente) {
+        await abrirPeloBotao(pagina);
+        await pagina.evaluate(() => ((window as any).chat = (window as any).achar('urbi-chat')));
+      }
       await pagina.evaluate(() => {
         const w = window as any;
         const api = w.urbiVerso.api;
@@ -197,15 +257,21 @@ test('Nova tarefa: pede os campos, envia POST /atividades e, no Início, relê s
         w.urbiVerso.api = async (rota: string, o: any) => (o?.method === 'POST' && rota === '/atividades' ? (w.posts.push(JSON.parse(o.body)), { id: 9 }) : api(rota, o));
         w.urbiVerso.formulario = async (o: any) => ((w.pedido = o), { titulo: 'Ligar para Ana', tipo: 'ligacao', dia: '2026-12-30', hora: '14:00', contato_id: 101 });
         w.tela = w.achar('urbi-shell-page').lastElementChild;
+        w.agenda = w.achar('pc-tela-agenda');
         w.historico = history.length;
       });
-      const contar = () => pagina.evaluate((l: string | null) => (l ? (window as any).chamadas.filter((c: string) => c.startsWith(l)).length : (window as any).chamadas.length), leitura);
+      const contar = () =>
+        pagina.evaluate((ls: string[] | null) => (ls ? ls.map((l) => (window as any).chamadas.filter((c: string) => c.startsWith(l)).length) : [(window as any).chamadas.length]), leituras);
       const antes = await contar();
       await acionar(pagina, 'Nova tarefa');
       await pagina.waitForTimeout(250);
       const r = await pagina.evaluate(() => {
         const w = window as any;
-        return { titulo: w.pedido.titulo, campos: w.pedido.campos.map((c: any) => c.nome), posts: w.posts, avisos: w.avisos, mesma: w.tela.isConnected, empilhou: history.length - w.historico };
+        return {
+          titulo: w.pedido.titulo, campos: w.pedido.campos.map((c: any) => c.nome), posts: w.posts, avisos: w.avisos, empilhou: history.length - w.historico,
+          mesma: w.tela.isConnected && w.achar('pc-tela-agenda') === w.agenda,
+          chat: w.chat ? w.chat === w.achar('urbi-chat') : null,
+        };
       });
       assert.equal(r.titulo, 'Nova tarefa');
       assert.deepEqual(r.campos, ['titulo', 'tipo', 'dia', 'hora', 'contato_id']);
@@ -213,11 +279,10 @@ test('Nova tarefa: pede os campos, envia POST /atividades e, no Início, relê s
       assert.ok(r.avisos.includes('Tarefa criada. Ela aparece na Agenda do Início.'), endereco);
       assert.equal((await ler(pagina)).caminho, endereco, 'a aba e a query ficam');
       assert.equal(r.empilhou, 0, 'sem entrada nova no histórico');
-      if (leitura) assert.equal(await contar(), antes + 1, `${endereco}: o Início relê`);
-      else {
-        assert.equal(await contar(), antes, `${endereco}: nada é relido`);
-        assert.equal(r.mesma, true, `${endereco}: a tela não é recriada`);
-      }
+      if (leituras) assert.deepEqual(await contar(), antes.map((n: number) => n + 1), `${caso}: o Início relê uma vez`);
+      else assert.deepEqual(await contar(), antes, `${caso}: nada é relido`);
+      assert.equal(r.mesma, true, `${caso}: a tela não é recriada`);
+      assert.equal(r.chat, comAssistente ? true : null, `${caso}: o mesmo urbi-chat`);
     }
     assert.deepEqual(erros, []);
   } finally {

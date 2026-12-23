@@ -13,7 +13,9 @@ volta à tela.
   ao abrir e ao fechar. No **Funil**, ele ocupa o lugar do cartão do cliente, que volta ao fechar.
 - **No celular**, numa lista em tabela, o chat toma o lugar da tabela, e **Fechar** volta a ela. Nas telas com
   lista e item ele abre numa aba, e a tela é montada de novo ao abrir e ao fechar: salve antes o que estiver
-  escrevendo num formulário. Em **Para você**, ele aparece embaixo do conteúdo.
+  escrevendo num formulário. Em **Para você**, ele aparece embaixo do conteúdo. Pedir
+  **Novo cliente** ou **Nova peça** no celular fecha o Assistente para o formulário abrir, e a conversa fica
+  guardada.
 
 Ele não está mais no menu:
 - É o botão **Assistente** (✦) no cabeçalho de toda tela, entre **Buscar** e **Criar** (no celular, só o ícone).
