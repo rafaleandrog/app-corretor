@@ -41,6 +41,11 @@ test('só os que batem e que a Nova seleção aceita, do mais recente ao mais an
   // Envio do mesmo imóvel a outro contato não marca este.
   await da.criar('envios', { contato_id: ana.id + 999, imovel_id: reservado.id, tipo: 'imovel', enviado_em: '2026-12-12T12:00:00.000Z' });
 
+  // Fora da vigência não aparece; seleção de outro contato não marca este.
+  const vencido = await imovel(da, 'IM-8', {}, false);
+  await da.criar('autorizacoes_venda', { imovel_id: vencido.id, situacao: 'assinada', documento_midia_id: 1, inicio: '2000-01-01', fim: '2000-12-31' });
+  const alheia = await da.criar('selecoes', { contato_id: ana.id + 999, titulo: 'O', enviada_em: '2026-12-20T12:00:00.000Z' });
+  await da.criar('selecao_itens', { selecao_id: alheia.id, imovel_id: reservado.id, ordem: 0 });
   await comServidor(rotas, A, banco, {}, async (chamar) => {
     const r = await chamar('GET', rota(ana.id));
     assert.equal(r.status, 200);

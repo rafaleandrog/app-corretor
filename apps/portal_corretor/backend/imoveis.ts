@@ -403,11 +403,11 @@ const LOTE_CONTEXTO = 500;
 const LIMITE_ENVIOS_CONTEXTO = 10_000;
 const LIMITE_PERFIS_CONTEXTO = 10_000;
 
-/** Lê por páginas até `limite` linhas, sem lançar: passou disso, devolve o que leu. */
-async function lerAte(dados: HelperDados, tabela: string, filtros: Record<string, unknown>, limite: number) {
+/** Lê por páginas até `limite` linhas, sem lançar: passou disso, devolve o que leu (por padrão, as mais novas). */
+async function lerAte(dados: HelperDados, tabela: string, filtros: Record<string, unknown>, limite: number, ordem: 'asc' | 'desc' = 'desc') {
   const linhas: Record<string, any>[] = [];
   for (let pagina = 1; linhas.length < limite; pagina++) {
-    const r = await dados.listar(tabela, { filtros, ordenar: 'id', ordem: 'asc', por_pagina: LOTE_CONTEXTO, pagina });
+    const r = await dados.listar(tabela, { filtros, ordenar: 'id', ordem, por_pagina: LOTE_CONTEXTO, pagina });
     linhas.push(...r.dados);
     if (pagina >= r.paginas) break;
   }
@@ -459,7 +459,7 @@ imoveisRotas.get(
       complementos(req, [imovel]),
       temCreci(req),
       dados.listar('visitas', { filtros: { imovel_id: iid, 'criado_em[gte]': desde }, por_pagina: 1 }),
-      lerAte(dados, 'envios', { imovel_id: iid, 'enviado_em[gte]': desde }, LIMITE_ENVIOS_CONTEXTO),
+      lerAte(dados, 'envios', { imovel_id: iid, 'enviado_em[gte]': desde }, LIMITE_ENVIOS_CONTEXTO, 'asc'),
       dados.listar('negocios', { filtros: { imovel_id: iid }, por_pagina: 1 }),
       compradoresQueCombinam(dados, imovel),
     ]);
