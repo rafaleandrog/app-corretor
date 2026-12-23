@@ -200,11 +200,12 @@ const RESPOSTA_AUTORIZACAO = {
 for (const modo of MODOS) {
   test(`Página (${modo}): editar Destaques com a carga de /imoveis em voo; a conta muda; nada de A no diálogo nem PUT em B`, async (t) => {
     await cenario(t, modo, '/pagina', '', async (p) => {
-      // Os destaques são escolhidos na própria coluna: escolher o bloco lê os imóveis da conta.
+      // Os destaques são escolhidos na janela do bloco: abri-la (`?item=destaques`) lê os imóveis da conta.
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'GET' && c === '/imoveis' && k === 100;
-        w.clicar('urbi-botao', 'Imóveis em destaque');
+        history.replaceState(null, '', '/portal_corretor/pagina?item=destaques');
+        w.app.requestUpdate();
       });
       await esperar(p, 50);
       assert.ok((await p.evaluate(() => (window as any).pendentes.length)) > 0, 'a carga dos imóveis de A está em voo');
@@ -214,7 +215,7 @@ for (const modo of MODOS) {
       await esperar(p);
       const r = await depoisDaTroca(p);
       const caixas = await p.evaluate(() => (window as any).todos().filter((e: Element) => e.localName === 'urbi-checkbox').map((c: Element) => c.getAttribute('label') ?? ''));
-      assert.deepEqual(caixas.filter((f: string) => /IM-100|CONTA 100/.test(f)), [], 'a coluna não mostra imóvel de A');
+      assert.deepEqual(caixas.filter((f: string) => /IM-100|CONTA 100/.test(f)), [], 'a janela não mostra imóvel de A');
       assert.deepEqual(r.chamadas.filter((c) => c.startsWith('PUT ')), [], 'nenhum PUT /pagina depois da troca');
       assert.deepEqual(r.avisos, []);
       assert.deepEqual(r.alertas, []);
@@ -622,7 +623,7 @@ for (const modo of MODOS) {
           w.RESPOSTA_FORMULARIO = { observacoes: 'Atendo no Lago Sul.' };
           w.SEGURAR = (m: string, c: string, k: number) => m === 'POST' && c === '/pagina/sugerir-textos' && k === 100;
           if (falhar) w.FALHAR = w.SEGURAR;
-          w.clicar('urbi-botao', 'Refazer a página com IA');
+          w.clicar('urbi-botao', 'Refazer os textos com IA');
         }, falha);
         await esperar(p, 50);
         assert.equal(await p.evaluate(() => (window as any).pendentes.length), 1, 'o pedido de textos de A está em voo');
@@ -646,7 +647,7 @@ for (const modo of MODOS) {
           w.RESPOSTA_FORMULARIO = { observacoes: 'Atendo no Lago Sul.' };
           w.SEGURAR = (m: string, c: string, k: number) => m === 'POST' && c === '/pagina/sugerir-textos' && k === 100;
           if (falhar) w.FALHAR = w.SEGURAR;
-          w.clicar('urbi-botao', 'Refazer a página com IA');
+          w.clicar('urbi-botao', 'Refazer os textos com IA');
         }, falha);
         await esperar(p, 50);
         assert.equal(await p.evaluate(() => (window as any).pendentes.length), 1, 'o pedido de textos está em voo');
@@ -658,10 +659,10 @@ for (const modo of MODOS) {
         if (falha) {
           const r = await depoisDaTroca(p);
           assert.deepEqual(r.alertas, [], 'sem alerta solto: a falha volta no formulário');
-          const reaberto = JSON.parse(r.formularios.filter((f) => /Refazer a página com IA/.test(f)).at(-1)!);
+          const reaberto = JSON.parse(r.formularios.filter((f) => /Refazer os textos com IA/.test(f)).at(-1)!);
           assert.equal(reaberto.campos[0].valor, 'Atendo no Lago Sul.', 'reabre com o que foi contado');
           assert.match(reaberto.mensagem, /^Não foi possível salvar:/);
-          assert.equal(r.formularios.filter((f) => /Refazer a página com IA/.test(f)).length, 2);
+          assert.equal(r.formularios.filter((f) => /Refazer os textos com IA/.test(f)).length, 2);
           assert.equal(await p.evaluate(() => (window as any).confirmacoes.length), 0);
           return;
         }

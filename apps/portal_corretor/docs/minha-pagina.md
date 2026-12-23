@@ -12,25 +12,34 @@ login, no celular ou no computador.
 
 ### A tela
 
-A tela **Página** tem duas colunas (no celular, uma só, uma embaixo da outra):
+No computador, a **Página** tem à esquerda quatro abas (**Conteúdo**, **Aparência**, **Números** e **Endereço**)
+e à direita a **Prévia**. No celular ficam as abas, e o botão **Ver a prévia**, no topo, abre a prévia numa janela.
 
-- **No cabeçalho:** **Abrir a Página** (quando ela está no ar; no celular, dentro do **⋯**) e **Salvar**.
-- **À esquerda:** a faixa **Sua Página está no ar em …** com **Copiar link** (o
-  endereço abre a página pública numa aba nova); fora do ar, a faixa avisa e traz **Publicar**.
-  - **Quem é você:** o **nome** e a **frase de apresentação** (o texto do bloco Apresentação), que só vão ao servidor
-    no **Salvar**. O **WhatsApp** e o **CRECI (opcional)** aparecem só para conferir, vindos do seu perfil; para mudar
-    é em **Ajustes › Conta e marca**. Sem CRECI, a página publica do mesmo jeito (aviso discreto, nunca erro).
-  - **O que aparece:** uma linha por bloco, com a chave que liga e desliga (Imóveis em destaque, Todos os imóveis com a
-    busca, Sobre mim, Bairros que atendo, Formulário de contato "Vira cliente novo e aviso para você", o cartão do
-    corretor e a Apresentação). Tocar no nome abre os ajustes daquele bloco. **Atendente do site** leva a **Agentes**,
-    onde ele se liga.
-  - No fim, **Nome e endereço** e **Refazer a página com IA** (a mesma escrita com IA descrita abaixo).
-- **À direita:** a **Prévia**, com **Celular** e **Computador**. É a própria página que o visitante vê (a mesma capa,
-  os mesmos cartões), montada com a página salva e os imóveis publicáveis agora; o bloco selecionado aparece contornado e
-  na prévia nada sai da tela. Embaixo da prévia ficam os **ajustes do bloco selecionado** (título, texto, bairros, o
-  cartão do corretor ou a escolha dos destaques, até 6; **Salvar bloco** ou **Descartar**, e as setas **Subir** e
-  **Descer** que mudam a ordem), a **Aparência** (os temas, a cor e a foto da marca), **Últimos 30 dias** (ver
-  [Medição](#medição)) e, com a página no ar, **Mais** com Atualizar agora e Tirar do ar.
+- **No cabeçalho:** se a página está no ar e desde quando ("No ar. Publicada em 2 de junho.") ou **Fora do ar.**
+  Com a página no ar há também **Abrir a Página**, **Copiar o link** e **Tirar do ar** (os dois últimos no **⋯**).
+  Não há um **Salvar** geral: cada mudança grava na hora ou no botão da própria janela.
+- **Conteúdo:**
+  - Fora do ar, o aviso com o endereço e o botão **Publicar**.
+  - **Quem é você**, só para conferir: foto, nome, frase de apresentação, WhatsApp e **CRECI (opcional)**, com o
+    atalho **Editar em Ajustes › Seu perfil**. Sem CRECI, a página publica do mesmo jeito (aviso discreto, nunca erro).
+    O nome que aparece na página se muda na aba **Endereço**; a frase, no lápis do bloco **Apresentação**.
+  - **O que aparece:** uma linha por bloco, com as setas que mudam a ordem, o **lápis** e a chave que liga e
+    desliga (no celular, as setas e o lápis ficam no menu da linha). A linha **Atendente do site** tem o atalho
+    para **Ajustes › Agentes** e, para quem pode ligá-lo, a chave. No fim, **Refazer os textos com IA**.
+  - O lápis abre os campos do bloco numa janela (título, texto, bairros, o cartão do corretor ou a escolha dos
+    destaques, até 6), com **Salvar bloco** e **Descartar**. Fechar a janela sem salvar guarda o que foi digitado:
+    a linha mostra **Mudança não salva** até você salvar ou descartar. Abrir outro bloco descarta.
+- **Aparência:** o **Modelo** (ver [Aparência](#aparência-os-temas)) e **Sua marca**, com o atalho para
+  Ajustes › Seu perfil, onde se mudam a cor e a foto.
+- **Números:** ver [Medição](#medição).
+- **Endereço:** o código QR, o endereço, **Copiar** e **Mudar o nome e o endereço**; e **No ar**, com a chave que
+  publica ou tira do ar e **Atualizar agora**.
+
+A **Prévia** tem **Celular** e **Computador**. É a própria página que o visitante vê (a mesma capa, os mesmos
+cartões), montada com o que está salvo e os imóveis publicáveis agora; o bloco em edição aparece contornado e na
+prévia nada sai da tela. Com a página fora do ar, a prévia continua disponível.
+
+A aba fica no endereço (`/pagina?aba=numeros`), e o período dos números também (`&dias=7`).
 
 Ainda **não** estão na tela: a chave **Quero vender meu imóvel** e **Depoimentos**, porque a página não tem esses
 ajustes guardados. O formulário da página pública já traz a escolha comprar ou vender para todo visitante.
@@ -63,7 +72,7 @@ diz que ela pode estar desatualizada.
 | Formulário de contato | Nome, telefone, e-mail, mensagem e a autorização de contato |
 | Cartão do corretor (antes "WhatsApp e Instagram") | O cartão com a sua foto (ou as iniciais), o nome, "Corretor(a) de imóveis" com o CRECI só se houver, e até três botões: **WhatsApp** aparece quando a caixa **Mostrar botão do WhatsApp** está marcada e o seu telefone de WhatsApp (no perfil, com pelo menos 10 números) está preenchido; **Instagram** aparece quando você escreve o seu usuário na caixa **Instagram (só o usuário)**, com ou sem @ no começo (o @ é tirado sozinho), e só com letras, números, pontos e sublinhados, até 30 caracteres (com outros sinais, o botão não aparece); **Enviar mensagem** aparece só com o bloco **Formulário de contato** ligado e a página com o formulário no ar, e leva até ele. Nos ajustes do bloco, a caixa **Mostrar botão do WhatsApp** liga ou desliga também o botão do WhatsApp da capa e das fichas dos imóveis. A caixa **Botão fixo de WhatsApp na página** liga o botão verde redondo que fica no canto da tela (ver **Botão fixo de WhatsApp**). Com o bloco oculto, o cartão some e o botão do WhatsApp sai da capa e das fichas |
 
-- **Refazer a página com IA** sugere a apresentação e o "sobre mim" a partir do que o corretor contar e
+- **Refazer os textos com IA** sugere a apresentação e o "sobre mim" a partir do que o corretor contar e
   das regiões dos imóveis. A IA não inventa prêmios, anos de experiência nem números. O corretor
   revisa antes de usar. Usar os textos liga os blocos Apresentação e Sobre mim. Sem a IA liberada, o botão avisa e os textos são escritos à mão. Se a IA não responder, o formulário reabre com o que você contou, para tentar de novo (pedir de novo não grava nada).
 - **Publicar** põe a página no ar. **Atualizar agora** refaz a página com o estado atual dos
@@ -94,8 +103,8 @@ funcionar.
 
 ### Aparência: os temas
 
-Em **Aparência** (coluna da direita) você escolhe um dos cinco temas prontos, cada um com uma
-miniatura; o que está em uso fica marcado e com a etiqueta **Em uso**. Escolher muda a prévia na
+Na aba **Aparência**, em **Modelo**, você escolhe um dos cinco temas prontos, cada um com uma
+descrição curta; o que está em uso fica marcado e com a etiqueta **Em uso**. Escolher muda a prévia na
 hora e já grava, como mostrar ou mover um bloco; com a página no ar, ela passa a abrir no tema novo.
 O tema muda a capa, o cartão dos imóveis e, no Vitrine, onde fica a busca de imóveis (ver **Busca e filtros**). Nos quatro temas claros a cor é a da sua marca; o **Miami** tem paleta própria:
 
@@ -244,13 +253,16 @@ O que o app faz com isso:
 Os números por imóvel, por origem e por peça aparecem nas telas de números (blocos seguintes da
 medição); esta versão só passa a guardar o imóvel e a campanha.
 
-Na tela:
+Na aba **Números**:
 
-- página nunca publicada: "Publique a página para começar a medir.";
-- página que já estava no ar antes desta versão: "Toque em Atualizar agora para começar a medir
-  visitas e cliques." (em **Mais**, **Atualizar agora** liga a medição; republicar também);
-- medição ligada e primeiro sinal gravado há menos de 30 dias: "Medindo desde {dia}." embaixo dos
-  números (sem nenhum sinal gravado ainda, a frase não aparece).
+- página fora do ar: "Publique a página para começar a medir.";
+- no ar: a escolha do período (**7**, **30** ou **90 dias**) e **Visitas**, **Contatos** e **Cliques** no WhatsApp
+  (os contatos são os do formulário). Sem a medição ligada, visitas e cliques mostram "—", nunca zero;
+- **Mapa de horários:** a frase da rota e o mapa de dias da semana por faixas de horas. Numa página que já estava
+  no ar antes da medição, "Toque em Atualizar agora para começar a medir visitas e cliques." (o botão fica na aba
+  **Endereço**; republicar também liga);
+- **De onde vêm:** as visitas por fonte do link (os contatos não são separados por fonte);
+- com o primeiro sinal gravado dentro do período: "Medindo desde {dia}.".
 
 O **Início** mostra os mesmos três números no cartão Resultados, na linha **Sua página (30 dias)**
 (`pagina_30d` em `GET /inicio`).
@@ -269,7 +281,7 @@ números no período, `medindo_desde` e:
   Só visitas: os contatos não são separados por fonte.
 
 O mapa e as fontes leem no máximo 20.000 visitas, as mais recentes (`truncado`). Sem a medição ligada,
-visitas, cliques e o mapa vêm vazios (`null`), nunca zero. As telas ainda mostram só os últimos 30 dias.
+visitas, cliques e o mapa vêm vazios (`null`), nunca zero.
 
 ## Que imóvel aparece
 

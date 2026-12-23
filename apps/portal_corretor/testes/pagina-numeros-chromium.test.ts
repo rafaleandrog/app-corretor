@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// Página (P09) e Números (P10) no Padrão B (B7, issue #96) no DOM de verdade (Chromium). Trava a
+// Números (P10) no Padrão B (a Página está em pagina-r5-chromium) (B7, issue #96) no DOM de verdade (Chromium). Trava a
 // estrutura: as três colunas da moldura, o que cada uma mostra e os dados entregues aos primitivos.
-// Os `urbi-*` são elementos sem registro; a prévia (`pc-pagina-publica`) é real, com o CSS próprio das
-// páginas públicas. Sem Playwright instalado, pula.
+// Os `urbi-*` são elementos sem registro. Sem Playwright instalado, pula.
 
 function playwright(): any {
   try {
@@ -17,16 +16,6 @@ function playwright(): any {
 }
 
 const ORIGEM = 'https://app.exemplo';
-
-const BLOCOS = [
-  { tipo: 'apresentacao', ativo: true, titulo: 'Encontre o imóvel certo comigo', texto: 'Atendo no Sudoeste.' },
-  { tipo: 'destaques', ativo: true, titulo: 'Imóveis em destaque', codigos: ['IM-0001'] },
-  { tipo: 'imoveis', ativo: true, titulo: 'Imóveis à venda' },
-  { tipo: 'sobre', ativo: false, titulo: 'Sobre mim', texto: null },
-  { tipo: 'bairros', ativo: false, titulo: 'Onde eu atendo', lista: [] },
-  { tipo: 'formulario', ativo: true, titulo: 'Fale comigo' },
-  { tipo: 'contato', ativo: true, whatsapp: true, instagram: null },
-];
 
 const kpis = (leads: number) => ({
   leads, clientes_unicos: leads, etapas: { leads, atendimento: 5, visitou: 3, proposta: 2, ganhos: 1 },
@@ -40,9 +29,7 @@ const ENTRADA = `
 import { render } from 'lit';
 import { aoMudarFrase } from './frontend/cabecalho';
 import { desenharCabecalho } from './testes/apoio-cabecalho';
-import { aoAbrirPagina, cabecalhoPagina, renderPagina } from './frontend/telas/pagina';
 import { aoAbrirNumeros, cabecalhoNumeros, renderNumeros } from './frontend/telas/desempenho';
-import './frontend/telas/previa-pagina';
 window.navegou = [];
 window.litRender = render;
 window.urbiVerso = {
@@ -57,32 +44,6 @@ window.urbiVerso = {
   alertar: async () => {},
   api: async (rota, opcoes) => {
     const [caminho] = rota.split('?');
-    window.blocosAtuais = window.blocosAtuais ?? ${JSON.stringify(BLOCOS)};
-    if (caminho === '/pagina' && opcoes?.method === 'PUT') {
-      const corpo = JSON.parse(opcoes.body);
-      (window.puts = window.puts ?? []).push(corpo);
-      window.blocosAtuais = corpo.blocos;
-      // Só os casos que armam \`window.portaoPut\` seguram a resposta; nos demais não existe e nada muda.
-      if (window.portaoPut) await window.portaoPut;
-    }
-    if (caminho === '/pagina') return {
-      pagina: { endereco: 'rafael', nome_exibicao: 'Rafael Gualberto', blocos: window.blocosAtuais, publicada_em: '2026-10-20T12:00:00.000Z', gerada_por_ia: false },
-      salva: true, url: 'https://corretor.exemplo/portal_corretor/p?c=rafael', marcados_para_pagina: 2, sem_creci: true,
-      numeros: { contatos_30d: 14, visitas_30d: null },
-    };
-    if (caminho === '/imoveis') return { dados: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', publicado_pagina: true }, { codigo: 'IM-0002', titulo: 'Apto', tipo: 'apartamento', publicado_pagina: true }] };
-    if (caminho === '/pagina/previa') {
-      // A prévia acompanha a ordem gravada pelo último PUT (blocosAtuais), como a rota real.
-      const ativos = window.blocosAtuais.filter((b) => b.ativo);
-      window.previas = (window.previas ?? 0) + 1;
-      window.previaServida = ativos.map((b) => b.tipo);
-      return {
-        publicada: true,
-        pagina: { endereco: 'rafael', nome: 'Rafael Gualberto', creci: null, telefone: '+5561999990000', cor: '#12302F', foto_url: null, url_formulario: null,
-          blocos: ativos },
-        imoveis: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null }],
-      };
-    }
     if (caminho === '/numeros/negociacao') {
       window.ultimaNegociacao = rota;
       // Cenário de duas contas: cada leitura espera o seu portão e devolve números próprios da conta.
@@ -114,11 +75,10 @@ window.urbiVerso = {
   },
 };
 const raiz = document.getElementById('raiz');
-window.tela = 'pagina';
-const desenhar = () => { render(window.tela === 'pagina' ? renderPagina(desenhar) : renderNumeros(desenhar), raiz); desenharCabecalho(window.tela === 'pagina' ? cabecalhoPagina() : cabecalhoNumeros()); };
-aoMudarFrase(() => desenharCabecalho(window.tela === 'pagina' ? cabecalhoPagina() : cabecalhoNumeros()));
+const desenhar = () => { render(renderNumeros(desenhar), raiz); desenharCabecalho(cabecalhoNumeros()); };
+aoMudarFrase(() => desenharCabecalho(cabecalhoNumeros()));
 window.desenhar = desenhar;
-window.abrir = (t) => { window.tela = t; desenhar(); (t === 'pagina' ? aoAbrirPagina : aoAbrirNumeros)(); };
+window.abrir = () => { desenhar(); aoAbrirNumeros(); };
 `;
 
 // O primitivo `urbi-3-colunas` não é registrado neste teste (só a prévia é real); este CSS, só do teste,
@@ -153,7 +113,7 @@ window.todos = (raiz, seletor) => {
 };
 `;
 
-test('Página e Números no Chromium: duas colunas (D-155), prévia com destaque, relatórios, O que melhorar e Ver os N clientes', async (t) => {
+test('Números no Chromium: duas colunas (D-155), relatórios, O que melhorar e Ver os N clientes', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const pacote = await build({
@@ -206,128 +166,8 @@ test('Página e Números no Chromium: duas colunas (D-155), prévia com destaque
         };
       });
 
-    // ── P09 · Página ──
-    await pagina.goto(`${ORIGEM}/portal_corretor/pagina`);
-    await pagina.evaluate(() => (window as any).abrir('pagina'));
-    await esperar();
-    let r: any = await colunas();
-    assert.match(r.esquerda, /rafael/);
-    assert.match(r.esquerda, /Sua Página está no ar em/);
-    assert.match(r.esquerda, /Refazer a página com IA/);
-    // "O que aparece" (R4): uma linha por bloco, com a chave `urbi-toggle` que mostra ou oculta.
-    const blocos = await pagina.evaluate(() => {
-      const w = window as any;
-      const esq = document.querySelector('urbi-hospedeiro[slot="esquerda"]');
-      return { tipos: w.todos(esq, 'urbi-linha[data-bloco]').map((l: Element) => l.getAttribute('data-bloco')), chaves: w.todos(esq, 'urbi-toggle').length };
-    });
-    assert.deepEqual(blocos.tipos, ['apresentacao', 'destaques', 'imoveis', 'sobre', 'bairros', 'formulario', 'contato', 'atendente']);
-    assert.equal(blocos.chaves, 7, 'uma chave por bloco; o Atendente do site liga em Agentes');
-    const hrefAgentes = await pagina.evaluate(() => {
-      const w = window as any;
-      const esq = document.querySelector('urbi-hospedeiro[slot="esquerda"]');
-      return w.todos(esq, 'urbi-linha[data-bloco="atendente"] urbi-botao').map((b: Element) => b.getAttribute('href'));
-    });
-    assert.deepEqual(hrefAgentes, ['/portal_corretor/ajustes/agentes'], 'o atalho "Em Agentes" usa o endereço registrado');
-    assert.match(r.esquerda, /Quem é você/);
-    assert.match(r.esquerda, /O que aparece/);
-    assert.match(r.centro, /Pré-visualização/);
-    assert.match(r.centro, /Rafael Gualberto/, 'a prévia é a página pública');
-    assert.doesNotMatch(r.centro, /CRECI/, 'sem CRECI, a capa não o mostra (D-93)');
-    assert.match(r.centro, /Na prévia o formulário não envia/);
-    assert.match(r.direita, /Bloco: Apresentação/);
-    assert.match(r.direita, /Editar em Ajustes › Conta e marca/);
-    assert.match(r.direita, /Adicione seu CRECI ao perfil/);
-    assert.match(r.direita, /Contatos pelo formulário/);
-    assert.match(r.direita, /Salvar bloco/, 'ajustes do bloco na própria coluna');
-    assert.doesNotMatch(r.direita, /Editar bloco/);
-    assert.match(r.direita, /Copiar link/);
-    assert.equal(r.estilos, 0, `nenhum <style> nem style= na tela (a exceção da prévia fica no shadow dela): ${await pagina.evaluate(() => [...document.querySelectorAll('#raiz style, #raiz [style]')].map((e) => e.outerHTML.slice(0, 120)).join(' | '))}`);
-    await medirMoldura('Página');
-
-    // Nenhum botão `pequeno` na Página (D-128).
-    const pequenos = await pagina.evaluate(() => (window as any).todos(document, 'urbi-botao').filter((b: Element) => b.hasAttribute('pequeno')).map((b: Element) => b.textContent!.trim()));
-    assert.deepEqual(pequenos, []);
-
-    // Celular: a prévia tem largura de celular; Computador: ocupa o centro.
-    const largura = () =>
-      pagina.evaluate(() => {
-        const w = window as any;
-        const p = w.todos(document, 'pc-previa-pagina')[0];
-        return { dispositivo: p.getAttribute('dispositivo'), largura: p.shadowRoot.querySelector('.tela').getBoundingClientRect().width };
-      });
-    let l = await largura();
-    assert.equal(l.dispositivo, 'celular');
-    assert.ok(l.largura <= 302, `celular com ${l.largura}px`);
-    await pagina.evaluate(() => {
-      const w = window as any;
-      const b = w.todos(document, 'urbi-botao-alternar').find((x: any) => x.textContent.includes('Computador'));
-      b.dispatchEvent(new CustomEvent('urbi:botao-alternar-change', { detail: true }));
-    });
-    await esperar();
-    l = await largura();
-    assert.equal(l.dispositivo, 'computador');
-    assert.ok(l.largura > 392, `computador com ${l.largura}px`);
-
-    // Par exclusivo: clicar no botão já ligado não o apaga (o primitivo inverte o próprio `ligado`).
-    const ligados = () =>
-      pagina.evaluate(() => {
-        const w = window as any;
-        const o: Record<string, boolean> = {};
-        for (const b of w.todos(document, 'urbi-botao-alternar')) {
-          const n = b.textContent.trim();
-          if (n === 'Celular' || n === 'Computador') o[n] = b.ligado;
-        }
-        return o;
-      });
-    const clicar = async (nome: string) => {
-      await pagina.evaluate((n: string) => {
-        const w = window as any;
-        const b = w.todos(document, 'urbi-botao-alternar').find((x: any) => x.textContent.trim() === n);
-        b.ligado = !b.ligado; // o que o primitivo faz ao clique
-        b.dispatchEvent(new CustomEvent('urbi:botao-alternar-change', { detail: b.ligado }));
-      }, nome);
-      await esperar();
-    };
-    assert.deepEqual(await ligados(), { Celular: false, Computador: true });
-    await clicar('Computador');
-    assert.deepEqual(await ligados(), { Celular: false, Computador: true }, 'Computador segue aceso');
-    assert.equal((await largura()).dispositivo, 'computador');
-    await clicar('Celular');
-    assert.deepEqual(await ligados(), { Celular: true, Computador: false });
-    await clicar('Celular');
-    assert.deepEqual(await ligados(), { Celular: true, Computador: false }, 'Celular segue aceso');
-    assert.equal((await largura()).dispositivo, 'celular');
-
-    // Escolher "Imóveis em destaque": vira o selecionado, vai para a URL e ganha contorno na prévia.
-    await pagina.evaluate(() => {
-      const w = window as any;
-      w.todos(document, 'urbi-botao').find((b: Element) => b.textContent!.trim().startsWith('Imóveis em destaque'))!.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
-    });
-    await esperar();
-    await esperar();
-    r = await colunas();
-    assert.match(r.url, /item=destaques/);
-    assert.match(r.direita, /Bloco: Imóveis em destaque/);
-    const escolhas = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="direita"]'), 'urbi-checkbox').map((c: any) => [c.getAttribute('label'), c.hasAttribute('marcado')]));
-    assert.deepEqual(escolhas, [['IM-0001 · Casa 4 quartos', true], ['IM-0002 · Apto', false]], 'destaques escolhidos na própria coluna');
-    const destaque = await pagina.evaluate(() => {
-      const w = window as any;
-      const pub = w.todos(document, 'pc-pagina-publica')[0];
-      return [...pub.shadowRoot.querySelectorAll('.destacado')].map((e: Element) => e.querySelector('h2')?.textContent);
-    });
-    assert.deepEqual(destaque, ['Imóveis em destaque']);
-    const contorno = await pagina.evaluate(() => {
-      const w = window as any;
-      const pub = w.todos(document, 'pc-pagina-publica')[0];
-      const e = pub.shadowRoot.querySelector('.destacado');
-      const c = getComputedStyle(e);
-      return { estilo: c.outlineStyle, largura: c.outlineWidth, cor: c.outlineColor };
-    });
-    assert.equal(contorno.estilo, 'solid');
-    assert.equal(contorno.largura, '3px');
-    assert.notEqual(contorno.cor, 'rgba(0, 0, 0, 0)');
-
     // ── P10 · Números ──
+    let r: any;
     await pagina.goto(`${ORIGEM}/portal_corretor/numeros?relatorio=funil`);
     await pagina.evaluate(() => (window as any).abrir('numeros'));
     await esperar();
@@ -476,165 +316,6 @@ test('Página e Números no Chromium: duas colunas (D-155), prévia com destaque
       (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])[0],
     );
     assert.deepEqual(propostasB, ['Propostas recebidas', '9'], 'a leitura da conta B é a exibida');
-    assert.deepEqual(erros, []);
-  } finally {
-    await navegador.close();
-  }
-});
-
-test('Página no Chromium: Subir e Descer nos ajustes do bloco gravam a nova ordem e mantêm o mesmo bloco', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${MOLDURA_DE_TESTE}</style></head><body><div id="raiz"></div><script>${PROFUNDO}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
-  const navegador = await pw.chromium.launch();
-  try {
-    const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
-    const erros: string[] = [];
-    pagina.on('pageerror', (e: Error) => erros.push(e.message));
-    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
-    const esperar = () => pagina.waitForTimeout(120);
-    await pagina.goto(`${ORIGEM}/portal_corretor/pagina?item=imoveis`);
-    await pagina.evaluate(() => (window as any).abrir('pagina'));
-    await esperar();
-    // Os dois controles ficam no cartão "Bloco: …" da coluna da direita, com rótulo que nomeia o bloco.
-    const estadoBotoes = () => pagina.evaluate(() => {
-      const w = window as any;
-      const dir = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]');
-      const card = w.todos(dir, 'urbi-card')[0];
-      const bot = (pref: string) => w.todos(card, 'urbi-botao').find((b: Element) => (b.getAttribute('ariaLabel') ?? '').startsWith(pref));
-      return { titulo: card.getAttribute('titulo'), subir: bot('Subir')?.hasAttribute('desabilitado'), descer: bot('Descer')?.hasAttribute('desabilitado'), rotuloDescer: bot('Descer')?.getAttribute('ariaLabel') };
-    });
-    const clicar = async (pref: string) => {
-      await pagina.evaluate((p: string) => {
-        const w = window as any;
-        const card = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-card')[0];
-        w.todos(card, 'urbi-botao').find((b: Element) => (b.getAttribute('ariaLabel') ?? '').startsWith(p)).click();
-      }, pref);
-      await esperar();
-    };
-    const tipos = (b: { tipo: string }[]) => b.map((x) => x.tipo);
-    const antes = BLOCOS.map((b) => b.tipo);
-    let e = await estadoBotoes();
-    assert.match(e.titulo!, /^Bloco: /);
-    assert.equal(e.subir, false);
-    assert.equal(e.descer, false);
-    assert.match(e.rotuloDescer!, /^Descer /);
-    const tituloAntes = e.titulo;
-    await clicar('Descer');
-    let puts = await pagina.evaluate(() => (window as any).puts);
-    assert.equal(puts.length, 1, 'um PUT');
-    const esperado = [...antes];
-    [esperado[2], esperado[3]] = [esperado[3], esperado[2]];
-    assert.deepEqual(tipos(puts[0].blocos), esperado, 'o bloco desceu uma posição');
-    e = await estadoBotoes();
-    assert.equal(e.titulo, tituloAntes, 'os ajustes seguem mostrando o mesmo bloco');
-    // Limites: Subir no primeiro e Descer no último ficam desabilitados.
-    await pagina.evaluate(() => { history.replaceState(null, '', '/portal_corretor/pagina?item=apresentacao'); (window as any).desenhar(); });
-    await esperar();
-    e = await estadoBotoes();
-    assert.deepEqual([e.subir, e.descer], [true, false], 'primeiro bloco: só Descer');
-    await pagina.evaluate(() => { history.replaceState(null, '', '/portal_corretor/pagina?item=contato'); (window as any).desenhar(); });
-    await esperar();
-    e = await estadoBotoes();
-    assert.deepEqual([e.subir, e.descer], [false, true], 'último bloco: só Subir');
-    // Sem `?item` o primeiro bloco é o selecionado; ao descer, a seleção acompanha o bloco movido.
-    await pagina.evaluate(() => { history.replaceState(null, '', '/portal_corretor/pagina'); (window as any).desenhar(); });
-    await esperar();
-    const primeiro = (await estadoBotoes()).titulo;
-    await clicar('Descer');
-    puts = await pagina.evaluate(() => (window as any).puts);
-    assert.equal(puts.length, 2);
-    assert.equal(puts[1].blocos[1].tipo, 'apresentacao', 'o primeiro bloco foi para a segunda posição');
-    assert.equal((await estadoBotoes()).titulo, primeiro, 'sem ?item, os ajustes continuam no mesmo bloco');
-    // Subir: a apresentação está agora na 2ª posição (no meio), então Subir está habilitado. Espera por
-    // condição observável (PUT gravado, prévia relida e redesenhada), sem tempo fixo.
-    assert.equal((await estadoBotoes()).subir, false, 'bloco no meio: Subir habilitado');
-    const previasAntes: number = await pagina.evaluate(() => (window as any).previas ?? 0);
-    await pagina.evaluate(() => {
-      const w = window as any;
-      const card = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-card')[0];
-      w.todos(card, 'urbi-botao').find((b: Element) => (b.getAttribute('ariaLabel') ?? '').startsWith('Subir')).click();
-    });
-    await pagina.waitForFunction((n: number) => ((window as any).puts?.length ?? 0) >= 3 && ((window as any).previas ?? 0) > n, previasAntes, { timeout: 5000 });
-    puts = await pagina.evaluate(() => (window as any).puts);
-    assert.equal(puts.length, 3, 'Subir gravou um PUT');
-    const aposSubir = tipos(puts[1].blocos);
-    [aposSubir[0], aposSubir[1]] = [aposSubir[1], aposSubir[0]];
-    assert.deepEqual(tipos(puts[2].blocos), aposSubir, 'o bloco subiu uma posição');
-    assert.equal(puts[2].blocos[0].tipo, 'apresentacao', 'a apresentação voltou à primeira posição');
-    // A prévia servida acompanha a nova ordem e o bloco movido segue contornado (`destacar` → classe `destacado`).
-    await pagina.waitForFunction((titulo: string) => {
-      const w = window as any;
-      return w.todos(document.body, '.destacado').some((e: Element) => (e.textContent ?? '').includes(titulo));
-    }, 'Encontre o imóvel certo comigo', { timeout: 5000 });
-    const servida: string[] = await pagina.evaluate(() => (window as any).previaServida);
-    assert.deepEqual(servida, tipos(puts[2].blocos).filter((tp: string) => BLOCOS.find((b) => b.tipo === tp)!.ativo), 'a prévia reflete a ordem gravada');
-    const contornados: string[] = await pagina.evaluate(() => (window as any).todos(document.body, '.destacado').map((e: Element) => (e.textContent ?? '').replace(/\s+/g, ' ').trim()));
-    assert.equal(contornados.length, 1, 'um só bloco contornado na prévia');
-    assert.match(contornados[0], /Encontre o imóvel certo comigo/, 'o bloco movido segue contornado');
-    assert.equal((await estadoBotoes()).titulo, primeiro, 'depois de Subir, os ajustes seguem no mesmo bloco');
-    assert.deepEqual(erros, []);
-  } finally {
-    await navegador.close();
-  }
-});
-
-test('Página no Chromium: o que o corretor digita em "Quem é você" com o salvar em voo não se perde e o Salvar segue habilitado', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${MOLDURA_DE_TESTE}</style></head><body><div id="raiz"></div><script>${PROFUNDO}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
-  const navegador = await pw.chromium.launch();
-  try {
-    const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
-    const erros: string[] = [];
-    pagina.on('pageerror', (e: Error) => erros.push(e.message));
-    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
-    const esperar = () => pagina.waitForTimeout(120);
-    await pagina.goto(`${ORIGEM}/portal_corretor/pagina`);
-    await pagina.evaluate(() => (window as any).abrir('pagina'));
-    await esperar();
-    const digitar = (rotulo: string, valor: string) => pagina.evaluate(([r, v]: string[]) => {
-      const w = window as any;
-      const card = w.todos(document.body, 'urbi-card').find((c: Element) => c.getAttribute('titulo') === 'Quem é você');
-      const campo = w.todos(card, 'urbi-input, urbi-textarea').find((c: Element) => c.getAttribute('label') === r);
-      campo.dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: v }, bubbles: true }));
-    }, [rotulo, valor]);
-    const lerEstado = () => pagina.evaluate(() => {
-      const w = window as any;
-      const card = w.todos(document.body, 'urbi-card').find((c: Element) => c.getAttribute('titulo') === 'Quem é você');
-      const nome = w.todos(card, 'urbi-input').find((c: Element) => c.getAttribute('label') === 'Seu nome');
-      const salvar = w.todos(document.body, 'urbi-botao').find((b: Element) => (b.textContent ?? '').trim() === 'Salvar');
-      return { nome: nome.getAttribute('valor'), desabilitado: salvar.hasAttribute('desabilitado') };
-    });
-    const clicarSalvar = () => pagina.evaluate(() => {
-      const w = window as any;
-      w.todos(document.body, 'urbi-botao').find((b: Element) => (b.textContent ?? '').trim() === 'Salvar').click();
-    });
-    // Segura a resposta do PUT: o teste controla quando o salvar volta.
-    await pagina.evaluate(() => { const w = window as any; w.portaoPut = new Promise((ok) => { w.liberarPut = ok; }); });
-    await digitar('Seu nome', 'Rafael G.');
-    await esperar();
-    assert.equal((await lerEstado()).desabilitado, false, 'com rascunho, Salvar habilitado');
-    await clicarSalvar();
-    await pagina.waitForFunction(() => ((window as any).puts?.length ?? 0) >= 1, null, { timeout: 5000 });
-    await digitar('Seu nome', 'Rafael Gualberto Silva');
-    await pagina.evaluate(() => (window as any).liberarPut());
-    await pagina.evaluate(() => { (window as any).portaoPut = null; });
-    await esperar();
-    let e = await lerEstado();
-    assert.equal(e.nome, 'Rafael Gualberto Silva', 'o campo mantém o texto digitado durante o voo');
-    assert.equal(e.desabilitado, false, 'Salvar habilitado para gravar a diferença');
-    await clicarSalvar();
-    await pagina.waitForFunction(() => ((window as any).puts?.length ?? 0) >= 2, null, { timeout: 5000 });
-    await esperar();
-    const puts = await pagina.evaluate(() => (window as any).puts);
-    assert.equal(puts[0].nome_exibicao, 'Rafael G.', 'o primeiro PUT leva o que foi enviado no clique');
-    assert.equal(puts[1].nome_exibicao, 'Rafael Gualberto Silva', 'o segundo PUT leva o texto novo');
-    // Sem edição durante o voo (caso 1 da tabela): rascunho limpo e Salvar desabilitado.
-    e = await lerEstado();
-    assert.equal(e.desabilitado, true, 'sem edição no voo, depois do sucesso o Salvar fica desabilitado');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();

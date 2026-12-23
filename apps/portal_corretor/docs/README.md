@@ -143,7 +143,7 @@ Editar contato, Perfil de busca, Próximo passo, Mudar etapa, Registrar envio, o
 situação dele, a autorização de venda, Pedir ao cliente, Nova seleção, Nome e endereço da
 Página, os textos e o agendamento das peças do Estúdio, os convites e as suas respostas às objeções do
 Negociador, os formulários de Clientes › Negociações e da Nova proposta, a Nova peça, o Novo pedido e
-o Usar outra ferramenta do Estúdio e o Refazer a página com IA, entre outros). Se o telefone já é de outro contato, **Abrir <nome>** abre a ficha dele, e
+o Usar outra ferramenta do Estúdio e o Refazer os textos com IA, entre outros). Se o telefone já é de outro contato, **Abrir <nome>** abre a ficha dele, e
 **Corrigir** volta ao formulário. Clicar fora do formulário ou apertar Esc também cancela e descarta o que foi digitado, como o **Cancelar**. Se a gravação falhar por rede ou erro do servidor, antes de salvar de novo confira na lista se o registro já não entrou, porque o servidor pode ter gravado antes de a resposta se perder.
 
 Onde reenviar repetiria algo para fora, o app confere antes de deixar enviar de novo: na **oferta**, na

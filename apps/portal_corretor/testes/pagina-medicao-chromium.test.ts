@@ -5,8 +5,8 @@ import { build } from 'esbuild';
 
 // #292 no DOM de verdade (Chromium): a página pública manda **um** sinal de visita por aba e por dia
 // (recarregar não conta de novo; outra aba conta), um sinal `whatsapp` por toque num botão de WhatsApp,
-// nada na prévia, nada sem `url_sinal` e nada com `navigator.webdriver`. E o cartão "Últimos 30 dias" da
-// tela Página (P09b) nos seus estados. Rotas e envio simulados, sem rede. Sem Playwright, pula.
+// nada na prévia, nada sem `url_sinal` e nada com `navigator.webdriver`. E a aba Números da
+// tela Página (R5-20) nos seus estados. Rotas e envio simulados, sem rede. Sem Playwright, pula.
 
 function playwright(): any {
   try {
@@ -22,7 +22,7 @@ const SINAL = 'https://app.exemplo/api/wh/portal_corretor/wh_sinal';
 const ENTRADA = `
 import { render } from 'lit';
 import './frontend/publico/pagina-publica';
-import { cartaoNumeros } from './frontend/telas/pagina';
+import { numerosDaPagina } from './frontend/telas/pagina';
 window.sinais = [];
 const fetchOriginal = window.fetch;
 window.fetch = async (url, op) => {
@@ -58,12 +58,17 @@ window.montar = async (o = {}) => {
 };
 window.cartao = (n, noAr) => {
   document.body.innerHTML = '<div id="c"></div>';
-  render(cartaoNumeros(n, noAr), document.getElementById('c'));
-  return document.getElementById('c').textContent.replace(/\\s+/g, ' ').trim();
+  const c = document.getElementById('c');
+  render(numerosDaPagina(n, noAr, { dias: n?.dias ?? 30, aoEscolher: () => {}, aoTentar: () => {} }), c);
+  return {
+    texto: c.textContent.replace(/\\s+/g, ' ').trim(),
+    kpis: [...c.querySelectorAll('urbi-kpi')].map((k) => [k.getAttribute('rotulo'), k.getAttribute('valor')]),
+    titulos: [...c.querySelectorAll('urbi-card')].map((k) => k.getAttribute('titulo')),
+  };
 };
 `;
 
-test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia e robô não contam; o cartão de 30 dias', async (t) => {
+test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia e robô não contam; a aba Números', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const pacote = await build({
@@ -145,20 +150,28 @@ test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia
     });
     assert.deepEqual(await sinais(r.p), [], 'navigator.webdriver: toque no WhatsApp também não conta');
 
-    // ---- O cartão "Últimos 30 dias" (P09b) nos estados.
-    // Sem espaços, para comparar o texto sem depender de como o lit quebra as linhas do molde.
-    const cartao = async (n: unknown, noAr: boolean) => String(await r.p.evaluate(([n, noAr]: [unknown, boolean]) => (window as any).cartao(n, noAr), [n, noAr])).replace(/\s/g, '');
-    const sem = (t: string) => t.replace(/\s/g, '');
+    // ---- A aba Números (R5-20) nos estados. Ausência é traço e frase, nunca zero.
+    type Saida = { texto: string; kpis: [string, string][]; titulos: string[] };
+    const cartao = (n: unknown, noAr: boolean) => r.p.evaluate(([n, noAr]: [unknown, boolean]) => (window as any).cartao(n, noAr), [n, noAr]) as Promise<Saida>;
     const antigo = new Date(Date.now() - 60 * 86400e3).toISOString();
-    assert.equal(
-      await cartao({ visitas_30d: 312, cliques_whatsapp_30d: 41, contatos_30d: 6, medindo_desde: antigo }, true),
-      sem('Visitas à página312Cliques no WhatsApp41Contatos pelo formulário6Contagem aproximada: não conta robôs nem a mesma visita duas vezes no dia.'),
-    );
-    assert.equal(await cartao({ visitas_30d: null, cliques_whatsapp_30d: null, contatos_30d: 0, medindo_desde: null }, false), sem('Publique a página para começar a medir.'));
-    assert.match(await cartao({ visitas_30d: null, cliques_whatsapp_30d: null, contatos_30d: 2, medindo_desde: null }, true), /^ToqueemAtualizaragoraparacomeçaramedirvisitasecliques\.Contatospeloformulário2$/);
-    const zero = await cartao({ visitas_30d: 0, cliques_whatsapp_30d: 0, contatos_30d: 0, medindo_desde: new Date(Date.now() - 3 * 86400e3).toISOString() }, true);
-    assert.match(zero, /^Visitasàpágina0CliquesnoWhatsApp0Contatospeloformulário0Contagemaproximada/, 'zero é zero');
-    assert.match(zero, /Medindodesde\d{2}\/\d{2}\.$/, 'há menos de 30 dias: desde quando');
+    const horarios = { linhas: ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'], colunas: ['6h', '9h', '12h', '15h', '18h', '21h'], matriz: [[1, 0, 0, 0, 0, 0]], total: 1, truncado: false, frase: 'Frase pronta da rota.' };
+    const base = { dias: 30, fuso: 'America/Sao_Paulo', visitas: 312, cliques_whatsapp: 41, contatos: 6, medindo_desde: antigo, horarios, fontes: [{ fonte: 'instagram', visitas: 3 }, { fonte: 'Sem origem no link', visitas: 1 }] };
+    const cheio = await cartao(base, true);
+    assert.deepEqual(cheio.kpis, [['Visitas', '312'], ['Contatos', '6'], ['Cliques no WhatsApp', '41']]);
+    assert.deepEqual(cheio.titulos, ['Mapa de horários', 'De onde vêm']);
+    assert.match(cheio.texto, /Frase pronta da rota\./, 'a frase do mapa vem da rota, sem reescrever');
+    assert.match(cheio.texto, /Instagram 3 visitas Sem origem no link 1 visita/);
+    assert.doesNotMatch(cheio.texto, /Medindo desde/, 'primeiro sinal de antes do período');
+    const fora = await cartao({ ...base, visitas: null, cliques_whatsapp: null, horarios: null, fontes: [] }, false);
+    assert.equal(fora.texto, 'Publique a página para começar a medir.');
+    assert.deepEqual(fora.kpis, []);
+    const semMedir = await cartao({ ...base, visitas: null, cliques_whatsapp: null, contatos: 2, medindo_desde: null, horarios: null, fontes: [] }, true);
+    assert.deepEqual(semMedir.kpis, [['Visitas', '—'], ['Contatos', '2'], ['Cliques no WhatsApp', '—']]);
+    assert.match(semMedir.texto, /Toque em Atualizar agora para começar a medir visitas e cliques\./);
+    const zero = await cartao({ ...base, visitas: 0, cliques_whatsapp: 0, contatos: 0, medindo_desde: new Date(Date.now() - 3 * 86400e3).toISOString(), fontes: [] }, true);
+    assert.deepEqual(zero.kpis, [['Visitas', '0'], ['Contatos', '0'], ['Cliques no WhatsApp', '0']], 'com a medição ligada, zero é zero');
+    assert.match(zero.texto, /Sem visitas no período\./);
+    assert.match(zero.texto, /Medindo desde \d{2}\/\d{2}\./, 'primeiro sinal dentro do período: desde quando');
     await robo.close();
   } finally {
     await navegador.close();
