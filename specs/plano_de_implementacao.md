@@ -374,7 +374,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **Issue #429** (onde ficam a Fila do dia, a Agenda, a Dica e "Precisa de você"): a resposta proposta é a D-162; a issue fecha quando a R5-10 entrar na `main`, ou antes, se o dono confirmar a decisão.
 - **Sobras da rodada 4 que a rodada 5 absorve:** "Mínimo aceito" e "Alvo" escondidos e o botão Editar do mandato (I5, PR #435) vão na R5-16; a hora na trilha de Para você (I4) vai na R5-F1 e na R5-12; "Só por link" igual a "Só você" (I6) vira duas opções na R5-18 (D-170); documentos e trilha dos agentes na ficha (I5) vão na R5-14. As demais sobras da fase 1.8 continuam como estão.
 - **O arco #360 continua pausado** por ordem do dono (20/12/2026). A rodada 5 não o reabre: o B13 e a conferência visual das telas da rodada 4 seguem com o dono.
-- **A versão 0.1.90** (PR #443 e issues #440 a #442, avisos do boot do Pinguim) não é desta fase; a rodada 5 não mexe em `versao`. Como o PR #443 mexe no manifesto, ele entra antes da R5-02 (ou a R5-02 traz a `main` antes da revisão).
+- **A versão 0.1.90** (PR #443, SDK 131) entrou na `main` em 23/12/2026 e não mudou tela; a rodada 5 não mexe em `versao`. O plano e o mockup continuam valendo como estão (os componentes são os mesmos no SDK 118 e no 131).
 
 ## Fase 2 — Validação com corretores reais (spec 15.2)
 

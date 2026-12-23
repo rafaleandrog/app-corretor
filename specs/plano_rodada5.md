@@ -52,7 +52,7 @@ e uma guarda-chuva propostas (seção 11), nenhuma mudança de esquema.
 
 ### 2.1 De onde o app parte
 
-O app tem 36 telas autenticadas no código (versão 0.1.89 do manifesto). A rodada 4 (arco #360, fases I0 a I10)
+O app tem 36 telas autenticadas no código (levantamento feito na versão 0.1.89; a `main` hoje está na 0.1.90, que não mudou tela). A rodada 4 (arco #360, fases I0 a I10)
 já entregou a moldura de duas colunas, o Início com a conversão, Para você, Agentes, Clientes e ficha, Negócio,
 Imóveis, Estúdio, Página e Ajustes, e levou as páginas públicas ao padrão Miami. O arco está pausado por ordem do
 dono desde 20/12/2026, com a frente de fluxo (B1 a B15) inteira na `main`.
@@ -141,12 +141,12 @@ as funções; a rodada 5 olha a forma das telas. O que vale trazer e o que não 
 - **Contrato de UI:** a tela autenticada é montada só com primitivos `urbi-*`. Sem `div` de layout, sem `style=`,
   sem CSS. Uma app pode sair do contrato inteiro (`"ui": false`), e foi isso que o PR #353 fez e o #354 desfez em
   14/12/2026. A rodada 5 **fica dentro do contrato**.
-- **Tema de app** (SDK 114 em diante; o app está no 118): o manifesto aponta um arquivo `frontend/tema.css` com os
+- **Tema de app** (SDK 114 em diante; o app está no 131 desde a versão 0.1.90): o manifesto aponta um arquivo `frontend/tema.css` com os
   tokens de cor, fonte e forma. A plataforma aplica só nas telas do app; a barra de cima e o menu seguem o tema da
   instância. Cada pessoa pode ligar "Ignorar temas de apps" nas preferências, e a instância pode bloquear.
 - **Claro ou escuro é da pessoa:** com as duas variantes no tema, a plataforma usa a do esquema que a pessoa
   escolheu. A homologação hoje está no claro.
-- **Os componentes são os mesmos no SDK 118 e no 131.** O desenho não exige atualizar o SDK.
+- **Os componentes são os mesmos no SDK 118 e no 131.** O levantamento foi feito com o 118 e o desenho montado na homologação, já no 131; a subida do SDK (versão 0.1.90, PR #443) não muda nada do desenho.
 - **O que a plataforma não tem** está na seção 9, com o substituto usado.
 
 ### 2.5 Prova de que o desenho é possível
@@ -686,7 +686,7 @@ Depende de: #<issues>. Item do Estado da Arte: § 5.
 | Muitos PRs pequenos nos mesmos arquivos | Conflito e retrabalho | Arquivos de colisão em sequência; quatro trilhas que não se cruzam |
 | Sessão com modelo simples sair do desenho | Tela diferente da referência | Regras curtas, roteiro por tela, teste de estrutura e conferência visual em todo PR; as issues delicadas estão marcadas |
 | Implementar antes de o dono aprovar as referências | Quebra a regra do repositório | R5-00 é a primeira issue e nada começa antes dela |
-| A versão 0.1.90 em andamento (PR #443, issues #440 a #442) | Conflito no manifesto com a issue do tema | A rodada 5 não mexe em `versao`; o PR #443 entra antes da R5-02, ou a R5-02 traz a `main` antes da revisão |
+| A `main` andar enquanto a rodada espera (a 0.1.90 entrou em 23/12/2026, com o SDK 131) | Conflito em arquivos de colisão, como o manifesto e o plano | Cada issue parte da `main` do dia; a R5-02 mexe numa linha só do manifesto e não sobe `versao` |
 
 ---
 
@@ -705,7 +705,7 @@ Nada disso tem prazo; enquanto o item 3 não acontecer, vale a rodada 4.
 ## 14. Como este plano foi conferido
 
 - As 36 telas do código foram lidas uma a uma (blocos, botões, rotas, estados, celular, CSS).
-- A documentação dos componentes foi comparada entre o SDK 118 (instalado) e o 131 (publicado): os componentes são os mesmos.
+- A documentação dos componentes foi comparada entre o SDK 118 (instalado na época do levantamento) e o 131 (o de hoje, desde a 0.1.90): os componentes são os mesmos.
 - As quatro novidades foram conferidas no código: a regra `combina` (`comum/imoveis.ts`), a rota de tarefas
   (`POST /atividades`, `backend/crm.ts`), o ditado (`POST /imoveis/ia`, `backend/imoveis.ts`), os sinais da Página
   (`sinais_pagina` em `schema.json`) e o fuso (`comum/fuso.ts`).
