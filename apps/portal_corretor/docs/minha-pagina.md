@@ -22,13 +22,15 @@ e à direita a **Prévia**. No celular ficam as abas, e o botão **Ver a prévia
   - Fora do ar, o aviso com o endereço e o botão **Publicar**.
   - **Quem é você**, só para conferir: foto, nome, frase de apresentação, WhatsApp e **CRECI (opcional)**, com o
     atalho **Editar em Ajustes › Seu perfil**. Sem CRECI, a página publica do mesmo jeito (aviso discreto, nunca erro).
-    O nome que aparece na página se muda na aba **Endereço**; a frase, no lápis do bloco **Apresentação**.
+    O cartão diz onde se muda cada coisa: o nome, na aba **Endereço**; a frase, no lápis do bloco
+    **Apresentação**; WhatsApp, CRECI e foto, em Seu perfil.
   - **O que aparece:** uma linha por bloco, com as setas que mudam a ordem, o **lápis** e a chave que liga e
     desliga (no celular, as setas e o lápis ficam no menu da linha). A linha **Atendente do site** tem o atalho
     para **Ajustes › Agentes** e, para quem pode ligá-lo, a chave. No fim, **Refazer os textos com IA**.
   - O lápis abre os campos do bloco numa janela (título, texto, bairros, o cartão do corretor ou a escolha dos
     destaques, até 6), com **Salvar bloco** e **Descartar**. Fechar a janela sem salvar guarda o que foi digitado:
-    a linha mostra **Mudança não salva** até você salvar ou descartar. Abrir outro bloco descarta.
+    a linha mostra **Mudança não salva** até você salvar ou descartar. Cada bloco guarda
+    o seu: abrir, salvar ou descartar um não mexe no que você digitou em outro.
 - **Aparência:** o **Modelo** (ver [Aparência](#aparência-os-temas)) e **Sua marca**, com o atalho para
   Ajustes › Seu perfil, onde se mudam a cor e a foto.
 - **Números:** ver [Medição](#medição).
@@ -189,7 +191,7 @@ não aparece. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
 
 ### Medição
 
-Com a página no ar, o app conta, nos **últimos 30 dias**:
+Com a página no ar, o app conta, no período escolhido na aba **Números** (7, 30 ou 90 dias):
 
 - **Visitas à página:** **uma por dia em cada aba do navegador**, entre o visitante pela sua página ou
   direto pela ficha de um imóvel (recarregar não conta de novo). Página → ficha na mesma aba e dia é

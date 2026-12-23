@@ -159,6 +159,8 @@ test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia
     const cheio = await cartao(base, true);
     assert.deepEqual(cheio.kpis, [['Visitas', '312'], ['Contatos', '6'], ['Cliques no WhatsApp', '41']]);
     assert.deepEqual(cheio.titulos, ['Mapa de horários', 'De onde vêm']);
+    const APROXIMADA = /Contagem aproximada: não conta robôs nem a mesma visita duas vezes no dia\./;
+    assert.match(cheio.texto, APROXIMADA, 'com a medição ligada, o aviso de contagem aproximada');
     assert.match(cheio.texto, /Frase pronta da rota\./, 'a frase do mapa vem da rota, sem reescrever');
     assert.match(cheio.texto, /Instagram 3 visitas Sem origem no link 1 visita/);
     assert.doesNotMatch(cheio.texto, /Medindo desde/, 'primeiro sinal de antes do período');
@@ -168,6 +170,7 @@ test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia
     const semMedir = await cartao({ ...base, visitas: null, cliques_whatsapp: null, contatos: 2, medindo_desde: null, horarios: null, fontes: [] }, true);
     assert.deepEqual(semMedir.kpis, [['Visitas', '—'], ['Contatos', '2'], ['Cliques no WhatsApp', '—']]);
     assert.match(semMedir.texto, /Toque em Atualizar agora para começar a medir visitas e cliques\./);
+    assert.doesNotMatch(semMedir.texto, APROXIMADA, 'sem medição, não há contagem a explicar');
     const zero = await cartao({ ...base, visitas: 0, cliques_whatsapp: 0, contatos: 0, medindo_desde: new Date(Date.now() - 3 * 86400e3).toISOString(), fontes: [] }, true);
     assert.deepEqual(zero.kpis, [['Visitas', '0'], ['Contatos', '0'], ['Cliques no WhatsApp', '0']], 'com a medição ligada, zero é zero');
     assert.match(zero.texto, /Sem visitas no período\./);

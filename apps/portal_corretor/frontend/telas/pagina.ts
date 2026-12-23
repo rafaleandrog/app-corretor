@@ -61,8 +61,8 @@ const estado = {
   salvando: false,
   ocupado: false,
   dispositivo: 'celular' as 'celular' | 'computador',
-  /** Rascunho dos campos do bloco selecionado (coluna da direita); some ao trocar de bloco ou salvar. */
-  rascunho: null as (Partial<Bloco> & { tipo: Bloco['tipo'] }) | null,
+  /** O digitado e não salvo de cada bloco; some só ao salvar ou descartar aquele bloco e na troca de conta. */
+  rascunhos: {} as Partial<Record<Bloco['tipo'], Partial<Bloco>>>,
   /** Imóveis marcados para a página, para escolher os destaques. */
   publicaveis: null as { codigo: string; titulo: string | null; tipo: string }[] | null,
   conta: null as number | null,
@@ -76,6 +76,8 @@ const estado = {
   /** O Atendente do site (`GET /agentes`); `null` enquanto não lido ou se a leitura falhar. */
   atendente: null as (AgenteTela & { pode_ligar?: boolean }) | null,
   gravandoAtendente: false,
+  /** Avança a cada leitura do Atendente e a cada gravação concluída: só a leitura mais nova que as duas vale. */
+  geracaoAtendente: 0,
   /** Janela "Ver a prévia" (celular). */
   previaAberta: false,
   /** Tema escolhido e ainda sendo gravado: a prévia já o mostra (#290). */
@@ -90,23 +92,20 @@ export function aoAbrirPagina() {
   if (estado.conta !== contaDeTrabalho()) {
     estado.visao = null;
     estado.previa = null;
-    estado.rascunho = null;
+    estado.rascunhos = {};
     estado.publicaveis = null;
     estado.temaEmEscolha = null;
     estado.erroTema = null;
     estado.atendente = null;
     estado.gravandoAtendente = false;
-    estado.previaAberta = false;
     // As travas são do gesto da conta anterior, que termina em silêncio e não as solta: a nova começa livre.
     estado.salvando = false;
     estado.ocupado = false;
   }
   estado.conta = contaDeTrabalho();
+  estado.previaAberta = false;
   // Os números são relidos a cada entrada, e o período volta ao do endereço (ou 30).
-  estado.geracaoNumeros++;
-  estado.numeros = null;
-  estado.falhaNumeros = false;
-  estado.lendoNumeros = false;
+  esquecerNumeros();
   const dias = Number(new URLSearchParams(window.location.search).get('dias'));
   estado.dias = PERIODOS_NUMEROS.find((d) => d === dias) ?? 30;
   void carregar();
@@ -134,16 +133,17 @@ async function carregar() {
     if (geracao === estado.geracao) estado.carregando = false;
   }
   redesenhar();
-  await Promise.all([carregarPrevia(geracao), carregarAtendente(geracao)]);
+  await Promise.all([carregarPrevia(geracao), carregarAtendente()]);
 }
 
 /** O Atendente do site: só para a chave de "O que aparece". Falhando, a linha fica sem chave, com o atalho. */
-async function carregarAtendente(geracao = estado.geracao) {
+async function carregarAtendente() {
+  const geracao = ++estado.geracaoAtendente;
   try {
     const r = await chamarApi('/agentes');
-    if (geracao === estado.geracao) estado.atendente = ((r?.agentes ?? []) as (AgenteTela & { pode_ligar?: boolean })[]).find((a) => a.modelo === 'atendente_site') ?? null;
+    if (geracao === estado.geracaoAtendente) estado.atendente = ((r?.agentes ?? []) as (AgenteTela & { pode_ligar?: boolean })[]).find((a) => a.modelo === 'atendente_site') ?? null;
   } catch {
-    if (geracao === estado.geracao) estado.atendente = null;
+    if (geracao === estado.geracaoAtendente) estado.atendente = null;
   }
   redesenhar();
 }
@@ -156,6 +156,8 @@ const alternarAtendente = (ligado: boolean) => noGesto(async (g) => {
   redesenhar();
   try {
     const novo = (await g.esperar(enviar('PATCH', `/agentes/${a.modelo}`, { ligado, versao: a.versao }))) as AgenteTela & { pode_ligar?: boolean };
+    // Uma leitura pedida antes desta gravação traria a chave e a versão de antes.
+    estado.geracaoAtendente++;
     estado.atendente = novo;
     urbiVerso.notificar('Salvo.', 'sucesso');
   } catch (e) {
@@ -170,6 +172,14 @@ const alternarAtendente = (ligado: boolean) => noGesto(async (g) => {
     }
   }
 });
+
+/** Os números lidos deixam de valer, com a leitura em voo: a próxima exibição da aba lê de novo. */
+function esquecerNumeros() {
+  estado.geracaoNumeros++;
+  estado.numeros = null;
+  estado.falhaNumeros = false;
+  estado.lendoNumeros = false;
+}
 
 /** Os números do período (`GET /pagina/numeros`). Só a resposta do último pedido vale. */
 async function carregarNumeros() {
@@ -193,10 +203,7 @@ function escolherPeriodo(id: string) {
   const dias = PERIODOS_NUMEROS.find((d) => String(d) === id);
   if (!dias || dias === estado.dias) return;
   estado.dias = dias;
-  estado.geracaoNumeros++;
-  estado.numeros = null;
-  estado.falhaNumeros = false;
-  estado.lendoNumeros = false;
+  esquecerNumeros();
   abaNaUrl(String(dias), { chave: 'dias' });
   redesenhar();
 }
@@ -224,7 +231,6 @@ function emEdicao(): number {
 }
 
 function editar(tipo: string) {
-  if (estado.rascunho && estado.rascunho.tipo !== tipo) estado.rascunho = null;
   itemNaUrl(tipo);
   redesenhar();
 }
@@ -349,26 +355,27 @@ async function carregarPublicaveis() {
 
 /** O bloco como está na tela: o salvo com o rascunho por cima. */
 function blocoEditado(b: Bloco): Bloco {
-  return estado.rascunho?.tipo === b.tipo ? { ...b, ...estado.rascunho } : b;
+  return { ...b, ...estado.rascunhos[b.tipo] };
 }
 
 function mudar(b: Bloco, campos: Partial<Bloco>) {
-  estado.rascunho = { ...(estado.rascunho?.tipo === b.tipo ? estado.rascunho : { tipo: b.tipo }), ...campos };
+  estado.rascunhos[b.tipo] = { ...estado.rascunhos[b.tipo], ...campos };
   redesenhar();
 }
 
-/** Salva os campos do bloco selecionado (coluna da direita). */
+/** Salva os campos do bloco aberto na janela. O rascunho dos outros blocos não vai junto. */
 const salvarBloco = (i: number) => noGesto(async (g) => {
   const b = estado.visao!.pagina.blocos[i];
-  if (estado.rascunho?.tipo !== b.tipo) return;
   // Cada digitação troca o objeto do rascunho: se ainda é este quando o salvar volta, nada foi digitado no voo.
-  const enviado = estado.rascunho;
+  const enviado = estado.rascunhos[b.tipo];
+  if (!enviado) return;
   const novo = blocoEditado(b);
   if (novo.tipo === 'destaques') novo.codigos = (novo.codigos ?? []).slice(0, 6);
   const blocos = estado.visao!.pagina.blocos.map((x, k) => (k === i ? novo : x));
-  if (await salvar(g, { blocos }) && estado.rascunho === enviado) {
-    estado.rascunho = null;
-    itemNaUrl(null);
+  if (await salvar(g, { blocos }) && estado.rascunhos[b.tipo] === enviado) {
+    delete estado.rascunhos[b.tipo];
+    // Com outro bloco aberto enquanto este salvava, a janela é do outro.
+    if (itemDaUrl() === b.tipo) itemNaUrl(null);
   }
   redesenhar();
 });
@@ -430,6 +437,8 @@ async function acaoNoGesto(g: Gesto, rota: string, sucesso: string) {
   redesenhar();
   try {
     const r = await g.esperar(enviar('POST', rota));
+    // Publicar e atualizar podem ligar a medição: os números lidos antes ficaram velhos.
+    esquecerNumeros();
     urbiVerso.notificar(sucesso + (typeof r?.imoveis_publicados === 'number' ? ` ${r.imoveis_publicados} imóvel(is) na página.` : ''), 'sucesso');
     await carregar();
   } catch (e) {
@@ -460,7 +469,7 @@ async function copiar() {
   }
 }
 
-/** O que cada bloco faz, no diálogo e nos ajustes da direita. */
+/** O que cada bloco faz, na janela dele. */
 const DICA_BLOCO: Partial<Record<Bloco['tipo'], string>> = {
   apresentacao: 'O primeiro bloco abaixo da capa (foto, nome, CRECI se houver e WhatsApp): o título e o texto de apresentação.',
   imoveis: 'Mostra todos os imóveis marcados para a página, anunciados e com autorização vigente.',
@@ -516,7 +525,7 @@ const APOIO_BLOCO: Record<Bloco['tipo'], (v: Visao, b: Bloco) => string> = {
   contato: () => 'O cartão do corretor, com WhatsApp e Instagram',
 };
 
-/** "Quem é você": só mostra. O nome e a frase que a Página usa vêm de Seu perfil, do formulário do endereço e do bloco Apresentação. */
+/** "Quem é você": só mostra. O nome se muda na aba Endereço, a frase no bloco Apresentação, e o resto em Seu perfil. */
 function cartaoQuemEVoce(v: Visao) {
   const frase = v.pagina.blocos.find((b) => b.tipo === 'apresentacao')?.texto ?? '';
   const c = v.contato;
@@ -533,6 +542,7 @@ function cartaoQuemEVoce(v: Visao) {
         <urbi-prosa papel="secundario">WhatsApp: ${c?.whatsapp || 'não informado'}</urbi-prosa>
         <urbi-prosa papel="secundario">CRECI (opcional): ${c?.creci || 'sem CRECI'}</urbi-prosa>
       </urbi-linha>
+      <urbi-prosa papel="dica">O nome você muda na aba Endereço; a frase, no lápis do bloco Apresentação. WhatsApp, CRECI e foto ficam em Seu perfil.</urbi-prosa>
       ${v.sem_creci ? avisoCreci() : nothing}
       ${EDITAR_PERFIL()}
     </urbi-stack>
@@ -541,7 +551,7 @@ function cartaoQuemEVoce(v: Visao) {
 
 function linhaBloco(v: Visao, b: Bloco, i: number) {
   const nome = ROTULO_BLOCO[b.tipo];
-  const rascunho = estado.rascunho?.tipo === b.tipo;
+  const rascunho = !!estado.rascunhos[b.tipo];
   return linhaComControles(
     b.tipo,
     nome,
@@ -693,7 +703,7 @@ export function numerosDaPagina(n: NumerosDoPeriodo | null, noAr: boolean, op: {
 function abaNumeros(v: Visao) {
   const noAr = !!v.pagina.publicada_em;
   if (noAr && !estado.numeros && !estado.falhaNumeros && !estado.lendoNumeros) void carregarNumeros();
-  return numerosDaPagina(estado.numeros, noAr, { dias: estado.dias, falhou: estado.falhaNumeros, aoEscolher: escolherPeriodo, aoTentar: () => void carregarNumeros().then(redesenhar) });
+  return numerosDaPagina(estado.numeros, noAr, { dias: estado.dias, falhou: estado.falhaNumeros, aoEscolher: escolherPeriodo, aoTentar: () => (esquecerNumeros(), redesenhar()) });
 }
 
 // ── Endereço ──────────────────────────────────────────────────────────────────
@@ -777,7 +787,7 @@ function conteudoPrevia(v: Visao) {
 function camposDoBloco(i: number) {
   const salvo = estado.visao!.pagina.blocos[i];
   const b = blocoEditado(salvo);
-  const sujo = estado.rascunho?.tipo === salvo.tipo;
+  const sujo = !!estado.rascunhos[salvo.tipo];
   if (b.tipo === 'destaques' && !estado.publicaveis) void carregarPublicaveis();
   const escolhidos = b.codigos ?? [];
   return html`<urbi-stack>
@@ -811,7 +821,7 @@ function camposDoBloco(i: number) {
           : html`<urbi-prosa papel="dica">Marque imóveis para a página (na ficha do imóvel) para escolher os destaques.</urbi-prosa>`
       : nothing}
     <urbi-linha justificar="fim">
-      ${sujo ? html`<urbi-botao variante="texto" @click=${() => { estado.rascunho = null; fecharEditor(); }}>Descartar</urbi-botao>` : nothing}
+      ${sujo ? html`<urbi-botao variante="texto" @click=${() => { delete estado.rascunhos[salvo.tipo]; fecharEditor(); }}>Descartar</urbi-botao>` : nothing}
       <urbi-botao icone="fa-solid fa-check" ?desabilitado=${!sujo} ?carregando=${estado.salvando} @click=${() => void salvarBloco(i)}>Salvar bloco</urbi-botao>
     </urbi-linha>
   </urbi-stack>`;
@@ -821,7 +831,7 @@ function janelas(v: Visao) {
   const i = emEdicao();
   return html`${i >= 0
       ? html`<urbi-modal data-janela="bloco" title=${`Bloco: ${ROTULO_BLOCO[v.pagina.blocos[i].tipo]}`} maxWidth="520px"
-          .closeOnBackdrop=${!estado.rascunho} @urbi-modal:close=${fecharEditor}>${camposDoBloco(i)}</urbi-modal>`
+          .closeOnBackdrop=${!estado.rascunhos[v.pagina.blocos[i].tipo]} @urbi-modal:close=${fecharEditor}>${camposDoBloco(i)}</urbi-modal>`
       : nothing}
     ${estado.previaAberta && celular()
       ? html`<urbi-modal data-janela="previa" title="Prévia" @urbi-modal:close=${() => ((estado.previaAberta = false), redesenhar())}>${conteudoPrevia(v)}</urbi-modal>`

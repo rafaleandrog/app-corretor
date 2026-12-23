@@ -43,18 +43,40 @@ customElements.define('urbi-lista', class extends HTMLElement {
 });
 window.chamadas = [];
 window.puts = [];
-window.estado = { blocos: ${JSON.stringify(BLOCOS)}, tema: 'miami', publicada_em: '2026-11-03T12:00:00.000Z', versao: 3, atendente: 'ligado' };
+window.conta = 100;
+window.avisos = [];
+window.alertas = [];
+window.confirma = true;
+// Uma vez por chamada, pela chave 'METODO /caminho': \`falhar\` recusa sem gravar; \`segurar\` prende a resposta, já
+// montada com os dados da hora do pedido, até \`soltar\`.
+const falhas = {}, portoes = {}, presas = {};
+window.falhar = (chave, erro = {}) => void (falhas[chave] = Object.assign(new Error('Recusado no teste.'), { status: 422, ...erro }));
+window.segurar = (chave) => void (portoes[chave] = new Promise((ok) => (presas[chave] = ok)));
+window.soltar = (chave) => presas[chave]();
+window.estado = { blocos: ${JSON.stringify(BLOCOS)}, tema: 'miami', publicada_em: '2026-11-03T12:00:00.000Z', versao: 3, atendente: 'ligado', medindo: true, agente: {} };
 window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
   href: (s) => '/portal_corretor' + s,
   navegarSub: () => {},
   usuario: () => ({ id: 1, nome: 'Rafael' }),
-  contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } }),
-  notificar: () => {},
-  alertar: async () => {},
-  confirmar: async () => true,
+  contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: window.conta, nome: 'A' }], contaEscrita: window.conta } }),
+  notificar: (m) => void window.avisos.push(m),
+  alertar: async (a) => void window.alertas.push(a),
+  confirmar: async () => window.confirma,
   formulario: async () => null,
   api: async (rota, opcoes) => {
+    const chave = (opcoes?.method ?? 'GET') + ' ' + rota.split('?')[0];
+    const erro = falhas[chave], portao = portoes[chave];
+    delete falhas[chave];
+    delete portoes[chave];
+    if (erro) window.chamadas.push(chave);
+    const r = erro ? null : await responder(rota, opcoes);
+    if (portao) await portao;
+    if (erro) throw erro;
+    return r;
+  },
+};
+async function responder(rota, opcoes) {
     const e = window.estado;
     const metodo = opcoes?.method ?? 'GET';
     const [caminho] = rota.split('?');
@@ -79,7 +101,7 @@ window.urbiVerso = {
       imoveis: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null }],
     };
     if (caminho === '/imoveis') return { dados: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', publicado_pagina: true }, { codigo: 'IM-0002', titulo: 'Apto', tipo: 'apartamento', publicado_pagina: true }] };
-    if (caminho === '/agentes') return { agentes: [{ modelo: 'atendente_site', nome: 'Atendente do site', estado: e.atendente, pode_ligar: true, bloqueio: null, versao: e.versao }] };
+    if (caminho === '/agentes') return { agentes: [{ modelo: 'atendente_site', nome: 'Atendente do site', estado: e.atendente, pode_ligar: true, bloqueio: null, versao: e.versao, ...e.agente }] };
     if (caminho === '/agentes/atendente_site') {
       const corpo = JSON.parse(opcoes.body);
       window.patches = (window.patches ?? []).concat(corpo);
@@ -89,7 +111,7 @@ window.urbiVerso = {
     }
     if (caminho === '/pagina/numeros') {
       const dias = Number(new URLSearchParams(rota.split('?')[1]).get('dias'));
-      const resposta = { dias, fuso: 'America/Sao_Paulo', visitas: dias, cliques_whatsapp: 2, contatos: 1, medindo_desde: '2026-01-01T12:00:00.000Z',
+      const resposta = { dias, fuso: 'America/Sao_Paulo', visitas: e.medindo ? dias : null, cliques_whatsapp: 2, contatos: 1, medindo_desde: '2026-01-01T12:00:00.000Z',
         horarios: { linhas: ['seg','ter','qua','qui','sex','sab','dom'], colunas: ['6h','9h','12h','15h','18h','21h'], matriz: Array.from({ length: 7 }, () => [0,0,0,0,1,0]), total: dias, truncado: false, frase: 'Suas visitas se concentram em terça e quinta, das 18h às 21h.' },
         fontes: [{ fonte: 'instagram', visitas: 3 }, { fonte: 'Sem origem no link', visitas: 1 }] };
       if (window.segurarDias === dias) await new Promise((ok) => (window.liberarNumeros = ok));
@@ -97,9 +119,9 @@ window.urbiVerso = {
     }
     if (caminho === '/pagina/despublicar') { e.publicada_em = null; return {}; }
     if (caminho === '/pagina/publicar') { e.publicada_em = '2026-11-04T12:00:00.000Z'; return { imoveis_publicados: 2 }; }
+    if (caminho === '/pagina/atualizar') { e.medindo = true; return { imoveis_publicados: 2 }; }
     return {};
-  },
-};
+}
 const raiz = document.getElementById('raiz');
 const desenhar = () => { render(renderPagina(desenhar), raiz); desenharCabecalho(cabecalhoPagina()); };
 aoMudarFrase(() => desenharCabecalho(cabecalhoPagina()));
@@ -173,6 +195,7 @@ test('Página: forma meio, quatro abas, prévia fixa, O que aparece e a janela d
     });
     assert.equal(quem.campos, 0);
     assert.match(quem.texto, /Rafael Gualberto .*Atendo no Sudoeste\..*WhatsApp: \+5561999990000 .*sem CRECI/);
+    assert.match(quem.texto, /O nome você muda na aba Endereço; a frase, no lápis do bloco Apresentação\. WhatsApp, CRECI e foto ficam em Seu perfil\./);
     assert.equal(quem.destinos.at(-1), '/portal_corretor/ajustes?aba=conta', 'o atalho do fim do cartão (antes dele, o do aviso de CRECI)');
 
     assert.deepEqual(await linhas(pagina), [...BLOCOS.map((b) => b.tipo), 'atendente']);
@@ -329,3 +352,343 @@ test('Página no celular: "Ver a prévia" no topo, a prévia numa janela e o men
     await navegador.close();
   }
 });
+
+// ── Corridas, falhas e rascunhos ──────────────────────────────────────────────
+
+type Tela = Awaited<ReturnType<typeof montar>>;
+
+/** Um teste com a tela montada, que fecha o navegador e confere que nenhum erro escapou. */
+const naTela = (nome: string, rota: string, fn: (x: Tela) => Promise<void>, viewport = { width: 1440, height: 900 }) =>
+  test(nome, async (t) => {
+    const pw = playwright();
+    if (!pw) return t.skip('Playwright não instalado neste ambiente');
+    const x = await montar(pw, viewport, rota);
+    try {
+      await fn(x);
+      await semEstilo(x.pagina);
+      assert.deepEqual(x.erros, []);
+    } finally {
+      await x.navegador.close();
+    }
+  });
+
+const segurar = (p: any, chave: string) => p.evaluate((c: string) => (window as any).segurar(c), chave);
+const soltar = (p: any, chave: string) => p.evaluate((c: string) => (window as any).soltar(c), chave);
+const falhar = (p: any, chave: string, erro = {}) => p.evaluate(([c, e]: any) => (window as any).falhar(c, e), [chave, erro]);
+const chamadas = (p: any, trecho: string) => p.evaluate((x: string) => (window as any).chamadas.filter((c: string) => c.startsWith(x)).length, trecho) as Promise<number>;
+const alertas = (p: any) => p.evaluate(() => (window as any).alertas.length) as Promise<number>;
+const kpisDe = (p: any) => p.evaluate(() => (window as any).todos(document, 'urbi-kpi').map((k: Element) => k.getAttribute('valor'))) as Promise<string[]>;
+const textoEsq = (p: any) => p.evaluate(() => (window as any).texto(document.querySelector('urbi-hospedeiro[slot="esquerda"]'))) as Promise<string>;
+/** Como o `urbi-toggle` de verdade: a chave já virou (`checked`) quando o evento sai. */
+const virar = (p: any, bloco: string, v: boolean) =>
+  p.evaluate(([b, v]: any) => {
+    const c = document.querySelector(`[data-bloco="${b}"] urbi-toggle`) as any;
+    c.checked = v;
+    c.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: v }));
+  }, [bloco, v]);
+const ligada = (p: any, bloco: string) => p.evaluate((b: string) => (document.querySelector(`[data-bloco="${b}"] urbi-toggle`) as any)?.checked ?? null, bloco) as Promise<boolean | null>;
+const janelaDe = (p: any) => p.evaluate(() => document.querySelector('urbi-modal[data-janela="bloco"]')?.getAttribute('title') ?? null) as Promise<string | null>;
+const etiquetas = (p: any) =>
+  p.evaluate(() => (window as any).todos(document, '[data-bloco] urbi-badge').map((b: Element) => b.closest('[data-bloco]')!.getAttribute('data-bloco'))) as Promise<string[]>;
+const digitado = (p: any) => p.evaluate(() => document.querySelector('urbi-modal urbi-textarea')!.getAttribute('valor')) as Promise<string>;
+const digitarTexto = (p: any, valor: string) =>
+  p.evaluate((v: string) => document.querySelector('urbi-modal urbi-textarea')!.dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: v } })), valor);
+const fecharJanela = (p: any) => p.evaluate(() => document.querySelector('urbi-modal')!.dispatchEvent(new CustomEvent('urbi-modal:close')));
+const fechaPeloFundo = (p: any) => p.evaluate(() => (document.querySelector('urbi-modal') as any).closeOnBackdrop) as Promise<boolean>;
+const abrirBloco = async ({ pagina, esperar }: Tela, nome: string) => {
+  await clicar(pagina, `Editar ${nome}`);
+  await esperar();
+};
+/** Digita no bloco e fecha a janela sem salvar. */
+const rascunhar = async (x: Tela, nome: string, valor: string) => {
+  await abrirBloco(x, nome);
+  await digitarTexto(x.pagina, valor);
+  await fecharJanela(x.pagina);
+  await x.esperar();
+};
+
+naTela('Números: Atualizar agora faz a aba reler no período escolhido', '/pagina?aba=endereco&dias=7', async ({ pagina, esperar }) => {
+  await pagina.evaluate(() => ((window as any).estado.medindo = false));
+  await aba(pagina, 'numeros');
+  await esperar();
+  assert.deepEqual(await kpisDe(pagina), ['—', '1', '2']);
+  assert.equal(await chamadas(pagina, 'GET /pagina/numeros?dias=7'), 1, '`?dias=7` abre em 7');
+  assert.equal(await pagina.evaluate(() => document.querySelector('urbi-hospedeiro[slot="esquerda"] urbi-chips-atalho')!.getAttribute('ativo')), '7');
+  await aba(pagina, 'endereco');
+  await clicar(pagina, 'Atualizar agora');
+  await esperar();
+  await aba(pagina, 'numeros');
+  await esperar();
+  assert.equal(await chamadas(pagina, 'GET /pagina/numeros?dias=7'), 2);
+  assert.deepEqual(await kpisDe(pagina), ['7', '1', '2']);
+});
+
+for (const antes of [true, false]) {
+  naTela(`Números: a leitura em voo antes da ação é descartada (chega ${antes ? 'antes' : 'depois'} de voltar à aba)`, '/pagina?aba=endereco', async ({ pagina, esperar }) => {
+    const chegar = async () => {
+      await soltar(pagina, 'GET /pagina/numeros');
+      await esperar();
+    };
+    await pagina.evaluate(() => ((window as any).estado.medindo = false));
+    await segurar(pagina, 'GET /pagina/numeros');
+    await aba(pagina, 'numeros');
+    await esperar();
+    await aba(pagina, 'endereco');
+    await clicar(pagina, 'Atualizar agora');
+    await esperar();
+    if (antes) await chegar();
+    await aba(pagina, 'numeros');
+    await esperar();
+    assert.deepEqual(await kpisDe(pagina), ['30', '1', '2'], 'leitura nova, sem ficar carregando');
+    if (!antes) await chegar();
+    assert.deepEqual(await kpisDe(pagina), ['30', '1', '2'], 'a resposta velha não entra');
+  });
+}
+
+naTela('Números: publicar e tirar do ar também invalidam; ação que falha mantém os lidos', '/pagina?aba=numeros', async ({ pagina, esperar }) => {
+  await aba(pagina, 'endereco');
+  await falhar(pagina, 'POST /pagina/atualizar');
+  await clicar(pagina, 'Atualizar agora');
+  await esperar();
+  assert.equal(await alertas(pagina), 1);
+  await aba(pagina, 'numeros');
+  await esperar();
+  assert.equal(await chamadas(pagina, 'GET /pagina/numeros'), 1, 'não releu');
+  assert.deepEqual(await kpisDe(pagina), ['30', '1', '2']);
+
+  await aba(pagina, 'endereco');
+  await virar(pagina, 'no-ar', false);
+  await esperar();
+  await virar(pagina, 'no-ar', true);
+  await esperar();
+  await aba(pagina, 'numeros');
+  await esperar();
+  assert.equal(await chamadas(pagina, 'GET /pagina/numeros'), 2);
+});
+
+naTela('Números: erro ao ler mostra o erro, e Tentar de novo mostra que está carregando já no toque', '/pagina?aba=endereco', async ({ pagina, esperar }) => {
+  await falhar(pagina, 'GET /pagina/numeros', { status: 500 });
+  await aba(pagina, 'numeros');
+  await esperar();
+  assert.match(await textoEsq(pagina), /Não foi possível carregar os números agora\./);
+  assert.deepEqual(await kpisDe(pagina), []);
+  await segurar(pagina, 'GET /pagina/numeros');
+  await clicar(pagina, 'Tentar de novo');
+  await esperar();
+  assert.match(await textoEsq(pagina), /Carregando os números…/);
+  assert.doesNotMatch(await textoEsq(pagina), /Não foi possível/);
+  await soltar(pagina, 'GET /pagina/numeros');
+  await esperar();
+  assert.deepEqual(await kpisDe(pagina), ['30', '1', '2']);
+});
+
+naTela('Rascunho por bloco: abrir, salvar e descartar um não mexe no outro', '/pagina', async (x) => {
+  const { pagina, esperar } = x;
+  await rascunhar(x, 'Apresentação', 'Rascunho A');
+  await abrirBloco(x, 'Sobre mim');
+  assert.deepEqual(await etiquetas(pagina), ['apresentacao']);
+  assert.equal(await digitado(pagina), '', 'o outro bloco abre limpo');
+  assert.equal(await fechaPeloFundo(pagina), true, 'o rascunho do outro bloco não prende esta janela');
+  await digitarTexto(pagina, 'Rascunho B');
+  await esperar();
+  assert.equal(await fechaPeloFundo(pagina), false);
+  assert.deepEqual(await etiquetas(pagina), ['apresentacao', 'sobre']);
+
+  await clicar(pagina, 'Salvar bloco');
+  await esperar();
+  const enviados = await pagina.evaluate(() => (window as any).puts.at(-1).blocos.filter((b: any) => ['apresentacao', 'sobre'].includes(b.tipo)).map((b: any) => b.texto));
+  assert.deepEqual(enviados, ['Atendo no Sudoeste.', 'Rascunho B'], 'o rascunho do outro bloco não vai junto');
+  assert.deepEqual(await etiquetas(pagina), ['apresentacao']);
+
+  await rascunhar(x, 'Sobre mim', 'Rascunho B2');
+  await abrirBloco(x, 'Apresentação');
+  assert.equal(await digitado(pagina), 'Rascunho A');
+  await clicar(pagina, 'Descartar');
+  await esperar();
+  assert.equal(await janelaDe(pagina), null);
+  assert.deepEqual(await etiquetas(pagina), ['sobre']);
+  await abrirBloco(x, 'Apresentação');
+  assert.equal(await digitado(pagina), 'Atendo no Sudoeste.');
+});
+
+for (const falha of [false, true]) {
+  naTela(`Rascunho: o salvar em voo ${falha ? 'falha' : 'termina bem'} com outro bloco aberto`, '/pagina', async (x) => {
+    const { pagina, esperar } = x;
+    await abrirBloco(x, 'Apresentação');
+    await digitarTexto(pagina, 'Rascunho A');
+    await segurar(pagina, 'PUT /pagina');
+    if (falha) await falhar(pagina, 'PUT /pagina');
+    await esperar();
+    await clicar(pagina, 'Salvar bloco');
+    await fecharJanela(pagina);
+    await abrirBloco(x, 'Sobre mim');
+    await digitarTexto(pagina, 'Rascunho B');
+    await soltar(pagina, 'PUT /pagina');
+    await esperar();
+    assert.equal(await janelaDe(pagina), 'Bloco: Sobre mim', 'a janela do outro bloco segue aberta');
+    assert.equal(await digitado(pagina), 'Rascunho B');
+    assert.deepEqual(await etiquetas(pagina), falha ? ['apresentacao', 'sobre'] : ['sobre']);
+    assert.equal(await alertas(pagina), falha ? 1 : 0);
+    await fecharJanela(pagina);
+    await abrirBloco(x, 'Apresentação');
+    assert.equal(await digitado(pagina), 'Rascunho A', falha ? 'o digitado ficou' : 'o salvo');
+  });
+}
+
+naTela('Rascunho: fica ao sair e voltar na mesma conta e não aparece na outra', '/pagina', async (x) => {
+  const { pagina, esperar } = x;
+  await rascunhar(x, 'Apresentação', 'Rascunho A');
+  await rascunhar(x, 'Sobre mim', 'Rascunho B');
+  await pagina.evaluate(() => (window as any).abrir());
+  await esperar();
+  assert.deepEqual(await etiquetas(pagina), ['apresentacao', 'sobre']);
+  await pagina.evaluate(() => { const w = window as any; w.conta = 200; w.abrir(); });
+  await esperar();
+  assert.deepEqual(await etiquetas(pagina), []);
+  await abrirBloco(x, 'Apresentação');
+  assert.equal(await digitado(pagina), 'Atendo no Sudoeste.');
+});
+
+naTela('Bloco: a gravação que falha mantém a janela e o digitado; a chave volta', '/pagina', async (x) => {
+  const { pagina, esperar } = x;
+  await falhar(pagina, 'PUT /pagina');
+  await virar(pagina, 'imoveis', false);
+  await esperar();
+  assert.equal(await ligada(pagina, 'imoveis'), true, 'a chave volta');
+  assert.equal(await alertas(pagina), 1);
+
+  await abrirBloco(x, 'Apresentação');
+  await digitarTexto(pagina, 'Rascunho A');
+  await falhar(pagina, 'PUT /pagina');
+  await clicar(pagina, 'Salvar bloco');
+  await esperar();
+  assert.equal(await janelaDe(pagina), 'Bloco: Apresentação');
+  assert.equal(await digitado(pagina), 'Rascunho A');
+  assert.equal(await alertas(pagina), 2);
+});
+
+naTela('Atendente: a leitura antiga não sobrescreve a gravação concluída', '/pagina', async ({ pagina, esperar }) => {
+  await segurar(pagina, 'GET /agentes');
+  await pagina.evaluate(() => (window as any).abrir());
+  await esperar();
+  await virar(pagina, 'atendente', false);
+  await esperar();
+  await soltar(pagina, 'GET /agentes');
+  await esperar();
+  assert.equal(await ligada(pagina, 'atendente'), false);
+  await virar(pagina, 'atendente', true);
+  await esperar();
+  assert.deepEqual(await pagina.evaluate(() => (window as any).patches.map((c: any) => c.versao)), [3, 4], 'a versão gravada também fica');
+});
+
+naTela('Atendente: a gravação que falha devolve a chave, e o conflito de versão relê', '/pagina', async ({ pagina, esperar }) => {
+  await falhar(pagina, 'PATCH /agentes/atendente_site');
+  await virar(pagina, 'atendente', false);
+  await esperar();
+  assert.equal(await ligada(pagina, 'atendente'), true);
+  assert.equal(await alertas(pagina), 1);
+
+  // Mudou em outro lugar: desligado, versão 9.
+  await pagina.evaluate(() => Object.assign((window as any).estado, { atendente: 'desligado', versao: 9 }));
+  await falhar(pagina, 'PATCH /agentes/atendente_site', { status: 409, codigo: 'VERSAO_CONFLITO' });
+  await virar(pagina, 'atendente', false);
+  await esperar();
+  assert.equal(await alertas(pagina), 1, 'conflito é aviso, não alerta');
+  assert.match(await pagina.evaluate(() => (window as any).avisos.at(-1)), /mudou em outro lugar/);
+  assert.equal(await ligada(pagina, 'atendente'), false);
+  await virar(pagina, 'atendente', true);
+  await esperar();
+  assert.deepEqual(await pagina.evaluate(() => (window as any).patches), [{ ligado: true, versao: 9 }]);
+});
+
+naTela('Atendente: bloqueado, a chave desligada não liga e a linha diz por quê; sem poder ligar, sem chave', '/pagina', async ({ pagina, esperar }) => {
+  const reabrir = async (atendente: string, agente: Record<string, unknown>) => {
+    await pagina.evaluate(([a, b]: any) => { const w = window as any; Object.assign(w.estado, { atendente: a, agente: b }); w.abrir(); }, [atendente, agente]);
+    await esperar();
+    return pagina.evaluate(() => {
+      const l = document.querySelector('[data-bloco="atendente"]')!;
+      return { chave: l.querySelector('urbi-toggle')?.hasAttribute('disabled') ?? null, texto: (window as any).texto(l) };
+    });
+  };
+  const frases = { pagina_fora_do_ar: /Publique a Página para ligar\./, ia_indisponivel: /A IA do Atendente ainda não foi liberada nesta instância\./ };
+  for (const [bloqueio, frase] of Object.entries(frases)) {
+    const desligado = await reabrir('desligado', { bloqueio });
+    assert.equal(desligado.chave, true, `${bloqueio}: não dá para ligar`);
+    assert.match(desligado.texto, frase);
+    const aindaLigado = await reabrir('ligado', { bloqueio });
+    assert.equal(aindaLigado.chave, false, `${bloqueio}: ligado, ainda dá para desligar`);
+    assert.match(aindaLigado.texto, frase);
+  }
+  assert.equal((await reabrir('desligado', { pode_ligar: false })).chave, null);
+});
+
+naTela('Endereço: cancelar Tirar do ar não chama a rota e a chave volta a ligada', '/pagina?aba=endereco', async ({ pagina, esperar }) => {
+  await pagina.evaluate(() => ((window as any).confirma = false));
+  await virar(pagina, 'no-ar', false);
+  await esperar();
+  assert.equal(await chamadas(pagina, 'POST /pagina/despublicar'), 0);
+  assert.equal(await ligada(pagina, 'no-ar'), true);
+});
+
+naTela('Aparência: tema recusado volta ao salvo e mostra a frase', '/pagina?aba=aparencia', async ({ pagina, esperar }) => {
+  const emUso = () => pagina.evaluate(() => (window as any).todos(document, 'urbi-card[selecionado]').map((c: Element) => c.getAttribute('data-modelo')));
+  const naPrevia = () => pagina.evaluate(() => (document.querySelector('pc-previa-pagina') as any).previa.pagina.tema_visual);
+  await falhar(pagina, 'PUT /pagina', { codigo: 'DADOS_INVALIDOS' });
+  await segurar(pagina, 'PUT /pagina');
+  await pagina.evaluate(() => document.querySelector('urbi-card[data-modelo="moderno"]')!.dispatchEvent(new CustomEvent('urbi:card-click')));
+  await esperar();
+  assert.equal(await naPrevia(), 'moderno', 'a prévia muda na hora');
+  await soltar(pagina, 'PUT /pagina');
+  await esperar();
+  assert.deepEqual(await emUso(), ['miami']);
+  assert.equal(await naPrevia(), 'miami');
+  assert.equal(await pagina.evaluate(() => document.querySelector('urbi-banner[variante="erro"]')!.textContent), 'Recusado no teste.');
+});
+
+naTela('Cabeçalho com a Página no ar: Abrir a Página, Copiar o link e Tirar do ar', '/pagina', async ({ pagina, esperar }) => {
+  await pagina.evaluate(() => {
+    const w = window as any;
+    w.open = (...a: unknown[]) => void (w.abertas = a);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => void (w.copiado = t) }, configurable: true });
+  });
+  const menu = () => pagina.evaluate(() => (window as any).todos(document, '#cabecalho urbi-dropdown-item').map((i: Element) => i.textContent!.trim()));
+  const escolher = (rotulo: string) =>
+    pagina.evaluate((r: string) => (window as any).todos(document, '#cabecalho urbi-dropdown-item').find((i: Element) => i.textContent!.trim() === r).dispatchEvent(new CustomEvent('urbi:dropdown-select')), rotulo);
+  assert.deepEqual((await menu()).slice(0, 2), ['Copiar o link', 'Tirar do ar']);
+  const link = 'https://corretor.exemplo/portal_corretor/p?c=rafael';
+  await clicar(pagina, 'Abrir a Página');
+  assert.deepEqual(await pagina.evaluate(() => (window as any).abertas), [link, '_blank', 'noopener']);
+  await escolher('Copiar o link');
+  await esperar();
+  assert.equal(await pagina.evaluate(() => (window as any).copiado), link);
+  assert.equal(await pagina.evaluate(() => (window as any).avisos.at(-1)), 'Link copiado.');
+  await escolher('Tirar do ar');
+  await esperar();
+  assert.equal(await chamadas(pagina, 'POST /pagina/despublicar'), 1);
+  assert.equal((await menu()).includes('Tirar do ar'), false, 'fora do ar, sem as ações da Página no ar');
+});
+
+naTela('No celular: Subir, Descer e Editar pelo menu da linha, e a prévia fechada a cada entrada', '/pagina', async ({ pagina, esperar }) => {
+  const itens = (bloco: string) => pagina.evaluate((b: string) => (window as any).todos(document, `[data-bloco="${b}"] urbi-dropdown-item`).map((i: Element) => i.textContent!.trim()), bloco);
+  const escolher = async (bloco: string, rotulo: string) => {
+    await pagina.evaluate(([b, r]: string[]) => (window as any).todos(document, `[data-bloco="${b}"] urbi-dropdown-item`).find((i: Element) => i.textContent!.trim() === r).dispatchEvent(new CustomEvent('urbi:dropdown-select')), [bloco, rotulo]);
+    await esperar();
+  };
+  const ordem = () => pagina.evaluate(() => (window as any).puts.at(-1).blocos.slice(0, 2).map((b: any) => b.tipo));
+  assert.deepEqual(await itens('apresentacao'), ['Descer Apresentação', 'Editar Apresentação'], 'a primeira não sobe');
+  await escolher('apresentacao', 'Descer Apresentação');
+  assert.deepEqual(await ordem(), ['destaques', 'apresentacao']);
+  await escolher('apresentacao', 'Subir Apresentação');
+  assert.deepEqual(await ordem(), ['apresentacao', 'destaques']);
+  await escolher('apresentacao', 'Editar Apresentação');
+  assert.equal(await janelaDe(pagina), 'Bloco: Apresentação');
+  await fecharJanela(pagina);
+
+  const previa = () => pagina.evaluate(() => !!document.querySelector('urbi-modal[data-janela="previa"]'));
+  await clicar(pagina, 'Ver a prévia');
+  await esperar();
+  assert.equal(await previa(), true);
+  await pagina.evaluate(() => (window as any).abrir());
+  await esperar();
+  assert.equal(await previa(), false);
+}, { width: 390, height: 844 });
