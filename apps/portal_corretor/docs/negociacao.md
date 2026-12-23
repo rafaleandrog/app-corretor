@@ -141,7 +141,7 @@ Abre por **Editar mandato** (ou **Definir mandato**, quando ainda não há). Qua
    **Anexar documento** (escolhe um dos documentos já anexados ao imóvel, com a data; o cartão mostra
    "Autorizado por documento <nome> em <data>") ou **Registrar por mensagem** (com a data). Sem
    documento no imóvel, o botão explica que o documento entra pela ficha do imóvel (Imóveis › ficha ›
-   Fotos e arquivos, como documento). Ao salvar, o app confere que o documento é deste imóvel. Enquanto o mandato vigente de uma
+   Arquivos, como documento). Ao salvar, o app confere que o documento é deste imóvel. Enquanto o mandato vigente de uma
    negociação em andamento usa o documento, ele não pode ser apagado, virar foto nem ficar público
    na ficha do imóvel.
 
