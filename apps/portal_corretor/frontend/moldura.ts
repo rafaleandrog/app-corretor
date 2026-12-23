@@ -19,13 +19,9 @@ import { html, nothing, type TemplateResult } from 'lit';
 // 30%; ui-componentes-layout.md § urbi-2x1), e o `urbi-3-colunas` aceita largura livre nas laterais
 // (`largura-esquerda`/`largura-direita`, § urbi-3-colunas).
 //
-// Segue em `urbi-3-colunas` com 360 · flexível · 340 (a moldura v2) até a fase da tela o centro solto
-// (`centroSolto`: o quadro do Funil, que só enche a altura como filho direto do slot do centro). O Estúdio saiu
-// dessa exceção na I7: lista de peças e foco, nas duas colunas.
-//
 // O Assistente não é coluna: é uma janela por cima da tela (`telas/assistente.ts`, R5-04), montada pelo `index.ts`.
-// Abrir e fechar não passa por aqui. Só primitivos, sem CSS estrutural: as larguras são atributos do `urbi-3-colunas`, e os tamanhos (campo 36 px,
-// raio 12) são os dos primitivos (D-115).
+// Abrir e fechar não passa por aqui. Só primitivos, sem CSS estrutural: as larguras são atributos do
+// `urbi-3-colunas`, e os tamanhos (campo 36 px, raio 12) são os dos primitivos (D-115).
 //
 // Uso, numa tela da rodada 5:
 //
@@ -40,37 +36,22 @@ export interface OpcoesMoldura {
   lista?: unknown;
   /** Centro, "o que estou fazendo". */
   centro: unknown;
-  /**
-   * O `centro` já vem com `slot="centro"` em cada filho e a moldura não o embrulha num `urbi-hospedeiro`.
-   * Para o par lista de mensagens + compositor: o fill só se mantém no filho DIRETO do container com
-   * altura (ui-componentes-conteudo.md § Onde pôr o par feed + redator). Também o quadro do Funil
-   * (`pc-clientes-quadro`, `papel-fill` de light DOM): medido assim na 0.1.51, solto na coluna do
-   * `urbi-3-colunas` ele enche a altura (#180); dentro do hospedeiro ficou `display: block`. Ele traz o próprio hospedeiro. Só vale com `lista`
-   * (nas três colunas da v2); sem lista, no `urbi-2x1`, o centro segue embrulhado.
-   */
-  centroSolto?: boolean;
-  /**
-   * "O que eu preciso saber para decidir": nas duas colunas, embaixo do centro, no foco. Nas três colunas da v2,
-   * a coluna da direita.
-   */
+  /** "O que eu preciso saber para decidir": embaixo do centro, no foco. */
   contexto?: unknown;
   /**
    * O cartão que pede ação agora ("Próximo passo", "Sua decisão"). No computador abre a coluna da direita, antes
    * do `centro`; no celular sobe para o topo da tela, antes das duas colunas.
    */
   destaque?: unknown;
-  /** Uma das quatro formas de coluna no computador (`FORMAS`). Padrão: `lista-foco`. Só vale com `lista` e sem `centroSolto`. */
+  /** Uma das quatro formas de coluna no computador (`FORMAS`). Padrão: `lista-foco`. Só vale com `lista`. */
   forma?: FormaColunas;
   /** Slot do container onde a moldura entra, quando ela mora dentro da aba de um `urbi-abas`. */
   slot?: string;
-  /** Rótulos das abas do celular. */
+  /** Rótulos das colunas. O `contexto` não é lido (ele mora dentro do foco); telas de outras fases ainda o passam. */
   rotulos?: { lista?: string; centro?: string; contexto?: string };
   /** Coluna aberta no celular (padrão: o centro). Clientes sem cliente escolhido abre na lista. */
   painel?: 'esquerda' | 'centro' | 'direita';
 }
-
-/** Larguras da moldura v2 (`specs/layout/README.md` § 3): as três colunas do centro solto. */
-export const LARGURAS = { lista: '360px', contexto: '340px' } as const;
 
 /**
  * As quatro formas de coluna da rodada 5 (REGRAS.md § 3), em fração da coluna da ESQUERDA; a direita é o resto
@@ -109,27 +90,10 @@ export const celular = () => typeof window !== 'undefined' && !!window.matchMedi
 /** Coluna com respiro, que enche e rola por dentro (o `urbi-hospedeiro` é o dono do respiro). */
 const coluna = (slot: string, conteudo: unknown) => html`<urbi-hospedeiro slot=${slot} expandir>${conteudo}</urbi-hospedeiro>`;
 
-/** A direita sem nada escolhido nas três colunas: a coluna existe e diz o que a preenche. */
-const contextoVazio = () => html`<urbi-estado-vazio expandir icone="fa-regular fa-hand-pointer" mensagem="Escolha um item" submensagem="O contexto dele aparece aqui."></urbi-estado-vazio>`;
-
 const temContexto = (op: OpcoesMoldura) => op.contexto !== undefined && op.contexto !== nothing;
 /** O slot do container, quando a moldura mora numa aba. */
 const noSlot = (op: OpcoesMoldura) => op.slot ?? nothing;
 const destaque = (op: OpcoesMoldura) => op.destaque ?? nothing;
-
-/** As três colunas da v2: só com o centro solto (ver o topo do arquivo). */
-function tresColunas(op: OpcoesMoldura): TemplateResult {
-  const r = op.rotulos ?? {};
-  const contexto = html`${destaque(op)}${temContexto(op) ? op.contexto : contextoVazio()}`;
-  return html`<urbi-3-colunas slot=${noSlot(op)}
-    largura-esquerda=${LARGURAS.lista} largura-direita=${LARGURAS.contexto}
-    label-esquerda=${r.lista ?? 'Lista'} label-centro=${r.centro ?? 'Foco'} label-direita=${r.contexto ?? 'Contexto'}
-    painel-ativo=${op.painel ?? 'centro'}>
-    ${coluna('esquerda', op.lista)}
-    ${op.centroSolto ? op.centro : coluna('centro', op.centro)}
-    ${coluna('direita', contexto)}
-  </urbi-3-colunas>`;
-}
 
 /**
  * O foco das duas colunas: o destaque, o centro e, embaixo dele, o que era a coluna de contexto, como filhos DIRETOS
@@ -150,7 +114,7 @@ function umaColuna(op: OpcoesMoldura): TemplateResult {
   return html`<urbi-hospedeiro slot=${noSlot(op)} expandir>${destaque(op)}${partes}</urbi-hospedeiro>`;
 }
 
-/** As duas colunas da versão 3: a lista na `esquerda` e o foco na `direita`, com o `centro` vazio. */
+/** As duas colunas: a lista na `esquerda` e o foco na `direita`, com o `centro` vazio. */
 function duasColunas(op: OpcoesMoldura): TemplateResult {
   const r = op.rotulos ?? {};
   const l = largurasDuasColunas(op.forma);
@@ -173,7 +137,6 @@ function colunas(op: OpcoesMoldura): TemplateResult {
       ${op.contexto === undefined ? nothing : coluna('direita', naDireita ? html`${destaque(op)}${op.contexto}` : op.contexto)}
     </urbi-2x1>`;
   }
-  if (op.centroSolto) return tresColunas(op);
   // Cruzar os 900 px troca de template e recria as telas (o `index.ts` redesenha ao cruzar o corte).
   return celular() ? umaColuna(op) : duasColunas(op);
 }

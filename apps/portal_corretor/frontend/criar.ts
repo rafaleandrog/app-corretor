@@ -50,8 +50,8 @@ export async function novaVisita() {
   const vida = gesto();
   const r = await abrirNovaVisita({ contato: contatoEmFoco() });
   if (!r?.id || !r.contato_id || !vida.vivo()) return;
-  // A ficha dele já aberta na Lista relê os dados pelo aviso da atividade: navegar a recriaria e perderia a aba e o
-  // rascunho. Do Funil vai à ficha: a coluna da direita não lista as visitas.
+  // A ficha dele já aberta (pela Lista ou pelo Funil) relê os dados pelo aviso da atividade: navegar a recriaria e
+  // perderia a aba e o rascunho.
   if (contatoDoEndereco(urbiVerso.subRota(), window.location.search) !== Number(r.contato_id)) urbiVerso.navegarSub(`/clientes/${r.contato_id}`);
 }
 
