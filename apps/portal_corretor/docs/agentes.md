@@ -319,8 +319,9 @@ Em cada decisão você pode **Escrever eu** (você assume), **Ligar** (quando o 
 (ou as duas, ou nenhuma), e um texto igual ao que acabou de ser enviado nessa conversa (nos últimos 2 minutos)
 é recusado. A contraproposta do Negociador ainda
 não sai por aqui: você lê o que ele propôs e responde pela negociação.
-A ordem é pela urgência e depois pelo prazo. O Início traz as mesmas decisões na lista **Para você**, na
-mesma ordem, e o cartão **Seus agentes hoje** com **Ver e desfazer**.
+A ordem é pela urgência e depois pelo prazo. O Início traz as mesmas decisões na lista **Para você**, pela
+mesma urgência e prazo; uma decisão pode subir quando a linha junta um item mais urgente do mesmo assunto. Também
+traz o cartão **Seus agentes hoje** com **Ver e desfazer**.
 
 ### A tela Para você
 

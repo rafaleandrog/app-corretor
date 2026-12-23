@@ -271,7 +271,7 @@ só rolagem, nesta ordem: Primeiros passos, números, Para você, agenda e agent
   resto no próprio cartão, e **Mostrar só as 5 primeiras** fecha. N é o que a lista aberta mostra; com mais
   de 200 decisões, uma nota diz quantas são ao todo. Tocar numa decisão abre **Para você** nela; tocar
   numa linha nunca grava nada.
-- **Hoje na agenda**: o que está pendente hoje, por horário, e o campo **Nova tarefa para hoje**: o
+- **Hoje na agenda**: o cartão mostra o que está pendente hoje, por horário, até 20 compromissos, e a contagem do cabeçalho é a dos que ele mostra. Tem também o campo **Nova tarefa para hoje**: o
   Enter cria uma tarefa para hoje às 18h (depois das 18h, para amanhã às 9h), no fuso da conta, e o
   aviso diz para quando ficou; com erro, o texto fica no campo. O **⋯** do cartão tem **Ver a agenda
   completa** e **Agendar visita**. Na conta sem nenhuma atividade, o vazio traz o exemplo ("15h visita

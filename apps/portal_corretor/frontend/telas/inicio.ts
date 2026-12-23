@@ -297,7 +297,7 @@ function mudarPeriodo(dias: string, atualizar: () => void) {
 /**
  * "Fiz", "Visita feita" e "Agora não": envio → aviso → recarga, num gesto da conta em que o cartão foi
  * clicado. Trocada a conta com o envio em voo, termina em silêncio (nem aviso, nem alerta, nem recarga de lá).
- * Com um registro em voo, outro clique não envia de novo (como o Assumir e a Dica).
+ * Com um registro em voo, outro clique não envia de novo (como o Assumir).
  */
 function registrar(chave: string, caminho: () => Promise<unknown>, atualizar: () => void, aviso = 'Registrado.') {
   if (contaMudou(atualizar)) return;
