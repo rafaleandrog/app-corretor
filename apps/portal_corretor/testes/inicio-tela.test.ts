@@ -769,9 +769,9 @@ tela('Para você: clique e tecla nos botões da linha não chegam à lista', {},
     }
     const dosBotoes = chegaram;
     linha.querySelector('urbi-prosa').click();
-    return { dosBotoes, doTitulo: chegaram - dosBotoes, pequenos: w.todos('urbi-botao', linha).map((b: Element) => b.hasAttribute('pequeno')) };
+    return { dosBotoes, doTitulo: chegaram - dosBotoes };
   });
-  assert.deepEqual(r, { dosBotoes: 0, doTitulo: 1, pequenos: [true, true] });
+  assert.deepEqual(r, { dosBotoes: 0, doTitulo: 1 });
 });
 
 // ---------- Visitas à Página ----------

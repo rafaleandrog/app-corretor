@@ -455,8 +455,8 @@ const agoraNao = (i: ItemFila, atualizar: () => void): Botao => ({
 
 const botao = (b: Botao, variante = 'secundario') =>
   b.sub
-    ? html`<urbi-botao pequeno variante=${variante} icone=${b.icone ?? nothing} href=${urbiVerso.href(b.sub)}>${b.rotulo}</urbi-botao>`
-    : html`<urbi-botao pequeno variante=${variante} icone=${b.icone ?? nothing} ?carregando=${!!b.carregando} ?desabilitado=${!!b.desabilitado} @click=${() => b.aoEscolher?.()}>${b.rotulo}</urbi-botao>`;
+    ? html`<urbi-botao variante=${variante} icone=${b.icone ?? nothing} href=${urbiVerso.href(b.sub)}>${b.rotulo}</urbi-botao>`
+    : html`<urbi-botao variante=${variante} icone=${b.icone ?? nothing} ?carregando=${!!b.carregando} ?desabilitado=${!!b.desabilitado} @click=${() => b.aoEscolher?.()}>${b.rotulo}</urbi-botao>`;
 
 /** As ações de um item da fila (princípio 14): a principal, a secundária e o resto, com "Agora não". */
 function acoesDaFila(i: ItemFila, atualizar: () => void): Botao[] {
@@ -616,7 +616,7 @@ function linhaPendencia(l: Linha, atualizar: () => void, primeira: boolean) {
     ${botao(principal, primeira ? 'primario' : 'secundario')}
     ${mais.length
       ? html`<urbi-dropdown flutuante>
-          <urbi-botao slot="trigger" pequeno variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel="Mais" title="Mais"></urbi-botao>
+          <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel="Mais" title="Mais"></urbi-botao>
           <div slot="menu">
             ${mais.map((a) => html`<urbi-dropdown-item icone=${a.icone ?? nothing} ?perigo=${!!a.perigo} @urbi:dropdown-select=${() => (a.sub ? urbiVerso.navegarSub(a.sub) : a.aoEscolher?.())}>${a.rotulo}</urbi-dropdown-item>`)}
           </div>
@@ -701,9 +701,9 @@ function tresNumeros(d: DadosHoje | null, atualizar: () => void) {
   const frases: string[] = [];
   if (d?.tem_cliente === false) {
     frases.push(visitas === null ? 'Ainda sem dados. Os números aparecem quando o primeiro cliente chegar.' : 'Clientes novos e comissão prevista aparecem quando o primeiro cliente chegar.');
-  }
-  else if (!d) frases.push('Os números não carregaram.');
-  else {
+  } else if (!d) {
+    frases.push('Os números não carregaram.');
+  } else {
     if (novos === null) frases.push('Clientes novos: não foi possível calcular agora.');
     if (funil && visitas === null) frases.push('Visitas à Página: ainda sem dados. Elas aparecem com a Página publicada e a medição ligada.');
     if (comissao === null) frases.push(d.resultados ? 'Comissão prevista: nenhum negócio aberto com comissão.' : 'Comissão prevista: não foi possível calcular agora.');
