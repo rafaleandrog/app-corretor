@@ -65,29 +65,33 @@ const rodadas = () => html`<urbi-card titulo="Rodadas" icone="fa-solid fa-stairs
  * começa escondido. Nunca vai a tela de cliente nem a rota pública; para o negociador humano, só leitura (D-112).
  */
 const oQueAceita = () => html`<urbi-card titulo="O que o proprietário aceita" icone="fa-solid fa-lock">
-  <urbi-linha alinhar="centro">${soVoceVe()}</urbi-linha>
-  ${pares([
-    par('Pedido', 'R$ 1.450.000'),
-    par('Alvo', 'R$ 1.420.000'),
-    html`<urbi-stack>
-      <urbi-prosa papel="fraco">Mínimo aceito</urbi-prosa>
-      <urbi-linha alinhar="centro"><urbi-prosa inline>••••••</urbi-prosa><urbi-botao variante="texto" pequeno compacto>mostrar</urbi-botao></urbi-linha>
-    </urbi-stack>`,
-    par('Validade', 'até 31 de janeiro'),
-    par('Concessões', 'Armários planejados'),
-  ])}
-  <urbi-prosa papel="fraco">O cliente nunca vê. O Negociador usa estes valores para negociar por você.</urbi-prosa>
+  <urbi-stack>
+    <urbi-linha alinhar="centro">${soVoceVe()}</urbi-linha>
+    ${pares([
+      par('Pedido', 'R$ 1.450.000'),
+      par('Alvo', 'R$ 1.420.000'),
+      html`<urbi-stack>
+        <urbi-prosa papel="fraco">Mínimo aceito</urbi-prosa>
+        <urbi-linha alinhar="centro"><urbi-prosa inline>••••••</urbi-prosa><urbi-botao variante="texto" pequeno compacto>mostrar</urbi-botao></urbi-linha>
+      </urbi-stack>`,
+      par('Validade', 'até 31 de janeiro'),
+      par('Concessões', 'Armários planejados'),
+    ])}
+    <urbi-prosa papel="fraco">O cliente nunca vê. O Negociador usa estes valores para negociar por você.</urbi-prosa>
+  </urbi-stack>
   ${verTudo('Editar')}
 </urbi-card>`;
 
 /** O resto do contexto em um cartão: quem conduz (com "Assumir"), a comissão deste negócio e a leitura do comprador. */
 const resumo = () => html`<urbi-card titulo="Resumo" icone="fa-solid fa-receipt">
-  <urbi-linha alinhar="centro" justificar="entre">
-    <urbi-linha alinhar="centro">${avatarAgente('Negociador')}${par('Quem negocia', 'Negociador')}</urbi-linha>
-    <urbi-botao pequeno variante="secundario">Assumir</urbi-botao>
-  </urbi-linha>
-  ${par('Comissão deste negócio', 'R$ 69.500 prevista · 5% de R$ 1.390.000')}
-  ${par('Leitura do comprador', 'Quer fechar antes do fim do ano e já tem o financiamento aprovado. Disse duas vezes que R$ 1.390.000 é o limite.')}
+  <urbi-stack>
+    <urbi-linha alinhar="centro" justificar="entre">
+      <urbi-linha alinhar="centro">${avatarAgente('Negociador')}${par('Quem negocia', 'Negociador')}</urbi-linha>
+      <urbi-botao pequeno variante="secundario">Assumir</urbi-botao>
+    </urbi-linha>
+    ${par('Comissão deste negócio', 'R$ 69.500 prevista · 5% de R$ 1.390.000')}
+    ${par('Leitura do comprador', 'Quer fechar antes do fim do ano e já tem o financiamento aprovado. Disse duas vezes que R$ 1.390.000 é o limite.')}
+  </urbi-stack>
 </urbi-card>`;
 
 export const telas = [

@@ -120,7 +120,7 @@ const EXTRAIR = `((raiz, ox, oy) => {
 
 const browser = await chromium.launch();
 async function abrir(largura, altura, esquemaDaPessoa) {
-  const ctx = await browser.newContext({ viewport: { width: largura, height: altura }, deviceScaleFactor: 1, extraHTTPHeaders: { Authorization: `Bearer ${inst.token}` }, ...(largura < 500 ? { isMobile: true, hasTouch: true } : {}) });
+  const ctx = await browser.newContext({ viewport: { width: largura, height: altura }, deviceScaleFactor: 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', extraHTTPHeaders: { Authorization: `Bearer ${inst.token}` }, ...(largura < 500 ? { isMobile: true, hasTouch: true } : {}) });
   const id = await (await ctx.request.get(inst.url + '/api/shell/auth/identidade')).json();
   const eu = { ...id, email: 'conferencia@exemplo.invalid', origem: 'local', tem_senha: true, email_verificado_em: new Date().toISOString() };
   delete eu.credencial;

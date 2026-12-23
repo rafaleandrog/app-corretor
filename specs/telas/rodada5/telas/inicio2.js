@@ -167,7 +167,7 @@ function tarefasEAgenda() {
 
 // ---------------------------------------------------------------- 1.4 Início · Conversão
 /** As quatro taxas, cada uma com a contagem no rótulo (regra A do fluxo § 3). Com menos de dez casos, "poucos dados" (§ 3.3). */
-const quatroTaxas = () => html`<urbi-grid min="220px" sem-expandir>
+const quatroTaxas = () => html`<urbi-grid min="280px" sem-expandir>
   <urbi-kpi rotulo="Contato vira venda · 2 de 25" valor="8,0%" formato="texto"></urbi-kpi>
   <urbi-kpi rotulo="Visita à Página vira contato · 25 de 285" valor="8,8%" formato="texto"></urbi-kpi>
   <urbi-kpi rotulo="Contato vira visita · 9 de 25" valor="36,0%" formato="texto"></urbi-kpi>

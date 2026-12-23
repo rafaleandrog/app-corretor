@@ -27,6 +27,8 @@
   --cor-superficie: rgba(244, 241, 234, 0.045);
   --cor-superficie-hover: rgba(244, 241, 234, 0.085);
   --cor-superficie-elevada: #1F2125;
+  /* painéis da plataforma (o modal e as folhas pintam com este papel) */
+  --cor-sidebar: #1A1B1E;
 
   --cor-texto-forte: #F4F1EA;
   --cor-texto: rgba(244, 241, 234, 0.86);
@@ -84,6 +86,8 @@
   --cor-superficie: #FFFFFF;
   --cor-superficie-hover: rgba(27, 28, 31, 0.055);
   --cor-superficie-elevada: #FFFFFF;
+  /* painéis da plataforma (o modal e as folhas pintam com este papel) */
+  --cor-sidebar: #FBFAF7;
 
   --cor-texto-forte: #1B1C1F;
   --cor-texto: rgba(27, 28, 31, 0.88);
