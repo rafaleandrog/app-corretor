@@ -43,7 +43,7 @@ repositório para que outras sessões implementem depois, a partir de issues.
 sete garantias e o sigilo do Negociador; o isolamento entre corretores; LGPD; CRECI opcional; as páginas públicas
 (Página, Seleção, Portal do Cliente, Atendente), que seguem a rodada 4 e o padrão Miami; os seis itens do menu.
 
-**Tamanho:** cerca de 50 telas e variações desenhadas (computador e celular), 14 decisões novas (D-159 a D-172), 24 issues
+**Tamanho:** 61 telas e variações desenhadas (119 imagens, computador e celular), 14 decisões novas (D-159 a D-172), 24 issues
 e uma guarda-chuva propostas (seção 11), nenhuma mudança de esquema.
 
 ---
