@@ -42,21 +42,28 @@ gêmea que os formatos comuns (ver [Como o Negociador IA decide](#como-o-negocia
 
 ### Clientes › Negociações
 
-Caminho: **Clientes** → botão **Negociações** (ao lado de Funil e Lista) → escolha a negociação na
-lista. O endereço é `/clientes?visao=negociacoes&item=<número da negociação>`, o mesmo das
-notificações de proposta. No celular aparece uma coluna por vez; com uma negociação escolhida, abre
-no centro.
+Caminho: **Clientes** → aba **Negociações** → escolha a negociação na tabela. O endereço da aba é
+`/clientes?visao=negociacoes`; o de uma negociação, `/clientes?visao=negociacoes&item=<número da negociação>`, o mesmo das
+notificações de proposta.
 
-**Esquerda: a lista.** Filtros: Em andamento (o que abre), Aguardando você, Negociador (as que o
-Negociador conduz), Cliente, Proprietário e Encerradas. Cada linha mostra o cliente, o imóvel, a
-última oferta do comprador contra o preço pedido ("R$ 1,32 mi × R$ 1,45 mi · −9%"), o estado, quem
-conduz e o tempo desde a última rodada ("há 2 dias"). **Nova proposta**, no alto, abre o registro de
-proposta (ver abaixo). Sem uma negociação no endereço, a lista é uma **tabela** na largura toda
-(Cliente, Imóvel, Estado, Última oferta, Pedido, Diferença, Quem negocia, Última rodada; nada do
-mandato) e nenhuma negociação abre sozinha; clicar numa linha abre a negociação nas duas colunas (a lista à esquerda; a negociação e, embaixo, o mandato à direita). Depois de qualquer ação (oferta, envio, decisão, assumir, devolver, mandato,
-encerrar), a lista relê e mostra o que mudou.
+**A tabela.** Filtros à vista: **Em andamento** (o que abre), **Aguardando você** e **Encerradas**. O botão **Filtros**
+abre **Com quem está**: Negociador, Cliente ou Proprietário. As colunas:
 
-**Centro: a negociação.**
+- **Negociação:** o cliente e o imóvel.
+- **Última oferta:** o valor, a rodada e há quanto tempo ("rodada 2 · há 2 dias").
+- **A vez é de:** Você, Negociador, Cliente ou Proprietário; na pausada e nas encerradas, o estado. Uma negociação que
+  você mesmo conduz e que não espera o cliente nem o proprietário é a sua vez, e entra em **Aguardando você**.
+- **Prazo:** até quando a última proposta vale; **venceu** quando a data passou.
+- **Quem negocia:** o Negociador IA, você ou o negociador humano.
+
+Nada do mandato aparece aqui: o preço pedido está na página da negociação. No celular, cada negociação
+ocupa duas linhas. Nenhuma abre sozinha; para abrir uma nova, use **Criar › Nova proposta** (ver abaixo).
+
+**A negociação é uma página:** clicar numa linha a abre no lugar da tabela, com a negociação à esquerda e o mandato à
+direita (no celular, um embaixo do outro). **Voltar** devolve a tabela com o mesmo filtro, já com o que mudou, e `J` e `K`
+passam à próxima e à anterior.
+
+**À esquerda: a negociação.**
 
 - **Cabeçalho:** "Ana Ribeiro · Casa 4 quartos, Jardim Botânico", com o código e "rodada 4 de 4"
   embaixo; o estado, quem conduz e a autonomia ("Negociador IA · pergunta antes") e até quando vale o
@@ -93,7 +100,7 @@ encerrar), a lista relê e mostra o que mudou.
   prazo; um dia que já passou não é aceito).
 - **Última fala do cliente:** o que você colou ao pedir a sugestão.
 
-**Direita: o mandato e o próximo movimento.**
+**À direita: o mandato e o próximo movimento.**
 
 - **Mandato:** pedido e alvo; o **recuo** e a **BATNA do vendedor** aparecem como "••••" até você
   tocar em **mostrar** (e voltam com **esconder**). Concessões, rodadas, passo, autonomia e
@@ -106,8 +113,7 @@ encerrar), a lista relê e mostra o que mudou.
   decisão do proprietário, que você registra ali mesmo: **Aceita**, **Recusa** ou **Contraproposta
   do proprietário** (ver [Decisão do proprietário](#decisão-do-proprietário-e-encerramento)).
 
-**No celular (M8)**, aparece uma coluna por vez, em abas (Negociações · Negociação · Mandato), e a
-negociação escolhida abre na do meio: o título (que quebra em duas linhas quando é longo), os selos,
+**No celular (M8)**, a negociação e o mandato vêm numa coluna só, numa rolagem: o título (que quebra em duas linhas quando é longo), os selos,
 **Assumir** e **Mais**, a faixa, o cartão "Negociador sugere" com **Enviar** e **Fazer agora** (e
 **Editar** no **Mais** dele), a **Nova contraproposta**, a escada em lista (uma linha por proposta) e
 a última fala do cliente. Os botões ficam no fim do cartão, não presos ao rodapé: o componente da

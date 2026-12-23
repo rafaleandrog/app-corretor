@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { rotas } from '../backend/rotas';
-import { chipsDoPerfilBusca } from '../comum/crm';
-import { buscaDaVisao, contatoDoEndereco, contatoDoItem, fichaCanonica, resolverEndereco } from '../frontend/enderecos';
+import { chipsDoPerfilBusca, oQueProcura } from '../comum/crm';
+import { contatoDoEndereco, contatoDoItem, fichaCanonica, resolverEndereco, semItem } from '../frontend/enderecos';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 // Clientes no Padrão B (B3, issue #92): a ficha mora na Lista (`/clientes?item=<id>`), o caminho antigo
@@ -39,7 +39,9 @@ test('Clientes entra na moldura do Padrão B e o app troca o endereço antigo ao
   assert.match(indice, /clientes: \{ titulo: 'Clientes', papel: 'corretor', moldura: true/);
   assert.match(indice, /fichaCanonica\(sub, window\.location\.search\)/);
   const tela = raiz('frontend/telas/clientes.ts');
-  assert.match(tela, /moldura\(\s*\{ menu: '\/clientes', forma: 'lista-foco', lista, centro, contexto/);
+  // Rodada 5: as abas na largura toda e o item como página de duas colunas; nada de três.
+  assert.match(tela, /menu: '\/clientes',\s*forma: 'principal-lateral'/);
+  assert.doesNotMatch(tela, /lista-foco|contexto:|centroSolto/);
   // A ficha nas abas da P04; a Negociação entra com o D3.
   assert.match(raiz('frontend/telas/ficha-contato.ts'), /\{ id: 'resumo', label: 'Resumo' \},\s*\{ id: 'linha', label: 'Linha do tempo' \},\s*\{ id: 'enviados', label: 'Enviados' \},\s*\{ id: 'negocios', label: 'Negócios' \},/);
 });
@@ -78,11 +80,12 @@ test('isolamento: o corretor B não abre a ficha de A pela URL, nem o portal, as
   });
 });
 
-test('?item= só é contato na visão Lista: a notificação de negociação não abre ficha de outro cliente', () => {
+test('?item= é contato na Lista e no Funil, nunca nas Negociações: a notificação de negociação não abre ficha de outro cliente', () => {
   assert.equal(contatoDoEndereco('/clientes', '?item=7'), 7);
   assert.equal(contatoDoEndereco('/clientes', '?visao=lista&item=7'), 7);
   assert.equal(contatoDoEndereco('/clientes', '?visao=negociacoes&item=7'), null);
-  assert.equal(contatoDoEndereco('/clientes', '?visao=quadro&item=7'), null);
+  assert.equal(contatoDoEndereco('/clientes', '?visao=funil&item=7'), 7, 'o cartão aberto pelo Funil é o cliente em foco do Assistente');
+  assert.equal(contatoDoEndereco('/clientes', '?visao=quadro&item=7'), 7, 'o nome antigo do Funil também');
   assert.equal(contatoDoEndereco('/clientes', '?visao=xyz&item=7'), null, 'visão desconhecida não é Lista');
   assert.equal(contatoDoEndereco('/clientes/7', ''), 7, 'o apelido antigo continua');
   assert.equal(contatoDoEndereco('/clientes/7', '?sugerir=1'), 7);
@@ -91,23 +94,16 @@ test('?item= só é contato na visão Lista: a notificação de negociação nã
   assert.equal(contatoDoItem('?item=55'), 55);
 });
 
-test('trocar de visão: o ?item= de outra visão nunca vira contato na Lista (tabela-verdade)', () => {
-  // Notificação de negociação: a tela mostra a Lista (visão desconhecida cai na primeira), mas o item é da negociação.
-  assert.equal(buscaDaVisao('?visao=negociacoes&item=55', 'lista', 'lista'), '');
-  assert.equal(buscaDaVisao('?visao=quadro&item=7', 'quadro', 'lista'), '');
-  // Já na Lista, clicar Lista não desfaz a seleção.
-  assert.equal(buscaDaVisao('?item=7', 'lista', 'lista'), 'item=7');
-  assert.equal(buscaDaVisao('?visao=lista&item=7', 'lista', 'lista'), 'item=7');
-  // Lista -> Funil mantém o item na URL (a ficha não abre no Funil); voltar à Lista o descarta.
-  const noFunil = buscaDaVisao('?item=7', 'lista', 'quadro');
-  assert.equal(noFunil, 'item=7&visao=quadro');
-  assert.equal(contatoDoItem(`?${noFunil}`), null);
-  assert.equal(buscaDaVisao(`?${noFunil}`, 'quadro', 'lista'), '');
-  // Apelido `/funil?item=7`: sem `visao` na query, mas a visão atual é o Funil.
-  assert.equal(buscaDaVisao('?item=7', 'quadro', 'lista'), '');
-  // Funil -> Funil não muda nada além da chave; os demais parâmetros ficam em todos os casos.
-  assert.equal(buscaDaVisao('?visao=quadro', 'quadro', 'quadro'), 'visao=quadro');
-  assert.equal(buscaDaVisao('?q=ana&papel=comprador&visao=negociacoes&item=55', 'lista', 'lista'), 'q=ana&papel=comprador');
-  assert.equal(buscaDaVisao('?q=ana&papel=comprador&item=7', 'lista', 'lista'), 'q=ana&papel=comprador&item=7');
-  assert.equal(buscaDaVisao('?q=ana&visao=quadro&item=7', 'quadro', 'lista'), 'q=ana');
+test('o Voltar da página do item tira só o item e o que é dele: a aba, a busca e os filtros ficam', () => {
+  assert.equal(semItem('/clientes', '?item=7'), '/clientes');
+  assert.equal(semItem('/clientes', '?busca=ana&papel=comprador&pronto=novos&item=7&secao=negocios'), '/clientes?busca=ana&papel=comprador&pronto=novos');
+  assert.equal(semItem('/clientes', '?visao=funil&pipeline=venda_captacao&item=7&sugerir=1'), '/clientes?visao=funil&pipeline=venda_captacao');
+  assert.equal(semItem('/clientes', '?visao=negociacoes&neg=voce&item=55'), '/clientes?visao=negociacoes&neg=voce');
+  assert.equal(semItem('/negociacoes', '?neg=encerradas&item=55'), '/negociacoes?neg=encerradas');
+});
+
+test('O que procura: o perfil de busca em uma linha; sem perfil, o interesse anotado no cadastro', () => {
+  assert.equal(oQueProcura({ perfil_busca: { tipos: ['casa'], preco_max_c: 90000000 }, observacoes: 'Interesse: lote' }), 'Casa · até R$ 900 mil');
+  assert.equal(oQueProcura({ perfil_busca: null, observacoes: 'Veio pela placa\nInteresse: casa no Lago Norte\nLigar cedo' }), 'casa no Lago Norte');
+  assert.equal(oQueProcura({ perfil_busca: null, observacoes: null }), '');
 });

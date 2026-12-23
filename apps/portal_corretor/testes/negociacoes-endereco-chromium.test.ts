@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
 // P15 (D-96): para o corretor, `/negociacoes` é apelido de Clientes › Negociações
-// (`/clientes?visao=negociacoes&item=<id>`), com o título "Clientes", "Nova proposta" no cabeçalho
-// e o alternador Funil · Lista · Negociações. O negociador humano (D-125) continua em `/negociacoes`.
+// (`/clientes?visao=negociacoes&item=<id>`), com a negociação como página e o
+// Voltar para a aba Negociações. O negociador humano (D-125) continua em `/negociacoes`.
 
 function playwright(): any {
   try {
@@ -86,11 +86,12 @@ async function abrir(pw: any, endereco: string, roles: string[], nivel = 'usuari
     textos: (window as any).textos() as string[],
     titulo: (window as any).app.shadowRoot.querySelector('urbi-shell-page').getAttribute('titulo') as string,
     frase: (window as any).app.shadowRoot.querySelector('urbi-shell-page').getAttribute('subtitulo') as string,
-    alternador: (() => {
-      // O alternador de visões é o chips-atalho com a opção `funil` (a lista de negociações tem chips próprios).
+    voltar: (window as any).app.shadowRoot.querySelector('urbi-shell-page > [slot="voltar"]')?.getAttribute('texto') ?? null,
+    abas: (() => {
+      // As abas de Clientes (com `funil`); o negociador humano não as tem.
       const w = window as any;
       const todos = (n: any): any[] => [...n.querySelectorAll('*')].flatMap((e: any) => [e, ...(e.shadowRoot ? todos(e.shadowRoot) : [])]);
-      return todos(w.app.shadowRoot).some((e: any) => e.localName === 'urbi-chips-atalho' && (e.opcoes ?? []).some((o: any) => o.id === 'funil'));
+      return todos(w.app.shadowRoot).some((e: any) => e.localName === 'urbi-abas' && (e.abas ?? []).some((o: any) => o.id === 'funil'));
     })(),
   }));
   await navegador.close();
@@ -102,26 +103,30 @@ for (const [nome, roles, nivel] of [
   ['corretor e negociador', ['corretor', 'negociador'], 'usuario'],
   ['admin', ['negociador'], 'admin'],
 ] as const) {
-  test(`P15 (${nome}): /negociacoes?item=1 termina em Clientes › Negociações com título Clientes e alternador`, async (t) => {
+  test(`P15 (${nome}): /negociacoes?item=1 termina na negociação como página, com o Voltar para Clientes › Negociações`, async (t) => {
     const pw = playwright();
     if (!pw) return t.skip('Playwright não instalado neste ambiente');
     const e = await abrir(pw, '/negociacoes?item=1', [...roles], nivel);
     assert.equal(e.caminho, '/portal_corretor/clientes?visao=negociacoes&item=1');
-    assert.equal(e.titulo, 'Clientes');
-    assert.ok(e.textos.includes('Nova proposta'), 'Nova proposta no cabeçalho');
-    assert.ok(!e.textos.includes('Importar') && !e.textos.includes('Novo'), 'sem Importar nem Novo na visão Negociações');
-    assert.equal(e.alternador, true, 'alternador Funil · Lista · Negociações');
+    assert.deepEqual([e.titulo, e.voltar], ['Negociação', 'Negociações']);
+    assert.ok(e.textos.includes('Nova proposta'), 'Nova proposta no Criar');
+    assert.equal(e.abas, false, 'a página do item não repete as abas');
+    const lista = await abrir(pw, '/negociacoes', [...roles], nivel);
+    assert.equal(lista.caminho, '/portal_corretor/clientes?visao=negociacoes');
+    assert.deepEqual([lista.titulo, lista.abas], ['Clientes', true]);
   });
 }
 
-test('P15: o negociador humano (só o papel negociador) continua em /negociacoes, sem alternador nem Nova proposta', async (t) => {
+test('P15: o negociador humano (só o papel negociador) continua em /negociacoes, sem as abas de Clientes nem Nova proposta', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const e = await abrir(pw, '/negociacoes?item=1', ['negociador']);
   assert.equal(e.caminho, '/portal_corretor/negociacoes?item=1');
-  assert.deepEqual([e.titulo, e.frase], ['Negociações', 'Atribuídas a você']);
+  assert.deepEqual([e.titulo, e.voltar], ['Negociação', 'Negociações']);
   assert.ok(!e.textos.includes('Nova proposta'));
-  assert.equal(e.alternador, false);
+  assert.equal(e.abas, false);
+  const lista = await abrir(pw, '/negociacoes', ['negociador']);
+  assert.deepEqual([lista.titulo, lista.frase, lista.voltar, lista.abas], ['Negociações', 'Atribuídas a você', null, false]);
 });
 
 test('P15, contexto tardio (carregado:false, roles:[]): o negociador humano termina em /negociacoes e o corretor em Clientes', async (t) => {
@@ -129,10 +134,8 @@ test('P15, contexto tardio (carregado:false, roles:[]): o negociador humano term
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const neg = await abrir(pw, '/negociacoes?item=1', [], 'usuario', ['negociador']);
   assert.equal(neg.caminho, '/portal_corretor/negociacoes?item=1');
-  assert.deepEqual([neg.titulo, neg.frase], ['Negociações', 'Atribuídas a você']);
-  assert.equal(neg.alternador, false);
+  assert.deepEqual([neg.titulo, neg.voltar, neg.abas], ['Negociação', 'Negociações', false]);
   const cor = await abrir(pw, '/negociacoes?item=1', [], 'usuario', ['corretor']);
   assert.equal(cor.caminho, '/portal_corretor/clientes?visao=negociacoes&item=1');
   assert.ok(cor.textos.includes('Nova proposta'));
-  assert.equal(cor.alternador, true);
 });

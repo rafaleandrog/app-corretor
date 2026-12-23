@@ -2,13 +2,15 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { PLAYBOOK_OBJECOES_PADRAO } from '../../comum/negociacao';
-import { reaisParaCentavos } from '../../comum/crm';
-import { buscaDoGesto, chamarApi, ContaTrocada, contaDeTrabalho, data, dataHora, ehContaTrocada, enviar, falhaAmbigua, formularioQueSalva, seNaoContaTrocada, filtrosDaUrl, filtrosNaUrl, gesto, mensagemDeErro, reais, soNegociador, valeAteDoDia, type Gesto } from '../apoio.js';
-import { moldura } from '../moldura.js';
+import { reaisCompactos, reaisParaCentavos } from '../../comum/crm';
+import { buscaDoGesto, chamarApi, ContaTrocada, contaDeTrabalho, data, dataHora, ehContaTrocada, enviar, falhaAmbigua, formularioQueSalva, seNaoContaTrocada, escutarCelular, filtros, filtrosDaUrl, gesto, mensagemDeErro, noCelular, reais, soNegociador, valeAteDoDia, type Gesto } from '../apoio.js';
 import { acoesComMais, type Acao } from '../visual.js';
 import { haQuanto } from '../../comum/conversas';
 import { MOTIVOS_PERDA, ROTULO_MOTIVO_PERDA } from '../../comum/crm';
-import { estadoDaFalha, estadoTela } from '../estados.js';
+import { estadoCarregando, estadoDaFalha, estadoErro, estadoTela, estadoVazio } from '../estados.js';
+import { prazoCurto } from '../../comum/prazo';
+import { guardarOrdem, linhaNoCelular, prazo, quemE } from '../listas.js';
+import { fusoDaConta } from '../recursos.js';
 import './mandato.js';
 import { registrarLista, soltarLista } from '../atalhos.js';
 
@@ -19,8 +21,8 @@ declare const urbiVerso: UrbiVersoAPI;
 
 type Linha = Record<string, any>;
 
-// Clientes › Negociações (P15, M8): a lista das negociações à esquerda, a negociação escolhida no centro
-// (faixa, escada de propostas, a última fala do cliente e a sugestão do Negociador) e, à direita, o
+// Clientes › Negociações (P15, M8): a tabela das negociações e, como página, a negociação escolhida: à esquerda a
+// faixa, a escada de propostas, a última fala do cliente e a sugestão do Negociador; à direita, o
 // mandato, a leitura do comprador e o próximo movimento. O sigilo do mandato (recuo, alvo e BATNA do
 // vendedor) só vem da rota própria (`GET /negociacoes/:id/mandato`, só do corretor) e aparece
 // mascarado ("•••• mostrar"); a lista e o detalhe nunca o trazem (`semSigilo` no backend).
@@ -52,15 +54,47 @@ const AUTONOMIA: Record<string, string> = { sugere: 'só sugere', pergunta_antes
 const CANAL: Record<string, string> = { registro: 'Registro', portal: 'Portal', wa_me: 'Fazer agora', whatsapp: 'WhatsApp' };
 const OBJECAO = Object.fromEntries(PLAYBOOK_OBJECOES_PADRAO.map((o) => [o.categoria, o.titulo]));
 
-/** Filtros da lista (P15): `?neg=` no endereço; sem ele, as em andamento. */
-const FILTROS = [
+/** De quem é a vez (roteiro 3.3): `null` na pausada e nas encerradas, que mostram o estado. */
+type Vez = 'voce' | 'negociador' | 'corretor' | 'cliente' | 'proprietario';
+const VEZ: Record<Vez, { rotulo: string; cor: string }> = {
+  voce: { rotulo: 'Você', cor: 'alerta' },
+  negociador: { rotulo: 'Negociador', cor: 'variante_2' },
+  corretor: { rotulo: 'Corretor', cor: 'padrao' },
+  cliente: { rotulo: 'Cliente', cor: 'info' },
+  proprietario: { rotulo: 'Proprietário', cor: 'padrao' },
+};
+
+/**
+ * De quem é a vez, como quem está na tela lê: `ativa` é a vez de quem conduz; para o negociador humano, a que ele
+ * conduz é a dele e a do corretor é "Corretor". O filtro "Com quem está" e a coluna usam a mesma regra.
+ */
+export function vezDe(n: { estado: string; conduzida_por: string }, negociadorHumano: boolean): Vez | null {
+  switch (n.estado) {
+    case 'aguardando_corretor':
+      return 'voce';
+    case 'aguardando_cliente':
+      return 'cliente';
+    case 'aguardando_proprietario':
+      return 'proprietario';
+    case 'ativa':
+      if (n.conduzida_por === 'corretor') return negociadorHumano ? 'corretor' : 'voce';
+      return n.conduzida_por === 'humano' && negociadorHumano ? 'voce' : 'negociador';
+    default:
+      return null;
+  }
+}
+
+/** Filtros da lista (P15): `?neg=` no endereço; sem ele, as em andamento. `vez`: a rota filtra só o estado, e a tela, a vez. */
+const FILTROS: { id: string; rotulo: string; estados: string; vez?: Vez }[] = [
   { id: 'andamento', rotulo: 'Em andamento', estados: 'ativa,aguardando_corretor,aguardando_cliente,aguardando_proprietario,pausada' },
-  { id: 'voce', rotulo: 'Aguardando você', estados: 'aguardando_corretor' },
-  { id: 'negociador', rotulo: 'Negociador', estados: 'ativa' },
+  { id: 'voce', rotulo: 'Aguardando você', estados: 'aguardando_corretor,ativa', vez: 'voce' },
+  { id: 'encerradas', rotulo: 'Encerradas', estados: 'ganha,perdida' },
+  { id: 'negociador', rotulo: 'Negociador', estados: 'ativa', vez: 'negociador' },
   { id: 'cliente', rotulo: 'Cliente', estados: 'aguardando_cliente' },
   { id: 'proprietario', rotulo: 'Proprietário', estados: 'aguardando_proprietario' },
-  { id: 'encerradas', rotulo: 'Encerradas', estados: 'ganha,perdida' },
 ];
+/** Os que ficam na fileira; os outros são "Com quem está", no botão Filtros. */
+const NA_FILEIRA = ['andamento', 'voce', 'encerradas'];
 
 /**
  * A negociação mudou (oferta, decisão, passagem, assumir/devolver, mandato, encerramento): a lista relê
@@ -96,9 +130,6 @@ export function abaixoDoRecuoConfirmavel(e: unknown): boolean {
   const codigos = f.detalhes.map((d) => String(d).split(':')[0].trim());
   return codigos.includes('ABAIXO_DO_RECUO') && codigos.every((c) => c === 'ABAIXO_DO_RECUO' || c === 'PASSO_ACIMA_DO_LIMITE');
 }
-
-/** "R$ 1,32 mi" / "R$ 920 mil": cabe na linha da lista de 360 px. */
-const reaisCurtos = (c: number) => (c >= 100_000_000 ? `R$ ${(c / 100_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi` : c >= 100_000 ? `R$ ${Math.round(c / 100_000)} mil` : reais(c));
 
 const centavosDigitados = (v: unknown): number | null => {
   const c = reaisParaCentavos(v);
@@ -661,20 +692,20 @@ abstract class ColunaDaNegociacao extends LitElement {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Esquerda: a lista, com os filtros de 11.1 (P15).
+// A lista (rodada 5, roteiro 3.3): uma fileira de filtros e uma tabela de cinco colunas na largura toda; no celular, uma
+// lista de duas linhas. A mesma em Clientes › Negociações e em `/negociacoes`, a tela do negociador humano, onde a rota
+// só devolve as atribuídas a ele. Escolher chama `aoEscolher`, que abre a negociação como página. Nada do mandato.
+
+const ICONE_CONDUZ: Record<string, string> = { ia: 'fa-solid fa-handshake', humano: 'fa-solid fa-user-tie', corretor: 'fa-solid fa-user' };
 
 @customElement('pc-negociacoes-lista')
 export class PcNegociacoesLista extends LitElement {
-  @property({ attribute: false }) selecionado: number | null = null;
   @property({ attribute: false }) aoEscolher: (id: number) => void = () => {};
-  /** A lista da tela Negociações entra no J/K (11.0.6); a da aba Negociação na ficha, não. */
-  @property({ type: Boolean }) atalhos = false;
-  /** Tabela na largura toda (Negociações sem uma aberta, D-140): não abre a primeira sozinha. */
-  @property({ type: Boolean }) tabela = false;
   @state() private linhas: Linha[] = [];
   @state() private carregando = true;
-  @state() private falha: string | null = null;
+  @state() private falha = false;
   private geracao = 0;
+  private soltarCelular = () => {};
 
   private aoMudar = () => void this.carregar();
 
@@ -682,14 +713,15 @@ export class PcNegociacoesLista extends LitElement {
     super.connectedCallback();
     void this.carregar();
     window.addEventListener(EVENTO_NEGOCIACAO_MUDOU, this.aoMudar);
-    if (this.atalhos) {
-      registrarLista(this, { ids: () => this.linhas.map((n) => Number(n.id)), atual: () => this.selecionado, escolher: (id) => this.aoEscolher(id) });
-    }
+    // J/K (11.0.6): a primeira tecla abre a primeira ou a última; daí em diante, é o `pc-vizinhos`.
+    registrarLista(this, { ids: () => this.linhas.map((n) => Number(n.id)), atual: () => null, escolher: (id) => this.aoEscolher(id) });
+    this.soltarCelular = escutarCelular(() => this.requestUpdate());
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     soltarLista(this);
+    this.soltarCelular();
     window.removeEventListener(EVENTO_NEGOCIACAO_MUDOU, this.aoMudar);
   }
 
@@ -701,76 +733,85 @@ export class PcNegociacoesLista extends LitElement {
   private async carregar() {
     const g = ++this.geracao;
     this.carregando = true;
-    this.falha = null;
+    this.falha = false;
     try {
       const f = this.filtro();
       const r = await chamarApi(`/negociacoes?estado=${f.estados}&por_pagina=100`);
       if (g !== this.geracao) return;
-      // "Negociador": em andamento com o Negociador conduzindo (a rota filtra só o estado).
-      this.linhas = f.id === 'negociador' ? r.dados.filter((n: Linha) => n.conduzida_por !== 'corretor') : r.dados;
-      // Sem `?item=`, a tela abre na primeira negociação (como a referência P15). No celular (M8), não:
-      // lá a lista é a primeira coluna e a negociação abre no toque.
-      if (this.atalhos && !this.tabela && !this.selecionado && this.linhas.length && window.innerWidth > 900) this.aoEscolher(Number(this.linhas[0].id));
+      this.linhas = f.vez ? r.dados.filter((n: Linha) => vezDe(n as { estado: string; conduzida_por: string }, soNegociador()) === f.vez) : r.dados;
+      guardarOrdem('negociacoes', this.linhas.map((n) => Number(n.id)));
     } catch (e) {
-      if (g === this.geracao && !ehContaTrocada(e)) this.falha = mensagemDeErro(e);
+      if (g !== this.geracao || ehContaTrocada(e)) return;
+      console.error('[portal_corretor]', e);
+      this.falha = true;
     } finally {
       if (g === this.geracao) this.carregando = false;
     }
   }
 
-  private filtrar(id: string) {
-    filtrosNaUrl(filtrosDaUrl(), { neg: id === 'andamento' ? '' : id });
-    void this.carregar();
+  private fileira() {
+    const opcao = (f: (typeof FILTROS)[number]) => ({ id: f.id, rotulo: f.rotulo, valor: f.id === 'andamento' ? '' : f.id });
+    const atual = this.filtro().id;
+    return filtros({
+      chave: 'neg',
+      opcoes: FILTROS.filter((f) => NA_FILEIRA.includes(f.id)).map(opcao),
+      ativo: NA_FILEIRA.includes(atual) ? atual : '',
+      mais: {
+        campos: [{ nome: 'neg', tipo: 'selecao', rotulo: 'Com quem está', placeholder: 'Todos', opcoes: FILTROS.filter((f) => !NA_FILEIRA.includes(f.id)).map((f) => ({ valor: f.id, rotulo: f.rotulo })) }],
+      },
+      aoMudar: () => void this.carregar(),
+    });
   }
 
-  /** Cliente, imóvel, última oferta × pedido, quem conduz e o tempo desde a última rodada (P15, #178). */
-  private linha(n: Linha) {
-    const dif = diferencaDoPedido(n.ultima_oferta_c, n.preco_pedido_c);
-    return html`<urbi-stack>
-      <urbi-linha justificar="entre">
-        <urbi-prosa truncar>${n.contato_nome ?? 'Cliente'}</urbi-prosa>
-        <urbi-badge cor=${COR_ESTADO[n.estado] ?? ''}>${ROTULO_ESTADO[n.estado] ?? n.estado}</urbi-badge>
-      </urbi-linha>
-      <urbi-prosa papel="secundario" truncar>${n.imovel_titulo ?? n.imovel_codigo ?? n.codigo ?? ''}</urbi-prosa>
-      <urbi-prosa papel="secundario" truncar>${n.ultima_oferta_c ? `${reaisCurtos(n.ultima_oferta_c)}${n.preco_pedido_c ? ` × ${reaisCurtos(n.preco_pedido_c)}` : ''}${dif ? ` · ${dif}` : ''}` : 'sem oferta'}</urbi-prosa>
-      <urbi-prosa papel="dica" truncar>${quemConduz(n)}${n.ultima_rodada_em ? ` · ${haQuanto(n.ultima_rodada_em)}` : ''}</urbi-prosa>
-    </urbi-stack>`;
+  /** O selo de quem tem a vez; na pausada e nas encerradas, o estado. */
+  private selo(n: Linha) {
+    const vez = vezDe(n as { estado: string; conduzida_por: string }, soNegociador());
+    const s = vez ? VEZ[vez] : { rotulo: ROTULO_ESTADO[n.estado] ?? n.estado, cor: COR_ESTADO[n.estado] ?? 'padrao' };
+    return html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>`;
   }
 
-  /** Colunas da tabela (D-140): o que a linha da lista mostra, uma informação por coluna. Nada do mandato. */
+  /** Até quando a proposta vale (`proposta_vale_ate`); encerrada não tem prazo. */
+  private prazoDe(n: Linha) {
+    if (n.estado === 'ganha' || n.estado === 'perdida') return nothing;
+    return prazo(prazoCurto(n.proposta_vale_ate, { fuso: fusoDaConta(), vencido: 'venceu' }), { hojeAlerta: true });
+  }
+
   private colunas() {
+    const rodada = (n: Linha) => [n.rodadas ? `rodada ${n.rodadas}` : '', n.ultima_rodada_em ? haQuanto(n.ultima_rodada_em) : ''].filter(Boolean).join(' · ');
     return [
-      { id: 'cliente', label: 'Cliente', valor: (n: Linha) => n.contato_nome ?? 'Cliente' },
-      { id: 'imovel', label: 'Imóvel', valor: (n: Linha) => n.imovel_titulo ?? n.imovel_codigo ?? n.codigo ?? '—' },
-      { id: 'estado', label: 'Estado', render: (n: Linha) => html`<urbi-badge cor=${COR_ESTADO[n.estado] ?? ''}>${ROTULO_ESTADO[n.estado] ?? n.estado}</urbi-badge>` },
-      { id: 'oferta', label: 'Última oferta', valor: (n: Linha) => (n.ultima_oferta_c ? reaisCurtos(n.ultima_oferta_c) : 'sem oferta') },
-      { id: 'pedido', label: 'Pedido', valor: (n: Linha) => (n.preco_pedido_c ? reaisCurtos(n.preco_pedido_c) : '—') },
-      { id: 'diferenca', label: 'Diferença', valor: (n: Linha) => diferencaDoPedido(n.ultima_oferta_c, n.preco_pedido_c) || '—' },
-      { id: 'conduz', label: 'Quem negocia', valor: (n: Linha) => quemConduz(n) },
-      { id: 'rodada', label: 'Última rodada', valor: (n: Linha) => (n.ultima_rodada_em ? haQuanto(n.ultima_rodada_em) : '—') },
+      { id: 'negociacao', label: 'Negociação', render: (n: Linha) => quemE(n.contato_nome ?? 'Cliente', n.imovel_titulo ?? n.imovel_codigo ?? n.codigo ?? '') },
+      { id: 'oferta', label: 'Última oferta', render: (n: Linha) => html`<urbi-stack><urbi-prosa>${n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'Sem oferta'}</urbi-prosa>${rodada(n) ? html`<urbi-prosa papel="dica">${rodada(n)}</urbi-prosa>` : nothing}</urbi-stack>` },
+      { id: 'vez', label: 'A vez é de', render: (n: Linha) => this.selo(n) },
+      { id: 'prazo', label: 'Prazo', render: (n: Linha) => { const p = this.prazoDe(n); return p === nothing ? html`<urbi-prosa papel="dica">—</urbi-prosa>` : p; } },
+      { id: 'conduz', label: 'Quem negocia', render: (n: Linha) => html`<urbi-linha alinhar="centro"><urbi-avatar nome=${quemConduz(n)} icone=${ICONE_CONDUZ[n.conduzida_por] ?? 'fa-solid fa-user'} tamanho="24"></urbi-avatar><urbi-prosa inline>${quemConduz(n)}</urbi-prosa></urbi-linha>` },
     ];
   }
 
+  private linha = (n: Linha) =>
+    linhaNoCelular(
+      n.contato_nome ?? 'Cliente',
+      [n.imovel_titulo ?? n.imovel_codigo ?? n.codigo, n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'sem oferta'].filter(Boolean).join(' · '),
+      html`${this.prazoDe(n)}${this.selo(n)}`,
+    );
+
   private vazio() {
-    return soNegociador() ? 'Nenhuma negociação atribuída a você aqui. O corretor atribui as negociações que você conduz.' : 'Nenhuma negociação aqui. Comece por Criar › Nova proposta.';
+    if (this.filtro().id !== 'andamento') return estadoVazio({ icone: 'fa-solid fa-filter', mensagem: 'Nenhuma negociação com este filtro', dica: 'Mude o filtro.' });
+    return soNegociador()
+      ? estadoVazio({ icone: 'fa-solid fa-handshake', mensagem: 'Nenhuma negociação atribuída a você aqui', dica: 'O corretor atribui as negociações que você conduz.' })
+      : estadoVazio({ icone: 'fa-solid fa-handshake', mensagem: 'Nenhuma negociação aqui', dica: 'Comece por Criar › Nova proposta.' });
+  }
+
+  private lista() {
+    if (this.falha) return estadoErro({ mensagem: 'Não foi possível carregar as negociações agora.', aoTentar: () => void this.carregar() });
+    if (this.carregando) return estadoCarregando('Carregando negociações…');
+    if (!this.linhas.length) return this.vazio();
+    return noCelular()
+      ? html`<urbi-lista clicavel separador .itens=${this.linhas} .render_item=${this.linha} @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher(Number((e.detail.item as Linha).id))}></urbi-lista>`
+      : html`<urbi-tabela clicavel .colunas=${this.colunas()} .linhas=${this.linhas} @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher(Number((e.detail.linha as Linha).id))}></urbi-tabela>`;
   }
 
   render() {
-    return html`<urbi-stack>
-      <urbi-chips-atalho .opcoes=${FILTROS.map((f) => ({ id: f.id, rotulo: f.rotulo }))} ativo=${this.filtro().id}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => this.filtrar(e.detail.id)}></urbi-chips-atalho>
-      ${this.falha
-        ? estadoTela('erro', { aoTentar: () => void this.carregar() })
-        : this.tabela
-        ? html`<urbi-tabela clicavel responsivo="multiline" .colunas=${this.colunas()} .linhas=${this.linhas} ?carregando=${this.carregando}
-            mensagem-vazio=${this.vazio()} @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Linha).id)}></urbi-tabela>`
-        : html`<urbi-lista clicavel separador .itens=${this.linhas} ?carregando=${this.carregando}
-            mensagem-vazio=${this.vazio()}
-            .itemAtivo=${(n: Linha) => n.id === this.selecionado}
-            .indicador=${(n: Linha) => (n.id === this.selecionado ? 'var(--cor-primaria)' : '')}
-            .render_item=${(n: Linha) => this.linha(n)}
-            @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Linha).id)}></urbi-lista>`}
-    </urbi-stack>`;
+    return html`<urbi-stack>${this.fileira()}${this.lista()}</urbi-stack>`;
   }
 }
 

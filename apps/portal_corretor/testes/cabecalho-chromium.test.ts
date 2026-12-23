@@ -10,9 +10,9 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/', titulo: 'Início', acoes: [], frase: / · Mensageiro: / },
   { endereco: '/agenda', titulo: 'Início', acoes: [] },
   { endereco: '/para-voce', titulo: 'Para você', acoes: [], voltar: 'Início' },
-  { endereco: '/clientes', titulo: 'Clientes', acoes: ['Novo', 'Mais ações'], mais: ['Importar', 'Novo'] },
-  { endereco: '/clientes?visao=funil', titulo: 'Clientes', acoes: ['Novo', 'Mais ações'], mais: ['Importar', 'Novo'] },
-  { endereco: '/clientes?visao=negociacoes', titulo: 'Clientes', acoes: ['Nova proposta'], mais: ['Nova proposta'] },
+  { endereco: '/clientes', titulo: 'Clientes', acoes: ['Mais ações'], mais: ['Importar clientes', 'Exportar a lista', 'Colar uma conversa'] },
+  { endereco: '/clientes?visao=funil', titulo: 'Clientes', acoes: ['Mais ações'], mais: ['Importar clientes', 'Exportar a lista', 'Colar uma conversa'] },
+  { endereco: '/clientes?visao=negociacoes', titulo: 'Clientes', acoes: ['Mais ações'], mais: ['Importar clientes', 'Exportar a lista', 'Colar uma conversa'] },
   { endereco: '/clientes/importar', titulo: 'Importar contatos', acoes: [], voltar: 'Clientes' },
   { endereco: '/imoveis', titulo: 'Imóveis', acoes: ['Novo'], mais: ['Novo'] },
   { endereco: '/imoveis/novo', titulo: 'Novo imóvel', acoes: [] },
@@ -111,7 +111,7 @@ const soltarRespostas = async (pagina: any) => {
   }
 };
 
-test('cabeçalho no celular: o item do ⋯ funciona (Importar em Clientes)', async (t) => {
+test('cabeçalho no celular: o item do ⋯ funciona (Importar clientes)', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await montar(pw);
@@ -119,7 +119,7 @@ test('cabeçalho no celular: o item do ⋯ funciona (Importar em Clientes)', asy
     await pagina.setViewportSize({ width: 390, height: 844 });
     await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
     await pagina.waitForTimeout(150);
-    await acionar(pagina, 'Importar');
+    await acionar(pagina, 'Importar clientes');
     await pagina.waitForTimeout(150);
     assert.equal((await ler(pagina)).caminho, '/clientes/importar');
     assert.deepEqual(erros, []);
@@ -325,7 +325,7 @@ test('cabeçalho: o seletor de conta fica à esquerda do Buscar; o negociador hu
     await pagina.addInitScript(() => ((window as any).VARIAS = true));
     await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
     await pagina.waitForTimeout(150);
-    assert.deepEqual((await ler(pagina)).acoes, ['Novo', 'Mais ações', 'Conta', 'Buscar', 'Assistente', 'Criar']);
+    assert.deepEqual((await ler(pagina)).acoes, ['Mais ações', 'Conta', 'Buscar', 'Assistente', 'Criar']);
     // No celular ele fica na linha de cima: ao lado, empurrava o Criar para fora da tela (visto na homologação).
     await pagina.setViewportSize({ width: 390, height: 844 });
     await pagina.waitForTimeout(200);

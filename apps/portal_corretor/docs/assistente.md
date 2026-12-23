@@ -10,7 +10,7 @@ volta à tela.
 - **No computador**, ele fica à direita. Numa tela de duas colunas (um cliente ou imóvel aberto, Números,
   Página, Ajustes), a lista e o item aberto continuam como estavam, sem recarregar. Numa lista em tabela
   (Clientes, Imóveis e Negociações sem item aberto), ele divide a página com a tabela, que é montada de novo
-  ao abrir e ao fechar. No **Funil**, ele ocupa o lugar do cartão do cliente, que volta ao fechar.
+  ao abrir e ao fechar. No **Funil**, ele divide a página com o quadro.
 - **No celular**, numa lista em tabela, o chat toma o lugar da tabela, e **Fechar** volta a ela. Nas telas com
   lista e item ele abre numa aba, e a tela é montada de novo ao abrir e ao fechar: salve antes o que estiver
   escrevendo num formulário. Em **Para você**, ele aparece embaixo do conteúdo. Pedir

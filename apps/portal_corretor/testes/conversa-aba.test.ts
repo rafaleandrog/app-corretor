@@ -245,7 +245,7 @@ test('Aba Conversa: a cadeia de altura preenche até o compositor; nas outras ab
     assert.equal(doCompositor[2].slot, 'conversa', 'o painel é slotado direto na aba');
     assert.equal(doCompositor[2].papelFill, true);
     assert.equal(doCompositor[5].papelFill, true);
-    assert.equal(doCompositor[6].slot, 'direita', 'o hospedeiro da coluna do foco (duas colunas, D-155)');
+    assert.equal(doCompositor[6].slot, 'esquerda', 'o hospedeiro da coluna principal da página da ficha (rodada 5)');
     // As mensagens: o hospedeiro `[expandir]` irmão do topo e do compositor, que enche o que sobra e rola.
     const dasMensagens = await cadeia(pagina, 'pc-conversa-mensagens');
     assert.deepEqual(dasMensagens.slice(0, 3).map((n: any) => [n.tag, n.expandir]), [['pc-conversa-mensagens', false], ['urbi-hospedeiro', true], ['urbi-stack', true]]);

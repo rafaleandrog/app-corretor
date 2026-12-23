@@ -381,23 +381,18 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
   const clientes = raiz('frontend/telas/clientes.ts');
   assert.match(clientes, /export function cabecalhoClientes\(atualizar: \(\) => void\): Cabecalho/, 'o cabeçalho comum, que a tela só informa');
   assert.doesNotMatch(clientes, /papel="titulo">Clientes</, 'o título não se repete no corpo');
-  assert.match(clientes, /\{ id: 'todas', rotulo: 'Todas' \}, \.\.\.FILTROS_PRONTOS/);
-  assert.match(clientes, /placeholder="Buscar nome ou telefone"/);
-  assert.match(clientes, /formatarTelefone\(c\.telefone\)/);
+  assert.match(clientes, /\{ id: 'todos', rotulo: 'Todos', valor: '' \}, \.\.\.FILTROS_PRONTOS/);
+  assert.match(clientes, /dica: 'Buscar por nome ou telefone'/);
   assert.match(clientes, /Mostrar mais/);
   // A duplicata oferece abrir o contato (#187): o laço compartilhado de apoio.ts, com a duplicata do contato.
   assert.match(clientes, /duplicata: duplicataDeContato\(abrir\)/, 'o Novo cliente usa a duplicata do contato (#187)');
   assert.match(raiz('frontend/apoio.ts'), /rotuloConfirmar: `Abrir \$\{nome\}`/, 'a duplicata oferece abrir o contato (#187)');
   const quadro = raiz('frontend/telas/clientes-quadro.ts');
-  assert.match(quadro, /\{ id: 'todas', rotulo: 'Todas' \}, \.\.\.FILTROS_PRONTOS/);
-  assert.doesNotMatch(quadro, /urbi-select/, 'sem select na esquerda do Funil');
   assert.match(quadro, /<urbi-kanban expandir/);
-  // #180: o quadro enche a altura do centro: solto no slot da coluna, com o próprio hospedeiro, e as taxas
-  // na altura natural. Na lista de Imóveis, o stack ao lado da miniatura expande para o título truncar.
-  assert.match(quadro, /<urbi-hospedeiro expandir>\$\{this\.conteudo\(\)\}<\/urbi-hospedeiro>/);
-  assert.match(quadro, /<urbi-grid min="140px" sem-expandir>/);
-  assert.match(clientes, /<pc-clientes-quadro slot="centro" expandir>/);
-  assert.match(clientes, /centroSolto: true/);
+  // #180: o quadro enche a altura: direto no slot da aba, com o próprio hospedeiro. Na lista de Imóveis, o stack
+  // ao lado da miniatura expande para o título truncar.
+  assert.match(quadro, /<urbi-hospedeiro expandir>\$\{this\.fileira\(\)\}\$\{this\.conteudo\(\)\}<\/urbi-hospedeiro>/);
+  assert.match(clientes, /<pc-clientes-quadro slot="funil" expandir>/);
   assert.match(raiz('frontend/telas/imoveis.ts'), /tamanho="48"><\/urbi-avatar>\s*<urbi-stack expandir>/);
   const ficha = raiz('frontend/telas/ficha-contato.ts');
   assert.match(ficha, /ABA_PADRAO: AbaFicha = 'linha'/, 'a ficha abre na Linha do tempo (D-117)');
