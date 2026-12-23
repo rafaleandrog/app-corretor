@@ -21,8 +21,8 @@ com `scripts/conferencia-visual/capturar.mjs … R5-Inicio= --frontend`.
 | Avatar sem a cor do agente | `urbi-avatar` não recebe cor por agente | Fica: o ícone diz quem é |
 | Rótulo visível "Nova tarefa para hoje" acima do campo | O campo precisa de rótulo (teste de rótulos) | Fica, como o "Buscar" de outras telas |
 | Aviso abaixo dos números ("Visitas à Página: ainda sem dados…") | Ausência é traço e frase, nunca zero | Fica |
-| Números no celular em três cartões, não em pílulas | O `urbi-grid` não tem a forma de pílula | Fica |
+| Nas capturas, números no celular em três cartões | As capturas são de antes do ajuste. Hoje são pílulas: o `urbi-kpi` vira pílula sozinho até 900 px | Ajustado; capturas do celular não refeitas |
 | Passos com "Feito" e "Fazer", sem marca de seleção nem seta | Primitivos usados; a lista é a de hoje com barra de progresso | Fica |
 | Primeiro uso: "Cadastrar um cliente" primário, cartão "Exemplo" e agenda com vazio ilustrado | Vazios de hoje (#283), que continuam | Fica |
-| Primeiro uso: "Nada feito sozinho hoje." em vez de "Os agentes ainda estão desligados…" | O estado de ativação dos agentes não vem das rotas desta issue | Fica; o texto da referência depende de dado que não é lido aqui |
+| Nas capturas do primeiro uso, "Nada feito sozinho hoje." | As capturas são de antes do ajuste. Hoje, com todos os agentes desligados, a tela diz "Os agentes ainda estão desligados…"; com algum ligado, ou sem ler o estado, "Nada feito sozinho hoje." | Ajustado; capturas do primeiro uso não refeitas |
 | Primeiro uso no computador: aviso da conta de teste só na coluna principal, e o do CRECI junto | A moldura não tem faixa de largura toda | Fica |

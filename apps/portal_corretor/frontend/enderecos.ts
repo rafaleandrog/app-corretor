@@ -26,7 +26,8 @@ export const ENDERECOS: Record<string, ChaveTela> = {
   '/hoje': 'hoje',
   // Apelido: a Agenda virou a aba Agenda de Hoje (D-82).
   '/agenda': 'hoje',
-  // Para você (I4): fora do menu; abre pelo aviso do Início e pela notificação de entrada (`?item=<id>`).
+  // Para você (I4): fora do menu; abre pelo Início (lista "Para você" e "Ver e desfazer") e pela notificação
+  // de entrada (`?item=<id>`).
   '/para-voce': 'para_voce',
   // Apelido: o Assistente saiu do menu e abre na coluna de contexto (D-109); `/assistente` abre Hoje com ele aberto.
   '/assistente': 'hoje',

@@ -275,26 +275,34 @@ também abre a tela.
 ### Aba Hoje
 
 No computador são duas colunas: à esquerda os três números e **Para você**; à direita **Primeiros
-passos** (enquanto houver passo a fazer), **Hoje na agenda** e **Seus agentes hoje**. No celular é uma
+passos** (enquanto faltar algum passo), **Hoje na agenda** e **Seus agentes hoje**. No celular é uma
 só rolagem, nesta ordem: Primeiros passos, números, Para você, agenda e agentes.
 
 - **Três números**: **Clientes novos · 7 dias**, **Visitas à Página · 7 dias** e **Comissão prevista**.
-  Sem dado, aparece um traço com a frase do motivo, nunca zero.
+  **Clientes novos** conta os clientes cadastrados nos últimos 7 dias, não os negócios. Sem dado, aparece
+  um traço com a frase do motivo, nunca zero. No celular, os três viram pílulas.
 - **Para você**: uma lista só, com as decisões dos agentes ([Para você](agentes.md#a-tela-para-você)),
-  as negociações passadas a você e a fila do dia. A ordem é pela urgência e depois pelo prazo; a mesma
-  negociação ou o mesmo cliente não aparece duas vezes (as ações do item absorvido ficam no **⋯** da
-  linha). Aparecem cinco; **Ver as N pendências** abre o resto no próprio cartão, e **Mostrar só as 5
-  primeiras** fecha. Tocar numa decisão abre **Para você** nela; tocar numa linha nunca grava nada.
+  as negociações passadas a você e a fila do dia. Só vira uma linha o que é o mesmo assunto: a mesma
+  negociação, ou o "fale com este cliente" da fila (sem resposta, abordagem atrasada) junto da decisão de
+  responder, perguntar ou retomar o mesmo cliente. Assuntos diferentes do mesmo cliente ficam em linhas
+  separadas. A linha juntada mostra o motivo e o texto do que absorveu, com a temperatura, fica com a
+  maior urgência e leva as ações dele no **⋯**. A ordem é pela urgência e depois pelo prazo; data que não
+  é prazo (último contato, data da proposta) não conta. Aparecem cinco; **Ver as N pendências** abre o
+  resto no próprio cartão, e **Mostrar só as 5 primeiras** fecha. N é o que a lista aberta mostra; com mais
+  de 200 decisões, uma nota diz quantas são ao todo. Tocar numa decisão abre **Para você** nela; tocar
+  numa linha nunca grava nada.
 - **Hoje na agenda**: o que está pendente hoje, por horário, e o campo **Nova tarefa para hoje**: o
   Enter cria uma tarefa para hoje às 18h (depois das 18h, para amanhã às 9h), no fuso da conta, e o
   aviso diz para quando ficou; com erro, o texto fica no campo. O **⋯** do cartão tem **Ver a agenda
   completa** e **Agendar visita**. Na conta sem nenhuma atividade, o vazio traz o exemplo ("15h visita
   com João, Rua das Flores").
 - **Seus agentes hoje**: uma frase por agente com o que ele fez sozinho hoje, contada sobre as ações
-  mais recentes, e **Ver e desfazer**, que abre Para você.
+  mais recentes, e **Ver e desfazer**, que abre Para você. Sem nada feito: com todos os agentes
+  desligados, "Os agentes ainda estão desligados. Depois de ligados, o que fizerem sozinhos aparece aqui.";
+  com algum ligado, conectado ou que já deu sinal, ou sem conseguir ler o estado, "Nada feito sozinho hoje.".
 
-Cada fonte falha sozinha: sem as decisões, a fila continua (e vice-versa), com o aviso e **Tentar de
-novo**. No alto ficam os avisos: IA indisponível, a conta de teste (**Gerar dados de demonstração**) e o
+Cada fonte falha sozinha, com o aviso e **Tentar de novo**: sem as decisões, a fila continua (e
+vice-versa). No alto ficam os avisos: IA indisponível, a conta de teste (**Gerar dados de demonstração**) e o
 CRECI (discreto, nunca bloqueia).
 
 ### Primeiro uso
@@ -303,12 +311,14 @@ Na conta sem nenhum cliente, o cabeçalho diz "Boas-vindas, Rafael. Em cinco pas
 pronto.", os três números ficam em traço ("Ainda sem dados"), e **Para você** mostra "Nada espera você
 agora" com **Cadastrar um cliente** e **Importar planilha** (com o cartão de exemplo, que nunca é
 gravado). **Primeiros passos · x de 5**: dar nome à conta, informar o seu telefone, conectar o Instagram,
-cadastrar o primeiro imóvel e publicar a Página. Some quando os cinco estão feitos; não há como
-dispensar. O CRECI não é um passo.
+cadastrar o primeiro imóvel e publicar a Página. O cartão aparece enquanto faltar algum passo, mesmo em
+conta que já tem clientes, e some quando os cinco estão feitos; não há como dispensar. O CRECI não é um
+passo.
 
 ### A fila do dia
 
-Os itens da fila que entram em **Para você**, um cliente uma vez só (no motivo mais urgente):
+Os itens da fila que entram em **Para você**. Na fila, cada cliente entra uma vez só, no motivo mais
+urgente (na lista, ele pode ter outra linha, de outro assunto):
 
 1. **Quentes sem resposta**: quente e mais de um dia sem contato.
 2. **Abordagens atrasadas**: o prazo do playbook passou.
@@ -345,6 +355,6 @@ Negociações; se o Negociador atendia a conversa do cliente, a conversa também
 abre. Uma decisão com resposta pronta tem **Ver e enviar**, que abre Para você nela; o envio é sempre lá.
 O WhatsApp abre na ficha, no clique do **Fazer agora** de lá.
 
-Os dados vêm de `GET /inicio`, `GET /para-voce` e `GET /numeros?dias=7`, relidos a cada vez que você entra
+Os dados vêm de `GET /inicio`, `GET /para-voce`, `GET /numeros?dias=7` e `GET /agentes`, relidos a cada vez que você entra
 no Início ou troca de conta (nada da conta anterior fica na tela); uma tarefa criada atualiza a agenda na
-hora. Se a resposta for 403 ou 404, aparece **Não encontrado**.
+hora. Se o `GET /inicio` responder 403 ou 404, aparece **Não encontrado**.

@@ -76,8 +76,8 @@ interface DadosHoje {
   agenda_hoje: Compromisso[];
   primeiros_passos: PassoInicial[];
   sem_creci: boolean;
-  /** Obsoleto desde #285: a tela desenha `resultados`. */
-  semana?: Record<string, number | null> | null;
+  /** Os últimos 7 dias (`numerosDaSemana`): a tela lê os clientes criados; `null` quando o cálculo falhou. */
+  semana?: { novos_contatos?: number | null } | null;
   /** O dinheiro do mês (I3: vendido, comissão fechada e prevista); `null` quando o cálculo falhou (a fila continua de pé). */
   resultados?: (ResultadosHoje & Partial<Dinheiro>) | null;
   demo_disponivel: boolean;
@@ -112,6 +112,8 @@ const estado = {
   paraVoce: null as DadosParaVoce | null,
   paraVoceFalha: false,
   numeros: null as PassoTela[] | null,
+  /** `GET /agentes` respondeu e nenhum agente está ligado nem deu sinal. Sem resposta, falso: a tela não afirma nada. */
+  agentesDesligados: false,
   /** Slot de IA liberado (`GET /assistente/ia`); `null` enquanto a sonda não voltou. */
   ia: null as boolean | null,
   gerandoDemo: false,
@@ -152,9 +154,49 @@ function trocarDeConta() {
     estado.paraVoce = null;
     estado.paraVoceFalha = false;
     estado.numeros = null;
+    estado.agentesDesligados = false;
     estado.tarefa = { texto: '', erro: '', enviando: false };
     estado.conversao = { conta: null, dias: 0, dados: null, lendo: false, falha: false };
   }
+}
+
+/**
+ * A conta mudou desde o último desenho (em outra aba do navegador, por exemplo): o que está na página é da conta
+ * anterior. Nada é enviado, e a tela passa para a conta nova. Todo envio daqui confere isto antes de começar.
+ */
+function contaMudou(atualizar: () => void): boolean {
+  if (estado.carga.conta === contaDeTrabalho()) return false;
+  trocarDeConta();
+  atualizar();
+  return true;
+}
+
+/** O que a tela lê de cada agente do `GET /agentes`. */
+interface AgenteLido {
+  estado: string;
+  conexao?: { ativa?: boolean; ultimo_sinal_em?: string | null } | null;
+}
+
+/** Todos os agentes desligados e sem nenhum sinal. Resposta fora do formato: falso. */
+function todosDesligados(r: unknown): boolean {
+  const lista = (r as { agentes?: AgenteLido[] } | null)?.agentes;
+  if (!Array.isArray(lista) || !lista.length || !lista.every((a) => typeof a?.estado === 'string')) return false;
+  return !lista.some((a) => a.estado === 'ligado' || a.conexao?.ativa || a.conexao?.ultimo_sinal_em);
+}
+
+/** Os agentes entram à parte: a tela não espera por eles, e a falha deixa a frase neutra. */
+async function lerAgentes(geracao: number, atualizar: () => void) {
+  const g = gesto();
+  let desligados = false;
+  try {
+    desligados = todosDesligados(await g.esperar(chamarApi('/agentes')));
+  } catch (e) {
+    if (g.encerrado(e)) return;
+    console.error('[portal_corretor]', e);
+  }
+  if (geracao !== estado.carga.geracao || desligados === estado.agentesDesligados) return;
+  estado.agentesDesligados = desligados;
+  atualizar();
 }
 
 async function carregar(atualizar: () => void) {
@@ -164,6 +206,7 @@ async function carregar(atualizar: () => void) {
   const geracao = estado.carga.geracao;
   if (abaInicio() === 'conversao') void lerConversao(atualizar);
   else estado.conversao.dias = 0; // A próxima abertura da aba lê de novo.
+  void lerAgentes(geracao, atualizar);
   // A carga é da conta de agora: trocada no meio, a resposta (ou a falha) não é gravada como desta.
   const g = gesto();
   const recuperar = <T>(p: Promise<T>) => p.catch((e) => { if (g.encerrado(e)) throw e; console.error('[portal_corretor]', e); return null; });
@@ -257,6 +300,7 @@ function mudarPeriodo(dias: string, atualizar: () => void) {
  * Com um registro em voo, outro clique não envia de novo (como o Assumir e a Dica).
  */
 function registrar(chave: string, caminho: () => Promise<unknown>, atualizar: () => void, aviso = 'Registrado.') {
+  if (contaMudou(atualizar)) return;
   return noGesto(async (g) => {
     if (estado.registrando !== null || !g.vivo()) return;
     estado.registrando = chave;
@@ -280,6 +324,7 @@ function registrar(chave: string, caminho: () => Promise<unknown>, atualizar: ()
 
 /** Gerar a demonstração: o mesmo gesto calado se a conta muda com o POST em voo. */
 async function gerarDemo(atualizar: () => void) {
+  if (contaMudou(atualizar)) return;
   const g = gesto();
   if (!g.vivo()) return;
   estado.gerandoDemo = true;
@@ -309,6 +354,7 @@ function mudarVisao(id: string, atualizar: () => void) {
  * Conta trocada no meio: nada é aberto na outra.
  */
 function assumir(p: Passagem, atualizar: () => void) {
+  if (contaMudou(atualizar)) return;
   return noGesto(async (g) => {
     if (estado.assumindo !== null || !g.vivo()) return;
     estado.assumindo = p.negociacao_id;
@@ -334,7 +380,8 @@ function assumir(p: Passagem, atualizar: () => void) {
 }
 
 /** Registrar proposta (cartão "Proposta recebida"): o fluxo de Nova proposta com o cliente já escolhido, e abre a negociação (P15). */
-function registrarProposta(i: ItemFila) {
+function registrarProposta(i: ItemFila, atualizar: () => void) {
+  if (contaMudou(atualizar)) return;
   return noGesto(async (g) => {
     const n = await g.esperar(novaProposta(i.contato_id ? { id: i.contato_id, nome: i.contato_nome } : null));
     if (n) abrirNegociacao(n);
@@ -351,6 +398,10 @@ interface Botao {
   aoEscolher?: () => void;
   /** O registro deste botão está em voo. */
   carregando?: boolean;
+  /** Sobre o que a ação é, quando não há `sub`: dois botões de mesmo nome só são o mesmo com o mesmo alvo. */
+  alvo?: string;
+  /** De quem é a ação, para diferenciar dois botões de mesmo nome. */
+  de?: string;
 }
 
 const primeiroNome = (nome: string) => nome.split(' ')[0] || nome;
@@ -376,7 +427,7 @@ function acaoDe(nome: AcaoFila, i: ItemFila, atualizar: () => void): Botao {
     case 'responder':
       return { rotulo: 'Responder', icone: 'fa-solid fa-reply', aoEscolher: () => abrirNegociacao(i.negociacao_id!) };
     case 'registrar_proposta':
-      return { rotulo: 'Registrar proposta', icone: 'fa-solid fa-hand-holding-dollar', aoEscolher: () => void registrarProposta(i) };
+      return { rotulo: 'Registrar proposta', icone: 'fa-solid fa-hand-holding-dollar', aoEscolher: () => void registrarProposta(i, atualizar) };
     // Revisar abre o Estúdio na peça (P08, `?item=`).
     case 'revisar':
       return { rotulo: 'Revisar', icone: 'fa-solid fa-wand-magic-sparkles', sub: `/estudio?item=${i.peca_id}` };
@@ -413,7 +464,8 @@ function acoesDaFila(i: ItemFila, atualizar: () => void): Botao[] {
   // "Visita feita" precisa da atividade; "Falar com" precisa do contato.
   const cabe = (a: AcaoFila) => (a === 'visita_feita' || a === 'feito' ? !!i.atividade_id : a === 'falar' || a === 'fiz' ? !!i.contato_id : true);
   const nomes = [regra.principal, ...(regra.secundaria && cabe(regra.secundaria) ? [regra.secundaria] : []), ...regra.mais.filter(cabe)];
-  return [...nomes.map((a) => acaoDe(a, i, atualizar)), ...(i.contato_id ? [agoraNao(i, atualizar)] : [])];
+  const alvo = `${i.contato_id}:${i.atividade_id}:${i.negociacao_id}`;
+  return [...nomes.map((a) => acaoDe(a, i, atualizar)), ...(i.contato_id ? [agoraNao(i, atualizar)] : [])].map((b) => ({ ...b, alvo: b.sub ?? alvo, de: i.contato_nome }));
 }
 
 const acaoAssumir = (p: Passagem, atualizar: () => void): Botao => ({
@@ -437,7 +489,10 @@ function botaoDaDecisao(d: DecisaoTela): Botao {
 
 type Linha = Pendencia<Passagem, ItemFila>;
 
-/** Um botão na linha e o resto no "Mais": o que a linha absorveu entra ali. */
+/**
+ * Um botão na linha e o resto no "Mais": o que a linha absorveu entra ali. A ação repetida (mesmo nome e mesmo
+ * alvo) sai; com o mesmo nome e outro alvo, fica com o nome do cliente.
+ */
 function acoesDaLinha(l: Linha, atualizar: () => void): Botao[] {
   const d = l.decisao;
   const todas = [
@@ -446,8 +501,16 @@ function acoesDaLinha(l: Linha, atualizar: () => void): Botao[] {
     ...l.filas.flatMap((f) => acoesDaFila(f, atualizar)),
     ...(d && botaoDaDecisao(d).sub !== naParaVoce(d) ? [{ rotulo: 'Abrir em Para você', icone: 'fa-solid fa-inbox', sub: naParaVoce(d) }] : []),
   ];
+  const rotulos = new Set<string>();
   const vistas = new Set<string>();
-  return todas.filter((b) => !vistas.has(b.rotulo) && !!vistas.add(b.rotulo));
+  return todas.flatMap((b) => {
+    const chave = `${b.rotulo}|${b.sub ?? b.alvo ?? ''}`;
+    if (vistas.has(chave)) return [];
+    vistas.add(chave);
+    const repetido = rotulos.has(b.rotulo);
+    rotulos.add(b.rotulo);
+    return [repetido && b.de ? { ...b, rotulo: `${b.rotulo} · ${b.de}` } : b];
+  });
 }
 
 /** O que tocar na linha abre: nunca grava nada, só leva ao lugar. */
@@ -456,7 +519,11 @@ function abrirLinha(l: Linha) {
   if (l.passagem) return abrirNegociacao(l.passagem.negociacao_id);
   const f = l.filas[0];
   if (f.contato_id) return irParaComQuery(`/clientes?item=${f.contato_id}`);
-  urbiVerso.navegarSub(f.peca_id ? `/estudio?item=${f.peca_id}` : `/imoveis?item=${f.imovel_id}&secao=autorizacao`);
+  if (f.negociacao_id) return abrirNegociacao(f.negociacao_id);
+  if (f.peca_id) return urbiVerso.navegarSub(`/estudio?item=${f.peca_id}`);
+  if (f.imovel_id) return urbiVerso.navegarSub(`/imoveis?item=${f.imovel_id}&secao=autorizacao`);
+  // Tarefa automática sem cliente: a agenda, como no botão "Abrir tarefa".
+  irParaComQuery('/?aba=agenda');
 }
 
 const ICONE_QUEM: Record<string, string> = {
@@ -501,17 +568,25 @@ function prazoDaLinha(l: Linha, agora: Date): { texto: string; alerta: boolean }
   }
 }
 
-/** Quem, o título e a linha de apoio (começa com o nome do agente; o que é do corretor, sem nome). */
+/** O motivo e o texto de um item da fila, numa frase. */
+const frasesDoItem = (i: ItemFila) => [motivoDoItem(i, new Date(), fusoDaConta()), i.texto].filter(Boolean).join(' · ');
+
+/**
+ * Quem, o título e a linha de apoio (começa com o nome do agente; o que é do corretor, sem nome). A decisão e a
+ * passagem dizem também o que absorveram: o motivo da passagem e o motivo e o texto de cada item da fila.
+ */
 function textosDaLinha(l: Linha) {
+  const dentro = l.filas.map(frasesDoItem);
+  const temperatura = l.filas.find((f) => f.temperatura)?.temperatura ?? null;
   if (l.decisao) {
     const d = l.decisao;
     const quem = ROTULO_AGENTE[d.agente] ?? d.agente;
-    return { quem: d.agente, titulo: d.titulo, apoio: [quem, d.resumo ?? d.por_que_parou].filter(Boolean).join(' · '), temperatura: null, automatico: false };
+    return { quem: d.agente, titulo: d.titulo, apoio: [quem, d.resumo ?? d.por_que_parou, l.passagem?.motivo, ...dentro].filter(Boolean).join(' · '), temperatura, automatico: false, absorveu: !!l.passagem || !!dentro.length };
   }
   const p = l.passagem;
   if (p) {
     const agente = p.agente === 'negociador';
-    return { quem: agente ? 'negociador' : 'voce', titulo: `${p.contato_nome}${p.codigo ? ` · ${p.codigo}` : ''}`, apoio: agente ? `Negociador · ${p.motivo}` : p.motivo, temperatura: null, automatico: false };
+    return { quem: agente ? 'negociador' : 'voce', titulo: `${p.contato_nome}${p.codigo ? ` · ${p.codigo}` : ''}`, apoio: [agente ? 'Negociador' : '', p.motivo, ...dentro].filter(Boolean).join(' · '), temperatura, automatico: false, absorveu: !!dentro.length };
   }
   const i = l.filas[0];
   const automatico = i.tipo === 'automacao';
@@ -519,9 +594,10 @@ function textosDaLinha(l: Linha) {
   return {
     quem: automatico ? 'rotina' : 'voce',
     titulo: automatico && i.titulo ? i.titulo : i.contato_nome,
-    apoio: `${motivoDoItem(i, new Date(), fusoDaConta())} · ${i.texto}${comData ? ` · ${dataHora(i.quando!)}` : ''}`,
-    temperatura: i.temperatura,
+    apoio: `${dentro[0]}${comData ? ` · ${dataHora(i.quando!)}` : ''}`,
+    temperatura,
     automatico,
+    absorveu: false,
   };
 }
 
@@ -532,6 +608,7 @@ function linhaPendencia(l: Linha, atualizar: () => void, primeira: boolean) {
   const t = textosDaLinha(l);
   const prazo = prazoDaLinha(l, new Date());
   const [principal, ...mais] = acoesDaLinha(l, atualizar);
+  // A linha que absorveu outra quebra o apoio, para o que veio de dentro não sumir no corte.
   // No celular o texto quebra e usa a largura toda, com o prazo e os botões embaixo dele.
   const celular = noCelular();
   const acoes = html`<urbi-linha alinhar="centro" justificar="fim" @click=${parar} @keydown=${parar}>
@@ -554,7 +631,7 @@ function linhaPendencia(l: Linha, atualizar: () => void, primeira: boolean) {
         ${t.automatico ? html`<urbi-badge cor="padrao">Automático</urbi-badge>` : nothing}
         ${chip('temperatura', t.temperatura)}
       </urbi-linha>
-      <urbi-prosa papel="secundario" ?truncar=${!celular} title=${t.apoio}>${t.apoio}</urbi-prosa>
+      <urbi-prosa papel="secundario" ?truncar=${!celular && !t.absorveu} title=${t.apoio}>${t.apoio}</urbi-prosa>
       ${celular ? acoes : nothing}
     </urbi-stack>
     ${celular ? nothing : acoes}
@@ -570,9 +647,8 @@ const faixaDeErro = (mensagem: string, atualizar: () => void) => html`<urbi-bann
 function cartaoParaVoce(d: DadosHoje | null, atualizar: () => void) {
   const pv = estado.paraVoce;
   const linhas = juntarPendencias<Passagem, ItemFila>(pv?.decisoes.itens ?? [], d?.passagens ?? [], d?.fila ?? [], new Date(), fusoDaConta());
-  // Decisões além das que a rota manda (200) entram na contagem.
+  // Decisões além das que a rota manda (200): só a nota as conta, porque a lista aberta não as mostra.
   const alem = pv ? Math.max(0, pv.decisoes.total - pv.decisoes.itens.length) : 0;
-  const total = linhas.length + alem;
   const aberta = estado.carga.verTudo;
   const visiveis = aberta ? linhas : linhas.slice(0, PARA_VOCE_VISIVEL);
   const falhas = [
@@ -601,22 +677,22 @@ function cartaoParaVoce(d: DadosHoje | null, atualizar: () => void) {
         ? html`<urbi-lista clicavel separador .itens=${visiveis} .render_item=${(l: Linha) => linhaPendencia(l, atualizar, l === linhas[0])}
             @urbi:lista-click=${(e: CustomEvent) => abrirLinha(e.detail.item as Linha)}></urbi-lista>`
         : nothing}
-      ${aberta && alem ? html`<urbi-prosa papel="dica">Das decisões, aparecem as ${pv!.decisoes.itens.length} mais urgentes.</urbi-prosa>` : nothing}
+      ${alem ? html`<urbi-prosa papel="dica">São ${pv!.decisoes.total.toLocaleString('pt-BR')} decisões ao todo; aqui entram as ${pv!.decisoes.itens.length.toLocaleString('pt-BR')} mais urgentes.</urbi-prosa>` : nothing}
       ${linhas.length > PARA_VOCE_VISIVEL
         ? html`<urbi-linha justificar="fim">
-            <urbi-botao variante="texto" @click=${() => ((estado.carga = { ...estado.carga, verTudo: !aberta }), atualizar())}>${aberta ? `Mostrar só as ${PARA_VOCE_VISIVEL} primeiras` : `Ver as ${total.toLocaleString('pt-BR')} pendências`}</urbi-botao>
+            <urbi-botao variante="texto" @click=${() => ((estado.carga = { ...estado.carga, verTudo: !aberta }), atualizar())}>${aberta ? `Mostrar só as ${PARA_VOCE_VISIVEL} primeiras` : `Ver as ${linhas.length.toLocaleString('pt-BR')} pendências`}</urbi-botao>
           </urbi-linha>`
         : nothing}
     </urbi-stack>
   </urbi-card>`;
 }
 
-/** Os três números de Hoje; ausência é traço e frase, nunca zero. */
-function tresNumeros(d: DadosHoje | null) {
+/** Os três números de Hoje; ausência é traço e frase, nunca zero. Sem `GET /numeros`, faltam só as visitas. */
+function tresNumeros(d: DadosHoje | null, atualizar: () => void) {
   const funil = estado.numeros;
   const passo = (p: string) => funil?.find((x) => x.passo === p)?.contagem ?? null;
   const semClientes = !d || d.tem_cliente === false;
-  const novos = semClientes ? null : passo('contato');
+  const novos = semClientes ? null : (d?.semana?.novos_contatos ?? null);
   // Página fora do ar ou sem a medição: as visitas não são zero, não existem.
   const visitas = semClientes || d?.pagina_30d?.visitas === null || !d?.pagina_30d ? null : passo('viram_anuncios');
   const comissao = d?.resultados?.comissao_prevista?.valor_c ?? null;
@@ -624,17 +700,18 @@ function tresNumeros(d: DadosHoje | null) {
   if (d?.tem_cliente === false) frases.push('Ainda sem dados. Os números aparecem quando o primeiro cliente chegar.');
   else if (!d) frases.push('Os números não carregaram.');
   else {
-    if (!funil) frases.push('Clientes novos e visitas não carregaram.');
-    else if (visitas === null) frases.push('Visitas à Página: ainda sem dados. Publique a Página com a medição ligada.');
+    if (novos === null) frases.push('Clientes novos: não foi possível calcular agora.');
+    if (funil && visitas === null) frases.push('Visitas à Página: ainda sem dados. Publique a Página com a medição ligada.');
     if (comissao === null) frases.push(d.resultados ? 'Comissão prevista: nenhum negócio aberto com comissão.' : 'Comissão prevista: não foi possível calcular agora.');
   }
   const numero = (rotulo: string, valor: string | null) => html`<urbi-kpi rotulo=${rotulo} formato="texto" .valor=${valor ?? '—'}></urbi-kpi>`;
-  return html`<urbi-grid min=${noCelular() ? '100px' : '220px'} sem-expandir>
+  return html`<urbi-grid min="220px" sem-expandir>
       ${numero('Clientes novos · 7 dias', novos === null ? null : novos.toLocaleString('pt-BR'))}
       ${numero('Visitas à Página · 7 dias', visitas === null ? null : visitas.toLocaleString('pt-BR'))}
       ${numero('Comissão prevista', comissao === null ? null : reaisKpi(comissao))}
     </urbi-grid>
-    ${frases.map((f) => html`<urbi-prosa papel="dica">${f}</urbi-prosa>`)}`;
+    ${frases.map((f) => html`<urbi-prosa papel="dica">${f}</urbi-prosa>`)}
+    ${d && d.tem_cliente !== false && !funil ? faixaDeErro('Não foi possível carregar as visitas à Página.', atualizar) : nothing}`;
 }
 
 /** Primeiros passos: some quando os cinco estão feitos. No computador abre a lateral; no celular, o topo. */
@@ -658,6 +735,8 @@ function cartaoPrimeirosPassos(d: DadosHoje) {
  * ainda tiver o que foi enviado; com erro, o texto fica. Um envio por vez.
  */
 function criarTarefa(atualizar: () => void) {
+  // O texto foi digitado na conta que está na tela: em outra, ele não é gravado.
+  if (contaMudou(atualizar)) return;
   return noGesto(async (g) => {
     const t = estado.tarefa;
     const titulo = t.texto.trim();
@@ -730,7 +809,7 @@ function cartaoAgentes(atualizar: () => void) {
         : frases.length
           ? html`${frases.map((f) => html`<urbi-prosa papel="secundario">${f}</urbi-prosa>`)}
             ${pv.fizeram_hoje_total > pv.fizeram_hoje.length ? html`<urbi-prosa papel="dica">Contadas as ${pv.fizeram_hoje.length} mais recentes de ${pv.fizeram_hoje_total.toLocaleString('pt-BR')}.</urbi-prosa>` : nothing}`
-          : html`<urbi-prosa papel="secundario">Nada feito sozinho hoje.</urbi-prosa>`}
+          : html`<urbi-prosa papel="secundario">${estado.agentesDesligados ? 'Os agentes ainda estão desligados. Depois de ligados, o que fizerem sozinhos aparece aqui.' : 'Nada feito sozinho hoje.'}</urbi-prosa>`}
       <urbi-linha justificar="fim"><urbi-botao variante="texto" href=${urbiVerso.href('/para-voce')}>Ver e desfazer</urbi-botao></urbi-linha>
     </urbi-stack>
   </urbi-card>`;
@@ -922,7 +1001,9 @@ function conteudoDaAba(aba: string, atualizar: () => void) {
   if (aba === 'agenda') return inteira(blocoAgenda());
   if (tela === 'carregando') return inteira(estadoTela('carregando'));
   // As duas fontes falharam: não há o que mostrar. Uma só: o que veio fica, com o aviso no lugar do que falta.
-  if (!d && (aba === 'conversao' || !estado.paraVoce)) return inteira(estadoDaFalha(estado.carga.falha, () => carregar(atualizar)));
+  // Sem acesso (403 ou 404) vale para a tela inteira, mesmo com as decisões de pé.
+  const status = (estado.carga.falha as { status?: number } | null)?.status;
+  if (!d && (aba === 'conversao' || !estado.paraVoce || status === 403 || status === 404)) return inteira(estadoDaFalha(estado.carga.falha, () => carregar(atualizar)));
   if (aba === 'conversao') return inteira(abaConversao(d, atualizar));
   const passos = d ? cartaoPrimeirosPassos(d) : nothing;
   return moldura(
@@ -930,7 +1011,7 @@ function conteudoDaAba(aba: string, atualizar: () => void) {
       menu: '/',
       slot: aba,
       forma: 'principal-lateral',
-      lista: html`${vigiaCelular(atualizar)}<urbi-stack>${avisos(d, atualizar)}${tresNumeros(d)}${cartaoParaVoce(d, atualizar)}</urbi-stack>`,
+      lista: html`${vigiaCelular(atualizar)}<urbi-stack>${avisos(d, atualizar)}${tresNumeros(d, atualizar)}${cartaoParaVoce(d, atualizar)}</urbi-stack>`,
       destaque: passos === nothing ? undefined : passos,
       centro: html`<urbi-stack>${d ? cartaoAgenda(d, atualizar) : nothing}${cartaoAgentes(atualizar)}</urbi-stack>`,
       rotulos: { lista: 'Início', centro: 'Agenda' },
