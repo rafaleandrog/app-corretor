@@ -700,6 +700,23 @@ Depende de: #<issues>. Item do Estado da Arte: § 5.
 
 Nada disso tem prazo; enquanto o item 3 não acontecer, vale a rodada 4.
 
+### 13.1 Como continuar em outra sessão
+
+Cada passo abaixo é uma sessão nova. O texto entre aspas pode ser colado como está; a sessão lê este plano e segue.
+
+| Passo | Quando | O que dizer à sessão |
+|---|---|---|
+| 1. Entrar com os documentos | Depois de olhar as telas | "Pode mergear o PR #444." (pode ser nesta mesma sessão) |
+| 2. Estado da Arte | Depois do passo 1 | "Abra o PR do Estado da Arte da rodada 5, conforme a issue R5-01 em `specs/rodada5_issues.md` e o plano `specs/plano_rodada5.md` § 10." O dono mergeia ou recusa |
+| 3. Criar as issues | Depois do passo 1 | "Crie no GitHub a issue guarda-chuva e as 24 issues da rodada 5, com o texto de `specs/rodada5_issues.md`, sem mudar o texto, e preencha os números na fase 1.9 do plano de implementação." |
+| 4. Implementar, uma issue por sessão | Depois do passo 3, na ordem do § 11.3 | "Implemente a issue #N da rodada 5. Leia antes `specs/plano_rodada5.md` § 11.1 e o que a issue manda ler." |
+| 4, em lote | Opcional, no lugar do passo 4 | "Use a skill orquestrar na guarda-chuva da rodada 5, seguindo a ordem de `specs/plano_rodada5.md` § 11.3." |
+| 5. Fechar | Depois da última tela | "Implemente a issue R5-30 (limpeza e conferência geral)." |
+
+Regras que valem em todos os passos: merge, release e `versao` só com ordem do dono; cada PR de tela traz a
+conferência visual contra a referência `R5-*` (`specs/layout/README.md` § 8.4); a fase 0 (R5-02 a R5-05) vem antes de
+qualquer tela, e as quatro rotas da fase 1 podem andar em paralelo com ela.
+
 ---
 
 ## 14. Como este plano foi conferido
