@@ -83,8 +83,8 @@ diz que ela pode estar desatualizada.
   Publicar de novo cria endereços de entrada novos, e os links enviados antes voltam a abrir e a
   contar.
 
-O nome, o CRECI e o telefone de WhatsApp da página vêm do perfil de quem salva ou publica a página
-(Ajustes › Seu perfil). Mudou o CRECI ou o telefone? Use **Atualizar agora**. A foto da capa é a foto da
+O CRECI e o telefone de WhatsApp da página vêm do perfil de quem salva ou publica a página
+(Ajustes › Seu perfil). O nome que aparece na página não vem do perfil: é um campo próprio, que você muda na aba **Endereço**; o perfil só dá a sugestão inicial, antes da primeira gravação. Mudou o CRECI ou o telefone? Use **Atualizar agora**. A foto da capa é a foto da
 sua marca ([Ajustes › Seu perfil](conta-e-ajustes.md#a-marca)) e acompanha a marca como a cor. Página
 publicada antes de a capa ter foto mostra as iniciais até o próximo **Atualizar agora**.
 

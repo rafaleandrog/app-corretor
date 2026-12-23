@@ -111,7 +111,7 @@ async function responder(rota, opcoes) {
     }
     if (caminho === '/pagina/numeros') {
       const dias = Number(new URLSearchParams(rota.split('?')[1]).get('dias'));
-      const resposta = { dias, fuso: 'America/Sao_Paulo', visitas: e.medindo ? dias : null, cliques_whatsapp: 2, contatos: 1, medindo_desde: '2026-01-01T12:00:00.000Z',
+      const resposta = { dias, fuso: 'America/Sao_Paulo', visitas: e.medindo ? dias : null, cliques_whatsapp: e.medindo ? 2 : null, contatos: 1, medindo_desde: '2026-01-01T12:00:00.000Z',
         horarios: { linhas: ['seg','ter','qua','qui','sex','sab','dom'], colunas: ['6h','9h','12h','15h','18h','21h'], matriz: Array.from({ length: 7 }, () => [0,0,0,0,1,0]), total: dias, truncado: false, frase: 'Suas visitas se concentram em terça e quinta, das 18h às 21h.' },
         fontes: [{ fonte: 'instagram', visitas: 3 }, { fonte: 'Sem origem no link', visitas: 1 }] };
       if (window.segurarDias === dias) await new Promise((ok) => (window.liberarNumeros = ok));
@@ -200,7 +200,7 @@ test('Página: forma meio, quatro abas, prévia fixa, O que aparece e a janela d
 
     assert.deepEqual(await linhas(pagina), [...BLOCOS.map((b) => b.tipo), 'atendente']);
     const apoio = (tipo: string) => pagina.evaluate((x: string) => (window as any).texto((window as any).todos(document, `[data-bloco="${x}"]`)[0]), tipo);
-    assert.match(await apoio('destaques'), /1 imóvel escolhido · 2 publicados/);
+    assert.match(await apoio('destaques'), /1 imóvel escolhido · 2 imóveis marcados para a página/);
     assert.equal(await pagina.evaluate(() => (window as any).todos(document, '[data-bloco] urbi-toggle').length), 8, 'uma chave por bloco, e a do Atendente');
     const desabilitado = (nome: string) => pagina.evaluate((n: string) => (window as any).todos(document, 'urbi-botao').find((b: Element) => b.getAttribute('ariaLabel') === n).hasAttribute('desabilitado'), nome);
     assert.equal(await desabilitado('Subir Apresentação'), true);
@@ -285,6 +285,11 @@ test('Página: Aparência, Números e Endereço, com a prévia sempre à direita
     assert.equal(await pagina.evaluate(() => (window as any).puts.at(-1).tema_visual), 'moderno');
     assert.deepEqual((await modelos()).filter((m: any) => m[1]), [['moderno', true]]);
     await semEstilo(pagina);
+
+    // Sua marca só promete a cor e a foto: o nome da Página se muda na aba Endereço.
+    const marca = await pagina.evaluate(() => (window as any).texto((window as any).todos(document, 'urbi-card[titulo="Sua marca"]')[0]));
+    assert.match(marca, /A cor e a foto vêm da sua marca, as mesmas do Estúdio, das seleções e do portal\./);
+    assert.doesNotMatch(marca, /o nome/);
 
     // Números: três números, a frase da rota como vem e as visitas por fonte.
     await aba(pagina, 'numeros');
@@ -411,7 +416,7 @@ naTela('Números: Atualizar agora faz a aba reler no período escolhido', '/pagi
   await pagina.evaluate(() => ((window as any).estado.medindo = false));
   await aba(pagina, 'numeros');
   await esperar();
-  assert.deepEqual(await kpisDe(pagina), ['—', '1', '2']);
+  assert.deepEqual(await kpisDe(pagina), ['—', '1', '—']);
   assert.equal(await chamadas(pagina, 'GET /pagina/numeros?dias=7'), 1, '`?dias=7` abre em 7');
   assert.equal(await pagina.evaluate(() => document.querySelector('urbi-hospedeiro[slot="esquerda"] urbi-chips-atalho')!.getAttribute('ativo')), '7');
   await aba(pagina, 'endereco');
@@ -547,6 +552,34 @@ naTela('Rascunho: fica ao sair e voltar na mesma conta e não aparece na outra',
   assert.deepEqual(await etiquetas(pagina), []);
   await abrirBloco(x, 'Apresentação');
   assert.equal(await digitado(pagina), 'Atendo no Sudoeste.');
+});
+
+naTela('Bloco: com a gravação em voo, Descartar não age; quando ela falha, volta', '/pagina', async (x) => {
+  const { pagina, esperar } = x;
+  const descartarDesabilitado = () =>
+    pagina.evaluate(() => (window as any).todos(document, 'urbi-modal urbi-botao').find((b: Element) => b.textContent!.trim() === 'Descartar').hasAttribute('desabilitado'));
+  await abrirBloco(x, 'Apresentação');
+  await digitarTexto(pagina, 'Rascunho A');
+  await esperar();
+  assert.equal(await descartarDesabilitado(), false);
+  await segurar(pagina, 'PUT /pagina');
+  await falhar(pagina, 'PUT /pagina');
+  await clicar(pagina, 'Salvar bloco');
+  await esperar();
+  assert.equal(await descartarDesabilitado(), true);
+  await clicar(pagina, 'Descartar');
+  await esperar();
+  assert.equal(await janelaDe(pagina), 'Bloco: Apresentação');
+  assert.equal(await digitado(pagina), 'Rascunho A');
+  assert.deepEqual(await etiquetas(pagina), ['apresentacao']);
+
+  await soltar(pagina, 'PUT /pagina');
+  await esperar();
+  assert.equal(await descartarDesabilitado(), false);
+  await clicar(pagina, 'Descartar');
+  await esperar();
+  assert.equal(await janelaDe(pagina), null);
+  assert.deepEqual(await etiquetas(pagina), []);
 });
 
 naTela('Bloco: a gravação que falha mantém a janela e o digitado; a chave volta', '/pagina', async (x) => {

@@ -515,8 +515,7 @@ const APOIO_BLOCO: Record<Bloco['tipo'], (v: Visao, b: Bloco) => string> = {
   apresentacao: () => 'O título e o texto logo abaixo da capa',
   destaques: (v, b) => {
     const escolhidos = b.codigos?.length ?? 0;
-    const publicados = `${v.marcados_para_pagina} ${v.marcados_para_pagina === 1 ? 'publicado' : 'publicados'}`;
-    return `${escolhidos} ${escolhidos === 1 ? 'imóvel escolhido' : 'imóveis escolhidos'} · ${publicados}`;
+    return `${escolhidos} ${escolhidos === 1 ? 'imóvel escolhido' : 'imóveis escolhidos'} · ${imoveisMarcados(v.marcados_para_pagina)}`;
   },
   imoveis: () => 'A busca por bairro, código ou palavra, com todos os imóveis',
   sobre: () => 'Um texto seu sobre o seu trabalho',
@@ -628,7 +627,7 @@ function abaAparencia(v: Visao) {
           <urbi-avatar nome=${v.pagina.nome_exibicao} foto=${estado.previa?.pagina.foto_url ?? ''} tamanho="48"></urbi-avatar>
           <urbi-stack expandir>
             <urbi-prosa>Logo, cores e tom de voz</urbi-prosa>
-            <urbi-prosa papel="secundario">${/^#[0-9a-fA-F]{6}$/.test(cor) ? `Cor: ${cor.toUpperCase()}. ` : ''}A cor, a foto e o nome vêm da sua marca, os mesmos do Estúdio, das seleções e do portal.</urbi-prosa>
+            <urbi-prosa papel="secundario">${/^#[0-9a-fA-F]{6}$/.test(cor) ? `Cor: ${cor.toUpperCase()}. ` : ''}A cor e a foto vêm da sua marca, as mesmas do Estúdio, das seleções e do portal.</urbi-prosa>
           </urbi-stack>
         </urbi-linha>
         <urbi-prosa papel="dica">No modelo Miami as cores são as do próprio modelo; nos outros, a Página usa a cor principal da sua marca.</urbi-prosa>
@@ -783,6 +782,13 @@ function conteudoPrevia(v: Visao) {
 
 // ── Janela do bloco ───────────────────────────────────────────────────────────
 
+/** Com uma gravação em voo, o PUT já leva o digitado: não há o que descartar até ela terminar. */
+function descartar(tipo: Bloco['tipo']) {
+  if (estado.salvando) return;
+  delete estado.rascunhos[tipo];
+  fecharEditor();
+}
+
 /** Os campos do bloco aberto. */
 function camposDoBloco(i: number) {
   const salvo = estado.visao!.pagina.blocos[i];
@@ -821,7 +827,7 @@ function camposDoBloco(i: number) {
           : html`<urbi-prosa papel="dica">Marque imóveis para a página (na ficha do imóvel) para escolher os destaques.</urbi-prosa>`
       : nothing}
     <urbi-linha justificar="fim">
-      ${sujo ? html`<urbi-botao variante="texto" @click=${() => { delete estado.rascunhos[salvo.tipo]; fecharEditor(); }}>Descartar</urbi-botao>` : nothing}
+      ${sujo ? html`<urbi-botao variante="texto" ?desabilitado=${estado.salvando} @click=${() => descartar(salvo.tipo)}>Descartar</urbi-botao>` : nothing}
       <urbi-botao icone="fa-solid fa-check" ?desabilitado=${!sujo} ?carregando=${estado.salvando} @click=${() => void salvarBloco(i)}>Salvar bloco</urbi-botao>
     </urbi-linha>
   </urbi-stack>`;
