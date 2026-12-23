@@ -12,17 +12,17 @@ const manifesto = JSON.parse(readFileSync(new URL('../manifesto.json', import.me
 const rotas: Record<string, { rota: string; descricao?: string; destrutiva?: boolean; classe?: string; categoria?: string }> = manifesto.rotas;
 /**
  * Ferramenta = rota com `descricao` (as demais são auxiliares de tela, cobertas ou transporte), no endereço do
- * Meu agente (a raiz do app). As da categoria `agentes` são do Porteiro, do Mensageiro e do Negociador (B11):
- * cada uma só responde ao role da persona, e o Meu agente (token do corretor) recebe 403 nelas.
+ * Meu agente (a raiz do app), que serve só as sem `categoria`. As da categoria `agentes` são do Porteiro, do
+ * Mensageiro e do Negociador (B11), e as de `empreendimentos` têm endereço à parte (#441).
  */
-const ferramentas = Object.entries(rotas).filter(([, r]) => r.descricao && r.categoria !== 'agentes');
+const ferramentas = Object.entries(rotas).filter(([, r]) => r.descricao && !r.categoria);
 
 const plataforma = new Set<string>(FERRAMENTAS_DA_PLATAFORMA);
 
 test('cada item de "Pode" casa com ferramentas do endereço: do manifesto ou da plataforma', () => {
   for (const item of [...PODE_LEITURA, ...PODE_ESCRITA]) {
     assert.ok(item.ferramentas.length > 0, item.texto);
-    for (const nome of item.ferramentas) assert.ok(rotas[nome]?.descricao || plataforma.has(nome), `${item.texto}: "${nome}" não é ferramenta do endereço`);
+    for (const nome of item.ferramentas) assert.ok((rotas[nome]?.descricao && !rotas[nome].categoria) || plataforma.has(nome), `${item.texto}: "${nome}" não é ferramenta do endereço`);
   }
 });
 

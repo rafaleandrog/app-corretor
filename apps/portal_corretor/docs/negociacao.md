@@ -689,6 +689,10 @@ alguém da equipe dele. É opcional: o padrão continua sendo o Negociador IA. A
 
 ### Como o corretor convida e atribui
 
+Só o **titular da conta** convida, vê os convites e atribui negociações a uma pessoa. O corretor que criou a
+conta ao aceitar o convite da equipe já é titular; em conta mais antiga, a equipe da plataforma marca o titular.
+Quem não é titular vê, no lugar do convite, o aviso do que pedir.
+
 1. Em **Ajustes › Agentes › Configurar o Negociador › Quem negocia por padrão**, **Convidar negociador** pede só o e-mail.
    A pessoa recebe o link por e-mail e entra na **sua** conta (o convite é sempre para a conta em que
    você está). Os convites aparecem ali, com **Revogar** enquanto estão pendentes.
@@ -716,6 +720,7 @@ Quando o convite não sai, a tela diz por quê. Os casos mais comuns:
 | `CONVITE_MULTI_USUARIO_BLOQUEADO` | A política "permite contas multi-usuário" está desligada na instância: o negociador humano não está disponível, e o Negociador IA segue funcionando |
 | `PROVISIONA_NAO_LIBERADA` | O administrador da instância ainda não liberou os convites deste app para contas existentes |
 | `PROVISIONA_NAO_DECLARADA` | A versão instalada do app não convida pessoas |
+| `CONVITE_SO_TITULAR` (403) | Você não é titular da conta em que está: peça à equipe da plataforma para tornar você titular dela |
 | `CONVITE_CONTA_DIVERGENTE` | A pessoa já usa a plataforma por outra conta (um usuário externo pertence a uma conta só) |
 | `CONVITE_IDENTIDADE_INTERNA` | O e-mail é de alguém da equipe da plataforma |
 | `CONVITE_JA_PENDENTE` | Já há um convite pendente para o e-mail |
@@ -769,6 +774,11 @@ O mesmo vale para os demais eventos da conta (clientes, visitas, negócios, imó
 
 Sem isto, o convite é recusado com a mensagem do código correspondente:
 
+- **O corretor como titular da conta dele:** Admin › Acesso › Contas (alçada Contas), **Tornar titular**. O
+  botão **Sem titular** dessa tela mostra as contas que faltam: conta criada antes de a plataforma ter titular
+  não ganha um sozinha. **Na atualização para a versão 0.1.90**, marque os titulares antes de instalar. O
+  convite de negociador que um corretor enviou antes dela e ainda está pendente deixa de valer no aceite:
+  revogue e convide de novo.
 - **Admin › Instaláveis › Apps › Portal do Corretor:** o provisionamento de externos ligado (master
   switch) e a capacidade **admitir em conta existente**. A capacidade "criar conta" é a que a
   equipe da plataforma já usa para convidar corretores.
@@ -806,7 +816,7 @@ padrão nunca é apagada nem reescrita.
 
 ## Para o administrador da instância
 
-- **Negociador humano:** para o corretor convidar, ligue o provisionamento do app com "admitir em
+- **Negociador humano:** para o corretor convidar, marque-o como titular da conta (Admin › Acesso › Contas), ligue o provisionamento do app com "admitir em
   conta existente" e a política "permite contas multi-usuário"; depois do aceite, atribua o papel
   `negociador` em Configurações › Usuários — ver [O que o dono da instância precisa ligar](#o-que-o-dono-da-instância-precisa-ligar).
 - **Eventos** (todos da conta do corretor; o clique leva à tela Clientes, mas nesta versão ela só tem as visões Lista e Funil, então o link ainda não abre a negociação): negociação iniciada,

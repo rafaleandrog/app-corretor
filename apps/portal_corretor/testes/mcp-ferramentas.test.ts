@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import manifesto from '../manifesto.json';
 import { rotas } from '../backend/rotas';
+import { FERRAMENTAS_DA_PLATAFORMA } from '../comum/agentes';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 // Issue #297 (M8, Agentes › Meu agente): as ferramentas MCP do app exercitadas por papel, por conta e por
@@ -16,7 +17,9 @@ import { BancoFalso, comServidor, type Ator } from './apoio';
 // `roles_externos`, `corretor` e `negociador`). Não há o que testar para ele; se o papel entrar no
 // manifesto, este teste precisa de um caso novo.
 
-type Declaracao = { rota: string; classe?: string; descricao?: string; destrutiva?: boolean; categoria?: string; campos?: Record<string, { tipo: string; obrigatorio?: boolean }> };
+type Declaracao = { rota: string; classe?: string; descricao?: string; destrutiva?: boolean; categoria?: string; subcategoria?: string; campos?: Record<string, { tipo: string; obrigatorio?: boolean }> };
+/** Teto de ferramentas por endereço MCP (mcp.md § Teto por endereço). */
+const TETO_MCP = 35;
 const bloco = (manifesto as unknown as { rotas: Record<string, Declaracao> }).rotas;
 // As ferramentas do corretor (o Meu agente). As da categoria `agentes` (B11) são do Porteiro, do Mensageiro e do
 // Negociador, cada uma só com o role da persona: o teste delas, por persona, papel e conta, é
@@ -198,6 +201,18 @@ test('o manifesto declara 37 ferramentas, e toda ferramenta de escrita tem corpo
   }
 });
 
+test('#441: nenhum endereço MCP passa do teto de 35, e empreendimentos têm endereço próprio', () => {
+  const porEndereco = new Map<string, string[]>([['raiz', [...FERRAMENTAS_DA_PLATAFORMA]]]);
+  const por = (endereco: string, nome: string) => porEndereco.set(endereco, [...(porEndereco.get(endereco) ?? []), nome]);
+  for (const [nome, d] of Object.entries(bloco)) {
+    if (d.classe && d.classe !== 'ferramenta') continue;
+    por(d.categoria ?? 'raiz', nome);
+    if (d.subcategoria) por(`${d.categoria}/${d.subcategoria}`, nome);
+  }
+  for (const [endereco, nomes] of porEndereco) assert.ok(nomes.length <= TETO_MCP, `${endereco}: ${nomes.length} ferramentas; ponha as que não são do uso diário numa categoria`);
+  assert.deepEqual(porEndereco.get('empreendimentos')?.sort(), ['empreendimento_criar', 'empreendimento_editar', 'empreendimento_ler', 'empreendimento_remover', 'empreendimentos_listar']);
+});
+
 test('destrutivas: exatamente as cinco remoções, todas por PATCH …/remover (soft delete); nenhum GET é destrutivo', () => {
   const destrutivas = ferramentas.filter((f) => f.d.destrutiva === true).map((f) => f.nome).sort();
   assert.deepEqual(destrutivas, ['atividade_remover', 'contato_remover', 'empreendimento_remover', 'imovel_remover', 'negocio_remover']);
@@ -212,7 +227,7 @@ test('destrutivas: exatamente as cinco remoções, todas por PATCH …/remover (
 });
 
 // É o que um token SÓ DE LEITURA alcança: o shell corta da lista as que não são GET (mcp.md, "Quem vê").
-// É também a lista da tela "Conectar seu agente" (#298).
+// A tela "Conectar seu agente" (#298) lista as da raiz, sem as de empreendimentos (#441).
 const SOMENTE_LEITURA = [
   'busca_ler', 'inicio_ler', 'numeros_ler', 'contatos_listar', 'contato_ler', 'atividade_listar', 'funil_quadro_ler',
   'imoveis_listar', 'imovel_ler', 'empreendimentos_listar', 'empreendimento_ler', 'estudio_pecas_listar',

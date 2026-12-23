@@ -22,7 +22,8 @@ app em **Configurações › Usuários**, seção **Equipe**, e abra a tela de n
 1. Clique em **Convidar corretor**, informe o e-mail dele e o **nome da conta** (o nome dele ou da
    imobiliária) e envie.
 2. O corretor recebe um e-mail, aceita o convite e cria a senha. Só nesse momento a plataforma cria
-   o usuário e a conta dele — convite não aceito não deixa nada para trás.
+   o usuário e a conta dele, e ele já nasce **titular** dela (é o titular que pode convidar um
+   [negociador humano](negociacao.md#como-o-corretor-convida-e-atribui)) — convite não aceito não deixa nada para trás.
 3. Quando o convite aparecer como **Aceito**, o administrador do app abre **Configurações ›
    Usuários**, seção **Externos**, e atribui ao corretor o papel **corretor**. O convite não leva
    papel: sem esse passo, o app continua fechado para ele.

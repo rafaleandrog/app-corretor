@@ -1,10 +1,10 @@
 {
   "nome": "Portal do Corretor",
-  "versao": "0.1.89",
+  "versao": "0.1.90",
   "descricao": "CRM, funil com IA, WhatsApp, conteúdo para Instagram, página própria e portal do cliente para corretores de imóveis",
   "identidade": "rafaleandrog/app-corretor::portal_corretor",
-  "shell_min": "0.57.8",
-  "sdk_min": 118,
+  "shell_min": "0.58.1",
+  "sdk_min": 131,
   "aceita_externos": true,
   "ia": {
     "slots": {
@@ -55,8 +55,7 @@
     }
   },
   "provisiona_externos": {
-    "papel": "operacao",
-    "papel_externo": "corretor"
+    "papel": "operacao"
   },
   "nav": [
     {
@@ -2107,6 +2106,7 @@
     },
     "empreendimentos_listar": {
       "rota": "GET /empreendimentos",
+      "categoria": "empreendimentos",
       "descricao": "Lista os empreendimentos da conta (loteamentos e prédios). Só leitura.",
       "campos": {
         "busca": {
@@ -2117,6 +2117,7 @@
     },
     "empreendimento_ler": {
       "rota": "GET /empreendimentos/:id",
+      "categoria": "empreendimentos",
       "descricao": "Mostra um empreendimento com os imóveis e os materiais dele. Só leitura. De outra conta, responde 404.",
       "campos": {
         "id": {
@@ -2128,6 +2129,7 @@
     },
     "empreendimento_criar": {
       "rota": "POST /empreendimentos",
+      "categoria": "empreendimentos",
       "descricao": "Cadastra um empreendimento (loteamento, vertical ou horizontal). Exige o nome. Recusa nome repetido (409) e faixa de preço invertida quando mínimo e máximo vêm juntos (422).",
       "campos": {
         "nome": {
@@ -2179,6 +2181,7 @@
     },
     "empreendimento_editar": {
       "rota": "PATCH /empreendimentos/:id",
+      "categoria": "empreendimentos",
       "descricao": "Atualiza um empreendimento. Só os campos enviados mudam. Recusa nome repetido (409) e, se mínimo e máximo vierem juntos, máximo menor que o mínimo (422).",
       "campos": {
         "id": {
@@ -2234,6 +2237,7 @@
     },
     "empreendimento_remover": {
       "rota": "PATCH /empreendimentos/:id/remover",
+      "categoria": "empreendimentos",
       "descricao": "Remove um empreendimento (remoção lógica). Recusa se ainda há imóveis ligados a ele (409 EM_USO). De outra conta, responde 404.",
       "campos": {
         "id": {

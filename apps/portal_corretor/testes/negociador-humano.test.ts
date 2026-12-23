@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import schema from '../schema.json';
+import { fraseDoErro } from '../frontend/estados';
 import manifesto from '../manifesto.json';
 import { rotas } from '../backend/rotas';
 import { CAMPOS_SIGILOSOS } from '../comum/negociacao';
@@ -144,11 +145,10 @@ function semSigiloNaResposta(corpo: unknown, onde: string) {
 const corretor = (usuario: number, conta: number, extras: Record<string, unknown> = {}): Ator => ({ usuario, conta, papeis: ['corretor'], extras });
 const negociador = (usuario: number, conta: number, extras: Record<string, unknown> = {}): Ator => ({ usuario, conta, papeis: ['negociador'], extras });
 
-test('manifesto: papel externo negociador (escrita) e o corretor convida para a própria conta', () => {
+test('manifesto: papel externo negociador (escrita); convidar para a própria conta é do titular, não de papel (#440)', () => {
   const m = manifesto as unknown as { roles: Record<string, Record<string, string>>; roles_externos: Record<string, Record<string, string>>; provisiona_externos: Record<string, string> };
   assert.ok(m.roles_externos.escrita.negociador, 'roles_externos.escrita.negociador');
-  assert.equal(m.provisiona_externos.papel_externo, 'corretor');
-  assert.equal(m.provisiona_externos.papel, 'operacao');
+  assert.deepEqual(m.provisiona_externos, { papel: 'operacao' });
   // Slug único entre os dois blocos (permissoes.md): negociador não está no bloco da equipe.
   for (const nivel of Object.values(m.roles)) assert.ok(!('negociador' in nivel));
   assert.ok(!('admin' in m.roles_externos), 'roles_externos não tem grupo admin');
@@ -180,7 +180,6 @@ test('convite: os erros do SDK chegam traduzidos, com o código e o HTTP do SDK'
     [{ codigo: 'CONVITE_IDENTIDADE_INTERNA', status: 409 }, 409, /equipe da plataforma/],
     [{ codigo: 'PROVISIONA_NAO_DECLARADA', status: 403 }, 403, /suporte/],
     [{ codigo: 'PROVISIONA_NAO_LIBERADA', status: 403 }, 403, /admitir em conta existente/],
-    [{ codigo: 'PROVISIONA_CONTA_ALHEIA', status: 403 }, 403, /própria conta/],
     [{ codigo: 'PLANO_ASSENTOS_ESGOTADOS', status: 409 }, 409, /lugares/],
     [{ codigo: 'CONVITE_JA_PENDENTE', status: 409 }, 409, /pendente/],
   ];
@@ -190,6 +189,22 @@ test('convite: os erros do SDK chegam traduzidos, com o código e o HTTP do SDK'
       assert.equal(r.status, status, falha.codigo);
       assert.equal(r.corpo.codigo, falha.codigo);
       assert.match(r.corpo.mensagem, mensagem, falha.codigo);
+    });
+  }
+  // Quem não é titular da conta ativa (#440): código do app, nas quatro rotas, para a tela não trocar a frase
+  // pela de Convidar corretores.
+  for (const codigo of ['PROVISIONA_SEM_PAPEL', 'PROVISIONA_CONTA_ALHEIA']) {
+    const shell = shellFalso();
+    const recusa = async () => { throw Object.assign(new Error('texto técnico'), { codigo, status: 403 }); };
+    Object.assign(shell.externos, { convidar: recusa, listarConvites: recusa, revogarConvite: recusa });
+    await comServidor(rotas, corretor(1, 100), new BancoFalso(UNICOS), shell, async (chamar) => {
+      for (const [metodo, caminho, corpo] of [['POST', '/negociador/convites', { email: 'pessoa@exemplo.com' }], ['GET', '/negociador/convites'], ['GET', '/negociador/negociadores'], ['POST', '/negociador/convites/2/revogar']] as [string, string, unknown?][]) {
+        const r = await chamar(metodo, caminho, corpo);
+        assert.deepEqual([r.status, r.corpo.codigo], [403, 'CONVITE_SO_TITULAR'], `${codigo} ${metodo} ${caminho}`);
+        const naTela = fraseDoErro(Object.assign(new Error(r.corpo.mensagem), { codigo: r.corpo.codigo, status: r.status }));
+        assert.match(naTela, /titular/, 'a frase do app chega à tela');
+        assert.doesNotMatch(naTela, /convidar corretores/i);
+      }
     });
   }
   // A entrega do e-mail falhou, mas o convite existe: 202 com o aviso, nunca erro.
