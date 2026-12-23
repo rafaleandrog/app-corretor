@@ -339,7 +339,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 |---|---|---|---|---|
 | R5-00 | Documentos da rodada 5 na `main` (plano, regras, roteiro, mockup, referências, decisões) | — | — | [x] PR #444, mergeado por ordem do dono em 23/12/2026 |
 | R5-01 | Estado da Arte: as onze trocas de texto (PR separado, só o dono mergeia) | R5-00 | P | #445 (o texto das trocas está no plano § 10) |
-| R5-02 | Cores só da plataforma: teste que trava cor literal e `"tema"` no manifesto; opções de tema e esquema no script de conferência visual | R5-00 | P | #446 |
+| R5-02 | Cores só da plataforma: teste que trava cor literal e `"tema"` no manifesto; opções de tema e esquema no script de conferência visual | R5-00 | P | [x] #446, PR #474 |
 | R5-03 | Moldura: cabeçalho igual, quatro formas de coluna, Criar com seis opções | R5-00 | G | #447 |
 | R5-04 | Assistente e Buscar em janela; Nova tarefa e Nova visita | R5-03 | M | #448 |
 | R5-05 | Filtros e estados comuns | R5-03 | P | #449 |
@@ -374,6 +374,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **O fluxo e o Estado da Arte foram conferidos contra as telas** (23/12/2026, a pedido do dono): a estrutura bate; o que divergia (regras que o desenho mudava sem querer, funções de hoje sem lugar, exemplos que nenhuma rota devolve, endereços antigos) foi corrigido no mockup, no roteiro e no texto das issues. Resultado em `specs/plano_rodada5.md` § 15; as três regras que valem em toda tela estão no roteiro § 12 (nada de hoje some sem estar em "Sai"; a imagem não é promessa de dado; nenhuma regra de negócio muda).
 - **Limite conhecido da conferência:** ela leu código e documentos, não rodou o app. Cada sessão de tela relê a tela de hoje antes de mexer e lista no PR o que achar a mais.
 - **Issue #429** (onde ficam a Fila do dia, a Agenda, a Dica e "Precisa de você"): a resposta proposta é a D-162; a issue fecha quando a R5-10 entrar na `main`, ou antes, se o dono confirmar a decisão.
+- **R5-02 (#446):** `telas/escolha-tema.ts` está na lista `EXCECOES` do teste de cores (`testes/cores-da-plataforma.test.ts`: miniatura Miami e `style=` da cor da marca); quando as miniaturas saírem (G10), tirar as duas entradas.
 - **R5-N2 (#451):** a tela da R5-20 (#464) mostra "Mostrando as visitas mais recentes" quando horarios.truncado e traduz os valores de fontes[].fonte em rótulos.
 - **Hora na trilha (R5-F1):** a leitura do Porteiro e o que os agentes só preparam não têm hora guardada; a R5-12 mostra esses passos sem hora. Guardá-la pede gravação nas rotas dos agentes (issue própria, se o dono quiser).
 - **Sobras da rodada 4 que a rodada 5 absorve:** "Mínimo aceito" e "Alvo" escondidos e o botão Editar do mandato (I5, PR #435) vão na R5-16; a hora na trilha de Para você (I4) vai na R5-F1 e na R5-12; "Só por link" igual a "Só você" (I6) vira duas opções na R5-18 (D-170); documentos e trilha dos agentes na ficha (I5) vão na R5-14. As demais sobras da fase 1.8 continuam como estão.
@@ -414,6 +415,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 23/12/2026 | R5-02 (#446), arco #468 | Teste `cores-da-plataforma` (trava de cor própria e de `"tema"` no manifesto), opções `--tema` e `--esquema` no `capturar.mjs`, frase na doc. Nenhuma tela mudou; sem schema, manifesto nem `versao` | #474 | Duas exceções nomeadas de `telas/escolha-tema.ts` saem com as miniaturas (G10) |
 | 23/12/2026 | R5-N2 (#451) | Rota GET /pagina/numeros?dias=7\|30\|90 com mapa de horários e visitas por fonte; sem tela, sem schema, sem versao | #472 | A aba Números (R5-20, #464) usa a rota |
 | 23/12/2026 | Rodada 5 (fase 1.9), R5-F1 (#453) | Leituras pequenas: `em` na trilha de Para você, `proximo_passo_em` no quadro do Funil, `proposta_vale_ate` em GET /negociacoes (o último contato já vinha em GET /contatos). Sem esquema, manifesto nem `versao` | #473 | R5-12 (#456) e R5-13 (#457) usam estas leituras |
 | 23/12/2026 | R5-N1 (#450), arco #468 | Rota GET /contatos/:id/imoveis-que-combinam (mesma regra combina, só os imóveis que a Nova seleção aceita, enviado_em por envio ou seleção, perfil_vazio, truncado aos 20 achados ou 10.000 varridos), declarada no manifesto e documentada; sem schema, migração nem versao | #470 | A R5-14 (ficha do cliente) passa a usar a rota |
