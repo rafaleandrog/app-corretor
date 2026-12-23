@@ -55,7 +55,12 @@ const atividade = () => html`<urbi-hospedeiro slot="Atividade" expandir>
  * A lista inteira dos imóveis que combinam (N1). A regra é a `combina` de comum/imoveis.ts: todo critério do perfil
  * precisa bater, então o motivo é um só para a lista e vai numa frase no alto. O que já foi enviado não repete o botão.
  */
-const COMBINAM = [{ imovel: IMOVEIS[0], enviado: true }, { imovel: IMOVEIS[3] }, { imovel: IMOVEIS[1] }];
+// Só entra o que bate com o que a Ana procura (casa, 4 quartos ou mais, até R$ 1,5 mi): a regra é a `combina` de hoje.
+const COMBINAM = [
+  { imovel: IMOVEIS[0], motivos: 'tipo, quartos, região e preço', enviado: true },
+  { imovel: { nome: 'Casa 4 quartos · Lago Sul', preco: 'R$ 1.480.000', area: '290 m²' }, motivos: 'tipo, quartos, região e preço' },
+  { imovel: { nome: 'Casa 5 quartos · Park Way', preco: 'R$ 1.390.000', area: '410 m²' }, motivos: 'tipo, quartos e preço' },
+];
 const ENVIADOS = [
   { imovel: IMOVEIS[0].nome, quando: '5 de dezembro · pelo WhatsApp', reacao: 'Gostou', cor: 'sucesso' },
   { imovel: IMOVEIS[1].nome, quando: '3 de dezembro · numa seleção', reacao: 'Clicou', cor: 'info' },
@@ -68,10 +73,10 @@ const SELECOES = [
 
 const imoveis = () => html`<urbi-hospedeiro slot="Imóveis" expandir>
   <urbi-card titulo="Combinam com o que procura" icone="fa-solid fa-wand-magic-sparkles">
-    <urbi-prosa papel="secundario">3 imóveis seus batem com o tipo, a região, o preço e os quartos que ela procura.</urbi-prosa>
+    <urbi-prosa papel="secundario">3 imóveis seus batem com o que ela procura. Quanto mais critérios batem, mais acima.</urbi-prosa>
     ${lista(COMBINAM.map((c) => linha({
-      inicio: miniatura(), titulo: c.imovel.nome, apoio: `${c.imovel.preco} · ${c.imovel.area}`,
-      fim: c.enviado ? html`<urbi-badge cor="sucesso">Enviado</urbi-badge>` : html`<urbi-botao pequeno variante="secundario">Enviar</urbi-botao>`,
+      inicio: miniatura(), titulo: c.imovel.nome, apoio: `${c.imovel.preco} · ${c.imovel.area} · combina em ${c.motivos}`,
+      fim: c.enviado ? html`<urbi-prosa papel="apoio">enviado em 5/12</urbi-prosa>` : html`<urbi-botao pequeno variante="secundario">Enviar</urbi-botao>`,
     })))}
   </urbi-card>
   <urbi-card titulo="Enviados" icone="fa-solid fa-paper-plane">

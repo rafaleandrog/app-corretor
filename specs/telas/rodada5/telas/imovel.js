@@ -146,15 +146,15 @@ const reservado = () => html`<urbi-hospedeiro slot="Reservado" expandir>
   <urbi-card titulo="Autorização de venda" icone="fa-solid fa-file-signature">
     <urbi-stack>
       <urbi-linha alinhar="centro" quebrar>
-        <urbi-badge cor="alerta">Falta assinar</urbi-badge>
-        <urbi-prosa papel="secundario" inline>Enviada ao proprietário em 18 de dezembro.</urbi-prosa>
+        <urbi-badge cor="sucesso">Assinada</urbi-badge>
+        <urbi-prosa papel="secundario" inline>Assinada pelo proprietário em 18 de dezembro.</urbi-prosa>
       </urbi-linha>
       <urbi-grid min="170px" sem-expandir>
         ${par('Validade', 'até 30 de março de 2027')}
         ${par('Exclusividade', 'Sim')}
         ${par('Comissão', '5% · R$ 72.500 prevista')}
       </urbi-grid>
-      <urbi-linha><urbi-botao variante="primario" icone="fa-solid fa-signature">Marcar assinada</urbi-botao></urbi-linha>
+      <urbi-linha><urbi-botao variante="secundario" icone="fa-regular fa-file-lines">Ver a autorização</urbi-botao></urbi-linha>
     </urbi-stack>
   </urbi-card>
   <urbi-card titulo="O que o proprietário aceita" icone="fa-solid fa-file-shield">
@@ -250,7 +250,7 @@ export const lateralImovel = () => html`
     <urbi-stack>
       <urbi-barra-progresso valor="0.92" cor="sucesso" rotulo="Qualidade do anúncio"></urbi-barra-progresso>
       <urbi-linha justificar="entre" alinhar="centro">
-        <urbi-prosa>Falta a autorização de venda assinada</urbi-prosa>
+        <urbi-prosa>Faltam fotos da área externa</urbi-prosa>
         <urbi-botao variante="texto" pequeno>Resolver</urbi-botao>
       </urbi-linha>
       ${avisoDiscreto(AVISO_CRECI, 'Seu perfil')}

@@ -32,7 +32,7 @@ export const faixaResumo = () => html`<urbi-grid min="180px" sem-expandir>
 export const cartaoCombinam = () => html`<urbi-card titulo="Imóveis que combinam" icone="fa-solid fa-wand-magic-sparkles">
   ${lista([
     linha({ inicio: miniatura(), titulo: IMOVEIS[0].nome, apoio: `${IMOVEIS[0].preco} · ${IMOVEIS[0].area} · combina em tipo, quartos e preço`,
-      fim: html`<urbi-prosa papel="apoio">enviado em 12/12</urbi-prosa>` }),
+      fim: html`<urbi-prosa papel="apoio">enviado em 5/12</urbi-prosa>` }),
     linha({ inicio: miniatura(), titulo: 'Casa 4 quartos · Lago Sul', apoio: 'R$ 1.480.000 · 290 m² · combina em tipo, quartos e preço',
       fim: html`<urbi-botao pequeno variante="secundario">Enviar</urbi-botao>` }),
   ])}

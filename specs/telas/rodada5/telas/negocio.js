@@ -69,10 +69,10 @@ const oQueAceita = () => html`<urbi-card titulo="O que o proprietário aceita" i
     <urbi-linha alinhar="centro">${soVoceVe()}</urbi-linha>
     ${pares([
       par('Pedido', 'R$ 1.450.000'),
-      par('Alvo', 'R$ 1.420.000'),
+      par('Alvo', '••••••'),
       html`<urbi-stack>
         <urbi-prosa papel="fraco">Mínimo aceito</urbi-prosa>
-        <urbi-linha alinhar="centro"><urbi-prosa inline>••••••</urbi-prosa><urbi-botao variante="texto" pequeno compacto>mostrar</urbi-botao></urbi-linha>
+        <urbi-linha alinhar="centro"><urbi-prosa inline>••••••</urbi-prosa><urbi-botao variante="texto" pequeno compacto>mostrar os dois</urbi-botao></urbi-linha>
       </urbi-stack>`,
       par('Validade', 'até 31 de janeiro'),
       par('Concessões', 'Armários planejados'),
