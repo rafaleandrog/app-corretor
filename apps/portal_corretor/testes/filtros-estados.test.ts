@@ -125,6 +125,122 @@ test('filtros: `valor` no campo vale no lugar da URL; cancelar não grava nada',
   assert.deepEqual(mudou, []);
 });
 
+/** Abre o formulário, que responde `resposta`, e devolve o que foi gravado. */
+async function aplicar(endereco: string, extra: Partial<OpcoesFiltros>, resposta: Record<string, unknown>) {
+  const nav = navegador(endereco, resposta);
+  const { t, mudou } = peca(extra);
+  ouvintes(t, 'click')[0]();
+  await esperar();
+  return { ...nav, mudou };
+}
+
+const selecao = (nome: string, valores: string[], valor?: string | null) => ({
+  nome, tipo: 'selecao' as const, rotulo: nome, opcoes: valores.map((v) => ({ valor: v, rotulo: v })), ...(valor === undefined ? {} : { valor }),
+});
+
+test('filtros: o formulário grava e avisa só o que difere do valor inicial mostrado', async () => {
+  const doCampo = { mais: { campos: [selecao('temperatura', ['quente'], 'quente'), selecao('origem', ['pagina'])] } };
+  let r = await aplicar('/portal_corretor/clientes?pronto=quentes', doCampo, { temperatura: 'quente', origem: 'pagina' });
+  assert.deepEqual(r.mudou, [{ origem: 'pagina' }]);
+  assert.equal(r.url.search, '?pronto=quentes&origem=pagina');
+  r = await aplicar('/portal_corretor/clientes?pronto=quentes', doCampo, { temperatura: null, origem: null });
+  assert.deepEqual(r.mudou, [{ temperatura: '' }]);
+
+  // Sem atalhos: `pronto` é só campo do formulário.
+  const semAtalhos = { chave: undefined, opcoes: undefined, mais: { campos: [selecao('pronto', ['quentes']), selecao('temperatura', ['morno'])] } };
+  r = await aplicar('/portal_corretor/clientes?temperatura=morno', semAtalhos, { pronto: 'quentes', temperatura: 'morno' });
+  assert.deepEqual(r.mudou, [{ pronto: 'quentes' }]);
+  r = await aplicar('/portal_corretor/clientes?pronto=quentes', semAtalhos, { pronto: 'quentes', temperatura: 'morno' });
+  assert.deepEqual(r.mudou, [{ temperatura: 'morno' }]);
+  r = await aplicar('/portal_corretor/clientes?pronto=quentes&pagina=2', semAtalhos, { pronto: 'quentes', temperatura: null });
+  assert.deepEqual(r.mudou, []);
+  assert.equal(r.url.search, '?pronto=quentes&pagina=2');
+});
+
+test('filtros: o mesmo parâmetro nos atalhos e num campo; valor de atalho não é critério do formulário', async () => {
+  const extra = {
+    chave: 'neg',
+    opcoes: [{ id: 'andamento', rotulo: 'Em andamento', valor: '' }, { id: 'voce', rotulo: 'Você' }, { id: 'encerradas', rotulo: 'Encerradas' }],
+    mais: { campos: [selecao('neg', ['negociador', 'cliente'])] },
+  };
+  let r = await aplicar('/portal_corretor/negociacoes?neg=encerradas', extra, { neg: null });
+  let h = texto(peca(extra).t);
+  assert.match(h, /ativo=encerradas/);
+  assert.match(h, />Filtros</);
+  assert.equal(r.formularios[0].campos[0].valor, null);
+  assert.equal(r.url.search, '?neg=encerradas');
+  assert.deepEqual(r.mudou, []);
+
+  navegador('/portal_corretor/negociacoes?neg=cliente');
+  h = texto(peca(extra).t);
+  assert.match(h, /ativo=\s/);
+  assert.match(h, />Filtros \(1\)</);
+  r = await aplicar('/portal_corretor/negociacoes?neg=cliente', extra, { neg: null });
+  assert.equal(r.formularios[0].campos[0].valor, 'cliente');
+  assert.deepEqual(r.mudou, [{ neg: '' }]);
+  assert.match(texto(peca(extra).t), /ativo=andamento/);
+
+  navegador('/portal_corretor/clientes?origem=xyz');
+  assert.match(texto(peca().t), />Filtros \(1\)</, 'fora do parâmetro dos atalhos, valor desconhecido conta');
+});
+
+test('filtros: o atalho ativo também é reconhecido pelo id escrito na URL', () => {
+  const extra = { chave: 'pipeline', opcoes: [{ id: 'compra', rotulo: 'Compra', valor: '' }, { id: 'venda_captacao', rotulo: 'Captação' }] };
+  for (const [query, ativo] of [['?pipeline=compra', 'compra'], ['', 'compra'], ['?pipeline=venda_captacao', 'venda_captacao'], ['?pipeline=xyz', '']]) {
+    navegador(`/portal_corretor/funil${query}`);
+    assert.match(texto(peca(extra).t), new RegExp(`ativo=${ativo}\\s`), query);
+  }
+  navegador('/portal_corretor/funil?pipeline=compra');
+  assert.match(texto(peca({ ...extra, mais: { campos: [selecao('pipeline', ['outro'])] } }).t), />Filtros</);
+});
+
+test('filtros: `valor` presente no campo, mesmo vazio, vale no lugar da URL', async () => {
+  const campos = [
+    selecao('temperatura', ['quente'], null),
+    { nome: 'so_meus', tipo: 'booleano' as const, rotulo: 'Só meus', valor: false },
+    { nome: 'texto', tipo: 'texto' as const, rotulo: 'Texto', valor: '' },
+    selecao('origem', ['pagina']),
+  ];
+  const r = await aplicar('/portal_corretor/clientes?temperatura=quente&so_meus=true&texto=a&origem=pagina', { mais: { campos } },
+    { temperatura: null, so_meus: false, texto: '', origem: 'pagina' });
+  assert.deepEqual(r.formularios[0].campos.map((c: any) => c.valor), [null, false, '', 'pagina']);
+  assert.deepEqual(r.mudou, []);
+});
+
+test('filtros: conta trocada com o formulário aberto não grava nem avisa', async () => {
+  const { url } = navegador('/portal_corretor/clientes?pagina=2');
+  const api = (globalThis as any).urbiVerso;
+  const contexto = api.contexto;
+  let responder!: (v: Record<string, unknown>) => void;
+  api.formulario = () => new Promise((r) => (responder = r));
+  try {
+    const { t, mudou } = peca();
+    ouvintes(t, 'click')[0]();
+    api.contexto = () => ({ conta: { resolucao: 'escopado', contas: [{ id: 200, nome: 'B' }], contaEscrita: 200 } });
+    responder({ temperatura: 'quente', origem: null, so_meus: false });
+    await esperar();
+    assert.equal(url.search, '?pagina=2');
+    assert.deepEqual(mudou, []);
+  } finally {
+    api.contexto = contexto;
+  }
+});
+
+test('filtros: limpar a busca tira o parâmetro', () => {
+  const { url } = navegador('/portal_corretor/clientes?busca=ana&item=7');
+  const { t, mudou } = peca();
+  ouvintes(t, 'urbi:input-change')[0]({ detail: { valor: '' } });
+  assert.equal(url.search, '?item=7');
+  assert.deepEqual(mudou, [{ busca: '' }]);
+});
+
+test('filtros: a contagem some depois de limpar os critérios', async () => {
+  navegador('/portal_corretor/clientes?origem=pagina&so_meus=true');
+  assert.match(texto(peca().t), />Filtros \(2\)</);
+  await aplicar('/portal_corretor/clientes?origem=pagina&so_meus=true', {}, { temperatura: null, origem: null, so_meus: false });
+  assert.match(texto(peca().t), />Filtros</);
+});
+
 test('os três estados: carregando, vazio com até três ações e erro com "Tentar de novo"', () => {
   assert.match(texto(estadoCarregando('Carregando clientes…')), /<urbi-loading mensagem=Carregando clientes…>/);
   const vazio = texto(estadoVazio({ mensagem: 'Seus clientes aparecem aqui', dica: 'Cadastre o primeiro.', acoes: ['A', 'B', 'C', 'D'].map((rotulo) => ({ rotulo, aoEscolher: () => {} })) }));
