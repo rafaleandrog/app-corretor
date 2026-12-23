@@ -10,6 +10,9 @@
 //
 // Uso (na raiz do repositório, com URBIVERSO_INSTANCIAS no ambiente):
 //   node apps/portal_corretor/scripts/conferencia-visual/capturar.mjs <nome da instância> <pasta de saída> [P01,M4,...]
+//        [--tema urbiverso|sepia|cyberpunk|filhos] [--esquema escuro|claro]
+// --tema e --esquema só trocam `data-theme` e `data-esquema` do <html> antes da captura (como o
+// specs/telas/rodada5/montar.mjs); sem eles, vale o que a plataforma aplicar. Tema de um esquema só leva o dele.
 // Contrato v2 (specs/layout/README.md): no computador, a imagem e as medidas são só da ÁREA DA APP (a moldura
 // de três colunas dentro da página do shell, 1289 px em viewport de 1440), com x e y a partir do canto dela.
 // Playwright: usa o pré-instalado do ambiente (require.resolve), sem instalar nada.
@@ -20,8 +23,23 @@ import { join } from 'node:path';
 const require = createRequire(import.meta.url);
 const { chromium } = await import(require.resolve('playwright').replace(/index\.js$/, 'index.mjs'));
 
-const [nome, saida, filtro] = process.argv.slice(2);
-if (!nome || !saida) { console.error('uso: capturar.mjs <instância> <pasta de saída> [telas separadas por vírgula]'); process.exit(2); }
+const USO = 'uso: capturar.mjs <instância> <pasta de saída> [telas separadas por vírgula] [--tema urbiverso|sepia|cyberpunk|filhos] [--esquema escuro|claro]';
+// Os temas nativos e os esquemas que cada um tem (ui.md § Temas).
+const TEMAS_NATIVOS = { urbiverso: ['escuro', 'claro'], sepia: ['claro'], cyberpunk: ['escuro'], filhos: ['claro'] };
+const argumentos = process.argv.slice(2);
+const opcao = (chave, validos) => {
+  const i = argumentos.indexOf(`--${chave}`);
+  if (i < 0) return null;
+  const [, valor] = argumentos.splice(i, 2);
+  if (!validos.includes(valor)) { console.error(`--${chave} inválido: ${valor ?? '(vazio)'}\n${USO}`); process.exit(2); }
+  return valor;
+};
+const TEMA = opcao('tema', Object.keys(TEMAS_NATIVOS));
+const pedido = opcao('esquema', ['escuro', 'claro']);
+// Esquema efetivo: o pedido, se o tema o tem; senão, o único que o tema tem.
+const ESQUEMA = TEMA && !(pedido && TEMAS_NATIVOS[TEMA].includes(pedido)) ? (TEMAS_NATIVOS[TEMA].length === 1 ? TEMAS_NATIVOS[TEMA][0] : pedido) : pedido;
+const [nome, saida, filtro] = argumentos;
+if (!nome || !saida) { console.error(USO); process.exit(2); }
 const inst = JSON.parse(process.env.URBIVERSO_INSTANCIAS ?? '[]').find((x) => x.nome === nome);
 if (!inst) { console.error(`instância "${nome}" não está em URBIVERSO_INSTANCIAS`); process.exit(2); }
 // CONTA=<id> escolhe a conta de trabalho para quem atende várias (X-Conta nas chamadas e a escolha da tela).
@@ -125,6 +143,13 @@ for (const [tela, modo, caminho, extra] of TELAS) {
   try {
     await page.goto(caminho.startsWith('http') ? caminho : inst.url + caminho, { waitUntil: 'networkidle', timeout: 60000 });
     await page.waitForTimeout(2500);
+    if (TEMA || ESQUEMA) {
+      await page.evaluate(({ tema, esquema }) => {
+        if (tema) document.documentElement.setAttribute('data-theme', tema);
+        if (esquema) document.documentElement.setAttribute('data-esquema', esquema);
+      }, { tema: TEMA, esquema: ESQUEMA });
+      await page.waitForTimeout(500);
+    }
     if (extra === 'aba-imoveis') {
       const aba = page.getByRole('tab', { name: /Im[óo]veis/ }).or(page.getByText(/^Im[óo]veis/)).first();
       if (await aba.count()) { await aba.click(); await page.waitForTimeout(1500); } else erros.push('aba Imóveis não encontrada');
