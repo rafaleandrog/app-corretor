@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { rotas } from '../backend/rotas';
 import { BUSCA_MAX, cortarTermo, normalizarTermo } from '../comum/busca';
 import { CAMPOS_SIGILOSOS } from '../comum/negociacao';
-import { atalhoDe, focoEmCampo, opcoesDaBusca, vizinho } from '../frontend/atalhos';
+import { atalhoDe, focoEmCampo, vizinho } from '../frontend/atalhos';
+import { SITUACAO_IMOVEL } from '../frontend/apoio';
+import { gruposDaBusca } from '../frontend/telas/buscar';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 // Busca global e atalhos (spec 11.7 e 11.0.6, item B10). A rota responde só pela conta ativa, com uma
@@ -262,16 +264,27 @@ test('J/K: próximo e anterior, sem item vai à ponta, na ponta fica', () => {
   assert.equal(vizinho([], null, 1), null);
 });
 
-test('opções da busca: tipo à frente, na ordem clientes, imóveis, negociações', () => {
-  const op = opcoesDaBusca({
+test('resultados da busca em três grupos, com nome e linha de apoio só do que a rota devolve; grupo vazio não aparece', () => {
+  const grupos = gruposDaBusca({
     clientes: [
-      { id: 1, nome: 'Ana', telefone: '+5561999990001', email: null },
-      { id: 4, nome: 'Bia', telefone: null, email: 'bia@ex.com' },
+      { id: 1, nome: 'Ana', telefone: '+5561999990001', email: 'ana@ex.com' },
+      { id: 4, nome: 'Bia', telefone: null, email: null },
     ],
-    imoveis: [{ id: 2, codigo: 'IM-0001', titulo: null, bairro: 'Lago Sul' }],
-    negociacoes: [{ id: 3, codigo: 'NG-0007', contato_nome: null, imovel_codigo: 'IM-0001', imovel_titulo: null }],
+    imoveis: [
+      { id: 2, codigo: 'IM-0001', titulo: null, bairro: 'Lago Sul', situacao: 'ativo' },
+      { id: 5, codigo: 'IM-0002', titulo: 'Casa', bairro: 'Lago Sul', situacao: null },
+    ],
+    negociacoes: [
+      { id: 3, codigo: 'NG-0007', estado: 'aguardando_corretor', contato_nome: 'Ana', imovel_codigo: 'IM-0001', imovel_titulo: null },
+      { id: 6, codigo: 'NG-0008', estado: null, contato_nome: null, imovel_codigo: null, imovel_titulo: null },
+    ],
   });
-  assert.deepEqual(op.map((o) => o.rotulo), ['Cliente · Ana · (61) 99999-0001', 'Cliente · Bia · bia@ex.com', 'Imóvel · IM-0001 · Lago Sul', 'Negociação · NG-0007 · IM-0001']);
-  assert.deepEqual(op.map((o) => o.destino), [{ tipo: 'cliente', id: 1 }, { tipo: 'cliente', id: 4 }, { tipo: 'imovel', id: 2 }, { tipo: 'negociacao', id: 3 }]);
-  assert.deepEqual(opcoesDaBusca(null), []);
+  assert.deepEqual(grupos.map((x) => [x.titulo, ...x.itens.map((i) => `${i.titulo} | ${i.apoio}`)]), [
+    ['Clientes', 'Ana | (61) 99999-0001 · ana@ex.com', 'Bia | '],
+    ['Imóveis', `Lago Sul | IM-0001 · ${SITUACAO_IMOVEL.ativo.rotulo}`, 'Casa | IM-0002 · Lago Sul'],
+    ['Negociações', 'Ana · IM-0001 | NG-0007 · Aguardando você', 'NG-0008 | NG-0008'],
+  ]);
+  assert.deepEqual(grupos.flatMap((x) => x.itens.map((i) => i.destino))[2], { tipo: 'imovel', id: 2 });
+  assert.deepEqual(gruposDaBusca({ clientes: [], imoveis: [{ id: 2, codigo: 'IM-1', titulo: 'X', bairro: null }] }).map((x) => x.titulo), ['Imóveis']);
+  assert.deepEqual(gruposDaBusca(null), []);
 });

@@ -16,9 +16,10 @@ import { aoAbrirPagina, cabecalhoPagina, renderPagina } from './telas/pagina.js'
 import './telas/previa-pagina.js';
 import { cabecalhoEstudio, renderEstudio } from './telas/estudio.js';
 import { aoAbrirAjustes, cabecalhoAjustes, renderAjustes } from './telas/ajustes.js';
-import { abrirAssistente, aoMudarAssistente, assistenteAberto, contaDoAssistente, fecharAssistente, lembrarTela } from './telas/assistente.js';
+import { abrirAssistente, aoMudarAssistente, contaDoAssistente, janelaAssistente, lembrarTela } from './telas/assistente.js';
+import { aoMudarBusca, janelaBuscar } from './telas/buscar.js';
+import { aoMudarAtividade, modalAtividade } from './telas/nova-atividade.js';
 import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, enderecoDoAssistente, fichaCanonica, negociacoesCanonica, normalizar, redirecionar, resolverEndereco, type ChaveTela } from './enderecos.js';
-import { celular, comAssistente } from './moldura.js';
 import { acoesDoCabecalho, aoMudarFrase, fraseDoCabecalho, voltarDoCabecalho, type Cabecalho } from './cabecalho.js';
 import { instalarAtalhos } from './atalhos.js';
 import { chamarApi, contaDeTrabalho, contasDoUsuario, ehContextoDoApp, escolherConta, semConta, seNaoContaTrocada, soNegociador } from './apoio.js';
@@ -49,7 +50,7 @@ interface Tela {
    * Estúdio) guarda a de quando nasceu e, quando ela muda, sabe que já não é a tela da página.
    */
   render: (param?: string, app?: LitElement, chave?: () => string) => unknown;
-  /** A tela já vem na moldura do Padrão B (lista, foco, contexto): o Assistente abre dentro dela. */
+  /** A tela já vem na moldura do Padrão B (lista, foco, contexto). */
   moldura?: boolean;
   /** Tela que guarda os dados fora do componente: a cada entrada (e troca de conta) eles são relidos. */
   aoAbrir?: () => void;
@@ -231,7 +232,7 @@ export class AppPortalCorretor extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.mediaLargura?.addEventListener('change', this.aoMudarLargura);
-    aoMudarAssistente(() => this.requestUpdate());
+    for (const registrar of [aoMudarAssistente, aoMudarBusca, aoMudarAtividade]) registrar(() => this.requestUpdate());
     aoMudarFrase(() => this.requestUpdate());
     this.chegar(normalizar(urbiVerso.subRota()));
     this.cancelarRota = urbiVerso.escutarRota((sub) => {
@@ -242,7 +243,7 @@ export class AppPortalCorretor extends LitElement {
     window.addEventListener('urbi:contexto-app', this.aoEventoContexto);
     window.addEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
     // Atalhos de teclado (11.0.6, B10): busca, Criar e Assistente só na área do corretor, com conta.
-    this.desligarAtalhos = instalarAtalhos(() => this.papeis.includes('corretor') && !this.semConta && !soNegociador());
+    this.desligarAtalhos = instalarAtalhos(this.temJanelas);
   }
 
   /** O Assistente responde pela tela em que o corretor está; `/assistente` abre o Início com ele aberto. */
@@ -295,9 +296,6 @@ export class AppPortalCorretor extends LitElement {
     this.sub = sub;
     this.avisarTela(sub);
     lembrarTela(enderecoDoAssistente(sub, window.location.search));
-    // No celular o Assistente toma o lugar da lista em tabela (`telaInteira`), e é a tela dela que abre o pedido do
-    // Criar (`?criar=`): ele fecha (a conversa fica guardada). No computador os dois dividem a página.
-    if (celular() && assistenteAberto() && new URLSearchParams(window.location.search).has('criar')) fecharAssistente();
     if (sub === '/assistente' && !soNegociador()) abrirAssistente();
   }
 
@@ -332,9 +330,7 @@ export class AppPortalCorretor extends LitElement {
     // Endereço de recurso congelado (#287): espera o interruptor (ou o cliente da conversa) para decidir.
     if (this.esperandoRecursos()) return html`<urbi-loading></urbi-loading>`;
     // `keyed` pelo endereço e pela navegação: trocar de cliente recria a tela em vez de reaproveitar o estado.
-    const conteudo = keyed(this.chaveDaTela(), tela.render(param, this, this.chaveDaTela));
-    // Telas fora da moldura (migram nos itens B2 a B9) dividem a página com o Assistente quando ele abre.
-    return tela.papel === 'corretor' && !tela.moldura ? comAssistente(conteudo) : conteudo;
+    return keyed(this.chaveDaTela(), tela.render(param, this, this.chaveDaTela));
   }
 
   /** O endereço é de recurso congelado e ainda não se sabe se abre (interruptor não lido ou redirecionando). */
@@ -363,6 +359,12 @@ export class AppPortalCorretor extends LitElement {
   /** Buscar, Assistente e Criar: em toda tela do corretor, para quem é corretor e tem conta (o negociador humano não tem os três). */
   private temAcoesComuns = (tela: Tela | undefined) => tela?.papel === 'corretor' && this.papeis.includes('corretor') && !this.semConta;
 
+  /** O Assistente, o Buscar e as janelas de criação (e as teclas deles): da área do corretor, com conta. */
+  private temJanelas = () => this.papeis.includes('corretor') && !this.semConta && !soNegociador();
+
+  /** Uma vez por página, fora das telas: abrir e fechar não recria nem redimensiona a tela de baixo (R5-04). */
+  private janelas = () => (this.temJanelas() ? html`${janelaAssistente()}${janelaBuscar()}${modalAtividade()}` : nothing);
+
   /** O cabeçalho que a tela informa; carregando, sem papel ou sem conta, só o título. */
   private cabecalho(tela: Tela | undefined, param?: string): Cabecalho {
     if (tela?.cabecalho && this.naMoldura(tela)) return tela.cabecalho(() => this.requestUpdate(), param);
@@ -389,6 +391,6 @@ export class AppPortalCorretor extends LitElement {
     const cab = this.cabecalho(tela, param);
     return html`<urbi-shell-page titulo=${cab.titulo} subtitulo=${this.naMoldura(tela) ? fraseDoCabecalho(cab) : ''} ?dashboard=${this.naMoldura(tela)}>
       ${voltarDoCabecalho(cab)}${acoesDoCabecalho(cab, { comum: this.temAcoesComuns(tela), conta: this.seletorDeConta() })}${conteudo}
-    </urbi-shell-page>`;
+    </urbi-shell-page>${this.janelas()}`;
   }
 }

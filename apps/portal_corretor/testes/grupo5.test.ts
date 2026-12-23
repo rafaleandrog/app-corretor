@@ -146,7 +146,7 @@ test('#33: o admin do app (sem papel corretor) não grava perfil de corretor num
   });
 });
 
-test('P05: três perguntas sugeridas por tela, que preenchem o campo; exemplo na conversa vazia; Confirmar · Cancelar', async () => {
+test('P05: três perguntas sugeridas por tela, que preenchem o campo; exemplo na conversa vazia; o botão diz a ação', async () => {
   const { PERGUNTAS_SUGERIDAS, perguntasSugeridas, TELAS_APP } = await import('../comum/assistente');
   for (const [sub, lista] of Object.entries(PERGUNTAS_SUGERIDAS)) {
     assert.equal(lista.length, 3, sub);
@@ -157,9 +157,16 @@ test('P05: três perguntas sugeridas por tela, que preenchem o campo; exemplo na
   assert.deepEqual(perguntasSugeridas('/qualquer'), PERGUNTAS_SUGERIDAS['/']);
   const fonte = readFileSync(resolve(RAIZ, 'frontend/telas/assistente.ts'), 'utf8');
   assert.match(fonte, /\.valorInicial=\$\{conversa\.rascunho\}/, 'o chip preenche o campo do chat');
-  assert.match(fonte, /<urbi-badge interativo[^>]*@click=\$\{\(\) => preencherPergunta\(p\)\}/);
+  assert.match(fonte, /@urbi:chip-atalho:click=\$\{.*preencherPergunta\(e\.detail\.id\)\}/);
   assert.match(fonte, /\baudio\b/, 'microfone no campo');
-  assert.match(fonte, />Confirmar<\/urbi-botao>[\s\S]*>Cancelar<\/urbi-botao>/);
+  // Rodada 5 (#448): o botão principal diz a ação, nunca "Confirmar".
+  assert.match(fonte, />\$\{rotuloDaAcao\(p\)\}<\/urbi-botao>[\s\S]*>Cancelar<\/urbi-botao>/);
+  assert.doesNotMatch(fonte, />Confirmar</);
+  const { rotuloDaAcao } = await import('../frontend/telas/assistente');
+  const { TIPOS_ATIVIDADE_ACAO } = await import('../comum/assistente');
+  assert.deepEqual(TIPOS_ATIVIDADE_ACAO.map((tipo) => rotuloDaAcao({ tipo: 'criar_atividade', corpo: { tipo } })), ['Criar a tarefa', 'Criar a ligação', 'Criar a mensagem', 'Criar o retorno']);
+  assert.equal(rotuloDaAcao({ tipo: 'criar_atividade', corpo: { tipo: 'visita' } }), 'Marcar a visita');
+  assert.equal(rotuloDaAcao({ tipo: 'agendar_peca', corpo: {} }), 'Agendar a peça');
   assert.match(fonte, /EXEMPLO_CONVERSA_VAZIA/);
   assert.match(fonte, /Ir para \$\{irPara\.nome\}/);
   assert.doesNotMatch(fonte, /\bpequeno\b/);
@@ -334,9 +341,8 @@ test('#192 e #182: todo campo montado pelo app tem rótulo no primitivo; busca s
     }
   }
   assert.deepEqual(sem, []);
-  const atalhos = readFileSync(resolve(RAIZ, 'frontend/atalhos.ts'), 'utf8');
-  const busca = atalhos.slice(atalhos.indexOf("tipo: 'busca'"), atalhos.indexOf('buscar,', atalhos.indexOf("tipo: 'busca'")));
-  assert.doesNotMatch(busca, /obrigatorio: true/);
+  const buscar = readFileSync(resolve(RAIZ, 'frontend/telas/buscar.ts'), 'utf8');
+  assert.doesNotMatch(buscar, /\bobrigatorio\b/);
   assert.match(readFileSync(resolve(RAIZ, 'frontend/telas/clientes.ts'), 'utf8'), /titulo: 'Novo cliente'/);
   assert.match(readFileSync(resolve(RAIZ, 'frontend/criar.ts'), 'utf8'), /rotulo: 'Novo cliente'/);
   const pedidos = readFileSync(resolve(RAIZ, '../../specs/pedidos_ao_shell.md'), 'utf8');

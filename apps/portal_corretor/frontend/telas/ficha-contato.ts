@@ -19,6 +19,7 @@ import { registrarEdicao, soltarEdicao } from '../atalhos.js';
 import './conversa-painel.js';
 import { enderecoDaConversaNaFicha } from '../enderecos.js';
 import { irParaComQuery } from '../criar.js';
+import { abrirNovaTarefa } from './nova-atividade.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -222,7 +223,7 @@ export class FichaContato {
   /** Criar tarefa (P03): a abordagem do playbook vira tarefa no prazo dele; sem abordagem, o formulário de agendar. */
   private criarTarefa() {
     if (this.s.ficha?.abordagem) void this.virarTarefa();
-    else void this.novaAtividade();
+    else this.novaAtividade();
   }
 
   async carregar() {
@@ -459,27 +460,10 @@ export class FichaContato {
     await this.carregar();
   }
 
-  private async novaAtividade() {
-    const imoveis = await this.opcoesImoveis();
+  /** "Agendar": a janela da Nova tarefa com este cliente já escolhido e também com o tipo Visita. */
+  private novaAtividade() {
     if (!this.vida.vivo()) return;
-    void formularioEnviar(
-      'Agendar',
-      [
-        { nome: 'tipo', tipo: 'selecao', rotulo: 'Tipo', valor: 'ligacao', opcoes: opcoes(ROTULO_TIPO_ATIVIDADE) },
-        { nome: 'titulo', tipo: 'texto', rotulo: 'O que é', obrigatorio: true },
-        { nome: 'dia', tipo: 'data', rotulo: 'Dia', obrigatorio: true },
-        { nome: 'hora', tipo: 'texto', rotulo: 'Hora', valor: '09:00' },
-        { nome: 'local', tipo: 'texto', rotulo: 'Local (visita ou reunião)' },
-        { nome: 'imovel_id', tipo: 'selecao', rotulo: 'Imóvel visitado (só para visita)', valor: '', pesquisavel: true, opcoes: imoveis },
-      ],
-      'POST',
-      '/atividades',
-      (v) => ({
-        tipo: v.tipo, titulo: v.titulo, quando: juntarDataHora(v.dia, v.hora), local: v.local, contato_id: this.contatoId,
-        imovel_id: v.tipo === 'visita' && v.imovel_id ? Number(v.imovel_id) : undefined,
-      }),
-      { gesto: this.vida },
-    ).then((r) => this.depois(r));
+    void abrirNovaTarefa({ contato: { id: this.contatoId, nome: String(this.s.ficha?.contato.nome ?? '') }, naFicha: true }).then((r) => this.depois(r));
   }
 
   private retornoVisita(a: Linha) {
@@ -950,7 +934,7 @@ export class FichaContato {
       </urbi-linha>
     </urbi-linha>`;
     return html`<urbi-card titulo="Agenda" icone="fa-solid fa-calendar-day">
-      ${this.acao('Agendar', 'fa-solid fa-plus', () => void this.novaAtividade())}
+      ${this.acao('Agendar', 'fa-solid fa-plus', () => this.novaAtividade())}
       ${pendentes.length
         ? html`<urbi-lista separador .itens=${pendentes} .render_item=${linha}></urbi-lista>`
         : html`<urbi-prosa papel="dica">Nada marcado. Agende (+) uma ligação, visita ou reunião.</urbi-prosa>`}

@@ -11,7 +11,7 @@ import type { Cabecalho } from '../cabecalho.js';
 import { moldura } from '../moldura.js';
 import { abrirCriar } from '../atalhos.js';
 import { irParaComQuery, novaVisita } from '../criar.js';
-import { abrirAssistente, abrirAssistenteCom, assistenteAberto } from './assistente.js';
+import { abrirAssistente, abrirAssistenteCom } from './assistente.js';
 import { abrirNegociacao, novaProposta } from './negociacoes.js';
 import { abrirConversaDoContato } from './conversas.js';
 import { fusoDaConta, recursosOuDesligado } from '../recursos.js';
@@ -519,7 +519,7 @@ function esquerda(d: DadosHoje, atualizar: () => void, atalhos: boolean, meio: u
   const feitos = d.primeiros_passos.filter((p) => p.feito).length;
   const total = d.primeiros_passos.length;
   const aba = abaInicio();
-  // A vigia do corte do celular mora aqui: a esquerda é desenhada nas duas formas e com o Assistente aberto.
+  // A vigia do corte do celular mora aqui: a esquerda é desenhada nas duas formas.
   return html`<urbi-stack>
     ${vigiaCelular(atualizar)}
     ${atalhos ? atalhosDoDia() : nothing}
@@ -803,16 +803,15 @@ export function renderHoje(atualizar: () => void) {
   // M1 no celular (#190): uma rolagem só, sem a barra de abas do `urbi-3-colunas` (Hoje · Fila · Agenda,
   // 37 px que a referência não tem, e a aba "Fila" mostrava a Agenda quando ela estava escolhida). Só foco e
   // contexto, no `urbi-2x1`, que no celular empilha: atalhos, "Precisa de você" e a fila (ou a Agenda), e
-  // embaixo a agenda de hoje, a semana e a Dica (11.0.3, "contexto abaixo"). Com o Assistente aberto, volta
-  // às três colunas, que o mostram na aba dele (no `urbi-2x1` ele ficaria lá embaixo, fora da vista).
+  // embaixo a agenda de hoje, a semana e a Dica (11.0.3, "contexto abaixo").
   // Escolher a Agenda troca só a fila por ela: atalhos, "Precisa de você" e os demais blocos ficam.
   // Cruzar os 900 px (girar o telefone, redimensionar) redesenha pela `vigiaCelular`, na esquerda.
-  if (celular && !assistenteAberto()) {
+  if (celular) {
     const meio = abaInicio() === 'agenda' ? blocoAgenda(atualizar) : filaCompacta(d, atualizar);
     return moldura({ menu: '/', centro: esquerda(d, atualizar, true, meio), contexto: direita(d, atualizar) }, atualizar);
   }
   return moldura(
-    { menu: '/', forma: 'principal-lateral', lista: esquerda(d, atualizar, celular, celular ? filaCompacta(d, atualizar) : nothing), centro: centro(d, atualizar), contexto: direita(d, atualizar), rotulos, painel: celular ? 'esquerda' : 'centro' },
+    { menu: '/', forma: 'principal-lateral', lista: esquerda(d, atualizar, false, nothing), centro: centro(d, atualizar), contexto: direita(d, atualizar), rotulos, painel: 'centro' },
     atualizar,
   );
 }

@@ -52,7 +52,7 @@ const PRIMITIVOS: Record<string, keyof typeof ATRIBUTO> = {
  * dist/index.d.ts, classe UrbiRedator). Não dá para exigir rótulo deles: ficam nesta lista explícita, são
  * contados (mínimo abaixo) e, enquanto o SDK não ganhar a prop, a exigência é ao menos `placeholder` com valor.
  */
-const SEM_NOME_NO_SDK: Record<string, number> = { 'urbi-redator': 2, 'urbi-chat': 1 };
+const SEM_NOME_NO_SDK: Record<string, number> = { 'urbi-redator': 3, 'urbi-chat': 0 };
 
 /** Tag `urbi-*` que parece campo/entrada: precisa estar em PRIMITIVOS ou em SEM_NOME_NO_SDK, senão o teste falha. */
 const PARECE_CAMPO = /^urbi-(.*(input|select|textarea|redator|chat|busca|seletor|checkbox|toggle|slider|alternar|data|hora|numero|editor))/;
@@ -110,6 +110,8 @@ test('Rótulos (#192): todo primitivo de campo montado em frontend/ leva o atrib
         // Sem prop de nome no SDK: contado, e ao menos o placeholder com valor.
         semNome[tag] = (semNome[tag] ?? 0) + 1;
         const ab = texto.slice(m.index!, fimDaTag(texto, m.index!));
+        // `sem-redator`: o chat só mostra mensagens, não é campo (o redator ao lado é contado acima).
+        if (tag === 'urbi-chat' && /\ssem-redator(?=\s|$)/.test(ab)) continue;
         if (!/(?:^|\s)placeholder=(?!""|'')\S/.test(ab)) faltam.push(`${onde} ${tag} (sem nome possível no SDK) nem placeholder`);
         continue;
       }

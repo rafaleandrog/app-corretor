@@ -1,22 +1,20 @@
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { BUSCA_MIN, cortarTermo, normalizarTermo } from '../comum/busca';
-import { formatarTelefone } from '../comum/crm';
-import { chamarApi, noGesto } from './apoio.js';
-import { criar, irParaComQuery, OPCOES_CRIAR, type OpcaoCriar } from './criar.js';
+import { noGesto } from './apoio.js';
+import { criar, OPCOES_CRIAR, type OpcaoCriar } from './criar.js';
 import { alternarAssistente } from './telas/assistente.js';
-import { abrirNegociacao } from './telas/negociacoes.js';
+import { abrirBusca } from './telas/buscar.js';
+import { atividadeAberta } from './telas/nova-atividade.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
-// Busca global e atalhos de teclado (spec 11.7 e 11.0.6, item B10).
+// Atalhos de teclado (spec 11.7 e 11.0.6, item B10).
 //
 // Atalhos: `/` busca · `C` Criar · `A` Assistente · `J`/`K` próximo e anterior na lista · `E` editar o
 // item aberto. Nenhum dispara com o foco num campo de texto (nem num diálogo aberto), nem com Ctrl,
 // Cmd ou Alt: digitar "Joaquim" na busca de Clientes não pula de cliente.
 //
-// A busca abre o formulário de um campo `busca` do SDK (`urbiVerso.formulario`, o `urbi-seletor-objeto`
-// por baixo): a lista se carrega enquanto se digita, sem CSS próprio. Ela pede `GET /busca`, que só
-// responde pela conta ativa, e leva à ficha do que foi escolhido.
+// Com o foco dentro da janela do Assistente ou do Buscar (papel de diálogo) também não: Esc fecha a janela. Com a Nova
+// tarefa ou a Nova visita aberta, nenhuma tecla age na tela de baixo.
 //
 // As listas e as fichas se registram aqui (`registrarLista`, `registrarEdicao`) ao entrar na tela e se
 // soltam ao sair; vale a última registrada. Tela sem registro: J, K e E não fazem nada.
@@ -116,84 +114,7 @@ export function registrarEdicao(dono: object, editar: () => void) {
 }
 export const soltarEdicao = (dono: object) => void edicoes.delete(dono);
 
-// ---------- Busca ----------
-
-export interface RespostaBusca {
-  clientes: { id: number; nome: string; telefone: string | null; email: string | null }[];
-  imoveis: { id: number; codigo: string; titulo: string | null; bairro: string | null }[];
-  negociacoes: { id: number; codigo: string; contato_nome: string | null; imovel_codigo: string | null; imovel_titulo: string | null }[];
-}
-
-export type DestinoBusca = { tipo: 'cliente' | 'imovel' | 'negociacao'; id: number };
-
-const juntar = (...partes: (string | null | undefined)[]) => partes.filter((p) => p && String(p).trim()).join(' · ');
-
-/** As opções da lista, na ordem clientes, imóveis, negociações, com o tipo à frente do rótulo; o telefone formatado (#182, item 2). */
-export function opcoesDaBusca(r: Partial<RespostaBusca> | null | undefined): { rotulo: string; destino: DestinoBusca }[] {
-  return [
-    ...(r?.clientes ?? []).map((c) => ({ rotulo: juntar('Cliente', c.nome, formatarTelefone(c.telefone) || c.email), destino: { tipo: 'cliente' as const, id: c.id } })),
-    ...(r?.imoveis ?? []).map((i) => ({ rotulo: juntar('Imóvel', i.codigo, i.titulo, i.bairro), destino: { tipo: 'imovel' as const, id: i.id } })),
-    ...(r?.negociacoes ?? []).map((n) => ({
-      rotulo: juntar('Negociação', n.codigo, n.contato_nome, n.imovel_titulo ?? n.imovel_codigo),
-      destino: { tipo: 'negociacao' as const, id: n.id },
-    })),
-  ];
-}
-
-/** Abre o que foi escolhido: o cliente na Lista, a ficha do imóvel, a negociação em Clientes › Negociações. */
-export function irPara(d: DestinoBusca) {
-  if (d.tipo === 'cliente') irParaComQuery(`/clientes?item=${d.id}`);
-  else if (d.tipo === 'imovel') urbiVerso.navegarSub(`/imoveis/${d.id}`);
-  else abrirNegociacao(d.id);
-}
-
-/**
- * A busca global (`/` ou o botão Buscar no cabeçalho da página, D-126). É um gesto da conta em que abriu: trocada a conta com o
- * diálogo aberto, a lista para de buscar e o escolhido (que é da conta anterior) não abre nada.
- */
-export function abrirBusca() {
-  return noGesto(async (g) => {
-    if (!g.vivo()) return;
-    // O campo `busca` do formulário devolve um número: cada resultado ganha um, e o mapa diz aonde ir.
-    const destinos = new Map<number, DestinoBusca>();
-    let seq = 0;
-    const buscar = async (termo: string, signal: AbortSignal) => {
-      const q = cortarTermo(termo);
-      // Mesma regra da rota: termo que ela recusaria por curto ("+5", "(1") nem é enviado.
-      // Conta trocada com o diálogo aberto: nada de buscar na outra conta para uma lista desta.
-      if (!normalizarTermo(q) || !g.vivo()) return [];
-      let r: RespostaBusca;
-      try {
-        r = (await g.esperar(chamarApi(`/busca?q=${encodeURIComponent(q)}`, { signal }))) as RespostaBusca;
-      } catch (e) {
-        // A resposta chegou com a conta já trocada: a lista fica vazia, sem erro no diálogo.
-        if (g.encerrado(e)) return [];
-        throw e;
-      }
-      return opcoesDaBusca(r).map((o) => {
-        destinos.set(++seq, o.destino);
-        return { valor: seq, rotulo: o.rotulo };
-      });
-    };
-    const r = await g.esperar(urbiVerso.formulario({
-      titulo: 'Buscar',
-      rotuloConfirmar: 'Abrir',
-      campos: [
-        {
-          nome: 'alvo',
-          tipo: 'busca',
-          rotulo: 'Cliente, imóvel ou negociação',
-          placeholder: `Nome, telefone, e-mail, código ou bairro (${BUSCA_MIN}+ letras)`,
-          // Campo de busca não leva o asterisco de obrigatório (#182, item 1): sem escolha, "Abrir" não
-          // abre nada. Com menos de BUSCA_MIN letras, nada é buscado (`buscar` devolve vazio).
-          buscar,
-        },
-      ],
-    }));
-    const destino = typeof r?.alvo === 'number' ? destinos.get(r.alvo) : undefined;
-    if (destino) irPara(destino);
-  });
-}
+// ---------- Criar ----------
 
 /**
  * Criar pelo teclado (`C`) e pela linha de atalhos do celular (M1): as mesmas opções do botão Criar, num
@@ -221,11 +142,11 @@ export function abrirCriar() {
 export function instalarAtalhos(corretor: () => boolean): () => void {
   const aoTeclar = (e: KeyboardEvent) => {
     const acao = atalhoDe(e, e.composedPath());
-    if (!acao) return;
+    if (!acao || atividadeAberta()) return;
     if (acao === 'buscar' || acao === 'criar' || acao === 'assistente') {
       if (!corretor()) return;
       e.preventDefault();
-      if (acao === 'buscar') void abrirBusca();
+      if (acao === 'buscar') abrirBusca();
       else if (acao === 'criar') void abrirCriar();
       else alternarAssistente();
       return;
