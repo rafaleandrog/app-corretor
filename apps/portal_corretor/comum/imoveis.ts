@@ -436,6 +436,19 @@ export function podeGerarDescricao(im: Record<string, unknown>): string | null {
 
 // ---------- Clientes que combinam (P06, direita) ----------
 
+const listaDoPerfil = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : typeof v === 'string' && v.trim() ? [v.trim().toLowerCase()] : []);
+const numeroDoPerfil = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
+
+/** Perfil de busca sem nenhum critério que `combina` leia: nada combina com ele (R5-N1). */
+export function perfilSemCriterio(perfil: unknown): boolean {
+  if (!perfil || typeof perfil !== 'object' || Array.isArray(perfil)) return true;
+  const p = perfil as Record<string, unknown>;
+  return (
+    [p.tipos, p.regioes].every((v) => !listaDoPerfil(v).length) &&
+    [p.preco_min_c, p.preco_max_c, p.quartos, p.vagas, p.area_min_m2].every((v) => numeroDoPerfil(v) === null)
+  );
+}
+
 /**
  * Casamento simples entre o perfil de busca do contato (`contatos.perfil_busca`, spec §6: tipos,
  * regiões, faixa de preço em centavos, área mínima, quartos, vagas) e o imóvel. Cada critério que o
@@ -445,8 +458,8 @@ export function podeGerarDescricao(im: Record<string, unknown>): string | null {
 export function combina(perfil: unknown, im: Record<string, any>): string[] | null {
   if (!perfil || typeof perfil !== 'object' || Array.isArray(perfil)) return null;
   const p = perfil as Record<string, unknown>;
-  const lista = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : typeof v === 'string' && v.trim() ? [v.trim().toLowerCase()] : []);
-  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
+  const lista = listaDoPerfil;
+  const num = numeroDoPerfil;
   const motivos: string[] = [];
   const tipos = lista(p.tipos);
   if (tipos.length) {

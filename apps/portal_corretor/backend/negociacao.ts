@@ -237,6 +237,8 @@ negociacaoRotas.get(
       ultima_oferta_em: ultima.get(Number(n.id))?.criado_em ?? null,
       preco_pedido_c: n.mandato_id ? (pedido.get(Number(n.mandato_id)) ?? null) : null,
       ultima_rodada_em: rodada.get(Number(n.id))?.criado_em ?? null,
+      // R5-F1: a mesma validade de `resumo.proposta_vale_ate` do detalhe (a coluna "Prazo" da lista).
+      proposta_vale_ate: validadeDaUltimaProposta(rodada.has(Number(n.id)) ? [rodada.get(Number(n.id))!] : []),
       ...rotulos(n),
     }));
     res.json(semSigilo({ ...r, dados: linhas }));

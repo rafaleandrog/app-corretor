@@ -6,6 +6,8 @@
 export interface PassoTela {
   quem: string;
   texto: string;
+  /** Quando aconteceu (ISO), só quando o app guardou a hora (R5-F1). */
+  em?: string;
 }
 
 /** Um cartão de `decisoes.itens`. */
