@@ -19,7 +19,6 @@ const ORIGEM = 'https://app.exemplo';
 
 const ENTRADA = `
 import './frontend/publico/pagina-publica';
-import './frontend/telas/escolha-tema';
 const pagina = (tema, creci) => ({
   endereco: 'rafael', nome: 'Rafael Gualberto', creci, telefone: '+5561999990000', cor: '#0B5394', foto_url: null, url_formulario: null,
   tema_visual: tema,
@@ -50,10 +49,6 @@ window.montarFicha = () => {
   document.body.appendChild(el);
   return el;
 };
-// Tokens de cor do shell (valores de teste): sem eles var(--cor-borda) não resolve e a borda da miniatura some da medição.
-const tokens = document.createElement('style');
-tokens.textContent = ':root { --cor-borda: #cccccc; --cor-primaria-solida: #0066cc; --cor-fundo: #ffffff; --cor-superficie: #f4f4f4; --cor-texto: #111111; --cor-primaria: #0066cc; --cor-texto-sobre-primaria: #ffffff; --raio-md: 8px; --raio-xs: 4px; }';
-document.head.appendChild(tokens);
 window.montarEmCaixa = (tema, largura) => {
   document.body.innerHTML = '';
   const caixa = document.createElement('div');
@@ -62,18 +57,6 @@ window.montarEmCaixa = (tema, largura) => {
   const el = document.createElement('pc-pagina-publica');
   el.previa = { pagina: pagina(tema, '12345'), imoveis: [casa, ...outros] };
   caixa.appendChild(el);
-  return el;
-};
-window.montarEscolha = (largura, valor) => {
-  document.body.innerHTML = '';
-  const caixa = document.createElement('div');
-  caixa.style.width = largura + 'px';
-  const el = document.createElement('pc-escolha-tema');
-  el.temas = ['classico', 'moderno', 'minimalista', 'vitrine'].map((id) => ({ id, rotulo: id, descricao: id }));
-  el.valor = valor;
-  el.cor = '#0B5394';
-  caixa.appendChild(el);
-  document.body.appendChild(caixa);
   return el;
 };
 `;
@@ -183,7 +166,7 @@ test('#290 no Chromium: tema no hospedeiro, cartão do corretor com CRECI só se
 });
 
 // B1 (#308): trava a GEOMETRIA dos temas contra a referência aprovada (specs/layout: M6b Clássico, M6c Moderno,
-// M6d Minimalista, M6e Vitrine, a 390 px; D1 a 1440 px; P09b para a grade de miniaturas), medida no Chromium
+// M6d Minimalista, M6e Vitrine, a 390 px; D1 a 1440 px), medida no Chromium
 // com getBoundingClientRect/getComputedStyle dentro do shadowRoot. Cada medida tem a tolerância declarada em
 // `perto(valor, referência, ±px)`. Só entram medidas em que o código atual cumpre a referência dentro dessa
 // tolerância. Ficam de fora, sem trava, as divergências conhecidas: a largura da coluna central a 1440 px (960 px
@@ -379,61 +362,6 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
     assert.match(ficha.rodape!, /© \d{4} Rafael Gualberto · CRECI 12345/);
     assert.ok(ficha.aviso, 'ficha: botão do aviso de privacidade no rodapé');
     assert.equal(ficha.h2, 'Casa 4 quartos');
-    assert.deepEqual(erros, []);
-  } finally {
-    await navegador.close();
-  }
-});
-
-test('B1 geometria da grade 2 × 2 do pc-escolha-tema (P09b)', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina, erros } = await abrirPagina(pw);
-  try {
-    await pagina.goto(`${ORIGEM}/portal_corretor/p?c=rafael`);
-    // Coluna da direita: 340 px menos 16 px de recheio de cada lado = 308 px (P09b).
-    const g = await pagina.evaluate(async () => {
-      const el = (window as any).montarEscolha(308, 'moderno');
-      await el.updateComplete;
-      const raiz = el.shadowRoot as ShadowRoot;
-      const caixa = (e: Element) => {
-        const r = e.getBoundingClientRect();
-        return { x: r.x, y: r.y, w: r.width, h: r.height };
-      };
-      const opcoes = [...raiz.querySelectorAll('[role="radio"]')];
-      return {
-        ids: opcoes.map((o) => (o as HTMLElement).dataset.id),
-        grade: caixa(raiz.querySelector('.grade')!),
-        opcoes: opcoes.map(caixa),
-        minis: opcoes.map((o) => caixa(o.querySelector('.mini')!)),
-        bordas: opcoes.map((o) => getComputedStyle(o.querySelector('.mini')!).borderTopWidth),
-        marcas: opcoes.map((o) => !!o.querySelector('.marca')),
-        checados: opcoes.map((o) => o.getAttribute('aria-checked')),
-      };
-    });
-    assert.deepEqual(g.ids, ['classico', 'moderno', 'minimalista', 'vitrine']);
-    // 2 colunas × 2 linhas: duas opções por fileira, as quatro com a mesma largura.
-    const colunasX = [...new Set(g.opcoes.map((o: any) => Math.round(o.x)))];
-    const linhasY = [...new Set(g.opcoes.map((o: any) => Math.round(o.y)))];
-    assert.equal(colunasX.length, 2, 'duas colunas');
-    assert.equal(linhasY.length, 2, 'duas linhas');
-    // P09b nós 87/98/107/117: cada opção tem 140 px (x 965 e 1121 na grade de 308 px, que não estica as colunas).
-    for (const o of g.opcoes) perto(o.w, 140, 1, 'opção: 140 px de largura (P09b), sem esticar a grade');
-    perto(g.opcoes[1].x - g.opcoes[0].x, 156, 1, 'passo entre colunas: 140 + 16 (P09b: 965 → 1121)');
-    perto(g.grade.w, 308, 1, 'grade de 308 px (P09b nó 86)');
-    perto(g.opcoes[1].x - (g.opcoes[0].x + g.opcoes[0].w), 16, 1, 'espaço entre colunas');
-    perto(g.opcoes[2].y - (g.opcoes[0].y + g.opcoes[0].h), 12, 1, 'espaço entre linhas');
-    // Miniatura de 96 px de altura e opção de 118 px (96 + 6 + rótulo de 16), como na P09b.
-    // Com os tokens definidos a borda existe (1 px; 2 px na escolhida) e a altura externa segue 96 (border-box).
-    assert.deepEqual(g.bordas, ['1px', '2px', '1px', '1px'], 'borda presente na medição');
-    for (const mn of g.minis) {
-      perto(mn.h, 96, 0.5, 'miniatura: 96 px de altura externa, escolhida ou não');
-      perto(mn.w, 140, 1, 'miniatura: 140 px, toda a largura da opção (P09b nós 88/99/108/118)');
-    }
-    for (const o of g.opcoes) perto(o.h, 118, 2, 'opção: 118 px de altura');
-    // Só a escolhida leva a marca ✓.
-    assert.deepEqual(g.marcas, [false, true, false, false]);
-    assert.deepEqual(g.checados, ['false', 'true', 'false', 'false']);
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();

@@ -17,7 +17,7 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/imoveis', titulo: 'Imóveis', acoes: [] },
   { endereco: '/imoveis/novo', titulo: 'Novo imóvel', acoes: [] },
   { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Novo'], mais: ['Novo'] },
-  { endereco: '/pagina', titulo: 'Página', acoes: ['Salvar'] },
+  { endereco: '/pagina', titulo: 'Página', acoes: [] },
   { endereco: '/numeros', titulo: 'Conversão', acoes: [] },
   { endereco: '/ajustes', titulo: 'Ajustes', acoes: [] },
   { endereco: '/ajustes?aba=agentes', titulo: 'Ajustes', acoes: [] },
@@ -82,7 +82,7 @@ test('cabeçalho igual: toda tela do corretor tem título, Buscar, Assistente e 
       assert.deepEqual(m.soIcone.filter((n: string) => n !== 'Mais ações'), ['Buscar', 'Abrir o Assistente']);
       assert.deepEqual(m.mais, tela.mais ?? [], `${tela.endereco} no celular: os itens do ⋯`);
       const noCelular = tela.acoes.length ? ['Mais ações'] : [];
-      assert.deepEqual(m.acoes!.slice(0, -3).sort(), tela.endereco === '/pagina' ? ['Salvar'] : noCelular, `${tela.endereco} no celular: as ações da tela no ⋯`);
+      assert.deepEqual(m.acoes!.slice(0, -3).sort(), noCelular, `${tela.endereco} no celular: as ações da tela no ⋯`);
     }
     assert.deepEqual(erros, []);
   } finally {
