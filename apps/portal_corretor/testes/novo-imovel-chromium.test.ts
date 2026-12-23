@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// Novo imóvel numa página só (I6, issue #385: três cartões numerados e a lateral; antes, B5 parte 2, issue #94, em 4 passos) no DOM de verdade (Chromium), com uma api
+// Novo imóvel numa página só (R5-18: três cartões numerados e a lateral; antes, I6, #385, e B5 parte 2, issue #94, em 4 passos) no DOM de verdade (Chromium), com uma api
 // falsa: o rascunho criado na primeira foto, a leitura da IA que
 // preenche as características e sugere a capa, o "Publicar" que só habilita com os quatro itens, o salvar do rascunho, a
 // retomada pelo `?item=` e o imóvel de outra conta como "não encontrado". Os primitivos `urbi-*` são
@@ -41,13 +41,16 @@ window.urbiVerso = {
   contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } }),
   notificar: (m) => window.avisos.push(m),
   alertar: async (a) => window.avisos.push(a.titulo + ': ' + a.mensagem),
-  confirmar: async () => true,
+  confirmar: async (o) => { window.confirmados = [...(window.confirmados ?? []), o.titulo]; return window.CONFIRMA ?? true; },
   api: async (rota, op = {}) => {
     const metodo = op.method ?? 'GET';
     const corpo = typeof op.body === 'string' ? JSON.parse(op.body) : null;
     chamadas.push(metodo + ' ' + rota);
     const [caminho] = rota.split('?');
-    if (caminho === '/imoveis/ia') return { fotos: true, conteudo: false };
+    if (caminho === '/imoveis/ia' && metodo === 'GET') return window.IA ?? { fotos: true, conteudo: false };
+    if (caminho === '/imoveis/ia') return window.ler(corpo);
+    if (caminho === '/contatos') return { dados: window.CONTATOS ?? [] };
+    if (caminho === '/pagina') return { pagina: { publicada_em: window.PUBLICADA ? '2026-01-01' : null } };
     if (caminho.startsWith('/dados/portal_corretor/imovel_midias/__upload')) return { upload_id: 500 + chamadas.length };
     if (caminho === '/imoveis' && metodo === 'POST') {
       // Como a rota: sem tipo e cidade, só o rascunho vazio (P07: fotos primeiro), que nasce "outro".
@@ -61,7 +64,7 @@ window.urbiVerso = {
     const resto = m && m[2];
     if (m && !resto && metodo === 'GET') {
       const fotos = banco.midias.filter((x) => x.tipo === 'foto');
-      return { imovel: banco.imovel, qualidade: { nota: 0, faltas: [] }, autorizacao_vigente: false, fotos_publicas: fotos.length,
+      return { imovel: banco.imovel, publicavel: !!window.PUBLICAVEL, qualidade: { nota: 0, faltas: [] }, autorizacao_vigente: false, fotos_publicas: fotos.length,
         midias: banco.midias.map((x) => ({ ...x, url: 'https://img/' + x.id })), autorizacoes: banco.autorizacoes };
     }
     if (m && !resto && metodo === 'PATCH') {
@@ -139,11 +142,9 @@ window.coluna = (tag) => {
   return [window.profundo(el), ...listas].join(' | ');
 };
 window.disparar = (no, tipo, detail) => no.dispatchEvent(new CustomEvent(tipo, { detail, bubbles: true, composed: true }));
-// Rodapé do passo: os botões do último filho do urbi-stack do centro, com o estado de cada um.
-window.rodape = () => {
-  const stack = document.querySelector('pc-novo-imovel-passo')?.shadowRoot?.querySelector('urbi-stack');
-  return [...(stack?.lastElementChild?.querySelectorAll('urbi-botao') ?? [])].map((b) => b.textContent.trim() + (b.hasAttribute('desabilitado') ? ' [desabilitado]' : ''));
-};
+// Os botões da tela ficam no cartão "Para publicar", na lateral.
+window.rodape = () => [...(document.querySelector('pc-novo-imovel-lateral')?.shadowRoot?.querySelectorAll('urbi-botao:not([slot])') ?? [])]
+  .map((b) => b.textContent.trim() + (b.hasAttribute('desabilitado') ? ' [desabilitado]' : ''));
 window.botao = (texto) => window.todos('urbi-botao').find((b) => b.textContent.trim().startsWith(texto));
 `;
 
@@ -186,10 +187,12 @@ test('Novo imóvel no Chromium: uma página, três cartões, rascunho na primeir
     });
     assert.match(inicio.principal, /1 · Fotos .*2 · O imóvel .*3 · Preço e quem vê .*Reservado · opcional/);
     assert.match(inicio.principal, /Tirar fotos ou escolher da galeria/);
-    assert.match(inicio.principal, /Salvar rascunho/);
+    assert.match(inicio.lateral, /Salvar rascunho/, 'os botões ficam ao lado');
+    assert.match(inicio.principal, /pedem a IA de conteúdo, que não está disponível/, 'a IA fora, numa faixa');
+    assert.doesNotMatch(inicio.principal, /Tem o anúncio pronto/, 'sem a IA, o cartão do link não aparece');
     assert.doesNotMatch(inicio.principal, /Passo \d de|Obrigatório/, 'sem passos, e a tela não abre em vermelho (#182, item 4)');
     assert.match(inicio.lateral, /Como fica na sua Página/);
-    assert.match(inicio.lateral, /Para publicar: 0 de 4/);
+    assert.match(inicio.lateral, /Para publicar · 0 de 4/);
     assert.equal(inicio.travado, false, 'as fotos vêm primeiro, sem pedir tipo e cidade');
     assert.equal(inicio.estilos, 0, 'sem CSS próprio');
 
@@ -212,7 +215,7 @@ test('Novo imóvel no Chromium: uma página, três cartões, rascunho na primeir
     assert.deepEqual(estrutura.direita, ['pc-novo-imovel-lateral']);
     assert.equal(estrutura.largura, 'calc((100% - 16px) * 0.67)', 'a forma principal-lateral');
     assert.equal(estrutura.dentro, true);
-    assert.deepEqual(await ev(`rodape()`), ['Salvar rascunho', 'Publicar [desabilitado]'], 'Publicar só com os quatro itens');
+    assert.deepEqual(await ev(`rodape()`), ['Publicar [desabilitado]', 'Salvar rascunho'], 'Publicar só com os quatro itens');
 
     // A primeira foto cria o rascunho vazio (sem tipo nem cidade), a IA lê e sugere a capa.
     await ev(`disparar(todos('urbi-seletor-arquivo')[0], 'urbi:seletor-arquivo-change', {
@@ -232,21 +235,21 @@ test('Novo imóvel no Chromium: uma página, três cartões, rascunho na primeir
     });
     assert.deepEqual(fotos.chamadas.filter((c: string) => /^POST \/imoveis(\/7\/midias)?$/.test(c)), ['POST /imoveis', 'POST /imoveis/7/midias', 'POST /imoveis/7/midias']);
     assert.ok(fotos.chamadas.includes('POST /imoveis/7/midias/ordem-sugerida'), 'ordem sugerida depois da leitura');
-    assert.match(fotos.principal, /Capa sugerida Fachada/, 'a fachada vira a capa sugerida');
+    assert.match(fotos.principal, /Fachada Capa sugerida/, 'a fachada vira a capa sugerida');
     assert.match(fotos.principal, /A IA já entendeu/);
-    assert.match(fotos.lateral, /Li 2 foto\(s\)/);
-    assert.match(fotos.lateral, /avisar 2 cliente\(s\) que combinam/);
-    assert.match(fotos.lateral, /Para publicar: 1 de 4/);
+    assert.doesNotMatch(fotos.lateral, /Li 2 foto/, 'o cartão "A IA" saiu (roteiro § 4.3)');
+    assert.match(fotos.lateral, /Pacote de lançamento/, 'continua no menu do cartão');
+    assert.match(fotos.lateral, /Para publicar · 1 de 4/);
     assert.equal(fotos.url, '?item=7');
     assert.equal(await ev(`window.banco.imovel.rascunho`), true, 'rascunho vazio: tipo e cidade vêm no cartão 2');
     assert.equal(fotos.rotulo, 'Características (separe por vírgula) · preenchido pela IA');
     assert.equal(fotos.valor, 'varanda');
-    assert.ok(await ev(`!!botao('Refazer')`), 'Refazer no cartão 2');
+    assert.ok(await ev(`todos('urbi-dropdown-item').some((i) => i.textContent.trim().startsWith('Refazer'))`), 'Refazer no menu do cartão das fotos');
 
-    // Quem vê: Todos · Só por link · Só você; o preço é campo de texto com "(R$)", sem sugestão.
+    // Quem vê: Todos · Só você; o preço é campo de texto com "(R$)", sem sugestão.
     const preco = await ev(`todos('urbi-input').find((i) => i.getAttribute('label') === 'Preço (R$)').getAttribute('valor')`);
     assert.equal(preco, '');
-    assert.deepEqual(await ev(`todos('urbi-botao-alternar').map((b) => b.getAttribute('aria-label'))`), ['Todos', 'Só por link', 'Só você']);
+    assert.deepEqual(await ev(`todos('urbi-botao-alternar').map((b) => b.getAttribute('aria-label'))`), ['Todos', 'Só você']);
 
     // Os quatro itens: título e descrição, bairro e preço (as fotos já estão). Preço em texto, no formato brasileiro (#185).
     await ev(`disparar(todos('urbi-select')[0], 'urbi:select-change', { valor: 'casa' })`);
@@ -257,12 +260,12 @@ test('Novo imóvel no Chromium: uma página, três cartões, rascunho na primeir
     await digitar('Área útil (m²)', '120,5');
     await ev(`disparar(todos('urbi-input-numero').find((i) => i.getAttribute('label') === 'Quartos'), 'urbi:input-numero-change', { valor: 4 })`);
     await espera();
-    assert.match(await ev(`coluna('pc-novo-imovel-lateral')`), /Para publicar: 3 de 4/, 'falta o preço');
-    assert.deepEqual(await ev(`rodape()`), ['Salvar rascunho', 'Publicar [desabilitado]']);
+    assert.match(await ev(`coluna('pc-novo-imovel-lateral')`), /Para publicar · 3 de 4/, 'falta o preço');
+    assert.deepEqual(await ev(`rodape()`), ['Publicar [desabilitado]', 'Salvar rascunho']);
     await digitar('Preço (R$)', '1.450.000');
     await espera();
-    assert.match(await ev(`coluna('pc-novo-imovel-lateral')`), /Para publicar: 4 de 4/);
-    assert.deepEqual(await ev(`rodape()`), ['Salvar rascunho', 'Publicar'], 'com os quatro itens, Publicar habilita');
+    assert.match(await ev(`coluna('pc-novo-imovel-lateral')`), /Para publicar · 4 de 4/);
+    assert.deepEqual(await ev(`rodape()`), ['Publicar', 'Salvar rascunho'], 'com os quatro itens, Publicar habilita');
 
     // Publicar sem autorização vigente: a rota recusa (409) e a tela avisa, sem sair dela.
     await ev(`botao('Publicar').click()`);
@@ -278,7 +281,7 @@ test('Novo imóvel no Chromium: uma página, três cartões, rascunho na primeir
     // Só você + Salvar rascunho: vai à ficha do rascunho.
     await ev(`disparar(todos('urbi-botao-alternar').at(-1), 'urbi:botao-alternar-change', {})`);
     await espera();
-    assert.deepEqual(await ev(`rodape()`), ['Salvar rascunho', 'Publicar [desabilitado]'], 'só "Todos" publica');
+    assert.deepEqual(await ev(`rodape()`), ['Publicar [desabilitado]', 'Salvar rascunho'], 'só "Todos" publica');
     await ev(`botao('Salvar rascunho').click()`);
     await pagina.waitForTimeout(150);
     assert.equal(await ev(`location.pathname + location.search`), '/portal_corretor/imoveis?item=7');
@@ -307,8 +310,8 @@ test('Novo imóvel no Chromium: retoma o rascunho pelo ?item= e o de outra conta
       const area = w.todos('urbi-textarea').find((x: any) => (x.getAttribute('label') ?? '').startsWith('Características'));
       return { principal: w.coluna('pc-novo-imovel-passo'), lateral: w.coluna('pc-novo-imovel-lateral'), url: location.search, valor: area.getAttribute('valor') ?? '', rotulo: area.getAttribute('label') };
     });
-    assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > p')!.textContent), 'IM-0007 · rascunho', 'a frase do cabeçalho');
-    assert.match(retomado.lateral, /Para publicar: 1 de 4/);
+    assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > p')!.textContent), 'IM-0007 · rascunho', 'a frase do cabeçalho (sem data na ficha)');
+    assert.match(retomado.lateral, /Para publicar · 1 de 4/);
     assert.equal(retomado.url, '?item=7');
     assert.equal(retomado.valor, '', 'o que o corretor apagou não volta ao retomar');
     assert.doesNotMatch(retomado.rotulo, /preenchido pela IA/);
@@ -391,5 +394,142 @@ test('Novo imóvel no Chromium: a autorização cria o rascunho (pedindo tipo e 
     assert.equal(await outra.pagina.evaluate(`window.banco.imovel.publicado_pagina`), false, 'Só você tira da Página');
   } finally {
     await outra.navegador.close();
+  }
+});
+
+const RESPOSTA_DO_LINK = {
+  campos: { tipo: 'casa', bairro: 'Jardim Botânico', cidade: 'Brasília', uf: 'DF', quartos: 4, preco: '1.450.000', caracteristicas: 'piscina' },
+  origem: { host: 'anuncio.exemplo' },
+  avisos: ['Confira o preço: ele veio do anúncio.'],
+};
+
+/** A tela com a IA de conteúdo ligada e a leitura do link presa até `liberarLink()`. */
+async function comLink(pw: any, opcoes: { semente?: unknown } = {}) {
+  const m = await montar(pw);
+  await m.pagina.addInitScript(
+    ({ resposta, semente }: any) => {
+      const w = window as any;
+      w.IA = { fotos: true, conteudo: true };
+      w.SEMENTE = semente;
+      w.ler = () => new Promise((ok, falha) => ((w.liberarLink = () => ok(resposta)), (w.falharLink = (e: any) => falha(Object.assign(new Error(e.mensagem), e)))));
+    },
+    { resposta: RESPOSTA_DO_LINK, semente: opcoes.semente },
+  );
+  await m.pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo${opcoes.semente ? '?item=7' : ''}`);
+  await m.pagina.waitForTimeout(80);
+  return m;
+}
+
+const campo = (rotulo: string, tag = 'urbi-input') => `todos('${tag}').find((i) => (i.getAttribute('label') ?? '').startsWith('${rotulo}'))`;
+const digite = (rotulo: string, valor: string) => `disparar(${campo(rotulo)}, 'urbi:input-change', { valor: '${valor}' })`;
+
+test('Novo imóvel no Chromium: o link preenche só o que o corretor não mexeu, uma vez, sem gravar, e o preço pede para conferir', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await comLink(pw);
+  const ev = (fn: string) => pagina.evaluate(fn) as Promise<any>;
+  try {
+    assert.match(await ev(`coluna('pc-novo-imovel-passo')`), /^Tem o anúncio pronto\?.*1 · Fotos/);
+    await ev(digite('Link do anúncio', 'https://anuncio.exemplo/1'));
+    await ev(`botao('Preencher').click(); botao('Preencher').click()`);
+    assert.deepEqual(await ev(`window.chamadas.filter((c) => c === 'POST /imoveis/ia')`), ['POST /imoveis/ia'], 'clicar duas vezes não faz dois pedidos');
+    // A resposta chega depois de o corretor digitar: o que ele digitou fica.
+    await ev(digite('Bairro', 'Lago Sul'));
+    await ev(`window.liberarLink(); 0`);
+    await pagina.waitForTimeout(80);
+    assert.equal(await ev(`${campo('Bairro')}.getAttribute('valor')`), 'Lago Sul');
+    assert.equal(await ev(`${campo('Cidade')}.getAttribute('valor')`), 'Brasília');
+    assert.equal(await ev(`${campo('Cidade')}.getAttribute('label')`), 'Cidade · preenchido pela IA');
+    assert.equal(await ev(`${campo('Preço')}.getAttribute('label')`), 'Preço (R$) · confira');
+    assert.equal(await ev(`${campo('Preço')}.getAttribute('valor')`), '1.450.000');
+    assert.match(await ev(`coluna('pc-novo-imovel-passo')`), /Confira o preço/);
+    assert.match(await ev(`window.avisos.join(' ')`), /anuncio\.exemplo/);
+    assert.deepEqual(await ev(`window.chamadas.filter((c) => /^(PATCH|PUT) |^POST \\/imoveis$/.test(c))`), [], 'nada é gravado nem publicado sozinho');
+    // Voltar com o preenchido por salvar: pergunta; "não" fica na tela.
+    const voltar = `window.dispatchEvent(new CustomEvent('urbi:voltar', { cancelable: true }))`;
+    await ev(`window.CONFIRMA = false`);
+    assert.equal(await ev(voltar), false, 'o Voltar é segurado');
+    await pagina.waitForTimeout(40);
+    assert.deepEqual(await ev(`window.confirmados`), ['Sair sem salvar?']);
+    assert.equal(await ev(`location.pathname`), '/portal_corretor/imoveis/novo');
+    await ev(`window.CONFIRMA = true`);
+    await ev(voltar);
+    await pagina.waitForTimeout(40);
+    assert.equal(await ev(`location.pathname`), '/portal_corretor/imoveis');
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Novo imóvel no Chromium: no rascunho retomado o link não troca o que já estava; recusa vira aviso; sem IA o cartão some', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const semente = { imovel: { id: 7, codigo: 'IM-0007', situacao: 'rascunho', publicado_pagina: false, tipo: 'apartamento', cidade: 'Gama' }, midias: [], autorizacoes: [] };
+  const { navegador, pagina } = await comLink(pw, { semente });
+  const ev = (fn: string) => pagina.evaluate(fn) as Promise<any>;
+  const preencher = async () => {
+    await ev(digite('Link do anúncio', 'https://anuncio.exemplo/1'));
+    await ev(`botao('Preencher').click()`);
+  };
+  try {
+    assert.equal(await ev(`window.dispatchEvent(new CustomEvent('urbi:voltar', { cancelable: true }))`), true, 'sem nada por salvar, o Voltar segue');
+    await preencher();
+    await ev(`window.liberarLink(); 0`);
+    await pagina.waitForTimeout(80);
+    assert.equal(await ev(`${campo('Cidade')}.getAttribute('valor')`), 'Gama');
+    assert.equal(await ev(`${campo('Tipo', 'urbi-select')}.getAttribute('valor')`), 'apartamento');
+    assert.equal(await ev(`${campo('Bairro')}.getAttribute('valor')`), 'Jardim Botânico', 'o vazio é preenchido');
+    await preencher();
+    await ev(`window.falharLink({ codigo: 'LINK_ILEGIVEL', mensagem: 'Não consegui ler este link. Cole o texto do anúncio em Ditar o resto.' }); 0`);
+    await pagina.waitForTimeout(80);
+    assert.match(await ev(`coluna('pc-novo-imovel-passo')`), /Não consegui ler este link/);
+    await preencher();
+    await ev(`window.falharLink({ codigo: 'IA_INDISPONIVEL', mensagem: 'A IA não está disponível agora. Preencha os campos à mão.' }); 0`);
+    await pagina.waitForTimeout(80);
+    const principal = await ev(`coluna('pc-novo-imovel-passo')`);
+    assert.doesNotMatch(principal, /Tem o anúncio pronto/);
+    assert.match(principal, /pedem a IA de conteúdo, que não está disponível/);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Novo imóvel no Chromium: o proprietário é escolhido na tela e gravado; a prévia só diz "Na página" com o imóvel no ar', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const [publicada, publicavel, esperado] of [[true, true, true], [false, true, false], [true, false, false]] as const) {
+    const { navegador, pagina } = await montar(pw);
+    const ev = (fn: string) => pagina.evaluate(fn) as Promise<any>;
+    try {
+      await pagina.addInitScript((o: any) => {
+        const w = window as any;
+        w.PUBLICADA = o.publicada;
+        w.PUBLICAVEL = o.publicavel;
+        w.CONTATOS = [{ id: 5, nome: 'Sérgio Almeida' }];
+        w.SEMENTE = { imovel: { id: 7, codigo: 'IM-0007', situacao: 'ativo', publicado_pagina: true, tipo: 'casa', cidade: 'Brasília', endereco: { numero: '12', cep: '70000000' } }, midias: [], autorizacoes: [] };
+      }, { publicada, publicavel });
+      await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo?item=7`);
+      await pagina.waitForTimeout(100);
+      assert.equal(/Na página/.test(await ev(`todos('urbi-badge').map((b) => b.textContent).join(' ')`)), esperado);
+      if (!esperado) continue;
+      assert.ok(await ev(`todos('urbi-select').find((i) => i.getAttribute('label') === 'Proprietário').opcoes.some((o) => o.rotulo === 'Sérgio Almeida')`));
+      await ev(`disparar(${campo('Proprietário', 'urbi-select')}, 'urbi:select-change', { valor: '5' })`);
+      await ev(digite('Endereço', 'Quadra 3'));
+      await ev(`botao('Salvar rascunho').click()`);
+      await pagina.waitForTimeout(150);
+      const salvo = await ev(`window.banco.imovel`);
+      assert.equal(salvo.proprietario_id, 5);
+      assert.deepEqual(salvo.endereco, { numero: '12', cep: '70000000', logradouro: 'Quadra 3' }, 'número e CEP gravados ficam');
+    } finally {
+      await navegador.close();
+    }
+  }
+  const { navegador, pagina } = await montar(pw);
+  try {
+    await pagina.goto(`${ORIGEM}/portal_corretor/imoveis/novo`);
+    await pagina.waitForTimeout(80);
+    assert.equal(await pagina.evaluate(`todos('urbi-badge').some((b) => b.textContent.includes('Na página'))`), false, 'imóvel novo não se diz publicado');
+  } finally {
+    await navegador.close();
   }
 });

@@ -59,49 +59,57 @@ ganha as abas **Carteira** e **Empreendimentos**, cada uma com o total; desligad
 
 **Criar › Novo imóvel** (no alto de toda tela) e o passo "Cadastrar o primeiro
 imóvel" do Início abrem o **Novo imóvel** (`/imoveis/novo`): **uma página só**, em duas colunas (no celular,
-uma coluna só, sem rolagem lateral). Nada pede o CRECI, e o rascunho salva sem completar.
+uma coluna só, na mesma ordem, sem rolagem lateral), com o **Voltar** para Imóveis. Nada pede o CRECI, e o
+rascunho salva sem completar. Com o rascunho criado, o alto da tela diz o código e quando ele foi salvo
+("IM-0007 · rascunho salvo há 1 min"), ou que há alterações ainda não salvas. **Voltar** com algo por salvar
+pergunta antes de sair.
 
-**À esquerda**, três cartões numerados e, opcional, o bloco **Reservado**:
+**À esquerda**, nesta ordem (com a IA fora do ar, uma faixa no topo diz o que deixou de funcionar):
 
-1. **Fotos.** **Tirar fotos ou escolher da galeria**, o botão grande no topo (no celular abre a câmera ou
-   a galeria; no computador dá para arrastar várias): JPG, PNG ou WEBP, até 25 MB cada. Não pede tipo nem
-   cidade: a primeira foto cria o **rascunho** e, se quiser, um código seu (sem código, o app numera
-   `IM-0001`, `IM-0002`…). Com a leitura de fotos ligada, a IA diz o ambiente de cada foto ("A IA já
-   entendeu: fachada, sala, cozinha") e põe a melhor de fachada, sala ou vista como capa, marcada **Capa
-   sugerida**. Cada foto tem as setas **Mover para antes** e **Mover para depois** (a primeira é a capa) e
-   **Apagar**. Sem miniatura no seletor: a grade de fotos é a mesma exceção da ficha.
-2. **O imóvel.** Tipo, bairro, cidade, UF, quartos, suítes, banheiros, vagas, área útil, título, descrição e
-   características, **preenchidos a partir das fotos** (as características que as fotos mostram chegam com o
-   rótulo **preenchido pela IA** até você mexer no campo) e com **Refazer**, que pede de novo à IA o que as
-   fotos mostram (o que você digitou não se perde). **Tipo e cidade são obrigatórios**: o destaque
+- **Tem o anúncio pronto?** (só com a IA de conteúdo): cole o link do anúncio e aperte **Preencher**. A IA lê
+  a página e preenche o que achar **nos campos que você não mexeu e que estão vazios** (as características se
+  somam), com o rótulo **preenchido pela IA**; o preço vem como **Preço (R$) · confira**. Nada é gravado nem
+  publicado sozinho, e as fotos você envia na própria tela ([Imóvel por link](#imóvel-por-link)).
+
+1. **Fotos.** **Tirar fotos ou escolher da galeria** (no celular abre a câmera ou a galeria; no computador dá
+   para arrastar várias): JPG, PNG ou WEBP, até 25 MB cada. Não pede tipo nem cidade: a primeira foto cria o
+   **rascunho**. Com a leitura de fotos ligada, a IA diz o ambiente de cada foto ("A IA já entendeu: fachada,
+   sala, cozinha") e põe a melhor de fachada, sala ou vista como capa, marcada **Capa sugerida**. O menu **⋯**
+   de cada foto tem **Usar como capa**, **Mover para antes**, **Mover para depois** e **Apagar**; o menu do
+   cartão tem **Refazer a leitura das fotos**, que pede de novo à IA o que elas mostram (o que você digitou não
+   se perde). Sem miniatura no seletor: a grade de fotos é a mesma exceção da ficha.
+2. **O imóvel.** Tipo, finalidade, bairro, cidade, UF, endereço (rua, quadra e número), quartos, suítes,
+   banheiros, vagas, área útil, condomínio, seu código (só antes de o rascunho existir; em branco, o app numera
+   `IM-0001`, `IM-0002`…), características, título e descrição. As características que as fotos mostram chegam
+   **preenchidas pela IA** até você mexer no campo. **Tipo e cidade são obrigatórios**: o destaque
    "Obrigatório" só aparece depois de mexer no campo ou de tentar publicar. **Ditar o resto** (com a IA de
-   conteúdo ligada): fale ou escreva o que falta; a IA preenche só o que você ainda não mexeu, e nada é
-   salvo até você conferir. O app também já sabe ler o **link de um anúncio** com as mesmas regras, mas esta
-   tela ainda não tem o campo para colar o link ([Imóvel por link](#imóvel-por-link)).
-3. **Preço e quem vê.** **Preço (R$)** e **Condomínio (R$)** se escrevem como de costume, com ponto de
-   milhar e vírgula decimal ("1.450.000"). **O preço não tem sugestão da IA.** Quem vê: **Todos** (aparece
-   na sua Página), **Só por link** (fora da Página; você envia o link aos clientes pelas seleções) e
-   **Só você** (só na sua carteira). Hoje **Só por link** e **Só você** têm o mesmo efeito: tiram o imóvel da
-   Página ao **Salvar rascunho** (o app não guarda a diferença entre eles).
-4. **Reservado · opcional.** Proprietário e autorização de venda: **Registrar autorização** (o mesmo
-   formulário da ficha), **Anexar o documento assinado** e **Marcar como assinada**. Só o corretor vê: nunca
-   vai para a Página nem para a prévia.
+   conteúdo ligada): fale ou escreva o que falta; a IA preenche só o que você ainda não mexeu, e nada é salvo
+   até você conferir.
+3. **Preço e quem vê.** **Preço (R$)** se escreve como de costume, com ponto de milhar e vírgula decimal
+   ("1.450.000"). Quem vê: **Todos** (aparece na sua Página e nas seleções que você enviar) ou **Só você**
+   (fora da Página; continua podendo ir em seleções). **Só você** tira da Página o imóvel que estava nela, ao
+   **Salvar rascunho**.
+4. **Reservado · opcional** (só você vê). **Proprietário** (entre os contatos com o papel "proprietário"),
+   a autorização de venda com **Registrar autorização** (o mesmo formulário da ficha), **Anexar o documento
+   assinado** e **Marcar como assinada**. Sem autorização assinada e vigente, um aviso diz que o rascunho
+   salva e que publicar pede a autorização. Nunca vai para a Página nem para a prévia.
 
-**À direita**, **Como fica na sua Página** (o cartão do imóvel como a Página o mostra, com o que já está na
-tela), **Para publicar: 3 de 4** (fotos, título e descrição, bairro e preço, cada um com o visto) e a caixa
-da **IA** (quantas fotos ela leu, o que pôs nas características e "Depois de salvar posso: …", com o atalho
-**Pacote de lançamento**, que abre o Estúdio com o imóvel já escolhido). Com a IA desligada, a caixa diz
-que os dados são preenchidos à mão, e nada trava.
+**À direita**, dois cartões:
 
-**Rodapé:** **Salvar rascunho** e **Publicar**. **Salvar rascunho** grava o que está na tela e abre a
-ficha do imóvel na carteira (a ficha de um rascunho tem **Continuar cadastro**, que volta a esta página).
-**Publicar** só habilita com **Todos** escolhido e os quatro itens de "Para publicar" completos (e, na hora, tipo
-e cidade); ele ativa o imóvel e o põe na Página, e a rota confere a autorização de venda assinada e vigente:
-sem ela, o app avisa o que falta e a página continua aberta. As fotos e a autorização salvam na hora; os
-dados, em Salvar rascunho ou Publicar (o texto digitado com um salvamento a caminho vai no salvamento
-seguinte; se a pessoa não para de digitar, aparece "Você continuou editando enquanto salvava. Tente de
-novo."). O endereço guarda o imóvel (`/imoveis/novo?item=<número>`): recarregar volta ao mesmo rascunho. O
-endereço com o número de um imóvel de outra conta responde "não encontrado".
+- **Para publicar · N de 4** (fotos, título e descrição, bairro e preço, cada um **feito** ou **falta**), com
+  **Publicar** e **Salvar rascunho**. Depois que o rascunho existe, o menu **⋯** do cartão tem **Pacote de
+  lançamento**, que abre o Estúdio com o imóvel já escolhido.
+- **Como fica na sua Página**: a prévia do cartão do imóvel, com o que já está na tela. O selo **Na página** só
+  aparece num imóvel já publicado, com autorização vigente e com a Página no ar.
+
+**Salvar rascunho** grava o que está na tela e abre a ficha do imóvel na carteira (a ficha de um rascunho tem
+**Continuar cadastro**, que volta a esta página). **Publicar** só habilita com **Todos** escolhido e os quatro
+itens completos (e, na hora, tipo e cidade); ele ativa o imóvel e o põe na Página, e a rota confere a
+autorização de venda assinada e vigente: sem ela, o app avisa o que falta e a página continua aberta. As fotos
+e a autorização salvam na hora; os dados, em Salvar rascunho ou Publicar (o texto digitado com um salvamento a
+caminho vai no salvamento seguinte; se a pessoa não para de digitar, aparece "Você continuou editando enquanto
+salvava. Tente de novo."). O endereço guarda o imóvel (`/imoveis/novo?item=<número>`): recarregar volta ao
+mesmo rascunho. O endereço com o número de um imóvel de outra conta responde "não encontrado".
 
 ### Depois do cadastro
 
@@ -281,7 +289,7 @@ O proprietário escolhido ganha o papel "proprietário" na ficha dele, se ainda 
 
 A partir do endereço de um anúncio que já está na internet, a IA lê a página e devolve os campos do **Novo
 imóvel** (tipo, bairro, cidade, UF, quartos, suítes, banheiros, vagas, área útil, preço, condomínio e
-características). **A tela ainda não tem o campo para colar o link**; por enquanto existe só a rota,
+características). Na tela, é o cartão **Tem o anúncio pronto?** ([Novo imóvel](#novo-imóvel)); a rota é
 `POST /imoveis/ia` com `{ "url": "https://…" }` no lugar de `{ "texto": "…" }`. Resposta:
 `{ campos, origem: { host }, avisos }`.
 
