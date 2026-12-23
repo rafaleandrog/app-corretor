@@ -3,7 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { MAX_REFERENCIAS, ROTULO_TOM_VOZ, TONS_VOZ, type TomVoz } from '../../comum/estudio';
-import { chamarApi, enviar, escolhaUnica, gesto, mensagemDeErro, subirArquivo } from '../apoio';
+import { chamarApi, enviar, gesto, mensagemDeErro, subirArquivo } from '../apoio';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -49,7 +49,7 @@ const rascunhoDaMarca = (m: Marca): RascunhoMarca => ({
   tom_voz: m.tom_voz ?? 'proximo',
 });
 
-/** Os tons de voz como opções de escolha única (os "rádios" da referência). */
+/** Os tons de voz como atalhos (um escolhido por vez), com a explicação dele embaixo. */
 export const OPCOES_TOM_VOZ = TONS_VOZ.map((id) => ({ id, ...ROTULO_TOM_VOZ[id] }));
 @customElement('pc-tela-marca')
 export class PcTelaMarca extends LitElement {
@@ -224,10 +224,10 @@ export class PcTelaMarca extends LitElement {
         <urbi-prosa papel="dica">Cor principal ${r.cor_primaria.toUpperCase()} · cor de apoio ${r.cor_secundaria.toUpperCase()}</urbi-prosa>
         <urbi-input label="Assinatura curta (opcional)" valor=${r.assinatura} placeholder="Ex.: Seu corretor no Lago Sul"
           @urbi:input-change=${(e: CustomEvent) => this.mudar('assinatura', String(e.detail.valor ?? ''))}></urbi-input>
-        <urbi-prosa papel="secao">Tom de voz (artes do Estúdio)</urbi-prosa>
-        <urbi-grid min="180px">
-          ${escolhaUnica(OPCOES_TOM_VOZ, r.tom_voz, (id) => this.mudar('tom_voz', id), { selo: 'escolhido', nome: 'Tom de voz (artes do Estúdio)' })}
-        </urbi-grid>
+        <urbi-prosa papel="secundario">Tom de voz (artes do Estúdio)</urbi-prosa>
+        <urbi-chips-atalho aria-label="Tom de voz (artes do Estúdio)" .opcoes=${OPCOES_TOM_VOZ} ativo=${r.tom_voz}
+          @urbi:chip-atalho:click=${(e: CustomEvent<{ id: TomVoz }>) => this.mudar('tom_voz', e.detail.id)}></urbi-chips-atalho>
+        <urbi-prosa papel="dica">${ROTULO_TOM_VOZ[r.tom_voz].explicacao}</urbi-prosa>
         <urbi-prosa papel="dica">Esta marca vale em todo lugar. A cor principal e a sua foto aparecem para o cliente; salvar já atualiza o que está no ar e, se não conseguir, avisa aqui. O logo é salvo ao escolher o arquivo.</urbi-prosa>
       </urbi-stack>
     </urbi-card>

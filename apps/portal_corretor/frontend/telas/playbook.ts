@@ -92,7 +92,8 @@ export class PcPlaybook extends LitElement {
       </urbi-banner>`;
     }
     if (!this.dados) return html`<urbi-loading></urbi-loading>`;
-    const etapas = [...new Set(this.dados.abordagens.map((a) => String(a.etapa_nome)))];
+    // As etapas do funil de compra primeiro; dentro de cada funil, a ordem que o servidor manda.
+    const etapas = [...new Set([...this.dados.abordagens].sort((a, b) => Number(a.pipeline !== 'compra') - Number(b.pipeline !== 'compra')).map((a) => String(a.etapa_nome)))];
     const escolhida = etapas.includes(this.etapa) ? this.etapa : (etapas[0] ?? '');
     return html`<urbi-card titulo=${escolhida ? `Abordagens da etapa ${escolhida}` : 'Abordagens por etapa e temperatura'} icone="fa-solid fa-route">
       ${this.dados.etapas_sem_abordagem.length

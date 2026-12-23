@@ -232,7 +232,7 @@ caso('cada seção: até quatro cartões na direita, sem style=, e o cabeçalho 
       const w = window as any;
       const direita = document.querySelector('urbi-hospedeiro[slot="direita"]')!;
       // O aviso do CRECI é um aviso, não um cartão da seção.
-      return { cartoes: w.todos('urbi-card', direita).filter((c: any) => c.getRootNode().host?.localName !== 'pc-ajustes-aviso-creci' && !c.parentElement?.closest('urbi-card')).length, estilos: w.todos('[style]', document.getElementById('raiz')).length + w.todos('style', document.getElementById('raiz')).length };
+      return { cartoes: w.todos('urbi-card', direita).filter((c: any) => c.getRootNode().host?.localName !== 'pc-ajustes-aviso-creci').length, estilos: w.todos('[style]', document.getElementById('raiz')).length + w.todos('style', document.getElementById('raiz')).length };
     });
     assert.ok(r.cartoes >= 1 && r.cartoes <= 4, `${aba}: ${r.cartoes} cartões`);
     assert.equal(r.estilos, 0, aba);

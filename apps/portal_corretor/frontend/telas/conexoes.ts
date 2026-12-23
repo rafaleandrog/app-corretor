@@ -198,7 +198,7 @@ export class PcTelaConexoes extends LitElement {
             ? html`<urbi-botao icone="fa-solid fa-rotate" ?carregando=${this.ocupado} @click=${() => this.conectar()}>Reconectar</urbi-botao>`
             : html`<urbi-botao variante="secundario" icone="fa-solid fa-vial" ?carregando=${this.testando} @click=${() => void this.testar()}>Testar publicação</urbi-botao>`}
           <urbi-dropdown flutuante>
-            <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis" title="Mais ações" aria-label="Mais ações"></urbi-botao>
+            <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis-vertical" title="Mais ações" aria-label="Mais ações"></urbi-botao>
             <urbi-stack slot="menu">
               <urbi-dropdown-item icone="fa-solid fa-link-slash" @urbi:dropdown-select=${(e: Event) => (fecharMenu(e), void this.desconectar())}>Desconectar</urbi-dropdown-item>
             </urbi-stack>

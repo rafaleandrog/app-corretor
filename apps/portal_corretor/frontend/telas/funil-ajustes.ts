@@ -3,6 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import type { UrbiColunaTabela, UrbiVersoAPI } from '@urbiverso/sdk';
 import { enviar, gesto, mensagemDeErro, lerPreparandoFunil } from '../apoio.js';
 import { abaDaUrl, abaNaUrl, fecharMenu } from '../visual.js';
+import { celular } from '../moldura.js';
 import { ABERTAS_MAX, ABERTAS_MIN, MENSAGEM_LIMITE_ABERTAS, PIPELINE_COM_LIMITE } from '../../comum/crm';
 import { MARCO_PADRAO } from '../../comum/funil';
 import './playbook.js';
@@ -20,11 +21,11 @@ interface Etapa {
 }
 
 const PIPELINES = [
-  { id: 'compra', aba: 'Compra', titulo: 'Etapas do funil de compra' },
-  { id: 'venda_captacao', aba: 'Venda e captação', titulo: 'Etapas do funil de venda e captação' },
+  { id: 'compra', secao: 'compra', aba: 'Compra', titulo: 'Etapas do funil de compra' },
+  { id: 'venda_captacao', secao: 'venda', aba: 'Venda e captação', titulo: 'Etapas do funil de venda e captação' },
 ];
-/** As três abas da seção (rodada 5, R5-21), no parâmetro `?funil=`. */
-const ABAS = [...PIPELINES.map((p) => ({ id: p.id, label: p.aba })), { id: 'abordagens', label: 'Abordagens' }];
+/** As três abas da seção (rodada 5, R5-21), no parâmetro `?secao=`. */
+const ABAS = [...PIPELINES.map((p) => ({ id: p.secao, label: p.aba })), { id: 'abordagens', label: 'Abordagens' }];
 const IDS_ABAS = ABAS.map((a) => a.id);
 
 /** "Conta como" (#281): o ponto do caminho de cada funil. Marco antigo fora destes aparece na etapa que o tem. */
@@ -62,7 +63,7 @@ const abertas = (lista: Etapa[] | undefined) => (lista ?? []).filter((e) => e.ti
 @customElement('pc-tela-funil-ajustes')
 export class PcTelaFunilAjustes extends LitElement {
   @state() private rascunho: Record<string, Etapa[]> = {};
-  @state() private aba = abaDaUrl(IDS_ABAS, { chave: 'funil' });
+  @state() private aba = abaDaUrl(IDS_ABAS, { chave: 'secao' });
   @state() private salvando: string | null = null;
   @state() private falha: string | null = null;
   /** O texto da API quando o PUT de um funil é recusado, por funil; some ao editar aquele funil ou salvar com sucesso. */
@@ -165,7 +166,6 @@ export class PcTelaFunilAjustes extends LitElement {
   }
 
   private colunas(pipeline: string): UrbiColunaTabela[] {
-    const lista = this.rascunho[pipeline];
     return [
       { id: 'nome', label: 'Etapa' },
       {
@@ -179,36 +179,46 @@ export class PcTelaFunilAjustes extends LitElement {
         },
       },
       { id: 'probabilidade', label: 'Chance', alinhamento: 'direita', valor: (l) => `${Math.round((l as Etapa).probabilidade * 100)}%` },
-      {
-        id: 'acoes',
-        label: '',
-        semRotuloMobile: true,
-        render: (l) => {
-          const i = lista.indexOf(l as Etapa);
-          const item = (rotulo: string, icone: string, fazer: () => void, desabilitado = false) =>
-            html`<urbi-dropdown-item icone=${icone} ?desabilitado=${desabilitado} @urbi:dropdown-select=${(ev: Event) => (fecharMenu(ev), desabilitado ? undefined : fazer())}>${rotulo}</urbi-dropdown-item>`;
-          // Ganho e Perdido são fixos e ficam no fim: só a chance muda.
-          const final = (l as Etapa).tipo !== 'aberta';
-          const ultimaAberta = i === abertas(lista) - 1;
-          return html`<urbi-dropdown flutuante>
-            <urbi-botao slot="trigger" variante="fantasma" pequeno icone="fa-solid fa-ellipsis" ariaLabel=${`Ações da etapa ${(l as Etapa).nome}`}></urbi-botao>
-            <urbi-stack slot="menu">
-              ${final
-                ? item('Editar a chance', 'fa-solid fa-pen', () => void this.editar(pipeline, i))
-                : html`${i === 0 ? nothing : item('Subir', 'fa-solid fa-arrow-up', () => this.mover(pipeline, i, -1))}
-                    ${ultimaAberta ? nothing : item('Descer', 'fa-solid fa-arrow-down', () => this.mover(pipeline, i, 1))}
-                    ${item('Editar', 'fa-solid fa-pen', () => void this.editar(pipeline, i))}
-                    ${item('Tirar do funil', 'fa-solid fa-xmark', () => this.alterar(pipeline, lista.filter((_, k) => k !== i)))}`}
-            </urbi-stack>
-          </urbi-dropdown>`;
-        },
-      },
+      { id: 'acoes', label: '', semRotuloMobile: true, render: (l) => this.acoes(pipeline, l as Etapa) },
     ];
+  }
+
+  /** O menu "mais" da etapa. Ganho e Perdido são fixos e ficam no fim: só a chance muda. */
+  private acoes(pipeline: string, etapa: Etapa) {
+    const lista = this.rascunho[pipeline];
+    const i = lista.indexOf(etapa);
+    const item = (rotulo: string, icone: string, fazer: () => void) =>
+      html`<urbi-dropdown-item icone=${icone} @urbi:dropdown-select=${(ev: Event) => (fecharMenu(ev), fazer())}>${rotulo}</urbi-dropdown-item>`;
+    const ultimaAberta = i === abertas(lista) - 1;
+    return html`<urbi-dropdown flutuante>
+      <urbi-botao slot="trigger" variante="fantasma" pequeno icone="fa-solid fa-ellipsis-vertical" ariaLabel=${`Ações da etapa ${etapa.nome}`}></urbi-botao>
+      <urbi-stack slot="menu">
+        ${etapa.tipo !== 'aberta'
+          ? item('Editar a chance', 'fa-solid fa-pen', () => void this.editar(pipeline, i))
+          : html`${i === 0 ? nothing : item('Subir', 'fa-solid fa-arrow-up', () => this.mover(pipeline, i, -1))}
+              ${ultimaAberta ? nothing : item('Descer', 'fa-solid fa-arrow-down', () => this.mover(pipeline, i, 1))}
+              ${item('Editar', 'fa-solid fa-pen', () => void this.editar(pipeline, i))}
+              ${item('Tirar do funil', 'fa-solid fa-xmark', () => this.alterar(pipeline, lista.filter((_, k) => k !== i)))}`}
+      </urbi-stack>
+    </urbi-dropdown>`;
+  }
+
+  /** No celular, uma linha por etapa: a tabela empilharia cada coluna. */
+  private linhaEtapa(pipeline: string, e: Etapa) {
+    const marco = marcoDa(e);
+    const conta = e.tipo !== 'aberta' ? 'Etapa final' : marco ? `Conta como ${ROTULO_MARCO[marco] ?? marco}` : 'Não conta';
+    return html`<urbi-linha justificar="entre" alinhar="centro">
+      <urbi-stack expandir>
+        <urbi-prosa>${e.nome}</urbi-prosa>
+        <urbi-prosa papel="dica">${conta} · chance de ${Math.round(e.probabilidade * 100)}%</urbi-prosa>
+      </urbi-stack>
+      ${this.acoes(pipeline, e)}
+    </urbi-linha>`;
   }
 
   private trocarAba(id: string) {
     this.aba = id;
-    abaNaUrl(id, { chave: 'funil' });
+    abaNaUrl(id, { chave: 'secao' });
   }
 
   private cartaoDoFunil(p: (typeof PIPELINES)[number]) {
@@ -226,7 +236,9 @@ export class PcTelaFunilAjustes extends LitElement {
             </urbi-linha>`
           : ''}
         ${this.recusas[p.id] ? html`<urbi-banner variante="erro">${this.recusas[p.id]}</urbi-banner>` : ''}
-        <urbi-tabela responsivo="multiline" .colunas=${this.colunas(p.id)} .linhas=${this.rascunho[p.id]}></urbi-tabela>
+        ${celular()
+          ? this.rascunho[p.id].map((e) => this.linhaEtapa(p.id, e))
+          : html`<urbi-tabela responsivo="multiline" .colunas=${this.colunas(p.id)} .linhas=${this.rascunho[p.id]}></urbi-tabela>`}
         <urbi-prosa papel="dica">Etapa tirada do funil não some dos negócios que estão nela: fica inativa e deixa de aparecer para os novos.</urbi-prosa>
         <urbi-linha justificar="entre" quebrar>
           <urbi-linha quebrar>
@@ -248,7 +260,7 @@ export class PcTelaFunilAjustes extends LitElement {
     }
     if (!Object.keys(this.rascunho).length) return html`<urbi-loading></urbi-loading>`;
     return html`<urbi-abas .abas=${ABAS} ativa=${this.aba} @urbi:aba-selecionar=${(e: CustomEvent) => this.trocarAba(String(e.detail.id))}>
-      ${PIPELINES.map((p) => html`<div slot=${p.id}>${this.aba === p.id ? this.cartaoDoFunil(p) : nothing}</div>`)}
+      ${PIPELINES.map((p) => html`<div slot=${p.secao}>${this.aba === p.secao ? this.cartaoDoFunil(p) : nothing}</div>`)}
       <div slot="abordagens">${this.aba === 'abordagens' ? html`<pc-playbook></pc-playbook>` : nothing}</div>
     </urbi-abas>`;
   }
