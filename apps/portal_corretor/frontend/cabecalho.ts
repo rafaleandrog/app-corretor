@@ -1,9 +1,9 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { abrirBusca } from './atalhos.js';
 import { menuCriar } from './criar.js';
 import { celular } from './moldura.js';
 import { alternarAssistente, assistenteAberto } from './telas/assistente.js';
+import { abrirBusca } from './telas/buscar.js';
 import { fecharMenu, type Acao } from './visual.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -120,7 +120,7 @@ function acoesDaTela(acoes: AcaoCabecalho[]) {
 
 /** Buscar (D-126): só ícone nos dois tamanhos; no celular não há a tecla `/`. */
 const botaoBuscar = () =>
-  html`<urbi-botao variante="secundario" icone="fa-solid fa-magnifying-glass" ariaLabel="Buscar" title="Buscar (/)" @click=${() => void abrirBusca()}></urbi-botao>`;
+  html`<urbi-botao variante="secundario" icone="fa-solid fa-magnifying-glass" ariaLabel="Buscar" title="Buscar (/)" @click=${() => abrirBusca()}></urbi-botao>`;
 
 /** Assistente (D-109): com o nome no computador, só ícone no celular; na cor primária enquanto está aberto. */
 function botaoAssistente(): TemplateResult {

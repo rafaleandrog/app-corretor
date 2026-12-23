@@ -189,7 +189,7 @@ const abrirPeloBotao = async (pagina: any) => {
   await pagina.waitForTimeout(100);
 };
 
-test('Novo cliente com o Assistente aberto: no celular ele fecha e o formulário é pedido; no computador continua aberto', async (t) => {
+test('Novo cliente com o Assistente aberto: o formulário é pedido no celular e no computador, e a janela continua aberta com o que se digitava', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await montar(pw);
@@ -210,13 +210,14 @@ test('Novo cliente com o Assistente aberto: no celular ele fecha e o formulário
           await pagina.evaluate(() => {
             const w = window as any;
             w.pedidos = [];
+            w.redator = w.achar('urbi-redator');
             w.urbiVerso.formulario = async (o: any) => (w.pedidos.push(o.titulo), null);
           });
           await gesto();
           await pagina.waitForTimeout(250);
-          const r = await pagina.evaluate(() => ({ pedidos: (window as any).pedidos, chat: !!(window as any).achar('urbi-chat') }));
+          const r = await pagina.evaluate(() => ({ pedidos: (window as any).pedidos, aberta: !!(window as any).achar('urbi-janela[titulo="Assistente"][aberta]'), mesmo: (window as any).redator === (window as any).achar('urbi-redator') }));
           assert.deepEqual(r.pedidos, ['Novo cliente'], `${caso}: o formulário é pedido`);
-          assert.equal(r.chat, largura > 900, `${caso}: o Assistente`);
+          assert.deepEqual([r.aberta, r.mesmo], [true, true], `${caso}: o Assistente aberto, com o mesmo campo de texto`);
           assert.equal((await ler(pagina)).caminho, '/clientes', `${caso}: o pedido é consumido`);
         }
       }
@@ -227,7 +228,7 @@ test('Novo cliente com o Assistente aberto: no celular ele fecha e o formulário
   }
 });
 
-test('Nova tarefa: pede os campos, envia POST /atividades e, no Início, relê sem recriar a tela nem mexer no endereço; fora dele, nada é relido', async (t) => {
+test('Nova tarefa: a janela pede os campos, envia POST /atividades e, no Início, relê sem recriar a tela nem mexer no endereço; fora dele, nada é relido', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await montar(pw);
@@ -248,15 +249,15 @@ test('Nova tarefa: pede os campos, envia POST /atividades e, no Início, relê s
       await pagina.waitForTimeout(200);
       if (comAssistente) {
         await abrirPeloBotao(pagina);
-        await pagina.evaluate(() => ((window as any).chat = (window as any).achar('urbi-chat')));
+        await pagina.evaluate(() => ((window as any).campo = (window as any).achar('urbi-redator')));
       }
       await pagina.evaluate(() => {
         const w = window as any;
         const api = w.urbiVerso.api;
         w.posts = [];
         w.urbiVerso.api = async (rota: string, o: any) => (o?.method === 'POST' && rota === '/atividades' ? (w.posts.push(JSON.parse(o.body)), { id: 9 }) : api(rota, o));
-        w.urbiVerso.formulario = async (o: any) => ((w.pedido = o), { titulo: 'Ligar para Ana', tipo: 'ligacao', dia: '2026-12-30', hora: '14:00', contato_id: 101 });
         w.tela = w.achar('urbi-shell-page').lastElementChild;
+        w.avisos = [];
         w.agenda = w.achar('pc-tela-agenda');
         w.historico = history.length;
       });
@@ -264,25 +265,40 @@ test('Nova tarefa: pede os campos, envia POST /atividades e, no Início, relê s
         pagina.evaluate((ls: string[] | null) => (ls ? ls.map((l) => (window as any).chamadas.filter((c: string) => c.startsWith(l)).length) : [(window as any).chamadas.length]), leituras);
       const antes = await contar();
       await acionar(pagina, 'Nova tarefa');
+      await pagina.waitForTimeout(50);
+      const janela = await pagina.evaluate(async () => {
+        const w = window as any;
+        const m = () => w.achar('urbi-modal');
+        const mudar = (sel: string, evento: string, detail: unknown) => (m().querySelector(sel).dispatchEvent(new CustomEvent(evento, { detail, bubbles: true, composed: true })), w.app.updateComplete);
+        const antes = [m().getAttribute('title'), ...[...m().querySelectorAll('[label], [rotulo]')].map((e: any) => e.getAttribute('label') ?? e.getAttribute('rotulo'))];
+        await mudar('[label="O que fazer"]', 'urbi:input-change', { valor: 'Ligar para Ana' });
+        await mudar('[label="Tipo"]', 'urbi:select-change', { valor: 'ligacao' });
+        await mudar('urbi-chips-atalho', 'urbi:chip-atalho:click', { id: 'escolher' });
+        await mudar('[label="Dia"]', 'urbi:input-data-change', { valor: '2027-01-30' });
+        await mudar('[label="Hora"]', 'urbi:input-change', { valor: '14:30' });
+        await mudar('urbi-seletor-objeto', 'urbi:seletor-objeto-selecionou', { id: 101, id_legivel: 'Ana' });
+        [...m().querySelectorAll('urbi-botao')].find((b: any) => b.textContent.trim() === 'Salvar tarefa').click();
+        return antes;
+      });
       await pagina.waitForTimeout(250);
       const r = await pagina.evaluate(() => {
         const w = window as any;
         return {
-          titulo: w.pedido.titulo, campos: w.pedido.campos.map((c: any) => c.nome), posts: w.posts, avisos: w.avisos, empilhou: history.length - w.historico,
+          aberta: !!w.achar('urbi-modal'), posts: w.posts, avisos: w.avisos, empilhou: history.length - w.historico,
           mesma: w.tela.isConnected && w.achar('pc-tela-agenda') === w.agenda,
-          chat: w.chat ? w.chat === w.achar('urbi-chat') : null,
+          campo: w.campo ? w.campo === w.achar('urbi-redator') && !!w.achar('urbi-janela[titulo="Assistente"][aberta]') : null,
         };
       });
-      assert.equal(r.titulo, 'Nova tarefa');
-      assert.deepEqual(r.campos, ['titulo', 'tipo', 'dia', 'hora', 'contato_id']);
-      assert.deepEqual(r.posts, [{ tipo: 'ligacao', titulo: 'Ligar para Ana', quando: await pagina.evaluate(() => new Date('2026-12-30T14:00:00').toISOString()), contato_id: 101 }], endereco);
-      assert.ok(r.avisos.includes('Tarefa criada. Ela aparece na Agenda do Início.'), endereco);
+      assert.deepEqual(janela, ['Nova tarefa', 'O que fazer', 'Tipo', 'Cliente (opcional)']);
+      assert.equal(r.aberta, false, 'salva, a janela fecha');
+      assert.deepEqual(r.posts, [{ tipo: 'ligacao', titulo: 'Ligar para Ana', quando: await pagina.evaluate(() => new Date('2027-01-30T14:30:00').toISOString()), contato_id: 101 }], endereco);
+      assert.ok(r.avisos.includes('Tarefa criada para 30/01, 14h30.'), endereco);
       assert.equal((await ler(pagina)).caminho, endereco, 'a aba e a query ficam');
       assert.equal(r.empilhou, 0, 'sem entrada nova no histórico');
       if (leituras) assert.deepEqual(await contar(), antes.map((n: number) => n + 1), `${caso}: o Início relê uma vez`);
       else assert.deepEqual(await contar(), antes, `${caso}: nada é relido`);
       assert.equal(r.mesma, true, `${caso}: a tela não é recriada`);
-      assert.equal(r.chat, comAssistente ? true : null, `${caso}: o mesmo urbi-chat`);
+      assert.equal(r.campo, comAssistente ? true : null, `${caso}: o mesmo campo do Assistente, com o que se digitava`);
     }
     assert.deepEqual(erros, []);
   } finally {
@@ -306,8 +322,8 @@ test('cabeçalho: a contagem de Clientes vira a frase e sai com a tela; o Assist
     const clicar = (rotulo: string) => pagina.evaluate((r: string) => (window as any).app.shadowRoot.querySelector(`urbi-shell-page > [slot="actions"] urbi-botao[ariaLabel="${r}"]`).click(), rotulo);
     await clicar('Abrir o Assistente');
     await pagina.waitForTimeout(100);
-    const aberto = () => pagina.evaluate(() => [!!(window as any).achar('urbi-chat'), !!(window as any).achar('urbi-tabela')]);
-    assert.deepEqual(await aberto(), [true, true], 'o Assistente ao lado da tabela');
+    const aberto = () => pagina.evaluate(() => [!!(window as any).achar('urbi-janela[titulo="Assistente"][aberta]'), !!(window as any).achar('urbi-tabela')]);
+    assert.deepEqual(await aberto(), [true, true], 'o Assistente por cima da tabela');
     await clicar('Fechar o Assistente');
     await pagina.waitForTimeout(100);
     assert.deepEqual(await aberto(), [false, true]);

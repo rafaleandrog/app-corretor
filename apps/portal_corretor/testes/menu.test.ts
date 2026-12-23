@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { destinoDoNegociador, negociacoesCanonica, MENU, MENU_NEGOCIADOR, resolverEndereco, type ChaveTela } from '../frontend/enderecos';
-import { irPara } from '../frontend/atalhos';
+import { irPara } from '../frontend/telas/buscar';
 
 // Menu do app pelo shell (D-114, que revê D-113 e o #166): o `nav` do manifesto traz as telas do
 // corretor, mais Equipe da plataforma › Corretores; a app não desenha trilho. Cada tela abre pelo endereço
@@ -104,9 +104,8 @@ test('#287: os endereços que saíram do menu continuam abrindo uma tela, e nenh
   }
 });
 
-// A busca leva a registros, não a telas: cada resultado abre na tela dele. O diálogo (`abrirBusca`) é do
-// formulário do SDK; aqui vale o destino que ele chama, `irPara` (o diálogo aberto pela tecla `/` está em
-// troca-de-conta-quadro-chromium.test.ts).
+// A busca leva a registros, não a telas: cada resultado abre na tela dele. Aqui vale o
+// destino que a janela Buscar chama, `irPara` (a janela está em janelas-chromium.test.ts).
 test('destino da busca: o cliente abre em Clientes, o imóvel em Imóveis e a negociação em Clientes › Negociações', () => {
   const { url, sub } = navegador();
   irPara({ tipo: 'cliente', id: 7 });

@@ -263,7 +263,7 @@ test('Estúdio no Chromium: duas colunas, lista com os números do alto, filtros
         }),
         botoesEsquerda: w.botoes(w.esquerda()),
         estilos: w.$qa('style').length,
-        feedERedator: w.$qa('urbi-feed, urbi-redator').length,
+        feedERedator: w.$qa('urbi-feed, urbi-redator').filter((e: any) => !e.closest('urbi-janela')).length,
         ...w.ler(),
       };
     });

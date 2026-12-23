@@ -130,7 +130,7 @@ mouse para ver a etapa do negócio) e **origem**; uma linha com o motivo da temp
 - **Resumir:** a IA resume o histórico em até três frases, logo abaixo; o resumo não fica gravado.
   Sem a IA do Assistente liberada, o botão fica desligado com "IA indisponível agora".
 - **WhatsApp**, **Ligar** e **E-mail** (os ícones), quando há telefone e e-mail.
-- **Mais:** Editar contato, Perguntar ao Assistente (abre o Assistente na coluna da direita, já sobre
+- **Mais:** Editar contato, Perguntar ao Assistente (abre a janela do Assistente, já sobre
   este cliente), Remover contato e, com abordagem, Registrar abordagem feita e Pular a abordagem.
 
 Embaixo, cinco abas: **Resumo · Linha do tempo · Enviados N · Negócios N · Conversa N** (N é a contagem; na Conversa, as mensagens não lidas). A
@@ -168,7 +168,10 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
     cartão **Negócio** (o que está em edição, ou o primeiro em andamento): etapa, chance da etapa,
     valor, comissão deste negócio e imóvel, com o lembrete de que a comissão fica só com você.
   - **Agenda:** as atividades marcadas com o contato, da mais próxima para a mais distante, com
-    **Feito** e, nas visitas, **Retorno**; o **+** agenda. As já feitas, canceladas ou sem
+    **Feito** e, nas visitas, **Retorno**; o **+** abre a janela **Agendar**, com o cliente já escolhido:
+    tarefa, ligação, reunião, retorno, mensagem ou visita (esta com o imóvel, e só com um cliente
+    escolhido). O que você cria para este cliente ali, no **Criar** ou pelo Assistente aparece na hora, sem
+    mudar de aba nem perder o que estava em edição. As já feitas, canceladas ou sem
     comparecimento ficam na seta do cartão.
   - **Seleções:** as seleções de imóveis enviadas, com as reações; o **+** monta uma seleção nova
     (ver [Seleções e Portal do Cliente](selecoes-e-portal.md)).

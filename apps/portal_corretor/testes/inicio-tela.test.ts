@@ -265,7 +265,7 @@ test('Hoje cruzando os 900 px (390 → 1280 → 390): redesenha com a estrutura 
   }
 });
 
-test('Hoje no celular: o Assistente aberto volta às três colunas e, fechado, ao 2x1', async (t) => {
+test('Hoje no celular: abrir e fechar o Assistente não muda a estrutura da tela', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw, false, { width: 390, height: 844 });
@@ -276,14 +276,12 @@ test('Hoje no celular: o Assistente aberto volta às três colunas e, fechado, a
       w.todos(document, 'urbi-botao').find((b: Element) => w.profundo(b) === 'Assistente').click();
     });
     await pagina.waitForTimeout(100);
-    let f = await forma(pagina);
-    assert.equal(f.estrutura, '3-colunas');
-    assert.equal(f.ouvintes, 1);
-    await pagina.evaluate(() => (window as any).fecharAssistente());
-    await pagina.waitForTimeout(50);
-    f = await forma(pagina);
-    assert.equal(f.estrutura, '2x1');
-    assert.equal(f.ouvintes, 1);
+    for (const passo of ['aberto', 'fechado']) {
+      const f = await forma(pagina);
+      assert.deepEqual([f.estrutura, f.ouvintes], ['2x1', 1], `Assistente ${passo}`);
+      await pagina.evaluate(() => (window as any).fecharAssistente());
+      await pagina.waitForTimeout(50);
+    }
   } finally {
     await navegador.close();
   }
