@@ -219,6 +219,26 @@ test('convite: os erros do SDK chegam traduzidos, com o código e o HTTP do SDK'
       assert.equal(banco.linhas('config_negociador').length, 0, codigo);
     });
   }
+  // Atribuir uma negociação que existe: mesma recusa, e nada muda nela nem sai aviso.
+  for (const codigo of ['PROVISIONA_SEM_PAPEL', 'PROVISIONA_CONTA_ALHEIA']) {
+    const banco = new BancoFalso(UNICOS);
+    const avisos: unknown[] = [];
+    const notificacoes = { notificar: async (...a: unknown[]) => (avisos.push(a), { ok: true }), notificarAdmins: async () => {} };
+    const shell = shellFalso();
+    Object.assign(shell.externos, { listarConvites: async () => { throw Object.assign(new Error('texto técnico'), { codigo, status: 403 }); } });
+    const b = await base(banco, 100);
+    await comServidor(rotas, corretor(1, 100, { notificacoes }), banco, shell, async (chamar) => {
+      const nid = await negociacaoPronta(chamar, b);
+      const conducao = () => banco.linhas('negociacoes').filter((n) => n.id === nid).map((n) => [n.conduzida_por, n.negociador_usuario_id ?? null]);
+      const antes = conducao();
+      assert.deepEqual(antes, [['ia', null]]);
+      const r = await chamar('POST', '/negociador/atribuicoes', { negociacao_id: nid, usuario_id: 5 });
+      assert.deepEqual([r.status, r.corpo.codigo], [403, 'CONVITE_SO_TITULAR'], codigo);
+      assert.deepEqual(conducao(), antes, codigo);
+    });
+    assert.equal(banco.linhas('atribuicoes_negociacao').length, 0, codigo);
+    assert.equal(avisos.length, 0, codigo);
+  }
   // A entrega do e-mail falhou, mas o convite existe: 202 com o aviso, nunca erro.
   await comServidor(rotas, corretor(1, 100), new BancoFalso(UNICOS), shellFalso({ codigo: 'CONVITE_EMAIL_FALHOU', status: 502 }), async (chamar) => {
     const r = await chamar('POST', '/negociador/convites', { email: 'pessoa@exemplo.com' });

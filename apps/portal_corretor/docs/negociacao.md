@@ -689,11 +689,15 @@ alguém da equipe dele. É opcional: o padrão continua sendo o Negociador IA. A
 
 ### Como o corretor convida e atribui
 
-Entre os corretores, só o **titular da conta** convida, vê os convites, escolhe o negociador padrão e atribui
-negociações a uma pessoa. A equipe da plataforma com o papel `operacao` também pode, quando atende a conta e
+Entre os corretores, só o **titular da conta** convida, vê os convites, atribui negociações a uma pessoa e escolhe
+uma pessoa como negociador padrão. A equipe da plataforma com o papel `operacao` também pode, quando atende a conta e
 abre estas telas (é preciso ser também corretor ou administrador do app). O corretor que criou a
 conta ao aceitar o convite da equipe já é titular; em conta mais antiga, a equipe da plataforma marca o titular.
 Quem não é titular vê, no lugar do convite, o aviso do que pedir.
+
+Qualquer corretor da conta pode voltar o padrão ao **Negociador IA**. Na tela, isso tira a pessoa, e
+escolhê-la de novo pede o titular; pela API, enquanto a pessoa continuar gravada, qualquer corretor também
+pode reativá-la (`conduz_padrao: "humano"`, sem `negociador_padrao_id`).
 
 1. Em **Ajustes › Agentes › Configurar o Negociador › Quem negocia por padrão**, **Convidar negociador** pede só o e-mail.
    A pessoa recebe o link por e-mail e entra na **sua** conta (o convite é sempre para a conta em que
