@@ -24,21 +24,26 @@ alto de toda tela.
   preço**. Imóvel sem preço não entra em faixa nenhuma.
 
 A busca, a situação e quem vê procuram na carteira inteira. **Tipo e faixa de preço valem para os imóveis já
-carregados na tela**: quando a carteira é maior do que isso, embaixo da lista aparece o aviso, com quantos imóveis
-estão carregados e quantos existem ("Tipo e faixa de preço valem para os 50 imóveis carregados, de 120."). Refine a
-busca ou a situação para alcançar os demais.
+carregados na tela**: quando a carteira é maior do que isso e um dos dois está ligado, embaixo da lista aparece o
+aviso, com quantos imóveis estão carregados e quantos existem ("Tipo e faixa de preço valem para os 50 imóveis
+carregados, de 120."), passem todos, alguns ou nenhum pelo filtro. Sem tipo nem faixa, o aviso é "Mostrando 50 de
+120.". Refine a busca ou a situação para alcançar os demais.
 
 **A tabela**, do mais recente para o mais antigo, tem cinco colunas:
 
 | Coluna | O que mostra |
 |---|---|
 | Imóvel | A capa, o nome e, embaixo, a área, o bairro e o código |
-| Situação | **Publicado** só quando o imóvel aparece mesmo na Página; senão, a situação dele. Ao lado, a [qualidade do anúncio](#qualidade-do-anúncio-0-a-100) |
+| Situação | **Publicado** só quando o imóvel ativo aparece mesmo na Página, com ela no ar; senão, a situação dele (**Ativo**, **Reservado**…). Ao lado, a [qualidade do anúncio](#qualidade-do-anúncio-0-a-100) |
 | Preço | O preço, ou "Sob consulta" |
 | Visitas à ficha · 90 dias | Ver [Números do imóvel](#números-do-imóvel-90-dias) |
 | Interessados | Contatos, visitas e propostas dos últimos 90 dias e a taxa de contato com a contagem. Num **rascunho**, "Ainda não aparece na sua Página" e o que falta |
 
-Imóvel sem número mostra "—", nunca um zero inventado. No **celular**, a tabela vira uma lista de duas linhas: o nome
+Imóvel sem número mostra "—", nunca um zero inventado. Embaixo da tabela, quando há números, a nota diz que eles são
+dos últimos 90 dias e que o percentual é contatos sobre visitas à ficha.
+
+Enquanto o app confere se a sua Página está no ar, o imóvel que pode estar nela mostra "Conferindo…" no lugar do selo;
+se a conferência falhar, fica a situação dele ("Ativo"), sem dizer que está na Página. No **celular**, a tabela vira uma lista de duas linhas: o nome
 e "preço · situação". Tocar numa linha abre a ficha.
 
 Conta **sem nenhum imóvel** mostra "Cadastre o primeiro imóvel", um **Exemplo** ("Apto 2 quartos · R$ 450.000", que
@@ -118,13 +123,19 @@ coluna só: a aba primeiro e o apoio embaixo).
 
 **No alto:** **Imóveis** (volta), o nome com o bairro e a frase com preço, área, situação, quem vê e código. O botão é
 **Criar peça** (abre o Estúdio com este imóvel já escolhido) ou, num rascunho, **Continuar cadastro**, que volta ao
-Novo imóvel. No **⋯**: **Ver na Página** e **Copiar o link** (só com o imóvel aparecendo na Página), **Editar**,
-**Mudar a situação** e **Remover**.
+Novo imóvel. No **⋯**: **Ver na Página** (com o imóvel marcado para a Página), **Editar**, **Mudar a situação**,
+**Copiar o link** (com o imóvel marcado, ativo ou reservado e com autorização vigente; se a Página não está no ar, o
+app avisa em vez de copiar) e **Remover**. A frase diz "todos veem" só com a Página no ar; se não deu para conferir,
+ela não diz quem vê.
+
+As teclas **J** e **K** passam ao imóvel seguinte e ao anterior da carteira com os filtros do endereço, também quando a
+ficha foi aberta direto pelo link.
 
 **À direita:**
 
-- **Situação:** o selo com **Mudar** e a chave **Aparece na sua Página**, com a frase de quem vê o imóvel. Sem
-  autorização de venda vigente a chave não liga: o app avisa o que falta e ela volta ao que estava.
+- **Situação:** o selo com **Mudar** e a chave **Aparece na sua Página**, com a frase de quem vê o imóvel. Com o
+  imóvel marcado e a Página fora do ar, a frase diz que falta publicar a Página. Sem autorização de venda vigente a
+  chave não liga: o app avisa o que falta e ela volta ao que estava. Enquanto grava, a chave fica parada.
 - **Qualidade do anúncio:** a nota, a barra e **o que falta**, cada item com **Resolver**, que leva à aba ou abre o
   formulário certo. Sem o seu CRECI, aparece também o aviso *"Adicione seu CRECI ao perfil para que ele apareça nos
   anúncios"*, com o atalho **Seu perfil**; o CRECI não entra na nota nem bloqueia nada.
@@ -136,7 +147,10 @@ Novo imóvel. No **⋯**: **Ver na Página** e **Copiar o link** (só com o imó
 - **Visão geral.** As primeiras **fotos**, com a capa marcada e **Ver as N fotos**; **O imóvel**, com os dados
   preenchidos e a frase do que a Página mostra do endereço (só o bairro, só a região ou o endereço completo, pela sua
   escolha); e a **Descrição**, com **Melhorar com IA**.
-- **Interessados.** **Clientes que combinam**, **Enviado a**, **Visitas** (com o retorno) e **Negócios**.
+- **Interessados.** **Clientes que combinam**, **Enviado a**, **Visitas** (com o retorno) e **Negócios**, os três
+  últimos com a contagem no título ("Visitas · 3"). A de Negócios é o total ligado ao imóvel, de todo o período. A
+  ficha traz até 100 linhas de cada: no teto, o título diz "100 ou mais". Se os envios não carregam, **Enviado a**
+  fica sem contagem.
     - *Clientes que combinam*: até 10 compradores da conta cujo **perfil de busca** bate com o imóvel, com o que bateu
       (tipo, região, preço, quartos, vagas, área) e o botão **Enviar**: registra o envio, põe a mensagem pronta com o
       cartão do imóvel na conversa do cliente e o link rastreado (se o imóvel está na página); o botão vira
@@ -146,9 +160,9 @@ Novo imóvel. No **⋯**: **Ver na Página** e **Copiar o link** (só com o imó
       perfil precisa bater; o que o perfil não diz não conta, e perfil vazio não combina com nada. O perfil vem da
       importação de contatos ou é editado na ficha do cliente, em **Editar perfil**. Contatos anonimizados não entram.
       Em conta muito grande a busca olha só os primeiros 10 000 contatos com perfil e para ao achar 10.
-    - *Enviado a*: quem recebeu e se abriu o link, e quem recebeu numa seleção, com a reação (Gostei, Quero
+    - *Enviado a*: uma linha por envio, com quem recebeu e se abriu o link, e quem recebeu numa seleção, com a reação (Gostei, Quero
       visitar…). A rota `GET /imoveis/:id` entrega as reações em `interessados`, com tetos de leitura (100 negócios, 100
-      reações e 50 pessoas); acima deles a tela avisa que mostra os primeiros (`interessados_truncado`).
+      reações e 50 pessoas); acima deles a tela avisa que nem todos estão ali e quantas pessoas vieram (`interessados_truncado`).
 - **Reservado**, com o selo **só você vê**: nada desta aba vai para a Página, para as seleções nem para o cliente (a
   vitrine guarda só a data-limite da autorização, que a rota pública remove). Tem o **Proprietário** (com **Abrir o
   contato**), a [autorização de venda](#autorização-de-venda) e, com uma negociação em andamento, **O que o
@@ -248,7 +262,8 @@ imóvel deixa de aparecer, mesmo continuando marcado (a ficha avisa).
 
 ## Autorização de venda
 
-Na aba **Reservado** da ficha, **Registrar** (ou **Registrar outra**, no **⋯**): proprietário que assina (um contato com papel proprietário), início, fim,
+Na aba **Reservado** da ficha, **Registrar** (à vista quando não há autorização ou só há vencidas e revogadas; com uma
+assinada ou por assinar, é **Registrar outra**, no **⋯**): proprietário que assina (um contato com papel proprietário), início, fim,
 preço autorizado, comissão e o que ela permite (exclusiva, placa, portais, parceria). Nasce como
 rascunho. Assinada, o corretor envia o documento na aba **Arquivos** e usa **Marcar assinada**,
 escolhendo o arquivo: ele vira documento interno. A autorização assinada cujo fim passou aparece

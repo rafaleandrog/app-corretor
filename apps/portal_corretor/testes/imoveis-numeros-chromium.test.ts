@@ -20,6 +20,9 @@ const ORIGEM = 'https://app.exemplo';
 
 const ENTRADA = `
 import { render } from 'lit';
+import { instalarAtalhos } from './frontend/atalhos';
+import { escolherConta } from './frontend/apoio';
+import { fichaAberta } from './frontend/telas/ficha-imovel';
 import { aoMudarFrase } from './frontend/cabecalho';
 import { desenharCabecalho } from './testes/apoio-cabecalho';
 import { cabecalhoImoveis, renderImoveis } from './frontend/telas/imoveis';
@@ -36,33 +39,39 @@ window.mandato = { preco_pedido_c: 145000000, alvo_c: 140000000, recuo_c: 131300
 window.itens = [grande, pouco, sem, rascunho];
 window.enviados = [];
 window.chamadas = [];
+window.publicada = '2026-12-01T12:00:00Z';
+// Segura as respostas de uma rota: cada pedido espera \`soltar\` com a posição dele.
+window.presas = [];
 window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
   href: (s) => '/portal_corretor' + s,
   navegarSub: (s) => history.pushState(null, '', '/portal_corretor' + s),
   usuario: () => ({ id: 1, nome: 'Marina' }),
   contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } }),
-  notificar: () => {}, alertar: async () => {}, confirmar: async () => true,
+  notificar: () => {}, alertar: async (o) => void (window.alerta = o), confirmar: async (o) => (window.confirmou = o, true),
   formulario: async (o) => (window.pedido = o, window.resposta ?? null),
   api: async (rota, op) => {
-    if (op?.method && op.method !== 'GET') { window.enviados.push([op.method, rota, JSON.parse(op.body)]); if (window.recusar) throw Object.assign(new Error('Sem autorização'), { status: 422, codigo: 'SEM_AUTORIZACAO' }); return { id: 1 }; }
+    if (op?.method && op.method !== 'GET') { window.enviados.push([op.method, rota, JSON.parse(op.body)]); if (window.recusar) throw Object.assign(new Error('Sem autorização'), { status: 422, codigo: 'SEM_AUTORIZACAO' }); if (window.prenderPatch) await new Promise((ok) => window.presas.push(ok)); return { id: 1 }; }
     window.chamadas.push(rota);
     const [caminho, q] = rota.split('?');
+    if (window.prender === caminho) { const r = await new Promise((ok) => window.presas.push(ok)); if (r instanceof Error) throw r; return r; }
+    if (caminho === '/pagina') { if (window.semPagina) throw Object.assign(new Error('x'), { status: 500 }); return { pagina: { publicada_em: window.publicada } }; }
     if (caminho === '/imoveis') {
       const sit = new URLSearchParams(q).get('situacao');
       const lista = window.itens.filter((i) => !sit || i.situacao === sit);
       return { dados: new URLSearchParams(q).get('por_pagina') === '1' ? lista.slice(0, 1) : lista, total: window.totalFalso ?? lista.length, pagina: 1, paginas: 1 };
     }
     if (caminho === '/imoveis/1') {
-      return { imovel: { ...grande, endereco_publico: 'bairro', proprietario_id: 40, proprietario_nome: 'Dono Silva', endereco: { logradouro: 'Rua Secreta', numero: '12' }, quartos: 4, area_util_m2: '320.00', descricao: 'Casa térrea.' }, qualidade: { nota: 70, faltas: ['Pelo menos 8 fotos públicas (tem 3)'] }, autorizacao_vigente: true, publicavel: true, fotos_publicas: 3, sem_creci: true, midias: window.midias,
+      return { ...{ imovel: { ...grande, endereco_publico: 'bairro', proprietario_id: 40, proprietario_nome: 'Dono Silva', endereco: { logradouro: 'Rua Secreta', numero: '12' }, quartos: 4, area_util_m2: '320.00', descricao: 'Casa térrea.' }, qualidade: { nota: 70, faltas: ['Pelo menos 8 fotos públicas (tem 3)'] }, autorizacao_vigente: true, publicavel: true, fotos_publicas: 3, sem_creci: true, midias: window.midias,
         autorizacoes: [{ id: 9, situacao: 'assinada', situacao_efetiva: 'assinada', vigente: true, inicio: '2026-01-01T12:00:00Z', fim: '2026-03-30T12:00:00Z', comissao_pct: 6, preco_autorizado_c: 145000000, exclusiva: true, documento_midia_id: 31 }, { id: 8, situacao: 'revogada', situacao_efetiva: 'revogada', vigente: false, inicio: '2025-01-01T12:00:00Z', fim: '2025-03-30T12:00:00Z', comissao_pct: 5, preco_autorizado_c: 150000000, exclusiva: false }],
         visitas: [{ id: 1, quando: '2026-12-19T13:00:00Z', status: 'feita', contato_id: 5, contato_nome: 'Ana', feedback_em: '2026-12-19T15:00:00Z', feedback_nota: 4, feedback_texto: 'Gostou.', compartilhar_com_proprietario: false }],
         negocios: [{ id: 3, titulo: 'Compra da casa', etapa_nome: 'Proposta', contato_id: 5 }],
-        interessados: [{ contato_id: 5, nome: 'Ana', situacao: 'Proposta', origem: 'negocio' }, { contato_id: 6, nome: 'Beto', situacao: 'Gostei', origem: 'selecao' }] };
+        interessados: [{ contato_id: 5, nome: 'Ana', situacao: 'Proposta', origem: 'negocio' }, { contato_id: 6, nome: 'Beto', situacao: 'Gostei', origem: 'selecao' }] }, ...window.fichaMais };
     }
     if (caminho === '/imoveis/3') return { imovel: { ...rascunho }, qualidade: rascunho.qualidade, autorizacao_vigente: false, publicavel: false, fotos_publicas: 0, midias: [], autorizacoes: [], visitas: [], negocios: [], interessados: [] };
-    if (caminho === '/imoveis/2') return { imovel: { ...pouco, numeros_90d: null }, qualidade: pouco.qualidade, autorizacao_vigente: false, publicavel: false, fotos_publicas: 0, midias: [], autorizacoes: [], visitas: [], negocios: [], interessados: [] };
+    if (caminho === '/imoveis/2' || caminho === '/imoveis/4') return { imovel: { ...(caminho.endsWith('4') ? sem : pouco), numeros_90d: null }, qualidade: pouco.qualidade, autorizacao_vigente: false, publicavel: false, fotos_publicas: 0, midias: [], autorizacoes: [], visitas: [], negocios: [], interessados: [] };
     if (caminho === '/imoveis/ia') return { fotos: false, conteudo: false };
+    if (caminho === '/envios' && window.semEnvios) throw Object.assign(new Error('x'), { status: 500 });
     if (caminho === '/envios') return { dados: rota.endsWith('=1') ? [{ id: 1, contato_id: 7, contato_nome: 'Caio', enviado_em: '2026-12-02T12:00:00Z', cliques: 3 }] : [] };
     if (caminho.endsWith('/contexto')) { if (window.semContexto) throw Object.assign(new Error('x'), { status: 500 }); return { qualidade: { nota: 1, faltas: [] }, numeros: { visitas: 2, enviados: 3, cliques: 4, negocios: 9 }, combinam: [{ id: 8, nome: 'Beto', temperatura: 'morno', motivos: ['região', 'preço', 'vagas'] }], anunciavel: true }; }
     if (caminho === '/negociacoes') return { dados: rota.includes('imovel_id=1&') ? window.negociacoes : [] };
@@ -74,6 +83,8 @@ const raiz = document.getElementById('raiz');
 const desenhar = () => { render(renderImoveis(desenhar), raiz); window.cab = cabecalhoImoveis(); desenharCabecalho(window.cab); };
 window.addEventListener('popstate', () => { if (location.pathname.includes('/imoveis')) desenhar(); });
 aoMudarFrase(() => desenharCabecalho(cabecalhoImoveis()));
+instalarAtalhos(() => true);
+Object.assign(window, { escolherConta, fichaAberta });
 desenhar();
 `;
 
@@ -279,7 +290,7 @@ test('Ficha: cabeçalho, quatro abas com até quatro cartões, a lateral de trê
     const LATERAL = ['Situação', 'Qualidade do anúncio · 70 de 100', 'Números · 30 dias'];
     const PRINCIPAL: Record<string, string[]> = {
       geral: ['Fotos', 'O imóvel', 'Descrição'],
-      interessados: ['Clientes que combinam', 'Enviado a', 'Visitas', 'Negócios'],
+      interessados: ['Clientes que combinam', 'Enviado a · 2', 'Visitas · 1', 'Negócios · 9'],
       reservado: ['Proprietário', 'Autorização de venda', 'O que o proprietário aceita'],
       arquivos: ['Fotos · 4', 'Documentos · 1'],
     };
@@ -331,10 +342,10 @@ test('Ficha · Interessados: quem combina com Enviar, o que cada um fez, visitas
   abrir(t, '/imoveis?item=1&secao=interessados', async (pagina) => {
     const f = await lerFicha(pagina);
     assert.match(f.texto['Clientes que combinam'], /Beto Morno · combina em região, preço e vagas Enviar/);
-    assert.match(f.texto['Enviado a'], /Caio Enviado em 2 de dezembro\. Abriu o link 3 vezes\./);
-    assert.match(f.texto['Enviado a'], /Beto Recebeu numa seleção: Gostei\./, 'quem reagiu numa seleção continua na tela');
-    assert.match(f.texto['Visitas'], /Sábado, 19 de dezembro.* · Ana Nota 4\/5\. Gostou\. \(não compartilhar com o proprietário\) Feita/);
-    assert.match(f.texto['Negócios'], /Compra da casa Ana · Proposta Abrir/);
+    assert.match(f.texto['Enviado a · 2'], /Caio Enviado em 2 de dezembro\. Abriu o link 3 vezes\./);
+    assert.match(f.texto['Enviado a · 2'], /Beto Recebeu numa seleção: Gostei\./, 'quem reagiu numa seleção continua na tela');
+    assert.match(f.texto['Visitas · 1'], /Sábado, 19 de dezembro.* · Ana Nota 4\/5\. Gostou\. \(não compartilhar com o proprietário\) Feita/);
+    assert.match(f.texto['Negócios · 9'], /Mostrando 1 de 9\..*Compra da casa Ana · Proposta Abrir/);
     await pagina.evaluate(async () => {
       const w = window as any;
       const lista = w.todos('urbi-lista').find((l: any) => l.itens.some((i: any) => i.motivos));
@@ -399,3 +410,237 @@ test('Ficha no celular: uma coluna, com as abas antes da Situação, e o ⋯ com
     });
     assert.deepEqual(r, { antes: true, colunas: 0 });
   }, { viewport: { width: 390, height: 844 } }));
+
+// ---------- Na Página só com a Página no ar ----------
+
+const pausa = (pagina: any, ms = 80) => pagina.waitForTimeout(ms);
+/** Muda as variáveis da api falsa antes do primeiro desenho. */
+const preparar = (codigo: string, extra = {}) => ({ entrada: COM_RENDER(ENTRADA).replace(/\ndesenhar\(\);\n$/, `\n${codigo}\ndesenhar();\n`), ...extra });
+const ANUNCIADOS = 'for (const i of window.itens) i.publicavel = i.publicado_pagina;';
+const botao = (pagina: any, rotulo: string, n = 0) =>
+  pagina.evaluate(async ([r, i]: any) => {
+    (window as any).todos('urbi-botao').filter((b: any) => b.textContent.trim() === r)[i].click();
+    await new Promise((x) => setTimeout(x, 80));
+  }, [rotulo, n]);
+const selos = (pagina: any) =>
+  pagina.evaluate(() => {
+    const w = window as any;
+    const tab = w.todos('urbi-tabela')[0];
+    const lista = w.todos('urbi-lista')[0];
+    if (tab) return tab.linhas.map((l: any) => w.celulas(l)[1].replace(/\s*\d+ de 100$/, ''));
+    return lista.itens.map((i: any) => { const d = document.createElement('div'); w.render(lista.render_item(i), d); return d.querySelectorAll('urbi-prosa')[1].textContent!.replace(/\s+/g, ' ').trim(); });
+  });
+
+for (const [nome, codigo, selo, quem, frase] of [
+  ['no ar', '', 'Publicado', 'publicado · todos veem', /Todos veem: está na sua Página/],
+  ['fora do ar', 'window.publicada = null;', 'Ativo', 'ativo · só você vê', /Só você vê: ele está marcado, mas falta publicar a sua Página\./],
+  ['com a leitura falha', 'window.semPagina = true;', 'Ativo', 'ativo', /Marcado para a sua Página\. Não foi possível conferir agora se ela está no ar\./],
+] as [string, string, string, string, RegExp][]) {
+  test(`Página ${nome}: o mesmo selo na tabela, no celular, no cabeçalho e na lateral`, async (t) => {
+    const celular = { viewport: { width: 390, height: 844 } };
+    await abrir(t, '/imoveis', async (pagina) => assert.deepEqual(await selos(pagina), [selo, selo, selo, 'Rascunho']), preparar(ANUNCIADOS + codigo));
+    await abrir(t, '/imoveis', async (pagina) => assert.equal((await selos(pagina))[0], `R$ 1.450.000 · ${selo.toLowerCase()}`), preparar(ANUNCIADOS + codigo, celular));
+    await abrir(t, '/imoveis?item=1', async (pagina) => {
+      const f = await lerFicha(pagina);
+      assert.equal(f.cab.subtitulo, `R$ 1.450.000 · 320 m² · ${quem} · IM-0001`);
+      assert.match(f.texto['Situação'], new RegExp(`^Situação ${selo} Mudar`));
+      assert.match(f.texto['Situação'], frase);
+    }, preparar(codigo));
+  });
+}
+
+test('Página ainda não lida: a lista aparece sem selo trocado depois, e a busca não lê a Página de novo', (t) =>
+  abrir(t, '/imoveis', async (pagina) => {
+    assert.deepEqual(await selos(pagina), ['Conferindo…', 'Conferindo…', 'Conferindo…', 'Rascunho']);
+    await pagina.evaluate(() => (window as any).presas[0]({ pagina: { publicada_em: '2026-12-01' } }));
+    await pausa(pagina);
+    assert.equal((await selos(pagina))[0], 'Publicado');
+    await pagina.evaluate(() => { (window as any).prender = null; });
+    await pagina.evaluate(() => (window as any).todos('pc-lista-imoveis')[0].filtrar({ busca: 'c' }));
+    await pausa(pagina);
+    const lidas = await pagina.evaluate(() => ({ pagina: (window as any).chamadas.filter((c: string) => c === '/pagina').length, lista: (window as any).chamadas.filter((c: string) => c === '/imoveis?').length }));
+    assert.deepEqual(lidas, { pagina: 1, lista: 2 });
+  }, preparar(`${ANUNCIADOS} window.prender = '/pagina';`)));
+
+// ---------- O que a tela de antes mostrava ----------
+
+test('Carteira: a nota dos 90 dias embaixo da tabela, só com números e só no computador', async (t) => {
+  const nota = (pagina: any) => pagina.evaluate(() => /Números dos últimos 90 dias\. O percentual é contatos sobre visitas à ficha\./.test((window as any).profundo(document.getElementById('raiz'))));
+  await abrir(t, '/imoveis', async (pagina) => assert.equal(await nota(pagina), true));
+  await abrir(t, '/imoveis', async (pagina) => assert.equal(await nota(pagina), false), { viewport: { width: 390, height: 844 } });
+  await abrir(t, '/imoveis', async (pagina) => assert.equal(await nota(pagina), false), preparar('for (const i of window.itens) i.numeros_90d = null;'));
+});
+
+test('Ficha · Interessados: envios sem leitura ficam sem contagem; lista cortada diz quantas pessoas vieram', async (t) => {
+  await abrir(t, '/imoveis?item=1&secao=interessados', async (pagina) => {
+    const f = await lerFicha(pagina);
+    assert.deepEqual(f.principal, ['Clientes que combinam', 'Enviado a', 'Visitas · 1', 'Negócios · 1'], 'sem o contexto, os negócios que vieram');
+    assert.match(f.texto['Enviado a'], /Não foi possível carregar os envios agora\./);
+  }, preparar('window.semEnvios = true; window.semContexto = true;'));
+  await abrir(t, '/imoveis?item=1&secao=interessados', async (pagina) => {
+    const f = await lerFicha(pagina);
+    assert.deepEqual(f.principal, ['Clientes que combinam', 'Enviado a · 2 ou mais', 'Visitas · 100 ou mais', 'Negócios · 9']);
+    assert.match(f.texto['Enviado a · 2 ou mais'], /nem todos estão aqui\. A lista traz 2 pessoas, contando quem tem negócio\./);
+  }, preparar("window.fichaMais = { interessados_truncado: true, visitas: Array.from({ length: 100 }, (_, i) => ({ id: i, status: 'feita', contato_id: 5 })) };"));
+});
+
+// ---------- O aviso do filtro de tela ----------
+
+test('Carteira cortada: o aviso do filtro vale com todos, com nenhum e some ao limpar; valor desconhecido não é filtro', async (t) => {
+  const tela = (pagina: any) => pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz')));
+  const DO_FILTRO = /Tipo e faixa de preço valem para os \d imóveis carregados, de 120\./;
+  const cortada = "window.totalFalso = 120; window.itens = window.itens.filter((i) => i.tipo === 'apartamento');";
+  for (const tipo of ['apartamento', 'casa']) {
+    await abrir(t, `/imoveis?tipo=${tipo}`, async (pagina) => {
+      assert.match(await tela(pagina), DO_FILTRO, tipo === 'casa' ? 'nenhum passa' : 'todos passam');
+      await pagina.evaluate(async () => {
+        const w = window as any;
+        w.resposta = { visibilidade: null, tipo: null, faixa: null };
+        w.todos('urbi-botao').find((b: any) => b.textContent.trim().startsWith('Filtros')).click();
+        await new Promise((x) => setTimeout(x, 80));
+      });
+      assert.match(await tela(pagina), /Mostrando 2 de 120\./, 'limpo');
+      assert.doesNotMatch(await tela(pagina), DO_FILTRO);
+    }, preparar(cortada));
+  }
+  for (const q of ['tipo=castelo', 'tipo=constructor', 'faixa=qualquer']) await abrir(t, `/imoveis?${q}`, async (pagina) => assert.match(await tela(pagina), /Mostrando 2 de 120\./, q), preparar(cortada));
+});
+
+// ---------- J e K ----------
+
+const itemAberto = (pagina: any) => pagina.evaluate(() => new URLSearchParams(location.search).get('item'));
+
+test('Ficha aberta pelo endereço: J e K andam pela carteira dos filtros dele, e o caminho com id não perde os filtros', async (t) => {
+  await abrir(t, '/imoveis?situacao=ativo&visibilidade=true&tipo=apartamento&item=2', async (pagina) => {
+    assert.ok(await pagina.evaluate(() => (window as any).chamadas.includes('/imoveis?situacao=ativo&publicado_pagina=true')), 'a leitura leva os filtros da rota');
+    await pagina.keyboard.press('j');
+    await pausa(pagina);
+    assert.equal(await itemAberto(pagina), '4');
+    await pagina.keyboard.press('j');
+    await pausa(pagina);
+    assert.equal(await itemAberto(pagina), '4', 'o rascunho não está no filtro');
+    await pagina.keyboard.press('k');
+    await pausa(pagina);
+    await pagina.keyboard.press('k');
+    await pausa(pagina);
+    assert.equal(await itemAberto(pagina), '2', 'a casa (1) é de outro tipo');
+  });
+  await abrir(t, '/imoveis/2?tipo=apartamento', async (pagina) => {
+    await pagina.keyboard.press('j');
+    await pausa(pagina);
+    assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/imoveis?tipo=apartamento&item=4');
+  }, { entrada: COM_RENDER(ENTRADA).replace('render(renderImoveis(desenhar), raiz)', "render(renderImoveis(desenhar, { imovel: Number(location.pathname.match(/imoveis\\/(\\d+)/)?.[1]) || undefined }), raiz)") });
+});
+
+test('Conta trocada: a ficha da anterior não se empresta, e J não anda pelos ids dela', (t) =>
+  abrir(t, '/imoveis?item=1', async (pagina) => {
+    assert.equal(await pagina.evaluate(() => !!(window as any).fichaAberta(1)), true);
+    await pagina.evaluate(() => (window as any).escolherConta(200));
+    assert.equal(await pagina.evaluate(() => (window as any).fichaAberta(1)), null);
+    await pagina.keyboard.press('j');
+    await pausa(pagina);
+    assert.equal(await itemAberto(pagina), '1');
+  }, { entrada: COM_RENDER(ENTRADA).replace("contas: [{ id: 100, nome: 'A' }], contaEscrita: 100", "contas: [{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]") }));
+
+// ---------- Leituras fora de ordem ----------
+
+test('Ficha: a resposta e a falha de uma leitura mais velha não trocam a da mais nova', (t) =>
+  abrir(t, '/imoveis?item=1&secao=reservado', async (pagina) => {
+    /** Duas leituras de `rota`; a segunda responde primeiro, e a primeira chega depois. */
+    const cruzar = (rota: string, metodo: string, nova: unknown, velha: unknown) =>
+      pagina.evaluate(async ([r, m, n, v]: any) => {
+        const w = window as any;
+        const ficha = w.todos('pc-tela-ficha-imovel')[0];
+        const passo = () => new Promise((x) => setTimeout(x, 60));
+        w.presas = [];
+        w.prender = r;
+        void ficha[m]();
+        await passo(); // a primeira já está na rota presa quando a segunda sai
+        void ficha[m]();
+        await passo();
+        w.prender = null;
+        w.presas[1](n);
+        await passo();
+        w.presas[0](v === 'falha' ? Object.assign(new Error('x'), { status: 500 }) : v);
+        await passo();
+      }, [rota, metodo, nova, velha]);
+    const doImovel = (titulo: string) => ({ imovel: { id: 1, codigo: 'IM-0001', titulo, tipo: 'casa', situacao: 'ativo' }, qualidade: { nota: 70, faltas: [] }, publicavel: false, midias: [], autorizacoes: [], visitas: [], negocios: [] });
+    const contexto = (visitas: number) => ({ numeros: { visitas, enviados: 0, cliques: 0, negocios: 0 }, combinam: [], anunciavel: true });
+    for (const velha of [doImovel('Velha'), 'falha']) {
+      await cruzar('/imoveis/1', 'carregar', doImovel('Nova'), velha);
+      const f = await lerFicha(pagina);
+      assert.equal(f.cab.titulo, 'Nova');
+      assert.doesNotMatch(f.tudo, /Não foi possível atualizar a ficha/);
+    }
+    for (const velha of [contexto(1), 'falha']) {
+      await cruzar('/imoveis/1/contexto', 'lerContexto', contexto(8), velha);
+      assert.equal((await lerFicha(pagina)).kpis[0], 'Visitas marcadas=8');
+      assert.equal(await pagina.evaluate(() => (window as any).todos('pc-tela-ficha-imovel')[0].falhaContexto), false);
+    }
+    const mandato = (c: number) => ({ vigente: { preco_pedido_c: c, alvo_c: c, recuo_c: c } });
+    for (const velha of [mandato(100000000), 'falha']) {
+      await cruzar('/negociacoes/77/mandato', 'lerMandato', mandato(200000000), velha);
+      assert.match((await lerFicha(pagina)).texto['O que o proprietário aceita'], /Preço pedido R\$ 2\.000\.000/);
+    }
+    for (const velha of [{ dados: [] }, 'falha']) {
+      await cruzar('/negociacoes', 'lerMandato', { dados: [{ id: 77, contato_nome: 'Nova', conduzida_por: 'ia' }] }, velha);
+      assert.match((await lerFicha(pagina)).texto['O que o proprietário aceita'], /Da negociação com Nova\./);
+    }
+  }));
+
+// ---------- A chave, a autorização e os gestos ----------
+
+test('Chave "Aparece na sua Página": dois toques, um PATCH; no fim, o que está gravado, mesmo se a releitura falhar', (t) =>
+  abrir(t, '/imoveis?item=1', async (pagina) => {
+    const chave = () => pagina.evaluate(() => { const c = (window as any).todos('urbi-toggle')[0]; return [c.checked, c.hasAttribute('disabled')]; });
+    assert.deepEqual(await chave(), [true, false]);
+    await emitir(pagina, 'urbi-toggle', 'urbi-toggle:change', false);
+    assert.deepEqual(await chave(), [false, true], 'gravando');
+    await emitir(pagina, 'urbi-toggle', 'urbi-toggle:change', true);
+    assert.deepEqual(await pagina.evaluate(() => (window as any).enviados), [['PATCH', '/imoveis/1', { publicado_pagina: false }]]);
+    await pagina.evaluate(() => { const w = window as any; w.prender = '/imoveis/1'; w.presas[0](); });
+    await pausa(pagina);
+    await pagina.evaluate(() => (window as any).presas[1](Object.assign(new Error('x'), { status: 500 })));
+    await pausa(pagina);
+    assert.deepEqual(await chave(), [false, false]);
+    assert.match((await lerFicha(pagina)).texto['Situação'], /Só você vê\. Ele aparece/);
+  }, preparar('window.prenderPatch = true;')));
+
+const autorizacao = (id: number, efetiva: string, x = {}) => ({ id, situacao: efetiva === 'vencida' ? 'assinada' : efetiva, situacao_efetiva: efetiva, vigente: false, inicio: '2025-01-01T12:00:00Z', fim: '2025-03-30T12:00:00Z', comissao_pct: 5, preco_autorizado_c: 150000000, ...x });
+const comAutorizacoes = (...lista: unknown[]) => preparar(`window.fichaMais = { autorizacao_vigente: false, publicavel: false, autorizacoes: ${JSON.stringify(lista)} };`);
+
+test('Ficha · Reservado: só com vencidas ou revogadas, Registrar à vista uma vez; por assinar, fica no menu', async (t) => {
+  const conta = (texto: string, r: RegExp) => (texto.match(r) ?? []).length;
+  await abrir(t, '/imoveis?item=1&secao=reservado', async (pagina) => {
+    const texto = (await lerFicha(pagina)).texto['Autorização de venda'];
+    assert.equal(conta(texto, /Registrar/g), 1);
+    assert.match(texto, /Vencida.* Registrar Ver a autorização/);
+    assert.equal(await pagina.evaluate(() => (window as any).todos('urbi-botao').filter((b: any) => b.textContent.trim() === 'Registrar').length), 1, 'como botão');
+  }, comAutorizacoes(autorizacao(9, 'vencida', { documento_midia_id: 31 }), autorizacao(8, 'revogada')));
+  await abrir(t, '/imoveis?item=1&secao=reservado', async (pagina) => {
+    const texto = (await lerFicha(pagina)).texto['Autorização de venda'];
+    assert.equal(conta(texto, /Registrar/g), 1);
+    assert.match(texto, /Marcar assinada .*Registrar outra/);
+  }, comAutorizacoes(autorizacao(10, 'enviada'), autorizacao(9, 'vencida')));
+});
+
+test('Ficha: Revogar e Remover confirmam e mandam o PATCH certo', (t) =>
+  abrir(t, '/imoveis?item=1&secao=reservado', async (pagina) => {
+    await pagina.evaluate(async () => {
+      (window as any).todos('urbi-dropdown-item').find((i: any) => i.textContent.trim() === 'Revogar').dispatchEvent(new CustomEvent('urbi:dropdown-select'));
+      await new Promise((x) => setTimeout(x, 80));
+    });
+    assert.equal(await pagina.evaluate(() => (window as any).confirmou.titulo), 'Revogar autorização');
+    await pagina.evaluate(async () => { (window as any).cab.acoes.find((a: any) => a.rotulo === 'Remover').aoEscolher(); await new Promise((x) => setTimeout(x, 80)); });
+    assert.equal(await pagina.evaluate(() => (window as any).confirmou.titulo), 'Remover imóvel');
+    assert.deepEqual(await pagina.evaluate(() => (window as any).enviados), [['PATCH', '/autorizacoes/9', { situacao: 'revogada' }], ['PATCH', '/imoveis/1/remover', {}]]);
+    assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/imoveis');
+  }));
+
+test('Ficha · Resolver: pendência de dados abre os dados; a de autorização, a assinatura da que está por assinar', (t) =>
+  abrir(t, '/imoveis?item=1', async (pagina) => {
+    await botao(pagina, 'Resolver');
+    assert.equal(await pagina.evaluate(() => (window as any).pedido.titulo), 'Dados do imóvel');
+    await botao(pagina, 'Resolver', 1);
+    assert.equal(await pagina.evaluate(() => (window as any).pedido.titulo), 'Marcar como assinada');
+  }, preparar(`window.fichaMais = { qualidade: { nota: 70, faltas: ['Preço informado', 'Autorização de venda assinada e vigente'] }, autorizacoes: ${JSON.stringify([autorizacao(10, 'enviada')])} };`)));

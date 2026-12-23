@@ -8,6 +8,7 @@ import {
   abaDaUrl,
   abaNaUrl,
   chamarApi,
+  contaDeTrabalho,
   filtros,
   filtrosDaUrl,
   filtrosNaUrl,
@@ -27,7 +28,7 @@ import { irParaComQuery } from '../criar.js';
 import { contextoEmpreendimento } from './empreendimentos.js';
 import './empreendimentos.js';
 import { EVENTO_EMPREENDIMENTO_MUDOU } from './ficha-empreendimento.js';
-import { areaEmTexto, fichaAberta, lembrarCarteira, secaoDaUrl, seloSituacao } from './ficha-imovel.js';
+import { areaEmTexto, fichaAberta, lerEstadoPagina, secaoDaUrl, seloSituacao, type EstadoPagina } from './ficha-imovel.js';
 import './ficha-empreendimento.js';
 import { registrarLista, soltarLista } from '../atalhos.js';
 import { avisoCongelado, recursosOuDesligado } from '../recursos.js';
@@ -63,25 +64,72 @@ export const FAIXAS_PRECO: Record<string, { rotulo: string; de: number; ate: num
   acima_2000: { rotulo: 'R$ 2 milhões ou mais', de: 2_000_000_00, ate: Infinity },
 };
 
+/** O tipo e a faixa de preço do endereço; valor desconhecido não filtra. */
+function filtroDaTela(url: URLSearchParams) {
+  const tipo = url.get('tipo') ?? '';
+  const faixa = url.get('faixa') ?? '';
+  return { tipo: Object.hasOwn(ROTULO_TIPO_IMOVEL, tipo) ? tipo : null, faixa: Object.hasOwn(FAIXAS_PRECO, faixa) ? FAIXAS_PRECO[faixa] : null };
+}
+
 /**
  * Tipo e faixa de preço filtram na tela, sobre o que a rota devolveu (`GET /imoveis` não filtra por eles). Imóvel sem
- * preço não entra em faixa nenhuma. Valor desconhecido na URL não filtra.
+ * preço não entra em faixa nenhuma.
  */
 export function filtrarNaTela<T extends { tipo: string; preco_c: number | null }>(lista: T[], url: URLSearchParams): T[] {
-  const tipo = url.get('tipo') ?? '';
-  const faixa = FAIXAS_PRECO[url.get('faixa') ?? ''];
-  return lista.filter((i) => (!ROTULO_TIPO_IMOVEL[tipo] || i.tipo === tipo) && (!faixa || (!!i.preco_c && i.preco_c >= faixa.de && i.preco_c < faixa.ate)));
+  const { tipo, faixa } = filtroDaTela(url);
+  return lista.filter((i) => (!tipo || i.tipo === tipo) && (!faixa || (!!i.preco_c && i.preco_c >= faixa.de && i.preco_c < faixa.ate)));
 }
+
+/** O que vai à rota: a busca, a situação e quem vê. A aba, o tipo e a faixa de preço são da tela. */
+function consultaDaUrl() {
+  const url = filtrosDaUrl();
+  const q = new URLSearchParams();
+  for (const k of ['busca', 'situacao']) if (url.get(k)) q.set(k, url.get(k)!);
+  const vis = url.get('visibilidade');
+  if (vis === 'true' || vis === 'false') q.set('publicado_pagina', vis);
+  return q;
+}
+
+// A última carteira lida (pela lista ou pela ficha aberta direto), com a conta e a consulta dela: J e K na ficha andam
+// por ela (11.0.6) só enquanto a conta e os filtros do endereço são os mesmos.
+type LinhaCarteira = { id: number; tipo: string; preco_c: number | null };
+let lida: { conta: number | null; consulta: string; imoveis: LinhaCarteira[] } | null = null;
+let leituraCarteira = 0;
+function guardarCarteira(consulta: string, imoveis: LinhaCarteira[]) {
+  leituraCarteira++;
+  lida = { conta: contaDeTrabalho(), consulta, imoveis };
+}
+const carteiraDoEndereco = () => (lida && lida.conta === contaDeTrabalho() && lida.consulta === String(consultaDaUrl()) ? lida.imoveis : []);
+const CARTEIRA = {
+  ids: () => filtrarNaTela(carteiraDoEndereco(), filtrosDaUrl()).map((i) => i.id),
+  /** Lê a carteira do endereço se o imóvel aberto não está na que já veio; na falha, J e K só não andam. */
+  async ler(id: number) {
+    if (carteiraDoEndereco().some((i) => i.id === id)) return;
+    const leitura = ++leituraCarteira;
+    const consulta = String(consultaDaUrl());
+    try {
+      const r = await gesto().esperar(chamarApi(`/imoveis?${consulta}`));
+      if (leitura === leituraCarteira) guardarCarteira(consulta, r.dados);
+    } catch {
+      /* conta trocada ou leitura falha: fica sem carteira */
+    }
+  },
+};
 
 /** Item escolhido: o do caminho (`/imoveis/7`) vale mais que o `?item=`. */
 const escolhido = (param?: number) => param ?? (Number(itemDaUrl()) || null);
 
 /**
  * Escolher na lista: na moldura de `/imoveis` só troca o `?item=` (sem recarregar a lista); vindo do
- * caminho com id (`/imoveis/7`), vai para `/imoveis?item=` — mesma tela, endereço da spec.
+ * caminho com id (`/imoveis/7`), vai para `/imoveis?item=` — mesma tela, endereço da spec, com os filtros de antes.
  */
 function escolher(id: number, aba: string, param: number | undefined, atualizar: () => void) {
-  if (param) return irParaComQuery(`/imoveis?${aba === 'empreendimentos' ? 'aba=empreendimentos&' : ''}item=${id}`);
+  if (param) {
+    const url = filtrosDaUrl();
+    if (aba === 'empreendimentos') url.set('aba', aba);
+    url.set('item', String(id));
+    return irParaComQuery(`/imoveis?${url}`);
+  }
   itemNaUrl(id);
   atualizar();
 }
@@ -125,7 +173,7 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
       {
         menu: '/imoveis',
         forma: 'principal-lateral',
-        lista: keyed(item, html`<pc-tela-ficha-imovel .imovelId=${item} .secao=${secaoDaUrl()} .aoMudar=${atualizar} .aoEscolher=${aoEscolher}></pc-tela-ficha-imovel>`),
+        lista: keyed(item, html`<pc-tela-ficha-imovel .imovelId=${item} .secao=${secaoDaUrl()} .aoMudar=${atualizar} .aoEscolher=${aoEscolher} .carteira=${CARTEIRA}></pc-tela-ficha-imovel>`),
         centro: fichaAberta(item)?.lateral() ?? nothing,
         rotulos: { lista: 'Imóvel', centro: 'Situação e números' },
         painel: 'esquerda',
@@ -177,6 +225,8 @@ export class PcListaImoveis extends LitElement {
   @state() private falha: unknown = null;
   /** Chegou redirecionado de `/empreendimentos` (#287): o aviso de congelado aparece uma vez. */
   @state() private avisoEmpreendimentos = avisoCongelado() === 'empreendimentos';
+  /** Se a Página está no ar: uma leitura por tela (a busca não a repete). */
+  @state() private pagina: EstadoPagina = 'lendo';
   private geracao = 0;
   private geracaoTotal = 0;
   /** Sobe quando a ficha muda um empreendimento: a lista da aba é recriada e relê (ver `keyed`). */
@@ -190,6 +240,7 @@ export class PcListaImoveis extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     void this.carregar();
+    void lerEstadoPagina(gesto()).then((p) => void (this.pagina = p));
     window.addEventListener(EVENTO_EMPREENDIMENTO_MUDOU, this.aoEmpreendimentoMudar);
     // Endereço antigo do Criar (`?criar=imovel`): leva ao Novo imóvel.
     if (pedidoDeCriar('imovel')) this.novo();
@@ -208,16 +259,6 @@ export class PcListaImoveis extends LitElement {
     window.removeEventListener(EVENTO_EMPREENDIMENTO_MUDOU, this.aoEmpreendimentoMudar);
   }
 
-  /** O que vai ao backend: a busca, a situação e quem vê. A aba, o tipo e a faixa de preço são da tela. */
-  private consulta() {
-    const url = filtrosDaUrl();
-    const q = new URLSearchParams();
-    for (const k of ['busca', 'situacao']) if (url.get(k)) q.set(k, url.get(k)!);
-    const vis = url.get('visibilidade');
-    if (vis === 'true' || vis === 'false') q.set('publicado_pagina', vis);
-    return q;
-  }
-
   private visiveis() {
     return filtrarNaTela(this.imoveis, filtrosDaUrl());
   }
@@ -231,9 +272,11 @@ export class PcListaImoveis extends LitElement {
     // Empreendimentos congelados (#287): sem a aba, o total nem é pedido.
     if (recursosOuDesligado().empreendimentos) void this.lerTotalEmpreendimentos();
     void this.lerContagens(g, geracao);
+    const consulta = String(consultaDaUrl());
     try {
-      const r = await g.esperar(chamarApi(`/imoveis?${this.consulta()}`));
+      const r = await g.esperar(chamarApi(`/imoveis?${consulta}`));
       if (geracao !== this.geracao) return;
+      guardarCarteira(consulta, r.dados);
       this.imoveis = r.dados;
       this.total = r.total;
     } catch (e) {
@@ -273,7 +316,6 @@ export class PcListaImoveis extends LitElement {
   // ligado, só o total da aba falta; a carteira já está certa.
   protected updated(mudou: Map<string, unknown>) {
     if (mudou.has('comEmpreendimentos') && mudou.get('comEmpreendimentos') === false && this.comEmpreendimentos) void this.lerTotalEmpreendimentos();
-    if (this.aba === 'carteira' && mudou.has('imoveis')) lembrarCarteira(this.visiveis().map((i) => i.id));
     // "3 publicados. 1 rascunho." no cabeçalho, só na carteira; sem a contagem, nada.
     const c = this.aba === 'carteira' ? this.contagens : null;
     const n = (q: number, um: string, varios: string) => `${q} ${q === 1 ? um : varios}.`;
@@ -284,7 +326,6 @@ export class PcListaImoveis extends LitElement {
   /** A URL já foi gravada. Tipo e faixa de preço só redesenham: a rota não filtra por eles. */
   private filtrar(mudancas: Record<string, string>) {
     if (Object.keys(mudancas).some((k) => k !== 'tipo' && k !== 'faixa')) return void this.carregar();
-    lembrarCarteira(this.visiveis().map((i) => i.id));
     this.requestUpdate();
   }
 
@@ -309,7 +350,7 @@ export class PcListaImoveis extends LitElement {
       ${this.capa(i)}
       <urbi-stack expandir>
         <urbi-prosa truncar>${this.nome(i)}</urbi-prosa>
-        <urbi-prosa papel="secundario" truncar>${this.preco(i)} · ${seloSituacao(i).rotulo.toLowerCase()}</urbi-prosa>
+        <urbi-prosa papel="secundario" truncar>${[this.preco(i), seloSituacao(i, this.pagina).rotulo.toLowerCase()].filter(Boolean).join(' · ')}</urbi-prosa>
       </urbi-stack>
     </urbi-linha>`;
   }
@@ -350,7 +391,7 @@ export class PcListaImoveis extends LitElement {
         id: 'situacao',
         label: 'Situação',
         render: (i: Imovel) => html`<urbi-linha alinhar="centro">
-          ${seloSituacao(i).selo}
+          ${seloSituacao(i, this.pagina).selo}
           <urbi-prosa papel="dica" title="Qualidade do anúncio">${i.qualidade.nota}&nbsp;de&nbsp;100</urbi-prosa>
         </urbi-linha>`,
       },
@@ -364,7 +405,7 @@ export class PcListaImoveis extends LitElement {
     if (this.falha && !this.imoveis.length) return estadoDaFalha(this.falha, () => this.carregar());
     if (this.carregando && !this.imoveis.length) return estadoTela('carregando', { mensagem: 'Carregando os imóveis…' });
     if (!this.imoveis.length) {
-      if (this.consulta().toString()) return estadoTela('vazio', { icone: 'fa-solid fa-magnifying-glass', mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação.' });
+      if (String(consultaDaUrl())) return estadoTela('vazio', { icone: 'fa-solid fa-magnifying-glass', mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação.' });
       return estadoTela('vazio', {
         icone: 'fa-solid fa-house',
         mensagem: 'Cadastre o primeiro imóvel',
@@ -374,7 +415,7 @@ export class PcListaImoveis extends LitElement {
       });
     }
     const visiveis = this.visiveis();
-    const naTela = visiveis.length < this.imoveis.length;
+    const { tipo, faixa } = filtroDaTela(filtrosDaUrl());
     const faltam = this.total > this.imoveis.length;
     const lista = !visiveis.length
       ? estadoTela('vazio', { icone: 'fa-solid fa-magnifying-glass', mensagem: 'Nenhum imóvel com este tipo e preço', submensagem: 'Mude o tipo ou a faixa de preço em Filtros.' })
@@ -386,8 +427,11 @@ export class PcListaImoveis extends LitElement {
     // A rota devolve uma página: com mais imóveis do que ela, o corretor precisa saber sobre o que o filtro valeu.
     return html`${this.falha ? estadoTela('erro', { mensagem: 'Não foi possível atualizar a lista.', aoTentar: () => void this.carregar() }) : nothing}
       ${lista}
+      ${!this.estreita && visiveis.some((i) => i.numeros_90d)
+        ? html`<urbi-prosa papel="dica">Números dos últimos 90 dias. O percentual é contatos sobre visitas à ficha.</urbi-prosa>`
+        : nothing}
       ${faltam
-        ? html`<urbi-prosa papel="dica">${naTela
+        ? html`<urbi-prosa papel="dica">${tipo || faixa
             ? `Tipo e faixa de preço valem para os ${this.imoveis.length} imóveis carregados, de ${this.total}. Refine a busca ou a situação para alcançar os demais.`
             : `Mostrando ${this.imoveis.length} de ${this.total}. Refine a busca para achar os demais.`}</urbi-prosa>`
         : nothing}`;

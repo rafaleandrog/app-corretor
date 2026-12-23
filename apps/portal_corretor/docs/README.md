@@ -93,7 +93,7 @@ em janela, por cima da tela, e não mudam coluna nenhuma.
 | Mandato do vendedor | Clientes › Negociações › negociação › **Editar mandato** | (janela sobre a negociação) | [Negociação e mandato](negociacao.md#o-formulário-do-mandato) |
 | Importar contatos (planilha ou vCard do celular) | Menu › **Clientes** › **Importar** | `/clientes/importar` | [Clientes, negócios e agenda](clientes-e-agenda.md) |
 | Imóveis (Carteira; Empreendimentos congelada) | Menu › **Imóveis** | `/imoveis` (ou `/empreendimentos`, só com os [recursos congelados](#recursos-congelados) ligados) | [Imóveis e empreendimentos](imoveis.md) |
-| Novo imóvel | **Criar** › Novo imóvel, ou Imóveis › **Novo** | `/imoveis/novo` | [Imóveis e empreendimentos](imoveis.md#novo-imóvel) |
+| Novo imóvel | **Criar** › Novo imóvel, ou Imóveis › **Novo imóvel (com fotos)** (carteira vazia) | `/imoveis/novo` | [Imóveis e empreendimentos](imoveis.md#novo-imóvel) |
 | Estúdio | Menu › **Estúdio** | `/estudio` | [Estúdio de conteúdo](estudio.md) |
 | Página | Menu › **Página** | `/pagina` (ou `/minha-pagina`) | [Página, ficha pública e link rastreado](minha-pagina.md) |
 | Números | Início › **Ver relatório completo** | `/numeros?relatorio=<relatório>` (ou `/desempenho`) | [Números, envios e dados de demonstração](desempenho.md) |

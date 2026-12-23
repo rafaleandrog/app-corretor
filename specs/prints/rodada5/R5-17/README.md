@@ -19,6 +19,7 @@ Arquivos: `R5-<tela>[-computador][-claro].png`, contra `specs/layout/png/R5-<tel
 | "Editar descrição" ao lado de "Melhorar com IA"; ⋯ em "O que o proprietário aceita" (Editar mandato) | Ações que existem hoje | Mantidas |
 | Código do imóvel no fim da frase do alto e na tabela; cidade em "O imóvel" | Dados de hoje que a imagem não tem | Mantidos |
 | Tabela: taxa de contato embaixo dos interessados e, no rascunho, o que falta; as colunas ficam mais estreitas | Informação de hoje (#385) | Mantida |
+| Contagens nos títulos de "Enviado a", "Visitas" e "Negócios" e, embaixo da tabela, a nota dos 90 dias e do percentual | Dados de hoje que a imagem não tem (roteiro § 12.1); entraram depois destas capturas | Mantidos |
 | Qualidade em 100, nenhum cliente que combina, um documento, zeros nos números de 30 dias | Dados da conta demo; os zeros vêm da rota | Nada a fazer |
 
 No claro, só as cores do tema mudam.

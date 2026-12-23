@@ -5,8 +5,8 @@ import { live } from 'lit/directives/live.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { AVISO_CRECI } from '../../comum/conta';
 import { reaisCurto } from '../../comum/estudio';
-import { numeroEmTexto, reaisEmTexto, secaoDaFalta } from '../../comum/imoveis';
-import { abaDaUrl, abaNaUrl, chamarApi, data, enviar, fecharMenu, formularioEnviar, formularioQueSalva, gesto, mensagemDeErro, opcoes, reais, ROTULO_AMBIENTE, ROTULO_TIPO_IMOVEL, ROTULO_TIPO_MIDIA, SITUACAO_IMOVEL, subirArquivo, TEMPERATURA, type Acao } from '../apoio.js';
+import { numeroEmTexto, reaisEmTexto, secaoDaFalta, SITUACOES_ANUNCIADAS } from '../../comum/imoveis';
+import { abaDaUrl, abaNaUrl, chamarApi, contaDeTrabalho, data, enviar, fecharMenu, formularioEnviar, formularioQueSalva, gesto, mensagemDeErro, opcoes, reais, ROTULO_AMBIENTE, ROTULO_TIPO_IMOVEL, ROTULO_TIPO_MIDIA, SITUACAO_IMOVEL, subirArquivo, TEMPERATURA, type Acao, type Gesto } from '../apoio.js';
 import { filtrosDaUrl, filtrosNaUrl, noCelular, type OpcoesAba } from '../visual.js';
 import type { Cabecalho } from '../cabecalho.js';
 import { irParaComQuery } from '../criar.js';
@@ -39,9 +39,9 @@ interface Ficha {
   interessados?: { contato_id: number; nome: string; situacao: string; origem: 'negocio' | 'selecao' }[];
 }
 
-/** `GET /imoveis/:id/contexto`: os números dos últimos 30 dias e os clientes que combinam. */
+/** `GET /imoveis/:id/contexto`: os números dos últimos 30 dias (`negocios` é o total, sem período) e quem combina. */
 interface Contexto {
-  numeros: { visitas: number; enviados: number; cliques: number };
+  numeros: { visitas: number; enviados: number; cliques: number; negocios: number };
   anunciavel: boolean;
   combinam: { id: number; nome: string; temperatura: string | null; motivos: string[] }[];
 }
@@ -67,6 +67,10 @@ const STATUS_VISITA: Record<string, { rotulo: string; cor: string }> = {
 };
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+/** O teto de linhas que as rotas da ficha devolvem de visitas, negócios e envios. */
+const TETO_LINHAS = 100;
+/** "Visitas · 3"; lista cortada, "Visitas · 100 ou mais". */
+const comContagem = (titulo: string, n: number, cortada: boolean) => `${titulo} · ${n}${cortada ? ' ou mais' : ''}`;
 /** "região, preço e vagas". */
 const emFrase = (itens: string[]) => (itens.length > 1 ? `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}` : (itens[0] ?? ''));
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -111,9 +115,28 @@ const soVoceVe = (frase: string) => html`<urbi-linha alinhar="centro" quebrar>
   <urbi-prosa papel="secundario" inline>${frase}</urbi-prosa>
 </urbi-linha>`;
 
-/** O selo da situação: quem está mesmo na Página é "Publicado"; o resto leva o nome da situação. */
-export function seloSituacao(im: { situacao: string; publicavel?: boolean }) {
-  const s = im.situacao === 'ativo' && im.publicavel ? { rotulo: 'Publicado', cor: 'sucesso' } : (SITUACAO_IMOVEL[im.situacao] ?? { rotulo: im.situacao, cor: 'padrao' });
+/** A Página do corretor: no ar, fora do ar, ainda não lida ou com a leitura falha (as duas últimas não afirmam nada). */
+export type EstadoPagina = 'no_ar' | 'fora' | 'lendo' | 'falhou';
+
+/** Lê se a Página está no ar. Conta trocada em voo: continua `lendo` (a tela é recriada). */
+export async function lerEstadoPagina(g: Gesto): Promise<EstadoPagina> {
+  try {
+    const { pagina } = await g.esperar(chamarApi('/pagina'));
+    return !pagina ? 'falhou' : pagina.publicada_em ? 'no_ar' : 'fora';
+  } catch (e) {
+    return g.encerrado(e) ? 'lendo' : 'falhou';
+  }
+}
+
+/**
+ * O selo da situação. "Publicado" é só o ativo e publicável com a Página no ar; o reservado diz "Reservado" mesmo
+ * aparecendo nela, e o resto leva o nome da situação. Enquanto a Página não foi lida, o ativo publicável fica sem selo
+ * (`rotulo` vazio), para um selo não trocar pelo outro; se a leitura falhou, vale a situação.
+ */
+export function seloSituacao(im: { situacao: string; publicavel?: boolean }, pagina: EstadoPagina) {
+  const publicavel = im.situacao === 'ativo' && !!im.publicavel;
+  if (publicavel && pagina === 'lendo') return { rotulo: '', cor: 'padrao', selo: html`<urbi-prosa papel="dica" inline>Conferindo…</urbi-prosa>` };
+  const s = publicavel && pagina === 'no_ar' ? { rotulo: 'Publicado', cor: 'sucesso' } : (SITUACAO_IMOVEL[im.situacao] ?? { rotulo: im.situacao, cor: 'padrao' });
   return { ...s, selo: html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>` };
 }
 
@@ -140,11 +163,8 @@ export const secaoDaUrl = () => (filtrosDaUrl().get('secao') === 'autorizacao' ?
 
 /** A ficha que está na tela: o cabeçalho e a lateral (desenhados pela moldura) leem dela. */
 let aberta: PcTelaFichaImovel | null = null;
-export const fichaAberta = (id: number | null) => (id !== null && aberta?.imovelId === id ? aberta : null);
-
-/** Os imóveis da última carteira lida, na ordem dela: J e K na ficha andam por eles (11.0.6). */
-let carteira: number[] = [];
-export const lembrarCarteira = (ids: number[]) => void (carteira = ids);
+/** Só a da conta ativa: trocada a conta, a ficha da anterior não empresta mais o cabeçalho nem a lateral. */
+export const fichaAberta = (id: number | null) => (id !== null && aberta?.imovelId === id && aberta.conta === contaDeTrabalho() ? aberta : null);
 
 // Ficha do imóvel (rodada 5, roteiro § 4.2): página própria, na forma `principal-lateral`. Este componente é a coluna
 // principal, com as quatro abas; a lateral (`lateral()`) e o cabeçalho (`cabecalho()`) são desenhados pela moldura e
@@ -160,11 +180,16 @@ export class PcTelaFichaImovel extends LitElement {
   aoMudar: () => void = () => {};
   /** Abre outro imóvel (J e K). */
   aoEscolher: (id: number) => void = () => {};
+  /** A carteira dos filtros do endereço (de `imoveis.ts`, que importa daqui): J e K andam por `ids`; `ler` a busca se faltar. */
+  carteira: { ids: () => number[]; ler: (id: number) => unknown } = { ids: () => [], ler: () => undefined };
   @state() private ficha: Ficha | null = null;
   /** `null`: a leitura falhou (a tela diz isso, em vez de "nunca foi enviado"). */
   @state() private envios: Linha[] | null = [];
   @state() private contexto: Contexto | null = null;
   @state() private falhaContexto = false;
+  @state() private pagina: EstadoPagina = 'lendo';
+  /** O valor da chave "Aparece na sua Página" que está sendo gravado; `null` sem gravação em voo. */
+  @state() private publicando: boolean | null = null;
   @state() private falha: unknown = null;
   @state() private ia = { fotos: false, conteudo: false };
   @state() private enviando: string | null = null;
@@ -185,18 +210,24 @@ export class PcTelaFichaImovel extends LitElement {
    * estado, aviso nem navegação).
    */
   private readonly vida = gesto();
+  readonly conta = contaDeTrabalho();
+  // Cada leitura leva um número: só a mais nova escreve na tela (a resposta e a falha das outras se perdem).
+  private geracao = 0;
+  private geracaoContexto = 0;
+  private geracaoMandato = 0;
 
   connectedCallback() {
     super.connectedCallback();
     aberta = this;
     void this.carregar();
     void this.lerMandato();
+    void lerEstadoPagina(this.vida).then((p) => void (this.pagina = p));
     void chamarApi('/imoveis/ia').then((r) => void (this.ia = r), () => undefined); // conta trocada em voo: `ContaTrocada`, nada muda
     // E (11.0.6): o mesmo Editar do cabeçalho, com a ficha carregada.
     registrarEdicao(this, () => void (this.ficha && this.editar()));
-    registrarLista(this, { ids: () => carteira, atual: () => this.imovelId, escolher: (id) => this.aoEscolher(id) });
+    registrarLista(this, { ids: () => this.carteira.ids(), atual: () => this.imovelId, escolher: (id) => this.aoEscolher(id) });
     // Ficha aberta pelo endereço: a carteira ainda não foi lida, e J e K precisam dela.
-    if (!carteira.includes(this.imovelId)) void this.vida.esperar(chamarApi('/imoveis')).then((r) => lembrarCarteira((r.dados as Linha[]).map((i) => i.id)), () => undefined);
+    void this.carteira.ler(this.imovelId);
   }
 
   disconnectedCallback() {
@@ -211,41 +242,48 @@ export class PcTelaFichaImovel extends LitElement {
   }
 
   private async carregar() {
+    const geracao = ++this.geracao;
     this.falha = null;
     void this.lerContexto();
     try {
       const [ficha, envios] = await this.vida.esperar(
         Promise.all([chamarApi(`/imoveis/${this.imovelId}`), chamarApi(`/envios?imovel_id=${this.imovelId}`).catch(() => null)]),
       );
+      if (geracao !== this.geracao) return;
       this.ficha = ficha;
       this.envios = envios?.dados ?? null;
     } catch (e) {
-      if (this.vida.encerrado(e)) return;
+      if (this.vida.encerrado(e) || geracao !== this.geracao) return;
       this.falha = e;
     }
   }
 
   /** Os números de 30 dias e quem combina: uma leitura à parte, para a ficha não esperar por ela. */
   private async lerContexto() {
+    const geracao = ++this.geracaoContexto;
     this.falhaContexto = false;
     try {
-      this.contexto = await this.vida.esperar(chamarApi(`/imoveis/${this.imovelId}/contexto`));
+      const contexto = await this.vida.esperar(chamarApi(`/imoveis/${this.imovelId}/contexto`));
+      if (geracao === this.geracaoContexto) this.contexto = contexto;
     } catch (e) {
-      if (this.vida.encerrado(e)) return;
+      if (this.vida.encerrado(e) || geracao !== this.geracaoContexto) return;
       this.falhaContexto = true;
     }
   }
 
   /** Lê a negociação em andamento do imóvel e o mandato dela; sem negociação, o cartão não aparece. */
   private async lerMandato() {
+    const geracao = ++this.geracaoMandato;
     try {
       const r = await this.vida.esperar(chamarApi(`/negociacoes?imovel_id=${this.imovelId}&estado=ativa,aguardando_corretor,aguardando_cliente,aguardando_proprietario,pausada&por_pagina=1`));
+      if (geracao !== this.geracaoMandato) return;
       const n = r?.dados?.[0];
       if (!n) return void (this.negociacao = null);
       const m = await this.vida.esperar(chamarApi(`/negociacoes/${n.id}/mandato`));
+      if (geracao !== this.geracaoMandato) return;
       this.negociacao = { id: Number(n.id), contato_nome: n.contato_nome ?? null, conduzida_por: n.conduzida_por, negociador_usuario_id: n.negociador_usuario_id ?? null, mandato: m?.vigente ?? null };
     } catch (e) {
-      if (this.vida.encerrado(e)) return;
+      if (this.vida.encerrado(e) || geracao !== this.geracaoMandato) return;
       this.negociacao = null; // o resumo é bônus: sem ele, a ficha segue
     }
   }
@@ -503,9 +541,20 @@ export class PcTelaFichaImovel extends LitElement {
   }
 
   private async publicar(sim: boolean) {
-    await this.tentar(sim ? 'Ainda não dá para publicar' : 'Não foi possível tirar da página', () => enviar('PATCH', `/imoveis/${this.imovelId}`, { publicado_pagina: sim }));
-    // Recusado, nada mudou nos dados: o redesenho devolve a chave ao que está gravado.
-    this.requestUpdate();
+    // Uma gravação por vez: o toque que escapou da chave desabilitada só a redesenha.
+    if (this.publicando !== null) return this.requestUpdate();
+    this.publicando = sim;
+    try {
+      await this.tentar(sim ? 'Ainda não dá para publicar' : 'Não foi possível tirar da página', async () => {
+        await enviar('PATCH', `/imoveis/${this.imovelId}`, { publicado_pagina: sim });
+        // Já está gravado: a chave o mostra mesmo que a releitura da ficha falhe.
+        const f = this.ficha!;
+        this.ficha = { ...f, imovel: { ...f.imovel, publicado_pagina: sim }, publicavel: sim && f.autorizacao_vigente && SITUACOES_ANUNCIADAS.includes(f.imovel.situacao) };
+      });
+    } finally {
+      // Recusado, nada mudou nos dados: o redesenho devolve a chave ao que está gravado.
+      this.publicando = null;
+    }
   }
 
   /** Conta trocada com a confirmação aberta ou o PATCH em voo: nada é removido, avisado nem navegado. */
@@ -642,6 +691,24 @@ export class PcTelaFichaImovel extends LitElement {
 
   // ---------- Cabeçalho e lateral (desenhados pela tela) ----------
 
+  /** Quem vê o imóvel, na frase do alto; vazio enquanto não se sabe se a Página está no ar. */
+  private quemVe(f: Ficha) {
+    if (!f.publicavel || this.pagina === 'fora') return 'só você vê';
+    return this.pagina === 'no_ar' ? 'todos veem' : '';
+  }
+
+  /** A frase da lateral, embaixo da chave. */
+  private fraseDaPagina(f: Ficha) {
+    if (f.publicavel) {
+      if (this.pagina === 'no_ar') return 'Todos veem: está na sua Página e nas seleções que você enviar.';
+      if (this.pagina === 'fora') return 'Só você vê: ele está marcado, mas falta publicar a sua Página. Até lá, ele aparece para clientes só nas seleções que você enviar.';
+      return `Marcado para a sua Página.${this.pagina === 'falhou' ? ' Não foi possível conferir agora se ela está no ar.' : ''}`;
+    }
+    return f.imovel.publicado_pagina
+      ? 'Marcado para a Página, mas só aparece com autorização vigente e situação ativa ou reservada.'
+      : 'Só você vê. Ele aparece para clientes nas seleções que você enviar e, publicado, na sua Página.';
+  }
+
   /** Título, frase e ações. Sem a ficha carregada, só o Voltar. */
   cabecalho(voltar: Cabecalho['voltar']): Cabecalho {
     const f = this.ficha;
@@ -652,7 +719,7 @@ export class PcTelaFichaImovel extends LitElement {
     const rascunho = im.situacao === 'rascunho';
     return {
       titulo: local && !nome.toLowerCase().includes(String(local).toLowerCase()) ? `${nome} · ${local}` : nome,
-      subtitulo: [reaisCurto(im.preco_c) ?? 'Sob consulta', areaEmTexto(im), seloSituacao({ situacao: im.situacao, publicavel: f.publicavel }).rotulo.toLowerCase(), f.publicavel ? 'todos veem' : 'só você vê', im.codigo]
+      subtitulo: [reaisCurto(im.preco_c) ?? 'Sob consulta', areaEmTexto(im), seloSituacao({ situacao: im.situacao, publicavel: f.publicavel }, this.pagina).rotulo.toLowerCase(), this.quemVe(f), im.codigo]
         .filter(Boolean)
         .join(' · '),
       voltar,
@@ -678,18 +745,14 @@ export class PcTelaFichaImovel extends LitElement {
       <urbi-card titulo="Situação" icone="fa-solid fa-flag">
         <urbi-stack>
           <urbi-linha justificar="entre" alinhar="centro">
-            ${seloSituacao({ situacao: im.situacao, publicavel: f.publicavel }).selo}
+            ${seloSituacao({ situacao: im.situacao, publicavel: f.publicavel }, this.pagina).selo}
             <urbi-botao pequeno variante="secundario" ariaLabel="Mudar a situação" @click=${() => void this.situacao()}>Mudar</urbi-botao>
           </urbi-linha>
           <urbi-linha justificar="entre" alinhar="centro">
             <urbi-prosa>Aparece na sua Página</urbi-prosa>
-            <urbi-toggle .ariaLabel=${'Aparece na sua Página'} .checked=${live(!!im.publicado_pagina)} @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.publicar(e.detail)}></urbi-toggle>
+            <urbi-toggle .ariaLabel=${'Aparece na sua Página'} .checked=${live(this.publicando ?? !!im.publicado_pagina)} ?disabled=${this.publicando !== null} @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.publicar(e.detail)}></urbi-toggle>
           </urbi-linha>
-          <urbi-prosa papel="secundario">${f.publicavel
-            ? 'Todos veem: está na sua Página e nas seleções que você enviar.'
-            : im.publicado_pagina
-              ? 'Marcado para a Página, mas só aparece com autorização vigente e situação ativa ou reservada.'
-              : 'Só você vê. Ele aparece para clientes nas seleções que você enviar e, publicado, na sua Página.'}</urbi-prosa>
+          <urbi-prosa papel="secundario">${this.fraseDaPagina(f)}</urbi-prosa>
         </urbi-stack>
       </urbi-card>
       <urbi-card titulo=${`Qualidade do anúncio · ${qualidade.nota} de 100`} icone="fa-solid fa-list-check">
@@ -786,7 +849,7 @@ export class PcTelaFichaImovel extends LitElement {
       </urbi-card>`;
   }
 
-  /** Quem reagiu numa seleção (a mesma pessoa aparece uma vez, junto do envio quando houve um). */
+  /** Uma linha por envio (quem recebeu duas vezes aparece duas) e, depois, uma por pessoa que só reagiu numa seleção. */
   private enviadoEReacoes(f: Ficha) {
     const reacao = new Map((f.interessados ?? []).filter((i) => i.origem === 'selecao').map((i) => [i.contato_id, i]));
     const envios = (this.envios ?? []).map((e) => {
@@ -810,13 +873,14 @@ export class PcTelaFichaImovel extends LitElement {
   private interessados(f: Ficha) {
     const { visitas, negocios } = f;
     const enviados = this.enviadoEReacoes(f);
+    const totalNegocios = Math.max(this.contexto?.numeros.negocios ?? 0, negocios.length);
     const situacaoDe = new Map((f.interessados ?? []).filter((i) => i.origem === 'negocio').map((i) => [i.contato_id, i]));
     return html`
       <urbi-card titulo="Clientes que combinam" icone="fa-solid fa-user-check">${this.combinam()}</urbi-card>
-      <urbi-card titulo="Enviado a" icone="fa-solid fa-paper-plane">
+      <urbi-card titulo=${this.envios === null ? 'Enviado a' : comContagem('Enviado a', enviados.length, this.envios.length >= TETO_LINHAS || !!f.interessados_truncado)} icone="fa-solid fa-paper-plane">
         <urbi-stack>
           ${this.envios === null ? estadoErro({ mensagem: 'Não foi possível carregar os envios agora.', aoTentar: () => void this.carregar() }) : nothing}
-          ${f.interessados_truncado ? html`<urbi-prosa papel="dica">Este imóvel tem muitos interessados: aqui estão os primeiros.</urbi-prosa>` : nothing}
+          ${f.interessados_truncado ? html`<urbi-prosa papel="dica">${`Este imóvel tem muitos interessados, e nem todos estão aqui. A lista traz ${plural(f.interessados?.length ?? 0, 'pessoa', 'pessoas')}, contando quem tem negócio.`}</urbi-prosa>` : nothing}
           ${enviados.length
             ? html`<urbi-lista separador clicavel .itens=${enviados} .render_item=${(e: (typeof enviados)[number]) => linha(pessoa(e.nome), e.nome, e.apoio)} @urbi:lista-click=${this.abrirCliente}></urbi-lista>`
             : this.envios === null
@@ -824,7 +888,7 @@ export class PcTelaFichaImovel extends LitElement {
               : html`<urbi-prosa papel="dica">Ainda não foi enviado a nenhum cliente, e ninguém reagiu a ele numa seleção.</urbi-prosa>`}
         </urbi-stack>
       </urbi-card>
-      <urbi-card titulo="Visitas" icone="fa-solid fa-door-open">
+      <urbi-card titulo=${comContagem('Visitas', visitas.length, visitas.length >= TETO_LINHAS)} icone="fa-solid fa-door-open">
         ${visitas.length
           ? html`<urbi-lista separador clicavel .itens=${visitas} .render_item=${(v: Linha) => {
               const s = STATUS_VISITA[v.status as string];
@@ -835,7 +899,8 @@ export class PcTelaFichaImovel extends LitElement {
             }} @urbi:lista-click=${this.abrirCliente}></urbi-lista>`
           : html`<urbi-prosa papel="dica">Nenhuma visita. Agende pela ficha do cliente, escolhendo este imóvel.</urbi-prosa>`}
       </urbi-card>
-      <urbi-card titulo="Negócios" icone="fa-solid fa-handshake">
+      <urbi-card titulo=${comContagem('Negócios', totalNegocios, !this.contexto && negocios.length >= TETO_LINHAS)} icone="fa-solid fa-handshake">
+        ${negocios.length && totalNegocios > negocios.length ? html`<urbi-prosa papel="dica">${`Mostrando ${negocios.length} de ${totalNegocios}.`}</urbi-prosa>` : nothing}
         ${negocios.length
           ? html`<urbi-lista separador .itens=${negocios} .render_item=${(n: Linha) => {
               const c = situacaoDe.get(Number(n.contato_id));
@@ -900,6 +965,8 @@ export class PcTelaFichaImovel extends LitElement {
     const documento = f.midias.find((m) => Number(m.id) === Number(a.documento_midia_id));
     const pct = Number(a.comissao_pct);
     const permite = [a.permite_parceria ? 'parceria' : null, a.permite_portais ? 'portais' : null, a.permite_placa ? 'placa' : null].filter((x): x is string => !!x);
+    // Só vencidas ou revogadas: o próximo passo é registrar outra, e ele fica à vista.
+    const soPassadas = todas.every((x) => ['vencida', 'revogada'].includes(x.situacao_efetiva));
     const porAssinar = (x: Linha) => ['rascunho', 'enviada'].includes(x.situacao);
     return html`<urbi-card titulo="Autorização de venda" icone="fa-solid fa-file-signature">
       <urbi-stack>
@@ -915,7 +982,8 @@ export class PcTelaFichaImovel extends LitElement {
           ${permite.length ? par('O proprietário permite', emFrase(permite)) : nothing}
           ${a.proprietario_nome && a.proprietario_nome !== f.imovel.proprietario_nome ? par('Quem assina', a.proprietario_nome) : nothing}
         </urbi-grid>
-        <urbi-linha alinhar="centro">
+        <urbi-linha alinhar="centro" quebrar>
+          ${soPassadas ? html`<urbi-botao icone="fa-solid fa-plus" @click=${() => void this.novaAutorizacao()}>Registrar</urbi-botao>` : nothing}
           ${porAssinar(a)
             ? html`<urbi-botao icone="fa-solid fa-signature" @click=${() => void this.assinar(a)}>Marcar assinada</urbi-botao>`
             : documento?.url
@@ -925,7 +993,7 @@ export class PcTelaFichaImovel extends LitElement {
             [
               { rotulo: 'Anexar o documento assinado', icone: 'fa-solid fa-paperclip', aoEscolher: () => this.irParaSecao('arquivos') },
               ...(outras.length && !mostrarOutras ? [{ rotulo: 'Ver as anteriores', icone: 'fa-solid fa-clock-rotate-left', aoEscolher: () => void (this.outrasAbertas = true) }] : []),
-              { rotulo: 'Registrar outra', icone: 'fa-solid fa-plus', aoEscolher: () => void this.novaAutorizacao() },
+              ...(soPassadas ? [] : [{ rotulo: 'Registrar outra', icone: 'fa-solid fa-plus', aoEscolher: () => void this.novaAutorizacao() }]),
               ...(a.situacao !== 'revogada' ? [{ rotulo: 'Revogar', icone: 'fa-solid fa-ban', perigo: true, aoEscolher: () => void this.revogar(a) }] : []),
             ],
             'Mais ações da autorização',
