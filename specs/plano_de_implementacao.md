@@ -345,7 +345,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | R5-05 | Filtros e estados comuns | R5-03 | P | #449 |
 | R5-N1 | Rota "imóveis que combinam com o cliente" | — | P | [x] #450, PR #470 |
 | R5-N2 | Rota "números da Página por período" (com o mapa de horários e as visitas por fonte) | — | P | [x] #451, PR #472 |
-| R5-N4 | Ler o link de um anúncio no Novo imóvel (com a conferência do endereço) | — | M | #452 |
+| R5-N4 | Ler o link de um anúncio no Novo imóvel (com a conferência do endereço) | — | M | [x] #452, PR #471 (só a rota) |
 | R5-F1 | Leituras pequenas: último contato na lista, hora na trilha, prazo no Funil e na lista de negociações | — | P | [x] #453, PR #473 |
 | R5-10 | Início · Hoje e primeiro uso (fecha a #429) | R5-03, R5-04, R5-05 | M | #454 |
 | R5-11 | Início · Tarefas e agenda e Conversão | R5-10 | M | #455 |
@@ -375,6 +375,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **Limite conhecido da conferência:** ela leu código e documentos, não rodou o app. Cada sessão de tela relê a tela de hoje antes de mexer e lista no PR o que achar a mais.
 - **Issue #429** (onde ficam a Fila do dia, a Agenda, a Dica e "Precisa de você"): a resposta proposta é a D-162; a issue fecha quando a R5-10 entrar na `main`, ou antes, se o dono confirmar a decisão.
 - **R5-02 (#446):** `telas/escolha-tema.ts` está na lista `EXCECOES` do teste de cores (`testes/cores-da-plataforma.test.ts`: miniatura Miami e `style=` da cor da marca); quando as miniaturas saírem (G10), tirar as duas entradas.
+- **R5-N4 (#452):** a rota existe sem tela até a R5-18 (#462), que também tira de `docs/imoveis.md` a frase "a tela ainda não tem o campo". Falta testar com anúncios reais na instância. Limite conhecido: a contagem das leituras fica em memória (reinício zera).
+- **Lacuna do SDK achada na R5-N4, para a R5-30 (#467) levar a `specs/pedidos_ao_shell.md`:** o `fetch()` resolve o nome de novo ao conectar, então um DNS hostil ainda provoca uma tentativa de conexão na 443 de um IP interno (o pedido HTTP só sai com certificado válido para o nome). Fixar o IP conferido exige um `dispatcher` próprio, que ignora o proxy de egresso da instância. Pedido: `fetch()` com IP fixado, ou recusa de rede interna, que preserve o proxy.
 - **R5-N2 (#451):** a tela da R5-20 (#464) mostra "Mostrando as visitas mais recentes" quando horarios.truncado e traduz os valores de fontes[].fonte em rótulos.
 - **Hora na trilha (R5-F1):** a leitura do Porteiro e o que os agentes só preparam não têm hora guardada; a R5-12 mostra esses passos sem hora. Guardá-la pede gravação nas rotas dos agentes (issue própria, se o dono quiser).
 - **Sobras da rodada 4 que a rodada 5 absorve:** "Mínimo aceito" e "Alvo" escondidos e o botão Editar do mandato (I5, PR #435) vão na R5-16; a hora na trilha de Para você (I4) vai na R5-F1 e na R5-12; "Só por link" igual a "Só você" (I6) vira duas opções na R5-18 (D-170); documentos e trilha dos agentes na ficha (I5) vão na R5-14. As demais sobras da fase 1.8 continuam como estão.
@@ -415,6 +417,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 23/12/2026 | R5-N4 (#452), arco #468 | Imóvel por link: POST /imoveis/ia aceita { url } e devolve { campos, origem, avisos } sem gravar; conferência do endereço e texto da página em `comum/link-anuncio.ts`, leitura em `backend/link-anuncio.ts` (https na 443, só IP público, três redirecionamentos conferidos, 8 s, 1,5 MB, 20 por hora por conta); testes `link-anuncio`; sem schema, migração nem `versao` | #471 | R5-18 (#462): o cartão "Tem o anúncio pronto?" |
 | 23/12/2026 | R5-02 (#446), arco #468 | Teste `cores-da-plataforma` (trava de cor própria e de `"tema"` no manifesto), opções `--tema` e `--esquema` no `capturar.mjs`, frase na doc. Nenhuma tela mudou; sem schema, manifesto nem `versao` | #474 | Duas exceções nomeadas de `telas/escolha-tema.ts` saem com as miniaturas (G10) |
 | 23/12/2026 | R5-N2 (#451) | Rota GET /pagina/numeros?dias=7\|30\|90 com mapa de horários e visitas por fonte; sem tela, sem schema, sem versao | #472 | A aba Números (R5-20, #464) usa a rota |
 | 23/12/2026 | Rodada 5 (fase 1.9), R5-F1 (#453) | Leituras pequenas: `em` na trilha de Para você, `proximo_passo_em` no quadro do Funil, `proposta_vale_ate` em GET /negociacoes (o último contato já vinha em GET /contatos). Sem esquema, manifesto nem `versao` | #473 | R5-12 (#456) e R5-13 (#457) usam estas leituras |
