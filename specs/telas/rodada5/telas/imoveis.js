@@ -66,7 +66,8 @@ const cartaoOImovel = () => html`<urbi-card titulo="2 · O imóvel" icone="fa-so
     <urbi-grid min="180px" sem-expandir>
       <urbi-select label="Tipo" valor="Casa" .opcoes=${opcoes(['Casa', 'Apartamento', 'Cobertura', 'Lote', 'Sala comercial'])}></urbi-select>
       <urbi-select label="Finalidade" valor="Venda" .opcoes=${opcoes(['Venda', 'Venda e locação'])}></urbi-select>
-      <urbi-input label="Bairro e cidade" valor="Jardim Botânico, Brasília"></urbi-input>
+      <urbi-input label="Bairro" valor="Jardim Botânico"></urbi-input>
+      <urbi-input label="Cidade" obrigatorio valor="Brasília"></urbi-input>
       <urbi-input label="Endereço" placeholder="Rua, quadra e número"></urbi-input>
       <urbi-input-numero label="Quartos" .valor=${4}></urbi-input-numero>
       <urbi-input-numero label="Suítes" .valor=${2}></urbi-input-numero>

@@ -66,7 +66,7 @@ const MENU = [
     { id: 'instagram', label: 'Instagram e Canva', descricao: 'Reconectar o Instagram', indicador: 'novo' },
   ] },
   { label: 'Regras', itens: [
-    { id: 'avisos', label: 'Avisos', descricao: '5 de 8 ligadas' },
+    { id: 'avisos', label: 'Avisos', descricao: '4 de 5 ligadas' },
     { id: 'funil', label: 'Funil e abordagens', descricao: '4 etapas · 12 abordagens' },
   ] },
 ];
@@ -443,9 +443,6 @@ const REGRAS = [
   { titulo: 'Sem resposta', apoio: 'Negócio aberto sem conversa vira a tarefa “Retomar contato”.', numero: 3, unidade: 'dias', ligado: true },
   { titulo: 'Visita marcada', apoio: 'Lembra você antes de cada visita.', numero: 24, unidade: 'horas antes', ligado: true },
   { titulo: 'Proposta que vence', apoio: 'Avisa quando a validade de uma proposta está perto.', numero: 1, unidade: 'dia antes', ligado: true },
-  { titulo: 'Autorização que vence', apoio: 'Avisa antes do fim da autorização de venda de um imóvel.', numero: 15, unidade: 'dias antes', ligado: true },
-  { titulo: 'Visita sem retorno', apoio: 'Visita feita e sem registro do que o cliente achou vira tarefa.', numero: 2, unidade: 'dias', ligado: false },
-  { titulo: 'Seleção não aberta', apoio: 'Seleção enviada e não aberta vira a tarefa de perguntar se chegou.', numero: 3, unidade: 'dias', ligado: false },
   { titulo: 'Pós-venda', apoio: 'Depois do fechamento, lembra de pedir indicação e depoimento.', numero: 3, unidade: 'dias', ligado: false },
 ];
 /** Uma regra: o texto, o número (quando há) com a unidade, e a chave. No celular o número desce para baixo do texto. */
@@ -458,13 +455,13 @@ function linhaRegra(r) {
   return html`<urbi-stack>${comChave({ titulo: r.titulo, apoio: r.apoio, ligado: r.ligado })}${numero}</urbi-stack>`;
 }
 const avisos = () => html`
-  <urbi-card titulo="Regras prontas · 5 de 8 ligadas" icone="fa-regular fa-bell">
+  <urbi-card titulo="Regras prontas · 4 de 5 ligadas" icone="fa-regular fa-bell">
     <urbi-stack>
       <urbi-prosa papel="fraco">Cada regra ligada cria a tarefa ou o aviso sozinha. Mudou o número ou a chave, já vale.</urbi-prosa>
       ${lista(REGRAS.map(linhaRegra))}
     </urbi-stack>
   </urbi-card>`;
-const ESTADO_AVISOS = '5 de 8 regras ligadas.';
+const ESTADO_AVISOS = '4 de 5 regras ligadas.';
 
 // ---------------------------------------------------------------- Regras › Funil e abordagens
 const ABAS_FUNIL = ['Compra', 'Venda e captação', 'Abordagens'];
@@ -546,9 +543,8 @@ const horario = () => html`
       <urbi-grid min="220px" sem-expandir>
         <urbi-input-numero label="Cliente parado depois de (dias)" valor="7" min="1" max="60"></urbi-input-numero>
         <urbi-input-numero label="Validade da seleção enviada (dias)" valor="15" min="1" max="90"></urbi-input-numero>
-        <urbi-input-numero label="Lembrete de visita (horas antes)" valor="24" min="0" max="168"></urbi-input-numero>
       </urbi-grid>
-      <urbi-prosa papel="fraco">Com 0 no lembrete de visita, ele não é enviado.</urbi-prosa>
+      <urbi-prosa papel="fraco">O lembrete de visita fica em Avisos, na regra "Visita marcada".</urbi-prosa>
       ${rodape(html`<urbi-botao variante="primario">Salvar</urbi-botao>`)}
     </urbi-stack>
   </urbi-card>`;

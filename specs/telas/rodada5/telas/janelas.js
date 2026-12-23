@@ -51,7 +51,7 @@ const noFim = ref((el) => el && setTimeout(() => el.scrollIntoView({ block: 'end
 const vouFazerIsto = (resumo) => html`<urbi-card ${noFim} titulo="Vou fazer isto" icone="fa-solid fa-circle-question">
   <urbi-prosa>${resumo}</urbi-prosa>
   <urbi-prosa papel="secundario">Nada é feito sem a sua confirmação.</urbi-prosa>
-  <urbi-linha><urbi-botao variante="primario" icone="fa-solid fa-check">Confirmar</urbi-botao><urbi-botao variante="fantasma">Cancelar</urbi-botao></urbi-linha>
+  <urbi-linha><urbi-botao variante="primario" icone="fa-solid fa-check">Criar a tarefa</urbi-botao><urbi-botao variante="fantasma">Cancelar</urbi-botao></urbi-linha>
 </urbi-card>`;
 
 /** O campo de escrever fica no rodapé da janela, fora da rolagem; `audio` liga o microfone quando a instância tem o slot de áudio. */

@@ -123,7 +123,8 @@ três telas (Início, Clientes, Ajustes), computador e celular.
 **O que fazer**
 1. `frontend/telas/assistente.ts`: o painel passa a ser o conteúdo de uma `urbi-janela` (à direita; no celular,
    folha de baixo), montada uma vez em `index.ts`, fora das telas. Mesma conversa, mesmo contexto ("Sobre: …"),
-   mesmas rotas.
+   mesmas rotas. No cartão "Vou fazer isto", o botão principal diz a ação ("Criar a tarefa", "Marcar a visita"),
+   nunca "Confirmar".
 2. `frontend/moldura.ts`: sair o caminho do Assistente como coluna (`direitaAssistente`, as larguras 360 · foco · 380
    e `comAssistente`).
 3. `frontend/telas/buscar.ts` (novo) e `frontend/atalhos.ts`: o Buscar em `urbi-janela` no centro, com o campo e os
@@ -269,7 +270,8 @@ melhorar", "Outros relatórios"). `/numeros?relatorio=conversao` passa a levar a
 **O que fazer:** em `telas/ficha-contato.ts` (e `selecoes-cliente.ts`, `conversa-painel.ts`): o cabeçalho da ficha
 (nome, frase, "Mensagem" e o menu); a faixa de resumo de quatro células; as seis abas com os cartões do roteiro; a
 lateral (Próximo passo como `destaque`, Tarefas com a tarefa rápida, Contato); "Imóveis que combinam" pela rota da
-R5-N1; os documentos do negócio na aba Negócio; a trilha dos agentes na aba Atividade. Tirar "Perguntar ao
+R5-N1; os documentos do negócio na aba Negócio; a trilha dos agentes na aba Atividade. No celular, a faixa de
+resumo aparece só na aba Visão geral (nas outras, o conteúdo vem logo depois das abas). Tirar "Perguntar ao
 Assistente", a aba Enviados e as repetições de "Próximo passo".
 **Não fazer:** mudar o que cada ação grava; mexer no consentimento ou na exportação além de mudar de lugar.
 **Aceite:** os da ficha 3.4; "Próximo passo" aparece uma vez; nenhum dado de outro cliente aparece (teste).
@@ -281,7 +283,9 @@ Assistente", a aba Enviados e as repetições de "Próximo passo".
 
 **O que fazer:** o Novo cliente em `urbi-modal` (campos, Comprador · Proprietário, a caixa de consentimento com a
 dica de LGPD, "Criar outro em seguida", "Colar uma conversa…"), aberto pelo Criar em qualquer tela; a tela Importar
-na forma `principal-lateral`, com os quatro cartões e a decisão "Se o contato já existir" ao lado.
+na forma `principal-lateral`, com os quatro cartões e a decisão "Se o contato já existir" ao lado. O campo "De
+onde vem a planilha?" só aparece quando `MODELOS_IMPORTACAO` (`comum/csv.ts`) tiver mais de um modelo; hoje tem
+um, então o campo fica escondido e o modelo simples vale sozinho (o código dos modelos não muda).
 **Aceite:** cadastrar sem sair da tela de origem; com "Criar outro em seguida" a janela reabre vazia; as duas referências batem.
 
 ### R5-16 — Negócio
@@ -316,7 +320,8 @@ como página. `telas/ficha-imovel.ts`: o cabeçalho (nome, frase, "Criar peça" 
 
 **O que fazer:** em `telas/novo-imovel.ts`: o cartão "Tem o anúncio pronto?" no topo (campo, "Preencher", a dica;
 preenche só os campos que o corretor não mexeu; o preço com "confira"; as mensagens de erro do plano § 5.4); duas
-opções de quem vê (Todos · Só você); "Para publicar · N de 4" e os botões sempre ao lado; "Como fica na sua Página"
+opções de quem vê (Todos · Só você); Bairro e Cidade continuam dois campos, com a cidade obrigatória; "Para
+publicar · N de 4" e os botões sempre ao lado; "Como fica na sua Página"
 embaixo; o aviso de IA fora do ar como faixa. Sem a IA, o cartão do link não aparece.
 **Aceite:** o da ficha 4.3; o link nunca publica nem grava sozinho.
 
@@ -353,7 +358,14 @@ números, o mapa de horários pela rota da R5-N2, "De onde vêm"); Endereço (en
 lado de cada item (as leituras de estado que a tela já faz); a forma `menu-foco`; no celular, o menu e a seção como
 página. As seções Seu perfil, Equipe, WhatsApp, Instagram e Canva, Avisos, Funil e abordagens (três abas), Horário
 de atendimento e Privacidade conforme a tabela do roteiro. Tirar o cartão "Situação" e o cartão de ajuda.
-**Aceite:** nenhum ajuste some; CRECI com a palavra "opcional" e sem bloquear nada.
+Três acertos decididos na conferência do mockup: (a) **Avisos** mostra as cinco regras que já existem em
+`comum/automacao.ts`, sem regra nova; só o título "Lead novo" passa a "Cliente novo"; (b) o **lembrete de
+visita** sai de Horário de atendimento e fica só em Avisos, na regra "Visita marcada" (as duas telas já gravam o
+mesmo campo, `configuracoes_conta.lembrete_visita_horas`; `PUT /conta` continua aceitando o campo); (c) em
+**WhatsApp**, a chave desabilitada "Mensageiro responde no WhatsApp" sai da tela até o WhatsApp pelo app chegar.
+**Não fazer:** criar regra de aviso nova; mudar rota, schema ou o que cada ajuste grava.
+**Aceite:** nenhum ajuste em uso some (saem só o lembrete repetido e a chave desabilitada); mudar as horas em
+"Visita marcada" continua agendando o lembrete (teste); CRECI com a palavra "opcional" e sem bloquear nada.
 
 ### R5-22 — Agentes e Negociador
 

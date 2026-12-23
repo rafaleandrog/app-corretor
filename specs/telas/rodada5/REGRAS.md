@@ -30,7 +30,7 @@ pagina({ titulo, subtitulo, voltar?, acoes?, corpo })        urbi-shell-page (mo
 - **Ações da tela:** no máximo UMA ação com texto e o menu `mais([...])` (os três pontos). No celular, só o menu.
 - **Buscar, Assistente e Criar** aparecem em toda tela, nesta ordem, sempre no cabeçalho.
 
-## 3. Duas colunas (três formas, e só três)
+## 3. Duas colunas (quatro formas, e só quatro)
 
 | Forma | Esquerda | Direita | Onde |
 |---|---|---|---|
@@ -41,7 +41,7 @@ pagina({ titulo, subtitulo, voltar?, acoes?, corpo })        urbi-shell-page (mo
 
 - `destaque`: o cartão que pede ação agora ("Próximo passo", "Sua decisão"). No computador abre a lateral; no celular
   sobe para o topo da tela.
-- Celular (até 900 px): uma coluna só, na ordem `destaque` → `primeiro` → a outra. Nada some.
+- Celular (até 900 px): uma coluna só, na ordem `destaque` → `primeiro` → a outra. Nada some, com uma exceção: na ficha, a faixa de resumo aparece só na primeira aba.
 - Tela de uma coluna só (tabela de Clientes, Imóveis, o quadro do Funil) usa a largura inteira.
 
 ## 4. Abas
@@ -65,8 +65,8 @@ pagina({ titulo, subtitulo, voltar?, acoes?, corpo })        urbi-shell-page (mo
 ## 6. Cartões
 
 - `urbi-card titulo icone`. Título curto, sem ponto. Um assunto por cartão.
-- Uma tela tem no máximo **seis cartões visíveis** sem trocar de aba; passou disso, vira aba ou sai.
-- Uma **ação principal** (`variante="primario"`) por tela visível; as demais são `secundario`, `fantasma` ou `texto`.
+- Uma tela tem no máximo **quatro cartões na coluna principal e três na lateral**, sem trocar de aba; passou disso, vira aba ou sai. Os grupos de uma mesma lista (os dias da agenda, os dias da linha do tempo) contam como um cartão só, e a fileira de números não conta.
+- Uma **ação principal** (`variante="primario"`) por tela visível; as demais são `secundario`, `fantasma` ou `texto`. O Criar do cabeçalho não entra nessa conta: é o mesmo em toda tela.
 - Números de resumo: `urbi-grid min="220px" sem-expandir` com `urbi-kpi` (no máximo quatro).
 - Par rótulo e valor: `par('Telefone', '(61) …')`.
 
@@ -98,6 +98,6 @@ pagina({ titulo, subtitulo, voltar?, acoes?, corpo })        urbi-shell-page (mo
 ## 10. Janelas
 
 - **Assistente** e **Buscar**: `urbi-janela` (flutuante, não bloqueia a tela; no celular vira folha de baixo).
-- **Criar rápido** (Novo cliente, Nova tarefa, Nova visita): `urbi-modal`, curto, com uma ação principal.
+- **Criar rápido** (Novo cliente, Nova tarefa, Nova visita): `urbi-modal`, curto, com "Cancelar" e uma ação principal no rodapé. Com texto digitado, o modal não fecha ao clicar fora.
 - **Formulário longo** (Novo imóvel, Nova peça, Importar): página própria, com Voltar.
 - Confirmação e pergunta de um campo: `urbiVerso.confirmar` / `urbiVerso.prompt` / `urbiVerso.formulario`.

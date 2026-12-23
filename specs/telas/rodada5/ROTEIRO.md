@@ -92,7 +92,7 @@ As quatro novidades de fluxo aparecem marcadas como **N1** (Imóveis que combina
      - um cartão por grupo de dia, nesta ordem: **Atrasadas** (título em alerta), **Hoje**, **Amanhã**, **Esta
        semana**, **Depois**. Linha: hora, título, "cliente · imóvel · local" e os botões "Feito" e o menu (Abrir o
        cliente, Adiar para amanhã, Não veio, Cancelar).
-  2. Coluna lateral: cartão **Esta semana** com os sete dias e a contagem de cada um; botão "Nova visita".
+  2. Coluna lateral: cartão **Próximos 7 dias** com os sete dias e a contagem de cada um; botão "Nova visita".
 - **Sai:** nada (a tela ganha a criação).
 - **Dados:** `GET /atividades?status=pendente&ate=`, `PATCH /atividades/:id`, `POST /atividades`. Sem rota nova.
 - **Aceite:** criar tarefa com Enter sem abrir formulário; marcar "Feito" sem sair da tela; grupos vazios não aparecem.
@@ -223,7 +223,7 @@ As quatro novidades de fluxo aparecem marcadas como **N1** (Imóveis que combina
   (vira cartão da aba Imóveis).
 - **Dados:** os de hoje (`GET /contatos/:id`, `/envios?contato_id=`, `/selecoes?contato_id=`, `/conversas?contato_id=`,
   `/contatos/:id/portal`). **N1:** rota nova de leitura `GET /contatos/:id/imoveis-que-combinam` (plano § 5.1).
-- **Celular:** Próximo passo, faixa de resumo, abas, e a lateral no fim.
+- **Celular:** Próximo passo, faixa de resumo (só na aba Visão geral; nas outras abas o conteúdo vem logo depois das abas), abas, e a lateral no fim.
 - **Aceite:** seis abas; "Próximo passo" aparece uma vez; nenhum cartão fora das abas na coluna principal.
 
 ### 3.5 Novo cliente
@@ -246,6 +246,7 @@ As quatro novidades de fluxo aparecem marcadas como **N1** (Imóveis que combina
      cartão **Colunas** (qual coluna é o quê), cartão **Prévia** (as cinco primeiras linhas).
   2. Lateral: cartão **Se o contato já existir** (Pular · Completar · Substituir), cartão **Depois de importar** e o
      botão "Importar 42 contatos" (principal).
+- **Sai da tela, por enquanto:** o campo "De onde vem a planilha?". Hoje só existe um modelo conferido ("Planilha simples", `comum/csv.ts`) e o campo não muda nada; ele volta, dentro do cartão **De onde vêm**, quando houver o segundo modelo conferido com uma exportação real (Kenlo, Jetimob ou Imobzi). O código de `MODELOS_IMPORTACAO` fica como está.
 - **Dados:** `POST /contatos/importar`. Sem rota nova.
 
 ### 3.7 Negócio
@@ -260,15 +261,15 @@ As quatro novidades de fluxo aparecem marcadas como **N1** (Imóveis que combina
      - cartão **Rodadas**: a escada de propostas, da mais nova para a mais antiga (quem, valor, quando, situação), com
        a última fala do cliente citada na rodada dela.
   2. Lateral:
-     - cartão **O que o proprietário aceita** com o selo **só você vê**: Pedido, Alvo, Mínimo aceito (escondido até
-       "mostrar"), Concessões, Validade; "Editar" abre o formulário do mandato;
+     - cartão **O que o proprietário aceita** com o selo **só você vê**: Pedido, Alvo e Mínimo aceito (os dois escondidos
+       até "mostrar os dois"), Concessões, Validade; "Editar" abre o formulário do mandato;
      - cartão **Resumo**: Quem negocia (Negociador, com "Assumir"), Comissão deste negócio, Leitura do comprador em duas frases.
 - **Sai:** os blocos "Faixa da negociação", "Mandato" (o do contexto), "Próximo movimento" e "Resumo" repetido: a
   informação cabe nos quatro cartões acima.
 - **Dados:** os de hoje (`GET /negociacoes/:id`, `/mandato`, `/propostas`; `POST /decisao`, `/propostas`, `/assumir`, `/devolver`). Sem rota nova.
 - **Sigilo:** o cartão "O que o proprietário aceita" nunca aparece para o cliente nem em rota pública; para o
   negociador humano, só leitura (D-112). Nada disto muda.
-- **Aceite:** o mandato aparece uma vez; quatro cartões; o "Mínimo aceito" começa escondido.
+- **Aceite:** o mandato aparece uma vez; quatro cartões; o "Alvo" e o "Mínimo aceito" começam escondidos.
 
 ---
 
@@ -324,7 +325,7 @@ As quatro novidades de fluxo aparecem marcadas como **N1** (Imóveis que combina
      - cartão **Tem o anúncio pronto?** (**N4**): campo "Cole o link do anúncio" e "Preencher"; dica "A IA lê o
        anúncio e preenche o que achar. Você confere tudo antes de publicar. As fotos você envia aqui.";
      - cartão **1 · Fotos**: a área de soltar e as fotos enviadas, com a capa marcada;
-     - cartão **2 · O imóvel**: tipo, finalidade, bairro, endereço, quartos, suítes, vagas, área, título e
+     - cartão **2 · O imóvel**: tipo, finalidade, bairro e cidade (dois campos, como hoje; a cidade é obrigatória), endereço, quartos, suítes, vagas, área, título e
        descrição; "Ditar o resto" (campo de texto que a IA transforma em dados);
      - cartão **3 · Preço e quem vê**: "Preço (R$)" e uma fileira **Todos** · **Só você**;
      - cartão **Reservado · opcional** (selo **só você vê**): proprietário e autorização de venda.
@@ -385,7 +386,7 @@ As quatro novidades de fluxo aparecem marcadas como **N1** (Imóveis que combina
   - **Aparência:** cartão **Modelo** (os modelos como cartões de escolha) e cartão **Sua marca** (logo e cores, com o
     atalho para Ajustes › Seu perfil).
   - **Números:** uma fileira 7 dias · 30 dias · 90 dias; três números (Visitas, Contatos, Cliques no WhatsApp);
-    cartão **Mapa de horários** (**N2**: dias da semana nas linhas, horas nas colunas, mais escuro onde há mais
+    cartão **Mapa de horários** (**N2**: dias da semana nas linhas, seis faixas de três horas nas colunas, das 6h às 24h, mais escuro onde há mais
     visitas, e a frase "Suas visitas se concentram em terça e quinta, das 19h às 22h."); cartão **De onde vêm**.
   - **Endereço:** cartão **Endereço da Página** (o endereço, "Copiar" e o código QR) e cartão **No ar** (a chave
     "Página no ar" e "Atualizar agora").
@@ -438,11 +439,11 @@ As quatro novidades de fluxo aparecem marcadas como **N1** (Imóveis que combina
 |---|---|---|---|
 | Negociador | `Ajustes-negociador` | A chave "Ligado" no topo e abas **Quando entra** · **Estilo e regras** · **Instruções e objeções** · **Testar** (eram oito blocos numerados numa rolagem) | `telas/negociador-ajustes.ts` |
 | Equipe | `Ajustes-equipe` | Cartão **Quem negocia por você** (Negociador é o padrão) e, se a instância permite, cartão **Negociador humano (opcional)** com "Convidar" | `telas/negociador-ajustes.ts` |
-| WhatsApp | `Ajustes-whatsapp` | Cartão **Situação** ("Ainda não conectado. Chega em breve.") e cartão **Botão na Página** (a chave) | `telas/conexoes.ts` |
+| WhatsApp | `Ajustes-whatsapp` | Cartão **Situação** ("Ainda não conectado. Chega em breve.") e cartão **Botão na Página** (a chave que já existe, com os cliques dos últimos 30 dias). A chave desabilitada "Mensageiro responde no WhatsApp" sai da tela até o WhatsApp pelo app chegar (nenhum ajuste sem uso aparece) | `telas/conexoes.ts` |
 | Instagram e Canva | `Ajustes-instagram` | Um cartão por conexão, com a situação e uma ação (Conectar, Reconectar, Desconectar) | `telas/conexoes.ts` |
-| Avisos | `Ajustes-avisos` | Cartão **Regras prontas · 5 de 8 ligadas**: uma linha por regra, com o número de dias ou horas e a chave | `telas/regras-prontas.ts` |
+| Avisos | `Ajustes-avisos` | Cartão **Regras prontas · 4 de 5 ligadas**: as cinco regras que o app já tem (`comum/automacao.ts`: Cliente novo, Sem resposta, Visita marcada, Proposta que vence, Pós-venda), uma linha por regra, com o número de dias ou horas e a chave. Nenhuma regra nova; só o nome "Lead novo" passa a "Cliente novo" | `telas/regras-prontas.ts` |
 | Funil e abordagens | `Ajustes-funil` | Abas **Compra** · **Venda e captação** · **Abordagens** | `telas/funil-ajustes.ts`, `telas/playbook.ts` |
-| Horário de atendimento | `Ajustes-horario` | Um cartão com os três campos (cliente parado, validade da seleção, lembrete de visita) e "Salvar" | `telas/conta.ts` |
+| Horário de atendimento | `Ajustes-horario` | Um cartão com dois campos (cliente parado, validade da seleção) e "Salvar". O lembrete de visita fica só em Avisos, na regra "Visita marcada" | `telas/conta.ts` |
 | Privacidade | `Ajustes-privacidade` | Cartão **Consentimento dos clientes** e cartão **Exportar os seus contatos** | `telas/ajustes.ts` |
 
 Nenhuma destas seções ganha rota nova.
@@ -453,11 +454,11 @@ Nenhuma destas seções ganha rota nova.
 
 | Janela | Mockup | Como fica |
 |---|---|---|
-| **Assistente** | `Assistente` | `urbi-janela` à direita, título "Assistente", que não bloqueia a tela. De cima para baixo: o selo "Sobre: Ana Ribeiro" (o assunto vem da tela aberta), a conversa, três perguntas sugeridas quando a conversa está vazia, o cartão "Vou fazer isto" com "Confirmar" e "Cancelar" quando ele propõe uma ação, e o campo de escrever (com microfone) no rodapé. No celular vira folha de baixo |
+| **Assistente** | `Assistente` | `urbi-janela` à direita, título "Assistente", que não bloqueia a tela. De cima para baixo: o selo "Sobre: Ana Ribeiro" (o assunto vem da tela aberta), a conversa, três perguntas sugeridas quando a conversa está vazia, o cartão "Vou fazer isto" com o botão que diz a ação ("Criar a tarefa") e "Cancelar" quando ele propõe uma ação, o "Tirar" ao lado do selo de assunto, e o campo de escrever (com microfone) no rodapé. No celular vira folha de baixo |
 | **Buscar** | `Buscar` | `urbi-janela` no centro, título "Buscar": o campo e os resultados em três grupos (Clientes, Imóveis, Negociações), cada linha com nome e apoio. A tecla `/` abre; Enter abre o primeiro |
 | **Criar** | `Criar` | O menu do botão Criar aberto, com as seis opções |
-| **Nova tarefa** | `Nova-tarefa` | `urbi-modal` curto: "O que fazer", uma fileira Hoje · Amanhã · Escolher a data, "Cliente (opcional)" e "Salvar tarefa" |
-| **Nova visita** | `Nova-visita` | `urbi-modal`: Cliente, Imóvel (opcional), Dia, Hora, Local (opcional) e "Marcar visita" (os campos de hoje) |
+| **Nova tarefa** | `Nova-tarefa` | `urbi-modal` curto: "O que fazer", uma fileira Hoje · Amanhã · Escolher a data, "Cliente (opcional)", "Cancelar" e "Salvar tarefa" |
+| **Nova visita** | `Nova-visita` | `urbi-modal`: Cliente, Imóvel (opcional), Dia, Hora, Local (opcional), "Cancelar" e "Marcar visita" (os campos de hoje) |
 
 - **Dados:** Assistente `POST /assistente/perguntar`; Buscar `GET /busca?q=`; tarefa e visita `POST /atividades`. Sem rota nova.
 - **Sai:** o painel do Assistente como coluna (`direitaAssistente` em `moldura.ts`); o formulário "Buscar" de um campo só.

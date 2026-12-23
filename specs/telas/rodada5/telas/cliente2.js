@@ -2,7 +2,7 @@
 // Destino: frontend/telas/ficha-contato.ts (abas), frontend/telas/selecoes-cliente.ts (Seleções e Portal do cliente)
 // e frontend/telas/conversa-painel.ts (Conversa). O cabeçalho, a faixa de resumo e a lateral são os de cliente.js.
 import { html, nothing } from 'lit';
-import { pagina, duas, abas, linha, lista, par, mais, miniatura, verTudo, avatarAgente, seloAgente, CLIENTES, IMOVEIS, CORRETOR } from './_comum.js';
+import { pagina, duas, abas, linha, lista, par, mais, miniatura, verTudo, avatarAgente, seloAgente, CLIENTES, IMOVEIS, CORRETOR, celular } from './_comum.js';
 import { ABAS_CLIENTE, ACOES_CLIENTE, faixaResumo, proximoPasso, lateralCliente } from './cliente.js';
 
 const ANA = CLIENTES[0];
@@ -10,7 +10,7 @@ const ANA = CLIENTES[0];
 /** A moldura da ficha, igual em toda aba: só mudam a aba ativa e o conteúdo dela. */
 const ficha = (aba, conteudo) => pagina({
   titulo: ANA.nome, subtitulo: 'Quente · em negociação · chegou pelo Instagram · último contato há 2 h', voltar: 'Clientes', acoes: ACOES_CLIENTE(),
-  corpo: duas({ destaque: proximoPasso(), esquerda: html`${faixaResumo()}${abas(ABAS_CLIENTE, aba, conteudo)}`, direita: lateralCliente() }),
+  corpo: duas({ destaque: proximoPasso(), esquerda: html`${celular() ? '' : faixaResumo()}${abas(ABAS_CLIENTE, aba, conteudo)}`, direita: lateralCliente() }),
 });
 
 /** Atalhos de uma aba (um só ativo), sem busca nem botão Filtros. */

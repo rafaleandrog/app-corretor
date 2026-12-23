@@ -1005,7 +1005,7 @@
    "parent": 44,
    "tag": "span",
    "label": "",
-   "text": "5 de 8 ligadas",
+   "text": "4 de 5 ligadas",
    "box": {
     "x": 63,
     "y": 696,
@@ -1408,77 +1408,10 @@
   },
   {
    "id": 63,
-   "parent": 56,
-   "tag": "urbi-input-numero",
-   "label": "Lembrete de visita (horas antes)",
-   "text": "",
-   "box": {
-    "x": 913,
-    "y": 221,
-    "w": 229,
-    "h": 72
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-input-numero"
-  },
-  {
-   "id": 64,
-   "parent": 63,
-   "tag": "label",
-   "label": "",
-   "text": "Lembrete de visita (horas antes)",
-   "box": {
-    "x": 913,
-    "y": 221,
-    "w": 229,
-    "h": 16
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12px/700",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 65,
-   "parent": 63,
-   "tag": "input",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 924,
-    "y": 242,
-    "w": 207,
-    "h": 34
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "8px 0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 66,
    "parent": 55,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Com 0 no lembrete de visita, ele não é enviado.",
+   "text": "O lembrete de visita fica em Avisos, na regra \"Visita marcada\".",
    "box": {
     "x": 431,
     "y": 301,
@@ -1497,7 +1430,7 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 67,
+   "id": 64,
    "parent": 55,
    "tag": "urbi-linha",
    "label": "",
@@ -1520,8 +1453,8 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 68,
-   "parent": 67,
+   "id": 65,
+   "parent": 64,
    "tag": "urbi-botao",
    "label": "",
    "text": "Salvar",
@@ -1543,8 +1476,8 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 69,
-   "parent": 68,
+   "id": 66,
+   "parent": 65,
    "tag": "button",
    "label": "",
    "text": "",

@@ -160,7 +160,7 @@ entrega o que se queria, o desenho já mostra o substituto.
 
 ## 3. Princípios da rodada 5
 
-1. **Menos é mais.** No máximo seis cartões visíveis numa tela; passou disso, vira aba ou sai.
+1. **Menos é mais.** No máximo quatro cartões na coluna principal e três na lateral; passou disso, vira aba ou sai.
 2. **Cada informação num lugar só.** Se aparece em dois, um deles vira atalho.
 3. **Uma fileira de filtros.** Busca, até cinco atalhos e o botão "Filtros".
 4. **Uma ação principal por tela.** O resto é secundário ou vai para o menu dos três pontos.
@@ -248,7 +248,7 @@ Cada item traz o que muda, os arquivos do app envolvidos e como saber que ficou 
 - **Onde:** Início (3), Clientes (3), ficha do cliente (6), ficha do imóvel (4), Página (4), agente (3 ou 4),
   Negociador (4), Funil e abordagens (3).
 - **Regra:** aba separa assuntos do mesmo objeto; a aba ativa fica na URL (`?aba=`), como já é em Ajustes e no Início.
-- **Pronto quando:** nenhuma tela passa de seis cartões visíveis.
+- **Pronto quando:** nenhuma tela passa de quatro cartões na coluna principal e três na lateral (regra completa em `REGRAS.md` § 6).
 
 ### G7. Duas colunas, em quatro formas
 
@@ -561,7 +561,7 @@ de verdade viram pedido em `specs/pedidos_ao_shell.md`.
 4. Reaproveitar o que a tela já tem (chamadas, estados, textos de erro). A rodada reorganiza; não reescreve.
 5. Só primitivos `urbi-*`. Faltou algo: pendência visual no PR, nunca CSS.
 6. Testes: os que existem continuam passando; cada tela ganha (ou atualiza) o teste de estrutura no Chromium com
-   estas conferências: nenhum `style=`; uma fileira de filtros; no máximo seis cartões visíveis; o cabeçalho com
+   estas conferências: nenhum `style=`; uma fileira de filtros; no máximo quatro cartões na coluna principal e três na lateral; o cabeçalho com
    Buscar, Assistente e Criar; os títulos dos cartões iguais aos do roteiro.
 7. Doc: atualizar `apps/portal_corretor/docs/` e rodar `pnpm ajuda`.
 8. Conferência visual (seção 6 de `specs/layout/README.md`) contra a referência `R5-*`, no computador e no celular,
@@ -711,4 +711,10 @@ Nada disso tem prazo; enquanto o item 3 não acontecer, vale a rodada 4.
   (`sinais_pagina` em `schema.json`) e o fuso (`comum/fuso.ts`).
 - Todas as telas do mockup foram montadas com os componentes reais na homologação, no computador (1440 px) e no
   celular (390 px), com o tema aplicado; as medidas de cada uma estão nos `.layout.json`.
+- Conferência de conjunto (23/12/2026): todas as telas foram olhadas no computador e no celular, no escuro, e uma de cada
+  grupo no claro (`specs/telas/rodada5/temas/claro-computador.png` e `claro-celular.png`). Os desvios entre os
+  desenhos e o roteiro foram decididos um a um; a tabela está em `specs/telas/rodada5/README.md` ("Desvios do
+  roteiro: decididos"). Três deles foram conferidos no código para o desenho não prometer o que o app não faz: as
+  regras de aviso (`comum/automacao.ts`, cinco), o lembrete de visita (um campo só, `lembrete_visita_horas`) e os
+  campos do Novo imóvel (`telas/novo-imovel.ts`).
 - Nada foi gravado na instância e nenhum arquivo de `apps/` foi alterado.

@@ -12,6 +12,8 @@ está em [`specs/plano_rodada5.md`](../../plano_rodada5.md); as issues a criar, 
 | [`ROTEIRO.md`](ROTEIRO.md) | Tela a tela: como é hoje, como fica, o que sai, de onde vêm os dados, o celular e o critério de aceite |
 | `telas/*.js` | O fonte de cada tela do mockup (modelo Lit só com primitivos `urbi-*`). `_comum.js` tem as peças comuns e os dados de exemplo |
 | `temas/tinta.css`, `cobalto.css`, `salvia.css` | As três opções do tema do app. `comparacao-inicio.png` e `comparacao-cliente.png` mostram as três, no escuro e no claro |
+| `temas/claro-computador.png`, `claro-celular.png` | Folhas de conferência: uma tela de cada grupo no tema Tinta, esquema claro |
+| `apoio/` | O que ajudou a desenhar: `BRIEF.md` (as instruções de quem desenhou cada grupo), `folhas.py` (junta várias imagens numa folha) e `gerar-guia.py` (gera o mapa das telas a partir das medidas) |
 | `fontes/` | A fonte Hanken Grotesk (licença aberta), empacotada com o tema |
 | `montar.mjs` | O script que monta as telas com os componentes de verdade e tira a imagem e as medidas |
 
@@ -54,11 +56,11 @@ Clique no tamanho para abrir a imagem. A descrição de cada tela está no [`ROT
 | `R5-Para-voce-feito` | Para você · feito por um agente, com Desfazer | [1440 × 651](../../layout/png/R5-Para-voce-feito-computador.png) | [390 × 544](../../layout/png/R5-Para-voce-feito.png) |
 | **Clientes** | | | |
 | `R5-Cliente` | Ficha do cliente · Visão geral | [1440 × 830](../../layout/png/R5-Cliente-computador.png) | [390 × 1909](../../layout/png/R5-Cliente.png) |
-| `R5-Cliente-atividade` | Ficha do cliente · Atividade | [1440 × 934](../../layout/png/R5-Cliente-atividade-computador.png) | [390 × 1923](../../layout/png/R5-Cliente-atividade.png) |
-| `R5-Cliente-conversa` | Ficha do cliente · Conversa | [1440 × 878](../../layout/png/R5-Cliente-conversa-computador.png) | [390 × 1833](../../layout/png/R5-Cliente-conversa.png) |
-| `R5-Cliente-dados` | Ficha do cliente · Dados | [1440 × 1072](../../layout/png/R5-Cliente-dados-computador.png) | [390 × 2563](../../layout/png/R5-Cliente-dados.png) |
-| `R5-Cliente-imoveis` | Ficha do cliente · Imóveis | [1440 × 903](../../layout/png/R5-Cliente-imoveis-computador.png) | [390 × 2048](../../layout/png/R5-Cliente-imoveis.png) |
-| `R5-Cliente-negocio` | Ficha do cliente · Negócio | [1440 × 1118](../../layout/png/R5-Cliente-negocio-computador.png) | [390 × 2460](../../layout/png/R5-Cliente-negocio.png) |
+| `R5-Cliente-atividade` | Ficha do cliente · Atividade | [1440 × 934](../../layout/png/R5-Cliente-atividade-computador.png) | [390 × 1719](../../layout/png/R5-Cliente-atividade.png) |
+| `R5-Cliente-conversa` | Ficha do cliente · Conversa | [1440 × 878](../../layout/png/R5-Cliente-conversa-computador.png) | [390 × 1629](../../layout/png/R5-Cliente-conversa.png) |
+| `R5-Cliente-dados` | Ficha do cliente · Dados | [1440 × 1072](../../layout/png/R5-Cliente-dados-computador.png) | [390 × 2359](../../layout/png/R5-Cliente-dados.png) |
+| `R5-Cliente-imoveis` | Ficha do cliente · Imóveis | [1440 × 903](../../layout/png/R5-Cliente-imoveis-computador.png) | [390 × 1844](../../layout/png/R5-Cliente-imoveis.png) |
+| `R5-Cliente-negocio` | Ficha do cliente · Negócio | [1440 × 1118](../../layout/png/R5-Cliente-negocio-computador.png) | [390 × 2256](../../layout/png/R5-Cliente-negocio.png) |
 | `R5-Clientes` | Clientes · Lista | [1440 × 652](../../layout/png/R5-Clientes-computador.png) | [390 × 866](../../layout/png/R5-Clientes.png) |
 | `R5-Clientes-funil` | Clientes · Funil | [1440 × 534](../../layout/png/R5-Clientes-funil-computador.png) | [390 × 593](../../layout/png/R5-Clientes-funil.png) |
 | `R5-Clientes-negociacoes` | Clientes · Negociações | [1440 × 447](../../layout/png/R5-Clientes-negociacoes-computador.png) | [390 × 546](../../layout/png/R5-Clientes-negociacoes.png) |
@@ -70,7 +72,7 @@ Clique no tamanho para abrir a imagem. A descrição de cada tela está no [`ROT
 | `R5-Imovel-arquivos` | Ficha do imóvel · Arquivos | [1440 × 1296](../../layout/png/R5-Imovel-arquivos-computador.png) | [390 × 2233](../../layout/png/R5-Imovel-arquivos.png) |
 | `R5-Imovel-interessados` | Ficha do imóvel · Interessados | [1440 × 890](../../layout/png/R5-Imovel-interessados-computador.png) | [390 × 2033](../../layout/png/R5-Imovel-interessados.png) |
 | `R5-Imovel-reservado` | Ficha do imóvel · Reservado | [1440 × 738](../../layout/png/R5-Imovel-reservado-computador.png) | [390 × 2025](../../layout/png/R5-Imovel-reservado.png) |
-| `R5-Novo-imovel` | Novo imóvel | [1440 × 1489](../../layout/png/R5-Novo-imovel-computador.png) | [390 × 2591](../../layout/png/R5-Novo-imovel.png) |
+| `R5-Novo-imovel` | Novo imóvel | [1440 × 1557](../../layout/png/R5-Novo-imovel-computador.png) | [390 × 2659](../../layout/png/R5-Novo-imovel.png) |
 | **Estúdio** | | | |
 | `R5-Estudio` | Estúdio · peças e a peça escolhida | [1440 × 924](../../layout/png/R5-Estudio-computador.png) | [390 × 962](../../layout/png/R5-Estudio.png) |
 | `R5-Estudio-peca` | Estúdio · a peça aberta (celular) | — | [390 × 1106](../../layout/png/R5-Estudio-peca.png) |
@@ -86,12 +88,12 @@ Clique no tamanho para abrir a imagem. A descrição de cada tela está no [`ROT
 | `R5-Ajustes-agente-historico` | Ajustes · Mensageiro · Histórico | [1440 × 806](../../layout/png/R5-Ajustes-agente-historico-computador.png) | [390 × 978](../../layout/png/R5-Ajustes-agente-historico.png) |
 | `R5-Ajustes-agente-o-que-faz` | Ajustes · Mensageiro · O que faz | [1440 × 806](../../layout/png/R5-Ajustes-agente-o-que-faz-computador.png) | [390 × 835](../../layout/png/R5-Ajustes-agente-o-que-faz.png) |
 | `R5-Ajustes-agentes` | Ajustes · Agentes | [1440 × 806](../../layout/png/R5-Ajustes-agentes-computador.png) | [390 × 1125](../../layout/png/R5-Ajustes-agentes.png) |
-| `R5-Ajustes-avisos` | Ajustes · Avisos | [1440 × 806](../../layout/png/R5-Ajustes-avisos-computador.png) | [390 × 1098](../../layout/png/R5-Ajustes-avisos.png) |
+| `R5-Ajustes-avisos` | Ajustes · Avisos | [1440 × 806](../../layout/png/R5-Ajustes-avisos-computador.png) | [390 × 765](../../layout/png/R5-Ajustes-avisos.png) |
 | `R5-Ajustes-equipe` | Ajustes · Equipe | [1440 × 806](../../layout/png/R5-Ajustes-equipe-computador.png) | [390 × 637](../../layout/png/R5-Ajustes-equipe.png) |
 | `R5-Ajustes-funil` | Ajustes · Funil e abordagens · Compra | [1440 × 806](../../layout/png/R5-Ajustes-funil-computador.png) | [390 × 734](../../layout/png/R5-Ajustes-funil.png) |
 | `R5-Ajustes-funil-abordagens` | Ajustes · Funil e abordagens · Abordagens | [1440 × 806](../../layout/png/R5-Ajustes-funil-abordagens-computador.png) | [390 × 782](../../layout/png/R5-Ajustes-funil-abordagens.png) |
 | `R5-Ajustes-funil-venda` | Ajustes · Funil e abordagens · Venda e captação | [1440 × 806](../../layout/png/R5-Ajustes-funil-venda-computador.png) | [390 × 750](../../layout/png/R5-Ajustes-funil-venda.png) |
-| `R5-Ajustes-horario` | Ajustes · Horário de atendimento | [1440 × 806](../../layout/png/R5-Ajustes-horario-computador.png) | [390 × 491](../../layout/png/R5-Ajustes-horario.png) |
+| `R5-Ajustes-horario` | Ajustes · Horário de atendimento | [1440 × 806](../../layout/png/R5-Ajustes-horario-computador.png) | [390 × 440](../../layout/png/R5-Ajustes-horario.png) |
 | `R5-Ajustes-instagram` | Ajustes · Instagram e Canva | [1440 × 806](../../layout/png/R5-Ajustes-instagram-computador.png) | [390 × 590](../../layout/png/R5-Ajustes-instagram.png) |
 | `R5-Ajustes-negociador` | Ajustes · Negociador · Quando entra | [1440 × 806](../../layout/png/R5-Ajustes-negociador-computador.png) | [390 × 741](../../layout/png/R5-Ajustes-negociador.png) |
 | `R5-Ajustes-negociador-estilo` | Ajustes · Negociador · Estilo e regras | [1440 × 917](../../layout/png/R5-Ajustes-negociador-estilo-computador.png) | [390 × 1418](../../layout/png/R5-Ajustes-negociador-estilo.png) |
@@ -138,63 +140,67 @@ As gerais estão em `specs/plano_rodada5.md` § 9 (V-01 a V-12). As que aparecer
 | V-24 | O `urbi-mapa-de-calor` não aceita cor do tema (`cor-base` não aceita token) | Paleta `sequencial-azul`, a única legível no claro e no escuro | Pedido ao shell: paleta que siga o tema |
 | V-25 | O `urbi-input tipo="color"` vira um traço | A cor da marca aparece como texto | Conferir ao implementar a Aparência |
 | V-26 | O texto de apoio fica colado no separador das listas | — | Aceitar; conferir o espaçamento ao implementar |
+| V-27 | No esquema claro, os quadros vazios do mapa de horários quase somem no fundo do cartão | — | Aceitar (quadro vazio é hora sem visita); entra no pedido da V-24 |
+| V-28 | No celular, as abas da ficha do cliente (seis) passam da largura e rolam para o lado | A aba escolhida aparece inteira | Aceitar: é o comportamento do `urbi-tabs` |
 
-## Desvios do roteiro a decidir
+## Desvios do roteiro: decididos
 
-O que os desenhos fizeram diferente do `ROTEIRO.md`. Cada linha precisa de uma decisão: acertar a tela ou o roteiro.
+O que os desenhos fizeram diferente do `ROTEIRO.md`, e a decisão de cada um (conferência de conjunto de
+23/12/2026). O roteiro, as regras, o plano e as issues já estão com a decisão.
 
-| Tela | O desvio | Proposta |
+| Tela | O desvio | Decisão |
 |---|---|---|
-| `Inicio-tarefas` | A lateral "Esta semana" virou "Próximos 7 dias" (o título repetia um grupo da lista) | Ficar com "Próximos 7 dias" e acertar o roteiro |
-| `Inicio-tarefas` | Cada linha da agenda tem "Feito" e o menu (dois controles no fim) | Aceitar: "Feito" é a ação da linha |
-| `Para-voce-feito` | O exemplo de "feito" é uma ligação marcada, porque resposta já enviada não se desfaz (fluxo § 8.2) | Aceitar |
-| `Conversas` | No celular mostra só a lista | Aceitar (a conversa abre como página) |
-| `Clientes-funil` | Seis colunas, com os nomes do app: Novo · Em atendimento · Visita · Proposta · Ganho · Perdido | Aceitar; os exemplos já usam esses nomes |
-| `Cliente-negocio`, `Cliente-dados` | Sete cartões na aba (o limite das regras é seis) | Juntar dois cartões, ou aceitar a exceção por causa dos Documentos |
-| `Cliente-conversa` | Feita com `urbi-feed` e `urbi-redator` | Aceitar |
-| `Importar` | Sem o campo "De onde vem a planilha?" | Repor se o app ainda usar os modelos de origem |
-| `Assistente` | Mantém "Tirar" ao lado do selo de contexto e os botões "Confirmar" e "Cancelar" | Aceitar "Tirar"; trocar "Confirmar" pelo verbo da ação (regras § 7) |
-| `Assistente-vazio` | Tela a mais, para mostrar as perguntas sugeridas | Manter |
-| `Buscar` | Um imóvel de exemplo inventado para a busca "ana" ter resultado em Imóveis | Aceitar (é só exemplo) |
-| `Nova-tarefa`, `Nova-visita`, `Novo-cliente` | "Cancelar" no rodapé dos três | Aceitar e acertar o roteiro |
-| `Estudio` | Sem busca, só os atalhos | Aceitar (poucas peças) |
-| `Novo-imovel` | "Bairro e cidade" num campo só; "Publicar" desabilitado com 2 de 4 | Conferir com o formulário de hoje |
-| `Negocio` (celular) | O título mostra só o nome do cliente | Aceitar |
-| `Pagina-numeros` | O mapa de horários tem seis faixas de três horas (oito de duas horas não cabem no celular) | Aceitar e acertar o plano § 5.2 (faixas de três horas) |
-| `Ajustes-avisos` | As regras prontas foram reescritas em linguagem simples, e três delas foram supostas a partir do fluxo § 7 | Conferir uma a uma com as regras que existem no app antes de implementar |
-| `Ajustes-whatsapp` | Sem a chave do Mensageiro e sem os dados da conta | Conferir com a tela de hoje (I10) |
-| `Ajustes-horario`, `Ajustes-avisos` | O lembrete de visita aparece nas duas | Deixar só em Avisos |
-| Ajustes | Oito telas a mais que o roteiro (as outras abas do agente, do Negociador e do Funil, e o perfil no celular) | Manter: completam o desenho das abas |
+| `Inicio-tarefas` | A lateral "Esta semana" virou "Próximos 7 dias" (o título repetia um grupo da lista) | Fica "Próximos 7 dias"; roteiro acertado |
+| `Inicio-tarefas` | Cada linha da agenda tem "Feito" e o menu (dois controles no fim) | Aceito: "Feito" é a ação da linha |
+| `Para-voce-feito` | O exemplo de "feito" é uma ligação marcada, porque resposta já enviada não se desfaz (fluxo § 8.2) | Aceito |
+| `Conversas` | No celular mostra só a lista | Aceito (a conversa abre como página) |
+| `Clientes-funil` | Seis colunas, com os nomes do app: Novo · Em atendimento · Visita · Proposta · Ganho · Perdido | Aceito |
+| `Cliente-negocio`, `Cliente-dados` | Sete cartões na tela (o limite era "seis visíveis") | A regra ficou precisa: até quatro cartões na coluna principal e três na lateral (`REGRAS.md` § 6). As duas telas cabem nela |
+| Ficha do cliente (celular) | A faixa de resumo repetia em todas as abas e empurrava o conteúdo para baixo | No celular a faixa aparece só na Visão geral; telas e roteiro acertados |
+| `Cliente-conversa` | Feita com `urbi-feed` e `urbi-redator` | Aceito |
+| `Importar` | Sem o campo "De onde vem a planilha?" | O campo só aparece com mais de um modelo conferido; hoje há um (`comum/csv.ts`), então fica escondido. Roteiro e issue R5-15 acertados |
+| `Assistente` | "Tirar" ao lado do selo de assunto; botões "Confirmar" e "Cancelar" | "Tirar" fica; "Confirmar" virou o verbo da ação ("Criar a tarefa"); tela, roteiro e issue R5-04 acertados |
+| `Assistente-vazio` | Tela a mais, para mostrar as perguntas sugeridas | Fica |
+| `Buscar` | Um imóvel de exemplo inventado para a busca "ana" ter resultado em Imóveis | Aceito (é só exemplo) |
+| `Nova-tarefa`, `Nova-visita`, `Novo-cliente` | "Cancelar" no rodapé dos três | Aceito; regras § 10 e roteiro acertados |
+| `Estudio` | Sem busca, só os atalhos | Aceito (poucas peças) |
+| `Novo-imovel` | "Bairro e cidade" num campo só | Voltou a ser dois campos, como o app grava hoje (cidade obrigatória); tela, roteiro e issue R5-18 acertados |
+| `Novo-imovel` | "Publicar" desabilitado com 2 de 4 | Aceito: é como o app faz hoje (`itensParaPublicar`) |
+| `Negocio` (celular) | O título mostra só o nome do cliente | Aceito |
+| `Pagina-numeros` | O mapa de horários tem seis faixas de três horas | Aceito; plano § 5.2, roteiro e issue R5-N2 já dizem "seis faixas de três horas, das 6h às 24h" |
+| `Ajustes-avisos` | Oito regras, três delas supostas | Ficaram as **cinco regras que o app já tem** (`comum/automacao.ts`); nenhuma regra nova. Só o nome "Lead novo" passa a "Cliente novo". Tela, roteiro e issue R5-21 acertados |
+| `Ajustes-whatsapp` | Sem a chave "Mensageiro responde no WhatsApp" | Aceito: a chave está desabilitada hoje e sai da tela até o WhatsApp pelo app chegar. A chave do botão da Página é a que já existe |
+| `Ajustes-horario`, `Ajustes-avisos` | O lembrete de visita aparecia nas duas | Fica só em Avisos (as duas gravam o mesmo campo, `lembrete_visita_horas`); tela, roteiro e issue R5-21 acertados |
+| Ajustes | Oito telas a mais que o roteiro (as outras abas do agente, do Negociador e do Funil, e o perfil no celular) | Ficam: completam o desenho das abas |
 
+## No esquema claro
+
+Uma tela de cada grupo no tema Tinta, esquema claro, para conferir que nada depende do escuro:
+[`temas/claro-computador.png`](temas/claro-computador.png) (oito telas) e
+[`temas/claro-celular.png`](temas/claro-celular.png) (doze telas). São folhas de conferência, não referências: a
+referência de cada tela é a `R5-*` de `specs/layout/`, no escuro. Para repetir:
+`node montar.mjs --telas <ids> --modo ambos --esquema claro --saida <pasta fora de specs/layout>`.
 
 ## Estado do trabalho
 
 <!-- ESTADO -->
-**Atualizado em 23/12/2026, na pausa da sessão do plano.**
+**Atualizado em 23/12/2026, no fim da sessão do plano. O mockup está pronto.**
 
-Feito e na branch `claude/adoring-cerf-sr93cq`:
+Feito e na branch `claude/adoring-cerf-sr93cq` (PR #444, só documentos, sem merge):
 
 - o plano (`specs/plano_rodada5.md`), as issues a criar (`specs/rodada5_issues.md`), as regras e o roteiro;
 - as decisões D-159 a D-172 na spec e a fase 1.9 no plano de implementação;
 - os três temas, a fonte e o script de montagem;
-- os fontes de todas as telas em `telas/`, em cinco grupos: Início e Para você (7 telas), janelas e estados (10),
-  Clientes e Negócio (9, mais as 3 telas-base), Imóveis e Estúdio (9), Página e Ajustes (23).
+- os fontes de todas as telas em `telas/`: 61 telas e variações;
+- as referências `R5-*` em `specs/layout/` (119 imagens e 119 arquivos de medidas, marcados como "proposta") e o
+  mapa das telas acima;
+- a **conferência de conjunto**: todas as telas olhadas no computador e no celular (escuro), mais uma tela de cada
+  grupo no claro; os desvios do roteiro foram decididos (tabela acima) e as telas que mudaram foram geradas de novo.
 
-Conferido pelas imagens, no computador e no escuro: Início (4), Para você (2), Clientes (3), ficha do cliente (6),
-Negócio, Importar, Conversas, Imóveis, ficha do imóvel (3 das 4 abas).
+**Falta, e não é desta sessão:**
 
-**Também feito:** o PR só de documentos está aberto (#444, sem merge); as referências `R5-*` foram geradas em `specs/layout/` (119 imagens e 119 arquivos de medidas,
-marcados como "proposta"), e o mapa das telas acima foi preenchido.
-
-**Falta, nesta ordem:**
-
-1. Conferir pelas imagens o que ainda não foi olhado por quem escreveu o plano: Página (4), Ajustes (19), os três
-   estados e **todas as telas no celular**. Cada grupo foi conferido por quem o desenhou; falta a conferência de
-   conjunto. Para juntar várias imagens numa folha: `apoio/folhas.py`.
-2. Decidir os desvios do roteiro listados abaixo (acertar a tela ou o roteiro) e gerar de novo as referências das
-   telas que mudarem (`montar.mjs --telas <id> --modo ambos --referencias`).
-3. Uma captura no esquema claro por grupo (`--esquema claro`), para o PR.
-4. Só com a ordem do dono: criar as issues de `specs/rodada5_issues.md`.
+1. O dono aprovar as referências e mergear o PR #444 (plano § 13).
+2. Com a ordem do dono: criar as issues de `specs/rodada5_issues.md` e seguir a ordem do plano § 11.3.
 
 Nada em `apps/` foi alterado, e nenhuma issue foi criada.
 <!-- /ESTADO -->
