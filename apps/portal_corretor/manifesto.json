@@ -2258,6 +2258,11 @@
       "classe": "auxiliar_de_tela",
       "motivo": "Cadastro de imóvel assistido por IA no Novo imóvel (lê as fotos e o ditado); o fluxo é da tela."
     },
+    "contato_imoveis_que_combinam_ler": {
+      "rota": "GET /contatos/:id/imoveis-que-combinam",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Imóveis da carteira que combinam com o perfil de busca do cliente, para a ficha do cliente; só leitura."
+    },
     "imovel_contexto_ler": {
       "rota": "GET /imoveis/:id/contexto",
       "classe": "auxiliar_de_tela",

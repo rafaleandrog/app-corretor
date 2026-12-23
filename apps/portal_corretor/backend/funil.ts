@@ -144,6 +144,7 @@ funilRotas.get(
           temperatura: temperaturaVisivel(c.papeis, c.temperatura),
           temperatura_motivo: temperaturaVisivel(c.papeis, c.temperatura) ? (c.temperatura_motivo ?? null) : null,
           ultimo_contato_em: c.ultimo_contato_em ?? null,
+          proximo_passo_em: iso(c.proximo_passo_em),
           etapa_desde: n.etapa_desde ?? null,
           abordagem_vencida: !!abordagem?.vencida,
           abordagem: abordagem?.abordagem ?? null,
