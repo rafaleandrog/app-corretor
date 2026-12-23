@@ -344,7 +344,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | R5-04 | Assistente e Buscar em janela; Nova tarefa e Nova visita | R5-03 | M | #448 |
 | R5-05 | Filtros e estados comuns | R5-03 | P | #449 |
 | R5-N1 | Rota "imóveis que combinam com o cliente" | — | P | [x] #450, PR #470 |
-| R5-N2 | Rota "números da Página por período" (com o mapa de horários e as visitas por fonte) | — | P | #451 |
+| R5-N2 | Rota "números da Página por período" (com o mapa de horários e as visitas por fonte) | — | P | [x] #451, PR #472 |
 | R5-N4 | Ler o link de um anúncio no Novo imóvel (com a conferência do endereço) | — | M | #452 |
 | R5-F1 | Leituras pequenas: último contato na lista, hora na trilha, prazo no Funil e na lista de negociações | — | P | [x] #453, PR #473 |
 | R5-10 | Início · Hoje e primeiro uso (fecha a #429) | R5-03, R5-04, R5-05 | M | #454 |
@@ -374,6 +374,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **O fluxo e o Estado da Arte foram conferidos contra as telas** (23/12/2026, a pedido do dono): a estrutura bate; o que divergia (regras que o desenho mudava sem querer, funções de hoje sem lugar, exemplos que nenhuma rota devolve, endereços antigos) foi corrigido no mockup, no roteiro e no texto das issues. Resultado em `specs/plano_rodada5.md` § 15; as três regras que valem em toda tela estão no roteiro § 12 (nada de hoje some sem estar em "Sai"; a imagem não é promessa de dado; nenhuma regra de negócio muda).
 - **Limite conhecido da conferência:** ela leu código e documentos, não rodou o app. Cada sessão de tela relê a tela de hoje antes de mexer e lista no PR o que achar a mais.
 - **Issue #429** (onde ficam a Fila do dia, a Agenda, a Dica e "Precisa de você"): a resposta proposta é a D-162; a issue fecha quando a R5-10 entrar na `main`, ou antes, se o dono confirmar a decisão.
+- **R5-N2 (#451):** a tela da R5-20 (#464) mostra "Mostrando as visitas mais recentes" quando horarios.truncado e traduz os valores de fontes[].fonte em rótulos.
 - **Hora na trilha (R5-F1):** a leitura do Porteiro e o que os agentes só preparam não têm hora guardada; a R5-12 mostra esses passos sem hora. Guardá-la pede gravação nas rotas dos agentes (issue própria, se o dono quiser).
 - **Sobras da rodada 4 que a rodada 5 absorve:** "Mínimo aceito" e "Alvo" escondidos e o botão Editar do mandato (I5, PR #435) vão na R5-16; a hora na trilha de Para você (I4) vai na R5-F1 e na R5-12; "Só por link" igual a "Só você" (I6) vira duas opções na R5-18 (D-170); documentos e trilha dos agentes na ficha (I5) vão na R5-14. As demais sobras da fase 1.8 continuam como estão.
 - **O arco #360 continua pausado** por ordem do dono (20/12/2026). A rodada 5 não o reabre: o B13 e a conferência visual das telas da rodada 4 seguem com o dono.
@@ -413,6 +414,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 23/12/2026 | R5-N2 (#451) | Rota GET /pagina/numeros?dias=7\|30\|90 com mapa de horários e visitas por fonte; sem tela, sem schema, sem versao | #472 | A aba Números (R5-20, #464) usa a rota |
 | 23/12/2026 | Rodada 5 (fase 1.9), R5-F1 (#453) | Leituras pequenas: `em` na trilha de Para você, `proximo_passo_em` no quadro do Funil, `proposta_vale_ate` em GET /negociacoes (o último contato já vinha em GET /contatos). Sem esquema, manifesto nem `versao` | #473 | R5-12 (#456) e R5-13 (#457) usam estas leituras |
 | 23/12/2026 | R5-N1 (#450), arco #468 | Rota GET /contatos/:id/imoveis-que-combinam (mesma regra combina, só os imóveis que a Nova seleção aceita, enviado_em por envio ou seleção, perfil_vazio, truncado aos 20 achados ou 10.000 varridos), declarada no manifesto e documentada; sem schema, migração nem versao | #470 | A R5-14 (ficha do cliente) passa a usar a rota |
 | 23/12/2026 | Rodada 5 (fase 1.9), plano | Sessão só de documentos, a pedido do dono: diagnóstico das 36 telas, plano da rodada 5 (`specs/plano_rodada5.md`), o texto das 24 issues e da guarda-chuva (`specs/rodada5_issues.md`), regras e roteiro das telas, três opções de tema e o mockup montado com os primitivos reais (`specs/telas/rodada5/`); D-159 a D-172 na spec e a fase 1.9 neste plano. Nada em `apps/`, sem `versao`, sem issue criada | #444 (só documentos, sem merge) | Conferência de conjunto do mockup (`specs/telas/rodada5/README.md`, "Estado do trabalho"); depois o dono aprova as referências, mergeia e manda criar as issues |

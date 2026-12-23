@@ -1,6 +1,7 @@
 import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
-import { blocosPadrao, FORMATO_ENDERECO, sugerirEndereco, TEMA_INICIAL, TEMAS_VISUAIS, temaValido, validarPagina } from '../comum/pagina';
+import { blocosPadrao, FORMATO_ENDERECO, mapaDeHorarios, PERIODOS_NUMEROS, sugerirEndereco, TEMA_INICIAL, TEMAS_VISUAIS, temaValido, TETO_VISITAS_MAPA, validarPagina, visitasPorFonte, type NumerosDoPeriodo } from '../comum/pagina';
+import { fusoUtilizavel } from '../comum/fuso';
 import { assincrono, erro, guardarCorretor, primeiro } from './acesso';
 import { cartoesDaPrevia, conteudoPagina, contaDoRequest, despublicarTudo, origemPublica, paginaDaConta, sincronizarTudo } from './vitrine';
 import { publicarEvento } from './eventos';
@@ -134,13 +135,13 @@ export async function numerosPagina(dados: NonNullable<Request['dados']>, contaI
 
 /**
  * Contatos da conta do request cadastrados pelo formulário da página (origem canal `pagina`) nos últimos
- * 30 dias. Quem é membro de várias contas lê todas: `conta_id` prende as duas leituras à conta que
+ * `dias` dias. Quem é membro de várias contas lê todas: `conta_id` prende as duas leituras à conta que
  * o request escreve. A campanha é texto livre (uma origem por par), então o teto é o do CRM (5000).
  */
-async function contatosDaPagina(dados: NonNullable<Request['dados']>, contaId: number): Promise<number> {
+async function contatosDaPagina(dados: NonNullable<Request['dados']>, contaId: number, dias = 30): Promise<number> {
   const origens = await dados.varrerTudo('origens', { filtros: { canal: 'pagina', conta_id: contaId }, maximo: 5000 });
   if (!origens.length) return 0;
-  const de = new Date(Date.now() - 30 * 86400e3).toISOString();
+  const de = new Date(Date.now() - dias * 86400e3).toISOString();
   const r = await dados.listar('contatos', { filtros: { origem_id: origens.map((o) => o.id).join(','), conta_id: contaId, 'criado_em[gte]': de }, por_pagina: 1 });
   return r.total;
 }
@@ -149,6 +150,46 @@ paginaRotas.get(
   '/pagina',
   assincrono(async (req, res) => {
     res.json(await visao(req));
+  }),
+);
+
+/**
+ * Números da Página no período (#451): os três de {@link numerosPagina} com `dias` no lugar dos 30, o mapa
+ * de horários e as visitas por fonte, da conta `contaId`. O mapa e as fontes saem da mesma leitura, das
+ * visitas mais recentes até o teto: o `listar` do backend obedece o `por_pagina` escrito aqui (o
+ * `varrerTudo` lançaria acima do `maximo`, sem cortar), e o `total` dele é a contagem real.
+ */
+export async function numerosDoPeriodo(dados: NonNullable<Request['dados']>, contaId: number, dias: NumerosDoPeriodo['dias'], fuso: string): Promise<NumerosDoPeriodo> {
+  const p = await paginaDaConta(dados, contaId);
+  const contatos = await contatosDaPagina(dados, contaId, dias);
+  if (!p?.url_sinal) return { dias, fuso, visitas: null, cliques_whatsapp: null, contatos, medindo_desde: null, horarios: null, fontes: [] };
+  const de = new Date(Date.now() - dias * 86400e3).toISOString();
+  const doTipo = (tipo: string) => ({ tipo, conta_id: contaId, 'ocorrido_em[gte]': de });
+  const [visitas, cliques, primeiroSinal] = await Promise.all([
+    dados.listar('sinais_pagina', { filtros: doTipo('visita'), ordenar: 'ocorrido_em', ordem: 'desc', por_pagina: TETO_VISITAS_MAPA }),
+    dados.listar('sinais_pagina', { filtros: doTipo('whatsapp'), por_pagina: 1 }),
+    dados.listar('sinais_pagina', { filtros: { conta_id: contaId }, ordenar: 'ocorrido_em', ordem: 'asc', por_pagina: 1 }),
+  ]);
+  const total = Number(visitas.total ?? 0);
+  const desde = primeiroSinal.dados[0]?.ocorrido_em;
+  return {
+    dias,
+    fuso,
+    visitas: total,
+    cliques_whatsapp: Number(cliques.total ?? 0),
+    contatos,
+    medindo_desde: desde ? new Date(desde as string).toISOString() : null,
+    horarios: mapaDeHorarios(visitas.dados.map((v) => v.ocorrido_em as string), fuso, total > visitas.dados.length),
+    fontes: visitasPorFonte(visitas.dados),
+  };
+}
+
+paginaRotas.get(
+  '/pagina/numeros',
+  assincrono(async (req, res) => {
+    const dias = PERIODOS_NUMEROS.find((d) => d === Number(req.query.dias)) ?? 30;
+    const fuso = fusoUtilizavel(req.contexto?.fuso) ?? 'America/Sao_Paulo';
+    res.json(await numerosDoPeriodo(req.dados!, contaDoRequest(req), dias, fuso));
   }),
 );
 
