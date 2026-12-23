@@ -13,9 +13,9 @@ Próximo passo no alto e a faixa só na Visão geral.
 | Tudo começa cerca de 12 px mais baixo e há um seletor **Conta** no cabeçalho | Quem captura atende várias contas | Nenhuma |
 | Rótulos "Nova tarefa" e "Registrar um contato" acima dos campos | Todo campo tem rótulo (#192) | Mantidos |
 | Botões das linhas com 34 px; na imagem, menores | D-128 proíbe `pequeno` nestas telas (teste `grupo2`) | Mantidos |
-| Botão principal do Próximo passo é "Mensagem sugerida" ou "Combinar próximo passo"; na imagem, "Decidir" | A ficha não lê as decisões da negociação; a rota traz a abordagem e o passo combinado | Mantido; o Decidir fica no Início e na negociação |
+| Botão principal do Próximo passo é "Mensagem sugerida" ou "Combinar próximo passo"; na imagem, "Decidir" | As capturas são de antes: agora o botão é "Decidir" quando há decisão pendente na negociação do cliente | Resolvido depois das capturas |
 | Menu ⋯ no Próximo passo, nas visitas, nos documentos e nas seleções, e ícone Agendar em Tarefas | Ações de hoje que a imagem não mostra e o roteiro manda manter | Mantidos |
-| Cartão Negócio com o nome, o imóvel, a chance da etapa e o aviso da comissão, sem as etapas passadas em selos | Dados de hoje; a rota não devolve as etapas passadas | Mantido |
+| Cartão Negócio com o nome, o imóvel, a chance da etapa e o aviso da comissão, sem as etapas passadas em selos | Dados de hoje; a rota não devolve a lista das etapas passadas. Cada mudança feita no funil ou na ficha fica na linha do tempo (`negocio.etapa_mudou`, "título: Visita → Proposta"), entre os 50 registros mais recentes | Mantido |
 | "Nova proposta", o imóvel e a diferença para o pedido no cartão Negociação (a diferença entrou depois das capturas) | Já existiam na ficha; o imóvel separa quando há mais de uma | Mantidos |
 | Imóvel em foco pelo código quando não há visita nem envio dele | O negócio só traz o código | Sem rota nova: ver o PR |
 | Sem "aberta 4 vezes", "Viu", validade do link do portal e "Financiamento aprovado" | Nenhuma rota devolve | Fora: ver o PR |

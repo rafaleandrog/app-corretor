@@ -3,27 +3,28 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { reaisCompactos } from '../../comum/crm';
 import { prazoCurto } from '../../comum/prazo';
-import { chamarApi, ehContaTrocada, enviar, formularioQueSalva, gesto, mensagemDeErro } from '../apoio.js';
+import { chamarApi, ehContaTrocada, enviar, formularioQueSalva, gesto, mensagemDeErro, type Gesto } from '../apoio.js';
 import { estadoCarregando, estadoErro } from '../estados.js';
 import { fusoDaConta } from '../recursos.js';
 import { diaPorExtenso, icone, linha, lista, menu, miniatura, pares, rodape } from './ficha-contato-pecas.js';
-import { abrirNegociacao, diferencaDoPedido, novaProposta, ROTULO_ESTADO, vezDe } from './negociacoes.js';
+import { abrirNegociacao, diferencaDoPedido, ROTULO_ESTADO, vezDe } from './negociacoes.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
 type Linha = Record<string, any>;
 
-// Cartões da ficha do cliente que leem a própria rota (rodada 5, #458): os imóveis que combinam, a negociação e os
-// documentos do negócio. Cada um carrega ao entrar na tela e mostra a própria falha: um que não abre não derruba os
-// outros nem a ficha. A ficha é `keyed` pelo cliente, então cada elemento nasce e morre com um cliente só.
+// Cartões da ficha do cliente com a própria falha (rodada 5, #458): um que não abre não derruba os outros nem a ficha.
+// Os imóveis que combinam e os documentos leem a própria rota ao entrar na tela; a negociação recebe da ficha a leitura
+// que o Próximo passo também usa. A ficha é `keyed` pelo cliente, e os documentos, pelo negócio: cada elemento nasce e
+// morre com um cliente e um negócio só.
 
 abstract class CartaoQueCarrega extends LitElement {
   @state() protected falha = false;
   @state() protected ocupado = false;
   /** Só a leitura mais recente grava. */
   private pedido = 0;
-  /** A conta em que o cartão nasceu: trocada em qualquer await, tudo termina em silêncio (issue #144). */
-  protected readonly vida = gesto();
+  /** O gesto da visita, que a ficha entrega: trocada a conta ou o cliente em qualquer await, tudo termina em silêncio. */
+  @property({ attribute: false }) vida: Gesto = gesto();
 
   connectedCallback() {
     super.connectedCallback();
@@ -116,7 +117,7 @@ export class PcFichaCombinam extends CartaoQueCarrega {
     titulo: [i.titulo ?? i.codigo, i.bairro].filter(Boolean).join(' · '),
     apoio: [i.preco_c ? reaisCompactos(i.preco_c) : 'Preço sob consulta', i.area_m2 ? `${Number(i.area_m2).toLocaleString('pt-BR')} m²` : '', `combina em ${new Intl.ListFormat('pt-BR').format(i.motivos)}`].filter(Boolean).join(' · '),
     fim: i.enviado_em
-      ? html`<urbi-prosa papel="apoio" inline>enviado em ${diaPorExtenso(i.enviado_em, fusoDaConta())}</urbi-prosa>`
+      ? html`<urbi-prosa papel="secundario" inline>enviado em ${diaPorExtenso(i.enviado_em, fusoDaConta())}</urbi-prosa>`
       : html`<urbi-botao variante="secundario" ariaLabel=${`Enviar ${i.titulo ?? i.codigo}`} ?carregando=${this.enviando === i.id} @click=${() => this.avisar('enviar', i)}>Enviar</urbi-botao>`,
   });
 
@@ -147,22 +148,15 @@ const QUEM_NEGOCIA: Record<string, string> = { ia: 'Negociador', humano: 'Negoci
 const VEZ: Record<string, string> = { voce: 'Você', negociador: 'Negociador', corretor: 'Você', cliente: 'Cliente', proprietario: 'Proprietário' };
 const encerrada = (n: Linha) => n.estado === 'ganha' || n.estado === 'perdida';
 
-/** A negociação do cliente: a última oferta, de quem é a vez e quem negocia. Nada do mandato (a rota nem o devolve). */
+/** A negociação do cliente: a última oferta, de quem é a vez e quem negocia. Nada do mandato (a rota nem o devolve). Sobe `tentar` e `nova-proposta`: quem lê e grava é a ficha. */
 @customElement('pc-ficha-negociacao')
-export class PcFichaNegociacao extends CartaoQueCarrega {
-  @property({ type: Number }) contatoId = 0;
+export class PcFichaNegociacao extends LitElement {
   @property() nome = '';
-  @state() private linhas: Linha[] | null = null;
+  /** A leitura da ficha (`/negociacoes?contato_id=`); `null` enquanto não chega. */
+  @property({ attribute: false }) linhas: Linha[] | null = null;
+  @property({ type: Boolean }) falha = false;
 
-  protected ler() {
-    return chamarApi(`/negociacoes?contato_id=${this.contatoId}&por_pagina=50`);
-  }
-
-  protected guardar(r: any) {
-    this.linhas = r?.dados ?? [];
-  }
-
-  private nova = () => void novaProposta({ id: this.contatoId, nome: this.nome }).then((n) => n && this.vida.vivo() && abrirNegociacao(n));
+  private nova = () => void this.dispatchEvent(new CustomEvent('nova-proposta'));
 
   private vez(n: Linha): string {
     const vez = vezDe(n as { estado: string; conduzida_por: string }, false);
@@ -173,7 +167,7 @@ export class PcFichaNegociacao extends CartaoQueCarrega {
 
   /** A em andamento (a mais recente), aberta em pares; as outras, uma linha cada. */
   private corpo() {
-    if (this.falha) return estadoErro({ mensagem: 'Não foi possível ler as negociações.', aoTentar: this.carregar });
+    if (this.falha) return estadoErro({ mensagem: 'Não foi possível ler as negociações.', aoTentar: () => void this.dispatchEvent(new CustomEvent('tentar')) });
     if (!this.linhas) return estadoCarregando('Carregando a negociação…');
     const n = this.linhas.find((x) => !encerrada(x)) ?? this.linhas[0];
     if (!n) {

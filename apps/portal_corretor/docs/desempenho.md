@@ -321,7 +321,7 @@ proprietário nem o endereço completo). O envio conta como contato com o client
 do tempo. A ficha do imóvel mostra a quem ele foi enviado.
 
 Com a Página no ar e o imóvel publicado, a mensagem leva um link rastreado: o cartão
-**Enviados ao cliente** da ficha mostra quantas vezes ele abriu — ver [Página, ficha pública e link rastreado](minha-pagina.md#link-rastreado).
+**Enviados** da ficha (aba **Imóveis**) mostra quando ele abriu e quantos cliques teve — ver [Página, ficha pública e link rastreado](minha-pagina.md#link-rastreado).
 
 ## Dados de demonstração
 

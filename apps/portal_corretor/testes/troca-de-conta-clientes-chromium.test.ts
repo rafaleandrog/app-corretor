@@ -45,15 +45,21 @@ const CONTATO = (c) => ({
   observacoes: null, perfil_busca: null,
 });
 const FICHA = (c) => ({
-  contato: CONTATO(c), negocios: [], atividades: [], visitas: [], linha_do_tempo: [], consentimento: null, abordagem: null, classificacoes: [],
+  contato: CONTATO(c), negocios: [{ id: c * 10, titulo: 'Compra CONTA ' + c, pipeline: 'compra', etapa_id: 1, etapa_nome: 'Proposta', etapa_tipo: 'aberta' }], atividades: [], visitas: [], linha_do_tempo: [], consentimento: null, abordagem: null, classificacoes: [],
 });
 function responder(metodo, caminho, c) {
+  if (window.RECUSAR && metodo !== 'GET') throw Object.assign(new Error('Recusado.'), { status: 502 });
   if (caminho === '/conta') return { configuracoes: {} };
   if (caminho === '/contatos') return { dados: [CONTATO(c)], total: 1 };
   if (caminho === '/funil/etapas') return { etapas: [] };
   if (caminho === '/envios') return { dados: [] };
   if (caminho === '/selecoes') return { dados: [] };
   if (caminho === '/imoveis') return { dados: [{ id: c + 1, codigo: 'IM-' + c, titulo: 'Casa CONTA ' + c, tipo: 'casa', autorizacao_vigente: true }], total: 1, paginas: 1 };
+  const d = /^\\/negocios\\/(\\d+)\\/documentos/.exec(caminho);
+  if (d) {
+    if (Number(d[1]) !== c * 10) throw Object.assign(new Error('Não encontrado.'), { status: 404, codigo: 'NAO_ENCONTRADO' });
+    return { feitos: 0, total: 1, itens: [{ id: 1, nome: 'RG CONTA ' + c, feito: false, feito_em: null }] };
+  }
   const m = /^\\/contatos\\/(\\d+)(\\/.*)?$/.exec(caminho);
   if (m) {
     if (Number(m[1]) !== c + 1) throw Object.assign(new Error('Não encontrado.'), { status: 404, codigo: 'NAO_ENCONTRADO' });
@@ -277,6 +283,40 @@ for (const modo of MODOS) {
       assert.deepEqual(r.avisos, []);
       assert.deepEqual(r.alertas, []);
     });
+  });
+
+  test(`Ficha do contato (${modo}): tarefa rápida e documento com a escrita em voo; a conta muda; nada é avisado nem reenviado em B`, async (t) => {
+    for (const falha of [false, true]) {
+      await cenario(t, modo, '/clientes?item=101&secao=negocio', async (p) => {
+        await p.evaluate(() => {
+          const w = window as any;
+          w.SEGURAR = (m: string) => m !== 'GET';
+          const campo = w.todos().find((e: any) => e.matches('urbi-input[label="Nova tarefa"]'));
+          campo.dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Ligar para o banco' } }));
+          campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+          // A linha nasce na lista do primitivo, que aqui não está registrado: o gesto é o do próprio cartão.
+          const docs = w.achar('pc-ficha-documentos');
+          void docs.marcar(docs.dados.itens[0], true);
+        });
+        await esperar(p, 50);
+        const emVoo = await p.evaluate(() => (window as any).chamadas.filter((c: string) => /^(POST|PATCH) /.test(c)));
+        assert.equal(emVoo.length, 2);
+        assert.match(emVoo[0], /^POST \/atividades @100/);
+        assert.match(emVoo[1], /^PATCH \/negocios\/1000\/documentos\/1 @100/);
+        await trocar(p);
+        await esperar(p);
+        await p.evaluate((f: boolean) => {
+          const w = window as any;
+          if (f) w.RECUSAR = true;
+          w.liberar();
+        }, falha);
+        await esperar(p);
+        const r = await depoisDaTroca(p);
+        assert.deepEqual(escritas(r), []);
+        assert.deepEqual([r.avisos, r.alertas], [[], []]);
+        assert.ok(!(await p.evaluate(() => (window as any).todos().some((e: any) => e.localName === 'urbi-card' && /RG CONTA 100/.test(e.textContent)))));
+      });
+    }
   });
 
   test(`Ficha do contato (${modo}): sem troca, "Remover" segue como antes (PATCH em A e volta à lista)`, async (t) => {

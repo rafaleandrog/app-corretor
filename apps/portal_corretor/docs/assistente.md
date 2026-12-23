@@ -41,8 +41,7 @@ Dá para perguntar por escrito ou ditar pelo microfone do campo, quando a transc
 - Se o manual não cobre o assunto, ele diz que não sabe e sugere falar com a equipe da plataforma
   que deu o seu acesso. Ele não inventa funcionalidade.
 
-Na ficha do cliente, o item **Perguntar ao Assistente** do menu **Mais** abre o Assistente já sobre aquele cliente.
-Abrir o Assistente com a ficha de um cliente na tela também o leva junto. O nome dele aparece no alto ("Sobre: …"), e **Tirar** volta à conversa geral.
+Abrir o Assistente (o do cabeçalho do app) com a ficha de um cliente na tela já o leva junto. O nome dele aparece no alto ("Sobre: …"), e **Tirar** volta à conversa geral.
 
 ## O que ele faz, com confirmação
 

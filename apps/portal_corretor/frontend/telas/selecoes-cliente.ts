@@ -287,16 +287,17 @@ export class PcSelecoesCliente extends LitElement {
     }
   }
 
-  /** Uma linha por seleção: quando saiu e o que o cliente achou; o link e a validade à direita. */
+  /** Uma linha por seleção: quando saiu, os imóveis que foram nela e o que o cliente achou; o link e a validade à direita. */
   private selecao(s: Linha) {
     const fuso = fusoDaConta();
     const situacao = s.revogada_em ? { cor: 'padrao', rotulo: 'revogada' } : s.valida ? { cor: 'sucesso', rotulo: `vale até ${diaPorExtenso(s.expira_em, fuso)}` } : { cor: 'alerta', rotulo: 'vencida' };
     const n = s.itens.length;
-    const reacoes = s.itens.filter((i: Linha) => i.reacao).map((i: Linha) => `${i.imovel_codigo ?? `#${i.imovel_id}`}: ${ROTULO_REACAO[i.reacao] ?? i.reacao}`);
+    const imoveis = s.itens.map((i: Linha) => `${i.imovel_codigo ?? `#${i.imovel_id}`}${i.reacao ? `: ${ROTULO_REACAO[i.reacao] ?? i.reacao}` : ''}`);
+    if (!s.itens.some((i: Linha) => i.reacao)) imoveis.push('sem resposta ainda');
     return linha({
       inicio: icone('fa-solid fa-link'),
       titulo: `${s.titulo} · ${n} ${n === 1 ? 'imóvel' : 'imóveis'}`,
-      apoio: `${diaPorExtenso(s.enviada_em, fuso)} · ${reacoes.join(' · ') || 'sem resposta ainda'}`,
+      apoio: `${diaPorExtenso(s.enviada_em, fuso)} · ${imoveis.join(' · ')}`,
       fim: html`<urbi-badge cor=${situacao.cor}>${situacao.rotulo}</urbi-badge>
         ${s.valida && s.link
           ? html`<urbi-botao variante="secundario" ariaLabel=${`Copiar o link de ${s.titulo}`} title="Copia a mensagem com o link" @click=${() => copiar(this.vida, mensagemSelecao(this.nome, s.link, n), 'Mensagem copiada.')}>Copiar link</urbi-botao>

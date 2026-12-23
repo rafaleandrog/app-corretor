@@ -1,8 +1,10 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { repeat } from 'lit/directives/repeat.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { novaSelecao } from './selecoes-cliente.js';
 import './ficha-contato-cartoes.js';
+import { abrirNegociacao, novaProposta } from './negociacoes.js';
 import { lembrarContato } from './assistente.js';
 import { haQuanto } from '../../comum/conversas';
 import { OBJETIVOS_MENSAGEM } from '../../comum/mensagens';
@@ -15,7 +17,7 @@ import {
 import { linkWhatsapp } from '../../comum/pagina';
 import { prazoCurto } from '../../comum/prazo';
 import { quandoCurto, quandoDaTarefa } from '../../comum/tarefa';
-import { abaDaUrl, abaNaUrl, chamarApi, chamarFetch, chip, contaDeTrabalho, seNaoContaTrocada, dataHora, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, juntarDataHora, mensagemDeErro, noCelular, opcoes, opcoesChip, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil, type Acao } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, chamarApi, chamarFetch, chip, contaDeTrabalho, ContaTrocada, seNaoContaTrocada, dataHora, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, juntarDataHora, mensagemDeErro, noCelular, opcoes, opcoesChip, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil, type Acao, type Gesto } from '../apoio.js';
 import type { AcaoCabecalho, Cabecalho } from '../cabecalho.js';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoErro, estadoTela } from '../estados.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
@@ -88,6 +90,15 @@ const REACAO: Record<string, { rotulo: string; cor: string }> = {
 };
 const CANAL_ENVIO: Record<string, string> = { whatsapp: 'pelo WhatsApp', email: 'por e-mail', presencial: 'pessoalmente' };
 
+/**
+ * A negociação que espera a decisão do corretor (`aguardando_corretor`, o recorte de "Precisa de você"; a `ativa` que
+ * ele conduz não espera decisão). Mais de uma: a que vence antes; sem prazo, a mais recente (a ordem da rota).
+ */
+export function negociacaoEsperando(linhas: Linha[] | null): Linha | null {
+  const prazoDe = (n: Linha) => (n.proposta_vale_ate ? new Date(n.proposta_vale_ate).getTime() : Number.MAX_SAFE_INTEGER);
+  return (linhas ?? []).filter((n) => n.estado === 'aguardando_corretor').sort((a, b) => prazoDe(a) - prazoDe(b))[0] ?? null;
+}
+
 interface EstadoFicha {
   ficha: Ficha | null;
   envios: Linha[];
@@ -127,6 +138,9 @@ interface EstadoFicha {
   /** Avançam quando a ficha grava o que os cartões que leem a própria rota mostram. */
   versaoCombinam: number;
   versaoSelecoes: number;
+  /** As negociações do cliente: uma leitura só, para o Próximo passo e o cartão Negociação. `null`: ainda não lidas, ou a leitura falhou. */
+  negociacoes: Linha[] | null;
+  falhaNegociacoes: boolean;
   /** A reação mais recente do cliente a cada imóvel, das seleções. */
   reacoes: ReadonlyMap<number, string>;
 }
@@ -144,12 +158,24 @@ export class FichaContato {
   /** Só a leitura mais recente grava (a carga e a releitura do aviso de atividade podem se sobrepor). */
   private pedidoCarga = 0;
   private sondada = false;
+  /** A conta em que a ficha nasceu (`fichaDe` cria outra a cada conta, issue #144). */
+  private readonly naConta = gesto();
   /**
-   * A conta em que a ficha nasceu (`fichaDe` cria outra a cada conta). Toda continuação passa por
-   * `vida.esperar`: trocada a conta em qualquer await (diálogo aberto, carga, envio em voo), o gesto
-   * termina em silêncio, sem escrita, estado, aviso nem navegação (issue #144).
+   * O gesto da visita: vale enquanto a conta é a mesma e este cliente está na tela. Toda continuação passa por
+   * `vida.esperar`: trocada a conta ou o cliente em qualquer await (diálogo aberto, carga, envio em voo), termina em
+   * silêncio, sem nova escrita, cópia, aviso, janela nem navegação sobre a ficha de outro. O que já foi gravado fica.
    */
-  readonly vida = gesto();
+  readonly vida: Gesto = {
+    vivo: () => this.naConta.vivo() && this.naTela,
+    esperar: async <T>(passo: T | PromiseLike<T>): Promise<T> => {
+      const r = await this.naConta.esperar(passo).catch((e) => {
+        throw this.naTela ? e : new ContaTrocada();
+      });
+      if (!this.naTela) throw new ContaTrocada();
+      return r;
+    },
+    encerrado: (e) => this.naConta.encerrado(e) || !this.naTela,
+  };
 
   constructor(readonly contatoId: number) {
     const avisar = () => this.ouvintes.forEach((f) => f());
@@ -158,7 +184,7 @@ export class FichaContato {
       resumo: null, resumindo: false, sugestao: null, sugerindo: false, criandoTarefa: false, naoLidas: 0,
       editando: null, rascunho: null, salvandoValores: false, erroValores: null,
       nota: '', erroNota: null, filtro: 'tudo', mostrar: POR_VEZ, tarefa: '', erroTarefa: null, concluindo: new Set(),
-      enviando: null, versaoCombinam: 0, versaoSelecoes: 0, reacoes: new Map(),
+      enviando: null, versaoCombinam: 0, versaoSelecoes: 0, negociacoes: null, falhaNegociacoes: false, reacoes: new Map(),
       aba: secaoDaFicha(),
     };
     this.s = new Proxy(inicial, {
@@ -178,6 +204,11 @@ export class FichaContato {
   /** Esta ainda é a ficha na tela: a aberta e com alguma coluna ouvindo (a visita não acabou). */
   private get ativa(): boolean {
     return aberta?.ficha === this && this.emUso;
+  }
+
+  /** Este cliente está na tela, nesta ficha ou na que a substituiu (os três elementos recriados, como ao girar o celular). */
+  private get naTela(): boolean {
+    return aberta?.ficha.contatoId === this.contatoId && aberta.ficha.emUso;
   }
 
   /** Uma coluna entra. Enquanto houver alguma, a ficha relê (uma vez, pelas duas) a cada atividade criada para este cliente. */
@@ -270,7 +301,24 @@ export class FichaContato {
     else irParaComQuery(enderecoDaConversaNaFicha(this.contatoId));
   }
 
-  async carregar() {
+  private pedidoNegociacoes = 0;
+  /** As negociações, com a falha só delas. A leitura mais recente vale; a que falhou não deixa dado velho na tela. */
+  private async lerNegociacoes() {
+    const pedido = ++this.pedidoNegociacoes;
+    this.s.falhaNegociacoes = false;
+    try {
+      const r = await this.vida.esperar(chamarApi(`/negociacoes?contato_id=${this.contatoId}&por_pagina=50`));
+      if (pedido === this.pedidoNegociacoes) this.s.negociacoes = r?.dados ?? [];
+    } catch (e) {
+      if (this.vida.encerrado(e) || pedido !== this.pedidoNegociacoes) return;
+      this.s.negociacoes = null;
+      this.s.falhaNegociacoes = true;
+    }
+  }
+
+  async carregar(): Promise<void> {
+    // Substituída com um gesto em voo: quem relê é a ficha que está na tela.
+    if (aberta && aberta.ficha !== this && this.vida.vivo()) return aberta.ficha.carregar();
     const pedido = ++this.pedidoCarga;
     this.s.falha = null;
     if (this.sugerirDaUrl) filtrosNaUrl(filtrosDaUrl(), {}, ['sugerir']);
@@ -282,6 +330,8 @@ export class FichaContato {
         chamarApi(`/envios?contato_id=${this.contatoId}`).catch(() => null),
         // Idem a contagem da aba Conversa (este GET não grava nada): sem ela a aba abre sem número.
         chamarApi(`/conversas?contato_id=${this.contatoId}`).catch(() => null),
+        // Junto da ficha, para a ação principal do Próximo passo não trocar debaixo do dedo.
+        this.lerNegociacoes(),
       ]));
       if (pedido !== this.pedidoCarga) return;
       // Quem gasta o `?sugerir=1` é a leitura que vale: a que perdeu a vez não o leva embora.
@@ -409,9 +459,10 @@ export class FichaContato {
     const fuso = fusoDaConta();
     const quando = quandoDaTarefa('hoje', new Date(), fuso);
     try {
-      const criada = await this.vida.esperar(enviar('POST', '/atividades', { tipo: 'tarefa', titulo, quando: quando.toISOString(), contato_id: this.contatoId }));
+      // Só a conta: criada, as outras telas ficam sabendo mesmo que o corretor já tenha saído deste cliente.
+      const criada = await this.naConta.esperar(enviar('POST', '/atividades', { tipo: 'tarefa', titulo, quando: quando.toISOString(), contato_id: this.contatoId }));
       if (this.s.tarefa.trim() === titulo) this.s.tarefa = '';
-      urbiVerso.notificar(`Tarefa criada para ${quandoCurto(quando, new Date(), fuso)}.`, 'sucesso');
+      if (this.vida.vivo()) urbiVerso.notificar(`Tarefa criada para ${quandoCurto(quando, new Date(), fuso)}.`, 'sucesso');
       // A ficha relê por este aviso (`ouvir`), como as outras telas que mostram atividades.
       anunciarAtividade(criada);
     } catch (e) {
@@ -452,6 +503,7 @@ export class FichaContato {
       (v) => ({ ...v, imovel_id: v.imovel_id ? Number(v.imovel_id) : null, contato_id: this.contatoId }),
       { gesto: this.vida },
     ).then((r) => {
+      if (!this.vida.vivo()) return;
       // O negócio que já nasce na Proposta pode abrir a negociação (gatilho `etapa_proposta`).
       const aviso = avisoDeEntrada((r as Linha | null)?.negociador_entrou);
       if (aviso) urbiVerso.notificar(aviso, 'info');
@@ -560,7 +612,12 @@ export class FichaContato {
   private marcarPerdido(negocio: Linha) {
     return this.calado(async () => {
       const etapa = (await this.etapasDo(negocio)).find((e) => e.tipo === 'perdida');
-      if (!etapa || !this.vida.vivo()) return;
+      if (!this.vida.vivo()) return;
+      if (!etapa) {
+        // Sem etapa nenhuma, `etapasDo` já disse o que houve.
+        if (this.s.etapas.length) await urbiVerso.alertar({ titulo: 'Este funil não tem etapa de perda', mensagem: 'Ative a etapa de perda do funil para marcar o negócio como perdido.', tipo: 'alerta' });
+        return;
+      }
       const r = await formularioQueSalva({
         titulo: 'Por que perdeu?',
         campos: [{ nome: 'motivo', tipo: 'selecao', rotulo: 'Motivo', obrigatorio: true, opcoes: opcoes(ROTULO_MOTIVO_PERDA) }],
@@ -573,11 +630,12 @@ export class FichaContato {
     });
   }
 
-  /** Ação do cabeçalho sobre o negócio: com um só em andamento, já nele; com mais, a aba Negócio, para escolher qual. */
-  private noNegocio(fn: (n: Linha) => unknown) {
+  /** Ação do cabeçalho sobre o negócio: com um só em andamento, já nele; com mais, a aba Negócio, dizendo onde (`onde`) escolher qual. */
+  private noNegocio(fn: (n: Linha) => unknown, onde: string) {
     const abertos = this.abertos();
-    if (abertos.length === 1) void fn(abertos[0]);
-    else this.escolherAba('negocio');
+    if (abertos.length === 1) return void fn(abertos[0]);
+    this.escolherAba('negocio');
+    if (abertos.length) urbiVerso.notificar(`São ${abertos.length} negócios em andamento. Na aba Negócio, use ${onde} no cartão do negócio certo.`, 'info');
   }
 
   /** Quem é o cliente, para as janelas que nascem com ele escolhido. */
@@ -591,14 +649,27 @@ export class FichaContato {
   }
 
   /** "Enviar uma seleção de imóveis", do cabeçalho: o mesmo fluxo de "Nova seleção" da aba Imóveis. */
-  private enviarSelecao() {
-    if (!this.vida.vivo()) return;
-    void novaSelecao(this.vida, this.quem, {
-      criada: async () => {
-        await this.reler();
-        this.s.versaoSelecoes++;
-      },
-    });
+  private async enviarSelecao() {
+    if (this.enviandoSelecao || !this.vida.vivo()) return;
+    this.enviandoSelecao = true;
+    try {
+      await novaSelecao(this.vida, this.quem, {
+        criada: async () => {
+          await this.reler();
+          this.s.versaoSelecoes++;
+          this.s.versaoCombinam++;
+        },
+      });
+    } finally {
+      this.enviandoSelecao = false;
+    }
+  }
+  private enviandoSelecao = false;
+
+  /** "Nova proposta" (cartão Negociação): criada, abre a negociação, se este cliente ainda está na tela. */
+  private async proposta() {
+    const id = await novaProposta(this.quem);
+    if (id && this.vida.vivo()) abrirNegociacao(id);
   }
 
   /** "Agendar": a janela da Nova tarefa com este cliente já escolhido e também com o tipo Visita. Criada, a ficha relê pelo aviso (`ouvir`). */
@@ -881,20 +952,30 @@ export class FichaContato {
     return partes.charAt(0).toUpperCase() + partes.slice(1);
   }
 
-  /** O nome, a frase, "Mensagem" (a aba Conversa) e o menu com o que se faz com o cliente de qualquer aba. */
+  /** Ligar e Mandar um e-mail, com o telefone e o e-mail do cadastro de agora. */
+  private abrirContato(por: 'tel' | 'mailto') {
+    const { telefone, email } = this.s.ficha!.contato;
+    const destino = por === 'tel' ? String(telefone ?? '').replace(/[^\d+]/g, '') : email;
+    if (destino) window.open(`${por}:${destino}`, '_self');
+  }
+
+  /**
+   * O nome, a frase, "Mensagem" (a aba Conversa) e o menu com o que se faz com o cliente de qualquer aba. O app só
+   * redesenha o cabeçalho quando o texto dele muda: toda ação lê a ficha no clique, nunca o `c` daqui.
+   */
   cabecalho(): Pick<Cabecalho, 'titulo' | 'subtitulo' | 'acoes'> {
     const c = this.s.ficha!.contato;
     const temTelefone = !!linkWhatsapp(c.telefone, '-');
     const emAndamento = this.abertos().length > 0;
     const itens: (Acao | false)[] = [
-      temTelefone && { rotulo: 'Ligar', icone: 'fa-solid fa-phone', aoEscolher: () => void window.open(`tel:${String(c.telefone).replace(/[^\d+]/g, '')}`, '_self') },
+      temTelefone && { rotulo: 'Ligar', icone: 'fa-solid fa-phone', aoEscolher: () => this.abrirContato('tel') },
       temTelefone && { rotulo: 'Abrir o WhatsApp', icone: 'fa-brands fa-whatsapp', aoEscolher: () => this.abrirWhatsapp() },
-      !!c.email && { rotulo: 'Mandar um e-mail', icone: 'fa-solid fa-envelope', aoEscolher: () => void window.open(`mailto:${c.email}`, '_self') },
+      !!c.email && { rotulo: 'Mandar um e-mail', icone: 'fa-solid fa-envelope', aoEscolher: () => this.abrirContato('mailto') },
       { rotulo: 'Marcar visita', icone: 'fa-solid fa-calendar-plus', aoEscolher: () => this.marcarVisita() },
-      { rotulo: 'Enviar uma seleção de imóveis', icone: 'fa-solid fa-share-nodes', aoEscolher: () => this.enviarSelecao() },
-      emAndamento && { rotulo: 'Mudar de etapa', icone: 'fa-solid fa-arrow-right-arrow-left', aoEscolher: () => this.noNegocio((n) => this.moverEtapa(n)) },
+      { rotulo: 'Enviar uma seleção de imóveis', icone: 'fa-solid fa-share-nodes', aoEscolher: () => void this.enviarSelecao() },
+      emAndamento && { rotulo: 'Mudar de etapa', icone: 'fa-solid fa-arrow-right-arrow-left', aoEscolher: () => this.noNegocio((n) => this.moverEtapa(n), '"Mudar etapa"') },
       { rotulo: 'Editar o cadastro', icone: 'fa-solid fa-pen', aoEscolher: () => this.editar() },
-      emAndamento && { rotulo: 'Marcar como perdido', icone: 'fa-solid fa-ban', perigo: true, aoEscolher: () => this.noNegocio((n) => this.marcarPerdido(n)) },
+      emAndamento && { rotulo: 'Marcar como perdido', icone: 'fa-solid fa-ban', perigo: true, aoEscolher: () => this.noNegocio((n) => this.marcarPerdido(n), '"Marcar como perdido", no menu ⋯,') },
     ];
     const noMenu = itens.filter((a): a is Acao => !!a).map((a): AcaoCabecalho => ({ ...a, noMenu: true }));
     return { titulo: c.nome, subtitulo: this.frase(), acoes: [{ rotulo: 'Mensagem', icone: 'fa-brands fa-whatsapp', aoEscolher: () => this.abrirConversa() }, ...noMenu] };
@@ -963,7 +1044,7 @@ export class FichaContato {
 
   /** Imóveis que combinam: três na Visão geral, a lista inteira na aba Imóveis. */
   private combinam(resumido: boolean) {
-    return html`<pc-ficha-combinam .contatoId=${this.contatoId} ?resumido=${resumido} .versao=${this.s.versaoCombinam} .enviando=${this.s.enviando}
+    return html`<pc-ficha-combinam .vida=${this.vida} .contatoId=${this.contatoId} ?resumido=${resumido} .versao=${this.s.versaoCombinam} .enviando=${this.s.enviando}
       @enviar=${(e: CustomEvent<{ id: number }>) => void this.enviarImovel(Number(e.detail.id))}
       @editar-perfil=${() => this.editarPerfil()} @ver-todos=${() => this.escolherAba('imoveis')}></pc-ficha-combinam>`;
   }
@@ -1000,7 +1081,10 @@ export class FichaContato {
         }}></urbi-chips-atalho>
       ${doTipo.length
         ? porDia(doTipo.slice(0, mostrar), fuso).map((d) => html`<urbi-card titulo=${tituloDoDia(d.itens[0].ocorrido_em, fuso)}>${lista(d.itens, this.registro(false))}</urbi-card>`)
-        : html`<urbi-card><urbi-prosa papel="secundario">${todos.length ? 'Nada deste tipo entre os registros mais recentes.' : 'Nada registrado ainda. Anote cada conversa no campo acima.'}</urbi-prosa></urbi-card>`}
+        : filtro === 'propostas'
+          ? html`<urbi-card><urbi-prosa papel="secundario">Nenhuma proposta feita pelo portal entre os registros mais recentes. As ofertas que você registra ficam na aba Negócio.</urbi-prosa>
+              ${rodape('Ver na aba Negócio', () => this.escolherAba('negocio'))}</urbi-card>`
+          : html`<urbi-card><urbi-prosa papel="secundario">${todos.length ? 'Nada deste tipo entre os registros mais recentes.' : 'Nada registrado ainda. Anote cada conversa no campo acima.'}</urbi-prosa></urbi-card>`}
       ${doTipo.length > mostrar
         ? rodape('Mostrar atividades mais antigas', () => (this.s.mostrar += POR_VEZ))
         : todos.length >= TETO_LINHA_DO_TEMPO
@@ -1011,7 +1095,7 @@ export class FichaContato {
   // ---------- Próximo passo (o destaque) ----------
 
   /** A mensagem sugerida aberta: os objetivos de um toque, o texto e o envio. */
-  private sugestaoAberta(sugestao: Sugestao) {
+  private sugestaoAberta(sugestao: Sugestao, haDecisao: boolean) {
     const { contato: c, abordagem: a } = this.s.ficha!;
     const temTelefone = !!linkWhatsapp(c.telefone, '-');
     return html`<urbi-chips-atalho ativo=${sugestao.objetivo}
@@ -1022,17 +1106,32 @@ export class FichaContato {
         ? `Escrita pela IA a partir ${sugestao.objetivo === 'playbook' ? 'do playbook' : 'do objetivo'} e do histórico: revise antes de enviar.`
         : sugestao.objetivo === 'playbook' ? 'Texto do playbook (a IA da mensagem sugerida não está liberada).' : 'Modelo pronto (a IA da mensagem sugerida não está liberada): ajuste ao seu jeito.'}</urbi-prosa>
       <urbi-linha quebrar>
-        <urbi-botao icone=${temTelefone ? 'fa-brands fa-whatsapp' : 'fa-solid fa-copy'} @click=${() => this.fazerAgora()}>${temTelefone ? 'Fazer agora' : 'Copiar texto'}</urbi-botao>
+        <urbi-botao variante=${haDecisao ? 'secundario' : nothing} icone=${temTelefone ? 'fa-brands fa-whatsapp' : 'fa-solid fa-copy'} @click=${() => this.fazerAgora()}>${temTelefone ? 'Fazer agora' : 'Copiar texto'}</urbi-botao>
         ${temTelefone ? html`<urbi-botao variante="texto" @click=${() => this.copiar(sugestao.mensagem)}>Copiar</urbi-botao>` : nothing}
         <urbi-botao variante="texto" @click=${() => (this.s.sugestao = null)}>Fechar</urbi-botao>
       </urbi-linha>`;
   }
 
-  /** O que fazer agora: a abordagem do playbook ou o que foi combinado, o prazo e a ação. Aparece só aqui. */
+  /** A decisão que falta: uma frase com a oferta, se houver, e o prazo da última proposta. O motivo a ficha não sabe, e não diz. */
+  private decisaoPendente(n: Linha) {
+    const imovel = n.imovel_titulo ?? n.imovel_codigo ?? n.codigo;
+    const prazo = prazoCurto(n.proposta_vale_ate, { fuso: fusoDaConta() });
+    const oferta = n.ultima_oferta_c ? `, com a última oferta em ${reaisCompactos(Number(n.ultima_oferta_c))}` : '';
+    return html`<urbi-prosa>A negociação${imovel ? ` de ${imovel}` : ''} espera a sua decisão${oferta}.</urbi-prosa>
+      ${prazo ? html`<urbi-prosa papel=${prazo.quando === 'vencido' ? 'alerta' : 'secundario'}>${prazo.quando === 'vencido' ? 'A última proposta já venceu' : `A última proposta vale até ${prazo.texto}`}</urbi-prosa>` : nothing}`;
+  }
+
+  /**
+   * O que fazer agora, com o prazo e a ação. Aparece só aqui. Vem primeiro a negociação que espera a decisão do
+   * corretor; sem ela (ou sem conseguir ler as negociações), a abordagem do playbook ou o que foi combinado. O que
+   * perde o botão para o "Decidir" continua no menu ⋯, e a abordagem e o combinado, em texto.
+   */
   renderPasso() {
     if (!this.s.ficha) return nothing;
     const { contato: c, abordagem: a } = this.s.ficha;
+    const { sugestao } = this.s;
     const fuso = fusoDaConta();
+    const decisao = negociacaoEsperando(this.s.negociacoes);
     const nada = !a && !c.proximo_passo;
     const combinado = prazoCurto(c.proximo_passo_em, { fuso });
     const prazo = a ? prazoCurto(a.vence_em, { fuso }) : combinado;
@@ -1040,25 +1139,35 @@ export class FichaContato {
     const quando = atrasado ? 'Atrasado' : prazo ? `Até ${prazo.texto}` : '';
     const detalhe = a ? [quando, `por ${CANAL[a.canal_sugerido] ?? a.canal_sugerido}`, `etapa ${a.etapa_nome}`].filter(Boolean).join(' · ') : quando;
     const doMenu: (Acao | false)[] = [
-      !nada && { rotulo: 'Combinar próximo passo', icone: 'fa-solid fa-pen', aoEscolher: () => this.proximoPasso() },
-      nada && { rotulo: 'Mensagem sugerida', icone: 'fa-solid fa-message', aoEscolher: () => void this.sugerir() },
+      (!nada || !!decisao || !!sugestao) && { rotulo: 'Combinar próximo passo', icone: 'fa-solid fa-pen', aoEscolher: () => this.proximoPasso() },
+      (nada || !!decisao) && { rotulo: 'Mensagem sugerida', icone: 'fa-solid fa-message', aoEscolher: () => void this.sugerir() },
       !!a && { rotulo: 'Fiz', icone: 'fa-solid fa-check', aoEscolher: () => void this.abordagemFeita() },
       !!a && { rotulo: 'Virar tarefa', icone: 'fa-solid fa-list-check', aoEscolher: () => void this.virarTarefa() },
+      !!a && (!!decisao || !!sugestao) && { rotulo: 'Adiar', icone: 'fa-solid fa-clock', aoEscolher: () => void this.adiarAbordagem() },
     ];
+    const abordagemOuCombinado = decisao
+      ? nada
+        ? nothing
+        : html`<urbi-prosa papel=${atrasado ? 'alerta' : 'secundario'}>${a ? 'Abordagem' : 'Combinado'}: ${[a?.abordagem ?? c.proximo_passo, detalhe].filter(Boolean).join(' · ')}</urbi-prosa>`
+      : html`<urbi-prosa papel=${nada ? 'secundario' : nothing}>${a?.abordagem ?? c.proximo_passo ?? 'Nada combinado e nenhum negócio em andamento.'}</urbi-prosa>
+          ${detalhe ? html`<urbi-prosa papel=${atrasado ? 'alerta' : 'secundario'}>${detalhe}</urbi-prosa>` : nothing}`;
     return html`<urbi-card titulo="Próximo passo" icone="fa-solid fa-forward">
       <span slot="acoes">${menu('Mais ações do próximo passo', doMenu.filter((x): x is Acao => !!x))}</span>
-      <urbi-prosa papel=${nada ? 'secundario' : nothing}>${a?.abordagem ?? c.proximo_passo ?? 'Nada combinado e nenhum negócio em andamento.'}</urbi-prosa>
-      ${detalhe ? html`<urbi-prosa papel=${atrasado ? 'alerta' : 'secundario'}>${detalhe}</urbi-prosa>` : nothing}
+      ${decisao ? this.decisaoPendente(decisao) : nothing}
+      ${abordagemOuCombinado}
       ${a && c.proximo_passo ? html`<urbi-prosa papel="secundario">Combinado: ${c.proximo_passo}${combinado ? ` · ${combinado.texto}` : ''}</urbi-prosa>` : nothing}
       ${c.proximo_passo_cliente ? html`<urbi-prosa papel="dica">No portal do cliente: ${c.proximo_passo_cliente}</urbi-prosa>` : nothing}
-      ${this.s.sugestao
-        ? this.sugestaoAberta(this.s.sugestao)
-        : html`<urbi-linha quebrar>
-            ${nada
-              ? html`<urbi-botao icone="fa-solid fa-pen" @click=${() => this.proximoPasso()}>Combinar próximo passo</urbi-botao>`
-              : html`<urbi-botao icone="fa-solid fa-message" ?carregando=${this.s.sugerindo} @click=${() => this.sugerir()}>Mensagem sugerida</urbi-botao>`}
-            ${a ? html`<urbi-botao variante="fantasma" title="Pula esta abordagem e volta depois" @click=${() => void this.adiarAbordagem()}>Adiar</urbi-botao>` : nothing}
-          </urbi-linha>`}
+      ${decisao ? html`<urbi-linha quebrar><urbi-botao icone="fa-solid fa-scale-balanced" @click=${() => abrirNegociacao(Number(decisao.id))}>Decidir</urbi-botao></urbi-linha>` : nothing}
+      ${sugestao
+        ? this.sugestaoAberta(sugestao, !!decisao)
+        : decisao
+          ? nothing
+          : html`<urbi-linha quebrar>
+              ${nada
+                ? html`<urbi-botao icone="fa-solid fa-pen" @click=${() => this.proximoPasso()}>Combinar próximo passo</urbi-botao>`
+                : html`<urbi-botao icone="fa-solid fa-message" ?carregando=${this.s.sugerindo} @click=${() => this.sugerir()}>Mensagem sugerida</urbi-botao>`}
+              ${a ? html`<urbi-botao variante="fantasma" title="Pula esta abordagem e volta depois" @click=${() => void this.adiarAbordagem()}>Adiar</urbi-botao>` : nothing}
+            </urbi-linha>`}
     </urbi-card>`;
   }
 
@@ -1077,6 +1186,9 @@ export class FichaContato {
       const prob = this.s.etapas.find((e) => e.id === n.etapa_id)?.probabilidade;
       const editando = this.s.editando === Number(n.id) && this.s.rascunho;
       return html`<urbi-card titulo=${negocios.length > 1 ? `Negócio · ${n.titulo}` : 'Negócio'} icone="fa-solid fa-handshake">
+        ${n.etapa_tipo === 'aberta'
+          ? html`<span slot="acoes">${menu(`Mais ações de ${n.titulo}`, [{ rotulo: 'Marcar como perdido', icone: 'fa-solid fa-ban', perigo: true, aoEscolher: () => void this.marcarPerdido(n) }])}</span>`
+          : nothing}
         ${negocios.length === 1 ? html`<urbi-prosa>${n.titulo}</urbi-prosa>` : nothing}
         ${pares([
           // A probabilidade é a da etapa, a mesma da previsão de comissão.
@@ -1142,9 +1254,11 @@ export class FichaContato {
     // Os documentos são do negócio em andamento; sem nenhum, do que houver por último.
     const comDocumentos = abertos.length ? abertos : this.s.ficha!.negocios.slice(0, 1);
     return html`${this.cartoesDeNegocio()}
-      <pc-ficha-negociacao .contatoId=${c.id} .nome=${c.nome}></pc-ficha-negociacao>
+      <pc-ficha-negociacao .nome=${c.nome} .linhas=${this.s.negociacoes} .falha=${this.s.falhaNegociacoes}
+        @tentar=${() => void this.lerNegociacoes()} @nova-proposta=${() => void this.proposta()}></pc-ficha-negociacao>
       ${this.cartaoVisitas()}
-      ${comDocumentos.map((n) => html`<pc-ficha-documentos .negocioId=${Number(n.id)} .negocio=${comDocumentos.length > 1 ? n.titulo : ''}></pc-ficha-documentos>`)}`;
+      ${/* Um elemento por negócio: mudar a etapa troca a ordem, e o elemento reaproveitado ficaria com os documentos do outro. */
+      repeat(comDocumentos, (n) => Number(n.id), (n) => html`<pc-ficha-documentos .vida=${this.vida} .negocioId=${Number(n.id)} .negocio=${comDocumentos.length > 1 ? n.titulo : ''}></pc-ficha-documentos>`)}`;
   }
 
   // ---------- Aba Imóveis ----------
@@ -1180,20 +1294,25 @@ export class FichaContato {
     </urbi-card>`;
   }
 
-  /** As seleções vêm da mais nova para a mais antiga: vale a primeira reação de cada imóvel. */
+  /** O mesmo imóvel pode estar em várias seleções: vale a reação mais recente, pela data dela (`reacao_em`), e não pela seleção. */
   private guardarReacoes(selecoes: Linha[]) {
-    const reacoes = new Map<number, string>();
-    for (const i of selecoes.flatMap((s) => s.itens ?? [])) {
-      if (i.reacao && !reacoes.has(Number(i.imovel_id))) reacoes.set(Number(i.imovel_id), i.reacao);
-    }
+    const reagidos = selecoes.flatMap((s) => s.itens ?? []).filter((i: Linha) => i.reacao);
+    reagidos.sort((a: Linha, b: Linha) => String(a.reacao_em ?? '').localeCompare(String(b.reacao_em ?? '')));
+    const reacoes = new Map<number, string>(reagidos.map((i: Linha) => [Number(i.imovel_id), String(i.reacao)]));
     this.s.reacoes = reacoes;
+  }
+
+  /** O cartão Seleções criou uma: os imóveis dela saem de "Combinam" como enviados. */
+  private selecaoCriada() {
+    this.s.versaoCombinam++;
+    void this.carregar();
   }
 
   private abaImoveis() {
     const c = this.s.ficha!.contato;
     return html`${this.combinam(false)}${this.cartaoEnvios()}
       <pc-selecoes-cliente parte="selecoes" .contatoId=${c.id} .nome=${c.nome} .versao=${this.s.versaoSelecoes}
-        @selecoes-lidas=${(e: CustomEvent<Linha[]>) => this.guardarReacoes(e.detail ?? [])} @mudou=${() => this.carregar()}></pc-selecoes-cliente>`;
+        @selecoes-lidas=${(e: CustomEvent<Linha[]>) => this.guardarReacoes(e.detail ?? [])} @mudou=${() => this.selecaoCriada()}></pc-selecoes-cliente>`;
   }
 
   // ---------- Aba Dados ----------
@@ -1250,7 +1369,7 @@ export class FichaContato {
               : 'Confirme com o cliente antes de mandar mensagens.',
             fim: html`<urbi-botao variante="secundario" @click=${() => this.consentimento(true)}>${declarado ? 'Confirmar' : 'Registrar'}</urbi-botao>`,
           })}
-      <urbi-prosa papel="dica">Exportar baixa a planilha dos seus contatos. Remover tira este cliente da lista, e o histórico fica guardado.</urbi-prosa>
+      <urbi-prosa papel="dica">Exportar baixa a planilha com todos os seus contatos.</urbi-prosa>
       <urbi-linha quebrar>
         <urbi-botao variante="secundario" icone="fa-solid fa-file-export" @click=${() => this.exportar()}>Exportar os dados</urbi-botao>
         <urbi-botao variante="perigo" icone="fa-solid fa-trash" @click=${() => void this.remover()}>Remover o cliente</urbi-botao>

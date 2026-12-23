@@ -72,9 +72,9 @@ com o corretor.
 
 **Copiar link** gera de novo a mensagem com o link. **Revogar**, no menu da linha, faz o link parar de abrir, e a
 seleção sai do portal. A ficha mostra cada seleção como válida (com a data limite), vencida ou
-revogada.
+revogada. A linha de cada seleção lista os códigos de todos os imóveis dela, com a reação dos que têm.
 
-O envio da seleção entra em **Enviados ao cliente**, no histórico e na conversa do cliente (o cartão
+O envio da seleção entra no cartão **Enviados** da ficha, no histórico e na conversa do cliente (o cartão
 da seleção, com o link).
 
 ## Portal do Cliente
@@ -195,6 +195,7 @@ Na ficha, no cartão **Próximo passo**, **Combinar próximo passo** tem o campo
 cliente** (opcional, até 120 letras). O que você escrever ali aparece no **Precisa de você** da entrada do portal, por
 exemplo "Visita sábado às 10h". Deixar vazio tira do portal. O passo combinado, o seu, é
 nota interna: nunca vai ao portal. Mudar o texto entra na linha do tempo.
+**Combinar próximo passo** fica no ⋯ do cartão; sem nada combinado e sem negócio em andamento, é o botão dele.
 
 ### O que falta de você
 

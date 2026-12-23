@@ -136,11 +136,17 @@ export interface Autor {
 }
 
 /**
- * Quem fez, só com o que a rota devolve: `autor_papel` e, na tarefa, `criada_por_agente` (que não diz qual agente,
- * então fica "Agente"). `eu`: o usuário aberto, para "Você".
+ * Quem fez, só com o que a rota devolve. O Porteiro grava o registro dele como `sistema` (só o Mensageiro vai no
+ * `autor_papel`). Na tarefa, `criada_por_agente` não diz qual agente, então fica "Agente". `eu`: o usuário aberto,
+ * para "Você".
  */
 export function quemFez(l: Linha, ctx: { cliente: string; eu?: number | null; atividades?: Linha[] }): Autor {
-  const papel = String(l.autor_papel ?? '').replace(/_ia$/, '');
+  const gravado = String(l.autor_papel ?? '').replace(/_ia$/, '');
+  const papel = l.tipo === 'agente.registro' && gravado === 'sistema' ? 'porteiro' : gravado;
+  // O formulário é anônimo: com outro nome, o pedido não é da pessoa do cadastro (D-129).
+  if (l.tipo === 'lead.recebido' && l.dados?.nome_diverge) {
+    return l.dados.nome_enviado ? { nome: String(l.dados.nome_enviado).slice(0, 80), icone: null } : { nome: 'Formulário da página', icone: 'fa-solid fa-file-lines' };
+  }
   if (ICONE_AGENTE[papel]) return { nome: ROTULO_AGENTE[papel], icone: ICONE_AGENTE[papel] };
   if (l.alvo_tipo === 'atividade' && ctx.atividades?.some((a) => Number(a.id) === Number(l.alvo_id) && a.criada_por_agente) && papel !== 'corretor') {
     return { nome: 'Agente', icone: 'fa-solid fa-robot' };

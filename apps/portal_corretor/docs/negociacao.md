@@ -10,7 +10,7 @@ A partir da versão 0.1.13 o app guarda as **negociações**: a etapa em que o c
 Na versão 0.1.16 chega o **Negociador IA**: ele lê a conversa, sugere o próximo movimento e
 confere cada sugestão contra o mandato antes de qualquer coisa sair. Na versão 0.1.23 chegam as
 telas: **Clientes › Negociações**, o formulário do **mandato** e o cartão **Negociação** na aba
-**Negócios** da ficha do cliente (ver [As telas da negociação](#as-telas-da-negociação)). Na
+**Negócio** da ficha do cliente (ver [As telas da negociação](#as-telas-da-negociação)). Na
 versão 0.1.27 chega a seção **Ajustes › Negociador** (ver [Ajustes do Negociador](#ajustes-do-negociador)). Na versão 0.1.28
 chega o **negociador humano**: uma pessoa que o corretor convida para conduzir negociações (ver
 [Negociador humano](#negociador-humano)). Na 0.1.35 a conferência de sigilo passa a deixar sair
@@ -163,9 +163,10 @@ tem uma negociação em andamento por vez):
 
 Depois abre a negociação.
 
-Na ficha do cliente, aba **Negócios**, o cartão **Negociação** lista as negociações dele, com a
-última oferta e o estado; tocar numa delas abre Clientes › Negociações. **Nova proposta**, no pé do cartão, abre o
-mesmo registro com o cliente já escolhido.
+Na ficha do cliente, aba **Negócio**, o cartão **Negociação** abre a negociação em andamento (a mais recente) com o
+imóvel, a última oferta, de quem é a vez e quem negocia; as outras ficam uma por linha, com **Abrir**. No pé do cartão,
+**Abrir a negociação** e **Nova proposta**, que abre o mesmo registro com o cliente já escolhido. Quando a negociação
+espera a sua decisão (aguardando o corretor), o cartão **Próximo passo** da ficha diz isso e o botão **Decidir** a abre.
 
 ## Negociação
 
