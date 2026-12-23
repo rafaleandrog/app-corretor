@@ -251,7 +251,7 @@ Com vários negócios, vale o **em andamento mais recente** (pela entrada na eta
 andamento, o encerrado mais recente. Nos negócios de venda e captação, as etapas em andamento contam
 como Em atendimento, e Proposta recebida como Proposta.
 
-A rota `GET /contatos` devolve o `estado` de cada cliente e aceita o filtro `?estado=` (`novo`,
+A rota `GET /contatos` devolve o `estado` e o último contato (`ultimo_contato_em`) de cada cliente e aceita o filtro `?estado=` (`novo`,
 `em_atendimento`, `visita`, `proposta`, `fechado`, `perdido` ou `sem_negocio`; outro valor é recusado);
 na primeira página, `estados` traz quantos clientes da conta estão em cada um dos seis chips (`novo` a `perdido`); `sem_negocio` não entra na contagem.
 

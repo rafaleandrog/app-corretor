@@ -76,6 +76,8 @@ perda mostram só a contagem. A comissão é uma estimativa sua (ver
   **Proposta**, o Negociador entra: a negociação nasce e a tela avisa com o código dela (ver
   [Quando o Negociador entra](negociacao.md#quando-o-negociador-entra)). Não há "desfazer" por
   tempo: para voltar, arraste o cartão de volta.
+- A rota do quadro (`GET /funil/quadro`) também devolve o `proximo_passo_em` do cliente de cada negócio
+  (vazio quando não há próximo passo); o cartão ainda não mostra esse prazo.
 - O **último sinal** do cartão é o mais recente entre a linha do tempo do cliente e o último clique
   num envio (imóvel, seleção, link), com quantas vezes ele abriu.
 - **Toque** no cartão para ver o cliente na coluna da direita, sem sair do Funil. No cartão com

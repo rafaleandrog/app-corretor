@@ -5,6 +5,8 @@
 // as telas (I3, I4) leem daqui as listas fechadas, o JSON Schema da classificação, a trilha e as janelas do
 // Desfazer. O texto original da entrada nunca entra no envelope: só o ponteiro (`entrada_ref`).
 
+import { iso } from './funil';
+
 export const VERSAO_ENVELOPE = 1;
 
 /** § 4.3: o que a pessoa quer. */
@@ -243,6 +245,8 @@ const FEITO: Partial<Record<TipoAcao, string>> = {
 export interface PassoTrilha {
   quem: 'cliente' | 'app' | 'regra' | 'rotina' | 'porteiro' | 'mensageiro' | 'negociador' | 'voce';
   texto: string;
+  /** Quando aconteceu (ISO), só quando o envelope guarda a hora. */
+  em?: string;
 }
 
 /**
@@ -252,7 +256,8 @@ export interface PassoTrilha {
 export function trilha(
   a: {
     canal?: string | null; tipo_acao: string; estado: string; certeza?: string | null; agente?: string | null;
-    classificado_por?: { nivel?: string; tipo_acao?: string | null; certeza?: string | null; discordancia?: string | null; fora_do_ar?: string | null; limite_dia?: string | null } | null;
+    recebido_em?: string | Date | null; criado_em?: string | Date | null; feito_em?: string | Date | null;
+    classificado_por?: { nivel?: string; tipo_acao?: string | null; certeza?: string | null; discordancia?: string | null; fora_do_ar?: string | null; sem_lembrete?: string | null; limite_dia?: string | null } | null;
   },
   nome: string | null,
 ): PassoTrilha[] {
@@ -261,22 +266,31 @@ export function trilha(
   const nivel = cp?.nivel;
   const canal = ROTULO_CANAL[a.canal ?? ''] ?? null;
   const doAgente = a.agente === 'porteiro' || a.agente === 'mensageiro' || a.agente === 'negociador';
-  if (nivel === 'rotina') passos.push({ quem: 'rotina', texto: 'rotina do app' });
-  else passos.push({ quem: 'cliente', texto: `${nome || 'Cliente'}${canal ? ` (${canal})` : ''}` });
+  // `em` (R5-F1) só com um horário que o envelope guarda: a chegada (`recebido_em`), o registro (`criado_em`,
+  // quando a regra classificou na hora e a entrada veio direto a você) e o fim do que foi executado (`feito_em`).
+  // A leitura dos agentes não grava a própria hora: o passo sai sem `em`, nunca com um horário aproximado.
+  const naChegada = (nivel === 'regra' || nivel === 'rotina') && !doAgente && !cp?.fora_do_ar && !cp?.sem_lembrete && !cp?.limite_dia;
+  const registrado = naChegada ? a.criado_em : null;
+  const passo = (quem: PassoTrilha['quem'], texto: string, em?: string | Date | null) => {
+    const hora = iso(em);
+    passos.push(hora ? { quem, texto, em: hora } : { quem, texto });
+  };
+  if (nivel === 'rotina') passo('rotina', 'rotina do app', a.recebido_em);
+  else passo('cliente', `${nome || 'Cliente'}${canal ? ` (${canal})` : ''}`, a.recebido_em);
   const feito = FEITO[a.tipo_acao as TipoAcao];
-  if (!doAgente && feito && a.estado !== 'escalada' && a.estado !== 'proposta') passos.push({ quem: 'app', texto: feito });
-  if (nivel === 'regra') passos.push({ quem: 'regra', texto: 'classificado por regra' });
+  if (!doAgente && feito && a.estado !== 'escalada' && a.estado !== 'proposta') passo('app', feito, a.feito_em);
+  if (nivel === 'regra') passo('regra', 'classificado por regra', registrado);
   // B11: os passos dos agentes, no mesmo formato (§ 8.1): "Porteiro classificou responder · certeza alta".
   if (nivel === 'porteiro') {
     const certeza = cp?.certeza ?? a.certeza;
     passos.push({ quem: 'porteiro', texto: `classificou ${cp?.tipo_acao ?? a.tipo_acao}${certeza ? ` · certeza ${ROTULO_CERTEZA[certeza] ?? certeza}` : ''}` });
   }
   if (cp?.discordancia) passos.push({ quem: 'mensageiro', texto: `discordou: era ${cp.discordancia}` });
-  if (a.agente === 'mensageiro') passos.push({ quem: 'mensageiro', texto: FEITO_MENSAGEIRO(a.tipo_acao, a.estado === 'executada') });
+  if (a.agente === 'mensageiro') passo('mensageiro', FEITO_MENSAGEIRO(a.tipo_acao, a.estado === 'executada'), a.feito_em);
   if (a.agente === 'negociador') passos.push({ quem: 'negociador', texto: 'preparou um movimento' });
   // B12 (§ 9.6): o agente da vez não respondeu a tempo, ou bateu o limite do dia: a regra trouxe a você.
   if (nivel !== 'regra' && (cp?.fora_do_ar || cp?.limite_dia)) passos.push({ quem: 'regra', texto: 'classificado por regra' });
-  if (a.estado === 'escalada' || a.estado === 'proposta') passos.push({ quem: 'voce', texto: 'você' });
+  if (a.estado === 'escalada' || a.estado === 'proposta') passo('voce', 'você', registrado);
   return passos;
 }
 
