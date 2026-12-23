@@ -398,7 +398,7 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
   assert.match(quadro, /<urbi-grid min="140px" sem-expandir>/);
   assert.match(clientes, /<pc-clientes-quadro slot="centro" expandir>/);
   assert.match(clientes, /centroSolto: true/);
-  assert.match(raiz('frontend/telas/imoveis.ts'), /tamanho="48"><\/urbi-avatar>\s*<urbi-stack expandir>/);
+  assert.match(raiz('frontend/telas/imoveis.ts'), /\$\{this\.capa\(i\)\}\s*<urbi-stack expandir>\s*<urbi-prosa truncar>/);
   const ficha = raiz('frontend/telas/ficha-contato.ts');
   assert.match(ficha, /ABA_PADRAO: AbaFicha = 'linha'/, 'a ficha abre na Linha do tempo (D-117)');
   assert.match(ficha, /Editar perfil/);

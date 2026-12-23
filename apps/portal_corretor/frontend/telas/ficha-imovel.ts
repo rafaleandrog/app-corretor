@@ -1,14 +1,21 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import type { UrbiColunaTabela, UrbiVersoAPI } from '@urbiverso/sdk';
+import { live } from 'lit/directives/live.js';
+import type { UrbiVersoAPI } from '@urbiverso/sdk';
+import { AVISO_CRECI } from '../../comum/conta';
+import { reaisCurto } from '../../comum/estudio';
 import { numeroEmTexto, reaisEmTexto, secaoDaFalta } from '../../comum/imoveis';
-import { acoesComMais, chamarApi, corQualidade, data, dataHora, enviar, formularioEnviar, formularioQueSalva, gesto, mensagemDeErro, opcoes, reais, ROTULO_AMBIENTE, ROTULO_TIPO_IMOVEL, ROTULO_TIPO_MIDIA, SITUACAO_IMOVEL, subirArquivo, type Acao } from '../apoio.js';
-import { filtrosDaUrl, filtrosNaUrl } from '../visual.js';
+import { abaDaUrl, abaNaUrl, chamarApi, data, enviar, fecharMenu, formularioEnviar, formularioQueSalva, gesto, mensagemDeErro, opcoes, reais, ROTULO_AMBIENTE, ROTULO_TIPO_IMOVEL, ROTULO_TIPO_MIDIA, SITUACAO_IMOVEL, subirArquivo, TEMPERATURA, type Acao } from '../apoio.js';
+import { filtrosDaUrl, filtrosNaUrl, noCelular, type OpcoesAba } from '../visual.js';
+import type { Cabecalho } from '../cabecalho.js';
 import { irParaComQuery } from '../criar.js';
+import { estadoCarregando, estadoDaFalha, estadoErro } from '../estados.js';
 import { autorizacaoAberta, comAtual, marcarAssinada, registrarAutorizacao, SITUACAO_AUTORIZACAO } from './autorizacao-venda.js';
-import { registrarEdicao, soltarEdicao } from '../atalhos.js';
-import { recursosOuDesligado } from '../recursos.js';
+import { registrarEdicao, registrarLista, soltarEdicao, soltarLista } from '../atalhos.js';
+import { fusoDaConta, recursosOuDesligado } from '../recursos.js';
+import { abrirNegociacao } from './negociacoes.js';
+import './mandato.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -32,36 +39,146 @@ interface Ficha {
   interessados?: { contato_id: number; nome: string; situacao: string; origem: 'negocio' | 'selecao' }[];
 }
 
+/** `GET /imoveis/:id/contexto`: os números dos últimos 30 dias e os clientes que combinam. */
+interface Contexto {
+  numeros: { visitas: number; enviados: number; cliques: number };
+  anunciavel: boolean;
+  combinam: { id: number; nome: string; temperatura: string | null; motivos: string[] }[];
+}
+
 /** Par rótulo/valor da grade de dados: só primitivos `urbi-*`. */
-const par = (rotulo: string, valor: unknown) => html`<urbi-stack>
+const par = (rotulo: string, valor: string) => html`<urbi-stack>
   <urbi-prosa papel="dica">${rotulo}</urbi-prosa>
-  ${typeof valor === 'string' ? html`<urbi-prosa>${valor}</urbi-prosa>` : valor}
+  <urbi-prosa>${valor}</urbi-prosa>
 </urbi-stack>`;
 
 /** O que o endereço mostra na Página, pela escolha do corretor. */
-const ENDERECO_PUBLICO: Record<string, string> = { bairro: 'Só o bairro', regiao: 'Só a região', completo: 'Endereço completo' };
+const ENDERECO_NA_PAGINA: Record<string, string> = {
+  bairro: 'Na Página aparece só o bairro.',
+  regiao: 'Na Página aparece só a cidade.',
+  completo: 'Na Página aparece o endereço completo.',
+};
 
-/** A ficha avisa que o imóvel mudou ou saiu (dados, fotos, situação, publicação, autorização): o contexto da direita e a lista da esquerda releem. */
-export const EVENTO_IMOVEL_MUDOU = 'pc:imovel-mudou';
-/** O contexto da direita pede à ficha que abra o que resolve uma pendência de "o que falta". */
-export const EVENTO_RESOLVER_FALTA = 'pc:resolver-falta';
+const STATUS_VISITA: Record<string, { rotulo: string; cor: string }> = {
+  pendente: { rotulo: 'Marcada', cor: 'info' },
+  feita: { rotulo: 'Feita', cor: 'sucesso' },
+  cancelada: { rotulo: 'Cancelada', cor: 'padrao' },
+  nao_compareceu: { rotulo: 'Não compareceu', cor: 'alerta' },
+};
 
-// Ficha do imóvel, no centro da moldura de Imóveis (P06): cabeçalho com Editar e Criar conteúdo,
-// galeria (capa e miniaturas), dados, quem vê o imóvel, fotos e arquivos, descrição com IA,
-// autorização de venda, visitas e negócios. A qualidade e "o que falta" ficam na coluna da direita
-// (`pc-contexto-imovel`), que pede por evento a seção que resolve cada pendência. Publicar pede
-// autorização vigente.
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+/** "região, preço e vagas". */
+const emFrase = (itens: string[]) => (itens.length > 1 ? `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}` : (itens[0] ?? ''));
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** "2 de dezembro" (o ano só quando não é o de agora). */
+const diaMes = (iso: string) => {
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {}), timeZone: fusoDaConta() });
+};
+/** "Sábado, 26 de dezembro, 10:00". */
+const diaEHora = (iso: string | null) =>
+  iso
+    ? `${maiuscula(new Date(iso).toLocaleDateString('pt-BR', { weekday: 'long', timeZone: fusoDaConta() }))}, ${diaMes(iso)}, ${new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fusoDaConta() })}`
+    : 'Sem data';
+
+/** Uma linha de lista (REGRAS § 5): avatar ou miniatura, título, apoio e, no fim, selo e no máximo um botão. */
+const linha = (inicio: unknown, titulo: string, apoio: string, fim: unknown = nothing) => html`<urbi-linha justificar="entre" alinhar="centro">
+  <urbi-linha alinhar="centro" expandir>
+    ${inicio}
+    <urbi-stack expandir>
+      <urbi-prosa>${titulo}</urbi-prosa>
+      ${apoio ? html`<urbi-prosa papel="secundario">${apoio}</urbi-prosa>` : nothing}
+    </urbi-stack>
+  </urbi-linha>
+  ${fim === nothing ? nothing : html`<urbi-linha alinhar="centro">${fim}</urbi-linha>`}
+</urbi-linha>`;
+const pessoa = (nome: string | null | undefined) => html`<urbi-avatar nome=${nome || 'Cliente'} tamanho="36"></urbi-avatar>`;
+
+/** O menu ⋯ de um cartão ou de uma linha. */
+const mais = (acoes: Acao[], rotulo: string) =>
+  acoes.length
+    ? html`<urbi-dropdown flutuante>
+        <urbi-botao slot="trigger" pequeno variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel=${rotulo} title=${rotulo}></urbi-botao>
+        <urbi-stack slot="menu">${acoes.map(
+          (a) => html`<urbi-dropdown-item icone=${a.icone ?? nothing} ?perigo=${!!a.perigo} @urbi:dropdown-select=${(ev: Event) => (fecharMenu(ev), a.aoEscolher?.())}>${a.rotulo}</urbi-dropdown-item>`,
+        )}</urbi-stack>
+      </urbi-dropdown>`
+    : nothing;
+
+/** O selo do que só o corretor vê, com a frase que diz para onde aquilo nunca vai. */
+const soVoceVe = (frase: string) => html`<urbi-linha alinhar="centro" quebrar>
+  <urbi-badge cor="alerta">só você vê</urbi-badge>
+  <urbi-prosa papel="secundario" inline>${frase}</urbi-prosa>
+</urbi-linha>`;
+
+/** O selo da situação: quem está mesmo na Página é "Publicado"; o resto leva o nome da situação. */
+export function seloSituacao(im: { situacao: string; publicavel?: boolean }) {
+  const s = im.situacao === 'ativo' && im.publicavel ? { rotulo: 'Publicado', cor: 'sucesso' } : (SITUACAO_IMOVEL[im.situacao] ?? { rotulo: im.situacao, cor: 'padrao' });
+  return { ...s, selo: html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>` };
+}
+
+/** "320 m²": a área útil ou, sem ela, a total. */
+export function areaEmTexto(im: { area_util_m2?: number | string | null; area_total_m2?: number | string | null }): string | null {
+  const m2 = Number(im.area_util_m2 || im.area_total_m2 || 0);
+  return m2 ? `${m2.toLocaleString('pt-BR')} m²` : null;
+}
+
+// ---------- As abas (`?secao=`) ----------
+
+export const ABAS_FICHA = [
+  { id: 'geral', label: 'Visão geral' },
+  { id: 'interessados', label: 'Interessados' },
+  { id: 'reservado', label: 'Reservado', icone: 'fa-solid fa-lock' },
+  { id: 'arquivos', label: 'Arquivos' },
+] as const;
+const CHAVE_SECAO: OpcoesAba = { chave: 'secao' };
+
+/** A aba do endereço. `?secao=autorizacao` (Início e o aviso de autorização vencendo) abre a Reservado. */
+export const secaoDaUrl = () => (filtrosDaUrl().get('secao') === 'autorizacao' ? 'reservado' : abaDaUrl(ABAS_FICHA.map((a) => a.id), CHAVE_SECAO));
+
+// ---------- A ficha aberta ----------
+
+/** A ficha que está na tela: o cabeçalho e a lateral (desenhados pela moldura) leem dela. */
+let aberta: PcTelaFichaImovel | null = null;
+export const fichaAberta = (id: number | null) => (id !== null && aberta?.imovelId === id ? aberta : null);
+
+/** Os imóveis da última carteira lida, na ordem dela: J e K na ficha andam por eles (11.0.6). */
+let carteira: number[] = [];
+export const lembrarCarteira = (ids: number[]) => void (carteira = ids);
+
+// Ficha do imóvel (rodada 5, roteiro § 4.2): página própria, na forma `principal-lateral`. Este componente é a coluna
+// principal, com as quatro abas; a lateral (`lateral()`) e o cabeçalho (`cabecalho()`) são desenhados pela moldura e
+// pelo `index.ts` com os dados daqui, e `aoMudar` pede o redesenho deles. Assim cada dado é lido uma vez e aparece uma
+// vez. Publicar pede autorização vigente (quem recusa é a rota).
 @customElement('pc-tela-ficha-imovel')
 export class PcTelaFichaImovel extends LitElement {
   @property({ type: Number }) imovelId = 0;
+  /** A aba (`?secao=`): vem da tela, para o Voltar do navegador valer. */
+  @property({ attribute: false }) secao: string = 'geral';
+  // Campos comuns, não propriedades reativas: a tela passa uma função nova a cada desenho, e reagir a ela faria um laço.
+  /** Pede à tela que redesenhe o cabeçalho e a lateral. */
+  aoMudar: () => void = () => {};
+  /** Abre outro imóvel (J e K). */
+  aoEscolher: (id: number) => void = () => {};
   @state() private ficha: Ficha | null = null;
-  @state() private envios: Linha[] = [];
-  @state() private falha: string | null = null;
+  /** `null`: a leitura falhou (a tela diz isso, em vez de "nunca foi enviado"). */
+  @state() private envios: Linha[] | null = [];
+  @state() private contexto: Contexto | null = null;
+  @state() private falhaContexto = false;
+  @state() private falha: unknown = null;
   @state() private ia = { fotos: false, conteudo: false };
   @state() private enviando: string | null = null;
   @state() private escrevendo = false;
   @state() private contatos: Linha[] = [];
   @state() private empreendimentos: Linha[] = [];
+  /** O cliente a quem o imóvel está sendo enviado, e a quem já foi nesta visita à ficha. */
+  @state() private enviandoA: number | null = null;
+  @state() private enviadoA = new Set<number>();
+  /** A negociação em andamento deste imóvel e o mandato vigente dela. */
+  @state() private negociacao: { id: number; contato_nome: string | null; conduzida_por: string; negociador_usuario_id: number | null; mandato: Linha | null } | null = null;
+  @state() private valoresAbertos = false;
+  @state() private editandoMandato = false;
+  @state() private outrasAbertas = false;
   /**
    * A conta em que a ficha nasceu (a troca de conta recria a tela). Toda continuação passa por
    * `vida.esperar`: trocada a conta em qualquer await, o gesto termina em silêncio (sem novo envio,
@@ -69,39 +186,67 @@ export class PcTelaFichaImovel extends LitElement {
    */
   private readonly vida = gesto();
 
-  private aoResolver = (e: Event) => {
-    const d = (e as CustomEvent).detail;
-    if (d?.id === this.imovelId && this.ficha) this.resolver(String(d.falta));
-  };
-
   connectedCallback() {
     super.connectedCallback();
-    void this.carregar(true);
+    aberta = this;
+    void this.carregar();
+    void this.lerMandato();
     void chamarApi('/imoveis/ia').then((r) => void (this.ia = r), () => undefined); // conta trocada em voo: `ContaTrocada`, nada muda
-    window.addEventListener(EVENTO_RESOLVER_FALTA, this.aoResolver);
     // E (11.0.6): o mesmo Editar do cabeçalho, com a ficha carregada.
     registrarEdicao(this, () => void (this.ficha && this.editar()));
+    registrarLista(this, { ids: () => carteira, atual: () => this.imovelId, escolher: (id) => this.aoEscolher(id) });
+    // Ficha aberta pelo endereço: a carteira ainda não foi lida, e J e K precisam dela.
+    if (!carteira.includes(this.imovelId)) void this.vida.esperar(chamarApi('/imoveis')).then((r) => lembrarCarteira((r.dados as Linha[]).map((i) => i.id)), () => undefined);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (aberta === this) aberta = null;
     soltarEdicao(this);
-    window.removeEventListener(EVENTO_RESOLVER_FALTA, this.aoResolver);
+    soltarLista(this);
   }
 
-  /** `primeira`: a carga de entrada; as seguintes vêm de uma mudança e avisam o contexto da direita. */
-  private async carregar(primeira = false) {
+  protected updated() {
+    this.aoMudar();
+  }
+
+  private async carregar() {
     this.falha = null;
+    void this.lerContexto();
     try {
       const [ficha, envios] = await this.vida.esperar(
-        Promise.all([chamarApi(`/imoveis/${this.imovelId}`), chamarApi(`/envios?imovel_id=${this.imovelId}`).catch(() => ({ dados: [] }))]),
+        Promise.all([chamarApi(`/imoveis/${this.imovelId}`), chamarApi(`/envios?imovel_id=${this.imovelId}`).catch(() => null)]),
       );
       this.ficha = ficha;
-      this.envios = envios.dados;
-      if (!primeira) window.dispatchEvent(new CustomEvent(EVENTO_IMOVEL_MUDOU, { detail: { id: this.imovelId } }));
+      this.envios = envios?.dados ?? null;
     } catch (e) {
       if (this.vida.encerrado(e)) return;
-      this.falha = mensagemDeErro(e);
+      this.falha = e;
+    }
+  }
+
+  /** Os números de 30 dias e quem combina: uma leitura à parte, para a ficha não esperar por ela. */
+  private async lerContexto() {
+    this.falhaContexto = false;
+    try {
+      this.contexto = await this.vida.esperar(chamarApi(`/imoveis/${this.imovelId}/contexto`));
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      this.falhaContexto = true;
+    }
+  }
+
+  /** Lê a negociação em andamento do imóvel e o mandato dela; sem negociação, o cartão não aparece. */
+  private async lerMandato() {
+    try {
+      const r = await this.vida.esperar(chamarApi(`/negociacoes?imovel_id=${this.imovelId}&estado=ativa,aguardando_corretor,aguardando_cliente,aguardando_proprietario,pausada&por_pagina=1`));
+      const n = r?.dados?.[0];
+      if (!n) return void (this.negociacao = null);
+      const m = await this.vida.esperar(chamarApi(`/negociacoes/${n.id}/mandato`));
+      this.negociacao = { id: Number(n.id), contato_nome: n.contato_nome ?? null, conduzida_por: n.conduzida_por, negociador_usuario_id: n.negociador_usuario_id ?? null, mandato: m?.vigente ?? null };
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      this.negociacao = null; // o resumo é bônus: sem ele, a ficha segue
     }
   }
 
@@ -170,12 +315,20 @@ export class PcTelaFichaImovel extends LitElement {
     else urbiVerso.notificar(`${novas.length} arquivo(s) enviado(s).`, 'sucesso');
   }
 
-  private mover(i: number, delta: number) {
-    const lista = [...this.ficha!.midias];
-    const j = i + delta;
-    if (j < 0 || j >= lista.length) return;
-    [lista[i], lista[j]] = [lista[j], lista[i]];
+  private gravarOrdem(lista: Linha[]) {
     void this.tentar('Não foi possível mudar a ordem', () => enviar('PUT', `/imoveis/${this.imovelId}/midias/ordem`, { ids: lista.map((m) => m.id) }));
+  }
+
+  /** Troca de lugar com o vizinho do mesmo cartão (as fotos entre si, os documentos entre si). */
+  private mover(m: Linha, vizinha: Linha) {
+    this.gravarOrdem(this.ficha!.midias.map((x) => (x.id === m.id ? vizinha : x.id === vizinha.id ? m : x)));
+  }
+
+  /** A capa é a primeira foto: a escolhida passa à frente das outras. */
+  private usarComoCapa(m: Linha) {
+    const resto = this.ficha!.midias.filter((x) => x.id !== m.id);
+    resto.splice(resto.findIndex((x) => x.tipo === 'foto'), 0, m);
+    this.gravarOrdem(resto);
   }
 
   private editarMidia(m: Linha) {
@@ -200,54 +353,39 @@ export class PcTelaFichaImovel extends LitElement {
     });
   }
 
-  private colunasMidias(): UrbiColunaTabela[] {
-    const lista = this.ficha!.midias;
+  /** O que se sabe do arquivo: a rota não devolve formato nem tamanho. */
+  private apoioDoArquivo(m: Linha) {
     return [
-      {
-        id: 'mini',
-        label: '',
-        semRotuloMobile: true,
-        // Miniatura pelo urbi-avatar (exceção nomeada até haver primitivo de galeria — spec 11.5).
-        render: (l) => {
-          const m = l as Linha;
-          return m.tipo === 'foto'
-            ? html`<urbi-avatar nome=${m.legenda ?? 'Foto'} foto=${m.url ?? ''} tamanho="56"></urbi-avatar>`
-            : html`<urbi-avatar nome=${ROTULO_TIPO_MIDIA[m.tipo]} icone=${m.tipo === 'documento' ? 'fa-solid fa-file-signature' : 'fa-solid fa-file'} tamanho="56"></urbi-avatar>`;
-        },
-      },
-      {
-        id: 'legenda',
-        label: 'Arquivo',
-        render: (l) => {
-          const m = l as Linha;
-          return html`<urbi-stack>
-            <urbi-prosa>${m.legenda ?? ROTULO_TIPO_MIDIA[m.tipo]}</urbi-prosa>
-            <urbi-prosa papel="dica">${[
-              ROTULO_TIPO_MIDIA[m.tipo],
-              m.ia_ambiente ? `IA: ${ROTULO_AMBIENTE[m.ia_ambiente] ?? m.ia_ambiente}${m.ia_nota !== null ? `, nota ${m.ia_nota}` : ''}` : null,
-              m.publica ? 'no anúncio' : 'interno',
-            ].filter(Boolean).join(' · ')}</urbi-prosa>
-          </urbi-stack>`;
-        },
-      },
-      {
-        id: 'acoes',
-        label: '',
-        semRotuloMobile: true,
-        render: (l) => {
-          const i = lista.findIndex((x) => x.id === (l as Linha).id);
-          const m = lista[i];
-          return html`<urbi-linha quebrar>
-            <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-up" ariaLabel="Subir" ?desabilitado=${i === 0} @click=${() => this.mover(i, -1)}></urbi-botao>
-            <urbi-botao variante="fantasma" icone="fa-solid fa-arrow-down" ariaLabel="Descer" ?desabilitado=${i === lista.length - 1} @click=${() => this.mover(i, 1)}></urbi-botao>
-            <urbi-visualizador-arquivo variante="fantasma" rotulo="Ver" url=${m.url ?? ''} nome=${m.legenda ?? ROTULO_TIPO_MIDIA[m.tipo]}
-              mime=${m.tipo === 'foto' ? 'image/jpeg' : ''}></urbi-visualizador-arquivo>
-            <urbi-botao variante="fantasma" icone="fa-solid fa-pen" ariaLabel="Editar" @click=${() => this.editarMidia(m)}></urbi-botao>
-            <urbi-botao variante="fantasma" icone="fa-solid fa-trash" ariaLabel="Apagar" @click=${() => this.removerMidia(m)}></urbi-botao>
-          </urbi-linha>`;
-        },
-      },
-    ];
+      m.tipo === 'foto' || m.tipo === 'documento' ? null : ROTULO_TIPO_MIDIA[m.tipo],
+      m.tipo === 'documento' ? null : m.publica ? 'No anúncio' : 'Fora do anúncio',
+      m.ia_ambiente ? `IA: ${ROTULO_AMBIENTE[m.ia_ambiente] ?? m.ia_ambiente}${m.ia_nota != null ? `, nota ${m.ia_nota}` : ''}` : null,
+      // No celular a linha da foto fica só com o que decide o anúncio: a data apertaria o nome entre os botões.
+      m.criado_em && !(noCelular() && m.tipo !== 'documento') ? `enviado em ${diaMes(m.criado_em)}` : null,
+    ].filter(Boolean).join(' · ');
+  }
+
+  private listaDeArquivos(grupo: Linha[]) {
+    const capa = this.ficha!.midias.find((m) => m.tipo === 'foto');
+    return html`<urbi-lista separador .itens=${grupo} .render_item=${(m: Linha) => {
+      const i = grupo.findIndex((x) => x.id === m.id);
+      const nome = m.legenda || ROTULO_TIPO_MIDIA[m.tipo];
+      const foto = m.tipo === 'foto';
+      // Miniatura pelo urbi-avatar (exceção nomeada até haver primitivo de galeria — spec 11.5).
+      const miniatura = html`<urbi-avatar nome=${nome} foto=${foto ? (m.url ?? '') : ''} icone=${foto && m.url ? '' : foto ? 'fa-solid fa-image' : m.tipo === 'documento' ? 'fa-solid fa-file-signature' : 'fa-solid fa-file'} tamanho="44"></urbi-avatar>`;
+      return linha(miniatura, nome, this.apoioDoArquivo(m), html`
+        ${m.id === capa?.id ? html`<urbi-badge cor="info">Capa</urbi-badge>` : nothing}
+        <urbi-visualizador-arquivo pequeno variante="fantasma" rotulo="Ver" url=${m.url ?? ''} nome=${nome} mime=${foto ? 'image/jpeg' : ''}></urbi-visualizador-arquivo>
+        ${mais(
+          [
+            { rotulo: 'Editar', icone: 'fa-solid fa-pen', aoEscolher: () => this.editarMidia(m) },
+            ...(foto && m.id !== capa?.id ? [{ rotulo: 'Usar como capa', icone: 'fa-regular fa-star', aoEscolher: () => this.usarComoCapa(m) }] : []),
+            ...(i > 0 ? [{ rotulo: 'Subir', icone: 'fa-solid fa-arrow-up', aoEscolher: () => this.mover(m, grupo[i - 1]) }] : []),
+            ...(i < grupo.length - 1 ? [{ rotulo: 'Descer', icone: 'fa-solid fa-arrow-down', aoEscolher: () => this.mover(m, grupo[i + 1]) }] : []),
+            { rotulo: 'Apagar', icone: 'fa-solid fa-trash', perigo: true, aoEscolher: () => void this.removerMidia(m) },
+          ],
+          `Ações de ${nome}`,
+        )}`);
+    }}></urbi-lista>`;
   }
 
   // ---------- Dados e situação ----------
@@ -366,6 +504,8 @@ export class PcTelaFichaImovel extends LitElement {
 
   private async publicar(sim: boolean) {
     await this.tentar(sim ? 'Ainda não dá para publicar' : 'Não foi possível tirar da página', () => enviar('PATCH', `/imoveis/${this.imovelId}`, { publicado_pagina: sim }));
+    // Recusado, nada mudou nos dados: o redesenho devolve a chave ao que está gravado.
+    this.requestUpdate();
   }
 
   /** Conta trocada com a confirmação aberta ou o PATCH em voo: nada é removido, avisado nem navegado. */
@@ -375,9 +515,8 @@ export class PcTelaFichaImovel extends LitElement {
       const ok = await this.vida.esperar(urbiVerso.confirmar({ titulo: 'Remover imóvel', mensagem: 'O imóvel sai da carteira e da sua página. Fotos e autorizações ficam guardadas.', rotuloConfirmar: 'Remover', perigo: true }));
       if (!ok) return;
       await this.vida.esperar(enviar('PATCH', `/imoveis/${this.imovelId}/remover`, {}));
-      window.dispatchEvent(new CustomEvent(EVENTO_IMOVEL_MUDOU, { detail: { id: this.imovelId, removido: true } }));
-      // Tira o `?item=` do endereço: o centro não fica com a ficha do que saiu.
-      filtrosNaUrl(filtrosDaUrl(), {}, ['item']);
+      // Tira o `?item=` do endereço: o Voltar do navegador não abre a ficha do que saiu.
+      filtrosNaUrl(filtrosDaUrl(), {}, ['item', 'secao']);
       urbiVerso.navegarSub('/imoveis');
     } catch (e) {
       if (this.vida.encerrado(e)) return;
@@ -425,7 +564,7 @@ export class PcTelaFichaImovel extends LitElement {
 
   private assinar(a: Linha) {
     return this.semAvisoDeOutraConta(async () => {
-      if (await this.vida.esperar(marcarAssinada(a, this.ficha!.midias, undefined, { gesto: this.vida }))) await this.carregar();
+      if (await this.vida.esperar(marcarAssinada(a, this.ficha!.midias, 'na aba Arquivos', { gesto: this.vida }))) await this.carregar();
     });
   }
 
@@ -436,13 +575,56 @@ export class PcTelaFichaImovel extends LitElement {
     });
   }
 
-  private acao(rotulo: string, icone: string, fn: () => void) {
-    return html`<span slot="acoes"><urbi-botao variante="fantasma" icone=${icone} ariaLabel=${rotulo} title=${rotulo} @click=${fn}></urbi-botao></span>`;
+  // ---------- Interessados ----------
+
+  /**
+   * "Enviar" (P06): envia o imóvel de verdade (`POST /envios`), sem sair da tela. A rota registra o
+   * envio, a mensagem na conversa do cliente (com o cartão do imóvel) e o link rastreado.
+   */
+  private async enviarA(c: Contexto['combinam'][number]) {
+    if (this.enviandoA || !this.vida.vivo()) return;
+    this.enviandoA = c.id;
+    try {
+      await this.vida.esperar(enviar('POST', '/envios', { contato_id: c.id, imovel_id: this.imovelId, tipo: 'imovel', canal: 'whatsapp' }));
+      this.enviadoA = new Set([...this.enviadoA, c.id]);
+      urbiVerso.notificar(`Imóvel enviado a ${c.nome}. A mensagem pronta está na conversa dele.`, 'sucesso');
+      await this.carregar();
+    } catch (e) {
+      if (this.vida.encerrado(e)) return;
+      await urbiVerso.alertar({ titulo: 'Não foi possível enviar', mensagem: mensagemDeErro(e), tipo: 'erro' });
+    } finally {
+      this.enviandoA = null;
+    }
+  }
+
+  /** O link público da ficha: o da Página do corretor com o código do imóvel. */
+  private copiarLink() {
+    return this.semAvisoDeOutraConta(async () => {
+      let link = '';
+      try {
+        const p = await this.vida.esperar(chamarApi('/pagina'));
+        if (!p.pagina?.publicada_em) {
+          return void (await urbiVerso.alertar({ titulo: 'Sua Página ainda não está no ar', mensagem: 'O link do imóvel abre dentro dela. Publique a Página e volte aqui.', tipo: 'alerta' }));
+        }
+        link = `${p.url.startsWith('/') ? window.location.origin : ''}${p.url}&i=${encodeURIComponent(this.ficha!.imovel.codigo)}`;
+        await this.vida.esperar(navigator.clipboard.writeText(link));
+        urbiVerso.notificar('Link copiado.', 'sucesso');
+      } catch (e) {
+        if (this.vida.encerrado(e)) throw e;
+        await urbiVerso.alertar({ titulo: 'Link do imóvel', mensagem: link || mensagemDeErro(e) });
+      }
+    });
   }
 
   // ---------- O que falta ----------
 
-  /** Cada pendência leva à seção que a resolve: abre o formulário dela ou rola até o cartão. */
+  private irParaSecao(secao: string) {
+    if (secao === this.secao) return;
+    abaNaUrl(secao === 'geral' ? '' : secao, CHAVE_SECAO);
+    this.secao = secao;
+  }
+
+  /** Cada pendência leva ao que a resolve: abre o formulário dela ou a aba Arquivos. */
   private resolver(falta: string) {
     switch (secaoDaFalta(falta)) {
       case 'dados':
@@ -450,246 +632,406 @@ export class PcTelaFichaImovel extends LitElement {
       case 'descricao':
         return this.editarDescricao();
       case 'autorizacao': {
-        const aberta = autorizacaoAberta(this.ficha!.autorizacoes);
-        return void (aberta ? this.assinar(aberta) : this.novaAutorizacao());
+        const pendente = autorizacaoAberta(this.ficha!.autorizacoes);
+        return void (pendente ? this.assinar(pendente) : this.novaAutorizacao());
       }
       case 'fotos':
-        return this.renderRoot.querySelector('#fotos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return this.irParaSecao('arquivos');
     }
   }
 
-  // ---------- Tela ----------
+  // ---------- Cabeçalho e lateral (desenhados pela tela) ----------
+
+  /** Título, frase e ações. Sem a ficha carregada, só o Voltar. */
+  cabecalho(voltar: Cabecalho['voltar']): Cabecalho {
+    const f = this.ficha;
+    if (!f) return { titulo: 'Imóvel', voltar };
+    const im = f.imovel;
+    const nome = im.titulo ?? ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo;
+    const local = im.bairro || im.cidade;
+    const rascunho = im.situacao === 'rascunho';
+    return {
+      titulo: local && !nome.toLowerCase().includes(String(local).toLowerCase()) ? `${nome} · ${local}` : nome,
+      subtitulo: [reaisCurto(im.preco_c) ?? 'Sob consulta', areaEmTexto(im), seloSituacao({ situacao: im.situacao, publicavel: f.publicavel }).rotulo.toLowerCase(), f.publicavel ? 'todos veem' : 'só você vê', im.codigo]
+        .filter(Boolean)
+        .join(' · '),
+      voltar,
+      acoes: [
+        // Rascunho: a ação principal é terminar o cadastro, e "Criar peça" desce para o menu.
+        ...(rascunho ? [{ rotulo: 'Continuar cadastro', icone: 'fa-solid fa-list-check', variante: 'primario' as const, aoEscolher: () => irParaComQuery(`/imoveis/novo?item=${im.id}`) }] : []),
+        { rotulo: 'Criar peça', icone: 'fa-solid fa-palette', ...(rascunho ? { noMenu: true as const } : {}), aoEscolher: () => irParaComQuery(`/estudio?criar=post&imovel=${im.id}`) },
+        ...(im.publicado_pagina ? [{ rotulo: 'Ver na Página', icone: 'fa-solid fa-arrow-up-right-from-square', noMenu: true as const, sub: '/pagina' }] : []),
+        { rotulo: 'Editar', icone: 'fa-solid fa-pen', noMenu: true, aoEscolher: () => void this.editar() },
+        { rotulo: 'Mudar a situação', icone: 'fa-solid fa-flag', noMenu: true, aoEscolher: () => void this.situacao() },
+        ...(f.publicavel ? [{ rotulo: 'Copiar o link', icone: 'fa-solid fa-link', noMenu: true as const, aoEscolher: () => void this.copiarLink() }] : []),
+        { rotulo: 'Remover', icone: 'fa-solid fa-trash', noMenu: true, perigo: true, aoEscolher: () => void this.remover() },
+      ],
+    };
+  }
+
+  /** A lateral, igual nas quatro abas: Situação, Qualidade do anúncio e Números. */
+  lateral(): TemplateResult | typeof nothing {
+    const f = this.ficha;
+    if (!f) return nothing;
+    const { imovel: im, qualidade } = f;
+    return html`
+      <urbi-card titulo="Situação" icone="fa-solid fa-flag">
+        <urbi-stack>
+          <urbi-linha justificar="entre" alinhar="centro">
+            ${seloSituacao({ situacao: im.situacao, publicavel: f.publicavel }).selo}
+            <urbi-botao pequeno variante="secundario" ariaLabel="Mudar a situação" @click=${() => void this.situacao()}>Mudar</urbi-botao>
+          </urbi-linha>
+          <urbi-linha justificar="entre" alinhar="centro">
+            <urbi-prosa>Aparece na sua Página</urbi-prosa>
+            <urbi-toggle .ariaLabel=${'Aparece na sua Página'} .checked=${live(!!im.publicado_pagina)} @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.publicar(e.detail)}></urbi-toggle>
+          </urbi-linha>
+          <urbi-prosa papel="secundario">${f.publicavel
+            ? 'Todos veem: está na sua Página e nas seleções que você enviar.'
+            : im.publicado_pagina
+              ? 'Marcado para a Página, mas só aparece com autorização vigente e situação ativa ou reservada.'
+              : 'Só você vê. Ele aparece para clientes nas seleções que você enviar e, publicado, na sua Página.'}</urbi-prosa>
+        </urbi-stack>
+      </urbi-card>
+      <urbi-card titulo=${`Qualidade do anúncio · ${qualidade.nota} de 100`} icone="fa-solid fa-list-check">
+        <urbi-stack>
+          <urbi-barra-progresso valor=${qualidade.nota / 100} cor=${qualidade.nota >= 80 ? 'sucesso' : qualidade.nota >= 60 ? 'alerta' : 'erro'} rotulo="Qualidade do anúncio"></urbi-barra-progresso>
+          ${qualidade.faltas.length
+            ? qualidade.faltas.map((falta) => html`<urbi-linha justificar="entre" alinhar="centro">
+                <urbi-prosa>${falta}</urbi-prosa>
+                <urbi-botao pequeno variante="texto" ariaLabel=${`Resolver: ${falta}`} @click=${() => this.resolver(falta)}>Resolver</urbi-botao>
+              </urbi-linha>`)
+            : html`<urbi-prosa papel="sucesso">Nada falta no anúncio.</urbi-prosa>`}
+          ${f.sem_creci
+            ? html`<urbi-banner variante="info">${AVISO_CRECI}<urbi-botao slot="acao" pequeno variante="secundario" href=${urbiVerso.href('/ajustes/conta')}>Seu perfil</urbi-botao></urbi-banner>`
+            : nothing}
+        </urbi-stack>
+      </urbi-card>
+      <urbi-card titulo="Números · 30 dias" icone="fa-solid fa-chart-simple">
+        ${this.contexto
+          ? html`<urbi-grid min="150px" gap="12px">
+              <urbi-kpi rotulo="Visitas marcadas" .valor=${this.contexto.numeros.visitas}></urbi-kpi>
+              <urbi-kpi rotulo="Enviado a" .valor=${this.contexto.numeros.enviados}></urbi-kpi>
+              <urbi-kpi rotulo="Cliques nos envios" .valor=${this.contexto.numeros.cliques}></urbi-kpi>
+            </urbi-grid>`
+          : this.semContexto('os números')}
+      </urbi-card>`;
+  }
+
+  /** A leitura do contexto ainda não chegou, ou falhou: nada de zero inventado. */
+  private semContexto(oQue: string) {
+    return this.falhaContexto ? estadoErro({ mensagem: `Não foi possível carregar ${oQue} agora.`, aoTentar: () => void this.lerContexto() }) : estadoCarregando();
+  }
+
+  // ---------- Abas ----------
+
+  private visaoGeral(f: Ficha) {
+    const { imovel: im, midias } = f;
+    const total = midias.filter((m) => m.tipo === 'foto').length;
+    const fotos = midias.filter((m) => m.tipo === 'foto' && m.url);
+    const capa = midias.find((m) => m.tipo === 'foto');
+    const e = im.endereco ?? {};
+    const endereco = [[e.logradouro, e.numero].filter(Boolean).join(', '), e.complemento, e.cep ? `CEP ${e.cep}` : null].filter(Boolean).join(' · ');
+    const numero = (v: unknown) => (v == null ? null : String(v));
+    const pares: [string, string | null][] = [
+      ['Tipo', ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo],
+      ['Quartos', numero(im.quartos)],
+      ['Suítes', numero(im.suites)],
+      ['Banheiros', numero(im.banheiros)],
+      ['Vagas', numero(im.vagas)],
+      ['Área útil', im.area_util_m2 ? `${Number(im.area_util_m2).toLocaleString('pt-BR')} m²` : null],
+      ['Área total', im.area_total_m2 ? `${Number(im.area_total_m2).toLocaleString('pt-BR')} m²` : null],
+      ['Condomínio', im.condominio_c ? reais(im.condominio_c) : null],
+      ['Bairro', im.bairro],
+      ['Cidade', [im.cidade, im.uf].filter(Boolean).join(', ') || null],
+      ['Endereço', endereco || 'Não informado'],
+      ['Empreendimento', im.empreendimento_nome],
+      ['Características', im.caracteristicas],
+    ];
+    return html`
+      <urbi-card titulo="Fotos" icone="fa-regular fa-images">
+        <urbi-stack>
+          ${fotos.length
+            ? html`<urbi-grid min="96px" gap="12px">${fotos.slice(0, 6).map((m) => html`<urbi-stack>
+                <urbi-avatar nome=${m.legenda ?? im.codigo} foto=${m.url} tamanho="72"></urbi-avatar>
+                <urbi-linha alinhar="centro" quebrar>
+                  <urbi-prosa papel="secundario" inline>${m.legenda || (m.ia_ambiente ? (ROTULO_AMBIENTE[m.ia_ambiente] ?? m.ia_ambiente) : 'Foto')}</urbi-prosa>
+                  ${m.id === capa?.id ? html`<urbi-badge cor="info">Capa</urbi-badge>` : nothing}
+                </urbi-linha>
+              </urbi-stack>`)}</urbi-grid>`
+            : html`<urbi-prosa papel="dica">${total ? 'As fotos não abriram agora. Elas continuam na aba Arquivos.' : 'Nenhuma foto. Com 8 ou mais no anúncio, ele ganha pontos de qualidade.'}</urbi-prosa>`}
+          <urbi-linha justificar="fim">
+            <urbi-botao pequeno variante="texto" @click=${() => this.irParaSecao('arquivos')}>${total === 1 ? 'Ver a foto' : total ? `Ver as ${total} fotos` : 'Enviar fotos'}</urbi-botao>
+          </urbi-linha>
+        </urbi-stack>
+      </urbi-card>
+      <urbi-card titulo="O imóvel" icone="fa-solid fa-house">
+        <urbi-stack>
+          <urbi-grid min="170px" gap="12px">${pares.map(([r, v]) => (v ? par(r, v) : nothing))}</urbi-grid>
+          <urbi-prosa papel="secundario">${ENDERECO_NA_PAGINA[im.endereco_publico as string] ?? ENDERECO_NA_PAGINA.bairro}</urbi-prosa>
+        </urbi-stack>
+      </urbi-card>
+      <urbi-card titulo="Descrição" icone="fa-solid fa-align-left">
+        <urbi-stack>
+          ${im.descricao
+            ? html`<urbi-prosa pre>${im.descricao}</urbi-prosa>
+                <urbi-prosa papel="dica">${im.descricao.length} caracteres${im.descricao.length < 400 ? ' (com 400 ou mais o anúncio ganha pontos)' : ''}</urbi-prosa>`
+            : html`<urbi-prosa papel="dica">Sem descrição.</urbi-prosa>`}
+          <urbi-linha quebrar>
+            ${this.ia.conteudo
+              ? html`<urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${this.escrevendo} @click=${() => this.escreverComIa()}>Melhorar com IA</urbi-botao>`
+              : nothing}
+            <urbi-botao variante="fantasma" icone="fa-solid fa-pen" @click=${() => this.editarDescricao()}>Editar descrição</urbi-botao>
+          </urbi-linha>
+        </urbi-stack>
+      </urbi-card>`;
+  }
+
+  /** Quem reagiu numa seleção (a mesma pessoa aparece uma vez, junto do envio quando houve um). */
+  private enviadoEReacoes(f: Ficha) {
+    const reacao = new Map((f.interessados ?? []).filter((i) => i.origem === 'selecao').map((i) => [i.contato_id, i]));
+    const envios = (this.envios ?? []).map((e) => {
+      const cliques = Number(e.cliques) || 0;
+      const r = reacao.get(Number(e.contato_id));
+      reacao.delete(Number(e.contato_id));
+      return {
+        contato_id: Number(e.contato_id),
+        nome: (e.contato_nome as string) ?? 'Cliente',
+        apoio: `Enviado em ${diaMes(e.enviado_em)}. ${cliques ? `Abriu o link ${plural(cliques, 'vez', 'vezes')}.` : 'Ainda não abriu.'}${r ? ` Na seleção: ${r.situacao}.` : ''}`,
+      };
+    });
+    return [...envios, ...[...reacao.values()].map((r) => ({ contato_id: r.contato_id, nome: r.nome, apoio: `Recebeu numa seleção: ${r.situacao}.` }))];
+  }
+
+  private readonly abrirCliente = (e: CustomEvent) => {
+    const id = Number((e.detail.item as Linha).contato_id);
+    if (id) irParaComQuery(`/clientes/${id}`);
+  };
+
+  private interessados(f: Ficha) {
+    const { visitas, negocios } = f;
+    const enviados = this.enviadoEReacoes(f);
+    const situacaoDe = new Map((f.interessados ?? []).filter((i) => i.origem === 'negocio').map((i) => [i.contato_id, i]));
+    return html`
+      <urbi-card titulo="Clientes que combinam" icone="fa-solid fa-user-check">${this.combinam()}</urbi-card>
+      <urbi-card titulo="Enviado a" icone="fa-solid fa-paper-plane">
+        <urbi-stack>
+          ${this.envios === null ? estadoErro({ mensagem: 'Não foi possível carregar os envios agora.', aoTentar: () => void this.carregar() }) : nothing}
+          ${f.interessados_truncado ? html`<urbi-prosa papel="dica">Este imóvel tem muitos interessados: aqui estão os primeiros.</urbi-prosa>` : nothing}
+          ${enviados.length
+            ? html`<urbi-lista separador clicavel .itens=${enviados} .render_item=${(e: (typeof enviados)[number]) => linha(pessoa(e.nome), e.nome, e.apoio)} @urbi:lista-click=${this.abrirCliente}></urbi-lista>`
+            : this.envios === null
+              ? nothing
+              : html`<urbi-prosa papel="dica">Ainda não foi enviado a nenhum cliente, e ninguém reagiu a ele numa seleção.</urbi-prosa>`}
+        </urbi-stack>
+      </urbi-card>
+      <urbi-card titulo="Visitas" icone="fa-solid fa-door-open">
+        ${visitas.length
+          ? html`<urbi-lista separador clicavel .itens=${visitas} .render_item=${(v: Linha) => {
+              const s = STATUS_VISITA[v.status as string];
+              const retorno = v.feedback_em
+                ? `${v.feedback_nota ? `Nota ${v.feedback_nota}/5. ` : ''}${v.feedback_texto ?? ''}${v.compartilhar_com_proprietario ? '' : ' (não compartilhar com o proprietário)'}`.trim()
+                : 'Sem retorno registrado.';
+              return linha(pessoa(v.contato_nome), `${diaEHora(v.quando)}${v.contato_nome ? ` · ${v.contato_nome}` : ''}`, retorno, s ? html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>` : nothing);
+            }} @urbi:lista-click=${this.abrirCliente}></urbi-lista>`
+          : html`<urbi-prosa papel="dica">Nenhuma visita. Agende pela ficha do cliente, escolhendo este imóvel.</urbi-prosa>`}
+      </urbi-card>
+      <urbi-card titulo="Negócios" icone="fa-solid fa-handshake">
+        ${negocios.length
+          ? html`<urbi-lista separador .itens=${negocios} .render_item=${(n: Linha) => {
+              const c = situacaoDe.get(Number(n.contato_id));
+              return linha(pessoa(c?.nome ?? n.titulo), n.titulo ?? c?.nome ?? 'Negócio', [c && c.nome !== n.titulo ? c.nome : null, n.ganho_em ? 'Fechou' : n.perdido_em ? 'Perdeu' : (n.etapa_nome ?? c?.situacao)].filter(Boolean).join(' · '),
+                html`<urbi-botao pequeno variante="secundario" ariaLabel=${`Abrir ${n.titulo ?? 'o negócio'}`} href=${urbiVerso.href(`/clientes/${n.contato_id}`)}>Abrir</urbi-botao>`);
+            }}></urbi-lista>`
+          : html`<urbi-prosa papel="dica">Nenhum negócio ligado a este imóvel.</urbi-prosa>`}
+      </urbi-card>`;
+  }
+
+  private combinam() {
+    const c = this.contexto;
+    if (!c) return this.semContexto('os clientes que combinam');
+    if (!c.combinam.length) return html`<urbi-prosa papel="dica">Nenhum comprador com perfil de busca que combine (tipo, região, preço, quartos, vagas ou área).</urbi-prosa>`;
+    return html`<urbi-stack>
+      ${c.anunciavel ? nothing : html`<urbi-prosa papel="dica">Para enviar este imóvel, ele precisa estar ativo ou reservado, com autorização de venda assinada e vigente.</urbi-prosa>`}
+      <urbi-lista separador .itens=${c.combinam} .render_item=${(p: Contexto['combinam'][number]) => {
+        const temperatura = TEMPERATURA[p.temperatura as keyof typeof TEMPERATURA]?.rotulo;
+        return linha(pessoa(p.nome), p.nome, [temperatura, `${temperatura ? 'combina' : 'Combina'} em ${emFrase(p.motivos)}`].filter(Boolean).join(' · '),
+          c.anunciavel
+            ? html`<urbi-botao pequeno variante="secundario" ariaLabel=${`Enviar a ${p.nome}`} ?carregando=${this.enviandoA === p.id} ?desabilitado=${this.enviadoA.has(p.id)}
+                @click=${() => void this.enviarA(p)}>${this.enviadoA.has(p.id) ? 'Enviado' : 'Enviar'}</urbi-botao>`
+            : nothing);
+      }}></urbi-lista>
+    </urbi-stack>`;
+  }
+
+  /** Só o corretor vê: nada daqui vai à Página, às seleções nem ao cliente. */
+  private reservado(f: Ficha) {
+    const im = f.imovel;
+    return html`
+      ${soVoceVe('Nada desta aba vai para a Página, para as seleções nem para o cliente.')}
+      <urbi-card titulo="Proprietário" icone="fa-solid fa-user-tie">
+        <urbi-stack>
+          ${im.proprietario_nome ? par('Nome', im.proprietario_nome) : html`<urbi-prosa papel="dica">Não informado. Escolha o proprietário nos dados do imóvel.</urbi-prosa>`}
+          <urbi-linha justificar="fim">
+            ${im.proprietario_id
+              ? html`<urbi-botao pequeno variante="texto" href=${urbiVerso.href(`/clientes/${im.proprietario_id}`)}>Abrir o contato</urbi-botao>`
+              : html`<urbi-botao pequeno variante="texto" @click=${() => void this.editar()}>Informar o proprietário</urbi-botao>`}
+          </urbi-linha>
+        </urbi-stack>
+      </urbi-card>
+      ${this.cartaoAutorizacao(f)}
+      ${this.cartaoMandato()}`;
+  }
+
+  private cartaoAutorizacao(f: Ficha) {
+    const todas = f.autorizacoes;
+    const a = todas.find((x) => x.vigente) ?? autorizacaoAberta(todas) ?? todas.find((x) => x.situacao !== 'revogada') ?? todas[0] ?? null;
+    if (!a) {
+      return html`<urbi-card titulo="Autorização de venda" icone="fa-solid fa-file-signature">
+        <urbi-stack>
+          <urbi-prosa papel="dica">Sem autorização. Para anunciar, registre a autorização e anexe o documento assinado.</urbi-prosa>
+          <urbi-linha><urbi-botao icone="fa-solid fa-plus" @click=${() => void this.novaAutorizacao()}>Registrar</urbi-botao></urbi-linha>
+        </urbi-stack>
+      </urbi-card>`;
+    }
+    const outras = todas.filter((x) => x !== a);
+    // Uma renovação ainda por assinar não pode ficar escondida atrás da vigente.
+    const mostrarOutras = this.outrasAbertas || !!autorizacaoAberta(outras);
+    const s = SITUACAO_AUTORIZACAO[a.situacao_efetiva] ?? { rotulo: a.situacao_efetiva, cor: 'padrao' };
+    const documento = f.midias.find((m) => Number(m.id) === Number(a.documento_midia_id));
+    const pct = Number(a.comissao_pct);
+    const permite = [a.permite_parceria ? 'parceria' : null, a.permite_portais ? 'portais' : null, a.permite_placa ? 'placa' : null].filter((x): x is string => !!x);
+    const porAssinar = (x: Linha) => ['rascunho', 'enviada'].includes(x.situacao);
+    return html`<urbi-card titulo="Autorização de venda" icone="fa-solid fa-file-signature">
+      <urbi-stack>
+        <urbi-linha alinhar="centro" quebrar>
+          <urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>
+          <urbi-prosa papel="secundario" inline>${a.vigente ? `Vigente até ${data(a.fim)}.` : 'Nenhuma assinada e vigente: o imóvel não pode ser publicado.'}</urbi-prosa>
+        </urbi-linha>
+        <urbi-grid min="170px" gap="12px">
+          ${par('Vigência', `${data(a.inicio)} a ${data(a.fim)}`)}
+          ${par('Exclusividade', a.exclusiva ? 'Sim' : 'Não')}
+          ${par('Preço autorizado', reais(a.preco_autorizado_c))}
+          ${par('Comissão', `${pct.toLocaleString('pt-BR')}% · ${reais(Math.round((Number(a.preco_autorizado_c) * pct) / 100))} prevista`)}
+          ${permite.length ? par('O proprietário permite', emFrase(permite)) : nothing}
+          ${a.proprietario_nome && a.proprietario_nome !== f.imovel.proprietario_nome ? par('Quem assina', a.proprietario_nome) : nothing}
+        </urbi-grid>
+        <urbi-linha alinhar="centro">
+          ${porAssinar(a)
+            ? html`<urbi-botao icone="fa-solid fa-signature" @click=${() => void this.assinar(a)}>Marcar assinada</urbi-botao>`
+            : documento?.url
+              ? html`<urbi-visualizador-arquivo rotulo="Ver a autorização" url=${documento.url} nome=${documento.legenda ?? 'Autorização de venda'} mime=${documento.tipo === 'foto' ? 'image/jpeg' : ''}></urbi-visualizador-arquivo>`
+              : nothing}
+          ${mais(
+            [
+              { rotulo: 'Anexar o documento assinado', icone: 'fa-solid fa-paperclip', aoEscolher: () => this.irParaSecao('arquivos') },
+              ...(outras.length && !mostrarOutras ? [{ rotulo: 'Ver as anteriores', icone: 'fa-solid fa-clock-rotate-left', aoEscolher: () => void (this.outrasAbertas = true) }] : []),
+              { rotulo: 'Registrar outra', icone: 'fa-solid fa-plus', aoEscolher: () => void this.novaAutorizacao() },
+              ...(a.situacao !== 'revogada' ? [{ rotulo: 'Revogar', icone: 'fa-solid fa-ban', perigo: true, aoEscolher: () => void this.revogar(a) }] : []),
+            ],
+            'Mais ações da autorização',
+          )}
+        </urbi-linha>
+        ${mostrarOutras && outras.length
+          ? html`<urbi-lista separador .itens=${outras} .render_item=${(x: Linha) => {
+              const sx = SITUACAO_AUTORIZACAO[x.situacao_efetiva] ?? { rotulo: x.situacao_efetiva, cor: 'padrao' };
+              return linha(nothing, `${data(x.inicio)} a ${data(x.fim)}`,
+                [x.exclusiva ? 'exclusiva' : 'sem exclusividade', `${Number(x.comissao_pct).toLocaleString('pt-BR')}%`, reais(x.preco_autorizado_c), x.proprietario_nome, x.permite_parceria ? 'aceita parceria' : null, x.permite_portais ? 'portais' : null, x.permite_placa ? 'placa' : null].filter(Boolean).join(' · '),
+                html`<urbi-badge cor=${sx.cor}>${sx.rotulo}</urbi-badge>
+                  ${mais(
+                    [
+                      ...(porAssinar(x) ? [{ rotulo: 'Marcar assinada', icone: 'fa-solid fa-signature', aoEscolher: () => void this.assinar(x) }] : []),
+                      ...(x.situacao !== 'revogada' ? [{ rotulo: 'Revogar', icone: 'fa-solid fa-ban', perigo: true, aoEscolher: () => void this.revogar(x) }] : []),
+                    ],
+                    `Ações da autorização de ${data(x.inicio)}`,
+                  )}`);
+            }}></urbi-lista>`
+          : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
 
   /**
-   * Números dos últimos 90 dias (B4): cada taxa com a contagem, no texto que a rota já entrega
-   * ("2,3% · 14 de 612"; abaixo de 10 casos, só a fração). Sem `numeros_90d` (rota sem os números ou leitura
-   * grande demais), o cartão não aparece: nada de zero inventado.
+   * O que o proprietário aceita: o mandato da negociação em andamento deste imóvel. Alvo e mínimo começam escondidos.
+   * Sem negociação, o cartão não aparece.
    */
-  private cartaoNumeros(n: Linha | null | undefined) {
-    if (!n) return '';
-    return html`<urbi-card titulo="Números · últimos 90 dias" icone="fa-solid fa-chart-simple">
-      <urbi-grid min="150px" gap="12px">
-        <urbi-kpi rotulo="Visitas à ficha" formato="texto" .valor=${String(n.visitas_ficha)}></urbi-kpi>
-        <urbi-kpi rotulo="Contatos" formato="texto" .valor=${n.taxa_contato?.forma === 'frase' ? String(n.contatos) : (n.taxa_contato?.texto ?? String(n.contatos))}></urbi-kpi>
-        <urbi-kpi rotulo="Visitas" formato="texto" .valor=${String(n.visitas)}></urbi-kpi>
-        <urbi-kpi rotulo="Propostas" formato="texto" .valor=${String(n.propostas)}></urbi-kpi>
-      </urbi-grid>
-      <urbi-prosa papel="dica">${n.taxa_contato?.forma === 'frase' ? n.taxa_contato.texto : 'O percentual é contatos sobre visitas à ficha.'}</urbi-prosa>
-    </urbi-card>`;
-  }
-
-  /** Interessados · N: quem tem negócio ligado ao imóvel ou reagiu a ele numa seleção, com a situação de cada um. */
-  private cartaoInteressados() {
-    const lista = this.ficha?.interessados ?? [];
-    return html`<urbi-card titulo=${`Interessados · ${lista.length}`} icone="fa-solid fa-users">
-      ${lista.length
-        ? html`${this.ficha?.interessados_truncado ? html`<urbi-prosa papel="dica">Mostrando os primeiros ${lista.length}.</urbi-prosa>` : ''}<urbi-lista separador clicavel .itens=${lista} .render_item=${(c: { nome: string; situacao: string }) => html`<urbi-linha justificar="entre">
-              <urbi-linha><urbi-avatar nome=${c.nome} tamanho="32"></urbi-avatar><urbi-prosa>${c.nome}</urbi-prosa></urbi-linha>
-              <urbi-badge>${c.situacao}</urbi-badge>
-            </urbi-linha>`}
-            @urbi:lista-click=${(e: CustomEvent) => irParaComQuery(`/clientes/${(e.detail.item as { contato_id: number }).contato_id}`)}></urbi-lista>`
-        : html`<urbi-prosa papel="dica">Ninguém ainda: aparece aqui quem tem negócio ligado a este imóvel ou reage a ele numa seleção.</urbi-prosa>`}
-    </urbi-card>`;
-  }
-
-  /** Reservado: proprietário, autorização de venda e comissão. Só o corretor vê; nunca vai à Página nem à prévia. */
-  private cartaoReservado() {
-    const f = this.ficha!;
-    const vigente = f.autorizacoes.find((a) => a.vigente) ?? null;
-    const ultima = vigente ?? f.autorizacoes.find((a) => a.situacao !== 'revogada') ?? null;
-    return html`<urbi-card titulo="Reservado" icone="fa-solid fa-lock">
-      ${this.acao(ultima ? 'Abrir autorização' : 'Nova autorização', 'fa-solid fa-file-signature', () => (ultima ? this.renderRoot.querySelector('#autorizacao')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : this.novaAutorizacao()))}
-      <urbi-grid min="170px" gap="12px">
-        ${par('Proprietário', f.imovel.proprietario_nome || 'Não informado')}
-        ${par('Autorização de venda', vigente ? `Até ${data(vigente.fim)}` : ultima ? `${SITUACAO_AUTORIZACAO[ultima.situacao_efetiva]?.rotulo ?? ultima.situacao_efetiva}` : 'Sem autorização')}
-        ${par('Comissão', ultima ? `${Number(ultima.comissao_pct)}% · ${reais(Math.round((Number(ultima.preco_autorizado_c) * Number(ultima.comissao_pct)) / 100))} de ${reais(ultima.preco_autorizado_c)}` : 'Não informada')}
-      </urbi-grid>
-      <urbi-prosa papel="dica">Só você vê. Nunca vai para a Página.</urbi-prosa>
-    </urbi-card>`;
-  }
-
-  // Ficha (P06): Editar e Criar conteúdo no alto, o resto em "Mais"; publicar ou tirar da página fica
-  // em "Quem vê este imóvel". Os cartões mostram um resumo e guardam a lista no `detalhe`, recolhido.
-  // Sem foto, fotos e arquivos ficam abertos: é por onde o cadastro continua.
-  // Os cartões com `keyed` são recriados quando muda se há `detalhe` ou `acoes`: o urbi-card lê essa presença
-  // só na renderização (SDK, urbi-card), então sem a chave a seta e a cabeça ficariam como estavam antes.
-  render() {
-    const banner = this.falha
-      ? html`<urbi-banner variante="erro">
-          ${this.falha}
-          <urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao>
-        </urbi-banner>`
-      : '';
-    if (this.falha && !this.ficha) return banner;
-    if (!this.ficha) return html`<urbi-loading></urbi-loading>`;
-    const { imovel: im, qualidade, midias, autorizacoes, visitas, negocios } = this.ficha;
-    const s = SITUACAO_IMOVEL[im.situacao] ?? { rotulo: im.situacao, cor: 'padrao' };
-    const comodos = [
-      im.area_util_m2 ? `${Number(im.area_util_m2)} m² úteis` : null,
-      im.area_total_m2 ? `${Number(im.area_total_m2)} m² total` : null,
-      im.quartos != null ? `${im.quartos} quarto(s)` : null,
-      im.suites ? `${im.suites} suíte(s)` : null,
-      im.banheiros != null ? `${im.banheiros} banheiro(s)` : null,
-      im.vagas != null ? `${im.vagas} vaga(s)` : null,
-    ].filter(Boolean);
-    const fotos = midias.filter((m) => m.tipo === 'foto').length;
-    const principal: Acao = im.publicado_pagina
-      ? { rotulo: 'Tirar da página', icone: 'fa-solid fa-eye-slash', aoEscolher: () => void this.publicar(false) }
-      : { rotulo: 'Publicar na página', icone: 'fa-solid fa-globe', aoEscolher: () => void this.publicar(true) };
-    const fotosComUrl = midias.filter((m) => m.tipo === 'foto' && m.url);
-    const tabelaMidias = midias.length ? html`<urbi-tabela responsivo="multiline" .colunas=${this.colunasMidias()} .linhas=${midias}></urbi-tabela>` : '';
-    return html`<urbi-stack>
-      ${banner}
-      <urbi-linha justificar="entre" quebrar>
-        <urbi-stack>
-          <urbi-prosa papel="titulo">${im.titulo ?? ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo}</urbi-prosa>
-          <urbi-prosa papel="dica">${[im.bairro || im.cidade, im.codigo].filter(Boolean).join(' · ')}</urbi-prosa>
-        </urbi-stack>
-        <urbi-linha quebrar>
-          ${im.publicado_pagina ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => urbiVerso.navegarSub('/pagina')}>Ver na Página</urbi-botao>` : ''}
-          ${im.situacao === 'rascunho'
-            ? html`<urbi-botao icone="fa-solid fa-list-check" @click=${() => irParaComQuery(`/imoveis/novo?item=${im.id}`)}>Continuar cadastro</urbi-botao>`
-            : ''}
-          <urbi-botao variante="secundario" icone="fa-solid fa-pen" @click=${() => this.editar()}>Editar</urbi-botao>
-          ${acoesComMais({ rotulo: 'Criar peça', icone: 'fa-solid fa-wand-magic-sparkles', sub: `/estudio?criar=post&imovel=${im.id}` }, [
-            { rotulo: 'Situação', icone: 'fa-solid fa-flag', aoEscolher: () => void this.situacao() },
-            { rotulo: 'Remover', icone: 'fa-solid fa-trash', perigo: true, aoEscolher: () => void this.remover() },
-          ])}
+  private cartaoMandato() {
+    const n = this.negociacao;
+    if (!n) return nothing;
+    const m = n.mandato;
+    const dinheiro = (c: number) => reaisCurto(c) ?? 'Não informado';
+    const valor = (c: number) => (this.valoresAbertos ? dinheiro(c) : '••••••');
+    return html`<urbi-card titulo="O que o proprietário aceita" icone="fa-solid fa-file-shield">
+      <urbi-stack>
+        ${m
+          ? html`<urbi-grid min="170px" gap="12px">
+              ${par('Preço pedido', dinheiro(m.preco_pedido_c))}
+              ${par('Alvo', valor(m.alvo_c))}
+              ${par('Mínimo aceito', valor(m.recuo_c))}
+              ${m.rodadas_max ? par('Rodadas e passo', `${plural(Number(m.rodadas_max), 'rodada', 'rodadas')} · passo de até ${Math.round(Number(m.passo_max_pct) * 100)}%`) : nothing}
+            </urbi-grid>`
+          : html`<urbi-prosa papel="dica">Há uma negociação deste imóvel sem mandato: sem ele, o Negociador não age.</urbi-prosa>`}
+        <urbi-prosa papel="secundario">${n.contato_nome ? `Da negociação com ${n.contato_nome}. ` : ''}Só você e o Negociador veem. O cliente nunca vê.</urbi-prosa>
+        <urbi-linha alinhar="centro" quebrar>
+          ${m ? nothing : html`<urbi-botao icone="fa-solid fa-plus" @click=${() => (this.editandoMandato = true)}>Definir mandato</urbi-botao>`}
+          <urbi-botao variante="secundario" icone="fa-solid fa-arrow-right" @click=${() => abrirNegociacao(n.id)}>Abrir o negócio</urbi-botao>
+          ${m
+            ? html`<urbi-botao variante="fantasma" icone=${this.valoresAbertos ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'} @click=${() => (this.valoresAbertos = !this.valoresAbertos)}>${this.valoresAbertos ? 'Esconder os valores' : 'Mostrar os valores'}</urbi-botao>
+                ${mais([{ rotulo: 'Editar mandato', icone: 'fa-solid fa-pen', aoEscolher: () => void (this.editandoMandato = true) }], 'Mais ações do mandato')}`
+            : nothing}
         </urbi-linha>
-      </urbi-linha>
-      ${qualidade.faltas.length
-        ? html`<urbi-card titulo=${`O que falta · ${qualidade.nota} de 100`} icone="fa-solid fa-list-check">
-            <urbi-linha quebrar>
-              ${qualidade.faltas.map((f: string) => html`<urbi-badge interativo cor="alerta" @click=${() => void this.resolver(f)}>${f}</urbi-badge>`)}
-            </urbi-linha>
-          </urbi-card>`
-        : ''}
-      ${this.cartaoNumeros(im.numeros_90d)}
-      ${this.cartaoInteressados()}
-      ${fotosComUrl.length
-        ? html`<urbi-grid min="96px" gap="8px">
-            ${fotosComUrl.slice(0, 6).map((m) => html`<urbi-avatar nome=${m.legenda ?? im.codigo} foto=${m.url} tamanho="96"></urbi-avatar>`)}
-            ${fotosComUrl.length > 6
-              ? html`<urbi-badge interativo @click=${() => this.renderRoot.querySelector('#fotos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>+${fotosComUrl.length - 6} fotos</urbi-badge>`
-              : ''}
-          </urbi-grid>`
-        : ''}
-      <urbi-card titulo="Dados" icone="fa-solid fa-house">
-        ${this.acao('Editar dados', 'fa-solid fa-pen', () => this.editar())}
-        <urbi-grid min="170px" gap="12px">
-          ${par('Situação', html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>`)}
-          ${par('Qualidade', html`<urbi-badge cor=${corQualidade(qualidade.nota)}>${qualidade.nota} de 100</urbi-badge>`)}
-          ${par('Tipo', ROTULO_TIPO_IMOVEL[im.tipo] ?? im.tipo)}
-          ${par('Preço', im.preco_c ? reais(im.preco_c) : 'Sob consulta')}
-          ${im.condominio_c ? par('Condomínio', reais(im.condominio_c)) : ''}
-          ${par('Local', [im.bairro, im.cidade, im.uf].filter(Boolean).join(', ') || 'Não informado')}
-          ${par('Endereço público', ENDERECO_PUBLICO[im.endereco_publico as string] ?? 'Só o bairro')}
-          ${comodos.length ? par('Cômodos', comodos.join(' · ')) : ''}
-          ${im.proprietario_nome ? par('Proprietário', im.proprietario_nome) : ''}
-          ${im.empreendimento_nome ? par('Empreendimento', im.empreendimento_nome) : ''}
-          ${im.caracteristicas ? par('Características', im.caracteristicas) : ''}
-        </urbi-grid>
-      </urbi-card>
-      ${keyed(`descricao|aberta|${!!im.descricao}`, html`<urbi-card titulo="Descrição" icone="fa-solid fa-align-left">
-        ${this.acao('Editar descrição', 'fa-solid fa-pen', () => this.editarDescricao())}
-        ${im.descricao
-          ? html`<urbi-prosa pre>${im.descricao}</urbi-prosa>
-              <urbi-prosa papel="dica">${im.descricao.length} caracteres${im.descricao.length < 400 ? ' (com 400 ou mais o anúncio ganha pontos)' : ''}</urbi-prosa>`
-          : html`<urbi-prosa papel="dica">Sem descrição.</urbi-prosa>`}
-        ${this.ia.conteudo
-          ? html`<urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" ?carregando=${this.escrevendo} @click=${() => this.escreverComIa()}>Melhorar com IA</urbi-botao></urbi-linha>`
-          : ''}
-      </urbi-card>`)}
-      ${keyed(`autorizacao|aberta|${autorizacoes.length > 0}`, html`<urbi-card id="autorizacao" titulo="Autorização de venda" icone="fa-solid fa-file-signature">
-        ${this.acao('Nova autorização', 'fa-solid fa-plus', () => this.novaAutorizacao())}
-        ${autorizacoes.length
-          ? html`<urbi-prosa papel="secundario">${this.ficha.autorizacao_vigente ? 'Assinada e vigente.' : 'Nenhuma assinada e vigente.'} ${autorizacoes.length} registrada(s).</urbi-prosa>
-              <urbi-stack>
-                <urbi-lista separador .itens=${autorizacoes} .render_item=${(a: Linha) => {
-                  const sa = SITUACAO_AUTORIZACAO[a.situacao_efetiva] ?? { rotulo: a.situacao_efetiva, cor: 'padrao' };
-                  return html`<urbi-linha justificar="entre" quebrar>
-                    <urbi-stack>
-                      <urbi-prosa>${data(a.inicio)} a ${data(a.fim)} · ${a.exclusiva ? 'exclusiva' : 'sem exclusividade'} · ${Number(a.comissao_pct)}% · ${reais(a.preco_autorizado_c)}</urbi-prosa>
-                      <urbi-prosa papel="dica">${a.proprietario_nome ?? ''}${a.permite_parceria ? ' · aceita parceria' : ''}${a.permite_portais ? ' · portais' : ''}${a.permite_placa ? ' · placa' : ''}</urbi-prosa>
-                    </urbi-stack>
-                    <urbi-linha quebrar>
-                      <urbi-badge cor=${sa.cor}>${sa.rotulo}</urbi-badge>
-                      ${['rascunho', 'enviada'].includes(a.situacao) ? html`<urbi-botao variante="texto" @click=${() => this.assinar(a)}>Marcar assinada</urbi-botao>` : ''}
-                      ${a.situacao !== 'revogada' ? html`<urbi-botao variante="texto" @click=${() => this.revogar(a)}>Revogar</urbi-botao>` : ''}
-                    </urbi-linha>
-                  </urbi-linha>`;
-                }}></urbi-lista>
-              </urbi-stack>`
-          : html`<urbi-prosa papel="dica">Sem autorização. Para anunciar, registre a autorização e anexe o documento assinado.</urbi-prosa>`}
-      </urbi-card>`)}
-      ${this.cartaoReservado()}
-      <urbi-card titulo="Quem vê este imóvel" icone="fa-solid fa-eye">
+        ${this.editandoMandato
+          ? html`<pc-mandato-modal .negociacaoId=${n.id} .imovelId=${this.imovelId} .atual=${m} .conduzidaPor=${n.conduzida_por} .negociadorId=${Number(n.negociador_usuario_id) || 0}
+              .aoFechar=${(salvou: boolean) => {
+                this.editandoMandato = false;
+                if (salvou) void this.lerMandato();
+              }}></pc-mandato-modal>`
+          : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  private arquivos(f: Ficha) {
+    const fotos = f.midias.filter((m) => m.tipo === 'foto');
+    const documentos = f.midias.filter((m) => m.tipo === 'documento');
+    const outros = f.midias.filter((m) => m.tipo !== 'foto' && m.tipo !== 'documento');
+    return html`
+      <urbi-seletor-arquivo label="Fotos, vídeos e documentos" drop multiplo accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" ?desabilitado=${!!this.enviando}
+        dica="Fotos (JPG, PNG, WEBP), vídeo MP4 ou PDF, até 25 MB cada."
+        @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarArquivos(e)}></urbi-seletor-arquivo>
+      ${this.enviando ? html`<urbi-prosa papel="secundario">${this.enviando}</urbi-prosa>` : nothing}
+      <urbi-card titulo=${`Fotos · ${fotos.length}`} icone="fa-regular fa-images">
         <urbi-stack>
-          <urbi-prosa papel="secundario">${this.ficha.publicavel
-            ? 'Está na sua página pública e nas seleções que você enviar.'
-            : im.publicado_pagina
-              ? 'Marcado para a página, mas só aparece com autorização vigente e situação ativa ou reservada.'
-              : 'Só você vê. Ele aparece para clientes nas seleções que você enviar e, publicado, na sua página.'}</urbi-prosa>
-          <urbi-linha>${acoesComMais(principal, [])}</urbi-linha>
+          ${fotos.length
+            ? html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
+                  <urbi-prosa papel="secundario">${plural(f.fotos_publicas, 'aparece', 'aparecem')} no anúncio. A primeira é a capa.</urbi-prosa>
+                  ${this.ia.fotos
+                    ? html`<urbi-botao pequeno variante="secundario" icone="fa-solid fa-wand-magic-sparkles"
+                        @click=${() => this.tentar('Não foi possível ordenar', () => enviar('POST', `/imoveis/${this.imovelId}/midias/ordem-sugerida`, {}))}>Ordem sugerida</urbi-botao>`
+                    : nothing}
+                </urbi-linha>
+                ${this.listaDeArquivos(fotos)}`
+            : html`<urbi-prosa papel="dica">Nenhuma foto. Comece por elas: com 8 ou mais o anúncio ganha pontos de qualidade.</urbi-prosa>`}
         </urbi-stack>
       </urbi-card>
-      ${keyed(`fotos|${fotos > 0}|${!!this.ia.fotos}`, html`<urbi-card id="fotos" titulo="Fotos e arquivos" icone="fa-solid fa-images">
-        ${this.ia.fotos && fotos
-          ? html`<span slot="acoes"><urbi-botao variante="fantasma" icone="fa-solid fa-wand-magic-sparkles" ariaLabel="Ordem sugerida" title="Ordem sugerida"
-              @click=${() => this.tentar('Não foi possível ordenar', () => enviar('POST', `/imoveis/${this.imovelId}/midias/ordem-sugerida`, {}))}></urbi-botao></span>`
-          : ''}
-        <urbi-seletor-arquivo label="Fotos, vídeos e documentos" drop multiplo accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" ?desabilitado=${!!this.enviando}
-          dica="Fotos (JPG, PNG, WEBP), vídeo MP4 ou PDF — até 25 MB cada. A primeira foto é a capa."
-          @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarArquivos(e)}></urbi-seletor-arquivo>
-        ${this.enviando ? html`<urbi-prosa papel="secundario">${this.enviando}</urbi-prosa>` : ''}
-        ${!midias.length
-          ? html`<urbi-prosa papel="dica">Nenhum arquivo. Comece pelas fotos: com 8 ou mais o anúncio ganha pontos de qualidade.</urbi-prosa>`
-          : fotos
-            ? html`<urbi-prosa papel="secundario">${fotos} foto(s), ${this.ficha.fotos_publicas} no anúncio · ${midias.length} arquivo(s) no total</urbi-prosa>
-                <div slot="detalhe">${tabelaMidias}</div>`
-            : tabelaMidias}
-      </urbi-card>`)}
-      ${keyed(`visitas|${visitas.length > 0}`, html`<urbi-card titulo="Visitas" icone="fa-solid fa-door-open">
-        ${visitas.length
-          ? html`<urbi-prosa papel="secundario">${visitas.length} visita(s).</urbi-prosa>
-              <div slot="detalhe">
-                <urbi-lista separador .itens=${visitas} .render_item=${(v: Linha) => html`<urbi-stack>
-                    <urbi-linha justificar="entre" quebrar>
-                      <urbi-prosa>${dataHora(v.quando)}${v.contato_nome ? ` · ${v.contato_nome}` : ''}</urbi-prosa>
-                      ${v.contato_id ? html`<urbi-botao variante="texto" href=${urbiVerso.href(`/clientes/${v.contato_id}`)}>Ver cliente</urbi-botao>` : ''}
-                    </urbi-linha>
-                    ${v.feedback_em
-                      ? html`<urbi-prosa papel="secundario">${v.feedback_nota ? `Nota ${v.feedback_nota}/5. ` : ''}${v.feedback_texto ?? ''}${v.compartilhar_com_proprietario ? '' : ' (não compartilhar com o proprietário)'}</urbi-prosa>`
-                      : html`<urbi-prosa papel="dica">Sem retorno registrado.</urbi-prosa>`}
-                  </urbi-stack>`}></urbi-lista>
-              </div>`
-          : html`<urbi-prosa papel="dica">Nenhuma visita. Agende pela ficha do cliente, escolhendo este imóvel.</urbi-prosa>`}
-      </urbi-card>`)}
-      ${keyed(`envios|${this.envios.length > 0}`, html`<urbi-card titulo="Enviado a" icone="fa-solid fa-paper-plane">
-        ${this.envios.length
-          ? html`<urbi-prosa papel="secundario">Enviado a ${this.envios.length} cliente(s).</urbi-prosa>
-              <div slot="detalhe">
-                <urbi-lista separador .itens=${this.envios} .render_item=${(e: Linha) => html`<urbi-linha justificar="entre" quebrar>
-                    <urbi-prosa>${e.contato_nome ?? 'Cliente'} · ${dataHora(e.enviado_em)}</urbi-prosa>
-                    <urbi-botao variante="texto" href=${urbiVerso.href(`/clientes/${e.contato_id}`)}>Ver cliente</urbi-botao>
-                  </urbi-linha>`}></urbi-lista>
-              </div>`
-          : html`<urbi-prosa papel="dica">Ainda não foi enviado a nenhum cliente. Registre o envio pela ficha do cliente.</urbi-prosa>`}
-      </urbi-card>`)}
-      ${keyed(`negocios|${negocios.length > 0}`, html`<urbi-card titulo="Negócios" icone="fa-solid fa-handshake">
-        ${negocios.length
-          ? html`<urbi-prosa papel="secundario">${negocios.length} negócio(s) ligado(s).</urbi-prosa>
-              <div slot="detalhe">
-                <urbi-lista separador .itens=${negocios} .render_item=${(n: Linha) => html`<urbi-linha justificar="entre" quebrar>
-                    <urbi-prosa>${n.titulo}</urbi-prosa>
-                    <urbi-linha>
-                      <urbi-badge>${n.etapa_nome ?? ''}</urbi-badge>
-                      <urbi-botao variante="texto" href=${urbiVerso.href(`/clientes/${n.contato_id}`)}>Ver cliente</urbi-botao>
-                    </urbi-linha>
-                  </urbi-linha>`}></urbi-lista>
-              </div>`
-          : html`<urbi-prosa papel="dica">Nenhum negócio ligado a este imóvel.</urbi-prosa>`}
-      </urbi-card>`)}
-    </urbi-stack>`;
+      ${outros.length ? html`<urbi-card titulo=${`Vídeos e plantas · ${outros.length}`} icone="fa-solid fa-film">${this.listaDeArquivos(outros)}</urbi-card>` : nothing}
+      <urbi-card titulo=${`Documentos · ${documentos.length}`} icone="fa-regular fa-file-lines">
+        <urbi-stack>
+          ${soVoceVe('Documento nunca aparece no anúncio.')}
+          ${documentos.length ? this.listaDeArquivos(documentos) : html`<urbi-prosa papel="dica">Nenhum documento. É aqui que entra a autorização de venda assinada.</urbi-prosa>`}
+        </urbi-stack>
+      </urbi-card>`;
+  }
+
+  private conteudo() {
+    const f = this.ficha;
+    if (!f) return this.falha ? estadoDaFalha(this.falha, () => void this.carregar()) : estadoCarregando('Carregando o imóvel…');
+    const aba = { geral: this.visaoGeral, interessados: this.interessados, reservado: this.reservado, arquivos: this.arquivos }[this.secao] ?? this.visaoGeral;
+    return html`${this.falha ? estadoErro({ mensagem: 'Não foi possível atualizar a ficha.', aoTentar: () => void this.carregar() }) : nothing}${aba.call(this, f)}`;
+  }
+
+  render() {
+    return html`<urbi-abas formato-desktop="abas" .abas=${[...ABAS_FICHA]} ativa=${this.secao} @urbi:aba-selecionar=${(e: CustomEvent) => this.irParaSecao(e.detail?.id)}>
+      ${keyed(this.secao, html`<urbi-hospedeiro slot=${this.secao}>${this.conteudo()}</urbi-hospedeiro>`)}
+    </urbi-abas>`;
   }
 }

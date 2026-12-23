@@ -14,7 +14,7 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/clientes?visao=funil', titulo: 'Clientes', acoes: ['Novo', 'Mais ações'], mais: ['Importar', 'Novo'] },
   { endereco: '/clientes?visao=negociacoes', titulo: 'Clientes', acoes: ['Nova proposta'], mais: ['Nova proposta'] },
   { endereco: '/clientes/importar', titulo: 'Importar contatos', acoes: [], voltar: 'Clientes' },
-  { endereco: '/imoveis', titulo: 'Imóveis', acoes: ['Novo'], mais: ['Novo'] },
+  { endereco: '/imoveis', titulo: 'Imóveis', acoes: [] },
   { endereco: '/imoveis/novo', titulo: 'Novo imóvel', acoes: [] },
   { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Novo'], mais: ['Novo'] },
   { endereco: '/pagina', titulo: 'Página', acoes: ['Salvar'] },
