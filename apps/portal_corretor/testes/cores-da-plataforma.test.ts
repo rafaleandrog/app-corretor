@@ -94,7 +94,7 @@ function arquivos(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
     if (statSync(p).isDirectory()) return p === join('frontend', 'publico') ? [] : arquivos(p);
-    return [p];
+    return /\.(ts|css|html|svg)$/.test(n) ? [p] : []; // só fonte: o build deixa o `index.js` gerado aqui
   });
 }
 
