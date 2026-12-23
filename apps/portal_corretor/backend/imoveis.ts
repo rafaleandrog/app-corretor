@@ -5,6 +5,7 @@ import {
   AMBIENTES,
   autorizacaoVigente,
   combina,
+  perfilSemCriterio,
   contextoDescricao,
   INSTRUCAO_DESCRICAO,
   INSTRUCAO_FOTO,
@@ -14,6 +15,7 @@ import {
   SCHEMA_DESCRICAO,
   SCHEMA_DITADO,
   INSTRUCAO_DITADO,
+  INSTRUCAO_LINK,
   camposDoDitado,
   SCHEMA_FOTO,
   SITUACOES_ANUNCIADAS,
@@ -30,10 +32,12 @@ import {
   type Autorizacao,
   type NumerosImovel,
 } from '../comum/imoveis';
+import { enderecoPermitido } from '../comum/link-anuncio';
 import { normalizarPapeis } from '../comum/crm';
 import { ROTULO_REACAO_CLIENTE } from '../comum/portal-cliente';
 import { ENCERRADOS } from '../comum/negociacao';
-import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
+import { assincrono, erro, exigirPapel, guardarCorretor, id, primeiro } from './acesso';
+import { lerPagina, PaginaIlegivel, podeLerLink } from './link-anuncio';
 import { contaDoRequest, tentarSincronizar } from './vitrine';
 import { publicarDoSistema, publicarEvento } from './eventos';
 import { chaveDaRotina, classificarPorRegra, tituloDaAcao } from '../comum/envelope';
@@ -304,11 +308,49 @@ imoveisRotas.get(
   }),
 );
 
+const LINK_ILEGIVEL = 'Não consegui ler este link. Cole o texto do anúncio em Ditar o resto.';
+
+/**
+ * Imóvel por link (R5-N4, D-169): lê a página do anúncio e devolve os campos pelo mesmo esquema do ditado.
+ * Sugestão: não grava o imóvel, não guarda a página e não copia fotos. A defesa do endereço está em
+ * `comum/link-anuncio.ts` e `backend/link-anuncio.ts`.
+ */
+async function imovelPorLink(req: Request, res: Response) {
+  const url = enderecoPermitido(req.body.url);
+  if (!url) return erro(res, 422, 'LINK_INVALIDO', 'Cole o endereço completo do anúncio, começando com https://.');
+  const conta = contaDoRequest(req);
+  // A sonda vem antes da leitura: sem IA, nada sai para a internet nem gasta o limite.
+  const estado = await sondar(req, 'conteudo');
+  if (!estado?.efetivo) return erro(res, 503, 'IA_INDISPONIVEL', 'A IA não está disponível agora. Preencha os campos à mão.');
+  if (!podeLerLink(conta)) return erro(res, 429, 'MUITAS_LEITURAS', 'Você já leu muitos links nesta hora. Espere um pouco ou cole o texto do anúncio em Ditar o resto.');
+  let pagina;
+  try {
+    pagina = await lerPagina(url);
+  } catch (e) {
+    if (!(e instanceof PaginaIlegivel)) throw e;
+    return erro(res, 422, 'LINK_ILEGIVEL', LINK_ILEGIVEL);
+  }
+  let r;
+  try {
+    r = await req.ia!.consultar({ contexto: `Texto da página do anúncio:\n${pagina.texto}`, schema: SCHEMA_DITADO, slot: 'conteudo', instrucoes_sistema: INSTRUCAO_LINK });
+  } catch (e) {
+    return falhaIa(res, e, 'A IA não entendeu agora. Tente de novo ou preencha à mão.');
+  }
+  const campos = camposDoDitado((r.dados ?? {}) as Record<string, unknown>);
+  const avisos: string[] = [];
+  if (!Object.keys(campos).length) avisos.push('Não achei dados do imóvel nesta página.');
+  if (campos.preco) avisos.push('Confira o preço: ele veio do anúncio.');
+  if (pagina.cortada) avisos.push('A página é muito grande: li só o começo dela.');
+  res.json({ campos, origem: { host: pagina.host }, avisos });
+}
+
 // "Ditar o resto" (P07, passo 2): o texto que o microfone do `urbi-redator` transcreveu vira os campos
-// do cadastro. Sugestão: não grava; a tela preenche só o que o corretor ainda não mexeu.
+// do cadastro. Sugestão: não grava; a tela preenche só o que o corretor ainda não mexeu. Com `{ url }` no lugar
+// de `{ texto }`, os campos vêm da página de um anúncio (`imovelPorLink`).
 imoveisRotas.post(
   '/imoveis/ia',
   assincrono(async (req, res) => {
+    if (req.body?.url !== undefined) return imovelPorLink(req, res);
     const texto = typeof req.body?.texto === 'string' ? req.body.texto.trim().slice(0, 4000) : '';
     if (!texto) return erro(res, 422, 'DADOS_INVALIDOS', 'Dite ou escreva os dados do imóvel.');
     const estado = await sondar(req, 'conteudo');
@@ -402,11 +444,11 @@ const LOTE_CONTEXTO = 500;
 const LIMITE_ENVIOS_CONTEXTO = 10_000;
 const LIMITE_PERFIS_CONTEXTO = 10_000;
 
-/** Lê por páginas até `limite` linhas, sem lançar: passou disso, devolve o que leu. */
-async function lerAte(dados: HelperDados, tabela: string, filtros: Record<string, unknown>, limite: number) {
+/** Lê por páginas até `limite` linhas, sem lançar: passou disso, devolve o que leu (por padrão, as mais novas). */
+async function lerAte(dados: HelperDados, tabela: string, filtros: Record<string, unknown>, limite: number, ordem: 'asc' | 'desc' = 'desc') {
   const linhas: Record<string, any>[] = [];
   for (let pagina = 1; linhas.length < limite; pagina++) {
-    const r = await dados.listar(tabela, { filtros, ordenar: 'id', ordem: 'asc', por_pagina: LOTE_CONTEXTO, pagina });
+    const r = await dados.listar(tabela, { filtros, ordenar: 'id', ordem, por_pagina: LOTE_CONTEXTO, pagina });
     linhas.push(...r.dados);
     if (pagina >= r.paginas) break;
   }
@@ -458,7 +500,7 @@ imoveisRotas.get(
       complementos(req, [imovel]),
       temCreci(req),
       dados.listar('visitas', { filtros: { imovel_id: iid, 'criado_em[gte]': desde }, por_pagina: 1 }),
-      lerAte(dados, 'envios', { imovel_id: iid, 'enviado_em[gte]': desde }, LIMITE_ENVIOS_CONTEXTO),
+      lerAte(dados, 'envios', { imovel_id: iid, 'enviado_em[gte]': desde }, LIMITE_ENVIOS_CONTEXTO, 'asc'),
       dados.listar('negocios', { filtros: { imovel_id: iid }, por_pagina: 1 }),
       compradoresQueCombinam(dados, imovel),
     ]);
@@ -475,6 +517,101 @@ imoveisRotas.get(
       },
       combinam,
       anunciavel: await imovelAnunciavel(req, imovel),
+    });
+  }),
+);
+
+/** Teto de imóveis anunciados varridos e de achados devolvidos em "imóveis que combinam" (R5-N1). */
+export const LIMITE_IMOVEIS_VARRIDOS = 10_000;
+const LIMITE_IMOVEIS_QUE_COMBINAM = 20;
+/** Teto, por tabela, das leituras dos itens achados (autorizações, envios e seleções). */
+const LIMITE_LEITURA_COMBINAM = 10_000;
+
+/** Quando cada imóvel foi enviado ao contato pela última vez: envio do imóvel ou seleção com ele. */
+async function enviadosAoContato(dados: HelperDados, contatoId: number, imovelIds: number[]) {
+  const quando = new Map<number, string>();
+  if (!imovelIds.length) return quando;
+  const marcar = (imovelId: unknown, em: unknown) => {
+    if (!em) return;
+    const t = new Date(em as string).toISOString();
+    const i = Number(imovelId);
+    if (t > (quando.get(i) ?? '')) quando.set(i, t);
+  };
+  const ids = imovelIds.join(',');
+  const [envios, selecoes] = await Promise.all([
+    lerAte(dados, 'envios', { contato_id: contatoId, imovel_id: ids }, LIMITE_LEITURA_COMBINAM),
+    lerAte(dados, 'selecoes', { contato_id: contatoId, 'enviada_em[nulo]': 'false' }, LIMITE_LEITURA_COMBINAM),
+  ]);
+  for (const e of envios) marcar(e.imovel_id, e.enviado_em);
+  if (selecoes.length) {
+    const enviadaEm = new Map(selecoes.map((s) => [Number(s.id), s.enviada_em]));
+    const itens = await lerAte(dados, 'selecao_itens', { selecao_id: [...enviadaEm.keys()].join(','), imovel_id: ids }, LIMITE_LEITURA_COMBINAM);
+    for (const i of itens) marcar(i.imovel_id, enviadaEm.get(Number(i.selecao_id)));
+  }
+  return quando;
+}
+
+/**
+ * Imóveis da conta que combinam com o que o cliente procura (R5-N1, plano da rodada 5 § 5.1): o sentido
+ * inverso de `compradoresQueCombinam`, com a mesma regra (`combina`). Só entram os que a "Nova seleção"
+ * aceita (ativo ou reservado, com autorização de venda vigente). `combina` exige todos os critérios
+ * informados, então todo achado bate a mesma quantidade deles e a ordem é a do mais recente: por isso
+ * dá para parar no vigésimo. `truncado`: sobrou imóvel sem olhar (vinte achados ou teto de leitura).
+ */
+imoveisRotas.get(
+  '/contatos/:id/imoveis-que-combinam',
+  exigirPapel('corretor'),
+  assincrono(async (req, res) => {
+    const cid = id(req.params.id);
+    const dados = req.dados!;
+    const contato = cid ? await dados.buscar('contatos', cid) : null;
+    if (!contato) return erro(res, 404, 'NAO_ENCONTRADO', 'Contato não encontrado.');
+    if (perfilSemCriterio(contato.perfil_busca)) return res.json({ itens: [], perfil_vazio: true, truncado: false });
+    const dia = hoje(req);
+    const achados: { im: Record<string, any>; motivos: string[] }[] = [];
+    let lidos = 0;
+    let truncado = false;
+    for (let pagina = 1; ; pagina++) {
+      const r = await dados.listar('imoveis', { filtros: { situacao: SITUACOES_ANUNCIADAS.join(',') }, ordenar: 'id', ordem: 'desc', por_pagina: LOTE_CONTEXTO, pagina });
+      const candidatos = r.dados.flatMap((im) => {
+        const motivos = combina(contato.perfil_busca, im);
+        return motivos ? [{ im, motivos }] : [];
+      });
+      const autorizacoes = candidatos.length
+        ? await lerAte(dados, 'autorizacoes_venda', { imovel_id: candidatos.map((c) => c.im.id).join(','), situacao: 'assinada' }, LIMITE_LEITURA_COMBINAM)
+        : [];
+      const vigentes = new Set(autorizacoes.filter((a) => autorizacaoVigente(a as Autorizacao, dia)).map((a) => Number(a.imovel_id)));
+      for (const c of candidatos) {
+        if (!vigentes.has(Number(c.im.id))) continue;
+        achados.push(c);
+        if (achados.length === LIMITE_IMOVEIS_QUE_COMBINAM) break;
+      }
+      lidos += r.dados.length;
+      const ultimoAchado = achados.at(-1);
+      if (achados.length === LIMITE_IMOVEIS_QUE_COMBINAM) {
+        truncado = pagina < r.paginas || r.dados.at(-1)?.id !== ultimoAchado!.im.id;
+        break;
+      }
+      if (pagina >= r.paginas) break;
+      if (lidos >= LIMITE_IMOVEIS_VARRIDOS) {
+        truncado = true;
+        break;
+      }
+    }
+    const enviados = await enviadosAoContato(dados, cid!, achados.map((c) => Number(c.im.id)));
+    res.json({
+      itens: achados.map(({ im, motivos }) => ({
+        id: im.id,
+        codigo: im.codigo,
+        titulo: im.titulo ?? null,
+        bairro: im.bairro ?? null,
+        preco_c: im.preco_c ?? null,
+        area_m2: im.area_util_m2 ?? im.area_total_m2 ?? null,
+        motivos,
+        enviado_em: enviados.get(Number(im.id)) ?? null,
+      })),
+      perfil_vazio: false,
+      truncado,
     });
   }),
 );

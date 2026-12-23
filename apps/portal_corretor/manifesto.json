@@ -2256,7 +2256,12 @@
     "imoveis_ia_gerar": {
       "rota": "POST /imoveis/ia",
       "classe": "auxiliar_de_tela",
-      "motivo": "Cadastro de imóvel assistido por IA no Novo imóvel (lê as fotos e o ditado); o fluxo é da tela."
+      "motivo": "Cadastro de imóvel assistido por IA no Novo imóvel (lê as fotos, o ditado ou o link de um anúncio); o fluxo é da tela."
+    },
+    "contato_imoveis_que_combinam_ler": {
+      "rota": "GET /contatos/:id/imoveis-que-combinam",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Imóveis da carteira que combinam com o perfil de busca do cliente, para a ficha do cliente; só leitura."
     },
     "imovel_contexto_ler": {
       "rota": "GET /imoveis/:id/contexto",
@@ -2446,6 +2451,11 @@
       "rota": "POST /estudio/pecas/:id/publicada-fora",
       "classe": "auxiliar_de_tela",
       "motivo": "Marca a peça como publicada por fora do app, pela tela."
+    },
+    "pagina_numeros_ler": {
+      "rota": "GET /pagina/numeros",
+      "classe": "auxiliar_de_tela",
+      "motivo": "Leitura da aba Página › Números da tela (período de 7, 30 ou 90 dias, mapa de horários e fontes). Os números de 30 dias já saem em pagina_ler."
     },
     "pagina_previa_ler": {
       "rota": "GET /pagina/previa",

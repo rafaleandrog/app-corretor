@@ -198,6 +198,21 @@ sozinho.
 
 Um cliente de outra conta, aberto por um link ou pelo endereço, mostra "Não encontrado".
 
+### Imóveis que combinam com o cliente
+
+O app já sabe responder quais imóveis da sua carteira combinam com o que o cliente procura; a
+ficha ainda não mostra a lista (a resposta vem de `GET /contatos/:id/imoveis-que-combinam`).
+
+- **A regra** é a mesma dos [clientes que combinam](imoveis.md) com um imóvel: cada critério do
+  **perfil de busca** (tipo, região, preço, quartos, vagas, área) precisa bater; critério em branco
+  não conta. Sem nenhum critério preenchido, a resposta avisa que o perfil está vazio.
+- **Quais imóveis:** os da sua conta que a **Nova seleção** aceita, ou seja, ativos ou reservados com
+  autorização de venda vigente. Vendidos e removidos ficam fora.
+- **Ordem:** do mais recente ao mais antigo (todo imóvel da lista bate todos os critérios informados).
+- **Já enviado:** o imóvel continua na lista, com a data do último envio, avulso ou dentro de uma seleção.
+- **Limite:** até 20 imóveis, procurando em até 10.000 anunciados. Se sobrou imóvel sem olhar, a
+  resposta avisa.
+
 ## Negócios e funil
 
 Um negócio é uma oportunidade com um contato, em um de dois funis:
@@ -236,7 +251,7 @@ Com vários negócios, vale o **em andamento mais recente** (pela entrada na eta
 andamento, o encerrado mais recente. Nos negócios de venda e captação, as etapas em andamento contam
 como Em atendimento, e Proposta recebida como Proposta.
 
-A rota `GET /contatos` devolve o `estado` de cada cliente e aceita o filtro `?estado=` (`novo`,
+A rota `GET /contatos` devolve o `estado` e o último contato (`ultimo_contato_em`) de cada cliente e aceita o filtro `?estado=` (`novo`,
 `em_atendimento`, `visita`, `proposta`, `fechado`, `perdido` ou `sem_negocio`; outro valor é recusado);
 na primeira página, `estados` traz quantos clientes da conta estão em cada um dos seis chips (`novo` a `perdido`); `sem_negocio` não entra na contagem.
 
