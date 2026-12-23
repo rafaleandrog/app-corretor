@@ -45,7 +45,7 @@ test('vazio que ensina: mensagem, selo Exemplo, até 3 ações (a primeira é a 
 
 test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por filtro não traz exemplo', () => {
   const casos: Array<[string, RegExp[]]> = [
-    ['frontend/telas/inicio.ts', [/Nada urgente agora/, /Responder Marina/, /Cadastrar um cliente/, /Importar planilha/]],
+    ['frontend/telas/inicio.ts', [/Nada espera você agora/, /Responder Marina/, /Cadastrar um cliente/, /Importar planilha/]],
     ['frontend/telas/inicio.ts', [/Nada marcado para hoje/, /15h visita com João/, /Agendar visita/, /novaVisita\(\)/]],
     ['frontend/telas/clientes.ts', [/Seus clientes aparecem aqui/, /Marina Souza · Novo · veio pela Página/, /Novo cliente/, /Importar planilha ou contatos/]],
     ['frontend/telas/clientes-quadro.ts', [/Nenhum negócio neste funil/, /Coluna Visita/, /Abrir negócio pela ficha de um cliente/]],

@@ -1,24 +1,24 @@
 import { html, nothing, type ChildPart } from 'lit';
 import { AsyncDirective, directive } from 'lit/async-directive.js';
+import { live } from 'lit/directives/live.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chip, contaDeTrabalho, dataHora, enviar, escutarCelular, filtrosDaUrl, filtrosNaUrl, gesto, lerPreparandoFunil, mensagemDeErro, noCelular, noGesto, reais, ROTULO_ORIGEM, type OpcoesAba } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chip, contaDeTrabalho, dataHora, enviar, escutarCelular, filtrosDaUrl, filtrosNaUrl, gesto, lerPreparandoFunil, mensagemDeErro, noCelular, noGesto, type OpcoesAba } from '../apoio.js';
 import { ABAS_INICIO, APELIDOS_INICIO, type TipoFila } from '../../comum/funil';
 import { reaisKpi, type ResultadosHoje } from '../../comum/numeros';
 import { gradeDeTaxas, linkDaConversao, tabelaFunil, type PassoTela, type TaxaTela } from '../conversao.js';
-import { ACOES_FILA, cargaVazia, entrarEmHoje, FILA_VISIVEL, iniciarCarga, marcarEntrada, mostrarTudo, motivoDoItem, precisaCarregar, receberCarga, telaDeHoje, type AcaoFila, type PassoInicial } from '../../comum/hoje';
-import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
+import { ACOES_FILA, cargaVazia, entrarEmHoje, frasesDosAgentes, iniciarCarga, juntarPendencias, marcarEntrada, motivoDoItem, PARA_VOCE_VISIVEL, precisaCarregar, receberCarga, telaDeHoje, type AcaoFila, type PassoInicial, type Pendencia } from '../../comum/hoje';
+import { acaoPrincipal, contagem, ehAgente, ROTULO_AGENTE, type DadosParaVoce, type DecisaoTela } from '../../comum/para-voce';
+import { passouDasDezoito, quandoCurto, quandoDaTarefa } from '../../comum/tarefa';
+import { estadoDaFalha, estadoTela } from '../estados.js';
 import type { Cabecalho } from '../cabecalho.js';
 import { moldura } from '../moldura.js';
-import { abrirCriar } from '../atalhos.js';
 import { irParaComQuery, novaVisita } from '../criar.js';
-import { abrirAssistente, abrirAssistenteCom } from './assistente.js';
 import { abrirNegociacao, novaProposta } from './negociacoes.js';
 import { abrirConversaDoContato } from './conversas.js';
-import { fusoDaConta, recursosOuDesligado } from '../recursos.js';
-import { horaNoFuso } from '../../comum/fuso.js';
-import { fraseDoAviso } from '../../comum/para-voce';
+import { fusoDaConta } from '../recursos.js';
+import { diaCivil, horaNoFuso } from '../../comum/fuso.js';
 import { enderecoDaConversaNaFicha } from '../enderecos.js';
-import './agenda.js';
+import { anunciarAtividade } from './agenda.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -57,13 +57,6 @@ interface Compromisso {
   contato_nome: string | null;
 }
 
-interface AcaoDica {
-  tipo: string;
-  resumo: string;
-  rota: string;
-  corpo: Record<string, unknown>;
-}
-
 interface Dinheiro {
   vendido_mes: { valor_c: number | null; negocios: number };
   comissao_fechada_mes: { valor_c: number | null; negocios: number };
@@ -87,46 +80,48 @@ interface DadosHoje {
   semana?: Record<string, number | null> | null;
   /** O dinheiro do mês (I3: vendido, comissão fechada e prevista); `null` quando o cálculo falhou (a fila continua de pé). */
   resultados?: (ResultadosHoje & Partial<Dinheiro>) | null;
-  /** "N decisões esperam você" (B8); `null` se a contagem falhou. */
-  decisoes_pendentes?: number | null;
-  /** "Os agentes resolveram outras N hoje" (I4): a contagem de "fizeram hoje"; `null` se a leitura falhou. */
-  agentes_fizeram_hoje?: number | null;
   demo_disponivel: boolean;
   /** A conta tem algum cliente / alguma atividade (a rota conta; o exemplo do vazio só vale sem nenhum, #283). */
   tem_cliente: boolean;
   tem_atividade: boolean;
   /** A Página nos últimos 30 dias (#292, #327): `null` com a página fora do ar; visitas e cliques `null` sem a medição ligada. */
   pagina_30d?: { visitas: number | null; cliques_whatsapp: number | null; contatos: number } | null;
-  dica?: { texto: string; acao: AcaoDica | null } | null;
 }
 
-const ABAS = ABAS_INICIO.map((a) => a.id);
+/** As três abas do Início (D-162): Tarefas e agenda e Conversão mostram, por ora, o conteúdo de antes (#455). */
+const ABAS_TELA = [
+  { id: 'hoje', label: 'Hoje' },
+  { id: 'agenda', label: 'Tarefas e agenda' },
+  { id: 'conversao', label: 'Conversão' },
+];
+const ABAS = [...ABAS_INICIO.map((a) => a.id as string), 'conversao'];
 // `/agenda` é apelido da Agenda (D-82); escolher a visão leva a barra para `/`.
 const OPCOES_ABA: OpcoesAba = { apelidos: APELIDOS_INICIO, rota: '/' };
 
-/** A visão do endereço que está na barra agora: a fila do dia (`hoje`) ou a agenda de 14 dias. */
+/** A visão do endereço que está na barra agora: `hoje`, `agenda` ou `conversao`. */
 export const abaInicio = () => abaDaUrl(ABAS, OPCOES_ABA);
 
-// Hoje (spec 11.1 P01, 11.5 M1) na moldura do Padrão B. Esquerda: o cabeçalho do dia com as abas Hoje ·
-// Agenda (D-82), "Precisa de você" (só as passagens, com Assumir) e os Primeiros passos. Centro: a fila
-// do dia em cartões de ação, na ordem de `filaDoDia`, ou a agenda de 14 dias. Direita: a agenda de
-// hoje, o dinheiro do mês (I3) e a Dica do Assistente, com a ação proposta. No celular (M1), sem as abas
-// das colunas: a linha de atalhos do dia, "Precisa de você", a fila em linhas compactas e, embaixo, o
-// contexto, numa só rolagem (`renderHoje`). Os dados vêm de uma chamada só (`GET /inicio`) e ficam fora do
-// componente, como os da moldura: as três colunas leem o mesmo estado, e o app pede o redesenho.
+// Início (rodada 5, D-162; roteiro §§ 1.1 e 1.2), em três abas. Hoje: três números, a lista única "Para você"
+// (decisões de `GET /para-voce`, passagens e fila de `GET /inicio`), a agenda de hoje com a tarefa rápida e
+// "Seus agentes hoje"; na conta nova, os Primeiros passos. No celular, a mesma coisa numa rolagem. Os dados
+// ficam fora do componente, como os da moldura: cada fonte falha sozinha sem esconder as outras.
 const estado = {
-  /** Dados, falha e carga de UMA conta (comum/hoje.ts); só se desenha o que é da conta ativa. */
+  /** `GET /inicio`: dados, falha e carga de UMA conta (comum/hoje.ts); só se desenha o que é da conta ativa. */
   carga: cargaVazia<DadosHoje>(),
+  /** `GET /para-voce` (decisões e feitos) e `GET /numeros?dias=7`, da mesma carga. */
+  paraVoce: null as DadosParaVoce | null,
+  paraVoceFalha: false,
+  numeros: null as PassoTela[] | null,
   /** Slot de IA liberado (`GET /assistente/ia`); `null` enquanto a sonda não voltou. */
   ia: null as boolean | null,
   gerandoDemo: false,
   /** Assumir em voo (o id da negociação), para o botão não ser clicado duas vezes. */
   assumindo: null as number | null,
-  /** A ação da Dica em voo. */
-  fazendoDica: false,
   /** "Fiz", "Visita feita" ou "Agora não" em voo (a chave do botão), para o registro não sair duas vezes. */
   registrando: null as string | null,
-  /** As quatro taxas e o funil do período da URL (`dias`: 30, 90 ou 365); lidos à parte da fila. */
+  /** A tarefa rápida: o texto do campo, o erro e o envio em voo. */
+  tarefa: { texto: '', erro: '', enviando: false },
+  /** As quatro taxas e o funil do período da URL (`dias`: 30, 90 ou 365), da aba Conversão. */
   conversao: { conta: null as number | null, dias: 0, dados: null as ConversaoInicio | null, lendo: false, falha: false },
 };
 
@@ -154,6 +149,10 @@ function trocarDeConta() {
   estado.carga = entrarEmHoje(antes, contaDeTrabalho());
   if (estado.carga !== antes) {
     estado.ia = null;
+    estado.paraVoce = null;
+    estado.paraVoceFalha = false;
+    estado.numeros = null;
+    estado.tarefa = { texto: '', erro: '', enviando: false };
     estado.conversao = { conta: null, dias: 0, dados: null, lendo: false, falha: false };
   }
 }
@@ -163,14 +162,28 @@ async function carregar(atualizar: () => void) {
   estado.carga = iniciarCarga(estado.carga);
   atualizar();
   const geracao = estado.carga.geracao;
-  void lerConversao(atualizar);
+  if (abaInicio() === 'conversao') void lerConversao(atualizar);
+  else estado.conversao.dias = 0; // A próxima abertura da aba lê de novo.
   // A carga é da conta de agora: trocada no meio, a resposta (ou a falha) não é gravada como desta.
   const g = gesto();
+  const recuperar = <T>(p: Promise<T>) => p.catch((e) => { if (g.encerrado(e)) throw e; console.error('[portal_corretor]', e); return null; });
   try {
-    const [lidos, ia] = await g.esperar(Promise.all([lerPreparandoFunil('/inicio'), chamarApi('/assistente/ia').then((r) => !!r?.assistente, () => false)]));
-    const antes = estado.carga;
-    estado.carga = receberCarga(antes, geracao, { dados: lidos });
-    if (estado.carga !== antes) estado.ia = ia;
+    const [lidos, paraVoce, numeros, ia] = await g.esperar(Promise.all([
+      lerPreparandoFunil('/inicio').then((dados) => ({ dados }), (falha) => {
+        if (g.encerrado(falha)) throw falha;
+        return { falha };
+      }),
+      recuperar(chamarApi('/para-voce')),
+      recuperar(chamarApi('/numeros?dias=7')),
+      chamarApi('/assistente/ia').then((r) => !!r?.assistente, () => false),
+    ]));
+    // Outra carga passou na frente: ela é quem grava.
+    if (geracao !== estado.carga.geracao) return;
+    estado.carga = receberCarga(estado.carga, geracao, lidos);
+    estado.paraVoce = (paraVoce as DadosParaVoce | null)?.decisoes ? (paraVoce as DadosParaVoce) : null;
+    estado.paraVoceFalha = !estado.paraVoce;
+    estado.numeros = (numeros as { conversao?: { funil?: PassoTela[] } } | null)?.conversao?.funil ?? null;
+    estado.ia = ia;
   } catch (e) {
     if (!g.encerrado(e)) estado.carga = receberCarga(estado.carga, geracao, { falha: e });
   } finally {
@@ -328,30 +341,9 @@ function registrarProposta(i: ItemFila) {
   });
 }
 
-/** A Dica com ação: confirma (`urbiVerso.confirmar`) e executa pela rota de sempre (a mesma do Assistente). */
-function fazerDica(acao: AcaoDica, atualizar: () => void) {
-  return noGesto(async (g) => {
-    if (estado.fazendoDica) return;
-    const ok = await g.esperar(urbiVerso.confirmar({ titulo: 'Posso fazer isto?', mensagem: acao.resumo, rotuloConfirmar: 'Confirmar', rotuloCancelar: 'Agora não' }));
-    if (!ok) return;
-    estado.fazendoDica = true;
-    atualizar();
-    try {
-      await g.esperar(enviar('POST', acao.rota, acao.corpo));
-      urbiVerso.notificar('Feito.', 'sucesso');
-      await carregar(atualizar);
-    } catch (e) {
-      if (g.encerrado(e)) throw e;
-      await g.esperar(urbiVerso.alertar({ titulo: 'Não deu para fazer', mensagem: mensagemDeErro(e), tipo: 'erro' }));
-    } finally {
-      estado.fazendoDica = false;
-      atualizar();
-    }
-  });
-}
-
 interface Botao {
   rotulo: string;
+  desabilitado?: boolean;
   icone?: string;
   perigo?: boolean;
   /** Link para sub-rota da app. */
@@ -410,205 +402,382 @@ const agoraNao = (i: ItemFila, atualizar: () => void): Botao => ({
   aoEscolher: () => registrar(`adiar:${i.contato_id}`, () => enviar('POST', `/abordagens/${i.contato_id}/adiar`, {}), atualizar, 'Deixado para depois.'),
 });
 
-const botao = (b: Botao, variante?: string) =>
+const botao = (b: Botao, variante = 'secundario') =>
   b.sub
-    ? html`<urbi-botao variante=${variante ?? nothing} icone=${b.icone ?? nothing} href=${urbiVerso.href(b.sub)}>${b.rotulo}</urbi-botao>`
-    : html`<urbi-botao variante=${variante ?? nothing} icone=${b.icone ?? nothing} ?carregando=${!!b.carregando} @click=${() => b.aoEscolher?.()}>${b.rotulo}</urbi-botao>`;
+    ? html`<urbi-botao variante=${variante} icone=${b.icone ?? nothing} href=${urbiVerso.href(b.sub)}>${b.rotulo}</urbi-botao>`
+    : html`<urbi-botao variante=${variante} icone=${b.icone ?? nothing} ?carregando=${!!b.carregando} ?desabilitado=${!!b.desabilitado} @click=${() => b.aoEscolher?.()}>${b.rotulo}</urbi-botao>`;
 
-/** As ações do cartão (princípio 14): um principal, um secundário visível e o resto no "Mais" (com "Agora não"). */
-function acoesDoItem(i: ItemFila, atualizar: () => void) {
+/** As ações de um item da fila (princípio 14): a principal, a secundária e o resto, com "Agora não". */
+function acoesDaFila(i: ItemFila, atualizar: () => void): Botao[] {
   const regra = ACOES_FILA[i.tipo];
   // "Visita feita" precisa da atividade; "Falar com" precisa do contato.
   const cabe = (a: AcaoFila) => (a === 'visita_feita' || a === 'feito' ? !!i.atividade_id : a === 'falar' || a === 'fiz' ? !!i.contato_id : true);
-  const secundaria = regra.secundaria && cabe(regra.secundaria) ? acaoDe(regra.secundaria, i, atualizar) : null;
-  const mais = [...regra.mais.filter(cabe).map((a) => acaoDe(a, i, atualizar)), ...(i.contato_id ? [agoraNao(i, atualizar)] : [])];
-  return html`<urbi-linha quebrar>
-    ${botao(acaoDe(regra.principal, i, atualizar))}
-    ${secundaria ? botao(secundaria, 'secundario') : nothing}
+  const nomes = [regra.principal, ...(regra.secundaria && cabe(regra.secundaria) ? [regra.secundaria] : []), ...regra.mais.filter(cabe)];
+  return [...nomes.map((a) => acaoDe(a, i, atualizar)), ...(i.contato_id ? [agoraNao(i, atualizar)] : [])];
+}
+
+const acaoAssumir = (p: Passagem, atualizar: () => void): Botao => ({
+  rotulo: 'Assumir',
+  icone: 'fa-solid fa-hand',
+  carregando: estado.assumindo === p.negociacao_id,
+  desabilitado: estado.assumindo !== null && estado.assumindo !== p.negociacao_id,
+  aoEscolher: () => void assumir(p, atualizar),
+});
+
+/** Para você aberta na decisão. */
+const naParaVoce = (d: DecisaoTela) => `/para-voce?item=${d.id}`;
+
+/** A ação pronta de uma decisão (`acaoPrincipal`): o texto pronto se vê e se envia em Para você. */
+function botaoDaDecisao(d: DecisaoTela): Botao {
+  const a = acaoPrincipal(d);
+  if (a?.tipo === 'negociacao') return { rotulo: a.rotulo, aoEscolher: () => abrirNegociacao(a.negociacao_id) };
+  if (a?.tipo === 'ficha') return { rotulo: a.rotulo, aoEscolher: () => irParaComQuery(`/clientes?item=${a.contato_id}`) };
+  return { rotulo: a ? 'Ver e enviar' : 'Ver', sub: naParaVoce(d) };
+}
+
+type Linha = Pendencia<Passagem, ItemFila>;
+
+/** Um botão na linha e o resto no "Mais": o que a linha absorveu entra ali. */
+function acoesDaLinha(l: Linha, atualizar: () => void): Botao[] {
+  const d = l.decisao;
+  const todas = [
+    ...(d ? [botaoDaDecisao(d)] : []),
+    ...(l.passagem ? [acaoAssumir(l.passagem, atualizar)] : []),
+    ...l.filas.flatMap((f) => acoesDaFila(f, atualizar)),
+    ...(d && botaoDaDecisao(d).sub !== naParaVoce(d) ? [{ rotulo: 'Abrir em Para você', icone: 'fa-solid fa-inbox', sub: naParaVoce(d) }] : []),
+  ];
+  const vistas = new Set<string>();
+  return todas.filter((b) => !vistas.has(b.rotulo) && !!vistas.add(b.rotulo));
+}
+
+/** O que tocar na linha abre: nunca grava nada, só leva ao lugar. */
+function abrirLinha(l: Linha) {
+  if (l.decisao) return urbiVerso.navegarSub(naParaVoce(l.decisao));
+  if (l.passagem) return abrirNegociacao(l.passagem.negociacao_id);
+  const f = l.filas[0];
+  if (f.contato_id) return irParaComQuery(`/clientes?item=${f.contato_id}`);
+  urbiVerso.navegarSub(f.peca_id ? `/estudio?item=${f.peca_id}` : `/imoveis?item=${f.imovel_id}&secao=autorizacao`);
+}
+
+const ICONE_QUEM: Record<string, string> = {
+  porteiro: 'fa-solid fa-door-open',
+  mensageiro: 'fa-solid fa-paper-plane',
+  negociador: 'fa-solid fa-handshake',
+  app: 'fa-solid fa-clock-rotate-left',
+  rotina: 'fa-solid fa-clock-rotate-left',
+  voce: 'fa-solid fa-user',
+};
+
+/** Há quanto tempo: "há 12 min", "há 3 h", "há 9 dias". */
+function haQuanto(iso: string, agora: Date): string {
+  const min = Math.max(1, Math.round((agora.getTime() - Date.parse(iso)) / 60_000));
+  if (min < 60) return `há ${min} min`;
+  if (min < 24 * 60) return `há ${Math.round(min / 60)} h`;
+  return `há ${contagem(Math.round(min / 1440), 'dia', 'dias')}`;
+}
+
+/** O prazo curto, à direita da linha; o atrasado em alerta. */
+function prazoDaLinha(l: Linha, agora: Date): { texto: string; alerta: boolean } | null {
+  const fuso = fusoDaConta();
+  const atrasado = { texto: 'atrasado', alerta: true };
+  const quando = (iso: string) => ({ texto: quandoCurto(new Date(iso), agora, fuso), alerta: diaCivil(iso, fuso) <= diaCivil(agora, fuso) });
+  if (l.decisao) return l.prazo ? (Date.parse(l.prazo) < agora.getTime() ? atrasado : quando(l.prazo)) : null;
+  const f = l.filas[0];
+  if (l.passagem || !f.quando) return null;
+  switch (f.tipo) {
+    case 'visita':
+      return quando(f.quando);
+    case 'quente_sem_resposta':
+    case 'proposta_recebida':
+      return { texto: haQuanto(f.quando, agora), alerta: false };
+    case 'abordagem_vencida':
+    case 'proximo_passo':
+    case 'automacao':
+      return Date.parse(f.quando) < agora.getTime() ? atrasado : quando(f.quando);
+    case 'prazo_autorizacao':
+      return { texto: `vence ${f.quando.slice(8, 10)}/${f.quando.slice(5, 7)}`, alerta: false };
+    default:
+      return null;
+  }
+}
+
+/** Quem, o título e a linha de apoio (começa com o nome do agente; o que é do corretor, sem nome). */
+function textosDaLinha(l: Linha) {
+  if (l.decisao) {
+    const d = l.decisao;
+    const quem = ROTULO_AGENTE[d.agente] ?? d.agente;
+    return { quem: d.agente, titulo: d.titulo, apoio: [quem, d.resumo ?? d.por_que_parou].filter(Boolean).join(' · '), temperatura: null, automatico: false };
+  }
+  const p = l.passagem;
+  if (p) {
+    const agente = p.agente === 'negociador';
+    return { quem: agente ? 'negociador' : 'voce', titulo: `${p.contato_nome}${p.codigo ? ` · ${p.codigo}` : ''}`, apoio: agente ? `Negociador · ${p.motivo}` : p.motivo, temperatura: null, automatico: false };
+  }
+  const i = l.filas[0];
+  const automatico = i.tipo === 'automacao';
+  const comData = !!i.quando && !automatico && i.tipo !== 'quente_sem_resposta' && i.tipo !== 'visita' && i.tipo !== 'prazo_autorizacao';
+  return {
+    quem: automatico ? 'rotina' : 'voce',
+    titulo: automatico && i.titulo ? i.titulo : i.contato_nome,
+    apoio: `${motivoDoItem(i, new Date(), fusoDaConta())} · ${i.texto}${comData ? ` · ${dataHora(i.quando!)}` : ''}`,
+    temperatura: i.temperatura,
+    automatico,
+  };
+}
+
+/** Os cliques nos botões da linha não abrem a linha. */
+const parar = (e: Event) => e.stopPropagation();
+
+function linhaPendencia(l: Linha, atualizar: () => void, primeira: boolean) {
+  const t = textosDaLinha(l);
+  const prazo = prazoDaLinha(l, new Date());
+  const [principal, ...mais] = acoesDaLinha(l, atualizar);
+  // No celular o texto quebra e usa a largura toda, com o prazo e os botões embaixo dele.
+  const celular = noCelular();
+  const acoes = html`<urbi-linha alinhar="centro" justificar="fim" @click=${parar} @keydown=${parar}>
+    ${prazo ? html`<urbi-prosa papel=${prazo.alerta ? 'alerta' : 'dica'}>${prazo.texto}</urbi-prosa>` : nothing}
+    ${botao(principal, primeira ? 'primario' : 'secundario')}
     ${mais.length
       ? html`<urbi-dropdown flutuante>
-          <urbi-botao slot="trigger" variante="secundario" icone="fa-solid fa-ellipsis" ariaLabel="Mais" title="Mais"></urbi-botao>
+          <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel="Mais" title="Mais"></urbi-botao>
           <div slot="menu">
             ${mais.map((a) => html`<urbi-dropdown-item icone=${a.icone ?? nothing} ?perigo=${!!a.perigo} @urbi:dropdown-select=${() => (a.sub ? urbiVerso.navegarSub(a.sub) : a.aoEscolher?.())}>${a.rotulo}</urbi-dropdown-item>`)}
           </div>
         </urbi-dropdown>`
       : nothing}
   </urbi-linha>`;
-}
-
-const COR_MOTIVO: Partial<Record<TipoFila, string>> = { quente_sem_resposta: 'erro', abordagem_vencida: 'alerta', automacao: 'alerta', proposta_recebida: 'sucesso', prazo_autorizacao: 'alerta' };
-
-/** Cartão de ação (telas_padrao_b.md §3): chip de motivo, temperatura, nome, uma frase e as ações. */
-function cartao(i: ItemFila, atualizar: () => void) {
-  const automatico = i.tipo === 'automacao';
-  const quando = i.quando && !automatico && i.tipo !== 'quente_sem_resposta' && i.tipo !== 'visita' && i.tipo !== 'prazo_autorizacao' ? ` · ${dataHora(i.quando)}` : '';
-  // A tarefa de regra pronta (P01-Hoje-automatico): ícone de raio, selo "Automático" e o título da tarefa.
-  const icone = automatico ? 'fa-solid fa-bolt' : i.contato_id ? '' : i.tipo === 'peca_aguardando' ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-file-signature';
-  return html`<urbi-card>
-    <urbi-linha alinhar="inicio">
-      <urbi-avatar nome=${i.contato_nome} tamanho="40" icone=${icone}></urbi-avatar>
-      <urbi-stack expandir>
-        <urbi-linha quebrar>
-          ${automatico ? html`<urbi-badge cor="padrao">Automático</urbi-badge>` : nothing}
-          <urbi-badge cor=${COR_MOTIVO[i.tipo] ?? 'info'}>${motivoDoItem(i, new Date(), fusoDaConta())}</urbi-badge>
-          ${chip('temperatura', i.temperatura)}
-        </urbi-linha>
-        <urbi-prosa>${automatico && i.titulo ? i.titulo : i.contato_nome}</urbi-prosa>
-        <urbi-prosa papel="secundario">${i.texto}${quando}</urbi-prosa>
-        ${acoesDoItem(i, atualizar)}
-      </urbi-stack>
-    </urbi-linha>
-  </urbi-card>`;
-}
-
-/** Cartão compacto do celular (M1): uma linha de ~48 px com avatar, nome, motivo e o botão principal. */
-function cartaoCompacto(i: ItemFila, atualizar: () => void) {
-  const regra = ACOES_FILA[i.tipo];
-  return html`<urbi-linha justificar="entre">
-    <urbi-avatar nome=${i.contato_nome} tamanho="36"></urbi-avatar>
+  return html`<urbi-linha justificar="entre" alinhar="centro">
+    <urbi-avatar nome=${t.titulo} tamanho="32" icone=${ICONE_QUEM[t.quem] ?? (ehAgente(t.quem) ? 'fa-solid fa-robot' : 'fa-solid fa-user')} title=${ROTULO_AGENTE[t.quem] ?? 'Você'}></urbi-avatar>
     <urbi-stack expandir>
-      <urbi-prosa truncar>${i.contato_nome}</urbi-prosa>
-      <urbi-prosa papel="secundario" truncar>${motivoDoItem(i, new Date(), fusoDaConta())} · ${i.texto}</urbi-prosa>
+      <urbi-linha alinhar="centro">
+        <urbi-prosa ?truncar=${!celular} expandir title=${t.titulo}>${t.titulo}</urbi-prosa>
+        ${t.automatico ? html`<urbi-badge cor="padrao">Automático</urbi-badge>` : nothing}
+        ${chip('temperatura', t.temperatura)}
+      </urbi-linha>
+      <urbi-prosa papel="secundario" ?truncar=${!celular} title=${t.apoio}>${t.apoio}</urbi-prosa>
+      ${celular ? acoes : nothing}
     </urbi-stack>
-    ${botao(acaoDe(regra.principal, i, atualizar))}
+    ${celular ? nothing : acoes}
   </urbi-linha>`;
 }
 
-function hojeExtenso(): string {
-  const d = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: fusoDaConta() });
-  return d.charAt(0).toUpperCase() + d.slice(1);
-}
+const faixaDeErro = (mensagem: string, atualizar: () => void) => html`<urbi-banner variante="erro">
+  ${mensagem}
+  <urbi-botao slot="acao" variante="secundario" @click=${() => void carregar(atualizar)}>Tentar de novo</urbi-botao>
+</urbi-banner>`;
 
-/**
- * A linha de atalhos do dia do celular (M1, spec 11.5): Criar · Imóveis · Assistente. Conversas só com os
- * recursos congelados ligados (#287, referência M1-Hoje-sem-conversas): desligado, a conversa abre na ficha.
- */
-function atalhosDoDia() {
-  return html`<urbi-linha quebrar>
-    ${recursosOuDesligado().conversas
-      ? html`<urbi-botao variante="secundario" icone="fa-regular fa-comments" href=${urbiVerso.href('/conversas')}>Conversas</urbi-botao>`
-      : nothing}
-    <urbi-botao variante="secundario" icone="fa-solid fa-plus" @click=${() => void abrirCriar()}>Criar</urbi-botao>
-    <urbi-botao variante="secundario" icone="fa-solid fa-building" href=${urbiVerso.href('/imoveis')}>Imóveis</urbi-botao>
-    <urbi-botao variante="secundario" icone="fa-solid fa-wand-magic-sparkles" @click=${() => abrirAssistente()}>Assistente</urbi-botao>
-  </urbi-linha>`;
-}
-
-/** "Precisa de você" (P01): só as passagens do Negociador (e do Mensageiro, quando existir), com Assumir. */
-function precisaDeVoce(d: DadosHoje, atualizar: () => void) {
-  return html`<urbi-prosa papel="secao">Precisa de você · ${d.passagens.length}</urbi-prosa>
-    ${d.passagens.length
-      ? html`<urbi-lista separador .itens=${d.passagens} .render_item=${(p: Passagem) => html`<urbi-linha justificar="entre">
-            <urbi-avatar nome=${p.contato_nome} tamanho="36"></urbi-avatar>
-            <urbi-stack expandir>
-              <urbi-prosa truncar>${p.contato_nome}${p.codigo ? ` · ${p.codigo}` : ''}</urbi-prosa>
-              <urbi-linha alinhar="centro">${p.agente === 'negociador' ? html`<urbi-badge cor="info">Negociador</urbi-badge>` : nothing}<urbi-prosa papel="secundario" truncar expandir>${p.motivo}</urbi-prosa></urbi-linha>
-            </urbi-stack>
-            <urbi-botao icone="fa-solid fa-hand" ?carregando=${estado.assumindo === p.negociacao_id} ?desabilitado=${estado.assumindo !== null && estado.assumindo !== p.negociacao_id}
-              @click=${() => void assumir(p, atualizar)}>Assumir</urbi-botao>
-          </urbi-linha>`}></urbi-lista>`
-      : html`<urbi-prosa papel="dica">Nenhuma negociação passada a você agora. Os clientes quentes sem resposta estão na fila.</urbi-prosa>`}`;
-}
-
-/**
- * A coluna da esquerda (desktop) ou a rolagem do celular. `atalhos`: a linha de atalhos do dia (celular).
- * `meio`: o que vem logo abaixo de "Precisa de você" — no celular, a fila compacta ou a Agenda; o cabeçalho,
- * "Precisa de você" e os demais blocos ficam nos dois modos.
- */
-function esquerda(d: DadosHoje, atualizar: () => void, atalhos: boolean, meio: unknown = nothing) {
-  const feitos = d.primeiros_passos.filter((p) => p.feito).length;
-  const total = d.primeiros_passos.length;
-  const aba = abaInicio();
-  // A vigia do corte do celular mora aqui: a esquerda é desenhada nas duas formas.
-  return html`<urbi-stack>
-    ${vigiaCelular(atualizar)}
-    ${atalhos ? atalhosDoDia() : nothing}
-    <urbi-chips-atalho .opcoes=${ABAS_INICIO.map((a) => ({ id: a.id, rotulo: a.label }))} ativo=${aba}
-      @urbi:chip-atalho:click=${(e: CustomEvent) => mudarVisao(e.detail.id, atualizar)}></urbi-chips-atalho>
-    ${blocoConversao(atualizar)}
-    ${atalhos ? painelDoDinheiro(d) : nothing}
-    ${precisaDeVoce(d, atualizar)}
-    ${meio}
-    ${feitos < total
-      ? html`<urbi-prosa papel="secao">Primeiros passos · ${feitos} de ${total}</urbi-prosa>
-          <urbi-bolinhas .estados=${d.primeiros_passos.map((p) => (p.feito ? 'sucesso' : 'vazio'))}></urbi-bolinhas>
-          <urbi-lista separador .itens=${d.primeiros_passos} .render_item=${(p: PassoInicial) =>
-            p.feito
-              ? html`<urbi-linha>
-                  <urbi-badge cor="sucesso">Feito</urbi-badge>
-                  <urbi-prosa papel="dica">${p.rotulo}</urbi-prosa>
-                </urbi-linha>`
-              : html`<urbi-linha justificar="entre">
-                  <urbi-prosa>${p.rotulo}</urbi-prosa>
-                  <urbi-botao variante="secundario" href=${urbiVerso.href(p.rota)}>Fazer</urbi-botao>
-                </urbi-linha>`}></urbi-lista>`
-      : nothing}
-    ${d.sem_creci ? avisoCreci() : nothing}
-    ${d.demo_disponivel
-      ? html`<urbi-banner variante="info">
-          Esta é uma conta de teste. Quer ver o app com dados? Gera 10 clientes, negócios em várias etapas, 2 imóveis e visitas.
-          <urbi-botao slot="acao" ?carregando=${estado.gerandoDemo} @click=${() => gerarDemo(atualizar)}>Gerar dados de demonstração</urbi-botao>
-        </urbi-banner>`
-      : nothing}
-  </urbi-stack>`;
-}
-
-/** A fila no celular (M1): logo abaixo de "Precisa de você", compacta, numa só rolagem. */
-function filaCompacta(d: DadosHoje, atualizar: () => void) {
-  const visiveis = estado.carga.verTudo ? d.fila : d.fila.slice(0, FILA_VISIVEL);
-  const resto = d.fila.length - visiveis.length;
-  return html`<urbi-prosa papel="secao">Fila do dia · ${d.fila.length}</urbi-prosa>
-    ${d.fila.length
-      ? html`<urbi-lista separador .itens=${visiveis} .render_item=${(i: ItemFila) => cartaoCompacto(i, atualizar)}></urbi-lista>`
-      : html`<urbi-prosa papel="dica">Nada urgente agora.</urbi-prosa>`}
-    ${resto > 0 ? html`<urbi-botao variante="secundario" bloco @click=${() => ((estado.carga = mostrarTudo(estado.carga)), atualizar())}>Mais ${resto} para depois</urbi-botao>` : nothing}`;
-}
-
-/** A Agenda de 14 dias (D-82): no centro (desktop) ou no lugar da fila, no celular. */
-function blocoAgenda(atualizar: () => void) {
-  return html`<urbi-stack>
-    ${estado.ia === false ? estadoTela('ia_indisponivel') : nothing}
-    <urbi-linha justificar="entre">
-      <urbi-prosa papel="secao">Agenda dos próximos 14 dias</urbi-prosa>
-      <urbi-botao variante="secundario" icone="fa-solid fa-list-check" @click=${() => mudarVisao('hoje', atualizar)}>Voltar para a fila</urbi-botao>
-    </urbi-linha>
-    <pc-tela-agenda></pc-tela-agenda>
-  </urbi-stack>`;
-}
-
-function centro(d: DadosHoje, atualizar: () => void) {
-  if (abaInicio() === 'agenda') return blocoAgenda(atualizar);
-  const faixaIa = estado.ia === false ? estadoTela('ia_indisponivel') : nothing;
-  if (!d.fila.length) {
-    // Conta nova (ou dia tranquilo): diz o que aparece aqui e oferece o primeiro passo útil.
-    return html`<urbi-stack>
-      ${faixaIa}
+/** O cartão "Para você": a lista única, com cinco linhas e "Ver as N pendências", que abre o resto aqui mesmo. */
+function cartaoParaVoce(d: DadosHoje | null, atualizar: () => void) {
+  const pv = estado.paraVoce;
+  const linhas = juntarPendencias<Passagem, ItemFila>(pv?.decisoes.itens ?? [], d?.passagens ?? [], d?.fila ?? [], new Date(), fusoDaConta());
+  // Decisões além das que a rota manda (200) entram na contagem.
+  const alem = pv ? Math.max(0, pv.decisoes.total - pv.decisoes.itens.length) : 0;
+  const total = linhas.length + alem;
+  const aberta = estado.carga.verTudo;
+  const visiveis = aberta ? linhas : linhas.slice(0, PARA_VOCE_VISIVEL);
+  const falhas = [
+    ...(d ? [] : [faixaDeErro('Não foi possível carregar o seu dia agora.', atualizar)]),
+    ...(estado.paraVoceFalha ? [faixaDeErro('Não foi possível carregar as decisões dos agentes.', atualizar)] : []),
+  ];
+  // Sem nada de nenhuma fonte, e nada faltando: o vazio diz o que aparece ali e oferece o primeiro cliente.
+  if (!linhas.length && !falhas.length && d) {
+    return html`<urbi-card titulo="Para você" icone="fa-solid fa-inbox">
       ${estadoTela('vazio', {
-        icone: 'fa-solid fa-mug-hot',
-        mensagem: 'Nada urgente agora',
-        submensagem: 'Quentes sem resposta, abordagens atrasadas, visitas, propostas, retornos vencidos e peças a agendar aparecem aqui, na ordem do que mais importa.',
+        icone: 'fa-regular fa-circle-check',
+        mensagem: 'Nada espera você agora',
+        submensagem: 'Quando um cliente chegar ou um agente precisar de você, aparece aqui.',
         ...(d.tem_cliente === false ? { exemplo: ['Responder Marina (quente, sem resposta há 1 dia)'] } : {}),
         acoes: [
           { rotulo: 'Cadastrar um cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => urbiVerso.navegarSub('/clientes?criar=cliente') },
           { rotulo: 'Importar planilha', icone: 'fa-solid fa-file-import', aoEscolher: () => urbiVerso.navegarSub('/clientes/importar') },
         ],
       })}
-    </urbi-stack>`;
+    </urbi-card>`;
   }
-  const visiveis = estado.carga.verTudo ? d.fila : d.fila.slice(0, FILA_VISIVEL);
-  const resto = d.fila.length - visiveis.length;
-  return html`<urbi-stack>
-    ${faixaIa}
-    <urbi-linha justificar="entre">
-      <urbi-prosa papel="secao">Fila do dia · ${d.fila.length}</urbi-prosa>
-      <urbi-prosa papel="dica">Na ordem do mais urgente</urbi-prosa>
-    </urbi-linha>
-    ${visiveis.map((i) => cartao(i, atualizar))}
-    ${resto > 0
-      ? html`<urbi-linha justificar="centro">
-          <urbi-botao variante="secundario" @click=${() => ((estado.carga = mostrarTudo(estado.carga)), atualizar())}>Mais ${resto} para depois</urbi-botao>
-        </urbi-linha>`
+  return html`<urbi-card titulo="Para você" icone="fa-solid fa-inbox">
+    <urbi-stack>
+      ${falhas}
+      ${linhas.length
+        ? html`<urbi-lista clicavel separador .itens=${visiveis} .render_item=${(l: Linha) => linhaPendencia(l, atualizar, l === linhas[0])}
+            @urbi:lista-click=${(e: CustomEvent) => abrirLinha(e.detail.item as Linha)}></urbi-lista>`
+        : nothing}
+      ${aberta && alem ? html`<urbi-prosa papel="dica">Das decisões, aparecem as ${pv!.decisoes.itens.length} mais urgentes.</urbi-prosa>` : nothing}
+      ${linhas.length > PARA_VOCE_VISIVEL
+        ? html`<urbi-linha justificar="fim">
+            <urbi-botao variante="texto" @click=${() => ((estado.carga = { ...estado.carga, verTudo: !aberta }), atualizar())}>${aberta ? `Mostrar só as ${PARA_VOCE_VISIVEL} primeiras` : `Ver as ${total.toLocaleString('pt-BR')} pendências`}</urbi-botao>
+          </urbi-linha>`
+        : nothing}
+    </urbi-stack>
+  </urbi-card>`;
+}
+
+/** Os três números de Hoje; ausência é traço e frase, nunca zero. */
+function tresNumeros(d: DadosHoje | null) {
+  const funil = estado.numeros;
+  const passo = (p: string) => funil?.find((x) => x.passo === p)?.contagem ?? null;
+  const semClientes = !d || d.tem_cliente === false;
+  const novos = semClientes ? null : passo('contato');
+  // Página fora do ar ou sem a medição: as visitas não são zero, não existem.
+  const visitas = semClientes || d?.pagina_30d?.visitas === null || !d?.pagina_30d ? null : passo('viram_anuncios');
+  const comissao = d?.resultados?.comissao_prevista?.valor_c ?? null;
+  const frases: string[] = [];
+  if (d?.tem_cliente === false) frases.push('Ainda sem dados. Os números aparecem quando o primeiro cliente chegar.');
+  else if (!d) frases.push('Os números não carregaram.');
+  else {
+    if (!funil) frases.push('Clientes novos e visitas não carregaram.');
+    else if (visitas === null) frases.push('Visitas à Página: ainda sem dados. Publique a Página com a medição ligada.');
+    if (comissao === null) frases.push(d.resultados ? 'Comissão prevista: nenhum negócio aberto com comissão.' : 'Comissão prevista: não foi possível calcular agora.');
+  }
+  const numero = (rotulo: string, valor: string | null) => html`<urbi-kpi rotulo=${rotulo} formato="texto" .valor=${valor ?? '—'}></urbi-kpi>`;
+  return html`<urbi-grid min=${noCelular() ? '100px' : '220px'} sem-expandir>
+      ${numero('Clientes novos · 7 dias', novos === null ? null : novos.toLocaleString('pt-BR'))}
+      ${numero('Visitas à Página · 7 dias', visitas === null ? null : visitas.toLocaleString('pt-BR'))}
+      ${numero('Comissão prevista', comissao === null ? null : reaisKpi(comissao))}
+    </urbi-grid>
+    ${frases.map((f) => html`<urbi-prosa papel="dica">${f}</urbi-prosa>`)}`;
+}
+
+/** Primeiros passos: some quando os cinco estão feitos. No computador abre a lateral; no celular, o topo. */
+function cartaoPrimeirosPassos(d: DadosHoje) {
+  const total = d.primeiros_passos.length;
+  const feitos = d.primeiros_passos.filter((p) => p.feito).length;
+  if (feitos >= total) return nothing;
+  return html`<urbi-card titulo=${`Primeiros passos · ${feitos} de ${total}`} icone="fa-solid fa-list-check">
+    <urbi-stack>
+      <urbi-barra-progresso valor=${String(feitos / total)} cor="sucesso" rotulo=${`${feitos} de ${total} passos feitos`}></urbi-barra-progresso>
+      <urbi-lista separador .itens=${d.primeiros_passos} .render_item=${(p: PassoInicial) => html`<urbi-linha justificar="entre" alinhar="centro">
+        <urbi-prosa papel=${p.feito ? 'dica' : nothing} expandir>${p.rotulo}</urbi-prosa>
+        ${p.feito ? html`<urbi-badge cor="sucesso">Feito</urbi-badge>` : html`<urbi-botao variante="secundario" href=${urbiVerso.href(p.rota)}>Fazer</urbi-botao>`}
+      </urbi-linha>`}></urbi-lista>
+    </urbi-stack>
+  </urbi-card>`;
+}
+
+/**
+ * Enter cria a tarefa para hoje às 18h (depois disso, amanhã às 9h), no fuso da conta. O campo só esvazia se
+ * ainda tiver o que foi enviado; com erro, o texto fica. Um envio por vez.
+ */
+function criarTarefa(atualizar: () => void) {
+  return noGesto(async (g) => {
+    const t = estado.tarefa;
+    const titulo = t.texto.trim();
+    if (!titulo || t.enviando || !g.vivo()) return;
+    const agora = new Date();
+    const fuso = fusoDaConta();
+    const quando = quandoDaTarefa('hoje', agora, fuso);
+    const amanha = passouDasDezoito(agora, fuso);
+    t.enviando = true;
+    t.erro = '';
+    atualizar();
+    try {
+      const criada = await g.esperar(enviar('POST', '/atividades', { tipo: 'tarefa', titulo, quando: quando.toISOString() }));
+      if (t.texto.trim() === titulo) t.texto = '';
+      urbiVerso.notificar(`Tarefa criada para ${quandoCurto(quando, agora, fuso)}${amanha ? ' (hoje já passou das 18h)' : ''}.`, 'sucesso');
+      // Quem mostra atividade (o Início, a agenda, a ficha) relê só os dados.
+      anunciarAtividade(criada);
+    } catch (e) {
+      if (g.encerrado(e)) throw e;
+      t.erro = mensagemDeErro(e);
+    } finally {
+      t.enviando = false;
+      atualizar();
+    }
+  });
+}
+
+function cartaoAgenda(d: DadosHoje, atualizar: () => void) {
+  const t = estado.tarefa;
+  return html`<urbi-card titulo="Hoje na agenda" icone="fa-regular fa-calendar">
+    <urbi-dropdown slot="acoes" flutuante>
+      <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel="Mais" title="Mais"></urbi-botao>
+      <div slot="menu">
+        <urbi-dropdown-item icone="fa-solid fa-calendar-week" @urbi:dropdown-select=${() => mudarVisao('agenda', atualizar)}>Ver a agenda completa</urbi-dropdown-item>
+        <urbi-dropdown-item icone="fa-solid fa-calendar-plus" @urbi:dropdown-select=${() => void novaVisita()}>Agendar visita</urbi-dropdown-item>
+      </div>
+    </urbi-dropdown>
+    <urbi-stack>
+      ${d.agenda_hoje.length
+        ? html`<urbi-lista separador .itens=${d.agenda_hoje} .render_item=${(a: Compromisso) => html`<urbi-linha alinhar="inicio">
+            <urbi-prosa papel="secundario">${hora(a.quando)}</urbi-prosa>
+            <urbi-stack expandir>
+              <urbi-prosa truncar title=${a.titulo}>${a.titulo}</urbi-prosa>
+              ${a.contato_nome ? html`<urbi-prosa papel="dica" truncar>${a.contato_nome}</urbi-prosa>` : nothing}
+            </urbi-stack>
+          </urbi-linha>`}></urbi-lista>`
+        : d.tem_atividade === false
+          ? estadoTela('vazio', {
+              icone: 'fa-solid fa-calendar-check',
+              mensagem: 'Nada marcado para hoje',
+              submensagem: 'Ligações, visitas e reuniões marcadas pela ficha de cada cliente aparecem aqui, com a hora.',
+              exemplo: ['15h visita com João, Rua das Flores'],
+            })
+          : html`<urbi-prosa papel="dica">Nada marcado para hoje.</urbi-prosa>`}
+      <urbi-input icone="fa-solid fa-plus" label="Nova tarefa para hoje" placeholder="Nova tarefa para hoje, e Enter"
+        .valor=${live(t.texto)} erro=${t.erro}
+        @urbi:input-change=${(e: CustomEvent) => (estado.tarefa.texto = String(e.detail.valor ?? ''))}
+        @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && !e.isComposing && !e.repeat && void criarTarefa(atualizar)}></urbi-input>
+    </urbi-stack>
+  </urbi-card>`;
+}
+
+function cartaoAgentes(atualizar: () => void) {
+  const pv = estado.paraVoce;
+  const frases = pv ? frasesDosAgentes(pv.fizeram_hoje) : [];
+  return html`<urbi-card titulo="Seus agentes hoje" icone="fa-solid fa-robot">
+    <urbi-stack>
+      ${!pv
+        ? faixaDeErro('Não foi possível carregar o que os agentes fizeram.', atualizar)
+        : frases.length
+          ? html`${frases.map((f) => html`<urbi-prosa papel="secundario">${f}</urbi-prosa>`)}
+            ${pv.fizeram_hoje_total > pv.fizeram_hoje.length ? html`<urbi-prosa papel="dica">Contadas as ${pv.fizeram_hoje.length} mais recentes de ${pv.fizeram_hoje_total.toLocaleString('pt-BR')}.</urbi-prosa>` : nothing}`
+          : html`<urbi-prosa papel="secundario">Nada feito sozinho hoje.</urbi-prosa>`}
+      <urbi-linha justificar="fim"><urbi-botao variante="texto" href=${urbiVerso.href('/para-voce')}>Ver e desfazer</urbi-botao></urbi-linha>
+    </urbi-stack>
+  </urbi-card>`;
+}
+
+/** Avisos do topo da coluna principal: IA fora, conta de teste e CRECI (nunca bloqueia, D-93). */
+function avisos(d: DadosHoje | null, atualizar: () => void) {
+  return html`${estado.ia === false ? estadoTela('ia_indisponivel') : nothing}
+    ${d?.demo_disponivel
+      ? html`<urbi-banner variante="info">
+          Esta é uma conta de teste.
+          <urbi-botao slot="acao" variante="secundario" ?carregando=${estado.gerandoDemo} @click=${() => gerarDemo(atualizar)}>Gerar dados de demonstração</urbi-botao>
+        </urbi-banner>`
       : nothing}
+    ${d?.sem_creci ? avisoCreci() : nothing}`;
+}
+
+const primeiroNomeDoCorretor = () => String(urbiVerso.usuario()?.nome ?? '').trim().split(/\s+/)[0] ?? '';
+
+/** "Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 4 decisões e 4 compromissos esperam você." */
+function fraseDoDia(): string {
+  const agora = new Date();
+  const fuso = fusoDaConta();
+  const nome = primeiroNomeDoCorretor();
+  const com = (s: string) => (nome ? `${s}, ${nome}.` : `${s}.`);
+  const d = telaDeHoje(estado.carga) === 'dados' && estado.carga.conta === contaDeTrabalho() ? estado.carga.dados : null;
+  if (d && d.tem_cliente === false && d.primeiros_passos.some((p) => !p.feito)) return `${com('Boas-vindas')} Em cinco passos o seu escritório fica pronto.`;
+  const h = Number(horaNoFuso(agora, fuso).slice(0, 2));
+  const saudacao = com(h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite');
+  const dia = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: fuso }).replace('-feira', '');
+  const hoje = `${saudacao} Hoje é ${dia}`;
+  if (!d) return `${hoje}.`;
+  const decisoes = estado.paraVoce?.decisoes.total ?? 0;
+  const compromissos = d.agenda_hoje.length;
+  const partes = [
+    ...(decisoes ? [contagem(decisoes, 'decisão', 'decisões')] : []),
+    ...(compromissos ? [contagem(compromissos, 'compromisso', 'compromissos')] : []),
+  ];
+  return partes.length ? `${hoje}: ${partes.join(' e ')} ${decisoes + compromissos === 1 ? 'espera' : 'esperam'} você.` : `${hoje}.`;
+}
+
+/** A Agenda de 14 dias (D-82), a aba Tarefas e agenda até a #455. */
+function blocoAgenda() {
+  return html`<urbi-stack>
+    ${estado.ia === false ? estadoTela('ia_indisponivel') : nothing}
+    <urbi-prosa papel="secao">Agenda dos próximos 14 dias</urbi-prosa>
+    <pc-tela-agenda></pc-tela-agenda>
   </urbi-stack>`;
 }
 
@@ -666,69 +835,26 @@ function kpiDinheiro(rotulo: string, centavos: number | null | undefined, contag
 
 const plural = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 
-/**
- * "N decisões esperam você. Os agentes resolveram outras N hoje." com o botão Ver, que abre Para você (I4), e o
- * dinheiro (R4Inicio): vendido e comissão fechada no mês, comissão prevista dos negócios abertos.
- */
-function painelDoDinheiro(d: DadosHoje) {
-  const r = d.resultados;
-  const aviso = fraseDoAviso(d.decisoes_pendentes, d.agentes_fizeram_hoje);
-  return html`<urbi-stack>
-    ${aviso
-      ? html`<urbi-banner variante="info">${aviso}<urbi-botao slot="acao" variante="secundario" href=${urbiVerso.href('/para-voce')}>Ver</urbi-botao></urbi-banner>`
-      : nothing}
-    ${r && r.vendido_mes
-      ? html`<urbi-grid min="140px">
-          ${kpiDinheiro('Vendido no mês', r.vendido_mes.valor_c, plural(r.vendido_mes.negocios, 'venda', 'vendas'), 'Nenhuma venda neste mês')}
-          ${kpiDinheiro('Comissão fechada no mês', r.comissao_fechada_mes?.valor_c, plural(r.comissao_fechada_mes?.negocios ?? 0, 'negócio', 'negócios'), 'Nenhuma comissão fechada neste mês')}
-          ${kpiDinheiro('Comissão prevista', r.comissao_prevista?.valor_c, `${plural(r.comissao_prevista?.negocios ?? 0, 'negócio aberto', 'negócios abertos')}, pela chance de cada etapa`, 'Nenhum negócio aberto com comissão')}
-        </urbi-grid>`
-      : html`<urbi-prosa papel="dica">Não foi possível calcular o dinheiro agora.</urbi-prosa>`}
-  </urbi-stack>`;
+/** O dinheiro do mês (I3): vendido, comissão fechada e prevista. Fica na aba Conversão. */
+function painelDoDinheiro(d: DadosHoje | null) {
+  const r = d?.resultados;
+  return r && r.vendido_mes
+    ? html`<urbi-grid min="140px" sem-expandir>
+        ${kpiDinheiro('Vendido no mês', r.vendido_mes.valor_c, plural(r.vendido_mes.negocios, 'venda', 'vendas'), 'Nenhuma venda neste mês')}
+        ${kpiDinheiro('Comissão fechada no mês', r.comissao_fechada_mes?.valor_c, plural(r.comissao_fechada_mes?.negocios ?? 0, 'negócio', 'negócios'), 'Nenhuma comissão fechada neste mês')}
+        ${kpiDinheiro('Comissão prevista', r.comissao_prevista?.valor_c, `${plural(r.comissao_prevista?.negocios ?? 0, 'negócio aberto', 'negócios abertos')}, pela chance de cada etapa`, 'Nenhum negócio aberto com comissão')}
+      </urbi-grid>`
+    : html`<urbi-prosa papel="dica">Não foi possível calcular o dinheiro agora.</urbi-prosa>`;
 }
 
-const ROTULO_ACAO_DICA: Record<string, string> = { criar_atividade: 'Criar o lembrete', agendar_peca: 'Agendar a peça' };
-
-function direita(d: DadosHoje, atualizar: () => void) {
-  const dica = d.dica ?? { texto: 'Pergunte ao Assistente quais clientes vale a pena retomar esta semana.', acao: null };
-  const semIa = estado.ia === false;
-  return html`<urbi-stack>
-    <urbi-card titulo="Agenda de hoje" icone="fa-solid fa-calendar-day">
-      <urbi-stack>
-        ${d.agenda_hoje.length
-          ? html`<urbi-lista separador .itens=${d.agenda_hoje} .render_item=${(a: Compromisso) => html`<urbi-stack>
-              <urbi-prosa>${hora(a.quando)} · ${a.titulo}</urbi-prosa>
-              ${a.contato_nome ? html`<urbi-prosa papel="dica">${a.contato_nome}</urbi-prosa>` : nothing}
-            </urbi-stack>`}></urbi-lista>`
-          : d.tem_atividade === false
-            ? estadoTela('vazio', {
-                icone: 'fa-solid fa-calendar-check',
-                mensagem: 'Nada marcado para hoje',
-                submensagem: 'Ligações, visitas e reuniões marcadas pela ficha de cada cliente aparecem aqui, com a hora.',
-                exemplo: ['15h visita com João, Rua das Flores'],
-                acoes: [{ rotulo: 'Agendar visita', icone: 'fa-solid fa-calendar-plus', aoEscolher: () => void novaVisita() }],
-              })
-            : html`<urbi-prosa papel="dica">Nada marcado para hoje.</urbi-prosa>`}
-        <urbi-linha>
-          <urbi-botao variante="secundario" icone="fa-solid fa-calendar-week" @click=${() => mudarVisao('agenda', atualizar)}>Ver agenda</urbi-botao>
-        </urbi-linha>
-      </urbi-stack>
-    </urbi-card>
-    ${noCelular() ? nothing : painelDoDinheiro(d)}
-    <urbi-card titulo="Dica do Assistente" icone="fa-solid fa-wand-magic-sparkles">
-      <urbi-stack>
-        <urbi-prosa>${dica.texto}</urbi-prosa>
-        <!-- Com ação, o botão dela (confirma e executa, P01); sem ação, a dica vira pergunta ao Assistente. -->
-        <urbi-linha quebrar>
-          ${dica.acao
-            ? html`<urbi-botao icone="fa-solid fa-check" ?carregando=${estado.fazendoDica} @click=${() => void fazerDica(dica.acao!, atualizar)}>${ROTULO_ACAO_DICA[dica.acao.tipo] ?? 'Fazer isto'}</urbi-botao>`
-            : html`<urbi-botao icone="fa-solid fa-comments" ?desabilitado=${semIa} title=${semIa ? DICA_IA_INDISPONIVEL : nothing}
-                @click=${() => abrirAssistenteCom(dica.texto)}>Perguntar ao Assistente</urbi-botao>`}
-        </urbi-linha>
-        ${semIa && !dica.acao ? html`<urbi-prosa papel="dica">${DICA_IA_INDISPONIVEL}.</urbi-prosa>` : nothing}
-      </urbi-stack>
-    </urbi-card>
-  </urbi-stack>`;
+/** A aba Conversão até a #455: o conteúdo que o Início mostrava, com o dinheiro do mês. */
+function abaConversao(d: DadosHoje | null, atualizar: () => void) {
+  const c = estado.conversao;
+  if (!c.lendo && (c.conta !== contaDeTrabalho() || c.dias !== diasDoInicio())) {
+    c.lendo = true;
+    queueMicrotask(() => void lerConversao(atualizar));
+  }
+  return html`<urbi-stack>${blocoConversao(atualizar)}${painelDoDinheiro(d)}</urbi-stack>`;
 }
 
 /** A vigia ligada agora (uma só): a nova desliga a anterior, mesmo a que saiu do DOM sem aviso. */
@@ -785,33 +911,41 @@ class VigiaCelular extends AsyncDirective {
 
 const vigiaCelular = directive(VigiaCelular);
 
-/** O cabeçalho do Início (cabecalho.ts): o dia e o que ainda não funciona. */
-export const cabecalhoHoje = (): Cabecalho => ({ titulo: 'Início', subtitulo: `${hojeExtenso()} · Mensageiro: ainda não disponível` });
+/** O cabeçalho do Início (cabecalho.ts): a saudação, o dia e o que espera você. */
+export const cabecalhoHoje = (): Cabecalho => ({ titulo: 'Início', subtitulo: fraseDoDia() });
 
-/** Hoje na moldura: esquerda · centro · direita (no celular, M1: uma rolagem com "Precisa de você", a fila e o contexto embaixo). */
+/** O conteúdo da aba ativa, com o `slot` dela. */
+function conteudoDaAba(aba: string, atualizar: () => void) {
+  const inteira = (conteudo: unknown) => html`<urbi-hospedeiro slot=${aba} expandir>${vigiaCelular(atualizar)}${conteudo}</urbi-hospedeiro>`;
+  const tela = telaDeHoje(estado.carga);
+  const d = tela === 'dados' ? estado.carga.dados : null;
+  if (aba === 'agenda') return inteira(blocoAgenda());
+  if (tela === 'carregando') return inteira(estadoTela('carregando'));
+  // As duas fontes falharam: não há o que mostrar. Uma só: o que veio fica, com o aviso no lugar do que falta.
+  if (!d && (aba === 'conversao' || !estado.paraVoce)) return inteira(estadoDaFalha(estado.carga.falha, () => carregar(atualizar)));
+  if (aba === 'conversao') return inteira(abaConversao(d, atualizar));
+  const passos = d ? cartaoPrimeirosPassos(d) : nothing;
+  return moldura(
+    {
+      menu: '/',
+      slot: aba,
+      forma: 'principal-lateral',
+      lista: html`${vigiaCelular(atualizar)}<urbi-stack>${avisos(d, atualizar)}${tresNumeros(d)}${cartaoParaVoce(d, atualizar)}</urbi-stack>`,
+      destaque: passos === nothing ? undefined : passos,
+      centro: html`<urbi-stack>${d ? cartaoAgenda(d, atualizar) : nothing}${cartaoAgentes(atualizar)}</urbi-stack>`,
+      rotulos: { lista: 'Início', centro: 'Agenda' },
+      painel: 'esquerda',
+    },
+    atualizar,
+  );
+}
+
+/** Início na moldura, nas três abas. No celular, uma rolagem: números, Para você, agenda e agentes. */
 export function renderHoje(atualizar: () => void) {
   trocarDeConta();
   if (precisaCarregar(estado.carga)) void carregar(atualizar);
-  // Entrada na mesma conta mantém os dados na tela enquanto relê (sem piscar); a falha da releitura vale mais que eles.
-  const d = telaDeHoje(estado.carga) === 'dados' ? estado.carga.dados : null;
-  const rotulos = { lista: 'Início', centro: 'Fila', contexto: 'Agenda' };
-  if (!d) {
-    const conteudo = telaDeHoje(estado.carga) === 'falha' ? estadoDaFalha(estado.carga.falha, () => carregar(atualizar)) : estadoTela('carregando');
-    return moldura({ menu: '/', centro: conteudo }, atualizar);
-  }
-  const celular = noCelular();
-  // M1 no celular (#190): uma rolagem só, sem a barra de abas do `urbi-3-colunas` (Hoje · Fila · Agenda,
-  // 37 px que a referência não tem, e a aba "Fila" mostrava a Agenda quando ela estava escolhida). Só foco e
-  // contexto, no `urbi-2x1`, que no celular empilha: atalhos, "Precisa de você" e a fila (ou a Agenda), e
-  // embaixo a agenda de hoje, a semana e a Dica (11.0.3, "contexto abaixo").
-  // Escolher a Agenda troca só a fila por ela: atalhos, "Precisa de você" e os demais blocos ficam.
-  // Cruzar os 900 px (girar o telefone, redimensionar) redesenha pela `vigiaCelular`, na esquerda.
-  if (celular) {
-    const meio = abaInicio() === 'agenda' ? blocoAgenda(atualizar) : filaCompacta(d, atualizar);
-    return moldura({ menu: '/', centro: esquerda(d, atualizar, true, meio), contexto: direita(d, atualizar) }, atualizar);
-  }
-  return moldura(
-    { menu: '/', forma: 'principal-lateral', lista: esquerda(d, atualizar, false, nothing), centro: centro(d, atualizar), contexto: direita(d, atualizar), rotulos, painel: 'centro' },
-    atualizar,
-  );
+  // Entrada na mesma conta mantém os dados na tela enquanto relê (sem piscar).
+  const aba = abaInicio();
+  return html`<urbi-abas formato-desktop="abas" .abas=${ABAS_TELA} ativa=${aba}
+    @urbi:aba-selecionar=${(e: CustomEvent) => mudarVisao(String(e.detail?.id), atualizar)}>${conteudoDaAba(aba, atualizar)}</urbi-abas>`;
 }

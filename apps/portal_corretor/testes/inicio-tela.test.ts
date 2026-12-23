@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// Hoje (P01) no DOM de verdade (Chromium): o "Fiz" com o registro em voo não envia de novo, e a Dica do
-// Assistente mostra o botão da ação quando tem ação e "Perguntar ao Assistente" só quando não tem.
-// Os primitivos `urbi-*` são elementos sem registro. Sem Playwright instalado (o CI do kit não traz navegador), pula.
+// Início · Hoje (#454, D-162) no DOM de verdade (Chromium): as três abas, os três números, a lista única
+// "Para você", a tarefa rápida, os agentes, o primeiro uso e o celular. Os primitivos `urbi-*` são elementos
+// sem registro, fora a lista, que precisa desenhar as linhas. Sem Playwright instalado (o CI do kit não traz
+// navegador), pula.
 
 function playwright(): any {
   try {
@@ -16,37 +17,75 @@ function playwright(): any {
 }
 
 const ORIGEM = 'https://app.exemplo';
+/** 23/12/2026, 09h30 em São Paulo. */
+const MANHA = '2026-12-23T12:30:00Z';
 
 const ENTRADA = `
 import { render, nothing } from 'lit';
 import { renderHoje } from './frontend/telas/inicio';
-import { aoMudarAssistente, fecharAssistente } from './frontend/telas/assistente';
-const ACAO = { tipo: 'criar_atividade', resumo: 'Criar uma ligação para Ana Ribeiro', rota: '/atividades', corpo: { titulo: 'Responder Ana Ribeiro' } };
-const dados = () => ({
-  fila: [{ tipo: 'abordagem_vencida', contato_id: 7, contato_nome: 'Ana Ribeiro', temperatura: 'quente', quando: null, texto: 'Ligar para combinar visita' }],
-  passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
-  dica: window.dicaComAcao
-    ? { texto: 'Posso criar um lembrete para responder Ana Ribeiro daqui a 1 hora.', acao: ACAO }
-    : { texto: 'Pergunte ao Assistente quais clientes vale a pena retomar.', acao: null },
-});
+
+class Lista extends HTMLElement {
+  set itens(v) { this._i = v; this.desenhar(); }
+  get itens() { return this._i; }
+  set render_item(f) { this._f = f; this.desenhar(); }
+  desenhar() { if (this._f) render((this._i ?? []).map((i) => this._f(i)), this); }
+}
+customElements.define('urbi-lista', Lista);
+
+const passos = (feitos) => [
+  ['conta', 'Dar um nome à conta'], ['telefone', 'Informar o seu telefone'], ['instagram', 'Conectar o Instagram'],
+  ['imovel', 'Cadastrar um imóvel'], ['pagina', 'Publicar a Página'],
+].map(([id, rotulo], k) => ({ id, rotulo, rota: '/ajustes', feito: k < feitos }));
+const fila = [
+  { tipo: 'quente_sem_resposta', contato_id: 7, contato_nome: 'Ana Ribeiro', temperatura: 'quente', quando: '2026-12-22T12:00:00Z', texto: 'Ligar para combinar visita' },
+  { tipo: 'abordagem_vencida', contato_id: 8, contato_nome: 'Bruno Lima', temperatura: 'morno', quando: '2026-12-22T12:00:00Z', texto: 'Mandar as fotos' },
+  { tipo: 'proximo_passo', contato_id: 9, contato_nome: 'Carla Dias', temperatura: null, quando: '2026-12-23T18:00:00Z', texto: 'Retornar a ligação' },
+  { tipo: 'proximo_passo', contato_id: 10, contato_nome: 'Davi Souza', temperatura: null, quando: '2026-12-23T19:00:00Z', texto: 'Enviar proposta' },
+  { tipo: 'proximo_passo', contato_id: 11, contato_nome: 'Eva Nunes', temperatura: null, quando: '2026-12-23T20:00:00Z', texto: 'Confirmar visita' },
+];
+const decisoes = [
+  { id: 41, agente: 'mensageiro', verbo: 'responder', titulo: 'Responder Ana Ribeiro', resumo: 'Perguntou sobre a vaga', sugestao: { texto: 'Oi', valor_c: null }, por_que_parou: null, trilha: [], urgencia: 'agora', prazo_ate: '2026-12-23T15:00:00Z', acoes: ['ver_e_enviar'], refs: { contato_id: 7 } },
+  { id: 42, agente: 'negociador', verbo: 'negociar', titulo: 'Decidir o preço com Fábio', resumo: null, sugestao: { texto: null, valor_c: 1 }, por_que_parou: 'Abaixo do limite', trilha: [], urgencia: 'hoje', prazo_ate: null, acoes: [], refs: { negociacao_id: 30, contato_id: 12 } },
+];
+const feitas = ['responder', 'responder', 'lembrar'].map((verbo, k) => ({ id: k, agente: 'mensageiro', verbo, estado: 'executada', titulo: 't', resumo: null, feito_em: null, refs: {}, desfazer: { tipo: null, ate: null } }));
+
+window.cenario = { primeiro: false, falhaInicio: false, falhaParaVoce: false, falhaTarefa: false, feitos: 2, agenda: true };
 window.envios = [];
+window.avisos = [];
+window.navegou = [];
 window.urbiVerso = {
   subRota: () => '/',
   href: (s) => '/portal_corretor' + s,
-  navegarSub: () => {},
-  usuario: () => ({ id: 1, nome: 'Marina' }),
+  navegarSub: (s) => window.navegou.push(s),
+  usuario: () => ({ id: 1, nome: 'Rafael Gomes' }),
   contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } }),
-  notificar: () => {},
+  notificar: (m) => window.avisos.push(m),
   alertar: async () => {},
   confirmar: async () => true,
   api: async (rota, op) => {
     const [caminho] = rota.split('?');
+    const c = window.cenario;
     if (op && op.method && op.method !== 'GET') {
-      window.envios.push(op.method + ' ' + caminho);
+      window.envios.push({ rota: op.method + ' ' + caminho, corpo: op.body ? JSON.parse(op.body) : null });
       if (caminho.endsWith('/feita')) await new Promise((r) => (window.soltarEnvio = r));
+      if (caminho === '/atividades') {
+        await new Promise((r) => setTimeout(r, 80));
+        if (c.falhaTarefa) throw new Error('Sem conexão agora.');
+        return { id: 1 };
+      }
       return {};
     }
-    if (caminho === '/inicio') return dados();
+    if (caminho === '/inicio') {
+      if (c.falhaInicio) throw new Error('fora');
+      if (c.primeiro) return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: passos(c.feitos), sem_creci: true, demo_disponivel: true, tem_cliente: false, tem_atividade: false, resultados: null, pagina_30d: null };
+      return { fila, passagens: [], agenda_hoje: c.agenda ? [{ id: 1, tipo: 'visita', titulo: 'Visita na Rua das Flores', quando: '2026-12-23T18:00:00Z', contato_nome: 'João' }] : [], primeiros_passos: passos(c.feitos), sem_creci: false, demo_disponivel: false, tem_cliente: true, tem_atividade: true,
+        resultados: { comissao_prevista: { valor_c: 3800000, negocios: 2 }, vendido_mes: { valor_c: null, negocios: 0 }, comissao_fechada_mes: { valor_c: null, negocios: 0 } }, pagina_30d: { visitas: 10, cliques_whatsapp: 1, contatos: 1 } };
+    }
+    if (caminho === '/para-voce') {
+      if (c.falhaParaVoce) throw new Error('fora');
+      return c.primeiro ? { decisoes: { total: 0, itens: [] }, fizeram_hoje: [], fizeram_hoje_total: 0 } : { decisoes: { total: 2, itens: decisoes }, fizeram_hoje: feitas, fizeram_hoje_total: 3 };
+    }
+    if (caminho === '/numeros') return { conversao: { funil: [{ passo: 'viram_anuncios', contagem: 214 }, { passo: 'contato', contagem: 6 }] } };
     if (caminho === '/assistente/ia') return { assistente: true };
     return {};
   },
@@ -55,9 +94,6 @@ const raiz = document.getElementById('raiz');
 const desenhar = () => render(renderHoje(desenhar), raiz);
 window.desenhar = desenhar;
 window.desmontar = () => render(nothing, raiz);
-window.fecharAssistente = fecharAssistente;
-aoMudarAssistente(desenhar);
-desenhar();
 `;
 
 const AJUDA = `
@@ -67,222 +103,202 @@ const somar = MediaQueryList.prototype.addEventListener;
 const tirar = MediaQueryList.prototype.removeEventListener;
 MediaQueryList.prototype.addEventListener = function (tipo, f, o) { if (tipo === 'change') window.ouvintes++; return somar.call(this, tipo, f, o); };
 MediaQueryList.prototype.removeEventListener = function (tipo, f, o) { if (tipo === 'change') window.ouvintes--; return tirar.call(this, tipo, f, o); };
-window.profundo = (no) => {
-  if (!no) return '';
-  const partes = [];
-  const andar = (n) => {
-    if (n.nodeType === 3) partes.push(n.textContent);
-    if (n.shadowRoot) andar(n.shadowRoot);
-    for (const f of n.childNodes) andar(f);
-  };
-  andar(no);
-  return partes.join(' ').replace(/\\s+/g, ' ').trim();
-};
-window.todos = (raiz, seletor) => {
-  const achados = [];
-  const fila = [raiz];
-  while (fila.length) {
-    const n = fila.shift();
-    for (const e of n.querySelectorAll?.('*') ?? []) {
-      if (e.matches(seletor)) achados.push(e);
-      if (e.shadowRoot) fila.push(e.shadowRoot);
-    }
-  }
-  return achados;
-};
+window.texto = (no) => (no ? no.textContent.replace(/\\s+/g, ' ').trim() : '');
+window.todos = (seletor, raiz = document) => [...raiz.querySelectorAll(seletor)];
+window.cartao = (titulo) => window.todos('urbi-card').find((c) => c.getAttribute('titulo')?.startsWith(titulo));
+window.linhas = () => window.todos('urbi-lista > urbi-linha', window.cartao('Para você')).map((l) => window.texto(l.querySelector('urbi-prosa')));
 `;
 
-async function montar(pw: any, dicaComAcao: boolean, viewport = { width: 1440, height: 900 }, busca = '') {
-  const pacote = await build({
-    stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' },
-    bundle: true,
-    write: false,
-    format: 'iife',
-    target: 'es2022',
-    tsconfig: 'tsconfig.json',
-    logLevel: 'silent',
-  });
-  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>window.dicaComAcao = ${dicaComAcao};${AJUDA}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
+let pacote: string | null = null;
+
+async function montar(pw: any, opcoes: { cenario?: Record<string, unknown>; largura?: number; busca?: string; agora?: string } = {}) {
+  pacote ??= (await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' })).outputFiles[0].text;
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${AJUDA}</script><script>${pacote}</script></body></html>`;
   const navegador = await pw.chromium.launch();
-  const pagina = await navegador.newPage({ viewport });
+  const pagina = await navegador.newPage({ viewport: { width: opcoes.largura ?? 1440, height: 900 }, timezoneId: 'America/Sao_Paulo' });
+  await pagina.clock.setFixedTime(new Date(opcoes.agora ?? MANHA));
   await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
-  await pagina.goto(`${ORIGEM}/portal_corretor/${busca}`);
-  await pagina.waitForTimeout(100);
+  await pagina.goto(`${ORIGEM}/portal_corretor/${opcoes.busca ?? ''}`);
+  await pagina.evaluate((c: Record<string, unknown>) => {
+    const w = window as any;
+    Object.assign(w.cenario, c);
+    w.desenhar();
+  }, opcoes.cenario ?? {});
+  await pagina.waitForTimeout(150);
   return { navegador, pagina };
 }
 
-/** Os botões da Dica do Assistente (o cartão da direita). */
-const botoesDaDica = (pagina: any) =>
-  pagina.evaluate(() => {
-    const w = window as any;
-    const cartao = w.todos(document, 'urbi-card').find((c: Element) => c.getAttribute('titulo') === 'Dica do Assistente');
-    return w.todos(cartao, 'urbi-botao').map((b: Element) => w.profundo(b));
-  });
-
-test('Hoje: dois cliques em "Fiz" com o registro em voo mandam um POST só', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, false);
-  try {
-    const clicarFiz = () =>
-      pagina.evaluate(() => {
-        const w = window as any;
-        const fiz = w.todos(document, 'urbi-dropdown-item').find((i: Element) => w.profundo(i) === 'Fiz');
-        fiz.dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
-      });
-    await clicarFiz();
-    await pagina.waitForTimeout(50);
-    await clicarFiz();
-    await pagina.waitForTimeout(50);
-    const feitas = () => pagina.evaluate(() => (window as any).envios.filter((e: string) => e === 'POST /abordagens/7/feita').length);
-    assert.equal(await feitas(), 1, 'o segundo clique, com o primeiro em voo, não envia');
-    // Terminado o registro, o botão volta a valer.
-    await pagina.evaluate(() => (window as any).soltarEnvio());
-    await pagina.waitForTimeout(100);
-    await clicarFiz();
-    await pagina.waitForTimeout(50);
-    assert.equal(await feitas(), 2, 'depois do registro, um clique novo envia');
-  } finally {
-    await navegador.close();
-  }
-});
-
-test('Hoje: Dica com ação mostra o botão da ação (sem "Perguntar"); sem ação, "Perguntar ao Assistente"', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  for (const [comAcao, esperado] of [[true, ['Criar o lembrete']], [false, ['Perguntar ao Assistente']]] as const) {
-    const { navegador, pagina } = await montar(pw, comAcao);
+/** Roda o corpo com a tela montada; sem navegador, pula. */
+function tela(nome: string, opcoes: Parameters<typeof montar>[1], corpo: (pagina: any) => Promise<void>) {
+  test(nome, async (t) => {
+    const pw = playwright();
+    if (!pw) return t.skip('Playwright não instalado neste ambiente');
+    const { navegador, pagina } = await montar(pw, opcoes);
     try {
-      assert.deepEqual(await botoesDaDica(pagina), esperado, comAcao ? 'com ação' : 'sem ação');
+      await corpo(pagina);
     } finally {
       await navegador.close();
     }
-  }
-});
+  });
+}
 
-test('Hoje no celular (M1, #190): sem as abas das colunas, uma rolagem com atalhos, "Precisa de você", a fila e o contexto embaixo', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, false, { width: 390, height: 844 });
-  try {
-    const r = await pagina.evaluate(() => {
-      const w = window as any;
-      const dois = w.todos(document, 'urbi-2x1')[0];
-      const texto = w.profundo(dois);
-      return {
-        tres: w.todos(document, 'urbi-3-colunas').length,
-        slots: dois ? [...dois.children].map((c: Element) => c.getAttribute('slot')) : [],
-        // #287 (M1-Hoje-sem-conversas): o primeiro atalho é Criar; Conversas só com os recursos congelados ligados.
-        ordem: ['Criar', 'Precisa de você', 'Fila do dia', 'Nada marcado para hoje'].map((x) => texto.indexOf(x)),
-        agenda: w.todos(dois, 'urbi-card').map((c: Element) => c.getAttribute('titulo')),
-      };
-    });
-    assert.equal(r.tres, 0, 'sem urbi-3-colunas (e sem a barra de abas dele) no celular');
-    assert.deepEqual(r.slots, ['esquerda', 'direita']);
-    assert.ok(r.ordem.every((i: number, k: number) => i >= 0 && (k === 0 || i > r.ordem[k - 1])), `na ordem: atalhos, Precisa de você, fila, contexto (${r.ordem})`);
-    assert.ok(r.agenda.includes('Agenda de hoje'));
-  } finally {
-    await navegador.close();
-  }
-});
-
-/** A forma de Hoje agora: estrutura, slots, textos na ordem e ouvintes ligados. */
-const forma = (pagina: any) =>
+const olhar = (pagina: any) =>
   pagina.evaluate(() => {
     const w = window as any;
-    const dois = w.todos(document, 'urbi-2x1')[0];
-    const tres = w.todos(document, 'urbi-3-colunas')[0];
-    const texto = w.profundo(dois ?? tres);
-    const pos = (x: string) => texto.indexOf(x);
     return {
-      estrutura: dois ? '2x1' : tres ? '3-colunas' : '',
-      slots: [...((dois ?? tres)?.children ?? [])].map((c: Element) => c.getAttribute('slot')),
-      botoes: w.todos(dois ?? tres ?? document, 'urbi-botao').map((b: Element) => w.profundo(b)),
-      pos: { atalhos: pos('Criar'), precisa: pos('Precisa de você'), fila: pos('Fila do dia'), agenda: pos('Agenda dos próximos 14 dias'), contexto: pos('Nada marcado para hoje') },
-      ouvintes: w.ouvintes,
+      abas: w.todos('urbi-abas')[0]?.abas.map((a: any) => a.label),
+      cartoes: w.todos('urbi-card').map((c: Element) => c.getAttribute('titulo')),
+      kpis: w.todos('urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor.replace(/\u00a0/g, ' ')]),
+      texto: w.texto(document.getElementById('raiz')),
+      estilos: w.todos('#raiz [style]').length,
     };
   });
 
-const emOrdem = (xs: number[]) => xs.every((i, k) => i >= 0 && (k === 0 || i > xs[k - 1]));
-
-test('Hoje no celular com a Agenda (?aba=agenda): só a fila vira Agenda; atalhos e "Precisa de você" ficam, na ordem', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, false, { width: 390, height: 844 }, '?aba=agenda');
-  try {
-    const f = await forma(pagina);
-    assert.equal(f.estrutura, '2x1');
-    assert.deepEqual(f.slots, ['esquerda', 'direita']);
-    for (const b of ['Criar', 'Imóveis', 'Assistente', 'Voltar para a fila']) assert.ok(f.botoes.includes(b), `botão ${b}`);
-    assert.ok(!f.botoes.includes('Conversas'), 'sem o atalho Conversas (recursos congelados desligados, #287)');
-    assert.equal(f.pos.fila, -1, 'a fila sai enquanto a Agenda está escolhida');
-    assert.ok(emOrdem([f.pos.atalhos, f.pos.precisa, f.pos.agenda, f.pos.contexto]), `atalhos → Precisa de você → Agenda → contexto (${JSON.stringify(f.pos)})`);
-    // Voltar para a fila: a fila volta no mesmo lugar, com o resto intacto.
-    await pagina.evaluate(() => {
-      const w = window as any;
-      w.todos(document, 'urbi-botao').find((b: Element) => w.profundo(b) === 'Voltar para a fila').click();
-    });
-    await pagina.waitForTimeout(50);
-    const g = await forma(pagina);
-    assert.equal(g.pos.agenda, -1);
-    assert.ok(emOrdem([g.pos.atalhos, g.pos.precisa, g.pos.fila, g.pos.contexto]), `atalhos → Precisa de você → fila → contexto (${JSON.stringify(g.pos)})`);
-  } finally {
-    await navegador.close();
-  }
+tela('Início · Hoje: três abas, três números e no máximo quatro cartões, sem Dica, conversão nem atalhos', {}, async (pagina) => {
+  const r = await olhar(pagina);
+  assert.deepEqual(r.abas, ['Hoje', 'Tarefas e agenda', 'Conversão']);
+  assert.deepEqual(r.cartoes, ['Para você', 'Primeiros passos · 2 de 5', 'Hoje na agenda', 'Seus agentes hoje']);
+  assert.deepEqual(r.kpis, [['Clientes novos · 7 dias', '6'], ['Visitas à Página · 7 dias', '214'], ['Comissão prevista', 'R$ 38.000']]);
+  assert.equal(r.estilos, 0);
+  assert.doesNotMatch(r.texto, /Dica do Assistente|Precisa de você|vira venda|Vendido no mês|ainda não disponível/);
+  assert.match(r.texto, /Mensageiro: respondeu 2, lembrou 1\./);
 });
 
-test('Hoje cruzando os 900 px (390 → 1280 → 390): redesenha com a estrutura certa, mantém a aba e o ouvinte não duplica nem vaza', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, false, { width: 390, height: 844 }, '?aba=agenda');
-  try {
-    let f = await forma(pagina);
-    assert.equal(f.estrutura, '2x1');
-    assert.equal(f.ouvintes, 1, 'um ouvinte ao conectar');
-    await pagina.setViewportSize({ width: 1280, height: 800 });
-    await pagina.waitForTimeout(100);
-    f = await forma(pagina);
-    assert.equal(f.estrutura, '3-colunas', 'no desktop, as duas colunas visíveis (D-155) no urbi-3-colunas de largura livre');
-    assert.deepEqual(f.slots, ['esquerda', 'direita']);
-    assert.ok(f.pos.agenda >= 0, 'a Agenda escolhida na URL continua');
-    assert.equal(f.ouvintes, 1);
-    await pagina.setViewportSize({ width: 390, height: 844 });
-    await pagina.waitForTimeout(100);
-    f = await forma(pagina);
-    assert.equal(f.estrutura, '2x1');
-    assert.ok(f.pos.agenda >= 0 && f.pos.precisa >= 0 && f.pos.atalhos >= 0);
-    assert.equal(f.ouvintes, 1);
-    // Redesenhos na mesma largura não somam ouvinte.
-    await pagina.evaluate(() => ((window as any).desenhar(), (window as any).desenhar()));
-    assert.equal((await forma(pagina)).ouvintes, 1);
-    // Saiu do DOM: deixa de ouvir; voltou: um só de novo.
-    await pagina.evaluate(() => (window as any).desmontar());
-    assert.equal(await pagina.evaluate(() => (window as any).ouvintes), 0, 'ao desconectar, o ouvinte sai');
-    await pagina.evaluate(() => (window as any).desenhar());
-    assert.equal((await forma(pagina)).ouvintes, 1, 'ao reconectar, um só');
-  } finally {
-    await navegador.close();
-  }
+tela('Início · Hoje: a lista junta decisões e fila por urgência, mostra cinco e abre o resto no próprio cartão', {}, async (pagina) => {
+  const cinco = await pagina.evaluate(() => (window as any).linhas());
+  // Ana tem decisão e item de fila: uma linha só. A decisão do preço (hoje) sem prazo vem depois das de hoje com prazo.
+  assert.deepEqual(cinco, ['Responder Ana Ribeiro', 'Bruno Lima', 'Carla Dias', 'Davi Souza', 'Eva Nunes']);
+  const clicar = (rotulo: string) => pagina.evaluate((r: string) => {
+    const w = window as any;
+    w.todos('urbi-botao').find((b: Element) => w.texto(b) === r).click();
+  }, rotulo);
+  await clicar('Ver as 6 pendências');
+  await pagina.waitForTimeout(50);
+  assert.equal((await pagina.evaluate(() => (window as any).linhas())).length, 6);
+  await clicar('Mostrar só as 5 primeiras');
+  await pagina.waitForTimeout(50);
+  assert.equal((await pagina.evaluate(() => (window as any).linhas())).length, 5);
+  // Tocar na decisão abre Para você nela e não grava nada.
+  await pagina.evaluate(() => {
+    const w = window as any;
+    const lista = w.cartao('Para você').querySelector('urbi-lista');
+    lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: lista.itens[0] } }));
+  });
+  assert.deepEqual(await pagina.evaluate(() => [(window as any).navegou, (window as any).envios.length]), [['/para-voce?item=41'], 0]);
 });
 
-test('Hoje no celular: abrir e fechar o Assistente não muda a estrutura da tela', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, false, { width: 390, height: 844 });
-  try {
-    assert.equal((await forma(pagina)).estrutura, '2x1');
-    await pagina.evaluate(() => {
+tela('Início · Hoje: dois cliques em "Fiz" com o registro em voo mandam um POST só', {}, async (pagina) => {
+  const clicarFiz = () =>
+    pagina.evaluate(() => {
       const w = window as any;
-      w.todos(document, 'urbi-botao').find((b: Element) => w.profundo(b) === 'Assistente').click();
+      w.todos('urbi-dropdown-item').find((i: Element) => w.texto(i) === 'Fiz').dispatchEvent(new CustomEvent('urbi:dropdown-select'));
     });
-    await pagina.waitForTimeout(100);
-    for (const passo of ['aberto', 'fechado']) {
-      const f = await forma(pagina);
-      assert.deepEqual([f.estrutura, f.ouvintes], ['2x1', 1], `Assistente ${passo}`);
-      await pagina.evaluate(() => (window as any).fecharAssistente());
-      await pagina.waitForTimeout(50);
-    }
-  } finally {
-    await navegador.close();
-  }
+  const feitas = () => pagina.evaluate(() => (window as any).envios.filter((e: any) => e.rota.endsWith('/feita')).length);
+  await clicarFiz();
+  await pagina.waitForTimeout(50);
+  await clicarFiz();
+  await pagina.waitForTimeout(50);
+  assert.equal(await feitas(), 1);
+  await pagina.evaluate(() => (window as any).soltarEnvio());
+  await pagina.waitForTimeout(150);
+  await clicarFiz();
+  await pagina.waitForTimeout(50);
+  assert.equal(await feitas(), 2);
+});
+
+for (const [fonte, fica, aviso] of [
+  [{ falhaParaVoce: true }, 'Bruno Lima', 'Não foi possível carregar as decisões dos agentes.'],
+  [{ falhaInicio: true }, 'Responder Ana Ribeiro', 'Não foi possível carregar o seu dia agora.'],
+] as const) {
+  tela(`Início · Hoje: uma fonte que falha não esconde a outra (${Object.keys(fonte)[0]})`, { cenario: fonte }, async (pagina) => {
+    const r = await olhar(pagina);
+    assert.ok((await pagina.evaluate(() => (window as any).linhas())).includes(fica));
+    assert.ok(r.texto.includes(aviso), r.texto);
+  });
+}
+
+/** Escreve no campo da tarefa rápida e aperta Enter `vezes`. */
+const teclar = (pagina: any, texto: string, vezes = 1) =>
+  pagina.evaluate(([t, n]: [string, number]) => {
+    const campo = (window as any).todos('urbi-input')[0];
+    campo.valor = t;
+    campo.dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: t } }));
+    for (let i = 0; i < n; i++) campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  }, [texto, vezes]);
+const campo = (pagina: any) =>
+  pagina.evaluate(() => {
+    const c = (window as any).todos('urbi-input')[0];
+    return [c.valor, c.getAttribute('erro')];
+  });
+const tarefas = (pagina: any) => pagina.evaluate(() => (window as any).envios.filter((e: any) => e.rota === 'POST /atividades').map((e: any) => e.corpo));
+
+for (const [quando, agora, instante, aviso] of [
+  ['antes das 18h, cai hoje às 18h', '2026-12-23T20:59:00Z', '2026-12-23T21:00:00.000Z', 'Tarefa criada para hoje, 18h.'],
+  ['depois das 18h, cai amanhã às 9h', '2026-12-23T21:00:00Z', '2026-12-24T12:00:00.000Z', 'Tarefa criada para amanhã, 9h (hoje já passou das 18h).'],
+]) {
+  tela(`Tarefa rápida ${quando}; Enter duas vezes cria uma só e o campo esvazia`, { agora }, async (pagina) => {
+    await teclar(pagina, 'Ligar para o cartório', 2);
+    await pagina.waitForTimeout(200);
+    assert.deepEqual(await tarefas(pagina), [{ tipo: 'tarefa', titulo: 'Ligar para o cartório', quando: instante }]);
+    assert.equal((await campo(pagina))[0], '');
+    assert.deepEqual(await pagina.evaluate(() => (window as any).avisos), [aviso]);
+  });
+}
+
+tela('Tarefa rápida: com erro, o texto fica no campo', { cenario: { falhaTarefa: true } }, async (pagina) => {
+  await teclar(pagina, 'Pedir a matrícula');
+  await pagina.waitForTimeout(200);
+  const [valor, erro] = await campo(pagina);
+  assert.equal(valor, 'Pedir a matrícula');
+  assert.ok(erro, 'o erro aparece no campo');
+  assert.deepEqual(await pagina.evaluate(() => (window as any).avisos), []);
+});
+
+tela('Início · primeiro uso: traço e frase no lugar de zero, o vazio com dois caminhos, passos, demonstração e CRECI', { cenario: { primeiro: true, feitos: 2 } }, async (pagina) => {
+  const r = await olhar(pagina);
+  assert.deepEqual(r.kpis.map(([, v]: [string, string]) => v), ['—', '—', '—']);
+  assert.match(r.texto, /Ainda sem dados/);
+  assert.match(r.texto, /Esta é uma conta de teste\. ?Gerar dados de demonstração/);
+  const v = await pagina.evaluate(() => {
+    const w = window as any;
+    const vazio = w.todos('urbi-estado-vazio', w.cartao('Para você'))[0];
+    return { mensagem: vazio?.getAttribute('mensagem'), botoes: w.todos('urbi-botao', w.cartao('Para você')).map((b: Element) => w.texto(b)), passos: w.cartao('Primeiros passos').getAttribute('titulo') };
+  });
+  assert.equal(v.mensagem, 'Nada espera você agora');
+  assert.deepEqual(v.botoes, ['Cadastrar um cliente', 'Importar planilha']);
+  assert.equal(v.passos, 'Primeiros passos · 2 de 5');
+  assert.doesNotMatch(r.texto, /Dispensar/);
+});
+
+tela('Início: com os cinco passos feitos, o cartão some', { cenario: { feitos: 5 } }, async (pagina) => {
+  assert.ok(!(await olhar(pagina)).cartoes.some((c: string) => c.startsWith('Primeiros passos')));
+});
+
+const forma = (pagina: any) =>
+  pagina.evaluate(() => {
+    const w = window as any;
+    // No computador, o `urbi-3-colunas`; no celular, uma coluna só (um `urbi-hospedeiro` na aba).
+    const colunas = w.todos('urbi-3-colunas')[0] ?? w.todos('urbi-abas > urbi-hospedeiro')[0];
+    return { estrutura: colunas?.localName, cartoes: w.todos('urbi-card').map((c: Element) => c.getAttribute('titulo')), ouvintes: w.ouvintes };
+  });
+
+tela('Início no celular e cruzando os 900 px: uma rolagem na ordem, estrutura certa e um ouvinte só', { largura: 390 }, async (pagina) => {
+  let f = await forma(pagina);
+  assert.equal(f.estrutura, 'urbi-hospedeiro');
+  assert.deepEqual(f.cartoes, ['Primeiros passos · 2 de 5', 'Para você', 'Hoje na agenda', 'Seus agentes hoje']);
+  assert.equal(f.ouvintes, 1);
+  await pagina.setViewportSize({ width: 1280, height: 800 });
+  await pagina.waitForTimeout(100);
+  f = await forma(pagina);
+  assert.deepEqual([f.estrutura, f.ouvintes], ['urbi-3-colunas', 1]);
+  await pagina.evaluate(() => (window as any).desmontar());
+  assert.equal(await pagina.evaluate(() => (window as any).ouvintes), 0, 'ao desconectar, o ouvinte sai');
+  await pagina.evaluate(() => (window as any).desenhar());
+  assert.equal((await forma(pagina)).ouvintes, 1, 'ao reconectar, um só');
+});
+
+tela('Início, aba Tarefas e agenda: a agenda de 14 dias de antes', { busca: '?aba=agenda' }, async (pagina) => {
+  const r = await olhar(pagina);
+  assert.match(r.texto, /Agenda dos próximos 14 dias/);
+  assert.equal(await pagina.evaluate(() => (window as any).todos('pc-tela-agenda').length), 1);
 });

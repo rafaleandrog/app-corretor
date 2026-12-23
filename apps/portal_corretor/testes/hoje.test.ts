@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { rotas } from '../backend/rotas';
 import { ORDEM_FILA } from '../comum/funil';
-import { ACOES_FILA, cargaVazia, dicaDoAssistente, entrarEmHoje, iniciarCarga, marcarEntrada, mostrarTudo, motivoDoItem, MOTIVO_NA_FILA, PASSOS_INICIAIS, precisaCarregar, primeirosPassos, receberCarga, telaDeHoje } from '../comum/hoje';
+import { ACOES_FILA, cargaVazia, dicaDoAssistente, entrarEmHoje, iniciarCarga, marcarEntrada, mostrarTudo, motivoDoItem, MOTIVO_NA_FILA, PASSOS_INICIAIS, precisaCarregar, primeirosPassos, receberCarga, telaDeHoje, frasesDosAgentes, juntarPendencias } from '../comum/hoje';
 import { validarAcao } from '../comum/assistente';
 import { CAMPOS_SIGILOSOS } from '../comum/negociacao';
 import { BancoFalso, comServidor, type Ator } from './apoio';
@@ -43,7 +43,8 @@ test('fila: todo tipo tem chip de motivo (nunca a temperatura), um botão princi
   // A tela usa a regra: o principal, o secundário visível e o "Mais" com "Agora não" (`POST /abordagens/:contato/adiar`).
   const tela = raiz('frontend/telas/inicio.ts');
   assert.match(tela, /ACOES_FILA\[i\.tipo\]/);
-  assert.match(tela, /botao\(acaoDe\(regra\.principal/);
+  assert.match(tela, /const nomes = \[regra\.principal,/);
+  assert.match(tela, /nomes\.map\(\(a\) => acaoDe\(a, i, atualizar\)\)/);
   assert.match(tela, /abordagens\/\$\{i\.contato_id\}\/adiar/);
   assert.match(tela, /negociacoes\/\$\{p\.negociacao_id\}\/assumir/);
 });
@@ -94,7 +95,7 @@ test('Dica da peça: "amanhã às 18 h" é 18:00 no fuso da conta, e o resumo de
 test('Hoje entra na moldura do Padrão B e relê os dados a cada entrada', () => {
   const indice = raiz('frontend/index.ts');
   assert.match(indice, /hoje: \{ titulo: 'Início', papel: 'corretor', moldura: true, aoAbrir: aoAbrirHoje/);
-  assert.match(raiz('frontend/telas/inicio.ts'), /moldura\(\s*\{ menu: '\/', forma: 'principal-lateral', lista: esquerda/);
+  assert.match(raiz('frontend/telas/inicio.ts'), /moldura\(\s*\{\s*menu: '\/',\s*slot: aba,\s*forma: 'principal-lateral',/);
 });
 
 test('GET /inicio: conta nova tem 0 de 5 e o aviso do CRECI; completa sem CRECI fica 5 de 5', async () => {
@@ -399,4 +400,34 @@ test('GET /inicio: "Agora não" tira o contato da fila hoje em todo motivo com c
     for (const c of banco.linhas('contatos')) if (c.id === 1 || c.id === 3) c.abordagem_adiada_em = ontem;
     assert.deepEqual(naFila((await chamar('GET', '/inicio')).corpo), naFila(antes));
   });
+});
+
+test('Para você no Início (D-162): urgência e prazo, sem repetir entre decisões, passagens e fila', () => {
+  const agora = new Date('2026-12-23T15:00:00Z');
+  const d = (id: number, urgencia: string, refs: Record<string, unknown>, prazo_ate: string | null = null) => ({ id, urgencia, refs, prazo_ate }) as any;
+  const linhas = juntarPendencias(
+    [d(1, 'agora', { contato_id: 7 }), d(2, 'hoje', { negociacao_id: 30 }), d(3, 'sem_pressa', { contato_id: 9 })],
+    [{ negociacao_id: 30, contato_id: 8 }, { negociacao_id: 31, contato_id: 11 }],
+    [
+      { tipo: 'quente_sem_resposta', contato_id: 7, quando: null },
+      { tipo: 'proposta_recebida', contato_id: 8, quando: null, negociacao_id: 30 },
+      { tipo: 'visita', contato_id: 9, quando: '2026-12-23T18:00:00Z' },
+      { tipo: 'prazo_autorizacao', contato_id: null, quando: '2026-12-30' },
+    ],
+    agora,
+    'America/Sao_Paulo',
+  );
+  // A visita do cliente 9 não é "fale com ele": fica em linha própria, ao lado da decisão do mesmo cliente.
+  assert.deepEqual(linhas.map((l) => l.chave.replace(/^f\d+$/, l.filas[0]?.tipo)), ['d1', 'p31', 'visita', 'd2', 'prazo_autorizacao', 'd3']);
+  assert.equal(linhas[0].filas.length, 1, 'o "quente sem resposta" do cliente 7 entra na decisão dele');
+  assert.equal(linhas[3].passagem?.negociacao_id, 30);
+  assert.equal(linhas[3].filas[0].tipo, 'proposta_recebida');
+  assert.deepEqual(
+    frasesDosAgentes([
+      { agente: 'mensageiro', verbo: 'responder', estado: 'executada' },
+      { agente: 'mensageiro', verbo: 'responder', estado: 'executada' },
+      { agente: 'mensageiro', verbo: 'lembrar', estado: 'desfeita' },
+    ]).length,
+    1,
+  );
 });

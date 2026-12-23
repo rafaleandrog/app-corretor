@@ -3,6 +3,7 @@
 
 import { diaCivil, somarDias } from './fuso';
 import type { TipoFila } from './funil';
+import { ROTULO_AGENTE, VERBO_FEITO, type DecisaoTela, type FeitaTela } from './para-voce';
 
 /** Um passo do "Primeiros passos": o que falta para a conta ficar pronta. */
 export interface PassoInicial {
@@ -214,4 +215,94 @@ export function receberCarga<T>(c: CargaHoje<T>, geracao: number, r: { dados: T 
 export function telaDeHoje<T>(c: CargaHoje<T>): 'dados' | 'falha' | 'carregando' {
   if (c.resultado === 'falha') return 'falha';
   return c.resultado === 'dados' && c.dados != null ? 'dados' : 'carregando';
+}
+
+// ---------- Início · Hoje (rodada 5, D-162): a lista única "Para você" e "Seus agentes hoje" ----------
+
+/** Linhas do cartão "Para você" antes de "Ver as N pendências". */
+export const PARA_VOCE_VISIVEL = 5;
+
+export type UrgenciaPendencia = 'agora' | 'hoje' | 'esta_semana' | 'sem_pressa';
+const ORDEM: Record<UrgenciaPendencia, number> = { agora: 0, hoje: 1, esta_semana: 2, sem_pressa: 3 };
+
+/** A passagem do `GET /inicio` e o item da fila, no que a lista única lê. */
+export interface PassagemPendente {
+  negociacao_id: number;
+  contato_id: number | null;
+}
+export interface FilaPendente {
+  tipo: TipoFila;
+  contato_id: number | null;
+  quando: string | null;
+  negociacao_id?: number;
+}
+
+/** Uma linha de "Para você": a decisão do agente, a passagem ou o item da fila, com o que ela absorveu. */
+export interface Pendencia<P extends PassagemPendente, F extends FilaPendente> {
+  chave: string;
+  urgencia: UrgenciaPendencia;
+  prazo: string | null;
+  decisao?: DecisaoTela;
+  passagem?: P;
+  filas: F[];
+}
+
+/** Só os motivos "fale com este cliente": uma decisão ou passagem do mesmo cliente já é isso. */
+const FALAR_COM_O_CLIENTE: TipoFila[] = ['quente_sem_resposta', 'abordagem_vencida'];
+
+/** A urgência de um item da fila do dia, na escala das decisões (fluxo § 8.1). */
+export function urgenciaDaFila(i: FilaPendente, agora: Date, fuso?: string): UrgenciaPendencia {
+  switch (i.tipo) {
+    case 'quente_sem_resposta':
+    case 'proposta_recebida':
+      return 'agora';
+    case 'visita':
+      return !i.quando || diaCivil(i.quando, fuso) <= diaCivil(agora, fuso) ? 'hoje' : 'esta_semana';
+    case 'abordagem_vencida':
+    case 'automacao':
+    case 'proximo_passo':
+      return 'hoje';
+    case 'prazo_autorizacao':
+      return 'esta_semana';
+    default:
+      return 'sem_pressa';
+  }
+}
+
+const idDe = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
+
+/**
+ * Junta as decisões de `GET /para-voce` com as passagens e a fila de `GET /inicio`, sem repetir: a mesma
+ * negociação vira uma linha só, e o "fale com este cliente" da fila entra na decisão (ou passagem) dele, com
+ * as ações indo para o "Mais" dela. Ordem: urgência, depois prazo; sem prazo, por último. A ordenação é
+ * estável, então as decisões saem na mesma ordem da tela Para você.
+ */
+export function juntarPendencias<P extends PassagemPendente, F extends FilaPendente>(decisoes: DecisaoTela[], passagens: P[], fila: F[], agora = new Date(), fuso?: string): Pendencia<P, F>[] {
+  const linhas: Pendencia<P, F>[] = decisoes.map((d) => ({ chave: `d${d.id}`, urgencia: (d.urgencia as UrgenciaPendencia) in ORDEM ? (d.urgencia as UrgenciaPendencia) : 'sem_pressa', prazo: d.prazo_ate, decisao: d, filas: [] }));
+  const daNegociacao = (id: number) => linhas.find((l) => idDe(l.decisao?.refs?.negociacao_id) === id || l.passagem?.negociacao_id === id);
+  const doCliente = (id: number) => linhas.find((l) => idDe(l.decisao?.refs?.contato_id) === id || l.passagem?.contato_id === id);
+  for (const p of passagens) {
+    const l = daNegociacao(p.negociacao_id);
+    if (l && !l.passagem) l.passagem = p;
+    else linhas.push({ chave: `p${p.negociacao_id}`, urgencia: 'agora', prazo: null, passagem: p, filas: [] });
+  }
+  for (const f of fila) {
+    const l = (f.negociacao_id ? daNegociacao(f.negociacao_id) : undefined) ?? (f.contato_id && FALAR_COM_O_CLIENTE.includes(f.tipo) ? doCliente(f.contato_id) : undefined);
+    if (l) l.filas.push(f);
+    else linhas.push({ chave: `f${linhas.length}`, urgencia: urgenciaDaFila(f, agora, fuso), prazo: f.quando, filas: [f] });
+  }
+  return linhas.sort((a, b) => ORDEM[a.urgencia] - ORDEM[b.urgencia] || (a.prazo ?? '9999').localeCompare(b.prazo ?? '9999'));
+}
+
+/** "Seus agentes hoje": uma frase por quem fez, com o que fez sozinho e quantas vezes (o desfeito não conta). */
+export function frasesDosAgentes(feitas: Pick<FeitaTela, 'agente' | 'verbo' | 'estado'>[]): string[] {
+  const porQuem = new Map<string, Map<string, number>>();
+  for (const f of feitas) {
+    if (f.estado === 'desfeita') continue;
+    const quem = ROTULO_AGENTE[f.agente] ?? f.agente;
+    const verbos = porQuem.get(quem) ?? new Map<string, number>();
+    const verbo = VERBO_FEITO[f.verbo] ?? f.verbo;
+    porQuem.set(quem, verbos.set(verbo, (verbos.get(verbo) ?? 0) + 1));
+  }
+  return [...porQuem].map(([quem, verbos]) => `${quem}: ${[...verbos].map(([v, n]) => `${v} ${n.toLocaleString('pt-BR')}`).join(', ')}.`);
 }

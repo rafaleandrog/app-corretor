@@ -12,7 +12,7 @@ e a garantia é do banco de dados da plataforma, não só das telas.
 
 | Para quem | Tela | O que faz |
 |---|---|---|
-| Corretor | **Início** (até a 0.1.80, Hoje) | Em duas colunas: as abas **Hoje · Agenda**, **Precisa de você** (as negociações que o Negociador passou a você, com **Assumir**) e **Primeiros passos** (x de 5, sem o CRECI); a **fila do dia** em cartões (quentes sem resposta, abordagens atrasadas, visitas, propostas recebidas, retornos vencidos, peças sem data, autorizações a vencer e as tarefas automáticas das regras prontas, com o selo **Automático**), cada um com um botão principal e, quando o cartão tem um cliente, um secundário e **Agora não** (os de peça e de autorização só têm o principal; a tarefa automática tem **Abrir tarefa** e **Feito**, que conclui a tarefa); e, à direita, a agenda de hoje (com **Ver agenda**), o dinheiro do mês (vendido, comissão fechada e prevista) e a **Dica do Assistente**; no alto da coluna da esquerda, as quatro taxas de conversão (cada uma com a contagem, em 30 dias, 90 dias ou 12 meses) e a tabela da visita à Página até a venda, que propõe uma ação e a executa depois da sua confirmação. No celular, sem abas e numa só rolagem: a linha de atalhos do dia, Precisa de você, a fila e, embaixo, a agenda, o dinheiro e a Dica — ver [Funil, temperatura e fila do dia](funil.md) |
+| Corretor | **Início** (até a 0.1.80, Hoje) | Três abas: **Hoje** (três números, a lista única **Para você** com as decisões dos agentes, as negociações passadas a você e a fila do dia, **Hoje na agenda** com a tarefa rápida, **Seus agentes hoje** e, na conta nova, os **Primeiros passos**), **Tarefas e agenda** (os próximos 14 dias) e **Conversão** (as quatro taxas, a tabela da visita à Página até a venda e o dinheiro do mês). No celular, a aba Hoje é uma só rolagem — ver [Funil, temperatura e fila do dia](funil.md) |
 | Corretor | **Conversas** (congelada: só aparece com o parâmetro ligado, ver [Recursos congelados](#recursos-congelados)) | A caixa de conversas, uma por cliente: o que ele escreve pelo Portal do Cliente e o que você manda (texto, imóvel, seleção, localização, visita e link do portal; o arquivo que você mandou pelo seu WhatsApp fica só registrado, e **Proposta** abre a negociação em Clientes › Negociações), com busca, filtros (Minha vez, Mensageiro, Negociador, Aguardando, Não lidas, Arquivadas) e, à direita, a próxima abordagem, o que foi enviado e os imóveis que combinam. O WhatsApp ainda não está ligado: o que você escreve fica registrado aqui e abre o WhatsApp do seu celular com a mensagem pronta (cliente sem WhatsApp cadastrado: só fica registrado), e o Mensageiro e os modelos de mensagem chegam com a conexão — ver [Conversas](conversas.md) |
 | Corretor | **Números** (antes, Desempenho) | Abre na **Conversão** (da visita à Página até a compra: período, filtros de imóvel, origem e tipo, as quatro taxas com a contagem, o gráfico por semana, etapa por etapa e por origem); os outros relatórios (Resumo, Funil e conversão, Origem dos contatos, Conteúdo e Negociação) têm à esquerda a lista, no centro o relatório com período, **Comparar**, origem e quatro números numa linha e, à direita, **O que melhorar** (com **Ver os N clientes**), as melhores origens e **Exportar CSV** — ver [Números, envios e dados de demonstração](desempenho.md) |
 | Corretor | **Clientes** | Ao abrir, a **tabela** de pessoas na largura toda (Nome, Telefone ou e-mail, Estado, Temperatura, Origem, Papel e Próximo passo; clicar na linha abre a ficha). Com um cliente aberto, em duas colunas: a lista (visões **Funil · Lista · Negociações**, busca por nome ou telefone, chips de papel, os filtros prontos Novos · Sem contato · Quentes · Retorno vencido e os chips de estado do lead (Novo · Em atendimento · Visita · Proposta · Fechado · Perdido, com a contagem), o botão **Filtros** com temperatura e origem, e **Mostrar mais** de 50 em 50), a **ficha** do cliente escolhido (cabeçalho com **Conversa**, que abre a conversa dele, e **Resumir**; abas Resumo · **Linha do tempo** (a que abre) · Enviados · Negócios, com a contagem) e, embaixo da ficha, o perfil de busca com **Editar perfil**, o portal do cliente com o último acesso e a privacidade; importar e exportar planilha — ver [Clientes, negócios e agenda](clientes-e-agenda.md) e [Funil, temperatura e fila do dia](funil.md) |
@@ -51,7 +51,7 @@ plataforma, fica fora desse desenho.
 **Números** e **Conversas** saíram do menu, mas os endereços continuam abrindo (links, notificações e
 favoritos antigos não quebram):
 
-- **Números** fica a um toque do Início, em **Ver a conversão por imóvel, origem e período** (endereço `/numeros`, sempre disponível).
+- **Números** fica a um toque do Início, na aba Conversão, em **Ver a conversão por imóvel, origem e período** (endereço `/numeros`, sempre disponível).
 - **Conversas** virou a aba **Conversa** da ficha do cliente. A tela antiga (`/conversas`) e a aba
   **Empreendimentos** de Imóveis estão **congeladas**: somem das telas, mas nada é apagado (veja
   [Recursos congelados](#recursos-congelados)).
@@ -64,7 +64,7 @@ no app pode editar; vale para todas as contas da instância). Ele vem **desligad
 
 | | Desligado (padrão) | Ligado |
 |---|---|---|
-| Tela **Conversas** | `/conversas?item=<conversa>` leva à ficha do cliente dessa conversa, na aba Conversa; `/conversas` sem item leva a Clientes. O atalho **Conversas** do Início no celular some | Abre como antes, e o atalho volta |
+| Tela **Conversas** | `/conversas?item=<conversa>` leva à ficha do cliente dessa conversa, na aba Conversa; `/conversas` sem item leva a Clientes. O Início não tem atalho para Conversas | Abre como antes |
 | Aba **Empreendimentos** de Imóveis | A barra de abas some (só a Carteira). `/empreendimentos`, `/empreendimentos/<número>` e `/imoveis?aba=empreendimentos` levam à Carteira, com o aviso "Empreendimentos estão congelados". Na ficha do imóvel, **Editar dados** não tem o campo Empreendimento, e o empreendimento já ligado continua ligado | Abre como antes |
 
 O parâmetro governa só as telas: as rotas e as ferramentas do app (`conversas_*`, `empreendimentos_*`)
@@ -85,7 +85,7 @@ em janela, por cima da tela, e não mudam coluna nenhuma.
 
 | Tela | Como chegar | Endereço | Onde está explicada |
 |---|---|---|---|
-| Início | Menu › **Início** | `/` (ou `/hoje`; aba Agenda: `/?aba=agenda`, ou `/agenda`) | [Funil, temperatura e fila do dia](funil.md) |
+| Início | Menu › **Início** | `/` (ou `/hoje`; abas: `/?aba=agenda`, ou `/agenda`, e `/?aba=conversao`) | [Funil, temperatura e fila do dia](funil.md) |
 | Conversas (congelada) | Aba **Conversa** da ficha do cliente; a tela antiga só com os [recursos congelados](#recursos-congelados) ligados | `/conversas?item=<número>` | [Conversas](conversas.md) |
 | Clientes › Lista e ficha | Menu › **Clientes** › escolha um cliente | `/clientes?item=<número>` | [Clientes, negócios e agenda](clientes-e-agenda.md) |
 | Clientes › Funil | Menu › **Clientes** › botão **Funil** | `/clientes?visao=funil` (ou `/funil`) | [Funil, temperatura e fila do dia](funil.md) |

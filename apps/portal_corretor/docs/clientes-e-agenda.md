@@ -29,7 +29,7 @@ contatos sai pelo **Exportar dados** da ficha (cartão Privacidade).
 aqui", uma frase do porquê e um cartão cinza com o selo **Exemplo** (uma ficha de mentira, que nunca é
 gravada nem abre ficha), com os botões **Novo cliente** e **Importar planilha ou contatos**. O exemplo some
 assim que existe um cliente, e não aparece quando a lista está vazia só por causa de busca ou filtro.
-O mesmo vale, para conta sem registro do tipo, no Início (a fila só em conta sem nenhum cliente e a Agenda de hoje, à direita, só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
+O mesmo vale, para conta sem registro do tipo, no Início (a lista Para você só em conta sem nenhum cliente e Hoje na agenda só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
 Estúdio e na Página antes de publicar.
 
 **Novo cliente** traz, sempre visível, o aviso "Cadastre só quem autorizou o contato." e que o resto (faixa
@@ -318,12 +318,12 @@ das etapas de ganho e perda, até ele sair.
 Atividades são tarefas, ligações, mensagens, visitas, reuniões e retornos, com dia, hora e local,
 ligadas ou não a um contato e a um negócio.
 
-A **Agenda** abre no Início, pelo **Ver agenda** da Agenda de hoje (o endereço `/agenda` abre o Início direto nela). Mostra as pendentes
+A **Agenda** é a aba **Tarefas e agenda** do Início (também pelo **Ver a agenda completa** de Hoje na agenda) (o endereço `/agenda` abre o Início direto nela). Mostra as pendentes
 dos próximos 14 dias agrupadas em Atrasadas, Hoje, Amanhã e os dias seguintes, até 500 de uma vez;
 passando disso, um aviso pede para resolver as atrasadas. Cada atividade tem o botão **Feito**; no
 **Mais**, abrir o cliente, "não veio" (visitas) e cancelar. Marcar como **feita** registra o contato
 com o cliente; feita, cancelada e "não compareceu" vão para a linha do tempo. Sem nada pendente, o
-botão **Abrir Clientes** leva à lista para agendar pela ficha. Essa lista de 14 dias não traz exemplo; o exemplo com **Agendar visita** fica na Agenda de hoje, na coluna da direita do Início.
+botão **Abrir Clientes** leva à lista para agendar pela ficha. Essa lista de 14 dias não traz exemplo; o exemplo fica em Hoje na agenda, na aba Hoje do Início.
 
 Cada linha mostra o cliente e, nas visitas, o código do imóvel. O detalhe da visita (retorno do
 cliente) fica na ficha do imóvel; numa visita marcada sem imóvel, o retorno vai para a linha do tempo
