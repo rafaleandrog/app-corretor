@@ -10,24 +10,37 @@ contato, negócio ou atividade de outra conta responde "não encontrado".
 
 ## Clientes
 
-**Clientes** abre numa **tabela** na largura toda: uma linha por pessoa, com Nome, Telefone ou e-mail,
-Estado, Temperatura, Origem, Papel e Próximo passo, as visões (Funil · Lista · Negociações), a busca e
-os filtros em cima e **Mostrar mais** embaixo. No celular, cada linha vira um cartão com os mesmos campos.
-Clicar numa linha abre o cliente, e a tela passa às colunas (ver [Como as telas se organizam](README.md#como-as-telas-se-organizam)):
-a **lista** à esquerda, a **ficha** do cliente escolhido no meio e, à direita, o **perfil de busca**,
-o **portal do cliente** e a **privacidade**. Escolher um cliente na lista abre a ficha sem sair da
-lista; o cliente aberto fica marcado nela e no endereço (`/clientes?item=<número>`): recarregar a
-página ou abrir o link guardado reabre o mesmo cliente. O endereço antigo de uma ficha
-(`/clientes/<número>`) continua funcionando e abre o mesmo cliente na lista. No celular aparece uma
-coluna por vez, com abas (Clientes · Ficha · Portal); sem cliente escolhido, abre na tabela.
+**Clientes** tem três abas, cada uma na largura toda e com uma fileira de filtros: **Lista** (a que abre),
+**Funil** e **Negociações**. A aba fica no endereço (`/clientes?visao=funil`, `?visao=negociacoes`).
 
-No cabeçalho da tela: **Novo** (cadastro rápido) e, no **⋯**, **Importar** (planilha), antes de **Buscar**, Assistente e
-**Criar** (no celular, os dois ficam no **⋯**); na Lista, a frase embaixo do título diz quantos clientes há. No alto da lista, as três visões (Funil · Lista · Negociações). A planilha dos
-contatos sai pelo **Exportar dados** da ficha (cartão Privacidade).
+A **Lista** é uma tabela, uma linha por pessoa, com cinco colunas:
 
-**Conta sem nenhum cliente.** Embaixo da tabela vazia, a Lista ensina em vez de ficar em branco: "Seus clientes aparecem
+- **Cliente:** o nome e, embaixo, por onde chegou.
+- **Etapa:** a etapa do negócio em andamento (ou o estado do lead) e a temperatura.
+- **O que procura:** o perfil de busca em uma linha; sem perfil, o interesse anotado no cadastro.
+- **Próximo passo:** o combinado e o prazo ("hoje, 18h", "amanhã", "sáb, 10h", "19 jan"; **atrasado** quando a
+  data passou), no fuso da conta.
+- **Último contato:** há quanto tempo.
+
+No celular, cada cliente ocupa duas linhas: o nome, e a etapa com o próximo passo; o prazo e a temperatura vêm
+embaixo. O telefone e o papel estão na ficha.
+
+**A ficha é uma página.** Clicar numa linha (ou num cartão do Funil) abre o cliente no lugar da lista: a **ficha** à
+esquerda e, à direita, o **perfil de busca**, o **portal do cliente** e a **privacidade** (no celular, um embaixo do
+outro). O **Voltar** do cabeçalho devolve a aba com a busca e os filtros como estavam, e o voltar do navegador também.
+A Lista volta com as páginas que o **Mostrar mais** tinha aberto, relidas na hora, e com o último cliente visto na tela; o Funil volta com o cartão dele à vista.
+`J` e `K` passam ao próximo e ao anterior da lista sem voltar a ela. O cliente aberto fica no endereço
+(`/clientes?item=<número>`): recarregar ou abrir o link guardado reabre o mesmo cliente. O endereço antigo
+(`/clientes/<número>`) continua funcionando.
+
+No cabeçalho, a frase diz quantos clientes há na conta e quantos estão com o retorno vencido ("6 clientes. 1 com retorno
+vencido."), igual nas três abas. O **⋯** tem **Importar clientes** (planilha ou contatos do celular), **Exportar a
+lista** (a planilha com todos os clientes da conta, sem os filtros) e **Colar uma conversa**. O cadastro rápido é o
+**Criar › Novo cliente**.
+
+**Conta sem nenhum cliente.** No lugar da tabela, a Lista ensina em vez de ficar em branco: "Seus clientes aparecem
 aqui", uma frase do porquê e um cartão cinza com o selo **Exemplo** (uma ficha de mentira, que nunca é
-gravada nem abre ficha), com os botões **Novo cliente** e **Importar planilha ou contatos**. O exemplo some
+gravada nem abre ficha), com os botões **Novo cliente** e **Importar clientes**. O exemplo some
 assim que existe um cliente, e não aparece quando a lista está vazia só por causa de busca ou filtro.
 O mesmo vale, para conta sem registro do tipo, no Início (a lista Para você só em conta sem nenhum cliente e Hoje na agenda só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
 Estúdio e na Página antes de publicar.
@@ -39,25 +52,16 @@ mesma hora do cadastro e na linha do tempo; desmarcada, o cliente fica "sem cons
 ficha e você registra depois. Nunca impede de salvar. A rota `POST /contatos` aceita o campo opcional
 `consentimento` (verdadeiro ou falso; outro tipo é recusado).
 
-- **Lista** (a que abre, em tabela sem cliente aberto): os contatos da conta, 50 de cada vez e em ordem alfabética, cada um com
-  a temperatura, o **estado do lead** (passe o mouse para ver a etapa), a origem e o próximo passo
-  (ou o telefone, no formato "(61) 99000-0101"). **Mostrar mais** traz os 50 seguintes.
-- **Funil**: os filtros à esquerda, o quadro por etapa no meio (arrastar muda a etapa) e, à
-  direita, o cliente do cartão escolhido — ver [Funil, temperatura e fila do dia](funil.md). Os
-  endereços antigos `/funil` e `/clientes?visao=quadro` abrem esta visão. **Abrir ficha**, na
-  coluna da direita, leva à Lista com a ficha do cliente.
-
+- **Lista**: os contatos da conta, 50 de cada vez e em ordem alfabética. **Mostrar mais** traz os 50 seguintes.
+- **Funil**: o quadro por etapa (arrastar muda a etapa); clicar num cartão abre a ficha do cliente — ver
+  [Funil, temperatura e fila do dia](funil.md). Os endereços antigos `/funil` e `/clientes?visao=quadro` abrem
+  esta aba.
 - **Negociações**: as propostas e contrapropostas de cada negociação, com o mandato — ver
   [Negociação e mandato](negociacao.md#as-telas-da-negociação).
-
-A visão escolhida fica no endereço (`/clientes?visao=funil`, `?visao=negociacoes`).
 
 Na **Lista**:
 
 - **Busca** por nome ou telefone (o e-mail também encontra).
-- **Estado do lead**, em chips com quantos clientes estão em cada um: Novo · Em atendimento ·
-  Visita · Proposta · Fechado · Perdido (e **Todos os estados** para tirar o filtro). Ver
-  [Estado do lead](#estado-do-lead), abaixo.
 - **Filtros prontos**, um de cada vez:
 
   | Filtro | Quem aparece |
@@ -67,19 +71,21 @@ Na **Lista**:
   | Quentes | Temperatura quente (escolher uma temperatura no filtro tira este, e vice-versa) |
   | Retorno vencido | O próximo passo combinado já passou da data |
 
-  **Todas** desliga o filtro pronto.
-- **Papel:** Todas · Compradores · Proprietários. O botão **Filtros** abre a **temperatura** e a
-  **origem** (por onde o contato chegou) e mostra quantos estão ligados. Tudo combina com a busca e
-  com o filtro pronto.
+  **Todos** desliga o filtro pronto. Com um filtro ligado, uma linha diz o que ele quer dizer e quantos clientes passaram.
+- O botão **Filtros** abre o resto e mostra quantos estão ligados: **papel** (comprador ou proprietário), **etapa** (o
+  estado do lead, com quantos clientes há em cada um: Novo · Em atendimento · Visita · Proposta · Fechado · Perdido;
+  ver [Estado do lead](#estado-do-lead), abaixo), **temperatura** e **origem** (por onde o contato chegou). Tudo combina
+  com a busca e com o filtro pronto.
+- **Perdidos por um motivo:** quem chega por Números › **Ver os N clientes** vê um aviso com o motivo e **Tirar o filtro**.
 - A busca e os filtros ficam no endereço da página: dá para voltar ou guardar o link.
-- **Novo** (o diálogo **Novo cliente**, o mesmo nome do menu Criar): nome e WhatsApp ou telefone (os dois obrigatórios), interesse, de onde veio e anotação (interesse e anotação
+- **Criar › Novo cliente**: nome e WhatsApp ou telefone (os dois obrigatórios), interesse, de onde veio e anotação (interesse e anotação
   entram nas observações do contato). O contato entra como comprador; e-mail, papel e campanha se editam na ficha. O telefone é guardado no formato internacional
   (`+55…`); sem o `+`, o app assume Brasil. Salvo, a ficha do contato novo abre. Se o app recusar
   (telefone inválido, nome em branco), o formulário reabre com o que você digitou e a mensagem no
   alto; se o telefone já for de outro contato, **Abrir <nome>** abre a ficha dele (ou **Corrigir**
   volta ao formulário).
 - **Papéis de rede** (investidor, parceiro, fornecedor) não se escolhem no filtro nem no cadastro;
-  quem já os tem (por planilha ou edição na ficha) continua com eles, e a lista os mostra.
+  quem já os tem (por planilha ou edição na ficha) continua com eles, e a ficha os mostra.
 
 ### Duplicatas
 
@@ -92,7 +98,7 @@ e **Corrigir** reabre o formulário com o que você digitou. Clicar fora do form
 
 No celular, os contatos chegam por conversa fora do app. Em vez de digitar, você cola a conversa e o
 **Mensageiro** monta o cadastro (nome, telefone, interesse, de onde veio, anotação). **Nenhum contato é gravado até
-você conferir e confirmar.** A tela é o botão **Colar uma conversa e deixar o Mensageiro cadastrar**, em Clientes: ela mostra o aviso de que o
+você conferir e confirmar.** A tela é o item **Colar uma conversa**, no **⋯** de Clientes: ela mostra o aviso de que o
 texto vai ao Mensageiro, espera o cadastro sugerido, deixa você conferir e só então grava; estas são as rotas que ela usa (todas do
 corretor da conta, nenhuma é ferramenta MCP):
 
@@ -119,9 +125,9 @@ resposta é "não encontrado".
 
 ### Ficha do contato
 
-A ficha ocupa o meio e a direita da tela (no desenho da ficha de pessoa do Follow Up Boss).
+A ficha é a página do cliente, em duas colunas (no desenho da ficha de pessoa do Follow Up Boss).
 
-**No meio, o cliente.** No alto, o **cabeçalho**: a inicial (ou foto), o nome, o telefone, o e-mail
+**À esquerda, o cliente.** No alto, o **cabeçalho**: a inicial (ou foto), o nome, o telefone, o e-mail
 e o papel; os chips de **temperatura** (passe o mouse para ver o motivo), **estado do lead** (passe o
 mouse para ver a etapa do negócio) e **origem**; uma linha com o motivo da temperatura e o último contato; e os botões:
 
@@ -195,7 +201,7 @@ ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e v
 Vindo do **Fazer agora** do Início, a ficha abre na aba **Resumo**, com o cartão **Próximo passo** e a
 **Mensagem sugerida** já carregada (o endereço traz `?sugerir=1`), e o **Fazer agora** dela abre o
 WhatsApp (por outro caminho vale a regra de sempre: a **Linha do tempo**, ou a aba do endereço). No Funil, tocar num cartão
-com **Abordagem atrasada** abre o cliente na coluna da direita, sem sair do Funil, também com a
+com **Abordagem atrasada** abre a ficha do cliente como página, também com a
 **Mensagem sugerida** pronta. Sem abordagem, ou abrindo o cliente por outro caminho, nada é gerado
 sozinho.
 
@@ -256,7 +262,7 @@ como Em atendimento, e Proposta recebida como Proposta.
 
 A rota `GET /contatos` devolve o `estado` e o último contato (`ultimo_contato_em`) de cada cliente e aceita o filtro `?estado=` (`novo`,
 `em_atendimento`, `visita`, `proposta`, `fechado`, `perdido` ou `sem_negocio`; outro valor é recusado);
-na primeira página, `estados` traz quantos clientes da conta estão em cada um dos seis chips (`novo` a `perdido`); `sem_negocio` não entra na contagem.
+na primeira página, `estados` traz quantos clientes da conta estão em cada um dos seis estados (`novo` a `perdido`); `sem_negocio` não entra na contagem.
 
 ### Comissão prevista
 
@@ -407,8 +413,7 @@ apóstrofo para o Excel não executá-las; telefones e números com sinal saem c
 
 ### Lista, ficha e Negócio (I5)
 
-- A lista mostra, acima das linhas, "38 clientes · 5 em proposta" (o total da consulta e os clientes em
-  proposta da conta; com filtro, "neste filtro"). Só contagens reais.
+- A quantidade de clientes em proposta está no botão **Filtros**, na opção Proposta da etapa. Só contagens reais.
 - Na ficha, enquanto o cliente é novo (veio da Página e ainda não teve o primeiro contato), o cartão **Como
   chegou até você** mostra o formulário e o cadastro na hora pelo app. Depois do primeiro contato o cartão sai e
   a trilha fica na linha do tempo. Os passos do Porteiro e do Mensageiro entram com o registro das ações dos agentes.

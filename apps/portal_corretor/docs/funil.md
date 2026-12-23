@@ -1,34 +1,28 @@
 ---
 titulo: Funil, temperatura e fila do dia
-descricao: A visão Funil de Clientes, os documentos do negócio, temperatura do contato com motivo, abordagens recomendadas e a fila do dia no Início.
+descricao: A aba Funil de Clientes, os documentos do negócio, temperatura do contato com motivo, abordagens recomendadas e a fila do dia no Início.
 ---
 
 # Funil, temperatura e fila do dia
 
 ## Funil: Clientes › Funil
 
-O funil é a visão **Funil** de **Clientes** (o botão **Funil**, ao lado de **Lista**, no alto
-da coluna da esquerda). O endereço é `/clientes?visao=funil`; os endereços antigos `/funil` e
-`/clientes?visao=quadro` continuam abrindo a visão Funil. A tela tem três colunas:
+O funil é a aba **Funil** de **Clientes**. O endereço é `/clientes?visao=funil`; os endereços antigos `/funil` e
+`/clientes?visao=quadro` continuam abrindo o Funil. O quadro usa a largura toda, com uma fileira de filtros em cima.
 
-A coluna da direita mostra uma dica enquanto nenhum cartão foi escolhido; ao tocar num cartão, ela
-abre com o cliente.
+Quadro vazio: sem negócio neste funil, a tela diz "Nenhum negócio neste funil" com o botão para abrir negócio pela ficha de um cliente. O cartão **Exemplo** ("Coluna Visita · Marina Souza") só aparece quando a conta não tem nenhum negócio, em qualquer funil e em qualquer etapa (ganho e perdido contam; negócio removido não); com negócio no outro funil, só com negócios ganhos ou perdidos, ou com filtro de temperatura ou pronto, não aparece. O quadro traz isso em `tem_negocio`.
 
-Quadro vazio: sem negócio neste funil, o centro diz "Nenhum negócio neste funil" com o botão para abrir negócio pela ficha de um cliente. O cartão **Exemplo** ("Coluna Visita · Marina Souza") só aparece quando a conta não tem nenhum negócio, em qualquer funil e em qualquer etapa (ganho e perdido contam; negócio removido não); com negócio no outro funil, só com negócios ganhos ou perdidos, ou com filtro de temperatura ou pronto, não aparece. O quadro traz isso em `tem_negocio`.
+**O que mostrar.** O funil fica sempre à vista (Compra é o padrão); o resto está no botão **Filtros**:
 
-**Esquerda: o que mostrar.** Tudo em chips. **Todas** vem primeiro em Filtros prontos e Por
-temperatura (é o chip que desliga o filtro); em Funis um funil fica sempre escolhido, e Compra é
-o padrão:
-
-- **Funis**: "Compra" e "Venda e captação", cada um com quantos negócios estão em andamento. Quem
+- **Funil**: "Compra" e "Venda e captação", cada um com quantos negócios estão em andamento. Quem
   pede pela Página para **vender** um imóvel e ainda não é seu cliente entra direto em "Venda e captação",
   na etapa Contato (ou na primeira etapa em andamento ligada, se você desligou a Contato; sem nenhuma,
   a captação não é aberta e a tarefa avisa), como proprietário; quem já é cliente só ganha o papel proprietário, e a captação você
   abre depois de confirmar (ver [Formulário de contato](minha-pagina.md#formulário-de-contato)).
-- **Filtros prontos**: Novos, Sem contato, Quentes e Retorno vencido, os mesmos da Lista ("Sem
+- **Filtro pronto**: Novos, Sem contato, Quentes e Retorno vencido, os mesmos da Lista ("Sem
   contato" usa o N de Ajustes › Horário de atendimento).
-- **Por temperatura**: Quentes, Mornos e Frios, cada um com quantos clientes têm negócio em
-  andamento no funil. A contagem não muda com os filtros; tocar numa delas filtra o quadro. Embaixo,
+- **Temperatura**: Quente, Morno e Frio, cada um com quantos clientes têm negócio em
+  andamento no funil. A contagem não muda com os filtros. No mesmo painel,
   a regra em uma linha: quente é quem tem proposta, visita marcada ou gostou da visita; morno,
   quem conversou nos últimos 7 dias; frio, quem está há mais de 7 dias sem contato.
   Contato recém-cadastrado, sem mensagem, nota, tarefa feita nem outro registro, fica morno com o
@@ -50,52 +44,38 @@ o padrão:
 Não há listas salvas: os filtros prontos ocupam o lugar delas. Tudo o que você escolhe fica no
 endereço da página.
 
-**Centro: o quadro.** No alto, o funil e quantos negócios estão em andamento, e a **taxa de
-passagem** entre cada etapa e a seguinte, em números ("86%" sobre "Novo → Em atendimento"; passe o
-mouse para ver quantos de quantos). Abaixo, o quadro ocupa a altura que sobra no centro e rola por
+**O quadro** ocupa a altura da tela e rola por
 dentro: uma coluna por etapa, e em cada cartão o nome do cliente, o título, o valor, o **último
 sinal** (o que aconteceu por último com ele: "Abriu Casa do Lago 2x", "Pediu fotos da casa"), a
-**comissão prevista** ("Comissão prevista R$ 19.600", ou "Sem comissão prevista", nunca R$ 0), a
-temperatura e o aviso de **abordagem atrasada**. No cabeçalho de cada coluna em andamento, ao lado
+temperatura, o **prazo do próximo passo** ("hoje, 18h", "amanhã", "sáb, 10h"; **atrasado** quando a data passou) e o
+aviso de **abordagem atrasada**. No cabeçalho de cada coluna em andamento, ao lado
 de quantos negócios ela tem, a **comissão prevista na etapa**: a soma da comissão prevista dos
-cartões da coluna ("2 · comissão R$ 72.500"; sem nenhum com comissão, "—"). As colunas de ganho e
-perda mostram só a contagem. A comissão é uma estimativa sua (ver
+cartões da coluna ("2 · comissão R$ 72.500"; sem nenhum com comissão, "—"; coluna vazia mostra só o 0). As colunas de ganho e
+perda não mostram soma. No celular, a comissão de cada negócio aparece ao tocar no cartão. A comissão é uma estimativa sua (ver
 [Comissão prevista](clientes-e-agenda.md#comissão-prevista)).
 
-- **Como a taxa é contada:** dos negócios do quadro que chegaram a uma etapa, quantos chegaram à
-  seguinte. Ela usa a etapa mais avançada a que cada negócio chegou, como em
-  [Números](desempenho.md): quem voltou ou foi perdido conta até onde foi, e o ganho passou por
-  todas. A conta é sobre os negócios do quadro (os em andamento e os ganhos e perdidos dos últimos
-  30 dias), sem os filtros. A taxa segue o **Conta como** de cada etapa (Ajustes › Funil): etapa
-  marcada como "Não conta" não tem taxa, e uma etapa tirada do funil que ainda tem negócio aparece
-  como coluna, mas não entra na conta.
-- **Rolagem:** com mais de três colunas, uma linha acima do quadro avisa para rolar para o lado (são
-  as etapas em andamento, com Ganho e Perdido no fim).
+- **Linha acima do quadro:** quantos negócios em andamento há no resultado, já com os filtros ("12 negócios em
+  andamento"). Quando as colunas não cabem na largura, a mesma linha avisa que o quadro rola para o lado, com Ganho e
+  Perdido no fim. Com o quadro vazio, a linha não aparece.
+- A taxa de passagem de uma etapa para a outra está em [Números](desempenho.md).
 - **Arraste** o cartão para mudar de etapa. Ao soltar em **Perdido**, o app pergunta o motivo; sem
   motivo, nada é gravado e o cartão volta. Ao soltar um negócio de compra com imóvel em
   **Proposta**, o Negociador entra: a negociação nasce e a tela avisa com o código dela (ver
   [Quando o Negociador entra](negociacao.md#quando-o-negociador-entra)). Não há "desfazer" por
   tempo: para voltar, arraste o cartão de volta.
-- A rota do quadro (`GET /funil/quadro`) também devolve o `proximo_passo_em` do cliente de cada negócio
-  (vazio quando não há próximo passo); o cartão ainda não mostra esse prazo.
+- O prazo do cartão é o `proximo_passo_em` do cliente (`GET /funil/quadro`); sem próximo passo, o cartão não mostra prazo.
 - O **último sinal** do cartão é o mais recente entre a linha do tempo do cliente e o último clique
   num envio (imóvel, seleção, link), com quantas vezes ele abriu.
-- **Toque** no cartão para ver o cliente na coluna da direita, sem sair do Funil. No cartão com
-  **abordagem atrasada**, o cliente abre já com a **Mensagem sugerida** pronta.
+- **Clique** no cartão para abrir a ficha do cliente como página; **Voltar** devolve o Funil com os mesmos filtros e o cartão de onde você saiu à vista. No
+  celular, tocar no cartão mostra **mover para** outra etapa e **Abrir**. No cartão com **abordagem atrasada**, a ficha
+  abre já com a **Mensagem sugerida** pronta. Com a ficha aberta, o cliente é o assunto do Assistente.
 - Ganhos e perdidos ficam no quadro por 30 dias; os em andamento ficam sempre.
 
-**Direita: o cliente do cartão escolhido.**
-
-- A temperatura com o motivo ("Por que quente: tem visita marcada") e a etapa.
-- A **próxima abordagem**, com **Mensagem pronta** (a mensagem sugerida, ver
-  [Próxima abordagem](#próxima-abordagem)), **Fazer agora** (abre o WhatsApp do celular com ela e
-  registra a abordagem) e **Virar tarefa**.
-- **Registrar proposta**: registra a oferta do cliente (imóvel e valor) e abre a negociação em
-  Clientes › Negociações — ver [Negociação e mandato](negociacao.md#nova-proposta-e-o-cartão-negociação).
-- **Resumir** (quando a IA está liberada), **Criar tarefa** (a abordagem vira tarefa no prazo do
-  playbook; sem abordagem, a janela **Agendar**), **Abrir conversa** (a conversa do cliente em
-  [Conversas](conversas.md)) e **Abrir ficha**.
-- **Enviados**: o que foi mandado ao cliente, quando ele abriu o link e quantos cliques deu.
+**O que ficava ao lado do quadro está na ficha:** a próxima abordagem com a mensagem pronta, **Fazer agora** e **Virar
+tarefa** (aba Resumo), **Resumir** e **Conversa** (no alto), e os enviados (aba Enviados, que diz quando o cliente abriu
+o link do imóvel pela primeira vez ou que ainda não abriu). A proposta do cliente se
+registra em **Criar › Nova proposta** ou na aba Negócios da ficha. O motivo da temperatura aparece ao passar o mouse no
+selo do cartão.
 
 ## Documentos do negócio
 

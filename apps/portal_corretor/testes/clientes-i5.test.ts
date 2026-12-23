@@ -21,7 +21,7 @@ test('Novo cliente rápido: aviso sempre visível, nome e telefone obrigatórios
 
 test('Colar uma conversa: o aviso do envio vem antes e o cadastro só grava depois da confirmação (F20)', () => {
   const tela = fonte('frontend/telas/clientes.ts');
-  assert.match(tela, /Colar uma conversa e deixar o Mensageiro cadastrar/);
+  assert.match(tela, /rotulo: 'Colar uma conversa'[^}]*colarConversa\(\)/, 'no menu da tela');
   assert.match(tela, /mensagem: AVISO_ENVIO_IA/);
   assert.match(tela, /ciente_envio_ia: true/);
   // O POST de confirmação vem depois do formulário de conferência.
@@ -30,7 +30,7 @@ test('Colar uma conversa: o aviso do envio vem antes e o cadastro só grava depo
 
 test('Colar uma conversa: consulta que falha avisa, e a confirmação recusada reabre o formulário sobre a mesma entrada', () => {
   const tela = fonte('frontend/telas/clientes.ts');
-  const f = tela.slice(tela.indexOf('async function colarConversa'), tela.indexOf('function topoClientes'));
+  const f = tela.slice(tela.indexOf('async function colarConversa'), tela.indexOf('const FILTROS_DA_LISTA'));
   // (B) a consulta do laço de espera está num try/catch com alerta (nenhuma exceção solta).
   assert.match(f, /try\s*\{\s*r = await vida\.esperar\(chamarApi\(`\/entradas\/\$\{entrada\.id\}`\)\)[\s\S]*?\}\s*catch \(e\) \{[\s\S]*?urbiVerso\.alertar/);
   // (A) a confirmação passa por formularioQueSalva (reabre com o digitado e o erro), sem chamada solta e sem reenviar a conversa.
@@ -39,10 +39,8 @@ test('Colar uma conversa: consulta que falha avisa, e a confirmação recusada r
   assert.doesNotMatch(f, /await vida\.esperar\(enviar\('POST', `\/entradas\/\$\{entrada\.id\}\/confirmar`/);
 });
 
-test('A lista mostra "N clientes · M em proposta" com as contagens reais', () => {
-  const tela = fonte('frontend/telas/clientes.ts');
-  assert.match(tela, /em proposta/);
-  assert.match(tela, /this\.estados\?\.proposta/);
+test('A opção de Etapa mostra quantos clientes há em cada uma, com as contagens da rota', () => {
+  assert.match(fonte('frontend/telas/clientes.ts'), /ROTULO_ESTADO\[valor\]\} \(\$\{this\.estados\[valor\] \?\? 0\}\)/);
 });
 
 test('A ficha e o Negócio dizem "Comissão deste negócio", nunca "comissão prevista"', () => {

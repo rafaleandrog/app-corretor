@@ -613,7 +613,7 @@ negociacaoRotas.put(
     // remoção da mídia trava a mesma linha, então ou ela apaga antes (e aqui a mídia some: 422) ou espera
     // este mandato gravar (e lá recusa: 409). Ordem de trava: negociação, depois mídia.
     const aut = v.dados.autorizacao_proprietario as { tipo: string; arquivo_id: number | null } | null;
-    const ANEXO_INVALIDO = 'O documento da autorização tem de ser um documento anexado a este imóvel (ficha do imóvel › Fotos e arquivos).';
+    const ANEXO_INVALIDO = 'O documento da autorização tem de ser um documento anexado a este imóvel (ficha do imóvel › Arquivos).';
     // Cada alteração é uma versão nova; as anteriores ficam (histórico). A vigente é a da negociação.
     let resultado: { mandato: Linha } | { recusa: 'encerrada' | 'anexo' | 'sumiu' };
     try {
