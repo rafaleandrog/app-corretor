@@ -183,7 +183,7 @@ Feito e na branch `claude/adoring-cerf-sr93cq`:
 Conferido pelas imagens, no computador e no escuro: Início (4), Para você (2), Clientes (3), ficha do cliente (6),
 Negócio, Importar, Conversas, Imóveis, ficha do imóvel (3 das 4 abas).
 
-**Também feito:** as referências `R5-*` foram geradas em `specs/layout/` (119 imagens e 119 arquivos de medidas,
+**Também feito:** o PR só de documentos está aberto (#444, sem merge); as referências `R5-*` foram geradas em `specs/layout/` (119 imagens e 119 arquivos de medidas,
 marcados como "proposta"), e o mapa das telas acima foi preenchido.
 
 **Falta, nesta ordem:**
