@@ -54,7 +54,7 @@ window.urbiVerso = {
     if (op?.method && op.method !== 'GET') { window.enviados.push([op.method, rota, JSON.parse(op.body)]); if (window.recusar) throw Object.assign(new Error('Sem autorização'), { status: 422, codigo: 'SEM_AUTORIZACAO' }); if (window.prenderPatch) await new Promise((ok) => window.presas.push(ok)); return { id: 1 }; }
     window.chamadas.push(rota);
     const [caminho, q] = rota.split('?');
-    if (window.prender === caminho) { const r = await new Promise((ok) => window.presas.push(ok)); if (r instanceof Error) throw r; return r; }
+    if (window.prender === caminho || window.prender === rota) { const r = await new Promise((ok) => window.presas.push(ok)); if (r instanceof Error) throw r; return r; }
     if (caminho === '/pagina') { if (window.semPagina) throw Object.assign(new Error('x'), { status: 500 }); return { pagina: { publicada_em: window.publicada } }; }
     if (caminho === '/imoveis') {
       const sit = new URLSearchParams(q).get('situacao');
@@ -72,6 +72,7 @@ window.urbiVerso = {
     if (caminho === '/imoveis/2' || caminho === '/imoveis/4') return { imovel: { ...(caminho.endsWith('4') ? sem : pouco), numeros_90d: null }, qualidade: pouco.qualidade, autorizacao_vigente: false, publicavel: false, fotos_publicas: 0, midias: [], autorizacoes: [], visitas: [], negocios: [], interessados: [] };
     if (caminho === '/imoveis/ia') return { fotos: false, conteudo: false };
     if (caminho === '/envios' && window.semEnvios) throw Object.assign(new Error('x'), { status: 500 });
+    if (caminho === '/envios' && window.enviosFalsos) return { dados: window.enviosFalsos };
     if (caminho === '/envios') return { dados: rota.endsWith('=1') ? [{ id: 1, contato_id: 7, contato_nome: 'Caio', enviado_em: '2026-12-02T12:00:00Z', cliques: 3 }] : [] };
     if (caminho.endsWith('/contexto')) { if (window.semContexto) throw Object.assign(new Error('x'), { status: 500 }); return { qualidade: { nota: 1, faltas: [] }, numeros: { visitas: 2, enviados: 3, cliques: 4, negocios: 9 }, combinam: [{ id: 8, nome: 'Beto', temperatura: 'morno', motivos: ['região', 'preço', 'vagas'] }], anunciavel: true }; }
     if (caminho === '/negociacoes') return { dados: rota.includes('imovel_id=1&') ? window.negociacoes : [] };
@@ -471,7 +472,7 @@ test('Carteira: a nota dos 90 dias embaixo da tabela, só com números e só no 
   await abrir(t, '/imoveis', async (pagina) => assert.equal(await nota(pagina), false), preparar('for (const i of window.itens) i.numeros_90d = null;'));
 });
 
-test('Ficha · Interessados: envios sem leitura ficam sem contagem; lista cortada diz quantas pessoas vieram', async (t) => {
+test('Ficha · Interessados: envios sem leitura ficam sem contagem; com a lista cortada, o cartão não dá total nem conta pessoas', async (t) => {
   await abrir(t, '/imoveis?item=1&secao=interessados', async (pagina) => {
     const f = await lerFicha(pagina);
     assert.deepEqual(f.principal, ['Clientes que combinam', 'Enviado a', 'Visitas · 1', 'Negócios · 1'], 'sem o contexto, os negócios que vieram');
@@ -479,9 +480,33 @@ test('Ficha · Interessados: envios sem leitura ficam sem contagem; lista cortad
   }, preparar('window.semEnvios = true; window.semContexto = true;'));
   await abrir(t, '/imoveis?item=1&secao=interessados', async (pagina) => {
     const f = await lerFicha(pagina);
-    assert.deepEqual(f.principal, ['Clientes que combinam', 'Enviado a · 2 ou mais', 'Visitas · 100 ou mais', 'Negócios · 9']);
-    assert.match(f.texto['Enviado a · 2 ou mais'], /nem todos estão aqui\. A lista traz 2 pessoas, contando quem tem negócio\./);
+    assert.deepEqual(f.principal, ['Clientes que combinam', 'Enviado a', 'Visitas · 100 ou mais', 'Negócios · 9']);
+    assert.match(f.texto['Enviado a'], /Podem faltar nesta lista reações feitas em seleções\./);
+    assert.match(f.texto['Enviado a'], /Caio .*Beto Recebeu numa seleção/);
+    assert.doesNotMatch(f.texto['Enviado a'], /pessoas?|ou mais/);
   }, preparar("window.fichaMais = { interessados_truncado: true, visitas: Array.from({ length: 100 }, (_, i) => ({ id: i, status: 'feita', contato_id: 5 })) };"));
+});
+
+test('Ficha · Enviado a: corte só nos negócios, sem envio nem reação, não diz "0 ou mais" nem que ninguém reagiu', (t) =>
+  abrir(t, '/imoveis?item=1&secao=interessados', async (pagina) => {
+    const f = await lerFicha(pagina);
+    assert.ok(f.principal.includes('Enviado a'), f.principal.join());
+    const cartao = f.texto['Enviado a'];
+    assert.match(cartao, /Ainda não foi enviado a nenhum cliente\./);
+    assert.match(cartao, /Podem faltar nesta lista reações feitas em seleções\./);
+    assert.doesNotMatch(cartao, /\d|pessoas?|ou mais|ninguém reagiu/);
+  }, preparar(`window.enviosFalsos = []; window.fichaMais = { interessados_truncado: true,
+    negocios: Array.from({ length: 100 }, (_, i) => ({ id: i, titulo: 'Negócio ' + i, contato_id: 100 + i })),
+    interessados: Array.from({ length: 50 }, (_, i) => ({ contato_id: 100 + i, nome: 'Cliente ' + i, situacao: 'Proposta', origem: 'negocio' })) };`)));
+
+test('Ficha · Enviado a: envios no teto dizem "100 ou mais", com ou sem o corte da rota', async (t) => {
+  for (const cortada of [false, true]) {
+    await abrir(t, '/imoveis?item=1&secao=interessados', async (pagina) => {
+      const f = await lerFicha(pagina);
+      assert.ok(f.principal.includes('Enviado a · 100 ou mais'), f.principal.join());
+    }, preparar(`window.enviosFalsos = Array.from({ length: 100 }, (_, i) => ({ id: i, contato_id: 200 + i, contato_nome: 'C' + i, enviado_em: '2026-12-02T12:00:00Z', cliques: 0 }));
+      window.fichaMais = { interessados_truncado: ${cortada}, interessados: [] };`));
+  }
 });
 
 // ---------- O aviso do filtro de tela ----------
@@ -543,6 +568,34 @@ test('Conta trocada: a ficha da anterior não se empresta, e J não anda pelos i
   }, { entrada: COM_RENDER(ENTRADA).replace("contas: [{ id: 100, nome: 'A' }], contaEscrita: 100", "contas: [{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]") }));
 
 // ---------- Leituras fora de ordem ----------
+
+test('Carteira: a resposta atrasada de outra busca não para J e K, antes ou depois da leitura do endereço', async (t) => {
+  for (const atrasadaPrimeiro of [false, true]) {
+    await abrir(t, '/imoveis', async (pagina) => {
+      // A lista sem filtro está presa; a ficha abre com outra busca e lê a carteira dela (presa também).
+      await pagina.evaluate(async () => {
+        const w = window as any;
+        w.prender = '/imoveis?situacao=ativo';
+        history.pushState(null, '', '/portal_corretor/imoveis?situacao=ativo&item=2');
+        dispatchEvent(new PopStateEvent('popstate'));
+        await new Promise((x) => setTimeout(x, 80));
+        w.prender = null;
+      });
+      assert.equal(await pagina.evaluate(() => (window as any).presas.length), 2);
+      for (const i of atrasadaPrimeiro ? [0, 1] : [1, 0]) {
+        await pagina.evaluate((n: number) => {
+          const w = window as any;
+          const dados = n ? w.itens.filter((x: any) => x.situacao === 'ativo') : w.itens;
+          w.presas[n]({ dados, total: dados.length, pagina: 1, paginas: 1 });
+        }, i);
+        await pausa(pagina);
+      }
+      await pagina.keyboard.press('j');
+      await pausa(pagina);
+      assert.equal(await itemAberto(pagina), '4', atrasadaPrimeiro ? 'a atrasada chegou antes' : 'a atrasada chegou depois');
+    }, preparar("window.prender = '/imoveis?';"));
+  }
+});
 
 test('Ficha: a resposta e a falha de uma leitura mais velha não trocam a da mais nova', (t) =>
   abrir(t, '/imoveis?item=1&secao=reservado', async (pagina) => {

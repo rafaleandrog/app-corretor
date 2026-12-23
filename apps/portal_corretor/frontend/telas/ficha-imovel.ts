@@ -873,19 +873,23 @@ export class PcTelaFichaImovel extends LitElement {
   private interessados(f: Ficha) {
     const { visitas, negocios } = f;
     const enviados = this.enviadoEReacoes(f);
+    const enviosNoTeto = (this.envios?.length ?? 0) >= TETO_LINHAS;
+    // O corte da rota não diz o que ficou de fora (negócios, reações ou pessoas): sem o teto dos envios, o total
+    // daqui pode estar incompleto, e o título fica sem contagem.
+    const totalIncerto = this.envios === null || (!!f.interessados_truncado && !enviosNoTeto);
     const totalNegocios = Math.max(this.contexto?.numeros.negocios ?? 0, negocios.length);
     const situacaoDe = new Map((f.interessados ?? []).filter((i) => i.origem === 'negocio').map((i) => [i.contato_id, i]));
     return html`
       <urbi-card titulo="Clientes que combinam" icone="fa-solid fa-user-check">${this.combinam()}</urbi-card>
-      <urbi-card titulo=${this.envios === null ? 'Enviado a' : comContagem('Enviado a', enviados.length, this.envios.length >= TETO_LINHAS || !!f.interessados_truncado)} icone="fa-solid fa-paper-plane">
+      <urbi-card titulo=${totalIncerto ? 'Enviado a' : comContagem('Enviado a', enviados.length, enviosNoTeto)} icone="fa-solid fa-paper-plane">
         <urbi-stack>
           ${this.envios === null ? estadoErro({ mensagem: 'Não foi possível carregar os envios agora.', aoTentar: () => void this.carregar() }) : nothing}
-          ${f.interessados_truncado ? html`<urbi-prosa papel="dica">${`Este imóvel tem muitos interessados, e nem todos estão aqui. A lista traz ${plural(f.interessados?.length ?? 0, 'pessoa', 'pessoas')}, contando quem tem negócio.`}</urbi-prosa>` : nothing}
+          ${f.interessados_truncado ? html`<urbi-prosa papel="dica">Podem faltar nesta lista reações feitas em seleções.</urbi-prosa>` : nothing}
           ${enviados.length
             ? html`<urbi-lista separador clicavel .itens=${enviados} .render_item=${(e: (typeof enviados)[number]) => linha(pessoa(e.nome), e.nome, e.apoio)} @urbi:lista-click=${this.abrirCliente}></urbi-lista>`
             : this.envios === null
               ? nothing
-              : html`<urbi-prosa papel="dica">Ainda não foi enviado a nenhum cliente, e ninguém reagiu a ele numa seleção.</urbi-prosa>`}
+              : html`<urbi-prosa papel="dica">${`Ainda não foi enviado a nenhum cliente${f.interessados_truncado ? '' : ', e ninguém reagiu a ele numa seleção'}.`}</urbi-prosa>`}
         </urbi-stack>
       </urbi-card>
       <urbi-card titulo=${comContagem('Visitas', visitas.length, visitas.length >= TETO_LINHAS)} icone="fa-solid fa-door-open">

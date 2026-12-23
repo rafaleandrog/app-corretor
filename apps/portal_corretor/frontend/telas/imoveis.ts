@@ -96,6 +96,8 @@ type LinhaCarteira = { id: number; tipo: string; preco_c: number | null };
 let lida: { conta: number | null; consulta: string; imoveis: LinhaCarteira[] } | null = null;
 let leituraCarteira = 0;
 function guardarCarteira(consulta: string, imoveis: LinhaCarteira[]) {
+  // Resposta atrasada de outra busca: não troca a guardada nem derruba a leitura em voo da busca do endereço.
+  if (consulta !== String(consultaDaUrl())) return;
   leituraCarteira++;
   lida = { conta: contaDeTrabalho(), consulta, imoveis };
 }

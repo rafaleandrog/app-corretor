@@ -134,7 +134,7 @@ ficha foi aberta direto pelo link.
 **À direita:**
 
 - **Situação:** o selo com **Mudar** e a chave **Aparece na sua Página**, com a frase de quem vê o imóvel. Com o
-  imóvel marcado e a Página fora do ar, a frase diz que falta publicar a Página. Sem autorização de venda vigente a
+  imóvel marcado, ativo ou reservado, com autorização vigente e a Página fora do ar, a frase diz que falta publicar a Página. Sem autorização de venda vigente a
   chave não liga: o app avisa o que falta e ela volta ao que estava. Enquanto grava, a chave fica parada.
 - **Qualidade do anúncio:** a nota, a barra e **o que falta**, cada item com **Resolver**, que leva à aba ou abre o
   formulário certo. Sem o seu CRECI, aparece também o aviso *"Adicione seu CRECI ao perfil para que ele apareça nos
@@ -149,8 +149,8 @@ ficha foi aberta direto pelo link.
   escolha); e a **Descrição**, com **Melhorar com IA**.
 - **Interessados.** **Clientes que combinam**, **Enviado a**, **Visitas** (com o retorno) e **Negócios**, os três
   últimos com a contagem no título ("Visitas · 3"). A de Negócios é o total ligado ao imóvel, de todo o período. A
-  ficha traz até 100 linhas de cada: no teto, o título diz "100 ou mais". Se os envios não carregam, **Enviado a**
-  fica sem contagem.
+  ficha traz até 100 linhas de cada: no teto, o título diz "100 ou mais". **Enviado a** fica sem contagem se os envios
+  não carregam ou se a lista de interessados foi cortada com os envios abaixo do teto.
     - *Clientes que combinam*: até 10 compradores da conta cujo **perfil de busca** bate com o imóvel, com o que bateu
       (tipo, região, preço, quartos, vagas, área) e o botão **Enviar**: registra o envio, põe a mensagem pronta com o
       cartão do imóvel na conversa do cliente e o link rastreado (se o imóvel está na página); o botão vira
@@ -162,7 +162,8 @@ ficha foi aberta direto pelo link.
       Em conta muito grande a busca olha só os primeiros 10 000 contatos com perfil e para ao achar 10.
     - *Enviado a*: uma linha por envio, com quem recebeu e se abriu o link, e quem recebeu numa seleção, com a reação (Gostei, Quero
       visitar…). A rota `GET /imoveis/:id` entrega as reações em `interessados`, com tetos de leitura (100 negócios, 100
-      reações e 50 pessoas); acima deles a tela avisa que nem todos estão ali e quantas pessoas vieram (`interessados_truncado`).
+      reações e 50 pessoas, em que quem tem negócio entra primeiro). Passou de algum (`interessados_truncado`), o cartão
+      avisa que podem faltar reações de seleção; sem envio nenhum, diz só que o imóvel não foi enviado.
 - **Reservado**, com o selo **só você vê**: nada desta aba vai para a Página, para as seleções nem para o cliente (a
   vitrine guarda só a data-limite da autorização, que a rota pública remove). Tem o **Proprietário** (com **Abrir o
   contato**), a [autorização de venda](#autorização-de-venda) e, com uma negociação em andamento, **O que o
