@@ -139,6 +139,7 @@ export class AppPortalCorretor extends LitElement {
    * `GET /conta`, uma vez por conta de trabalho. Os recursos congelados (#287) são parâmetro da instância: só a
    * primeira resposta decide o endereço de novo (a tela congelada redireciona). O fuso (#262) é de cada conta:
    * nas trocas seguintes a tela só se redesenha com ele. Conta trocada no meio: vale a leitura da conta nova.
+   * Falhou: a conta não fica como lida, e o próximo evento de contexto do app tenta de novo (nunca sozinho).
    */
   private lerRecursos() {
     if (this.contaLida === this.conta || !this.carregado || this.semConta || !this.papeis.includes('corretor') || soNegociador()) return;
@@ -147,12 +148,15 @@ export class AppPortalCorretor extends LitElement {
     void carregarRecursos().then((r) => {
       if (minha !== this.leitura) return;
       if (!r) {
-        // Ida e volta à mesma conta com a leitura em voo: a resposta foi descartada, lê de novo.
+        // A conta mudou sem gerar leitura nova (o app ainda não soube, ou ficou sem conta) e a resposta foi
+        // descartada: lê de novo. Numa ida e volta comum, a resposta velha já saiu no `minha !== this.leitura`.
         this.contaLida = undefined;
         return this.lerRecursos();
       }
-      if (!this.recursos) {
-        this.recursos = r;
+      if (r.falhou) this.contaLida = undefined;
+      const primeira = !this.recursos;
+      this.recursos = r.recursos;
+      if (primeira) {
         this.chegar(normalizar(urbiVerso.subRota()));
       }
       this.redesenharComFuso();

@@ -1,12 +1,14 @@
 // Recursos congelados na tela (#287) e fuso da conta (#262), os dois de `GET /conta`, que a raiz da app
 // (`index.ts`) lê uma vez por conta de trabalho. Os recursos são parâmetro da instância: vale a primeira
-// leitura, e a troca de conta só traz o fuso. Até chegar, `recursos()` é `null` e as telas congeladas esperam;
-// a falha da leitura vale como desligado (sem travar a tela). Gate só de tela: o backend não muda.
+// leitura que responde, e a troca de conta só traz o fuso. Até chegar, `recursos()` é `null` e as telas congeladas
+// esperam; a falha da leitura vale como desligado (sem travar a tela) até outra responder. Gate só de tela: o backend não muda.
 import { recursosDaResposta, RECURSOS_DESLIGADOS, type Recursos } from '../comum/recursos';
 import { fusoUtilizavel } from '../comum/fuso';
 import { chamarApi, contaDeTrabalho, ehContaTrocada } from './apoio.js';
 
 let atual: Recursos | null = null;
+/** `atual` veio de uma falha: a próxima leitura que responder o troca. */
+let provisorio = false;
 let aviso: 'empreendimentos' | null = null;
 let fuso: string | undefined;
 /** A conta de que `fuso` foi lido. */
@@ -23,20 +25,26 @@ export const recursosOuDesligado = (): Recursos => atual ?? RECURSOS_DESLIGADOS;
 
 /**
  * Lê `GET /conta` e guarda o fuso e, na primeira vez, `recursos`. Conta trocada no meio: devolve `null` sem
- * guardar nada (quem trocou a conta pede de novo). Qualquer outra falha: sem fuso e, na primeira vez, desligado.
+ * guardar nada (quem trocou a conta pede de novo). Qualquer outra falha: sem fuso, na primeira vez desligado, e
+ * `falhou`, para quem chamou poder ler de novo.
  */
-export async function carregarRecursos(): Promise<Recursos | null> {
+export async function carregarRecursos(): Promise<{ recursos: Recursos; falhou: boolean } | null> {
   try {
     const conta = (await chamarApi('/conta')) as { fuso?: unknown };
-    atual ??= recursosDaResposta(conta);
+    if (!atual || provisorio) atual = recursosDaResposta(conta);
+    provisorio = false;
     fuso = fusoUtilizavel(conta?.fuso);
     contaDoFuso = contaDeTrabalho();
+    return { recursos: atual, falhou: false };
   } catch (e) {
     if (ehContaTrocada(e)) return null;
     fuso = undefined;
-    atual ??= { ...RECURSOS_DESLIGADOS };
+    if (!atual) {
+      atual = { ...RECURSOS_DESLIGADOS };
+      provisorio = true;
+    }
+    return { recursos: atual, falhou: true };
   }
-  return atual;
 }
 
 /** Aviso de uma vez, na chegada a Imóveis depois do redirecionamento de `/empreendimentos`. */

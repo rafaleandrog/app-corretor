@@ -143,7 +143,8 @@ async function salvar() {
     urbiVerso.notificar(visita ? `Visita marcada para ${para}.` : `Tarefa criada para ${para}.`, 'sucesso');
     fechar(criada ?? {});
     // Só avisa, sem mexer no endereço nem recriar a tela: quem mostra a atividade relê os próprios dados. Os rascunhos
-    // da tela e do Assistente ficam. Marcada pela Nova visita, o corretor vai à ficha do cliente (`criar.ts`).
+    // da tela e do Assistente ficam. Marcada pela Nova visita, o corretor vai à ficha do cliente, sem navegar quando
+    // ela já está aberta na Lista (`criar.ts`).
     anunciarAtividade(criada);
   } catch (e) {
     if (aberto !== f) return;

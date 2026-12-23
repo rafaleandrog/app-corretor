@@ -107,6 +107,8 @@ export class FichaContato {
   readonly s: EstadoFicha;
   /** `?sugerir=1` (Hoje e Funil): carrega a mensagem sugerida uma vez, e só com abordagem. */
   private sugerirDaUrl = filtrosDaUrl().get('sugerir') === '1';
+  /** Só a leitura mais recente grava (a carga e a releitura do aviso de atividade podem se sobrepor). */
+  private pedidoCarga = 0;
   private sondada = false;
   /**
    * A conta em que a ficha nasceu (`fichaDe` cria outra a cada conta). Toda continuação passa por
@@ -238,12 +240,9 @@ export class FichaContato {
   }
 
   async carregar() {
+    const pedido = ++this.pedidoCarga;
     this.s.falha = null;
-    const sugerirAgora = this.sugerirDaUrl;
-    if (sugerirAgora) {
-      this.sugerirDaUrl = false;
-      filtrosNaUrl(filtrosDaUrl(), {}, ['sugerir']);
-    }
+    if (this.sugerirDaUrl) filtrosNaUrl(filtrosDaUrl(), {}, ['sugerir']);
     try {
       const [ficha, etapas, envios, conversa] = await this.vida.esperar(Promise.all([
         chamarApi(`/contatos/${this.contatoId}`),
@@ -253,6 +252,10 @@ export class FichaContato {
         // Idem a contagem da aba Conversa (este GET não grava nada): sem ela a aba abre sem número.
         chamarApi(`/conversas?contato_id=${this.contatoId}`).catch(() => null),
       ]));
+      if (pedido !== this.pedidoCarga) return;
+      // Quem gasta o `?sugerir=1` é a leitura que vale: a que perdeu a vez não o leva embora.
+      const sugerirAgora = this.sugerirDaUrl;
+      this.sugerirDaUrl = false;
       this.s.ficha = ficha;
       // Contato em foco: o Assistente aberto nesta ficha e a Nova visita do Criar já vêm com ele.
       // Só a ficha que ainda é a aberta: resposta tardia de outro contato não toma o foco.
@@ -263,7 +266,8 @@ export class FichaContato {
       // Idem para a sugestão do `?sugerir=1`: ficha que o corretor já deixou não gasta IA nem alerta sobre outra.
       if (sugerirAgora && ficha.abordagem && this.ativa) void this.sugerir();
     } catch (e) {
-      if (this.vida.encerrado(e)) return;
+      if (this.vida.encerrado(e) || pedido !== this.pedidoCarga) return;
+      this.sugerirDaUrl = false;
       this.s.falha = e;
     }
   }

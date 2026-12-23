@@ -379,3 +379,40 @@ test('fuso da conta: a troca com a primeira leitura em voo lê a conta nova na h
     await navegador.close();
   }
 });
+
+test('a leitura da conta falhou: o próximo evento de contexto tenta de novo, uma vez por evento, e nunca sozinha', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    await comFusos(pagina, false);
+    await pagina.goto(`${ORIGEM}/portal_corretor/agenda`);
+    await esperar(pagina);
+    const lidas = () => pagina.evaluate(() => (window as any).contas.length);
+    const hora = () => pagina.evaluate(() => /(\d\d:\d\d) · Visita/.exec((window as any).tudo())?.[1]);
+    const responder = async (i: number, como: 'ok' | 'falha') => {
+      await pagina.evaluate(([n, c]: [number, string]) => (window as any).contas[n][c](), [i, como]);
+      await esperar(pagina, 60);
+    };
+    const contexto = async () => {
+      await pagina.evaluate(() => (window as any).trocarConta(100));
+      await esperar(pagina, 60);
+    };
+    await responder(0, 'falha');
+    await esperar(pagina, 500);
+    assert.deepEqual([await lidas(), await hora()], [1, HORA.navegador], 'falhou: o fuso do navegador e nenhuma tentativa sozinha');
+    await contexto();
+    await contexto();
+    assert.equal(await lidas(), 2, 'o evento tenta de novo; com a tentativa em voo, o seguinte não repete');
+    await responder(1, 'falha');
+    assert.equal(await lidas(), 2);
+    await contexto();
+    await responder(2, 'ok');
+    assert.equal(await hora(), HORA[100], 'respondeu: o fuso da conta');
+    await contexto();
+    assert.equal(await lidas(), 3, 'lida, a conta não é lida de novo');
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});

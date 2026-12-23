@@ -11,7 +11,8 @@ continua lá. Fechar é no **×** da janela, no mesmo botão do cabeçalho ou na
 vale com o foco dentro da janela (clique nela antes, se estava na tela de baixo).
 - **No computador**, a janela abre à direita e não trava o resto: dá para clicar na lista ou no item com ela
   aberta e arrastá-la pelo título. Ela reabre onde você a deixou, enquanto o app estiver aberto.
-- **No celular**, ela sobe como uma folha de baixo. **Ir para** uma tela fecha a folha, para você ver a tela.
+- **No celular**, ela sobe como uma folha de baixo. **Ir para** uma tela, ou escolher um resultado no **Buscar**, fecha a folha,
+  para você ver a tela; a conversa e o que você digitava ficam.
 - Criar um cliente, uma tarefa ou uma visita com o Assistente aberto não o fecha nem apaga o que você digitava nele.
 
 Ele não está mais no menu:

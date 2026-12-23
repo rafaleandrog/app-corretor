@@ -668,3 +668,64 @@ test('o × fecha o Buscar; "Ir para" fecha a folha do Assistente no celular, e n
     }
   });
 });
+
+test('ficha do cliente com duas leituras sobrepostas: só a mais recente grava, e a atrasada não traz dado velho nem erro', async (t) => {
+  await noApp(t, async (pagina) => {
+    for (const atrasada of ['responde', 'falha'] as const) {
+      await ir(pagina, '/clientes');
+      const r = await pagina.evaluate(async (como: string) => {
+        const w = window as any;
+        const espera = () => new Promise((ok) => setTimeout(ok, 80));
+        const base = await w.respostas['GET /contatos/101']();
+        const leituras: { ok: (nome: string) => void; falha: () => void }[] = [];
+        w.respostas['GET /contatos/101'] = () =>
+          new Promise((ok, falhar) => leituras.push({
+            ok: (nome) => ok({ ...base, contato: { ...base.contato, nome }, abordagem: { tipo: 'primeiro_contato', objetivo: 'Falar' } }),
+            falha: () => falhar(Object.assign(new Error('x'), { status: 502 })),
+          }));
+        let sugestoes = 0;
+        w.respostas['GET /contatos/101/mensagem-sugerida'] = async () => (sugestoes++, { mensagem: 'Oi', ia: false });
+        // A primeira carga (por `?sugerir=1`) fica em voo, e a atividade criada pede a releitura.
+        w.urbiVerso.navegarSub('/clientes?item=101&sugerir=1');
+        await espera();
+        window.dispatchEvent(new CustomEvent('pc:tarefa-criada', { detail: { contato_id: 101 } }));
+        await espera();
+        const s = w.achar('pc-ficha-contato-foco').ficha.s;
+        leituras[1].ok('Nova');
+        await espera();
+        if (como === 'falha') leituras[0].falha();
+        else leituras[0].ok('Velha');
+        await espera();
+        return { leituras: leituras.length, nome: s.ficha?.contato.nome, falha: !!s.falha, sugestoes, url: location.search };
+      }, atrasada);
+      assert.deepEqual(r, { leituras: 2, nome: 'Nova', falha: false, sugestoes: 1, url: '?item=101' }, `a atrasada ${atrasada}`);
+    }
+  });
+});
+
+test('escolher um resultado do Buscar fecha a folha do Assistente no celular, com o rascunho dele, e não a janela no computador', async (t) => {
+  await noApp(t, async (pagina) => {
+    for (const [tamanho, aberta] of [[COMPUTADOR, true], [CELULAR, false]] as const) {
+      await pagina.setViewportSize(tamanho);
+      await ir(pagina, '/clientes');
+      const r = await pagina.evaluate(async () => {
+        const w = window as any;
+        const espera = (ms = 60) => new Promise((ok) => setTimeout(ok, ms));
+        w.respostas['GET /busca'] = async () => ({ clientes: [], imoveis: [{ id: 101, codigo: 'IM-1', titulo: 'Casa', bairro: null }], negociacoes: [] });
+        w.cabecalho('Abrir o Assistente');
+        await espera();
+        // O texto digitado mora no redator: o rascunho fica enquanto ele for o mesmo elemento.
+        const redator = w.J('Assistente').querySelector('urbi-redator');
+        w.cabecalho('Buscar');
+        await espera();
+        await w.emitir(w.J('Buscar').querySelector('urbi-input'), 'urbi:input-change', { valor: 'casa' });
+        await espera(350);
+        const lista = w.J('Buscar').querySelector('urbi-lista');
+        await w.emitir(lista, 'urbi:lista-click', { item: lista.itens[0] });
+        await espera();
+        return { buscar: w.aberta('Buscar'), assistente: w.aberta('Assistente'), rascunho: w.J('Assistente').querySelector('urbi-redator') === redator, onde: location.pathname };
+      });
+      assert.deepEqual(r, { buscar: false, assistente: aberta, rascunho: true, onde: '/portal_corretor/imoveis/101' }, `${tamanho.width} px`);
+    }
+  });
+});

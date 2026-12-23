@@ -5,6 +5,7 @@ import { formatarTelefone } from '../../comum/crm';
 import { chamarApi, gesto, noCelular, SITUACAO_IMOVEL, type Gesto } from '../apoio.js';
 import { irParaComQuery } from '../criar.js';
 import { estadoTela } from '../estados.js';
+import { fecharAssistente } from './assistente.js';
 import { abrirNegociacao, ROTULO_ESTADO } from './negociacoes.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -114,7 +115,10 @@ export function fecharBusca() {
 function escolher(d: DestinoBusca) {
   const vivo = busca?.vida.vivo();
   fecharBusca();
-  if (vivo) irPara(d);
+  if (!vivo) return;
+  // No celular, a folha do Assistente cobriria a tela aberta (como o "Ir para" dele). A conversa e o digitado ficam.
+  if (noCelular()) fecharAssistente();
+  irPara(d);
 }
 
 /** O que a rota aceitaria do campo, ou `null`: termo que ela recusaria por curto ("+5", "(1") nem é enviado. */
