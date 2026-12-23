@@ -1,5 +1,6 @@
 // Minha Página, ficha pública e formulário de contato (bloco 5, spec 6.15, 7.2, 7.3, 11.3).
 // Puro: validação da página, o que de um imóvel pode ir a público e a validação do formulário.
+import { diaCivil, diaDaSemana, horaNoFuso } from './fuso';
 import { emailValido, normalizarTelefone, telefoneValido } from './conta';
 import { enderecoEmTexto, listaDeCaracteristicas, TIPOS_IMOVEL } from './imoveis';
 
@@ -436,3 +437,89 @@ export function opcoesDeFiltro(cartoes: CartaoBuscavel[]): { tipos: { valor: str
     bairros: [...bairros.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')),
   };
 }
+
+// Números da Página por período (#451, plano da rodada 5 § 5.2): o mapa de horários e as fontes.
+
+export const PERIODOS_NUMEROS = [7, 30, 90] as const;
+/** Visitas lidas para o mapa e as fontes; acima disso valem as mais recentes (`truncado`). */
+export const TETO_VISITAS_MAPA = 20000;
+/** Abaixo disso no mapa, não há padrão a mostrar. */
+export const MINIMO_VISITAS_PADRAO = 30;
+export const DIAS_DO_MAPA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'] as const;
+/** Faixas de três horas, das 6h às 24h; a madrugada (0h às 6h) fica fora da grade. */
+export const FAIXAS_DO_MAPA = ['6h', '9h', '12h', '15h', '18h', '21h'] as const;
+export const SEM_FONTE = 'Sem origem no link';
+export const FRASE_POUCAS_VISITAS = 'Ainda há poucas visitas para ver um padrão.';
+
+export interface MapaHorarios {
+  linhas: string[];
+  colunas: string[];
+  /** `matriz[dia][faixa]`, na ordem de `linhas` e `colunas`. */
+  matriz: number[][];
+  /** Visitas lidas para o mapa, as da madrugada inclusive. */
+  total: number;
+  truncado: boolean;
+  frase: string;
+}
+
+const NOMES_DOS_DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+
+/** A frase por regra: os dois dias e a faixa com mais visitas no mapa. */
+export function fraseDosHorarios(matriz: number[][]): string {
+  const porDia = matriz.map((l) => l.reduce((s, n) => s + n, 0));
+  if (porDia.reduce((s, n) => s + n, 0) < MINIMO_VISITAS_PADRAO) return FRASE_POUCAS_VISITAS;
+  const porFaixa = FAIXAS_DO_MAPA.map((_, c) => matriz.reduce((s, l) => s + l[c], 0));
+  // Empate: o primeiro da semana (e a faixa mais cedo); os dois dias saem na ordem da semana.
+  const dias = porDia
+    .map((n, i) => [n, i])
+    .filter(([n]) => n > 0)
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+    .slice(0, 2)
+    .map(([, i]) => i)
+    .sort((a, b) => a - b)
+    .map((i) => NOMES_DOS_DIAS[i]);
+  const inicio = 6 + 3 * porFaixa.indexOf(Math.max(...porFaixa));
+  return `Suas visitas se concentram em ${dias.join(' e ')}, das ${inicio}h às ${inicio + 3}h.`;
+}
+
+/** Distribui as visitas nos dias e faixas do fuso da conta. */
+export function mapaDeHorarios(instantes: (string | Date)[], fuso: string, truncado: boolean): MapaHorarios {
+  const matriz = DIAS_DO_MAPA.map(() => FAIXAS_DO_MAPA.map(() => 0));
+  // Uma conversão de fuso por quarto de hora (todo deslocamento é múltiplo de 15 min), não por visita.
+  const celulas = new Map<number, [number, number] | null>();
+  for (const instante of instantes) {
+    const quarto = Math.floor(new Date(instante).getTime() / 900000);
+    let celula = celulas.get(quarto);
+    if (celula === undefined) {
+      const hora = Number(horaNoFuso(new Date(instante), fuso).slice(0, 2)) % 24;
+      celula = hora < 6 ? null : [(diaDaSemana(diaCivil(instante, fuso)) + 6) % 7, Math.floor((hora - 6) / 3)];
+      celulas.set(quarto, celula);
+    }
+    if (celula) matriz[celula[0]][celula[1]]++;
+  }
+  return { linhas: [...DIAS_DO_MAPA], colunas: [...FAIXAS_DO_MAPA], matriz, total: instantes.length, truncado, frase: fraseDosHorarios(matriz) };
+}
+
+/** Visitas por fonte do link, da maior para a menor. */
+export function visitasPorFonte(visitas: { fonte?: unknown }[]): { fonte: string; visitas: number }[] {
+  const soma = new Map<string, number>();
+  for (const v of visitas) {
+    const fonte = typeof v.fonte === 'string' && v.fonte ? v.fonte : SEM_FONTE;
+    soma.set(fonte, (soma.get(fonte) ?? 0) + 1);
+  }
+  return [...soma].map(([fonte, n]) => ({ fonte, visitas: n })).sort((a, b) => b.visitas - a.visitas || a.fonte.localeCompare(b.fonte));
+}
+
+export interface NumerosDoPeriodo {
+  dias: (typeof PERIODOS_NUMEROS)[number];
+  fuso: string;
+  /** `null` enquanto a medição não foi ligada (nunca zero). */
+  visitas: number | null;
+  cliques_whatsapp: number | null;
+  contatos: number;
+  medindo_desde: string | null;
+  /** `null` sem medição ligada. */
+  horarios: MapaHorarios | null;
+  fontes: { fonte: string; visitas: number }[];
+}
+

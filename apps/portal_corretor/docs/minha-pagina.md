@@ -255,6 +255,21 @@ Na tela:
 O **Início** mostra os mesmos três números no cartão Resultados, na linha **Sua página (30 dias)**
 (`pagina_30d` em `GET /inicio`).
 
+#### Números por período
+
+`GET /pagina/numeros?dias=7|30|90` (papel corretor; ausente ou outro valor: 30) devolve os mesmos três
+números no período, `medindo_desde` e:
+
+- **Mapa de horários** (`horarios`): as visitas nos sete dias da semana por seis faixas de três horas,
+  das 6h às 24h, no fuso da conta. A visita da madrugada (0h às 6h) não entra na grade, mas entra no
+  total. A frase aponta os dois dias e a faixa com mais visitas; com menos de 30 visitas no mapa, diz
+  "Ainda há poucas visitas para ver um padrão.";
+- **De onde vêm** (`fontes`): as visitas do período pela fonte do link; sem fonte, "Sem origem no link".
+  Só visitas: os contatos não são separados por fonte.
+
+O mapa e as fontes leem no máximo 20.000 visitas, as mais recentes (`truncado`). Sem a medição ligada,
+visitas, cliques e o mapa vêm vazios (`null`), nunca zero. As telas ainda mostram só os últimos 30 dias.
+
 ## Que imóvel aparece
 
 Aparece na página o imóvel que cumpre as três condições:
