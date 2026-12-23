@@ -149,7 +149,7 @@ ficha foi aberta direto pelo link.
   escolha); e a **Descrição**, com **Melhorar com IA**.
 - **Interessados.** **Clientes que combinam**, **Enviado a**, **Visitas** (com o retorno) e **Negócios**, os três
   últimos com a contagem no título ("Visitas · 3"). A de Negócios é o total ligado ao imóvel, de todo o período. A
-  ficha traz até 100 linhas de cada: no teto, o título diz "100 ou mais". **Enviado a** fica sem contagem se os envios
+  ficha traz até 100 linhas de cada: no teto, o título diz "100 ou mais" (em **Enviado a**, pode passar de 100: soma quem só reagiu numa seleção). **Enviado a** fica sem contagem se os envios
   não carregam ou se a lista de interessados foi cortada com os envios abaixo do teto.
     - *Clientes que combinam*: até 10 compradores da conta cujo **perfil de busca** bate com o imóvel, com o que bateu
       (tipo, região, preço, quartos, vagas, área) e o botão **Enviar**: registra o envio, põe a mensagem pronta com o
