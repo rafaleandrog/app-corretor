@@ -192,7 +192,7 @@ O detalhe da negociação (`GET /negociacoes/:id`) traz, pronto para a tela do N
   permite). Sem mandato, só "Rodada 2".
 - **Proposta vale até:** a validade da última proposta registrada, de qualquer lado. Sem proposta,
   ou se a última não tem validade, vazio. A lista (`GET /negociacoes`) traz a mesma data em
-  `proposta_vale_ate`, sem nenhum dado do mandato.
+  `proposta_vale_ate`; do mandato, devolve só o preço pedido, nunca o ponto de recuo, o alvo nem a BATNA.
 - **Comissão deste negócio:** a comissão em reais que você informou no negócio; sem ela, o
   percentual sobre o valor do negócio, por exemplo "R$ 47.750 · 5% de R$ 955 mil". **Não é
   ponderada pela etapa:** é o que este negócio rende se fechar. É outro número que a "comissão

@@ -224,10 +224,8 @@ negociacaoRotas.get(
     // A última oferta do comprador (× pedido) e a última rodada de qualquer lado ("há 2 dias", P15).
     const ultima = new Map<number, Linha>();
     const rodada = new Map<number, Linha>();
-    const propostasDa = new Map<number, Linha[]>();
     for (const p of todas) {
       const n = Number(p.negociacao_id);
-      propostasDa.set(n, [...(propostasDa.get(n) ?? []), p]);
       if (!rodada.has(n)) rodada.set(n, p);
       if (p.direcao === 'comprador' && !ultima.has(n)) ultima.set(n, p);
     }
@@ -240,7 +238,7 @@ negociacaoRotas.get(
       preco_pedido_c: n.mandato_id ? (pedido.get(Number(n.mandato_id)) ?? null) : null,
       ultima_rodada_em: rodada.get(Number(n.id))?.criado_em ?? null,
       // R5-F1: a mesma validade de `resumo.proposta_vale_ate` do detalhe (a coluna "Prazo" da lista).
-      proposta_vale_ate: validadeDaUltimaProposta(propostasDa.get(Number(n.id)) ?? []),
+      proposta_vale_ate: validadeDaUltimaProposta(rodada.has(Number(n.id)) ? [rodada.get(Number(n.id))!] : []),
       ...rotulos(n),
     }));
     res.json(semSigilo({ ...r, dados: linhas }));

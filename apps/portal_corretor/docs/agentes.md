@@ -398,9 +398,10 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
     saiu sozinho; "discordou: era agendar", na discordância) e `{ "quem": "negociador", "texto": "preparou um
     movimento" }`. Ação executada por delegação entra em `fizeram_hoje` sem `decisao`, e seu
     `desfazer` segue o verbo e o `efeito` gravado (cadastrar, lembrar, `revogar_link` em enviar; responder e negociar não).
-    Cada passo da `trilha` traz `em` (data e hora) quando o app guardou a hora: a chegada da entrada, o registro
-    feito pela regra na hora e a conclusão do que foi executado. A leitura do Porteiro e o que os agentes só
-    prepararam não têm hora guardada: o passo vem sem `em`.
+    A `trilha` só vem nas ações que esperam você. Nela, `em` (data e hora) aparece no passo da chegada (cliente
+    ou rotina) e, quando a regra trouxe a entrada a você na hora, nos passos da regra e "você". Os dois saem sem
+    `em` quando a entrada passou por um agente (inclusive o movimento do Negociador) ou chegou a você depois, por
+    agente parado, lembrete não agendado ou limite do dia. Os passos dos agentes também não trazem `em`.
   - `GET /para-voce/:id` → uma ação da conta, no mesmo cartão da lista: a que espera você vem como um item
     de `decisoes.itens`; as outras, como um item de `fizeram_hoje`. Sem o efeito e sem o texto da entrada. A que você já decidiu vem sem Desfazer, com a hora da decisão no texto ("feita às 14:02" ou "descartada às 14:02").
     De outra conta, ou inexistente: 404. É o endereço do evento `entrada_recebida` (`para-voce/{acao_id}`).

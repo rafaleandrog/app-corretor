@@ -95,6 +95,10 @@ test('trilha: a hora de cada passo é a que o envelope guarda; sem hora guardada
   // Agentes: a hora da leitura não fica guardada; a resposta que saiu sozinha usa `feito_em`.
   const agentes = trilha({ ...base, tipo_acao: 'responder', estado: 'executada', agente: 'mensageiro', feito_em: FEITO, classificado_por: { nivel: 'porteiro' } }, 'Fernanda');
   assert.deepEqual(agentes.map((p) => [p.quem, p.em]), [['cliente', RECEBIDO], ['porteiro', undefined], ['mensageiro', FEITO]]);
+  const horas = (mais: object) => trilha({ ...base, tipo_acao: 'responder', estado: 'escalada', agente: 'app', ...mais }, 'Fernanda').map((p) => [p.quem, p.em]);
+  assert.deepEqual(horas({ classificado_por: { nivel: 'rotina' } }), [['rotina', RECEBIDO], ['voce', CRIADO]]);
+  assert.deepEqual(horas({ agente: 'negociador', classificado_por: { nivel: 'regra' } }), [['cliente', RECEBIDO], ['regra', undefined], ['negociador', undefined], ['voce', undefined]]);
+  assert.deepEqual(horas({ agente: 'mensageiro', classificado_por: { nivel: 'porteiro', discordancia: 'agendar' } }), [['cliente', RECEBIDO], ['porteiro', undefined], ['mensageiro', undefined], ['mensageiro', undefined], ['voce', undefined]]);
 });
 
 test('GET /para-voce e /para-voce/:id devolvem `em` na trilha, só da conta', async () => {
