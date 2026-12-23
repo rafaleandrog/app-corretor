@@ -7,11 +7,11 @@ export const CORRETOR = { nome: 'Rafael Gualberto', primeiro: 'Rafael' };
 export const HOJE = 'quarta, 23 de dezembro';
 
 export const CLIENTES = [
-  { id: 1, nome: 'Ana Ribeiro', temperatura: 'Quente', etapa: 'Negociação', procura: 'Casa 4 quartos · até R$ 1,5 mi', passo: 'Responder a contraproposta', quando: 'hoje', ultimo: 'há 2 h', origem: 'Instagram', imovel: 'Casa 4 quartos · Jardim Botânico' },
+  { id: 1, nome: 'Ana Ribeiro', temperatura: 'Quente', etapa: 'Proposta', procura: 'Casa 4 quartos · até R$ 1,5 mi', passo: 'Responder a contraproposta', quando: 'hoje', ultimo: 'há 2 h', origem: 'Instagram', imovel: 'Casa 4 quartos · Jardim Botânico' },
   { id: 2, nome: 'Juliana Prado', temperatura: 'Quente', etapa: 'Proposta', procura: 'Apartamento 3 quartos · Sudoeste', passo: 'Levar a proposta ao proprietário', quando: 'hoje', ultimo: 'ontem', origem: 'Indicação', imovel: 'Apartamento 3 quartos · Sudoeste' },
   { id: 3, nome: 'Carlos Menezes', temperatura: 'Morno', etapa: 'Visita', procura: 'Apartamento 2 ou 3 quartos · até R$ 1 mi', passo: 'Visita sábado, 10h', quando: 'sáb', ultimo: 'há 3 dias', origem: 'Minha Página', imovel: 'Apartamento 3 quartos · Sudoeste' },
-  { id: 4, nome: 'Fernanda Souza', temperatura: 'Morno', etapa: 'Contato', procura: 'Lote · até R$ 450 mil', passo: 'Enviar três lotes que combinam', quando: 'amanhã', ultimo: 'há 1 dia', origem: 'Indicação', imovel: '' },
-  { id: 5, nome: 'Roberto Lima', temperatura: 'Frio', etapa: 'Contato', procura: 'Cobertura · Noroeste', passo: 'Retomar o contato', quando: 'atrasado', ultimo: 'há 9 dias', origem: 'Minha Página', imovel: '' },
+  { id: 4, nome: 'Fernanda Souza', temperatura: 'Morno', etapa: 'Novo', procura: 'Lote · até R$ 450 mil', passo: 'Enviar três lotes que combinam', quando: 'amanhã', ultimo: 'há 1 dia', origem: 'Indicação', imovel: '' },
+  { id: 5, nome: 'Roberto Lima', temperatura: 'Frio', etapa: 'Em atendimento', procura: 'Cobertura · Noroeste', passo: 'Retomar o contato', quando: 'atrasado', ultimo: 'há 9 dias', origem: 'Minha Página', imovel: '' },
   { id: 6, nome: 'Marcos Teixeira', temperatura: 'Frio', etapa: 'Visita', procura: 'Lote · Reserva do Colorado', passo: 'Perguntar o que achou do lote', quando: 'sex', ultimo: 'há 6 dias', origem: 'Portal', imovel: 'Lote 450 m² · Reserva do Colorado' },
 ];
 

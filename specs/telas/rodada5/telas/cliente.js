@@ -22,7 +22,7 @@ export const ACOES_CLIENTE = () => {
 
 /** A faixa de resumo: quatro células que respondem "onde está este cliente" sem rolar. */
 export const faixaResumo = () => html`<urbi-grid min="180px" sem-expandir>
-  <urbi-kpi rotulo="Etapa" valor="Negociação" formato="texto"></urbi-kpi>
+  <urbi-kpi rotulo="Etapa" valor="Proposta" formato="texto"></urbi-kpi>
   <urbi-kpi rotulo="O que procura" valor="Casa 4 quartos" formato="texto"></urbi-kpi>
   <urbi-kpi rotulo="Imóvel em foco" valor="Jardim Botânico" formato="texto"></urbi-kpi>
   <urbi-kpi rotulo="Próxima visita" valor="Sáb, 10h" formato="texto"></urbi-kpi>
@@ -30,10 +30,12 @@ export const faixaResumo = () => html`<urbi-grid min="180px" sem-expandir>
 
 /** Imóveis que combinam com o que o cliente procura (novidade de fluxo N1; a regra é `combina`, comum/imoveis.ts). */
 export const cartaoCombinam = () => html`<urbi-card titulo="Imóveis que combinam" icone="fa-solid fa-wand-magic-sparkles">
-  ${lista([IMOVEIS[0], IMOVEIS[3]].map((i) => linha({
-    inicio: miniatura(), titulo: i.nome, apoio: `${i.preco} · ${i.area}`,
-    fim: html`<urbi-botao pequeno variante="secundario">Enviar</urbi-botao>`,
-  })))}
+  ${lista([
+    linha({ inicio: miniatura(), titulo: IMOVEIS[0].nome, apoio: `${IMOVEIS[0].preco} · ${IMOVEIS[0].area} · combina em tipo, quartos e preço`,
+      fim: html`<urbi-prosa papel="apoio">enviado em 12/12</urbi-prosa>` }),
+    linha({ inicio: miniatura(), titulo: 'Casa 4 quartos · Lago Sul', apoio: 'R$ 1.480.000 · 290 m² · combina em tipo, quartos e preço',
+      fim: html`<urbi-botao pequeno variante="secundario">Enviar</urbi-botao>` }),
+  ])}
   ${verTudo('Ver na aba Imóveis')}
 </urbi-card>`;
 
