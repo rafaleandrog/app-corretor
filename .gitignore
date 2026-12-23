@@ -6,3 +6,6 @@ modulos/*/backend/modulo.js
 modulos/*/frontend/modulo.js
 apps/*/.teste/
 modulos/*/funcoes/modulo.js
+
+# capturas de trabalho do mockup da rodada 5 (as referências aprovadas ficam em specs/layout/)
+specs/telas/rodada5/saida/
