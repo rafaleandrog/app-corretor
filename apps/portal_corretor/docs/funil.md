@@ -54,8 +54,9 @@ cartões da coluna ("2 · comissão R$ 72.500"; sem nenhum com comissão, "—";
 perda não mostram soma. No celular, a comissão de cada negócio aparece ao tocar no cartão. A comissão é uma estimativa sua (ver
 [Comissão prevista](clientes-e-agenda.md#comissão-prevista)).
 
-- **Rolagem:** quando as etapas não cabem, o quadro rola para o lado (as etapas em andamento, com Ganho e Perdido no
-  fim).
+- **Linha acima do quadro:** quantos negócios em andamento há no resultado, já com os filtros ("12 negócios em
+  andamento"). Quando as colunas não cabem na largura, a mesma linha avisa que o quadro rola para o lado, com Ganho e
+  Perdido no fim. Com o quadro vazio, a linha não aparece.
 - A taxa de passagem de uma etapa para a outra está em [Números](desempenho.md).
 - **Arraste** o cartão para mudar de etapa. Ao soltar em **Perdido**, o app pergunta o motivo; sem
   motivo, nada é gravado e o cartão volta. Ao soltar um negócio de compra com imóvel em
@@ -65,13 +66,14 @@ perda não mostram soma. No celular, a comissão de cada negócio aparece ao toc
 - O prazo do cartão é o `proximo_passo_em` do cliente (`GET /funil/quadro`); sem próximo passo, o cartão não mostra prazo.
 - O **último sinal** do cartão é o mais recente entre a linha do tempo do cliente e o último clique
   num envio (imóvel, seleção, link), com quantas vezes ele abriu.
-- **Clique** no cartão para abrir a ficha do cliente como página; **Voltar** devolve o Funil com os mesmos filtros. No
+- **Clique** no cartão para abrir a ficha do cliente como página; **Voltar** devolve o Funil com os mesmos filtros e o cartão de onde você saiu à vista. No
   celular, tocar no cartão mostra **mover para** outra etapa e **Abrir**. No cartão com **abordagem atrasada**, a ficha
   abre já com a **Mensagem sugerida** pronta. Com a ficha aberta, o cliente é o assunto do Assistente.
 - Ganhos e perdidos ficam no quadro por 30 dias; os em andamento ficam sempre.
 
 **O que ficava ao lado do quadro está na ficha:** a próxima abordagem com a mensagem pronta, **Fazer agora** e **Virar
-tarefa** (aba Resumo), **Resumir** e **Conversa** (no alto), e os enviados (aba Enviados). A proposta do cliente se
+tarefa** (aba Resumo), **Resumir** e **Conversa** (no alto), e os enviados (aba Enviados, que diz quando o cliente abriu
+o link do imóvel pela primeira vez ou que ainda não abriu). A proposta do cliente se
 registra em **Criar › Nova proposta** ou na aba Negócios da ficha. O motivo da temperatura aparece ao passar o mouse no
 selo do cartão.
 

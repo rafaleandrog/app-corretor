@@ -52,7 +52,7 @@ function responder(metodo, caminho, c) {
   if (caminho === '/funil/etapas') return { etapas: [] };
   if (caminho === '/envios') return { dados: [] };
   if (caminho === '/selecoes') return { dados: [] };
-  if (caminho === '/funil/quadro') return {
+  if (caminho === '/funil/quadro') return window.QUADRO ?? {
     etapas: [{ id: 1, nome: 'Novo', tipo: 'aberta' }, { id: 9, nome: 'Perdido', tipo: 'perdida' }],
     negocios: [{ id: c + 1, etapa_id: 1, contato_id: c + 1, contato_nome: 'Ana CONTA ' + c, titulo: 'Compra', temperatura: null }],
     passagem: [], funis: { compra: 1 }, temperaturas: {},
@@ -108,6 +108,8 @@ window.urbiVerso = {
   fetch: async () => new Response('{}'),
 };
 import './frontend/index';
+import { render } from 'lit';
+window.desenhar = render;
 const app = document.createElement('app-portal-corretor');
 document.getElementById('raiz').append(app);
 window.app = app;
@@ -294,3 +296,74 @@ for (const modo of MODOS) {
     });
   });
 }
+
+test('Funil: a linha acima do quadro conta os negócios em andamento e só avisa da rolagem quando as colunas não cabem', async (t) => {
+  await cenario(t, 'conta única trocada pelo shell', '/clientes', async (p) => {
+    const linha = async (colunas: number, negocios: number) => {
+      await p.evaluate(([n, q]: number[]) => {
+        const w = window as any;
+        const etapas = Array.from({ length: n }, (_, i) => ({ id: i + 1, nome: 'E' + i, tipo: i < n - 1 ? 'aberta' : 'perdida' }));
+        const itens = Array.from({ length: q }, (_, i) => ({ id: i + 1, etapa_id: i === 0 ? n : 1, contato_id: 101, contato_nome: 'Ana' }));
+        w.QUADRO = { etapas, negocios: itens, funis: {}, temperaturas: {} };
+        w.urbiVerso.navegarSub('/clientes');
+        w.urbiVerso.navegarSub('/clientes?visao=funil');
+      }, [colunas, negocios]);
+      await esperar(p);
+      return p.evaluate(() => (window as any).todos().find((e: Element) => e.localName === 'urbi-prosa' && /em andamento/.test(e.textContent ?? ''))?.textContent ?? null);
+    };
+    assert.equal(await linha(3, 3), '2 negócios em andamento', 'o perdido não conta; três colunas cabem');
+    assert.equal(await linha(12, 2), '1 negócio em andamento · Role o quadro para o lado: Ganho e Perdido ficam no fim');
+    assert.equal(await linha(12, 0), null, 'quadro vazio não mostra a linha');
+  });
+});
+
+test('Funil: mover recusado, sem troca de conta, avisa "Não foi possível mover" e relê o quadro com o cartão onde estava', async (t) => {
+  await cenario(t, 'conta única trocada pelo shell', FUNIL, async (p) => {
+    await p.evaluate(() => {
+      const w = window as any;
+      w.marco = w.chamadas.length;
+      w.RESPOSTA_FORMULARIO = null;
+      w.FALHAR_PATCH = true;
+    });
+    // Para uma etapa que não é a de perda: o PATCH sai direto, sem o diálogo do motivo.
+    await p.evaluate(() => {
+      const w = window as any;
+      w.achar('urbi-kanban').dispatchEvent(new CustomEvent('urbi:kanban-mover', { detail: { item: { id: '101' }, listaDestino: '1' }, bubbles: true, composed: true }));
+    });
+    await esperar(p);
+    const r = await depoisDaTroca(p);
+    assert.deepEqual(r.alertas, ['Não foi possível mover']);
+    const patch = r.chamadas.findIndex((c) => c.startsWith('PATCH /negocios/101 @100'));
+    assert.ok(patch >= 0, 'o PATCH saiu');
+    assert.ok(r.chamadas.slice(patch).some((c) => c.startsWith('GET /funil/quadro')), 'o quadro é relido');
+    assert.equal(await p.evaluate(() => (window as any).achar('urbi-kanban').itens[0].lista), '1', 'o cartão segue na etapa de origem');
+  });
+});
+
+test('Funil: ao voltar da ficha, o cartão de onde se veio é trazido à vista, uma vez', async (t) => {
+  await cenario(t, 'conta única trocada pelo shell', FUNIL, async (p) => {
+    // O `urbi-kanban` não desenha aqui: o teste desenha o cartão pelo `render_item` dele.
+    const desenharCartao = async () => {
+      await p.evaluate(() => {
+        const w = window as any;
+        const k = w.achar('urbi-kanban');
+        const caixa = document.body.appendChild(document.createElement('div'));
+        w.desenhar(k.render_item(k.itens[0]), caixa);
+      });
+      await esperar(p, 100);
+      return p.evaluate(() => (window as any).roladas as number);
+    };
+    await p.evaluate(() => {
+      const w = window as any;
+      w.roladas = 0;
+      Element.prototype.scrollIntoView = () => void w.roladas++;
+    });
+    assert.equal(await desenharCartao(), 0, 'na primeira visita nada rola');
+    await p.evaluate(() => (window as any).urbiVerso.navegarSub('/clientes?visao=funil&item=101'));
+    await esperar(p);
+    await p.evaluate(() => (window as any).urbiVerso.navegarSub('/clientes?visao=funil'));
+    await esperar(p);
+    assert.equal(await desenharCartao(), 1, 'na volta, o cartão fica à vista');
+    assert.equal(await desenharCartao(), 1, 'e só uma vez');
+  });
+});

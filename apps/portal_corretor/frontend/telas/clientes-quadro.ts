@@ -7,14 +7,16 @@ import { CONFIGURACOES_PADRAO } from '../../comum/conta';
 import { avisoDeEntrada } from '../../comum/negociador-gatilhos';
 import { FILTROS_PRONTOS, parametrosDoPronto, reaisCompactos, ROTULO_PRONTO, rotuloComissaoPrevista, somaComissaoPrevista, type FiltroPronto } from '../../comum/crm';
 import { prazoCurto } from '../../comum/prazo';
-import { chamarApi, chip, contaDeTrabalho, ehContaTrocada, enviar, filtros, filtrosDaUrl, formularioQueSalva, gesto, noGesto, filtrosNaUrl, lerPreparandoFunil, mensagemDeErro, opcoes, ROTULO_MOTIVO_PERDA, TEMPERATURA } from '../apoio.js';
-import { prazo } from '../listas.js';
+import { chamarApi, chip, contaDeTrabalho, ehContaTrocada, enviar, filtros, filtrosDaUrl, formularioQueSalva, gesto, noGesto, filtrosNaUrl, lerPreparandoFunil, mensagemDeErro, noCelular, opcoes, ROTULO_MOTIVO_PERDA, TEMPERATURA } from '../apoio.js';
+import { conferirVolta, deOndeVoltou, prazo } from '../listas.js';
 import { fusoDaConta } from '../recursos.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
 type Linha = Record<string, any>;
 
+/** Largura que uma coluna do quadro ocupa na tela (medida na captura); no celular cabem duas. */
+const LARGURA_DA_COLUNA = 182;
 const ehPronto = (v: string | null): v is FiltroPronto => (FILTROS_PRONTOS as readonly string[]).includes(v ?? '');
 /** A regra da temperatura em uma linha (spec 10.4; `classificar` em comum/funil.ts). */
 const DEFINICAO_TEMPERATURA = 'Quente: proposta, visita marcada ou gostou da visita · Morno: conversou nos últimos 7 dias · Frio: mais de 7 dias sem contato.';
@@ -42,6 +44,8 @@ export class PcClientesQuadro extends LitElement {
   @state() private contagens: { funis: Record<string, number>; temperaturas: Record<string, number> } | null = null;
   @state() private falha = false;
   private geracao = 0;
+  /** A largura decide se o aviso de rolagem aparece: mudou, a linha é redesenhada. */
+  private largura = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.requestUpdate()) : null;
 
   createRenderRoot() {
     return this;
@@ -51,12 +55,14 @@ export class PcClientesQuadro extends LitElement {
     super.connectedCallback();
     // Papel de widget que preenche (declarado pelo próprio componente, como a `urbi-tabela`).
     this.toggleAttribute('papel-fill', true);
+    this.largura?.observe(this);
     void this.carregar();
   }
 
   // Fora da página, a resposta tardia não vale mais.
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.largura?.disconnect();
     this.geracao++;
   }
 
@@ -75,6 +81,8 @@ export class PcClientesQuadro extends LitElement {
       if (ehPronto(pronto)) for (const [k, v] of Object.entries(parametrosDoPronto(pronto, await g.esperar(lerDiasParado())))) q.set(k, v);
       const r = await g.esperar(lerPreparandoFunil(`/funil/quadro?${q}`));
       if (geracao !== this.geracao || !this.isConnected || conta !== contaDeTrabalho()) return;
+      // Cartão que não voltou na leitura não é trazido à vista mais tarde.
+      conferirVolta('funil', (r.negocios as Linha[]).map((x) => Number(x.contato_id)));
       this.quadro = r;
       this.contagens = { funis: r.funis, temperaturas: r.temperaturas };
     } catch (e) {
@@ -125,9 +133,9 @@ export class PcClientesQuadro extends LitElement {
   }
 
   /** Cartão do quadro: nome, o negócio, o valor, o último sinal ("Abriu a seleção 2x"), a temperatura e o prazo do próximo passo. */
-  private cartao(n: Linha) {
+  private cartao(n: Linha, marca: unknown = nothing) {
     const sinal = n.ultimo_sinal as { texto: string } | null | undefined;
-    return html`<urbi-stack>
+    return html`<urbi-stack ${marca}>
       <urbi-prosa>${n.contato_nome}</urbi-prosa>
       ${n.titulo ? html`<urbi-prosa papel="secundario">${n.titulo}</urbi-prosa>` : nothing}
       ${n.valor_estimado_c ? html`<urbi-prosa>${reaisCompactos(n.valor_estimado_c)}</urbi-prosa>` : nothing}
@@ -195,7 +203,17 @@ export class PcClientesQuadro extends LitElement {
   }
 
   render() {
-    return html`<urbi-hospedeiro expandir>${this.fileira()}${this.conteudo()}</urbi-hospedeiro>`;
+    return html`<urbi-hospedeiro expandir>${this.fileira()}${this.resumo()}${this.conteudo()}</urbi-hospedeiro>`;
+  }
+
+  /** Uma linha entre os filtros e o quadro: quantos negócios em andamento vieram e, se as colunas não cabem, a rolagem. */
+  private resumo() {
+    if (!this.quadro?.negocios.length) return nothing;
+    const { etapas, negocios } = this.quadro;
+    const n = negocios.filter((x) => etapas.find((e) => e.id === x.etapa_id)?.tipo === 'aberta').length;
+    const contagem = n === 0 ? 'Nenhum negócio em andamento' : n === 1 ? '1 negócio em andamento' : `${n} negócios em andamento`;
+    const cabem = noCelular() ? 2 : Math.floor((this.clientWidth || window.innerWidth) / LARGURA_DA_COLUNA);
+    return html`<urbi-prosa papel="dica">${contagem}${etapas.length > cabem ? ' · Role o quadro para o lado: Ganho e Perdido ficam no fim' : ''}</urbi-prosa>`;
   }
 
   private conteudo() {
@@ -213,7 +231,7 @@ export class PcClientesQuadro extends LitElement {
     });
     if (negocios.length) {
       const itens = negocios.map((n) => ({ ...n, id: String(n.id), lista: String(n.etapa_id), label: n.contato_nome, variante: n.abordagem_vencida ? 'alerta' : '' }));
-      return html`${erro}<urbi-kanban expandir .listas=${listas} .itens=${itens} .render_item=${(n: Linha) => this.cartao(n)} .render_detalhe=${(n: Linha) => this.detalhe(n)}
+      return html`${erro}<urbi-kanban expandir .listas=${listas} .itens=${itens} .render_item=${(n: Linha) => this.cartao(n, deOndeVoltou('funil', Number(n.contato_id)))} .render_detalhe=${(n: Linha) => this.detalhe(n)}
         .href_item=${(n: Linha) => this.hrefDo(n)}
         @urbi:kanban-mover=${(e: CustomEvent) => this.mover(e)}></urbi-kanban>`;
     }

@@ -23,6 +23,8 @@ import { render } from 'lit';
 window.render = render;
 import { cabecalhoClientes, cabecalhoNegociacoes, renderClientes, renderNegociacoes } from './frontend/telas/clientes';
 import { contatoDoEndereco } from './frontend/enderecos';
+import { instalarAtalhos } from './frontend/atalhos';
+instalarAtalhos(() => true);
 window.cabecalho = () => (location.pathname.endsWith('/negociacoes') ? cabecalhoNegociacoes() : cabecalhoClientes(() => {}));
 window.emFoco = () => contatoDoEndereco(location.pathname.replace('/portal_corretor', ''), location.search);
 const CONTATOS = [
@@ -53,6 +55,18 @@ window.urbiVerso = {
   api: async (rota) => {
     chamadas.push(rota);
     const [caminho] = rota.split('?');
+    // Várias páginas: \`window.muitos\` clientes, dois por página.
+    if (caminho === '/contatos' && window.muitos) {
+      const p = Number(new URLSearchParams(rota.split('?')[1]).get('pagina') ?? 1);
+      return { dados: window.muitos.slice((p - 1) * 2, p * 2).map((id) => ({ ...CONTATOS[0], id, nome: 'Cliente ' + id })), total: window.muitos.length };
+    }
+    // Mais de uma página de negociações: a que espera a pessoa está na segunda.
+    if (caminho === '/negociacoes' && window.duasPaginas) {
+      const p = Number(new URLSearchParams(rota.split('?')[1]).get('pagina') ?? 1);
+      const base = { contato_nome: 'Ana Ribeiro', rodadas: 1 };
+      const dados = p === 1 ? [{ ...base, id: 1, estado: 'ativa', conduzida_por: 'ia' }] : [{ ...base, id: 2, estado: 'aguardando_corretor', conduzida_por: 'ia' }, { ...base, id: 1, estado: 'ativa', conduzida_por: 'ia' }];
+      return { dados, total: 101, pagina: p, paginas: 2 };
+    }
     if (caminho === '/conta') return { configuracoes: { dias_cliente_parado: 7 } };
     if (caminho === '/contatos') {
       const q = new URLSearchParams(rota.split('?')[1]);
@@ -103,6 +117,8 @@ window.urbiVerso = {
     return {};
   },
 };
+window.baixados = [];
+window.urbiVerso.fetch = async (rota) => { window.baixados.push(rota); return new Response('nome', { status: window.exportarFalha ? 500 : 200 }); };
 const raiz = document.getElementById('raiz');
 const desenhar = () => render(location.pathname.endsWith('/negociacoes') ? renderNegociacoes(desenhar) : renderClientes(desenhar), raiz);
 window.desenhar = desenhar;
@@ -545,4 +561,117 @@ comPagina('Fazer agora (`?sugerir=1`): cada chegada sugere uma vez; redesenhar, 
   await esperar();
   assert.equal(await busca(), '?item=8');
   assert.equal(await sugestoes(8), 0, 'o cliente escolhido depois não pede a IA');
+});
+
+/** Espia o que é trazido à vista e desenha, já na página, as células das linhas (o primitivo sem registro não desenha). */
+const linhasNaPagina = (pagina: any, lista: string) =>
+  pagina.evaluate(async (seletor: string) => {
+    const w = window as any;
+    w.aVista = [];
+    Element.prototype.scrollIntoView = function () { w.aVista.push(w.profundo(this)); };
+    const t = w.achar(document.querySelector(seletor), 'urbi-tabela');
+    for (const linha of t.linhas) {
+      const d = document.body.appendChild(document.createElement('div'));
+      w.render(t.colunas[0].render(linha), d);
+    }
+    await new Promise((r) => setTimeout(r, 80));
+    return { linhas: t.linhas.map((l: any) => l.id), aVista: w.aVista.slice() };
+  }, lista);
+
+const clicarLinha = (pagina: any, id: number) =>
+  pagina.evaluate((alvo: number) => {
+    const w = window as any;
+    const t = w.achar(document, 'urbi-tabela');
+    w.disparar(t, 'urbi:tabela-click', { linha: t.linhas.find((l: any) => l.id === alvo) });
+  }, id);
+
+const mostrarMais = (pagina: any) => pagina.evaluate(() => (window as any).achar(document.querySelector('pc-tela-clientes'), 'urbi-botao[bloco]').click());
+
+comPagina('Clientes › Lista: voltar da ficha relê as páginas abertas e traz à vista o último visto; filtro novo mostra o carregando', async (pagina, esperar) => {
+  await pagina.addInitScript(() => ((window as any).muitos = [1, 2, 3, 4, 5]));
+  await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
+  await esperar();
+  assert.deepEqual((await linhasNaPagina(pagina, 'pc-tela-clientes')).aVista, [], 'sem abrir ninguém, nada rola');
+  await mostrarMais(pagina);
+  await esperar();
+  await clicarLinha(pagina, 3);
+  await esperar();
+  // Anda por J até o 4: é dele que se volta.
+  await pagina.keyboard.press('j');
+  await esperar();
+  await pagina.goBack();
+  await esperar();
+  let r = await linhasNaPagina(pagina, 'pc-tela-clientes');
+  assert.deepEqual(r.linhas, [1, 2, 3, 4]);
+  assert.equal(r.aVista.length, 1);
+  assert.match(r.aVista[0], /Cliente 4/);
+  assert.match(await pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-tela-clientes'))), /Mostrar mais \( ?1 ?\)/);
+  assert.deepEqual((await linhasNaPagina(pagina, 'pc-tela-clientes')).aVista, [], 'uma vez por volta');
+
+  // Trocar de filtro com a segunda página na tela: o carregando, não as linhas do filtro anterior.
+  const logo = await pagina.evaluate(async () => {
+    const w = window as any;
+    w.disparar(w.achar(document, 'urbi-chips-atalho'), 'urbi:chip-atalho:click', { id: 'novos' });
+    const tela = document.querySelector('pc-tela-clientes') as any;
+    await tela.updateComplete;
+    return { texto: w.profundo(tela) + tela.shadowRoot.innerHTML, tabela: !!w.achar(tela, 'urbi-tabela') };
+  });
+  assert.match(logo.texto, /Carregando clientes/);
+  assert.equal(logo.tabela, false);
+  await esperar();
+  // Já no "Mostrar mais", as linhas ficam.
+  const durante = await pagina.evaluate(async () => {
+    const w = window as any;
+    const tela = document.querySelector('pc-tela-clientes') as any;
+    w.achar(tela, 'urbi-botao[bloco]').click();
+    await tela.updateComplete;
+    return !!w.achar(tela, 'urbi-tabela');
+  });
+  assert.equal(durante, true);
+});
+
+comPagina('Clientes › J e K na página do item: anda pela lista e, nas pontas, fica', async (pagina, esperar) => {
+  await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
+  await esperar();
+  await clicarLinha(pagina, 7);
+  await esperar();
+  const tecla = async (t: string) => {
+    await pagina.keyboard.press(t);
+    await esperar();
+    return pagina.evaluate(() => location.search);
+  };
+  assert.equal(await tecla('k'), '?item=7', 'na primeira, K não faz nada');
+  assert.equal(await tecla('j'), '?item=8');
+  assert.equal(await tecla('j'), '?item=8', 'na última, J não faz nada');
+  assert.equal(await tecla('k'), '?item=7');
+});
+
+comPagina('Clientes › Exportar a lista baixa a planilha; falhando, avisa', async (pagina, esperar) => {
+  await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
+  await esperar();
+  const exportar = () => pagina.evaluate(() => (window as any).cabecalho().acoes.find((a: any) => a.rotulo === 'Exportar a lista').aoEscolher());
+  const baixou = pagina.waitForEvent('download');
+  await exportar();
+  assert.equal((await baixou).suggestedFilename(), 'contatos.csv');
+  assert.deepEqual(await pagina.evaluate(() => (window as any).baixados), ['/contatos/exportar']);
+  await pagina.evaluate(() => ((window as any).exportarFalha = true));
+  await exportar();
+  await esperar();
+  assert.deepEqual(await pagina.evaluate(() => (window as any).alertas), ['Não foi possível exportar']);
+});
+
+comPagina('Negociações: Aguardando você lê todas as páginas, sem repetir; voltar da negociação a traz à vista', async (pagina, esperar) => {
+  await pagina.addInitScript(() => ((window as any).duasPaginas = true));
+  await pagina.goto(`${ORIGEM}/portal_corretor/clientes?visao=negociacoes&neg=voce`);
+  await esperar();
+  assert.deepEqual((await linhasNaPagina(pagina, 'pc-negociacoes-lista')).linhas, [2]);
+  await clicarLinha(pagina, 2);
+  await esperar();
+  await pagina.goBack();
+  await esperar();
+  assert.equal((await linhasNaPagina(pagina, 'pc-negociacoes-lista')).aVista.length, 1);
+  // Sem a vez, uma chamada só.
+  await pagina.goto(`${ORIGEM}/portal_corretor/clientes?visao=negociacoes`);
+  await esperar();
+  assert.equal(await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c.startsWith('/negociacoes?')).length), 1);
 });

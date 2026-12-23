@@ -60,8 +60,8 @@ Nada do mandato aparece aqui: o preço pedido está na página da negociação. 
 ocupa duas linhas. Nenhuma abre sozinha; para abrir uma nova, use **Criar › Nova proposta** (ver abaixo).
 
 **A negociação é uma página:** clicar numa linha a abre no lugar da tabela, com a negociação à esquerda e o mandato à
-direita (no celular, um embaixo do outro). **Voltar** devolve a tabela com o mesmo filtro, já com o que mudou, e `J` e `K`
-passam à próxima e à anterior.
+direita (no celular, um embaixo do outro). **Voltar** devolve a tabela com o mesmo filtro, já com o que mudou e com a
+última negociação vista na tela, e `J` e `K` passam à próxima e à anterior.
 
 **À esquerda: a negociação.**
 
@@ -151,7 +151,7 @@ sem erro. Cada gravação é uma versão nova.
 
 ### Nova proposta e o cartão Negociação
 
-**Criar › Nova proposta** (e **Registrar proposta**, no cliente escolhido do Funil) pede o cliente,
+**Criar › Nova proposta** pede o cliente (com a ficha de um cliente aberta, ele já vem escolhido),
 o imóvel e o valor oferecido. A oferta cai sempre numa negociação **do imóvel escolhido** (um negócio
 tem uma negociação em andamento por vez):
 
@@ -835,7 +835,7 @@ padrão nunca é apagada nem reescrita.
 - **Negociador humano:** para o corretor convidar, marque-o como titular da conta (Admin › Acesso › Contas), ligue o provisionamento do app com "admitir em
   conta existente" e a política "permite contas multi-usuário"; depois do aceite, atribua o papel
   `negociador` em Configurações › Usuários — ver [O que o dono da instância precisa ligar](#o-que-o-dono-da-instância-precisa-ligar).
-- **Eventos** (todos da conta do corretor; o clique leva à tela Clientes, mas nesta versão ela só tem as visões Lista e Funil, então o link ainda não abre a negociação): negociação iniciada,
+- **Eventos** (todos da conta do corretor; o clique abre a negociação, em Clientes › Negociações): negociação iniciada,
   oferta do comprador recebida, proposta registrada, mandato alterado, negociação encerrada,
   "o Negociador precisa de você" (passagem ao corretor), objeção detectada, contraproposta
   esperando aprovação, contraproposta enviada, acordo aguardando o proprietário, negociação

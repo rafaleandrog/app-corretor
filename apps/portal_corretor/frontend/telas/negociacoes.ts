@@ -9,7 +9,7 @@ import { haQuanto } from '../../comum/conversas';
 import { MOTIVOS_PERDA, ROTULO_MOTIVO_PERDA } from '../../comum/crm';
 import { estadoCarregando, estadoDaFalha, estadoErro, estadoTela, estadoVazio } from '../estados.js';
 import { prazoCurto } from '../../comum/prazo';
-import { guardarOrdem, linhaNoCelular, prazo, quemE } from '../listas.js';
+import { conferirVolta, deOndeVoltou, guardarOrdem, linhaNoCelular, prazo, quemE } from '../listas.js';
 import { fusoDaConta } from '../recursos.js';
 import './mandato.js';
 import { registrarLista, soltarLista } from '../atalhos.js';
@@ -736,10 +736,23 @@ export class PcNegociacoesLista extends LitElement {
     this.falha = false;
     try {
       const f = this.filtro();
-      const r = await chamarApi(`/negociacoes?estado=${f.estados}&por_pagina=100`);
+      const rota = `/negociacoes?estado=${f.estados}&por_pagina=100`;
+      const vida = gesto();
+      const r = await vida.esperar(chamarApi(rota));
+      let dados: Linha[] = r.dados;
+      // A vez é filtrada na tela: sem todas as páginas, a que espera a pessoa poderia ficar de fora.
+      for (let p = 2; f.vez && p <= Number(r.paginas ?? 1) && g === this.geracao; p++) {
+        dados = dados.concat((await vida.esperar(chamarApi(`${rota}&pagina=${p}`))).dados);
+      }
       if (g !== this.geracao) return;
-      this.linhas = f.vez ? r.dados.filter((n: Linha) => vezDe(n as { estado: string; conduzida_por: string }, soNegociador()) === f.vez) : r.dados;
-      guardarOrdem('negociacoes', this.linhas.map((n) => Number(n.id)));
+      if (f.vez) {
+        // Negociação que mudou de página entre as leituras não se repete.
+        dados = [...new Map(dados.map((n) => [n.id, n])).values()].filter((n) => vezDe(n as { estado: string; conduzida_por: string }, soNegociador()) === f.vez);
+      }
+      this.linhas = dados;
+      const ids = dados.map((n) => Number(n.id));
+      conferirVolta('negociacoes', ids, f.id);
+      guardarOrdem('negociacoes', ids, f.id);
     } catch (e) {
       if (g !== this.geracao || ehContaTrocada(e)) return;
       console.error('[portal_corretor]', e);
@@ -779,7 +792,7 @@ export class PcNegociacoesLista extends LitElement {
   private colunas() {
     const rodada = (n: Linha) => [n.rodadas ? `rodada ${n.rodadas}` : '', n.ultima_rodada_em ? haQuanto(n.ultima_rodada_em) : ''].filter(Boolean).join(' · ');
     return [
-      { id: 'negociacao', label: 'Negociação', render: (n: Linha) => quemE(n.contato_nome ?? 'Cliente', n.imovel_titulo ?? n.imovel_codigo ?? n.codigo ?? '') },
+      { id: 'negociacao', label: 'Negociação', render: (n: Linha) => quemE(n.contato_nome ?? 'Cliente', n.imovel_titulo ?? n.imovel_codigo ?? n.codigo ?? '', deOndeVoltou('negociacoes', Number(n.id))) },
       { id: 'oferta', label: 'Última oferta', render: (n: Linha) => html`<urbi-stack><urbi-prosa>${n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'Sem oferta'}</urbi-prosa>${rodada(n) ? html`<urbi-prosa papel="dica">${rodada(n)}</urbi-prosa>` : nothing}</urbi-stack>` },
       { id: 'vez', label: 'A vez é de', render: (n: Linha) => this.selo(n) },
       { id: 'prazo', label: 'Prazo', render: (n: Linha) => { const p = this.prazoDe(n); return p === nothing ? html`<urbi-prosa papel="dica">—</urbi-prosa>` : p; } },
@@ -792,6 +805,7 @@ export class PcNegociacoesLista extends LitElement {
       n.contato_nome ?? 'Cliente',
       [n.imovel_titulo ?? n.imovel_codigo ?? n.codigo, n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'sem oferta'].filter(Boolean).join(' · '),
       html`${this.prazoDe(n)}${this.selo(n)}`,
+      deOndeVoltou('negociacoes', Number(n.id)),
     );
 
   private vazio() {

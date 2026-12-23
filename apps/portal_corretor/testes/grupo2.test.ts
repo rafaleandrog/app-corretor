@@ -391,7 +391,7 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
   assert.match(quadro, /<urbi-kanban expandir/);
   // #180: o quadro enche a altura: direto no slot da aba, com o próprio hospedeiro. Na lista de Imóveis, o stack
   // ao lado da miniatura expande para o título truncar.
-  assert.match(quadro, /<urbi-hospedeiro expandir>\$\{this\.fileira\(\)\}\$\{this\.conteudo\(\)\}<\/urbi-hospedeiro>/);
+  assert.match(quadro, /<urbi-hospedeiro expandir>\$\{this\.fileira\(\)\}\$\{this\.resumo\(\)\}\$\{this\.conteudo\(\)\}<\/urbi-hospedeiro>/);
   assert.match(clientes, /<pc-clientes-quadro slot="funil" expandir>/);
   assert.match(raiz('frontend/telas/imoveis.ts'), /tamanho="48"><\/urbi-avatar>\s*<urbi-stack expandir>/);
   const ficha = raiz('frontend/telas/ficha-contato.ts');

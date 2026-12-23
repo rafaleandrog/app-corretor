@@ -1,5 +1,6 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { ref } from 'lit/directives/ref.js';
 import type { Prazo } from '../comum/prazo';
 import { contaDeTrabalho } from './apoio.js';
 import { registrarLista, soltarLista } from './atalhos.js';
@@ -7,8 +8,8 @@ import { registrarLista, soltarLista } from './atalhos.js';
 // O que as listas de Clientes (Lista e Negociações) têm em comum desde que o item abre como página (rodada 5):
 // a célula de quem é, a linha de duas alturas do celular, o prazo, e o J/K, que segue funcionando na página do item.
 
-/** Avatar, nome e uma linha de apoio: a primeira coluna das tabelas. */
-export const quemE = (nome: string, apoio: string): TemplateResult => html`<urbi-linha alinhar="centro">
+/** Avatar, nome e uma linha de apoio: a primeira coluna das tabelas. `marca`: o `deOndeVoltou` da linha. */
+export const quemE = (nome: string, apoio: string, marca: unknown = nothing): TemplateResult => html`<urbi-linha alinhar="centro" ${marca}>
   <urbi-avatar nome=${nome} tamanho="32"></urbi-avatar>
   <urbi-stack><urbi-prosa>${nome}</urbi-prosa>${apoio ? html`<urbi-prosa papel="dica">${apoio}</urbi-prosa>` : nothing}</urbi-stack>
 </urbi-linha>`;
@@ -21,7 +22,7 @@ export function prazo(p: Prazo | null, { hojeAlerta = false }: { hojeAlerta?: bo
 }
 
 /** Celular: quem é e uma linha de apoio; embaixo, à direita, o prazo e o selo. */
-export const linhaNoCelular = (nome: string, apoio: string, fim: unknown): TemplateResult => html`<urbi-stack>
+export const linhaNoCelular = (nome: string, apoio: string, fim: unknown, marca: unknown = nothing): TemplateResult => html`<urbi-stack ${marca}>
   <urbi-linha alinhar="centro">
     <urbi-avatar nome=${nome} tamanho="32"></urbi-avatar>
     <urbi-stack expandir>
@@ -32,19 +33,60 @@ export const linhaNoCelular = (nome: string, apoio: string, fim: unknown): Templ
   <urbi-linha alinhar="centro" justificar="fim">${fim}</urbi-linha>
 </urbi-stack>`;
 
-// ---------- J/K na página do item ----------
+// ---------- J/K na página do item e a volta à lista ----------
 
-export type ListaGuardada = 'clientes' | 'negociacoes';
+export type ListaGuardada = 'clientes' | 'negociacoes' | 'funil';
 
-/** Os ids da última lista vista, na ordem dela, da conta em que foi lida. */
-const guardadas = new Map<ListaGuardada, { conta: number | null; ids: number[] }>();
+/** A última leitura de cada lista: a ordem dela, a consulta, as páginas carregadas e a conta em que foi lida. */
+const guardadas = new Map<ListaGuardada, { conta: number | null; ids: number[]; consulta: string; paginas: number }>();
 
-/** A lista guarda a ordem dela a cada leitura, para o J/K da página do item. */
-export const guardarOrdem = (lista: ListaGuardada, ids: number[]) => void guardadas.set(lista, { conta: contaDeTrabalho(), ids });
+/** O item aberto a partir de cada lista, enquanto ela ainda não voltou a mostrá-lo. */
+const voltas = new Map<ListaGuardada, { conta: number | null; id: number }>();
+
+/** A lista guarda a ordem dela a cada leitura, para o J/K da página do item e para a volta. */
+export const guardarOrdem = (lista: ListaGuardada, ids: number[], consulta = '', paginas = 1) =>
+  void guardadas.set(lista, { conta: contaDeTrabalho(), ids, consulta, paginas });
 
 export function ordemGuardada(lista: ListaGuardada): number[] {
   const g = guardadas.get(lista);
   return g && g.conta === contaDeTrabalho() ? g.ids : [];
+}
+
+/** A página do item avisa qual está na tela (também a cada J/K): é dele que se volta. No Funil, o id é o do contato. */
+export const vendoItem = (lista: ListaGuardada, id: number) => void voltas.set(lista, { conta: contaDeTrabalho(), id });
+
+const voltaDe = (lista: ListaGuardada) => {
+  const v = voltas.get(lista);
+  return v && v.conta === contaDeTrabalho() ? v : null;
+};
+
+/** Quantas páginas reler: as que estavam carregadas, se a volta é de um item e com a mesma consulta; senão, uma. */
+export function paginasAoVoltar(lista: ListaGuardada, consulta: string): number {
+  const g = guardadas.get(lista);
+  return voltaDe(lista) && g && g.conta === contaDeTrabalho() && g.consulta === consulta ? g.paginas : 1;
+}
+
+/** Depois de lida a lista: item que não veio (ou outra consulta) não é trazido à vista mais tarde. */
+export function conferirVolta(lista: ListaGuardada, ids: number[], consulta = '') {
+  const v = voltaDe(lista);
+  if (v && (!ids.includes(v.id) || (guardadas.get(lista)?.consulta ?? consulta) !== consulta)) voltas.delete(lista);
+}
+
+/**
+ * Marca o elemento do item de onde se volta, para ele ficar à vista: `<elemento ${deOndeVoltou('clientes', id)}>`.
+ * Age uma vez por volta, e atravessa shadow roots. Espera um quadro: no primeiro desenho o elemento ainda não está
+ * na página.
+ */
+export function deOndeVoltou(lista: ListaGuardada, id: number) {
+  if (voltaDe(lista)?.id !== id) return nothing;
+  return ref((el) => {
+    if (!el) return;
+    requestAnimationFrame(() => {
+      if (!el.isConnected || voltaDe(lista)?.id !== id) return;
+      voltas.delete(lista);
+      el.scrollIntoView({ block: 'center' });
+    });
+  });
 }
 
 /**

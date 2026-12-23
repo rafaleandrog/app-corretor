@@ -36,7 +36,7 @@ import {
 import { contatoDoItem, semItem } from '../enderecos.js';
 import { estadoCarregando, estadoErro, estadoVazio } from '../estados.js';
 import { informarFrase, type Cabecalho } from '../cabecalho.js';
-import { guardarOrdem, linhaNoCelular, prazo, quemE, type ListaGuardada } from '../listas.js';
+import { conferirVolta, deOndeVoltou, guardarOrdem, linhaNoCelular, paginasAoVoltar, prazo, quemE, vendoItem, type ListaGuardada } from '../listas.js';
 import { moldura, telaInteira } from '../moldura.js';
 import { fusoDaConta } from '../recursos.js';
 import { assistenteAberto } from './assistente.js';
@@ -194,6 +194,7 @@ const vizinhos = (lista: ListaGuardada, atual: number, atualizar: () => void) =>
  * direita. Trocar de cliente recria as duas colunas (`keyed`): nada do anterior fica na tela.
  */
 function paginaDoCliente(id: number, visao: string, atualizar: () => void) {
+  vendoItem(visao === 'funil' ? 'funil' : 'clientes', id);
   return html`${moldura(
     {
       menu: '/clientes',
@@ -209,6 +210,7 @@ function paginaDoCliente(id: number, visao: string, atualizar: () => void) {
 
 /** A negociação como página: a faixa, a escada e a sugestão à esquerda; o mandato e o próximo movimento à direita. */
 function paginaDaNegociacao(id: number, menu: string, atualizar: () => void) {
+  vendoItem('negociacoes', id);
   return html`${moldura(
     {
       menu,
@@ -404,6 +406,8 @@ export class PcTelaClientes extends LitElement {
   @state() private estados: Record<string, number> | null = null;
   @state() private carregando = true;
   @state() private falha = false;
+  /** A leitura em voo é a do "Mostrar mais": as linhas ficam na tela. */
+  @state() private acrescentando = false;
   /** O N de "Sem contato" é o de Ajustes › Horário de atendimento; sem resposta, o padrão. */
   @state() private diasParado = CONFIGURACOES_PADRAO.dias_cliente_parado;
   private filtros = filtrosDaUrl();
@@ -451,18 +455,32 @@ export class PcTelaClientes extends LitElement {
   /** A página carregada por último (a lista acumula as páginas de "Mostrar mais"). */
   private pagina = 1;
 
+  /** Os filtros ligados, para saber se a volta é à mesma lista (a consulta do filtro pronto leva a hora de agora). */
+  private assinatura() {
+    return FILTROS_DA_LISTA.map((k) => this.filtros.get(k) ?? '').join('|');
+  }
+
   private async carregar(pagina = 1) {
     const geracao = ++this.geracao;
     this.carregando = true;
     this.falha = false;
+    this.acrescentando = pagina > 1;
+    const assinatura = this.assinatura();
+    // Voltando de um item, relê de uma vez as páginas que estavam na tela.
+    const ate = pagina > 1 ? pagina : paginasAoVoltar('clientes', assinatura);
     try {
-      const r = await this.vida.esperar(chamarApi(`/contatos?${this.consulta(pagina)}`));
+      const paginas = pagina > 1 ? [pagina] : Array.from({ length: ate }, (_, i) => i + 1);
+      const lidas = await this.vida.esperar(Promise.all(paginas.map((p) => chamarApi(`/contatos?${this.consulta(p)}`))));
       if (geracao !== this.geracao) return;
-      this.contatos = pagina > 1 ? [...this.contatos, ...r.dados] : r.dados;
-      guardarOrdem('clientes', this.contatos.map((c) => c.id));
+      const r = lidas[0];
+      const novos: Contato[] = lidas.flatMap((l) => l.dados);
+      this.contatos = pagina > 1 ? [...this.contatos, ...novos] : novos;
+      const ids = this.contatos.map((c) => c.id);
+      conferirVolta('clientes', ids, assinatura);
+      guardarOrdem('clientes', ids, assinatura, ate);
       this.total = r.total;
       if (r.estados) this.estados = r.estados;
-      this.pagina = pagina;
+      this.pagina = ate;
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       console.error('[portal_corretor]', e);
@@ -492,7 +510,7 @@ export class PcTelaClientes extends LitElement {
 
   private colunas() {
     return [
-      { id: 'cliente', label: 'Cliente', render: (c: Contato) => quemE(c.nome, c.origem_canal ? (ROTULO_ORIGEM[c.origem_canal] ?? c.origem_canal) : '') },
+      { id: 'cliente', label: 'Cliente', render: (c: Contato) => quemE(c.nome, c.origem_canal ? (ROTULO_ORIGEM[c.origem_canal] ?? c.origem_canal) : '', deOndeVoltou('clientes', c.id)) },
       { id: 'etapa', label: 'Etapa', render: (c: Contato) => html`<urbi-linha alinhar="centro"><urbi-prosa inline>${etapaDo(c)}</urbi-prosa>${chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura))}</urbi-linha>` },
       { id: 'procura', label: 'O que procura', render: (c: Contato) => html`<urbi-prosa papel="secundario">${oQueProcura(c) || '—'}</urbi-prosa>` },
       {
@@ -505,7 +523,7 @@ export class PcTelaClientes extends LitElement {
   }
 
   private linha = (c: Contato) =>
-    linhaNoCelular(c.nome, [etapaDo(c), c.proximo_passo].filter(Boolean).join(' · '), html`${this.prazoDo(c)}${chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura))}`);
+    linhaNoCelular(c.nome, [etapaDo(c), c.proximo_passo].filter(Boolean).join(' · '), html`${this.prazoDo(c)}${chip('temperatura', temperaturaVisivel(c.papeis, c.temperatura))}`, deOndeVoltou('clientes', c.id));
 
   private fileira() {
     const opcoesEtapa = ESTADOS_FILTRO.map((valor) => ({ valor, rotulo: this.estados ? `${ROTULO_ESTADO[valor]} (${this.estados[valor] ?? 0})` : ROTULO_ESTADO[valor] }));
@@ -557,7 +575,7 @@ export class PcTelaClientes extends LitElement {
 
   /** Com filtro ligado: o que o filtro pronto quer dizer e quantos clientes passaram (a frase do cabeçalho é da conta inteira). */
   private linhaDoFiltro() {
-    if (!this.temFiltro() || this.falha || (this.carregando && this.pagina === 1)) return nothing;
+    if (!this.temFiltro() || this.falha || (this.carregando && !this.acrescentando)) return nothing;
     const pronto = this.filtros.get('pronto');
     const quantos = `${this.total.toLocaleString('pt-BR')} ${this.total === 1 ? 'cliente' : 'clientes'} neste filtro.`;
     return html`<urbi-prosa papel="dica">${ehPronto(pronto) ? `${this.explicacaoDoPronto(pronto)} ` : ''}${quantos}</urbi-prosa>`;
@@ -579,7 +597,7 @@ export class PcTelaClientes extends LitElement {
 
   private lista() {
     if (this.falha) return estadoErro({ mensagem: 'Não foi possível carregar os clientes agora.', aoTentar: () => void this.carregar() });
-    if (this.carregando && this.pagina === 1) return estadoCarregando('Carregando clientes…');
+    if (this.carregando && !this.acrescentando) return estadoCarregando('Carregando clientes…');
     if (!this.contatos.length) return estadoVazio({ icone: 'fa-solid fa-filter', mensagem: 'Nenhum cliente com estes filtros', dica: 'Mude a busca ou os filtros.' });
     const restam = this.total - this.contatos.length;
     return html`${noCelular()

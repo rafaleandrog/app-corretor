@@ -17,7 +17,7 @@ import { formatarTelefone } from '../../comum/crm';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
 import './conversa-painel.js';
-import { enderecoDaConversaNaFicha } from '../enderecos.js';
+import { contatoDoEndereco, enderecoDaConversaNaFicha } from '../enderecos.js';
 import { irParaComQuery } from '../criar.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -215,7 +215,8 @@ export class FichaContato {
 
   /** Conversa do cliente: abre a aba Conversa da ficha (abrir não cria a conversa; ela nasce em "Iniciar conversa"). */
   private abrirConversa() {
-    if (!filtrosDaUrl().has('visao') && filtrosDaUrl().get('item') === String(this.contatoId)) this.escolherAba('conversa');
+    // Já na página deste cliente (pela Lista ou pelo Funil): só a aba troca, e o endereço conserva a visão e os filtros.
+    if (contatoDoEndereco(urbiVerso.subRota(), window.location.search) === this.contatoId) this.escolherAba('conversa');
     else irParaComQuery(enderecoDaConversaNaFicha(this.contatoId));
   }
 
@@ -973,12 +974,22 @@ export class FichaContato {
     </urbi-card>`;
   }
 
+  /**
+   * A primeira abertura do link e os cliques. "Ainda não aberto" só onde há o que abrir: imóvel mandado a
+   * distância com link rastreado (seleção, link do portal e envio sem imóvel nunca registram clique).
+   */
+  private aberturaDoEnvio(e: Linha) {
+    const cliques = e.cliques ? ` · ${e.cliques} clique(s)` : '';
+    if (e.primeiro_clique_em) return ` · aberto em ${dataHora(e.primeiro_clique_em)}${cliques}`;
+    return cliques || (e.link_rastreado && e.imovel_id && e.canal !== 'presencial' ? ' · ainda não aberto' : '');
+  }
+
   private cartaoEnvios() {
     return html`<urbi-card titulo="Enviados ao cliente" icone="fa-solid fa-paper-plane">
       ${this.acao('Registrar envio', 'fa-solid fa-plus', () => void this.registrarEnvio())}
       ${this.s.envios.length
         ? html`<urbi-lista separador .itens=${this.s.envios} .render_item=${(e: Linha) => html`<urbi-prosa>${e.imovel_codigo ? `${e.imovel_codigo}${e.imovel_titulo ? ` · ${e.imovel_titulo}` : ''}` : (e.descricao ?? e.tipo)}</urbi-prosa>
-              <urbi-prosa papel="dica">${dataHora(e.enviado_em)} · ${e.canal}${e.cliques ? ` · ${e.cliques} clique(s)` : ''}</urbi-prosa>`}></urbi-lista>`
+              <urbi-prosa papel="dica">${dataHora(e.enviado_em)} · ${e.canal}${this.aberturaDoEnvio(e)}</urbi-prosa>`}></urbi-lista>`
         : html`<urbi-prosa papel="dica">Nada registrado. Anote os imóveis e arquivos que mandar em Registrar envio: aqui aparecem os cliques.</urbi-prosa>`}
     </urbi-card>`;
   }

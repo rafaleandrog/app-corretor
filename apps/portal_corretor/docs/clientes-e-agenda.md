@@ -28,6 +28,7 @@ embaixo. O telefone e o papel estão na ficha.
 **A ficha é uma página.** Clicar numa linha (ou num cartão do Funil) abre o cliente no lugar da lista: a **ficha** à
 esquerda e, à direita, o **perfil de busca**, o **portal do cliente** e a **privacidade** (no celular, um embaixo do
 outro). O **Voltar** do cabeçalho devolve a aba com a busca e os filtros como estavam, e o voltar do navegador também.
+A Lista volta com as páginas que o **Mostrar mais** tinha aberto, relidas na hora, e com o último cliente visto na tela; o Funil volta com o cartão dele à vista.
 `J` e `K` passam ao próximo e ao anterior da lista sem voltar a ela. O cliente aberto fica no endereço
 (`/clientes?item=<número>`): recarregar ou abrir o link guardado reabre o mesmo cliente. O endereço antigo
 (`/clientes/<número>`) continua funcionando.
@@ -124,9 +125,9 @@ resposta é "não encontrado".
 
 ### Ficha do contato
 
-A ficha ocupa o meio e a direita da tela (no desenho da ficha de pessoa do Follow Up Boss).
+A ficha é a página do cliente, em duas colunas (no desenho da ficha de pessoa do Follow Up Boss).
 
-**No meio, o cliente.** No alto, o **cabeçalho**: a inicial (ou foto), o nome, o telefone, o e-mail
+**À esquerda, o cliente.** No alto, o **cabeçalho**: a inicial (ou foto), o nome, o telefone, o e-mail
 e o papel; os chips de **temperatura** (passe o mouse para ver o motivo), **estado do lead** (passe o
 mouse para ver a etapa do negócio) e **origem**; uma linha com o motivo da temperatura e o último contato; e os botões:
 
@@ -258,7 +259,7 @@ como Em atendimento, e Proposta recebida como Proposta.
 
 A rota `GET /contatos` devolve o `estado` e o último contato (`ultimo_contato_em`) de cada cliente e aceita o filtro `?estado=` (`novo`,
 `em_atendimento`, `visita`, `proposta`, `fechado`, `perdido` ou `sem_negocio`; outro valor é recusado);
-na primeira página, `estados` traz quantos clientes da conta estão em cada um dos seis chips (`novo` a `perdido`); `sem_negocio` não entra na contagem.
+na primeira página, `estados` traz quantos clientes da conta estão em cada um dos seis estados (`novo` a `perdido`); `sem_negocio` não entra na contagem.
 
 ### Comissão prevista
 

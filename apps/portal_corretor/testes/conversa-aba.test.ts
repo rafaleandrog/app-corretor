@@ -68,6 +68,7 @@ import { render } from 'lit';
 import { renderClientes } from './frontend/telas/clientes';
 import { renderConversas, abrirConversaDoContato } from './frontend/telas/conversas';
 window.abrirConversaDoContato = abrirConversaDoContato;
+window.desenhar = render;
 const CONTATOS = [
   { id: 7, nome: 'Ana Ribeiro', telefone: '+5561999990001', email: null, papeis: 'comprador', temperatura: 'quente', origem_canal: 'pagina' },
   { id: 8, nome: 'Bruno Lima', telefone: null, email: null, papeis: 'comprador', temperatura: null, origem_canal: null },
@@ -108,6 +109,7 @@ window.urbiVerso = {
     if (caminho === '/conta') return { configuracoes: {} };
     if (caminho === '/contatos') return { dados: CONTATOS, total: 2 };
     if (caminho === '/funil/etapas') return { etapas: [] };
+    if (caminho === '/envios') return { dados: window.ENVIOS ?? [] };
     if (caminho === '/conversas' && opcoes?.method === 'POST') { window.criada = true; return { conversa: { ...conversa, id: 51, contato_id: 8, nao_lidas: 0 } }; }
     if (caminho === '/conversas' && busca === 'contato_id=7') return { conversa };
     if (caminho === '/conversas' && busca === 'contato_id=8') return { conversa: null };
@@ -348,6 +350,60 @@ test('"Falar com …" (abrirConversaDoContato): muda a URL para a aba Conversa d
       assert.deepEqual(await escritas(pagina), [], `contato ${id}: navegar não grava`);
       assert.equal(await pagina.evaluate(() => (window as any).criada), false, 'nenhum POST /conversas');
     }
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Botão Conversa na ficha aberta pelo Funil: só troca a aba, e o endereço conserva o Funil e os filtros', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await abrir(pw, '/clientes?visao=funil&item=7&pipeline=venda_captacao');
+  try {
+    await pagina.evaluate(() => {
+      const w = window as any;
+      const foco = document.querySelector('pc-ficha-contato-foco') as any;
+      const b = [...foco.shadowRoot.querySelectorAll('urbi-botao')].find((x: any) => x.textContent.trim() === 'Conversa') as HTMLElement;
+      b.click();
+    });
+    await pagina.waitForTimeout(200);
+    const r = await pagina.evaluate(() => ({ busca: location.search, navegou: (window as any).navegou }));
+    const q = new URLSearchParams(r.busca);
+    assert.deepEqual(Object.fromEntries(q), { visao: 'funil', item: '7', pipeline: 'venda_captacao', secao: 'conversa' });
+    assert.deepEqual(r.navegou, [], 'não navega: a página já é a deste cliente');
+    assert.ok(await pagina.evaluate(() => !!(window as any).achar(document, 'pc-conversa-compositor')), 'a aba Conversa abriu');
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Aba Enviados: diz a primeira abertura do link, ou que ainda não abriu, só onde há link a abrir', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await abrir(pw, '/clientes?item=7');
+  try {
+    const base = { enviado_em: '2026-12-01T12:00:00Z', canal: 'whatsapp', cliques: 0, link_rastreado: 'abc', imovel_id: 3 };
+    await pagina.evaluate((base: any) => {
+      (window as any).ENVIOS = [
+        { ...base, id: 1, descricao: 'Aberto', cliques: 2, primeiro_clique_em: '2026-12-02T15:00:00Z' },
+        { ...base, id: 2, descricao: 'Fechado' },
+        { ...base, id: 3, descricao: 'Selecao', link_rastreado: null, imovel_id: null },
+      ];
+      // Relê a ficha, já com os envios do teste.
+      return (document.querySelector('pc-ficha-contato-foco') as any).ficha.carregar();
+    }, base);
+    await escolherAba(pagina, 'enviados');
+    const linhas = await pagina.evaluate(() => {
+      const lista = (window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-lista') as any;
+      return lista.itens.map((e: any) => {
+        const caixa = document.createElement('div');
+        (window as any).desenhar(lista.render_item(e), caixa);
+        return caixa.textContent!.replace(/\s+/g, ' ').trim();
+      });
+    });
+    assert.match(linhas[0], /whatsapp · aberto em .+ · 2 clique\(s\)$/);
+    assert.match(linhas[1], /whatsapp · ainda não aberto$/);
+    assert.match(linhas[2], /· whatsapp$/);
   } finally {
     await navegador.close();
   }
