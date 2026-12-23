@@ -23,7 +23,7 @@ interface RegraTela {
 /** Aviso da regra desligada (P21): o que já foi criado fica; nada novo nasce. */
 export const AVISO_DESLIGADA = 'Desligada. Nada novo será criado; o que já foi criado continua no Início.';
 
-// Ajustes › Funil e abordagens, seção "Regras prontas" (#284, P21-Ajustes-Regras-prontas): as cinco
+// Ajustes › Avisos, "Regras prontas" (#284, P21-Ajustes-Regras-prontas): as cinco
 // regras fixas, cada uma com o interruptor, o número (dias ou horas) quando a regra tem um e a linha do
 // último disparo. Cada mudança grava na hora (`PUT /automacoes/:chave`); a resposta é a regra relida.
 @customElement('pc-regras-prontas')
@@ -85,7 +85,7 @@ export class PcRegrasProntas extends LitElement {
           // Campo esvaziado: nada a gravar, e o campo volta a exibir o número gravado.
           else if (v === null) (e.target as HTMLElement & { valor: number | null }).valor = regra.dias;
         }}></urbi-input-numero>
-      <urbi-prosa papel="secundario">${regra.unidade}</urbi-prosa>
+      <urbi-prosa papel="secundario">${regra.unidade === 'horas' ? 'horas antes' : regra.unidade}</urbi-prosa>
     </urbi-linha>`;
   }
 
@@ -115,11 +115,8 @@ export class PcRegrasProntas extends LitElement {
     }
     if (!this.regras) return html`<urbi-loading></urbi-loading>`;
     const ligadas = this.regras.filter((r) => r.ativa).length;
-    return html`<urbi-card titulo="Regras prontas" icone="fa-solid fa-bolt">
+    return html`<urbi-card titulo=${`Regras prontas · ${ligadas} de ${this.regras.length} ligadas`} icone="fa-solid fa-bell">
       <urbi-stack>
-        <urbi-linha quebrar>
-          <urbi-badge cor="sucesso">${ligadas} de ${this.regras.length} ligadas</urbi-badge>
-        </urbi-linha>
         <urbi-prosa papel="secundario">Ligue o que quer que o app faça por você. Cada regra cria tarefas e avisos no Início.</urbi-prosa>
         ${this.regras.map((r) => this.linha(r))}
       </urbi-stack>

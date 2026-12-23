@@ -144,17 +144,14 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
         const w = window as any;
         // Duas colunas (D-155): a lista à esquerda; o centro e, embaixo, o que era o contexto, no foco à direita.
         const colunas = document.querySelector('urbi-3-colunas')!;
-        const lista = w.todos(colunas.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
+        const nav = w.todos(colunas.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-nav')[0];
+        const itens = (nav?.secoes ?? []).flatMap((g: any) => g.itens);
         return {
           url: location.pathname + location.search,
-          secoes: lista?.itens?.map((s: any) => s.label),
-          ativa: lista?.itens?.filter((s: any) => lista.itemAtivo(s)).map((s: any) => s.id),
-          // A linha de estado de cada item, pelo `render_item` que a tela entrega à lista.
-          menu: (lista?.itens ?? []).map((o: any) => {
-            const div = document.createElement('div');
-            w.render(lista.render_item(o), div);
-            return w.profundo(div);
-          }).join(' | '),
+          secoes: itens.map((i: any) => i.label),
+          ativa: [nav?.getAttribute('ativo')],
+          // O nome e a linha de estado de cada item, como vão para o `urbi-nav`.
+          menu: itens.map((i: any) => `${i.label} ${i.descricao}`).join(' | '),
           centro: w.profundo(colunas.querySelector('urbi-hospedeiro[slot="direita"]')),
           direita: w.profundo(colunas.querySelector('urbi-hospedeiro[slot="direita"]')),
           estilos: document.querySelectorAll('#raiz style, #raiz [style]').length,
@@ -170,7 +167,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes`);
     await esperar();
     let r: any = await ler();
-    assert.deepEqual(r.secoes, ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+    assert.deepEqual(r.secoes, ['Seu perfil', 'Horário de atendimento', 'Privacidade', 'Agentes', 'Negociador', 'Equipe', 'WhatsApp', 'Instagram e Canva', 'Avisos', 'Funil e abordagens']);
     assert.deepEqual(r.ativa, ['agentes']);
     assert.match(r.menu, /Agentes 1 ligado · 2 em breve/);
     // Centro: cabeçalho, os quatro cartões e o detalhe do Negociador (o padrão).
@@ -211,7 +208,7 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     // Direita: como funcionam e "Precisa de você" com o número do GET.
     assert.match(r.direita, /Como funcionam os agentes/);
     assert.match(r.direita, /Preço, desconto e acordo final são sempre seus\./);
-    assert.match(r.direita, /2 negociações esperando você Ver no Início/);
+    assert.match(r.direita, /2 negociações esperando você Ver em Para você/);
     assert.equal(r.estilos, 0, 'nenhum <style> nem style= na tela');
     const grades = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-grid').map((g: any) => g.getAttribute('min')));
     assert.deepEqual(grades, ['140px', '240px'], 'o resumo do dia e a grade dos cartões');
@@ -317,16 +314,16 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     assert.ok(r.centro.includes('Endereço do seu agente'));
     assert.ok(r.direita.includes('Por que a equipe ativa?'), r.direita);
 
-    // "Configurar o Negociador" abre a seção dele, com "← Agentes" e Agentes marcado no menu.
+    // "Configurar o Negociador" abre a seção dele, marcada no menu (R5-21: o Negociador é item do menu).
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes`);
     await esperar();
     await clicarBotao('Configurar o Negociador');
     await esperar();
     r = await ler();
     assert.equal(r.url, '/portal_corretor/ajustes?aba=negociador');
-    assert.deepEqual(r.ativa, ['agentes']);
-    assert.match(r.centro, /^Agentes Negociador/);
-    await clicarBotao('Agentes');
+    assert.deepEqual(r.ativa, ['negociador']);
+    assert.match(r.centro, /^Negociador/);
+    await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-nav')[0].dispatchEvent(new CustomEvent('urbi:nav-selecionar', { detail: { id: 'agentes' }, bubbles: true, composed: true })));
     await esperar();
     r = await ler();
     assert.equal(r.url, '/portal_corretor/ajustes?aba=agentes');

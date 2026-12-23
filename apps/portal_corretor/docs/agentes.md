@@ -202,10 +202,8 @@ delegada): mudar um muda o outro.
 
 ## Onde ficaram Negociador e Mensageiro
 
-Desde a versão 0.1.71, o menu de Ajustes tem seis itens: **Seu perfil · Agentes · Instagram e Canva · Funil e
-abordagens · Horário de atendimento · Privacidade**. **Negociador** e **Mensageiro** abrem pela tela
-Agentes; os endereços de antes continuam valendo (`/ajustes?aba=negociador`, `/ajustes/negociador`,
-`/ajustes?aba=mensageiro`). Abertos, o menu marca **Agentes** e o topo tem **← Agentes**.
+No menu de Ajustes, o grupo **Agentes** tem **Agentes**, **Negociador** e **Equipe**. O **Mensageiro** abre
+pela tela Agentes (`/ajustes?aba=mensageiro`), com o menu marcando **Agentes** e o topo com **← Agentes**.
 
 ## Os agentes como usuários de serviço
 

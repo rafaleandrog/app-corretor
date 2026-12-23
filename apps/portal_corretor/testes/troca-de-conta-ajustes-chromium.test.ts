@@ -125,6 +125,12 @@ window.todos = (n = app.shadowRoot, saida = []) => {
 };
 window.achar = (sel) => window.todos().find((e) => e.matches(sel)) ?? null;
 window.porTexto = (tag, texto) => window.todos().find((e) => e.localName === tag && e.textContent.trim().startsWith(texto)) ?? null;
+// "Desconectar" mora no menu "mais" do cartão do Instagram (R5-21).
+window.escolher = (texto) => {
+  const e = window.porTexto('urbi-dropdown-item', texto);
+  if (!e) throw new Error('não achei o item "' + texto + '"');
+  e.dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
+};
 window.clicar = (tag, texto) => {
   const e = window.porTexto(tag, texto);
   if (!e) throw new Error('não achei ' + tag + ' "' + texto + '"');
@@ -198,7 +204,7 @@ const editarObjecao = (p: any) =>
 for (const modo of MODOS) {
   test(`Conexões (${modo}): "Desconectar" confirmado depois da troca não desconecta o Instagram de B`, async (t) => {
     await cenario(t, modo, '/ajustes?aba=conexoes', '', async (p) => {
-      await p.evaluate(() => (window as any).clicar('urbi-botao', 'Desconectar'));
+      await p.evaluate(() => (window as any).escolher('Desconectar'));
       await esperar(p, 50);
       assert.equal(await p.evaluate(() => (window as any).confirmacoes.length), 1, 'a confirmação está aberta em A');
       await trocar(p);
@@ -217,7 +223,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR = (m: string, c: string, k: number) => m === 'POST' && k === 100;
-        w.clicar('urbi-botao', 'Desconectar');
+        w.escolher('Desconectar');
       });
       await esperar(p, 50);
       await p.evaluate(() => (window as any).confirmar(true));
@@ -240,7 +246,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.marco = w.chamadas.length;
-        w.clicar('urbi-botao', 'Desconectar');
+        w.escolher('Desconectar');
       });
       await esperar(p, 50);
       await p.evaluate(() => (window as any).confirmar(true));

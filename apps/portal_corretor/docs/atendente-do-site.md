@@ -113,7 +113,7 @@ No detalhe do Atendente, em Ajustes › Agentes:
 
 O pedido entra como o do formulário da Página: o cliente novo nasce com a origem **Página**, campanha
 **Atendente do site**, um negócio na primeira etapa do funil, a linha do tempo "Veio pelo Atendente do
-site: {última pergunta}" e a tarefa de responder (com a regra "Lead novo" ligada). As respostas daquela
+site: {última pergunta}" e a tarefa de responder (com a regra "Cliente novo" ligada). As respostas daquela
 conversa que já estavam guardadas quando o pedido é processado passam a ser do cliente, e as que chegam depois
 acompanham o cliente. Se o pedido for processado antes de a primeira resposta ser guardada, ou quase ao
 mesmo tempo que uma resposta, essa resposta pode ficar sem ligação com o cliente (a conversa continua na

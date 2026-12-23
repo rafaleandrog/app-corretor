@@ -1,7 +1,8 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import type { UrbiColunaTabela, UrbiVersoAPI } from '@urbiverso/sdk';
+import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { chamarApi, formularioEnviar, gesto, mensagemDeErro, opcoesChip, rotuloChip, lerPreparandoFunil } from '../apoio.js';
+import { estadoTela } from '../estados.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -17,6 +18,8 @@ const opcoesDe = (m: Record<string, string>) => Object.entries(m).map(([valor, r
 export class PcPlaybook extends LitElement {
   @state() private dados: { abordagens: Linha[]; etapas_sem_abordagem: Linha[] } | null = null;
   @state() private falha: string | null = null;
+  /** A etapa escolhida nos atalhos; vazia = a primeira que tem abordagem. */
+  @state() private etapa = '';
   /**
    * A conta em que a tela nasceu (a troca de conta a recria). O formulário e a releitura vão no mesmo
    * gesto: trocada a conta com o formulário aberto ou o envio em voo, nada é gravado, avisado nem relido.
@@ -70,14 +73,15 @@ export class PcPlaybook extends LitElement {
     ).then((r) => (r ? this.carregar() : undefined));
   }
 
-  private colunas(): UrbiColunaTabela[] {
-    return [
-      { id: 'etapa', label: 'Etapa', valor: (l) => `${(l as Linha).etapa_nome}` },
-      { id: 'temperatura', label: 'Temperatura', valor: (l) => ((l as Linha).temperatura ? temperatura((l as Linha).temperatura) : '') },
-      { id: 'abordagem', label: 'Abordagem' },
-      { id: 'canal', label: 'Por onde', valor: (l) => CANAL[(l as Linha).canal_sugerido] ?? '' },
-      { id: 'prazo', label: 'Prazo', alinhamento: 'direita', valor: (l) => `${(l as Linha).prazo_horas} h` },
-    ];
+  private linha(a: Linha) {
+    return html`<urbi-linha justificar="entre" alinhar="centro">
+      <urbi-stack expandir>
+        ${a.temperatura ? html`<urbi-linha><urbi-badge cor=${rotuloChip('temperatura', a.temperatura).cor ?? 'padrao'}>${temperatura(a.temperatura)}</urbi-badge></urbi-linha>` : nothing}
+        <urbi-prosa>${a.abordagem}</urbi-prosa>
+        <urbi-prosa papel="dica">${CANAL[a.canal_sugerido] ?? ''} · ${a.prazo_horas} h de prazo</urbi-prosa>
+      </urbi-stack>
+      <urbi-botao variante="fantasma" icone="fa-solid fa-pen" title="Editar" aria-label=${`Editar a abordagem ${temperatura(a.temperatura)} de ${a.etapa_nome}`} @click=${() => this.editar(a)}></urbi-botao>
+    </urbi-linha>`;
   }
 
   render() {
@@ -88,13 +92,20 @@ export class PcPlaybook extends LitElement {
       </urbi-banner>`;
     }
     if (!this.dados) return html`<urbi-loading></urbi-loading>`;
-    return html`<urbi-card titulo="Abordagens por etapa e temperatura" icone="fa-solid fa-route">
+    const etapas = [...new Set(this.dados.abordagens.map((a) => String(a.etapa_nome)))];
+    const escolhida = etapas.includes(this.etapa) ? this.etapa : (etapas[0] ?? '');
+    return html`<urbi-card titulo=${escolhida ? `Abordagens da etapa ${escolhida}` : 'Abordagens por etapa e temperatura'} icone="fa-solid fa-route">
       ${this.dados.etapas_sem_abordagem.length
         ? html`<span slot="acoes"><urbi-botao variante="texto" pequeno icone="fa-solid fa-plus" @click=${() => this.nova()}>Nova abordagem</urbi-botao></span>`
         : ''}
-      <urbi-prosa papel="secundario">Toque numa linha para editar. A abordagem vira atrasada depois do prazo, contado da entrada na etapa ou do último contato.</urbi-prosa>
-      <urbi-tabela responsivo="multiline" clicavel .colunas=${this.colunas()} .linhas=${this.dados.abordagens}
-        @urbi:tabela-click=${(e: CustomEvent) => this.editar(e.detail.linha as Linha)}></urbi-tabela>
+      <urbi-stack>
+        <urbi-prosa papel="secundario">A abordagem vira atrasada depois do prazo, contado da entrada na etapa ou do último contato.</urbi-prosa>
+        ${etapas.length
+          ? html`<urbi-chips-atalho aria-label="Etapa" .opcoes=${etapas.map((e) => ({ id: e, rotulo: e }))} ativo=${escolhida}
+              @urbi:chip-atalho:click=${(e: CustomEvent<{ id: string }>) => (this.etapa = e.detail.id)}></urbi-chips-atalho>`
+          : estadoTela('vazio', { icone: 'fa-solid fa-route', mensagem: 'Nenhuma abordagem ainda' })}
+        ${this.dados.abordagens.filter((a) => a.etapa_nome === escolhida).map((a) => this.linha(a))}
+      </urbi-stack>
     </urbi-card>`;
   }
 }

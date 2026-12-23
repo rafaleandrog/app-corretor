@@ -27,8 +27,9 @@ const ESTILOS = [
   { valor: 'minimalista', rotulo: 'Minimalista' },
 ];
 
-// Ajustes › Conta e marca (D-81, D-85, P13): logo e foto com rótulo e prévia, cores com amostra (#182
-// item 6), estilo, assinatura e tom de voz, num formulário na tela com Salvar. A marca é única: o Estúdio
+// Ajustes › Seu perfil (D-81, D-85, P13; rodada 5): os cartões Sua marca (logo, cores com amostra (#182
+// item 6), estilo, assinatura e tom de voz) e Referências, e a foto (`pc-marca-foto`, no cartão Você). O
+// Salvar é o da seção (`pc-tela-conta`), que chama `gravar()`. A marca é única: o Estúdio
 // a usa nas artes (o tom de voz vai aos textos), e a cor principal e a foto valem na página pública, nas
 // seleções e no portal. Mesmas rotas de antes (`/estudio/marca`).
 
@@ -52,10 +53,9 @@ const rascunhoDaMarca = (m: Marca): RascunhoMarca => ({
 export const OPCOES_TOM_VOZ = TONS_VOZ.map((id) => ({ id, ...ROTULO_TOM_VOZ[id] }));
 @customElement('pc-tela-marca')
 export class PcTelaMarca extends LitElement {
-  @state() private marca: Marca | null = null;
-  @state() private falha: string | null = null;
+  @state() protected marca: Marca | null = null;
+  @state() protected falha: string | null = null;
   @state() private rascunho: RascunhoMarca | null = null;
-  @state() private salvando = false;
   /** Salvar gravou a marca, mas o que está no ar não acompanhou: fica até refazer dar certo. */
   @state() private desatualizada = false;
   @state() private refazendo = false;
@@ -83,7 +83,7 @@ export class PcTelaMarca extends LitElement {
     void this.carregar();
   }
 
-  private async carregar() {
+  protected async carregar() {
     this.falha = null;
     try {
       this.marca = await this.vida.esperar(chamarApi('/estudio/marca'));
@@ -117,17 +117,21 @@ export class PcTelaMarca extends LitElement {
     if (this.rascunho) this.rascunho = { ...this.rascunho, [campo]: valor };
   }
 
-  /** Salvar marca (P13): o formulário inteiro num `PUT /estudio/marca`, como antes. */
-  private async salvar() {
+  /** Há o que gravar: o digitado difere da marca lida. */
+  pendente(): boolean {
+    if (!this.marca || !this.rascunho) return false;
+    return JSON.stringify(this.rascunho) !== JSON.stringify(rascunhoDaMarca(this.marca));
+  }
+
+  /** O formulário inteiro num `PUT /estudio/marca`, como antes. A recusa volta para quem salva a seção. */
+  async gravar(): Promise<void> {
     const r = this.rascunho;
-    if (!r || this.salvando) return;
-    this.salvando = true;
-    try {
-      const ok = await this.acao(() => enviar('PUT', '/estudio/marca', { ...r, assinatura: r.assinatura }), 'Marca salva.');
-      if (ok && this.marca) this.rascunho = rascunhoDaMarca(this.marca);
-    } finally {
-      this.salvando = false;
-    }
+    if (!r || !this.vida.vivo()) return;
+    const m: Marca = await this.vida.esperar(enviar('PUT', '/estudio/marca', { ...r, assinatura: r.assinatura }));
+    this.marca = m;
+    this.rascunho = rascunhoDaMarca(m);
+    if (m.vitrine_desatualizada === true) this.desatualizada = true;
+    else if (m.vitrine_desatualizada === false) this.desatualizada = false;
   }
 
   /** Refaz a página no ar (se publicada), as seleções e os portais com a marca salva. */
@@ -147,7 +151,7 @@ export class PcTelaMarca extends LitElement {
     }
   }
 
-  private async enviarArquivo(tipo: 'logo' | 'foto', e: CustomEvent) {
+  protected async enviarArquivo(tipo: 'logo' | 'foto', e: CustomEvent) {
     const f = ((e.detail.arquivos as File[]) ?? [])[0];
     if (!f) return;
     await this.acao(
@@ -184,6 +188,12 @@ export class PcTelaMarca extends LitElement {
     });
   }
 
+  protected avisoDaVitrine() {
+    return this.desatualizada
+      ? html`<urbi-banner variante="alerta">A marca foi salva, mas a sua página, as seleções ou o portal do cliente ainda mostram a marca anterior.<urbi-botao slot="acao" variante="secundario" icone="fa-solid fa-rotate" ?carregando=${this.refazendo} @click=${() => this.refazer()}>Atualizar o que está no ar</urbi-botao></urbi-banner>`
+      : '';
+  }
+
   render() {
     if (this.falha) {
       return html`<urbi-banner variante="erro">${this.falha}<urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao></urbi-banner>`;
@@ -191,9 +201,7 @@ export class PcTelaMarca extends LitElement {
     if (!this.marca || !this.rascunho) return html`<urbi-loading></urbi-loading>`;
     const m = this.marca;
     const r = this.rascunho;
-    const aviso = this.desatualizada
-      ? html`<urbi-banner variante="alerta">A marca foi salva, mas a sua página, as seleções ou o portal do cliente ainda mostram a marca anterior.<urbi-botao slot="acao" variante="secundario" icone="fa-solid fa-rotate" ?carregando=${this.refazendo} @click=${() => this.refazer()}>Atualizar o que está no ar</urbi-botao></urbi-banner>`
-      : '';
+    const aviso = this.avisoDaVitrine();
     return html`${aviso}<urbi-card titulo="Sua marca" icone="fa-solid fa-palette">
       <urbi-stack>
         <urbi-prosa papel="secundario">Usada nas artes do Estúdio, na sua página, nas seleções e no portal do cliente.</urbi-prosa>
@@ -206,15 +214,6 @@ export class PcTelaMarca extends LitElement {
             <urbi-seletor-arquivo label="Logo" texto=${m.logo_url ? 'Trocar o logo' : 'Enviar o logo'} icone="fa-solid fa-image" accept="image/png,image/jpeg,image/webp"
               @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarArquivo('logo', e)}></urbi-seletor-arquivo>
             <urbi-prosa papel="dica">PNG com fundo transparente fica melhor.</urbi-prosa>
-          </urbi-stack>
-          <urbi-stack>
-            <urbi-linha alinhar="centro">
-              <urbi-avatar nome="Sua foto" foto=${m.foto_url ?? ''} icone=${m.foto_url ? '' : 'fa-solid fa-user'} tamanho="56"></urbi-avatar>
-              <urbi-prosa papel="dica">${m.foto_url ? 'Sua foto atual' : 'Sem foto'}</urbi-prosa>
-            </urbi-linha>
-            <urbi-seletor-arquivo label="Sua foto (opcional)" texto=${m.foto_url ? 'Trocar a foto' : 'Enviar a foto'} icone="fa-solid fa-user" accept="image/png,image/jpeg,image/webp"
-              @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarArquivo('foto', e)}></urbi-seletor-arquivo>
-            <urbi-prosa papel="dica">Aparece na sua página e no portal do cliente.</urbi-prosa>
           </urbi-stack>
         </urbi-grid>
         <urbi-grid min="160px">
@@ -229,10 +228,7 @@ export class PcTelaMarca extends LitElement {
         <urbi-grid min="180px">
           ${escolhaUnica(OPCOES_TOM_VOZ, r.tom_voz, (id) => this.mudar('tom_voz', id), { selo: 'escolhido', nome: 'Tom de voz (artes do Estúdio)' })}
         </urbi-grid>
-        <urbi-prosa papel="dica">Esta marca vale em todo lugar. A cor principal e a sua foto aparecem para o cliente; salvar já atualiza o que está no ar e, se não conseguir, avisa aqui. Logo e foto são salvos ao escolher o arquivo.</urbi-prosa>
-        <urbi-linha justificar="fim">
-          <urbi-botao icone="fa-solid fa-check" ?carregando=${this.salvando} @click=${() => void this.salvar()}>Salvar marca</urbi-botao>
-        </urbi-linha>
+        <urbi-prosa papel="dica">Esta marca vale em todo lugar. A cor principal e a sua foto aparecem para o cliente; salvar já atualiza o que está no ar e, se não conseguir, avisa aqui. O logo é salvo ao escolher o arquivo.</urbi-prosa>
       </urbi-stack>
     </urbi-card>
     <urbi-card titulo="Referências" icone="fa-solid fa-images">
@@ -247,9 +243,29 @@ export class PcTelaMarca extends LitElement {
           </urbi-linha>`
         : ''}
       ${m.referencias.length < MAX_REFERENCIAS
-        ? keyed(this.seletorRefs, html`<urbi-seletor-arquivo label="Referências" accept="image/png,image/jpeg,image/webp" multiplo dica=${`Posts ou artes que você admira (até ${MAX_REFERENCIAS})`} @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarReferencias(e)}></urbi-seletor-arquivo>`)
+        ? keyed(this.seletorRefs, html`<urbi-seletor-arquivo drop label="Referências" accept="image/png,image/jpeg,image/webp" multiplo dica=${`Posts ou artes que você admira (até ${MAX_REFERENCIAS})`} @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarReferencias(e)}></urbi-seletor-arquivo>`)
         : ''}
       <urbi-prosa papel="dica">Só você vê. No Estúdio, "Fazer em outra ferramenta" pergunta quais referências entram na instrução, como inspiração de estilo.</urbi-prosa>
     </urbi-card>`;
+  }
+}
+
+/** A foto do corretor, no cartão "Você" de Seu perfil: salva ao escolher o arquivo. */
+@customElement('pc-marca-foto')
+export class PcMarcaFoto extends PcTelaMarca {
+  render() {
+    if (this.falha) {
+      return html`<urbi-banner variante="erro">${this.falha}<urbi-botao slot="acao" variante="secundario" @click=${() => this.carregar()}>Tentar de novo</urbi-botao></urbi-banner>`;
+    }
+    if (!this.marca) return html`<urbi-loading></urbi-loading>`;
+    const m = this.marca;
+    return html`${this.avisoDaVitrine()}<urbi-linha alinhar="centro" quebrar>
+      <urbi-avatar nome="Sua foto" foto=${m.foto_url ?? ''} icone=${m.foto_url ? '' : 'fa-solid fa-user'} tamanho="64"></urbi-avatar>
+      <urbi-stack expandir>
+        <urbi-seletor-arquivo label="Sua foto (opcional)" texto=${m.foto_url ? 'Trocar a foto' : 'Enviar a foto'} icone="fa-solid fa-camera" accept="image/png,image/jpeg,image/webp"
+          @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarArquivo('foto', e)}></urbi-seletor-arquivo>
+        <urbi-prosa papel="dica">${m.foto_url ? 'Sua foto atual.' : 'Sem foto.'} Aparece na sua página, nas seleções e no portal do cliente.</urbi-prosa>
+      </urbi-stack>
+    </urbi-linha>`;
   }
 }

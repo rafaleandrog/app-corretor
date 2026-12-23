@@ -152,8 +152,9 @@ test('rótulos do histórico e linha do menu', () => {
   assert.equal(rotuloDaExecucao({ decisao: 'passagem', bloqueado_por: 'ABAIXO_DO_RECUO' }), 'Bloqueado pela validação: piso do mandato');
   assert.equal(linhaDosAgentes([{ modelo: 'negociador', estado: 'ligado' }, { modelo: 'meu_agente', estado: 'ativacao_assistida' }, { modelo: 'atendente_site', estado: 'em_breve' }, { modelo: 'mensageiro', estado: 'em_breve' }]), '1 ligado · 2 em breve');
   assert.equal(linhaDeEstado('agentes', {}), 'quem trabalha com você');
-  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
-  assert.equal(itemDoMenu('negociador'), 'agentes');
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Seu perfil', 'Horário de atendimento', 'Privacidade', 'Agentes', 'Negociador', 'Equipe', 'WhatsApp', 'Instagram e Canva', 'Avisos', 'Funil e abordagens']);
+  // R5-21: o Negociador voltou a ser item do menu.
+  assert.equal(itemDoMenu('negociador'), 'negociador');
   assert.equal(itemDoMenu('mensageiro'), 'agentes');
   assert.equal(itemDoMenu('conexoes'), 'instagram');
   // O dia começa às 00:00 de Brasília: 03:00 em UTC.
@@ -469,7 +470,7 @@ test('manifesto: as rotas de Agentes são auxiliares de tela, nenhuma vira ferra
 
 const raiz = (f: string) => readFileSync(resolve(process.cwd(), f), 'utf8');
 
-test('tela Agentes: chama o app só por chamarApi/enviar, mostra "Nunca entra" e as permissões, e o Negociador tem "← Agentes"', () => {
+test('tela Agentes: chama o app só por chamarApi/enviar, mostra "Nunca entra" e as permissões, e o Mensageiro tem "← Agentes"', () => {
   const tela = raiz('frontend/telas/agentes.ts');
   assert.doesNotMatch(tela, /urbiVerso\.api\(|urbiVerso\.fetch\(|\bfetch\(/, 'só chamarApi/enviar (X-Conta)');
   assert.match(tela, /chamarApi\('\/agentes'\)/);
@@ -481,7 +482,7 @@ test('tela Agentes: chama o app só por chamarApi/enviar, mostra "Nunca entra" e
   const ajustes = raiz('frontend/telas/ajustes.ts');
   assert.match(ajustes, /<pc-ajustes-agentes \.ir=\$\{ir\}>/);
   assert.match(ajustes, /voltarAgentes/);
-  assert.match(ajustes, /Ver no Início/);
+  assert.match(ajustes, /Ver em Para você/);
 });
 
 // ------------------------------------------------------------------------------------------------

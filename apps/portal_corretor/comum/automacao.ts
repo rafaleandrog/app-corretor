@@ -23,7 +23,7 @@ export interface Regra {
 /** As cinco regras, na ordem da tela (P21). Decisão do lote A (#288): 1 a 4 ligadas, 5 desligada. */
 export const REGRAS: Regra[] = [
   {
-    chave: 'lead_novo', titulo: 'Lead novo', padrao_ativa: true, padrao_dias: null, dias_min: null, dias_max: null, unidade: null, quando: 'na_hora',
+    chave: 'lead_novo', titulo: 'Cliente novo', padrao_ativa: true, padrao_dias: null, dias_min: null, dias_max: null, unidade: null, quando: 'na_hora',
     descricao: 'Quando chega um lead, cria a tarefa “Responder” e avisa você.',
   },
   {

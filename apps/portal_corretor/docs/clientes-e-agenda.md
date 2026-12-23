@@ -300,7 +300,7 @@ app não decide valor nem desconto, e a IA não mexe nela.
 ### Ajustes › Funil
 
 Cada funil tem a sua lista de etapas, na ordem, com o **Conta como** e a chance de fechar (de 0 a
-100%), usada nas previsões. O corretor pode renomear, reordenar (setas), criar e tirar etapas, e salva
+100%), usada nas previsões. O corretor pode renomear, reordenar, criar e tirar etapas (pelo menu "mais" de cada linha), e salva
 um funil por vez. **Ganho** e **Perdido** são fixos, ficam no fim e só têm a chance editável.
 
 - **De 3 a 5 etapas em andamento** no funil de compra ("Use de 3 a 5 etapas abertas. Mais que isso
@@ -339,7 +339,7 @@ do cliente.
 `contato_nome` e, na visita, `imovel_id` e `imovel_codigo`; `contato_id` que não é um id responde 422.
 
 **Lembrete de visita:** um dia antes de cada visita pendente (ou no prazo escolhido em Ajustes ›
-Horário de atendimento), você recebe uma notificação na plataforma com a visita, a hora, o
+Avisos, na regra "Visita marcada"), você recebe uma notificação na plataforma com a visita, a hora, o
 cliente e o local. Clicar nela abre o Início na agenda dos próximos 14 dias.
 - Visita feita, cancelada ou removida antes da hora não gera lembrete.
 - Visita marcada para dali a menos tempo que o prazo também não gera.
