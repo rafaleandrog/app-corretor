@@ -508,32 +508,28 @@ test('atividade criada com a ficha do cliente aberta: só ela relê, uma vez, e 
   });
 });
 
-test('à direita do Funil, a tarefa só relê o cliente e a Nova visita vai à ficha dele; pelo caminho antigo, a ficha fica', async (t) => {
+test('com a ficha aberta pelo Funil ou pelo caminho antigo, a tarefa e a visita só releem o cliente, sem sair da página', async (t) => {
   await noApp(t, async (pagina) => {
     const FICHA = '/portal_corretor/clientes?item=101';
     const FUNIL = '/portal_corretor/clientes?visao=funil&item=101';
     const casos = [
-      ['/clientes?visao=funil&item=101', 'pc-ficha-contato-funil', 'Nova tarefa', FUNIL],
-      ['/clientes?visao=funil&item=101', 'pc-ficha-contato-funil', 'Nova visita', FICHA],
-      ['/clientes/101', 'pc-ficha-contato-foco', 'Nova tarefa', FICHA],
-      ['/clientes/101', 'pc-ficha-contato-foco', 'Nova visita', FICHA],
+      ['/clientes?visao=funil&item=101', 'Nova tarefa', FUNIL],
+      ['/clientes?visao=funil&item=101', 'Nova visita', FUNIL],
+      ['/clientes/101', 'Nova tarefa', FICHA],
+      ['/clientes/101', 'Nova visita', FICHA],
     ];
-    for (const [endereco, coluna, opcao, destino] of casos) {
+    for (const [endereco, opcao, destino] of casos) {
       await comFicha(pagina, endereco);
-      const r = await pagina.evaluate(async ([o, c]: string[]) => {
+      const r = await pagina.evaluate(async (o: string) => {
         const w = window as any;
-        const antes = w.achar(c);
+        const antes = w.achar('pc-ficha-contato-foco');
         w.criar(o);
         await w.app.updateComplete;
         await w.preencher(101);
         await w.salvar();
-        return { havia: !!antes, mesma: w.achar(c) === antes, lidas: w.lidas, ficha: !!w.achar('pc-ficha-contato-foco'), url: location.pathname + location.search };
-      }, [opcao, coluna]);
-      const caso = `${endereco}, ${opcao}`;
-      const saiDoFunil = destino === FICHA && coluna === 'pc-ficha-contato-funil';
-      assert.deepEqual([r.havia, r.mesma, r.ficha, r.url], [true, !saiDoFunil, destino === FICHA, destino], caso);
-      // Ao sair do Funil, a coluna relê pelo aviso e a ficha nova lê ao abrir.
-      assert.equal(r.lidas, saiDoFunil ? 2 : 1, caso);
+        return { mesma: !!antes && w.achar('pc-ficha-contato-foco') === antes, lidas: w.lidas, url: location.pathname + location.search };
+      }, opcao);
+      assert.deepEqual(r, { mesma: true, lidas: 1, url: destino }, `${endereco}, ${opcao}`);
     }
   });
 });

@@ -49,6 +49,9 @@ export function instanteDaUrl(v: unknown): string | null {
   return Number.isNaN(t.getTime()) ? null : t.toISOString();
 }
 
+/** O nome de cada filtro pronto, igual na Lista e no Funil de Clientes. */
+export const ROTULO_PRONTO: Record<FiltroPronto, string> = { novos: 'Novos', sem_contato: 'Sem contato', quentes: 'Quentes', retorno_vencido: 'Retorno vencido' };
+
 /**
  * Parâmetros de `GET /contatos` para um filtro pronto. `quentes` vira a temperatura; `sem_contato`
  * usa o N de Ajustes › Horário de atendimento (`dias_cliente_parado`).
@@ -623,4 +626,9 @@ export function chipsDoPerfilBusca(perfil: unknown): string[] {
   const area = numero(p.area_min_m2 ?? p.area_min);
   if (area) chips.push(`${area} m² ou mais`);
   return chips;
+}
+
+/** "O que procura" da lista de Clientes: o perfil de busca numa linha; sem ele, o interesse do cadastro (`observacoesDoCadastro`). */
+export function oQueProcura(c: { perfil_busca?: unknown; observacoes?: string | null }): string {
+  return chipsDoPerfilBusca(c.perfil_busca).join(' · ') || (/^Interesse: (.+)$/m.exec(c.observacoes ?? '')?.[1].trim() ?? '');
 }

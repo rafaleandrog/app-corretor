@@ -151,11 +151,17 @@ test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha
     const t0: any = await pagina.evaluate(() => {
       const w = window as any;
       const tab = w.todos(document.querySelector('pc-negociacoes-lista'), 'urbi-tabela')[0];
-      return { url: location.search, colunas: tab?.colunas?.map((c: any) => c.label), cliente: tab?.linhas?.[0]?.contato_nome, foco: !!document.querySelector('pc-negociacao-foco') };
+      const linha = tab?.colunas?.map((c: any) => {
+        const div = document.createElement('div');
+        w.render(c.render(tab.linhas[0]), div);
+        return w.profundo(div);
+      });
+      return { url: location.search, colunas: tab?.colunas?.map((c: any) => c.label), linha, foco: !!document.querySelector('pc-negociacao-foco') };
     });
     assert.doesNotMatch(t0.url, /item=/, 'sem negociação aberta, nada abre sozinho');
-    assert.deepEqual(t0.colunas, ['Cliente', 'Imóvel', 'Estado', 'Última oferta', 'Pedido', 'Diferença', 'Quem negocia', 'Última rodada']);
-    assert.equal(t0.cliente, 'Ana Ribeiro');
+    assert.deepEqual(t0.colunas, ['Negociação', 'Última oferta', 'A vez é de', 'Prazo', 'Quem negocia']);
+    assert.match(t0.linha[0], /Ana Ribeiro Casa 4 quartos, Jardim Botânico/);
+    assert.match(t0.linha[1], /R\$ 1\.320\.000 rodada 1 · (agora|há )/, 'o valor, a rodada e há quanto tempo');
     assert.equal(t0.foco, false);
     await pagina.evaluate(() => {
       const w = window as any;
@@ -165,23 +171,17 @@ test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha
     await esperar();
     const r: any = await pagina.evaluate(() => {
       const w = window as any;
-      const l = w.todos(document.querySelector('pc-negociacoes-lista'), 'urbi-lista')[0];
-      const div = document.createElement('div');
-      w.render(l.render_item(l.itens[0]), div);
       const foco = document.querySelector('pc-negociacao-foco');
       return {
         url: location.search,
-        lista: w.profundo(div),
+        lista: !!document.querySelector('pc-negociacoes-lista'),
         centro: w.profundo(foco),
         tabela: w.todos(foco, 'urbi-tabela').length,
         escada: w.todos(foco, 'urbi-lista').length,
       };
     });
     assert.match(r.url, new RegExp(`item=${R.nid}`), 'clicar na linha abre a negociação');
-    assert.match(r.lista, /Ana Ribeiro/);
-    assert.match(r.lista, /Casa 4 quartos, Jardim Botânico/);
-    assert.match(r.lista, /R\$ 1,32 mi × R\$ 1,45 mi · −9%/);
-    assert.match(r.lista, /Você · (agora|há )/, 'quem conduz e o tempo desde a última rodada');
+    assert.equal(r.lista, false, 'a negociação abre como página, sem a lista ao lado');
     assert.match(r.centro, /Ana Ribeiro · Casa 4 quartos, Jardim Botânico/);
     assert.match(r.centro, /Rodada 1 de 4/);
     assert.equal(r.tabela, 0, 'a escada não é mais a tabela de 8 colunas');
@@ -201,8 +201,15 @@ test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha
         corpos: w.corpos.filter((c: any) => c.direcao === 'vendedor'),
         confirmacoes: w.confirmacoes.slice(),
         alertas: w.alertas.slice(),
-        listas: w.chamadas.filter((c: string) => c.startsWith('GET /negociacoes?')).length,
       };
+    });
+    // Voltar para a aba: a lista é montada de novo e lê os valores que a página mudou.
+    const listas = await pagina.evaluate(async () => {
+      const w = window as any;
+      history.replaceState(null, '', location.pathname + '?visao=negociacoes');
+      w.desenhar();
+      await new Promise((r) => setTimeout(r, 150));
+      return w.chamadas.filter((c: string) => c.startsWith('GET /negociacoes?')).length;
     });
     assert.deepEqual(depois.confirmacoes, ['Abaixo do ponto de recuo']);
     assert.equal(depois.corpos.length, 2);
@@ -210,7 +217,7 @@ test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha
     assert.equal(depois.corpos[1].confirmar_abaixo_do_recuo, true);
     assert.equal(depois.corpos[1].valor_c, 130_000_000);
     assert.deepEqual(depois.alertas, []);
-    assert.ok(depois.listas > antes, 'a lista relê depois de agir (#188)');
+    assert.ok(listas > antes, 'a lista relê ao voltar, depois de agir (#188)');
   } finally {
     await navegador.close();
   }

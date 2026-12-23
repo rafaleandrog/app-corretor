@@ -122,7 +122,7 @@ async function montar(pw: any) {
   return { navegador, pagina };
 }
 
-test('Negociações no Chromium: lista, faixa, sigilo mascarado, sugestão editada abaixo do recuo e mandato que recusa recuo acima do alvo', async (t) => {
+test('Negociações no Chromium: a página com a faixa, sigilo mascarado, sugestão editada abaixo do recuo e mandato que recusa recuo acima do alvo', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
@@ -133,13 +133,7 @@ test('Negociações no Chromium: lista, faixa, sigilo mascarado, sugestão edita
     let r: any = await pagina.evaluate(() => {
       const w = window as any;
       return {
-        // O urbi-lista (sem registro no teste) recebe as linhas e o render_item: desenha-se a primeira aqui.
-        lista: (() => {
-          const l = w.todos(document.querySelector('pc-negociacoes-lista'), 'urbi-lista')[0];
-          const div = document.createElement('div');
-          w.render(l.render_item(l.itens[0]), div);
-          return w.profundo(div);
-        })(),
+        lista: !!document.querySelector('pc-negociacoes-lista'),
         centro: w.profundo(document.querySelector('pc-negociacao-foco')),
         // Botões de ação no corpo do card (o urbi-card não tem slot "acao").
         semSlotAcao: w.todos(document, 'urbi-botao').every((b: any) => b.getAttribute('slot') !== 'acao'),
@@ -148,10 +142,8 @@ test('Negociações no Chromium: lista, faixa, sigilo mascarado, sugestão edita
         chamadas: w.chamadas.slice(),
       };
     });
-    // Lista: última oferta × pedido.
-    assert.match(r.lista, /Ana Ribeiro/);
-    assert.match(r.lista, /−9%/);
-    // O mandato (com o sigilo) só vem da rota própria; a lista e o detalhe não o pedem por outro caminho.
+    assert.equal(r.lista, false, 'a negociação é uma página: a lista não fica ao lado');
+    // O mandato (com o sigilo) só vem da rota própria; o detalhe não o pede por outro caminho.
     assert.ok(r.chamadas.includes('GET /negociacoes/1/mandato'));
     assert.ok(r.chamadas.every((c: string) => !/mandato/.test(c) || c === 'GET /negociacoes/1/mandato'));
     // Centro: faixa com o recuo mascarado, escada, última fala e a sugestão com as validações.

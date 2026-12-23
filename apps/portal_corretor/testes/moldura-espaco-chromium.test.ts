@@ -5,10 +5,9 @@ import { build } from 'esbuild';
 
 // Espaço da moldura v3 (D-155, rodada 4; specs/layout/README.md § 7): duas colunas, a lista e o foco, no
 // `urbi-3-colunas` com a largura de uma das quatro formas da rodada 5 (o centro vazio fica com 0 e os dois gaps
-// de 8 px somam os 16 px entre elas), e o contexto dentro do foco. O centro solto (quadro do Funil, feed do Estúdio) segue nas três colunas da v2: laterais
-// de 360 e 340 px e o centro com o resto. Mede em 1280, 1440 e 1920 px, com a moldura de verdade
-// (`moldura()`) e substitutos dos primitivos só com a geometria dos docs do bundle. O respiro (24 px) é
-// modelo, como em moldura-largura. Sem Playwright instalado, pula.
+// de 8 px somam os 16 px entre elas), e o contexto dentro do foco.
+// Mede em 1280, 1440 e 1920 px, com a moldura de verdade (`moldura()`) e substitutos dos primitivos só com a
+// geometria dos docs do bundle. O respiro (24 px) é modelo, como em moldura-largura. Sem Playwright instalado, pula.
 
 function playwright(): any {
   try {
@@ -65,8 +64,6 @@ const CASOS = {
   menuFoco: { menu: '/ajustes', forma: 'menu-foco', lista: html\`passos\`, centro: html\`passo\`, contexto: html\`qualidade\` },
   meio: { menu: '/pagina', forma: 'meio', lista: html\`formulário\`, centro: html\`prévia\` },
   semContexto: { menu: '/imoveis', lista: html\`lista\`, centro: html\`vazio\`, contexto: nothing },
-  // O Funil: o quadro solto no slot do centro (como clientes.ts), nas três colunas da v2.
-  funilSolto: { menu: '/clientes', lista: html\`filtros\`, centro: html\`<div slot="centro">quadro</div>\`, centroSolto: true, contexto: html\`dica\` },
 };
 window.desenhar = (caso) => {
   const pintar = () => render(moldura(CASOS[caso], pintar), document.getElementById('raiz'));
@@ -77,7 +74,7 @@ window.desenhar = (caso) => {
 };
 `;
 
-test('moldura v3: duas colunas com a proporção da forma, 16 px entre elas e o contexto no foco; o centro solto segue em 360 · resto · 340', async (t) => {
+test('moldura v3: duas colunas com a proporção da forma, 16 px entre elas e o contexto no foco', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const pacote = await build({
@@ -109,11 +106,6 @@ test('moldura v3: duas colunas com a proporção da forma, 16 px entre elas e o 
         assert.equal(m.centro, -1, `${largura}px ${caso}: nada no centro`);
       }
       assert.match((await medir(largura, 'ficha')).foco, /ficha\s*contexto/, `${largura}px: o contexto fica no foco, embaixo do centro`);
-      const solto = await medir(largura, 'funilSolto');
-      assert.equal(solto.tag, 'urbi-3-colunas', `${largura}px: o centro solto segue nas três colunas`);
-      assert.equal(solto.esquerda, 360);
-      assert.equal(solto.direita, 340);
-      assert.equal(solto.centro, largura - 48 - 360 - 340, `${largura}px: o centro solto fica com o resto`);
     }
   } finally {
     await navegador.close();

@@ -6,7 +6,7 @@ import { nothing } from 'lit';
 import { acoesDoCabecalho, fraseDoCabecalho, informarFrase, soltarFrase, voltarDoCabecalho } from '../frontend/cabecalho';
 import { ENDERECOS, resolverEndereco, contatoDoEndereco } from '../frontend/enderecos';
 import { ESTADOS, estadoDaFalha, estadoTela, type EstadoTela } from '../frontend/estados';
-import { DUAS_COLUNAS, FORMAS, LARGURAS, largurasDuasColunas, moldura, telaInteira, type FormaColunas } from '../frontend/moldura';
+import { DUAS_COLUNAS, FORMAS, largurasDuasColunas, moldura, telaInteira, type FormaColunas } from '../frontend/moldura';
 import { destinoDeCriar, OPCOES_CRIAR } from '../frontend/criar';
 import { abrirAssistente, abrirAssistenteSobre, assistenteAberto, fecharAssistente, janelaAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
 import { itemDaUrl, itemNaUrl, pedidoDeCriar } from '../frontend/visual';
@@ -165,10 +165,6 @@ test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, 
   const semContexto = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO' }, () => {}));
   assert.match(semContexto, /slot="direita" expandir>CENTRO<\/urbi-hospedeiro>/);
   assert.doesNotMatch(semContexto, /urbi-estado-vazio/);
-  // Centro solto (quadro do Funil): segue nas três colunas da v2 até a fase da tela.
-  const solto = texto(moldura({ menu: '/clientes', lista: 'LISTA', centro: 'SOLTO', centroSolto: true, contexto: 'CONTEXTO' }, () => {}));
-  assert.match(solto, /<urbi-3-colunas\s+largura-esquerda="360px" largura-direita="340px"[\s\S]*LISTA[\s\S]*SOLTO[\s\S]*slot="direita" expandir>CONTEXTO/);
-  assert.deepEqual(LARGURAS, { lista: '360px', contexto: '340px' });
   // Sem lista: só foco e contexto, no `urbi-2x1`.
   const dois = texto(moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
   assert.match(dois, /<urbi-2x1>\s*<urbi-hospedeiro slot="esquerda" expandir>CENTRO<\/urbi-hospedeiro>\s*<urbi-hospedeiro slot="direita" expandir>CONTEXTO/);
@@ -214,9 +210,9 @@ test('o Assistente é uma janela por cima da tela: leva o contato em foco e não
   lembrarTela('/clientes/7');
   lembrarContato({ id: 7, nome: 'Ana Souza' });
   const op = { menu: '/clientes', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' };
-  const telas = () => [moldura(op, () => {}), moldura({ ...op, centroSolto: true }, () => {}), moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}), telaInteira('TABELA')].map(texto);
+  const telas = () => [moldura(op, () => {}), moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}), telaInteira('TABELA')].map(texto);
   const fechado = telas();
-  assert.equal(fechado[3], '<urbi-hospedeiro expandir>TABELA</urbi-hospedeiro>', 'a lista na largura toda');
+  assert.equal(fechado[2], '<urbi-hospedeiro expandir>TABELA</urbi-hospedeiro>', 'a lista na largura toda');
   assert.match(texto(janelaAssistente()), /^<urbi-janela titulo="Assistente" arrastavel \?aberta=""/, 'montada e fechada');
 
   abrirAssistente();
