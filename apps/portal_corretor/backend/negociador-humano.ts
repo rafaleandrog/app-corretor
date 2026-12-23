@@ -6,7 +6,7 @@ import { semSigilo } from '../comum/negociacao';
 import { assincrono, erro, guardarCorretor, id } from './acesso';
 import { encerrada, NAO_ENCONTRADA } from './negociacao';
 import { contaDoRequest } from './vitrine';
-import { avisarNegociador, convitesDaConta, negociadoresDaConta } from './negociador-padrao';
+import { avisarNegociador, convitesDaConta, MENSAGEM_SO_TITULAR, negociadoresDaConta, recusaPorNaoTitular } from './negociador-padrao';
 
 // Negociador humano (bloco D7; spec 11.6, 14, D-94, D-108). O corretor convida, para a PRÓPRIA conta,
 // uma pessoa que conduz negociações. Quem autoriza é o shell: só o titular da conta convida para ela
@@ -47,18 +47,10 @@ export const ERROS_CONVITE: Record<string, { status: number; mensagem: string }>
   EMAIL_SISTEMA_INDISPONIVEL: { status: 422, mensagem: 'O e-mail da plataforma está desligado nesta instância: o convite não pode ser enviado. Fale com o administrador da instância.' },
 };
 
-/**
- * Recusas do shell que, nestas rotas, querem dizer a mesma coisa: quem chama não é titular da conta ativa
- * (sem titularidade nenhuma, `SEM_PAPEL`; titular só de outra conta, `CONTA_ALHEIA`). Saem com código do
- * app porque a tela traduz os da plataforma pela frase de Convidar corretores (`frontend/estados.ts`).
- */
-const NAO_TITULAR = new Set(['PROVISIONA_SEM_PAPEL', 'PROVISIONA_CONTA_ALHEIA']);
-const MENSAGEM_SO_TITULAR = 'Só o titular da conta convida e gerencia negociadores. Peça à equipe da plataforma para tornar você titular desta conta. O Negociador IA continua funcionando.';
-
 /** Traduz o `ErroProvisionamento` (ou relança o que não é dele). */
 function responderErroConvite(res: Response, e: unknown) {
   const falha = e as { codigo?: string; status?: number; message?: string };
-  if (NAO_TITULAR.has(String(falha?.codigo))) return erro(res, 403, 'CONVITE_SO_TITULAR', MENSAGEM_SO_TITULAR);
+  if (recusaPorNaoTitular(e)) return erro(res, 403, 'CONVITE_SO_TITULAR', MENSAGEM_SO_TITULAR);
   const conhecido = typeof falha?.codigo === 'string' ? ERROS_CONVITE[falha.codigo] : undefined;
   if (!conhecido) throw e;
   return erro(res, typeof falha.status === 'number' ? falha.status : conhecido.status, falha.codigo!, conhecido.mensagem);

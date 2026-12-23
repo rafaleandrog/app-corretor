@@ -689,7 +689,9 @@ alguém da equipe dele. É opcional: o padrão continua sendo o Negociador IA. A
 
 ### Como o corretor convida e atribui
 
-Só o **titular da conta** convida, vê os convites e atribui negociações a uma pessoa. O corretor que criou a
+Entre os corretores, só o **titular da conta** convida, vê os convites, escolhe o negociador padrão e atribui
+negociações a uma pessoa. A equipe da plataforma com o papel `operacao` também pode, quando atende a conta e
+abre estas telas (é preciso ser também corretor ou administrador do app). O corretor que criou a
 conta ao aceitar o convite da equipe já é titular; em conta mais antiga, a equipe da plataforma marca o titular.
 Quem não é titular vê, no lugar do convite, o aviso do que pedir.
 
@@ -710,8 +712,9 @@ Quem não é titular vê, no lugar do convite, o aviso do que pedir.
    novas voltam a nascer com o Negociador IA, sem atribuição nem aviso. Isso vale para as que o
    app cria numa ação sua (como mover o negócio para Proposta) e também para as abertas pelas
    reações e mensagens do cliente: ali o app confere ao menos o papel e o acesso da pessoa, e,
-   sem como conferir o acesso, a negociação nasce com o Negociador IA. Escolher
-   **Negociador IA (padrão)** tira a pessoa.
+   sem como conferir o acesso, a negociação nasce com o Negociador IA. Se quem cria a negociação não é
+   titular da conta, ela também vai para a pessoa escolhida, com a mesma conferência de papel e acesso.
+   Escolher **Negociador IA (padrão)** tira a pessoa.
 
 Quando o convite não sai, a tela diz por quê. Os casos mais comuns:
 
@@ -778,7 +781,9 @@ Sem isto, o convite é recusado com a mensagem do código correspondente:
   botão **Sem titular** dessa tela mostra as contas que faltam: conta criada antes de a plataforma ter titular
   não ganha um sozinha. **Na atualização para a versão 0.1.90**, marque os titulares antes de instalar. O
   convite de negociador que um corretor enviou antes dela e ainda está pendente deixa de valer no aceite:
-  revogue e convide de novo.
+  **depois de instalar a 0.1.90**, revogue e convide de novo. Não adianta refazer o convite antes: ele também
+  sairia pelo papel antigo e seria recusado no aceite. A alternativa é esperar o aceite ou o vencimento dos
+  convites pendentes antes de instalar.
 - **Admin › Instaláveis › Apps › Portal do Corretor:** o provisionamento de externos ligado (master
   switch) e a capacidade **admitir em conta existente**. A capacidade "criar conta" é a que a
   equipe da plataforma já usa para convidar corretores.

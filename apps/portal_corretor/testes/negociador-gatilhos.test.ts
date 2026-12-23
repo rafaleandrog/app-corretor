@@ -327,6 +327,34 @@ test('negociador padrão que perdeu o papel: a nova nasce com a IA, sem atribui�
   assert.equal(avisos.enviadas.length, 0);
 });
 
+test('negociador padrão, quem cria não é titular da conta: a pessoa é mantida pelo papel e pelo nível; outra recusa dá a IA', async () => {
+  const casos: [string, number[], number[], 'humano' | 'ia'][] = [
+    ['PROVISIONA_SEM_PAPEL', [5, 6], [], 'humano'],
+    ['PROVISIONA_CONTA_ALHEIA', [5, 6], [], 'humano'],
+    ['PROVISIONA_SEM_PAPEL', [6], [], 'ia'], // perdeu o papel
+    ['PROVISIONA_CONTA_ALHEIA', [5, 6], [5], 'ia'], // nível efetivo `nenhuma`
+    ['PROVISIONA_NAO_LIBERADA', [5, 6], [], 'ia'], // não é falta de titularidade
+  ];
+  for (const [codigo, papeis, semAcesso, esperado] of casos) {
+    const caso = `${codigo} papel=${papeis} semAcesso=${semAcesso}`;
+    const banco = new BancoFalso(UNICOS);
+    const avisos = notificacoesFalsas();
+    const a = await base(banco, 100);
+    await comServidor(rotas, corretor(1, 100), banco, shellFalso(), async (chamar) => {
+      assert.equal((await chamar('PUT', '/negociador/config', { negociador_padrao_id: 5, conduz_padrao: 'humano' })).status, 200);
+    });
+    const shell = shellFalso(papeis, semAcesso);
+    shell.externos.listarConvites = async () => { throw Object.assign(new Error('texto técnico'), { codigo, status: 403 }); };
+    await comServidor(rotas, corretor(1, 100, { notificacoes: avisos }), banco, shell, async (chamar) => {
+      const n = await chamar('POST', '/negociacoes', { negocio_id: a.negocio.id, imovel_id: a.imovel.id });
+      assert.equal(n.status, 201, caso);
+      assert.deepEqual([n.corpo.conduzida_por, n.corpo.negociador_usuario_id ?? null], esperado === 'humano' ? ['humano', 5] : ['ia', null], caso);
+    });
+    assert.deepEqual(banco.linhas('atribuicoes_negociacao').map((x) => x.usuario_id), esperado === 'humano' ? [5] : [], caso);
+    assert.deepEqual(avisos.enviadas.map((x) => x.usuario), esperado === 'humano' ? [5] : [], caso);
+  }
+});
+
 test('atribuir: a pessoa recebe o aviso direto uma vez; repetir a mesma atribuição não avisa de novo', async () => {
   const banco = new BancoFalso(UNICOS);
   const avisos = notificacoesFalsas();

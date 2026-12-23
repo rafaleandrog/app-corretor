@@ -207,6 +207,18 @@ test('convite: os erros do SDK chegam traduzidos, com o código e o HTTP do SDK'
       }
     });
   }
+  // Escolher o negociador padrão em Ajustes passa pela mesma lista: mesma recusa, nada gravado. Outro erro sobe com o código dele.
+  for (const [codigo, esperado] of [['PROVISIONA_SEM_PAPEL', 'CONVITE_SO_TITULAR'], ['PROVISIONA_CONTA_ALHEIA', 'CONVITE_SO_TITULAR'], ['PROVISIONA_NAO_LIBERADA', 'PROVISIONA_NAO_LIBERADA']]) {
+    const shell = shellFalso();
+    Object.assign(shell.externos, { listarConvites: async () => { throw Object.assign(new Error('texto técnico'), { codigo, status: 403 }); } });
+    const banco = new BancoFalso(UNICOS);
+    await comServidor(rotas, corretor(1, 100), banco, shell, async (chamar) => {
+      const r = await chamar('PUT', '/negociador/config', { negociador_padrao_id: 5, conduz_padrao: 'humano' });
+      assert.deepEqual([r.status, r.corpo.codigo], [403, esperado], codigo);
+      if (esperado === 'CONVITE_SO_TITULAR') assert.match(r.corpo.mensagem, /^Só o titular da conta convida e gerencia negociadores/);
+      assert.equal(banco.linhas('config_negociador').length, 0, codigo);
+    });
+  }
   // A entrega do e-mail falhou, mas o convite existe: 202 com o aviso, nunca erro.
   await comServidor(rotas, corretor(1, 100), new BancoFalso(UNICOS), shellFalso({ codigo: 'CONVITE_EMAIL_FALHOU', status: 502 }), async (chamar) => {
     const r = await chamar('POST', '/negociador/convites', { email: 'pessoa@exemplo.com' });

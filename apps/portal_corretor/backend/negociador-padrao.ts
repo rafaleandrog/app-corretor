@@ -9,6 +9,16 @@ import { avisoDeAtribuicao, conducaoPadrao, type ConfigEntrada, type Conducao } 
 type Shell = Request['shell'];
 type Notificacoes = Request['notificacoes'];
 
+/**
+ * Recusas do shell que, nas rotas do negociador, querem dizer a mesma coisa: quem chama não é titular da
+ * conta ativa (sem titularidade nenhuma, `SEM_PAPEL`; titular só de outra conta, `CONTA_ALHEIA`; contas.md
+ * § Códigos de erro). Saem como `CONVITE_SO_TITULAR`, código do app, porque a tela traduz os da plataforma
+ * pela frase de Convidar corretores (`frontend/estados.ts`).
+ */
+const NAO_TITULAR = new Set(['PROVISIONA_SEM_PAPEL', 'PROVISIONA_CONTA_ALHEIA']);
+export const recusaPorNaoTitular = (e: unknown) => NAO_TITULAR.has(String((e as { codigo?: string } | null)?.codigo));
+export const MENSAGEM_SO_TITULAR = 'Só o titular da conta convida e gerencia negociadores. Peça à equipe da plataforma para tornar você titular desta conta. O Negociador IA continua funcionando.';
+
 /** Convites desta conta para negociador (os de admitir em conta existente; o de criar a conta do corretor fica de fora). */
 export async function convitesDaConta(shell: NonNullable<Shell>, conta: number, status?: ConviteApp['status']) {
   const r = await shell.externos.listarConvites({ contaAlvo: conta, limite: 200, ...(status ? { status } : {}) });
@@ -60,9 +70,10 @@ export const shellConfereNegociadores = (shell: Shell | null | undefined): shell
  * Quem conduz a negociação nova desta conta (D-94). Com o padrão `humano`, a pessoa só recebe se ainda
  * é negociador desta conta com o papel e com acesso ao app (nível efetivo diferente de `nenhuma`):
  * - o shell confere tudo (convites, papel e nível): a pessoa tem de estar na lista da conta;
- * - sem os convites (o listener pode não tê-los), o papel e o nível efetivo ainda são conferidos — a
- *   conta da pessoa foi conferida ao ser escolhida em Ajustes › Negociador;
- * - sem como conferir o nível (nem o papel), ou com a conferência falhando, a negociação nasce com o
+ * - sem os convites (o listener pode não tê-los, e o shell os recusa a quem não é titular da conta), o
+ *   papel e o nível efetivo ainda são conferidos — a conta da pessoa foi conferida ao ser escolhida em
+ *   Ajustes › Negociador;
+ * - sem como conferir o nível (nem o papel), ou com a conferência falhando por outro motivo, a negociação nasce com o
  *   Negociador IA, o padrão (issue #157: o humano gravado não vale sem o nível efetivo).
  */
 export async function conducaoNova(shell: Shell | null | undefined, conta: number, config: ConfigEntrada): Promise<Conducao> {
@@ -71,8 +82,13 @@ export async function conducaoNova(shell: Shell | null | undefined, conta: numbe
   const ia: Conducao = { conduzida_por: 'ia', negociador_usuario_id: null };
   try {
     if (shellConfereNegociadores(shell)) {
-      const pessoa = (await negociadoresDaConta(shell, conta)).find((n) => n.usuario_id === c.negociador_usuario_id);
-      return pessoa?.tem_papel ? c : ia;
+      try {
+        const pessoa = (await negociadoresDaConta(shell, conta)).find((n) => n.usuario_id === c.negociador_usuario_id);
+        return pessoa?.tem_papel ? c : ia;
+      } catch (e) {
+        // Quem cria a negociação não é titular: segue abaixo, pelo papel e pelo nível. Outra falha dá a IA.
+        if (!recusaPorNaoTitular(e)) throw e;
+      }
     }
     // O tipo promete os dois helpers; o objeto em tempo de execução pode não tê-los (sem eles, a IA).
     const s = shell as Partial<NonNullable<Shell>> | null | undefined;

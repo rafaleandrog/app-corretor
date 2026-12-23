@@ -271,7 +271,7 @@ Manifesto (desenho completo; **no MVP sai o papel `cliente`, o `roles_externos` 
 
 > **Superado (22/12/2026, #440):** `provisiona_externos.papel_externo` ficou obsoleto na plataforma (reprova a partir de 21/01/2027) e saiu do manifesto. Quem convida para a própria conta é o **titular da conta**, atributo do vínculo no shell (≥ 0.57.13), não o papel `corretor`. `provisiona_externos.papel: "operacao"` continua.
 
-**Negociador humano (1.2, D-97, D-108):** `roles_externos.escrita` ganha `negociador`, e o corretor passa a convidar externos com esse papel (o convite não pede CRECI, D-94). Só funciona com a política "permite contas multi-usuário" ligada pelo admin da instância; desligada, o app mostra que o negociador humano não está disponível e segue com o Negociador IA.
+**Negociador humano (1.2, D-97, D-108):** `roles_externos.escrita` ganha `negociador`, e o corretor titular da conta passa a convidar externos para esse papel (o convite não pede CRECI, D-94). Só funciona com a política "permite contas multi-usuário" ligada pelo admin da instância; desligada, o app mostra que o negociador humano não está disponível e segue com o Negociador IA.
 
 > **Revisto para o MVP por D-56:** o cliente acessa o Portal do Cliente por link com token, página pública sem login, e age por `wh`; sem papel `cliente`, sem convite de cliente e sem `roles_externos.cliente` no MVP. O texto a seguir fica como desenho de fase posterior.
 
