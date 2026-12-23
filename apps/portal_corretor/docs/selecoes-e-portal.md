@@ -13,8 +13,8 @@ do celular, centralizada. A cor da sua marca não pinta o portal nem a seleção
 
 ## Seleção de imóveis
 
-Na ficha do cliente, na aba **Negócios**, o cartão **Seleções** tem o botão **+** (Nova seleção), que abre a montagem
-(o mesmo que **Liberar item**, no cartão Portal do cliente). Em [Conversas](conversas.md), o botão **Seleção** abre a
+Na ficha do cliente, na aba **Imóveis**, o cartão **Seleções** tem **Nova seleção**, que abre a montagem
+(a mesma de **Enviar uma seleção de imóveis**, no menu do cabeçalho, e de **Liberar um item no portal**, no cartão Portal do cliente). Em [Conversas](conversas.md), o botão **Seleção** abre a
 mesma montagem com os imóveis que combinam com o perfil de busca já marcados, envia o link na conversa e abre o WhatsApp:
 
 1. Dê um título e, se quiser, uma mensagem.
@@ -58,7 +58,7 @@ removido ou com a autorização vencida. Se nenhum imóvel restar, o cliente vê
 com o corretor.
 
 **Quando o cliente reage:**
-- a reação aparece na ficha, ao lado do código do imóvel;
+- a reação aparece na ficha, na linha da seleção e no imóvel em **Enviados**;
 - entra na linha do tempo, por exemplo "Gostou do IM-0001 (seleção "Casas")". Mudar de ideia
   vale a última escolha;
 - conta como contato com o cliente, e a temperatura é recalculada;
@@ -70,7 +70,7 @@ com o corretor.
   [Quando o Negociador entra](negociacao.md#quando-o-negociador-entra)). O cliente vê "Recebido. O
   corretor vai falar com você sobre o preço deste imóvel".
 
-**Copiar** gera de novo a mensagem com o link. **Revogar** faz o link parar de abrir, e a
+**Copiar link** gera de novo a mensagem com o link. **Revogar**, no menu da linha, faz o link parar de abrir, e a
 seleção sai do portal. A ficha mostra cada seleção como válida (com a data limite), vencida ou
 revogada.
 
@@ -79,13 +79,13 @@ da seleção, com o link).
 
 ## Portal do Cliente
 
-Na ficha do cliente, à direita, o cartão **Portal do cliente** mostra se há link ativo, quando
+Na ficha do cliente, na aba **Dados**, o cartão **Portal do cliente** mostra se há link ativo, quando
 foi gerado e o **último acesso**: a última vez que o cliente agiu pelo portal (mensagem, pedido de
 remarcar, pendência feita, oferta ou aceite); abrir a página sem agir não conta, porque a página
 pública não grava nada. **Gerar link do portal** cria o link do cliente (`…/portal_corretor/c?t=<chave>`) e
-copia uma mensagem pronta. Há **um link por cliente**: **Reenviar link** copia de novo a mensagem
-com o mesmo link. **Liberar item** monta uma seleção nova, que o cliente vê no portal. O link não
-vence. **Revogar** faz ele parar de abrir, e um novo pode ser gerado depois. O portal abre por link,
+copia uma mensagem pronta. Há **um link por cliente**: **Copiar link** copia de novo a mensagem
+com o mesmo link. No menu, **Liberar um item no portal** monta uma seleção nova, que o cliente vê no portal. O link não
+vence. **Revogar o link** faz ele parar de abrir, e um novo pode ser gerado depois. O portal abre por link,
 sem login.
 
 O portal é curado por você (o modelo do Compass One) e pensado para o celular. Toda tela tem no
@@ -191,28 +191,28 @@ novo**.
 
 ### Próximo passo para o cliente
 
-Na ficha, no cartão **Próximo passo**, o lápis (**Combinar próximo passo**) tem o campo **Para o
+Na ficha, no cartão **Próximo passo**, **Combinar próximo passo** tem o campo **Para o
 cliente** (opcional, até 120 letras). O que você escrever ali aparece no **Precisa de você** da entrada do portal, por
 exemplo "Visita sábado às 10h". Deixar vazio tira do portal. O passo combinado, o seu, é
 nota interna: nunca vai ao portal. Mudar o texto entra na linha do tempo.
 
 ### O que falta de você
 
-Na ficha, na coluna da direita, no cartão **Portal do cliente**, o botão **Pedir ao cliente** (na parte
+Na ficha, na aba **Dados**, no cartão **Portal do cliente**, o botão **Pedir algo ao cliente** (na parte
 **O que falta do cliente**) cria uma pendência para ele, por
 exemplo "confirmar a visita" ou "enviar a documentação" (até 20 abertas por cliente). Ela entra na
 linha do tempo ("Pediu ao cliente: …") e aparece no portal.
 
 Quando o cliente toca em **Feito**:
 - a pendência sai do portal;
-- na ficha, ela fica marcada "feito em …";
+- na ficha, ela fica marcada como **Feito**, com a data;
 - a linha do tempo ganha "Marcou como feito no portal: …", e conta como contato com o cliente;
 - a jornada do portal ganha "Feito: …".
 
 A conferência é feita quando o aviso chega ao app, e não no envio pelo portal: se a pendência
 não for deste cliente ou já estiver feita, nada muda.
 
-O ícone de lixeira ao lado de cada pendência a remove: ela sai da ficha e do portal.
+**Remover pendência**, no menu de cada uma, a tira: ela sai da ficha e do portal.
 
 **O que o cliente manda pelo portal:**
 - **Mensagem** (pela Conversa, ou por **Comentar** num imóvel ainda sem reação): entra na linha do tempo ("Mensagem pelo portal: …") e cria a tarefa "Responder

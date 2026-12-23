@@ -373,7 +373,7 @@ test('Agendar visita (P02): gravada a visita, nenhum passo seguinte vira erro; c
 });
 
 test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chip "Todas" primeiro (D-122) e o cabeçalho comum (D-128)', () => {
-  for (const arq of ['frontend/telas/inicio.ts', 'frontend/telas/clientes.ts', 'frontend/telas/clientes-quadro.ts', 'frontend/telas/ficha-contato.ts', 'frontend/telas/selecoes-cliente.ts', 'frontend/telas/agenda.ts', 'frontend/moldura.ts']) {
+  for (const arq of ['frontend/telas/inicio.ts', 'frontend/telas/clientes.ts', 'frontend/telas/clientes-quadro.ts', 'frontend/telas/ficha-contato.ts', 'frontend/telas/ficha-contato-pecas.ts', 'frontend/telas/ficha-contato-cartoes.ts', 'frontend/telas/selecoes-cliente.ts', 'frontend/telas/agenda.ts', 'frontend/moldura.ts']) {
     const fonte = raiz(arq);
     assert.doesNotMatch(fonte, /\bcss`|style=|<style|static styles|preencher|data-layout/, `${arq}: CSS na tela`);
     assert.doesNotMatch(fonte, /<urbi-botao[^>]*\bpequeno\b/, `${arq}: botão pequeno (D-128: 34 px)`);
@@ -395,9 +395,9 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
   assert.match(clientes, /<pc-clientes-quadro slot="funil" expandir>/);
   assert.match(raiz('frontend/telas/imoveis.ts'), /tamanho="48"><\/urbi-avatar>\s*<urbi-stack expandir>/);
   const ficha = raiz('frontend/telas/ficha-contato.ts');
-  assert.match(ficha, /ABA_PADRAO: AbaFicha = 'linha'/, 'a ficha abre na Linha do tempo (D-117)');
-  assert.match(ficha, /Editar perfil/);
-  assert.match(ficha, /Exportar dados/);
+  assert.match(ficha, /ABA_PADRAO: AbaFicha = 'geral'/, 'a ficha abre na Visão geral (D-164, no lugar da D-117)');
+  assert.match(ficha, /Editar o que procura/);
+  assert.match(ficha, /Exportar os dados/);
   const conversas = raiz('frontend/telas/conversas.ts');
   assert.match(conversas, /<urbi-modal title="Seleção de imóveis"/);
   assert.match(conversas, /<urbi-modal title="Agendar visita"/);

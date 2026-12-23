@@ -65,7 +65,8 @@ const ORIGEM = 'https://app.exemplo';
 
 const ENTRADA = `
 import { render } from 'lit';
-import { renderClientes } from './frontend/telas/clientes';
+import { cabecalhoClientes, renderClientes } from './frontend/telas/clientes';
+window.cabecalho = () => cabecalhoClientes(() => {});
 import { renderConversas, abrirConversaDoContato } from './frontend/telas/conversas';
 window.abrirConversaDoContato = abrirConversaDoContato;
 window.desenhar = render;
@@ -196,7 +197,7 @@ test('Aba Conversa: a ficha tem a aba (com não lidas); ?secao=conversa mostra m
       return { abas: abas?.abas?.map((a: any) => a.label), ativa: abas?.getAttribute('ativa'), chamadas: w.chamadas.slice() };
     });
     // Abrir a conversa a marca como lida: a contagem (2 na carga da ficha) sai do rótulo sem recarregar.
-    assert.deepEqual(r.abas, ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa']);
+    assert.deepEqual(r.abas, ['Visão geral', 'Atividade', 'Imóveis', 'Negócio', 'Conversa', 'Dados']);
     assert.equal(r.ativa, 'conversa');
     // As escritas de abrir uma conversa que existe: só o `PATCH .../lida` (como a tela Conversas), nenhum POST.
     assert.deepEqual([...new Set(await escritas(pagina))], ['PATCH /conversas/50/lida']);
@@ -216,11 +217,11 @@ test('Aba Conversa: a contagem sai do rótulo ao abrir a aba (marcada como lida)
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await abrir(pw, '/clientes?item=7');
   try {
-    assert.deepEqual(await rotulos(pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa 2']);
-    assert.deepEqual(await escritas(pagina), [], 'na Linha do tempo nada grava');
+    assert.deepEqual(await rotulos(pagina), ['Visão geral', 'Atividade', 'Imóveis', 'Negócio', 'Conversa 2', 'Dados']);
+    assert.deepEqual(await escritas(pagina), [], 'na Visão geral nada grava');
     const lidas = await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c === 'GET /contatos/7').length);
     await escolherAba(pagina, 'conversa');
-    assert.deepEqual(await rotulos(pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa']);
+    assert.deepEqual(await rotulos(pagina), ['Visão geral', 'Atividade', 'Imóveis', 'Negócio', 'Conversa', 'Dados']);
     // Só o `PATCH .../lida` (topo e compositor carregam a conversa; é o mesmo da tela Conversas), nenhum POST.
     assert.deepEqual([...new Set(await escritas(pagina))], ['PATCH /conversas/50/lida']);
     const depois = await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c === 'GET /contatos/7').length);
@@ -256,7 +257,7 @@ test('Aba Conversa: a cadeia de altura preenche até o compositor; nas outras ab
       ['pc-conversa-topo', 'urbi-hospedeiro', 'pc-conversa-compositor'],
     );
     // As outras abas: nenhum nível preenche.
-    for (const aba of ['resumo', 'linha', 'enviados', 'negocios']) {
+    for (const aba of ['geral', 'atividade', 'imoveis', 'negocio', 'dados']) {
       await escolherAba(pagina, aba);
       const r = await pagina.evaluate(() => {
         const foco = document.querySelector('pc-ficha-contato-foco') as any;
@@ -268,7 +269,7 @@ test('Aba Conversa: a cadeia de altura preenche até o compositor; nas outras ab
           conteudo: [...abas.children].map((e: any) => [e.tagName.toLowerCase(), e.hasAttribute('expandir')]),
         };
       });
-      assert.deepEqual(r, { foco: [false, false], pilha: false, conteudo: [['urbi-stack', false]] }, aba);
+      assert.deepEqual(r, { foco: [false, false], pilha: false, conteudo: [['urbi-hospedeiro', false]] }, aba);
     }
   } finally {
     await navegador.close();
@@ -312,7 +313,7 @@ test('Aba Conversa: a contagem só some depois que o PATCH .../lida deu certo; s
     await escolherAba(falha.pagina, 'conversa');
     assert.ok((await falha.pagina.evaluate(() => (window as any).chamadas)).includes('PATCH /conversas/50/lida'), 'tentou marcar');
     assert.ok(await falha.pagina.evaluate(() => !!(window as any).achar(document, 'pc-conversa-compositor')), 'o painel abriu');
-    assert.deepEqual(await rotulos(falha.pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa 2']);
+    assert.deepEqual(await rotulos(falha.pagina), ['Visão geral', 'Atividade', 'Imóveis', 'Negócio', 'Conversa 2', 'Dados']);
   } finally {
     await falha.navegador.close();
   }
@@ -320,7 +321,7 @@ test('Aba Conversa: a contagem só some depois que o PATCH .../lida deu certo; s
   const ok = await abrir(pw, '/clientes?item=7');
   try {
     await escolherAba(ok.pagina, 'conversa');
-    assert.deepEqual(await rotulos(ok.pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa']);
+    assert.deepEqual(await rotulos(ok.pagina), ['Visão geral', 'Atividade', 'Imóveis', 'Negócio', 'Conversa', 'Dados']);
   } finally {
     await ok.navegador.close();
   }
@@ -332,7 +333,7 @@ test('Aba Conversa: sem conversa, a aba não avisa nem grava (o número da aba n
   const { navegador, pagina } = await abrir(pw, '/clientes?item=8&secao=conversa');
   try {
     assert.deepEqual(await escritas(pagina), []);
-    assert.deepEqual(await rotulos(pagina), ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios', 'Conversa']);
+    assert.deepEqual(await rotulos(pagina), ['Visão geral', 'Atividade', 'Imóveis', 'Negócio', 'Conversa', 'Dados']);
   } finally {
     await navegador.close();
   }
@@ -355,16 +356,13 @@ test('"Falar com …" (abrirConversaDoContato): muda a URL para a aba Conversa d
   }
 });
 
-test('Botão Conversa na ficha aberta pelo Funil: só troca a aba, e o endereço conserva o Funil e os filtros', async (t) => {
+test('"Mensagem", no cabeçalho da ficha aberta pelo Funil: só troca a aba, e o endereço conserva o Funil e os filtros', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await abrir(pw, '/clientes?visao=funil&item=7&pipeline=venda_captacao');
   try {
     await pagina.evaluate(() => {
-      const w = window as any;
-      const foco = document.querySelector('pc-ficha-contato-foco') as any;
-      const b = [...foco.shadowRoot.querySelectorAll('urbi-botao')].find((x: any) => x.textContent.trim() === 'Conversa') as HTMLElement;
-      b.click();
+      (window as any).cabecalho().acoes.find((x: any) => x.rotulo === 'Mensagem').aoEscolher();
     });
     await pagina.waitForTimeout(200);
     const r = await pagina.evaluate(() => ({ busca: location.search, navegou: (window as any).navegou }));
@@ -377,7 +375,7 @@ test('Botão Conversa na ficha aberta pelo Funil: só troca a aba, e o endereço
   }
 });
 
-test('Aba Enviados: diz a primeira abertura do link, ou que ainda não abriu, só onde há link a abrir', async (t) => {
+test('Aba Imóveis, Enviados: diz a primeira abertura do link, ou que ainda não abriu, só onde há link a abrir', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await abrir(pw, '/clientes?item=7');
@@ -392,18 +390,18 @@ test('Aba Enviados: diz a primeira abertura do link, ou que ainda não abriu, s�
       // Relê a ficha, já com os envios do teste.
       return (document.querySelector('pc-ficha-contato-foco') as any).ficha.carregar();
     }, base);
-    await escolherAba(pagina, 'enviados');
+    await escolherAba(pagina, 'imoveis');
     const linhas = await pagina.evaluate(() => {
-      const lista = (window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-lista') as any;
+      const lista = (window as any).achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-card[titulo="Enviados"] urbi-lista') as any;
       return lista.itens.map((e: any) => {
         const caixa = document.createElement('div');
         (window as any).desenhar(lista.render_item(e), caixa);
         return caixa.textContent!.replace(/\s+/g, ' ').trim();
       });
     });
-    assert.match(linhas[0], /whatsapp · aberto em .+ · 2 clique\(s\)$/);
-    assert.match(linhas[1], /whatsapp · ainda não aberto$/);
-    assert.match(linhas[2], /· whatsapp$/);
+    assert.match(linhas[0], /pelo WhatsApp · aberto em .+ · 2 clique\(s\) Clicou$/);
+    assert.match(linhas[1], /pelo WhatsApp · ainda não aberto$/);
+    assert.match(linhas[2], /· pelo WhatsApp$/);
   } finally {
     await navegador.close();
   }

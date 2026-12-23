@@ -121,6 +121,7 @@ window.clicarEm = (e, rotulo) => {
   if (!e) throw new Error('não achei ' + rotulo);
   e.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
 };
+window.escolher = (texto) => window.porTexto('urbi-dropdown-item', texto).dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
 window.clicar = (tag, texto) => window.clicarEm(window.porTexto(tag, texto), tag + ' "' + texto + '"');
 `;
 
@@ -176,7 +177,8 @@ const depoisDaTroca = (p: any): Promise<Depois> =>
 const trocar = (p: any) => p.evaluate(() => ((window as any).marco = (window as any).chamadas.length, (window as any).trocarConta(200)));
 const escritas = (r: Depois) => r.chamadas.filter((c) => /^(POST|PUT|PATCH|DELETE) /.test(c));
 
-const FICHA_A = '/clientes?item=101';
+// Remover e o portal moram na aba Dados (rodada 5).
+const FICHA_A = '/clientes?item=101&secao=dados';
 
 for (const modo of MODOS) {
   test(`Ficha do contato (${modo}): "Remover" confirmado depois da troca não remove nada em B, sem alerta nem navegação`, async (t) => {
@@ -224,7 +226,7 @@ for (const modo of MODOS) {
       await p.evaluate(() => {
         const w = window as any;
         w.SEGURAR_FORM = true;
-        w.clicar('urbi-botao', 'Pedir ao cliente');
+        w.clicar('urbi-botao', 'Pedir algo ao cliente');
       });
       await esperar(p, 50);
       assert.equal(await p.evaluate(() => (window as any).formsAbertos.length), 1, 'o diálogo está aberto em A');
@@ -241,7 +243,7 @@ for (const modo of MODOS) {
 
   test(`Seleções do cliente (${modo}): "Revogar" o portal confirmado depois da troca não revoga nada em B`, async (t) => {
     await cenario(t, modo, FICHA_A, async (p) => {
-      await p.evaluate(() => (window as any).clicar('urbi-botao', 'Revogar'));
+      await p.evaluate(() => (window as any).escolher('Revogar o link'));
       await esperar(p, 50);
       assert.equal(await p.evaluate(() => (window as any).confirmacoes.length), 1, 'a confirmação está aberta em A');
       await trocar(p);
@@ -256,12 +258,12 @@ for (const modo of MODOS) {
   });
 
   test(`Seleções do cliente (${modo}): "Nova seleção" com a carga dos imóveis em voo; a conta muda; o diálogo não abre com imóvel de A`, async (t) => {
-    await cenario(t, modo, `${FICHA_A}&secao=negocios`, async (p) => {
+    await cenario(t, modo, '/clientes?item=101&secao=imoveis', async (p) => {
       await p.evaluate(() => {
         const w = window as any;
         w.RESPOSTA_FORMULARIO = { titulo: 'Imóveis para você', im_101: true };
         w.SEGURAR = (m: string, c: string, k: number) => m === 'GET' && c === '/imoveis' && k === 100;
-        w.clicarEm(w.achar('urbi-botao[arialabel="Nova seleção"]'), 'Nova seleção');
+        w.clicar('urbi-botao', 'Nova seleção');
       });
       await esperar(p, 50);
       assert.ok((await p.evaluate(() => (window as any).pendentes.length)) > 0, 'a carga dos imóveis de A está em voo');
@@ -300,10 +302,10 @@ for (const modo of MODOS) {
         const w = window as any;
         w.marco = w.chamadas.length;
         w.RESPOSTA_FORMULARIO = { texto: 'Enviar a documentação' };
-        w.clicar('urbi-botao', 'Pedir ao cliente');
+        w.clicar('urbi-botao', 'Pedir algo ao cliente');
       });
       await esperar(p);
-      await p.evaluate(() => (window as any).clicar('urbi-botao', 'Revogar'));
+      await p.evaluate(() => (window as any).escolher('Revogar o link'));
       await esperar(p, 50);
       await p.evaluate(() => (window as any).confirmar(true));
       await esperar(p);
