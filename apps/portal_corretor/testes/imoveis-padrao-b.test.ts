@@ -37,13 +37,12 @@ test('Imóveis, a ficha e o empreendimento abrem na moldura de Imóveis, com o i
   assert.match(indice, /render: \(id, app\) => renderImoveis\(\(\) => app\?\.requestUpdate\(\), \{ empreendimento: Number\(id\)/);
   assert.deepEqual(resolverEndereco('/imoveis/7'), { chave: 'imovel', param: '7' });
   const tela = raiz('frontend/telas/imoveis.ts');
-  // Lista com miniatura, chips de situação e a ficha no centro; a grade de cartões saiu da carteira.
-  assert.match(tela, /<urbi-avatar nome=\$\{i\.codigo\}[^>]*tamanho="48"/);
+  // A carteira com miniatura; a ficha é página própria (rodada 5), sem a coluna de contexto.
+  assert.match(tela, /<urbi-avatar nome=\$\{i\.codigo\}[^>]*tamanho="44"/);
   assert.doesNotMatch(tela, /cartaoImovel/);
-  assert.match(tela, /<pc-tela-ficha-imovel \.imovelId=\$\{item\}>/);
-  assert.match(tela, /<pc-contexto-imovel \.imovelId=\$\{item\}>/);
-  // A ficha não carrega mais "o que falta": ele está à direita.
-  assert.doesNotMatch(raiz('frontend/telas/ficha-imovel.ts'), /O que falta no anúncio/);
+  assert.match(tela, /<pc-tela-ficha-imovel \.imovelId=\$\{item\} \.secao=/);
+  assert.match(tela, /centro: fichaAberta\(item\)\?\.lateral\(\)/);
+  assert.doesNotMatch(tela, /pc-contexto-imovel/);
 });
 
 test('GET /imoveis/:id/contexto: qualidade, números de 30 dias e os compradores que combinam', async () => {
@@ -84,26 +83,22 @@ test('isolamento: B não abre o imóvel de A pela URL, nem o contexto, e não v�
   });
 });
 
-test('a lista da esquerda relê quando a ficha muda ou remove o item (imóvel e empreendimento)', () => {
+test('empreendimento: a lista da esquerda relê quando a ficha muda ou remove o item; o imóvel removido sai do endereço', () => {
   const lista = raiz('frontend/telas/imoveis.ts');
-  const fichaImovel = raiz('frontend/telas/ficha-imovel.ts');
   const fichaEmp = raiz('frontend/telas/ficha-empreendimento.ts');
-  // A lista escuta os dois avisos e solta os ouvintes ao sair.
-  assert.match(lista, /addEventListener\(EVENTO_IMOVEL_MUDOU, this\.aoImovelMudar\)/);
-  assert.match(lista, /removeEventListener\(EVENTO_IMOVEL_MUDOU, this\.aoImovelMudar\)/);
+  // A lista escuta o aviso e solta o ouvinte ao sair. A carteira e a ficha do imóvel não ficam mais juntas na tela.
   assert.match(lista, /addEventListener\(EVENTO_EMPREENDIMENTO_MUDOU, this\.aoEmpreendimentoMudar\)/);
   assert.match(lista, /removeEventListener\(EVENTO_EMPREENDIMENTO_MUDOU, this\.aoEmpreendimentoMudar\)/);
   assert.match(lista, /keyed\(this\.versaoEmpreendimentos, html`<pc-lista-empreendimentos/);
-  // Toda mudança da ficha do imóvel passa por `carregar`, que avisa (fora a carga de entrada).
-  assert.match(fichaImovel, /if \(!primeira\) window\.dispatchEvent\(new CustomEvent\(EVENTO_IMOVEL_MUDOU/);
   // Remover avisa a lista e tira o `?item=` antes de sair; o centro não fica com o item removido.
-  for (const [fonte, evento] of [[fichaImovel, 'EVENTO_IMOVEL_MUDOU'], [fichaEmp, 'avisarLista']] as const) {
-    const corpo = fonte.slice(fonte.indexOf('private async remover()'));
-    const aviso = corpo.indexOf(evento);
-    const url = corpo.indexOf("filtrosNaUrl(filtrosDaUrl(), {}, ['item'])");
-    const sai = corpo.indexOf('navegarSub');
-    assert.ok(aviso > 0 && url > aviso && sai > url, `${evento}: avisar, limpar o item da URL e só então navegar`);
-  }
+  const corpo = fichaEmp.slice(fichaEmp.indexOf('private async remover()'));
+  const aviso = corpo.indexOf('avisarLista');
+  const url = corpo.indexOf("filtrosNaUrl(filtrosDaUrl(), {}, ['item'])");
+  assert.ok(aviso > 0 && url > aviso && corpo.indexOf('navegarSub') > url, 'avisar, limpar o item da URL e só então navegar');
+  const doImovel = raiz('frontend/telas/ficha-imovel.ts');
+  const remover = doImovel.slice(doImovel.indexOf('private async remover()'));
+  const limpa = remover.indexOf("filtrosNaUrl(filtrosDaUrl(), {}, ['item', 'secao'])");
+  assert.ok(limpa > 0 && remover.indexOf('navegarSub') > limpa, 'imóvel: limpar o item da URL e só então navegar');
   // Editar o empreendimento também avisa.
   assert.match(fichaEmp, /await this\.carregar\(\);\s+avisarLista\(this\.empreendimentoId\)/);
 });
@@ -120,12 +115,14 @@ test('corQualidade: ≥ 80 sucesso, 60–79 alerta, < 60 erro (bordas 59, 60, 79
 
 test('a ficha mostra os dados em grade de pares rótulo/valor, só com primitivos do catálogo', () => {
   const fonte = raiz('frontend/telas/ficha-imovel.ts');
-  const cartao = fonte.slice(fonte.indexOf('<urbi-card titulo="Dados"'), fonte.indexOf('<urbi-card titulo="Quem vê'));
+  const cartao = fonte.slice(fonte.indexOf('const pares:'), fonte.indexOf('<urbi-card titulo="Descrição"'));
   assert.match(cartao, /<urbi-grid min="170px"/);
-  for (const r of ['Situação', 'Qualidade', 'Tipo', 'Preço', 'Condomínio', 'Local', 'Cômodos', 'Proprietário', 'Empreendimento', 'Características']) {
-    assert.ok(cartao.includes(`par('${r}'`), `par ${r}`);
+  for (const r of ['Tipo', 'Quartos', 'Suítes', 'Banheiros', 'Vagas', 'Área útil', 'Área total', 'Condomínio', 'Bairro', 'Cidade', 'Endereço', 'Empreendimento', 'Características']) {
+    assert.ok(cartao.includes(`['${r}'`), `par ${r}`);
   }
-  assert.doesNotMatch(cartao, /style=|<div|<span|<table/);
+  // Situação e qualidade ficam na lateral, o preço no cabeçalho e o proprietário na aba Reservado: uma vez só.
+  assert.doesNotMatch(cartao, /'Situação'|'Qualidade'|'Preço'|'Proprietário'/);
+  assert.doesNotMatch(fonte, /style=|<div|<span|<table/);
 });
 
 // Como o `varrerTudo` real: passou do `maximo`, lança (banco-de-dados.md). A rota de contexto não pode depender dele.

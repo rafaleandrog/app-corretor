@@ -393,7 +393,7 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
   // ao lado da miniatura expande para o título truncar.
   assert.match(quadro, /<urbi-hospedeiro expandir>\$\{this\.fileira\(\)\}\$\{this\.resumo\(\)\}\$\{this\.conteudo\(\)\}<\/urbi-hospedeiro>/);
   assert.match(clientes, /<pc-clientes-quadro slot="funil" expandir>/);
-  assert.match(raiz('frontend/telas/imoveis.ts'), /tamanho="48"><\/urbi-avatar>\s*<urbi-stack expandir>/);
+  assert.match(raiz('frontend/telas/imoveis.ts'), /\$\{this\.capa\(i\)\}\s*<urbi-stack expandir>\s*<urbi-prosa truncar>/);
   const ficha = raiz('frontend/telas/ficha-contato.ts');
   assert.match(ficha, /ABA_PADRAO: AbaFicha = 'geral'/, 'a ficha abre na Visão geral (D-164, no lugar da D-117)');
   assert.match(ficha, /Editar o que procura/);

@@ -195,7 +195,7 @@ const CORRIGIDAS: Array<[string, string]> = [
   ['frontend/telas/negociacoes.ts', 'Nova proposta'],
   ['frontend/telas/negociacoes.ts', '`Proposta · ${contato.nome}`'],
   ['frontend/telas/estudio.ts', 'Usar outra ferramenta'],
-  ['frontend/telas/pagina.ts', 'Refazer a página com IA'],
+  ['frontend/telas/pagina.ts', 'Refazer os textos com IA'],
 ];
 
 test('telas corrigidas (#187): o formulário que grava passa por formularioQueSalva', () => {

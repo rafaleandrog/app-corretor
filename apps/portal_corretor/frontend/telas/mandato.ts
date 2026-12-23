@@ -209,7 +209,7 @@ export class PcMandatoModal extends LitElement {
       if (!docs.length) {
         await urbiVerso.alertar({
           titulo: 'Nenhum documento no imóvel',
-          mensagem: 'O documento entra pela ficha do imóvel: Imóveis › ficha › Fotos e arquivos, como documento. Depois volte aqui e anexe.',
+          mensagem: 'O documento entra pela ficha do imóvel: Imóveis › ficha › Arquivos, como documento. Depois volte aqui e anexe.',
           tipo: 'alerta',
         });
         return;

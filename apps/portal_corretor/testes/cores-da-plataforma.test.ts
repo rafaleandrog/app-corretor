@@ -13,20 +13,7 @@ type Tipo = 'cor literal' | 'nome de cor' | 'style= com cor' | '@font-face';
 interface Achado { tipo: Tipo; linha: number; trecho: string }
 
 /** Exceções nomeadas: arquivo, tipo, a linha que cobre e o motivo. Exceção sem uso também falha. */
-const EXCECOES: { arquivo: string; tipo: Tipo; linha: RegExp; motivo: string }[] = [
-  {
-    arquivo: 'frontend/telas/escolha-tema.ts',
-    tipo: 'nome de cor',
-    linha: /^\.miami\b|^background: linear-gradient\(90deg, color-mix\(/,
-    motivo: 'miniatura do modelo Miami: mostra a paleta fixa da página pública, não o tema (spec 11.9, registro da P09)',
-  },
-  {
-    arquivo: 'frontend/telas/escolha-tema.ts',
-    tipo: 'style= com cor',
-    linha: /style="--acento: \$\{acento\}; --acento-solido: \$\{acentoSolido\}"/,
-    motivo: 'entrega às miniaturas a cor da marca do corretor (hexadecimal conferido) ou o token primário (spec 11.9)',
-  },
-];
+const EXCECOES: { arquivo: string; tipo: Tipo; linha: RegExp; motivo: string }[] = [];
 
 const NOMES = ('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood ' +
   'cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray ' +
