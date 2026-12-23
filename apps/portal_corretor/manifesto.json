@@ -2256,7 +2256,7 @@
     "imoveis_ia_gerar": {
       "rota": "POST /imoveis/ia",
       "classe": "auxiliar_de_tela",
-      "motivo": "Cadastro de imóvel assistido por IA no Novo imóvel (lê as fotos e o ditado); o fluxo é da tela."
+      "motivo": "Cadastro de imóvel assistido por IA no Novo imóvel (lê as fotos, o ditado ou o link de um anúncio); o fluxo é da tela."
     },
     "contato_imoveis_que_combinam_ler": {
       "rota": "GET /contatos/:id/imoveis-que-combinam",

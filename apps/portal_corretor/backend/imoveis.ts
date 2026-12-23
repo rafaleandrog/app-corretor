@@ -15,6 +15,7 @@ import {
   SCHEMA_DESCRICAO,
   SCHEMA_DITADO,
   INSTRUCAO_DITADO,
+  INSTRUCAO_LINK,
   camposDoDitado,
   SCHEMA_FOTO,
   SITUACOES_ANUNCIADAS,
@@ -31,10 +32,12 @@ import {
   type Autorizacao,
   type NumerosImovel,
 } from '../comum/imoveis';
+import { enderecoPermitido } from '../comum/link-anuncio';
 import { normalizarPapeis } from '../comum/crm';
 import { ROTULO_REACAO_CLIENTE } from '../comum/portal-cliente';
 import { ENCERRADOS } from '../comum/negociacao';
 import { assincrono, erro, exigirPapel, guardarCorretor, id, primeiro } from './acesso';
+import { lerPagina, PaginaIlegivel, podeLerLink } from './link-anuncio';
 import { contaDoRequest, tentarSincronizar } from './vitrine';
 import { publicarDoSistema, publicarEvento } from './eventos';
 import { chaveDaRotina, classificarPorRegra, tituloDaAcao } from '../comum/envelope';
@@ -305,11 +308,49 @@ imoveisRotas.get(
   }),
 );
 
+const LINK_ILEGIVEL = 'Não consegui ler este link. Cole o texto do anúncio em Ditar o resto.';
+
+/**
+ * Imóvel por link (R5-N4, D-169): lê a página do anúncio e devolve os campos pelo mesmo esquema do ditado.
+ * Sugestão: não grava o imóvel, não guarda a página e não copia fotos. A defesa do endereço está em
+ * `comum/link-anuncio.ts` e `backend/link-anuncio.ts`.
+ */
+async function imovelPorLink(req: Request, res: Response) {
+  const url = enderecoPermitido(req.body.url);
+  if (!url) return erro(res, 422, 'LINK_INVALIDO', 'Cole o endereço completo do anúncio, começando com https://.');
+  const conta = contaDoRequest(req);
+  // A sonda vem antes da leitura: sem IA, nada sai para a internet nem gasta o limite.
+  const estado = await sondar(req, 'conteudo');
+  if (!estado?.efetivo) return erro(res, 503, 'IA_INDISPONIVEL', 'A IA não está disponível agora. Preencha os campos à mão.');
+  if (!podeLerLink(conta)) return erro(res, 429, 'MUITAS_LEITURAS', 'Você já leu muitos links nesta hora. Espere um pouco ou cole o texto do anúncio em Ditar o resto.');
+  let pagina;
+  try {
+    pagina = await lerPagina(url);
+  } catch (e) {
+    if (!(e instanceof PaginaIlegivel)) throw e;
+    return erro(res, 422, 'LINK_ILEGIVEL', LINK_ILEGIVEL);
+  }
+  let r;
+  try {
+    r = await req.ia!.consultar({ contexto: `Texto da página do anúncio:\n${pagina.texto}`, schema: SCHEMA_DITADO, slot: 'conteudo', instrucoes_sistema: INSTRUCAO_LINK });
+  } catch (e) {
+    return falhaIa(res, e, 'A IA não entendeu agora. Tente de novo ou preencha à mão.');
+  }
+  const campos = camposDoDitado((r.dados ?? {}) as Record<string, unknown>);
+  const avisos: string[] = [];
+  if (!Object.keys(campos).length) avisos.push('Não achei dados do imóvel nesta página.');
+  if (campos.preco) avisos.push('Confira o preço: ele veio do anúncio.');
+  if (pagina.cortada) avisos.push('A página é muito grande: li só o começo dela.');
+  res.json({ campos, origem: { host: pagina.host }, avisos });
+}
+
 // "Ditar o resto" (P07, passo 2): o texto que o microfone do `urbi-redator` transcreveu vira os campos
-// do cadastro. Sugestão: não grava; a tela preenche só o que o corretor ainda não mexeu.
+// do cadastro. Sugestão: não grava; a tela preenche só o que o corretor ainda não mexeu. Com `{ url }` no lugar
+// de `{ texto }`, os campos vêm da página de um anúncio (`imovelPorLink`).
 imoveisRotas.post(
   '/imoveis/ia',
   assincrono(async (req, res) => {
+    if (req.body?.url !== undefined) return imovelPorLink(req, res);
     const texto = typeof req.body?.texto === 'string' ? req.body.texto.trim().slice(0, 4000) : '';
     if (!texto) return erro(res, 422, 'DADOS_INVALIDOS', 'Dite ou escreva os dados do imóvel.');
     const estado = await sondar(req, 'conteudo');
