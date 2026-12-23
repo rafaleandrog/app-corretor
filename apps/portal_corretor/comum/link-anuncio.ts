@@ -1,5 +1,5 @@
 // Imóvel por link (R5-N4, D-169; plano da rodada 5, § 5.4): a parte pura da leitura de um anúncio.
-// Aqui moram a conferência do endereço que o corretor colou (o app nunca alcança rede interna) e a
+// Aqui moram a conferência do endereço que o corretor colou (contra rede interna; o limite está em `lerPagina`) e a
 // extração do texto da página. Quem resolve o nome e busca a página é `backend/link-anuncio.ts`.
 // Nada do que a página traz é executado: é só texto, lido numa passada (a página é de estranhos, e
 // expressão regular com volta em 1,5 MB hostil travaria o processo).
@@ -143,6 +143,9 @@ const TIPOS_DO_SITE = /^(Organization|RealEstateAgent|LocalBusiness|Corporation|
 /** Campos do JSON-LD que são pessoa, contato, imagem ou endereço de internet: não vão para a IA. */
 const CAMPOS_FORA = /^(@context|@id|url|sameAs|image|images|photo|photos|logo|thumbnail|thumbnailUrl|contentUrl|telephone|faxNumber|email|contactPoint|author|creator|publisher|seller|agent|broker|provider|offeredBy|potentialAction)$/i;
 
+/** Metas de Open Graph de contato ou de quem anuncia (o código do anúncio, `retailer_item_id`, fica). */
+const METAS_FORA = /phone|fax|e-?mail|contact|whatsapp|seller|vendor|brand|store(?!y)|retailer(?!_item_id|_group_id)/;
+
 /** Os dados estruturados em linhas `campo: valor`, dentro do espaço que sobra. */
 function linhasDoJson(v: unknown, campo: string, saida: string[], espaco: { resta: number }, fundo = 0): void {
   if (espaco.resta <= 0 || fundo > 8 || v === null || v === undefined) return;
@@ -232,7 +235,7 @@ export function textoDaPagina(html: string): string {
     }
   }
   const og = Object.entries(metas)
-    .filter(([k]) => /^(og|product|place|geo):/.test(k) && !/(image|video|audio|url|:type$|locale$|site_name|:title$|:description$)/.test(k))
+    .filter(([k]) => /^(og|product|place|geo):/.test(k) && !/(image|video|audio|url|:type$|locale$|site_name|:title$|:description$)/.test(k) && !METAS_FORA.test(k))
     .slice(0, 20)
     .map(([k, v]) => `${k.slice(0, 60)}: ${v.slice(0, 200)}`);
   const linhas = [...new Set(semEntidades(corpo.join('')).split('\n').map(limpo).filter(Boolean))].join('\n');

@@ -274,8 +274,9 @@ características). **A tela ainda não tem o campo para colar o link**; por enqu
 `{ campos, origem: { host }, avisos }`.
 
 - É sugestão: **nada é gravado**, a página não é guardada e **as fotos não são copiadas**. Vem só o que está
-  escrito no anúncio; o preço nunca é estimado e chega com o aviso para conferir. Nome e telefone de pessoas
-  são ignorados.
+  escrito no anúncio. A IA recebe a ordem de não estimar o preço (sem preço de venda escrito, o campo fica
+  vazio), mas nenhum código confere o valor contra a página; por isso o preço sempre chega com o aviso para
+  conferir. Nome e telefone de pessoas são ignorados.
 - O link precisa começar com `https://` e ser de um site público. Endereço escrito em número (IP), com outra
   porta, com usuário e senha ou de rede interna é recusado, também quando o site redireciona para um deles.
   São seguidos até três redirecionamentos.
@@ -283,7 +284,7 @@ características). **A tela ainda não tem o campo para colar o link**; por enqu
 - Respostas que não são sucesso: `422 LINK_INVALIDO` (não é um endereço `https` aceito); `422 LINK_ILEGIVEL`
   ("Não consegui ler este link. Cole o texto do anúncio em Ditar o resto.": site que bloqueia, demora, não é
   página ou não pode ser alcançado); `429 MUITAS_LEITURAS` (até **20 leituras por hora** por conta, contando as
-  que falham); `503 IA_INDISPONIVEL` (IA de conteúdo desligada ou fora do ar).
+  que falham; a contagem fica na memória do servidor, então reiniciar a instância zera); `503 IA_INDISPONIVEL` (IA de conteúdo desligada ou fora do ar).
 
 ## Visitas
 

@@ -20,7 +20,7 @@ const LINK = 'https://www.imobiliaria.com.br/imovel/123';
 const PUBLICO = '200.160.2.3';
 const FRASE = 'Não consegui ler este link. Cole o texto do anúncio em Ditar o resto.';
 const pagina = (html: string | Uint8Array, tipo = 'text/html; charset=utf-8', status = 200) => new Response(html as BodyInit, { status, headers: { 'content-type': tipo } });
-const redireciona = (para: string) => new Response(null, { status: 302, headers: { location: para } });
+const redireciona = (para: string, status = 302) => new Response(null, { status, headers: { location: para } });
 
 /** Internet falsa: nome → IPs e endereço → resposta. Guarda tudo o que o app tentou alcançar. */
 function internet(respostas: Record<string, () => Response | Promise<Response>>, dns: Record<string, string[]> = {}) {
@@ -126,6 +126,10 @@ test('rota: até três redirecionamentos, cada um com o nome conferido; o quarto
     r[`https://p${n}.com.br/a`] = () => pagina('<p>Casa de 3 quartos');
     return r;
   };
+  for (const status of [301, 302, 303, 307, 308]) {
+    internet({ [LINK]: () => redireciona('https://p1.com.br/a', status), 'https://p1.com.br/a': () => pagina('<p>Casa') });
+    assert.equal((await ler(LINK)).status, 200, `${status}`);
+  }
   const visto = internet(passos(3));
   const r = await ler(LINK);
   assert.equal(r.status, 200, JSON.stringify(r.corpo));
@@ -234,6 +238,8 @@ test('limite: vinte leituras por hora por conta, a falha também conta, e outra 
 const COM_DADOS = `<!doctype html><html><head><meta charset="utf-8"><title>Apartamento 3 quartos &agrave; venda &#8211; Sudoeste</title>
 <meta name="description" content="Apto de 120,5 m&sup2; com vista > livre"><meta property="og:title" content="Apto Sudoeste">
 <meta property="product:price:amount" content="1400000"><meta property="og:image" content="https://cdn.com.br/foto.jpg">
+<meta property="og:locality" content="Sudoeste"><meta property="product:retailer" content="Loja do Carlos">
+<meta property="og:phone_number" content="61988880000"><meta property="og:email" content="carlos@exemplo.com.br">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
  {"@type":"Apartment","name":"Apto Sudoeste","numberOfBedrooms":3,"address":{"addressLocality":"Brasília","addressRegion":"DF"},"image":["https://cdn.com.br/foto.jpg"],
   "offers":{"price":1400000,"priceCurrency":"BRL","seller":{"@type":"Person","name":"Carlos Vendedor","telephone":"61999990000"}}},
@@ -247,8 +253,9 @@ test('página com dados estruturados: título, descrição, JSON-LD, Open Graph 
   assert.match(t, /^Apartamento 3 quartos à venda – Sudoeste\nApto Sudoeste\nApto de 120,5 m² com vista > livre\n/);
   assert.match(t, /numberOfBedrooms: 3\naddressLocality: Brasília\naddressRegion: DF\nprice: 1400000/);
   assert.match(t, /product:price:amount: 1400000/);
+  assert.match(t, /og:locality: Sudoeste/);
   assert.match(t, /Condomínio R\$ 1\.200\nPiscina$/);
-  assert.doesNotMatch(t, /segredo|lixo|color:red|quebrado|foto\.jpg|Carlos|61999990000|Goiânia|<|&[a-z]+;/);
+  assert.doesNotMatch(t, /segredo|lixo|color:red|quebrado|foto\.jpg|Carlos|carlos@|61999990000|61988880000|Goiânia|<|&[a-z]+;/);
 });
 
 test('rota: página com dados estruturados vira campos, com origem e aviso do preço; nada é gravado', async () => {

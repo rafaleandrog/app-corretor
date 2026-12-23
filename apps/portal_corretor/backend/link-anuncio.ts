@@ -86,8 +86,8 @@ function decodificar(bytes: Uint8Array, tipo: string): string {
  *
  * Limite conhecido: o `fetch()` resolve o nome de novo ao conectar, e um DNS hostil pode responder
  * outra coisa nessa hora. Fixar o IP exigiria um cliente fora do `fetch()` (e do proxy de egresso da
- * instância). O que fecha a brecha é ser só `https`: o pedido só sai depois de o servidor provar, com
- * certificado válido, que é o dono do nome, o que um serviço interno não faz.
+ * instância). Ser só `https` reduz a brecha, não a fecha: a conexão e o início do TLS (com o nome)
+ * ainda chegam ao IP interno; o pedido HTTP sai se ele apresentar um certificado aceito para o nome.
  */
 export async function lerPagina(inicio: URL): Promise<{ texto: string; host: string; cortada: boolean }> {
   const controle = new AbortController();
