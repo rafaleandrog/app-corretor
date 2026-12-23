@@ -32,6 +32,7 @@ interface Mensagem {
   id: number;
   autorId: number;
   autorNome: string;
+  autorIcone?: string;
   texto: string;
   criadoEm: string;
   /** O que vai no histórico para a IA (sem o rodapé de artigos). */
@@ -184,7 +185,7 @@ const meuId = () => urbiVerso.usuario()?.id ?? 0;
 function anotar(autorId: number, texto: string, bruto = texto) {
   conversa.mensagens = [
     ...conversa.mensagens,
-    { id: ++conversa.seq, autorId, autorNome: autorId === ASSISTENTE ? 'Assistente' : (urbiVerso.usuario()?.nome ?? 'Você'), texto, bruto, criadoEm: new Date().toISOString() },
+    { id: ++conversa.seq, autorId, autorNome: autorId === ASSISTENTE ? 'Assistente' : (urbiVerso.usuario()?.nome ?? 'Você'), ...(autorId === ASSISTENTE ? { autorIcone: 'fa-solid fa-wand-magic-sparkles' } : {}), texto, bruto, criadoEm: new Date().toISOString() },
   ];
   conversa.atualizar();
   rolarAoFim();
