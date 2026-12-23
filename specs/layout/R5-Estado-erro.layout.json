@@ -2,23 +2,20 @@
  "tela": "R5-Estado-erro",
  "titulo": "Celular · Estado · erro",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Estados",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 236
+  "altura_conteudo": 234
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/estados.js",
  "imagem": "specs/layout/png/R5-Estado-erro.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 236
+    "h": 234
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 12,
     "y": 8,
-    "w": 74,
-    "h": 26
+    "w": 78,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -173,9 +170,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -241,9 +238,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -309,9 +306,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -400,7 +397,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -438,7 +435,7 @@
     "x": 4,
     "y": 66,
     "w": 382,
-    "h": 162
+    "h": 160
    },
    "style": {
     "display": "flex",
@@ -461,16 +458,16 @@
     "x": 20,
     "y": 74,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -483,16 +480,16 @@
     "x": 126,
     "y": 74,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -505,16 +502,16 @@
     "x": 232,
     "y": 74,
     "w": 138,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -525,7 +522,7 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 120,
+    "y": 118,
     "w": 382,
     "h": 108
    },
@@ -548,7 +545,7 @@
    "text": "Não foi possível carregar os clientes agora.",
    "box": {
     "x": 20,
-    "y": 136,
+    "y": 134,
     "w": 350,
     "h": 76
    },
@@ -571,7 +568,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 151,
+    "y": 149,
     "w": 16,
     "h": 13
    },
@@ -593,9 +590,9 @@
    "label": "",
    "text": "Tentar de novo",
    "box": {
-    "x": 252,
-    "y": 175,
-    "w": 101,
+    "x": 248,
+    "y": 173,
+    "w": 105,
     "h": 25
    },
    "style": {
@@ -616,9 +613,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 252,
-    "y": 175,
-    "w": 101,
+    "x": 248,
+    "y": 173,
+    "w": 105,
     "h": 25
    },
    "style": {
@@ -626,9 +623,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   }
  ]

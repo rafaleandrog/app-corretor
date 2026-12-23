@@ -2,23 +2,20 @@
  "tela": "R5-Nova-peca-computador",
  "titulo": "Computador · Estúdio · Nova peça",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Estúdio",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 1440,
-  "altura_conteudo": 592
+  "altura_conteudo": 584
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/estudio.js",
  "imagem": "specs/layout/png/R5-Nova-peca-computador.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 1440,
-    "h": 600
+    "h": 592
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 24,
     "y": 24,
     "w": 1392,
-    "h": 60
+    "h": 54
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 24,
     "y": 24,
-    "w": 281,
-    "h": 26
+    "w": 283,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -95,9 +92,9 @@
    "text": "2 peças esperam você. 5 publicadas este mês.",
    "box": {
     "x": 24,
-    "y": 54,
-    "w": 281,
-    "h": 18
+    "y": 51,
+    "w": 283,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -116,9 +113,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 24,
-    "w": 264,
+    "w": 269,
     "h": 34
    },
    "style": {
@@ -139,7 +136,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -162,7 +159,7 @@
    "label": "Buscar",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -172,9 +169,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -184,7 +181,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1168,
+    "x": 1163,
     "y": 35,
     "w": 16,
     "h": 13
@@ -207,9 +204,9 @@
    "label": "",
    "text": "Assistente",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -230,9 +227,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -240,9 +237,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -252,7 +249,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1225,
+    "x": 1219,
     "y": 35,
     "w": 16,
     "h": 13
@@ -331,7 +328,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -367,9 +364,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 1392,
-    "h": 488
+    "h": 486
    },
    "style": {
     "display": "flex",
@@ -390,9 +387,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 592,
-    "h": 488
+    "h": 486
    },
    "style": {
     "display": "flex",
@@ -413,9 +410,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 112,
+    "y": 106,
     "w": 560,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -436,9 +433,9 @@
    "text": "Todas",
    "box": {
     "x": 40,
-    "y": 112,
-    "w": 58,
-    "h": 26
+    "y": 106,
+    "w": 60,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -447,7 +444,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -457,10 +454,10 @@
    "label": "",
    "text": "Esperam você",
    "box": {
-    "x": 106,
-    "y": 112,
-    "w": 102,
-    "h": 26
+    "x": 108,
+    "y": 106,
+    "w": 103,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -469,7 +466,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -479,10 +476,10 @@
    "label": "",
    "text": "Agendadas",
    "box": {
-    "x": 216,
-    "y": 112,
-    "w": 85,
-    "h": 26
+    "x": 219,
+    "y": 106,
+    "w": 87,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -491,7 +488,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -501,10 +498,10 @@
    "label": "",
    "text": "Publicadas",
    "box": {
-    "x": 310,
-    "y": 112,
-    "w": 84,
-    "h": 26
+    "x": 314,
+    "y": 106,
+    "w": 85,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -513,7 +510,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -524,7 +521,7 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 150,
+    "y": 142,
     "w": 560,
     "h": 418
    },
@@ -547,7 +544,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 167,
+    "y": 159,
     "w": 526,
     "h": 384
    },
@@ -570,7 +567,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 167,
+    "y": 159,
     "w": 526,
     "h": 47
    },
@@ -593,8 +590,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 167,
-    "w": 329,
+    "y": 159,
+    "w": 320,
     "h": 47
    },
    "style": {
@@ -616,7 +613,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 169,
+    "y": 161,
     "w": 44,
     "h": 44
    },
@@ -639,7 +636,7 @@
    "text": "",
    "box": {
     "x": 70,
-    "y": 183,
+    "y": 175,
     "w": 19,
     "h": 15
    },
@@ -662,8 +659,8 @@
    "text": "",
    "box": {
     "x": 109,
-    "y": 167,
-    "w": 277,
+    "y": 159,
+    "w": 268,
     "h": 47
    },
    "style": {
@@ -685,8 +682,8 @@
    "text": "Casa com piscina no Jardim Botânico",
    "box": {
     "x": 109,
-    "y": 167,
-    "w": 277,
+    "y": 159,
+    "w": 268,
     "h": 20
    },
    "style": {
@@ -708,8 +705,8 @@
    "text": "Carrossel · 5 imagens",
    "box": {
     "x": 109,
-    "y": 195,
-    "w": 277,
+    "y": 187,
+    "w": 268,
     "h": 19
    },
    "style": {
@@ -730,10 +727,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 394,
-    "y": 178,
-    "w": 188,
-    "h": 25
+    "x": 385,
+    "y": 171,
+    "w": 198,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -753,10 +750,10 @@
    "label": "",
    "text": "Espera você · pronta desde ontem",
    "box": {
-    "x": 394,
-    "y": 178,
-    "w": 188,
-    "h": 25
+    "x": 385,
+    "y": 171,
+    "w": 198,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -777,7 +774,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 215,
+    "y": 207,
     "w": 526,
     "h": 47
    },
@@ -800,8 +797,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 215,
-    "w": 385,
+    "y": 207,
+    "w": 378,
     "h": 47
    },
    "style": {
@@ -823,7 +820,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 217,
+    "y": 209,
     "w": 44,
     "h": 44
    },
@@ -846,7 +843,7 @@
    "text": "",
    "box": {
     "x": 70,
-    "y": 231,
+    "y": 223,
     "w": 19,
     "h": 15
    },
@@ -869,8 +866,8 @@
    "text": "",
    "box": {
     "x": 109,
-    "y": 215,
-    "w": 333,
+    "y": 207,
+    "w": 326,
     "h": 47
    },
    "style": {
@@ -892,8 +889,8 @@
    "text": "Lote pronto para construir na Reserva do Colorado",
    "box": {
     "x": 109,
-    "y": 215,
-    "w": 333,
+    "y": 207,
+    "w": 326,
     "h": 20
    },
    "style": {
@@ -915,8 +912,8 @@
    "text": "Story · falta a arte",
    "box": {
     "x": 109,
-    "y": 243,
-    "w": 333,
+    "y": 235,
+    "w": 326,
     "h": 19
    },
    "style": {
@@ -937,10 +934,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 450,
-    "y": 226,
-    "w": 132,
-    "h": 25
+    "x": 443,
+    "y": 219,
+    "w": 140,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -960,10 +957,10 @@
    "label": "",
    "text": "Espera você · há 3 dias",
    "box": {
-    "x": 450,
-    "y": 226,
-    "w": 132,
-    "h": 25
+    "x": 443,
+    "y": 219,
+    "w": 140,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -984,7 +981,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 263,
+    "y": 255,
     "w": 526,
     "h": 47
    },
@@ -1007,8 +1004,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 263,
-    "w": 390,
+    "y": 255,
+    "w": 384,
     "h": 47
    },
    "style": {
@@ -1030,7 +1027,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 265,
+    "y": 257,
     "w": 44,
     "h": 44
    },
@@ -1053,7 +1050,7 @@
    "text": "",
    "box": {
     "x": 70,
-    "y": 279,
+    "y": 271,
     "w": 19,
     "h": 15
    },
@@ -1076,8 +1073,8 @@
    "text": "",
    "box": {
     "x": 109,
-    "y": 263,
-    "w": 338,
+    "y": 255,
+    "w": 332,
     "h": 47
    },
    "style": {
@@ -1099,8 +1096,8 @@
    "text": "Apartamento no Sudoeste baixou o preço",
    "box": {
     "x": 109,
-    "y": 263,
-    "w": 338,
+    "y": 255,
+    "w": 332,
     "h": 20
    },
    "style": {
@@ -1122,8 +1119,8 @@
    "text": "Post · 1 imagem",
    "box": {
     "x": 109,
-    "y": 292,
-    "w": 338,
+    "y": 284,
+    "w": 332,
     "h": 19
    },
    "style": {
@@ -1144,10 +1141,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 455,
-    "y": 275,
-    "w": 128,
-    "h": 25
+    "x": 449,
+    "y": 267,
+    "w": 134,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1167,10 +1164,10 @@
    "label": "",
    "text": "Agendada · sexta, 18h",
    "box": {
-    "x": 455,
-    "y": 275,
-    "w": 128,
-    "h": 25
+    "x": 449,
+    "y": 267,
+    "w": 134,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1191,7 +1188,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 311,
+    "y": 303,
     "w": 526,
     "h": 47
    },
@@ -1214,8 +1211,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 311,
-    "w": 409,
+    "y": 303,
+    "w": 404,
     "h": 47
    },
    "style": {
@@ -1237,7 +1234,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 313,
+    "y": 305,
     "w": 44,
     "h": 44
    },
@@ -1260,7 +1257,7 @@
    "text": "",
    "box": {
     "x": 70,
-    "y": 327,
+    "y": 319,
     "w": 19,
     "h": 15
    },
@@ -1283,8 +1280,8 @@
    "text": "",
    "box": {
     "x": 109,
-    "y": 311,
-    "w": 357,
+    "y": 303,
+    "w": 352,
     "h": 47
    },
    "style": {
@@ -1306,8 +1303,8 @@
    "text": "3 dicas para financiar em 2027",
    "box": {
     "x": 109,
-    "y": 311,
-    "w": 357,
+    "y": 303,
+    "w": 352,
     "h": 20
    },
    "style": {
@@ -1329,8 +1326,8 @@
    "text": "Carrossel · 4 imagens",
    "box": {
     "x": 109,
-    "y": 340,
-    "w": 357,
+    "y": 332,
+    "w": 352,
     "h": 19
    },
    "style": {
@@ -1351,10 +1348,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 474,
-    "y": 323,
-    "w": 108,
-    "h": 25
+    "x": 469,
+    "y": 315,
+    "w": 113,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1374,10 +1371,10 @@
    "label": "",
    "text": "Publicada · 18 dez",
    "box": {
-    "x": 474,
-    "y": 323,
-    "w": 108,
-    "h": 25
+    "x": 469,
+    "y": 315,
+    "w": 113,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1398,7 +1395,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 360,
+    "y": 352,
     "w": 526,
     "h": 47
    },
@@ -1421,8 +1418,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 360,
-    "w": 409,
+    "y": 352,
+    "w": 404,
     "h": 47
    },
    "style": {
@@ -1444,7 +1441,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 361,
+    "y": 353,
     "w": 44,
     "h": 44
    },
@@ -1467,7 +1464,7 @@
    "text": "",
    "box": {
     "x": 70,
-    "y": 376,
+    "y": 368,
     "w": 19,
     "h": 15
    },
@@ -1490,8 +1487,8 @@
    "text": "",
    "box": {
     "x": 109,
-    "y": 360,
-    "w": 357,
+    "y": 352,
+    "w": 352,
     "h": 47
    },
    "style": {
@@ -1513,8 +1510,8 @@
    "text": "Casa 4 quartos com quintal no Jardim Botânico",
    "box": {
     "x": 109,
-    "y": 360,
-    "w": 357,
+    "y": 352,
+    "w": 352,
     "h": 20
    },
    "style": {
@@ -1536,8 +1533,8 @@
    "text": "Post · 1 imagem",
    "box": {
     "x": 109,
-    "y": 388,
-    "w": 357,
+    "y": 380,
+    "w": 352,
     "h": 19
    },
    "style": {
@@ -1558,10 +1555,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 474,
-    "y": 371,
-    "w": 108,
-    "h": 25
+    "x": 469,
+    "y": 363,
+    "w": 113,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1581,10 +1578,10 @@
    "label": "",
    "text": "Publicada · 15 dez",
    "box": {
-    "x": 474,
-    "y": 371,
-    "w": 108,
-    "h": 25
+    "x": 469,
+    "y": 363,
+    "w": 113,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1605,7 +1602,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 408,
+    "y": 400,
     "w": 526,
     "h": 47
    },
@@ -1628,8 +1625,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 408,
-    "w": 409,
+    "y": 400,
+    "w": 405,
     "h": 47
    },
    "style": {
@@ -1651,7 +1648,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 409,
+    "y": 401,
     "w": 44,
     "h": 44
    },
@@ -1674,7 +1671,7 @@
    "text": "",
    "box": {
     "x": 70,
-    "y": 424,
+    "y": 416,
     "w": 19,
     "h": 15
    },
@@ -1697,8 +1694,8 @@
    "text": "",
    "box": {
     "x": 109,
-    "y": 408,
-    "w": 357,
+    "y": 400,
+    "w": 353,
     "h": 47
    },
    "style": {
@@ -1720,8 +1717,8 @@
    "text": "Apartamento 3 quartos no Sudoeste",
    "box": {
     "x": 109,
-    "y": 408,
-    "w": 357,
+    "y": 400,
+    "w": 353,
     "h": 20
    },
    "style": {
@@ -1743,8 +1740,8 @@
    "text": "Carrossel · 5 imagens",
    "box": {
     "x": 109,
-    "y": 436,
-    "w": 357,
+    "y": 428,
+    "w": 353,
     "h": 19
    },
    "style": {
@@ -1765,10 +1762,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 474,
-    "y": 419,
-    "w": 108,
-    "h": 25
+    "x": 470,
+    "y": 411,
+    "w": 113,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1788,10 +1785,10 @@
    "label": "",
    "text": "Publicada · 11 dez",
    "box": {
-    "x": 474,
-    "y": 419,
-    "w": 108,
-    "h": 25
+    "x": 470,
+    "y": 411,
+    "w": 113,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1812,7 +1809,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 456,
+    "y": 448,
     "w": 526,
     "h": 47
    },
@@ -1835,8 +1832,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 456,
-    "w": 416,
+    "y": 448,
+    "w": 410,
     "h": 47
    },
    "style": {
@@ -1858,7 +1855,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 457,
+    "y": 449,
     "w": 44,
     "h": 44
    },
@@ -1881,7 +1878,7 @@
    "text": "",
    "box": {
     "x": 70,
-    "y": 472,
+    "y": 464,
     "w": 19,
     "h": 15
    },
@@ -1904,8 +1901,8 @@
    "text": "",
    "box": {
     "x": 109,
-    "y": 456,
-    "w": 364,
+    "y": 448,
+    "w": 358,
     "h": 47
    },
    "style": {
@@ -1927,8 +1924,8 @@
    "text": "Lote 450 m² na Reserva do Colorado",
    "box": {
     "x": 109,
-    "y": 456,
-    "w": 364,
+    "y": 448,
+    "w": 358,
     "h": 20
    },
    "style": {
@@ -1950,8 +1947,8 @@
    "text": "Post · 1 imagem",
    "box": {
     "x": 109,
-    "y": 484,
-    "w": 364,
+    "y": 476,
+    "w": 358,
     "h": 19
    },
    "style": {
@@ -1972,10 +1969,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 481,
-    "y": 467,
-    "w": 102,
-    "h": 25
+    "x": 475,
+    "y": 460,
+    "w": 107,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1995,10 +1992,10 @@
    "label": "",
    "text": "Publicada · 8 dez",
    "box": {
-    "x": 481,
-    "y": 467,
-    "w": 102,
-    "h": 25
+    "x": 475,
+    "y": 460,
+    "w": 107,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2019,7 +2016,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 504,
+    "y": 496,
     "w": 526,
     "h": 47
    },
@@ -2042,8 +2039,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 504,
-    "w": 416,
+    "y": 496,
+    "w": 410,
     "h": 47
    },
    "style": {
@@ -2065,7 +2062,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 506,
+    "y": 498,
     "w": 44,
     "h": 44
    },
@@ -2088,7 +2085,7 @@
    "text": "",
    "box": {
     "x": 70,
-    "y": 520,
+    "y": 512,
     "w": 19,
     "h": 15
    },
@@ -2111,8 +2108,8 @@
    "text": "",
    "box": {
     "x": 109,
-    "y": 504,
-    "w": 364,
+    "y": 496,
+    "w": 358,
     "h": 47
    },
    "style": {
@@ -2134,8 +2131,8 @@
    "text": "Como é morar no Jardim Botânico",
    "box": {
     "x": 109,
-    "y": 504,
-    "w": 364,
+    "y": 496,
+    "w": 358,
     "h": 20
    },
    "style": {
@@ -2157,8 +2154,8 @@
    "text": "Story · 1 imagem",
    "box": {
     "x": 109,
-    "y": 532,
-    "w": 364,
+    "y": 524,
+    "w": 358,
     "h": 19
    },
    "style": {
@@ -2179,10 +2176,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 481,
-    "y": 515,
-    "w": 102,
-    "h": 25
+    "x": 475,
+    "y": 508,
+    "w": 107,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -2202,10 +2199,10 @@
    "label": "",
    "text": "Publicada · 3 dez",
    "box": {
-    "x": 481,
-    "y": 515,
-    "w": 102,
-    "h": 25
+    "x": 475,
+    "y": 508,
+    "w": 107,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2226,9 +2223,9 @@
    "text": "",
    "box": {
     "x": 632,
-    "y": 96,
+    "y": 90,
     "w": 784,
-    "h": 488
+    "h": 486
    },
    "style": {
     "display": "flex",
@@ -2249,9 +2246,9 @@
    "text": "",
    "box": {
     "x": 648,
-    "y": 112,
+    "y": 106,
     "w": 752,
-    "h": 367
+    "h": 354
    },
    "style": {
     "display": "flex",
@@ -2272,9 +2269,9 @@
    "text": "Nova peça",
    "box": {
     "x": 665,
-    "y": 127,
+    "y": 121,
     "w": 714,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -2294,7 +2291,7 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 127,
+    "y": 121,
     "w": 16,
     "h": 13
    },
@@ -2317,9 +2314,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 156,
+    "y": 149,
     "w": 718,
-    "h": 306
+    "h": 294
    },
    "style": {
     "display": "flex",
@@ -2340,9 +2337,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 156,
+    "y": 149,
     "w": 718,
-    "h": 51
+    "h": 49
    },
    "style": {
     "display": "flex",
@@ -2363,7 +2360,7 @@
    "text": "Sobre o quê",
    "box": {
     "x": 665,
-    "y": 156,
+    "y": 149,
     "w": 718,
     "h": 17
    },
@@ -2386,9 +2383,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 181,
+    "y": 174,
     "w": 718,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -2409,9 +2406,9 @@
    "text": "Um imóvel",
    "box": {
     "x": 665,
-    "y": 181,
-    "w": 83,
-    "h": 26
+    "y": 174,
+    "w": 87,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2420,7 +2417,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -2430,10 +2427,10 @@
    "label": "",
    "text": "Um tema livre",
    "box": {
-    "x": 755,
-    "y": 181,
+    "x": 759,
+    "y": 174,
     "w": 100,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2442,7 +2439,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2453,9 +2450,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 215,
+    "y": 206,
     "w": 718,
-    "h": 36
+    "h": 34
    },
    "style": {
     "display": "block",
@@ -2476,18 +2473,18 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 215,
+    "y": 206,
     "w": 718,
-    "h": 36
+    "h": 34
    },
    "style": {
     "display": "block",
     "direction": "row",
     "gap": "normal",
     "padding": "8px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "14px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2498,9 +2495,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 259,
+    "y": 248,
     "w": 718,
-    "h": 51
+    "h": 49
    },
    "style": {
     "display": "flex",
@@ -2521,7 +2518,7 @@
    "text": "Formato",
    "box": {
     "x": 665,
-    "y": 259,
+    "y": 248,
     "w": 718,
     "h": 17
    },
@@ -2544,9 +2541,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 285,
+    "y": 274,
     "w": 718,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -2567,9 +2564,9 @@
    "text": "Post",
    "box": {
     "x": 665,
-    "y": 285,
-    "w": 49,
-    "h": 26
+    "y": 274,
+    "w": 50,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2578,7 +2575,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2588,10 +2585,10 @@
    "label": "",
    "text": "Carrossel",
    "box": {
-    "x": 722,
-    "y": 285,
-    "w": 79,
-    "h": 26
+    "x": 723,
+    "y": 274,
+    "w": 81,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2600,7 +2597,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -2610,10 +2607,10 @@
    "label": "",
    "text": "Story",
    "box": {
-    "x": 808,
-    "y": 285,
-    "w": 55,
-    "h": 26
+    "x": 812,
+    "y": 274,
+    "w": 54,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2622,7 +2619,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2633,9 +2630,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 319,
+    "y": 306,
     "w": 718,
-    "h": 74
+    "h": 68
    },
    "style": {
     "display": "block",
@@ -2656,9 +2653,9 @@
    "text": "O que destacar (opcional)",
    "box": {
     "x": 665,
-    "y": 319,
+    "y": 306,
     "w": 718,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -2678,9 +2675,9 @@
    "text": "",
    "box": {
     "x": 676,
-    "y": 340,
+    "y": 325,
     "w": 696,
-    "h": 52
+    "h": 48
    },
    "style": {
     "display": "block",
@@ -2700,7 +2697,7 @@
    "text": "O Estúdio escreve a legenda e prepara a arte com as fotos públicas do imóvel. Na",
    "box": {
     "x": 665,
-    "y": 401,
+    "y": 382,
     "w": 718,
     "h": 19
    },
@@ -2723,7 +2720,7 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 428,
+    "y": 409,
     "w": 718,
     "h": 34
    },
@@ -2746,8 +2743,8 @@
    "text": "Preparar a peça",
    "box": {
     "x": 665,
-    "y": 428,
-    "w": 148,
+    "y": 409,
+    "w": 152,
     "h": 34
    },
    "style": {
@@ -2769,8 +2766,8 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 428,
-    "w": 148,
+    "y": 409,
+    "w": 152,
     "h": 34
    },
    "style": {
@@ -2778,7 +2775,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -2791,7 +2788,7 @@
    "text": "",
    "box": {
     "x": 681,
-    "y": 438,
+    "y": 419,
     "w": 16,
     "h": 13
    },

@@ -33,7 +33,7 @@ As quatro novidades de fluxo aparecem marcadas como **N1** (Imóveis que combina
 | Assistente | Janela flutuante (seção 13). Deixa de ser uma coluna que empurra a tela |
 | Seletor de conta | Continua como está (só aparece para quem atende duas ou mais contas), à esquerda do Buscar |
 | Negociador humano | Continua sem Buscar, sem Assistente e sem Criar; vê só Negociações |
-| Tema | `temas/tinta.css` (escuro e claro). O app não escreve cor |
+| Cores | As da plataforma: o tema e o esquema (claro ou escuro) que a pessoa escolheu. O app não tem tema nem escreve cor (D-173) |
 
 ---
 

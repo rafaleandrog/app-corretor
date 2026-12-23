@@ -2,23 +2,20 @@
  "tela": "R5-Ajustes-negociador-estilo",
  "titulo": "Celular · Ajustes · Negociador · Estilo e regras",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Ajustes",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 1418
+  "altura_conteudo": 1398
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/ajustes.js",
  "imagem": "specs/layout/png/R5-Ajustes-negociador-estilo.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 1418
+    "h": 1398
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 128
+    "h": 119
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Negociador",
    "box": {
-    "x": 118,
+    "x": 122,
     "y": 8,
-    "w": 260,
-    "h": 26
+    "w": 256,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -94,10 +91,10 @@
    "label": "",
    "text": "Ligado · estilo cooperativo · 12 rodadas este mês",
    "box": {
-    "x": 118,
-    "y": 38,
-    "w": 260,
-    "h": 36
+    "x": 122,
+    "y": 35,
+    "w": 256,
+    "h": 30
    },
    "style": {
     "display": "block",
@@ -117,9 +114,9 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 25,
-    "w": 94,
-    "h": 33
+    "y": 21,
+    "w": 98,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -140,18 +137,18 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 25,
-    "w": 94,
-    "h": 33
+    "y": 21,
+    "w": 98,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -162,7 +159,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 34,
+    "y": 30,
     "w": 18,
     "h": 14
    },
@@ -185,9 +182,9 @@
    "text": "Ajustes",
    "box": {
     "x": 50,
-    "y": 33,
-    "w": 43,
-    "h": 17
+    "y": 29,
+    "w": 47,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -207,7 +204,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 90,
+    "y": 81,
     "w": 197,
     "h": 34
    },
@@ -230,7 +227,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -253,7 +250,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -262,9 +259,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -275,7 +272,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 101,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -298,7 +295,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -321,7 +318,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -330,9 +327,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -343,7 +340,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 101,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -366,7 +363,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 90,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -389,7 +386,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 90,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -412,7 +409,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 90,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -421,7 +418,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -434,7 +431,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 101,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -457,9 +454,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 148,
+    "y": 139,
     "w": 382,
-    "h": 1261
+    "h": 1250
    },
    "style": {
     "display": "flex",
@@ -480,7 +477,7 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 164,
+    "y": 155,
     "w": 350,
     "h": 119
    },
@@ -503,7 +500,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 181,
+    "y": 172,
     "w": 316,
     "h": 85
    },
@@ -526,7 +523,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 181,
+    "y": 172,
     "w": 272,
     "h": 85
    },
@@ -549,7 +546,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 202,
+    "y": 193,
     "w": 44,
     "h": 44
    },
@@ -572,7 +569,7 @@
    "text": "",
    "box": {
     "x": 50,
-    "y": 216,
+    "y": 207,
     "w": 19,
     "h": 15
    },
@@ -595,7 +592,7 @@
    "text": "",
    "box": {
     "x": 89,
-    "y": 181,
+    "y": 172,
     "w": 220,
     "h": 85
    },
@@ -618,7 +615,7 @@
    "text": "Ligado",
    "box": {
     "x": 89,
-    "y": 181,
+    "y": 172,
     "w": 220,
     "h": 20
    },
@@ -641,7 +638,7 @@
    "text": "Entra na negociação de preço, dentro do seu mandato. Preço e acordo final são se",
    "box": {
     "x": 89,
-    "y": 209,
+    "y": 200,
     "w": 220,
     "h": 57
    },
@@ -664,7 +661,7 @@
    "text": "",
    "box": {
     "x": 317,
-    "y": 214,
+    "y": 205,
     "w": 36,
     "h": 20
    },
@@ -687,7 +684,7 @@
    "text": "",
    "box": {
     "x": 317,
-    "y": 214,
+    "y": 205,
     "w": 36,
     "h": 20
    },
@@ -710,7 +707,7 @@
    "text": "",
    "box": {
     "x": 317,
-    "y": 214,
+    "y": 205,
     "w": 36,
     "h": 20
    },
@@ -721,7 +718,7 @@
     "padding": "0px",
     "radius": "999px",
     "font": "13.3333px/400",
-    "bg": "rgb(69, 194, 159)"
+    "bg": "rgb(19, 169, 141)"
    }
   },
   {
@@ -732,9 +729,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 295,
+    "y": 286,
     "w": 350,
-    "h": 1099
+    "h": 1088
    },
    "style": {
     "display": "flex",
@@ -755,18 +752,18 @@
    "text": "Quando entra",
    "box": {
     "x": 36,
-    "y": 303,
+    "y": 294,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -777,18 +774,18 @@
    "text": "Estilo e regras",
    "box": {
     "x": 142,
-    "y": 303,
-    "w": 100,
-    "h": 38
+    "y": 294,
+    "w": 101,
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -798,19 +795,19 @@
    "label": "Instruções e objeções",
    "text": "Instruções e objeções",
    "box": {
-    "x": 248,
-    "y": 303,
-    "w": 136,
-    "h": 38
+    "x": 249,
+    "y": 294,
+    "w": 144,
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -820,19 +817,19 @@
    "label": "Testar",
    "text": "Testar",
    "box": {
-    "x": 390,
-    "y": 303,
+    "x": 399,
+    "y": 294,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -843,9 +840,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 349,
+    "y": 338,
     "w": 350,
-    "h": 1045
+    "h": 1036
    },
    "style": {
     "display": "flex",
@@ -866,9 +863,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 349,
+    "y": 338,
     "w": 350,
-    "h": 577
+    "h": 569
    },
    "style": {
     "display": "flex",
@@ -889,9 +886,9 @@
    "text": "Estilo",
    "box": {
     "x": 37,
-    "y": 364,
+    "y": 353,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -911,7 +908,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 364,
+    "y": 353,
     "w": 16,
     "h": 13
    },
@@ -934,9 +931,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 393,
+    "y": 381,
     "w": 316,
-    "h": 516
+    "h": 509
    },
    "style": {
     "display": "flex",
@@ -957,9 +954,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 393,
+    "y": 381,
     "w": 316,
-    "h": 191
+    "h": 188
    },
    "style": {
     "display": "flex",
@@ -980,9 +977,9 @@
    "text": "Cooperativo",
    "box": {
     "x": 54,
-    "y": 408,
+    "y": 396,
     "w": 282,
-    "h": 17
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1002,9 +999,9 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 437,
+    "y": 423,
     "w": 282,
-    "h": 130
+    "h": 129
    },
    "style": {
     "display": "flex",
@@ -1025,7 +1022,7 @@
    "text": "Busca o acordo bom para os dois lados e concede sempre com uma contrapartida.",
    "box": {
     "x": 54,
-    "y": 437,
+    "y": 423,
     "w": 282,
     "h": 38
    },
@@ -1048,7 +1045,7 @@
    "text": "“Entendo, Ana. Se a entrega em 60 dias ajudar, consigo levar ao proprietário R$ ",
    "box": {
     "x": 54,
-    "y": 483,
+    "y": 469,
     "w": 282,
     "h": 52
    },
@@ -1071,9 +1068,9 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 543,
+    "y": 529,
     "w": 282,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1094,9 +1091,9 @@
    "text": "Em uso",
    "box": {
     "x": 54,
-    "y": 543,
-    "w": 54,
-    "h": 25
+    "y": 529,
+    "w": 58,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1117,9 +1114,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 596,
+    "y": 581,
     "w": 316,
-    "h": 141
+    "h": 139
    },
    "style": {
     "display": "flex",
@@ -1140,9 +1137,9 @@
    "text": "Firme",
    "box": {
     "x": 54,
-    "y": 611,
+    "y": 596,
     "w": 282,
-    "h": 17
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1162,7 +1159,7 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 640,
+    "y": 623,
     "w": 282,
     "h": 80
    },
@@ -1185,7 +1182,7 @@
    "text": "Segura o preço e só mexe nele em troca de algo claro.",
    "box": {
     "x": 54,
-    "y": 640,
+    "y": 623,
     "w": 282,
     "h": 38
    },
@@ -1208,7 +1205,7 @@
    "text": "“Ana, o valor está alinhado com os vizinhos. Para mexer nele, preciso de uma ent",
    "box": {
     "x": 54,
-    "y": 686,
+    "y": 669,
     "w": 282,
     "h": 35
    },
@@ -1231,9 +1228,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 750,
+    "y": 733,
     "w": 316,
-    "h": 159
+    "h": 157
    },
    "style": {
     "display": "flex",
@@ -1254,9 +1251,9 @@
    "text": "Consultivo",
    "box": {
     "x": 54,
-    "y": 765,
+    "y": 748,
     "w": 282,
-    "h": 17
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1276,7 +1273,7 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 794,
+    "y": 775,
     "w": 282,
     "h": 98
    },
@@ -1299,7 +1296,7 @@
    "text": "Explica com dados do mercado antes de falar de valor.",
    "box": {
     "x": 54,
-    "y": 794,
+    "y": 775,
     "w": 282,
     "h": 38
    },
@@ -1322,7 +1319,7 @@
    "text": "“Ana, o m² aqui está abaixo dos comparáveis do bairro. Posso te mostrar a conta ",
    "box": {
     "x": 54,
-    "y": 840,
+    "y": 821,
     "w": 282,
     "h": 52
    },
@@ -1345,9 +1342,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 934,
+    "y": 915,
     "w": 350,
-    "h": 460
+    "h": 459
    },
    "style": {
     "display": "flex",
@@ -1368,9 +1365,9 @@
    "text": "Regras fixas",
    "box": {
     "x": 37,
-    "y": 949,
+    "y": 930,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1390,7 +1387,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 949,
+    "y": 930,
     "w": 16,
     "h": 13
    },
@@ -1413,7 +1410,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 978,
+    "y": 958,
     "w": 316,
     "h": 399
    },
@@ -1436,7 +1433,7 @@
    "text": "Valem sempre, em qualquer estilo. Não dá para desligar.",
    "box": {
     "x": 37,
-    "y": 978,
+    "y": 958,
     "w": 316,
     "h": 17
    },
@@ -1459,7 +1456,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1003,
+    "y": 983,
     "w": 316,
     "h": 373
    },
@@ -1482,7 +1479,7 @@
    "text": "Nunca revela o mínimo do proprietário, o alvo nem a alternativa dele, nem dá pis",
    "box": {
     "x": 37,
-    "y": 1003,
+    "y": 983,
     "w": 316,
     "h": 41
    },
@@ -1505,7 +1502,7 @@
    "text": "Nunca inventa outro comprador, outra proposta, prazo ou urgência.",
    "box": {
     "x": 37,
-    "y": 1045,
+    "y": 1025,
     "w": 316,
     "h": 41
    },
@@ -1528,7 +1525,7 @@
    "text": "Nunca aceita o acordo final: resume as condições e traz para você confirmar.",
    "box": {
     "x": 37,
-    "y": 1086,
+    "y": 1066,
     "w": 316,
     "h": 41
    },
@@ -1551,7 +1548,7 @@
    "text": "Toda concessão pede uma contrapartida. Prefere ceder em condições a ceder em pre",
    "box": {
     "x": 37,
-    "y": 1128,
+    "y": 1108,
     "w": 316,
     "h": 41
    },
@@ -1574,7 +1571,7 @@
    "text": "Concede devagar e cada vez menos; nunca divide a diferença no automático.",
    "box": {
     "x": 37,
-    "y": 1170,
+    "y": 1150,
     "w": 316,
     "h": 41
    },
@@ -1597,7 +1594,7 @@
    "text": "Usa critérios objetivos: imóveis comparáveis, valor do m², diferenciais e forma ",
    "box": {
     "x": 37,
-    "y": 1211,
+    "y": 1191,
     "w": 316,
     "h": 41
    },
@@ -1620,7 +1617,7 @@
    "text": "Não fala de comissão, de jurídico nem de crédito; no máximo sugere uma simulação",
    "box": {
     "x": 37,
-    "y": 1253,
+    "y": 1233,
     "w": 316,
     "h": 41
    },
@@ -1643,7 +1640,7 @@
    "text": "Mensagens curtas, de até três frases, e cordiais.",
    "box": {
     "x": 37,
-    "y": 1294,
+    "y": 1274,
     "w": 316,
     "h": 20
    },
@@ -1666,7 +1663,7 @@
    "text": "Passa para você quando a oferta fica abaixo do mínimo, sai do combinado, há agre",
    "box": {
     "x": 37,
-    "y": 1316,
+    "y": 1296,
     "w": 316,
     "h": 61
    },

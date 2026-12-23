@@ -2,23 +2,20 @@
  "tela": "R5-Para-voce-decisao",
  "titulo": "Celular · Para você · a decisão aberta (celular)",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Para você",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 939
+  "altura_conteudo": 925
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/paravoce.js",
  "imagem": "specs/layout/png/R5-Para-voce-decisao.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 939
+    "h": 925
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 154
+    "h": 142
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Contraproposta de Ana Ribeiro",
    "box": {
-    "x": 133,
+    "x": 137,
     "y": 8,
-    "w": 245,
-    "h": 52
+    "w": 241,
+    "h": 46
    },
    "style": {
     "display": "block",
@@ -94,10 +91,10 @@
    "label": "",
    "text": "Negociador sugere aceitar R$ 1.390.000. Vence hoje, 18h.",
    "box": {
-    "x": 133,
-    "y": 64,
-    "w": 245,
-    "h": 36
+    "x": 137,
+    "y": 58,
+    "w": 241,
+    "h": 30
    },
    "style": {
     "display": "block",
@@ -117,9 +114,9 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 38,
-    "w": 109,
-    "h": 33
+    "y": 33,
+    "w": 113,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -140,18 +137,18 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 38,
-    "w": 109,
-    "h": 33
+    "y": 33,
+    "w": 113,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -162,7 +159,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 47,
+    "y": 41,
     "w": 18,
     "h": 14
    },
@@ -185,9 +182,9 @@
    "text": "Para você",
    "box": {
     "x": 50,
-    "y": 46,
-    "w": 58,
-    "h": 17
+    "y": 41,
+    "w": 61,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -207,7 +204,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 116,
+    "y": 104,
     "w": 197,
     "h": 34
    },
@@ -230,7 +227,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 119,
+    "y": 107,
     "w": 48,
     "h": 29
    },
@@ -253,7 +250,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 119,
+    "y": 107,
     "w": 48,
     "h": 29
    },
@@ -262,9 +259,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -275,7 +272,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 127,
+    "y": 115,
     "w": 16,
     "h": 13
    },
@@ -298,7 +295,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 119,
+    "y": 107,
     "w": 48,
     "h": 29
    },
@@ -321,7 +318,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 119,
+    "y": 107,
     "w": 48,
     "h": 29
    },
@@ -330,9 +327,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -343,7 +340,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 127,
+    "y": 115,
     "w": 16,
     "h": 13
    },
@@ -366,7 +363,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 116,
+    "y": 104,
     "w": 85,
     "h": 34
    },
@@ -389,7 +386,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 116,
+    "y": 104,
     "w": 85,
     "h": 34
    },
@@ -412,7 +409,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 116,
+    "y": 104,
     "w": 85,
     "h": 34
    },
@@ -421,7 +418,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -434,7 +431,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 127,
+    "y": 115,
     "w": 16,
     "h": 13
    },
@@ -457,9 +454,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 174,
+    "y": 162,
     "w": 382,
-    "h": 756
+    "h": 754
    },
    "style": {
     "display": "flex",
@@ -480,9 +477,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 190,
+    "y": 178,
     "w": 350,
-    "h": 379
+    "h": 378
    },
    "style": {
     "display": "flex",
@@ -503,9 +500,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 207,
+    "y": 195,
     "w": 316,
-    "h": 345
+    "h": 344
    },
    "style": {
     "display": "flex",
@@ -526,9 +523,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 207,
+    "y": 195,
     "w": 316,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -549,9 +546,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 207,
-    "w": 122,
-    "h": 25
+    "y": 195,
+    "w": 126,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -572,9 +569,9 @@
    "text": "Negociador",
    "box": {
     "x": 37,
-    "y": 207,
-    "w": 75,
-    "h": 25
+    "y": 195,
+    "w": 79,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -594,9 +591,9 @@
    "label": "",
    "text": "sugere",
    "box": {
-    "x": 120,
-    "y": 210,
-    "w": 39,
+    "x": 124,
+    "y": 198,
+    "w": 40,
     "h": 19
    },
    "style": {
@@ -617,9 +614,9 @@
    "label": "",
    "text": "vence hoje, 18h",
    "box": {
-    "x": 255,
-    "y": 209,
-    "w": 98,
+    "x": 254,
+    "y": 197,
+    "w": 99,
     "h": 20
    },
    "style": {
@@ -641,7 +638,7 @@
    "text": "Aceitar a contraproposta de Ana Ribeiro: R$ 1.390.000",
    "box": {
     "x": 37,
-    "y": 240,
+    "y": 227,
     "w": 316,
     "h": 52
    },
@@ -651,7 +648,7 @@
     "gap": "normal",
     "padding": "0px",
     "radius": "0px",
-    "font": "20px/600",
+    "font": "20px/700",
     "bg": "rgba(0, 0, 0, 0)"
    },
    "primitivo": "urbi-prosa"
@@ -664,7 +661,7 @@
    "text": "Ana subiu a oferta de R$ 1.350.000 para R$ 1.390.000 pela Casa 4 quartos · Jardi",
    "box": {
     "x": 37,
-    "y": 300,
+    "y": 287,
     "w": 316,
     "h": 57
    },
@@ -687,7 +684,7 @@
    "text": "O Negociador quer enviar:",
    "box": {
     "x": 37,
-    "y": 364,
+    "y": 351,
     "w": 316,
     "h": 17
    },
@@ -710,7 +707,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 390,
+    "y": 377,
     "w": 316,
     "h": 71
    },
@@ -733,7 +730,7 @@
    "text": "Ana, boa notícia: o proprietário aceita R$ 1.390.000. Posso preparar a minuta do",
    "box": {
     "x": 56,
-    "y": 390,
+    "y": 377,
     "w": 297,
     "h": 71
    },
@@ -755,7 +752,7 @@
    "text": "Parou porque: o valor muda o acordo e a decisão final é sua.",
    "box": {
     "x": 37,
-    "y": 469,
+    "y": 456,
     "w": 316,
     "h": 41
    },
@@ -778,7 +775,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 518,
+    "y": 505,
     "w": 316,
     "h": 34
    },
@@ -801,8 +798,8 @@
    "text": "Aprovar e enviar",
    "box": {
     "x": 37,
-    "y": 518,
-    "w": 130,
+    "y": 505,
+    "w": 135,
     "h": 34
    },
    "style": {
@@ -824,8 +821,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 518,
-    "w": 130,
+    "y": 505,
+    "w": 135,
     "h": 34
    },
    "style": {
@@ -833,7 +830,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -845,9 +842,9 @@
    "label": "",
    "text": "Escrever eu",
    "box": {
-    "x": 175,
-    "y": 518,
-    "w": 101,
+    "x": 180,
+    "y": 505,
+    "w": 106,
     "h": 34
    },
    "style": {
@@ -868,9 +865,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 175,
-    "y": 518,
-    "w": 101,
+    "x": 180,
+    "y": 505,
+    "w": 106,
     "h": 34
    },
    "style": {
@@ -878,9 +875,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -890,8 +887,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 285,
-    "y": 520,
+    "x": 293,
+    "y": 507,
     "w": 48,
     "h": 29
    },
@@ -913,8 +910,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 285,
-    "y": 520,
+    "x": 293,
+    "y": 507,
     "w": 48,
     "h": 29
    },
@@ -936,8 +933,8 @@
    "label": "Mais ações da decisão",
    "text": "",
    "box": {
-    "x": 285,
-    "y": 520,
+    "x": 293,
+    "y": 507,
     "w": 48,
     "h": 29
    },
@@ -946,9 +943,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -958,8 +955,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 301,
-    "y": 528,
+    "x": 309,
+    "y": 515,
     "w": 16,
     "h": 13
    },
@@ -982,9 +979,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 581,
+    "y": 568,
     "w": 350,
-    "h": 334
+    "h": 333
    },
    "style": {
     "display": "flex",
@@ -1005,9 +1002,9 @@
    "text": "Como chegou até você",
    "box": {
     "x": 37,
-    "y": 596,
+    "y": 583,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1027,7 +1024,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 596,
+    "y": 583,
     "w": 16,
     "h": 13
    },
@@ -1050,7 +1047,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 625,
+    "y": 611,
     "w": 316,
     "h": 273
    },
@@ -1073,7 +1070,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 625,
+    "y": 611,
     "w": 316,
     "h": 67
    },
@@ -1096,7 +1093,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 641,
+    "y": 627,
     "w": 36,
     "h": 36
    },
@@ -1119,7 +1116,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 641,
+    "y": 627,
     "w": 36,
     "h": 36
    },
@@ -1130,7 +1127,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1140,10 +1137,10 @@
    "label": "",
    "text": "AR",
    "box": {
-    "x": 47,
-    "y": 651,
-    "w": 17,
-    "h": 16
+    "x": 46,
+    "y": 638,
+    "w": 19,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1163,7 +1160,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 625,
+    "y": 611,
     "w": 272,
     "h": 67
    },
@@ -1186,7 +1183,7 @@
    "text": "Escreveu: “Consigo chegar em R$ 1.390.000. É o meu limite.”",
    "box": {
     "x": 81,
-    "y": 625,
+    "y": 611,
     "w": 272,
     "h": 41
    },
@@ -1209,7 +1206,7 @@
    "text": "Ana Ribeiro · 08:12 · pelo Portal do Cliente",
    "box": {
     "x": 81,
-    "y": 673,
+    "y": 659,
     "w": 272,
     "h": 19
    },
@@ -1232,7 +1229,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 693,
+    "y": 679,
     "w": 316,
     "h": 67
    },
@@ -1255,7 +1252,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 709,
+    "y": 695,
     "w": 36,
     "h": 36
    },
@@ -1278,7 +1275,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 721,
+    "y": 707,
     "w": 15,
     "h": 12
    },
@@ -1301,7 +1298,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 693,
+    "y": 679,
     "w": 272,
     "h": 67
    },
@@ -1324,7 +1321,7 @@
    "text": "Classificou como negociação de preço, urgente, e passou ao Negociador",
    "box": {
     "x": 81,
-    "y": 693,
+    "y": 679,
     "w": 272,
     "h": 41
    },
@@ -1347,7 +1344,7 @@
    "text": "Porteiro · 08:12 · certeza alta",
    "box": {
     "x": 81,
-    "y": 742,
+    "y": 728,
     "w": 272,
     "h": 19
    },
@@ -1370,7 +1367,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 762,
+    "y": 748,
     "w": 316,
     "h": 67
    },
@@ -1393,7 +1390,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 777,
+    "y": 763,
     "w": 36,
     "h": 36
    },
@@ -1416,7 +1413,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 789,
+    "y": 775,
     "w": 15,
     "h": 12
    },
@@ -1439,7 +1436,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 762,
+    "y": 748,
     "w": 272,
     "h": 67
    },
@@ -1462,7 +1459,7 @@
    "text": "Conferiu com o que o proprietário aceita e preparou a resposta",
    "box": {
     "x": 81,
-    "y": 762,
+    "y": 748,
     "w": 272,
     "h": 41
    },
@@ -1485,7 +1482,7 @@
    "text": "Negociador · 08:13",
    "box": {
     "x": 81,
-    "y": 810,
+    "y": 796,
     "w": 272,
     "h": 19
    },
@@ -1508,7 +1505,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 830,
+    "y": 816,
     "w": 316,
     "h": 67
    },
@@ -1531,7 +1528,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 846,
+    "y": 832,
     "w": 36,
     "h": 36
    },
@@ -1554,7 +1551,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 858,
+    "y": 844,
     "w": 15,
     "h": 12
    },
@@ -1577,7 +1574,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 830,
+    "y": 816,
     "w": 272,
     "h": 67
    },
@@ -1600,7 +1597,7 @@
    "text": "Espera a sua decisão: aceitar um valor nunca sai sem o seu clique",
    "box": {
     "x": 81,
-    "y": 830,
+    "y": 816,
     "w": 272,
     "h": 41
    },
@@ -1623,7 +1620,7 @@
    "text": "Você · desde 08:13",
    "box": {
     "x": 81,
-    "y": 879,
+    "y": 865,
     "w": 272,
     "h": 19
    },

@@ -2,23 +2,20 @@
  "tela": "R5-Imoveis-computador",
  "titulo": "Computador · Imóveis · carteira",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Imóveis",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 1440,
-  "altura_conteudo": 487
+  "altura_conteudo": 477
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/imoveis.js",
  "imagem": "specs/layout/png/R5-Imoveis-computador.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 1440,
-    "h": 495
+    "h": 485
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 24,
     "y": 24,
     "w": 1392,
-    "h": 60
+    "h": 54
    },
    "style": {
     "display": "flex",
@@ -75,7 +72,7 @@
     "x": 24,
     "y": 24,
     "w": 155,
-    "h": 26
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -95,9 +92,9 @@
    "text": "3 publicados. 1 rascunho.",
    "box": {
     "x": 24,
-    "y": 54,
+    "y": 51,
     "w": 155,
-    "h": 18
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -116,9 +113,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 24,
-    "w": 264,
+    "w": 269,
     "h": 34
    },
    "style": {
@@ -139,7 +136,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -162,7 +159,7 @@
    "label": "Buscar",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -172,9 +169,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -184,7 +181,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1168,
+    "x": 1163,
     "y": 35,
     "w": 16,
     "h": 13
@@ -207,9 +204,9 @@
    "label": "",
    "text": "Assistente",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -230,9 +227,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -240,9 +237,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -252,7 +249,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1225,
+    "x": 1219,
     "y": 35,
     "w": 16,
     "h": 13
@@ -331,7 +328,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -367,9 +364,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 1392,
-    "h": 383
+    "h": 379
    },
    "style": {
     "display": "flex",
@@ -390,9 +387,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 112,
+    "y": 106,
     "w": 1360,
-    "h": 36
+    "h": 34
    },
    "style": {
     "display": "flex",
@@ -413,9 +410,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 112,
-    "w": 219,
-    "h": 36
+    "y": 106,
+    "w": 227,
+    "h": 34
    },
    "style": {
     "display": "block",
@@ -436,7 +433,7 @@
    "text": "",
    "box": {
     "x": 51,
-    "y": 124,
+    "y": 117,
     "w": 16,
     "h": 13
    },
@@ -459,9 +456,9 @@
    "text": "",
    "box": {
     "x": 75,
-    "y": 113,
-    "w": 173,
-    "h": 34
+    "y": 107,
+    "w": 181,
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -480,10 +477,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 267,
-    "y": 117,
-    "w": 326,
-    "h": 26
+    "x": 275,
+    "y": 111,
+    "w": 331,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -503,10 +500,10 @@
    "label": "",
    "text": "Todos",
    "box": {
-    "x": 267,
-    "y": 117,
-    "w": 58,
-    "h": 26
+    "x": 275,
+    "y": 111,
+    "w": 61,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -515,7 +512,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -525,10 +522,10 @@
    "label": "",
    "text": "Publicados",
    "box": {
-    "x": 334,
-    "y": 117,
-    "w": 84,
-    "h": 26
+    "x": 344,
+    "y": 111,
+    "w": 85,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -537,7 +534,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -547,10 +544,10 @@
    "label": "",
    "text": "Rascunhos",
    "box": {
-    "x": 426,
-    "y": 117,
-    "w": 84,
-    "h": 26
+    "x": 437,
+    "y": 111,
+    "w": 86,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -559,7 +556,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -569,10 +566,10 @@
    "label": "",
    "text": "Vendidos",
    "box": {
-    "x": 518,
-    "y": 117,
+    "x": 531,
+    "y": 111,
     "w": 75,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -581,7 +578,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -591,9 +588,9 @@
    "label": "",
    "text": "Filtros",
    "box": {
-    "x": 601,
-    "y": 113,
-    "w": 92,
+    "x": 615,
+    "y": 106,
+    "w": 94,
     "h": 34
    },
    "style": {
@@ -614,9 +611,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 601,
-    "y": 113,
-    "w": 92,
+    "x": 615,
+    "y": 106,
+    "w": 94,
     "h": 34
    },
    "style": {
@@ -624,7 +621,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -636,8 +633,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 617,
-    "y": 124,
+    "x": 631,
+    "y": 117,
     "w": 16,
     "h": 13
    },
@@ -660,9 +657,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 160,
+    "y": 152,
     "w": 1360,
-    "h": 303
+    "h": 301
    },
    "style": {
     "display": "flex",
@@ -683,9 +680,9 @@
    "text": "Imóvel",
    "box": {
     "x": 40,
-    "y": 160,
-    "w": 469,
-    "h": 35
+    "y": 152,
+    "w": 460,
+    "h": 33
    },
    "style": {
     "display": "table-cell",
@@ -704,10 +701,10 @@
    "label": "",
    "text": "Situação",
    "box": {
-    "x": 509,
-    "y": 160,
-    "w": 210,
-    "h": 35
+    "x": 500,
+    "y": 152,
+    "w": 213,
+    "h": 33
    },
    "style": {
     "display": "table-cell",
@@ -726,10 +723,10 @@
    "label": "",
    "text": "Preço",
    "box": {
-    "x": 719,
-    "y": 160,
-    "w": 146,
-    "h": 35
+    "x": 713,
+    "y": 152,
+    "w": 147,
+    "h": 33
    },
    "style": {
     "display": "table-cell",
@@ -748,10 +745,10 @@
    "label": "",
    "text": "Visitas à ficha · 90 dias",
    "box": {
-    "x": 865,
-    "y": 160,
-    "w": 233,
-    "h": 35
+    "x": 860,
+    "y": 152,
+    "w": 241,
+    "h": 33
    },
    "style": {
     "display": "table-cell",
@@ -770,10 +767,10 @@
    "label": "",
    "text": "Interessados",
    "box": {
-    "x": 1098,
-    "y": 160,
-    "w": 302,
-    "h": 35
+    "x": 1101,
+    "y": 152,
+    "w": 299,
+    "h": 33
    },
    "style": {
     "display": "table-cell",
@@ -793,8 +790,8 @@
    "text": "",
    "box": {
     "x": 52,
-    "y": 206,
-    "w": 445,
+    "y": 196,
+    "w": 436,
     "h": 46
    },
    "style": {
@@ -816,7 +813,7 @@
    "text": "",
    "box": {
     "x": 52,
-    "y": 207,
+    "y": 197,
     "w": 44,
     "h": 44
    },
@@ -839,7 +836,7 @@
    "text": "",
    "box": {
     "x": 65,
-    "y": 221,
+    "y": 211,
     "w": 19,
     "h": 15
    },
@@ -862,8 +859,8 @@
    "text": "",
    "box": {
     "x": 104,
-    "y": 206,
-    "w": 209,
+    "y": 196,
+    "w": 208,
     "h": 46
    },
    "style": {
@@ -885,8 +882,8 @@
    "text": "Casa 4 quartos · Jardim Botânico",
    "box": {
     "x": 104,
-    "y": 206,
-    "w": 209,
+    "y": 196,
+    "w": 208,
     "h": 20
    },
    "style": {
@@ -908,8 +905,8 @@
    "text": "320 m²",
    "box": {
     "x": 104,
-    "y": 234,
-    "w": 209,
+    "y": 224,
+    "w": 208,
     "h": 17
    },
    "style": {
@@ -930,9 +927,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 521,
-    "y": 217,
-    "w": 186,
+    "x": 512,
+    "y": 207,
+    "w": 189,
     "h": 24
    },
    "style": {
@@ -953,9 +950,9 @@
    "label": "",
    "text": "Publicado",
    "box": {
-    "x": 521,
-    "y": 217,
-    "w": 67,
+    "x": 512,
+    "y": 207,
+    "w": 71,
     "h": 24
    },
    "style": {
@@ -976,8 +973,8 @@
    "label": "",
    "text": "92 de 100",
    "box": {
-    "x": 595,
-    "y": 220,
+    "x": 591,
+    "y": 210,
     "w": 53,
     "h": 17
    },
@@ -999,9 +996,9 @@
    "label": "",
    "text": "R$ 1.450.000",
    "box": {
-    "x": 731,
-    "y": 219,
-    "w": 122,
+    "x": 725,
+    "y": 209,
+    "w": 123,
     "h": 20
    },
    "style": {
@@ -1022,9 +1019,9 @@
    "label": "",
    "text": "148",
    "box": {
-    "x": 877,
-    "y": 219,
-    "w": 209,
+    "x": 872,
+    "y": 209,
+    "w": 217,
     "h": 20
    },
    "style": {
@@ -1045,9 +1042,9 @@
    "label": "",
    "text": "4 contatos · 2 visitas · 1 proposta",
    "box": {
-    "x": 1110,
-    "y": 219,
-    "w": 278,
+    "x": 1113,
+    "y": 210,
+    "w": 275,
     "h": 19
    },
    "style": {
@@ -1069,8 +1066,8 @@
    "text": "",
    "box": {
     "x": 52,
-    "y": 273,
-    "w": 445,
+    "y": 263,
+    "w": 436,
     "h": 46
    },
    "style": {
@@ -1092,7 +1089,7 @@
    "text": "",
    "box": {
     "x": 52,
-    "y": 274,
+    "y": 264,
     "w": 44,
     "h": 44
    },
@@ -1115,7 +1112,7 @@
    "text": "",
    "box": {
     "x": 65,
-    "y": 288,
+    "y": 278,
     "w": 19,
     "h": 15
    },
@@ -1138,8 +1135,8 @@
    "text": "",
    "box": {
     "x": 104,
-    "y": 273,
-    "w": 216,
+    "y": 263,
+    "w": 214,
     "h": 46
    },
    "style": {
@@ -1161,8 +1158,8 @@
    "text": "Apartamento 3 quartos · Sudoeste",
    "box": {
     "x": 104,
-    "y": 273,
-    "w": 216,
+    "y": 263,
+    "w": 214,
     "h": 20
    },
    "style": {
@@ -1184,8 +1181,8 @@
    "text": "112 m²",
    "box": {
     "x": 104,
-    "y": 301,
-    "w": 216,
+    "y": 291,
+    "w": 214,
     "h": 17
    },
    "style": {
@@ -1206,9 +1203,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 521,
-    "y": 284,
-    "w": 186,
+    "x": 512,
+    "y": 274,
+    "w": 189,
     "h": 24
    },
    "style": {
@@ -1229,9 +1226,9 @@
    "label": "",
    "text": "Publicado",
    "box": {
-    "x": 521,
-    "y": 284,
-    "w": 67,
+    "x": 512,
+    "y": 274,
+    "w": 71,
     "h": 24
    },
    "style": {
@@ -1252,8 +1249,8 @@
    "label": "",
    "text": "78 de 100",
    "box": {
-    "x": 595,
-    "y": 287,
+    "x": 591,
+    "y": 277,
     "w": 53,
     "h": 17
    },
@@ -1275,9 +1272,9 @@
    "label": "",
    "text": "R$ 980.000",
    "box": {
-    "x": 731,
-    "y": 285,
-    "w": 122,
+    "x": 725,
+    "y": 276,
+    "w": 123,
     "h": 20
    },
    "style": {
@@ -1298,9 +1295,9 @@
    "label": "",
    "text": "96",
    "box": {
-    "x": 877,
-    "y": 285,
-    "w": 209,
+    "x": 872,
+    "y": 276,
+    "w": 217,
     "h": 20
    },
    "style": {
@@ -1321,9 +1318,9 @@
    "label": "",
    "text": "3 contatos · 1 visita · 1 proposta",
    "box": {
-    "x": 1110,
-    "y": 286,
-    "w": 278,
+    "x": 1113,
+    "y": 276,
+    "w": 275,
     "h": 19
    },
    "style": {
@@ -1345,8 +1342,8 @@
    "text": "",
    "box": {
     "x": 52,
-    "y": 339,
-    "w": 445,
+    "y": 330,
+    "w": 436,
     "h": 46
    },
    "style": {
@@ -1368,7 +1365,7 @@
    "text": "",
    "box": {
     "x": 52,
-    "y": 340,
+    "y": 330,
     "w": 44,
     "h": 44
    },
@@ -1391,7 +1388,7 @@
    "text": "",
    "box": {
     "x": 65,
-    "y": 355,
+    "y": 345,
     "w": 19,
     "h": 15
    },
@@ -1414,8 +1411,8 @@
    "text": "",
    "box": {
     "x": 104,
-    "y": 339,
-    "w": 263,
+    "y": 330,
+    "w": 262,
     "h": 46
    },
    "style": {
@@ -1437,8 +1434,8 @@
    "text": "Lote 450 m² · Reserva do Colorado Q1-03",
    "box": {
     "x": 104,
-    "y": 339,
-    "w": 263,
+    "y": 330,
+    "w": 262,
     "h": 20
    },
    "style": {
@@ -1460,8 +1457,8 @@
    "text": "450 m²",
    "box": {
     "x": 104,
-    "y": 368,
-    "w": 263,
+    "y": 358,
+    "w": 262,
     "h": 17
    },
    "style": {
@@ -1482,9 +1479,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 521,
-    "y": 350,
-    "w": 186,
+    "x": 512,
+    "y": 341,
+    "w": 189,
     "h": 24
    },
    "style": {
@@ -1505,9 +1502,9 @@
    "label": "",
    "text": "Publicado",
    "box": {
-    "x": 521,
-    "y": 350,
-    "w": 67,
+    "x": 512,
+    "y": 341,
+    "w": 71,
     "h": 24
    },
    "style": {
@@ -1528,8 +1525,8 @@
    "label": "",
    "text": "64 de 100",
    "box": {
-    "x": 595,
-    "y": 354,
+    "x": 591,
+    "y": 344,
     "w": 53,
     "h": 17
    },
@@ -1551,9 +1548,9 @@
    "label": "",
    "text": "R$ 395.000",
    "box": {
-    "x": 731,
-    "y": 352,
-    "w": 122,
+    "x": 725,
+    "y": 342,
+    "w": 123,
     "h": 20
    },
    "style": {
@@ -1574,9 +1571,9 @@
    "label": "",
    "text": "41",
    "box": {
-    "x": 877,
-    "y": 352,
-    "w": 209,
+    "x": 872,
+    "y": 342,
+    "w": 217,
     "h": 20
    },
    "style": {
@@ -1597,9 +1594,9 @@
    "label": "",
    "text": "2 contatos · 1 visita",
    "box": {
-    "x": 1110,
-    "y": 353,
-    "w": 278,
+    "x": 1113,
+    "y": 343,
+    "w": 275,
     "h": 19
    },
    "style": {
@@ -1621,8 +1618,8 @@
    "text": "",
    "box": {
     "x": 52,
-    "y": 406,
-    "w": 445,
+    "y": 396,
+    "w": 436,
     "h": 46
    },
    "style": {
@@ -1644,7 +1641,7 @@
    "text": "",
    "box": {
     "x": 52,
-    "y": 407,
+    "y": 397,
     "w": 44,
     "h": 44
    },
@@ -1667,7 +1664,7 @@
    "text": "",
    "box": {
     "x": 65,
-    "y": 421,
+    "y": 412,
     "w": 19,
     "h": 15
    },
@@ -1690,8 +1687,8 @@
    "text": "",
    "box": {
     "x": 104,
-    "y": 406,
-    "w": 198,
+    "y": 396,
+    "w": 194,
     "h": 46
    },
    "style": {
@@ -1713,8 +1710,8 @@
    "text": "Cobertura 3 quartos · Noroeste",
    "box": {
     "x": 104,
-    "y": 406,
-    "w": 198,
+    "y": 396,
+    "w": 194,
     "h": 20
    },
    "style": {
@@ -1736,8 +1733,8 @@
    "text": "198 m²",
    "box": {
     "x": 104,
-    "y": 434,
-    "w": 198,
+    "y": 425,
+    "w": 194,
     "h": 17
    },
    "style": {
@@ -1758,9 +1755,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 521,
-    "y": 417,
-    "w": 186,
+    "x": 512,
+    "y": 407,
+    "w": 189,
     "h": 24
    },
    "style": {
@@ -1781,9 +1778,9 @@
    "label": "",
    "text": "Rascunho",
    "box": {
-    "x": 521,
-    "y": 417,
-    "w": 66,
+    "x": 512,
+    "y": 407,
+    "w": 71,
     "h": 24
    },
    "style": {
@@ -1804,8 +1801,8 @@
    "label": "",
    "text": "41 de 100",
    "box": {
-    "x": 595,
-    "y": 420,
+    "x": 591,
+    "y": 410,
     "w": 53,
     "h": 17
    },
@@ -1827,9 +1824,9 @@
    "label": "",
    "text": "R$ 2.100.000",
    "box": {
-    "x": 731,
-    "y": 419,
-    "w": 122,
+    "x": 725,
+    "y": 409,
+    "w": 123,
     "h": 20
    },
    "style": {
@@ -1850,9 +1847,9 @@
    "label": "",
    "text": "0",
    "box": {
-    "x": 877,
-    "y": 419,
-    "w": 209,
+    "x": 872,
+    "y": 409,
+    "w": 217,
     "h": 20
    },
    "style": {
@@ -1873,9 +1870,9 @@
    "label": "",
    "text": "Ainda não aparece na sua Página",
    "box": {
-    "x": 1110,
-    "y": 419,
-    "w": 278,
+    "x": 1113,
+    "y": 410,
+    "w": 275,
     "h": 19
    },
    "style": {

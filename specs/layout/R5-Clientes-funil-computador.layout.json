@@ -2,23 +2,20 @@
  "tela": "R5-Clientes-funil-computador",
  "titulo": "Computador · Clientes · Funil",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Clientes",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 1440,
-  "altura_conteudo": 534
+  "altura_conteudo": 524
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/clientes2.js",
  "imagem": "specs/layout/png/R5-Clientes-funil-computador.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 1440,
-    "h": 560
+    "h": 550
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 24,
     "y": 24,
     "w": 1392,
-    "h": 60
+    "h": 54
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 24,
     "y": 24,
-    "w": 206,
-    "h": 26
+    "w": 203,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -95,9 +92,9 @@
    "text": "6 clientes. 1 com retorno vencido.",
    "box": {
     "x": 24,
-    "y": 54,
-    "w": 206,
-    "h": 18
+    "y": 51,
+    "w": 203,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -116,9 +113,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1096,
+    "x": 1091,
     "y": 24,
-    "w": 320,
+    "w": 325,
     "h": 34
    },
    "style": {
@@ -139,7 +136,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1096,
+    "x": 1091,
     "y": 27,
     "w": 48,
     "h": 29
@@ -162,7 +159,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1096,
+    "x": 1091,
     "y": 27,
     "w": 48,
     "h": 29
@@ -185,7 +182,7 @@
    "label": "Mais ações de Clientes",
    "text": "",
    "box": {
-    "x": 1096,
+    "x": 1091,
     "y": 27,
     "w": 48,
     "h": 29
@@ -195,9 +192,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -207,7 +204,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1112,
+    "x": 1107,
     "y": 35,
     "w": 16,
     "h": 13
@@ -230,7 +227,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -253,7 +250,7 @@
    "label": "Buscar",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -263,9 +260,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -275,7 +272,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1168,
+    "x": 1163,
     "y": 35,
     "w": 16,
     "h": 13
@@ -298,9 +295,9 @@
    "label": "",
    "text": "Assistente",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -321,9 +318,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -331,9 +328,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -343,7 +340,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1225,
+    "x": 1219,
     "y": 35,
     "w": 16,
     "h": 13
@@ -422,7 +419,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -458,9 +455,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 1392,
-    "h": 448
+    "h": 444
    },
    "style": {
     "display": "flex",
@@ -481,9 +478,9 @@
    "text": "Lista",
    "box": {
     "x": 32,
-    "y": 96,
-    "w": 44,
-    "h": 29
+    "y": 90,
+    "w": 46,
+    "h": 27
    },
    "style": {
     "display": "flex",
@@ -502,10 +499,10 @@
    "label": "Funil",
    "text": "Funil",
    "box": {
-    "x": 76,
-    "y": 96,
-    "w": 44,
-    "h": 29
+    "x": 78,
+    "y": 90,
+    "w": 47,
+    "h": 27
    },
    "style": {
     "display": "flex",
@@ -524,10 +521,10 @@
    "label": "Negociações",
    "text": "Negociações",
    "box": {
-    "x": 120,
-    "y": 96,
-    "w": 90,
-    "h": 29
+    "x": 125,
+    "y": 90,
+    "w": 96,
+    "h": 27
    },
    "style": {
     "display": "flex",
@@ -547,9 +544,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 125,
+    "y": 117,
     "w": 1392,
-    "h": 419
+    "h": 417
    },
    "style": {
     "display": "flex",
@@ -570,7 +567,7 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 141,
+    "y": 133,
     "w": 1360,
     "h": 34
    },
@@ -593,9 +590,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 145,
-    "w": 200,
-    "h": 26
+    "y": 138,
+    "w": 201,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -616,9 +613,9 @@
    "text": "Compra",
    "box": {
     "x": 40,
-    "y": 145,
-    "w": 70,
-    "h": 26
+    "y": 138,
+    "w": 71,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -627,7 +624,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -637,10 +634,10 @@
    "label": "",
    "text": "Venda e captação",
    "box": {
-    "x": 118,
-    "y": 145,
+    "x": 119,
+    "y": 138,
     "w": 122,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -649,7 +646,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -659,9 +656,9 @@
    "label": "",
    "text": "Filtros",
    "box": {
-    "x": 248,
-    "y": 141,
-    "w": 92,
+    "x": 249,
+    "y": 133,
+    "w": 94,
     "h": 34
    },
    "style": {
@@ -682,9 +679,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 248,
-    "y": 141,
-    "w": 92,
+    "x": 249,
+    "y": 133,
+    "w": 94,
     "h": 34
    },
    "style": {
@@ -692,7 +689,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -704,8 +701,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 264,
-    "y": 152,
+    "x": 265,
+    "y": 144,
     "w": 16,
     "h": 13
    },
@@ -728,9 +725,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 187,
+    "y": 179,
     "w": 1360,
-    "h": 341
+    "h": 339
    },
    "style": {
     "display": "flex",
@@ -751,9 +748,9 @@
    "text": "Novo",
    "box": {
     "x": 55,
-    "y": 201,
-    "w": 33,
-    "h": 14
+    "y": 193,
+    "w": 34,
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -773,9 +770,9 @@
    "text": "1",
    "box": {
     "x": 234,
-    "y": 200,
+    "y": 192,
     "w": 18,
-    "h": 15
+    "h": 13
    },
    "style": {
     "display": "block",
@@ -784,7 +781,7 @@
     "padding": "1px 6px",
     "radius": "999px",
     "font": "10px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -795,7 +792,7 @@
    "text": "",
    "box": {
     "x": 60,
-    "y": 236,
+    "y": 226,
     "w": 187,
     "h": 79
    },
@@ -818,7 +815,7 @@
    "text": "Fernanda Souza",
    "box": {
     "x": 60,
-    "y": 236,
+    "y": 226,
     "w": 187,
     "h": 20
    },
@@ -841,7 +838,7 @@
    "text": "Procura: Lote · até R$ 450 mil",
    "box": {
     "x": 60,
-    "y": 264,
+    "y": 254,
     "w": 187,
     "h": 19
    },
@@ -864,7 +861,7 @@
    "text": "",
    "box": {
     "x": 60,
-    "y": 291,
+    "y": 281,
     "w": 187,
     "h": 24
    },
@@ -887,8 +884,8 @@
    "text": "Morno",
    "box": {
     "x": 60,
-    "y": 291,
-    "w": 51,
+    "y": 281,
+    "w": 52,
     "h": 24
    },
    "style": {
@@ -909,8 +906,8 @@
    "label": "",
    "text": "amanhã",
    "box": {
-    "x": 204,
-    "y": 294,
+    "x": 203,
+    "y": 284,
     "w": 43,
     "h": 17
    },
@@ -933,9 +930,9 @@
    "text": "Em atendimento",
    "box": {
     "x": 282,
-    "y": 201,
-    "w": 100,
-    "h": 14
+    "y": 193,
+    "w": 106,
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -955,9 +952,9 @@
    "text": "1",
    "box": {
     "x": 461,
-    "y": 200,
+    "y": 192,
     "w": 18,
-    "h": 15
+    "h": 13
    },
    "style": {
     "display": "block",
@@ -966,7 +963,7 @@
     "padding": "1px 6px",
     "radius": "999px",
     "font": "10px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -977,7 +974,7 @@
    "text": "",
    "box": {
     "x": 287,
-    "y": 236,
+    "y": 226,
     "w": 187,
     "h": 79
    },
@@ -1000,7 +997,7 @@
    "text": "Roberto Lima",
    "box": {
     "x": 287,
-    "y": 236,
+    "y": 226,
     "w": 187,
     "h": 20
    },
@@ -1023,7 +1020,7 @@
    "text": "Procura: Cobertura · Noroeste",
    "box": {
     "x": 287,
-    "y": 264,
+    "y": 254,
     "w": 187,
     "h": 19
    },
@@ -1046,7 +1043,7 @@
    "text": "",
    "box": {
     "x": 287,
-    "y": 291,
+    "y": 281,
     "w": 187,
     "h": 24
    },
@@ -1069,8 +1066,8 @@
    "text": "Frio",
    "box": {
     "x": 287,
-    "y": 291,
-    "w": 37,
+    "y": 281,
+    "w": 39,
     "h": 24
    },
    "style": {
@@ -1091,9 +1088,9 @@
    "label": "",
    "text": "atrasado",
    "box": {
-    "x": 417,
-    "y": 293,
-    "w": 56,
+    "x": 419,
+    "y": 283,
+    "w": 54,
     "h": 20
    },
    "style": {
@@ -1115,9 +1112,9 @@
    "text": "Visita",
    "box": {
     "x": 508,
-    "y": 201,
-    "w": 35,
-    "h": 14
+    "y": 193,
+    "w": 38,
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -1137,9 +1134,9 @@
    "text": "2",
    "box": {
     "x": 687,
-    "y": 200,
+    "y": 192,
     "w": 18,
-    "h": 15
+    "h": 13
    },
    "style": {
     "display": "block",
@@ -1148,7 +1145,7 @@
     "padding": "1px 6px",
     "radius": "999px",
     "font": "10px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1159,7 +1156,7 @@
    "text": "",
    "box": {
     "x": 513,
-    "y": 236,
+    "y": 226,
     "w": 187,
     "h": 126
    },
@@ -1182,7 +1179,7 @@
    "text": "Carlos Menezes",
    "box": {
     "x": 513,
-    "y": 236,
+    "y": 226,
     "w": 187,
     "h": 20
    },
@@ -1205,7 +1202,7 @@
    "text": "Apartamento 3 quartos · Sudoeste",
    "box": {
     "x": 513,
-    "y": 264,
+    "y": 254,
     "w": 187,
     "h": 38
    },
@@ -1228,7 +1225,7 @@
    "text": "R$ 980.000",
    "box": {
     "x": 513,
-    "y": 310,
+    "y": 300,
     "w": 187,
     "h": 20
    },
@@ -1251,7 +1248,7 @@
    "text": "",
    "box": {
     "x": 513,
-    "y": 338,
+    "y": 328,
     "w": 187,
     "h": 24
    },
@@ -1274,8 +1271,8 @@
    "text": "Morno",
    "box": {
     "x": 513,
-    "y": 338,
-    "w": 51,
+    "y": 328,
+    "w": 52,
     "h": 24
    },
    "style": {
@@ -1296,9 +1293,9 @@
    "label": "",
    "text": "sáb, 10h",
    "box": {
-    "x": 655,
-    "y": 342,
-    "w": 45,
+    "x": 654,
+    "y": 332,
+    "w": 46,
     "h": 17
    },
    "style": {
@@ -1320,7 +1317,7 @@
    "text": "",
    "box": {
     "x": 513,
-    "y": 384,
+    "y": 374,
     "w": 187,
     "h": 126
    },
@@ -1343,7 +1340,7 @@
    "text": "Marcos Teixeira",
    "box": {
     "x": 513,
-    "y": 384,
+    "y": 374,
     "w": 187,
     "h": 20
    },
@@ -1366,7 +1363,7 @@
    "text": "Lote 450 m² · Reserva do Colorado",
    "box": {
     "x": 513,
-    "y": 412,
+    "y": 402,
     "w": 187,
     "h": 38
    },
@@ -1389,7 +1386,7 @@
    "text": "R$ 395.000",
    "box": {
     "x": 513,
-    "y": 458,
+    "y": 448,
     "w": 187,
     "h": 20
    },
@@ -1412,7 +1409,7 @@
    "text": "",
    "box": {
     "x": 513,
-    "y": 486,
+    "y": 476,
     "w": 187,
     "h": 24
    },
@@ -1435,8 +1432,8 @@
    "text": "Frio",
    "box": {
     "x": 513,
-    "y": 486,
-    "w": 37,
+    "y": 476,
+    "w": 39,
     "h": 24
    },
    "style": {
@@ -1457,9 +1454,9 @@
    "label": "",
    "text": "sex",
    "box": {
-    "x": 682,
-    "y": 489,
-    "w": 18,
+    "x": 681,
+    "y": 479,
+    "w": 19,
     "h": 17
    },
    "style": {
@@ -1481,9 +1478,9 @@
    "text": "Proposta",
    "box": {
     "x": 735,
-    "y": 201,
-    "w": 58,
-    "h": 14
+    "y": 193,
+    "w": 65,
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -1503,9 +1500,9 @@
    "text": "2",
    "box": {
     "x": 914,
-    "y": 200,
+    "y": 192,
     "w": 18,
-    "h": 15
+    "h": 13
    },
    "style": {
     "display": "block",
@@ -1514,7 +1511,7 @@
     "padding": "1px 6px",
     "radius": "999px",
     "font": "10px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1525,7 +1522,7 @@
    "text": "",
    "box": {
     "x": 740,
-    "y": 236,
+    "y": 226,
     "w": 187,
     "h": 126
    },
@@ -1548,7 +1545,7 @@
    "text": "Ana Ribeiro",
    "box": {
     "x": 740,
-    "y": 236,
+    "y": 226,
     "w": 187,
     "h": 20
    },
@@ -1571,7 +1568,7 @@
    "text": "Casa 4 quartos · Jardim Botânico",
    "box": {
     "x": 740,
-    "y": 264,
+    "y": 254,
     "w": 187,
     "h": 38
    },
@@ -1594,7 +1591,7 @@
    "text": "R$ 1.390.000",
    "box": {
     "x": 740,
-    "y": 310,
+    "y": 300,
     "w": 187,
     "h": 20
    },
@@ -1617,7 +1614,7 @@
    "text": "",
    "box": {
     "x": 740,
-    "y": 338,
+    "y": 328,
     "w": 187,
     "h": 24
    },
@@ -1640,8 +1637,8 @@
    "text": "Quente",
    "box": {
     "x": 740,
-    "y": 338,
-    "w": 55,
+    "y": 328,
+    "w": 56,
     "h": 24
    },
    "style": {
@@ -1662,9 +1659,9 @@
    "label": "",
    "text": "hoje, 18h",
    "box": {
-    "x": 870,
-    "y": 340,
-    "w": 57,
+    "x": 869,
+    "y": 330,
+    "w": 58,
     "h": 20
    },
    "style": {
@@ -1686,7 +1683,7 @@
    "text": "",
    "box": {
     "x": 740,
-    "y": 384,
+    "y": 374,
     "w": 187,
     "h": 126
    },
@@ -1709,7 +1706,7 @@
    "text": "Juliana Prado",
    "box": {
     "x": 740,
-    "y": 384,
+    "y": 374,
     "w": 187,
     "h": 20
    },
@@ -1732,7 +1729,7 @@
    "text": "Apartamento 3 quartos · Sudoeste",
    "box": {
     "x": 740,
-    "y": 412,
+    "y": 402,
     "w": 187,
     "h": 38
    },
@@ -1755,7 +1752,7 @@
    "text": "R$ 920.000",
    "box": {
     "x": 740,
-    "y": 458,
+    "y": 448,
     "w": 187,
     "h": 20
    },
@@ -1778,7 +1775,7 @@
    "text": "",
    "box": {
     "x": 740,
-    "y": 486,
+    "y": 476,
     "w": 187,
     "h": 24
    },
@@ -1801,8 +1798,8 @@
    "text": "Quente",
    "box": {
     "x": 740,
-    "y": 486,
-    "w": 55,
+    "y": 476,
+    "w": 56,
     "h": 24
    },
    "style": {
@@ -1824,7 +1821,7 @@
    "text": "hoje",
    "box": {
     "x": 904,
-    "y": 489,
+    "y": 479,
     "w": 23,
     "h": 17
    },
@@ -1847,9 +1844,9 @@
    "text": "Ganho",
    "box": {
     "x": 962,
-    "y": 201,
-    "w": 41,
-    "h": 14
+    "y": 193,
+    "w": 43,
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -1869,9 +1866,9 @@
    "text": "0",
    "box": {
     "x": 1141,
-    "y": 200,
+    "y": 192,
     "w": 18,
-    "h": 15
+    "h": 13
    },
    "style": {
     "display": "block",
@@ -1880,7 +1877,7 @@
     "padding": "1px 6px",
     "radius": "999px",
     "font": "10px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1891,9 +1888,9 @@
    "text": "Vazio",
    "box": {
     "x": 956,
-    "y": 227,
+    "y": 217,
     "w": 209,
-    "h": 40
+    "h": 38
    },
    "style": {
     "display": "block",
@@ -1913,9 +1910,9 @@
    "text": "Perdido",
    "box": {
     "x": 1188,
-    "y": 201,
-    "w": 49,
-    "h": 14
+    "y": 193,
+    "w": 54,
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -1935,9 +1932,9 @@
    "text": "0",
    "box": {
     "x": 1367,
-    "y": 200,
+    "y": 192,
     "w": 18,
-    "h": 15
+    "h": 13
    },
    "style": {
     "display": "block",
@@ -1946,7 +1943,7 @@
     "padding": "1px 6px",
     "radius": "999px",
     "font": "10px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1957,9 +1954,9 @@
    "text": "Vazio",
    "box": {
     "x": 1182,
-    "y": 227,
+    "y": 217,
     "w": 209,
-    "h": 40
+    "h": 38
    },
    "style": {
     "display": "block",

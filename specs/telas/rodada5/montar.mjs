@@ -1,5 +1,5 @@
 // Rodada 5 — monta cada tela do mockup com os primitivos `urbi-*` DE VERDADE, dentro do shell de uma instância,
-// aplica o tema de app proposto e captura a imagem e as medidas.
+// no tema e no esquema que a PLATAFORMA entrega, e captura a imagem e as medidas.
 //
 // Por que assim: a app não traz a biblioteca de UI (ela é do shell, `--external:@urbiverso/ui`), então o único
 // lugar onde um `urbi-card` tem a forma real é uma instância. O script abre a tela da app na instância, troca o
@@ -9,11 +9,12 @@
 // Como entra sem senha: o mesmo recurso de `apps/portal_corretor/scripts/conferencia-visual/capturar.mjs`
 // (token de URBIVERSO_INSTANCIAS em todas as chamadas, e a rota de identidade respondida pelo próprio script).
 //
-// O tema: a plataforma reemite no contêiner da app a base `urbiverso` do esquema e, por cima, as declarações do
-// `tema.css` da app (ui.md § Tema de app). O script faz o mesmo com `temas/<nome>.css`.
+// Cor, fonte e cantos: o app NÃO tem tema próprio (decisão do dono, 23/12/2026, D-173). As telas usam só os
+// tokens da plataforma, e o script só escolhe QUAL tema nativo e QUAL esquema o shell aplica, pelos atributos
+// `data-theme` e `data-esquema` do `<html>` (ui.md § Temas). Nenhuma cor é escrita aqui.
 //
 // Uso (na raiz do repositório, com URBIVERSO_INSTANCIAS no ambiente):
-//   node specs/telas/rodada5/montar.mjs [--telas Inicio,Cliente] [--tema tinta|cobalto|salvia|nenhum]
+//   node specs/telas/rodada5/montar.mjs [--telas Inicio,Cliente] [--tema urbiverso|sepia|cyberpunk|filhos]
 //        [--esquema escuro|claro] [--modo computador|celular|ambos] [--instancia pinguim] [--saida <pasta>] [--referencias]
 //        [--arquivos inicio.js,clientes.js]
 // `--referencias` grava em specs/layout/ (png/R5-<tela>[-computador].png e R5-<tela>[-computador].layout.json).
@@ -30,7 +31,7 @@ const esbuild = daApp('esbuild');
 const { chromium } = createRequire(join(APP, 'scripts/conferencia-visual/capturar.mjs'))('playwright');
 
 const arg = (nome, padrao) => { const i = process.argv.indexOf('--' + nome); return i < 0 ? padrao : (process.argv[i + 1]?.startsWith('--') || process.argv[i + 1] === undefined ? true : process.argv[i + 1]); };
-const TEMA = arg('tema', 'tinta');
+const TEMA = arg('tema', 'urbiverso'); // um tema nativo da plataforma; o padrão dela é o `urbiverso`
 const ESQUEMA = arg('esquema', 'escuro');
 const MODO = arg('modo', 'ambos');
 const FILTRO = arg('telas', '');
@@ -40,40 +41,11 @@ const inst = JSON.parse(process.env.URBIVERSO_INSTANCIAS ?? '[]').find((x) => x.
 if (!inst) { console.error('instância não encontrada em URBIVERSO_INSTANCIAS'); process.exit(2); }
 mkdirSync(SAIDA, { recursive: true });
 
-// ---------- o tema, como a plataforma o aplicaria ----------
-/** As declarações `--token: valor` (e `color-scheme`) de um bloco de CSS. */
-function declaracoes(corpo) {
-  const d = {};
-  for (const parte of corpo.split(';')) {
-    const i = parte.indexOf(':');
-    if (i < 0) continue;
-    const nome = parte.slice(0, i).trim(), valor = parte.slice(i + 1).trim();
-    if (nome.startsWith('--') || nome === 'color-scheme') d[nome] = valor;
-  }
-  return d;
-}
-/** `:root { … }` (a variante padrão) e `:root[data-esquema="x"] { … }` (a do outro esquema) de um arquivo de tema. */
-function blocos(css) {
-  const limpo = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const padrao = /(^|\})\s*:root\s*\{([^}]*)\}/.exec(limpo);
-  const outro = /:root\[data-esquema="(claro|escuro)"\]\s*\{([^}]*)\}/.exec(limpo);
-  return { padrao: padrao ? declaracoes(padrao[2]) : {}, outro: outro ? { esquema: outro[1], d: declaracoes(outro[2]) } : null };
-}
-const nomeEsquema = (cs) => (cs === 'light' ? 'claro' : 'escuro');
-function temaEfetivo(esquemaDaPessoa) {
-  if (TEMA === 'nenhum') return { esquema: esquemaDaPessoa, estilo: null };
-  const plataforma = blocos(readFileSync(join(APP, 'node_modules/@urbiverso/sdk/dist/tokens.css'), 'utf8'));
-  const app = blocos(readFileSync(join(AQUI, 'temas', TEMA + '.css'), 'utf8'));
-  const esquemaPadrao = nomeEsquema(app.padrao['color-scheme']);
-  // Vale a variante do esquema da pessoa, se a app a tem; senão, a padrão (ui.md § Tema de app).
-  const usaOutro = app.outro && app.outro.esquema === esquemaDaPessoa && esquemaDaPessoa !== esquemaPadrao;
-  const esquema = usaOutro ? app.outro.esquema : esquemaPadrao;
-  const base = { ...plataforma.padrao, ...(esquema === 'claro' ? plataforma.outro?.d ?? {} : {}) };
-  const estilo = { ...base, ...app.padrao, ...(usaOutro ? app.outro.d : {}) };
-  for (const k of Object.keys(estilo)) if (/url\(/.test(estilo[k])) estilo[k] = 'none'; // imagens de fundo: fora do mockup
-  estilo['color-scheme'] = esquema === 'claro' ? 'light' : 'dark';
-  return { esquema, estilo };
-}
+// ---------- o tema: só os nativos da plataforma ----------
+const TEMAS_NATIVOS = { urbiverso: ['escuro', 'claro'], sepia: ['claro'], cyberpunk: ['escuro'], filhos: ['claro'] };
+if (!TEMAS_NATIVOS[TEMA]) { console.error('tema desconhecido: use urbiverso, sepia, cyberpunk ou filhos'); process.exit(2); }
+/** O esquema efetivo: o pedido, se o tema o tem; senão, o único que o tema tem (ui.md § Temas). */
+const esquemaEfetivo = (pedido) => (TEMAS_NATIVOS[TEMA].includes(pedido) ? pedido : TEMAS_NATIVOS[TEMA][0]);
 
 // ---------- o pacote das telas (lit + templates), montado como a app é montada ----------
 // `--arquivos a.js,b.js` monta só esses módulos (o `_comum.js` entra por import); sem ela, todos os de `telas/`.
@@ -88,7 +60,6 @@ window.__r5 = {
   render: (id, el, ctx) => render(telas[id].render(ctx), el),
 };`;
 const pacote = (await esbuild.build({ stdin: { contents: entrada, resolveDir: AQUI, loader: 'js' }, bundle: true, format: 'iife', write: false, nodePaths: [join(APP, 'node_modules')], target: 'es2022', logLevel: 'warning', loader: { '.png': 'dataurl' } })).outputFiles[0].text;
-const FONTE = readFileSync(join(AQUI, 'fontes/hanken-grotesk.woff2')).toString('base64');
 
 // As caixas e os estilos dos elementos, atravessando shadow roots, no formato dos `.layout.json` (specs/layout/README.md § 4).
 const EXTRAIR = `((raiz, ox, oy) => {
@@ -132,23 +103,14 @@ async function abrir(largura, altura, esquemaDaPessoa) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('  erro na página:', e.message.slice(0, 200)));
   await page.goto(inst.url + '/portal_corretor/', { waitUntil: 'networkidle', timeout: 60000 });
-  const tema = temaEfetivo(esquemaDaPessoa);
-  await page.evaluate(async ({ pacote, fonte, tema, esquemaDaPessoa }) => {
-    document.documentElement.setAttribute('data-esquema', esquemaDaPessoa);
-    const bin = Uint8Array.from(atob(fonte), (c) => c.charCodeAt(0));
-    const face = new FontFace('Hanken Grotesk', bin.buffer, { weight: '100 900', style: 'normal' });
-    await face.load(); document.fonts.add(face);
+  const tema = { nome: TEMA, esquema: esquemaEfetivo(esquemaDaPessoa) };
+  await page.evaluate(async ({ pacote, tema }) => {
+    document.documentElement.setAttribute('data-theme', tema.nome);
+    document.documentElement.setAttribute('data-esquema', tema.esquema);
     (0, eval)(pacote);
     const achar = (raiz, sel) => { const d = raiz.querySelector(sel); if (d) return d; for (const e of raiz.querySelectorAll('*')) if (e.shadowRoot) { const r = achar(e.shadowRoot, sel); if (r) return r; } return null; };
-    const cont = achar(document, '.app-container');
-    window.__r5.cont = cont;
-    if (tema.estilo) {
-      for (const [k, v] of Object.entries(tema.estilo)) cont.style.setProperty(k, v);
-      cont.style.setProperty('background', 'var(--cor-fundo)');
-      cont.style.setProperty('color', 'var(--cor-texto)');
-      cont.style.setProperty('font-family', 'var(--fonte)');
-    }
-  }, { pacote, fonte: FONTE, tema, esquemaDaPessoa });
+    window.__r5.cont = achar(document, '.app-container');
+  }, { pacote, tema });
   return { ctx, page, tema };
 }
 
@@ -209,7 +171,7 @@ async function capturar(page, tela, modo, tema) {
     tela: nome,
     titulo: `${celular ? 'Celular' : 'Computador'} · ${tela.titulo}`,
     versao_referencia: 4,
-    aprovacao: 'proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)',
+    aprovacao: 'aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444',
     grupo: tela.grupo,
     roteiro: 'specs/telas/rodada5/ROTEIRO.md',
     moldura: tela.sobreposta
@@ -220,9 +182,8 @@ async function capturar(page, tela, modo, tema) {
     mockup: `specs/telas/rodada5/telas/${tela.arquivo ?? ''}`.replace(/\/$/, ''),
     imagem: `specs/layout/png/${nome}.png`,
     primitivos: 'a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação',
-    tema: TEMA === 'nenhum' ? `tema da plataforma (urbiverso ${tema.esquema})` : `tema de app proposto "${TEMA}" (specs/telas/rodada5/temas/${TEMA}.css), esquema ${tema.esquema}`,
+    tema: `tema nativo da plataforma "${tema.nome}", esquema ${tema.esquema}; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)`,
     shell: 'homologação (pinguim)',
-    fontes_carregadas: TEMA === 'nenhum' ? [] : ['Hanken Grotesk'],
     nos,
   }, null, 1));
   return `${nome}: ${clip.width} × ${clip.height}, ${nos.length} nós`;

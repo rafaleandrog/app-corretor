@@ -2,23 +2,20 @@
  "tela": "R5-Para-voce-feito-computador",
  "titulo": "Computador · Para você · feito por um agente, com Desfazer",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Para você",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 1440,
-  "altura_conteudo": 651
+  "altura_conteudo": 643
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/paravoce.js",
  "imagem": "specs/layout/png/R5-Para-voce-feito-computador.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 1440,
-    "h": 659
+    "h": 651
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 24,
     "y": 24,
     "w": 1392,
-    "h": 60
+    "h": 54
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Para você",
    "box": {
-    "x": 119,
+    "x": 121,
     "y": 24,
-    "w": 393,
-    "h": 26
+    "w": 397,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -94,10 +91,10 @@
    "label": "",
    "text": "3 esperam sua decisão. Os agentes resolveram 11 sozinhos hoje.",
    "box": {
-    "x": 119,
-    "y": 54,
-    "w": 393,
-    "h": 18
+    "x": 121,
+    "y": 51,
+    "w": 397,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -117,9 +114,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 32,
-    "w": 83,
-    "h": 33
+    "y": 30,
+    "w": 85,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -140,18 +137,18 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 32,
-    "w": 83,
-    "h": 33
+    "y": 30,
+    "w": 85,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -162,7 +159,7 @@
    "text": "",
    "box": {
     "x": 38,
-    "y": 41,
+    "y": 38,
     "w": 18,
     "h": 14
    },
@@ -185,9 +182,9 @@
    "text": "Início",
    "box": {
     "x": 62,
-    "y": 40,
-    "w": 31,
-    "h": 17
+    "y": 38,
+    "w": 34,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -206,9 +203,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 24,
-    "w": 264,
+    "w": 269,
     "h": 34
    },
    "style": {
@@ -229,7 +226,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -252,7 +249,7 @@
    "label": "Buscar",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -262,9 +259,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -274,7 +271,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1168,
+    "x": 1163,
     "y": 35,
     "w": 16,
     "h": 13
@@ -297,9 +294,9 @@
    "label": "",
    "text": "Assistente",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -320,9 +317,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -330,9 +327,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -342,7 +339,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1225,
+    "x": 1219,
     "y": 35,
     "w": 16,
     "h": 13
@@ -421,7 +418,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -457,9 +454,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 1392,
-    "h": 547
+    "h": 545
    },
    "style": {
     "display": "flex",
@@ -480,9 +477,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 592,
-    "h": 547
+    "h": 545
    },
    "style": {
     "display": "flex",
@@ -503,9 +500,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 112,
+    "y": 106,
     "w": 560,
-    "h": 239
+    "h": 238
    },
    "style": {
     "display": "flex",
@@ -526,9 +523,9 @@
    "text": "Esperam sua decisão · 3",
    "box": {
     "x": 57,
-    "y": 127,
+    "y": 121,
     "w": 522,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -548,7 +545,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 127,
+    "y": 121,
     "w": 16,
     "h": 13
    },
@@ -571,7 +568,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 156,
+    "y": 149,
     "w": 526,
     "h": 178
    },
@@ -594,7 +591,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 156,
+    "y": 149,
     "w": 526,
     "h": 54
    },
@@ -617,7 +614,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 156,
+    "y": 149,
     "w": 526,
     "h": 54
    },
@@ -639,9 +636,9 @@
    "text": "Contraproposta de Ana Ribeiro: R$ 1.390.000",
    "box": {
     "x": 119,
-    "y": 166,
-    "w": 340,
-    "h": 18
+    "y": 160,
+    "w": 339,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -661,8 +658,8 @@
    "text": "Negociador · Casa 4 quartos · Jardim Botânico. Está dentro do que o proprietário",
    "box": {
     "x": 119,
-    "y": 186,
-    "w": 340,
+    "y": 177,
+    "w": 339,
     "h": 15
    },
    "style": {
@@ -683,7 +680,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 165,
+    "y": 158,
     "w": 36,
     "h": 36
    },
@@ -706,7 +703,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 165,
+    "y": 158,
     "w": 36,
     "h": 36
    },
@@ -729,7 +726,7 @@
    "text": "",
    "box": {
     "x": 83,
-    "y": 177,
+    "y": 170,
     "w": 15,
     "h": 12
    },
@@ -751,9 +748,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 469,
-    "y": 173,
-    "w": 98,
+    "x": 468,
+    "y": 166,
+    "w": 99,
     "h": 20
    },
    "style": {
@@ -774,9 +771,9 @@
    "label": "",
    "text": "vence hoje, 18h",
    "box": {
-    "x": 469,
-    "y": 173,
-    "w": 98,
+    "x": 468,
+    "y": 166,
+    "w": 99,
     "h": 20
    },
    "style": {
@@ -798,7 +795,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 218,
+    "y": 211,
     "w": 526,
     "h": 54
    },
@@ -821,7 +818,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 218,
+    "y": 211,
     "w": 526,
     "h": 54
    },
@@ -843,9 +840,9 @@
    "text": "Responder Carlos Menezes sobre a visita de sábado",
    "box": {
     "x": 119,
-    "y": 228,
-    "w": 386,
-    "h": 18
+    "y": 222,
+    "w": 385,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -865,8 +862,8 @@
    "text": "Mensageiro · Ele perguntou se pode ser às 10h. A resposta está pronta para você ",
    "box": {
     "x": 119,
-    "y": 248,
-    "w": 386,
+    "y": 239,
+    "w": 385,
     "h": 15
    },
    "style": {
@@ -887,7 +884,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 227,
+    "y": 220,
     "w": 36,
     "h": 36
    },
@@ -910,7 +907,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 227,
+    "y": 220,
     "w": 36,
     "h": 36
    },
@@ -933,7 +930,7 @@
    "text": "",
    "box": {
     "x": 83,
-    "y": 239,
+    "y": 232,
     "w": 15,
     "h": 12
    },
@@ -955,9 +952,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 515,
-    "y": 236,
-    "w": 52,
+    "x": 514,
+    "y": 229,
+    "w": 53,
     "h": 17
    },
    "style": {
@@ -978,9 +975,9 @@
    "label": "",
    "text": "há 12 min",
    "box": {
-    "x": 515,
-    "y": 236,
-    "w": 52,
+    "x": 514,
+    "y": 229,
+    "w": 53,
     "h": 17
    },
    "style": {
@@ -1002,7 +999,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 280,
+    "y": 273,
     "w": 526,
     "h": 54
    },
@@ -1025,7 +1022,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 280,
+    "y": 273,
     "w": 526,
     "h": 54
    },
@@ -1047,9 +1044,9 @@
    "text": "Contato novo pela Página: Fernanda Souza",
    "box": {
     "x": 119,
-    "y": 290,
-    "w": 386,
-    "h": 18
+    "y": 284,
+    "w": 385,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1069,8 +1066,8 @@
    "text": "Porteiro · Quer lote até R$ 450 mil. Três imóveis seus combinam.",
    "box": {
     "x": 119,
-    "y": 310,
-    "w": 386,
+    "y": 301,
+    "w": 385,
     "h": 15
    },
    "style": {
@@ -1091,7 +1088,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 289,
+    "y": 282,
     "w": 36,
     "h": 36
    },
@@ -1114,7 +1111,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 289,
+    "y": 282,
     "w": 36,
     "h": 36
    },
@@ -1137,7 +1134,7 @@
    "text": "",
    "box": {
     "x": 83,
-    "y": 301,
+    "y": 294,
     "w": 15,
     "h": 12
    },
@@ -1159,9 +1156,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 515,
-    "y": 298,
-    "w": 52,
+    "x": 514,
+    "y": 291,
+    "w": 53,
     "h": 17
    },
    "style": {
@@ -1182,9 +1179,9 @@
    "label": "",
    "text": "há 40 min",
    "box": {
-    "x": 515,
-    "y": 298,
-    "w": 52,
+    "x": 514,
+    "y": 291,
+    "w": 53,
     "h": 17
    },
    "style": {
@@ -1206,9 +1203,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 363,
+    "y": 356,
     "w": 560,
-    "h": 264
+    "h": 263
    },
    "style": {
     "display": "flex",
@@ -1229,9 +1226,9 @@
    "text": "Os agentes fizeram hoje · 11",
    "box": {
     "x": 57,
-    "y": 378,
+    "y": 371,
     "w": 522,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1251,7 +1248,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 378,
+    "y": 371,
     "w": 16,
     "h": 13
    },
@@ -1274,7 +1271,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 407,
+    "y": 399,
     "w": 526,
     "h": 178
    },
@@ -1297,7 +1294,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 407,
+    "y": 399,
     "w": 526,
     "h": 54
    },
@@ -1320,7 +1317,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 407,
+    "y": 399,
     "w": 526,
     "h": 54
    },
@@ -1331,7 +1328,7 @@
     "padding": "9px 16px 9px 13px",
     "radius": "0px",
     "font": "13.6px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1342,9 +1339,9 @@
    "text": "Marcou a ligação com Marcos Teixeira para hoje, 09:30",
    "box": {
     "x": 119,
-    "y": 417,
-    "w": 346,
-    "h": 18
+    "y": 410,
+    "w": 343,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1364,8 +1361,8 @@
    "text": "Mensageiro · 08:41",
    "box": {
     "x": 119,
-    "y": 437,
-    "w": 346,
+    "y": 427,
+    "w": 343,
     "h": 15
    },
    "style": {
@@ -1386,7 +1383,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 416,
+    "y": 408,
     "w": 36,
     "h": 36
    },
@@ -1409,7 +1406,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 416,
+    "y": 408,
     "w": 36,
     "h": 36
    },
@@ -1432,7 +1429,7 @@
    "text": "",
    "box": {
     "x": 83,
-    "y": 428,
+    "y": 420,
     "w": 15,
     "h": 12
    },
@@ -1454,9 +1451,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 475,
-    "y": 425,
-    "w": 91,
+    "x": 472,
+    "y": 417,
+    "w": 95,
     "h": 17
    },
    "style": {
@@ -1477,9 +1474,9 @@
    "label": "",
    "text": "dá para desfazer",
    "box": {
-    "x": 475,
-    "y": 425,
-    "w": 91,
+    "x": 472,
+    "y": 417,
+    "w": 95,
     "h": 17
    },
    "style": {
@@ -1501,7 +1498,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 469,
+    "y": 461,
     "w": 526,
     "h": 54
    },
@@ -1524,7 +1521,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 469,
+    "y": 461,
     "w": 526,
     "h": 54
    },
@@ -1546,9 +1543,9 @@
    "text": "Respondeu Juliana Prado sobre os documentos da proposta",
    "box": {
     "x": 119,
-    "y": 479,
+    "y": 472,
     "w": 448,
-    "h": 18
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1568,7 +1565,7 @@
    "text": "Mensageiro · 08:35",
    "box": {
     "x": 119,
-    "y": 499,
+    "y": 489,
     "w": 448,
     "h": 15
    },
@@ -1590,7 +1587,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 478,
+    "y": 470,
     "w": 36,
     "h": 36
    },
@@ -1613,7 +1610,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 478,
+    "y": 470,
     "w": 36,
     "h": 36
    },
@@ -1636,7 +1633,7 @@
    "text": "",
    "box": {
     "x": 83,
-    "y": 490,
+    "y": 482,
     "w": 15,
     "h": 12
    },
@@ -1659,7 +1656,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 531,
+    "y": 523,
     "w": 526,
     "h": 54
    },
@@ -1682,7 +1679,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 531,
+    "y": 523,
     "w": 526,
     "h": 54
    },
@@ -1704,9 +1701,9 @@
    "text": "Classificou o pedido de Fernanda Souza: quer comprar um lote",
    "box": {
     "x": 119,
-    "y": 541,
+    "y": 534,
     "w": 448,
-    "h": 18
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1726,7 +1723,7 @@
    "text": "Porteiro · 08:20",
    "box": {
     "x": 119,
-    "y": 561,
+    "y": 551,
     "w": 448,
     "h": 15
    },
@@ -1748,7 +1745,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 540,
+    "y": 532,
     "w": 36,
     "h": 36
    },
@@ -1771,7 +1768,7 @@
    "text": "",
    "box": {
     "x": 73,
-    "y": 540,
+    "y": 532,
     "w": 36,
     "h": 36
    },
@@ -1794,7 +1791,7 @@
    "text": "",
    "box": {
     "x": 83,
-    "y": 552,
+    "y": 544,
     "w": 15,
     "h": 12
    },
@@ -1817,7 +1814,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 585,
+    "y": 577,
     "w": 526,
     "h": 25
    },
@@ -1839,9 +1836,9 @@
    "label": "",
    "text": "Ver os 11",
    "box": {
-    "x": 524,
-    "y": 585,
-    "w": 59,
+    "x": 523,
+    "y": 577,
+    "w": 60,
     "h": 25
    },
    "style": {
@@ -1862,9 +1859,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 524,
-    "y": 585,
-    "w": 59,
+    "x": 523,
+    "y": 577,
+    "w": 60,
     "h": 25
    },
    "style": {
@@ -1872,7 +1869,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -1885,9 +1882,9 @@
    "text": "",
    "box": {
     "x": 632,
-    "y": 96,
+    "y": 90,
     "w": 784,
-    "h": 547
+    "h": 545
    },
    "style": {
     "display": "flex",
@@ -1908,9 +1905,9 @@
    "text": "",
    "box": {
     "x": 648,
-    "y": 112,
+    "y": 106,
     "w": 752,
-    "h": 244
+    "h": 243
    },
    "style": {
     "display": "flex",
@@ -1931,9 +1928,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 129,
+    "y": 123,
     "w": 718,
-    "h": 210
+    "h": 209
    },
    "style": {
     "display": "flex",
@@ -1954,9 +1951,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 129,
+    "y": 123,
     "w": 718,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1977,9 +1974,9 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 129,
-    "w": 148,
-    "h": 25
+    "y": 123,
+    "w": 153,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -2000,9 +1997,9 @@
    "text": "Mensageiro",
    "box": {
     "x": 665,
-    "y": 129,
-    "w": 75,
-    "h": 25
+    "y": 123,
+    "w": 79,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2022,9 +2019,9 @@
    "label": "",
    "text": "fez sozinho",
    "box": {
-    "x": 748,
-    "y": 132,
-    "w": 65,
+    "x": 752,
+    "y": 125,
+    "w": 66,
     "h": 19
    },
    "style": {
@@ -2045,9 +2042,9 @@
    "label": "",
    "text": "hoje, 08:41",
    "box": {
-    "x": 1325,
-    "y": 133,
-    "w": 58,
+    "x": 1324,
+    "y": 126,
+    "w": 59,
     "h": 17
    },
    "style": {
@@ -2069,7 +2066,7 @@
    "text": "Marcou a ligação com Marcos Teixeira para hoje, 09:30",
    "box": {
     "x": 665,
-    "y": 162,
+    "y": 155,
     "w": 718,
     "h": 26
    },
@@ -2079,7 +2076,7 @@
     "gap": "normal",
     "padding": "0px",
     "radius": "0px",
-    "font": "20px/600",
+    "font": "20px/700",
     "bg": "rgba(0, 0, 0, 0)"
    },
    "primitivo": "urbi-prosa"
@@ -2092,7 +2089,7 @@
    "text": "Marcos pediu uma ligação ainda de manhã para falar do lote. Sua agenda estava li",
    "box": {
     "x": 665,
-    "y": 196,
+    "y": 189,
     "w": 718,
     "h": 19
    },
@@ -2115,7 +2112,7 @@
    "text": "O Mensageiro enviou:",
    "box": {
     "x": 665,
-    "y": 222,
+    "y": 215,
     "w": 718,
     "h": 17
    },
@@ -2138,7 +2135,7 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 248,
+    "y": 241,
     "w": 718,
     "h": 24
    },
@@ -2161,7 +2158,7 @@
    "text": "Anotado, Marcos. O Rafael liga para você hoje, por volta das 9h30.",
    "box": {
     "x": 684,
-    "y": 248,
+    "y": 241,
     "w": 699,
     "h": 24
    },
@@ -2183,7 +2180,7 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 280,
+    "y": 273,
     "w": 718,
     "h": 34
    },
@@ -2206,8 +2203,8 @@
    "text": "Desfazer",
    "box": {
     "x": 665,
-    "y": 280,
-    "w": 106,
+    "y": 273,
+    "w": 108,
     "h": 34
    },
    "style": {
@@ -2229,8 +2226,8 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 280,
-    "w": 106,
+    "y": 273,
+    "w": 108,
     "h": 34
    },
    "style": {
@@ -2238,9 +2235,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2251,7 +2248,7 @@
    "text": "",
    "box": {
     "x": 681,
-    "y": 290,
+    "y": 283,
     "w": 16,
     "h": 13
    },
@@ -2273,9 +2270,9 @@
    "label": "",
    "text": "dá para desfazer até 09:30",
    "box": {
-    "x": 779,
-    "y": 288,
-    "w": 144,
+    "x": 781,
+    "y": 281,
+    "w": 143,
     "h": 17
    },
    "style": {
@@ -2297,7 +2294,7 @@
    "text": "Desfazer tira a ligação da sua agenda. A mensagem já enviada continua na convers",
    "box": {
     "x": 665,
-    "y": 322,
+    "y": 315,
     "w": 718,
     "h": 17
    },

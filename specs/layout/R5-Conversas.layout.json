@@ -2,23 +2,20 @@
  "tela": "R5-Conversas",
  "titulo": "Celular · Conversas (futuro)",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Conversas",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 913
+  "altura_conteudo": 897
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/conversas.js",
  "imagem": "specs/layout/png/R5-Conversas.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 913
+    "h": 897
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 110
+    "h": 104
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 12,
     "y": 8,
-    "w": 228,
-    "h": 26
+    "w": 230,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -95,9 +92,9 @@
    "text": "6 conversas. 1 espera a sua resposta.",
    "box": {
     "x": 12,
-    "y": 38,
-    "w": 228,
-    "h": 18
+    "y": 35,
+    "w": 230,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -117,7 +114,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 72,
+    "y": 66,
     "w": 197,
     "h": 34
    },
@@ -140,7 +137,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -163,7 +160,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -172,9 +169,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -185,7 +182,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -208,7 +205,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -231,7 +228,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -240,9 +237,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -253,7 +250,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -276,7 +273,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -299,7 +296,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -322,7 +319,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -331,7 +328,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -344,7 +341,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -367,9 +364,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 130,
+    "y": 124,
     "w": 382,
-    "h": 774
+    "h": 764
    },
    "style": {
     "display": "flex",
@@ -390,7 +387,7 @@
    "text": "Esta tela chega com a conexão do WhatsApp. Por enquanto, a conversa de cada clie",
    "box": {
     "x": 20,
-    "y": 146,
+    "y": 140,
     "w": 350,
     "h": 85
    },
@@ -413,7 +410,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 161,
+    "y": 155,
     "w": 16,
     "h": 13
    },
@@ -436,9 +433,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 243,
+    "y": 237,
     "w": 350,
-    "h": 60
+    "h": 56
    },
    "style": {
     "display": "flex",
@@ -459,9 +456,9 @@
    "text": "Todas",
    "box": {
     "x": 20,
-    "y": 243,
-    "w": 58,
-    "h": 26
+    "y": 237,
+    "w": 60,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -470,7 +467,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -480,10 +477,10 @@
    "label": "",
    "text": "Minha vez",
    "box": {
-    "x": 86,
-    "y": 243,
-    "w": 80,
-    "h": 26
+    "x": 88,
+    "y": 237,
+    "w": 81,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -492,7 +489,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -502,10 +499,10 @@
    "label": "",
    "text": "Com o Mensageiro",
    "box": {
-    "x": 174,
-    "y": 243,
-    "w": 126,
-    "h": 26
+    "x": 177,
+    "y": 237,
+    "w": 127,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -514,7 +511,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -525,9 +522,9 @@
    "text": "Não lidas",
    "box": {
     "x": 20,
-    "y": 277,
+    "y": 269,
     "w": 76,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -536,7 +533,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -547,9 +544,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 315,
+    "y": 305,
     "w": 350,
-    "h": 574
+    "h": 568
    },
    "style": {
     "display": "flex",
@@ -570,9 +567,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 332,
+    "y": 322,
     "w": 316,
-    "h": 540
+    "h": 534
    },
    "style": {
     "display": "flex",
@@ -593,9 +590,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 332,
+    "y": 322,
     "w": 316,
-    "h": 99
+    "h": 98
    },
    "style": {
     "display": "flex",
@@ -616,7 +613,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 332,
+    "y": 322,
     "w": 316,
     "h": 66
    },
@@ -639,7 +636,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 347,
+    "y": 337,
     "w": 36,
     "h": 36
    },
@@ -662,7 +659,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 347,
+    "y": 337,
     "w": 36,
     "h": 36
    },
@@ -673,7 +670,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -684,9 +681,9 @@
    "text": "CM",
    "box": {
     "x": 45,
-    "y": 357,
+    "y": 348,
     "w": 20,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -706,7 +703,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 332,
+    "y": 322,
     "w": 272,
     "h": 66
    },
@@ -729,7 +726,7 @@
    "text": "Carlos Menezes",
    "box": {
     "x": 81,
-    "y": 332,
+    "y": 322,
     "w": 272,
     "h": 20
    },
@@ -752,7 +749,7 @@
    "text": "E consigo levar minha esposa no sábado para ver de novo? Pode ser às 10h?",
    "box": {
     "x": 81,
-    "y": 360,
+    "y": 350,
     "w": 272,
     "h": 38
    },
@@ -775,9 +772,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 406,
+    "y": 396,
     "w": 316,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -797,9 +794,9 @@
    "label": "",
    "text": "há 12 min",
    "box": {
-    "x": 218,
-    "y": 409,
-    "w": 52,
+    "x": 213,
+    "y": 399,
+    "w": 53,
     "h": 17
    },
    "style": {
@@ -820,10 +817,10 @@
    "label": "",
    "text": "Mensageiro",
    "box": {
-    "x": 278,
-    "y": 406,
-    "w": 75,
-    "h": 25
+    "x": 274,
+    "y": 396,
+    "w": 79,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -844,9 +841,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 431,
+    "y": 420,
     "w": 316,
-    "h": 99
+    "h": 98
    },
    "style": {
     "display": "flex",
@@ -867,7 +864,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 431,
+    "y": 420,
     "w": 316,
     "h": 66
    },
@@ -890,7 +887,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 446,
+    "y": 435,
     "w": 36,
     "h": 36
    },
@@ -913,7 +910,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 446,
+    "y": 435,
     "w": 36,
     "h": 36
    },
@@ -924,7 +921,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -935,9 +932,9 @@
    "text": "MT",
    "box": {
     "x": 46,
-    "y": 456,
+    "y": 446,
     "w": 19,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -957,7 +954,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 431,
+    "y": 420,
     "w": 272,
     "h": 66
    },
@@ -980,7 +977,7 @@
    "text": "Marcos Teixeira",
    "box": {
     "x": 81,
-    "y": 431,
+    "y": 420,
     "w": 272,
     "h": 20
    },
@@ -1003,7 +1000,7 @@
    "text": "Anotado, Marcos. O Rafael liga para você hoje, por volta das 9h30.",
    "box": {
     "x": 81,
-    "y": 460,
+    "y": 449,
     "w": 272,
     "h": 38
    },
@@ -1026,9 +1023,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 505,
+    "y": 494,
     "w": 316,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1048,8 +1045,8 @@
    "label": "",
    "text": "08:41",
    "box": {
-    "x": 240,
-    "y": 509,
+    "x": 236,
+    "y": 497,
     "w": 30,
     "h": 17
    },
@@ -1071,10 +1068,10 @@
    "label": "",
    "text": "Mensageiro",
    "box": {
-    "x": 278,
-    "y": 505,
-    "w": 75,
-    "h": 25
+    "x": 274,
+    "y": 494,
+    "w": 79,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1095,9 +1092,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 531,
+    "y": 519,
     "w": 316,
-    "h": 80
+    "h": 79
    },
    "style": {
     "display": "flex",
@@ -1118,7 +1115,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 531,
+    "y": 519,
     "w": 316,
     "h": 47
    },
@@ -1141,7 +1138,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 536,
+    "y": 524,
     "w": 36,
     "h": 36
    },
@@ -1164,7 +1161,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 536,
+    "y": 524,
     "w": 36,
     "h": 36
    },
@@ -1175,7 +1172,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1185,10 +1182,10 @@
    "label": "",
    "text": "JP",
    "box": {
-    "x": 48,
-    "y": 546,
-    "w": 15,
-    "h": 16
+    "x": 47,
+    "y": 535,
+    "w": 16,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1208,7 +1205,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 531,
+    "y": 519,
     "w": 272,
     "h": 47
    },
@@ -1231,7 +1228,7 @@
    "text": "Juliana Prado",
    "box": {
     "x": 81,
-    "y": 531,
+    "y": 519,
     "w": 272,
     "h": 20
    },
@@ -1254,7 +1251,7 @@
    "text": "Segue a lista dos documentos da proposta.",
    "box": {
     "x": 81,
-    "y": 559,
+    "y": 547,
     "w": 272,
     "h": 19
    },
@@ -1277,9 +1274,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 586,
+    "y": 574,
     "w": 316,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1299,8 +1296,8 @@
    "label": "",
    "text": "08:35",
    "box": {
-    "x": 240,
-    "y": 590,
+    "x": 236,
+    "y": 577,
     "w": 30,
     "h": 17
    },
@@ -1322,10 +1319,10 @@
    "label": "",
    "text": "Mensageiro",
    "box": {
-    "x": 278,
-    "y": 586,
-    "w": 75,
-    "h": 25
+    "x": 274,
+    "y": 574,
+    "w": 79,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1346,9 +1343,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 612,
+    "y": 599,
     "w": 316,
-    "h": 80
+    "h": 79
    },
    "style": {
     "display": "flex",
@@ -1369,7 +1366,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 612,
+    "y": 599,
     "w": 316,
     "h": 47
    },
@@ -1392,7 +1389,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 617,
+    "y": 604,
     "w": 36,
     "h": 36
    },
@@ -1415,7 +1412,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 617,
+    "y": 604,
     "w": 36,
     "h": 36
    },
@@ -1426,7 +1423,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1436,10 +1433,10 @@
    "label": "",
    "text": "FS",
    "box": {
-    "x": 48,
-    "y": 627,
-    "w": 15,
-    "h": 16
+    "x": 47,
+    "y": 615,
+    "w": 17,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1459,7 +1456,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 612,
+    "y": 599,
     "w": 272,
     "h": 47
    },
@@ -1482,7 +1479,7 @@
    "text": "Fernanda Souza",
    "box": {
     "x": 81,
-    "y": 612,
+    "y": 599,
     "w": 272,
     "h": 20
    },
@@ -1505,7 +1502,7 @@
    "text": "Procuro um lote até R$ 450 mil.",
    "box": {
     "x": 81,
-    "y": 640,
+    "y": 627,
     "w": 272,
     "h": 19
    },
@@ -1528,9 +1525,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 667,
+    "y": 654,
     "w": 316,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1550,8 +1547,8 @@
    "label": "",
    "text": "08:20",
    "box": {
-    "x": 273,
-    "y": 670,
+    "x": 271,
+    "y": 657,
     "w": 30,
     "h": 17
    },
@@ -1574,9 +1571,9 @@
    "text": "Você",
    "box": {
     "x": 310,
-    "y": 667,
+    "y": 654,
     "w": 43,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1597,9 +1594,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 692,
+    "y": 678,
     "w": 316,
-    "h": 99
+    "h": 98
    },
    "style": {
     "display": "flex",
@@ -1620,7 +1617,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 692,
+    "y": 678,
     "w": 316,
     "h": 66
    },
@@ -1643,7 +1640,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 707,
+    "y": 693,
     "w": 36,
     "h": 36
    },
@@ -1666,7 +1663,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 707,
+    "y": 693,
     "w": 36,
     "h": 36
    },
@@ -1677,7 +1674,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1687,10 +1684,10 @@
    "label": "",
    "text": "AR",
    "box": {
-    "x": 47,
-    "y": 717,
-    "w": 17,
-    "h": 16
+    "x": 46,
+    "y": 704,
+    "w": 19,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1710,7 +1707,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 692,
+    "y": 678,
     "w": 272,
     "h": 66
    },
@@ -1733,7 +1730,7 @@
    "text": "Ana Ribeiro",
    "box": {
     "x": 81,
-    "y": 692,
+    "y": 678,
     "w": 272,
     "h": 20
    },
@@ -1756,7 +1753,7 @@
    "text": "Consigo chegar em R$ 1.390.000. É o meu limite.",
    "box": {
     "x": 81,
-    "y": 721,
+    "y": 707,
     "w": 272,
     "h": 38
    },
@@ -1779,9 +1776,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 766,
+    "y": 752,
     "w": 316,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1801,8 +1798,8 @@
    "label": "",
    "text": "08:12",
    "box": {
-    "x": 240,
-    "y": 770,
+    "x": 236,
+    "y": 755,
     "w": 30,
     "h": 17
    },
@@ -1824,10 +1821,10 @@
    "label": "",
    "text": "Negociador",
    "box": {
-    "x": 278,
-    "y": 766,
-    "w": 75,
-    "h": 25
+    "x": 274,
+    "y": 752,
+    "w": 79,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1848,9 +1845,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 792,
+    "y": 777,
     "w": 316,
-    "h": 80
+    "h": 79
    },
    "style": {
     "display": "flex",
@@ -1871,7 +1868,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 792,
+    "y": 777,
     "w": 316,
     "h": 47
    },
@@ -1894,7 +1891,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 797,
+    "y": 782,
     "w": 36,
     "h": 36
    },
@@ -1917,7 +1914,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 797,
+    "y": 782,
     "w": 36,
     "h": 36
    },
@@ -1928,7 +1925,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1938,10 +1935,10 @@
    "label": "",
    "text": "RL",
    "box": {
-    "x": 48,
-    "y": 807,
-    "w": 15,
-    "h": 16
+    "x": 46,
+    "y": 793,
+    "w": 17,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1961,7 +1958,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 792,
+    "y": 777,
     "w": 272,
     "h": 47
    },
@@ -1984,7 +1981,7 @@
    "text": "Roberto Lima",
    "box": {
     "x": 81,
-    "y": 792,
+    "y": 777,
     "w": 272,
     "h": 20
    },
@@ -2007,7 +2004,7 @@
    "text": "Vou pensar e aviso você.",
    "box": {
     "x": 81,
-    "y": 820,
+    "y": 805,
     "w": 272,
     "h": 19
    },
@@ -2030,9 +2027,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 847,
+    "y": 832,
     "w": 316,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -2052,9 +2049,9 @@
    "label": "",
    "text": "há 9 dias",
    "box": {
-    "x": 255,
-    "y": 851,
-    "w": 48,
+    "x": 253,
+    "y": 835,
+    "w": 49,
     "h": 17
    },
    "style": {
@@ -2076,9 +2073,9 @@
    "text": "Você",
    "box": {
     "x": 310,
-    "y": 847,
+    "y": 832,
     "w": 43,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "block",

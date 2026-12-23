@@ -2,23 +2,20 @@
  "tela": "R5-Estado-vazio",
  "titulo": "Celular · Estado · vazio",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Estados",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 460
+  "altura_conteudo": 448
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/estados.js",
  "imagem": "specs/layout/png/R5-Estado-vazio.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 460
+    "h": 448
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 110
+    "h": 104
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 12,
     "y": 8,
-    "w": 134,
-    "h": 26
+    "w": 135,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -95,9 +92,9 @@
    "text": "Nenhum cliente ainda.",
    "box": {
     "x": 12,
-    "y": 38,
-    "w": 134,
-    "h": 18
+    "y": 35,
+    "w": 135,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -117,7 +114,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 72,
+    "y": 66,
     "w": 253,
     "h": 34
    },
@@ -140,7 +137,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -163,7 +160,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -186,7 +183,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -195,9 +192,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -208,7 +205,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -231,7 +228,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -254,7 +251,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -263,9 +260,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -276,7 +273,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -299,7 +296,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -322,7 +319,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -331,9 +328,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -344,7 +341,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -367,7 +364,7 @@
    "text": "",
    "box": {
     "x": 181,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -390,7 +387,7 @@
    "text": "Criar",
    "box": {
     "x": 181,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -413,7 +410,7 @@
    "text": "",
    "box": {
     "x": 181,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -422,7 +419,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -435,7 +432,7 @@
    "text": "",
    "box": {
     "x": 197,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -458,9 +455,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 130,
+    "y": 124,
     "w": 382,
-    "h": 322
+    "h": 316
    },
    "style": {
     "display": "flex",
@@ -481,18 +478,18 @@
    "text": "Lista",
    "box": {
     "x": 20,
-    "y": 138,
+    "y": 132,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -503,18 +500,18 @@
    "text": "Funil",
    "box": {
     "x": 126,
-    "y": 138,
+    "y": 132,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -525,18 +522,18 @@
    "text": "Negociações",
    "box": {
     "x": 232,
-    "y": 138,
+    "y": 132,
     "w": 138,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -547,9 +544,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 184,
+    "y": 176,
     "w": 382,
-    "h": 268
+    "h": 264
    },
    "style": {
     "display": "flex",
@@ -570,9 +567,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 200,
+    "y": 192,
     "w": 350,
-    "h": 236
+    "h": 232
    },
    "style": {
     "display": "flex",
@@ -593,9 +590,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 200,
+    "y": 192,
     "w": 350,
-    "h": 194
+    "h": 190
    },
    "style": {
     "display": "flex",
@@ -616,7 +613,7 @@
    "text": "",
    "box": {
     "x": 175,
-    "y": 248,
+    "y": 240,
     "w": 40,
     "h": 32
    },
@@ -638,10 +635,10 @@
    "label": "",
    "text": "Seus clientes aparecem aqui",
    "box": {
-    "x": 105,
-    "y": 288,
-    "w": 180,
-    "h": 18
+    "x": 99,
+    "y": 280,
+    "w": 191,
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -661,9 +658,9 @@
    "text": "Cadastre o primeiro ou traga a sua planilha.",
    "box": {
     "x": 78,
-    "y": 314,
-    "w": 235,
-    "h": 16
+    "y": 304,
+    "w": 233,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -683,7 +680,7 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 402,
+    "y": 390,
     "w": 350,
     "h": 34
    },
@@ -705,9 +702,9 @@
    "label": "",
    "text": "Novo cliente",
    "box": {
-    "x": 50,
-    "y": 402,
-    "w": 127,
+    "x": 46,
+    "y": 390,
+    "w": 132,
     "h": 34
    },
    "style": {
@@ -728,9 +725,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 50,
-    "y": 402,
-    "w": 127,
+    "x": 46,
+    "y": 390,
+    "w": 132,
     "h": 34
    },
    "style": {
@@ -738,7 +735,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -750,8 +747,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 66,
-    "y": 413,
+    "x": 62,
+    "y": 401,
     "w": 16,
     "h": 13
    },
@@ -774,8 +771,8 @@
    "text": "Importar clientes",
    "box": {
     "x": 185,
-    "y": 402,
-    "w": 155,
+    "y": 390,
+    "w": 159,
     "h": 34
    },
    "style": {
@@ -797,8 +794,8 @@
    "text": "",
    "box": {
     "x": 185,
-    "y": 402,
-    "w": 155,
+    "y": 390,
+    "w": 159,
     "h": 34
    },
    "style": {
@@ -806,9 +803,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -819,7 +816,7 @@
    "text": "",
    "box": {
     "x": 201,
-    "y": 413,
+    "y": 401,
     "w": 16,
     "h": 13
    },

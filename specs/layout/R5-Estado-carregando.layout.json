@@ -2,23 +2,20 @@
  "tela": "R5-Estado-carregando",
  "titulo": "Celular · Estado · carregando",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Estados",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 384
+  "altura_conteudo": 376
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/estados.js",
  "imagem": "specs/layout/png/R5-Estado-carregando.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 384
+    "h": 376
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 12,
     "y": 8,
-    "w": 74,
-    "h": 26
+    "w": 78,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -173,9 +170,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -241,9 +238,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -309,9 +306,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -400,7 +397,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -438,7 +435,7 @@
     "x": 4,
     "y": 66,
     "w": 382,
-    "h": 310
+    "h": 302
    },
    "style": {
     "display": "flex",
@@ -461,16 +458,16 @@
     "x": 20,
     "y": 74,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -483,16 +480,16 @@
     "x": 126,
     "y": 74,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -505,16 +502,16 @@
     "x": 232,
     "y": 74,
     "w": 138,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -525,9 +522,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 120,
+    "y": 118,
     "w": 382,
-    "h": 256
+    "h": 250
    },
    "style": {
     "display": "flex",
@@ -548,9 +545,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 136,
+    "y": 134,
     "w": 350,
-    "h": 146
+    "h": 140
    },
    "style": {
     "display": "flex",
@@ -571,9 +568,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 136,
-    "w": 219,
-    "h": 36
+    "y": 134,
+    "w": 227,
+    "h": 34
    },
    "style": {
     "display": "block",
@@ -594,7 +591,7 @@
    "text": "",
    "box": {
     "x": 31,
-    "y": 148,
+    "y": 145,
     "w": 16,
     "h": 13
    },
@@ -617,9 +614,9 @@
    "text": "",
    "box": {
     "x": 55,
-    "y": 137,
-    "w": 173,
-    "h": 34
+    "y": 135,
+    "w": 181,
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -639,9 +636,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 180,
+    "y": 176,
     "w": 350,
-    "h": 60
+    "h": 56
    },
    "style": {
     "display": "flex",
@@ -662,9 +659,9 @@
    "text": "Todos",
    "box": {
     "x": 20,
-    "y": 180,
-    "w": 58,
-    "h": 26
+    "y": 176,
+    "w": 61,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -673,7 +670,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -683,10 +680,10 @@
    "label": "",
    "text": "Novos",
    "box": {
-    "x": 86,
-    "y": 180,
+    "x": 89,
+    "y": 176,
     "w": 60,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -695,7 +692,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -705,10 +702,10 @@
    "label": "",
    "text": "Sem contato",
    "box": {
-    "x": 154,
-    "y": 180,
-    "w": 94,
-    "h": 26
+    "x": 157,
+    "y": 176,
+    "w": 93,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -717,7 +714,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -727,10 +724,10 @@
    "label": "",
    "text": "Quentes",
    "box": {
-    "x": 255,
-    "y": 180,
+    "x": 259,
+    "y": 176,
     "w": 71,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -739,7 +736,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -750,9 +747,9 @@
    "text": "Retorno vencido",
    "box": {
     "x": 20,
-    "y": 214,
-    "w": 114,
-    "h": 26
+    "y": 208,
+    "w": 113,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -761,7 +758,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -772,8 +769,8 @@
    "text": "Filtros",
    "box": {
     "x": 20,
-    "y": 248,
-    "w": 92,
+    "y": 240,
+    "w": 94,
     "h": 34
    },
    "style": {
@@ -795,8 +792,8 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 248,
-    "w": 92,
+    "y": 240,
+    "w": 94,
     "h": 34
    },
    "style": {
@@ -804,7 +801,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -817,7 +814,7 @@
    "text": "",
    "box": {
     "x": 36,
-    "y": 259,
+    "y": 251,
     "w": 16,
     "h": 13
    },
@@ -840,7 +837,7 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 294,
+    "y": 286,
     "w": 350,
     "h": 66
    },
@@ -862,8 +859,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 111,
-    "y": 318,
+    "x": 109,
+    "y": 310,
     "w": 23,
     "h": 18
    },
@@ -885,8 +882,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 108,
-    "y": 313,
+    "x": 106,
+    "y": 305,
     "w": 29,
     "h": 28
    },
@@ -908,10 +905,10 @@
    "label": "",
    "text": "Carregando clientes…",
    "box": {
-    "x": 143,
-    "y": 318,
-    "w": 136,
-    "h": 18
+    "x": 142,
+    "y": 311,
+    "w": 139,
+    "h": 16
    },
    "style": {
     "display": "block",

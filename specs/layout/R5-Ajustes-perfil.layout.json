@@ -2,23 +2,20 @@
  "tela": "R5-Ajustes-perfil",
  "titulo": "Celular · Ajustes · Seu perfil (página do celular)",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Ajustes",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 1563
+  "altura_conteudo": 1511
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/ajustes.js",
  "imagem": "specs/layout/png/R5-Ajustes-perfil.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 1563
+    "h": 1511
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 110
+    "h": 104
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Seu perfil",
    "box": {
-    "x": 118,
+    "x": 122,
     "y": 8,
-    "w": 249,
-    "h": 26
+    "w": 251,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -94,10 +91,10 @@
    "label": "",
    "text": "O que o cliente vê de você, num lugar só.",
    "box": {
-    "x": 118,
-    "y": 38,
-    "w": 249,
-    "h": 18
+    "x": 122,
+    "y": 35,
+    "w": 251,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -117,9 +114,9 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 16,
-    "w": 94,
-    "h": 33
+    "y": 14,
+    "w": 98,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -140,18 +137,18 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 16,
-    "w": 94,
-    "h": 33
+    "y": 14,
+    "w": 98,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -162,7 +159,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 25,
+    "y": 22,
     "w": 18,
     "h": 14
    },
@@ -185,9 +182,9 @@
    "text": "Ajustes",
    "box": {
     "x": 50,
-    "y": 24,
-    "w": 43,
-    "h": 17
+    "y": 22,
+    "w": 47,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -207,7 +204,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 72,
+    "y": 66,
     "w": 197,
     "h": 34
    },
@@ -230,7 +227,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -253,7 +250,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -262,9 +259,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -275,7 +272,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -298,7 +295,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -321,7 +318,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -330,9 +327,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -343,7 +340,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -366,7 +363,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -389,7 +386,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -412,7 +409,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -421,7 +418,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -434,7 +431,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -457,9 +454,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 130,
+    "y": 124,
     "w": 382,
-    "h": 1425
+    "h": 1379
    },
    "style": {
     "display": "flex",
@@ -480,9 +477,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 146,
+    "y": 140,
     "w": 350,
-    "h": 568
+    "h": 543
    },
    "style": {
     "display": "flex",
@@ -503,9 +500,9 @@
    "text": "Você",
    "box": {
     "x": 37,
-    "y": 161,
+    "y": 155,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -525,7 +522,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 161,
+    "y": 155,
     "w": 16,
     "h": 13
    },
@@ -548,9 +545,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 190,
+    "y": 183,
     "w": 316,
-    "h": 507
+    "h": 483
    },
    "style": {
     "display": "flex",
@@ -571,7 +568,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 190,
+    "y": 183,
     "w": 316,
     "h": 68
    },
@@ -594,7 +591,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 190,
+    "y": 183,
     "w": 68,
     "h": 68
    },
@@ -617,7 +614,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 190,
+    "y": 183,
     "w": 68,
     "h": 68
    },
@@ -628,7 +625,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "24.32px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -638,10 +635,10 @@
    "label": "",
    "text": "RG",
    "box": {
-    "x": 54,
-    "y": 209,
-    "w": 33,
-    "h": 31
+    "x": 52,
+    "y": 203,
+    "w": 37,
+    "h": 28
    },
    "style": {
     "display": "block",
@@ -661,7 +658,7 @@
    "text": "",
    "box": {
     "x": 113,
-    "y": 190,
+    "y": 183,
     "w": 240,
     "h": 68
    },
@@ -684,7 +681,7 @@
    "text": "",
    "box": {
     "x": 113,
-    "y": 190,
+    "y": 183,
     "w": 240,
     "h": 25
    },
@@ -707,8 +704,8 @@
    "text": "Trocar a foto",
    "box": {
     "x": 113,
-    "y": 190,
-    "w": 111,
+    "y": 183,
+    "w": 114,
     "h": 25
    },
    "style": {
@@ -730,8 +727,8 @@
    "text": "",
    "box": {
     "x": 113,
-    "y": 190,
-    "w": 111,
+    "y": 183,
+    "w": 114,
     "h": 25
    },
    "style": {
@@ -739,9 +736,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -752,7 +749,7 @@
    "text": "",
    "box": {
     "x": 123,
-    "y": 197,
+    "y": 190,
     "w": 15,
     "h": 12
    },
@@ -775,7 +772,7 @@
    "text": "Aparece na Página, nas seleções e no portal do cliente.",
    "box": {
     "x": 113,
-    "y": 223,
+    "y": 216,
     "w": 240,
     "h": 35
    },
@@ -798,9 +795,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 266,
+    "y": 259,
     "w": 316,
-    "h": 260
+    "h": 244
    },
    "style": {
     "display": "flex",
@@ -821,9 +818,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 266,
+    "y": 259,
     "w": 316,
-    "h": 56
+    "h": 52
    },
    "style": {
     "display": "block",
@@ -844,9 +841,9 @@
    "text": "Nome profissional",
    "box": {
     "x": 37,
-    "y": 266,
+    "y": 259,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -866,9 +863,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 287,
+    "y": 278,
     "w": 294,
-    "h": 34
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -888,9 +885,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 334,
+    "y": 323,
     "w": 316,
-    "h": 56
+    "h": 52
    },
    "style": {
     "display": "block",
@@ -911,9 +908,9 @@
    "text": "WhatsApp",
    "box": {
     "x": 37,
-    "y": 334,
+    "y": 323,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -933,9 +930,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 355,
+    "y": 342,
     "w": 294,
-    "h": 34
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -955,9 +952,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 402,
+    "y": 387,
     "w": 316,
-    "h": 56
+    "h": 52
    },
    "style": {
     "display": "block",
@@ -978,9 +975,9 @@
    "text": "E-mail",
    "box": {
     "x": 37,
-    "y": 402,
+    "y": 387,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1000,9 +997,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 423,
+    "y": 406,
     "w": 294,
-    "h": 34
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -1022,9 +1019,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 470,
+    "y": 451,
     "w": 316,
-    "h": 56
+    "h": 52
    },
    "style": {
     "display": "block",
@@ -1045,9 +1042,9 @@
    "text": "CRECI (opcional)",
    "box": {
     "x": 37,
-    "y": 470,
+    "y": 451,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1067,9 +1064,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 491,
+    "y": 470,
     "w": 294,
-    "h": 34
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -1089,7 +1086,7 @@
    "text": "Sem CRECI você usa tudo normalmente. Ele só aparece na sua Página se você preenc",
    "box": {
     "x": 37,
-    "y": 534,
+    "y": 511,
     "w": 316,
     "h": 35
    },
@@ -1112,9 +1109,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 577,
+    "y": 554,
     "w": 316,
-    "h": 56
+    "h": 52
    },
    "style": {
     "display": "block",
@@ -1135,9 +1132,9 @@
    "text": "Frase de apresentação",
    "box": {
     "x": 37,
-    "y": 577,
+    "y": 554,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1157,9 +1154,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 598,
+    "y": 573,
     "w": 294,
-    "h": 34
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -1179,9 +1176,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 641,
+    "y": 614,
     "w": 316,
-    "h": 56
+    "h": 52
    },
    "style": {
     "display": "block",
@@ -1202,9 +1199,9 @@
    "text": "Regiões que atende",
    "box": {
     "x": 37,
-    "y": 641,
+    "y": 614,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1224,9 +1221,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 662,
+    "y": 633,
     "w": 294,
-    "h": 34
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -1246,9 +1243,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 726,
+    "y": 695,
     "w": 350,
-    "h": 475
+    "h": 458
    },
    "style": {
     "display": "flex",
@@ -1269,9 +1266,9 @@
    "text": "Sua marca",
    "box": {
     "x": 37,
-    "y": 741,
+    "y": 710,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1291,7 +1288,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 741,
+    "y": 710,
     "w": 16,
     "h": 13
    },
@@ -1314,9 +1311,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 770,
+    "y": 738,
     "w": 316,
-    "h": 414
+    "h": 398
    },
    "style": {
     "display": "flex",
@@ -1337,9 +1334,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 770,
+    "y": 738,
     "w": 316,
-    "h": 58
+    "h": 56
    },
    "style": {
     "display": "flex",
@@ -1360,9 +1357,9 @@
    "text": "Logo",
    "box": {
     "x": 37,
-    "y": 770,
+    "y": 738,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1382,7 +1379,7 @@
    "text": "Enviar o logo",
    "box": {
     "x": 37,
-    "y": 794,
+    "y": 760,
     "w": 316,
     "h": 34
    },
@@ -1405,8 +1402,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 794,
-    "w": 131,
+    "y": 760,
+    "w": 137,
     "h": 34
    },
    "style": {
@@ -1414,9 +1411,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1427,7 +1424,7 @@
    "text": "",
    "box": {
     "x": 53,
-    "y": 805,
+    "y": 771,
     "w": 16,
     "h": 13
    },
@@ -1450,9 +1447,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 836,
+    "y": 802,
     "w": 316,
-    "h": 180
+    "h": 172
    },
    "style": {
     "display": "flex",
@@ -1473,9 +1470,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 836,
+    "y": 802,
     "w": 316,
-    "h": 49
+    "h": 47
    },
    "style": {
     "display": "block",
@@ -1496,9 +1493,9 @@
    "text": "Cor principal",
    "box": {
     "x": 37,
-    "y": 836,
+    "y": 802,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1518,7 +1515,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 857,
+    "y": 821,
     "w": 294,
     "h": 27
    },
@@ -1540,9 +1537,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 897,
+    "y": 861,
     "w": 316,
-    "h": 49
+    "h": 47
    },
    "style": {
     "display": "block",
@@ -1563,9 +1560,9 @@
    "text": "Cor de apoio",
    "box": {
     "x": 37,
-    "y": 897,
+    "y": 861,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1585,7 +1582,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 918,
+    "y": 880,
     "w": 294,
     "h": 27
    },
@@ -1607,9 +1604,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 958,
+    "y": 920,
     "w": 316,
-    "h": 58
+    "h": 54
    },
    "style": {
     "display": "block",
@@ -1630,9 +1627,9 @@
    "text": "Estilo das artes",
    "box": {
     "x": 37,
-    "y": 958,
+    "y": 920,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1652,18 +1649,18 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 978,
+    "y": 938,
     "w": 316,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "block",
     "direction": "row",
     "gap": "normal",
     "padding": "8px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "14px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1674,9 +1671,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1024,
+    "y": 982,
     "w": 316,
-    "h": 56
+    "h": 52
    },
    "style": {
     "display": "block",
@@ -1697,9 +1694,9 @@
    "text": "Assinatura curta (opcional)",
    "box": {
     "x": 37,
-    "y": 1024,
+    "y": 982,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1719,9 +1716,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 1045,
+    "y": 1001,
     "w": 294,
-    "h": 34
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -1741,9 +1738,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1088,
+    "y": 1042,
     "w": 316,
-    "h": 96
+    "h": 94
    },
    "style": {
     "display": "flex",
@@ -1764,7 +1761,7 @@
    "text": "Tom de voz",
    "box": {
     "x": 37,
-    "y": 1088,
+    "y": 1042,
     "w": 316,
     "h": 19
    },
@@ -1787,9 +1784,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1115,
+    "y": 1069,
     "w": 316,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1810,9 +1807,9 @@
    "text": "Próximo e direto",
    "box": {
     "x": 37,
-    "y": 1115,
-    "w": 115,
-    "h": 26
+    "y": 1069,
+    "w": 121,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1821,7 +1818,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1831,10 +1828,10 @@
    "label": "",
    "text": "Sofisticado",
    "box": {
-    "x": 160,
-    "y": 1115,
+    "x": 166,
+    "y": 1069,
     "w": 85,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1843,7 +1840,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1853,10 +1850,10 @@
    "label": "",
    "text": "Formal",
    "box": {
-    "x": 253,
-    "y": 1115,
-    "w": 64,
-    "h": 26
+    "x": 258,
+    "y": 1069,
+    "w": 63,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1865,7 +1862,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1876,7 +1873,7 @@
    "text": "Fala como você fala com o cliente: frases curtas, você, sem jargão.",
    "box": {
     "x": 37,
-    "y": 1149,
+    "y": 1101,
     "w": 316,
     "h": 35
    },
@@ -1899,9 +1896,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 1213,
+    "y": 1165,
     "w": 350,
-    "h": 280
+    "h": 276
    },
    "style": {
     "display": "flex",
@@ -1922,9 +1919,9 @@
    "text": "Referências",
    "box": {
     "x": 37,
-    "y": 1228,
+    "y": 1180,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1944,7 +1941,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1228,
+    "y": 1180,
     "w": 16,
     "h": 13
    },
@@ -1967,9 +1964,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1257,
+    "y": 1208,
     "w": 316,
-    "h": 219
+    "h": 216
    },
    "style": {
     "display": "flex",
@@ -1990,9 +1987,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1257,
+    "y": 1208,
     "w": 316,
-    "h": 176
+    "h": 173
    },
    "style": {
     "display": "flex",
@@ -2013,7 +2010,7 @@
    "text": "",
    "box": {
     "x": 179,
-    "y": 1287,
+    "y": 1238,
     "w": 32,
     "h": 26
    },
@@ -2035,10 +2032,10 @@
    "label": "",
    "text": "Arraste arquivos aqui ou",
    "box": {
-    "x": 120,
-    "y": 1322,
-    "w": 149,
-    "h": 18
+    "x": 121,
+    "y": 1273,
+    "w": 147,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -2058,7 +2055,7 @@
    "text": "Enviar posts ou artes que você admira (até 6)",
    "box": {
     "x": 59,
-    "y": 1350,
+    "y": 1298,
     "w": 272,
     "h": 52
    },
@@ -2081,7 +2078,7 @@
    "text": "",
    "box": {
     "x": 59,
-    "y": 1350,
+    "y": 1298,
     "w": 272,
     "h": 52
    },
@@ -2090,9 +2087,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2103,7 +2100,7 @@
    "text": "",
    "box": {
     "x": 75,
-    "y": 1370,
+    "y": 1318,
     "w": 16,
     "h": 13
    },
@@ -2126,7 +2123,7 @@
    "text": "Só você vê. O Estúdio usa as referências para chegar mais perto do seu gosto.",
    "box": {
     "x": 37,
-    "y": 1441,
+    "y": 1389,
     "w": 316,
     "h": 35
    },
@@ -2149,7 +2146,7 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 1505,
+    "y": 1453,
     "w": 350,
     "h": 34
    },
@@ -2171,9 +2168,9 @@
    "label": "",
    "text": "Salvar",
    "box": {
-    "x": 301,
-    "y": 1505,
-    "w": 69,
+    "x": 299,
+    "y": 1453,
+    "w": 71,
     "h": 34
    },
    "style": {
@@ -2194,9 +2191,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 301,
-    "y": 1505,
-    "w": 69,
+    "x": 299,
+    "y": 1453,
+    "w": 71,
     "h": 34
    },
    "style": {
@@ -2204,7 +2201,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }

@@ -2,23 +2,20 @@
  "tela": "R5-Para-voce",
  "titulo": "Celular · Para você · decisão escolhida",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Para você",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 915
+  "altura_conteudo": 924
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/paravoce.js",
  "imagem": "specs/layout/png/R5-Para-voce.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 915
+    "h": 924
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 128
+    "h": 119
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Para você",
    "box": {
-    "x": 107,
+    "x": 109,
     "y": 8,
-    "w": 271,
-    "h": 26
+    "w": 269,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -94,10 +91,10 @@
    "label": "",
    "text": "3 esperam sua decisão. Os agentes resolveram 11 sozinhos hoje.",
    "box": {
-    "x": 107,
-    "y": 38,
-    "w": 271,
-    "h": 36
+    "x": 109,
+    "y": 35,
+    "w": 269,
+    "h": 30
    },
    "style": {
     "display": "block",
@@ -117,9 +114,9 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 25,
-    "w": 83,
-    "h": 33
+    "y": 21,
+    "w": 85,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -140,18 +137,18 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 25,
-    "w": 83,
-    "h": 33
+    "y": 21,
+    "w": 85,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -162,7 +159,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 34,
+    "y": 30,
     "w": 18,
     "h": 14
    },
@@ -185,9 +182,9 @@
    "text": "Início",
    "box": {
     "x": 50,
-    "y": 33,
-    "w": 31,
-    "h": 17
+    "y": 29,
+    "w": 34,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -207,7 +204,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 90,
+    "y": 81,
     "w": 197,
     "h": 34
    },
@@ -230,7 +227,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -253,7 +250,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -262,9 +259,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -275,7 +272,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 101,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -298,7 +295,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -321,7 +318,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -330,9 +327,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -343,7 +340,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 101,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -366,7 +363,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 90,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -389,7 +386,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 90,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -412,7 +409,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 90,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -421,7 +418,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -434,7 +431,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 101,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -457,9 +454,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 148,
+    "y": 139,
     "w": 382,
-    "h": 759
+    "h": 777
    },
    "style": {
     "display": "flex",
@@ -480,9 +477,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 164,
+    "y": 155,
     "w": 350,
-    "h": 399
+    "h": 419
    },
    "style": {
     "display": "flex",
@@ -503,9 +500,9 @@
    "text": "Esperam sua decisão · 3",
    "box": {
     "x": 37,
-    "y": 179,
+    "y": 170,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -525,7 +522,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 179,
+    "y": 170,
     "w": 16,
     "h": 13
    },
@@ -548,9 +545,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 208,
+    "y": 198,
     "w": 316,
-    "h": 338
+    "h": 359
    },
    "style": {
     "display": "flex",
@@ -571,7 +568,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 208,
+    "y": 198,
     "w": 316,
     "h": 133
    },
@@ -594,7 +591,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 208,
+    "y": 198,
     "w": 316,
     "h": 105
    },
@@ -617,7 +614,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 243,
+    "y": 233,
     "w": 36,
     "h": 36
    },
@@ -640,7 +637,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 255,
+    "y": 245,
     "w": 15,
     "h": 12
    },
@@ -663,7 +660,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 208,
+    "y": 198,
     "w": 272,
     "h": 105
    },
@@ -686,7 +683,7 @@
    "text": "Contraproposta de Ana Ribeiro: R$ 1.390.000",
    "box": {
     "x": 81,
-    "y": 208,
+    "y": 198,
     "w": 272,
     "h": 41
    },
@@ -709,7 +706,7 @@
    "text": "Negociador · Casa 4 quartos · Jardim Botânico. Está dentro do que o proprietário",
    "box": {
     "x": 81,
-    "y": 257,
+    "y": 247,
     "w": 272,
     "h": 57
    },
@@ -732,7 +729,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 321,
+    "y": 311,
     "w": 316,
     "h": 20
    },
@@ -754,9 +751,9 @@
    "label": "",
    "text": "vence hoje, 18h",
    "box": {
-    "x": 255,
-    "y": 321,
-    "w": 98,
+    "x": 254,
+    "y": 311,
+    "w": 99,
     "h": 20
    },
    "style": {
@@ -778,7 +775,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 343,
+    "y": 333,
     "w": 316,
     "h": 112
    },
@@ -801,7 +798,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 343,
+    "y": 333,
     "w": 316,
     "h": 86
    },
@@ -824,7 +821,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 368,
+    "y": 358,
     "w": 36,
     "h": 36
    },
@@ -847,7 +844,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 380,
+    "y": 370,
     "w": 15,
     "h": 12
    },
@@ -870,7 +867,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 343,
+    "y": 333,
     "w": 272,
     "h": 86
    },
@@ -893,7 +890,7 @@
    "text": "Responder Carlos Menezes sobre a visita de sábado",
    "box": {
     "x": 81,
-    "y": 343,
+    "y": 333,
     "w": 272,
     "h": 41
    },
@@ -916,7 +913,7 @@
    "text": "Mensageiro · Ele perguntou se pode ser às 10h. A resposta está pronta para você ",
    "box": {
     "x": 81,
-    "y": 391,
+    "y": 381,
     "w": 272,
     "h": 38
    },
@@ -939,7 +936,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 437,
+    "y": 427,
     "w": 316,
     "h": 17
    },
@@ -961,9 +958,9 @@
    "label": "",
    "text": "há 12 min",
    "box": {
-    "x": 301,
-    "y": 437,
-    "w": 52,
+    "x": 300,
+    "y": 427,
+    "w": 53,
     "h": 17
    },
    "style": {
@@ -985,9 +982,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 455,
+    "y": 445,
     "w": 316,
-    "h": 91
+    "h": 112
    },
    "style": {
     "display": "flex",
@@ -1008,9 +1005,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 455,
+    "y": 445,
     "w": 316,
-    "h": 66
+    "h": 86
    },
    "style": {
     "display": "flex",
@@ -1077,9 +1074,9 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 455,
+    "y": 445,
     "w": 272,
-    "h": 66
+    "h": 86
    },
    "style": {
     "display": "flex",
@@ -1100,9 +1097,9 @@
    "text": "Contato novo pela Página: Fernanda Souza",
    "box": {
     "x": 81,
-    "y": 455,
+    "y": 445,
     "w": 272,
-    "h": 20
+    "h": 41
    },
    "style": {
     "display": "flex",
@@ -1123,7 +1120,7 @@
    "text": "Porteiro · Quer lote até R$ 450 mil. Três imóveis seus combinam.",
    "box": {
     "x": 81,
-    "y": 484,
+    "y": 494,
     "w": 272,
     "h": 38
    },
@@ -1146,7 +1143,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 529,
+    "y": 540,
     "w": 316,
     "h": 17
    },
@@ -1168,9 +1165,9 @@
    "label": "",
    "text": "há 40 min",
    "box": {
-    "x": 301,
-    "y": 529,
-    "w": 52,
+    "x": 300,
+    "y": 540,
+    "w": 53,
     "h": 17
    },
    "style": {
@@ -1192,9 +1189,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 576,
+    "y": 586,
     "w": 350,
-    "h": 316
+    "h": 315
    },
    "style": {
     "display": "flex",
@@ -1215,9 +1212,9 @@
    "text": "Os agentes fizeram hoje · 11",
    "box": {
     "x": 37,
-    "y": 591,
+    "y": 601,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1237,7 +1234,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 591,
+    "y": 601,
     "w": 16,
     "h": 13
    },
@@ -1260,7 +1257,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 620,
+    "y": 629,
     "w": 316,
     "h": 230
    },
@@ -1283,7 +1280,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 620,
+    "y": 629,
     "w": 316,
     "h": 93
    },
@@ -1306,7 +1303,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 620,
+    "y": 629,
     "w": 316,
     "h": 67
    },
@@ -1329,7 +1326,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 635,
+    "y": 645,
     "w": 36,
     "h": 36
    },
@@ -1352,7 +1349,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 647,
+    "y": 657,
     "w": 15,
     "h": 12
    },
@@ -1375,7 +1372,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 620,
+    "y": 629,
     "w": 272,
     "h": 67
    },
@@ -1398,7 +1395,7 @@
    "text": "Marcou a ligação com Marcos Teixeira para hoje, 09:30",
    "box": {
     "x": 81,
-    "y": 620,
+    "y": 629,
     "w": 272,
     "h": 41
    },
@@ -1421,7 +1418,7 @@
    "text": "Mensageiro · 08:41",
    "box": {
     "x": 81,
-    "y": 668,
+    "y": 678,
     "w": 272,
     "h": 19
    },
@@ -1444,7 +1441,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 695,
+    "y": 704,
     "w": 316,
     "h": 17
    },
@@ -1466,9 +1463,9 @@
    "label": "",
    "text": "dá para desfazer",
    "box": {
-    "x": 262,
-    "y": 695,
-    "w": 91,
+    "x": 263,
+    "y": 704,
+    "w": 90,
     "h": 17
    },
    "style": {
@@ -1490,7 +1487,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 713,
+    "y": 723,
     "w": 316,
     "h": 67
    },
@@ -1513,7 +1510,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 729,
+    "y": 739,
     "w": 36,
     "h": 36
    },
@@ -1536,7 +1533,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 741,
+    "y": 750,
     "w": 15,
     "h": 12
    },
@@ -1559,7 +1556,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 713,
+    "y": 723,
     "w": 272,
     "h": 67
    },
@@ -1582,7 +1579,7 @@
    "text": "Respondeu Juliana Prado sobre os documentos da proposta",
    "box": {
     "x": 81,
-    "y": 713,
+    "y": 723,
     "w": 272,
     "h": 41
    },
@@ -1605,7 +1602,7 @@
    "text": "Mensageiro · 08:35",
    "box": {
     "x": 81,
-    "y": 762,
+    "y": 771,
     "w": 272,
     "h": 19
    },
@@ -1628,7 +1625,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 782,
+    "y": 791,
     "w": 316,
     "h": 67
    },
@@ -1651,7 +1648,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 798,
+    "y": 807,
     "w": 36,
     "h": 36
    },
@@ -1674,7 +1671,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 810,
+    "y": 819,
     "w": 15,
     "h": 12
    },
@@ -1697,7 +1694,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 782,
+    "y": 791,
     "w": 272,
     "h": 67
    },
@@ -1720,7 +1717,7 @@
    "text": "Classificou o pedido de Fernanda Souza: quer comprar um lote",
    "box": {
     "x": 81,
-    "y": 782,
+    "y": 791,
     "w": 272,
     "h": 41
    },
@@ -1743,7 +1740,7 @@
    "text": "Porteiro · 08:20",
    "box": {
     "x": 81,
-    "y": 831,
+    "y": 840,
     "w": 272,
     "h": 19
    },
@@ -1766,7 +1763,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 849,
+    "y": 859,
     "w": 316,
     "h": 25
    },
@@ -1788,9 +1785,9 @@
    "label": "",
    "text": "Ver os 11",
    "box": {
-    "x": 294,
-    "y": 849,
-    "w": 59,
+    "x": 293,
+    "y": 859,
+    "w": 60,
     "h": 25
    },
    "style": {
@@ -1811,9 +1808,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 294,
-    "y": 849,
-    "w": 59,
+    "x": 293,
+    "y": 859,
+    "w": 60,
     "h": 25
    },
    "style": {
@@ -1821,7 +1818,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }

@@ -9,7 +9,13 @@ As peças citadas aqui estão em `telas/_comum.js`, com o nome do arquivo de des
 
 1. Só primitivos `urbi-*` e os papéis semânticos deles (`papel="secundario"`, `variante="primario"`, `cor="alerta"`).
 2. Nenhum `div` de layout, nenhum `style=`, nenhuma classe, nenhum CSS, nenhuma cor escrita à mão.
-3. Cor, fonte, raio e sombra vêm do tema do app (`temas/tinta.css`); a tela nunca os escolhe.
+3. Cor, fonte, raio e sombra vêm **da plataforma**: do tema e do esquema (claro ou escuro) que cada pessoa
+   escolheu. O app não tem tema, paleta nem fonte suas (D-173, decisão do dono). A tela nunca escolhe cor: usa o
+   papel do primitivo (`variante`, `tom`, `papel`, `cor="alerta"`). Toda tela tem de ficar certa em `urbiverso`
+   escuro e claro, `sepia`, `cyberpunk` e `filhos`; a prova está em `temas-da-plataforma.png`.
+   Único valor de cor que aparece num fonte do mockup: os dois exemplos de **cor da marca do corretor** em Seu perfil
+   (`urbi-input tipo="color"`). É dado que o corretor escolhe para a Página pública e para as artes; não pinta
+   tela nenhuma do app.
 4. O que a plataforma não tem vira **pendência visual** (lista em `README.md` § Pendências visuais), com o substituto
    mais próximo. Nunca se resolve com CSS próprio.
 

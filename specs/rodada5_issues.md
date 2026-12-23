@@ -13,6 +13,9 @@ de conferência apontando para os números reais.
   `specs/telas/rodada5/REGRAS.md`.
 - **Não fazer:** mudar `schema.json`, criar migração, subir o SDK, subir `versao`, fazer release, escrever CSS,
   mexer em página pública, mexer em regra de agente ou de Negociador. Rota só muda quando o bloco diz.
+- **Cores (D-173, decisão do dono):** nenhuma cor literal, nenhum `style=`, nenhum tema nem fonte do app. A tela
+  usa só primitivos `urbi-*` e tokens e segue o tema e o esquema que a pessoa escolheu na plataforma. A cor das
+  imagens de referência não é normativa; a estrutura e as medidas são.
 - **Toda issue de tela termina com:** teste de estrutura no Chromium, doc do app atualizada (`pnpm ajuda`),
   conferência visual contra a referência `R5-*` (computador, celular e uma captura no claro), `revisar-pr-apps`,
   e merge só com ordem do dono.
@@ -25,10 +28,10 @@ sessão com modelo mais barato dá conta seguindo o roteiro.
 
 ## Guarda-chuva
 
-**Título:** Arco: rodada 5 da interface (tema, telas limpas e quatro acréscimos de fluxo)
+**Título:** Arco: rodada 5 da interface (telas limpas, cores só da plataforma e quatro acréscimos de fluxo)
 **Rótulos:** `enhancement`, `prioridade:alta`, `plano-grande`
 
-Reorganiza as telas autenticadas do app sobre o que a rodada 4 entregou: tema próprio, cabeçalho igual, listas com
+Reorganiza as telas autenticadas do app sobre o que a rodada 4 entregou: cabeçalho igual, listas com
 uma fileira de filtros, fichas em abas, Início curto e quatro acréscimos de fluxo (imóveis que combinam, mapa de
 horários, tarefa rápida, imóvel por link). Sem mudança no banco. Plano: `specs/plano_rodada5.md`. Roteiro das telas:
 `specs/telas/rodada5/ROTEIRO.md`. Referências: `specs/layout/png/R5-*`.
@@ -53,9 +56,10 @@ Regras do arco: plano § 11.1 e § 11.3 (ordem). Arquivos de colisão em sequên
 
 **Rótulos:** `documentation`, `prioridade:alta` · **Tamanho:** — · **Depende de:** nada
 
-É o PR de documentos aberto pela sessão que escreveu o plano: `specs/plano_rodada5.md`, `specs/rodada5_issues.md`,
-`specs/telas/rodada5/` (regras, roteiro, fontes do mockup, temas, script), as referências `R5-*` em `specs/layout/`,
-as decisões D-159 a D-172 na spec, a fase 1.9 no plano de implementação e a linha no `CLAUDE.md`.
+**Não vira issue: é o PR #444**, aberto pela sessão que escreveu o plano. Onde as outras issues dizem "Depende de:
+R5-00", leia "depende do PR #444 na `main`". Conteúdo: `specs/plano_rodada5.md`, `specs/rodada5_issues.md`,
+`specs/telas/rodada5/` (regras, roteiro, fontes do mockup, script), as referências `R5-*` em `specs/layout/`,
+as decisões D-159 a D-173 na spec, a fase 1.9 no plano de implementação e a linha no `CLAUDE.md`.
 
 **Aceite:** o dono olhou as telas, aprovou as referências e mergeou. A partir daí as referências R5 valem para as
 telas autenticadas (regra do `CLAUDE.md`: tela só é implementada com referência aprovada).
@@ -64,30 +68,39 @@ telas autenticadas (regra do `CLAUDE.md`: tela só é implementada com referênc
 
 **Rótulos:** `estado-da-arte`, `depende-do-dono` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** R5-00
 
-PR separado, que **só o dono mergeia**, com as sete trocas de texto listadas em `specs/plano_rodada5.md` § 10:
-tema próprio do app; Início com três números e abas; imóveis que combinam; mapa de horários (e a exceção na lista
-"Fora"); imóvel por link em M4; Resultados na aba Conversão em M9; Assistente em janela.
+PR separado, que **só o dono mergeia**, com as seis trocas de texto listadas em `specs/plano_rodada5.md` § 10:
+Início com três números e abas; imóveis que combinam; mapa de horários (e a exceção na lista "Fora"); imóvel por
+link em M4; Resultados na aba Conversão em M9; Assistente em janela.
 
-**Aceite:** o diff tem só essas sete trocas; o dono mergeia ou recusa.
+**Aceite:** o diff tem só essas seis trocas (a frase "a área autenticada segue o visual da plataforma" não muda, D-173); o dono mergeia ou recusa.
 
-### R5-02 — Tema do app
+### R5-02 — Cores só da plataforma: trava contra cor literal e conferência nos temas
 
 **Rótulos:** `enhancement` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** R5-00
-**Leia:** plano § 4 (G1) e § 2.4; `specs/telas/rodada5/temas/tinta.css`; a doc `ui.md` do SDK, seção "Tema de app".
+**Leia:** plano § 4 (G1), § 2.4 e § 7 (D-173); a doc `ui.md` do SDK, seções "Temas" e "O que nunca fazer";
+`specs/telas/rodada5/temas-da-plataforma.png`.
+
+**Por quê:** decisão do dono (23/12/2026): a área autenticada não tem cor inventada nem tema próprio. Segue só o
+contrato de UI da plataforma (tokens, esquema claro ou escuro e os temas que ela entrega). A única identidade
+autoral em cor é a das páginas públicas (`frontend/publico/`, modelo Miami). Hoje o app já está assim; falta a
+trava para continuar assim durante a rodada.
 
 **O que fazer**
-1. Copiar `specs/telas/rodada5/temas/tinta.css` para `apps/portal_corretor/frontend/tema.css` e a fonte para
-   `apps/portal_corretor/frontend/fontes/`, com a licença ao lado.
-2. Ajustar o arquivo ao formato que a doc pede (família do `@font-face` com o prefixo do id da app; `url()`
-   relativa ao pacote).
-3. Acrescentar `"tema": "frontend/tema.css"` ao `manifesto.json`. **Não** subir `versao`.
-4. Teste novo que lê os tokens das duas variantes e confere o contraste de texto sobre fundo e sobre superfície
-   (4,5 para 1 ou mais) e do texto do botão principal sobre a cor de marca.
-5. Rodar o empacotador (ele valida o tema).
+1. Teste novo em `apps/portal_corretor/testes/` que lê os arquivos de `frontend/` **fora** de `frontend/publico/` e
+   falha se achar: cor literal (`#rgb`, `#rrggbb`, `rgb(`, `rgba(`, `hsl(`, `hsla(`, ou nome de cor em propriedade
+   de cor), `style=` com cor, ou `@font-face`. A mensagem de erro diz o arquivo e a linha. Exceções só por lista
+   nomeada no próprio teste, com o motivo ao lado (hoje: nenhuma cor; `index.ts`, `telas/previa-pagina.ts` e
+   `telas/escolha-tema.ts` têm CSS, todo com tokens).
+2. No mesmo teste: `manifesto.json` não pode ter o campo `"tema"`.
+3. Em `scripts/conferencia-visual/capturar.mjs`: opções `--tema <urbiverso|sepia|cyberpunk|filhos>` e
+   `--esquema <escuro|claro>`, que só mudam os atributos `data-theme` e `data-esquema` do `<html>` antes da captura
+   (como faz `specs/telas/rodada5/montar.mjs`). Sem as opções, o script continua como hoje.
+4. Em `apps/portal_corretor/docs/`, uma linha dizendo que o app segue o tema e o esquema da plataforma (e `pnpm ajuda`).
 
-**Não fazer:** mudar qualquer tela; escrever cor em tela; usar fonte de servidor de terceiros.
-**Aceite:** empacotador aprova; teste de contraste passa; `git diff` não toca em `frontend/telas/`.
-**Atenção:** mexe no manifesto, então o merge é do dono (não vale a exceção da rotina).
+**Não fazer:** criar `tema.css`, declarar `"tema"` no manifesto, empacotar fonte, remapear token no `:host`, mudar
+qualquer tela, mexer em `frontend/publico/`.
+**Aceite:** o teste passa na `main` de hoje e falha quando se põe uma cor literal de propósito numa tela (mostrar
+no PR); o script captura a mesma tela em `urbiverso` escuro e claro; `git diff` não toca em `frontend/telas/`.
 
 ### R5-03 — Moldura: cabeçalho igual, quatro formas de coluna e Criar
 

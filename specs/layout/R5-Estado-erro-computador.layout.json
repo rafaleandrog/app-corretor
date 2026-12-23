@@ -2,23 +2,20 @@
  "tela": "R5-Estado-erro-computador",
  "titulo": "Computador · Estado · erro",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Estados",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 1440,
-  "altura_conteudo": 202
+  "altura_conteudo": 200
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/estados.js",
  "imagem": "specs/layout/png/R5-Estado-erro-computador.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 1440,
-    "h": 210
+    "h": 208
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 24,
     "y": 24,
-    "w": 74,
-    "h": 26
+    "w": 78,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -94,9 +91,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1096,
+    "x": 1091,
     "y": 24,
-    "w": 320,
+    "w": 325,
     "h": 34
    },
    "style": {
@@ -117,7 +114,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1096,
+    "x": 1091,
     "y": 27,
     "w": 48,
     "h": 29
@@ -140,7 +137,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1096,
+    "x": 1091,
     "y": 27,
     "w": 48,
     "h": 29
@@ -163,7 +160,7 @@
    "label": "Mais ações de Clientes",
    "text": "",
    "box": {
-    "x": 1096,
+    "x": 1091,
     "y": 27,
     "w": 48,
     "h": 29
@@ -173,9 +170,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -185,7 +182,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1112,
+    "x": 1107,
     "y": 35,
     "w": 16,
     "h": 13
@@ -208,7 +205,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -231,7 +228,7 @@
    "label": "Buscar",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -241,9 +238,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -253,7 +250,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1168,
+    "x": 1163,
     "y": 35,
     "w": 16,
     "h": 13
@@ -276,9 +273,9 @@
    "label": "",
    "text": "Assistente",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -299,9 +296,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -309,9 +306,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -321,7 +318,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1225,
+    "x": 1219,
     "y": 35,
     "w": 16,
     "h": 13
@@ -400,7 +397,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -438,7 +435,7 @@
     "x": 24,
     "y": 82,
     "w": 1392,
-    "h": 112
+    "h": 110
    },
    "style": {
     "display": "flex",
@@ -460,8 +457,8 @@
    "box": {
     "x": 32,
     "y": 82,
-    "w": 44,
-    "h": 29
+    "w": 46,
+    "h": 27
    },
    "style": {
     "display": "flex",
@@ -480,10 +477,10 @@
    "label": "Funil",
    "text": "Funil",
    "box": {
-    "x": 76,
+    "x": 78,
     "y": 82,
-    "w": 44,
-    "h": 29
+    "w": 47,
+    "h": 27
    },
    "style": {
     "display": "flex",
@@ -502,10 +499,10 @@
    "label": "Negociações",
    "text": "Negociações",
    "box": {
-    "x": 120,
+    "x": 125,
     "y": 82,
-    "w": 90,
-    "h": 29
+    "w": 96,
+    "h": 27
    },
    "style": {
     "display": "flex",
@@ -525,7 +522,7 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 111,
+    "y": 109,
     "w": 1392,
     "h": 83
    },
@@ -548,7 +545,7 @@
    "text": "Não foi possível carregar os clientes agora.",
    "box": {
     "x": 40,
-    "y": 127,
+    "y": 125,
     "w": 1360,
     "h": 51
    },
@@ -571,7 +568,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 142,
+    "y": 140,
     "w": 16,
     "h": 13
    },
@@ -593,9 +590,9 @@
    "label": "",
    "text": "Tentar de novo",
    "box": {
-    "x": 1282,
-    "y": 140,
-    "w": 101,
+    "x": 1278,
+    "y": 138,
+    "w": 105,
     "h": 25
    },
    "style": {
@@ -616,9 +613,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1282,
-    "y": 140,
-    "w": 101,
+    "x": 1278,
+    "y": 138,
+    "w": 105,
     "h": 25
    },
    "style": {
@@ -626,9 +623,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   }
  ]

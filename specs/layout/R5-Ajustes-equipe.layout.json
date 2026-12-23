@@ -2,23 +2,20 @@
  "tela": "R5-Ajustes-equipe",
  "titulo": "Celular · Ajustes · Equipe",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Ajustes",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 637
+  "altura_conteudo": 663
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/ajustes.js",
  "imagem": "specs/layout/png/R5-Ajustes-equipe.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 637
+    "h": 663
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 128
+    "h": 119
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Equipe",
    "box": {
-    "x": 118,
+    "x": 122,
     "y": 8,
-    "w": 260,
-    "h": 26
+    "w": 256,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -94,10 +91,10 @@
    "label": "",
    "text": "O Negociador conduz as negociações. Ninguém convidado.",
    "box": {
-    "x": 118,
-    "y": 38,
-    "w": 260,
-    "h": 36
+    "x": 122,
+    "y": 35,
+    "w": 256,
+    "h": 30
    },
    "style": {
     "display": "block",
@@ -117,9 +114,9 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 25,
-    "w": 94,
-    "h": 33
+    "y": 21,
+    "w": 98,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -140,18 +137,18 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 25,
-    "w": 94,
-    "h": 33
+    "y": 21,
+    "w": 98,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -162,7 +159,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 34,
+    "y": 30,
     "w": 18,
     "h": 14
    },
@@ -185,9 +182,9 @@
    "text": "Ajustes",
    "box": {
     "x": 50,
-    "y": 33,
-    "w": 43,
-    "h": 17
+    "y": 29,
+    "w": 47,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -207,7 +204,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 90,
+    "y": 81,
     "w": 197,
     "h": 34
    },
@@ -230,7 +227,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -253,7 +250,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -262,9 +259,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -275,7 +272,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 101,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -298,7 +295,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -321,7 +318,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 93,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -330,9 +327,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -343,7 +340,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 101,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -366,7 +363,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 90,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -389,7 +386,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 90,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -412,7 +409,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 90,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -421,7 +418,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -434,7 +431,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 101,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -457,9 +454,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 148,
+    "y": 139,
     "w": 382,
-    "h": 481
+    "h": 516
    },
    "style": {
     "display": "flex",
@@ -480,9 +477,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 164,
+    "y": 155,
     "w": 350,
-    "h": 192
+    "h": 190
    },
    "style": {
     "display": "flex",
@@ -503,9 +500,9 @@
    "text": "Quem negocia por você",
    "box": {
     "x": 37,
-    "y": 179,
+    "y": 170,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -525,7 +522,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 179,
+    "y": 170,
     "w": 16,
     "h": 13
    },
@@ -548,9 +545,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 208,
+    "y": 198,
     "w": 316,
-    "h": 131
+    "h": 130
    },
    "style": {
     "display": "flex",
@@ -571,9 +568,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 208,
+    "y": 198,
     "w": 316,
-    "h": 99
+    "h": 98
    },
    "style": {
     "display": "flex",
@@ -594,7 +591,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 208,
+    "y": 198,
     "w": 316,
     "h": 66
    },
@@ -617,7 +614,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 219,
+    "y": 209,
     "w": 44,
     "h": 44
    },
@@ -640,7 +637,7 @@
    "text": "",
    "box": {
     "x": 50,
-    "y": 234,
+    "y": 224,
     "w": 19,
     "h": 15
    },
@@ -663,7 +660,7 @@
    "text": "",
    "box": {
     "x": 89,
-    "y": 208,
+    "y": 198,
     "w": 264,
     "h": 66
    },
@@ -686,7 +683,7 @@
    "text": "Negociador",
    "box": {
     "x": 89,
-    "y": 208,
+    "y": 198,
     "w": 264,
     "h": 20
    },
@@ -709,7 +706,7 @@
    "text": "Conduz toda negociação que você delegar. O aceite final é sempre seu.",
    "box": {
     "x": 89,
-    "y": 236,
+    "y": 226,
     "w": 264,
     "h": 38
    },
@@ -732,9 +729,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 282,
+    "y": 272,
     "w": 316,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -754,10 +751,10 @@
    "label": "",
    "text": "Padrão",
    "box": {
-    "x": 300,
-    "y": 282,
-    "w": 53,
-    "h": 25
+    "x": 298,
+    "y": 272,
+    "w": 55,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -778,7 +775,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 315,
+    "y": 304,
     "w": 316,
     "h": 25
    },
@@ -800,9 +797,9 @@
    "label": "",
    "text": "Ajustar o Negociador",
    "box": {
-    "x": 210,
-    "y": 315,
-    "w": 143,
+    "x": 203,
+    "y": 304,
+    "w": 150,
     "h": 25
    },
    "style": {
@@ -823,9 +820,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 210,
-    "y": 315,
-    "w": 143,
+    "x": 203,
+    "y": 304,
+    "w": 150,
     "h": 25
    },
    "style": {
@@ -833,7 +830,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -845,8 +842,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 214,
-    "y": 321,
+    "x": 207,
+    "y": 310,
     "w": 15,
     "h": 12
    },
@@ -869,9 +866,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 369,
+    "y": 358,
     "w": 350,
-    "h": 245
+    "h": 282
    },
    "style": {
     "display": "flex",
@@ -892,9 +889,9 @@
    "text": "Negociador humano (opcional)",
    "box": {
     "x": 37,
-    "y": 384,
+    "y": 373,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -914,7 +911,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 384,
+    "y": 373,
     "w": 16,
     "h": 13
    },
@@ -937,9 +934,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 413,
+    "y": 401,
     "w": 316,
-    "h": 184
+    "h": 222
    },
    "style": {
     "display": "flex",
@@ -960,7 +957,7 @@
    "text": "Se preferir, convide uma pessoa de confiança para negociar no seu lugar em algun",
    "box": {
     "x": 37,
-    "y": 413,
+    "y": 401,
     "w": 316,
     "h": 94
    },
@@ -983,9 +980,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 515,
+    "y": 503,
     "w": 316,
-    "h": 56
+    "h": 94
    },
    "style": {
     "display": "flex",
@@ -1006,9 +1003,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 515,
-    "w": 195,
-    "h": 56
+    "y": 503,
+    "w": 203,
+    "h": 52
    },
    "style": {
     "display": "block",
@@ -1029,9 +1026,9 @@
    "text": "E-mail da pessoa",
    "box": {
     "x": 37,
-    "y": 515,
-    "w": 195,
-    "h": 16
+    "y": 503,
+    "w": 203,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1051,9 +1048,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 536,
-    "w": 173,
-    "h": 34
+    "y": 522,
+    "w": 181,
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -1072,9 +1069,9 @@
    "label": "",
    "text": "Convidar",
    "box": {
-    "x": 240,
-    "y": 537,
-    "w": 108,
+    "x": 37,
+    "y": 563,
+    "w": 111,
     "h": 34
    },
    "style": {
@@ -1095,9 +1092,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 240,
-    "y": 537,
-    "w": 108,
+    "x": 37,
+    "y": 563,
+    "w": 111,
     "h": 34
    },
    "style": {
@@ -1105,7 +1102,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -1117,8 +1114,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 256,
-    "y": 547,
+    "x": 53,
+    "y": 573,
     "w": 16,
     "h": 13
    },
@@ -1141,7 +1138,7 @@
    "text": "Ninguém convidado ainda.",
    "box": {
     "x": 37,
-    "y": 579,
+    "y": 605,
     "w": 316,
     "h": 17
    },

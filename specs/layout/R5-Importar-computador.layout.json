@@ -2,23 +2,20 @@
  "tela": "R5-Importar-computador",
  "titulo": "Computador · Importar clientes",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Clientes",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 1440,
-  "altura_conteudo": 1227
+  "altura_conteudo": 1200
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/clientes3.js",
  "imagem": "specs/layout/png/R5-Importar-computador.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 1440,
-    "h": 1235
+    "h": 1208
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 24,
     "y": 24,
     "w": 1392,
-    "h": 60
+    "h": 54
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Importar clientes",
    "box": {
-    "x": 135,
+    "x": 138,
     "y": 24,
-    "w": 356,
-    "h": 26
+    "w": 350,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -94,10 +91,10 @@
    "label": "",
    "text": "clientes-dezembro.csv: 42 contatos prontos para importar.",
    "box": {
-    "x": 135,
-    "y": 54,
-    "w": 356,
-    "h": 18
+    "x": 138,
+    "y": 51,
+    "w": 350,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -117,9 +114,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 32,
-    "w": 99,
-    "h": 33
+    "y": 30,
+    "w": 102,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -140,18 +137,18 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 32,
-    "w": 99,
-    "h": 33
+    "y": 30,
+    "w": 102,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -162,7 +159,7 @@
    "text": "",
    "box": {
     "x": 38,
-    "y": 41,
+    "y": 38,
     "w": 18,
     "h": 14
    },
@@ -185,9 +182,9 @@
    "text": "Clientes",
    "box": {
     "x": 62,
-    "y": 40,
-    "w": 48,
-    "h": 17
+    "y": 38,
+    "w": 51,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -206,9 +203,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 24,
-    "w": 264,
+    "w": 269,
     "h": 34
    },
    "style": {
@@ -229,7 +226,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -252,7 +249,7 @@
    "label": "Buscar",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -262,9 +259,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -274,7 +271,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1168,
+    "x": 1163,
     "y": 35,
     "w": 16,
     "h": 13
@@ -297,9 +294,9 @@
    "label": "",
    "text": "Assistente",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -320,9 +317,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -330,9 +327,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -342,7 +339,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1225,
+    "x": 1219,
     "y": 35,
     "w": 16,
     "h": 13
@@ -421,7 +418,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -457,9 +454,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 1392,
-    "h": 1123
+    "h": 1102
    },
    "style": {
     "display": "flex",
@@ -480,9 +477,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 922,
-    "h": 1123
+    "h": 1102
    },
    "style": {
     "display": "flex",
@@ -503,9 +500,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 112,
+    "y": 106,
     "w": 890,
-    "h": 106
+    "h": 103
    },
    "style": {
     "display": "flex",
@@ -526,9 +523,9 @@
    "text": "De onde vêm",
    "box": {
     "x": 57,
-    "y": 127,
+    "y": 121,
     "w": 852,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -548,7 +545,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 127,
+    "y": 121,
     "w": 16,
     "h": 13
    },
@@ -571,9 +568,9 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 156,
+    "y": 149,
     "w": 856,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -594,9 +591,9 @@
    "text": "Planilha ou CSV",
    "box": {
     "x": 57,
-    "y": 156,
-    "w": 112,
-    "h": 26
+    "y": 149,
+    "w": 118,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -605,7 +602,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -615,10 +612,10 @@
    "label": "",
    "text": "Contatos do celular",
    "box": {
-    "x": 177,
-    "y": 156,
-    "w": 132,
-    "h": 26
+    "x": 183,
+    "y": 149,
+    "w": 129,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -627,7 +624,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -638,7 +635,7 @@
    "text": "Planilha em CSV, com cabeçalho. No Excel: Salvar como › CSV. Até 2.000 linhas po",
    "box": {
     "x": 57,
-    "y": 182,
+    "y": 173,
     "w": 856,
     "h": 19
    },
@@ -661,9 +658,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 230,
+    "y": 221,
     "w": 890,
-    "h": 292
+    "h": 286
    },
    "style": {
     "display": "flex",
@@ -684,9 +681,9 @@
    "text": "Arquivo",
    "box": {
     "x": 57,
-    "y": 245,
+    "y": 236,
     "w": 852,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -706,7 +703,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 245,
+    "y": 236,
     "w": 16,
     "h": 13
    },
@@ -729,9 +726,9 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 274,
+    "y": 264,
     "w": 856,
-    "h": 184
+    "h": 179
    },
    "style": {
     "display": "flex",
@@ -752,7 +749,7 @@
    "text": "",
    "box": {
     "x": 469,
-    "y": 304,
+    "y": 294,
     "w": 32,
     "h": 26
    },
@@ -775,9 +772,9 @@
    "text": "Arraste um arquivo aqui ou",
    "box": {
     "x": 403,
-    "y": 339,
-    "w": 165,
-    "h": 18
+    "y": 329,
+    "w": 163,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -796,9 +793,9 @@
    "label": "",
    "text": "Trocar o arquivo",
    "box": {
-    "x": 409,
-    "y": 367,
-    "w": 151,
+    "x": 407,
+    "y": 354,
+    "w": 156,
     "h": 34
    },
    "style": {
@@ -819,9 +816,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 409,
-    "y": 367,
-    "w": 151,
+    "x": 407,
+    "y": 354,
+    "w": 156,
     "h": 34
    },
    "style": {
@@ -829,9 +826,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -841,8 +838,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 425,
-    "y": 378,
+    "x": 423,
+    "y": 365,
     "w": 16,
     "h": 13
    },
@@ -865,9 +862,9 @@
    "text": "Arquivo CSV com cabeçalho.",
    "box": {
     "x": 407,
-    "y": 412,
-    "w": 155,
-    "h": 16
+    "y": 399,
+    "w": 156,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -887,7 +884,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 458,
+    "y": 443,
     "w": 856,
     "h": 47
    },
@@ -910,7 +907,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 463,
+    "y": 448,
     "w": 36,
     "h": 36
    },
@@ -933,7 +930,7 @@
    "text": "",
    "box": {
     "x": 67,
-    "y": 475,
+    "y": 460,
     "w": 15,
     "h": 12
    },
@@ -956,7 +953,7 @@
    "text": "",
    "box": {
     "x": 101,
-    "y": 458,
+    "y": 443,
     "w": 812,
     "h": 47
    },
@@ -979,7 +976,7 @@
    "text": "clientes-dezembro.csv",
    "box": {
     "x": 101,
-    "y": 458,
+    "y": 443,
     "w": 812,
     "h": 20
    },
@@ -1002,7 +999,7 @@
    "text": "42 linhas · 5 colunas",
    "box": {
     "x": 101,
-    "y": 486,
+    "y": 471,
     "w": 812,
     "h": 19
    },
@@ -1025,9 +1022,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 534,
+    "y": 519,
     "w": 890,
-    "h": 208
+    "h": 199
    },
    "style": {
     "display": "flex",
@@ -1048,9 +1045,9 @@
    "text": "Colunas",
    "box": {
     "x": 57,
-    "y": 549,
+    "y": 534,
     "w": 852,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1070,7 +1067,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 549,
+    "y": 534,
     "w": 16,
     "h": 13
    },
@@ -1093,7 +1090,7 @@
    "text": "O app ligou as colunas da planilha aos campos. Confira e troque o que precisar.",
    "box": {
     "x": 57,
-    "y": 578,
+    "y": 562,
     "w": 856,
     "h": 19
    },
@@ -1116,9 +1113,9 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 597,
+    "y": 581,
     "w": 856,
-    "h": 128
+    "h": 120
    },
    "style": {
     "display": "flex",
@@ -1139,9 +1136,9 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 597,
+    "y": 581,
     "w": 205,
-    "h": 58
+    "h": 54
    },
    "style": {
     "display": "block",
@@ -1162,9 +1159,9 @@
    "text": "Nome",
    "box": {
     "x": 57,
-    "y": 597,
+    "y": 581,
     "w": 205,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1184,18 +1181,18 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 617,
+    "y": 599,
     "w": 205,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "block",
     "direction": "row",
     "gap": "normal",
     "padding": "8px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "14px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1206,9 +1203,9 @@
    "text": "",
    "box": {
     "x": 274,
-    "y": 597,
+    "y": 581,
     "w": 205,
-    "h": 58
+    "h": 54
    },
    "style": {
     "display": "block",
@@ -1229,9 +1226,9 @@
    "text": "Telefone",
    "box": {
     "x": 274,
-    "y": 597,
+    "y": 581,
     "w": 205,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1251,18 +1248,18 @@
    "text": "",
    "box": {
     "x": 274,
-    "y": 617,
+    "y": 599,
     "w": 205,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "block",
     "direction": "row",
     "gap": "normal",
     "padding": "8px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "14px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1273,9 +1270,9 @@
    "text": "",
    "box": {
     "x": 491,
-    "y": 597,
+    "y": 581,
     "w": 205,
-    "h": 58
+    "h": 54
    },
    "style": {
     "display": "block",
@@ -1296,9 +1293,9 @@
    "text": "E-mail",
    "box": {
     "x": 491,
-    "y": 597,
+    "y": 581,
     "w": 205,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1318,18 +1315,18 @@
    "text": "",
    "box": {
     "x": 491,
-    "y": 617,
+    "y": 599,
     "w": 205,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "block",
     "direction": "row",
     "gap": "normal",
     "padding": "8px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "14px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1340,9 +1337,9 @@
    "text": "",
    "box": {
     "x": 708,
-    "y": 597,
+    "y": 581,
     "w": 205,
-    "h": 58
+    "h": 54
    },
    "style": {
     "display": "block",
@@ -1363,9 +1360,9 @@
    "text": "Papel",
    "box": {
     "x": 708,
-    "y": 597,
+    "y": 581,
     "w": 205,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1385,18 +1382,18 @@
    "text": "",
    "box": {
     "x": 708,
-    "y": 617,
+    "y": 599,
     "w": 205,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "block",
     "direction": "row",
     "gap": "normal",
     "padding": "8px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "14px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1407,9 +1404,9 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 667,
+    "y": 647,
     "w": 205,
-    "h": 58
+    "h": 54
    },
    "style": {
     "display": "block",
@@ -1430,9 +1427,9 @@
    "text": "Observações",
    "box": {
     "x": 57,
-    "y": 667,
+    "y": 647,
     "w": 205,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1452,18 +1449,18 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 687,
+    "y": 665,
     "w": 205,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "block",
     "direction": "row",
     "gap": "normal",
     "padding": "8px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "14px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1474,9 +1471,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 754,
+    "y": 730,
     "w": 890,
-    "h": 449
+    "h": 446
    },
    "style": {
     "display": "flex",
@@ -1497,9 +1494,9 @@
    "text": "Prévia",
    "box": {
     "x": 57,
-    "y": 769,
+    "y": 745,
     "w": 852,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1519,7 +1516,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 769,
+    "y": 745,
     "w": 16,
     "h": 13
    },
@@ -1542,7 +1539,7 @@
    "text": "As 5 primeiras de 42 linhas, já com o que acontece com cada uma.",
    "box": {
     "x": 57,
-    "y": 798,
+    "y": 773,
     "w": 856,
     "h": 19
    },
@@ -1565,9 +1562,9 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 816,
+    "y": 791,
     "w": 856,
-    "h": 369
+    "h": 367
    },
    "style": {
     "display": "flex",
@@ -1588,9 +1585,9 @@
    "text": "Contato",
    "box": {
     "x": 57,
-    "y": 816,
-    "w": 280,
-    "h": 35
+    "y": 791,
+    "w": 279,
+    "h": 33
    },
    "style": {
     "display": "table-cell",
@@ -1609,10 +1606,10 @@
    "label": "",
    "text": "Telefone",
    "box": {
-    "x": 337,
-    "y": 816,
-    "w": 141,
-    "h": 35
+    "x": 336,
+    "y": 791,
+    "w": 142,
+    "h": 33
    },
    "style": {
     "display": "table-cell",
@@ -1632,9 +1629,9 @@
    "text": "Observações",
    "box": {
     "x": 478,
-    "y": 816,
-    "w": 269,
-    "h": 35
+    "y": 791,
+    "w": 265,
+    "h": 33
    },
    "style": {
     "display": "table-cell",
@@ -1653,10 +1650,10 @@
    "label": "",
    "text": "O que acontece",
    "box": {
-    "x": 747,
-    "y": 816,
-    "w": 166,
-    "h": 35
+    "x": 743,
+    "y": 791,
+    "w": 170,
+    "h": 33
    },
    "style": {
     "display": "table-cell",
@@ -1676,8 +1673,8 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 862,
-    "w": 256,
+    "y": 835,
+    "w": 255,
     "h": 46
    },
    "style": {
@@ -1699,7 +1696,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 867,
+    "y": 840,
     "w": 36,
     "h": 36
    },
@@ -1722,7 +1719,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 867,
+    "y": 840,
     "w": 36,
     "h": 36
    },
@@ -1733,7 +1730,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1743,10 +1740,10 @@
    "label": "",
    "text": "BN",
    "box": {
-    "x": 79,
-    "y": 877,
-    "w": 17,
-    "h": 16
+    "x": 78,
+    "y": 851,
+    "w": 19,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1766,8 +1763,8 @@
    "text": "",
    "box": {
     "x": 113,
-    "y": 862,
-    "w": 154,
+    "y": 835,
+    "w": 156,
     "h": 46
    },
    "style": {
@@ -1789,8 +1786,8 @@
    "text": "Beatriz Nunes",
    "box": {
     "x": 113,
-    "y": 862,
-    "w": 154,
+    "y": 835,
+    "w": 156,
     "h": 20
    },
    "style": {
@@ -1812,8 +1809,8 @@
    "text": "beatriz.nunes@exemplo.com",
    "box": {
     "x": 113,
-    "y": 891,
-    "w": 154,
+    "y": 864,
+    "w": 156,
     "h": 17
    },
    "style": {
@@ -1834,9 +1831,9 @@
    "label": "",
    "text": "(61) 99999-0201",
    "box": {
-    "x": 349,
-    "y": 876,
-    "w": 117,
+    "x": 348,
+    "y": 849,
+    "w": 118,
     "h": 19
    },
    "style": {
@@ -1858,8 +1855,8 @@
    "text": "Procura apartamento no Sudoeste",
    "box": {
     "x": 490,
-    "y": 876,
-    "w": 245,
+    "y": 849,
+    "w": 241,
     "h": 19
    },
    "style": {
@@ -1880,9 +1877,9 @@
    "label": "",
    "text": "Novo",
    "box": {
-    "x": 759,
-    "y": 874,
-    "w": 44,
+    "x": 755,
+    "y": 847,
+    "w": 46,
     "h": 24
    },
    "style": {
@@ -1904,8 +1901,8 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 929,
-    "w": 256,
+    "y": 902,
+    "w": 255,
     "h": 46
    },
    "style": {
@@ -1927,7 +1924,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 934,
+    "y": 907,
     "w": 36,
     "h": 36
    },
@@ -1950,7 +1947,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 934,
+    "y": 907,
     "w": 36,
     "h": 36
    },
@@ -1961,7 +1958,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1972,9 +1969,9 @@
    "text": "DM",
    "box": {
     "x": 77,
-    "y": 944,
+    "y": 918,
     "w": 20,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1994,8 +1991,8 @@
    "text": "",
    "box": {
     "x": 113,
-    "y": 929,
-    "w": 155,
+    "y": 902,
+    "w": 156,
     "h": 46
    },
    "style": {
@@ -2017,8 +2014,8 @@
    "text": "Diego Martins",
    "box": {
     "x": 113,
-    "y": 929,
-    "w": 155,
+    "y": 902,
+    "w": 156,
     "h": 20
    },
    "style": {
@@ -2040,8 +2037,8 @@
    "text": "diego.martins@exemplo.com",
    "box": {
     "x": 113,
-    "y": 957,
-    "w": 155,
+    "y": 930,
+    "w": 156,
     "h": 17
    },
    "style": {
@@ -2062,9 +2059,9 @@
    "label": "",
    "text": "(61) 99999-0202",
    "box": {
-    "x": 349,
-    "y": 943,
-    "w": 117,
+    "x": 348,
+    "y": 916,
+    "w": 118,
     "h": 19
    },
    "style": {
@@ -2086,8 +2083,8 @@
    "text": "Quer vender a casa do Lago Norte",
    "box": {
     "x": 490,
-    "y": 943,
-    "w": 245,
+    "y": 916,
+    "w": 241,
     "h": 19
    },
    "style": {
@@ -2108,9 +2105,9 @@
    "label": "",
    "text": "Novo",
    "box": {
-    "x": 759,
-    "y": 940,
-    "w": 44,
+    "x": 755,
+    "y": 913,
+    "w": 46,
     "h": 24
    },
    "style": {
@@ -2132,8 +2129,8 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 996,
-    "w": 256,
+    "y": 969,
+    "w": 255,
     "h": 46
    },
    "style": {
@@ -2155,7 +2152,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 1001,
+    "y": 974,
     "w": 36,
     "h": 36
    },
@@ -2178,7 +2175,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 1001,
+    "y": 974,
     "w": 36,
     "h": 36
    },
@@ -2189,7 +2186,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -2200,9 +2197,9 @@
    "text": "CM",
    "box": {
     "x": 77,
-    "y": 1011,
+    "y": 985,
     "w": 20,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -2222,8 +2219,8 @@
    "text": "",
    "box": {
     "x": 113,
-    "y": 996,
-    "w": 165,
+    "y": 969,
+    "w": 168,
     "h": 46
    },
    "style": {
@@ -2245,8 +2242,8 @@
    "text": "Carlos Menezes",
    "box": {
     "x": 113,
-    "y": 996,
-    "w": 165,
+    "y": 969,
+    "w": 168,
     "h": 20
    },
    "style": {
@@ -2268,8 +2265,8 @@
    "text": "carlos.menezes@exemplo.com",
    "box": {
     "x": 113,
-    "y": 1024,
-    "w": 165,
+    "y": 997,
+    "w": 168,
     "h": 17
    },
    "style": {
@@ -2290,9 +2287,9 @@
    "label": "",
    "text": "(61) 99999-0103",
    "box": {
-    "x": 349,
-    "y": 1009,
-    "w": 117,
+    "x": 348,
+    "y": 982,
+    "w": 118,
     "h": 19
    },
    "style": {
@@ -2314,8 +2311,8 @@
    "text": "Indicado pela Beatriz",
    "box": {
     "x": 490,
-    "y": 1009,
-    "w": 245,
+    "y": 982,
+    "w": 241,
     "h": 19
    },
    "style": {
@@ -2336,9 +2333,9 @@
    "label": "",
    "text": "Já existe: completa",
    "box": {
-    "x": 759,
-    "y": 1007,
-    "w": 114,
+    "x": 755,
+    "y": 980,
+    "w": 120,
     "h": 24
    },
    "style": {
@@ -2360,8 +2357,8 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 1063,
-    "w": 256,
+    "y": 1036,
+    "w": 255,
     "h": 46
    },
    "style": {
@@ -2383,7 +2380,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 1067,
+    "y": 1040,
     "w": 36,
     "h": 36
    },
@@ -2406,7 +2403,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 1067,
+    "y": 1040,
     "w": 36,
     "h": 36
    },
@@ -2417,7 +2414,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -2428,9 +2425,9 @@
    "text": "HC",
    "box": {
     "x": 78,
-    "y": 1077,
-    "w": 18,
-    "h": 16
+    "y": 1051,
+    "w": 19,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -2450,8 +2447,8 @@
    "text": "",
    "box": {
     "x": 113,
-    "y": 1063,
-    "w": 89,
+    "y": 1036,
+    "w": 90,
     "h": 46
    },
    "style": {
@@ -2473,8 +2470,8 @@
    "text": "Helena Castro",
    "box": {
     "x": 113,
-    "y": 1063,
-    "w": 89,
+    "y": 1036,
+    "w": 90,
     "h": 20
    },
    "style": {
@@ -2496,8 +2493,8 @@
    "text": "Sem e-mail",
    "box": {
     "x": 113,
-    "y": 1091,
-    "w": 89,
+    "y": 1064,
+    "w": 90,
     "h": 17
    },
    "style": {
@@ -2518,9 +2515,9 @@
    "label": "",
    "text": "(61) 99999-0204",
    "box": {
-    "x": 349,
-    "y": 1076,
-    "w": 117,
+    "x": 348,
+    "y": 1049,
+    "w": 118,
     "h": 19
    },
    "style": {
@@ -2542,8 +2539,8 @@
    "text": "Visitou o plantão em novembro",
    "box": {
     "x": 490,
-    "y": 1076,
-    "w": 245,
+    "y": 1049,
+    "w": 241,
     "h": 19
    },
    "style": {
@@ -2564,9 +2561,9 @@
    "label": "",
    "text": "Novo",
    "box": {
-    "x": 759,
-    "y": 1074,
-    "w": 44,
+    "x": 755,
+    "y": 1047,
+    "w": 46,
     "h": 24
    },
    "style": {
@@ -2588,8 +2585,8 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 1129,
-    "w": 256,
+    "y": 1102,
+    "w": 255,
     "h": 46
    },
    "style": {
@@ -2611,7 +2608,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 1134,
+    "y": 1107,
     "w": 36,
     "h": 36
    },
@@ -2634,7 +2631,7 @@
    "text": "",
    "box": {
     "x": 69,
-    "y": 1134,
+    "y": 1107,
     "w": 36,
     "h": 36
    },
@@ -2645,7 +2642,7 @@
     "padding": "0px",
     "radius": "50%",
     "font": "12.16px/700",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -2656,9 +2653,9 @@
    "text": "PA",
    "box": {
     "x": 79,
-    "y": 1144,
-    "w": 15,
-    "h": 16
+    "y": 1118,
+    "w": 17,
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -2678,7 +2675,7 @@
    "text": "",
    "box": {
     "x": 113,
-    "y": 1129,
+    "y": 1102,
     "w": 160,
     "h": 46
    },
@@ -2701,7 +2698,7 @@
    "text": "Paulo Andrade",
    "box": {
     "x": 113,
-    "y": 1129,
+    "y": 1102,
     "w": 160,
     "h": 20
    },
@@ -2724,7 +2721,7 @@
    "text": "paulo.andrade@exemplo.com",
    "box": {
     "x": 113,
-    "y": 1158,
+    "y": 1131,
     "w": 160,
     "h": 17
    },
@@ -2746,9 +2743,9 @@
    "label": "",
    "text": "(61) 99999-0205",
    "box": {
-    "x": 349,
-    "y": 1143,
-    "w": 117,
+    "x": 348,
+    "y": 1116,
+    "w": 118,
     "h": 19
    },
    "style": {
@@ -2770,8 +2767,8 @@
    "text": "Sem observação",
    "box": {
     "x": 490,
-    "y": 1143,
-    "w": 245,
+    "y": 1116,
+    "w": 241,
     "h": 19
    },
    "style": {
@@ -2792,9 +2789,9 @@
    "label": "",
    "text": "Novo",
    "box": {
-    "x": 759,
-    "y": 1140,
-    "w": 44,
+    "x": 755,
+    "y": 1113,
+    "w": 46,
     "h": 24
    },
    "style": {
@@ -2816,9 +2813,9 @@
    "text": "",
    "box": {
     "x": 962,
-    "y": 96,
+    "y": 90,
     "w": 454,
-    "h": 1123
+    "h": 1102
    },
    "style": {
     "display": "flex",
@@ -2839,9 +2836,9 @@
    "text": "",
    "box": {
     "x": 978,
-    "y": 112,
+    "y": 106,
     "w": 422,
-    "h": 125
+    "h": 122
    },
    "style": {
     "display": "flex",
@@ -2862,9 +2859,9 @@
    "text": "Se o contato já existir",
    "box": {
     "x": 995,
-    "y": 127,
+    "y": 121,
     "w": 384,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -2884,7 +2881,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 127,
+    "y": 121,
     "w": 16,
     "h": 13
    },
@@ -2907,9 +2904,9 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 156,
+    "y": 149,
     "w": 388,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -2930,9 +2927,9 @@
    "text": "Pular",
    "box": {
     "x": 995,
-    "y": 156,
+    "y": 149,
     "w": 54,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2941,7 +2938,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2952,9 +2949,9 @@
    "text": "Completar",
    "box": {
     "x": 1057,
-    "y": 156,
-    "w": 84,
-    "h": 26
+    "y": 149,
+    "w": 85,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2963,7 +2960,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -2973,10 +2970,10 @@
    "label": "",
    "text": "Substituir",
    "box": {
-    "x": 1149,
-    "y": 156,
-    "w": 77,
-    "h": 26
+    "x": 1150,
+    "y": 149,
+    "w": 76,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2985,7 +2982,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2996,7 +2993,7 @@
    "text": "Completar: preenche só os campos vazios do contato que já existe. Vale o mesmo t",
    "box": {
     "x": 995,
-    "y": 182,
+    "y": 173,
     "w": 388,
     "h": 38
    },
@@ -3019,9 +3016,9 @@
    "text": "",
    "box": {
     "x": 978,
-    "y": 249,
+    "y": 240,
     "w": 422,
-    "h": 118
+    "h": 117
    },
    "style": {
     "display": "flex",
@@ -3042,9 +3039,9 @@
    "text": "Depois de importar",
    "box": {
     "x": 995,
-    "y": 264,
+    "y": 255,
     "w": 384,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -3064,7 +3061,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 264,
+    "y": 255,
     "w": 16,
     "h": 13
    },
@@ -3087,7 +3084,7 @@
    "text": "Quem entra por importação fica sem consentimento registrado. Confirme com cada p",
    "box": {
     "x": 995,
-    "y": 293,
+    "y": 283,
     "w": 388,
     "h": 57
    },
@@ -3110,7 +3107,7 @@
    "text": "",
    "box": {
     "x": 978,
-    "y": 378,
+    "y": 368,
     "w": 422,
     "h": 61
    },
@@ -3133,7 +3130,7 @@
    "text": "39 contatos novos e 3 que já existem.",
    "box": {
     "x": 978,
-    "y": 378,
+    "y": 368,
     "w": 422,
     "h": 19
    },
@@ -3156,7 +3153,7 @@
    "text": "Importar 42 contatos",
    "box": {
     "x": 978,
-    "y": 405,
+    "y": 395,
     "w": 422,
     "h": 34
    },
@@ -3179,7 +3176,7 @@
    "text": "",
    "box": {
     "x": 978,
-    "y": 405,
+    "y": 395,
     "w": 422,
     "h": 34
    },
@@ -3188,7 +3185,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -3200,8 +3197,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1116,
-    "y": 416,
+    "x": 1114,
+    "y": 406,
     "w": 16,
     "h": 13
    },

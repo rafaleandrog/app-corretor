@@ -2,23 +2,20 @@
  "tela": "R5-Para-voce-feito",
  "titulo": "Celular · Para você · feito por um agente, com Desfazer",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Para você",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 544
+  "altura_conteudo": 531
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/paravoce.js",
  "imagem": "specs/layout/png/R5-Para-voce-feito.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 544
+    "h": 531
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 154
+    "h": 142
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Ligação com Marcos Teixeira",
    "box": {
-    "x": 133,
+    "x": 137,
     "y": 8,
-    "w": 245,
-    "h": 52
+    "w": 241,
+    "h": 46
    },
    "style": {
     "display": "block",
@@ -94,10 +91,10 @@
    "label": "",
    "text": "O Mensageiro marcou sozinho hoje, 08:41.",
    "box": {
-    "x": 133,
-    "y": 64,
-    "w": 245,
-    "h": 36
+    "x": 137,
+    "y": 58,
+    "w": 241,
+    "h": 30
    },
    "style": {
     "display": "block",
@@ -117,9 +114,9 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 38,
-    "w": 109,
-    "h": 33
+    "y": 33,
+    "w": 113,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -140,18 +137,18 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 38,
-    "w": 109,
-    "h": 33
+    "y": 33,
+    "w": 113,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -162,7 +159,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 47,
+    "y": 41,
     "w": 18,
     "h": 14
    },
@@ -185,9 +182,9 @@
    "text": "Para você",
    "box": {
     "x": 50,
-    "y": 46,
-    "w": 58,
-    "h": 17
+    "y": 41,
+    "w": 61,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -207,7 +204,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 116,
+    "y": 104,
     "w": 197,
     "h": 34
    },
@@ -230,7 +227,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 119,
+    "y": 107,
     "w": 48,
     "h": 29
    },
@@ -253,7 +250,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 119,
+    "y": 107,
     "w": 48,
     "h": 29
    },
@@ -262,9 +259,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -275,7 +272,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 127,
+    "y": 115,
     "w": 16,
     "h": 13
    },
@@ -298,7 +295,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 119,
+    "y": 107,
     "w": 48,
     "h": 29
    },
@@ -321,7 +318,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 119,
+    "y": 107,
     "w": 48,
     "h": 29
    },
@@ -330,9 +327,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -343,7 +340,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 127,
+    "y": 115,
     "w": 16,
     "h": 13
    },
@@ -366,7 +363,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 116,
+    "y": 104,
     "w": 85,
     "h": 34
    },
@@ -389,7 +386,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 116,
+    "y": 104,
     "w": 85,
     "h": 34
    },
@@ -412,7 +409,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 116,
+    "y": 104,
     "w": 85,
     "h": 34
    },
@@ -421,7 +418,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -434,7 +431,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 127,
+    "y": 115,
     "w": 16,
     "h": 13
    },
@@ -457,9 +454,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 174,
+    "y": 162,
     "w": 382,
-    "h": 362
+    "h": 361
    },
    "style": {
     "display": "flex",
@@ -480,9 +477,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 190,
+    "y": 178,
     "w": 350,
-    "h": 330
+    "h": 329
    },
    "style": {
     "display": "flex",
@@ -503,9 +500,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 207,
+    "y": 195,
     "w": 316,
-    "h": 296
+    "h": 295
    },
    "style": {
     "display": "flex",
@@ -526,9 +523,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 207,
+    "y": 195,
     "w": 316,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -549,9 +546,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 207,
-    "w": 148,
-    "h": 25
+    "y": 195,
+    "w": 153,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -572,9 +569,9 @@
    "text": "Mensageiro",
    "box": {
     "x": 37,
-    "y": 207,
-    "w": 75,
-    "h": 25
+    "y": 195,
+    "w": 79,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -594,9 +591,9 @@
    "label": "",
    "text": "fez sozinho",
    "box": {
-    "x": 120,
-    "y": 210,
-    "w": 65,
+    "x": 124,
+    "y": 198,
+    "w": 66,
     "h": 19
    },
    "style": {
@@ -617,9 +614,9 @@
    "label": "",
    "text": "hoje, 08:41",
    "box": {
-    "x": 295,
-    "y": 211,
-    "w": 58,
+    "x": 294,
+    "y": 198,
+    "w": 59,
     "h": 17
    },
    "style": {
@@ -641,7 +638,7 @@
    "text": "Marcou a ligação com Marcos Teixeira para hoje, 09:30",
    "box": {
     "x": 37,
-    "y": 240,
+    "y": 227,
     "w": 316,
     "h": 52
    },
@@ -651,7 +648,7 @@
     "gap": "normal",
     "padding": "0px",
     "radius": "0px",
-    "font": "20px/600",
+    "font": "20px/700",
     "bg": "rgba(0, 0, 0, 0)"
    },
    "primitivo": "urbi-prosa"
@@ -664,7 +661,7 @@
    "text": "Marcos pediu uma ligação ainda de manhã para falar do lote. Sua agenda estava li",
    "box": {
     "x": 37,
-    "y": 300,
+    "y": 287,
     "w": 316,
     "h": 38
    },
@@ -687,7 +684,7 @@
    "text": "O Mensageiro enviou:",
    "box": {
     "x": 37,
-    "y": 345,
+    "y": 332,
     "w": 316,
     "h": 17
    },
@@ -710,7 +707,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 371,
+    "y": 358,
     "w": 316,
     "h": 48
    },
@@ -733,7 +730,7 @@
    "text": "Anotado, Marcos. O Rafael liga para você hoje, por volta das 9h30.",
    "box": {
     "x": 56,
-    "y": 371,
+    "y": 358,
     "w": 297,
     "h": 48
    },
@@ -755,7 +752,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 426,
+    "y": 413,
     "w": 316,
     "h": 34
    },
@@ -778,8 +775,8 @@
    "text": "Desfazer",
    "box": {
     "x": 37,
-    "y": 426,
-    "w": 106,
+    "y": 413,
+    "w": 108,
     "h": 34
    },
    "style": {
@@ -801,8 +798,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 426,
-    "w": 106,
+    "y": 413,
+    "w": 108,
     "h": 34
    },
    "style": {
@@ -810,9 +807,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -823,7 +820,7 @@
    "text": "",
    "box": {
     "x": 53,
-    "y": 437,
+    "y": 424,
     "w": 16,
     "h": 13
    },
@@ -845,9 +842,9 @@
    "label": "",
    "text": "dá para desfazer até 09:30",
    "box": {
-    "x": 151,
-    "y": 435,
-    "w": 144,
+    "x": 153,
+    "y": 422,
+    "w": 143,
     "h": 17
    },
    "style": {
@@ -869,7 +866,7 @@
    "text": "Desfazer tira a ligação da sua agenda. A mensagem já enviada continua na convers",
    "box": {
     "x": 37,
-    "y": 469,
+    "y": 456,
     "w": 316,
     "h": 35
    },

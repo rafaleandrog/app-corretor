@@ -2,23 +2,20 @@
  "tela": "R5-Nova-peca",
  "titulo": "Celular · Estúdio · Nova peça",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Estúdio",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 560
+  "altura_conteudo": 545
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/estudio.js",
  "imagem": "specs/layout/png/R5-Nova-peca.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 560
+    "h": 545
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 95
+    "h": 93
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Nova peça",
    "box": {
-    "x": 119,
+    "x": 123,
     "y": 12,
-    "w": 95,
-    "h": 26
+    "w": 100,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -96,8 +93,8 @@
    "box": {
     "x": 12,
     "y": 8,
-    "w": 95,
-    "h": 33
+    "w": 99,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -119,17 +116,17 @@
    "box": {
     "x": 12,
     "y": 8,
-    "w": 95,
-    "h": 33
+    "w": 99,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -140,7 +137,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 18,
+    "y": 17,
     "w": 18,
     "h": 14
    },
@@ -164,8 +161,8 @@
    "box": {
     "x": 50,
     "y": 16,
-    "w": 44,
-    "h": 17
+    "w": 48,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -185,7 +182,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 57,
+    "y": 55,
     "w": 197,
     "h": 34
    },
@@ -208,7 +205,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 60,
+    "y": 58,
     "w": 48,
     "h": 29
    },
@@ -231,7 +228,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 60,
+    "y": 58,
     "w": 48,
     "h": 29
    },
@@ -240,9 +237,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -253,7 +250,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 68,
+    "y": 66,
     "w": 16,
     "h": 13
    },
@@ -276,7 +273,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 60,
+    "y": 58,
     "w": 48,
     "h": 29
    },
@@ -299,7 +296,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 60,
+    "y": 58,
     "w": 48,
     "h": 29
    },
@@ -308,9 +305,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -321,7 +318,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 68,
+    "y": 66,
     "w": 16,
     "h": 13
    },
@@ -344,7 +341,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 57,
+    "y": 55,
     "w": 85,
     "h": 34
    },
@@ -367,7 +364,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 57,
+    "y": 55,
     "w": 85,
     "h": 34
    },
@@ -390,7 +387,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 57,
+    "y": 55,
     "w": 85,
     "h": 34
    },
@@ -399,7 +396,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -412,7 +409,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 68,
+    "y": 66,
     "w": 16,
     "h": 13
    },
@@ -435,9 +432,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 115,
+    "y": 113,
     "w": 382,
-    "h": 437
+    "h": 424
    },
    "style": {
     "display": "flex",
@@ -458,9 +455,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 131,
+    "y": 129,
     "w": 350,
-    "h": 405
+    "h": 392
    },
    "style": {
     "display": "flex",
@@ -481,9 +478,9 @@
    "text": "Nova peça",
    "box": {
     "x": 37,
-    "y": 146,
+    "y": 144,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -503,7 +500,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 146,
+    "y": 144,
     "w": 16,
     "h": 13
    },
@@ -526,9 +523,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 175,
+    "y": 172,
     "w": 316,
-    "h": 344
+    "h": 332
    },
    "style": {
     "display": "flex",
@@ -549,9 +546,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 175,
+    "y": 172,
     "w": 316,
-    "h": 51
+    "h": 49
    },
    "style": {
     "display": "flex",
@@ -572,7 +569,7 @@
    "text": "Sobre o quê",
    "box": {
     "x": 37,
-    "y": 175,
+    "y": 172,
     "w": 316,
     "h": 17
    },
@@ -595,9 +592,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 201,
+    "y": 198,
     "w": 316,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -618,9 +615,9 @@
    "text": "Um imóvel",
    "box": {
     "x": 37,
-    "y": 201,
-    "w": 83,
-    "h": 26
+    "y": 198,
+    "w": 87,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -629,7 +626,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -639,10 +636,10 @@
    "label": "",
    "text": "Um tema livre",
    "box": {
-    "x": 128,
-    "y": 201,
+    "x": 132,
+    "y": 198,
     "w": 100,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -651,7 +648,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -662,9 +659,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 235,
+    "y": 230,
     "w": 316,
-    "h": 36
+    "h": 34
    },
    "style": {
     "display": "block",
@@ -685,18 +682,18 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 235,
+    "y": 230,
     "w": 316,
-    "h": 36
+    "h": 34
    },
    "style": {
     "display": "block",
     "direction": "row",
     "gap": "normal",
     "padding": "8px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "14px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -707,9 +704,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 279,
+    "y": 272,
     "w": 316,
-    "h": 51
+    "h": 49
    },
    "style": {
     "display": "flex",
@@ -730,7 +727,7 @@
    "text": "Formato",
    "box": {
     "x": 37,
-    "y": 279,
+    "y": 272,
     "w": 316,
     "h": 17
    },
@@ -753,9 +750,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 304,
+    "y": 297,
     "w": 316,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -776,9 +773,9 @@
    "text": "Post",
    "box": {
     "x": 37,
-    "y": 304,
-    "w": 49,
-    "h": 26
+    "y": 297,
+    "w": 50,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -787,7 +784,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -797,10 +794,10 @@
    "label": "",
    "text": "Carrossel",
    "box": {
-    "x": 94,
-    "y": 304,
-    "w": 79,
-    "h": 26
+    "x": 95,
+    "y": 297,
+    "w": 81,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -809,7 +806,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -819,10 +816,10 @@
    "label": "",
    "text": "Story",
    "box": {
-    "x": 181,
-    "y": 304,
-    "w": 55,
-    "h": 26
+    "x": 184,
+    "y": 297,
+    "w": 54,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -831,7 +828,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -842,9 +839,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 338,
+    "y": 329,
     "w": 316,
-    "h": 74
+    "h": 68
    },
    "style": {
     "display": "block",
@@ -865,9 +862,9 @@
    "text": "O que destacar (opcional)",
    "box": {
     "x": 37,
-    "y": 338,
+    "y": 329,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -887,9 +884,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 359,
+    "y": 348,
     "w": 294,
-    "h": 52
+    "h": 48
    },
    "style": {
     "display": "block",
@@ -909,7 +906,7 @@
    "text": "O Estúdio escreve a legenda e prepara a arte com as fotos públicas do imóvel. Na",
    "box": {
     "x": 37,
-    "y": 420,
+    "y": 405,
     "w": 316,
     "h": 57
    },
@@ -932,7 +929,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 485,
+    "y": 470,
     "w": 316,
     "h": 34
    },
@@ -955,8 +952,8 @@
    "text": "Preparar a peça",
    "box": {
     "x": 37,
-    "y": 485,
-    "w": 148,
+    "y": 470,
+    "w": 152,
     "h": 34
    },
    "style": {
@@ -978,8 +975,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 485,
-    "w": 148,
+    "y": 470,
+    "w": 152,
     "h": 34
    },
    "style": {
@@ -987,7 +984,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -1000,7 +997,7 @@
    "text": "",
    "box": {
     "x": 53,
-    "y": 495,
+    "y": 480,
     "w": 16,
     "h": 13
    },

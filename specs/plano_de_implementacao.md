@@ -327,9 +327,9 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 
 ## Fase 1.9 — Rodada 5 da interface (23/12/2026)
 
-**Situação: proposta, à espera da aprovação do dono. Nada desta fase foi implementado.** A rodada 5 reorganiza as telas autenticadas sobre o que a rodada 4 entregou: tema próprio do app, cabeçalho igual em toda tela, listas com uma fileira de filtros, fichas em abas, Início curto e quatro acréscimos de fluxo (imóveis que combinam, mapa de horários, tarefa rápida, imóvel por link). Não muda tabela, coluna nem migração; não mexe nas páginas públicas nem nas regras dos agentes. Item do Estado da Arte: §§ 4 e 5.
+**Situação: telas aprovadas pelo dono na conversa de 23/12/2026; issues criadas; nada desta fase foi implementado.** A rodada 5 reorganiza as telas autenticadas sobre o que a rodada 4 entregou: cores só da plataforma (sem tema próprio, D-173), cabeçalho igual em toda tela, listas com uma fileira de filtros, fichas em abas, Início curto e quatro acréscimos de fluxo (imóveis que combinam, mapa de horários, tarefa rápida, imóvel por link). Não muda tabela, coluna nem migração; não mexe nas páginas públicas nem nas regras dos agentes. Item do Estado da Arte: §§ 4 e 5.
 
-**Fontes (ler nesta ordem):** `specs/plano_rodada5.md` (diagnóstico, decisões, fluxo e plano), `specs/rodada5_issues.md` (o texto de cada issue a criar), `specs/telas/rodada5/REGRAS.md` (como compor qualquer tela), `specs/telas/rodada5/ROTEIRO.md` (o que cada tela tem), as referências `R5-*` em `specs/layout/` e os fontes do mockup em `specs/telas/rodada5/telas/`. **Decisões:** D-159 a D-172 na spec, por recomendação aceita pelo dono em 23/12/2026.
+**Fontes (ler nesta ordem):** `specs/plano_rodada5.md` (diagnóstico, decisões, fluxo e plano), `specs/rodada5_issues.md` (o texto de cada issue a criar), `specs/telas/rodada5/REGRAS.md` (como compor qualquer tela), `specs/telas/rodada5/ROTEIRO.md` (o que cada tela tem), as referências `R5-*` em `specs/layout/` e os fontes do mockup em `specs/telas/rodada5/telas/`. **Decisões:** D-159 a D-173 na spec (a D-160, tema próprio, foi revogada pela D-173 no mesmo dia, por decisão do dono).
 
 **Regras da fase:** as dez regras de `specs/plano_rodada5.md` § 11.1 (um PR por issue; só a tela muda, salvo o que a issue diz; só primitivos `urbi-*`; teste de estrutura no Chromium; doc e `pnpm ajuda`; conferência visual contra a referência R5 no computador, no celular e no claro; merge só com ordem do dono). Arquivos de colisão, em sequência: `manifesto.json`, `comum/ajuda-gerada.ts`, `frontend/index.ts`, `frontend/moldura.ts`, `frontend/visual.ts`, `frontend/criar.ts` e este plano. Nenhuma issue muda `schema.json`, cria migração, sobe o SDK, sobe `versao` ou faz release.
 
@@ -338,8 +338,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | Código | O que faz | Depende de | Tamanho | Status |
 |---|---|---|---|---|
 | R5-00 | Documentos da rodada 5 na `main` (plano, regras, roteiro, mockup, referências, decisões) | — | — | PR #444 aberto, aguarda o dono |
-| R5-01 | Estado da Arte: as sete trocas de texto (PR separado, só o dono mergeia) | R5-00 | P | a criar (o texto das trocas está pronto no plano § 10) |
-| R5-02 | Tema do app (`frontend/tema.css`, fonte, linha no manifesto, teste de contraste) | R5-00 | P | a criar |
+| R5-01 | Estado da Arte: as seis trocas de texto (PR separado, só o dono mergeia) | R5-00 | P | a criar (o texto das trocas está pronto no plano § 10) |
+| R5-02 | Cores só da plataforma: teste que trava cor literal e `"tema"` no manifesto; opções de tema e esquema no script de conferência visual | R5-00 | P | a criar |
 | R5-03 | Moldura: cabeçalho igual, quatro formas de coluna, Criar com seis opções | R5-00 | G | a criar |
 | R5-04 | Assistente e Buscar em janela; Nova tarefa e Nova visita | R5-03 | M | a criar |
 | R5-05 | Filtros e estados comuns | R5-03 | P | a criar |
@@ -368,8 +368,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 
 - **O mockup da rodada 5 está conferido** (23/12/2026): as 61 telas foram olhadas no computador e no celular, uma de cada grupo também no esquema claro, e os desvios do roteiro foram decididos (tabela "Desvios do roteiro: decididos" em `specs/telas/rodada5/README.md`). As referências `R5-*` (119 imagens e medidas, marcadas "proposta") estão em `specs/layout/`. Desta parte não sobra nada para outra sessão.
 - **O dono aprova as referências R5** (olhar `specs/telas/rodada5/README.md`) e mergeia o PR de documentos (#444). Até lá vale a rodada 4 e nenhuma tela da rodada 5 é implementada (regra da referência visual do `CLAUDE.md`).
-- **O dono escolhe a cor do tema** (Tinta é a recomendada; Cobalto e Sálvia estão em `specs/telas/rodada5/temas/`) ou diz que não quer tema; nesse caso a R5-02 não é criada e o resto da fase segue igual.
-- **O PR do Estado da Arte (R5-01) ainda não foi aberto:** a sessão que escreveu o plano só grava na própria branch, e o Estado da Arte pede PR separado. O texto das sete trocas está pronto em `specs/plano_rodada5.md` § 10; a sessão da R5-01 abre o PR e o dono mergeia ou recusa.
+- **Cores (D-173, decisão do dono em 23/12/2026):** o app não tem tema próprio; nenhuma tela escreve cor. Os temas e a fonte que a primeira versão do plano propunha foram retirados, e as referências `R5-*` foram capturadas de novo no tema padrão da plataforma. A trava (teste) é a issue R5-02.
+- **O PR do Estado da Arte (R5-01) ainda não foi aberto:** a sessão que escreveu o plano só grava na própria branch, e o Estado da Arte pede PR separado. O texto das seis trocas está pronto em `specs/plano_rodada5.md` § 10; a sessão da R5-01 abre o PR e o dono mergeia ou recusa.
 - **Criar as issues** (a guarda-chuva e as 24) a partir de `specs/rodada5_issues.md`, só com a ordem do dono.
 - **Issue #429** (onde ficam a Fila do dia, a Agenda, a Dica e "Precisa de você"): a resposta proposta é a D-162; a issue fecha quando a R5-10 entrar na `main`, ou antes, se o dono confirmar a decisão.
 - **Sobras da rodada 4 que a rodada 5 absorve:** "Mínimo aceito" e "Alvo" escondidos e o botão Editar do mandato (I5, PR #435) vão na R5-16; a hora na trilha de Para você (I4) vai na R5-F1 e na R5-12; "Só por link" igual a "Só você" (I6) vira duas opções na R5-18 (D-170); documentos e trilha dos agentes na ficha (I5) vão na R5-14. As demais sobras da fase 1.8 continuam como estão.

@@ -2,23 +2,20 @@
  "tela": "R5-Ajustes-whatsapp-computador",
  "titulo": "Computador · Ajustes · WhatsApp",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Ajustes",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 1440,
-  "altura_conteudo": 806
+  "altura_conteudo": 762
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/ajustes.js",
  "imagem": "specs/layout/png/R5-Ajustes-whatsapp-computador.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 1440,
-    "h": 814
+    "h": 770
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 24,
     "y": 24,
     "w": 1392,
-    "h": 60
+    "h": 54
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 24,
     "y": 24,
-    "w": 200,
-    "h": 26
+    "w": 199,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -95,9 +92,9 @@
    "text": "Tudo certo. 1 item pede atenção.",
    "box": {
     "x": 24,
-    "y": 54,
-    "w": 200,
-    "h": 18
+    "y": 51,
+    "w": 199,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -116,9 +113,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 24,
-    "w": 264,
+    "w": 269,
     "h": 34
    },
    "style": {
@@ -139,7 +136,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -162,7 +159,7 @@
    "label": "Buscar",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -172,9 +169,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -184,7 +181,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1168,
+    "x": 1163,
     "y": 35,
     "w": 16,
     "h": 13
@@ -207,9 +204,9 @@
    "label": "",
    "text": "Assistente",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -230,9 +227,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -240,9 +237,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -252,7 +249,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1225,
+    "x": 1219,
     "y": 35,
     "w": 16,
     "h": 13
@@ -331,7 +328,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -367,9 +364,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 1392,
-    "h": 702
+    "h": 664
    },
    "style": {
     "display": "flex",
@@ -390,9 +387,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 358,
-    "h": 702
+    "h": 664
    },
    "style": {
     "display": "flex",
@@ -413,9 +410,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 112,
+    "y": 106,
     "w": 326,
-    "h": 670
+    "h": 632
    },
    "style": {
     "display": "block",
@@ -436,9 +433,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 112,
+    "y": 106,
     "w": 326,
-    "h": 670
+    "h": 632
    },
    "style": {
     "display": "block",
@@ -458,9 +455,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 122,
+    "y": 116,
     "w": 326,
-    "h": 185
+    "h": 174
    },
    "style": {
     "display": "block",
@@ -480,9 +477,9 @@
    "text": "Você",
    "box": {
     "x": 40,
-    "y": 122,
+    "y": 116,
     "w": 326,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -502,9 +499,9 @@
    "text": "Seu perfil",
    "box": {
     "x": 40,
-    "y": 148,
+    "y": 140,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -524,7 +521,7 @@
    "text": "Nome, contato e marca",
    "box": {
     "x": 63,
-    "y": 177,
+    "y": 166,
     "w": 287,
     "h": 15
    },
@@ -546,9 +543,9 @@
    "text": "Horário de atendimento",
    "box": {
     "x": 40,
-    "y": 201,
+    "y": 190,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -568,7 +565,7 @@
    "text": "Prazos e lembretes",
    "box": {
     "x": 63,
-    "y": 230,
+    "y": 216,
     "w": 287,
     "h": 15
    },
@@ -590,9 +587,9 @@
    "text": "Privacidade",
    "box": {
     "x": 40,
-    "y": 254,
+    "y": 240,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -612,7 +609,7 @@
    "text": "Consentimento e exportação",
    "box": {
     "x": 63,
-    "y": 283,
+    "y": 266,
     "w": 287,
     "h": 15
    },
@@ -634,9 +631,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 313,
+    "y": 296,
     "w": 326,
-    "h": 185
+    "h": 174
    },
    "style": {
     "display": "block",
@@ -656,9 +653,9 @@
    "text": "Agentes",
    "box": {
     "x": 40,
-    "y": 313,
+    "y": 296,
     "w": 326,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -678,9 +675,9 @@
    "text": "Agentes",
    "box": {
     "x": 40,
-    "y": 339,
+    "y": 320,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -700,7 +697,7 @@
    "text": "4 de 5 ligados",
    "box": {
     "x": 63,
-    "y": 368,
+    "y": 346,
     "w": 287,
     "h": 15
    },
@@ -722,9 +719,9 @@
    "text": "Negociador",
    "box": {
     "x": 40,
-    "y": 391,
+    "y": 369,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -744,7 +741,7 @@
    "text": "Ligado · cooperativo",
    "box": {
     "x": 63,
-    "y": 420,
+    "y": 395,
     "w": 287,
     "h": 15
    },
@@ -766,9 +763,9 @@
    "text": "Equipe",
    "box": {
     "x": 40,
-    "y": 444,
+    "y": 419,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -788,7 +785,7 @@
    "text": "O Negociador conduz",
    "box": {
     "x": 63,
-    "y": 473,
+    "y": 445,
     "w": 287,
     "h": 15
    },
@@ -810,9 +807,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 503,
+    "y": 475,
     "w": 326,
-    "h": 132
+    "h": 124
    },
    "style": {
     "display": "block",
@@ -832,9 +829,9 @@
    "text": "Conexões",
    "box": {
     "x": 40,
-    "y": 503,
+    "y": 475,
     "w": 326,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -854,9 +851,9 @@
    "text": "WhatsApp",
    "box": {
     "x": 40,
-    "y": 529,
+    "y": 499,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -865,7 +862,7 @@
     "padding": "9px 16px 9px 20px",
     "radius": "0px",
     "font": "13.6px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -876,7 +873,7 @@
    "text": "Ainda não conectado",
    "box": {
     "x": 63,
-    "y": 558,
+    "y": 525,
     "w": 287,
     "h": 15
    },
@@ -898,9 +895,9 @@
    "text": "Instagram e Canva",
    "box": {
     "x": 40,
-    "y": 582,
+    "y": 549,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -920,7 +917,7 @@
    "text": "Reconectar o Instagram",
    "box": {
     "x": 63,
-    "y": 611,
+    "y": 575,
     "w": 287,
     "h": 15
    },
@@ -942,9 +939,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 641,
+    "y": 605,
     "w": 326,
-    "h": 132
+    "h": 124
    },
    "style": {
     "display": "block",
@@ -964,9 +961,9 @@
    "text": "Regras",
    "box": {
     "x": 40,
-    "y": 641,
+    "y": 605,
     "w": 326,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -986,9 +983,9 @@
    "text": "Avisos",
    "box": {
     "x": 40,
-    "y": 667,
+    "y": 629,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -1008,7 +1005,7 @@
    "text": "4 de 5 ligadas",
    "box": {
     "x": 63,
-    "y": 696,
+    "y": 655,
     "w": 287,
     "h": 15
    },
@@ -1030,9 +1027,9 @@
    "text": "Funil e abordagens",
    "box": {
     "x": 40,
-    "y": 720,
+    "y": 679,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -1052,7 +1049,7 @@
    "text": "4 etapas · 12 abordagens",
    "box": {
     "x": 63,
-    "y": 749,
+    "y": 705,
     "w": 287,
     "h": 15
    },
@@ -1074,9 +1071,9 @@
    "text": "",
    "box": {
     "x": 398,
-    "y": 96,
+    "y": 90,
     "w": 1018,
-    "h": 702
+    "h": 664
    },
    "style": {
     "display": "flex",
@@ -1097,7 +1094,7 @@
    "text": "",
    "box": {
     "x": 414,
-    "y": 112,
+    "y": 106,
     "w": 986,
     "h": 53
    },
@@ -1120,7 +1117,7 @@
    "text": "WhatsApp",
    "box": {
     "x": 414,
-    "y": 112,
+    "y": 106,
     "w": 986,
     "h": 26
    },
@@ -1130,7 +1127,7 @@
     "gap": "normal",
     "padding": "0px",
     "radius": "0px",
-    "font": "20px/600",
+    "font": "20px/700",
     "bg": "rgba(0, 0, 0, 0)"
    },
    "primitivo": "urbi-prosa"
@@ -1143,7 +1140,7 @@
    "text": "Ainda não conectado. Chega em breve.",
    "box": {
     "x": 414,
-    "y": 146,
+    "y": 140,
     "w": 986,
     "h": 19
    },
@@ -1166,9 +1163,9 @@
    "text": "",
    "box": {
     "x": 414,
-    "y": 177,
+    "y": 171,
     "w": 986,
-    "h": 108
+    "h": 107
    },
    "style": {
     "display": "flex",
@@ -1189,9 +1186,9 @@
    "text": "Situação",
    "box": {
     "x": 431,
-    "y": 192,
+    "y": 186,
     "w": 948,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1211,7 +1208,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 192,
+    "y": 186,
     "w": 16,
     "h": 13
    },
@@ -1234,7 +1231,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 221,
+    "y": 214,
     "w": 952,
     "h": 47
    },
@@ -1257,8 +1254,8 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 221,
-    "w": 880,
+    "y": 214,
+    "w": 877,
     "h": 47
    },
    "style": {
@@ -1280,7 +1277,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 222,
+    "y": 215,
     "w": 44,
     "h": 44
    },
@@ -1303,7 +1300,7 @@
    "text": "",
    "box": {
     "x": 443,
-    "y": 237,
+    "y": 230,
     "w": 19,
     "h": 15
    },
@@ -1326,8 +1323,8 @@
    "text": "",
    "box": {
     "x": 483,
-    "y": 221,
-    "w": 828,
+    "y": 214,
+    "w": 825,
     "h": 47
    },
    "style": {
@@ -1349,8 +1346,8 @@
    "text": "Ainda não conectado. Chega em breve.",
    "box": {
     "x": 483,
-    "y": 221,
-    "w": 828,
+    "y": 214,
+    "w": 825,
     "h": 20
    },
    "style": {
@@ -1372,8 +1369,8 @@
    "text": "Por enquanto o botão da sua Página abre o seu WhatsApp normal, e as conversas co",
    "box": {
     "x": 483,
-    "y": 249,
-    "w": 828,
+    "y": 242,
+    "w": 825,
     "h": 19
    },
    "style": {
@@ -1394,10 +1391,10 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1318,
-    "y": 232,
-    "w": 65,
-    "h": 25
+    "x": 1315,
+    "y": 226,
+    "w": 68,
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1417,10 +1414,10 @@
    "label": "",
    "text": "Em breve",
    "box": {
-    "x": 1318,
-    "y": 232,
-    "w": 65,
-    "h": 25
+    "x": 1315,
+    "y": 226,
+    "w": 68,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1441,9 +1438,9 @@
    "text": "",
    "box": {
     "x": 414,
-    "y": 297,
+    "y": 290,
     "w": 986,
-    "h": 141
+    "h": 140
    },
    "style": {
     "display": "flex",
@@ -1464,9 +1461,9 @@
    "text": "Botão na Página",
    "box": {
     "x": 431,
-    "y": 312,
+    "y": 305,
     "w": 948,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1486,7 +1483,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 312,
+    "y": 305,
     "w": 16,
     "h": 13
    },
@@ -1509,7 +1506,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 341,
+    "y": 333,
     "w": 952,
     "h": 80
    },
@@ -1532,7 +1529,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 341,
+    "y": 333,
     "w": 952,
     "h": 47
    },
@@ -1555,7 +1552,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 341,
+    "y": 333,
     "w": 908,
     "h": 47
    },
@@ -1578,7 +1575,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 341,
+    "y": 333,
     "w": 908,
     "h": 47
    },
@@ -1601,7 +1598,7 @@
    "text": "Mostrar o botão do WhatsApp na Página",
    "box": {
     "x": 431,
-    "y": 341,
+    "y": 333,
     "w": 908,
     "h": 20
    },
@@ -1624,7 +1621,7 @@
    "text": "Abre uma conversa com você no (61) 99999-9999. 41 cliques nos últimos 30 dias.",
    "box": {
     "x": 431,
-    "y": 369,
+    "y": 361,
     "w": 908,
     "h": 19
    },
@@ -1647,7 +1644,7 @@
    "text": "",
    "box": {
     "x": 1347,
-    "y": 355,
+    "y": 347,
     "w": 36,
     "h": 20
    },
@@ -1670,7 +1667,7 @@
    "text": "",
    "box": {
     "x": 1347,
-    "y": 355,
+    "y": 347,
     "w": 36,
     "h": 20
    },
@@ -1693,7 +1690,7 @@
    "text": "",
    "box": {
     "x": 1347,
-    "y": 355,
+    "y": 347,
     "w": 36,
     "h": 20
    },
@@ -1704,7 +1701,7 @@
     "padding": "0px",
     "radius": "999px",
     "font": "13.3333px/400",
-    "bg": "rgb(69, 194, 159)"
+    "bg": "rgb(19, 169, 141)"
    }
   },
   {
@@ -1715,7 +1712,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 396,
+    "y": 388,
     "w": 952,
     "h": 25
    },
@@ -1737,9 +1734,9 @@
    "label": "",
    "text": "Mudar o número em Seu perfil",
    "box": {
-    "x": 1190,
-    "y": 396,
-    "w": 193,
+    "x": 1181,
+    "y": 388,
+    "w": 202,
     "h": 25
    },
    "style": {
@@ -1760,9 +1757,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1190,
-    "y": 396,
-    "w": 193,
+    "x": 1181,
+    "y": 388,
+    "w": 202,
     "h": 25
    },
    "style": {
@@ -1770,7 +1767,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -1782,8 +1779,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1194,
-    "y": 403,
+    "x": 1185,
+    "y": 395,
     "w": 15,
     "h": 12
    },

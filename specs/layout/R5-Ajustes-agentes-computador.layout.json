@@ -2,23 +2,20 @@
  "tela": "R5-Ajustes-agentes-computador",
  "titulo": "Computador · Ajustes · Agentes",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Ajustes",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 1440,
-  "altura_conteudo": 806
+  "altura_conteudo": 762
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/ajustes.js",
  "imagem": "specs/layout/png/R5-Ajustes-agentes-computador.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 1440,
-    "h": 814
+    "h": 770
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 24,
     "y": 24,
     "w": 1392,
-    "h": 60
+    "h": 54
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 24,
     "y": 24,
-    "w": 200,
-    "h": 26
+    "w": 199,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -95,9 +92,9 @@
    "text": "Tudo certo. 1 item pede atenção.",
    "box": {
     "x": 24,
-    "y": 54,
-    "w": 200,
-    "h": 18
+    "y": 51,
+    "w": 199,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -116,9 +113,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 24,
-    "w": 264,
+    "w": 269,
     "h": 34
    },
    "style": {
@@ -139,7 +136,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -162,7 +159,7 @@
    "label": "Buscar",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -172,9 +169,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -184,7 +181,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1168,
+    "x": 1163,
     "y": 35,
     "w": 16,
     "h": 13
@@ -207,9 +204,9 @@
    "label": "",
    "text": "Assistente",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -230,9 +227,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -240,9 +237,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -252,7 +249,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1225,
+    "x": 1219,
     "y": 35,
     "w": 16,
     "h": 13
@@ -331,7 +328,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -367,9 +364,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 1392,
-    "h": 702
+    "h": 664
    },
    "style": {
     "display": "flex",
@@ -390,9 +387,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 358,
-    "h": 702
+    "h": 664
    },
    "style": {
     "display": "flex",
@@ -413,9 +410,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 112,
+    "y": 106,
     "w": 326,
-    "h": 670
+    "h": 632
    },
    "style": {
     "display": "block",
@@ -436,9 +433,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 112,
+    "y": 106,
     "w": 326,
-    "h": 670
+    "h": 632
    },
    "style": {
     "display": "block",
@@ -458,9 +455,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 122,
+    "y": 116,
     "w": 326,
-    "h": 185
+    "h": 174
    },
    "style": {
     "display": "block",
@@ -480,9 +477,9 @@
    "text": "Você",
    "box": {
     "x": 40,
-    "y": 122,
+    "y": 116,
     "w": 326,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -502,9 +499,9 @@
    "text": "Seu perfil",
    "box": {
     "x": 40,
-    "y": 148,
+    "y": 140,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -524,7 +521,7 @@
    "text": "Nome, contato e marca",
    "box": {
     "x": 63,
-    "y": 177,
+    "y": 166,
     "w": 287,
     "h": 15
    },
@@ -546,9 +543,9 @@
    "text": "Horário de atendimento",
    "box": {
     "x": 40,
-    "y": 201,
+    "y": 190,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -568,7 +565,7 @@
    "text": "Prazos e lembretes",
    "box": {
     "x": 63,
-    "y": 230,
+    "y": 216,
     "w": 287,
     "h": 15
    },
@@ -590,9 +587,9 @@
    "text": "Privacidade",
    "box": {
     "x": 40,
-    "y": 254,
+    "y": 240,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -612,7 +609,7 @@
    "text": "Consentimento e exportação",
    "box": {
     "x": 63,
-    "y": 283,
+    "y": 266,
     "w": 287,
     "h": 15
    },
@@ -634,9 +631,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 313,
+    "y": 296,
     "w": 326,
-    "h": 185
+    "h": 174
    },
    "style": {
     "display": "block",
@@ -656,9 +653,9 @@
    "text": "Agentes",
    "box": {
     "x": 40,
-    "y": 313,
+    "y": 296,
     "w": 326,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -678,9 +675,9 @@
    "text": "Agentes",
    "box": {
     "x": 40,
-    "y": 339,
+    "y": 320,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -689,7 +686,7 @@
     "padding": "9px 16px 9px 20px",
     "radius": "0px",
     "font": "13.6px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -700,7 +697,7 @@
    "text": "4 de 5 ligados",
    "box": {
     "x": 63,
-    "y": 368,
+    "y": 346,
     "w": 287,
     "h": 15
    },
@@ -722,9 +719,9 @@
    "text": "Negociador",
    "box": {
     "x": 40,
-    "y": 391,
+    "y": 369,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -744,7 +741,7 @@
    "text": "Ligado · cooperativo",
    "box": {
     "x": 63,
-    "y": 420,
+    "y": 395,
     "w": 287,
     "h": 15
    },
@@ -766,9 +763,9 @@
    "text": "Equipe",
    "box": {
     "x": 40,
-    "y": 444,
+    "y": 419,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -788,7 +785,7 @@
    "text": "O Negociador conduz",
    "box": {
     "x": 63,
-    "y": 473,
+    "y": 445,
     "w": 287,
     "h": 15
    },
@@ -810,9 +807,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 503,
+    "y": 475,
     "w": 326,
-    "h": 132
+    "h": 124
    },
    "style": {
     "display": "block",
@@ -832,9 +829,9 @@
    "text": "Conexões",
    "box": {
     "x": 40,
-    "y": 503,
+    "y": 475,
     "w": 326,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -854,9 +851,9 @@
    "text": "WhatsApp",
    "box": {
     "x": 40,
-    "y": 529,
+    "y": 499,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -876,7 +873,7 @@
    "text": "Ainda não conectado",
    "box": {
     "x": 63,
-    "y": 558,
+    "y": 525,
     "w": 287,
     "h": 15
    },
@@ -898,9 +895,9 @@
    "text": "Instagram e Canva",
    "box": {
     "x": 40,
-    "y": 582,
+    "y": 549,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -920,7 +917,7 @@
    "text": "Reconectar o Instagram",
    "box": {
     "x": 63,
-    "y": 611,
+    "y": 575,
     "w": 287,
     "h": 15
    },
@@ -942,9 +939,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 641,
+    "y": 605,
     "w": 326,
-    "h": 132
+    "h": 124
    },
    "style": {
     "display": "block",
@@ -964,9 +961,9 @@
    "text": "Regras",
    "box": {
     "x": 40,
-    "y": 641,
+    "y": 605,
     "w": 326,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -986,9 +983,9 @@
    "text": "Avisos",
    "box": {
     "x": 40,
-    "y": 667,
+    "y": 629,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -1008,7 +1005,7 @@
    "text": "4 de 5 ligadas",
    "box": {
     "x": 63,
-    "y": 696,
+    "y": 655,
     "w": 287,
     "h": 15
    },
@@ -1030,9 +1027,9 @@
    "text": "Funil e abordagens",
    "box": {
     "x": 40,
-    "y": 720,
+    "y": 679,
     "w": 326,
-    "h": 53
+    "h": 50
    },
    "style": {
     "display": "block",
@@ -1052,7 +1049,7 @@
    "text": "4 etapas · 12 abordagens",
    "box": {
     "x": 63,
-    "y": 749,
+    "y": 705,
     "w": 287,
     "h": 15
    },
@@ -1074,9 +1071,9 @@
    "text": "",
    "box": {
     "x": 398,
-    "y": 96,
+    "y": 90,
     "w": 1018,
-    "h": 702
+    "h": 664
    },
    "style": {
     "display": "flex",
@@ -1097,7 +1094,7 @@
    "text": "",
    "box": {
     "x": 414,
-    "y": 112,
+    "y": 106,
     "w": 986,
     "h": 53
    },
@@ -1120,7 +1117,7 @@
    "text": "Agentes",
    "box": {
     "x": 414,
-    "y": 112,
+    "y": 106,
     "w": 986,
     "h": 26
    },
@@ -1130,7 +1127,7 @@
     "gap": "normal",
     "padding": "0px",
     "radius": "0px",
-    "font": "20px/600",
+    "font": "20px/700",
     "bg": "rgba(0, 0, 0, 0)"
    },
    "primitivo": "urbi-prosa"
@@ -1143,7 +1140,7 @@
    "text": "4 de 5 ligados. Hoje resolveram 11 de 14 sem você.",
    "box": {
     "x": 414,
-    "y": 146,
+    "y": 140,
     "w": 986,
     "h": 19
    },
@@ -1166,9 +1163,9 @@
    "text": "",
    "box": {
     "x": 414,
-    "y": 177,
+    "y": 171,
     "w": 986,
-    "h": 91
+    "h": 84
    },
    "style": {
     "display": "flex",
@@ -1189,18 +1186,18 @@
    "text": "",
    "box": {
     "x": 414,
-    "y": 177,
+    "y": 171,
     "w": 154,
-    "h": 91
+    "h": 84
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "normal",
     "padding": "14px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "16px/400",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    },
    "primitivo": "urbi-kpi"
   },
@@ -1212,9 +1209,9 @@
    "text": "Lidas hoje",
    "box": {
     "x": 431,
-    "y": 192,
+    "y": 186,
     "w": 120,
-    "h": 14
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -1234,9 +1231,9 @@
    "text": "14",
    "box": {
     "x": 431,
-    "y": 210,
+    "y": 202,
     "w": 120,
-    "h": 29
+    "h": 26
    },
    "style": {
     "display": "block",
@@ -1256,18 +1253,18 @@
    "text": "",
    "box": {
     "x": 580,
-    "y": 177,
+    "y": 171,
     "w": 154,
-    "h": 91
+    "h": 84
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "normal",
     "padding": "14px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "16px/400",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    },
    "primitivo": "urbi-kpi"
   },
@@ -1279,9 +1276,9 @@
    "text": "Resolvidas sem você",
    "box": {
     "x": 597,
-    "y": 192,
+    "y": 186,
     "w": 120,
-    "h": 28
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1301,9 +1298,9 @@
    "text": "11",
    "box": {
     "x": 597,
-    "y": 224,
+    "y": 214,
     "w": 120,
-    "h": 29
+    "h": 26
    },
    "style": {
     "display": "block",
@@ -1323,18 +1320,18 @@
    "text": "",
    "box": {
     "x": 747,
-    "y": 177,
+    "y": 171,
     "w": 154,
-    "h": 91
+    "h": 84
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "normal",
     "padding": "14px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "16px/400",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    },
    "primitivo": "urbi-kpi"
   },
@@ -1346,9 +1343,9 @@
    "text": "Passadas a você",
    "box": {
     "x": 764,
-    "y": 192,
+    "y": 186,
     "w": 120,
-    "h": 14
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -1368,9 +1365,9 @@
    "text": "3",
    "box": {
     "x": 764,
-    "y": 210,
+    "y": 202,
     "w": 120,
-    "h": 29
+    "h": 26
    },
    "style": {
     "display": "block",
@@ -1390,7 +1387,7 @@
    "text": "",
    "box": {
     "x": 414,
-    "y": 280,
+    "y": 267,
     "w": 986,
     "h": 297
    },
@@ -1413,7 +1410,7 @@
    "text": "",
    "box": {
     "x": 414,
-    "y": 280,
+    "y": 267,
     "w": 321,
     "h": 142
    },
@@ -1436,9 +1433,9 @@
    "text": "Porteiro",
    "box": {
     "x": 431,
-    "y": 295,
+    "y": 282,
     "w": 283,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1458,7 +1455,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 295,
+    "y": 282,
     "w": 16,
     "h": 13
    },
@@ -1481,7 +1478,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 324,
+    "y": 310,
     "w": 287,
     "h": 70
    },
@@ -1504,7 +1501,7 @@
    "text": "Lê tudo que chega e diz o que fazer com cada coisa. Não responde ninguém.",
    "box": {
     "x": 431,
-    "y": 324,
+    "y": 310,
     "w": 287,
     "h": 38
    },
@@ -1527,7 +1524,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 370,
+    "y": 356,
     "w": 287,
     "h": 25
    },
@@ -1550,9 +1547,9 @@
    "text": "Sempre ligado",
    "box": {
     "x": 431,
-    "y": 370,
-    "w": 89,
-    "h": 25
+    "y": 356,
+    "w": 94,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1572,9 +1569,9 @@
    "label": "",
    "text": "Abrir",
    "box": {
-    "x": 670,
-    "y": 370,
-    "w": 48,
+    "x": 669,
+    "y": 356,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -1595,9 +1592,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 670,
-    "y": 370,
-    "w": 48,
+    "x": 669,
+    "y": 356,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -1605,9 +1602,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1618,7 +1615,7 @@
    "text": "",
    "box": {
     "x": 747,
-    "y": 280,
+    "y": 267,
     "w": 321,
     "h": 142
    },
@@ -1641,9 +1638,9 @@
    "text": "Mensageiro",
    "box": {
     "x": 764,
-    "y": 300,
+    "y": 288,
     "w": 243,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1663,7 +1660,7 @@
    "text": "",
    "box": {
     "x": 764,
-    "y": 300,
+    "y": 288,
     "w": 16,
     "h": 13
    },
@@ -1686,7 +1683,7 @@
    "text": "",
    "box": {
     "x": 1010,
-    "y": 295,
+    "y": 282,
     "w": 40,
     "h": 28
    },
@@ -1709,7 +1706,7 @@
    "text": "",
    "box": {
     "x": 1012,
-    "y": 299,
+    "y": 286,
     "w": 36,
     "h": 20
    },
@@ -1720,7 +1717,7 @@
     "padding": "0px",
     "radius": "999px",
     "font": "13.3333px/400",
-    "bg": "rgb(69, 194, 159)"
+    "bg": "rgb(19, 169, 141)"
    }
   },
   {
@@ -1731,7 +1728,7 @@
    "text": "",
    "box": {
     "x": 764,
-    "y": 335,
+    "y": 322,
     "w": 287,
     "h": 70
    },
@@ -1754,7 +1751,7 @@
    "text": "Recebe do Porteiro, decide a ação e faz o que você liberou.",
    "box": {
     "x": 764,
-    "y": 335,
+    "y": 322,
     "w": 287,
     "h": 38
    },
@@ -1777,7 +1774,7 @@
    "text": "",
    "box": {
     "x": 764,
-    "y": 381,
+    "y": 368,
     "w": 287,
     "h": 25
    },
@@ -1800,8 +1797,8 @@
    "text": "Ligado",
    "box": {
     "x": 764,
-    "y": 384,
-    "w": 35,
+    "y": 371,
+    "w": 36,
     "h": 17
    },
    "style": {
@@ -1823,8 +1820,8 @@
    "text": "Abrir",
    "box": {
     "x": 1002,
-    "y": 381,
-    "w": 48,
+    "y": 368,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -1846,8 +1843,8 @@
    "text": "",
    "box": {
     "x": 1002,
-    "y": 381,
-    "w": 48,
+    "y": 368,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -1855,9 +1852,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1868,7 +1865,7 @@
    "text": "",
    "box": {
     "x": 1079,
-    "y": 280,
+    "y": 267,
     "w": 321,
     "h": 142
    },
@@ -1891,9 +1888,9 @@
    "text": "Negociador",
    "box": {
     "x": 1096,
-    "y": 300,
+    "y": 288,
     "w": 243,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1913,7 +1910,7 @@
    "text": "",
    "box": {
     "x": 1096,
-    "y": 300,
+    "y": 288,
     "w": 16,
     "h": 13
    },
@@ -1936,7 +1933,7 @@
    "text": "",
    "box": {
     "x": 1343,
-    "y": 295,
+    "y": 282,
     "w": 40,
     "h": 28
    },
@@ -1959,7 +1956,7 @@
    "text": "",
    "box": {
     "x": 1345,
-    "y": 299,
+    "y": 286,
     "w": 36,
     "h": 20
    },
@@ -1970,7 +1967,7 @@
     "padding": "0px",
     "radius": "999px",
     "font": "13.3333px/400",
-    "bg": "rgb(69, 194, 159)"
+    "bg": "rgb(19, 169, 141)"
    }
   },
   {
@@ -1981,7 +1978,7 @@
    "text": "",
    "box": {
     "x": 1096,
-    "y": 335,
+    "y": 322,
     "w": 287,
     "h": 70
    },
@@ -2004,7 +2001,7 @@
    "text": "Entra na negociação de preço, dentro do seu mandato. Preço e acordo final são se",
    "box": {
     "x": 1096,
-    "y": 335,
+    "y": 322,
     "w": 287,
     "h": 38
    },
@@ -2027,7 +2024,7 @@
    "text": "",
    "box": {
     "x": 1096,
-    "y": 381,
+    "y": 368,
     "w": 287,
     "h": 25
    },
@@ -2050,8 +2047,8 @@
    "text": "Ligado",
    "box": {
     "x": 1096,
-    "y": 384,
-    "w": 35,
+    "y": 371,
+    "w": 36,
     "h": 17
    },
    "style": {
@@ -2072,9 +2069,9 @@
    "label": "",
    "text": "Abrir",
    "box": {
-    "x": 1335,
-    "y": 381,
-    "w": 48,
+    "x": 1334,
+    "y": 368,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -2095,9 +2092,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1335,
-    "y": 381,
-    "w": 48,
+    "x": 1334,
+    "y": 368,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -2105,9 +2102,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2118,7 +2115,7 @@
    "text": "",
    "box": {
     "x": 414,
-    "y": 434,
+    "y": 421,
     "w": 321,
     "h": 142
    },
@@ -2141,9 +2138,9 @@
    "text": "Meu agente",
    "box": {
     "x": 431,
-    "y": 449,
+    "y": 436,
     "w": 283,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -2163,7 +2160,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 449,
+    "y": 436,
     "w": 16,
     "h": 13
    },
@@ -2186,7 +2183,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 478,
+    "y": 464,
     "w": 287,
     "h": 70
    },
@@ -2209,7 +2206,7 @@
    "text": "O seu Claude ou ChatGPT consulta e atualiza o app por você.",
    "box": {
     "x": 431,
-    "y": 478,
+    "y": 464,
     "w": 287,
     "h": 38
    },
@@ -2232,7 +2229,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 524,
+    "y": 510,
     "w": 287,
     "h": 25
    },
@@ -2255,9 +2252,9 @@
    "text": "Ativação assistida",
    "box": {
     "x": 431,
-    "y": 524,
-    "w": 107,
-    "h": 25
+    "y": 511,
+    "w": 114,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -2277,9 +2274,9 @@
    "label": "",
    "text": "Abrir",
    "box": {
-    "x": 670,
-    "y": 524,
-    "w": 48,
+    "x": 669,
+    "y": 510,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -2300,9 +2297,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 670,
-    "y": 524,
-    "w": 48,
+    "x": 669,
+    "y": 510,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -2310,9 +2307,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2323,7 +2320,7 @@
    "text": "",
    "box": {
     "x": 747,
-    "y": 434,
+    "y": 421,
     "w": 321,
     "h": 142
    },
@@ -2346,9 +2343,9 @@
    "text": "Atendente do site",
    "box": {
     "x": 764,
-    "y": 455,
+    "y": 442,
     "w": 243,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -2368,7 +2365,7 @@
    "text": "",
    "box": {
     "x": 764,
-    "y": 455,
+    "y": 442,
     "w": 16,
     "h": 13
    },
@@ -2391,7 +2388,7 @@
    "text": "",
    "box": {
     "x": 1010,
-    "y": 449,
+    "y": 436,
     "w": 40,
     "h": 28
    },
@@ -2414,7 +2411,7 @@
    "text": "",
    "box": {
     "x": 1012,
-    "y": 453,
+    "y": 440,
     "w": 36,
     "h": 20
    },
@@ -2425,7 +2422,7 @@
     "padding": "0px",
     "radius": "999px",
     "font": "13.3333px/400",
-    "bg": "rgb(69, 194, 159)"
+    "bg": "rgb(19, 169, 141)"
    }
   },
   {
@@ -2436,7 +2433,7 @@
    "text": "",
    "box": {
     "x": 764,
-    "y": 489,
+    "y": 476,
     "w": 287,
     "h": 70
    },
@@ -2459,7 +2456,7 @@
    "text": "Responde visitantes da sua Página com o que você publicou e passa o contato para",
    "box": {
     "x": 764,
-    "y": 489,
+    "y": 476,
     "w": 287,
     "h": 38
    },
@@ -2482,7 +2479,7 @@
    "text": "",
    "box": {
     "x": 764,
-    "y": 535,
+    "y": 522,
     "w": 287,
     "h": 25
    },
@@ -2505,8 +2502,8 @@
    "text": "Ligado",
    "box": {
     "x": 764,
-    "y": 539,
-    "w": 35,
+    "y": 526,
+    "w": 36,
     "h": 17
    },
    "style": {
@@ -2528,8 +2525,8 @@
    "text": "Abrir",
    "box": {
     "x": 1002,
-    "y": 535,
-    "w": 48,
+    "y": 522,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -2551,8 +2548,8 @@
    "text": "",
    "box": {
     "x": 1002,
-    "y": 535,
-    "w": 48,
+    "y": 522,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -2560,9 +2557,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2573,7 +2570,7 @@
    "text": "Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agent",
    "box": {
     "x": 414,
-    "y": 589,
+    "y": 576,
     "w": 986,
     "h": 46
    },
@@ -2596,7 +2593,7 @@
    "text": "",
    "box": {
     "x": 431,
-    "y": 604,
+    "y": 591,
     "w": 16,
     "h": 13
    },

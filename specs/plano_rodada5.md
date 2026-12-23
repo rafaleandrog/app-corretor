@@ -30,7 +30,7 @@ repositório para que outras sessões implementem depois, a partir de issues.
 
 | | |
 |---|---|
-| Um tema próprio do app | cores, fonte e cantos, pelo recurso oficial "tema de app" da plataforma; escuro e claro |
+| Cores só da plataforma | o app não tem tema, paleta nem fonte suas (D-173): cada tela usa os tokens da plataforma e segue o tema e o esquema, claro ou escuro, que a pessoa escolheu |
 | Um cabeçalho igual em toda tela | título, uma frase de estado e, à direita, Buscar, Assistente e Criar |
 | Assistente e Buscar em janela | deixam de empurrar ou trocar a tela |
 | Listas mais limpas | uma fileira de filtros; tabela de cinco colunas; a ficha abre como página |
@@ -43,7 +43,7 @@ repositório para que outras sessões implementem depois, a partir de issues.
 sete garantias e o sigilo do Negociador; o isolamento entre corretores; LGPD; CRECI opcional; as páginas públicas
 (Página, Seleção, Portal do Cliente, Atendente), que seguem a rodada 4 e o padrão Miami; os seis itens do menu.
 
-**Tamanho:** 61 telas e variações desenhadas (119 imagens, computador e celular), 14 decisões novas (D-159 a D-172), 24 issues
+**Tamanho:** 61 telas e variações desenhadas (119 imagens, computador e celular), 15 decisões novas (D-159 a D-173), 24 issues
 e uma guarda-chuva propostas (seção 11), nenhuma mudança de esquema.
 
 ---
@@ -57,8 +57,8 @@ já entregou a moldura de duas colunas, o Início com a conversão, Para você, 
 Imóveis, Estúdio, Página e Ajustes, e levou as páginas públicas ao padrão Miami. O arco está pausado por ordem do
 dono desde 20/12/2026, com a frente de fluxo (B1 a B15) inteira na `main`.
 
-A rodada 5 **não refaz** esse trabalho. Ela reorganiza o que já existe em cada tela e troca a aparência por um
-tema. As rotas, as tabelas e as regras ficam como estão.
+A rodada 5 **não refaz** esse trabalho. Ela reorganiza o que já existe em cada tela, sem inventar cor nem tema: a
+aparência continua sendo a que a plataforma entrega. As rotas, as tabelas e as regras ficam como estão.
 
 ### 2.2 O que foi medido no código
 
@@ -89,7 +89,7 @@ as funções; a rodada 5 olha a forma das telas. O que vale trazer e o que não 
 
 | Da referência | Trazemos? | Como |
 |---|---|---|
-| Tema escuro, sóbrio, com uma cor só de destaque | Sim | Tema próprio do app, com paleta e fonte nossas (não é a paleta da referência nem o Miami) |
+| Tema escuro, sóbrio, com uma cor só de destaque | Não como tema nosso | O escuro e o claro são os da plataforma, escolhidos por cada pessoa; o app não tem paleta nem fonte suas (D-173). Da referência fica a sobriedade: poucos números, uma ação principal, muito respiro |
 | Início com saudação, poucos números e a lista do dia | Sim | Início · Hoje |
 | Lista em tabela larga, com busca e filtros numa linha | Sim | Clientes, Imóveis, Negociações |
 | Ficha como página, com um resumo no topo e abas | Sim | Ficha do cliente e do imóvel |
@@ -141,11 +141,13 @@ as funções; a rodada 5 olha a forma das telas. O que vale trazer e o que não 
 - **Contrato de UI:** a tela autenticada é montada só com primitivos `urbi-*`. Sem `div` de layout, sem `style=`,
   sem CSS. Uma app pode sair do contrato inteiro (`"ui": false`), e foi isso que o PR #353 fez e o #354 desfez em
   14/12/2026. A rodada 5 **fica dentro do contrato**.
-- **Tema de app** (SDK 114 em diante; o app está no 131 desde a versão 0.1.90): o manifesto aponta um arquivo `frontend/tema.css` com os
-  tokens de cor, fonte e forma. A plataforma aplica só nas telas do app; a barra de cima e o menu seguem o tema da
-  instância. Cada pessoa pode ligar "Ignorar temas de apps" nas preferências, e a instância pode bloquear.
-- **Claro ou escuro é da pessoa:** com as duas variantes no tema, a plataforma usa a do esquema que a pessoa
-  escolheu. A homologação hoje está no claro.
+- **Tema e esquema são da plataforma e de cada pessoa.** A plataforma entrega os temas (`urbiverso`, o padrão, em
+  escuro e claro; `sepia`; `cyberpunk`; `filhos`; e os temas que a instância cadastrar) e o esquema claro ou escuro.
+  A pessoa escolhe os dois nas preferências; a instância define o padrão. Componente que usa só tokens funciona em
+  todo par de tema e esquema sem mudar nada (doc `ui.md` § Temas).
+- **O app não declara tema (D-173, decisão do dono).** O SDK permite a uma app trazer um `tema.css` com cores
+  próprias; a rodada 5 **não usa** esse recurso. Nenhuma cor literal, nenhuma fonte empacotada, nenhum `"tema"` no
+  manifesto. A única identidade autoral é a das páginas públicas (modelo Miami).
 - **Os componentes são os mesmos no SDK 118 e no 131.** O levantamento foi feito com o 118 e o desenho montado na homologação, já no 131; a subida do SDK (versão 0.1.90, PR #443) não muda nada do desenho.
 - **O que a plataforma não tem** está na seção 9, com o substituto usado.
 
@@ -153,7 +155,7 @@ as funções; a rodada 5 olha a forma das telas. O que vale trazer e o que não 
 
 Cada tela do mockup foi montada com os componentes **de verdade**, dentro da homologação, pelo script
 `specs/telas/rodada5/montar.mjs` (só leitura; nada é gravado na instância). O que se vê em `specs/layout/png/R5-*`
-é o que os primitivos entregam, com o tema proposto aplicado como a plataforma aplicaria. Onde o primitivo não
+é o que os primitivos entregam, no tema padrão da plataforma (`urbiverso`, escuro). Onde o primitivo não
 entrega o que se queria, o desenho já mostra o substituto.
 
 ---
@@ -167,7 +169,8 @@ entrega o que se queria, o desenho já mostra o substituto.
 5. **A ficha é uma página.** Lista e ficha não dividem a tela; a ficha tem Voltar.
 6. **O que pede ação vem primeiro.** "Próximo passo" e "Sua decisão" abrem a lateral no computador e o topo no celular.
 7. **O agente sempre diz por que parou.** Toda decisão mostra o que ele propõe, o motivo, o prazo e os botões.
-8. **Só primitivos e tema.** Nenhum CSS novo na área autenticada; o que faltar vira pendência visual.
+8. **Só primitivos e tokens da plataforma.** Nenhum CSS novo, nenhuma cor literal e nenhum tema do app na área
+   autenticada; o que faltar vira pendência visual.
 9. **O que só o corretor vê diz isso.** Selo "só você vê" no mandato e na aba Reservado.
 10. **Nada some sem destino.** Tudo o que sai de uma tela tem para onde vai, escrito no roteiro.
 
@@ -179,30 +182,31 @@ As regras de composição completas estão em `specs/telas/rodada5/REGRAS.md`.
 
 Cada item traz o que muda, os arquivos do app envolvidos e como saber que ficou pronto.
 
-### G1. Tema próprio do app
+### G1. Cores, fonte e cantos: só o que a plataforma entrega
 
-- **O que é:** um arquivo `apps/portal_corretor/frontend/tema.css` e a linha `"tema": "frontend/tema.css"` no
-  manifesto. A proposta está em `specs/telas/rodada5/temas/`, em três opções:
-
-  | Opção | Ideia | Cor de marca (botão principal, aba ativa) |
-  |---|---|---|
-  | **Tinta** (recomendada) | papel e tinta: neutros quentes e uma cor de marca só | creme no escuro, tinta no claro; azul só em link e foco |
-  | Cobalto | os mesmos neutros | azul-cobalto |
-  | Sálvia | neutros um pouco mais quentes | verde-sálvia |
-
-- **O que o tema define:** fundo, superfícies, textos, bordas, cor de marca, link e foco, as quatro cores de estado
-  (verde deu certo, âmbar atenção, vermelho erro, azul informação), sombras, cantos (7, 10 e 14 px) e a fonte
-  Hanken Grotesk, empacotada com o app (licença aberta, em `specs/telas/rodada5/fontes/`), sem servidor de terceiros.
-- **O que o tema não faz:** não muda tamanho, espaçamento nem estrutura; não pinta a barra de cima nem o menu; não
-  leva nada do Miami para a área autenticada; não escreve cor em tela nenhuma.
-- **Variantes:** escuro (padrão do arquivo) e claro. Quem usa a plataforma no claro vê o app claro. As referências
-  R5 foram capturadas no escuro; cada grupo de tela tem ao menos uma conferência no claro.
-- **Arquivos:** `frontend/tema.css` (novo), `frontend/fontes/` (novo), `manifesto.json` (uma linha).
-- **Cuidados:** o nome da família no `@font-face` leva o prefixo do id da app, como a doc pede; o empacotador valida
-  o arquivo; mudar o manifesto pede merge do dono (não vale a exceção da rotina).
-- **Pronto quando:** o empacotador aprova; contraste de texto de 4,5 para 1 ou mais nos dois esquemas (teste novo
-  que lê os tokens); as telas mudam de cor sem nenhuma outra alteração; com "Ignorar temas de apps" ligado o app
-  continua legível.
+- **Decisão do dono (23/12/2026, D-173):** a área autenticada não tem cor inventada nem modelo próprio. Segue
+  estritamente o contrato de UI da plataforma: os tokens, o esquema claro ou escuro e os temas que ela entrega. A
+  única coisa autoral em cor é a página pública do corretor (modelo Miami), que tem CSS próprio e não entra aqui.
+- **O que isso quer dizer na prática:**
+  1. o manifesto **não** ganha `"tema"`, e não existe `frontend/tema.css` nem fonte empacotada;
+  2. nenhuma tela autenticada escreve cor (`#…`, `rgb()`, `hsl()`, nome de cor) nem `style=`; cor só por papel do
+     primitivo (`variante`, `tom`, `papel`) ou por token (`var(--cor-…)`) nas exceções nomeadas;
+  3. toda tela tem de ficar certa nos cinco pares que a plataforma tem hoje: `urbiverso` escuro, `urbiverso` claro,
+     `sepia`, `cyberpunk` e `filhos`. A prova no mockup está em `specs/telas/rodada5/temas-da-plataforma.png` (o
+     Início nos cinco, sem mudar uma linha da tela);
+  4. as imagens `R5-*` foram capturadas no `urbiverso` escuro. **A cor das imagens não é normativa**: o que vale
+     nelas é a estrutura e as medidas.
+- **Como o app está hoje (conferido no código em 23/12/2026):** nenhuma cor literal em `frontend/` fora de
+  `frontend/publico/`; o manifesto não tem `"tema"`; três arquivos autenticados têm CSS próprio, todos só com
+  tokens (`index.ts`, o `:host` da moldura; `telas/previa-pagina.ts`, a moldura da prévia; `telas/escolha-tema.ts`,
+  as miniaturas dos modelos da Página, que a rodada 5 troca por cartões de escolha, item G10).
+- **O que falta (issue R5-02):** uma trava. Um teste que falha se aparecer cor literal, `style=` com cor ou o campo
+  `"tema"` no manifesto; e a opção de tema e esquema no script de conferência visual, para toda tela nova ser
+  olhada no escuro e no claro.
+- **Arquivos:** `testes/` (teste novo), `scripts/conferencia-visual/capturar.mjs` (opções `--tema` e `--esquema`).
+  Nenhuma tela muda.
+- **Pronto quando:** o teste passa na `main` de hoje e falha com uma cor literal de propósito; o script captura a
+  mesma tela em `urbiverso` escuro e claro.
 
 ### G2. Cabeçalho igual em toda tela
 
@@ -457,14 +461,14 @@ páginas públicas (seguem as referências R4).
 
 ## 7. Decisões
 
-Entram na spec (`specs/portal_corretor.md`) como D-159 a D-172. Foram tomadas com base nas oito recomendações que o
+Entram na spec (`specs/portal_corretor.md`) como D-159 a D-173. Foram tomadas com base nas oito recomendações que o
 dono aceitou em 23/12/2026 ("tudo o que você recomendou eu aceito") e na ordem de decidir as dúvidas sem perguntar.
 O dono pode vetar qualquer uma ao aprovar este documento.
 
 | Nº | Decisão | Por quê |
 |---|---|---|
 | D-159 | A rodada 5 passa a ser a referência visual das telas autenticadas. As referências R4 dessas telas ficam marcadas "substituída pela R5" (nada é apagado). As R4 das páginas públicas continuam valendo | Um destino só para quem implementa |
-| D-160 | O app tem tema próprio, pelo recurso "tema de app" da plataforma: opção Tinta, variantes escura e clara, fonte Hanken Grotesk empacotada. Só cor, fonte e cantos; a tela continua só com primitivos | Dá identidade ao app sem sair do contrato de UI. É diferente do PR #353, que saía do contrato |
+| D-160 | ~~O app tem tema próprio, pelo recurso "tema de app"~~ **Revogada pela D-173** no mesmo dia | — |
 | D-161 | Buscar, Assistente e Criar ficam no cabeçalho de toda página. O Assistente e o Buscar abrem em janela | O cabeçalho fica igual em todas as telas e a tela não é empurrada |
 | D-162 | O Início tem três abas (Hoje, Tarefas e agenda, Conversão). Em Hoje: três números, a lista "Para você" (decisões dos agentes e fila do dia juntas), a agenda de hoje e "Seus agentes hoje". A Dica do Assistente sai. **Responde a issue #429** | O corretor precisa de uma lista só para começar o dia |
 | D-163 | Listas em tabela de até cinco colunas, com uma fileira de filtros. A ficha (cliente, imóvel, negócio) abre como página com Voltar. O Funil deixa as três colunas | Mais espaço para a lista e para a ficha; uma moldura só |
@@ -477,6 +481,7 @@ O dono pode vetar qualquer uma ao aprovar este documento.
 | D-170 | O Novo imóvel mostra duas opções de quem vê: "Todos" e "Só você". "Só por link" volta quando houver o campo no banco, em issue própria | Hoje as duas opções gravam o mesmo; mostrar três engana |
 | D-171 | Ajustes tem o menu em quatro grupos (Você, Agentes, Conexões, Regras), com o estado ao lado de cada item. Sai o cartão "Situação" | O estado fica onde a pessoa já está olhando |
 | D-172 | O que a plataforma não tem vira pendência visual (V-01 em diante), com o substituto mais próximo e, quando fizer sentido, um pedido ao shell. Nunca CSS próprio na área autenticada | Mantém o app dentro do contrato |
+| D-173 | **Sem tema próprio.** A área autenticada usa só os tokens, o esquema (claro ou escuro) e os temas que a plataforma entrega, escolhidos por cada pessoa ou pela instância. Nenhuma cor literal, nenhuma fonte empacotada, nenhum `"tema"` no manifesto. A única identidade autoral em cor é a das páginas públicas (modelo Miami) | Decisão do dono ao aprovar as telas (23/12/2026): "todo o resto é seguindo estritamente o contrato de UI". Revoga a D-160 |
 
 ---
 
@@ -484,8 +489,8 @@ O dono pode vetar qualquer uma ao aprovar este documento.
 
 | # | Inconsistência | Como fica |
 |---|---|---|
-| 1 | O Estado da Arte diz que "a área autenticada segue o visual da plataforma" (§ 5), e em 14/12/2026 o dono reverteu a identidade Miami do app (PRs #353 e #354) | O tema de app é um recurso da plataforma e troca só cor, fonte e cantos. A frase do Estado da Arte muda por PR separado (seção 10). Se o dono não quiser tema nenhum, basta não fazer a issue R5-02: todo o resto da rodada funciona com o tema da plataforma |
-| 2 | Claro ou escuro é escolha de cada pessoa na plataforma; a referência usada pelo dono é escura e a homologação está no claro | O tema traz as duas variantes. As referências R5 são no escuro; cada grupo tem conferência no claro |
+| 1 | O Estado da Arte diz que "a área autenticada segue o visual da plataforma" (§ 5), e em 14/12/2026 o dono reverteu a identidade Miami do app (PRs #353 e #354). A primeira versão deste plano propunha um tema próprio do app | Resolvido pela D-173: o app **não tem** tema próprio. A frase do Estado da Arte fica como está |
+| 2 | Claro ou escuro é escolha de cada pessoa na plataforma; a referência usada pelo dono é escura | As telas usam só tokens e ficam certas nos dois esquemas e nos temas da plataforma. As referências R5 são no `urbiverso` escuro, e a cor delas não é normativa |
 | 3 | "Mapa de calor" está em "Fora" no Estado da Arte | Exceção só para o mapa de horários da Página (D-167), no PR do Estado da Arte |
 | 4 | O Estado da Arte põe quatro taxas e a Dica do Assistente no Início | As taxas vão para a aba Conversão ("a um toque", como o próprio texto diz) e a Dica sai (D-162) |
 | 5 | "Só por link" e "Só você" gravam o mesmo no Novo imóvel | Duas opções na tela (D-170); a terceira pede coluna nova |
@@ -526,9 +531,9 @@ de verdade viram pedido em `specs/pedidos_ao_shell.md`.
 | Documento | O que muda | Quem muda |
 |---|---|---|
 | `specs/plano_rodada5.md` | Este plano | Este PR |
-| `specs/telas/rodada5/` | Regras, roteiro, fontes do mockup, temas, script de montagem, mapa das telas | Este PR |
+| `specs/telas/rodada5/` | Regras, roteiro, fontes do mockup, script de montagem, mapa das telas | Este PR |
 | `specs/layout/` | Somam as referências `R5-*` (imagem e medidas); o README ganha a seção da versão 4. Nada é apagado | Este PR |
-| `specs/portal_corretor.md` | Entram D-159 a D-172 | Este PR |
+| `specs/portal_corretor.md` | Entram D-159 a D-173 | Este PR |
 | `specs/plano_de_implementacao.md` | Entra a fase 1.9 (rodada 5), as pendências e a linha no registro de sessões | Este PR |
 | `specs/fluxo_de_negocio.md` | Nota no § 8 e a lista das quatro novidades | Este PR |
 | `CLAUDE.md` | A linha da rodada 5 no mapa do repositório e na ordem de autoridade | Este PR |
@@ -536,17 +541,16 @@ de verdade viram pedido em `specs/pedidos_ao_shell.md`.
 | `specs/pedidos_ao_shell.md` | Miniatura e galeria (V-03, V-08) e campo de dinheiro (V-04) | Na issue R5-30 |
 | `apps/portal_corretor/docs/` | Cada tela, no PR que a implementa (e `pnpm ajuda`) | As issues de tela |
 
-**O que o PR do Estado da Arte propõe** (texto atual → texto proposto):
+**O que o PR do Estado da Arte propõe** (texto atual → texto proposto). São seis trocas; a frase "a área autenticada
+segue o visual da plataforma" **não muda** (D-173):
 
-1. § 5, Página: "…e a área autenticada segue o visual da plataforma…" → "…e a área autenticada usa só os componentes
-   da plataforma, com um tema próprio do app (cor, fonte e cantos; escuro e claro)…".
-2. § 5.1, Início: sai "Dica do Assistente"; "quatro taxas com a contagem" passa a "três números do dia; as quatro
+1. § 5.1, Início: sai "Dica do Assistente"; "quatro taxas com a contagem" passa a "três números do dia; as quatro
    taxas com a contagem ficam na aba Conversão"; entra "abas Hoje, Tarefas e agenda e Conversão" e "tarefa rápida".
-3. § 5, ficha do cliente: entra "imóveis que combinam com o que o cliente procura".
-4. § 5, Página: entra "mapa de horários das visitas".
-5. § 12, "Fora": "mapa de calor" passa a "mapa de calor (menos o mapa de horários da Página)".
-6. § 12, M4: marca "imóvel por link" como parte do item; M9: "Resultados no Início" passa a "Resultados na aba Conversão do Início".
-7. § 5, Assistente: "abre numa janela, em qualquer tela".
+2. § 5, ficha do cliente: entra "imóveis que combinam com o que o cliente procura".
+3. § 5, Página: entra "mapa de horários das visitas".
+4. § 12, "Fora": "mapa de calor" passa a "mapa de calor (menos o mapa de horários da Página)".
+5. § 12, M4: marca "imóvel por link" como parte do item; M9: "Resultados no Início" passa a "Resultados na aba Conversão do Início".
+6. § 5, Assistente: "abre numa janela, em qualquer tela".
 
 ---
 
@@ -559,13 +563,15 @@ de verdade viram pedido em `specs/pedidos_ao_shell.md`.
 2. Trabalhar numa branch a partir de `origin/main`. Um PR por issue, com `Closes #<issue>`.
 3. **Mudar só a tela.** Rota, tabela e regra ficam como estão, a não ser que a issue diga o contrário.
 4. Reaproveitar o que a tela já tem (chamadas, estados, textos de erro). A rodada reorganiza; não reescreve.
-5. Só primitivos `urbi-*`. Faltou algo: pendência visual no PR, nunca CSS.
+5. Só primitivos `urbi-*` e tokens da plataforma. **Nenhuma cor literal** (`#…`, `rgb()`, `hsl()`, nome de cor),
+   nenhum `style=`, nenhum tema do app (D-173). Faltou algo: pendência visual no PR, nunca CSS.
 6. Testes: os que existem continuam passando; cada tela ganha (ou atualiza) o teste de estrutura no Chromium com
    estas conferências: nenhum `style=`; uma fileira de filtros; no máximo quatro cartões na coluna principal e três na lateral; o cabeçalho com
    Buscar, Assistente e Criar; os títulos dos cartões iguais aos do roteiro.
 7. Doc: atualizar `apps/portal_corretor/docs/` e rodar `pnpm ajuda`.
 8. Conferência visual (seção 6 de `specs/layout/README.md`) contra a referência `R5-*`, no computador e no celular,
-   e uma captura no esquema claro. As imagens vão no PR.
+   e uma captura no esquema claro (`--esquema claro`). A cor da referência não é normativa: confere-se a estrutura
+   e as medidas. As imagens vão no PR.
 9. Rodar a `revisar-pr-apps` no PR. **Merge só com ordem do dono.**
 10. Registrar pendências no plano de implementação e deixar o comentário `Continuação:` na issue.
 
@@ -587,7 +593,7 @@ uma sessão com modelo mais barato dá conta, seguindo o roteiro.
 |---|---|---|---|---|---|
 | **R5-00** Documentos da rodada 5 | Este PR: plano, regras, roteiro, mockup, referências, decisões | — | — | — | O dono aprova as referências R5 e mergeia |
 | **R5-01** Estado da Arte | O PR separado da seção 10 | R5-00 | P | sim | O dono mergeia |
-| **R5-02** Tema do app (G1) | `frontend/tema.css`, a fonte empacotada, a linha no manifesto, o teste de contraste | R5-00 | P | sim | Empacotador aprova; contraste de 4,5 para 1 ou mais nos dois esquemas; nenhuma tela alterada |
+| **R5-02** Cores só da plataforma: trava e conferência (G1) | Teste que falha com cor literal, `style=` com cor ou `"tema"` no manifesto; opções `--tema` e `--esquema` no script de conferência visual | R5-00 | P | sim | O teste passa na `main` e falha com uma cor literal de propósito; nenhuma tela alterada |
 | **R5-03** Moldura e cabeçalho (G2, G7, G9) | O cabeçalho igual, as quatro formas de coluna, as seis opções do Criar, a lista de telas R5 no script de conferência visual | R5-00 | G | não | As telas de hoje continuam funcionando, agora com o cabeçalho novo; o teste de moldura passa com as quatro formas |
 | **R5-04** Janelas (G3, G4, N3 em parte) | Assistente em `urbi-janela`, Buscar com resultados, Nova tarefa e Nova visita em janela | R5-03 | M | não | Abrir o Assistente não muda a tela; `R5-Assistente`, `R5-Buscar`, `R5-Nova-tarefa`, `R5-Nova-visita` |
 | **R5-05** Filtros e estados comuns (G5, G8) | A peça `filtros`, o botão "Filtros" com formulário, as três funções de estado | R5-03 | P | sim | `R5-Estado-*`; nenhuma tela ainda muda de filtro (as telas adotam nas issues delas) |
@@ -630,7 +636,8 @@ São 24 issues e uma guarda-chuva ("Arco: rodada 5 da interface"), que traz esta
 ### 11.3 Ordem
 
 1. O dono lê, aprova as referências e mergeia R5-00. Uma sessão abre o PR da R5-01 e o dono mergeia (ou não).
-2. R5-02 e R5-03 em sequência (as duas mexem em arquivo de colisão). Em paralelo, as quatro rotas da fase 1.
+2. R5-02 (pequena: a trava de cor e as opções do script) e depois R5-03, em sequência, porque as duas mexem no script
+   de conferência visual. Em paralelo, as quatro rotas da fase 1.
 3. R5-04 e R5-05.
 4. As quatro trilhas de tela ao mesmo tempo, uma issue de cada vez dentro da trilha. O arquivo `comum/ajuda-gerada.ts`
    é regenerado por quem mergeia por último (trazer a `main` antes da revisão).
@@ -676,8 +683,7 @@ Depende de: #<issues>. Item do Estado da Arte: § 5.
 
 | Risco | O que pode acontecer | Como o plano trata |
 |---|---|---|
-| O dono não querer o tema | A identidade volta a ser a da plataforma | O tema é uma issue isolada (R5-02); o resto não depende dela |
-| A instância bloquear temas de app, ou a pessoa ligar "Ignorar temas" | O app aparece com o tema da plataforma | As telas só usam primitivos e papéis; ficam certas em qualquer tema |
+| Uma tela ficar ruim num tema da plataforma que ninguém olhou (sépia, cyberpunk, filhos ou um tema da instância) | Texto com pouco contraste ou selo ilegível naquele tema | As telas só usam primitivos e papéis; a R5-02 dá o script para capturar em qualquer tema, cada PR de tela confere escuro e claro, e a R5-30 confere uma tela de cada grupo nos outros três |
 | A ficha como página tirar o costume de ver lista e ficha juntas | Mais um clique para trocar de cliente | Voltar preserva a busca e os filtros (já estão na URL); o Funil e a busca continuam abrindo a ficha direto |
 | Abas esconderem informação | O corretor não acha o que estava à vista | A aba com conteúdo novo leva a contagem no rótulo; "Visão geral" resume as outras |
 | N4 ser usado para alcançar endereço interno | Falha de segurança | Conferência do endereço obrigatória, com testes próprios; a issue não vai para modelo simples |
@@ -686,19 +692,18 @@ Depende de: #<issues>. Item do Estado da Arte: § 5.
 | Muitos PRs pequenos nos mesmos arquivos | Conflito e retrabalho | Arquivos de colisão em sequência; quatro trilhas que não se cruzam |
 | Sessão com modelo simples sair do desenho | Tela diferente da referência | Regras curtas, roteiro por tela, teste de estrutura e conferência visual em todo PR; as issues delicadas estão marcadas |
 | Implementar antes de o dono aprovar as referências | Quebra a regra do repositório | R5-00 é a primeira issue e nada começa antes dela |
-| A `main` andar enquanto a rodada espera (a 0.1.90 entrou em 23/12/2026, com o SDK 131) | Conflito em arquivos de colisão, como o manifesto e o plano | Cada issue parte da `main` do dia; a R5-02 mexe numa linha só do manifesto e não sobe `versao` |
+| A `main` andar enquanto a rodada espera (a 0.1.90 entrou em 23/12/2026, com o SDK 131) | Conflito em arquivos de colisão, como o manifesto e o plano | Cada issue parte da `main` do dia; nenhuma issue da rodada mexe no manifesto nem sobe `versao` |
 
 ---
 
 ## 13. O que o dono precisa fazer
 
 1. **Olhar as telas** em `specs/telas/rodada5/README.md` (o mapa com todas as imagens) e dizer o que não gostou.
-2. **Escolher a cor do tema** (Tinta é a recomendada; Cobalto e Sálvia estão prontas na mesma pasta) ou dizer que não quer tema.
-3. **Mergear o PR de documentos** (R5-00). Com isso as referências R5 passam a valer.
-4. **Mandar abrir o PR do Estado da Arte** (R5-01; as sete trocas de texto estão na seção 10) e mergear ou recusar.
-5. **Mandar criar as issues** (a guarda-chuva e as 24) e dizer quando as sessões podem começar.
+2. **Mergear o PR de documentos** (R5-00). Com isso as referências R5 passam a valer.
+3. **Mandar abrir o PR do Estado da Arte** (R5-01; as seis trocas de texto estão na seção 10) e mergear ou recusar.
+4. **Mandar criar as issues** (a guarda-chuva e as 24) e dizer quando as sessões podem começar.
 
-Nada disso tem prazo; enquanto o item 3 não acontecer, vale a rodada 4.
+Nada disso tem prazo; enquanto o item 2 não acontecer, vale a rodada 4.
 
 ### 13.1 Como continuar em outra sessão
 
@@ -727,9 +732,9 @@ qualquer tela, e as quatro rotas da fase 1 podem andar em paralelo com ela.
   (`POST /atividades`, `backend/crm.ts`), o ditado (`POST /imoveis/ia`, `backend/imoveis.ts`), os sinais da Página
   (`sinais_pagina` em `schema.json`) e o fuso (`comum/fuso.ts`).
 - Todas as telas do mockup foram montadas com os componentes reais na homologação, no computador (1440 px) e no
-  celular (390 px), com o tema aplicado; as medidas de cada uma estão nos `.layout.json`.
+  celular (390 px), no tema padrão da plataforma (`urbiverso`, escuro); as medidas de cada uma estão nos `.layout.json`.
 - Conferência de conjunto (23/12/2026): todas as telas foram olhadas no computador e no celular, no escuro, e uma de cada
-  grupo no claro (`specs/telas/rodada5/temas/claro-computador.png` e `claro-celular.png`). Os desvios entre os
+  grupo no claro (`specs/telas/rodada5/claro-computador.png` e `claro-celular.png`). Os desvios entre os
   desenhos e o roteiro foram decididos um a um; a tabela está em `specs/telas/rodada5/README.md` ("Desvios do
   roteiro: decididos"). Três deles foram conferidos no código para o desenho não prometer o que o app não faz: as
   regras de aviso (`comum/automacao.ts`, cinco), o lembrete de visita (um campo só, `lembrete_visita_horas`) e os

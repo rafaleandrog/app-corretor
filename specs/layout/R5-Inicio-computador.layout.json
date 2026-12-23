@@ -2,23 +2,20 @@
  "tela": "R5-Inicio-computador",
  "titulo": "Computador · Início · Hoje",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Início",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 1440 px de largura (viewport 1440), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 1440,
-  "altura_conteudo": 624
+  "altura_conteudo": 612
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/inicio.js",
  "imagem": "specs/layout/png/R5-Inicio-computador.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 1440,
-    "h": 632
+    "h": 620
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 24,
     "y": 24,
     "w": 1392,
-    "h": 60
+    "h": 54
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 24,
     "y": 24,
-    "w": 567,
-    "h": 26
+    "w": 571,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -95,9 +92,9 @@
    "text": "Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 3 decisões e 4 compromissos espe",
    "box": {
     "x": 24,
-    "y": 54,
-    "w": 567,
-    "h": 18
+    "y": 51,
+    "w": 571,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -116,9 +113,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 24,
-    "w": 264,
+    "w": 269,
     "h": 34
    },
    "style": {
@@ -139,7 +136,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -162,7 +159,7 @@
    "label": "Buscar",
    "text": "",
    "box": {
-    "x": 1152,
+    "x": 1147,
     "y": 27,
     "w": 48,
     "h": 29
@@ -172,9 +169,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -184,7 +181,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1168,
+    "x": 1163,
     "y": 35,
     "w": 16,
     "h": 13
@@ -207,9 +204,9 @@
    "label": "",
    "text": "Assistente",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -230,9 +227,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1209,
+    "x": 1203,
     "y": 24,
-    "w": 115,
+    "w": 120,
     "h": 34
    },
    "style": {
@@ -240,9 +237,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -252,7 +249,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1225,
+    "x": 1219,
     "y": 35,
     "w": 16,
     "h": 13
@@ -331,7 +328,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -367,9 +364,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 96,
+    "y": 90,
     "w": 1392,
-    "h": 520
+    "h": 514
    },
    "style": {
     "display": "flex",
@@ -390,9 +387,9 @@
    "text": "Hoje",
    "box": {
     "x": 32,
-    "y": 96,
-    "w": 43,
-    "h": 29
+    "y": 90,
+    "w": 44,
+    "h": 27
    },
    "style": {
     "display": "flex",
@@ -411,10 +408,10 @@
    "label": "Tarefas e agenda",
    "text": "Tarefas e agenda",
    "box": {
-    "x": 75,
-    "y": 96,
-    "w": 116,
-    "h": 29
+    "x": 76,
+    "y": 90,
+    "w": 121,
+    "h": 27
    },
    "style": {
     "display": "flex",
@@ -433,10 +430,10 @@
    "label": "Conversão",
    "text": "Conversão",
    "box": {
-    "x": 190,
-    "y": 96,
-    "w": 79,
-    "h": 29
+    "x": 197,
+    "y": 90,
+    "w": 83,
+    "h": 27
    },
    "style": {
     "display": "flex",
@@ -456,9 +453,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 125,
+    "y": 117,
     "w": 1392,
-    "h": 491
+    "h": 487
    },
    "style": {
     "display": "flex",
@@ -479,9 +476,9 @@
    "text": "",
    "box": {
     "x": 24,
-    "y": 125,
+    "y": 117,
     "w": 922,
-    "h": 491
+    "h": 487
    },
    "style": {
     "display": "flex",
@@ -502,9 +499,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 141,
+    "y": 133,
     "w": 890,
-    "h": 77
+    "h": 72
    },
    "style": {
     "display": "flex",
@@ -525,18 +522,18 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 141,
+    "y": 133,
     "w": 289,
-    "h": 77
+    "h": 72
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "normal",
     "padding": "14px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "16px/400",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    },
    "primitivo": "urbi-kpi"
   },
@@ -548,9 +545,9 @@
    "text": "Clientes novos · 7 dias",
    "box": {
     "x": 57,
-    "y": 156,
+    "y": 148,
     "w": 255,
-    "h": 14
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -570,9 +567,9 @@
    "text": "5",
    "box": {
     "x": 57,
-    "y": 174,
+    "y": 164,
     "w": 255,
-    "h": 29
+    "h": 26
    },
    "style": {
     "display": "block",
@@ -592,18 +589,18 @@
    "text": "",
    "box": {
     "x": 341,
-    "y": 141,
+    "y": 133,
     "w": 289,
-    "h": 77
+    "h": 72
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "normal",
     "padding": "14px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "16px/400",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    },
    "primitivo": "urbi-kpi"
   },
@@ -615,9 +612,9 @@
    "text": "Visitas à Página · 7 dias",
    "box": {
     "x": 358,
-    "y": 156,
+    "y": 148,
     "w": 255,
-    "h": 14
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -637,9 +634,9 @@
    "text": "285",
    "box": {
     "x": 358,
-    "y": 174,
+    "y": 164,
     "w": 255,
-    "h": 29
+    "h": 26
    },
    "style": {
     "display": "block",
@@ -659,18 +656,18 @@
    "text": "",
    "box": {
     "x": 641,
-    "y": 141,
+    "y": 133,
     "w": 289,
-    "h": 77
+    "h": 72
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "normal",
     "padding": "14px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "16px/400",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    },
    "primitivo": "urbi-kpi"
   },
@@ -682,9 +679,9 @@
    "text": "Comissão prevista",
    "box": {
     "x": 658,
-    "y": 156,
+    "y": 148,
     "w": 255,
-    "h": 14
+    "h": 12
    },
    "style": {
     "display": "block",
@@ -704,9 +701,9 @@
    "text": "R$ 71.400",
    "box": {
     "x": 658,
-    "y": 174,
+    "y": 164,
     "w": 255,
-    "h": 29
+    "h": 26
    },
    "style": {
     "display": "block",
@@ -726,9 +723,9 @@
    "text": "",
    "box": {
     "x": 40,
-    "y": 230,
+    "y": 217,
     "w": 890,
-    "h": 326
+    "h": 325
    },
    "style": {
     "display": "flex",
@@ -749,9 +746,9 @@
    "text": "Para você",
    "box": {
     "x": 57,
-    "y": 245,
+    "y": 232,
     "w": 852,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -771,7 +768,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 245,
+    "y": 232,
     "w": 16,
     "h": 13
    },
@@ -794,7 +791,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 274,
+    "y": 260,
     "w": 856,
     "h": 240
    },
@@ -817,7 +814,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 274,
+    "y": 260,
     "w": 856,
     "h": 47
    },
@@ -840,8 +837,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 274,
-    "w": 684,
+    "y": 260,
+    "w": 680,
     "h": 47
    },
    "style": {
@@ -863,7 +860,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 280,
+    "y": 266,
     "w": 36,
     "h": 36
    },
@@ -886,7 +883,7 @@
    "text": "",
    "box": {
     "x": 67,
-    "y": 291,
+    "y": 277,
     "w": 15,
     "h": 12
    },
@@ -909,8 +906,8 @@
    "text": "",
    "box": {
     "x": 101,
-    "y": 274,
-    "w": 640,
+    "y": 260,
+    "w": 636,
     "h": 47
    },
    "style": {
@@ -932,8 +929,8 @@
    "text": "Contraproposta de Ana Ribeiro: R$ 1.390.000",
    "box": {
     "x": 101,
-    "y": 274,
-    "w": 640,
+    "y": 260,
+    "w": 636,
     "h": 20
    },
    "style": {
@@ -955,8 +952,8 @@
    "text": "Negociador · Casa 4 quartos · Jardim Botânico. Está dentro do que o proprietário",
    "box": {
     "x": 101,
-    "y": 302,
-    "w": 640,
+    "y": 288,
+    "w": 636,
     "h": 19
    },
    "style": {
@@ -977,9 +974,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 749,
-    "y": 285,
-    "w": 164,
+    "x": 745,
+    "y": 271,
+    "w": 168,
     "h": 25
    },
    "style": {
@@ -1000,9 +997,9 @@
    "label": "",
    "text": "vence hoje, 18h",
    "box": {
-    "x": 749,
-    "y": 287,
-    "w": 98,
+    "x": 745,
+    "y": 273,
+    "w": 99,
     "h": 20
    },
    "style": {
@@ -1023,9 +1020,9 @@
    "label": "",
    "text": "Decidir",
    "box": {
-    "x": 854,
-    "y": 285,
-    "w": 59,
+    "x": 852,
+    "y": 271,
+    "w": 61,
     "h": 25
    },
    "style": {
@@ -1046,9 +1043,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 854,
-    "y": 285,
-    "w": 59,
+    "x": 852,
+    "y": 271,
+    "w": 61,
     "h": 25
    },
    "style": {
@@ -1056,7 +1053,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -1069,7 +1066,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 322,
+    "y": 308,
     "w": 856,
     "h": 47
    },
@@ -1092,8 +1089,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 322,
-    "w": 703,
+    "y": 308,
+    "w": 700,
     "h": 47
    },
    "style": {
@@ -1115,7 +1112,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 328,
+    "y": 314,
     "w": 36,
     "h": 36
    },
@@ -1138,7 +1135,7 @@
    "text": "",
    "box": {
     "x": 67,
-    "y": 340,
+    "y": 326,
     "w": 15,
     "h": 12
    },
@@ -1161,8 +1158,8 @@
    "text": "",
    "box": {
     "x": 101,
-    "y": 322,
-    "w": 659,
+    "y": 308,
+    "w": 656,
     "h": 47
    },
    "style": {
@@ -1184,8 +1181,8 @@
    "text": "Responder Carlos Menezes sobre a visita de sábado",
    "box": {
     "x": 101,
-    "y": 322,
-    "w": 659,
+    "y": 308,
+    "w": 656,
     "h": 20
    },
    "style": {
@@ -1207,8 +1204,8 @@
    "text": "Mensageiro · Ele perguntou se pode ser às 10h. A resposta está pronta para você ",
    "box": {
     "x": 101,
-    "y": 350,
-    "w": 659,
+    "y": 336,
+    "w": 656,
     "h": 19
    },
    "style": {
@@ -1229,9 +1226,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 768,
-    "y": 333,
-    "w": 145,
+    "x": 765,
+    "y": 319,
+    "w": 148,
     "h": 25
    },
    "style": {
@@ -1252,9 +1249,9 @@
    "label": "",
    "text": "há 12 min",
    "box": {
-    "x": 768,
-    "y": 337,
-    "w": 52,
+    "x": 765,
+    "y": 323,
+    "w": 53,
     "h": 17
    },
    "style": {
@@ -1275,9 +1272,9 @@
    "label": "",
    "text": "Ver e enviar",
    "box": {
-    "x": 828,
-    "y": 333,
-    "w": 85,
+    "x": 826,
+    "y": 319,
+    "w": 87,
     "h": 25
    },
    "style": {
@@ -1298,9 +1295,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 828,
-    "y": 333,
-    "w": 85,
+    "x": 826,
+    "y": 319,
+    "w": 87,
     "h": 25
    },
    "style": {
@@ -1308,9 +1305,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1321,7 +1318,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 370,
+    "y": 356,
     "w": 856,
     "h": 47
    },
@@ -1344,7 +1341,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 370,
+    "y": 356,
     "w": 749,
     "h": 47
    },
@@ -1367,7 +1364,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 376,
+    "y": 362,
     "w": 36,
     "h": 36
    },
@@ -1390,7 +1387,7 @@
    "text": "",
    "box": {
     "x": 67,
-    "y": 388,
+    "y": 374,
     "w": 15,
     "h": 12
    },
@@ -1413,7 +1410,7 @@
    "text": "",
    "box": {
     "x": 101,
-    "y": 370,
+    "y": 356,
     "w": 705,
     "h": 47
    },
@@ -1436,7 +1433,7 @@
    "text": "Contato novo pela Página: Fernanda Souza",
    "box": {
     "x": 101,
-    "y": 370,
+    "y": 356,
     "w": 705,
     "h": 20
    },
@@ -1459,7 +1456,7 @@
    "text": "Porteiro · Quer lote até R$ 450 mil. Três imóveis seus combinam.",
    "box": {
     "x": 101,
-    "y": 399,
+    "y": 385,
     "w": 705,
     "h": 19
    },
@@ -1482,7 +1479,7 @@
    "text": "",
    "box": {
     "x": 814,
-    "y": 381,
+    "y": 367,
     "w": 99,
     "h": 25
    },
@@ -1505,8 +1502,8 @@
    "text": "há 40 min",
    "box": {
     "x": 814,
-    "y": 385,
-    "w": 52,
+    "y": 371,
+    "w": 53,
     "h": 17
    },
    "style": {
@@ -1528,7 +1525,7 @@
    "text": "Ver",
    "box": {
     "x": 874,
-    "y": 381,
+    "y": 367,
     "w": 39,
     "h": 25
    },
@@ -1551,7 +1548,7 @@
    "text": "",
    "box": {
     "x": 874,
-    "y": 381,
+    "y": 367,
     "w": 39,
     "h": 25
    },
@@ -1560,9 +1557,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1573,7 +1570,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 418,
+    "y": 404,
     "w": 856,
     "h": 47
    },
@@ -1596,7 +1593,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 418,
+    "y": 404,
     "w": 769,
     "h": 47
    },
@@ -1619,7 +1616,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 424,
+    "y": 410,
     "w": 36,
     "h": 36
    },
@@ -1642,7 +1639,7 @@
    "text": "",
    "box": {
     "x": 67,
-    "y": 436,
+    "y": 422,
     "w": 15,
     "h": 12
    },
@@ -1665,7 +1662,7 @@
    "text": "",
    "box": {
     "x": 101,
-    "y": 418,
+    "y": 404,
     "w": 725,
     "h": 47
    },
@@ -1688,7 +1685,7 @@
    "text": "Levar a proposta de Juliana Prado ao proprietário",
    "box": {
     "x": 101,
-    "y": 418,
+    "y": 404,
     "w": 725,
     "h": 20
    },
@@ -1711,7 +1708,7 @@
    "text": "Apartamento 3 quartos · Sudoeste. Proposta de R$ 920.000.",
    "box": {
     "x": 101,
-    "y": 447,
+    "y": 433,
     "w": 725,
     "h": 19
    },
@@ -1734,7 +1731,7 @@
    "text": "",
    "box": {
     "x": 834,
-    "y": 430,
+    "y": 416,
     "w": 79,
     "h": 25
    },
@@ -1757,7 +1754,7 @@
    "text": "hoje",
    "box": {
     "x": 834,
-    "y": 433,
+    "y": 419,
     "w": 23,
     "h": 17
    },
@@ -1779,9 +1776,9 @@
    "label": "",
    "text": "Abrir",
    "box": {
-    "x": 865,
-    "y": 430,
-    "w": 48,
+    "x": 864,
+    "y": 416,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -1802,9 +1799,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 865,
-    "y": 430,
-    "w": 48,
+    "x": 864,
+    "y": 416,
+    "w": 49,
     "h": 25
    },
    "style": {
@@ -1812,9 +1809,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1825,7 +1822,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 467,
+    "y": 453,
     "w": 856,
     "h": 47
    },
@@ -1848,8 +1845,8 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 467,
-    "w": 699,
+    "y": 453,
+    "w": 698,
     "h": 47
    },
    "style": {
@@ -1871,7 +1868,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 472,
+    "y": 458,
     "w": 36,
     "h": 36
    },
@@ -1894,7 +1891,7 @@
    "text": "",
    "box": {
     "x": 67,
-    "y": 484,
+    "y": 470,
     "w": 15,
     "h": 12
    },
@@ -1917,8 +1914,8 @@
    "text": "",
    "box": {
     "x": 101,
-    "y": 467,
-    "w": 655,
+    "y": 453,
+    "w": 654,
     "h": 47
    },
    "style": {
@@ -1940,8 +1937,8 @@
    "text": "Roberto Lima está sem resposta há 9 dias",
    "box": {
     "x": 101,
-    "y": 467,
-    "w": 655,
+    "y": 453,
+    "w": 654,
     "h": 20
    },
    "style": {
@@ -1963,8 +1960,8 @@
    "text": "Rotina · A mensagem de retomada está escrita. Enviar ou deixar para depois?",
    "box": {
     "x": 101,
-    "y": 495,
-    "w": 655,
+    "y": 481,
+    "w": 654,
     "h": 19
    },
    "style": {
@@ -1985,9 +1982,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 764,
-    "y": 478,
-    "w": 149,
+    "x": 763,
+    "y": 464,
+    "w": 150,
     "h": 25
    },
    "style": {
@@ -2008,9 +2005,9 @@
    "label": "",
    "text": "atrasado",
    "box": {
-    "x": 764,
-    "y": 480,
-    "w": 56,
+    "x": 763,
+    "y": 466,
+    "w": 54,
     "h": 20
    },
    "style": {
@@ -2031,9 +2028,9 @@
    "label": "",
    "text": "Ver e enviar",
    "box": {
-    "x": 828,
-    "y": 478,
-    "w": 85,
+    "x": 826,
+    "y": 464,
+    "w": 87,
     "h": 25
    },
    "style": {
@@ -2054,9 +2051,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 828,
-    "y": 478,
-    "w": 85,
+    "x": 826,
+    "y": 464,
+    "w": 87,
     "h": 25
    },
    "style": {
@@ -2064,9 +2061,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2077,7 +2074,7 @@
    "text": "",
    "box": {
     "x": 57,
-    "y": 514,
+    "y": 500,
     "w": 856,
     "h": 25
    },
@@ -2099,9 +2096,9 @@
    "label": "",
    "text": "Ver as 8 pendências",
    "box": {
-    "x": 796,
-    "y": 514,
-    "w": 117,
+    "x": 790,
+    "y": 500,
+    "w": 123,
     "h": 25
    },
    "style": {
@@ -2122,9 +2119,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 796,
-    "y": 514,
-    "w": 117,
+    "x": 790,
+    "y": 500,
+    "w": 123,
     "h": 25
    },
    "style": {
@@ -2132,7 +2129,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -2145,9 +2142,9 @@
    "text": "",
    "box": {
     "x": 962,
-    "y": 125,
+    "y": 117,
     "w": 454,
-    "h": 491
+    "h": 487
    },
    "style": {
     "display": "flex",
@@ -2168,9 +2165,9 @@
    "text": "",
    "box": {
     "x": 978,
-    "y": 141,
+    "y": 133,
     "w": 422,
-    "h": 289
+    "h": 286
    },
    "style": {
     "display": "flex",
@@ -2191,9 +2188,9 @@
    "text": "Hoje na agenda",
    "box": {
     "x": 995,
-    "y": 156,
+    "y": 148,
     "w": 384,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -2213,7 +2210,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 156,
+    "y": 148,
     "w": 16,
     "h": 13
    },
@@ -2236,7 +2233,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 185,
+    "y": 176,
     "w": 388,
     "h": 192
    },
@@ -2259,7 +2256,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 185,
+    "y": 176,
     "w": 388,
     "h": 47
    },
@@ -2282,7 +2279,7 @@
    "text": "09:30",
    "box": {
     "x": 995,
-    "y": 200,
+    "y": 191,
     "w": 36,
     "h": 17
    },
@@ -2305,7 +2302,7 @@
    "text": "",
    "box": {
     "x": 1039,
-    "y": 185,
+    "y": 176,
     "w": 344,
     "h": 47
    },
@@ -2328,7 +2325,7 @@
    "text": "Ligar para Marcos Teixeira",
    "box": {
     "x": 1039,
-    "y": 185,
+    "y": 176,
     "w": 344,
     "h": 20
    },
@@ -2351,7 +2348,7 @@
    "text": "Perguntar o que achou do lote",
    "box": {
     "x": 1039,
-    "y": 213,
+    "y": 204,
     "w": 344,
     "h": 19
    },
@@ -2374,7 +2371,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 233,
+    "y": 224,
     "w": 388,
     "h": 47
    },
@@ -2397,7 +2394,7 @@
    "text": "11:00",
    "box": {
     "x": 995,
-    "y": 248,
+    "y": 239,
     "w": 36,
     "h": 17
    },
@@ -2420,7 +2417,7 @@
    "text": "",
    "box": {
     "x": 1039,
-    "y": 233,
+    "y": 224,
     "w": 344,
     "h": 47
    },
@@ -2443,7 +2440,7 @@
    "text": "Visita · Apartamento 3 quartos · Sudoeste",
    "box": {
     "x": 1039,
-    "y": 233,
+    "y": 224,
     "w": 344,
     "h": 20
    },
@@ -2466,7 +2463,7 @@
    "text": "Carlos Menezes",
    "box": {
     "x": 1039,
-    "y": 261,
+    "y": 252,
     "w": 344,
     "h": 19
    },
@@ -2489,7 +2486,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 281,
+    "y": 272,
     "w": 388,
     "h": 47
    },
@@ -2512,7 +2509,7 @@
    "text": "15:00",
    "box": {
     "x": 995,
-    "y": 296,
+    "y": 287,
     "w": 36,
     "h": 17
    },
@@ -2535,7 +2532,7 @@
    "text": "",
    "box": {
     "x": 1039,
-    "y": 281,
+    "y": 272,
     "w": 344,
     "h": 47
    },
@@ -2558,7 +2555,7 @@
    "text": "Fotos da Cobertura · Noroeste",
    "box": {
     "x": 1039,
-    "y": 281,
+    "y": 272,
     "w": 344,
     "h": 20
    },
@@ -2581,7 +2578,7 @@
    "text": "Faltam 8 fotos para publicar",
    "box": {
     "x": 1039,
-    "y": 310,
+    "y": 301,
     "w": 344,
     "h": 19
    },
@@ -2604,7 +2601,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 329,
+    "y": 320,
     "w": 388,
     "h": 47
    },
@@ -2627,7 +2624,7 @@
    "text": "18:00",
    "box": {
     "x": 995,
-    "y": 344,
+    "y": 335,
     "w": 36,
     "h": 17
    },
@@ -2650,7 +2647,7 @@
    "text": "",
    "box": {
     "x": 1039,
-    "y": 329,
+    "y": 320,
     "w": 344,
     "h": 47
    },
@@ -2673,7 +2670,7 @@
    "text": "Prazo da contraproposta de Ana Ribeiro",
    "box": {
     "x": 1039,
-    "y": 329,
+    "y": 320,
     "w": 344,
     "h": 20
    },
@@ -2696,7 +2693,7 @@
    "text": "Negociação",
    "box": {
     "x": 1039,
-    "y": 358,
+    "y": 349,
     "w": 344,
     "h": 19
    },
@@ -2719,9 +2716,9 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 377,
+    "y": 368,
     "w": 388,
-    "h": 36
+    "h": 34
    },
    "style": {
     "display": "block",
@@ -2742,7 +2739,7 @@
    "text": "",
    "box": {
     "x": 1006,
-    "y": 388,
+    "y": 378,
     "w": 16,
     "h": 13
    },
@@ -2765,9 +2762,9 @@
    "text": "",
    "box": {
     "x": 1030,
-    "y": 378,
+    "y": 369,
     "w": 342,
-    "h": 34
+    "h": 32
    },
    "style": {
     "display": "block",
@@ -2787,9 +2784,9 @@
    "text": "",
    "box": {
     "x": 978,
-    "y": 442,
+    "y": 431,
     "w": 422,
-    "h": 158
+    "h": 157
    },
    "style": {
     "display": "flex",
@@ -2810,9 +2807,9 @@
    "text": "Seus agentes hoje",
    "box": {
     "x": 995,
-    "y": 457,
+    "y": 446,
     "w": 384,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -2832,7 +2829,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 457,
+    "y": 446,
     "w": 16,
     "h": 13
    },
@@ -2855,7 +2852,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 486,
+    "y": 474,
     "w": 388,
     "h": 73
    },
@@ -2878,7 +2875,7 @@
    "text": "Porteiro classificou 6 contatos.",
    "box": {
     "x": 995,
-    "y": 486,
+    "y": 474,
     "w": 388,
     "h": 19
    },
@@ -2901,7 +2898,7 @@
    "text": "Mensageiro enviou 4 mensagens.",
    "box": {
     "x": 995,
-    "y": 512,
+    "y": 500,
     "w": 388,
     "h": 19
    },
@@ -2924,7 +2921,7 @@
    "text": "Negociador respondeu 1 contraproposta.",
    "box": {
     "x": 995,
-    "y": 539,
+    "y": 527,
     "w": 388,
     "h": 19
    },
@@ -2947,7 +2944,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 558,
+    "y": 546,
     "w": 388,
     "h": 25
    },
@@ -2969,9 +2966,9 @@
    "label": "",
    "text": "Ver e desfazer",
    "box": {
-    "x": 1297,
-    "y": 558,
-    "w": 86,
+    "x": 1294,
+    "y": 546,
+    "w": 89,
     "h": 25
    },
    "style": {
@@ -2992,9 +2989,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1297,
-    "y": 558,
-    "w": 86,
+    "x": 1294,
+    "y": 546,
+    "w": 89,
     "h": 25
    },
    "style": {
@@ -3002,7 +2999,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }

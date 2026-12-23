@@ -2,23 +2,20 @@
  "tela": "R5-Estudio-peca",
  "titulo": "Celular · Estúdio · a peça aberta (celular)",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Estúdio",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 1106
+  "altura_conteudo": 1082
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/estudio.js",
  "imagem": "specs/layout/png/R5-Estudio-peca.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 1106
+    "h": 1082
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 136
+    "h": 127
    },
    "style": {
     "display": "flex",
@@ -72,10 +69,10 @@
    "label": "",
    "text": "Casa com piscina no Jardim Botânico",
    "box": {
-    "x": 119,
+    "x": 123,
     "y": 8,
-    "w": 259,
-    "h": 52
+    "w": 255,
+    "h": 46
    },
    "style": {
     "display": "block",
@@ -94,10 +91,10 @@
    "label": "",
    "text": "Carrossel · 5 imagens · espera você",
    "box": {
-    "x": 119,
-    "y": 64,
-    "w": 259,
-    "h": 18
+    "x": 123,
+    "y": 58,
+    "w": 255,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -117,9 +114,9 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 29,
-    "w": 95,
-    "h": 33
+    "y": 25,
+    "w": 99,
+    "h": 31
    },
    "style": {
     "display": "flex",
@@ -140,18 +137,18 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 29,
-    "w": 95,
-    "h": 33
+    "y": 25,
+    "w": 99,
+    "h": 31
    },
    "style": {
     "display": "flex",
     "direction": "row",
     "gap": "6px",
     "padding": "8px 14px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -162,7 +159,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 38,
+    "y": 34,
     "w": 18,
     "h": 14
    },
@@ -185,9 +182,9 @@
    "text": "Estúdio",
    "box": {
     "x": 50,
-    "y": 37,
-    "w": 44,
-    "h": 17
+    "y": 33,
+    "w": 48,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -207,7 +204,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 98,
+    "y": 89,
     "w": 197,
     "h": 34
    },
@@ -230,7 +227,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 101,
+    "y": 92,
     "w": 48,
     "h": 29
    },
@@ -253,7 +250,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 101,
+    "y": 92,
     "w": 48,
     "h": 29
    },
@@ -262,9 +259,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -275,7 +272,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 109,
+    "y": 100,
     "w": 16,
     "h": 13
    },
@@ -298,7 +295,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 101,
+    "y": 92,
     "w": 48,
     "h": 29
    },
@@ -321,7 +318,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 101,
+    "y": 92,
     "w": 48,
     "h": 29
    },
@@ -330,9 +327,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -343,7 +340,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 109,
+    "y": 100,
     "w": 16,
     "h": 13
    },
@@ -366,7 +363,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 98,
+    "y": 89,
     "w": 85,
     "h": 34
    },
@@ -389,7 +386,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 98,
+    "y": 89,
     "w": 85,
     "h": 34
    },
@@ -412,7 +409,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 98,
+    "y": 89,
     "w": 85,
     "h": 34
    },
@@ -421,7 +418,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -434,7 +431,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 109,
+    "y": 100,
     "w": 16,
     "h": 13
    },
@@ -457,9 +454,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 156,
+    "y": 147,
     "w": 382,
-    "h": 942
+    "h": 927
    },
    "style": {
     "display": "flex",
@@ -480,7 +477,7 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 172,
+    "y": 163,
     "w": 350,
     "h": 301
    },
@@ -503,9 +500,9 @@
    "text": "Arte",
    "box": {
     "x": 37,
-    "y": 193,
+    "y": 184,
     "w": 272,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -525,7 +522,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 193,
+    "y": 184,
     "w": 16,
     "h": 13
    },
@@ -548,7 +545,7 @@
    "text": "",
    "box": {
     "x": 313,
-    "y": 187,
+    "y": 178,
     "w": 40,
     "h": 28
    },
@@ -571,9 +568,9 @@
    "text": "",
    "box": {
     "x": 316,
-    "y": 191,
+    "y": 182,
     "w": 35,
-    "h": 21
+    "h": 20
    },
    "style": {
     "display": "block",
@@ -594,7 +591,7 @@
    "text": "",
    "box": {
     "x": 316,
-    "y": 191,
+    "y": 182,
     "w": 35,
     "h": 20
    },
@@ -603,7 +600,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -616,7 +613,7 @@
    "text": "",
    "box": {
     "x": 326,
-    "y": 195,
+    "y": 186,
     "w": 15,
     "h": 12
    },
@@ -639,7 +636,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 227,
+    "y": 218,
     "w": 316,
     "h": 229
    },
@@ -662,7 +659,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 227,
+    "y": 218,
     "w": 316,
     "h": 160
    },
@@ -685,7 +682,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 227,
+    "y": 218,
     "w": 76,
     "h": 76
    },
@@ -708,7 +705,7 @@
    "text": "",
    "box": {
     "x": 58,
-    "y": 252,
+    "y": 243,
     "w": 34,
     "h": 27
    },
@@ -731,7 +728,7 @@
    "text": "",
    "box": {
     "x": 121,
-    "y": 227,
+    "y": 218,
     "w": 76,
     "h": 76
    },
@@ -754,7 +751,7 @@
    "text": "",
    "box": {
     "x": 142,
-    "y": 252,
+    "y": 243,
     "w": 34,
     "h": 27
    },
@@ -777,7 +774,7 @@
    "text": "",
    "box": {
     "x": 205,
-    "y": 227,
+    "y": 218,
     "w": 76,
     "h": 76
    },
@@ -800,7 +797,7 @@
    "text": "",
    "box": {
     "x": 226,
-    "y": 252,
+    "y": 243,
     "w": 34,
     "h": 27
    },
@@ -823,7 +820,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 311,
+    "y": 302,
     "w": 76,
     "h": 76
    },
@@ -846,7 +843,7 @@
    "text": "",
    "box": {
     "x": 58,
-    "y": 336,
+    "y": 327,
     "w": 34,
     "h": 27
    },
@@ -869,7 +866,7 @@
    "text": "",
    "box": {
     "x": 121,
-    "y": 311,
+    "y": 302,
     "w": 76,
     "h": 76
    },
@@ -892,7 +889,7 @@
    "text": "",
    "box": {
     "x": 142,
-    "y": 336,
+    "y": 327,
     "w": 34,
     "h": 27
    },
@@ -915,7 +912,7 @@
    "text": "Carrossel com 5 imagens, feito no Canva.",
    "box": {
     "x": 37,
-    "y": 395,
+    "y": 386,
     "w": 316,
     "h": 19
    },
@@ -938,7 +935,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 422,
+    "y": 413,
     "w": 316,
     "h": 34
    },
@@ -961,8 +958,8 @@
    "text": "Abrir no Canva",
    "box": {
     "x": 37,
-    "y": 422,
-    "w": 143,
+    "y": 413,
+    "w": 147,
     "h": 34
    },
    "style": {
@@ -984,8 +981,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 422,
-    "w": 143,
+    "y": 413,
+    "w": 147,
     "h": 34
    },
    "style": {
@@ -993,9 +990,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1006,7 +1003,7 @@
    "text": "",
    "box": {
     "x": 53,
-    "y": 433,
+    "y": 424,
     "w": 16,
     "h": 13
    },
@@ -1029,9 +1026,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 485,
+    "y": 476,
     "w": 350,
-    "h": 219
+    "h": 210
    },
    "style": {
     "display": "flex",
@@ -1052,9 +1049,9 @@
    "text": "Legenda",
    "box": {
     "x": 37,
-    "y": 500,
+    "y": 491,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1074,7 +1071,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 500,
+    "y": 491,
     "w": 16,
     "h": 13
    },
@@ -1097,9 +1094,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 529,
+    "y": 519,
     "w": 316,
-    "h": 158
+    "h": 150
    },
    "style": {
     "display": "flex",
@@ -1120,9 +1117,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 529,
+    "y": 519,
     "w": 316,
-    "h": 90
+    "h": 82
    },
    "style": {
     "display": "block",
@@ -1143,9 +1140,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 530,
+    "y": 520,
     "w": 294,
-    "h": 88
+    "h": 80
    },
    "style": {
     "display": "block",
@@ -1165,7 +1162,7 @@
    "text": "#jardimbotanico #casacompiscina #brasilia",
    "box": {
     "x": 37,
-    "y": 627,
+    "y": 609,
     "w": 316,
     "h": 17
    },
@@ -1188,7 +1185,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 653,
+    "y": 635,
     "w": 316,
     "h": 34
    },
@@ -1211,8 +1208,8 @@
    "text": "Salvar",
    "box": {
     "x": 37,
-    "y": 653,
-    "w": 69,
+    "y": 635,
+    "w": 71,
     "h": 34
    },
    "style": {
@@ -1234,8 +1231,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 653,
-    "w": 69,
+    "y": 635,
+    "w": 71,
     "h": 34
    },
    "style": {
@@ -1243,9 +1240,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1255,9 +1252,9 @@
    "label": "",
    "text": "Reescrever",
    "box": {
-    "x": 114,
-    "y": 653,
-    "w": 120,
+    "x": 116,
+    "y": 635,
+    "w": 124,
     "h": 34
    },
    "style": {
@@ -1278,9 +1275,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 114,
-    "y": 653,
-    "w": 120,
+    "x": 116,
+    "y": 635,
+    "w": 124,
     "h": 34
    },
    "style": {
@@ -1288,7 +1285,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -1300,8 +1297,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 130,
-    "y": 663,
+    "x": 132,
+    "y": 645,
     "w": 16,
     "h": 13
    },
@@ -1324,9 +1321,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 716,
+    "y": 698,
     "w": 350,
-    "h": 366
+    "h": 360
    },
    "style": {
     "display": "flex",
@@ -1347,9 +1344,9 @@
    "text": "Publicação",
    "box": {
     "x": 37,
-    "y": 736,
+    "y": 719,
     "w": 272,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1369,7 +1366,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 736,
+    "y": 719,
     "w": 16,
     "h": 13
    },
@@ -1392,7 +1389,7 @@
    "text": "",
    "box": {
     "x": 313,
-    "y": 731,
+    "y": 713,
     "w": 40,
     "h": 28
    },
@@ -1415,9 +1412,9 @@
    "text": "",
    "box": {
     "x": 316,
-    "y": 734,
+    "y": 717,
     "w": 35,
-    "h": 21
+    "h": 20
    },
    "style": {
     "display": "block",
@@ -1438,7 +1435,7 @@
    "text": "",
    "box": {
     "x": 316,
-    "y": 734,
+    "y": 717,
     "w": 35,
     "h": 20
    },
@@ -1447,7 +1444,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -1460,7 +1457,7 @@
    "text": "",
    "box": {
     "x": 326,
-    "y": 738,
+    "y": 721,
     "w": 15,
     "h": 12
    },
@@ -1483,9 +1480,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 771,
+    "y": 753,
     "w": 316,
-    "h": 294
+    "h": 288
    },
    "style": {
     "display": "flex",
@@ -1506,9 +1503,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 771,
+    "y": 753,
     "w": 316,
-    "h": 121
+    "h": 115
    },
    "style": {
     "display": "flex",
@@ -1529,9 +1526,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 771,
+    "y": 753,
     "w": 316,
-    "h": 51
+    "h": 49
    },
    "style": {
     "display": "flex",
@@ -1552,7 +1549,7 @@
    "text": "Quando",
    "box": {
     "x": 37,
-    "y": 771,
+    "y": 753,
     "w": 316,
     "h": 17
    },
@@ -1575,9 +1572,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 796,
+    "y": 778,
     "w": 316,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -1598,9 +1595,9 @@
    "text": "Agora",
    "box": {
     "x": 37,
-    "y": 796,
+    "y": 778,
     "w": 58,
-    "h": 26
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1609,7 +1606,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/400",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1620,9 +1617,9 @@
    "text": "Agendar",
    "box": {
     "x": 103,
-    "y": 796,
-    "w": 72,
-    "h": 26
+    "y": 778,
+    "w": 75,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -1631,7 +1628,7 @@
     "padding": "4px 12px",
     "radius": "999px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -1642,9 +1639,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 834,
+    "y": 814,
     "w": 316,
-    "h": 58
+    "h": 54
    },
    "style": {
     "display": "block",
@@ -1665,9 +1662,9 @@
    "text": "Dia e hora",
    "box": {
     "x": 37,
-    "y": 834,
+    "y": 814,
     "w": 316,
-    "h": 16
+    "h": 14
    },
    "style": {
     "display": "block",
@@ -1687,9 +1684,9 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 855,
+    "y": 833,
     "w": 294,
-    "h": 36
+    "h": 34
    },
    "style": {
     "display": "block",
@@ -1709,7 +1706,7 @@
    "text": "Sai no Instagram @rafaelgualberto.",
    "box": {
     "x": 37,
-    "y": 900,
+    "y": 876,
     "w": 316,
     "h": 19
    },
@@ -1732,7 +1729,7 @@
    "text": "Adicione seu CRECI ao perfil para que ele apareça nos anúncios.",
    "box": {
     "x": 37,
-    "y": 927,
+    "y": 903,
     "w": 316,
     "h": 96
    },
@@ -1755,7 +1752,7 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 942,
+    "y": 918,
     "w": 16,
     "h": 13
    },
@@ -1777,9 +1774,9 @@
    "label": "",
    "text": "Seu perfil",
    "box": {
-    "x": 265,
-    "y": 985,
-    "w": 71,
+    "x": 261,
+    "y": 961,
+    "w": 75,
     "h": 25
    },
    "style": {
@@ -1800,9 +1797,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 265,
-    "y": 985,
-    "w": 71,
+    "x": 261,
+    "y": 961,
+    "w": 75,
     "h": 25
    },
    "style": {
@@ -1810,9 +1807,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px 10px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -1823,7 +1820,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1031,
+    "y": 1007,
     "w": 316,
     "h": 34
    },
@@ -1846,8 +1843,8 @@
    "text": "Aprovar e agendar",
    "box": {
     "x": 37,
-    "y": 1031,
-    "w": 164,
+    "y": 1007,
+    "w": 169,
     "h": 34
    },
    "style": {
@@ -1869,8 +1866,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1031,
-    "w": 164,
+    "y": 1007,
+    "w": 169,
     "h": 34
    },
    "style": {
@@ -1878,7 +1875,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -1891,7 +1888,7 @@
    "text": "",
    "box": {
     "x": 53,
-    "y": 1041,
+    "y": 1017,
     "w": 16,
     "h": 13
    },

@@ -24,9 +24,9 @@ specs/telas/                       mockups HTML estáticos de cada tela (abrir i
 specs/telas/rodada4/               mockup da rodada 4 (38 telas e o mapa R4Mapa.html; README com a lista): referência de trabalho do arco #360, abaixo de specs/layout/
 specs/fluxo_de_negocio.md          fluxo de negócio e agentes: estados, envelope, verbos (tipo_acao), agentes, Página pública, blocos B1 a B16
 specs/plano_fluxo_e_interface.md   plano das duas frentes do arco #360 (fluxo e interface) e a ordem combinada
-specs/plano_rodada5.md             plano da rodada 5 da interface (proposta, aguarda o dono): diagnóstico, decisões D-159 a D-172, acréscimos de fluxo N1 a N4 e a ordem das issues
+specs/plano_rodada5.md             plano da rodada 5 da interface (proposta, aguarda o dono): diagnóstico, decisões D-159 a D-173, acréscimos de fluxo N1 a N4 e a ordem das issues
 specs/rodada5_issues.md            o texto de cada issue da rodada 5, pronto para criar (nenhuma criada antes da ordem do dono)
-specs/telas/rodada5/               mockup da rodada 5: REGRAS.md (como compor uma tela), ROTEIRO.md (tela a tela), telas/ (fontes), temas/ e montar.mjs; as imagens são as R5-* de specs/layout/
+specs/telas/rodada5/               mockup da rodada 5: REGRAS.md (como compor uma tela), ROTEIRO.md (tela a tela), telas/ (fontes) e montar.mjs; as imagens são as R5-* de specs/layout/
 specs/layout/                      referência visual oficial, versão 2 (moldura do shell): README.md (contrato), png/ (25 imagens, área da app 1289 px e 390 × 844) e 25 .layout.json (medidas); ver regra abaixo
 specs/decisoes_etapa3.md           respostas do dono às decisões da etapa 3 (D-114 a D-120) e o grupo 1 fechado
 specs/stack_funcional.md           intenção de produto sem amarras de plataforma (consulta)

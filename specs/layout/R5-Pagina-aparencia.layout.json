@@ -2,23 +2,20 @@
  "tela": "R5-Pagina-aparencia",
  "titulo": "Celular · Página · Aparência",
  "versao_referencia": 4,
- "aprovacao": "proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)",
+ "aprovacao": "aprovada pelo dono na conversa de 23/12/2026 (estrutura e medidas); passa a valer como referência com o merge do PR #444",
  "grupo": "Página",
  "roteiro": "specs/telas/rodada5/ROTEIRO.md",
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 1140
+  "altura_conteudo": 1100
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/pagina.js",
  "imagem": "specs/layout/png/R5-Pagina-aparencia.png",
  "primitivos": "a tela foi montada com os primitivos urbi-* reais do shell (campo primitivo em cada nó); as medidas são as do primitivo, não uma imitação",
- "tema": "tema de app proposto \"tinta\" (specs/telas/rodada5/temas/tinta.css), esquema escuro",
+ "tema": "tema nativo da plataforma \"urbiverso\", esquema escuro; o app não tem tema próprio, e a cor não é normativa (segue o tema e o esquema de cada pessoa)",
  "shell": "homologação (pinguim)",
- "fontes_carregadas": [
-  "Hanken Grotesk"
- ],
  "nos": [
   {
    "id": 1,
@@ -30,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 1140
+    "h": 1100
    },
    "style": {
     "display": "flex",
@@ -53,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 110
+    "h": 104
    },
    "style": {
     "display": "flex",
@@ -74,8 +71,8 @@
    "box": {
     "x": 12,
     "y": 8,
-    "w": 163,
-    "h": 26
+    "w": 166,
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -95,9 +92,9 @@
    "text": "No ar. Atualizada há 2 dias.",
    "box": {
     "x": 12,
-    "y": 38,
-    "w": 163,
-    "h": 18
+    "y": 35,
+    "w": 166,
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -117,7 +114,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 72,
+    "y": 66,
     "w": 253,
     "h": 34
    },
@@ -140,7 +137,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -163,7 +160,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -186,7 +183,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -195,9 +192,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -208,7 +205,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -231,7 +228,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -254,7 +251,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -263,9 +260,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -276,7 +273,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -299,7 +296,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -322,7 +319,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 75,
+    "y": 69,
     "w": 48,
     "h": 29
    },
@@ -331,9 +328,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -344,7 +341,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -367,7 +364,7 @@
    "text": "",
    "box": {
     "x": 181,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -390,7 +387,7 @@
    "text": "Criar",
    "box": {
     "x": 181,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -413,7 +410,7 @@
    "text": "",
    "box": {
     "x": 181,
-    "y": 72,
+    "y": 66,
     "w": 85,
     "h": 34
    },
@@ -422,7 +419,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -435,7 +432,7 @@
    "text": "",
    "box": {
     "x": 197,
-    "y": 83,
+    "y": 77,
     "w": 16,
     "h": 13
    },
@@ -458,9 +455,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 130,
+    "y": 124,
     "w": 382,
-    "h": 1002
+    "h": 968
    },
    "style": {
     "display": "flex",
@@ -481,7 +478,7 @@
    "text": "Ver a prévia",
    "box": {
     "x": 20,
-    "y": 146,
+    "y": 140,
     "w": 350,
     "h": 34
    },
@@ -504,7 +501,7 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 146,
+    "y": 140,
     "w": 350,
     "h": 34
    },
@@ -513,9 +510,9 @@
     "direction": "row",
     "gap": "6px",
     "padding": "8px 16px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "13px/600",
-    "bg": "rgba(244, 241, 234, 0.086)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -525,8 +522,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 149,
-    "y": 157,
+    "x": 147,
+    "y": 151,
     "w": 16,
     "h": 13
    },
@@ -549,9 +546,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 192,
+    "y": 186,
     "w": 350,
-    "h": 924
+    "h": 890
    },
    "style": {
     "display": "flex",
@@ -572,18 +569,18 @@
    "text": "Conteúdo",
    "box": {
     "x": 36,
-    "y": 200,
+    "y": 194,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -594,18 +591,18 @@
    "text": "Aparência",
    "box": {
     "x": 142,
-    "y": 200,
+    "y": 194,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.1)"
+    "bg": "rgba(42, 169, 224, 0.12)"
    }
   },
   {
@@ -616,18 +613,18 @@
    "text": "Números",
    "box": {
     "x": 248,
-    "y": 200,
+    "y": 194,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -638,18 +635,18 @@
    "text": "Endereço",
    "box": {
     "x": 354,
-    "y": 200,
+    "y": 194,
     "w": 100,
-    "h": 38
+    "h": 36
    },
    "style": {
     "display": "flex",
     "direction": "column",
     "gap": "4px",
     "padding": "10px 8px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(244, 241, 234, 0.043)"
+    "bg": "rgba(255, 255, 255, 0.04)"
    }
   },
   {
@@ -660,9 +657,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 246,
+    "y": 238,
     "w": 350,
-    "h": 870
+    "h": 838
    },
    "style": {
     "display": "flex",
@@ -683,9 +680,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 246,
+    "y": 238,
     "w": 350,
-    "h": 659
+    "h": 628
    },
    "style": {
     "display": "flex",
@@ -706,9 +703,9 @@
    "text": "Modelo",
    "box": {
     "x": 37,
-    "y": 261,
+    "y": 253,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -728,7 +725,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 261,
+    "y": 253,
     "w": 16,
     "h": 13
    },
@@ -751,9 +748,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 290,
+    "y": 281,
     "w": 316,
-    "h": 598
+    "h": 568
    },
    "style": {
     "display": "flex",
@@ -774,9 +771,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 290,
+    "y": 281,
     "w": 316,
-    "h": 555
+    "h": 525
    },
    "style": {
     "display": "flex",
@@ -797,9 +794,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 290,
+    "y": 281,
     "w": 316,
-    "h": 131
+    "h": 128
    },
    "style": {
     "display": "flex",
@@ -820,9 +817,9 @@
    "text": "Miami",
    "box": {
     "x": 54,
-    "y": 305,
+    "y": 296,
     "w": 282,
-    "h": 17
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -842,9 +839,9 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 334,
+    "y": 323,
     "w": 282,
-    "h": 70
+    "h": 69
    },
    "style": {
     "display": "flex",
@@ -865,7 +862,7 @@
    "text": "Fundo escuro, letras de revista e detalhes em neon rosa e turquesa",
    "box": {
     "x": 54,
-    "y": 334,
+    "y": 323,
     "w": 282,
     "h": 38
    },
@@ -888,9 +885,9 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 380,
+    "y": 369,
     "w": 282,
-    "h": 25
+    "h": 24
    },
    "style": {
     "display": "flex",
@@ -911,9 +908,9 @@
    "text": "Em uso",
    "box": {
     "x": 54,
-    "y": 380,
-    "w": 54,
-    "h": 25
+    "y": 369,
+    "w": 58,
+    "h": 24
    },
    "style": {
     "display": "block",
@@ -934,9 +931,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 434,
+    "y": 422,
     "w": 316,
-    "h": 80
+    "h": 78
    },
    "style": {
     "display": "flex",
@@ -957,9 +954,9 @@
    "text": "Clássico",
    "box": {
     "x": 54,
-    "y": 449,
+    "y": 437,
     "w": 282,
-    "h": 17
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -979,7 +976,7 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 478,
+    "y": 464,
     "w": 282,
     "h": 19
    },
@@ -1002,7 +999,7 @@
    "text": "Capa na cor da marca e foto redonda ao centro",
    "box": {
     "x": 54,
-    "y": 478,
+    "y": 464,
     "w": 282,
     "h": 19
    },
@@ -1025,9 +1022,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 526,
+    "y": 512,
     "w": 316,
-    "h": 99
+    "h": 97
    },
    "style": {
     "display": "flex",
@@ -1048,9 +1045,9 @@
    "text": "Moderno",
    "box": {
     "x": 54,
-    "y": 541,
+    "y": 527,
     "w": 282,
-    "h": 17
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1070,7 +1067,7 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 570,
+    "y": 554,
     "w": 282,
     "h": 38
    },
@@ -1093,7 +1090,7 @@
    "text": "Sua foto grande na capa e cartões arredondados",
    "box": {
     "x": 54,
-    "y": 570,
+    "y": 554,
     "w": 282,
     "h": 38
    },
@@ -1116,9 +1113,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 636,
+    "y": 620,
     "w": 316,
-    "h": 99
+    "h": 97
    },
    "style": {
     "display": "flex",
@@ -1139,9 +1136,9 @@
    "text": "Minimalista",
    "box": {
     "x": 54,
-    "y": 651,
+    "y": 635,
     "w": 282,
-    "h": 17
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1161,7 +1158,7 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 680,
+    "y": 662,
     "w": 282,
     "h": 38
    },
@@ -1184,7 +1181,7 @@
    "text": "Fundo branco, letras grandes e cor só nos detalhes",
    "box": {
     "x": 54,
-    "y": 680,
+    "y": 662,
     "w": 282,
     "h": 38
    },
@@ -1207,9 +1204,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 747,
+    "y": 729,
     "w": 316,
-    "h": 99
+    "h": 78
    },
    "style": {
     "display": "flex",
@@ -1230,9 +1227,9 @@
    "text": "Vitrine",
    "box": {
     "x": 54,
-    "y": 762,
+    "y": 744,
     "w": 282,
-    "h": 17
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -1252,9 +1249,9 @@
    "text": "",
    "box": {
     "x": 54,
-    "y": 791,
+    "y": 771,
     "w": 282,
-    "h": 38
+    "h": 19
    },
    "style": {
     "display": "flex",
@@ -1275,9 +1272,9 @@
    "text": "Capa compacta e busca de imóveis logo no topo",
    "box": {
     "x": 54,
-    "y": 791,
+    "y": 771,
     "w": 282,
-    "h": 38
+    "h": 19
    },
    "style": {
     "display": "flex",
@@ -1298,7 +1295,7 @@
    "text": "Escolher um modelo muda a prévia na hora e já vale na Página no ar.",
    "box": {
     "x": 37,
-    "y": 854,
+    "y": 815,
     "w": 316,
     "h": 35
    },
@@ -1321,9 +1318,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 913,
+    "y": 875,
     "w": 350,
-    "h": 203
+    "h": 202
    },
    "style": {
     "display": "flex",
@@ -1344,9 +1341,9 @@
    "text": "Sua marca",
    "box": {
     "x": 37,
-    "y": 928,
+    "y": 890,
     "w": 312,
-    "h": 17
+    "h": 16
    },
    "style": {
     "display": "block",
@@ -1366,7 +1363,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 928,
+    "y": 890,
     "w": 16,
     "h": 13
    },
@@ -1389,7 +1386,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 957,
+    "y": 918,
     "w": 316,
     "h": 142
    },
@@ -1412,7 +1409,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 957,
+    "y": 918,
     "w": 316,
     "h": 66
    },
@@ -1435,7 +1432,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 964,
+    "y": 924,
     "w": 52,
     "h": 52
    },
@@ -1458,7 +1455,7 @@
    "text": "",
    "box": {
     "x": 52,
-    "y": 981,
+    "y": 941,
     "w": 23,
     "h": 18
    },
@@ -1481,7 +1478,7 @@
    "text": "",
    "box": {
     "x": 97,
-    "y": 957,
+    "y": 918,
     "w": 256,
     "h": 66
    },
@@ -1504,7 +1501,7 @@
    "text": "Logo, cores e tom de voz",
    "box": {
     "x": 97,
-    "y": 957,
+    "y": 918,
     "w": 256,
     "h": 20
    },
@@ -1527,7 +1524,7 @@
    "text": "A mesma marca vale na Página, no Estúdio, nas seleções e no portal do cliente.",
    "box": {
     "x": 97,
-    "y": 986,
+    "y": 946,
     "w": 256,
     "h": 38
    },
@@ -1550,7 +1547,7 @@
    "text": "No modelo Miami as cores são as do próprio modelo; nos outros, a Página usa a co",
    "box": {
     "x": 37,
-    "y": 1031,
+    "y": 991,
     "w": 316,
     "h": 35
    },
@@ -1573,7 +1570,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1074,
+    "y": 1034,
     "w": 316,
     "h": 25
    },
@@ -1595,9 +1592,9 @@
    "label": "",
    "text": "Editar em Ajustes › Seu perfil",
    "box": {
-    "x": 168,
-    "y": 1074,
-    "w": 185,
+    "x": 158,
+    "y": 1034,
+    "w": 195,
     "h": 25
    },
    "style": {
@@ -1618,9 +1615,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 168,
-    "y": 1074,
-    "w": 185,
+    "x": 158,
+    "y": 1034,
+    "w": 195,
     "h": 25
    },
    "style": {
@@ -1628,7 +1625,7 @@
     "direction": "row",
     "gap": "6px",
     "padding": "4px",
-    "radius": "10px",
+    "radius": "8px",
     "font": "12px/600",
     "bg": "rgba(0, 0, 0, 0)"
    }
@@ -1640,8 +1637,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 172,
-    "y": 1081,
+    "x": 162,
+    "y": 1041,
     "w": 15,
     "h": 12
    },
