@@ -1,18 +1,19 @@
 import { html, type TemplateResult } from 'lit';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { buscaDoGesto, formularioEnviar, gesto, juntarDataHora, opcoes, ROTULO_TIPO_ATIVIDADE } from './apoio.js';
+import { gesto } from './apoio.js';
+import { contatoDoEndereco } from './enderecos.js';
 import { fecharMenu } from './visual.js';
-import { TAREFA_CRIADA } from './telas/agenda.js';
 import { contatoEmFoco } from './telas/assistente.js';
 import { abrirNegociacao, novaProposta } from './telas/negociacoes.js';
+import { abrirNovaTarefa, abrirNovaVisita } from './telas/nova-atividade.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
 // Menu Criar (spec 11.0.1 e 11.7; rodada 5): Novo cliente · Novo imóvel · Nova tarefa · Nova visita · Nova
 // proposta · Nova peça, no cabeçalho de toda tela do corretor. O Novo imóvel abre a tela de 4 passos (`/imoveis/novo`,
 // P07); as outras abrem a criação que já existe na tela
-// dela, pedida por `?criar=<tipo>` (a tela consome o parâmetro: `pedidoDeCriar`), ou, na tarefa e na visita, um
-// formulário próprio com o cliente em foco já escolhido. "Nova proposta" também abre um formulário
+// dela, pedida por `?criar=<tipo>` (a tela consome o parâmetro: `pedidoDeCriar`), ou, na tarefa e na visita, a
+// janela própria (`telas/nova-atividade.ts`) com o cliente em foco já escolhido. "Nova proposta" também abre um formulário
 // (cliente, imóvel e a oferta) e depois a negociação em Clientes › Negociações (P15).
 
 /** `post` é a Nova peça: o id segue o endereço `?criar=post`, que a ficha do imóvel e os links antigos usam. */
@@ -43,59 +44,19 @@ export function destinoDeCriar(opcao: OpcaoCriar, _sub: string, _busca = ''): st
   }
 }
 
-/** Nova visita (11.7): cliente, imóvel e horário, com o cliente da ficha aberta já escolhido. */
+/** Nova visita (11.7), com o cliente da ficha aberta já escolhido; marcada, abre a ficha dele, se ela já não é a tela aberta. */
 export async function novaVisita() {
-  // Um gesto da conta de agora: trocada com o formulário aberto ou o envio em voo, nada é enviado nem aberto.
+  // Um gesto da conta de agora: trocada com a janela aberta ou o envio em voo, nada é enviado nem aberto.
   const vida = gesto();
-  const foco = contatoEmFoco();
-  const r = await formularioEnviar(
-    'Nova visita',
-    [
-      { nome: 'contato_id', tipo: 'busca', rotulo: 'Cliente', obrigatorio: true, valor: foco?.id ?? null, rotuloValor: foco?.nome, placeholder: 'Nome ou telefone', buscar: buscaDoGesto(vida, '/contatos', (c) => c.nome) },
-      { nome: 'imovel_id', tipo: 'busca', rotulo: 'Imóvel (opcional)', placeholder: 'Código, bairro ou título', buscar: buscaDoGesto(vida, '/imoveis', (i) => `${i.codigo} · ${i.titulo ?? i.bairro ?? ''}`) },
-      { nome: 'dia', tipo: 'data', rotulo: 'Dia', obrigatorio: true },
-      { nome: 'hora', tipo: 'texto', rotulo: 'Hora', valor: '10:00' },
-      { nome: 'local', tipo: 'texto', rotulo: 'Local (opcional)' },
-    ],
-    'POST',
-    '/atividades',
-    (v) => ({ tipo: 'visita', titulo: 'Visita', quando: juntarDataHora(v.dia, v.hora), local: v.local, contato_id: v.contato_id, imovel_id: v.imovel_id ?? undefined }),
-    { gesto: vida },
-  );
-  if (r?.id && r.contato_id && vida.vivo()) urbiVerso.navegarSub(`/clientes/${r.contato_id}`);
+  const r = await abrirNovaVisita({ contato: contatoEmFoco() });
+  if (!r?.id || !r.contato_id || !vida.vivo()) return;
+  // A ficha dele já aberta (pela Lista ou pelo Funil) relê os dados pelo aviso da atividade: navegar a recriaria e
+  // perderia a aba e o rascunho.
+  if (contatoDoEndereco(urbiVerso.subRota(), window.location.search) !== Number(r.contato_id)) urbiVerso.navegarSub(`/clientes/${r.contato_id}`);
 }
 
-/** Os tipos da Nova tarefa: os da agenda, sem a visita, que tem a opção própria (com o imóvel). */
-const TIPOS_TAREFA = Object.fromEntries(Object.entries(ROTULO_TIPO_ATIVIDADE).filter(([t]) => t !== 'visita'));
-
-/**
- * Nova tarefa (rodada 5): o que fazer, quando e, se houver, com quem; o cliente da ficha aberta já vem escolhido.
- * É o formulário simples; a janela definitiva é da R5-04 (#448). Fica na tela em que o corretor está; no Início,
- * os dados são relidos para a tarefa aparecer. Nada é recriado, e os rascunhos ficam.
- */
-export async function novaTarefa() {
-  const vida = gesto();
-  const foco = contatoEmFoco();
-  const r = await formularioEnviar(
-    'Nova tarefa',
-    [
-      { nome: 'titulo', tipo: 'texto', rotulo: 'O que fazer', obrigatorio: true },
-      { nome: 'tipo', tipo: 'selecao', rotulo: 'Tipo', valor: 'tarefa', opcoes: opcoes(TIPOS_TAREFA) },
-      { nome: 'dia', tipo: 'data', rotulo: 'Dia', obrigatorio: true },
-      { nome: 'hora', tipo: 'texto', rotulo: 'Hora', valor: '09:00' },
-      { nome: 'contato_id', tipo: 'busca', rotulo: 'Cliente (opcional)', valor: foco?.id ?? null, rotuloValor: foco?.nome, placeholder: 'Nome ou telefone', buscar: buscaDoGesto(vida, '/contatos', (c) => c.nome) },
-    ],
-    'POST',
-    '/atividades',
-    (v) => ({ tipo: v.tipo || 'tarefa', titulo: v.titulo, quando: juntarDataHora(v.dia, v.hora), contato_id: v.contato_id ?? undefined }),
-    { gesto: vida },
-  );
-  if (!r?.id || !vida.vivo()) return;
-  urbiVerso.notificar('Tarefa criada. Ela aparece na Agenda do Início.', 'sucesso');
-  // Só avisa, sem mexer no endereço nem recriar a tela: quem mostra pendências relê os próprios dados (o Início,
-  // pelo `index.ts`, e a Agenda aberta nele). O `popstate` recriava tudo e apagava o que se digitava no Assistente.
-  window.dispatchEvent(new CustomEvent(TAREFA_CRIADA));
-}
+/** Nova tarefa, com o cliente da ficha aberta já escolhido. O corretor fica na tela em que está. */
+export const novaTarefa = () => abrirNovaTarefa({ contato: contatoEmFoco() });
 
 /**
  * Vai para a sub-rota levando a query. `navegarSub` não promete preservá-la; o overview.md diz que `subRota()` deriva a

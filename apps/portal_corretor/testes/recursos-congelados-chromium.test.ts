@@ -325,3 +325,22 @@ test('ligado: entrar direto em /imoveis mostra a aba Empreendimentos com o total
   // As quatro leituras de `por_pagina=1` são só as contagens dos chips (Todos, Publicados, Rascunhos, Vendidos).
   assert.equal(e.chamadas.filter((c) => c.startsWith('GET /imoveis?') && !c.includes('por_pagina=1')).length, 1, e.chamadas.join('\n'));
 });
+
+test('ligado, com a primeira leitura do interruptor falhando: o próximo evento de contexto a refaz e a aba Empreendimentos aparece', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  let antes: boolean | undefined;
+  const e = await abrir(pw, '/imoveis', 'falha', async (pagina) => {
+    antes = await pagina.evaluate(() => (window as any).textos().includes('Empreendimentos'));
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.CONTA_FALHA = false;
+      w.LIGADO = true;
+      window.dispatchEvent(new CustomEvent('urbi:contexto-app', { detail: { ...w.urbiVerso.contexto(), appId: 'portal_corretor' } }));
+    });
+    await pagina.waitForTimeout(400);
+  });
+  assert.equal(antes, false, 'a falha vale como desligado');
+  assert.deepEqual(e.abasImoveis, [['carteira', 'empreendimentos']]);
+  assert.equal(e.chamadas.filter((c) => c === 'GET /conta').length, 2);
+});

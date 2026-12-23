@@ -64,9 +64,7 @@ const formas = {
   meio: ['R5-Pagina-conteudo-computador', 688, 688, 'Conversão e Números'],
 };
 const cel = await medir(390);
-const solto = await medir(1289, { centroSolto: true });
 console.log('celular 390:', JSON.stringify(cel));
-console.log('centro solto 1289:', JSON.stringify(solto));
 console.log('\n| Forma | Referência R5 (esquerda · direita) | Moldura (esquerda · direita) | Diferença | Telas |');
 console.log('|---|---|---|---|---|');
 const sinal = (n) => `${n > 0 ? '+' : ''}${n}`;

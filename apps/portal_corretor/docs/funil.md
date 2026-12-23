@@ -252,8 +252,7 @@ linhas compactas (ou a Agenda dos próximos 14 dias, quando ela está escolhida:
 bloco da fila), os demais blocos da coluna esquerda (Primeiros passos, enquanto houver passo a
 fazer, o aviso de CRECI e o banner da conta de demonstração, quando existem) e, embaixo, o
 contexto: a agenda de hoje e a Dica do Assistente (o período, as taxas e o dinheiro vêm antes de "Precisa de você"). Ao girar o aparelho ou redimensionar a
-janela, a tela se redesenha com a estrutura certa. Com o Assistente aberto, a tela volta às três
-colunas (no celular, em abas). O endereço `/hoje` também abre a tela.
+janela, a tela se redesenha com a estrutura certa. O Assistente abre por cima, sem mudar a tela. O endereço `/hoje` também abre a tela.
 
 **À esquerda:**
 
@@ -320,7 +319,7 @@ tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadast
 
 **À direita:**
 
-- **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. Sem nada marcado, diz "Nada marcado para hoje"; na conta sem nenhuma atividade (`tem_atividade` de `GET /inicio`: nenhuma atividade de qualquer status e dia, removidas não contam; não é a regra da fila, que olha clientes), mostra também o cartão **Exemplo** ("15h visita com João, Rua das Flores") e o botão **Agendar visita**, que abre o formulário de nova visita. **Ver agenda** troca o centro pela lista
+- **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. Sem nada marcado, diz "Nada marcado para hoje"; na conta sem nenhuma atividade (`tem_atividade` de `GET /inicio`: nenhuma atividade de qualquer status e dia, removidas não contam; não é a regra da fila, que olha clientes), mostra também o cartão **Exemplo** ("15h visita com João, Rua das Flores") e o botão **Agendar visita**, que abre a janela Nova visita. **Ver agenda** troca o centro pela lista
   dos próximos 14 dias (ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda)), e **Voltar
   para a fila** desfaz. O endereço `/agenda` abre o Início direto na agenda.
 - **Conversão e dinheiro** (I3): o período (**30 dias**, **90 dias** ou **12 meses**, no endereço), as quatro taxas com a fração ("5,3% · 2 de 38"), a tabela **Da visita à Página até a venda**, o aviso "N decisões esperam você. Os agentes resolveram outras N hoje." com o botão **Ver**, que abre [Para você](agentes.md#a-tela-para-você) e o dinheiro do mês (**Vendido**, **Comissão fechada** e **Comissão prevista**, cada um com a contagem). Como cada número é contado: [Números › O Início: conversão e dinheiro](desempenho.md#o-início-conversão-e-dinheiro-i3). A Página dos últimos 30 dias e **De onde vêm** saíram do Início: a Página mostra as visitas, e a Conversão, o caminho por origem.

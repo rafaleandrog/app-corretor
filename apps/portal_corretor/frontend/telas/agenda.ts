@@ -9,8 +9,16 @@ declare const urbiVerso: UrbiVersoAPI;
 
 type Atividade = Record<string, any>;
 
-/** Evento da janela: uma tarefa foi criada (`novaTarefa`, criar.ts); quem mostra pendências relê. */
+/**
+ * Evento da janela: uma atividade (tarefa ou visita) foi criada pelo Criar, pelo Agendar da ficha ou pelo Assistente.
+ * Quem a mostra relê os próprios dados: o Início (`index.ts`), a Agenda e a ficha do cliente de `detail.contato_id`.
+ */
 export const TAREFA_CRIADA = 'pc:tarefa-criada';
+
+/** Anuncia a atividade que o servidor gravou, com o cliente dela (`null`: sem cliente). */
+export function anunciarAtividade(criada: Atividade | null | undefined) {
+  window.dispatchEvent(new CustomEvent<{ contato_id: number | null }>(TAREFA_CRIADA, { detail: { contato_id: Number(criada?.contato_id) || null } }));
+}
 
 // Agenda de 14 dias (visão do centro de Hoje, aberta por "Ver agenda"; D-82): o que está pendente nos próximos 14 dias, agrupado por dia, mais o
 // que ficou atrasado. Lista por dia em vez de calendário: o catálogo de UI ainda não tem calendário (spec 11.5).

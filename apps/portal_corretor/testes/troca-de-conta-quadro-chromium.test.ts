@@ -203,10 +203,24 @@ const moverParaPerdido = (p: any) =>
     k.dispatchEvent(new CustomEvent('urbi:kanban-mover', { detail: { item: { id: '101' }, listaDestino: '9' }, bubbles: true, composed: true }));
   });
 
-// A busca global pelo atalho `/`; a lista do campo `busca` é pedida pela função do próprio formulário.
+// A janela Buscar (R5-04) pelo atalho `/`; digitar e escolher são os eventos dos primitivos.
 const abrirBusca = (p: any) => p.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '/' })));
-const buscarNoDialogo = (p: any, termo: string) =>
-  p.evaluate(async (t: string) => (window as any).ultimoForm.campos[0].buscar(t, new AbortController().signal), termo);
+const buscaAberta = (p: any): Promise<boolean> => p.evaluate(() => !!(window as any).achar('urbi-janela[titulo="Buscar"][aberta]'));
+/** Digita na janela aberta em A (`campo` e `lista` ficam guardados para o teste usar depois da troca). */
+const digitarNaBusca = async (p: any, termo: string) => {
+  await p.evaluate((t: string) => {
+    const w = window as any;
+    w.campo ??= w.achar('urbi-janela[titulo="Buscar"] urbi-input');
+    w.campo.dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: t }, bubbles: true, composed: true }));
+  }, termo);
+  await esperar(p, 400);
+  return p.evaluate(() => ((window as any).lista ??= (window as any).achar('urbi-janela[titulo="Buscar"] urbi-lista'))?.itens ?? []);
+};
+const escolherNaBusca = (p: any) =>
+  p.evaluate(() => {
+    const l = (window as any).lista;
+    l.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: l.itens[0], indice: 0 }, bubbles: true, composed: true }));
+  });
 
 for (const modo of MODOS) {
   test(`Funil (${modo}): "Por que perdeu?" confirmado depois da troca não move nada em B, sem aviso nem alerta`, async (t) => {
@@ -250,17 +264,15 @@ for (const modo of MODOS) {
 
   test(`Busca global (${modo}): o resultado de A escolhido depois da troca não navega, e a busca não pede nada em B`, async (t) => {
     await cenario(t, modo, LISTA, async (p) => {
-      await p.evaluate(() => ((window as any).SEGURAR_FORM = true));
       await abrirBusca(p);
       await esperar(p, 50);
-      assert.equal(await p.evaluate(() => (window as any).formsAbertos.length), 1, 'a busca está aberta em A');
-      const opcoesA = await buscarNoDialogo(p, 'Ana');
-      assert.equal(opcoesA.length, 1, 'a busca de A achou o cliente de A');
+      assert.equal(await buscaAberta(p), true, 'a busca está aberta em A');
+      assert.equal((await digitarNaBusca(p, 'Ana')).length, 1, 'a busca de A achou o cliente de A');
       await trocar(p);
       await esperar(p);
-      const opcoesDepois = await buscarNoDialogo(p, 'Ana');
-      assert.deepEqual(opcoesDepois, [], 'com a conta trocada, a lista aberta em A não traz nada');
-      await p.evaluate((v: number) => (window as any).responderForm({ alvo: v }), opcoesA[0].valor);
+      assert.equal(await buscaAberta(p), false, 'trocada a conta, a janela fecha');
+      await digitarNaBusca(p, 'Ana B');
+      await escolherNaBusca(p);
       await esperar(p);
       const r = await depoisDaTroca(p);
       assert.deepEqual(r.chamadas.filter((c) => c.startsWith('GET /busca')), [], 'nenhuma busca na conta nova pelo diálogo de A');
@@ -284,11 +296,10 @@ for (const modo of MODOS) {
       assert.ok(r.chamadas.slice(patch).some((c) => c.startsWith('GET /funil/quadro')), 'o quadro é relido depois');
       assert.deepEqual(r.alertas, []);
 
-      await p.evaluate(() => ((window as any).SEGURAR_FORM = true));
       await abrirBusca(p);
       await esperar(p, 50);
-      const opcoes = await buscarNoDialogo(p, 'Ana');
-      await p.evaluate((v: number) => (window as any).responderForm({ alvo: v }), opcoes[0].valor);
+      await digitarNaBusca(p, 'Ana');
+      await escolherNaBusca(p);
       await esperar(p);
       r = await depoisDaTroca(p);
       assert.match(r.url, /\/clientes\?item=101/, `a busca abriu o cliente de A (${r.url})`);

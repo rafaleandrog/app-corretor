@@ -6,12 +6,12 @@ import { nothing } from 'lit';
 import { acoesDoCabecalho, fraseDoCabecalho, informarFrase, soltarFrase, voltarDoCabecalho } from '../frontend/cabecalho';
 import { ENDERECOS, resolverEndereco, contatoDoEndereco } from '../frontend/enderecos';
 import { ESTADOS, estadoDaFalha, estadoTela, type EstadoTela } from '../frontend/estados';
-import { comAssistente, DUAS_COLUNAS, FORMAS, LARGURAS, largurasDuasColunas, moldura, telaInteira, type FormaColunas } from '../frontend/moldura';
+import { DUAS_COLUNAS, FORMAS, largurasDuasColunas, moldura, telaInteira, type FormaColunas } from '../frontend/moldura';
 import { destinoDeCriar, OPCOES_CRIAR } from '../frontend/criar';
-import { abrirAssistente, abrirAssistenteSobre, assistenteAberto, fecharAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
+import { abrirAssistente, abrirAssistenteSobre, assistenteAberto, fecharAssistente, janelaAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
 import { itemDaUrl, itemNaUrl, pedidoDeCriar } from '../frontend/visual';
 
-// Moldura do Padrão B (item B1): os 7 estados, os apelidos, o Assistente na coluna de contexto, o
+// Moldura do Padrão B (item B1): os 7 estados, os apelidos, a janela do Assistente, o
 // `?item=` e a estrutura de primitivos. Sem navegador: o template do lit é achatado em texto, com os
 // valores no lugar (o teste no Chromium, `moldura-chromium.test.ts`, confere o DOM de verdade).
 
@@ -60,14 +60,6 @@ function navegador(endereco: string) {
     api: async (rota: string) => (chamadas.push(rota), rota === '/assistente/ia' ? { assistente: false } : {}),
   };
   return { url, navegou, chamadas };
-}
-
-/** O `urbi-chat` é filho direto do painel: nenhum `urbi-hospedeiro` aberto à sua volta. */
-function chatSolto(h: string) {
-  const i = h.indexOf('<urbi-chat');
-  assert.ok(i >= 0, 'o chat está na página');
-  assert.ok(h.lastIndexOf('<urbi-hospedeiro', i) < h.lastIndexOf('</urbi-hospedeiro>', i), 'sem hospedeiro em volta do chat');
-  assert.match(h.slice(i), /^<urbi-chat\s+slot="direita"\s+expandir/);
 }
 
 const MARCAS: Record<EstadoTela, RegExp[]> = {
@@ -173,10 +165,6 @@ test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, 
   const semContexto = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO' }, () => {}));
   assert.match(semContexto, /slot="direita" expandir>CENTRO<\/urbi-hospedeiro>/);
   assert.doesNotMatch(semContexto, /urbi-estado-vazio/);
-  // Centro solto (quadro do Funil): segue nas três colunas da v2 até a fase da tela.
-  const solto = texto(moldura({ menu: '/clientes', lista: 'LISTA', centro: 'SOLTO', centroSolto: true, contexto: 'CONTEXTO' }, () => {}));
-  assert.match(solto, /<urbi-3-colunas\s+largura-esquerda="360px" largura-direita="340px"[\s\S]*LISTA[\s\S]*SOLTO[\s\S]*slot="direita" expandir>CONTEXTO/);
-  assert.deepEqual(LARGURAS, { lista: '360px', contexto: '340px', assistente: '380px' });
   // Sem lista: só foco e contexto, no `urbi-2x1`.
   const dois = texto(moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
   assert.match(dois, /<urbi-2x1>\s*<urbi-hospedeiro slot="esquerda" expandir>CENTRO<\/urbi-hospedeiro>\s*<urbi-hospedeiro slot="direita" expandir>CONTEXTO/);
@@ -216,62 +204,30 @@ test('cabeçalho igual (rodada 5): ações da tela, conta, Buscar, Assistente e 
   assert.equal(fraseDoCabecalho({ titulo: 'X' }), '', 'pode ficar vazia');
 });
 
-test('o Assistente abre e fecha na coluna de contexto e leva o contato em foco (D-109)', async () => {
+test('o Assistente é uma janela por cima da tela: leva o contato em foco e não mexe na moldura (R5-04)', async () => {
   const { chamadas } = navegador('/portal_corretor/clientes/7');
   fecharAssistente();
   lembrarTela('/clientes/7');
   lembrarContato({ id: 7, nome: 'Ana Souza' });
   const op = { menu: '/clientes', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' };
-  // Fechado: duas colunas, o contexto embaixo do centro, no foco.
-  assert.match(texto(moldura(op, () => {})), /slot="direita" expandir>CENTROCONTEXTO/);
+  const telas = () => [moldura(op, () => {}), moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}), telaInteira('TABELA')].map(texto);
+  const fechado = telas();
+  assert.equal(fechado[2], '<urbi-hospedeiro expandir>TABELA</urbi-hospedeiro>', 'a lista na largura toda');
+  assert.match(texto(janelaAssistente()), /^<urbi-janela titulo="Assistente" arrastavel \?aberta=""/, 'montada e fechada');
 
-  // Aberto, o mesmo `urbi-3-colunas`: o foco (centro e contexto) passa ao slot do centro, as larguras voltam às
-  // da v2 (360 · flexível · 380) e o painel entra na direita.
   abrirAssistente();
   assert.equal(assistenteAberto(), true);
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(chamadas.includes('/assistente/ia'), 'sonda o slot ao abrir');
-  let h = texto(moldura(op, () => {}));
-  assert.match(h, /slot="esquerda" expandir>LISTA/);
-  assert.match(h, /slot="centro" expandir>CENTROCONTEXTO/);
-  assert.match(h, /largura-esquerda="360px" largura-direita="380px"/);
-  // Topo (título, Fechar, aviso, contato) num hospedeiro de altura natural; o chat solto no slot `direita`.
-  assert.match(h, /<urbi-hospedeiro slot="direita">[\s\S]*Assistente[\s\S]*Fechar[\s\S]*Sobre: Ana Souza[\s\S]*<\/urbi-hospedeiro>\s*<urbi-chat/);
-  chatSolto(h);
-  assert.match(h, /Sobre: Ana Souza/, 'leva o contato da ficha aberta');
-  assert.match(h, /IA indisponível agora/, 'slot desligado: o Assistente avisa e segue pela ajuda');
-  assert.match(h, /painel-ativo="direita"/, 'no celular, a aba do Assistente');
+  assert.deepEqual(telas(), fechado, 'nenhuma coluna muda de largura, de slot nem de conteúdo');
+  const h = texto(janelaAssistente());
+  // De cima para baixo: o aviso, o assunto com Tirar, a conversa (vazia: a frase e as perguntas) e o campo no rodapé.
+  assert.match(h, /IA indisponível agora[\s\S]*Sobre: Ana Souza[\s\S]*>Tirar<[\s\S]*Nada é feito sem a sua confirmação[\s\S]*<urbi-chips-atalho/);
   assert.match(comuns(), /variante="primario"[^>]*ariaLabel="Fechar o Assistente"/, 'o botão do cabeçalho mostra o Assistente aberto');
-
-  // Fechar devolve as duas colunas, com o contexto no foco.
   fecharAssistente();
-  h = texto(moldura(op, () => {}));
-  assert.match(h, /slot="direita" expandir>CENTROCONTEXTO/);
-  assert.doesNotMatch(h, /slot="centro"/);
-  assert.doesNotMatch(h, /<urbi-chat/);
-
-  // Tela fora da moldura: aberto, divide a página com ela; fechado, a tela segue igual.
-  assert.equal(comAssistente('TELA'), 'TELA');
-  assert.match(texto(telaInteira('TABELA')), /^<urbi-hospedeiro expandir>TABELA<\/urbi-hospedeiro>$/, 'a lista na largura toda');
+  assert.deepEqual(telas(), fechado);
   abrirAssistenteSobre({ id: 9, nome: 'Bruno' });
-  const solta = texto(comAssistente('TELA'));
-  assert.match(texto(telaInteira('TABELA')), /<urbi-2x1>[\s\S]*TABELA[\s\S]*Sobre: Bruno/, 'a lista na largura toda também divide a página');
-  // No celular o `urbi-2x1` empilha na ordem do DOM: só o Assistente, sem a tabela por cima (B2).
-  Object.assign((globalThis as any).window, { matchMedia: () => ({ matches: true }) });
-  const noCelular = texto(telaInteira('TABELA'));
-  assert.doesNotMatch(noCelular, /TABELA|slot="esquerda"|urbi-3-colunas/);
-  assert.match(noCelular, /^<urbi-2x1><urbi-hospedeiro slot="direita-topo">[\s\S]*ariaLabel="Fechar o Assistente"[\s\S]*<urbi-chat/);
-  chatSolto(noCelular);
-  fecharAssistente();
-  assert.equal(texto(telaInteira('TABELA')), '<urbi-hospedeiro expandir>TABELA</urbi-hospedeiro>', 'Fechar volta à tabela');
-  delete (globalThis as any).window.matchMedia;
-  abrirAssistenteSobre({ id: 9, nome: 'Bruno' });
-  assert.match(solta, /<urbi-2x1><urbi-hospedeiro slot="esquerda" expandir>TELA<\/urbi-hospedeiro><urbi-hospedeiro slot="direita-topo">[\s\S]*Sobre: Bruno[\s\S]*<\/urbi-hospedeiro>\s*<urbi-chat/);
-  chatSolto(solta);
-  // `urbi-2x1` da moldura (sem lista): o mesmo desenho, topo na zona fixa e chat solto em `direita`.
-  const dois = texto(moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
-  assert.match(dois, /<urbi-2x1>[\s\S]*<urbi-hospedeiro slot="direita-topo">[\s\S]*Sobre: Bruno/);
-  chatSolto(dois);
+  assert.match(texto(janelaAssistente()), /Sobre: Bruno/);
   fecharAssistente();
 });
 
@@ -280,7 +236,6 @@ test('cada abertura do Assistente sonda de novo e a resposta antiga não vence a
   const g = globalThis as unknown as { urbiVerso: { api: (r: string) => Promise<unknown> } };
   const pendentes: ((v: unknown) => void)[] = [];
   g.urbiVerso.api = (rota) => (chamadas.push(rota), new Promise((ok) => pendentes.push(ok)));
-  const op = { menu: '/numeros', centro: 'CENTRO', contexto: 'CONTEXTO' };
   fecharAssistente();
   abrirAssistente();
   fecharAssistente();
@@ -291,7 +246,7 @@ test('cada abertura do Assistente sonda de novo e a resposta antiga não vence a
   await new Promise((r) => setTimeout(r, 0));
   pendentes[0]({ assistente: false });
   await new Promise((r) => setTimeout(r, 0));
-  assert.doesNotMatch(texto(moldura(op, () => {})), /IA indisponível/);
+  assert.doesNotMatch(texto(janelaAssistente()), /IA indisponível/);
   // Falha passageira da última sonda avisa; a abertura seguinte sonda de novo e limpa o aviso.
   fecharAssistente();
   abrirAssistente();
@@ -300,7 +255,7 @@ test('cada abertura do Assistente sonda de novo e a resposta antiga não vence a
   assert.equal(chamadas.filter((c) => c === '/assistente/ia').length, 4);
   pendentes[3]({ assistente: true });
   await new Promise((r) => setTimeout(r, 0));
-  assert.doesNotMatch(texto(moldura(op, () => {})), /IA indisponível/);
+  assert.doesNotMatch(texto(janelaAssistente()), /IA indisponível/);
   fecharAssistente();
 });
 

@@ -39,7 +39,6 @@ import { informarFrase, type Cabecalho } from '../cabecalho.js';
 import { conferirVolta, deOndeVoltou, guardarOrdem, linhaNoCelular, paginasAoVoltar, prazo, quemE, vendoItem, type ListaGuardada } from '../listas.js';
 import { moldura, telaInteira } from '../moldura.js';
 import { fusoDaConta } from '../recursos.js';
-import { assistenteAberto } from './assistente.js';
 import './clientes-quadro.js';
 import './negociacoes.js';
 import './ficha-contato.js';
@@ -178,11 +177,9 @@ export function renderClientes(atualizar: () => void) {
       : html`<urbi-hospedeiro slot="lista" expandir>
           <pc-tela-clientes .aoEscolher=${abrir} .aoCriar=${(id: number) => abrirCriado(id, atualizar)}></pc-tela-clientes>
         </urbi-hospedeiro>`;
-  // As abas trazem o próprio respiro: direto na página, sem o hospedeiro da `telaInteira`, que o somaria. Ela só entra
-  // com o Assistente aberto, para dividir a página com ele (sai quando ele virar janela, R5-04).
-  const abas = html`<pc-clientes-frase hidden></pc-clientes-frase>
+  // As abas trazem o próprio respiro: direto na página, sem o hospedeiro da `telaInteira`, que o somaria.
+  return html`<pc-clientes-frase hidden></pc-clientes-frase>
     <urbi-abas .abas=${VISOES} ativa=${visao} @urbi:aba-selecionar=${(e: CustomEvent) => trocarVisao(e.detail.id)}>${aba}</urbi-abas>`;
-  return assistenteAberto() ? telaInteira(abas) : abas;
 }
 
 /** O J/K na página do item, pela ordem em que a lista foi vista. */

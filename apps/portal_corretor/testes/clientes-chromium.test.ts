@@ -410,6 +410,21 @@ comPagina('Clientes › a ficha é uma página: abre sem navegar, volta com a bu
   assert.doesNotMatch(r.texto, /Ana|Bruno/);
 });
 
+comPagina('Clientes › a ficha como página relê quando nasce uma atividade deste cliente, e só dele', async (pagina, esperar) => {
+  await pagina.goto(`${ORIGEM}/portal_corretor/clientes?item=7`);
+  await esperar();
+  const leituras = () => pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c === '/contatos/7').length);
+  const criar = async (contato_id: number) => {
+    await pagina.evaluate((id: number) => window.dispatchEvent(new CustomEvent('pc:tarefa-criada', { detail: { contato_id: id } })), contato_id);
+    await esperar();
+  };
+  const antes = await leituras();
+  await criar(8);
+  assert.equal(await leituras(), antes, 'de outro cliente, nada é lido');
+  await criar(7);
+  assert.equal(await leituras(), antes + 1, 'as duas colunas compartilham uma releitura');
+});
+
 comPagina('Clientes › Funil: o quadro na largura toda, uma fileira, comissão somada por etapa e o cartão com o prazo, que abre a ficha', async (pagina, esperar) => {
   // O nome antigo da visão (`?visao=quadro`) abre o Funil.
   await pagina.goto(`${ORIGEM}/portal_corretor/clientes?visao=quadro`);
