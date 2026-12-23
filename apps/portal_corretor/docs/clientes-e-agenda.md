@@ -165,7 +165,7 @@ novo** e os outros seguem.
     campos **Valor do negócio (R$)**, **Comissão deste negócio (%)** e **Comissão deste negócio (R$)**: ao digitar num, o
     outro de comissão é recalculado na hora; **Salvar** grava, **Cancelar** desfaz (ver
     [Comissão prevista](#comissão-prevista)). A comissão fica só com você.
-  - **Negociação:** a última oferta, de quem é a vez e quem negocia, com **Abrir a negociação** e **Nova proposta**.
+  - **Negociação:** a última oferta com a diferença para o pedido, de quem é a vez e quem negocia, com **Abrir a negociação** e **Nova proposta**.
   - **Visitas:** as marcadas e as feitas. A que já passou mostra **Registrar o retorno** (nota, o que o cliente achou e se vai
     ao proprietário); no menu, **Marcar como feita**. **Marcar visita** abre a janela com o cliente já escolhido.
   - **Documentos:** o que falta receber para o negócio, com **Marcar recebido**, **Acrescentar documento** e, no menu,

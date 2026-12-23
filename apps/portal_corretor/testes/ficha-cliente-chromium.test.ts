@@ -58,7 +58,7 @@ const PREPARO = () => {
     }
     if (caminho === '/envios') return metodo === 'POST' ? { id: 1, mensagem: null } : { dados: w.envios };
     if (caminho === '/selecoes') return { dados: [{ id: 1, titulo: 'Imóveis para você', enviada_em: '2026-12-04T12:00:00Z', expira_em: '2026-12-29T12:00:00Z', valida: true, link: '/s?t=1', itens: [{ imovel_id: 7, imovel_codigo: 'IM-7', reacao: 'gostei' }] }] };
-    if (caminho === '/negociacoes') return { dados: [{ id: 9, contato_nome: 'X', imovel_titulo: 'Casa em negociação', estado: 'aguardando_corretor', conduzida_por: 'ia', ultima_oferta_c: 132000000, rodadas: 2 }], total: 1 };
+    if (caminho === '/negociacoes') return { dados: [{ id: 9, contato_nome: 'X', imovel_titulo: 'Casa em negociação', estado: 'aguardando_corretor', conduzida_por: 'ia', ultima_oferta_c: 132000000, preco_pedido_c: 145000000, rodadas: 2 }], total: 1 };
     if (caminho === '/funil/etapas') return { etapas: [{ id: 1, pipeline: 'compra', nome: 'Proposta', tipo: 'aberta', ordem: 1, ativa: true, probabilidade: 0.6 }, { id: 2, pipeline: 'compra', nome: 'Perdida', tipo: 'perdida', ordem: 2, ativa: true }] };
     if (/^\/negocios\/\d+\/documentos/.test(caminho)) {
       if (metodo === 'PATCH') w.documentos = w.documentos.map((d: any) => (caminho.endsWith(`/${d.id}`) ? { ...d, feito: corpo.feito, feito_em: corpo.feito ? '2026-12-20T12:00:00Z' : null } : d));
@@ -351,7 +351,7 @@ test('Ficha: documentos do negócio marcam, desmarcam e contam; a negociação e
     assert.match(r.antes, /1 de 2 recebidos\./);
     assert.match(r.depois, /2 de 2 recebidos\./);
     assert.deepEqual(r.escritas, [['PATCH', '/negocios/1010/documentos/2', { feito: true }]]);
-    for (const p of [/Casa em negociação/, /R\$ 1,32 mi|R\$ 1\.320\.000/, /Registrar o retorno/, /Comissão deste negócio/, /60%/]) assert.match(r.aba, p);
+    for (const p of [/Casa em negociação/, /R\$ 1,32 mi|R\$ 1\.320\.000/, /rodada 2 · .*%.* A vez é de/, /Registrar o retorno/, /Comissão deste negócio/, /60%/]) assert.match(r.aba, p);
     assert.doesNotMatch(r.aba, /recuo|batna|\balvo\b/i);
   });
 });

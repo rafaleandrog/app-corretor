@@ -7,7 +7,7 @@ import { chamarApi, ehContaTrocada, enviar, formularioQueSalva, gesto, mensagemD
 import { estadoCarregando, estadoErro } from '../estados.js';
 import { fusoDaConta } from '../recursos.js';
 import { diaPorExtenso, icone, linha, lista, menu, miniatura, pares, rodape } from './ficha-contato-pecas.js';
-import { abrirNegociacao, novaProposta, ROTULO_ESTADO, vezDe } from './negociacoes.js';
+import { abrirNegociacao, diferencaDoPedido, novaProposta, ROTULO_ESTADO, vezDe } from './negociacoes.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -181,7 +181,11 @@ export class PcFichaNegociacao extends CartaoQueCarrega {
         ${rodape('Nova proposta', this.nova)}`;
     }
     const outras = this.linhas.filter((x) => x !== n);
-    const oferta = (x: Linha) => (x.ultima_oferta_c ? `${reaisCompactos(Number(x.ultima_oferta_c))}${x.rodadas ? ` · rodada ${x.rodadas}` : ''}` : 'Sem oferta');
+    // A diferença é para o preço pedido, que é público: nada do mandato.
+    const oferta = (x: Linha) =>
+      x.ultima_oferta_c
+        ? [reaisCompactos(Number(x.ultima_oferta_c)), x.rodadas ? `rodada ${x.rodadas}` : '', diferencaDoPedido(x.ultima_oferta_c, x.preco_pedido_c)].filter(Boolean).join(' · ')
+        : 'Sem oferta';
     const imovel = (x: Linha) => String(x.imovel_titulo ?? x.imovel_codigo ?? x.codigo ?? 'Negociação');
     return html`${pares([
         ['Imóvel', imovel(n)],

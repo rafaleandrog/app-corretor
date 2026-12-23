@@ -16,7 +16,7 @@ Próximo passo no alto e a faixa só na Visão geral.
 | Botão principal do Próximo passo é "Mensagem sugerida" ou "Combinar próximo passo"; na imagem, "Decidir" | A ficha não lê as decisões da negociação; a rota traz a abordagem e o passo combinado | Mantido; o Decidir fica no Início e na negociação |
 | Menu ⋯ no Próximo passo, nas visitas, nos documentos e nas seleções, e ícone Agendar em Tarefas | Ações de hoje que a imagem não mostra e o roteiro manda manter | Mantidos |
 | Cartão Negócio com o nome, o imóvel, a chance da etapa e o aviso da comissão, sem as etapas passadas em selos | Dados de hoje; a rota não devolve as etapas passadas | Mantido |
-| "Nova proposta" e o imóvel no cartão Negociação | Ação de hoje, e o imóvel separa quando há mais de uma | Mantidos |
+| "Nova proposta", o imóvel e a diferença para o pedido no cartão Negociação (a diferença entrou depois das capturas) | Já existiam na ficha; o imóvel separa quando há mais de uma | Mantidos |
 | Imóvel em foco pelo código quando não há visita nem envio dele | O negócio só traz o código | Sem rota nova: ver o PR |
 | Sem "aberta 4 vezes", "Viu", validade do link do portal e "Financiamento aprovado" | Nenhuma rota devolve | Fora: ver o PR |
 | "Combinam" vazio e "O que procura" com "—" | Nenhum cliente da conta demo tem perfil de busca | Os casos com dado estão no teste `ficha-cliente-chromium` |
