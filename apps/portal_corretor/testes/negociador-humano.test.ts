@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import schema from '../schema.json';
+import { fraseDoErro } from '../frontend/estados';
 import manifesto from '../manifesto.json';
 import { rotas } from '../backend/rotas';
 import { CAMPOS_SIGILOSOS } from '../comum/negociacao';
@@ -144,11 +145,10 @@ function semSigiloNaResposta(corpo: unknown, onde: string) {
 const corretor = (usuario: number, conta: number, extras: Record<string, unknown> = {}): Ator => ({ usuario, conta, papeis: ['corretor'], extras });
 const negociador = (usuario: number, conta: number, extras: Record<string, unknown> = {}): Ator => ({ usuario, conta, papeis: ['negociador'], extras });
 
-test('manifesto: papel externo negociador (escrita) e o corretor convida para a própria conta', () => {
+test('manifesto: papel externo negociador (escrita); convidar para a própria conta é do titular, não de papel (#440)', () => {
   const m = manifesto as unknown as { roles: Record<string, Record<string, string>>; roles_externos: Record<string, Record<string, string>>; provisiona_externos: Record<string, string> };
   assert.ok(m.roles_externos.escrita.negociador, 'roles_externos.escrita.negociador');
-  assert.equal(m.provisiona_externos.papel_externo, 'corretor');
-  assert.equal(m.provisiona_externos.papel, 'operacao');
+  assert.deepEqual(m.provisiona_externos, { papel: 'operacao' });
   // Slug único entre os dois blocos (permissoes.md): negociador não está no bloco da equipe.
   for (const nivel of Object.values(m.roles)) assert.ok(!('negociador' in nivel));
   assert.ok(!('admin' in m.roles_externos), 'roles_externos não tem grupo admin');
@@ -180,7 +180,6 @@ test('convite: os erros do SDK chegam traduzidos, com o código e o HTTP do SDK'
     [{ codigo: 'CONVITE_IDENTIDADE_INTERNA', status: 409 }, 409, /equipe da plataforma/],
     [{ codigo: 'PROVISIONA_NAO_DECLARADA', status: 403 }, 403, /suporte/],
     [{ codigo: 'PROVISIONA_NAO_LIBERADA', status: 403 }, 403, /admitir em conta existente/],
-    [{ codigo: 'PROVISIONA_CONTA_ALHEIA', status: 403 }, 403, /própria conta/],
     [{ codigo: 'PLANO_ASSENTOS_ESGOTADOS', status: 409 }, 409, /lugares/],
     [{ codigo: 'CONVITE_JA_PENDENTE', status: 409 }, 409, /pendente/],
   ];
@@ -191,6 +190,54 @@ test('convite: os erros do SDK chegam traduzidos, com o código e o HTTP do SDK'
       assert.equal(r.corpo.codigo, falha.codigo);
       assert.match(r.corpo.mensagem, mensagem, falha.codigo);
     });
+  }
+  // Quem não é titular da conta ativa (#440): código do app, nas quatro rotas, para a tela não trocar a frase
+  // pela de Convidar corretores.
+  for (const codigo of ['PROVISIONA_SEM_PAPEL', 'PROVISIONA_CONTA_ALHEIA']) {
+    const shell = shellFalso();
+    const recusa = async () => { throw Object.assign(new Error('texto técnico'), { codigo, status: 403 }); };
+    Object.assign(shell.externos, { convidar: recusa, listarConvites: recusa, revogarConvite: recusa });
+    await comServidor(rotas, corretor(1, 100), new BancoFalso(UNICOS), shell, async (chamar) => {
+      for (const [metodo, caminho, corpo] of [['POST', '/negociador/convites', { email: 'pessoa@exemplo.com' }], ['GET', '/negociador/convites'], ['GET', '/negociador/negociadores'], ['POST', '/negociador/convites/2/revogar']] as [string, string, unknown?][]) {
+        const r = await chamar(metodo, caminho, corpo);
+        assert.deepEqual([r.status, r.corpo.codigo], [403, 'CONVITE_SO_TITULAR'], `${codigo} ${metodo} ${caminho}`);
+        const naTela = fraseDoErro(Object.assign(new Error(r.corpo.mensagem), { codigo: r.corpo.codigo, status: r.status }));
+        assert.match(naTela, /titular/, 'a frase do app chega à tela');
+        assert.doesNotMatch(naTela, /convidar corretores/i);
+      }
+    });
+  }
+  // Escolher o negociador padrão em Ajustes passa pela mesma lista: mesma recusa, nada gravado. Outro erro sobe com o código dele.
+  for (const [codigo, esperado] of [['PROVISIONA_SEM_PAPEL', 'CONVITE_SO_TITULAR'], ['PROVISIONA_CONTA_ALHEIA', 'CONVITE_SO_TITULAR'], ['PROVISIONA_NAO_LIBERADA', 'PROVISIONA_NAO_LIBERADA']]) {
+    const shell = shellFalso();
+    Object.assign(shell.externos, { listarConvites: async () => { throw Object.assign(new Error('texto técnico'), { codigo, status: 403 }); } });
+    const banco = new BancoFalso(UNICOS);
+    await comServidor(rotas, corretor(1, 100), banco, shell, async (chamar) => {
+      const r = await chamar('PUT', '/negociador/config', { negociador_padrao_id: 5, conduz_padrao: 'humano' });
+      assert.deepEqual([r.status, r.corpo.codigo], [403, esperado], codigo);
+      if (esperado === 'CONVITE_SO_TITULAR') assert.match(r.corpo.mensagem, /^Só o titular da conta convida e gerencia negociadores/);
+      assert.equal(banco.linhas('config_negociador').length, 0, codigo);
+    });
+  }
+  // Atribuir uma negociação que existe: mesma recusa, e nada muda nela nem sai aviso.
+  for (const codigo of ['PROVISIONA_SEM_PAPEL', 'PROVISIONA_CONTA_ALHEIA']) {
+    const banco = new BancoFalso(UNICOS);
+    const avisos: unknown[] = [];
+    const notificacoes = { notificar: async (...a: unknown[]) => (avisos.push(a), { ok: true }), notificarAdmins: async () => {} };
+    const shell = shellFalso();
+    Object.assign(shell.externos, { listarConvites: async () => { throw Object.assign(new Error('texto técnico'), { codigo, status: 403 }); } });
+    const b = await base(banco, 100);
+    await comServidor(rotas, corretor(1, 100, { notificacoes }), banco, shell, async (chamar) => {
+      const nid = await negociacaoPronta(chamar, b);
+      const conducao = () => banco.linhas('negociacoes').filter((n) => n.id === nid).map((n) => [n.conduzida_por, n.negociador_usuario_id ?? null]);
+      const antes = conducao();
+      assert.deepEqual(antes, [['ia', null]]);
+      const r = await chamar('POST', '/negociador/atribuicoes', { negociacao_id: nid, usuario_id: 5 });
+      assert.deepEqual([r.status, r.corpo.codigo], [403, 'CONVITE_SO_TITULAR'], codigo);
+      assert.deepEqual(conducao(), antes, codigo);
+    });
+    assert.equal(banco.linhas('atribuicoes_negociacao').length, 0, codigo);
+    assert.equal(avisos.length, 0, codigo);
   }
   // A entrega do e-mail falhou, mas o convite existe: 202 com o aviso, nunca erro.
   await comServidor(rotas, corretor(1, 100), new BancoFalso(UNICOS), shellFalso({ codigo: 'CONVITE_EMAIL_FALHOU', status: 502 }), async (chamar) => {

@@ -6,11 +6,11 @@ import { semSigilo } from '../comum/negociacao';
 import { assincrono, erro, guardarCorretor, id } from './acesso';
 import { encerrada, NAO_ENCONTRADA } from './negociacao';
 import { contaDoRequest } from './vitrine';
-import { avisarNegociador, convitesDaConta, negociadoresDaConta } from './negociador-padrao';
+import { avisarNegociador, convitesDaConta, MENSAGEM_SO_TITULAR, negociadoresDaConta, recusaPorNaoTitular } from './negociador-padrao';
 
 // Negociador humano (bloco D7; spec 11.6, 14, D-94, D-108). O corretor convida, para a PRÓPRIA conta,
-// uma pessoa que conduz negociações (o papel externo `corretor` é o `provisiona_externos.papel_externo`
-// do manifesto: self-service só na conta dele, contas.md). O convite pede só o e-mail, sem CRECI (D-94).
+// uma pessoa que conduz negociações. Quem autoriza é o shell: só o titular da conta convida para ela
+// (contas.md § Titular da conta; #440). O convite pede só o e-mail, sem CRECI (D-94).
 // Depois do aceite, o administrador do app atribui o papel `negociador` em Configurações › Usuários (o
 // SDK não deixa a app atribuir papel). Aí o corretor atribui negociações a ele (`atribuicoes_negociacao`).
 // Tudo aqui é do corretor; a guarda da negociação (`guardarNegociacao`) já barra o negociador em
@@ -36,8 +36,6 @@ export const ERROS_CONVITE: Record<string, { status: number; mensagem: string }>
     status: 403,
     mensagem: 'O administrador da instância ainda não liberou convites deste app para contas existentes (Admin › Instaláveis › Apps › Portal do Corretor: provisionamento ligado e "admitir em conta existente").',
   },
-  PROVISIONA_SEM_PAPEL: { status: 403, mensagem: 'Só o corretor da conta convida um negociador.' },
-  PROVISIONA_CONTA_ALHEIA: { status: 403, mensagem: 'O convite só pode ser para a sua própria conta.' },
   CONVITE_IDENTIDADE_INTERNA: { status: 409, mensagem: 'Este e-mail é de alguém da equipe da plataforma: ele não pode ser convidado como negociador.' },
   CONVITE_CONTA_DIVERGENTE: { status: 409, mensagem: 'Esta pessoa já usa a plataforma por outra conta. Um usuário externo pertence a uma conta só: convide outro e-mail.' },
   CONVITE_JA_PENDENTE: { status: 409, mensagem: 'Já existe um convite pendente para este e-mail. Espere o aceite ou revogue o convite e convide de novo.' },
@@ -52,6 +50,7 @@ export const ERROS_CONVITE: Record<string, { status: number; mensagem: string }>
 /** Traduz o `ErroProvisionamento` (ou relança o que não é dele). */
 function responderErroConvite(res: Response, e: unknown) {
   const falha = e as { codigo?: string; status?: number; message?: string };
+  if (recusaPorNaoTitular(e)) return erro(res, 403, 'CONVITE_SO_TITULAR', MENSAGEM_SO_TITULAR);
   const conhecido = typeof falha?.codigo === 'string' ? ERROS_CONVITE[falha.codigo] : undefined;
   if (!conhecido) throw e;
   return erro(res, typeof falha.status === 'number' ? falha.status : conhecido.status, falha.codigo!, conhecido.mensagem);

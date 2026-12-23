@@ -94,7 +94,7 @@ export const CATALOGO_AGENTES: Record<ModeloAgente, ModeloCatalogo> = {
     nome: 'Meu agente',
     funcao: 'O seu Claude ou ChatGPT consulta e atualiza o app por você.',
     habilidades: [],
-    contexto_liberado: ['Clientes, negócios e atividades', 'Imóveis e empreendimentos', 'Funil, busca e números do Início', 'Peças do Estúdio, sua Página, envios e conversas'],
+    contexto_liberado: ['Clientes, negócios e atividades', 'Imóveis', 'Funil, busca e números do Início', 'Peças do Estúdio, sua Página, envios e conversas'],
     nunca_entra: ['Mandato, recuo, alvo e BATNA das negociações', 'Conta a que você não tem acesso'],
     texto_estado: 'Quem controla o seu agente é o acesso que a equipe da plataforma emite: só leitura, a menos que você peça outro.',
     configurar: 'ajustes?aba=agentes&agente=meu_agente',
@@ -289,13 +289,14 @@ export interface ItemDoAgente {
   ferramentas: string[];
 }
 
-// Toda ferramenta do endereço está em algum item abaixo: GET e as da plataforma em PODE_LEITURA, o resto em
+// Só as da raiz (`CAMINHO_MCP`): as de empreendimentos têm endereço próprio, pela categoria do manifesto
+// (teto de 35 por endereço, mcp.md; #441). Toda ferramenta do endereço está em algum item abaixo: GET e as da plataforma em PODE_LEITURA, o resto em
 // PODE_ESCRITA (o teste confere a cobertura total contra o manifesto). Os itens só nomeiam a área: o que
 // vale para todas é o meio (mcp.md: a ferramenta é uma requisição à rota com o token de quem chamou); o que não está aqui o agente não faz. Não compare efeito com ação de tela nem descreva efeito por ferramenta aqui.
 export const PODE_LEITURA: ItemDoAgente[] = [
   {
-    texto: 'Procurar e abrir clientes, imóveis e empreendimentos',
-    ferramentas: ['contatos_listar', 'contato_ler', 'imoveis_listar', 'imovel_ler', 'empreendimentos_listar', 'empreendimento_ler'],
+    texto: 'Procurar e abrir clientes e imóveis',
+    ferramentas: ['contatos_listar', 'contato_ler', 'imoveis_listar', 'imovel_ler'],
   },
   { texto: 'Buscar no app', ferramentas: ['busca_ler'] },
   { texto: 'Ver o funil, o Início e os números', ferramentas: ['funil_quadro_ler', 'inicio_ler', 'numeros_ler'] },
@@ -310,14 +311,14 @@ export const PODE_ESCRITA: ItemDoAgente[] = [
   { texto: 'Cadastrar e editar clientes', ferramentas: ['contato_criar', 'contato_editar'] },
   { texto: 'Cadastrar e editar negócios', ferramentas: ['negocio_criar', 'negocio_editar'] },
   { texto: 'Agendar e editar atividades e registrar o retorno de visita', ferramentas: ['atividade_criar', 'atividade_editar', 'visita_retorno_registrar'] },
-  { texto: 'Cadastrar e editar imóveis e empreendimentos', ferramentas: ['imovel_criar', 'imovel_editar', 'empreendimento_criar', 'empreendimento_editar'] },
+  { texto: 'Cadastrar e editar imóveis', ferramentas: ['imovel_criar', 'imovel_editar'] },
   {
     texto: 'Registrar abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje',
     ferramentas: ['abordagem_feita_registrar', 'contato_nota_criar', 'abordagem_adiar'],
   },
   {
-    texto: 'Remover clientes, negócios, atividades, imóveis e empreendimentos',
-    ferramentas: ['contato_remover', 'negocio_remover', 'atividade_remover', 'imovel_remover', 'empreendimento_remover'],
+    texto: 'Remover clientes, negócios, atividades e imóveis',
+    ferramentas: ['contato_remover', 'negocio_remover', 'atividade_remover', 'imovel_remover'],
   },
 ];
 
