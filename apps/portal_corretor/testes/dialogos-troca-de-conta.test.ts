@@ -1,12 +1,11 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { buscaDoGesto, escolherConta, gesto } from '../frontend/apoio';
-import { novaVisita } from '../frontend/criar';
 import { novaProposta } from '../frontend/telas/negociacoes';
 
-// Issue #157 (sobra do #156): a busca dos diálogos "Nova visita" e "Nova proposta" é presa ao gesto que
+// Issue #157 (sobra do #156): a busca do diálogo "Nova proposta" é presa ao gesto que
 // abriu o diálogo. Com o diálogo aberto em A e a conta trocada para B, ela não consulta nem lista B; a
-// resposta de A que chega depois da troca também não aparece.
+// resposta de A que chega depois da troca também não aparece. A Nova visita e a Nova tarefa são janelas (nova-atividade.test.ts).
 const g = globalThis as any;
 const guardado: Record<string, string> = {};
 let pedidos: { rota: string; conta: string | null }[] = [];
@@ -63,7 +62,6 @@ test('buscaDoGesto: resposta de A que chega depois da troca vira lista vazia, se
 });
 
 for (const [nome, abrir] of [
-  ['Nova visita', () => novaVisita()],
   ['Nova proposta', () => novaProposta(null)],
 ] as const) {
   test(`${nome}: diálogo aberto em A não lista dados de B depois da troca`, async () => {

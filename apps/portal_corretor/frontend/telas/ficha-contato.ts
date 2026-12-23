@@ -19,6 +19,8 @@ import { registrarEdicao, soltarEdicao } from '../atalhos.js';
 import './conversa-painel.js';
 import { enderecoDaConversaNaFicha } from '../enderecos.js';
 import { irParaComQuery } from '../criar.js';
+import { abrirNovaTarefa } from './nova-atividade.js';
+import { TAREFA_CRIADA } from './agenda.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -105,6 +107,8 @@ export class FichaContato {
   readonly s: EstadoFicha;
   /** `?sugerir=1` (Hoje e Funil): carrega a mensagem sugerida uma vez, e só com abordagem. */
   private sugerirDaUrl = filtrosDaUrl().get('sugerir') === '1';
+  /** Só a leitura mais recente grava (a carga e a releitura do aviso de atividade podem se sobrepor). */
+  private pedidoCarga = 0;
   private sondada = false;
   /**
    * A conta em que a ficha nasceu (`fichaDe` cria outra a cada conta). Toda continuação passa por
@@ -142,10 +146,20 @@ export class FichaContato {
     return aberta?.ficha === this && this.emUso;
   }
 
+  /** Uma coluna entra. Enquanto houver alguma, a ficha relê (uma vez, pelas duas) a cada atividade criada para este cliente. */
   ouvir(fn: () => void): () => void {
+    if (!this.emUso) window.addEventListener(TAREFA_CRIADA, this.aoCriarAtividade);
     this.ouvintes.add(fn);
-    return () => this.ouvintes.delete(fn);
+    return () => {
+      this.ouvintes.delete(fn);
+      if (!this.emUso) window.removeEventListener(TAREFA_CRIADA, this.aoCriarAtividade);
+    };
   }
+
+  /** Só os dados: a tela, a aba e o rascunho ficam. De outro cliente, ou com a conta trocada, nada é lido. */
+  private aoCriarAtividade = (e: Event) => {
+    if (this.vida.vivo() && (e as CustomEvent<{ contato_id: number | null }>).detail?.contato_id === this.contatoId) void this.carregar();
+  };
 
   /** O centro abriu: (re)lê a ficha e, na primeira vez, sonda os slots de IA. */
   entrar() {
@@ -219,19 +233,16 @@ export class FichaContato {
     else irParaComQuery(enderecoDaConversaNaFicha(this.contatoId));
   }
 
-  /** Criar tarefa (P03): a abordagem do playbook vira tarefa no prazo dele; sem abordagem, o formulário de agendar. */
+  /** Criar tarefa (P03): a abordagem do playbook vira tarefa no prazo dele; sem abordagem, a janela Agendar. */
   private criarTarefa() {
     if (this.s.ficha?.abordagem) void this.virarTarefa();
-    else void this.novaAtividade();
+    else this.novaAtividade();
   }
 
   async carregar() {
+    const pedido = ++this.pedidoCarga;
     this.s.falha = null;
-    const sugerirAgora = this.sugerirDaUrl;
-    if (sugerirAgora) {
-      this.sugerirDaUrl = false;
-      filtrosNaUrl(filtrosDaUrl(), {}, ['sugerir']);
-    }
+    if (this.sugerirDaUrl) filtrosNaUrl(filtrosDaUrl(), {}, ['sugerir']);
     try {
       const [ficha, etapas, envios, conversa] = await this.vida.esperar(Promise.all([
         chamarApi(`/contatos/${this.contatoId}`),
@@ -241,6 +252,10 @@ export class FichaContato {
         // Idem a contagem da aba Conversa (este GET não grava nada): sem ela a aba abre sem número.
         chamarApi(`/conversas?contato_id=${this.contatoId}`).catch(() => null),
       ]));
+      if (pedido !== this.pedidoCarga) return;
+      // Quem gasta o `?sugerir=1` é a leitura que vale: a que perdeu a vez não o leva embora.
+      const sugerirAgora = this.sugerirDaUrl;
+      this.sugerirDaUrl = false;
       this.s.ficha = ficha;
       // Contato em foco: o Assistente aberto nesta ficha e a Nova visita do Criar já vêm com ele.
       // Só a ficha que ainda é a aberta: resposta tardia de outro contato não toma o foco.
@@ -251,7 +266,8 @@ export class FichaContato {
       // Idem para a sugestão do `?sugerir=1`: ficha que o corretor já deixou não gasta IA nem alerta sobre outra.
       if (sugerirAgora && ficha.abordagem && this.ativa) void this.sugerir();
     } catch (e) {
-      if (this.vida.encerrado(e)) return;
+      if (this.vida.encerrado(e) || pedido !== this.pedidoCarga) return;
+      this.sugerirDaUrl = false;
       this.s.falha = e;
     }
   }
@@ -459,27 +475,10 @@ export class FichaContato {
     await this.carregar();
   }
 
-  private async novaAtividade() {
-    const imoveis = await this.opcoesImoveis();
+  /** "Agendar": a janela da Nova tarefa com este cliente já escolhido e também com o tipo Visita. Criada, a ficha relê pelo aviso (`ouvir`). */
+  private novaAtividade() {
     if (!this.vida.vivo()) return;
-    void formularioEnviar(
-      'Agendar',
-      [
-        { nome: 'tipo', tipo: 'selecao', rotulo: 'Tipo', valor: 'ligacao', opcoes: opcoes(ROTULO_TIPO_ATIVIDADE) },
-        { nome: 'titulo', tipo: 'texto', rotulo: 'O que é', obrigatorio: true },
-        { nome: 'dia', tipo: 'data', rotulo: 'Dia', obrigatorio: true },
-        { nome: 'hora', tipo: 'texto', rotulo: 'Hora', valor: '09:00' },
-        { nome: 'local', tipo: 'texto', rotulo: 'Local (visita ou reunião)' },
-        { nome: 'imovel_id', tipo: 'selecao', rotulo: 'Imóvel visitado (só para visita)', valor: '', pesquisavel: true, opcoes: imoveis },
-      ],
-      'POST',
-      '/atividades',
-      (v) => ({
-        tipo: v.tipo, titulo: v.titulo, quando: juntarDataHora(v.dia, v.hora), local: v.local, contato_id: this.contatoId,
-        imovel_id: v.tipo === 'visita' && v.imovel_id ? Number(v.imovel_id) : undefined,
-      }),
-      { gesto: this.vida },
-    ).then((r) => this.depois(r));
+    void abrirNovaTarefa({ contato: { id: this.contatoId, nome: String(this.s.ficha?.contato.nome ?? '') }, naFicha: true });
   }
 
   private retornoVisita(a: Linha) {
@@ -950,7 +949,7 @@ export class FichaContato {
       </urbi-linha>
     </urbi-linha>`;
     return html`<urbi-card titulo="Agenda" icone="fa-solid fa-calendar-day">
-      ${this.acao('Agendar', 'fa-solid fa-plus', () => void this.novaAtividade())}
+      ${this.acao('Agendar', 'fa-solid fa-plus', () => this.novaAtividade())}
       ${pendentes.length
         ? html`<urbi-lista separador .itens=${pendentes} .render_item=${linha}></urbi-lista>`
         : html`<urbi-prosa papel="dica">Nada marcado. Agende (+) uma ligação, visita ou reunião.</urbi-prosa>`}

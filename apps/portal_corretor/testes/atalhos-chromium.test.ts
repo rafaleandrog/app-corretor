@@ -19,9 +19,13 @@ function playwright(): any {
 const ENTRADA = `
 import { instalarAtalhos, registrarEdicao, registrarLista, soltarLista } from './frontend/atalhos';
 import { aoMudarAssistente, assistenteAberto } from './frontend/telas/assistente';
+import { aoMudarBusca } from './frontend/telas/buscar';
+import { abrirNovaTarefa } from './frontend/telas/nova-atividade';
 const log = [];
 let ultimoEstado = false;
 aoMudarAssistente(() => { if (assistenteAberto() !== ultimoEstado) { ultimoEstado = assistenteAberto(); log.push('assistente ' + ultimoEstado); } });
+aoMudarBusca(() => log.push('janela Buscar'));
+window.novaTarefa = () => void abrirNovaTarefa();
 window.corretor = true;
 // "Criar" escolhe Novo imóvel, para conferir o caminho até o destino; os demais formulários fecham.
 window.log = log;
@@ -93,7 +97,7 @@ test('atalhos no Chromium: nada dispara no campo de texto; fora dele, J/K, E e /
     await pagina.keyboard.press('/');
     await pagina.keyboard.press('Shift+C');
     await new Promise((r) => setTimeout(r, 50));
-    assert.deepEqual(await log(), ['formulario Buscar', 'formulario Criar', 'navegar /imoveis/novo'], 'C chega ao destino da opção escolhida');
+    assert.deepEqual(await log(), ['janela Buscar', 'formulario Criar', 'navegar /imoveis/novo'], 'C chega ao destino da opção escolhida');
 
     // A abre e fecha o Assistente.
     await pagina.keyboard.press('a');
@@ -112,6 +116,11 @@ test('atalhos no Chromium: nada dispara no campo de texto; fora dele, J/K, E e /
     // Lista que saiu da tela não responde mais.
     await pagina.evaluate(() => (window as any).soltar());
     await pagina.keyboard.press('j');
+    assert.deepEqual(await log(), []);
+
+    // Com a Nova tarefa aberta, a tela de baixo não recebe atalho nenhum, mesmo sem foco num campo.
+    await pagina.evaluate(() => (window as any).novaTarefa());
+    for (const tecla of ['a', '/', 'c', 'e']) await pagina.keyboard.press(tecla);
     assert.deepEqual(await log(), []);
   } finally {
     await navegador.close();

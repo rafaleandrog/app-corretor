@@ -5,29 +5,27 @@ descricao: O chat que abre a partir de qualquer tela — tira dúvidas pelo manu
 
 # Assistente do Corretor
 
-O **Assistente** abre um chat **sem tirar você do endereço em que está**, e **Fechar** (×), no topo do chat,
-volta à tela.
-- **No computador**, ele fica à direita. Numa tela de duas colunas (um cliente ou imóvel aberto, Números,
-  Página, Ajustes), a lista e o item aberto continuam como estavam, sem recarregar. Numa lista em tabela
-  (Clientes, Imóveis e Negociações sem item aberto), ele divide a página com a tabela, que é montada de novo
-  ao abrir e ao fechar. No **Funil**, ele ocupa o lugar do cartão do cliente, que volta ao fechar.
-- **No celular**, numa lista em tabela, o chat toma o lugar da tabela, e **Fechar** volta a ela. Nas telas com
-  lista e item ele abre numa aba, e a tela é montada de novo ao abrir e ao fechar: salve antes o que estiver
-  escrevendo num formulário. Em **Para você**, ele aparece embaixo do conteúdo. Pedir
-  **Novo cliente** ou **Nova peça** no celular fecha o Assistente para o formulário abrir, e a conversa fica
-  guardada.
+O **Assistente** abre numa **janela por cima da tela em que você está**, sem tirar você do endereço e sem
+mexer na tela: nenhuma coluna muda de largura, nada recarrega e o que você estava escrevendo num formulário
+continua lá. Fechar é no **×** da janela, no mesmo botão do cabeçalho ou na tecla `Esc`, que só
+vale com o foco dentro da janela (clique nela antes, se estava na tela de baixo).
+- **No computador**, a janela abre à direita e não trava o resto: dá para clicar na lista ou no item com ela
+  aberta e arrastá-la pelo título. Ela reabre onde você a deixou, enquanto o app estiver aberto.
+- **No celular**, ela sobe como uma folha de baixo. **Ir para** uma tela, ou escolher um resultado no **Buscar**, fecha a folha,
+  para você ver a tela; a conversa e o que você digitava ficam.
+- Criar um cliente, uma tarefa ou uma visita com o Assistente aberto não o fecha nem apaga o que você digitava nele.
 
 Ele não está mais no menu:
 - É o botão **Assistente** (✦) no cabeçalho de toda tela, entre **Buscar** e **Criar** (no celular, só o ícone).
 - O endereço antigo `/assistente` abre o **Início** com o Assistente aberto.
 
 Dá para perguntar por escrito ou ditar pelo microfone do campo, quando a transcrição de voz estiver liberada.
-- No topo do chat ficam **três perguntas sugeridas** da tela em que você está (por exemplo, em Números:
+- Com a conversa vazia, aparecem **três perguntas sugeridas** da tela em que você está (por exemplo, em Números:
   "Onde vejo a conversão e o VGV?"). Tocar numa delas põe a pergunta no campo; você envia ou ajusta antes.
-- Com a conversa vazia, o topo mostra um exemplo do que dá para perguntar e pedir.
+- No campo, `Enter` envia e `Shift`+`Enter` pula a linha.
 - Ele responde pensando na tela em que você está.
 - Se você trocar de tela, ele continua aberto, com a mesma conversa, enquanto o app estiver aberto.
-- Quando a IA não está liberada para o app, o topo do chat avisa "IA indisponível agora" e ele responde com os artigos do manual.
+- Quando a IA não está liberada para o app, o alto da janela avisa "IA indisponível agora" e ele responde com os artigos do manual.
 
 ## O que ele responde
 
@@ -44,18 +42,19 @@ Dá para perguntar por escrito ou ditar pelo microfone do campo, quando a transc
   que deu o seu acesso. Ele não inventa funcionalidade.
 
 Na ficha do cliente, o item **Perguntar ao Assistente** do menu **Mais** abre o Assistente já sobre aquele cliente.
-Abrir o Assistente com a ficha de um cliente na tela também o leva junto. O nome dele aparece no topo, e **Tirar** volta à conversa geral.
+Abrir o Assistente com a ficha de um cliente na tela também o leva junto. O nome dele aparece no alto ("Sobre: …"), e **Tirar** volta à conversa geral.
 
 ## O que ele faz, com confirmação
 
-| Pedido | Exemplo | O que acontece no "Confirmar" |
+| Pedido | Exemplo | O que acontece ao confirmar |
 |---|---|---|
 | **Lembrete ou tarefa** | "me lembra de ligar para a Ana amanhã às 10h" | Cria a atividade (tarefa, ligação, mensagem ou retorno) na sua Agenda, ligada ao cliente quando é sobre um cliente da fila do dia ou da ficha aberta |
 | **Agendar uma peça** | "agenda o post da casa do Lago para sexta às 18h" | Agenda a peça aprovada do Estúdio para publicar no Instagram, como em [Estúdio › Publicar](estudio.md) |
 
 Antes de fazer, o Assistente mostra o cartão **Vou fazer isto** com o que vai acontecer, escrito pelo
-próprio app: a data e a hora conferidas e o cliente ou a peça encontrados. Nada acontece até você
-clicar em **Confirmar**. Em **Cancelar**, nada é feito. As mesmas regras das telas valem aqui: por
+próprio app: a data e a hora conferidas e o cliente ou a peça encontrados. O botão principal diz a ação
+(**Criar a tarefa**, **Criar a ligação**, **Agendar a peça**), e nada acontece até você clicar nele. Em **Cancelar**, nada é feito.
+A atividade criada aparece na hora na Agenda do Início ou na ficha do cliente, se estiver aberta. As mesmas regras das telas valem aqui: por
 exemplo, agendar só de 5 minutos a 90 dias à frente, com o Instagram conectado.
 
 **O que ele nunca faz:**

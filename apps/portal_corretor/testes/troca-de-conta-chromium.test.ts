@@ -119,13 +119,13 @@ test(`Assistente (${modo}): a conversa é da conta; trocar de conta (com a pergu
     await pagina.goto(`${ORIGEM}/portal_corretor/assistente`);
     await esperar(pagina);
     // Uma pergunta respondida na conta A.
-    await pagina.evaluate(() => (window as any).achar('urbi-chat').aoEnviar({ texto: 'Pergunta da conta A' }));
+    await pagina.evaluate(() => (window as any).achar('urbi-redator').aoEnviar({ texto: 'Pergunta da conta A' }));
     await esperar(pagina);
     assert.match(await tudo(pagina), /Resposta CONTA 100/, 'a resposta de A aparece em A');
     // Outra pergunta fica em voo; a conta muda; a resposta de A chega depois.
     await pagina.evaluate(() => {
       (window as any).SEGURAR = true;
-      void (window as any).achar('urbi-chat').aoEnviar({ texto: 'Outra da conta A' });
+      void (window as any).achar('urbi-redator').aoEnviar({ texto: 'Outra da conta A' });
     });
     await esperar(pagina, 50);
     await pagina.evaluate(() => (window as any).trocarConta(200));
@@ -134,9 +134,9 @@ test(`Assistente (${modo}): a conversa é da conta; trocar de conta (com a pergu
     await esperar(pagina);
     const depois = await tudo(pagina);
     assert.doesNotMatch(depois, /CONTA 100|Pergunta da conta A|Outra da conta A/, 'nada da conversa de A em B');
-    assert.equal(await pagina.evaluate(() => (window as any).achar('urbi-chat').itens.length), 0, 'a conversa recomeça vazia');
+    assert.equal(await pagina.evaluate(() => !!(window as any).achar('urbi-chat')), false, 'a conversa recomeça vazia');
     // A conta nova pergunta e recebe a própria resposta: a conversa de B segue viva.
-    await pagina.evaluate(() => (((window as any).SEGURAR = false), (window as any).achar('urbi-chat').aoEnviar({ texto: 'Pergunta da conta B' })));
+    await pagina.evaluate(() => (((window as any).SEGURAR = false), (window as any).achar('urbi-redator').aoEnviar({ texto: 'Pergunta da conta B' })));
     await esperar(pagina);
     assert.match(await tudo(pagina), /Resposta CONTA 200/, 'a resposta de B aparece em B');
     assert.doesNotMatch(await tudo(pagina), /CONTA 100/);
@@ -215,6 +215,203 @@ test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha
     assert.equal(new URL(pagina.url()).searchParams.get('item'), '101');
     // A ficha aberta lê rotas que este teste não simula por inteiro: aqui só importa que as colunas voltaram.
     assert.equal(await pagina.evaluate(() => !!(window as any).achar('urbi-3-colunas > urbi-hospedeiro[slot="direita"]')), true, 'com o imóvel aberto, as duas colunas voltam (D-155)');
+  } finally {
+    await navegador.close();
+  }
+});
+
+// ---------- O fuso da conta (#262) na troca de conta ----------
+// Conta 100 em Tóquio, 200 em São Paulo e o navegador em Auckland: cada hora na tela diz de quem é o fuso.
+// `GET /conta` só responde quando o teste manda (`contas[i].ok()` ou `.falha()`), para controlar a ordem.
+const HORA = { navegador: '15:30', 100: '11:30', 200: '23:30' };
+
+async function comFusos(pagina: any, varias: boolean) {
+  const cdp = await pagina.context().newCDPSession(pagina);
+  await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'Pacific/Auckland' });
+  await pagina.clock.setFixedTime(new Date('2026-12-23T16:00:00Z'));
+  await pagina.addInitScript((v: boolean) => {
+    const w = window as any;
+    w.VARIAS = v;
+    w.contas = [];
+    w.posts = [];
+    let atual: any;
+    Object.defineProperty(window, 'urbiVerso', {
+      configurable: true,
+      get: () => atual,
+      set: (u) => {
+        const api = u.api;
+        u.api = async (rota: string, o: any = {}) => {
+          const conta = Number(new Headers(o.headers).get('X-Conta')) || w.CONTA;
+          if (o.method === 'POST' && rota === '/atividades') return w.posts.push([conta, JSON.parse(o.body).quando]), { id: 9 };
+          if (rota.startsWith('/atividades')) return { dados: [{ id: 1, tipo: 'visita', titulo: 'Visita', quando: '2026-12-24T02:30:00Z', status: 'pendente' }], total: 1 };
+          if (rota !== '/conta') return api(rota, o);
+          return new Promise((ok, falha) =>
+            w.contas.push({ conta, ok: () => ok({ fuso: conta === 100 ? 'Asia/Tokyo' : 'America/Sao_Paulo', configuracoes: {} }), falha: () => falha(Object.assign(new Error('x'), { status: 500 })) }),
+          );
+        };
+        atual = u;
+      },
+    });
+    // O primitivo não está registrado aqui: este mostra cada item quando a tela o entrega, e só então (é o redesenho).
+    customElements.define('urbi-lista', class extends HTMLElement {
+      lista: any[] = [];
+      set itens(l: any[]) { this.lista = l; }
+      set render_item(f: (i: any) => any) { this.textContent = this.lista.map((i) => JSON.stringify(f(i).values)).join(' '); }
+    });
+    w.modal = () => w.app.shadowRoot.querySelector('urbi-modal');
+    w.novaTarefa = async (oQue: string) => {
+      [...w.app.shadowRoot.querySelectorAll('urbi-dropdown-item')].find((e: any) => e.textContent.trim() === 'Nova tarefa').dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
+      await w.app.updateComplete;
+      w.modal().querySelector('[label="O que fazer"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: oQue }, bubbles: true, composed: true }));
+      await w.app.updateComplete;
+    };
+    w.salvar = () => [...w.modal().querySelectorAll('urbi-botao')].find((b: any) => b.textContent.trim() === 'Salvar tarefa').click();
+  }, varias);
+}
+
+for (const modo of ['conta única trocada pelo shell', 'várias contas, troca pelo seletor'] as const) {
+  test(`fuso da conta (${modo}): nunca o da outra conta, na tela e na Nova tarefa, com respostas fora de ordem e falha`, async (t) => {
+    const pw = playwright();
+    if (!pw) return t.skip('Playwright não instalado neste ambiente');
+    const { navegador, pagina, erros } = await montar(pw);
+    try {
+      await comFusos(pagina, modo.startsWith('várias'));
+      await pagina.goto(`${ORIGEM}/portal_corretor/agenda`);
+      await esperar(pagina);
+      const hora = () => pagina.evaluate(() => /(\d\d:\d\d) · Visita/.exec((window as any).tudo())?.[1]);
+      const lidas = () => pagina.evaluate(() => (window as any).contas.map((c: any) => c.conta));
+      const responder = async (i: number, como: 'ok' | 'falha' = 'ok') => {
+        await pagina.evaluate(([n, c]: [number, string]) => (window as any).contas[n][c](), [i, como]);
+        await esperar(pagina, 60);
+      };
+      const trocar = async (c: number) => {
+        await pagina.evaluate((n: number) => (window as any).trocarConta(n), c);
+        await esperar(pagina, 60);
+      };
+      // Marca a tela de agora; `mesma` diz se ela segue de pé (nem recriada, nem trocada pelo carregando).
+      const marcar = () => pagina.evaluate(() => void ((window as any).tela = (window as any).achar('pc-tela-agenda')));
+      const mesma = () => pagina.evaluate(() => !!(window as any).tela && (window as any).tela === (window as any).achar('pc-tela-agenda'));
+
+      assert.equal(await hora(), HORA.navegador, 'antes da primeira resposta: o do navegador');
+      await marcar();
+      await responder(0);
+      assert.equal(await hora(), HORA[100], 'a primeira conta respondeu');
+      assert.equal(await mesma(), true);
+
+      // A → B: antes da resposta, o navegador (na tela e no que é gravado); depois, B.
+      await trocar(200);
+      assert.deepEqual(await lidas(), [100, 200]);
+      assert.equal(await hora(), HORA.navegador, 'B ainda não respondeu: nunca o fuso de A');
+      await pagina.evaluate(() => (window as any).novaTarefa('Antes'));
+      await pagina.evaluate(() => (window as any).salvar());
+      await esperar(pagina, 60);
+      await pagina.evaluate(() => (window as any).novaTarefa('Rascunho'));
+      await marcar();
+      await responder(1);
+      assert.equal(await hora(), HORA[200], 'B respondeu: a tela se redesenha com o fuso dela');
+      assert.equal(await mesma(), true, 'sem recriar a tela');
+      assert.equal(await pagina.evaluate(() => (window as any).modal().querySelector('[label="O que fazer"]').getAttribute('valor')), 'Rascunho', 'o rascunho fica');
+      await pagina.evaluate(() => (window as any).salvar());
+      await esperar(pagina, 60);
+      // Hoje às 18h: em Auckland (já dia 24) e em São Paulo (dia 23). Em Tóquio seria 2026-12-24T09:00Z.
+      assert.deepEqual(await pagina.evaluate(() => (window as any).posts), [[200, '2026-12-24T05:00:00.000Z'], [200, '2026-12-23T21:00:00.000Z']]);
+
+      // Contexto repetido, sem troca: nenhuma leitura nova.
+      await pagina.evaluate(() => window.dispatchEvent(new CustomEvent('urbi:contexto-app', { detail: { ...(window as any).urbiVerso.contexto(), appId: 'portal_corretor' } })));
+      await esperar(pagina, 60);
+      assert.deepEqual(await lidas(), [100, 200]);
+
+      // B → A → B, com a resposta de A depois da de B: a atrasada não grava.
+      await trocar(100);
+      await trocar(200);
+      assert.deepEqual(await lidas(), [100, 200, 100, 200]);
+      await responder(3);
+      await responder(2);
+      assert.equal(await hora(), HORA[200], 'a resposta atrasada de A não muda nada');
+
+      // B → A → B → A, e a primeira leitura de A responde antes da atual: descartada também.
+      await trocar(100);
+      await trocar(200);
+      await trocar(100);
+      await responder(4);
+      await responder(5);
+      assert.equal(await hora(), HORA.navegador, 'só a leitura mais recente vale');
+      await responder(6);
+      assert.equal(await hora(), HORA[100]);
+
+      await trocar(200);
+      await responder(7, 'falha');
+      assert.equal(await hora(), HORA.navegador, 'a leitura de B falhou: o do navegador');
+      assert.equal((await lidas()).length, 8);
+      assert.deepEqual(erros, []);
+    } finally {
+      await navegador.close();
+    }
+  });
+}
+
+test('fuso da conta: a troca com a primeira leitura em voo lê a conta nova na hora; quem não é corretor não lê', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    await comFusos(pagina, true);
+    const lidas = () => pagina.evaluate(() => (window as any).contas.map((c: any) => c.conta));
+    await pagina.goto(`${ORIGEM}/portal_corretor/agenda`);
+    await esperar(pagina);
+    await pagina.evaluate(() => (window as any).trocarConta(200));
+    await esperar(pagina, 60);
+    assert.deepEqual(await lidas(), [100, 200]);
+    await pagina.evaluate(() => ((window as any).contas[1].ok(), (window as any).contas[0].ok()));
+    await esperar(pagina, 60);
+    assert.match(await tudo(pagina), new RegExp(`${HORA[200]} · Visita`));
+    assert.deepEqual(await lidas(), [100, 200]);
+    for (const papel of ['negociador', 'operacao']) {
+      await pagina.addInitScript((r: string) => ((window as any).ROLES = [r]), papel);
+      await pagina.goto(`${ORIGEM}/portal_corretor/`);
+      await esperar(pagina);
+      await pagina.evaluate(() => (window as any).trocarConta(200));
+      await esperar(pagina, 60);
+      assert.deepEqual(await lidas(), [], papel);
+    }
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('a leitura da conta falhou: o próximo evento de contexto tenta de novo, uma vez por evento, e nunca sozinha', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    await comFusos(pagina, false);
+    await pagina.goto(`${ORIGEM}/portal_corretor/agenda`);
+    await esperar(pagina);
+    const lidas = () => pagina.evaluate(() => (window as any).contas.length);
+    const hora = () => pagina.evaluate(() => /(\d\d:\d\d) · Visita/.exec((window as any).tudo())?.[1]);
+    const responder = async (i: number, como: 'ok' | 'falha') => {
+      await pagina.evaluate(([n, c]: [number, string]) => (window as any).contas[n][c](), [i, como]);
+      await esperar(pagina, 60);
+    };
+    const contexto = async () => {
+      await pagina.evaluate(() => (window as any).trocarConta(100));
+      await esperar(pagina, 60);
+    };
+    await responder(0, 'falha');
+    await esperar(pagina, 500);
+    assert.deepEqual([await lidas(), await hora()], [1, HORA.navegador], 'falhou: o fuso do navegador e nenhuma tentativa sozinha');
+    await contexto();
+    await contexto();
+    assert.equal(await lidas(), 2, 'o evento tenta de novo; com a tentativa em voo, o seguinte não repete');
+    await responder(1, 'falha');
+    assert.equal(await lidas(), 2);
+    await contexto();
+    await responder(2, 'ok');
+    assert.equal(await hora(), HORA[100], 'respondeu: o fuso da conta');
+    await contexto();
+    assert.equal(await lidas(), 3, 'lida, a conta não é lida de novo');
+    assert.deepEqual(erros, []);
   } finally {
     await navegador.close();
   }
