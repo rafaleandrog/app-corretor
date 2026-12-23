@@ -208,7 +208,9 @@ async function capturar(page, tela, modo, tema) {
     tela: nome,
     titulo: `${celular ? 'Celular' : 'Computador'} · ${tela.titulo}`,
     versao_referencia: 4,
+    aprovacao: 'proposta da rodada 5 (23/12/2026); passa a valer quando o dono aprovar (specs/plano_rodada5.md § 13)',
     grupo: tela.grupo,
+    roteiro: 'specs/telas/rodada5/ROTEIRO.md',
     moldura: tela.sobreposta
       ? `janela inteira do navegador (${clip.width} × ${clip.height}), com a barra do shell, porque a tela tem sobreposição (modal ou janela)`
       : `área da app dentro do shell (o contêiner da app), ${clip.width} px de largura (viewport ${largura}), a partir do topo da área da app; sem a barra do shell`,

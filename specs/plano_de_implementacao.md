@@ -338,7 +338,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | Código | O que faz | Depende de | Tamanho | Status |
 |---|---|---|---|---|
 | R5-00 | Documentos da rodada 5 na `main` (plano, regras, roteiro, mockup, referências, decisões) | — | — | PR de documentos aberto, aguarda o dono |
-| R5-01 | Estado da Arte: as sete trocas de texto (PR separado, só o dono mergeia) | R5-00 | P | PR aberto, aguarda o dono |
+| R5-01 | Estado da Arte: as sete trocas de texto (PR separado, só o dono mergeia) | R5-00 | P | a criar (o texto das trocas está pronto no plano § 10) |
 | R5-02 | Tema do app (`frontend/tema.css`, fonte, linha no manifesto, teste de contraste) | R5-00 | P | a criar |
 | R5-03 | Moldura: cabeçalho igual, quatro formas de coluna, Criar com seis opções | R5-00 | G | a criar |
 | R5-04 | Assistente e Buscar em janela; Nova tarefa e Nova visita | R5-03 | M | a criar |
@@ -368,7 +368,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 
 - **O dono aprova as referências R5** (olhar `specs/telas/rodada5/README.md`) e mergeia o PR de documentos. Até lá vale a rodada 4 e nenhuma tela da rodada 5 é implementada (regra da referência visual do `CLAUDE.md`).
 - **O dono escolhe a cor do tema** (Tinta é a recomendada; Cobalto e Sálvia estão em `specs/telas/rodada5/temas/`) ou diz que não quer tema; nesse caso a R5-02 não é criada e o resto da fase segue igual.
-- **O dono mergeia ou recusa o PR do Estado da Arte** (R5-01).
+- **O PR do Estado da Arte (R5-01) ainda não foi aberto:** a sessão que escreveu o plano só grava na própria branch, e o Estado da Arte pede PR separado. O texto das sete trocas está pronto em `specs/plano_rodada5.md` § 10; a sessão da R5-01 abre o PR e o dono mergeia ou recusa.
 - **Criar as issues** (a guarda-chuva e as 24) a partir de `specs/rodada5_issues.md`, só com a ordem do dono.
 - **Issue #429** (onde ficam a Fila do dia, a Agenda, a Dica e "Precisa de você"): a resposta proposta é a D-162; a issue fecha quando a R5-10 entrar na `main`, ou antes, se o dono confirmar a decisão.
 - **Sobras da rodada 4 que a rodada 5 absorve:** "Mínimo aceito" e "Alvo" escondidos e o botão Editar do mandato (I5, PR #435) vão na R5-16; a hora na trilha de Para você (I4) vai na R5-F1 e na R5-12; "Só por link" igual a "Só você" (I6) vira duas opções na R5-18 (D-170); documentos e trilha dos agentes na ficha (I5) vão na R5-14. As demais sobras da fase 1.8 continuam como estão.

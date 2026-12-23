@@ -629,7 +629,7 @@ São 24 issues e uma guarda-chuva ("Arco: rodada 5 da interface"), que traz esta
 
 ### 11.3 Ordem
 
-1. O dono lê, aprova as referências e mergeia R5-00. Mergeia (ou não) R5-01.
+1. O dono lê, aprova as referências e mergeia R5-00. Uma sessão abre o PR da R5-01 e o dono mergeia (ou não).
 2. R5-02 e R5-03 em sequência (as duas mexem em arquivo de colisão). Em paralelo, as quatro rotas da fase 1.
 3. R5-04 e R5-05.
 4. As quatro trilhas de tela ao mesmo tempo, uma issue de cada vez dentro da trilha. O arquivo `comum/ajuda-gerada.ts`
@@ -695,7 +695,7 @@ Depende de: #<issues>. Item do Estado da Arte: § 5.
 1. **Olhar as telas** em `specs/telas/rodada5/README.md` (o mapa com todas as imagens) e dizer o que não gostou.
 2. **Escolher a cor do tema** (Tinta é a recomendada; Cobalto e Sálvia estão prontas na mesma pasta) ou dizer que não quer tema.
 3. **Mergear o PR de documentos** (R5-00). Com isso as referências R5 passam a valer.
-4. **Mergear ou recusar o PR do Estado da Arte** (R5-01).
+4. **Mandar abrir o PR do Estado da Arte** (R5-01; as sete trocas de texto estão na seção 10) e mergear ou recusar.
 5. **Mandar criar as issues** (a guarda-chuva e as 24) e dizer quando as sessões podem começar.
 
 Nada disso tem prazo; enquanto o item 3 não acontecer, vale a rodada 4.
