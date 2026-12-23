@@ -19,6 +19,14 @@ de conferência apontando para os números reais.
 - **Toda issue de tela termina com:** teste de estrutura no Chromium, doc do app atualizada (`pnpm ajuda`),
   conferência visual contra a referência `R5-*` (computador, celular e uma captura no claro), `revisar-pr-apps`,
   e merge só com ordem do dono.
+- **Nada de hoje some sem estar em "Sai"** (roteiro § 12.1): antes de mexer, leia o arquivo da tela de hoje e liste
+  botões, campos, estados e avisos. O que o roteiro não cita nem lista em "Sai" **continua**, no menu ⋯ do cartão
+  (ou da página) mais próximo, e o PR lista o que foi achado.
+- **A imagem é referência de estrutura, não promessa de dado** (roteiro § 12.2): vale o que a rota de hoje devolve.
+  Dado que a imagem mostra e nenhuma rota devolve não aparece, e o PR diz qual. Ausência é frase ou traço, nunca zero.
+- **Nenhuma regra de negócio muda** (roteiro § 12.3): autorização de venda continua bloqueando publicar e aprovar
+  peça; só o CRECI é aviso; aceitar oferta continua sendo do corretor e levando ao proprietário.
+- **Endereços de hoje** continuam levando a algum lugar (tabela no roteiro § 12.4).
 - **Item do Estado da Arte:** §§ 4 e 5.
 
 Tamanho: P (sessão curta) · M (uma sessão) · G (sessão longa ou duas). "Modelo simples: sim" quer dizer que uma
@@ -68,11 +76,12 @@ telas autenticadas (regra do `CLAUDE.md`: tela só é implementada com referênc
 
 **Rótulos:** `estado-da-arte`, `depende-do-dono` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** R5-00
 
-PR separado, que **só o dono mergeia**, com as seis trocas de texto listadas em `specs/plano_rodada5.md` § 10:
-Início com três números e abas; imóveis que combinam; mapa de horários (e a exceção na lista "Fora"); imóvel por
-link em M4; Resultados na aba Conversão em M9; Assistente em janela.
+PR separado, que **só o dono mergeia**, com as onze trocas de texto listadas em `specs/plano_rodada5.md` § 10:
+Início com três números, abas e lista única; imóveis que combinam; mapa de horários (e a exceção na lista "Fora");
+imóvel por link em M4; Resultados na aba Conversão em M9 e no § 9; Assistente e Buscar em janela; colunas em quatro
+formas; quem vê o imóvel (todos ou só você); Ajustes em quatro grupos.
 
-**Aceite:** o diff tem só essas seis trocas (a frase "a área autenticada segue o visual da plataforma" não muda, D-173); o dono mergeia ou recusa.
+**Aceite:** o diff tem só essas onze trocas (a frase "a área autenticada segue o visual da plataforma" não muda, D-173); o dono mergeia ou recusa.
 
 ### R5-02 — Cores só da plataforma: trava contra cor literal e conferência nos temas
 
@@ -121,6 +130,8 @@ no PR); o script captura a mesma tela em `urbiverso` escuro e claro; `git diff` 
    peça). "Nova tarefa" pode abrir, por ora, o formulário simples; a janela definitiva é da R5-04.
 5. `scripts/conferencia-visual/capturar.mjs`: acrescentar a lista das telas R5 (nome da referência e endereço).
 6. Atualizar o teste de moldura para as quatro formas.
+7. `frontend/enderecos.ts`: a tabela de redirecionamento do roteiro § 12.4, com teste de cada linha. A volta do
+   Instagram (`/ajustes/conexoes?code=&state=`) tem de chegar inteira à seção nova, com os dois parâmetros.
 
 **Não fazer:** reorganizar o conteúdo das telas (é das issues de tela); tirar `centroSolto` (sai na R5-13).
 **Aceite:** todas as telas do corretor têm o cabeçalho com Buscar, Assistente e Criar; nenhuma repete o título no
@@ -142,11 +153,13 @@ três telas (Início, Clientes, Ajustes), computador e celular.
    e `comAssistente`).
 3. `frontend/telas/buscar.ts` (novo) e `frontend/atalhos.ts`: o Buscar em `urbi-janela` no centro, com o campo e os
    resultados em três grupos; `GET /busca?q=` é a mesma; Enter abre o primeiro; `/` abre a janela.
-4. "Nova tarefa" (`urbi-modal`: O que fazer; Hoje · Amanhã · Escolher a data; Cliente opcional) e "Nova visita"
-   (`urbi-modal` com os campos de hoje). As duas usam `POST /atividades`. A data da tarefa segue o plano § 5.3.
+4. "Nova tarefa" (`urbi-modal`: O que fazer; Tipo: Tarefa · Ligação · Reunião · Retorno; Hoje · Amanhã · Escolher
+   o dia e a hora; Cliente opcional; Local quando for Reunião) e "Nova visita" (`urbi-modal` com os campos de hoje).
+   As duas usam `POST /atividades`. A data da tarefa segue o plano § 5.3. É o "Agendar" de hoje: nenhum tipo some.
+5. `/assistente` abre a janela do Assistente sobre o Início.
 
 **Aceite:** abrir e fechar o Assistente não muda a largura de coluna nenhuma nem recria a tela (um rascunho de
-formulário sobrevive: teste); as teclas A, `/` e C continuam; as quatro referências batem.
+formulário sobrevive: teste); as seis teclas de hoje continuam (A, `/`, C, J, K e E); as quatro referências batem.
 
 ### R5-05 — Filtros e estados comuns
 
@@ -181,16 +194,23 @@ documentar em `apps/portal_corretor/docs/`.
 nunca aparece), perfil em branco (`perfil_vazio`), teto (`truncado`), negociador humano recusado; o teste de
 isolamento geral do app continua passando.
 
-### R5-N2 — Rota "horários das visitas à Página"
+### R5-N2 — Rota "números da Página por período" (com o mapa de horários)
 
 **Rótulos:** `enhancement` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** nada
 **Leia:** plano § 5.2; `backend/pagina.ts` (como `numerosPagina` lê `sinais_pagina`); `comum/fuso.ts`.
 
-**O que fazer:** `GET /pagina/horarios?dias=7|30|90`, papel `corretor`, com a matriz de sete dias por seis faixas de três
-horas (das 6h às 24h) no fuso da conta, o teto de 20.000 sinais e a frase por regra (plano § 5.2); declarar no manifesto; documentar.
-**Não fazer:** IA; mapa por imóvel ou por origem.
+**Por quê:** hoje os números da Página são fixos em 30 dias e vêm dentro de `GET /pagina`. A aba Números da rodada
+5 tem período (7, 30 ou 90 dias), o mapa de horários e as visitas por fonte.
+
+**O que fazer:** `GET /pagina/numeros?dias=7|30|90`, papel `corretor`, só por `req.dados`, devolvendo no período:
+os três números (visitas, cliques no WhatsApp, contatos; a mesma conta de `numerosPagina`), `medindo_desde`, o mapa
+`horarios` (sete dias por seis faixas de três horas, das 6h às 24h, no fuso da conta, com teto de 20.000 sinais e a
+frase por regra) e `fontes` (visitas por `sinais_pagina.fonte`). A forma exata da resposta está no plano § 5.2.
+Declarar no manifesto; documentar. `GET /pagina` não muda.
+**Não fazer:** IA; mapa por imóvel; contatos por fonte; mudar `numerosPagina` ou o que `GET /pagina` devolve.
 **Aceite:** testes: visita às 23h30 de sábado no fuso da conta cai em sábado; teto; período sem visita; menos de
-trinta visitas devolve a frase "ainda há poucas visitas"; isolamento.
+trinta visitas devolve a frase "ainda há poucas visitas"; sem medição ligada os números vêm `null` (nunca zero);
+os três números de `dias=30` batem com os de `GET /pagina`; isolamento.
 
 ### R5-N4 — Ler o link de um anúncio no Novo imóvel
 
@@ -206,14 +226,18 @@ plano § 5.4. A conferência do endereço fica numa função própria em `comum/
 `http`, porta diferente de 443); tamanho e prazo; duas páginas de exemplo (com e sem dados estruturados) com a IA
 simulada; IA fora do ar responde 503; a revisão do PR olha de propósito o acesso a endereços internos.
 
-### R5-F1 — Leituras pequenas: último contato e hora na trilha
+### R5-F1 — Leituras pequenas: último contato, hora na trilha e dois prazos
 
 **Rótulos:** `enhancement`, `prioridade:baixa` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** nada
 **Leia:** plano § 5.5.
 
 **O que fazer:** (1) `GET /contatos` devolve o último contato de cada cliente, se ainda não devolve (conferir
-primeiro o que a rota já traz); (2) a `trilha` de `GET /para-voce` e `GET /para-voce/:id` ganha `em` por passo.
-**Aceite:** teste de cada rota; nenhuma mudança de esquema.
+primeiro o que a rota já traz); (2) a `trilha` de `GET /para-voce` e `GET /para-voce/:id` ganha `em` por passo;
+(3) o quadro do Funil devolve o `proximo_passo_em` do cliente de cada negócio (a rota já lê o campo para filtrar;
+conferir se já devolve); (4) `GET /negociacoes` devolve a validade da proposta viva de cada negociação (o detalhe
+já calcula em `resumo.proposta_vale_ate`). Só leitura, só por `req.dados`.
+**Não fazer:** devolver na lista de negociações qualquer campo do mandato (mínimo, alvo, alternativa).
+**Aceite:** teste de cada rota; o teste de sigilo existente continua passando; nenhuma mudança de esquema.
 
 ---
 
@@ -227,8 +251,11 @@ primeiro o que a rota já traz); (2) a `trilha` de `GET /para-voce` e `GET /para
 
 **O que fazer:** em `frontend/telas/inicio.ts`: as três abas (Hoje ativa; as outras duas chegam na R5-11 e, até lá,
 mostram o conteúdo de hoje); os três números; a lista única "Para você" (decisões de `GET /para-voce` e fila de
-`GET /inicio`, na ordem urgência e prazo, cinco linhas e "Ver as N pendências"); "Hoje na agenda" com a tarefa
-rápida; "Seus agentes hoje"; o primeiro uso (estado vazio, "Primeiros passos" dispensável, faixa da conta de teste).
+`GET /inicio`, na ordem urgência e prazo, cinco linhas e "Ver as N pendências", que **abre a lista inteira no
+próprio cartão**: Para você só lista as decisões dos agentes, então a fila do dia não pode depender de outra tela);
+"Hoje na agenda" com a tarefa rápida; "Seus agentes hoje"; o primeiro uso (estado vazio; "Primeiros passos" com os
+cinco passos de `PASSOS_INICIAIS`, sem "Dispensar"; números sem dado com traço e frase; faixa da conta de teste). O
+aviso discreto do CRECI que o Início já mostra continua.
 Tirar a Dica do Assistente, "Precisa de você" como bloco, o painel de dinheiro, a linha do Mensageiro e os atalhos
 do celular.
 **Aceite:** os itens "Aceite" das fichas 1.1 e 1.2; teste da data da tarefa rápida no fuso (antes e depois das 18h).
@@ -240,9 +267,11 @@ do celular.
 
 **O que fazer:** a aba Tarefas e agenda (`telas/agenda.ts`: campo de tarefa rápida, uma fileira de filtros, grupos
 por dia, "Esta semana" ao lado) e a aba Conversão (`telas/conversao.ts` e o relatório de conversão de
-`telas/desempenho.ts`: período, quatro números com contagem, a tabela de seis passos, por origem, dinheiro, "O que
-melhorar", "Outros relatórios"). `/numeros?relatorio=conversao` passa a levar a `/?aba=conversao` e `/agenda` a
-`/?aba=tarefas`. A tela `/numeros` continua com os outros relatórios.
+`telas/desempenho.ts`: período, quatro números com contagem, a comparação com o período anterior e a linha "Tempo
+até o primeiro contato" que a tela de hoje já mostra, a tabela de seis passos, por origem, dinheiro, "O que
+melhorar" com a frase única que a rota devolve, "Outros relatórios"). Os filtros por Imóvel, Origem e Tipo de hoje
+ficam no botão "Filtros" da fileira do período. Os endereços antigos seguem a tabela do roteiro § 12.4. A tela
+`/numeros` continua com os outros relatórios.
 **Aceite:** os das fichas 1.3 e 1.4; a conversão aparece num lugar só.
 
 ### R5-12 — Para você
@@ -252,7 +281,11 @@ melhorar", "Outros relatórios"). `/numeros?relatorio=conversao` passa a levar a
 
 **O que fazer:** em `frontend/telas/para-voce.ts`: o cabeçalho novo (Voltar "Início", frase de estado), a forma
 `lista-foco`, a hora em cada passo de "Como chegou até você", e no celular a decisão como página.
-**Não fazer:** mudar os campos do cartão de decisão nem as rotas de decidir e desfazer.
+O botão principal de cada decisão é o que `acaoPrincipal` (`comum/para-voce.ts`) devolve hoje (no item do Negociador,
+"Abrir a negociação"); "Eu assumo a conversa" ao lado; Ligar e Descartar no menu. "Desfazer" só onde
+`botaoDesfazer` devolve (hoje: lembrete e cadastro).
+**Não fazer:** mudar os campos do cartão de decisão nem as rotas de decidir e desfazer; criar botão de decisão que a
+rota não aceita.
 **Aceite:** o da ficha 2; a ordem da lista é igual à do Início.
 
 ### R5-13 — Clientes: Lista, Funil e Negociações
@@ -269,8 +302,10 @@ melhorar", "Outros relatórios"). `/numeros?relatorio=conversao` passa a levar a
    pode ser a de hoje dentro da página; a ficha nova é a R5-14.
 3. `telas/clientes-quadro.ts`: o Funil na largura inteira, com uma fileira (Compra · Venda e captação · Filtros);
    clicar no cartão abre a ficha como página; sair a coluna de filtros, a coluna da ficha e os números de passagem.
+   A comissão prevista continua somada no título de cada etapa; o cartão mostra o prazo do próximo passo (R5-F1).
 4. `frontend/moldura.ts`: sair `centroSolto` e as três colunas.
-5. `telas/negociacoes.ts` (a lista): uma fileira e a tabela de cinco colunas; a mesma tabela para o negociador humano.
+5. `telas/negociacoes.ts` (a lista): uma fileira e a tabela de cinco colunas, com "Prazo" pela leitura da R5-F1; a
+   mesma tabela para o negociador humano. As colunas "Pedido" e "Diferença" saem da lista (estão no Negócio).
 
 **Aceite:** os das fichas 3.1 a 3.3; nenhuma tela do app usa três colunas; o negociador humano vê só as negociações dele.
 
@@ -283,9 +318,14 @@ melhorar", "Outros relatórios"). `/numeros?relatorio=conversao` passa a levar a
 **O que fazer:** em `telas/ficha-contato.ts` (e `selecoes-cliente.ts`, `conversa-painel.ts`): o cabeçalho da ficha
 (nome, frase, "Mensagem" e o menu); a faixa de resumo de quatro células; as seis abas com os cartões do roteiro; a
 lateral (Próximo passo como `destaque`, Tarefas com a tarefa rápida, Contato); "Imóveis que combinam" pela rota da
-R5-N1; os documentos do negócio na aba Negócio; a trilha dos agentes na aba Atividade. No celular, a faixa de
+R5-N1; os documentos do negócio na aba Negócio, pelas rotas `/negocios/:id/documentos` que já existem (marcar
+recebido, acrescentar, remover; sem anexo e sem pedido ao cliente); na aba Atividade, quem fez cada registro vem de
+`linha_do_tempo.autor_papel` e `atividades.criada_por_agente` (a ficha não lê `acoes_agente`). No celular, a faixa de
 resumo aparece só na aba Visão geral (nas outras, o conteúdo vem logo depois das abas). Tirar "Perguntar ao
 Assistente", a aba Enviados e as repetições de "Próximo passo".
+**As ações de hoje continuam todas**, nos lugares que o roteiro § 3.4 diz: Novo negócio, Editar valores, Mudar etapa,
+Agendar, Combinar próximo passo, Mensagem sugerida, "Fiz", Virar tarefa, Registrar envio, Registrar o retorno da
+visita, Resumir com IA (na hora, sem gravar), registrar e revogar consentimento, Revogar seleção e portal.
 **Não fazer:** mudar o que cada ação grava; mexer no consentimento ou na exportação além de mudar de lugar.
 **Aceite:** os da ficha 3.4; "Próximo passo" aparece uma vez; nenhum dado de outro cliente aparece (teste).
 
@@ -294,9 +334,11 @@ Assistente", a aba Enviados e as repetições de "Próximo passo".
 **Rótulos:** `enhancement` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** R5-13
 **Leia:** roteiro §§ 3.5 e 3.6; referências `R5-Novo-cliente`, `R5-Importar`.
 
-**O que fazer:** o Novo cliente em `urbi-modal` (campos, Comprador · Proprietário, a caixa de consentimento com a
-dica de LGPD, "Criar outro em seguida", "Colar uma conversa…"), aberto pelo Criar em qualquer tela; a tela Importar
-na forma `principal-lateral`, com os quatro cartões e a decisão "Se o contato já existir" ao lado. O campo "De
+**O que fazer:** o Novo cliente em `urbi-modal` (os campos de hoje: nome e "WhatsApp ou telefone" obrigatórios,
+e-mail, o que procura, como chegou e anotação; Comprador · Proprietário, a caixa de consentimento com a dica de
+LGPD, "Criar outro em seguida", "Colar uma conversa…"), aberto pelo Criar em qualquer tela e por
+`/clientes?criar=cliente`; a tela Importar na forma `principal-lateral`, com os quatro cartões, a decisão "Se o
+contato já existir" ao lado e, depois de importar, o relatório e "Baixar relatório" de hoje. O campo "De
 onde vem a planilha?" só aparece quando `MODELOS_IMPORTACAO` (`comum/csv.ts`) tiver mais de um modelo; hoje tem
 um, então o campo fica escondido e o modelo simples vale sozinho (o código dos modelos não muda).
 **Aceite:** cadastrar sem sair da tela de origem; com "Criar outro em seguida" a janela reabre vazia; as duas referências batem.
@@ -311,6 +353,13 @@ referência `R5-Negocio`.
 (Sua decisão, Rodadas | O que o proprietário aceita, Resumo); o mandato uma vez só, com o selo "só você vê"; "Mínimo
 aceito" e "Alvo" escondidos até "mostrar"; "Editar" abrindo o formulário do mandato (`telas/mandato.ts`); o rótulo
 "Comissão deste negócio".
+**O cartão "Sua decisão" muda com o estado da negociação** e usa só as ações que já existem (tabela no roteiro §
+3.7): oferta do cliente esperando ("Levar ao proprietário", que é o `aceitar_acordo` de hoje com outro rótulo; "Nova
+contraproposta"; no menu, Pedir sugestão e Registrar oferta); sugestão do Negociador pendente ("Enviar", "Fazer
+agora", Editar, Descartar, e a faixa de bloqueio); com o proprietário (Aceita · Recusa · Contraproposta do
+proprietário); sem mandato ("Definir o mandato"); encerrada (sem cartão). O negociador humano nunca vê "Levar ao
+proprietário" nem a decisão do proprietário. Assumir e Devolver ao Negociador e Encerrar como ganha ou perdida
+continuam no menu da página.
 **Não fazer:** mudar qualquer validação de contraproposta, rota de decisão ou o que o negociador humano pode ver.
 **Aceite:** o da ficha 3.7; teste de que o cartão do mandato não aparece em nenhuma rota pública nem na tela do
 cliente (o teste de sigilo existente continua passando); para o negociador humano o cartão é só leitura.
@@ -322,8 +371,11 @@ cliente (o teste de sigilo existente continua passando); para o negociador human
 
 **O que fazer:** `telas/imoveis.ts`: uma fileira de filtros, tabela de cinco colunas (lista no celular), a ficha
 como página. `telas/ficha-imovel.ts`: o cabeçalho (nome, frase, "Criar peça" e o menu), as quatro abas e a lateral
-(Situação, Qualidade do anúncio, Números · 90 dias), com cada informação uma vez só. O contexto do imóvel
-(`pc-contexto-imovel`) se dissolve na lateral e na aba Interessados.
+(Situação, Qualidade do anúncio, Números · 30 dias), com cada informação uma vez só. O contexto do imóvel
+(`pc-contexto-imovel`) se dissolve na lateral e na aba Interessados. Os números e a nota de qualidade são os que
+as rotas de hoje devolvem. Na aba Reservado, o cartão "O que o proprietário aceita" só aparece quando o imóvel tem
+negociação em andamento e leva a ela; a autorização mantém Anexar, Ver as anteriores e Revogar. Tipo e faixa de
+preço filtram na tela (a rota não muda). O rascunho mantém "Continuar cadastro".
 **Aceite:** os das fichas 4.1 e 4.2; a aba Reservado leva o selo "só você vê" e nada dela aparece na vitrine pública (teste existente).
 
 ### R5-18 — Novo imóvel
@@ -333,9 +385,11 @@ como página. `telas/ficha-imovel.ts`: o cabeçalho (nome, frase, "Criar peça" 
 
 **O que fazer:** em `telas/novo-imovel.ts`: o cartão "Tem o anúncio pronto?" no topo (campo, "Preencher", a dica;
 preenche só os campos que o corretor não mexeu; o preço com "confira"; as mensagens de erro do plano § 5.4); duas
-opções de quem vê (Todos · Só você); Bairro e Cidade continuam dois campos, com a cidade obrigatória; "Para
-publicar · N de 4" e os botões sempre ao lado; "Como fica na sua Página"
-embaixo; o aviso de IA fora do ar como faixa. Sem a IA, o cartão do link não aparece.
+opções de quem vê (Todos · Só você); todos os campos de hoje continuam (inclusive UF, banheiros, condomínio, "Seu
+código" e características; Bairro e Cidade em dois campos, com a cidade obrigatória); "Para publicar · N de 4" e os
+botões sempre ao lado; "Como fica na sua Página" embaixo; o aviso de IA fora do ar como faixa. Sem a IA, o cartão
+do link não aparece. **Sem autorização de venda assinada e vigente o rascunho salva e Publicar continua bloqueado**,
+como hoje (a rota responde 409 `SEM_AUTORIZACAO`); o cartão Reservado diz isso e mantém "Anexar o documento assinado".
 **Aceite:** o da ficha 4.3; o link nunca publica nem grava sozinho.
 
 ### R5-19 — Estúdio e Nova peça
@@ -345,8 +399,13 @@ embaixo; o aviso de IA fora do ar como faixa. Sem a IA, o cartão do link não a
 
 **O que fazer:** em `telas/estudio.ts`: o cabeçalho com a frase (peças que esperam, publicadas no mês); a lista com
 uma fileira; a peça em três cartões (Arte, Legenda, Publicação) com uma ação principal e o resto nos menus; a Nova
-peça no lugar da peça; no celular, a peça como página. Sem CRECI ou sem autorização: aviso discreto com atalho,
-nunca bloqueio.
+peça no lugar da peça; no celular, a peça como página. **As pendências de `checarPeca` (`comum/estudio.ts`)
+continuam bloqueando "Aprovar"**, como hoje: imóvel sem autorização de venda vigente, peça sem arte, legenda ou
+hashtags acima do limite. Só o CRECI é aviso que nunca bloqueia. A peça sem arte mostra "Falta a arte" com "Copiar a
+descrição", "Abrir no Canva" e "Enviar a arte". As ações de hoje continuam nos menus, conforme a situação da peça
+(Textos da arte, Copiar a legenda, Cancelar o agendamento, Tentar de novo, Destravar, Ver no Instagram, Publiquei
+por fora), e a linha "Contatos que vieram desta peça" também.
+**Não fazer:** mudar `checarPeca`; prometer na tela que o Estúdio gera a imagem (ele escreve a legenda e a descrição).
 **Aceite:** os das fichas 5.1 e 5.2.
 
 ### R5-20 — Página
@@ -358,7 +417,8 @@ nunca bloqueio.
 **O que fazer:** em `telas/pagina.ts`: a forma `meio` com as quatro abas à esquerda e a prévia fixa à direita
 (Celular · Computador); Conteúdo (Quem é você só mostra e leva a Seu perfil; O que aparece com chave, ordem e
 lápis); Aparência (os modelos como `urbi-card selecionavel`, sem o CSS de `escolha-tema.ts`); Números (período, três
-números, o mapa de horários pela rota da R5-N2, "De onde vêm"); Endereço (endereço, copiar, código QR, a chave "no ar").
+números, o mapa de horários e "De onde vêm", os três pela rota da R5-N2; "De onde vêm" mostra só visitas por
+fonte); Endereço (endereço, copiar, código QR, a chave "no ar").
 **Não fazer:** mexer na página pública nem no componente da prévia (são Miami e têm CSS próprio por serem públicos).
 **Aceite:** o da ficha 6; `escolha-tema.ts` sem `static styles`.
 
@@ -371,6 +431,10 @@ números, o mapa de horários pela rota da R5-N2, "De onde vêm"); Endereço (en
 lado de cada item (as leituras de estado que a tela já faz); a forma `menu-foco`; no celular, o menu e a seção como
 página. As seções Seu perfil, Equipe, WhatsApp, Instagram e Canva, Avisos, Funil e abordagens (três abas), Horário
 de atendimento e Privacidade conforme a tabela do roteiro. Tirar o cartão "Situação" e o cartão de ajuda.
+**Seu perfil** tem quatro cartões (Você, Conta, Sua marca, Referências): o cartão Conta guarda os quatro campos de
+hoje (nome da conta, tipo, CPF ou CNPJ, CRECI jurídico), e o "Salvar" grava cada parte pela rota que ela já tem,
+inclusive o nome e a frase da Página por `PUT /pagina`. **Equipe** mantém o seletor "Conduz as negociações novas", a
+lista de negociadores e de convites e "Revogar convite".
 Três acertos decididos na conferência do mockup: (a) **Avisos** mostra as cinco regras que já existem em
 `comum/automacao.ts`, sem regra nova; só o título "Lead novo" passa a "Cliente novo"; (b) o **lembrete de
 visita** sai de Horário de atendimento e fica só em Avisos, na regra "Visita marcada" (as duas telas já gravam o
@@ -386,9 +450,15 @@ mesmo campo, `configuracoes_conta.lembrete_visita_horas`; `PUT /conta` continua 
 **Leia:** roteiro § 7.2 e a linha do Negociador em § 7.3; `specs/fluxo_de_negocio.md` § 5 (verbos e o que nunca se
 delega); referências `R5-Ajustes-agentes`, `R5-Ajustes-agente`, `R5-Ajustes-negociador`.
 
-**O que fazer:** `telas/agentes.ts`: três números, cinco cartões, e o agente aberto em abas (O que faz · Permissões ·
-Histórico · Ajustes ou Conectar); `telas/negociador-ajustes.ts`: a chave "Ligado" e as quatro abas.
-**Não fazer:** mudar o que cada chave grava; destravar verbo que nunca se delega.
+**O que fazer:** `telas/agentes.ts`: três números, cinco cartões, o aviso de custo sempre visível com o texto
+inteiro de hoje, e o agente aberto **só com as partes que `GET /agentes` devolve para ele** (tabela no roteiro §
+7.2): chave de ligar só com `pode_ligar` (hoje Negociador e Atendente do site); Permissões só onde há delegações;
+limite por dia só onde a rota traz `limite`; Histórico só onde existe. O Porteiro nunca tem chave; o Mensageiro,
+enquanto o WhatsApp não chega, mostra o estado e as permissões. `telas/negociador-ajustes.ts`: a chave "Ligado" e as
+quatro abas; a permissão e o limite do Negociador ficam na aba "Quando entra"; as regras fixas vêm de
+`REGRAS_FIXAS` (`comum/negociador.ts`), escritas uma vez só.
+**Não fazer:** mudar o que cada chave grava; destravar verbo que nunca se delega; mostrar chave, limite ou
+histórico que a rota não aceita.
 **Aceite:** os verbos travados continuam travados (teste); a tela de Agentes cabe sem rolar no computador.
 
 ---

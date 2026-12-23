@@ -19,18 +19,21 @@ const ACOES_NEGOCIO = () => mais([
 /**
  * O cartão que pede a decisão (fluxo § 8.1): quem propôs, o que propõe, por quê, por que parou, o prazo e os botões.
  * Uma ação principal; a alternativa ao lado; o resto no menu. O aceite final é sempre do corretor.
+ * Este é o estado "oferta do cliente esperando você". Os botões são as ações que já existem (`POST /negociacoes/:id/decisao`):
+ * "Levar ao proprietário" = `aceitar_acordo` (aceita a oferta do comprador e a negociação passa a "Aguardando proprietário";
+ * hoje o botão se chama "Passar ao proprietário"); "Nova contraproposta" = a de hoje. Não existe "recusar" nem "aceitar e
+ * enviar ao cliente": quem fecha é o proprietário. Os outros estados do cartão estão no roteiro § 3.7.
  */
 const suaDecisao = () => html`<urbi-card titulo="Sua decisão" icone="fa-solid fa-gavel">
   <urbi-linha alinhar="centro">${seloAgente('Negociador')}<urbi-prosa papel="alerta" inline>vence hoje, 18h</urbi-prosa></urbi-linha>
-  <urbi-prosa papel="titulo">Negociador sugere aceitar R$ 1.390.000</urbi-prosa>
+  <urbi-prosa papel="titulo">Ana Ribeiro ofereceu R$ 1.390.000</urbi-prosa>
   <urbi-prosa>Ana subiu de R$ 1.350.000 para R$ 1.390.000, à vista, e disse que é o limite dela. Está dentro do que o proprietário aceita.</urbi-prosa>
-  <urbi-prosa papel="secundario">Ele parou porque aceitar um acordo é sempre decisão sua.</urbi-prosa>
+  <urbi-prosa papel="secundario">O Negociador parou aqui: aceitar a oferta é sempre decisão sua, e quem fecha é o proprietário.</urbi-prosa>
   <urbi-linha alinhar="centro" quebrar>
-    <urbi-botao variante="primario">Aceitar e enviar</urbi-botao>
-    <urbi-botao variante="secundario">Fazer contraproposta</urbi-botao>
+    <urbi-botao variante="primario" icone="fa-solid fa-handshake">Levar ao proprietário</urbi-botao>
+    <urbi-botao variante="secundario">Nova contraproposta</urbi-botao>
     ${mais([
-      { rotulo: 'Recusar', icone: 'fa-solid fa-xmark' },
-      { rotulo: 'Levar ao proprietário', icone: 'fa-solid fa-user-tie' },
+      { rotulo: 'Pedir sugestão ao Negociador', icone: 'fa-solid fa-wand-magic-sparkles' },
       { rotulo: 'Registrar oferta do cliente', icone: 'fa-solid fa-plus' },
     ], 'Mais opções da decisão')}
   </urbi-linha>
@@ -75,6 +78,7 @@ const oQueAceita = () => html`<urbi-card titulo="O que o proprietário aceita" i
         <urbi-linha alinhar="centro"><urbi-prosa inline>••••••</urbi-prosa><urbi-botao variante="texto" pequeno compacto>mostrar os dois</urbi-botao></urbi-linha>
       </urbi-stack>`,
       par('Validade', 'até 31 de janeiro'),
+      par('Rodadas e passo', 'até 6 rodadas · passo de até 3%'),
       par('Concessões', 'Armários planejados'),
     ])}
     <urbi-prosa papel="fraco">O cliente nunca vê. O Negociador usa estes valores para negociar por você.</urbi-prosa>
@@ -99,6 +103,6 @@ export const telas = [
     // No celular o título fica só com o nome (três linhas no cabeçalho era demais) e o imóvel desce para a frase de estado.
     render: (ctx) => pagina({
       titulo: celular() ? 'Ana Ribeiro' : 'Ana Ribeiro · Casa 4 quartos · Jardim Botânico',
-      subtitulo: `${celular() ? 'Casa 4 quartos · Jardim Botânico · ' : ''}Rodada 3 · a vez é sua · vence hoje, 18h`, voltar: 'Negociações', acoes: ACOES_NEGOCIO(),
+      subtitulo: `${celular() ? 'Casa 4 quartos · Jardim Botânico · ' : ''}Rodada 3 de 6 · a vez é sua · vence hoje, 18h`, voltar: 'Negociações', acoes: ACOES_NEGOCIO(),
       corpo: duas({ esquerda: html`${suaDecisao()}${rodadas()}`, direita: html`${oQueAceita()}${resumo()}` }) }) },
 ];

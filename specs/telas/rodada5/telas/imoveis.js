@@ -17,7 +17,7 @@ export const COLUNAS_IMOVEIS = [
   { id: 'imovel', label: 'Imóvel', render: (i) => html`<urbi-linha alinhar="centro">${miniatura()}<urbi-stack><urbi-prosa>${i.nome}</urbi-prosa><urbi-prosa papel="fraco">${i.area}</urbi-prosa></urbi-stack></urbi-linha>` },
   { id: 'situacao', label: 'Situação', render: (i) => html`<urbi-linha alinhar="centro"><urbi-badge cor=${COR_SITUACAO[i.situacao]}>${i.situacao}</urbi-badge><urbi-prosa papel="fraco" inline>${i.qualidade} de 100</urbi-prosa></urbi-linha>` },
   { id: 'preco', label: 'Preço', alinhamento: 'direita', render: (i) => html`<urbi-prosa>${i.preco}</urbi-prosa>` },
-  { id: 'visitas', label: 'Visitas à ficha · 90 dias', alinhamento: 'direita', render: (i) => html`<urbi-prosa>${i.visitas}</urbi-prosa>` },
+  { id: 'visitas', label: 'Visitas à ficha · 30 dias', alinhamento: 'direita', render: (i) => html`<urbi-prosa>${i.visitas}</urbi-prosa>` },
   { id: 'interessados', label: 'Interessados', render: (i) => html`<urbi-prosa papel="secundario">${INTERESSADOS[i.id]}</urbi-prosa>` },
 ];
 
@@ -68,12 +68,17 @@ const cartaoOImovel = () => html`<urbi-card titulo="2 · O imóvel" icone="fa-so
       <urbi-select label="Finalidade" valor="Venda" .opcoes=${opcoes(['Venda', 'Venda e locação'])}></urbi-select>
       <urbi-input label="Bairro" valor="Jardim Botânico"></urbi-input>
       <urbi-input label="Cidade" obrigatorio valor="Brasília"></urbi-input>
+      <urbi-input label="UF" valor="DF"></urbi-input>
       <urbi-input label="Endereço" placeholder="Rua, quadra e número"></urbi-input>
       <urbi-input-numero label="Quartos" .valor=${4}></urbi-input-numero>
       <urbi-input-numero label="Suítes" .valor=${2}></urbi-input-numero>
+      <urbi-input-numero label="Banheiros" .valor=${4}></urbi-input-numero>
       <urbi-input-numero label="Vagas" .valor=${3}></urbi-input-numero>
       <urbi-input label="Área útil (m²)" valor="320"></urbi-input>
+      <urbi-input label="Condomínio (R$, opcional)" placeholder="850"></urbi-input>
+      <urbi-input label="Seu código (opcional)" placeholder="Ex.: JB-014"></urbi-input>
     </urbi-grid>
+    <urbi-input label="Características" placeholder="Ex.: piscina, churrasqueira, quintal"></urbi-input>
     <urbi-input label="Título" placeholder="Ex.: Casa com piscina no Jardim Botânico"></urbi-input>
     <urbi-textarea label="Descrição" rows="3" placeholder="Conte o que torna este imóvel especial"></urbi-textarea>
     <urbi-linha alinhar="fim">
@@ -97,12 +102,16 @@ const cartaoPrecoEQuemVe = () => html`<urbi-card titulo="3 · Preço e quem vê"
   </urbi-stack>
 </urbi-card>`;
 
-/** Reservado · opcional: sem autorização de venda o cartão avisa e dá o atalho; nunca trava o rascunho nem o Publicar. */
+/**
+ * Reservado · opcional: sem autorização de venda o cartão avisa e dá o atalho. O rascunho salva sempre; Publicar
+ * continua pedindo a autorização assinada e vigente (regra de hoje: `PATCH /imoveis/:id` responde 409 `SEM_AUTORIZACAO`).
+ * Só o CRECI é aviso que nunca bloqueia. O documento assinado se anexa aqui, como hoje.
+ */
 const cartaoReservado = () => html`<urbi-card titulo="Reservado · opcional" icone="fa-solid fa-lock">
   <urbi-stack>
     ${linhaSoVoce('Proprietário e autorização de venda. Nunca vai para a Página.')}
     <urbi-select label="Proprietário" placeholder="Escolha entre os seus contatos" pesquisavel .opcoes=${opcoes(['Sérgio Almeida'])}></urbi-select>
-    ${avisoDiscreto('Sem autorização de venda registrada. Pode publicar e registrar depois, pela ficha.', 'Registrar')}
+    ${avisoDiscreto('Sem autorização de venda assinada e vigente. O rascunho salva; para publicar, registre a autorização.', 'Registrar')}
   </urbi-stack>
 </urbi-card>`;
 

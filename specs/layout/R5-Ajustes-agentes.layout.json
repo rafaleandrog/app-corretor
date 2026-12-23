@@ -8,7 +8,7 @@
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 1127
+  "altura_conteudo": 1193
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/ajustes.js",
@@ -27,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 1127
+    "h": 1193
    },
    "style": {
     "display": "flex",
@@ -89,7 +89,7 @@
    "parent": 2,
    "tag": "div",
    "label": "",
-   "text": "4 de 5 ligados. Hoje resolveram 11 de 14 sem você.",
+   "text": "Negociador e Atendente do site ligados. Hoje resolveram 11 de 14 sem você.",
    "box": {
     "x": 122,
     "y": 35,
@@ -456,7 +456,7 @@
     "x": 4,
     "y": 139,
     "w": 382,
-    "h": 980
+    "h": 1046
    },
    "style": {
     "display": "flex",
@@ -703,7 +703,7 @@
     "x": 20,
     "y": 270,
     "w": 350,
-    "h": 736
+    "h": 724
    },
    "style": {
     "display": "flex",
@@ -858,11 +858,11 @@
    "parent": 37,
    "tag": "urbi-badge",
    "label": "",
-   "text": "Sempre ligado",
+   "text": "Só classifica",
    "box": {
     "x": 37,
     "y": 359,
-    "w": 94,
+    "w": 85,
     "h": 24
    },
    "style": {
@@ -931,7 +931,7 @@
     "x": 20,
     "y": 413,
     "w": 350,
-    "h": 142
+    "h": 130
    },
    "style": {
     "display": "flex",
@@ -952,8 +952,8 @@
    "text": "Mensageiro",
    "box": {
     "x": 37,
-    "y": 434,
-    "w": 272,
+    "y": 428,
+    "w": 312,
     "h": 16
    },
    "style": {
@@ -974,7 +974,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 434,
+    "y": 428,
     "w": 16,
     "h": 13
    },
@@ -992,57 +992,12 @@
   {
    "id": 44,
    "parent": 41,
-   "tag": "urbi-toggle",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 313,
-    "y": 428,
-    "w": 40,
-    "h": 28
-   },
-   "style": {
-    "display": "flex",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-toggle"
-  },
-  {
-   "id": 45,
-   "parent": 44,
-   "tag": "button",
-   "label": "Ligar o Mensageiro",
-   "text": "",
-   "box": {
-    "x": 315,
-    "y": 432,
-    "w": 36,
-    "h": 20
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "999px",
-    "font": "13.3333px/400",
-    "bg": "rgb(19, 169, 141)"
-   }
-  },
-  {
-   "id": 46,
-   "parent": 41,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 468,
+    "y": 456,
     "w": 316,
     "h": 70
    },
@@ -1058,14 +1013,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 47,
-   "parent": 46,
+   "id": 45,
+   "parent": 44,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Recebe do Porteiro, decide a ação e faz o que você liberou.",
    "box": {
     "x": 37,
-    "y": 468,
+    "y": 456,
     "w": 316,
     "h": 38
    },
@@ -1081,14 +1036,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 48,
-   "parent": 46,
+   "id": 46,
+   "parent": 44,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 513,
+    "y": 501,
     "w": 316,
     "h": 25
    },
@@ -1104,37 +1059,37 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 49,
-   "parent": 48,
-   "tag": "urbi-prosa",
+   "id": 47,
+   "parent": 46,
+   "tag": "urbi-badge",
    "label": "",
-   "text": "Ligado",
+   "text": "Chega com o WhatsApp",
    "box": {
     "x": 37,
-    "y": 517,
-    "w": 36,
-    "h": 17
+    "y": 502,
+    "w": 145,
+    "h": 24
    },
    "style": {
-    "display": "flex",
-    "direction": "column",
+    "display": "block",
+    "direction": "row",
     "gap": "normal",
     "padding": "0px",
     "radius": "0px",
-    "font": "12px/400",
+    "font": "16px/400",
     "bg": "rgba(0, 0, 0, 0)"
    },
-   "primitivo": "urbi-prosa"
+   "primitivo": "urbi-badge"
   },
   {
-   "id": 50,
-   "parent": 48,
+   "id": 48,
+   "parent": 46,
    "tag": "urbi-botao",
    "label": "",
    "text": "Abrir",
    "box": {
     "x": 304,
-    "y": 513,
+    "y": 501,
     "w": 49,
     "h": 25
    },
@@ -1150,14 +1105,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 51,
-   "parent": 50,
+   "id": 49,
+   "parent": 48,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 304,
-    "y": 513,
+    "y": 501,
     "w": 49,
     "h": 25
    },
@@ -1172,14 +1127,14 @@
    }
   },
   {
-   "id": 52,
+   "id": 50,
    "parent": 31,
    "tag": "urbi-card",
    "label": "Negociador",
    "text": "",
    "box": {
     "x": 20,
-    "y": 567,
+    "y": 555,
     "w": 350,
     "h": 142
    },
@@ -1195,14 +1150,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 53,
-   "parent": 52,
+   "id": 51,
+   "parent": 50,
    "tag": "span",
    "label": "",
    "text": "Negociador",
    "box": {
     "x": 37,
-    "y": 588,
+    "y": 576,
     "w": 272,
     "h": 16
    },
@@ -1217,14 +1172,14 @@
    }
   },
   {
-   "id": 54,
-   "parent": 53,
+   "id": 52,
+   "parent": 51,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 588,
+    "y": 576,
     "w": 16,
     "h": 13
    },
@@ -1240,14 +1195,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 55,
-   "parent": 52,
+   "id": 53,
+   "parent": 50,
    "tag": "urbi-toggle",
    "label": "",
    "text": "",
    "box": {
     "x": 313,
-    "y": 582,
+    "y": 570,
     "w": 40,
     "h": 28
    },
@@ -1263,14 +1218,14 @@
    "primitivo": "urbi-toggle"
   },
   {
-   "id": 56,
-   "parent": 55,
+   "id": 54,
+   "parent": 53,
    "tag": "button",
    "label": "Ligar o Negociador",
    "text": "",
    "box": {
     "x": 315,
-    "y": 586,
+    "y": 574,
     "w": 36,
     "h": 20
    },
@@ -1285,14 +1240,14 @@
    }
   },
   {
-   "id": 57,
-   "parent": 52,
+   "id": 55,
+   "parent": 50,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 622,
+    "y": 610,
     "w": 316,
     "h": 70
    },
@@ -1308,14 +1263,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 58,
-   "parent": 57,
+   "id": 56,
+   "parent": 55,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Entra na negociação de preço, dentro do seu mandato. Preço e acordo final são se",
    "box": {
     "x": 37,
-    "y": 622,
+    "y": 610,
     "w": 316,
     "h": 38
    },
@@ -1331,14 +1286,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 59,
-   "parent": 57,
+   "id": 57,
+   "parent": 55,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 668,
+    "y": 656,
     "w": 316,
     "h": 25
    },
@@ -1354,14 +1309,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 60,
-   "parent": 59,
+   "id": 58,
+   "parent": 57,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Ligado",
    "box": {
     "x": 37,
-    "y": 672,
+    "y": 660,
     "w": 36,
     "h": 17
    },
@@ -1377,14 +1332,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 61,
-   "parent": 59,
+   "id": 59,
+   "parent": 57,
    "tag": "urbi-botao",
    "label": "",
    "text": "Abrir",
    "box": {
     "x": 304,
-    "y": 668,
+    "y": 656,
     "w": 49,
     "h": 25
    },
@@ -1400,14 +1355,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 62,
-   "parent": 61,
+   "id": 60,
+   "parent": 59,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 304,
-    "y": 668,
+    "y": 656,
     "w": 49,
     "h": 25
    },
@@ -1422,14 +1377,14 @@
    }
   },
   {
-   "id": 63,
+   "id": 61,
    "parent": 31,
    "tag": "urbi-card",
    "label": "Meu agente",
    "text": "",
    "box": {
     "x": 20,
-    "y": 722,
+    "y": 710,
     "w": 350,
     "h": 130
    },
@@ -1445,14 +1400,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 64,
-   "parent": 63,
+   "id": 62,
+   "parent": 61,
    "tag": "span",
    "label": "",
    "text": "Meu agente",
    "box": {
     "x": 37,
-    "y": 737,
+    "y": 725,
     "w": 312,
     "h": 16
    },
@@ -1467,14 +1422,14 @@
    }
   },
   {
-   "id": 65,
-   "parent": 64,
+   "id": 63,
+   "parent": 62,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 737,
+    "y": 725,
     "w": 16,
     "h": 13
    },
@@ -1490,14 +1445,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 66,
-   "parent": 63,
+   "id": 64,
+   "parent": 61,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 765,
+    "y": 753,
     "w": 316,
     "h": 70
    },
@@ -1513,14 +1468,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 67,
-   "parent": 66,
+   "id": 65,
+   "parent": 64,
    "tag": "urbi-prosa",
    "label": "",
    "text": "O seu Claude ou ChatGPT consulta e atualiza o app por você.",
    "box": {
     "x": 37,
-    "y": 765,
+    "y": 753,
     "w": 316,
     "h": 38
    },
@@ -1536,14 +1491,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 68,
-   "parent": 66,
+   "id": 66,
+   "parent": 64,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 810,
+    "y": 798,
     "w": 316,
     "h": 25
    },
@@ -1559,14 +1514,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 69,
-   "parent": 68,
+   "id": 67,
+   "parent": 66,
    "tag": "urbi-badge",
    "label": "",
    "text": "Ativação assistida",
    "box": {
     "x": 37,
-    "y": 811,
+    "y": 799,
     "w": 114,
     "h": 24
    },
@@ -1582,14 +1537,14 @@
    "primitivo": "urbi-badge"
   },
   {
-   "id": 70,
-   "parent": 68,
+   "id": 68,
+   "parent": 66,
    "tag": "urbi-botao",
    "label": "",
    "text": "Abrir",
    "box": {
     "x": 304,
-    "y": 810,
+    "y": 798,
     "w": 49,
     "h": 25
    },
@@ -1605,14 +1560,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 71,
-   "parent": 70,
+   "id": 69,
+   "parent": 68,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 304,
-    "y": 810,
+    "y": 798,
     "w": 49,
     "h": 25
    },
@@ -1627,14 +1582,14 @@
    }
   },
   {
-   "id": 72,
+   "id": 70,
    "parent": 31,
    "tag": "urbi-card",
    "label": "Atendente do site",
    "text": "",
    "box": {
     "x": 20,
-    "y": 864,
+    "y": 852,
     "w": 350,
     "h": 142
    },
@@ -1650,14 +1605,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 73,
-   "parent": 72,
+   "id": 71,
+   "parent": 70,
    "tag": "span",
    "label": "",
    "text": "Atendente do site",
    "box": {
     "x": 37,
-    "y": 885,
+    "y": 873,
     "w": 272,
     "h": 16
    },
@@ -1672,14 +1627,14 @@
    }
   },
   {
-   "id": 74,
-   "parent": 73,
+   "id": 72,
+   "parent": 71,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 885,
+    "y": 873,
     "w": 16,
     "h": 13
    },
@@ -1695,14 +1650,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 75,
-   "parent": 72,
+   "id": 73,
+   "parent": 70,
    "tag": "urbi-toggle",
    "label": "",
    "text": "",
    "box": {
     "x": 313,
-    "y": 879,
+    "y": 867,
     "w": 40,
     "h": 28
    },
@@ -1718,14 +1673,14 @@
    "primitivo": "urbi-toggle"
   },
   {
-   "id": 76,
-   "parent": 75,
+   "id": 74,
+   "parent": 73,
    "tag": "button",
    "label": "Ligar o Atendente do site",
    "text": "",
    "box": {
     "x": 315,
-    "y": 883,
+    "y": 871,
     "w": 36,
     "h": 20
    },
@@ -1740,14 +1695,14 @@
    }
   },
   {
-   "id": 77,
-   "parent": 72,
+   "id": 75,
+   "parent": 70,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 919,
+    "y": 907,
     "w": 316,
     "h": 70
    },
@@ -1763,14 +1718,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 78,
-   "parent": 77,
+   "id": 76,
+   "parent": 75,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Responde visitantes da sua Página com o que você publicou e passa o contato para",
    "box": {
     "x": 37,
-    "y": 919,
+    "y": 907,
     "w": 316,
     "h": 38
    },
@@ -1786,14 +1741,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 79,
-   "parent": 77,
+   "id": 77,
+   "parent": 75,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 965,
+    "y": 953,
     "w": 316,
     "h": 25
    },
@@ -1809,14 +1764,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 80,
-   "parent": 79,
+   "id": 78,
+   "parent": 77,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Ligado",
    "box": {
     "x": 37,
-    "y": 969,
+    "y": 957,
     "w": 36,
     "h": 17
    },
@@ -1832,14 +1787,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 81,
-   "parent": 79,
+   "id": 79,
+   "parent": 77,
    "tag": "urbi-botao",
    "label": "",
    "text": "Abrir",
    "box": {
     "x": 304,
-    "y": 965,
+    "y": 953,
     "w": 49,
     "h": 25
    },
@@ -1855,14 +1810,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 82,
-   "parent": 81,
+   "id": 80,
+   "parent": 79,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 304,
-    "y": 965,
+    "y": 953,
     "w": 49,
     "h": 25
    },
@@ -1877,16 +1832,16 @@
    }
   },
   {
-   "id": 83,
+   "id": 81,
    "parent": 20,
    "tag": "urbi-banner",
    "label": "",
    "text": "Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agent",
    "box": {
     "x": 20,
-    "y": 1019,
+    "y": 1007,
     "w": 350,
-    "h": 85
+    "h": 163
    },
    "style": {
     "display": "block",
@@ -1900,14 +1855,14 @@
    "primitivo": "urbi-banner"
   },
   {
-   "id": 84,
-   "parent": 83,
+   "id": 82,
+   "parent": 81,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1034,
+    "y": 1022,
     "w": 16,
     "h": 13
    },

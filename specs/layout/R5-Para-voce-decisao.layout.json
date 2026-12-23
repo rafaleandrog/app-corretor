@@ -8,7 +8,7 @@
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 925
+  "altura_conteudo": 920
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/paravoce.js",
@@ -21,13 +21,13 @@
    "id": 1,
    "parent": 0,
    "tag": "urbi-shell-page",
-   "label": "Contraproposta de Ana Ribeiro",
+   "label": "Oferta de Ana Ribeiro",
    "text": "",
    "box": {
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 925
+    "h": 920
    },
    "style": {
     "display": "flex",
@@ -50,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 142
+    "h": 119
    },
    "style": {
     "display": "flex",
@@ -67,12 +67,12 @@
    "parent": 2,
    "tag": "h1",
    "label": "",
-   "text": "Contraproposta de Ana Ribeiro",
+   "text": "Oferta de Ana Ribeiro",
    "box": {
     "x": 137,
     "y": 8,
     "w": 241,
-    "h": 46
+    "h": 23
    },
    "style": {
     "display": "block",
@@ -89,10 +89,10 @@
    "parent": 2,
    "tag": "div",
    "label": "",
-   "text": "Negociador sugere aceitar R$ 1.390.000. Vence hoje, 18h.",
+   "text": "Oferta de R$ 1.390.000. Vence hoje, 18h.",
    "box": {
     "x": 137,
-    "y": 58,
+    "y": 35,
     "w": 241,
     "h": 30
    },
@@ -114,7 +114,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 33,
+    "y": 21,
     "w": 113,
     "h": 31
    },
@@ -137,7 +137,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 33,
+    "y": 21,
     "w": 113,
     "h": 31
    },
@@ -159,7 +159,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 41,
+    "y": 30,
     "w": 18,
     "h": 14
    },
@@ -182,7 +182,7 @@
    "text": "Para você",
    "box": {
     "x": 50,
-    "y": 41,
+    "y": 29,
     "w": 61,
     "h": 15
    },
@@ -204,7 +204,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 104,
+    "y": 81,
     "w": 197,
     "h": 34
    },
@@ -227,7 +227,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 107,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -250,7 +250,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 107,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -272,7 +272,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 115,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -295,7 +295,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 107,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -318,7 +318,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 107,
+    "y": 84,
     "w": 48,
     "h": 29
    },
@@ -340,7 +340,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 115,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -363,7 +363,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 104,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -386,7 +386,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 104,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -409,7 +409,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 104,
+    "y": 81,
     "w": 85,
     "h": 34
    },
@@ -431,7 +431,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 115,
+    "y": 92,
     "w": 16,
     "h": 13
    },
@@ -454,9 +454,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 162,
+    "y": 139,
     "w": 382,
-    "h": 754
+    "h": 773
    },
    "style": {
     "display": "flex",
@@ -477,9 +477,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 178,
+    "y": 155,
     "w": 350,
-    "h": 378
+    "h": 396
    },
    "style": {
     "display": "flex",
@@ -500,9 +500,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 195,
+    "y": 172,
     "w": 316,
-    "h": 344
+    "h": 362
    },
    "style": {
     "display": "flex",
@@ -523,7 +523,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 195,
+    "y": 172,
     "w": 316,
     "h": 24
    },
@@ -546,7 +546,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 195,
+    "y": 172,
     "w": 126,
     "h": 24
    },
@@ -569,7 +569,7 @@
    "text": "Negociador",
    "box": {
     "x": 37,
-    "y": 195,
+    "y": 172,
     "w": 79,
     "h": 24
    },
@@ -592,7 +592,7 @@
    "text": "sugere",
    "box": {
     "x": 124,
-    "y": 198,
+    "y": 175,
     "w": 40,
     "h": 19
    },
@@ -615,7 +615,7 @@
    "text": "vence hoje, 18h",
    "box": {
     "x": 254,
-    "y": 197,
+    "y": 174,
     "w": 99,
     "h": 20
    },
@@ -635,10 +635,10 @@
    "parent": 22,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Aceitar a contraproposta de Ana Ribeiro: R$ 1.390.000",
+   "text": "Oferta de Ana Ribeiro: R$ 1.390.000",
    "box": {
     "x": 37,
-    "y": 227,
+    "y": 204,
     "w": 316,
     "h": 52
    },
@@ -661,7 +661,7 @@
    "text": "Ana subiu a oferta de R$ 1.350.000 para R$ 1.390.000 pela Casa 4 quartos · Jardi",
    "box": {
     "x": 37,
-    "y": 287,
+    "y": 264,
     "w": 316,
     "h": 57
    },
@@ -681,10 +681,10 @@
    "parent": 22,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "O Negociador quer enviar:",
+   "text": "Ana escreveu:",
    "box": {
     "x": 37,
-    "y": 351,
+    "y": 328,
     "w": 316,
     "h": 17
    },
@@ -707,9 +707,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 377,
+    "y": 354,
     "w": 316,
-    "h": 71
+    "h": 48
    },
    "style": {
     "display": "block",
@@ -727,12 +727,12 @@
    "parent": 31,
    "tag": "p",
    "label": "",
-   "text": "Ana, boa notícia: o proprietário aceita R$ 1.390.000. Posso preparar a minuta do",
+   "text": "Pensamos bem e chegamos a R$ 1.390.000, à vista. É o nosso limite.",
    "box": {
     "x": 56,
-    "y": 377,
+    "y": 354,
     "w": 297,
-    "h": 71
+    "h": 48
    },
    "style": {
     "display": "block",
@@ -749,10 +749,10 @@
    "parent": 22,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Parou porque: o valor muda o acordo e a decisão final é sua.",
+   "text": "Parou porque: aceitar um acordo é sempre decisão sua.",
    "box": {
     "x": 37,
-    "y": 456,
+    "y": 409,
     "w": 316,
     "h": 41
    },
@@ -775,9 +775,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 505,
+    "y": 458,
     "w": 316,
-    "h": 34
+    "h": 76
    },
    "style": {
     "display": "flex",
@@ -795,11 +795,11 @@
    "parent": 34,
    "tag": "urbi-botao",
    "label": "",
-   "text": "Aprovar e enviar",
+   "text": "Abrir a negociação",
    "box": {
     "x": 37,
-    "y": 505,
-    "w": 135,
+    "y": 458,
+    "w": 149,
     "h": 34
    },
    "style": {
@@ -821,8 +821,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 505,
-    "w": 135,
+    "y": 458,
+    "w": 149,
     "h": 34
    },
    "style": {
@@ -840,11 +840,11 @@
    "parent": 34,
    "tag": "urbi-botao",
    "label": "",
-   "text": "Escrever eu",
+   "text": "Eu assumo a conversa",
    "box": {
-    "x": 180,
-    "y": 505,
-    "w": 106,
+    "x": 37,
+    "y": 500,
+    "w": 173,
     "h": 34
    },
    "style": {
@@ -865,9 +865,9 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 180,
-    "y": 505,
-    "w": 106,
+    "x": 37,
+    "y": 500,
+    "w": 173,
     "h": 34
    },
    "style": {
@@ -887,8 +887,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 293,
-    "y": 507,
+    "x": 218,
+    "y": 503,
     "w": 48,
     "h": 29
    },
@@ -910,8 +910,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 293,
-    "y": 507,
+    "x": 218,
+    "y": 503,
     "w": 48,
     "h": 29
    },
@@ -933,8 +933,8 @@
    "label": "Mais ações da decisão",
    "text": "",
    "box": {
-    "x": 293,
-    "y": 507,
+    "x": 218,
+    "y": 503,
     "w": 48,
     "h": 29
    },
@@ -955,8 +955,8 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 309,
-    "y": 515,
+    "x": 234,
+    "y": 511,
     "w": 16,
     "h": 13
    },
@@ -979,7 +979,7 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 568,
+    "y": 563,
     "w": 350,
     "h": 333
    },
@@ -1002,7 +1002,7 @@
    "text": "Como chegou até você",
    "box": {
     "x": 37,
-    "y": 583,
+    "y": 578,
     "w": 312,
     "h": 16
    },
@@ -1024,7 +1024,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 583,
+    "y": 578,
     "w": 16,
     "h": 13
    },
@@ -1047,7 +1047,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 611,
+    "y": 606,
     "w": 316,
     "h": 273
    },
@@ -1070,7 +1070,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 611,
+    "y": 606,
     "w": 316,
     "h": 67
    },
@@ -1093,7 +1093,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 627,
+    "y": 622,
     "w": 36,
     "h": 36
    },
@@ -1116,7 +1116,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 627,
+    "y": 622,
     "w": 36,
     "h": 36
    },
@@ -1138,7 +1138,7 @@
    "text": "AR",
    "box": {
     "x": 46,
-    "y": 638,
+    "y": 633,
     "w": 19,
     "h": 14
    },
@@ -1160,7 +1160,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 611,
+    "y": 606,
     "w": 272,
     "h": 67
    },
@@ -1183,7 +1183,7 @@
    "text": "Escreveu: “Consigo chegar em R$ 1.390.000. É o meu limite.”",
    "box": {
     "x": 81,
-    "y": 611,
+    "y": 606,
     "w": 272,
     "h": 41
    },
@@ -1206,7 +1206,7 @@
    "text": "Ana Ribeiro · 08:12 · pelo Portal do Cliente",
    "box": {
     "x": 81,
-    "y": 659,
+    "y": 655,
     "w": 272,
     "h": 19
    },
@@ -1229,7 +1229,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 679,
+    "y": 675,
     "w": 316,
     "h": 67
    },
@@ -1252,7 +1252,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 695,
+    "y": 690,
     "w": 36,
     "h": 36
    },
@@ -1275,7 +1275,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 707,
+    "y": 702,
     "w": 15,
     "h": 12
    },
@@ -1298,7 +1298,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 679,
+    "y": 675,
     "w": 272,
     "h": 67
    },
@@ -1321,7 +1321,7 @@
    "text": "Classificou como negociação de preço, urgente, e passou ao Negociador",
    "box": {
     "x": 81,
-    "y": 679,
+    "y": 675,
     "w": 272,
     "h": 41
    },
@@ -1344,7 +1344,7 @@
    "text": "Porteiro · 08:12 · certeza alta",
    "box": {
     "x": 81,
-    "y": 728,
+    "y": 723,
     "w": 272,
     "h": 19
    },
@@ -1367,7 +1367,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 748,
+    "y": 743,
     "w": 316,
     "h": 67
    },
@@ -1390,7 +1390,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 763,
+    "y": 759,
     "w": 36,
     "h": 36
    },
@@ -1413,7 +1413,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 775,
+    "y": 771,
     "w": 15,
     "h": 12
    },
@@ -1436,7 +1436,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 748,
+    "y": 743,
     "w": 272,
     "h": 67
    },
@@ -1456,10 +1456,10 @@
    "parent": 63,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Conferiu com o que o proprietário aceita e preparou a resposta",
+   "text": "Conferiu com o que o proprietário aceita e passou a decisão a você",
    "box": {
     "x": 81,
-    "y": 748,
+    "y": 743,
     "w": 272,
     "h": 41
    },
@@ -1482,7 +1482,7 @@
    "text": "Negociador · 08:13",
    "box": {
     "x": 81,
-    "y": 796,
+    "y": 792,
     "w": 272,
     "h": 19
    },
@@ -1505,7 +1505,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 816,
+    "y": 812,
     "w": 316,
     "h": 67
    },
@@ -1528,7 +1528,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 832,
+    "y": 827,
     "w": 36,
     "h": 36
    },
@@ -1551,7 +1551,7 @@
    "text": "",
    "box": {
     "x": 47,
-    "y": 844,
+    "y": 839,
     "w": 15,
     "h": 12
    },
@@ -1574,7 +1574,7 @@
    "text": "",
    "box": {
     "x": 81,
-    "y": 816,
+    "y": 812,
     "w": 272,
     "h": 67
    },
@@ -1597,7 +1597,7 @@
    "text": "Espera a sua decisão: aceitar um valor nunca sai sem o seu clique",
    "box": {
     "x": 81,
-    "y": 816,
+    "y": 812,
     "w": 272,
     "h": 41
    },
@@ -1620,7 +1620,7 @@
    "text": "Você · desde 08:13",
    "box": {
     "x": 81,
-    "y": 865,
+    "y": 860,
     "w": 272,
     "h": 19
    },

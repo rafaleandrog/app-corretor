@@ -2299,11 +2299,11 @@
    "parent": 101,
    "tag": "urbi-botao",
    "label": "",
-   "text": "Voltar ao padrão",
+   "text": "Nova abordagem",
    "box": {
-    "x": 1244,
+    "x": 1229,
     "y": 564,
-    "w": 123,
+    "w": 138,
     "h": 25
    },
    "style": {
@@ -2324,19 +2324,19 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1244,
+    "x": 1229,
     "y": 564,
-    "w": 123,
+    "w": 138,
     "h": 25
    },
    "style": {
     "display": "inline-flex",
     "direction": "row",
     "gap": "6px",
-    "padding": "4px",
+    "padding": "4px 10px",
     "radius": "8px",
     "font": "12px/600",
-    "bg": "rgba(0, 0, 0, 0)"
+    "bg": "rgba(255, 255, 255, 0.08)"
    }
   },
   {
@@ -2346,7 +2346,7 @@
    "label": "",
    "text": "",
    "box": {
-    "x": 1248,
+    "x": 1239,
     "y": 571,
     "w": 15,
     "h": 12

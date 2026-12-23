@@ -32,11 +32,13 @@ export const menuDoCartao = (itens, rotulo = 'Mais ações') => html`<urbi-dropd
 </urbi-dropdown>`;
 
 // ---------------------------------------------------------------- 1.2 Início · primeiro uso
+/** Os cinco passos de hoje (`PASSOS_INICIAIS`, comum/hoje.ts), na mesma ordem. O cartão some quando os cinco estão feitos. */
 const PASSOS = [
-  { rotulo: 'Completar o seu perfil', feito: true },
-  { rotulo: 'Cadastrar o primeiro imóvel', acao: 'Cadastrar imóvel' },
-  { rotulo: 'Publicar a sua Página' },
-  { rotulo: 'Ligar os agentes' },
+  { rotulo: 'Dar nome à conta', feito: true },
+  { rotulo: 'Informar o seu telefone', feito: true },
+  { rotulo: 'Conectar o Instagram', acao: 'Conectar' },
+  { rotulo: 'Cadastrar o primeiro imóvel' },
+  { rotulo: 'Publicar a Página' },
 ];
 
 /** Um passo: feito (riscado pelo ícone), o próximo (com o botão) ou os que vêm depois (a linha leva ao lugar). */
@@ -53,17 +55,16 @@ const passo = (p) => html`<urbi-linha justificar="entre" alinhar="centro">
 </urbi-linha>`;
 
 /** Primeiros passos: o cartão que pede ação agora na conta vazia (abre a lateral; no celular sobe para o topo). */
-const cartaoPrimeirosPassos = () => html`<urbi-card titulo="Primeiros passos · 1 de 4" icone="fa-solid fa-list-check">
-  ${menuDoCartao([{ rotulo: 'Dispensar', icone: 'fa-solid fa-xmark' }], 'Mais ações de Primeiros passos')}
-  <urbi-barra-progresso valor="0.25" cor="sucesso" rotulo="1 de 4 passos feitos"></urbi-barra-progresso>
+const cartaoPrimeirosPassos = () => html`<urbi-card titulo="Primeiros passos · 2 de 5" icone="fa-solid fa-list-check">
+  <urbi-barra-progresso valor="0.4" cor="sucesso" rotulo="2 de 5 passos feitos"></urbi-barra-progresso>
   ${lista(PASSOS.map(passo), { clicavel: true })}
 </urbi-card>`;
 
-/** Os três números da aba Hoje, zerados. O `urbi-kpi` não tem linha de apoio: a frase vai embaixo da fileira. */
+/** Os três números da aba Hoje sem dado: ausência é traço e frase, nunca zero (Estado da Arte § 3). O `urbi-kpi` não tem linha de apoio: a frase vai embaixo da fileira. */
 const numerosVazios = () => html`<urbi-grid min="220px" sem-expandir>
-    <urbi-kpi rotulo="Clientes novos · 7 dias" valor="0"></urbi-kpi>
-    <urbi-kpi rotulo="Visitas à Página · 7 dias" valor="0"></urbi-kpi>
-    <urbi-kpi rotulo="Comissão prevista" valor="R$ 0" formato="texto"></urbi-kpi>
+    <urbi-kpi rotulo="Clientes novos · 7 dias" valor="—" formato="texto"></urbi-kpi>
+    <urbi-kpi rotulo="Visitas à Página · 7 dias" valor="—" formato="texto"></urbi-kpi>
+    <urbi-kpi rotulo="Comissão prevista" valor="—" formato="texto"></urbi-kpi>
   </urbi-grid>
   <urbi-prosa papel="fraco">Ainda sem dados. Os números aparecem quando o primeiro cliente chegar.</urbi-prosa>`;
 
@@ -224,11 +225,9 @@ const cartaoDinheiro = () => html`<urbi-card titulo="Dinheiro" icone="fa-solid f
   </urbi-stack>
 </urbi-card>`;
 
-/** Até três frases tiradas dos próprios números, cada uma com um atalho para onde se resolve. */
+/** Uma frase, a que `GET /numeros` já devolve em `o_que_melhorar` (comum/numeros.ts, `oQueMelhorar`), com o atalho dela. */
 const MELHORAR = [
-  { frase: 'De cada 100 visitas à sua Página, 9 viram contato. Anúncio com todas as fotos costuma trazer mais.', atalho: 'Ver a qualidade dos anúncios' },
-  { frase: '16 contatos ainda não marcaram visita.', atalho: 'Ver esses clientes' },
-  { frase: 'O Instagram trouxe 8 contatos e nenhuma venda até agora.', atalho: 'Abrir o Estúdio' },
+  { frase: 'O passo que mais perde é "contato vira visita": 16 contatos ainda não marcaram visita. O motivo mais citado nos perdidos é o preço.', atalho: 'Ver os 16 clientes' },
 ];
 const cartaoMelhorar = () => html`<urbi-card titulo="O que melhorar" icone="fa-regular fa-lightbulb">
   ${lista(MELHORAR.map((m) => html`<urbi-stack>
@@ -249,7 +248,7 @@ const inicio = (subtitulo, aba, conteudo) => pagina({ titulo: 'Início', subtitu
 
 export const telas = [
   { id: 'Inicio-primeiro-uso', titulo: 'Início · primeiro uso', grupo: 'Início', arquivo: 'inicio2.js',
-    render: (ctx) => inicio(`Boas-vindas, ${CORRETOR.primeiro}. Em quatro passos o seu escritório fica pronto.`, 'Hoje', primeiroUso()) },
+    render: (ctx) => inicio(`Boas-vindas, ${CORRETOR.primeiro}. Em cinco passos o seu escritório fica pronto.`, 'Hoje', primeiroUso()) },
   { id: 'Inicio-tarefas', titulo: 'Início · Tarefas e agenda', grupo: 'Início', arquivo: 'inicio2.js',
     render: (ctx) => inicio(subtituloInicio, 'Tarefas e agenda', tarefasEAgenda()) },
   { id: 'Inicio-conversao', titulo: 'Início · Conversão', grupo: 'Início', arquivo: 'inicio2.js',

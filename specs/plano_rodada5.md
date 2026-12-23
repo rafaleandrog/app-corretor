@@ -334,17 +334,25 @@ novas ou caminhos mais curtos para ações que já existem. Nenhum cria tabela, 
 |---|---|
 | **O que é** | Uma grade de sete dias da semana por seis faixas de três horas (das 6h às 24h), mais escura onde a Página recebe mais visitas. As visitas da madrugada (0h às 6h) não entram na grade; entram no total |
 | **Por quê** | Dizer ao corretor quando vale publicar e quando vale estar disponível |
-| **Onde aparece** | Página › Números, cartão "Mapa de horários" |
+| **Onde aparece** | Página › Números: os três números, o cartão "Mapa de horários" e o cartão "De onde vêm", todos no período escolhido (7, 30 ou 90 dias) |
 | **De onde vem** | `sinais_pagina` (tipo `visita`, campo `ocorrido_em`). O dado já é gravado desde a issue #292 |
 
-- **Rota nova (leitura):** `GET /pagina/horarios?dias=7|30|90`
-  - Papel: `corretor`.
-  - Resposta: `{ dias, fuso, linhas: ['seg',…,'dom'], colunas: [...seis faixas de três horas, das 6h às 24h...], matriz: number[7][n], total, truncado, frase }`.
-  - Cálculo: `varrerTudo('sinais_pagina', { filtros: { tipo: 'visita', 'ocorrido_em[gte]': de }, maximo: 20000 })`;
-    cada visita cai no dia e na hora **do fuso da conta** (`comum/fuso.ts`: `diaCivil`, `diaDaSemana`, `horaNoFuso`).
-    Passou do teto: `truncado: true` e a tela diz "Mostrando as visitas mais recentes".
+- **Rota nova (leitura):** `GET /pagina/numeros?dias=7|30|90`. Hoje `numerosPagina` (`backend/pagina.ts`) só conta
+  os últimos 30 dias e vai dentro de `GET /pagina`; isso continua. A rota nova serve a aba Números com o período.
+  - Papel: `corretor`. Sem `dias`, ou com outro valor: 30.
+  - Resposta: `{ dias, fuso, visitas, cliques_whatsapp, contatos, medindo_desde, horarios: { linhas: ['seg',…,'dom'],
+    colunas: ['6h','9h','12h','15h','18h','21h'], matriz: number[7][6], total, truncado, frase }, fontes: [{ fonte, visitas }] }`.
+  - Os três números: a mesma conta de `numerosPagina`, com o período no lugar dos 30 dias (contagem por
+    `listar(..., { por_pagina: 1 }).total`). Sem medição ligada (`url_sinal` vazio), `visitas` e `cliques_whatsapp`
+    vêm `null` e a tela mostra a frase de hoje, nunca zero.
+  - `horarios`: `varrerTudo('sinais_pagina', { filtros: { tipo: 'visita', 'ocorrido_em[gte]': de }, maximo: 20000 })`;
+    cada visita cai no dia e na faixa de três horas **do fuso da conta** (`comum/fuso.ts`: `diaCivil`, `diaDaSemana`,
+    `horaNoFuso`). Passou do teto: `truncado: true` e a tela diz "Mostrando as visitas mais recentes".
   - `frase`: montada por regra, sem IA. Com trinta visitas ou mais: "Suas visitas se concentram em terça e quinta,
-    das 19h às 22h." (os dois dias e a faixa mais fortes). Com menos: "Ainda há poucas visitas para ver um padrão."
+    das 18h às 21h." (os dois dias e a faixa mais fortes). Com menos: "Ainda há poucas visitas para ver um padrão."
+  - `fontes`: as visitas do período agrupadas pela coluna `fonte` de `sinais_pagina` (vocabulário fechado, gravado
+    desde o bloco B3), na mesma leitura do mapa; visita sem fonte entra como "Sem origem no link". **Só visitas**: o
+    contato por fonte não é contado nesta rodada.
   - Declarar a rota no manifesto.
 - **Tela:** `urbi-mapa-de-calor` (primitivo da plataforma).
 - **Privacidade:** o sinal não tem dado pessoal. A leitura é só da conta ativa.
@@ -352,7 +360,7 @@ novas ou caminhos mais curtos para ações que já existem. Nenhum cria tabela, 
   no PR do Estado da Arte (seção 10).
 - **Testes:** visita às 23h30 de sábado no fuso da conta cai em sábado (e não em domingo); teto; período sem visita;
   isolamento.
-- **Fica de fora:** mapa por imóvel ou por origem; o Estúdio escolher sozinho o horário de publicar.
+- **Fica de fora:** mapa por imóvel ou por origem; contatos por fonte; o Estúdio escolher sozinho o horário de publicar.
 
 ### 5.3 N3 — Tarefa rápida
 
@@ -414,6 +422,10 @@ novas ou caminhos mais curtos para ações que já existem. Nenhum cria tabela, 
 | A hora de cada passo em "Como chegou até você" | Pendência da I4 (falta `em` na trilha de `GET /para-voce`) | `backend/para-voce.ts` (leitura) |
 | `/numeros?relatorio=conversao` leva a `/?aba=conversao`; `/agenda` leva a `/?aba=tarefas` | A conversão e a agenda viram abas do Início | `frontend/enderecos.ts` |
 | Com `?item=`, Clientes, Imóveis e Negociações mostram a ficha como página | A ficha deixa de dividir a tela | `frontend/telas/clientes.ts`, `imoveis.ts`, `negociacoes.ts` |
+| O quadro do Funil devolve o `proximo_passo_em` do cliente de cada negócio, se ainda não devolve | Prazo no cartão do Funil | `backend/funil.ts` (leitura; a rota já lê o campo para filtrar) |
+| `GET /negociacoes` devolve a validade da proposta viva de cada negociação (o detalhe já calcula em `resumo.proposta_vale_ate`) | Coluna "Prazo" da lista de negociações | `backend/negociacao.ts` (leitura) |
+| Os documentos do negócio ganham tela: o cartão Documentos da ficha usa as rotas `/negocios/:id/documentos`, que existem desde o bloco B7 e nenhuma tela usa | O Estado da Arte pede; a rota está pronta | `frontend/telas/ficha-contato.ts` (sem rota nova) |
+| Todo endereço de hoje continua levando a algum lugar | Abas e seções mudaram de lugar | tabela no roteiro § 12.4; `frontend/enderecos.ts` |
 
 Em `specs/fluxo_de_negocio.md` entra só uma nota no § 8 (o Início mostra a mesma lista, na mesma ordem) e a
 referência às quatro novidades. Nenhum bloco B muda.
@@ -541,8 +553,9 @@ de verdade viram pedido em `specs/pedidos_ao_shell.md`.
 | `specs/pedidos_ao_shell.md` | Miniatura e galeria (V-03, V-08) e campo de dinheiro (V-04) | Na issue R5-30 |
 | `apps/portal_corretor/docs/` | Cada tela, no PR que a implementa (e `pnpm ajuda`) | As issues de tela |
 
-**O que o PR do Estado da Arte propõe** (texto atual → texto proposto). São seis trocas; a frase "a área autenticada
-segue o visual da plataforma" **não muda** (D-173):
+**O que o PR do Estado da Arte propõe** (texto atual → texto proposto). São onze trocas (as seis primeiras do plano
+original e mais cinco que a conferência de 23/12/2026 achou); a frase "a área autenticada segue o visual da
+plataforma" **não muda** (D-173):
 
 1. § 5.1, Início: sai "Dica do Assistente"; "quatro taxas com a contagem" passa a "três números do dia; as quatro
    taxas com a contagem ficam na aba Conversão"; entra "abas Hoje, Tarefas e agenda e Conversão" e "tarefa rápida".
@@ -550,7 +563,20 @@ segue o visual da plataforma" **não muda** (D-173):
 3. § 5, Página: entra "mapa de horários das visitas".
 4. § 12, "Fora": "mapa de calor" passa a "mapa de calor (menos o mapa de horários da Página)".
 5. § 12, M4: marca "imóvel por link" como parte do item; M9: "Resultados no Início" passa a "Resultados na aba Conversão do Início".
-6. § 5, Assistente: "abre numa janela, em qualquer tela".
+6. § 4, "Presente em toda tela": "Assistente" passa a "Assistente e Buscar em janela, em qualquer tela".
+7. § 4, "Presente em toda tela": "duas colunas, a principal e a lateral" passa a "duas colunas em quatro formas;
+   tabelas e o Funil na largura inteira".
+8. § 5.1, Início: "Fila do dia… Para você…" passa a "lista única Para você, que junta as decisões dos agentes e a
+   fila do dia"; "vendido, comissão fechada e comissão prevista" passa a "comissão prevista em Hoje; vendido,
+   fechada e prevista na aba Conversão".
+9. § 9: "Quatro taxas no Início" passa a "Quatro taxas na aba Conversão do Início".
+10. § 5.3: "visibilidade (privado, oculto, público)" passa a "quem vê: todos ou só você ('só por link' volta quando
+    houver o campo no banco)" (D-170).
+11. § 5.6, Ajustes: a lista passa aos quatro grupos da D-171 (Você · Agentes · Conexões · Regras).
+
+O que o Estado da Arte pede e a rodada 5 **não** entrega (continua como destino, sem troca de texto): "Primeiros
+passos dispensável" (não há onde guardar a dispensa); a barra de cinco etapas na ficha (a etapa segue como texto e
+"Mudar etapa", como hoje); a trilha completa dos agentes na ficha do cliente (bloco B8 da frente de fluxo).
 
 ---
 
@@ -740,3 +766,47 @@ qualquer tela, e as quatro rotas da fase 1 podem andar em paralelo com ela.
   regras de aviso (`comum/automacao.ts`, cinco), o lembrete de visita (um campo só, `lembrete_visita_horas`) e os
   campos do Novo imóvel (`telas/novo-imovel.ts`).
 - Nada foi gravado na instância e nenhum arquivo de `apps/` foi alterado.
+- **Conferência do fluxo e do Estado da Arte contra as telas (23/12/2026, pedida pelo dono ao aprovar as telas):**
+  ver § 15.
+
+---
+
+## 15. O fluxo de negócio bate com as telas? (conferência de 23/12/2026)
+
+**Resposta curta:** a estrutura das telas bate com o fluxo de negócio, com o app de hoje e com o Estado da Arte. O
+roteiro, do jeito que estava, **não** batia em tudo: ele deixava funções de hoje sem lugar e alguns exemplos do
+mockup prometiam o que o código não faz. Tudo o que foi achado está corrigido no mockup, no roteiro e no texto das
+issues antes de as issues serem criadas. Nenhuma correção mudou a estrutura que o dono aprovou.
+
+**Como foi feito.** Quatro leituras independentes, cada uma comparando o roteiro e os fontes do mockup com uma
+fonte diferente: (1) o Estado da Arte; (2) `specs/fluxo_de_negocio.md` e as regras no código; (3) e (4) cada tela do
+app de hoje, função por função (cerca de 185 funções de tela, 37 endereços e as teclas de atalho). Cada achado foi
+conferido no código antes de virar correção.
+
+**O que foi achado, por tipo**
+
+| Tipo | Quantos | Exemplos | Como ficou |
+|---|---|---|---|
+| Regra de negócio que o desenho mudava sem querer | 3 | "Aceitar e enviar" no Negócio (o aceite sempre passa pelo proprietário); "sem autorização de venda: aviso, nunca bloqueio" (hoje bloqueia publicar e aprovar peça); o agente "confirmando" visita | Tela e roteiro corrigidos; a regra de hoje vale (roteiro § 12.3) |
+| Função de hoje sem lugar no roteiro | cerca de 30 | Novo negócio e Editar valores; a decisão do proprietário; Pedir sugestão e "Fazer agora"; Combinar próximo passo; retorno da visita; Revogar seleção; cartão Conta; "Copiar a descrição" da arte; quem conduz as negociações novas | Cada uma ganhou lugar na ficha da tela (quase sempre um menu); regra geral no roteiro § 12.1 |
+| O mockup mostrava o que nenhuma rota devolve | cerca de 20 | chave e limite do Mensageiro; Desfazer de ligação marcada; "Pedido em…, pelo portal" nos documentos; números de 90 dias no imóvel; período e origem nos números da Página; três frases em "O que melhorar" | Exemplo trocado pelo que a rota devolve; onde valia a pena, a leitura entrou numa issue de fluxo (N2 e F1); regra geral no roteiro § 12.2 |
+| Endereço de hoje sem destino | 14 | a volta do Instagram em `/ajustes/conexoes`; `/desempenho`; `?secao=` da ficha | Tabela no roteiro § 12.4; a R5-03 implementa |
+| Texto do Estado da Arte que a rodada muda e não estava na lista | 5 | colunas; lista única do Início; visibilidade do imóvel | § 10 (onze trocas no lugar de seis) |
+
+**O que mudou no fluxo por causa disso** (continua sem mudança no banco e sem regra nova):
+
+- **N2** cresceu: de "horários das visitas" para "números da Página por período" (os três números, o mapa e as
+  visitas por fonte numa leitura só).
+- **R5-F1** ganhou duas leituras pequenas: o prazo do próximo passo no quadro do Funil e a validade da proposta na
+  lista de negociações.
+- A ficha do cliente passa a usar as rotas de **documentos do negócio**, que já existiam sem tela.
+- Tudo o mais foi resolvido mudando o desenho para o que o código já faz.
+
+**O que ficou de fora, de propósito:** a trilha completa dos agentes na ficha do cliente (precisa ler `acoes_agente`
+por cliente, que é do bloco B8 da frente de fluxo); Desfazer para os verbos que o código ainda não desfaz; "Primeiros
+passos" dispensável; contatos por fonte nos números da Página; a barra de cinco etapas na ficha.
+
+**Limite desta conferência.** Ela leu código e documentos; não rodou o app com dados reais. Por isso as regras do
+roteiro § 12.1 e § 12.2 valem em toda issue: a sessão que implementa confere de novo a tela de hoje antes de mexer,
+e o que achar a mais entra no menu mais próximo e é listado no PR.
+

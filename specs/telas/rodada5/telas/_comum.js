@@ -16,7 +16,7 @@ export const CLIENTES = [
 ];
 
 export const IMOVEIS = [
-  { id: 1, nome: 'Casa 4 quartos · Jardim Botânico', preco: 'R$ 1.450.000', area: '320 m²', situacao: 'Publicado', qualidade: 92, visitas: 148, interessados: 4, foto: 12 },
+  { id: 1, nome: 'Casa 4 quartos · Jardim Botânico', preco: 'R$ 1.450.000', area: '320 m²', situacao: 'Publicado', qualidade: 70, visitas: 148, interessados: 4, foto: 12 },
   { id: 2, nome: 'Apartamento 3 quartos · Sudoeste', preco: 'R$ 980.000', area: '112 m²', situacao: 'Publicado', qualidade: 78, visitas: 96, interessados: 3, foto: 9 },
   { id: 3, nome: 'Lote 450 m² · Reserva do Colorado Q1-03', preco: 'R$ 395.000', area: '450 m²', situacao: 'Publicado', qualidade: 64, visitas: 41, interessados: 2, foto: 5 },
   { id: 4, nome: 'Cobertura 3 quartos · Noroeste', preco: 'R$ 2.100.000', area: '198 m²', situacao: 'Rascunho', qualidade: 41, visitas: 0, interessados: 0, foto: 2 },

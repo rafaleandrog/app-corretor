@@ -3406,7 +3406,7 @@
    "id": 150,
    "parent": 136,
    "tag": "urbi-card",
-   "label": "Qualidade do anúncio · 92 de 100",
+   "label": "Qualidade do anúncio · 70 de 100",
    "text": "",
    "box": {
     "x": 978,
@@ -3430,7 +3430,7 @@
    "parent": 150,
    "tag": "span",
    "label": "",
-   "text": "Qualidade do anúncio · 92 de 100",
+   "text": "Qualidade do anúncio · 70 de 100",
    "box": {
     "x": 995,
     "y": 273,
@@ -3521,11 +3521,11 @@
    "parent": 154,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Faltam fotos da área externa",
+   "text": "Pelo menos 8 fotos públicas (tem 6)",
    "box": {
     "x": 995,
     "y": 317,
-    "w": 179,
+    "w": 223,
     "h": 20
    },
    "style": {
@@ -3679,7 +3679,7 @@
    "id": 162,
    "parent": 136,
    "tag": "urbi-card",
-   "label": "Números · 90 dias",
+   "label": "Números · 30 dias",
    "text": "",
    "box": {
     "x": 978,
@@ -3703,7 +3703,7 @@
    "parent": 162,
    "tag": "span",
    "label": "",
-   "text": "Números · 90 dias",
+   "text": "Números · 30 dias",
    "box": {
     "x": 995,
     "y": 488,

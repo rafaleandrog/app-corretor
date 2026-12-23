@@ -8,7 +8,7 @@
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 2227
+  "altura_conteudo": 2284
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/cliente2.js",
@@ -27,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 2227
+    "h": 2284
    },
    "style": {
     "display": "flex",
@@ -547,7 +547,7 @@
     "x": 4,
     "y": 139,
     "w": 382,
-    "h": 2080
+    "h": 2137
    },
    "style": {
     "display": "flex",
@@ -656,7 +656,7 @@
    "parent": 25,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "O Negociador sugere aceitar: está dentro do que o proprietário aceita. Vence hoj",
+   "text": "O Negociador passou a decisão a você: está dentro do que o proprietário aceita. ",
    "box": {
     "x": 37,
     "y": 218,
@@ -797,7 +797,7 @@
     "x": 20,
     "y": 319,
     "w": 350,
-    "h": 1451
+    "h": 1508
    },
    "style": {
     "display": "flex",
@@ -952,7 +952,7 @@
     "x": 20,
     "y": 371,
     "w": 350,
-    "h": 1399
+    "h": 1456
    },
    "style": {
     "display": "flex",
@@ -975,7 +975,7 @@
     "x": 36,
     "y": 387,
     "w": 318,
-    "h": 246
+    "h": 302
    },
    "style": {
     "display": "flex",
@@ -1273,7 +1273,7 @@
     "x": 53,
     "y": 591,
     "w": 284,
-    "h": 25
+    "h": 56
    },
    "style": {
     "display": "flex",
@@ -1294,7 +1294,7 @@
    "text": "",
    "box": {
     "x": 53,
-    "y": 592,
+    "y": 591,
     "w": 140,
     "h": 24
    },
@@ -1317,7 +1317,7 @@
    "text": "Qualificado",
    "box": {
     "x": 53,
-    "y": 592,
+    "y": 591,
     "w": 78,
     "h": 24
    },
@@ -1340,7 +1340,7 @@
    "text": "Visitou",
    "box": {
     "x": 139,
-    "y": 592,
+    "y": 591,
     "w": 54,
     "h": 24
    },
@@ -1358,12 +1358,35 @@
   {
    "id": 60,
    "parent": 56,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 623,
+    "w": 198,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 61,
+   "parent": 60,
    "tag": "urbi-botao",
    "label": "",
    "text": "Mudar etapa",
    "box": {
-    "x": 246,
-    "y": 591,
+    "x": 53,
+    "y": 623,
     "w": 91,
     "h": 25
    },
@@ -1379,14 +1402,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 61,
-   "parent": 60,
+   "id": 62,
+   "parent": 61,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
-    "x": 246,
-    "y": 591,
+    "x": 53,
+    "y": 623,
     "w": 91,
     "h": 25
    },
@@ -1401,14 +1424,127 @@
    }
   },
   {
-   "id": 62,
+   "id": 63,
+   "parent": 60,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "Editar valores",
+   "box": {
+    "x": 152,
+    "y": 623,
+    "w": 99,
+    "h": 25
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 64,
+   "parent": 63,
+   "tag": "button",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 152,
+    "y": 623,
+    "w": 99,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 65,
+   "parent": 43,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 648,
+    "w": 284,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 66,
+   "parent": 65,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "Novo negócio",
+   "box": {
+    "x": 250,
+    "y": 648,
+    "w": 87,
+    "h": 25
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 67,
+   "parent": 66,
+   "tag": "button",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 250,
+    "y": 648,
+    "w": 87,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 68,
    "parent": 42,
    "tag": "urbi-card",
    "label": "Negociação",
    "text": "",
    "box": {
     "x": 36,
-    "y": 645,
+    "y": 702,
     "w": 318,
     "h": 246
    },
@@ -1424,14 +1560,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 63,
-   "parent": 62,
+   "id": 69,
+   "parent": 68,
    "tag": "span",
    "label": "",
    "text": "Negociação",
    "box": {
     "x": 53,
-    "y": 660,
+    "y": 717,
     "w": 280,
     "h": 16
    },
@@ -1446,14 +1582,14 @@
    }
   },
   {
-   "id": 64,
-   "parent": 63,
+   "id": 70,
+   "parent": 69,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 660,
+    "y": 717,
     "w": 16,
     "h": 13
    },
@@ -1469,14 +1605,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 65,
-   "parent": 62,
+   "id": 71,
+   "parent": 68,
    "tag": "urbi-grid",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 688,
+    "y": 745,
     "w": 284,
     "h": 161
    },
@@ -1492,152 +1628,14 @@
    "primitivo": "urbi-grid"
   },
   {
-   "id": 66,
-   "parent": 65,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 688,
-    "w": 284,
-    "h": 46
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 67,
-   "parent": 66,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Última oferta",
-   "box": {
-    "x": 53,
-    "y": 688,
-    "w": 284,
-    "h": 17
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 68,
-   "parent": 66,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "R$ 1.390.000 · rodada 3",
-   "box": {
-    "x": 53,
-    "y": 714,
-    "w": 284,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 69,
-   "parent": 65,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 746,
-    "w": 284,
-    "h": 46
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 70,
-   "parent": 69,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "A vez é de",
-   "box": {
-    "x": 53,
-    "y": 746,
-    "w": 284,
-    "h": 17
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 71,
-   "parent": 69,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Você · vence hoje, 18h",
-   "box": {
-    "x": 53,
-    "y": 771,
-    "w": 284,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
    "id": 72,
-   "parent": 65,
+   "parent": 71,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 804,
+    "y": 745,
     "w": 284,
     "h": 46
    },
@@ -1657,10 +1655,10 @@
    "parent": 72,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Quem negocia",
+   "text": "Última oferta",
    "box": {
     "x": 53,
-    "y": 804,
+    "y": 745,
     "w": 284,
     "h": 17
    },
@@ -1680,10 +1678,10 @@
    "parent": 72,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Negociador",
+   "text": "R$ 1.390.000 · rodada 3",
    "box": {
     "x": 53,
-    "y": 829,
+    "y": 770,
     "w": 284,
     "h": 20
    },
@@ -1700,13 +1698,151 @@
   },
   {
    "id": 75,
-   "parent": 62,
+   "parent": 71,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 802,
+    "w": 284,
+    "h": 46
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 76,
+   "parent": 75,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "A vez é de",
+   "box": {
+    "x": 53,
+    "y": 802,
+    "w": 284,
+    "h": 17
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 77,
+   "parent": 75,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Você · vence hoje, 18h",
+   "box": {
+    "x": 53,
+    "y": 828,
+    "w": 284,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 78,
+   "parent": 71,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 860,
+    "w": 284,
+    "h": 46
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 79,
+   "parent": 78,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Quem negocia",
+   "box": {
+    "x": 53,
+    "y": 860,
+    "w": 284,
+    "h": 17
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 80,
+   "parent": 78,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Negociador",
+   "box": {
+    "x": 53,
+    "y": 885,
+    "w": 284,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 81,
+   "parent": 68,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 849,
+    "y": 906,
     "w": 284,
     "h": 25
    },
@@ -1722,14 +1858,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 76,
-   "parent": 75,
+   "id": 82,
+   "parent": 81,
    "tag": "urbi-botao",
    "label": "",
    "text": "Abrir a negociação",
    "box": {
     "x": 221,
-    "y": 849,
+    "y": 906,
     "w": 116,
     "h": 25
    },
@@ -1745,14 +1881,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 77,
-   "parent": 76,
+   "id": 83,
+   "parent": 82,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 221,
-    "y": 849,
+    "y": 906,
     "w": 116,
     "h": 25
    },
@@ -1767,14 +1903,14 @@
    }
   },
   {
-   "id": 78,
+   "id": 84,
    "parent": 42,
    "tag": "urbi-card",
    "label": "Visitas",
    "text": "",
    "box": {
     "x": 36,
-    "y": 903,
+    "y": 959,
     "w": 318,
     "h": 336
    },
@@ -1790,14 +1926,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 79,
-   "parent": 78,
+   "id": 85,
+   "parent": 84,
    "tag": "span",
    "label": "",
    "text": "Visitas",
    "box": {
     "x": 53,
-    "y": 918,
+    "y": 974,
     "w": 280,
     "h": 16
    },
@@ -1812,14 +1948,14 @@
    }
   },
   {
-   "id": 80,
-   "parent": 79,
+   "id": 86,
+   "parent": 85,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 918,
+    "y": 974,
     "w": 16,
     "h": 13
    },
@@ -1835,14 +1971,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 81,
-   "parent": 78,
+   "id": 87,
+   "parent": 84,
    "tag": "urbi-lista",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 946,
+    "y": 1002,
     "w": 284,
     "h": 276
    },
@@ -1858,14 +1994,14 @@
    "primitivo": "urbi-lista"
   },
   {
-   "id": 82,
-   "parent": 81,
+   "id": 88,
+   "parent": 87,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 946,
+    "y": 1002,
     "w": 284,
     "h": 79
    },
@@ -1881,154 +2017,16 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 83,
-   "parent": 82,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 946,
-    "w": 284,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 84,
-   "parent": 83,
-   "tag": "urbi-avatar",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 952,
-    "w": 36,
-    "h": 36
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-avatar"
-  },
-  {
-   "id": 85,
-   "parent": 84,
-   "tag": "urbi-icone",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 63,
-    "y": 964,
-    "w": 15,
-    "h": 12
-   },
-   "style": {
-    "display": "flex",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12.16px/700",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-icone"
-  },
-  {
-   "id": 86,
-   "parent": 83,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 97,
-    "y": 946,
-    "w": 240,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 87,
-   "parent": 86,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Sábado, 26 de dezembro, 10h",
-   "box": {
-    "x": 97,
-    "y": 946,
-    "w": 240,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 88,
-   "parent": 86,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Casa 4 quartos · Jardim Botânico",
-   "box": {
-    "x": 97,
-    "y": 974,
-    "w": 240,
-    "h": 19
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "13px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
    "id": 89,
-   "parent": 82,
+   "parent": 88,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1001,
+    "y": 1002,
     "w": 284,
-    "h": 24
+    "h": 47
    },
    "style": {
     "display": "flex",
@@ -2044,12 +2042,150 @@
   {
    "id": 90,
    "parent": 89,
+   "tag": "urbi-avatar",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1008,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-avatar"
+  },
+  {
+   "id": 91,
+   "parent": 90,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 63,
+    "y": 1020,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12.16px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 92,
+   "parent": 89,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 97,
+    "y": 1002,
+    "w": 240,
+    "h": 47
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 93,
+   "parent": 92,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Sábado, 26 de dezembro, 10h",
+   "box": {
+    "x": 97,
+    "y": 1002,
+    "w": 240,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 94,
+   "parent": 92,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Casa 4 quartos · Jardim Botânico",
+   "box": {
+    "x": 97,
+    "y": 1031,
+    "w": 240,
+    "h": 19
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 95,
+   "parent": 88,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1058,
+    "w": 284,
+    "h": 24
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 96,
+   "parent": 95,
    "tag": "urbi-badge",
    "label": "",
    "text": "Marcada",
    "box": {
     "x": 274,
-    "y": 1001,
+    "y": 1058,
     "w": 63,
     "h": 24
    },
@@ -2065,14 +2201,14 @@
    "primitivo": "urbi-badge"
   },
   {
-   "id": 91,
-   "parent": 81,
+   "id": 97,
+   "parent": 87,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1026,
+    "y": 1082,
     "w": 284,
     "h": 98
    },
@@ -2088,154 +2224,16 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 92,
-   "parent": 91,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1026,
-    "w": 284,
-    "h": 66
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 93,
-   "parent": 92,
-   "tag": "urbi-avatar",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1041,
-    "w": 36,
-    "h": 36
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-avatar"
-  },
-  {
-   "id": 94,
-   "parent": 93,
-   "tag": "urbi-icone",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 63,
-    "y": 1053,
-    "w": 15,
-    "h": 12
-   },
-   "style": {
-    "display": "flex",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12.16px/700",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-icone"
-  },
-  {
-   "id": 95,
-   "parent": 92,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 97,
-    "y": 1026,
-    "w": 240,
-    "h": 66
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 96,
-   "parent": 95,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Sábado, 19 de dezembro, 10h",
-   "box": {
-    "x": 97,
-    "y": 1026,
-    "w": 240,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 97,
-   "parent": 95,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Casa 4 quartos · Jardim Botânico · gostou do quintal",
-   "box": {
-    "x": 97,
-    "y": 1054,
-    "w": 240,
-    "h": 38
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "13px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
    "id": 98,
-   "parent": 91,
+   "parent": 97,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1100,
+    "y": 1082,
     "w": 284,
-    "h": 24
+    "h": 66
    },
    "style": {
     "display": "flex",
@@ -2251,81 +2249,12 @@
   {
    "id": 99,
    "parent": 98,
-   "tag": "urbi-badge",
-   "label": "",
-   "text": "Feita",
-   "box": {
-    "x": 293,
-    "y": 1100,
-    "w": 44,
-    "h": 24
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-badge"
-  },
-  {
-   "id": 100,
-   "parent": 81,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1124,
-    "w": 284,
-    "h": 98
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 101,
-   "parent": 100,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1124,
-    "w": 284,
-    "h": 66
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 102,
-   "parent": 101,
    "tag": "urbi-avatar",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1139,
+    "y": 1097,
     "w": 36,
     "h": 36
    },
@@ -2341,14 +2270,14 @@
    "primitivo": "urbi-avatar"
   },
   {
-   "id": 103,
-   "parent": 102,
+   "id": 100,
+   "parent": 99,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 63,
-    "y": 1151,
+    "y": 1109,
     "w": 15,
     "h": 12
    },
@@ -2364,14 +2293,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 104,
-   "parent": 101,
+   "id": 101,
+   "parent": 98,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 97,
-    "y": 1124,
+    "y": 1082,
     "w": 240,
     "h": 66
    },
@@ -2387,14 +2316,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 105,
-   "parent": 104,
+   "id": 102,
+   "parent": 101,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Sábado, 12 de dezembro, 11h",
+   "text": "Sábado, 19 de dezembro, 10h",
    "box": {
     "x": 97,
-    "y": 1124,
+    "y": 1082,
     "w": 240,
     "h": 20
    },
@@ -2410,14 +2339,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 106,
-   "parent": 104,
+   "id": 103,
+   "parent": 101,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Casa 4 quartos · Jardim Botânico · primeira visita",
+   "text": "Casa 4 quartos · Jardim Botânico · gostou do quintal",
    "box": {
     "x": 97,
-    "y": 1153,
+    "y": 1111,
     "w": 240,
     "h": 38
    },
@@ -2433,16 +2362,85 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 107,
-   "parent": 100,
+   "id": 104,
+   "parent": 97,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1198,
+    "y": 1156,
     "w": 284,
     "h": 24
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 105,
+   "parent": 104,
+   "tag": "urbi-badge",
+   "label": "",
+   "text": "Feita",
+   "box": {
+    "x": 293,
+    "y": 1156,
+    "w": 44,
+    "h": 24
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 106,
+   "parent": 87,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1181,
+    "w": 284,
+    "h": 98
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 107,
+   "parent": 106,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1181,
+    "w": 284,
+    "h": 66
    },
    "style": {
     "display": "flex",
@@ -2458,12 +2456,150 @@
   {
    "id": 108,
    "parent": 107,
+   "tag": "urbi-avatar",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1196,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-avatar"
+  },
+  {
+   "id": 109,
+   "parent": 108,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 63,
+    "y": 1208,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12.16px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 110,
+   "parent": 107,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 97,
+    "y": 1181,
+    "w": 240,
+    "h": 66
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 111,
+   "parent": 110,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Sábado, 12 de dezembro, 11h",
+   "box": {
+    "x": 97,
+    "y": 1181,
+    "w": 240,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 112,
+   "parent": 110,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Casa 4 quartos · Jardim Botânico · primeira visita",
+   "box": {
+    "x": 97,
+    "y": 1209,
+    "w": 240,
+    "h": 38
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 113,
+   "parent": 106,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1255,
+    "w": 284,
+    "h": 24
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 114,
+   "parent": 113,
    "tag": "urbi-badge",
    "label": "",
    "text": "Feita",
    "box": {
     "x": 293,
-    "y": 1198,
+    "y": 1255,
     "w": 44,
     "h": 24
    },
@@ -2479,14 +2615,14 @@
    "primitivo": "urbi-badge"
   },
   {
-   "id": 109,
+   "id": 115,
    "parent": 42,
    "tag": "urbi-card",
    "label": "Documentos",
    "text": "",
    "box": {
     "x": 36,
-    "y": 1251,
+    "y": 1307,
     "w": 318,
     "h": 504
    },
@@ -2502,14 +2638,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 110,
-   "parent": 109,
+   "id": 116,
+   "parent": 115,
    "tag": "span",
    "label": "",
    "text": "Documentos",
    "box": {
     "x": 53,
-    "y": 1266,
+    "y": 1322,
     "w": 280,
     "h": 16
    },
@@ -2524,14 +2660,14 @@
    }
   },
   {
-   "id": 111,
-   "parent": 110,
+   "id": 117,
+   "parent": 116,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1266,
+    "y": 1322,
     "w": 16,
     "h": 13
    },
@@ -2547,14 +2683,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 112,
-   "parent": 109,
+   "id": 118,
+   "parent": 115,
    "tag": "urbi-prosa",
    "label": "",
    "text": "3 de 5 recebidos.",
    "box": {
     "x": 53,
-    "y": 1294,
+    "y": 1350,
     "w": 284,
     "h": 19
    },
@@ -2570,14 +2706,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 113,
-   "parent": 109,
+   "id": 119,
+   "parent": 115,
    "tag": "urbi-lista",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1313,
+    "y": 1369,
     "w": 284,
     "h": 400
    },
@@ -2593,14 +2729,14 @@
    "primitivo": "urbi-lista"
   },
   {
-   "id": 114,
-   "parent": 113,
+   "id": 120,
+   "parent": 119,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1313,
+    "y": 1369,
     "w": 284,
     "h": 79
    },
@@ -2616,154 +2752,16 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 115,
-   "parent": 114,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1313,
-    "w": 284,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 116,
-   "parent": 115,
-   "tag": "urbi-avatar",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1318,
-    "w": 36,
-    "h": 36
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-avatar"
-  },
-  {
-   "id": 117,
-   "parent": 116,
-   "tag": "urbi-icone",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 63,
-    "y": 1330,
-    "w": 15,
-    "h": 12
-   },
-   "style": {
-    "display": "flex",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12.16px/700",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-icone"
-  },
-  {
-   "id": 118,
-   "parent": 115,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 97,
-    "y": 1313,
-    "w": 240,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 119,
-   "parent": 118,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "RG e CPF",
-   "box": {
-    "x": 97,
-    "y": 1313,
-    "w": 240,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 120,
-   "parent": 118,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Recebido em 15 de dezembro",
-   "box": {
-    "x": 97,
-    "y": 1341,
-    "w": 240,
-    "h": 19
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "13px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
    "id": 121,
-   "parent": 114,
+   "parent": 120,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1368,
+    "y": 1369,
     "w": 284,
-    "h": 24
+    "h": 47
    },
    "style": {
     "display": "flex",
@@ -2779,81 +2777,12 @@
   {
    "id": 122,
    "parent": 121,
-   "tag": "urbi-badge",
-   "label": "",
-   "text": "Recebido",
-   "box": {
-    "x": 269,
-    "y": 1368,
-    "w": 68,
-    "h": 24
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-badge"
-  },
-  {
-   "id": 123,
-   "parent": 113,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1393,
-    "w": 284,
-    "h": 79
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 124,
-   "parent": 123,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1393,
-    "w": 284,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 125,
-   "parent": 124,
    "tag": "urbi-avatar",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1398,
+    "y": 1375,
     "w": 36,
     "h": 36
    },
@@ -2869,14 +2798,14 @@
    "primitivo": "urbi-avatar"
   },
   {
-   "id": 126,
-   "parent": 125,
+   "id": 123,
+   "parent": 122,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 63,
-    "y": 1410,
+    "y": 1387,
     "w": 15,
     "h": 12
    },
@@ -2892,14 +2821,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 127,
-   "parent": 124,
+   "id": 124,
+   "parent": 121,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 97,
-    "y": 1393,
+    "y": 1369,
     "w": 240,
     "h": 47
    },
@@ -2915,14 +2844,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 128,
-   "parent": 127,
+   "id": 125,
+   "parent": 124,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Comprovante de renda",
+   "text": "RG e CPF",
    "box": {
     "x": 97,
-    "y": 1393,
+    "y": 1369,
     "w": 240,
     "h": 20
    },
@@ -2938,14 +2867,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 129,
-   "parent": 127,
+   "id": 126,
+   "parent": 124,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Recebido em 15 de dezembro",
    "box": {
     "x": 97,
-    "y": 1421,
+    "y": 1398,
     "w": 240,
     "h": 19
    },
@@ -2961,16 +2890,85 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 130,
-   "parent": 123,
+   "id": 127,
+   "parent": 120,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1448,
+    "y": 1424,
     "w": 284,
     "h": 24
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 128,
+   "parent": 127,
+   "tag": "urbi-badge",
+   "label": "",
+   "text": "Recebido",
+   "box": {
+    "x": 269,
+    "y": 1424,
+    "w": 68,
+    "h": 24
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 129,
+   "parent": 119,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1449,
+    "w": 284,
+    "h": 79
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 130,
+   "parent": 129,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1449,
+    "w": 284,
+    "h": 47
    },
    "style": {
     "display": "flex",
@@ -2986,12 +2984,150 @@
   {
    "id": 131,
    "parent": 130,
+   "tag": "urbi-avatar",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1455,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-avatar"
+  },
+  {
+   "id": 132,
+   "parent": 131,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 63,
+    "y": 1466,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12.16px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 133,
+   "parent": 130,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 97,
+    "y": 1449,
+    "w": 240,
+    "h": 47
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 134,
+   "parent": 133,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Comprovante de renda",
+   "box": {
+    "x": 97,
+    "y": 1449,
+    "w": 240,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 135,
+   "parent": 133,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Recebido em 15 de dezembro",
+   "box": {
+    "x": 97,
+    "y": 1477,
+    "w": 240,
+    "h": 19
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 136,
+   "parent": 129,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1504,
+    "w": 284,
+    "h": 24
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 137,
+   "parent": 136,
    "tag": "urbi-badge",
    "label": "",
    "text": "Recebido",
    "box": {
     "x": 269,
-    "y": 1448,
+    "y": 1504,
     "w": 68,
     "h": 24
    },
@@ -3007,14 +3143,14 @@
    "primitivo": "urbi-badge"
   },
   {
-   "id": 132,
-   "parent": 113,
+   "id": 138,
+   "parent": 119,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1472,
+    "y": 1529,
     "w": 284,
     "h": 79
    },
@@ -3030,154 +3166,16 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 133,
-   "parent": 132,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1472,
-    "w": 284,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 134,
-   "parent": 133,
-   "tag": "urbi-avatar",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1478,
-    "w": 36,
-    "h": 36
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-avatar"
-  },
-  {
-   "id": 135,
-   "parent": 134,
-   "tag": "urbi-icone",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 63,
-    "y": 1490,
-    "w": 15,
-    "h": 12
-   },
-   "style": {
-    "display": "flex",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12.16px/700",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-icone"
-  },
-  {
-   "id": 136,
-   "parent": 133,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 97,
-    "y": 1472,
-    "w": 240,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 137,
-   "parent": 136,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Carta de crédito do financiamento",
-   "box": {
-    "x": 97,
-    "y": 1472,
-    "w": 240,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 138,
-   "parent": 136,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Recebido em 18 de dezembro",
-   "box": {
-    "x": 97,
-    "y": 1501,
-    "w": 240,
-    "h": 19
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "13px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
    "id": 139,
-   "parent": 132,
+   "parent": 138,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1527,
+    "y": 1529,
     "w": 284,
-    "h": 24
+    "h": 47
    },
    "style": {
     "display": "flex",
@@ -3193,12 +3191,150 @@
   {
    "id": 140,
    "parent": 139,
+   "tag": "urbi-avatar",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1534,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-avatar"
+  },
+  {
+   "id": 141,
+   "parent": 140,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 63,
+    "y": 1546,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12.16px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 142,
+   "parent": 139,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 97,
+    "y": 1529,
+    "w": 240,
+    "h": 47
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 143,
+   "parent": 142,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Carta de crédito do financiamento",
+   "box": {
+    "x": 97,
+    "y": 1529,
+    "w": 240,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 144,
+   "parent": 142,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Recebido em 18 de dezembro",
+   "box": {
+    "x": 97,
+    "y": 1557,
+    "w": 240,
+    "h": 19
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 145,
+   "parent": 138,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1584,
+    "w": 284,
+    "h": 24
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 146,
+   "parent": 145,
    "tag": "urbi-badge",
    "label": "",
    "text": "Recebido",
    "box": {
     "x": 269,
-    "y": 1527,
+    "y": 1584,
     "w": 68,
     "h": 24
    },
@@ -3214,14 +3350,14 @@
    "primitivo": "urbi-badge"
   },
   {
-   "id": 141,
-   "parent": 113,
+   "id": 147,
+   "parent": 119,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1552,
+    "y": 1608,
     "w": 284,
     "h": 80
    },
@@ -3237,154 +3373,16 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 142,
-   "parent": 141,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1552,
-    "w": 284,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 143,
-   "parent": 142,
-   "tag": "urbi-avatar",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1558,
-    "w": 36,
-    "h": 36
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-avatar"
-  },
-  {
-   "id": 144,
-   "parent": 143,
-   "tag": "urbi-icone",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 63,
-    "y": 1570,
-    "w": 15,
-    "h": 12
-   },
-   "style": {
-    "display": "flex",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12.16px/700",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-icone"
-  },
-  {
-   "id": 145,
-   "parent": 142,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 97,
-    "y": 1552,
-    "w": 240,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 146,
-   "parent": 145,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Certidão de casamento",
-   "box": {
-    "x": 97,
-    "y": 1552,
-    "w": 240,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 147,
-   "parent": 145,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Ainda não pedido",
-   "box": {
-    "x": 97,
-    "y": 1580,
-    "w": 240,
-    "h": 19
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "13px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
    "id": 148,
-   "parent": 141,
+   "parent": 147,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1607,
+    "y": 1608,
     "w": 284,
-    "h": 25
+    "h": 47
    },
    "style": {
     "display": "flex",
@@ -3400,126 +3398,12 @@
   {
    "id": 149,
    "parent": 148,
-   "tag": "urbi-badge",
-   "label": "",
-   "text": "Falta",
-   "box": {
-    "x": 177,
-    "y": 1608,
-    "w": 44,
-    "h": 24
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-badge"
-  },
-  {
-   "id": 150,
-   "parent": 148,
-   "tag": "urbi-botao",
-   "label": "",
-   "text": "Pedir ao cliente",
-   "box": {
-    "x": 228,
-    "y": 1607,
-    "w": 109,
-    "h": 25
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-botao"
-  },
-  {
-   "id": 151,
-   "parent": 150,
-   "tag": "button",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 228,
-    "y": 1607,
-    "w": 109,
-    "h": 25
-   },
-   "style": {
-    "display": "inline-flex",
-    "direction": "row",
-    "gap": "6px",
-    "padding": "4px 10px",
-    "radius": "8px",
-    "font": "12px/600",
-    "bg": "rgba(255, 255, 255, 0.08)"
-   }
-  },
-  {
-   "id": 152,
-   "parent": 113,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1633,
-    "w": 284,
-    "h": 80
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 153,
-   "parent": 152,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 53,
-    "y": 1633,
-    "w": 284,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 154,
-   "parent": 153,
    "tag": "urbi-avatar",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1639,
+    "y": 1614,
     "w": 36,
     "h": 36
    },
@@ -3535,14 +3419,14 @@
    "primitivo": "urbi-avatar"
   },
   {
-   "id": 155,
-   "parent": 154,
+   "id": 150,
+   "parent": 149,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 63,
-    "y": 1650,
+    "y": 1626,
     "w": 15,
     "h": 12
    },
@@ -3558,14 +3442,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 156,
-   "parent": 153,
+   "id": 151,
+   "parent": 148,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 97,
-    "y": 1633,
+    "y": 1608,
     "w": 240,
     "h": 47
    },
@@ -3581,14 +3465,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 157,
-   "parent": 156,
+   "id": 152,
+   "parent": 151,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Comprovante de residência",
+   "text": "Certidão de casamento",
    "box": {
     "x": 97,
-    "y": 1633,
+    "y": 1608,
     "w": 240,
     "h": 20
    },
@@ -3604,14 +3488,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 158,
-   "parent": 156,
+   "id": 153,
+   "parent": 151,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Pedido em 18 de dezembro, pelo portal",
+   "text": "Ainda não recebido",
    "box": {
     "x": 97,
-    "y": 1661,
+    "y": 1637,
     "w": 240,
     "h": 19
    },
@@ -3627,14 +3511,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 159,
-   "parent": 152,
+   "id": 154,
+   "parent": 147,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1688,
+    "y": 1664,
     "w": 284,
     "h": 25
    },
@@ -3650,14 +3534,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 160,
-   "parent": 159,
+   "id": 155,
+   "parent": 154,
    "tag": "urbi-badge",
    "label": "",
    "text": "Falta",
    "box": {
-    "x": 177,
-    "y": 1689,
+    "x": 173,
+    "y": 1664,
     "w": 44,
     "h": 24
    },
@@ -3673,15 +3557,15 @@
    "primitivo": "urbi-badge"
   },
   {
-   "id": 161,
-   "parent": 159,
+   "id": 156,
+   "parent": 154,
    "tag": "urbi-botao",
    "label": "",
-   "text": "Pedir ao cliente",
+   "text": "Marcar recebido",
    "box": {
-    "x": 228,
-    "y": 1688,
-    "w": 109,
+    "x": 224,
+    "y": 1664,
+    "w": 113,
     "h": 25
    },
    "style": {
@@ -3696,15 +3580,15 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 162,
-   "parent": 161,
+   "id": 157,
+   "parent": 156,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
-    "x": 228,
-    "y": 1688,
-    "w": 109,
+    "x": 224,
+    "y": 1664,
+    "w": 113,
     "h": 25
    },
    "style": {
@@ -3718,14 +3602,175 @@
    }
   },
   {
-   "id": 163,
-   "parent": 109,
+   "id": 158,
+   "parent": 119,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1689,
+    "w": 284,
+    "h": 80
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 159,
+   "parent": 158,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 1713,
+    "y": 1689,
+    "w": 284,
+    "h": 47
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 160,
+   "parent": 159,
+   "tag": "urbi-avatar",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1695,
+    "w": 36,
+    "h": 36
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-avatar"
+  },
+  {
+   "id": 161,
+   "parent": 160,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 63,
+    "y": 1707,
+    "w": 15,
+    "h": 12
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12.16px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 162,
+   "parent": 159,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 97,
+    "y": 1689,
+    "w": 240,
+    "h": 47
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 163,
+   "parent": 162,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Comprovante de residência",
+   "box": {
+    "x": 97,
+    "y": 1689,
+    "w": 240,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 164,
+   "parent": 162,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Ainda não recebido",
+   "box": {
+    "x": 97,
+    "y": 1718,
+    "w": 240,
+    "h": 19
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 165,
+   "parent": 158,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1744,
     "w": 284,
     "h": 25
    },
@@ -3741,14 +3786,37 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 164,
-   "parent": 163,
+   "id": 166,
+   "parent": 165,
+   "tag": "urbi-badge",
+   "label": "",
+   "text": "Falta",
+   "box": {
+    "x": 173,
+    "y": 1745,
+    "w": 44,
+    "h": 24
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-badge"
+  },
+  {
+   "id": 167,
+   "parent": 165,
    "tag": "urbi-botao",
    "label": "",
-   "text": "Enviar documento",
+   "text": "Marcar recebido",
    "box": {
     "x": 224,
-    "y": 1713,
+    "y": 1744,
     "w": 113,
     "h": 25
    },
@@ -3764,15 +3832,83 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 165,
-   "parent": 164,
+   "id": 168,
+   "parent": 167,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 224,
-    "y": 1713,
+    "y": 1744,
     "w": 113,
+    "h": 25
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "4px 10px",
+    "radius": "8px",
+    "font": "12px/600",
+    "bg": "rgba(255, 255, 255, 0.08)"
+   }
+  },
+  {
+   "id": 169,
+   "parent": 115,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 53,
+    "y": 1769,
+    "w": 284,
+    "h": 25
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 170,
+   "parent": 169,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "Acrescentar documento",
+   "box": {
+    "x": 192,
+    "y": 1769,
+    "w": 145,
+    "h": 25
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 171,
+   "parent": 170,
+   "tag": "button",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 192,
+    "y": 1769,
+    "w": 145,
     "h": 25
    },
    "style": {
@@ -3786,14 +3922,14 @@
    }
   },
   {
-   "id": 166,
+   "id": 172,
    "parent": 24,
    "tag": "urbi-card",
    "label": "Tarefas",
    "text": "",
    "box": {
     "x": 20,
-    "y": 1783,
+    "y": 1839,
     "w": 350,
     "h": 142
    },
@@ -3809,14 +3945,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 167,
-   "parent": 166,
+   "id": 173,
+   "parent": 172,
    "tag": "span",
    "label": "",
    "text": "Tarefas",
    "box": {
     "x": 37,
-    "y": 1798,
+    "y": 1854,
     "w": 312,
     "h": 16
    },
@@ -3831,14 +3967,14 @@
    }
   },
   {
-   "id": 168,
-   "parent": 167,
+   "id": 174,
+   "parent": 173,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1798,
+    "y": 1854,
     "w": 16,
     "h": 13
    },
@@ -3854,14 +3990,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 169,
-   "parent": 166,
+   "id": 175,
+   "parent": 172,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1826,
+    "y": 1882,
     "w": 316,
     "h": 48
    },
@@ -3877,14 +4013,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 170,
-   "parent": 169,
+   "id": 176,
+   "parent": 175,
    "tag": "urbi-checkbox",
    "label": "Enviar a minuta do contrato · sexta",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1826,
+    "y": 1882,
     "w": 316,
     "h": 20
    },
@@ -3900,14 +4036,14 @@
    "primitivo": "urbi-checkbox"
   },
   {
-   "id": 171,
-   "parent": 170,
+   "id": 177,
+   "parent": 176,
    "tag": "label",
    "label": "",
    "text": "Enviar a minuta do contrato · sexta",
    "box": {
     "x": 37,
-    "y": 1826,
+    "y": 1882,
     "w": 226,
     "h": 16
    },
@@ -3922,14 +4058,14 @@
    }
   },
   {
-   "id": 172,
-   "parent": 171,
+   "id": 178,
+   "parent": 177,
    "tag": "input",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1826,
+    "y": 1882,
     "w": 16,
     "h": 16
    },
@@ -3944,14 +4080,14 @@
    }
   },
   {
-   "id": 173,
-   "parent": 169,
+   "id": 179,
+   "parent": 175,
    "tag": "urbi-checkbox",
    "label": "Pedir a certidão do imóvel · hoje",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1854,
+    "y": 1910,
     "w": 316,
     "h": 20
    },
@@ -3967,14 +4103,14 @@
    "primitivo": "urbi-checkbox"
   },
   {
-   "id": 174,
-   "parent": 173,
+   "id": 180,
+   "parent": 179,
    "tag": "label",
    "label": "",
    "text": "Pedir a certidão do imóvel · hoje",
    "box": {
     "x": 37,
-    "y": 1854,
+    "y": 1910,
     "w": 210,
     "h": 16
    },
@@ -3989,14 +4125,14 @@
    }
   },
   {
-   "id": 175,
-   "parent": 174,
+   "id": 181,
+   "parent": 180,
    "tag": "input",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1854,
+    "y": 1910,
     "w": 16,
     "h": 16
    },
@@ -4011,14 +4147,14 @@
    }
   },
   {
-   "id": 176,
-   "parent": 166,
+   "id": 182,
+   "parent": 172,
    "tag": "urbi-input",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1874,
+    "y": 1930,
     "w": 316,
     "h": 34
    },
@@ -4034,14 +4170,14 @@
    "primitivo": "urbi-input"
   },
   {
-   "id": 177,
-   "parent": 176,
+   "id": 183,
+   "parent": 182,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 48,
-    "y": 1884,
+    "y": 1941,
     "w": 16,
     "h": 13
    },
@@ -4057,14 +4193,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 178,
-   "parent": 176,
+   "id": 184,
+   "parent": 182,
    "tag": "input",
    "label": "",
    "text": "",
    "box": {
     "x": 72,
-    "y": 1875,
+    "y": 1931,
     "w": 270,
     "h": 32
    },
@@ -4079,14 +4215,14 @@
    }
   },
   {
-   "id": 179,
+   "id": 185,
    "parent": 24,
    "tag": "urbi-card",
    "label": "Contato",
    "text": "",
    "box": {
     "x": 20,
-    "y": 1937,
+    "y": 1993,
     "w": 350,
     "h": 267
    },
@@ -4102,14 +4238,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 180,
-   "parent": 179,
+   "id": 186,
+   "parent": 185,
    "tag": "span",
    "label": "",
    "text": "Contato",
    "box": {
     "x": 37,
-    "y": 1952,
+    "y": 2008,
     "w": 312,
     "h": 16
    },
@@ -4124,14 +4260,14 @@
    }
   },
   {
-   "id": 181,
-   "parent": 180,
+   "id": 187,
+   "parent": 186,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1952,
+    "y": 2008,
     "w": 16,
     "h": 13
    },
@@ -4147,14 +4283,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 182,
-   "parent": 179,
+   "id": 188,
+   "parent": 185,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1980,
+    "y": 2036,
     "w": 316,
     "h": 207
    },
@@ -4170,152 +4306,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 183,
-   "parent": 182,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 1980,
-    "w": 316,
-    "h": 46
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 184,
-   "parent": 183,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "Telefone",
-   "box": {
-    "x": 37,
-    "y": 1980,
-    "w": 316,
-    "h": 17
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 185,
-   "parent": 183,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "(61) 99999-0101",
-   "box": {
-    "x": 37,
-    "y": 2005,
-    "w": 316,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 186,
-   "parent": 182,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 2033,
-    "w": 316,
-    "h": 46
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 187,
-   "parent": 186,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "E-mail",
-   "box": {
-    "x": 37,
-    "y": 2033,
-    "w": 316,
-    "h": 17
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 188,
-   "parent": 186,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "ana.ribeiro@exemplo.com",
-   "box": {
-    "x": 37,
-    "y": 2059,
-    "w": 316,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
    "id": 189,
-   "parent": 182,
+   "parent": 188,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 2087,
+    "y": 2036,
     "w": 316,
     "h": 46
    },
@@ -4335,10 +4333,10 @@
    "parent": 189,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Chegou por",
+   "text": "Telefone",
    "box": {
     "x": 37,
-    "y": 2087,
+    "y": 2036,
     "w": 316,
     "h": 17
    },
@@ -4358,10 +4356,10 @@
    "parent": 189,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Anúncio no Instagram · 2 de dezembro",
+   "text": "(61) 99999-0101",
    "box": {
     "x": 37,
-    "y": 2112,
+    "y": 2061,
     "w": 316,
     "h": 20
    },
@@ -4378,13 +4376,13 @@
   },
   {
    "id": 192,
-   "parent": 182,
+   "parent": 188,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 2141,
+    "y": 2090,
     "w": 316,
     "h": 46
    },
@@ -4404,10 +4402,10 @@
    "parent": 192,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Consentimento",
+   "text": "E-mail",
    "box": {
     "x": 37,
-    "y": 2141,
+    "y": 2090,
     "w": 316,
     "h": 17
    },
@@ -4427,10 +4425,148 @@
    "parent": 192,
    "tag": "urbi-prosa",
    "label": "",
+   "text": "ana.ribeiro@exemplo.com",
+   "box": {
+    "x": 37,
+    "y": 2115,
+    "w": 316,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 195,
+   "parent": 188,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 37,
+    "y": 2143,
+    "w": 316,
+    "h": 46
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 196,
+   "parent": 195,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Chegou por",
+   "box": {
+    "x": 37,
+    "y": 2143,
+    "w": 316,
+    "h": 17
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 197,
+   "parent": 195,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Anúncio no Instagram · 2 de dezembro",
+   "box": {
+    "x": 37,
+    "y": 2169,
+    "w": 316,
+    "h": 20
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 198,
+   "parent": 188,
+   "tag": "urbi-stack",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 37,
+    "y": 2197,
+    "w": 316,
+    "h": 46
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-stack"
+  },
+  {
+   "id": 199,
+   "parent": 198,
+   "tag": "urbi-prosa",
+   "label": "",
+   "text": "Consentimento",
+   "box": {
+    "x": 37,
+    "y": 2197,
+    "w": 316,
+    "h": 17
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-prosa"
+  },
+  {
+   "id": 200,
+   "parent": 198,
+   "tag": "urbi-prosa",
+   "label": "",
    "text": "Aceitou receber mensagens em 2 de dezembro",
    "box": {
     "x": 37,
-    "y": 2166,
+    "y": 2223,
     "w": 316,
     "h": 20
    },

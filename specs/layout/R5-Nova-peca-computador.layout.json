@@ -2248,7 +2248,7 @@
     "x": 648,
     "y": 106,
     "w": 752,
-    "h": 354
+    "h": 373
    },
    "style": {
     "display": "flex",
@@ -2316,7 +2316,7 @@
     "x": 665,
     "y": 149,
     "w": 718,
-    "h": 294
+    "h": 313
    },
    "style": {
     "display": "flex",
@@ -2694,12 +2694,12 @@
    "parent": 101,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "O Estúdio escreve a legenda e prepara a arte com as fotos públicas do imóvel. Na",
+   "text": "O Estúdio escreve a legenda e a descrição da arte. Você monta a arte no Canva, o",
    "box": {
     "x": 665,
     "y": 382,
     "w": 718,
-    "h": 19
+    "h": 38
    },
    "style": {
     "display": "flex",
@@ -2720,7 +2720,7 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 409,
+    "y": 427,
     "w": 718,
     "h": 34
    },
@@ -2743,7 +2743,7 @@
    "text": "Preparar a peça",
    "box": {
     "x": 665,
-    "y": 409,
+    "y": 427,
     "w": 152,
     "h": 34
    },
@@ -2766,7 +2766,7 @@
    "text": "",
    "box": {
     "x": 665,
-    "y": 409,
+    "y": 427,
     "w": 152,
     "h": 34
    },
@@ -2788,7 +2788,7 @@
    "text": "",
    "box": {
     "x": 681,
-    "y": 419,
+    "y": 438,
     "w": 16,
     "h": 13
    },

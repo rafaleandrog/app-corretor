@@ -8,7 +8,7 @@
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 663
+  "altura_conteudo": 725
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/ajustes.js",
@@ -27,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 663
+    "h": 725
    },
    "style": {
     "display": "flex",
@@ -456,7 +456,7 @@
     "x": 4,
     "y": 139,
     "w": 382,
-    "h": 516
+    "h": 578
    },
    "style": {
     "display": "flex",
@@ -479,7 +479,7 @@
     "x": 20,
     "y": 155,
     "w": 350,
-    "h": 190
+    "h": 252
    },
    "style": {
     "display": "flex",
@@ -547,7 +547,7 @@
     "x": 37,
     "y": 198,
     "w": 316,
-    "h": 130
+    "h": 192
    },
    "style": {
     "display": "flex",
@@ -770,12 +770,79 @@
   {
    "id": 34,
    "parent": 24,
+   "tag": "urbi-select",
+   "label": "Conduz as negociações novas",
+   "text": "",
+   "box": {
+    "x": 37,
+    "y": 304,
+    "w": 316,
+    "h": 54
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-select"
+  },
+  {
+   "id": 35,
+   "parent": 34,
+   "tag": "label",
+   "label": "",
+   "text": "Conduz as negociações novas",
+   "box": {
+    "x": 37,
+    "y": 304,
+    "w": 316,
+    "h": 14
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 36,
+   "parent": 34,
+   "tag": "select",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 37,
+    "y": 322,
+    "w": 316,
+    "h": 36
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "8px 10px",
+    "radius": "8px",
+    "font": "14px/400",
+    "bg": "rgba(255, 255, 255, 0.08)"
+   }
+  },
+  {
+   "id": 37,
+   "parent": 24,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 304,
+    "y": 366,
     "w": 316,
     "h": 25
    },
@@ -791,14 +858,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 35,
-   "parent": 34,
+   "id": 38,
+   "parent": 37,
    "tag": "urbi-botao",
    "label": "",
    "text": "Ajustar o Negociador",
    "box": {
     "x": 203,
-    "y": 304,
+    "y": 366,
     "w": 150,
     "h": 25
    },
@@ -814,14 +881,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 36,
-   "parent": 35,
+   "id": 39,
+   "parent": 38,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 203,
-    "y": 304,
+    "y": 366,
     "w": 150,
     "h": 25
    },
@@ -836,14 +903,14 @@
    }
   },
   {
-   "id": 37,
-   "parent": 36,
+   "id": 40,
+   "parent": 39,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 207,
-    "y": 310,
+    "y": 372,
     "w": 15,
     "h": 12
    },
@@ -859,14 +926,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 38,
+   "id": 41,
    "parent": 20,
    "tag": "urbi-card",
    "label": "Negociador humano (opcional)",
    "text": "",
    "box": {
     "x": 20,
-    "y": 358,
+    "y": 420,
     "w": 350,
     "h": 282
    },
@@ -882,14 +949,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 39,
-   "parent": 38,
+   "id": 42,
+   "parent": 41,
    "tag": "span",
    "label": "",
    "text": "Negociador humano (opcional)",
    "box": {
     "x": 37,
-    "y": 373,
+    "y": 435,
     "w": 312,
     "h": 16
    },
@@ -904,14 +971,14 @@
    }
   },
   {
-   "id": 40,
-   "parent": 39,
+   "id": 43,
+   "parent": 42,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 373,
+    "y": 435,
     "w": 16,
     "h": 13
    },
@@ -927,14 +994,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 41,
-   "parent": 38,
+   "id": 44,
+   "parent": 41,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 401,
+    "y": 463,
     "w": 316,
     "h": 222
    },
@@ -950,14 +1017,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 42,
-   "parent": 41,
+   "id": 45,
+   "parent": 44,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Se preferir, convide uma pessoa de confiança para negociar no seu lugar em algun",
    "box": {
     "x": 37,
-    "y": 401,
+    "y": 463,
     "w": 316,
     "h": 94
    },
@@ -973,14 +1040,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 43,
-   "parent": 41,
+   "id": 46,
+   "parent": 44,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 503,
+    "y": 565,
     "w": 316,
     "h": 94
    },
@@ -996,14 +1063,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 44,
-   "parent": 43,
+   "id": 47,
+   "parent": 46,
    "tag": "urbi-input",
    "label": "E-mail da pessoa",
    "text": "",
    "box": {
     "x": 37,
-    "y": 503,
+    "y": 565,
     "w": 203,
     "h": 52
    },
@@ -1019,14 +1086,14 @@
    "primitivo": "urbi-input"
   },
   {
-   "id": 45,
-   "parent": 44,
+   "id": 48,
+   "parent": 47,
    "tag": "label",
    "label": "",
    "text": "E-mail da pessoa",
    "box": {
     "x": 37,
-    "y": 503,
+    "y": 565,
     "w": 203,
     "h": 14
    },
@@ -1041,14 +1108,14 @@
    }
   },
   {
-   "id": 46,
-   "parent": 44,
+   "id": 49,
+   "parent": 47,
    "tag": "input",
    "label": "",
    "text": "",
    "box": {
     "x": 48,
-    "y": 522,
+    "y": 584,
     "w": 181,
     "h": 32
    },
@@ -1063,14 +1130,14 @@
    }
   },
   {
-   "id": 47,
-   "parent": 43,
+   "id": 50,
+   "parent": 46,
    "tag": "urbi-botao",
    "label": "",
    "text": "Convidar",
    "box": {
     "x": 37,
-    "y": 563,
+    "y": 625,
     "w": 111,
     "h": 34
    },
@@ -1086,14 +1153,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 48,
-   "parent": 47,
+   "id": 51,
+   "parent": 50,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 563,
+    "y": 625,
     "w": 111,
     "h": 34
    },
@@ -1108,14 +1175,14 @@
    }
   },
   {
-   "id": 49,
-   "parent": 48,
+   "id": 52,
+   "parent": 51,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 573,
+    "y": 635,
     "w": 16,
     "h": 13
    },
@@ -1131,14 +1198,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 50,
-   "parent": 41,
+   "id": 53,
+   "parent": 44,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Ninguém convidado ainda.",
    "box": {
     "x": 37,
-    "y": 605,
+    "y": 667,
     "w": 316,
     "h": 17
    },

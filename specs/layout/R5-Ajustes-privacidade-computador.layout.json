@@ -1297,11 +1297,11 @@
    "parent": 57,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "4 de 6 clientes aceitaram receber mensagens.",
+   "text": "Veja e mude o consentimento na ficha de cada cliente.",
    "box": {
     "x": 431,
     "y": 243,
-    "w": 287,
+    "w": 339,
     "h": 20
    },
    "style": {

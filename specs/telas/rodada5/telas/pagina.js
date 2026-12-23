@@ -131,11 +131,11 @@ const aparencia = () => html`
 // ---------------------------------------------------------------- Números
 /**
  * Mapa de horários (N2): dias da semana nas linhas e seis faixas de três horas nas colunas (o rótulo é o começo da
- * faixa: "19h" = das 19h às 22h). Seis é o que cabe no celular dentro de um cartão (cada coluna pede uns 42 px);
- * a mesma grade vale no computador. A madrugada (1h às 7h) fica de fora. 272 das 285 visitas dos 30 dias.
+ * faixa: "18h" = das 18h às 21h). Seis é o que cabe no celular dentro de um cartão (cada coluna pede uns 42 px);
+ * a mesma grade vale no computador. A madrugada (0h às 6h) fica de fora. 272 das 285 visitas dos 30 dias.
  */
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-const FAIXAS = ['7h', '10h', '13h', '16h', '19h', '22h'];
+const FAIXAS = ['6h', '9h', '12h', '15h', '18h', '21h'];
 const VISITAS = [
   [2, 4, 5, 7, 9, 3],
   [3, 6, 7, 9, 27, 8],
@@ -145,12 +145,12 @@ const VISITAS = [
   [1, 7, 7, 6, 6, 2],
   [1, 6, 7, 7, 8, 3],
 ];
-/** De onde vêm as visitas: a fonte que veio no link (`utm_source`), já gravada em cada visita. */
+/** De onde vêm as visitas: a fonte que veio no link (`sinais_pagina.fonte`), já gravada em cada visita. Só visitas: o contato por fonte não é contado. */
 const ORIGENS = [
-  { nome: 'Instagram', visitas: 142, contatos: 14 },
-  { nome: 'WhatsApp', visitas: 61, contatos: 6 },
-  { nome: 'Portais', visitas: 24, contatos: 2 },
-  { nome: 'Sem origem no link', visitas: 58, contatos: 3 },
+  { nome: 'Instagram', visitas: 142 },
+  { nome: 'WhatsApp', visitas: 61 },
+  { nome: 'Portais', visitas: 24 },
+  { nome: 'Sem origem no link', visitas: 58 },
 ];
 
 const numeros = () => html`
@@ -162,7 +162,7 @@ const numeros = () => html`
   </urbi-grid>
   <urbi-card titulo="Mapa de horários" icone="fa-regular fa-clock">
     <urbi-stack>
-      <urbi-prosa>Suas visitas se concentram em terça e quinta, das 19h às 22h.</urbi-prosa>
+      <urbi-prosa>Suas visitas se concentram em terça e quinta, das 18h às 21h.</urbi-prosa>
       <urbi-mapa-de-calor .linhas=${DIAS} .colunas=${FAIXAS} .matriz=${VISITAS} escala-cor="sequencial-azul" altura-celula="28px"></urbi-mapa-de-calor>
       <urbi-prosa papel="fraco">Cada quadro soma três horas a partir da hora indicada, no seu fuso. Mais azul, mais visitas. A madrugada não entra.</urbi-prosa>
     </urbi-stack>
@@ -172,7 +172,7 @@ const numeros = () => html`
       ${ORIGENS.map((o) => html`<urbi-stack>
         <urbi-linha justificar="entre" alinhar="centro">
           <urbi-prosa>${o.nome}</urbi-prosa>
-          <urbi-prosa papel="secundario">${o.visitas} visitas · ${o.contatos} contatos</urbi-prosa>
+          <urbi-prosa papel="secundario">${o.visitas} visitas</urbi-prosa>
         </urbi-linha>
         <urbi-barra-progresso valor=${String(o.visitas / 285)} rotulo=${`${o.nome}: ${o.visitas} de 285 visitas`}></urbi-barra-progresso>
       </urbi-stack>`)}

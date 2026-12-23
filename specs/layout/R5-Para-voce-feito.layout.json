@@ -8,7 +8,7 @@
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 531
+  "altura_conteudo": 437
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/paravoce.js",
@@ -21,13 +21,13 @@
    "id": 1,
    "parent": 0,
    "tag": "urbi-shell-page",
-   "label": "Ligação com Marcos Teixeira",
+   "label": "Lembrete de Roberto Lima",
    "text": "",
    "box": {
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 531
+    "h": 437
    },
    "style": {
     "display": "flex",
@@ -50,7 +50,7 @@
     "x": 4,
     "y": 8,
     "w": 382,
-    "h": 142
+    "h": 127
    },
    "style": {
     "display": "flex",
@@ -67,7 +67,7 @@
    "parent": 2,
    "tag": "h1",
    "label": "",
-   "text": "Ligação com Marcos Teixeira",
+   "text": "Lembrete de Roberto Lima",
    "box": {
     "x": 137,
     "y": 8,
@@ -89,12 +89,12 @@
    "parent": 2,
    "tag": "div",
    "label": "",
-   "text": "O Mensageiro marcou sozinho hoje, 08:41.",
+   "text": "A Rotina criou sozinha hoje, 08:41.",
    "box": {
     "x": 137,
     "y": 58,
     "w": 241,
-    "h": 30
+    "h": 15
    },
    "style": {
     "display": "block",
@@ -114,7 +114,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 33,
+    "y": 25,
     "w": 113,
     "h": 31
    },
@@ -137,7 +137,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 33,
+    "y": 25,
     "w": 113,
     "h": 31
    },
@@ -159,7 +159,7 @@
    "text": "",
    "box": {
     "x": 26,
-    "y": 41,
+    "y": 34,
     "w": 18,
     "h": 14
    },
@@ -182,7 +182,7 @@
    "text": "Para você",
    "box": {
     "x": 50,
-    "y": 41,
+    "y": 33,
     "w": 61,
     "h": 15
    },
@@ -204,7 +204,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 104,
+    "y": 89,
     "w": 197,
     "h": 34
    },
@@ -227,7 +227,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 107,
+    "y": 92,
     "w": 48,
     "h": 29
    },
@@ -250,7 +250,7 @@
    "text": "",
    "box": {
     "x": 12,
-    "y": 107,
+    "y": 92,
     "w": 48,
     "h": 29
    },
@@ -272,7 +272,7 @@
    "text": "",
    "box": {
     "x": 28,
-    "y": 115,
+    "y": 100,
     "w": 16,
     "h": 13
    },
@@ -295,7 +295,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 107,
+    "y": 92,
     "w": 48,
     "h": 29
    },
@@ -318,7 +318,7 @@
    "text": "",
    "box": {
     "x": 68,
-    "y": 107,
+    "y": 92,
     "w": 48,
     "h": 29
    },
@@ -340,7 +340,7 @@
    "text": "",
    "box": {
     "x": 84,
-    "y": 115,
+    "y": 100,
     "w": 16,
     "h": 13
    },
@@ -363,7 +363,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 104,
+    "y": 89,
     "w": 85,
     "h": 34
    },
@@ -386,7 +386,7 @@
    "text": "Criar",
    "box": {
     "x": 125,
-    "y": 104,
+    "y": 89,
     "w": 85,
     "h": 34
    },
@@ -409,7 +409,7 @@
    "text": "",
    "box": {
     "x": 125,
-    "y": 104,
+    "y": 89,
     "w": 85,
     "h": 34
    },
@@ -431,7 +431,7 @@
    "text": "",
    "box": {
     "x": 141,
-    "y": 115,
+    "y": 100,
     "w": 16,
     "h": 13
    },
@@ -454,9 +454,9 @@
    "text": "",
    "box": {
     "x": 4,
-    "y": 162,
+    "y": 147,
     "w": 382,
-    "h": 361
+    "h": 282
    },
    "style": {
     "display": "flex",
@@ -477,9 +477,9 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 178,
+    "y": 163,
     "w": 350,
-    "h": 329
+    "h": 250
    },
    "style": {
     "display": "flex",
@@ -500,9 +500,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 195,
+    "y": 180,
     "w": 316,
-    "h": 295
+    "h": 216
    },
    "style": {
     "display": "flex",
@@ -523,7 +523,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 195,
+    "y": 180,
     "w": 316,
     "h": 24
    },
@@ -546,8 +546,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 195,
-    "w": 153,
+    "y": 180,
+    "w": 126,
     "h": 24
    },
    "style": {
@@ -566,11 +566,11 @@
    "parent": 24,
    "tag": "urbi-badge",
    "label": "",
-   "text": "Mensageiro",
+   "text": "Rotina",
    "box": {
     "x": 37,
-    "y": 195,
-    "w": 79,
+    "y": 180,
+    "w": 52,
     "h": 24
    },
    "style": {
@@ -589,10 +589,10 @@
    "parent": 24,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "fez sozinho",
+   "text": "fez sozinha",
    "box": {
-    "x": 124,
-    "y": 198,
+    "x": 97,
+    "y": 183,
     "w": 66,
     "h": 19
    },
@@ -615,7 +615,7 @@
    "text": "hoje, 08:41",
    "box": {
     "x": 294,
-    "y": 198,
+    "y": 183,
     "w": 59,
     "h": 17
    },
@@ -635,10 +635,10 @@
    "parent": 22,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Marcou a ligação com Marcos Teixeira para hoje, 09:30",
+   "text": "Criou o lembrete de retomar Roberto Lima amanhã, 09:00",
    "box": {
     "x": 37,
-    "y": 227,
+    "y": 212,
     "w": 316,
     "h": 52
    },
@@ -658,12 +658,12 @@
    "parent": 22,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Marcos pediu uma ligação ainda de manhã para falar do lote. Sua agenda estava li",
+   "text": "Roberto está sem resposta há 9 dias. A regra \"Sem resposta\", que você ligou em A",
    "box": {
     "x": 37,
-    "y": 287,
+    "y": 272,
     "w": 316,
-    "h": 38
+    "h": 57
    },
    "style": {
     "display": "flex",
@@ -679,80 +679,12 @@
   {
    "id": 30,
    "parent": 22,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "O Mensageiro enviou:",
-   "box": {
-    "x": 37,
-    "y": 332,
-    "w": 316,
-    "h": 17
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 31,
-   "parent": 22,
-   "tag": "urbi-markdown",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 358,
-    "w": 316,
-    "h": 48
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-markdown"
-  },
-  {
-   "id": 32,
-   "parent": 31,
-   "tag": "p",
-   "label": "",
-   "text": "Anotado, Marcos. O Rafael liga para você hoje, por volta das 9h30.",
-   "box": {
-    "x": 56,
-    "y": 358,
-    "w": 297,
-    "h": 48
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 33,
-   "parent": 22,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 413,
+    "y": 336,
     "w": 316,
     "h": 34
    },
@@ -768,14 +700,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 34,
-   "parent": 33,
+   "id": 31,
+   "parent": 30,
    "tag": "urbi-botao",
    "label": "",
    "text": "Desfazer",
    "box": {
     "x": 37,
-    "y": 413,
+    "y": 336,
     "w": 108,
     "h": 34
    },
@@ -791,14 +723,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 35,
-   "parent": 34,
+   "id": 32,
+   "parent": 31,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 413,
+    "y": 336,
     "w": 108,
     "h": 34
    },
@@ -813,14 +745,14 @@
    }
   },
   {
-   "id": 36,
-   "parent": 35,
+   "id": 33,
+   "parent": 32,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 53,
-    "y": 424,
+    "y": 347,
     "w": 16,
     "h": 13
    },
@@ -836,15 +768,15 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 37,
-   "parent": 33,
+   "id": 34,
+   "parent": 30,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "dá para desfazer até 09:30",
+   "text": "dá para desfazer até amanhã, 09:00",
    "box": {
     "x": 153,
-    "y": 422,
-    "w": 143,
+    "y": 345,
+    "w": 193,
     "h": 17
    },
    "style": {
@@ -859,16 +791,16 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 38,
+   "id": 35,
    "parent": 22,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Desfazer tira a ligação da sua agenda. A mensagem já enviada continua na convers",
+   "text": "Desfazer cancela o lembrete. Nada foi enviado ao cliente.",
    "box": {
     "x": 37,
-    "y": 456,
+    "y": 379,
     "w": 316,
-    "h": 35
+    "h": 17
    },
    "style": {
     "display": "flex",

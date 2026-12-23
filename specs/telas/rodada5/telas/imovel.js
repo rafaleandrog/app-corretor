@@ -147,14 +147,21 @@ const reservado = () => html`<urbi-hospedeiro slot="Reservado" expandir>
     <urbi-stack>
       <urbi-linha alinhar="centro" quebrar>
         <urbi-badge cor="sucesso">Assinada</urbi-badge>
-        <urbi-prosa papel="secundario" inline>Assinada pelo proprietário em 18 de dezembro.</urbi-prosa>
+        <urbi-prosa papel="secundario" inline>Vigente até 30 de março de 2027.</urbi-prosa>
       </urbi-linha>
       <urbi-grid min="170px" sem-expandir>
-        ${par('Validade', 'até 30 de março de 2027')}
+        ${par('Vigência', '18 de dezembro de 2026 a 30 de março de 2027')}
         ${par('Exclusividade', 'Sim')}
         ${par('Comissão', '5% · R$ 72.500 prevista')}
       </urbi-grid>
-      <urbi-linha><urbi-botao variante="secundario" icone="fa-regular fa-file-lines">Ver a autorização</urbi-botao></urbi-linha>
+      <urbi-linha alinhar="centro">
+        <urbi-botao variante="secundario" icone="fa-regular fa-file-lines">Ver a autorização</urbi-botao>
+        ${maisDaLinha([
+          { rotulo: 'Anexar o documento assinado', icone: 'fa-solid fa-paperclip' },
+          { rotulo: 'Ver as anteriores', icone: 'fa-solid fa-clock-rotate-left' },
+          { rotulo: 'Revogar', icone: 'fa-solid fa-ban', perigo: true },
+        ], 'Mais ações da autorização')}
+      </urbi-linha>
     </urbi-stack>
   </urbi-card>
   <urbi-card titulo="O que o proprietário aceita" icone="fa-solid fa-file-shield">
@@ -165,9 +172,9 @@ const reservado = () => html`<urbi-hospedeiro slot="Reservado" expandir>
         ${par('Mínimo aceito', '••••••')}
         ${par('Rodadas e passo', '4 rodadas · até 3%')}
       </urbi-grid>
-      <urbi-prosa papel="secundario">Só você e o Negociador veem. O cliente nunca vê.</urbi-prosa>
+      <urbi-prosa papel="secundario">Da negociação com Ana Ribeiro. Só você e o Negociador veem. O cliente nunca vê.</urbi-prosa>
       <urbi-linha>
-        <urbi-botao variante="secundario" icone="fa-solid fa-pen">Editar</urbi-botao>
+        <urbi-botao variante="secundario" icone="fa-solid fa-arrow-right">Abrir o negócio</urbi-botao>
         <urbi-botao variante="fantasma" icone="fa-regular fa-eye">Mostrar os valores</urbi-botao>
       </urbi-linha>
     </urbi-stack>
@@ -185,6 +192,7 @@ const linhaArquivo = ({ icone, titulo, apoio, selo = nothing, acoes }) => html`<
 </urbi-linha>`;
 
 const ACOES_FOTO = [
+  { rotulo: 'Editar (tipo, legenda, aparece no anúncio)', icone: 'fa-solid fa-pen' },
   { rotulo: 'Usar como capa', icone: 'fa-regular fa-star' },
   { rotulo: 'Subir', icone: 'fa-solid fa-arrow-up' },
   { rotulo: 'Descer', icone: 'fa-solid fa-arrow-down' },
@@ -231,7 +239,7 @@ const arquivos = () => html`<urbi-hospedeiro slot="Arquivos" expandir>
 </urbi-hospedeiro>`;
 
 // ---------------------------------------------------------------- lateral (a mesma nas quatro abas)
-/** A lateral da ficha: onde o imóvel está, o que falta no anúncio e os números de um período só (90 dias). */
+/** A lateral da ficha: onde o imóvel está, o que falta no anúncio e os números de um período só (30 dias, o que a rota devolve hoje). */
 export const lateralImovel = () => html`
   <urbi-card titulo="Situação" icone="fa-solid fa-flag">
     <urbi-stack>
@@ -246,17 +254,17 @@ export const lateralImovel = () => html`
       <urbi-prosa papel="secundario">Todos veem: está na sua Página e nas seleções que você enviar.</urbi-prosa>
     </urbi-stack>
   </urbi-card>
-  <urbi-card titulo="Qualidade do anúncio · 92 de 100" icone="fa-solid fa-list-check">
+  <urbi-card titulo="Qualidade do anúncio · 70 de 100" icone="fa-solid fa-list-check">
     <urbi-stack>
-      <urbi-barra-progresso valor="0.92" cor="sucesso" rotulo="Qualidade do anúncio"></urbi-barra-progresso>
+      <urbi-barra-progresso valor="0.7" cor="sucesso" rotulo="Qualidade do anúncio"></urbi-barra-progresso>
       <urbi-linha justificar="entre" alinhar="centro">
-        <urbi-prosa>Faltam fotos da área externa</urbi-prosa>
+        <urbi-prosa>Pelo menos 8 fotos públicas (tem 6)</urbi-prosa>
         <urbi-botao variante="texto" pequeno>Resolver</urbi-botao>
       </urbi-linha>
       ${avisoDiscreto(AVISO_CRECI, 'Seu perfil')}
     </urbi-stack>
   </urbi-card>
-  <urbi-card titulo="Números · 90 dias" icone="fa-solid fa-chart-simple">
+  <urbi-card titulo="Números · 30 dias" icone="fa-solid fa-chart-simple">
     <urbi-grid min="170px" sem-expandir>
       <urbi-kpi rotulo="Visitas à ficha" valor=${CASA.visitas}></urbi-kpi>
       <urbi-kpi rotulo="Enviado a" valor="3"></urbi-kpi>

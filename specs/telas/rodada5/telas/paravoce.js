@@ -28,11 +28,15 @@ const citacao = (texto) => html`<urbi-markdown sem-margens conteudo=${`> ${texto
 /** As decisões são os itens da lista do Início que vieram dos três agentes, na mesma ordem (urgência, depois prazo). */
 const DECISOES = PARA_VOCE.filter((i) => ['Porteiro', 'Mensageiro', 'Negociador'].includes(i.agente));
 
-/** As três mais recentes de "Os agentes fizeram hoje". `desfazer` vazio = não se desfaz (responder, negociar e registros; § 8.2). */
+/**
+ * As três mais recentes de "Os agentes fizeram hoje". A etiqueta é "Mensageiro" ou "Rotina" (fluxo § 10; o Porteiro só
+ * aparece na trilha). `desfazer` vazio = não se desfaz. Hoje o código desfaz dois verbos (`janelaDesfazer`,
+ * comum/envelope.ts): `lembrar` (até o horário do lembrete) e `cadastrar` (24 h); o resto mostra só "feita às 08:35".
+ */
 const FEITOS = [
-  { agente: 'Mensageiro', titulo: 'Marcou a ligação com Marcos Teixeira para hoje, 09:30', hora: '08:41', desfazer: 'dá para desfazer' },
+  { agente: 'Rotina', titulo: 'Criou o lembrete de retomar Roberto Lima amanhã, 09:00', hora: '08:41', desfazer: 'dá para desfazer' },
   { agente: 'Mensageiro', titulo: 'Respondeu Juliana Prado sobre os documentos da proposta', hora: '08:35', desfazer: '' },
-  { agente: 'Porteiro', titulo: 'Classificou o pedido de Fernanda Souza: quer comprar um lote', hora: '08:20', desfazer: '' },
+  { agente: 'Mensageiro', titulo: 'Cadastrou Fernanda Souza, que chegou pela Página', hora: '08:20', desfazer: 'dá para desfazer' },
 ];
 
 const prazo = (i) => html`<urbi-prosa papel=${i.urgente || i.prazo === 'atrasado' ? 'alerta' : 'fraco'} inline>${i.prazo}</urbi-prosa>`;
@@ -53,15 +57,18 @@ const cartaoFeitos = (escolhido = -1) => html`<urbi-card titulo="Os agentes fize
 const listas = ({ decisao = -1, feito = -1 } = {}) => html`${cartaoDecisoes(decisao)}${cartaoFeitos(feito)}`;
 
 // ---------------------------------------------------------------- direita: a decisão escolhida (fluxo § 8.1)
+/** As três decisões de um cartão são as de hoje (`DECISOES`, comum/envelope.ts): a ação principal, assumir e descartar. */
 const MENU_DA_DECISAO = [
   { rotulo: 'Ligar', icone: 'fa-solid fa-phone' },
-  { rotulo: 'Eu assumo a conversa', icone: 'fa-solid fa-hand' },
   { rotulo: 'Descartar', icone: 'fa-solid fa-trash', perigo: true },
 ];
 
 /**
  * O cartão de decisão, com os campos do fluxo § 8.1: etiqueta do agente, título (verbo + alvo), resumo, o que o agente
  * sugere (o texto pronto, citado), por que parou, prazo e as opções. Nunca mostra recuo, alvo nem BATNA.
+ * O botão principal segue `acaoPrincipal` (comum/para-voce.ts): "Ver e enviar" quando o Mensageiro deixou o texto
+ * pronto; "Abrir a negociação" no item do Negociador (a contraproposta se decide na tela do Negócio, não aqui);
+ * "Combinar a visita" ou "Abrir o cliente" nos demais.
  */
 const cartaoDecisao = () => html`<urbi-card>
   <urbi-stack>
@@ -69,14 +76,14 @@ const cartaoDecisao = () => html`<urbi-card>
       <urbi-linha alinhar="centro">${seloAgente('Negociador')}<urbi-prosa papel="secundario" inline>sugere</urbi-prosa></urbi-linha>
       <urbi-prosa papel="alerta" inline>vence hoje, 18h</urbi-prosa>
     </urbi-linha>
-    <urbi-prosa papel="titulo">Aceitar a contraproposta de Ana Ribeiro: R$ 1.390.000</urbi-prosa>
+    <urbi-prosa papel="titulo">Oferta de Ana Ribeiro: R$ 1.390.000</urbi-prosa>
     <urbi-prosa papel="secundario">Ana subiu a oferta de R$ 1.350.000 para R$ 1.390.000 pela Casa 4 quartos · Jardim Botânico. Está dentro do que o proprietário aceita.</urbi-prosa>
-    <urbi-prosa papel="fraco">O Negociador quer enviar:</urbi-prosa>
-    ${citacao('Ana, boa notícia: o proprietário aceita R$ 1.390.000. Posso preparar a minuta do contrato para você assinar ainda esta semana?')}
-    <urbi-prosa papel="alerta">Parou porque: o valor muda o acordo e a decisão final é sua.</urbi-prosa>
+    <urbi-prosa papel="fraco">Ana escreveu:</urbi-prosa>
+    ${citacao('Pensamos bem e chegamos a R$ 1.390.000, à vista. É o nosso limite.')}
+    <urbi-prosa papel="alerta">Parou porque: aceitar um acordo é sempre decisão sua.</urbi-prosa>
     <urbi-linha quebrar>
-      <urbi-botao variante="primario">Aprovar e enviar</urbi-botao>
-      <urbi-botao variante="secundario">Escrever eu</urbi-botao>
+      <urbi-botao variante="primario">Abrir a negociação</urbi-botao>
+      <urbi-botao variante="secundario">Eu assumo a conversa</urbi-botao>
       ${mais(MENU_DA_DECISAO, 'Mais ações da decisão')}
     </urbi-linha>
   </urbi-stack>
@@ -87,7 +94,7 @@ const cartaoTrilha = () => html`<urbi-card titulo="Como chegou até você" icone
   ${lista([
     linha({ inicio: html`<urbi-avatar nome="Ana Ribeiro" tamanho="32"></urbi-avatar>`, titulo: 'Escreveu: “Consigo chegar em R$ 1.390.000. É o meu limite.”', apoio: 'Ana Ribeiro · 08:12 · pelo Portal do Cliente' }),
     linha({ inicio: avatarAgente('Porteiro'), titulo: 'Classificou como negociação de preço, urgente, e passou ao Negociador', apoio: 'Porteiro · 08:12 · certeza alta' }),
-    linha({ inicio: avatarAgente('Negociador'), titulo: 'Conferiu com o que o proprietário aceita e preparou a resposta', apoio: 'Negociador · 08:13' }),
+    linha({ inicio: avatarAgente('Negociador'), titulo: 'Conferiu com o que o proprietário aceita e passou a decisão a você', apoio: 'Negociador · 08:13' }),
     linha({ inicio: avatarAgente('Você'), titulo: 'Espera a sua decisão: aceitar um valor nunca sai sem o seu clique', apoio: 'Você · desde 08:13' }),
   ])}
 </urbi-card>`;
@@ -96,30 +103,28 @@ const decisao = () => html`${cartaoDecisao()}${cartaoTrilha()}`;
 
 // ---------------------------------------------------------------- direita: o que um agente fez sozinho (fluxo § 8.2)
 /**
- * O que foi feito, o texto que saiu e o Desfazer com o prazo. A janela segue o verbo (§ 8.2): marcar e lembrar se
- * desfazem até o horário; cadastrar e atualizar, por 24 h; responder e negociar não se desfazem (fica só "enviada às
- * 08:35"). Depois do prazo, o botão some e fica o registro.
+ * O que foi feito e o Desfazer com o prazo. O botão só aparece onde o código desfaz hoje (`botaoDesfazer`,
+ * comum/para-voce.ts): lembrete (até o horário dele) e cadastro (24 h). Responder e negociar não se desfazem (fica
+ * só "enviada às 08:35"). Depois do prazo, o botão some e fica o registro.
  */
 const cartaoFeito = () => html`<urbi-card>
   <urbi-stack>
     <urbi-linha justificar="entre" alinhar="centro">
-      <urbi-linha alinhar="centro">${seloAgente('Mensageiro')}<urbi-prosa papel="secundario" inline>fez sozinho</urbi-prosa></urbi-linha>
+      <urbi-linha alinhar="centro">${seloAgente('Rotina')}<urbi-prosa papel="secundario" inline>fez sozinha</urbi-prosa></urbi-linha>
       <urbi-prosa papel="fraco" inline>hoje, 08:41</urbi-prosa>
     </urbi-linha>
-    <urbi-prosa papel="titulo">Marcou a ligação com Marcos Teixeira para hoje, 09:30</urbi-prosa>
-    <urbi-prosa papel="secundario">Marcos pediu uma ligação ainda de manhã para falar do lote. Sua agenda estava livre às 09:30.</urbi-prosa>
-    <urbi-prosa papel="fraco">O Mensageiro enviou:</urbi-prosa>
-    ${citacao('Anotado, Marcos. O Rafael liga para você hoje, por volta das 9h30.')}
+    <urbi-prosa papel="titulo">Criou o lembrete de retomar Roberto Lima amanhã, 09:00</urbi-prosa>
+    <urbi-prosa papel="secundario">Roberto está sem resposta há 9 dias. A regra "Sem resposta", que você ligou em Avisos, cria este lembrete.</urbi-prosa>
     <urbi-linha alinhar="centro" quebrar>
       <urbi-botao variante="secundario" icone="fa-solid fa-rotate-left">Desfazer</urbi-botao>
-      <urbi-prosa papel="fraco" inline>dá para desfazer até 09:30</urbi-prosa>
+      <urbi-prosa papel="fraco" inline>dá para desfazer até amanhã, 09:00</urbi-prosa>
     </urbi-linha>
-    <urbi-prosa papel="fraco">Desfazer tira a ligação da sua agenda. A mensagem já enviada continua na conversa.</urbi-prosa>
+    <urbi-prosa papel="fraco">Desfazer cancela o lembrete. Nada foi enviado ao cliente.</urbi-prosa>
   </urbi-stack>
 </urbi-card>`;
 
 // ---------------------------------------------------------------- telas
-const SUBTITULO = '3 esperam sua decisão. Os agentes resolveram 11 sozinhos hoje.';
+const SUBTITULO = '4 esperam sua decisão. Os agentes resolveram 11 sozinhos hoje.';
 const paraVoce = (corpo) => pagina({ titulo: 'Para você', subtitulo: SUBTITULO, voltar: 'Início', corpo });
 /** No celular a tela é a lista; tocar num item abre a página dele, com Voltar "Para você". */
 const soAsListas = () => html`<urbi-hospedeiro expandir>${listas()}</urbi-hospedeiro>`;
@@ -131,9 +136,9 @@ export const telas = [
       ? soAsListas()
       : duas({ forma: 'lista-foco', rotulos: ['Para você', 'Decisão'], esquerda: listas({ decisao: 0 }), direita: decisao() })) },
   { id: 'Para-voce-decisao', titulo: 'Para você · a decisão aberta (celular)', grupo: 'Para você', arquivo: 'paravoce.js', modos: ['celular'],
-    render: (ctx) => paginaDoItem('Contraproposta de Ana Ribeiro', 'Negociador sugere aceitar R$ 1.390.000. Vence hoje, 18h.', decisao()) },
+    render: (ctx) => paginaDoItem('Oferta de Ana Ribeiro', 'Oferta de R$ 1.390.000. Vence hoje, 18h.', decisao()) },
   { id: 'Para-voce-feito', titulo: 'Para você · feito por um agente, com Desfazer', grupo: 'Para você', arquivo: 'paravoce.js',
     render: (ctx) => (celular()
-      ? paginaDoItem('Ligação com Marcos Teixeira', 'O Mensageiro marcou sozinho hoje, 08:41.', cartaoFeito())
+      ? paginaDoItem('Lembrete de Roberto Lima', 'A Rotina criou sozinha hoje, 08:41.', cartaoFeito())
       : paraVoce(duas({ forma: 'lista-foco', rotulos: ['Para você', 'Feito'], esquerda: listas({ feito: 0 }), direita: cartaoFeito() }))) },
 ];

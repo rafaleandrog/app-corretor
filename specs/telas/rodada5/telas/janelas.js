@@ -113,7 +113,8 @@ const rodapeModal = (acao, antes = nothing) => {
 const modalNovaTarefa = () => html`<urbi-modal title="Nova tarefa" maxWidth="480px">
   <urbi-stack>
     <urbi-input label="O que fazer" obrigatorio valor="Confirmar o fotógrafo da Cobertura"></urbi-input>
-    ${atalhos(['Hoje', 'Amanhã', 'Escolher a data'], 'Hoje')}
+    <urbi-select label="Tipo" valor="Tarefa" .opcoes=${['Tarefa', 'Ligação', 'Reunião', 'Retorno'].map((t) => ({ valor: t, rotulo: t }))}></urbi-select>
+    ${atalhos(['Hoje', 'Amanhã', 'Escolher o dia e a hora'], 'Hoje')}
     ${escolher({ rotulo: 'Cliente (opcional)', placeholder: 'Nome ou telefone' })}
     ${rodapeModal('Salvar tarefa')}
   </urbi-stack>
@@ -141,10 +142,11 @@ const modalNovoCliente = () => html`<urbi-modal title="Novo cliente" maxWidth="5
   <urbi-stack>
     <urbi-input label="Nome" obrigatorio valor="Marcos Teles"></urbi-input>
     <urbi-grid min="200px" sem-expandir>
-      <urbi-input label="WhatsApp" tipo="tel" valor="(61) 9 9777-4321" placeholder="(61) 99999-9999"></urbi-input>
+      <urbi-input label="WhatsApp ou telefone" tipo="tel" obrigatorio valor="(61) 9 9777-4321" placeholder="(61) 99999-9999"></urbi-input>
       <urbi-input label="E-mail" tipo="email" placeholder="nome@exemplo.com"></urbi-input>
     </urbi-grid>
     <urbi-input label="O que procura (opcional)" placeholder="Ex.: casa de 4 quartos no Jardim Botânico"></urbi-input>
+    <urbi-textarea label="Anotação (opcional)" rows="2"></urbi-textarea>
     <urbi-select label="Como chegou" valor="Indicação" .opcoes=${ORIGENS.map((o) => ({ valor: o, rotulo: o }))}></urbi-select>
     ${atalhos(['Comprador', 'Proprietário'], 'Comprador')}
     <urbi-stack>

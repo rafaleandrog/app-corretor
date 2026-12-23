@@ -8,7 +8,7 @@
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 528
+  "altura_conteudo": 548
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/ajustes.js",
@@ -27,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 528
+    "h": 548
    },
    "style": {
     "display": "flex",
@@ -456,7 +456,7 @@
     "x": 4,
     "y": 139,
     "w": 382,
-    "h": 380
+    "h": 401
    },
    "style": {
     "display": "flex",
@@ -479,7 +479,7 @@
     "x": 20,
     "y": 155,
     "w": 350,
-    "h": 178
+    "h": 198
    },
    "style": {
     "display": "flex",
@@ -547,7 +547,7 @@
     "x": 37,
     "y": 198,
     "w": 316,
-    "h": 118
+    "h": 138
    },
    "style": {
     "display": "flex",
@@ -593,7 +593,7 @@
     "x": 37,
     "y": 263,
     "w": 316,
-    "h": 53
+    "h": 73
    },
    "style": {
     "display": "flex",
@@ -611,12 +611,12 @@
    "parent": 26,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "4 de 6 clientes aceitaram receber mensagens.",
+   "text": "Veja e mude o consentimento na ficha de cada cliente.",
    "box": {
     "x": 37,
     "y": 263,
-    "w": 287,
-    "h": 20
+    "w": 316,
+    "h": 41
    },
    "style": {
     "display": "flex",
@@ -637,7 +637,7 @@
    "text": "Abrir Clientes",
    "box": {
     "x": 37,
-    "y": 291,
+    "y": 311,
     "w": 108,
     "h": 25
    },
@@ -660,7 +660,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 291,
+    "y": 311,
     "w": 108,
     "h": 25
    },
@@ -682,7 +682,7 @@
    "text": "",
    "box": {
     "x": 41,
-    "y": 297,
+    "y": 318,
     "w": 15,
     "h": 12
    },
@@ -705,7 +705,7 @@
    "text": "",
    "box": {
     "x": 20,
-    "y": 345,
+    "y": 365,
     "w": 350,
     "h": 159
    },
@@ -728,7 +728,7 @@
    "text": "Exportar os seus contatos",
    "box": {
     "x": 37,
-    "y": 360,
+    "y": 380,
     "w": 312,
     "h": 16
    },
@@ -750,7 +750,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 360,
+    "y": 380,
     "w": 16,
     "h": 13
    },
@@ -773,7 +773,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 388,
+    "y": 408,
     "w": 316,
     "h": 99
    },
@@ -796,7 +796,7 @@
    "text": "Baixa a planilha com os contatos da sua conta. Para tirar um contato da lista, u",
    "box": {
     "x": 37,
-    "y": 388,
+    "y": 408,
     "w": 316,
     "h": 57
    },
@@ -819,7 +819,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 452,
+    "y": 473,
     "w": 316,
     "h": 34
    },
@@ -842,7 +842,7 @@
    "text": "Exportar contatos",
    "box": {
     "x": 188,
-    "y": 452,
+    "y": 473,
     "w": 166,
     "h": 34
    },
@@ -865,7 +865,7 @@
    "text": "",
    "box": {
     "x": 188,
-    "y": 452,
+    "y": 473,
     "w": 166,
     "h": 34
    },
@@ -887,7 +887,7 @@
    "text": "",
    "box": {
     "x": 204,
-    "y": 463,
+    "y": 483,
     "w": 16,
     "h": 13
    },

@@ -8,7 +8,7 @@
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 1302
+  "altura_conteudo": 1271
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/ajustes.js",
@@ -27,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 1302
+    "h": 1271
    },
    "style": {
     "display": "flex",
@@ -456,7 +456,7 @@
     "x": 4,
     "y": 139,
     "w": 382,
-    "h": 1155
+    "h": 1123
    },
    "style": {
     "display": "flex",
@@ -731,7 +731,7 @@
     "x": 20,
     "y": 286,
     "w": 350,
-    "h": 992
+    "h": 961
    },
    "style": {
     "display": "flex",
@@ -842,7 +842,7 @@
     "x": 20,
     "y": 338,
     "w": 350,
-    "h": 940
+    "h": 909
    },
    "style": {
     "display": "flex",
@@ -865,7 +865,7 @@
     "x": 20,
     "y": 338,
     "w": 350,
-    "h": 521
+    "h": 490
    },
    "style": {
     "display": "flex",
@@ -933,7 +933,7 @@
     "x": 37,
     "y": 381,
     "w": 316,
-    "h": 461
+    "h": 430
    },
    "style": {
     "display": "flex",
@@ -979,7 +979,7 @@
     "x": 37,
     "y": 406,
     "w": 316,
-    "h": 336
+    "h": 304
    },
    "style": {
     "display": "flex",
@@ -1478,29 +1478,6 @@
   {
    "id": 65,
    "parent": 43,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 623,
-    "w": 316,
-    "h": 119
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 66,
-   "parent": 65,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
@@ -1522,8 +1499,8 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 67,
-   "parent": 66,
+   "id": 66,
+   "parent": 65,
    "tag": "urbi-avatar",
    "label": "",
    "text": "",
@@ -1545,8 +1522,8 @@
    "primitivo": "urbi-avatar"
   },
   {
-   "id": 68,
-   "parent": 67,
+   "id": 67,
+   "parent": 66,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
@@ -1568,8 +1545,8 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 69,
-   "parent": 66,
+   "id": 68,
+   "parent": 65,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
@@ -1591,8 +1568,8 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 70,
-   "parent": 69,
+   "id": 69,
+   "parent": 68,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Obrigado pela proposta. Com entrada de 30% e entrega em 60 dias, consigo levar R",
@@ -1614,8 +1591,8 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 71,
-   "parent": 69,
+   "id": 70,
+   "parent": 68,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Negociador",
@@ -1637,60 +1614,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 72,
-   "parent": 65,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 719,
-    "w": 316,
-    "h": 24
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 73,
-   "parent": 72,
-   "tag": "urbi-badge",
-   "label": "",
-   "text": "pediu contrapartida",
-   "box": {
-    "x": 232,
-    "y": 719,
-    "w": 121,
-    "h": 24
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-badge"
-  },
-  {
-   "id": 74,
+   "id": 71,
    "parent": 41,
    "tag": "urbi-redator",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 750,
+    "y": 719,
     "w": 316,
     "h": 92
    },
@@ -1706,14 +1637,14 @@
    "primitivo": "urbi-redator"
   },
   {
-   "id": 75,
-   "parent": 74,
+   "id": 72,
+   "parent": 71,
    "tag": "textarea",
    "label": "",
    "text": "",
    "box": {
     "x": 49,
-    "y": 759,
+    "y": 728,
     "w": 227,
     "h": 75
    },
@@ -1728,14 +1659,14 @@
    }
   },
   {
-   "id": 76,
-   "parent": 74,
+   "id": 73,
+   "parent": 71,
    "tag": "urbi-botao",
    "label": "",
    "text": "Enviar",
    "box": {
     "x": 284,
-    "y": 810,
+    "y": 778,
     "w": 57,
     "h": 25
    },
@@ -1751,14 +1682,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 77,
-   "parent": 76,
+   "id": 74,
+   "parent": 73,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 284,
-    "y": 810,
+    "y": 778,
     "w": 57,
     "h": 25
    },
@@ -1773,14 +1704,14 @@
    }
   },
   {
-   "id": 78,
+   "id": 75,
    "parent": 37,
    "tag": "urbi-card",
    "label": "Valores do teste",
    "text": "",
    "box": {
     "x": 20,
-    "y": 867,
+    "y": 836,
     "w": 350,
     "h": 411
    },
@@ -1796,14 +1727,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 79,
-   "parent": 78,
+   "id": 76,
+   "parent": 75,
    "tag": "span",
    "label": "",
    "text": "Valores do teste",
    "box": {
     "x": 37,
-    "y": 882,
+    "y": 851,
     "w": 312,
     "h": 16
    },
@@ -1818,14 +1749,14 @@
    }
   },
   {
-   "id": 80,
-   "parent": 79,
+   "id": 77,
+   "parent": 76,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 882,
+    "y": 851,
     "w": 16,
     "h": 13
    },
@@ -1841,14 +1772,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 81,
-   "parent": 78,
+   "id": 78,
+   "parent": 75,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 910,
+    "y": 879,
     "w": 316,
     "h": 351
    },
@@ -1864,14 +1795,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 82,
-   "parent": 81,
+   "id": 79,
+   "parent": 78,
    "tag": "urbi-grid",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 910,
+    "y": 879,
     "w": 316,
     "h": 308
    },
@@ -1887,14 +1818,81 @@
    "primitivo": "urbi-grid"
   },
   {
-   "id": 83,
-   "parent": 82,
+   "id": 80,
+   "parent": 79,
    "tag": "urbi-input-numero",
    "label": "Pedido (R$)",
    "text": "",
    "box": {
     "x": 37,
-    "y": 910,
+    "y": 879,
+    "w": 316,
+    "h": 52
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-input-numero"
+  },
+  {
+   "id": 81,
+   "parent": 80,
+   "tag": "label",
+   "label": "",
+   "text": "Pedido (R$)",
+   "box": {
+    "x": 37,
+    "y": 879,
+    "w": 316,
+    "h": 14
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 82,
+   "parent": 80,
+   "tag": "input",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 48,
+    "y": 898,
+    "w": 294,
+    "h": 32
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "8px 0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 83,
+   "parent": 79,
+   "tag": "urbi-input-numero",
+   "label": "Alvo (R$)",
+   "text": "",
+   "box": {
+    "x": 37,
+    "y": 943,
     "w": 316,
     "h": 52
    },
@@ -1914,10 +1912,10 @@
    "parent": 83,
    "tag": "label",
    "label": "",
-   "text": "Pedido (R$)",
+   "text": "Alvo (R$)",
    "box": {
     "x": 37,
-    "y": 910,
+    "y": 943,
     "w": 316,
     "h": 14
    },
@@ -1939,7 +1937,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 929,
+    "y": 962,
     "w": 294,
     "h": 32
    },
@@ -1955,13 +1953,13 @@
   },
   {
    "id": 86,
-   "parent": 82,
+   "parent": 79,
    "tag": "urbi-input-numero",
-   "label": "Alvo (R$)",
+   "label": "Mínimo do proprietário (R$)",
    "text": "",
    "box": {
     "x": 37,
-    "y": 974,
+    "y": 1007,
     "w": 316,
     "h": 52
    },
@@ -1981,10 +1979,10 @@
    "parent": 86,
    "tag": "label",
    "label": "",
-   "text": "Alvo (R$)",
+   "text": "Mínimo do proprietário (R$)",
    "box": {
     "x": 37,
-    "y": 974,
+    "y": 1007,
     "w": 316,
     "h": 14
    },
@@ -2006,7 +2004,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 993,
+    "y": 1026,
     "w": 294,
     "h": 32
    },
@@ -2022,13 +2020,13 @@
   },
   {
    "id": 89,
-   "parent": 82,
+   "parent": 79,
    "tag": "urbi-input-numero",
-   "label": "Mínimo do proprietário (R$)",
+   "label": "Oferta do comprador (R$)",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1038,
+    "y": 1071,
     "w": 316,
     "h": 52
    },
@@ -2048,10 +2046,10 @@
    "parent": 89,
    "tag": "label",
    "label": "",
-   "text": "Mínimo do proprietário (R$)",
+   "text": "Oferta do comprador (R$)",
    "box": {
     "x": 37,
-    "y": 1038,
+    "y": 1071,
     "w": 316,
     "h": 14
    },
@@ -2073,7 +2071,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 1057,
+    "y": 1090,
     "w": 294,
     "h": 32
    },
@@ -2089,13 +2087,13 @@
   },
   {
    "id": 92,
-   "parent": 82,
+   "parent": 79,
    "tag": "urbi-input-numero",
-   "label": "Oferta do comprador (R$)",
+   "label": "Teto do comprador (R$)",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1102,
+    "y": 1135,
     "w": 316,
     "h": 52
    },
@@ -2115,10 +2113,10 @@
    "parent": 92,
    "tag": "label",
    "label": "",
-   "text": "Oferta do comprador (R$)",
+   "text": "Teto do comprador (R$)",
    "box": {
     "x": 37,
-    "y": 1102,
+    "y": 1135,
     "w": 316,
     "h": 14
    },
@@ -2140,7 +2138,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 1121,
+    "y": 1154,
     "w": 294,
     "h": 32
    },
@@ -2156,80 +2154,13 @@
   },
   {
    "id": 95,
-   "parent": 82,
-   "tag": "urbi-input-numero",
-   "label": "Teto do comprador (R$)",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 1166,
-    "w": 316,
-    "h": 52
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-input-numero"
-  },
-  {
-   "id": 96,
-   "parent": 95,
-   "tag": "label",
-   "label": "",
-   "text": "Teto do comprador (R$)",
-   "box": {
-    "x": 37,
-    "y": 1166,
-    "w": 316,
-    "h": 14
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "12px/700",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 97,
-   "parent": 95,
-   "tag": "input",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 48,
-    "y": 1185,
-    "w": 294,
-    "h": 32
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "8px 0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 98,
-   "parent": 81,
+   "parent": 78,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Só você vê. São números de teste, não os de um negócio de verdade.",
    "box": {
     "x": 37,
-    "y": 1226,
+    "y": 1195,
     "w": 316,
     "h": 35
    },

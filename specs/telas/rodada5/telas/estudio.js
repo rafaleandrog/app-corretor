@@ -59,7 +59,10 @@ const cartaoArte = () => html`<urbi-card titulo="Arte" icone="fa-regular fa-imag
       ${[1, 2, 3, 4, 5].map((n) => html`<urbi-avatar nome="" icone="fa-solid fa-image" tamanho="72" title=${`Imagem ${n} de 5`}></urbi-avatar>`)}
     </urbi-linha>
     <urbi-prosa papel="secundario">Carrossel com 5 imagens, feito no Canva.</urbi-prosa>
-    <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square">Abrir no Canva</urbi-botao></urbi-linha>
+    <urbi-linha quebrar>
+      <urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square">Abrir no Canva</urbi-botao>
+      <urbi-botao variante="fantasma" icone="fa-regular fa-copy">Copiar a descrição</urbi-botao>
+    </urbi-linha>
   </urbi-stack>
 </urbi-card>`;
 
@@ -75,7 +78,11 @@ const cartaoLegenda = () => html`<urbi-card titulo="Legenda" icone="fa-solid fa-
   </urbi-stack>
 </urbi-card>`;
 
-/** Publicação: quando, os avisos que não bloqueiam (CRECI, autorização de venda) e a única ação principal da tela. */
+/**
+ * Publicação: quando, o aviso do CRECI (nunca bloqueia) e a única ação principal da tela. As pendências de `checarPeca`
+ * (comum/estudio.ts) continuam bloqueando o Aprovar, como hoje: imóvel sem autorização de venda vigente, peça sem arte,
+ * legenda ou hashtags acima do limite. Com pendência, o botão fica desabilitado e a frase dela aparece com o atalho.
+ */
 const cartaoPublicacao = () => html`<urbi-card titulo="Publicação" icone="fa-regular fa-calendar">
   ${maisDoCartao([
     { rotulo: 'Publiquei por fora', icone: 'fa-solid fa-check-double' },
@@ -88,7 +95,7 @@ const cartaoPublicacao = () => html`<urbi-card titulo="Publicação" icone="fa-r
       ${campo('Quando', atalhos(['Agora', 'Agendar'], 'Agendar'))}
       <urbi-input-data-hora label="Dia e hora" valor="2026-12-25T18:00"></urbi-input-data-hora>
     </urbi-grid>
-    <urbi-prosa papel="secundario">Sai no Instagram @rafaelgualberto.</urbi-prosa>
+    <urbi-prosa papel="secundario">Sai no Instagram @rafaelgualberto. Contatos que vieram desta peça: 2.</urbi-prosa>
     ${avisoDiscreto(AVISO_CRECI, 'Seu perfil')}
     <urbi-linha><urbi-botao variante="primario" icone="fa-solid fa-check">Aprovar e agendar</urbi-botao></urbi-linha>
   </urbi-stack>
@@ -115,7 +122,7 @@ const cartaoNovaPeca = () => html`<urbi-card titulo="Nova peça" icone="fa-solid
     <urbi-select pesquisavel placeholder="Buscar o imóvel…" valor=${IMOVEIS[0].nome} .opcoes=${IMOVEIS.slice(0, 3).map((i) => ({ valor: i.nome, rotulo: i.nome }))}></urbi-select>
     ${campo('Formato', atalhos(['Post', 'Carrossel', 'Story'], 'Carrossel'))}
     <urbi-textarea label="O que destacar (opcional)" rows="2" placeholder="Ex.: a varanda gourmet e a vista."></urbi-textarea>
-    <urbi-prosa papel="secundario">O Estúdio escreve a legenda e prepara a arte com as fotos públicas do imóvel. Nada é publicado sem a sua aprovação.</urbi-prosa>
+    <urbi-prosa papel="secundario">O Estúdio escreve a legenda e a descrição da arte. Você monta a arte no Canva, ou em outra ferramenta, e envia aqui. Nada é publicado sem a sua aprovação.</urbi-prosa>
     <urbi-linha><urbi-botao variante="primario" icone="fa-solid fa-wand-magic-sparkles">Preparar a peça</urbi-botao></urbi-linha>
   </urbi-stack>
 </urbi-card>`;

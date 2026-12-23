@@ -6,11 +6,11 @@ export const ABAS_INICIO = ['Hoje', 'Tarefas e agenda', 'Conversão'];
 
 /** A lista única "Para você": decisões que os agentes trouxeram e o que é seu de hoje, por urgência e prazo (fluxo § 8.1). */
 export const PARA_VOCE = [
-  { agente: 'Negociador', titulo: 'Contraproposta de Ana Ribeiro: R$ 1.390.000', apoio: 'Casa 4 quartos · Jardim Botânico. Está dentro do que o proprietário aceita.', prazo: 'vence hoje, 18h', acao: 'Decidir', urgente: true },
+  { agente: 'Negociador', titulo: 'Oferta de Ana Ribeiro: R$ 1.390.000', apoio: 'Casa 4 quartos · Jardim Botânico. Está dentro do que o proprietário aceita.', prazo: 'vence hoje, 18h', acao: 'Decidir', urgente: true },
   { agente: 'Mensageiro', titulo: 'Responder Carlos Menezes sobre a visita de sábado', apoio: 'Ele perguntou se pode ser às 10h. A resposta está pronta para você ver.', prazo: 'há 12 min', acao: 'Ver e enviar' },
   { agente: 'Porteiro', titulo: 'Contato novo pela Página: Fernanda Souza', apoio: 'Quer lote até R$ 450 mil. Três imóveis seus combinam.', prazo: 'há 40 min', acao: 'Ver' },
   { agente: 'Você', titulo: 'Levar a proposta de Juliana Prado ao proprietário', apoio: 'Apartamento 3 quartos · Sudoeste. Proposta de R$ 920.000.', prazo: 'hoje', acao: 'Abrir' },
-  { agente: 'Rotina', titulo: 'Roberto Lima está sem resposta há 9 dias', apoio: 'A mensagem de retomada está escrita. Enviar ou deixar para depois?', prazo: 'atrasado', acao: 'Ver e enviar' },
+  { agente: 'Mensageiro', titulo: 'Roberto Lima está sem resposta há 9 dias', apoio: 'A mensagem de retomada está escrita. Enviar ou deixar para depois?', prazo: 'atrasado', acao: 'Ver e enviar' },
 ];
 
 export const AGENDA = [
@@ -56,7 +56,7 @@ export const tresNumeros = () => html`<urbi-grid min="220px" sem-expandir>
   <urbi-kpi rotulo="Comissão prevista" valor="R$ 71.400" formato="texto"></urbi-kpi>
 </urbi-grid>`;
 
-export const subtituloInicio = `Bom dia, ${CORRETOR.primeiro}. Hoje é ${HOJE}: 3 decisões e 4 compromissos esperam você.`;
+export const subtituloInicio = `Bom dia, ${CORRETOR.primeiro}. Hoje é ${HOJE}: 4 decisões e 4 compromissos esperam você.`;
 
 function hoje() {
   return duas({ slot: 'Hoje',

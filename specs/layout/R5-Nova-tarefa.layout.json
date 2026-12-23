@@ -2182,7 +2182,7 @@
    "parent": 94,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Rotina · A mensagem de retomada está escrita. Enviar ou deixar para depois?",
+   "text": "Mensageiro · A mensagem de retomada está escrita. Enviar ou deixar para depois?",
    "box": {
     "x": 81,
     "y": 978,
@@ -3237,9 +3237,9 @@
    "text": "",
    "box": {
     "x": 16,
-    "y": 286,
+    "y": 255,
     "w": 359,
-    "h": 272
+    "h": 334
    },
    "style": {
     "display": "block",
@@ -3259,7 +3259,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 307,
+    "y": 276,
     "w": 317,
     "h": 30
    },
@@ -3281,7 +3281,7 @@
    "text": "Nova tarefa",
    "box": {
     "x": 37,
-    "y": 311,
+    "y": 280,
     "w": 96,
     "h": 21
    },
@@ -3303,7 +3303,7 @@
    "text": "×",
    "box": {
     "x": 323,
-    "y": 307,
+    "y": 276,
     "w": 30,
     "h": 30
    },
@@ -3325,9 +3325,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 351,
+    "y": 320,
     "w": 317,
-    "h": 186
+    "h": 248
    },
    "style": {
     "display": "flex",
@@ -3348,7 +3348,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 351,
+    "y": 320,
     "w": 317,
     "h": 52
    },
@@ -3371,7 +3371,7 @@
    "text": "O que fazer *",
    "box": {
     "x": 37,
-    "y": 351,
+    "y": 320,
     "w": 317,
     "h": 14
    },
@@ -3393,7 +3393,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 370,
+    "y": 339,
     "w": 295,
     "h": 32
    },
@@ -3410,12 +3410,79 @@
   {
    "id": 150,
    "parent": 146,
+   "tag": "urbi-select",
+   "label": "Tipo",
+   "text": "",
+   "box": {
+    "x": 37,
+    "y": 380,
+    "w": 317,
+    "h": 54
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-select"
+  },
+  {
+   "id": 151,
+   "parent": 150,
+   "tag": "label",
+   "label": "",
+   "text": "Tipo",
+   "box": {
+    "x": 37,
+    "y": 380,
+    "w": 317,
+    "h": 14
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 152,
+   "parent": 150,
+   "tag": "select",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 37,
+    "y": 398,
+    "w": 317,
+    "h": 36
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "8px 10px",
+    "radius": "8px",
+    "font": "14px/400",
+    "bg": "rgba(255, 255, 255, 0.08)"
+   }
+  },
+  {
+   "id": 153,
+   "parent": 146,
    "tag": "urbi-chips-atalho",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 411,
+    "y": 442,
     "w": 317,
     "h": 24
    },
@@ -3431,14 +3498,14 @@
    "primitivo": "urbi-chips-atalho"
   },
   {
-   "id": 151,
-   "parent": 150,
+   "id": 154,
+   "parent": 153,
    "tag": "button",
    "label": "",
    "text": "Hoje",
    "box": {
     "x": 37,
-    "y": 411,
+    "y": 442,
     "w": 52,
     "h": 24
    },
@@ -3453,14 +3520,14 @@
    }
   },
   {
-   "id": 152,
-   "parent": 150,
+   "id": 155,
+   "parent": 153,
    "tag": "button",
    "label": "",
    "text": "Amanhã",
    "box": {
     "x": 97,
-    "y": 411,
+    "y": 442,
     "w": 71,
     "h": 24
    },
@@ -3475,15 +3542,15 @@
    }
   },
   {
-   "id": 153,
-   "parent": 150,
+   "id": 156,
+   "parent": 153,
    "tag": "button",
    "label": "",
-   "text": "Escolher a data",
+   "text": "Escolher o dia e a hora",
    "box": {
     "x": 175,
-    "y": 411,
-    "w": 109,
+    "y": 442,
+    "w": 149,
     "h": 24
    },
    "style": {
@@ -3497,14 +3564,14 @@
    }
   },
   {
-   "id": 154,
+   "id": 157,
    "parent": 146,
    "tag": "urbi-seletor-objeto",
    "label": "Cliente (opcional)",
    "text": "",
    "box": {
     "x": 37,
-    "y": 443,
+    "y": 474,
     "w": 317,
     "h": 52
    },
@@ -3520,14 +3587,14 @@
    "primitivo": "urbi-seletor-objeto"
   },
   {
-   "id": 155,
-   "parent": 154,
+   "id": 158,
+   "parent": 157,
    "tag": "label",
    "label": "",
    "text": "Cliente (opcional)",
    "box": {
     "x": 37,
-    "y": 443,
+    "y": 474,
     "w": 317,
     "h": 14
    },
@@ -3542,14 +3609,14 @@
    }
   },
   {
-   "id": 156,
-   "parent": 154,
+   "id": 159,
+   "parent": 157,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 48,
-    "y": 471,
+    "y": 502,
     "w": 16,
     "h": 13
    },
@@ -3565,14 +3632,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 157,
-   "parent": 154,
+   "id": 160,
+   "parent": 157,
    "tag": "input",
    "label": "",
    "text": "",
    "box": {
     "x": 72,
-    "y": 462,
+    "y": 493,
     "w": 271,
     "h": 32
    },
@@ -3587,14 +3654,14 @@
    }
   },
   {
-   "id": 158,
+   "id": 161,
    "parent": 146,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 503,
+    "y": 534,
     "w": 317,
     "h": 34
    },
@@ -3610,14 +3677,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 159,
-   "parent": 158,
+   "id": 162,
+   "parent": 161,
    "tag": "urbi-botao",
    "label": "",
    "text": "Cancelar",
    "box": {
     "x": 148,
-    "y": 503,
+    "y": 534,
     "w": 87,
     "h": 34
    },
@@ -3633,14 +3700,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 160,
-   "parent": 159,
+   "id": 163,
+   "parent": 162,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 148,
-    "y": 503,
+    "y": 534,
     "w": 87,
     "h": 34
    },
@@ -3655,14 +3722,14 @@
    }
   },
   {
-   "id": 161,
-   "parent": 158,
+   "id": 164,
+   "parent": 161,
    "tag": "urbi-botao",
    "label": "",
    "text": "Salvar tarefa",
    "box": {
     "x": 243,
-    "y": 503,
+    "y": 534,
     "w": 110,
     "h": 34
    },
@@ -3678,14 +3745,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 162,
-   "parent": 161,
+   "id": 165,
+   "parent": 164,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 243,
-    "y": 503,
+    "y": 534,
     "w": 110,
     "h": 34
    },

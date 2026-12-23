@@ -31,7 +31,7 @@ const LINHA_DO_TEMPO = [
     { quem: ANA.nome, hora: '08:12', oque: 'Fez uma contraproposta de R$ 1.390.000', nota: 'pelo portal' },
   ] },
   { dia: 'Segunda, 21 de dezembro', itens: [
-    { quem: 'Mensageiro', hora: '17:40', oque: 'Enviou a confirmação da visita de sábado, 10h' },
+    { quem: 'Mensageiro', hora: '17:40', oque: 'Enviou a seleção com três imóveis' },
     { quem: 'Você', hora: '15:05', oque: 'Anotação: quer fechar antes do fim do ano' },
   ] },
   { dia: 'Sábado, 19 de dezembro', itens: [
@@ -98,13 +98,17 @@ const VISITAS = [
   { quando: 'Sábado, 19 de dezembro, 10h', apoio: `${IMOVEIS[0].nome} · gostou do quintal`, selo: 'Feita', cor: 'sucesso' },
   { quando: 'Sábado, 12 de dezembro, 11h', apoio: `${IMOVEIS[0].nome} · primeira visita`, selo: 'Feita', cor: 'sucesso' },
 ];
-/** Os documentos do negócio (bloco B7): o que chegou e o que falta, com o pedido ao cliente na linha do que falta. */
+/**
+ * Os documentos do negócio (bloco B7; rotas `/negocios/:id/documentos`, que hoje nenhuma tela usa): cada um tem só o
+ * nome e a data em que foi marcado como recebido. Não há anexo nem pedido ao cliente por aqui: a tela marca, acrescenta
+ * e remove.
+ */
 const DOCUMENTOS = [
   { nome: 'RG e CPF', apoio: 'Recebido em 15 de dezembro', recebido: true },
   { nome: 'Comprovante de renda', apoio: 'Recebido em 15 de dezembro', recebido: true },
   { nome: 'Carta de crédito do financiamento', apoio: 'Recebido em 18 de dezembro', recebido: true },
-  { nome: 'Certidão de casamento', apoio: 'Ainda não pedido' },
-  { nome: 'Comprovante de residência', apoio: 'Pedido em 18 de dezembro, pelo portal' },
+  { nome: 'Certidão de casamento', apoio: 'Ainda não recebido' },
+  { nome: 'Comprovante de residência', apoio: 'Ainda não recebido' },
 ];
 
 const negocio = () => html`<urbi-hospedeiro slot="Negócio" expandir>
@@ -112,8 +116,12 @@ const negocio = () => html`<urbi-hospedeiro slot="Negócio" expandir>
     ${pares([['Etapa', 'Proposta'], ['Valor', 'R$ 1.390.000'], ['Comissão deste negócio', 'R$ 69.500 prevista · 5%']])}
     <urbi-linha alinhar="centro" justificar="entre" quebrar>
       <urbi-linha alinhar="centro"><urbi-badge>Qualificado</urbi-badge><urbi-badge>Visitou</urbi-badge></urbi-linha>
-      <urbi-botao pequeno variante="secundario">Mudar etapa</urbi-botao>
+      <urbi-linha alinhar="centro">
+        <urbi-botao pequeno variante="secundario">Mudar etapa</urbi-botao>
+        <urbi-botao pequeno variante="fantasma">Editar valores</urbi-botao>
+      </urbi-linha>
     </urbi-linha>
+    ${verTudo('Novo negócio')}
   </urbi-card>
   <urbi-card titulo="Negociação" icone="fa-solid fa-scale-balanced">
     ${pares([['Última oferta', 'R$ 1.390.000 · rodada 3'], ['A vez é de', 'Você · vence hoje, 18h'], ['Quem negocia', 'Negociador']])}
@@ -128,9 +136,9 @@ const negocio = () => html`<urbi-hospedeiro slot="Negócio" expandir>
       inicio: icone(d.recebido ? 'fa-solid fa-check' : 'fa-regular fa-file-lines'), titulo: d.nome, apoio: d.apoio,
       fim: d.recebido
         ? html`<urbi-badge cor="sucesso">Recebido</urbi-badge>`
-        : html`<urbi-badge cor="alerta">Falta</urbi-badge><urbi-botao pequeno variante="secundario">Pedir ao cliente</urbi-botao>`,
+        : html`<urbi-badge cor="alerta">Falta</urbi-badge><urbi-botao pequeno variante="secundario">Marcar recebido</urbi-botao>`,
     })))}
-    ${verTudo('Enviar documento')}
+    ${verTudo('Acrescentar documento')}
   </urbi-card>
 </urbi-hospedeiro>`;
 
@@ -170,7 +178,7 @@ const conversa = () => html`
 // ---------------------------------------------------------------- Dados
 const dados = () => html`<urbi-hospedeiro slot="Dados" expandir>
   <urbi-card titulo="Cadastro" icone="fa-regular fa-id-card">
-    ${pares([['Nome', 'Ana Ribeiro'], ['WhatsApp', '(61) 99999-0101'], ['Outro telefone', '(61) 3333-0101'], ['E-mail', 'ana.ribeiro@exemplo.com'], ['Origem', 'Anúncio no Instagram'], ['Papel', 'Compradora']])}
+    ${pares([['Nome', 'Ana Ribeiro'], ['WhatsApp', '(61) 99999-0101'], ['E-mail', 'ana.ribeiro@exemplo.com'], ['Origem', 'Anúncio no Instagram'], ['Papel', 'Compradora']])}
     ${verTudo('Editar o cadastro')}
   </urbi-card>
   <urbi-card titulo="O que procura" icone="fa-solid fa-magnifying-glass-location">

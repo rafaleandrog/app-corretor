@@ -1081,7 +1081,7 @@
    "parent": 47,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Suas visitas se concentram em terça e quinta, das 19h às 22h.",
+   "text": "Suas visitas se concentram em terça e quinta, das 18h às 21h.",
    "box": {
     "x": 37,
     "y": 424,
@@ -1149,7 +1149,7 @@
    "parent": 50,
    "tag": "div",
    "label": "",
-   "text": "7h",
+   "text": "6h",
    "box": {
     "x": 86,
     "y": 486,
@@ -1171,7 +1171,7 @@
    "parent": 50,
    "tag": "div",
    "label": "",
-   "text": "10h",
+   "text": "9h",
    "box": {
     "x": 128,
     "y": 486,
@@ -1193,7 +1193,7 @@
    "parent": 50,
    "tag": "div",
    "label": "",
-   "text": "13h",
+   "text": "12h",
    "box": {
     "x": 170,
     "y": 486,
@@ -1215,7 +1215,7 @@
    "parent": 50,
    "tag": "div",
    "label": "",
-   "text": "16h",
+   "text": "15h",
    "box": {
     "x": 213,
     "y": 486,
@@ -1237,7 +1237,7 @@
    "parent": 50,
    "tag": "div",
    "label": "",
-   "text": "19h",
+   "text": "18h",
    "box": {
     "x": 255,
     "y": 486,
@@ -1259,7 +1259,7 @@
    "parent": 50,
    "tag": "div",
    "label": "",
-   "text": "22h",
+   "text": "21h",
    "box": {
     "x": 298,
     "y": 486,
@@ -1618,11 +1618,11 @@
    "parent": 70,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "142 visitas · 14 contatos",
+   "text": "142 visitas",
    "box": {
-    "x": 213,
+    "x": 292,
     "y": 836,
-    "w": 140,
+    "w": 61,
     "h": 19
    },
    "style": {
@@ -1710,11 +1710,11 @@
    "parent": 74,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "61 visitas · 6 contatos",
+   "text": "61 visitas",
    "box": {
-    "x": 227,
+    "x": 299,
     "y": 879,
-    "w": 126,
+    "w": 54,
     "h": 19
    },
    "style": {
@@ -1802,11 +1802,11 @@
    "parent": 78,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "24 visitas · 2 contatos",
+   "text": "24 visitas",
    "box": {
-    "x": 227,
+    "x": 299,
     "y": 921,
-    "w": 126,
+    "w": 54,
     "h": 19
    },
    "style": {
@@ -1894,11 +1894,11 @@
    "parent": 82,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "58 visitas · 3 contatos",
+   "text": "58 visitas",
    "box": {
-    "x": 227,
+    "x": 299,
     "y": 963,
-    "w": 126,
+    "w": 54,
     "h": 19
    },
    "style": {

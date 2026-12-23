@@ -89,7 +89,7 @@
    "parent": 2,
    "tag": "div",
    "label": "",
-   "text": "Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 3 decisões e 4 compromissos espe",
+   "text": "Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 4 decisões e 4 compromissos espe",
    "box": {
     "x": 24,
     "y": 51,
@@ -926,7 +926,7 @@
    "parent": 40,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Contraproposta de Ana Ribeiro: R$ 1.390.000",
+   "text": "Oferta de Ana Ribeiro: R$ 1.390.000",
    "box": {
     "x": 101,
     "y": 260,
@@ -1957,7 +1957,7 @@
    "parent": 84,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Rotina · A mensagem de retomada está escrita. Enviar ou deixar para depois?",
+   "text": "Mensageiro · A mensagem de retomada está escrita. Enviar ou deixar para depois?",
    "box": {
     "x": 101,
     "y": 481,

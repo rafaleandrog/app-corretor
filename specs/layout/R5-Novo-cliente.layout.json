@@ -2659,9 +2659,9 @@
    "text": "",
    "box": {
     "x": 16,
-    "y": 123,
+    "y": 85,
     "w": 359,
-    "h": 599
+    "h": 675
    },
    "style": {
     "display": "block",
@@ -2681,7 +2681,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 144,
+    "y": 106,
     "w": 317,
     "h": 30
    },
@@ -2703,7 +2703,7 @@
    "text": "Novo cliente",
    "box": {
     "x": 37,
-    "y": 148,
+    "y": 110,
     "w": 105,
     "h": 21
    },
@@ -2725,7 +2725,7 @@
    "text": "×",
    "box": {
     "x": 323,
-    "y": 144,
+    "y": 106,
     "w": 30,
     "h": 30
    },
@@ -2747,9 +2747,9 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 188,
+    "y": 150,
     "w": 317,
-    "h": 513
+    "h": 589
    },
    "style": {
     "display": "flex",
@@ -2770,7 +2770,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 188,
+    "y": 150,
     "w": 317,
     "h": 52
    },
@@ -2793,7 +2793,7 @@
    "text": "Nome *",
    "box": {
     "x": 37,
-    "y": 188,
+    "y": 150,
     "w": 317,
     "h": 14
    },
@@ -2815,7 +2815,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 207,
+    "y": 169,
     "w": 295,
     "h": 32
    },
@@ -2837,7 +2837,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 248,
+    "y": 210,
     "w": 317,
     "h": 116
    },
@@ -2856,11 +2856,11 @@
    "id": 126,
    "parent": 125,
    "tag": "urbi-input",
-   "label": "WhatsApp",
+   "label": "WhatsApp ou telefone",
    "text": "",
    "box": {
     "x": 37,
-    "y": 248,
+    "y": 210,
     "w": 317,
     "h": 52
    },
@@ -2880,10 +2880,10 @@
    "parent": 126,
    "tag": "label",
    "label": "",
-   "text": "WhatsApp",
+   "text": "WhatsApp ou telefone *",
    "box": {
     "x": 37,
-    "y": 248,
+    "y": 210,
     "w": 317,
     "h": 14
    },
@@ -2905,7 +2905,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 267,
+    "y": 229,
     "w": 295,
     "h": 32
    },
@@ -2927,7 +2927,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 312,
+    "y": 274,
     "w": 317,
     "h": 52
    },
@@ -2950,7 +2950,7 @@
    "text": "E-mail",
    "box": {
     "x": 37,
-    "y": 312,
+    "y": 274,
     "w": 317,
     "h": 14
    },
@@ -2972,7 +2972,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 331,
+    "y": 293,
     "w": 295,
     "h": 32
    },
@@ -2994,7 +2994,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 372,
+    "y": 334,
     "w": 317,
     "h": 52
    },
@@ -3017,7 +3017,7 @@
    "text": "O que procura (opcional)",
    "box": {
     "x": 37,
-    "y": 372,
+    "y": 334,
     "w": 317,
     "h": 14
    },
@@ -3039,7 +3039,7 @@
    "text": "",
    "box": {
     "x": 48,
-    "y": 391,
+    "y": 353,
     "w": 295,
     "h": 32
    },
@@ -3056,14 +3056,14 @@
   {
    "id": 135,
    "parent": 121,
-   "tag": "urbi-select",
-   "label": "Como chegou",
+   "tag": "urbi-textarea",
+   "label": "Anotação (opcional)",
    "text": "",
    "box": {
     "x": 37,
-    "y": 432,
+    "y": 394,
     "w": 317,
-    "h": 54
+    "h": 68
    },
    "style": {
     "display": "block",
@@ -3074,17 +3074,17 @@
     "font": "16px/400",
     "bg": "rgba(0, 0, 0, 0)"
    },
-   "primitivo": "urbi-select"
+   "primitivo": "urbi-textarea"
   },
   {
    "id": 136,
    "parent": 135,
    "tag": "label",
    "label": "",
-   "text": "Como chegou",
+   "text": "Anotação (opcional)",
    "box": {
     "x": 37,
-    "y": 432,
+    "y": 394,
     "w": 317,
     "h": 14
    },
@@ -3101,12 +3101,79 @@
   {
    "id": 137,
    "parent": 135,
+   "tag": "textarea",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 48,
+    "y": 413,
+    "w": 295,
+    "h": 48
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "8px 0px",
+    "radius": "0px",
+    "font": "14px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 138,
+   "parent": 121,
+   "tag": "urbi-select",
+   "label": "Como chegou",
+   "text": "",
+   "box": {
+    "x": 37,
+    "y": 470,
+    "w": 317,
+    "h": 54
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-select"
+  },
+  {
+   "id": 139,
+   "parent": 138,
+   "tag": "label",
+   "label": "",
+   "text": "Como chegou",
+   "box": {
+    "x": 37,
+    "y": 470,
+    "w": 317,
+    "h": 14
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 140,
+   "parent": 138,
    "tag": "select",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 450,
+    "y": 488,
     "w": 317,
     "h": 36
    },
@@ -3121,14 +3188,14 @@
    }
   },
   {
-   "id": 138,
+   "id": 141,
    "parent": 121,
    "tag": "urbi-chips-atalho",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 494,
+    "y": 532,
     "w": 317,
     "h": 24
    },
@@ -3144,14 +3211,14 @@
    "primitivo": "urbi-chips-atalho"
   },
   {
-   "id": 139,
-   "parent": 138,
+   "id": 142,
+   "parent": 141,
    "tag": "button",
    "label": "",
    "text": "Comprador",
    "box": {
     "x": 37,
-    "y": 494,
+    "y": 532,
     "w": 91,
     "h": 24
    },
@@ -3166,14 +3233,14 @@
    }
   },
   {
-   "id": 140,
-   "parent": 138,
+   "id": 143,
+   "parent": 141,
    "tag": "button",
    "label": "",
    "text": "Proprietário",
    "box": {
     "x": 135,
-    "y": 494,
+    "y": 532,
     "w": 88,
     "h": 24
    },
@@ -3188,14 +3255,14 @@
    }
   },
   {
-   "id": 141,
+   "id": 144,
    "parent": 121,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 526,
+    "y": 564,
     "w": 317,
     "h": 44
    },
@@ -3211,14 +3278,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 142,
-   "parent": 141,
+   "id": 145,
+   "parent": 144,
    "tag": "urbi-checkbox",
    "label": "A pessoa aceitou receber mensagens",
    "text": "",
    "box": {
     "x": 37,
-    "y": 526,
+    "y": 564,
     "w": 317,
     "h": 20
    },
@@ -3234,14 +3301,14 @@
    "primitivo": "urbi-checkbox"
   },
   {
-   "id": 143,
-   "parent": 142,
+   "id": 146,
+   "parent": 145,
    "tag": "label",
    "label": "",
    "text": "A pessoa aceitou receber mensagens",
    "box": {
     "x": 37,
-    "y": 526,
+    "y": 564,
     "w": 242,
     "h": 16
    },
@@ -3256,14 +3323,14 @@
    }
   },
   {
-   "id": 144,
-   "parent": 143,
+   "id": 147,
+   "parent": 146,
    "tag": "input",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 526,
+    "y": 564,
     "w": 16,
     "h": 16
    },
@@ -3278,14 +3345,14 @@
    }
   },
   {
-   "id": 145,
-   "parent": 141,
+   "id": 148,
+   "parent": 144,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Você só guarda o contato de quem sabe disso (LGPD).",
    "box": {
     "x": 37,
-    "y": 554,
+    "y": 592,
     "w": 317,
     "h": 16
    },
@@ -3301,14 +3368,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 146,
+   "id": 149,
    "parent": 121,
    "tag": "urbi-checkbox",
    "label": "Criar outro em seguida",
    "text": "",
    "box": {
     "x": 37,
-    "y": 578,
+    "y": 616,
     "w": 317,
     "h": 20
    },
@@ -3324,14 +3391,14 @@
    "primitivo": "urbi-checkbox"
   },
   {
-   "id": 147,
-   "parent": 146,
+   "id": 150,
+   "parent": 149,
    "tag": "label",
    "label": "",
    "text": "Criar outro em seguida",
    "box": {
     "x": 37,
-    "y": 578,
+    "y": 616,
     "w": 156,
     "h": 16
    },
@@ -3346,14 +3413,14 @@
    }
   },
   {
-   "id": 148,
-   "parent": 147,
+   "id": 151,
+   "parent": 150,
    "tag": "input",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 578,
+    "y": 616,
     "w": 16,
     "h": 16
    },
@@ -3368,14 +3435,14 @@
    }
   },
   {
-   "id": 149,
+   "id": 152,
    "parent": 121,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 606,
+    "y": 644,
     "w": 317,
     "h": 34
    },
@@ -3391,14 +3458,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 150,
-   "parent": 149,
+   "id": 153,
+   "parent": 152,
    "tag": "urbi-botao",
    "label": "",
    "text": "Cancelar",
    "box": {
     "x": 143,
-    "y": 606,
+    "y": 644,
     "w": 87,
     "h": 34
    },
@@ -3414,14 +3481,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 151,
-   "parent": 150,
+   "id": 154,
+   "parent": 153,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 143,
-    "y": 606,
+    "y": 644,
     "w": 87,
     "h": 34
    },
@@ -3436,84 +3503,16 @@
    }
   },
   {
-   "id": 152,
-   "parent": 149,
+   "id": 155,
+   "parent": 152,
    "tag": "urbi-botao",
    "label": "",
    "text": "Salvar cliente",
    "box": {
     "x": 238,
-    "y": 606,
+    "y": 644,
     "w": 116,
     "h": 34
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-botao"
-  },
-  {
-   "id": 153,
-   "parent": 152,
-   "tag": "button",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 238,
-    "y": 606,
-    "w": 116,
-    "h": 34
-   },
-   "style": {
-    "display": "inline-flex",
-    "direction": "row",
-    "gap": "6px",
-    "padding": "8px 16px",
-    "radius": "8px",
-    "font": "13px/600",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 154,
-   "parent": 121,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 648,
-    "w": 317,
-    "h": 52
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 155,
-   "parent": 154,
-   "tag": "urbi-botao",
-   "label": "",
-   "text": "Colar uma conversa e deixar o Mensageiro cadastrar",
-   "box": {
-    "x": 37,
-    "y": 648,
-    "w": 317,
-    "h": 52
    },
    "style": {
     "display": "block",
@@ -3533,8 +3532,76 @@
    "label": "",
    "text": "",
    "box": {
+    "x": 238,
+    "y": 644,
+    "w": 116,
+    "h": 34
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "8px 16px",
+    "radius": "8px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 157,
+   "parent": 121,
+   "tag": "urbi-linha",
+   "label": "",
+   "text": "",
+   "box": {
     "x": 37,
-    "y": 648,
+    "y": 686,
+    "w": 317,
+    "h": 52
+   },
+   "style": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-linha"
+  },
+  {
+   "id": 158,
+   "parent": 157,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "Colar uma conversa e deixar o Mensageiro cadastrar",
+   "box": {
+    "x": 37,
+    "y": 686,
+    "w": 317,
+    "h": 52
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 159,
+   "parent": 158,
+   "tag": "button",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 37,
+    "y": 686,
     "w": 317,
     "h": 52
    },
@@ -3549,14 +3616,14 @@
    }
   },
   {
-   "id": 157,
-   "parent": 156,
+   "id": 160,
+   "parent": 159,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 41,
-    "y": 668,
+    "y": 706,
     "w": 16,
     "h": 13
    },

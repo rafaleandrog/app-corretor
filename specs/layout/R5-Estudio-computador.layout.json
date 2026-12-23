@@ -2927,6 +2927,74 @@
   },
   {
    "id": 128,
+   "parent": 124,
+   "tag": "urbi-botao",
+   "label": "",
+   "text": "Copiar a descrição",
+   "box": {
+    "x": 820,
+    "y": 341,
+    "w": 171,
+    "h": 34
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-botao"
+  },
+  {
+   "id": 129,
+   "parent": 128,
+   "tag": "button",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 820,
+    "y": 341,
+    "w": 171,
+    "h": 34
+   },
+   "style": {
+    "display": "inline-flex",
+    "direction": "row",
+    "gap": "6px",
+    "padding": "8px 16px",
+    "radius": "8px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 130,
+   "parent": 129,
+   "tag": "urbi-icone",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 836,
+    "y": 352,
+    "w": 16,
+    "h": 13
+   },
+   "style": {
+    "display": "flex",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "13px/600",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-icone"
+  },
+  {
+   "id": 131,
    "parent": 98,
    "tag": "urbi-card",
    "label": "Legenda",
@@ -2949,8 +3017,8 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 129,
-   "parent": 128,
+   "id": 132,
+   "parent": 131,
    "tag": "span",
    "label": "",
    "text": "Legenda",
@@ -2971,8 +3039,8 @@
    }
   },
   {
-   "id": 130,
-   "parent": 129,
+   "id": 133,
+   "parent": 132,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
@@ -2994,8 +3062,8 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 131,
-   "parent": 128,
+   "id": 134,
+   "parent": 131,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
@@ -3017,8 +3085,8 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 132,
-   "parent": 131,
+   "id": 135,
+   "parent": 134,
    "tag": "urbi-textarea",
    "label": "",
    "text": "",
@@ -3040,8 +3108,8 @@
    "primitivo": "urbi-textarea"
   },
   {
-   "id": 133,
-   "parent": 132,
+   "id": 136,
+   "parent": 135,
    "tag": "textarea",
    "label": "",
    "text": "",
@@ -3062,8 +3130,8 @@
    }
   },
   {
-   "id": 134,
-   "parent": 131,
+   "id": 137,
+   "parent": 134,
    "tag": "urbi-prosa",
    "label": "",
    "text": "#jardimbotanico #casacompiscina #brasilia",
@@ -3085,8 +3153,8 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 135,
-   "parent": 131,
+   "id": 138,
+   "parent": 134,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
@@ -3108,8 +3176,8 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 136,
-   "parent": 135,
+   "id": 139,
+   "parent": 138,
    "tag": "urbi-botao",
    "label": "",
    "text": "Salvar",
@@ -3131,8 +3199,8 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 137,
-   "parent": 136,
+   "id": 140,
+   "parent": 139,
    "tag": "button",
    "label": "",
    "text": "",
@@ -3153,8 +3221,8 @@
    }
   },
   {
-   "id": 138,
-   "parent": 135,
+   "id": 141,
+   "parent": 138,
    "tag": "urbi-botao",
    "label": "",
    "text": "Reescrever",
@@ -3176,8 +3244,8 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 139,
-   "parent": 138,
+   "id": 142,
+   "parent": 141,
    "tag": "button",
    "label": "",
    "text": "",
@@ -3198,8 +3266,8 @@
    }
   },
   {
-   "id": 140,
-   "parent": 139,
+   "id": 143,
+   "parent": 142,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
@@ -3221,7 +3289,7 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 141,
+   "id": 144,
    "parent": 98,
    "tag": "urbi-card",
    "label": "Publicação",
@@ -3244,8 +3312,8 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 142,
-   "parent": 141,
+   "id": 145,
+   "parent": 144,
    "tag": "span",
    "label": "",
    "text": "Publicação",
@@ -3266,8 +3334,8 @@
    }
   },
   {
-   "id": 143,
-   "parent": 142,
+   "id": 146,
+   "parent": 145,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
@@ -3289,8 +3357,8 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 144,
-   "parent": 141,
+   "id": 147,
+   "parent": 144,
    "tag": "urbi-dropdown",
    "label": "",
    "text": "",
@@ -3312,8 +3380,8 @@
    "primitivo": "urbi-dropdown"
   },
   {
-   "id": 145,
-   "parent": 144,
+   "id": 148,
+   "parent": 147,
    "tag": "urbi-botao",
    "label": "",
    "text": "",
@@ -3335,8 +3403,8 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 146,
-   "parent": 145,
+   "id": 149,
+   "parent": 148,
    "tag": "button",
    "label": "Mais ações da peça",
    "text": "",
@@ -3357,8 +3425,8 @@
    }
   },
   {
-   "id": 147,
-   "parent": 146,
+   "id": 150,
+   "parent": 149,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
@@ -3380,8 +3448,8 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 148,
-   "parent": 141,
+   "id": 151,
+   "parent": 144,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
@@ -3403,8 +3471,8 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 149,
-   "parent": 148,
+   "id": 152,
+   "parent": 151,
    "tag": "urbi-grid",
    "label": "",
    "text": "",
@@ -3426,8 +3494,8 @@
    "primitivo": "urbi-grid"
   },
   {
-   "id": 150,
-   "parent": 149,
+   "id": 153,
+   "parent": 152,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
@@ -3449,8 +3517,8 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 151,
-   "parent": 150,
+   "id": 154,
+   "parent": 153,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Quando",
@@ -3472,8 +3540,8 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 152,
-   "parent": 150,
+   "id": 155,
+   "parent": 153,
    "tag": "urbi-chips-atalho",
    "label": "",
    "text": "",
@@ -3495,8 +3563,8 @@
    "primitivo": "urbi-chips-atalho"
   },
   {
-   "id": 153,
-   "parent": 152,
+   "id": 156,
+   "parent": 155,
    "tag": "button",
    "label": "",
    "text": "Agora",
@@ -3517,8 +3585,8 @@
    }
   },
   {
-   "id": 154,
-   "parent": 152,
+   "id": 157,
+   "parent": 155,
    "tag": "button",
    "label": "",
    "text": "Agendar",
@@ -3539,8 +3607,8 @@
    }
   },
   {
-   "id": 155,
-   "parent": 149,
+   "id": 158,
+   "parent": 152,
    "tag": "urbi-input-data-hora",
    "label": "Dia e hora",
    "text": "",
@@ -3562,8 +3630,8 @@
    "primitivo": "urbi-input-data-hora"
   },
   {
-   "id": 156,
-   "parent": 155,
+   "id": 159,
+   "parent": 158,
    "tag": "label",
    "label": "",
    "text": "Dia e hora",
@@ -3584,8 +3652,8 @@
    }
   },
   {
-   "id": 157,
-   "parent": 155,
+   "id": 160,
+   "parent": 158,
    "tag": "input",
    "label": "",
    "text": "",
@@ -3606,11 +3674,11 @@
    }
   },
   {
-   "id": 158,
-   "parent": 148,
+   "id": 161,
+   "parent": 151,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "Sai no Instagram @rafaelgualberto.",
+   "text": "Sai no Instagram @rafaelgualberto. Contatos que vieram desta peça: 2.",
    "box": {
     "x": 665,
     "y": 743,
@@ -3629,8 +3697,8 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 159,
-   "parent": 148,
+   "id": 162,
+   "parent": 151,
    "tag": "urbi-banner",
    "label": "",
    "text": "Adicione seu CRECI ao perfil para que ele apareça nos anúncios.",
@@ -3652,8 +3720,8 @@
    "primitivo": "urbi-banner"
   },
   {
-   "id": 160,
-   "parent": 159,
+   "id": 163,
+   "parent": 162,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
@@ -3675,8 +3743,8 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 161,
-   "parent": 159,
+   "id": 164,
+   "parent": 162,
    "tag": "urbi-botao",
    "label": "",
    "text": "Seu perfil",
@@ -3698,8 +3766,8 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 162,
-   "parent": 161,
+   "id": 165,
+   "parent": 164,
    "tag": "button",
    "label": "",
    "text": "",
@@ -3720,8 +3788,8 @@
    }
   },
   {
-   "id": 163,
-   "parent": 148,
+   "id": 166,
+   "parent": 151,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
@@ -3743,8 +3811,8 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 164,
-   "parent": 163,
+   "id": 167,
+   "parent": 166,
    "tag": "urbi-botao",
    "label": "",
    "text": "Aprovar e agendar",
@@ -3766,8 +3834,8 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 165,
-   "parent": 164,
+   "id": 168,
+   "parent": 167,
    "tag": "button",
    "label": "",
    "text": "",
@@ -3788,8 +3856,8 @@
    }
   },
   {
-   "id": 166,
-   "parent": 165,
+   "id": 169,
+   "parent": 168,
    "tag": "urbi-icone",
    "label": "",
    "text": "",

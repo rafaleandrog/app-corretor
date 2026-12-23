@@ -45,12 +45,13 @@ const visaoGeral = () => html`<urbi-hospedeiro slot="Visão geral" expandir>
     <urbi-linha quebrar>
       <urbi-badge>Casa</urbi-badge><urbi-badge>4 quartos</urbi-badge><urbi-badge>Jardim Botânico</urbi-badge><urbi-badge>Lago Sul</urbi-badge><urbi-badge>até R$ 1,5 mi</urbi-badge><urbi-badge>Financiamento aprovado</urbi-badge>
     </urbi-linha>
+    <urbi-linha><urbi-botao variante="texto" pequeno icone="fa-solid fa-wand-magic-sparkles">Resumir com IA</urbi-botao></urbi-linha>
   </urbi-card>
   ${cartaoCombinam()}
   <urbi-card titulo="Últimas atividades" icone="fa-solid fa-clock-rotate-left">
     ${lista([
       linha({ inicio: avatarAgente('Negociador'), titulo: 'Contraproposta recebida: R$ 1.390.000', apoio: 'Negociador · hoje, 08:12' }),
-      linha({ inicio: avatarAgente('Mensageiro'), titulo: 'Mensagem enviada confirmando a segunda visita', apoio: 'Mensageiro · segunda, 17:40' }),
+      linha({ inicio: avatarAgente('Mensageiro'), titulo: 'Seleção enviada com três imóveis', apoio: 'Mensageiro · segunda, 17:40' }),
       linha({ inicio: avatarAgente('Você'), titulo: 'Visita à Casa 4 quartos · Jardim Botânico', apoio: 'Você · sábado, 10:00' }),
     ])}
     ${verTudo('Ver toda a atividade')}
@@ -60,7 +61,7 @@ const visaoGeral = () => html`<urbi-hospedeiro slot="Visão geral" expandir>
 /** O cartão que pede ação agora: abre a lateral no computador e sobe para o topo no celular. */
 export const proximoPasso = () => html`<urbi-card titulo="Próximo passo" icone="fa-solid fa-forward">
     <urbi-prosa>Responder a contraproposta de R$ 1.390.000.</urbi-prosa>
-    <urbi-prosa papel="secundario">O Negociador sugere aceitar: está dentro do que o proprietário aceita. Vence hoje, 18h.</urbi-prosa>
+    <urbi-prosa papel="secundario">O Negociador passou a decisão a você: está dentro do que o proprietário aceita. Vence hoje, 18h.</urbi-prosa>
     <urbi-linha><urbi-botao variante="primario">Decidir</urbi-botao><urbi-botao variante="fantasma">Adiar</urbi-botao></urbi-linha>
   </urbi-card>`;
 

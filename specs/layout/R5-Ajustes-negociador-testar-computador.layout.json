@@ -2187,29 +2187,6 @@
   {
    "id": 97,
    "parent": 96,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 447,
-    "y": 520,
-    "w": 792,
-    "h": 47
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 98,
-   "parent": 97,
    "tag": "urbi-avatar",
    "label": "",
    "text": "",
@@ -2231,8 +2208,8 @@
    "primitivo": "urbi-avatar"
   },
   {
-   "id": 99,
-   "parent": 98,
+   "id": 98,
+   "parent": 97,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
@@ -2254,15 +2231,15 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 100,
-   "parent": 97,
+   "id": 99,
+   "parent": 96,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 491,
     "y": 520,
-    "w": 748,
+    "w": 876,
     "h": 47
    },
    "style": {
@@ -2277,15 +2254,15 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 101,
-   "parent": 100,
+   "id": 100,
+   "parent": 99,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Obrigado pela proposta. Com entrada de 30% e entrega em 60 dias, consigo levar R",
    "box": {
     "x": 491,
     "y": 520,
-    "w": 748,
+    "w": 876,
     "h": 20
    },
    "style": {
@@ -2300,15 +2277,15 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 102,
-   "parent": 100,
+   "id": 101,
+   "parent": 99,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Negociador",
    "box": {
     "x": 491,
     "y": 548,
-    "w": 748,
+    "w": 876,
     "h": 19
    },
    "style": {
@@ -2323,53 +2300,7 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 103,
-   "parent": 96,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 1246,
-    "y": 532,
-    "w": 121,
-    "h": 24
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 104,
-   "parent": 103,
-   "tag": "urbi-badge",
-   "label": "",
-   "text": "pediu contrapartida",
-   "box": {
-    "x": 1246,
-    "y": 532,
-    "w": 121,
-    "h": 24
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-badge"
-  },
-  {
-   "id": 105,
+   "id": 102,
    "parent": 72,
    "tag": "urbi-redator",
    "label": "",
@@ -2392,8 +2323,8 @@
    "primitivo": "urbi-redator"
   },
   {
-   "id": 106,
-   "parent": 105,
+   "id": 103,
+   "parent": 102,
    "tag": "textarea",
    "label": "",
    "text": "",
@@ -2414,8 +2345,8 @@
    }
   },
   {
-   "id": 107,
-   "parent": 105,
+   "id": 104,
+   "parent": 102,
    "tag": "urbi-botao",
    "label": "",
    "text": "Enviar",
@@ -2437,8 +2368,8 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 108,
-   "parent": 107,
+   "id": 105,
+   "parent": 104,
    "tag": "button",
    "label": "",
    "text": "",
@@ -2459,7 +2390,7 @@
    }
   },
   {
-   "id": 109,
+   "id": 106,
    "parent": 68,
    "tag": "urbi-card",
    "label": "Valores do teste",
@@ -2482,8 +2413,8 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 110,
-   "parent": 109,
+   "id": 107,
+   "parent": 106,
    "tag": "span",
    "label": "",
    "text": "Valores do teste",
@@ -2504,8 +2435,8 @@
    }
   },
   {
-   "id": 111,
-   "parent": 110,
+   "id": 108,
+   "parent": 107,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
@@ -2527,8 +2458,8 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 112,
-   "parent": 109,
+   "id": 109,
+   "parent": 106,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
@@ -2550,8 +2481,8 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 113,
-   "parent": 112,
+   "id": 110,
+   "parent": 109,
    "tag": "urbi-grid",
    "label": "",
    "text": "",
@@ -2573,8 +2504,8 @@
    "primitivo": "urbi-grid"
   },
   {
-   "id": 114,
-   "parent": 113,
+   "id": 111,
+   "parent": 110,
    "tag": "urbi-input-numero",
    "label": "Pedido (R$)",
    "text": "",
@@ -2596,8 +2527,8 @@
    "primitivo": "urbi-input-numero"
   },
   {
-   "id": 115,
-   "parent": 114,
+   "id": 112,
+   "parent": 111,
    "tag": "label",
    "label": "",
    "text": "Pedido (R$)",
@@ -2618,8 +2549,8 @@
    }
   },
   {
-   "id": 116,
-   "parent": 114,
+   "id": 113,
+   "parent": 111,
    "tag": "input",
    "label": "",
    "text": "",
@@ -2640,8 +2571,8 @@
    }
   },
   {
-   "id": 117,
-   "parent": 113,
+   "id": 114,
+   "parent": 110,
    "tag": "urbi-input-numero",
    "label": "Alvo (R$)",
    "text": "",
@@ -2663,8 +2594,8 @@
    "primitivo": "urbi-input-numero"
   },
   {
-   "id": 118,
-   "parent": 117,
+   "id": 115,
+   "parent": 114,
    "tag": "label",
    "label": "",
    "text": "Alvo (R$)",
@@ -2685,8 +2616,8 @@
    }
   },
   {
-   "id": 119,
-   "parent": 117,
+   "id": 116,
+   "parent": 114,
    "tag": "input",
    "label": "",
    "text": "",
@@ -2707,8 +2638,8 @@
    }
   },
   {
-   "id": 120,
-   "parent": 113,
+   "id": 117,
+   "parent": 110,
    "tag": "urbi-input-numero",
    "label": "Mínimo do proprietário (R$)",
    "text": "",
@@ -2730,8 +2661,8 @@
    "primitivo": "urbi-input-numero"
   },
   {
-   "id": 121,
-   "parent": 120,
+   "id": 118,
+   "parent": 117,
    "tag": "label",
    "label": "",
    "text": "Mínimo do proprietário (R$)",
@@ -2752,8 +2683,8 @@
    }
   },
   {
-   "id": 122,
-   "parent": 120,
+   "id": 119,
+   "parent": 117,
    "tag": "input",
    "label": "",
    "text": "",
@@ -2774,8 +2705,8 @@
    }
   },
   {
-   "id": 123,
-   "parent": 113,
+   "id": 120,
+   "parent": 110,
    "tag": "urbi-input-numero",
    "label": "Oferta do comprador (R$)",
    "text": "",
@@ -2797,8 +2728,8 @@
    "primitivo": "urbi-input-numero"
   },
   {
-   "id": 124,
-   "parent": 123,
+   "id": 121,
+   "parent": 120,
    "tag": "label",
    "label": "",
    "text": "Oferta do comprador (R$)",
@@ -2819,8 +2750,8 @@
    }
   },
   {
-   "id": 125,
-   "parent": 123,
+   "id": 122,
+   "parent": 120,
    "tag": "input",
    "label": "",
    "text": "",
@@ -2841,8 +2772,8 @@
    }
   },
   {
-   "id": 126,
-   "parent": 113,
+   "id": 123,
+   "parent": 110,
    "tag": "urbi-input-numero",
    "label": "Teto do comprador (R$)",
    "text": "",
@@ -2864,8 +2795,8 @@
    "primitivo": "urbi-input-numero"
   },
   {
-   "id": 127,
-   "parent": 126,
+   "id": 124,
+   "parent": 123,
    "tag": "label",
    "label": "",
    "text": "Teto do comprador (R$)",
@@ -2886,8 +2817,8 @@
    }
   },
   {
-   "id": 128,
-   "parent": 126,
+   "id": 125,
+   "parent": 123,
    "tag": "input",
    "label": "",
    "text": "",
@@ -2908,8 +2839,8 @@
    }
   },
   {
-   "id": 129,
-   "parent": 112,
+   "id": 126,
+   "parent": 109,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Só você vê. São números de teste, não os de um negócio de verdade.",

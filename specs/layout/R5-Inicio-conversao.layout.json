@@ -8,7 +8,7 @@
  "moldura": "área da app dentro do shell (o contêiner da app), 390 px de largura (viewport 390), a partir do topo da área da app; sem a barra do shell",
  "viewport": {
   "largura": 390,
-  "altura_conteudo": 1519
+  "altura_conteudo": 1411
  },
  "unidade": "px relativos ao canto superior esquerdo da área capturada",
  "mockup": "specs/telas/rodada5/telas/inicio2.js",
@@ -27,7 +27,7 @@
     "x": 0,
     "y": 0,
     "w": 390,
-    "h": 1519
+    "h": 1411
    },
    "style": {
     "display": "flex",
@@ -89,7 +89,7 @@
    "parent": 2,
    "tag": "div",
    "label": "",
-   "text": "Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 3 decisões e 4 compromissos espe",
+   "text": "Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 4 decisões e 4 compromissos espe",
    "box": {
     "x": 12,
     "y": 35,
@@ -366,7 +366,7 @@
     "x": 4,
     "y": 139,
     "w": 382,
-    "h": 1372
+    "h": 1264
    },
    "style": {
     "display": "flex",
@@ -455,7 +455,7 @@
     "x": 4,
     "y": 191,
     "w": 382,
-    "h": 1320
+    "h": 1212
    },
    "style": {
     "display": "flex",
@@ -858,7 +858,7 @@
     "x": 20,
     "y": 435,
     "w": 350,
-    "h": 1060
+    "h": 952
    },
    "style": {
     "display": "flex",
@@ -2166,7 +2166,7 @@
     "x": 20,
     "y": 1209,
     "w": 350,
-    "h": 287
+    "h": 178
    },
    "style": {
     "display": "flex",
@@ -2234,7 +2234,7 @@
     "x": 37,
     "y": 1252,
     "w": 316,
-    "h": 202
+    "h": 94
    },
    "style": {
     "display": "flex",
@@ -2257,7 +2257,7 @@
     "x": 37,
     "y": 1252,
     "w": 316,
-    "h": 73
+    "h": 94
    },
    "style": {
     "display": "flex",
@@ -2275,12 +2275,12 @@
    "parent": 99,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "De cada 100 visitas à sua Página, 9 viram contato. Anúncio com todas as fotos co",
+   "text": "O passo que mais perde é \"contato vira visita\": 16 contatos ainda não marcaram v",
    "box": {
     "x": 37,
     "y": 1252,
     "w": 316,
-    "h": 41
+    "h": 61
    },
    "style": {
     "display": "flex",
@@ -2301,7 +2301,7 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1300,
+    "y": 1321,
     "w": 316,
     "h": 25
    },
@@ -2321,11 +2321,11 @@
    "parent": 101,
    "tag": "urbi-botao",
    "label": "",
-   "text": "Ver a qualidade dos anúncios",
+   "text": "Ver os 16 clientes",
    "box": {
     "x": 37,
-    "y": 1300,
-    "w": 177,
+    "y": 1321,
+    "w": 109,
     "h": 25
    },
    "style": {
@@ -2347,8 +2347,8 @@
    "text": "",
    "box": {
     "x": 37,
-    "y": 1300,
-    "w": 177,
+    "y": 1321,
+    "w": 109,
     "h": 25
    },
    "style": {
@@ -2363,241 +2363,13 @@
   },
   {
    "id": 104,
-   "parent": 98,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 1326,
-    "w": 316,
-    "h": 53
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 105,
-   "parent": 104,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "16 contatos ainda não marcaram visita.",
-   "box": {
-    "x": 37,
-    "y": 1326,
-    "w": 316,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 106,
-   "parent": 104,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 1354,
-    "w": 316,
-    "h": 25
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 107,
-   "parent": 106,
-   "tag": "urbi-botao",
-   "label": "",
-   "text": "Ver esses clientes",
-   "box": {
-    "x": 37,
-    "y": 1354,
-    "w": 111,
-    "h": 25
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-botao"
-  },
-  {
-   "id": 108,
-   "parent": 107,
-   "tag": "button",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 1354,
-    "w": 111,
-    "h": 25
-   },
-   "style": {
-    "display": "inline-flex",
-    "direction": "row",
-    "gap": "6px",
-    "padding": "4px",
-    "radius": "8px",
-    "font": "12px/600",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 109,
-   "parent": 98,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 1380,
-    "w": 316,
-    "h": 73
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 110,
-   "parent": 109,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "O Instagram trouxe 8 contatos e nenhuma venda até agora.",
-   "box": {
-    "x": 37,
-    "y": 1380,
-    "w": 316,
-    "h": 41
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 111,
-   "parent": 109,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 1429,
-    "w": 316,
-    "h": 25
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 112,
-   "parent": 111,
-   "tag": "urbi-botao",
-   "label": "",
-   "text": "Abrir o Estúdio",
-   "box": {
-    "x": 37,
-    "y": 1429,
-    "w": 95,
-    "h": 25
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-botao"
-  },
-  {
-   "id": 113,
-   "parent": 112,
-   "tag": "button",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 37,
-    "y": 1429,
-    "w": 95,
-    "h": 25
-   },
-   "style": {
-    "display": "inline-flex",
-    "direction": "row",
-    "gap": "6px",
-    "padding": "4px",
-    "radius": "8px",
-    "font": "12px/600",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 114,
    "parent": 95,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 37,
-    "y": 1454,
+    "y": 1345,
     "w": 316,
     "h": 25
    },
@@ -2613,14 +2385,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 115,
-   "parent": 114,
+   "id": 105,
+   "parent": 104,
    "tag": "urbi-botao",
    "label": "",
    "text": "Outros relatórios",
    "box": {
     "x": 248,
-    "y": 1454,
+    "y": 1345,
     "w": 105,
     "h": 25
    },
@@ -2636,14 +2408,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 116,
-   "parent": 115,
+   "id": 106,
+   "parent": 105,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 248,
-    "y": 1454,
+    "y": 1345,
     "w": 105,
     "h": 25
    },

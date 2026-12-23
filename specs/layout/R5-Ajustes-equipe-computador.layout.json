@@ -1165,7 +1165,7 @@
     "x": 414,
     "y": 171,
     "w": 986,
-    "h": 140
+    "h": 202
    },
    "style": {
     "display": "flex",
@@ -1233,7 +1233,7 @@
     "x": 431,
     "y": 214,
     "w": 952,
-    "h": 80
+    "h": 142
    },
    "style": {
     "display": "flex",
@@ -1456,12 +1456,79 @@
   {
    "id": 65,
    "parent": 55,
+   "tag": "urbi-select",
+   "label": "Conduz as negociações novas",
+   "text": "",
+   "box": {
+    "x": 431,
+    "y": 269,
+    "w": 952,
+    "h": 54
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "16px/400",
+    "bg": "rgba(0, 0, 0, 0)"
+   },
+   "primitivo": "urbi-select"
+  },
+  {
+   "id": 66,
+   "parent": 65,
+   "tag": "label",
+   "label": "",
+   "text": "Conduz as negociações novas",
+   "box": {
+    "x": 431,
+    "y": 269,
+    "w": 952,
+    "h": 14
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "0px",
+    "radius": "0px",
+    "font": "12px/700",
+    "bg": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": 67,
+   "parent": 65,
+   "tag": "select",
+   "label": "",
+   "text": "",
+   "box": {
+    "x": 431,
+    "y": 287,
+    "w": 952,
+    "h": 36
+   },
+   "style": {
+    "display": "block",
+    "direction": "row",
+    "gap": "normal",
+    "padding": "8px 10px",
+    "radius": "8px",
+    "font": "14px/400",
+    "bg": "rgba(255, 255, 255, 0.08)"
+   }
+  },
+  {
+   "id": 68,
+   "parent": 55,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 431,
-    "y": 269,
+    "y": 331,
     "w": 952,
     "h": 25
    },
@@ -1477,14 +1544,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 66,
-   "parent": 65,
+   "id": 69,
+   "parent": 68,
    "tag": "urbi-botao",
    "label": "",
    "text": "Ajustar o Negociador",
    "box": {
     "x": 1233,
-    "y": 269,
+    "y": 331,
     "w": 150,
     "h": 25
    },
@@ -1500,14 +1567,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 67,
-   "parent": 66,
+   "id": 70,
+   "parent": 69,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 1233,
-    "y": 269,
+    "y": 331,
     "w": 150,
     "h": 25
    },
@@ -1522,14 +1589,14 @@
    }
   },
   {
-   "id": 68,
-   "parent": 67,
+   "id": 71,
+   "parent": 70,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 1237,
-    "y": 275,
+    "y": 337,
     "w": 15,
     "h": 12
    },
@@ -1545,14 +1612,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 69,
+   "id": 72,
    "parent": 48,
    "tag": "urbi-card",
    "label": "Negociador humano (opcional)",
    "text": "",
    "box": {
     "x": 414,
-    "y": 323,
+    "y": 385,
     "w": 986,
     "h": 183
    },
@@ -1568,14 +1635,14 @@
    "primitivo": "urbi-card"
   },
   {
-   "id": 70,
-   "parent": 69,
+   "id": 73,
+   "parent": 72,
    "tag": "span",
    "label": "",
    "text": "Negociador humano (opcional)",
    "box": {
     "x": 431,
-    "y": 338,
+    "y": 400,
     "w": 948,
     "h": 16
    },
@@ -1590,14 +1657,14 @@
    }
   },
   {
-   "id": 71,
-   "parent": 70,
+   "id": 74,
+   "parent": 73,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 431,
-    "y": 338,
+    "y": 400,
     "w": 16,
     "h": 13
    },
@@ -1613,14 +1680,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 72,
-   "parent": 69,
+   "id": 75,
+   "parent": 72,
    "tag": "urbi-stack",
    "label": "",
    "text": "",
    "box": {
     "x": 431,
-    "y": 366,
+    "y": 428,
     "w": 952,
     "h": 123
    },
@@ -1636,14 +1703,14 @@
    "primitivo": "urbi-stack"
   },
   {
-   "id": 73,
-   "parent": 72,
+   "id": 76,
+   "parent": 75,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Se preferir, convide uma pessoa de confiança para negociar no seu lugar em algun",
    "box": {
     "x": 431,
-    "y": 366,
+    "y": 428,
     "w": 952,
     "h": 38
    },
@@ -1659,14 +1726,14 @@
    "primitivo": "urbi-prosa"
   },
   {
-   "id": 74,
-   "parent": 72,
+   "id": 77,
+   "parent": 75,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 431,
-    "y": 411,
+    "y": 473,
     "w": 952,
     "h": 52
    },
@@ -1682,14 +1749,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 75,
-   "parent": 74,
+   "id": 78,
+   "parent": 77,
    "tag": "urbi-input",
    "label": "E-mail da pessoa",
    "text": "",
    "box": {
     "x": 431,
-    "y": 411,
+    "y": 473,
     "w": 203,
     "h": 52
    },
@@ -1705,14 +1772,14 @@
    "primitivo": "urbi-input"
   },
   {
-   "id": 76,
-   "parent": 75,
+   "id": 79,
+   "parent": 78,
    "tag": "label",
    "label": "",
    "text": "E-mail da pessoa",
    "box": {
     "x": 431,
-    "y": 411,
+    "y": 473,
     "w": 203,
     "h": 14
    },
@@ -1727,14 +1794,14 @@
    }
   },
   {
-   "id": 77,
-   "parent": 75,
+   "id": 80,
+   "parent": 78,
    "tag": "input",
    "label": "",
    "text": "",
    "box": {
     "x": 442,
-    "y": 430,
+    "y": 492,
     "w": 181,
     "h": 32
    },
@@ -1749,14 +1816,14 @@
    }
   },
   {
-   "id": 78,
-   "parent": 74,
+   "id": 81,
+   "parent": 77,
    "tag": "urbi-botao",
    "label": "",
    "text": "Convidar",
    "box": {
     "x": 642,
-    "y": 429,
+    "y": 491,
     "w": 111,
     "h": 34
    },
@@ -1772,14 +1839,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 79,
-   "parent": 78,
+   "id": 82,
+   "parent": 81,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 642,
-    "y": 429,
+    "y": 491,
     "w": 111,
     "h": 34
    },
@@ -1794,14 +1861,14 @@
    }
   },
   {
-   "id": 80,
-   "parent": 79,
+   "id": 83,
+   "parent": 82,
    "tag": "urbi-icone",
    "label": "",
    "text": "",
    "box": {
     "x": 658,
-    "y": 440,
+    "y": 502,
     "w": 16,
     "h": 13
    },
@@ -1817,14 +1884,14 @@
    "primitivo": "urbi-icone"
   },
   {
-   "id": 81,
-   "parent": 72,
+   "id": 84,
+   "parent": 75,
    "tag": "urbi-prosa",
    "label": "",
    "text": "Ninguém convidado ainda.",
    "box": {
     "x": 431,
-    "y": 471,
+    "y": 533,
     "w": 952,
     "h": 17
    },

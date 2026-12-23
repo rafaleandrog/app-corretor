@@ -226,36 +226,36 @@ imagem foi capturada; a cor não é normativa), `mockup` (o fonte da tela) e `ro
 | Referência | Tela | Computador | Celular | Medidas |
 |---|---|---|---|---|
 | **Início** | | | | |
-| `R5-Inicio` | Início · Hoje | [1440 × 612](png/R5-Inicio-computador.png) | [390 × 1525](png/R5-Inicio.png) | `R5-Inicio-computador.layout.json` · `R5-Inicio.layout.json` |
-| `R5-Inicio-conversao` | Início · Conversão | [1440 × 852](png/R5-Inicio-conversao-computador.png) | [390 × 1519](png/R5-Inicio-conversao.png) | `R5-Inicio-conversao-computador.layout.json` · `R5-Inicio-conversao.layout.json` |
-| `R5-Inicio-primeiro-uso` | Início · primeiro uso | [1440 × 652](png/R5-Inicio-primeiro-uso-computador.png) | [390 × 1283](png/R5-Inicio-primeiro-uso.png) | `R5-Inicio-primeiro-uso-computador.layout.json` · `R5-Inicio-primeiro-uso.layout.json` |
+| `R5-Inicio` | Início · Hoje | [1440 × 612](png/R5-Inicio-computador.png) | [390 × 1505](png/R5-Inicio.png) | `R5-Inicio-computador.layout.json` · `R5-Inicio.layout.json` |
+| `R5-Inicio-conversao` | Início · Conversão | [1440 × 852](png/R5-Inicio-conversao-computador.png) | [390 × 1411](png/R5-Inicio-conversao.png) | `R5-Inicio-conversao-computador.layout.json` · `R5-Inicio-conversao.layout.json` |
+| `R5-Inicio-primeiro-uso` | Início · primeiro uso | [1440 × 665](png/R5-Inicio-primeiro-uso-computador.png) | [390 × 1280](png/R5-Inicio-primeiro-uso.png) | `R5-Inicio-primeiro-uso-computador.layout.json` · `R5-Inicio-primeiro-uso.layout.json` |
 | `R5-Inicio-tarefas` | Início · Tarefas e agenda | [1440 × 1112](png/R5-Inicio-tarefas-computador.png) | [390 × 1985](png/R5-Inicio-tarefas.png) | `R5-Inicio-tarefas-computador.layout.json` · `R5-Inicio-tarefas.layout.json` |
 | **Para você** | | | | |
-| `R5-Para-voce` | Para você · decisão escolhida | [1440 × 682](png/R5-Para-voce-computador.png) | [390 × 924](png/R5-Para-voce.png) | `R5-Para-voce-computador.layout.json` · `R5-Para-voce.layout.json` |
-| `R5-Para-voce-decisao` | Para você · a decisão aberta (celular) | — | [390 × 925](png/R5-Para-voce-decisao.png) | `R5-Para-voce-decisao.layout.json` |
-| `R5-Para-voce-feito` | Para você · feito por um agente, com Desfazer | [1440 × 643](png/R5-Para-voce-feito-computador.png) | [390 × 531](png/R5-Para-voce-feito.png) | `R5-Para-voce-feito-computador.layout.json` · `R5-Para-voce-feito.layout.json` |
+| `R5-Para-voce` | Para você · decisão escolhida | [1440 × 705](png/R5-Para-voce-computador.png) | [390 × 1025](png/R5-Para-voce.png) | `R5-Para-voce-computador.layout.json` · `R5-Para-voce.layout.json` |
+| `R5-Para-voce-decisao` | Para você · a decisão aberta (celular) | — | [390 × 920](png/R5-Para-voce-decisao.png) | `R5-Para-voce-decisao.layout.json` |
+| `R5-Para-voce-feito` | Para você · feito por um agente, com Desfazer | [1440 × 705](png/R5-Para-voce-feito-computador.png) | [390 × 437](png/R5-Para-voce-feito.png) | `R5-Para-voce-feito-computador.layout.json` · `R5-Para-voce-feito.layout.json` |
 | **Clientes** | | | | |
-| `R5-Cliente` | Ficha do cliente · Visão geral | [1440 × 813](png/R5-Cliente-computador.png) | [390 × 1872](png/R5-Cliente.png) | `R5-Cliente-computador.layout.json` · `R5-Cliente.layout.json` |
-| `R5-Cliente-atividade` | Ficha do cliente · Atividade | [1440 × 911](png/R5-Cliente-atividade-computador.png) | [390 × 1688](png/R5-Cliente-atividade.png) | `R5-Cliente-atividade-computador.layout.json` · `R5-Cliente-atividade.layout.json` |
+| `R5-Cliente` | Ficha do cliente · Visão geral | [1440 × 838](png/R5-Cliente-computador.png) | [390 × 1877](png/R5-Cliente.png) | `R5-Cliente-computador.layout.json` · `R5-Cliente.layout.json` |
+| `R5-Cliente-atividade` | Ficha do cliente · Atividade | [1440 × 911](png/R5-Cliente-atividade-computador.png) | [390 × 1668](png/R5-Cliente-atividade.png) | `R5-Cliente-atividade-computador.layout.json` · `R5-Cliente-atividade.layout.json` |
 | `R5-Cliente-conversa` | Ficha do cliente · Conversa | [1440 × 859](png/R5-Cliente-conversa-computador.png) | [390 × 1596](png/R5-Cliente-conversa.png) | `R5-Cliente-conversa-computador.layout.json` · `R5-Cliente-conversa.layout.json` |
-| `R5-Cliente-dados` | Ficha do cliente · Dados | [1440 × 1055](png/R5-Cliente-dados-computador.png) | [390 × 2334](png/R5-Cliente-dados.png) | `R5-Cliente-dados-computador.layout.json` · `R5-Cliente-dados.layout.json` |
+| `R5-Cliente-dados` | Ficha do cliente · Dados | [1440 × 1055](png/R5-Cliente-dados-computador.png) | [390 × 2277](png/R5-Cliente-dados.png) | `R5-Cliente-dados-computador.layout.json` · `R5-Cliente-dados.layout.json` |
 | `R5-Cliente-imoveis` | Ficha do cliente · Imóveis | [1440 × 887](png/R5-Cliente-imoveis-computador.png) | [390 × 1818](png/R5-Cliente-imoveis.png) | `R5-Cliente-imoveis-computador.layout.json` · `R5-Cliente-imoveis.layout.json` |
-| `R5-Cliente-negocio` | Ficha do cliente · Negócio | [1440 × 1101](png/R5-Cliente-negocio-computador.png) | [390 × 2227](png/R5-Cliente-negocio.png) | `R5-Cliente-negocio-computador.layout.json` · `R5-Cliente-negocio.layout.json` |
+| `R5-Cliente-negocio` | Ficha do cliente · Negócio | [1440 × 1126](png/R5-Cliente-negocio-computador.png) | [390 × 2284](png/R5-Cliente-negocio.png) | `R5-Cliente-negocio-computador.layout.json` · `R5-Cliente-negocio.layout.json` |
 | `R5-Clientes` | Clientes · Lista | [1440 × 640](png/R5-Clientes-computador.png) | [390 × 846](png/R5-Clientes.png) | `R5-Clientes-computador.layout.json` · `R5-Clientes.layout.json` |
 | `R5-Clientes-funil` | Clientes · Funil | [1440 × 524](png/R5-Clientes-funil-computador.png) | [390 × 583](png/R5-Clientes-funil.png) | `R5-Clientes-funil-computador.layout.json` · `R5-Clientes-funil.layout.json` |
 | `R5-Clientes-negociacoes` | Clientes · Negociações | [1440 × 437](png/R5-Clientes-negociacoes-computador.png) | [390 × 533](png/R5-Clientes-negociacoes.png) | `R5-Clientes-negociacoes-computador.layout.json` · `R5-Clientes-negociacoes.layout.json` |
 | `R5-Importar` | Importar clientes | [1440 × 1200](png/R5-Importar-computador.png) | [390 × 1888](png/R5-Importar.png) | `R5-Importar-computador.layout.json` · `R5-Importar.layout.json` |
-| `R5-Negocio` | Negócio | [1440 × 696](png/R5-Negocio-computador.png) | [390 × 1506](png/R5-Negocio.png) | `R5-Negocio-computador.layout.json` · `R5-Negocio.layout.json` |
+| `R5-Negocio` | Negócio | [1440 × 716](png/R5-Negocio-computador.png) | [390 × 1531](png/R5-Negocio.png) | `R5-Negocio-computador.layout.json` · `R5-Negocio.layout.json` |
 | **Imóveis** | | | | |
 | `R5-Imoveis` | Imóveis · carteira | [1440 × 477](png/R5-Imoveis-computador.png) | [390 × 476](png/R5-Imoveis.png) | `R5-Imoveis-computador.layout.json` · `R5-Imoveis.layout.json` |
 | `R5-Imovel` | Ficha do imóvel · Visão geral | [1440 × 751](png/R5-Imovel-computador.png) | [390 × 2077](png/R5-Imovel.png) | `R5-Imovel-computador.layout.json` · `R5-Imovel.layout.json` |
 | `R5-Imovel-arquivos` | Ficha do imóvel · Arquivos | [1440 × 1280](png/R5-Imovel-arquivos-computador.png) | [390 × 2194](png/R5-Imovel-arquivos.png) | `R5-Imovel-arquivos-computador.layout.json` · `R5-Imovel-arquivos.layout.json` |
 | `R5-Imovel-interessados` | Ficha do imóvel · Interessados | [1440 × 878](png/R5-Imovel-interessados-computador.png) | [390 × 1997](png/R5-Imovel-interessados.png) | `R5-Imovel-interessados-computador.layout.json` · `R5-Imovel-interessados.layout.json` |
-| `R5-Imovel-reservado` | Ficha do imóvel · Reservado | [1440 × 725](png/R5-Imovel-reservado-computador.png) | [390 × 1991](png/R5-Imovel-reservado.png) | `R5-Imovel-reservado-computador.layout.json` · `R5-Imovel-reservado.layout.json` |
-| `R5-Novo-imovel` | Novo imóvel | [1440 × 1504](png/R5-Novo-imovel-computador.png) | [390 × 2589](png/R5-Novo-imovel.png) | `R5-Novo-imovel-computador.layout.json` · `R5-Novo-imovel.layout.json` |
+| `R5-Imovel-reservado` | Ficha do imóvel · Reservado | [1440 × 746](png/R5-Imovel-reservado-computador.png) | [390 × 2003](png/R5-Imovel-reservado.png) | `R5-Imovel-reservado-computador.layout.json` · `R5-Imovel-reservado.layout.json` |
+| `R5-Novo-imovel` | Novo imóvel | [1440 × 1628](png/R5-Novo-imovel-computador.png) | [390 × 2925](png/R5-Novo-imovel.png) | `R5-Novo-imovel-computador.layout.json` · `R5-Novo-imovel.layout.json` |
 | **Estúdio** | | | | |
 | `R5-Estudio` | Estúdio · peças e a peça escolhida | [1440 × 904](png/R5-Estudio-computador.png) | [390 × 944](png/R5-Estudio.png) | `R5-Estudio-computador.layout.json` · `R5-Estudio.layout.json` |
-| `R5-Estudio-peca` | Estúdio · a peça aberta (celular) | — | [390 × 1082](png/R5-Estudio-peca.png) | `R5-Estudio-peca.layout.json` |
+| `R5-Estudio-peca` | Estúdio · a peça aberta (celular) | — | [390 × 1143](png/R5-Estudio-peca.png) | `R5-Estudio-peca.layout.json` |
 | `R5-Nova-peca` | Estúdio · Nova peça | [1440 × 584](png/R5-Nova-peca-computador.png) | [390 × 545](png/R5-Nova-peca.png) | `R5-Nova-peca-computador.layout.json` · `R5-Nova-peca.layout.json` |
 | **Página** | | | | |
 | `R5-Pagina-aparencia` | Página · Aparência | [1440 × 1182](png/R5-Pagina-aparencia-computador.png) | [390 × 1100](png/R5-Pagina-aparencia.png) | `R5-Pagina-aparencia-computador.layout.json` · `R5-Pagina-aparencia.layout.json` |
@@ -263,13 +263,13 @@ imagem foi capturada; a cor não é normativa), `mockup` (o fonte da tela) e `ro
 | `R5-Pagina-endereco` | Página · Endereço | [1440 × 1182](png/R5-Pagina-endereco-computador.png) | [390 × 800](png/R5-Pagina-endereco.png) | `R5-Pagina-endereco-computador.layout.json` · `R5-Pagina-endereco.layout.json` |
 | `R5-Pagina-numeros` | Página · Números | [1440 × 1182](png/R5-Pagina-numeros-computador.png) | [390 × 1081](png/R5-Pagina-numeros.png) | `R5-Pagina-numeros-computador.layout.json` · `R5-Pagina-numeros.layout.json` |
 | **Ajustes** | | | | |
-| `R5-Ajustes` | Ajustes · Seu perfil (no celular, só o menu) | [1440 × 1225](png/R5-Ajustes-computador.png) | [390 × 797](png/R5-Ajustes.png) | `R5-Ajustes-computador.layout.json` · `R5-Ajustes.layout.json` |
-| `R5-Ajustes-agente` | Ajustes · Mensageiro · Permissões | [1440 × 1137](png/R5-Ajustes-agente-computador.png) | [390 × 1723](png/R5-Ajustes-agente.png) | `R5-Ajustes-agente-computador.layout.json` · `R5-Ajustes-agente.layout.json` |
-| `R5-Ajustes-agente-historico` | Ajustes · Mensageiro · Histórico | [1440 × 762](png/R5-Ajustes-agente-historico-computador.png) | [390 × 958](png/R5-Ajustes-agente-historico.png) | `R5-Ajustes-agente-historico-computador.layout.json` · `R5-Ajustes-agente-historico.layout.json` |
-| `R5-Ajustes-agente-o-que-faz` | Ajustes · Mensageiro · O que faz | [1440 × 762](png/R5-Ajustes-agente-o-que-faz-computador.png) | [390 × 821](png/R5-Ajustes-agente-o-que-faz.png) | `R5-Ajustes-agente-o-que-faz-computador.layout.json` · `R5-Ajustes-agente-o-que-faz.layout.json` |
-| `R5-Ajustes-agentes` | Ajustes · Agentes | [1440 × 762](png/R5-Ajustes-agentes-computador.png) | [390 × 1127](png/R5-Ajustes-agentes.png) | `R5-Ajustes-agentes-computador.layout.json` · `R5-Ajustes-agentes.layout.json` |
+| `R5-Ajustes` | Ajustes · Seu perfil (no celular, só o menu) | [1440 × 1363](png/R5-Ajustes-computador.png) | [390 × 797](png/R5-Ajustes.png) | `R5-Ajustes-computador.layout.json` · `R5-Ajustes.layout.json` |
+| `R5-Ajustes-agente` | Ajustes · Mensageiro (só as permissões) | [1440 × 956](png/R5-Ajustes-agente-computador.png) | [390 × 1508](png/R5-Ajustes-agente.png) | `R5-Ajustes-agente-computador.layout.json` · `R5-Ajustes-agente.layout.json` |
+| `R5-Ajustes-agente-historico` | Ajustes · Atendente do site · Histórico | [1440 × 762](png/R5-Ajustes-agente-historico-computador.png) | [390 × 922](png/R5-Ajustes-agente-historico.png) | `R5-Ajustes-agente-historico-computador.layout.json` · `R5-Ajustes-agente-historico.layout.json` |
+| `R5-Ajustes-agente-o-que-faz` | Ajustes · Atendente do site · O que faz | [1440 × 762](png/R5-Ajustes-agente-o-que-faz-computador.png) | [390 × 1036](png/R5-Ajustes-agente-o-que-faz.png) | `R5-Ajustes-agente-o-que-faz-computador.layout.json` · `R5-Ajustes-agente-o-que-faz.layout.json` |
+| `R5-Ajustes-agentes` | Ajustes · Agentes | [1440 × 762](png/R5-Ajustes-agentes-computador.png) | [390 × 1193](png/R5-Ajustes-agentes.png) | `R5-Ajustes-agentes-computador.layout.json` · `R5-Ajustes-agentes.layout.json` |
 | `R5-Ajustes-avisos` | Ajustes · Avisos | [1440 × 762](png/R5-Ajustes-avisos-computador.png) | [390 × 750](png/R5-Ajustes-avisos.png) | `R5-Ajustes-avisos-computador.layout.json` · `R5-Ajustes-avisos.layout.json` |
-| `R5-Ajustes-equipe` | Ajustes · Equipe | [1440 × 762](png/R5-Ajustes-equipe-computador.png) | [390 × 663](png/R5-Ajustes-equipe.png) | `R5-Ajustes-equipe-computador.layout.json` · `R5-Ajustes-equipe.layout.json` |
+| `R5-Ajustes-equipe` | Ajustes · Equipe | [1440 × 762](png/R5-Ajustes-equipe-computador.png) | [390 × 725](png/R5-Ajustes-equipe.png) | `R5-Ajustes-equipe-computador.layout.json` · `R5-Ajustes-equipe.layout.json` |
 | `R5-Ajustes-funil` | Ajustes · Funil e abordagens · Compra | [1440 × 762](png/R5-Ajustes-funil-computador.png) | [390 × 721](png/R5-Ajustes-funil.png) | `R5-Ajustes-funil-computador.layout.json` · `R5-Ajustes-funil.layout.json` |
 | `R5-Ajustes-funil-abordagens` | Ajustes · Funil e abordagens · Abordagens | [1440 × 762](png/R5-Ajustes-funil-abordagens-computador.png) | [390 × 762](png/R5-Ajustes-funil-abordagens.png) | `R5-Ajustes-funil-abordagens-computador.layout.json` · `R5-Ajustes-funil-abordagens.layout.json` |
 | `R5-Ajustes-funil-venda` | Ajustes · Funil e abordagens · Venda e captação | [1440 × 762](png/R5-Ajustes-funil-venda-computador.png) | [390 × 738](png/R5-Ajustes-funil-venda.png) | `R5-Ajustes-funil-venda-computador.layout.json` · `R5-Ajustes-funil-venda.layout.json` |
@@ -278,9 +278,9 @@ imagem foi capturada; a cor não é normativa), `mockup` (o fonte da tela) e `ro
 | `R5-Ajustes-negociador` | Ajustes · Negociador · Quando entra | [1440 × 762](png/R5-Ajustes-negociador-computador.png) | [390 × 713](png/R5-Ajustes-negociador.png) | `R5-Ajustes-negociador-computador.layout.json` · `R5-Ajustes-negociador.layout.json` |
 | `R5-Ajustes-negociador-estilo` | Ajustes · Negociador · Estilo e regras | [1440 × 904](png/R5-Ajustes-negociador-estilo-computador.png) | [390 × 1398](png/R5-Ajustes-negociador-estilo.png) | `R5-Ajustes-negociador-estilo-computador.layout.json` · `R5-Ajustes-negociador-estilo.layout.json` |
 | `R5-Ajustes-negociador-instrucoes` | Ajustes · Negociador · Instruções e objeções | [1440 × 1084](png/R5-Ajustes-negociador-instrucoes-computador.png) | [390 × 1469](png/R5-Ajustes-negociador-instrucoes.png) | `R5-Ajustes-negociador-instrucoes-computador.layout.json` · `R5-Ajustes-negociador-instrucoes.layout.json` |
-| `R5-Ajustes-negociador-testar` | Ajustes · Negociador · Testar | [1440 × 921](png/R5-Ajustes-negociador-testar-computador.png) | [390 × 1302](png/R5-Ajustes-negociador-testar.png) | `R5-Ajustes-negociador-testar-computador.layout.json` · `R5-Ajustes-negociador-testar.layout.json` |
-| `R5-Ajustes-perfil` | Ajustes · Seu perfil (página do celular) | — | [390 × 1511](png/R5-Ajustes-perfil.png) | `R5-Ajustes-perfil.layout.json` |
-| `R5-Ajustes-privacidade` | Ajustes · Privacidade | [1440 × 762](png/R5-Ajustes-privacidade-computador.png) | [390 × 528](png/R5-Ajustes-privacidade.png) | `R5-Ajustes-privacidade-computador.layout.json` · `R5-Ajustes-privacidade.layout.json` |
+| `R5-Ajustes-negociador-testar` | Ajustes · Negociador · Testar | [1440 × 921](png/R5-Ajustes-negociador-testar-computador.png) | [390 × 1271](png/R5-Ajustes-negociador-testar.png) | `R5-Ajustes-negociador-testar-computador.layout.json` · `R5-Ajustes-negociador-testar.layout.json` |
+| `R5-Ajustes-perfil` | Ajustes · Seu perfil (página do celular) | — | [390 × 1829](png/R5-Ajustes-perfil.png) | `R5-Ajustes-perfil.layout.json` |
+| `R5-Ajustes-privacidade` | Ajustes · Privacidade | [1440 × 762](png/R5-Ajustes-privacidade-computador.png) | [390 × 548](png/R5-Ajustes-privacidade.png) | `R5-Ajustes-privacidade-computador.layout.json` · `R5-Ajustes-privacidade.layout.json` |
 | `R5-Ajustes-whatsapp` | Ajustes · WhatsApp | [1440 × 762](png/R5-Ajustes-whatsapp-computador.png) | [390 × 511](png/R5-Ajustes-whatsapp.png) | `R5-Ajustes-whatsapp-computador.layout.json` · `R5-Ajustes-whatsapp.layout.json` |
 | **Janelas** | | | | |
 | `R5-Assistente` | Assistente · conversa com ação proposta | [1440 × 900](png/R5-Assistente-computador.png) | [390 × 844](png/R5-Assistente.png) | `R5-Assistente-computador.layout.json` · `R5-Assistente.layout.json` |

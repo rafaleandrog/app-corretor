@@ -82,7 +82,7 @@ pagina({ titulo, subtitulo, voltar?, acoes?, corpo })        urbi-shell-page (mo
 - Botão diz o que faz, com verbo: "Ver e enviar", "Decidir", "Publicar". Nunca "OK" ou "Confirmar" soltos.
 - Prazo sempre relativo e curto: "hoje, 18h", "há 12 min", "atrasado" (este em `papel="alerta"`).
 - O que só o corretor vê leva a etiqueta **"só você vê"** (mandato do proprietário, recuo, alvo).
-- Dinheiro: "R$ 1.390.000" (sem centavos em valor de imóvel); comissão com a palavra "prevista" quando não recebida.
+- Dinheiro: "R$ 1.390.000" (sem centavos em valor de imóvel); comissão com a palavra "prevista" quando ainda não foi fechada (o app não tem comissão "recebida").
 
 ## 8. Agentes
 
@@ -96,7 +96,7 @@ pagina({ titulo, subtitulo, voltar?, acoes?, corpo })        urbi-shell-page (mo
 | Estado | Como desenhar |
 |---|---|
 | Carregando | `urbi-loading mensagem="Carregando clientes…"` no lugar do conteúdo; o cabeçalho e as abas já aparecem |
-| Vazio | `urbi-estado-vazio` com ícone, uma frase do que aparece ali e uma dica; embaixo, de uma a três ações |
+| Vazio | `urbi-estado-vazio` com ícone, uma frase do que aparece ali e uma dica; embaixo, de uma a três ações. Onde a tela de hoje mostra um exemplo no vazio, ele continua, marcado como "exemplo" (Estado da Arte § 3). Número sem dado é traço e frase, nunca zero |
 | Erro | `urbi-banner variante="erro"` no topo do conteúdo, com o que aconteceu em uma frase e o botão "Tentar de novo" |
 | Sem permissão ou sem conta | o estado de página inteira que já existe (`frontend/estados.ts`); não muda |
 | Aviso que não bloqueia (ex.: sem CRECI) | `urbi-banner variante="info"` discreto com atalho; nunca erro (D-93) |

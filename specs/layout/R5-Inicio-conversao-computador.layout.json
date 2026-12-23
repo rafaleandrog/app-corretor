@@ -89,7 +89,7 @@
    "parent": 2,
    "tag": "div",
    "label": "",
-   "text": "Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 3 decisões e 4 compromissos espe",
+   "text": "Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 4 decisões e 4 compromissos espe",
    "box": {
     "x": 24,
     "y": 51,
@@ -2250,7 +2250,7 @@
     "x": 978,
     "y": 506,
     "w": 422,
-    "h": 266
+    "h": 178
    },
    "style": {
     "display": "flex",
@@ -2318,7 +2318,7 @@
     "x": 995,
     "y": 549,
     "w": 388,
-    "h": 182
+    "h": 94
    },
    "style": {
     "display": "flex",
@@ -2341,7 +2341,7 @@
     "x": 995,
     "y": 549,
     "w": 388,
-    "h": 73
+    "h": 94
    },
    "style": {
     "display": "flex",
@@ -2359,12 +2359,12 @@
    "parent": 104,
    "tag": "urbi-prosa",
    "label": "",
-   "text": "De cada 100 visitas à sua Página, 9 viram contato. Anúncio com todas as fotos co",
+   "text": "O passo que mais perde é \"contato vira visita\": 16 contatos ainda não marcaram v",
    "box": {
     "x": 995,
     "y": 549,
     "w": 388,
-    "h": 41
+    "h": 61
    },
    "style": {
     "display": "flex",
@@ -2385,7 +2385,7 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 598,
+    "y": 618,
     "w": 388,
     "h": 25
    },
@@ -2405,11 +2405,11 @@
    "parent": 106,
    "tag": "urbi-botao",
    "label": "",
-   "text": "Ver a qualidade dos anúncios",
+   "text": "Ver os 16 clientes",
    "box": {
     "x": 995,
-    "y": 598,
-    "w": 177,
+    "y": 618,
+    "w": 109,
     "h": 25
    },
    "style": {
@@ -2431,8 +2431,8 @@
    "text": "",
    "box": {
     "x": 995,
-    "y": 598,
-    "w": 177,
+    "y": 618,
+    "w": 109,
     "h": 25
    },
    "style": {
@@ -2447,241 +2447,13 @@
   },
   {
    "id": 109,
-   "parent": 103,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 995,
-    "y": 623,
-    "w": 388,
-    "h": 53
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 110,
-   "parent": 109,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "16 contatos ainda não marcaram visita.",
-   "box": {
-    "x": 995,
-    "y": 623,
-    "w": 388,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 111,
-   "parent": 109,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 995,
-    "y": 652,
-    "w": 388,
-    "h": 25
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 112,
-   "parent": 111,
-   "tag": "urbi-botao",
-   "label": "",
-   "text": "Ver esses clientes",
-   "box": {
-    "x": 995,
-    "y": 652,
-    "w": 111,
-    "h": 25
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-botao"
-  },
-  {
-   "id": 113,
-   "parent": 112,
-   "tag": "button",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 995,
-    "y": 652,
-    "w": 111,
-    "h": 25
-   },
-   "style": {
-    "display": "inline-flex",
-    "direction": "row",
-    "gap": "6px",
-    "padding": "4px",
-    "radius": "8px",
-    "font": "12px/600",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 114,
-   "parent": 103,
-   "tag": "urbi-stack",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 995,
-    "y": 678,
-    "w": 388,
-    "h": 53
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-stack"
-  },
-  {
-   "id": 115,
-   "parent": 114,
-   "tag": "urbi-prosa",
-   "label": "",
-   "text": "O Instagram trouxe 8 contatos e nenhuma venda até agora.",
-   "box": {
-    "x": 995,
-    "y": 678,
-    "w": 388,
-    "h": 20
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "14px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-prosa"
-  },
-  {
-   "id": 116,
-   "parent": 114,
-   "tag": "urbi-linha",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 995,
-    "y": 706,
-    "w": 388,
-    "h": 25
-   },
-   "style": {
-    "display": "flex",
-    "direction": "column",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-linha"
-  },
-  {
-   "id": 117,
-   "parent": 116,
-   "tag": "urbi-botao",
-   "label": "",
-   "text": "Abrir o Estúdio",
-   "box": {
-    "x": 995,
-    "y": 706,
-    "w": 95,
-    "h": 25
-   },
-   "style": {
-    "display": "block",
-    "direction": "row",
-    "gap": "normal",
-    "padding": "0px",
-    "radius": "0px",
-    "font": "16px/400",
-    "bg": "rgba(0, 0, 0, 0)"
-   },
-   "primitivo": "urbi-botao"
-  },
-  {
-   "id": 118,
-   "parent": 117,
-   "tag": "button",
-   "label": "",
-   "text": "",
-   "box": {
-    "x": 995,
-    "y": 706,
-    "w": 95,
-    "h": 25
-   },
-   "style": {
-    "display": "inline-flex",
-    "direction": "row",
-    "gap": "6px",
-    "padding": "4px",
-    "radius": "8px",
-    "font": "12px/600",
-    "bg": "rgba(0, 0, 0, 0)"
-   }
-  },
-  {
-   "id": 119,
    "parent": 100,
    "tag": "urbi-linha",
    "label": "",
    "text": "",
    "box": {
     "x": 995,
-    "y": 731,
+    "y": 643,
     "w": 388,
     "h": 25
    },
@@ -2697,14 +2469,14 @@
    "primitivo": "urbi-linha"
   },
   {
-   "id": 120,
-   "parent": 119,
+   "id": 110,
+   "parent": 109,
    "tag": "urbi-botao",
    "label": "",
    "text": "Outros relatórios",
    "box": {
     "x": 1278,
-    "y": 731,
+    "y": 643,
     "w": 105,
     "h": 25
    },
@@ -2720,14 +2492,14 @@
    "primitivo": "urbi-botao"
   },
   {
-   "id": 121,
-   "parent": 120,
+   "id": 111,
+   "parent": 110,
    "tag": "button",
    "label": "",
    "text": "",
    "box": {
     "x": 1278,
-    "y": 731,
+    "y": 643,
     "w": 105,
     "h": 25
    },

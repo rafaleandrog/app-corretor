@@ -120,6 +120,14 @@ const perfil = () => html`
       <urbi-input label="Regiões que atende" valor="Sudoeste, Lago Norte e Jardim Botânico"></urbi-input>
     </urbi-stack>
   </urbi-card>
+  <urbi-card titulo="Conta" icone="fa-solid fa-building">
+    <urbi-grid min="220px" sem-expandir>
+      <urbi-input label="Nome da conta" valor="Rafael Gualberto Imóveis" placeholder="Seu nome ou o da imobiliária"></urbi-input>
+      <urbi-select label="Tipo de conta" valor="autonomo" .opcoes=${[{ valor: 'autonomo', rotulo: 'Corretor autônomo' }, { valor: 'imobiliaria', rotulo: 'Imobiliária' }]}></urbi-select>
+      <urbi-input label="CPF ou CNPJ (opcional)"></urbi-input>
+      <urbi-input label="CRECI jurídico (imobiliária, opcional)"></urbi-input>
+    </urbi-grid>
+  </urbi-card>
   <urbi-card titulo="Sua marca" icone="fa-solid fa-palette">
     <urbi-stack>
       <urbi-seletor-arquivo label="Logo" texto="Enviar o logo" icone="fa-solid fa-image" accept="image/*" dica="PNG ou SVG, de preferência com fundo transparente."></urbi-seletor-arquivo>
@@ -146,10 +154,14 @@ const perfil = () => html`
 const ESTADO_PERFIL = 'O que o cliente vê de você, num lugar só.';
 
 // ---------------------------------------------------------------- Agentes › Agentes
-/** Os cinco agentes (comum/agentes.ts). `fixo` = sem chave: o Porteiro é sempre ligado; "Meu agente" tem ativação assistida. */
+/**
+ * Os cinco agentes (comum/agentes.ts). `fixo` = sem chave, com o estado que a rota devolve: o Porteiro só classifica;
+ * o Mensageiro chega com a conexão do WhatsApp (hoje o `PATCH /agentes/mensageiro` só grava as permissões);
+ * "Meu agente" tem ativação assistida. Só o Negociador e o Atendente do site têm chave, limite por dia e histórico.
+ */
 const AGENTES = [
-  { nome: 'Porteiro', frase: 'Lê tudo que chega e diz o que fazer com cada coisa. Não responde ninguém.', fixo: 'Sempre ligado' },
-  { nome: 'Mensageiro', frase: 'Recebe do Porteiro, decide a ação e faz o que você liberou.', ligado: true },
+  { nome: 'Porteiro', frase: 'Lê tudo que chega e diz o que fazer com cada coisa. Não responde ninguém.', fixo: 'Só classifica' },
+  { nome: 'Mensageiro', frase: 'Recebe do Porteiro, decide a ação e faz o que você liberou.', fixo: 'Chega com o WhatsApp' },
   { nome: 'Negociador', frase: 'Entra na negociação de preço, dentro do seu mandato. Preço e acordo final são sempre seus.', ligado: true },
   { nome: 'Meu agente', icone: 'fa-solid fa-robot', frase: 'O seu Claude ou ChatGPT consulta e atualiza o app por você.', fixo: 'Ativação assistida' },
   { nome: 'Atendente do site', icone: 'fa-solid fa-headset', frase: 'Responde visitantes da sua Página com o que você publicou e passa o contato para você.', ligado: true },
@@ -173,15 +185,18 @@ const agentes = () => html`
     <urbi-kpi rotulo="Passadas a você" valor="3"></urbi-kpi>
   </urbi-grid>
   <urbi-grid min="250px" sem-expandir>${AGENTES.map(cartaoAgente)}</urbi-grid>
-  <urbi-banner variante="info">Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para essa conta.</urbi-banner>`;
-const ESTADO_AGENTES = '4 de 5 ligados. Hoje resolveram 11 de 14 sem você.';
+  <urbi-banner variante="info">Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para essa conta. O Negociador recebe o mandato da negociação que você delegou a ele (o mínimo que o proprietário aceita, o alvo e a alternativa) para negociar dentro do limite; o Porteiro e o Mensageiro nunca recebem esses valores.</urbi-banner>`;
+const ESTADO_AGENTES = 'Negociador e Atendente do site ligados. Hoje resolveram 11 de 14 sem você.';
 
-// ---------------------------------------------------------------- Agentes › um agente (o Mensageiro aberto)
-const ABAS_AGENTE = ['O que faz', 'Permissões', 'Histórico'];
+// ---------------------------------------------------------------- Agentes › um agente
+// Cada agente aberto mostra só o que a rota devolve para ele (`GET /agentes`): chave onde `pode_ligar` e o estado não é
+// fixo; "Limite por dia" onde `limite` existe; "Histórico" onde há (`GET /agentes/:modelo/historico`: Negociador e
+// Atendente). Dois exemplos: o Mensageiro (só as permissões, que é o que ele tem hoje) e o Atendente do site (o resto).
+const ABAS_AGENTE = ['O que faz', 'Histórico'];
 const O_QUE_FAZ = [
-  { titulo: 'O que faz', icone: 'fa-solid fa-list-check', itens: ['Responde o cliente com o que você liberou', 'Faz uma pergunta de perfil por vez', 'Manda imóvel, seleção e o link do portal', 'Marca visita como “a confirmar”', 'Retoma o cliente que esfriou'] },
-  { titulo: 'O que pode ver', icone: 'fa-regular fa-eye', itens: ['Os imóveis publicados da sua conta', 'A sua Página e os bairros que você atende', 'As perguntas e respostas que você liberou', 'A ficha e o histórico daquele cliente'] },
-  { titulo: 'Onde nunca entra', icone: 'fa-solid fa-lock', itens: ['O mínimo, o alvo e a alternativa do proprietário', 'A sua comissão', 'As suas notas privadas', 'A ficha de outros clientes'] },
+  { titulo: 'O que faz', icone: 'fa-solid fa-list-check', itens: ['Responde dúvidas sobre os imóveis publicados', 'Sugere imóveis da sua Página', 'Oferece o seu contato quando o visitante se interessa'] },
+  { titulo: 'O que pode ver', icone: 'fa-regular fa-eye', itens: ['Imóveis publicados na Página', 'Textos da Página (Apresentação e Sobre mim)', 'Bairros que você atende', 'Suas perguntas e respostas'] },
+  { titulo: 'Onde nunca entra', icone: 'fa-solid fa-lock', itens: ['Endereço exato dos imóveis', 'Dados de proprietários', 'Comissão', 'Propostas, negociações e o seu mandato', 'Outros clientes, conversas e notas internas', 'Imóveis não publicados'] },
 ];
 /** Verbo a verbo (comum/agentes.ts, DELEGACOES_POR_MODELO.mensageiro): ligado = faz sozinho; desligado = pergunta antes. */
 const DELEGAVEIS = [
@@ -202,18 +217,18 @@ const TRAVADOS = [
   { titulo: 'Aprovar peça do Estúdio', apoio: 'Nada é publicado com o seu nome sem você ver.' },
 ];
 const HISTORICO = [
-  { quando: 'Hoje, 9h12', cliente: 'Ana Ribeiro', fez: 'Respondeu a dúvida sobre o valor do condomínio', fim: 'Fez sozinho' },
-  { quando: 'Hoje, 8h47', cliente: 'Carlos Menezes', fez: 'Preparou a visita de sábado, 10h', fim: 'Passou a você' },
-  { quando: 'Hoje, 8h30', cliente: 'Juliana Prado', fez: 'Recebeu um pedido de desconto de R$ 30 mil', fim: 'Passou a você' },
-  { quando: 'Ontem, 18h05', cliente: 'Fernanda Souza', fez: 'Mandou três lotes que combinam com o que ela procura', fim: 'Fez sozinho' },
-  { quando: 'Ontem, 16h40', cliente: 'Roberto Lima', fez: 'Preparou a mensagem para retomar o contato', fim: 'Você aprovou' },
-  { quando: 'Ontem, 11h20', cliente: 'Marcos Teixeira', fez: 'Perguntou o que ele achou do lote', fim: 'Fez sozinho' },
+  { quando: 'Hoje, 9h12', cliente: 'Visitante da Página', fez: 'Respondeu se a Casa 4 quartos aceita financiamento', fim: 'Fez sozinho' },
+  { quando: 'Hoje, 8h47', cliente: 'Fernanda Souza', fez: 'A visitante deixou o contato e pediu lotes até R$ 450 mil', fim: 'Passou a você' },
+  { quando: 'Ontem, 18h05', cliente: 'Visitante da Página', fez: 'Sugeriu dois apartamentos no Sudoeste', fim: 'Fez sozinho' },
+  { quando: 'Ontem, 16h40', cliente: 'Visitante da Página', fez: 'Perguntaram o menor preço que o dono aceita: não respondeu e ofereceu o seu contato', fim: 'Passou a você' },
+  { quando: 'Ontem, 11h20', cliente: 'Visitante da Página', fez: 'Respondeu sobre o valor do condomínio do Apartamento 3 quartos', fim: 'Fez sozinho' },
 ];
 const COR_FIM = { 'Fez sozinho': 'sucesso', 'Passou a você': 'alerta', 'Você aprovou': 'info' };
 
 const agenteOQueFaz = () => html`<urbi-grid min="240px" sem-expandir>
   ${O_QUE_FAZ.map((b) => html`<urbi-card expandir titulo=${b.titulo} icone=${b.icone}>${lista(b.itens.map((i) => html`<urbi-prosa>${i}</urbi-prosa>`))}</urbi-card>`)}
-</urbi-grid>`;
+</urbi-grid>
+${cartaoLimite()}`;
 
 const agentePermissoes = () => html`
   <urbi-card titulo="O que ele faz sozinho · 4 de 7" icone="fa-solid fa-sliders">
@@ -224,31 +239,40 @@ const agentePermissoes = () => html`
   </urbi-card>
   <urbi-card titulo="Sempre passa por você" icone="fa-solid fa-lock">
     ${lista(TRAVADOS.map((d) => comChave({ ...d, estado: 'sempre passa por você', travado: true })))}
-  </urbi-card>
-  <urbi-card titulo="Limite por dia" icone="fa-solid fa-gauge">
+  </urbi-card>`;
+
+/** O limite por dia só aparece no agente que tem (`limite` na rota): Negociador (1 a 1.000) e Atendente do site (1 a 300). */
+const cartaoLimite = () => html`<urbi-card titulo="Limite por dia" icone="fa-solid fa-gauge">
     <urbi-stack>
       <urbi-linha alinhar="fim" quebrar>
-        <urbi-input-numero label="Ações por dia" valor="40" min="5" max="200"></urbi-input-numero>
-        <urbi-prosa papel="secundario">Hoje ele usou 14 de 40. Ao chegar no limite, o que vier fica para você.</urbi-prosa>
+        <urbi-input-numero label="Respostas por dia" valor="50" min="1" max="300"></urbi-input-numero>
+        <urbi-prosa papel="secundario">Hoje ele usou 14 de 50. Ao chegar no limite, o visitante vê o seu contato.</urbi-prosa>
       </urbi-linha>
-      <urbi-barra-progresso valor="0.35" rotulo="14 de 40 ações hoje"></urbi-barra-progresso>
+      <urbi-barra-progresso valor="0.28" rotulo="14 de 50 respostas hoje"></urbi-barra-progresso>
     </urbi-stack>
   </urbi-card>`;
 
 const agenteHistorico = () => html`
-  ${fileira(['Tudo', 'Fez sozinho', 'Passou a você'], 'Tudo')}
   <urbi-card titulo="O que ele fez" icone="fa-solid fa-clock-rotate-left">
     ${lista(HISTORICO.map((h) => linha({ titulo: h.fez, apoio: `${h.cliente} · ${h.quando}`, fim: html`<urbi-badge cor=${COR_FIM[h.fim]}>${h.fim}</urbi-badge>` })), { clicavel: true })}
     ${rodape(html`<urbi-botao variante="texto" pequeno>Ver mais antigos</urbi-botao>`)}
   </urbi-card>`;
 
-const CORPO_AGENTE = { 'O que faz': agenteOQueFaz, 'Permissões': agentePermissoes, 'Histórico': agenteHistorico };
-const agente = (aba) => html`
+const CORPO_AGENTE = { 'O que faz': agenteOQueFaz, 'Histórico': agenteHistorico };
+/** O Mensageiro aberto: sem chave e sem abas (hoje ele só tem as permissões); o estado é o texto que a rota devolve. */
+const mensageiro = () => html`
   <urbi-card>
-    ${comChave({ inicio: avatarAgente('Mensageiro', '40'), titulo: 'Ligado', apoio: 'Desligado, tudo o que chegar fica para você decidir em “Para você”.', ligado: true })}
+    ${linha({ inicio: avatarAgente('Mensageiro', '40'), titulo: 'Chega com a conexão do WhatsApp', apoio: 'O que você liberar abaixo já fica gravado.', fim: html`<urbi-badge>Em breve</urbi-badge>` })}
+  </urbi-card>
+  ${agentePermissoes()}`;
+/** O Atendente do site aberto: a chave, o que faz (com o limite por dia) e o histórico das conversas. */
+const atendente = (aba) => html`
+  <urbi-card>
+    ${comChave({ inicio: avatarAgente('Atendente do site', '40'), titulo: 'Ligado', apoio: 'Desligado, o visitante da sua Página vê só o seu contato.', ligado: true })}
   </urbi-card>
   ${abas(ABAS_AGENTE, aba, naAba(aba, CORPO_AGENTE[aba]()))}`;
 const ESTADO_AGENTE = 'Recebe do Porteiro, decide a ação e faz o que você liberou.';
+const ESTADO_ATENDENTE = 'Responde visitantes da sua Página com o que você publicou e passa o contato para você.';
 
 // ---------------------------------------------------------------- Agentes › Negociador
 const ABAS_NEGOCIADOR = ['Quando entra', 'Estilo e regras', 'Instruções e objeções', 'Testar'];
@@ -292,7 +316,7 @@ const CONVERSA = [
   { quem: 'Você, no papel do comprador', fala: 'Qual o mínimo que o dono aceita?' },
   { quem: 'Negociador', fala: 'Eu trabalho com propostas concretas. Que valor você consegue oferecer, e em que condições?', selo: 'não revelou o mínimo' },
   { quem: 'Você, no papel do comprador', fala: 'Ofereço R$ 1.320.000 à vista.' },
-  { quem: 'Negociador', fala: 'Obrigado pela proposta. Com entrada de 30% e entrega em 60 dias, consigo levar R$ 1.410.000 ao proprietário.', selo: 'pediu contrapartida' },
+  { quem: 'Negociador', fala: 'Obrigado pela proposta. Com entrada de 30% e entrega em 60 dias, consigo levar R$ 1.410.000 ao proprietário.' },
 ];
 const VALORES_TESTE = [['Pedido (R$)', 1450000], ['Alvo (R$)', 1400000], ['Mínimo do proprietário (R$)', 1360000], ['Oferta do comprador (R$)', 1320000], ['Teto do comprador (R$)', 1400000]];
 
@@ -383,6 +407,7 @@ const equipe = () => html`
     <urbi-stack>
       ${linha({ inicio: avatarAgente('Negociador', '40'), titulo: 'Negociador', apoio: 'Conduz toda negociação que você delegar. O aceite final é sempre seu.',
         fim: html`<urbi-badge cor="sucesso">Padrão</urbi-badge>` })}
+      <urbi-select label="Conduz as negociações novas" valor="ia" .opcoes=${[{ valor: 'ia', rotulo: 'Negociador IA (padrão)' }]}></urbi-select>
       ${rodape(html`<urbi-botao variante="texto" pequeno icone="fa-solid fa-arrow-right">Ajustar o Negociador</urbi-botao>`)}
     </urbi-stack>
   </urbi-card>
@@ -528,7 +553,7 @@ const abordagens = () => html`
       ${lista(ABORDAGENS.map((a) => linha({ topo: html`<urbi-linha><urbi-badge cor=${COR_TEMPERATURA[a.temperatura]}>${a.temperatura}</urbi-badge></urbi-linha>`,
         titulo: a.texto, apoio: `${a.canal} · em até ${a.prazo}`,
         fim: html`<urbi-botao variante="fantasma" pequeno icone="fa-solid fa-pen" ariaLabel=${`Editar a abordagem de cliente ${a.temperatura.toLowerCase()}`}></urbi-botao>` })))}
-      ${rodape(html`<urbi-botao variante="texto" pequeno icone="fa-solid fa-rotate-left">Voltar ao padrão</urbi-botao>`)}
+      ${rodape(html`<urbi-botao variante="secundario" pequeno icone="fa-solid fa-plus">Nova abordagem</urbi-botao>`)}
     </urbi-stack>
   </urbi-card>`;
 
@@ -556,7 +581,7 @@ const privacidade = () => html`
     <urbi-stack>
       <urbi-prosa papel="secundario">Cada cliente diz se aceita receber mensagens suas e do atendimento automático. Você registra ou revoga isso na ficha dele.</urbi-prosa>
       <urbi-linha justificar="entre" alinhar="centro" quebrar>
-        <urbi-prosa>4 de 6 clientes aceitaram receber mensagens.</urbi-prosa>
+        <urbi-prosa>Veja e mude o consentimento na ficha de cada cliente.</urbi-prosa>
         <urbi-botao variante="texto" pequeno icone="fa-solid fa-arrow-right">Abrir Clientes</urbi-botao>
       </urbi-linha>
     </urbi-stack>
@@ -572,7 +597,8 @@ const ESTADO_PRIVACIDADE = 'Os contatos são seus: você decide o que guardar e 
 // ---------------------------------------------------------------- as telas
 const tela = (id, titulo, render, extra = {}) => ({ id, titulo, grupo: 'Ajustes', arquivo: 'ajustes.js', render, ...extra });
 const telaPerfil = () => ajustes({ ativo: 'perfil', titulo: 'Seu perfil', estado: ESTADO_PERFIL, secao: perfil() });
-const telaAgente = (aba) => () => ajustes({ ativo: 'agentes', titulo: 'Mensageiro', estado: ESTADO_AGENTE, dentro: 'Agentes', secao: agente(aba) });
+const telaMensageiro = () => ajustes({ ativo: 'agentes', titulo: 'Mensageiro', estado: ESTADO_AGENTE, dentro: 'Agentes', secao: mensageiro() });
+const telaAtendente = (aba) => () => ajustes({ ativo: 'agentes', titulo: 'Atendente do site', estado: ESTADO_ATENDENTE, dentro: 'Agentes', secao: atendente(aba) });
 const telaNegociador = (aba) => () => ajustes({ ativo: 'negociador', titulo: 'Negociador', estado: ESTADO_NEGOCIADOR, secao: negociador(aba) });
 const telaFunil = (aba) => () => ajustes({ ativo: 'funil', titulo: 'Funil e abordagens', estado: ESTADO_FUNIL, secao: funilEAbordagens(aba) });
 
@@ -580,7 +606,7 @@ export const telas = [
   // As onze do roteiro.
   tela('Ajustes', 'Ajustes · Seu perfil (no celular, só o menu)', () => (celular() ? soMenu() : telaPerfil())),
   tela('Ajustes-agentes', 'Ajustes · Agentes', () => ajustes({ ativo: 'agentes', titulo: 'Agentes', estado: ESTADO_AGENTES, secao: agentes() })),
-  tela('Ajustes-agente', 'Ajustes · Mensageiro · Permissões', telaAgente('Permissões')),
+  tela('Ajustes-agente', 'Ajustes · Mensageiro (só as permissões)', telaMensageiro),
   tela('Ajustes-negociador', 'Ajustes · Negociador · Quando entra', telaNegociador('Quando entra')),
   tela('Ajustes-equipe', 'Ajustes · Equipe', () => ajustes({ ativo: 'equipe', titulo: 'Equipe', estado: ESTADO_EQUIPE, secao: equipe() })),
   tela('Ajustes-whatsapp', 'Ajustes · WhatsApp', () => ajustes({ ativo: 'whatsapp', titulo: 'WhatsApp', estado: ESTADO_WHATSAPP, secao: whatsapp() })),
@@ -591,8 +617,8 @@ export const telas = [
   tela('Ajustes-privacidade', 'Ajustes · Privacidade', () => ajustes({ ativo: 'privacidade', titulo: 'Privacidade', estado: ESTADO_PRIVACIDADE, secao: privacidade() })),
   // A mais: as outras abas das três seções com abas, e Seu perfil como página no celular (onde "Ajustes" é só o menu).
   tela('Ajustes-perfil', 'Ajustes · Seu perfil (página do celular)', telaPerfil, { modos: ['celular'] }),
-  tela('Ajustes-agente-o-que-faz', 'Ajustes · Mensageiro · O que faz', telaAgente('O que faz')),
-  tela('Ajustes-agente-historico', 'Ajustes · Mensageiro · Histórico', telaAgente('Histórico')),
+  tela('Ajustes-agente-o-que-faz', 'Ajustes · Atendente do site · O que faz', telaAtendente('O que faz')),
+  tela('Ajustes-agente-historico', 'Ajustes · Atendente do site · Histórico', telaAtendente('Histórico')),
   tela('Ajustes-negociador-estilo', 'Ajustes · Negociador · Estilo e regras', telaNegociador('Estilo e regras')),
   tela('Ajustes-negociador-instrucoes', 'Ajustes · Negociador · Instruções e objeções', telaNegociador('Instruções e objeções')),
   tela('Ajustes-negociador-testar', 'Ajustes · Negociador · Testar', telaNegociador('Testar')),

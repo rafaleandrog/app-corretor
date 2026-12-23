@@ -28,7 +28,7 @@ const linhaCliente = (c) => linha({
 
 function listaClientes() {
   return html`<urbi-hospedeiro slot="Lista" expandir>
-    ${filtros({ busca: 'Buscar por nome, telefone ou imóvel', opcoes: ['Todos', 'Novos', 'Sem contato', 'Quentes', 'Retorno vencido'], ativo: 'Todos' })}
+    ${filtros({ busca: 'Buscar por nome ou telefone', opcoes: ['Todos', 'Novos', 'Sem contato', 'Quentes', 'Retorno vencido'], ativo: 'Todos' })}
     ${celular()
       ? lista(CLIENTES.map(linhaCliente), { clicavel: true })
       : html`<urbi-tabela .colunas=${COLUNAS_CLIENTES} .linhas=${CLIENTES} clicavel></urbi-tabela>`}
