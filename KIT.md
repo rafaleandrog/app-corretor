@@ -1,6 +1,6 @@
 # KIT.md — regras deste repositório
 
-Kit `120.3.23` · SDK 120 · `@urbiverso/sdk` `120.0.0` · shell `0.57.11` · `urbiverso/urbiverso@a10c1d26`
+Kit `131.3.23` · SDK 131 · `@urbiverso/sdk` `131.0.0` · shell `0.58.1` · `urbiverso/urbiverso@d07d08f9`
 
 ## O kit, e como instalar ou atualizar
 
