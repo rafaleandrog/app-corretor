@@ -6,7 +6,8 @@ import { ABAS_AJUSTES_IDS, ALIAS_CONECTAR_AGENTE, MENU_AJUSTES, OPCOES_ABA_AJUST
 import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chamarFetch, contaDeTrabalho, gesto, mensagemDeErro } from '../apoio.js';
 import { filtrosDaUrl } from '../visual.js';
 import { estadoTela } from '../estados.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import type { Cabecalho } from '../cabecalho.js';
+import { moldura } from '../moldura.js';
 import { abrirAssistente } from './assistente.js';
 import './conta.js';
 import './marca.js';
@@ -185,6 +186,9 @@ function conteudoDa(aba: AbaAjustes, ir: (aba: string) => void) {
   }
 }
 
+/** O cabeçalho (cabecalho.ts). A frase de estado chega com a tela nova (roteiro § 7). */
+export const cabecalhoAjustes = (): Cabecalho => ({ titulo: 'Ajustes' });
+
 /**
  * Ajustes na moldura do Padrão B (B8, spec 11.1 P11–P13): as seções viram o menu da esquerda, o
  * conteúdo da seção fica no centro e a ajuda curta, a caixa do Assistente e (em Conta e marca) o aviso
@@ -213,7 +217,6 @@ export function renderAjustes(atualizar: () => void) {
     </urbi-linha>`)}
   </urbi-stack></urbi-card>`;
   const lista = html`<urbi-stack>
-    ${cabecalhoColuna('Ajustes')}
     ${situacao}
     <urbi-lista clicavel separador .itens=${MENU_AJUSTES}
       .itemAtivo=${(s: (typeof MENU_AJUSTES)[number]) => s.id === marcado}
@@ -249,7 +252,7 @@ export function renderAjustes(atualizar: () => void) {
   </urbi-stack>`;
   // Trocar de seção recria o centro: nada da anterior fica na tela.
   return moldura(
-    { menu: '/ajustes', referencia: itemDoMenu(aba) === 'agentes' ? 'agentes' : 'ajustes', lista, centro: keyed(aba, conteudo(aba, escolher)), contexto, rotulos: { lista: 'Seções', centro: 'Ajustes', contexto: 'Ajuda' } },
+    { menu: '/ajustes', forma: itemDoMenu(aba) === 'agentes' ? 'lista-foco' : 'principal-lateral', lista, centro: keyed(aba, conteudo(aba, escolher)), contexto, rotulos: { lista: 'Seções', centro: 'Ajustes', contexto: 'Ajuda' } },
     atualizar,
   );
 }

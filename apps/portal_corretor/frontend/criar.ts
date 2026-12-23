@@ -1,27 +1,30 @@
 import { html, type TemplateResult } from 'lit';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { buscaDoGesto, formularioEnviar, gesto, juntarDataHora } from './apoio.js';
+import { buscaDoGesto, formularioEnviar, gesto, juntarDataHora, opcoes, ROTULO_TIPO_ATIVIDADE } from './apoio.js';
 import { fecharMenu } from './visual.js';
-import { alternarAssistente, assistenteAberto, contatoEmFoco } from './telas/assistente.js';
+import { TAREFA_CRIADA } from './telas/agenda.js';
+import { contatoEmFoco } from './telas/assistente.js';
 import { abrirNegociacao, novaProposta } from './telas/negociacoes.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
-// Menu Criar (spec 11.0.1 e 11.7): Novo cliente · Novo imóvel · Novo post · Nova visita · Nova
-// proposta, no cabeçalho de toda tela do corretor. O Novo imóvel abre a tela de 4 passos (`/imoveis/novo`,
+// Menu Criar (spec 11.0.1 e 11.7; rodada 5): Novo cliente · Novo imóvel · Nova tarefa · Nova visita · Nova
+// proposta · Nova peça, no cabeçalho de toda tela do corretor. O Novo imóvel abre a tela de 4 passos (`/imoveis/novo`,
 // P07); as outras abrem a criação que já existe na tela
-// dela, pedida por `?criar=<tipo>` (a tela consome o parâmetro: `pedidoDeCriar`), ou, na visita, um
+// dela, pedida por `?criar=<tipo>` (a tela consome o parâmetro: `pedidoDeCriar`), ou, na tarefa e na visita, um
 // formulário próprio com o cliente em foco já escolhido. "Nova proposta" também abre um formulário
 // (cliente, imóvel e a oferta) e depois a negociação em Clientes › Negociações (P15).
 
-export type OpcaoCriar = 'cliente' | 'imovel' | 'post' | 'visita' | 'proposta';
+/** `post` é a Nova peça: o id segue o endereço `?criar=post`, que a ficha do imóvel e os links antigos usam. */
+export type OpcaoCriar = 'cliente' | 'imovel' | 'tarefa' | 'visita' | 'proposta' | 'post';
 
 export const OPCOES_CRIAR: { id: OpcaoCriar; rotulo: string; icone: string }[] = [
   { id: 'cliente', rotulo: 'Novo cliente', icone: 'fa-solid fa-user-plus' },
-  { id: 'imovel', rotulo: 'Novo imóvel', icone: 'fa-solid fa-house-chimney' },
+  { id: 'imovel', rotulo: 'Novo imóvel', icone: 'fa-solid fa-house-medical' },
+  { id: 'tarefa', rotulo: 'Nova tarefa', icone: 'fa-solid fa-square-check' },
   { id: 'visita', rotulo: 'Nova visita', icone: 'fa-solid fa-calendar-plus' },
   { id: 'proposta', rotulo: 'Nova proposta', icone: 'fa-solid fa-file-signature' },
-  { id: 'post', rotulo: 'Novo post', icone: 'fa-solid fa-wand-magic-sparkles' },
+  { id: 'post', rotulo: 'Nova peça', icone: 'fa-solid fa-wand-magic-sparkles' },
 ];
 
 /** Para onde cada opção leva, a partir da sub-rota e da query atuais (`null`: abre o formulário aqui mesmo). */
@@ -34,6 +37,7 @@ export function destinoDeCriar(opcao: OpcaoCriar, _sub: string, _busca = ''): st
     case 'post':
       return '/estudio?criar=post';
     case 'proposta':
+    case 'tarefa':
     case 'visita':
       return null;
   }
@@ -61,6 +65,38 @@ export async function novaVisita() {
   if (r?.id && r.contato_id && vida.vivo()) urbiVerso.navegarSub(`/clientes/${r.contato_id}`);
 }
 
+/** Os tipos da Nova tarefa: os da agenda, sem a visita, que tem a opção própria (com o imóvel). */
+const TIPOS_TAREFA = Object.fromEntries(Object.entries(ROTULO_TIPO_ATIVIDADE).filter(([t]) => t !== 'visita'));
+
+/**
+ * Nova tarefa (rodada 5): o que fazer, quando e, se houver, com quem; o cliente da ficha aberta já vem escolhido.
+ * É o formulário simples; a janela definitiva é da R5-04 (#448). Fica na tela em que o corretor está; no Início,
+ * os dados são relidos para a tarefa aparecer. Nada é recriado, e os rascunhos ficam.
+ */
+export async function novaTarefa() {
+  const vida = gesto();
+  const foco = contatoEmFoco();
+  const r = await formularioEnviar(
+    'Nova tarefa',
+    [
+      { nome: 'titulo', tipo: 'texto', rotulo: 'O que fazer', obrigatorio: true },
+      { nome: 'tipo', tipo: 'selecao', rotulo: 'Tipo', valor: 'tarefa', opcoes: opcoes(TIPOS_TAREFA) },
+      { nome: 'dia', tipo: 'data', rotulo: 'Dia', obrigatorio: true },
+      { nome: 'hora', tipo: 'texto', rotulo: 'Hora', valor: '09:00' },
+      { nome: 'contato_id', tipo: 'busca', rotulo: 'Cliente (opcional)', valor: foco?.id ?? null, rotuloValor: foco?.nome, placeholder: 'Nome ou telefone', buscar: buscaDoGesto(vida, '/contatos', (c) => c.nome) },
+    ],
+    'POST',
+    '/atividades',
+    (v) => ({ tipo: v.tipo || 'tarefa', titulo: v.titulo, quando: juntarDataHora(v.dia, v.hora), contato_id: v.contato_id ?? undefined }),
+    { gesto: vida },
+  );
+  if (!r?.id || !vida.vivo()) return;
+  urbiVerso.notificar('Tarefa criada. Ela aparece na Agenda do Início.', 'sucesso');
+  // Só avisa, sem mexer no endereço nem recriar a tela: quem mostra pendências relê os próprios dados (o Início,
+  // pelo `index.ts`, e a Agenda aberta nele). O `popstate` recriava tudo e apagava o que se digitava no Assistente.
+  window.dispatchEvent(new CustomEvent(TAREFA_CRIADA));
+}
+
 /**
  * Vai para a sub-rota levando a query. `navegarSub` não promete preservá-la; o overview.md diz que `subRota()` deriva a
  * sub-rota do path, sem a query. Com query, monta-se a URL por `urbiVerso.href(sub)` e empilha-se com `pushState`
@@ -82,6 +118,7 @@ export function criar(opcao: OpcaoCriar) {
     const vida = gesto();
     void novaProposta(contatoEmFoco()).then((n) => n && vida.vivo() && abrirNegociacao(n));
   }
+  else if (opcao === 'tarefa') void novaTarefa();
   else void novaVisita();
 }
 
@@ -90,20 +127,14 @@ function escolher(ev: Event, opcao: OpcaoCriar) {
   criar(opcao);
 }
 
-/** O botão Criar com o menu, para o slot `actions` do `urbi-shell-page`. */
+/** O botão Criar com o menu: o último do cabeçalho (`acoesDoCabecalho`, cabecalho.ts). */
 export function menuCriar(): TemplateResult {
-  return html`<urbi-dropdown slot="actions" flutuante>
-    <urbi-botao slot="trigger" pequeno icone="fa-solid fa-plus">Criar</urbi-botao>
-    <div slot="menu">
+  return html`<urbi-dropdown flutuante>
+    <urbi-botao slot="trigger" variante="primario" icone="fa-solid fa-plus">Criar</urbi-botao>
+    <urbi-stack slot="menu">
       ${OPCOES_CRIAR.map(
         (o) => html`<urbi-dropdown-item icone=${o.icone} @urbi:dropdown-select=${(ev: Event) => escolher(ev, o.id)}>${o.rotulo}</urbi-dropdown-item>`,
       )}
-    </div>
+    </urbi-stack>
   </urbi-dropdown>`;
-}
-
-/** Assistente no cabeçalho do shell (ao lado do Criar) das telas sem moldura de colunas; nas demais, ele fica no cabeçalho da coluna esquerda (D-126). */
-export function botaoAssistente(): TemplateResult {
-  return html`<urbi-botao slot="actions" pequeno variante=${assistenteAberto() ? 'primario' : 'secundario'} icone="fa-solid fa-comments"
-    @click=${() => alternarAssistente()}>Assistente</urbi-botao>`;
 }

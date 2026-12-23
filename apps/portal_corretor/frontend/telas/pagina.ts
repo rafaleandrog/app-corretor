@@ -3,7 +3,8 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { ROTULO_BLOCO, type Bloco } from '../../comum/pagina';
 import { acoesComMais, avisoCreci, chamarApi, contaDeTrabalho, ehContaTrocada, enviar, formularioQueSalva, gesto, itemDaUrl, itemNaUrl, mensagemDeErro, noGesto, type Gesto } from '../apoio';
 import { estadoDaFalha, estadoTela } from '../estados.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import type { Cabecalho } from '../cabecalho.js';
+import { moldura } from '../moldura.js';
 import type { PreviaPagina } from '../publico/pagina-publica.js';
 import { abrirAssistente } from './assistente.js';
 import './escolha-tema.js';
@@ -456,11 +457,7 @@ function colunaBlocos() {
   const v = estado.visao!;
   const p = v.pagina;
   const noAr = !!p.publicada_em;
-  const q = quem();
   return html`<urbi-stack>
-    ${cabecalhoColuna('Minha Página', html`${noAr ? html`<urbi-botao variante="secundario" @click=${() => window.open(urlCompleta(), '_blank', 'noopener')}>Abrir a Página</urbi-botao>` : nothing}
-      <urbi-botao ?desabilitado=${!q.sujo || estado.salvando} ?carregando=${estado.salvando} @click=${() => void salvarQuem()}>Salvar</urbi-botao>`)}
-    <urbi-prosa papel="secundario">O que o visitante vê quando abre o seu link</urbi-prosa>
     ${noAr
       ? html`<urbi-banner variante="sucesso">
           <urbi-prosa truncar title=${urlCompleta()}>Sua Página está no ar em <a class="link-pagina" href=${urlCompleta()} target="_blank" rel="noopener">${urlCompleta()}</a></urbi-prosa>
@@ -654,12 +651,27 @@ function colunaAjustes() {
   </urbi-stack>`;
 }
 
+/** O cabeçalho (cabecalho.ts): Abrir a Página (no ar) e Salvar o nome e a frase, depois de a página carregar. */
+export function cabecalhoPagina(): Cabecalho {
+  const base = { titulo: 'Página', subtitulo: 'O que o visitante vê quando abre o seu link' };
+  if (!estado.visao) return base;
+  return {
+    ...base,
+    acoes: [
+      ...(estado.visao.pagina.publicada_em
+        ? [{ rotulo: 'Abrir a Página', icone: 'fa-solid fa-arrow-up-right-from-square', aoEscolher: () => window.open(urlCompleta(), '_blank', 'noopener') }]
+        : []),
+      { rotulo: 'Salvar', variante: 'primario', botaoNoCelular: true, desabilitado: !quem().sujo || estado.salvando, carregando: estado.salvando, aoEscolher: () => void salvarQuem() },
+    ],
+  };
+}
+
 export function renderPagina(atualizar: () => void) {
   redesenhar = atualizar;
   const rotulos = { lista: 'Página', centro: 'Prévia', contexto: 'Ajustes' };
   if (!estado.visao) {
     const centro = estado.falha ? estadoDaFalha(estado.falha, () => void carregar()) : estadoTela('carregando', { mensagem: 'Carregando a página…' });
-    return moldura({ menu: '/pagina', referencia: 'pagina', lista: nothing, centro, contexto: nothing, rotulos }, atualizar);
+    return moldura({ menu: '/pagina', forma: 'principal-lateral', lista: nothing, centro, contexto: nothing, rotulos }, atualizar);
   }
-  return moldura({ menu: '/pagina', referencia: 'pagina', lista: colunaBlocos(), centro: colunaPrevia(), contexto: colunaAjustes(), rotulos }, atualizar);
+  return moldura({ menu: '/pagina', forma: 'principal-lateral', lista: colunaBlocos(), centro: colunaPrevia(), contexto: colunaAjustes(), rotulos }, atualizar);
 }

@@ -94,7 +94,7 @@ test('Dica da peça: "amanhã às 18 h" é 18:00 no fuso da conta, e o resumo de
 test('Hoje entra na moldura do Padrão B e relê os dados a cada entrada', () => {
   const indice = raiz('frontend/index.ts');
   assert.match(indice, /hoje: \{ titulo: 'Início', papel: 'corretor', moldura: true, aoAbrir: aoAbrirHoje/);
-  assert.match(raiz('frontend/telas/inicio.ts'), /moldura\(\s*\{ menu: '\/', referencia: 'inicio', lista: esquerda/);
+  assert.match(raiz('frontend/telas/inicio.ts'), /moldura\(\s*\{ menu: '\/', forma: 'principal-lateral', lista: esquerda/);
 });
 
 test('GET /inicio: conta nova tem 0 de 5 e o aviso do CRECI; completa sem CRECI fica 5 de 5', async () => {

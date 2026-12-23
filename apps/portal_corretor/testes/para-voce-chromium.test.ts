@@ -27,8 +27,10 @@ const ALVO_C = 97_654_300;
 
 const ENTRADA = `
 import { render } from 'lit';
-import { renderParaVoce, aoAbrirParaVoce } from './frontend/telas/para-voce';
-import { renderHoje, aoAbrirHoje } from './frontend/telas/inicio';
+import { aoMudarFrase } from './frontend/cabecalho';
+import { desenharCabecalho } from './testes/apoio-cabecalho';
+import { cabecalhoParaVoce, renderParaVoce, aoAbrirParaVoce } from './frontend/telas/para-voce';
+import { cabecalhoHoje, renderHoje, aoAbrirHoje } from './frontend/telas/inicio';
 const agora = Date.now();
 const hojeIso = (min) => new Date(agora - min * 60000).toISOString();
 const DADOS = {
@@ -95,7 +97,8 @@ window.urbiVerso = {
 };
 const raiz = document.getElementById('raiz');
 window.tela = 'para-voce';
-const desenhar = () => render(window.tela === 'para-voce' ? renderParaVoce(desenhar) : renderHoje(desenhar), raiz);
+const desenhar = () => { render(window.tela === 'para-voce' ? renderParaVoce(desenhar) : renderHoje(desenhar), raiz); desenharCabecalho(window.tela === 'para-voce' ? cabecalhoParaVoce() : cabecalhoHoje()); };
+aoMudarFrase(() => desenharCabecalho(window.tela === 'para-voce' ? cabecalhoParaVoce() : cabecalhoHoje()));
 window.abrir = () => { (window.tela === 'para-voce' ? aoAbrirParaVoce : aoAbrirHoje)(); desenhar(); };
 window.texto = (no) => {
   const partes = [];
@@ -177,7 +180,8 @@ test('Para você no computador: lista à esquerda, decisão aberta à direita co
   const { navegador, pagina } = await montar(pw);
   try {
     const texto = await textoDaTela(pagina);
-    assert.match(texto, /Para você/);
+    assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > h1')!.textContent), 'Para você');
+    assert.doesNotMatch(texto, /Para você/, 'o título fica só no cabeçalho');
     assert.match(texto, /Esperam sua decisão · 2/);
     assert.match(texto, /Os agentes fizeram hoje · 18/);
     // A decisão aberta é a primeira (a mais urgente): o Negociador sugere, com o valor da contraproposta.

@@ -25,7 +25,8 @@ import {
   type OpcoesAba,
 } from '../apoio.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import { informarFrase, soltarFrase, type Cabecalho } from '../cabecalho.js';
+import { moldura, telaInteira } from '../moldura.js';
 import { irParaComQuery } from '../criar.js';
 import { contextoEmpreendimento } from './empreendimentos.js';
 import './empreendimentos.js';
@@ -90,6 +91,18 @@ function trocarAba(id: string, param: number | undefined, atualizar: () => void)
 }
 
 /**
+ * O cabeçalho (cabecalho.ts): Novo só na carteira. A frase (publicados e rascunhos) vem da lista, que lê a contagem.
+ * `daRota`: a aba que o caminho com id manda, como em `renderImoveis`.
+ */
+export function cabecalhoImoveis(daRota?: 'carteira' | 'empreendimentos'): Cabecalho {
+  const aba = daRota === 'empreendimentos' && recursosOuDesligado().empreendimentos ? 'empreendimentos' : daRota === 'carteira' ? 'carteira' : abaImoveis();
+  return {
+    titulo: 'Imóveis',
+    acoes: aba === 'carteira' ? [{ rotulo: 'Novo', icone: 'fa-solid fa-plus', aoEscolher: () => urbiVerso.navegarSub('/imoveis/novo') }] : [],
+  };
+}
+
+/**
  * A tela de Imóveis na moldura. `rota` vem do caminho: `/imoveis/:id` (imovel) ou
  * `/empreendimentos/:id` (empreendimento) abrem com o item já escolhido.
  */
@@ -105,7 +118,7 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
     return moldura(
       {
         menu: '/imoveis',
-        referencia: 'imovel',
+        forma: 'principal-lateral',
         lista,
         centro: item
           ? keyed(`e${item}`, html`<pc-tela-ficha-empreendimento .empreendimentoId=${item}></pc-tela-ficha-empreendimento>`)
@@ -120,16 +133,16 @@ export function renderImoveis(atualizar: () => void, rota: { imovel?: number; em
   // Sem imóvel aberto, a Carteira é uma tabela na largura toda (D-140, como Clientes): miniatura, imóvel,
   // código, onde fica, preço, situação, se está na página e a qualidade; clicar na linha abre a ficha nas colunas.
   if (!item) {
-    return html`<urbi-hospedeiro expandir><urbi-stack>
+    return telaInteira(html`<urbi-stack>
       <pc-lista-imoveis tabela .aba=${aba} .selecionado=${null} .aoEscolher=${aoEscolher} .comEmpreendimentos=${recursosOuDesligado().empreendimentos}
         .aoTrocarAba=${(id: string) => trocarAba(id, param, atualizar)}></pc-lista-imoveis>
       <pc-imoveis-centro-vazio so-sem-imoveis .aoNovo=${() => urbiVerso.navegarSub('/imoveis/novo')}></pc-imoveis-centro-vazio>
-    </urbi-stack></urbi-hospedeiro>`;
+    </urbi-stack>`);
   }
   return moldura(
     {
       menu: '/imoveis',
-      referencia: 'imovel',
+      forma: 'principal-lateral',
       lista,
       centro: item
         ? keyed(`i${item}`, html`<pc-tela-ficha-imovel .imovelId=${item}></pc-tela-ficha-imovel>`)
@@ -243,6 +256,7 @@ export class PcListaImoveis extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    soltarFrase(this);
     soltarLista(this);
     window.removeEventListener(EVENTO_IMOVEL_MUDOU, this.aoImovelMudar);
     window.removeEventListener(EVENTO_EMPREENDIMENTO_MUDOU, this.aoEmpreendimentoMudar);
@@ -308,6 +322,10 @@ export class PcListaImoveis extends LitElement {
   // ligado, só o total da aba falta; a carteira já está certa.
   protected updated(mudou: Map<string, unknown>) {
     if (mudou.has('comEmpreendimentos') && mudou.get('comEmpreendimentos') === false && this.comEmpreendimentos) void this.lerTotalEmpreendimentos();
+    // "17 publicados · 3 rascunhos" no cabeçalho, só na carteira; sem a contagem, nada.
+    const c = this.aba === 'carteira' ? this.contagens : null;
+    if (c) informarFrase(this, `${c.ativo} ${c.ativo === 1 ? 'publicado' : 'publicados'} · ${c.rascunho} ${c.rascunho === 1 ? 'rascunho' : 'rascunhos'}`);
+    else soltarFrase(this);
   }
 
   private filtrar(mudancas: Record<string, string>) {
@@ -442,10 +460,6 @@ export class PcListaImoveis extends LitElement {
     }));
     // Cabeçalho comum da moldura (D-128): título, Novo e Assistente, botões de 34 px.
     return html`<urbi-stack>
-      ${cabecalhoColuna('Imóveis', this.aba === 'carteira' ? html`<urbi-botao icone="fa-solid fa-plus" @click=${() => this.novo()}>Novo</urbi-botao>` : nothing)}
-      ${this.contagens && this.aba === 'carteira'
-        ? html`<urbi-prosa papel="dica">${this.contagens.ativo} ${this.contagens.ativo === 1 ? 'publicado' : 'publicados'} · ${this.contagens.rascunho} ${this.contagens.rascunho === 1 ? 'rascunho' : 'rascunhos'}</urbi-prosa>`
-        : nothing}
       ${this.avisoEmpreendimentos
         ? html`<urbi-banner variante="info" fechavel @urbi:banner-fechar=${() => (this.avisoEmpreendimentos = false)}>Empreendimentos estão congelados. A carteira continua com todos os imóveis, e os empreendimentos já cadastrados não foram apagados.</urbi-banner>`
         : nothing}

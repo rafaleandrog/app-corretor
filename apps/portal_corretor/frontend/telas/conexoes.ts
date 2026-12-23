@@ -59,7 +59,8 @@ export class PcTelaConexoes extends LitElement {
         esperado = null;
       }
       // Tira o código da barra de endereço (não fica no histórico nem é reaproveitado).
-      filtrosNaUrl(new URLSearchParams());
+      // A seção (`?aba=instagram`) fica: sem ela, o próximo redesenho abriria a seção padrão.
+      filtrosNaUrl(new URLSearchParams(q), {}, ['code', 'state', 'error', 'error_reason', 'error_description']);
       if (q.get('error')) {
         await this.vida.esperar(urbiVerso.alertar({ titulo: 'Conexão cancelada', mensagem: 'O Instagram não autorizou a conexão. Tente de novo quando quiser.', tipo: 'alerta' }));
       } else if (!esperado || esperado !== q.get('state')) {

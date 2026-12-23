@@ -72,6 +72,99 @@ export const ENDERECOS: Record<string, ChaveTela> = {
   '/corretores': 'corretores',
 };
 
+/** Uma linha da tabela de redirecionamento (roteiro da rodada 5, § 12.4). */
+export interface Redirecionamento {
+  /** Sub-rota de hoje, sem a barra no fim. */
+  de: string;
+  /** Só com esta query (sem ela, a sub-rota inteira). */
+  quando?: (q: URLSearchParams) => boolean;
+  /** Para onde o endereço leva agora. Os parâmetros daqui só entram onde a query recebida não os trouxe. */
+  para: string;
+  /** Parâmetros que o destino substitui: saem antes. Todos os outros (`item`, `code`, `state`…) seguem. */
+  troca?: string[];
+  /** O destino do roteiro, quando ele ainda não existe: a issue da tela troca o `para` por ele. */
+  final?: { para: string; issue: number };
+}
+
+/** `/numeros` sem relatório, ou na Conversão: os outros relatórios seguem na tela Números. */
+const naConversao = (q: URLSearchParams) => (q.get('relatorio') ?? q.get('item') ?? 'conversao') === 'conversao';
+const comAba = (aba: string) => (q: URLSearchParams) => q.get('aba') === aba;
+
+/**
+ * Endereços antigos do corretor e o lugar de cada um (roteiro § 12.4). `redirecionar` troca a barra ao chegar, sem
+ * empilhar histórico. Destino que nasce numa issue de tela fica em `final`; até lá o endereço abre o de hoje.
+ * Fora da tabela, porque o destino depende de id, de papel ou de interruptor: `fichaCanonica` (`/clientes/7`),
+ * `negociacoesCanonica` (`/negociacoes`), `destinoCongelado` (`/conversas`, `/empreendimentos`) e `/assistente`,
+ * que abre o Início com o Assistente (index.ts).
+ */
+export const REDIRECIONAMENTOS: readonly Redirecionamento[] = [
+  { de: '/agenda', para: '/?aba=agenda', final: { para: '/?aba=tarefas', issue: 455 } },
+  { de: '/', quando: comAba('agenda'), para: '/?aba=agenda', final: { para: '/?aba=tarefas', issue: 455 } },
+  { de: '/desempenho', para: '/numeros' },
+  { de: '/numeros', quando: naConversao, para: '/numeros', final: { para: '/?aba=conversao', issue: 455 } },
+  { de: '/funil', para: '/clientes?visao=funil' },
+  { de: '/minha-pagina', para: '/pagina' },
+  { de: '/conta', para: '/ajustes?aba=conta' },
+  { de: '/ajustes/conta', para: '/ajustes?aba=conta' },
+  { de: '/ajustes/marca', para: '/ajustes?aba=conta' },
+  { de: '/ajustes', quando: comAba('marca'), troca: ['aba'], para: '/ajustes?aba=conta' },
+  { de: '/ajustes/agentes', para: '/ajustes?aba=agentes' },
+  { de: '/ajustes/whatsapp', para: '/ajustes?aba=whatsapp' },
+  { de: '/ajustes/instagram', para: '/ajustes?aba=instagram' },
+  // O retorno do Instagram cadastrado na Meta: `code`, `state` e `error` seguem para a seção (telas/conexoes.ts).
+  { de: '/ajustes/conexoes', para: '/ajustes?aba=instagram' },
+  { de: '/ajustes', quando: comAba('conexoes'), troca: ['aba'], para: '/ajustes?aba=instagram' },
+  { de: '/ajustes/equipe', para: '/ajustes?aba=equipe' },
+  { de: '/ajustes/avisos', para: '/ajustes?aba=avisos' },
+  { de: '/ajustes/funil', para: '/ajustes?aba=funil' },
+  { de: '/ajustes/atendimento', para: '/ajustes?aba=atendimento' },
+  { de: '/ajustes/privacidade', para: '/ajustes?aba=privacidade' },
+  { de: '/ajustes/negociador', para: '/ajustes?aba=negociador' },
+  { de: '/ajustes/mensageiro', para: '/ajustes?aba=agentes&agente=mensageiro' },
+  { de: '/ajustes', quando: comAba('conectar-agente'), troca: ['aba', 'agente'], para: '/ajustes?aba=agentes&agente=meu_agente' },
+  { de: '/ajustes', quando: comAba('atendente'), troca: ['aba', 'agente'], para: '/ajustes?aba=agentes&agente=atendente_site' },
+];
+
+const partir = (endereco: string): [string, string] => {
+  const i = endereco.indexOf('?');
+  return i < 0 ? [endereco, ''] : [endereco.slice(0, i), endereco.slice(i)];
+};
+
+/** O endereço novo (com a query) de um endereço antigo, ou `null` quando ele já é o certo. */
+export function redirecionar(sub: string, busca = '', tabela = REDIRECIONAMENTOS): string | null {
+  const inicial = normalizar(sub);
+  let caminho = inicial;
+  let q = new URLSearchParams(busca);
+  const chegada = q.toString();
+  // Um destino pode ser, ele mesmo, um endereço da tabela (`/desempenho` → `/numeros` → a aba do Início).
+  for (let passo = 0; passo < 4; passo++) {
+    const linha = tabela.find((r) => r.de === caminho && (!r.quando || r.quando(q)));
+    if (!linha) break;
+    const [para, padrao] = partir(linha.para);
+    const nova = new URLSearchParams(q);
+    for (const k of linha.troca ?? []) nova.delete(k);
+    for (const [k, v] of new URLSearchParams(padrao)) if (!nova.has(k)) nova.set(k, v);
+    if (para === caminho && nova.toString() === q.toString()) break;
+    caminho = para;
+    q = nova;
+  }
+  if (caminho === inicial && q.toString() === chegada) return null;
+  return `${caminho}${q.size ? `?${q}` : ''}`;
+}
+
+/**
+ * O endereço pelo qual o Assistente conhece a tela (`TELAS_APP`, comum/assistente.ts): lá, a seção de Ajustes, a
+ * Agenda, o Funil e o Mensageiro têm nome de caminho; na barra, eles são `?aba=`, `?visao=` e `?agente=`.
+ */
+export function enderecoDoAssistente(sub: string, busca = ''): string {
+  const q = new URLSearchParams(busca);
+  const aba = q.get('aba') ?? '';
+  if (sub === '/clientes' && q.get('visao') === 'funil') return '/funil';
+  if (sub === '/ajustes' && aba === 'agentes' && q.get('agente') === 'mensageiro') return '/ajustes/mensageiro';
+  if (sub === '/ajustes' && /^[a-z]+$/.test(aba)) return ENDERECOS[`/ajustes/${aba}`] ? `/ajustes/${aba}` : sub;
+  return sub === '/' && aba === 'agenda' ? '/agenda' : sub;
+}
+
 const COM_ID: Record<string, ChaveTela> = { clientes: 'cliente', imoveis: 'imovel', empreendimentos: 'empreendimento' };
 
 /** `/conta/` e `/conta` são a mesma tela; a raiz continua `/`. */
@@ -120,13 +213,15 @@ export function buscaDaVisao(busca: string, atual: string, para: string): string
 
 /**
  * Contato em foco no endereço (ficha aberta), para o Assistente e o Criar levarem o contexto: o item
- * selecionado na Lista de Clientes (`contatoDoItem`) ou o caminho antigo `/clientes/7`.
+ * selecionado na Lista de Clientes (`contatoDoItem`) ou o caminho antigo `/clientes/7`. `/funil` vale como
+ * `/clientes`: é o nome que o Assistente guarda da visão Funil (`enderecoDoAssistente`), e a visão troca sem
+ * trocar de tela.
  */
 export function contatoDoEndereco(sub: string, busca = ''): number | null {
   const s = normalizar(sub);
   const m = s.match(/^\/clientes\/(\d+)$/);
   if (m) return Number(m[1]);
-  return s === '/clientes' ? contatoDoItem(busca) : null;
+  return s === '/clientes' || s === '/funil' ? contatoDoItem(busca) : null;
 }
 
 /**

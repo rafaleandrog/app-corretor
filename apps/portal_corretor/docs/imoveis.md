@@ -22,11 +22,10 @@ Num **rascunho**, a linha diz o que falta ("Falta: preço informado.") e "Ainda 
 o imóvel em duas colunas: a Carteira à esquerda e, à direita, a ficha com o contexto embaixo (no
 celular, uma coluna só: a ficha primeiro e a Carteira embaixo).
 
-**À esquerda**, o título **Imóveis** com **Novo** e a Carteira. Com os [recursos congelados](README.md#recursos-congelados)
+No cabeçalho, **Novo** (no celular, dentro do **⋯**) e, na Carteira, quantos imóveis estão publicados e quantos são rascunho. **À esquerda**, a Carteira. Com os [recursos congelados](README.md#recursos-congelados)
 ligados, duas abas, cada uma com o total: **Carteira** (a primeira) e **Empreendimentos**; desligados (o
 padrão desde a versão 0.1.75), não há barra de abas. Na Carteira:
 
-- No alto, **Imóveis** com **Novo** e o **Assistente**, como no cabeçalho das outras telas.
 - **Busca** por código, título, bairro ou cidade.
 - **Chips** de situação, um de cada vez, cada um com a contagem: **Todos · 7**, **Publicados · 6**
   (os ativos), **Rascunhos · 1** e **Vendidos · 0** (as demais situações aparecem em Todos); e de visibilidade: **Todas**, **Públicos** (na sua página) e

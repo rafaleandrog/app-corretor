@@ -6,24 +6,37 @@
 // Como entra sem senha: a tela do shell só reconhece sessão por cookie, mas a API aceita o token
 // Bearer. O script injeta o token em todas as chamadas e responde ele mesmo à única rota que exige
 // cookie (`/api/shell/auth/eu-sistema`) com o corpo da rota equivalente que aceita token
-// (`/api/shell/auth/identidade`). Nada é gravado na instância.
+// (`/api/shell/auth/identidade`). O script não grava por conta própria, mas abrir telas pode gravar (ver abaixo):
+// use uma conta de demonstração já preparada.
 //
 // Uso (na raiz do repositório, com URBIVERSO_INSTANCIAS no ambiente):
 //   node apps/portal_corretor/scripts/conferencia-visual/capturar.mjs <nome da instância> <pasta de saída> [P01,M4,...]
-//        [--tema urbiverso|sepia|cyberpunk|filhos] [--esquema escuro|claro]
+//        [--tema urbiverso|sepia|cyberpunk|filhos] [--esquema escuro|claro] [--frontend [arquivo]]
 // --tema e --esquema só trocam `data-theme` e `data-esquema` do <html> antes da captura (como o
 // specs/telas/rodada5/montar.mjs); sem eles, vale o que a plataforma aplicar. Tema de um esquema só leva o dele.
+// --frontend serve o `frontend/index.js` COMPILADO DESTA BRANCH (rode `pnpm build` antes; ou o arquivo dado) no lugar
+// do instalado, só dentro deste navegador, por interceptação do Playwright. Nada é instalado. Com a opção, toda chamada
+// do navegador à `/api/` que não seja GET ou HEAD é barrada, e service workers ficam bloqueados (o pedido deles não
+// passa pela interceptação). GET não é barrado, e há leitura que grava: `/funil/etapas` cria as etapas e abordagens
+// padrão da conta que não as tem, `/negocios/:id/documentos` cria a lista de documentos do negócio ainda sem ela, e
+// uma tela pode consultar a IA por GET (a mensagem sugerida). As rotas continuam sendo as da versão instalada.
+// Rodada 5: as telas `R5-*` (contrato v4, § 8) só entram quando o filtro as pede (`R5`, `R5-Clientes`, `R5-Inicio=`
+// com `=` no fim para o nome exato). Saem com o nome da referência, `R5-Clientes-computador.png` (1440 de largura) e
+// `R5-Clientes.png` (390), e a área é a da app inteira, com o cabeçalho. A maioria sai nos dois tamanhos; as marcadas
+// com `so:` saem num só, e as de endereço `null` (os `Estado-*`) ou sem dado de apoio na conta são puladas.
+//   CONTA=<id da conta demo> node …/capturar.mjs pinguim /tmp/saida R5-Inicio=,R5-Clientes=,R5-Ajustes= --frontend
 // Contrato v2 (specs/layout/README.md): no computador, a imagem e as medidas são só da ÁREA DA APP (a moldura
 // de três colunas dentro da página do shell, 1289 px em viewport de 1440), com x e y a partir do canto dela.
 // Playwright: usa o pré-instalado do ambiente (require.resolve), sem instalar nada.
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { chromium } = await import(require.resolve('playwright').replace(/index\.js$/, 'index.mjs'));
 
-const USO = 'uso: capturar.mjs <instância> <pasta de saída> [telas separadas por vírgula] [--tema urbiverso|sepia|cyberpunk|filhos] [--esquema escuro|claro]';
+const USO = 'uso: capturar.mjs <instância> <pasta de saída> [telas separadas por vírgula] [--tema urbiverso|sepia|cyberpunk|filhos] [--esquema escuro|claro] [--frontend [arquivo]]';
 // Os temas nativos e os esquemas que cada um tem (ui.md § Temas).
 const TEMAS_NATIVOS = { urbiverso: ['escuro', 'claro'], sepia: ['claro'], cyberpunk: ['escuro'], filhos: ['claro'] };
 const argumentos = process.argv.slice(2);
@@ -38,6 +51,16 @@ const TEMA = opcao('tema', Object.keys(TEMAS_NATIVOS));
 const pedido = opcao('esquema', ['escuro', 'claro']);
 // Esquema efetivo: o pedido, se o tema o tem; senão, o único que o tema tem.
 const ESQUEMA = TEMA && !(pedido && TEMAS_NATIVOS[TEMA].includes(pedido)) ? (TEMAS_NATIVOS[TEMA].length === 1 ? TEMAS_NATIVOS[TEMA][0] : pedido) : pedido;
+// `--frontend` sozinho (ou seguido de outra opção) usa o compilado da app; com um arquivo `.js`, esse arquivo.
+let FRONTEND = null;
+const iFrontend = argumentos.indexOf('--frontend');
+if (iFrontend >= 0) {
+  const arquivo = argumentos[iFrontend + 1]?.endsWith('.js') ? argumentos[iFrontend + 1] : null;
+  argumentos.splice(iFrontend, arquivo ? 2 : 1);
+  const caminho = arquivo ? resolve(arquivo) : fileURLToPath(new URL('../../frontend/index.js', import.meta.url));
+  if (!existsSync(caminho)) { console.error(`--frontend: ${caminho} não existe; rode \`pnpm build\` na pasta da app antes`); process.exit(2); }
+  FRONTEND = readFileSync(caminho, 'utf8');
+}
 const [nome, saida, filtro] = argumentos;
 if (!nome || !saida) { console.error(USO); process.exit(2); }
 const inst = JSON.parse(process.env.URBIVERSO_INSTANCIAS ?? '[]').find((x) => x.nome === nome);
@@ -60,7 +83,9 @@ async function apoio(ctx) {
   const pagina = (await api('/pagina')).pagina?.endereco ?? null;
   // CONVERSA=<id> escolhe a conversa da P02; sem ela, a mais recente.
   const conversa = process.env.CONVERSA ? Number(process.env.CONVERSA) : ((await api('/conversas').catch(() => ({ dados: [] }))).dados?.[0]?.id ?? null);
-  return { cliente, portal, imovel, pagina, conversa };
+  const primeiro = async (p) => (await api(p).catch(() => ({ dados: [] }))).dados?.[0]?.id ?? null;
+  const r5 = filtro?.includes('R5') ? { negociacao: await primeiro('/negociacoes'), peca: await primeiro('/estudio/pecas') } : {};
+  return { cliente, portal, imovel, pagina, conversa, ...r5 };
 }
 
 const EXTRAIR = `(() => {
@@ -89,13 +114,22 @@ const EXTRAIR = `(() => {
 })()`;
 
 const browser = await chromium.launch();
+/** Quantas vezes o compilado da branch entrou no lugar do instalado: zero quer dizer que a captura é da versão instalada. */
+let servidos = 0;
 async function contexto(vp) {
-  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, extraHTTPHeaders: H, ...(vp.width < 500 ? { isMobile: true, hasTouch: true } : {}) });
+  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, extraHTTPHeaders: H, ...(vp.width < 500 ? { isMobile: true, hasTouch: true } : {}), ...(FRONTEND ? { serviceWorkers: 'block' } : {}) });
   const id = await (await ctx.request.get(inst.url + '/api/shell/auth/identidade')).json();
   const eu = { ...id, email: 'conferencia@exemplo.invalid', origem: 'local', tem_senha: true, email_verificado_em: new Date().toISOString() };
   delete eu.credencial;
   await ctx.route(/\/api\/shell\/auth\/(eu-sistema|eu)$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(eu) }));
   await ctx.route(/fonts\.googleapis\.com|fonts\.gstatic\.com/, (r) => r.abort()); // a fonte do tema vem de fora; sem rede, cai na fonte do sistema
+  if (FRONTEND) {
+    await ctx.route(/\/api\//, (r) => (['GET', 'HEAD'].includes(r.request().method()) ? r.fallback() : r.abort()));
+    await ctx.route(/\/apps\/portal_corretor\/frontend\/index\.js(\?|$)/, (r) => {
+      servidos++;
+      return r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: FRONTEND });
+    });
+  }
   if (CONTA) await ctx.addInitScript((c) => { try { localStorage.setItem('portal_corretor:conta', String(c)); } catch {} }, CONTA);
   return ctx;
 }
@@ -127,14 +161,70 @@ const TELAS = [
   ['M6-Pagina-publica', 'cel', a.pagina && `/portal_corretor/p?c=${a.pagina}`],
   ['M8-Aprovar-negociacao', 'cel', '/portal_corretor/clientes?visao=negociacoes'],
 ];
+
+// Rodada 5 (§ 8.1): nome da referência, endereço e, na janela, o gesto que a abre. Endereço que ainda não existe (a
+// tela é de outra issue) abre o equivalente de hoje: a captura mostra o que falta. `so`: referência de um tamanho só.
+const c = a.cliente, im = a.imovel;
+const R5 = [
+  ['Inicio', '/'], ['Inicio-tarefas', '/?aba=tarefas'], ['Inicio-conversao', '/?aba=conversao'], ['Inicio-primeiro-uso', '/'],
+  ['Para-voce', '/para-voce'], ['Para-voce-decisao', '/para-voce', { so: 'cel' }], ['Para-voce-feito', '/para-voce'],
+  ['Clientes', '/clientes'], ['Clientes-funil', '/clientes?visao=funil'], ['Clientes-negociacoes', '/clientes?visao=negociacoes'],
+  ['Importar', '/clientes/importar'], ['Negocio', a.negociacao && `/clientes?visao=negociacoes&item=${a.negociacao}`],
+  ['Cliente', c && `/clientes?item=${c}`],
+  ...['atividade', 'conversa', 'dados', 'imoveis', 'negocio'].map((s) => [`Cliente-${s}`, c && `/clientes?item=${c}&secao=${s}`]),
+  ['Imoveis', '/imoveis'], ['Imovel', im && `/imoveis?item=${im}`],
+  ...['arquivos', 'interessados', 'reservado'].map((s) => [`Imovel-${s}`, im && `/imoveis?item=${im}&secao=${s}`]),
+  ['Novo-imovel', '/imoveis/novo'],
+  ['Estudio', '/estudio'], ['Estudio-peca', a.peca && `/estudio?item=${a.peca}`, { so: 'cel' }], ['Nova-peca', '/estudio?criar=post'],
+  ...['conteudo', 'aparencia', 'endereco', 'numeros'].map((s) => [`Pagina-${s}`, `/pagina?aba=${s}`]),
+  ['Ajustes', '/ajustes'], ['Ajustes-perfil', '/ajustes?aba=conta', { so: 'cel' }],
+  ...['agentes', 'avisos', 'equipe', 'funil', 'instagram', 'negociador', 'privacidade', 'whatsapp'].map((s) => [`Ajustes-${s}`, `/ajustes?aba=${s}`]),
+  ['Ajustes-horario', '/ajustes?aba=atendimento'],
+  ['Ajustes-agente', '/ajustes?aba=agentes&agente=mensageiro'], ['Ajustes-agente-o-que-faz', '/ajustes?aba=agentes&agente=atendente_site'],
+  ['Ajustes-agente-historico', '/ajustes?aba=agentes&agente=atendente_site&secao=historico'],
+  ['Ajustes-funil-venda', '/ajustes?aba=funil&secao=venda'], ['Ajustes-funil-abordagens', '/ajustes?aba=funil&secao=abordagens'],
+  ...['estilo', 'instrucoes', 'testar'].map((s) => [`Ajustes-negociador-${s}`, `/ajustes?aba=negociador&secao=${s}`]),
+  ['Conversas', '/conversas'],
+  // Janelas: a referência é a janela inteira do navegador, com a barra do shell.
+  ['Assistente', '/', { janela: ['Abrir o Assistente'] }], ['Assistente-vazio', '/', { janela: ['Abrir o Assistente'] }], ['Buscar', '/', { janela: ['Buscar'] }],
+  ['Criar', '/', { janela: ['Criar'] }], ['Novo-cliente', '/clientes?criar=cliente', { janela: [] }],
+  ['Nova-tarefa', '/', { janela: ['Criar', 'Nova tarefa'] }], ['Nova-visita', '/', { janela: ['Criar', 'Nova visita'] }],
+  // Estados: dependem da conta (vazia, com a API lenta ou fora); a issue da tela força o dela.
+  ['Estado-carregando', null], ['Estado-erro', null], ['Estado-vazio', null],
+];
+for (const [ref, sub, op = {}] of R5) {
+  for (const modo of ['desk', 'cel']) {
+    if (op.so && op.so !== modo) continue;
+    TELAS.push([`R5-${ref}${modo === 'desk' ? '-computador' : ''}`, modo, sub && `/portal_corretor${sub}`, { r5: ref, janela: op.janela }]);
+  }
+}
+/** `R5-Clientes=` é o nome exato (nos dois tamanhos); sem o `=`, o começo do nome. As R5 só entram quando pedidas. */
+const pedida = (tela, extra, q) => (q.endsWith('=') ? [tela, `R5-${extra?.r5}`].includes(q.slice(0, -1)) : tela.startsWith(q));
+/** Clica no botão ou no item de menu com este nome, em qualquer shadow root da app. */
+const CLICAR = `(nome) => {
+  const alvos = [];
+  const andar = (n) => { for (const e of n.children ?? []) { if (['urbi-botao', 'urbi-dropdown-item'].includes(e.localName)) alvos.push(e); if (e.shadowRoot) andar(e.shadowRoot); andar(e); } };
+  andar(document.body);
+  const alvo = alvos.find((e) => (e.getAttribute('ariaLabel') ?? '') === nome || e.textContent.trim() === nome);
+  if (!alvo) return false;
+  (alvo.shadowRoot?.querySelector('button, [role="menuitem"], a') ?? alvo).click();
+  return true;
+}`;
 const querTela = filtro ? new Set(filtro.split(',').map((s) => s.trim())) : null;
+// O contêiner da app no shell (`.app-container`), atravessando shadow roots.
+const ACHAR_APP = `const achar = (n) => { const e = n.querySelector('.app-container'); if (e) return e; for (const x of n.querySelectorAll('*')) { const r = x.shadowRoot && achar(x.shadowRoot); if (r) return r; } return null; };`;
+const AREA_APP = `(() => { ${ACHAR_APP} const e = achar(document); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`;
+// Quanto a janela precisa ter para nada rolar por dentro: a maior rolagem de cada elemento da app, somada à altura de agora.
+const ALTURA_APP = `(() => { ${ACHAR_APP} const e = achar(document); if (!e) return 0; let falta = 0;
+  const andar = (n) => { for (const x of n.children ?? []) { const o = getComputedStyle(x).overflowY; if (o === 'auto' || o === 'scroll') falta = Math.max(falta, x.scrollHeight - x.clientHeight); if (x.shadowRoot) andar(x.shadowRoot); andar(x); } };
+  andar(e); if (e.scrollHeight > e.clientHeight) falta = Math.max(falta, e.scrollHeight - e.clientHeight); return Math.min(4000, innerHeight + falta); })()`;
 const resumo = [];
 for (const [tela, modo, caminho, extra] of TELAS) {
-  if (querTela && ![...querTela].some((q) => tela.startsWith(q))) continue;
+  if (querTela ? ![...querTela].some((q) => pedida(tela, extra, q)) : extra?.r5) continue;
   if (!caminho) { resumo.push(`${tela}: pulada (sem dado de apoio na conta)`); continue; }
   // Computador: viewport alto o bastante para a área da app mostrar o conteúdo das colunas sem rolar (a referência v2 é a
   // área inteira, até 1285 px em P02); o que importa é a largura de 1440.
-  const vp = modo === 'desk' ? { width: 1440, height: 1420 } : { width: 390, height: 844 };
+  const vp = modo === 'desk' ? { width: 1440, height: extra?.janela ? 900 : 1420 } : { width: 390, height: 844 };
   const ctx = await contexto(vp);
   const page = await ctx.newPage();
   const erros = [];
@@ -154,8 +244,17 @@ for (const [tela, modo, caminho, extra] of TELAS) {
       const aba = page.getByRole('tab', { name: /Im[óo]veis/ }).or(page.getByText(/^Im[óo]veis/)).first();
       if (await aba.count()) { await aba.click(); await page.waitForTimeout(1500); } else erros.push('aba Imóveis não encontrada');
     }
+    for (const nome of extra?.janela ?? []) {
+      if (!(await page.evaluate(`(${CLICAR})(${JSON.stringify(nome)})`))) erros.push(`botão ${nome} não encontrado`);
+      await page.waitForTimeout(700);
+    }
+    // Rodada 5: a área da app inteira (o contêiner do shell), com o cabeçalho, na altura do conteúdo dela; a janela é a tela toda.
+    if (extra?.r5 && !extra.janela) {
+      const alturaDaApp = await page.evaluate(ALTURA_APP);
+      if (alturaDaApp > vp.height) { await page.setViewportSize({ width: vp.width, height: alturaDaApp }); await page.waitForTimeout(400); }
+    }
     // A área da app (v2): a moldura de colunas; sem ela (página pública, celular), a página inteira.
-    const area = modo === 'desk' ? await page.evaluate(() => {
+    const area = extra?.r5 ? (extra.janela ? null : await page.evaluate(AREA_APP)) : modo === 'desk' ? await page.evaluate(() => {
       const achar = (raiz) => {
         for (const el of raiz.querySelectorAll('*')) {
           if (el.localName === 'urbi-3-colunas' || el.localName === 'urbi-2x1') { const r = el.getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: Math.max(r.height, el.scrollHeight) }; }
@@ -176,4 +275,5 @@ for (const [tela, modo, caminho, extra] of TELAS) {
   await ctx.close();
 }
 await browser.close();
+if (FRONTEND) resumo.push(servidos ? `frontend da branch servido ${servidos}×` : 'ATENÇÃO: o frontend da branch não foi servido; as capturas são da versão instalada');
 console.log(resumo.join('\n'));

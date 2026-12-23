@@ -1,14 +1,24 @@
 ---
 titulo: Assistente do Corretor
-descricao: O chat que abre à direita de qualquer tela — tira dúvidas pelo manual do app, ajuda a decidir quem atender e cria lembretes ou agenda peças, sempre com a sua confirmação.
+descricao: O chat que abre a partir de qualquer tela — tira dúvidas pelo manual do app, ajuda a decidir quem atender e cria lembretes ou agenda peças, sempre com a sua confirmação.
 ---
 
 # Assistente do Corretor
 
-O **Assistente** abre um chat **na coluna da direita da tela em que você está** (380 px de largura): a
-tela continua ali, e **Fechar** (×), no topo do chat, o tira da coluna. Em **Números**, já no desenho novo, a lista e o centro ficam como estavam. Nas demais telas, a tela recarrega ao abrir e ao fechar o Assistente. Ele não está mais no menu:
-- Nas telas em colunas, é o botão **Assistente** (✦) no fim do cabeçalho da coluna esquerda.
-- Nas demais, é o botão **Assistente** no alto da tela, ao lado de **Criar**.
+O **Assistente** abre um chat **sem tirar você do endereço em que está**, e **Fechar** (×), no topo do chat,
+volta à tela.
+- **No computador**, ele fica à direita. Numa tela de duas colunas (um cliente ou imóvel aberto, Números,
+  Página, Ajustes), a lista e o item aberto continuam como estavam, sem recarregar. Numa lista em tabela
+  (Clientes, Imóveis e Negociações sem item aberto), ele divide a página com a tabela, que é montada de novo
+  ao abrir e ao fechar. No **Funil**, ele ocupa o lugar do cartão do cliente, que volta ao fechar.
+- **No celular**, numa lista em tabela, o chat toma o lugar da tabela, e **Fechar** volta a ela. Nas telas com
+  lista e item ele abre numa aba, e a tela é montada de novo ao abrir e ao fechar: salve antes o que estiver
+  escrevendo num formulário. Em **Para você**, ele aparece embaixo do conteúdo. Pedir
+  **Novo cliente** ou **Nova peça** no celular fecha o Assistente para o formulário abrir, e a conversa fica
+  guardada.
+
+Ele não está mais no menu:
+- É o botão **Assistente** (✦) no cabeçalho de toda tela, entre **Buscar** e **Criar** (no celular, só o ícone).
 - O endereço antigo `/assistente` abre o **Início** com o Assistente aberto.
 
 Dá para perguntar por escrito ou ditar pelo microfone do campo, quando a transcrição de voz estiver liberada.

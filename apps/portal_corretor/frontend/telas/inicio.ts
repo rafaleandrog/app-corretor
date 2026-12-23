@@ -7,7 +7,8 @@ import { reaisKpi, type ResultadosHoje } from '../../comum/numeros';
 import { gradeDeTaxas, linkDaConversao, tabelaFunil, type PassoTela, type TaxaTela } from '../conversao.js';
 import { ACOES_FILA, cargaVazia, entrarEmHoje, FILA_VISIVEL, iniciarCarga, marcarEntrada, mostrarTudo, motivoDoItem, precisaCarregar, receberCarga, telaDeHoje, type AcaoFila, type PassoInicial } from '../../comum/hoje';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import type { Cabecalho } from '../cabecalho.js';
+import { moldura } from '../moldura.js';
 import { abrirCriar } from '../atalhos.js';
 import { irParaComQuery, novaVisita } from '../criar.js';
 import { abrirAssistente, abrirAssistenteCom, assistenteAberto } from './assistente.js';
@@ -174,6 +175,33 @@ async function carregar(atualizar: () => void) {
     if (!g.encerrado(e)) estado.carga = receberCarga(estado.carga, geracao, { falha: e });
   } finally {
     atualizar();
+  }
+}
+
+let pedidoReleitura = 0;
+
+/**
+ * Relê o `GET /inicio` sem trocar o que está na página (uma tarefa criada pelo Criar): os dados velhos ficam
+ * até a resposta, e a falha os mantém. Um carregando ou um erro aqui mudaria a moldura e recriaria o Assistente.
+ */
+export async function relerHoje(atualizar: () => void) {
+  trocarDeConta();
+  // Sem dados na tela, ou com uma carga em voo (que pode ter saído antes da tarefa): a próxima carga resolve.
+  if (estado.carga.carregando || telaDeHoje(estado.carga) !== 'dados') {
+    estado.carga = { ...estado.carga, pendente: true };
+    return atualizar();
+  }
+  const pedido = ++pedidoReleitura;
+  const geracao = estado.carga.geracao;
+  const g = gesto();
+  try {
+    const dados = (await g.esperar(chamarApi('/inicio'))) as DadosHoje | null;
+    // Outra carga (ou a troca de conta) passou na frente: ela é a mais nova.
+    if (!dados || pedido !== pedidoReleitura || geracao !== estado.carga.geracao) return;
+    estado.carga = { ...estado.carga, dados };
+    atualizar();
+  } catch (e) {
+    if (!g.encerrado(e)) console.error('[portal_corretor]', e);
   }
 }
 
@@ -495,12 +523,8 @@ function esquerda(d: DadosHoje, atualizar: () => void, atalhos: boolean, meio: u
   return html`<urbi-stack>
     ${vigiaCelular(atualizar)}
     ${atalhos ? atalhosDoDia() : nothing}
-    <urbi-stack>
-      ${cabecalhoColuna('Início')}
-      <urbi-chips-atalho .opcoes=${ABAS_INICIO.map((a) => ({ id: a.id, rotulo: a.label }))} ativo=${aba}
-        @urbi:chip-atalho:click=${(e: CustomEvent) => mudarVisao(e.detail.id, atualizar)}></urbi-chips-atalho>
-      <urbi-prosa papel="dica">${hojeExtenso()} · Mensageiro: ainda não disponível</urbi-prosa>
-    </urbi-stack>
+    <urbi-chips-atalho .opcoes=${ABAS_INICIO.map((a) => ({ id: a.id, rotulo: a.label }))} ativo=${aba}
+      @urbi:chip-atalho:click=${(e: CustomEvent) => mudarVisao(e.detail.id, atualizar)}></urbi-chips-atalho>
     ${blocoConversao(atualizar)}
     ${atalhos ? painelDoDinheiro(d) : nothing}
     ${precisaDeVoce(d, atualizar)}
@@ -761,6 +785,9 @@ class VigiaCelular extends AsyncDirective {
 
 const vigiaCelular = directive(VigiaCelular);
 
+/** O cabeçalho do Início (cabecalho.ts): o dia e o que ainda não funciona. */
+export const cabecalhoHoje = (): Cabecalho => ({ titulo: 'Início', subtitulo: `${hojeExtenso()} · Mensageiro: ainda não disponível` });
+
 /** Hoje na moldura: esquerda · centro · direita (no celular, M1: uma rolagem com "Precisa de você", a fila e o contexto embaixo). */
 export function renderHoje(atualizar: () => void) {
   trocarDeConta();
@@ -785,7 +812,7 @@ export function renderHoje(atualizar: () => void) {
     return moldura({ menu: '/', centro: esquerda(d, atualizar, true, meio), contexto: direita(d, atualizar) }, atualizar);
   }
   return moldura(
-    { menu: '/', referencia: 'inicio', lista: esquerda(d, atualizar, celular, celular ? filaCompacta(d, atualizar) : nothing), centro: centro(d, atualizar), contexto: direita(d, atualizar), rotulos, painel: celular ? 'esquerda' : 'centro' },
+    { menu: '/', forma: 'principal-lateral', lista: esquerda(d, atualizar, celular, celular ? filaCompacta(d, atualizar) : nothing), centro: centro(d, atualizar), contexto: direita(d, atualizar), rotulos, painel: celular ? 'esquerda' : 'centro' },
     atualizar,
   );
 }

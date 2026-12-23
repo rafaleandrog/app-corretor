@@ -28,7 +28,8 @@ Até lá, "Reativar Mensageiro", a janela de 24 horas e os modelos de mensagem f
 
 | Coluna | O que tem |
 |---|---|
-| Esquerda | Título, **Nova** (abre a conversa de um cliente) e o Assistente; busca por nome, telefone ou imóvel; filtros **Minha vez · Mensageiro · Negociador · Aguardando · Não lidas · Arquivadas** (com a contagem); a lista com nome, há quanto tempo, a última mensagem e os chips de status ("Sua vez", "Imóvel enviado", "Negociador atendendo") e de origem ("Anúncio Instagram", "Minha Página", "Portal") |
+| Cabeçalho | **Nova** (abre a conversa de um cliente) |
+| Esquerda | Busca por nome, telefone ou imóvel; filtros **Minha vez · Mensageiro · Negociador · Aguardando · Não lidas · Arquivadas** (com a contagem); a lista com nome, há quanto tempo, a última mensagem e os chips de status ("Sua vez", "Imóvel enviado", "Negociador atendendo") e de origem ("Anúncio Instagram", "Minha Página", "Portal") |
 | Centro | A faixa do WhatsApp; o cabeçalho com nome, temperatura, próximo passo e origem, quem atende (**você**, ou o **Negociador IA** quando ele conduz uma negociação do cliente) com **Assumir** ou **Devolver ao Negociador** e **Arquivar**; as mensagens (as do cliente à esquerda, as suas e as do Negociador à direita, os avisos ao centro); as ações rápidas **Imóvel · Seleção · Arquivo · Localização · Agendar visita · Portal do cliente · Proposta**; a **sugestão** da IA (um clique a põe no compositor); o compositor com microfone |
 | Direita | **Próxima abordagem** com "Usar mensagem pronta"; **Enviado para o cliente** com o que ele clicou ou abriu; **Também combinam** (imóveis ativos que batem com o perfil de busca, com **Enviar**); os chips do perfil de busca e **Abrir ficha completa** |
 

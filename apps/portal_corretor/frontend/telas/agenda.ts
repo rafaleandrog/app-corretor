@@ -9,6 +9,9 @@ declare const urbiVerso: UrbiVersoAPI;
 
 type Atividade = Record<string, any>;
 
+/** Evento da janela: uma tarefa foi criada (`novaTarefa`, criar.ts); quem mostra pendências relê. */
+export const TAREFA_CRIADA = 'pc:tarefa-criada';
+
 // Agenda de 14 dias (visão do centro de Hoje, aberta por "Ver agenda"; D-82): o que está pendente nos próximos 14 dias, agrupado por dia, mais o
 // que ficou atrasado. Lista por dia em vez de calendário: o catálogo de UI ainda não tem calendário (spec 11.5).
 @customElement('pc-tela-agenda')
@@ -19,9 +22,20 @@ export class PcTelaAgenda extends LitElement {
   /** A conta em que a tela nasceu (a troca a recria): continuação depois da troca termina em silêncio (issue #144). */
   private readonly vida = gesto();
 
+  /** A lista fica na tela enquanto relê; conta trocada no meio: nada é pedido em nome dela. */
+  private aoCriarTarefa = () => {
+    if (this.vida.vivo()) void this.carregar();
+  };
+
   connectedCallback() {
     super.connectedCallback();
+    window.addEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
     void this.carregar();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
   }
 
   private async carregar() {

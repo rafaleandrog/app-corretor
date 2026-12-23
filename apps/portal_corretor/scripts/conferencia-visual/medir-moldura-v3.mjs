@@ -1,12 +1,11 @@
 // Conferência visual da moldura v3 (I2, #381; specs/layout/README.md §§ 6 e 7), medida no Chromium sem
-// instância: monta a moldura de verdade (`frontend/moldura.ts`), tela por tela com a `referencia` que cada
-// uma passa, na área da app de 1289 px (viewport de 1440 menos a barra lateral do shell) e no celular de
-// 390 px, com substitutos dos primitivos que só têm a geometria dos docs do bundle (`urbi-3-colunas` com as
+// instância: monta a moldura de verdade (`frontend/moldura.ts`) em cada uma das quatro formas da rodada 5,
+// na área da app de 1392 px (viewport de 1440 menos o respiro da página) e no celular de 390 px, com substitutos dos primitivos que só têm a geometria dos docs do bundle (`urbi-3-colunas` com as
 // larguras e o `gap` dados entre as três colunas, cada filho na coluna do seu slot; `urbi-2x1`;
-// ui-componentes-layout.md), e compara as duas colunas visíveis com as referências R4 aprovadas.
+// ui-componentes-layout.md), e compara as duas colunas visíveis com as referências R5 aprovadas.
 //
 // Uso (na pasta da app): node scripts/conferencia-visual/medir-moldura-v3.mjs
-// Saída: a tabela "tela · referência · moldura · diferença" em texto, pronta para o PR.
+// Saída: a tabela "forma · referência · moldura · diferença" em texto, pronta para o PR.
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
@@ -56,30 +55,25 @@ const medir = async (largura, op = {}) => {
   return m;
 };
 
-// As duas colunas de cada referência R4 do computador (lista ou principal · lateral), medidas no mockup na área de 1289 px.
-const referencias = {
-  clientes: ['R4-Clientes-computador', 551, 722], 'para-voce': ['R4-Para-voce-computador', 551, 722], agentes: ['R4-Agentes-computador', 525, 748],
-  inicio: ['R4-Inicio-computador', 861, 412], conversao: ['R4-Conversao-computador', 654, 619], negocio: ['R4-Negocio-computador', 783, 490],
-  ajustes: ['R4-Ajustes-computador', 835, 438], imovel: ['R4-Imovel-computador', 835, 438], pagina: ['R4-Pagina-computador', 835, 438], 'novo-imovel': ['R4-Novo-imovel-computador', 886, 387],
+// As duas colunas de cada forma da rodada 5, medidas nas referências R5 (a coluna da esquerda e a da direita, na área
+// de 1392 px: 1440 menos o respiro da página), e as telas que usam cada uma hoje (frontend/telas/*.ts).
+const formas = {
+  'principal-lateral': ['R5-Inicio-computador', 922, 454, 'Início, Importar, Imóveis (ficha), Novo imóvel, Página, Negociações, Ajustes'],
+  'lista-foco': ['R5-Estudio-computador', 592, 784, 'Para você, Clientes (ficha), Conversas, Estúdio, Ajustes › Agentes'],
+  'menu-foco': ['R5-Ajustes-computador', 358, 1018, 'nenhuma ainda (Ajustes, na rodada 5)'],
+  meio: ['R5-Pagina-conteudo-computador', 688, 688, 'Conversão e Números'],
 };
-// Cada tela da moldura com lista e a referência que ela passa (frontend/telas/*.ts); a análoga, quando não tem a sua.
-const telas = [
-  ['Início', 'inicio'], ['Para você', 'para-voce'], ['Clientes (ficha)', 'clientes'], ['Conversas (análoga: Clientes)', 'clientes'], ['Negociações (análoga: Negócio)', 'negocio'],
-  ['Importar (análoga: Novo imóvel)', 'novo-imovel'], ['Imóveis (ficha)', 'imovel'], ['Empreendimento (análoga: Imóvel)', 'imovel'], ['Novo imóvel', 'novo-imovel'],
-  ['Página', 'pagina'], ['Números (análoga: Conversão)', 'conversao'], ['Ajustes', 'ajustes'], ['Ajustes › Agentes', 'agentes'],
-];
 const cel = await medir(390);
 const solto = await medir(1289, { centroSolto: true });
 console.log('celular 390:', JSON.stringify(cel));
 console.log('centro solto 1289:', JSON.stringify(solto));
-console.log('\n| Tela | Referência R4 (esquerda · direita) | Moldura (esquerda · direita) | Diferença |');
-console.log('|---|---|---|---|');
+console.log('\n| Forma | Referência R5 (esquerda · direita) | Moldura (esquerda · direita) | Diferença | Telas |');
+console.log('|---|---|---|---|---|');
 const sinal = (n) => `${n > 0 ? '+' : ''}${n}`;
-for (const [tela, ref] of telas) {
-  const m = await medir(1289, { referencia: ref });
+for (const [forma, [nome, e, d, telas]] of Object.entries(formas)) {
+  const m = await medir(1392, { forma });
   const col = Object.fromEntries(m.slots.map(([s, , w]) => [s, w]));
-  const [nome, e, d] = referencias[ref];
-  if (m.tag !== 'urbi-3-colunas' || Object.keys(col).join() !== 'esquerda,direita' || m.rolagemLateral) throw new Error(`${tela}: moldura inesperada ${JSON.stringify(m)}`);
-  console.log(`| ${tela} | ${nome}: ${e} · ${d} | ${col.esquerda} · ${col.direita} | ${sinal(col.esquerda - e)} · ${sinal(col.direita - d)} |`);
+  if (m.tag !== 'urbi-3-colunas' || Object.keys(col).join() !== 'esquerda,direita' || m.rolagemLateral) throw new Error(`${forma}: moldura inesperada ${JSON.stringify(m)}`);
+  console.log(`| \`${forma}\` | ${nome}: ${e} · ${d} | ${col.esquerda} · ${col.direita} | ${sinal(col.esquerda - e)} · ${sinal(col.direita - d)} | ${telas} |`);
 }
 await navegador.close();

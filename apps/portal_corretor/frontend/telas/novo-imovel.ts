@@ -27,7 +27,8 @@ import {
 import { cartaoImovel, type ImovelCartao } from '../visual.js';
 import { irParaComQuery } from '../criar.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import { informarFrase, soltarFrase, type Cabecalho } from '../cabecalho.js';
+import { moldura } from '../moldura.js';
 import { autorizacaoAberta, marcarAssinada, registrarAutorizacao, SITUACAO_AUTORIZACAO } from './autorizacao-venda.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -627,12 +628,15 @@ class NovoImovel extends EventTarget {
 const canal = new EventTarget();
 let atual = new NovoImovel();
 
+/** O cabeçalho (cabecalho.ts). O código do rascunho entra como frase quando ele existe (`pc-novo-imovel-passo`). */
+export const cabecalhoNovoImovel = (): Cabecalho => ({ titulo: 'Novo imóvel' });
+
 /** A tela na moldura de Imóveis. Cada entrada (o `index.ts` recria a tela a cada navegação) começa um estado novo. */
 export function renderNovoImovel(atualizar: () => void) {
   return moldura(
     {
       menu: '/imoveis',
-      referencia: 'novo-imovel',
+      forma: 'principal-lateral',
       lista: html`<pc-novo-imovel-passo></pc-novo-imovel-passo>`,
       centro: html`<pc-novo-imovel-lateral></pc-novo-imovel-lateral>`,
       rotulos: { lista: 'Novo imóvel', centro: 'Como fica' },
@@ -693,6 +697,18 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
     atual = new NovoImovel();
     super.connectedCallback();
     void atual.abrir();
+  }
+
+  /** O código do rascunho no cabeçalho, desde que ele existe. */
+  updated() {
+    const ficha = this.estado.ficha;
+    if (ficha) informarFrase(this, `${ficha.imovel.codigo} · rascunho`);
+    else soltarFrase(this);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    soltarFrase(this);
   }
 
   /** Tipo e cidade: obrigatórios; o "Obrigatório" só depois de mexer no campo ou de tentar avançar (#182, item 4). */
@@ -882,7 +898,6 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
     const itens = e.itensParaPublicar();
     const pronto = itens.every((i) => i.ok) && e.onde === 'publico';
     return html`<urbi-stack>
-      ${cabecalhoColuna(e.ficha ? `${e.ficha.imovel.codigo} · rascunho` : 'Novo imóvel')}
       <urbi-prosa papel="dica">Leva cerca de 3 minutos. Nada pede CRECI. Rascunho salva sem completar.</urbi-prosa>
       <urbi-card titulo="1 · Fotos" icone="fa-solid fa-camera">${this.fotos()}</urbi-card>
       <urbi-card titulo="2 · O imóvel" icone="fa-solid fa-house">

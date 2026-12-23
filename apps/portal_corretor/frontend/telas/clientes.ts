@@ -32,7 +32,8 @@ import {
 } from '../apoio.js';
 import { buscaDaVisao, contatoDoItem } from '../enderecos.js';
 import { estadoTela } from '../estados.js';
-import { cabecalhoColuna, moldura } from '../moldura.js';
+import { informarFrase, soltarFrase, type AcaoCabecalho, type Cabecalho } from '../cabecalho.js';
+import { moldura, telaInteira } from '../moldura.js';
 import { chaveDoQuadro, contatoDoFunil } from './clientes-quadro.js';
 import { novaProposta } from './negociacoes.js';
 import './ficha-contato.js';
@@ -88,16 +89,9 @@ const chaveDaDireita = (item: number) => {
   return direitaDoFunil.visita;
 };
 
-/**
- * Clientes na moldura do Padrão B (P04, D-106): a lista à esquerda, a ficha do cliente selecionado no
- * centro (cabeçalho e abas) e, à direita, perfil de busca, portal e privacidade. Na visão Funil (P03),
- * os filtros ficam à esquerda, o quadro no centro e o cliente do cartão escolhido à direita.
- * `atualizar` redesenha o app: escolher um cliente só troca o `?item=` e redesenha, sem navegar (a
- * lista fica onde estava).
- */
-export function renderClientes(atualizar: () => void) {
+/** Os gestos da tela de Clientes, iguais para o cabeçalho e para as colunas. `atualizar` redesenha o app. */
+function gestosDeClientes(atualizar: () => void) {
   const visao = visaoAtual();
-  const id = visao === 'lista' ? clienteDaUrl() : null;
   const trocarVisao = (v: string) => {
     if (!VISOES.some((x) => x.id === v)) return;
     // O `item` só segue para a Lista se já era contato nela (`buscaDaVisao`): o de negociação ou do Funil sai.
@@ -118,13 +112,50 @@ export function renderClientes(atualizar: () => void) {
   };
   const novo = () => void novoContato(escolher).then((r) => r?.id && escolher(r.id));
   const colar = () => void colarConversa().then((id) => id && escolher(id));
+  return { visao, trocarVisao, escolher, novo, colar };
+}
+
+/** A lista que está na página: criar um cliente por ela também relê a lista. */
+let listaAberta: PcTelaClientes | null = null;
+
+const novaPropostaEm = (atualizar: () => void) =>
+  void novaProposta().then((n) => {
+    if (!n) return;
+    itemNaUrl(n);
+    atualizar();
+  });
+
+/**
+ * O cabeçalho (cabecalho.ts): Importar e Novo na Lista e no Funil; Nova proposta em Negociações (P15), sem os dois.
+ * A frase é a contagem da Lista, que a própria lista informa.
+ */
+export function cabecalhoClientes(atualizar: () => void): Cabecalho {
+  const { visao, novo } = gestosDeClientes(atualizar);
+  const acoes: AcaoCabecalho[] = visao === 'negociacoes'
+    ? [{ rotulo: 'Nova proposta', icone: 'fa-solid fa-file-signature', aoEscolher: () => novaPropostaEm(atualizar) }]
+    : [
+        { rotulo: 'Importar', icone: 'fa-solid fa-file-import', sub: '/clientes/importar', noMenu: true },
+        { rotulo: 'Novo', icone: 'fa-solid fa-user-plus', aoEscolher: () => (listaAberta ? void listaAberta.novo() : novo()) },
+      ];
+  return { titulo: 'Clientes', acoes };
+}
+
+/** O cabeçalho de `/negociacoes`, a tela do negociador humano (D7): sem ação, porque abrir negociação é do corretor. */
+export const cabecalhoNegociacoes = (): Cabecalho => ({ titulo: 'Negociações', subtitulo: 'Atribuídas a você' });
+
+/**
+ * Clientes na moldura do Padrão B (P04, D-106): a lista à esquerda, a ficha do cliente selecionado no
+ * centro (cabeçalho e abas) e, à direita, perfil de busca, portal e privacidade. Na visão Funil (P03),
+ * os filtros ficam à esquerda, o quadro no centro e o cliente do cartão escolhido à direita.
+ * `atualizar` redesenha o app: escolher um cliente só troca o `?item=` e redesenha, sem navegar (a
+ * lista fica onde estava).
+ */
+export function renderClientes(atualizar: () => void) {
+  const { visao, trocarVisao, escolher, novo, colar } = gestosDeClientes(atualizar);
+  const id = visao === 'lista' ? clienteDaUrl() : null;
   if (visao === 'negociacoes') {
-    // P15: título 'Clientes', 'Nova proposta' na linha do título e o alternador logo abaixo (sem Importar nem Novo).
-    const topo = (nova: () => void) => html`${cabecalhoColuna(
-        'Clientes',
-        html`<urbi-botao variante="secundario" icone="fa-solid fa-file-signature" @click=${nova}>Nova proposta</urbi-botao>`,
-      )}
-      <urbi-chips-atalho .opcoes=${VISOES} ativo=${visao} @urbi:chip-atalho:click=${(e: CustomEvent) => trocarVisao(e.detail.id)}></urbi-chips-atalho>`;
+    // P15: o alternador das visões no alto (o cabeçalho é o de `cabecalhoClientes`).
+    const topo = html`<urbi-chips-atalho .opcoes=${VISOES} ativo=${visao} @urbi:chip-atalho:click=${(e: CustomEvent) => trocarVisao(e.detail.id)}></urbi-chips-atalho>`;
     return molduraNegociacoes(atualizar, topo, '/clientes');
   }
   if (visao === 'funil') {
@@ -133,7 +164,7 @@ export function renderClientes(atualizar: () => void) {
     // `urbi-3-colunas` que lhe dá a estrutura de coluna, e o quadro enche a altura do centro (#180).
     const item = contatoDoFunil();
     const esquerda = html`<urbi-stack>
-      ${topoClientes(visao, trocarVisao, novo, colar)}
+      ${topoClientes(visao, trocarVisao, colar)}
       <pc-clientes-funil-filtros .aoMudar=${atualizar}></pc-clientes-funil-filtros>
     </urbi-stack>`;
     const centro = keyed(chaveDoQuadro(), html`<pc-clientes-quadro slot="centro" expandir></pc-clientes-quadro>`);
@@ -150,10 +181,10 @@ export function renderClientes(atualizar: () => void) {
   // volta às três colunas com a lista à esquerda.
   if (!id) {
     // Conta sem nenhum cliente: o vazio que ensina, com o exemplo marcado (#283), embaixo da tabela.
-    return html`<urbi-hospedeiro expandir><urbi-stack>
+    return telaInteira(html`<urbi-stack>
       <pc-tela-clientes tabela .visao=${visao} .selecionado=${null} .aoEscolher=${escolher} .aoTrocarVisao=${trocarVisao}></pc-tela-clientes>
       <pc-clientes-centro-vazio so-sem-clientes .aoNovo=${novo}></pc-clientes-centro-vazio>
-    </urbi-stack></urbi-hospedeiro>`;
+    </urbi-stack>`);
   }
   const lista = html`<pc-tela-clientes .visao=${visao} .selecionado=${id} .aoEscolher=${escolher} .aoTrocarVisao=${trocarVisao}></pc-tela-clientes>`;
   // Trocar de cliente recria as duas colunas da ficha (`keyed`): nada do anterior fica na tela.
@@ -164,7 +195,7 @@ export function renderClientes(atualizar: () => void) {
     ? keyed(id, html`<pc-ficha-contato-contexto .contatoId=${id}></pc-ficha-contato-contexto>`)
     : html`<urbi-prosa papel="dica">Com um cliente aberto, aqui ficam o perfil de busca, o portal do cliente e a privacidade.</urbi-prosa>`;
   return moldura(
-    { menu: '/clientes', referencia: 'clientes', lista, centro, contexto, rotulos: { lista: 'Clientes', centro: 'Ficha', contexto: 'Portal' }, painel: id ? 'centro' : 'esquerda' },
+    { menu: '/clientes', forma: 'lista-foco', lista, centro, contexto, rotulos: { lista: 'Clientes', centro: 'Ficha', contexto: 'Portal' }, painel: id ? 'centro' : 'esquerda' },
     atualizar,
   );
 }
@@ -174,7 +205,7 @@ export function renderClientes(atualizar: () => void) {
  * mandato à direita. Em Clientes › Negociações (corretor) e no endereço `/negociacoes`, que é o menu do negociador
  * humano (D7): para ele, sem "Nova proposta" (abrir negociação é do corretor) e só as atribuídas.
  */
-function molduraNegociacoes(atualizar: () => void, topo: (nova: () => void) => unknown, menu: string) {
+function molduraNegociacoes(atualizar: () => void, topo: unknown, menu: string) {
   const item = Number(filtrosDaUrl().get('item')) || null;
   const escolherNegociacao = (n: number) => {
     itemNaUrl(n);
@@ -182,13 +213,13 @@ function molduraNegociacoes(atualizar: () => void, topo: (nova: () => void) => u
   };
   // Sem negociação aberta, a lista é uma tabela na largura toda (D-140); clicar abre a negociação nas colunas.
   if (!item) {
-    return html`<urbi-hospedeiro expandir><urbi-stack>
-      ${topo(() => void novaProposta().then((n) => n && escolherNegociacao(n)))}
+    return telaInteira(html`<urbi-stack>
+      ${topo}
       <pc-negociacoes-lista atalhos tabela .selecionado=${null} .aoEscolher=${escolherNegociacao}></pc-negociacoes-lista>
-    </urbi-stack></urbi-hospedeiro>`;
+    </urbi-stack>`);
   }
   const esquerda = html`<urbi-stack>
-    ${topo(() => void novaProposta().then((n) => n && escolherNegociacao(n)))}
+    ${topo}
     <pc-negociacoes-lista atalhos .selecionado=${item} .aoEscolher=${escolherNegociacao}></pc-negociacoes-lista>
   </urbi-stack>`;
   const centro = item
@@ -198,15 +229,14 @@ function molduraNegociacoes(atualizar: () => void, topo: (nova: () => void) => u
     ? keyed(item, html`<pc-negociacao-contexto .negociacaoId=${item}></pc-negociacao-contexto>`)
     : html`<urbi-prosa papel="dica">Com uma negociação aberta, aqui ficam o mandato, a leitura do comprador e o próximo movimento.</urbi-prosa>`;
   return moldura(
-    { menu, referencia: 'negocio', lista: esquerda, centro, contexto, rotulos: { lista: 'Negociações', centro: 'Negociação', contexto: 'Mandato' }, painel: item ? 'centro' : 'esquerda' },
+    { menu, forma: 'principal-lateral', lista: esquerda, centro, contexto, rotulos: { lista: 'Negociações', centro: 'Negociação', contexto: 'Mandato' }, painel: item ? 'centro' : 'esquerda' },
     atualizar,
   );
 }
 
 /** O endereço `/negociacoes` (menu do negociador humano, D7, D-125): só as atribuídas, sem Nova proposta. O corretor usa Clientes › Negociações. */
 export function renderNegociacoes(atualizar: () => void) {
-  const topo = () => cabecalhoColuna('Negociações atribuídas a você');
-  return molduraNegociacoes(atualizar, topo, '/negociacoes');
+  return molduraNegociacoes(atualizar, nothing, '/negociacoes');
 }
 
 const OPCOES_ORIGEM_NOVO = [
@@ -333,14 +363,9 @@ async function colarConversa(): Promise<number | null> {
   return Number(ok?.contato_id) || null;
 }
 
-/** Topo da coluna esquerda de Clientes (P03 e P04, D-128): o cabeçalho comum com Importar e Novo, e as visões. */
-function topoClientes(visao: string, aoTrocarVisao: (v: string) => void, aoNovo: () => void, aoColar?: () => void) {
-  return html`${cabecalhoColuna(
-      'Clientes',
-      html`<urbi-botao variante="secundario" icone="fa-solid fa-file-import" href=${urbiVerso.href('/clientes/importar')}>Importar</urbi-botao>
-        <urbi-botao icone="fa-solid fa-user-plus" @click=${aoNovo}>Novo</urbi-botao>`,
-    )}
-    ${aoColar ? html`<urbi-botao variante="texto" icone="fa-solid fa-paste" @click=${aoColar}>Colar uma conversa e deixar o Mensageiro cadastrar</urbi-botao>` : nothing}
+/** Topo da coluna esquerda de Clientes (P03 e P04, D-128): colar uma conversa e as visões. */
+function topoClientes(visao: string, aoTrocarVisao: (v: string) => void, aoColar: () => void) {
+  return html`<urbi-botao variante="texto" icone="fa-solid fa-paste" @click=${aoColar}>Colar uma conversa e deixar o Mensageiro cadastrar</urbi-botao>
     <urbi-chips-atalho .opcoes=${VISOES} ativo=${visao} @urbi:chip-atalho:click=${(e: CustomEvent) => aoTrocarVisao(e.detail.id)}></urbi-chips-atalho>`;
 }
 
@@ -356,7 +381,7 @@ const PAPEL_NO_PLURAL: Record<string, string> = { comprador: 'Compradores', prop
 
 const ehPronto = (v: string | null): v is FiltroPronto => (FILTROS_PRONTOS as readonly string[]).includes(v ?? '');
 
-// Coluna esquerda de Clientes (P04): o cabeçalho comum com Importar e Novo, as visões, a busca, os chips
+// Coluna esquerda de Clientes (P04): as visões, a busca, os chips
 // de papel e os filtros prontos (com "Todas" primeiro, D-122), o botão Filtros (temperatura e origem, com
 // o contador) e a lista com etapa, origem e temperatura, 50 de cada vez com "Mostrar mais". Os filtros
 // ficam na URL (spec 11: "estado de filtro na URL"), junto com o `?item=` do cliente aberto. Escolher um
@@ -431,6 +456,7 @@ export class PcTelaClientes extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    listaAberta = this;
     void this.iniciar();
     // "Novo cliente" do menu Criar.
     if (pedidoDeCriar('cliente')) void this.novo();
@@ -444,6 +470,8 @@ export class PcTelaClientes extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (listaAberta === this) listaAberta = null;
+    soltarFrase(this);
     soltarLista(this);
   }
 
@@ -500,7 +528,7 @@ export class PcTelaClientes extends LitElement {
     void this.carregar();
   }
 
-  private async novo() {
+  async novo() {
     const r = await novoContato((id) => this.aoEscolher(id));
     if (!r?.id) return;
     await this.carregar();
@@ -508,13 +536,18 @@ export class PcTelaClientes extends LitElement {
     if (this.vida.vivo()) this.aoEscolher(r.id);
   }
 
+  /** A contagem vai para o cabeçalho; relendo, fica a anterior, e na falha ela sai. */
+  updated() {
+    if (this.falha) soltarFrase(this);
+    else if (!(this.carregando && this.pagina === 1)) informarFrase(this, this.resumo());
+  }
+
   /** "38 clientes · 5 em proposta": só contagens reais (o total da consulta e os estados da conta). */
-  private resumo() {
-    if (this.carregando && this.pagina === 1) return nothing;
+  private resumo(): string {
     const filtrado = [...this.filtros.keys()].some((k) => !['item', 'visao', 'secao', 'sugerir', 'pagina'].includes(k));
     const n = `${this.total} ${this.total === 1 ? 'cliente' : 'clientes'}${filtrado ? ' neste filtro' : ''}`;
     const prop = this.estados?.proposta;
-    return html`<urbi-prosa papel="dica">${n}${prop !== undefined ? ` · ${prop} em proposta` : ''}</urbi-prosa>`;
+    return `${n}${prop !== undefined ? ` · ${prop} em proposta` : ''}`;
   }
 
   /** Colar uma conversa (B15): o Mensageiro monta o cadastro e o corretor confere; abre a ficha do criado. */
@@ -630,8 +663,7 @@ export class PcTelaClientes extends LitElement {
     const ligados = [temperatura, origem].filter(Boolean).length;
     const restam = this.total - this.contatos.length;
     return html`<urbi-stack>
-      ${topoClientes(this.visao, this.aoTrocarVisao, () => void this.novo(), () => void this.colar())}
-      ${this.resumo()}
+      ${topoClientes(this.visao, this.aoTrocarVisao, () => void this.colar())}
       <urbi-input label="Buscar cliente" icone="fa-solid fa-magnifying-glass" placeholder="Buscar nome ou telefone"
         valor=${this.filtros.get('busca') ?? ''} @urbi:input-change=${(e: CustomEvent) => this.filtrar({ busca: e.detail.valor })}></urbi-input>
       <urbi-chips-atalho
