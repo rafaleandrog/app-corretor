@@ -172,8 +172,8 @@ isolamento geral do app continua passando.
 **Rótulos:** `enhancement` · **Tamanho:** P · **Modelo simples:** sim · **Depende de:** nada
 **Leia:** plano § 5.2; `backend/pagina.ts` (como `numerosPagina` lê `sinais_pagina`); `comum/fuso.ts`.
 
-**O que fazer:** `GET /pagina/horarios?dias=7|30|90`, papel `corretor`, com a matriz de sete dias por faixas de duas
-horas no fuso da conta, o teto de 20.000 sinais e a frase por regra (plano § 5.2); declarar no manifesto; documentar.
+**O que fazer:** `GET /pagina/horarios?dias=7|30|90`, papel `corretor`, com a matriz de sete dias por seis faixas de três
+horas (das 6h às 24h) no fuso da conta, o teto de 20.000 sinais e a frase por regra (plano § 5.2); declarar no manifesto; documentar.
 **Não fazer:** IA; mapa por imóvel ou por origem.
 **Aceite:** testes: visita às 23h30 de sábado no fuso da conta cai em sábado; teto; período sem visita; menos de
 trinta visitas devolve a frase "ainda há poucas visitas"; isolamento.

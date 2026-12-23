@@ -328,14 +328,14 @@ novas ou caminhos mais curtos para ações que já existem. Nenhum cria tabela, 
 
 | | |
 |---|---|
-| **O que é** | Uma grade de dias da semana por faixas de hora, mais escura onde a Página recebe mais visitas |
+| **O que é** | Uma grade de sete dias da semana por seis faixas de três horas (das 6h às 24h), mais escura onde a Página recebe mais visitas. As visitas da madrugada (0h às 6h) não entram na grade; entram no total |
 | **Por quê** | Dizer ao corretor quando vale publicar e quando vale estar disponível |
 | **Onde aparece** | Página › Números, cartão "Mapa de horários" |
 | **De onde vem** | `sinais_pagina` (tipo `visita`, campo `ocorrido_em`). O dado já é gravado desde a issue #292 |
 
 - **Rota nova (leitura):** `GET /pagina/horarios?dias=7|30|90`
   - Papel: `corretor`.
-  - Resposta: `{ dias, fuso, linhas: ['seg',…,'dom'], colunas: [...faixas de duas horas...], matriz: number[7][n], total, truncado, frase }`.
+  - Resposta: `{ dias, fuso, linhas: ['seg',…,'dom'], colunas: [...seis faixas de três horas, das 6h às 24h...], matriz: number[7][n], total, truncado, frase }`.
   - Cálculo: `varrerTudo('sinais_pagina', { filtros: { tipo: 'visita', 'ocorrido_em[gte]': de }, maximo: 20000 })`;
     cada visita cai no dia e na hora **do fuso da conta** (`comum/fuso.ts`: `diaCivil`, `diaDaSemana`, `horaNoFuso`).
     Passou do teto: `truncado: true` e a tela diz "Mostrando as visitas mais recentes".

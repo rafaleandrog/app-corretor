@@ -58,6 +58,9 @@ As gerais estão em `specs/plano_rodada5.md` § 9 (V-01 a V-12). As que aparecer
 | V-21 | O item escolhido de uma lista não é pintado pela `urbi-lista` | Para você usa `urbi-inbox-item`; o Estúdio marca com uma seta | Pedido ao shell: item ativo na lista |
 | V-22 | Não há campo de escolha única em forma de botões | `urbi-chips-atalho` | Aceitar |
 | V-23 | O microfone do `urbi-redator` só aparece com o áudio liberado na instância | O Assistente aparece sem microfone | Conferir na instância ao implementar |
+| V-24 | O `urbi-mapa-de-calor` não aceita cor do tema (`cor-base` não aceita token) | Paleta `sequencial-azul`, a única legível no claro e no escuro | Pedido ao shell: paleta que siga o tema |
+| V-25 | O `urbi-input tipo="color"` vira um traço | A cor da marca aparece como texto | Conferir ao implementar a Aparência |
+| V-26 | O texto de apoio fica colado no separador das listas | — | Aceitar; conferir o espaçamento ao implementar |
 
 ## Desvios do roteiro a decidir
 
@@ -80,6 +83,11 @@ O que os desenhos fizeram diferente do `ROTEIRO.md`. Cada linha precisa de uma d
 | `Estudio` | Sem busca, só os atalhos | Aceitar (poucas peças) |
 | `Novo-imovel` | "Bairro e cidade" num campo só; "Publicar" desabilitado com 2 de 4 | Conferir com o formulário de hoje |
 | `Negocio` (celular) | O título mostra só o nome do cliente | Aceitar |
+| `Pagina-numeros` | O mapa de horários tem seis faixas de três horas (oito de duas horas não cabem no celular) | Aceitar e acertar o plano § 5.2 (faixas de três horas) |
+| `Ajustes-avisos` | As regras prontas foram reescritas em linguagem simples, e três delas foram supostas a partir do fluxo § 7 | Conferir uma a uma com as regras que existem no app antes de implementar |
+| `Ajustes-whatsapp` | Sem a chave do Mensageiro e sem os dados da conta | Conferir com a tela de hoje (I10) |
+| `Ajustes-horario`, `Ajustes-avisos` | O lembrete de visita aparece nas duas | Deixar só em Avisos |
+| Ajustes | Oito telas a mais que o roteiro (as outras abas do agente, do Negociador e do Funil, e o perfil no celular) | Manter: completam o desenho das abas |
 
 
 ## Estado do trabalho
@@ -93,7 +101,7 @@ Feito e na branch `claude/adoring-cerf-sr93cq`:
 - as decisões D-159 a D-172 na spec e a fase 1.9 no plano de implementação;
 - os três temas, a fonte e o script de montagem;
 - os fontes de todas as telas em `telas/`, em cinco grupos: Início e Para você (7 telas), janelas e estados (10),
-  Clientes e Negócio (9, mais as 3 telas-base), Imóveis e Estúdio (9), Página e Ajustes (15).
+  Clientes e Negócio (9, mais as 3 telas-base), Imóveis e Estúdio (9), Página e Ajustes (23).
 
 Conferido pelas imagens, no computador e no escuro: Início (4), Para você (2), Clientes (3), ficha do cliente (6),
 Negócio, Importar, Conversas, Imóveis, ficha do imóvel (3 das 4 abas).
