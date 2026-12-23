@@ -27,13 +27,11 @@ const linhaPeca = (p, aberta) => linha({
 });
 
 /** A coluna da esquerda: uma fileira de atalhos (o Estúdio não tem busca) e a lista; a peça aberta fica marcada. */
-function listaPecas(aberta = 0, experimento = false) {
+function listaPecas(aberta = 0) {
   return html`
     <urbi-chips-atalho .opcoes=${['Todas', 'Esperam você', 'Agendadas', 'Publicadas'].map((o) => ({ id: o, rotulo: o }))} ativo="Todas"></urbi-chips-atalho>
     <urbi-card>
-      ${experimento
-        ? html`<urbi-lista .itens=${PECAS} .render_item=${(p) => linhaPeca(p, 0)} .itemAtivo=${(p) => p.id === aberta} .indicador=${(p) => (p.id === aberta ? 'online' : '')} separador clicavel></urbi-lista>`
-        : html`<urbi-lista .itens=${PECAS} .render_item=${(p) => linhaPeca(p, aberta)} .itemAtivo=${(p) => p.id === aberta} separador clicavel mensagem-vazio="Nenhuma peça neste filtro."></urbi-lista>`}
+      <urbi-lista .itens=${PECAS} .render_item=${(p) => linhaPeca(p, aberta)} .itemAtivo=${(p) => p.id === aberta} separador clicavel mensagem-vazio="Nenhuma peça neste filtro."></urbi-lista>
     </urbi-card>`;
 }
 
@@ -124,7 +122,7 @@ const cartaoNovaPeca = () => html`<urbi-card titulo="Nova peça" icone="fa-solid
 </urbi-card>`;
 
 const coluna = (conteudo) => html`<urbi-hospedeiro expandir>${conteudo}</urbi-hospedeiro>`;
-const listaEFoco = (aberta, foco, experimento = false) => duas({ forma: 'lista-foco', rotulos: ['Peças', 'Peça'], esquerda: listaPecas(aberta, experimento), direita: foco });
+const listaEFoco = (aberta, foco) => duas({ forma: 'lista-foco', rotulos: ['Peças', 'Peça'], esquerda: listaPecas(aberta), direita: foco });
 
 export const telas = [
   // Computador: a lista e a peça escolhida, lado a lado. Celular: só a lista; a peça abre como página (Estudio-peca).
@@ -137,6 +135,4 @@ export const telas = [
     render: (ctx) => (celular()
       ? pagina({ titulo: 'Nova peça', voltar: 'Estúdio', corpo: coluna(cartaoNovaPeca()) })
       : pagina({ titulo: 'Estúdio', subtitulo: SUBTITULO, corpo: listaEFoco(0, cartaoNovaPeca()) })) },
-  { id: 'X-experimento', titulo: 'experimento', grupo: 'x', arquivo: 'estudio.js', modos: ['computador'],
-    render: (ctx) => pagina({ titulo: 'Estúdio', subtitulo: SUBTITULO, corpo: listaEFoco(PECA.id, pecaAberta(), true) }) },
 ];
