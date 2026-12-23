@@ -455,8 +455,8 @@ const agoraNao = (i: ItemFila, atualizar: () => void): Botao => ({
 
 const botao = (b: Botao, variante = 'secundario') =>
   b.sub
-    ? html`<urbi-botao variante=${variante} icone=${b.icone ?? nothing} href=${urbiVerso.href(b.sub)}>${b.rotulo}</urbi-botao>`
-    : html`<urbi-botao variante=${variante} icone=${b.icone ?? nothing} ?carregando=${!!b.carregando} ?desabilitado=${!!b.desabilitado} @click=${() => b.aoEscolher?.()}>${b.rotulo}</urbi-botao>`;
+    ? html`<urbi-botao pequeno variante=${variante} icone=${b.icone ?? nothing} href=${urbiVerso.href(b.sub)}>${b.rotulo}</urbi-botao>`
+    : html`<urbi-botao pequeno variante=${variante} icone=${b.icone ?? nothing} ?carregando=${!!b.carregando} ?desabilitado=${!!b.desabilitado} @click=${() => b.aoEscolher?.()}>${b.rotulo}</urbi-botao>`;
 
 /** As ações de um item da fila (princípio 14): a principal, a secundária e o resto, com "Agora não". */
 function acoesDaFila(i: ItemFila, atualizar: () => void): Botao[] {
@@ -616,7 +616,7 @@ function linhaPendencia(l: Linha, atualizar: () => void, primeira: boolean) {
     ${botao(principal, primeira ? 'primario' : 'secundario')}
     ${mais.length
       ? html`<urbi-dropdown flutuante>
-          <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel="Mais" title="Mais"></urbi-botao>
+          <urbi-botao slot="trigger" pequeno variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel="Mais" title="Mais"></urbi-botao>
           <div slot="menu">
             ${mais.map((a) => html`<urbi-dropdown-item icone=${a.icone ?? nothing} ?perigo=${!!a.perigo} @urbi:dropdown-select=${() => (a.sub ? urbiVerso.navegarSub(a.sub) : a.aoEscolher?.())}>${a.rotulo}</urbi-dropdown-item>`)}
           </div>
@@ -693,15 +693,19 @@ function tresNumeros(d: DadosHoje | null, atualizar: () => void) {
   const passo = (p: string) => funil?.find((x) => x.passo === p)?.contagem ?? null;
   const semClientes = !d || d.tem_cliente === false;
   const novos = semClientes ? null : (d?.semana?.novos_contatos ?? null);
-  // Página fora do ar ou sem a medição: as visitas não são zero, não existem.
-  const visitas = semClientes || d?.pagina_30d?.visitas === null || !d?.pagina_30d ? null : passo('viram_anuncios');
+  // Página fora do ar, sem a medição ou cálculo que falhou: as visitas não são zero, não existem.
+  // Com a Página medida, valem mesmo na conta ainda sem cliente.
+  const medida = !!d?.pagina_30d && d.pagina_30d.visitas !== null;
+  const visitas = medida ? passo('viram_anuncios') : null;
   const comissao = d?.resultados?.comissao_prevista?.valor_c ?? null;
   const frases: string[] = [];
-  if (d?.tem_cliente === false) frases.push('Ainda sem dados. Os números aparecem quando o primeiro cliente chegar.');
+  if (d?.tem_cliente === false) {
+    frases.push(visitas === null ? 'Ainda sem dados. Os números aparecem quando o primeiro cliente chegar.' : 'Clientes novos e comissão prevista aparecem quando o primeiro cliente chegar.');
+  }
   else if (!d) frases.push('Os números não carregaram.');
   else {
     if (novos === null) frases.push('Clientes novos: não foi possível calcular agora.');
-    if (funil && visitas === null) frases.push('Visitas à Página: ainda sem dados. Publique a Página com a medição ligada.');
+    if (funil && visitas === null) frases.push('Visitas à Página: ainda sem dados. Elas aparecem com a Página publicada e a medição ligada.');
     if (comissao === null) frases.push(d.resultados ? 'Comissão prevista: nenhum negócio aberto com comissão.' : 'Comissão prevista: não foi possível calcular agora.');
   }
   const numero = (rotulo: string, valor: string | null) => html`<urbi-kpi rotulo=${rotulo} formato="texto" .valor=${valor ?? '—'}></urbi-kpi>`;
@@ -711,7 +715,7 @@ function tresNumeros(d: DadosHoje | null, atualizar: () => void) {
       ${numero('Comissão prevista', comissao === null ? null : reaisKpi(comissao))}
     </urbi-grid>
     ${frases.map((f) => html`<urbi-prosa papel="dica">${f}</urbi-prosa>`)}
-    ${d && d.tem_cliente !== false && !funil ? faixaDeErro('Não foi possível carregar as visitas à Página.', atualizar) : nothing}`;
+    ${d && (d.tem_cliente !== false || medida) && !funil ? faixaDeErro('Não foi possível carregar as visitas à Página.', atualizar) : nothing}`;
 }
 
 /** Primeiros passos: some quando os cinco estão feitos. No computador abre a lateral; no celular, o topo. */
@@ -940,7 +944,7 @@ function abaConversao(d: DadosHoje | null, atualizar: () => void) {
 let vigiaAtiva: VigiaCelular | null = null;
 
 /**
- * Religa o desenho de Hoje quando a tela cruza o corte do celular: a estrutura (`urbi-2x1` × `urbi-3-colunas`)
+ * Religa o desenho de Hoje quando a tela cruza o corte do celular: a estrutura (`urbi-hospedeiro` × `urbi-3-colunas`)
  * é escolhida no desenho (`noCelular`), e sem isto ficaria velha até o próximo redesenho. O estado (aba da
  * URL, Assistente, dados) mora fora do componente e sobrevive. Ouve ao conectar e deixa de ouvir ao sair do
  * DOM (`disconnected`, o `disconnectedCallback` da diretiva, como a do Estúdio). O `keyed` do app não avisa as

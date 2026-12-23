@@ -22,7 +22,7 @@ const MANHA = '2026-12-23T12:30:00Z';
 
 const ENTRADA = `
 import { render, nothing } from 'lit';
-import { cabecalhoHoje, relerHoje, renderHoje } from './frontend/telas/inicio';
+import { aoAbrirHoje, cabecalhoHoje, relerHoje, renderHoje } from './frontend/telas/inicio';
 import { TAREFA_CRIADA } from './frontend/telas/agenda';
 import { atividadeAberta } from './frontend/telas/nova-atividade';
 
@@ -60,7 +60,7 @@ window.navegou = [];
 window.formularios = [];
 window.lidas = [];
 window.criadas = [];
-// segurar = 'POST /atividades': a resposta, já decidida, espera presos[k]().
+// segurar = 'POST /atividades' (ou uma lista): a resposta, já decidida, espera presos[k]().
 window.presos = [];
 const falhar = (mensagem, status) => { throw Object.assign(new Error(mensagem), { status }); };
 const CONTAS = [{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }];
@@ -75,11 +75,11 @@ const responder = (metodo, caminho, corpo, conta) => {
   if (caminho === '/inicio') {
     if (c.statusInicio) falhar('fora', c.statusInicio);
     if (c.falhaInicio) falhar('fora');
-    if (c.primeiro) return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: passos(c.feitos), sem_creci: true, demo_disponivel: true, tem_cliente: false, tem_atividade: false, semana: null, resultados: null, pagina_30d: null };
-    if (conta === '200') return { fila: [{ tipo: 'proximo_passo', contato_id: 900, contato_nome: 'Cliente da B', temperatura: null, quando: '2026-12-23T18:00:00Z', texto: 'Ligar' }], passagens: [], agenda_hoje: [], primeiros_passos: passos(5), sem_creci: false, demo_disponivel: false, tem_cliente: true, tem_atividade: true, semana: { novos_contatos: 1 }, resultados: null, pagina_30d: null };
+    if (c.primeiro) return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: passos(c.feitos), sem_creci: true, demo_disponivel: true, tem_cliente: false, tem_atividade: false, semana: null, resultados: null, pagina_30d: c.pagina30 ?? null };
+    if (conta === '200') return { fila: [{ tipo: 'proximo_passo', contato_id: 900, contato_nome: 'Cliente da B', temperatura: null, quando: '2026-12-23T18:00:00Z', texto: 'Ligar' }], passagens: [], agenda_hoje: [], primeiros_passos: passos(5), sem_creci: false, demo_disponivel: false, tem_cliente: true, tem_atividade: true, semana: { novos_contatos: 1 }, resultados: null, pagina_30d: c.pagina30 ?? null };
     return { fila: c.fila ?? fila, passagens: c.passagens ?? [], agenda_hoje: [...(c.agenda ? [{ id: 1, tipo: 'visita', titulo: 'Visita na Rua das Flores', quando: '2026-12-23T18:00:00Z', contato_nome: 'João' }] : []), ...window.criadas], primeiros_passos: passos(c.feitos), sem_creci: !!c.semCreci, demo_disponivel: false, tem_cliente: true, tem_atividade: true,
       semana: c.semana === undefined ? { novos_contatos: 6 } : c.semana,
-      resultados: { comissao_prevista: { valor_c: 3800000, negocios: 2 }, vendido_mes: { valor_c: null, negocios: 0 }, comissao_fechada_mes: { valor_c: null, negocios: 0 } }, pagina_30d: { visitas: 10, cliques_whatsapp: 1, contatos: 1 } };
+      resultados: { comissao_prevista: { valor_c: 3800000, negocios: 2 }, vendido_mes: { valor_c: null, negocios: 0 }, comissao_fechada_mes: { valor_c: null, negocios: 0 } }, pagina_30d: c.pagina30 === undefined ? { visitas: 10, cliques_whatsapp: 1, contatos: 1 } : c.pagina30 };
   }
   if (caminho === '/para-voce') {
     if (c.falhaParaVoce) falhar('fora');
@@ -89,7 +89,7 @@ const responder = (metodo, caminho, corpo, conta) => {
   if (caminho === '/numeros') {
     if (c.falhaNumeros) falhar('fora');
     // O passo "contato" conta negócios de compra: não é o número de clientes novos.
-    return { conversao: { funil: [{ passo: 'viram_anuncios', contagem: 214 }, { passo: 'contato', contagem: 99 }] } };
+    return { conversao: { funil: [{ passo: 'viram_anuncios', contagem: c.visitas ?? 214 }, { passo: 'contato', contagem: 99 }] } };
   }
   if (caminho === '/agentes') {
     if (c.agentes === 'falha') falhar('fora');
@@ -120,7 +120,7 @@ window.urbiVerso = {
     if (metodo === 'POST' && caminho === '/atividades') await new Promise((r) => setTimeout(r, 80));
     let r, erro;
     try { r = responder(metodo, caminho, corpo, conta); } catch (e) { erro = e; }
-    if (window.cenario.segurar === metodo + ' ' + caminho) await new Promise((s) => window.presos.push(s));
+    if ([window.cenario.segurar].flat().includes(metodo + ' ' + caminho)) await new Promise((s) => window.presos.push(s));
     if (erro) throw erro;
     return r;
   },
@@ -130,6 +130,7 @@ const desenhar = () => render(renderHoje(desenhar), raiz);
 window.desenhar = desenhar;
 window.frase = () => cabecalhoHoje().subtitulo;
 window.visitaAberta = atividadeAberta;
+window.entrar = () => { aoAbrirHoje(); desenhar(); };
 // O que o app faz ao saber de uma atividade nova (frontend/index.ts, 'aoCriarTarefa').
 window.reler = () => relerHoje(desenhar);
 window.addEventListener(TAREFA_CRIADA, window.reler);
@@ -392,10 +393,11 @@ for (const [nome, cenario, rotulo, esperadas, onde] of [
   });
 }
 
-tela('Para você: Visita feita e Feito gravam a situação, e Registrar proposta já traz o cliente', { cenario: soFila(item('visita', { atividade_id: 61 }), item('proposta_recebida', { contato_id: 8, contato_nome: 'Bruno Lima', negociacao_id: 77 })) }, async (pagina) => {
+tela('Para você: Visita feita e Feito gravam a situação, e Registrar proposta já traz o cliente', { cenario: soFila(item('visita', { atividade_id: 61 }), item('automacao', { contato_id: 9, atividade_id: 62, titulo: 'Retomar Carla' }), item('proposta_recebida', { contato_id: 8, contato_nome: 'Bruno Lima', negociacao_id: 77 })) }, async (pagina) => {
   await acionar(pagina, 'Visita feita');
+  await acionar(pagina, 'Feito');
   await acionar(pagina, 'Registrar proposta');
-  assert.deepEqual(await pagina.evaluate(() => (window as any).envios[0].corpo), { status: 'feita' });
+  assert.deepEqual(await pagina.evaluate(() => (window as any).envios.slice(0, 2).map((e: any) => [e.rota, e.corpo])), [['PATCH /atividades/61', { status: 'feita' }], ['PATCH /atividades/62', { status: 'feita' }]]);
   assert.deepEqual(await pagina.evaluate(() => [(window as any).formularios[0].campos[0].valor, (window as any).formularios[0].campos[0].rotuloValor]), [8, 'Bruno Lima']);
 });
 
@@ -630,6 +632,165 @@ for (const falhaTarefa of [false, true]) {
     assert.deepEqual(await pagina.evaluate(() => (window as any).linhas()), ['Cliente da B']);
   });
 }
+
+// ---------- Respostas velhas ----------
+
+const soltar = (pagina: any, ordem?: number[]) =>
+  pagina.evaluate(async (o: number[] | undefined) => {
+    const w = window as any;
+    for (const k of o ?? w.presos.map((_: unknown, i: number) => i)) {
+      w.presos[k]();
+      await new Promise((r) => setTimeout(r, 30));
+    }
+  }, ordem);
+const mudarCenario = (pagina: any, mudanca: Record<string, unknown>) => pagina.evaluate((m: Record<string, unknown>) => Object.assign((window as any).cenario, m), mudanca);
+const FONTES = ['GET /inicio', 'GET /para-voce', 'GET /numeros'];
+
+tela('Carga: a resposta da conta anterior, presa, não cobre a da conta nova', { cenario: { contas: 2, segurar: FONTES } }, async (pagina) => {
+  await mudarCenario(pagina, { segurar: null, visitas: 5, pagina30: { visitas: 5, cliques_whatsapp: 0, contatos: 0 } });
+  await trocarEmOutraAba(pagina);
+  await pagina.evaluate(() => (window as any).desenhar());
+  await pagina.waitForTimeout(100);
+  await soltar(pagina);
+  assert.deepEqual(await pagina.evaluate(() => (window as any).linhas()), ['Cliente da B']);
+  const r = await olhar(pagina);
+  assert.deepEqual(r.kpis.map(([, v]: [string, string]) => v), ['1', '5', '—']);
+  assert.match(r.texto, /Nada feito sozinho hoje/);
+});
+
+tela('Carga: na mesma conta, só a mais nova grava decisões e visitas', { cenario: { falhaNumeros: true } }, async (pagina) => {
+  await mudarCenario(pagina, { falhaNumeros: false, segurar: FONTES, visitas: 1 });
+  await acionar(pagina, 'Tentar de novo');
+  await mudarCenario(pagina, { visitas: 2, decisoes: semDecisoes });
+  await acionar(pagina, 'Tentar de novo');
+  await soltar(pagina, [3, 4, 5, 0, 1, 2]);
+  assert.equal((await olhar(pagina)).kpis[1][1], '2');
+  assert.ok(!(await pagina.evaluate(() => (window as any).linhas())).includes('Responder Ana Ribeiro'));
+});
+
+tela('Releitura: presa enquanto uma carga nova passa na frente, vale a nova', {}, async (pagina) => {
+  await mudarCenario(pagina, { segurar: 'GET /inicio' });
+  await pagina.evaluate(() => void (window as any).reler());
+  await mudarCenario(pagina, { segurar: null, semana: { novos_contatos: 9 } });
+  await pagina.evaluate(() => (window as any).entrar());
+  await pagina.waitForTimeout(100);
+  await soltar(pagina);
+  assert.equal((await olhar(pagina)).kpis[0][1], '9');
+});
+
+tela('Seus agentes hoje: a leitura velha não cobre a da carga nova', { cenario: { feitas: false, agentes: { agentes: [parado] }, segurar: 'GET /agentes' } }, async (pagina) => {
+  await mudarCenario(pagina, { segurar: null, agentes: { agentes: [{ ...parado, estado: 'ligado' }] } });
+  await pagina.evaluate(() => (window as any).entrar());
+  await pagina.waitForTimeout(100);
+  await soltar(pagina);
+  assert.ok((await olhar(pagina)).texto.includes(NADA));
+});
+
+// ---------- Troca de conta antes do clique e cliques repetidos ----------
+
+for (const [nome, cenario, rotulo] of [
+  ['Assumir', { ...soFila(), passagens: [passagem()] }, 'Assumir'],
+  ['Registrar proposta', soFila(item('proposta_recebida', { negociacao_id: 77 })), 'Registrar proposta'],
+  ['Gerar dados de demonstração', { primeiro: true }, 'Gerar dados de demonstração'],
+] as const) {
+  tela(`Troca de conta em outra aba antes do clique: ${nome} não envia nada`, { cenario: { ...cenario, contas: 2 } }, async (pagina) => {
+    await trocarEmOutraAba(pagina);
+    await acionar(pagina, rotulo);
+    assert.deepEqual(await rotas(pagina), []);
+    assert.equal(await pagina.evaluate(() => (window as any).formularios.length), 0);
+  });
+}
+
+tela('Gerar dados de demonstração na conta certa envia o POST', { cenario: { primeiro: true } }, async (pagina) => {
+  await acionar(pagina, 'Gerar dados de demonstração');
+  assert.deepEqual(await rotas(pagina), ['POST /demo/semear']);
+});
+
+tela('Para você: dois cliques em Assumir mandam um POST só', { cenario: { ...soFila(), passagens: [passagem()], segurar: 'POST /negociacoes/31/assumir' } }, async (pagina) => {
+  await acionar(pagina, 'Assumir');
+  await acionar(pagina, 'Assumir');
+  assert.deepEqual(await rotas(pagina), ['POST /negociacoes/31/assumir']);
+});
+
+tela('Tarefa rápida: Enter repetido (tecla segurada) não cria tarefa', {}, async (pagina) => {
+  await teclar(pagina, 'Ligar para o cartório', 0);
+  await pagina.evaluate(() => (window as any).todos('urbi-input')[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true })));
+  await pagina.waitForTimeout(150);
+  assert.deepEqual(await tarefas(pagina), []);
+});
+
+// ---------- Destinos, prazo e cliques da linha ----------
+
+for (const [rotulo, cenario, onde] of [
+  ['Fazer agora', soFila(item('quente_sem_resposta')), '/clientes/7?sugerir=1'],
+  ['Responder', soFila(item('proposta_recebida', { negociacao_id: 77 })), '/clientes?visao=negociacoes&item=77'],
+  ['Revisar', soFila(item('peca_aguardando', { ...semCliente, peca_id: 5 })), '/estudio?item=5'],
+  ['Abrir', soFila(item('prazo_autorizacao', { ...semCliente, imovel_id: 6 })), '/imoveis?item=6&secao=autorizacao'],
+] as const) {
+  tela(`Para você: ${rotulo} abre ${onde}`, { cenario }, async (pagina) => {
+    const href = await pagina.evaluate((r: string) => {
+      const w = window as any;
+      return w.todos('urbi-botao', w.cartao('Para você')).find((b: Element) => w.texto(b) === r)?.getAttribute('href') ?? null;
+    }, rotulo);
+    if (href) return assert.equal(href, `/portal_corretor${onde}`);
+    await acionar(pagina, rotulo);
+    assert.equal(await destino(pagina), onde);
+  });
+}
+
+for (const [nome, itemDaFila, esperado] of [
+  ['atrasado', item('abordagem_vencida'), ['atrasado', 'alerta']],
+  ['hoje, com a hora', item('visita', { atividade_id: 61, quando: '2026-12-23T18:00:00Z' }), ['hoje, 15h', 'alerta']],
+  ['há quanto tempo, no quente', item('quente_sem_resposta', { quando: '2026-12-14T12:30:00Z' }), ['há 9 dias', 'dica']],
+  ['vencimento da autorização', item('prazo_autorizacao', { ...semCliente, imovel_id: 6, quando: '2027-01-05' }), ['vence 05/01', 'dica']],
+  ['sem prazo', item('peca_aguardando', { ...semCliente, peca_id: 5 }), null],
+] as const) {
+  tela(`Para você, prazo da linha: ${nome}`, { cenario: soFila(itemDaFila) }, async (pagina) => {
+    const prazo = await pagina.evaluate(() => {
+      const w = window as any;
+      const p = w.todos('urbi-lista urbi-prosa[papel="alerta"], urbi-lista urbi-prosa[papel="dica"]', w.cartao('Para você'))[0];
+      return p ? [w.texto(p), p.getAttribute('papel')] : null;
+    });
+    assert.deepEqual(prazo, esperado);
+  });
+}
+
+tela('Para você: clique e tecla nos botões da linha não chegam à lista', {}, async (pagina) => {
+  const r = await pagina.evaluate(() => {
+    const w = window as any;
+    const lista = w.cartao('Para você').querySelector('urbi-lista');
+    let chegaram = 0;
+    lista.addEventListener('click', () => chegaram++);
+    lista.addEventListener('keydown', () => chegaram++);
+    const linha = lista.querySelector('urbi-linha');
+    for (const botao of w.todos('urbi-botao', linha)) {
+      botao.click();
+      botao.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
+    const dosBotoes = chegaram;
+    linha.querySelector('urbi-prosa').click();
+    return { dosBotoes, doTitulo: chegaram - dosBotoes, pequenos: w.todos('urbi-botao', linha).map((b: Element) => b.hasAttribute('pequeno')) };
+  });
+  assert.deepEqual(r, { dosBotoes: 0, doTitulo: 1, pequenos: [true, true] });
+});
+
+// ---------- Visitas à Página ----------
+
+const medida = { visitas: 10, cliques_whatsapp: 0, contatos: 0 };
+const GERAL = /Ainda sem dados\. Os números aparecem quando o primeiro cliente chegar\./;
+
+tela('Números: conta sem cliente com a Página medida mostra as visitas, sem dizer que não há dado nenhum', { cenario: { primeiro: true, pagina30: medida } }, async (pagina) => {
+  const r = await olhar(pagina);
+  assert.deepEqual(r.kpis.map(([, v]: [string, string]) => v), ['—', '214', '—']);
+  assert.doesNotMatch(r.texto, GERAL);
+  assert.match(r.texto, /Clientes novos e comissão prevista aparecem quando o primeiro cliente chegar\./);
+});
+
+tela('Números: sem pagina_30d, a frase das visitas não manda publicar', { cenario: { pagina30: null } }, async (pagina) => {
+  const r = await olhar(pagina);
+  assert.equal(r.kpis[1][1], '—');
+  assert.match(r.texto, /Visitas à Página: ainda sem dados\. Elas aparecem com a Página publicada e a medição ligada\./);
+});
 
 // ---------- Cabeçalho, agenda e celular ----------
 

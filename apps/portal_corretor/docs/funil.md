@@ -308,7 +308,7 @@ CRECI (discreto, nunca bloqueia).
 ### Primeiro uso
 
 Na conta sem nenhum cliente, o cabeçalho diz "Boas-vindas, Rafael. Em cinco passos o seu escritório fica
-pronto.", os três números ficam em traço ("Ainda sem dados"), e **Para você** mostra "Nada espera você
+pronto.", os números ficam em traço ("Ainda sem dados"; **Visitas à Página** aparece se a Página já está no ar e medida), e **Para você** mostra "Nada espera você
 agora" com **Cadastrar um cliente** e **Importar planilha** (com o cartão de exemplo, que nunca é
 gravado). **Primeiros passos · x de 5**: dar nome à conta, informar o seu telefone, conectar o Instagram,
 cadastrar o primeiro imóvel e publicar a Página. O cartão aparece enquanto faltar algum passo, mesmo em
