@@ -17,7 +17,7 @@ contas a que você mesmo tem acesso.
 ### O que ele pode e o que não pode
 
 - **Pode, com acesso só de leitura (o padrão):**
-  - procurar e abrir clientes, imóveis e empreendimentos;
+  - procurar e abrir clientes e imóveis;
   - buscar no app;
   - ver o funil, o Início e os números;
   - ver as atividades e a agenda;
@@ -29,9 +29,9 @@ contas a que você mesmo tem acesso.
   - cadastrar e editar clientes;
   - cadastrar e editar negócios;
   - agendar e editar atividades e registrar o retorno de visita;
-  - cadastrar e editar imóveis e empreendimentos;
+  - cadastrar e editar imóveis;
   - registrar abordagem feita e nota na linha do tempo do cliente, ou pular a abordagem de hoje;
-  - remover clientes, negócios, atividades, imóveis e empreendimentos.
+  - remover clientes, negócios, atividades e imóveis.
 - **Nunca pode:**
   - ver o mandato das negociações: o ponto de recuo, o alvo e a BATNA do vendedor;
   - entrar numa conta a que você não tem acesso;
@@ -45,6 +45,11 @@ conta certa.
 
 O endereço termina em `/mcp/apps/portal_corretor` (a tela mostra o completo, com **Copiar**). É o mesmo
 para todos os corretores: quem diz que é você é o acesso (token) que a equipe da plataforma te entrega.
+
+**Empreendimentos ficam num endereço à parte:** `/mcp/apps/portal_corretor/empreendimentos`. Se o seu agente
+precisa ver, cadastrar, editar ou remover empreendimentos, acrescente no seu cliente de IA mais um servidor com
+esse endereço e o mesmo acesso (token). As regras são as mesmas: conta, e gravar só com acesso de escrita. O
+endereço principal não os traz porque a plataforma recomenda no máximo 35 ferramentas por endereço.
 
 ### Como ativar
 

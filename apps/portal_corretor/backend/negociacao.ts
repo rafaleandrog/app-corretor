@@ -28,7 +28,7 @@ import { mensagemDoEnvioAutomatico, validarMovimento, type MandatoMotor, type Pr
 import { inicioDoMes } from '../comum/negociador-ajustes';
 import type { Conducao } from '../comum/negociador-gatilhos';
 import { assincrono, ehCorretor, erro, guardarCorretor, guardarNegociacao, id, negociacoesAtribuidas, primeiro, salvarUnico, soNegociador } from './acesso';
-import { avisarNegociador, conducaoNova, negociadoresDaConta, shellConfereNegociadores } from './negociador-padrao';
+import { avisarNegociador, conducaoNova, MENSAGEM_SO_TITULAR, negociadoresDaConta, recusaPorNaoTitular, shellConfereNegociadores } from './negociador-padrao';
 import { linkWhatsapp } from '../comum/pagina';
 import { publicarEvento } from './eventos';
 import { comAutonomiaPadrao } from './agentes-dados';
@@ -905,7 +905,13 @@ negociacaoRotas.put(
         if (!shellConfereNegociadores(req.shell)) {
           return erro(res, 503, 'CONVITE_INDISPONIVEL', 'A lista de negociadores não está disponível nesta instância agora. Tente mais tarde.');
         }
-        const pessoa = (await negociadoresDaConta(req.shell, contaDoRequest(req))).find((n) => n.usuario_id === uid);
+        let pessoa;
+        try {
+          pessoa = (await negociadoresDaConta(req.shell, contaDoRequest(req))).find((n) => n.usuario_id === uid);
+        } catch (e) {
+          if (recusaPorNaoTitular(e)) return erro(res, 403, 'CONVITE_SO_TITULAR', MENSAGEM_SO_TITULAR);
+          throw e;
+        }
         if (!pessoa) return erro(res, 404, 'NEGOCIADOR_NAO_ENCONTRADO', 'Negociador não encontrado nesta conta. Convide a pessoa em Ajustes › Negociador.');
         if (!pessoa.tem_papel) {
           return erro(res, 409, 'NEGOCIADOR_SEM_PAPEL', 'Esta pessoa aceitou o convite, mas ainda não tem o papel negociador ou perdeu o acesso ao app. Peça ao administrador do app para conferir em Configurações › Usuários.');
