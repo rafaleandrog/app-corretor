@@ -90,7 +90,6 @@ const cartaoPublicacao = () => html`<urbi-card titulo="Publicação" icone="fa-r
     </urbi-grid>
     <urbi-prosa papel="secundario">Sai no Instagram @rafaelgualberto.</urbi-prosa>
     ${avisoDiscreto(AVISO_CRECI, 'Seu perfil')}
-    ${avisoDiscreto('A autorização de venda deste imóvel ainda não foi assinada.', 'Abrir o imóvel')}
     <urbi-linha><urbi-botao variante="primario" icone="fa-solid fa-check">Aprovar e agendar</urbi-botao></urbi-linha>
   </urbi-stack>
 </urbi-card>`;

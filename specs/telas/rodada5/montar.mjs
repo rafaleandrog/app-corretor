@@ -118,7 +118,8 @@ const EXTRAIR = `((raiz, ox, oy) => {
   return nos;
 })`;
 
-const browser = await chromium.launch();
+// --lang: os campos de data e hora nativos seguem a língua do navegador, não a do contexto
+const browser = await chromium.launch({ args: ['--lang=pt-BR'], env: { ...process.env, LANG: 'pt_BR.UTF-8', LANGUAGE: 'pt-BR' } });
 async function abrir(largura, altura, esquemaDaPessoa) {
   const ctx = await browser.newContext({ viewport: { width: largura, height: altura }, deviceScaleFactor: 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', extraHTTPHeaders: { Authorization: `Bearer ${inst.token}` }, ...(largura < 500 ? { isMobile: true, hasTouch: true } : {}) });
   const id = await (await ctx.request.get(inst.url + '/api/shell/auth/identidade')).json();
