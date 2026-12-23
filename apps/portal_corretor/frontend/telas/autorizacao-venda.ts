@@ -84,7 +84,7 @@ export async function registrarAutorizacao(im: Linha, opcoes: { gesto?: Gesto } 
  * passa a ser interno). Devolve `true` quando salvou. No `gesto` de quem chamou (ou num novo): conta
  * trocada com o diálogo aberto ou o PATCH em voo, termina em silêncio e devolve `false`.
  */
-export async function marcarAssinada(a: Linha, midias: Linha[], ondeAnexar = 'em "Fotos e arquivos"', opcoes: { gesto?: Gesto } = {}): Promise<boolean> {
+export async function marcarAssinada(a: Linha, midias: Linha[], ondeAnexar = 'em "Arquivos"', opcoes: { gesto?: Gesto } = {}): Promise<boolean> {
   const g = opcoes.gesto ?? gesto();
   if (!g.vivo()) return false;
   const docs = midias.filter((m) => m.tipo === 'documento' || m.tipo === 'foto');

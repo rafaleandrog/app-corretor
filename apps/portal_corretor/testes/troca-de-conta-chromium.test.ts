@@ -202,7 +202,7 @@ test('Imóveis sem imóvel aberto (D-140): a Carteira em tabela; clicar na linha
       return tab && { colunas: tab.colunas.map((c: any) => c.label), linhas: tab.linhas.map((l: any) => l.titulo), moldura: !!(window as any).achar('urbi-3-colunas') || !!(window as any).achar('urbi-2x1') };
     });
     assert.deepEqual(await tabela(), {
-      colunas: ['Foto', 'Imóvel', 'Situação', 'Preço'], // sem `numeros_90d` na resposta, nada de coluna de números
+      colunas: ['Imóvel', 'Situação', 'Preço', 'Visitas à ficha · 90 dias', 'Interessados'],
       linhas: ['Casa CONTA 100'],
       moldura: false,
     });

@@ -47,7 +47,7 @@ test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por
   const casos: Array<[string, RegExp[]]> = [
     ['frontend/telas/inicio.ts', [/Nada urgente agora/, /Responder Marina/, /Cadastrar um cliente/, /Importar planilha/]],
     ['frontend/telas/inicio.ts', [/Nada marcado para hoje/, /15h visita com João/, /Agendar visita/, /novaVisita\(\)/]],
-    ['frontend/telas/clientes.ts', [/Seus clientes aparecem aqui/, /Marina Souza · Novo · veio pela Página/, /Novo cliente/, /Importar planilha ou contatos/]],
+    ['frontend/telas/clientes.ts', [/Seus clientes aparecem aqui/, /Marina Souza · Novo · veio pela Página/, /Novo cliente/, /rotulo: 'Importar clientes'/]],
     ['frontend/telas/clientes-quadro.ts', [/Nenhum negócio neste funil/, /Coluna Visita/, /Abrir negócio pela ficha de um cliente/]],
     ['frontend/telas/imoveis.ts', [/Cadastre o primeiro imóvel/, /Apto 2 quartos · R\$ 450\.000/, /Novo imóvel \(com fotos\)/]],
     ['frontend/telas/estudio.ts', [/Nenhuma peça ainda/, /Carrossel · 5 imagens · legenda pronta/, /Nova peça/]],
@@ -66,16 +66,16 @@ test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por
   assert.doesNotMatch(fonte('frontend/telas/clientes-quadro.ts'), /funis \?\? \{ x: 1 \}/);
   // Vazio por filtro continua sem exemplo.
   assert.match(fonte('frontend/telas/imoveis.ts'), /mensagem: 'Nenhum imóvel com estes filtros', submensagem: 'Mude a busca ou a situação\.' \}\)/);
-  assert.match(fonte('frontend/telas/clientes-quadro.ts'), /filtrado\s*\? html`<urbi-estado-vazio[^`]*Nenhum negócio com estes filtros/);
-  assert.match(fonte('frontend/telas/clientes.ts'), /'Nenhum contato com estes filtros\.'/);
+  assert.match(fonte('frontend/telas/clientes-quadro.ts'), /estadoVazio\(\{ icone: 'fa-solid fa-filter', mensagem: 'Nenhum negócio com estes filtros', dica: '[^']*' \}\)/);
+  assert.match(fonte('frontend/telas/clientes.ts'), /mensagem: 'Nenhum cliente com estes filtros', dica: '[^']*' \}\)/);
 });
 
-test('o exemplo nunca é gravado: o centro vazio de Clientes só lê', () => {
+test('o exemplo nunca é gravado e só aparece sem nenhum cliente e sem filtro', () => {
   const tela = fonte('frontend/telas/clientes.ts');
-  const trecho = tela.slice(tela.indexOf("@customElement('pc-clientes-centro-vazio')"), tela.indexOf("@customElement('pc-tela-clientes')"));
-  assert.match(trecho, /chamarApi\('\/contatos\?por_pagina=1'\)/);
+  const trecho = tela.slice(tela.indexOf('private semClientes()'), tela.indexOf('private lista()'));
+  assert.match(trecho, /exemplo: \['Marina Souza/);
   assert.doesNotMatch(trecho, /enviar\(|'POST'|'PATCH'|'PUT'|'DELETE'/);
-  assert.match(trecho, /this\.total > 0/, 'com cliente cadastrado, o exemplo não aparece');
+  assert.match(tela, /if \(!this\.carregando && !this\.falha && !this\.total && !this\.temFiltro\(\)\) return this\.semClientes\(\);/);
 });
 
 test('cadastro manual: aviso de LGPD e caixa desmarcada que não bloqueia; importação avisa uma vez', () => {

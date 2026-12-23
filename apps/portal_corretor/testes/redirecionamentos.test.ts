@@ -117,5 +117,5 @@ test('o nome que o Assistente guarda não muda o cliente em foco, com o Funil ou
     assert.equal(contatoDoEndereco('/funil', busca), contatoDoEndereco('/clientes', busca), busca);
   }
   assert.equal(contatoDoEndereco('/funil', '?item=7'), 7);
-  assert.equal(contatoDoEndereco('/funil', '?visao=funil&item=7'), null);
+  assert.equal(contatoDoEndereco('/funil', '?visao=funil&item=7'), 7);
 });

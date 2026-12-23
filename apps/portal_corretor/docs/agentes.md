@@ -128,9 +128,9 @@ seção dele.
 
 ### Cadastro por conversa colada
 
-O Mensageiro também monta o cadastro de um cliente a partir de uma conversa que você cola no **Novo cliente
-rápido** (detalhe em [Clientes e agenda](clientes-e-agenda.md), "Colar uma conversa"). A entrada nasce pelo
-app, com canal `app`, você como remetente e o verbo `cadastrar`, já classificada por regra: não passa pelo
+O Mensageiro também monta o cadastro de um cliente a partir de uma conversa que você cola em **Colar uma
+conversa**, no **⋯** de Clientes (detalhe em [Clientes e agenda](clientes-e-agenda.md), "Colar uma conversa"). A
+entrada nasce pelo app, com canal `app`, você como remetente e o verbo `cadastrar`, já classificada por regra: não passa pelo
 Porteiro. Aqui o `cadastrar` **nunca** executa sozinho, mesmo que você tenha delegado o verbo: vira o
 cadastro sugerido, à espera da sua confirmação, e só então o app grava o contato (telefone repetido junta,
 origem gravada, aviso de LGPD). Com o Mensageiro desligado, o app responde na hora que o cadastro automático

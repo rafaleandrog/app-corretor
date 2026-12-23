@@ -114,7 +114,7 @@ export class PcListaEmpreendimentos extends LitElement {
 export function contextoEmpreendimento() {
   return html`<urbi-card titulo="Para vender este empreendimento" icone="fa-solid fa-bullhorn">
     <urbi-stack>
-      <urbi-prosa papel="secundario">Ligue as unidades da carteira a ele (na ficha de cada imóvel, Editar dados) e envie os materiais ao cliente pela ficha dele.</urbi-prosa>
+      <urbi-prosa papel="secundario">Ligue as unidades da carteira a ele (na ficha de cada imóvel, menu ⋯ › Editar) e envie os materiais ao cliente pela ficha dele.</urbi-prosa>
       <urbi-linha quebrar>
         <urbi-botao pequeno variante="secundario" icone="fa-solid fa-wand-magic-sparkles" href=${urbiVerso.href('/estudio')}>Criar conteúdo</urbi-botao>
       </urbi-linha>

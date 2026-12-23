@@ -79,7 +79,7 @@ test('/imoveis/novo abre o Novo imóvel; o Criar, o [Novo] e o primeiro passo de
   assert.match(raiz('frontend/index.ts'), /novo_imovel: \{ titulo: 'Novo imóvel', papel: 'corretor', moldura: true, render: \(_p, app\) => renderNovoImovel/);
   assert.match(raiz('frontend/telas/imoveis.ts'), /urbiVerso\.navegarSub\('\/imoveis\/novo'\)/);
   // A ficha de um rascunho oferece continuar o cadastro de onde parou.
-  assert.match(raiz('frontend/telas/ficha-imovel.ts'), /im\.situacao === 'rascunho'[\s\S]{0,200}\/imoveis\/novo\?item=\$\{im\.id\}[\s\S]{0,80}Continuar cadastro/);
+  assert.match(raiz('frontend/telas/ficha-imovel.ts'), /rascunho = im\.situacao === 'rascunho'[\s\S]*\(rascunho \? \[\{ rotulo: 'Continuar cadastro'[^\]]*\/imoveis\/novo\?item=\$\{im\.id\}/);
   const tela = raiz('frontend/telas/novo-imovel.ts');
   // Nenhum passo pede CRECI (D-93): a tela não lê nem trava por ele.
   assert.doesNotMatch(tela, /sem_creci|CRECI_AUSENTE|avisoCreci/);
