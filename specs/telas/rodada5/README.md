@@ -203,7 +203,7 @@ Feito, e na `main` pelo PR #444 (só documentos; merge por ordem do dono em 23/1
 **Falta, e não é desta sessão:**
 
 1. O dono dizer quando as sessões de implementação começam (plano § 13.1). As referências já foram aprovadas e o PR #444 já entrou.
-2. Com a ordem do dono: criar as issues de `specs/rodada5_issues.md` e seguir a ordem do plano § 11.3.
+2. Implementar as issues (#445 a #467) na ordem do plano § 11.3 e da guarda-chuva #468.
 
-Nada em `apps/` foi alterado, e nenhuma issue foi criada.
+Nada em `apps/` foi alterado. As issues existem; nenhuma foi implementada.
 <!-- /ESTADO -->
