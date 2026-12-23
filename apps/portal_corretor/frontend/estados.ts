@@ -3,6 +3,13 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 
 declare const urbiVerso: UrbiVersoAPI;
 
+// Uso (rodada 5, REGRAS § 9): os três estados de carga de uma tela, no lugar do conteúdo (cabeçalho, abas e
+// filtros ficam na tela):
+//   estadoCarregando('Carregando clientes…')
+//   estadoVazio({ icone, mensagem, dica, acoes: [até três; a primeira é a principal], exemplo })
+//   estadoErro({ mensagem: 'Não foi possível carregar os clientes agora.', aoTentar: () => void carregar() })
+// `estadoTela('carregando' | 'vazio' | 'erro')` desenha com as mesmas três.
+
 // Os 7 estados obrigatórios de toda tela do corretor (spec 11.0.4), num lugar só para nenhuma tela
 // desenhar o seu: `urbi-loading`, `urbi-estado-vazio` e `urbi-banner`. Os de tela inteira (carregando,
 // vazio, erro, não encontrado) vão no lugar do conteúdo; os de faixa (integração desconectada, crédito
@@ -21,9 +28,9 @@ export interface OpcoesEstado {
   submensagem?: string;
   icone?: string;
   /** A ação que resolve: no vazio ("Cadastrar o primeiro imóvel"). */
-  acao?: { rotulo: string; icone?: string; aoEscolher: () => void };
+  acao?: AcaoEstado;
   /** Até 3 ações do vazio (a primeira é a principal); vale no lugar de `acao` quando as duas vêm. */
-  acoes?: Array<{ rotulo: string; icone?: string; aoEscolher: () => void }>;
+  acoes?: AcaoEstado[];
   /** Vazio que ensina (#283): linhas de um cartão cinza marcado `Exemplo`, nunca clicável nem gravado. Só para conta sem nenhum registro do tipo. */
   exemplo?: string[];
   /** Erro: "Tentar de novo" chama isto. */
@@ -34,40 +41,68 @@ export interface OpcoesEstado {
   nuncaConectou?: boolean;
 }
 
+export interface AcaoEstado {
+  rotulo: string;
+  icone?: string;
+  aoEscolher: () => void;
+}
+
+/** O indicador no lugar do conteúdo: nunca tela branca. */
+export function estadoCarregando(mensagem = 'Carregando…'): TemplateResult {
+  return html`<urbi-loading mensagem=${mensagem}></urbi-loading>`;
+}
+
+export interface OpcoesVazio {
+  /** O que aparece ali, numa frase. */
+  mensagem?: string;
+  /** A dica, na segunda linha. */
+  dica?: string;
+  icone?: string;
+  /** Até três (o que passar disso é cortado); a primeira é a principal. */
+  acoes?: AcaoEstado[];
+  /** Vazio que ensina (#283): linhas de um cartão marcado `Exemplo`, nunca clicável nem gravado. Só para conta sem nenhum registro do tipo. */
+  exemplo?: string[];
+}
+
+export function estadoVazio({ mensagem = 'Nada por aqui ainda', dica, icone = 'fa-regular fa-folder-open', acoes = [], exemplo }: OpcoesVazio = {}): TemplateResult {
+  const botoes = acoes.slice(0, 3);
+  return html`<urbi-stack>
+    <urbi-estado-vazio icone=${icone} mensagem=${mensagem} submensagem=${dica ?? nothing}></urbi-estado-vazio>
+    ${exemplo?.length
+      ? html`<urbi-card aria-label="Exemplo">
+          <urbi-stack>
+            <urbi-linha justificar="entre"><urbi-badge cor="padrao">Exemplo</urbi-badge></urbi-linha>
+            ${exemplo.map((l) => html`<urbi-prosa papel="secundario">${l}</urbi-prosa>`)}
+          </urbi-stack>
+        </urbi-card>`
+      : nothing}
+    ${botoes.length
+      ? html`<urbi-linha justificar="centro" quebrar>
+          ${botoes.map((a, i) => html`<urbi-botao variante=${i === 0 ? 'primario' : 'secundario'} icone=${a.icone ?? nothing} @click=${a.aoEscolher}>${a.rotulo}</urbi-botao>`)}
+        </urbi-linha>`
+      : nothing}
+  </urbi-stack>`;
+}
+
+/** A faixa de erro, com uma frase curta para o corretor; o erro técnico fica no console, não na tela. */
+export function estadoErro({ mensagem = 'Não foi possível carregar agora.', aoTentar }: { mensagem?: string; aoTentar?: () => void } = {}): TemplateResult {
+  return html`<urbi-banner variante="erro">
+    ${mensagem}
+    ${aoTentar ? html`<urbi-botao slot="acao" pequeno variante="secundario" @click=${aoTentar}>Tentar de novo</urbi-botao>` : nothing}
+  </urbi-banner>`;
+}
+
 /** "Conectar"/"Reconectar" leva a Ajustes › Conexões (P12); o apelido abre a aba certa. */
 const reconectar = () => urbiVerso.navegarSub('/ajustes/conexoes');
 
 export function estadoTela(tipo: EstadoTela, op: OpcoesEstado = {}): TemplateResult {
   switch (tipo) {
     case 'carregando':
-      // Nunca tela branca: o spinner ocupa o lugar do conteúdo até os dados chegarem.
-      return html`<urbi-loading mensagem=${op.mensagem ?? 'Carregando…'}></urbi-loading>`;
-    case 'vazio': {
-      const acoes = (op.acoes ?? (op.acao ? [op.acao] : [])).slice(0, 3);
-      return html`<urbi-stack>
-        <urbi-estado-vazio icone=${op.icone ?? 'fa-regular fa-folder-open'} mensagem=${op.mensagem ?? 'Nada por aqui ainda'}
-          submensagem=${op.submensagem ?? nothing}></urbi-estado-vazio>
-        ${op.exemplo?.length
-          ? html`<urbi-card class="exemplo" aria-label="Exemplo">
-              <urbi-stack>
-                <urbi-linha justificar="entre"><urbi-badge cor="padrao">Exemplo</urbi-badge></urbi-linha>
-                ${op.exemplo.map((l) => html`<urbi-prosa papel="secundario">${l}</urbi-prosa>`)}
-              </urbi-stack>
-            </urbi-card>`
-          : nothing}
-        ${acoes.length
-          ? html`<urbi-linha justificar="centro">
-              ${acoes.map((a, i) => html`<urbi-botao variante=${i === 0 ? 'primario' : 'secundario'} icone=${a.icone ?? nothing} @click=${a.aoEscolher}>${a.rotulo}</urbi-botao>`)}
-            </urbi-linha>`
-          : nothing}
-      </urbi-stack>`;
-    }
+      return estadoCarregando(op.mensagem);
+    case 'vazio':
+      return estadoVazio({ mensagem: op.mensagem, dica: op.submensagem, icone: op.icone, exemplo: op.exemplo, acoes: op.acoes ?? (op.acao ? [op.acao] : []) });
     case 'erro':
-      // Frase curta para o corretor; o erro técnico fica no console do navegador, não na tela.
-      return html`<urbi-banner variante="erro">
-        ${op.mensagem ?? 'Não foi possível carregar agora.'}
-        ${op.aoTentar ? html`<urbi-botao slot="acao" variante="secundario" @click=${op.aoTentar}>Tentar de novo</urbi-botao>` : nothing}
-      </urbi-banner>`;
+      return estadoErro({ mensagem: op.mensagem, aoTentar: op.aoTentar });
     case 'sem_permissao':
       // Sem permissão e de outra conta são a mesma coisa para quem vê: "Não encontrado" (D-40).
       return html`<urbi-estado-vazio expandir icone=${op.icone ?? 'fa-solid fa-magnifying-glass'} mensagem=${op.mensagem ?? 'Não encontrado'}

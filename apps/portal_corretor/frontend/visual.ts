@@ -1,9 +1,9 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { ref } from 'lit/directives/ref.js';
-import type { UrbiVersoAPI } from '@urbiverso/sdk';
+import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { CANAIS, OPCOES_PARADO_DIAS, PAPEIS, PAPEIS_NA_TELA, TEMPERATURAS } from '../comum/crm';
 import { ESTADOS_FILTRO, ROTULO_ESTADO, type EstadoLead } from '../comum/funil';
-import { corQualidade, reais, ROTULO_TIPO_IMOVEL, SITUACAO_IMOVEL } from './apoio.js';
+import { corQualidade, gesto, reais, ROTULO_TIPO_IMOVEL, SITUACAO_IMOVEL } from './apoio.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -161,6 +161,107 @@ export function abaNaUrl(aba: string, { chave = 'aba', rota }: OpcoesAba = {}) {
   const filtros = aplicarFiltros(filtrosDaUrl(), { [chave]: aba });
   history.replaceState(history.state, '', urlComFiltros(filtros, rota));
   return filtros;
+}
+
+// Uma fileira de filtros por tela (rodada 5, G5): busca, até cinco atalhos e o botão "Filtros" para o resto.
+// Uso, no `render` da tela (todas as partes são opcionais):
+//   filtros({
+//     busca: { dica: 'Buscar por nome ou telefone' },                 // grava `?busca=`
+//     chave: 'pronto',                                                // o parâmetro que os atalhos gravam
+//     opcoes: [{ id: 'todos', rotulo: 'Todos', valor: '' }, { id: 'novos', rotulo: 'Novos' }],
+//     mais: { campos: [{ nome: 'origem', tipo: 'selecao', rotulo: 'Origem', placeholder: 'Todas', opcoes }] },
+//     aoMudar: (mudancas) => this.filtrar(mudancas),                  // a URL já foi gravada: reler e redesenhar
+//   })
+// A peça lê os valores da URL a cada desenho e grava nela (`filtrosNaUrl`, sem empilhar histórico).
+
+/** O que cabe de atalhos na fileira (REGRAS § 5); o resto vai para "Filtros". */
+export const MAX_ATALHOS = 5;
+
+export interface OpcaoAtalho {
+  id: string;
+  rotulo: string;
+  /** O que vai para a URL; sem ele, o `id`. Vazio tira o parâmetro ("Todos"). */
+  valor?: string;
+}
+
+export type OpcoesFiltros = {
+  /**
+   * Sem `busca`, a fileira não tem campo (Funil, períodos). `rotulo` é o nome do campo (todo campo tem um, #192;
+   * padrão `Buscar`); `chave`, o parâmetro da URL (padrão `busca`).
+   */
+  busca?: { dica: string; rotulo?: string; chave?: string };
+  /** O id do atalho ativo; sem ele, sai da URL. Vazio: nenhum. */
+  ativo?: string;
+  /**
+   * Os critérios do botão "Filtros": os campos do `urbiVerso.formulario`, com o `nome` igual ao parâmetro da URL.
+   * O valor inicial é o da URL; `valor` no campo vale no lugar dele. A contagem do botão são os critérios na URL.
+   */
+  mais?: { campos: CampoFormulario[]; mensagem?: string };
+  /** Parâmetros que toda mudança apaga, além do que ela grava (padrão: a paginação). */
+  tirar?: string[];
+  /** Chamada depois de gravar a URL, só com o que mudou (vazio = tirado). É aqui que a tela recarrega. */
+  aoMudar: (mudancas: Record<string, string>) => void;
+} & (
+  | { /** Os atalhos, até cinco, um só ativo. */ opcoes: OpcaoAtalho[]; chave: string }
+  | { opcoes?: undefined; chave?: undefined }
+);
+
+const valorDoAtalho = (o: OpcaoAtalho) => o.valor ?? o.id;
+
+/** O valor do campo na URL, no tipo que o formulário espera. */
+function valorNaUrl(campo: CampoFormulario, url: URLSearchParams) {
+  const v = url.get(campo.nome);
+  if (campo.tipo === 'booleano') return v === 'true';
+  if (campo.tipo === 'numero' || campo.tipo === 'busca') return v ? Number(v) : null;
+  return v || null;
+}
+
+export function filtros({ busca, opcoes, chave, ativo, mais, tirar = ['pagina'], aoMudar }: OpcoesFiltros): TemplateResult {
+  const url = filtrosDaUrl();
+  const gravar = (mudancas: Record<string, string>) => {
+    filtrosNaUrl(filtrosDaUrl(), mudancas, tirar.filter((k) => !(k in mudancas)));
+    aoMudar(mudancas);
+  };
+  const chaveBusca = busca?.chave ?? 'busca';
+  const ligados = mais?.campos.filter((c) => url.get(c.nome) && !(c.tipo === 'booleano' && url.get(c.nome) !== 'true')).length ?? 0;
+  const abrir = async () => {
+    if (!mais) return;
+    // Conta trocada com o formulário aberto: o que se escolheu nele não vale para a outra.
+    const g = gesto();
+    let v;
+    try {
+      const atual = filtrosDaUrl();
+      v = await g.esperar(urbiVerso.formulario({
+        titulo: 'Filtros',
+        ...(mais.mensagem ? { mensagem: mais.mensagem } : {}),
+        rotuloConfirmar: 'Aplicar',
+        campos: mais.campos.map((c) => ({ ...c, valor: c.valor ?? valorNaUrl(c, atual) }) as CampoFormulario),
+      }));
+    } catch (e) {
+      if (g.encerrado(e)) return;
+      throw e;
+    }
+    if (!v) return;
+    gravar(Object.fromEntries(mais.campos.map((c) => [c.nome, v[c.nome] === null || v[c.nome] === false ? '' : String(v[c.nome] ?? '')])));
+  };
+  const naUrl = chave ? url.get(chave) ?? '' : '';
+  return html`<urbi-linha alinhar="fim" quebrar>
+    ${busca
+      ? html`<urbi-input label=${busca.rotulo ?? 'Buscar'} icone="fa-solid fa-magnifying-glass" placeholder=${busca.dica} valor=${url.get(chaveBusca) ?? ''}
+          @urbi:input-change=${(e: CustomEvent) => gravar({ [chaveBusca]: String(e.detail.valor ?? '') })}></urbi-input>`
+      : nothing}
+    ${opcoes
+      ? html`<urbi-chips-atalho .opcoes=${opcoes.slice(0, MAX_ATALHOS).map(({ id, rotulo }) => ({ id, rotulo }))}
+          ativo=${ativo ?? opcoes.find((o) => valorDoAtalho(o) === naUrl)?.id ?? ''}
+          @urbi:chip-atalho:click=${(e: CustomEvent) => {
+            const o = opcoes.find((x) => x.id === e.detail.id);
+            if (o) gravar({ [chave]: valorDoAtalho(o) });
+          }}></urbi-chips-atalho>`
+      : nothing}
+    ${mais
+      ? html`<urbi-botao variante="fantasma" icone="fa-solid fa-sliders" @click=${() => void abrir()}>Filtros${ligados ? ` (${ligados})` : ''}</urbi-botao>`
+      : nothing}
+  </urbi-linha>`;
 }
 
 // Cartão de imóvel nas telas autenticadas: `urbi-card` + `urbi-avatar` grande como capa. Exceção
