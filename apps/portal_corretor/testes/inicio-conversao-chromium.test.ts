@@ -23,7 +23,8 @@ const ORIGEM = 'https://app.exemplo';
 const ENTRADA = `
 import { render } from 'lit';
 import { renderHoje, aoAbrirHoje, cabecalhoHoje } from './frontend/telas/inicio';
-import { renderNumeros, aoAbrirNumeros } from './frontend/telas/desempenho';
+import { renderNumeros, aoAbrirNumeros, cabecalhoNumeros } from './frontend/telas/desempenho';
+import { voltarDoCabecalho } from './frontend/cabecalho';
 const taxa = (num, den, pct, texto, extra = {}) => ({ num, den, pct, forma: pct === null ? (den === 0 ? 'frase' : 'fracao') : 'porcentagem', texto, ...extra });
 const CENARIOS = {
   cheio: {
@@ -109,6 +110,7 @@ const raiz = document.getElementById('raiz');
 window.tela = 'inicio';
 const desenhar = () => render(window.tela === 'inicio' ? renderHoje(desenhar) : renderNumeros(desenhar), raiz);
 window.desenhar = desenhar;
+window.desenharVoltar = () => { const d = document.body.appendChild(document.createElement('div')); render(voltarDoCabecalho(cabecalhoNumeros()), d); return d.querySelector('urbi-botao-voltar'); };
 // O texto de um pedaço que a tela entregou a um primitivo sem registro (célula ou item de lista).
 window.textoDe = (modelo) => { const d = document.createElement('div'); render(modelo, d); return window.profundo(d); };
 window.abrir = () => { (window.tela === 'inicio' ? aoAbrirHoje : aoAbrirNumeros)(); desenhar(); };
@@ -352,6 +354,16 @@ tela('Números com "Comparar" desligado: o gráfico semanal não desenha o perí
   const t = await texto(pagina);
   assert.match(t, /5 compraram \(2 de 38\)\./);
   assert.doesNotMatch(t, /dias anteriores foram/);
+});
+
+tela('Números tem o Voltar para a aba Conversão do Início', { qual: 'conversao', url: '/numeros?relatorio=funil' }, async (pagina) => {
+  const d = await pagina.evaluate(() => {
+    const w = window as any;
+    const v = w.desenharVoltar();
+    v.dispatchEvent(new CustomEvent('urbi:voltar', { cancelable: true }));
+    return { texto: v.getAttribute('texto'), href: v.getAttribute('href'), navegou: w.navegou };
+  });
+  assert.deepEqual(d, { texto: 'Conversão', href: '/portal_corretor/?aba=conversao', navegou: ['/?aba=conversao'] });
 });
 
 tela('?comparar=0 aberto direto pelo endereço: a frase sem o período anterior', { url: '/?aba=conversao&comparar=0' }, async (pagina) => {

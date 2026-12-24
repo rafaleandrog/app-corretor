@@ -17,6 +17,7 @@ colunas (no celular, uma por vez, com abas):
   O relatório aberto fica no endereço (`/numeros?relatorio=funil`; o `?item=` antigo continua abrindo).
   A **Conversão** mora no Início ([A aba Conversão do Início](#a-aba-conversão-do-início)): `/numeros` sem
   relatório e `/numeros?relatorio=conversao` abrem a aba, com o período e os filtros do endereço.
+  O **Voltar** do título de Números (**Conversão**) leva de volta à aba.
 - **No centro, o relatório aberto.** No alto, o título e três escolhas:
   - o **período**: 7, 30 ou 90 dias, ou 12 meses (`?dias=30`), sempre comparado ao período anterior
     de mesmo tamanho;

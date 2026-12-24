@@ -482,10 +482,10 @@ function contexto() {
   </urbi-stack>`;
 }
 
-/** O cabeçalho (cabecalho.ts): o nome da tela e o período. */
+/** O cabeçalho (cabecalho.ts): o nome da tela, o período e a volta para a aba Conversão do Início. */
 export function cabecalhoNumeros(): Cabecalho {
   const { dias } = lerFiltros();
-  return { titulo: 'Números', subtitulo: `Últimos ${dias === 365 ? '12 meses' : `${dias} dias`}` };
+  return { titulo: 'Números', subtitulo: `Últimos ${dias === 365 ? '12 meses' : `${dias} dias`}`, voltar: { texto: 'Conversão', sub: '/?aba=conversao' } };
 }
 
 export function renderNumeros(atualizar: () => void) {
