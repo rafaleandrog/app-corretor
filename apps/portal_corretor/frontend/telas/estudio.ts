@@ -11,9 +11,12 @@ import { diaCivil, horaNoFuso, somarDias } from '../../comum/fuso';
 import { instanteEscolhido } from '../../comum/tarefa';
 import {
   acaoPrincipal,
+  aprovavel,
   arquivosParaBaixar,
   corpoNovaPeca,
   FORMATOS_NOVA_PECA,
+  naFerramenta,
+  paraFerramenta,
   proximoPasso,
   semArte,
   TRAVADA,
@@ -71,7 +74,9 @@ interface RespostaCriar {
 }
 const FRASE_PECAS_PARCIAIS = 'Algumas peças já foram criadas; confira em Peças antes de pedir de novo.';
 const FORMATOS_DO_PACOTE = ['post_1x1', 'carrossel', 'story'];
-const FRASE_PECAS_EM_DUVIDA = 'A resposta não chegou, e as peças podem ter sido criadas. Cancele e confira a lista antes de criar de novo.';
+const FRASE_PECAS_EM_DUVIDA = 'A resposta não chegou, e a peça pode ter sido criada. Use "Tentar de novo", no alto da tela, e confira a lista de peças antes de criar de novo.';
+/** A troca de horário que terminou longe da tela: vale em outra conta e em outro app, por isso não diz a peça nem a conta. */
+const FRASE_TROCA_EM_DUVIDA = 'Não deu para confirmar a mudança de horário de uma peça: ela pode estar sem agendamento. Abra o Estúdio na conta em que você estava e confira.';
 /** Peça de tema livre criada sem a IA. */
 const FRASE_TEMA_DE_FORA = 'A IA não está liberada agora: os textos vieram do modelo do app e não falam do seu tema. Edite a legenda e os "Textos da arte" antes de fazer a arte.';
 interface Marca {
@@ -231,6 +236,8 @@ export class Estudio {
   private falha: unknown = null;
   /** Carga vigente: a resposta de uma carga que não é mais a última desta instância é descartada. */
   private geracao = 0;
+  /** A carga mais nova, para quem decide pelo que ela trouxe (`relerAteValer`). */
+  private carga: Promise<void> | null = null;
   /** A primeira carga já conferiu se o `?pedido=`/`?item=` da URL é desta conta. */
   private escolhaConferida = false;
   /** "Nova peça" do menu Criar (`?criar=post` ao nascer): abre o formulário depois da primeira carga. */
@@ -268,6 +275,8 @@ export class Estudio {
   private sugestoes: Record<number, string> = {};
   /** Peça agendada com o campo do novo horário aberto ("Mudar o horário"). */
   private mudando: number | null = null;
+  /** Peça com a troca de horário já confirmada e em voo: não dá mais para desfazer. */
+  private emTroca: number | null = null;
   /** As conferências lidas por peça (`pc-peca-conferencias`): a pendência desabilita o Aprovar. */
   private checagens: Record<number, Checagem | null> = {};
   /** O gesto da Publicação em andamento e a peça dele: o segundo clique não aprova nem publica de novo. */
@@ -418,7 +427,25 @@ export class Estudio {
 
   // ---------- Carga ----------
 
-  private async carregar() {
+  private carregar(): Promise<void> {
+    return (this.carga = this.lerTudo());
+  }
+
+  /**
+   * Relê e diz se deu para ler. A carga ultrapassada por outra volta cedo, com a lista velha: não confirma nada, e quem
+   * decide pelo que leu espera a que a ultrapassou (que também começou depois do pedido de quem chama).
+   */
+  private async relerAteValer(): Promise<boolean> {
+    let carga: Promise<void> | null = this.carregar();
+    for (;;) {
+      await carga;
+      if (!this.vivo) throw new InstanciaEncerrada();
+      if (carga === this.carga) return !this.falha;
+      carga = this.carga;
+    }
+  }
+
+  private async lerTudo() {
     const minha = ++this.geracao;
     this.falha = null;
     this.redesenhar();
@@ -632,9 +659,7 @@ export class Estudio {
       return (await this.esperar(enviar('POST', rota, corpo))) as RespostaCriar;
     } catch (e) {
       if (e instanceof InstanciaEncerrada || !falhaAmbigua(e)) throw e;
-      await this.carregar();
-      if (!this.vivo) throw new InstanciaEncerrada();
-      if (this.falha) throw new Error(FRASE_PECAS_EM_DUVIDA);
+      if (!(await this.relerAteValer())) throw new Error(FRASE_PECAS_EM_DUVIDA);
       const novas = this.pecas.filter((p) => !antes.has(p.id) && (p.imovel_id ?? null) === (corpo.imovel_id ?? null) && p.objetivo === corpo.objetivo);
       if (!novas.length) throw e;
       // Só é "criado" com o conjunto pedido completo (um formato por peça; o pacote tem os três). Parcial: a
@@ -778,7 +803,7 @@ export class Estudio {
       await this.esperar(navigator.clipboard.writeText(r.prompt));
     } catch (e) {
       if (e instanceof InstanciaEncerrada) throw e;
-      await this.esperar(urbiVerso.alertar({ titulo: `Descrição para o ${FERRAMENTA[r.ferramenta].rotulo}`, mensagem: r.prompt }));
+      await this.esperar(urbiVerso.alertar({ titulo: `Descrição ${paraFerramenta(FERRAMENTA[r.ferramenta].rotulo)}`, mensagem: r.prompt }));
       return;
     }
     urbiVerso.notificar(`Descrição copiada. ${r.onde}`, 'sucesso');
@@ -905,10 +930,9 @@ export class Estudio {
       return;
     }
     console.error('[portal_corretor]', e);
-    await this.carregar();
-    if (!this.vivo) throw new InstanciaEncerrada();
-    if (!this.falha) aoReler?.();
-    const conferir = this.falha ? 'Atualize a tela e confira a peça antes de repetir.' : 'Confira a situação da peça antes de repetir.';
+    const relida = await this.relerAteValer();
+    if (relida) aoReler?.();
+    const conferir = relida ? 'Confira a situação da peça antes de repetir.' : 'Atualize a tela e confira a peça antes de repetir.';
     await this.esperar(urbiVerso.alertar({ titulo: 'Não deu para confirmar', mensagem: `A resposta não chegou, e a ação pode ter valido. ${conferir}`, tipo: 'erro' }));
   }
 
@@ -963,7 +987,9 @@ export class Estudio {
       }
     }
     const n = imagens.length;
-    urbiVerso.notificar(`Baixamos ${n} ${n === 1 ? 'imagem' : 'imagens'}${legenda ? ' e a legenda' : ''}. Publicou pelo Instagram? Marque "Publiquei por fora" no menu de Publicação.`, 'sucesso');
+    // "Publiquei por fora" só vale para a peça aprovada e ainda não publicada.
+    const depois = p.estado === 'publicada' ? '' : aprovavel(p) ? ' Falta aprovar a peça antes de publicar.' : ' Publicou pelo Instagram? Marque "Publiquei por fora" no menu de Publicação.';
+    urbiVerso.notificar(`Baixamos ${n} ${n === 1 ? 'imagem' : 'imagens'}${legenda ? ' e a legenda' : ''}.${depois}`, 'sucesso');
   }
 
   /** Os links um a um, depois de "Baixar" (o navegador pode ter bloqueado vários downloads de uma vez). */
@@ -1184,7 +1210,7 @@ export class Estudio {
     }
     const anexos = r.fotos.length || r.logo_url;
     return html`<urbi-stack>
-      <urbi-prosa papel="secao">Fotos para anexar no ${FERRAMENTA[r.ferramenta].rotulo}</urbi-prosa>
+      <urbi-prosa papel="secao">Fotos para anexar ${naFerramenta(FERRAMENTA[r.ferramenta].rotulo)}</urbi-prosa>
       <urbi-prosa papel="secundario">${anexos ? 'Abra e baixe cada uma.' : 'Sem fotos públicas do imóvel: anexe as suas na ferramenta, se quiser.'}</urbi-prosa>
       ${anexos
         ? html`<urbi-linha quebrar>
@@ -1249,7 +1275,7 @@ export class Estudio {
       ? nothing
       : html`<urbi-linha quebrar>
           ${falta ? html`<urbi-botao variante="secundario" icone="fa-regular fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar a descrição</urbi-botao>` : nothing}
-          ${abrir ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir no ${ferramenta.rotulo}</urbi-botao>` : nothing}
+          ${abrir ? html`<urbi-botao variante="secundario" icone="fa-solid fa-arrow-up-right-from-square" @click=${() => window.open(abrir, '_blank', 'noopener')}>Abrir ${naFerramenta(ferramenta.rotulo)}</urbi-botao>` : nothing}
           ${falta ? nothing : html`<urbi-botao variante="fantasma" icone="fa-regular fa-copy" @click=${() => this.solto(this.copiarInstrucao(p))}>Copiar a descrição</urbi-botao>`}
         </urbi-linha>`;
     return html`<urbi-card titulo="Arte" icone="fa-regular fa-images">
@@ -1390,7 +1416,7 @@ export class Estudio {
     const menu: Acao[] = [];
     if (['aprovada', 'agendada', 'publicando', 'erro'].includes(p.estado)) menu.push({ rotulo: 'Publiquei por fora', icone: 'fa-solid fa-check-double', aoEscolher: () => this.publiqueiFora(p) });
     if (p.estado === 'aprovada' || (p.estado === 'erro' && p.aprovada_em)) menu.push({ rotulo: 'Voltar a rascunho', icone: 'fa-solid fa-arrow-rotate-left', aoEscolher: () => this.voltarARascunho(p) });
-    if (p.estado === 'agendada') menu.push({ rotulo: 'Cancelar o agendamento', icone: 'fa-solid fa-calendar-xmark', aoEscolher: () => this.cancelarAgendamento(p) });
+    if (p.estado === 'agendada' && this.emTroca !== p.id) menu.push({ rotulo: 'Cancelar o agendamento', icone: 'fa-solid fa-calendar-xmark', aoEscolher: () => this.cancelarAgendamento(p) });
     if (p.estado === 'publicando') menu.push({ rotulo: 'Destravar', icone: 'fa-solid fa-unlock', aoEscolher: () => this.destravar(p) });
     if (p.permalink) menu.push({ rotulo: 'Ver no Instagram', icone: 'fa-solid fa-arrow-up-right-from-square', aoEscolher: () => void window.open(p.permalink!, '_blank', 'noopener') });
     if (link) menu.push({ rotulo: 'Copiar o link', icone: 'fa-solid fa-link', aoEscolher: () => this.copiarLink(link) });
@@ -1408,19 +1434,22 @@ export class Estudio {
     const botao = (icone: string, rotulo: string, ao: () => unknown, desabilitado = false) =>
       html`<urbi-botao variante="primario" icone=${icone} ?desabilitado=${desabilitado || ocupado} @click=${() => this.solto(ao())}>${rotulo}</urbi-botao>`;
     const aprovar = !conectado ? 'Aprovar' : q.como === 'agora' ? 'Aprovar e publicar' : 'Aprovar e agendar';
+    const pendente = !!this.checagens[p.id]?.pendencias.length;
     let conteudo: unknown = nothing;
     if (principal === 'enviar_arte') {
       // Sem arte nada se aprova: o botão fica à vista, desabilitado, e a frase da pendência diz o motivo.
       conteudo = html`<urbi-botao variante="secundario" icone="fa-solid fa-check" desabilitado>${aprovar}</urbi-botao>`;
     } else if (principal === 'aprovar') {
-      const bloqueado = !!this.checagens[p.id]?.pendencias.length;
-      conteudo = html`${botao('fa-solid fa-check', aprovar, () => this.aprovarEAgendar(p), bloqueado)}
+      conteudo = html`${botao('fa-solid fa-check', aprovar, () => this.aprovarEAgendar(p), pendente)}
         ${!conectado && !semArte(p) ? baixar('secundario') : nothing}`;
     } else if (principal === 'publicar' || principal === 'tentar_de_novo') {
       const rotulo = principal === 'tentar_de_novo' ? 'Tentar de novo' : q.como === 'agora' ? 'Publicar agora' : 'Agendar';
-      conteudo = botao('fa-brands fa-instagram', rotulo, () => this.publicarOuAgendar(p));
+      // Com pendência o servidor recusa publicar agora, e o motivo já está nas conferências; agendar ele confere na hora marcada.
+      conteudo = botao('fa-brands fa-instagram', rotulo, () => this.publicarOuAgendar(p), pendente && q.como === 'agora');
     } else if (principal === 'baixar') {
       conteudo = baixar('primario');
+    } else if (this.emTroca === p.id) {
+      // Troca confirmada: nada a escolher nem a desfazer; o "Quando" diz o que está acontecendo.
     } else if (principal === 'cancelar_agendamento' && conectado && this.mudando === p.id) {
       conteudo = html`${botao('fa-regular fa-calendar', 'Agendar no novo horário', () => this.mudarQuando(p))}
         <urbi-botao variante="fantasma" ?desabilitado=${ocupado} @click=${() => this.fecharMudanca(p)}>Manter o horário atual</urbi-botao>`;
@@ -1471,8 +1500,10 @@ export class Estudio {
     const numeros = numerosDaPeca(p) ? (p.numeros as { contatos: number; visitas_pagina: number }) : null;
     const publicandoHa = p.estado === 'publicando' ? Date.now() - new Date(p.atualizado_em ?? p.criado_em).getTime() : 0;
     const escolhe = ig.conectado && !travada && !semArte(p);
-    const quando =
-      p.estado === 'agendada' || p.estado === 'publicando'
+    const trocando = this.emTroca === p.id;
+    const quando = trocando
+      ? 'mudando o horário…'
+      : p.estado === 'agendada' || p.estado === 'publicando'
         ? quandoCurto(p.agendada_para, fusoDaConta())
         : p.estado === 'publicada'
           ? `${diaCurto(p.publicada_em, fusoDaConta())}${p.publicada_por === 'fora' ? ' (por fora)' : ''}`
@@ -1481,8 +1512,8 @@ export class Estudio {
     return html`<urbi-card titulo="Publicação" icone="fa-regular fa-calendar">
       ${this.menu('Mais ações da peça', this.menuDaPublicacao(p))}
       <urbi-stack>
-        ${escolhe ? this.escolhaDoQuando(p) : html`<urbi-prosa>Quando: ${quando}</urbi-prosa>`}
-        ${p.estado === 'agendada' && ig.conectado && this.mudando === p.id ? this.campoDoQuando(p) : nothing}
+        ${escolhe && !trocando ? this.escolhaDoQuando(p) : html`<urbi-prosa>Quando: ${quando}</urbi-prosa>`}
+        ${p.estado === 'agendada' && ig.conectado && this.mudando === p.id && !trocando ? this.campoDoQuando(p) : nothing}
         ${onde ? html`<urbi-prosa papel="secundario">${onde}</urbi-prosa>` : nothing}
         ${numeros
           ? html`<urbi-prosa>Contatos que vieram desta peça: ${numeros.contatos}. Visitas pelo link da peça: ${numeros.visitas_pagina}.</urbi-prosa>`
@@ -1550,58 +1581,93 @@ export class Estudio {
   /**
    * Os dois pedidos da troca. Cancelado o horário antigo, o novo é pedido mesmo que o corretor já tenha saído da tela,
    * sempre na mesma conta e neste app: com a conta trocada no meio nada mais é enviado (o pedido iria com a conta nova).
+   * Se a peça pode ter ficado sem horário e a tela não está mais aqui para dizer, o corretor recebe um aviso.
    */
   private async trocarHorario(p: Peca, quando: string) {
     const g = gesto();
+    /** O horário antigo saiu, ou pode ter saído, e o corretor ainda não sabe como a peça ficou. */
+    let emDuvida = true;
+    this.emTroca = p.id;
+    this.redesenhar();
     try {
-      await enviar('POST', `/estudio/pecas/${p.id}/cancelar-agendamento`);
-    } catch (e) {
-      if (!this.vivo || ehContaTrocada(e)) throw new InstanciaEncerrada();
-      await this.avisarFalha('Não foi possível concluir', e);
-      // Recusado: a tela mostra como a peça ficou (sem a resposta, ela já foi lida de novo).
-      if (!falhaAmbigua(e)) await this.carregar();
-      throw cancelado();
-    }
-    if (!g.vivo()) throw new InstanciaEncerrada();
-    let r: { avisos?: string[] } | undefined;
-    try {
-      // O shell monta o caminho da API com o app que está no endereço: em outro app o pedido iria para o lugar errado.
-      if (window.location.pathname.split('/')[1] !== APP_ID) throw new Error('Abra o Estúdio e agende de novo.');
-      r = await enviar('POST', `/estudio/pecas/${p.id}/agendar`, { quando });
-    } catch (e) {
-      if (ehContaTrocada(e)) throw new InstanciaEncerrada();
-      if (this.vivo) {
-        if (this.mudando === p.id) this.mudando = null;
-        return this.semNovoHorario(p, e);
+      try {
+        await enviar('POST', `/estudio/pecas/${p.id}/cancelar-agendamento`);
+      } catch (e) {
+        if (ehContaTrocada(e)) throw new InstanciaEncerrada();
+        // Recusado: o horário antigo continua valendo.
+        const ambigua = falhaAmbigua(e);
+        emDuvida = ambigua;
+        if (!this.vivo) throw new InstanciaEncerrada();
+        if (!ambigua) this.fimDaTroca(p);
+        let relida = false;
+        await this.avisarFalha('Não foi possível concluir', e, () => {
+          relida = true;
+          emDuvida = false;
+          this.fimDaTroca(p);
+        });
+        // Recusado: a tela mostra como a peça ficou (sem a resposta, ela já foi lida de novo).
+        if (!ambigua) await this.carregar();
+        // Nem lendo de novo se soube: a tela não oferece "manter" um horário que pode não existir mais.
+        else if (!relida && this.mudando === p.id) this.mudando = null;
+        throw cancelado();
       }
-      // Sem a tela, só o que o corretor precisa saber: a peça pode ter ficado sem horário.
-      urbiVerso.notificar(
-        falhaAmbigua(e) ? `Não deu para confirmar o novo horário de “${tituloDaPeca(p)}”. Confira a peça no Estúdio.` : `“${tituloDaPeca(p)}” ficou sem agendamento: o novo horário não foi gravado. ${mensagemDeErro(e)}`,
-        'erro',
-      );
+      // O shell monta o caminho da API com o app que está no endereço: em outro app o pedido iria para o lugar errado.
+      if (!g.vivo() || window.location.pathname.split('/')[1] !== APP_ID) throw new InstanciaEncerrada();
+      let r: { avisos?: string[] } | undefined;
+      try {
+        r = await enviar('POST', `/estudio/pecas/${p.id}/agendar`, { quando });
+      } catch (e) {
+        if (ehContaTrocada(e)) throw new InstanciaEncerrada();
+        if (this.vivo) {
+          if (this.mudando === p.id) this.mudando = null;
+          return await this.semNovoHorario(p, e);
+        }
+        // Sem a tela, só o que o corretor precisa saber: a peça pode ter ficado sem horário.
+        urbiVerso.notificar(
+          falhaAmbigua(e) ? `Não deu para confirmar o novo horário de “${tituloDaPeca(p)}”. Confira a peça no Estúdio.` : `“${tituloDaPeca(p)}” ficou sem agendamento: o novo horário não foi gravado. ${mensagemDeErro(e)}`,
+          'erro',
+        );
+      }
+      emDuvida = false;
+      if (!this.vivo) {
+        // O Estúdio aberto de novo, na mesma conta, pode ter lido a peça entre os dois pedidos.
+        if (naTela?.vivo) naTela.recarregar();
+        throw new InstanciaEncerrada();
+      }
+      if (this.mudando === p.id) this.mudando = null;
+      await this.concluido(r, 'Peça agendada.');
+    } catch (e) {
+      if (emDuvida && e instanceof InstanciaEncerrada) {
+        urbiVerso.notificar(FRASE_TROCA_EM_DUVIDA, 'erro');
+        if (naTela?.vivo) naTela.recarregar();
+      }
+      throw e;
+    } finally {
+      this.fimDaTroca(p);
     }
-    if (!this.vivo) {
-      // O Estúdio aberto de novo, na mesma conta, pode ter lido a peça entre os dois pedidos.
-      if (naTela?.vivo) naTela.recarregar();
-      throw new InstanciaEncerrada();
-    }
-    if (this.mudando === p.id) this.mudando = null;
-    await this.concluido(r, 'Peça agendada.');
+  }
+
+  /** A troca de horário não está mais em voo: o cartão volta a mostrar o que a peça tem. */
+  private fimDaTroca(p: Peca) {
+    if (this.emTroca !== p.id) return;
+    this.emTroca = null;
+    this.redesenhar();
   }
 
   /** O horário antigo já foi cancelado e o novo não entrou: relê a peça e diz como ela ficou. A escolha segue no campo. */
   private async semNovoHorario(p: Peca, motivo: unknown) {
-    await this.carregar();
-    if (!this.vivo) throw new InstanciaEncerrada();
-    if (!this.falha && this.pecas.find((x) => x.id === p.id)?.estado === 'agendada') {
+    const relida = await this.relerAteValer();
+    this.fimDaTroca(p);
+    if (relida && this.pecas.find((x) => x.id === p.id)?.estado === 'agendada') {
       urbiVerso.notificar('Peça agendada.', 'sucesso');
       return;
     }
     const mensagem =
-      this.falha && falhaAmbigua(motivo)
+      !relida && falhaAmbigua(motivo)
         ? 'O horário antigo foi cancelado, e não deu para confirmar o novo. Atualize a tela e confira a peça.'
         : `O horário antigo foi cancelado e o novo não foi gravado. “${tituloDaPeca(p)}” está sem agendamento. ${mensagemDeErro(motivo)}`;
-    await this.esperar(urbiVerso.alertar({ titulo: 'A peça ficou sem horário', mensagem, tipo: 'erro' }));
+    // Sem `esperar`: é o último passo, e quem sai da tela com ele aberto já foi avisado.
+    await urbiVerso.alertar({ titulo: 'A peça ficou sem horário', mensagem, tipo: 'erro' });
   }
 
   /** O aviso de quando o Instagram não pode publicar daqui: Baixar continua, sem erro, com o atalho para Ajustes. */
@@ -1619,8 +1685,11 @@ export class Estudio {
       : desconectou
         ? 'Seu Instagram desconectou.'
         : 'O Instagram não está conectado.';
+    // O que falta antes de publicar; "Publiquei por fora" só vale depois de aprovada.
+    const antes = semArte(p) ? 'Envie a arte e aprove a peça. ' : aprovavel(p) ? 'Aprove a peça. ' : '';
+    const comoPublicar = `${antes}Para publicar, baixe as imagens e a legenda e publique pelo Instagram${antes ? '' : '; depois marque "Publiquei por fora" no menu de Publicação'}.`;
     return html`<urbi-banner variante="info">
-      ${porque} ${semArte(p) ? 'Envie a arte e aprove a peça. Para publicar,' : 'Para publicar,'} baixe as imagens e a legenda e publique pelo Instagram; depois marque "Publiquei por fora" no menu de Publicação.
+      ${porque} ${comoPublicar}
       ${this.conexao.disponivel ? html`<urbi-botao slot="acao" pequeno variante="secundario" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Instagram e Canva</urbi-botao>` : nothing}
     </urbi-banner>`;
   }
@@ -1690,8 +1759,8 @@ export class Estudio {
     if (!this.imoveis.length) {
       return estadoTela('vazio', {
         icone: 'fa-solid fa-house',
-        mensagem: 'Cadastre um imóvel primeiro',
-        submensagem: 'Para a peça de um imóvel, ele precisa estar ativo ou reservado. Cadastre o imóvel, ou escolha um tema livre.',
+        mensagem: 'Nenhum imóvel ativo ou reservado',
+        submensagem: 'Cadastre um imóvel, ou escolha "Um tema livre" acima.',
         acoes: [{ rotulo: 'Novo imóvel', icone: 'fa-solid fa-plus', aoEscolher: () => urbiVerso.navegarSub('/imoveis/novo') }],
       });
     }
@@ -1705,6 +1774,8 @@ export class Estudio {
   private novaView(): TemplateResult {
     const f = this.formNova;
     const semImovel = f.sobre === 'imovel' && !this.imoveis?.length;
+    // Sem imóvel nenhum, o botão principal é o "Novo imóvel".
+    const cadastrar = semImovel && !!this.imoveis;
     return html`<urbi-card titulo="Nova peça" icone="fa-solid fa-wand-magic-sparkles">
       <urbi-stack>
         <urbi-prosa papel="secao">Sobre o quê</urbi-prosa>
@@ -1725,7 +1796,7 @@ export class Estudio {
         <urbi-prosa papel="secundario">O Estúdio escreve a legenda e a descrição da arte. Você monta a arte no Canva, ou em outra ferramenta, e envia aqui. Nada é publicado sem a sua aprovação.</urbi-prosa>
         ${this.erroNova ? html`<urbi-banner variante="erro">${this.erroNova}</urbi-banner>` : nothing}
         <urbi-linha quebrar>
-          <urbi-botao variante="primario" icone="fa-solid fa-wand-magic-sparkles" ?desabilitado=${!!this.trabalhando || semImovel} @click=${() => this.solto(this.prepararPeca())}>Preparar a peça</urbi-botao>
+          <urbi-botao variante=${cadastrar ? 'secundario' : 'primario'} icone="fa-solid fa-wand-magic-sparkles" ?desabilitado=${!!this.trabalhando || semImovel} @click=${() => this.solto(this.prepararPeca())}>Preparar a peça</urbi-botao>
           ${this.trabalhando ? html`<urbi-prosa papel="secundario">${this.criando ? FRASE_CRIANDO : this.trabalhando}</urbi-prosa>` : nothing}
         </urbi-linha>
       </urbi-stack>

@@ -30,11 +30,18 @@ Estudio.aoNascer = (e) => (window.estudio = e);
 window.recarregar = () => window.estudio.recarregar();
 window.pecaView = (p) => window.estudio.pecaView(p);
 // "Nova peça" preenchida e enviada como o corretor faz: abre o foco, escolhe, e clica em Preparar a peça.
+window.preencherNova = ({ imovel = 5, formato = 'post_4x5', destaque = '' } = {}) => {
+  const soltar = (seletor, evento, detail) => window.$q(seletor).dispatchEvent(new CustomEvent(evento, { detail }));
+  soltar('urbi-chips-atalho[data-campo="sobre"]', 'urbi:chip-atalho:click', { id: 'imovel' });
+  soltar('urbi-seletor-objeto', 'urbi:seletor-objeto-selecionou', { id: imovel });
+  soltar('urbi-chips-atalho[data-campo="formato"]', 'urbi:chip-atalho:click', { id: formato });
+  soltar('urbi-textarea[label="O que destacar (opcional)"]', 'urbi:input-change', { valor: destaque });
+};
 window.criarNova = async (v = {}) => {
   const e = window.estudio;
   e.novaPeca();
   await new Promise((ok) => setTimeout(ok, 60));
-  e.formNova = { imovel: 5, rotuloImovel: 'IM-0005 · Casa', formato: v.formato ?? 'post_4x5', destaque: v.destaque ?? '' };
+  window.preencherNova(v);
   return e.prepararPeca();
 };
 const agora = Date.now();
@@ -66,8 +73,9 @@ window.urbiVerso = {
   usuario: () => ({ id: 1, nome: 'Marina' }),
   // FRIO: entrada a frio, como o shell publica: sem resposta ainda até o teste chamar \`chegarContexto()\`.
   // SEM_CONTA: o usuário deixou de estar em conta. CONTA_CTX: o \`conta\` do contexto dado pelo teste.
+  // OUTRO_APP: em outro app o shell publica um contexto sem \`conta\` (autenticacao.md § Quando o contexto existe).
   contexto: () =>
-    window.FRIO && !window.CONTEXTO_CHEGOU
+    window.OUTRO_APP ? { nivel: null, roles: [], carregado: false } : window.FRIO && !window.CONTEXTO_CHEGOU
       ? { nivel: null, roles: [], carregado: false }
       : { carregado: true, nivel: 'usuario', roles: ['corretor'], conta: window.CONTA_CTX ?? { resolucao: 'escopado', contas: window.SEM_CONTA ? [] : [{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }] } },
   notificar: (m) => (window.avisos ??= []).push(m),
@@ -170,8 +178,12 @@ window.trocar = (conta) => {
 window.sairDoEstudio = () => window.urbiVerso.navegarSub('/corretores');
 window.abrirEstudio = (endereco) => window.urbiVerso.navegarSub(endereco);
 // Outra app: o elemento do app sai do DOM (e volta depois, sem redesenhar).
-window.irParaOutraApp = () => app.remove();
-window.voltarDaOutraApp = () => document.getElementById('raiz').append(app);
+const contextoDe = (outra) => {
+  window.OUTRO_APP = outra;
+  window.dispatchEvent(new CustomEvent('urbi:contexto-app', { detail: { ...window.urbiVerso.contexto(), appId: outra ? 'outro_app' : 'portal_corretor' } }));
+};
+window.irParaOutraApp = () => { app.remove(); contextoDe(true); };
+window.voltarDaOutraApp = () => { contextoDe(false); document.getElementById('raiz').append(app); };
 `;
 
 const PROFUNDO = `
@@ -564,7 +576,8 @@ test('Estúdio no Chromium: IA indisponível é faixa; Instagram desconectado vi
 
     // Rascunho com arte, nunca conectado: aprova (sem agendar), Baixar à vista, aviso com atalho para Ajustes.
     r = await peca(12);
-    assert.match(r.aviso, /O Instagram não está conectado\. Para publicar, baixe as imagens e a legenda e publique pelo Instagram; depois marque "Publiquei por fora" no menu de Publicação\./);
+    assert.match(r.aviso, /O Instagram não está conectado\. Aprove a peça\. Para publicar, baixe as imagens e a legenda e publique pelo Instagram\./);
+    assert.doesNotMatch(r.dir, /Publiquei por fora/, 'o item só existe depois de aprovada');
     assert.equal(r.atalho, '/portal_corretor/ajustes/conexoes');
     assert.deepEqual(r.principais, ['Aprovar']);
     assert.ok(r.botoes.includes('secundario:Baixar as imagens'));
@@ -574,6 +587,7 @@ test('Estúdio no Chromium: IA indisponível é faixa; Instagram desconectado vi
     // Aprovada, sem Instagram: Baixar é a principal.
     r = await peca(14);
     assert.deepEqual(r.principais, ['Baixar as imagens']);
+    assert.match(r.aviso, /O Instagram não está conectado\. Para publicar, baixe as imagens e a legenda e publique pelo Instagram; depois marque "Publiquei por fora" no menu de Publicação\./);
     assert.ok(!r.botoes.some((b: string) => /Publicar|Agendar|Mudar/.test(b)));
 
     // Desconectou (erro de token) e instância sem o app da Meta: a frase certa, o atalho só quando dá para conectar.
@@ -838,7 +852,7 @@ test('Estúdio no Chromium: Nova peça no foco (imóvel, formato, o que destacar
     await pagina.waitForTimeout(150);
     await pagina.evaluate(() => {
       const w = window as any;
-      w.estudio.formNova = { ...w.estudio.formNova, imovel: 6, rotuloImovel: 'IM-0006 · Apto', destaque: 'vista livre' };
+      w.preencherNova({ imovel: 6, destaque: 'vista livre' });
       w.clicar(w.direita(), 'Preparar a peça');
     });
     await pagina.waitForTimeout(200);
@@ -863,9 +877,15 @@ test('Estúdio no Chromium: Nova peça sem imóvel anunciado convida a cadastrar
     await pagina.evaluate(() => (window as any).novaDoCabecalho());
     await pagina.waitForTimeout(150);
     let r = await ler(pagina);
-    assert.match(r.dir, /Cadastre um imóvel primeiro.*ativo ou reservado/);
+    assert.match(r.dir, /Nenhum imóvel ativo ou reservado.*Cadastre um imóvel, ou escolha "Um tema livre" acima\./);
+    const principais = () => pagina.evaluate(() => (window as any).principais((window as any).direita()).map((b: Element) => b.textContent!.trim()));
+    assert.deepEqual(await principais(), ['Novo imóvel'], 'um botão principal só (O33)');
     assert.equal(await pagina.evaluate(() => [...(window as any).direita().querySelectorAll('urbi-botao')].find((x: any) => x.textContent.trim() === 'Preparar a peça')!.hasAttribute('desabilitado')), true);
     assert.equal(await pagina.evaluate(() => (window as any).chamadas.filter((c: string) => c.startsWith('POST')).length), 0);
+    const sobre = async (id: string) => { await pagina.evaluate((id: string) => (window as any).$q('urbi-chips-atalho[data-campo="sobre"]').dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id } })), id); await pagina.waitForTimeout(60); };
+    await sobre('tema');
+    assert.deepEqual(await principais(), ['Preparar a peça'], 'o tema livre não depende de imóvel');
+    await sobre('imovel');
 
     // Leitura dos imóveis falha: faixa com "Tentar de novo", e a segunda tentativa dá certo.
     await pagina.evaluate(() => {
@@ -1619,13 +1639,14 @@ test('Estúdio no Chromium: no celular, o Voltar fecha a peça sem interromper o
     const nova = () => pagina.evaluate(() => {
       const w = window as any;
       const b = w.$qa('urbi-botao').find((x: any) => x.textContent.trim() === 'Preparar a peça');
-      return { trava: b?.hasAttribute('desabilitado'), andamento: /Escrevendo os textos/.test(w.profundo(w.app.shadowRoot)), destaque: w.$q('urbi-textarea')?.valor };
+      return { trava: b?.hasAttribute('desabilitado'), andamento: /Escrevendo os textos/.test(w.profundo(w.app.shadowRoot)), destaque: w.$q('urbi-textarea')?.valor, imovel: [w.$q('urbi-seletor-objeto')?.valor, w.$q('urbi-seletor-objeto')?.rotuloValor] };
     });
-    assert.deepEqual(await nova(), { trava: true, andamento: true, destaque: 'a varanda' });
+    const CASA = [5, 'IM-0005 · Casa'];
+    assert.deepEqual(await nova(), { trava: true, andamento: true, destaque: 'a varanda', imovel: CASA });
     await voltar(pagina);
     await pagina.evaluate(() => (window as any).abrirEstudio('/estudio?criar=post'));
     await pagina.waitForTimeout(200);
-    assert.deepEqual(await nova(), { trava: true, andamento: true, destaque: 'a varanda' }, 'pelo Criar é a mesma instância');
+    assert.deepEqual(await nova(), { trava: true, andamento: true, destaque: 'a varanda', imovel: CASA }, 'pelo Criar é a mesma instância');
     await tocar(pagina, 'Preparar a peça');
     await voltar(pagina);
     assert.deepEqual(await POSTS(pagina), ['POST /estudio/pedido'], 'uma criação só');
@@ -1648,7 +1669,7 @@ test('Estúdio no Chromium: no celular, o Voltar fecha a peça sem interromper o
     assert.deepEqual(await pagina.evaluate(() => (window as any).avisos), ['Imóvel não encontrado.']);
     await pagina.evaluate(() => (window as any).novaDoCabecalho());
     await pagina.waitForTimeout(80);
-    assert.equal((await nova()).destaque, 'vista livre');
+    assert.deepEqual(await nova(), { trava: false, andamento: false, destaque: 'vista livre', imovel: CASA });
     await voltar(pagina);
 
     assert.equal(await pagina.evaluate(() => (window as any).estudio === (window as any).instancia), true, 'uma instância do começo ao fim');
@@ -2011,7 +2032,7 @@ test('Estúdio no Chromium: a conta do Instagram na lista; a leitura que falha n
     assert.match(pub, /O Instagram não está conectado\. Envie a arte e aprove a peça\. Para publicar, baixe/);
     assert.match(pub, /Quando: ainda sem data/);
     await abrirPeca(pagina, 12);
-    assert.match(await texto(pagina, 'Publicação'), /O Instagram não está conectado\. Para publicar, baixe as imagens/);
+    assert.match(await texto(pagina, 'Publicação'), /O Instagram não está conectado\. Aprove a peça\. Para publicar, baixe as imagens/);
 
     // A conta trocou com a leitura em voo: nada da anterior, nem a falha.
     await pagina.evaluate(POR_CONTA);
@@ -2596,22 +2617,119 @@ test('Estúdio no Chromium: "Mudar o horário" confirmado grava o novo mesmo com
   });
 });
 
-test('Estúdio no Chromium: conta trocada no meio de "Mudar o horário": nada é enviado com a outra conta (O17)', async (t) =>
-  noEstudio(t, '/estudio?item=13', async (pagina) => {
+/** O aviso de longe da tela: não diz a peça nem a conta. */
+const TROCA_EM_DUVIDA = 'Não deu para confirmar a mudança de horário de uma peça: ela pode estar sem agendamento. Abra o Estúdio na conta em que você estava e confira.';
+
+test('Estúdio no Chromium: conta trocada no meio de "Mudar o horário": nada é enviado com a outra conta, e o corretor é avisado (O17, O30)', async (t) => {
+  await noEstudio(t, '/estudio?item=13', async (pagina) => {
     await mudarComCancelamentoEmVoo(pagina);
     await no(pagina, () => (window as any).trocar(200));
     await no(pagina, () => (window as any).soltar.cancelar());
     assert.deepEqual(await GRAVACOES(pagina), [TROCA[0]]);
-    assert.deepEqual(await pagina.evaluate(() => [(window as any).avisos, (window as any).alertasInteiros]), [[], []]);
-  }));
+    assert.deepEqual(await pagina.evaluate(() => [(window as any).avisos, (window as any).alertasInteiros]), [[TROCA_EM_DUVIDA], []]);
+  });
+  // Trocada com o novo horário em voo: ele foi pedido na conta certa, mas não dá para saber se entrou.
+  await noEstudio(t, '/estudio?item=13', async (pagina) => {
+    await mudarComCancelamentoEmVoo(pagina);
+    await no(pagina, () => { const w = window as any; w.segurar('agendar', /POST .*\/agendar$/); w.soltar.cancelar(); });
+    await no(pagina, () => (window as any).trocar(200));
+    await no(pagina, () => (window as any).soltar.agendar());
+    assert.deepEqual(await GRAVACOES(pagina), TROCA);
+    assert.deepEqual(await pagina.evaluate(() => (window as any).contas.filter((c: any[]) => /agend/.test(c[0])).map((c: any[]) => c[1])), ['100', '100']);
+    assert.deepEqual(await avisosDe(pagina), [TROCA_EM_DUVIDA]);
+  });
+  // Na mesma conta, sem a tela: o cancelamento sem resposta avisa; o recusado não mudou nada.
+  for (const [erro, avisos] of [['perdida', [TROCA_EM_DUVIDA]], ['recusa', []]] as const) {
+    await noEstudio(t, '/estudio?item=13', async (pagina) => {
+      await mudarComCancelamentoEmVoo(pagina);
+      await no(pagina, () => (window as any).sairDoEstudio());
+      await no(pagina, (erro: any) => (window as any).soltar.cancelar(erro === 'perdida' ? new TypeError('Failed to fetch') : Object.assign(new Error('A peça mudou.'), { status: 409, codigo: 'PECA_MUDOU' })), erro);
+      assert.deepEqual(await GRAVACOES(pagina), [TROCA[0]]);
+      assert.deepEqual(await avisosDe(pagina), avisos, erro);
+    });
+  }
+});
 
-test('Estúdio no Chromium: em outro app o novo horário não vai para a rota errada, e o corretor é avisado (O17)', async (t) =>
+test('Estúdio no Chromium: em outro app o novo horário não vai para a rota errada, e o corretor é avisado (O17, O30)', async (t) =>
   noEstudio(t, '/estudio?item=13', async (pagina) => {
     await mudarComCancelamentoEmVoo(pagina);
     await no(pagina, () => { history.pushState(null, '', '/outro_app/'); (window as any).irParaOutraApp(); });
     await no(pagina, () => (window as any).soltar.cancelar());
     assert.deepEqual(await GRAVACOES(pagina), [TROCA[0]]);
-    assert.deepEqual(await avisosDe(pagina), ['“Apartamento no Sudoeste” ficou sem agendamento: o novo horário não foi gravado. Abra o Estúdio e agende de novo.']);
+    assert.deepEqual(await avisosDe(pagina), [TROCA_EM_DUVIDA]);
+  }));
+
+/** As leituras da lista ficam em voo até `w.listas[i]()`, que responde com as peças daquele momento. */
+const segurarListas = (pagina: any) =>
+  no(pagina, () => {
+    const w = window as any;
+    w.listas = [];
+    w.rota(/GET \/estudio\/pecas$/, () => new Promise((ok) => w.listas.push(() => ok({ dados: [...w.PECAS], total: w.PECAS.length, ia: true }))));
+  });
+
+test('Estúdio no Chromium: a releitura ultrapassada por outra não confirma nada: nem "Peça agendada", nem que a peça não foi criada (B10)', async (t) => {
+  await noEstudio(t, '/estudio?item=13', async (pagina) => {
+    await mudarComCancelamentoEmVoo(pagina);
+    await segurarListas(pagina);
+    await no(pagina, () => { const w = window as any; w.RECUSA = Object.assign(new Error('Conecte o Instagram para agendar no app.'), { status: 409, codigo: 'INSTAGRAM_DESCONECTADO' }); w.soltar.cancelar(); });
+    await no(pagina, () => (window as any).recarregar());
+    await no(pagina, () => (window as any).listas[0]());
+    assert.deepEqual(await pagina.evaluate(() => [(window as any).avisos, (window as any).alertasInteiros]), [[], []], 'a lista da tela ainda é a velha: espera a leitura que vale');
+    await no(pagina, () => (window as any).listas[1]());
+    assert.deepEqual(await pagina.evaluate(() => [(window as any).avisos, (window as any).alertasInteiros]), [[], ['A peça ficou sem horário: O horário antigo foi cancelado e o novo não foi gravado. “Apartamento no Sudoeste” está sem agendamento. Conecte o Instagram para agendar no app.']]);
+    assert.match(await pagina.evaluate(() => (window as any).profundo((window as any).direita().querySelector('urbi-badge'))), /^Aprovada/);
+  });
+  // A criação cuja resposta se perdeu: a peça só aparece na leitura que vale, e nada manda criar de novo.
+  await noEstudio(t, '/estudio', async (pagina) => {
+    await segurarListas(pagina);
+    await no(pagina, () => {
+      const w = window as any;
+      w.rota(/POST \/estudio\/pedido$/, () => { w.PECAS = [{ ...w.PECAS[0], id: 970, formato: 'post_4x5', criado_em: new Date().toISOString() }, ...w.PECAS]; throw new TypeError('Failed to fetch'); });
+      void w.criarNova();
+    });
+    await no(pagina, () => (window as any).recarregar());
+    await no(pagina, () => (window as any).listas[0]());
+    assert.doesNotMatch((await ler(pagina)).dir, /Failed|Não foi possível|não chegou/);
+    await no(pagina, () => (window as any).listas[1]());
+    assert.match((await avisosDe(pagina)).at(-1), /^A resposta demorou, mas 1 peça\(s\) foram criadas/);
+    assert.equal((await ler(pagina)).url, '?item=970');
+  });
+});
+
+test('Estúdio no Chromium: com a troca de horário em voo, o cartão não oferece desfazer (O31)', async (t) =>
+  noEstudio(t, '/estudio?item=13', async (pagina) => {
+    await mudarComCancelamentoEmVoo(pagina);
+    const cartao = () => pagina.evaluate(() => { const w = window as any; const c = w.cartao('Publicação'); return { quando: /Quando: mudando o horário…/.test(w.profundo(c)), campo: !!w.campo(), botoes: w.botoes(c).filter((b: string) => !b.endsWith(':')), menu: w.itens(c) }; });
+    assert.deepEqual(await cartao(), { quando: true, campo: false, botoes: [], menu: ['Publiquei por fora'] });
+    await no(pagina, () => (window as any).soltar.cancelar());
+    assert.deepEqual(await cartao(), { quando: false, campo: false, botoes: ['secundario:Mudar o horário'], menu: ['Publiquei por fora', 'Cancelar o agendamento'] });
+  }));
+
+test('Estúdio no Chromium: "Publicar agora" e "Tentar de novo" com "Agora" esperam a pendência; "Agendar" não (O34)', async (t) =>
+  noEstudio(t, '/estudio?item=14', async (pagina) => {
+    const AUTORIZACAO = 'O imóvel precisa de autorização de venda vigente para ser anunciado.';
+    const botao = (rotulo: string) => pagina.evaluate((r: string) => [...(window as any).cartao('Publicação').querySelectorAll('urbi-botao')].find((b: any) => b.textContent.trim() === r)!.hasAttribute('desabilitado'), rotulo);
+    await mudar(pagina, (a: any) => ((window as any).CHECAGEM = { ok: false, pendencias: [a], avisos: [] }), AUTORIZACAO);
+    assert.equal(await botao('Agendar'), false);
+    await no(pagina, () => (window as any).tocarChip('quando', 'agora'));
+    assert.equal(await botao('Publicar agora'), true);
+    assert.ok((await texto(pagina, 'Publicação')).includes(AUTORIZACAO), 'com o motivo à vista');
+    await mudar(pagina, () => (window as any).por(3, { estado: 'erro', erro: 'O Instagram recusou.' }));
+    assert.equal(await botao('Tentar de novo'), true);
+    assert.ok((await texto(pagina, 'Publicação')).includes(AUTORIZACAO));
+    await no(pagina, () => (window as any).tocarChip('quando', 'agendar'));
+    assert.equal(await botao('Tentar de novo'), false);
+    await no(pagina, () => (window as any).tocarChip('quando', 'agora'));
+    await mudar(pagina, () => ((window as any).CHECAGEM = undefined));
+    assert.equal(await botao('Tentar de novo'), false);
+  }));
+
+test('Estúdio no Chromium: a criação que não se sabe se valeu manda fazer o que dá para fazer ali (O36)', async (t) =>
+  noEstudio(t, '/estudio', async (pagina) => {
+    await no(pagina, () => { const w = window as any; w.rota(/POST \/estudio\/pedido$/, () => { throw new TypeError('Failed to fetch'); }); w.rota(/GET \/estudio\/pecas$/, () => { throw new TypeError('Failed to fetch'); }); void w.criarNova(); });
+    const r = await ler(pagina);
+    assert.match(r.dir, /a peça pode ter sido criada\. Use "Tentar de novo", no alto da tela, e confira a lista de peças antes de criar de novo\./);
+    assert.ok((await pagina.evaluate(() => (window as any).botoes((window as any).direita()))).includes('secundario:Tentar de novo'), 'o botão citado existe');
   }));
 
 test('Estúdio no Chromium: o novo horário que venceu com a confirmação aberta não cancela o antigo (O18)', async (t) =>
@@ -2676,7 +2794,6 @@ test('Estúdio no Chromium: o atalho marcado é sempre o que vale, também quand
     assert.ok((await pagina.evaluate(() => (window as any).botoes((window as any).cartao('Publicação')))).includes('primario:Aprovar e publicar'));
 
     await no(pagina, () => { const w = window as any; w.SEGURAR_CRIAR = true; void w.criarNova({ formato: 'story' }); });
-    await no(pagina, () => { const w = window as any; w.estudio.formNova = { ...w.estudio.formNova, sobre: 'imovel' }; w.desenhar(); });
     assert.deepEqual(await marcados(), ['imovel', 'story']);
     await avisosDe(pagina);
     await no(pagina, () => (window as any).tocarChip('formato', 'carrossel'));
@@ -2770,7 +2887,13 @@ test('Estúdio no Chromium: "Baixar as imagens", "Destravar" (só depois de 15 m
     await tocar(pagina, 'Baixar as imagens');
     await pagina.waitForTimeout(400);
     assert.deepEqual(baixados.sort(), ['IM-0005-post_4x5-1.jpg', 'legenda.txt']);
-    assert.match((await avisosDe(pagina)).at(-1), /^Baixamos 1 imagem e a legenda/);
+    assert.equal((await avisosDe(pagina)).at(-1), 'Baixamos 1 imagem e a legenda. Publicou pelo Instagram? Marque "Publiquei por fora" no menu de Publicação.');
+    // Por aprovar e publicada não têm o "Publiquei por fora": o aviso não o cita (O32).
+    for (const [id, aviso] of [[12, 'Baixamos 1 imagem e a legenda. Falta aprovar a peça antes de publicar.'], [20, 'Baixamos 2 imagens e a legenda.']] as const) {
+      await abrirPeca(pagina, id);
+      await no(pagina, () => (window as any).escolher((window as any).cartao('Arte'), 'Baixar'));
+      assert.equal((await avisosDe(pagina)).at(-1), aviso);
+    }
     assert.ok((await pagina.evaluate(() => (window as any).botoes((window as any).cartao('Arte')))).includes('texto:Baixar imagem 1'));
 
     const publicando = (min: number) => mudar(pagina, (min: any) => (window as any).por(2, { estado: 'publicando', atualizado_em: new Date(Date.now() - min * 60e3).toISOString() }), min);

@@ -1,4 +1,4 @@
-import { ROTULO_OBJETIVO, type Formato, type Objetivo } from './estudio';
+import { FERRAMENTA, ROTULO_OBJETIVO, type Formato, type Objetivo } from './estudio';
 
 // Estúdio no Padrão B (spec 11.1 P08, D-105; item B6 do arco #87): a lógica da tela que não depende
 // do navegador, para os testes a travarem sem DOM. O comportamento das peças é o de D-89 a D-91: a arte
@@ -155,11 +155,16 @@ export function acaoPrincipal(p: PecaTela, conectado = true): AcaoPrincipal {
   return 'copiar_legenda'; // publicada por fora sem link
 }
 
+/** "no Canva", "em outra ferramenta": o rótulo da ferramenta dentro de uma frase. */
+export const naFerramenta = (rotulo: string) => (rotulo === FERRAMENTA.outra.rotulo ? 'em outra ferramenta' : `no ${rotulo}`);
+/** "para o Canva", "para outra ferramenta". */
+export const paraFerramenta = (rotulo: string) => (rotulo === FERRAMENTA.outra.rotulo ? 'para outra ferramenta' : `para o ${rotulo}`);
+
 /** O próximo passo escrito na peça (D-90). */
 export function proximoPasso(p: PecaTela, ferramenta = 'Canva IA', conectado = true): string | null {
   switch (acaoPrincipal(p, conectado)) {
     case 'enviar_arte':
-      return `Próximo passo: copie a descrição, gere a arte no ${ferramenta} e envie aqui.`;
+      return `Próximo passo: copie a descrição, gere a arte ${naFerramenta(ferramenta)} e envie aqui.`;
     case 'aprovar':
       return 'Próximo passo: confira a arte e aprove.';
     case 'publicar':

@@ -68,10 +68,10 @@ pode ter valido: confira a situação dela antes de repetir.
 Um horário que não serve (vazio, a menos de 5 minutos ou a mais de 90 dias) mostra o motivo no campo, e nada é
 aprovado nem agendado com ele. **Aprovar e agendar** aprova a peça e, depois da confirmação, agenda; se
 você desistir na confirmação, a peça fica aprovada e nada é agendado. Sem o Instagram conectado, o botão é só
-**Aprovar**, e o cartão mostra: "O Instagram não está conectado. Para publicar, baixe as imagens e a legenda e
-publique pelo Instagram; depois marque 'Publiquei por fora' no menu de Publicação." com o atalho **Ajustes ›
-Instagram e Canva** (quando a instância ainda não tem o app aprovado na Meta, o aviso diz isso e não há atalho). Na
-peça sem arte, o aviso começa por "Envie a arte e aprove a peça". O
+**Aprovar**, e o cartão mostra: "O Instagram não está conectado. Aprove a peça. Para publicar, baixe as imagens e a
+legenda e publique pelo Instagram." com o atalho **Ajustes › Instagram e Canva** (quando a instância ainda não tem o
+app aprovado na Meta, o aviso diz isso e não há atalho). Na peça sem arte, o aviso pede "Envie a arte e aprove a
+peça"; na aprovada, ele termina com "depois marque 'Publiquei por fora' no menu de Publicação". O
 Estúdio inteiro funciona sem o Instagram: só publicar e agendar não aparecem.
 
 **O endereço.** O filtro fica em `?filtro=` e a peça aberta em `?item=<id>`: copie o endereço e, ao abri-lo,
@@ -138,7 +138,7 @@ quais). Para tirar uma, use a lixeira ao lado dela.
 
 1. **Sobre o quê**: **Um imóvel** (um dos seus imóveis ativos ou reservados, com busca) ou **Um tema livre** (uma
    frase, por exemplo "3 dicas para financiar"; a peça sai sem imóvel, com o objetivo *destaque*). Sem imóvel
-   anunciado, o Estúdio oferece **Novo imóvel**.
+   ativo ou reservado, o Estúdio diz isso e oferece **Novo imóvel**; o tema livre continua disponível.
 2. **Formato**: **Post (4:5)** (o padrão), **Post quadrado**, **Story** ou **Carrossel**.
 3. **O que destacar** (opcional): uma frase livre, por exemplo "a varanda gourmet e a vista". Vai para a IA que
    escreve os textos.
@@ -155,7 +155,8 @@ da arte).
 
 O que você digitou na Nova peça fica até a peça ser criada ou você sair do Estúdio, mesmo que abra outra peça ou volte
 à lista. Se a criação for recusada ou a
-conexão cair, a frase do erro aparece no próprio formulário, com o que você escolheu; se a peça já tinha sido
+conexão cair, a frase do erro aparece no próprio formulário, com o que você escolheu (sem resposta e sem conseguir ler a
+lista, ela pede **Tentar de novo**, no alto da tela, e conferir a lista antes de criar outra); se a peça já tinha sido
 criada, o app a acha na lista relida e não cria de novo.
 
 **Criar peça**, na ficha do imóvel, abre a Nova peça já com o imóvel escolhido (`?criar=post&imovel=<id>`). A
@@ -245,16 +246,20 @@ A peça tem **uma ação principal**, que depende da situação. O resto está n
 | publicada | nenhuma |
 
 **Mudar o horário** abre o campo no próprio cartão, com o horário atual. **Agendar no novo horário** pede confirmação,
-com o horário de antes e o novo; só então o app cancela o agendamento e faz o outro. **Manter o horário atual** fecha o
+com o horário de antes e o novo; só então o app cancela o agendamento e faz o outro; enquanto isso, o
+cartão diz "mudando o horário…" e não dá para desfazer. **Manter o horário atual** fecha o
 campo sem mudar nada. Se o cancelamento valeu e o novo horário foi recusado, o app avisa que a peça ficou **sem
 agendamento** e o motivo: ela volta a aprovada, com o horário que você escolheu no campo para tentar de novo (com o
 Instagram conectado). Se o novo horário venceu enquanto a confirmação estava aberta, nada muda, e o motivo aparece no
 campo. Sair do Estúdio depois de confirmar não interrompe a troca, e o app avisa se o novo horário não entrou. **Não
-troque de conta nesse instante:** o app não envia o novo horário com a outra conta nem avisa, e a peça pode ficar
-aprovada, sem agendamento; confira-a quando voltar à conta dela.
+troque de conta nem abra outro app nesse instante:** o app não envia o novo horário com a outra conta, e a peça pode
+ficar aprovada, sem agendamento. Ele avisa que não deu para confirmar a mudança de horário de uma peça, sem dizer qual
+nem de que conta: volte à conta em que você estava e confira.
 
 Uma pendência da conferência (imóvel sem autorização vigente, peça sem arte, legenda ou hashtags acima do
-limite) **desabilita Aprovar** e aparece no cartão com o motivo (no caso da autorização, com **Abrir o imóvel**).
+limite) **desabilita Aprovar** e aparece no cartão com o motivo (no caso da autorização, com **Abrir o imóvel**). Ela
+também desabilita **Publicar agora** e, com **Agora** escolhido, **Tentar de novo**. **Agendar** continua disponível: o
+app confere a peça na hora marcada, e a pendência precisa estar resolvida até lá.
 
 No menu do cartão **Publicação**, conforme a situação:
 
@@ -290,14 +295,15 @@ a linha não aparece e o servidor continua conferindo ao aprovar.
 ## Baixar
 
 **Baixar** está sempre disponível na peça com arte (o item **Baixar** do menu do cartão Arte; sem o Instagram
-conectado, também o botão **Baixar as imagens**). Ele baixa:
+conectado, também o botão **Baixar as imagens**, na peça por aprovar, na aprovada e na que deu erro). Ele baixa:
 
 - **cada imagem** num arquivo, com o nome `{código do imóvel}-{formato}-{n}` (por exemplo
   `IM-0005-post_4x5-1.jpg`; no carrossel, `n` segue a ordem dos slides);
 - um **`legenda.txt`** com a legenda, uma linha em branco e as hashtags.
 
 A legenda vai também para a área de transferência, e o Estúdio avisa: "Baixamos 3 imagens e a legenda.
-Publicou pelo Instagram? Marque 'Publiquei por fora' no menu de Publicação." Não há ZIP. Depois de **Baixar**, a peça
+Publicou pelo Instagram? Marque 'Publiquei por fora' no menu de Publicação." (na peça por aprovar, o aviso diz que falta
+aprovar; na publicada, não pede nada). Não há ZIP. Depois de **Baixar**, a peça
 mostra sempre os links um a um (**Baixar imagem 1**, **Baixar imagem 2**…, **Baixar legenda**), sob
 "Faltou algum arquivo?": existem para o caso de o navegador ter bloqueado vários downloads de uma vez. Em alguns navegadores a imagem abre numa aba em vez de baixar (quando o
 arquivo vem de outro endereço): salve de lá. Publique pelo Instagram ou pelo Meta Business Suite (que
@@ -353,7 +359,7 @@ Cada peça tem um **link pronto** para a sua Página, com a campanha da peça j�
 - **A campanha não muda** quando você edita a peça: ela é só o número da peça (`peca-31`), nunca o título nem o texto.
 - **O link não leva dado pessoal**: só o endereço público da Página, o código do imóvel e o número da peça.
 - **Sem Página publicada, não há link**: a peça mostra "Publique a sua Página para ter o link", em vez de um link quebrado.
-- **Por peça** (desde que a peça existe): quantas visitas à Página vieram pelo link dela e quantos contatos chegaram por ele. A legenda é sempre **"pelo link da peça"**: o app só conta quem chegou pelo link, não o alcance no Instagram.
+- **Por peça** (contado desde que a peça existe; a tela mostra só na peça publicada): quantas visitas à Página vieram pelo link dela e quantos contatos chegaram por ele. A legenda é sempre **"pelo link da peça"**: o app só conta quem chegou pelo link, não o alcance no Instagram.
 - **No mês** (mês corrente): quantas peças foram publicadas e quantos dos contatos do mês vieram pelo link de alguma peça, sempre com a contagem real ("28,9% · 11 de 38"). Com 0 contatos no mês, uma frase ("Ainda sem contatos neste mês"); de 1 a 9, só a fração ("2 de 4 · poucos casos"), sem porcentagem; a partir de 10, a porcentagem com a contagem.
 - Contato que já existia e volta pelo link da peça não muda de origem; conta o contato novo.
 
