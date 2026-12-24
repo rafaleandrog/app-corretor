@@ -407,7 +407,7 @@ export function avisoCreci(): TemplateResult {
 }
 
 /**
- * Escolha única com explicação (os "rádios" da referência: repetidos no Importar, tom de voz da marca,
+ * Escolha única com explicação (os "rádios" da referência: tom de voz da marca,
  * estilo do Negociador). O SDK 100 não tem rádio nem grupo de opções: cada opção é um `urbi-card
  * clicavel` com o círculo marcado no ícone e a explicação no corpo; a escolhida leva o selo "em uso"
  * (ou o rótulo dado). Diferença de primitivo registrada (D-124; pedido ao shell 29).
