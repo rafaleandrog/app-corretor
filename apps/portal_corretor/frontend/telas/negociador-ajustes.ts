@@ -345,7 +345,7 @@ export class PcAjustesNegociador extends LitElement {
   private estiloERegras(c: Config) {
     const estilos = ESTILOS.map((e) => ({ id: e, rotulo: ESTILO_NEGOCIADOR[e].rotulo, explicacao: ESTILO_NEGOCIADOR[e].jeito, exemplo: ESTILO_NEGOCIADOR[e].exemplo }));
     return html`<urbi-card titulo="Estilo" icone="fa-solid fa-comments">
-        <urbi-grid min="220px" sem-expandir>
+        <urbi-grid min="260px">
           ${escolhaUnica(estilos, c.estilo as (typeof ESTILOS)[number], (e) => void this.gravar({ estilo: e }, `Estilo ${ESTILO_NEGOCIADOR[e].rotulo.toLowerCase()}.`), { desabilitado: this.salvando, nome: 'Estilo' })}
         </urbi-grid>
       </urbi-card>

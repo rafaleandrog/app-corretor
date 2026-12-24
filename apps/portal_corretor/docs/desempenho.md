@@ -110,7 +110,7 @@ relatório (a escolha some do alto dele). Quando falta dado, aparece uma frase n
 | **Rodadas até o acordo** | Média de rodadas das negociações ganhas no período | "Nenhum acordo no período" |
 | **Acordos dentro da ZOPA** | Das ganhas no período que têm o recuo do mandato ligado à negociação, o teto do comprador estimado e o valor final, quantas fecharam entre o seu recuo e esse teto. As que não têm algum desses três (por exemplo, sem estimativa ou sem mandato) são contadas à parte | "Nenhum acordo com o teto do comprador estimado" (ou "Nenhum acordo no período") |
 | **Sugestões aprovadas sem edição** | Das sugestões do Negociador enviadas no período (aprovadas ou editadas por você, pela data da decisão), quantas saíram sem edição; abaixo, "N de M enviadas". Envio automático e descartadas não entram | "Nenhuma sugestão do Negociador enviada no período" |
-| **Objeções mais frequentes** | Objeções detectadas no período, por tipo (os mesmos nomes de Ajustes › Negociador › Respostas a objeções), da mais comum para a menos | "Nenhuma objeção registrada no período." |
+| **Objeções mais frequentes** | Objeções detectadas no período, por tipo (os mesmos nomes de Ajustes › Negociador › Instruções e objeções), da mais comum para a menos | "Nenhuma objeção registrada no período." |
 
 "Encerrada no período" e "ganha no período" valem pela data em que a negociação foi encerrada.
 Só o corretor da conta e o admin do app abrem este relatório; quem negocia por ele (o negociador

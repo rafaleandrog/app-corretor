@@ -6,8 +6,7 @@ descricao: A tela de Ajustes (Seu perfil, Horário de atendimento, Privacidade, 
 # Conta e ajustes
 
 **Ajustes** é a última tela do menu. À esquerda, as seções em quatro grupos; à direita, a seção aberta, com o
-título, uma frase e os cartões dela (até quatro). Agentes e Negociador têm o cabeçalho e os
-cartões próprios, mais de quatro. No celular, o menu é uma página e cada seção é outra, com o
+título, uma frase e os cartões dela (até quatro; Agentes traz um cartão por agente). No celular, o menu é uma página e cada seção é outra, com o
 **Voltar** para Ajustes.
 
 | Grupo | Seções |
@@ -27,8 +26,8 @@ você). Se alguma leitura falhar, a frase é **"Não deu para conferir tudo agor
 | **Seu perfil** | Os cartões **Você** (foto, nomes, contato, CRECI, frase e regiões), **Conta**, **Sua marca** e **Referências**, com um **Salvar** só |
 | **Horário de atendimento** | **Prazos do atendimento**, abaixo |
 | **Privacidade** | O consentimento dos clientes (que fica na ficha de cada um) e **Exportar contatos** |
-| **Agentes** | Os agentes de IA da conta: o que cada um vê e faz, as permissões, o limite diário, o uso e o histórico — ver [Agentes](agentes.md). Dali se chega a **Meu agente** ([Conectar seu agente](conectar-seu-agente.md)) e ao **Mensageiro** (ainda nada para configurar: ele chega com a conexão do WhatsApp; tem o botão **← Agentes**) |
-| **Negociador** | Quando entra, quem negocia por padrão, estilo, regras fixas, suas instruções e respostas a objeções; embaixo, **Testar** e os números do mês — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) |
+| **Agentes** | Os agentes de IA da conta em cartões; **Abrir** leva à tela de cada um, com o que ele vê e faz, as permissões, o limite por dia, o uso e o histórico — ver [Agentes](agentes.md) e, para o **Meu agente**, [Conectar seu agente](conectar-seu-agente.md) |
+| **Negociador** | A chave de ligar e quatro abas: **Quando entra** (com a permissão, o limite por dia e os números do mês), **Estilo e regras**, **Instruções e objeções** e **Testar** — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) |
 | **Equipe** | **Quem negocia por você** (o Negociador, padrão em todo negócio; o aceite final é sempre seu; havendo pessoa com acesso, quem conduz os negócios novos) e, só onde a instalação permite mais de uma pessoa por conta, **Negociador humano (opcional)** com **Convidar negociador** — ver [Negociador humano](negociacao.md#negociador-humano) |
 | **WhatsApp** | **Situação** (ainda não conectado; chega em breve) e **Botão na Página**: a chave **Mostrar o botão do WhatsApp na Página**, o seu número (que se muda em Seu perfil) e os **cliques no botão de WhatsApp da sua Página** nos últimos 30 dias. Não há botão para conectar |
 | **Instagram e Canva** | O Instagram (conectado: **Testar publicação** e, no menu "mais", **Desconectar**; com erro: **Reconectar**) e o Canva, que é só o atalho **Abrir o Canva** — ver [Instagram](conexoes.md) |
@@ -43,7 +42,7 @@ link direto, e recarregar a tela volta à mesma seção. Os endereços antigos c
 - `/conta`, `/ajustes/marca` e `?aba=marca` abrem Seu perfil;
 - `/ajustes/conexoes` e `?aba=conexoes` (o retorno do Instagram) abrem Instagram e Canva;
 - `/ajustes/<seção>` abre a seção (`/ajustes/funil`, `/ajustes/negociador`…);
-- `/ajustes/mensageiro` abre Agentes com o Mensageiro escolhido.
+- `/ajustes/mensageiro` e `?aba=mensageiro` abrem Agentes com o Mensageiro aberto.
 
 ## Salvar em Seu perfil
 

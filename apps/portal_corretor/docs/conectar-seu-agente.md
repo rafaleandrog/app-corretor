@@ -7,7 +7,7 @@ descricao: Como ligar o seu Claude ou ChatGPT ao Portal do Corretor pelo servido
 
 ## Para o corretor
 
-Em **Ajustes › Agentes › Meu agente** (também em `/ajustes?aba=conectar-agente`) está o passo a passo.
+Em **Ajustes › Agentes › Meu agente** (também em `/ajustes?aba=conectar-agente`), aba **Conectar**, está o passo a passo.
 Conecte o seu Claude ou ChatGPT ao Portal do Corretor. Ele consulta seus clientes, imóveis e agenda
 conversando com você, como se fosse você. Com acesso de escrita, ele também grava, mas só o que está nas listas
 do que ele pode; cada uma dessas ações é uma requisição a uma rota do próprio app, com o seu acesso. Com o acesso

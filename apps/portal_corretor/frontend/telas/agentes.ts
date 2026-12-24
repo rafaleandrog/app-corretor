@@ -123,9 +123,6 @@ const SEMPRE: { o_que: string; quem: string }[] = [
 /** A chave só existe onde a rota deixa ligar e o estado não é fixo (o Mensageiro, "em breve", não tem). */
 export const temChave = (a: AgenteTela) => a.pode_ligar === true && a.modelo !== 'porteiro' && (a.estado === 'ligado' || a.estado === 'desligado');
 
-/** "18 de 23 lidas" (contagem real ao lado de qualquer relação), ou "—" quando o app não somou. */
-export const fracao = (parte: number | null | undefined, total: number | null | undefined, sufixo: string): string =>
-  parte == null || total == null ? '—' : `${parte} de ${total} ${sufixo}`;
 /** "Hoje: 23 lidas · 18 resolvidas sem você · 2 passadas a você". */
 export const frasePersonaHoje = (r: AgenteTela['resumo_dia']): string =>
   !r || r.lidas == null ? 'Hoje: sem contagem ainda.' : `Hoje: ${r.lidas} lidas · ${r.resolvidas_sem_voce ?? 0} resolvidas sem você · ${r.escaladas ?? 0} passadas a você`;
@@ -149,13 +146,14 @@ export function quando(iso: string, agora = new Date()): string {
 /** O agente aberto (`?agente=`), ou `null`: sem ele, ou com um que não existe, a tela é a dos cinco cartões. */
 export const agenteDaUrl = (): Agente | null => (abaDaUrl(['', ...ORDEM], { chave: 'agente' }) || null) as Agente | null;
 
-/** O par "texto à esquerda, controle à direita" de toda linha destas telas; no celular o controle fica ao lado do texto. */
-export const linhaComFim = (inicio: unknown, titulo: unknown, apoio: unknown, fim: unknown) => html`<urbi-linha justificar="entre" alinhar="centro">
+/** O par "texto à esquerda, controle à direita" de toda linha destas telas; `embaixo` é a linha que segue o texto. */
+export const linhaComFim = (inicio: unknown, titulo: unknown, apoio: unknown, fim: unknown, embaixo: unknown = nothing) => html`<urbi-linha justificar="entre" alinhar="centro">
   <urbi-linha alinhar="centro" expandir>
     ${inicio}
     <urbi-stack expandir>
       <urbi-prosa>${titulo}</urbi-prosa>
       ${apoio ? html`<urbi-prosa papel="secundario">${apoio}</urbi-prosa>` : nothing}
+      ${embaixo}
     </urbi-stack>
   </urbi-linha>
   ${fim === nothing ? nothing : html`<urbi-linha alinhar="centro">${fim}</urbi-linha>`}
@@ -253,14 +251,16 @@ export abstract class ControlesDeAgente extends LitElement {
   /** Um verbo: o que se delega tem chave; o que nunca se delega aparece travado, sem gesto nenhum ligado a ele. */
   private verbo(a: AgenteTela, d: ItemDelegacaoTela) {
     const apoio = d.observacao ?? d.condicao ?? d.cadeado ?? '';
+    // Quem decide, em palavras: ao lado da chave no computador, embaixo do texto no celular.
+    const linha = (quem: string, controle: unknown) => (celular()
+      ? linhaComFim(nothing, d.rotulo, apoio, controle, html`<urbi-prosa papel="dica">${quem}</urbi-prosa>`)
+      : linhaComFim(nothing, d.rotulo, apoio, html`<urbi-prosa papel="secundario">${quem}</urbi-prosa>${controle}`));
     if (!d.delegavel) {
-      return linhaComFim(nothing, d.rotulo, apoio, html`${celular() ? nothing : html`<urbi-prosa papel="secundario">sempre passa por você</urbi-prosa>`}
-        <urbi-toggle disabled .checked=${live(false)} .ariaLabel=${`${d.rotulo}: sempre passa por você`}></urbi-toggle>`);
+      return linha('sempre passa por você', html`<urbi-toggle disabled .checked=${live(false)} .ariaLabel=${`${d.rotulo}: sempre passa por você`}></urbi-toggle>`);
     }
     const id = `${a.modelo}:${d.verbo}`;
     const ligado = this.marcada(id, d.delegado === true);
-    return linhaComFim(nothing, d.rotulo, apoio, html`<urbi-prosa papel="secundario">${ligado ? 'faz sozinho' : 'pergunta antes'}</urbi-prosa>
-      <urbi-toggle .checked=${live(ligado)} ?disabled=${this.gravando} .ariaLabel=${`Deixar o ${a.nome} fazer: ${d.rotulo}`}
+    return linha(ligado ? 'faz sozinho' : 'pergunta antes', html`<urbi-toggle .checked=${live(ligado)} ?disabled=${this.gravando} .ariaLabel=${`Deixar o ${a.nome} fazer: ${d.rotulo}`}
         @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar(a, { delegacoes: { [d.verbo]: e.detail } }, { id, valor: e.detail })}></urbi-toggle>`);
   }
 
@@ -498,24 +498,28 @@ export class PcAjustesAgentes extends ControlesDeAgente {
     const semPonto = (t: string) => t.replace(/\.$/, '');
     let titulo = ROTULO_ESTADO[a.estado].rotulo;
     let apoio = '';
-    let fim: unknown = html`${this.conexao(a)}`;
+    let chave: unknown = nothing;
+    let selos: unknown = this.conexao(a);
     if (temChave(a)) {
-      apoio = a.modelo === 'atendente_site' ? 'Desligado, o visitante da sua Página vê só o seu contato.' : 'Desligado, nada entra sozinho e as negociações novas começam conduzidas por você.';
-      fim = html`${this.conexao(a)}${this.chave(a)}`;
+      const desligado = a.modelo === 'atendente_site' ? 'o visitante da sua Página vê só o seu contato.' : 'nada entra sozinho e as negociações novas começam conduzidas por você.';
+      apoio = a.estado === 'ligado' ? `Desligado, ${desligado}` : `Agora ${desligado}`;
+      chave = this.chave(a);
     } else if (a.modelo === 'porteiro') {
       titulo = 'Só classifica';
       apoio = 'Está sempre ligado: não há o que ligar nem desligar.';
     } else if (a.modelo === 'mensageiro') {
       titulo = a.texto_estado ? semPonto(a.texto_estado) : titulo;
       apoio = 'O que você liberar abaixo já fica gravado.';
-      fim = html`${this.conexao(a)}<urbi-badge>${ROTULO_ESTADO[a.estado].rotulo}</urbi-badge>`;
+      selos = html`${this.conexao(a)}<urbi-badge>${ROTULO_ESTADO[a.estado].rotulo}</urbi-badge>`;
     } else {
       apoio = a.texto_estado ?? '';
     }
     const semPagina = a.bloqueio === 'pagina_fora_do_ar';
     return html`<urbi-card>
       <urbi-stack>
-        ${linhaComFim(avatarDoAgente(a.modelo), titulo, apoio, fim)}
+        ${celular()
+          ? linhaComFim(avatarDoAgente(a.modelo), titulo, apoio, chave, html`<urbi-linha quebrar>${selos}</urbi-linha>`)
+          : linhaComFim(avatarDoAgente(a.modelo), titulo, apoio, html`${selos}${chave}`)}
         ${a.resumo_dia ? html`<urbi-prosa papel="secundario">${frasePersonaHoje(a.resumo_dia)}${a.conexao?.ultimo_sinal_em ? ` Último sinal: ${quando(a.conexao.ultimo_sinal_em)}.` : ''}</urbi-prosa>` : nothing}
         ${this.avisos(a)}
         ${a.modelo === 'negociador' || semPagina
