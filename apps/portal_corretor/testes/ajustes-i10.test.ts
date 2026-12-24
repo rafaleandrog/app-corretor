@@ -95,6 +95,13 @@ test('I10: perfil traz o CRECI como opcional e a frase de apoio; Equipe e Avisos
   assert.doesNotMatch(avisos, /Na hora, no celular|Por e-mail/);
 });
 
+test('I10: frase dos agentes: sem ninguém ligado, os números do dia não ganham sujeito', async () => {
+  const { fraseDosAgentes } = await import('../comum/ajustes');
+  const hoje = { lidas: 17, resolvidas: 15 };
+  assert.equal(fraseDosAgentes([], hoje), 'Nenhum agente ligado. Resolvidas sem você hoje: 15 de 17.');
+  assert.equal(fraseDosAgentes([{ modelo: 'negociador', estado: 'ligado' }], hoje), 'Negociador ligado. Hoje resolveram 15 de 17 sem você.');
+});
+
 test('I10: telas chamam o servidor por chamarApi/enviar, nunca por fetch cru', () => {
   for (const f of ['conexoes', 'ajustes', 'negociador-ajustes', 'regras-prontas', 'conta']) {
     assert.doesNotMatch(ler(`frontend/telas/${f}.ts`), /urbiVerso\.api\(|[^a-zA-Z.]fetch\(/, f);

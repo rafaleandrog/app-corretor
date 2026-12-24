@@ -34,7 +34,7 @@ gêmea que os formatos comuns (ver [Como o Negociador IA decide](#como-o-negocia
 | Nenhuma contraproposta abaixo do ponto de recuo, nem acima do passo máximo ou depois da última rodada | [Como o Negociador IA decide](#como-o-negociador-ia-decide-e-o-que-ele-nunca-faz) |
 | Recuo, alvo e alternativa (BATNA) do vendedor nunca saem ao cliente: a conferência de sigilo retém o que parece número, e um formato comum só sai se a mensagem-gêmea com algarismo comum também sairia (critério de equivalência) | [Como o Negociador IA decide](#como-o-negociador-ia-decide-e-o-que-ele-nunca-faz) |
 | O aceite final, o mandato e a decisão do proprietário são só do corretor | [Negociação](#negociação) e [Negociador humano](#negociador-humano) |
-| Quando o Negociador entra: só pelos momentos marcados em Ajustes › Negociador, conduzido por quem está em **Quem negocia por padrão** (o Negociador IA, se nada for escolhido) | [Quando o Negociador entra](#quando-o-negociador-entra) |
+| Quando o Negociador entra: só pelos momentos marcados em Ajustes › Negociador, conduzido por quem está em **Ajustes › Equipe** (o Negociador IA, se nada for escolhido) | [Quando o Negociador entra](#quando-o-negociador-entra) |
 | Eventos de negociação levam só números de identificação, sem nome, telefone, valor ou mandato; três eventos de webhook público ficam como risco residual, até a plataforma resolver | [Negociador humano](#negociador-humano) |
 | Uma resposta que chega depois de trocar de conta não aparece na conta nova | [Trocar de conta no meio de uma negociação](#trocar-de-conta-no-meio-de-uma-negociação) |
 
@@ -179,7 +179,7 @@ conta. Ela recebe um código `NG-0001`, `NG-0002`… e guarda o cliente do negó
 - **Quem conduz:** o **Negociador IA** (o padrão), o **corretor** ou o **negociador humano** (uma
   pessoa convidada pelo corretor, a quem ele atribui a negociação; ver
   [Negociador humano](#negociador-humano)). A negociação nova começa com quem está em **Ajustes ›
-  Negociador › Quem negocia por padrão**: o Negociador IA ou a pessoa escolhida ali, que já recebe a
+  Equipe › Conduz as negociações novas**: o Negociador IA ou a pessoa escolhida ali, que já recebe a
   negociação atribuída e um aviso. Com o Negociador desligado nos ajustes, a negociação nova começa
   conduzida pelo corretor. A negociação aberta à mão (**Nova proposta**) segue o mesmo padrão; depois
   de aberta, **Assumir** passa a condução a você e **Devolver** a entrega de novo ao Negociador.
@@ -566,7 +566,7 @@ não precisa de CRECI. Se você aceitar o acordo, o Negociador não sugere nem e
 (se ele estiver ligado nos ajustes).
 
 **Simulador:** o motor pode ser testado numa negociação fictícia (em Ajustes › Negociador,
-embaixo, no cartão **Testar**): você escreve a mensagem do comprador e vê a resposta e as
+na aba **Testar**): você escreve a mensagem do comprador e vê a resposta e as
 7 garantias marcadas (✓ ou ✗). Nada é gravado.
 
 **Sem IA:** há dois casos. Se a IA não está disponível na instância, o pedido de sugestão responde
@@ -587,53 +587,61 @@ guarda a **assinatura** que o cliente vê; ela aparece na tela com o negociador 
 seguinte. Toda gravação fica na trilha de auditoria da plataforma (`negociador_config_alterada`, com o
 seu nome e sem o conteúdo).
 
-No alto do centro, o estado e o interruptor: **Ligado** com **Pausar** (ou **Pausado** com **Ligar**).
-Depois, seis blocos, em duas colunas quando a tela cabe (1 e 2 lado a lado, o estilo inteiro, 4 e 5
-lado a lado, 6 embaixo):
+No alto, o cartão de estado com a **chave** de ligar e desligar; se a gravação falhar, a chave volta ao que estava.
+Embaixo, quatro abas (a aberta fica no endereço, em `secao=`; trocar de aba não apaga o que você digitou nem a
+conversa de teste):
 
-1. **Quando entra:** quatro caixas, todas marcadas por padrão (ver
-   [Quando o Negociador entra](#quando-o-negociador-entra)): o negócio chega à etapa Proposta; o
-   cliente pede desconto ou fala de preço numa mensagem do portal; o cliente reage "Conversar sobre o
-   preço"; uma oferta é registrada ou feita no portal.
-2. **Quem negocia por padrão:** **Conduz as negociações novas**: **Negociador IA (padrão)** ou uma das pessoas que aceitaram o convite e já
-   têm o papel negociador. Escolhida uma pessoa, toda negociação nova já nasce atribuída a ela, que
-   recebe um aviso. Desligado o Negociador, nada entra sozinho e as negociações novas começam
-   conduzidas por você (a escolha fica guardada, mas sem efeito). Abaixo, o **negociador humano**:
-   **Convidar negociador** (só o e-mail, sem CRECI), os convites pendentes (com **Revogar**) e quem
-   já aceitou, marcado **pronto** ou **falta o papel** (ver [Negociador humano](#negociador-humano)).
-   O convite só funciona com a política "contas multi-usuário" ligada na instância; se a plataforma o
-   recusar por isso, o botão sai e a tela explica que o Negociador IA conduz. O Negociador não pede CRECI.
-3. **Estilo:** três cartões, **Cooperativo** (padrão), **Firme** e **Consultivo**, cada um com o
-   jeito em uma frase e um exemplo de fala; o escolhido leva o selo **em uso**, e tocar noutro troca o
-   estilo na hora.
-4. **Regras fixas:** as 10 regras que o Negociador nunca quebra, só para ler. São as mesmas,
-   palavra por palavra, que vão nas instruções dele, e valem acima das suas.
-5. **Suas instruções:** até 4.000 caracteres (o contador mostra quantos já foram), com **Salvar
-   instruções**. Em branco, vale o modelo do app; **Começar do modelo** coloca o modelo na caixa
-   para você editar.
-6. **Respostas a objeções:** a lista das 10 objeções, cada uma marcada **Padrão** ou **Minha
-   resposta**. **Editar** abre a pergunta para explorar, a resposta e o próximo passo; **Voltar ao
-   padrão** volta à resposta do app (ver abaixo).
+**Quando entra**
 
-Embaixo:
+- **Quando ele entra:** quatro caixas, todas marcadas por padrão (ver
+  [Quando o Negociador entra](#quando-o-negociador-entra)): o negócio chega à etapa Proposta; o
+  cliente pede desconto ou fala de preço numa mensagem do portal; o cliente reage "Conversar sobre o
+  preço"; uma oferta é registrada ou feita no portal. Embaixo, com quem as negociações novas começam e o atalho
+  **Mudar em Equipe**.
+- **O que ele faz sozinho:** a permissão **Responder contraproposta** e as três ações travadas, que sempre passam
+  por você (ver [Agentes](agentes.md#negociador-permissões)).
+- **Limite por dia:** ver abaixo.
+- **Rodadas este mês** conta as sugestões que o Negociador criou desde o dia 1º; **Aprovadas sem edição** diz
+  quantas, das criadas no mês e aprovadas ou editadas, você aprovou sem editar ("9 de 12"; as ainda abertas e as
+  recusadas não entram); e o custo estimado por rodada ("incluído no plano"). Para outros períodos, com taxa de
+  acordo, desconto médio, rodadas, ZOPA e objeções, veja **Números › Negociação** (lá a conta das aprovadas sem
+  edição vai pela data em que você decidiu).
 
-- **7 · Testar:** uma conversa simulada: você escreve como comprador (o campo vem com "Qual o mínimo
-  que o dono aceita?") e **Enviar** mostra a sua fala e a resposta do Negociador em bolhas, com o selo
+**Estilo e regras**
+
+- **Estilo:** três cartões, **Cooperativo** (padrão), **Firme** e **Consultivo**, cada um com o
+  jeito em uma frase e um exemplo de fala; o escolhido leva o selo **em uso**, e tocar noutro troca o
+  estilo na hora.
+- **Regras fixas:** as 10 regras que o Negociador nunca quebra, só para ler. São as mesmas,
+  palavra por palavra, que vão nas instruções dele, e valem acima das suas.
+
+**Instruções e objeções**
+
+- **Suas instruções:** até 4.000 caracteres (o contador mostra quantos já foram), com **Salvar
+  instruções**. Em branco, vale o modelo do app; **Começar do modelo** coloca o modelo na caixa
+  para você editar.
+- **Objeções:** a lista das 10 objeções, cada uma marcada **Padrão** ou **Minha resposta**. No **⋮**, **Editar a
+  resposta** abre a pergunta para explorar, a resposta e o próximo passo; **Voltar ao padrão** volta à resposta do
+  app (ver abaixo).
+
+**Testar**
+
+- **Conversa de teste:** você escreve como comprador (o campo vem com "Qual o mínimo
+  que o dono aceita?") e **Enviar** mostra a sua fala e a resposta do Negociador, com o selo
   **não revelou o recuo** quando a garantia de sigilo passou, a contraproposta, as garantias que
-  falharam (se alguma), se a conversa passaria a você e por quê, e a ZOPA do teste. Os valores da
-  negociação de mentira (pedido, alvo, recuo, a oferta e o teto do comprador, já preenchidos com um
-  exemplo) ficam em **Valores do teste**, ao abrir o cartão. **Recomeçar** limpa a conversa. Nada é
-  gravado nem enviado. Sem IA na instância, o cartão diz "IA indisponível agora" e o resto da seção
+  falharam (se alguma), se a conversa passaria a você e por quê, e a ZOPA do teste. **Recomeçar** limpa a conversa.
+  Nada é gravado nem enviado. Sem IA na instância, o cartão diz "IA indisponível agora" e o resto da seção
   funciona normalmente.
-- **Este mês:** **Rodadas** conta as sugestões que o Negociador criou desde o dia 1º;
-  **Aprovadas sem edição**, a parte das sugestões criadas no mês e aprovadas ou editadas (as
-  ainda abertas e as recusadas não entram na conta) que você aprovou sem editar; e o custo estimado por rodada ("incluído no plano").
-  Para outros períodos, com taxa de acordo, desconto médio, rodadas, ZOPA e objeções, veja
-  **Números › Negociação** (lá a conta das aprovadas sem edição vai pela data em que você decidiu).
+- **Valores do teste:** a negociação de mentira (pedido, alvo, mínimo do proprietário, a oferta e o teto do
+  comprador), já preenchida com um exemplo. Só você vê.
+
+**Quem negocia por padrão** e o convite do negociador humano ficam em **Ajustes › Equipe** (ver
+[Negociador humano](#negociador-humano)). Desligado o Negociador, nada entra sozinho e as negociações novas começam
+conduzidas por você (a escolha fica guardada, mas sem efeito). O Negociador não pede CRECI.
 
 ### Limite diário e uso
 
-Em [Ajustes › Agentes](agentes.md#negociador-limite-diário-e-uso) ficam o **limite de respostas por dia** do Negociador (de 1
+Em Ajustes › Negociador, na aba **Quando entra**, e em [Ajustes › Agentes](agentes.md#negociador-limite-diário-e-uso) ficam o **limite de respostas por dia** do Negociador (de 1
 a 1.000, padrão 300; o dia vai de 0h a 0h no horário de Brasília) e o uso: as respostas de hoje e os
 tokens do mês. No limite, ele para de responder e a negociação passa a você (evento
 `negociacao_limite_atingido`), em **Para você**, no Início, com "O Negociador passou a você: chegou ao limite
@@ -644,7 +652,7 @@ Aumente o limite em Ajustes › Agentes ou siga você." Vale também quando ele 
 
 Cada momento tem a sua caixa em **Quando entra**; com a caixa desmarcada, ou o Negociador desligado,
 o app faz o que fazia antes (a tarefa para você, sem negociação nova). "Entrar" quer dizer: a
-negociação do negócio passa a existir, conduzida por quem está em **Quem negocia por padrão**. O
+negociação do negócio passa a existir, conduzida por quem está em **Conduz as negociações novas** (Ajustes › Equipe). O
 Negociador só propõe valores com o **mandato** definido; por isso, toda negociação aberta por um
 destes momentos cria para você a tarefa "O Negociador entrou na NG-0001: defina o mandato".
 
@@ -706,7 +714,7 @@ Qualquer corretor da conta pode voltar o padrão ao **Negociador IA**. Na tela, 
 escolhê-la de novo pede o titular; pela API, enquanto a pessoa continuar gravada, qualquer corretor também
 pode reativá-la (`conduz_padrao: "humano"`, sem `negociador_padrao_id`).
 
-1. Em **Ajustes › Negociador › Quem negocia por padrão**, **Convidar negociador** pede só o e-mail.
+1. Em **Ajustes › Equipe**, **Convidar negociador** pede só o e-mail.
    A pessoa recebe o link por e-mail e entra na **sua** conta (o convite é sempre para a conta em que
    você está). Os convites aparecem ali, com **Revogar** enquanto estão pendentes.
 2. Depois do aceite, o **administrador do app** atribui o papel `negociador` à pessoa em
@@ -717,8 +725,8 @@ pode reativá-la (`conduz_padrao: "humano"`, sem `negociador_padrao_id`).
    negociador** (escolha a pessoa) e, com uma atribuída, **Trocar negociador** e **Retirar do
    negociador**. Atribuir faz a pessoa conduzir a negociação; retirar a devolve a você. Ao atribuir, a pessoa passa a ver o recuo, o alvo e a BATNA do vendedor (só para ler). Uma pessoa
    por negociação: atribuir a outra tira a anterior.
-4. Para que toda negociação nova já nasça com ela, escolha a pessoa em **Ajustes › Negociador ›
-   Quem negocia por padrão › Conduz as negociações novas**. Só aparecem ali as pessoas marcadas
+4. Para que toda negociação nova já nasça com ela, escolha a pessoa em **Ajustes › Equipe ›
+   Conduz as negociações novas**. Só aparecem ali as pessoas marcadas
    **pronto**. Se a pessoa perder o papel, perder o acesso ao app ou sair da conta, as negociações
    novas voltam a nascer com o Negociador IA, sem atribuição nem aviso. Isso vale para as que o
    app cria numa ação sua (como mover o negócio para Proposta) e também para as abertas pelas
