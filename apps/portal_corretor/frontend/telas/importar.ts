@@ -249,10 +249,6 @@ export class PcTelaImportar extends ColunaImportar {
     void preverLinhas();
   }
 
-  private importar() {
-    return importarArquivo();
-  }
-
   /** Baixar relatório (12.1): CSV das linhas rejeitadas, com o motivo e as células originais. */
   private baixarRelatorio() {
     const r = estado.relatorio;

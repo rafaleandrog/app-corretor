@@ -475,7 +475,7 @@ test('tela Agentes: chama o app só por chamarApi/enviar, mostra "Onde nunca ent
   assert.doesNotMatch(tela, /urbiVerso\.api\(|urbiVerso\.fetch\(|\bfetch\(/, 'só chamarApi/enviar (X-Conta)');
   assert.match(tela, /chamarApi\('\/agentes'\)/);
   assert.match(tela, /enviar\('PATCH', `\/agentes\/\$\{a\.modelo\}`/);
-  for (const texto of ['Onde nunca entra', 'Permissões', 'O que pode ver', 'O que faz', 'Histórico', 'Configurar o Negociador', 'Limite por dia', 'Ver em Para você']) assert.ok(tela.includes(texto), texto);
+  for (const texto of ['Onde nunca entra', 'Permissões', 'O que pode ver', 'O que faz', 'Histórico', 'Configurar o Negociador', 'Limite por dia', 'Ver nas Negociações']) assert.ok(tela.includes(texto), texto);
   assert.match(tela, /customElement\('pc-ajustes-agentes'\)/);
   assert.doesNotMatch(tela, /<style|style=/, 'UI só com urbi-* e tokens');
   assert.doesNotMatch(tela, /recuo_c|alvo_c|batna_vendedor/);

@@ -147,21 +147,6 @@ export function fecharAssistente() {
 
 export const alternarAssistente = () => (conversa.aberto ? fecharAssistente() : abrirAssistente());
 
-/**
- * Abre o Assistente já com uma pergunta (a Dica de Hoje sem ação executável, P01): a janela abre e a
- * pergunta sai como se o corretor a tivesse digitado. Com uma resposta em voo, só abre.
- */
-export function abrirAssistenteCom(pergunta: string) {
-  abrirAssistente();
-  if (!conversa.pensando) void perguntar(pergunta).catch(() => {});
-}
-
-/** Abre o Assistente sobre um contato (ficha do contato: "perguntar ao Assistente sobre este cliente"). */
-export function abrirAssistenteSobre(contato: { id: number; nome: string }) {
-  conversa.contato = contato;
-  abrirAssistente();
-}
-
 /** Redesenho do app quando a conversa muda (o `requestUpdate` do componente raiz). */
 export function aoMudarAssistente(atualizar: () => void) {
   conversa.atualizar = atualizar;
@@ -193,7 +178,7 @@ function anotar(autorId: number, texto: string, bruto = texto) {
 }
 
 /** `aoEnviar` do redator: o campo fica travado até a resposta; outra pergunta em curso é recusada. */
-async function perguntar(pergunta: string) {
+export async function perguntar(pergunta: string) {
   const p = pergunta.trim();
   if (!p) return;
   if (conversa.pensando) throw new Error('Aguarde a resposta anterior.');

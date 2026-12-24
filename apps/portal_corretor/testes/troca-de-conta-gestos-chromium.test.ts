@@ -455,7 +455,9 @@ async function importarEmVoo(p: any) {
     const daImportacao = (m: string, c: string, k: number, corpo: string) => m === 'POST' && c === '/contatos/importar' && k === 100 && !corpo.includes('"simular":true');
     w.SEGURAR = daImportacao;
     w.FALHAR = daImportacao;
-    void tela.importar();
+    // O mesmo botão que o corretor toca (mora na lateral, `pc-importar-regras`).
+    await w.achar('pc-importar-regras').updateComplete;
+    w.clicar('urbi-botao', 'Importar 1');
   });
   await esperar(p, 50);
   assert.equal(await p.evaluate(() => (window as any).pendentes.length), 1, 'a importação de A está em voo');

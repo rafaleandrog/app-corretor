@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { destinoDoNegociador, negociacoesCanonica, MENU, MENU_NEGOCIADOR, resolverEndereco, type ChaveTela } from '../frontend/enderecos';
+import { destinoDoNegociador, negociacoesCanonica, MENU, resolverEndereco, type ChaveTela } from '../frontend/enderecos';
 import { irPara } from '../frontend/telas/buscar';
 
 // Menu do app pelo shell (D-114, que revê D-113 e o #166): o `nav` do manifesto traz as telas do
@@ -68,7 +68,6 @@ test('menu do app (nav, D-114, #287): as seis telas do corretor e Equipe da plat
   assert.deepEqual(rotasDoNav(manifesto.nav), [...SEIS.map(([, r]) => r), '/corretores']);
   // O `MENU` da app (busca, Criar, celular) é o mesmo do `nav`; o negociador humano vê só Negociações.
   assert.deepEqual(MENU.map((m) => [m.titulo, m.rota]), SEIS.map(([t, r]) => [t, r]));
-  assert.deepEqual(MENU_NEGOCIADOR.map((m) => m.rota), ['/negociacoes']);
   // D-125: qualquer outra rota leva às Negociações; a notificação leva à mesma negociação.
   assert.equal(destinoDoNegociador('/negociacoes', '?item=3'), null);
   assert.equal(destinoDoNegociador('/', ''), '/negociacoes');
@@ -76,6 +75,7 @@ test('menu do app (nav, D-114, #287): as seis telas do corretor e Equipe da plat
   assert.equal(destinoDoNegociador('/clientes', '?visao=negociacoes&item=47'), '/negociacoes?item=47');
   assert.equal(destinoDoNegociador('/clientes', '?item=47'), '/negociacoes');
   assert.equal(destinoDoNegociador('/assistente', ''), '/negociacoes');
+  assert.equal(destinoDoNegociador('/corretores', ''), '/negociacoes');
   // Nenhum item do nav aponta para uma tela que não existe.
   for (const rota of rotasDoNav(manifesto.nav)) assert.ok(resolverEndereco(rota).chave, `${rota} abre uma tela`);
 });
@@ -123,7 +123,7 @@ test('a equipe da plataforma continua chegando a Corretores pelo menu do app', (
   assert.ok(grupo, 'grupo Equipe da plataforma no menu');
   assert.deepEqual(grupo.itens, [{ titulo: 'Corretores', rota: '/corretores' }]);
   assert.equal(resolverEndereco('/corretores').chave, 'corretores');
-  assert.ok(![...MENU, ...MENU_NEGOCIADOR].some((m) => m.rota === '/corretores'));
+  assert.ok(!MENU.some((m) => m.rota === '/corretores'));
 });
 
 test('P15 (D-96): /negociacoes do corretor vira Clientes › Negociações, com o item válido; outros caminhos ficam', () => {

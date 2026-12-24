@@ -1,7 +1,7 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { chamarApi, formularioEnviar, gesto, mensagemDeErro, opcoesChip, rotuloChip, lerPreparandoFunil } from '../apoio.js';
+import { formularioEnviar, gesto, mensagemDeErro, opcoesChip, rotuloChip, lerPreparandoFunil } from '../apoio.js';
 import { estadoTela } from '../estados.js';
 
 declare const urbiVerso: UrbiVersoAPI;

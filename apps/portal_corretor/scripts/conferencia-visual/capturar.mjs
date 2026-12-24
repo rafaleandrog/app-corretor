@@ -113,6 +113,58 @@ const EXTRAIR = `(() => {
   return nos;
 })()`;
 
+// Conferências que a imagem não mostra: o que passa da borda (fora de rolagem própria) e quantos títulos a tela tem.
+const MEDIR = `(() => { ${'ACHAR'}
+  const app = achar(document) ?? document.body; const fora = []; let titulos = 0;
+  const andar = (n, rola) => { for (const x of n.children ?? []) {
+    const cs = getComputedStyle(x); if (cs.display === 'none') continue;
+    const r = x.getBoundingClientRect();
+    if (x.localName === 'urbi-titulo' || x.localName === 'h1') titulos++;
+    if (!rola && r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && (r.right > innerWidth + 1 || r.left < -1)) fora.push(x.localName + ' ' + Math.round(r.left) + '..' + Math.round(r.right));
+    const dentro = rola || ['auto', 'scroll', 'hidden', 'clip'].includes(cs.overflowX);
+    if (x.shadowRoot) andar(x.shadowRoot, dentro); andar(x, dentro); } };
+  andar(app, false);
+  return { fora: fora.slice(0, 4), passa: document.documentElement.scrollWidth > innerWidth + 1, titulos };
+})()`;
+
+// TROCAR='{"Nome Real":"Nome de Exemplo"}' troca o texto na tela antes da captura, só no navegador: imagem que vai
+// para o repositório não leva nome de pessoa real que a conta de demonstração mostre.
+const TROCAR = Object.entries(JSON.parse(process.env.TROCAR ?? '{}'));
+const APLICAR_TROCAS = `(pares) => {
+  const t = (s) => pares.reduce((v, [de, para]) => v.split(de).join(para), s);
+  const andar = (n) => { for (const x of n.childNodes) {
+    if (x.nodeType === 3) { const v = t(x.textContent); if (v !== x.textContent) x.textContent = v; continue; }
+    if (x.nodeType !== 1 || x.localName === 'style' || x.localName === 'script') continue;
+    if (['input', 'textarea'].includes(x.localName) && x.value) x.value = t(x.value);
+    for (const a of ['titulo', 'label', 'nome', 'subtitulo', 'aria-label', 'placeholder']) if (x.hasAttribute(a)) x.setAttribute(a, t(x.getAttribute(a)));
+    if (x.shadowRoot) andar(x.shadowRoot); andar(x); } };
+  andar(document.body);
+}`;
+
+const LEITURA = (metodo) => ['GET', 'HEAD'].includes(String(metodo).toUpperCase());
+/** O `ctx` que o SIMULAR recebe com --frontend. As rotas dele rodam antes da trava de escrita (no Playwright, a última
+ * registrada roda primeiro), então `continue` vira `fallback`, que passa pela trava, e `fetch`, que sai direto para a
+ * instância, só lê. `fulfill` fica como está: o simulador responde o que quiser, leitura ou escrita. */
+function simuladorSemEscrita(ctx) {
+  const protegida = (route) => new Proxy(route, { get(alvo, chave) {
+    if (chave === 'continue') return (mudancas) => alvo.fallback(mudancas);
+    if (chave === 'fetch') return async (mudancas) => {
+      const metodo = mudancas?.method ?? alvo.request().method();
+      if (!LEITURA(metodo)) throw new Error(`SIMULAR: fetch de ${metodo} barrado pelo --frontend`);
+      return alvo.fetch(mudancas);
+    };
+    const v = Reflect.get(alvo, chave);
+    return typeof v === 'function' ? v.bind(alvo) : v;
+  } });
+  return new Proxy(ctx, { get(alvo, chave) {
+    if (chave === 'route') return (url, tratar, opcoes) => alvo.route(url, (route, pedido) => tratar(protegida(route), pedido), opcoes);
+    const v = Reflect.get(alvo, chave);
+    return typeof v === 'function' ? v.bind(alvo) : v;
+  } });
+}
+/** Tira a chave de link (`wh_…`) do que vai para o resumo e para o .app.json. Aplicar ANTES de cortar o texto. */
+const mascarar = (texto) => String(texto).replace(/wh_[A-Za-z0-9_-]+/g, '<chave>');
+
 const browser = await chromium.launch();
 /** Quantas vezes o compilado da branch entrou no lugar do instalado: zero quer dizer que a captura é da versão instalada. */
 let servidos = 0;
@@ -124,12 +176,16 @@ async function contexto(vp) {
   await ctx.route(/\/api\/shell\/auth\/(eu-sistema|eu)$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(eu) }));
   await ctx.route(/fonts\.googleapis\.com|fonts\.gstatic\.com/, (r) => r.abort()); // a fonte do tema vem de fora; sem rede, cai na fonte do sistema
   if (FRONTEND) {
-    await ctx.route(/\/api\//, (r) => (['GET', 'HEAD'].includes(r.request().method()) ? r.fallback() : r.abort()));
+    await ctx.route(/\/api\//, (r) => (LEITURA(r.request().method()) ? r.fallback() : r.abort()));
     await ctx.route(/\/apps\/portal_corretor\/frontend\/index\.js(\?|$)/, (r) => {
       servidos++;
       return r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: FRONTEND });
     });
   }
+  // SIMULAR=<arquivo.mjs> exporta `(ctx) => …` com rotas próprias (`ctx.route`), para o estado que a conta demo não
+  // alcança. Só no navegador da captura; o que sair assim é dito no README da pasta. Com --frontend, use só o
+  // `ctx.route`: `ctx.request` e `page.route` não passam pela trava de escrita.
+  if (process.env.SIMULAR) await (await import(resolve(process.env.SIMULAR))).default(FRONTEND ? simuladorSemEscrita(ctx) : ctx);
   if (CONTA) await ctx.addInitScript((c) => { try { localStorage.setItem('portal_corretor:conta', String(c)); } catch {} }, CONTA);
   return ctx;
 }
@@ -228,8 +284,10 @@ for (const [tela, modo, caminho, extra] of TELAS) {
   const ctx = await contexto(vp);
   const page = await ctx.newPage();
   const erros = [];
-  page.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 400) erros.push(`${r.status()} ${r.url().replace(inst.url, '').replace(/t=wh_[a-f0-9]+/, 't=<chave>').slice(0, 90)}`); });
-  page.on('pageerror', (e) => erros.push('JS: ' + e.message.slice(0, 120)));
+  page.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 400) erros.push(`${r.status()} ${mascarar(r.url().replace(inst.url, '')).slice(0, 90)}`); });
+  page.on('pageerror', (e) => erros.push('JS: ' + mascarar(e.message).slice(0, 120)));
+  // Recurso barrado (fonte de fora, escrita barrada pelo --frontend) não é erro da tela.
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) erros.push('console: ' + mascarar(m.text()).slice(0, 120)); });
   try {
     await page.goto(caminho.startsWith('http') ? caminho : inst.url + caminho, { waitUntil: 'networkidle', timeout: 60000 });
     await page.waitForTimeout(2500);
@@ -253,6 +311,7 @@ for (const [tela, modo, caminho, extra] of TELAS) {
       const alturaDaApp = await page.evaluate(ALTURA_APP);
       if (alturaDaApp > vp.height) { await page.setViewportSize({ width: vp.width, height: alturaDaApp }); await page.waitForTimeout(400); }
     }
+    if (TROCAR.length) { await page.evaluate(`(${APLICAR_TROCAS})(${JSON.stringify(TROCAR)})`); await page.waitForTimeout(300); }
     // A área da app (v2): a moldura de colunas; sem ela (página pública, celular), a página inteira.
     const area = extra?.r5 ? (extra.janela ? null : await page.evaluate(AREA_APP)) : modo === 'desk' ? await page.evaluate(() => {
       const achar = (raiz) => {
@@ -266,12 +325,15 @@ for (const [tela, modo, caminho, extra] of TELAS) {
     }) : null;
     if (area) await page.screenshot({ path: join(saida, `${tela}.png`), fullPage: true, clip: { x: Math.round(area.x), y: Math.round(area.y), width: Math.round(area.w), height: Math.round(area.h) } });
     else await page.screenshot({ path: join(saida, `${tela}.png`), fullPage: true });
+    const medidas = await page.evaluate(MEDIR.replace('ACHAR', ACHAR_APP));
+    if (medidas.fora.length || medidas.passa) erros.push(`passa da borda: ${medidas.fora.join(', ') || 'página'}`);
+    if (!extra?.janela && medidas.titulos > 1) erros.push(`${medidas.titulos} títulos`);
     let nos = await page.evaluate(EXTRAIR);
     if (area) nos = nos.map((n) => ({ ...n, box: { ...n.box, x: n.box.x - Math.round(area.x), y: n.box.y - Math.round(area.y) } }));
     const altura = area ? Math.round(area.h) : await page.evaluate(() => document.documentElement.scrollHeight);
-    writeFileSync(join(saida, `${tela}.app.json`), JSON.stringify({ tela, viewport: { largura: area ? Math.round(area.w) : vp.width, altura_conteudo: altura }, area, url: caminho.replace(inst.url, '').replace(/t=wh_[a-f0-9]+/, 't=<chave>'), nos }));
+    writeFileSync(join(saida, `${tela}.app.json`), JSON.stringify({ tela, viewport: { largura: area ? Math.round(area.w) : vp.width, altura_conteudo: altura }, area, url: caminho.replace(inst.url, ''), nos }, (_, v) => (typeof v === 'string' ? mascarar(v) : v)));
     resumo.push(`${tela}: ok (${nos.length} nós, altura ${altura})${erros.length ? ' | ' + erros.join('; ') : ''}`);
-  } catch (e) { resumo.push(`${tela}: FALHOU ${e.message.slice(0, 160)}`); }
+  } catch (e) { resumo.push(`${tela}: FALHOU ${mascarar(e.message).slice(0, 160)}`); }
   await ctx.close();
 }
 await browser.close();

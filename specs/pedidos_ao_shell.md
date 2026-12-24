@@ -388,6 +388,8 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Proposta mínima:** os sete itens acima como props ou primitivos novos do catálogo `urbi-*`.
 
+**Rodada 5 (R5-30, #467; conferido no SDK 131):** os itens **a** e **b** continuam faltando e são as pendências visuais V-03 (galeria com miniatura, capa e arrastar para reordenar), V-08 (cartão com foto de capa e miniatura de imóvel em lista) e V-04 (campo de dinheiro) de `specs/plano_rodada5.md` § 9. O `urbi-seletor-arquivo` segue mostrando só nome e tamanho, e o `urbi-input-numero` não tem máscara. Até lá: na ficha do imóvel, lista de arquivos com "Subir", "Descer" e "Usar como capa" no menu (`frontend/telas/ficha-imovel.ts`); no Novo imóvel, miniaturas em `urbi-avatar` com menu próprio ("Usar como capa", "Mover para antes", "Mover para depois" e "Apagar"; `frontend/telas/novo-imovel.ts`); `urbi-avatar` com ícone ou foto (D-65); número com "(R$)" no rótulo.
+
 ## 45. Largura livre (ou proporção) nas duas colunas do `urbi-2x1` (D-155; I2, #381) — resolvido no SDK 118 sem pedido
 
 **Por quê era pedido:** a moldura da rodada 4 tem duas colunas com proporções diferentes por tela (`specs/layout/README.md` § 7): lista estreita e foco largo em Clientes, Para você e Agentes (cerca de 43 % · 57 % da área de 1289 px), e conteúdo largo com lateral estreita à direita em Início, Ajustes, Imóvel, Página, Negócio e Novo imóvel (cerca de 65 % · 35 %). O `urbi-2x1` do SDK 118 (`ui-componentes-layout.md` § `urbi-2x1`) só aceita presets para o painel esquerdo (`igual`, `largo`, `mediano`, `estreito`), e "os presets deliberadamente substituem valores livres".
@@ -395,6 +397,38 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 **Por que não é lacuna (revisão do PR #400, 18/12/2026):** o SDK 118 já oferece largura livre em dois primitivos de estrutura macro, conferido no bundle (`ui-componentes-layout.md`): o `urbi-3-colunas` (`largura-esquerda`, `largura-direita`, `gap`, `painel-esquerda`/`painel-direita`; § `urbi-3-colunas`) e o `urbi-inbox` (`largura-sidebar`, `sem-redimensionar`, `painel-sidebar`; § `urbi-inbox`, Resize da sidebar). A moldura usa o `urbi-3-colunas`: a lista na `esquerda` e o foco na `direita`, cada um com a largura da referência R4 da tela (proporcional à área), o `centro` vazio com largura 0 e `gap="8px"` (os dois gaps somam os 16 px entre as colunas). O `urbi-inbox` não serve: não tem coluna para o Assistente aberto (D-109) e tem arrasto e voltar próprios. As abas do `urbi-3-colunas` no celular não aparecem porque, abaixo de 900 px, a moldura usa uma coluna só (`frontend/moldura.ts`).
 
 **O que fica para a conferência visual na instância:** que o `urbi-3-colunas` real aceite `calc()` nas larguras (o doc diz que o primitivo passa o valor ao CSS, § `urbi-inbox`, e só o arrasto lê `px`/`%`; a moldura não liga `redimensionavel`) e que a coluna do `centro` vazia saia com largura 0. Se não sair, volta a ser pedido: um `urbi-2x1` com largura livre, ou o `urbi-3-colunas` sem o centro.
+
+## 46. `fetch()` que não alcance a rede interna e preserve o proxy de saída (R5-N4, #452; R5-30, #467)
+
+**Por quê:** o Novo imóvel lê o endereço de um anúncio que o corretor cola. A app resolve o nome e recusa IP interno, mas o `fetch()` resolve o nome de novo ao conectar: um DNS hostil ainda provoca uma tentativa de conexão na 443 de um IP interno (o pedido HTTP só sai com certificado válido para o nome). Fixar o IP conferido exige um `dispatcher` próprio, e `guia-desenvolvimento.md` § 9 (SDK 131) diz que um `dispatcher` explícito ignora a regra do proxy de egresso da instância.
+
+**Até lá:** a conferência antes de cada salto (https na 443, só IP público, três redirecionamentos, 8 s, 1,5 MB, 20 leituras por hora por conta; `backend/link-anuncio.ts`).
+
+**Proposta mínima:** uma opção do `fetch()` da plataforma para fixar o IP já conferido, ou para recusar destino de rede interna na conexão, mantendo o proxy de saída.
+
+## 47. `auto-resize` do `urbi-textarea` ajustar também o valor já gravado (R5-21, #465; R5-30, #467)
+
+**Por quê:** `ui-componentes-conteudo.md` (SDK 131, `urbi-textarea`) diz que o `auto-resize` "cresce conforme o conteúdo até `max-rows`". O comentário de `linhasDaFrase` (`frontend/telas/conta.ts`) registra que ele só age ao digitar: o campo que abre já preenchido ficaria com a altura de `rows` e esconderia o texto. Não há captura nem teste que mostre isso: a conferir na instância.
+
+**Até lá:** a app estima as linhas do texto gravado e passa em `rows` (`linhasDaFrase`, `frontend/telas/conta.ts`).
+
+**Proposta mínima:** o ajuste rodar também quando `valor` chega ou muda por programa.
+
+## 48. `urbi-lista` pintar o item ativo (R5-30, #467): é o item 2 do pedido 24
+
+**Por quê:** o mesmo do **pedido 24, item 2** (`itemAtivo` só marca `aria-current`; conferido de novo no SDK 131, `ui-componentes-conteudo.md`, `urbi-lista`). A rodada 5 trouxe outras listas com item escolhido (Estúdio, Números, a semana da Agenda).
+
+**Até lá:** o `urbi-lista` tem a prop `indicador` (ponto colorido à esquerda), que Conversas já usa para marcar o item aberto (`frontend/telas/conversas.ts`). Estúdio, Números e a semana da Agenda não a usam: ali o item não tem marca na lista, e só o conteúdo ao lado mostra qual está aberto.
+
+**Proposta mínima:** a do pedido 24; não é um pedido à parte.
+
+## 49. Foco inicial em `urbi-modal` e `urbi-input` (R5-04, #448; R5-30, #467)
+
+**Por quê:** `ui-componentes-layout.md` (SDK 131): a `urbi-janela` tem `focar-ao-abrir` e os diálogos de resposta já põem o foco no primeiro campo, mas o `urbi-modal` montado à mão não tem prop de foco, e o `urbi-input` não tem `autofocus` nem `focar()` (só o redator tem). Nova tarefa e Nova visita abrem sem o cursor no primeiro campo.
+
+**Até lá:** o corretor toca ou tabula até o campo.
+
+**Proposta mínima:** `focar-ao-abrir` no `urbi-modal`, como na janela, e `focar()` no `urbi-input`.
 
 ## Se o shell não puder atender 1 e 2 a tempo
 

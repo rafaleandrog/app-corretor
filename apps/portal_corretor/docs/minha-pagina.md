@@ -265,8 +265,7 @@ Na aba **Números**:
 - **De onde vêm:** as visitas por fonte do link (os contatos não são separados por fonte);
 - com o primeiro sinal gravado dentro do período: "Medindo desde {dia}.".
 
-O **Início** mostra os mesmos três números no cartão Resultados, na linha **Sua página (30 dias)**
-(`pagina_30d` em `GET /inicio`).
+`GET /inicio` também devolve os três números dos últimos 30 dias (`pagina_30d`); o Início não os mostra.
 
 #### Números por período
 

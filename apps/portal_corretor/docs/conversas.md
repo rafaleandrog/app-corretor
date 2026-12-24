@@ -26,12 +26,12 @@ Até lá, "Reativar Mensageiro", a janela de 24 horas e os modelos de mensagem f
 
 ## A tela
 
-| Coluna | O que tem |
+| Parte | O que tem |
 |---|---|
 | Cabeçalho | **Nova** (abre a conversa de um cliente) |
 | Esquerda | Busca por nome, telefone ou imóvel; filtros **Minha vez · Mensageiro · Negociador · Aguardando · Não lidas · Arquivadas** (com a contagem); a lista com nome, há quanto tempo, a última mensagem e os chips de status ("Sua vez", "Imóvel enviado", "Negociador atendendo") e de origem ("Anúncio Instagram", "Minha Página", "Portal") |
-| Centro | A faixa do WhatsApp; o cabeçalho com nome, temperatura, próximo passo e origem, quem atende (**você**, ou o **Negociador IA** quando ele conduz uma negociação do cliente) com **Assumir** ou **Devolver ao Negociador** e **Arquivar**; as mensagens (as do cliente à esquerda, as suas e as do Negociador à direita, os avisos ao centro); as ações rápidas **Imóvel · Seleção · Arquivo · Localização · Agendar visita · Portal do cliente · Proposta**; a **sugestão** da IA (um clique a põe no compositor); o compositor com microfone |
-| Direita | **Próxima abordagem** com "Usar mensagem pronta"; **Enviado para o cliente** com o que ele clicou ou abriu; **Também combinam** (imóveis ativos que batem com o perfil de busca, com **Enviar**); os chips do perfil de busca e **Abrir ficha completa** |
+| Conversa (à direita) | A faixa do WhatsApp; o cabeçalho com nome, temperatura, próximo passo e origem, quem atende (**você**, ou o **Negociador IA** quando ele conduz uma negociação do cliente) com **Assumir** ou **Devolver ao Negociador** e **Arquivar**; as mensagens (as do cliente à esquerda, as suas e as do Negociador à direita, os avisos ao centro); as ações rápidas **Imóvel · Seleção · Arquivo · Localização · Agendar visita · Portal do cliente · Proposta**; a **sugestão** da IA (um clique a põe no compositor); o compositor com microfone |
+| Embaixo da conversa | **Próxima abordagem** com "Usar mensagem pronta"; **Enviado para o cliente** com o que ele clicou ou abriu; **Também combinam** (imóveis ativos que batem com o perfil de busca, com **Enviar**); os chips do perfil de busca e **Abrir ficha completa** |
 
 A conversa de um cliente também abre na aba **Conversa** da ficha (Clientes, `?item=<cliente>&secao=conversa`), com o mesmo painel (cabeçalho, mensagens e compositor); a ação **Mensagem** da ficha, "Falar com …" e "Assumir" do Início levam a essa aba, mas nenhum deles cria a conversa: quem cria é **Iniciar conversa** (ou **Nova**, na tela Conversas). O "Assumir" do Início grava antes de navegar: assume a negociação e, quando há conversa, assume a conversa também (sem conversa, abre a negociação). A conversa aberta fica no endereço (`?item=`); os filtros ficam em `?filtro=` e `?q=`. Abrir uma conversa
 marca as mensagens dela como lidas. A busca acha pelo nome, pelo telefone e pelo imóvel enviado ao

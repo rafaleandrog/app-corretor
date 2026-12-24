@@ -325,6 +325,21 @@ class NegociacaoAberta {
     }
   }
 
+  /**
+   * Um diálogo desta página continua aberto depois de o Voltar do navegador a deixar. Confirmado então, nada é
+   * enviado; o aviso diz, só com o nome do cliente, e fala só desta confirmação: uma tentativa anterior do mesmo formulário
+   * pode ter ficado em dúvida (`GravacaoEmDuvida`). Na troca de conta, silêncio: o nome é da conta anterior.
+   */
+  readonly naoEnviado = () => {
+    if (!this.atual && this.naConta.vivo()) urbiVerso.notificar(`${this.cliente}: você saiu da negociação antes de confirmar. O que você confirmou agora não foi enviado.`, 'erro');
+  };
+
+  confirmar(o: Parameters<typeof urbiVerso.confirmar>[0]): Promise<boolean> {
+    const pedido = urbiVerso.confirmar(o);
+    void Promise.resolve(pedido).then((sim) => (sim ? this.naoEnviado() : undefined), () => {});
+    return this.vida.esperar(pedido);
+  }
+
   /** Uma ação que grava: devolve o que o servidor respondeu, ou avisa o erro (o 422 das garantias diz o que barrou) e devolve `null`. */
   async agir(dizer: Dizer<Linha>, fn: () => Promise<Linha>): Promise<Linha | null> {
     if (this.ocupado || !this.vida.vivo()) return null;
@@ -411,6 +426,7 @@ class NegociacaoAberta {
       ],
       rotuloConfirmar: 'Enviar contraproposta',
       gesto: this.vida,
+      naoEnviado: this.naoEnviado,
       aviso: null,
       salvar: async (v) => {
         const valor_c = centavosDigitados(v.valor);
@@ -471,12 +487,12 @@ class NegociacaoAberta {
       return await postar(corpo);
     } catch (e) {
       if (this.vida.encerrado(e) || !abaixoDoRecuoConfirmavel(e)) throw e;
-      const sim = await this.vida.esperar(urbiVerso.confirmar({
+      const sim = await this.confirmar({
         titulo: 'Abaixo do ponto de recuo',
         mensagem: `${reais(valor_c)} fica abaixo do ponto de recuo do mandato. Enviar mesmo assim? O envio fica registrado na trilha de auditoria, com o seu nome.`,
         rotuloConfirmar: 'Enviar abaixo do recuo',
         perigo: true,
-      }));
+      });
       if (!sim) throw new Error('A contraproposta fica abaixo do ponto de recuo e não foi enviada. Ajuste o valor ou cancele.');
       return postar({ ...corpo, confirmar_abaixo_do_recuo: true });
     }
@@ -504,6 +520,7 @@ class NegociacaoAberta {
       await formularioQueSalva({
         titulo: 'Contraproposta do proprietário',
         gesto: this.vida,
+        naoEnviado: this.naoEnviado,
         campos: [
           { nome: 'valor', tipo: 'texto', rotulo: 'Valor que o proprietário aceita (R$)', placeholder: '1.420.000', obrigatorio: true },
           { nome: 'condicoes', tipo: 'texto', rotulo: 'Condições (opcional)' },
@@ -518,13 +535,13 @@ class NegociacaoAberta {
       });
       return;
     }
-    const sim = await this.vida.esperar(urbiVerso.confirmar({
+    const sim = await this.confirmar({
       titulo: decisao === 'aceita' ? 'O proprietário aceitou' : 'O proprietário recusou',
       mensagem: decisao === 'aceita'
         ? `A negociação se encerra como ganha por ${reais(acordo.valor_c)}, e o negócio fica com esse valor.`
         : 'A oferta do comprador fica recusada e a negociação volta para você.',
       rotuloConfirmar: 'Registrar decisão',
-    }));
+    });
     if (!sim) return;
     const r = await this.agir(dizer, () => enviar('PATCH', `/propostas/${acordo.id}`, corpo));
     if (r) urbiVerso.notificar(dizer.feito(r), 'sucesso');
@@ -553,6 +570,7 @@ class NegociacaoAberta {
       const r = await formularioQueSalva<Linha>({
         ...formulario,
         gesto: this.vida,
+        naoEnviado: this.naoEnviado,
         aviso: null,
         salvar: async (v) => {
           const corpo: Record<string, unknown> = { estado: como };
@@ -584,6 +602,7 @@ class NegociacaoAberta {
     const r = await formularioQueSalva<Linha>({
       titulo: 'Pedir sugestão ao Negociador',
       gesto: this.vida,
+      naoEnviado: this.naoEnviado,
       mensagem: 'Cole o que o cliente disse por último, se houver. O Negociador sugere o próximo movimento dentro do mandato; nada é enviado sem a sua aprovação, salvo em "faz sozinho".',
       campos: [{ nome: 'mensagem_cliente', tipo: 'texto_longo', rotulo: 'O que o cliente disse (opcional)' }],
       rotuloConfirmar: 'Pedir sugestão',
@@ -660,6 +679,7 @@ class NegociacaoAberta {
       await formularioQueSalva({
         titulo: 'Revisar e enviar',
         gesto: this.vida,
+        naoEnviado: this.naoEnviado,
         mensagem: 'O texto do Negociador é só um rascunho: revise e envie com as suas palavras. O app confere de novo que nada revele o sigilo.',
         campos: [{ nome: 'mensagem', tipo: 'texto_longo', rotulo: 'Mensagem ao cliente', valor: rascunho, obrigatorio: true }],
         rotuloConfirmar: 'Enviar pelo portal',
@@ -676,6 +696,7 @@ class NegociacaoAberta {
     await formularioQueSalva({
       titulo: 'Editar a sugestão',
       gesto: this.vida,
+      naoEnviado: this.naoEnviado,
       mensagem: `O app confere de novo as regras do mandato: abaixo do recuo, passo maior que o permitido ou texto que revele o sigilo não são enviados.${rascunho ? `\n\nRascunho do Negociador (só referência): ${rascunho}` : ''}`,
       campos: [
         { nome: 'valor', tipo: 'texto', rotulo: 'Valor da contraproposta (R$)', valor: (cp.valor_c / 100).toLocaleString('pt-BR') },
@@ -714,6 +735,7 @@ class NegociacaoAberta {
     await formularioQueSalva({
       titulo: 'Registrar oferta do cliente',
       gesto: this.vida,
+      naoEnviado: this.naoEnviado,
       campos: [
         { nome: 'valor', tipo: 'texto', rotulo: 'Valor oferecido (R$)', placeholder: '1.320.000', obrigatorio: true },
         { nome: 'condicoes', tipo: 'texto', rotulo: 'Condições (opcional)' },
@@ -744,11 +766,11 @@ class NegociacaoAberta {
   private async passarAoProprietarioNaConta() {
     const oferta = this.ultimaOferta();
     if (!oferta) return;
-    const ok = await this.vida.esperar(urbiVerso.confirmar({
+    const ok = await this.confirmar({
       titulo: 'Levar ao proprietário',
       mensagem: `A oferta de ${reais(oferta.valor_c)} vai ao proprietário para decisão. Daqui em diante nada é enviado ao cliente até a decisão dele.`,
       rotuloConfirmar: 'Levar ao proprietário',
-    }));
+    });
     if (!ok) return;
     await this.agir({ feito: () => 'A oferta foi levada ao proprietário.', falhou: 'Não foi possível levar ao proprietário' }, () => enviar('POST', `/negociacoes/${this.id}/decisao`, { acao: 'aceitar_acordo', proposta_id: oferta.id }));
   }
@@ -1375,6 +1397,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
     await formularioQueSalva({
       titulo: 'Atribuir a um negociador',
       gesto: n.vida,
+      naoEnviado: n.naoEnviado,
       mensagem: 'A pessoa passa a conduzir esta negociação, dentro do mandato. Ela passa a ver o recuo, o alvo e a BATNA do vendedor, só para ler: não os muda, não aceita o acordo final e nunca envia abaixo do recuo.',
       campos: [{ nome: 'usuario_id', tipo: 'selecao', rotulo: 'Negociador', obrigatorio: true, opcoes: prontas.map((p) => ({ valor: String(p.usuario_id), rotulo: p.email })) }],
       rotuloConfirmar: 'Atribuir',
@@ -1386,7 +1409,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
   private retirar(d: Linha) {
     const n = this.n!;
     return n.semAvisoDeOutraConta(async () => {
-      const ok = await n.vida.esperar(urbiVerso.confirmar({ titulo: 'Retirar do negociador', mensagem: 'A negociação volta para você conduzir.', rotuloConfirmar: 'Retirar' }));
+      const ok = await n.confirmar({ titulo: 'Retirar do negociador', mensagem: 'A negociação volta para você conduzir.', rotuloConfirmar: 'Retirar' });
       if (!ok) return;
       await this.retirarNaConta(n, d);
     });

@@ -18,7 +18,8 @@ direita, de cima para baixo:
 
 - **O resumo do dia** (do Porteiro): **Lidas hoje**, **Resolvidas sem você** e **Passadas a você**; "—" quando o
   app ainda não somou. Logo abaixo, numa linha, quantas negociações esperam a sua decisão, com o atalho
-  **Ver em Para você**.
+  **Ver nas Negociações**: com alguma esperando, a lista já abre no filtro **Aguardando você** (que traz também as
+  negociações que você mesmo conduz); sem nenhuma, abre sem o filtro.
 - **Os cinco agentes em cartões** (três por linha; no celular, um embaixo do outro): Porteiro, Mensageiro,
   Negociador, Meu agente e Atendente do site. Cada um traz o que ele faz, em uma frase, o estado e **Abrir**. Os
   do Porteiro, do Mensageiro e do Negociador trazem também a conexão (**Conectado** ou **Sem sinal**; pare em cima

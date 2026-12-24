@@ -4,7 +4,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { CATALOGO_AGENTES, DICA_CUSTO, MODELOS_AGENTE, ROTULO_ESTADO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
+import { CATALOGO_AGENTES, DICA_CUSTO, ROTULO_ESTADO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
 import './agentes-conectar.js';
 import './atendente-ajustes.js';
 import { abaDaUrl, abaNaUrl, chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
@@ -488,9 +488,11 @@ export class PcAjustesAgentes extends ControlesDeAgente {
 
   /** Negociações esperando o corretor, logo abaixo de "Passadas a você". */
   private paraVoce() {
+    // Com alguma esperando, a lista já abre em "Aguardando você"; sem nenhuma (ou sem a contagem), inteira.
+    const filtro = this.precisa ? '&neg=voce' : '';
     return html`<urbi-linha justificar="fim" alinhar="centro" quebrar>
       <urbi-prosa papel="secundario">${this.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(this.precisa)}</urbi-prosa>
-      <urbi-botao variante="texto" pequeno href=${urbiVerso.href('/para-voce')}>Ver em Para você</urbi-botao>
+      <urbi-botao variante="texto" pequeno href=${urbiVerso.href(`/clientes?visao=negociacoes${filtro}`)}>Ver nas Negociações</urbi-botao>
     </urbi-linha>`;
   }
 

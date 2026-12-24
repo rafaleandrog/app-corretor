@@ -124,7 +124,11 @@ e um aviso diz o resultado com o nome do cliente ("Ana Ribeiro: Contraproposta e
 janela sobre a outra tela e sem citar valores do mandato. A janela do **Fazer agora** já aberta recebe o link. De volta à
 negociação, os botões seguem desligados até o envio terminar. O que se grava na janela do mandato (**Salvar mandato** e a
 troca de **Quem negocia**) não desliga os botões da página: quando termina, o aviso sai e a página se atualiza. O que ainda
-esperava a sua confirmação não é enviado.
+esperava a sua confirmação só é enviado se você estiver nessa negociação ao confirmar (vale também se saiu e voltou antes). Se
+confirmar fora dela um formulário que ficou aberto (depois do **Voltar** do navegador, por exemplo), um aviso diz que o que
+você confirmou agora não foi enviado, sem valores. Na janela do mandato,
+**Registrar por mensagem** e **Anexar documento** só preenchem o formulário: se você confirmar um deles com a janela já
+fechada (mesmo que tenha voltado à negociação), um aviso diz que o que você confirmou não foi guardado.
 
 **O que o proprietário aceita** (o mandato, com o selo **só você vê**): o preço pedido, a validade, as rodadas e o passo,
 a autonomia do Negociador e as concessões. **Alvo** e **Mínimo aceito** (o ponto de recuo) aparecem como "••••••" até você
