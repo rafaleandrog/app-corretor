@@ -199,6 +199,7 @@ test('Para você no computador: os cartões do roteiro, o cabeçalho e a decisã
     assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > h1')!.textContent), 'Para você');
     assert.match(cab, /2 esperam sua decisão\. Os agentes resolveram 18 sozinhos hoje\./);
     assert.match(cab, /Início/);
+    assert.doesNotMatch(texto, /Para você/, 'o título fica só no cabeçalho');
     for (const botao of ['Buscar', 'Abrir o Assistente', 'Criar']) assert.ok(await pagina.evaluate((r: string) => [...document.querySelectorAll('#cabecalho urbi-botao')].some((x) => x.getAttribute('ariaLabel') === r || x.textContent?.includes(r)), botao), botao);
     const cartoes = await pagina.evaluate(() => (window as any).todos('urbi-card').map((c: Element) => [c.closest('[slot=esquerda], [slot=direita]')?.getAttribute('slot'), c.getAttribute('titulo')]));
     assert.deepEqual(cartoes, [['esquerda', 'Esperam sua decisão · 2'], ['esquerda', 'Os agentes fizeram hoje · 18'], ['direita', null], ['direita', 'Como chegou até você']]);
@@ -432,6 +433,7 @@ test('Para você no celular: as listas; tocar abre a decisão como página e o V
     try {
       const lista = await textoDaTela(pagina);
       assert.doesNotMatch(lista, /Parou porque/, `${largura}: a lista, sem os cartões abertos`);
+      semMandato(lista, `lista no celular ${largura}`);
       assert.equal(await pagina.evaluate(() => (window as any).todos('urbi-3-colunas').length), 0, `${largura}: uma coluna`);
       assert.ok((await pagina.evaluate(() => document.documentElement.scrollWidth)) <= largura, `${largura}: rolagem lateral`);
       // A lista rola: a altura em que a linha estava tem de voltar.
