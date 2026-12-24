@@ -72,7 +72,8 @@ não foi salvo se perde. Um salvamento em curso termina, sem trazer você de vol
 - **Tem o anúncio pronto?** (só com a IA de conteúdo): cole o link do anúncio e aperte **Preencher**. A IA lê
   a página e preenche o que achar **nos campos que você não mexeu e que estão vazios** (as características se
   somam), com o rótulo **preenchido pela IA**; o preço vem como **Preço (R$) · confira**. O que você ditou também
-  fica; outro link pode trocar o que o anterior preencheu, enquanto você não mexer. Nada é gravado nem
+  fica; outro link pode trocar o que o anterior preencheu, enquanto você não mexer. O que o segundo link não
+  disser continua com o valor do primeiro, e as características dos dois se somam. Nada é gravado nem
   publicado sozinho: se a resposta do link ou do ditado chega durante um salvamento ou um envio, ela só preenche
   depois dele. Se o salvamento dá certo e a tela sai, essa resposta se perde. Se a leitura falhar,
   o motivo aparece no próprio cartão, para tentar de novo. As fotos você envia na própria tela ([Imóvel por link](#imóvel-por-link)).
@@ -115,7 +116,7 @@ não foi salvo se perde. Um salvamento em curso termina, sem trazer você de vol
 **Salvar rascunho** grava o que está na tela e abre a ficha do imóvel na carteira (a ficha de um rascunho tem
 **Continuar cadastro**, que volta a esta página; num imóvel que já não é rascunho, o aviso diz só "Imóvel salvo.").
 **Publicar** só habilita com **Todos** escolhido e os quatro
-itens completos (e, na hora, tipo e cidade); ele ativa o imóvel e o põe na Página, e a rota confere a
+itens completos (e, na hora, tipo e cidade); ele ativa o imóvel, que aparece na Página quando ela está no ar, e a rota confere a
 autorização de venda assinada e vigente: sem ela, o app avisa o que falta e a página continua aberta. As fotos
 e a autorização salvam na hora; os dados, em Salvar rascunho ou Publicar, e também quando uma foto, um documento
 ou a autorização cria o rascunho (o texto digitado com um salvamento a

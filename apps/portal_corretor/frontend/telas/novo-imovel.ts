@@ -311,7 +311,8 @@ class NovoImovel extends EventTarget {
   }
 
   /**
-   * Relê a ficha; os dados do formulário só são trocados quando não há edição por salvar. Dentro de uma
+   * Relê a ficha; os dados do formulário só são trocados quando não há edição por salvar (com ela, só o
+   * proprietário não mexido acompanha a ficha: Registrar autorização o grava no imóvel). Dentro de uma
    * cadeia: com a conta trocada, lança `ContaTrocada` e o resto da cadeia não roda.
    */
   private async reler() {
@@ -323,7 +324,9 @@ class NovoImovel extends EventTarget {
     try {
       this.ficha = await this.esperar(chamarApi(`/imoveis/${this.id}`));
       this.retomar();
-      if (!this.sujo) this.form = doImovel(this.ficha!.imovel);
+      const lido = doImovel(this.ficha!.imovel);
+      if (!this.sujo) this.form = lido;
+      else if (!this.editados.has('proprietario_id')) this.form = { ...this.form, proprietario_id: lido.proprietario_id };
       if (this.leuFotosAgora) this.sugerirDasFotos();
     } catch (e) {
       if (this.vida.encerrado(e)) throw e;
@@ -842,7 +845,7 @@ class NovoImovel extends EventTarget {
       if (this.sujo) await this.salvarTudo();
     });
     if (!ok) return;
-    urbiVerso.notificar(this.onde === 'publico' ? 'Imóvel ativo e na sua página.' : 'Imóvel salvo. Só você vê.', 'sucesso');
+    urbiVerso.notificar(this.onde === 'publico' ? 'Imóvel ativo e marcado para a sua Página.' : 'Imóvel salvo. Só você vê.', 'sucesso');
     this.irParaFicha();
   }
 }

@@ -274,7 +274,7 @@ for (const modo of MODOS) {
       await esperar(p);
       const r = await depoisDaTroca(p);
       assert.deepEqual(r.chamadas.filter((c) => !c.startsWith('GET ')), [], 'nenhum PATCH/POST depois da troca');
-      assert.deepEqual(r.avisos, [], 'sem "Imóvel ativo e na sua página."');
+      assert.deepEqual(r.avisos, [], 'sem "Imóvel ativo e marcado para a sua Página."');
       assert.deepEqual(r.alertas, []);
       assert.ok(r.url.startsWith('/portal_corretor/imoveis/novo'), `não foi à ficha do imóvel de A (${r.url})`);
     });

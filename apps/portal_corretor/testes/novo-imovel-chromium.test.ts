@@ -1158,6 +1158,37 @@ test('Novo imóvel no Chromium: a pergunta do Voltar avisa das fotos que faltam 
   });
 });
 
+test('Novo imóvel no Chromium: o proprietário que a autorização gravou aparece no campo, sem perder o título por salvar nem trocar o escolhido', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  // Como a rota: a autorização grava o proprietário no imóvel.
+  const preparo = `window.CONTATOS = [{ id: 5, nome: 'Sérgio Almeida' }, { id: 6, nome: 'Ana Reis' }];
+    window.antes = (p) => { if (p === 'POST /autorizacoes') window.banco.imovel.proprietario_id = 5; };`;
+  const foto = `disparar(todos('urbi-seletor-arquivo')[0], 'urbi:seletor-arquivo-change', { arquivos: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] })`;
+  await naTela(pw, preparo, '', async ({ ev, espera }) => {
+    await ev(`disparar(todos('urbi-select')[0], 'urbi:select-change', { valor: 'casa' }); ${digite('Cidade', 'Brasília')}; ${foto}`);
+    await espera(200);
+    await ev(`${digite('Título', 'Casa no lago')};
+      window.urbiVerso.formulario = async () => ({ proprietario_id: '5', inicio: '2026-01-01', fim: '2026-12-31', preco_autorizado: 1000, comissao_pct: 6 });
+      botao('Registrar autorização').click()`);
+    await espera(200);
+    assert.ok((await ev(`window.chamadas`)).includes('POST /autorizacoes'));
+    assert.equal(await ev(valor('Proprietário', 'urbi-select')), '5');
+    assert.equal(await ev(valor('Título')), 'Casa no lago');
+    assert.equal(await ev(`window.banco.imovel.titulo || ''`), '', 'o título continua por salvar');
+    await ev(`${VOLTAR}; 0`);
+    await espera();
+    assert.equal((await ev(`window.confirmados ?? []`)).length, 1, 'e o Voltar ainda pergunta');
+  });
+  // Escolhido e não salvo: uma releitura (a da foto) não o troca pelo do servidor.
+  await naTela(pw, `${semear({ ...RASCUNHO, proprietario_id: 5 })} ${preparo}`, '?item=7', async ({ ev, espera }) => {
+    await ev(`disparar(${campo('Proprietário', 'urbi-select')}, 'urbi:select-change', { valor: '6' }); ${foto}`);
+    await espera(200);
+    assert.equal(await ev(`window.banco.midias.length`), 1);
+    assert.equal(await ev(valor('Proprietário', 'urbi-select')), '6');
+  });
+});
+
 test('Novo imóvel no Chromium: imóvel que não é rascunho não é chamado de rascunho no cabeçalho nem no aviso de Salvar', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
