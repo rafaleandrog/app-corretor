@@ -10,6 +10,7 @@ type Linha = Record<string, any>;
 
 const temperatura = (t: string) => rotuloChip('temperatura', t).rotulo;
 const CANAL: Record<string, string> = { whatsapp: 'WhatsApp', ligacao: 'Ligação', email: 'E-mail', visita: 'Visita' };
+const NOME_FUNIL: Record<string, string> = { compra: 'compra', venda_captacao: 'venda e captação' };
 const opcoesDe = (m: Record<string, string>) => Object.entries(m).map(([valor, rotulo]) => ({ valor, rotulo }));
 
 // Abordagens do funil (playbook, spec 6.15): para cada etapa em andamento e temperatura, o que
@@ -18,7 +19,7 @@ const opcoesDe = (m: Record<string, string>) => Object.entries(m).map(([valor, r
 export class PcPlaybook extends LitElement {
   @state() private dados: { abordagens: Linha[]; etapas_sem_abordagem: Linha[] } | null = null;
   @state() private falha: string | null = null;
-  /** A etapa escolhida nos atalhos; vazia = a primeira que tem abordagem. */
+  /** O `etapa_id` escolhido nos atalhos; vazio = a primeira etapa que tem abordagem. */
   @state() private etapa = '';
   /**
    * A conta em que a tela nasceu (a troca de conta a recria). O formulário e a releitura vão no mesmo
@@ -80,7 +81,7 @@ export class PcPlaybook extends LitElement {
         <urbi-prosa>${a.abordagem}</urbi-prosa>
         <urbi-prosa papel="dica">${CANAL[a.canal_sugerido] ?? ''} · ${a.prazo_horas} h de prazo</urbi-prosa>
       </urbi-stack>
-      <urbi-botao variante="fantasma" icone="fa-solid fa-pen" title="Editar" aria-label=${`Editar a abordagem ${temperatura(a.temperatura)} de ${a.etapa_nome}`} @click=${() => this.editar(a)}></urbi-botao>
+      <urbi-botao variante="fantasma" icone="fa-solid fa-pen" title="Editar" ariaLabel=${`Editar a abordagem ${temperatura(a.temperatura)} de ${a.etapa_nome}`} @click=${() => this.editar(a)}></urbi-botao>
     </urbi-linha>`;
   }
 
@@ -93,19 +94,26 @@ export class PcPlaybook extends LitElement {
     }
     if (!this.dados) return html`<urbi-loading></urbi-loading>`;
     // As etapas do funil de compra primeiro; dentro de cada funil, a ordem que o servidor manda.
-    const etapas = [...new Set([...this.dados.abordagens].sort((a, b) => Number(a.pipeline !== 'compra') - Number(b.pipeline !== 'compra')).map((a) => String(a.etapa_nome)))];
-    const escolhida = etapas.includes(this.etapa) ? this.etapa : (etapas[0] ?? '');
-    return html`<urbi-card titulo=${escolhida ? `Abordagens da etapa ${escolhida}` : 'Abordagens por etapa e temperatura'} icone="fa-solid fa-route">
+    const ordenadas = [...this.dados.abordagens].sort((a, b) => Number(a.pipeline !== 'compra') - Number(b.pipeline !== 'compra'));
+    // Um atalho por etapa (`etapa_id`): o mesmo nome existe nos dois funis, e aí o rótulo diz qual é.
+    const todas = [...this.dados.abordagens, ...this.dados.etapas_sem_abordagem];
+    const repetido = (nome: string) => new Set(todas.filter((e) => (e.etapa_nome ?? e.nome) === nome).map((e) => e.pipeline)).size > 1;
+    const etapas = [...new Map(ordenadas.map((a) => [String(a.etapa_id), {
+      id: String(a.etapa_id),
+      rotulo: repetido(a.etapa_nome) ? `${a.etapa_nome} (${NOME_FUNIL[a.pipeline] ?? a.pipeline})` : String(a.etapa_nome),
+    }])).values()];
+    const escolhida = etapas.find((e) => e.id === this.etapa) ?? etapas[0];
+    return html`<urbi-card titulo=${escolhida ? `Abordagens da etapa ${escolhida.rotulo}` : 'Abordagens por etapa e temperatura'} icone="fa-solid fa-route">
       ${this.dados.etapas_sem_abordagem.length
         ? html`<span slot="acoes"><urbi-botao variante="texto" pequeno icone="fa-solid fa-plus" @click=${() => this.nova()}>Nova abordagem</urbi-botao></span>`
         : ''}
       <urbi-stack>
         <urbi-prosa papel="secundario">A abordagem vira atrasada depois do prazo, contado da entrada na etapa ou do último contato.</urbi-prosa>
         ${etapas.length
-          ? html`<urbi-chips-atalho aria-label="Etapa" .opcoes=${etapas.map((e) => ({ id: e, rotulo: e }))} ativo=${escolhida}
+          ? html`<urbi-chips-atalho aria-label="Etapa" .opcoes=${etapas} ativo=${escolhida!.id}
               @urbi:chip-atalho:click=${(e: CustomEvent<{ id: string }>) => (this.etapa = e.detail.id)}></urbi-chips-atalho>`
           : estadoTela('vazio', { icone: 'fa-solid fa-route', mensagem: 'Nenhuma abordagem ainda' })}
-        ${this.dados.abordagens.filter((a) => a.etapa_nome === escolhida).map((a) => this.linha(a))}
+        ${this.dados.abordagens.filter((a) => String(a.etapa_id) === escolhida?.id).map((a) => this.linha(a))}
       </urbi-stack>
     </urbi-card>`;
   }

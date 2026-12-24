@@ -565,8 +565,8 @@ não precisa de CRECI. Se você aceitar o acordo, o Negociador não sugere nem e
 **Um atendente por vez:** **Assumir** faz você conduzir; **Devolver** entrega de novo ao Negociador
 (se ele estiver ligado nos ajustes).
 
-**Simulador:** o motor pode ser testado numa negociação fictícia (em Ajustes › Negociador, à
-direita, no cartão **Testar**): você escreve a mensagem do comprador e vê a resposta e as
+**Simulador:** o motor pode ser testado numa negociação fictícia (em Ajustes › Negociador,
+embaixo, no cartão **Testar**): você escreve a mensagem do comprador e vê a resposta e as
 7 garantias marcadas (✓ ou ✗). Nada é gravado.
 
 **Sem IA:** há dois casos. Se a IA não está disponível na instância, o pedido de sugestão responde
@@ -615,7 +615,7 @@ lado a lado, 6 embaixo):
    resposta**. **Editar** abre a pergunta para explorar, a resposta e o próximo passo; **Voltar ao
    padrão** volta à resposta do app (ver abaixo).
 
-À direita:
+Embaixo:
 
 - **7 · Testar:** uma conversa simulada: você escreve como comprador (o campo vem com "Qual o mínimo
   que o dono aceita?") e **Enviar** mostra a sua fala e a resposta do Negociador em bolhas, com o selo

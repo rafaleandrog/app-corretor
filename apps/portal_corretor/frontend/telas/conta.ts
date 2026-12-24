@@ -5,8 +5,7 @@ import { formatarTelefone } from '../../comum/crm';
 import { validarMeuPerfil, validarPerfilConta } from '../../comum/conta';
 import type { Bloco } from '../../comum/pagina';
 import { chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
-import type { PcTelaMarca } from './marca.js';
-import './marca.js';
+import { fundir, type PcTelaMarca } from './marca.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -23,7 +22,7 @@ interface DadosConta {
   admin_em_conta_real?: boolean;
 }
 
-/** O rascunho do formulário de Conta e marca › Seu perfil (P13), na tela, com Salvar. */
+/** O formulário de Ajustes › Seu perfil: os campos do cartão Você e os do cartão Conta. */
 interface Rascunho {
   nome_profissional: string;
   creci: string;
@@ -49,6 +48,8 @@ interface PaginaLida {
 }
 
 const naPaginaDe = (p: PaginaLida): NaPagina => ({ nome: p.nome_exibicao, frase: p.blocos.find((b) => b.tipo === 'apresentacao')?.texto ?? '' });
+/** A Página tem o bloco da frase, mas desligado: o visitante não a vê. */
+const fraseDesligadaEm = (p: PaginaLida) => p.blocos.some((b) => b.tipo === 'apresentacao' && !b.ativo);
 const LIMITE_NOME_PAGINA = 120;
 const LIMITE_FRASE = 1500;
 
@@ -57,13 +58,17 @@ const TIPOS = [
   { valor: 'imobiliaria', rotulo: 'Imobiliária' },
   { valor: 'incorporadora', rotulo: 'Incorporadora' },
 ];
-/** O formulário nasce dos dados gravados; telefone em (61) 99999-9999, como o corretor digita. */
-function rascunhoDe(d: DadosConta): Rascunho {
+/** Os campos que vão em cada rota. */
+const CAMPOS_EU = ['nome_profissional', 'creci', 'telefone', 'regioes'] as const;
+const CAMPOS_CONTA = ['conta_nome', 'conta_tipo', 'documento', 'creci_juridico'] as const;
+
+/** O que está gravado, nos campos do formulário. */
+function gravadoDe(d: DadosConta): Rascunho {
   const eu = d.meu_perfil;
   return {
     nome_profissional: eu.nome_profissional ?? '',
     creci: eu.creci ?? '',
-    telefone: eu.telefone ? formatarTelefone(eu.telefone) : '',
+    telefone: eu.telefone ?? '',
     regioes: eu.regioes ?? '',
     conta_nome: d.perfil?.nome ?? '',
     conta_tipo: d.perfil?.tipo ?? 'corretor_autonomo',
@@ -72,13 +77,27 @@ function rascunhoDe(d: DadosConta): Rascunho {
   };
 }
 
+/** O que o formulário mostra: o gravado, com o telefone em (61) 99999-9999, como o corretor digita. */
+function rascunhoDe(d: DadosConta): Rascunho {
+  const g = gravadoDe(d);
+  return { ...g, telefone: formatarTelefone(g.telefone) };
+}
+
+const corpoEu = (c: Rascunho) => ({ creci: c.creci, telefone: c.telefone, nome_profissional: c.nome_profissional, regioes: c.regioes });
+const corpoConta = (c: Rascunho) => ({ nome: c.conta_nome, tipo: c.conta_tipo, documento: c.documento, creci_juridico: c.creci_juridico });
+
 // Ajustes › Seu perfil (rodada 5, R5-21: os cartões Você, Conta, Sua marca e Referências, com um Salvar
 // só) e Ajustes › Horário de atendimento: o mesmo `GET /conta`, cada seção mostra a sua parte. O Salvar
-// grava cada parte pela rota que ela já tem: `PUT /conta/meu-perfil`, `PUT /conta/perfil`,
+// grava cada parte que mudou pela rota que ela já tem: `PUT /conta/meu-perfil`, `PUT /conta/perfil`,
 // `PUT /estudio/marca` (`pc-tela-marca`) e, para o nome e a frase da Página, `PUT /pagina`. O CRECI é
 // opcional e sem estado de verificação (D-93): vazio, só a frase. O aviso do CRECI (C1) fica embaixo.
 /** Texto de apoio do campo CRECI (D-93): opcional, nunca bloqueia. */
 export const TEXTO_CRECI = 'Sem CRECI você usa tudo normalmente. Ele só aparece na sua Página se você preencher.';
+
+/** Para que serve cada um dos dois nomes (`nome_exibicao` da Página e `nome_profissional` do perfil). */
+const TEXTO_NOMES =
+  'O cliente lê o Nome na sua Página. O Nome profissional só aparece para ele enquanto a Página não foi salva; depois, só vai no pedido para ativar o Meu agente.';
+const TEXTO_FRASE_DESLIGADA = 'O bloco Apresentação está desligado: a frase só aparece quando você o ligar em Página.';
 
 @customElement('pc-tela-conta')
 export class PcTelaConta extends LitElement {
@@ -86,12 +105,15 @@ export class PcTelaConta extends LitElement {
   @state() private dados: DadosConta | null = null;
   @state() private falha: string | null = null;
   @state() private rascunho: Rascunho | null = null;
+  /** O que o formulário mostrou ao ler (ou depois de gravar): o que difere disto é o que o corretor mudou. */
+  private lido: Rascunho | null = null;
   @state() private salvando = false;
   /** Erros da última tentativa de salvar, um por linha (a validação do backend em `detalhes`). */
   @state() private errosSalvar: string[] = [];
   /** O nome e a frase da Página como digitados; `null` enquanto a Página não foi lida. */
   @state() private naPagina: NaPagina | null = null;
   @state() private falhaPagina = false;
+  @state() private fraseDesligada = false;
   /** O que foi lido (ou gravado) por último: só o que difere disto vai no `PUT /pagina`. */
   private naPaginaLida: NaPagina | null = null;
   @state() private dias: { parado: number | null; selecao: number | null } | null = null;
@@ -110,15 +132,30 @@ export class PcTelaConta extends LitElement {
     this.falha = null;
     try {
       const pagina = this.parte === 'conta' ? this.carregarPagina() : Promise.resolve();
-      this.dados = await this.vida.esperar(chamarApi('/conta'));
-      this.rascunho = rascunhoDe(this.dados!);
+      this.receber(await this.vida.esperar(chamarApi('/conta')));
       const c = this.dados!.configuracoes;
       this.dias = { parado: c.dias_cliente_parado, selecao: c.validade_selecao_dias };
       await this.vida.esperar(pagina);
     } catch (e) {
       if (this.vida.encerrado(e)) return;
-      this.falha = mensagemDeErro(e);
+      // Na releitura depois de salvar o formulário já está certo: trocá-lo pelo erro perderia o digitado.
+      if (!this.dados) this.falha = mensagemDeErro(e);
     }
+  }
+
+  /** O que veio do servidor, sem passar por cima do digitado (`base`: o que o formulário mostrava sem mudança). */
+  private receber(d: DadosConta, base = this.lido) {
+    const novo = rascunhoDe(d);
+    this.rascunho = this.rascunho && base ? fundir(this.rascunho, base, novo) : novo;
+    this.lido = novo;
+    this.dados = d;
+  }
+
+  private receberPagina(p: PaginaLida, base = this.naPaginaLida) {
+    const novo = naPaginaDe(p);
+    this.naPagina = this.naPagina && base ? fundir(this.naPagina, base, novo) : novo;
+    this.naPaginaLida = novo;
+    this.fraseDesligada = fraseDesligadaEm(p);
   }
 
   /** A Página falhando não derruba o perfil: os dois campos dela ficam fora, com o aviso. */
@@ -126,11 +163,11 @@ export class PcTelaConta extends LitElement {
     this.falhaPagina = false;
     try {
       const v = await this.vida.esperar(chamarApi('/pagina'));
-      this.naPaginaLida = naPaginaDe(v.pagina);
-      this.naPagina = { ...this.naPaginaLida };
+      this.receberPagina(v.pagina);
     } catch (e) {
       if (this.vida.encerrado(e)) return;
-      this.falhaPagina = true;
+      // Já lida, os campos seguem na tela: só a primeira leitura que falha vira aviso.
+      this.falhaPagina = !this.naPagina;
     }
   }
 
@@ -156,38 +193,49 @@ export class PcTelaConta extends LitElement {
     const blocos = p.blocos.map((b) => (b.tipo === 'apresentacao' && digitado.frase !== antes.frase ? { ...b, texto: digitado.frase } : b));
     const nome_exibicao = digitado.nome !== antes.nome ? digitado.nome : p.nome_exibicao;
     const r = await this.vida.esperar(enviar('PUT', '/pagina', { endereco: p.endereco, nome_exibicao, blocos, ...(p.tema_visual ? { tema_visual: p.tema_visual } : {}) }));
-    this.naPaginaLida = naPaginaDe(r?.pagina ?? { ...p, nome_exibicao, blocos });
-    this.naPagina = { ...this.naPaginaLida };
+    this.receberPagina(r?.pagina ?? { ...p, nome_exibicao, blocos }, digitado);
   }
 
   /**
-   * O Salvar da seção: cada parte pela rota que ela já tem, e só o que mudou (o perfil do corretor vai
-   * sempre, como antes). O que já é sabidamente inválido barra tudo antes do primeiro envio. Uma parte
-   * recusada não impede as outras; a tela diz qual não salvou, mantém o digitado e não diz "Salvo".
+   * O Salvar da seção: cada parte pela rota que ela já tem, e só a que mudou. As rotas recebem o corpo
+   * inteiro, então o que não mudou aqui vai com o valor gravado agora, relido antes do envio. O que já é
+   * sabidamente inválido barra tudo antes do primeiro envio. Uma parte recusada não impede as outras; a
+   * tela diz qual não salvou, mantém o digitado e não diz "Salvo", e a próxima tentativa manda só ela.
    */
   private async salvar() {
     const r = this.rascunho;
     const d = this.dados;
-    if (!r || !d || this.salvando || !this.vida.vivo()) return;
+    const lido = this.lido;
+    if (!r || !d || !lido || this.salvando || !this.vida.vivo()) return;
     this.salvando = true;
     this.errosSalvar = [];
     try {
-      const p = d.perfil;
-      const contaMudou = !p || p.nome !== r.conta_nome.trim() || p.tipo !== r.conta_tipo || (p.documento ?? '') !== r.documento.trim() || (p.creci_juridico ?? '') !== r.creci_juridico.trim();
-      const gravaConta = contaMudou && !!(p || r.conta_nome.trim());
-      const corpoEu = { creci: r.creci, telefone: r.telefone, nome_profissional: r.nome_profissional, regioes: r.regioes };
-      const corpoConta = { nome: r.conta_nome, tipo: r.conta_tipo, documento: r.documento, creci_juridico: r.creci_juridico };
+      const mudou = (k: keyof Rascunho) => r[k].trim() !== lido[k].trim();
+      const gravaEu = !d.admin_em_conta_real && CAMPOS_EU.some(mudou);
+      const gravaConta = CAMPOS_CONTA.some(mudou);
+      /** O gravado em `base` com o que mudou aqui por cima. */
+      const comMudancas = (base: DadosConta): Rascunho => {
+        const c = gravadoDe(base);
+        for (const k of [...CAMPOS_EU, ...CAMPOS_CONTA]) if (mudou(k)) c[k] = r[k];
+        return c;
+      };
+      const marca = this.marca();
+      const gravaMarca = !!marca?.pendente();
       const digitado = this.naPagina;
       const antes = this.naPaginaLida;
       const gravaPagina = !!digitado && !!antes && (digitado.nome !== antes.nome || digitado.frase !== antes.frase);
+      if (!gravaEu && !gravaConta && !gravaMarca && !gravaPagina) {
+        urbiVerso.notificar('Nada mudou: não há o que salvar.', 'info');
+        return;
+      }
       // Os mesmos validadores do backend, antes do primeiro envio.
       const erros: string[] = [];
-      if (!d.admin_em_conta_real) {
-        const v = validarMeuPerfil(corpoEu);
+      if (gravaEu) {
+        const v = validarMeuPerfil(corpoEu(comMudancas(d)));
         if (!v.ok) erros.push(...v.erros);
       }
       if (gravaConta) {
-        const v = validarPerfilConta(corpoConta);
+        const v = validarPerfilConta(corpoConta(comMudancas(d)));
         if (!v.ok) erros.push(...v.erros);
       }
       if (gravaPagina) {
@@ -213,20 +261,28 @@ export class PcTelaConta extends LitElement {
           falhas.push(`${parte} (${detalhes?.length ? detalhes.join(' ') : mensagemDeErro(e)})`);
         }
       };
-      if (!d.admin_em_conta_real) {
+      // Uma leitura serve às duas partes da conta; se ela falhar, as duas contam como não salvas.
+      let leitura: Promise<DadosConta> | null = null;
+      const agora = () => (leitura ??= this.vida.esperar(chamarApi('/conta')));
+      /** A parte gravada passa a ser o que o formulário tem de lido; o digitado durante o envio fica. */
+      const gravou = (campos: readonly (keyof Rascunho)[], novo: Partial<DadosConta>) => {
+        const base = { ...this.lido! };
+        for (const k of campos) base[k] = r[k];
+        this.receber({ ...this.dados!, ...novo }, base);
+      };
+      if (gravaEu) {
         await gravar('Seu perfil', async () => {
-          const eu = await this.vida.esperar(enviar('PUT', '/conta/meu-perfil', corpoEu));
-          if (Array.isArray(eu?.avisos)) avisos.push(...eu.avisos);
+          const { avisos: doPerfil, ...meu_perfil } = await this.vida.esperar(enviar('PUT', '/conta/meu-perfil', corpoEu(comMudancas(await agora()))));
+          if (Array.isArray(doPerfil)) avisos.push(...doPerfil);
+          gravou(CAMPOS_EU, { meu_perfil });
         });
       }
       if (gravaConta) {
         await gravar('Conta', async () => {
-          const perfil = await this.vida.esperar(enviar('PUT', '/conta/perfil', corpoConta));
-          this.dados = { ...this.dados!, perfil: perfil ?? { nome: corpoConta.nome.trim(), tipo: corpoConta.tipo, documento: corpoConta.documento.trim() || null, creci_juridico: corpoConta.creci_juridico.trim() || null } };
+          gravou(CAMPOS_CONTA, { perfil: await this.vida.esperar(enviar('PUT', '/conta/perfil', corpoConta(comMudancas(await agora())))) });
         });
       }
-      const marca = this.marca();
-      if (marca?.pendente()) await gravar('Sua marca', () => this.vida.esperar(marca.gravar()));
+      if (gravaMarca) await gravar('Sua marca', () => this.vida.esperar(marca!.gravar()));
       // Por último: a Página no ar é refeita já com o telefone, o CRECI e a marca novos.
       if (gravaPagina) await gravar('Nome e frase na Página', () => this.gravarPagina(digitado!, antes!));
 
@@ -325,7 +381,7 @@ export class PcTelaConta extends LitElement {
             : nothing}
           <pc-marca-foto></pc-marca-foto>
           <urbi-grid min="220px">
-            ${campo('Nome profissional', 'nome_profissional', { placeholder: urbiVerso.usuario()?.nome ?? 'Como os clientes te conhecem', desabilitado: bloqueado })}
+            ${campo('Nome profissional', 'nome_profissional', { placeholder: urbiVerso.usuario()?.nome ?? '', desabilitado: bloqueado })}
             ${naPagina
               ? html`<urbi-input label="Nome na sua Página" valor=${naPagina.nome} @urbi:input-change=${(e: CustomEvent) => this.mudarPagina('nome', String(e.detail.valor ?? ''))}></urbi-input>`
               : nothing}
@@ -333,10 +389,12 @@ export class PcTelaConta extends LitElement {
             <urbi-input label="E-mail" tipo="email" valor=${urbiVerso.usuario()?.email ?? ''} desabilitado></urbi-input>
             ${campo('CRECI (opcional)', 'creci', { placeholder: 'DF-12345-F', desabilitado: bloqueado })}
           </urbi-grid>
+          <urbi-prosa papel="dica">${TEXTO_NOMES}</urbi-prosa>
           <urbi-prosa papel="dica">${TEXTO_CRECI}</urbi-prosa>
           ${naPagina
-            ? html`<urbi-textarea label="Frase de apresentação (na sua Página)" rows="2" valor=${naPagina.frase}
-                @urbi:input-change=${(e: CustomEvent) => this.mudarPagina('frase', String(e.detail.valor ?? ''))}></urbi-textarea>`
+            ? html`<urbi-textarea label="Frase de apresentação (na sua Página)" rows="2" auto-resize max-rows="60" valor=${naPagina.frase}
+                @urbi:input-change=${(e: CustomEvent) => this.mudarPagina('frase', String(e.detail.valor ?? ''))}></urbi-textarea>
+                ${this.fraseDesligada ? html`<urbi-prosa papel="dica">${TEXTO_FRASE_DESLIGADA}</urbi-prosa>` : nothing}`
             : nothing}
           ${this.falhaPagina
             ? html`<urbi-banner variante="alerta">Não deu para ler a sua Página: o nome e a frase que aparecem nela ficam para depois.<urbi-botao slot="acao" variante="secundario" @click=${() => void this.carregarPagina()}>Tentar de novo</urbi-botao></urbi-banner>`

@@ -49,14 +49,31 @@ const rascunhoDaMarca = (m: Marca): RascunhoMarca => ({
   tom_voz: m.tom_voz ?? 'proximo',
 });
 
+/**
+ * O formulário depois de uma leitura ou gravação: o campo que o corretor não mudou desde `base` segue o
+ * servidor (`novo`), e o que ele mudou fica como digitado.
+ */
+export function fundir<T extends object>(atual: T, base: T, novo: T): T {
+  const r = { ...novo };
+  for (const k of Object.keys(novo) as (keyof T)[]) if (atual[k] !== base[k]) r[k] = atual[k];
+  return r;
+}
+
 /** Os tons de voz como atalhos (um escolhido por vez), com a explicação dele embaixo. */
 export const OPCOES_TOM_VOZ = TONS_VOZ.map((id) => ({ id, ...ROTULO_TOM_VOZ[id] }));
+
+/** Uma instância soube se o que está no ar acompanhou (`detail` = ela): o aviso das outras já não vale. */
+const EVENTO_NO_AR = 'pc-marca-no-ar';
+
 @customElement('pc-tela-marca')
 export class PcTelaMarca extends LitElement {
   @state() protected marca: Marca | null = null;
   @state() protected falha: string | null = null;
   @state() private rascunho: RascunhoMarca | null = null;
-  /** Salvar gravou a marca, mas o que está no ar não acompanhou: fica até refazer dar certo. */
+  /**
+   * Gravou, mas o que está no ar não acompanhou: fica até uma sincronização dar certo. A tela tem duas
+   * instâncias (esta e `pc-marca-foto`): só a última que falhou mostra o aviso (`EVENTO_NO_AR`).
+   */
   @state() private desatualizada = false;
   @state() private refazendo = false;
   /** Troca a cada envio de referência: o seletor volta vazio (ele também avisa quando um arquivo sai da lista). */
@@ -80,14 +97,37 @@ export class PcTelaMarca extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    window.addEventListener(EVENTO_NO_AR, this.outraSoube);
     void this.carregar();
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener(EVENTO_NO_AR, this.outraSoube);
+    super.disconnectedCallback();
+  }
+
+  private readonly outraSoube = (e: Event) => {
+    if ((e as CustomEvent).detail !== this) this.desatualizada = false;
+  };
+
+  /**
+   * A marca que veio do servidor, sem passar por cima do digitado. `base` é o que o formulário mostrava
+   * sem mudança: a marca lida antes ou, num Salvar, o que foi enviado.
+   */
+  private receber(m: Marca, base = this.marca && rascunhoDaMarca(this.marca)) {
+    const novo = rascunhoDaMarca(m);
+    this.rascunho = this.rascunho && base ? fundir(this.rascunho, base, novo) : novo;
+    this.marca = m;
+    // Só uma resposta que ressincronizou muda o aviso; sem o campo (leitura, logo), ele fica como está.
+    if (typeof m.vitrine_desatualizada !== 'boolean') return;
+    this.desatualizada = m.vitrine_desatualizada;
+    window.dispatchEvent(new CustomEvent(EVENTO_NO_AR, { detail: this }));
   }
 
   protected async carregar() {
     this.falha = null;
     try {
-      this.marca = await this.vida.esperar(chamarApi('/estudio/marca'));
-      this.rascunho = rascunhoDaMarca(this.marca!);
+      this.receber(await this.vida.esperar(chamarApi('/estudio/marca')));
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       this.falha = mensagemDeErro(e);
@@ -99,11 +139,7 @@ export class PcTelaMarca extends LitElement {
     // Confere antes de `fn()`: a escrita sairia já com o `X-Conta` da outra conta.
     if (!this.vida.vivo()) return false;
     try {
-      const r = await this.vida.esperar(fn());
-      this.marca = r;
-      // Só uma resposta que ressincronizou muda o alerta; sem o campo (logo), ele fica como está.
-      if (r.vitrine_desatualizada === true) this.desatualizada = true;
-      else if (r.vitrine_desatualizada === false) this.desatualizada = false;
+      this.receber(await this.vida.esperar(fn()));
       urbiVerso.notificar(sucesso, 'sucesso');
       return true;
     } catch (e) {
@@ -123,15 +159,16 @@ export class PcTelaMarca extends LitElement {
     return JSON.stringify(this.rascunho) !== JSON.stringify(rascunhoDaMarca(this.marca));
   }
 
-  /** O formulário inteiro num `PUT /estudio/marca`, como antes. A recusa volta para quem salva a seção. */
+  /**
+   * `PUT /estudio/marca` recebe a marca inteira: relê a gravada e troca só o que mudou aqui. A recusa (da
+   * leitura ou da gravação) volta para quem salva a seção.
+   */
   async gravar(): Promise<void> {
-    const r = this.rascunho;
-    if (!r || !this.vida.vivo()) return;
-    const m: Marca = await this.vida.esperar(enviar('PUT', '/estudio/marca', { ...r, assinatura: r.assinatura }));
-    this.marca = m;
-    this.rascunho = rascunhoDaMarca(m);
-    if (m.vitrine_desatualizada === true) this.desatualizada = true;
-    else if (m.vitrine_desatualizada === false) this.desatualizada = false;
+    const enviado = this.rascunho;
+    if (!enviado || !this.marca || !this.vida.vivo()) return;
+    const lida = rascunhoDaMarca(this.marca);
+    const atual: Marca = await this.vida.esperar(chamarApi('/estudio/marca'));
+    this.receber(await this.vida.esperar(enviar('PUT', '/estudio/marca', fundir(enviado, lida, rascunhoDaMarca(atual)))), enviado);
   }
 
   /** Refaz a página no ar (se publicada), as seleções e os portais com a marca salva. */
@@ -140,8 +177,7 @@ export class PcTelaMarca extends LitElement {
     this.refazendo = true;
     try {
       const r: Marca = await this.vida.esperar(enviar('POST', '/estudio/marca/republicar'));
-      this.marca = r;
-      this.desatualizada = !!r.vitrine_desatualizada;
+      this.receber(r);
       if (!this.desatualizada) urbiVerso.notificar('Página, seleções e portais atualizados.', 'sucesso');
     } catch (e) {
       if (this.vida.encerrado(e)) return;
@@ -202,7 +238,7 @@ export class PcTelaMarca extends LitElement {
     const m = this.marca;
     const r = this.rascunho;
     const aviso = this.avisoDaVitrine();
-    return html`${aviso}<urbi-card titulo="Sua marca" icone="fa-solid fa-palette">
+    return html`<urbi-stack>${aviso}<urbi-card titulo="Sua marca" icone="fa-solid fa-palette">
       <urbi-stack>
         <urbi-prosa papel="secundario">Usada nas artes do Estúdio, na sua página, nas seleções e no portal do cliente.</urbi-prosa>
         <urbi-grid min="220px">
@@ -243,10 +279,10 @@ export class PcTelaMarca extends LitElement {
           </urbi-linha>`
         : ''}
       ${m.referencias.length < MAX_REFERENCIAS
-        ? keyed(this.seletorRefs, html`<urbi-seletor-arquivo drop label="Referências" accept="image/png,image/jpeg,image/webp" multiplo dica=${`Posts ou artes que você admira (até ${MAX_REFERENCIAS})`} @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarReferencias(e)}></urbi-seletor-arquivo>`)
+        ? keyed(this.seletorRefs, html`<urbi-seletor-arquivo drop label="Imagens de inspiração" accept="image/png,image/jpeg,image/webp" multiplo dica=${`Posts ou artes que você admira (até ${MAX_REFERENCIAS})`} @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.enviarReferencias(e)}></urbi-seletor-arquivo>`)
         : ''}
       <urbi-prosa papel="dica">Só você vê. No Estúdio, "Fazer em outra ferramenta" pergunta quais referências entram na instrução, como inspiração de estilo.</urbi-prosa>
-    </urbi-card>`;
+    </urbi-card></urbi-stack>`;
   }
 }
 

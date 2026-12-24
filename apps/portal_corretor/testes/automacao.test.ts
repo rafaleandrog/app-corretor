@@ -11,6 +11,7 @@ import {
   linhaDoDisparo,
   regraAtiva,
   regraDoCatalogo,
+  textoDaRegra,
   REGRAS,
   validarAlteracaoRegra,
 } from '../comum/automacao';
@@ -66,6 +67,10 @@ test('catálogo: cinco regras, 1 a 4 ligadas e 5 desligada por padrão, com as f
   assert.deepEqual(regraAtiva([], { lembrete_visita_horas: 48 }, 'visita_lembrete'), { ativa: true, dias: 48 });
   assert.deepEqual(regraAtiva([{ chave: 'visita_lembrete', ativa: true, dias: 5 }], { lembrete_visita_horas: 0 }, 'visita_lembrete'), { ativa: false, dias: 24 });
   assert.deepEqual(regraAtiva([], null, 'visita_lembrete'), { ativa: true, dias: 24 });
+});
+
+test('o texto da regra no Início cita o nome do catálogo', () => {
+  assert.equal(textoDaRegra('lead_novo', null), 'Regra pronta “Cliente novo”: chegou um pedido pela sua página.');
 });
 
 test('validação do PUT: faixa por regra, booleano, regra sem número', () => {

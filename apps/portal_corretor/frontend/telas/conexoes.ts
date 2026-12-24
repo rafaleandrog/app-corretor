@@ -71,6 +71,8 @@ export class PcTelaConexoes extends LitElement {
         try {
           const r = await this.vida.esperar(enviar('POST', '/conexoes/instagram/retorno', { code }));
           urbiVerso.notificar(`Instagram conectado${r.usuario ? `: @${r.usuario}` : ''}.`, 'sucesso');
+          // O menu de Ajustes já leu o estado de antes da conexão: relê, como em `desconectar`.
+          window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
           if (r.aviso) await this.vida.esperar(urbiVerso.alertar({ titulo: 'Atenção', mensagem: r.aviso, tipo: 'alerta' }));
         } catch (e) {
           if (this.vida.encerrado(e)) return;
@@ -198,7 +200,7 @@ export class PcTelaConexoes extends LitElement {
             ? html`<urbi-botao icone="fa-solid fa-rotate" ?carregando=${this.ocupado} @click=${() => this.conectar()}>Reconectar</urbi-botao>`
             : html`<urbi-botao variante="secundario" icone="fa-solid fa-vial" ?carregando=${this.testando} @click=${() => void this.testar()}>Testar publicação</urbi-botao>`}
           <urbi-dropdown flutuante>
-            <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis-vertical" title="Mais ações" aria-label="Mais ações"></urbi-botao>
+            <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis-vertical" title="Mais ações" ariaLabel="Mais ações"></urbi-botao>
             <urbi-stack slot="menu">
               <urbi-dropdown-item icone="fa-solid fa-link-slash" @urbi:dropdown-select=${(e: Event) => (fecharMenu(e), void this.desconectar())}>Desconectar</urbi-dropdown-item>
             </urbi-stack>

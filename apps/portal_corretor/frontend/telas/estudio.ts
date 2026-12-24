@@ -599,8 +599,8 @@ export class Estudio {
     await formularioQueSalva({
       titulo: 'Usar outra ferramenta',
       mensagem: refs.length
-        ? 'A descrição muda para a ferramenta escolhida. Marque as referências que entram (elas ficam em Ajustes › Conta e marca).'
-        : 'A descrição muda para a ferramenta escolhida. Quer mandar referências (posts que você admira)? Envie em Ajustes › Conta e marca.',
+        ? 'A descrição muda para a ferramenta escolhida. Marque as referências que entram (elas ficam em Ajustes › Seu perfil).'
+        : 'A descrição muda para a ferramenta escolhida. Quer mandar referências (posts que você admira)? Envie em Ajustes › Seu perfil.',
       campos: [
         { nome: 'ferramenta', tipo: 'selecao', rotulo: 'Ferramenta', valor: this.instrucoes[p.id]?.ferramenta ?? 'canva', opcoes: FERRAMENTAS_NA_TELA },
         ...refs.map((r, i): CampoFormulario => ({ nome: `r_${r.id}`, tipo: 'booleano', rotulo: `Referência ${i + 1}`, valor: true })),
@@ -1155,7 +1155,7 @@ export class Estudio {
         : 'O Instagram não está conectado.';
     return html`<urbi-banner variante="info">
       ${porque} Para publicar, baixe as imagens e a legenda e publique pelo Instagram; depois marque "Publiquei por fora" no Mais.
-      ${this.conexao.disponivel ? html`<urbi-botao slot="acao" pequeno variante="secundario" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Conexões</urbi-botao>` : nothing}
+      ${this.conexao.disponivel ? html`<urbi-botao slot="acao" pequeno variante="secundario" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Instagram e Canva</urbi-botao>` : nothing}
     </urbi-banner>`;
   }
 

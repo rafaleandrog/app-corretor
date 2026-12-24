@@ -33,6 +33,7 @@ export const abaAtual = (): AbaAjustes => abaDaUrl(ABAS_AJUSTES_IDS, OPCOES_ABA_
 
 /** O texto de apoio que fica embaixo da seção, onde ele diz o que os cartões não dizem. */
 const NOTA: Partial<Record<AbaAjustes, string>> = {
+  privacidade: 'Os dados dos seus clientes são só da sua conta: nenhum outro corretor os vê. O portal do cliente não exibe o cadastro dele (nome, telefone e e-mail).',
   instagram: 'A conexão é da sua conta: ninguém de outra conta usa nem vê, e você pode desconectar quando quiser.',
   avisos: 'São as regras prontas do app: cada uma cria tarefas e avisos no Início. "Sem resposta" e "Proposta que vence" rodam uma vez por dia; "Cliente novo", "Visita marcada" e "Pós-venda" reagem na hora. Cada tarefa nasce uma vez só, mesmo que a regra rode de novo; tarefa que você apagou não volta. Nada é enviado ao cliente sozinho. Por onde o aviso chega (celular, e-mail) é uma preferência da plataforma, não do app.',
   funil: 'Use de 3 a 5 etapas abertas no funil de compra. Mais que isso esconde o que importa. "Conta como" liga a etapa a um ponto do caminho (Novo, Atendimento, Visita ou Proposta): é o que calcula as taxas do funil e escolhe a próxima abordagem. Etapa com negócio aberto não pode sair. Ganho e Perdido são fixos e ficam no fim. As regras prontas que criam tarefas e avisos ficam em Avisos.',
@@ -260,7 +261,7 @@ export function renderAjustes(atualizar: () => void) {
   );
 }
 
-/** Aviso do CRECI (D-93, C1) na direita de Conta e marca: só quando nem o seu nem o jurídico existem. */
+/** Aviso do CRECI (D-93, C1) embaixo de Seu perfil: só quando nem o seu nem o jurídico existem. */
 @customElement('pc-ajustes-aviso-creci')
 export class PcAjustesAvisoCreci extends LitElement {
   @state() private semCreci = false;

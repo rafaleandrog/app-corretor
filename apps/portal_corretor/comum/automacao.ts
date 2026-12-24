@@ -139,7 +139,7 @@ export const tituloPosVenda = (nome: string) => curto(`Pedir indicação e depoi
 export function textoDaRegra(chave: string, dias: number | null): string {
   switch (chave) {
     case 'lead_novo':
-      return 'Regra pronta “Lead novo”: chegou um pedido pela sua página.';
+      return `Regra pronta “${regraDoCatalogo(chave)!.titulo}”: chegou um pedido pela sua página.`;
     case 'sem_resposta':
       return `Regra pronta “Sem resposta”: negócio aberto e nenhuma conversa há mais de ${dias ?? 3} dia(s).`;
     case 'proposta_vencendo':

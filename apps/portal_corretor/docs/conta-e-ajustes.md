@@ -6,7 +6,8 @@ descricao: A tela de Ajustes (Seu perfil, Horário de atendimento, Privacidade, 
 # Conta e ajustes
 
 **Ajustes** é a última tela do menu. À esquerda, as seções em quatro grupos; à direita, a seção aberta, com o
-título, uma frase e os cartões dela (até quatro). No celular, o menu é uma página e cada seção é outra, com o
+título, uma frase e os cartões dela (até quatro). Agentes e Negociador são diferentes: abrem direto nos
+cartões, sem título nem frase em cima, e têm mais de quatro. No celular, o menu é uma página e cada seção é outra, com o
 **Voltar** para Ajustes.
 
 | Grupo | Seções |
@@ -41,22 +42,32 @@ link direto, e recarregar a tela volta à mesma seção. Os endereços antigos c
 
 - `/conta`, `/ajustes/marca` e `?aba=marca` abrem Seu perfil;
 - `/ajustes/conexoes` e `?aba=conexoes` (o retorno do Instagram) abrem Instagram e Canva;
-- `/ajustes/<seção>` abre a seção (`/ajustes/funil`, `/ajustes/negociador`, `/ajustes/mensageiro`…).
+- `/ajustes/<seção>` abre a seção (`/ajustes/funil`, `/ajustes/negociador`…);
+- `/ajustes/mensageiro` abre Agentes com o Mensageiro escolhido.
 
 ## Salvar em Seu perfil
 
-Um **Salvar** grava cada parte que mudou: o seu perfil, a conta, a marca e, quando o nome ou a frase da
-Página mudaram, a Página (só esses dois campos; os outros blocos, o tema e a publicação ficam como estão).
+Um **Salvar** grava só as partes que você mudou: o seu perfil, a conta, a marca e, quando o nome ou a frase
+da Página mudaram, a Página (só esses dois campos; os outros blocos, o tema e a publicação ficam como estão).
+Antes de gravar, o app lê de novo o que está salvo: o campo que você não mudou fica com o valor de agora,
+mesmo que ele tenha sido mudado em outra aba. Se nada mudou, nada é gravado e a tela diz "Nada mudou: não há
+o que salvar."
+
 Um dado inválido barra tudo antes do envio. Se uma parte for recusada, as outras são gravadas, a tela diz
-qual não salvou e o que você digitou continua lá, sem aviso de "Salvo".
+qual não salvou e o que você digitou continua lá, sem aviso de "Salvo"; salvar de novo manda só a parte que
+faltou. O que você digitar enquanto o app salva também continua na tela, para o próximo **Salvar**.
 
 ## Seu perfil › Você
 
 - **Foto**: aparece na sua página, nas seleções e no portal; é salva ao escolher o arquivo.
-- **Nome profissional**: o nome com que os clientes te conhecem. É o nome sugerido da sua página antes da
-  primeira gravação. Sem ele, vale o seu nome de usuário da plataforma.
-- **Nome na sua Página**: o nome que aparece na Página, na seleção e no portal.
-- **Frase de apresentação**: o texto do bloco Apresentação da Página.
+- **Nome na sua Página**: o nome que o cliente lê na Página, nas seleções e no portal. É também o nome das
+  artes do Estúdio.
+- **Nome profissional**: vale enquanto a sua Página ainda não foi salva: sugere o nome e o endereço dela e
+  aparece nas seleções e no portal. Depois disso, quem aparece é o **Nome na sua Página**, e mudar um não muda
+  o outro. O nome profissional também vai no pedido de ativação do [Meu agente](conectar-seu-agente.md). Sem
+  ele, vale o seu nome de usuário da plataforma.
+- **Frase de apresentação**: o texto do bloco Apresentação da Página. Com esse bloco desligado, a tela avisa
+  que a frase só aparece quando você o ligar em **Página**.
 - **E-mail**: o da sua conta na plataforma, só para leitura.
 - **Regiões que atende**: texto livre, por exemplo "Lago Sul, Sudoeste, Jardim Botânico".
 

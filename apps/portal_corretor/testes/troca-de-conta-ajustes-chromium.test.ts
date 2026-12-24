@@ -315,3 +315,19 @@ for (const modo of MODOS) {
     });
   });
 }
+
+// Retorno da Meta: o menu leu o estado antes de o Instagram conectar, então precisa reler depois.
+test('Conexões: conectar com sucesso no retorno do Instagram relê o menu de Ajustes', async (t) => {
+  // O mesmo retorno sem sucesso (state que não confere) dá a conta das leituras do menu sem a releitura.
+  const leituras = async (state: string) => {
+    let n = -1;
+    await cenario(t, 'conta única trocada pelo shell', `/ajustes/conexoes?code=c1&state=${state}`, `sessionStorage.setItem('pc-instagram-state', 's1');`, async (p) => {
+      // `/negociador/config` só o menu lê.
+      n = await p.evaluate(() => (window as any).chamadas.filter((c: string) => c.startsWith('GET /negociador/config ')).length);
+    });
+    return n;
+  };
+  const semConectar = await leituras('outro');
+  if (semConectar < 0) return; // sem Playwright
+  assert.equal(await leituras('s1'), semConectar + 1, 'o menu releu o estado depois de conectar');
+});

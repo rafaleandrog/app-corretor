@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 // Ajustes (rodada 5, R5-21, #465) no DOM de verdade (Chromium): o Salvar de Seu perfil, que grava por mais de
 // uma rota (uma recusa não vira "Salvo" nem apaga o digitado; o resto da Página não é tocado; a troca de conta
 // não grava na conta errada), o Horário sem o lembrete de visita, o menu e a seção como páginas no celular e a
-// forma de cada seção (até quatro cartões, sem `style=`). Os `urbi-*` são elementos sem registro. Sem
+// forma de cada seção (até quatro cartões, sem `style=`). O Salvar manda só o que mudou, com o resto relido. Os `urbi-*` são elementos sem registro. Sem
 // Playwright, pula.
 
 function playwright(): any {
@@ -32,7 +32,10 @@ window.avisos = [];
 window.falhas = {};
 window.portoes = {};
 window.conta = 100;
-window.marca = { cor_primaria: '#123456', cor_secundaria: '#abcdef', estilo: 'moderno', assinatura: null, tom_de_voz: null, logo_url: null, foto_url: null, referencias: [] };
+window.marca = { cor_primaria: '#123456', cor_secundaria: '#abcdef', estilo: 'moderno', assinatura: null, tom_voz: 'proximo', logo_url: null, foto_url: null, referencias: [] };
+window.perfil = { nome: 'Imobiliária Marina', tipo: 'corretor_autonomo', documento: null, creci_juridico: null };
+window.eu = { creci: null, telefone: '+5561999990000', nome_profissional: 'Marina', regioes: 'Lago Sul' };
+window.noAr = true;
 window.pagina = { endereco: 'marina', nome_exibicao: 'Marina Souza', blocos: ${JSON.stringify(BLOCOS)}, tema_visual: 'miami', publicada_em: '2026-11-03T12:00:00.000Z' };
 window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
@@ -46,16 +49,20 @@ window.urbiVerso = {
     const metodo = op?.method ?? 'GET';
     const [caminho] = rota.split('?');
     const chave = metodo + ' ' + caminho;
-    window.chamadas.push({ chave, corpo: op?.body ? JSON.parse(op.body) : undefined });
+    window.chamadas.push({ chave, corpo: typeof op?.body === 'string' ? JSON.parse(op.body) : undefined });
     if (window.portoes[chave]) await window.portoes[chave];
-    if (window.falhas[chave]) throw Object.assign(new Error(window.falhas[chave]), { status: 422 });
+    if (window.falhas[chave]) throw Object.assign(new Error(window.falhas[chave]), { status: 422, codigo: 'DADOS_INVALIDOS' });
     if (chave === 'GET /conta') return {
-      perfil: { nome: 'Imobiliária Marina', tipo: 'corretor_autonomo', documento: null, creci_juridico: null },
+      perfil: structuredClone(window.perfil),
       configuracoes: { prazo_primeiro_atendimento_min: 30, dias_cliente_parado: 7, validade_selecao_dias: 15, lembrete_visita_horas: 2 },
-      meu_perfil: { creci: null, telefone: '61999990000', nome_profissional: 'Marina', regioes: 'Lago Sul' },
+      meu_perfil: structuredClone(window.eu),
     };
+    // Como o backend: a linha gravada volta inteira.
+    if (chave === 'PUT /conta/meu-perfil') return { ...(window.eu = { ...window.eu, ...JSON.parse(op.body) }), avisos: [] };
+    if (chave === 'PUT /conta/perfil') return { ...(window.perfil = { ...window.perfil, ...JSON.parse(op.body) }) };
     if (chave === 'GET /estudio/marca') return structuredClone(window.marca);
-    if (chave === 'PUT /estudio/marca') return Object.assign(window.marca, JSON.parse(op.body));
+    if (chave === 'PUT /estudio/marca') return { ...Object.assign(window.marca, JSON.parse(op.body)), vitrine_desatualizada: !window.noAr };
+    if (chave === 'POST /estudio/marca/arquivos' || chave === 'POST /estudio/marca/republicar') return { ...structuredClone(window.marca), vitrine_desatualizada: !window.noAr };
     if (chave === 'GET /pagina') return { pagina: structuredClone(window.pagina), numeros: {} };
     if (chave === 'PUT /pagina') return { pagina: Object.assign(window.pagina, JSON.parse(op.body)) };
     if (chave === 'GET /conexoes') return { instagram: null, disponivel: true, retorno: 'https://app.exemplo/r' };
@@ -91,6 +98,8 @@ window.digitar = (rotulo, valor) => {
   e.setAttribute('valor', valor);
   e.dispatchEvent(new CustomEvent(tipo, { detail: { valor }, bubbles: true, composed: true }));
 };
+window.abrir = (id) => window.todos('urbi-nav')[0].dispatchEvent(new CustomEvent('urbi:nav-selecionar', { detail: { id }, bubbles: true, composed: true }));
+window.prender = (chave) => { window.portoes[chave] = new Promise((ok) => (window.soltar = () => { delete window.portoes[chave]; ok(); })); };
 window.salvar = () => window.todos('urbi-botao').find((b) => b.textContent.trim() === 'Salvar').click();
 window.banners = () => window.todos('urbi-banner').map((b) => b.textContent.replace(/\\s+/g, ' ').trim());
 window.valor = (rotulo) => window.todos('[label]').find((x) => x.getAttribute('label') === rotulo)?.getAttribute('valor');
@@ -128,8 +137,12 @@ function caso(nome: string, endereco: string, fn: (p: any) => Promise<void>, lar
   });
 }
 
-caso('salvar sem mexer no nome nem na frase não toca na Página nem na marca', '/ajustes', async (p) => {
-  await p.evaluate(() => (window as any).salvar());
+caso('muda só o telefone: só o perfil é gravado; Página, conta e marca não', '/ajustes', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('WhatsApp', '(61) 98888-0000');
+    w.salvar();
+  });
   await esperar(p);
   assert.deepEqual((await gravacoes(p)).map((c) => c.chave), ['PUT /conta/meu-perfil']);
 });
@@ -157,6 +170,7 @@ caso('uma parte recusada: diz qual não salvou, mantém o digitado e não afirma
   await p.evaluate(() => {
     const w = window as any;
     w.falhas['PUT /pagina'] = 'Este endereço já está em uso.';
+    w.digitar('WhatsApp', '(61) 98888-0000');
     w.digitar('Nome na sua Página', 'Marina Imóveis');
     w.digitar('Cor principal', '#000000');
     w.salvar();
@@ -167,7 +181,7 @@ caso('uma parte recusada: diz qual não salvou, mantém o digitado e não afirma
   assert.match(banner, /Salvou: Seu perfil, Sua marca\./);
   assert.equal(await p.evaluate(() => (window as any).valor('Nome na sua Página')), 'Marina Imóveis');
   assert.deepEqual(await p.evaluate(() => (window as any).avisos), []);
-  // Tentar de novo grava o que faltou.
+  // Tentar de novo grava só o que faltou.
   await p.evaluate(() => {
     const w = window as any;
     delete w.falhas['PUT /pagina'];
@@ -175,7 +189,7 @@ caso('uma parte recusada: diz qual não salvou, mantém o digitado e não afirma
     w.salvar();
   });
   await esperar(p);
-  assert.deepEqual((await gravacoes(p)).map((c) => c.chave), ['PUT /conta/meu-perfil', 'PUT /pagina']);
+  assert.deepEqual((await gravacoes(p)).map((c) => c.chave), ['PUT /pagina']);
   assert.deepEqual(await p.evaluate(() => (window as any).avisos), ['Salvo.']);
 });
 
@@ -193,9 +207,9 @@ caso('nome da Página vazio barra tudo antes do primeiro envio', '/ajustes', asy
 caso('troca de conta no meio do Salvar: nada mais é enviado nem avisado', '/ajustes', async (p) => {
   await p.evaluate(() => {
     const w = window as any;
-    let soltar: () => void;
-    w.portoes['PUT /conta/meu-perfil'] = new Promise<void>((ok) => (soltar = ok));
-    w.soltar = () => soltar();
+    w.prender('PUT /conta/meu-perfil');
+    w.digitar('WhatsApp', '(61) 98888-0000');
+    w.digitar('Nome da conta', 'Outra');
     w.digitar('Nome na sua Página', 'Marina Imóveis');
     w.digitar('Cor principal', '#000000');
     w.salvar();
@@ -219,6 +233,227 @@ caso('Horário de atendimento grava os dois prazos sem o lembrete de visita', '/
   });
   await esperar(p);
   assert.deepEqual(await gravacoes(p), [{ chave: 'PUT /conta/configuracoes', corpo: { prazo_primeiro_atendimento_min: 30, dias_cliente_parado: 9, validade_selecao_dias: 15 } }]);
+});
+
+const chaves = async (p: any) => (await gravacoes(p)).map((c) => c.chave);
+const avisos = (p: any): Promise<string[]> => p.evaluate(() => (window as any).avisos);
+const valor = (p: any, rotulo: string): Promise<string> => p.evaluate((r: string) => (window as any).valor(r), rotulo);
+
+caso('nada mudado: nenhum PUT, e o aviso não diz "Salvo."', '/ajustes', async (p) => {
+  await p.evaluate(() => (window as any).salvar());
+  await esperar(p);
+  assert.deepEqual(await gravacoes(p), []);
+  assert.deepEqual(await avisos(p), ['Nada mudou: não há o que salvar.']);
+});
+
+caso('muda só a cor: PUT só da marca, com o resto como está gravado agora', '/ajustes', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('Cor principal', '#000000');
+    w.marca.assinatura = 'De outra aba';
+    w.salvar();
+  });
+  await esperar(p);
+  assert.deepEqual(await gravacoes(p), [{ chave: 'PUT /estudio/marca', corpo: { cor_primaria: '#000000', cor_secundaria: '#abcdef', estilo: 'moderno', assinatura: 'De outra aba', tom_voz: 'proximo' } }]);
+  assert.equal(await valor(p, 'Assinatura curta (opcional)'), 'De outra aba');
+});
+
+caso('muda só o telefone enquanto outra aba mudou o CRECI: vai o telefone novo com o CRECI da outra aba', '/ajustes', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('WhatsApp', '(61) 98888-0000');
+    w.eu.creci = 'DF-12345-F';
+    w.salvar();
+  });
+  await esperar(p);
+  assert.deepEqual(await gravacoes(p), [{ chave: 'PUT /conta/meu-perfil', corpo: { creci: 'DF-12345-F', telefone: '(61) 98888-0000', nome_profissional: 'Marina', regioes: 'Lago Sul' } }]);
+  assert.equal(await valor(p, 'CRECI (opcional)'), 'DF-12345-F');
+});
+
+caso('o perfil grava e a conta falha: o segundo Salvar manda só a conta; uma leitura serve às duas', '/ajustes', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.falhas['PUT /conta/perfil'] = 'Recusado.';
+    w.digitar('Regiões que atende', 'Sudoeste');
+    w.digitar('Nome da conta', 'Marina Imóveis');
+    w.chamadas = [];
+    w.salvar();
+  });
+  await esperar(p);
+  assert.deepEqual(await chaves(p), ['PUT /conta/meu-perfil', 'PUT /conta/perfil']);
+  // Depois de salvar, o menu e o aviso do CRECI também releem /conta: aqui contam só as chamadas do Salvar.
+  const todas: Chamada[] = await p.evaluate(() => (window as any).chamadas);
+  assert.deepEqual(todas.slice(0, 3).map((c) => c.chave), ['GET /conta', 'PUT /conta/meu-perfil', 'PUT /conta/perfil']);
+  assert.equal(await valor(p, 'Nome da conta'), 'Marina Imóveis');
+  assert.deepEqual(await avisos(p), []);
+  await p.evaluate(() => {
+    const w = window as any;
+    delete w.falhas['PUT /conta/perfil'];
+    w.chamadas = [];
+    w.salvar();
+  });
+  await esperar(p);
+  assert.deepEqual(await gravacoes(p), [{ chave: 'PUT /conta/perfil', corpo: { nome: 'Marina Imóveis', tipo: 'corretor_autonomo', documento: '', creci_juridico: '' } }]);
+  assert.deepEqual(await avisos(p), ['Salvo.']);
+});
+
+caso('a releitura antes de gravar falha: a parte conta como não salva e nada dela é enviado', '/ajustes', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('WhatsApp', '(61) 98888-0000');
+    w.falhas['GET /conta'] = 'Fora do ar.';
+    w.salvar();
+  });
+  await esperar(p);
+  assert.deepEqual(await gravacoes(p), []);
+  assert.match((await p.evaluate(() => (window as any).banners() as string[])).join(' '), /Não salvou: Seu perfil \(/);
+  assert.equal(await valor(p, 'WhatsApp'), '(61) 98888-0000');
+  assert.deepEqual(await avisos(p), []);
+});
+
+caso('o digitado durante o envio (no perfil, na Página e na marca) fica e vai no próximo Salvar', '/ajustes', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('WhatsApp', '(61) 98888-0000');
+    w.digitar('Nome na sua Página', 'Marina Imóveis');
+    w.digitar('Cor principal', '#000000');
+    w.prender('PUT /conta/meu-perfil');
+    w.salvar();
+  });
+  await esperar(p);
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('Regiões que atende', 'Durante o perfil');
+    w.digitar('Frase de apresentação (na sua Página)', 'Durante o perfil');
+    const solta = w.soltar;
+    w.prender('PUT /estudio/marca');
+    solta();
+  });
+  await esperar(p);
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('Assinatura curta (opcional)', 'Durante a marca');
+    const solta = w.soltar;
+    w.prender('PUT /pagina');
+    solta();
+  });
+  await esperar(p);
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('Nome na sua Página', 'Durante a Página');
+    w.soltar();
+  });
+  await esperar(p);
+  assert.deepEqual(await avisos(p), ['Salvo.']);
+  assert.deepEqual(
+    await Promise.all(['WhatsApp', 'Regiões que atende', 'Frase de apresentação (na sua Página)', 'Assinatura curta (opcional)', 'Nome na sua Página'].map((r) => valor(p, r))),
+    ['(61) 98888-0000', 'Durante o perfil', 'Durante o perfil', 'Durante a marca', 'Durante a Página'],
+  );
+  await p.evaluate(() => {
+    const w = window as any;
+    w.chamadas = [];
+    w.salvar();
+  });
+  await esperar(p);
+  const g = await gravacoes(p);
+  assert.deepEqual(g.map((c) => c.chave), ['PUT /conta/meu-perfil', 'PUT /estudio/marca', 'PUT /pagina']);
+  assert.deepEqual([g[0].corpo.regioes, g[1].corpo.assinatura, g[2].corpo.nome_exibicao, g[2].corpo.blocos[0].texto], ['Durante o perfil', 'Durante a marca', 'Durante a Página', 'Durante o perfil']);
+});
+
+caso('conta ainda sem perfil: o nome digitado a cria', '/ajustes', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.perfil = null;
+    w.eu = { creci: null, telefone: null, nome_profissional: null, regioes: null };
+    w.abrir('avisos');
+  });
+  await esperar(p);
+  await p.evaluate(() => (window as any).abrir('conta'));
+  await esperar(p);
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('Nome da conta', 'Marina');
+    w.digitar('WhatsApp', '61988880000');
+    w.salvar();
+  });
+  await esperar(p);
+  assert.deepEqual(await gravacoes(p), [
+    { chave: 'PUT /conta/meu-perfil', corpo: { creci: '', telefone: '61988880000', nome_profissional: '', regioes: '' } },
+    { chave: 'PUT /conta/perfil', corpo: { nome: 'Marina', tipo: 'corretor_autonomo', documento: '', creci_juridico: '' } },
+  ]);
+});
+
+caso('bloco Apresentação desligado: a dica avisa que a frase não aparece; ligado, não há dica', '/ajustes', async (p) => {
+  const dicas = () => p.evaluate(() => (window as any).todos('urbi-prosa').filter((x: any) => /bloco Apresentação está desligado/.test(x.textContent)).length);
+  assert.equal(await dicas(), 0);
+  // A frase inteira cabe na tela: a caixa cresce com o texto.
+  assert.equal(await p.evaluate(() => (window as any).todos('urbi-textarea')[0].hasAttribute('auto-resize')), true);
+  await p.evaluate(() => {
+    const w = window as any;
+    w.pagina.blocos[0].ativo = false;
+    w.abrir('avisos');
+  });
+  await esperar(p);
+  await p.evaluate(() => (window as any).abrir('conta'));
+  await esperar(p);
+  assert.equal(await dicas(), 1);
+});
+
+caso('marca que não acompanhou no ar: um aviso só, que some quando a foto, a marca ou o botão sincroniza', '/ajustes', async (p) => {
+  const noAr = () => p.evaluate(() => (window as any).banners().filter((b: string) => /ainda mostram a marca anterior/.test(b)).length);
+  const foto = (acompanha: boolean) =>
+    p.evaluate((ok: boolean) => {
+      const w = window as any;
+      w.noAr = ok;
+      const s = w.todos('urbi-seletor-arquivo').find((x: any) => x.getAttribute('label') === 'Sua foto (opcional)');
+      s.dispatchEvent(new CustomEvent('urbi:seletor-arquivo-change', { detail: { arquivos: [new File(['x'], 'f.png', { type: 'image/png' })] }, bubbles: true, composed: true }));
+    }, acompanha);
+  const cor = (valorNovo: string, acompanha: boolean) =>
+    p.evaluate(([v, ok]: [string, boolean]) => {
+      const w = window as any;
+      w.noAr = ok;
+      w.digitar('Cor principal', v);
+      w.salvar();
+    }, [valorNovo, acompanha]);
+  await foto(false);
+  await esperar(p);
+  assert.equal(await noAr(), 1);
+  await cor('#000001', false);
+  await esperar(p);
+  assert.equal(await noAr(), 1, 'as duas falharam: um aviso');
+  await foto(true);
+  await esperar(p);
+  assert.equal(await noAr(), 0, 'a foto sincronizou tudo');
+  await foto(false);
+  await esperar(p);
+  await cor('#000002', true);
+  await esperar(p);
+  assert.equal(await noAr(), 0, 'a marca sincronizou tudo');
+  await foto(false);
+  await esperar(p);
+  await p.evaluate(() => {
+    const w = window as any;
+    w.noAr = true;
+    w.digitar('Assinatura curta (opcional)', 'Não salva');
+    w.todos('urbi-botao').find((b: any) => b.textContent.trim() === 'Atualizar o que está no ar').click();
+  });
+  await esperar(p);
+  assert.equal(await noAr(), 0, 'o botão sincronizou tudo');
+  assert.equal(await valor(p, 'Assinatura curta (opcional)'), 'Não salva');
+});
+
+caso('Horário de atendimento recusado: a mensagem na tela, o digitado fica e nada diz "Salvo."', '/ajustes?aba=atendimento', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.falhas['PUT /conta/configuracoes'] = 'Confira as configurações.';
+    w.digitar('Cliente parado depois de (dias)', 9);
+    w.salvar();
+  });
+  await esperar(p);
+  assert.deepEqual(await chaves(p), ['PUT /conta/configuracoes']);
+  assert.match((await p.evaluate(() => (window as any).banners() as string[])).join(' '), /Confira as configurações\./);
+  assert.equal(await p.evaluate(() => (window as any).todos('urbi-input-numero')[0].valor), 9);
+  assert.deepEqual(await avisos(p), []);
 });
 
 caso('cada seção: até quatro cartões na direita, sem style=, e o cabeçalho com a frase de estado', '/ajustes', async (p) => {

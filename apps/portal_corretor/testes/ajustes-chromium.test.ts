@@ -303,3 +303,147 @@ test('Ajustes no Chromium: menu em grupos à esquerda, seção à direita, ?aba=
     await navegador.close();
   }
 });
+
+const ENTRADA_FUNIL = `
+import { render, html } from 'lit';
+import './frontend/telas/funil-ajustes';
+const etapa = (id, pipeline, nome) => ({ id, pipeline, nome, tipo: 'aberta', probabilidade: 0.2, ativa: true, marco: null });
+window.banco = [etapa(1, 'compra', 'Proposta'), etapa(2, 'venda_captacao', 'Proposta')];
+window.puts = [];
+let proximo = 100;
+const abordagem = (id, etapa_id, pipeline, etapa_nome) => ({ id, etapa_id, pipeline, etapa_nome, temperatura: 'quente', abordagem: 'Texto ' + pipeline, canal_sugerido: 'whatsapp', prazo_horas: 24 });
+window.urbiVerso = {
+  subRota: () => '/ajustes',
+  href: (s) => '/portal_corretor' + s,
+  navegarSub: () => {},
+  contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } }),
+  notificar: () => {},
+  formulario: async () => window.resposta,
+  api: async (rota, op) => {
+    if (op?.method === 'PUT') {
+      const pipeline = rota.split('/').pop();
+      const { etapas } = JSON.parse(op.body);
+      window.puts.push([pipeline, etapas.map((e) => e.nome)]);
+      await window.segurar;
+      window.banco = [...window.banco.filter((e) => e.pipeline !== pipeline), ...etapas.map((e) => ({ ...e, id: e.id ?? proximo++, pipeline, ativa: true }))];
+      return {};
+    }
+    if (rota === '/funil/etapas') {
+      if (window.falharLeitura) throw new Error('sem rede');
+      return { etapas: window.banco };
+    }
+    if (rota === '/funil/playbook') return { abordagens: [abordagem(12, 2, 'venda_captacao', 'Proposta'), abordagem(11, 1, 'compra', 'Proposta')], etapas_sem_abordagem: [] };
+    return {};
+  },
+};
+render(html\`<pc-tela-funil-ajustes></pc-tela-funil-ajustes>\`, document.getElementById('raiz'));
+`;
+
+test('Funil no Chromium: salvar um funil não apaga o rascunho do outro; um atalho por etapa', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const pacote = await build({
+    stdin: { contents: ENTRADA_FUNIL, resolveDir: process.cwd(), loader: 'ts' },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    tsconfig: 'tsconfig.json',
+    logLevel: 'silent',
+  });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${PROFUNDO}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    // Largura de celular: as etapas são linhas no DOM (a tabela sem registro não desenha o menu).
+    const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+    const erros: string[] = [];
+    pagina.on('pageerror', (e: Error) => erros.push(e.message));
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=funil`);
+    const esperar = () => pagina.waitForTimeout(80);
+    await esperar();
+    const tela = () => pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-tela-funil-ajustes')));
+    const aba = async (id: string) => {
+      await pagina.evaluate((i: string) => (window as any).todos(document, 'urbi-abas')[0].dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: i } })), id);
+      await esperar();
+    };
+    const editar = async (nome: string) => {
+      await pagina.evaluate((n: string) => {
+        const w = window as any;
+        w.resposta = { nome: n, marco: 'proposta', probabilidade: 30 };
+        w.todos(document, 'urbi-dropdown-item').find((x: any) => x.textContent.trim() === 'Editar').dispatchEvent(new CustomEvent('urbi:dropdown-select'));
+      }, nome);
+      await esperar();
+    };
+    const clicar = async (texto: string) => {
+      await pagina.evaluate((s: string) => (window as any).todos(document, 'urbi-botao').find((x: any) => x.textContent.trim() === s).click(), texto);
+      await esperar();
+    };
+    const parados = () =>
+      pagina.evaluate(() => (window as any).todos(document, 'urbi-botao').filter((b: any) => b.hasAttribute('desabilitado')).map((b: any) => b.textContent.trim() || b.getAttribute('icone')));
+
+    await editar('Compra editada');
+    await aba('venda');
+    await editar('Venda editada');
+    // Envio em voo: o funil que está sendo salvo não aceita edição; o outro continua livre.
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.segurar = new Promise((r) => (w.soltar = r));
+    });
+    await clicar('Salvar');
+    assert.deepEqual(await parados(), ['fa-solid fa-ellipsis-vertical', 'Adicionar etapa', 'Salvar']);
+    await aba('compra');
+    assert.deepEqual(await parados(), []);
+    await pagina.evaluate(() => (window as any).soltar());
+    await esperar();
+    assert.match(await tela(), /Compra editada/, 'o rascunho de Compra fica');
+    await aba('venda');
+    assert.match(await tela(), /Venda editada/);
+
+    // A releitura falha depois de salvar: o outro rascunho fica, e o funil salvo espera ser relido.
+    await pagina.evaluate(() => ((window as any).falharLeitura = true));
+    await clicar('Salvar');
+    assert.match(await tela(), /Funil salvo, mas não deu para ler de volta/);
+    assert.ok((await parados()).includes('Salvar'));
+    await aba('compra');
+    assert.match(await tela(), /Compra editada/);
+    await aba('venda');
+    await pagina.evaluate(() => ((window as any).falharLeitura = false));
+    await clicar('Tentar de novo');
+    assert.doesNotMatch(await tela(), /não deu para ler de volta/);
+    assert.deepEqual(await parados(), []);
+
+    await aba('compra');
+    await clicar('Salvar');
+    assert.deepEqual((await pagina.evaluate(() => (window as any).puts)).at(-1), ['compra', ['Compra editada']]);
+
+    // Abordagens: um atalho por etapa, com o funil no rótulo quando o nome se repete.
+    await aba('abordagens');
+    const playbook = () =>
+      pagina.evaluate(() => {
+        const w = window as any;
+        const chips = w.todos(document, 'urbi-chips-atalho')[0];
+        return {
+          opcoes: chips.opcoes,
+          titulo: w.todos(document, 'urbi-card')[0].getAttribute('titulo'),
+          texto: w.profundo(document.querySelector('pc-tela-funil-ajustes')),
+          nomes: w.todos(document, 'urbi-botao').filter((b: any) => b.getAttribute('icone') === 'fa-solid fa-pen').map((b: any) => b.getAttribute('ariaLabel')),
+        };
+      });
+    let p: any = await playbook();
+    assert.deepEqual(p.opcoes, [{ id: '1', rotulo: 'Proposta (compra)' }, { id: '2', rotulo: 'Proposta (venda e captação)' }]);
+    assert.equal(p.titulo, 'Abordagens da etapa Proposta (compra)');
+    assert.match(p.texto, /Texto compra/);
+    assert.doesNotMatch(p.texto, /Texto venda_captacao/);
+    assert.deepEqual(p.nomes, ['Editar a abordagem Quente de Proposta']);
+    await pagina.evaluate(() => (window as any).todos(document, 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '2' } })));
+    await esperar();
+    p = await playbook();
+    assert.equal(p.titulo, 'Abordagens da etapa Proposta (venda e captação)');
+    assert.match(p.texto, /Texto venda_captacao/);
+    assert.doesNotMatch(p.texto, /Texto compra/);
+    assert.deepEqual(erros, [], 'sem erro de página');
+  } finally {
+    await navegador.close();
+  }
+});

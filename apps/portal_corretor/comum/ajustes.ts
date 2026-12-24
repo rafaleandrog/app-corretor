@@ -54,10 +54,10 @@ export const ehAbaAjustes = (id: string | null | undefined): id is AbaAjustes =>
 
 /**
  * Opções de `abaDaUrl`/`abaNaUrl` (frontend/visual.ts) para Ajustes. O SDK não redireciona, então os
- * endereços antigos seguem vivos como apelidos: `/conta` abre Conta e marca, `/ajustes/<seção>` abre a
- * seção (`/ajustes/marca` abre Conta e marca) e `/ajustes/conexoes` segue sendo o retorno do Instagram
+ * endereços antigos seguem vivos como apelidos: `/conta` abre Seu perfil, `/ajustes/<seção>` abre a
+ * seção (`/ajustes/marca` abre Seu perfil) e `/ajustes/conexoes` segue sendo o retorno do Instagram
  * cadastrado na Meta. Em `/ajustes`, vale `?aba=`; sem ela, ou com uma desconhecida (o
- * `?aba=marca` de antes inclusive), cai em Conta e marca, a seção padrão.
+ * `?aba=marca` de antes inclusive), cai em Seu perfil, a seção padrão.
  */
 export const OPCOES_ABA_AJUSTES: { apelidos: Record<string, string>; rota: string } = {
   apelidos: {
@@ -103,9 +103,9 @@ export function linhaDeEstado(id: AbaAjustes, e: EstadoAjustes = {}): string {
     case 'mensageiro':
       return 'chega com o WhatsApp';
     case 'whatsapp':
-      // `null`: a leitura falhou, e "sem número" seria afirmar o que não se sabe.
-      if (e.whatsapp === null) return 'número e botão da Página';
-      return `${e.whatsapp?.telefone ? e.whatsapp.telefone : 'sem número'} · conversas no app: indisponível`;
+      // Ainda não lido (`undefined`) ou leitura que falhou (`null`): "sem número" seria afirmar o que não se sabe.
+      if (!e.whatsapp) return 'número e botão da Página';
+      return `${e.whatsapp.telefone || 'sem número'} · conversas no app: indisponível`;
     case 'instagram':
       return linhaDeEstado('conexoes', e);
     case 'equipe':

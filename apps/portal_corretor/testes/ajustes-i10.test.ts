@@ -22,7 +22,9 @@ test('I10, R5-21: o menu traz as seções na ordem dos grupos e os endereços an
 test('I10: linhas de estado: WhatsApp mostra o número e conversas indisponíveis, nunca "Conectado"', async () => {
   const { linhaDeEstado } = await import('../comum/ajustes');
   assert.equal(linhaDeEstado('whatsapp', { whatsapp: { telefone: '(61) 99999-0000', cliques_30d: 3 } }), '(61) 99999-0000 · conversas no app: indisponível');
-  assert.equal(linhaDeEstado('whatsapp', {}), 'sem número · conversas no app: indisponível');
+  // "sem número" só com a leitura feita e sem telefone; antes dela, a linha descritiva.
+  assert.equal(linhaDeEstado('whatsapp', { whatsapp: { telefone: null, cliques_30d: null } }), 'sem número · conversas no app: indisponível');
+  assert.equal(linhaDeEstado('whatsapp', {}), 'número e botão da Página');
   assert.doesNotMatch(linhaDeEstado('whatsapp', { whatsapp: { telefone: 'x', cliques_30d: 1 } }), /onectado/);
   assert.equal(linhaDeEstado('avisos', { avisos: { ligadas: 3, total: 5 } }), '3 de 5 regras ligadas');
   assert.equal(linhaDeEstado('equipe', { negociador: { ligado: true, estilo: 'firme', conduz_padrao: 'ia' } }), 'Negociador IA · ativo');
