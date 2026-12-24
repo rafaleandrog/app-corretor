@@ -1,7 +1,7 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
+import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { CONFIGURACOES_PADRAO } from '../../comum/conta';
 import { AVISO_ENVIO_IA, MENSAGEIRO_FORA } from '../../comum/conversa-colada';
 import { haQuanto } from '../../comum/conversas';
@@ -378,6 +378,10 @@ export class PcTelaClientes extends LitElement {
   @state() private diasParado = CONFIGURACOES_PADRAO.dias_cliente_parado;
   private filtros = filtrosDaUrl();
   private geracao = 0;
+  /** Os filtros das linhas que estão na tela. */
+  private lidas = '';
+  /** A releitura de um cadastro novo falhou: as linhas ficam, com o aviso por cima. */
+  private ficam = false;
   /** A conta em que a lista nasceu (a troca a recria): continuação depois da troca termina em silêncio (issue #144). */
   private readonly vida = gesto();
   private soltarCelular = () => {};
@@ -439,7 +443,9 @@ export class PcTelaClientes extends LitElement {
     const geracao = ++this.geracao;
     this.carregando = true;
     this.falha = false;
-    this.acrescentando = pagina > 1 || naTela > 0;
+    this.ficam = false;
+    // Sem linha na tela (o primeiro cliente), a releitura mostra o carregando, não o "nenhum com estes filtros".
+    this.acrescentando = pagina > 1 || (naTela > 0 && this.contatos.length > 0);
     const assinatura = this.assinatura();
     // Voltando de um item, relê de uma vez as páginas que estavam na tela.
     const ate = pagina > 1 ? pagina : naTela || paginasAoVoltar('clientes', assinatura);
@@ -456,10 +462,14 @@ export class PcTelaClientes extends LitElement {
       this.total = r.total;
       if (r.estados) this.estados = r.estados;
       this.pagina = ate;
+      this.lidas = assinatura;
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       console.error('[portal_corretor]', e);
-      if (geracao === this.geracao) this.falha = true;
+      if (geracao === this.geracao) {
+        this.ficam = naTela > 0 && this.contatos.length > 0 && assinatura === this.lidas;
+        this.falha = true;
+      }
     } finally {
       if (geracao === this.geracao && this.vida.vivo()) this.carregando = false;
     }
@@ -565,11 +575,12 @@ export class PcTelaClientes extends LitElement {
   }
 
   private lista() {
-    if (this.falha) return estadoErro({ mensagem: 'Não foi possível carregar os clientes agora.', aoTentar: () => void this.carregar() });
+    const erro = this.falha ? estadoErro({ mensagem: 'Não foi possível carregar os clientes agora.', aoTentar: () => void this.carregar() }) : nothing;
+    if (this.falha && !this.ficam) return erro;
     if (this.carregando && !this.acrescentando) return estadoCarregando('Carregando clientes…');
     if (!this.contatos.length) return estadoVazio({ icone: 'fa-solid fa-filter', mensagem: 'Nenhum cliente com estes filtros', dica: 'Mude a busca ou os filtros.' });
     const restam = this.total - this.contatos.length;
-    return html`${noCelular()
+    return html`${erro}${noCelular()
       ? html`<urbi-lista clicavel separador .itens=${this.contatos} .render_item=${this.linha} @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Contato).id)}></urbi-lista>`
       : html`<urbi-tabela clicavel .colunas=${this.colunas()} .linhas=${this.contatos} @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Contato).id)}></urbi-tabela>`}
     ${restam > 0

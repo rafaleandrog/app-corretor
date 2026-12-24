@@ -128,6 +128,8 @@ async function salvar() {
   if (!f.telefone.trim()) f.erros.telefone = 'Escreva o WhatsApp ou telefone.';
   if (f.erros.nome || f.erros.telefone) return atualizar();
   f.falha = null;
+  // O aviso do anterior sai: o "Abrir a ficha" dele fecharia a janela com este envio em voo.
+  f.salvo = null;
   f.salvando = true;
   atualizar();
   const { nome, telefone, email, interesse, anotacao, origem_canal, papeis, consentimento } = f;
@@ -161,7 +163,11 @@ async function colar() {
   const id = await colarConversa().catch(() => null);
   if (!f.vida.vivo()) return;
   if (id) anunciarCliente(id);
-  if (aberto !== f) return;
+  if (aberto !== f) {
+    // A janela que pediu já fechou: o cadastro confirmado tem o retorno dele, sem navegar.
+    if (id) urbiVerso.notificar(quemFoiSalvo({ nome: '' }), 'sucesso');
+    return;
+  }
   mudar(id ? { colando: false, terminou: true, salvo: { id, nome: '' } } : { colando: false });
 }
 

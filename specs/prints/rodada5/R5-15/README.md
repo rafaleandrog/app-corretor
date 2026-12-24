@@ -17,3 +17,4 @@ Capturas: `R5-Novo-cliente*` e `R5-Importar*` (computador e celular; `-preenchid
 | Importar: botão do seletor diz "Selecionar arquivo" e o arquivo aparece numa linha do primitivo | `urbi-seletor-arquivo` | fica |
 | Importar: rótulo "Arquivo da planilha" | todo campo tem rótulo (#192) | fica |
 | Importar: "Vem de outro CRM?…" e "Cancelar" | existem hoje e não estão em "Sai" | ficam |
+| Importar, prévia no celular: cada linha traz e-mail e observações e o nome das colunas; a imagem mostra só nome, telefone e selo (à direita). A captura é anterior ao ajuste que tira os rótulos "Contato" e "O que acontece" | `urbi-tabela` em `multiline`; observações vêm do arquivo; telefone e observações não se explicam sozinhos | mantém os dados e os rótulos "Telefone" e "Observações"; sem CSS |

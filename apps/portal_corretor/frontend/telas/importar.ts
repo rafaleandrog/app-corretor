@@ -23,8 +23,8 @@ const LIMITE = LIMITE_LINHAS_IMPORTACAO;
 const LINHAS_PREVIA = 5;
 /** De onde vêm (P14): planilha e vCard. Outro CRM direto não tem uso (spec 15.9): a dica manda exportar em CSV. */
 export const FONTES = [
-  { id: 'csv', rotulo: 'Planilha ou CSV', detalhe: 'Excel, Google Planilhas', icone: 'fa-solid fa-file-csv' },
-  { id: 'vcard', rotulo: 'Contatos do celular', detalhe: 'arquivo vCard (.vcf)', icone: 'fa-solid fa-address-book' },
+  { id: 'csv', rotulo: 'Planilha ou CSV' },
+  { id: 'vcard', rotulo: 'Contatos do celular' },
 ] as const;
 type Fonte = 'csv' | 'vcard';
 /** "De onde vem a planilha?" só quando há o que escolher; com um modelo só, ele vale sozinho. */
@@ -280,7 +280,7 @@ export class PcTelaImportar extends ColunaImportar {
         <urbi-prosa papel="secundario">
           ${vcard
             ? 'Exporte os contatos do celular como vCard (.vcf): no iPhone, em iCloud › Contatos › Exportar vCard; no Android, em Contatos › Exportar. O arquivo é lido aqui no navegador.'
-            : 'Planilha em CSV (no Excel: Salvar como › CSV), com cabeçalho.'}
+            : 'Serve planilha do Excel ou do Google Planilhas, salva em CSV (no Excel: Salvar como › CSV), com cabeçalho.'}
           Até ${LIMITE} linhas por vez; o app envia em partes, sem limite de colunas.
         </urbi-prosa>
         ${!vcard && MODELOS_IMPORTACAO.length > 1
@@ -334,13 +334,14 @@ export class PcTelaImportar extends ColunaImportar {
     type Linha = (typeof linhas)[number] & Record<string, any>;
     const mapeada = (id: string) => estado.mapa[id] !== null && estado.mapa[id] !== undefined;
     const colunas: UrbiColunaTabela[] = [
-      { id: 'contato', label: 'Contato', render: (linha: unknown) => { const l = linha as Linha; return quemE(l.nome || 'Sem nome', [l.email, ROTULO_PAPEL[String(l.papeis ?? '').toLowerCase()] ?? l.papeis].filter(Boolean).join(' · ')); } },
+      { id: 'contato', label: 'Contato', semRotuloMobile: true, render: (linha: unknown) => { const l = linha as Linha; return quemE(l.nome || 'Sem nome', [l.email, ROTULO_PAPEL[String(l.papeis ?? '').toLowerCase()] ?? l.papeis].filter(Boolean).join(' · ')); } },
       ...(mapeada('telefone') ? [{ id: 'telefone', label: 'Telefone' }] : []),
       ...(mapeada('observacoes') ? [{ id: 'observacoes', label: 'Observações' }] : []),
       ...(estado.previa
         ? [{
             id: 'acontece',
             label: 'O que acontece',
+            semRotuloMobile: true,
             render: (linha: unknown) => { const l = linha as Linha; return (l.p ? html`<urbi-badge cor=${COR_DA_ACAO[l.p.acao] ?? 'padrao'}>${ACAO[l.p.acao] ?? l.p.acao}</urbi-badge>${l.p.motivo ? html`<urbi-prosa papel="dica">${l.p.motivo}</urbi-prosa>` : nothing}` : html``); },
           }]
         : []),

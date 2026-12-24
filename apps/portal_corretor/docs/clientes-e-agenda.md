@@ -85,7 +85,7 @@ Na **Lista**:
   ficha**; você continua na tela em que estava, e a Lista, o Funil, o Início e a Agenda abertos se atualizam. Com **Criar
   outro em seguida** marcado, o formulário volta vazio (a caixa do consentimento desmarcada). Se o app recusar (telefone
   inválido, por exemplo), o que você digitou fica e a mensagem aparece no alto; se o telefone já for de outro contato,
-  **Abrir <nome>** abre a ficha dele (ou **Corrigir**). Clicar fora não fecha a janela; **Cancelar** e o **×** fecham e
+  **Abrir <nome>** abre a ficha dele (ou **Corrigir**). Clicar fora não fecha a janela; **Cancelar**, o **×** e o Esc fecham e
   descartam. **Colar uma conversa e deixar o Mensageiro cadastrar** fica embaixo da janela.
 - **Papéis de rede** (investidor, parceiro, fornecedor) não se escolhem no filtro nem no cadastro;
   quem já os tem (por planilha ou edição na ficha) continua com eles, e a ficha os mostra.
@@ -112,7 +112,7 @@ corretor da conta, nenhuma é ferramenta MCP):
   cadastro à mão.") e nada é gravado. Deu certo: 202 com `{ id, estado: "a_planejar" }`.
 - `GET /entradas/:id` mostra em que ponto está. `a_planejar`: o Mensageiro ainda trabalha, consulte de novo
   ou preencha à mão. `proposta`: vem o `cadastro_sugerido`, o `duplicado_de` (o contato que já tem aquele
-  telefone, ou nulo) e o `aviso_lgpd`, o mesmo do cadastro manual. `executada`: já confirmada, com o
+  telefone, ou nulo) e o `aviso_lgpd` ("Cadastre só quem autorizou o contato."). `executada`: já confirmada, com o
   `contato_id`. `escalada`: o Mensageiro não conseguiu, com o `motivo`; preencha à mão.
 - `POST /entradas/:id/confirmar` com o cadastro como você o deixou (`nome` e `telefone` obrigatórios;
   `interesse`, `anotacao`, `origem_id`, `consentimento`). Grava pelas mesmas regras do cadastro manual: telefone

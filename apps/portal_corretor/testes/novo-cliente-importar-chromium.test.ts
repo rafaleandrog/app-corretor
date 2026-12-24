@@ -122,16 +122,16 @@ test('Novo cliente: abre pelo Criar sobre a tela atual; obrigatórios; o corpo d
     assert.equal(await p.evaluate(() => location.pathname + location.search), '/portal_corretor/clientes?item=55');
   }));
 
-test('Novo cliente: "Criar outro em seguida" reabre vazia, com o consentimento desmarcado; a Lista relê', (t) =>
+test('Novo cliente: "Criar outro em seguida" reabre vazia, com o consentimento desmarcado; e-mail e Proprietário vão no corpo', (t) =>
   cenario(t, '/clientes', async (p) => {
     await criarCliente(p);
-    await digitar(p, { Nome: 'Ana', 'WhatsApp ou telefone': '61999990000' });
+    await digitar(p, { Nome: 'Ana', 'WhatsApp ou telefone': '61999990000', 'E-mail': ' ana@x.invalid ' });
     await p.evaluate(() => {
       const w = window as any;
+      w.achar('urbi-modal urbi-chips-atalho').dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: 'proprietario' } }));
       const [sim, outro] = [...w.achar('urbi-modal').querySelectorAll('urbi-checkbox')] as any[];
       for (const c of [sim, outro]) c.dispatchEvent(new CustomEvent('urbi:checkbox-change', { detail: { marcado: true } }));
       w.RESPONDER = () => ({ id: 56 });
-      w.marco = w.chamadas.length;
     });
     await botao(p, 'Salvar cliente');
     await esperar(p, 300);
@@ -139,9 +139,8 @@ test('Novo cliente: "Criar outro em seguida" reabre vazia, com o consentimento d
     assert.deepEqual(depois.campos.map((c: string[]) => c[1]), ['', '', '', '', '']);
     assert.deepEqual(depois.marcado, [false, true]);
     assert.match(depois.texto, /Ana: cadastro salvo\./);
-    assert.equal(await p.evaluate(() => (window as any).posts[0].corpo.consentimento), true);
-    const relidas = await p.evaluate(() => (window as any).chamadas.slice((window as any).marco).filter((c: string) => c.startsWith('GET /contatos?')));
-    assert.ok(relidas.length >= 1, 'a Lista e a frase relêem');
+    const corpo = await p.evaluate(() => (window as any).posts[0].corpo);
+    assert.deepEqual([corpo.consentimento, corpo.email, corpo.papeis], [true, 'ana@x.invalid', 'proprietario']);
     assert.equal(await p.evaluate(() => location.pathname), '/portal_corretor/clientes');
   }));
 
@@ -182,6 +181,172 @@ test('/clientes?criar=cliente abre a janela uma vez: o pedido sai do endereço e
     await p.reload();
     await esperar(p);
     assert.equal(await janela(p), null);
+  }));
+
+test('Novo cliente: com o envio em voo, o aviso do anterior sai e nada fecha a janela; recusado, só o erro; salvo, o aviso é o novo', (t) =>
+  cenario(t, '/', async (p) => {
+    await criarCliente(p);
+    await digitar(p, { Nome: 'Ana', 'WhatsApp ou telefone': '61999990000' });
+    await p.evaluate(() => {
+      const w = window as any;
+      const outro = w.achar('urbi-modal').querySelectorAll('urbi-checkbox')[1];
+      outro.dispatchEvent(new CustomEvent('urbi:checkbox-change', { detail: { marcado: true } }));
+      w.RESPONDER = () => ({ id: 56 });
+    });
+    await botao(p, 'Salvar cliente');
+    await esperar(p, 300);
+    assert.match((await janela(p))!.texto, /Ana: cadastro salvo\..*Abrir a ficha/);
+
+    await digitar(p, { Nome: 'Bia', 'WhatsApp ou telefone': '61988880000' });
+    await p.evaluate(() => ((window as any).RESPONDER = () => new Promise((ok, nao) => Object.assign(window, { ok, nao }))));
+    await botao(p, 'Salvar cliente');
+    await esperar(p);
+    await p.evaluate(() => (window as any).achar('urbi-modal').dispatchEvent(new CustomEvent('urbi-modal:close')));
+    await esperar(p);
+    const emVoo = (await janela(p))!;
+    assert.doesNotMatch(emVoo.texto, /cadastro salvo|Abrir a ficha/);
+    const travados = await p.evaluate(() =>
+      [...(window as any).achar('urbi-modal').querySelectorAll('urbi-botao')].map((b: any) => [b.textContent.trim(), b.hasAttribute('desabilitado') || b.hasAttribute('carregando')]));
+    assert.deepEqual(travados.filter((b: [string, boolean]) => !b[1]), [], 'nenhum botão solto durante o envio');
+
+    await p.evaluate(() => (window as any).nao(new Error('Telefone inválido.')));
+    await esperar(p);
+    const recusado = (await janela(p))!;
+    assert.match(recusado.texto, /Telefone inválido\./);
+    assert.doesNotMatch(recusado.texto, /cadastro salvo|Abrir a ficha/);
+    assert.deepEqual(recusado.campos.map((c: string[]) => c[1]).slice(0, 2), ['Bia', '61988880000']);
+
+    await botao(p, 'Salvar cliente');
+    await p.evaluate(() => (window as any).ok({ id: 57 }));
+    await esperar(p, 300);
+    assert.match((await janela(p))!.texto, /Bia: cadastro salvo\..*Abrir a ficha/);
+  }));
+
+test('Novo cliente: Enter num campo de uma linha salva; na Anotação, não', (t) =>
+  cenario(t, '/', async (p) => {
+    await criarCliente(p);
+    await digitar(p, { Nome: 'Ana', 'WhatsApp ou telefone': '61999990000' });
+    const enter = (rotulo: string) =>
+      p.evaluate((r: string) => (window as any).achar(`urbi-modal [label="${r}"]`).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })), rotulo);
+    await enter('Anotação (opcional)');
+    await esperar(p);
+    assert.equal(await p.evaluate(() => (window as any).posts.length), 0);
+    await enter('Nome');
+    await esperar(p);
+    assert.equal(await p.evaluate(() => (window as any).posts.length), 1);
+  }));
+
+/** Cadastra pela janela e conta as leituras que o cadastro provocou. */
+async function releituras(p: any, rotas: string[]) {
+  await criarCliente(p);
+  await digitar(p, { Nome: 'Ana', 'WhatsApp ou telefone': '61999990000' });
+  await p.evaluate(() => {
+    const w = window as any;
+    w.RESPONDER = () => ({ id: 56 });
+    w.marco = w.chamadas.length;
+  });
+  await botao(p, 'Salvar cliente');
+  await esperar(p, 400);
+  return p.evaluate((rs: string[]) => {
+    const w = window as any;
+    return rs.map((r) => w.chamadas.slice(w.marco).filter((c: string) => c === `GET ${r} @100`).length);
+  }, rotas);
+}
+
+// A frase de Clientes também lê `/contatos?`: com o papel no endereço, a leitura da Lista é outra rota.
+for (const [nome, caminho, rotas, vezes] of [
+  ['Lista', '/clientes?papel=comprador', ['/contatos?papel=comprador', '/contatos?'], [1, 1]],
+  ['Funil', '/clientes?visao=funil', ['/funil/quadro?'], [1]],
+  ['Início', '/', ['/inicio'], [1]],
+] as const)
+  test(`Novo cliente: ${nome} relê uma vez depois do cadastro`, (t) =>
+    cenario(t, caminho, async (p) => assert.deepEqual(await releituras(p, [...rotas]), vezes)));
+
+const lista = (p: any) =>
+  p.evaluate(() => {
+    const r = (window as any).achar('pc-tela-clientes').shadowRoot;
+    return { tabela: !!r.querySelector('urbi-tabela'), erro: r.innerHTML.includes('Não foi possível carregar os clientes'), semFiltro: r.innerHTML.includes('Nenhum cliente com estes filtros') };
+  });
+
+/** O GET da Lista passa a responder o que o teste mandar em `LER`. */
+const interceptarLista = (p: any) =>
+  p.evaluate(() => {
+    const w = window as any;
+    const antes = w.urbiVerso.api;
+    w.urbiVerso.api = (rota: string, o: any) => (w.LER && rota.startsWith('/contatos?') && !o?.method ? w.LER() : antes(rota, o));
+  });
+
+const criado = (p: any) => p.evaluate(() => window.dispatchEvent(new CustomEvent('pc:cliente-criado', { detail: { id: 56 } })));
+
+test('Lista: a releitura do cadastro que falha mantém as linhas; a troca de filtro mostra o erro', (t) =>
+  cenario(t, '/clientes', async (p) => {
+    await interceptarLista(p);
+    await p.evaluate(() => ((window as any).LER = () => Promise.reject(new Error('Falhou.'))));
+    await criado(p);
+    await esperar(p);
+    assert.deepEqual(await lista(p), { tabela: true, erro: true, semFiltro: false });
+    await p.evaluate(() => (window as any).achar('pc-tela-clientes').carregar());
+    await esperar(p);
+    assert.deepEqual(await lista(p), { tabela: false, erro: true, semFiltro: false });
+  }));
+
+test('Lista: no primeiro cliente da conta, a releitura em voo não diz "Nenhum cliente com estes filtros"', (t) =>
+  cenario(t, '/clientes', async (p) => {
+    await interceptarLista(p);
+    await p.evaluate(() => {
+      const w = window as any;
+      w.LER = () => Promise.resolve({ dados: [], total: 0 });
+      return w.achar('pc-tela-clientes').carregar();
+    });
+    await p.evaluate(() => ((window as any).LER = () => new Promise(() => {})));
+    await criado(p);
+    await esperar(p);
+    assert.deepEqual(await lista(p), { tabela: false, erro: false, semFiltro: false });
+  }));
+
+/** "Colar uma conversa" pela janela, até a confirmação; a espera do Mensageiro (2 s) é de verdade. */
+async function colarPelaJanela(p: any) {
+  await criarCliente(p);
+  await p.evaluate(() => {
+    const w = window as any;
+    const antes = w.urbiVerso.api;
+    let n = 0;
+    w.urbiVerso.formulario = async () => (n++ ? { nome: 'Caio', telefone: '61977770000', consentimento: false } : { texto: 'Oi', ciente: true });
+    w.urbiVerso.api = (rota: string, o: any) => (rota === '/entradas/3' ? Promise.resolve({ estado: 'proposta', cadastro_sugerido: {} }) : antes(rota, o));
+    w.RESPONDER = (rota: string) => (rota === '/entradas/conversa-colada' ? { id: 3 } : { contato_id: 77 });
+  });
+  await botao(p, 'Colar uma conversa e deixar o Mensageiro cadastrar');
+  await esperar(p);
+}
+
+const rotasDosPosts = (p: any) => p.evaluate(() => (window as any).posts.map((x: any) => x.rota));
+
+test('Novo cliente: "Colar uma conversa" termina na janela, com "Abrir a ficha"', (t) =>
+  cenario(t, '/', async (p) => {
+    await colarPelaJanela(p);
+    await esperar(p, 2300);
+    assert.deepEqual(await rotasDosPosts(p), ['/entradas/conversa-colada', '/entradas/3/confirmar']);
+    assert.match((await janela(p))!.texto, /Cadastro salvo\..*Abrir a ficha/);
+    assert.deepEqual(await p.evaluate(() => (window as any).avisos ?? []), []);
+  }));
+
+test('Novo cliente: janela fechada durante a leitura, o cadastro confirmado avisa sem navegar', (t) =>
+  cenario(t, '/', async (p) => {
+    await colarPelaJanela(p);
+    await botao(p, 'Cancelar');
+    await esperar(p, 2300);
+    assert.deepEqual(await rotasDosPosts(p), ['/entradas/conversa-colada', '/entradas/3/confirmar']);
+    assert.deepEqual(await p.evaluate(() => (window as any).avisos), ['Cadastro salvo.']);
+    assert.equal(await janela(p), null);
+    assert.equal(await p.evaluate(() => location.pathname + location.search), '/portal_corretor/');
+  }));
+
+test('Novo cliente: conta trocada durante a leitura do Mensageiro, silêncio', (t) =>
+  cenario(t, '/', async (p) => {
+    await colarPelaJanela(p);
+    await p.evaluate(() => (window as any).trocarConta(200));
+    await esperar(p, 2300);
+    assert.deepEqual(await p.evaluate(() => [(window as any).avisos ?? [], (window as any).alertas ?? []]), [[], []]);
   }));
 
 const tela = (p: any) =>

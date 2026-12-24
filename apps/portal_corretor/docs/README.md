@@ -138,13 +138,12 @@ ver [Assistente do Corretor](assistente.md).
 
 **Quando o app recusa o que você salvou** (telefone inválido, endereço já em uso, horário no passado, ou
 a conexão que caiu): o formulário **reabre com o que você digitou** e a mensagem do erro no alto, para
-corrigir e salvar de novo; **Cancelar** desiste. Vale para os formulários que gravam (Novo cliente,
-Editar o cadastro, O que procura, Próximo passo, Mudar etapa, Registrar envio, os dados do imóvel e a
+corrigir e salvar de novo; **Cancelar** desiste. Vale para os formulários que gravam (Editar o cadastro, O que procura, Próximo passo, Mudar etapa, Registrar envio, os dados do imóvel e a
 situação dele, a autorização de venda, Pedir ao cliente, Nova seleção, Endereço da
 Página, os textos e o agendamento das peças do Estúdio, os convites e as suas respostas às objeções do
 Negociador, os formulários de Clientes › Negociações e da Nova proposta, a Nova peça, o Novo pedido e
 o Usar outra ferramenta do Estúdio e o Refazer os textos com IA, entre outros). Se o telefone já é de outro contato, **Abrir <nome>** abre a ficha dele, e
-**Corrigir** volta ao formulário. Clicar fora do formulário ou apertar Esc também cancela e descarta o que foi digitado, como o **Cancelar**. Se a gravação falhar por rede ou erro do servidor, antes de salvar de novo confira na lista se o registro já não entrou, porque o servidor pode ter gravado antes de a resposta se perder.
+**Corrigir** volta ao formulário. Clicar fora do formulário ou apertar Esc também cancela e descarta o que foi digitado, como o **Cancelar**. Se a gravação falhar por rede ou erro do servidor, antes de salvar de novo confira na lista se o registro já não entrou, porque o servidor pode ter gravado antes de a resposta se perder. A janela **Novo cliente** é diferente: ela não reabre, fica aberta com o que você digitou e a mensagem no alto, e clicar fora não a fecha (**Cancelar**, o **×** e o Esc fecham e descartam).
 
 Onde reenviar repetiria algo para fora, o app confere antes de deixar enviar de novo: na **oferta**, na
 **contraproposta** e na **Nova proposta**, se a conexão cai, ele relê a escada de propostas e, se ela já
