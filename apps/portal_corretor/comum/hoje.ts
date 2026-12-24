@@ -1,8 +1,9 @@
 // Hoje no Padrão B (spec 11.1 P01, 11.5 M1): regras puras da tela, sem lit nem `urbiVerso`, para o
 // teste conferir sem montar a app. A rota `GET /inicio` monta os dados; a tela só desenha.
 
-import { diaCivil, somarDias } from './fuso';
+import { diaCivil, instanteNoDia, somarDias } from './fuso';
 import type { TipoFila } from './funil';
+import { acaoPrincipal, ROTULO_AGENTE, VERBO_FEITO, type DecisaoTela, type FeitaTela } from './para-voce';
 
 /** Um passo do "Primeiros passos": o que falta para a conta ficar pronta. */
 export interface PassoInicial {
@@ -214,4 +215,121 @@ export function receberCarga<T>(c: CargaHoje<T>, geracao: number, r: { dados: T 
 export function telaDeHoje<T>(c: CargaHoje<T>): 'dados' | 'falha' | 'carregando' {
   if (c.resultado === 'falha') return 'falha';
   return c.resultado === 'dados' && c.dados != null ? 'dados' : 'carregando';
+}
+
+// ---------- Início · Hoje (rodada 5, D-162): a lista única "Para você" e "Seus agentes hoje" ----------
+
+/** Linhas do cartão "Para você" antes de "Ver as N pendências". */
+export const PARA_VOCE_VISIVEL = 5;
+
+export type UrgenciaPendencia = 'agora' | 'hoje' | 'esta_semana' | 'sem_pressa';
+const ORDEM: Record<UrgenciaPendencia, number> = { agora: 0, hoje: 1, esta_semana: 2, sem_pressa: 3 };
+
+/** A passagem do `GET /inicio` e o item da fila, no que a lista única lê. */
+export interface PassagemPendente {
+  negociacao_id: number;
+  contato_id: number | null;
+}
+export interface FilaPendente {
+  tipo: TipoFila;
+  contato_id: number | null;
+  quando: string | null;
+  negociacao_id?: number;
+}
+
+/** Uma linha de "Para você": a decisão do agente, a passagem ou o item da fila, com o que ela absorveu. */
+export interface Pendencia<P extends PassagemPendente, F extends FilaPendente> {
+  chave: string;
+  urgencia: UrgenciaPendencia;
+  prazo: string | null;
+  decisao?: DecisaoTela;
+  passagem?: P;
+  filas: F[];
+}
+
+/**
+ * Os motivos "fale com este cliente". Entram na decisão do mesmo cliente só quando a ação pronta dela é
+ * mandar uma mensagem a ele; decisão de outro assunto e passagem de negociação não os absorvem.
+ */
+const FALAR_COM_O_CLIENTE: TipoFila[] = ['quente_sem_resposta', 'abordagem_vencida'];
+
+/** A urgência de um item da fila do dia, na escala das decisões (fluxo § 8.1). */
+export function urgenciaDaFila(i: FilaPendente, agora: Date, fuso?: string): UrgenciaPendencia {
+  switch (i.tipo) {
+    case 'quente_sem_resposta':
+    case 'proposta_recebida':
+      return 'agora';
+    case 'visita':
+      return !i.quando || diaCivil(i.quando, fuso) <= diaCivil(agora, fuso) ? 'hoje' : 'esta_semana';
+    case 'abordagem_vencida':
+    case 'automacao':
+    case 'proximo_passo':
+      return 'hoje';
+    case 'prazo_autorizacao':
+      return 'esta_semana';
+    default:
+      return 'sem_pressa';
+  }
+}
+
+const idDe = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
+
+const maisUrgente = (a: UrgenciaPendencia, b: UrgenciaPendencia) => (ORDEM[a] <= ORDEM[b] ? a : b);
+
+/**
+ * O `quando` do item, só nos tipos em que ele é prazo. No quente é o último contato, na proposta a data em
+ * que ela chegou e na peça a da aprovação: datas passadas, que não dizem até quando resolver.
+ */
+const prazoDaFila = (f: FilaPendente): string | null => (['quente_sem_resposta', 'proposta_recebida', 'peca_aguardando'].includes(f.tipo) ? null : f.quando);
+
+/** O prazo como instante, para comparar; só a data vale até o fim daquele dia no fuso. Sem prazo, por último. */
+function instanteDoPrazo(prazo: string | null, fuso?: string): number {
+  if (!prazo) return Number.MAX_VALUE;
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(prazo) ? instanteNoDia(somarDias(prazo, 1), 0, fuso).getTime() - 1 : Date.parse(prazo);
+  return Number.isNaN(t) ? Number.MAX_VALUE : t;
+}
+
+/**
+ * Junta as decisões de `GET /para-voce` com as passagens e a fila de `GET /inicio`. Só vira uma linha o que é
+ * o mesmo assunto: a decisão, a passagem e a proposta recebida da mesma negociação; e o "fale com este
+ * cliente" da fila com a decisão que já traz a mensagem para ele. O resto fica em linha própria, mesmo sendo
+ * do mesmo cliente, e nenhum item some: cada um está em exatamente uma linha.
+ *
+ * A linha fica com a maior urgência entre as partes (a passagem é "agora") e, havendo decisão, com o prazo
+ * dela. Ordem: urgência, depois prazo; sem prazo, por último. No empate vale a ordem de entrada.
+ */
+export function juntarPendencias<P extends PassagemPendente, F extends FilaPendente>(decisoes: DecisaoTela[], passagens: P[], fila: F[], agora = new Date(), fuso?: string): Pendencia<P, F>[] {
+  const linhas: Pendencia<P, F>[] = decisoes.map((d) => ({ chave: `d${d.id}`, urgencia: Object.keys(ORDEM).includes(d.urgencia ?? '') ? (d.urgencia as UrgenciaPendencia) : 'sem_pressa', prazo: d.prazo_ate ?? null, decisao: d, filas: [] }));
+  const daNegociacao = (id: number | null) => (id ? linhas.find((l) => idDe(l.decisao?.refs?.negociacao_id) === id || idDe(l.passagem?.negociacao_id) === id) : undefined);
+  const deFalarCom = (id: number | null) =>
+    id ? linhas.find((l) => l.decisao && idDe(l.decisao.refs?.contato_id) === id && Array.isArray(l.decisao.acoes) && acaoPrincipal(l.decisao)?.tipo === 'enviar') : undefined;
+  passagens.forEach((p, i) => {
+    const l = daNegociacao(idDe(p.negociacao_id));
+    if (l && !l.passagem) {
+      l.passagem = p;
+      l.urgencia = 'agora';
+    } else linhas.push({ chave: `p${i}`, urgencia: 'agora', prazo: null, passagem: p, filas: [] });
+  });
+  fila.forEach((f, i) => {
+    const urgencia = urgenciaDaFila(f, agora, fuso);
+    const l = f.tipo === 'proposta_recebida' ? daNegociacao(idDe(f.negociacao_id)) : FALAR_COM_O_CLIENTE.includes(f.tipo) ? deFalarCom(idDe(f.contato_id)) : undefined;
+    if (l) {
+      l.filas.push(f);
+      l.urgencia = maisUrgente(l.urgencia, urgencia);
+    } else linhas.push({ chave: `f${i}`, urgencia, prazo: prazoDaFila(f), filas: [f] });
+  });
+  return linhas.sort((a, b) => ORDEM[a.urgencia] - ORDEM[b.urgencia] || instanteDoPrazo(a.prazo, fuso) - instanteDoPrazo(b.prazo, fuso));
+}
+
+/** "Seus agentes hoje": uma frase por quem fez, com o que fez sozinho e quantas vezes (o desfeito não conta). */
+export function frasesDosAgentes(feitas: Pick<FeitaTela, 'agente' | 'verbo' | 'estado'>[]): string[] {
+  const porQuem = new Map<string, Map<string, number>>();
+  for (const f of feitas) {
+    if (f.estado === 'desfeita') continue;
+    const quem = ROTULO_AGENTE[f.agente] ?? f.agente;
+    const verbos = porQuem.get(quem) ?? new Map<string, number>();
+    const verbo = VERBO_FEITO[f.verbo] ?? f.verbo;
+    porQuem.set(quem, verbos.set(verbo, (verbos.get(verbo) ?? 0) + 1));
+  }
+  return [...porQuem].map(([quem, verbos]) => `${quem}: ${[...verbos].map(([v, n]) => `${v} ${n.toLocaleString('pt-BR')}`).join(', ')}.`);
 }

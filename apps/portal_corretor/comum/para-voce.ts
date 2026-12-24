@@ -178,8 +178,8 @@ export function itemPedido(valor: string | null): number | null {
 export const contagem = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 
 /**
- * A frase do aviso do Início (R4Inicio): "2 decisões esperam você. Os agentes resolveram outras 5 hoje."
- * Sem decisão e sem feito: nada (o aviso não aparece). As contagens são as reais (`null` = a rota não contou).
+ * Frase-resumo das contagens: "2 decisões esperam você. Os agentes resolveram outras 5 hoje." Sem decisão e
+ * sem feito, `null`; `null` na entrada quer dizer que a rota não contou. Nenhuma tela usa hoje; só o teste.
  */
 export function fraseDoAviso(decisoes: number | null | undefined, feitasHoje: number | null | undefined): string | null {
   const d = typeof decisoes === 'number' && decisoes > 0 ? decisoes : 0;
