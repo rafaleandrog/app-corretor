@@ -273,21 +273,67 @@ const interceptarLista = (p: any) =>
   p.evaluate(() => {
     const w = window as any;
     const antes = w.urbiVerso.api;
-    w.urbiVerso.api = (rota: string, o: any) => (w.LER && rota.startsWith('/contatos?') && !o?.method ? w.LER() : antes(rota, o));
+    w.urbiVerso.api = (rota: string, o: any) => (w.LER && rota.startsWith('/contatos?') && !o?.method ? w.LER(rota) : antes(rota, o));
   });
 
 const criado = (p: any) => p.evaluate(() => window.dispatchEvent(new CustomEvent('pc:cliente-criado', { detail: { id: 56 } })));
 
-test('Lista: a releitura do cadastro que falha mantém as linhas; a troca de filtro mostra o erro', (t) =>
+test('Lista: a releitura do cadastro que falha mantém as linhas; com o filtro trocado, só o erro', (t) =>
   cenario(t, '/clientes', async (p) => {
     await interceptarLista(p);
     await p.evaluate(() => ((window as any).LER = () => Promise.reject(new Error('Falhou.'))));
     await criado(p);
     await esperar(p);
     assert.deepEqual(await lista(p), { tabela: true, erro: true, semFiltro: false });
-    await p.evaluate(() => (window as any).achar('pc-tela-clientes').carregar());
+    // Filtro trocado com a leitura em voo: as linhas em memória são do filtro antigo, e a releitura do cadastro falha.
+    await p.evaluate(() => {
+      const w = window as any;
+      w.LER = () => new Promise(() => {});
+      w.achar('pc-tela-clientes').shadowRoot.querySelector('urbi-chips-atalho').dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: 'novos' } }));
+    });
+    await esperar(p);
+    assert.equal(await p.evaluate(() => location.search), '?pronto=novos');
+    assert.deepEqual(await lista(p), { tabela: false, erro: false, semFiltro: false });
+    await p.evaluate(() => ((window as any).LER = () => Promise.reject(new Error('Falhou.'))));
+    await criado(p);
     await esperar(p);
     assert.deepEqual(await lista(p), { tabela: false, erro: true, semFiltro: false });
+  }));
+
+// Com o papel no endereço, a leitura da Lista se distingue da frase de Clientes.
+test('Lista: "Tentar de novo" depois da releitura que falhou relê as mesmas páginas; falhando outra vez, as linhas ficam', (t) =>
+  cenario(t, '/clientes?papel=comprador', async (p) => {
+    await interceptarLista(p);
+    await p.evaluate(() => {
+      const w = window as any;
+      w.LER = (rota: string) => {
+        const pagina = Number(new URLSearchParams(rota.split('?')[1]).get('pagina') ?? 1);
+        if (rota.includes('papel=comprador')) (w.paginas ??= []).push(pagina);
+        return w.FALHA ? Promise.reject(new Error('Falhou.')) : Promise.resolve({ dados: [{ id: pagina, nome: `Cliente ${pagina}`, papeis: 'comprador' }], total: 3 });
+      };
+    });
+    const lidas = () => p.evaluate(() => (window as any).paginas.splice(0));
+    const linhas = () => p.evaluate(() => (window as any).achar('pc-tela-clientes').shadowRoot.querySelector('urbi-tabela')?.linhas.map((c: any) => c.id) ?? null);
+    await criado(p);
+    await esperar(p);
+    await botao(p, 'Mostrar mais (2)');
+    await esperar(p);
+    assert.deepEqual([await lidas(), await linhas()], [[1, 2], [1, 2]]);
+
+    await p.evaluate(() => ((window as any).FALHA = true));
+    await criado(p);
+    await esperar(p);
+    assert.deepEqual([await lidas(), await linhas()], [[1, 2], [1, 2]]);
+    await botao(p, 'Tentar de novo');
+    await esperar(p);
+    assert.deepEqual([await lidas(), await linhas()], [[1, 2], [1, 2]]);
+    assert.equal((await lista(p)).erro, true);
+
+    await p.evaluate(() => ((window as any).FALHA = false));
+    await botao(p, 'Tentar de novo');
+    await esperar(p);
+    assert.deepEqual([await lidas(), await linhas()], [[1, 2], [1, 2]]);
+    assert.equal((await lista(p)).erro, false);
   }));
 
 test('Lista: no primeiro cliente da conta, a releitura em voo não diz "Nenhum cliente com estes filtros"', (t) =>
@@ -346,6 +392,7 @@ test('Novo cliente: conta trocada durante a leitura do Mensageiro, silêncio', (
     await colarPelaJanela(p);
     await p.evaluate(() => (window as any).trocarConta(200));
     await esperar(p, 2300);
+    assert.deepEqual(await rotasDosPosts(p), ['/entradas/conversa-colada']);
     assert.deepEqual(await p.evaluate(() => [(window as any).avisos ?? [], (window as any).alertas ?? []]), [[], []]);
   }));
 
@@ -393,14 +440,20 @@ test('Importar: os quatro cartões em principal-lateral; o número do botão vem
     assert.ok((await tela(p)).selects.includes('De onde vem a planilha?'));
   }));
 
-test('Importar: clique duplo importa uma vez e o relatório toma o lugar da Prévia; lote que falha não vira "tudo importado"', (t) =>
+test('Importar: a regra dos repetidos escolhida vai no envio; clique duplo importa uma vez e o relatório toma o lugar da Prévia; lote que falha não vira "tudo importado"', (t) =>
   cenario(t, '/clientes/importar', async (p) => {
     await arquivo(p, 'nome\nAna\nBia\n');
     await esperar(p);
+    // A regra dos repetidos: outro atalho troca a explicação e vai no corpo do envio.
+    const regra = () => p.evaluate(() => (window as any).achar('pc-importar-regras').shadowRoot.querySelector('urbi-chips-atalho ~ urbi-prosa').textContent);
+    assert.match(await regra(), /^Pular: o contato que já existe fica como está\./);
+    await p.evaluate(() => (window as any).achar('pc-importar-regras').shadowRoot.querySelector('urbi-chips-atalho').dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: 'atualizar_vazios' } })));
+    await esperar(p);
+    assert.match(await regra(), /^Completar: preenche só os campos que estão vazios/);
     await p.evaluate(() => ((window as any).RESPONDER = () => new Promise((r) => setTimeout(() => r({ criados: 1, unidos: 0, pulados: 0, rejeitados: [{ linha: 3, motivo: 'Telefone inválido.' }] }), 100))));
     await botao(p, 'Importar 2 contatos', 2);
     await esperar(p, 400);
-    assert.equal(await p.evaluate(() => (window as any).posts.length), 1);
+    assert.deepEqual(await p.evaluate(() => (window as any).posts.map((x: any) => [x.rota, x.corpo.modo])), [['/contatos/importar', 'atualizar_vazios']]);
     const r = await tela(p);
     assert.deepEqual(r.principal, ['De onde vêm', 'Arquivo', 'Colunas', 'Relatório da importação']);
     assert.match(r.texto, /1 criados .* 1 rejeitados/);

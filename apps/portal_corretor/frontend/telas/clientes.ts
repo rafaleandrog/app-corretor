@@ -575,7 +575,10 @@ export class PcTelaClientes extends LitElement {
   }
 
   private lista() {
-    const erro = this.falha ? estadoErro({ mensagem: 'Não foi possível carregar os clientes agora.', aoTentar: () => void this.carregar() }) : nothing;
+    // Com as linhas na tela, tentar de novo relê as mesmas páginas, como a releitura que falhou.
+    const erro = this.falha
+      ? estadoErro({ mensagem: 'Não foi possível carregar os clientes agora.', aoTentar: () => void this.carregar(1, this.ficam ? this.pagina : 0) })
+      : nothing;
     if (this.falha && !this.ficam) return erro;
     if (this.carregando && !this.acrescentando) return estadoCarregando('Carregando clientes…');
     if (!this.contatos.length) return estadoVazio({ icone: 'fa-solid fa-filter', mensagem: 'Nenhum cliente com estes filtros', dica: 'Mude a busca ou os filtros.' });
