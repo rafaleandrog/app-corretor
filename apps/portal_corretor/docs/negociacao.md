@@ -75,7 +75,7 @@ recusada, a proposta não tem mais prazo). No **⋯**:
 |---|---|---|
 | Uma oferta espera você | "Ana Ribeiro ofereceu R$ 1.390.000", de quanto ela subiu e a diferença para o preço pedido | **Levar ao proprietário** · Nova contraproposta · ⋯ Pedir sugestão ao Negociador, Registrar oferta do cliente |
 | O Negociador sugeriu uma resposta | "Negociador sugere responder R$ 1.420.000", a mensagem e o que foi conferido | **Enviar** · Fazer agora · ⋯ Editar, Nova contraproposta, Levar ao proprietário, Registrar oferta do cliente, Descartar |
-| A sugestão foi barrada pelas regras | A faixa com o motivo; Enviar e Fazer agora ficam desligados | **Editar** · ⋯ os demais |
+| A sugestão foi barrada pelas regras | A faixa "Bloqueada pelas regras do mandato: edite antes de enviar, ou descarte.", com o motivo na linha **Não passou**; Enviar e Fazer agora ficam desligados | **Editar** · ⋯ os demais |
 | Está com o proprietário | "O acordo está com o proprietário. Registre a decisão dele." | **Aceita** · Recusa · Contraproposta do proprietário |
 | Ainda não há mandato | "Sem mandato, nenhuma contraproposta sai" | **Definir o mandato** · ⋯ os demais |
 | O Negociador ou o negociador humano conduz, espera-se o cliente ou a negociação está pausada | Quem conduz e o que se espera | **Pedir sugestão ao Negociador** · Nova contraproposta · ⋯ os demais |
@@ -169,6 +169,7 @@ Abre por **Editar**, no cartão **O que o proprietário aceita** (ou por **Defin
 O formulário confere enquanto você digita, com as mesmas regras da gravação (recuo ≤ alvo ≤
 pedido, concessão com contrapartida, faz sozinho com a autorização), e **Salvar mandato** só liga
 sem erro. Cada gravação é uma versão nova.
+Se o mandato muda enquanto a janela está aberta, os campos passam aos valores novos, com um aviso.
 
 ### Nova proposta e o cartão Negociação
 

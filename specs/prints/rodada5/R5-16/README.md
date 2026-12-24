@@ -12,12 +12,13 @@ Feita na homologação (`pinguim`, conta demo, só leitura), com o frontend dest
   é a visão do negociador humano (sem Editar, sem Levar ao proprietário, "Aceitar o acordo é do corretor"): ela está
   coberta em `apps/portal_corretor/testes/negocio-chromium.test.ts` ("Negociador humano: só leitura do mandato…").
 - Na `sim-bloqueada`, o texto depois de "Não passou:" é **fictício** e não é o da tela de hoje. A tela mostra a frase própria
-  da garantia que não passou (`NAO_PASSOU`, `frontend/telas/negociacoes.ts`, linha 1030), não a `descricao` da rota. Para o
-  piso, é "contraproposta sem valor ou abaixo do ponto de recuo", conferido em `apps/portal_corretor/testes/negocio-chromium.test.ts`, linha 205.
+  da garantia que não passou (`NAO_PASSOU`, `frontend/telas/negociacoes.ts`), não a `descricao` da rota. Para o
+  piso, é "contraproposta sem valor ou abaixo do ponto de recuo", conferido em `apps/portal_corretor/testes/negocio-chromium.test.ts` ("Negócio: o cartão Sua decisão em cada estado…").
 
 Estas capturas são **anteriores a três ajustes da revisão**, conferidos por teste em `apps/portal_corretor/testes/negocio-chromium.test.ts`:
-a frase própria em "Não passou" (linha 205), a "Última fala do cliente · <dia e hora>" acima da citação (linha 747) e o cartão
-`aguardando_cliente` com oferta registrada (linha 477). A estrutura não mudou.
+a frase própria em "Não passou" ("Negócio: o cartão Sua decisão em cada estado…"), a "Última fala do cliente · <dia e hora>"
+acima da citação ("Rodadas: da mais nova para a mais antiga…") e o cartão `aguardando_cliente` com oferta registrada
+("Oferta registrada à mão em `aguardando_cliente`…"). A estrutura não mudou.
 
 Iguais à referência: as duas colunas, a ordem dos quatro cartões, um botão principal só, o selo "só você vê" e, no
 celular, a mesma ordem numa coluna, com o selo da rodada embaixo do texto. Nada passa da borda a 390 px em nenhum estado.

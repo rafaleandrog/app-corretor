@@ -870,6 +870,81 @@ test('Mandato: trocar quem negocia (ou salvar), sair e voltar antes da resposta 
   });
 });
 
+test('Mandato aberto: a gravação anterior que termina atualiza o negociador humano e os campos de versão nova; a mesma versão e o salvar normal não', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const api = w.urbiVerso.api;
+      w.urbiVerso.api = async (rota: string, o?: any) => (rota === '/negociador/negociadores' ? { dados: [{ usuario_id: 7, nome: 'Carla', tem_papel: true }, { usuario_id: 8, nome: 'Davi', tem_papel: true }] } : api(rota, o));
+      const janela = () => w.fundo('pc-mandato-modal')[0];
+      const editar = async () => (w.tocar('Editar', w.cartao('O que o proprietário aceita')), await w.espera(60));
+      const trocar = (para: string) => janela().shadowRoot.querySelector('urbi-select').dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: para } }));
+      const campo = (rotulo: string) => janela().shadowRoot.querySelector(`urbi-input[label="${rotulo}"]`);
+      const digitar = (rotulo: string, valor: string) => campo(rotulo).dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor } }));
+      const ver = () => ({ quem: janela().shadowRoot.querySelector('urbi-select').getAttribute('valor'), alvo: campo('Alvo (R$)').getAttribute('valor'), recuoAberto: !!campo('Ponto de recuo (R$)'), avisos: w.avisos.splice(0) });
+      // O envio da primeira janela fica preso; a pessoa cancela, reabre, digita e só então ele termina.
+      const cancelarEReabrir = async (metodo: string, agir: () => void, gravado: () => void) => {
+        await editar();
+        w.AO_GRAVAR = () => (gravado(), { ok: true });
+        const soltar = w.prender((m: string) => m === metodo);
+        agir();
+        await w.espera(20);
+        w.tocar('Cancelar', janela());
+        await w.espera(60);
+        await editar();
+        digitar('Alvo (R$)', '1.400.000');
+        w.tocar('mostrar', janela());
+        await w.espera(20);
+        const antes = ver();
+        soltar();
+        await w.espera(120);
+        const depois = ver();
+        w.tocar('Cancelar', janela());
+        await w.espera(60);
+        return { antes, depois };
+      };
+      const saida: any = {};
+      w.negociar(1, { conduzida_por: 'humano', negociador_usuario_id: 7, negociador_nome: 'Carla' });
+      await w.abrir(1);
+      saida.humano = await cancelarEReabrir('POST', () => trocar('humano:8'), () => (w.D[1].negociador_usuario_id = 8));
+      w.negociar(1);
+      await w.abrir(1);
+      saida.versaoNova = await cancelarEReabrir('PUT', () => w.tocar('Salvar mandato'), () => (w.M[1] = { ...w.M[1], versao: 2, alvo_c: 139000000 }));
+      w.negociar(1);
+      await w.abrir(1);
+      await editar();
+      w.AO_GRAVAR = () => ((w.M[1] = { ...w.M[1], versao: 2 }), { ok: true });
+      w.tocar('Salvar mandato');
+      await w.espera(150);
+      saida.normal = { avisos: w.avisos.splice(0), aberta: !!janela() };
+      return saida;
+    });
+    const { humano: h, versaoNova: v, normal } = r;
+    assert.deepEqual([h.antes.quem, h.depois.quem], ['humano:7', 'humano:8'], 'de um humano a outro, o seletor acompanha');
+    assert.deepEqual([h.depois.alvo, h.depois.recuoAberto], ['1.400.000', true], 'mesma versão relida: o digitado fica');
+    assert.doesNotMatch(h.depois.avisos.join(' '), /O mandato mudou/);
+    assert.deepEqual([v.antes.alvo, v.depois.alvo, v.depois.recuoAberto], ['1.400.000', '1.390.000', false], 'versão nova: campos refeitos e recuo mascarado');
+    assert.deepEqual(v.depois.avisos, ['Mandato salvo.', 'O mandato mudou: os campos mostram os valores novos. Confira antes de salvar.']);
+    assert.deepEqual(normal, { avisos: ['Mandato salvo.'], aberta: false });
+  });
+});
+
+test('O que os números dizem: oferta e teto abaixo do mínimo aparecem só com os valores à mostra', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      w.negociar(1, { propostas: [w.oferta(13, 1, 131000000)], teto_estimado_comprador_c: 130000000 });
+      await w.abrir(1);
+      const escondido = w.texto(w.cartao('O que o proprietário aceita'));
+      w.tocar('mostrar os dois');
+      await w.espera();
+      return { escondido, aberto: w.texto(w.cartao('O que o proprietário aceita')) };
+    });
+    assert.doesNotMatch(r.escondido, /A última oferta|teto estimado/);
+    assert.match(r.aberto, /A última oferta está abaixo do mínimo aceito\..*O teto estimado do comprador fica abaixo do mínimo: sem espaço para acordo hoje\./);
+  });
+});
+
 test('Passagem ao corretor: o aviso não diz onde a oferta ou o teto estão em relação ao mínimo; os outros motivos seguem iguais', async (t) => {
   await noNegocio(t, async (pagina) => {
     const avisos: any = await pagina.evaluate(async (d: any) => {
@@ -981,6 +1056,7 @@ test('Sigilo: o cartão do mandato não aparece na tela do cliente nem na págin
         return partes.join(' ');
       }, tag);
       assert.match(html, /Rafael/, `${tag}: desenhou`);
+      if (tag === 'pc-portal-cliente') assert.match(html, /<ol class="ofertas">/, 'a seção da proposta foi aberta');
       assert.doesNotMatch(html, SIGILO, tag);
       assert.doesNotMatch(html, /O que o proprietário aceita|Mínimo aceito|só você vê|\bAlvo\b|BATNA/i, tag);
     }

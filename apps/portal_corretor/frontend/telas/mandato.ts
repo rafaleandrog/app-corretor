@@ -189,9 +189,14 @@ export class PcMandatoModal extends LitElement {
     );
   }
 
-  /** Trocado quem negocia por fora (a gravação de um modal anterior terminou), o seletor acompanha; o digitado fica. */
+  /** Gravação de um modal anterior que termina: o seletor acompanha quem negocia e o mandato de versão nova refaz os campos. */
   willUpdate(mudou: Map<string, unknown>) {
-    if (this.hasUpdated && mudou.has('conduzidaPor') && !this.trocando) this.conduz = this.condutor();
+    if (this.hasUpdated && (mudou.has('conduzidaPor') || (mudou.has('negociadorId') && this.conduzidaPor === 'humano')) && !this.trocando) this.conduz = this.condutor();
+    if (this.hasUpdated && mudou.has('atual') && (mudou.get('atual') as Linha | null)?.versao !== this.atual?.versao && !this.salvando) {
+      this.f = formularioDe(this.atual, null);
+      this.recuoAberto = !this.f.recuo;
+      urbiVerso.notificar('O mandato mudou: os campos mostram os valores novos. Confira antes de salvar.', 'info');
+    }
   }
 
   private condutor() {
