@@ -3,7 +3,7 @@ import { ref } from 'lit/directives/ref.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { CANAIS, OPCOES_PARADO_DIAS, PAPEIS, PAPEIS_NA_TELA, TEMPERATURAS } from '../comum/crm';
 import { ESTADOS_FILTRO, ROTULO_ESTADO, type EstadoLead } from '../comum/funil';
-import { corQualidade, gesto, reais, ROTULO_TIPO_IMOVEL, SITUACAO_IMOVEL } from './apoio.js';
+import { gesto, reais, ROTULO_TIPO_IMOVEL } from './apoio.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -279,8 +279,9 @@ export function filtros({ busca, opcoes, chave, ativo, mais, tirar = ['pagina'],
   </urbi-linha>`;
 }
 
-// Cartão de imóvel nas telas autenticadas: `urbi-card` + `urbi-avatar` grande como capa. Exceção
-// nomeada D-65 até o shell oferecer cartão com capa (pedidos ao shell, item 7).
+// A prévia do imóvel no Novo imóvel ("Como fica na sua Página"): capa em `urbi-avatar` e o que o visitante lê.
+// Exceção nomeada D-65 até o shell oferecer cartão com capa (pedidos ao shell, item 7). A prévia não diz se o
+// imóvel está publicado: quem sabe o estado da Página passa o `selo`.
 
 export interface ImovelCartao {
   id: number;
@@ -296,6 +297,7 @@ export interface ImovelCartao {
   area_util_m2?: number | null;
   area_total_m2?: number | null;
   vagas?: number | null;
+  suites?: number | null;
   publicavel?: boolean;
   qualidade?: { nota: number; faltas?: string[] };
   /** Números dos últimos 90 dias (B4); ausente ou `null` quando a rota não os dá. */
@@ -303,31 +305,32 @@ export interface ImovelCartao {
   publicado_pagina?: boolean;
 }
 
-export function cartaoImovel(i: ImovelCartao, aoAbrir?: (i: ImovelCartao) => void): TemplateResult {
-  const s = SITUACAO_IMOVEL[i.situacao] ?? { rotulo: i.situacao, cor: 'padrao' };
-  const area = i.area_util_m2 ?? i.area_total_m2;
+/** O que a prévia lê de um imóvel. */
+export type PreviaImovel = Pick<ImovelCartao, 'titulo' | 'tipo' | 'bairro' | 'cidade' | 'preco_c' | 'capa_url' | 'quartos' | 'suites' | 'vagas'> & { area_util_m2?: number | null };
+
+export function cartaoImovel(i: PreviaImovel, selo: unknown = nothing): TemplateResult {
+  const tipoEBairro = [ROTULO_TIPO_IMOVEL[i.tipo] ?? 'Imóvel', i.bairro].filter(Boolean).join(' · ');
   const local = [i.bairro, i.cidade].filter(Boolean).join(', ');
+  const conte = (n: number | null | undefined, um: string, varios: string) => (n ? `${n} ${n === 1 ? um : varios}` : '');
   const numeros = [
-    i.quartos ? { icone: 'fa-solid fa-bed', texto: `${i.quartos} ${i.quartos === 1 ? 'quarto' : 'quartos'}` } : null,
-    area ? { icone: 'fa-solid fa-ruler-combined', texto: `${area} m²` } : null,
-    i.vagas ? { icone: 'fa-solid fa-car', texto: `${i.vagas} ${i.vagas === 1 ? 'vaga' : 'vagas'}` } : null,
-  ].filter((n): n is { icone: string; texto: string } => n !== null);
-  return html`<urbi-card expandir ?clicavel=${!!aoAbrir} titulo=${`${i.codigo} · ${i.titulo ?? ROTULO_TIPO_IMOVEL[i.tipo] ?? i.tipo}`}
-    @urbi:card-click=${() => aoAbrir?.(i)}>
-    <urbi-stack>
-      <urbi-avatar nome=${i.codigo} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="160"></urbi-avatar>
-      <urbi-prosa papel="secao">${i.preco_c ? reais(i.preco_c) : 'sob consulta'}</urbi-prosa>
-      ${local ? html`<urbi-prosa papel="secundario">${local}</urbi-prosa>` : nothing}
-      ${numeros.length
-        ? html`<urbi-linha quebrar>${numeros.map((n) => html`<urbi-icone classe=${n.icone}></urbi-icone><urbi-prosa inline>${n.texto}</urbi-prosa>`)}</urbi-linha>`
-        : nothing}
-      <urbi-linha quebrar>
-        <urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>
-        ${i.publicavel ? html`<urbi-badge cor="sucesso">Na página</urbi-badge>` : nothing}
-        ${i.qualidade ? html`<urbi-badge cor=${corQualidade(i.qualidade.nota)} title="Qualidade do anúncio">${i.qualidade.nota}</urbi-badge>` : nothing}
-      </urbi-linha>
-    </urbi-stack>
-  </urbi-card>`;
+    conte(i.quartos, 'quarto', 'quartos'),
+    conte(i.suites, 'suíte', 'suítes'),
+    conte(i.vagas, 'vaga', 'vagas'),
+    i.area_util_m2 ? `${i.area_util_m2.toLocaleString('pt-BR')} m²` : '',
+  ].filter(Boolean).join(' · ');
+  return html`<urbi-stack>
+    <urbi-linha alinhar="centro">
+      <urbi-avatar nome=${tipoEBairro} foto=${i.capa_url ?? ''} icone=${i.capa_url ? '' : 'fa-solid fa-image'} tamanho="72"></urbi-avatar>
+      <urbi-stack expandir>
+        <urbi-prosa>${i.titulo?.trim() || tipoEBairro}</urbi-prosa>
+        ${i.titulo?.trim() && local ? html`<urbi-prosa papel="secundario">${local}</urbi-prosa>` : nothing}
+        ${numeros ? html`<urbi-prosa papel="secundario">${numeros}</urbi-prosa>` : nothing}
+        <urbi-prosa papel=${i.preco_c ? 'secao' : 'alerta'}>${i.preco_c ? reais(i.preco_c) : 'sob consulta'}</urbi-prosa>
+      </urbi-stack>
+    </urbi-linha>
+    ${selo}
+    ${i.titulo?.trim() ? nothing : html`<urbi-prosa papel="dica">Sem título, aparecem o tipo e o bairro.</urbi-prosa>`}
+  </urbi-stack>`;
 }
 
 // Uma ação principal + "mais" (princípio 14): o botão do que se faz quase sempre, e o resto num
