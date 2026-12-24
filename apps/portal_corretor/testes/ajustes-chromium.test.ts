@@ -170,7 +170,7 @@ test('Ajustes no Chromium: menu em grupos à esquerda, seção à direita, ?aba=
     // #296: o Mensageiro abre pela tela Agentes, que fica marcada no menu.
     assert.deepEqual(r.ativa, ['agentes']);
     assert.match(r.centro, /O Mensageiro chega com a conexão do WhatsApp/);
-    assert.doesNotMatch(r.direita, /CRECI/, 'o aviso do CRECI é só de Conta e marca');
+    assert.doesNotMatch(r.direita, /CRECI/, 'o aviso do CRECI é só de Seu perfil');
     // Recarregar mantém a seção.
     await pagina.reload();
     await esperar();

@@ -57,7 +57,7 @@ test('Ajustes (I10, #389; R5-21): dez itens no menu, em quatro grupos, `?aba=` e
   assert.equal(abaDoEndereco('/ajustes'), 'conta');
   assert.equal(abaDoEndereco('/ajustes?aba=conexoes'), 'conexoes');
   assert.equal(abaDoEndereco('/ajustes?aba=privacidade'), 'privacidade');
-  // A Marca virou parte de Conta e marca: o `?aba=marca` de antes abre a seção nova.
+  // A Marca virou parte de Seu perfil: o `?aba=marca` de antes abre a seção nova.
   assert.equal(abaDoEndereco('/ajustes?aba=marca&x=1'), 'conta');
   assert.equal(abaDoEndereco('/ajustes?aba=inexistente'), 'conta');
 });
@@ -76,7 +76,7 @@ test('endereços antigos abrem Ajustes na seção certa; o retorno do Instagram 
   assert.equal(abaDoEndereco('/conta/'), 'conta');
   assert.equal(abaDoEndereco('/ajustes/conexoes/'), 'conexoes');
   assert.equal(abaDoEndereco('/ajustes/conexoes/?code=abc'), 'conexoes');
-  assert.equal(abaDoEndereco('/ajustes/outra'), 'conta', 'desconhecido cai em Conta e marca');
+  assert.equal(abaDoEndereco('/ajustes/outra'), 'conta', 'desconhecido cai em Seu perfil');
   // Cada endereço de seção resolve para a tela Ajustes.
   for (const a of ABAS_AJUSTES) assert.equal(resolverEndereco(`/ajustes/${a.id}`).chave, 'ajustes', a.id);
   assert.equal(resolverEndereco('/ajustes/marca').chave, 'ajustes');

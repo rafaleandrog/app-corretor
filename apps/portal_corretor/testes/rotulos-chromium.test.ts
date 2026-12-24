@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 // § Formulários): `label` em `urbi-input*`, `urbi-select`, `urbi-textarea`, `urbi-checkbox` e
 // `urbi-seletor-arquivo`; `rotulo` em `urbi-seletor-objeto`; `aria-label` em `urbi-toggle` e
 // `urbi-botao-alternar`; e o campo nativo das páginas públicas, `<label>` ou `aria-label`. Telas do #192:
-// Ajustes (todas as seções, Conta e marca inclusive), Novo imóvel (os 4 passos), Importar (com as
+// Ajustes (todas as seções, Seu perfil inclusive), Novo imóvel (os 4 passos), Importar (com as
 // colunas de um arquivo lido) e a lista de Clientes, abertas pelos endereços do menu. Os primitivos são
 // elementos sem registro aqui: o teste mede o que a tela ENTREGA a eles. Se o primitivo liga esse
 // rótulo ao campo é do shell (pedido 29a); na homologação, `specs/prints/issue-192/`. Sem Playwright, pula.

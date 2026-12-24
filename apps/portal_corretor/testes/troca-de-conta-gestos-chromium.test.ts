@@ -274,7 +274,7 @@ for (const modo of MODOS) {
       await esperar(p);
       const r = await depoisDaTroca(p);
       assert.deepEqual(r.chamadas.filter((c) => !c.startsWith('GET ')), [], 'nenhum PATCH/POST depois da troca');
-      assert.deepEqual(r.avisos, [], 'sem "Imóvel ativo e na sua página."');
+      assert.deepEqual(r.avisos, [], 'sem "Imóvel ativo e marcado para a sua Página."');
       assert.deepEqual(r.alertas, []);
       assert.ok(r.url.startsWith('/portal_corretor/imoveis/novo'), `não foi à ficha do imóvel de A (${r.url})`);
     });
@@ -340,7 +340,7 @@ for (const modo of MODOS) {
       await esperar(p);
       const r = await depoisDaTroca(p);
       assert.ok(r.chamadas.some((c) => c.startsWith('PATCH /imoveis/101 @100')), 'o PATCH sai em A');
-      assert.deepEqual(r.avisos, ['Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.']);
+      assert.deepEqual(r.avisos, ['Imóvel salvo.']); // o imóvel do cenário é 'ativo', não rascunho
       assert.deepEqual(r.alertas, []);
       assert.equal(r.url, '/portal_corretor/imoveis?item=101', 'vai à ficha do imóvel');
     });
