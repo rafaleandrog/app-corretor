@@ -83,26 +83,25 @@ export interface Redirecionamento {
   para: string;
   /** Parâmetros que o destino substitui: saem antes. Todos os outros (`item`, `code`, `state`…) seguem. */
   troca?: string[];
-  /** O destino do roteiro, quando ele ainda não existe: a issue da tela troca o `para` por ele. */
-  final?: { para: string; issue: number };
 }
 
-/** `/numeros` sem relatório, ou na Conversão: os outros relatórios seguem na tela Números. */
-const naConversao = (q: URLSearchParams) => (q.get('relatorio') ?? q.get('item') ?? 'conversao') === 'conversao';
+/** Os relatórios que seguem na tela Números; sem um deles, `/numeros` é a Conversão, que mora no Início. */
+const OUTROS_RELATORIOS = ['resumo', 'funil', 'origem', 'conteudo', 'negociacao'];
+const naConversao = (q: URLSearchParams) => !OUTROS_RELATORIOS.includes(q.get('relatorio') ?? q.get('item') ?? '');
 const comAba = (aba: string) => (q: URLSearchParams) => q.get('aba') === aba;
 
 /**
  * Endereços antigos do corretor e o lugar de cada um (roteiro § 12.4). `redirecionar` troca a barra ao chegar, sem
- * empilhar histórico. Destino que nasce numa issue de tela fica em `final`; até lá o endereço abre o de hoje.
+ * empilhar histórico.
  * Fora da tabela, porque o destino depende de id, de papel ou de interruptor: `fichaCanonica` (`/clientes/7`),
  * `negociacoesCanonica` (`/negociacoes`), `destinoCongelado` (`/conversas`, `/empreendimentos`) e `/assistente`,
  * que abre o Início com o Assistente (index.ts).
  */
 export const REDIRECIONAMENTOS: readonly Redirecionamento[] = [
-  { de: '/agenda', para: '/?aba=agenda', final: { para: '/?aba=tarefas', issue: 455 } },
-  { de: '/', quando: comAba('agenda'), para: '/?aba=agenda', final: { para: '/?aba=tarefas', issue: 455 } },
+  { de: '/agenda', troca: ['aba'], para: '/?aba=tarefas' },
+  { de: '/', quando: comAba('agenda'), troca: ['aba'], para: '/?aba=tarefas' },
   { de: '/desempenho', para: '/numeros' },
-  { de: '/numeros', quando: naConversao, para: '/numeros', final: { para: '/?aba=conversao', issue: 455 } },
+  { de: '/numeros', quando: naConversao, troca: ['relatorio', 'item', 'aba'], para: '/?aba=conversao' },
   { de: '/funil', para: '/clientes?visao=funil' },
   { de: '/minha-pagina', para: '/pagina' },
   { de: '/conta', para: '/ajustes?aba=conta' },
@@ -163,7 +162,8 @@ export function enderecoDoAssistente(sub: string, busca = ''): string {
   if (sub === '/clientes' && q.get('visao') === 'funil') return '/funil';
   if (sub === '/ajustes' && aba === 'agentes' && q.get('agente') === 'mensageiro') return '/ajustes/mensageiro';
   if (sub === '/ajustes' && /^[a-z]+$/.test(aba)) return ENDERECOS[`/ajustes/${aba}`] ? `/ajustes/${aba}` : sub;
-  return sub === '/' && aba === 'agenda' ? '/agenda' : sub;
+  if (sub === '/' && aba === 'conversao') return '/numeros';
+  return sub === '/' && (aba === 'tarefas' || aba === 'agenda') ? '/agenda' : sub;
 }
 
 const COM_ID: Record<string, ChaveTela> = { clientes: 'cliente', imoveis: 'imovel', empreendimentos: 'empreendimento' };
