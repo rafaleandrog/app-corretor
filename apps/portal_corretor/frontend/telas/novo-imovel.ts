@@ -164,6 +164,8 @@ class NovoImovel extends EventTarget {
     },
     encerrado: (e) => this.conta.encerrado(e) || this.largado,
   };
+  /** Há fotos escolhidas que ainda não foram: "Sair sem salvar" as deixa para trás. */
+  private enviandoFotos = false;
   /** A pergunta "Sair sem salvar?" está aberta. */
   private perguntandoSaida = false;
   id: number | null = null;
@@ -216,13 +218,18 @@ class NovoImovel extends EventTarget {
   private readonly enviadas = new WeakSet<File>();
   /**
    * A tela saiu da página. O salvamento que já corria termina (e avisa), mas não navega nem mexe no
-   * endereço; a leitura do link que chega depois é descartada, sem aviso.
+   * endereço; a resposta da IA (link ou ditado) que chega depois é descartada, sem aviso.
    */
   fechado = false;
 
   /** "Só você" num imóvel que está na Página: Salvar rascunho ainda precisa tirá-lo de lá. */
   private get sairDaPagina(): boolean {
     return this.onde !== 'publico' && !!this.ficha?.imovel.publicado_pagina;
+  }
+
+  /** Ainda é rascunho (o imóvel sem ficha acabou de nascer, ou ainda vai nascer, como um). */
+  get rascunho(): boolean {
+    return (this.ficha?.imovel.situacao ?? 'rascunho') === 'rascunho';
   }
 
   /** Há algo que Salvar rascunho gravaria. */
@@ -286,8 +293,6 @@ class NovoImovel extends EventTarget {
     this.carregando = true;
     this.mudou();
     await this.reler();
-    this.carregando = false;
-    this.mudou();
   }
 
   /** O que a primeira leitura do rascunho retomado acerta, uma vez só (inclusive pelo [Tentar de novo]). */
@@ -311,7 +316,10 @@ class NovoImovel extends EventTarget {
    */
   private async reler() {
     if (!this.id) return;
+    // Nova tentativa ainda sem ficha: carregando, e não o formulário vazio no lugar do erro.
+    if (this.falha && !this.ficha) this.carregando = true;
     this.falha = null;
+    if (this.carregando) this.mudou();
     try {
       this.ficha = await this.esperar(chamarApi(`/imoveis/${this.id}`));
       this.retomar();
@@ -321,6 +329,7 @@ class NovoImovel extends EventTarget {
       if (this.vida.encerrado(e)) throw e;
       this.falha = e;
     }
+    this.carregando = false;
     this.mudou();
   }
 
@@ -367,6 +376,17 @@ class NovoImovel extends EventTarget {
   }
 
   /**
+   * Pede campos à IA e só devolve a resposta quando ela pode entrar no formulário: com um salvamento ou envio em
+   * curso, espera ele acabar (o que veio da IA só vai ao servidor num gesto feito depois de o corretor ver o
+   * valor). `null`: a tela saiu, e a resposta é descartada.
+   */
+  private async camposDaIa(corpo: { texto: string } | { url: string }): Promise<Linha | null> {
+    const r = await this.esperar(enviar('POST', '/imoveis/ia', corpo));
+    while (this.ocupado && !this.fechado) await this.esperar(new Promise((ok) => setTimeout(ok, 100)));
+    return this.fechado ? null : (r ?? {});
+  }
+
+  /**
    * "Ditar o resto" (cartão 2): o texto do microfone (ou digitado) vai à IA, que devolve os campos que
    * ouviu; entram só os que o corretor ainda não mexeu, marcados como "preenchido pela IA".
    */
@@ -376,8 +396,9 @@ class NovoImovel extends EventTarget {
       this.ditando = true;
       this.mudou();
       try {
-        const r = await this.esperar(enviar('POST', '/imoveis/ia', { texto }));
-        const campos = (r?.campos ?? {}) as Record<string, string | number>;
+        const r = await this.camposDaIa({ texto });
+        if (!r) return;
+        const campos = (r.campos ?? {}) as Record<string, string | number>;
         let n = 0;
         const novo = { ...this.form } as unknown as Record<string, unknown>;
         for (const [c, v] of Object.entries(campos)) {
@@ -392,6 +413,7 @@ class NovoImovel extends EventTarget {
         urbiVerso.notificar(n ? `A IA preencheu ${n} campo(s). Confira.` : 'A IA não achou dados do imóvel nessa fala.', n ? 'sucesso' : 'info');
       } catch (e) {
         if (this.vida.encerrado(e)) throw e;
+        if (this.fechado) return;
         await urbiVerso.alertar({ titulo: 'Não foi possível ditar agora', mensagem: mensagemDeErro(e), tipo: 'erro' });
       } finally {
         this.ditando = false;
@@ -403,8 +425,7 @@ class NovoImovel extends EventTarget {
   /**
    * "Preencher" pelo link do anúncio (N4): a rota lê a página e devolve campos; nada é gravado. Entram só os
    * campos que o corretor não mexeu e que ainda estão vazios (as características se somam), valendo o que está
-   * na tela quando a resposta chega. Com um salvamento em curso, ela espera ele acabar: o que veio do link só
-   * vai ao servidor num gesto que o corretor faz depois de ver o valor.
+   * na tela quando a resposta entra (`camposDaIa`).
    */
   preencherPeloLink() {
     return this.semAvisoDeOutraConta(async () => {
@@ -415,12 +436,11 @@ class NovoImovel extends EventTarget {
       this.avisosLink = [];
       this.mudou();
       try {
-        const r = await this.esperar(enviar('POST', '/imoveis/ia', { url }));
-        while (this.ocupado && !this.fechado) await this.esperar(new Promise((ok) => setTimeout(ok, 100)));
-        if (this.fechado) return;
+        const r = await this.camposDaIa({ url });
+        if (!r) return;
         const novo = { ...this.form } as unknown as Record<string, unknown>;
         let n = 0;
-        for (const [c, v] of Object.entries((r?.campos ?? {}) as Record<string, string | number>)) {
+        for (const [c, v] of Object.entries((r.campos ?? {}) as Record<string, string | number>)) {
           if (!(c in novo) || this.editados.has(c)) continue;
           const atual = novo[c];
           if (c === 'caracteristicas') {
@@ -437,9 +457,9 @@ class NovoImovel extends EventTarget {
         }
         this.form = novo as unknown as Formulario;
         if (n) this.sujo = true;
-        this.avisosLink = ((r?.avisos ?? []) as string[]).filter((a) => this.doLink.has('preco') || !a.startsWith('Confira o preço'));
+        this.avisosLink = (r.avisos ?? []) as string[];
         urbiVerso.notificar(
-          n ? `A IA leu ${r?.origem?.host ?? 'o anúncio'} e preencheu ${n} campo(s). Confira.` : 'A IA não achou nada novo para preencher com este link.',
+          n ? `A IA leu ${r.origem?.host ?? 'o anúncio'} e preencheu ${n} campo(s). Confira.` : 'A IA não achou nada novo para preencher com este link.',
           n ? 'sucesso' : 'info',
         );
       } catch (e) {
@@ -467,7 +487,8 @@ class NovoImovel extends EventTarget {
       try {
         const sim = await this.esperar(urbiVerso.confirmar({
           titulo: 'Sair sem salvar?',
-          mensagem: 'O que você mudou e ainda não salvou se perde. Para guardar, fique e use Salvar rascunho.',
+          mensagem: `O que você mudou e ainda não salvou se perde. Para guardar, fique e use Salvar rascunho.${
+            this.enviandoFotos ? ' As fotos que faltam enviar não vão: para mandar todas, fique até o envio terminar.' : ''}`,
           rotuloConfirmar: 'Sair sem salvar',
           perigo: true,
         }));
@@ -582,6 +603,13 @@ class NovoImovel extends EventTarget {
     }
   }
 
+  /** Grava a situação ou a publicação e, na hora, põe na ficha em memória o que o servidor passou a ter. */
+  private async gravarPublicacao(mudanca: { situacao?: string; publicado_pagina: boolean }) {
+    await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, mudanca));
+    this.ficha = { ...this.ficha!, imovel: { ...this.ficha!.imovel, ...mudanca } };
+    this.salvoEm = new Date().toISOString();
+  }
+
   /** Salva o que há e vai para a ficha do rascunho na carteira. */
   async salvarRascunho() {
     if (!this.vida.vivo()) return;
@@ -590,18 +618,15 @@ class NovoImovel extends EventTarget {
       urbiVerso.notificar('Envie uma foto ou preencha um dado para guardar o rascunho.', 'info');
       return;
     }
-    const ok = await this.tentar('Salvando…', 'Não foi possível salvar o rascunho', async () => {
+    const ok = await this.tentar('Salvando…', `Não foi possível salvar o ${this.rascunho ? 'rascunho' : 'imóvel'}`, async () => {
       await this.salvarTudo();
       // "Só você" tira da Página um imóvel que estava publicado.
-      if (this.sairDaPagina) {
-        await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, { publicado_pagina: false }));
-        this.ficha = { ...this.ficha!, imovel: { ...this.ficha!.imovel, publicado_pagina: false } };
-      }
+      if (this.sairDaPagina) await this.gravarPublicacao({ publicado_pagina: false });
       // Digitado durante esse PATCH: ainda vai, antes de sair (mesma garantia do Publicar).
       if (this.sujo) await this.salvarTudo();
     });
     if (!ok) return;
-    urbiVerso.notificar('Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.', 'sucesso');
+    urbiVerso.notificar(this.rascunho ? 'Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.' : 'Imóvel salvo.', 'sucesso');
     this.irParaFicha();
   }
 
@@ -615,8 +640,12 @@ class NovoImovel extends EventTarget {
     if (!arquivos.length || this.ocupado) return;
     const recusados: string[] = [];
     let enviadas = 0;
+    this.enviandoFotos = true;
     const ok = await this.tentar('Preparando o rascunho…', 'Não foi possível criar o rascunho', () => this.garantirRascunho());
-    if (!ok) return;
+    if (!ok) {
+      this.enviandoFotos = false;
+      return;
+    }
     this.ocupado = 'Enviando…';
     const novas: Linha[] = [];
     try {
@@ -634,6 +663,7 @@ class NovoImovel extends EventTarget {
           recusados.push(`${f.name}: ${mensagemDeErro(e)}`);
         }
       }
+      this.enviandoFotos = false;
       if (this.ia.fotos) {
         const fotos = novas.filter((n) => n.tipo === 'foto');
         let lidas = 0;
@@ -804,9 +834,9 @@ class NovoImovel extends EventTarget {
       if (this.sujo) await this.salvarTudo();
       const im = this.ficha.imovel;
       if (this.onde === 'publico') {
-        await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, { ...(['ativo', 'reservado'].includes(im.situacao) ? {} : { situacao: 'ativo' }), publicado_pagina: true }));
+        await this.gravarPublicacao({ ...(['ativo', 'reservado'].includes(im.situacao) ? {} : { situacao: 'ativo' }), publicado_pagina: true });
       } else if (im.publicado_pagina) {
-        await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, { publicado_pagina: false }));
+        await this.gravarPublicacao({ publicado_pagina: false });
       }
       // Digitado durante a publicação: ainda vai, antes de sair.
       if (this.sujo) await this.salvarTudo();
@@ -909,12 +939,12 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
     void atual.abrir();
   }
 
-  /** O código do rascunho e quando foi salvo, no cabeçalho, desde que ele existe. */
+  /** O código do imóvel e quando foi salvo, no cabeçalho, desde que ele existe. */
   updated() {
     const e = this.estado;
     if (!e.ficha) return soltarFrase(this);
-    const quando = e.porSalvar ? 'alterações ainda não salvas' : `rascunho${e.salvoEm ? ` salvo ${haQuanto(e.salvoEm)}` : ''}`;
-    informarFrase(this, `${e.ficha.imovel.codigo} · ${quando}`);
+    const salvo = [e.rascunho && 'rascunho', e.salvoEm && `salvo ${haQuanto(e.salvoEm)}`].filter(Boolean).join(' ');
+    informarFrase(this, [e.ficha.imovel.codigo, e.porSalvar ? 'alterações ainda não salvas' : salvo].filter(Boolean).join(' · '));
   }
 
   disconnectedCallback() {
@@ -976,7 +1006,7 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
         </urbi-linha>
         ${e.lendoLink ? html`<urbi-prosa papel="secundario">A IA está lendo o anúncio…</urbi-prosa>` : nothing}
         ${e.erroLink ? html`<urbi-banner variante="erro">${e.erroLink}</urbi-banner>` : nothing}
-        ${e.avisosLink.map((a) => html`<urbi-banner variante="info">${a}</urbi-banner>`)}
+        ${e.avisosLink.filter((a) => e.doLink.has('preco') || !a.startsWith('Confira o preço')).map((a) => html`<urbi-banner variante="info">${a}</urbi-banner>`)}
         <urbi-prosa papel="secundario">A IA lê o anúncio e preenche o que achar. Você confere tudo antes de publicar. As fotos você envia aqui.</urbi-prosa>
       </urbi-stack>
     </urbi-card>`;

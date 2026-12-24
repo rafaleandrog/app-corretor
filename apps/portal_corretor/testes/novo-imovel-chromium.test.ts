@@ -49,7 +49,7 @@ window.urbiVerso = {
   contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: window.CONTA ?? 100 } }),
   notificar: (m) => window.avisos.push(m),
   alertar: async (a) => window.avisos.push(a.titulo + ': ' + a.mensagem),
-  confirmar: async (o) => { window.confirmados = [...(window.confirmados ?? []), o.titulo]; return window.CONFIRMA ?? true; },
+  confirmar: async (o) => { window.confirmados = [...(window.confirmados ?? []), o.titulo]; window.pergunta = o.mensagem; return window.CONFIRMA ?? true; },
   api: async (rota, op = {}) => {
     const metodo = op.method ?? 'GET';
     const corpo = typeof op.body === 'string' ? JSON.parse(op.body) : null;
@@ -75,7 +75,7 @@ window.urbiVerso = {
     const resto = m && m[2];
     if (m && !resto && metodo === 'GET') {
       const fotos = banco.midias.filter((x) => x.tipo === 'foto');
-      return { imovel: banco.imovel, publicavel: !!window.PUBLICAVEL, qualidade: { nota: 0, faltas: [] }, autorizacao_vigente: false, fotos_publicas: fotos.length,
+      return { imovel: { ...banco.imovel }, publicavel: !!window.PUBLICAVEL, qualidade: { nota: 0, faltas: [] }, autorizacao_vigente: false, fotos_publicas: fotos.length,
         midias: banco.midias.map((x) => ({ ...x, url: 'https://img/' + x.id })), autorizacoes: banco.autorizacoes };
     }
     if (m && !resto && metodo === 'PATCH') {
@@ -555,6 +555,8 @@ test('Novo imóvel no Chromium: o proprietário é escolhido na tela e gravado; 
 
 const VOLTAR = `document.querySelector('#cabecalho urbi-botao-voltar').dispatchEvent(new CustomEvent('urbi:voltar', { bubbles: true, composed: true, cancelable: true }))`;
 const RASCUNHO = { id: 7, codigo: 'IM-0007', situacao: 'rascunho', publicado_pagina: false, tipo: 'casa', cidade: 'Brasília' };
+/** Com a foto, tem os quatro itens de Publicar. */
+const COMPLETO = { ...RASCUNHO, titulo: 'Casa', descricao: 'Boa', bairro: 'Lago Sul', preco_c: 100_000_00 };
 const semear = (imovel: object, midias: object[] = []) => `window.SEMENTE = ${JSON.stringify({ imovel, midias, autorizacoes: [] })};`;
 /** Segura o primeiro pedido que casa com `padrao` até `soltar()` (ou `soltar(erro)`). */
 const segurar = (padrao: string) => `(() => {
@@ -572,6 +574,14 @@ const LINK = `window.IA = { fotos: true, conteudo: true };
     window.falharLink = (e) => falha(Object.assign(new Error(e.mensagem), e));
   });`;
 const PREENCHER = `${digite('Link do anúncio', 'https://anuncio.exemplo/1')}; botao('Preencher').click()`;
+const DITAR = `disparar(todos('urbi-redator')[0], 'urbi:redator-enviar', { texto: 'na Asa Norte' })`;
+/** O ditado preso até `liberarDitado()` ou `falharDitado()`. */
+const DITADO_PRESO = `window.IA = { fotos: true, conteudo: true };
+  window.ler = () => new Promise((ok, falha) => {
+    window.liberarDitado = () => ok({ campos: { bairro: 'Asa Norte', uf: 'DF', quartos: 2 } });
+    window.falharDitado = () => falha(Object.assign(new Error('A IA não entendeu.'), { status: 503, codigo: 'IA_INDISPONIVEL' }));
+  });`;
+const FOTO = [{ id: 20, tipo: 'foto', ordem: 0 }];
 const GRAVACOES = `window.corpos.filter(([p]) => /^(PATCH|PUT) |^POST \\/imoveis($|\\/\\d)/.test(p)).map(([p, c]) => ({ p, c }))`;
 const PRINCIPAL = `coluna('pc-novo-imovel-passo')`;
 const FRASE = `document.querySelector('#cabecalho > p').textContent`;
@@ -600,9 +610,8 @@ test('Novo imóvel no Chromium: o que o link traz durante um salvamento não vai
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   // Salvar e Publicar em curso, com o PATCH preso: a resposta chega no meio.
-  const completo = { ...RASCUNHO, titulo: 'Casa', descricao: 'Boa', bairro: 'Lago Sul', preco_c: 100_000_00 };
   for (const botao of ['Salvar rascunho', 'Publicar']) {
-    await naTela(pw, `${semear(completo, [{ id: 20, tipo: 'foto', ordem: 0 }])} ${LINK} window.PUBLICA = true;`, '?item=7', async ({ ev, espera }) => {
+    await naTela(pw, `${semear(COMPLETO, [{ id: 20, tipo: 'foto', ordem: 0 }])} ${LINK} window.PUBLICA = true;`, '?item=7', async ({ ev, espera }) => {
       await ev(`disparar(todos('urbi-botao-alternar')[0], 'urbi:botao-alternar-change', true)`);
       await ev(digite('Título', 'Casa nova'));
       await espera();
@@ -626,7 +635,8 @@ test('Novo imóvel no Chromium: o que o link traz durante um salvamento não vai
     await ev(`disparar(todos('urbi-seletor-arquivo')[0], 'urbi:seletor-arquivo-change', { arquivos: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] })`);
     await espera();
     await ev(`window.liberarLink(); 0`);
-    await espera();
+    await espera(150);
+    assert.deepEqual([await ev(valor('Cidade')), await ev(valor('Bairro')), await ev(valor('Preço'))], ['', '', ''], 'com o envio em curso, os campos não mudam');
     await ev(`window.soltar(); 0`);
     await espera(400);
     assert.ok(((await ev(GRAVACOES)) as { c: any }[]).every(({ c }) => !c?.quartos), 'a foto não leva o que veio do link');
@@ -680,10 +690,9 @@ test('Novo imóvel no Chromium: "Sair sem salvar" para o Salvar e o Publicar em 
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const publico = { ...RASCUNHO, situacao: 'ativo', publicado_pagina: true };
-  const pronto = { ...RASCUNHO, titulo: 'Casa', descricao: 'Boa', bairro: 'Lago Sul', preco_c: 100_000_00 };
   for (const [botao, imovel, onde, erro] of [
     ['Salvar rascunho', publico, 1, ''],
-    ['Publicar', pronto, 0, ''],
+    ['Publicar', COMPLETO, 0, ''],
     ['Salvar rascunho', publico, 1, `{ status: 422, codigo: 'DADOS_INVALIDOS', mensagem: 'Confira.' }`],
   ] as const) {
     await naTela(pw, `${semear(imovel, [{ id: 20, tipo: 'foto', ordem: 0 }])} window.PUBLICA = true; window.CONFIRMA = new Promise((ok) => (window.responder = ok));`, '?item=7', async ({ ev, espera }) => {
@@ -915,6 +924,27 @@ test('Novo imóvel no Chromium: o link não troca o ditado nem o campo digitado 
     assert.equal(await ev(valor('Cidade')), 'Goiânia');
     assert.equal(await ev(valor('Tipo', 'urbi-select')), 'loja');
     assert.equal(await ev(valor('Bairro')), 'Asa Norte');
+    // Ditado por cima do que veio do link: outro link não o troca.
+    await ev(`window.DITADO = { cidade: 'Anápolis' }; ${DITAR}`);
+    await espera();
+    assert.equal(await ev(valor('Cidade')), 'Anápolis');
+    await ev(PREENCHER);
+    await ev(`window.liberarLink({ campos: { cidade: 'Gama', tipo: 'casa' } }); 0`);
+    await espera();
+    assert.equal(await ev(valor('Cidade')), 'Anápolis');
+    assert.equal(await ev(valor('Tipo', 'urbi-select')), 'casa');
+  });
+  // O preço do link pede para conferir até o corretor mexer nele.
+  await naTela(pw, LINK, '', async ({ ev, espera }) => {
+    await ev(PREENCHER);
+    await ev(`window.liberarLink(); 0`);
+    await espera();
+    assert.equal(await ev(`${campo('Preço')}.getAttribute('label')`), 'Preço (R$) · confira');
+    assert.match(await ev(PRINCIPAL), /Confira o preço/);
+    await ev(digite('Preço', '1.400.000'));
+    await espera();
+    assert.equal(await ev(`${campo('Preço')}.getAttribute('label')`), 'Preço (R$)');
+    assert.doesNotMatch(await ev(PRINCIPAL), /Confira o preço/);
   });
 });
 
@@ -962,4 +992,191 @@ test('Novo imóvel no Chromium: rascunho retomado com todos os campos; mexer num
     assert.deepEqual(lido.dados, { ...resto, area_util_m2: 280.5, titulo: 'Casa ampla e nova' });
     assert.deepEqual(await ev(`[window.banco.imovel.endereco, window.banco.imovel.proprietario_id]`), [cheio.endereco, 5]);
   });
+});
+
+// ---------- Achados da revisão (rodada 2) ----------
+
+const ONDE = (i: number) => `todos('urbi-botao-alternar')[${i}].click()`;
+const PERGUNTA = 'O que você mudou e ainda não salvou se perde. Para guardar, fique e use Salvar rascunho.';
+
+test('Novo imóvel no Chromium: publicado sem sair da tela, "Só você" + Salvar rascunho tira da Página', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  // Com a pergunta do Voltar aberta, o Publicar termina e a tela fica.
+  await naTela(pw, `${semear(COMPLETO, FOTO)} window.PUBLICA = true; window.CONFIRMA = new Promise((ok) => (window.responder = ok)); ${segurar('^PATCH')}`, '?item=7', async ({ ev, espera }) => {
+    await ev(`${ONDE(0)}; ${digite('Título', 'Casa nova')}`);
+    await espera();
+    await ev(`botao('Publicar').click(); ${VOLTAR}`);
+    await espera();
+    await ev(`window.soltar(); 0`);
+    await espera(150);
+    assert.deepEqual(((await ev(GRAVACOES)) as { c: any }[]).at(-1)!.c, { situacao: 'ativo', publicado_pagina: true });
+    await ev(`window.responder(false); 0`);
+    await espera();
+    assert.equal(await ev(`location.pathname`), '/portal_corretor/imoveis/novo', 'ficou na tela');
+    assert.match(await ev(FRASE), /^IM-0007 · salvo /, 'já não é rascunho');
+    await ev(ONDE(1));
+    await espera();
+    assert.match(await ev(FRASE), /alterações ainda não salvas/);
+    await ev(`botao('Salvar rascunho').click()`);
+    await espera(150);
+    assert.deepEqual(((await ev(GRAVACOES)) as { c: any }[]).at(-1)!.c, { publicado_pagina: false });
+    assert.equal(await ev(`window.banco.imovel.publicado_pagina`), false);
+  });
+  // Publicou, mas o que se digitou no meio não salvou; e nenhuma releitura dá certo depois.
+  const falhas = `let n = 0; window.antes = (p) => {
+    if (n >= 1 && p === 'GET /imoveis/7') throw Object.assign(new Error('x'), { status: 500 });
+    if (!p.startsWith('PATCH')) return;
+    n++;
+    if (n === 1) return new Promise((ok) => (window.soltar = ok));
+    if (n === 2) throw Object.assign(new Error('x'), { status: 500 });
+  };`;
+  await naTela(pw, `${semear(COMPLETO, FOTO)} window.PUBLICA = true; ${falhas}`, '?item=7', async ({ ev, espera }) => {
+    await ev(ONDE(0));
+    await espera();
+    await ev(`botao('Publicar').click()`);
+    await espera();
+    await ev(`${digite('Título', 'Casa nova')}; window.soltar(); 0`);
+    await espera(150);
+    assert.match(await ev(`window.avisos.join(' | ')`), /Não foi possível concluir/);
+    assert.equal(await ev(`window.banco.imovel.publicado_pagina`), true);
+    await ev(ONDE(1));
+    await ev(`botao('Salvar rascunho').click()`);
+    await espera(150);
+    assert.deepEqual(((await ev(GRAVACOES)) as { c: any }[]).at(-1)!.c, { publicado_pagina: false });
+  });
+});
+
+test('Novo imóvel no Chromium: o ditado que chega durante Salvar ou Publicar só entra depois; com a tela fechada, é descartado', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const botao of ['Salvar rascunho', 'Publicar']) {
+    for (const falha of [false, true]) {
+      const caso = `${botao}${falha ? ', que falha' : ''}`;
+      await naTela(pw, `${semear(COMPLETO, FOTO)} ${DITADO_PRESO} window.PUBLICA = true;`, '?item=7', async ({ ev, espera }) => {
+        await ev(ONDE(0));
+        // No Publicar, o pedido preso é o da própria publicação.
+        if (botao !== 'Publicar') await ev(digite('Título', 'Casa nova'));
+        await espera();
+        await ev(`${segurar('^PATCH')} ${DITAR}; botao('${botao}').click()`);
+        await espera();
+        assert.equal(await ev(`window.presa`), 'PATCH /imoveis/7', caso);
+        await ev(`window.liberarDitado(); 0`);
+        await espera(150);
+        assert.deepEqual([await ev(valor('Bairro')), await ev(valor('UF'))], ['Lago Sul', ''], `${caso}: nada muda durante`);
+        if (falha) await ev(digite('UF', 'GO'));
+        await ev(`window.soltar(${falha ? `{ status: 422, codigo: 'DADOS_INVALIDOS', mensagem: 'Confira.' }` : ''}); 0`);
+        await espera(300);
+        assert.ok(((await ev(GRAVACOES)) as { c: any }[]).every(({ c }) => !c.quartos && c.bairro !== 'Asa Norte'), `${caso}: nada do ditado foi gravado`);
+        if (!falha) return assert.equal(await ev(`location.pathname`), '/portal_corretor/imoveis', caso);
+        assert.equal(await ev(valor('Bairro')), 'Asa Norte', `${caso}: entra depois`);
+        assert.equal(await ev(valor('UF')), 'GO', `${caso}: o que o corretor mexeu na espera fica`);
+      });
+    }
+  }
+  for (const fim of ['liberarDitado', 'falharDitado']) {
+    await naTela(pw, `${semear(RASCUNHO)} ${DITADO_PRESO}`, '?item=7', async ({ ev, espera }) => {
+      await ev(DITAR);
+      await ev(`window.sair('/clientes'); window.${fim}(); 0`);
+      await espera(150);
+      assert.deepEqual(await ev(`window.avisos`), [], `${fim}: sem aviso nem alerta`);
+      assert.deepEqual(await ev(GRAVACOES), []);
+    });
+  }
+  // A resposta já esperava o salvamento quando a tela saiu.
+  await naTela(pw, `${semear(RASCUNHO)} ${DITADO_PRESO} ${segurar('^PATCH')}`, '?item=7', async ({ ev, espera }) => {
+    await ev(`${digite('Título', 'Casa')}; ${DITAR}; botao('Salvar rascunho').click()`);
+    await espera();
+    await ev(`window.liberarDitado(); 0`);
+    await espera();
+    await ev(`window.sair('/clientes'); window.soltar(); 0`);
+    await espera(300);
+    assert.doesNotMatch(await ev(`window.avisos.join(' | ')`), /A IA/);
+    assert.equal(await ev(`window.banco.imovel.bairro`), '');
+  });
+});
+
+test('Novo imóvel no Chromium: "Tentar de novo" mostra carregando até a ficha chegar, nunca o formulário vazio', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const falhaESegura = `let vez = 0; window.antes = (p) => {
+    if (p !== 'GET /imoveis/7') return;
+    if (!vez++) throw Object.assign(new Error('x'), { status: 500 });
+    return new Promise((ok) => (window.soltar = ok));
+  };`;
+  const conferir = async ({ ev, espera }: Mesa) => {
+    await ev(`botao('Tentar de novo').click()`);
+    await espera();
+    assert.equal(await ev(`todos('urbi-loading').length`), 1);
+    assert.equal(await ev(`todos('urbi-input').length`), 0);
+    assert.equal(await ev(`coluna('pc-novo-imovel-lateral')`), '');
+    await ev(`window.soltar(); 0`);
+    await espera();
+    assert.equal(await ev(`todos('urbi-loading').length`), 0);
+    assert.equal(await ev(valor('Cidade')), 'Brasília');
+  };
+  await naTela(pw, `${semear(RASCUNHO)} ${falhaESegura}`, '?item=7', conferir);
+  // O rascunho nasceu nesta visita (o endereço já tem o número) e a primeira leitura dele falhou.
+  await naTela(pw, falhaESegura, '', async (m) => {
+    await m.ev(`disparar(todos('urbi-select')[0], 'urbi:select-change', { valor: 'casa' }); ${digite('Cidade', 'Brasília')}; botao('Registrar autorização').click()`);
+    await m.espera(150);
+    assert.equal(await m.ev(`location.search`), '?item=7');
+    await conferir(m);
+  });
+});
+
+test('Novo imóvel no Chromium: a pergunta do Voltar avisa das fotos que faltam só enquanto elas são enviadas', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const enviar = `disparar(todos('urbi-seletor-arquivo')[0], 'urbi:seletor-arquivo-change', { arquivos: ['a', 'b'].map((n) => new File([n], n + '.jpg', { type: 'image/jpeg' })) })`;
+  const perguntar = async ({ ev, espera }: Mesa) => {
+    await ev(VOLTAR);
+    await espera();
+    return ev(`window.pergunta`);
+  };
+  await naTela(pw, `${semear(RASCUNHO)} window.CONFIRMA = false; ${segurar('^POST /imoveis/7/midias$')}`, '?item=7', async (m) => {
+    const { ev, espera } = m;
+    await ev(digite('Título', 'Casa'));
+    assert.equal(await perguntar(m), PERGUNTA, 'sem envio, o texto de sempre');
+    await ev(enviar);
+    await espera();
+    assert.equal(await perguntar(m), `${PERGUNTA} As fotos que faltam enviar não vão: para mandar todas, fique até o envio terminar.`);
+    await ev(`window.soltar(); 0`);
+    await espera(200);
+    assert.equal(await ev(`window.banco.midias.length`), 2, 'ficou: foram todas');
+    assert.equal(await perguntar(m), PERGUNTA, 'envio terminado');
+  });
+  // E é verdade: saindo, a segunda não vai.
+  await naTela(pw, `${semear(RASCUNHO)} ${segurar('^POST /imoveis/7/midias$')}`, '?item=7', async ({ ev, espera }) => {
+    await ev(`${digite('Título', 'Casa')}; ${enviar}`);
+    await espera();
+    await ev(VOLTAR);
+    await espera();
+    await ev(`window.soltar(); 0`);
+    await espera(200);
+    assert.equal(await ev(`window.banco.midias.length`), 1);
+  });
+});
+
+test('Novo imóvel no Chromium: imóvel que não é rascunho não é chamado de rascunho no cabeçalho nem no aviso de Salvar', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const atualizado_em = new Date(Date.now() - 3 * 3600e3).toISOString();
+  for (const [situacao, frase, aviso, erro] of [
+    ['rascunho', 'IM-0007 · rascunho salvo há 3 h', 'Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.', 'Não foi possível salvar o rascunho: '],
+    ['ativo', 'IM-0007 · salvo há 3 h', 'Imóvel salvo.', 'Não foi possível salvar o imóvel: '],
+    ['suspenso', 'IM-0007 · salvo há 3 h', 'Imóvel salvo.', 'Não foi possível salvar o imóvel: '],
+  ] as const) {
+    await naTela(pw, `${semear({ ...RASCUNHO, situacao, atualizado_em })} ${segurar('^PATCH')}`, '?item=7', async ({ ev, espera }) => {
+      assert.equal(await ev(FRASE), frase);
+      await ev(`${digite('Título', 'Casa')}; botao('Salvar rascunho').click()`);
+      await espera();
+      await ev(`window.soltar({ status: 422, codigo: 'X', mensagem: 'Confira.' }); 0`);
+      await espera();
+      assert.ok((await ev(`window.avisos[0]`)).startsWith(erro), situacao);
+      await ev(`window.avisos.length = 0; botao('Salvar rascunho').click()`);
+      await espera(150);
+      assert.deepEqual(await ev(`window.avisos`), [aviso]);
+    });
+  }
 });

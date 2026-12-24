@@ -61,9 +61,11 @@ ganha as abas **Carteira** e **Empreendimentos**, cada uma com o total; desligad
 imóvel" do Início abrem o **Novo imóvel** (`/imoveis/novo`): **uma página só**, em duas colunas (no celular,
 uma coluna só, na mesma ordem, sem rolagem lateral), com o **Voltar** para Imóveis. Nada pede o CRECI, e o
 rascunho salva sem completar. Com o rascunho criado, o alto da tela diz o código e quando ele foi salvo
-("IM-0007 · rascunho salvo há 1 min"), ou que há alterações ainda não salvas. **Voltar** com algo por salvar
-(inclusive **Só você** num imóvel que está na Página) pergunta antes de sair. **Sair sem salvar** para também um
-salvamento em curso: o envio que já tinha saído chega, e nenhum outro começa. Sair pelo menu deixa o salvamento terminar, sem trazer você de volta.
+("IM-0007 · rascunho salvo há 1 min"; num imóvel que já não é rascunho, "IM-0007 · salvo há 1 min"), ou que há
+alterações ainda não salvas. **Voltar** com algo por salvar (inclusive **Só você** num imóvel que está na Página)
+pergunta antes de sair; com fotos sendo enviadas, a pergunta avisa que as que faltam não vão. **Sair sem salvar** para também um
+salvamento em curso: o envio que já tinha saído chega, e nenhum outro começa. **Sair pelo menu não pergunta**: o que
+não foi salvo se perde. Um salvamento em curso termina, sem trazer você de volta.
 
 **À esquerda**, nesta ordem (com a IA fora do ar, uma faixa no topo diz o que deixou de funcionar):
 
@@ -71,7 +73,8 @@ salvamento em curso: o envio que já tinha saído chega, e nenhum outro começa.
   a página e preenche o que achar **nos campos que você não mexeu e que estão vazios** (as características se
   somam), com o rótulo **preenchido pela IA**; o preço vem como **Preço (R$) · confira**. O que você ditou também
   fica; outro link pode trocar o que o anterior preencheu, enquanto você não mexer. Nada é gravado nem
-  publicado sozinho: se a resposta chega durante um salvamento, ela só preenche depois dele. Se a leitura falhar,
+  publicado sozinho: se a resposta do link ou do ditado chega durante um salvamento ou um envio, ela só preenche
+  depois dele. Se o salvamento dá certo e a tela sai, essa resposta se perde. Se a leitura falhar,
   o motivo aparece no próprio cartão, para tentar de novo. As fotos você envia na própria tela ([Imóvel por link](#imóvel-por-link)).
 
 1. **Fotos.** **Tirar fotos ou escolher da galeria** (no celular abre a câmera ou a galeria; no computador dá
@@ -92,11 +95,14 @@ salvamento em curso: o envio que já tinha saído chega, e nenhum outro começa.
    ("1.450.000"). Quem vê: **Todos** (depois de publicado, aparece na sua Página e pode ir nas seleções)
    ou **Só você** (fora da Página). Nos dois casos, só vai numa seleção o imóvel ativo ou reservado, com a
    autorização assinada e vigente: um rascunho não vai. **Só você** tira da Página o imóvel que estava nela, ao
-   **Salvar rascunho**.
+   **Salvar rascunho**. Ao reabrir ou recarregar um rascunho, Quem vê volta em **Só você**: para publicar, escolha
+   **Todos** de novo.
 4. **Reservado · opcional** (só você vê). **Proprietário** (entre os contatos com o papel "proprietário"),
    a autorização de venda com **Registrar autorização** (o mesmo formulário da ficha), **Anexar o documento
    assinado** e **Marcar como assinada**. Sem autorização assinada e vigente, um aviso diz que o rascunho
-   salva e que publicar pede a autorização. Nunca vai para a Página nem para a prévia.
+   salva e que publicar pede a autorização. **Registrar autorização** e **Anexar o documento assinado** pedem tipo e
+   cidade. Antes disso, gravam o que está na tela se o rascunho ainda não existe ou se há um proprietário
+   escolhido e não salvo; nos outros casos, o que falta salvar continua por salvar. Nunca vai para a Página nem para a prévia.
 
 **À direita**, dois cartões:
 
@@ -107,7 +113,8 @@ salvamento em curso: o envio que já tinha saído chega, e nenhum outro começa.
   aparece num imóvel já publicado, com autorização vigente e com a Página no ar.
 
 **Salvar rascunho** grava o que está na tela e abre a ficha do imóvel na carteira (a ficha de um rascunho tem
-**Continuar cadastro**, que volta a esta página). **Publicar** só habilita com **Todos** escolhido e os quatro
+**Continuar cadastro**, que volta a esta página; num imóvel que já não é rascunho, o aviso diz só "Imóvel salvo.").
+**Publicar** só habilita com **Todos** escolhido e os quatro
 itens completos (e, na hora, tipo e cidade); ele ativa o imóvel e o põe na Página, e a rota confere a
 autorização de venda assinada e vigente: sem ela, o app avisa o que falta e a página continua aberta. As fotos
 e a autorização salvam na hora; os dados, em Salvar rascunho ou Publicar, e também quando uma foto, um documento
