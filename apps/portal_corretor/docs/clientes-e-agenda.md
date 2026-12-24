@@ -324,12 +324,16 @@ das etapas de ganho e perda, até ele sair.
 Atividades são tarefas, ligações, mensagens, visitas, reuniões e retornos, com dia, hora e local,
 ligadas ou não a um contato e a um negócio.
 
-A **Agenda** é a aba **Tarefas e agenda** do Início (também pelo **Ver a agenda completa** de Hoje na agenda) (o endereço `/agenda` abre o Início direto nela). Mostra as pendentes
-dos próximos 14 dias agrupadas em Atrasadas, Hoje, Amanhã e os dias seguintes, até 500 de uma vez;
-passando disso, um aviso pede para resolver as atrasadas. Cada atividade tem o botão **Feito**; no
-**Mais**, abrir o cliente, "não veio" (visitas) e cancelar. Marcar como **feita** registra o contato
-com o cliente; feita, cancelada e "não compareceu" vão para a linha do tempo. Sem nada pendente, o
-botão **Abrir Clientes** leva à lista para agendar pela ficha. Essa lista de 14 dias não traz exemplo; o exemplo fica em Hoje na agenda, na aba Hoje do Início.
+A **Agenda** é a aba **Tarefas e agenda** do Início (também pelo **Ver a agenda completa** de Hoje na agenda; o
+endereço `/agenda` abre o Início direto nela). No alto, a **tarefa rápida** (o mesmo campo de Hoje) e uma fileira
+de filtros: **Tudo · Tarefas · Visitas · Ligações · Retornos** (`?atividade=`). Embaixo, um cartão por dia, no
+fuso da conta: **Atrasadas**, **Hoje**, **Amanhã**, **Esta semana** (de segunda a domingo) e **Depois**, com o que
+está pendente nos próximos 14 dias, até 500 de uma vez (passando disso, um aviso pede para resolver as
+atrasadas). Ao lado, **Próximos 7 dias** conta os compromissos de cada dia; tocar num dia mostra só ele
+(`?dia=`), e **Nova visita** abre a janela. Cada linha tem o botão **Feito** e, no **⋯**, **Abrir o cliente**,
+**Adiar para amanhã** (mesma hora), **Não veio** (só visitas) e **Cancelar**. Marcar como **feita** registra o
+contato com o cliente; feita, cancelada e "não compareceu" vão para a linha do tempo. Sem nada pendente, o
+botão **Abrir Clientes** leva à lista para agendar pela ficha; o exemplo fica em Hoje na agenda, na aba Hoje.
 
 Cada linha mostra o cliente e, nas visitas, o código do imóvel. O detalhe da visita (retorno do
 cliente) fica na ficha do imóvel; numa visita marcada sem imóvel, o retorno vai para a linha do tempo
