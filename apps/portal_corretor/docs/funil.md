@@ -244,37 +244,61 @@ tela prepara pelo pedido próprio; as outras leituras nunca gravam.
 
 ## Início (até a 0.1.80, Hoje)
 
-**Início** (o item do menu se chamava **Hoje** até a versão 0.1.80) responde "o que eu faço agora". Ela
-vem em duas colunas: à esquerda, os atalhos, "Precisa de você" e Primeiros passos; à direita, a fila e,
-embaixo, a agenda de hoje, o dinheiro do mês e a Dica. No celular, sem abas, tudo numa
-só rolagem: os atalhos do dia (**Criar · Imóveis · Assistente**, e **Conversas** antes deles só com os [recursos congelados](README.md#recursos-congelados) ligados), "Precisa de você", a fila do dia em
-linhas compactas (ou a Agenda dos próximos 14 dias, quando ela está escolhida: a Agenda troca só o
-bloco da fila), os demais blocos da coluna esquerda (Primeiros passos, enquanto houver passo a
-fazer, o aviso de CRECI e o banner da conta de demonstração, quando existem) e, embaixo, o
-contexto: a agenda de hoje e a Dica do Assistente (o período, as taxas e o dinheiro vêm antes de "Precisa de você"). Ao girar o aparelho ou redimensionar a
-janela, a tela se redesenha com a estrutura certa. O Assistente abre por cima, sem mudar a tela. O endereço `/hoje` também abre a tela.
+**Início** (o item do menu se chamava **Hoje** até a versão 0.1.80) responde "o que eu faço agora". No
+cabeçalho vem a saudação, o dia e o que espera você ("Bom dia, Rafael. Hoje é quarta, 23 de dezembro:
+4 decisões e 4 compromissos esperam você."). A tela tem três abas: **Hoje**, **Tarefas e agenda** (a
+lista dos próximos 14 dias, ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda); o endereço
+`/agenda` abre direto nela) e **Conversão** (as quatro taxas e o dinheiro do mês, ver
+[Números › A aba Conversão do Início](desempenho.md#a-aba-conversão-do-início)). O endereço `/hoje`
+também abre a tela.
 
-**À esquerda:**
+### Aba Hoje
 
-- As abas **Hoje · Agenda** (a Agenda é a lista dos próximos 14 dias), o dia por extenso e o estado
-  do Mensageiro (por enquanto, "ainda não disponível": ele chega com o WhatsApp).
-- **Precisa de você**: só as negociações que esperam a sua decisão (as que o Negociador passou a
-  você, ou com uma oferta do cliente esperando resposta), cada uma com o motivo em uma linha e o
-  botão **Assumir**. A que o Negociador passou tem a etiqueta **Negociador** antes do motivo; quando
-  ele chegou ao limite diário de respostas ([Agentes](agentes.md#negociador-limite-diário-e-uso)), o motivo diz isso. Com
-  **Assumir**, você passa a conduzir a negociação e ela abre em Clientes › Negociações; se o
-  Negociador atendia a conversa do cliente, a conversa também passa a você e é ela que abre. A lista
-  mostra até 20 negociações. Os clientes quentes sem resposta ficam na fila do dia.
-- **Primeiros passos · x de 5**, com as bolinhas de progresso e um **Fazer** em cada passo pendente:
-  dar nome à conta, informar o seu telefone, conectar o Instagram, cadastrar o primeiro imóvel e
-  publicar a Página. Some quando os 5 estão feitos. Quando o WhatsApp e o Mensageiro existirem, os
-  passos deles entram aqui.
-- O CRECI **não** é um passo: sem ele, aparece só o aviso discreto *"Adicione seu CRECI ao perfil para
-  que ele apareça nos anúncios"*, com o atalho **Ajustes › Seu perfil** (o CRECI jurídico da conta também vale).
-- Nas contas de teste ainda sem contatos, o convite para **Gerar dados de demonstração**.
+No computador são duas colunas: à esquerda os três números e **Para você**; à direita **Primeiros
+passos** (enquanto faltar algum passo), **Hoje na agenda** e **Seus agentes hoje**. No celular é uma
+só rolagem, nesta ordem: Primeiros passos, números, Para você, agenda e agentes.
 
-**No centro**, a **fila do dia** em cartões, na ordem do mais urgente, com cada cliente uma vez só
-(no motivo mais urgente):
+- **Três números**: **Clientes novos · 7 dias**, **Visitas à Página · 7 dias** e **Comissão prevista**.
+  **Clientes novos** conta os clientes cadastrados nos últimos 7 dias, não os negócios. Sem dado, aparece
+  um traço com a frase do motivo, nunca zero. No celular, os três viram pílulas.
+- **Para você**: uma lista só, com as decisões dos agentes ([Para você](agentes.md#a-tela-para-você)),
+  as negociações passadas a você e a fila do dia. Só vira uma linha o que é o mesmo assunto: a mesma
+  negociação, ou o "fale com este cliente" da fila (sem resposta, abordagem atrasada) junto da decisão de
+  responder, perguntar ou retomar o mesmo cliente. Assuntos diferentes do mesmo cliente ficam em linhas
+  separadas. A linha juntada mostra o motivo e o texto do que absorveu, com a temperatura, fica com a
+  maior urgência e leva as ações dele no **⋯**. A ordem é pela urgência e depois pelo prazo; data que não
+  é prazo (último contato, data da proposta) não conta. Aparecem cinco; **Ver as N pendências** abre o
+  resto no próprio cartão, e **Mostrar só as 5 primeiras** fecha. N é o que a lista aberta mostra; com mais
+  de 200 decisões, uma nota diz quantas são ao todo. Tocar numa decisão abre **Para você** nela; tocar
+  numa linha nunca grava nada.
+- **Hoje na agenda**: o cartão mostra o que está pendente hoje, por horário, até 20 compromissos, e a contagem do cabeçalho é a dos que ele mostra. Tem também o campo **Nova tarefa para hoje**: o
+  Enter cria uma tarefa para hoje às 18h (depois das 18h, para amanhã às 9h), no fuso da conta, e o
+  aviso diz para quando ficou; com erro, o texto fica no campo. O **⋯** do cartão tem **Ver a agenda
+  completa** e **Agendar visita**. Na conta sem nenhuma atividade, o vazio traz o exemplo ("15h visita
+  com João, Rua das Flores").
+- **Seus agentes hoje**: uma frase por agente com o que ele fez sozinho hoje, contada sobre as ações
+  mais recentes, e **Ver e desfazer**, que abre Para você. Sem nada feito: com todos os agentes
+  desligados, "Os agentes ainda estão desligados. Depois de ligados, o que fizerem sozinhos aparece aqui.";
+  com algum ligado, conectado ou que já deu sinal, ou sem conseguir ler o estado, "Nada feito sozinho hoje.".
+
+Cada fonte falha sozinha, com o aviso e **Tentar de novo**: sem as decisões, a fila continua (e
+vice-versa). No alto ficam os avisos: IA indisponível, a conta de teste (**Gerar dados de demonstração**) e o
+CRECI (discreto, nunca bloqueia).
+
+### Primeiro uso
+
+Na conta sem nenhum cliente, o cabeçalho diz "Boas-vindas, Rafael. Em cinco passos o seu escritório fica
+pronto.", os números ficam em traço ("Ainda sem dados"; **Visitas à Página** aparece se a Página já está no ar e medida), e **Para você** mostra "Nada espera você
+agora" com **Cadastrar um cliente** e **Importar planilha** (com o cartão de exemplo, que nunca é
+gravado). **Primeiros passos · x de 5**: dar nome à conta, informar o seu telefone, conectar o Instagram,
+cadastrar o primeiro imóvel e publicar a Página. O cartão aparece enquanto faltar algum passo, mesmo em
+conta que já tem clientes, e some quando os cinco estão feitos; não há como dispensar. O CRECI não é um
+passo.
+
+### A fila do dia
+
+Os itens da fila que entram em **Para você**. Na fila, cada cliente entra uma vez só, no motivo mais
+urgente (na lista, ele pode ter outra linha, de outro assunto):
 
 1. **Quentes sem resposta**: quente e mais de um dia sem contato.
 2. **Abordagens atrasadas**: o prazo do playbook passou.
@@ -284,68 +308,33 @@ janela, a tela se redesenha com a estrutura certa. O Assistente abre por cima, s
 5. **Propostas recebidas**: a última proposta da negociação é do comprador e ainda não foi respondida.
 6. **Próximos passos vencidos** (retorno vencido).
 7. **Peças aguardando**: peças do Estúdio aprovadas e ainda sem data para publicar.
-8. **Autorizações vencendo**: autorizações de venda assinadas que vencem nos próximos 30 dias (a mesma
-   janela do aviso de autorização vencendo).
+8. **Autorizações vencendo**: autorizações de venda assinadas que vencem nos próximos 30 dias.
 
-**Dia e hora no fuso da conta.** O "hoje" e o "amanhã" do chip da visita, as horas da fila, da Agenda e
-das Conversas e os horários livres que a marcação de visita oferece seguem o fuso da conta (o mesmo com
-que a fila do dia é montada), mesmo com o computador em outro fuso (viagem, VPN). As páginas do cliente
-(seleção e portal) seguem no fuso de quem as abre.
+**Dia e hora no fuso da conta.** O "hoje" e o "amanhã", as horas da fila, da Agenda e das Conversas e os
+horários livres que a marcação de visita oferece seguem o fuso da conta, mesmo com o computador em outro
+fuso (viagem, VPN). As páginas do cliente (seleção e portal) seguem no fuso de quem as abre.
 
-Cada cartão traz o chip do **motivo** (Sem resposta, Abordagem atrasada, Visita hoje ou amanhã,
-Proposta recebida, Retorno vencido, Peça aguardando, Autorização vencendo), a temperatura do cliente
-(quando há), o nome, o motivo em uma linha, **um** botão principal, um secundário e o "Mais", onde
-**Agora não** tira o cliente da fila pelo resto do dia (no fuso da conta), em qualquer motivo com
-cliente, e o prazo da abordagem recomeça a contar de agora. No dia seguinte ele volta normalmente;
-**Fiz** desfaz o adiamento. Peças, autorizações e "Precisa de você" não são afetados:
+Cada linha traz o motivo, a temperatura do cliente (quando há), **um** botão principal e o resto no
+**⋯**, onde **Agora não** tira o cliente da fila pelo resto do dia (no fuso da conta) e o prazo da
+abordagem recomeça a contar de agora; **Fiz** desfaz o adiamento. Peças e autorizações não são
+afetadas:
 
-| Motivo | Botão | Secundário | No "Mais" |
-|---|---|---|---|
-| Sem resposta | **Fazer agora** (abre a ficha com a mensagem sugerida) | **Falar com <nome>** (a conversa dele) | Agora não |
-| Abordagem atrasada | **Fazer agora** | **Falar com <nome>** | **Fiz** (registra a abordagem feita), Agora não |
-| Visita | **Abrir** (a ficha do cliente) | **Falar com <nome>** | **Visita feita**, Agora não |
-| Tarefa automática | **Abrir tarefa** (a ficha do cliente; sem cliente, a Agenda) | **Feito** (conclui a tarefa) | Agora não |
-| Proposta recebida | **Responder** (abre a negociação) | **Registrar proposta** | Agora não |
-| Retorno vencido | **Abrir** | **Falar com <nome>** | Agora não |
-| Peça aguardando | **Revisar** (abre a peça no Estúdio) | — | — |
-| Autorização vencendo | **Abrir** (o imóvel, na autorização) | — | — |
+| Motivo | Botão | No **⋯** |
+|---|---|---|
+| Sem resposta | **Fazer agora** (abre a ficha com a mensagem sugerida) | **Falar com <nome>**, Agora não |
+| Abordagem atrasada | **Fazer agora** | **Falar com <nome>**, **Fiz** (registra a abordagem feita), Agora não |
+| Visita | **Abrir** (a ficha) | **Falar com <nome>**, **Visita feita**, Agora não |
+| Tarefa automática (selo **Automático**) | **Abrir tarefa** | **Feito** (conclui a tarefa), Agora não |
+| Proposta recebida | **Responder** (abre a negociação) | **Registrar proposta**, Agora não |
+| Retorno vencido | **Abrir** | **Falar com <nome>**, Agora não |
+| Peça aguardando | **Revisar** (abre a peça no Estúdio) | — |
+| Autorização vencendo | **Abrir** (o imóvel, na autorização) | — |
 
-O cartão da tarefa automática traz o ícone de raio, o selo **Automático**, o chip da regra que a criou
-(por exemplo "Sem resposta · 3 dias"), o título da tarefa e, em uma linha, por que ela nasceu.
+Uma negociação passada a você aparece com **Assumir**: você passa a conduzir e ela abre em Clientes ›
+Negociações; se o Negociador atendia a conversa do cliente, a conversa também passa a você e é ela que
+abre. Uma decisão com resposta pronta tem **Ver e enviar**, que abre Para você nela; o envio é sempre lá.
+O WhatsApp abre na ficha, no clique do **Fazer agora** de lá.
 
-Aparecem 8 cartões; o resto fica em **Mais N para depois**. O WhatsApp abre na ficha, no clique do
-**Fazer agora** de lá: o Início e a visão Funil só levam até a mensagem pronta (e ela só é gerada se o contato
-tiver abordagem). Fila vazia mostra "Nada urgente agora" com os botões **Cadastrar um cliente** e **Importar planilha**; na conta sem nenhum cliente (`tem_cliente` de `GET /inicio`: nenhum contato, removidos não contam), também um cartão cinza com o selo **Exemplo** ("Responder Marina"), que nunca é gravado nem clicável. Com clientes cadastrados, num dia só tranquilo, sem o exemplo, mesmo que os Primeiros passos estejam por fazer.
-
-**À direita:**
-
-- **Agenda de hoje**: o que está pendente hoje, por horário, até 20 compromissos. Sem nada marcado, diz "Nada marcado para hoje"; na conta sem nenhuma atividade (`tem_atividade` de `GET /inicio`: nenhuma atividade de qualquer status e dia, removidas não contam; não é a regra da fila, que olha clientes), mostra também o cartão **Exemplo** ("15h visita com João, Rua das Flores") e o botão **Agendar visita**, que abre a janela Nova visita. **Ver agenda** troca o centro pela lista
-  dos próximos 14 dias (ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda)), e **Voltar
-  para a fila** desfaz. O endereço `/agenda` abre o Início direto na agenda.
-- **Conversão e dinheiro** (I3): o período (**30 dias**, **90 dias** ou **12 meses**, no endereço), as quatro taxas com a fração ("5,3% · 2 de 38"), a tabela **Da visita à Página até a venda**, o aviso "N decisões esperam você. Os agentes resolveram outras N hoje." com o botão **Ver**, que abre [Para você](agentes.md#a-tela-para-você) e o dinheiro do mês (**Vendido**, **Comissão fechada** e **Comissão prevista**, cada um com a contagem). Como cada número é contado: [Números › O Início: conversão e dinheiro](desempenho.md#o-início-conversão-e-dinheiro-i3). A Página dos últimos 30 dias e **De onde vêm** saíram do Início: a Página mostra as visitas, e a Conversão, o caminho por origem.
-- **Dica do Assistente**: uma sugestão a partir do que está na tela e um botão só: com uma **ação**
-  quando há o que fazer, o botão da ação; sem ação, **Perguntar ao Assistente**. Com ação: com um quente sem resposta, **Criar o lembrete** (uma ligação daqui a 1 hora para
-  responder a ele); com uma abordagem atrasada, um retorno daqui a 2 horas; com uma peça aprovada
-  sem data, **Agendar a peça** (amanhã às 18 h no fuso da conta, a mesma hora do resumo que você confirma). O botão pede confirmação ("Posso fazer isto?") e só
-  então executa, pela mesma rota de sempre (a atividade entra na agenda; a peça é agendada). Sem
-  ação (o primeiro passo ainda não feito, ou "nada urgente"), **Perguntar ao Assistente** abre o
-  Assistente já com a dica como pergunta; quando a IA não está liberada, esse botão fica desligado,
-  com a nota "IA indisponível agora" embaixo. O botão de uma ação não usa IA e funciona igual com a
-  IA fora do ar. Sem IA, uma faixa no alto do centro avisa; o resto do Início funciona.
-
-Tudo vem numa chamada só (`GET /inicio`), relida a cada vez que você entra no Início ou troca de conta. Ao trocar de conta, o Início mostra
-"carregando" até chegarem os dados da conta nova (nada da conta anterior fica na tela); se a
-releitura falhar, aparece o erro com **Tentar de novo** no lugar dos dados; se a resposta for 403 ou 404, aparece **Não encontrado**.
-
-As passagens do Mensageiro e os frios que reagiram a um envio entram com o WhatsApp e com os envios
-rastreados.
-
-**Para quem desenvolve:** `GET /inicio` devolve `fila` (cada item com `tipo`, `contato_id` — nulo na
-peça e na autorização —, `negociacao_id`, `peca_id` ou `imovel_id` conforme o tipo), `passagens` (com
-`conversa_id` quando o Negociador atende a conversa) e `dica` (`texto` e `acao` já conferida pelo
-`validarAcao` do Assistente: `rota` e `corpo` da execução, ou nulo), `tem_cliente` (a conta tem algum contato), `tem_atividade` (a conta tem alguma atividade, de qualquer status; removidos não contam) e `pagina_30d` (`visitas`,
-`cliques_whatsapp` e `contatos` da Página nos últimos 30 dias, os mesmos da tela Página; `null` com a
-página fora do ar; visitas e cliques `null` enquanto a medição não foi ligada — ver
-[Medição](minha-pagina.md#medição)). Assumir é `POST
-/negociacoes/:id/assumir` e, com conversa, `POST /conversas/:id/assumir`; "Agora não" é `POST
-/abordagens/:contato/adiar`.
+Os dados vêm de `GET /inicio`, `GET /para-voce`, `GET /numeros?dias=7` e `GET /agentes`, relidos a cada vez que você entra
+no Início ou troca de conta (nada da conta anterior fica na tela); uma tarefa criada atualiza a agenda na
+hora. Se o `GET /inicio` responder 403 ou 404, aparece **Não encontrado**.

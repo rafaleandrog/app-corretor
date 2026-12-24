@@ -90,7 +90,7 @@ mandato você ainda escolhe **Só sugere**, **Pergunta antes** ou **Faz sozinho*
 
 O **limite diário** é quantas respostas o Negociador dá por dia na sua conta, de 1 a 1.000 (padrão 300).
 Uma resposta é cada vez que ele consulta a IA. O dia vai de 0h a 0h no horário de Brasília. No limite,
-ele não consulta a IA: a negociação passa a você e aparece em **Precisa de você**, no Início, com "O
+ele não consulta a IA: a negociação passa a você e aparece em **Para você**, no Início, com "O
 Negociador passou a você: chegou ao limite diário de respostas". Se você pedir uma sugestão nesse
 momento, a resposta é "O Negociador chegou ao limite de N respostas hoje. Aumente o limite em Ajustes ›
 Agentes ou siga você."
@@ -319,12 +319,13 @@ Em cada decisão você pode **Escrever eu** (você assume), **Ligar** (quando o 
 (ou as duas, ou nenhuma), e um texto igual ao que acabou de ser enviado nessa conversa (nos últimos 2 minutos)
 é recusado. A contraproposta do Negociador ainda
 não sai por aqui: você lê o que ele propôs e responde pela negociação.
-A ordem é pela urgência e depois pelo prazo. O Início mostra as contagens ("N decisões esperam você. Os agentes
-resolveram outras N hoje.") com o botão **Ver**, que abre a tela.
+A ordem é pela urgência e depois pelo prazo. O Início traz as mesmas decisões na lista **Para você**, pela
+mesma urgência e prazo; uma decisão pode subir quando a linha junta um item mais urgente do mesmo assunto. Também
+traz o cartão **Seus agentes hoje** com **Ver e desfazer**.
 
 ### A tela Para você
 
-Para você não fica no menu: abre pelo botão **Ver** do aviso do Início e pela notificação de entrada nova (que
+Para você não fica no menu: abre pelo Início (tocando numa decisão ou em **Ver e desfazer**) e pela notificação de entrada nova (que
 já abre a entrada dela: a decisão, se ainda espera você; senão, como ela está agora, já feita ou decidida, ou o
 aviso de que não está mais aqui). No computador, a lista fica à esquerda e a decisão escolhida, à direita; no celular,
 cada decisão vem num cartão inteiro, uma embaixo da outra.

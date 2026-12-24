@@ -1,8 +1,8 @@
 import { diaCivil, horaNoFuso, instanteNoDia, somarDias } from './fuso';
 
 // A data das tarefas (rodada 5, plano § 5.3), sempre no fuso da conta: "Hoje" é às 18h; passadas as 18h, a tarefa
-// nasce para amanhã às 9h, e quem cria avisa. Regras puras, hoje da janela Nova tarefa
-// (a tarefa rápida, #454, ainda não existe).
+// nasce para amanhã às 9h, e quem cria avisa. Regras puras, usadas pela janela Nova tarefa e pela tarefa
+// rápida do Início ("Hoje na agenda").
 
 const HORA_HOJE = 18;
 const HORA_AMANHA = 9;

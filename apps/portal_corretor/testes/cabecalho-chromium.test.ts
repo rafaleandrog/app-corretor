@@ -7,7 +7,7 @@ import { montar, ORIGEM, playwright } from './apoio-app-chromium';
 
 /** Uma entrada por tela, com o título, as ações próprias no computador e os itens do ⋯ no celular (`mais`). */
 const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[]; voltar?: string; frase?: RegExp }[] = [
-  { endereco: '/', titulo: 'Início', acoes: [], frase: / · Mensageiro: / },
+  { endereco: '/', titulo: 'Início', acoes: [], frase: /Bom dia|Boa tarde|Boa noite|Boas-vindas/ },
   { endereco: '/agenda', titulo: 'Início', acoes: [] },
   { endereco: '/para-voce', titulo: 'Para você', acoes: [], voltar: 'Início' },
   { endereco: '/clientes', titulo: 'Clientes', acoes: ['Mais ações'], mais: ['Importar clientes', 'Exportar a lista', 'Colar uma conversa'] },
@@ -17,7 +17,7 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/imoveis', titulo: 'Imóveis', acoes: [] },
   { endereco: '/imoveis/novo', titulo: 'Novo imóvel', acoes: [], voltar: 'Imóveis' },
   { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Novo'], mais: ['Novo'] },
-  { endereco: '/pagina', titulo: 'Página', acoes: ['Salvar'] },
+  { endereco: '/pagina', titulo: 'Página', acoes: [] },
   { endereco: '/numeros', titulo: 'Conversão', acoes: [] },
   { endereco: '/ajustes', titulo: 'Ajustes', acoes: [] },
   { endereco: '/ajustes?aba=agentes', titulo: 'Ajustes', acoes: [] },
@@ -82,7 +82,7 @@ test('cabeçalho igual: toda tela do corretor tem título, Buscar, Assistente e 
       assert.deepEqual(m.soIcone.filter((n: string) => n !== 'Mais ações'), ['Buscar', 'Abrir o Assistente']);
       assert.deepEqual(m.mais, tela.mais ?? [], `${tela.endereco} no celular: os itens do ⋯`);
       const noCelular = tela.acoes.length ? ['Mais ações'] : [];
-      assert.deepEqual(m.acoes!.slice(0, -3).sort(), tela.endereco === '/pagina' ? ['Salvar'] : noCelular, `${tela.endereco} no celular: as ações da tela no ⋯`);
+      assert.deepEqual(m.acoes!.slice(0, -3).sort(), noCelular, `${tela.endereco} no celular: as ações da tela no ⋯`);
     }
     assert.deepEqual(erros, []);
   } finally {
