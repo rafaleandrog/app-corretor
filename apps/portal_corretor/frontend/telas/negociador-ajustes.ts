@@ -504,8 +504,9 @@ export class PcAjustesEquipe extends PcAjustesNegociador {
     const c = this.config;
     const humanoPossivel = !this.semMultiUsuario && !!this.equipe && !this.equipe.indisponivel;
     const comPessoa = c.conduz_padrao === 'humano';
+    const temPessoa = humanoPossivel && this.equipe!.negociadores.some((p) => p.tem_papel);
     return html`<urbi-stack>
-      <urbi-card titulo="Quem negocia por você" icone="fa-solid fa-scale-balanced">
+      <urbi-card titulo="Quem negocia por você" icone="fa-solid fa-handshake">
         <urbi-stack>
           <urbi-linha justificar="entre" alinhar="centro" quebrar>
             <urbi-stack expandir>
@@ -515,15 +516,15 @@ export class PcAjustesEquipe extends PcAjustesNegociador {
             <urbi-badge cor=${c.ligado ? 'sucesso' : 'alerta'}>${c.ligado ? 'Ativo' : 'Pausado'}</urbi-badge>
           </urbi-linha>
           ${comPessoa ? html`<urbi-prosa papel="dica">Hoje as negociações novas vão para uma pessoa da equipe.</urbi-prosa>` : nothing}
-          <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-sliders" href=${urbiVerso.href('/ajustes?aba=negociador')}>Ajustar o Negociador</urbi-botao></urbi-linha>
+          ${temPessoa ? this.quemConduz(c) : nothing}
+          <urbi-linha justificar="fim"><urbi-botao variante="texto" icone="fa-solid fa-arrow-right" href=${urbiVerso.href('/ajustes?aba=negociador')}>Ajustar o Negociador</urbi-botao></urbi-linha>
         </urbi-stack>
       </urbi-card>
       ${humanoPossivel
         ? html`<urbi-card titulo="Negociador humano (opcional)" icone="fa-solid fa-user-plus">
             <urbi-stack>
-              <urbi-prosa papel="secundario">A pessoa vê só as negociações que você atribuir e nunca envia abaixo do mínimo.</urbi-prosa>
+              <urbi-prosa papel="secundario">Se preferir, convide uma pessoa de confiança para negociar no seu lugar em alguns negócios. Ela vê só as negociações que você atribuir, não muda o mandato, não aceita o acordo final e nunca envia abaixo do mínimo. Não precisa de CRECI.</urbi-prosa>
               ${this.pessoas()}
-              ${this.equipe!.negociadores.some((n) => n.tem_papel) ? this.quemConduz(c) : nothing}
             </urbi-stack>
           </urbi-card>`
         : nothing}

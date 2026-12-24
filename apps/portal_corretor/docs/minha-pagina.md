@@ -22,8 +22,7 @@ e à direita a **Prévia**. No celular ficam as abas, e o botão **Ver a prévia
   - Fora do ar, o aviso com o endereço e o botão **Publicar**.
   - **Quem é você**, só para conferir: foto, nome, frase de apresentação, WhatsApp e **CRECI (opcional)**, com o
     atalho **Editar em Ajustes › Seu perfil**. Sem CRECI, a página publica do mesmo jeito (aviso discreto, nunca erro).
-    O cartão diz onde se muda cada coisa: o nome, na aba **Endereço**; a frase, no lápis do bloco
-    **Apresentação**; WhatsApp, CRECI e foto, em Seu perfil.
+    Nome, frase, WhatsApp, CRECI e foto se mudam em Ajustes › Seu perfil.
   - **O que aparece:** uma linha por bloco, com as setas que mudam a ordem, o **lápis** e a chave que liga e
     desliga (no celular, as setas e o lápis ficam no menu da linha). A linha **Atendente do site** tem o atalho
     para **Ajustes › Agentes** e, para quem pode ligá-lo, a chave. No fim, **Refazer os textos com IA**.
@@ -34,7 +33,7 @@ e à direita a **Prévia**. No celular ficam as abas, e o botão **Ver a prévia
 - **Aparência:** o **Modelo** (ver [Aparência](#aparência-os-temas)) e **Sua marca**, com o atalho para
   Ajustes › Seu perfil, onde se mudam a cor e a foto.
 - **Números:** ver [Medição](#medição).
-- **Endereço:** o código QR, o endereço, **Copiar** e **Mudar o nome e o endereço**; e **No ar**, com a chave que
+- **Endereço:** o código QR, o endereço, **Copiar** e **Mudar o endereço**; e **No ar**, com a chave que
   publica ou tira do ar e **Atualizar agora**.
 
 A **Prévia** tem **Celular** e **Computador**. É a própria página que o visitante vê (a mesma capa, os mesmos
@@ -51,7 +50,7 @@ diz que ela pode estar desatualizada.
 
 ### O que a página tem
 
-- **Nome e endereço:** o nome que aparece e o endereço (`joao-corretor`, por exemplo). O endereço
+- **Nome e endereço:** o nome que aparece se muda em [Ajustes › Seu perfil](conta-e-ajustes.md#salvar-em-seu-perfil); o endereço (`joao-corretor`, por exemplo), na aba **Endereço**. O endereço
   é único na plataforma inteira. Se outra pessoa já usa o endereço, o app avisa.
   **Endereço sugerido:** antes de salvar a primeira vez, o app sugere o endereço a partir do seu
   nome. Se esse endereço já é de uma página publicada de outra conta (é o caso de quem atende
@@ -84,7 +83,7 @@ diz que ela pode estar desatualizada.
   contar.
 
 O CRECI e o telefone de WhatsApp da página vêm do perfil de quem salva ou publica a página
-(Ajustes › Seu perfil). O nome que aparece na página não vem do perfil: é um campo próprio, que você muda na aba **Endereço**; o perfil só dá a sugestão inicial, antes da primeira gravação. Mudou o CRECI ou o telefone? Use **Atualizar agora**. A foto da capa é a foto da
+(Ajustes › Seu perfil). O nome que aparece na página é um campo próprio (**Nome na sua Página**, em Ajustes › Seu perfil); o nome profissional só dá a sugestão inicial, antes da primeira gravação. Mudou o CRECI ou o telefone? Use **Atualizar agora**. A foto da capa é a foto da
 sua marca ([Ajustes › Seu perfil](conta-e-ajustes.md#a-marca)) e acompanha a marca como a cor. Página
 publicada antes de a capa ter foto mostra as iniciais até o próximo **Atualizar agora**.
 
@@ -332,7 +331,7 @@ Quem preenche o formulário vira cliente em **Clientes**:
   corretor ativo. Ganha um negócio de compra na primeira etapa do funil ("Novo"); pela ficha de um
   imóvel, o negócio já fica ligado a ele. A linha do tempo registra "Pediu contato pela sua página"
   (ou "pela ficha do IM-0001"), com a mensagem, e a temperatura é recalculada. Com a regra pronta
-  **Lead novo** ligada (o padrão; ver [Regras prontas](funil.md#regras-prontas)), nasce a tarefa
+  **Cliente novo** ligada (o padrão; ver [Regras prontas](funil.md#regras-prontas)), nasce a tarefa
   **Responder <nome>** para agora e você recebe um aviso.
 - **Telefone já cadastrado** (ou, sem contato com o telefone, o mesmo e-mail): **o cadastro do
   cliente não muda.** O formulário é aberto e qualquer pessoa pode digitar o telefone de outra, então
@@ -341,7 +340,7 @@ Quem preenche o formulário vira cliente em **Clientes**:
   **Novo pedido pela página** para o responsável pelo cliente, com a mensagem. Se o nome enviado é
   outro, o título destaca: "Novo pedido pela página (veio como Fulano)"; o e-mail diferente aparece
   na tarefa como "não foi gravado". Você confere com o cliente e atualiza o cadastro se for o caso.
-  Essa tarefa é a da regra pronta **Lead novo** (uma por pedido, com aviso a você): com a regra
+  Essa tarefa é a da regra pronta **Cliente novo** (uma por pedido, com aviso a você): com a regra
   desligada, o pedido entra só na linha do tempo, sem tarefa. O aviso só vai a corretor ativo desta
   conta: se o responsável pelo cliente saiu da conta ou foi desativado, ele não é avisado e o aviso
   vai a quem receberia um contato novo; sem nenhum corretor ativo, a tarefa nasce sem aviso.

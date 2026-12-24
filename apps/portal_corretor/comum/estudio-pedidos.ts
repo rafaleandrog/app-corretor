@@ -166,7 +166,7 @@ export function proximoPasso(p: PecaTela, ferramenta = 'Canva IA', conectado = t
       return 'Próximo passo: publique agora ou agende. Para publicar você, use "Baixar".';
     case 'baixar':
       return p.estado === 'erro'
-        ? 'A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Conexões.'
+        ? 'A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Instagram e Canva.'
         : 'Próximo passo: baixe a arte e a legenda e publique pelo Instagram.';
     case 'tentar_de_novo':
       return 'Próximo passo: resolva o motivo e tente de novo.';

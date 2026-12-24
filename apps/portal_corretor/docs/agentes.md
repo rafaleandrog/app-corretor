@@ -35,8 +35,8 @@ agente novo.
     aprovar peça, proposta, aceite final, abaixo do recuo) tem cadeado e "Sempre com você". O resto tem a
     chave de ligar: desligado, o agente prepara e você aprova em **Para você**; ligado, ele faz sozinho e o que já foi
     enviado ao cliente não se desfaz. A chave grava pelo próprio agente, com a versão lida.
-- **À direita**, **Como funcionam os agentes** e **Precisa de você**, com quantas negociações esperam a
-  sua decisão e o atalho **Ver no Início**. Com o **Meu agente** aberto, ela mostra no lugar **Por que a
+- **Embaixo da seção**, **Como funcionam os agentes** e **Precisa de você**, com quantas negociações esperam a
+  sua decisão e o atalho **Ver em Para você**. Com o **Meu agente** aberto, ela mostra no lugar **Por que a
   equipe ativa?** e **Ajuda**.
 
 O detalhe tem, conforme o agente:
@@ -202,10 +202,8 @@ delegada): mudar um muda o outro.
 
 ## Onde ficaram Negociador e Mensageiro
 
-Desde a versão 0.1.71, o menu de Ajustes tem seis itens: **Seu perfil · Agentes · Instagram e Canva · Funil e
-abordagens · Horário de atendimento · Privacidade**. **Negociador** e **Mensageiro** abrem pela tela
-Agentes; os endereços de antes continuam valendo (`/ajustes?aba=negociador`, `/ajustes/negociador`,
-`/ajustes?aba=mensageiro`). Abertos, o menu marca **Agentes** e o topo tem **← Agentes**.
+No menu de Ajustes, o grupo **Agentes** tem **Agentes**, **Negociador** e **Equipe**. O **Mensageiro** abre
+pela tela Agentes (`/ajustes?aba=mensageiro`), com o menu marcando **Agentes** e o topo com **← Agentes**.
 
 ## Os agentes como usuários de serviço
 

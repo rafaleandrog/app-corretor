@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ABAS_AJUSTES, ABAS_AJUSTES_IDS, MENU_AJUSTES, OPCOES_ABA_AJUSTES } from '../comum/ajustes';
+import { ABAS_AJUSTES, ABAS_AJUSTES_IDS, GRUPOS_AJUSTES, MENU_AJUSTES, OPCOES_ABA_AJUSTES } from '../comum/ajustes';
 import { TELAS_APP, telaBase } from '../comum/assistente';
 import { MENU, resolverEndereco } from '../frontend/enderecos';
 import { abaDaUrl, abaNaUrl } from '../frontend/visual';
@@ -44,10 +44,12 @@ test('menu do corretor com os nomes do Padrão B (D-103), seis itens (#287); o `
   );
 });
 
-test('Ajustes (I10, #389): nove itens no menu, `?aba=` em /ajustes e Seu perfil quando não há seção', () => {
-  // #296 (P18): Mensageiro e Negociador saíram do menu e abrem pela tela Agentes; os endereços seguem.
-  assert.deepEqual(MENU_AJUSTES.map((a) => a.id), ['conta', 'agentes', 'whatsapp', 'instagram', 'equipe', 'avisos', 'funil', 'atendimento', 'privacidade']);
-  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+test('Ajustes (I10, #389; R5-21): dez itens no menu, em quatro grupos, `?aba=` em /ajustes e Seu perfil quando não há seção', () => {
+  // R5-21: o Negociador voltou ao menu, no grupo Agentes; o Mensageiro segue pela tela Agentes (#296).
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.id), ['conta', 'atendimento', 'privacidade', 'agentes', 'negociador', 'equipe', 'whatsapp', 'instagram', 'avisos', 'funil']);
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Seu perfil', 'Horário de atendimento', 'Privacidade', 'Agentes', 'Negociador', 'Equipe', 'WhatsApp', 'Instagram e Canva', 'Avisos', 'Funil e abordagens']);
+  assert.deepEqual(GRUPOS_AJUSTES.map((g) => g.rotulo), ['Você', 'Agentes', 'Conexões', 'Regras']);
+  assert.deepEqual(GRUPOS_AJUSTES.flatMap((g) => g.ids), MENU_AJUSTES.map((a) => a.id), 'cada item num grupo, na ordem do menu');
   assert.deepEqual(ABAS_AJUSTES.map((a) => a.id).sort(), ['agentes', 'atendimento', 'avisos', 'conexoes', 'conta', 'equipe', 'funil', 'instagram', 'mensageiro', 'negociador', 'privacidade', 'whatsapp']);
   assert.equal(abaDoEndereco('/ajustes?aba=negociador'), 'negociador');
   assert.equal(abaDoEndereco('/ajustes?aba=mensageiro'), 'mensageiro');
@@ -55,7 +57,7 @@ test('Ajustes (I10, #389): nove itens no menu, `?aba=` em /ajustes e Seu perfil 
   assert.equal(abaDoEndereco('/ajustes'), 'conta');
   assert.equal(abaDoEndereco('/ajustes?aba=conexoes'), 'conexoes');
   assert.equal(abaDoEndereco('/ajustes?aba=privacidade'), 'privacidade');
-  // A Marca virou parte de Conta e marca: o `?aba=marca` de antes abre a seção nova.
+  // A Marca virou parte de Seu perfil: o `?aba=marca` de antes abre a seção nova.
   assert.equal(abaDoEndereco('/ajustes?aba=marca&x=1'), 'conta');
   assert.equal(abaDoEndereco('/ajustes?aba=inexistente'), 'conta');
 });
@@ -74,7 +76,7 @@ test('endereços antigos abrem Ajustes na seção certa; o retorno do Instagram 
   assert.equal(abaDoEndereco('/conta/'), 'conta');
   assert.equal(abaDoEndereco('/ajustes/conexoes/'), 'conexoes');
   assert.equal(abaDoEndereco('/ajustes/conexoes/?code=abc'), 'conexoes');
-  assert.equal(abaDoEndereco('/ajustes/outra'), 'conta', 'desconhecido cai em Conta e marca');
+  assert.equal(abaDoEndereco('/ajustes/outra'), 'conta', 'desconhecido cai em Seu perfil');
   // Cada endereço de seção resolve para a tela Ajustes.
   for (const a of ABAS_AJUSTES) assert.equal(resolverEndereco(`/ajustes/${a.id}`).chave, 'ajustes', a.id);
   assert.equal(resolverEndereco('/ajustes/marca').chave, 'ajustes');

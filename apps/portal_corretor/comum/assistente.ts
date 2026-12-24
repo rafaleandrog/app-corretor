@@ -18,7 +18,7 @@ export const TELAS_APP: Record<string, { nome: string; doc: string }> = {
   '/ajustes': { nome: 'Ajustes', doc: 'conta-e-ajustes' },
   '/ajustes/agentes': { nome: 'Ajustes › Agentes', doc: 'agentes' },
   '/ajustes/mensageiro': { nome: 'Ajustes › Agentes › Mensageiro', doc: 'conta-e-ajustes' },
-  '/ajustes/negociador': { nome: 'Ajustes › Agentes › Negociador', doc: 'negociacao' },
+  '/ajustes/negociador': { nome: 'Ajustes › Negociador', doc: 'negociacao' },
   '/ajustes/conexoes': { nome: 'Ajustes › Instagram e Canva', doc: 'conexoes' },
   '/ajustes/conta': { nome: 'Ajustes › Seu perfil', doc: 'conta-e-ajustes' },
   '/ajustes/whatsapp': { nome: 'Ajustes › WhatsApp', doc: 'conta-e-ajustes' },

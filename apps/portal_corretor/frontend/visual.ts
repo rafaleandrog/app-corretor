@@ -395,14 +395,14 @@ export function pedidoDeCriar(tipo: string): boolean {
 }
 
 // CRECI opcional (D-93): quando falta, o mesmo aviso discreto em toda tela que o mostra, com o atalho
-// para Ajustes › Conta e marca. Nunca é pendência nem trava nada. O texto é o de `comum/conta.ts`.
+// para Ajustes › Seu perfil. Nunca é pendência nem trava nada. O texto é o de `comum/conta.ts`.
 
 import { AVISO_CRECI } from '../comum/conta';
 
 export function avisoCreci(): TemplateResult {
   return html`<urbi-linha quebrar>
     <urbi-prosa papel="dica">${AVISO_CRECI}</urbi-prosa>
-    <urbi-botao variante="fantasma" icone="fa-solid fa-id-badge" href=${urbiVerso.href('/ajustes/conta')}>Ajustes › Conta e marca</urbi-botao>
+    <urbi-botao variante="fantasma" icone="fa-solid fa-id-badge" href=${urbiVerso.href('/ajustes/conta')}>Ajustes › Seu perfil</urbi-botao>
   </urbi-linha>`;
 }
 
