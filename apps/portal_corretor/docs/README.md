@@ -74,8 +74,8 @@ não muda sozinho por parâmetro (pedido ao shell registrado); a tela abre pelo 
 
 No computador, as telas têm **duas colunas**, numa de quatro proporções (descritas depois do mapa das telas;
 na ficha de um cliente, por exemplo, a ficha com 67% e o apoio com 33%), com 16 px entre elas: à esquerda, a lista (ou as
-seções, em Ajustes); à direita, o item aberto e, embaixo dele, o que antes ficava numa terceira coluna (o perfil
-de busca do cliente, a qualidade do imóvel, a ajuda de Ajustes). As larguras não se arrastam. Em Clientes, as três
+seções, em Ajustes); à direita, o item aberto e, embaixo dele, o que antes ficava numa terceira coluna (o próximo
+passo, as tarefas e o contato do cliente, a qualidade do imóvel, a ajuda de Ajustes). As larguras não se arrastam. Em Clientes, as três
 abas usam a largura toda, sem colunas; o cliente e a negociação abrem como página de duas colunas. No celular (até
 900 px de largura), uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo, sem abas entre as duas (as abas de Clientes continuam;
 na Página, as quatro abas também, e a prévia abre pelo botão **Ver a prévia**). O

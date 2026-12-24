@@ -96,6 +96,14 @@ export class PcFichaCombinam extends CartaoQueCarrega {
   @property({ type: Number }) enviando: number | null = null;
   @state() private dados: { itens: QueCombina[]; perfil_vazio: boolean; truncado: boolean } | null = null;
 
+  /** Enviados cuja data ainda não chegou na lista: o botão segue ocupado até uma leitura dar certo, senão um segundo toque grava outro envio. */
+  private aReler = new Set<number>();
+
+  willUpdate(mudou: Map<string, unknown>) {
+    const enviado = this.enviando ?? (mudou.get('enviando') as number | null | undefined);
+    if (mudou.has('versao') && mudou.get('versao') !== undefined && enviado) this.aReler.add(enviado);
+  }
+
   updated(mudou: Map<string, unknown>) {
     if (mudou.has('versao') && mudou.get('versao') !== undefined) void this.carregar();
   }
@@ -105,6 +113,7 @@ export class PcFichaCombinam extends CartaoQueCarrega {
   }
 
   protected guardar(r: any) {
+    this.aReler.clear();
     this.dados = { itens: r?.itens ?? [], perfil_vazio: !!r?.perfil_vazio, truncado: !!r?.truncado };
   }
 
@@ -118,7 +127,7 @@ export class PcFichaCombinam extends CartaoQueCarrega {
     apoio: [i.preco_c ? reaisCompactos(i.preco_c) : 'Preço sob consulta', i.area_m2 ? `${Number(i.area_m2).toLocaleString('pt-BR')} m²` : '', `combina em ${new Intl.ListFormat('pt-BR').format(i.motivos)}`].filter(Boolean).join(' · '),
     fim: i.enviado_em
       ? html`<urbi-prosa papel="secundario" inline>enviado em ${diaPorExtenso(i.enviado_em, fusoDaConta())}</urbi-prosa>`
-      : html`<urbi-botao variante="secundario" ariaLabel=${`Enviar ${i.titulo ?? i.codigo}`} ?carregando=${this.enviando === i.id} @click=${() => this.avisar('enviar', i)}>Enviar</urbi-botao>`,
+      : html`<urbi-botao variante="secundario" ariaLabel=${`Enviar ${i.titulo ?? i.codigo}`} ?carregando=${this.enviando === i.id || this.aReler.has(i.id)} @click=${() => this.aReler.has(i.id) || this.avisar('enviar', i)}>Enviar</urbi-botao>`,
   });
 
   private corpo() {

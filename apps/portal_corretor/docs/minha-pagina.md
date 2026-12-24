@@ -373,8 +373,9 @@ Quem preenche o formulário vira cliente em **Clientes**:
   (um HMAC-SHA-256 do endereço com um segredo do app, do qual o app guarda só os primeiros 16
   caracteres hexadecimais; sem o segredo, não dá para recuperar o endereço testando os possíveis, mas
   trate-o como dado pessoal; só é guardada enquanto o parâmetro `ip_hash_segredo` estiver preenchido, sem ele o campo fica em branco), ligada ao pedido na linha do tempo. **O cliente
-  só fica com consentimento quando você confirma** na ficha (Cadastro › Confirmar); até lá, a ficha
-  mostra "Declarou consentimento no formulário…" em vez de "consentimento registrado". Isso muda só o
+  só fica com consentimento quando você confirma** na ficha (aba **Dados** › cartão **Privacidade** ›
+  **Registrar o consentimento**); até lá, a ficha mostra "Declarou o consentimento na sua página" em vez
+  de "Aceitou receber mensagens". Isso muda só o
   que a ficha mostra: hoje nada no app deixa o atendimento automático mais restrito por causa dele.
   Declarações gravadas pelo formulário antes da versão 0.1.50 não ficaram marcadas como declaradas,
   então a ficha as mostra como consentimento registrado; confira com o cliente se tiver dúvida.

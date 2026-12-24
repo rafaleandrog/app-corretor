@@ -170,8 +170,8 @@ novo** e os outros seguem.
     outro de comissão é recalculado na hora; **Salvar** grava, **Cancelar** desfaz (ver
     [Comissão prevista](#comissão-prevista)). A comissão fica só com você.
   - **Negociação:** a última oferta com a diferença para o pedido, de quem é a vez e quem negocia, com **Abrir a negociação** e **Nova proposta**.
-  - **Visitas:** as marcadas e as feitas. A que já passou mostra **Registrar o retorno** (nota, o que o cliente achou e se vai
-    ao proprietário); no menu, **Marcar como feita**. A visita marcada sem imóvel também recebe o retorno, que fica só na
+  - **Visitas:** as marcadas e as feitas. A que já passou, ainda sem retorno, mostra **Registrar o retorno** (nota, o que o cliente achou
+    e se vai ao proprietário); no menu, **Marcar como feita**. Em "Não compareceu", o retorno fica no ⋯. A visita marcada sem imóvel também recebe o retorno, que fica só na
     linha do tempo: depois de feita, a ação continua no ⋯. **Marcar visita** abre a janela com o cliente já escolhido.
   - **Documentos:** o que falta receber para o negócio, com **Marcar recebido**, **Acrescentar documento** e, no menu,
     voltar para "Falta" ou **Remover**. É uma lista sua: não guarda arquivo e não pede nada ao cliente. A lista padrão já
@@ -198,6 +198,7 @@ novo** e os outros seguem.
   **Combinar próximo passo**, **Fiz** (registra a abordagem feita) e **Virar tarefa**. Com a mensagem sugerida aberta,
   **Adiar** vai para o ⋯. O prazo que já passou diz quando era ("Atrasado, era 03/12, 9h"), aqui e nas **Tarefas**. As datas
   e as horas são as do fuso da conta, inclusive no formulário do combinado.
+  Combinado só com a data, sem o texto, aparece como "Próximo passo combinado", com o prazo.
   - **Decisão pendente:** quando uma negociação do cliente espera você ("aguardando o corretor"), o cartão diz isso, com
     a última oferta do comprador e o prazo, se houver, e o botão vira **Decidir**, que abre a negociação. **Mensagem
     sugerida**, **Combinar próximo passo** e, havendo abordagem, **Fiz**, **Virar tarefa** e **Adiar** ficam no ⋯.
@@ -225,7 +226,8 @@ Um cliente de outra conta, aberto por um link ou pelo endereço, mostra "Não en
 ### Imóveis que combinam com o cliente
 
 A ficha mostra os imóveis da sua carteira que combinam com o que o cliente procura: até três na **Visão geral** e a lista
-inteira na aba **Imóveis**. **Enviar** registra o envio pelo WhatsApp e copia a mensagem com o link. Sem o que o cliente
+inteira na aba **Imóveis**. **Enviar** registra o envio pelo WhatsApp e copia a mensagem com o link; o botão
+daquele imóvel fica ocupado até a data do envio aparecer no lugar dele. Sem o que o cliente
 procura preenchido, o cartão pede para preencher (a resposta vem de `GET /contatos/:id/imoveis-que-combinam`). Criada
 uma seleção para o cliente, o cartão se atualiza.
 

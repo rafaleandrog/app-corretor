@@ -149,7 +149,7 @@ volta junto com o WhatsApp, quando houver mensagem para medir. O valor gravado c
   atalho **Abrir Clientes**.
 - **Exportar contatos:** baixa a planilha com os contatos da sua conta, a mesma do botão
   **Exportar os dados** da ficha do cliente (cartão Privacidade). Para tirar um contato da lista, use
-  **Remover cliente** no mesmo cartão: o histórico fica guardado.
+  **Remover o cliente** no mesmo cartão: o histórico fica guardado.
 
 
 Os endereços antigos continuam abrindo: `?aba=conexoes` e `/ajustes/conexoes` (retorno do Instagram) abrem Instagram e Canva; `?aba=negociador` abre o Negociador dentro de Agentes. As regras prontas, que ficavam em Funil e abordagens, agora estão em Avisos.

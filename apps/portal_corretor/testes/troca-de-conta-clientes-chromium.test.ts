@@ -307,6 +307,9 @@ for (const modo of MODOS) {
           void docs.marcar(docs.dados.itens[0], true);
         });
         await esperar(p, 50);
+        // O nome do documento só existe nos itens da `urbi-lista` (o primitivo não desenha as linhas aqui).
+        const rgDeA = () => p.evaluate(() => (window as any).todos().some((e: any) => e.localName === 'urbi-lista' && /RG CONTA 100/.test(JSON.stringify(e.itens))));
+        assert.ok(await rgDeA(), 'antes da troca, o documento de A está na lista');
         const emVoo = await p.evaluate(() => (window as any).chamadas.filter((c: string) => /^(POST|PATCH) /.test(c)));
         assert.equal(emVoo.length, 2);
         assert.match(emVoo[0], /^POST \/atividades @100/);
@@ -322,7 +325,7 @@ for (const modo of MODOS) {
         const r = await depoisDaTroca(p);
         assert.deepEqual(escritas(r), []);
         assert.deepEqual([r.avisos, r.alertas], [[], []]);
-        assert.ok(!(await p.evaluate(() => (window as any).todos().some((e: any) => e.localName === 'urbi-card' && /RG CONTA 100/.test(e.textContent)))));
+        assert.ok(!(await rgDeA()), 'o documento de A não fica na tela de B');
       });
     }
   });

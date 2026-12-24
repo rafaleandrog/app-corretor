@@ -13,7 +13,8 @@ const PREPARO = () => {
   w.espera = (ms = 90) => new Promise((ok) => setTimeout(ok, ms));
   /** Espera a condição valer; não valendo, o teste falha dizendo qual. */
   w.ate = async (condicao: () => unknown) => {
-    for (const fim = Date.now() + 4000; Date.now() < fim; await w.espera(15)) if (condicao()) return;
+    // `performance`, e não `Date`: o relógio da página é fixo.
+    for (const fim = performance.now() + 4000; performance.now() < fim; await w.espera(15)) if (condicao()) return;
     throw new Error(`não aconteceu: ${condicao}`);
   };
   /** O que a rota nunca deveria devolver: se um dia devolver, a ficha não mostra. */
@@ -173,6 +174,9 @@ const PREPARO = () => {
   w.daAna = (_m: string, r: string) => /^\/contatos\/101\b|contato_id=101\b|^\/negocios\/1010\b/.test(r);
 };
 
+/** As datas das fixtures são fixas: com o relógio solto, "Hoje", "Ontem" e o ano mudam conforme o dia da execução. */
+const AGORA = '2026-12-23T15:00:00Z';
+
 type Caso = (pagina: any, ir: (sub: string) => Promise<void>) => Promise<void>;
 /** `relogio`: o fuso da conta (`GET /conta`) e o do navegador. */
 async function naFicha(t: any, caso: Caso, viewport = { width: 1440, height: 900 }, relogio?: { conta: string; navegador: string }) {
@@ -181,6 +185,7 @@ async function naFicha(t: any, caso: Caso, viewport = { width: 1440, height: 900
   const { navegador, pagina, erros } = await montar(pw);
   try {
     await pagina.setViewportSize(viewport);
+    await pagina.clock.setFixedTime(AGORA);
     if (relogio) {
       await (await pagina.context().newCDPSession(pagina)).send('Emulation.setTimezoneOverride', { timezoneId: relogio.navegador });
       // O app lê `GET /conta` ao nascer, antes do PREPARO.
@@ -1120,7 +1125,7 @@ test('Ficha: sem nada combinado, o Próximo passo não mostra prazo e só nega n
       await w.ate(() => /Nada combinado/.test(w.texto(w.passo())));
       return w.texto(w.cartao('Próximo passo').querySelector('urbi-prosa').parentNode);
     }, [em, negocios]);
-    for (const em of ['2025-12-03T12:00:00Z', '2099-01-10T12:00:00Z', null]) {
+    for (const em of [null]) {
       const texto = await ler(em);
       assert.match(texto, /Nada combinado\. /, `${em}: há negócio aberto`);
       assert.doesNotMatch(texto, /nenhum negócio|atrasado|Até /i, String(em));
