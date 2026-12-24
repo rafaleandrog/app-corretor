@@ -15,9 +15,10 @@ import {
   recalcularRascunho, reaisCompactos, temperaturaVisivel, type RascunhoValores,
 } from '../../comum/crm';
 import { linkWhatsapp } from '../../comum/pagina';
-import { prazoCurto } from '../../comum/prazo';
-import { quandoCurto, quandoDaTarefa } from '../../comum/tarefa';
-import { abaDaUrl, abaNaUrl, chamarApi, chamarFetch, chip, contaDeTrabalho, ContaTrocada, seNaoContaTrocada, dataHora, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, juntarDataHora, mensagemDeErro, noCelular, opcoes, opcoesChip, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil, type Acao, type Gesto } from '../apoio.js';
+import { prazoCurto, type Prazo } from '../../comum/prazo';
+import { instanteEscolhido, quandoCurto, quandoDaTarefa } from '../../comum/tarefa';
+import { diaCivil, horaNoFuso } from '../../comum/fuso';
+import { abaDaUrl, abaNaUrl, chamarApi, chamarFetch, chip, contaDeTrabalho, ContaTrocada, seNaoContaTrocada, dataHora, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, mensagemDeErro, noCelular, opcoes, opcoesChip, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil, type Acao, type Gesto } from '../apoio.js';
 import type { AcaoCabecalho, Cabecalho } from '../cabecalho.js';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoErro, estadoTela } from '../estados.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
@@ -97,6 +98,20 @@ const CANAL_ENVIO: Record<string, string> = { whatsapp: 'pelo WhatsApp', email: 
 export function negociacaoEsperando(linhas: Linha[] | null): Linha | null {
   const prazoDe = (n: Linha) => (n.proposta_vale_ate ? new Date(n.proposta_vale_ate).getTime() : Number.MAX_SAFE_INTEGER);
   return (linhas ?? []).filter((n) => n.estado === 'aguardando_corretor').sort((a, b) => prazoDe(a) - prazoDe(b))[0] ?? null;
+}
+
+/** O prazo curto; o que já passou diz também quando era: "atrasado, era 03/12, 9h". */
+function prazoComData(iso: string | null | undefined, fuso?: string): Prazo | null {
+  return iso ? prazoCurto(iso, { fuso, vencido: `atrasado, era ${quandoCurto(new Date(iso), new Date(), fuso)}` }) : null;
+}
+
+/** O dia e a hora do formulário, no fuso da conta, em ISO. Sem dia: vazio. Sem hora: 9h. Aceita "9:30", "9h" e "9h30"; fora disso, recusa e o formulário reabre. */
+function instanteDoFormulario(dia: unknown, hora: unknown, fuso?: string): string {
+  if (typeof dia !== 'string' || !dia) return '';
+  const texto = String(hora ?? '').trim().replace(/^(\d{1,2})h(\d{2})?$/, (_t, h, m) => `${h}:${m ?? '00'}`);
+  const quando = instanteEscolhido(dia, texto || '09:00', fuso);
+  if (!quando) throw new Error('Escreva a hora como 09:00.');
+  return quando.toISOString();
 }
 
 interface EstadoFicha {
@@ -413,12 +428,14 @@ export class FichaContato {
   private proximoPasso() {
     const c = this.s.ficha!.contato;
     const quando = c.proximo_passo_em ? new Date(c.proximo_passo_em) : null;
+    // O mesmo fuso ao abrir e ao gravar: o da conta, como no cartão.
+    const fuso = fusoDaConta();
     void formularioEnviar(
       'Próximo passo',
       [
         { nome: 'proximo_passo', tipo: 'texto', rotulo: 'O que fazer', valor: c.proximo_passo ?? '', placeholder: 'Ex.: ligar para combinar visita' },
-        { nome: 'dia', tipo: 'data', rotulo: 'Dia', valor: quando ? quando.toLocaleDateString('sv-SE') : null },
-        { nome: 'hora', tipo: 'texto', rotulo: 'Hora (opcional)', valor: quando ? quando.toTimeString().slice(0, 5) : '', placeholder: '09:00' },
+        { nome: 'dia', tipo: 'data', rotulo: 'Dia', valor: quando ? diaCivil(quando, fuso) : null },
+        { nome: 'hora', tipo: 'texto', rotulo: 'Hora (opcional)', valor: quando ? horaNoFuso(quando, fuso) : '', placeholder: '09:00' },
         {
           nome: 'proximo_passo_cliente', tipo: 'texto', rotulo: 'Para o cliente (opcional, aparece no topo do portal)', valor: c.proximo_passo_cliente ?? '',
           placeholder: 'Ex.: visita sábado às 10h (até 120 letras)',
@@ -426,7 +443,7 @@ export class FichaContato {
       ],
       'PATCH',
       `/contatos/${c.id}`,
-      (v) => ({ proximo_passo: v.proximo_passo, proximo_passo_em: juntarDataHora(v.dia, v.hora) ?? '', proximo_passo_cliente: v.proximo_passo_cliente ?? '' }),
+      (v) => ({ proximo_passo: v.proximo_passo, proximo_passo_em: instanteDoFormulario(v.dia, v.hora, fuso), proximo_passo_cliente: v.proximo_passo_cliente ?? '' }),
       { gesto: this.vida },
     ).then((r) => this.depois(r));
   }
@@ -666,10 +683,12 @@ export class FichaContato {
   }
   private enviandoSelecao = false;
 
-  /** "Nova proposta" (cartão Negociação): criada, abre a negociação, se este cliente ainda está na tela. */
+  /** "Nova proposta" (cartão Negociação): criada, abre a negociação. Cancelada ou recusada, pode já ter aberto o negócio: a ficha relê sempre. */
   private async proposta() {
     const id = await novaProposta(this.quem);
-    if (id && this.vida.vivo()) abrirNegociacao(id);
+    if (!this.vida.vivo()) return;
+    void this.carregar();
+    if (id) abrirNegociacao(id);
   }
 
   /** "Agendar": a janela da Nova tarefa com este cliente já escolhido e também com o tipo Visita. Criada, a ficha relê pelo aviso (`ouvir`). */
@@ -686,7 +705,8 @@ export class FichaContato {
         { nome: 'nota', tipo: 'selecao', rotulo: 'O cliente gostou?', valor: v?.feedback_nota ? String(v.feedback_nota) : null,
           opcoes: [{ valor: '5', rotulo: '5 — adorou' }, { valor: '4', rotulo: '4 — gostou' }, { valor: '3', rotulo: '3 — mais ou menos' }, { valor: '2', rotulo: '2 — não gostou' }, { valor: '1', rotulo: '1 — descartou' }] },
         { nome: 'texto', tipo: 'texto_longo', rotulo: 'O que ele disse', valor: v?.feedback_texto ?? '' },
-        { nome: 'compartilhar', tipo: 'booleano', rotulo: 'Pode compartilhar com o proprietário (sem o nome do cliente)', valor: v?.compartilhar_com_proprietario ?? true },
+        // Visita marcada sem imóvel não tem proprietário.
+        ...(v ? [{ nome: 'compartilhar', tipo: 'booleano' as const, rotulo: 'Pode compartilhar com o proprietário (sem o nome do cliente)', valor: v.compartilhar_com_proprietario ?? true }] : []),
       ],
       'POST',
       `/visitas/${a.id}/feedback`,
@@ -1133,10 +1153,12 @@ export class FichaContato {
     const fuso = fusoDaConta();
     const decisao = negociacaoEsperando(this.s.negociacoes);
     const nada = !a && !c.proximo_passo;
-    const combinado = prazoCurto(c.proximo_passo_em, { fuso });
-    const prazo = a ? prazoCurto(a.vence_em, { fuso }) : combinado;
-    const atrasado = !!a?.vencida || prazo?.quando === 'vencido';
-    const quando = atrasado ? 'Atrasado' : prazo ? `Até ${prazo.texto}` : '';
+    // A data sem o texto do combinado não é prazo de nada.
+    const combinado = c.proximo_passo ? prazoComData(c.proximo_passo_em, fuso) : null;
+    const prazo = a ? prazoComData(a.vence_em, fuso) : combinado;
+    const venceu = prazo?.quando === 'vencido';
+    const atrasado = !!a?.vencida || venceu;
+    const quando = venceu ? prazo.texto.replace(/^a/, 'A') : atrasado ? 'Atrasado' : prazo ? `Até ${prazo.texto}` : '';
     const detalhe = a ? [quando, `por ${CANAL[a.canal_sugerido] ?? a.canal_sugerido}`, `etapa ${a.etapa_nome}`].filter(Boolean).join(' · ') : quando;
     const doMenu: (Acao | false)[] = [
       (!nada || !!decisao || !!sugestao) && { rotulo: 'Combinar próximo passo', icone: 'fa-solid fa-pen', aoEscolher: () => this.proximoPasso() },
@@ -1149,7 +1171,7 @@ export class FichaContato {
       ? nada
         ? nothing
         : html`<urbi-prosa papel=${atrasado ? 'alerta' : 'secundario'}>${a ? 'Abordagem' : 'Combinado'}: ${[a?.abordagem ?? c.proximo_passo, detalhe].filter(Boolean).join(' · ')}</urbi-prosa>`
-      : html`<urbi-prosa papel=${nada ? 'secundario' : nothing}>${a?.abordagem ?? c.proximo_passo ?? 'Nada combinado e nenhum negócio em andamento.'}</urbi-prosa>
+      : html`<urbi-prosa papel=${nada ? 'secundario' : nothing}>${a?.abordagem || c.proximo_passo || (this.abertos().length ? 'Nada combinado.' : 'Nada combinado e nenhum negócio em andamento.')}</urbi-prosa>
           ${detalhe ? html`<urbi-prosa papel=${atrasado ? 'alerta' : 'secundario'}>${detalhe}</urbi-prosa>` : nothing}`;
     return html`<urbi-card titulo="Próximo passo" icone="fa-solid fa-forward">
       <span slot="acoes">${menu('Mais ações do próximo passo', doMenu.filter((x): x is Acao => !!x))}</span>
@@ -1168,6 +1190,12 @@ export class FichaContato {
                 : html`<urbi-botao icone="fa-solid fa-message" ?carregando=${this.s.sugerindo} @click=${() => this.sugerir()}>Mensagem sugerida</urbi-botao>`}
               ${a ? html`<urbi-botao variante="fantasma" title="Pula esta abordagem e volta depois" @click=${() => void this.adiarAbordagem()}>Adiar</urbi-botao>` : nothing}
             </urbi-linha>`}
+      ${this.s.falhaNegociacoes
+        ? html`<urbi-linha alinhar="centro" quebrar>
+            <urbi-prosa papel="secundario">Não deu para conferir se há negociação esperando a sua decisão.</urbi-prosa>
+            <urbi-botao variante="texto" @click=${() => void this.lerNegociacoes()}>Tentar de novo</urbi-botao>
+          </urbi-linha>`
+        : nothing}
     </urbi-card>`;
   }
 
@@ -1229,16 +1257,19 @@ export class FichaContato {
             const passou = !pendente || new Date(a.quando).getTime() < agora;
             const temRetorno = !!(v?.feedback_nota || v?.feedback_texto);
             const retorno = { rotulo: temRetorno ? 'Mudar o retorno' : 'Registrar o retorno', icone: 'fa-solid fa-comment', aoEscolher: () => this.retornoVisita(a) };
-            const botao = v && passou && !temRetorno && a.status !== 'cancelada';
+            // Sem imóvel, a rota não guarda o retorno na visita: feita, a ficha não sabe se ele já foi dado e não o cobra.
+            const botao = (v || pendente) && passou && !temRetorno && a.status !== 'cancelada';
+            const quando = `${tituloDoDia(a.quando, fuso)}, ${hora(a.quando, fuso)}`;
+            const daVisita = `da visita de ${quando.charAt(0).toLowerCase()}${quando.slice(1)}`;
             const oImovel = v ? (v.imovel_titulo ?? v.imovel_codigo) : a.titulo;
             return linha({
               inicio: icone('fa-regular fa-calendar'),
-              titulo: `${tituloDoDia(a.quando, fuso)}, ${hora(a.quando, fuso)}`,
+              titulo: quando,
               apoio: [oImovel, a.local, v?.feedback_nota ? `nota ${v.feedback_nota}/5` : '', v?.feedback_texto].filter(Boolean).join(' · '),
               fim: html`<urbi-badge cor=${pendente ? (passou ? 'alerta' : 'info') : a.status === 'feita' ? 'sucesso' : 'padrao'}>${pendente ? (passou ? 'Sem retorno' : 'Marcada') : (STATUS_ATIVIDADE[a.status] ?? a.status)}</urbi-badge>
-                ${botao ? html`<urbi-botao variante="secundario" @click=${retorno.aoEscolher}>Registrar o retorno</urbi-botao>` : nothing}
-                ${menu('Mais ações da visita', [
-                  ...(v && !botao ? [retorno] : []),
+                ${botao ? html`<urbi-botao variante="secundario" ariaLabel=${`Registrar o retorno ${daVisita}`} @click=${retorno.aoEscolher}>Registrar o retorno</urbi-botao>` : nothing}
+                ${menu(`Mais ações ${daVisita}`, [
+                  ...((v || a.status === 'feita') && !botao ? [retorno] : []),
                   ...(pendente ? [{ rotulo: 'Marcar como feita', icone: 'fa-solid fa-check', aoEscolher: () => void this.concluir(a) }] : []),
                 ])}`,
             });
@@ -1311,7 +1342,7 @@ export class FichaContato {
   private abaImoveis() {
     const c = this.s.ficha!.contato;
     return html`${this.combinam(false)}${this.cartaoEnvios()}
-      <pc-selecoes-cliente parte="selecoes" .contatoId=${c.id} .nome=${c.nome} .versao=${this.s.versaoSelecoes}
+      <pc-selecoes-cliente parte="selecoes" .vida=${this.vida} .contatoId=${c.id} .nome=${c.nome} .versao=${this.s.versaoSelecoes}
         @selecoes-lidas=${(e: CustomEvent<Linha[]>) => this.guardarReacoes(e.detail ?? [])} @mudou=${() => this.selecaoCriada()}></pc-selecoes-cliente>`;
   }
 
@@ -1367,7 +1398,7 @@ export class FichaContato {
             apoio: declarado
               ? `Em ${diaPorExtenso(declarado.aceito_em, fuso)}, no formulário. Confirme com o cliente antes de registrar: até lá, a ficha não conta o consentimento.`
               : 'Confirme com o cliente antes de mandar mensagens.',
-            fim: html`<urbi-botao variante="secundario" @click=${() => this.consentimento(true)}>${declarado ? 'Confirmar' : 'Registrar'}</urbi-botao>`,
+            fim: html`<urbi-botao variante="secundario" @click=${() => this.consentimento(true)}>Registrar o consentimento</urbi-botao>`,
           })}
       <urbi-prosa papel="dica">Exportar baixa a planilha com todos os seus contatos.</urbi-prosa>
       <urbi-linha quebrar>
@@ -1380,7 +1411,7 @@ export class FichaContato {
   private abaDados() {
     const c = this.s.ficha!.contato;
     return html`${this.cartaoCadastro()}${this.cartaoProcura()}
-      <pc-selecoes-cliente parte="portal" .contatoId=${c.id} .nome=${c.nome} @mudou=${() => this.carregar()}></pc-selecoes-cliente>
+      <pc-selecoes-cliente parte="portal" .vida=${this.vida} .contatoId=${c.id} .nome=${c.nome} @mudou=${() => this.carregar()}></pc-selecoes-cliente>
       ${this.cartaoPrivacidade()}`;
   }
 
@@ -1466,7 +1497,7 @@ export class FichaContato {
       ${this.acao('Agendar', 'fa-solid fa-calendar-plus', () => this.novaAtividade())}
       ${abertas.length
         ? html`<urbi-stack>${abertas.map((a) => {
-            const prazo = prazoCurto(a.quando, { fuso });
+            const prazo = prazoComData(a.quando, fuso);
             const feita = this.s.concluindo.has(Number(a.id));
             return html`<urbi-checkbox label=${[rotulo(a), a.local, prazo?.texto].filter(Boolean).join(' · ')} ?marcado=${feita} ?desabilitado=${feita}
               @urbi:checkbox-change=${(e: CustomEvent) => e.detail?.marcado && void this.concluir(a)}></urbi-checkbox>`;

@@ -11,6 +11,13 @@ import { diaPorExtenso, grupoDoRegistro, hora, porDia, procuraCurta, quemFez, ti
 const PREPARO = () => {
   const w = window as any;
   w.espera = (ms = 90) => new Promise((ok) => setTimeout(ok, ms));
+  /** Espera a condição valer; não valendo, o teste falha dizendo qual. */
+  w.ate = async (condicao: () => unknown) => {
+    for (const fim = Date.now() + 4000; Date.now() < fim; await w.espera(15)) if (condicao()) return;
+    throw new Error(`não aconteceu: ${condicao}`);
+  };
+  /** O que a rota nunca deveria devolver: se um dia devolver, a ficha não mostra. */
+  w.MANDATO = { recuo_c: 111100000, alvo_c: 122200000, batna: 'Outro comprador à espera' };
   w.CLIENTES = { 101: 'Ana', 102: 'Bruno' };
   w.FALHAR = [];
   w.PRESAS = {};
@@ -79,7 +86,7 @@ const PREPARO = () => {
     if (caminho === '/imoveis') return { dados: [{ id: 1, codigo: 'C-1', titulo: 'Casa', tipo: 'casa', autorizacao_vigente: true }], total: 1, paginas: 1 };
     if (caminho === '/conversas') return { conversa: w.NAO_LIDAS[cid] ? { id: cid, nao_lidas: w.NAO_LIDAS[cid] } : null };
     if (caminho === '/selecoes') return { dados: w.SELECOES[cid] ?? [{ id: 1, titulo: `Imóveis para ${quem}`, enviada_em: '2026-12-04T12:00:00Z', expira_em: '2026-12-29T12:00:00Z', valida: true, link: '/s?t=1', itens: [{ imovel_id: 7, imovel_codigo: 'IM-7', reacao: 'gostei' }] }] };
-    if (caminho === '/negociacoes') return { dados: w.NEGOCIACOES[cid] ?? [{ id: 9, contato_nome: 'X', imovel_titulo: `Casa em negociação ${quem}`, estado: 'aguardando_corretor', conduzida_por: 'ia', ultima_oferta_c: 132000000, preco_pedido_c: 145000000, rodadas: 2 }], total: 1 };
+    if (caminho === '/negociacoes') return { dados: w.NEGOCIACOES[cid] ?? [{ id: 9, contato_nome: 'X', imovel_titulo: `Casa em negociação ${quem}`, estado: 'aguardando_corretor', conduzida_por: 'ia', ultima_oferta_c: 132000000, preco_pedido_c: 145000000, rodadas: 2, ...w.MANDATO }], total: 1 };
     if (caminho === '/funil/etapas') return { etapas: [{ id: 1, pipeline: 'compra', nome: 'Proposta', tipo: 'aberta', ordem: 1, ativa: true, probabilidade: 0.6 }, { id: 2, pipeline: 'compra', nome: 'Perdida', tipo: 'perdida', ordem: 2, ativa: true }] };
     const d = /^\/negocios\/(\d+)\/documentos(?:\/(\d+)(\/remover)?)?$/.exec(caminho);
     if (d) {
@@ -167,12 +174,25 @@ const PREPARO = () => {
 };
 
 type Caso = (pagina: any, ir: (sub: string) => Promise<void>) => Promise<void>;
-async function naFicha(t: any, caso: Caso, viewport = { width: 1440, height: 900 }) {
+/** `relogio`: o fuso da conta (`GET /conta`) e o do navegador. */
+async function naFicha(t: any, caso: Caso, viewport = { width: 1440, height: 900 }, relogio?: { conta: string; navegador: string }) {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await montar(pw);
   try {
     await pagina.setViewportSize(viewport);
+    if (relogio) {
+      await (await pagina.context().newCDPSession(pagina)).send('Emulation.setTimezoneOverride', { timezoneId: relogio.navegador });
+      // O app lê `GET /conta` ao nascer, antes do PREPARO.
+      await pagina.addInitScript((fuso: string) => {
+        let shell: any;
+        Object.defineProperty(window, 'urbiVerso', { configurable: true, get: () => shell, set: (v) => {
+          const api = v.api;
+          v.api = async (rota: string, o?: unknown) => (rota === '/conta' ? { ...(await api(rota, o)), fuso } : api(rota, o));
+          shell = v;
+        } });
+      }, relogio.conta);
+    }
     await pagina.goto(`${ORIGEM}/portal_corretor/imoveis`);
     await pagina.waitForTimeout(100);
     await pagina.evaluate(PREPARO);
@@ -193,6 +213,7 @@ const CARTOES: Record<string, string[]> = {
   negocio: ['Negócio', 'Negociação', 'Visitas', 'Documentos'],
   dados: ['Cadastro', 'O que procura', 'Portal do cliente', 'Privacidade'],
 };
+const MANDATO = /recuo|batna|\balvo\b|1\.111\.000|1\.222\.000|1,11 mi|1,22 mi|Outro comprador/i;
 
 test('Ficha: seis abas com os cartões do roteiro, nenhum cartão fora delas, e "Próximo passo" uma vez só', async (t) => {
   await naFicha(t, async (pagina, ir) => {
@@ -316,8 +337,8 @@ test('Ficha: um cartão que falha mostra "Tentar de novo" e não derruba os outr
       // Tentar de novo, com o servidor de volta: só o cartão relê.
       await w.aba('negocio');
       w.FALHAR = [];
-      await w.fundo('pc-ficha-documentos', w.foco().shadowRoot)[0].carregar();
-      await w.espera();
+      await w.tocar(w.cartao('Documentos'), 'Tentar de novo');
+      await w.ate(() => !comErro().includes('Documentos'));
       saida.depois = comErro();
       return saida;
     });
@@ -327,6 +348,40 @@ test('Ficha: um cartão que falha mostra "Tentar de novo" e não derruba os outr
     assert.deepEqual(r.negocio[1], ['Negociação', 'Documentos']);
     assert.deepEqual(r.dados[1], ['Portal do cliente']);
     assert.deepEqual(r.depois, ['Negociação'], 'o cartão que voltou a responder sai do erro');
+  });
+});
+
+test('Ficha: o "Tentar de novo" de cada cartão relê o que ele mostra e só ele sai do erro', async (t) => {
+  await naFicha(t, async (pagina, ir) => {
+    await ir('/clientes?item=101');
+    const CASOS: [string, string, string, RegExp][] = [
+      ['geral', 'Imóveis que combinam', 'GET /contatos/101/imoveis-que-combinam', /Combina Ana 1/],
+      ['imoveis', 'Combinam com o que procura', 'GET /contatos/101/imoveis-que-combinam', /Combina Ana 1/],
+      ['imoveis', 'Enviados', 'GET /envios', /Enviado Ana/],
+      ['imoveis', 'Seleções', 'GET /selecoes', /Imóveis para Ana/],
+      ['negocio', 'Negociação', 'GET /negociacoes', /Casa em negociação Ana/],
+      ['negocio', 'Documentos', 'GET /negocios/1010/documentos', /RG do 1010/],
+      ['dados', 'Portal do cliente', 'GET /contatos/101/portal', /Pendência Ana/],
+    ];
+    const rotas = [...new Set(CASOS.map((c) => c[2]))];
+    for (const [aba, cartao, rota, mostra] of CASOS) {
+      const r = await pagina.evaluate(async ([aba, cartao, rota, rotas]: any) => {
+        const w = window as any;
+        const comErro = () => w.fundo('urbi-card', w.foco().shadowRoot).filter((c: any) => c.querySelector('urbi-banner[variante="erro"]')).map((c: any) => c.getAttribute('titulo'));
+        w.FALHAR = rotas;
+        await w.aba('atividade');
+        await w.foco().ficha.carregar();
+        await w.aba(aba);
+        await w.ate(() => comErro().includes(cartao));
+        const antes = comErro();
+        w.FALHAR = rotas.filter((x: string) => x !== rota);
+        await w.tocar(w.cartao(cartao), 'Tentar de novo');
+        await w.ate(() => !comErro().includes(cartao) && !w.cartao(cartao).querySelector('urbi-loading'));
+        return { antes, depois: comErro(), texto: w.texto(w.cartao(cartao)) };
+      }, [aba, cartao, rota, rotas]);
+      assert.deepEqual(r.depois, r.antes.filter((x: string) => x !== cartao), `${cartao}: os outros seguem no erro`);
+      assert.match(r.texto, mostra, cartao);
+    }
   });
 });
 
@@ -419,7 +474,7 @@ test('Ficha: documentos do negócio marcam, desmarcam e contam; a negociação e
     assert.match(r.depois, /2 de 2 recebidos\./);
     assert.deepEqual(r.escritas, [['PATCH', '/negocios/1010/documentos/2', { feito: true }]]);
     for (const p of [/Casa em negociação/, /R\$ 1,32 mi|R\$ 1\.320\.000/, /rodada 2 · .*%.* A vez é de/, /Registrar o retorno/, /Comissão deste negócio/, /60%/]) assert.match(r.aba, p);
-    assert.doesNotMatch(r.aba, /recuo|batna|\balvo\b/i);
+    assert.doesNotMatch(r.aba, MANDATO);
   });
 });
 
@@ -574,7 +629,7 @@ test('Ficha: o Próximo passo põe a decisão da negociação na frente, sem per
         return { texto: w.texto(w.passo()), botoes: w.rotulos(c, 'urbi-botao'), primarias: w.rotulos(c, 'urbi-botao:not([variante])'), menu: w.rotulos(c, 'urbi-dropdown-item') };
       });
     const por = (n: unknown[], ficha: unknown = {}) => pagina.evaluate(([a, b]: any) => ((window as any).NEGOCIACOES[101] = a, (window as any).FICHA[101] = b), [n, ficha]);
-    const espera = { id: 9, imovel_titulo: 'Casa do Lago', estado: 'aguardando_corretor', conduzida_por: 'ia', ultima_oferta_c: 132000000, proposta_vale_ate: null, preco_pedido_c: 145000000 };
+    const espera = { id: 9, imovel_titulo: 'Casa do Lago', estado: 'aguardando_corretor', conduzida_por: 'ia', ultima_oferta_c: 132000000, proposta_vale_ate: null, preco_pedido_c: 145000000, recuo_c: 111100000, alvo_c: 122200000, batna: 'Outro comprador à espera' };
     await ir('/clientes?item=101');
 
     // Com decisão e com abordagem.
@@ -585,6 +640,7 @@ test('Ficha: o Próximo passo põe a decisão da negociação na frente, sem per
     assert.deepEqual([comAbordagem.botoes, comAbordagem.primarias], [['Decidir'], ['Decidir']], 'nem "Adiar" ao lado');
     assert.deepEqual(comAbordagem.menu, ['Combinar próximo passo', 'Mensagem sugerida', 'Fiz', 'Virar tarefa', 'Adiar']);
     assert.doesNotMatch(comAbordagem.texto, /aceita\b|contraproposta|recuo|alvo/i);
+    assert.doesNotMatch(comAbordagem.texto, MANDATO);
 
     // Com decisão e sem abordagem: sem oferta e sem prazo, nada é inventado; o combinado segue legível.
     await por([{ ...espera, ultima_oferta_c: null }], { abordagem: null });
@@ -607,7 +663,8 @@ test('Ficha: o Próximo passo põe a decisão da negociação na frente, sem per
     await ler();
     await pagina.evaluate(() => ((window as any).FALHAR = ['GET /negociacoes']));
     const falhou = await ler();
-    assert.deepEqual([falhou.texto, falhou.botoes, falhou.menu], [sem.texto, sem.botoes, sem.menu]);
+    assert.equal(falhou.texto, `${sem.texto} Não deu para conferir se há negociação esperando a sua decisão. Tentar de novo`);
+    assert.deepEqual([falhou.botoes, falhou.primarias, falhou.menu], [[...sem.botoes, 'Tentar de novo'], sem.primarias, sem.menu]);
     const cartao = await pagina.evaluate(async () => {
       const w = window as any;
       await w.aba('negocio');
@@ -623,6 +680,21 @@ test('Ficha: o Próximo passo põe a decisão da negociação na frente, sem per
     assert.match(cartao.depois, /Casa do Lago/);
     assert.equal(cartao.lidas.length, 1, 'só as negociações são relidas');
     assert.deepEqual(cartao.passo, ['Decidir']);
+
+    // O "Tentar de novo" do próprio Próximo passo relê só as negociações.
+    const doPasso = await pagina.evaluate(async () => {
+      const w = window as any;
+      const passo = () => w.cartao('Próximo passo');
+      w.FALHAR = ['GET /negociacoes'];
+      await w.foco().ficha.carregar();
+      await w.ate(() => w.rotulos(passo(), 'urbi-botao').includes('Tentar de novo'));
+      w.FALHAR = [];
+      w.lidas = [];
+      await w.tocar(passo(), 'Tentar de novo');
+      await w.ate(() => w.rotulos(passo(), 'urbi-botao').includes('Decidir'));
+      return [w.lidas.map((x: string) => x.split('?')[0]), w.rotulos(passo(), 'urbi-botao')];
+    });
+    assert.deepEqual(doPasso, [['/negociacoes'], ['Decidir']]);
 
     // Mais de uma esperando: a que vence antes; sem prazo, a mais recente (a primeira da rota).
     await por([{ ...espera, id: 1, imovel_titulo: 'Sem prazo' }, { ...espera, id: 2, imovel_titulo: 'Depois', proposta_vale_ate: '2099-03-01T12:00:00Z' }, { ...espera, id: 3, imovel_titulo: 'Antes', proposta_vale_ate: '2099-02-01T12:00:00Z' }]);
@@ -743,7 +815,7 @@ test('Ficha: trocado o cliente com a ação em voo, a escrita vale e nada é cop
       ['negocio', 'Negócio:Mudar etapa', 'PATCH /negocios/1010', true],
       ['negocio', 'Documentos:Marcar recebido', 'PATCH /negocios/1010/documentos/2', true],
       ['negocio', 'Documentos:Acrescentar documento', 'POST /negocios/1010/documentos', true],
-      ['dados', 'Privacidade:Registrar', 'POST /contatos/101/consentimento', true],
+      ['dados', 'Privacidade:Registrar o consentimento', 'POST /contatos/101/consentimento', true],
       ['dados', 'Privacidade:Remover o cliente', 'PATCH /contatos/101/remover', false],
       ['geral', 'Resumo:Resumir com IA', 'POST /contatos/101/resumo', true],
       ['geral', 'Próximo passo:Fiz', 'POST /abordagens/101/feita', true],
@@ -932,7 +1004,11 @@ test('Ficha, aba Dados e seleções: consentimento, o que procura, exportar, por
         await w.tocar(w.cartao(cartao), rotulo);
         return [cancelada, w.escritas.splice(0).map((x: any) => x.slice(0, 2).join(' '))];
       };
-      saida.registrar = await comConfirmacao('Privacidade', 'Registrar');
+      saida.registrar = await comConfirmacao('Privacidade', 'Registrar o consentimento');
+      w.FICHA[101] = { consentimento_declarado: { aceito_em: '2026-12-01T12:00:00Z' } };
+      await w.foco().ficha.carregar();
+      await w.ate(() => /Declarou o consentimento/.test(w.texto(w.cartao('Privacidade'))));
+      saida.declarado = await comConfirmacao('Privacidade', 'Registrar o consentimento');
       w.FICHA[101] = { consentimento: { aceito_em: '2026-12-01T12:00:00Z', canal: 'presencial' } };
       await w.foco().ficha.carregar();
       saida.revogar = await comConfirmacao('Privacidade', 'Revogar o consentimento');
@@ -953,6 +1029,7 @@ test('Ficha, aba Dados e seleções: consentimento, o que procura, exportar, por
       return saida;
     });
     assert.deepEqual(r.registrar, [0, ['POST /contatos/101/consentimento']]);
+    assert.deepEqual(r.declarado, [0, ['POST /contatos/101/consentimento']], 'declarado na página: o mesmo botão');
     assert.deepEqual(r.revogar, [0, ['POST /contatos/101/consentimento/revogar']]);
     assert.deepEqual(r.portal, [0, ['PATCH /contatos/101/portal/revogar']]);
     assert.deepEqual(r.pendencia, [0, ['PATCH /tarefas-cliente/1/remover']]);
@@ -964,6 +1041,253 @@ test('Ficha, aba Dados e seleções: consentimento, o que procura, exportar, por
     assert.equal(r.dica.length, 1);
     assert.equal(r.dica[0].match(/\./g).length, 1, 'a dica tem uma frase');
     assert.deepEqual(r.selecao, [0, ['PATCH /selecoes/1/revogar']]);
+  });
+});
+
+test('Ficha: "Nova proposta" que abriu o negócio e parou no meio relê a ficha; registrada, abre a negociação; de outro cliente, nada', async (t) => {
+  await naFicha(t, async (pagina, ir) => {
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.NEGOCIOS[101] = [];
+      w.NEGOCIACOES[101] = [];
+      const api = w.urbiVerso.api;
+      // O servidor grava o negócio e recusa a negociação.
+      w.urbiVerso.api = async (rota: string, o?: any) => {
+        const r = await api(rota, o);
+        if (rota !== '/negocios' || o?.method !== 'POST') return r;
+        w.NEGOCIOS[101] = [{ id: 1500, titulo: 'Aberto pela proposta', pipeline: 'compra', etapa_id: 1, etapa_nome: 'Proposta', etapa_tipo: 'aberta', imovel_id: 1, imovel_codigo: 'C-1' }];
+        return { id: 1500 };
+      };
+    });
+    await ir('/clientes?item=101&secao=negocio');
+    const r = await pagina.evaluate(async () => {
+      const w = window as any;
+      const proposta = { contato_id: 101, imovel_id: 1, valor: '1.000.000' };
+      const saida: any = {};
+      let vezes = 0;
+      w.FALHAR = ['POST /negociacoes'];
+      // Recusada, o formulário reabre, e o corretor cancela.
+      w.urbiVerso.formulario = async () => (++vezes === 1 ? proposta : null);
+      await w.tocar(w.cartao('Negociação'), 'Nova proposta');
+      await w.ate(() => vezes === 2);
+      await w.ate(() => /Aberto pela proposta/.test(w.texto(w.cartao('Negócio'))));
+      saida.recusada = [w.escritas.splice(0).map((x: any) => `${x[0]} ${x[1]}`), location.search];
+      // Aberta a negociação deste imóvel, a oferta entra nela.
+      w.FALHAR = [];
+      w.NEGOCIACOES[101] = [{ id: 9, negocio_id: 1500, imovel_id: 1, imovel_titulo: 'Casa', estado: 'aguardando_cliente', conduzida_por: 'ia' }];
+      w.lidas = [];
+      w.urbiVerso.formulario = async () => proposta;
+      await w.tocar(w.cartao('Negociação'), 'Nova proposta');
+      await w.ate(() => /item=9$/.test(location.search));
+      saida.registrada = [w.escritas.map((x: any) => `${x[0]} ${x[1]}`), location.search, w.lidas.includes('/contatos/101')];
+      return saida;
+    });
+    assert.deepEqual(r.recusada, [['POST /negocios', 'POST /negociacoes'], '?item=101&secao=negocio']);
+    assert.deepEqual(r.registrada, [['POST /negociacoes/9/propostas'], '?visao=negociacoes&item=9', true]);
+
+    // Trocado o cliente com o formulário aberto, a ficha do anterior não é relida.
+    await ir('/clientes?item=101&secao=negocio');
+    const outro = await pagina.evaluate(async () => {
+      const w = window as any;
+      let fechar: (v: null) => void = () => {};
+      w.urbiVerso.formulario = () => new Promise((ok) => (fechar = ok));
+      await w.tocar(w.cartao('Negociação'), 'Nova proposta');
+      w.urbiVerso.navegarSub('/clientes?item=102');
+      await w.ate(() => /Bruno/.test(w.tudoDaFicha()));
+      w.lidas = [];
+      fechar(null);
+      await w.espera();
+      return [w.lidas, location.search];
+    });
+    assert.deepEqual(outro, [[], '?item=102']);
+  });
+});
+
+/** A conta em Brasília e o navegador em Tóquio, 12 horas à frente: data que sai no fuso errado aparece. */
+const OUTRO_FUSO = { conta: 'America/Sao_Paulo', navegador: 'Asia/Tokyo' };
+const NO_COMPUTADOR = { width: 1440, height: 900 };
+
+test('Ficha: sem nada combinado, o Próximo passo não mostra prazo e só nega negócio em andamento quando não há', async (t) => {
+  await naFicha(t, async (pagina, ir) => {
+    await ir('/clientes?item=101');
+    const ler = (em: string | null, negocios?: unknown[]) => pagina.evaluate(async ([em, negocios]: any) => {
+      const w = window as any;
+      w.FICHA[101] = { abordagem: null };
+      w.NEGOCIACOES[101] = [];
+      w.NEGOCIOS[101] = negocios ?? undefined;
+      w.CADASTRO[101] = { proximo_passo: '', proximo_passo_em: em };
+      await w.foco().ficha.carregar();
+      await w.ate(() => /Nada combinado/.test(w.texto(w.passo())));
+      return w.texto(w.cartao('Próximo passo').querySelector('urbi-prosa').parentNode);
+    }, [em, negocios]);
+    for (const em of ['2025-12-03T12:00:00Z', '2099-01-10T12:00:00Z', null]) {
+      const texto = await ler(em);
+      assert.match(texto, /Nada combinado\. /, `${em}: há negócio aberto`);
+      assert.doesNotMatch(texto, /nenhum negócio|atrasado|Até /i, String(em));
+    }
+    assert.match(await ler(null, []), /Nada combinado e nenhum negócio em andamento\./);
+  });
+});
+
+test('Ficha: o prazo que passou diz quando era, no fuso da conta, na abordagem, no combinado e nas Tarefas', async (t) => {
+  await naFicha(t, async (pagina, ir) => {
+    await pagina.evaluate(() => {
+      const w = window as any;
+      const era = '2025-12-03T12:00:00Z';
+      w.NEGOCIACOES[101] = [];
+      w.CADASTRO[101] = { proximo_passo: 'Levar a planta', proximo_passo_em: '2025-12-02T21:30:00Z' };
+      w.FICHA[101] = {
+        abordagem: { abordagem: 'Ligar', canal_sugerido: 'whatsapp', vence_em: era, vencida: true, etapa_nome: 'Proposta' },
+        atividades: [{ id: 1, tipo: 'tarefa', titulo: 'Pedir o IPTU', quando: era, status: 'pendente' }, { id: 2, tipo: 'tarefa', titulo: 'Longe', quando: '2099-01-10T12:00:00Z', status: 'pendente' }],
+      };
+    });
+    await ir('/clientes?item=101');
+    const ler = () => pagina.evaluate(async () => {
+      const w = window as any;
+      await w.ate(() => w.fundo('urbi-checkbox', w.lado().shadowRoot).length === 2);
+      return {
+        passo: w.fundo('urbi-prosa', w.passo().shadowRoot).map((p: any) => [p.getAttribute('papel'), w.texto(p).replace(/ :/g, ':')]),
+        tarefas: w.fundo('urbi-checkbox', w.lado().shadowRoot).map((c: any) => c.getAttribute('label')),
+      };
+    });
+    const com = await ler();
+    assert.deepEqual(com.passo.slice(1), [
+      ['alerta', 'Atrasado, era 03/12, 9h · por WhatsApp · etapa Proposta'],
+      ['secundario', 'Combinado: Levar a planta · atrasado, era 02/12, 18h30'],
+    ]);
+    assert.deepEqual(com.tarefas, ['Pedir o IPTU · atrasado, era 03/12, 9h', 'Longe · 10 jan 2099']);
+    await pagina.evaluate(async () => {
+      const w = window as any;
+      w.FICHA[101] = { ...w.FICHA[101], abordagem: null };
+      await w.foco().ficha.carregar();
+      await w.ate(() => !/WhatsApp/.test(w.texto(w.passo())));
+    });
+    assert.deepEqual((await ler()).passo.slice(0, 2).map((p: string[]) => p[1]), ['Levar a planta', 'Atrasado, era 02/12, 18h30']);
+  }, NO_COMPUTADOR, OUTRO_FUSO);
+});
+
+test('Ficha: "Combinar próximo passo" abre e grava no fuso da conta; hora que não é hora reabre com o digitado, sem gravar', async (t) => {
+  await naFicha(t, async (pagina, ir) => {
+    await pagina.evaluate(() => ((window as any).CADASTRO[101] = { proximo_passo: 'Ligar', proximo_passo_em: '2099-01-10T01:00:00Z' }));
+    await ir('/clientes?item=101');
+    const r = await pagina.evaluate(async () => {
+      const w = window as any;
+      const combinar = async (...respostas: any[]) => {
+        const abertos: any[] = [];
+        w.escritas = [];
+        w.urbiVerso.formulario = async (a: any) => {
+          const v = Object.fromEntries(a.campos.map((c: any) => [c.nome, c.valor]));
+          abertos.push([v.dia, v.hora, a.mensagem ?? '']);
+          const resposta = respostas.shift();
+          return resposta ? { proximo_passo: 'Ligar', ...resposta } : null;
+        };
+        const n = respostas.length;
+        await w.tocar(w.cartao('Próximo passo'), 'Combinar próximo passo');
+        await w.ate(() => abertos.length === n && (respostas.length === 0));
+        await w.espera();
+        return { abertos, gravou: w.escritas.map((x: any) => x[2].proximo_passo_em) };
+      };
+      return {
+        navegador: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        como: await combinar({ dia: '2099-01-09', hora: '22:00' }),
+        curta: await combinar({ dia: '2099-01-09', hora: '22h30' }),
+        soHora: await combinar({ dia: '2099-01-09', hora: '8h' }),
+        semHora: await combinar({ dia: '2099-01-09', hora: '' }),
+        semDia: await combinar({ dia: null, hora: '10:00' }),
+        invalida: await combinar({ dia: '2099-01-09', hora: '25:00' }, null),
+      };
+    });
+    assert.equal(r.navegador, 'Asia/Tokyo');
+    assert.deepEqual(r.como, { abertos: [['2099-01-09', '22:00', '']], gravou: ['2099-01-10T01:00:00.000Z'] }, 'salvar sem mexer não muda a hora');
+    assert.deepEqual(r.curta.gravou, ['2099-01-10T01:30:00.000Z']);
+    assert.deepEqual(r.soHora.gravou, ['2099-01-09T11:00:00.000Z']);
+    assert.deepEqual(r.semHora.gravou, ['2099-01-09T12:00:00.000Z'], 'sem hora, 9h da conta');
+    assert.deepEqual(r.semDia.gravou, ['']);
+    assert.deepEqual(r.invalida.gravou, []);
+    assert.deepEqual(r.invalida.abertos[1].slice(0, 2), ['2099-01-09', '25:00']);
+    assert.match(r.invalida.abertos[1][2], /Escreva a hora como 09:00/);
+  }, NO_COMPUTADOR, OUTRO_FUSO);
+});
+
+test('Ficha: o retorno da visita, com e sem imóvel, e "Marcar como feita" gravam na rota certa, e cada linha tem nome próprio', async (t) => {
+  await naFicha(t, async (pagina, ir) => {
+    await pagina.evaluate(() => {
+      const w = window as any;
+      const visita = (id: number, quando: string, status = 'pendente') => ({ id, tipo: 'visita', titulo: `Visita ${id}`, quando, status });
+      w.FICHA[101] = {
+        atividades: [visita(1, '2025-12-02T12:00:00Z'), visita(2, '2025-12-03T12:00:00Z'), visita(3, '2099-01-10T12:00:00Z'), visita(4, '2025-12-01T12:00:00Z', 'feita')],
+        visitas: [{ id: 1, atividade_id: 1, imovel_id: 7, imovel_codigo: 'IM-7', imovel_titulo: 'Casa do Lago', feedback_nota: null, feedback_texto: null }],
+      };
+    });
+    await ir('/clientes?item=101&secao=negocio');
+    const r = await pagina.evaluate(async () => {
+      const w = window as any;
+      const linhas = () => {
+        const l = w.cartao('Visitas').querySelector('urbi-lista');
+        return Object.fromEntries(l.itens.map((i: any) => [i.id, w.desenhada(l, i)]));
+      };
+      const texto = (e: any) => e.textContent.trim();
+      const saida: any = { linhas: {} };
+      for (const [id, d] of Object.entries<any>(linhas())) {
+        saida.linhas[id] = {
+          selo: texto(d.querySelector('urbi-badge')),
+          botoes: [...d.querySelectorAll('urbi-botao:not([slot])')].map((b: any) => [texto(b), b.getAttribute('ariaLabel')]),
+          menu: [d.querySelector('urbi-botao[slot="trigger"]')?.getAttribute('ariaLabel') ?? null, [...d.querySelectorAll('urbi-dropdown-item')].map(texto)],
+        };
+      }
+      const retorno = async (id: number, valores: any) => {
+        w.escritas = [];
+        w.campos = null;
+        w.urbiVerso.formulario = async (a: any) => ((w.campos = a.campos.map((c: any) => c.nome)), valores);
+        linhas()[id].querySelector('urbi-botao:not([slot])').click();
+        await w.ate(() => w.escritas.length);
+        return [w.campos, w.escritas];
+      };
+      saida.com = await retorno(1, { nota: '5', texto: 'Adorou', compartilhar: true });
+      saida.sem = await retorno(2, { nota: '4', texto: 'Gostou' });
+      w.escritas = [];
+      [...linhas()[1].querySelectorAll('urbi-dropdown-item')].find((x: any) => texto(x) === 'Marcar como feita').dispatchEvent(new CustomEvent('urbi:dropdown-select'));
+      await w.ate(() => w.escritas.length);
+      saida.feita = w.escritas;
+      return saida;
+    });
+    const da = (dia: string) => `da visita de ${dia}, 9h`;
+    assert.deepEqual(r.linhas, {
+      1: { selo: 'Sem retorno', botoes: [['Registrar o retorno', `Registrar o retorno ${da('terça, 2 de dezembro de 2025')}`]], menu: [`Mais ações ${da('terça, 2 de dezembro de 2025')}`, ['Marcar como feita']] },
+      2: { selo: 'Sem retorno', botoes: [['Registrar o retorno', `Registrar o retorno ${da('quarta, 3 de dezembro de 2025')}`]], menu: [`Mais ações ${da('quarta, 3 de dezembro de 2025')}`, ['Marcar como feita']] },
+      3: { selo: 'Marcada', botoes: [], menu: [`Mais ações ${da('sábado, 10 de janeiro de 2099')}`, ['Marcar como feita']] },
+      4: { selo: 'Feita', botoes: [], menu: [`Mais ações ${da('segunda, 1 de dezembro de 2025')}`, ['Registrar o retorno']] },
+    });
+    assert.deepEqual(r.com, [['nota', 'texto', 'compartilhar'], [['POST', '/visitas/1/feedback', { nota: 5, texto: 'Adorou', compartilhar: true }]]]);
+    assert.deepEqual(r.sem, [['nota', 'texto'], [['POST', '/visitas/2/feedback', { nota: 4, texto: 'Gostou' }]]], 'sem imóvel não há proprietário');
+    assert.deepEqual(r.feita, [['PATCH', '/atividades/1', { status: 'feita' }]]);
+  }, NO_COMPUTADOR, OUTRO_FUSO);
+});
+
+test('Ficha: "Mostrar atividades mais antigas" traz o resto e sai; funil sem etapa de perda avisa e não grava', async (t) => {
+  await naFicha(t, async (pagina, ir) => {
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.FICHA[101] = { linha_do_tempo: Array.from({ length: 20 }, (_x, i) => ({ id: 20 - i, tipo: 'contato.nota', resumo: `Nota ${20 - i}`, ocorrido_em: new Date(Date.UTC(2025, 11, 20 - i, 12)).toISOString(), autor_papel: 'corretor', autor_id: 1 })) };
+      const api = w.urbiVerso.api;
+      w.urbiVerso.api = async (rota: string, o?: any) => (rota.startsWith('/funil/etapas') ? { etapas: [{ id: 1, pipeline: 'compra', nome: 'Proposta', tipo: 'aberta', ordem: 1, ativa: true }] } : api(rota, o));
+      w.urbiVerso.formulario = async () => ((w.formularios = (w.formularios ?? 0) + 1), null);
+    });
+    await ir('/clientes?item=101&secao=atividade');
+    const r = await pagina.evaluate(async () => {
+      const w = window as any;
+      const registros = () => w.fundo('urbi-lista', w.foco().shadowRoot).flatMap((l: any) => l.itens).length;
+      const mais = () => w.fundo('urbi-botao', w.foco().shadowRoot).find((b: any) => b.textContent.trim() === 'Mostrar atividades mais antigas');
+      const saida: any = { antes: registros() };
+      mais().click();
+      await w.ate(() => registros() > saida.antes);
+      Object.assign(saida, { depois: registros(), sobrou: !!mais() });
+      await w.aba('negocio');
+      await w.tocar(w.cartao('Negócio'), 'Marcar como perdido');
+      await w.ate(() => w.alertas.length);
+      return { ...saida, alertas: w.alertas, formularios: w.formularios ?? 0, escritas: w.escritas };
+    });
+    assert.deepEqual(r, { antes: 15, depois: 20, sobrou: false, alertas: ['Este funil não tem etapa de perda'], formularios: 0, escritas: [] });
   });
 });
 

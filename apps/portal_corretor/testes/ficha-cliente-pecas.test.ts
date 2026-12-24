@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { quemFez } from '../frontend/telas/ficha-contato-pecas';
+import { quemFez, textoDoRegistro } from '../frontend/telas/ficha-contato-pecas';
 
 // Ficha do cliente (#458), sem Chromium: quem fez cada registro da atividade, com o `tipo`, o `autor_papel` e os
 // `dados` como o backend grava, e a linha de uma seleção.
@@ -29,6 +29,20 @@ test('corretor, outra pessoa da conta, cliente e sistema', () => {
     assert.equal(quem({ tipo, autor_papel: 'sistema' }).nome, 'Ana Souza', tipo);
   }
   assert.equal(quem({ tipo: 'negocio.etapa_mudou', autor_papel: 'sistema' }).nome, 'App');
+});
+
+test('pedido de remarcar pelo portal: a Atividade diz que é remarcação e de qual visita, com a frase inteira', () => {
+  // `aoReceberAcaoCliente` (backend/publico.ts): o resumo leva a frase cortada em 200, e `dados.texto`, a inteira.
+  const comeco = 'Pediu para remarcar a visita de 05/12/2026, 10:00';
+  const pedido = (texto: string | null) => ({ tipo: 'portal.remarcar', resumo: `${comeco}${texto ? `: ${texto.slice(0, 200)}` : ''}`, dados: { atividade_id: 7, texto } });
+  assert.equal(textoDoRegistro(pedido('Pode ser sábado?')), `${comeco}: Pode ser sábado?`);
+  const longa = `Motivo: ${'viagem a trabalho '.repeat(20)}fim`;
+  assert.equal(textoDoRegistro(pedido(longa)), `${comeco}: ${longa}`);
+  assert.equal(textoDoRegistro(pedido(null)), comeco);
+  // Nos outros, `dados.texto` já é o texto todo.
+  assert.equal(textoDoRegistro({ tipo: 'contato.nota', resumo: 'Ligou…', dados: { texto: 'Ligou e pediu fotos' } }), 'Ligou e pediu fotos');
+  assert.equal(textoDoRegistro({ tipo: 'portal.mensagem', resumo: 'Mensagem pelo portal: Oi', dados: { texto: 'Oi' } }), 'Oi');
+  assert.equal(textoDoRegistro({ tipo: 'contato.criado', resumo: 'Contato cadastrado' }), 'Contato cadastrado');
 });
 
 test('a linha da seleção diz todos os imóveis, com a reação dos que têm', async () => {

@@ -171,8 +171,19 @@ export function porDia(registros: Linha[], fuso?: string): { dia: string; itens:
   return dias;
 }
 
-/** O texto do registro: o longo mora em `dados.texto` (#233). */
-export const textoDoRegistro = (l: Linha): string => (typeof l.dados?.texto === 'string' && l.dados.texto ? l.dados.texto : String(l.resumo ?? ''));
+/**
+ * O texto do registro: o longo mora em `dados.texto` (#233). No pedido de remarcar, `dados.texto` é só a frase do cliente
+ * e o resumo diz qual visita, com a frase cortada: fica o começo do resumo com a frase inteira.
+ */
+export function textoDoRegistro(l: Linha): string {
+  const resumo = String(l.resumo ?? '');
+  const texto = typeof l.dados?.texto === 'string' ? l.dados.texto : '';
+  if (!texto) return resumo;
+  if (l.tipo !== 'portal.remarcar') return texto;
+  // O dia sai como "05/12/2026, 10:00": o primeiro ": " é o que separa a frase.
+  const fim = resumo.indexOf(': ');
+  return fim < 0 ? resumo : resumo.slice(0, fim + 2) + texto;
+}
 
 /** Uma linha da atividade: o ícone de quem fez, o que aconteceu, quem e quando. */
 export function linhaDaAtividade(l: Linha, autor: Autor, quando: string) {

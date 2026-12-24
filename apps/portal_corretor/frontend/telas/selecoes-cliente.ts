@@ -31,7 +31,7 @@ async function copiar(g: Gesto, texto: string, sucesso: string) {
   }
 }
 
-/** Um gesto com diálogo ou cadeia de awaits: conta trocada no meio termina em silêncio. */
+/** Um gesto com diálogo ou cadeia de awaits: conta ou cliente trocado no meio termina em silêncio. */
 async function calado(g: Gesto, fn: () => Promise<unknown>) {
   try {
     await fn();
@@ -42,13 +42,13 @@ async function calado(g: Gesto, fn: () => Promise<unknown>) {
 
 /**
  * "Nova seleção" e "Enviar uma seleção de imóveis" (cabeçalho da ficha): escolher os imóveis, criar e copiar a mensagem
- * com o link. `criada` relê quem mostra as seleções, antes da cópia.
+ * com o link. `criada` relê quem mostra as seleções, antes da cópia. Quem chama garante um fluxo por vez.
  */
-export function novaSelecao(g: Gesto, contato: { id: number; nome: string }, op: { criada: () => Promise<unknown>; ocupado?: (v: boolean) => void }) {
+export function novaSelecao(g: Gesto, contato: { id: number; nome: string }, op: { criada: () => Promise<unknown> }) {
   return calado(g, () => novaNaConta(g, contato, op));
 }
 
-async function novaNaConta(g: Gesto, contato: { id: number; nome: string }, op: { criada: () => Promise<unknown>; ocupado?: (v: boolean) => void }) {
+async function novaNaConta(g: Gesto, contato: { id: number; nome: string }, op: { criada: () => Promise<unknown> }) {
   let anunciaveis: Linha[] = [];
   try {
     // Só ativos e reservados, todas as páginas (a lista vem de 50 em 50).
@@ -60,7 +60,7 @@ async function novaNaConta(g: Gesto, contato: { id: number; nome: string }, op: 
       }
     }
   } catch (e) {
-    // Conta trocada com a carga em voo: o diálogo não abre (nem com os imóveis de A).
+    // Conta ou cliente trocado com a carga em voo: o diálogo não abre sobre o outro.
     if (g.encerrado(e)) return;
     await urbiVerso.alertar({ titulo: 'Não foi possível carregar os imóveis', mensagem: mensagemDeErro(e), tipo: 'erro' });
     return;
@@ -74,7 +74,6 @@ async function novaNaConta(g: Gesto, contato: { id: number; nome: string }, op: 
     { nome: 'mensagem', tipo: 'texto_longo', rotulo: 'Mensagem (opcional)', placeholder: 'Separei estes imóveis pelo que conversamos.' },
     ...anunciaveis.map((i): CampoFormulario => ({ nome: `im_${i.id}`, tipo: 'booleano', rotulo: `${i.codigo} · ${i.titulo ?? i.tipo}${i.bairro ? ` · ${i.bairro}` : ''}` })),
   ];
-  op.ocupado?.(true);
   try {
     // Recusado (#187), pelo servidor ou pela conta de imóveis: o formulário reabre com o título, a
     // mensagem e os imóveis marcados, e a frase do erro.
@@ -99,8 +98,6 @@ async function novaNaConta(g: Gesto, contato: { id: number; nome: string }, op: 
     // A seleção já foi criada: a falha aqui é da releitura, e o formulário não volta.
     if (g.encerrado(e)) return;
     await urbiVerso.alertar({ titulo: 'Não foi possível atualizar a lista', mensagem: mensagemDeErro(e), tipo: 'erro' });
-  } finally {
-    if (g.vivo()) op.ocupado?.(false);
   }
 }
 
@@ -122,17 +119,17 @@ export class PcSelecoesCliente extends LitElement {
   @state() private falha: string | null = null;
   @state() private ocupado = false;
   /**
-   * A conta em que o elemento nasceu (a troca de conta recria a tela). Toda continuação passa por
-   * `vida.esperar`: trocada a conta em qualquer await (diálogo aberto, carga, envio em voo), o gesto
-   * termina em silêncio, sem escrita, estado, aviso nem cópia (issue #144).
+   * O gesto da visita, que a ficha entrega: toda continuação passa por `vida.esperar`. Trocada a conta (issue #144) ou
+   * o cliente em qualquer await (diálogo aberto, carga, envio em voo), termina em silêncio, sem nova escrita, estado,
+   * aviso nem cópia: o link do portal de um não vai para a área de transferência com outro na tela. O já gravado fica.
    */
-  private readonly vida = gesto();
+  @property({ attribute: false }) vida: Gesto = gesto();
 
   private calado(fn: () => Promise<unknown>) {
     return calado(this.vida, fn);
   }
 
-  /** Recarrega e lança `ContaTrocada` se a conta mudou (o `carregar` sozinho termina calado e a cadeia seguiria). */
+  /** Recarrega e lança `ContaTrocada` se a conta ou o cliente mudou (o `carregar` sozinho termina calado e a cadeia seguiria). */
   private reler() {
     return this.vida.esperar(this.carregar());
   }
@@ -176,14 +173,20 @@ export class PcSelecoesCliente extends LitElement {
     this.dispatchEvent(new CustomEvent('mudou', { bubbles: true, composed: true }));
   }
 
-  private nova() {
-    return novaSelecao(this.vida, { id: this.contatoId, nome: this.nome }, {
-      ocupado: (v) => (this.ocupado = v),
-      criada: async () => {
-        await this.reler();
-        this.mudou();
-      },
-    });
+  /** Um fluxo por vez, com o botão ocupado desde o clique (a carga dos imóveis vem antes do diálogo). */
+  private async nova() {
+    if (this.ocupado || !this.vida.vivo()) return;
+    this.ocupado = true;
+    try {
+      await novaSelecao(this.vida, { id: this.contatoId, nome: this.nome }, {
+        criada: async () => {
+          await this.reler();
+          this.mudou();
+        },
+      });
+    } finally {
+      this.ocupado = false;
+    }
   }
 
   private revogar(s: Linha) {
@@ -206,7 +209,7 @@ export class PcSelecoesCliente extends LitElement {
   }
 
   private async gerarPortal() {
-    if (!this.vida.vivo()) return;
+    if (this.ocupado || !this.vida.vivo()) return;
     this.ocupado = true;
     try {
       const r = await this.vida.esperar(enviar('POST', `/contatos/${this.contatoId}/portal`));

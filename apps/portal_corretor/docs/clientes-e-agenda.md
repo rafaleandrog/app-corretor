@@ -171,7 +171,8 @@ novo** e os outros seguem.
     [Comissão prevista](#comissão-prevista)). A comissão fica só com você.
   - **Negociação:** a última oferta com a diferença para o pedido, de quem é a vez e quem negocia, com **Abrir a negociação** e **Nova proposta**.
   - **Visitas:** as marcadas e as feitas. A que já passou mostra **Registrar o retorno** (nota, o que o cliente achou e se vai
-    ao proprietário); no menu, **Marcar como feita**. **Marcar visita** abre a janela com o cliente já escolhido.
+    ao proprietário); no menu, **Marcar como feita**. A visita marcada sem imóvel também recebe o retorno, que fica só na
+    linha do tempo: depois de feita, a ação continua no ⋯. **Marcar visita** abre a janela com o cliente já escolhido.
   - **Documentos:** o que falta receber para o negócio, com **Marcar recebido**, **Acrescentar documento** e, no menu,
     voltar para "Falta" ou **Remover**. É uma lista sua: não guarda arquivo e não pede nada ao cliente. A lista padrão já
     vem quando o negócio é criado; o negócio antigo, ainda sem lista, a recebe na primeira vez que ela é lida, por exemplo
@@ -184,10 +185,10 @@ novo** e os outros seguem.
     marcados numa seleção nova.
   - **Portal do cliente:** o link, o último acesso e **o que falta do cliente** (ver
     [Portal do Cliente](selecoes-e-portal.md#portal-do-cliente)).
-  - **Privacidade:** o **consentimento** (registrar, confirmar ou revogar), **Exportar os dados** (a planilha dos contatos da
+  - **Privacidade:** o **consentimento** (registrar ou revogar), **Exportar os dados** (a planilha dos contatos da
     conta) e **Remover o cliente** (o contato sai das listas, mas não é apagado). Quem pediu contato pelo formulário da
     página aparece como "Declarou o consentimento na sua página": a declaração não vale como consentimento até você
-    **Confirmar** com o cliente. Contato com negócio em andamento não pode ser removido: encerre o negócio antes.
+    confirmar com o cliente e tocar em **Registrar o consentimento**. Contato com negócio em andamento não pode ser removido: encerre o negócio antes.
 
 **À direita, o que fazer** (no celular, o Próximo passo abre a tela e os outros dois ficam no fim):
 
@@ -195,10 +196,12 @@ novo** e os outros seguem.
   por você, e o que o cliente lê no portal. O botão é **Mensagem sugerida**, que traz o texto pronto (ver
   [Próxima abordagem](funil.md#próxima-abordagem)); havendo abordagem, ao lado fica **Adiar**, que a pula. No ⋯:
   **Combinar próximo passo**, **Fiz** (registra a abordagem feita) e **Virar tarefa**. Com a mensagem sugerida aberta,
-  **Adiar** vai para o ⋯.
+  **Adiar** vai para o ⋯. O prazo que já passou diz quando era ("Atrasado, era 03/12, 9h"), aqui e nas **Tarefas**. As datas
+  e as horas são as do fuso da conta, inclusive no formulário do combinado.
   - **Decisão pendente:** quando uma negociação do cliente espera você ("aguardando o corretor"), o cartão diz isso, com
     a última oferta do comprador e o prazo, se houver, e o botão vira **Decidir**, que abre a negociação. **Mensagem
     sugerida**, **Combinar próximo passo** e, havendo abordagem, **Fiz**, **Virar tarefa** e **Adiar** ficam no ⋯.
+    Se as negociações não puderem ser lidas, o cartão avisa que não deu para conferir e oferece **Tentar de novo**; o resto dele segue.
   - **Sem abordagem** (sem negócio em andamento, ou sem linha do playbook para a etapa e a temperatura dele): **Adiar**,
     **Fiz** e **Virar tarefa** não aparecem, e a mensagem sugerida começa pelo objetivo **Retorno** (troque nos objetivos
     de um toque: Apresentação, Retorno, Ainda procurando? e Manter contato). Sem nada combinado, o botão é

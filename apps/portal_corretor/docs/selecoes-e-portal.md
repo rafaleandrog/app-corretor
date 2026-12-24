@@ -195,7 +195,8 @@ Na ficha, no cartão **Próximo passo**, **Combinar próximo passo** tem o campo
 cliente** (opcional, até 120 letras). O que você escrever ali aparece no **Precisa de você** da entrada do portal, por
 exemplo "Visita sábado às 10h". Deixar vazio tira do portal. O passo combinado, o seu, é
 nota interna: nunca vai ao portal. Mudar o texto entra na linha do tempo.
-**Combinar próximo passo** fica no ⋯ do cartão; sem nada combinado e sem negócio em andamento, é o botão dele.
+**Combinar próximo passo** fica no ⋯ do cartão; sem nada combinado, sem abordagem sugerida e sem negociação
+esperando a sua decisão, é o botão dele.
 
 ### O que falta de você
 

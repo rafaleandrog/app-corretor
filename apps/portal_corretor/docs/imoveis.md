@@ -301,8 +301,9 @@ características). **A tela ainda não tem o campo para colar o link**; por enqu
 ## Visitas
 
 Na ficha do cliente, **Marcar visita** (no ⋯ do cabeçalho ou na aba **Negócio**) com o imóvel escolhido cria a visita. Depois,
-**Retorno** registra se o cliente gostou (nota de 1 a 5), o que ele disse e se o retorno pode ser
-compartilhado com o proprietário (sem o nome do cliente). Registrar o retorno marca a visita como
+no cartão **Visitas** da mesma aba, **Registrar o retorno** guarda se o cliente gostou (nota de 1 a 5), o que ele disse e se o
+retorno pode ser compartilhado com o proprietário (sem o nome do cliente). Já registrado, **Mudar o retorno** fica no ⋯ da
+visita. Registrar o retorno marca a visita como
 feita e entra na linha do tempo. A ficha do imóvel lista as visitas com os retornos.
 
 Negócios também podem ser ligados a um imóvel; a ficha do imóvel mostra os negócios dele.
