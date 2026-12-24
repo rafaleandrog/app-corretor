@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
-import { DESCRICAO_GARANTIA } from '../comum/negociador';
+import { DESCRICAO_GARANTIA, DESCRICAO_PASSAGEM } from '../comum/negociador';
 import { montar, ORIGEM, playwright } from './apoio-app-chromium';
 
 // A página do Negócio (rodada 5, #460; roteiro § 3.7) no app inteiro, no Chromium: os quatro cartões, o cartão Sua decisão
@@ -732,6 +732,181 @@ test('Releitura que falha: a tela avisa, guarda o que havia e tenta de novo; a q
       assert.deepEqual([r[status].cartoes, r[status].titulo], [0, 'Negociação']);
     }
   }, { papeis: ['negociador'] });
+});
+
+test('Retirar já confirmado termina mesmo com a pessoa em outra negociação antes de a lista de atribuições chegar', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const base = w.urbiVerso.api;
+      w.urbiVerso.api = async (rota: string, o?: any) => {
+        if (!rota.startsWith('/negociador/atribuicoes?')) return base(rota, o);
+        await w.PRENDER('GET', '/negociador/atribuicoes');
+        return { dados: [{ id: 31 }] };
+      };
+      w.negociar(1, { conduzida_por: 'humano', negociador_nome: 'Carla', negociador_usuario_id: 8 });
+      w.negociar(2);
+      await w.abrir(1);
+      const soltar = w.prender((_: string, c: string) => c === '/negociador/atribuicoes');
+      w.tocar('Retirar do negociador');
+      await w.espera(40);
+      w.urbiVerso.navegarSub('/clientes?visao=negociacoes&item=2');
+      await w.espera(120);
+      const antes = w.escritas.length;
+      soltar();
+      await w.espera(120);
+      return { antes, escritas: w.escritas, avisos: w.avisos, alertas: w.alertas, titulo: w.pagina().titulo };
+    });
+    assert.deepEqual(r, { antes: 0, escritas: [['PATCH', '/negociador/atribuicoes/31', { ativa: false }]], avisos: ['Ana Ribeiro: A negociação voltou para você.'], alertas: [], titulo: 'Bruno Lima · Sala comercial' });
+  });
+});
+
+test('Sem contato nem imóvel no cadastro, o cabeçalho traz o código (ou o título neutro) e as ações continuam', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const sem = { contato_nome: null, imovel_titulo: null, imovel_codigo: null };
+      w.negociar(1, sem);
+      await w.abrir(1);
+      const comCodigo = w.pagina();
+      w.negociar(1, { ...sem, codigo: null });
+      await w.abrir(1);
+      return { comCodigo, semCodigo: w.pagina() };
+    });
+    const resto = { sub: 'Rodada 3 de 6 · a vez é sua · vence hoje, 18h', menu: ['Assumir', 'Encerrar como ganha', 'Encerrar como perdida'] };
+    assert.deepEqual(r, { comCodigo: { titulo: 'NG-0001', ...resto }, semCodigo: { titulo: 'Negociação', ...resto } });
+  });
+});
+
+test('Envio em voo: o botão principal mostra que está carregando, também quando quem envia é o formulário deixado aberto na ida e volta', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const ir = async (id: number) => (w.urbiVerso.navegarSub(`/clientes?visao=negociacoes&item=${id}`), await w.espera(120));
+      const carregando = () => w.fundo('urbi-botao', w.cartao('Sua decisão')).filter((b: any) => b.hasAttribute('carregando')).map(w.texto);
+      w.negociar(1, { estado: 'ativa' });
+      w.negociar(2);
+      await w.abrir(1);
+      const saida: any = { parado: carregando() };
+      w.urbiVerso.formulario = async () => ({ mensagem_cliente: '' });
+      let soltar = w.prender((m: string) => m === 'POST');
+      w.tocar('Pedir sugestão ao Negociador', w.cartao('Sua decisão'));
+      await w.espera(40);
+      saida.emVoo = carregando();
+      soltar();
+      await w.espera(100);
+      saida.terminou = carregando();
+      // O formulário fica aberto enquanto a pessoa vai a outra e volta, e só então é confirmado.
+      let responder = (_: any) => {};
+      w.urbiVerso.formulario = () => new Promise((ok) => (responder = ok));
+      w.tocar('Pedir sugestão ao Negociador', w.cartao('Sua decisão'));
+      await w.espera(20);
+      await ir(2);
+      await ir(1);
+      soltar = w.prender((m: string) => m === 'POST');
+      responder({ mensagem_cliente: '' });
+      await w.espera(40);
+      saida.deVolta = [carregando(), w.achada('Assumir', w.cartao('Resumo')).hasAttribute('desabilitado')];
+      soltar();
+      await w.espera(100);
+      saida.fim = [carregando(), w.achada('Assumir', w.cartao('Resumo')).hasAttribute('desabilitado'), w.escritas.length];
+      return saida;
+    });
+    const PEDIR = ['Pedir sugestão ao Negociador'];
+    assert.deepEqual(r, { parado: [], emVoo: PEDIR, terminou: [], deVolta: [PEDIR, true], fim: [[], false, 2] });
+  });
+});
+
+test('Mandato: trocar quem negocia (ou salvar), sair e voltar antes da resposta atualiza a página e não fecha a janela reaberta', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const ir = async (id: number) => (w.urbiVerso.navegarSub(`/clientes?visao=negociacoes&item=${id}`), await w.espera(120));
+      const janela = () => w.fundo('pc-mandato-modal')[0];
+      const editar = async () => (w.tocar('Editar', w.cartao('O que o proprietário aceita')), await w.espera(60));
+      const trocar = (para: string) => janela().shadowRoot.querySelector('urbi-select').dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: para } }));
+      const ver = () => ({ avisos: w.avisos.splice(0), alertas: w.alertas.splice(0), aberta: !!janela(), quem: janela()?.shadowRoot.querySelector('urbi-select').getAttribute('valor'), resumo: w.texto(w.cartao('Resumo')).slice(0, 40), menu: w.pagina().menu[0] });
+      const saida: any = {};
+      for (const [nome, sair, reabrir] of [
+        ['idaEVolta', async () => { await ir(2); await ir(1); }, false],
+        ['reaberta', async () => { await ir(2); await ir(1); }, true],
+        ['cancelada', async () => { w.tocar('Cancelar', janela()); await w.espera(60); }, true],
+      ] as const) {
+        w.negociar(1);
+        w.negociar(2);
+        await w.abrir(1);
+        await editar();
+        w.AO_GRAVAR = () => ((w.D[1].conduzida_por = 'corretor'), { ok: true });
+        const soltar = w.prender((m: string) => m === 'POST');
+        trocar('corretor');
+        await w.espera(20);
+        await sair();
+        if (reabrir) await editar();
+        soltar();
+        await w.espera(120);
+        saida[nome] = ver();
+      }
+      // Salvar tem o mesmo cuidado: o aviso sai, a página relê e a janela reaberta fica.
+      w.negociar(1);
+      w.AO_GRAVAR = () => ((w.D[1].mandato_resumo.preco_pedido_c = 150000000), { ok: true });
+      await w.abrir(1);
+      await editar();
+      const soltar = w.prender((m: string) => m === 'PUT');
+      w.tocar('Salvar mandato');
+      await w.espera(20);
+      await ir(2);
+      await ir(1);
+      await editar();
+      soltar();
+      await w.espera(120);
+      saida.salvar = { avisos: w.avisos, aberta: !!janela(), pedido: /Pedido R\$ 1\.500\.000/.test(w.texto(w.cartao('O que o proprietário aceita'))) };
+      return saida;
+    });
+    const dito = { avisos: ['Você passou a negociar.'], alertas: [], resumo: 'Quem negocia Você Devolver ao Negociador', menu: 'Devolver ao Negociador' };
+    assert.deepEqual(r.idaEVolta, { ...dito, aberta: false, quem: undefined });
+    assert.deepEqual(r.reaberta, { ...dito, aberta: true, quem: 'corretor' });
+    assert.deepEqual(r.cancelada, { ...dito, aberta: true, quem: 'corretor' });
+    assert.deepEqual(r.salvar, { avisos: ['Mandato salvo.'], aberta: true, pedido: true });
+  });
+});
+
+test('Passagem ao corretor: o aviso não diz onde a oferta ou o teto estão em relação ao mínimo; os outros motivos seguem iguais', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const avisos: any = await pagina.evaluate(async (d: any) => {
+      const w = window as any;
+      w.urbiVerso.formulario = async () => ({ mensagem_cliente: '' });
+      for (const motivos of [['oferta_abaixo_do_recuo', 'sem_zopa'], ['sem_zopa', 'comissao'], ['permuta'], []]) {
+        w.negociar(1);
+        w.AO_GRAVAR = () => ({ passagem: true, motivos_passagem: motivos.map((motivo) => ({ motivo, descricao: d[motivo] })) });
+        await w.abrir(1);
+        w.tocar('Pedir sugestão ao Negociador');
+        await w.espera(80);
+      }
+      return w.avisos;
+    }, DESCRICAO_PASSAGEM);
+    assert.deepEqual(avisos, [
+      'A negociação passou a você: a oferta pede a sua decisão',
+      'A negociação passou a você: a oferta pede a sua decisão; o cliente falou de comissão',
+      'A negociação passou a você: o cliente propôs permuta',
+      'A negociação passou a você: o Negociador pediu.',
+    ]);
+  });
+});
+
+test('Releitura que falhou: "Tentar de novo" fica dentro da faixa de alerta', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      w.negociar(1);
+      await w.abrir(1);
+      w.PRENDER = (m: string, c: string) => { if (m === 'GET' && c === '/negociacoes/1') throw Object.assign(new Error('x'), { status: 500 }); return null; };
+      w.tocar('Assumir', w.cartao('Resumo'));
+      await w.espera(100);
+      const b = w.achada('Tentar de novo');
+      return [b.parentElement.localName, b.getAttribute('slot'), b.parentElement.getAttribute('variante')];
+    });
+    assert.deepEqual(r, ['urbi-banner', 'acao', 'alerta']);
+  });
 });
 
 test('Rodadas: da mais nova para a mais antiga, com quem, quando, as condições, a situação e a fala na rodada dela; no celular o selo desce e o título fica curto', async (t) => {

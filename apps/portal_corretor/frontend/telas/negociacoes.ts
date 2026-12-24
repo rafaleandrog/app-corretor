@@ -23,7 +23,8 @@ type Linha = Record<string, any>;
 
 // Clientes › Negociações: a tabela das negociações e, como página, a negociação escolhida (rodada 5, roteiro 3.7). O
 // sigilo do mandato (recuo, alvo e BATNA do vendedor) só vem de `GET /negociacoes/:id/mandato` e de `mandato_resumo` no
-// detalhe, e só aparece no cartão "O que o proprietário aceita", escondido até "mostrar"; a lista nunca o traz.
+// detalhe. Aparece no cartão "O que o proprietário aceita", escondido até "mostrar", e no formulário do mandato (Editar,
+// só do corretor), com o alvo e a BATNA preenchidos e o ponto de recuo mascarado; a lista nunca o traz.
 //
 // Negociador humano (D7, spec 11.6): a mesma tela, só com as negociações atribuídas a ele, o mandato em
 // leitura, completo e escondido como para o corretor (spec 11.6), e sem as ações do corretor:
@@ -209,6 +210,11 @@ const respostaDaSugestao = (r: Linha | null) =>
         ? 'O Negociador enviou a contraproposta pelo portal.'
         : 'O Negociador respondeu ao pedido de sugestão.';
 
+/** Dizem onde a oferta ou o teto estão em relação ao mínimo, que fica escondido no cartão: no aviso, uma frase só, neutra. */
+const PASSAGEM_COM_SIGILO = ['oferta_abaixo_do_recuo', 'sem_zopa'];
+const motivosDaPassagem = (motivos: Linha[]) =>
+  [...new Set(motivos.map((m) => (PASSAGEM_COM_SIGILO.includes(m.motivo) ? 'a oferta pede a sua decisão' : String(m.descricao))))].join('; ');
+
 /** O que muda na negociação quando um pedido de sugestão chega ao servidor (sugestão, proposta, estado, fala). */
 const marcaDaNegociacao = (d: Linha | null) =>
   JSON.stringify([d?.estado ?? null, d?.sugestao?.execucao_id ?? null, ((d?.propostas ?? []) as Linha[]).map((p) => p.id), d?.ultima_fala?.em ?? null]);
@@ -343,7 +349,8 @@ class NegociacaoAberta {
     if (!this.vida.vivo()) throw new ContaTrocada();
     if (this.ocupado) throw new Error('Outra ação desta negociação ainda está em andamento. Espere terminar e envie de novo.');
     emVoo.add(this.chave);
-    this.redesenhar();
+    // A que está na tela: quem grava pode ser a de antes, com o diálogo aberto enquanto a pessoa saiu e voltou.
+    this.atual?.redesenhar();
     const enviado = async () => {
       try {
         return await this.naConta.esperar(fn());
@@ -604,7 +611,7 @@ class NegociacaoAberta {
     });
     if (!r) return;
     if (r.conferida) urbiVerso.notificar(respostaDaSugestao(r), 'info');
-    else if (r.passagem) urbiVerso.notificar(`A negociação passou a você: ${(r.motivos_passagem ?? []).map((m: Linha) => m.descricao).join('; ') || 'o Negociador pediu.'}`, 'info');
+    else if (r.passagem) urbiVerso.notificar(`A negociação passou a você: ${motivosDaPassagem(r.motivos_passagem ?? []) || 'o Negociador pediu.'}`, 'info');
     else if (r.enviada) urbiVerso.notificar(respostaDaSugestao(r), 'sucesso');
   }
 
@@ -960,14 +967,14 @@ export function cabecalhoDaNegociacao(id: number): Pick<Cabecalho, 'titulo' | 's
   if (!n || !d || n.id !== id || !n.emUso || aberta!.conta !== contaDeTrabalho()) return { titulo: 'Negociação' };
   const imovel: string | null = d.imovel_titulo ?? d.imovel_codigo ?? null;
   const quemE = [d.contato_nome, imovel].filter(Boolean) as string[];
-  if (!quemE.length) return { titulo: 'Negociação' };
   // No celular o título fica só com o nome, e o imóvel abre a frase.
   const curto = noCelular() && quemE.length === 2;
   const vez = vezNaPagina(d, soNegociador());
   const p = prazoDaProposta(d);
   const frase = [curto ? imovel : null, textoDaRodada(d), vez ? A_VEZ[vez] : (ROTULO_ESTADO[d.estado] ?? d.estado).toLowerCase(), p ? (p.quando === 'vencido' ? 'a proposta venceu' : `vence ${p.texto}`) : null];
   return {
-    titulo: curto ? quemE[0] : quemE.join(' · '),
+    // Contato e imóvel removidos: o código diz qual é, e as ações continuam.
+    titulo: curto ? quemE[0] : quemE.join(' · ') || d.codigo || 'Negociação',
     subtitulo: frase.filter(Boolean).join(' · '),
     acoes: encerrada(d)
       ? []
@@ -1057,10 +1064,11 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
     this.aoMudarCabecalho();
   }
 
+  /** Com um envio em voo, todos se apagam, e o principal mostra que há algo em andamento. */
   private botao(a: { rotulo: string; icone?: string; principal?: boolean; desabilitado?: boolean }, aoClicar: () => unknown) {
     const n = this.n!;
     return html`<urbi-botao variante=${a.principal ? 'primario' : 'secundario'} icone=${a.icone ?? nothing}
-      ?desabilitado=${!!a.desabilitado || n.ocupado} @click=${() => void aoClicar()}>${a.rotulo}</urbi-botao>`;
+      ?desabilitado=${!!a.desabilitado || n.ocupado} ?carregando=${!!a.principal && n.ocupado} @click=${() => void aoClicar()}>${a.rotulo}</urbi-botao>`;
   }
 
   /**
@@ -1235,8 +1243,10 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
     if (!d) return falha ? estadoDaFalha(falha, () => void this.n!.carregar()) : estadoTela('carregando');
     return html`<urbi-stack>
       ${falha
-        ? html`<urbi-banner variante="alerta">Não foi possível atualizar: o que está na tela pode ter mudado.</urbi-banner>
-            <urbi-linha>${this.botao({ rotulo: 'Tentar de novo', icone: 'fa-solid fa-rotate' }, () => this.n!.carregar())}</urbi-linha>`
+        ? html`<urbi-banner variante="alerta">
+            Não foi possível atualizar: o que está na tela pode ter mudado.
+            <urbi-botao slot="acao" pequeno variante="secundario" icone="fa-solid fa-rotate" ?desabilitado=${this.n!.ocupado} @click=${() => void this.n!.carregar()}>Tentar de novo</urbi-botao>
+          </urbi-banner>`
         : nothing}
       ${this.suaDecisao(d)}${this.rodadas(d)}
     </urbi-stack>`;
@@ -1385,9 +1395,9 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
   private async retirarNaConta(n: NegociacaoAberta, d: Linha) {
     const feito = 'A negociação voltou para você.';
     const r = await n.agir({ feito: () => feito, falhou: 'Não foi possível retirar' }, async () => {
-      const ativas: Linha[] = (await n.vida.esperar(chamarApi(`/negociador/atribuicoes?negociacao_id=${d.id}&ativa=true`)))?.dados ?? [];
-      // Cada PATCH do laço confere a conta: trocada no meio, nenhum sai mais (com o `X-Conta` da nova). Só a ida a outra
-      // tela não o interrompe: retirar pela metade não devolve a negociação.
+      const ativas: Linha[] = (await n.naConta.esperar(chamarApi(`/negociador/atribuicoes?negociacao_id=${d.id}&ativa=true`)))?.dados ?? [];
+      // A leitura e cada PATCH do laço conferem a conta: trocada no meio, nenhum sai mais (com o `X-Conta` da nova). Só a
+      // ida a outra tela não os interrompe: já confirmado, retirar pela metade não devolve a negociação.
       for (const a of ativas) await n.naConta.esperar(enviar('PATCH', `/negociador/atribuicoes/${a.id}`, { ativa: false }));
       return {};
     });
@@ -1438,7 +1448,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
             .aoFechar=${(salvou: boolean) => {
               this.n!.s.editandoMandato = false;
               if (salvou) void this.n!.reler();
-            }}></pc-mandato-modal>`
+            }} .aoGravarFora=${() => void this.n!.reler()}></pc-mandato-modal>`
         : nothing}
     </urbi-stack>`;
   }

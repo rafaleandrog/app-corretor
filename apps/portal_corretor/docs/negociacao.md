@@ -64,7 +64,7 @@ mandato e o resumo à direita (no celular, um embaixo do outro, nessa ordem). **
 filtro, já com o que mudou e com a última negociação vista na tela, e `J` e `K` passam à próxima e à anterior.
 
 **No cabeçalho:** o cliente e o imóvel ("Ana Ribeiro · Casa 4 quartos · Jardim Botânico"; no celular, o nome em cima e o
-imóvel embaixo) e a situação ("Rodada 3 de 6 · a vez é sua · vence hoje, 18h", ou "a proposta venceu"; aceita ou
+imóvel embaixo; sem os dois no cadastro, o código da negociação) e a situação ("Rodada 3 de 6 · a vez é sua · vence hoje, 18h", ou "a proposta venceu"; aceita ou
 recusada, a proposta não tem mais prazo). No **⋯**:
 **Assumir** passa a negociação para você, **Devolver ao Negociador** a devolve (só com o Negociador ligado nos ajustes),
 **Encerrar como ganha** (pede o valor final) e **Encerrar como perdida** (pede o motivo).
@@ -105,14 +105,16 @@ com os mesmos botões, com o aviso "a proposta venceu".
   passar do recuo ou revelar o sigilo, não envia e diz o motivo). Numa sugestão só em texto, no lugar de Enviar e Fazer
   agora fica **Revisar e enviar**: o rascunho vem no campo e você o ajusta e envia como seu.
 - **Pedir sugestão ao Negociador:** com a IA fora do ar, a opção some do cartão (onde ela era o botão principal, entra
-  **Nova contraproposta**), o cartão avisa e você segue à mão.
+  **Nova contraproposta**), o cartão avisa e você segue à mão. Se em vez de sugerir o Negociador passa a negociação a
+  você, um aviso diz o motivo; quando ele tem a ver com o mínimo aceito, diz só "a oferta pede a sua decisão".
 - **Registrar oferta do cliente** pede o valor, as condições e **Vale até** (opcional: com ele, a regra pronta "Proposta
   que vence" avisa antes do prazo; um dia que já passou não é aceito).
 
 **Rodadas:** as propostas, da mais nova para a mais antiga: quem ofereceu ou respondeu e quanto; a rodada, quando, as
 condições, a concessão ↔ contrapartida, o canal e até quando vale; e a situação (**Espera você**, **Respondida**,
-**Recusada**…). A última fala do cliente, a que você colou ao pedir a sugestão, aparece na rodada dela, sempre com
-o dia e a hora.
+**Recusada**…). A última fala do cliente aparece na rodada dela, sempre com o dia e a hora. É a mais recente que o
+Negociador leu: a que você colou ao pedir a sugestão, ou a mensagem do cliente que ele tratou enquanto conduzia (a do
+portal, por exemplo).
 
 **Se a página não consegue se atualizar**, ela avisa no alto, guarda o que já mostrava e oferece **Tentar de novo**. Se o
 acesso à negociação acabou (por exemplo, o negociador humano foi retirado), os dados e o mandato saem da tela na hora.
@@ -120,7 +122,9 @@ acesso à negociação acabou (por exemplo, o negociador humano foi retirado), o
 **Se você sai da página com um envio em andamento** (para outra negociação ou outra tela da mesma conta), o envio termina
 e um aviso diz o resultado com o nome do cliente ("Ana Ribeiro: Contraproposta enviada pelo portal do cliente."), sem abrir
 janela sobre a outra tela e sem citar valores do mandato. A janela do **Fazer agora** já aberta recebe o link. De volta à
-negociação, os botões seguem desligados até o envio terminar. O que ainda esperava a sua confirmação não é enviado.
+negociação, os botões seguem desligados até o envio terminar. O que se grava na janela do mandato (**Salvar mandato** e a
+troca de **Quem negocia**) não desliga os botões da página: quando termina, o aviso sai e a página se atualiza. O que ainda
+esperava a sua confirmação não é enviado.
 
 **O que o proprietário aceita** (o mandato, com o selo **só você vê**): o preço pedido, a validade, as rodadas e o passo,
 a autonomia do Negociador e as concessões. **Alvo** e **Mínimo aceito** (o ponto de recuo) aparecem como "••••••" até você
@@ -275,7 +279,7 @@ R$ 872.000). Como o intervalo encolhe, a concessão diminui a cada rodada.
 ### O que é sigiloso e quem vê
 
 **Alvo, ponto de recuo e BATNA do vendedor nunca são revelados pelo Negociador** (regra do dono do
-produto). No app, eles só aparecem para o **corretor da conta** e para o **administrador do app** (que precisa estar associado a uma conta), e só no mandato da negociação e no cartão "O que o proprietário aceita" da página do Negócio (os três, escondidos até você tocar em mostrar). O **negociador humano**, que é da equipe do corretor, lê o mandato completo, com os três campos, mas só o das negociações atribuídas a ele e só em leitura. A equipe da plataforma com só o papel de operação não passa nas telas e rotas de negociação (o guarda exige o papel `corretor`, o papel `negociador` com a negociação atribuída, ou o nível de administrador do app); quem tem operação e também é administrador do app passa, desde que esteja associado a uma conta.
+produto). No app, eles só aparecem para o **corretor da conta** e para o **administrador do app** (que precisa estar associado a uma conta), e só no mandato da negociação e no cartão "O que o proprietário aceita" da página do Negócio. No cartão, os três ficam escondidos até você tocar em mostrar. No formulário do mandato, que só o corretor abre (por **Editar**), o alvo e a BATNA já vêm preenchidos e só o ponto de recuo vem mascarado, até você tocar em **mostrar**. O **negociador humano**, que é da equipe do corretor, lê o mandato completo, com os três campos, mas só o das negociações atribuídas a ele e só em leitura. A equipe da plataforma com só o papel de operação não passa nas telas e rotas de negociação (o guarda exige o papel `corretor`, o papel `negociador` com a negociação atribuída, ou o nível de administrador do app); quem tem operação e também é administrador do app passa, desde que esteja associado a uma conta.
 Ficam fora de:
 - a lista e o detalhe da negociação (o mandato aparece ali só com o que não é sigiloso; o cartão do
   resumo do Negócio, para os mesmos dois papéis, é a única exceção no detalhe);

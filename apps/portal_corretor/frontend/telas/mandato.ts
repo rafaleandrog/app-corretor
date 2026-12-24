@@ -109,6 +109,8 @@ export class PcMandatoModal extends LitElement {
   /** Quem conduz agora (`ia`, `corretor` ou `humano`), lido do detalhe da negociação. */
   @property() conduzidaPor = 'ia';
   @property({ attribute: false }) aoFechar: (salvou: boolean) => void = () => {};
+  /** Uma gravação terminou com este modal já fora da página: quem abriu relê, sem mexer na janela que a pessoa tenha reaberto. */
+  @property({ attribute: false }) aoGravarFora: () => void = () => {};
   /** De quem é a negociação: o nome no aviso do que termina fora da tela. */
   @property() cliente = 'Cliente';
   /** Quem abriu ainda está na tela? Fora dela (outra negociação, a página deixada), o que já saiu só avisa (`comResultadoDito`). */
@@ -154,7 +156,7 @@ export class PcMandatoModal extends LitElement {
     super.connectedCallback();
     this.naConta = gesto();
     this.vida = gestoNaTela(this.naConta, () => this.naTela());
-    this.conduz = this.conduzidaPor === 'humano' && this.negociadorId ? `humano:${this.negociadorId}` : this.conduzidaPor;
+    this.conduz = this.condutor();
     this.f = formularioDe(this.atual, null);
     this.recuoAberto = !this.f.recuo;
     const vida = this.vida;
@@ -187,13 +189,25 @@ export class PcMandatoModal extends LitElement {
     );
   }
 
-  /** Grava com o resultado sempre dito; fora da tela, quem abriu relê o que mudou. */
+  /** Trocado quem negocia por fora (a gravação de um modal anterior terminou), o seletor acompanha; o digitado fica. */
+  willUpdate(mudou: Map<string, unknown>) {
+    if (this.hasUpdated && mudou.has('conduzidaPor') && !this.trocando) this.conduz = this.condutor();
+  }
+
+  private condutor() {
+    return this.conduzidaPor === 'humano' && this.negociadorId ? `humano:${this.negociadorId}` : this.conduzidaPor;
+  }
+
+  /**
+   * Grava com o resultado sempre dito. Fora da tela, ou com este modal desmontado (a pessoa saiu e voltou, ou cancelou
+   * com o envio em voo), quem abriu relê o que mudou.
+   */
   private gravar(feito: string, falhou: string, pedido: () => Promise<unknown>) {
     return comResultadoDito(this.naConta, () => this.naTela(), this.cliente, { feito: () => feito, falhou }, async () => {
       try {
         return await this.naConta.esperar(pedido());
       } finally {
-        if (!this.naTela()) this.aoFechar(true);
+        if (!this.naTela() || !this.isConnected) this.aoGravarFora();
       }
     });
   }
@@ -315,7 +329,8 @@ export class PcMandatoModal extends LitElement {
     try {
       await this.gravar('Mandato salvo.', 'O mandato não foi salvo', () => enviar('PUT', `/negociacoes/${this.negociacaoId}/mandato`, corpoDoFormularioMandato(this.f!)));
       urbiVerso.notificar('Mandato salvo.', 'sucesso');
-      this.aoFechar(true);
+      // Desmontado, `gravar` já pediu a releitura, e a janela aberta agora (se houver) é outra.
+      if (this.isConnected) this.aoFechar(true);
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       await urbiVerso.alertar({ titulo: 'O mandato não foi salvo', mensagem: mensagemDeErro(e), tipo: 'erro' });
