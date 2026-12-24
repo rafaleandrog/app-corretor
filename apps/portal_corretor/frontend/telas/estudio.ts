@@ -1,9 +1,14 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { AsyncDirective, directive } from 'lit/async-directive.js';
+import { keyed } from 'lit/directives/keyed.js';
+import { live } from 'lit/directives/live.js';
+import { ref } from 'lit/directives/ref.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { FERRAMENTA, FERRAMENTAS_NA_TELA, MAX_SLIDES, ROTULO_FORMATO, ROTULO_OBJETIVO, type Ferramenta, type Formato, type Objetivo } from '../../comum/estudio';
 import { AVISO_CRECI } from '../../comum/conta';
+import { diaCivil, horaNoFuso, somarDias } from '../../comum/fuso';
+import { instanteEscolhido } from '../../comum/tarefa';
 import {
   acaoPrincipal,
   arquivosParaBaixar,
@@ -26,6 +31,7 @@ import {
   pecaAberta,
   pecasDoFiltro,
   quandoCurto,
+  recusaDoHorario,
   situacaoDaPeca,
   tituloDaPeca,
   type ResumoMes,
@@ -40,7 +46,6 @@ import {
   filtrosDaUrl,
   filtrosNaUrl,
   formularioQueSalva,
-  juntarDataHora,
   mensagemDeErro,
   pedidoDeCriar,
   subirArquivo,
@@ -51,6 +56,7 @@ import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoTela } from '../estados.js';
 import type { Cabecalho } from '../cabecalho.js';
 import { celular, moldura, telaInteira } from '../moldura.js';
 import { filtros } from '../visual.js';
+import { fusoDaConta } from '../recursos.js';
 import { conferirVolta, deOndeVoltou, guardarOrdem, vendoItem } from '../listas.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -65,6 +71,8 @@ interface RespostaCriar {
 const FRASE_PECAS_PARCIAIS = 'Algumas peças já foram criadas; confira em Peças antes de pedir de novo.';
 const FORMATOS_DO_PACOTE = ['post_1x1', 'carrossel', 'story'];
 const FRASE_PECAS_EM_DUVIDA = 'A resposta não chegou, e as peças podem ter sido criadas. Cancele e confira a lista antes de criar de novo.';
+/** Peça de tema livre criada sem a IA. */
+const FRASE_TEMA_DE_FORA = 'A IA não está liberada agora: os textos vieram do modelo do app e não falam do seu tema. Edite a legenda e os "Textos da arte" antes de fazer a arte.';
 interface Marca {
   creci: string | null;
   logo_url: string | null;
@@ -92,17 +100,18 @@ interface Instrucao {
 const MOTOR_FRASE: Record<string, string> = { interno: 'gerada pelo app', canva_ia: 'feita no Canva', upload: 'feita em outra ferramenta' };
 const QUINZE_MIN = 15 * 60e3;
 
-// Estúdio da rodada 4 (I7, issue #386; spec 11.1 P08, D-105, D-155). O comportamento da arte é o de D-89 a D-91: o
+// Estúdio (R5-19; antes, I7, issue #386; spec 11.1 P08, D-105, D-155). O comportamento da arte é o de D-89 a D-91: o
 // app escreve os textos e a DESCRIÇÃO da arte (instruções em inglês, texto da arte em português); a arte é feita
 // fora do app, no Canva IA (ou em outra ferramenta), e enviada na própria peça. Sem aprovação por janela (D-86),
 // sem preenchimento automático do Canva e sem créditos (D-87). Nada é publicado nem agendado sem o clique do corretor.
 //
-// Moldura de duas colunas (specs/layout/README.md § 7): à esquerda a lista de peças (os dois números do alto, os
-// filtros com contagem e uma linha por peça); à direita o foco, que é a Peça aberta ou a Nova peça. No celular, uma
-// coluna de cada vez. A peça aberta fica em `?item=<id>` e o filtro em `?filtro=` (o `?pedido=` e o `?etapa=` de
-// antes seguem abrindo: o pedido abre a primeira peça dele). A Nova peça vem do botão Novo ou do Criar (`?criar=post`).
+// Moldura de duas colunas (specs/layout/README.md § 7): à esquerda a lista de peças (uma fileira de filtros com
+// contagem e uma linha por peça); à direita o foco, que é a Peça aberta, em três cartões (Arte, Legenda e
+// Publicação), ou a Nova peça. Os números do mês vão na frase do cabeçalho. No celular a lista é a tela, e a peça
+// (ou a Nova peça) é uma página. A peça aberta fica em `?item=<id>` e o filtro em `?filtro=` (o `?pedido=` e o `?etapa=` de
+// antes seguem abrindo: o pedido abre a primeira peça dele). A Nova peça vem do ⋯ do cabeçalho ou do Criar (`?criar=post`).
 //
-// Números por peça, o link com campanha e os dois números do alto vêm da rota (B5): sem eles a tela não mostra
+// Números por peça, o link com campanha e os números do mês vêm da rota (B5): sem eles a tela não mostra
 // nada no lugar (nunca um zero inventado), e a legenda é sempre "pelo link da peça", nunca "do Instagram".
 //
 // ---------- O estado é da INSTÂNCIA da tela (decisão de desenho do B6) ----------
@@ -111,6 +120,9 @@ const QUINZE_MIN = 15 * 60e3;
 // o estado (peças, marca, ação em andamento, descrições abertas, Nova peça) é dela; nada fica no módulo, nem passa
 // de uma instância para outra, a não ser o `?item=`/`?filtro=` que ela mesma escreve na URL e lê ao nascer.
 //
+// - Navegar do Estúdio para o Estúdio (o "Novo post" do Criar, o item do menu) NÃO encerra: a mesma instância
+//   segue na visita seguinte (`continuar`), com o que está em voo e o que foi digitado, e relê os dados. Senão uma
+//   criação em andamento sumiria da tela e poderia ser pedida de novo. O Voltar da peça nem navega: fecha aqui.
 // - Troca de conta é instância nova: o app recria o conteúdo pela chave `sub|conta|visita`
 //   (frontend/index.ts, `keyed`); a instância guarda a chave com que nasceu e, quando a do app muda, já
 //   não está viva. Sair do Estúdio, ir a outra app ou perder o contexto tira a diretiva do DOM
@@ -150,7 +162,7 @@ function escolha() {
   return { pedido: q.get('pedido'), item: q.get('item'), etapa: q.get('etapa'), filtro: q.get('filtro') };
 }
 
-/** O que a Nova peça guarda enquanto o corretor preenche (nada vai à URL: some com a instância, como um formulário). */
+/** O que a Nova peça guarda enquanto o corretor preenche (nada vai à URL: vale até criar a peça ou sair do Estúdio). */
 interface FormNova {
   /** Sobre o quê: um imóvel da carteira ou um tema livre. */
   sobre: 'imovel' | 'tema';
@@ -163,12 +175,18 @@ interface FormNova {
 
 const formVazio = (): FormNova => ({ sobre: 'imovel', tema: '', imovel: null, rotuloImovel: '', formato: FORMATOS_NOVA_PECA[0].valor, destaque: '' });
 
-/** Quando a peça sai: agora ou no dia e hora escolhidos (`YYYY-MM-DDTHH:mm`, no fuso do navegador). */
+/** Quando a peça sai: agora ou no dia e hora escolhidos (`YYYY-MM-DDTHH:mm`, no fuso da conta). */
 interface Quando {
   como: 'agora' | 'agendar';
   quando: string;
 }
-const amanhaAsNove = () => `${new Date(Date.now() + 86400e3).toLocaleDateString('sv-SE')}T09:00`;
+const amanhaAsNove = () => `${somarDias(diaCivil(new Date(), fusoDaConta()), 1)}T09:00`;
+/** O texto do campo de dia e hora para um instante, e o instante de um texto; os dois no fuso da conta. */
+const noCampo = (iso: string) => `${diaCivil(iso, fusoDaConta())}T${horaNoFuso(iso, fusoDaConta())}`;
+const instanteDoCampo = (valor: string): Date | null => {
+  const [dia, hora] = valor.split('T');
+  return instanteEscolhido(dia, (hora ?? '').slice(0, 5), fusoDaConta());
+};
 
 interface Checagem {
   pendencias: string[];
@@ -177,6 +195,14 @@ interface Checagem {
 
 /** A instância que está na página: o cabeçalho (desenhado pelo app) é dela. */
 let naTela: Estudio | null = null;
+
+/** As duas chaves (`sub|conta|visita`) são da mesma visita ao Estúdio, ou de duas SEGUIDAS, na mesma conta. */
+function mesmaEstada(antes: string | undefined, agora: string | undefined): boolean {
+  if (antes === agora) return true;
+  const [sub, conta, visita] = (antes ?? '').split('|');
+  const [subAgora, contaAgora, visitaAgora] = (agora ?? '').split('|');
+  return sub === subAgora && conta === contaAgora && Number(visita) + 1 === Number(visitaAgora);
+}
 
 /** Uma instância da tela do Estúdio. */
 export class Estudio {
@@ -187,12 +213,17 @@ export class Estudio {
   private conta: number | null = null;
   /** Ligada entre `nascer` e `morrer` (a diretiva saiu do DOM). */
   private ligada = false;
-  /** A chave do app quando a instância nasceu (`sub|conta|visita`). */
+  /** A diretiva que desenha a instância: só ela a encerra (a da visita anterior, não). */
+  dona: unknown = null;
+  /** A chave do app quando a instância nasceu, ou na última visita seguida (`sub|conta|visita`). */
   private minhaChave: string | undefined;
 
   private pecas: Peca[] = [];
   private marca: Marca | null = null;
+  /** A última conexão lida; `null` até a primeira leitura dar certo (não é "não conectado"). */
   private conexao: Conexao | null = null;
+  /** A última leitura da conexão falhou. */
+  private falhaConexao = false;
   /** Slot `conteudo` liberado (vem com a lista de peças); `null` antes da primeira carga. */
   private ia: boolean | null = null;
   private falha: unknown = null;
@@ -210,9 +241,14 @@ export class Estudio {
   /** Peças com a descrição sendo lida ou já lida, e a descrição de cada uma. */
   private abertas = new Set<number>();
   private instrucoes: Record<number, Instrucao> = {};
+  /** Quantas vezes os textos de cada peça mudaram aqui: a descrição lida antes da mudança não vale. */
+  private versaoTextos: Record<number, number> = {};
+  /** A ordem das leituras da descrição, e a da que está guardada em cada peça. */
+  private leituras = 0;
+  private leituraGuardada: Record<number, number> = {};
   /** Peças já baixadas nesta instância: o cartão mostra os links um a um (se o navegador bloqueou algum). */
   private baixadas = new Set<number>();
-  /** Os dois números do alto da lista e a legenda deles (`resumo_mes` da rota; ausente, a tela não mostra). */
+  /** Os números do mês, para a frase do cabeçalho (`resumo_mes` da rota; ausente, a frase não os cita). */
   private resumoMes: ResumoMes | null = null;
   /** A Nova peça está no foco. */
   private nova = false;
@@ -223,14 +259,25 @@ export class Estudio {
   private falhaImoveis: unknown = null;
   /** A legenda que o corretor está editando, por peça, enquanto não salva. */
   private legendas: Record<number, string> = {};
-  /** O "Quando" escolhido por peça; sem escolha, agendar para amanhã às 9 h. */
-  private quandos: Record<number, Quando> = {};
+  /** O que o corretor mudou no "Quando" de cada peça; no resto vale o padrão (`quandoDe`). */
+  private quandos: Record<number, Partial<Quando>> = {};
+  /** A sugestão (amanhã às 9 h) que está no campo de cada peça: é ela que se grava, mesmo virando o dia. */
+  private sugestoes: Record<number, string> = {};
+  /** Peça agendada com o campo do novo horário aberto ("Mudar o horário"). */
+  private mudando: number | null = null;
   /** As conferências lidas por peça (`pc-peca-conferencias`): a pendência desabilita o Aprovar. */
   private checagens: Record<number, Checagem | null> = {};
   /** Um gesto da Publicação em andamento: o segundo clique não aprova nem publica de novo. */
   private agindo = false;
-  /** Peça sem arte com as fotos para anexar à vista ("Trocar as fotos"). */
+  /** Peça com as fotos para anexar à vista ("Trocar as fotos"). */
   private fotosDe: number | null = null;
+  /** A leitura das fotos que falhou, por peça, e como tentar de novo. */
+  private falhasFotos: Record<number, { erro: unknown; tentar: () => unknown }> = {};
+  /** A criação de peça em voo: a Nova peça mostra o andamento e não pede outra. */
+  private criando = false;
+  /** A lista na página e, no celular, a rolagem dela quando a peça (ou a Nova peça) tomou o lugar. */
+  private elLista: Element | undefined;
+  private rolagem: [Element, number][] | null = null;
 
   constructor(
     public atualizar: () => void,
@@ -240,22 +287,39 @@ export class Estudio {
 
   /**
    * Viva: no DOM (entre `nascer` e `morrer`) e ainda a instância da página (a chave do app é a de quando
-   * nasceu). Troca de conta, navegação ou volta ao Estúdio mudam a chave: a instância morre na hora, sem
-   * esperar o redesenho. Nada aqui lê a conta: a identidade é a da instância.
+   * nasceu, ou a da visita seguinte ao próprio Estúdio, que ela mesma vai atender). Troca de conta ou outra
+   * tela mudam a chave: a instância morre na hora, sem esperar o redesenho. Nada aqui lê a conta: a
+   * identidade é a da instância.
    */
   get vivo(): boolean {
-    return this.ligada && this.chaveVigente() === this.minhaChave;
+    return this.ligada && mesmaEstada(this.minhaChave, this.chaveVigente());
+  }
+
+  /** A instância que segue na visita de agora (Estúdio → Estúdio, na mesma conta), ou `null`: nasce outra. */
+  static daVisitaAnterior(chave: string | undefined): Estudio | null {
+    return naTela && chave !== undefined && naTela.vivo && naTela.minhaChave !== chave ? naTela : null;
   }
 
   nascer() {
     this.ligada = true;
-    const anterior = naTela;
+    naTela?.morrer();
     naTela = this;
     this.minhaChave = this.chaveVigente();
     this.conta = contaDeTrabalho();
-    this.herdar(anterior);
     Estudio.aoNascer?.(this);
-    if (this.conta === null) return;
+    if (this.conta !== null) this.chegar();
+  }
+
+  /** Visita seguinte ao Estúdio: abre o que o endereço pede e relê; o que está em voo e o digitado ficam. */
+  continuar() {
+    this.minhaChave = this.chaveVigente();
+    this.nova = false;
+    this.escolhaConferida = false;
+    if (this.conta !== null) this.chegar();
+  }
+
+  /** Lê o pedido do menu Criar e carrega. */
+  private chegar() {
     const imovel = Number(filtrosDaUrl().get('imovel')) || null;
     this.criarPost = pedidoDeCriar('post');
     if (this.criarPost && imovel) {
@@ -264,18 +328,6 @@ export class Estudio {
     }
     // Fora do desenho em curso: a carga pede redesenho, e a diretiva está no meio de um.
     queueMicrotask(() => this.solto(this.carregar()));
-  }
-
-  /**
-   * O Voltar da peça (no celular) navega dentro do Estúdio e recria a instância: a legenda em edição e o "Quando"
-   * passam para ela. Só entre duas visitas SEGUIDAS ao Estúdio, na mesma conta; sair da tela continua descartando.
-   */
-  private herdar(anterior: Estudio | null) {
-    const [sub, conta, visita] = (anterior?.minhaChave ?? '').split('|');
-    const [minhaSub, minhaConta, minhaVisita] = (this.minhaChave ?? '').split('|');
-    if (!anterior || sub !== minhaSub || conta !== minhaConta || Number(visita) + 1 !== Number(minhaVisita)) return;
-    this.legendas = anterior.legendas;
-    this.quandos = anterior.quandos;
   }
 
   morrer() {
@@ -337,18 +389,24 @@ export class Estudio {
         Promise.all([
           chamarApi('/estudio/pecas'),
           chamarApi('/estudio/marca'),
-          // Sem a conexão a tela segue (mostra "não conectado"): é contexto, não o conteúdo.
-          chamarApi('/conexoes').catch(() => null),
+          // Sem a conexão a tela segue, e diz que não conseguiu ler: é contexto, não o conteúdo.
+          chamarApi('/conexoes').catch((e) => {
+            if (ehContaTrocada(e)) throw e;
+            console.error('[portal_corretor]', e);
+            return null;
+          }),
         ]),
       );
       if (minha !== this.geracao) return;
+      this.revisarEscolhas(p.dados);
       this.pecas = p.dados;
       this.resumoMes = p.resumo_mes ?? null;
       guardarOrdem('estudio', this.pecas.map((x) => x.id));
       conferirVolta('estudio', this.pecas.map((x) => x.id));
       this.ia = p.ia !== false;
       this.marca = m;
-      this.conexao = c;
+      this.falhaConexao = !c;
+      if (c) this.conexao = c;
     } catch (e) {
       if (e instanceof InstanciaEncerrada) throw e;
       // Uma carga mais nova desta instância está em voo: ela é quem decide o que a tela mostra.
@@ -364,12 +422,21 @@ export class Estudio {
     this.redesenhar();
     if (this.criarPost && this.marca) {
       this.criarPost = false;
-      // A opção do Criar abre a Nova peça no foco (#326), o mesmo fluxo do botão Novo.
+      // A opção do Criar abre a Nova peça no foco (#326), o mesmo fluxo do ⋯ do cabeçalho.
       this.novaPeca();
     }
   }
 
   private recarregar = () => this.solto(this.carregar());
+
+  /** A peça que falhou ao publicar (ou saiu do erro para rascunho) volta ao "Quando" padrão; fora da agenda, não há horário a mudar. */
+  private revisarEscolhas(novas: Peca[]) {
+    const antes = new Map(this.pecas.map((p) => [p.id, p.estado]));
+    const recomecou = (p: Peca) => (p.estado === 'erro') !== (antes.get(p.id) === 'erro') && ['erro', 'rascunho', 'rejeitada'].includes(p.estado);
+    const saem = new Set(novas.filter((p) => antes.has(p.id) && recomecou(p)).map((p) => String(p.id)));
+    if (saem.size) this.quandos = Object.fromEntries(Object.entries(this.quandos).filter(([id]) => !saem.has(id)));
+    if (this.mudando !== null && novas.find((p) => p.id === this.mudando)?.estado !== 'agendada') this.mudando = null;
+  }
 
   /**
    * Ao nascer: o `?item=`/`?pedido=` que não acha nada nesta conta é de outra (ficou da conta anterior,
@@ -382,16 +449,43 @@ export class Estudio {
 
   // ---------- Endereço ----------
 
-  /** Abrir uma peça: `?item=`, e a Nova peça, se estava aberta, fecha (o digitado se perde). */
+  /** Abrir uma peça: `?item=`, e a Nova peça, se estava aberta, sai do foco (o digitado fica para a volta). */
   private abrirPeca(id: number) {
+    this.guardarRolagem();
     filtrosNaUrl(filtrosDaUrl(), { item: id }, ['pedido']);
-    vendoItem('estudio', id);
-    // Com a criação em voo a peça escolhida vale: a Nova peça sai do foco e a resposta não toma o lugar dela.
-    if (this.nova) {
-      this.nova = false;
-      if (!this.trabalhando) this.fecharNova();
-    }
+    // No computador a lista continua na tela: não há de onde voltar, e ela não se move.
+    if (celular()) vendoItem('estudio', id);
+    // Com a criação em voo a peça escolhida vale: a resposta não toma o lugar dela.
+    this.nova = false;
     this.redesenhar();
+  }
+
+  /** O Voltar do cabeçalho (celular): fecha a peça ou a Nova peça aqui mesmo, sem navegar; nada em voo se perde. */
+  private voltarALista() {
+    this.nova = false;
+    filtrosNaUrl(filtrosDaUrl(), {}, ['item', 'pedido']);
+    const rolagem = this.rolagem;
+    this.rolagem = null;
+    // Com a rolagem guardada a lista volta exatamente para onde estava, sem centralizar a peça.
+    if (rolagem) conferirVolta('estudio', []);
+    this.redesenhar();
+    if (rolagem) {
+      requestAnimationFrame(() => {
+        if (this.vivo && !this.paginaAberta()) for (const [el, topo] of rolagem) el.scrollTop = topo;
+      });
+    }
+  }
+
+  private marcarLista = (el: Element | undefined) => void (this.elLista = el);
+
+  /** No celular, antes de a peça tomar o lugar da lista: a posição de tudo o que rola em volta dela. */
+  private guardarRolagem() {
+    if (!celular() || !this.elLista?.isConnected) return;
+    const partes: [Element, number][] = [];
+    for (let n: Node | null = this.elLista; n; n = (n as Element).assignedSlot ?? n.parentNode ?? (n as ShadowRoot).host ?? null) {
+      if (n instanceof Element && n.scrollHeight > n.clientHeight) partes.push([n, n.scrollTop]);
+    }
+    this.rolagem = partes;
   }
 
   // ---------- Criar ----------
@@ -409,32 +503,24 @@ export class Estudio {
     return lista.filter((i, k) => lista.findIndex((j) => j.id === i.id) === k);
   }
 
-  /**
-   * "Nova peça" (R4NovaPeca, I7): o foco da direita vira o formulário. Sobre o quê (imóvel ativo ou reservado,
-   * obrigatório), o formato e "O que destacar" (opcional, vai no `pedido`). "Preparar a peça" chama
-   * `POST /estudio/pedido` com `{ imovel_id, formatos: [formato], objetivo, pedido }`. Nada é publicado nem
-   * agendado aqui: a peça nasce rascunho. A recusa da rota aparece no próprio formulário, com o digitado.
-   */
-  /** "Nova peça" no ⋯ do cabeçalho só vale com a tela carregada e sem trabalho em voo. */
+  /** "Nova peça" no ⋯ do cabeçalho só vale com a tela carregada. */
   get podeNova() {
-    return this.vivo && !!this.marca && !this.trabalhando;
+    return this.vivo && !!this.marca;
   }
 
+  /**
+   * "Nova peça" (R5-19): o foco vira o formulário, com o que já estava digitado; com uma criação em voo, mostra o
+   * andamento dela. Sobre o quê (um imóvel ativo ou reservado, ou um tema livre), o formato e "O que destacar"
+   * (opcional). "Preparar a peça" chama `POST /estudio/pedido` (`corpoNovaPeca`). Nada é publicado nem agendado aqui:
+   * a peça nasce rascunho. A recusa da rota aparece no próprio formulário, com o digitado.
+   */
   novaPeca() {
-    if (this.trabalhando) return;
+    this.guardarRolagem();
     this.nova = true;
-    this.erroNova = null;
     this.redesenhar();
+    if (this.criando) return;
+    this.erroNova = null;
     this.solto(this.prepararNova());
-  }
-
-  /** Fecha a Nova peça: o digitado se perde, como ao sair de um formulário. */
-  private fecharNova() {
-    if (this.trabalhando) return;
-    this.nova = false;
-    this.formNova = formVazio();
-    this.erroNova = null;
-    this.redesenhar();
   }
 
   /** Lê os imóveis anunciáveis uma vez por abertura do formulário; falha vira faixa com "Tentar de novo". */
@@ -502,6 +588,7 @@ export class Estudio {
    */
   private async enviarCriacao(rota: string, corpo: Record<string, unknown>): Promise<RespostaCriar> {
     const antes = new Set(this.pecas.map((p) => p.id));
+    this.criando = true;
     this.trabalhando = 'Escrevendo os textos e a descrição…';
     this.redesenhar();
     try {
@@ -521,6 +608,7 @@ export class Estudio {
       if (pedidos.some((f) => !feitos.has(f))) throw new Error(FRASE_PECAS_PARCIAIS);
       return { pecas: novas, conferida: true };
     } finally {
+      this.criando = false;
       if (this.vivo) {
         this.trabalhando = null;
         this.redesenhar();
@@ -532,11 +620,15 @@ export class Estudio {
   private async aposCriar(r: RespostaCriar) {
     const pecas = r.pecas;
     const criadas = new Set(pecas.map((p) => p.id));
+    // Sem a IA os textos são os do modelo do app, que não conhece o tema livre.
+    const temaDeFora = (r.conferida ? pecas.some((p) => !p.gerada_por_ia) : !r.ia) && pecas.some((p) => !p.imovel_id);
     urbiVerso.notificar(
       r.conferida
-        ? `A resposta demorou, mas ${pecas.length} peça(s) foram criadas: confira antes de pedir de novo.`
-        : `${pecas.length} peça(s) criada(s)${r.ia ? '' : ' (textos pelo modelo: a IA não está liberada agora)'}. Copie a descrição, gere a arte no Canva e envie na peça.`,
-      r.conferida ? 'info' : 'sucesso',
+        ? `A resposta demorou, mas ${pecas.length} peça(s) foram criadas: confira antes de pedir de novo.${temaDeFora ? ` ${FRASE_TEMA_DE_FORA}` : ''}`
+        : temaDeFora
+          ? `${pecas.length} peça(s) criada(s). ${FRASE_TEMA_DE_FORA}`
+          : `${pecas.length} peça(s) criada(s)${r.ia ? '' : ' (textos pelo modelo: a IA não está liberada agora)'}. Copie a descrição, gere a arte no Canva e envie na peça.`,
+      r.conferida || temaDeFora ? 'info' : 'sucesso',
     );
     // As peças criadas entram na lista já (a mais nova primeiro) e a primeira abre no foco, fora de qualquer filtro.
     this.pecas = [...pecas, ...this.pecas.filter((p) => !criadas.has(p.id))];
@@ -574,17 +666,48 @@ export class Estudio {
     this.redesenhar();
     const guardada = this.instrucoes[id];
     if (guardada && guardada.ferramenta === ferramenta && !referencias) return guardada;
-    const refs = referencias ?? (this.marca?.referencias ?? []).map((r) => r.id);
-    let r: Instrucao;
     try {
-      r = (await this.esperar(chamarApi(`/estudio/pecas/${id}/instrucao?ferramenta=${encodeURIComponent(ferramenta)}${refs.length ? `&referencias=${refs.join(',')}` : ''}`))) as Instrucao;
+      return await this.lerInstrucao(id, ferramenta, referencias);
     } catch (e) {
       if (!(e instanceof InstanciaEncerrada)) this.fecharInstrucao(id);
       throw e;
     }
-    this.instrucoes = { ...this.instrucoes, [id]: r };
-    this.redesenhar();
-    return r;
+  }
+
+  /**
+   * Lê e guarda a descrição. A guardada é sempre a dos textos salvos mais recentes: se eles mudaram durante a leitura,
+   * lê de novo; e a resposta (ou o erro) mais velha não toma o lugar da mais nova. `fundo`: vale menos que qualquer
+   * leitura pedida pelo corretor.
+   */
+  private async lerInstrucao(id: number, ferramenta: Ferramenta, referencias?: number[], fundo = false): Promise<Instrucao> {
+    const refs = referencias ?? (this.marca?.referencias ?? []).map((r) => r.id);
+    for (;;) {
+      const versao = this.versaoTextos[id];
+      const vez = fundo ? 0 : ++this.leituras;
+      let r: Instrucao | null = null;
+      let erro: unknown;
+      try {
+        r = (await this.esperar(chamarApi(`/estudio/pecas/${id}/instrucao?ferramenta=${encodeURIComponent(ferramenta)}${refs.length ? `&referencias=${refs.join(',')}` : ''}`))) as Instrucao;
+      } catch (e) {
+        if (e instanceof InstanciaEncerrada) throw e;
+        erro = e;
+      }
+      if (this.versaoTextos[id] !== versao) continue;
+      const guardada = this.instrucoes[id];
+      if (guardada && this.leituraGuardada[id] > vez) return guardada;
+      if (!r) throw erro;
+      this.instrucoes = { ...this.instrucoes, [id]: r };
+      this.leituraGuardada = { ...this.leituraGuardada, [id]: vez };
+      this.redesenhar();
+      return r;
+    }
+  }
+
+  /** Os textos da peça mudaram: a descrição guardada fica velha, e a que está sendo lida também. */
+  private textosMudaram(id: number) {
+    this.versaoTextos = { ...this.versaoTextos, [id]: (this.versaoTextos[id] ?? 0) + 1 };
+    const { [id]: _velha, ...resto } = this.instrucoes;
+    this.instrucoes = resto;
   }
 
   private fecharInstrucao(id: number) {
@@ -604,18 +727,11 @@ export class Estudio {
   private buscarDescricao(id: number) {
     if (this.pedidas.has(id) || this.instrucoes[id]) return;
     this.pedidas.add(id);
-    const refs = (this.marca?.referencias ?? []).map((r) => r.id);
     queueMicrotask(() =>
       this.solto(
-        this.esperar(chamarApi(`/estudio/pecas/${id}/instrucao?ferramenta=canva${refs.length ? `&referencias=${refs.join(',')}` : ''}`))
-          .then((r) => {
-            if (this.instrucoes[id]) return;
-            this.instrucoes = { ...this.instrucoes, [id]: r as Instrucao };
-            this.redesenhar();
-          })
-          .catch((e) => {
-            if (e instanceof InstanciaEncerrada) throw e;
-          }),
+        this.lerInstrucao(id, 'canva', undefined, true).catch((e) => {
+          if (e instanceof InstanciaEncerrada) throw e;
+        }),
       ),
     );
   }
@@ -657,6 +773,17 @@ export class Estudio {
   // ---------- Ações da peça ----------
 
   private async editar(p: Peca) {
+    let anterior: Instrucao | undefined;
+    const mudaram = () => {
+      anterior = this.instrucoes[p.id] ?? anterior;
+      this.textosMudaram(p.id);
+    };
+    /** A descrição que estava à vista ou em uso é lida de novo, com a mesma ferramenta e referências. */
+    const reler = () => {
+      const referencias = anterior?.referencias.map((x) => x.id);
+      if (this.fotosDe === p.id) this.solto(this.lerFotos(p.id, anterior?.ferramenta, referencias));
+      else if (this.abertas.has(p.id)) this.solto(this.abrirInstrucao(p.id, anterior?.ferramenta, referencias));
+    };
     // Recusado (#187): o formulário reabre com os textos digitados e a frase do erro.
     const r = await formularioQueSalva<{ avisos?: string[] }>({
       titulo: 'Textos da peça',
@@ -670,15 +797,25 @@ export class Estudio {
       mensagem: 'Mudou o título, a chamada ou os destaques? A descrição muda junto: copie de novo e refaça a arte no Canva.',
       gesto: this.comoGesto(),
       aviso: null,
-      salvar: (v) => enviar('PATCH', `/estudio/pecas/${p.id}`, { ...v, destaques: String(v.destaques ?? '').split(',').map((d) => d.trim()).filter(Boolean) }),
+      salvar: async (v) => {
+        const corpo = { ...v, destaques: String(v.destaques ?? '').split(',').map((d) => d.trim()).filter(Boolean) };
+        try {
+          const salva = await this.esperar(enviar('PATCH', `/estudio/pecas/${p.id}`, corpo));
+          mudaram();
+          return salva;
+        } catch (e) {
+          // Sem a resposta, os textos podem ter sido salvos: a descrição guardada também não vale mais.
+          if (this.vivo && falhaAmbigua(e)) {
+            mudaram();
+            reler();
+          }
+          throw e;
+        }
+      },
     });
     if (!r || !this.vivo) return;
     await this.concluido(r, 'Textos salvos.');
-    // A descrição leva os textos: a guardada fica velha.
-    const anterior = this.instrucoes[p.id];
-    const { [p.id]: _velha, ...resto } = this.instrucoes;
-    this.instrucoes = resto;
-    if (this.abertas.has(p.id)) this.solto(this.abrirInstrucao(p.id, anterior?.ferramenta, anterior?.referencias.map((x) => x.id)));
+    reler();
   }
 
   private async enviarArte(p: Peca, e: CustomEvent) {
@@ -727,24 +864,6 @@ export class Estudio {
   private async concluido(r: { avisos?: string[] } | undefined, sucesso: string) {
     urbiVerso.notificar([sucesso, ...(r?.avisos ?? [])].join(' '), r?.avisos?.length ? 'info' : 'sucesso');
     await this.carregar();
-  }
-
-  private async agendar(p: Peca) {
-    const amanha = new Date(Date.now() + 86400e3).toLocaleDateString('sv-SE');
-    // Recusado (#187: horário no passado, peça sem arte): reabre com o dia e a hora e a frase do erro.
-    const r = await formularioQueSalva<{ avisos?: string[] }>({
-      titulo: 'Agendar no Instagram',
-      mensagem: 'Na hora marcada o app confere a peça de novo e publica na sua conta conectada.',
-      campos: [
-        { nome: 'dia', tipo: 'data', rotulo: 'Dia', obrigatorio: true, valor: amanha },
-        { nome: 'hora', tipo: 'texto', rotulo: 'Hora (HH:MM)', obrigatorio: true, valor: '09:00' },
-      ],
-      rotuloConfirmar: 'Agendar',
-      gesto: this.comoGesto(),
-      aviso: null,
-      salvar: (v) => enviar('POST', `/estudio/pecas/${p.id}/agendar`, { quando: juntarDataHora(v.dia, v.hora) }),
-    });
-    if (r && this.vivo) await this.concluido(r, 'Peça agendada.');
   }
 
   /** Abre cada imagem numa aba, para ver e salvar. */
@@ -807,7 +926,7 @@ export class Estudio {
   }
 
   private async publicar(p: Peca) {
-    const ok = await this.esperar(urbiVerso.confirmar({ titulo: 'Publicar agora', mensagem: 'A peça vai para o Instagram conectado. A API do Instagram não apaga publicações depois.', rotuloConfirmar: 'Publicar' }));
+    const ok = await this.esperar(urbiVerso.confirmar({ titulo: 'Publicar agora', mensagem: `“${tituloDaPeca(p)}” vai para o Instagram conectado. A API do Instagram não apaga publicações depois.`, rotuloConfirmar: 'Publicar' }));
     if (!ok) return;
     this.trabalhando = 'Publicando no Instagram…';
     this.redesenhar();
@@ -871,8 +990,43 @@ export class Estudio {
 
   // ---------- Publicação ----------
 
+  /** O que o "Quando" mostra: agendar, ou publicar agora na peça que falhou ao publicar ("Tentar de novo"). */
   private quandoDe(id: number): Quando {
-    return this.quandos[id] ?? { como: 'agendar', quando: amanhaAsNove() };
+    const p = this.pecas.find((x) => x.id === id);
+    return { como: p && acaoPrincipal(p) === 'tentar_de_novo' ? 'agora' : 'agendar', quando: this.sugestoes[id] ?? amanhaAsNove(), ...this.quandos[id] };
+  }
+
+  /** Por que o horário do campo não serve (`null`: serve, ou é "Agora"). */
+  private motivoDoQuando(id: number): string | null {
+    const q = this.quandoDe(id);
+    return q.como === 'agora' ? null : recusaDoHorario(instanteDoCampo(q.quando), new Date());
+  }
+
+  /** Horário que o servidor recusaria: nada é gravado nem confirmado, e o motivo aparece no campo. */
+  private quandoServe(p: Peca): boolean {
+    // O clique vale para o que estava no campo: a sugestão não muda mais, nem se o dia virar durante a aprovação.
+    this.mudarEscolha(p.id, this.quandoDe(p.id));
+    return !this.motivoDoQuando(p.id);
+  }
+
+  /** O texto da legenda em edição e ainda não salvo; `null`: nada por salvar. */
+  private legendaPorSalvar(p: Peca): string | null {
+    const texto = this.legendas[p.id];
+    const salva = String((this.pecas.find((x) => x.id === p.id) ?? p).legenda ?? '');
+    return texto === undefined || texto === salva ? null : texto;
+  }
+
+  /**
+   * Legenda por salvar: o corretor decide antes de seguir com o texto antigo. Devolve o texto de que ele já sabe
+   * (`ciente`, para não perguntar duas vezes no mesmo gesto), ou `false`: ele quis voltar.
+   */
+  private async seguirComASalva(p: Peca, ciente: string | null = null): Promise<string | null | false> {
+    const texto = this.legendaPorSalvar(p);
+    if (texto === null || texto === ciente) return texto;
+    const ok = await this.esperar(
+      urbiVerso.confirmar({ titulo: 'Legenda não salva', mensagem: `Você mudou a legenda de “${tituloDaPeca(p)}” e não salvou. Se continuar, vale a legenda salva antes.`, rotuloConfirmar: 'Continuar sem salvar', rotuloCancelar: 'Voltar' }),
+    );
+    return ok ? texto : false;
   }
 
   /** Um gesto de cada vez: o segundo clique, com o primeiro em andamento, não faz nada. */
@@ -890,40 +1044,40 @@ export class Estudio {
    * O que o "Quando" pede, depois de aprovada: "Agora" publica (com a confirmação de sempre); "Agendar" confirma o dia e
    * a hora e agenda. Nada sai sem as duas coisas: o clique e a confirmação.
    */
-  private async agendarOuPublicar(p: Peca) {
+  private async agendarOuPublicar(p: Peca, ciente: string | null) {
+    // De novo aqui: durante a aprovação o corretor pode ter mudado a legenda ou o horário.
+    if ((await this.seguirComASalva(p, ciente)) === false || !this.quandoServe(p)) return;
     const q = this.quandoDe(p.id);
     if (q.como === 'agora') return this.publicar(p);
-    const quando = new Date(q.quando).toISOString();
-    const ok = await this.esperar(urbiVerso.confirmar({ titulo: 'Agendar no Instagram', mensagem: `Para ${quandoCurto(quando)}. Na hora marcada o app confere a peça de novo e publica na sua conta conectada.`, rotuloConfirmar: 'Agendar' }));
+    const quando = instanteDoCampo(q.quando)!.toISOString();
+    const ok = await this.esperar(urbiVerso.confirmar({ titulo: 'Agendar no Instagram', mensagem: `“${tituloDaPeca(p)}” para ${quandoCurto(quando, fusoDaConta())}. Na hora marcada o app confere a peça de novo e publica na sua conta conectada.`, rotuloConfirmar: 'Agendar' }));
     if (ok) await this.acao(() => enviar('POST', `/estudio/pecas/${p.id}/agendar`, { quando }), 'Peça agendada.');
-  }
-
-  /** O dia e a hora escolhidos servem para agendar; vazio ou incompleto, avisa antes de gravar qualquer coisa. */
-  private async quandoValido(p: Peca): Promise<boolean> {
-    const q = this.quandoDe(p.id);
-    if (q.como === 'agora' || !Number.isNaN(new Date(q.quando).getTime())) return true;
-    await this.esperar(urbiVerso.alertar({ titulo: 'Agendar no Instagram', mensagem: 'Escolha o dia e a hora.' }));
-    return false;
   }
 
   /** Aprova e, com o Instagram conectado, segue o "Quando". */
   private aprovarEAgendar(p: Peca) {
     return this.umaVez(async () => {
       const conectado = this.instagram().conectado;
-      if (conectado && !(await this.quandoValido(p))) return;
+      if (conectado && !this.quandoServe(p)) return;
+      const ciente = await this.seguirComASalva(p);
+      if (ciente === false) return;
       await this.aprovar(p);
-      if (this.vivo && conectado) await this.agendarOuPublicar(p);
+      if (this.vivo && conectado) await this.agendarOuPublicar(p, ciente);
     });
   }
 
   /** A peça já aprovada (ou a que falhou ao publicar): publica ou agenda. */
   private publicarOuAgendar(p: Peca) {
     return this.umaVez(async () => {
-      if (await this.quandoValido(p)) await this.agendarOuPublicar(p);
+      if (this.quandoServe(p)) await this.agendarOuPublicar(p, null);
     });
   }
 
-  private cancelarAgendamento = (p: Peca) => this.umaVez(() => this.acao(() => enviar('POST', `/estudio/pecas/${p.id}/cancelar-agendamento`), 'Agendamento cancelado.'));
+  private cancelarAgendamento = (p: Peca) =>
+    this.umaVez(async () => {
+      await this.acao(() => enviar('POST', `/estudio/pecas/${p.id}/cancelar-agendamento`), 'Agendamento cancelado.');
+      if (this.mudando === p.id) this.mudando = null;
+    });
   private destravar = (p: Peca) => this.umaVez(() => this.acao(() => enviar('POST', `/estudio/pecas/${p.id}/destravar`), 'Peça destravada: confira no Instagram.'));
   private voltarARascunho = (p: Peca) => this.umaVez(() => this.acao(() => enviar('POST', `/estudio/pecas/${p.id}/rejeitar`), 'Peça de volta a rascunho.'));
 
@@ -956,7 +1110,17 @@ export class Estudio {
   /** As fotos públicas do imóvel e o logo, para anexar na ferramenta ("Trocar as fotos"). */
   private fotos(p: Peca) {
     const r = this.instrucoes[p.id];
-    if (!r) return html`<urbi-loading></urbi-loading>`;
+    const fechar = html`<urbi-linha><urbi-botao variante="fantasma" pequeno @click=${() => ((this.fotosDe = null), this.redesenhar())}>Fechar as fotos</urbi-botao></urbi-linha>`;
+    if (!r) {
+      const falha = this.falhasFotos[p.id];
+      return html`<urbi-stack>
+        ${falha
+          ? html`<urbi-banner variante="erro">Não foi possível carregar as fotos. ${mensagemDeErro(falha.erro)}
+              <urbi-botao slot="acao" pequeno variante="secundario" @click=${() => this.solto(falha.tentar())}>Tentar de novo</urbi-botao></urbi-banner>`
+          : html`<urbi-loading></urbi-loading>`}
+        ${fechar}
+      </urbi-stack>`;
+    }
     const anexos = r.fotos.length || r.logo_url;
     return html`<urbi-stack>
       <urbi-prosa papel="secao">Fotos para anexar no ${FERRAMENTA[r.ferramenta].rotulo}</urbi-prosa>
@@ -967,14 +1131,26 @@ export class Estudio {
             ${r.logo_url ? html`<urbi-visualizador-arquivo pequeno variante="secundario" rotulo="Logo" url=${r.logo_url} nome="logo.png" mime="image/png"></urbi-visualizador-arquivo>` : nothing}
           </urbi-linha>`
         : nothing}
-      <urbi-linha><urbi-botao variante="fantasma" pequeno @click=${() => ((this.fotosDe = null), this.redesenhar())}>Fechar as fotos</urbi-botao></urbi-linha>
+      ${fechar}
     </urbi-stack>`;
   }
 
   private verFotos(p: Peca) {
     this.fotosDe = p.id;
-    this.redesenhar();
-    this.solto(this.abrirInstrucao(p.id, this.instrucoes[p.id]?.ferramenta));
+    this.solto(this.lerFotos(p.id, this.instrucoes[p.id]?.ferramenta));
+  }
+
+  /** Lê o que o quadro das fotos mostra; a falha aparece nele, com "Tentar de novo". */
+  private async lerFotos(id: number, ferramenta?: Ferramenta, referencias?: number[]) {
+    const { [id]: _anterior, ...resto } = this.falhasFotos;
+    this.falhasFotos = resto;
+    try {
+      await this.prepararInstrucao(id, ferramenta, referencias);
+    } catch (erro) {
+      if (silencioso(erro)) throw erro;
+      this.falhasFotos = { ...this.falhasFotos, [id]: { erro, tentar: () => this.lerFotos(id, ferramenta, referencias) } };
+      this.redesenhar();
+    }
   }
 
   private trocarArte(p: Peca) {
@@ -1047,8 +1223,11 @@ export class Estudio {
     const salva = String(p.legenda ?? '');
     const valor = this.legendas[p.id] ?? salva;
     const sujo = valor !== salva;
+    // O tema livre que a IA não leu fica à vista, para o corretor escrever a partir dele.
+    const tema = !travada && !p.imovel_id && !p.gerada_por_ia ? String(p.pedido ?? '').trim() : '';
     return html`<urbi-card titulo="Legenda" icone="fa-solid fa-align-left">
       <urbi-stack>
+        ${tema ? html`<urbi-prosa papel="secundario">Seu tema: “${tema}”. Esta peça foi criada sem a IA: confira se os textos falam dele.</urbi-prosa>` : nothing}
         <urbi-textarea label="Legenda" rows="4" auto-resize max-rows="14" .valor=${valor} ?desabilitado=${travada || !!this.trabalhando}
           @urbi:input-change=${(e: CustomEvent) => this.editarLegenda(p, String(e.detail?.valor ?? ''))}></urbi-textarea>
         ${p.hashtags ? html`<urbi-prosa papel="dica">${p.hashtags}</urbi-prosa>` : nothing}
@@ -1165,8 +1344,11 @@ export class Estudio {
       conteudo = botao('fa-brands fa-instagram', rotulo, () => this.publicarOuAgendar(p));
     } else if (principal === 'baixar') {
       conteudo = baixar('primario');
+    } else if (principal === 'cancelar_agendamento' && conectado && this.mudando === p.id) {
+      conteudo = html`${botao('fa-regular fa-calendar', 'Agendar no novo horário', () => this.mudarQuando(p))}
+        <urbi-botao variante="fantasma" ?desabilitado=${ocupado} @click=${() => this.fecharMudanca(p)}>Manter o horário atual</urbi-botao>`;
     } else if (principal === 'cancelar_agendamento' && conectado) {
-      conteudo = html`<urbi-botao variante="secundario" icone="fa-regular fa-calendar" ?desabilitado=${ocupado} @click=${() => this.solto(this.mudarQuando(p))}>Mudar o horário</urbi-botao>`;
+      conteudo = html`<urbi-botao variante="secundario" icone="fa-regular fa-calendar" ?desabilitado=${ocupado} @click=${() => this.abrirMudanca(p)}>Mudar o horário</urbi-botao>`;
     }
     return conteudo === nothing ? nothing : html`<urbi-linha quebrar>${conteudo}</urbi-linha>`;
   }
@@ -1174,17 +1356,32 @@ export class Estudio {
   /** "Agora · Agendar" com o dia e a hora, enquanto a peça pode sair por aqui. */
   private escolhaDoQuando(p: Peca): TemplateResult {
     const q = this.quandoDe(p.id);
-    const mudar = (novo: Partial<Quando>) => (this.quandos = { ...this.quandos, [p.id]: { ...this.quandoDe(p.id), ...novo } });
     return html`<urbi-stack>
       <urbi-prosa papel="secao">Quando</urbi-prosa>
       <urbi-linha quebrar alinhar="fim">
         <urbi-chips-atalho .opcoes=${[{ id: 'agora', rotulo: 'Agora' }, { id: 'agendar', rotulo: 'Agendar' }]} ativo=${q.como}
-          @urbi:chip-atalho:click=${(e: CustomEvent) => (mudar({ como: e.detail.id === 'agora' ? 'agora' : 'agendar' }), this.redesenhar())}></urbi-chips-atalho>
-        ${q.como === 'agendar'
-          ? html`<urbi-input-data-hora label="Dia e hora" valor=${q.quando} @urbi:input-data-hora-change=${(e: CustomEvent) => mudar({ quando: String(e.detail?.valor ?? '') })}></urbi-input-data-hora>`
-          : nothing}
+          @urbi:chip-atalho:click=${(e: CustomEvent) => this.mudarEscolha(p.id, { como: e.detail.id === 'agora' ? 'agora' : 'agendar' })}></urbi-chips-atalho>
+        ${q.como === 'agendar' ? this.campoDoQuando(p) : nothing}
       </urbi-linha>
     </urbi-stack>`;
+  }
+
+  private mudarEscolha(id: number, novo: Partial<Quando>) {
+    this.quandos = { ...this.quandos, [id]: { ...this.quandos[id], ...novo } };
+    this.redesenhar();
+  }
+
+  /**
+   * O campo do dia e hora, com o motivo quando o horário não serve. O elemento é de cada peça (`keyed`) e o valor é
+   * conferido com o que está nele (`live`): o que se vê é sempre o que se grava.
+   */
+  private campoDoQuando(p: Peca): unknown {
+    this.sugestoes = { ...this.sugestoes, [p.id]: amanhaAsNove() };
+    return keyed(
+      p.id,
+      html`<urbi-input-data-hora label="Dia e hora" .valor=${live(this.quandoDe(p.id).quando)} erro=${this.motivoDoQuando(p.id) ?? ''} ?desabilitado=${!!this.trabalhando}
+        @urbi:input-data-hora-change=${(e: CustomEvent) => this.mudarEscolha(p.id, { quando: String(e.detail?.valor ?? '') })}></urbi-input-data-hora>`,
+    );
   }
 
   /** "Publicação": quando e onde, os contatos da peça, as conferências e a ação principal. */
@@ -1199,15 +1396,16 @@ export class Estudio {
     const escolhe = ig.conectado && !travada && !semArte(p);
     const quando =
       p.estado === 'agendada' || p.estado === 'publicando'
-        ? quandoCurto(p.agendada_para)
+        ? quandoCurto(p.agendada_para, fusoDaConta())
         : p.estado === 'publicada'
-          ? `${diaCurto(p.publicada_em)}${p.publicada_por === 'fora' ? ' (por fora)' : ''}`
+          ? `${diaCurto(p.publicada_em, fusoDaConta())}${p.publicada_por === 'fora' ? ' (por fora)' : ''}`
           : 'ainda sem data';
-    const onde = p.estado === 'publicada' ? '' : ig.conectado && usuario ? `Sai no Instagram @${usuario}.` : 'Instagram não conectado.';
+    const onde = p.estado === 'publicada' || !this.conexao ? '' : ig.conectado && usuario ? `Sai no Instagram @${usuario}.` : 'Instagram não conectado.';
     return html`<urbi-card titulo="Publicação" icone="fa-regular fa-calendar">
       ${this.menu('Mais ações da peça', this.menuDaPublicacao(p))}
       <urbi-stack>
         ${escolhe ? this.escolhaDoQuando(p) : html`<urbi-prosa>Quando: ${quando}</urbi-prosa>`}
+        ${p.estado === 'agendada' && ig.conectado && this.mudando === p.id ? this.campoDoQuando(p) : nothing}
         ${onde ? html`<urbi-prosa papel="secundario">${onde}</urbi-prosa>` : nothing}
         ${numeros
           ? html`<urbi-prosa>Contatos que vieram desta peça: ${numeros.contatos}. Visitas pelo link da peça: ${numeros.visitas_pagina}.</urbi-prosa>`
@@ -1224,7 +1422,7 @@ export class Estudio {
         ${this.avisoInstagram(p)}
         ${travada
           ? nothing
-          : html`<pc-peca-conferencias .pecaId=${p.id} .imovelId=${p.imovel_id ?? null} .versao=${`${p.atualizado_em ?? p.criado_em}|${this.geracao}`}
+          : html`<pc-peca-conferencias .pecaId=${p.id} .imovelId=${p.imovel_id ?? null} .semAutorizacao=${!p.imovel_id || p.objetivo === 'vendido'} .versao=${p.atualizado_em ?? p.criado_em} .releitura=${this.geracao}
               @pc-conferencias=${(e: CustomEvent) => this.conferida(e.detail.pecaId, e.detail.checagem)}></pc-peca-conferencias>`}
         ${this.botoesDaPublicacao(p)}
       </urbi-stack>
@@ -1237,20 +1435,71 @@ export class Estudio {
     if (antes !== (checagem?.pendencias.length ?? 0)) this.redesenhar();
   }
 
-  /** Mudar o horário: na agendada, cancela o agendamento (com confirmação) e abre o formulário do novo horário. */
+  /** "Mudar o horário": abre o campo no cartão, com o horário de agora. O agendamento só muda com o novo confirmado. */
+  private abrirMudanca(p: Peca) {
+    this.mudando = p.id;
+    this.mudarEscolha(p.id, { como: 'agendar', ...(p.agendada_para ? { quando: noCampo(p.agendada_para) } : {}) });
+  }
+
+  private fecharMudanca(p: Peca) {
+    this.mudando = null;
+    const { [p.id]: _descartado, ...resto } = this.quandos;
+    this.quandos = resto;
+    this.redesenhar();
+  }
+
+  /** O novo horário escolhido: confirma, cancela o agendamento atual e agenda de novo (a rota não troca de uma vez). */
   private async mudarQuando(p: Peca) {
     await this.umaVez(async () => {
-      const ok = await this.esperar(urbiVerso.confirmar({ titulo: 'Mudar o horário', mensagem: 'O agendamento atual é cancelado e você escolhe um novo horário.', rotuloConfirmar: 'Continuar' }));
+      if (!this.quandoServe(p) || (await this.seguirComASalva(p)) === false) return;
+      const quando = instanteDoCampo(this.quandoDe(p.id).quando)!.toISOString();
+      const ok = await this.esperar(
+        urbiVerso.confirmar({ titulo: 'Mudar o horário', mensagem: `“${tituloDaPeca(p)}” passa de ${quandoCurto(p.agendada_para, fusoDaConta())} para ${quandoCurto(quando, fusoDaConta())}.`, rotuloConfirmar: 'Mudar' }),
+      );
       if (!ok) return;
-      await this.acao(() => enviar('POST', `/estudio/pecas/${p.id}/cancelar-agendamento`), 'Agendamento cancelado.');
-      await this.agendar(p);
+      try {
+        await this.acao(() => enviar('POST', `/estudio/pecas/${p.id}/cancelar-agendamento`), 'Agendamento cancelado.');
+      } catch (e) {
+        // Sem a resposta, o cancelamento pode ter valido: a tela mostra como a peça ficou.
+        if (this.vivo && !(e instanceof InstanciaEncerrada)) await this.carregar();
+        throw e;
+      }
+      if (this.mudando === p.id) this.mudando = null;
+      let r: { avisos?: string[] } | undefined;
+      try {
+        r = await this.esperar(enviar('POST', `/estudio/pecas/${p.id}/agendar`, { quando }));
+      } catch (e) {
+        if (e instanceof InstanciaEncerrada) throw e;
+        return this.semNovoHorario(p, e);
+      }
+      await this.concluido(r, 'Peça agendada.');
     });
+  }
+
+  /** O horário antigo já foi cancelado e o novo não entrou: relê a peça e diz como ela ficou. A escolha segue no campo. */
+  private async semNovoHorario(p: Peca, motivo: unknown) {
+    await this.carregar();
+    if (!this.vivo) throw new InstanciaEncerrada();
+    if (!this.falha && this.pecas.find((x) => x.id === p.id)?.estado === 'agendada') {
+      urbiVerso.notificar('Peça agendada.', 'sucesso');
+      return;
+    }
+    const mensagem =
+      this.falha && falhaAmbigua(motivo)
+        ? 'O horário antigo foi cancelado, e não deu para confirmar o novo. Atualize a tela e confira a peça.'
+        : `O horário antigo foi cancelado e o novo não foi gravado. “${tituloDaPeca(p)}” está sem agendamento. ${mensagemDeErro(motivo)}`;
+    await this.esperar(urbiVerso.alertar({ titulo: 'A peça ficou sem horário', mensagem, tipo: 'erro' }));
   }
 
   /** O aviso de quando o Instagram não pode publicar daqui: Baixar continua, sem erro, com o atalho para Ajustes. */
   private avisoInstagram(p: Peca): TemplateResult | typeof nothing {
-    if (this.instagram().conectado || !this.conexao) return nothing;
+    if (this.instagram().conectado) return nothing;
     if (!['rascunho', 'rejeitada', 'aprovada', 'erro'].includes(p.estado)) return nothing;
+    if (!this.conexao) {
+      if (!this.falhaConexao) return nothing;
+      return html`<urbi-banner variante="info">Não foi possível ler a conexão com o Instagram agora.
+        <urbi-botao slot="acao" pequeno variante="secundario" @click=${this.recarregar}>Tentar de novo</urbi-botao></urbi-banner>`;
+    }
     const desconectou = !!this.conexao.instagram;
     const porque = !this.conexao.disponivel
       ? 'Conectar depende da aprovação do app na Meta, que esta instância ainda não tem.'
@@ -1258,7 +1507,7 @@ export class Estudio {
         ? 'Seu Instagram desconectou.'
         : 'O Instagram não está conectado.';
     return html`<urbi-banner variante="info">
-      ${porque} Para publicar, baixe as imagens e a legenda e publique pelo Instagram; depois marque "Publiquei por fora" no menu de Publicação.
+      ${porque} ${semArte(p) ? 'Envie a arte e aprove a peça. Para publicar,' : 'Para publicar,'} baixe as imagens e a legenda e publique pelo Instagram; depois marque "Publiquei por fora" no menu de Publicação.
       ${this.conexao.disponivel ? html`<urbi-botao slot="acao" pequeno variante="secundario" href=${urbiVerso.href('/ajustes/conexoes')}>Ajustes › Instagram e Canva</urbi-botao>` : nothing}
     </urbi-banner>`;
   }
@@ -1278,7 +1527,7 @@ export class Estudio {
 
   /** A Peça: o nome e a situação (no celular eles vão no cabeçalho da página) e os três cartões. */
   private pecaView(p: Peca): TemplateResult {
-    const s = situacaoDaPeca(p);
+    const s = situacaoDaPeca(p, fusoDaConta());
     return html`<urbi-stack data-peca-id=${p.id}>
       ${celular()
         ? html`<urbi-linha alinhar="centro" quebrar><urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>
@@ -1342,6 +1591,9 @@ export class Estudio {
           ? this.campoImovel()
           : html`<urbi-input label="Tema" placeholder="Ex.: 3 dicas para financiar." obrigatorio ?desabilitado=${!!this.trabalhando} valor=${f.tema}
               @urbi:input-change=${(e: CustomEvent) => this.mudarForm({ tema: String(e.detail?.valor ?? '') })}></urbi-input>`}
+        ${f.sobre === 'tema' && this.ia === false
+          ? html`<urbi-banner variante="alerta">A IA não está disponível agora: os textos virão do modelo do app e não vão falar do seu tema. Ele fica guardado na peça, para você editar os textos.</urbi-banner>`
+          : nothing}
         <urbi-prosa papel="secao">Formato</urbi-prosa>
         <urbi-chips-atalho data-campo="formato" .opcoes=${FORMATOS_NOVA_PECA.map((x) => ({ id: x.valor, rotulo: x.rotulo }))} ativo=${f.formato}
           @urbi:chip-atalho:click=${(e: CustomEvent) => !this.trabalhando && this.mudarForm({ formato: String(e.detail.id) }, true)}></urbi-chips-atalho>
@@ -1373,12 +1625,12 @@ export class Estudio {
     return { conectado: !!ig && !ig.ultimo_erro };
   }
 
-  /** A lista de peças: uma fileira de atalhos e as peças; sem o Instagram, a linha que avisa. */
+  /** A lista de peças: uma fileira de atalhos, as peças e, no pé, a conta do Instagram. */
   private lista(aberta: number | null): TemplateResult {
     const q = escolha();
     const filtro = filtroValido(q.filtro, q.etapa);
     const visiveis = pecasDoFiltro(this.pecas, filtro);
-    return html`<urbi-stack>
+    return html`<urbi-stack ${ref(this.marcarLista)}>
       ${filtros({
         chave: 'filtro',
         opcoes: chipsDaLista(this.pecas).map((o) => ({ ...o, valor: o.id === 'todos' ? '' : o.id })),
@@ -1393,18 +1645,31 @@ export class Estudio {
         : this.pecas.length
           ? html`<urbi-prosa papel="dica">Nenhuma peça neste filtro. Escolha outro acima.</urbi-prosa>`
           : html`<urbi-prosa papel="dica">Nenhuma peça ainda. Use Criar: o Estúdio escreve a legenda e a descrição da arte.</urbi-prosa>`}
-      ${this.conexao && !this.instagram().conectado
+      ${this.linhaDoInstagram()}
+    </urbi-stack>`;
+  }
+
+  /** No pé da lista: a conta conectada, o aviso de que não há uma, ou de que não deu para ler. */
+  private linhaDoInstagram(): TemplateResult | typeof nothing {
+    const c = this.conexao;
+    const estado = !c ? null : this.instagram().conectado ? `Instagram: @${c.instagram!.usuario} conectado.` : c.instagram ? `@${c.instagram.usuario}: reconecte o Instagram.` : 'Instagram não conectado.';
+    return html`${estado
         ? html`<urbi-linha quebrar alinhar="centro">
-            <urbi-prosa papel="dica">${this.conexao.instagram ? `@${this.conexao.instagram.usuario}: reconecte o Instagram.` : 'Instagram não conectado.'}</urbi-prosa>
-            ${this.conexao.disponivel ? html`<urbi-botao variante="texto" pequeno href=${urbiVerso.href('/ajustes/conexoes')}>Instagram e Canva</urbi-botao>` : nothing}
+            <urbi-prosa papel="dica">${estado}</urbi-prosa>
+            ${c!.disponivel && !this.instagram().conectado ? html`<urbi-botao variante="texto" pequeno href=${urbiVerso.href('/ajustes/conexoes')}>Instagram e Canva</urbi-botao>` : nothing}
           </urbi-linha>`
         : nothing}
-    </urbi-stack>`;
+      ${this.falhaConexao
+        ? html`<urbi-linha quebrar alinhar="centro">
+            <urbi-prosa papel="dica">${c ? 'Não foi possível atualizar a conexão com o Instagram agora.' : 'Não foi possível ler a conexão com o Instagram agora.'}</urbi-prosa>
+            <urbi-botao variante="texto" pequeno @click=${this.recarregar}>Tentar de novo</urbi-botao>
+          </urbi-linha>`
+        : nothing}`;
   }
 
   /** Uma peça na lista: miniatura, título, formato e, no fim, a situação com o quando. */
   private linhaDaPeca(p: Peca): TemplateResult {
-    const s = situacaoDaPeca(p);
+    const s = situacaoDaPeca(p, fusoDaConta());
     const n = numerosDaPeca(p);
     const foto = ((p.arquivos ?? []) as Record<string, any>[]).find((a) => a.url)?.url;
     const apoio = [formatoDaPeca(p), p.gerada_por_ia ? 'escrita pela IA' : null].filter(Boolean).join(' · ');
@@ -1455,7 +1720,7 @@ export class Estudio {
     if (celular() && this.paginaAberta()) {
       const resto = new URLSearchParams(window.location.search);
       for (const k of ['item', 'pedido']) resto.delete(k);
-      const voltar = { texto: 'Estúdio', sub: resto.size ? `/estudio?${resto}` : '/estudio' };
+      const voltar = { texto: 'Estúdio', sub: resto.size ? `/estudio?${resto}` : '/estudio', aoVoltar: () => this.voltarALista() };
       const { peca } = pecaAberta(this.pecas, escolha());
       if (this.nova) return { titulo: 'Nova peça', voltar };
       if (!peca) return { titulo: 'Peça', voltar };
@@ -1489,7 +1754,7 @@ export class Estudio {
   }
 }
 
-/** Dona de UMA instância: nasce com a parte, morre quando a parte sai do DOM. */
+/** Dona de UMA instância: nasce com a parte (ou segue da visita anterior), morre quando a parte sai do DOM. */
 class DiretivaEstudio extends AsyncDirective {
   private instancia: Estudio | null = null;
   private atualizar: () => void = () => {};
@@ -1499,21 +1764,25 @@ class DiretivaEstudio extends AsyncDirective {
     this.atualizar = atualizar;
     if (chave) this.chave = chave;
     if (!this.instancia) {
-      this.instancia = new Estudio(atualizar, this.chave);
-      this.instancia.nascer();
+      const anterior = Estudio.daVisitaAnterior(chave?.());
+      this.instancia = anterior ?? new Estudio(atualizar, this.chave);
+      this.instancia.dona = this;
+      if (anterior) anterior.continuar();
+      else this.instancia.nascer();
     }
     this.instancia.atualizar = atualizar;
     return this.instancia.desenhar();
   }
 
   protected disconnected() {
-    this.instancia?.morrer();
+    if (this.instancia?.dona === this) this.instancia.morrer();
     this.instancia = null;
   }
 
   /** De volta ao DOM (o app saiu e voltou sem redesenhar): é uma instância nova, do zero. */
   protected reconnected() {
     this.instancia = new Estudio(this.atualizar, this.chave);
+    this.instancia.dona = this;
     this.instancia.nascer();
     this.setValue(this.instancia.desenhar());
   }
@@ -1536,36 +1805,53 @@ export function renderEstudio(atualizar: () => void, chave?: () => string) {
 }
 
 /**
- * A linha de conferências da peça (#326, P08b), logo acima de Baixar: o CRECI (só lembrete, D-93: nunca trava)
- * e a autorização de venda vigente do imóvel, como `GET /estudio/pecas/:id` os confere (`checagem`). Tudo
- * certo: "CRECI e autorização de venda conferidos"; senão, o que falta, uma frase por linha. Falha: nada.
+ * A linha de conferências da peça (#326, P08b), no cartão Publicação, acima da ação principal: o CRECI (só lembrete,
+ * D-93: nunca trava), a autorização de venda vigente do imóvel, a arte e os limites da legenda, como
+ * `GET /estudio/pecas/:id` os confere (`checagem`). Tudo certo: uma frase só com o que foi conferido; senão, o que
+ * falta, uma frase por linha. Falha: nada.
  */
 @customElement('pc-peca-conferencias')
 export class PcPecaConferencias extends LitElement {
   @property({ attribute: false }) pecaId = 0;
   /** O imóvel da peça, para o atalho da autorização. */
   @property({ attribute: false }) imovelId: number | null = null;
-  /** Muda quando a peça muda: a conferência relê. */
+  /** A autorização de venda não se aplica (`checarPeca`): peça sem imóvel, ou de imóvel vendido. */
+  @property({ attribute: false }) semAutorizacao = false;
+  /** Muda quando a peça muda: a conferência relê, e a da versão anterior sai da tela. */
   @property({ attribute: false }) versao: string | null = null;
+  /** Muda a cada carga da tela: a conferência relê (a autorização do imóvel muda sem a peça mudar). */
+  @property({ attribute: false }) releitura = 0;
   @state() private checagem: Checagem | null = null;
   private readonly vida = gesto();
   private lida: string | null = null;
+  /** Conta as leituras: só a última vale. */
+  private leituras = 0;
 
-  protected updated() {
-    const chave = `${this.pecaId}:${this.versao ?? ''}`;
-    if (!this.pecaId || chave === this.lida) return;
-    this.lida = chave;
-    void this.ler();
+  private chave = () => `${this.pecaId}:${this.versao ?? ''}:${this.releitura}`;
+
+  protected willUpdate(mudou: Map<PropertyKey, unknown>) {
+    if (mudou.has('pecaId') || mudou.has('versao')) this.checagem = null;
   }
 
-  private async ler() {
+  protected updated() {
+    const chave = this.chave();
+    if (!this.pecaId || chave === this.lida) return;
+    this.lida = chave;
+    void this.ler(chave);
+  }
+
+  /** Lê a conferência da peça de agora; a resposta que chega depois de trocar de peça ou de uma leitura mais nova não vale. */
+  private async ler(chave: string) {
+    const minha = ++this.leituras;
+    const vale = () => minha === this.leituras && chave === this.chave();
     try {
       const r = await this.vida.esperar(chamarApi(`/estudio/pecas/${this.pecaId}`));
+      if (!vale()) return;
       const c = r?.checagem;
       this.informar(c && Array.isArray(c.pendencias) && Array.isArray(c.avisos) ? { pendencias: c.pendencias, avisos: c.avisos } : null);
     } catch {
       // Sem a conferência, a linha não aparece: aprovar e publicar continuam conferindo no servidor.
-      if (this.vida.vivo()) this.informar(null);
+      if (this.vida.vivo() && vale()) this.informar(null);
     }
   }
 
@@ -1579,7 +1865,7 @@ export class PcPecaConferencias extends LitElement {
     const c = this.checagem;
     if (!c) return nothing;
     if (!c.pendencias.length && !c.avisos.length) {
-      return html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-check"></urbi-icone><urbi-prosa papel="secundario">CRECI e autorização de venda conferidos</urbi-prosa></urbi-linha>`;
+      return html`<urbi-linha alinhar="centro"><urbi-icone classe="fa-solid fa-circle-check"></urbi-icone><urbi-prosa papel="secundario">${this.semAutorizacao ? 'CRECI conferido' : 'CRECI e autorização de venda conferidos'}</urbi-prosa></urbi-linha>`;
     }
     return html`<urbi-stack>
       ${c.pendencias.map(

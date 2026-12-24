@@ -1,4 +1,5 @@
 import { ROTULO_FORMATO, type Formato } from './estudio';
+import { diaCivil, diaDaSemana, horaNoFuso } from './fuso';
 import { TRAVADA, semArte, type PecaTela } from './estudio-pedidos';
 
 // Estúdio da rodada 4 (I7, issue #386): a lista de peças com números, a Peça e a Nova peça. A lógica que não
@@ -36,7 +37,7 @@ export function filtroValido(id: string | null | undefined, antigo?: string | nu
   return FILTROS_PECA.find((f) => f.id === pedido) ?? FILTROS_PECA[0];
 }
 
-/** Os chips: o rótulo com a contagem de cada filtro ("Esperam você · 1"); "Todas" não leva número. */
+/** Os chips: o rótulo com a contagem de cada filtro ("Esperam você 1"); "Todas" não leva número. */
 export function chipsDaLista(pecas: PecaTela[]): { id: string; rotulo: string }[] {
   return FILTROS_PECA.map((f) => ({ id: f.id, rotulo: f.id === 'todos' ? f.rotulo : `${f.rotulo} ${pecas.filter(f.casa).length}` }));
 }
@@ -58,31 +59,41 @@ export function pecaAberta<P extends PecaTela>(pecas: P[], q: { item?: string | 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-/** "sex 19 dez, 18 h" (ou "sex 19 dez, 18:30 h"), no fuso do navegador. */
-export function quandoCurto(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const hora = d.getMinutes() ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : String(d.getHours());
-  return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}, ${hora} h`;
+/** "sex 19 dez, 18 h" (ou "sex 19 dez, 18:30 h"), no fuso dado (o da conta; sem ele, o do navegador). */
+export function quandoCurto(iso: string | null | undefined, fuso?: string): string {
+  const dia = diaCurto(iso, fuso);
+  if (!iso || dia === '—') return '—';
+  const [h, min] = horaNoFuso(iso, fuso).split(':');
+  return `${DIAS[diaDaSemana(diaCivil(iso, fuso))]} ${dia}, ${Number(h)}${min === '00' ? '' : `:${min}`} h`;
 }
 
-/** "12 dez". */
-export function diaCurto(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '—' : `${d.getDate()} ${MESES[d.getMonth()]}`;
+/** "12 dez", no fuso dado. */
+export function diaCurto(iso: string | null | undefined, fuso?: string): string {
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return '—';
+  const [, mes, dia] = diaCivil(iso, fuso).split('-').map(Number);
+  return `${dia} ${MESES[mes - 1]}`;
 }
 
-/** A situação da peça na lista e na Peça: o texto do selo e a cor do `urbi-badge`. */
-export function situacaoDaPeca(p: PecaTela): { rotulo: string; cor: string } {
+const MINUTO = 60_000;
+
+/** Por que a rota de agendar recusaria este horário (os mesmos limites e frases dela); `null`: serve. */
+export function recusaDoHorario(quando: Date | null, agora: Date): string | null {
+  if (!quando) return 'Escolha o dia e a hora.';
+  const falta = quando.getTime() - agora.getTime();
+  if (falta < 5 * MINUTO) return 'Agende com pelo menos 5 minutos de antecedência.';
+  if (falta > 90 * 24 * 60 * MINUTO) return 'Agende para os próximos 90 dias.';
+  return null;
+}
+
+/** A situação da peça na lista e na Peça: o texto do selo e a cor do `urbi-badge`. As datas, no fuso dado. */
+export function situacaoDaPeca(p: PecaTela, fuso?: string): { rotulo: string; cor: string } {
   switch (p.estado) {
     case 'agendada':
-      return { rotulo: `Agendado · ${quandoCurto(p.agendada_para)}`, cor: 'info' };
+      return { rotulo: `Agendada · ${quandoCurto(p.agendada_para, fuso)}`, cor: 'info' };
     case 'publicando':
       return { rotulo: 'Publicando…', cor: 'info' };
     case 'publicada':
-      return { rotulo: `Publicado · ${diaCurto(p.publicada_em)}`, cor: 'sucesso' };
+      return { rotulo: `Publicada · ${diaCurto(p.publicada_em, fuso)}`, cor: 'sucesso' };
     case 'erro':
       return { rotulo: 'Com erro · espera você', cor: 'erro' };
     case 'aprovada':

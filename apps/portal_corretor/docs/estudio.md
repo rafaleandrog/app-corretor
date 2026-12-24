@@ -1,13 +1,13 @@
 ---
 titulo: Estúdio de conteúdo
-descricao: Peças para o Instagram (post, carrossel, story) num fluxo único — escolha o imóvel, a peça sai com a sua marca e o texto da IA, a arte é feita no Canva IA, você aprova e baixa; publicar e agendar aparecem com o Instagram conectado.
+descricao: Peças para o Instagram (post, carrossel, story) num fluxo único — escolha o imóvel ou um tema livre, a peça sai com a sua marca e o texto da IA, a arte é feita no Canva IA, você aprova e baixa; publicar e agendar aparecem com o Instagram conectado.
 ---
 
 # Estúdio de conteúdo
 
 O **Estúdio** cria peças para o Instagram com a marca do corretor, num fluxo só:
 
-> escolha o imóvel → a peça sai com a sua marca → o texto vem da IA → você vê a prévia → aprova → **baixa**
+> escolha o imóvel (ou um tema livre) → a peça sai com a sua marca → o texto vem da IA → você vê a prévia → aprova → **baixa**
 
 Aqui saem os **textos** e a **descrição** para gerar a arte no **Canva IA**; a imagem é gerada lá e
 enviada de volta na própria peça. **Baixar** (as imagens e a legenda) está sempre disponível: publique
@@ -29,11 +29,13 @@ a fração e "poucos casos"). O que a rota não entrega não aparece: nunca um z
 está em exatamente um dos três últimos: *Esperam você* é tudo o que ainda não foi agendado nem publicado (falta
 a arte, para aprovar, aprovada ou com erro); *Agendadas* inclui a que está sendo publicada agora. Uma linha por
 peça, a mais nova primeiro: a miniatura da arte, o **título**, o formato, o número de imagens, "legenda pronta",
-**"escrita pela IA"** e a situação ("Espera você", "Agendado · sex 19 dez, 18 h", "Publicado · 12 dez"). Na peça
+**"escrita pela IA"** e a situação ("Espera você", "Agendada · sex 19 dez, 18 h", "Publicada · 12 dez"). As datas
+e as horas do Estúdio são sempre no fuso da sua conta, mesmo com o aparelho em outro. Na peça
 publicada, o que o link dela trouxe: "Pelo link da peça: 214 visitas · 3 contatos". A legenda é sempre **"pelo
-link da peça"**, nunca "do Instagram": o app só conta quem chegou pelo link. Sem o Instagram conectado, uma
-linha no pé da lista avisa, com o atalho para **Instagram e Canva**. Voltar de uma peça mantém o filtro, as
-páginas e a rolagem.
+link da peça"**, nunca "do Instagram": o app só conta quem chegou pelo link. No pé da lista, uma linha diz qual
+conta do Instagram está conectada ("Instagram: @conta conectado."); sem conexão, ela avisa, com o atalho para
+**Instagram e Canva**. No celular, voltar de uma peça mantém o filtro e a rolagem, e o que estava em andamento nela
+continua.
 
 **A peça.** O título, a situação, "Escrita pela IA" (quando foi a IA) e o formato, o número de imagens, o objetivo e
 o imóvel; depois, três cartões:
@@ -45,18 +47,24 @@ o imóvel; depois, três cartões:
   arte" com o próximo passo, **Copiar a descrição**, **Abrir no Canva** e **Enviar a arte**;
 - **Legenda**: o texto como sairá no post, que você edita na hora (**Salvar** acende quando há mudança, e
   **Descartar** a desfaz), com as hashtags, **Reescrever** (a IA troca a legenda e as hashtags; a peça aprovada
-  volta a rascunho; sem IA o botão fica desabilitado) e **Copiar a legenda**;
+  volta a rascunho; sem IA o botão fica desabilitado) e **Copiar a legenda**. Na peça de tema livre criada sem a IA, o
+  cartão mostra o seu tema, para você conferir se os textos falam dele;
 - **Publicação**: **Quando** (com o Instagram conectado e a arte pronta, a escolha **Agora** · **Agendar** com o
-  dia e a hora, que vêm preenchidos com amanhã às 9 h), "Sai no Instagram @conta.", o link da peça com a campanha,
+  dia e a hora, que vêm preenchidos com amanhã às 9 h, no fuso da conta; na peça que falhou ao publicar, vem
+  escolhido **Agora**), "Sai no Instagram @conta.", o link da peça com a campanha,
   as conferências e **uma só ação principal** (tabela abaixo). O menu do cartão leva o resto. Na peça publicada,
   os contatos e as visitas pelo link dela.
 
-**Nada é publicado nem agendado sem o seu clique.** Publicar agora e agendar pedem confirmação; um clique repetido
-enquanto a operação roda não a repete. **Aprovar e agendar** aprova a peça e, depois da confirmação, agenda; se
+**Nada é publicado nem agendado sem o seu clique.** Publicar agora e agendar pedem confirmação, com o nome da peça; um
+clique repetido enquanto a operação roda não a repete. Se você mudou a legenda e não salvou, o app avisa antes de
+aprovar, publicar ou agendar: **Continuar sem salvar** segue com a legenda salva antes, e **Voltar** não envia nada.
+Um horário que não serve (vazio, a menos de 5 minutos ou a mais de 90 dias) mostra o motivo no campo, e nada é
+aprovado nem agendado com ele. **Aprovar e agendar** aprova a peça e, depois da confirmação, agenda; se
 você desistir na confirmação, a peça fica aprovada e nada é agendado. Sem o Instagram conectado, o botão é só
 **Aprovar**, e o cartão mostra: "O Instagram não está conectado. Para publicar, baixe as imagens e a legenda e
 publique pelo Instagram; depois marque 'Publiquei por fora' no menu de Publicação." com o atalho **Ajustes ›
-Instagram e Canva** (quando a instância ainda não tem o app aprovado na Meta, o aviso diz isso e não há atalho). O
+Instagram e Canva** (quando a instância ainda não tem o app aprovado na Meta, o aviso diz isso e não há atalho). Na
+peça sem arte, o aviso começa por "Envie a arte e aprove a peça". O
 Estúdio inteiro funciona sem o Instagram: só publicar e agendar não aparecem.
 
 **O endereço.** O filtro fica em `?filtro=` e a peça aberta em `?item=<id>`: copie o endereço e, ao abri-lo,
@@ -80,11 +88,16 @@ antes: só o aviso de que você não está em nenhuma conta.
 **Quando algo não está disponível**, o resto continua:
 - **Instagram não conectado** (ou desconectado): o aviso na peça (acima). Publicar e agendar voltam depois de
   conectar; **Baixar** e publicar você funciona sem ele.
+- **Não deu para ler a conexão com o Instagram**: a lista e a peça dizem isso, com **Tentar de novo**; não quer dizer
+  que ele desconectou. Se a conexão já tinha sido lida, o Estúdio segue com ela e só a lista avisa que não atualizou.
 - **IA indisponível agora**: uma faixa no topo da tela; os textos saem do modelo do app, e a descrição
-  da arte e o resto do Estúdio funcionam.
+  da arte e o resto do Estúdio funcionam. Num **tema livre**, o modelo não conhece o seu tema: a Nova peça avisa antes
+  de criar, e o app avisa de novo depois ([Criar](#criar)).
 - **Sem os números pelo link** (a rota ainda não os entrega): a lista e a peça aparecem sem eles, sem erro.
-- **Sem peça nenhuma**: a tela diz "Nenhuma peça ainda", com **Nova peça**.
-- **Não deu para carregar o Estúdio**: a tela de erro com **Tentar de novo**.
+- **Sem peça nenhuma**: a tela diz "Nenhuma peça ainda". No computador, com o botão **Nova peça**; no celular, com a
+  indicação de usar **Criar**.
+- **Não deu para carregar o Estúdio**: a tela de erro com **Tentar de novo**; com as peças já na tela, elas ficam, e
+  uma faixa diz que podem estar desatualizadas.
 
 ## Sua marca
 
@@ -124,7 +137,16 @@ quais). Para tirar uma, use a lixeira ao lado dela.
 
 Embaixo: "O Estúdio escreve a legenda e a descrição da arte. Você monta a arte no Canva, ou em outra ferramenta,
 e envia aqui. Nada é publicado sem a sua aprovação." **Preparar a peça** cria e abre a peça. O Estúdio não gera a
-imagem. Os textos saem da IA, com a sua marca (ou do modelo do app, sem a IA). Se a criação for recusada ou a
+imagem. Os textos saem da IA, com a sua marca (ou do modelo do app, sem a IA).
+
+**Tema livre sem a IA:** os textos do modelo do app não falam do seu tema. A Nova peça avisa isso antes de criar
+(quando já se sabe que a IA está indisponível), e o app avisa depois, se a peça saiu sem ela. O tema e o destaque
+ficam guardados na peça e aparecem no cartão **Legenda**: edite a legenda e os **Textos da arte** antes de fazer a
+arte. Quando a IA voltar, **Reescrever** usa o tema para trocar a legenda e as hashtags (não o título nem os textos
+da arte).
+
+O que você digitou na Nova peça fica até a peça ser criada ou você sair do Estúdio, mesmo que abra outra peça ou volte
+à lista. Se a criação for recusada ou a
 conexão cair, a frase do erro aparece no próprio formulário, com o que você escolheu; se a peça já tinha sido
 criada, o app a acha na lista relida e não cria de novo.
 
@@ -193,7 +215,8 @@ deixa marcar quais referências entram. A descrição muda junto (pede também a
 exato) e ela não tem link: abra a ferramenta você mesmo. (Peças antigas preparadas para o Claude Design
 continuam com a descrição delas.)
 
-Mudou os textos? A descrição muda junto: copie de novo e refaça a arte. Com a arte já enviada, **Enviar outra
+Mudou os textos? A descrição muda junto, e a que o Estúdio copia é sempre a dos últimos textos salvos: copie de novo
+e refaça a arte. Com a arte já enviada, **Enviar outra
 arte** troca a atual (com confirmação). As peças antigas, com arte do gerador do app que saiu, continuam valendo.
 
 ## Os botões da peça
@@ -207,11 +230,17 @@ A peça tem **uma ação principal**, que depende da situação. O resto está n
 | rascunho, sem Instagram conectado | **Aprovar** (com **Baixar as imagens** ao lado) |
 | aprovada, sem Instagram conectado | **Baixar as imagens** |
 | aprovada, com Instagram conectado | **Publicar agora** ou **Agendar**, conforme o "Quando" |
-| agendada | nenhuma; **Mudar o horário** no cartão (cancela, com confirmação, e pede o novo horário) |
+| agendada | nenhuma; com o Instagram conectado, **Mudar o horário** no cartão (abaixo) |
 | publicando… | nenhuma; **Destravar** depois de 15 minutos |
 | com erro, sem Instagram conectado | **Baixar as imagens**, com o motivo e o aviso de que o Instagram não está conectado |
-| com erro, com Instagram conectado | **Tentar de novo** |
+| com erro (depois de aprovada), com Instagram conectado | **Tentar de novo**: publica agora, ou agenda se você escolher **Agendar** |
 | publicada | nenhuma |
+
+**Mudar o horário** abre o campo no próprio cartão, com o horário atual. **Agendar no novo horário** pede confirmação,
+com o horário de antes e o novo; só então o app cancela o agendamento e faz o outro. **Manter o horário atual** fecha o
+campo sem mudar nada. Se o cancelamento valeu e o novo horário foi recusado, o app avisa que a peça ficou **sem
+agendamento** e o motivo: ela volta a aprovada, com o horário que você escolheu no campo para tentar de novo (com o
+Instagram conectado).
 
 Uma pendência da conferência (imóvel sem autorização vigente, peça sem arte, legenda ou hashtags acima do
 limite) **desabilita Aprovar** e aparece no cartão com o motivo (no caso da autorização, com **Abrir o imóvel**).
@@ -242,7 +271,8 @@ Mudar os textos (inclusive a legenda editada na peça) ou a arte de uma peça ap
 rascunho: o que muda precisa de nova aprovação. O Estúdio mostra as 200 peças mais recentes.
 
 **Conferências antes de publicar.** No cartão Publicação, uma linha diz **CRECI e autorização de venda
-conferidos** quando está tudo certo; se faltar algo, cada pendência aparece como alerta e cada lembrete como
+conferidos** quando está tudo certo (só **CRECI conferido** na peça sem imóvel ou em "Vendido", em que não há
+autorização a conferir); se faltar algo, cada pendência aparece como alerta e cada lembrete como
 aviso (o do CRECI, que nunca bloqueia, traz o atalho **Seu perfil**: D-93). Se a conferência não puder ser lida,
 a linha não aparece e o servidor continua conferindo ao aprovar.
 
@@ -269,7 +299,7 @@ Só com o Instagram conectado. No cartão Publicação, escolha **Agora** ou **A
 | Escolha | Como funciona |
 |---|---|
 | **Publicar agora** | A peça vai na hora para o Instagram conectado. O app confere a peça de novo (autorização vigente, imóvel ainda à venda e não removido, arte, limites) antes de publicar; o agendamento confere o mesmo na hora marcada |
-| **Agendar** | Escolha dia e hora, de 5 minutos a 90 dias à frente. Na hora, o app confere e publica. **Cancelar o agendamento** devolve a peça para aprovada |
+| **Agendar** | Escolha dia e hora, de 5 minutos a 90 dias à frente, no fuso da sua conta. Na hora, o app confere e publica. **Cancelar o agendamento** devolve a peça para aprovada |
 
 Sem o Instagram conectado, o servidor também recusa publicar e agendar ("o Instagram não está
 conectado"); a peça segue com **Baixar**.

@@ -391,3 +391,30 @@ test('retorno do Instagram no app inteiro: chega à seção com `code` e `state`
     await navegador.close();
   }
 });
+
+test('cabeçalho: o Voltar sem ação própria navega; com `aoVoltar`, chama a ação, não navega, e o link segue o mesmo', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  const tocarVoltar = async () => {
+    await pagina.evaluate(() => (window as any).app.shadowRoot.querySelector('urbi-shell-page > [slot="voltar"]').dispatchEvent(new CustomEvent('urbi:voltar', { cancelable: true })));
+    await pagina.waitForTimeout(200);
+    return pagina.evaluate(() => [location.pathname + location.search, history.length]);
+  };
+  try {
+    await pagina.goto(`${ORIGEM}/portal_corretor/para-voce`);
+    await pagina.waitForTimeout(300);
+    const antes = await pagina.evaluate(() => history.length);
+    assert.deepEqual(await tocarVoltar(), ['/portal_corretor/', antes + 1]);
+
+    // O Estúdio no celular fecha a peça na própria tela.
+    await pagina.setViewportSize({ width: 390, height: 844 });
+    await pagina.goto(`${ORIGEM}/portal_corretor/estudio?item=111`);
+    await pagina.waitForTimeout(300);
+    const naPeca = await pagina.evaluate(() => history.length);
+    assert.equal(await pagina.evaluate(() => (window as any).app.shadowRoot.querySelector('urbi-shell-page > [slot="voltar"]').getAttribute('href')), '/portal_corretor/estudio');
+    assert.deepEqual(await tocarVoltar(), ['/portal_corretor/estudio', naPeca]);
+  } finally {
+    await navegador.close();
+  }
+});
