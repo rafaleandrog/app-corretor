@@ -263,7 +263,7 @@ negociacaoRotas.post(
     const aberta = await negociacaoAberta(dados, negocioId);
     if (aberta) return erro(res, 409, 'NEGOCIACAO_EXISTENTE', `Este negócio já está em negociação (${aberta.codigo}).`);
     // Quem conduz: o pedido (ia ou corretor), ou o padrão da conta (D-94: o Negociador IA; com o padrão
-    // `humano`, a pessoa escolhida em Ajustes › Negociador, já atribuída; desligado, o corretor).
+    // `humano`, a pessoa escolhida em Ajustes › Equipe, já atribuída; desligado, o corretor).
     const pedida = req.body?.conduzida_por;
     if (pedida !== undefined && pedida !== 'ia' && pedida !== 'corretor') {
       return erro(res, 422, 'DADOS_INVALIDOS', 'Quem conduz: use ia ou corretor.');
@@ -914,7 +914,7 @@ negociacaoRotas.put(
           if (recusaPorNaoTitular(e)) return erro(res, 403, 'CONVITE_SO_TITULAR', MENSAGEM_SO_TITULAR);
           throw e;
         }
-        if (!pessoa) return erro(res, 404, 'NEGOCIADOR_NAO_ENCONTRADO', 'Negociador não encontrado nesta conta. Convide a pessoa em Ajustes › Negociador.');
+        if (!pessoa) return erro(res, 404, 'NEGOCIADOR_NAO_ENCONTRADO', 'Negociador não encontrado nesta conta. Convide a pessoa em Ajustes › Equipe.');
         if (!pessoa.tem_papel) {
           return erro(res, 409, 'NEGOCIADOR_SEM_PAPEL', 'Esta pessoa aceitou o convite, mas ainda não tem o papel negociador ou perdeu o acesso ao app. Peça ao administrador do app para conferir em Configurações › Usuários.');
         }

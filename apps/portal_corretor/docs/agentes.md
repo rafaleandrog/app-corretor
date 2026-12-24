@@ -13,49 +13,52 @@ agente novo.
 
 ## A tela
 
-- **À esquerda**, o menu de Ajustes. A linha de **Agentes** diz quantos estão ligados e quantos chegam
-  em breve (por exemplo, "1 ligado · 2 em breve").
-- **No centro**, de cima para baixo:
-  - **Resumo do dia** (do Porteiro): **Lidas hoje**, **Resolvidas sem você** e **Passadas a você**, sempre com
-    a contagem real ("18 de 23 lidas"); "—" quando o app ainda não somou.
-  - **Os agentes em cartões** (dois por linha; no celular, um embaixo do outro): **Porteiro · classifica**
-    (com "Sempre ligado", sem interruptor: ele só lê e diz o que fazer, não responde ninguém),
-    **Mensageiro · age** e **Negociador · momentos decisivos** ("Preço e acordo final são sempre seus"),
-    cada um com a linha **Hoje: 23 lidas · 18 resolvidas sem você · 2 passadas a você**, mais o Meu agente e
-    o Atendente do site. O do Negociador e o do Atendente do site têm o interruptor que liga e desliga.
-    Clique num cartão para ver o detalhe embaixo. O agente escolhido fica no endereço
-    (`/ajustes?aba=agentes&agente=negociador`); sem ele, abre o Negociador.
-  - **Conexão dos agentes:** o estado de cada um (**Conectado** ou **Ainda não disponível**) e o último
-    sinal. Enquanto a ativação dos agentes não chega, não há botão de conectar. Fica sempre visível o
-    aviso: "Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para
-    essa conta. O Negociador recebe o mandato da negociação que você delegou a ele (o mínimo que o proprietário
-    aceita, o alvo e a alternativa) para negociar dentro do limite; o Porteiro e o Mensageiro nunca recebem esses valores."
-  - **O que cada um faz sozinho:** uma linha por verbo, com quem faz e o que é. **Registrar** e **escalar**
-    têm cadeado ("Sempre"); o que a lista do agente marca como seu (preço, desconto, reserva, comissão,
-    aprovar peça, proposta, aceite final, abaixo do recuo) tem cadeado e "Sempre com você". O resto tem a
-    chave de ligar: desligado, o agente prepara e você aprova em **Para você**; ligado, ele faz sozinho e o que já foi
-    enviado ao cliente não se desfaz. A chave grava pelo próprio agente, com a versão lida.
-- **Embaixo da seção**, **Como funcionam os agentes** e **Precisa de você**, com quantas negociações esperam a
-  sua decisão e o atalho **Ver em Para você**. Com o **Meu agente** aberto, ela mostra no lugar **Por que a
-  equipe ativa?** e **Ajuda**.
+À esquerda fica o menu de Ajustes; a linha de **Agentes** diz quantos estão ligados e quantos chegam em breve. À
+direita, de cima para baixo:
 
-O detalhe tem, conforme o agente:
+- **O resumo do dia** (do Porteiro): **Lidas hoje**, **Resolvidas sem você** e **Passadas a você**; "—" quando o
+  app ainda não somou. Logo abaixo, numa linha, quantas negociações esperam a sua decisão, com o atalho
+  **Ver em Para você**.
+- **Os cinco agentes em cartões** (três por linha; no celular, um embaixo do outro): Porteiro, Mensageiro,
+  Negociador, Meu agente e Atendente do site. Cada um traz o que ele faz, em uma frase, o estado e **Abrir**. Os
+  do Porteiro, do Mensageiro e do Negociador trazem também a conexão (**Conectado** ou **Sem sinal**; pare em cima
+  para ver o último sinal). Só o Negociador e o Atendente do site têm a chave de ligar. O que atrapalha o agente (fora do ar, IA indisponível, Página fora do ar) aparece
+  no próprio cartão.
+- **O aviso de custo**, sempre visível: "Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o
+  agente lê vai para essa conta. O Negociador recebe o mandato da negociação que você delegou a ele (o mínimo que o
+  proprietário aceita, o alvo e a alternativa) para negociar dentro do limite; o Porteiro e o Mensageiro nunca
+  recebem esses valores."
 
-1. **O que faz:** a função e as habilidades.
-2. **O que pode ver:** o que o agente lê.
-3. **Nunca entra:** o que ele não lê nem diz. No Negociador, o mínimo, o alvo e a BATNA ele lê (da negociação delegada), mas nunca aparecem para o cliente.
-4. **Permissões:** uma linha por ação. A que dá para mudar tem **Pergunta antes · Faz sozinho**; a
-   que não muda aparece com um cadeado.
-5. **Limite e uso:** as respostas de hoje contra o limite, o campo **Limite por dia** com **Salvar**,
-   os tokens do mês e o custo em reais.
-6. **Histórico:** as últimas ações, com o cliente e a hora; **Ver mais** traz as anteriores.
+**Abrir** troca a tela pela do agente: o nome dele no alto, com o Voltar **Agentes**, e o endereço
+`/ajustes?aba=agentes&agente=<agente>`. No alto, o cartão de estado, com a chave de quem tem, e o que ele fez hoje.
+Embaixo, só as partes que existem para aquele agente, em abas quando há mais de uma:
+
+- Porteiro: sem chave e sem abas: ele só lê e diz o que fazer. A tela diz o que acontece sempre. Antes do primeiro
+  sinal dele, avisa que ele chega com a conexão dos agentes e que, até lá, as entradas são classificadas pela regra
+  do app; com a conexão ativa, diz que ele está sempre ligado; se já deu sinal e agora está sem, não diz nenhuma das
+  duas coisas, e ficam o selo **Sem sinal** e o último sinal.
+- Mensageiro: as permissões; sem chave enquanto a conexão do WhatsApp não chega.
+- Negociador: **O que faz** · **Permissões** (com o limite por dia) · **Histórico**.
+- Meu agente: **O que faz** · **Conectar** (o endereço, como ativar e a ajuda).
+- Atendente do site: **O que faz** (com o limite por dia) · **Ajustes** (saudação, perguntas e teste) · **Histórico** (as conversas).
+
+O que cada parte tem:
+
+- **O que faz:** três listas: o que faz, **O que pode ver** e **Onde nunca entra**. No Negociador, o mínimo, o alvo
+  e a BATNA ele lê (da negociação delegada), mas nunca aparecem para o cliente.
+- **Permissões:** **O que ele faz sozinho**, uma linha por ação, com "faz sozinho" ou "pergunta antes" e a chave; e
+  **Sempre passa por você**, as ações travadas, com o motivo. Travada não se liga de jeito nenhum.
+- **Limite por dia:** o número, com **Salvar o limite**, quanto ele usou hoje, os tokens do mês e o custo em reais.
+- **Histórico:** as últimas ações, com o cliente e a hora; **Ver mais antigos** traz as anteriores.
+
+A chave e as permissões gravam na hora. Se a gravação falhar, a chave volta ao que estava e a tela avisa.
 
 Se outra pessoa mudar os mesmos ajustes ao mesmo tempo, a tela avisa "Alguém mudou estes ajustes agora.
-Recarregamos para você." e mostra o que está gravado.
+Recarregamos para você." e mostra o que está gravado, inclusive no campo do limite.
 
 ## Os agentes
 
-| Agente | Estado | O que pode ver | Nunca entra |
+| Agente | Estado | O que pode ver | Onde nunca entra |
 |---|---|---|---|
 | **Negociador** | Ligado ou desligado | O mandato da negociação, as propostas daquela negociação, a ficha do imóvel e suas respostas para objeções | Seu mínimo, seu alvo e a BATNA aparecendo para o cliente, na Página ou no Portal (o Negociador os lê só da negociação delegada, para negociar dentro do limite); dados de outros clientes; qualquer coisa de outra conta |
 | **Meu agente** | Ativação assistida | Clientes, negócios e atividades; imóveis; funil, busca e números do Início; peças do Estúdio, sua Página, envios e conversas | Mandato, recuo, alvo e BATNA das negociações; conta a que você não tem acesso (quem atende várias contas: o agente alcança todas elas) |
@@ -77,11 +80,14 @@ negociações seguem com você."
 
 | Ação | Opções |
 |---|---|
-| Enviar contraproposta dentro do mandato | **Pergunta antes** (padrão) ou **Faz sozinho** |
-| Aceitar o acordo final | Sempre você (fixo) |
-| Enviar abaixo do seu recuo | Nunca (fixo) |
+| Responder contraproposta | **Pergunta antes** (padrão) ou **faz sozinho** |
+| Fazer ou aceitar proposta | Sempre passa por você (travada) |
+| Aceitar o acordo | Sempre passa por você (travada) |
+| Enviar abaixo do seu recuo | Nunca (travada) |
 
-"Enviar contraproposta" é o **padrão dos mandatos novos**: o primeiro mandato de uma negociação começa
+A mesma permissão aparece em **Ajustes › Negociador**, na aba **Quando entra**.
+
+"Responder contraproposta" é o **padrão dos mandatos novos**: o primeiro mandato de uma negociação começa
 com a autonomia que você escolheu aqui. "Faz sozinho" continua pedindo a autorização do proprietário no
 mandato; sem ela, o mandato fica em "Pergunta antes". Mandatos que já existem não mudam, e em cada
 mandato você ainda escolhe **Só sugere**, **Pergunta antes** ou **Faz sozinho**.
@@ -95,7 +101,7 @@ Negociador passou a você: chegou ao limite diário de respostas". Se você pedi
 momento, a resposta é "O Negociador chegou ao limite de N respostas hoje. Aumente o limite em Ajustes ›
 Agentes ou siga você."
 
-**Uso:** "4 de 300 respostas hoje" e os **tokens no mês** (o que entrou e o que saiu da IA, desde o dia
+**Uso:** "Hoje ele usou 4 de 300" e os **tokens no mês** (o que entrou e o que saiu da IA, desde o dia
 1, no horário de Brasília). O app soma os tokens de até 20.000 execuções no mês; acima disso não soma e
 mostra "tokens no mês: não somados", em vez de um número parcial. O **custo em reais** aparece como
 "—": a plataforma ainda não informa ao app quanto custa cada consulta à IA.
@@ -118,13 +124,13 @@ tela traz o mesmo roteiro.
 Responde visitantes da sua Página com o que você publicou e passa o contato para você. Liga só com a
 Página no ar. As permissões são fixas: **Responder visitantes** (faz sozinho), **Criar cliente** (só
 quando o visitante deixa o contato) e **Combinar preço, visita ou reserva** (nunca: passa para você). O
-**Limite e uso** mostra as respostas de hoje contra o limite por dia (padrão 50, de 1 a 300) e os tokens
-do mês; em vez do histórico, **Conversas recentes**. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
+**Limite por dia** mostra as respostas de hoje contra o limite (padrão 50, de 1 a 300) e os tokens
+do mês; o **Histórico** são as conversas. Tudo sobre ele em [Atendente do site](atendente-do-site.md).
 
 ## Mensageiro
 
-O **Mensageiro** vai atender pelo seu WhatsApp e chega com a conexão do WhatsApp. **Saber mais** abre a
-seção dele.
+O **Mensageiro** vai atender pelo seu WhatsApp e chega com a conexão do WhatsApp. Até lá,
+abrir o cartão mostra o que ele poderá fazer sozinho; o que você liberar já fica gravado.
 
 ### Cadastro por conversa colada
 
@@ -143,8 +149,8 @@ voltar atrás quando quiser: desligada, a ação vai para **Para você**, com o 
 responder, perguntar ou retomar, o Mensageiro deixa no cartão o texto que preparou, para você ver e enviar; só
 o texto que cita dado sigiloso do vendedor é descartado); ligada, ele faz, e a ação aparece em **Os agentes fizeram hoje** (com
 Desfazer quando houver). **Ao instalar, nada está
-delegado**: você liga o que quiser. Desligar vale já na ação seguinte. A tela com os interruptores chega
-numa próxima versão; a regra já vale no app.
+delegado**: você liga o que quiser. Desligar vale já na ação seguinte. As chaves
+ficam em **Permissões**, no agente aberto.
 
 | Agente | Ações que você pode delegar | Sempre com você (cadeado) |
 |---|---|---|
@@ -202,8 +208,9 @@ delegada): mudar um muda o outro.
 
 ## Onde ficaram Negociador e Mensageiro
 
-No menu de Ajustes, o grupo **Agentes** tem **Agentes**, **Negociador** e **Equipe**. O **Mensageiro** abre
-pela tela Agentes (`/ajustes?aba=mensageiro`), com o menu marcando **Agentes** e o topo com **← Agentes**.
+No menu de Ajustes, o grupo **Agentes** tem **Agentes**, **Negociador** e **Equipe**. O **Mensageiro** é um
+dos cartões de Agentes; `/ajustes/mensageiro` e `/ajustes?aba=mensageiro` abrem direto nele, com o menu marcando
+**Agentes** e o Voltar **Agentes**.
 
 ## Os agentes como usuários de serviço
 
@@ -465,7 +472,7 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
   - `GET /agentes` traz, em cada agente, `pode_ligar` e `delegacoes`: lista de
     `{ verbo, rotulo, delegavel, delegado?, observacao?, condicao?, cadeado? }` (`delegado` só nos delegáveis,
     `cadeado` com o motivo só nos outros). O **Porteiro** vem no fim, com `pode_ligar: false`, `delegacoes: []`
-    e estado `em_breve`; a tela de hoje ainda não o desenha. Porteiro, Mensageiro e Negociador trazem também
+    e estado `em_breve`; na tela, é o primeiro cartão. Porteiro, Mensageiro e Negociador trazem também
     (B12) `conexao: { "ativa", "ultimo_sinal_em" }` (ativa = sinal nas últimas 24 h e sem queda aberta),
     `resumo_dia: { lidas, resolvidas_sem_voce, escaladas, fora_do_ar: [{ de, ate }], texto_fora_do_ar }` (as
     contagens são dos registros recebidos hoje, no fuso da conta, e vêm nulas se passarem de 10.000; sem queda,

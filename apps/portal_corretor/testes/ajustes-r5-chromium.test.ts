@@ -561,7 +561,7 @@ for (const [onde, largura, confere] of [
 }
 
 caso('cada seção: até quatro cartões na direita, sem style=, e o cabeçalho com a frase de estado', '/ajustes', async (p) => {
-  for (const aba of ['conta', 'atendimento', 'privacidade', 'equipe', 'whatsapp', 'instagram', 'avisos']) {
+  for (const aba of ['conta', 'atendimento', 'privacidade', 'negociador', 'equipe', 'whatsapp', 'instagram', 'avisos']) {
     await p.evaluate((a: string) => {
       const w = window as any;
       w.todos('urbi-nav')[0].dispatchEvent(new CustomEvent('urbi:nav-selecionar', { detail: { id: a }, bubbles: true, composed: true }));

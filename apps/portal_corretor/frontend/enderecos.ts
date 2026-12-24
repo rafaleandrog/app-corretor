@@ -120,9 +120,10 @@ export const REDIRECIONAMENTOS: readonly Redirecionamento[] = [
   { de: '/ajustes/atendimento', para: '/ajustes?aba=atendimento' },
   { de: '/ajustes/privacidade', para: '/ajustes?aba=privacidade' },
   { de: '/ajustes/negociador', para: '/ajustes?aba=negociador' },
-  { de: '/ajustes/mensageiro', para: '/ajustes?aba=agentes&agente=mensageiro' },
-  { de: '/ajustes', quando: comAba('conectar-agente'), troca: ['aba', 'agente'], para: '/ajustes?aba=agentes&agente=meu_agente' },
-  { de: '/ajustes', quando: comAba('atendente'), troca: ['aba', 'agente'], para: '/ajustes?aba=agentes&agente=atendente_site' },
+  // A aba do agente (`secao`, telas/agentes.ts) é do destino: a que sobrou no endereço antigo sai.
+  { de: '/ajustes/mensageiro', troca: ['aba', 'agente', 'secao'], para: '/ajustes?aba=agentes&agente=mensageiro' },
+  { de: '/ajustes', quando: comAba('conectar-agente'), troca: ['aba', 'agente', 'secao'], para: '/ajustes?aba=agentes&agente=meu_agente&secao=conectar' },
+  { de: '/ajustes', quando: comAba('atendente'), troca: ['aba', 'agente', 'secao'], para: '/ajustes?aba=agentes&agente=atendente_site&secao=ajustes' },
 ];
 
 const partir = (endereco: string): [string, string] => {

@@ -313,14 +313,13 @@ test('#40: importação em lotes que cabem no corpo do shell, com o número da l
   assert.match(fonte, /Vem de outro CRM\? Exporte os clientes em CSV, escolha Planilha e confira as colunas\./);
 });
 
-test('P17: Ligado · Pausar no cabeçalho; estilo em cartões; Testar em bolhas com o selo; auditável ao salvar os ajustes', async () => {
+test('P17: a chave no cartão de estado; estilo em cartões; Testar com o selo; o convite com a política; auditável ao salvar os ajustes', async () => {
   const fonte = readFileSync(resolve(RAIZ, 'frontend/telas/negociador-ajustes.ts'), 'utf8');
-  assert.match(fonte, /<urbi-grid min="260px">/);
-  assert.match(fonte, /\{c\.ligado \? 'Pausar' : 'Ligar'\}/);
+  assert.match(fonte, /<urbi-toggle \.checked=\$\{live\(ligado\)\}/);
+  assert.match(fonte, /this\.gravar\(\{ ligado \}/);
   assert.match(fonte, /escolhaUnica\(estilos/);
   assert.match(fonte, /SELO_SIGILO/);
   assert.match(fonte, /CONVITE_MULTI_USUARIO_BLOQUEADO/);
-  assert.doesNotMatch(fonte, /urbi-toggle|\bpequeno\b/);
   const eventos: { tipo: string; payload: any }[] = [];
   const barramento = { publicar: async (tipo: string, payload: any) => (eventos.push({ tipo, payload }), { id: 1 }) };
   const banco = new BancoFalso({ ...UNICOS, config_negociador: ['chave'] });
