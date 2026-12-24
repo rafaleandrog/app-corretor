@@ -43,11 +43,12 @@ window.urbiVerso = {
       meu_perfil: { creci: window.comCreci ? 'DF-12345-F' : null, telefone: '61999990000' },
     };
     if (caminho === '/estudio/marca') return { cor_primaria: '#123456', cor_secundaria: '#abcdef', estilo: 'moderno', assinatura: null, logo_url: null, referencias: [] };
-    if (caminho === '/negociador/config') return { ligado: true, conduz_padrao: 'ia', gatilhos: { etapa_proposta: true, pedido_desconto: true, reacao_preco: false, oferta_registrada: true }, estilo: 'cooperativo', instrucoes_corretor: null, versao: 0, ...(op?.body ? JSON.parse(op.body) : {}) };
+    if (caminho === '/negociador/config') return { ligado: window.LIGADO ?? true, conduz_padrao: window.CONDUZ ?? 'ia', gatilhos: { etapa_proposta: true, pedido_desconto: true, reacao_preco: false, oferta_registrada: true }, estilo: 'cooperativo', instrucoes_corretor: null, versao: 0, ...(op?.body ? JSON.parse(op.body) : {}) };
     if (caminho === '/negociador/objecoes') return { dados: [
       { categoria: 'preco', titulo: 'Preço', fala_cliente: 'Está caro', padrao: { pergunta_exploracao: 'P', resposta_base: 'R', proximo_passo: 'N' }, minha: null, usando: 'padrao' },
       { categoria: 'vou_pensar', titulo: 'Vou pensar', fala_cliente: 'Vou pensar', padrao: { pergunta_exploracao: 'P', resposta_base: 'R', proximo_passo: 'N' }, minha: { pergunta_exploracao: 'p', resposta_base: 'r', proximo_passo: 'n' }, usando: 'corretor' },
     ] };
+    if (caminho === '/agentes' && window.OS_AGENTES) return { agentes: window.OS_AGENTES, precisa_de_voce: 0 };
     if (caminho === '/agentes') return { agentes: [{ modelo: 'negociador', nome: 'Negociador', estado: 'ligado', pode_ligar: true, funcao: '', habilidades: [], contexto_liberado: [], nunca_entra: [], permissoes: [], versao: 7,
       delegacoes: [{ verbo: 'negociar', rotulo: 'Responder contraproposta', delegavel: true, delegado: false }, { verbo: 'aceite_final', rotulo: 'Aceitar o acordo final', delegavel: false, cadeado: 'Sempre você.' }],
       limite: { dia: 300, usados_hoje: 4, min: 1, max: 1000 }, uso_mes: null }], precisa_de_voce: 0 };
@@ -195,14 +196,20 @@ test('Ajustes no Chromium: menu em grupos à esquerda, seção à direita, ?aba=
     assert.deepEqual(await pagina.evaluate(() => (window as any).todos(document, 'urbi-abas')[0].abas.map((a: any) => a.label)), ['Quando entra', 'Estilo e regras', 'Instruções e objeções', 'Testar']);
     assert.doesNotMatch(r.centro, /CRECI/);
     // Quando entra: os quatro gatilhos de 10.9.4 (F3), quem conduz (em Equipe), a permissão, o limite e os números.
-    for (const t of ['Quando ele entra', 'Sem mandato, a conversa de preço vem para você.', 'As negociações novas começam com o Negociador IA', 'Mudar em Equipe', 'O que ele faz sozinho', 'Limite por dia', 'Hoje ele usou 4 de 300 .', 'Custo estimado por rodada']) assert.ok(r.centro.includes(t), t);
+    for (const t of ['Quando ele entra', 'Sem mandato, a conversa de preço vem para você.', 'As negociações novas começam com o Negociador IA', 'Mudar em Equipe', 'O que ele faz sozinho', 'Limite por dia', 'Hoje ele usou 4 de 300 .', 'Este mês', 'Custo estimado por rodada']) assert.ok(r.centro.includes(t), t);
     const marcados = await pagina.evaluate(() => (window as any).todos(document, 'urbi-checkbox').map((c: any) => c.hasAttribute('marcado')));
     assert.deepEqual(marcados, [true, true, false, true]);
     await pagina.evaluate(() => (window as any).todos(document, 'urbi-checkbox')[3].dispatchEvent(new CustomEvent('urbi:checkbox-change', { detail: { marcado: false } })));
     await esperar();
     assert.ok((await chamadas()).includes('PUT /negociador/config {"gatilhos":{"oferta_registrada":false}}'));
     // Os números do mês: 12 rodadas e 6 de 8 decididas sem edição.
-    assert.deepEqual(await pagina.evaluate(() => (window as any).todos(document, 'urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])), [['Rodadas este mês', '12'], ['Aprovadas sem edição', '6 de 8']]);
+    assert.deepEqual(await pagina.evaluate(() => (window as any).todos(document, 'urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])), [['Rodadas', '12'], ['Aprovadas sem edição', '6 de 8']]);
+    // Os números e o custo por rodada ficam juntos, no cartão "Este mês".
+    assert.match(await pagina.evaluate(() => {
+      const w = window as any;
+      const card = w.todos(document, 'urbi-card').find((c: any) => c.getAttribute('titulo') === 'Este mês');
+      return `${w.todos(card, 'urbi-kpi').length} ${w.profundo(card)}`;
+    }), /^2 Este mês Custo estimado por rodada/);
     // A permissão grava pelo PATCH do agente, com a versão; o verbo travado não tem gesto.
     await pagina.evaluate(() => {
       const w = window as any;
@@ -350,6 +357,115 @@ test('Ajustes no Chromium: menu em grupos à esquerda, seção à direita, ?aba=
     assert.deepEqual(erros, [], 'sem erro de página');
   } finally {
     await navegador.close();
+  }
+});
+
+/** Sobe a tela de Ajustes numa página vazia; `antes` define o que a rota falsa responde. */
+async function abrirAjustes(pw: any, fazer: (pagina: any, ir: (caminho: string) => Promise<void>) => Promise<void>, antes: Record<string, unknown>) {
+  const pacote = await build({
+    stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    tsconfig: 'tsconfig.json',
+    logLevel: 'silent',
+  });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${PROFUNDO}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
+    const erros: string[] = [];
+    pagina.on('pageerror', (e: Error) => erros.push(e.message));
+    await pagina.addInitScript((v: Record<string, unknown>) => Object.assign(window, v), antes);
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    await fazer(pagina, async (caminho) => {
+      await pagina.goto(`${ORIGEM}/portal_corretor${caminho}`);
+      await pagina.waitForTimeout(80);
+    });
+    assert.deepEqual(erros, [], 'sem erro de página');
+  } finally {
+    await navegador.close();
+  }
+}
+
+const agente = (modelo: string, extra: Record<string, unknown> = {}) => ({
+  modelo, nome: modelo, estado: 'ligado', pode_ligar: true, funcao: '', habilidades: ['Ler'], contexto_liberado: [], nunca_entra: [], permissoes: [], versao: 1,
+  delegacoes: null, limite: null, uso_mes: null, ...extra,
+});
+
+test('endereço antigo de agente abre a aba dele, também com o app aberto, e a escolha depois fica', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  await abrirAjustes(pw, async (pagina, ir) => {
+    // Os parâmetros em ordem: a posição de cada um na barra não importa.
+    const aberta = () => pagina.evaluate(() => {
+      const q = new URLSearchParams(location.search);
+      q.sort();
+      return [`${location.pathname}?${q}`, (window as any).todos(document, 'urbi-abas')[0]?.getAttribute('ativa') ?? null];
+    });
+    // Sem recarregar: o endereço muda com a tela já montada.
+    const chegar = async (caminho: string) => {
+      await pagina.evaluate((c: string) => {
+        history.replaceState(null, '', `/portal_corretor${c}`);
+        (window as any).desenhar();
+      }, caminho);
+      await pagina.waitForTimeout(80);
+    };
+    const meu = '/portal_corretor/ajustes?aba=agentes&agente=meu_agente&secao=';
+    const mensageiro = '/portal_corretor/ajustes?aba=agentes&agente=mensageiro';
+    const atendente = '/portal_corretor/ajustes?aba=agentes&agente=atendente_site&secao=';
+    await ir('/ajustes?aba=conectar-agente&secao=o-que-faz');
+    assert.deepEqual(await aberta(), [`${meu}conectar`, 'conectar']);
+    await pagina.evaluate(() => (window as any).todos(document, 'urbi-abas')[0].dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: 'o-que-faz' } })));
+    await pagina.waitForTimeout(80);
+    await pagina.evaluate(() => (window as any).desenhar());
+    await pagina.waitForTimeout(80);
+    assert.deepEqual(await aberta(), [`${meu}o-que-faz`, 'o-que-faz']);
+    await pagina.reload();
+    await pagina.waitForTimeout(80);
+    assert.deepEqual(await aberta(), [`${meu}o-que-faz`, 'o-que-faz'], 'recarregar mantém a aba escolhida');
+    await chegar('/ajustes?aba=conectar-agente');
+    assert.deepEqual(await aberta(), [`${meu}conectar`, 'conectar'], 'com o mesmo agente já aberto');
+    await chegar('/ajustes?aba=atendente&secao=conectar');
+    assert.deepEqual(await aberta(), [`${atendente}ajustes`, 'ajustes']);
+    await ir('/ajustes?aba=atendente');
+    assert.deepEqual(await aberta(), [`${atendente}ajustes`, 'ajustes']);
+    for (const c of ['/ajustes/mensageiro', '/ajustes?aba=mensageiro&secao=conectar']) {
+      await ir(c);
+      assert.equal((await aberta())[0], mensageiro, c);
+    }
+  }, { OS_AGENTES: [agente('meu_agente'), agente('atendente_site'), agente('mensageiro')] });
+});
+
+test('Negociador desligado: seção, Quando entra e Equipe dizem que o corretor conduz', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const casos: [boolean, string, string, string][] = [
+    [false, 'ia', 'as negociações novas começam conduzidas por você.', 'As negociações novas começam conduzidas por você.'],
+    [false, 'humano', 'as negociações novas começam conduzidas por você.', 'As negociações novas começam conduzidas por você.'],
+    [true, 'ia', 'a IA conduz por padrão.', 'As negociações novas começam com o Negociador IA.'],
+    [true, 'humano', 'uma pessoa conduz por padrão.', 'As negociações novas começam com uma pessoa da sua equipe.'],
+  ];
+  for (const [ligado, conduz, naSecao, naAba] of casos) {
+    await abrirAjustes(pw, async (pagina, ir) => {
+      const tela = () => pagina.evaluate(() => (window as any).profundo(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]')));
+      // A frase da seção usa o estado do menu, lido ao entrar.
+      await ir('/ajustes?aba=negociador');
+      await pagina.evaluate(() => (window as any).desenhar());
+      await pagina.waitForTimeout(80);
+      let texto: string = await tela();
+      assert.ok(texto.includes(naSecao), `${ligado} ${conduz}: ${texto}`);
+      assert.ok(texto.includes(naAba), `${ligado} ${conduz}: ${texto}`);
+      const deOutro = /a IA conduz|uma pessoa conduz|começam com |vão para uma pessoa|começa conduzida pelo Negociador|Padrão em todo negócio/;
+      if (!ligado) assert.doesNotMatch(texto, deOutro);
+      await ir('/ajustes?aba=equipe');
+      texto = await tela();
+      if (!ligado) {
+        assert.match(texto, /começam conduzidas por você/);
+        assert.doesNotMatch(texto, deOutro);
+      }
+    }, { LIGADO: ligado, CONDUZ: conduz });
   }
 });
 

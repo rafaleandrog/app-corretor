@@ -111,7 +111,9 @@ export function linhaDeEstado(id: AbaAjustes, e: EstadoAjustes = {}): string {
     case 'instagram':
       return linhaDeEstado('conexoes', e);
     case 'equipe':
-      return e.negociador ? `Negociador ${e.negociador.conduz_padrao === 'humano' ? 'com uma pessoa' : 'IA'} · ${e.negociador.ligado ? 'ativo' : 'pausado'}` : 'quem negocia por você';
+      if (!e.negociador) return 'quem negocia por você';
+      // Desligado, quem conduz os negócios novos é o corretor, qualquer que seja o padrão gravado.
+      return e.negociador.ligado ? `Negociador ${e.negociador.conduz_padrao === 'humano' ? 'com uma pessoa' : 'IA'} · ativo` : 'você conduz · Negociador pausado';
     case 'avisos':
       return e.avisos ? `${e.avisos.ligadas} de ${e.avisos.total} regras ligadas` : 'regras prontas do app';
     case 'negociador':

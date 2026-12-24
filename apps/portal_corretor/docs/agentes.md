@@ -17,13 +17,13 @@ agente novo.
 direita, de cima para baixo:
 
 - **O resumo do dia** (do Porteiro): **Lidas hoje**, **Resolvidas sem você** e **Passadas a você**; "—" quando o
-  app ainda não somou.
+  app ainda não somou. Logo abaixo, numa linha, quantas negociações esperam a sua decisão, com o atalho
+  **Ver em Para você**.
 - **Os cinco agentes em cartões** (três por linha; no celular, um embaixo do outro): Porteiro, Mensageiro,
-  Negociador, Meu agente e Atendente do site. Cada um traz o que ele faz, em uma frase, o estado, a conexão
-  (**Conectado** ou **Sem sinal**; pare em cima para ver o último sinal) e **Abrir**. Só o Negociador e o Atendente
-  do site têm a chave de ligar. O que atrapalha o agente (fora do ar, IA indisponível, Página fora do ar) aparece
+  Negociador, Meu agente e Atendente do site. Cada um traz o que ele faz, em uma frase, o estado e **Abrir**. Os
+  do Porteiro, do Mensageiro e do Negociador trazem também a conexão (**Conectado** ou **Sem sinal**; pare em cima
+  para ver o último sinal). Só o Negociador e o Atendente do site têm a chave de ligar. O que atrapalha o agente (fora do ar, IA indisponível, Página fora do ar) aparece
   no próprio cartão.
-- **Para você**: quantas negociações esperam a sua decisão, com o atalho **Ver em Para você**.
 - **O aviso de custo**, sempre visível: "Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o
   agente lê vai para essa conta. O Negociador recebe o mandato da negociação que você delegou a ele (o mínimo que o
   proprietário aceita, o alvo e a alternativa) para negociar dentro do limite; o Porteiro e o Mensageiro nunca
@@ -33,7 +33,9 @@ direita, de cima para baixo:
 `/ajustes?aba=agentes&agente=<agente>`. No alto, o cartão de estado, com a chave de quem tem, e o que ele fez hoje.
 Embaixo, só as partes que existem para aquele agente, em abas quando há mais de uma:
 
-- Porteiro: sem chave e sem abas: ele só lê e diz o que fazer. A tela diz o que acontece sempre.
+- Porteiro: sem chave e sem abas: ele só lê e diz o que fazer. A tela diz o que acontece sempre. Sem a conexão
+  ativa, avisa que ele chega com a conexão dos agentes e que, até lá, as entradas são classificadas pela regra do
+  app; com a conexão ativa, diz que ele está sempre ligado.
 - Mensageiro: as permissões; sem chave enquanto a conexão do WhatsApp não chega.
 - Negociador: **O que faz** · **Permissões** (com o limite por dia) · **Histórico**.
 - Meu agente: **O que faz** · **Conectar** (o endereço, como ativar e a ajuda).
@@ -51,7 +53,7 @@ O que cada parte tem:
 A chave e as permissões gravam na hora. Se a gravação falhar, a chave volta ao que estava e a tela avisa.
 
 Se outra pessoa mudar os mesmos ajustes ao mesmo tempo, a tela avisa "Alguém mudou estes ajustes agora.
-Recarregamos para você." e mostra o que está gravado.
+Recarregamos para você." e mostra o que está gravado, inclusive no campo do limite.
 
 ## Os agentes
 

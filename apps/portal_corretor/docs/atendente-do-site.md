@@ -12,6 +12,9 @@ Página.
 
 ## Como ligar
 
+A tela dele fica em **Ajustes › Agentes › Atendente do site** (também em `/ajustes?aba=atendente`, que abre
+na aba **Ajustes**).
+
 1. Publique a **Página** (o Atendente só funciona com ela no ar).
 2. Em **Ajustes › Agentes**, ligue a chave do cartão **Atendente do site**.
 3. Pronto: a sua Página e as fichas dos imóveis ganham o botão **Perguntar** no canto de baixo, à

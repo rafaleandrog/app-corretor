@@ -115,10 +115,14 @@ export const COMO_FUNCIONAM = [
 export const frasePrecisa = (n: number) => (n === 0 ? 'Nenhuma negociação esperando você.' : n === 1 ? '1 negociação esperando você' : `${n} negociações esperando você`);
 
 /** O que o app e o Porteiro fazem sempre: não há chave. */
-const SEMPRE: { o_que: string; quem: string }[] = [
+const SEMPRE: { o_que: string; quem: string; enquanto_nao_chega?: string }[] = [
   { o_que: 'Anota na linha do tempo o que aconteceu', quem: 'O app registra sempre' },
-  { o_que: 'Passa a decisão para você', quem: 'O Porteiro faz sempre que não cabe a um agente' },
+  // Com o Porteiro ainda por chegar (`aindaPorChegar`), a linha não diz que é ele quem faz.
+  { o_que: 'Passa a decisão para você', quem: 'O Porteiro faz sempre que não cabe a um agente', enquanto_nao_chega: 'Sempre que não cabe a um agente' },
 ];
+
+/** A frase de estado de quem ainda não conectou (a rota a manda sempre no Porteiro, conectado ou não). */
+const aindaPorChegar = (a: AgenteTela) => (a.conexao?.ativa ? null : a.texto_estado);
 
 /** A chave só existe onde a rota deixa ligar e o estado não é fixo (o Mensageiro, "em breve", não tem). */
 export const temChave = (a: AgenteTela) => a.pode_ligar === true && a.modelo !== 'porteiro' && (a.estado === 'ligado' || a.estado === 'desligado');
@@ -198,6 +202,8 @@ export abstract class ControlesDeAgente extends LitElement {
   }
 
   protected async carregar() {
+    // Conta trocada: esta seção não lê mais nada (o pedido sairia já com a conta nova).
+    if (!this.vida.vivo()) return;
     this.falha = null;
     try {
       const r = await this.vida.esperar(chamarApi('/agentes'));
@@ -227,6 +233,8 @@ export abstract class ControlesDeAgente extends LitElement {
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       this.emVoo = null;
+      // Recusado: o limite volta ao gravado, que é relido abaixo.
+      this.limite = undefined;
       if ((e as { codigo?: string })?.codigo === 'VERSAO_CONFLITO') urbiVerso.notificar(FRASE_CONFLITO, 'info');
       else await urbiVerso.alertar({ titulo: 'Não foi possível salvar', mensagem: mensagemDeErro(e), tipo: 'erro' });
       await this.carregar();
@@ -390,7 +398,8 @@ export class PcAjustesAgentes extends ControlesDeAgente {
 
   private async carregarHistorico(pagina: number) {
     const modelo = this.aberto;
-    if (!modelo || this.historicoLendo) return;
+    // Sem a guarda da conta, `updated()` releria sem parar depois da troca.
+    if (!modelo || this.historicoLendo || !this.vida.vivo()) return;
     this.historicoLendo = true;
     this.historicoFalha = null;
     try {
@@ -472,21 +481,20 @@ export class PcAjustesAgentes extends ControlesDeAgente {
     </urbi-grid>`;
   }
 
+  /** Negociações esperando o corretor, logo abaixo de "Passadas a você". */
   private paraVoce() {
-    return html`<urbi-card expandir titulo="Para você" icone="fa-solid fa-hand">
-      <urbi-stack>
-        <urbi-prosa papel="secundario">${this.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(this.precisa)}</urbi-prosa>
-        <urbi-linha justificar="fim"><urbi-botao variante="texto" pequeno href=${urbiVerso.href('/para-voce')}>Ver em Para você</urbi-botao></urbi-linha>
-      </urbi-stack>
-    </urbi-card>`;
+    return html`<urbi-linha justificar="fim" alinhar="centro" quebrar>
+      <urbi-prosa papel="secundario">${this.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(this.precisa)}</urbi-prosa>
+      <urbi-botao variante="texto" pequeno href=${urbiVerso.href('/para-voce')}>Ver em Para você</urbi-botao>
+    </urbi-linha>`;
   }
 
   private cartoes() {
     return html`<urbi-stack>
       ${this.resumoDoDia()}
+      ${this.paraVoce()}
       <urbi-grid min="250px" sem-expandir>
         ${ORDEM.map((m) => this.um(m)).filter((a): a is AgenteTela => !!a).map((a) => this.cartao(a))}
-        ${this.paraVoce()}
       </urbi-grid>
       <urbi-banner variante="info">${AVISO_CUSTO}</urbi-banner>
     </urbi-stack>`;
@@ -506,7 +514,7 @@ export class PcAjustesAgentes extends ControlesDeAgente {
       chave = this.chave(a);
     } else if (a.modelo === 'porteiro') {
       titulo = 'Só classifica';
-      apoio = 'Está sempre ligado: não há o que ligar nem desligar.';
+      apoio = aindaPorChegar(a) || 'Está sempre ligado: não há o que ligar nem desligar.';
     } else if (a.modelo === 'mensageiro') {
       titulo = a.texto_estado ? semPonto(a.texto_estado) : titulo;
       apoio = 'O que você liberar abaixo já fica gravado.';
@@ -603,7 +611,7 @@ export class PcAjustesAgentes extends ControlesDeAgente {
   private agenteAberto(a: AgenteTela) {
     const partes = partesDoAgente(a);
     const corpo = !partes.length
-      ? html`<urbi-card titulo="O que acontece sempre" icone="fa-solid fa-lock">${lista(SEMPRE.map((s) => linhaComFim(nothing, s.o_que, s.quem, nothing)))}</urbi-card>`
+      ? html`<urbi-card titulo="O que acontece sempre" icone="fa-solid fa-lock">${lista(SEMPRE.map((s) => linhaComFim(nothing, s.o_que, (aindaPorChegar(a) && s.enquanto_nao_chega) || s.quem, nothing)))}</urbi-card>`
       : partes.length === 1
         ? this.conteudo(a, partes[0])
         : html`<urbi-abas .abas=${partes.map((id) => ({ id, label: ROTULO_PARTE[id] }))} ativa=${this.parte}

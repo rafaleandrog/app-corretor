@@ -320,6 +320,9 @@ export class PcAjustesNegociador extends LitElement {
 
   private quandoEntra(c: Config) {
     const n = this.numeros;
+    const conduz = !c.ligado
+      ? 'As negociações novas começam conduzidas por você.'
+      : `As negociações novas começam com ${c.conduz_padrao === 'humano' ? 'uma pessoa da sua equipe' : 'o Negociador IA'}.`;
     return html`<urbi-card titulo="Quando ele entra" icone="fa-solid fa-bolt">
         <urbi-stack>
           ${GATILHOS_EM_USO.map(
@@ -329,17 +332,21 @@ export class PcAjustesNegociador extends LitElement {
           )}
           <urbi-prosa papel="dica">Ele só negocia onde você deu um mandato. Sem mandato, a conversa de preço vem para você.</urbi-prosa>
           <urbi-linha justificar="entre" alinhar="centro" quebrar>
-            <urbi-prosa papel="secundario">As negociações novas começam com ${c.conduz_padrao === 'humano' ? 'uma pessoa da sua equipe' : 'o Negociador IA'}.</urbi-prosa>
+            <urbi-prosa papel="secundario">${conduz}</urbi-prosa>
             <urbi-botao variante="texto" pequeno icone="fa-solid fa-arrow-right" href=${urbiVerso.href('/ajustes?aba=equipe')}>Mudar em Equipe</urbi-botao>
           </urbi-linha>
         </urbi-stack>
       </urbi-card>
       <pc-agente-controles></pc-agente-controles>
-      <urbi-grid min="150px" sem-expandir>
-        <urbi-kpi rotulo="Rodadas este mês" formato="texto" .valor=${n?.rodadas == null ? '—' : String(n.rodadas)}></urbi-kpi>
-        <urbi-kpi rotulo="Aprovadas sem edição" formato="texto" .valor=${n?.decididas ? `${n.aprovadas_sem_edicao} de ${n.decididas}` : '—'}></urbi-kpi>
-      </urbi-grid>
-      <urbi-prosa papel="dica">Custo estimado por rodada: ${CUSTO_POR_RODADA.toLowerCase()}.</urbi-prosa>`;
+      <urbi-card titulo="Este mês" icone="fa-solid fa-chart-column">
+        <urbi-stack>
+          <urbi-grid min="150px" sem-expandir>
+            <urbi-kpi rotulo="Rodadas" formato="texto" .valor=${n?.rodadas == null ? '—' : String(n.rodadas)}></urbi-kpi>
+            <urbi-kpi rotulo="Aprovadas sem edição" formato="texto" .valor=${n?.decididas ? `${n.aprovadas_sem_edicao} de ${n.decididas}` : '—'}></urbi-kpi>
+          </urbi-grid>
+          <urbi-prosa papel="dica">Custo estimado por rodada: ${CUSTO_POR_RODADA.toLowerCase()}.</urbi-prosa>
+        </urbi-stack>
+      </urbi-card>`;
   }
 
   private estiloERegras(c: Config) {
@@ -568,12 +575,14 @@ export class PcAjustesEquipe extends PcAjustesNegociador {
           <urbi-linha justificar="entre" alinhar="centro" quebrar>
             <urbi-stack expandir>
               <urbi-prosa><strong>Negociador</strong></urbi-prosa>
-              <urbi-prosa papel="secundario">Padrão em todo negócio. O aceite final é sempre seu.</urbi-prosa>
+              <urbi-prosa papel="secundario">${c.ligado ? 'Padrão em todo negócio. ' : ''}O aceite final é sempre seu.</urbi-prosa>
             </urbi-stack>
             <urbi-badge cor=${c.ligado ? 'sucesso' : 'alerta'}>${c.ligado ? 'Ativo' : 'Pausado'}</urbi-badge>
           </urbi-linha>
-          ${comPessoa ? html`<urbi-prosa papel="dica">Hoje as negociações novas vão para uma pessoa da equipe.</urbi-prosa>` : nothing}
-          ${temPessoa || comPessoa ? this.quemConduz(c) : nothing}
+          ${comPessoa && c.ligado ? html`<urbi-prosa papel="dica">Hoje as negociações novas vão para uma pessoa da equipe.</urbi-prosa>` : nothing}
+          ${temPessoa || comPessoa
+            ? this.quemConduz(c)
+            : c.ligado ? nothing : html`<urbi-prosa papel="dica">Desligado: nada entra sozinho e as negociações novas começam conduzidas por você.</urbi-prosa>`}
           ${this.semMultiUsuario || this.equipe?.indisponivel ? this.pessoas() : nothing}
           <urbi-linha justificar="fim"><urbi-botao variante="texto" icone="fa-solid fa-arrow-right" href=${urbiVerso.href('/ajustes?aba=negociador')}>Ajustar o Negociador</urbi-botao></urbi-linha>
         </urbi-stack>

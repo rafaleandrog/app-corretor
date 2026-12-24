@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
-import { AVISO_CUSTO } from '../frontend/telas/agentes';
-import { CATALOGO_AGENTES, DELEGACOES_POR_MODELO } from '../comum/agentes';
+import { CARTAO_PORTEIRO, CATALOGO_AGENTES, DELEGACOES_POR_MODELO } from '../comum/agentes';
 
 // Ajustes › Agentes (rodada 5, R5-22, roteiro § 7.2) no DOM de verdade (Chromium): os números do dia, os cinco
 // cartões (a chave só onde a rota deixa) e o aviso de custo; o agente aberto por `?agente=`, com o nome e o
@@ -21,6 +20,11 @@ function playwright(): any {
 }
 
 const ORIGEM = 'https://app.exemplo';
+// Por extenso, e não pela constante da tela: apagar uma frase derruba o teste.
+const AVISOS = [
+  'Cada agente roda na sua conta de IA: você conecta e o custo é seu. O que o agente lê vai para essa conta.',
+  'O Negociador recebe o mandato da negociação que você delegou a ele (o mínimo que o proprietário aceita, o alvo e a alternativa) para negociar dentro do limite; o Porteiro e o Mensageiro nunca recebem esses valores.',
+];
 const delegacoes = (m: 'negociador' | 'mensageiro') => JSON.stringify(DELEGACOES_POR_MODELO[m].map((d) => ({ ...d, ...(d.delegavel ? { delegado: false } : {}) })));
 const listas = (m: 'negociador' | 'meu_agente' | 'atendente_site') => {
   const { nome, funcao, habilidades, contexto_liberado, nunca_entra, texto_estado } = CATALOGO_AGENTES[m];
@@ -64,8 +68,8 @@ window.banco = window.banco ?? {
   mensageiro: { modelo: 'mensageiro', nome: 'Mensageiro', estado: 'em_breve', pode_ligar: true, funcao: 'Atende pelo seu WhatsApp.', habilidades: [], contexto_liberado: [], nunca_entra: [], texto_estado: 'Chega com a conexão do WhatsApp.', permissoes: [],
     delegacoes: ${delegacoes('mensageiro')}, limite: null, uso_mes: null, versao: 0,
     conexao: { ativa: false, ultimo_sinal_em: null }, resumo_dia: { lidas: 17, resolvidas_sem_voce: 15, escaladas: 1, texto_fora_do_ar: window.fora ?? null } },
-  porteiro: { modelo: 'porteiro', nome: 'Porteiro', estado: 'em_breve', pode_ligar: false, funcao: 'Lê tudo.', habilidades: [], contexto_liberado: [], nunca_entra: [], texto_estado: null, permissoes: [], delegacoes: [], limite: null, uso_mes: null, versao: 0,
-    conexao: { ativa: true, ultimo_sinal_em: new Date().toISOString() }, resumo_dia: { lidas: window.semResumo ? null : 23, resolvidas_sem_voce: 18, escaladas: 2, texto_fora_do_ar: null } },
+  porteiro: { modelo: 'porteiro', nome: 'Porteiro', estado: 'em_breve', pode_ligar: false, funcao: 'Lê tudo.', habilidades: [], contexto_liberado: [], nunca_entra: [], texto_estado: ${JSON.stringify(CARTAO_PORTEIRO.texto_estado)}, permissoes: [], delegacoes: [], limite: null, uso_mes: null, versao: 0,
+    conexao: window.semConexao ? { ativa: false, ultimo_sinal_em: null } : { ativa: true, ultimo_sinal_em: new Date().toISOString() }, resumo_dia: { lidas: window.semResumo ? null : 23, resolvidas_sem_voce: 18, escaladas: 2, texto_fora_do_ar: null } },
 };
 const historico = Array.from({ length: 23 }, (_, i) => ({ em: new Date().toISOString(), negociacao_id: i, cliente_nome: 'Cliente ' + i, rotulo: 'Sugeriu contraproposta' }));
 window.urbiVerso = {
@@ -81,7 +85,7 @@ window.urbiVerso = {
     const [caminho] = rota.split('?');
     if (caminho === '/agentes') {
       if (window.leituraFalha) throw new Error('sem rede');
-      return { agentes: structuredClone(Object.values(window.banco)), precisa_de_voce: 2 };
+      return { agentes: structuredClone(Object.values(window.banco)), precisa_de_voce: window.semPrecisa ? null : 2 };
     }
     if (op?.method === 'PATCH') {
       const a = window.banco[caminho.split('/').pop()];
@@ -95,6 +99,10 @@ window.urbiVerso = {
       return structuredClone(a);
     }
     if (caminho === '/agentes/negociador/historico') {
+      // A espera curta de verdade faz uma releitura em laço aparecer como contagem, sem travar a página.
+      await new Promise((r) => setTimeout(r, 5));
+      await window.segurarHistorico;
+      if (window.historicoFalha) throw new Error('sem rede');
       const p = Number(new URLSearchParams(rota.split('?')[1]).get('pagina'));
       return { itens: historico.slice((p - 1) * 20, p * 20), total: 23, pagina: p };
     }
@@ -207,8 +215,10 @@ caso('os números do dia, os cinco cartões na ordem, a chave só onde a rota de
   assert.equal(r.ativa, 'agentes');
   assert.deepEqual(await c.p.evaluate(() => (window as any).todos('urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])), [['Lidas hoje', '23'], ['Resolvidas sem você', '18'], ['Passadas a você', '2']]);
   const cartoes = await c.p.evaluate(() => (window as any).todos('urbi-card', (window as any).tela()).map((x: any) => [x.getAttribute('titulo'), (window as any).todos('urbi-toggle', x).map((t: any) => t.ariaLabel)]));
-  assert.deepEqual(cartoes, [['Porteiro', []], ['Mensageiro', []], ['Negociador', ['Ligar o Negociador']], ['Meu agente', []], ['Atendente do site', ['Ligar o Atendente do site']], ['Para você', []]]);
-  for (const t of ['Só classifica', 'Chega com o WhatsApp', 'Ativação assistida', 'Ligado', 'Desligado', 'Conectado', 'Sem sinal', '2 negociações esperando você', 'Ver em Para você', AVISO_CUSTO]) assert.ok(r.texto.includes(t), t);
+  assert.deepEqual(cartoes, [['Porteiro', []], ['Mensageiro', []], ['Negociador', ['Ligar o Negociador']], ['Meu agente', []], ['Atendente do site', ['Ligar o Atendente do site']]]);
+  assert.equal(await c.p.evaluate(() => (window as any).todos('urbi-card', (window as any).todos('urbi-grid', (window as any).tela())[1]).length), 5, 'a grade tem um cartão por agente');
+  for (const t of ['Só classifica', 'Chega com o WhatsApp', 'Ativação assistida', 'Ligado', 'Desligado', 'Conectado', 'Sem sinal', '2 negociações esperando você', 'Ver em Para você', ...AVISOS]) assert.ok(r.texto.includes(t), t);
+  assert.equal(await c.p.evaluate(() => (window as any).botao('Ver em Para você').getAttribute('href')), '/portal_corretor/para-voce');
   assert.equal(r.estilos, 0, 'nenhum <style> nem style= na tela');
   const menu = await c.p.evaluate(() => (window as any).todos('urbi-nav')[0].secoes.flatMap((g: any) => g.itens).find((i: any) => i.id === 'agentes').descricao);
   assert.equal(menu, '1 ligado · 1 em breve');
@@ -223,6 +233,12 @@ caso('fora do ar, sem IA e Página fora do ar avisam no cartão; o Atendente blo
   await c.agir(() => (window as any).chave('Ligar o Atendente do site').click());
   assert.ok(!(await c.chamadas()).some((x) => x.startsWith('PATCH')));
 }, { antes: { fora: 'O Mensageiro ficou fora do ar das 9h às 10h.', semIa: true, bloqueio: 'pagina_fora_do_ar', semResumo: true } });
+
+caso('sem a contagem das negociações, a frase e o caminho para Para você continuam', async (c) => {
+  await c.abrir('?aba=agentes');
+  assert.match((await c.ler()).texto, /Negociações esperando você aparecem aqui\./);
+  assert.equal(await c.p.evaluate(() => (window as any).botao('Ver em Para você').getAttribute('href')), '/portal_corretor/para-voce');
+}, { antes: { semPrecisa: true } });
 
 caso('leitura que falha diz que falhou e não mostra cartão nenhum como ligado', async (c) => {
   await c.abrir('?aba=agentes');
@@ -273,6 +289,9 @@ caso('conta trocada com a gravação em voo: a resposta não muda a tela, não a
     w.chamadas = [];
     w.soltar();
   });
+  // A resposta (desligado) é da conta antiga: a chave e o selo seguem com o que estava na tela.
+  assert.equal(await c.p.evaluate(() => (window as any).chave('Ligar o Negociador').checked), true);
+  assert.ok(!(await c.p.evaluate(() => (window as any).profundo((window as any).cartao('Negociador')))).includes('Desligado'));
   await c.agir(() => (window as any).chave('Ligar o Atendente do site').click());
   assert.deepEqual((await c.chamadas()).filter((x) => /^(PATCH|ALERTAR|NOTIFICAR)/.test(x)), []);
 });
@@ -289,7 +308,7 @@ caso('Mensageiro: abre pelo cartão e por /ajustes/mensageiro, sem chave nem aba
   assert.match(r.texto, /Hoje: 17 lidas · 15 resolvidas sem você · 1 passadas a você/);
   assert.match(r.texto, /O que ele faz sozinho · 0 de 7/);
   assert.equal(await c.p.evaluate(() => !!(window as any).chave('Ligar o Mensageiro')), false);
-  await c.agir(() => (window as any).chave('Deixar o Mensageiro fazer: Responder clientes')?.click() ?? (window as any).todos('urbi-toggle').find((t: any) => !t.hasAttribute('disabled')).click());
+  await c.agir(() => (window as any).chave('Deixar o Mensageiro fazer: Responder clientes').click());
   assert.ok((await c.chamadas()).includes('PATCH /agentes/mensageiro {"delegacoes":{"responder":true},"versao":0}'), JSON.stringify(await c.chamadas()));
   assert.match((await c.ler()).texto, /O que ele faz sozinho · 1 de 7/);
   for (const e of ['?aba=mensageiro', '/mensageiro']) {
@@ -325,13 +344,21 @@ caso('nenhum verbo travado destrava: nem por clique, nem por teclado, nem pelo e
   }
 });
 
-caso('Porteiro: nenhuma chave e nenhuma aba; o que ele e o app fazem sempre', async (c) => {
+caso('Porteiro ainda sem conexão: mostra o texto de estado e não atribui a ele o que o app faz', async (c) => {
   await c.abrir('?aba=agentes&agente=porteiro');
   const r = await c.ler();
   assert.equal(r.cabecalho.titulo, 'Porteiro');
   assert.deepEqual(r.abas, []);
   assert.equal(await c.p.evaluate(() => (window as any).todos('urbi-toggle').length), 0);
-  for (const t of ['Só classifica', 'Anota na linha do tempo o que aconteceu', 'Passa a decisão para você', 'Hoje: 23 lidas']) assert.ok(r.texto.includes(t), t);
+  for (const t of ['Só classifica', 'Chega com a conexão dos agentes. Até lá, as entradas são classificadas pela regra do app.', 'Anota na linha do tempo o que aconteceu', 'Passa a decisão para você', 'Sempre que não cabe a um agente', 'Hoje: 23 lidas']) assert.ok(r.texto.includes(t), t);
+  assert.doesNotMatch(r.texto, /sempre ligado|O Porteiro faz sempre/);
+}, { antes: { semConexao: true } });
+
+caso('Porteiro conectado: diz que está sempre ligado, sem dizer que ainda chega', async (c) => {
+  await c.abrir('?aba=agentes&agente=porteiro');
+  const r = await c.ler();
+  for (const t of ['Está sempre ligado: não há o que ligar nem desligar.', 'O Porteiro faz sempre que não cabe a um agente']) assert.ok(r.texto.includes(t), t);
+  assert.doesNotMatch(r.texto, /Chega com a conexão dos agentes/);
 });
 
 caso('Negociador aberto: as três partes, a permissão, o limite por dia e o histórico em páginas', async (c) => {
@@ -345,7 +372,7 @@ caso('Negociador aberto: as três partes, a permissão, o limite por dia e o his
   assert.equal(r.url, '/portal_corretor/ajustes?aba=agentes&agente=negociador&secao=permissoes');
   for (const t of ['O que ele faz sozinho · 0 de 1', 'pergunta antes', 'o que já foi enviado ao cliente não se desfaz', 'Limite por dia', 'Hoje ele usou 4 de 300 . Ao chegar no limite, a negociação passa para você.', '18.230 tokens no mês · custo em reais: —', 'pedido ao shell 27']) assert.ok(r.texto.includes(t), t);
   assert.equal(await c.p.evaluate(() => (window as any).todos('urbi-barra-progresso')[0].getAttribute('valor')), String(4 / 300));
-  await c.agir(() => (window as any).todos('urbi-toggle', (window as any).cartao('O que ele faz sozinho · 0 de 1'))[0].click());
+  await c.agir(() => (window as any).chave('Deixar o Negociador fazer: Responder contraproposta').click());
   assert.ok((await c.chamadas()).includes('PATCH /agentes/negociador {"delegacoes":{"negociar":true},"versao":3}'), JSON.stringify(await c.chamadas()));
   assert.match((await c.ler()).texto, /1 de 1 .*faz sozinho/);
   const limite = (valor: number | null) => c.agir((v: number | null) => (window as any).todos('urbi-input-numero')[0].dispatchEvent(new CustomEvent('urbi:input-numero-change', { detail: { valor: v } })), valor);
@@ -374,6 +401,61 @@ caso('Negociador aberto: as três partes, a permissão, o limite por dia e o his
   r = await c.ler();
   assert.equal(r.url, '/portal_corretor/ajustes?aba=negociador');
   assert.equal(r.ativa, 'negociador');
+});
+
+const leiturasDoHistorico = async (c: Contexto) => (await c.chamadas()).filter((x) => x.includes('/historico')).length;
+
+caso('conta trocada com o histórico em voo: nenhuma leitura nova', async (c) => {
+  await c.abrir('?aba=agentes&agente=negociador');
+  await c.agir(() => {
+    const w = window as any;
+    w.segurarHistorico = new Promise((r) => (w.soltarHistorico = r));
+  });
+  await c.aba('historico');
+  assert.equal(await leiturasDoHistorico(c), 1);
+  await c.agir(() => {
+    const w = window as any;
+    w.CONTA = 200;
+    w.soltarHistorico();
+  });
+  await c.p.waitForTimeout(200);
+  assert.equal(await leiturasDoHistorico(c), 1);
+});
+
+caso('histórico que falha: uma leitura só e "Tentar de novo"', async (c) => {
+  await c.abrir('?aba=agentes&agente=negociador&secao=historico');
+  await c.p.waitForTimeout(200);
+  assert.match((await c.ler()).texto, /Não deu para carregar o histórico\./);
+  assert.equal(await leiturasDoHistorico(c), 1);
+  await c.agir(() => {
+    (window as any).historicoFalha = false;
+    (window as any).botao('Tentar de novo').click();
+  });
+  assert.equal(await leiturasDoHistorico(c), 2);
+  assert.equal(await c.p.evaluate(() => (window as any).todos('urbi-lista', (window as any).cartao('O que ele fez'))[0].itens.length), 10);
+}, { antes: { historicoFalha: true } });
+
+caso('o limite digitado sobrevive à chave que grava; em conflito ou recusa, o campo volta ao gravado relido', async (c) => {
+  await c.abrir('?aba=agentes&agente=negociador&secao=permissoes');
+  const campo = () => c.p.evaluate(() => (window as any).todos('urbi-input-numero')[0].valor);
+  const digitar = () => c.agir(() => (window as any).todos('urbi-input-numero')[0].dispatchEvent(new CustomEvent('urbi:input-numero-change', { detail: { valor: 50 } })));
+  const tocar = () => c.agir(() => (window as any).chave('Deixar o Negociador fazer: Responder contraproposta').click());
+  await digitar();
+  await tocar();
+  assert.equal(await campo(), 50);
+  await c.agir(() => {
+    const w = window as any;
+    w.banco.negociador.limite.dia = 120; // mudado em outro lugar
+    w.recusa = 'VERSAO_CONFLITO';
+    w.botao('Salvar o limite').click();
+  });
+  assert.equal(await campo(), 120);
+  await digitar();
+  await c.agir(() => {
+    (window as any).recusa = 'ERRO';
+    (window as any).botao('Salvar o limite').click();
+  });
+  assert.equal(await campo(), 120);
 });
 
 caso('Atendente do site: as partes dele, as regras fixas escritas e o limite; o que se digita sobrevive à troca de aba', async (c) => {
@@ -413,7 +495,7 @@ caso('Meu agente: o que pode, o endereço e o pedido de ativação; nenhum campo
   assert.match(copiados[1], /Acesso: leitura e escrita\.$/);
   await c.abrir('?aba=conectar-agente');
   r = await c.ler();
-  assert.equal(r.url, '/portal_corretor/ajustes?aba=agentes&agente=meu_agente');
+  assert.equal(r.url, '/portal_corretor/ajustes?aba=agentes&agente=meu_agente&secao=conectar');
   assert.equal(r.cabecalho.titulo, 'Meu agente');
 });
 

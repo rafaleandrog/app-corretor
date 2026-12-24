@@ -27,7 +27,7 @@ você). Se alguma leitura falhar, a frase é **"Não deu para conferir tudo agor
 | **Horário de atendimento** | **Prazos do atendimento**, abaixo |
 | **Privacidade** | O consentimento dos clientes (que fica na ficha de cada um) e **Exportar contatos** |
 | **Agentes** | Os agentes de IA da conta em cartões; **Abrir** leva à tela de cada um, com o que ele vê e faz, as permissões, o limite por dia, o uso e o histórico — ver [Agentes](agentes.md) e, para o **Meu agente**, [Conectar seu agente](conectar-seu-agente.md) |
-| **Negociador** | A chave de ligar e quatro abas: **Quando entra** (com a permissão, o limite por dia e os números do mês), **Estilo e regras**, **Instruções e objeções** e **Testar** — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) |
+| **Negociador** | A chave de ligar e quatro abas: **Quando entra** (com a permissão, o limite por dia e o cartão **Este mês**: os números e o custo por rodada), **Estilo e regras**, **Instruções e objeções** e **Testar** — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) |
 | **Equipe** | **Quem negocia por você** (o Negociador, padrão em todo negócio; o aceite final é sempre seu; havendo pessoa com acesso, quem conduz os negócios novos) e, só onde a instalação permite mais de uma pessoa por conta, **Negociador humano (opcional)** com **Convidar negociador** — ver [Negociador humano](negociacao.md#negociador-humano) |
 | **WhatsApp** | **Situação** (ainda não conectado; chega em breve) e **Botão na Página**: a chave **Mostrar o botão do WhatsApp na Página**, o seu número (que se muda em Seu perfil) e os **cliques no botão de WhatsApp da sua Página** nos últimos 30 dias. Não há botão para conectar |
 | **Instagram e Canva** | O Instagram (conectado: **Testar publicação** e, no menu "mais", **Desconectar**; com erro: **Reconectar**) e o Canva, que é só o atalho **Abrir o Canva** — ver [Instagram](conexoes.md) |
@@ -42,7 +42,9 @@ link direto, e recarregar a tela volta à mesma seção. Os endereços antigos c
 - `/conta`, `/ajustes/marca` e `?aba=marca` abrem Seu perfil;
 - `/ajustes/conexoes` e `?aba=conexoes` (o retorno do Instagram) abrem Instagram e Canva;
 - `/ajustes/<seção>` abre a seção (`/ajustes/funil`, `/ajustes/negociador`…);
-- `/ajustes/mensageiro` e `?aba=mensageiro` abrem Agentes com o Mensageiro aberto.
+- `/ajustes/mensageiro` e `?aba=mensageiro` abrem Agentes com o Mensageiro aberto;
+- `?aba=conectar-agente` abre o Meu agente na aba **Conectar**, e `?aba=atendente`, o Atendente do site na aba
+  **Ajustes**.
 
 ## Salvar em Seu perfil
 

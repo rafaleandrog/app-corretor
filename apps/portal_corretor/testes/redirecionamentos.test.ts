@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { contatoDoEndereco, enderecoDoAssistente, REDIRECIONAMENTOS, redirecionar, resolverEndereco } from '../frontend/enderecos';
-import { abaAtual } from '../frontend/telas/ajustes';
+import { abaAtual, normalizarAliasConectar } from '../frontend/telas/ajustes';
 import { TELAS_APP } from '../comum/assistente';
 
 // Endereços antigos da rodada 5 (roteiro § 12.4): um teste por linha da tabela. O esperado é escrito à mão, e
@@ -33,8 +33,8 @@ const LINHAS: [string, string | null, string?][] = [
   ['/ajustes/privacidade', '/ajustes?aba=privacidade'],
   ['/ajustes/negociador', '/ajustes?aba=negociador'],
   ['/ajustes/mensageiro', '/ajustes?aba=agentes&agente=mensageiro'],
-  ['/ajustes?aba=conectar-agente', '/ajustes?aba=agentes&agente=meu_agente'],
-  ['/ajustes?aba=atendente', '/ajustes?aba=agentes&agente=atendente_site'],
+  ['/ajustes?aba=conectar-agente', '/ajustes?aba=agentes&agente=meu_agente&secao=conectar'],
+  ['/ajustes?aba=atendente', '/ajustes?aba=agentes&agente=atendente_site&secao=ajustes'],
 ];
 const partes = (e: string): [string, string] => (e.includes('?') ? [e.slice(0, e.indexOf('?')), e.slice(e.indexOf('?'))] : [e, '']);
 
@@ -68,7 +68,7 @@ test('o retorno do Instagram leva `code` e `state` inteiros para a seção', () 
 test('a query que chegou vale mais que a do destino, e o resto dela segue', () => {
   assert.equal(redirecionar('/funil', '?busca=ana&visao=lista'), '/clientes?busca=ana&visao=lista');
   assert.equal(redirecionar('/desempenho', '?dias=90'), '/numeros?dias=90');
-  assert.equal(redirecionar('/ajustes', '?aba=conectar-agente&agente=x&y=1'), '/ajustes?y=1&aba=agentes&agente=meu_agente');
+  assert.equal(redirecionar('/ajustes', '?aba=conectar-agente&agente=x&y=1'), '/ajustes?y=1&aba=agentes&agente=meu_agente&secao=conectar');
   for (const [sub, busca] of [['/', ''], ['/clientes', '?item=7'], ['/ajustes', ''], ['/ajustes', '?aba=equipe'], ['/numeros', '?relatorio=resumo'], ['/assistente', '']]) {
     assert.equal(redirecionar(sub, busca), null, `${sub}${busca}`);
   }
@@ -118,4 +118,59 @@ test('o nome que o Assistente guarda não muda o cliente em foco, com o Funil ou
   }
   assert.equal(contatoDoEndereco('/funil', '?item=7'), 7);
   assert.equal(contatoDoEndereco('/funil', '?visao=funil&item=7'), 7);
+});
+
+/** Barra mínima: `replaceState` só troca o endereço. */
+function barra(endereco: string) {
+  const url = new URL(`/portal_corretor${endereco}`, 'https://instancia.exemplo');
+  const g = globalThis as Record<string, unknown>;
+  g.window = { location: url };
+  g.history = {
+    state: null,
+    replaceState(_e: unknown, _t: string, nova: string) {
+      const n = new URL(nova, url);
+      url.pathname = n.pathname;
+      url.search = n.search;
+    },
+  };
+  g.urbiVerso = {
+    subRota: () => url.pathname.replace(/^\/portal_corretor/, '') || '/',
+    href: (s: string) => `/portal_corretor${s}`,
+  };
+  return () => [url.pathname.replace(/^\/portal_corretor/, ''), Object.fromEntries(url.searchParams)];
+}
+
+/** [endereço antigo, agente, aba do agente]. */
+const DOS_AGENTES: [string, string, string?][] = [
+  ['/ajustes?aba=conectar-agente', 'meu_agente', 'conectar'],
+  ['/ajustes?aba=atendente', 'atendente_site', 'ajustes'],
+  ['/ajustes?aba=mensageiro', 'mensageiro'],
+  ['/ajustes/mensageiro', 'mensageiro'],
+];
+
+test('endereço antigo de agente abre na aba certa, também com `secao` velha e com o app já em Ajustes', () => {
+  for (const [antigo, agente, secao] of DOS_AGENTES) {
+    for (const sobra of ['', 'secao=historico', 'agente=negociador&secao=permissoes', 'y=1']) {
+      const de = sobra ? `${antigo}${antigo.includes('?') ? '&' : '?'}${sobra}` : antigo;
+      const esperado = { aba: 'agentes', agente, ...(secao ? { secao } : {}), ...(sobra === 'y=1' ? { y: '1' } : {}) };
+      // Pela tela (o app aberto em Ajustes não passa pela chegada).
+      const ler = barra(de);
+      normalizarAliasConectar();
+      assert.deepEqual(ler(), ['/ajustes', esperado], de);
+      // Pela chegada (a tabela); `?aba=mensageiro` não está nela.
+      const novo = redirecionar(...partes(de));
+      if (antigo === '/ajustes?aba=mensageiro') continue;
+      assert.deepEqual([partes(novo!)[0], Object.fromEntries(new URLSearchParams(partes(novo!)[1]))], ['/ajustes', esperado], de);
+    }
+  }
+});
+
+test('depois de chegar, a normalização não desfaz a troca de aba nem de agente', () => {
+  for (const busca of ['?aba=agentes&agente=meu_agente&secao=historico', '?aba=agentes&agente=atendente_site&secao=o-que-faz', '?aba=agentes&agente=negociador', '?aba=equipe', '?aba=__proto__']) {
+    const ler = barra(`/ajustes${busca}`);
+    const antes = ler();
+    normalizarAliasConectar();
+    assert.deepEqual(ler(), antes, busca);
+    assert.equal(redirecionar('/ajustes', busca), null, busca);
+  }
 });

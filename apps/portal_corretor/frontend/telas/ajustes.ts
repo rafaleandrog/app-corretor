@@ -19,17 +19,25 @@ import { agenteDaUrl, apresentacao } from './agentes.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
+/** Endereços que abrem um agente já na aba certa (`secao`, telas/agentes.ts): os mesmos destinos de enderecos.ts. */
+const ATALHOS_DE_AGENTE: Record<string, { agente: string; secao: string }> = {
+  [ALIAS_CONECTAR_AGENTE]: { agente: 'meu_agente', secao: 'conectar' },
+  atendente: { agente: 'atendente_site', secao: 'ajustes' },
+  mensageiro: { agente: 'mensageiro', secao: '' },
+};
+
 /**
- * `?aba=conectar-agente` (link da ajuda e do Assistente) abre Agentes › Meu agente (#298), e
- * `/ajustes/mensageiro` ou `?aba=mensageiro`, Agentes › Mensageiro: ele é um agente, não uma seção à parte.
+ * `?aba=conectar-agente` (link da ajuda e do Assistente), `?aba=atendente`, `?aba=mensageiro` e
+ * `/ajustes/mensageiro` abrem Agentes com o agente certo: nenhum deles é uma seção à parte. Vale também com o
+ * app já aberto em Ajustes. Depois a barra fica em `?aba=agentes`, e a troca de aba ou de agente segue livre.
  */
 export function normalizarAliasConectar() {
-  const abrir = (agente: string) => {
-    abaNaUrl('agentes', OPCOES_ABA_AJUSTES);
-    abaNaUrl(agente, { chave: 'agente' });
-  };
-  if (filtrosDaUrl().get('aba') === ALIAS_CONECTAR_AGENTE) abrir('meu_agente');
-  else if (abaAtual() === 'mensageiro') abrir('mensageiro');
+  const pedido = filtrosDaUrl().get('aba') ?? abaAtual();
+  if (!Object.hasOwn(ATALHOS_DE_AGENTE, pedido)) return;
+  const { agente, secao } = ATALHOS_DE_AGENTE[pedido];
+  abaNaUrl('agentes', OPCOES_ABA_AJUSTES);
+  abaNaUrl(agente, { chave: 'agente' });
+  abaNaUrl(secao, { chave: 'secao' });
 }
 
 /** A seção do endereço que está na barra agora: `?aba=` ou o apelido do caminho (`abaDaUrl`, frontend/visual.ts). */
@@ -54,7 +62,9 @@ function fraseDaSecao(aba: AbaAjustes, e: EstadoAjustes): string {
     case 'privacidade':
       return 'Os contatos são seus: você decide o que guardar e pode levar tudo.';
     case 'equipe':
-      return 'O Negociador conduz as propostas dentro do mandato de cada negociação.';
+      return e.negociador && !e.negociador.ligado
+        ? 'Negociador desligado: as negociações novas começam conduzidas por você.'
+        : 'O Negociador conduz as propostas dentro do mandato de cada negociação.';
     case 'whatsapp':
       return 'Ainda não conectado. Chega em breve.';
     case 'instagram': {
@@ -69,7 +79,9 @@ function fraseDaSecao(aba: AbaAjustes, e: EstadoAjustes): string {
       return fraseDosAgentes(e.agentes, e.hoje);
     case 'negociador': {
       const n = e.negociador;
-      return n ? `${n.ligado ? 'Ligado' : 'Desligado'} · estilo ${n.estilo} · ${n.conduz_padrao === 'humano' ? 'uma pessoa conduz' : 'a IA conduz'} por padrão.` : 'As propostas e contrapropostas, dentro do seu mandato.';
+      if (!n) return 'As propostas e contrapropostas, dentro do seu mandato.';
+      if (!n.ligado) return `Desligado · estilo ${n.estilo} · as negociações novas começam conduzidas por você.`;
+      return `Ligado · estilo ${n.estilo} · ${n.conduz_padrao === 'humano' ? 'uma pessoa conduz' : 'a IA conduz'} por padrão.`;
     }
     default:
       return '';
