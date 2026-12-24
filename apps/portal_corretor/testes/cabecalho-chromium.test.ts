@@ -18,7 +18,8 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/imoveis/novo', titulo: 'Novo imóvel', acoes: [] },
   { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Novo'], mais: ['Novo'] },
   { endereco: '/pagina', titulo: 'Página', acoes: [] },
-  { endereco: '/numeros', titulo: 'Conversão', acoes: [] },
+  { endereco: '/numeros', titulo: 'Início', acoes: ['Mais ações'], mais: ['Exportar CSV'] },
+  { endereco: '/numeros?relatorio=funil', titulo: 'Números', acoes: [] },
   { endereco: '/ajustes', titulo: 'Ajustes', acoes: [] },
   { endereco: '/ajustes?aba=agentes', titulo: 'Ajustes', acoes: [] },
 ];
@@ -238,8 +239,8 @@ test('Nova tarefa: a janela pede os campos, envia POST /atividades e, no Início
       ['/', ['GET /inicio '], false],
       ['/', ['GET /inicio '], true],
       // Na aba Agenda, a lista dos 14 dias e o cartão "Agenda de hoje" (do /inicio) mostram pendências.
-      ['/?aba=agenda', ['GET /atividades?status=pendente', 'GET /inicio '], false],
-      ['/?aba=agenda', ['GET /atividades?status=pendente', 'GET /inicio '], true],
+      ['/?aba=tarefas', ['GET /atividades?status=pendente', 'GET /inicio '], false],
+      ['/?aba=tarefas', ['GET /atividades?status=pendente', 'GET /inicio '], true],
       ['/clientes?visao=funil', null, false],
       ['/clientes?visao=funil', null, true],
     ] as const;
@@ -258,7 +259,7 @@ test('Nova tarefa: a janela pede os campos, envia POST /atividades e, no Início
         w.urbiVerso.api = async (rota: string, o: any) => (o?.method === 'POST' && rota === '/atividades' ? (w.posts.push(JSON.parse(o.body)), { id: 9 }) : api(rota, o));
         w.tela = w.achar('urbi-shell-page').lastElementChild;
         w.avisos = [];
-        w.agenda = w.achar('pc-tela-agenda');
+        w.agenda = w.achar('urbi-abas');
         w.historico = history.length;
       });
       const contar = () =>
@@ -285,7 +286,7 @@ test('Nova tarefa: a janela pede os campos, envia POST /atividades e, no Início
         const w = window as any;
         return {
           aberta: !!w.achar('urbi-modal'), posts: w.posts, avisos: w.avisos, empilhou: history.length - w.historico,
-          mesma: w.tela.isConnected && w.achar('pc-tela-agenda') === w.agenda,
+          mesma: w.tela.isConnected && w.achar('urbi-abas') === w.agenda,
           campo: w.campo ? w.campo === w.achar('urbi-redator') && !!w.achar('urbi-janela[titulo="Assistente"][aberta]') : null,
         };
       });

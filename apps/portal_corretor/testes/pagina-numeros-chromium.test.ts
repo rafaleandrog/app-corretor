@@ -177,8 +177,8 @@ test('Números no Chromium: duas colunas (D-155), relatórios, O que melhorar e 
       const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
       return lista.itens.map((x: any) => x.titulo);
     });
-    // Grupo 5: sem Tempo de resposta nem "Mensageiro · em breve" (#182 item 9). I3: Números abre na Conversão; o Funil e conversão abre por `?relatorio=funil`.
-    assert.deepEqual(relatorios, ['Conversão', 'Resumo', 'Funil e conversão', 'Origem dos contatos', 'Conteúdo', 'Negociação']);
+    // Grupo 5: sem Tempo de resposta nem "Mensageiro · em breve" (#182 item 9). Rodada 5 (#455): a Conversão mora no Início.
+    assert.deepEqual(relatorios, ['Funil e conversão', 'Resumo', 'Origem dos contatos', 'Conteúdo', 'Negociação']);
     assert.doesNotMatch(r.esquerda, /Créditos|em breve/, 'créditos não entram (D-87)');
     assert.match(r.centro, /Funil e conversão/);
     await medirMoldura('Números');
@@ -231,7 +231,7 @@ test('Números no Chromium: duas colunas (D-155), relatórios, O que melhorar e 
     await pagina.evaluate(() => {
       const w = window as any;
       const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
-      lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: lista.itens[5], indice: 5 } }));
+      lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: lista.itens[4], indice: 4 } }));
     });
     await esperar();
     r = await colunas();
@@ -304,7 +304,7 @@ test('Números no Chromium: duas colunas (D-155), relatórios, O que melhorar e 
     await pagina.evaluate(() => {
       const w = window as any;
       const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
-      lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: lista.itens[5], indice: 5 } }));
+      lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: lista.itens[4], indice: 4 } }));
     });
     await esperar(); // a leitura de B (presa no portão) ainda não chegou
     r = await colunas();
