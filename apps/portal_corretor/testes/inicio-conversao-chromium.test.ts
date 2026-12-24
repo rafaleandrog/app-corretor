@@ -153,6 +153,16 @@ async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?:
   return { navegador, pagina };
 }
 
+/** Todo "%" do texto vem com a contagem real ao lado: "N de M" ou "N → M". */
+function percentualSemContagem(texto: string): string[] {
+  const sobras: string[] = [];
+  for (const m of texto.matchAll(/\d+(?:[.,]\d+)?%/g)) {
+    const janela = texto.slice(Math.max(0, m.index - 18), m.index + m[0].length + 18);
+    if (!/\d[\d.]* de \d[\d.]*|\d[\d.]* → \d[\d.]*/.test(janela)) sobras.push(janela);
+  }
+  return sobras;
+}
+
 const texto = (pagina: any) => pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz')));
 const leituras = (pagina: any) => pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.rota.startsWith('/numeros')).map((c: any) => c.rota));
 const atalho = (pagina: any, id: string) =>
@@ -200,6 +210,7 @@ tela('aba Conversão: 90 dias por padrão, quatro taxas com a fração, funil, o
   const t = await texto(pagina);
   assert.match(t, /De cada 100 pessoas que entraram em contato, 5 compraram \(2 de 38\)\. Nos 90 dias anteriores foram 4,5% \(2 de 44\)\./);
   assert.match(t, /Tempo até o primeiro contato: 18 min/);
+  assert.deepEqual(percentualSemContagem(t), [], 'todo "%" aparece com "N de M"');
   assert.match(t, /Comissão prevista/);
   assert.match(t, /7 negócios abertos/);
   assert.match(t, /Você perdeu 3 negócios por preço\./);
