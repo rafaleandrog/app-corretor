@@ -2,33 +2,32 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { PLAYBOOK_OBJECOES_PADRAO } from '../../comum/negociacao';
+import type { Garantia } from '../../comum/negociador';
 import { reaisCompactos, reaisParaCentavos } from '../../comum/crm';
-import { buscaDoGesto, chamarApi, ContaTrocada, contaDeTrabalho, data, dataHora, ehContaTrocada, enviar, falhaAmbigua, formularioQueSalva, seNaoContaTrocada, escutarCelular, filtros, filtrosDaUrl, gesto, mensagemDeErro, noCelular, reais, soNegociador, valeAteDoDia, type Gesto } from '../apoio.js';
-import { acoesComMais, type Acao } from '../visual.js';
+import { buscaDoGesto, chamarApi, ContaTrocada, contaDeTrabalho, ehContaTrocada, enviar, falhaAmbigua, formularioQueSalva, seNaoContaTrocada, escutarCelular, filtros, filtrosDaUrl, gesto, mensagemDeErro, noCelular, reais, soNegociador, valeAteDoDia, type Gesto } from '../apoio.js';
+import type { Cabecalho } from '../cabecalho.js';
+import { type Acao } from '../visual.js';
 import { haQuanto } from '../../comum/conversas';
 import { MOTIVOS_PERDA, ROTULO_MOTIVO_PERDA } from '../../comum/crm';
 import { estadoCarregando, estadoDaFalha, estadoErro, estadoTela, estadoVazio } from '../estados.js';
 import { prazoCurto } from '../../comum/prazo';
 import { conferirVolta, deOndeVoltou, guardarOrdem, linhaNoCelular, prazo, quemE } from '../listas.js';
 import { fusoDaConta } from '../recursos.js';
-import './mandato.js';
+import { diaPorExtenso, hora, icone, lista, menu, par, rodape, tituloDoDia } from './ficha-contato-pecas.js';
+import { comResultadoDito, gestoNaTela, GravacaoEmDuvida, type Dizer } from './mandato.js';
 import { registrarLista, soltarLista } from '../atalhos.js';
-
-/** "19 dez": o dia e o mês, sem ponto. */
-const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
 
 declare const urbiVerso: UrbiVersoAPI;
 
 type Linha = Record<string, any>;
 
-// Clientes › Negociações (P15, M8): a tabela das negociações e, como página, a negociação escolhida: à esquerda a
-// faixa, a escada de propostas, a última fala do cliente e a sugestão do Negociador; à direita, o
-// mandato, a leitura do comprador e o próximo movimento. O sigilo do mandato (recuo, alvo e BATNA do
-// vendedor) só vem da rota própria (`GET /negociacoes/:id/mandato`, só do corretor) e aparece
-// mascarado ("•••• mostrar"); a lista e o detalhe nunca o trazem (`semSigilo` no backend).
+// Clientes › Negociações: a tabela das negociações e, como página, a negociação escolhida (rodada 5, roteiro 3.7). O
+// sigilo do mandato (recuo, alvo e BATNA do vendedor) só vem de `GET /negociacoes/:id/mandato` e de `mandato_resumo` no
+// detalhe. Aparece no cartão "O que o proprietário aceita", escondido até "mostrar", e no formulário do mandato (Editar,
+// só do corretor), com o alvo e a BATNA preenchidos e o ponto de recuo mascarado; a lista nunca o traz.
 //
 // Negociador humano (D7, spec 11.6): a mesma tela, só com as negociações atribuídas a ele, o mandato em
-// leitura, completo e com o recuo mascarado como para o corretor (spec 11.6), e sem as ações do corretor:
+// leitura, completo e escondido como para o corretor (spec 11.6), e sem as ações do corretor:
 // aceitar o acordo, editar o mandato, abrir negociação e atribuir. Ele pede sugestão, aprova, edita,
 // descarta, registra a oferta do cliente, assume e devolve ao Negociador IA; o backend barra o resto.
 
@@ -51,7 +50,6 @@ const quemConduz = (d: Linha) =>
       ? `Negociador (${d.negociador_nome})`
       : (QUEM_CONDUZ[d.conduzida_por] ?? d.conduzida_por);
 const AUTONOMIA: Record<string, string> = { sugere: 'só sugere', pergunta_antes: 'pergunta antes', faz_sozinho: 'faz sozinho' };
-const CANAL: Record<string, string> = { registro: 'Registro', portal: 'Portal', wa_me: 'Fazer agora', whatsapp: 'WhatsApp' };
 const OBJECAO = Object.fromEntries(PLAYBOOK_OBJECOES_PADRAO.map((o) => [o.categoria, o.titulo]));
 
 /** De quem é a vez (roteiro 3.3): `null` na pausada e nas encerradas, que mostram o estado. */
@@ -110,13 +108,11 @@ export function diferencaDoPedido(oferta_c: number | null | undefined, pedido_c:
   return `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)}%`;
 }
 
-/** Quem fez cada proposta da escada, como quem está na tela lê (o corretor ou o negociador humano). */
+/** Quem respondeu pelo lado do vendedor, como quem está na tela lê (o corretor ou o negociador humano). */
 function quem(p: Linha): string {
-  if (p.direcao === 'comprador') return 'Comprador';
-  if (p.direcao === 'proprietario') return 'Proprietário';
   if (p.autor_tipo === 'negociador_ia') return 'Negociador IA';
   if (soNegociador()) return p.autor_tipo === 'negociador_humano' ? `Negociador${p.autor_nome ? ` (${p.autor_nome})` : ''}` : 'Corretor';
-  return p.autor_tipo === 'negociador_humano' ? `Negociador${p.autor_nome ? ` (${p.autor_nome})` : ''}` : 'Você (vendedor)';
+  return p.autor_tipo === 'negociador_humano' ? `Negociador${p.autor_nome ? ` (${p.autor_nome})` : ''}` : 'Você';
 }
 
 /**
@@ -146,8 +142,33 @@ const centavosDigitados = (v: unknown): number | null => {
 const valorInvalido = (exemplo: string) => new Error(`Digite o valor em reais, por exemplo ${exemplo}.`);
 
 /** A falha ambígua cuja conferência também falhou: o corretor decide, sabendo que pode ter entrado. */
-export const FRASE_PROPOSTA_EM_DUVIDA = 'A resposta não chegou, e a proposta pode ter sido registrada. Cancele e confira a escada de propostas antes de enviar de novo.';
+export const FRASE_PROPOSTA_EM_DUVIDA = 'A resposta não chegou, e a proposta pode ter sido registrada. Cancele e confira as Rodadas antes de enviar de novo.';
 export const FRASE_SUGESTAO_EM_DUVIDA = 'A resposta não chegou, e o pedido pode ter chegado ao Negociador. Cancele e confira a negociação antes de pedir de novo.';
+
+/** A janela do Fazer agora: abre no clique (senão o navegador a bloqueia) e só recebe o link com a proposta gravada. */
+class JanelaDoWhatsapp {
+  private readonly janela = window.open('', '_blank');
+  entregue = false;
+
+  receber(r: Linha | null) {
+    if (!this.janela || !r?.link) return;
+    this.janela.location.href = r.link;
+    this.entregue = true;
+  }
+
+  /** Sem o link, fecha; com ele, fica aberta para o corretor enviar. */
+  fechar() {
+    if (!this.entregue) this.janela?.close();
+  }
+}
+
+/** O que dizer da contraproposta que saiu, pelo portal (sem janela) ou pelo Fazer agora. */
+const contrapropostaEnviada = (janela: JanelaDoWhatsapp | null) =>
+  !janela
+    ? 'Contraproposta enviada pelo portal do cliente.'
+    : janela.entregue
+      ? 'Contraproposta registrada: envie a mensagem na janela do WhatsApp.'
+      : 'Contraproposta registrada, mas a janela do WhatsApp não abriu: escreva ao cliente pelo seu celular.';
 
 /** Os ids das propostas da negociação, para a conferência depois de uma falha ambígua. */
 async function idsDasPropostas(g: Gesto, nid: number): Promise<Set<number>> {
@@ -168,14 +189,31 @@ export async function conferirProposta(g: Gesto, e: unknown, nid: number, antes:
     escada = (await g.esperar(chamarApi(`/negociacoes/${nid}/propostas`)))?.dados ?? [];
   } catch (e2) {
     if (g.encerrado(e2)) throw e2;
-    throw new Error(FRASE_PROPOSTA_EM_DUVIDA);
+    throw new GravacaoEmDuvida(FRASE_PROPOSTA_EM_DUVIDA);
   }
   const entrou = escada.find((p) => !antes.has(Number(p.id)) && p.direcao === direcao && Number(p.valor_c) === valor_c);
   // A releitura vazia não prova que não gravou: a requisição original pode ainda estar rodando (sem chave de
   // idempotência), então o formulário reabre dizendo que a proposta PODE ter sido registrada.
-  if (!entrou) throw new Error(FRASE_PROPOSTA_EM_DUVIDA);
+  if (!entrou) throw new GravacaoEmDuvida(FRASE_PROPOSTA_EM_DUVIDA);
   return { ...entrou, conferida: true };
 }
+
+const ganhaCom = (r: Linha | null) => `Negociação ganha.${r?.comissao_prevista_c ? ` Comissão deste negócio: ${reais(r.comissao_prevista_c)}.` : ''}`;
+
+/** O pedido de sugestão terminou com a pessoa em outra tela: o que ele fez, sem os motivos (que falam do mandato). */
+const respostaDaSugestao = (r: Linha | null) =>
+  r?.conferida
+    ? 'A resposta demorou, mas o pedido chegou ao Negociador: confira a negociação.'
+    : r?.passagem
+      ? 'O Negociador passou a negociação a você.'
+      : r?.enviada
+        ? 'O Negociador enviou a contraproposta pelo portal.'
+        : 'O Negociador respondeu ao pedido de sugestão.';
+
+/** Dizem onde a oferta ou o teto estão em relação ao mínimo, que fica escondido no cartão: no aviso, uma frase só, neutra. */
+const PASSAGEM_COM_SIGILO = ['oferta_abaixo_do_recuo', 'sem_zopa'];
+const motivosDaPassagem = (motivos: Linha[]) =>
+  [...new Set(motivos.map((m) => (PASSAGEM_COM_SIGILO.includes(m.motivo) ? 'a oferta pede a sua decisão' : String(m.descricao))))].join('; ');
 
 /** O que muda na negociação quando um pedido de sugestão chega ao servidor (sugestão, proposta, estado, fala). */
 const marcaDaNegociacao = (d: Linha | null) =>
@@ -184,23 +222,33 @@ const marcaDaNegociacao = (d: Linha | null) =>
 // ---------------------------------------------------------------------------------------------------
 // Estado da negociação aberta: o centro e a direita leem o MESMO estado (como a ficha do cliente).
 
+/** As negociações (`conta:id`) com um envio em voo. Vale por negociação e conta, não por objeto: ir a outra e voltar não solta os botões. */
+const emVoo = new Set<string>();
+
 class NegociacaoAberta {
   private ouvintes = new Set<() => void>();
-  readonly s: { detalhe: Linha | null; mandato: Linha | null; falha: unknown; ia: boolean | null; ocupado: boolean };
+  readonly s: { detalhe: Linha | null; mandato: Linha | null; falha: unknown; ia: boolean | null; editandoMandato: boolean };
   private geracao = 0;
   /**
    * A conta em que a negociação foi aberta (`negociacaoDe` abre outra na troca de conta). Toda continuação
    * passa por `vida.esperar`: trocada a conta em qualquer await (diálogo aberto, envio em voo, o laço de
-   * Retirar), o gesto termina em silêncio, sem novo envio, estado, aviso nem navegação.
+   * Retirar), o gesto termina em silêncio, sem novo envio, estado, aviso nem navegação. Vale o mesmo ao trocar de
+   * negociação ou sair da página. Só o que já saiu para o servidor segue por `naConta`, com o resultado dito (`gravar`).
    */
-  readonly vida = gesto();
+  readonly naConta = gesto();
+  readonly vida = gestoNaTela(this.naConta, () => !!this.atual);
+  /** Um gesto por vez: o segundo clique, antes de o primeiro abrir o diálogo ou terminar o envio, não faz nada. */
+  private emGesto = false;
 
-  constructor(readonly id: number) {
-    const avisar = () => this.ouvintes.forEach((f) => f());
-    this.s = new Proxy({ detalhe: null, mandato: null, falha: null, ia: null, ocupado: false } as NegociacaoAberta['s'], {
+  constructor(
+    readonly id: number,
+    readonly conta: number | null,
+  ) {
+    const redesenhar = () => this.redesenhar();
+    this.s = new Proxy({ detalhe: null, mandato: null, falha: null, ia: null, editandoMandato: false } as NegociacaoAberta['s'], {
       set(alvo, chave, valor) {
         (alvo as unknown as Record<string | symbol, unknown>)[chave] = valor;
-        avisar();
+        redesenhar();
         return true;
       },
     });
@@ -210,70 +258,113 @@ class NegociacaoAberta {
     return this.ouvintes.size > 0;
   }
 
+  /** A que está na tela agora para esta negociação e conta: esta, ou a que a substituiu (os elementos recriados, a ida e volta). */
+  private get atual(): NegociacaoAberta | null {
+    return aberta && aberta.n.chave === this.chave && aberta.n.emUso && contaDeTrabalho() === this.conta ? aberta.n : null;
+  }
+
+  private get chave() {
+    return `${this.conta}:${this.id}`;
+  }
+
+  /** Há um envio desta negociação em voo? */
+  get ocupado() {
+    return emVoo.has(this.chave);
+  }
+
+  get cliente(): string {
+    return this.s.detalhe?.contato_nome ?? 'Cliente';
+  }
+
+  private redesenhar() {
+    this.ouvintes.forEach((f) => f());
+  }
+
   ouvir(fn: () => void) {
     this.ouvintes.add(fn);
     return () => this.ouvintes.delete(fn);
   }
 
-  /** Lê a negociação e o mandato (rota própria, com o sigilo) e, na primeira vez, sonda a IA. */
+  /**
+   * Lê a negociação e o mandato (rota própria, com o sigilo) e, na primeira vez, sonda a IA. A releitura que falha
+   * guarda o que havia, e a tela avisa; se ela recusa o acesso (403, 404), o detalhe e o mandato saem da memória.
+   */
   async carregar() {
     const g = ++this.geracao;
-    this.s.falha = null;
+    if (!this.s.detalhe) this.s.falha = null;
     if (this.s.ia === null) void chamarApi('/negociador/ia').then((r) => (this.s.ia = !!r?.disponivel), seNaoContaTrocada(() => (this.s.ia = false)));
     try {
       const [detalhe, mandato] = await this.vida.esperar(Promise.all([chamarApi(`/negociacoes/${this.id}`), chamarApi(`/negociacoes/${this.id}/mandato`)]));
       if (g !== this.geracao || !this.emUso) return;
       this.s.detalhe = detalhe;
       this.s.mandato = mandato?.vigente ?? null;
+      this.s.falha = null;
     } catch (e) {
-      if (this.vida.encerrado(e)) return;
-      if (g === this.geracao) this.s.falha = e;
+      if (this.vida.encerrado(e) || g !== this.geracao) return;
+      if ([403, 404].includes(Number((e as { status?: number })?.status))) Object.assign(this.s, { detalhe: null, mandato: null, editandoMandato: false });
+      this.s.falha = e;
     }
   }
 
-  /** Um gesto com diálogo ou cadeia de awaits: conta trocada no meio termina em silêncio. */
+  /** A negociação mudou: relê a que está na tela e avisa a lista. */
+  async reler() {
+    await this.atual?.carregar();
+    if (this.naConta.vivo()) avisarQueMudou(this.id);
+  }
+
+  /** Um gesto com diálogo ou cadeia de awaits: um por vez, e conta ou negociação trocada no meio termina em silêncio. */
   async semAvisoDeOutraConta(fn: () => Promise<unknown>) {
+    if (this.emGesto) return;
+    this.emGesto = true;
     try {
       await fn();
     } catch (e) {
       if (!this.vida.encerrado(e)) throw e;
+    } finally {
+      this.emGesto = false;
     }
   }
 
-  /** Uma ação que grava: avisa o erro (o 422 das garantias diz o que barrou) e relê. */
-  async agir(titulo: string, fn: () => Promise<unknown>): Promise<boolean> {
-    if (this.s.ocupado || !this.vida.vivo()) return false;
+  /** Uma ação que grava: devolve o que o servidor respondeu, ou avisa o erro (o 422 das garantias diz o que barrou) e devolve `null`. */
+  async agir(dizer: Dizer<Linha>, fn: () => Promise<Linha>): Promise<Linha | null> {
+    if (this.ocupado || !this.vida.vivo()) return null;
     try {
-      await this.gravar(fn);
-      return true;
+      return (await this.gravar(dizer, fn)) ?? {};
     } catch (e) {
-      // Conta trocada no meio: sem alerta, e quem chamou não segue.
-      if (this.vida.encerrado(e)) return false;
+      // Conta trocada no meio, ou o resultado já dito fora da tela: sem alerta, e quem chamou não segue.
+      if (this.vida.encerrado(e)) return null;
       // ESCREVA_A_MENSAGEM (D-111): o texto da rota diz o que fazer; vai como está.
       const mensagem = (e as { codigo?: string })?.codigo === 'ESCREVA_A_MENSAGEM' ? (e as Error).message : mensagemDeErro(e);
-      await urbiVerso.alertar({ titulo, mensagem, tipo: 'erro' });
-      return false;
+      await urbiVerso.alertar({ titulo: dizer.falhou, mensagem, tipo: 'erro' });
+      return null;
     }
   }
 
   /**
    * Grava como o `agir` (a trava, a releitura e o aviso à lista), mas a falha volta a quem chamou: dentro
-   * de `formularioQueSalva`, o formulário reabre com o digitado e a frase dela (#187).
+   * de `formularioQueSalva`, o formulário reabre com o digitado e a frase dela (#187). Terminou com a pessoa em
+   * outra tela da mesma conta: `comResultadoDito` avisa, e quem chamou não segue.
    */
-  async gravar<T>(fn: () => Promise<T>): Promise<T> {
+  async gravar<T>(dizer: Dizer<T>, fn: () => Promise<T>): Promise<T> {
     if (!this.vida.vivo()) throw new ContaTrocada();
-    if (this.s.ocupado) throw new Error('Outra ação desta negociação ainda está em andamento. Espere terminar e envie de novo.');
-    this.s.ocupado = true;
-    try {
-      return await this.vida.esperar(fn());
-    } finally {
-      // A trava e a releitura são desta conta; a negociação da outra é outro objeto, que começou livre.
-      if (this.vida.vivo()) {
-        this.s.ocupado = false;
-        await this.carregar();
-        avisarQueMudou(this.id);
+    if (this.ocupado) throw new Error('Outra ação desta negociação ainda está em andamento. Espere terminar e envie de novo.');
+    emVoo.add(this.chave);
+    // A que está na tela: quem grava pode ser a de antes, com o diálogo aberto enquanto a pessoa saiu e voltou.
+    this.atual?.redesenhar();
+    const enviado = async () => {
+      try {
+        return await this.naConta.esperar(fn());
+      } finally {
+        // A trava cai só depois da releitura: os botões voltam já com o estado novo (nada se decide duas vezes).
+        try {
+          await this.reler();
+        } finally {
+          emVoo.delete(this.chave);
+          this.atual?.redesenhar();
+        }
       }
-    }
+    };
+    return comResultadoDito(this.naConta, () => !!this.atual, this.cliente, dizer, enviado);
   }
 
   /**
@@ -283,10 +374,10 @@ class NegociacaoAberta {
   private async postarProposta(corpo: Record<string, unknown>): Promise<Linha> {
     const antes = new Set(((this.s.detalhe?.propostas ?? []) as Linha[]).map((p) => Number(p.id)));
     try {
-      return await this.vida.esperar(enviar('POST', `/negociacoes/${this.id}/propostas`, corpo));
+      return await this.naConta.esperar(enviar('POST', `/negociacoes/${this.id}/propostas`, corpo));
     } catch (e) {
-      if (this.vida.encerrado(e)) throw e;
-      return conferirProposta(this.vida, e, this.id, antes, String(corpo.direcao), Number(corpo.valor_c));
+      if (this.naConta.encerrado(e)) throw e;
+      return conferirProposta(this.naConta, e, this.id, antes, String(corpo.direcao), Number(corpo.valor_c));
     }
   }
 
@@ -302,10 +393,9 @@ class NegociacaoAberta {
   private async novaContrapropostaNaConta() {
     const m = this.s.mandato;
     const concessoes = ((m?.concessoes ?? []) as Linha[]).filter((c) => c.item);
-    // A janela do Fazer agora abre no clique de cada envio (senão o navegador a bloqueia), só recebe o link
-    // depois de gravar e fecha a cada falha, antes de o formulário reabrir: nunca duas abertas nem um link
-    // aberto sem a proposta gravada.
-    const envio: { janela: Window | null; canal: string } = { janela: null, canal: 'portal' };
+    // Uma janela do Fazer agora por envio, que fecha a cada falha, antes de o formulário reabrir: nunca duas
+    // abertas nem um link aberto sem a proposta gravada.
+    const envio: { janela: JanelaDoWhatsapp | null } = { janela: null };
     const r = await formularioQueSalva<Linha>({
       titulo: 'Nova contraproposta',
       mensagem: 'A sua contraproposta, sem depender de sugestão. O app confere o mandato antes de enviar: passo, rodadas, concessões, validade e sigilo.',
@@ -338,29 +428,28 @@ class NegociacaoAberta {
           ...(Number.isInteger(horas) && horas > 0 ? { validade_horas: horas } : {}),
           ...(String(v.mensagem ?? '').trim() ? { mensagem: String(v.mensagem).trim() } : {}),
         };
-        envio.canal = canal;
-        envio.janela = canal === 'wa_me' ? window.open('', '_blank') : null;
+        const janela = (envio.janela = canal === 'wa_me' ? new JanelaDoWhatsapp() : null);
         try {
-          return await this.gravar(() => this.enviarContraproposta(corpo, valor_c));
+          return await this.enviarContraproposta(corpo, valor_c, janela);
         } catch (e) {
           // Fecha a desta tentativa; a próxima abre outra no próprio clique.
-          envio.janela?.close();
+          janela?.fechar();
           throw e;
         }
       },
     });
     const janela = envio.janela;
-    if (!r) return void janela?.close();
-    if (envio.canal !== 'wa_me') return void urbiVerso.notificar('Contraproposta enviada pelo portal do cliente.', 'sucesso');
-    if (r.link && janela) janela.location.href = r.link;
-    else if (r.conferida) {
-      // Gravou, mas a resposta (com o texto e o link) se perdeu: nada é reenviado; o corretor escreve à mão.
-      janela?.close();
-      await this.vida.esperar(urbiVerso.alertar({ titulo: 'Contraproposta registrada', mensagem: `A resposta demorou, mas a contraproposta de ${reais(r.valor_c)} já está na escada. A mensagem pronta não chegou: escreva ao cliente pelo WhatsApp do seu celular.`, tipo: 'info' }));
-    } else {
-      janela?.close();
-      await this.vida.esperar(urbiVerso.alertar({ titulo: 'Mensagem pronta', mensagem: [r.texto ?? '', r.link ? `Abra no WhatsApp: ${r.link}` : ''].filter(Boolean).join('\n\n'), tipo: 'info' }));
-    }
+    janela?.fechar();
+    if (!r || janela?.entregue) return;
+    if (!janela) return void urbiVerso.notificar(contrapropostaEnviada(null), 'sucesso');
+    // Gravou, mas a resposta (com o texto e o link) se perdeu: nada é reenviado; o corretor escreve à mão.
+    if (r.conferida) await this.vida.esperar(urbiVerso.alertar({ titulo: 'Contraproposta registrada', mensagem: `A resposta demorou, mas a contraproposta de ${reais(r.valor_c)} já está nas Rodadas. A mensagem pronta não chegou: escreva ao cliente pelo WhatsApp do seu celular.`, tipo: 'info' }));
+    else await this.mensagemPronta(r);
+  }
+
+  /** Aba barrada pelo navegador: o texto e o link vão para o corretor copiar e abrir à mão. */
+  private mensagemPronta(r: Linha) {
+    return urbiVerso.alertar({ titulo: 'Mensagem pronta', mensagem: [r.texto ?? '', r.link ? `Abra no WhatsApp: ${r.link}` : ''].filter(Boolean).join('\n\n'), tipo: 'info' });
   }
 
   /**
@@ -369,10 +458,17 @@ class NegociacaoAberta {
    * negociador humano nunca confirma (`abaixoDoRecuoConfirmavel`, e o backend ignora a marca dele). Não
    * confirmou: nada sai, e o formulário reabre com o digitado. O primeiro POST foi recusado (422, nada
    * gravado), então o segundo nunca duplica; o reenvio pelo formulário reaberto começa de novo sem a marca.
+   * São duas gravações: com a pergunta aberta nada está em voo, e a trava fica livre.
    */
-  private async enviarContraproposta(corpo: Record<string, unknown>, valor_c: number): Promise<Linha> {
+  private async enviarContraproposta(corpo: Record<string, unknown>, valor_c: number, janela: JanelaDoWhatsapp | null): Promise<Linha> {
+    const postar = (c: Record<string, unknown>) =>
+      this.gravar({ feito: () => contrapropostaEnviada(janela), falhou: 'Não foi possível enviar a contraproposta' }, async () => {
+        const r = await this.postarProposta(c);
+        janela?.receber(r);
+        return r;
+      });
     try {
-      return await this.postarProposta(corpo);
+      return await postar(corpo);
     } catch (e) {
       if (this.vida.encerrado(e) || !abaixoDoRecuoConfirmavel(e)) throw e;
       const sim = await this.vida.esperar(urbiVerso.confirmar({
@@ -382,7 +478,7 @@ class NegociacaoAberta {
         perigo: true,
       }));
       if (!sim) throw new Error('A contraproposta fica abaixo do ponto de recuo e não foi enviada. Ajuste o valor ou cancele.');
-      return this.postarProposta({ ...corpo, confirmar_abaixo_do_recuo: true });
+      return postar({ ...corpo, confirmar_abaixo_do_recuo: true });
     }
   }
 
@@ -398,6 +494,10 @@ class NegociacaoAberta {
     const acordo = ((this.s.detalhe?.propostas ?? []) as Linha[]).filter((p) => p.direcao === 'comprador' && p.estado === 'aceita').pop();
     if (!acordo) return;
     const corpo: Record<string, unknown> = { decisao };
+    const dizer: Dizer<Linha> = {
+      feito: (r) => (decisao === 'aceita' ? ganhaCom(r) : 'Decisão do proprietário registrada.'),
+      falhou: 'Não foi possível registrar a decisão',
+    };
     if (decisao === 'contraproposta') {
       // A decisão é condicionada no servidor (sob a trava: a proposta `aceita` e a negociação aguardando o
       // proprietário): repetida depois de gravar, dá 409 e nenhuma segunda rodada entra.
@@ -413,7 +513,7 @@ class NegociacaoAberta {
         salvar: async (v) => {
           const valor_c = centavosDigitados(v.valor);
           if (!valor_c) throw valorInvalido('1.420.000');
-          return this.gravar(() => this.vida.esperar(enviar('PATCH', `/propostas/${acordo.id}`, { ...corpo, valor_c, condicoes: v.condicoes ? String(v.condicoes) : null })));
+          return this.gravar(dizer, () => enviar('PATCH', `/propostas/${acordo.id}`, { ...corpo, valor_c, condicoes: v.condicoes ? String(v.condicoes) : null }));
         },
       });
       return;
@@ -426,15 +526,8 @@ class NegociacaoAberta {
       rotuloConfirmar: 'Registrar decisão',
     }));
     if (!sim) return;
-    await this.agir('Não foi possível registrar a decisão', async () => {
-      const r = await this.vida.esperar(enviar('PATCH', `/propostas/${acordo.id}`, corpo));
-      urbiVerso.notificar(
-        decisao === 'aceita'
-          ? `Negociação ganha.${r?.comissao_prevista_c ? ` Comissão deste negócio: ${reais(r.comissao_prevista_c)}.` : ''}`
-          : 'Decisão do proprietário registrada.',
-        'sucesso',
-      );
-    });
+    const r = await this.agir(dizer, () => enviar('PATCH', `/propostas/${acordo.id}`, corpo));
+    if (r) urbiVerso.notificar(dizer.feito(r), 'sucesso');
   }
 
   /** Encerrar (menu "mais" do cabeçalho): ganha com o valor final, ou perdida com o motivo. */
@@ -456,6 +549,7 @@ class NegociacaoAberta {
             };
       // O encerramento é condicionado no servidor (`atualizarSe` no estado lido): repetido depois de gravar,
       // dá 409 NEGOCIACAO_ENCERRADA, e o evento não se publica duas vezes.
+      const dizer: Dizer<Linha> = { feito: (r) => (como === 'ganha' ? ganhaCom(r) : 'Negociação encerrada como perdida.'), falhou: 'Não foi possível encerrar a negociação' };
       const r = await formularioQueSalva<Linha>({
         ...formulario,
         gesto: this.vida,
@@ -467,11 +561,10 @@ class NegociacaoAberta {
             if (!valor_c) throw valorInvalido('1.400.000');
             corpo.valor_final_c = valor_c;
           } else corpo.motivo_perda = String(v.motivo);
-          return this.gravar(() => this.vida.esperar(enviar('PATCH', `/negociacoes/${this.id}`, corpo)));
+          return this.gravar(dizer, () => enviar('PATCH', `/negociacoes/${this.id}`, corpo));
         },
       });
-      if (!r) return;
-      urbiVerso.notificar(como === 'ganha' ? `Negociação ganha.${r.comissao_prevista_c ? ` Comissão deste negócio: ${reais(r.comissao_prevista_c)}.` : ''}` : 'Negociação encerrada como perdida.', 'sucesso');
+      if (r) urbiVerso.notificar(dizer.feito(r), 'sucesso');
     });
   }
 
@@ -496,30 +589,30 @@ class NegociacaoAberta {
       rotuloConfirmar: 'Pedir sugestão',
       aviso: null,
       salvar: (v) =>
-        this.gravar(async () => {
+        this.gravar({ feito: respostaDaSugestao, falhou: 'Não foi possível pedir a sugestão' }, async () => {
           const antes = marcaDaNegociacao(this.s.detalhe);
           try {
-            return await this.vida.esperar(enviar('POST', `/negociacoes/${this.id}/sugestao`, { mensagem_cliente: v.mensagem_cliente ? String(v.mensagem_cliente) : null, canal: 'portal' }));
+            return await this.naConta.esperar(enviar('POST', `/negociacoes/${this.id}/sugestao`, { mensagem_cliente: v.mensagem_cliente ? String(v.mensagem_cliente) : null, canal: 'portal' }));
           } catch (e) {
-            if (this.vida.encerrado(e) || !falhaAmbigua(e)) throw e;
+            if (this.naConta.encerrado(e) || !falhaAmbigua(e)) throw e;
             let depois: Linha | null;
             try {
-              depois = await this.vida.esperar(chamarApi(`/negociacoes/${this.id}`));
+              depois = await this.naConta.esperar(chamarApi(`/negociacoes/${this.id}`));
             } catch (e2) {
-              if (this.vida.encerrado(e2)) throw e2;
-              throw new Error(FRASE_SUGESTAO_EM_DUVIDA);
+              if (this.naConta.encerrado(e2)) throw e2;
+              throw new GravacaoEmDuvida(FRASE_SUGESTAO_EM_DUVIDA);
             }
             // Sem mudança na releitura não prova que nada foi feito (o Negociador pode ainda estar rodando ou a
             // marca não mudar): frase de dúvida, nunca o convite a reenviar.
-            if (marcaDaNegociacao(depois) === antes) throw new Error(FRASE_SUGESTAO_EM_DUVIDA);
+            if (marcaDaNegociacao(depois) === antes) throw new GravacaoEmDuvida(FRASE_SUGESTAO_EM_DUVIDA);
             return { conferida: true } as Linha;
           }
         }),
     });
     if (!r) return;
-    if (r.conferida) urbiVerso.notificar('A resposta demorou, mas o pedido chegou ao Negociador: confira a negociação.', 'info');
-    else if (r.passagem) urbiVerso.notificar(`A negociação passou a você: ${(r.motivos_passagem ?? []).map((m: Linha) => m.descricao).join('; ') || 'o Negociador pediu.'}`, 'info');
-    else if (r.enviada) urbiVerso.notificar('O Negociador enviou a contraproposta pelo portal.', 'sucesso');
+    if (r.conferida) urbiVerso.notificar(respostaDaSugestao(r), 'info');
+    else if (r.passagem) urbiVerso.notificar(`A negociação passou a você: ${motivosDaPassagem(r.motivos_passagem ?? []) || 'o Negociador pediu.'}`, 'info');
+    else if (r.enviada) urbiVerso.notificar(respostaDaSugestao(r), 'sucesso');
   }
 
   /** A sugestão traz contraproposta? Só ela se aprova; a só em texto o corretor revisa e envia (D-111). */
@@ -533,26 +626,19 @@ class NegociacaoAberta {
     if (!sugestao) return;
     // Só texto não se aprova (a rota responde ESCREVA_A_MENSAGEM): vai para a revisão do texto.
     if (!this.temContraproposta()) return this.editar();
-    // A janela abre no próprio clique (senão o navegador a bloqueia) e recebe o link quando ele chega.
-    const janela = canal === 'wa_me' ? window.open('', '_blank') : null;
-    const ok = await this.agir('Não foi possível enviar', async () => {
-      let r: any;
+    const janela = canal === 'wa_me' ? new JanelaDoWhatsapp() : null;
+    const r = await this.agir({ feito: () => contrapropostaEnviada(janela), falhou: 'Não foi possível enviar' }, async () => {
       try {
-        r = await this.vida.esperar(enviar('POST', `/negociacoes/${this.id}/decisao`, { acao: 'aprovar', execucao_id: sugestao.execucao_id, canal }));
-      } catch (e) {
-        janela?.close(); // fecha antes de o alerta de erro aparecer
-        throw e;
+        const resposta = await this.naConta.esperar(enviar('POST', `/negociacoes/${this.id}/decisao`, { acao: 'aprovar', execucao_id: sugestao.execucao_id, canal }));
+        janela?.receber(resposta);
+        return resposta;
+      } finally {
+        janela?.fechar(); // sem o link, fecha antes de qualquer alerta aparecer
       }
-      if (canal === 'wa_me') {
-        if (r?.link && janela) janela.location.href = r.link;
-        else {
-          // Aba barrada pelo navegador: o texto e o link vão para o corretor copiar e abrir à mão.
-          janela?.close();
-          await urbiVerso.alertar({ titulo: 'Mensagem pronta', mensagem: [r?.texto ?? '', r?.link ? `Abra no WhatsApp: ${r.link}` : ''].filter(Boolean).join('\n\n'), tipo: 'info' });
-        }
-      } else urbiVerso.notificar('Contraproposta enviada pelo portal do cliente.', 'sucesso');
     });
-    if (!ok) janela?.close();
+    if (!r) return janela?.fechar();
+    if (!janela) urbiVerso.notificar(contrapropostaEnviada(null), 'sucesso');
+    else if (!janela.entregue) await this.mensagemPronta(r);
   }
 
   /**
@@ -581,7 +667,7 @@ class NegociacaoAberta {
         salvar: async (v) => {
           const mensagem = String(v.mensagem ?? '').trim();
           if (!mensagem) throw new Error('Escreva a mensagem ao cliente.');
-          return this.gravar(() => this.vida.esperar(enviar('POST', `/negociacoes/${this.id}/decisao`, { acao: 'editar', execucao_id: sugestao.execucao_id, canal: 'portal', mensagem })));
+          return this.gravar({ feito: () => 'Mensagem enviada pelo portal do cliente.', falhou: 'Não foi possível enviar a mensagem' }, () => enviar('POST', `/negociacoes/${this.id}/decisao`, { acao: 'editar', execucao_id: sugestao.execucao_id, canal: 'portal', mensagem }));
         },
       });
       return;
@@ -602,12 +688,12 @@ class NegociacaoAberta {
         const valor_c = digitado ? centavosDigitados(digitado) : cp.valor_c;
         if (!valor_c) throw valorInvalido('1.380.000');
         const mensagem = String(v.mensagem ?? '').trim();
-        return this.gravar(() =>
-          this.vida.esperar(enviar('POST', `/negociacoes/${this.id}/decisao`, {
+        return this.gravar({ feito: () => contrapropostaEnviada(null), falhou: 'Não foi possível enviar a contraproposta' }, () =>
+          enviar('POST', `/negociacoes/${this.id}/decisao`, {
             acao: 'editar', execucao_id: sugestao.execucao_id, canal: 'portal',
             ...(valor_c !== cp.valor_c ? { contraproposta: { valor_c, validade_horas: cp.validade_horas ?? null } } : {}),
             ...(mensagem ? { mensagem } : {}),
-          })),
+          }),
         );
       },
     });
@@ -616,7 +702,7 @@ class NegociacaoAberta {
   async descartar() {
     const sugestao = this.s.detalhe?.sugestao;
     if (!sugestao) return;
-    await this.agir('Não foi possível descartar', () => enviar('POST', `/negociacoes/${this.id}/decisao`, { acao: 'descartar', execucao_id: sugestao.execucao_id }));
+    await this.agir({ feito: () => 'Sugestão descartada.', falhou: 'Não foi possível descartar' }, () => enviar('POST', `/negociacoes/${this.id}/decisao`, { acao: 'descartar', execucao_id: sugestao.execucao_id }));
   }
 
   registrarOferta() {
@@ -638,13 +724,16 @@ class NegociacaoAberta {
       salvar: async (v) => {
         const valor_c = centavosDigitados(v.valor);
         if (!valor_c) throw valorInvalido('1.320.000');
-        return this.gravar(() => this.postarProposta(corpoDaOferta(v, valor_c)));
+        return this.gravar({ feito: () => 'Oferta do cliente registrada.', falhou: 'Não foi possível registrar a oferta' }, () => this.postarProposta(corpoDaOferta(v, valor_c)));
       },
     });
   }
 
   async conduzir(acao: 'assumir' | 'devolver') {
-    await this.agir(acao === 'assumir' ? 'Não foi possível assumir' : 'Não foi possível devolver', () => enviar('POST', `/negociacoes/${this.id}/${acao}`, {}));
+    const dizer = acao === 'assumir'
+      ? { feito: () => 'Você assumiu a negociação.', falhou: 'Não foi possível assumir' }
+      : { feito: () => 'Negociação devolvida ao Negociador.', falhou: 'Não foi possível devolver' };
+    await this.agir(dizer, () => enviar('POST', `/negociacoes/${this.id}/${acao}`, {}));
   }
 
   /** Aceite final (só o corretor): a última oferta do comprador vai ao proprietário. */
@@ -656,12 +745,12 @@ class NegociacaoAberta {
     const oferta = this.ultimaOferta();
     if (!oferta) return;
     const ok = await this.vida.esperar(urbiVerso.confirmar({
-      titulo: 'Passar ao proprietário',
+      titulo: 'Levar ao proprietário',
       mensagem: `A oferta de ${reais(oferta.valor_c)} vai ao proprietário para decisão. Daqui em diante nada é enviado ao cliente até a decisão dele.`,
-      rotuloConfirmar: 'Passar ao proprietário',
+      rotuloConfirmar: 'Levar ao proprietário',
     }));
     if (!ok) return;
-    await this.agir('Não foi possível passar ao proprietário', () => enviar('POST', `/negociacoes/${this.id}/decisao`, { acao: 'aceitar_acordo', proposta_id: oferta.id }));
+    await this.agir({ feito: () => 'A oferta foi levada ao proprietário.', falhou: 'Não foi possível levar ao proprietário' }, () => enviar('POST', `/negociacoes/${this.id}/decisao`, { acao: 'aceitar_acordo', proposta_id: oferta.id }));
   }
 }
 
@@ -670,7 +759,9 @@ let aberta: { conta: number | null; n: NegociacaoAberta } | null = null;
 /** A negociação aberta: uma por vez, da conta ativa; uma visita nova relê do zero. */
 export function negociacaoDe(id: number): NegociacaoAberta {
   const conta = contaDeTrabalho();
-  if (!aberta || aberta.conta !== conta || aberta.n.id !== id || !aberta.n.emUso) aberta = { conta, n: new NegociacaoAberta(id) };
+  if (!aberta || aberta.conta !== conta || aberta.n.id !== id || !aberta.n.emUso) {
+    aberta = { conta, n: new NegociacaoAberta(id, conta) };
+  }
   return aberta.n;
 }
 
@@ -832,255 +923,425 @@ export class PcNegociacoesLista extends LitElement {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Centro: cabeçalho, faixa, a sugestão do Negociador (ou Pedir sugestão), escada e última fala (P15; no celular, M8).
+// A página do Negócio (rodada 5, #460; `specs/telas/rodada5/ROTEIRO.md` § 3.7): quatro cartões. Na principal, Sua decisão
+// (muda com o estado e usa só as ações que já existiam) e Rodadas; na lateral, O que o proprietário aceita (o mandato,
+// uma vez, "só você vê") e Resumo. No cabeçalho, quem é, a rodada, de quem é a vez e o prazo.
+
+const encerrada = (d: Linha) => d.estado === 'ganha' || d.estado === 'perdida';
+const primeiroNome = (d: Linha) => String(d.contato_nome ?? '').trim().split(/\s+/)[0] || 'o cliente';
+const textoDaRodada = (d: Linha): string => d.resumo?.rodada?.texto ?? `Rodada ${d.rodadas ?? 0}${d.mandato?.rodadas_max ? ` de ${d.mandato.rodadas_max}` : ''}`;
+const ultimaProposta = (d: Linha): Linha | undefined => ((d.propostas ?? []) as Linha[]).at(-1);
+/** A proposta ainda espera resposta? As outras o servidor já não aceita. */
+const emAberto = (p: Linha) => !['aceita', 'recusada', 'substituida', 'expirada'].includes(p.estado);
+/** Até quando a última proposta vale; decidida (ou fora de jogo), ela não tem mais prazo. */
+const prazoDaProposta = (d: Linha) => (encerrada(d) || (ultimaProposta(d) && !emAberto(ultimaProposta(d)!)) ? null : prazoCurto(d.resumo?.proposta_vale_ate, { fuso: fusoDaConta(), vencido: 'venceu' }));
+/** Quem está na tela conduz? O corretor, como `corretor`; o negociador humano, como `humano` (D7). */
+const conduzo = (d: Linha) => d.conduzida_por === (soNegociador() ? 'humano' : 'corretor');
 
 /**
- * Faixa da negociação (D-102). Lacuna nomeada em 11.9 (pedido ao shell 13): até o primitivo existir,
- * é montada com primitivos — as marcas em ordem de valor, como badges, e a ZOPA estimada numa linha. O
- * recuo aparece mascarado ("••••"); a tela é só do corretor.
+ * De quem é a vez na página, que lê as propostas: a oferta registrada à mão não tira a negociação de `aguardando_cliente`,
+ * mas pede decisão. É a vez do corretor; na tela do negociador humano, a dele quando é ele quem conduz.
  */
-export function marcasDaFaixa(p: { oferta_c?: number | null; recuo_c?: number | null; teto_c?: number | null; alvo_c?: number | null; pedido_c?: number | null }) {
-  const marcas = [
-    { id: 'oferta', rotulo: 'Oferta do comprador', valor: p.oferta_c, texto: reais(p.oferta_c) },
-    { id: 'recuo', rotulo: 'Ponto de recuo', valor: p.recuo_c, texto: '•••• (sigiloso)' },
-    { id: 'teto', rotulo: 'Teto estimado do comprador', valor: p.teto_c, texto: `~${reais(p.teto_c)}` },
-    { id: 'alvo', rotulo: 'Alvo', valor: p.alvo_c, texto: reais(p.alvo_c) },
-    { id: 'pedido', rotulo: 'Preço pedido', valor: p.pedido_c, texto: reais(p.pedido_c) },
-  ].filter((m) => typeof m.valor === 'number' && m.valor > 0);
-  marcas.sort((a, b) => (a.valor as number) - (b.valor as number));
-  const zopa = p.recuo_c && p.teto_c ? (p.teto_c >= p.recuo_c ? 'existe' : 'nao') : 'sem_dados';
-  return { marcas: marcas.map(({ id, rotulo, texto }) => ({ id, rotulo, texto })), zopa };
+function vezNaPagina(d: Linha, negociadorHumano: boolean): Vez | null {
+  const vez = vezDe(d as { estado: string; conduzida_por: string }, negociadorHumano);
+  const ultima = ultimaProposta(d);
+  if (vez !== 'cliente' || ultima?.direcao !== 'comprador' || !emAberto(ultima)) return vez;
+  return !negociadorHumano || d.conduzida_por === 'humano' ? 'voce' : 'corretor';
 }
+
+const A_VEZ: Record<Vez, string> = {
+  voce: 'a vez é sua',
+  negociador: 'a vez é do Negociador',
+  corretor: 'a vez é do corretor',
+  cliente: 'a vez é do cliente',
+  proprietario: 'a vez é do proprietário',
+};
+
+/**
+ * O cabeçalho da página: só da negociação que está na tela e já carregou; até lá, o título neutro, nunca o nome de quem
+ * estava aberto antes. Nada do mandato entra aqui.
+ */
+export function cabecalhoDaNegociacao(id: number): Pick<Cabecalho, 'titulo' | 'subtitulo' | 'acoes'> {
+  const n = aberta?.n;
+  const d = n?.s.detalhe;
+  if (!n || !d || n.id !== id || !n.emUso || aberta!.conta !== contaDeTrabalho()) return { titulo: 'Negociação' };
+  const imovel: string | null = d.imovel_titulo ?? d.imovel_codigo ?? null;
+  const quemE = [d.contato_nome, imovel].filter(Boolean) as string[];
+  // No celular o título fica só com o nome, e o imóvel abre a frase.
+  const curto = noCelular() && quemE.length === 2;
+  const vez = vezNaPagina(d, soNegociador());
+  const p = prazoDaProposta(d);
+  const frase = [curto ? imovel : null, textoDaRodada(d), vez ? A_VEZ[vez] : (ROTULO_ESTADO[d.estado] ?? d.estado).toLowerCase(), p ? (p.quando === 'vencido' ? 'a proposta venceu' : `vence ${p.texto}`) : null];
+  return {
+    // Contato e imóvel removidos: o código diz qual é, e as ações continuam.
+    titulo: curto ? quemE[0] : quemE.join(' · ') || d.codigo || 'Negociação',
+    subtitulo: frase.filter(Boolean).join(' · '),
+    acoes: encerrada(d)
+      ? []
+      : [
+          conduzo(d)
+            ? { rotulo: 'Devolver ao Negociador', icone: 'fa-solid fa-robot', aoEscolher: () => void n.conduzir('devolver'), noMenu: true }
+            : { rotulo: 'Assumir', icone: 'fa-solid fa-hand', aoEscolher: () => void n.conduzir('assumir'), noMenu: true },
+          // Encerrar é só do corretor (spec 14).
+          ...(soNegociador()
+            ? []
+            : ([
+                { rotulo: 'Encerrar como ganha', icone: 'fa-solid fa-trophy', aoEscolher: () => void n.encerrar('ganha'), noMenu: true },
+                { rotulo: 'Encerrar como perdida', icone: 'fa-solid fa-xmark', perigo: true, aoEscolher: () => void n.encerrar('perdida'), noMenu: true },
+              ] as const)),
+        ],
+  };
+}
+
+/** Em que ponto está o cartão Sua decisão. Os seis primeiros cobrem as cinco linhas da tabela do roteiro (a sugestão pode vir bloqueada); os outros guardam as ações de sempre. */
+export type Momento = 'encerrada' | 'com_proprietario' | 'bloqueada' | 'sugestao' | 'sem_mandato' | 'oferta' | 'sua_vez' | 'negociador' | 'humano' | 'corretor' | 'cliente' | 'pausada';
+
+export function momentoDaDecisao(d: Linha, temMandato: boolean, negociadorHumano: boolean): Momento {
+  if (encerrada(d)) return 'encerrada';
+  if (d.estado === 'aguardando_proprietario') return 'com_proprietario';
+  if (d.sugestao) return d.sugestao.bloqueado_por ? 'bloqueada' : 'sugestao';
+  if (!temMandato) return 'sem_mandato';
+  const vez = vezNaPagina(d, negociadorHumano);
+  if (!vez) return 'pausada';
+  if (vez === 'negociador') return d.conduzida_por === 'humano' ? 'humano' : 'negociador';
+  if (vez !== 'voce') return vez as 'corretor' | 'cliente';
+  const ultima = ultimaProposta(d);
+  return ultima?.direcao === 'comprador' && emAberto(ultima) ? 'oferta' : 'sua_vez';
+}
+
+/** "hoje, 8h12", "ontem, 16h", "17 de dezembro, 10h": quando a proposta foi feita, no fuso da conta. */
+function quando(iso: string): string {
+  const dia = tituloDoDia(iso, fusoDaConta());
+  return `${dia === 'Hoje' || dia === 'Ontem' ? dia.toLowerCase() : diaPorExtenso(iso, fusoDaConta())}, ${hora(iso, fusoDaConta())}`;
+}
+
+const ESPERA: Record<Vez, string> = { voce: 'Espera você', negociador: 'Espera o Negociador', corretor: 'Espera o corretor', cliente: 'Espera o cliente', proprietario: 'Espera o proprietário' };
+
+/** A situação de uma rodada, pelo estado gravado na proposta; a última diz quem ela espera. `null`: nada a dizer. */
+export function situacaoDaProposta(d: Linha, p: Linha, negociadorHumano: boolean, agora = Date.now()): { rotulo: string; cor: string } | null {
+  if (p.estado === 'aceita') return d.estado === 'aguardando_proprietario' ? { rotulo: 'Com o proprietário', cor: 'info' } : { rotulo: 'Aceita', cor: 'sucesso' };
+  if (p.estado === 'recusada') return { rotulo: 'Recusada', cor: 'padrao' };
+  if (p.estado === 'substituida') return { rotulo: 'Substituída', cor: 'padrao' };
+  if (p.estado === 'expirada') return { rotulo: 'Venceu', cor: 'padrao' };
+  if (ultimaProposta(d)?.id !== p.id) return { rotulo: 'Respondida', cor: 'padrao' };
+  if (encerrada(d)) return null;
+  if (p.validade_ate && new Date(p.validade_ate).getTime() < agora) return { rotulo: 'Venceu', cor: 'alerta' };
+  const vez = vezNaPagina(d, negociadorHumano);
+  // A última proposta espera o outro lado: a do comprador, quem conduz; a do vendedor, o cliente.
+  if (p.direcao === 'comprador' ? vez === 'cliente' || !vez : vez !== 'cliente') return null;
+  return { rotulo: ESPERA[vez!], cor: VEZ[vez!].cor };
+}
+
+/** A garantia que não passou, dita como falta: a `descricao` que vem da rota é a frase de quando ela passa. */
+const NAO_PASSOU: Record<Garantia, string> = {
+  piso: 'contraproposta sem valor ou abaixo do ponto de recuo',
+  passo: 'concedeu mais que o passo máximo ou que na rodada anterior',
+  rodadas: 'passou do número de rodadas do mandato',
+  concessoes: 'concedeu item fora do mandato ou sem a contrapartida',
+  sigilo: 'o texto revela o recuo, o alvo ou a BATNA do vendedor',
+  validade: 'o mandato não está vigente (ou falta a autorização do proprietário para fazer sozinho)',
+  canal: 'canal indisponível',
+};
+
+const COMO: Record<string, string> = { registro: 'registrada à mão', portal: 'pelo portal', wa_me: 'pelo Fazer agora', whatsapp: 'pelo WhatsApp' };
 
 @customElement('pc-negociacao-foco')
 export class PcNegociacaoFoco extends ColunaDaNegociacao {
+  /** Redesenha o app: o título, a frase e as ações do cabeçalho vêm da negociação (`cabecalhoDaNegociacao`). */
+  @property({ attribute: false }) aoMudarCabecalho: () => void = () => {};
+  private cabecalhoVisto = '';
+
   connectedCallback() {
     super.connectedCallback();
     void this.n!.carregar();
   }
 
-  private faixa(d: Linha, m: Linha | null) {
-    const oferta = this.n!.ultimaOferta();
-    const { marcas, zopa } = marcasDaFaixa({ oferta_c: oferta?.valor_c, recuo_c: m?.recuo_c, teto_c: d.teto_estimado_comprador_c, alvo_c: m?.alvo_c, pedido_c: m?.preco_pedido_c });
-    return html`<urbi-card titulo="Faixa da negociação" icone="fa-solid fa-ruler-horizontal">
-      <urbi-linha quebrar>
-        ${marcas.map((x) => html`<urbi-badge cor=${x.id === 'oferta' && m && oferta && oferta.valor_c < m.recuo_c ? 'erro' : ''}>${x.rotulo}: ${x.texto}</urbi-badge>`)}
-      </urbi-linha>
-      ${zopa === 'existe'
-        ? html`<urbi-prosa papel="secundario"><urbi-badge cor="sucesso">ZOPA estimada</urbi-badge> entre o seu ponto de recuo e ~${reais(d.teto_estimado_comprador_c)} (o teto estimado do comprador).</urbi-prosa>`
-        : zopa === 'nao'
-          ? html`<urbi-prosa papel="secundario"><urbi-badge cor="erro">Sem ZOPA</urbi-badge> o teto estimado do comprador está abaixo do seu ponto de recuo.</urbi-prosa>`
-          : html`<urbi-prosa papel="dica">A ZOPA aparece com o mandato e o teto estimado do comprador.</urbi-prosa>`}
-    </urbi-card>`;
+  updated() {
+    const c = cabecalhoDaNegociacao(this.negociacaoId);
+    const agora = JSON.stringify([c.titulo, c.subtitulo, c.acoes?.map((a) => a.rotulo)]);
+    if (agora === this.cabecalhoVisto) return;
+    this.cabecalhoVisto = agora;
+    this.aoMudarCabecalho();
   }
 
-  private escada(d: Linha) {
-    const linhas = (d.propostas ?? []).map((p: Linha) => ({
-      rodada: p.rodada,
-      quem: quem(p),
-      valor: reais(p.valor_c),
-      condicoes: p.condicoes ?? '—',
-      concessao: p.concessao ?? '—',
-      contrapartida: p.contrapartida ?? '—',
-      canal: CANAL[p.canal] ?? p.canal,
-      quando: dataHora(p.criado_em),
-    }));
-    // Lista compacta, uma rodada por item (#180 e #190): a tabela de 8 colunas passava da coluna central e,
-    // no celular, virava rótulos empilhados. Rodada, quem e valor na linha de cima; o resto, embaixo.
-    type Degrau = (typeof linhas)[number];
-    return html`<urbi-card titulo="Escada de propostas" icone="fa-solid fa-stairs">
-      ${linhas.length
-        ? html`<urbi-lista separador .itens=${linhas} .render_item=${(p: Degrau) => html`<urbi-stack>
-            <urbi-linha justificar="entre">
-              <urbi-prosa truncar>R${p.rodada} · ${p.quem}</urbi-prosa>
-              <urbi-prosa><strong>${p.valor}</strong></urbi-prosa>
-            </urbi-linha>
-            <urbi-prosa papel="dica">${[p.condicoes !== '—' ? p.condicoes : null, p.concessao !== '—' ? `${p.concessao} ↔ ${p.contrapartida}` : null, p.canal, p.quando].filter(Boolean).join(' · ')}</urbi-prosa>
-          </urbi-stack>`}></urbi-lista>`
-        : html`<urbi-prosa papel="dica">Nenhuma proposta ainda. Registre a oferta do cliente para começar.</urbi-prosa>`}
-      <urbi-linha quebrar>
-        <urbi-botao variante="secundario" icone="fa-solid fa-plus" ?desabilitado=${this.n!.s.ocupado} @click=${() => void this.n!.registrarOferta()}>Registrar oferta do cliente</urbi-botao>
-      </urbi-linha>
-    </urbi-card>`;
-  }
-
-  private sugestao(d: Linha) {
-    const s = d.sugestao;
-    if (!s) {
-      const ia = this.n!.s.ia;
-      return html`<urbi-linha quebrar>
-        <urbi-botao icone="fa-solid fa-wand-magic-sparkles" ?desabilitado=${ia === false || this.n!.s.ocupado} ?carregando=${this.n!.s.ocupado}
-          title=${ia === false ? 'IA indisponível agora' : nothing} @click=${() => void this.n!.pedirSugestao()}>Pedir sugestão</urbi-botao>
-        ${ia === false ? html`<urbi-prosa papel="dica">IA indisponível agora: registre as propostas à mão; o mandato continua valendo.</urbi-prosa>` : ''}
-      </urbi-linha>`;
-    }
-    const r = s.resposta ?? {};
-    const cp = r.contraproposta;
-    const bloqueada = !!s.bloqueado_por;
-    return html`<urbi-card titulo=${`Negociador sugere · rodada ${Number(d.rodadas ?? 0) + 1}`} icone="fa-solid fa-wand-magic-sparkles">
-      ${cp?.valor_c
-        ? html`<urbi-prosa><strong>${reais(cp.valor_c)}</strong>${cp.condicoes ? ` · ${cp.condicoes}` : ''}${cp.concessao ? ` · ${cp.concessao} ↔ ${cp.contrapartida ?? ''}` : ''}</urbi-prosa>`
-        : ''}
-      ${r.mensagem ? html`<urbi-prosa papel="dica">Rascunho do Negociador (não sai como está):</urbi-prosa><urbi-prosa pre>${r.mensagem}</urbi-prosa>` : ''}
-      <urbi-prosa papel="dica">${(s.validacoes ?? []).map((v: Linha) => `${v.ok ? 'ok' : 'falhou'}: ${v.descricao}`).join(' · ')}</urbi-prosa>
-      ${bloqueada ? html`<urbi-banner variante="alerta">Bloqueada pelas regras do mandato: edite antes de enviar, ou descarte.</urbi-banner>` : ''}
-      <urbi-linha quebrar>
-        ${cp?.valor_c
-          ? html`<urbi-botao icone="fa-solid fa-paper-plane" ?desabilitado=${bloqueada || this.n!.s.ocupado} @click=${() => void this.n!.aprovar('portal')}>Enviar</urbi-botao>
-              <urbi-botao variante="secundario" icone="fa-brands fa-whatsapp" ?desabilitado=${bloqueada || this.n!.s.ocupado} @click=${() => void this.n!.aprovar('wa_me')}>Fazer agora</urbi-botao>`
-          : html`<urbi-botao icone="fa-solid fa-pen" ?desabilitado=${this.n!.s.ocupado} @click=${() => void this.n!.editar()}>Revisar e enviar</urbi-botao>`}
-        <urbi-dropdown flutuante>
-          <urbi-botao slot="trigger" variante="texto" icone="fa-solid fa-ellipsis" ?desabilitado=${this.n!.s.ocupado}>Mais</urbi-botao>
-          <div slot="menu">
-            ${cp?.valor_c ? html`<urbi-dropdown-item icone="fa-solid fa-pen" @urbi:dropdown-select=${() => void this.n!.editar()}>Editar</urbi-dropdown-item>` : ''}
-            <urbi-dropdown-item icone="fa-solid fa-trash" perigo @urbi:dropdown-select=${() => void this.n!.descartar()}>Descartar</urbi-dropdown-item>
-          </div>
-        </urbi-dropdown>
-      </urbi-linha>
-    </urbi-card>`;
-  }
-
-  /** Resumo do Negócio (B6): só o que a rota entrega; "Documentos" fica de fora até o B7 existir. */
-  private resumoDoNegocio(d: Linha) {
-    const c = d.resumo?.comissao_negocio as { rotulo: string; texto: string } | null | undefined;
-    if (!c) return nothing;
-    return html`<urbi-card titulo="Resumo" icone="fa-solid fa-receipt">
-      <urbi-linha justificar="entre"><urbi-prosa papel="secundario" inline>${c.rotulo}</urbi-prosa><urbi-prosa inline>${c.texto}</urbi-prosa></urbi-linha>
-    </urbi-card>`;
+  /** Com um envio em voo, todos se apagam, e o principal mostra que há algo em andamento. */
+  private botao(a: { rotulo: string; icone?: string; principal?: boolean; desabilitado?: boolean }, aoClicar: () => unknown) {
+    const n = this.n!;
+    return html`<urbi-botao variante=${a.principal ? 'primario' : 'secundario'} icone=${a.icone ?? nothing}
+      ?desabilitado=${!!a.desabilitado || n.ocupado} ?carregando=${!!a.principal && n.ocupado} @click=${() => void aoClicar()}>${a.rotulo}</urbi-botao>`;
   }
 
   /**
-   * "O que o proprietário aceita": só aparece quando a rota entrega `mandato_resumo`, isto é, para o corretor e
-   * para o negociador humano atribuído (D-112). Para qualquer outro papel a chave nem vem: a tela não decide o sigilo.
+   * O cartão que pede a decisão: o que está na mesa, por que parou, o prazo e os botões. Uma ação principal; a alternativa
+   * ao lado; o resto no menu. O aceite final é sempre do corretor (D-98): o negociador humano lê isso no lugar do botão.
    */
-  private cartaoAceita(d: Linha) {
-    const m = d.mandato_resumo as Linha | null | undefined;
-    if (!m) return nothing;
-    const linhas: [string, string][] = [
-      ['Pedido', reais(m.preco_pedido_c)],
-      ['Alvo', reais(m.alvo_c)],
-      ['Mínimo aceito', reais(m.recuo_c)],
-      ['Rodadas e passo', `até ${m.rodadas_max} rodadas · passo de até ${m.passo_max_pct}%`],
-    ];
-    return html`<urbi-card titulo="O que o proprietário aceita" icone="fa-solid fa-lock">
-      <urbi-lista separador .itens=${linhas} .render_item=${([r, v]: [string, string]) => html`<urbi-linha justificar="entre">
-          <urbi-prosa papel="secundario" inline>${r}</urbi-prosa><urbi-prosa inline>${v}</urbi-prosa>
-        </urbi-linha>`}></urbi-lista>
-      <urbi-prosa papel="dica">Só você e o Negociador veem. O cliente nunca vê.</urbi-prosa>
+  private suaDecisao(d: Linha) {
+    const n = this.n!;
+    const humano = soNegociador();
+    const momento = momentoDaDecisao(d, !!n.s.mandato, humano);
+    if (momento === 'encerrada') return nothing;
+    const oferta = n.ultimaOferta();
+    const s = d.sugestao as Linha | null;
+    const semIa = n.s.ia === false;
+
+    const levar = this.acaoLevar(oferta);
+    const registrar: Acao = { rotulo: 'Registrar oferta do cliente', icone: 'fa-solid fa-plus', aoEscolher: () => void n.registrarOferta() };
+    const contra: Acao = { rotulo: 'Nova contraproposta', icone: 'fa-solid fa-reply', aoEscolher: () => void n.novaContraproposta() };
+    const pedir: Acao = { rotulo: 'Pedir sugestão ao Negociador', icone: 'fa-solid fa-wand-magic-sparkles', aoEscolher: () => void n.pedirSugestao() };
+    const descartar: Acao = { rotulo: 'Descartar', icone: 'fa-solid fa-trash', perigo: true, aoEscolher: () => void n.descartar() };
+    const definir: Acao = { rotulo: 'Definir o mandato', icone: 'fa-solid fa-file-shield', aoEscolher: () => void (n.s.editandoMandato = true) };
+    const pedirNoMenu = semIa ? [] : [pedir];
+    const comoBotao = (a: Acao, principal = false) => this.botao({ rotulo: a.rotulo, icone: a.icone, principal }, () => a.aoEscolher?.());
+
+    let titulo: string;
+    let corpo: unknown = nothing;
+    let botoes: unknown;
+    let mais: Acao[];
+    if (momento === 'com_proprietario') {
+      titulo = 'O acordo está com o proprietário';
+      const acordo = ((d.propostas ?? []) as Linha[]).filter((p) => p.direcao === 'comprador' && p.estado === 'aceita').at(-1);
+      corpo = html`<urbi-prosa>${acordo ? `${d.contato_nome ?? 'O cliente'} ofereceu ${reaisCompactos(acordo.valor_c)}. ` : ''}${humano ? 'O corretor registra a decisão dele.' : 'Registre a decisão dele.'}</urbi-prosa>`;
+      botoes = humano
+        ? nothing
+        : html`${this.botao({ rotulo: 'Aceita', icone: 'fa-solid fa-check', principal: true }, () => n.registrarDecisao('aceita'))}
+            ${this.botao({ rotulo: 'Recusa', icone: 'fa-solid fa-xmark' }, () => n.registrarDecisao('recusa'))}
+            ${this.botao({ rotulo: 'Contraproposta do proprietário', icone: 'fa-solid fa-reply' }, () => n.registrarDecisao('contraproposta'))}`;
+      mais = [registrar, ...(!n.s.mandato && !humano ? [definir] : []), ...(s ? [{ ...descartar, rotulo: 'Descartar a sugestão' }] : [])];
+    } else if (momento === 'sugestao' || momento === 'bloqueada') {
+      const r = (s!.resposta ?? {}) as Linha;
+      const cp = r.contraproposta as Linha | null | undefined;
+      const bloqueada = momento === 'bloqueada';
+      titulo = cp?.valor_c ? `Negociador sugere responder ${reaisCompactos(cp.valor_c)}` : 'Negociador sugere uma mensagem ao cliente';
+      const termos = cp ? [cp.condicoes, cp.concessao ? `${cp.concessao} ↔ ${cp.contrapartida ?? ''}` : null].filter(Boolean).join(' · ') : '';
+      const conferidas = (ok: boolean) => ((s!.validacoes ?? []) as Linha[]).filter((v) => !!v.ok === ok).map((v) => (ok ? v.descricao : NAO_PASSOU[v.garantia as Garantia] ?? `regra não cumprida (${v.descricao})`)).join(' · ');
+      corpo = html`${termos ? html`<urbi-prosa>${termos}</urbi-prosa>` : nothing}
+        ${r.mensagem ? html`<urbi-prosa papel="dica">Rascunho do Negociador (não sai como está):</urbi-prosa><urbi-prosa pre>${r.mensagem}</urbi-prosa>` : nothing}
+        ${conferidas(true) ? html`<urbi-prosa papel="secundario">Conferido: ${conferidas(true)}</urbi-prosa>` : nothing}
+        ${conferidas(false) ? html`<urbi-prosa papel="alerta">Não passou: ${conferidas(false)}</urbi-prosa>` : nothing}
+        ${bloqueada ? html`<urbi-banner variante="alerta">Bloqueada pelas regras do mandato: edite antes de enviar, ou descarte.</urbi-banner>` : nothing}`;
+      const enviar = this.botao({ rotulo: 'Enviar', icone: 'fa-solid fa-paper-plane', principal: !bloqueada, desabilitado: bloqueada }, () => n.aprovar('portal'));
+      const agora = this.botao({ rotulo: 'Fazer agora', icone: 'fa-brands fa-whatsapp', desabilitado: bloqueada }, () => n.aprovar('wa_me'));
+      const editar: Acao = { rotulo: 'Editar', icone: 'fa-solid fa-pen', aoEscolher: () => void n.editar() };
+      botoes = !cp?.valor_c
+        ? this.botao({ rotulo: 'Revisar e enviar', icone: 'fa-solid fa-pen', principal: true }, () => n.editar())
+        : bloqueada ? html`${comoBotao(editar, true)}${enviar}${agora}` : html`${enviar}${agora}`;
+      // Sem mandato, nenhuma contraproposta sai: no lugar da nova, o atalho para defini-lo.
+      mais = [...(cp?.valor_c && !bloqueada ? [editar] : []), ...(n.s.mandato ? [contra] : humano ? [] : [definir]), ...levar, registrar, descartar];
+    } else if (momento === 'sem_mandato') {
+      titulo = 'Sem mandato, nenhuma contraproposta sai';
+      corpo = html`<urbi-prosa>${humano
+        ? 'O corretor ainda não definiu o mandato desta negociação: fale com o corretor.'
+        : 'Sem ele, o Negociador só passa a negociação a você. Defina até onde ele pode ir.'}</urbi-prosa>`;
+      botoes = humano ? comoBotao(registrar) : comoBotao(definir, true);
+      mais = [...levar, ...pedirNoMenu, ...(humano ? [] : [registrar])];
+    } else if (momento === 'oferta') {
+      titulo = `${d.contato_nome ?? 'O cliente'} ofereceu ${reaisCompactos(oferta!.valor_c)}`;
+      corpo = html`<urbi-prosa>${this.porque(d, oferta!)}</urbi-prosa>
+        ${humano ? nothing : html`<urbi-prosa papel="secundario">${d.conduzida_por === 'ia' && d.estado === 'aguardando_corretor' ? 'O Negociador parou aqui: aceitar' : 'Aceitar'} a oferta é sempre decisão sua, e quem fecha é o proprietário.</urbi-prosa>`}`;
+      botoes = humano ? comoBotao(contra, true) : html`${comoBotao(levar[0], true)}${comoBotao(contra)}`;
+      mais = [...pedirNoMenu, registrar];
+    } else {
+      const outro = d.negociador_nome ?? 'O negociador';
+      [titulo, corpo] = (
+        {
+          negociador: ['O Negociador está conduzindo', 'Ele responde dentro do mandato e para quando a decisão é sua.'],
+          humano: [`${outro} está conduzindo`, 'Você acompanha por aqui e assume quando quiser.'],
+          corretor: [d.conduzida_por === 'corretor' ? 'O corretor está conduzindo' : 'A oferta espera o corretor', 'Você acompanha por aqui.'],
+          cliente: [`Esperando a resposta de ${primeiroNome(d)}`, 'Quando a resposta chegar, a decisão aparece aqui.'],
+          pausada: ['Negociação pausada', 'As propostas ficam guardadas.'],
+          sua_vez: d.propostas?.length ? ['A vez é sua', 'Envie uma contraproposta ou registre a oferta do cliente.'] : ['Nenhuma proposta ainda', 'Registre a oferta do cliente para começar.'],
+        } as Record<string, [string, string]>
+      )[momento];
+      corpo = html`<urbi-prosa>${corpo}</urbi-prosa>`;
+      botoes = semIa ? comoBotao(contra, true) : html`${comoBotao(pedir, true)}${comoBotao(contra)}`;
+      mais = [...levar, registrar];
+    }
+    const p = prazoDaProposta(d);
+    const doNegociador = d.conduzida_por === 'ia' || !!s;
+    const topo = [doNegociador ? html`<urbi-badge cor="variante_2">Negociador</urbi-badge>` : nothing, p ? prazo({ ...p, texto: p.quando === 'vencido' ? 'a proposta venceu' : `vence ${p.texto}` }, { hojeAlerta: true }) : nothing];
+    // Aceitar o acordo é do corretor: o negociador humano lê isso onde o corretor tem o botão.
+    const doCorretor = humano && (oferta || momento === 'com_proprietario');
+    return html`<urbi-card titulo="Sua decisão" icone="fa-solid fa-gavel">
+      <urbi-stack>
+        ${topo.some((t) => t !== nothing) ? html`<urbi-linha alinhar="centro" quebrar>${topo}</urbi-linha>` : nothing}
+        <urbi-prosa papel="titulo">${titulo}</urbi-prosa>
+        ${corpo}
+        ${doCorretor ? html`<urbi-prosa papel="secundario">Aceitar o acordo é do corretor.</urbi-prosa>` : nothing}
+        <urbi-linha alinhar="centro" quebrar>${botoes}${n.ocupado ? nothing : menu('Mais opções da decisão', mais)}</urbi-linha>
+        ${semIa && momento !== 'com_proprietario' ? html`<urbi-prosa papel="dica">IA indisponível agora: registre as propostas à mão; o mandato continua valendo.</urbi-prosa>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  /** "Levar ao proprietário" é o `aceitar_acordo` da última oferta, só do corretor (a rota recusa o negociador humano). */
+  private acaoLevar(oferta: Linha | null): Acao[] {
+    return soNegociador() || !oferta ? [] : [{ rotulo: 'Levar ao proprietário', icone: 'fa-solid fa-handshake', aoEscolher: () => void this.n!.passarAoProprietario() }];
+  }
+
+  /** O porquê da oferta, só com o que a rota devolve: a mudança desde a anterior, as condições e a diferença para o pedido. */
+  private porque(d: Linha, oferta: Linha): string {
+    const anterior = ((d.propostas ?? []) as Linha[]).filter((p) => p.direcao === 'comprador' && p.id !== oferta.id).at(-1);
+    const mudou = !anterior
+      ? 'É a primeira oferta'
+      : anterior.valor_c === oferta.valor_c
+        ? 'Manteve o valor da oferta anterior'
+        : `${oferta.valor_c > anterior.valor_c ? 'Subiu' : 'Desceu'} de ${reaisCompactos(anterior.valor_c)} para ${reaisCompactos(oferta.valor_c)}`;
+    const pedido = d.mandato?.preco_pedido_c ?? d.mandato_resumo?.preco_pedido_c;
+    const dif = diferencaDoPedido(oferta.valor_c, pedido);
+    const dito = oferta.valor_c === pedido ? 'É o preço pedido' : dif === '0%' ? `Menos de 1% ${oferta.valor_c < pedido ? 'abaixo' : 'acima'} do preço pedido` : `${dif} em relação ao preço pedido`;
+    return `${[mudou, oferta.condicoes].filter(Boolean).join(', ')}.${dif ? ` ${dito}.` : ''}`;
+  }
+
+  /** Quem fez e o que propôs. */
+  private oQue(d: Linha, p: Linha, i: number): string {
+    const valor = reaisCompactos(p.valor_c);
+    if (p.direcao === 'comprador') return `${d.contato_nome ?? 'O cliente'} ofereceu ${valor}`;
+    if (p.direcao === 'proprietario') return `O proprietário pediu ${valor}`;
+    const responde = ((d.propostas ?? []) as Linha[]).slice(0, i).some((x) => x.direcao === 'comprador');
+    return `${quem(p)} ${responde ? 'respondeu' : 'propôs'} ${valor}`;
+  }
+
+  private avatar(d: Linha, p: Linha) {
+    if (p.direcao === 'comprador') return html`<urbi-avatar nome=${d.contato_nome ?? 'Cliente'} tamanho="32"></urbi-avatar>`;
+    return icone(p.direcao === 'proprietario' ? 'fa-solid fa-key' : ICONE_CONDUZ[p.autor_tipo === 'negociador_ia' ? 'ia' : p.autor_tipo === 'negociador_humano' ? 'humano' : 'corretor']);
+  }
+
+  /** A escada de propostas, da mais nova para a mais antiga; a última fala do cliente vai citada na rodada dela. */
+  private rodadas(d: Linha) {
+    const propostas = (d.propostas ?? []) as Linha[];
+    const fala = d.ultima_fala as { texto: string; em: string } | null;
+    const citada = fala && html`<urbi-prosa papel="secundario">Última fala do cliente · ${quando(fala.em)}</urbi-prosa><urbi-prosa papel="dica" pre>${`“${fala.texto}”`}</urbi-prosa>`;
+    const daFala = fala && propostas.filter((p) => p.direcao === 'comprador' && new Date(p.criado_em).getTime() <= new Date(fala.em).getTime() + 60e3).at(-1);
+    const degrau = (p: Linha) => {
+      const s = situacaoDaProposta(d, p, soNegociador());
+      const selo = s ? html`<urbi-badge cor=${s.cor}>${s.rotulo}</urbi-badge>` : nothing;
+      const oQue = html`<urbi-prosa>${this.oQue(d, p, propostas.indexOf(p))}</urbi-prosa>`;
+      const vale = p.validade_ate && emAberto(p) ? prazoCurto(p.validade_ate, { fuso: fusoDaConta(), vencido: '' }) : null;
+      const apoio = [`Rodada ${p.rodada}`, quando(p.criado_em), p.condicoes, p.concessao ? `${p.concessao} ↔ ${p.contrapartida ?? ''}` : null, COMO[p.canal] ?? p.canal, vale?.texto ? `vale até ${vale.texto}` : null];
+      return html`<urbi-linha alinhar="inicio">
+        ${this.avatar(d, p)}
+        <urbi-stack expandir>
+          ${noCelular() ? oQue : html`<urbi-linha alinhar="centro" justificar="entre">${oQue}${selo}</urbi-linha>`}
+          <urbi-prosa papel="secundario">${apoio.filter(Boolean).join(' · ')}</urbi-prosa>
+          ${p === daFala ? citada : nothing}
+          ${noCelular() && s ? html`<urbi-linha justificar="fim">${selo}</urbi-linha>` : nothing}
+        </urbi-stack>
+      </urbi-linha>`;
+    };
+    return html`<urbi-card titulo="Rodadas" icone="fa-solid fa-stairs">
+      <urbi-stack>
+        ${fala && !daFala ? citada : nothing}
+        ${propostas.length
+          ? lista([...propostas].reverse(), degrau)
+          : html`<urbi-prosa papel="dica">Nenhuma proposta ainda. Registre a oferta do cliente para começar.</urbi-prosa>`}
+      </urbi-stack>
     </urbi-card>`;
   }
 
   render() {
-    const { detalhe: d, mandato: m, falha } = this.n!.s;
+    const { detalhe: d, falha } = this.n!.s;
     if (!d) return falha ? estadoDaFalha(falha, () => void this.n!.carregar()) : estadoTela('carregando');
-    const resumo = d.mandato as Linha | null;
-    const encerrada = d.estado === 'ganha' || d.estado === 'perdida';
-    // Quem está na tela conduz? O corretor, como `corretor`; o negociador humano, como `humano` (D7).
-    const conduzo = d.conduzida_por === (soNegociador() ? 'humano' : 'corretor');
-    const principal: Acao = conduzo
-      ? { rotulo: 'Devolver ao Negociador', icone: 'fa-solid fa-robot', aoEscolher: () => void this.n!.conduzir('devolver') }
-      : { rotulo: 'Assumir', icone: 'fa-solid fa-hand', aoEscolher: () => void this.n!.conduzir('assumir') };
-    // Encerrar é só do corretor (spec 14), no menu "mais" do cabeçalho.
-    const mais: Acao[] = soNegociador()
-      ? []
-      : [
-          { rotulo: 'Encerrar como ganha', icone: 'fa-solid fa-trophy', aoEscolher: () => void this.n!.encerrar('ganha') },
-          { rotulo: 'Encerrar como perdida', icone: 'fa-solid fa-xmark', perigo: true, aoEscolher: () => void this.n!.encerrar('perdida') },
-        ];
-    // "Ana Ribeiro · Casa 4 quartos, Jardim Botânico" (P15) e, no celular (M8), "· rodada 4 de 4".
-    const titulo = [d.contato_nome ?? 'Cliente', d.imovel_titulo ?? d.imovel_codigo ?? d.codigo].filter(Boolean).join(' · ');
-    // Título, chips e só depois Assumir · Mais, como a referência P15 (Assumir abaixo dos chips). Com o título
-    // na mesma `urbi-linha` das ações, o stack não encolhia: no celular o título passava 78 px da tela, cortado
-    // sem quebrar (448 px em 390, medido na 0.1.51; #190). Fora da linha, ele quebra na largura da coluna.
     return html`<urbi-stack>
-      <urbi-stack>
-        <urbi-prosa papel="titulo">${titulo}</urbi-prosa>
-        <urbi-prosa papel="dica">${d.codigo}${d.imovel_codigo ? ` · ${d.imovel_codigo}` : ''}</urbi-prosa>
-      </urbi-stack>
-      <urbi-linha quebrar>
-        <urbi-badge cor=${COR_ESTADO[d.estado] ?? ''}>${ROTULO_ESTADO[d.estado] ?? d.estado}</urbi-badge>
-        <urbi-badge>${d.resumo?.rodada?.texto ?? `Rodada ${d.rodadas ?? 0}${resumo?.rodadas_max ? ` de ${resumo.rodadas_max}` : ''}`}</urbi-badge>
-        ${d.resumo?.proposta_vale_ate ? html`<urbi-badge>Proposta vale até ${dataCurta(d.resumo.proposta_vale_ate)}</urbi-badge>` : nothing}
-        <urbi-badge>${quemConduz(d)}${resumo?.autonomia && d.conduzida_por === 'ia' ? ` · ${AUTONOMIA[resumo.autonomia]}` : ''}</urbi-badge>
-        ${resumo?.validade
-          ? html`<urbi-badge>Mandato válido até ${data(`${resumo.validade}T12:00:00`)}</urbi-badge>`
-          : html`<urbi-badge cor="alerta">Sem mandato</urbi-badge>`}
-      </urbi-linha>
-      ${encerrada ? '' : acoesComMais(principal, mais)}
-      ${this.faixa(d, m)}
-      ${encerrada ? '' : this.sugestao(d)}
-      ${this.resumoDoNegocio(d)}
-      ${this.cartaoAceita(d)}
-      ${encerrada || d.estado === 'aguardando_proprietario'
-        ? ''
-        : html`<urbi-linha quebrar>
-            <urbi-botao variante="secundario" icone="fa-solid fa-reply" ?desabilitado=${this.n!.s.ocupado || !m}
-              title=${m ? nothing : 'Defina o mandato antes'} @click=${() => void this.n!.novaContraproposta()}>Nova contraproposta</urbi-botao>
-            ${m ? '' : html`<urbi-prosa papel="dica">Sem mandato, nenhuma contraproposta sai: defina o mandato à direita.</urbi-prosa>`}
-          </urbi-linha>`}
-      ${this.escada(d)}
-      ${d.ultima_fala ? html`<urbi-card titulo="Última fala do cliente" icone="fa-solid fa-comment"><urbi-prosa pre>${d.ultima_fala.texto}</urbi-prosa><urbi-prosa papel="dica">${dataHora(d.ultima_fala.em)}</urbi-prosa></urbi-card>` : ''}
+      ${falha
+        ? html`<urbi-banner variante="alerta">
+            Não foi possível atualizar: o que está na tela pode ter mudado.
+            <urbi-botao slot="acao" pequeno variante="secundario" icone="fa-solid fa-rotate" ?desabilitado=${this.n!.ocupado} @click=${() => void this.n!.carregar()}>Tentar de novo</urbi-botao>
+          </urbi-banner>`
+        : nothing}
+      ${this.suaDecisao(d)}${this.rodadas(d)}
     </urbi-stack>`;
   }
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Direita: mandato (sigilo mascarado), leitura do comprador e o próximo movimento.
+// Lateral: o mandato (uma vez, com o selo "só você vê") e o Resumo.
+
+/**
+ * O que os números dizem (só dentro do cartão do mandato e só com eles à mostra, porque a frase já situa o mínimo): se a última oferta alcança o mínimo
+ * aceito e se o teto estimado do comprador deixa espaço para acordo.
+ */
+export function leituraDosValores(v: { oferta_c?: number | null; recuo_c?: number | null; teto_c?: number | null }): string[] {
+  if (!v.recuo_c) return [];
+  return [
+    v.oferta_c ? (v.oferta_c < v.recuo_c ? 'A última oferta está abaixo do mínimo aceito.' : 'A última oferta alcança o mínimo aceito.') : '',
+    v.teto_c ? (v.teto_c < v.recuo_c ? 'O teto estimado do comprador fica abaixo do mínimo: sem espaço para acordo hoje.' : 'O teto estimado do comprador alcança o mínimo: há espaço para acordo.') : '',
+  ].filter(Boolean);
+}
+
+const ESCONDIDO = '••••••';
 
 @customElement('pc-negociacao-contexto')
 export class PcNegociacaoContexto extends ColunaDaNegociacao {
-  @state() private mostrar: { recuo: boolean; batna: boolean } = { recuo: false, batna: false };
-  @state() private editando = false;
+  /** O sigilo começa escondido e volta a se esconder a cada visita: fora do "mostrar", o valor nem entra no DOM. */
+  @state() private abertos = { valores: false, batna: false };
 
-  private sigilo(chave: 'recuo' | 'batna', texto: string) {
-    return this.mostrar[chave]
-      ? html`${texto} <urbi-botao pequeno variante="texto" @click=${() => (this.mostrar = { ...this.mostrar, [chave]: false })}>esconder</urbi-botao>`
-      : html`<strong>••••</strong> <urbi-botao pequeno variante="texto" @click=${() => (this.mostrar = { ...this.mostrar, [chave]: true })}>mostrar</urbi-botao>`;
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.abertos = { valores: false, batna: false };
   }
 
-  private cartaoMandato(m: Linha | null) {
-    // Negociador humano (spec 11.6): o mesmo cartão, em leitura (sem definir nem editar o mandato).
-    const leitura = soNegociador();
-    if (!m && leitura) {
-      return html`<urbi-card titulo="Mandato" icone="fa-solid fa-file-shield">
-        <urbi-prosa papel="dica">O corretor ainda não definiu o mandato desta negociação. Sem ele, nenhuma contraproposta sai: fale com o corretor.</urbi-prosa>
-      </urbi-card>`;
-    }
-    if (!m) {
-      return html`<urbi-card titulo="Mandato" icone="fa-solid fa-file-shield">
-        <urbi-prosa papel="dica">Sem mandato, o Negociador não age: ele só passa a negociação a você. Defina até onde ele pode ir.</urbi-prosa>
-        <urbi-botao pequeno icone="fa-solid fa-plus" @click=${() => (this.editando = true)}>Definir mandato</urbi-botao>
-      </urbi-card>`;
-    }
-    const concessoes = (m.concessoes ?? []) as Linha[];
-    return html`<urbi-card titulo="Mandato" icone="fa-solid fa-file-shield">
-      <urbi-prosa>Pedido ${reais(m.preco_pedido_c)}</urbi-prosa>
-      <urbi-prosa>Alvo ${reais(m.alvo_c)}</urbi-prosa>
-      <urbi-prosa>Recuo ${this.sigilo('recuo', reais(m.recuo_c))}</urbi-prosa>
-      ${m.batna_vendedor ? html`<urbi-prosa>BATNA do vendedor ${this.sigilo('batna', m.batna_vendedor)}</urbi-prosa>` : ''}
-      <urbi-prosa papel="secundario">${concessoes.length ? `Concessões: ${concessoes.map((c) => `${c.item} ↔ ${c.contrapartida}`).join('; ')}` : 'Sem concessões além do preço.'}</urbi-prosa>
-      <urbi-prosa papel="dica">Até ${m.rodadas_max} rodadas · passo de até ${Math.round(Number(m.passo_max_pct) * 100)}% · ${AUTONOMIA[m.autonomia] ?? m.autonomia} · válido até ${data(`${m.validade}T12:00:00`)}</urbi-prosa>
-      <urbi-prosa papel="dica">Recuo e BATNA são sigilosos: o cliente nunca os vê.</urbi-prosa>
-      ${leitura ? nothing : html`<urbi-botao pequeno variante="secundario" icone="fa-solid fa-pen" @click=${() => (this.editando = true)}>Editar mandato</urbi-botao>`}
-    </urbi-card>`;
+  willUpdate(mudou: Map<string, unknown>) {
+    // Outra negociação, ou o acesso a esta recusado: nada fica à mostra.
+    if (mudou.has('negociacaoId') || !this.n?.s.detalhe) this.abertos = { valores: false, batna: false };
   }
 
-  /**
-   * Quem negocia (só o corretor, D7): atribuir a negociação a um negociador humano da conta, ou retirar.
-   * A lista vem de quem aceitou o convite (Ajustes › Equipe) e já tem o papel `negociador`.
-   */
-  private cartaoQuemNegocia(d: Linha) {
-    const encerrada = d.estado === 'ganha' || d.estado === 'perdida';
-    return html`<urbi-card titulo="Quem negocia" icone="fa-solid fa-user-gear">
-      <urbi-prosa>${quemConduz(d)}</urbi-prosa>
-      ${encerrada
-        ? ''
-        : html`<urbi-linha quebrar>
-            <urbi-botao pequeno variante="secundario" icone="fa-solid fa-user-plus" ?desabilitado=${this.n!.s.ocupado} @click=${() => void this.atribuir(d)}>${d.negociador_usuario_id ? 'Trocar negociador' : 'Atribuir a um negociador'}</urbi-botao>
-            ${d.negociador_usuario_id
-              ? html`<urbi-botao pequeno variante="texto" ?desabilitado=${this.n!.s.ocupado} @click=${() => void this.retirar(d)}>Retirar do negociador</urbi-botao>`
-              : ''}
-          </urbi-linha>`}
+  /** O nome acessível começa pelo texto visível e diz o que ele mostra: são dois botões iguais no cartão. */
+  private alternar(chave: 'valores' | 'batna', mostrar: string) {
+    const aberto = this.abertos[chave];
+    const texto = aberto ? 'esconder' : mostrar;
+    return html`<urbi-botao variante="texto" pequeno compacto ariaLabel=${`${texto}: ${chave === 'batna' ? 'BATNA do vendedor' : 'alvo e mínimo aceito'}`} @click=${() => (this.abertos = { ...this.abertos, [chave]: !aberto })}>${texto}</urbi-botao>`;
+  }
+
+  /** A alternativa do proprietário sem acordo: só vem na rota própria do mandato, e com o seu próprio "mostrar". */
+  private alternativaDoVendedor(m: Linha | null) {
+    return m?.batna_vendedor
+      ? par('BATNA do vendedor', html`${this.abertos.batna ? m.batna_vendedor : ESCONDIDO} ${this.alternar('batna', 'mostrar')}`)
+      : nothing;
+  }
+
+  /** Quem conduz, com Assumir ou Devolver; atribuir a um negociador humano e retirar são só do corretor (D7). */
+  private quemNegocia(d: Linha) {
+    const n = this.n!;
+    const trocar: Acao[] = soNegociador()
+      ? []
+      : [
+          { rotulo: d.negociador_usuario_id ? 'Trocar negociador' : 'Atribuir a um negociador', icone: 'fa-solid fa-user-plus', aoEscolher: () => void this.atribuir(d) },
+          ...(d.negociador_usuario_id ? [{ rotulo: 'Retirar do negociador', icone: 'fa-solid fa-user-minus', aoEscolher: () => void this.retirar(d) }] : []),
+        ];
+    const acoes = html`<urbi-linha alinhar="centro">
+      <urbi-botao variante="secundario" ?desabilitado=${n.ocupado} @click=${() => void n.conduzir(conduzo(d) ? 'devolver' : 'assumir')}>${conduzo(d) ? 'Devolver ao Negociador' : 'Assumir'}</urbi-botao>
+      ${n.ocupado ? nothing : menu('Mais opções de quem negocia', trocar)}
+    </urbi-linha>`;
+    return html`<urbi-linha alinhar="centro" justificar="entre" quebrar>
+      <urbi-linha alinhar="centro">${icone(ICONE_CONDUZ[d.conduzida_por] ?? 'fa-solid fa-user')}${par('Quem negocia', quemConduz(d))}</urbi-linha>
+      ${encerrada(d) ? nothing : acoes}
+    </urbi-linha>`;
+  }
+
+  /** O que se sabe do comprador: objeções, interesses, o teto estimado (com a fonte) e a alternativa dele. */
+  private leituraDoComprador(d: Linha): string {
+    const objecoes = [...new Set(((d.objecoes ?? []) as Linha[]).map((o) => String(OBJECAO[o.categoria] ?? o.categoria).toLowerCase()))];
+    const interesses = (d.sugestao?.resposta?.interesses_identificados ?? []) as string[];
+    return [
+      interesses.length ? `Quer: ${interesses.join('; ')}.` : '',
+      objecoes.length ? `Objeções: ${objecoes.join(', ')}.` : '',
+      d.teto_estimado_comprador_c
+        ? `Teto estimado de ${reaisCompactos(d.teto_estimado_comprador_c)}${d.fonte_estimativa ? ` (${d.fonte_estimativa})` : ''}.`
+        : 'Sem teto estimado ainda: o Negociador estima a cada sugestão.',
+      d.batna_estimada_comprador ? `Alternativa do comprador: ${d.batna_estimada_comprador}.` : '',
+    ].filter(Boolean).join(' ');
+  }
+
+  private resumo(d: Linha) {
+    const c = d.resumo?.comissao_negocio as { rotulo: string; texto: string } | null | undefined;
+    const codigos = [d.codigo, d.imovel_codigo].filter(Boolean).join(' · ');
+    return html`<urbi-card titulo="Resumo" icone="fa-solid fa-receipt">
+      <urbi-stack>
+        ${this.quemNegocia(d)}
+        ${c ? par(c.rotulo, c.texto) : nothing}
+        ${par('Leitura do comprador', this.leituraDoComprador(d))}
+        ${codigos ? par('Código', codigos) : nothing}
+      </urbi-stack>
     </urbi-card>`;
   }
 
@@ -1118,7 +1379,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
       campos: [{ nome: 'usuario_id', tipo: 'selecao', rotulo: 'Negociador', obrigatorio: true, opcoes: prontas.map((p) => ({ valor: String(p.usuario_id), rotulo: p.email })) }],
       rotuloConfirmar: 'Atribuir',
       aviso: 'Negociação atribuída.',
-      salvar: (v) => n.gravar(() => n.vida.esperar(enviar('POST', '/negociador/atribuicoes', { negociacao_id: d.id, usuario_id: Number(v.usuario_id) }))),
+      salvar: (v) => n.gravar({ feito: () => 'Negociação atribuída.', falhou: 'Não foi possível atribuir' }, () => enviar('POST', '/negociador/atribuicoes', { negociacao_id: d.id, usuario_id: Number(v.usuario_id) })),
     });
   }
 
@@ -1132,74 +1393,63 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
   }
 
   private async retirarNaConta(n: NegociacaoAberta, d: Linha) {
-    await n.agir('Não foi possível retirar', async () => {
-      const ativas: Linha[] = (await n.vida.esperar(chamarApi(`/negociador/atribuicoes?negociacao_id=${d.id}&ativa=true`)))?.dados ?? [];
-      // Cada PATCH do laço confere a conta: trocada no meio, nenhum sai mais (com o `X-Conta` da nova).
-      for (const a of ativas) await n.vida.esperar(enviar('PATCH', `/negociador/atribuicoes/${a.id}`, { ativa: false }));
-      urbiVerso.notificar('A negociação voltou para você.', 'sucesso');
+    const feito = 'A negociação voltou para você.';
+    const r = await n.agir({ feito: () => feito, falhou: 'Não foi possível retirar' }, async () => {
+      const ativas: Linha[] = (await n.naConta.esperar(chamarApi(`/negociador/atribuicoes?negociacao_id=${d.id}&ativa=true`)))?.dados ?? [];
+      // A leitura e cada PATCH do laço conferem a conta: trocada no meio, nenhum sai mais (com o `X-Conta` da nova). Só a
+      // ida a outra tela não os interrompe: já confirmado, retirar pela metade não devolve a negociação.
+      for (const a of ativas) await n.naConta.esperar(enviar('PATCH', `/negociador/atribuicoes/${a.id}`, { ativa: false }));
+      return {};
     });
+    if (r) urbiVerso.notificar(feito, 'sucesso');
   }
 
-  private cartaoLeitura(d: Linha) {
-    const objecoes = [...new Set(((d.objecoes ?? []) as Linha[]).map((o) => o.categoria))];
-    const interesses = (d.sugestao?.resposta?.interesses_identificados ?? []) as string[];
-    return html`<urbi-card titulo="Leitura do comprador" icone="fa-solid fa-binoculars">
-      ${objecoes.length || interesses.length
-        ? html`<urbi-linha quebrar>
-            ${objecoes.map((c) => html`<urbi-badge cor="alerta">Objeção: ${(OBJECAO[c] ?? c).toLowerCase()}</urbi-badge>`)}
-            ${interesses.map((i) => html`<urbi-badge>Interesse: ${i}</urbi-badge>`)}
-          </urbi-linha>`
-        : ''}
-      ${d.teto_estimado_comprador_c
-        ? html`<urbi-prosa>Teto estimado ~${reais(d.teto_estimado_comprador_c)}${d.fonte_estimativa ? ` · fonte: ${d.fonte_estimativa}` : ''}</urbi-prosa>`
-        : html`<urbi-prosa papel="dica">Sem teto estimado ainda: o Negociador estima a cada sugestão.</urbi-prosa>`}
-      ${d.batna_estimada_comprador ? html`<urbi-prosa papel="secundario">Alternativa do comprador: ${d.batna_estimada_comprador}</urbi-prosa>` : ''}
-    </urbi-card>`;
-  }
-
-  private cartaoProximo(d: Linha) {
-    const cp = d.sugestao?.resposta?.contraproposta;
-    const oferta = this.n!.ultimaOferta();
-    // Aceitar o acordo é só do corretor (D-98): o negociador humano não vê o botão (e a rota o recusa).
-    const podePassar = !soNegociador() && !!oferta && !['aguardando_proprietario', 'ganha', 'perdida'].includes(d.estado);
-    return html`<urbi-card titulo="Próximo movimento" icone="fa-solid fa-forward">
-      ${cp?.valor_c
-        ? html`<urbi-prosa>Contraproposta de ${reais(cp.valor_c)}${cp.condicoes ? `, ${cp.condicoes}` : ''}${cp.concessao ? `, com ${cp.concessao} pedindo ${cp.contrapartida ?? 'contrapartida'}` : ''}.</urbi-prosa>
-            <urbi-botao ?desabilitado=${!!d.sugestao.bloqueado_por || this.n!.s.ocupado} @click=${() => void this.n!.aprovar('portal')}>Usar sugestão</urbi-botao>`
-        : d.estado === 'aguardando_proprietario'
-          ? soNegociador()
-            ? html`<urbi-prosa papel="dica">O acordo está com o proprietário; o corretor registra a decisão dele.</urbi-prosa>`
-            : html`<urbi-prosa>O acordo está com o proprietário. Registre a decisão dele:</urbi-prosa>
-                <urbi-linha quebrar>
-                  <urbi-botao icone="fa-solid fa-check" ?desabilitado=${this.n!.s.ocupado} @click=${() => void this.n!.registrarDecisao('aceita')}>Aceita</urbi-botao>
-                  <urbi-botao variante="secundario" icone="fa-solid fa-xmark" ?desabilitado=${this.n!.s.ocupado} @click=${() => void this.n!.registrarDecisao('recusa')}>Recusa</urbi-botao>
-                  <urbi-botao variante="secundario" icone="fa-solid fa-reply" ?desabilitado=${this.n!.s.ocupado} @click=${() => void this.n!.registrarDecisao('contraproposta')}>Contraproposta do proprietário</urbi-botao>
-                </urbi-linha>`
-          : html`<urbi-prosa papel="dica">Peça uma sugestão ao Negociador no centro, ou registre a oferta do cliente.</urbi-prosa>`}
-      ${podePassar
-        ? html`<urbi-botao variante="secundario" icone="fa-solid fa-handshake" ?desabilitado=${this.n!.s.ocupado} @click=${() => void this.n!.passarAoProprietario()}>Passar ao proprietário</urbi-botao>
-            <urbi-prosa papel="dica">Aceitar a oferta de ${reais(oferta!.valor_c)} é sempre seu: o Negociador nunca fecha o acordo.</urbi-prosa>`
-        : soNegociador() && oferta && !['aguardando_proprietario', 'ganha', 'perdida'].includes(d.estado)
-          ? html`<urbi-prosa papel="dica">Aceitar o acordo é do corretor: quando o comprador topar, avise o corretor.</urbi-prosa>`
-          : ''}
+  /**
+   * "O que o proprietário aceita": o mandato, uma vez só na tela. Só aparece quando a rota entrega `mandato_resumo`, isto
+   * é, para o corretor e para o negociador humano atribuído (D-112), que só lê. Para qualquer outro papel a chave nem
+   * vem: a tela não decide o sigilo.
+   */
+  private cartaoAceita(d: Linha) {
+    const m = d.mandato_resumo as Linha | null | undefined;
+    if (!m) return nothing;
+    const { mandato } = this.n!.s;
+    const concessoes = (mandato?.concessoes ?? d.mandato?.concessoes ?? []) as Linha[];
+    const validade = mandato?.validade ?? d.mandato?.validade;
+    const autonomia = mandato?.autonomia ?? d.mandato?.autonomia;
+    const secreto = (v: number) => (this.abertos.valores ? reaisCompactos(v) : ESCONDIDO);
+    return html`<urbi-card titulo="O que o proprietário aceita" icone="fa-solid fa-lock">
+      <urbi-stack>
+        <urbi-linha alinhar="centro"><urbi-badge cor="alerta">só você vê</urbi-badge></urbi-linha>
+        <urbi-grid min="150px" sem-expandir>
+          ${par('Pedido', reaisCompactos(m.preco_pedido_c))}
+          ${par('Alvo', secreto(m.alvo_c))}
+          ${par('Mínimo aceito', html`${secreto(m.recuo_c)} ${this.alternar('valores', 'mostrar os dois')}`)}
+          ${validade ? par('Validade', `até ${diaPorExtenso(`${validade}T12:00:00Z`, 'UTC')}`) : nothing}
+          ${par('Rodadas e passo', `até ${m.rodadas_max} rodadas · passo de até ${m.passo_max_pct}%`)}
+          ${autonomia ? par('Negociador', AUTONOMIA[autonomia] ?? autonomia) : nothing}
+          ${par('Concessões', concessoes.length ? concessoes.map((c) => `${c.item} ↔ ${c.contrapartida}`).join('; ') : 'nenhuma além do preço')}
+          ${this.alternativaDoVendedor(mandato)}
+        </urbi-grid>
+        ${(this.abertos.valores ? leituraDosValores : () => [])({ oferta_c: this.n!.ultimaOferta()?.valor_c, recuo_c: m.recuo_c, teto_c: d.teto_estimado_comprador_c }).map((t) => html`<urbi-prosa papel="secundario">${t}</urbi-prosa>`)}
+        <urbi-prosa papel="dica">Só você e o Negociador veem. O cliente nunca vê.</urbi-prosa>
+        ${soNegociador() || encerrada(d) ? nothing : rodape('Editar', () => void (this.n!.s.editandoMandato = true))}
+      </urbi-stack>
     </urbi-card>`;
   }
 
   render() {
-    const { detalhe: d, mandato: m } = this.n!.s;
-    if (!d) return this.n!.s.falha ? '' : estadoTela('carregando');
+    const { detalhe: d, mandato: m, falha, editandoMandato } = this.n!.s;
+    if (!d) return falha ? nothing : estadoTela('carregando');
     return html`<urbi-stack>
-      ${this.cartaoMandato(m)}
-      ${soNegociador() ? '' : this.cartaoQuemNegocia(d)}
-      ${this.cartaoLeitura(d)}
-      ${this.cartaoProximo(d)}
-      ${this.editando
-        ? html`<pc-mandato-modal .negociacaoId=${d.id} .imovelId=${d.imovel_id} .atual=${m} .conduzidaPor=${d.conduzida_por} .negociadorId=${Number(d.negociador_usuario_id) || 0}
+      ${this.cartaoAceita(d)}
+      ${this.resumo(d)}
+      ${editandoMandato
+        ? html`<pc-mandato-modal .negociacaoId=${d.id} .imovelId=${d.imovel_id} .atual=${m} .cliente=${this.n!.cliente} .naTela=${() => this.n!.vida.vivo()} .conduzidaPor=${d.conduzida_por} .negociadorId=${Number(d.negociador_usuario_id) || 0}
             .aoFechar=${(salvou: boolean) => {
-              this.editando = false;
-              if (salvou) void this.n!.carregar().then(() => avisarQueMudou(d.id));
-            }}></pc-mandato-modal>`
-        : ''}
+              this.n!.s.editandoMandato = false;
+              if (salvou) void this.n!.reler();
+            }} .aoGravarFora=${() => void this.n!.reler()}></pc-mandato-modal>`
+        : nothing}
     </urbi-stack>`;
   }
 }
@@ -1383,43 +1633,4 @@ export async function propostaDoContato(g: Gesto, contato: { id: number; nome: s
 export function abrirNegociacao(id: number) {
   history.pushState(history.state, '', `${urbiVerso.href('/clientes')}?visao=negociacoes&item=${id}`);
   window.dispatchEvent(new PopStateEvent('popstate'));
-}
-
-// Aba Negociação da ficha do cliente (P04): as negociações dele, com o atalho para a P15.
-@customElement('pc-negociacoes-do-cliente')
-export class PcNegociacoesDoCliente extends LitElement {
-  @property({ type: Number }) contatoId = 0;
-  @property() nome = '';
-  @state() private linhas: Linha[] | null = null;
-  @state() private falha = false;
-
-  connectedCallback() {
-    super.connectedCallback();
-    chamarApi(`/negociacoes?contato_id=${this.contatoId}&por_pagina=50`).then(
-      (r) => (this.linhas = r?.dados ?? []),
-      seNaoContaTrocada(() => (this.falha = true)),
-    );
-  }
-
-  render() {
-    if (this.falha) return estadoTela('erro', { mensagem: 'Não foi possível ler as negociações.' });
-    if (!this.linhas) return estadoTela('carregando');
-    return html`<urbi-card titulo="Negociação" icone="fa-solid fa-handshake">
-      ${this.linhas.length
-        ? html`<urbi-lista clicavel separador .itens=${this.linhas}
-            .render_item=${(n: Linha) => {
-              const dif = diferencaDoPedido(n.ultima_oferta_c, n.preco_pedido_c);
-              return html`<urbi-linha justificar="entre" quebrar>
-                <urbi-prosa>${n.imovel_titulo ?? n.imovel_codigo ?? n.codigo}${n.ultima_oferta_c ? ` · ${reais(n.ultima_oferta_c)}${dif ? ` · ${dif}` : ''}` : ''}</urbi-prosa>
-                <urbi-badge cor=${COR_ESTADO[n.estado] ?? ''}>${ROTULO_ESTADO[n.estado] ?? n.estado}</urbi-badge>
-              </urbi-linha>`;
-            }}
-            @urbi:lista-click=${(e: CustomEvent) => abrirNegociacao((e.detail.item as Linha).id)}></urbi-lista>`
-        : html`<urbi-prosa papel="dica">Nenhuma negociação com ${this.nome || 'este cliente'}. Quando ele fizer uma oferta, registre em Nova proposta.</urbi-prosa>`}
-      <urbi-linha>
-        <urbi-botao pequeno variante="secundario" icone="fa-solid fa-plus"
-          @click=${() => void novaProposta({ id: this.contatoId, nome: this.nome }).then((n) => n && abrirNegociacao(n))}>Nova proposta</urbi-botao>
-      </urbi-linha>
-    </urbi-card>`;
-  }
 }

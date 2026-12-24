@@ -25,7 +25,10 @@ const ORIGEM = 'https://app.exemplo';
 
 const ENTRADA = `
 import { render } from 'lit';
-import { renderClientes } from './frontend/telas/clientes';
+import { cabecalhoClientes, renderClientes } from './frontend/telas/clientes';
+// Os itens do menu ⋯ do cabeçalho (rodada 5): o app os desenha; aqui, a ação que ele recebe.
+window.cabecalho = () => cabecalhoClientes(() => {});
+window.doCabecalho = (texto) => window.cabecalho().acoes.find((a) => a.rotulo === texto).aoEscolher();
 import { novaProposta, propostaDoContato } from './frontend/telas/negociacoes';
 import { gesto } from './frontend/apoio';
 window.novaProposta = novaProposta;
@@ -174,7 +177,7 @@ test('Nova contraproposta (#187): reabre com o digitado; janela por clique e só
     assert.equal(r.posts, 2, 'um envio por clique em Enviar');
     assert.equal(r.n, 2, 'reabriu uma vez');
     assert.deepEqual(r.f.valores, { ...CONTRA, canal: 'wa_me' }, 'com o que foi digitado');
-    assert.match(r.f.mensagem, /a proposta pode ter sido registrada\. Cancele e confira a escada de propostas antes de enviar de novo\./, 'a releitura vazia não prova que não gravou');
+    assert.match(r.f.mensagem, /a proposta pode ter sido registrada\. Cancele e confira as Rodadas antes de enviar de novo\./, 'a releitura vazia não prova que não gravou');
     assert.deepEqual(r.janelas, [[true, ''], [false, 'https://wa.me/5561999990001?text=Ana']], 'a janela da falha fechou sem link; a do envio que gravou recebeu o link');
     assert.deepEqual(r.alertas, []);
     assert.deepEqual(r.corpos[0], r.corpos[1], 'o reenvio leva os mesmos dados');
@@ -201,7 +204,7 @@ test('Nova contraproposta (#187): reabre com o digitado; janela por clique e só
     assert.equal(r.n, 1, 'não reabriu');
     assert.deepEqual(r.janelas, [[true, '']]);
     assert.equal(r.alertas.length, 1);
-    assert.match(r.alertas[0], /^Contraproposta registrada \| A resposta demorou, mas a contraproposta de R\$\s?1\.400\.000,00 já está na escada/);
+    assert.match(r.alertas[0], /^Contraproposta registrada \| A resposta demorou, mas a contraproposta de R\$\s?1\.400\.000,00 já está nas Rodadas/);
 
     // 3) Ambígua e a releitura também falha: a frase da dúvida, e o corretor decide (aqui, cancela).
     await pagina.evaluate((v: any) => {
@@ -217,7 +220,7 @@ test('Nova contraproposta (#187): reabre com o digitado; janela por clique e só
     await esperar();
     r = await pagina.evaluate(() => ({ posts: (window as any).posts('/negociacoes/1/propostas'), f: (window as any).form(1) }));
     assert.equal(r.posts, 1);
-    assert.match(r.f.mensagem, /a proposta pode ter sido registrada\. Cancele e confira a escada de propostas antes de enviar de novo\./);
+    assert.match(r.f.mensagem, /a proposta pode ter sido registrada\. Cancele e confira as Rodadas antes de enviar de novo\./);
     assert.equal(r.f.valores.valor, '1.400.000');
   } finally {
     await navegador.close();
@@ -299,7 +302,7 @@ test('Registrar oferta, Pedir sugestão, Encerrar e Atribuir (#187): reabrem com
         throw new TypeError('Failed to fetch');
       };
       w.fila = [{ valor: '1.330.000', condicoes: 'financiado', vale_ate: '2099-12-31' }, 'MESMO'];
-      w.clicar('pc-negociacao-foco', 'Registrar oferta do cliente');
+      w.escolher('pc-negociacao-foco', 'Registrar oferta do cliente');
     });
     await esperar();
     let r: any = await pagina.evaluate(() => {
@@ -324,7 +327,7 @@ test('Registrar oferta, Pedir sugestão, Encerrar e Atribuir (#187): reabrem com
         return { execucao_id: 12, passagem: false, enviada: null };
       };
       w.fila = [{ mensagem_cliente: 'Consigo 1,33 à vista' }, 'MESMO'];
-      w.clicar('pc-negociacao-foco', 'Pedir sugestão');
+      w.escolher('pc-negociacao-foco', 'Pedir sugestão');
     });
     await esperar();
     r = await pagina.evaluate(() => {
@@ -344,7 +347,7 @@ test('Registrar oferta, Pedir sugestão, Encerrar e Atribuir (#187): reabrem com
         throw Object.assign(new Error('Gateway Timeout'), { status: 504 });
       };
       w.fila = [{ mensagem_cliente: 'Sem mudança' }, null];
-      w.clicar('pc-negociacao-foco', 'Pedir sugestão');
+      w.escolher('pc-negociacao-foco', 'Pedir sugestão');
     });
     await esperar();
     r = await pagina.evaluate(() => {
@@ -364,7 +367,7 @@ test('Registrar oferta, Pedir sugestão, Encerrar e Atribuir (#187): reabrem com
         throw Object.assign(new Error('Gateway Timeout'), { status: 504 });
       };
       w.fila = [{ mensagem_cliente: 'E aí?' }, 'MESMO'];
-      w.clicar('pc-negociacao-foco', 'Pedir sugestão');
+      w.escolher('pc-negociacao-foco', 'Pedir sugestão');
     });
     await esperar();
     r = await pagina.evaluate(() => {
@@ -382,7 +385,7 @@ test('Registrar oferta, Pedir sugestão, Encerrar e Atribuir (#187): reabrem com
       w.zerar();
       w.rotas = (m: string, c: string) => (m === 'PATCH' && c === '/negociacoes/1' ? { id: 1, estado: 'ganha', comissao_prevista_c: null } : undefined);
       w.fila = [{ valor: 'um milhão' }, { valor: '1.390.000' }];
-      w.escolher('pc-negociacao-foco', 'Encerrar como ganha');
+      w.doCabecalho('Encerrar como ganha');
     });
     await esperar();
     r = await pagina.evaluate(() => {
@@ -405,7 +408,7 @@ test('Registrar oferta, Pedir sugestão, Encerrar e Atribuir (#187): reabrem com
         return undefined;
       };
       w.fila = [{ usuario_id: '9' }, null];
-      w.clicar('pc-negociacao-contexto', 'Atribuir a um negociador');
+      w.escolher('pc-negociacao-contexto', 'Atribuir a um negociador');
     });
     await esperar();
     r = await pagina.evaluate(() => {
@@ -437,7 +440,7 @@ test('Contraproposta do proprietário (#187): o valor recusado volta no formulá
         return { ok: true, decisao: 'contraproposta' };
       };
       w.fila = [{ valor: '1.420.000', condicoes: 'entrega em 90 dias' }, 'MESMO'];
-      w.clicar('pc-negociacao-contexto', 'Contraproposta do proprietário');
+      w.clicar('pc-negociacao-foco', 'Contraproposta do proprietário');
     });
     await esperar();
     const r: any = await pagina.evaluate(() => {
@@ -561,7 +564,7 @@ test('Falha PLATAFORMA_REINICIOU (#187): conta como ambígua em qualquer status;
         throw Object.assign(new Error('A plataforma reiniciou'), { codigo: 'PLATAFORMA_REINICIOU' });
       };
       w.fila = [{ valor: '1.330.000', condicoes: '' }, 'MESMO'];
-      w.clicar('pc-negociacao-foco', 'Registrar oferta do cliente');
+      w.escolher('pc-negociacao-foco', 'Registrar oferta do cliente');
     });
     await esperar();
     let r: any = await pagina.evaluate(() => ({ posts: (window as any).posts('/negociacoes/1/propostas'), n: (window as any).forms.length }));
@@ -577,12 +580,12 @@ test('Falha PLATAFORMA_REINICIOU (#187): conta como ambígua em qualquer status;
         throw Object.assign(new Error('A plataforma reiniciou'), { codigo: 'PLATAFORMA_REINICIOU', status: 409 });
       };
       w.fila = [{ valor: '1.330.000', condicoes: '' }, null];
-      w.clicar('pc-negociacao-foco', 'Registrar oferta do cliente');
+      w.escolher('pc-negociacao-foco', 'Registrar oferta do cliente');
     });
     await esperar();
     r = await pagina.evaluate(() => ({ posts: (window as any).posts('/negociacoes/1/propostas'), f: (window as any).form(1), alertas: (window as any).alertas.slice() }));
     assert.equal(r.posts, 1);
-    assert.match(r.f.mensagem, /a proposta pode ter sido registrada\. Cancele e confira a escada de propostas antes de enviar de novo\./);
+    assert.match(r.f.mensagem, /a proposta pode ter sido registrada\. Cancele e confira as Rodadas antes de enviar de novo\./);
     assert.equal(r.f.valores.valor, '1.330.000');
 
     // Pedir sugestão: o pedido chegou (a negociação relida mudou) e o restart perdeu a resposta.
@@ -595,7 +598,7 @@ test('Falha PLATAFORMA_REINICIOU (#187): conta como ambígua em qualquer status;
         throw Object.assign(new Error('A plataforma reiniciou'), { codigo: 'PLATAFORMA_REINICIOU' });
       };
       w.fila = [{ mensagem_cliente: 'E aí?' }, 'MESMO'];
-      w.clicar('pc-negociacao-foco', 'Pedir sugestão');
+      w.escolher('pc-negociacao-foco', 'Pedir sugestão');
     });
     await esperar();
     r = await pagina.evaluate(() => ({ posts: (window as any).posts('/negociacoes/1/sugestao'), n: (window as any).forms.length }));
@@ -620,7 +623,7 @@ test('Vale até (#319): as três ofertas do cliente têm o campo; a proposta reg
       w.rotas = (m: string, c: string) => (m === 'POST' && c === '/negociacoes/1/propostas' ? { id: 90 } : undefined);
       w.hoje = new Date().toLocaleDateString('sv-SE');
       w.fila = [{ valor: '1.330.000', condicoes: '', vale_ate: w.hoje }];
-      w.clicar('pc-negociacao-foco', 'Registrar oferta do cliente');
+      w.escolher('pc-negociacao-foco', 'Registrar oferta do cliente');
       return null;
     });
     await esperar();
@@ -640,7 +643,7 @@ test('Vale até (#319): as três ofertas do cliente têm o campo; a proposta reg
       w.zerar();
       w.rotas = (m: string, c: string) => (m === 'POST' && c === '/negociacoes/1/propostas' ? { id: 91 } : undefined);
       w.fila = [{ valor: '1.330.000', condicoes: '', vale_ate: '' }];
-      w.clicar('pc-negociacao-foco', 'Registrar oferta do cliente');
+      w.escolher('pc-negociacao-foco', 'Registrar oferta do cliente');
     });
     await esperar();
     r = await pagina.evaluate(() => (window as any).corpos[0].corpo);

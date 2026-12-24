@@ -40,7 +40,7 @@ import { conferirVolta, deOndeVoltou, guardarOrdem, linhaNoCelular, paginasAoVol
 import { moldura, telaInteira } from '../moldura.js';
 import { fusoDaConta } from '../recursos.js';
 import './clientes-quadro.js';
-import './negociacoes.js';
+import { cabecalhoDaNegociacao } from './negociacoes.js';
 import { cabecalhoDaFicha } from './ficha-contato.js';
 import { abrirNovoCliente, CLIENTE_CRIADO, registrarColarConversa } from './novo-cliente.js';
 import { registrarLista, soltarLista } from '../atalhos.js';
@@ -147,7 +147,7 @@ async function exportarClientes() {
 export function cabecalhoClientes(atualizar: () => void): Cabecalho {
   const visao = visaoAtual();
   const voltar = (texto: string) => ({ texto, sub: semItem('/clientes', window.location.search) });
-  if (visao === 'negociacoes' && negociacaoDaUrl()) return { titulo: 'Negociação', voltar: voltar('Negociações') };
+  if (visao === 'negociacoes' && negociacaoDaUrl()) return { ...cabecalhoDaNegociacao(negociacaoDaUrl()!), voltar: voltar('Negociações') };
   const cliente = clienteDaUrl();
   if (cliente) return { ...cabecalhoDaFicha(cliente), voltar: voltar(visao === 'funil' ? 'Funil' : 'Clientes') };
   return {
@@ -163,7 +163,7 @@ export function cabecalhoClientes(atualizar: () => void): Cabecalho {
 /** O cabeçalho de `/negociacoes`, a tela do negociador humano (D7): sem ação, porque abrir negociação é do corretor. */
 export const cabecalhoNegociacoes = (): Cabecalho =>
   negociacaoDaUrl()
-    ? { titulo: 'Negociação', voltar: { texto: 'Negociações', sub: semItem('/negociacoes', window.location.search) } }
+    ? { ...cabecalhoDaNegociacao(negociacaoDaUrl()!), voltar: { texto: 'Negociações', sub: semItem('/negociacoes', window.location.search) } }
     : { titulo: 'Negociações', subtitulo: 'Atribuídas a você' };
 
 /**
@@ -213,16 +213,16 @@ function paginaDoCliente(id: number, visao: string, atualizar: () => void) {
   )}${visao === 'lista' ? vizinhos('clientes', id, atualizar) : nothing}`;
 }
 
-/** A negociação como página: a faixa, a escada e a sugestão à esquerda; o mandato e o próximo movimento à direita. */
+/** A negociação como página (roteiro 3.7): Sua decisão e Rodadas à esquerda; O que o proprietário aceita e Resumo à direita. */
 function paginaDaNegociacao(id: number, menu: string, atualizar: () => void) {
   vendoItem('negociacoes', id);
   return html`${moldura(
     {
       menu,
       forma: 'principal-lateral',
-      lista: keyed(id, html`<pc-negociacao-foco .negociacaoId=${id}></pc-negociacao-foco>`),
+      lista: keyed(id, html`<pc-negociacao-foco .negociacaoId=${id} .aoMudarCabecalho=${atualizar}></pc-negociacao-foco>`),
       centro: keyed(id, html`<pc-negociacao-contexto .negociacaoId=${id}></pc-negociacao-contexto>`),
-      rotulos: { lista: 'Negociação', centro: 'Mandato' },
+      rotulos: { lista: 'Decisão e rodadas', centro: 'Mandato e resumo' },
       painel: 'esquerda',
     },
     atualizar,

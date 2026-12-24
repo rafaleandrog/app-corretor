@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
 // Clientes › Negociações (D3, issue #102) no DOM de verdade (Chromium): a lista com "última oferta ×
-// pedido", a negociação no centro (faixa, escada, sugestão) e o mandato à direita. O sigilo (recuo, alvo,
-// BATNA) só vem da rota do mandato e aparece mascarado até o corretor pedir; a sugestão editada abaixo
+// pedido", a negociação como página (Sua decisão e Rodadas) e o mandato à direita. O sigilo (recuo, alvo,
+// BATNA) aparece mascarado até o corretor pedir; a sugestão editada abaixo
 // do recuo mostra o 422 do backend; o formulário do mandato recusa recuo acima do alvo. Os primitivos
 // `urbi-*` são elementos sem registro: o teste mede o que a tela entrega a eles. Sem Playwright, pula.
 
@@ -22,7 +22,10 @@ const ORIGEM = 'https://app.exemplo';
 const ENTRADA = `
 import { render } from 'lit';
 window.render = render;
-import { renderClientes } from './frontend/telas/clientes';
+import { cabecalhoClientes, renderClientes } from './frontend/telas/clientes';
+// Os itens do menu ⋯ do cabeçalho (rodada 5): o app os desenha; aqui, a ação que ele recebe.
+window.cabecalho = () => cabecalhoClientes(() => {});
+window.doCabecalho = (texto) => window.cabecalho().acoes.find((a) => a.rotulo === texto).aoEscolher();
 const MANDATO = { id: 3, negociacao_id: 1, versao: 1, preco_pedido_c: 145000000, alvo_c: 140000000, recuo_c: 136000000,
   batna_vendedor: 'Outra familia visitou', concessoes: [{ item: 'prazo de 60 dias', limite: 'ate 60 dias', contrapartida: 'entrada de 30%' }],
   passo_max_pct: 0.4, rodadas_max: 4, validade: '2099-12-31', autonomia: 'pergunta_antes', autorizacao_proprietario: null };
@@ -37,6 +40,7 @@ const DETALHE = {
     { id: 12, rodada: 2, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 132000000, canal: 'registro', criado_em: '2026-10-28T12:00:00Z' },
   ],
   objecoes: [{ categoria: 'preco' }],
+  mandato_resumo: { so_voce_ve: true, preco_pedido_c: 145000000, alvo_c: 140000000, recuo_c: 136000000, rodadas_max: 4, passo_max_pct: 40 },
   ultima_fala: { texto: 'Consigo 1,32?', em: '2026-10-28T12:00:00Z' },
   sugestao: { execucao_id: 9, resposta: { contraproposta: { valor_c: 138400000, condicoes: 'entrega em 60 dias' }, mensagem: 'Ana, consigo 1.384.000.', interesses_identificados: ['mudar em 60 dias'] },
     validacoes: [{ ok: true, descricao: 'não ofereceu abaixo do ponto de recuo' }], bloqueado_por: null },
@@ -85,6 +89,8 @@ window.profundo = (no) => {
   const andar = (n) => {
     if (n.nodeType === 3) partes.push(n.textContent);
     if (n.nodeType === 1 && n.getAttribute('titulo')) partes.push(n.getAttribute('titulo'));
+    // A lista não está registrada: as linhas saem do render_item, como ela as desenharia.
+    if (n.localName === 'urbi-lista') for (const i of n.itens ?? []) { const d = document.createElement('div'); window.render(n.render_item(i), d); andar(d); }
     if (n.shadowRoot) andar(n.shadowRoot);
     for (const f of n.childNodes) andar(f);
   };
@@ -122,7 +128,7 @@ async function montar(pw: any) {
   return { navegador, pagina };
 }
 
-test('Negociações no Chromium: a página com a faixa, sigilo mascarado, sugestão editada abaixo do recuo e mandato que recusa recuo acima do alvo', async (t) => {
+test('Negociações no Chromium: a página com o sigilo mascarado, sugestão editada abaixo do recuo e mandato que recusa recuo acima do alvo', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
@@ -137,7 +143,8 @@ test('Negociações no Chromium: a página com a faixa, sigilo mascarado, sugest
         centro: w.profundo(document.querySelector('pc-negociacao-foco')),
         // Botões de ação no corpo do card (o urbi-card não tem slot "acao").
         semSlotAcao: w.todos(document, 'urbi-botao').every((b: any) => b.getAttribute('slot') !== 'acao'),
-        registrar: !!w.botao(document.querySelector('pc-negociacao-foco'), 'Registrar oferta do cliente'),
+        registrar: w.todos(document.querySelector('pc-negociacao-foco'), 'urbi-dropdown-item').some((i: any) => w.profundo(i) === 'Registrar oferta do cliente'),
+        cabecalho: w.cabecalho(),
         direita: w.profundo(document.querySelector('pc-negociacao-contexto')),
         chamadas: w.chamadas.slice(),
       };
@@ -146,27 +153,28 @@ test('Negociações no Chromium: a página com a faixa, sigilo mascarado, sugest
     // O mandato (com o sigilo) só vem da rota própria; o detalhe não o pede por outro caminho.
     assert.ok(r.chamadas.includes('GET /negociacoes/1/mandato'));
     assert.ok(r.chamadas.every((c: string) => !/mandato/.test(c) || c === 'GET /negociacoes/1/mandato'));
-    // Centro: faixa com o recuo mascarado, escada, última fala e a sugestão com as validações.
-    assert.match(r.centro, /Ponto de recuo\s*:\s*•••• \(sigiloso\)/);
-    assert.match(r.centro, /ZOPA estimada/);
+    // Centro: a sugestão com as validações, as rodadas e a última fala; a decisão vem primeiro.
     assert.match(r.centro, /Consigo 1,32\?/);
-    assert.match(r.centro, /Negociador sugere · rodada 3/);
-    assert.match(r.centro, /ok: não ofereceu abaixo do ponto de recuo/);
-    // A sugestão vem logo depois da faixa, antes da escada (P15, M8).
-    assert.match(r.centro, /Faixa da negociação.*Negociador sugere.*Escada de propostas/);
-    assert.ok(r.semSlotAcao && r.registrar, 'Registrar oferta do cliente aparece no corpo do cartão');
-    assert.match(r.centro, /Rodada 2 de 4/);
-    // Direita: o recuo e a BATNA mascarados até o corretor pedir.
+    assert.match(r.centro, /Negociador sugere responder R\$ 1\.384\.000/);
+    assert.match(r.centro, /Conferido: não ofereceu abaixo do ponto de recuo/);
+    assert.match(r.centro, /Sua decisão.*Negociador sugere.*Rodadas/);
+    assert.ok(r.semSlotAcao && r.registrar, 'Registrar oferta do cliente fica no menu do cartão');
+    assert.match(r.cabecalho.subtitulo, /Rodada 2 de 4/);
+    // Direita: o alvo, o recuo e a BATNA mascarados até o corretor pedir, e a leitura deles também.
+    assert.match(r.direita, /Mínimo aceito ••••••/);
+    assert.doesNotMatch(r.direita, /espaço para acordo|abaixo do mínimo|alcança o mínimo/, 'nem a frase que situaria o mínimo');
     assert.doesNotMatch(`${r.centro} ${r.direita}`, /1\.360\.000/, 'o recuo não aparece em lugar nenhum antes do "mostrar"');
     assert.doesNotMatch(r.direita, /Outra familia/);
-    assert.match(r.direita, /Alvo R\$\s?1\.400\.000/);
+    assert.doesNotMatch(`${r.centro} ${r.direita} ${JSON.stringify(r.cabecalho)}`, /1\.400\.000/, 'nem o alvo');
     await pagina.evaluate(() => {
       const w = window as any;
-      w.botao(document.querySelector('pc-negociacao-contexto'), 'mostrar').click();
+      w.botao(document.querySelector('pc-negociacao-contexto'), 'mostrar os dois').click();
     });
     await esperar();
     r = await pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-negociacao-contexto')));
-    assert.match(r, /Recuo R\$\s?1\.360\.000/, 'mostrar revela o recuo só na tela do corretor');
+    assert.match(r, /Alvo R\$\s?1\.400\.000.*Mínimo aceito R\$\s?1\.360\.000/, 'mostrar revela os dois só na tela do corretor');
+    assert.match(r, /há espaço para acordo/);
+    assert.doesNotMatch(r, /Outra familia/, 'a BATNA tem o seu próprio "mostrar"');
 
     // Editar a sugestão para abaixo do recuo: o backend recusa (422) e o formulário reabre com o digitado e
     // o motivo (#187), sem alerta solto.
@@ -190,7 +198,7 @@ test('Negociações no Chromium: a página com a faixa, sigilo mascarado, sugest
     // Mandato (P16): recuo acima do alvo é recusado no próprio formulário, e Salvar fica desligado.
     await pagina.evaluate(() => {
       const w = window as any;
-      w.botao(document.querySelector('pc-negociacao-contexto'), 'Editar mandato').click();
+      w.botao(document.querySelector('pc-negociacao-contexto'), 'Editar').click();
     });
     await esperar();
     // Com mandato, o recuo abre mascarado: nem no texto nem num campo, até o corretor tocar em "mostrar".
@@ -249,11 +257,11 @@ test('Negociações no Chromium: aceite só com confirmação; Fazer agora sem W
     await esperar();
     const decisoes = () => pagina.evaluate(() => ((window as any).decisoes ?? []).slice());
 
-    // Passar ao proprietário (o aceite final): sem confirmar, nada sai; confirmado, um aceitar_acordo.
+    // Levar ao proprietário (o aceite final): sem confirmar, nada sai; confirmado, um aceitar_acordo.
     await pagina.evaluate(() => {
       const w = window as any;
       w.confirmarResposta = false;
-      w.botao(document.querySelector('pc-negociacao-contexto'), 'Passar ao proprietário').click();
+      w.todos(document.querySelector('pc-negociacao-foco'), 'urbi-dropdown-item').find((i: any) => w.profundo(i) === 'Levar ao proprietário').dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
     });
     await esperar();
     assert.deepEqual(await decisoes(), [], 'cancelar a confirmação não envia nada');
@@ -261,7 +269,7 @@ test('Negociações no Chromium: aceite só com confirmação; Fazer agora sem W
       const w = window as any;
       w.confirmarResposta = true;
       w.respostaDecisao = () => ({ ok: true, estado: 'aguardando_proprietario' });
-      w.botao(document.querySelector('pc-negociacao-contexto'), 'Passar ao proprietário').click();
+      w.todos(document.querySelector('pc-negociacao-foco'), 'urbi-dropdown-item').find((i: any) => w.profundo(i) === 'Levar ao proprietário').dispatchEvent(new CustomEvent('urbi:dropdown-select', { bubbles: true, composed: true }));
     });
     await esperar();
     const aceites = (await decisoes()).filter((d: any) => d.acao === 'aceitar_acordo');
