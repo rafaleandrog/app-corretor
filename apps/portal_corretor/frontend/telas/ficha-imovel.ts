@@ -6,7 +6,7 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { AVISO_CRECI } from '../../comum/conta';
 import { reaisCurto } from '../../comum/estudio';
 import { numeroEmTexto, reaisEmTexto, secaoDaFalta, SITUACOES_ANUNCIADAS } from '../../comum/imoveis';
-import { abaDaUrl, abaNaUrl, chamarApi, contaDeTrabalho, data, enviar, fecharMenu, formularioEnviar, formularioQueSalva, gesto, mensagemDeErro, opcoes, reais, ROTULO_AMBIENTE, ROTULO_TIPO_IMOVEL, ROTULO_TIPO_MIDIA, SITUACAO_IMOVEL, subirArquivo, TEMPERATURA, type Acao, type Gesto } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, chamarApi, contaDeTrabalho, corQualidade, data, enviar, fecharMenu, formularioEnviar, formularioQueSalva, gesto, mensagemDeErro, opcoes, reais, ROTULO_AMBIENTE, ROTULO_TIPO_IMOVEL, ROTULO_TIPO_MIDIA, SITUACAO_IMOVEL, subirArquivo, TEMPERATURA, type Acao, type Gesto } from '../apoio.js';
 import { filtrosDaUrl, filtrosNaUrl, noCelular, type OpcoesAba } from '../visual.js';
 import type { Cabecalho } from '../cabecalho.js';
 import { irParaComQuery } from '../criar.js';
@@ -757,7 +757,7 @@ export class PcTelaFichaImovel extends LitElement {
       </urbi-card>
       <urbi-card titulo=${`Qualidade do anúncio · ${qualidade.nota} de 100`} icone="fa-solid fa-list-check">
         <urbi-stack>
-          <urbi-barra-progresso valor=${qualidade.nota / 100} cor=${qualidade.nota >= 80 ? 'sucesso' : qualidade.nota >= 60 ? 'alerta' : 'erro'} rotulo="Qualidade do anúncio"></urbi-barra-progresso>
+          <urbi-barra-progresso valor=${qualidade.nota / 100} cor=${corQualidade(qualidade.nota)} rotulo="Qualidade do anúncio"></urbi-barra-progresso>
           ${qualidade.faltas.length
             ? qualidade.faltas.map((falta) => html`<urbi-linha justificar="entre" alinhar="centro">
                 <urbi-prosa>${falta}</urbi-prosa>

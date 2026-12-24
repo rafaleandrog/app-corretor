@@ -8,7 +8,7 @@ import { ENDERECOS, resolverEndereco, contatoDoEndereco } from '../frontend/ende
 import { ESTADOS, estadoDaFalha, estadoTela, type EstadoTela } from '../frontend/estados';
 import { DUAS_COLUNAS, FORMAS, largurasDuasColunas, moldura, telaInteira, type FormaColunas } from '../frontend/moldura';
 import { destinoDeCriar, OPCOES_CRIAR } from '../frontend/criar';
-import { abrirAssistente, abrirAssistenteSobre, assistenteAberto, fecharAssistente, janelaAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
+import { abrirAssistente, assistenteAberto, fecharAssistente, janelaAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
 import { itemDaUrl, itemNaUrl, pedidoDeCriar } from '../frontend/visual';
 
 // Moldura do Padrão B (item B1): os 7 estados, os apelidos, a janela do Assistente, o
@@ -226,9 +226,6 @@ test('o Assistente é uma janela por cima da tela: leva o contato em foco e não
   assert.match(comuns(), /variante="primario"[^>]*ariaLabel="Fechar o Assistente"/, 'o botão do cabeçalho mostra o Assistente aberto');
   fecharAssistente();
   assert.deepEqual(telas(), fechado);
-  abrirAssistenteSobre({ id: 9, nome: 'Bruno' });
-  assert.match(texto(janelaAssistente()), /Sobre: Bruno/);
-  fecharAssistente();
 });
 
 test('cada abertura do Assistente sonda de novo e a resposta antiga não vence a nova', async () => {

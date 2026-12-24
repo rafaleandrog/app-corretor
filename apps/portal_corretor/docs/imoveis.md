@@ -337,7 +337,7 @@ Negócios também podem ser ligados a um imóvel; a ficha do imóvel mostra os n
 > dos imóveis continuam gravados e as rotas respondem igual; só a tela não os mostra.
 
 Ficam na aba **Empreendimentos** de **Imóveis**, na mesma moldura: a lista à esquerda (busca e
-**Novo**), a ficha no centro e, à direita, os atalhos para vender (**Criar conteúdo**). O endereço
+**Novo**), a ficha à direita e, embaixo dela, o atalho para criar peça no Estúdio. O endereço
 `/empreendimentos` abre a aba, e `/empreendimentos/<número>` abre a mesma tela com ele escolhido. São os lançamentos que o corretor vende, com nome (sem repetir),
 construtora, tipo (prédio, condomínio de casas, loteamento), fase (lançamento, em obras, pronto),
 local, faixa de preço, tipologias e descrição.

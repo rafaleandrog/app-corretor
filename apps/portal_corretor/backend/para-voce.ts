@@ -212,7 +212,7 @@ paraVoceRotas.post(
     if (decisao === 'enviar') {
       const texto = (typeof corpo.texto === 'string' && corpo.texto.trim() ? corpo.texto.trim() : typeof a.sugestao?.texto === 'string' ? a.sugestao.texto : '').slice(0, 2000);
       const contatoId = id(a.refs?.contato_id) ?? id(a.remetente?.contato_id);
-      if (typeof a.sugestao?.texto !== 'string' || !a.sugestao.texto || !texto || !podeEnviar(a) || !contatoId) return conflito(res, 'SEM_SUGESTAO', 'Ainda não há texto pronto para enviar nesta decisão: use Escrever eu.');
+      if (typeof a.sugestao?.texto !== 'string' || !a.sugestao.texto || !texto || !podeEnviar(a) || !contatoId) return conflito(res, 'SEM_SUGESTAO', 'Ainda não há texto pronto para enviar nesta decisão: escreva ao cliente pela ficha dele.');
       // Decisão e mensagem numa transação só: as duas existem juntas ou nenhuma, e a falha em qualquer ponto
       // desfaz tudo (a decisão continua esperando o corretor). `conta` liga o modo transacional do
       // `registrarMensagem`: erro do banco sobe em vez de ser engolido no `tentarPortal` (numa transação

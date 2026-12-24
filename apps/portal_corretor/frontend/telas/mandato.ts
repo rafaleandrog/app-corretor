@@ -159,7 +159,6 @@ export class PcMandatoModal extends LitElement {
     this.conduz = this.condutor();
     this.f = formularioDe(this.atual, null);
     this.recuoAberto = !this.f.recuo;
-    const vida = this.vida;
     // Conta trocada com a leitura em voo: o guarda do envio rejeita com `ContaTrocada`, e nada é gravado.
     void chamarApi(`/imoveis/${this.imovelId}`).then(
       (r) => {

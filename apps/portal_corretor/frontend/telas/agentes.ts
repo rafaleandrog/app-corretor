@@ -4,7 +4,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { CATALOGO_AGENTES, DICA_CUSTO, MODELOS_AGENTE, ROTULO_ESTADO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
+import { CATALOGO_AGENTES, DICA_CUSTO, ROTULO_ESTADO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
 import './agentes-conectar.js';
 import './atendente-ajustes.js';
 import { abaDaUrl, abaNaUrl, chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';

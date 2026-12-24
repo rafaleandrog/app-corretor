@@ -25,7 +25,7 @@ import { render, nothing } from 'lit';
 import { aoAbrirHoje, cabecalhoHoje, relerHoje, renderHoje } from './frontend/telas/inicio';
 import { TAREFA_CRIADA } from './frontend/telas/agenda';
 import { atividadeAberta } from './frontend/telas/nova-atividade';
-import { abrirAssistenteCom } from './frontend/telas/assistente';
+import { perguntar } from './frontend/telas/assistente';
 
 class Lista extends HTMLElement {
   set itens(v) { this._i = v; this.desenhar(); }
@@ -131,7 +131,7 @@ const desenhar = () => render(renderHoje(desenhar), raiz);
 window.desenhar = desenhar;
 window.frase = () => cabecalhoHoje().subtitulo;
 window.visitaAberta = atividadeAberta;
-window.perguntar = abrirAssistenteCom;
+window.perguntar = perguntar;
 window.entrar = () => { aoAbrirHoje(); desenhar(); };
 // O que o app faz ao saber de uma atividade nova (frontend/index.ts, 'aoCriarTarefa').
 window.reler = () => relerHoje(desenhar);

@@ -8,8 +8,8 @@ descricao: Os números do corretor (leads, conversão por etapa e por canal, gr�
 ## Números
 
 **Números** (o antigo Desempenho; o endereço `/desempenho` continua valendo como apelido de `/numeros` e,
-sem relatório, abre a aba Conversão do Início) fica no desenho em
-colunas (no celular, uma por vez, com abas):
+sem relatório, abre a aba Conversão do Início) fica em duas colunas
+(no celular, uma só):
 
 - **À esquerda, os relatórios:** **Funil e conversão** (o primeiro) · **Resumo** · **Origem dos contatos** ·
   **Conteúdo** · **Negociação**. Tempo de resposta e
@@ -18,7 +18,7 @@ colunas (no celular, uma por vez, com abas):
   A **Conversão** mora no Início ([A aba Conversão do Início](#a-aba-conversão-do-início)): `/numeros` sem
   relatório e `/numeros?relatorio=conversao` abrem a aba, com o período e os filtros do endereço.
   O **Voltar** do título de Números (**Conversão**) leva de volta à aba.
-- **No centro, o relatório aberto.** No alto, o título e três escolhas:
+- **À direita, o relatório aberto.** No alto, o título e três escolhas:
   - o **período**: 7, 30 ou 90 dias, ou 12 meses (`?dias=30`), sempre comparado ao período anterior
     de mesmo tamanho;
   - **Comparar**: ligado (o padrão), cada número traz a comparação em texto pequeno e os gráficos
@@ -30,7 +30,7 @@ colunas (no celular, uma por vez, com abas):
   As escolhas ficam no endereço sem criar entrada no histórico do navegador (o Voltar não as
   desfaz), e recarregar ou abrir o link guardado mantém as mesmas. Se a leitura do filtro novo
   falhar, a tela mostra o erro, com a opção de tentar de novo, e não os números do filtro anterior.
-- **À direita:**
+- **Embaixo do relatório:**
   - **O que melhorar**: uma leitura curta feita pelo app com os números do período, sem IA. Ela
     aponta o passo do funil em que mais se perde (entre contato → visita, visita → proposta e
     proposta → venda) e o motivo de perda informado mais comum (as perdas marcadas sem motivo não
@@ -44,8 +44,7 @@ colunas (no celular, uma por vez, com abas):
   - **Exportar CSV**: baixa uma planilha (separador `;`) com um indicador por linha, o período e o
     anterior: leads, etapas, taxas, vendas, VGV, ciclo, visitas, captações, comissão prevista,
     leads fora do horário, peças publicadas, leads por origem, perdas por motivo e leads por hora.
-    Só números da conta, nenhum dado de cliente;
-  - **Perguntar ao Assistente**.
+    Só números da conta, nenhum dado de cliente.
 
 Os quatro números de cada relatório ficam numa linha (no celular, em pílulas), em janelas a partir de ~1377 px de largura; abaixo disso o quarto cai para a linha de baixo até o shell ajustar o `urbi-grid` (pedido 31). Valores em reais
 de R$ 1.000 para cima aparecem sem centavos ("R$ 103.338"); abaixo disso, com centavos.
@@ -152,7 +151,7 @@ um × chance da etapa (Ajustes › Funil). A comissão prevista do negócio é a
 ou, sem ela, valor × comissão em % (ver [Comissão prevista](clientes-e-agenda.md#comissão-prevista)).
 Negócio sem comissão fica de fora e é contado à parte.
 
-**Resultados** (cartão) traz o resto: VGV (soma do valor estimado das vendas), ciclo médio (dias
+O cartão **Resultados**, do relatório, traz o resto: VGV (soma do valor estimado das vendas), ciclo médio (dias
 entre abrir e ganhar), visitas feitas e captações (negócios de venda abertos no período que
 chegaram à autorização assinada). **Vendas**, no Resumo, são os ganhos no período.
 
@@ -193,15 +192,11 @@ o dinheiro, de `GET /inicio` (`resultados`).
 
 Na aba **Hoje** fica só a **Comissão prevista**, entre os três números ([Funil › Aba Hoje](funil.md#aba-hoje)).
 
-Até a 0.1.89 o Início tinha o cartão **Resultados**, descrito a seguir: a rota continua a mesma (`resultados` em `GET /inicio`, `inicio_ler`), mas a tela não o desenha mais.
+#### `resultados` em `GET /inicio`
 
-#### O cartão Resultados (até a 0.1.89)
-
-**Início** mostrava, à direita, o cartão **Resultados**: os números do dia a dia, para você não precisar abrir
-Números. O período se escolhia no próprio cartão, **7 dias** (o padrão) ou **30 dias**, e era a janela que
-termina agora (os últimos 7 ou 30 dias). Embaixo de cada número vem uma linha pequena com **fonte ·
-período · fórmula**, para você saber de onde ele saiu. Quando não há dado, o cartão diz isso numa frase,
-nunca com um zero no lugar.
+Os números do dia a dia, por período: **7 dias** (o padrão) ou **30 dias**, a janela que termina agora. A aba
+Conversão usa daqui o dinheiro; o resto da resposta nenhuma tela desenha hoje, e continua disponível na rota e
+na ferramenta `inicio_ler`.
 
 | Número | Como é contado | Sem dado |
 |---|---|---|
@@ -211,15 +206,10 @@ nunca com um zero no lugar.
 | **Negócios em aberto** | Negócios de compra numa etapa em andamento, **agora** (o período não se aplica). | "Nenhum negócio em aberto" |
 | **Comissão prevista em jogo** | Soma da comissão prevista de todos os negócios em andamento (compra e captação), **se todos fecharem**: sem ponderar pela probabilidade da etapa (diferente da comissão prevista de Números). A comissão de cada negócio é a mesma da ficha: o valor informado em reais; sem ele, valor × percentual, arredondado ao centavo (meio centavo sobe) em cada negócio, e a soma é feita em centavos inteiros. Negócio aberto sem comissão não entra na soma. | "—" quando nenhum negócio aberto tem comissão |
 
-**De onde vêm**: os leads do período por origem, com uma barra proporcional, até 5 origens, da que
-trouxe mais para a que trouxe menos (empate em ordem alfabética); as demais somam em **Outras (N)**, e o
-lead sem origem aparece como **Não informada**. Sem leads: "Quando chegarem leads, mostramos por onde
-vieram." **Ver relatório completo** abre Números no relatório Resumo, no mesmo período do cartão.
-
 O tempo de primeiro contato pelo WhatsApp chega com o WhatsApp; até lá, valem atividade feita, envio e
 resposta na conversa. Em conta com muito movimento, cada fonte do período é lida até 5.000 registros
-(os mais antigos do período, que são os que contam para o primeiro contato); passando disso, o cartão
-avisa.
+(os mais antigos do período, que são os que contam para o primeiro contato); passando disso, a resposta vem
+com `parcial: true`.
 
 Na ferramenta `inicio_ler` (e em `GET /inicio`), o parâmetro `dias` (7 ou 30; outro valor é recusado)
 escolhe o período, e a resposta traz `resultados`: `dias`, `periodo` (`de`, `ate`), `tem_negocios`,
@@ -230,7 +220,7 @@ devolvido sem medida aparece com o motivo, e com tudo medido ele vem vazio (`{}`
 
 | Chave | Motivo | Quando |
 |---|---|---|
-| `leads_novos` | `sem_negocios_de_compra` | A conta não tem nenhum negócio de compra (o cartão mostra a frase, não o 0). |
+| `leads_novos` | `sem_negocios_de_compra` | A conta não tem nenhum negócio de compra (é sem medida, não 0). |
 | `tempo_primeiro_contato_min` | `sem_lead_com_contato` | Nenhum lead do período teve contato registrado. |
 | `tempo_primeiro_contato_min` | `leitura_parcial` | Nenhum contato apareceu, mas alguma fonte passou do limite de leitura (`parcial` é `true`): os contatos podem estar além dele, então o app não afirma que ninguém teve contato. |
 | `comissao_em_jogo_c` | `sem_comissao_prevista` | Nenhum negócio em andamento tem comissão. |
@@ -471,7 +461,7 @@ fica no valor mais perto possível dos números do guia (92, 78, 64 e 41) com da
 - Visitas feitas: **1** (Marcos).
 - Por origem: cada canal com 1 lead em andamento (Instagram, Portal imobiliário, Minha Página,
   Indicação, WhatsApp, Placa).
-- Início, Resultados (7 ou 30 dias): **6** leads novos; tempo de primeiro contato **0 min**, com "1 de 6
+- `resultados` de `GET /inicio` (7 ou 30 dias): **6** leads novos; tempo de primeiro contato **0 min**, com "1 de 6
   leads com contato": a Ana, porque o link do portal dela é enviado na geração, segundos depois de o
   lead ser criado. Os outros contatos registrados são anteriores aos leads e não contam: a resposta à
   Ana na conversa é de 49 h antes e a visita feita do Marcos, de 12 dias antes. **2** visitas marcadas

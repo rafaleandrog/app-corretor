@@ -26,9 +26,6 @@ export const ROTULO_MOTIVO_PERDA: Record<string, string> = {
 /** Papéis que a tela oferece no filtro e no cadastro (spec 15.9, S11); os outros ficam no dado. */
 export const PAPEIS_NA_TELA = ['comprador', 'proprietario'] as const;
 
-/** "Sem contato há" — as mesmas opções na Lista e no Quadro de Clientes. */
-export const OPCOES_PARADO_DIAS = [3, 7, 15, 30, 90] as const;
-
 /** Filtros prontos da Lista de Clientes (spec 15.8, D-83): um ativo por vez. */
 export const FILTROS_PRONTOS = ['novos', 'sem_contato', 'quentes', 'retorno_vencido'] as const;
 export type FiltroPronto = (typeof FILTROS_PRONTOS)[number];

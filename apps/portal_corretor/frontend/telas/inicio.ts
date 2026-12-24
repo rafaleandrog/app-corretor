@@ -2,7 +2,7 @@ import { html, nothing, type ChildPart } from 'lit';
 import { AsyncDirective, directive } from 'lit/async-directive.js';
 import { live } from 'lit/directives/live.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chip, contaDeTrabalho, dataHora, enviar, escutarCelular, filtrosDaUrl, filtrosNaUrl, gesto, lerPreparandoFunil, mensagemDeErro, noCelular, noGesto, type OpcoesAba } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chip, contaDeTrabalho, dataHora, enviar, escutarCelular, filtrosDaUrl, gesto, lerPreparandoFunil, mensagemDeErro, noCelular, noGesto, type OpcoesAba } from '../apoio.js';
 import { ABAS_INICIO, APELIDOS_INICIO, type TipoFila } from '../../comum/funil';
 import { reaisKpi, type ResultadosHoje } from '../../comum/numeros';
 import { aoAbrirConversao, dadosDaConversao, exportarCsv, renderConversao, type Dinheiro, type PassoTela } from './conversao.js';

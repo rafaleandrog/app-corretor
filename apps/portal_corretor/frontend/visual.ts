@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { ref } from 'lit/directives/ref.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
-import { CANAIS, OPCOES_PARADO_DIAS, PAPEIS, PAPEIS_NA_TELA, TEMPERATURAS } from '../comum/crm';
+import { CANAIS, PAPEIS, PAPEIS_NA_TELA, TEMPERATURAS } from '../comum/crm';
 import { ESTADOS_FILTRO, ROTULO_ESTADO, type EstadoLead } from '../comum/funil';
 import { gesto, reais, ROTULO_TIPO_IMOVEL } from './apoio.js';
 
@@ -73,9 +73,6 @@ export function opcoesChip(tipo: Exclude<TipoChip, 'etapa'>): { valor: string; r
 
 /** Papéis do filtro e do cadastro: só comprador e proprietário (spec 15.9, S11). */
 export const opcoesPapelNaTela = () => PAPEIS_NA_TELA.map((valor) => ({ valor, rotulo: ROTULO_PAPEL[valor] }));
-
-/** "Sem contato há N dias", iguais na Lista e no Quadro de Clientes. */
-export const opcoesParado = () => OPCOES_PARADO_DIAS.map((d) => ({ valor: String(d), rotulo: `${d} dias` }));
 
 /** Chip (`urbi-badge`) de temperatura, papel, origem, etapa ou estado; `motivo` vai no `title`. Sem valor (ou contato sem negócio), nada. */
 export function chip(tipo: TipoChip, valor: string | { nome: string; tipo: string } | null | undefined, motivo?: string | null) {
@@ -352,26 +349,6 @@ export interface Acao {
 export function fecharMenu(ev: Event) {
   const menu = (ev.target as HTMLElement | null)?.closest?.('urbi-dropdown') as (HTMLElement & { aberto?: boolean }) | null;
   if (menu) menu.aberto = false;
-}
-
-export function acoesComMais(principal: Acao, secundarias: Acao[]): TemplateResult {
-  const botao = principal.sub
-    ? html`<urbi-botao icone=${principal.icone ?? nothing} href=${urbiVerso.href(principal.sub)}>${principal.rotulo}</urbi-botao>`
-    : html`<urbi-botao icone=${principal.icone ?? nothing} @click=${() => principal.aoEscolher?.()}>${principal.rotulo}</urbi-botao>`;
-  return html`<urbi-linha>
-    ${botao}
-    ${secundarias.length
-      ? html`<urbi-dropdown flutuante>
-          <urbi-botao slot="trigger" variante="secundario" icone="fa-solid fa-ellipsis">Mais</urbi-botao>
-          <div slot="menu">
-            ${secundarias.map(
-              (a) => html`<urbi-dropdown-item icone=${a.icone ?? nothing} ?perigo=${!!a.perigo}
-                @urbi:dropdown-select=${(ev: Event) => (fecharMenu(ev), a.sub ? urbiVerso.navegarSub(a.sub) : a.aoEscolher?.())}>${a.rotulo}</urbi-dropdown-item>`,
-            )}
-          </div>
-        </urbi-dropdown>`
-      : nothing}
-  </urbi-linha>`;
 }
 
 // Item selecionado na lista (spec 11.0.2): `?item=<id>` por `replaceState`, como os filtros. Recarregar

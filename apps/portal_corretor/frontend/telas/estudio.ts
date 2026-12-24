@@ -20,7 +20,6 @@ import {
   proximoPasso,
   semArte,
   TRAVADA,
-  type AcaoPrincipal,
   type PecaTela,
 } from '../../comum/estudio-pedidos';
 import {

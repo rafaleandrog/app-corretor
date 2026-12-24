@@ -2490,7 +2490,7 @@
     "conexoes_ler": {
       "rota": "GET /conexoes",
       "classe": "auxiliar_de_tela",
-      "motivo": "Ajustes › Conexões: estado das conexões (Instagram) para a tela."
+      "motivo": "Ajustes › Instagram e Canva: estado das conexões (Instagram) para a tela."
     },
     "conexao_instagram_iniciar": {
       "rota": "POST /conexoes/instagram/iniciar",
@@ -2505,12 +2505,12 @@
     "conexao_instagram_desconectar": {
       "rota": "POST /conexoes/instagram/desconectar",
       "classe": "auxiliar_de_tela",
-      "motivo": "Desconecta o Instagram, pela tela de Ajustes › Conexões."
+      "motivo": "Desconecta o Instagram, pela tela de Ajustes › Instagram e Canva."
     },
     "conexao_instagram_testar": {
       "rota": "POST /conexoes/instagram/testar",
       "classe": "auxiliar_de_tela",
-      "motivo": "Botão Testar conexão de Ajustes › Conexões."
+      "motivo": "Botão Testar conexão de Ajustes › Instagram e Canva."
     },
     "envio_registrar": {
       "rota": "POST /envios",

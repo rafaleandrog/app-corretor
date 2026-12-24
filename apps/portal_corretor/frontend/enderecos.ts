@@ -291,15 +291,6 @@ export function destinoCongelado(
 }
 
 /**
- * Menu do negociador humano (papel `negociador`, D7, spec 5.1 e 11.6; D-125): só as negociações
- * atribuídas a ele. A app abre direto nelas e qualquer outra rota redireciona para lá
- * (`destinoDoNegociador`). O `nav` do manifesto não filtra por papel (pedido ao shell 25).
- */
-export const MENU_NEGOCIADOR: { titulo: string; rota: string; icone: string }[] = [
-  { titulo: 'Negociações', rota: '/negociacoes', icone: 'fa-solid fa-handshake' },
-];
-
-/**
  * D-125: para quem tem só o papel `negociador`, toda rota da app que não é a das Negociações vai para
  * ela. O link de uma notificação de negociação (`/clientes?visao=negociacoes&item=<id>`) chega na mesma
  * negociação (`/negociacoes?item=<id>`); o resto abre a lista. `null` = já está nas Negociações.

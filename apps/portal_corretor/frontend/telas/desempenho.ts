@@ -8,7 +8,6 @@ import { canal, exportarCsv, fraseDaConversao, motivo, verClientes } from './con
 import { estadoDaFalha, estadoTela } from '../estados.js';
 import type { Cabecalho } from '../cabecalho.js';
 import { moldura } from '../moldura.js';
-import { abrirAssistente } from './assistente.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -477,7 +476,6 @@ function contexto() {
     </urbi-card>
     <urbi-linha quebrar>
       <urbi-botao variante="secundario" icone="fa-solid fa-file-csv" @click=${() => exportarCsv(d)}>Exportar CSV</urbi-botao>
-      <urbi-botao variante="fantasma" icone="fa-solid fa-comments" @click=${() => abrirAssistente()}>Perguntar ao Assistente</urbi-botao>
     </urbi-linha>
   </urbi-stack>`;
 }

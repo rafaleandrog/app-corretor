@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { acaoPrincipal, botaoDesfazer, confirmacaoDesfazer, ehDecisao, fraseDoAviso, fraseDeEstado, horaDoRegistro, itemPedido, quandoComDia, quemFez, REVOGAR_LINK_EM_BREVE, VERBO_FEITO, ASSUNTO_DO_VERBO } from '../comum/para-voce';
+import { acaoPrincipal, botaoDesfazer, confirmacaoDesfazer, ehDecisao, fraseDeEstado, horaDoRegistro, itemPedido, quandoComDia, quemFez, REVOGAR_LINK_EM_BREVE, VERBO_FEITO, ASSUNTO_DO_VERBO } from '../comum/para-voce';
 import { TIPOS_ACAO } from '../comum/envelope';
 import { resolverEndereco } from '../frontend/enderecos';
 
@@ -32,15 +32,6 @@ test('Ação principal: Responder com texto pronto; Negociador abre a negociaç�
   assert.deepEqual(acaoPrincipal({ agente: 'negociador', verbo: 'negociar', acoes: ['escrever_eu'], refs: { contato_id: 3, negociacao_id: 9 } }), { tipo: 'negociacao', rotulo: 'Abrir a negociação', negociacao_id: 9 });
   assert.deepEqual(acaoPrincipal({ agente: 'app', verbo: 'agendar', acoes: ['escrever_eu'], refs: { contato_id: 3 } }), { tipo: 'ficha', rotulo: 'Combinar a visita', contato_id: 3 });
   assert.equal(acaoPrincipal({ agente: 'app', verbo: 'responder', acoes: ['escrever_eu'], refs: {} }), null);
-});
-
-test('Aviso do Início: as contagens reais, sem aviso quando não há nada', () => {
-  assert.equal(fraseDoAviso(2, 5), '2 decisões esperam você. Os agentes resolveram outras 5 hoje.');
-  assert.equal(fraseDoAviso(1, 1), '1 decisão espera você. Os agentes resolveram outra 1 hoje.');
-  assert.equal(fraseDoAviso(3, 0), '3 decisões esperam você.');
-  assert.equal(fraseDoAviso(0, 4), 'Os agentes resolveram 4 coisas hoje.');
-  assert.equal(fraseDoAviso(0, 0), null);
-  assert.equal(fraseDoAviso(null, null), null);
 });
 
 test('?item= da notificação: só id positivo; o cartão avulso é decisão quando traz acoes', () => {

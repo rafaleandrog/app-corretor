@@ -47,13 +47,13 @@ export interface DadosParaVoce {
   fizeram_hoje_total: number;
 }
 
-/** Os nomes no Início e nas "Leituras" da sugestão; ali o app e a rotina são "App". Para você usa `quemFez`. */
+/** O nome de quem fez, nas etiquetas e nas "Leituras"; o app e a rotina são a "Rotina" (fluxo § 10). A trilha usa `ROTULO_PASSO`. */
 export const ROTULO_AGENTE: Record<string, string> = {
   porteiro: 'Porteiro',
   mensageiro: 'Mensageiro',
   negociador: 'Negociador',
-  app: 'App',
-  rotina: 'App',
+  app: 'Rotina',
+  rotina: 'Rotina',
 };
 
 /** É um dos três agentes (etiqueta com o ícone de brilho, a cor de "feito por IA" que o tema não tem). */
@@ -179,20 +179,6 @@ export function itemPedido(valor: string | null): number | null {
 /** A contagem com o substantivo certo ("1 decisão", "2 decisões"). */
 export const contagem = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 
-/**
- * Frase-resumo das contagens: "2 decisões esperam você. Os agentes resolveram outras 5 hoje." Sem decisão e
- * sem feito, `null`; `null` na entrada quer dizer que a rota não contou. Nenhuma tela usa hoje; só o teste.
- */
-export function fraseDoAviso(decisoes: number | null | undefined, feitasHoje: number | null | undefined): string | null {
-  const d = typeof decisoes === 'number' && decisoes > 0 ? decisoes : 0;
-  const f = typeof feitasHoje === 'number' && feitasHoje > 0 ? feitasHoje : 0;
-  if (!d && !f) return null;
-  const partes: string[] = [];
-  if (d) partes.push(`${contagem(d, 'decisão espera', 'decisões esperam')} você.`);
-  if (f) partes.push(d ? `Os agentes resolveram ${f === 1 ? 'outra 1' : `outras ${f.toLocaleString('pt-BR')}`} hoje.` : `Os agentes resolveram ${contagem(f, 'coisa', 'coisas')} hoje.`);
-  return partes.join(' ');
-}
-
 // ---------- Rodada 5 (R5-12): o cabeçalho e as horas ----------
 
 /** A frase de estado do cabeçalho: o que espera a decisão e o que os agentes resolveram (o desfeito não conta). */
@@ -202,8 +188,8 @@ export function fraseDeEstado(esperam: number, resolvidas: number): string {
   return resolvidas > 0 ? `${decisoes} Os agentes resolveram ${n(resolvidas)} ${resolvidas === 1 ? 'sozinho' : 'sozinhos'} hoje.` : decisoes;
 }
 
-/** Na linha, no cartão e no feito de Para você quem não é agente é a "Rotina" (fluxo § 10). A trilha usa `ROTULO_PASSO`. */
-export const quemFez = (agente: string): string => (ehAgente(agente) ? ROTULO_AGENTE[agente] : 'Rotina');
+/** Na linha, no cartão e no feito de Para você; valor que o app não conhece também é a "Rotina". */
+export const quemFez = (agente: string): string => ROTULO_AGENTE[agente] ?? 'Rotina';
 
 /** "hoje, 08:41", "amanhã, 09:00", "ontem, 18:00" ou "23/12, 08:41", no fuso da conta. */
 export function quandoComDia(iso: string, fuso?: string, agora = Date.now()): string {
