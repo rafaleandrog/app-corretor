@@ -1,6 +1,6 @@
 // Ajustes no Padrão B (B8, spec 11.1 P11–P13): as seções do menu da esquerda e o endereço de cada uma.
 // Puro, sem DOM: o frontend monta a tela e os testes conferem os apelidos.
-import { linhaDosAgentes, type ResumoAgente } from './agentes';
+import { CATALOGO_AGENTES, linhaDosAgentes, type ModeloAgente, type ResumoAgente } from './agentes';
 
 /**
  * Seções de Ajustes, na ordem do menu (rodada 5, R5-21, D-171): quatro grupos, Você · Agentes · Conexões ·
@@ -78,6 +78,8 @@ export function itemDoMenu(id: AbaAjustes): AbaAjustes {
 export interface EstadoAjustes {
   /** Estado de cada agente (`GET /agentes`), para "1 ligado · 2 em breve". */
   agentes?: ResumoAgente[] | null;
+  /** O que chegou hoje e o que foi resolvido sem o corretor (o resumo do dia do Porteiro). */
+  hoje?: { lidas: number; resolvidas: number } | null;
   negociador?: { ligado: boolean; estilo: string; conduz_padrao: string } | null;
   /** `indisponivel`: a instância não tem as credenciais da Meta (#30). */
   instagram?: 'conectado' | 'atencao' | 'desconectado' | 'indisponivel' | null;
@@ -109,7 +111,9 @@ export function linhaDeEstado(id: AbaAjustes, e: EstadoAjustes = {}): string {
     case 'instagram':
       return linhaDeEstado('conexoes', e);
     case 'equipe':
-      return e.negociador ? `Negociador ${e.negociador.conduz_padrao === 'humano' ? 'com uma pessoa' : 'IA'} · ${e.negociador.ligado ? 'ativo' : 'pausado'}` : 'quem negocia por você';
+      if (!e.negociador) return 'quem negocia por você';
+      // Desligado, quem conduz os negócios novos é o corretor, qualquer que seja o padrão gravado.
+      return e.negociador.ligado ? `Negociador ${e.negociador.conduz_padrao === 'humano' ? 'com uma pessoa' : 'IA'} · ativo` : 'você conduz · Negociador pausado';
     case 'avisos':
       return e.avisos ? `${e.avisos.ligadas} de ${e.avisos.total} regras ligadas` : 'regras prontas do app';
     case 'negociador':
@@ -137,6 +141,16 @@ export function linhaDeEstado(id: AbaAjustes, e: EstadoAjustes = {}): string {
     case 'privacidade':
       return 'consentimentos e exportação';
   }
+}
+
+/** A frase de Agentes: quem está ligado e o que resolveram hoje. O que não foi lido não vira afirmação. */
+export function fraseDosAgentes(agentes: EstadoAjustes['agentes'], hoje?: EstadoAjustes['hoje']): string {
+  if (!agentes) return 'O que cada um faz, e o que você libera para ele fazer sozinho.';
+  const ligados = agentes.filter((a) => a.estado === 'ligado').map((a) => CATALOGO_AGENTES[a.modelo as ModeloAgente]?.nome).filter(Boolean);
+  const quem = !ligados.length ? 'Nenhum agente ligado.' : ligados.length === 1 ? `${ligados[0]} ligado.` : `${ligados.slice(0, -1).join(', ')} e ${ligados.at(-1)} ligados.`;
+  if (!hoje?.lidas) return quem;
+  // Sem ninguém ligado, os números do dia vão sem sujeito.
+  return `${quem} ${ligados.length ? `Hoje resolveram ${hoje.resolvidas} de ${hoje.lidas} sem você.` : `Resolvidas sem você hoje: ${hoje.resolvidas} de ${hoje.lidas}.`}`;
 }
 
 /** O ponto ao lado do item do menu (`urbi-nav`): só com o estado lido; sem ele, nenhum. */

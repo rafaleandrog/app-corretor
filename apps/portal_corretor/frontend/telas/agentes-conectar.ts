@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import {
   CAMINHO_MCP,
@@ -47,11 +47,13 @@ function nomeDaConta(perfil: { nome?: string | null } | null | undefined): strin
 const lista = (itens: ItemDoAgente[] | string[], icone: string) =>
   html`<urbi-stack>${itens.map((i) => html`<urbi-linha alinhar="centro"><urbi-icone classe=${icone}></urbi-icone><urbi-prosa>${typeof i === 'string' ? i : i.texto}</urbi-prosa></urbi-linha>`)}</urbi-stack>`;
 
-// Meu agente › Conectar seu agente (#298, P19-Conectar-agente): cinco cartões quase estáticos. O app não
+// Meu agente › Conectar seu agente (#298, P19-Conectar-agente): cartões quase estáticos, em duas partes (as abas do Meu agente). O app não
 // guarda, não mostra e não pede token: quem emite é a equipe da plataforma (ativação assistida). A única
 // leitura é `GET /conta`, para o texto do pedido de ativação.
 @customElement('pc-agente-conectar')
 export class PcAgenteConectar extends LitElement {
+  /** `o-que-faz`: o que é e o que pode. `conectar`: o endereço, como ativar e a ajuda. */
+  @property({ attribute: false }) parte: 'o-que-faz' | 'conectar' = 'conectar';
   @state() private dados: DadosPedido | null = null;
   @state() private acesso: AcessoPedido = 'leitura';
   @state() private enderecoCopiado = false;
@@ -174,18 +176,16 @@ export class PcAgenteConectar extends LitElement {
     </urbi-card>`;
   }
 
-  render() {
-    return html`<urbi-stack>${this.oQueE()}${this.oQuePode()}${this.endereco()}${this.comoAtivar()}${this.seDerErrado()}</urbi-stack>`;
+  private porQueAEquipe() {
+    return html`<urbi-card titulo="Por que a equipe ativa?" icone="fa-solid fa-circle-info"><urbi-stack>
+      <urbi-prosa papel="secundario">${FRASE_POR_QUE_EQUIPE}</urbi-prosa>
+      <urbi-prosa papel="secundario"><strong>Ajuda:</strong> passo a passo e roteiro de ativação no documento “Conectar seu agente” da ajuda do app, ou pergunte ao Assistente.</urbi-prosa>
+    </urbi-stack></urbi-card>`;
   }
-}
 
-/** Coluna da direita da seção Agentes quando o Meu agente está aberto (P19): por que a equipe ativa e a ajuda. */
-export function contextoConectar() {
-  return html`<urbi-card titulo="Por que a equipe ativa?" icone="fa-solid fa-circle-info"><urbi-prosa papel="secundario">${FRASE_POR_QUE_EQUIPE}</urbi-prosa></urbi-card>
-    <urbi-card titulo="Ajuda" icone="fa-solid fa-book">
-      <urbi-stack>
-        <urbi-prosa><strong>Conectar seu agente</strong></urbi-prosa>
-        <urbi-prosa papel="secundario">Passo a passo e roteiro de ativação: abra a ajuda do app (documento “Conectar seu agente”) ou pergunte ao Assistente.</urbi-prosa>
-      </urbi-stack>
-    </urbi-card>`;
+  render() {
+    return this.parte === 'o-que-faz'
+      ? html`<urbi-stack>${this.oQueE()}${this.oQuePode()}</urbi-stack>`
+      : html`<urbi-stack>${this.endereco()}${this.comoAtivar()}${this.seDerErrado()}${this.porQueAEquipe()}</urbi-stack>`;
+  }
 }
