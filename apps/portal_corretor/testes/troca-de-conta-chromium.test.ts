@@ -32,7 +32,7 @@ const TELAS: { nome: string; endereco: string; mostra: boolean }[] = [
   { nome: 'Ajustes › Conexões', endereco: '/ajustes/conexoes', mostra: true },
   { nome: 'Ajustes › Funil', endereco: '/ajustes/funil', mostra: true },
   { nome: 'Ajustes › Atendimento', endereco: '/ajustes/atendimento', mostra: false },
-  { nome: 'Ajustes › Negociador', endereco: '/ajustes/negociador', mostra: true },
+  { nome: 'Ajustes › Negociador', endereco: '/ajustes/negociador?secao=instrucoes', mostra: true },
   { nome: 'Ajustes › Privacidade', endereco: '/ajustes/privacidade', mostra: false },
   { nome: 'Corretores (equipe)', endereco: '/corretores', mostra: false },
 ];

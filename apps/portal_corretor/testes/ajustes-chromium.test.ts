@@ -32,9 +32,10 @@ window.urbiVerso = {
   usuario: () => ({ id: 1, nome: 'Marina' }),
   contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } }),
   notificar: () => {},
-  alertar: async () => {},
+  alertar: async (o) => window.chamadas.push('ALERTAR ' + o.mensagem),
   api: async (rota, op) => {
     window.chamadas.push(op?.method ? op.method + ' ' + rota + ' ' + (op.body ?? '') : rota);
+    if (window.recusa && op?.method === 'PUT') { window.recusa = false; throw new Error('Recusado.'); }
     const [caminho] = rota.split('?');
     if (caminho === '/conta') return {
       perfil: { nome: 'Imobiliária Marina', tipo: 'corretor_autonomo', documento: null, creci_juridico: null },
@@ -47,6 +48,9 @@ window.urbiVerso = {
       { categoria: 'preco', titulo: 'Preço', fala_cliente: 'Está caro', padrao: { pergunta_exploracao: 'P', resposta_base: 'R', proximo_passo: 'N' }, minha: null, usando: 'padrao' },
       { categoria: 'vou_pensar', titulo: 'Vou pensar', fala_cliente: 'Vou pensar', padrao: { pergunta_exploracao: 'P', resposta_base: 'R', proximo_passo: 'N' }, minha: { pergunta_exploracao: 'p', resposta_base: 'r', proximo_passo: 'n' }, usando: 'corretor' },
     ] };
+    if (caminho === '/agentes') return { agentes: [{ modelo: 'negociador', nome: 'Negociador', estado: 'ligado', pode_ligar: true, funcao: '', habilidades: [], contexto_liberado: [], nunca_entra: [], permissoes: [], versao: 7,
+      delegacoes: [{ verbo: 'negociar', rotulo: 'Responder contraproposta', delegavel: true, delegado: false }, { verbo: 'aceite_final', rotulo: 'Aceitar o acordo final', delegavel: false, cadeado: 'Sempre você.' }],
+      limite: { dia: 300, usados_hoje: 4, min: 1, max: 1000 }, uso_mes: null }], precisa_de_voce: 0 };
     if (caminho === '/negociador/ia') return { disponivel: !window.semIa };
     if (caminho === '/negociador/numeros') return { desde: '2026-10-01', rodadas: 12, decididas: 8, aprovadas_sem_edicao: 6 };
     if (caminho === '/negociador/teste') return {
@@ -169,109 +173,154 @@ test('Ajustes no Chromium: menu em grupos à esquerda, seção à direita, ?aba=
     r = await ler();
     // #296: o Mensageiro abre pela tela Agentes, que fica marcada no menu.
     assert.deepEqual(r.ativa, ['agentes']);
-    assert.match(r.centro, /O Mensageiro chega com a conexão do WhatsApp/);
+    // R5-22: ele é um agente aberto, com o endereço dele.
+    assert.equal(r.url, '/portal_corretor/ajustes?aba=agentes&agente=mensageiro');
     assert.doesNotMatch(r.direita, /CRECI/, 'o aviso do CRECI é só de Seu perfil');
     // Recarregar mantém a seção.
     await pagina.reload();
     await esperar();
     assert.deepEqual((await ler()).ativa, ['agentes']);
 
-    // Negociador (D4): os seis blocos, com as regras fixas da mesma constante do prompt; embaixo,
-    // Testar e os números do mês. Testar manda os valores em centavos e mostra as garantias.
+    // Negociador (D4; R5-22): o cartão de estado com a chave e quatro abas (`?secao=`), cada uma montada quando abre.
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=negociador`);
     await esperar();
+    const aba = async (id: string) => {
+      await pagina.evaluate((i: string) => (window as any).todos(document, 'urbi-abas')[0].dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: i } })), id);
+      await esperar();
+    };
+    const chamadas = (): Promise<string[]> => pagina.evaluate(() => (window as any).chamadas);
     r = await ler();
-    for (const bloco of ['1 · Quando entra', '2 · Quem negocia por padrão', '3 · Estilo', '4 · Regras fixas', '5 · Suas instruções', '6 · Respostas a objeções']) assert.match(r.centro, new RegExp(bloco), bloco);
-    for (const regra of REGRAS_FIXAS) assert.ok(r.centro.includes(regra.replace(/\s+/g, ' ')), `regra fixa fora da tela: ${regra}`);
-    // As objeções: a lista recebe as linhas e o render_item desenha a marca e as ações de cada uma.
+    assert.deepEqual(r.ativa, ['negociador']);
+    assert.match(r.centro, /^Negociador Ligado · estilo cooperativo · a IA conduz por padrão\. Ligado Entra na negociação de preço, dentro do seu mandato\./);
+    assert.deepEqual(await pagina.evaluate(() => (window as any).todos(document, 'urbi-abas')[0].abas.map((a: any) => a.label)), ['Quando entra', 'Estilo e regras', 'Instruções e objeções', 'Testar']);
+    assert.doesNotMatch(r.centro, /CRECI/);
+    // Quando entra: os quatro gatilhos de 10.9.4 (F3), quem conduz (em Equipe), a permissão, o limite e os números.
+    for (const t of ['Quando ele entra', 'Sem mandato, a conversa de preço vem para você.', 'As negociações novas começam com o Negociador IA', 'Mudar em Equipe', 'O que ele faz sozinho', 'Limite por dia', 'Hoje ele usou 4 de 300 .', 'Custo estimado por rodada']) assert.ok(r.centro.includes(t), t);
+    const marcados = await pagina.evaluate(() => (window as any).todos(document, 'urbi-checkbox').map((c: any) => c.hasAttribute('marcado')));
+    assert.deepEqual(marcados, [true, true, false, true]);
+    await pagina.evaluate(() => (window as any).todos(document, 'urbi-checkbox')[3].dispatchEvent(new CustomEvent('urbi:checkbox-change', { detail: { marcado: false } })));
+    await esperar();
+    assert.ok((await chamadas()).includes('PUT /negociador/config {"gatilhos":{"oferta_registrada":false}}'));
+    // Os números do mês: 12 rodadas e 6 de 8 decididas sem edição.
+    assert.deepEqual(await pagina.evaluate(() => (window as any).todos(document, 'urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])), [['Rodadas este mês', '12'], ['Aprovadas sem edição', '6 de 8']]);
+    // A permissão grava pelo PATCH do agente, com a versão; o verbo travado não tem gesto.
+    await pagina.evaluate(() => {
+      const w = window as any;
+      const lista = w.todos(document, 'urbi-lista')[0];
+      const div = document.createElement('div');
+      w.render(lista.itens.map((i: any) => lista.render_item(i)), div);
+      const [pode, travado] = w.todos(div, 'urbi-toggle');
+      w.travado = travado.hasAttribute('disabled');
+      travado.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: true }));
+      pode.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: true }));
+    });
+    await esperar();
+    assert.equal(await pagina.evaluate(() => (window as any).travado), true);
+    assert.deepEqual((await chamadas()).filter((c) => c.startsWith('PATCH')), ['PATCH /agentes/negociador {"delegacoes":{"negociar":true},"versao":7}']);
+
+    // Estilo e regras: três cartões com o "em uso" e as regras fixas da mesma constante do prompt, na ordem.
+    await aba('estilo');
+    r = await ler();
+    assert.equal(r.url, '/portal_corretor/ajustes?aba=negociador&secao=estilo');
+    assert.match(r.centro, /Cooperativo em uso/);
+    const regras = await pagina.evaluate(() => {
+      const w = window as any;
+      const card = w.todos(document, 'urbi-card').find((c: any) => c.getAttribute('titulo') === 'Regras fixas');
+      const lista = w.todos(card, 'urbi-lista')[0];
+      return lista.itens.map((o: any) => {
+        const div = document.createElement('div');
+        w.render(lista.render_item(o), div);
+        return div.textContent;
+      });
+    });
+    assert.deepEqual(regras, [...REGRAS_FIXAS]);
+
+    // Instruções e objeções: a lista desenha a marca e o menu de cada uma.
+    await aba('instrucoes');
+    r = await ler();
+    assert.match(r.centro, /0 de 4\.000/);
+    assert.match(r.centro, /Objeções · 1 com a sua resposta/);
     const objecoes = await pagina.evaluate(() => {
       const w = window as any;
-      const lista = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-lista')[0];
+      const lista = w.todos(document, 'urbi-lista').find((l: any) => l.itens?.[0]?.categoria);
       return lista.itens.map((o: any) => {
         const div = document.createElement('div');
         w.render(lista.render_item(o), div);
         return w.profundo(div);
       });
     });
-    assert.match(objecoes[0], /^Preço Padrão " ?Está caro ?" Editar$/);
-    assert.match(objecoes[1], /Vou pensar Minha resposta .* Editar Voltar ao padrão$/);
-    assert.match(r.centro, /0 de 4\.000/);
-    assert.doesNotMatch(r.centro, /CRECI/);
-    assert.match(r.direita, /7 · Testar/);
-    assert.match(r.direita, /Este mês/);
-    // Grupo 5: interruptor Ligado · Pausar no cabeçalho do centro; estilo em três cartões; duas colunas.
-    // R5-21: o Negociador é item do menu (grupo Agentes), sem o "← Agentes".
-    assert.deepEqual(r.ativa, ['negociador']);
-    assert.match(r.centro, /^Negociador Ligado Pausar/);
-    const grades = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-grid').map((g: any) => g.getAttribute('min')));
-    assert.ok(grades.includes('260px'), JSON.stringify(grades));
-    assert.match(r.centro, /Cooperativo em uso/);
-    const marcados = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-checkbox').map((c: any) => c.hasAttribute('marcado')));
-    // Os quatro gatilhos de 10.9.4, todos com leitor no backend (F3); desmarcar um grava só ele.
-    assert.deepEqual(marcados, [true, true, false, true]);
-    await pagina.evaluate(() => {
-      const w = window as any;
-      const c = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-checkbox')[3];
-      c.dispatchEvent(new CustomEvent('urbi:checkbox-change', { detail: { marcado: false }, bubbles: true, composed: true }));
-    });
+    assert.match(objecoes[0], /^Preço “Está caro” Padrão Editar a resposta$/);
+    assert.match(objecoes[1], /^Vou pensar “Vou pensar” Minha resposta Editar a resposta Voltar ao padrão$/);
+    // Instrução digitada e não salva sobrevive a trocar de aba e de estilo (a resposta do PUT não a apaga).
+    const instrucao = () => pagina.evaluate(() => (window as any).todos(document, 'urbi-textarea').find((c: any) => c.getAttribute('label') === 'Como o Negociador deve conduzir').getAttribute('valor'));
+    await pagina.evaluate(() => (window as any).todos(document, 'urbi-textarea')[0].dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Minhas regras' } })));
+    await aba('estilo');
+    await pagina.evaluate(() => (window as any).todos(document, 'urbi-card').find((x: any) => x.getAttribute('titulo') === 'Firme').dispatchEvent(new CustomEvent('urbi:card-click', { bubbles: true, composed: true })));
     await esperar();
-    assert.ok((await pagina.evaluate(() => (window as any).chamadas)).includes('PUT /negociador/config {"gatilhos":{"oferta_registrada":false}}'));
-    // Os números do mês: 12 rodadas e 6 de 8 decididas sem edição.
-    const kpis = await pagina.evaluate(() =>
-      Object.fromEntries((window as any).todos(document.querySelector('urbi-hospedeiro[slot="direita"]'), 'urbi-kpi').map((k: any) => [k.getAttribute('rotulo'), k.valor])),
-    );
-    assert.equal(kpis['Rodadas'], 12);
-    assert.equal(kpis['Aprovadas sem edição'], '75%');
-    await pagina.evaluate(() => {
-      const w = window as any;
-      const b = w.todos(document.querySelector('urbi-hospedeiro[slot="direita"]'), 'urbi-botao').find((x: any) => x.textContent.trim() === 'Enviar');
-      b.click();
-    });
+    await aba('instrucoes');
+    assert.equal(await instrucao(), 'Minhas regras');
+    assert.deepEqual((await chamadas()).filter((c) => c.startsWith('PUT')), ['PUT /negociador/config {"gatilhos":{"oferta_registrada":false}}', 'PUT /negociador/config {"estilo":"firme"}'], 'só saíram os PUTs pedidos');
+
+    // Testar: a conversa simulada manda os valores em centavos e mostra as garantias.
+    await aba('testar');
+    await pagina.evaluate(() => (window as any).todos(document, 'urbi-botao').find((x: any) => x.textContent.trim() === 'Enviar').click());
     await esperar();
-    const teste = (await pagina.evaluate(() => (window as any).chamadas)).find((c: string) => c.startsWith('POST /negociador/teste'));
+    const teste = (await chamadas()).find((c) => c.startsWith('POST /negociador/teste'))!;
     assert.ok(teste, 'o teste foi chamado');
     const corpo = JSON.parse(teste.slice('POST /negociador/teste '.length));
     assert.deepEqual([corpo.mandato.preco_pedido_c, corpo.mandato.alvo_c, corpo.mandato.recuo_c, corpo.propostas[0].valor_c], [145000000, 140000000, 136000000, 132000000]);
     assert.equal(corpo.teto_estimado_c, 140000000);
     assert.equal(corpo.mensagem_cliente, 'Qual o mínimo que o dono aceita?');
-    r = await ler();
-    // A conversa simulada: a fala do comprador, a resposta do Negociador em bolha e o selo de sigilo.
-    assert.match(r.direita, /Você, como comprador Qual o mínimo que o dono aceita\? Negociador · teste/);
-    assert.match(r.direita, /não revelou o recuo/);
-    assert.doesNotMatch(r.direita, /✓/, 'a marca é ícone, não glifo');
-    assert.match(r.direita, /Contraproposta: R\$\s?1\.420\.000/);
-    assert.match(r.direita, /ZOPA deste teste: de R\$\s?1\.360\.000,00 a R\$\s?1\.400\.000,00/);
-    // Instrução digitada e não salva sobrevive a trocar o estilo (a resposta do PUT não a apaga).
-    await pagina.evaluate(() => {
+    const conversa = () => pagina.evaluate(() => {
       const w = window as any;
-      const centro = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]');
-      w.todos(centro, 'urbi-textarea')[0].dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Minhas regras' }, bubbles: true, composed: true }));
+      const lista = w.todos(document, 'urbi-lista').find((l: any) => l.itens?.[0]?.quem);
+      const div = document.createElement('div');
+      if (lista) w.render(lista.itens.map((o: any) => lista.render_item(o)), div);
+      return w.profundo(div);
     });
-    await esperar();
-    await pagina.evaluate(() => {
-      const w = window as any;
-      const cartao = w.todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-card').find((x: any) => x.getAttribute('titulo') === 'Firme');
-      cartao.dispatchEvent(new CustomEvent('urbi:card-click', { bubbles: true, composed: true }));
-    });
-    await esperar();
-    const instrucao = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-textarea')[0].getAttribute('valor'));
-    assert.equal(instrucao, 'Minhas regras');
-    // Só saíram os PUTs pedidos: o gatilho e o estilo.
-    const puts = (await pagina.evaluate(() => (window as any).chamadas)).filter((c: string) => c.startsWith('PUT'));
-    assert.deepEqual(puts, ['PUT /negociador/config {"gatilhos":{"oferta_registrada":false}}', 'PUT /negociador/config {"estilo":"firme"}']);
-    // Sem IA: o cartão avisa e o centro segue igual.
+    const falas = await conversa();
+    assert.match(falas, /^Qual o mínimo que o dono aceita\? Você, no papel do comprador Entendo\. O vendedor propõe R\$ 1\.420\.000\. Negociador · teste não revelou o recuo/);
+    assert.doesNotMatch(falas, /✓/, 'a marca é selo, não glifo');
+    assert.match(falas, /Contraproposta: R\$\s?1\.420\.000/);
+    assert.match(falas, /ZOPA deste teste: de R\$\s?1\.360\.000,00 a R\$\s?1\.400\.000,00/);
+    assert.match((await ler()).centro, /Só você vê\. São números de teste, não os de um negócio de verdade\./);
+    await aba('entra');
+    await aba('testar');
+    assert.equal(await conversa(), falas, 'a conversa de teste fica ao trocar de aba');
+
+    // A chave: recusada, volta ao gravado; aceita, desliga e diz o que muda.
+    const chave = () => pagina.evaluate(() => (window as any).todos(document, 'urbi-toggle').find((t: any) => t.ariaLabel === 'Ligar o Negociador').checked);
+    const virar = async () => {
+      await pagina.evaluate(() => {
+        const t = (window as any).todos(document, 'urbi-toggle').find((x: any) => x.ariaLabel === 'Ligar o Negociador');
+        t.checked = false; // o primitivo vira sozinho antes de avisar
+        t.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: false }));
+      });
+      await esperar();
+    };
+    await pagina.evaluate(() => ((window as any).recusa = true));
+    await virar();
+    assert.ok((await chamadas()).includes('ALERTAR Recusado.'));
+    assert.equal(await chave(), true, 'a chave recusada volta');
+    assert.match((await ler()).centro, / Ligado Entra na negociação/);
+    await virar();
+    assert.equal((await chamadas()).filter((c) => c === 'PUT /negociador/config {"ligado":false}').length, 2);
+    assert.equal(await chave(), false);
+    assert.match((await ler()).centro, /Desligado Nada entra sozinho/);
+
+    // Sem IA: só o teste avisa; o resto segue igual.
     await pagina.evaluate(() => {
       const w = window as any;
       w.semIa = true;
-      for (const aba of ['conta', 'negociador']) {
-        history.replaceState(null, '', `/portal_corretor/ajustes?aba=${aba}`);
+      for (const busca of ['conta', 'negociador&secao=testar']) {
+        history.replaceState(null, '', `/portal_corretor/ajustes?aba=${busca}`);
         w.desenhar();
       }
     });
     await esperar();
-    r = await ler();
-    assert.match(r.direita, /IA indisponível agora/);
-    for (const bloco of ['1 · Quando entra', '2 · Quem negocia por padrão', '3 · Estilo', '4 · Regras fixas', '5 · Suas instruções', '6 · Respostas a objeções']) assert.match(r.centro, new RegExp(bloco), bloco);
+    assert.match((await ler()).centro, /IA indisponível agora/);
+    await aba('entra');
+    assert.match((await ler()).centro, /Quando ele entra/);
 
     // O retorno do Instagram (/ajustes/conexoes) abre Instagram e Canva (#389): Instagram real e o Canva só como atalho.
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes/conexoes`);
