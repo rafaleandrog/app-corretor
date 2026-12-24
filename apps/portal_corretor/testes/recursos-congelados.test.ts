@@ -121,15 +121,9 @@ test('gate só de tela: as ferramentas MCP de conversas e empreendimentos contin
   for (const f of ['conversas_listar', 'empreendimentos_listar']) assert.ok(nomes.includes(`"${f}"`), f);
 });
 
-test('Hoje: o atalho Conversas do celular só aparece com os recursos ligados; nenhum outro atalho leva a tela congelada', () => {
+test('Hoje: nenhum link fixo leva a tela congelada', () => {
   const fonte = readFileSync(resolve(process.cwd(), 'frontend/telas/inicio.ts'), 'utf8');
-  const ini = fonte.indexOf('function atalhosDoDia()');
-  const fim = fonte.indexOf('\n}\n', ini);
-  const corpo = fonte.slice(ini, fim);
-  assert.match(corpo, /recursosOuDesligado\(\)\.conversas\s*\?\s*html`<urbi-botao[^`]*href=\$\{urbiVerso\.href\('\/conversas'\)\}/);
-  // Fora do atalho condicionado, o Hoje não tem link fixo para Conversas nem Empreendimentos.
-  const resto = fonte.replace(corpo, '');
-  assert.ok(!/href\(['`]\/conversas/.test(resto));
+  assert.ok(!/href\(['`]\/conversas/.test(fonte));
   assert.ok(!/['`]\/empreendimentos/.test(fonte));
   // Os destinos fixos da fila do Hoje (passos de começo) também não apontam para tela congelada.
   const hoje = readFileSync(resolve(process.cwd(), 'comum/hoje.ts'), 'utf8');

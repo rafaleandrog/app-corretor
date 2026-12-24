@@ -7,7 +7,7 @@ import { montar, ORIGEM, playwright } from './apoio-app-chromium';
 
 /** Uma entrada por tela, com o título, as ações próprias no computador e os itens do ⋯ no celular (`mais`). */
 const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[]; voltar?: string; noCelular?: string; frase?: RegExp }[] = [
-  { endereco: '/', titulo: 'Início', acoes: [], frase: / · Mensageiro: / },
+  { endereco: '/', titulo: 'Início', acoes: [], frase: /Bom dia|Boa tarde|Boa noite|Boas-vindas/ },
   { endereco: '/agenda', titulo: 'Início', acoes: [] },
   { endereco: '/para-voce', titulo: 'Para você', acoes: [], voltar: 'Início' },
   { endereco: '/clientes', titulo: 'Clientes', acoes: ['Mais ações'], mais: ['Importar clientes', 'Exportar a lista', 'Colar uma conversa'] },

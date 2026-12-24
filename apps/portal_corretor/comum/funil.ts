@@ -244,7 +244,8 @@ export type TipoFila = 'quente_sem_resposta' | 'abordagem_vencida' | 'visita' | 
 /**
  * Ordem da fila do dia (10.4, spec 11.1 P01): quentes sem resposta, abordagens vencidas, visitas de hoje
  * e amanhã, tarefas das regras prontas que venceram (#284), propostas recebidas, próximos passos vencidos, peças aprovadas esperando o agendamento e
- * autorizações de venda a vencer. As passagens do Negociador ficam fora da fila, em "Precisa de você".
+ * autorizações de venda a vencer. As passagens do Negociador ficam fora da fila (vêm à parte em
+ * `GET /inicio`); o Início as mostra na lista "Para você".
  */
 export const ORDEM_FILA: TipoFila[] = ['quente_sem_resposta', 'abordagem_vencida', 'visita', 'automacao', 'proposta_recebida', 'proximo_passo', 'peca_aguardando', 'prazo_autorizacao'];
 

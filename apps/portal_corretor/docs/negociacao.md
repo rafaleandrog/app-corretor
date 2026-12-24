@@ -636,7 +636,7 @@ Embaixo:
 Em [Ajustes › Agentes](agentes.md#negociador-limite-diário-e-uso) ficam o **limite de respostas por dia** do Negociador (de 1
 a 1.000, padrão 300; o dia vai de 0h a 0h no horário de Brasília) e o uso: as respostas de hoje e os
 tokens do mês. No limite, ele para de responder e a negociação passa a você (evento
-`negociacao_limite_atingido`), em **Precisa de você**, com "O Negociador passou a você: chegou ao limite
+`negociacao_limite_atingido`), em **Para você**, no Início, com "O Negociador passou a você: chegou ao limite
 diário de respostas". **Pedir sugestão** responde "O Negociador chegou ao limite de N respostas hoje.
 Aumente o limite em Ajustes › Agentes ou siga você." Vale também quando ele roda sozinho, no portal.
 

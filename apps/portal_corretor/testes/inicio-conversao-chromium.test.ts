@@ -78,8 +78,7 @@ window.urbiVerso = {
     const dias = Number(new URLSearchParams(busca).get('dias') ?? 30);
     if (caminho === '/inicio') {
       return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
-        decisoes_pendentes: window.decisoes ?? 2, dica: { texto: 'Dica.', acao: null },
-        resultados: { dias: 7, periodo: { de: '', ate: '' }, tem_negocios: true, leads_novos: 1, tempo_primeiro_contato_min: null, leads_com_contato: 0, leads_total: 1, visitas_marcadas: 0, negocios_abertos: 7,
+                resultados: { dias: 7, periodo: { de: '', ate: '' }, tem_negocios: true, leads_novos: 1, tempo_primeiro_contato_min: null, leads_com_contato: 0, leads_total: 1, visitas_marcadas: 0, negocios_abertos: 7,
           comissao_em_jogo_c: 3800000, origens: [], indisponivel: {}, parcial: false,
           vendido_mes: { valor_c: 123000000, negocios: 2 }, comissao_fechada_mes: { valor_c: 6150000, negocios: 2 }, comissao_prevista: { valor_c: 3800000, negocios: 7, sem_ponderar_c: 9000000 } } };
     }
@@ -125,20 +124,19 @@ window.todos = (raiz, seletor) => {
 window.kpis = () => window.todos(document, 'urbi-kpi').map((k) => [k.getAttribute('rotulo'), String(k.valor).replace(/\\u00a0/g, ' ')]);
 `;
 
-async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?: string; largura?: number; url?: string; decisoes?: number } = {}) {
+async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?: string; largura?: number; url?: string } = {}) {
   const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${pacote.outputFiles[0].text}</script></body></html>`;
   const navegador = await pw.chromium.launch();
   const pagina = await navegador.newPage({ viewport: { width: opcoes.largura ?? 1440, height: 900 } });
   await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
-  await pagina.goto(`${ORIGEM}/portal_corretor${opcoes.url ?? (tela === 'inicio' ? '/' : '/numeros')}`);
-  await pagina.evaluate(([t, c, d]: [string, string, number | undefined]) => {
+  await pagina.goto(`${ORIGEM}/portal_corretor${opcoes.url ?? (tela === 'inicio' ? '/?aba=conversao' : '/numeros')}`);
+  await pagina.evaluate(([t, c]: [string, string]) => {
     const w = window as any;
     w.tela = t;
     w.cenario = c;
-    if (d !== undefined) w.decisoes = d;
     w.abrir();
-  }, [tela, opcoes.cenario ?? 'cheio', opcoes.decisoes]);
+  }, [tela, opcoes.cenario ?? 'cheio']);
   await pagina.waitForFunction(() => (window as any).kpis().length >= 3, null, { timeout: 5000 });
   await pagina.waitForTimeout(100);
   return { navegador, pagina };
@@ -158,7 +156,7 @@ function percentualSemContagem(texto: string): string[] {
   return sobras;
 }
 
-test('Início: período 90 dias na URL, quatro taxas com a fração, funil, dinheiro e decisões; troca de período refaz a leitura', async (t) => {
+test('Início, aba Conversão: período 90 dias na URL, quatro taxas com a fração, funil e dinheiro; troca de período refaz a leitura', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw, 'inicio');
@@ -171,7 +169,6 @@ test('Início: período 90 dias na URL, quatro taxas com a fração, funil, dinh
     assert.deepEqual(k.filter(([r]: [string]) => /Vendido|Comissão/.test(r)).map(([r]: [string]) => r), ['Vendido no mês', 'Comissão fechada no mês', 'Comissão prevista']);
     const texto = await pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz')));
     assert.match(texto, /Últimos 90 dias · comparado com os 90 anteriores/);
-    assert.match(texto, /2 decisões esperam você/);
     assert.match(texto, /2 vendas/);
     assert.match(texto, /7 negócios abertos/);
     assert.deepEqual(percentualSemContagem(texto), [], 'todo "%" aparece com "N de M"');
@@ -184,10 +181,12 @@ test('Início: período 90 dias na URL, quatro taxas com a fração, funil, dinh
     assert.deepEqual(funil.etapas, ['viram_anuncios', 'contato', 'marcaram_visita', 'visitaram', 'proposta', 'compraram']);
     assert.equal(funil.anterior, '1810 → 38 · 2,1%');
     assert.equal(funil.quantos, '1.810');
-    // Nenhum botão "Ver" enquanto "Para você" (I4) não existe; o atalho para a Conversão leva ao período.
+    // O atalho para a Conversão leva ao período.
     assert.equal(await pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.rota.startsWith('/numeros')).map((c: any) => c.rota)[0]), '/numeros?dias=90');
     await pagina.evaluate(() => (window as any).todos(document, 'urbi-botao').find((b: Element) => /Ver a conversão/.test((b as any).textContent))?.click());
     assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/numeros?relatorio=conversao&dias=90');
+    // De volta ao Início, na aba Conversão.
+    await pagina.evaluate(() => (history.replaceState(null, '', '/portal_corretor/?aba=conversao'), (window as any).desenhar()));
     // 30 dias: a URL guarda o período e a leitura é refeita.
     await pagina.evaluate(() => (window as any).todos(document, 'urbi-chips-atalho').find((c: Element) => c.getAttribute('ativo') === '90').dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '30' } })));
     await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=30'));
@@ -198,10 +197,10 @@ test('Início: período 90 dias na URL, quatro taxas com a fração, funil, dinh
   }
 });
 
-test('Início: poucos casos mostram só a fração; sem casos, a frase, nunca "0%"; sem decisões, sem aviso', async (t) => {
+test('Início: poucos casos mostram só a fração; sem casos, a frase, nunca "0%"', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, 'inicio', { cenario: 'poucos', decisoes: 0 });
+  const { navegador, pagina } = await montar(pw, 'inicio', { cenario: 'poucos' });
   try {
     const k = await pagina.evaluate(() => (window as any).kpis());
     assert.deepEqual(k.filter(([r]: [string]) => /vira/.test(r)).map(([r, v]: [string, string]) => [r, v]), [
@@ -210,7 +209,6 @@ test('Início: poucos casos mostram só a fração; sem casos, a frase, nunca "0
     const texto = await pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz')));
     assert.match(texto, /Ainda sem visitas neste período/, 'sem casos, a frase no lugar do número');
     assert.doesNotMatch(texto.split('Da visita à Página até a venda')[0], /\d%/, 'nenhuma porcentagem com poucos casos ou sem casos');
-    assert.doesNotMatch(texto, /decisões? esperam? você/);
   } finally {
     await navegador.close();
   }

@@ -100,7 +100,9 @@ css.textContent = \`
   urbi-prosa { display: block; overflow-wrap: break-word; }
   urbi-prosa[papel="titulo"] { font-size: 22px; }
   urbi-badge { display: inline-block; white-space: nowrap; }
-  urbi-lista, urbi-bolinhas, urbi-estado-vazio, urbi-banner, urbi-loading { display: block; }
+  /* O menu do urbi-dropdown fica fechado no primitivo de verdade. */
+  urbi-dropdown > [slot="menu"] { display: none; }
+  urbi-abas, urbi-lista, urbi-bolinhas, urbi-estado-vazio, urbi-banner, urbi-loading { display: block; }
   @media (max-width: 900px) {
     urbi-shell-page > .pc-container { padding: 16px; }
     urbi-inbox { grid-template-columns: minmax(0, 1fr); }
@@ -188,19 +190,20 @@ window.desenhar = (dashboard) => {
 // Mede: largura da moldura contra a área do app (#raiz), colunas, e todo contêiner que rola na horizontal.
 window.medir = () => {
   const area = raiz.getBoundingClientRect().width;
-  // No celular, Hoje vai no urbi-2x1 (M1 sem as abas das colunas, #190).
-  const inbox = document.querySelector('urbi-3-colunas, urbi-2x1').getBoundingClientRect().width;
-  const colunas = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) > [slot]')].map((c) => [c.getAttribute('slot'), Math.round(c.getBoundingClientRect().width)]);
+  // No celular, Início é uma coluna só (um urbi-hospedeiro na aba), sem as abas das colunas (#190).
+  const molde = document.querySelector('urbi-3-colunas') ?? document.querySelector('urbi-abas > urbi-hospedeiro');
+  const inbox = molde.getBoundingClientRect().width;
+  const colunas = [...molde.querySelectorAll(':scope > [slot]')].map((c) => [c.getAttribute('slot'), Math.round(c.getBoundingClientRect().width)]);
   const nome = (e) => e.localName + (e.getAttribute('slot') ? '[' + e.getAttribute('slot') + ']' : '') + (e.getAttribute('titulo') ? '«' + e.getAttribute('titulo') + '»' : '')
     + (e.localName === 'urbi-botao' || e.localName === 'urbi-kpi' ? '«' + e.textContent.trim().replace(/\\s+/g, ' ') + '»' : '');
-  const transbordam = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) *')]
+  const transbordam = [...molde.querySelectorAll('*')]
     .filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)
     .map(nome);
   // KPI com o valor em mais de uma linha, ou mais largo que a própria caixa: "quebrado"/cortado.
   const kpisQuebrados = [...document.querySelectorAll('urbi-kpi .pc-valor')]
     .filter((v) => v.getClientRects().length > 1 || v.scrollWidth > v.parentElement.clientWidth + 1)
     .map((v) => v.parentElement.getAttribute('rotulo'));
-  const caixas = [...document.querySelectorAll(':is(urbi-3-colunas, urbi-2x1) *')].filter((e) => e.getClientRects().length)
+  const caixas = [...molde.querySelectorAll('*')].filter((e) => e.getClientRects().length)
     .map((e) => { const r = e.getBoundingClientRect(); return [e.localName, Math.round(r.x), Math.round(r.width)].join(':'); });
   // As grades de KPI do Início (taxas e dinheiro): o piso de 140 px do contrato do urbi-kpi.
   const linhasDaSemana = new Set([...document.querySelectorAll('urbi-grid')].filter((g) => g.querySelector('urbi-kpi')).map((k) => Math.round(k.getBoundingClientRect().top))).size;
@@ -227,7 +230,7 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       await pagina.setContent('<!doctype html><html><body><div id="raiz"></div></body></html>');
       await pagina.addScriptTag({ content: pacote.outputFiles[0].text });
       await pagina.evaluate((d: boolean) => (window as any).desenhar(d), dashboard);
-      await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Contato vira venda"]') && document.querySelector('urbi-kpi[rotulo="Comissão prevista"]'));
+      await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Comissão prevista"]'));
       // A lateral arrastada até o mínimo (o atributo é o que o arrasto muda no primitivo real).
       if (direita) await pagina.evaluate((d: string) => document.querySelector('urbi-3-colunas')!.setAttribute('largura-direita', d), direita);
       await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -250,7 +253,7 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       const esq = (m.inbox - 16) * 0.67;
       assert.ok(Math.abs(col.esquerda - esq) <= 1, `${largura}px: a esquerda de Início (${JSON.stringify(col)} × ${esq})`);
       assert.ok(Math.abs(col.esquerda + col.direita + 16 - m.inbox) <= 1, `${largura}px: a direita com o resto (${JSON.stringify(col)})`);
-      assert.deepEqual(m.minDaSemana, ['140px'], 'os urbi-grid das taxas e do dinheiro usam o min do contrato do urbi-kpi');
+      assert.deepEqual(m.minDaSemana, ['220px'], 'os três números numa linha só, com o piso de 220 px no computador');
     }
 
     // O defeito relatado, reproduzido: com o teto de 1200 px, em 1920 a moldura fica com ~60% da área.
