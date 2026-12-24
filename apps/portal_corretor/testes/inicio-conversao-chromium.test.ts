@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-// Início e Conversão (I3, #382) no DOM de verdade (Chromium): as quatro taxas, cada uma com a fração; "poucos
-// casos" e a frase sem casos; o período e os filtros na URL; a tabela "Da visita à Página até a venda"; a
-// Conversão com gráfico, frase, "Etapa por etapa" e "Por origem"; e o celular a 390 px sem rolagem lateral.
+// Início, aba Conversão (I3, #382; rodada 5, #455) no DOM de verdade (Chromium): as quatro taxas, cada uma com a
+// fração; "poucos casos" e a frase sem casos; o período e os filtros na URL; "Da visita à Página até a venda", "Por
+// origem", "Dinheiro" e "O que melhorar"; cada bloco falhando sozinho; a resposta velha descartada; o celular a
+// 390 px sem rolagem lateral; e o gráfico por semana, que passou para o relatório "Funil e conversão" de Números.
 // Os primitivos `urbi-*` são elementos sem registro: o teste lê o que a tela entregou a eles. Sem Playwright
 // instalado (o CI do kit não traz navegador), pula.
 
@@ -21,8 +22,9 @@ const ORIGEM = 'https://app.exemplo';
 
 const ENTRADA = `
 import { render } from 'lit';
-import { renderHoje, aoAbrirHoje } from './frontend/telas/inicio';
-import { renderNumeros, aoAbrirNumeros } from './frontend/telas/desempenho';
+import { renderHoje, aoAbrirHoje, cabecalhoHoje } from './frontend/telas/inicio';
+import { renderNumeros, aoAbrirNumeros, cabecalhoNumeros } from './frontend/telas/desempenho';
+import { voltarDoCabecalho } from './frontend/cabecalho';
 const taxa = (num, den, pct, texto, extra = {}) => ({ num, den, pct, forma: pct === null ? (den === 0 ? 'frase' : 'fracao') : 'porcentagem', texto, ...extra });
 const CENARIOS = {
   cheio: {
@@ -59,9 +61,16 @@ const conversao = (cenario, dias, filtros) => ({
   ],
   sem_imovel: filtros.includes('imovel_id=') ? 9 : null,
 });
+const kpisDe = (leads) => ({ leads, clientes_unicos: leads, etapas: { leads, atendimento: 5, visitou: 3, proposta: 2, ganhos: 1 }, lead_atendimento: 0.8, lead_visita: 0.5, visita_proposta: 0.6, proposta_ganho: 0.5, conversao_total: 0.1, ganhos: 1, vgv_c: 100, motivos_perda: [], por_origem: [] });
+window.acoes = () => (cabecalhoHoje().acoes ?? []).map((a) => a.rotulo);
 window.cenario = 'cheio';
 window.chamadas = [];
 window.navegou = [];
+window.falhar = {};
+window.segurar = false;
+window.presos = [];
+window.formularios = [];
+window.resposta = null;
 window.contasTeste = [{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }];
 window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
@@ -72,19 +81,24 @@ window.urbiVerso = {
   notificar: () => {},
   alertar: async () => {},
   confirmar: async () => true,
+  formulario: async (o) => { window.formularios.push(o); return window.resposta; },
   api: async (rota, op) => {
     const [caminho, busca = ''] = rota.split('?');
     window.chamadas.push({ rota, conta: op?.headers?.['X-Conta'] ?? null });
     const dias = Number(new URLSearchParams(busca).get('dias') ?? 30);
+    if (window.falhar[caminho]) throw Object.assign(new Error('fora'), { status: window.falhar[caminho] });
+    if (window.segurar && caminho === '/numeros') await new Promise((r) => window.presos.push(r));
     if (caminho === '/inicio') {
       return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
                 resultados: { dias: 7, periodo: { de: '', ate: '' }, tem_negocios: true, leads_novos: 1, tempo_primeiro_contato_min: null, leads_com_contato: 0, leads_total: 1, visitas_marcadas: 0, negocios_abertos: 7,
           comissao_em_jogo_c: 3800000, origens: [], indisponivel: {}, parcial: false,
-          vendido_mes: { valor_c: 123000000, negocios: 2 }, comissao_fechada_mes: { valor_c: 6150000, negocios: 2 }, comissao_prevista: { valor_c: 3800000, negocios: 7, sem_ponderar_c: 9000000 } } };
+          ...(window.semDinheiro
+            ? { vendido_mes: { valor_c: null, negocios: 0 }, comissao_fechada_mes: { valor_c: null, negocios: 0 }, comissao_prevista: { valor_c: null, negocios: 0, sem_ponderar_c: null } }
+            : { vendido_mes: { valor_c: 123000000, negocios: 2 }, comissao_fechada_mes: { valor_c: 6150000, negocios: 2 }, comissao_prevista: { valor_c: 3800000, negocios: 7, sem_ponderar_c: 9000000 } }) } };
     }
     if (caminho === '/numeros') {
       return { dias, origem: null, origens_disponiveis: ['pagina', 'instagram'], conversao: conversao(window.cenario, dias, busca),
-        o_que_melhorar: { texto: 'Leitura.', motivo: null, clientes: 0 }, melhores_origens: [], atual: { leads: 0 }, anterior: { leads: 0 } };
+        o_que_melhorar: { texto: 'Você perdeu 3 negócios por preço.', motivo: 'preco', clientes: 3, perdido_desde: '2026-09-25' }, primeiro_contato: { texto: '18 min' }, indisponiveis: window.indisponiveis ?? [], melhores_origens: [], atual: kpisDe(6), anterior: kpisDe(4), por_hora: { horas: Array(24).fill(0), fora: 0, inicio: 8, fim: 19 }, serie_leads: { categorias: [], atual: [], anterior: [] } };
     }
     if (caminho === '/imoveis/7') return { id: 7, codigo: 'IM-0007', titulo: 'Casa no Lago' };
     if (caminho === '/imoveis') return { dados: [{ id: 7, codigo: 'IM-0007', titulo: 'Casa no Lago' }] };
@@ -96,6 +110,9 @@ const raiz = document.getElementById('raiz');
 window.tela = 'inicio';
 const desenhar = () => render(window.tela === 'inicio' ? renderHoje(desenhar) : renderNumeros(desenhar), raiz);
 window.desenhar = desenhar;
+window.desenharVoltar = () => { const d = document.body.appendChild(document.createElement('div')); render(voltarDoCabecalho(cabecalhoNumeros()), d); return d.querySelector('urbi-botao-voltar'); };
+// O texto de um pedaço que a tela entregou a um primitivo sem registro (célula ou item de lista).
+window.textoDe = (modelo) => { const d = document.createElement('div'); render(modelo, d); return window.profundo(d); };
 window.abrir = () => { (window.tela === 'inicio' ? aoAbrirHoje : aoAbrirNumeros)(); desenhar(); };
 window.profundo = (no) => {
   if (!no) return '';
@@ -124,20 +141,21 @@ window.todos = (raiz, seletor) => {
 window.kpis = () => window.todos(document, 'urbi-kpi').map((k) => [k.getAttribute('rotulo'), String(k.valor).replace(/\\u00a0/g, ' ')]);
 `;
 
-async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?: string; largura?: number; url?: string } = {}) {
+async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?: string; largura?: number; url?: string; antes?: Record<string, unknown> } = {}) {
   const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${pacote.outputFiles[0].text}</script></body></html>`;
   const navegador = await pw.chromium.launch();
   const pagina = await navegador.newPage({ viewport: { width: opcoes.largura ?? 1440, height: 900 } });
   await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
   await pagina.goto(`${ORIGEM}/portal_corretor${opcoes.url ?? (tela === 'inicio' ? '/?aba=conversao' : '/numeros')}`);
-  await pagina.evaluate(([t, c]: [string, string]) => {
+  await pagina.evaluate(([t, c, antes]: [string, string, Record<string, unknown>]) => {
     const w = window as any;
+    Object.assign(w, antes);
     w.tela = t;
     w.cenario = c;
     w.abrir();
-  }, [tela, opcoes.cenario ?? 'cheio']);
-  await pagina.waitForFunction(() => (window as any).kpis().length >= 3, null, { timeout: 5000 });
+  }, [tela, opcoes.cenario ?? 'cheio', opcoes.antes ?? {}]);
+  await pagina.waitForFunction(() => (window as any).todos(document, 'urbi-card').length >= 3, null, { timeout: 5000 });
   await pagina.waitForTimeout(100);
   return { navegador, pagina };
 }
@@ -145,158 +163,232 @@ async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?:
 /** Todo "%" do texto vem com a contagem real ao lado: "N de M" ou "N → M". */
 function percentualSemContagem(texto: string): string[] {
   const sobras: string[] = [];
-  for (const parte of texto.split(/(?<=%)/)) {
-    if (!parte.includes('%')) continue;
-    const m = /(\d+(?:[.,]\d+)?)%/.exec(parte);
-    if (!m) continue;
-    const em = texto.indexOf(parte) + parte.indexOf(m[0]);
-    const janela = texto.slice(Math.max(0, em - 18), em + m[0].length + 18);
+  for (const m of texto.matchAll(/\d+(?:[.,]\d+)?%/g)) {
+    const janela = texto.slice(Math.max(0, m.index - 18), m.index + m[0].length + 18);
     if (!/\d[\d.]* de \d[\d.]*|\d[\d.]* → \d[\d.]*/.test(janela)) sobras.push(janela);
   }
   return sobras;
 }
 
-test('Início, aba Conversão: período 90 dias na URL, quatro taxas com a fração, funil e dinheiro; troca de período refaz a leitura', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, 'inicio');
-  try {
-    const k = await pagina.evaluate(() => (window as any).kpis());
-    assert.deepEqual(
-      k.filter(([r]: [string]) => /vira/.test(r)),
-      [['Contato vira venda', '5,3% · 2 de 38'], ['Visita à Página vira contato', '2,1% · 38 de 1.810'], ['Contato vira visita', '31,6% · 12 de 38'], ['Visita vira venda', '16,7% · 2 de 12']],
-    );
-    assert.deepEqual(k.filter(([r]: [string]) => /Vendido|Comissão/.test(r)).map(([r]: [string]) => r), ['Vendido no mês', 'Comissão fechada no mês', 'Comissão prevista']);
-    const texto = await pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz')));
-    assert.match(texto, /Últimos 90 dias · comparado com os 90 anteriores/);
-    assert.match(texto, /2 vendas/);
-    assert.match(texto, /7 negócios abertos/);
-    assert.deepEqual(percentualSemContagem(texto), [], 'todo "%" aparece com "N de M"');
-    // A tabela do funil entrega as seis etapas e o texto de cada passagem como a rota devolveu.
-    const funil = await pagina.evaluate(() => {
-      const w = window as any;
-      const tab = w.todos(document, 'urbi-tabela')[0];
-      return { etapas: tab.linhas.map((l: any) => l.passo), anterior: tab.colunas.find((c: any) => c.id === 'anterior').valor(tab.linhas[1]), quantos: tab.colunas.find((c: any) => c.id === 'quantos').valor(tab.linhas[0]) };
-    });
-    assert.deepEqual(funil.etapas, ['viram_anuncios', 'contato', 'marcaram_visita', 'visitaram', 'proposta', 'compraram']);
-    assert.equal(funil.anterior, '1810 → 38 · 2,1%');
-    assert.equal(funil.quantos, '1.810');
-    // O atalho para a Conversão leva ao período.
-    assert.equal(await pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.rota.startsWith('/numeros')).map((c: any) => c.rota)[0]), '/numeros?dias=90');
-    await pagina.evaluate(() => (window as any).todos(document, 'urbi-botao').find((b: Element) => /Ver a conversão/.test((b as any).textContent))?.click());
-    assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/numeros?relatorio=conversao&dias=90');
-    // De volta ao Início, na aba Conversão.
-    await pagina.evaluate(() => (history.replaceState(null, '', '/portal_corretor/?aba=conversao'), (window as any).desenhar()));
-    // 30 dias: a URL guarda o período e a leitura é refeita.
-    await pagina.evaluate(() => (window as any).todos(document, 'urbi-chips-atalho').find((c: Element) => c.getAttribute('ativo') === '90').dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '30' } })));
-    await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=30'));
-    assert.match(await pagina.evaluate(() => location.search), /dias=30/);
-    assert.match(await pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz'))), /Últimos 30 dias · comparado com os 30 anteriores/);
-  } finally {
-    await navegador.close();
-  }
+const texto = (pagina: any) => pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz')));
+const leituras = (pagina: any) => pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.rota.startsWith('/numeros')).map((c: any) => c.rota));
+const atalho = (pagina: any, id: string) =>
+  pagina.evaluate((i: string) => (window as any).todos(document, 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: i } })), id);
+const botao = (pagina: any, rotulo: RegExp) =>
+  pagina.evaluate((r: string) => (window as any).todos(document, 'urbi-botao').find((b: Element) => new RegExp(r).test(b.textContent!.trim())).click(), rotulo.source);
+
+function tela(nome: string, opcoes: Parameters<typeof montar>[2] & { qual?: 'inicio' | 'conversao' }, corpo: (pagina: any) => Promise<void>) {
+  test(nome, async (t) => {
+    const pw = playwright();
+    if (!pw) return t.skip('Playwright não instalado neste ambiente');
+    const { navegador, pagina } = await montar(pw, opcoes.qual ?? 'inicio', opcoes);
+    try {
+      await corpo(pagina);
+    } finally {
+      await navegador.close();
+    }
+  });
+}
+
+tela('aba Conversão: 90 dias por padrão, quatro taxas com a fração, funil, origem, dinheiro e O que melhorar', {}, async (pagina) => {
+  const k = await pagina.evaluate(() => (window as any).kpis());
+  assert.deepEqual(k.map(([, v]: string[]) => v), ['5,3%', '2,1%', '31,6%', '16,7%']);
+  assert.deepEqual(k.map(([r]: string[]) => /2 de 38|38 de 1\.810|12 de 38|2 de 12/.test(r)), [true, true, true, true], 'cada taxa com a fração no rótulo');
+  assert.ok((await leituras(pagina)).includes('/numeros?dias=90'), 'abre em 90 dias');
+  const d = await pagina.evaluate(() => {
+    const w = window as any;
+    const [funil, origem] = w.todos(document, 'urbi-tabela');
+    return {
+      cartoes: w.todos(document, 'urbi-card').map((c: Element) => c.getAttribute('titulo')),
+      chips: w.todos(document, 'urbi-chips-atalho').map((c: any) => c.opcoes.map((o: any) => o.rotulo)),
+      funil: funil.linhas.map((l: any) => [l.passo, l.pessoas, l.adiante]),
+      origem: origem.colunas.map((c: any) => c.label),
+      estilos: w.todos(document, '#raiz [style]').length,
+    };
+  });
+  assert.deepEqual(d.cartoes, ['Da visita à Página até a venda', 'Por origem', 'Dinheiro', 'O que melhorar']);
+  assert.deepEqual(d.chips, [['30 dias', '90 dias', '12 meses']]);
+  assert.equal(d.funil.length, 6);
+  assert.deepEqual(d.funil[0].slice(1), ['1.810', '1810 → 38 · 2,1%']);
+  assert.equal(d.funil[5][2], '—', 'o último passo não tem passo seguinte');
+  assert.deepEqual(d.origem, ['Origem', 'Contatos', 'Visitas', 'Vendas']);
+  const linhas = await pagina.evaluate(() => {
+    const w = window as any;
+    const [funil, origem] = w.todos(document, 'urbi-tabela');
+    const adiante = funil.colunas[2];
+    return {
+      origem: origem.linhas.map((l: any) => [w.textoDe(origem.colunas[0].render(l)), l.contatos, l.visitas, l.vendas]),
+      pessoas: funil.colunas[1].alinhamento,
+      adiante: [adiante.alinhamento ?? null, w.textoDe(adiante.render(funil.linhas[1]))],
+    };
+  });
+  assert.deepEqual(linhas.origem, [
+    ['Minha página 2 propostas · contato vira venda: 4,8% · 1 de 21', 21, 6, 1],
+    ['Instagram 1 proposta · contato vira venda: 0% · 0 de 11', 11, 3, 0],
+    ['Indicação 2 propostas · contato vira venda: 1 de 6 · poucos casos', 6, 3, 1],
+  ]);
+  assert.equal(linhas.pessoas, 'direita');
+  assert.deepEqual(linhas.adiante, [null, '38 → 14 · 36,8%'], '"Passaram adiante" à esquerda');
+  assert.equal(d.estilos, 0);
+  assert.deepEqual(await pagina.evaluate(() => (window as any).acoes()), ['Exportar CSV'], 'o CSV mora no menu da tela');
+  const t = await texto(pagina);
+  assert.match(t, /De cada 100 pessoas que entraram em contato, 5 compraram \(2 de 38\)\. Nos 90 dias anteriores foram 4,5% \(2 de 44\)\./);
+  assert.match(t, /Tempo até o primeiro contato: 18 min/);
+  assert.deepEqual(percentualSemContagem(t), [], 'todo "%" aparece com "N de M"');
+  assert.match(t, /Vendido no mês R\$ 1\.230\.000 · 2 vendas/);
+  assert.match(t, /Comissão fechada no mês R\$ 61\.500 · 2 negócios/);
+  assert.match(t, /Comissão prevista R\$ 38\.000 · 7 negócios abertos, pela chance de cada etapa/);
+  assert.match(t, /Você perdeu 3 negócios por preço\./);
+  await botao(pagina, /^Ver os 3 clientes$/);
+  assert.equal(await pagina.evaluate(() => (window as any).navegou.at(-1)), '/clientes?perdido_motivo=preco&perdido_desde=2026-09-25');
 });
 
-test('Início: poucos casos mostram só a fração; sem casos, a frase, nunca "0%"', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, 'inicio', { cenario: 'poucos' });
-  try {
-    const k = await pagina.evaluate(() => (window as any).kpis());
-    assert.deepEqual(k.filter(([r]: [string]) => /vira/.test(r)).map(([r, v]: [string, string]) => [r, v]), [
-      ['Contato vira venda', '1 de 6 · poucos casos'], ['Visita à Página vira contato', '3 de 8 · poucos casos'], ['Contato vira visita', '2 de 6 · poucos casos'],
-    ]);
-    const texto = await pagina.evaluate(() => (window as any).profundo(document.getElementById('raiz')));
-    assert.match(texto, /Ainda sem visitas neste período/, 'sem casos, a frase no lugar do número');
-    assert.doesNotMatch(texto.split('Da visita à Página até a venda')[0], /\d%/, 'nenhuma porcentagem com poucos casos ou sem casos');
-  } finally {
-    await navegador.close();
-  }
+tela('período e filtros ficam na URL e refazem a leitura; "Comparar: Não" tira a comparação', {}, async (pagina) => {
+  await atalho(pagina, '30');
+  await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=30'));
+  assert.match(await pagina.evaluate(() => location.search), /dias=30/);
+  await atalho(pagina, '365');
+  await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=365'));
+  await pagina.evaluate(() => ((window as any).resposta = { imovel: 7, origem: 'instagram', tipo: 'casa', comparar: '0' }));
+  await botao(pagina, /^Filtros$/);
+  await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=365&origem=instagram&imovel_id=7&tipo=casa'));
+  const campos = await pagina.evaluate(() => (window as any).formularios[0].campos.map((c: any) => [c.nome, c.tipo]));
+  assert.deepEqual(campos, [['imovel', 'busca'], ['origem', 'selecao'], ['tipo', 'selecao'], ['comparar', 'selecao']]);
+  await pagina.waitForFunction(() => /9 negócios ainda sem imóvel ficam de fora/.test((window as any).profundo(document.getElementById('raiz'))));
+  const t = await texto(pagina);
+  assert.match(t, /Filtros \(4\)/);
+  assert.match(t, /5 compraram \(2 de 38\)\./);
+  assert.doesNotMatch(t, /dias anteriores foram/);
 });
 
-test('Início no celular (390 px): sem rolagem lateral e com as taxas, o dinheiro e a tabela', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, 'inicio', { largura: 390 });
-  try {
-    const m = await pagina.evaluate(() => ({ largura: document.documentElement.scrollWidth, janela: window.innerWidth, kpis: (window as any).kpis().length }));
-    assert.ok(m.largura <= m.janela, `nada passa da borda: ${m.largura} > ${m.janela}`);
-    assert.equal(m.kpis, 7, 'quatro taxas e três valores em dinheiro, uma vez só');
-  } finally {
-    await navegador.close();
-  }
+tela('a resposta de um período antigo não cobre a do novo', {}, async (pagina) => {
+  await pagina.evaluate(() => ((window as any).segurar = true));
+  await atalho(pagina, '30');
+  await pagina.waitForTimeout(30);
+  await pagina.evaluate(() => (window as any).desenhar());
+  await atalho(pagina, '365');
+  await pagina.waitForFunction(() => (window as any).presos.length === 2);
+  await pagina.evaluate(async () => {
+    const w = window as any;
+    w.cenario = 'poucos';
+    w.presos[1]();
+    await new Promise((r) => setTimeout(r, 30));
+    w.cenario = 'cheio';
+    w.presos[0]();
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  assert.match(await texto(pagina), /De 6 pessoas que entraram em contato, 1 comprou \(poucos casos\)\./);
 });
 
-test('Conversão: filtros na URL, aviso dos sem imóvel, quatro taxas, gráfico com duas séries, frase, etapa por etapa e por origem', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, 'conversao');
-  try {
-    const k = await pagina.evaluate(() => (window as any).kpis());
-    assert.deepEqual(k.map(([r]: [string]) => r), ['Contato vira venda', 'Visita à Página vira contato', 'Contato vira visita', 'Visita vira venda']);
-    assert.equal((await pagina.evaluate(() => (window as any).chamadas.find((c: any) => c.rota.startsWith('/numeros')).rota)), '/numeros?dias=90', 'abre em 90 dias');
-    const d = await pagina.evaluate(() => {
-      const w = window as any;
-      const graf = w.todos(document, 'urbi-grafico-linha')[0];
-      const tabelas = w.todos(document, 'urbi-tabela');
-      return {
-        texto: w.profundo(document.getElementById('raiz')),
-        formato: graf.getAttribute('formato'),
-        series: graf.series.map((s: any) => [s.rotulo, s.valores]),
-        categorias: graf.categorias,
-        origem: tabelas[1].linhas.map((l: any) => tabelas[1].colunas.find((c: any) => c.id === 'taxa').valor(l)),
-        seletor: !!w.todos(document, 'urbi-seletor-objeto')[0],
-        selects: w.todos(document, 'urbi-select').map((s: Element) => s.getAttribute('label')),
-        chips: w.todos(document, 'urbi-chips-atalho')[0].opcoes.map((o: any) => o.rotulo),
-      };
-    });
-    assert.equal(d.formato, 'porcentagem');
-    assert.deepEqual(d.series.map(([r]: [string]) => r), ['Estes 90 dias', '90 dias anteriores']);
-    assert.deepEqual(d.series[0][1], [41.7, 50, null], 'a série do período, só com o que a rota devolveu (poucos casos = lacuna)');
-    assert.equal(d.categorias.length, 3);
-    assert.deepEqual(d.chips, ['30 dias', '90 dias', '12 meses']);
-    assert.deepEqual(d.selects, ['Origem', 'Tipo']);
-    assert.ok(d.seletor, 'o filtro por imóvel é o urbi-seletor-objeto');
-    assert.match(d.texto, /De cada 100 pessoas que entraram em contato, 5 compraram \(2 de 38\)\. Nos 90 dias anteriores foram 4,5% \(2 de 44\)\./);
-    assert.match(d.texto, /Etapa por etapa/);
-    assert.deepEqual(d.origem, ['4,8% · 1 de 21', '0% · 0 de 11', '1 de 6 · poucos casos']);
-    assert.deepEqual(percentualSemContagem(d.texto), [], 'todo "%" aparece com a contagem');
-    // Escolher um imóvel: a URL guarda o filtro, a leitura leva `imovel_id` e o aviso traz o número de fora.
-    await pagina.evaluate(() => (window as any).todos(document, 'urbi-seletor-objeto')[0].dispatchEvent(new CustomEvent('urbi:seletor-objeto-selecionou', { detail: { id: 7, id_legivel: 'IM-0007 · Casa no Lago' } })));
-    await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=90&imovel_id=7'));
-    assert.match(await pagina.evaluate(() => location.search), /imovel=7/);
-    await pagina.waitForFunction(() => /9 negócios ainda sem imóvel ficam de fora/.test((window as any).profundo(document.getElementById('raiz'))));
-    // Tipo e origem entram na mesma leitura.
-    await pagina.evaluate(() => (window as any).todos(document, 'urbi-select').find((s: Element) => s.getAttribute('label') === 'Tipo').dispatchEvent(new CustomEvent('urbi:select-change', { detail: { valor: 'casa' } })));
-    await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=90&imovel_id=7&tipo=casa'));
-    // 12 meses.
-    await pagina.evaluate(() => (window as any).todos(document, 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '365' } })));
-    await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=365&imovel_id=7&tipo=casa'));
-    assert.deepEqual(await pagina.evaluate(() => (window as any).todos(document, 'urbi-grafico-linha')[0].series.map((x: any) => x.rotulo)), ['Estes 12 meses', '12 meses anteriores']);
-  } finally {
-    await navegador.close();
-  }
+tela('cada bloco falha sozinho: sem o /inicio, o dinheiro tem o "tentar de novo" e o resto fica', { antes: { falhar: { '/inicio': 500 } } }, async (pagina) => {
+  assert.equal(await pagina.evaluate(() => (window as any).kpis().length), 4);
+  let t = await texto(pagina);
+  assert.match(t, /Da visita à Página até a venda/);
+  assert.match(t, /Não foi possível calcular o dinheiro agora\./);
+  assert.doesNotMatch(t, /Vendido no mês/);
+  await pagina.evaluate(() => ((window as any).falhar = {}));
+  await botao(pagina, /^Tentar de novo$/);
+  await pagina.waitForFunction(() => /Vendido no mês/.test((window as any).profundo(document.getElementById('raiz'))));
+  t = await texto(pagina);
+  assert.match(t, /R\$ 1\.230\.000 · 2 vendas/);
+  assert.doesNotMatch(t, /Não foi possível calcular o dinheiro/);
 });
 
-test('Conversão com poucos casos: frase só com a fração; 390 px sem rolagem lateral e sem o filtro de tipo', async (t) => {
-  const pw = playwright();
-  if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await montar(pw, 'conversao', { cenario: 'poucos', largura: 390 });
-  try {
-    const d = await pagina.evaluate(() => {
-      const w = window as any;
-      return {
-        texto: w.profundo(document.getElementById('raiz')),
-        largura: document.documentElement.scrollWidth,
-        janela: window.innerWidth,
-        selects: w.todos(document, 'urbi-select').map((s: Element) => s.getAttribute('label')),
-      };
-    });
-    assert.match(d.texto, /De 6 pessoas que entraram em contato, 1 comprou \(poucos casos\)\./);
-    assert.doesNotMatch(d.texto, /5 compraram|100 pessoas/);
-    assert.ok(d.largura <= d.janela, `nada passa da borda: ${d.largura} > ${d.janela}`);
-    assert.deepEqual(d.selects, ['Origem'], 'no celular: período, imóvel e origem');
-  } finally {
-    await navegador.close();
-  }
+tela('sem o /numeros, a falha aparece com "tentar de novo" e o dinheiro continua', {}, async (pagina) => {
+  await pagina.evaluate(() => {
+    const w = window as any;
+    w.falhar = { '/numeros': 500 };
+  });
+  await atalho(pagina, '30');
+  await pagina.waitForTimeout(150);
+  const d = await pagina.evaluate(() => {
+    const w = window as any;
+    return { erros: w.todos(document, 'urbi-estado-vazio, urbi-banner, urbi-estado-erro').map((e: Element) => e.outerHTML), texto: w.profundo(document.getElementById('raiz')), kpis: w.kpis().length };
+  });
+  assert.match(d.texto + d.erros.join(' '), /Não foi possível carregar a conversão\./);
+  assert.match(d.texto, /Comissão prevista/, 'o dinheiro não depende da conversão');
+  assert.equal(d.kpis, 0, 'os números de 90 dias não aparecem como se fossem de 30');
+});
+
+tela('poucos casos mostram só a fração; sem casos, traço e frase, nunca "0%"', { cenario: 'poucos' }, async (pagina) => {
+  const k = await pagina.evaluate(() => (window as any).kpis().map(([, v]: string[]) => v));
+  assert.deepEqual(k, ['poucos casos', 'poucos casos', 'poucos casos', '—']);
+  const t = await texto(pagina);
+  assert.match(t, /1 de 6/);
+  assert.match(t, /Ainda sem visitas neste período/);
+});
+
+tela('no celular (390 px): sem rolagem lateral, com listas no lugar das tabelas', { largura: 390 }, async (pagina) => {
+  const m = await pagina.evaluate(() => ({ largura: document.documentElement.scrollWidth, janela: window.innerWidth, kpis: (window as any).kpis().length, tabelas: (window as any).todos(document, 'urbi-tabela').length }));
+  assert.ok(m.largura <= m.janela, `nada passa da borda: ${m.largura} > ${m.janela}`);
+  assert.deepEqual([m.kpis, m.tabelas], [4, 0]);
+  const origem = await pagina.evaluate(() => {
+    const w = window as any;
+    const lista = w.todos(document, 'urbi-lista').find((l: any) => l.itens?.[0]?.canal);
+    return lista.itens.map((i: any) => w.textoDe(lista.render_item(i)));
+  });
+  assert.deepEqual(origem, [
+    'Minha página 21 contatos · 6 visitas · 1 venda 2 propostas · contato vira venda: 4,8% · 1 de 21',
+    'Instagram 11 contatos · 3 visitas · 0 vendas 1 proposta · contato vira venda: 0% · 0 de 11',
+    'Indicação 6 contatos · 3 visitas · 1 venda 2 propostas · contato vira venda: 1 de 6 · poucos casos',
+  ]);
+});
+
+tela('Números, "Funil e conversão": o gráfico por semana e a frase continuam, sem a aba Conversão por lá', { qual: 'conversao', url: '/numeros?relatorio=funil' }, async (pagina) => {
+  await pagina.waitForFunction(() => (window as any).todos(document, 'urbi-grafico-linha').length > 0);
+  const d = await pagina.evaluate(() => {
+    const w = window as any;
+    const g = w.todos(document, 'urbi-grafico-linha')[0];
+    return { formato: g.getAttribute('formato'), series: g.series.map((s: any) => [s.rotulo, s.valores]) };
+  });
+  assert.equal(d.formato, 'porcentagem');
+  assert.equal(d.series.length, 2);
+  assert.deepEqual(d.series[0][1], [41.7, 50, null], 'só o que a rota devolveu: poucos casos é lacuna');
+  assert.match(await texto(pagina), /Nos 90 dias anteriores foram 4,5% \(2 de 44\)\./);
+});
+
+tela('Números com "Comparar" desligado: o gráfico semanal não desenha o período anterior nem a frase o cita', { qual: 'conversao', url: '/numeros?relatorio=funil&comparar=0' }, async (pagina) => {
+  await pagina.waitForFunction(() => (window as any).todos(document, 'urbi-grafico-linha').length > 0);
+  const series = await pagina.evaluate(() => (window as any).todos(document, 'urbi-grafico-linha')[0].series.map((s: any) => s.rotulo));
+  assert.deepEqual(series, ['Estes 30 dias']);
+  const t = await texto(pagina);
+  assert.match(t, /5 compraram \(2 de 38\)\./);
+  assert.doesNotMatch(t, /dias anteriores foram/);
+});
+
+tela('Números tem o Voltar para a aba Conversão do Início', { qual: 'conversao', url: '/numeros?relatorio=funil' }, async (pagina) => {
+  const d = await pagina.evaluate(() => {
+    const w = window as any;
+    const v = w.desenharVoltar();
+    v.dispatchEvent(new CustomEvent('urbi:voltar', { cancelable: true }));
+    return { texto: v.getAttribute('texto'), href: v.getAttribute('href'), navegou: w.navegou };
+  });
+  assert.deepEqual(d, { texto: 'Conversão', href: '/portal_corretor/?aba=conversao', navegou: ['/?aba=conversao'] });
+});
+
+tela('?comparar=0 aberto direto pelo endereço: a frase sem o período anterior', { url: '/?aba=conversao&comparar=0' }, async (pagina) => {
+  const t = await texto(pagina);
+  assert.match(t, /5 compraram \(2 de 38\)\./);
+  assert.doesNotMatch(t, /dias anteriores foram/);
+  assert.match(t, /Tempo até o primeiro contato: 18 min(?! \()/, 'comparar não é filtro');
+});
+
+for (const filtro of ['imovel=7', 'origem=instagram', 'tipo=casa']) {
+  tela(`com o filtro ${filtro}, o tempo até o primeiro contato avisa que não é filtrado`, { url: `/?aba=conversao&${filtro}` }, async (pagina) => {
+    assert.match(await texto(pagina), /Tempo até o primeiro contato: 18 min \(de todos os clientes do período; o filtro não vale aqui\)/);
+  });
+}
+
+tela('o tempo até o primeiro contato some quando a rota o dá como indisponível', { antes: { indisponiveis: ['tempo_primeiro_contato'] } }, async (pagina) => {
+  const t = await texto(pagina);
+  assert.match(t, /5 compraram/);
+  assert.doesNotMatch(t, /Tempo até o primeiro contato/);
+});
+
+tela('sem nenhum valor no dinheiro: traço e frase, nunca zero', { antes: { semDinheiro: true } }, async (pagina) => {
+  const t = await texto(pagina);
+  assert.match(t, /Vendido no mês — · Nenhuma venda neste mês/);
+  assert.match(t, /Comissão fechada no mês — · Nenhuma comissão fechada neste mês/);
+  assert.match(t, /Comissão prevista — · Nenhum negócio aberto com comissão/);
+  assert.doesNotMatch(t, /R\$/);
 });

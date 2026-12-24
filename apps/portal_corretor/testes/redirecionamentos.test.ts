@@ -9,12 +9,12 @@ import { TELAS_APP } from '../comum/assistente';
 // Endereços antigos da rodada 5 (roteiro § 12.4): um teste por linha da tabela. O esperado é escrito à mão, e
 // não lido da tabela, para a troca de um destino numa issue de tela aparecer aqui.
 
-/** [endereço de hoje, onde ele abre agora (`null`: já é o certo), o destino do roteiro que ainda não existe]. */
-const LINHAS: [string, string | null, string?][] = [
-  ['/agenda', '/?aba=agenda', '/?aba=tarefas'],
-  ['/?aba=agenda', null, '/?aba=tarefas'],
-  ['/desempenho', '/numeros'],
-  ['/numeros', null, '/?aba=conversao'],
+/** [endereço antigo, onde ele abre]. */
+const LINHAS: [string, string][] = [
+  ['/agenda', '/?aba=tarefas'],
+  ['/?aba=agenda', '/?aba=tarefas'],
+  ['/desempenho', '/?aba=conversao'],
+  ['/numeros', '/?aba=conversao'],
   ['/funil', '/clientes?visao=funil'],
   ['/minha-pagina', '/pagina'],
   ['/conta', '/ajustes?aba=conta'],
@@ -42,16 +42,14 @@ test('a tabela de redirecionamento inteira está coberta, linha por linha', () =
   assert.equal(LINHAS.length, REDIRECIONAMENTOS.length);
 });
 
-for (const [i, [de, para, final]] of LINHAS.entries()) {
-  test(`endereço antigo ${de} → ${para ?? 'o de hoje'}${final ? ` (depois, ${final})` : ''}`, () => {
+for (const [de, para] of LINHAS) {
+  test(`endereço antigo ${de} → ${para}`, () => {
     const [sub, busca] = partes(de);
     assert.equal(redirecionar(sub, busca), para);
     assert.equal(redirecionar(sub === '/' ? sub : `${sub}/`, busca), para, 'com a barra no fim');
-    // O destino abre uma tela que existe hoje, nunca uma vazia, e é estável: chegar nele não troca de novo.
-    const destino = para ?? de;
-    assert.ok(resolverEndereco(partes(destino)[0]).chave, destino);
-    assert.equal(redirecionar(...partes(destino)), null, 'o destino é estável');
-    assert.equal(REDIRECIONAMENTOS[i].final?.para, final, 'o destino que falta está anotado na tabela');
+    // O destino abre uma tela que existe, nunca uma vazia, e é estável: chegar nele não troca de novo.
+    assert.ok(resolverEndereco(partes(para)[0]).chave, para);
+    assert.equal(redirecionar(...partes(para)), null, 'o destino é estável');
   });
 }
 
@@ -67,24 +65,26 @@ test('o retorno do Instagram leva `code` e `state` inteiros para a seção', () 
 
 test('a query que chegou vale mais que a do destino, e o resto dela segue', () => {
   assert.equal(redirecionar('/funil', '?busca=ana&visao=lista'), '/clientes?busca=ana&visao=lista');
-  assert.equal(redirecionar('/desempenho', '?dias=90'), '/numeros?dias=90');
+  assert.equal(redirecionar('/desempenho', '?relatorio=funil&dias=90'), '/numeros?relatorio=funil&dias=90');
   assert.equal(redirecionar('/ajustes', '?aba=conectar-agente&agente=x&y=1'), '/ajustes?y=1&aba=agentes&agente=meu_agente&secao=conectar');
   for (const [sub, busca] of [['/', ''], ['/clientes', '?item=7'], ['/ajustes', ''], ['/ajustes', '?aba=equipe'], ['/numeros', '?relatorio=resumo'], ['/assistente', '']]) {
     assert.equal(redirecionar(sub, busca), null, `${sub}${busca}`);
   }
 });
 
-test('trocar o destino pelo do roteiro basta para a issue da tela: a cadeia segue', () => {
-  const definitiva = REDIRECIONAMENTOS.map((r) => (r.final ? { ...r, para: r.final.para, troca: ['aba'] } : r));
-  assert.equal(redirecionar('/agenda', '', definitiva), '/?aba=tarefas');
-  assert.equal(redirecionar('/', '?aba=agenda', definitiva), '/?aba=tarefas');
-  assert.equal(redirecionar('/desempenho', '?dias=90', definitiva), '/?dias=90&aba=conversao', 'Desempenho → Números → a aba do Início');
+test('a cadeia segue e a query vai junto; os outros relatórios ficam em Números', () => {
+  assert.equal(redirecionar('/desempenho', '?dias=90'), '/?dias=90&aba=conversao', 'Desempenho → Números → a aba do Início');
+  assert.equal(redirecionar('/numeros', '?relatorio=conversao&dias=30&origem=portal'), '/?dias=30&origem=portal&aba=conversao');
+  assert.equal(redirecionar('/agenda', '?atividade=visita'), '/?atividade=visita&aba=tarefas');
+  for (const relatorio of ['resumo', 'funil', 'origem', 'conteudo', 'negociacao']) {
+    assert.equal(redirecionar('/numeros', `?relatorio=${relatorio}&dias=30`), null, relatorio);
+  }
 });
 
 test('cada seção de Ajustes abre pela aba do endereço novo e o Assistente continua sabendo qual é', () => {
   const g = globalThis as Record<string, unknown>;
   for (const [de, para] of LINHAS) {
-    if (!para?.startsWith('/ajustes')) continue;
+    if (!para.startsWith('/ajustes')) continue;
     const [sub, busca] = partes(para);
     g.window = { location: { pathname: `/portal_corretor${sub}`, search: busca } };
     g.urbiVerso = { subRota: () => sub, contexto: () => ({ roles: ['corretor'] }) };
@@ -94,6 +94,8 @@ test('cada seção de Ajustes abre pela aba do endereço novo e o Assistente con
     assert.equal(enderecoDoAssistente(sub, busca), agente === 'mensageiro' ? '/ajustes/mensageiro' : `/ajustes/${aba}`);
   }
   assert.equal(enderecoDoAssistente('/', '?aba=agenda'), '/agenda');
+  assert.equal(enderecoDoAssistente('/', '?aba=tarefas'), '/agenda');
+  assert.equal(enderecoDoAssistente('/', '?aba=conversao'), '/numeros');
   assert.equal(enderecoDoAssistente('/clientes', '?aba=x'), '/clientes');
   assert.equal(enderecoDoAssistente('/ajustes', '?aba=__proto__'), '/ajustes');
 });
@@ -103,7 +105,7 @@ test('quem chega por um endereço antigo mantém o contexto que o Assistente tin
     const [sub, busca] = partes(de);
     const antigo = TELAS_APP[sub];
     if (!antigo || busca) continue;
-    const novo = TELAS_APP[enderecoDoAssistente(...partes(para ?? de))];
+    const novo = TELAS_APP[enderecoDoAssistente(...partes(para))];
     // `/ajustes/marca` cai em Seu perfil: o mesmo nome, com o artigo de ajuda do perfil.
     assert.equal(novo.nome, antigo.nome, de);
     if (de !== '/ajustes/marca') assert.equal(novo.doc, antigo.doc, de);

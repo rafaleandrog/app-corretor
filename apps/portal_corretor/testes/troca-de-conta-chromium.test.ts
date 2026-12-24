@@ -278,7 +278,7 @@ for (const modo of ['conta única trocada pelo shell', 'várias contas, troca pe
       await comFusos(pagina, modo.startsWith('várias'));
       await pagina.goto(`${ORIGEM}/portal_corretor/agenda`);
       await esperar(pagina);
-      const hora = () => pagina.evaluate(() => /(\d\d:\d\d) · Visita/.exec((window as any).tudo())?.[1]);
+      const hora = () => pagina.evaluate(() => /"mono","[^"]*?(\d\d:\d\d)"/.exec((window as any).tudo())?.[1]);
       const lidas = () => pagina.evaluate(() => (window as any).contas.map((c: any) => c.conta));
       const responder = async (i: number, como: 'ok' | 'falha' = 'ok') => {
         await pagina.evaluate(([n, c]: [number, string]) => (window as any).contas[n][c](), [i, como]);
@@ -289,8 +289,8 @@ for (const modo of ['conta única trocada pelo shell', 'várias contas, troca pe
         await esperar(pagina, 60);
       };
       // Marca a tela de agora; `mesma` diz se ela segue de pé (nem recriada, nem trocada pelo carregando).
-      const marcar = () => pagina.evaluate(() => void ((window as any).tela = (window as any).achar('pc-tela-agenda')));
-      const mesma = () => pagina.evaluate(() => !!(window as any).tela && (window as any).tela === (window as any).achar('pc-tela-agenda'));
+      const marcar = () => pagina.evaluate(() => void ((window as any).tela = (window as any).achar('urbi-3-colunas')));
+      const mesma = () => pagina.evaluate(() => !!(window as any).tela && (window as any).tela === (window as any).achar('urbi-3-colunas'));
 
       assert.equal(await hora(), HORA.navegador, 'antes da primeira resposta: o do navegador');
       await marcar();
@@ -364,7 +364,7 @@ test('fuso da conta: a troca com a primeira leitura em voo lê a conta nova na h
     assert.deepEqual(await lidas(), [100, 200]);
     await pagina.evaluate(() => ((window as any).contas[1].ok(), (window as any).contas[0].ok()));
     await esperar(pagina, 60);
-    assert.match(await tudo(pagina), new RegExp(`${HORA[200]} · Visita`));
+    assert.match(await tudo(pagina), new RegExp(`"mono","[^"]*${HORA[200]}"`));
     assert.deepEqual(await lidas(), [100, 200]);
     for (const papel of ['negociador', 'operacao']) {
       await pagina.addInitScript((r: string) => ((window as any).ROLES = [r]), papel);
@@ -389,7 +389,7 @@ test('a leitura da conta falhou: o próximo evento de contexto tenta de novo, um
     await pagina.goto(`${ORIGEM}/portal_corretor/agenda`);
     await esperar(pagina);
     const lidas = () => pagina.evaluate(() => (window as any).contas.length);
-    const hora = () => pagina.evaluate(() => /(\d\d:\d\d) · Visita/.exec((window as any).tudo())?.[1]);
+    const hora = () => pagina.evaluate(() => /"mono","[^"]*?(\d\d:\d\d)"/.exec((window as any).tudo())?.[1]);
     const responder = async (i: number, como: 'ok' | 'falha') => {
       await pagina.evaluate(([n, c]: [number, string]) => (window as any).contas[n][c](), [i, como]);
       await esperar(pagina, 60);

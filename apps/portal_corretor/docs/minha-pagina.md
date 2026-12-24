@@ -226,7 +226,7 @@ O que o app faz com isso:
 - a campanha fica guardada **na aba** do visitante: quem chega pelo link e navega até a ficha continua
   contando para a mesma campanha; um link com outra campanha troca a guardada;
 - quem chega pela página continua vindo **pela Página**: o canal da origem é sempre Página, e é por ele
-  que contam "Contatos pelo formulário" e a taxa anúncio → contato dos Números. A **fonte** do anúncio
+  que contam "Contatos pelo formulário" e a taxa "Visita à Página vira contato" do Início, na aba Conversão. A **fonte** do anúncio
   (`utm_source`) e a **campanha** ficam guardadas à parte, sem trocar o canal;
 - a visita, o toque no WhatsApp e o contato pelo formulário levam a fonte e a campanha. A campanha vira
   uma **origem** da sua conta (Página + campanha), criada na primeira vez e reaproveitada depois; o

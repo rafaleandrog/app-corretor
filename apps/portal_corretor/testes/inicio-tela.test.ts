@@ -25,6 +25,7 @@ import { render, nothing } from 'lit';
 import { aoAbrirHoje, cabecalhoHoje, relerHoje, renderHoje } from './frontend/telas/inicio';
 import { TAREFA_CRIADA } from './frontend/telas/agenda';
 import { atividadeAberta } from './frontend/telas/nova-atividade';
+import { abrirAssistenteCom } from './frontend/telas/assistente';
 
 class Lista extends HTMLElement {
   set itens(v) { this._i = v; this.desenhar(); }
@@ -130,6 +131,7 @@ const desenhar = () => render(renderHoje(desenhar), raiz);
 window.desenhar = desenhar;
 window.frase = () => cabecalhoHoje().subtitulo;
 window.visitaAberta = atividadeAberta;
+window.perguntar = abrirAssistenteCom;
 window.entrar = () => { aoAbrirHoje(); desenhar(); };
 // O que o app faz ao saber de uma atividade nova (frontend/index.ts, 'aoCriarTarefa').
 window.reler = () => relerHoje(desenhar);
@@ -286,6 +288,13 @@ for (const [quando, agora, instante, aviso] of [
   });
 }
 
+tela('Tarefa rápida na aba Tarefas e agenda: Enter duas vezes cria uma só', { busca: '?aba=tarefas' }, async (pagina) => {
+  await teclar(pagina, 'Ligar para o cartório', 2);
+  await pagina.waitForTimeout(200);
+  assert.equal((await tarefas(pagina)).length, 1);
+  assert.equal((await campo(pagina))[0], '');
+});
+
 tela('Tarefa rápida: com erro, o texto fica no campo', { cenario: { falhaTarefa: true } }, async (pagina) => {
   await teclar(pagina, 'Pedir a matrícula');
   await pagina.waitForTimeout(200);
@@ -293,6 +302,29 @@ tela('Tarefa rápida: com erro, o texto fica no campo', { cenario: { falhaTarefa
   assert.equal(valor, 'Pedir a matrícula');
   assert.ok(erro, 'o erro aparece no campo');
   assert.deepEqual(await pagina.evaluate(() => (window as any).avisos), []);
+});
+
+tela('Tarefa rápida na aba Tarefas e agenda: com erro, o texto fica no campo', { busca: '?aba=tarefas', cenario: { falhaTarefa: true } }, async (pagina) => {
+  await teclar(pagina, 'Pedir a matrícula');
+  await pagina.waitForTimeout(200);
+  const [valor, erro] = await campo(pagina);
+  assert.equal(valor, 'Pedir a matrícula');
+  assert.ok(erro, 'o erro aparece no campo');
+  assert.deepEqual(await pagina.evaluate(() => (window as any).avisos), []);
+});
+
+tela('Trocar de aba: o Assistente passa a conhecer a tela da aba aberta', {}, async (pagina) => {
+  for (const [aba, conhecida] of [['tarefas', '/agenda'], ['conversao', '/numeros'], ['hoje', '/']]) {
+    await pagina.evaluate((id: string) => {
+      const w = window as any;
+      w.todos('urbi-abas')[0].dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id } }));
+      w.envios.length = 0;
+      w.perguntar('O que faço aqui?');
+    }, aba);
+    await pagina.waitForTimeout(100);
+    const telas = await pagina.evaluate(() => (window as any).envios.filter((e: any) => e.rota === 'POST /assistente/perguntar').map((e: any) => e.corpo.tela));
+    assert.deepEqual(telas, [conhecida], aba);
+  }
 });
 
 tela('Início · primeiro uso: traço e frase no lugar de zero, o vazio com dois caminhos, passos, demonstração e CRECI', { cenario: { primeiro: true, feitos: 2 } }, async (pagina) => {
@@ -338,10 +370,9 @@ tela('Início no celular e cruzando os 900 px: uma rolagem na ordem, estrutura c
   assert.equal((await forma(pagina)).ouvintes, 1, 'ao reconectar, um só');
 });
 
-tela('Início, aba Tarefas e agenda: a agenda de 14 dias de antes', { busca: '?aba=agenda' }, async (pagina) => {
-  const r = await olhar(pagina);
-  assert.match(r.texto, /Agenda dos próximos 14 dias/);
-  assert.equal(await pagina.evaluate(() => (window as any).todos('pc-tela-agenda').length), 1);
+tela('Início, aba Tarefas e agenda: o endereço antigo ?aba=agenda abre a mesma aba', { busca: '?aba=agenda' }, async (pagina) => {
+  assert.equal(await pagina.evaluate(() => (window as any).todos('urbi-abas')[0].getAttribute('ativa')), 'tarefas');
+  assert.ok((await pagina.evaluate(() => (window as any).lidas)).includes('/atividades'), 'os 14 dias são lidos');
 });
 
 // ---------- As ações, os destinos e o que a linha diz ----------
@@ -408,7 +439,7 @@ for (const [nome, cenario, onde] of [
   ['passagem', { ...soFila(), passagens: [passagem()] }, '/clientes?visao=negociacoes&item=31'],
   ...['quente_sem_resposta', 'abordagem_vencida', 'visita', 'proximo_passo', 'automacao', 'proposta_recebida'].map((tipo) => [`${tipo} com cliente`, soFila(item(tipo, { atividade_id: 61, negociacao_id: tipo === 'proposta_recebida' ? 77 : undefined })), '/clientes?item=7']),
   ['proposta_recebida sem cliente', soFila(item('proposta_recebida', { ...semCliente, negociacao_id: 77 })), '/clientes?visao=negociacoes&item=77'],
-  ['automacao sem cliente', soFila(item('automacao', { ...semCliente, atividade_id: 61, titulo: 'Conferir anúncios' })), '/?aba=agenda'],
+  ['automacao sem cliente', soFila(item('automacao', { ...semCliente, atividade_id: 61, titulo: 'Conferir anúncios' })), '/?aba=tarefas'],
   ['peca_aguardando', soFila(item('peca_aguardando', { ...semCliente, peca_id: 5, imovel_id: 6 })), '/estudio?item=5'],
   ['peca_aguardando sem imóvel', soFila(item('peca_aguardando', { ...semCliente, peca_id: 5 })), '/estudio?item=5'],
   ['prazo_autorizacao', soFila(item('prazo_autorizacao', { ...semCliente, imovel_id: 6 })), '/imoveis?item=6&secao=autorizacao'],
@@ -811,11 +842,11 @@ tela('Hoje na agenda, no "Mais": Agendar visita abre a janela e Ver a agenda com
   await acionar(pagina, 'Agendar visita');
   assert.equal(await pagina.evaluate(() => (window as any).visitaAberta()), true);
   await acionar(pagina, 'Ver a agenda completa');
-  assert.equal(await destino(pagina), '/?aba=agenda');
-  assert.equal(await pagina.evaluate(() => (window as any).todos('pc-tela-agenda').length), 1);
+  assert.equal(await destino(pagina), '/?aba=tarefas');
+  assert.equal(await pagina.evaluate(() => (window as any).todos('urbi-abas')[0].getAttribute('ativa')), 'tarefas');
 });
 
-for (const [busca, ativa] of [['', 'hoje'], ['?aba=agenda', 'agenda']]) {
+for (const [busca, ativa] of [['', 'hoje'], ['?aba=tarefas', 'tarefas']]) {
   tela(`Celular, computador e celular de novo (${ativa}): a aba do endereço fica e os redesenhos não somam ouvinte`, { largura: 390, busca }, async (pagina) => {
     for (const width of [390, 1280, 390]) {
       await pagina.setViewportSize({ width, height: 800 });
@@ -825,7 +856,7 @@ for (const [busca, ativa] of [['', 'hoje'], ['?aba=agenda', 'agenda']]) {
         for (let i = 0; i < 3; i++) w.desenhar();
         return { ativa: w.todos('urbi-abas')[0].getAttribute('ativa'), busca: location.search, colunas: w.todos('urbi-3-colunas').length, ouvintes: w.ouvintes };
       });
-      assert.deepEqual(r, { ativa, busca, colunas: ativa === 'hoje' && width === 1280 ? 1 : 0, ouvintes: 1 }, `${width} px`);
+      assert.deepEqual(r, { ativa, busca, colunas: width === 1280 ? 1 : 0, ouvintes: 1 }, `${width} px`);
     }
   });
 }
