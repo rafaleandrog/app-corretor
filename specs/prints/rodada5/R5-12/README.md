@@ -20,5 +20,9 @@ referências, `GET /para-voce` foi **simulado dentro do navegador** com dados de
 | Selo do assunto ("decidir preço") no cartão | já existe hoje | continua |
 | Linha do feito diz o verbo ("lembrou") | já existe hoje (etiqueta do verbo) | continua, no apoio |
 | "Sugere R$ 1.390.000,00" | já existe hoje (com centavos) | continua |
+| Subtítulo do item no celular: "Negociador sugere. Vence amanhã, 1h50." em vez de "Oferta de R$ 1.390.000. Vence hoje, 18h." (`R5-Para-voce-decisao`) | o cabeçalho diz quem sugere e o prazo | usa o do app |
+| Subtítulo do feito no celular: "Rotina, hoje, 23:30" em vez de "A Rotina criou sozinha hoje, 08:41." (`R5-Para-voce-feito`) | o cabeçalho diz quem e quando | usa o do app |
+| Cliente na trilha com ícone de pessoa, sem as iniciais ("AR") | o passo não traz o nome à parte | ícone |
+| Cartão do feito diz o verbo junto da data ("lembrou · hoje, 23:30") | mudança posterior às capturas, que não a mostram | continua |
 | Seletor "Conta" no cabeçalho | o usuário da captura atende várias contas | do app |
 | Cores | tema da plataforma (D-173) | não normativo |

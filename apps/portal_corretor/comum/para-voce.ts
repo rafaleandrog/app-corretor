@@ -47,7 +47,7 @@ export interface DadosParaVoce {
   fizeram_hoje_total: number;
 }
 
-/** Quem fez ou passou: a etiqueta do cartão. O app e a rotina aparecem como "App" (issue #383, § Dados). */
+/** Os nomes no Início e nas "Leituras" da sugestão; ali o app e a rotina são "App". Para você usa `quemFez`. */
 export const ROTULO_AGENTE: Record<string, string> = {
   porteiro: 'Porteiro',
   mensageiro: 'Mensageiro',
@@ -202,7 +202,7 @@ export function fraseDeEstado(esperam: number, resolvidas: number): string {
   return resolvidas > 0 ? `${decisoes} Os agentes resolveram ${n(resolvidas)} ${resolvidas === 1 ? 'sozinho' : 'sozinhos'} hoje.` : decisoes;
 }
 
-/** Na trilha e no feito quem não é agente é a "Rotina" (fluxo § 10). O Início segue com `ROTULO_AGENTE`. */
+/** Na linha, no cartão e no feito de Para você quem não é agente é a "Rotina" (fluxo § 10). A trilha usa `ROTULO_PASSO`. */
 export const quemFez = (agente: string): string => (ehAgente(agente) ? ROTULO_AGENTE[agente] : 'Rotina');
 
 /** "hoje, 08:41", "amanhã, 09:00", "ontem, 18:00" ou "23/12, 08:41", no fuso da conta. */

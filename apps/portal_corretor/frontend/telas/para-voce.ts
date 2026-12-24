@@ -45,13 +45,18 @@ declare const urbiVerso: UrbiVersoAPI;
 // Sigilo (regra que não se quebra): a tela só mostra o que a rota manda (título, resumo, sugestão, porquê de ter
 // parado e trilha), e a rota nunca manda recuo, alvo nem BATNA (`backend/para-voce.ts`, `cartao`). Nada aqui lê
 // o mandato. De `GET /inicio` só se usa a ordem (a mesma do Início), nada é mostrado.
+// Ela não segura a tela: passado `LIMITE_ORDEM_MS`, a lista é desenhada sem esperar.
 
 /** Linhas de "fizeram hoje" antes de "Ver os N" (roteiro § 2: as três mais recentes). */
 export const FEITAS_VISIVEIS = 3;
+/** Quanto a ordem do Início pode atrasar a tela, contado junto com a leitura de `/para-voce`. */
+export const LIMITE_ORDEM_MS = 1500;
 
 interface Dados extends DadosParaVoce {
   passagens: PassagemPendente[];
   fila: FilaPendente[];
+  /** `passagens` e `fila` vieram de um `GET /inicio` desta conta; sem isso, a ordem é só a da própria rota. */
+  ordemLida: boolean;
 }
 
 const estado = {
@@ -86,6 +91,28 @@ function trocarDeConta() {
   if (estado.volta && estado.volta.conta !== contaDeTrabalho()) estado.volta = null;
 }
 
+/**
+ * `/para-voce` e, para a ordem, `/inicio`: falhando ou passando do limite, a ordem é `null` e a resposta tardia é
+ * ignorada (a lista não muda de ordem sob o dedo).
+ */
+async function lerComOrdem(): Promise<[DadosParaVoce, Partial<Dados> | null]> {
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  const limite = new Promise<null>((ok) => { relogio = setTimeout(ok, LIMITE_ORDEM_MS, null); });
+  const inicio = chamarApi('/inicio').catch((e: unknown) => {
+    if (ehContaTrocada(e)) throw e;
+    return null;
+  });
+  const ordem = Promise.race([inicio, limite]) as Promise<Partial<Dados> | null>;
+  // Com `/para-voce` falhando, ninguém espera a ordem: sem rejeição solta.
+  ordem.catch(() => {});
+  try {
+    const lidos = (await chamarApi('/para-voce')) as DadosParaVoce;
+    return [lidos, await ordem];
+  } finally {
+    clearTimeout(relogio);
+  }
+}
+
 async function carregar(atualizar: () => void) {
   trocarDeConta();
   estado.carga = iniciarCarga(estado.carga);
@@ -95,13 +122,16 @@ async function carregar(atualizar: () => void) {
   estado.avulsa = avulsaVazia();
   const g = gesto();
   try {
-    // `GET /inicio` só dá a ordem: falhando, as decisões seguem na ordem da própria rota.
-    const inicio = chamarApi('/inicio').catch((e: unknown) => {
-      if (ehContaTrocada(e)) throw e;
-      return null;
-    });
-    const [lidos, ordem] = (await g.esperar(Promise.all([chamarApi('/para-voce'), inicio]))) as [DadosParaVoce, Partial<Dados> | null];
-    estado.carga = receberCarga(estado.carga, geracao, { dados: { ...lidos, passagens: ordem?.passagens ?? [], fila: ordem?.fila ?? [] } });
+    const [lidos, ordem] = await g.esperar(lerComOrdem());
+    // Sem a ordem desta vez, segue a lida antes (os dados guardados são sempre desta conta).
+    const antes = estado.carga.dados;
+    const daOrdem = ordem
+      ? { passagens: ordem.passagens ?? [], fila: ordem.fila ?? [], ordemLida: true }
+      : { passagens: antes?.passagens ?? [], fila: antes?.fila ?? [], ordemLida: antes?.ordemLida ?? false };
+    estado.carga = receberCarga(estado.carga, geracao, { dados: { ...lidos, ...daOrdem } });
+    // Celular: o item de onde se voltou e que já não está nas listas não é procurado depois.
+    const volta = estado.volta;
+    if (volta && geracao === estado.carga.geracao && ![...lidos.decisoes.itens, ...lidos.fizeram_hoje].some((x) => x.id === volta.id)) estado.volta = null;
   } catch (e) {
     if (!g.encerrado(e)) estado.carga = receberCarga(estado.carga, geracao, { falha: e });
   } finally {
@@ -142,8 +172,11 @@ function umPedido(fn: (g: Parameters<Parameters<typeof noGesto>[0]>[0]) => Promi
   });
 }
 
-/** A tela ainda mostra esta decisão (ou a primeira, sem `?item=`)? */
-const continuaEm = (id: number) => urbiVerso.subRota() === '/para-voce' && [null, String(id)].includes(itemDaUrl());
+/** A tela ainda mostra esta decisão? Sem `?item=`, só no computador (a primeira); no celular é a lista. */
+function continuaEm(id: number) {
+  const item = itemDaUrl();
+  return urbiVerso.subRota() === '/para-voce' && (item === String(id) || (item === null && !noCelular()));
+}
 
 /** Decidir em voo: um gesto da conta em que o cartão foi clicado; trocada a conta, termina calado. */
 function decidir(d: DecisaoTela, corpo: { decisao: 'assumir' | 'descartar' | 'enviar'; texto?: string }, aviso: string, atualizar: () => void, depois?: () => void) {
@@ -366,6 +399,7 @@ function cartaoDecisoes(d: Dados, decisoes: DecisaoTela[], escolhido: number | n
   return html`<urbi-card titulo=${`Esperam sua decisão · ${d.decisoes.total.toLocaleString('pt-BR')}`} icone="fa-solid fa-inbox">
     ${decisoes.length
       ? html`<urbi-stack>${linhas(decisoes.map(linhaDecisao), escolhido, atualizar)}
+          ${!d.ordemLida && decisoes.length > 1 ? html`<urbi-prosa papel="dica">O Início não respondeu: lá a ordem pode ser outra.</urbi-prosa>` : nothing}
           ${d.decisoes.total > decisoes.length ? html`<urbi-prosa papel="dica">Mostrando as ${decisoes.length} mais urgentes de ${d.decisoes.total.toLocaleString('pt-BR')}.</urbi-prosa>` : nothing}</urbi-stack>`
       : html`<urbi-prosa papel="dica">Nada espera você agora. Quando um agente ou o app parar para a sua decisão, ela aparece aqui, com o motivo.</urbi-prosa>`}
   </urbi-card>`;
@@ -463,11 +497,14 @@ function cartaoFeito(f: FeitaTela, atualizar: () => void, sozinho: boolean) {
   const fuso = fusoDaConta();
   const voo = estado.emVoo === `f${f.id}`;
   const registro = b.texto ?? f.desfazer?.texto ?? (f.estado === 'desfeita' ? 'desfeita' : '');
+  // O item lido à parte e sem Desfazer pode ter sido decisão sua ("assumir"): aí o verbo diria o que ninguém fez.
+  const oAppFez = f.estado === 'desfeita' || (f.estado === 'executada' && (sozinho || !!f.desfazer?.tipo));
+  const quando = [oAppFez ? (VERBO_FEITO[f.verbo] ?? f.verbo) : '', f.feito_em ? quandoComDia(f.feito_em, fuso) : ''].filter(Boolean).join(' · ');
   return html`<urbi-card>
     <urbi-stack>
       <urbi-linha justificar="entre" alinhar="centro" quebrar>
         <urbi-linha alinhar="centro">${selo(f.agente)}<urbi-prosa papel="secundario" inline>${sozinho ? `fez ${ehAgente(f.agente) ? 'sozinho' : 'sozinha'}` : 'Já não espera você'}</urbi-prosa></urbi-linha>
-        ${f.feito_em ? html`<urbi-prosa papel="dica" inline>${quandoComDia(f.feito_em, fuso)}</urbi-prosa>` : nothing}
+        ${quando ? html`<urbi-prosa papel="dica" inline>${quando}</urbi-prosa>` : nothing}
       </urbi-linha>
       <urbi-prosa papel="titulo">${f.titulo}</urbi-prosa>
       ${f.resumo ? html`<urbi-prosa papel="secundario">${f.resumo}</urbi-prosa>` : nothing}

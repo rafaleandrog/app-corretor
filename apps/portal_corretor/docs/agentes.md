@@ -319,14 +319,17 @@ respondendo à mensagem ou à oferta do cliente dentro do mandato que você deu;
 lado, para você acompanhar, e o aceite final continua sendo seu.
 
 Em cada decisão você pode **Eu assumo a conversa** (você assume), **Ligar** (quando o cliente tem telefone) ou
-**Descartar**. **Ver e enviar** aparece quando o Mensageiro deixou uma resposta pronta: enviar manda o texto
-(como está ou com a sua mudança) ao cliente pelo Portal, em seu nome; a decisão e a mensagem valem juntas
-(ou as duas, ou nenhuma), e um texto igual ao que acabou de ser enviado nessa conversa (nos últimos 2 minutos)
-é recusado. A contraproposta do Negociador ainda
+**Descartar**. O botão principal é a ação pronta: **Responder** (ou **Perguntar** ou **Retomar**, conforme o
+assunto) quando o Mensageiro deixou o texto; senão, **Abrir a negociação**, **Combinar a visita** ou **Abrir o
+cliente**. Ao enviar, o texto vai (como está ou com a sua mudança) ao cliente pelo Portal, em seu nome; a
+decisão e a mensagem valem juntas (ou as duas, ou nenhuma), e um texto igual ao que acabou de ser enviado nessa
+conversa (nos últimos 2 minutos) é recusado. A contraproposta do Negociador ainda
 não sai por aqui: você lê o que ele propôs e responde pela negociação.
 A ordem é pela urgência e depois pelo prazo. O Início traz as mesmas decisões na lista **Para você**, pela
 mesma urgência e prazo; uma decisão pode subir quando a linha junta um item mais urgente do mesmo assunto. Também
 traz o cartão **Seus agentes hoje** com **Ver e desfazer**.
+Se o Início demorar ou não responder, Para você mostra as decisões assim mesmo: na última ordem lida ou, se ainda
+não leu nenhuma, só pela urgência e pelo prazo, avisando que no Início a ordem pode ser outra.
 
 ### A tela Para você
 
@@ -338,7 +341,7 @@ conta). No computador, as duas listas ficam à esquerda e o item escolhido, à d
 listas: tocar num item abre a página dele, e **Para você**, no alto, devolve a lista onde você estava.
 
 - **Esperam sua decisão · N**: uma linha por decisão, com o agente, o título, o resumo e o prazo ("vence hoje,
-  18h", "atrasado"). A ordem é a mesma da lista **Para você** do Início.
+  18h", "atrasado"). A ordem é a mesma da lista **Para você** do Início, salvo quando o Início não responde (acima).
 - **A decisão aberta**: a etiqueta de quem passou (Negociador, Mensageiro, Porteiro ou Rotina), "sugere", o assunto
   ("decidir preço", "responder"), o prazo, o título, o resumo, a sugestão (o texto pronto ou o valor da
   contraproposta) e **Parou porque: …**. Os botões: a ação pronta (**Responder**, quando o Mensageiro deixou o
@@ -350,7 +353,7 @@ listas: tocar num item abre a página dele, e **Para você**, no alto, devolve a
 - **Como chegou até você** (abaixo da decisão): a trilha, do cliente ao agente e a você, com o que cada um fez,
   quem e a hora. Passo sem hora guardada aparece sem hora.
 - **Os agentes fizeram hoje · N**: quem fez (um agente ou a Rotina), o que fez, a hora e "dá para desfazer"
-  quando dá. Aparecem as 3 mais recentes e **Ver os N** mostra as outras (até as 100 mais recentes do dia;
+  quando dá. O item aberto também diz o que foi feito ("lembrou", "cadastrou"). Aparecem as 3 mais recentes e **Ver os N** mostra as outras (até as 100 mais recentes do dia;
   passando disso, a tela avisa quantas mostra). Tocar numa delas abre o que foi feito, com o botão **Desfazer** e
   até quando ele vale (cadastrar e lembrar), sempre com confirmação. **Respondeu** e **negociou** nunca têm
   Desfazer. Em **enviou**, aparece "Revogar link: ainda não disponível": revogar o link por aqui ainda não existe.

@@ -21,6 +21,10 @@ function playwright(): any {
 }
 
 const ORIGEM = 'https://app.exemplo';
+/** O relógio dos testes: meio-dia no fuso da conta, para "hoje" não depender da hora em que se roda. */
+const FUSO = 'America/Sao_Paulo';
+const MEIO_DIA = '2026-03-10T15:00:00Z';
+const SEM_ORDEM = /O Início não respondeu: lá a ordem pode ser outra\./;
 /** Valores do mandato que um campo a mais traria: nenhum deles pode aparecer na tela. */
 const RECUO_C = 91_234_500;
 const ALVO_C = 97_654_300;
@@ -157,11 +161,13 @@ window.desenharListas = () => {
 };
 `;
 
-async function montar(pw: any, opcoes: { largura?: number; url?: string; tela?: 'para-voce' | 'inicio'; antes?: (p: any) => Promise<unknown> } = {}) {
+async function montar(pw: any, opcoes: { largura?: number; url?: string; tela?: 'para-voce' | 'inicio'; agora?: string; antes?: (p: any) => Promise<unknown> } = {}) {
   const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0}</style></head><body><div id="raiz"></div><script>${pacote.outputFiles[0].text}</script></body></html>`;
   const navegador = await pw.chromium.launch();
-  const pagina = await navegador.newPage({ viewport: { width: opcoes.largura ?? 1440, height: 900 } });
+  const pagina = await navegador.newPage({ viewport: { width: opcoes.largura ?? 1440, height: 900 }, timezoneId: FUSO });
+  // Só o `Date` fica parado; os temporizadores seguem correndo.
+  await pagina.clock.setFixedTime(new Date(opcoes.agora ?? MEIO_DIA));
   await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
   await pagina.goto(`${ORIGEM}/portal_corretor${opcoes.url ?? '/para-voce'}`);
   await opcoes.antes?.(pagina);
@@ -290,6 +296,7 @@ test('Falha ao ler não vira "nada espera você"; falhando só o /inicio, as dec
       const texto = await textoDaTela(pagina);
       assert.doesNotMatch(texto, /Nada espera você/, rota);
       assert.equal(/Falar de preço com Juliana Prado/.test(texto), esperado, rota);
+      if (esperado) assert.match(texto, SEM_ORDEM);
       if (!esperado) assert.ok(await pagina.evaluate(() => (window as any).todos('urbi-banner[variante=erro]').length === 1));
     } finally {
       await navegador.close();
@@ -484,6 +491,152 @@ test('Início: as decisões entram na lista "Para você" e o cartão dos agentes
     assert.equal(r.lista, 2, 'as duas decisões, na mesma lista');
     assert.equal(r.rotulo, 'Ver e desfazer');
     assert.equal(r.href, '/portal_corretor/para-voce');
+  } finally {
+    await navegador.close();
+  }
+});
+
+const botao = (pagina: any, rotulo: string) => pagina.evaluate((r: string) => (window as any).todos('urbi-botao').find((x: Element) => x.textContent?.trim() === r).click(), rotulo);
+const titulosEsperando = (pagina: any): Promise<string[]> => pagina.evaluate(() => [...(window as any).todos('urbi-card').find((c: Element) => c.getAttribute('titulo')?.startsWith('Esperam')).querySelectorAll('urbi-inbox-item')].map((i: Element) => i.getAttribute('titulo')));
+const tocar = (pagina: any, id: number) => pagina.evaluate((i: number) => (window as any).todos(`[data-item="${i}"]`)[0].dispatchEvent(new CustomEvent('urbi:lista-click', { bubbles: true, composed: true, detail: { item: { id: i } } })), id);
+/** Duas decisões "hoje"; a fila do Início, se lida, sobe a segunda para a frente. */
+const comFila = (p: any) => p.evaluate(() => {
+  const w = window as any;
+  const [a, b] = w.DADOS.decisoes.itens;
+  w.dados = { ...w.DADOS, decisoes: { total: 2, itens: [{ ...a, urgencia: 'hoje' }, b] } };
+  w.fila = [{ tipo: 'quente_sem_resposta', contato_id: 6, contato_nome: 'Fernanda Souza', texto: 'sem resposta', quando: null }];
+});
+const ORDEM_DA_ROTA = ['Falar de preço com Juliana Prado', 'Responder a Fernanda Souza'];
+
+test('Início que não responde: a lista aparece na ordem da rota, com a frase, e a resposta tardia não reordena', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, { antes: async (p: any) => { await comFila(p); await p.evaluate(() => { (window as any).segurar = '/inicio'; }); } });
+  try {
+    await pagina.waitForFunction(() => (window as any).todos('urbi-inbox-item').length > 0, null, { timeout: 4000 });
+    assert.deepEqual(await titulosEsperando(pagina), ORDEM_DA_ROTA);
+    assert.match(await textoDaTela(pagina), SEM_ORDEM);
+    assert.equal(await pagina.evaluate(() => (window as any).todos('urbi-botao[desabilitado], urbi-botao[carregando]').length), 0);
+    await pagina.evaluate(() => (window as any).soltar());
+    await pagina.waitForTimeout(150);
+    assert.deepEqual(await titulosEsperando(pagina), ORDEM_DA_ROTA);
+    assert.match(await textoDaTela(pagina), SEM_ORDEM);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Releitura sem o Início segue na ordem lida antes, sem a frase, e destrava os botões', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, { antes: comFila });
+  try {
+    const ordem = await titulosEsperando(pagina);
+    assert.deepEqual(ordem, [...ORDEM_DA_ROTA].reverse());
+    await pagina.evaluate(() => { (window as any).segurar = '/inicio'; (window as any).confirmarResposta = true; });
+    await pagina.evaluate(() => (window as any).todos('urbi-dropdown-item').find((i: Element) => i.textContent?.trim() === 'Descartar').dispatchEvent(new CustomEvent('urbi:dropdown-select')));
+    await pagina.waitForFunction(() => (window as any).soltar, null, { timeout: 3000 });
+    // Enquanto relê, os botões seguem travados; passado o limite do Início, destravam.
+    const travados = () => pagina.evaluate(() => (window as any).todos('urbi-botao[desabilitado], urbi-botao[carregando]').length);
+    assert.ok((await travados()) > 0);
+    await pagina.waitForTimeout(1900);
+    assert.deepEqual(await titulosEsperando(pagina), ordem);
+    assert.doesNotMatch(await textoDaTela(pagina), SEM_ORDEM);
+    assert.equal(await travados(), 0);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('No celular, Voltar durante "Eu assumo a conversa" deixa a pessoa na lista, relida', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, { largura: 390, url: '/para-voce?item=11' });
+  try {
+    await pagina.evaluate(() => { (window as any).segurar = '/para-voce/11/decidir'; });
+    await botao(pagina, 'Eu assumo a conversa');
+    await pagina.waitForFunction(() => (window as any).soltar, null, { timeout: 3000 });
+    await pagina.evaluate(() => (window as any).urbiVerso.navegarSub('/para-voce'));
+    await pagina.waitForTimeout(100);
+    const leituras = () => pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.rota === '/para-voce').length);
+    const antes = await leituras();
+    await pagina.evaluate(() => (window as any).soltar());
+    await pagina.waitForTimeout(150);
+    assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/para-voce');
+    assert.equal(await leituras(), antes + 1);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Item decidido no celular não segura "Ver os N" aberto na entrada seguinte', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, { largura: 390 });
+  try {
+    const feitas = () => pagina.evaluate(() => (window as any).todos('urbi-lista')[1].itens.length);
+    await botao(pagina, 'Ver os 18');
+    assert.equal(await feitas(), 6);
+    await tocar(pagina, 12);
+    await pagina.waitForTimeout(100);
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.confirmarResposta = true;
+      w.dados = { ...w.DADOS, decisoes: { total: 1, itens: [w.DADOS.decisoes.itens[0]] } };
+      w.todos('urbi-dropdown-item').find((i: Element) => i.textContent?.trim() === 'Descartar').dispatchEvent(new CustomEvent('urbi:dropdown-select'));
+    });
+    await pagina.waitForTimeout(150);
+    assert.equal(await pagina.evaluate(() => location.search), '', 'cai na lista');
+    await pagina.evaluate(() => (window as any).urbiVerso.navegarSub('/para-voce'));
+    await pagina.waitForTimeout(150);
+    assert.equal(await feitas(), 3);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('No celular, a página do Negociador e a do Mensageiro: sem mandato e sem rolagem lateral', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const largura of [390, 320]) {
+    for (const id of [11, 12]) {
+      const { navegador, pagina } = await montar(pw, { largura, url: `/para-voce?item=${id}` });
+      try {
+        const texto = await textoDaTela(pagina);
+        if (id === 11) {
+          assert.match(texto, /Abrir a negociação/, `${largura}`);
+          semMandato(texto, `item 11 no celular ${largura}`);
+          semMandato(await pagina.evaluate(() => (window as any).texto(document.getElementById('cabecalho'))), `cabeçalho ${largura}`);
+        } else assert.match(texto, /Mensageiro sugere/, `${largura}`);
+        assert.ok((await pagina.evaluate(() => document.documentElement.scrollWidth)) <= largura, `${largura}, item ${id}: rolagem lateral`);
+      } finally {
+        await navegador.close();
+      }
+    }
+  }
+});
+
+test('O feito aberto diz o verbo, também no lido à parte', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const [url, esperado] of [['/para-voce?item=22', /respondeu · hoje, 11:10/], ['/para-voce?item=99', /cadastrou · hoje, 11:55/]] as const) {
+    const { navegador, pagina } = await montar(pw, { url });
+    try {
+      await pagina.waitForTimeout(100);
+      assert.match(await pagina.evaluate(() => (window as any).texto((window as any).todos('[slot=direita]')[0])), esperado, url);
+    } finally {
+      await navegador.close();
+    }
+  }
+});
+
+test('Na virada do dia, o feito de 30 minutos antes é de ontem', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, { agora: '2026-03-11T03:10:00Z' });
+  try {
+    const linha = await pagina.evaluate(() => (window as any).todos('urbi-inbox-item[data-item="21"]')[0].getAttribute('subtitulo'));
+    assert.equal(linha, 'Rotina · cadastrou · ontem, 23:40');
   } finally {
     await navegador.close();
   }
