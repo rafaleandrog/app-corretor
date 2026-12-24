@@ -42,7 +42,7 @@ import { moldura, telaInteira } from '../moldura.js';
 import { fusoDaConta } from '../recursos.js';
 import './clientes-quadro.js';
 import './negociacoes.js';
-import './ficha-contato.js';
+import { cabecalhoDaFicha } from './ficha-contato.js';
 import { registrarLista, soltarLista } from '../atalhos.js';
 
 /** Parâmetros do filtro "Ver os N clientes" de Números (P10), repassados a `GET /contatos`. */
@@ -148,7 +148,8 @@ export function cabecalhoClientes(atualizar: () => void): Cabecalho {
   const visao = visaoAtual();
   const voltar = (texto: string) => ({ texto, sub: semItem('/clientes', window.location.search) });
   if (visao === 'negociacoes' && negociacaoDaUrl()) return { titulo: 'Negociação', voltar: voltar('Negociações') };
-  if (clienteDaUrl()) return { titulo: 'Cliente', voltar: voltar(visao === 'funil' ? 'Funil' : 'Clientes') };
+  const cliente = clienteDaUrl();
+  if (cliente) return { ...cabecalhoDaFicha(cliente), voltar: voltar(visao === 'funil' ? 'Funil' : 'Clientes') };
   return {
     titulo: 'Clientes',
     acoes: [
@@ -193,8 +194,8 @@ const vizinhos = (lista: ListaGuardada, atual: number, atualizar: () => void) =>
   html`<pc-vizinhos hidden .lista=${lista} .atual=${atual} .aoEscolher=${gestosDeClientes(atualizar).trocarItem}></pc-vizinhos>`;
 
 /**
- * A ficha como página (roteiro 3.1): o cabeçalho e as abas dela à esquerda; perfil de busca, portal e privacidade à
- * direita. Trocar de cliente recria as duas colunas (`keyed`): nada do anterior fica na tela.
+ * A ficha como página (roteiro 3.4): a faixa e as abas à esquerda; Próximo passo (o destaque), Tarefas e Contato à
+ * direita. Trocar de cliente recria os três elementos (`keyed`): nada do anterior fica na tela.
  */
 function paginaDoCliente(id: number, visao: string, atualizar: () => void) {
   vendoItem(visao === 'funil' ? 'funil' : 'clientes', id);
@@ -202,9 +203,10 @@ function paginaDoCliente(id: number, visao: string, atualizar: () => void) {
     {
       menu: '/clientes',
       forma: 'principal-lateral',
-      lista: keyed(id, html`<pc-ficha-contato-foco .contatoId=${id}></pc-ficha-contato-foco>`),
+      destaque: keyed(id, html`<pc-ficha-contato-passo .contatoId=${id}></pc-ficha-contato-passo>`),
+      lista: keyed(id, html`<pc-ficha-contato-foco .contatoId=${id} .aoMudarCabecalho=${atualizar}></pc-ficha-contato-foco>`),
       centro: keyed(id, html`<pc-ficha-contato-contexto .contatoId=${id}></pc-ficha-contato-contexto>`),
-      rotulos: { lista: 'Ficha', centro: 'Portal' },
+      rotulos: { lista: 'Ficha', centro: 'Próximo passo, tarefas e contato' },
       painel: 'esquerda',
     },
     atualizar,

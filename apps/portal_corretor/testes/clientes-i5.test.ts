@@ -56,7 +56,7 @@ test('A ficha e o Negócio dizem "Comissão deste negócio", nunca "comissão pr
 test('A trilha "Como chegou até você" só aparece na ficha enquanto o cliente é novo, da Página, sem primeiro contato', () => {
   const t = fonte('frontend/telas/ficha-contato.ts');
   assert.match(t, /if \(c\.origem_canal !== 'pagina' \|\| c\.primeiro_contato_em\) return nothing;/);
-  assert.match(t, /\$\{this\.cartaoComoChegou\(\)\}\$\{this\.cartaoProximoPasso\(\)\}/);
+  assert.match(t, /case 'geral':\s*return html`\$\{this\.cartaoComoChegou\(\)\}\$\{this\.cartaoResumo\(\)\}/);
 });
 
 test('O cartão "O que o proprietário aceita" só nasce de mandato_resumo, que a rota entrega ao corretor e ao negociador atribuído', () => {

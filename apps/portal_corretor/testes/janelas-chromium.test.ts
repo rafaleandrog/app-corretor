@@ -451,7 +451,7 @@ test('atividade criada com a ficha do cliente aberta: só ela relê, uma vez, e 
         const [lidas, anuncios] = [w.lidas, w.anuncios.length];
         await fn();
         const mesma = w.achar('pc-ficha-contato-foco') === ficha && ficha.isConnected && w.achar('pc-ficha-contato-contexto') === lado 
-          && ficha.ficha === estado && estado.s.editando === 5 && estado.s.rascunho.valor === '7.777,00' && estado.s.aba === 'negocios';
+          && ficha.ficha === estado && estado.s.editando === 5 && estado.s.rascunho.valor === '7.777,00' && estado.s.aba === 'negocio';
         saida[nome] = [w.lidas - lidas, w.anuncios.slice(anuncios), mesma, location.pathname + location.search === url && history.length === historico];
       };
       const abrir: Record<string, () => void> = {

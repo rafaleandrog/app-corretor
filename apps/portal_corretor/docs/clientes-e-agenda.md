@@ -26,8 +26,8 @@ No celular, cada cliente ocupa duas linhas: o nome, e a etapa com o próximo pas
 embaixo. O telefone e o papel estão na ficha.
 
 **A ficha é uma página.** Clicar numa linha (ou num cartão do Funil) abre o cliente no lugar da lista: a **ficha** à
-esquerda e, à direita, o **perfil de busca**, o **portal do cliente** e a **privacidade** (no celular, um embaixo do
-outro). O **Voltar** do cabeçalho devolve a aba com a busca e os filtros como estavam, e o voltar do navegador também.
+esquerda, em seis abas, e, à direita, o **próximo passo**, as **tarefas** e o **contato** (ver
+[Ficha do contato](#ficha-do-contato)). O **Voltar** do cabeçalho devolve a aba com a busca e os filtros como estavam, e o voltar do navegador também.
 A Lista volta com as páginas que o **Mostrar mais** tinha aberto, relidas na hora, e com o último cliente visto na tela; o Funil volta com o cartão dele à vista.
 `J` e `K` passam ao próximo e ao anterior da lista sem voltar a ela. O cliente aberto fica no endereço
 (`/clientes?item=<número>`): recarregar ou abrir o link guardado reabre o mesmo cliente. O endereço antigo
@@ -91,7 +91,7 @@ Na **Lista**:
 
 Na mesma conta não existem dois contatos ativos com o mesmo telefone. Ao cadastrar ou editar com
 um telefone que já existe, o app recusa e, em geral, diz o nome de quem já tem aquele número: no
-**Novo cliente** e no **Editar contato** da ficha, **Abrir <nome>** abre a ficha de quem já tem o número,
+**Novo cliente** e no **Editar o cadastro** da ficha, **Abrir <nome>** abre a ficha de quem já tem o número,
 e **Corrigir** reabre o formulário com o que você digitou. Clicar fora do formulário ou apertar Esc também cancela e descarta o que foi digitado, como o **Cancelar**. Se a gravação falhar por rede ou erro do servidor, antes de salvar de novo confira na lista se o registro já não entrou, porque o servidor pode ter gravado antes de a resposta se perder. Contato removido libera o telefone.
 
 ### Colar uma conversa no Novo cliente rápido
@@ -125,92 +125,111 @@ resposta é "não encontrado".
 
 ### Ficha do contato
 
-A ficha é a página do cliente, em duas colunas (no desenho da ficha de pessoa do Follow Up Boss).
+A ficha é a página do cliente, em duas colunas. O **cabeçalho** traz o nome, uma frase com a temperatura, o estado do
+lead, por onde chegou e o último contato, e as ações:
 
-**À esquerda, o cliente.** No alto, o **cabeçalho**: a inicial (ou foto), o nome, o telefone, o e-mail
-e o papel; os chips de **temperatura** (passe o mouse para ver o motivo), **estado do lead** (passe o
-mouse para ver a etapa do negócio) e **origem**; uma linha com o motivo da temperatura e o último contato; e os botões:
+- **Mensagem:** abre a aba **Conversa** (`?secao=conversa`); a conversa só é criada em **Iniciar conversa**.
+- **No menu ⋯:** Ligar, Abrir o WhatsApp e Mandar um e-mail (quando há telefone ou e-mail), **Marcar visita**, **Enviar
+  uma seleção de imóveis**, **Mudar de etapa**, **Editar o cadastro** e **Marcar como perdido**, que pede o motivo e leva o
+  negócio à etapa de perda. As duas de negócio só aparecem com um em andamento; com mais de um, levam à aba Negócio
+  para você escolher qual (ali, cada negócio em andamento tem **Marcar como perdido** no ⋯ do próprio cartão). No celular, **Mensagem** também fica no menu.
 
-- **Conversa:** abre a aba **Conversa** da ficha (`?secao=conversa`); a conversa só é criada em
-  **Iniciar conversa**, nunca ao abrir a aba.
-- **Resumir:** a IA resume o histórico em até três frases, logo abaixo; o resumo não fica gravado.
-  Sem a IA do Assistente liberada, o botão fica desligado com "IA indisponível agora".
-- **WhatsApp**, **Ligar** e **E-mail** (os ícones), quando há telefone e e-mail.
-- **Mais:** Editar contato, Perguntar ao Assistente (abre a janela do Assistente, já sobre
-  este cliente), Remover contato e, com abordagem, Registrar abordagem feita e Pular a abordagem.
+**À esquerda, o cliente.** No alto, a **faixa** com Etapa, O que procura, Imóvel em foco e Próxima visita ("—" quando não
+há; no celular, só na Visão geral). Embaixo, seis abas: **Visão geral · Atividade · Imóveis · Negócio · Conversa · Dados**.
+A ficha abre na **Visão geral**; a aba aberta fica no endereço (`?secao=`) e volta ao recarregar. A Conversa mostra no
+nome quantas mensagens não foram lidas. Os endereços das abas antigas continuam valendo: Resumo abre a Visão geral;
+Linha do tempo, a Atividade; Enviados, a Imóveis; Negócios, a Negócio. Se um cartão não carregar, ele mostra **Tentar de
+novo** e os outros seguem.
 
-Embaixo, cinco abas: **Resumo · Linha do tempo · Enviados N · Negócios N · Conversa N** (N é a contagem; na Conversa, as mensagens não lidas). A
-ficha abre na **Linha do tempo**; a aba aberta fica no endereço (`?secao=`) e volta ao recarregar.
-
-- **Resumo:**
-  - **Próximo passo:** a próxima abordagem do playbook (o que fazer, por onde, até quando e a
-    etapa, com o chip **Atrasada** quando venceu), o passo **combinado** por você e o que o cliente
-    lê no portal. Os botões **Mensagem sugerida** e **Virar tarefa** ficam aqui (ver
-    [Próxima abordagem](funil.md#próxima-abordagem)). Sem negócio em andamento, ou sem linha do
-    playbook para a etapa e a temperatura dele, não há abordagem: **Virar tarefa** não aparece, e a
-    **Mensagem sugerida** começa pelo objetivo **Retorno** (troque nos objetivos de um toque:
-    Apresentação, Retorno, Ainda procurando? e Manter contato). Sem a IA liberada, a mensagem vem do
-    texto do playbook ou do modelo do objetivo. O lápis do cartão, **Combinar próximo passo**, define
-    o passo combinado e o campo **Para o cliente** (opcional, até 120 letras), que aparece no topo do
-    portal, por exemplo "Visita sábado às 10h". O passo combinado é nota sua e nunca aparece para o
-    cliente.
-  - **Cadastro:** origem e campanha, data de cadastro, observações e o **consentimento** numa linha
-    (registrado em … · revogar, ou registrar). Quem pediu contato pelo formulário da página aparece
-    com "Declarou consentimento no formulário…" e o botão **Confirmar**: a declaração não vale como
-    consentimento até você confirmar com o cliente. O lápis edita o contato; a edição não deixa o
-    contato sem telefone e sem e-mail ao mesmo tempo.
-- **Conversa:** a conversa do cliente, com o mesmo painel da tela [Conversas](conversas.md) (cabeçalho com quem atende, **Assumir**, mensagens, compositor). Sem conversa, a aba mostra "Ainda não há conversa com <nome>", um cartão de exemplo e **Iniciar conversa**: abrir a aba não cria a conversa, só **Iniciar conversa** cria. Com conversa, abrir a aba a marca como lida, como na tela Conversas, e o número some do rótulo da aba. O topo da conversa fica em cima, as mensagens enchem o meio e rolam por dentro, e o compositor fica fixo no rodapé da coluna. No celular (até 900px) a aba rola inteira e o compositor fica no fim da conversa, não fixo.
-- **Linha do tempo:** **Registrar contato** (nota livre, até 5.000 caracteres, guardada inteira) e **Registrar envio** no topo (por e-mail ou pessoalmente, o registro não exige imóvel anunciável; só o cartão pelo WhatsApp exige); abaixo, tudo o
-  que aconteceu com o contato, com autor e hora.
-- **Enviados:** imóveis, arquivos e mensagens registrados, com os cliques no link; o **+** registra um
-  envio (ver [Enviados ao cliente](desempenho.md#enviados-ao-cliente)).
-- **Negócios:**
-  - **Negócios:** cada negócio com a etapa, o valor, o imóvel e a **comissão deste negócio**
-    ("Comissão deste negócio R$ 72.500 · 5%", ou "Sem comissão neste negócio"), e os botões **Editar valores**
-    e **Mudar etapa**; o **+** abre um negócio novo. **Editar valores** abre, dentro do negócio, os
-    três campos **Valor do negócio (R$)**, **Comissão deste negócio (%)** e **Comissão deste negócio (R$)**: ao
-    digitar num, o outro de comissão é recalculado na hora; **Salvar** grava, **Cancelar** desfaz (ver
-    [Comissão prevista](#comissão-prevista)). Com a aba Negócios aberta, a coluna da direita mostra o
-    cartão **Negócio** (o que está em edição, ou o primeiro em andamento): etapa, chance da etapa,
-    valor, comissão deste negócio e imóvel, com o lembrete de que a comissão fica só com você.
-  - **Agenda:** as atividades marcadas com o contato, da mais próxima para a mais distante, com
-    **Feito** e, nas visitas, **Retorno**; o **+** abre a janela **Agendar**, com o cliente já escolhido:
-    tarefa, ligação, reunião, retorno, mensagem ou visita (esta com o imóvel, e só com um cliente
-    escolhido). O que você cria para este cliente ali, no **Criar** ou pelo Assistente aparece na hora, sem
-    mudar de aba nem perder o que estava em edição. As já feitas, canceladas ou sem
-    comparecimento ficam na seta do cartão.
-  - **Seleções:** as seleções de imóveis enviadas, com as reações; o **+** monta uma seleção nova
+- **Visão geral:**
+  - **Como chegou até você:** só enquanto o cliente é novo (veio da Página e ainda não teve o primeiro contato).
+  - **Resumo:** as observações do cadastro, a temperatura com o motivo (e se foi marcada por você) e o que o cliente
+    procura, em etiquetas. **Resumir com IA** resume o histórico na hora, em até três frases; o resumo não fica gravado.
+    Sem a IA liberada, o botão fica desligado com "IA indisponível agora".
+  - **Imóveis que combinam:** até três, com **Enviar** (ver [abaixo](#imóveis-que-combinam-com-o-cliente)).
+  - **Últimas atividades:** as três mais recentes, com **Ver toda a atividade**.
+- **Atividade:** **Registrar um contato** é um campo: escreva e aperte Enter (nota de até 5.000 caracteres, guardada
+  inteira). Se a gravação falhar, o texto fica no campo. Abaixo, tudo o que aconteceu, um cartão por dia, com o ícone e o
+  nome de quem fez (você, o cliente, o app ou o agente) e a hora. O registro do Porteiro aparece com o nome dele. Um pedido
+  pelo formulário que chegou com nome diferente do cadastro não leva o nome do cliente: mostra o nome digitado no
+  formulário (ou "Formulário da página"). Os filtros são **Tudo · Mensagens · Visitas · Propostas ·
+  Anotações**. Em **Propostas** entram as ofertas e os aceites que o cliente mandou pelo portal; o que você registra na
+  negociação não vai para a linha do tempo e fica na aba **Negócio**, em **Negociação**. **Mostrar atividades mais antigas** abre mais 15, até os 50 registros mais recentes. Quando a tarefa veio de
+  um agente e o registro não diz qual, aparece "Agente".
+- **Imóveis:**
+  - **Combinam com o que procura:** a lista inteira, com **Enviar**.
+  - **Enviados:** imóveis, arquivos e mensagens, com a data, a abertura e os cliques do link e, quando o cliente reagiu
+    numa seleção, o que achou. **Registrar envio** anota o que você mandou (por e-mail ou pessoalmente, o registro não
+    exige imóvel anunciável; só o cartão pelo WhatsApp exige). Ver [Enviados ao cliente](desempenho.md#enviados-ao-cliente).
+  - **Seleções:** cada uma com a validade, os códigos de todos os imóveis dela (com a reação dos que têm), **Copiar link** e, no menu, **Revogar**; **Nova seleção** no rodapé
     (ver [Seleções e Portal do Cliente](selecoes-e-portal.md)).
-  - **Negociações:** as negociações do cliente, com a última oferta e o estado; tocar numa delas
-    abre Clientes › Negociações. **Nova proposta** registra uma oferta.
+- **Negócio:**
+  - **Negócio** (um cartão por negócio): a etapa (com a chance dela, em andamento), o valor, a **comissão deste negócio** e o imóvel.
+    **Mudar etapa**, **Editar valores** e, no rodapé, **Novo negócio**. O negócio em andamento tem **Marcar como perdido** no ⋯ do cartão. **Editar valores** abre no próprio cartão os três
+    campos **Valor do negócio (R$)**, **Comissão deste negócio (%)** e **Comissão deste negócio (R$)**: ao digitar num, o
+    outro de comissão é recalculado na hora; **Salvar** grava, **Cancelar** desfaz (ver
+    [Comissão prevista](#comissão-prevista)). A comissão fica só com você.
+  - **Negociação:** a última oferta com a diferença para o pedido, de quem é a vez e quem negocia, com **Abrir a negociação** e **Nova proposta**.
+  - **Visitas:** as marcadas e as feitas. A que já passou, ainda sem retorno, mostra **Registrar o retorno** (nota, o que o cliente achou
+    e se vai ao proprietário); no menu, **Marcar como feita**. Em "Não compareceu", o retorno fica no ⋯. A visita marcada sem imóvel também recebe o retorno, que fica só na
+    linha do tempo: depois de feita, a ação continua no ⋯. **Marcar visita** abre a janela com o cliente já escolhido.
+  - **Documentos:** o que falta receber para o negócio, com **Marcar recebido**, **Acrescentar documento** e, no menu,
+    voltar para "Falta" ou **Remover**. É uma lista sua: não guarda arquivo e não pede nada ao cliente. A lista padrão já
+    vem quando o negócio é criado; o negócio antigo, ainda sem lista, a recebe na primeira vez que ela é lida, por exemplo
+    ao abrir a aba (ver [Documentos do negócio](funil.md#documentos-do-negócio)).
+- **Conversa:** a conversa do cliente, com o mesmo painel da tela [Conversas](conversas.md) (cabeçalho com quem atende, **Assumir**, mensagens, compositor). Sem conversa, a aba mostra "Ainda não há conversa com <nome>", um cartão de exemplo e **Iniciar conversa**: abrir a aba não cria a conversa, só **Iniciar conversa** cria. Com conversa, abrir a aba a marca como lida, como na tela Conversas, e o número some do rótulo da aba. O topo da conversa fica em cima, as mensagens enchem o meio e rolam por dentro, e o compositor fica fixo no rodapé da coluna. No celular (até 900px) a aba rola inteira e o compositor fica no fim da conversa, não fixo.
+- **Dados:**
+  - **Cadastro:** nome, WhatsApp, e-mail, origem e campanha, papel e data. **Editar o cadastro** não deixa o contato sem
+    telefone e sem e-mail ao mesmo tempo.
+  - **O que procura:** finalidade, tipo, regiões, preço, quartos, vagas e área. É o que decide os imóveis que combinam e os
+    marcados numa seleção nova.
+  - **Portal do cliente:** o link, o último acesso e **o que falta do cliente** (ver
+    [Portal do Cliente](selecoes-e-portal.md#portal-do-cliente)).
+  - **Privacidade:** o **consentimento** (registrar ou revogar), **Exportar os dados** (a planilha dos contatos da
+    conta) e **Remover o cliente** (o contato sai das listas, mas não é apagado). Quem pediu contato pelo formulário da
+    página aparece como "Declarou o consentimento na sua página": a declaração não vale como consentimento até você
+    confirmar com o cliente e tocar em **Registrar o consentimento**. Contato com negócio em andamento não pode ser removido: encerre o negócio antes.
 
-**À direita, o contexto:**
+**À direita, o que fazer** (no celular, o Próximo passo abre a tela e os outros dois ficam no fim):
 
-- **Perfil de busca:** o que o cliente procura, em etiquetas (finalidade, tipos, regiões, faixa de
-  preço, quartos, vagas, área). **Editar perfil** abre o formulário; é o perfil que decide os imóveis
-  que combinam em Conversas e os marcados numa seleção nova.
-- **Portal do cliente:** se há link ativo, quando foi gerado e o **último acesso** (a última vez que
-  o cliente agiu pelo portal: mensagem, pedido de remarcar, pendência feita ou oferta; abrir a página
-  sem agir não conta). **Liberar item** monta uma seleção nova, que entra no portal; **Reenviar link**
-  copia a mensagem com o mesmo link; **Revogar**; ou **Gerar link do portal**. A seta do cartão abre
-  **o que falta do cliente** (botão **Pedir ao cliente**). Ver [Seleções e Portal do Cliente](selecoes-e-portal.md#portal-do-cliente).
-- **Privacidade:** o consentimento em uma linha, **Exportar dados** (a planilha dos contatos da
-  conta) e **Remover cliente** (o contato sai das listas, mas não é apagado). Contato com negócio em
-  andamento não pode ser removido: encerre o negócio antes.
+- **Próximo passo:** a próxima abordagem do playbook (o que fazer, até quando, por onde e a etapa), ou o passo **combinado**
+  por você, e o que o cliente lê no portal. O botão é **Mensagem sugerida**, que traz o texto pronto (ver
+  [Próxima abordagem](funil.md#próxima-abordagem)); havendo abordagem, ao lado fica **Adiar**, que a pula. No ⋯:
+  **Combinar próximo passo**, **Fiz** (registra a abordagem feita) e **Virar tarefa**. Com a mensagem sugerida aberta,
+  **Adiar** vai para o ⋯. O prazo que já passou diz quando era ("Atrasado, era 03/12, 9h"), aqui e nas **Tarefas**. As datas
+  e as horas são as do fuso da conta, inclusive no formulário do combinado.
+  Combinado só com a data, sem o texto, aparece como "Próximo passo combinado", com o prazo.
+  - **Decisão pendente:** quando uma negociação do cliente espera você ("aguardando o corretor"), o cartão diz isso, com
+    a última oferta do comprador e o prazo, se houver, e o botão vira **Decidir**, que abre a negociação. **Mensagem
+    sugerida**, **Combinar próximo passo** e, havendo abordagem, **Fiz**, **Virar tarefa** e **Adiar** ficam no ⋯.
+    Se as negociações não puderem ser lidas, o cartão avisa que não deu para conferir e oferece **Tentar de novo**; o resto dele segue.
+  - **Sem abordagem** (sem negócio em andamento, ou sem linha do playbook para a etapa e a temperatura dele): **Adiar**,
+    **Fiz** e **Virar tarefa** não aparecem, e a mensagem sugerida começa pelo objetivo **Retorno** (troque nos objetivos
+    de um toque: Apresentação, Retorno, Ainda procurando? e Manter contato). Sem nada combinado, o botão é
+    **Combinar próximo passo** e a **Mensagem sugerida** fica no ⋯.
+  - Sem a IA liberada, a mensagem vem do texto do playbook ou do modelo do objetivo.
+  - **Combinar próximo passo** define o passo combinado, que é nota sua e nunca aparece para o cliente, e o campo
+    **Para o cliente** (opcional, até 120 letras), que aparece no topo do portal, por exemplo "Visita sábado às 10h".
+- **Tarefas:** as abertas; marcar a caixa conclui. Em **Nova tarefa**, escreva e aperte Enter: ela fica para hoje às 18h ou,
+  passada a hora, amanhã às 9h, e o aviso diz para quando ficou. O ícone **Agendar** abre a janela com o cliente já
+  escolhido: tarefa, ligação, reunião, retorno, mensagem ou visita. O que você cria para este cliente ali, no **Criar** ou
+  pelo Assistente aparece na hora, sem mudar de aba nem perder o que estava em edição. As já feitas ou canceladas ficam na
+  seta do cartão.
+- **Contato:** telefone, e-mail, por onde chegou e o consentimento.
 
-Vindo do **Fazer agora** do Início, a ficha abre na aba **Resumo**, com o cartão **Próximo passo** e a
-**Mensagem sugerida** já carregada (o endereço traz `?sugerir=1`), e o **Fazer agora** dela abre o
-WhatsApp (por outro caminho vale a regra de sempre: a **Linha do tempo**, ou a aba do endereço). No Funil, tocar num cartão
-com **Abordagem atrasada** abre a ficha do cliente como página, também com a
-**Mensagem sugerida** pronta. Sem abordagem, ou abrindo o cliente por outro caminho, nada é gerado
-sozinho.
+Vindo do **Fazer agora** do Início, a ficha abre com a **Mensagem sugerida** já carregada no **Próximo passo** (o endereço
+traz `?sugerir=1`), e o **Fazer agora** dela abre o WhatsApp. No Funil, tocar num cartão com **Abordagem atrasada** faz o
+mesmo. Sem abordagem, ou abrindo o cliente por outro caminho, nada é gerado sozinho.
 
 Um cliente de outra conta, aberto por um link ou pelo endereço, mostra "Não encontrado".
 
 ### Imóveis que combinam com o cliente
 
-O app já sabe responder quais imóveis da sua carteira combinam com o que o cliente procura; a
-ficha ainda não mostra a lista (a resposta vem de `GET /contatos/:id/imoveis-que-combinam`).
+A ficha mostra os imóveis da sua carteira que combinam com o que o cliente procura: até três na **Visão geral** e a lista
+inteira na aba **Imóveis**. **Enviar** registra o envio pelo WhatsApp e copia a mensagem com o link; o botão
+daquele imóvel fica ocupado até a data do envio aparecer no lugar dele. Sem o que o cliente
+procura preenchido, o cartão pede para preencher (a resposta vem de `GET /contatos/:id/imoveis-que-combinam`). Criada
+uma seleção para o cliente, o cartão se atualiza.
 
 - **A regra** é a mesma dos [clientes que combinam](imoveis.md) com um imóvel: cada critério do
   **perfil de busca** (tipo, região, preço, quartos, vagas, área) precisa bater; critério em branco
@@ -411,7 +430,7 @@ importar de novo. Contatos importados entram
 
 ## Exportar
 
-**Exportar dados** (no cartão Privacidade da ficha) baixa todos os contatos ativos da conta em CSV para o Excel (separador `;`, acentos
+**Exportar os dados** (na aba Dados da ficha, no cartão Privacidade) baixa todos os contatos ativos da conta em CSV para o Excel (separador `;`, acentos
 preservados): nome, telefone, e-mail, papéis, temperatura, origem e campanha (por onde cada um chegou), próximo passo (o quê e quando) e
 data de cadastro. Células que começam como fórmula (`=`, `@`, ou `+`/`-` seguidos de texto) ganham um
 apóstrofo para o Excel não executá-las; telefones e números com sinal saem como estão.
@@ -421,6 +440,6 @@ apóstrofo para o Excel não executá-las; telefones e números com sinal saem c
 - A quantidade de clientes em proposta está no botão **Filtros**, na opção Proposta da etapa. Só contagens reais.
 - Na ficha, enquanto o cliente é novo (veio da Página e ainda não teve o primeiro contato), o cartão **Como
   chegou até você** mostra o formulário e o cadastro na hora pelo app. Depois do primeiro contato o cartão sai e
-  a trilha fica na linha do tempo. Os passos do Porteiro e do Mensageiro entram com o registro das ações dos agentes.
+  a trilha fica na aba Atividade. Os passos do Porteiro e do Mensageiro entram com o registro das ações dos agentes.
 - Na tela do Negócio, o cabeçalho traz "Rodada 2 de 4" e "Proposta vale até 19 dez", o resumo traz a **Comissão
   deste negócio** e, só para o corretor e o negociador humano atribuído, o cartão **O que o proprietário aceita**.

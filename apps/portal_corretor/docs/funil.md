@@ -72,16 +72,16 @@ perda não mostram soma. No celular, a comissão de cada negócio aparece ao toc
 - Ganhos e perdidos ficam no quadro por 30 dias; os em andamento ficam sempre.
 
 **O que ficava ao lado do quadro está na ficha:** a próxima abordagem com a mensagem pronta, **Fazer agora** e **Virar
-tarefa** (aba Resumo), **Resumir** e **Conversa** (no alto), e os enviados (aba Enviados, que diz quando o cliente abriu
+tarefa** (cartão Próximo passo; **Virar tarefa** no ⋯ dele), **Resumir com IA** e **Mensagem** (na Visão geral e no cabeçalho), e os enviados (aba Imóveis, que diz quando o cliente abriu
 o link do imóvel pela primeira vez ou que ainda não abriu). A proposta do cliente se
-registra em **Criar › Nova proposta** ou na aba Negócios da ficha. O motivo da temperatura aparece ao passar o mouse no
+registra em **Criar › Nova proposta** ou na aba Negócio da ficha. O motivo da temperatura aparece ao passar o mouse no
 selo do cartão.
 
 ## Documentos do negócio
 
 Cada negócio tem a lista dos documentos que faltam para fechar, com a contagem pronta: **"Documentos 3
-de 5"** (3 já chegaram, de 5 na lista). Lista vazia aparece como "Sem documentos nesta lista". A tela
-do Negócio ainda vai mostrar a lista; por enquanto ela é lida e mudada pelas rotas abaixo.
+de 5"** (3 já chegaram, de 5 na lista). Lista vazia aparece como "Sem documentos nesta lista". A lista
+aparece na ficha do cliente, na aba **Negócio**, no cartão **Documentos**, onde você marca, acrescenta e remove.
 
 - **A lista nasce pronta.** Todo negócio novo (aberto por você, pela Página, pelo "quero vender" ou
   pela demonstração) recebe a lista padrão do tipo dele: uma para **compra** e outra para **venda e
@@ -95,7 +95,7 @@ do Negócio ainda vai mostrar a lista; por enquanto ela é lida e mudada pelas r
   padrão não volta, nem se você tirar todos. Acrescentar põe o item no fim. Até 50 documentos por
   negócio, nome com até 120 caracteres.
 - **A lista padrão é sua.** Você troca a lista padrão de cada tipo (até 30 itens, sem nome repetido;
-  vazia também vale) pela rota de ajustes abaixo; a tela vem junto com a do Negócio. A troca vale para os negócios que ainda não receberam a lista (os novos
+  vazia também vale) pela rota de ajustes abaixo; ainda não há tela para isso. A troca vale para os negócios que ainda não receberam a lista (os novos
   e os antigos ainda não lidos); os que já a receberam a guardam. Enquanto você não muda, vale a lista de fábrica:
   - compra: documentos pessoais do comprador, comprovante de renda, aprovação do financiamento,
     matrícula atualizada do imóvel e certidões do vendedor;
@@ -142,7 +142,7 @@ temperatura com um motivo também conta como escolha dele). **A escolha vale at�
 forte depois dela**: visita marcada, retorno de visita ou negócio que entra em proposta. O que já
 existia quando ele escolheu não desfaz a escolha (remarcar uma visita antiga também não), e um
 sinal fraco, como uma nota, também não. A
-ficha guarda o histórico das últimas mudanças.
+app guarda o histórico das últimas mudanças.
 
 **Quem esfriou desde uma data (para quem usa agente):** a ferramenta de listar clientes aceita
 "temperatura mudou desde" (`temperatura_desde`, data e hora com fuso). Com a temperatura Frio, ela
@@ -154,7 +154,10 @@ Para cada contato com negócio em andamento, a etapa e a temperatura apontam uma
 **playbook** (sem linha para essa combinação, não há abordagem): o que fazer, por onde (WhatsApp, ligação, e-mail, visita) e em quanto tempo. O prazo
 conta do mais recente entre a entrada na etapa, o último contato e o último "pular".
 
-Na ficha do cliente, a abordagem aparece no cartão **Próximo passo**, com dois botões:
+Na ficha do cliente, a abordagem aparece no cartão **Próximo passo**, com os botões **Mensagem sugerida** e **Adiar**;
+o ⋯ do cartão tem **Combinar próximo passo**, **Fiz** e **Virar tarefa**. Quando uma negociação do cliente espera a sua
+decisão, o botão do cartão é **Decidir** e tudo isso vai para o ⋯ (ver
+[Ficha do contato](clientes-e-agenda.md#ficha-do-contato)).
 
 - **Mensagem sugerida** mostra o texto pronto para mandar ao cliente. Com a IA liberada, ela adapta
   a abordagem do playbook ao histórico recente do contato (sem repetir o que já foi mandado; onde
@@ -166,19 +169,15 @@ Na ficha do cliente, a abordagem aparece no cartão **Próximo passo**, com dois
     regras: sem telefone nem e-mail); sem a IA, aparece um modelo pronto do objetivo para você
     ajustar. Os objetivos funcionam também sem negócio em andamento.
   - **Fazer agora** abre o WhatsApp do cliente com a mensagem e registra a abordagem no histórico
-    ("Abordagem por WhatsApp: …"), contando como contato. Uma linha só: não entra em "Enviados ao
-    cliente".
-  - Contato sem telefone: o botão vira **Copiar texto**, e você registra depois pelo menu **Mais ›
-    Registrar abordagem feita**.
+    ("Abordagem por WhatsApp: …"), contando como contato. Uma linha só: não entra no cartão
+    **Enviados** da aba Imóveis.
+  - Contato sem telefone: o botão vira **Copiar texto**, e você registra depois pelo **Fiz**, no ⋯ do
+    cartão. **Fechar** recolhe a mensagem; com ela aberta, **Adiar** fica no ⋯.
+- **Fiz** anota o que você fez por outro caminho (ligou, encontrou) e conta como contato.
+- **Adiar** pula a abordagem e recomeça o prazo a partir de agora.
 - **Virar tarefa** põe a abordagem na agenda: ligação vira ligação, visita vira visita, WhatsApp
   vira mensagem e e-mail vira tarefa, no prazo do playbook (se o prazo já passou, conta de agora),
   ligada ao contato e ao negócio.
-
-No menu **Mais** da ficha:
-
-- **Registrar abordagem feita** anota o que você fez por outro caminho (ligou, encontrou) e conta
-  como contato.
-- **Pular a abordagem** recomeça o prazo a partir de agora.
 
 ### Ajustes › Funil e abordagens
 
