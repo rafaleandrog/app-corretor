@@ -630,12 +630,12 @@ test('Fora da tela: cada gravação diz o resultado uma vez, o Fazer agora receb
   });
 });
 
-test('Formulário confirmado depois do Voltar do navegador: nada é enviado e o aviso diz, sem valor; na troca de conta, silêncio', async (t) => {
+test('Formulário confirmado depois do Voltar do navegador: nada é enviado e o aviso diz, sem valor; cancelado ou na troca de conta, silêncio', async (t) => {
   await noNegocio(t, async (pagina) => {
     const r: any = await pagina.evaluate(async () => {
       const w = window as any;
       const saida: any = {};
-      for (const nome of ['formulario', 'confirmacao', 'contaTrocada']) {
+      for (const nome of ['formulario', 'confirmacao', 'contaTrocada', 'formularioCancelado', 'confirmacaoCancelada']) {
         w.urbiVerso.navegarSub('/clientes?visao=negociacoes');
         await w.espera(80);
         w.negociar(1, {});
@@ -643,7 +643,7 @@ test('Formulário confirmado depois do Voltar do navegador: nada é enviado e o 
         let responder = (_: any) => {};
         w.urbiVerso.formulario = () => new Promise((ok) => (responder = ok));
         w.urbiVerso.confirmar = () => new Promise((ok) => (responder = ok));
-        w.tocar(nome === 'confirmacao' ? 'Levar ao proprietário' : 'Pedir sugestão ao Negociador', w.cartao('Sua decisão'));
+        w.tocar(nome.startsWith('confirmacao') ? 'Levar ao proprietário' : 'Pedir sugestão ao Negociador', w.cartao('Sua decisão'));
         await w.espera(30);
         // O Voltar do navegador chega ao app como a mudança de rota que o shell avisa.
         w.urbiVerso.navegarSub('/clientes?visao=negociacoes');
@@ -652,7 +652,8 @@ test('Formulário confirmado depois do Voltar do navegador: nada é enviado e o 
         w.escritas = [];
         w.avisos = [];
         w.alertas = [];
-        responder(nome === 'confirmacao' ? true : { mensagem_cliente: 'Fecho por 1.300.000' });
+        const respostas: any = { confirmacao: true, formularioCancelado: null, confirmacaoCancelada: false };
+        responder(nome in respostas ? respostas[nome] : { mensagem_cliente: 'Fecho por 1.300.000' });
         await w.espera(80);
         saida[nome] = { escritas: w.escritas, avisos: w.avisos, alertas: w.alertas };
       }
@@ -661,7 +662,10 @@ test('Formulário confirmado depois do Voltar do navegador: nada é enviado e o 
     const dito = { escritas: [], avisos: ['Ana Ribeiro: você saiu da negociação antes de confirmar. O que você confirmou agora não foi enviado.'], alertas: [] };
     assert.deepEqual(r.formulario, dito);
     assert.deepEqual(r.confirmacao, dito);
-    assert.deepEqual(r.contaTrocada, { escritas: [], avisos: [], alertas: [] });
+    const silencio = { escritas: [], avisos: [], alertas: [] };
+    assert.deepEqual(r.contaTrocada, silencio);
+    assert.deepEqual(r.formularioCancelado, silencio);
+    assert.deepEqual(r.confirmacaoCancelada, silencio);
   });
 });
 

@@ -234,7 +234,7 @@ caso('fora do ar, sem IA e Página fora do ar avisam no cartão; o Atendente blo
   assert.ok(!(await c.chamadas()).some((x) => x.startsWith('PATCH')));
 }, { antes: { fora: 'O Mensageiro ficou fora do ar das 9h às 10h.', semIa: true, bloqueio: 'pagina_fora_do_ar', semResumo: true } });
 
-caso('sem a contagem das negociações, a frase e o caminho para Para você continuam', async (c) => {
+caso('sem a contagem das negociações, a frase e o caminho para as Negociações continuam', async (c) => {
   await c.abrir('?aba=agentes');
   assert.match((await c.ler()).texto, /Negociações esperando você aparecem aqui\./);
   assert.equal(await c.p.evaluate(() => (window as any).botao('Ver nas Negociações').getAttribute('href')), '/portal_corretor/clientes?visao=negociacoes');

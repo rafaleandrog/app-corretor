@@ -136,7 +136,7 @@ const APLICAR_TROCAS = `(pares) => {
     if (x.nodeType === 3) { const v = t(x.textContent); if (v !== x.textContent) x.textContent = v; continue; }
     if (x.nodeType !== 1 || x.localName === 'style' || x.localName === 'script') continue;
     if (['input', 'textarea'].includes(x.localName) && x.value) x.value = t(x.value);
-    for (const a of ['titulo', 'label', 'nome', 'subtitulo']) if (x.hasAttribute(a)) x.setAttribute(a, t(x.getAttribute(a)));
+    for (const a of ['titulo', 'label', 'nome', 'subtitulo', 'aria-label', 'placeholder']) if (x.hasAttribute(a)) x.setAttribute(a, t(x.getAttribute(a)));
     if (x.shadowRoot) andar(x.shadowRoot); andar(x); } };
   andar(document.body);
 }`;

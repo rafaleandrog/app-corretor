@@ -7,11 +7,13 @@ A rodada 5 reorganizou as telas do app. Este roteiro diz o que tocar em cada uma
 
 - **Vale na homologação, assim que a versão de teste da rodada 5 estiver instalada** (a coordenadora avisa). Em
   produção, só depois da release (a publicação oficial de uma versão do app), que sai por sua ordem.
-- Use a **homologação** e uma conta de demonstração. Nada aqui precisa de dado de cliente de verdade.
-- **Crie primeiro os dados de demonstração:** no **Início**, na faixa "Esta é uma conta de teste.", toque em **Gerar dados
-  de demonstração**. **Deve acontecer:** aparecem clientes, imóveis e uma negociação de exemplo (Ana Ribeiro). O botão só
-  existe em conta de teste ainda sem nenhum cliente: se a conta já tem os exemplos, siga; se não é de teste, peça uma à
-  coordenadora.
+- Na **homologação**, use a conta **Corretor A (demo)**: escolha-a em **Conta**, no alto (o seletor só aparece para quem
+  atende mais de uma conta). Ela já tem os exemplos, com algumas semanas de uso; onde isso muda o resultado, o passo diz.
+- **Confira a conta em Clientes › Lista:** têm que aparecer **Ana Ribeiro** e **Carlos Menezes**. Se houver outros
+  clientes e esses dois não (Bruno Costa e Lívia Rocha, por exemplo), é a conta errada: troque em **Conta** ou peça a
+  certa à coordenadora.
+- **Conta de teste ainda vazia:** no **Início**, na faixa "Esta é uma conta de teste.", toque em **Gerar dados de
+  demonstração** e faça a mesma conferência. Com algum cliente cadastrado, a faixa não aparece: é assim mesmo.
 - Os telefones dos exemplos são inventados: se o WhatsApp abrir com uma mensagem pronta, feche sem enviar.
 - Tenha à mão: um computador e um celular, o **link de um anúncio real** de imóvel (de um portal) e uma **planilha CSV**
   pequena (no Excel: "Salvar como" › CSV) com colunas de nome e telefone, usando nomes e telefones inventados.
@@ -67,18 +69,21 @@ A rodada 5 reorganizou as telas do app. Este roteiro diz o que tocar em cada uma
 3. Em **Dados**, no cartão **O que procura**, toque em **Editar o que procura**. Em **Bairros ou regiões** escreva Jardim
    Botânico, em **Preço máximo (R$)** escreva 1500000, e salve.
 4. Volte à aba **Imóveis**. **Deve acontecer:** em **Combinam com o que procura** aparece a casa do Jardim Botânico, de
-   R$ 1,45 milhão. Só entram imóveis ativos ou reservados, com autorização de venda assinada e no prazo.
+   R$ 1,45 milhão. Só entram imóveis ativos ou reservados, com autorização de venda assinada e no prazo (a do exemplo vale
+   150 dias desde a carga). Se a casa não aparecer, abra-a em **Imóveis**, aba **Reservado**, cartão **Autorização de
+   venda**: se estiver **Vencida**, toque em **Registrar**, confirme e depois em **Marcar assinada**.
 5. Toque na seta de voltar, no alto, à esquerda do nome (ela diz **Clientes**): a lista volta.
 
 ### 7. O Negócio com os valores escondidos
 1. Em **Clientes › Negociações**, abra a de **Ana Ribeiro**.
 2. Veja o cartão **O que o proprietário aceita** (no celular, role a tela). **Deve acontecer:** **Alvo**, **Mínimo
    aceito** e **BATNA do vendedor** (o que ele faz se não houver acordo) aparecem como bolinhas (••••••). Tocar em **mostrar
-   os dois** abre o alvo e o mínimo; **mostrar** abre só a BATNA; **esconder** fecha de novo. Peça a alguém para olhar a
-   tela antes e depois.
+   os dois** abre o alvo e o mínimo; **mostrar** abre só a BATNA; **esconder** fecha de novo. A **Validade** pode ser uma
+   data que já passou: é do exemplo e não atrapalha o teste.
 3. No cartão **Sua decisão**, toque em **Nova contraproposta** (se não estiver à vista, está no **⋯** do cartão). Em
    **Valor (R$)** escreva 1.400.000, aperte o **Voltar do navegador** e só então toque em **Enviar contraproposta**.
    **Deve acontecer:** nada é enviado e o aviso diz que você saiu antes de confirmar, sem mostrar valor nenhum.
+   Se a janela fechar junto com o Voltar, também está certo: nada foi enviado.
 
 ## Parte 2: o completo
 
@@ -107,8 +112,9 @@ aparece com mais de cinco, abre o resto ali mesmo.
 - **Lista:** busque por nome ou telefone; use os atalhos (Novos, Sem contato, Quentes, Retorno vencido) e **Filtros**.
 - **Funil:** no computador, arraste um cliente para outra etapa. No celular o cartão não se arrasta: toque nele e, na
   janela que abre, escolha a etapa; para ver as outras etapas, role o quadro para o lado.
-- **Negociações:** filtre **Em andamento**, **Aguardando você** e **Encerradas**. A de Ana Ribeiro começa com o Negociador:
-  abra-a, toque em **Assumir** no **Resumo** e ela passa a aparecer em **Aguardando você**.
+- **Negociações:** filtre **Em andamento**, **Aguardando você** e **Encerradas**. Abra a de Ana Ribeiro e toque em
+  **Assumir** no **Resumo** (se o botão for **Devolver ao Negociador**, você já assumiu). **Deve acontecer:** quem negocia
+  passa a ser **Você**, e ela fica em **Aguardando você** (na Corretor A (demo), já estava lá antes).
 - **Importar clientes** (menu **⋯**): escolha **Planilha ou CSV**, envie o arquivo, confira a prévia, escolha **Pular**,
   **Completar** ou **Substituir** e toque em **Importar** (o botão diz quantos contatos). **Deve acontecer:** o **Relatório
   da importação** diz quantos entraram; na ficha de um deles, em **Dados**, aparece "Sem consentimento registrado".
@@ -125,12 +131,12 @@ aparece com mais de cinco, abre o resto ali mesmo.
 A lista tem busca e filtros. Abra a casa do Jardim Botânico e passe por **Visão geral, Interessados, Reservado** (só você
 vê) e **Arquivos**. Em **Arquivos**, envie uma foto; em **Visão geral**, com a IA liberada, toque em **Melhorar com IA** na
 descrição. Veja a **Qualidade do anúncio** e desligue e ligue de novo **Aparece na sua Página** (no celular, role a tela).
-O imóvel só aparece na Página se estiver ativo ou reservado, com autorização de venda assinada e no prazo.
+O imóvel só aparece na Página se estiver ativo ou reservado e com a autorização no prazo (passo 6).
 
 ### Estúdio
-**Criar › Nova peça**: escolha **Um imóvel** (a casa do Jardim Botânico; só servem os ativos ou reservados, com autorização
-de venda no prazo), o formato **Post quadrado**, e toque em **Preparar a peça**. Depois, **Copiar a legenda**, **Enviar a
-arte** (qualquer imagem JPG ou PNG) e **Aprovar**. Sem Instagram conectado, **Baixar as imagens** e publique à mão.
+**Criar › Nova peça**: escolha **Um imóvel** (a casa do Jardim Botânico; se a autorização dela venceu, renove como no passo
+6), o formato **Post quadrado**, e toque em **Preparar a peça**. Depois, **Copiar a legenda**, **Enviar a arte**
+(qualquer imagem JPG ou PNG) e **Aprovar**. Sem Instagram conectado, **Baixar as imagens** e publique à mão.
 
 ### Página
 Abas **Conteúdo, Aparência, Números, Endereço**, com a prévia ao lado. No celular, a prévia abre pelo botão **Ver a

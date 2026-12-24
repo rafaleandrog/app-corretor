@@ -409,7 +409,7 @@ Uma lista só; o que a rodada entregou saiu dela.
 **Código congelado e sobras, para quando se mexer**
 
 - `telas/conversas.ts` diz "Anote o perfil de busca na ficha" e `telas/empreendimentos.ts` diz "Criar conteúdo".
-- Em `comum/` há exportações usadas só por teste (quadro antigo do Estúdio, `passoValido`, `passoSemRascunho`, `origensDoHoje`, `mostrarTudo`, `FILA_VISIVEL`): sair pede apagar testes, um deles de isolamento; ficaram.
+- Em `comum/` há exportações usadas só por teste (quadro antigo do Estúdio, `passoValido`, `passoSemRascunho`, `origensDoHoje`, `mostrarTudo`): sair pede apagar testes, um deles de isolamento; ficaram. `FILA_VISIVEL` (`comum/hoje.ts`) não é usada nem por teste.
 
 **Contexto que continua valendo:** o mockup da rodada 5 está conferido e as referências `R5-*` estão aprovadas; o app não tem tema próprio (D-173); as três regras de `specs/telas/rodada5/ROTEIRO.md` § 12 valem para qualquer mexida de tela; o arco #360 continua pausado por ordem do dono (20/12/2026) e a conferência visual da rodada 4 segue com ele.
 
