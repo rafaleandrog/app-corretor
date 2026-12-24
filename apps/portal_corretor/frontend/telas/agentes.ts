@@ -490,7 +490,7 @@ export class PcAjustesAgentes extends ControlesDeAgente {
   private paraVoce() {
     return html`<urbi-linha justificar="fim" alinhar="centro" quebrar>
       <urbi-prosa papel="secundario">${this.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(this.precisa)}</urbi-prosa>
-      <urbi-botao variante="texto" pequeno href=${urbiVerso.href('/para-voce')}>Ver em Para você</urbi-botao>
+      <urbi-botao variante="texto" pequeno href=${urbiVerso.href('/clientes?visao=negociacoes')}>Ver nas Negociações</urbi-botao>
     </urbi-linha>`;
   }
 
