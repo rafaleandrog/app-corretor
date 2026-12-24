@@ -81,8 +81,13 @@ test('o exemplo nunca é gravado e só aparece sem nenhum cliente e sem filtro',
 test('cadastro manual: aviso de LGPD e caixa desmarcada que não bloqueia; importação avisa uma vez', () => {
   const tela = fonte('frontend/telas/clientes.ts');
   assert.match(tela, /Cadastre só quem autorizou o contato\./);
-  assert.match(tela, /nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: v\.consentimento === true/);
+  assert.match(tela, /nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: false/);
   assert.doesNotMatch(tela, /nome: 'consentimento'[^}]*obrigatorio/);
+  // A janela do Novo cliente (R5-15): a caixa nasce desmarcada e não é obrigatória.
+  const janela = fonte('frontend/telas/novo-cliente.ts');
+  assert.match(janela, /consentimento: false, erros/);
+  assert.match(janela, /<urbi-checkbox label="A pessoa aceitou receber mensagens" \.marcado=\$\{live\(f\.consentimento\)\}/);
+  assert.match(janela, /Você só guarda o contato de quem sabe disso \(LGPD\)\./);
   assert.match(fonte('frontend/telas/importar.ts'), /Contatos importados entram sem autorização registrada; registre na ficha de cada um\./);
 });
 

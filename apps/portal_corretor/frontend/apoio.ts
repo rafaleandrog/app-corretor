@@ -343,6 +343,30 @@ export interface OpcoesFormularioQueSalva<R> {
 }
 
 /**
+ * A recusa é `DUPLICATA` com o id do existente: oferece abri-lo ("Abrir <nome>") em vez de corrigir.
+ * `abriu` já abriu; `conta_trocada`: nada a fazer na tela; `seguir`: mostre a recusa e deixe corrigir.
+ */
+export async function abriuADuplicata(
+  g: Gesto,
+  e: unknown,
+  d: NonNullable<OpcoesFormularioQueSalva<unknown>['duplicata']>,
+): Promise<'abriu' | 'conta_trocada' | 'seguir'> {
+  const existente = idDaDuplicata(e);
+  if (!existente) return 'seguir';
+  const texto = e instanceof Error ? e.message : '';
+  const nome = /telefone: (.+)\.$/.exec(texto)?.[1] ?? 'o cadastro';
+  let abrir = false;
+  try {
+    abrir = await g.esperar(urbiVerso.confirmar({ titulo: d.titulo, mensagem: `${texto} ${d.pergunta}`, rotuloConfirmar: `Abrir ${nome}`, rotuloCancelar: 'Corrigir' }));
+  } catch (erroDoDialogo) {
+    if (g.encerrado(erroDoDialogo)) return 'conta_trocada';
+  }
+  if (!abrir) return 'seguir';
+  d.abrir(existente);
+  return 'abriu';
+}
+
+/**
  * Abre o formulário, salva e, se o servidor recusar, REABRE com o digitado e a frase do erro, até salvar ou
  * o corretor cancelar. Devolve o que `salvar` devolveu (ou `{}`), ou `null` se cancelou, abriu o existente
  * da duplicata, o diálogo quebrou (com alerta) ou a conta mudou no meio (em silêncio). Nunca rejeita.
@@ -376,20 +400,9 @@ export async function formularioQueSalva<R = any>(o: OpcoesFormularioQueSalva<R>
     } catch (e) {
       // Conta trocada com o envio em voo: nada é avisado nem reaberto na outra.
       if (g.encerrado(e)) return null;
-      const existente = o.duplicata ? idDaDuplicata(e) : null;
-      if (existente && o.duplicata) {
-        const texto = e instanceof Error ? e.message : '';
-        const nome = /telefone: (.+)\.$/.exec(texto)?.[1] ?? 'o cadastro';
-        let abrir = false;
-        try {
-          abrir = await g.esperar(urbiVerso.confirmar({ titulo: o.duplicata.titulo, mensagem: `${texto} ${o.duplicata.pergunta}`, rotuloConfirmar: `Abrir ${nome}`, rotuloCancelar: 'Corrigir' }));
-        } catch (erroDoDialogo) {
-          if (g.encerrado(erroDoDialogo)) return null;
-        }
-        if (abrir) {
-          o.duplicata.abrir(existente);
-          return null;
-        }
+      if (o.duplicata) {
+        const r = await abriuADuplicata(g, e, o.duplicata);
+        if (r === 'conta_trocada' || r === 'abriu') return null;
       }
       mensagem = mensagemDaRecusa(e, o.mensagem);
       continue;

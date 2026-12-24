@@ -6,12 +6,13 @@ import { fecharMenu } from './visual.js';
 import { contatoEmFoco } from './telas/assistente.js';
 import { abrirNegociacao, novaProposta } from './telas/negociacoes.js';
 import { abrirNovaTarefa, abrirNovaVisita } from './telas/nova-atividade.js';
+import { abrirNovoCliente } from './telas/novo-cliente.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
 // Menu Criar (spec 11.0.1 e 11.7; rodada 5): Novo cliente · Novo imóvel · Nova tarefa · Nova visita · Nova
 // proposta · Nova peça, no cabeçalho de toda tela do corretor. O Novo imóvel abre a tela de 4 passos (`/imoveis/novo`,
-// P07); as outras abrem a criação que já existe na tela
+// P07); o Novo cliente, a tarefa e a visita abrem uma janela própria; as outras abrem a criação que já existe na tela
 // dela, pedida por `?criar=<tipo>` (a tela consome o parâmetro: `pedidoDeCriar`), ou, na tarefa e na visita, a
 // janela própria (`telas/nova-atividade.ts`) com o cliente em foco já escolhido. "Nova proposta" também abre um formulário
 // (cliente, imóvel e a oferta) e depois a negociação em Clientes › Negociações (P15).
@@ -31,12 +32,11 @@ export const OPCOES_CRIAR: { id: OpcaoCriar; rotulo: string; icone: string }[] =
 /** Para onde cada opção leva, a partir da sub-rota e da query atuais (`null`: abre o formulário aqui mesmo). */
 export function destinoDeCriar(opcao: OpcaoCriar, _sub: string, _busca = ''): string | null {
   switch (opcao) {
-    case 'cliente':
-      return '/clientes?criar=cliente';
     case 'imovel':
       return '/imoveis/novo';
     case 'post':
       return '/estudio?criar=post';
+    case 'cliente':
     case 'proposta':
     case 'tarefa':
     case 'visita':
@@ -74,6 +74,8 @@ export function irParaComQuery(destino: string) {
 export function criar(opcao: OpcaoCriar) {
   const destino = destinoDeCriar(opcao, urbiVerso.subRota(), window.location.search);
   if (destino) irParaComQuery(destino);
+  // O Novo cliente é uma janela por cima da tela em que se está (`telas/novo-cliente.ts`).
+  else if (opcao === 'cliente') abrirNovoCliente();
   else if (opcao === 'proposta') {
     // A negociação criada é da conta em que o gesto começou: trocada no meio, ela não abre na outra.
     const vida = gesto();

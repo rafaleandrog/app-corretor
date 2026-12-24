@@ -1,9 +1,9 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
+import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { CONFIGURACOES_PADRAO } from '../../comum/conta';
-import { AVISO_RESTO_CADASTRO, AVISO_ENVIO_IA, MENSAGEIRO_FORA, observacoesDoCadastro } from '../../comum/conversa-colada';
+import { AVISO_ENVIO_IA, MENSAGEIRO_FORA } from '../../comum/conversa-colada';
 import { haQuanto } from '../../comum/conversas';
 import { DIAS_NOVOS, FILTROS_PRONTOS, oQueProcura, parametrosDoPronto, ROTULO_PRONTO, temperaturaVisivel, type FiltroPronto } from '../../comum/crm';
 import { ESTADOS_FILTRO, ROTULO_ESTADO, type EstadoLead } from '../../comum/funil';
@@ -15,7 +15,6 @@ import {
   chamarFetch,
   chip,
   dataHora,
-  duplicataDeContato,
   enviar,
   escutarCelular,
   filtros,
@@ -43,6 +42,7 @@ import { fusoDaConta } from '../recursos.js';
 import './clientes-quadro.js';
 import './negociacoes.js';
 import { cabecalhoDaFicha } from './ficha-contato.js';
+import { abrirNovoCliente, CLIENTE_CRIADO, registrarColarConversa } from './novo-cliente.js';
 import { registrarLista, soltarLista } from '../atalhos.js';
 
 /** Parâmetros do filtro "Ver os N clientes" de Números (P10), repassados a `GET /contatos`. */
@@ -182,7 +182,7 @@ export function renderClientes(atualizar: () => void) {
     : visao === 'negociacoes'
       ? html`<urbi-hospedeiro slot="negociacoes" expandir><pc-negociacoes-lista .aoEscolher=${abrir}></pc-negociacoes-lista></urbi-hospedeiro>`
       : html`<urbi-hospedeiro slot="lista" expandir>
-          <pc-tela-clientes .aoEscolher=${abrir} .aoCriar=${(id: number) => abrirCriado(id, atualizar)}></pc-tela-clientes>
+          <pc-tela-clientes .aoEscolher=${abrir}></pc-tela-clientes>
         </urbi-hospedeiro>`;
   // As abas trazem o próprio respiro: direto na página, sem o hospedeiro da `telaInteira`, que o somaria.
   return html`<pc-clientes-frase hidden></pc-clientes-frase>
@@ -247,9 +247,17 @@ export function fraseDeClientes(total: number, vencidos: number): string {
 export class PcClientesFrase extends LitElement {
   private readonly vida = gesto();
 
+  private readonly reler = () => void this.ler();
+
   connectedCallback() {
     super.connectedCallback();
+    window.addEventListener(CLIENTE_CRIADO, this.reler);
     void this.ler();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener(CLIENTE_CRIADO, this.reler);
   }
 
   private async ler() {
@@ -267,56 +275,8 @@ export class PcClientesFrase extends LitElement {
   }
 }
 
-const OPCOES_ORIGEM_NOVO = [
-  { valor: 'indicacao', rotulo: 'Indicação' }, { valor: 'whatsapp', rotulo: 'WhatsApp' },
-  { valor: 'instagram', rotulo: 'Instagram' }, { valor: 'portal', rotulo: 'Portal imobiliário' },
-  { valor: 'placa', rotulo: 'Placa' }, { valor: 'evento', rotulo: 'Evento' }, { valor: 'outro', rotulo: 'Outro' },
-];
-
-/** Aviso do cadastro manual (LGPD): vai no topo do diálogo, porque o formulário da plataforma só tem texto acima dos campos. */
+/** Aviso de LGPD do cadastro que o Mensageiro montou (o mesmo que a rota devolve). */
 export const AVISO_LGPD = 'Cadastre só quem autorizou o contato.';
-
-/**
- * Os campos do Novo cliente rápido (`R4NovoCliente`): nome e telefone obrigatórios, interesse, de onde veio e
- * anotação, com os valores já digitados (o formulário reabre com eles quando o servidor recusa). O interesse e a
- * anotação viram as observações do contato; o resto (e-mail, papel, campanha) se edita na ficha.
- */
-function camposDoContato(v: Record<string, unknown>): CampoFormulario[] {
-  const texto = (k: string) => (typeof v[k] === 'string' ? (v[k] as string) : '');
-  return [
-    { nome: 'nome', tipo: 'texto', rotulo: 'Nome', obrigatorio: true, valor: texto('nome') },
-    { nome: 'telefone', tipo: 'texto', rotulo: 'WhatsApp ou telefone', obrigatorio: true, placeholder: '(61) 99999-9999', valor: texto('telefone') },
-    { nome: 'interesse', tipo: 'texto', rotulo: 'Interesse', placeholder: 'Ex.: casa 4 quartos com piscina · Jardim Botânico', valor: texto('interesse') },
-    { nome: 'origem_canal', tipo: 'selecao', rotulo: 'De onde veio', valor: texto('origem_canal') || 'indicacao', opcoes: OPCOES_ORIGEM_NOVO },
-    { nome: 'anotacao', tipo: 'texto_longo', rotulo: 'Anotação', valor: texto('anotacao') },
-    // Aviso, nunca bloqueio (mesma regra do CRECI, D-93): salvar vale marcado ou não. Desmarcado por padrão (#283).
-    { nome: 'consentimento', tipo: 'booleano', rotulo: 'O cliente autorizou ser contatado', valor: v.consentimento === true },
-  ];
-}
-
-/** O corpo de `POST /contatos` a partir do formulário rápido: interesse e anotação entram em `observacoes`. */
-export function corpoDoNovoCliente(v: Record<string, unknown>): Record<string, unknown> {
-  const t = (k: string) => (typeof v[k] === 'string' && (v[k] as string).trim() ? (v[k] as string).trim() : null);
-  const { interesse: _i, anotacao: _a, ...resto } = v;
-  return { ...resto, papeis: 'comprador', observacoes: observacoesDoCadastro(t('interesse'), t('anotacao')), consentimento: v.consentimento === true };
-}
-
-/**
- * Novo cliente (#182 item 8: o mesmo nome do menu Criar; o mesmo formulário na Lista e no Funil); devolve o criado ou nada. O digitado não se
- * perde (issue #187): quando o servidor recusa, o formulário reabre com os valores e a mensagem; na
- * duplicata de telefone, **Abrir <nome>** abre o contato que já tem o número. (O `urbiVerso.formulario`
- * fecha ao confirmar e não mostra erro por campo: a mensagem vai no topo do diálogo.)
- */
-function novoContato(abrir: (id: number) => void): Promise<Record<string, any> | null> {
-  return formularioQueSalva({
-    titulo: 'Novo cliente',
-    campos: camposDoContato,
-    rotuloConfirmar: 'Salvar cliente',
-    mensagem: `${AVISO_LGPD} ${AVISO_RESTO_CADASTRO}`,
-    salvar: (v) => enviar('POST', '/contatos', corpoDoNovoCliente(v)),
-    duplicata: duplicataDeContato(abrir),
-  });
-}
 
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -391,6 +351,8 @@ async function colarConversa(): Promise<number | null> {
   return Number(ok?.contato_id) || null;
 }
 
+registrarColarConversa(colarConversa);
+
 /** Filtros da Lista que contam como filtro ligado (o resto da query é da visão, do item ou das outras abas). */
 const FILTROS_DA_LISTA = ['busca', 'papel', 'temperatura', 'origem', 'estado', 'pronto', ...FILTRO_PERDIDOS];
 
@@ -404,7 +366,6 @@ const etapaDo = (c: Contato) => c.etapa_nome || (c.estado ? (ROTULO_ESTADO[c.est
 @customElement('pc-tela-clientes')
 export class PcTelaClientes extends LitElement {
   @property({ attribute: false }) aoEscolher: (id: number) => void = () => {};
-  @property({ attribute: false }) aoCriar: (id: number) => void = () => {};
   @state() private contatos: Contato[] = [];
   @state() private total = 0;
   /** Quantos contatos em cada estado, na conta (os números das opções de etapa); vem na primeira página. */
@@ -417,6 +378,10 @@ export class PcTelaClientes extends LitElement {
   @state() private diasParado = CONFIGURACOES_PADRAO.dias_cliente_parado;
   private filtros = filtrosDaUrl();
   private geracao = 0;
+  /** Os filtros das linhas que estão na tela. */
+  private lidas = '';
+  /** A releitura de um cadastro novo falhou: as linhas ficam, com o aviso por cima. */
+  private ficam = false;
   /** A conta em que a lista nasceu (a troca a recria): continuação depois da troca termina em silêncio (issue #144). */
   private readonly vida = gesto();
   private soltarCelular = () => {};
@@ -424,8 +389,9 @@ export class PcTelaClientes extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     void this.iniciar();
-    // "Novo cliente" do menu Criar.
-    if (pedidoDeCriar('cliente')) void this.novo();
+    // `/clientes?criar=cliente` (o "Cadastrar um cliente" do Início): a janela abre, e o pedido sai do endereço.
+    if (pedidoDeCriar('cliente')) abrirNovoCliente();
+    window.addEventListener(CLIENTE_CRIADO, this.aoCriarCliente);
     // J/K (11.0.6): a primeira tecla abre a ficha do primeiro ou do último; daí em diante, é o `pc-vizinhos`.
     registrarLista(this, { ids: () => this.contatos.map((c) => c.id), atual: () => null, escolher: (id) => this.aoEscolher(id) });
     this.soltarCelular = escutarCelular(() => this.requestUpdate());
@@ -435,6 +401,7 @@ export class PcTelaClientes extends LitElement {
     super.disconnectedCallback();
     soltarLista(this);
     this.soltarCelular();
+    window.removeEventListener(CLIENTE_CRIADO, this.aoCriarCliente);
     // Fora da página, a resposta tardia não vale mais (nem grava a ordem do J/K).
     this.geracao++;
   }
@@ -467,14 +434,21 @@ export class PcTelaClientes extends LitElement {
     return FILTROS_DA_LISTA.map((k) => this.filtros.get(k) ?? '').join('|');
   }
 
-  private async carregar(pagina = 1) {
+  /** Cadastro novo: relê as páginas que estão na tela, sem piscar o carregando. */
+  private readonly aoCriarCliente = () => {
+    if (this.vida.vivo()) void this.carregar(1, this.pagina);
+  };
+
+  private async carregar(pagina = 1, naTela = 0) {
     const geracao = ++this.geracao;
     this.carregando = true;
     this.falha = false;
-    this.acrescentando = pagina > 1;
+    this.ficam = false;
+    // Sem linha na tela (o primeiro cliente), a releitura mostra o carregando, não o "nenhum com estes filtros".
+    this.acrescentando = pagina > 1 || (naTela > 0 && this.contatos.length > 0);
     const assinatura = this.assinatura();
     // Voltando de um item, relê de uma vez as páginas que estavam na tela.
-    const ate = pagina > 1 ? pagina : paginasAoVoltar('clientes', assinatura);
+    const ate = pagina > 1 ? pagina : naTela || paginasAoVoltar('clientes', assinatura);
     try {
       const paginas = pagina > 1 ? [pagina] : Array.from({ length: ate }, (_, i) => i + 1);
       const lidas = await this.vida.esperar(Promise.all(paginas.map((p) => chamarApi(`/contatos?${this.consulta(p)}`))));
@@ -488,10 +462,14 @@ export class PcTelaClientes extends LitElement {
       this.total = r.total;
       if (r.estados) this.estados = r.estados;
       this.pagina = ate;
+      this.lidas = assinatura;
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       console.error('[portal_corretor]', e);
-      if (geracao === this.geracao) this.falha = true;
+      if (geracao === this.geracao) {
+        this.ficam = naTela > 0 && this.contatos.length > 0 && assinatura === this.lidas;
+        this.falha = true;
+      }
     } finally {
       if (geracao === this.geracao && this.vida.vivo()) this.carregando = false;
     }
@@ -503,12 +481,6 @@ export class PcTelaClientes extends LitElement {
     if (mudancas.pronto === 'quentes') filtrosNaUrl(this.filtros, {}, ['temperatura']);
     else if ('temperatura' in mudancas && this.filtros.get('pronto') === 'quentes') filtrosNaUrl(this.filtros, {}, ['pronto']);
     void this.carregar();
-  }
-
-  private async novo() {
-    const r = await novoContato((id) => this.aoCriar(id));
-    // Conta trocada com o formulário aberto: o contato criado é da outra, não vira o `?item=` desta.
-    if (r?.id && this.vida.vivo()) this.aoCriar(r.id);
   }
 
   private temFiltro = () => FILTROS_DA_LISTA.some((k) => this.filtros.get(k));
@@ -596,18 +568,22 @@ export class PcTelaClientes extends LitElement {
       dica: 'Cadastre o primeiro ou traga a sua planilha.',
       exemplo: ['Marina Souza · Novo · veio pela Página'],
       acoes: [
-        { rotulo: 'Novo cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => void this.novo() },
+        { rotulo: 'Novo cliente', icone: 'fa-solid fa-user-plus', aoEscolher: () => abrirNovoCliente() },
         { rotulo: 'Importar clientes', icone: 'fa-solid fa-file-import', aoEscolher: () => urbiVerso.navegarSub('/clientes/importar') },
       ],
     });
   }
 
   private lista() {
-    if (this.falha) return estadoErro({ mensagem: 'Não foi possível carregar os clientes agora.', aoTentar: () => void this.carregar() });
+    // Com as linhas na tela, tentar de novo relê as mesmas páginas, como a releitura que falhou.
+    const erro = this.falha
+      ? estadoErro({ mensagem: 'Não foi possível carregar os clientes agora.', aoTentar: () => void this.carregar(1, this.ficam ? this.pagina : 0) })
+      : nothing;
+    if (this.falha && !this.ficam) return erro;
     if (this.carregando && !this.acrescentando) return estadoCarregando('Carregando clientes…');
     if (!this.contatos.length) return estadoVazio({ icone: 'fa-solid fa-filter', mensagem: 'Nenhum cliente com estes filtros', dica: 'Mude a busca ou os filtros.' });
     const restam = this.total - this.contatos.length;
-    return html`${noCelular()
+    return html`${erro}${noCelular()
       ? html`<urbi-lista clicavel separador .itens=${this.contatos} .render_item=${this.linha} @urbi:lista-click=${(e: CustomEvent) => this.aoEscolher((e.detail.item as Contato).id)}></urbi-lista>`
       : html`<urbi-tabela clicavel .colunas=${this.colunas()} .linhas=${this.contatos} @urbi:tabela-click=${(e: CustomEvent) => this.aoEscolher((e.detail.linha as Contato).id)}></urbi-tabela>`}
     ${restam > 0

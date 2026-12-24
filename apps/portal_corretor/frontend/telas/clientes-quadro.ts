@@ -10,6 +10,7 @@ import { prazoCurto } from '../../comum/prazo';
 import { chamarApi, chip, contaDeTrabalho, ehContaTrocada, enviar, filtros, filtrosDaUrl, formularioQueSalva, gesto, noGesto, filtrosNaUrl, lerPreparandoFunil, mensagemDeErro, noCelular, opcoes, ROTULO_MOTIVO_PERDA, TEMPERATURA } from '../apoio.js';
 import { conferirVolta, deOndeVoltou, prazo } from '../listas.js';
 import { fusoDaConta } from '../recursos.js';
+import { CLIENTE_CRIADO } from './novo-cliente.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -56,6 +57,7 @@ export class PcClientesQuadro extends LitElement {
     // Papel de widget que preenche (declarado pelo próprio componente, como a `urbi-tabela`).
     this.toggleAttribute('papel-fill', true);
     this.largura?.observe(this);
+    window.addEventListener(CLIENTE_CRIADO, this.reler);
     void this.carregar();
   }
 
@@ -63,8 +65,12 @@ export class PcClientesQuadro extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.largura?.disconnect();
+    window.removeEventListener(CLIENTE_CRIADO, this.reler);
     this.geracao++;
   }
+
+  /** Cadastro novo: o quadro relê, sem navegar. */
+  private readonly reler = () => void this.carregar();
 
   private async carregar() {
     const geracao = ++this.geracao;

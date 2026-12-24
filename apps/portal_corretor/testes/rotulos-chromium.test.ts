@@ -144,8 +144,8 @@ test('Rótulos (#192): todo campo que o app monta em Ajustes, Novo imóvel, Impo
       (window as any).SEMENTE = { imovel: { id: 7, codigo: 'IM-0007', situacao: 'rascunho', publicado_pagina: false, tipo: 'casa', cidade: 'Brasília' } };
     });
     faltam.push(...(await semNome(pagina, '/portal_corretor/imoveis/novo?item=7', 9)));
-    // Importar (o botão Importar de Clientes): a origem e o arquivo; com um CSV lido, cada coluna mapeada.
-    faltam.push(...(await semNome(pagina, '/portal_corretor/clientes/importar', 2)));
+    // Importar (o botão Importar de Clientes): o arquivo (a origem só com um segundo modelo); com um CSV lido, cada coluna mapeada.
+    faltam.push(...(await semNome(pagina, '/portal_corretor/clientes/importar', 1)));
     const comArquivo = await semNome(pagina, '/portal_corretor/clientes/importar', 6, () =>
       pagina.evaluate(() => {
         const achar = (raiz: any): any => {
