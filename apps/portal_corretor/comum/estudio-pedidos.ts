@@ -254,13 +254,16 @@ export const MOTIVOS_NOVA_PECA: { valor: Objetivo; rotulo: string }[] = [
 ];
 
 /**
- * O corpo de `POST /estudio/pedido` do "Nova peça": um imóvel, um formato e o motivo (Imóvel novo, o padrão); o "O que
- * destacar" do corretor, quando escrito, vai como `pedido` (a rota o passa aos textos). Vazio, sem a chave.
+ * O corpo de `POST /estudio/pedido` da "Nova peça". De um imóvel: um formato e o motivo (Imóvel novo, o padrão), com o
+ * "O que destacar", quando escrito, em `pedido` (a rota o passa aos textos). De um tema livre (R5-19): sem `imovel_id`,
+ * o motivo é `destaque` (não há imóvel novo para anunciar) e o `pedido` é o tema mais o destaque. Vazio, sem a chave.
  */
-export function corpoNovaPeca(v: { imovel_id?: unknown; formato?: unknown; objetivo?: unknown; destaque?: unknown }): { imovel_id: number; formatos: Formato[]; objetivo: Objetivo; pedido?: string } {
+export function corpoNovaPeca(v: { imovel_id?: unknown; formato?: unknown; objetivo?: unknown; destaque?: unknown; tema?: unknown }): { imovel_id?: number; formatos: Formato[]; objetivo: Objetivo; pedido?: string } {
   const formato = FORMATOS_NOVA_PECA.find((f) => f.valor === v.formato)?.valor ?? FORMATOS_NOVA_PECA[0].valor;
+  const tema = String(v.tema ?? '').trim();
+  const pedido = [tema.replace(/[.\s]+$/, ''), String(v.destaque ?? '').trim()].filter(Boolean).join('. ').slice(0, 1000);
+  if (tema) return { formatos: [formato], objetivo: 'destaque', pedido };
   const objetivo = MOTIVOS_NOVA_PECA.find((m) => m.valor === v.objetivo)?.valor ?? MOTIVOS_NOVA_PECA[0].valor;
-  const pedido = String(v.destaque ?? '').trim().slice(0, 1000);
   return { imovel_id: Number(v.imovel_id), formatos: [formato], objetivo, ...(pedido ? { pedido } : {}) };
 }
 

@@ -22,7 +22,7 @@ import {
 const arte = [{ url: '/a1.jpg' }, { url: '/a2.jpg' }];
 const peca = (id: number, extra: Record<string, unknown> = {}): PecaTela => ({ id, objetivo: 'novo_imovel', formato: 'carrossel', estado: 'rascunho', criado_em: '2026-12-01T12:00:00Z', arquivos: arte, ...extra });
 
-test('filtros: cada peça cai em exatamente um de Esperam você, Agendados e Publicados; as contagens vão nos chips', () => {
+test('filtros: cada peça cai em exatamente um de Esperam você, Agendadas e Publicadas; as contagens vão nos chips', () => {
   const pecas = [
     peca(1),
     peca(2, { estado: 'aprovada' }),
@@ -33,10 +33,10 @@ test('filtros: cada peça cai em exatamente um de Esperam você, Agendados e Pub
     peca(7, { estado: 'publicada' }),
   ];
   assert.deepEqual(chipsDaLista(pecas), [
-    { id: 'todos', rotulo: 'Todos' },
+    { id: 'todos', rotulo: 'Todas' },
     { id: 'esperam', rotulo: 'Esperam você 4' },
-    { id: 'agendados', rotulo: 'Agendados 2' },
-    { id: 'publicados', rotulo: 'Publicados 1' },
+    { id: 'agendados', rotulo: 'Agendadas 2' },
+    { id: 'publicados', rotulo: 'Publicadas 1' },
   ]);
   assert.deepEqual(pecasDoFiltro(pecas, filtroValido('esperam')).map((p) => p.id), [1, 2, 3, 4]);
   assert.deepEqual(pecasDoFiltro(pecas, filtroValido('agendados')).map((p) => p.id), [5, 6]);

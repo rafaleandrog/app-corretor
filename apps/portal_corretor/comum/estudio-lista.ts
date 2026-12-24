@@ -16,15 +16,15 @@ export interface FiltroPeca {
 }
 
 /**
- * Os filtros da lista (R4Estudio): Todos · Esperam você · Agendados · Publicados. Cada peça cai em exatamente um
+ * Os filtros da lista (R5-19): Todas · Esperam você · Agendadas · Publicadas. Cada peça cai em exatamente um
  * dos três últimos: "Esperam você" é tudo o que ainda não foi agendado nem publicado (rascunho, sem arte, aprovada
- * ou com erro); "Agendados" inclui a que está sendo publicada agora.
+ * ou com erro); "Agendadas" inclui a que está sendo publicada agora.
  */
 export const FILTROS_PECA: FiltroPeca[] = [
-  { id: 'todos', rotulo: 'Todos', casa: () => true },
+  { id: 'todos', rotulo: 'Todas', casa: () => true },
   { id: 'esperam', rotulo: 'Esperam você', casa: (p) => !TRAVADA.includes(p.estado) },
-  { id: 'agendados', rotulo: 'Agendados', casa: (p) => p.estado === 'agendada' || p.estado === 'publicando' },
-  { id: 'publicados', rotulo: 'Publicados', casa: (p) => p.estado === 'publicada' },
+  { id: 'agendados', rotulo: 'Agendadas', casa: (p) => p.estado === 'agendada' || p.estado === 'publicando' },
+  { id: 'publicados', rotulo: 'Publicadas', casa: (p) => p.estado === 'publicada' },
 ];
 
 /** Ids de antes da I7 (`?etapa=`), para os links guardados continuarem abrindo. */
@@ -36,7 +36,7 @@ export function filtroValido(id: string | null | undefined, antigo?: string | nu
   return FILTROS_PECA.find((f) => f.id === pedido) ?? FILTROS_PECA[0];
 }
 
-/** Os chips: o rótulo com a contagem de cada filtro ("Esperam você · 1"); "Todos" não leva número. */
+/** Os chips: o rótulo com a contagem de cada filtro ("Esperam você · 1"); "Todas" não leva número. */
 export function chipsDaLista(pecas: PecaTela[]): { id: string; rotulo: string }[] {
   return FILTROS_PECA.map((f) => ({ id: f.id, rotulo: f.id === 'todos' ? f.rotulo : `${f.rotulo} ${pecas.filter(f.casa).length}` }));
 }
@@ -131,13 +131,27 @@ export interface ResumoMes {
 }
 
 /**
- * Os dois números do alto da lista. "Contatos pelo link das peças" só existe com a rota do B5 (`resumo_mes` com
+ * Os dois números do mês. "Contatos pelo link das peças" só existe com a rota do B5 (`resumo_mes` com
  * `contatos_das_pecas`); o valor é o texto da rota ("11 · 29% · 11 de 38" ou, com poucos casos, só a fração).
  */
 export function numerosDoAlto(resumo: ResumoMes | null | undefined): { publicados: number | null; contatos: string | null; legendaContatos: string } {
   if (!resumo || typeof resumo.publicadas !== 'number') return { publicados: null, contatos: null, legendaContatos: 'Contatos pelo link das peças' };
   const f = resumo.contatos_das_pecas;
   return { publicados: resumo.publicadas, contatos: f && typeof f.texto === 'string' ? f.texto : null, legendaContatos: 'Contatos pelo link das peças' };
+}
+
+/**
+ * A frase de estado do cabeçalho (R5-19): quantas peças esperam o corretor, quantas saíram no mês e quantos contatos do
+ * mês vieram pelo link delas. Sem o resumo da rota, só a primeira parte (nunca um zero inventado); a taxa vai no texto
+ * que a rota entrega, com a fração.
+ */
+export function fraseDoEstudio(pecas: PecaTela[], resumo: ResumoMes | null | undefined): string {
+  const n = pecas.filter(FILTROS_PECA[1].casa).length;
+  const partes = [n ? `${n} ${n === 1 ? 'peça espera' : 'peças esperam'} você.` : 'Nenhuma peça espera você.'];
+  const { publicados: p, contatos, legendaContatos } = numerosDoAlto(resumo);
+  if (p !== null) partes.push(p ? `${p} ${p === 1 ? 'publicada' : 'publicadas'} este mês.` : 'Nenhuma publicada este mês.');
+  if (contatos) partes.push(`${legendaContatos}: ${contatos.replace(/^Ainda/, 'ainda')}.`);
+  return partes.join(' ');
 }
 
 /** O nome da campanha que o link da peça leva (`utm_campaign`), lido do link que a rota entrega; a tela não monta o link. */
