@@ -62,18 +62,21 @@ imóvel" do Início abrem o **Novo imóvel** (`/imoveis/novo`): **uma página s�
 uma coluna só, na mesma ordem, sem rolagem lateral), com o **Voltar** para Imóveis. Nada pede o CRECI, e o
 rascunho salva sem completar. Com o rascunho criado, o alto da tela diz o código e quando ele foi salvo
 ("IM-0007 · rascunho salvo há 1 min"), ou que há alterações ainda não salvas. **Voltar** com algo por salvar
-pergunta antes de sair.
+(inclusive **Só você** num imóvel que está na Página) pergunta antes de sair. **Sair sem salvar** para também um
+salvamento em curso: o envio que já tinha saído chega, e nenhum outro começa. Sair pelo menu deixa o salvamento terminar, sem trazer você de volta.
 
 **À esquerda**, nesta ordem (com a IA fora do ar, uma faixa no topo diz o que deixou de funcionar):
 
 - **Tem o anúncio pronto?** (só com a IA de conteúdo): cole o link do anúncio e aperte **Preencher**. A IA lê
   a página e preenche o que achar **nos campos que você não mexeu e que estão vazios** (as características se
-  somam), com o rótulo **preenchido pela IA**; o preço vem como **Preço (R$) · confira**. Nada é gravado nem
-  publicado sozinho, e as fotos você envia na própria tela ([Imóvel por link](#imóvel-por-link)).
+  somam), com o rótulo **preenchido pela IA**; o preço vem como **Preço (R$) · confira**. O que você ditou também
+  fica; outro link pode trocar o que o anterior preencheu, enquanto você não mexer. Nada é gravado nem
+  publicado sozinho: se a resposta chega durante um salvamento, ela só preenche depois dele. Se a leitura falhar,
+  o motivo aparece no próprio cartão, para tentar de novo. As fotos você envia na própria tela ([Imóvel por link](#imóvel-por-link)).
 
 1. **Fotos.** **Tirar fotos ou escolher da galeria** (no celular abre a câmera ou a galeria; no computador dá
    para arrastar várias): JPG, PNG ou WEBP, até 25 MB cada. Não pede tipo nem cidade: a primeira foto cria o
-   **rascunho**. Com a leitura de fotos ligada, a IA diz o ambiente de cada foto ("A IA já entendeu: fachada,
+   **rascunho** e grava nele o que já está preenchido na tela (menos o proprietário). Com a leitura de fotos ligada, a IA diz o ambiente de cada foto ("A IA já entendeu: fachada,
    sala, cozinha") e põe a melhor de fachada, sala ou vista como capa, marcada **Capa sugerida**. O menu **⋯**
    de cada foto tem **Usar como capa**, **Mover para antes**, **Mover para depois** e **Apagar**; o menu do
    cartão tem **Refazer a leitura das fotos**, que pede de novo à IA o que elas mostram (o que você digitou não
@@ -86,8 +89,9 @@ pergunta antes de sair.
    conteúdo ligada): fale ou escreva o que falta; a IA preenche só o que você ainda não mexeu, e nada é salvo
    até você conferir.
 3. **Preço e quem vê.** **Preço (R$)** se escreve como de costume, com ponto de milhar e vírgula decimal
-   ("1.450.000"). Quem vê: **Todos** (aparece na sua Página e nas seleções que você enviar) ou **Só você**
-   (fora da Página; continua podendo ir em seleções). **Só você** tira da Página o imóvel que estava nela, ao
+   ("1.450.000"). Quem vê: **Todos** (depois de publicado, aparece na sua Página e pode ir nas seleções)
+   ou **Só você** (fora da Página). Nos dois casos, só vai numa seleção o imóvel ativo ou reservado, com a
+   autorização assinada e vigente: um rascunho não vai. **Só você** tira da Página o imóvel que estava nela, ao
    **Salvar rascunho**.
 4. **Reservado · opcional** (só você vê). **Proprietário** (entre os contatos com o papel "proprietário"),
    a autorização de venda com **Registrar autorização** (o mesmo formulário da ficha), **Anexar o documento
@@ -106,10 +110,12 @@ pergunta antes de sair.
 **Continuar cadastro**, que volta a esta página). **Publicar** só habilita com **Todos** escolhido e os quatro
 itens completos (e, na hora, tipo e cidade); ele ativa o imóvel e o põe na Página, e a rota confere a
 autorização de venda assinada e vigente: sem ela, o app avisa o que falta e a página continua aberta. As fotos
-e a autorização salvam na hora; os dados, em Salvar rascunho ou Publicar (o texto digitado com um salvamento a
+e a autorização salvam na hora; os dados, em Salvar rascunho ou Publicar, e também quando uma foto, um documento
+ou a autorização cria o rascunho (o texto digitado com um salvamento a
 caminho vai no salvamento seguinte; se a pessoa não para de digitar, aparece "Você continuou editando enquanto
 salvava. Tente de novo."). O endereço guarda o imóvel (`/imoveis/novo?item=<número>`): recarregar volta ao
-mesmo rascunho. O endereço com o número de um imóvel de outra conta responde "não encontrado".
+mesmo rascunho. O endereço com o número de um imóvel de outra conta, ou com algo que não é um
+número, responde "não encontrado".
 
 ### Depois do cadastro
 

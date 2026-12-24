@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import {
   caracteristicasDasFotos,
@@ -13,6 +14,7 @@ import { haQuanto } from '../../comum/conversas';
 import { reaisParaCentavos } from '../../comum/crm';
 import {
   chamarApi,
+  ContaTrocada,
   data,
   enviar,
   filtrosDaUrl,
@@ -24,6 +26,7 @@ import {
   ROTULO_AMBIENTE,
   ROTULO_TIPO_IMOVEL,
   subirArquivo,
+  type Gesto,
 } from '../apoio.js';
 import { cartaoImovel, fecharMenu, type PreviaImovel } from '../visual.js';
 import { irParaComQuery } from '../criar.js';
@@ -46,12 +49,12 @@ type Linha = Record<string, any>;
 //
 // O imóvel nasce como rascunho na primeira coisa que precisa de id (a primeira foto, a autorização ou Salvar).
 // A rota de criação pede tipo e cidade: sem eles ainda, nasce como rascunho vazio. `?item=<id>` retoma o
-// rascunho. As rotas são as de sempre (`/imoveis`, `/imoveis/:id/midias…`, `/autorizacoes`), que validam e
+// rascunho; um `?item=` que não é número responde "não encontrado". As rotas são as de sempre (`/imoveis`, `/imoveis/:id/midias…`, `/autorizacoes`), que validam e
 // escopam pela conta: o imóvel de outra conta responde "não encontrado". Nada aqui pede CRECI (D-93) e a
 // autorização é opcional para o rascunho. O link de um anúncio (N4) vai só a `POST /imoveis/ia`: o navegador
 // nunca busca o site, e a resposta só preenche campos, sem gravar.
 
-/** Campos do passo Dados; dinheiro em reais, como as rotas recebem. */
+/** Campos dos cartões 2, 3 e Reservado; dinheiro em reais, como as rotas recebem. */
 interface Formulario {
   tipo: string;
   finalidade: string;
@@ -110,7 +113,7 @@ const VAZIO: Formulario = {
 const doImovel = (im: Linha): Formulario => {
   const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
   return {
-    // O rascunho que nasceu pelas fotos guarda o "outro" de reserva: o passo 2 pede o tipo de verdade.
+    // O rascunho que nasceu pelas fotos guarda o "outro" de reserva: o cartão 2 pede o tipo de verdade.
     tipo: rascunhoSemTipo(im) ? '' : (im.tipo ?? ''),
     finalidade: im.finalidade ?? 'venda',
     endereco: typeof im.endereco === 'string' ? im.endereco : (im.endereco?.logradouro ?? ''),
@@ -143,15 +146,30 @@ function tipoDoArquivo(f: File): 'foto' | 'video' | 'documento' {
  * muda chama `mudou()`, e as duas se redesenham.
  *
  * O estado é da conta em que a tela nasceu (`vida`, um gesto de apoio.ts): a troca de conta recria a tela
- * e um estado novo; toda continuação deste passa por `esperar`. Trocada a conta em qualquer await, o
- * que vinha depois (novo envio, aviso, alerta, URL, ida à ficha) não acontece: termina em silêncio.
+ * e um estado novo; toda continuação deste passa por `esperar`. Trocada a conta em qualquer await, ou
+ * confirmado o "Sair sem salvar", o que vinha depois (novo envio, aviso, alerta, URL, ida à ficha) não
+ * acontece: termina em silêncio.
  */
 class NovoImovel extends EventTarget {
-  private readonly vida = gesto();
+  private readonly conta = gesto();
+  /** O corretor confirmou "Sair sem salvar": nada mais é gravado nem avisado. */
+  private largado = false;
+  /** O gesto da conta que também acaba em `largado`. */
+  private readonly vida: Gesto = {
+    vivo: () => this.conta.vivo() && !this.largado,
+    esperar: async (passo) => {
+      const r = await this.conta.esperar(passo);
+      if (this.largado) throw new ContaTrocada();
+      return r;
+    },
+    encerrado: (e) => this.conta.encerrado(e) || this.largado,
+  };
+  /** A pergunta "Sair sem salvar?" está aberta. */
+  private perguntandoSaida = false;
   id: number | null = null;
   ficha: Ficha | null = null;
   form: Formulario = { ...VAZIO };
-  /** Há dados do passo Dados ainda não salvos. */
+  /** Há campos do formulário ainda não salvos. */
   sujo = false;
   /** Campos que o corretor mexeu nesta visita: a IA não os preenche mais. */
   editados = new Set<string>();
@@ -160,8 +178,10 @@ class NovoImovel extends EventTarget {
    * "Obrigatório" aparece (#182, item 4). A tela não abre em vermelho.
    */
   tentouAvancar = false;
-  /** Campos que a IA preencheu pelo ditado nesta visita ("preenchido pela IA"). */
+  /** Campos que vieram de "Ditar o resto" nesta visita ("preenchido pela IA"): o link não os troca. */
   ditados = new Set<string>();
+  /** Campos que vieram do link nesta visita: outra leitura de link pode trocá-los. */
+  doLink = new Set<string>();
   ditando = false;
   /**
    * Alguma foto foi lida pela IA nesta visita à tela. Só aí as características das fotos entram no
@@ -183,27 +203,48 @@ class NovoImovel extends EventTarget {
   lendoLink = false;
   erroLink = '';
   avisosLink: string[] = [];
-  /** O preço veio do anúncio: o rótulo pede para conferir até o corretor mexer. */
-  precoDoLink = false;
   /** Contatos com papel proprietário, para o campo do bloco Reservado. */
   contatos: Linha[] = [];
+  leituraContatos: 'lendo' | 'lida' | 'falhou' = 'lendo';
   /** Situação da Página, lida só para um imóvel já marcado para ela. */
   pagina: EstadoPagina = 'lendo';
   /** Quando o rascunho foi gravado pela última vez (nesta visita, ou o que a ficha diz). */
   salvoEm: string | null = null;
-  /** A tela saiu: respostas em voo não avisam mais. */
+  /** Rascunho aberto pelo `?item=` e ainda não lido: a primeira leitura que der certo acerta "Quem vê". */
+  private retomando = false;
+  /** Fotos já gravadas nesta visita: o seletor reemite a lista inteira quando se tira uma dela. */
+  private readonly enviadas = new WeakSet<File>();
+  /**
+   * A tela saiu da página. O salvamento que já corria termina (e avisa), mas não navega nem mexe no
+   * endereço; a leitura do link que chega depois é descartada, sem aviso.
+   */
   fechado = false;
+
+  /** "Só você" num imóvel que está na Página: Salvar rascunho ainda precisa tirá-lo de lá. */
+  private get sairDaPagina(): boolean {
+    return this.onde !== 'publico' && !!this.ficha?.imovel.publicado_pagina;
+  }
+
+  /** Há algo que Salvar rascunho gravaria. */
+  get porSalvar(): boolean {
+    return this.sujo || this.sairDaPagina;
+  }
+
+  /** "Sair sem salvar" foi confirmado: o Voltar não pergunta de novo. */
+  get saiu(): boolean {
+    return this.largado;
+  }
 
   mudou() {
     if (this === atual && this.vida.vivo()) canal.dispatchEvent(new Event('mudou'));
   }
 
-  /** Espera `passo` só enquanto a conta é a deste estado; senão lança `ContaTrocada`. */
+  /** Espera `passo` só enquanto a conta é a deste estado e o corretor não saiu sem salvar; senão lança `ContaTrocada`. */
   private esperar<T>(passo: T | PromiseLike<T>): Promise<T> {
     return this.vida.esperar(passo);
   }
 
-  /** Roda um gesto que não passa por `tentar`: conta trocada no meio termina em silêncio. */
+  /** Roda um gesto que não passa por `tentar`: conta trocada (ou saída sem salvar) no meio termina em silêncio. */
   private async semAvisoDeOutraConta(fn: () => Promise<unknown>) {
     // A conta já mudou (o estado é de antes): o gesto nem começa, nenhum diálogo abre.
     if (!this.vida.vivo()) return;
@@ -214,38 +255,49 @@ class NovoImovel extends EventTarget {
     }
   }
 
-  /** Entrada na tela: lê `?item=` e `?passo=`; um rascunho é relido do servidor. */
+  /** Entrada na tela: lê `?item=`; um rascunho é lido do servidor. */
   abrir() {
     return this.semAvisoDeOutraConta(() => this.abrirNaConta());
   }
 
   private async abrirNaConta() {
     const q = filtrosDaUrl();
-    const item = Number(q.get('item')) || null;
+    const bruto = q.get('item');
+    const item = bruto === null ? null : Number(bruto);
+    if (item !== null && !(/^\d+$/.test(bruto!) && Number.isSafeInteger(item) && item > 0)) {
+      this.falha = { status: 404 }; // o mesmo "não encontrado" de um número que não existe
+      this.mudou();
+      return;
+    }
     void chamarApi('/imoveis/ia').then(
       (r) => void ((this.ia = r), (this.iaLida = true), this.mudou()), // conta trocada em voo: `ContaTrocada` (guarda do envio)
       (e) => void (this.vida.vivo() && !this.vida.encerrado(e) && ((this.iaLida = true), this.mudou())),
     );
     void chamarApi('/contatos?papel=proprietario').then(
-      (r) => void ((this.contatos = r?.dados ?? []), this.mudou()),
-      () => undefined, // sem a lista, o campo mostra só o proprietário atual
+      (r) => void ((this.contatos = r?.dados ?? []), (this.leituraContatos = 'lida'), this.mudou()),
+      (e) => void (this.vida.vivo() && !this.vida.encerrado(e) && ((this.leituraContatos = 'falhou'), this.mudou())), // o campo mostra só o proprietário atual
     );
     if (!item) {
       this.mudou();
       return;
     }
     this.id = item;
+    this.retomando = true;
     this.carregando = true;
     this.mudou();
     await this.reler();
     this.carregando = false;
-    if (this.ficha) {
-      const im = this.ficha.imovel;
-      this.onde = im.publicado_pagina ? 'publico' : 'so_voce';
-      this.salvoEm ??= im.atualizado_em ?? im.criado_em ?? null;
-      if (im.publicado_pagina) void lerEstadoPagina(this.vida).then((p) => void ((this.pagina = p), this.mudou()));
-    }
     this.mudou();
+  }
+
+  /** O que a primeira leitura do rascunho retomado acerta, uma vez só (inclusive pelo [Tentar de novo]). */
+  private retomar() {
+    if (!this.retomando) return;
+    this.retomando = false;
+    const im = this.ficha!.imovel;
+    this.onde = im.publicado_pagina ? 'publico' : 'so_voce';
+    this.salvoEm ??= im.atualizado_em ?? im.criado_em ?? null;
+    if (im.publicado_pagina) void lerEstadoPagina(this.vida).then((p) => void ((this.pagina = p), this.mudou()));
   }
 
   /** Relê a ficha (o [Tentar de novo] e o fim dos gestos); conta trocada no meio: em silêncio. */
@@ -262,6 +314,7 @@ class NovoImovel extends EventTarget {
     this.falha = null;
     try {
       this.ficha = await this.esperar(chamarApi(`/imoveis/${this.id}`));
+      this.retomar();
       if (!this.sujo) this.form = doImovel(this.ficha!.imovel);
       if (this.leuFotosAgora) this.sugerirDasFotos();
     } catch (e) {
@@ -290,9 +343,9 @@ class NovoImovel extends EventTarget {
     }
   }
 
-  /** O campo mostra "preenchido pela IA": veio da leitura das fotos e o corretor não mexeu. */
+  /** O campo mostra "preenchido pela IA": veio do ditado, do link ou das fotos, e o corretor não mexeu. */
   preenchidoPelaIa(campo: keyof Formulario): boolean {
-    if (this.ditados.has(campo) && !this.editados.has(campo)) return true;
+    if ((this.ditados.has(campo) || this.doLink.has(campo)) && !this.editados.has(campo)) return true;
     if (campo !== 'caracteristicas' || this.editados.has(campo)) return false;
     const atuais = this.form.caracteristicas.toLowerCase();
     const sugeridas = this.sugeridasPelasFotos();
@@ -303,6 +356,7 @@ class NovoImovel extends EventTarget {
     this.form = { ...this.form, [campo]: valor } as Formulario;
     this.editados.add(campo);
     this.ditados.delete(campo);
+    this.doLink.delete(campo);
     this.sujo = true;
     this.mudou();
   }
@@ -313,7 +367,7 @@ class NovoImovel extends EventTarget {
   }
 
   /**
-   * "Ditar o resto" (P07, passo 2): o texto do microfone (ou digitado) vai à IA, que devolve os campos que
+   * "Ditar o resto" (cartão 2): o texto do microfone (ou digitado) vai à IA, que devolve os campos que
    * ouviu; entram só os que o corretor ainda não mexeu, marcados como "preenchido pela IA".
    */
   ditar(texto: string) {
@@ -330,6 +384,7 @@ class NovoImovel extends EventTarget {
           if (!(c in novo) || this.editados.has(c)) continue;
           novo[c] = c === 'caracteristicas' ? juntarCaracteristicas(String(novo[c] ?? ''), String(v).split(', ')) : v;
           this.ditados.add(c);
+          this.doLink.delete(c);
           n++;
         }
         this.form = novo as unknown as Formulario;
@@ -348,7 +403,8 @@ class NovoImovel extends EventTarget {
   /**
    * "Preencher" pelo link do anúncio (N4): a rota lê a página e devolve campos; nada é gravado. Entram só os
    * campos que o corretor não mexeu e que ainda estão vazios (as características se somam), valendo o que está
-   * na tela quando a resposta chega.
+   * na tela quando a resposta chega. Com um salvamento em curso, ela espera ele acabar: o que veio do link só
+   * vai ao servidor num gesto que o corretor faz depois de ver o valor.
    */
   preencherPeloLink() {
     return this.semAvisoDeOutraConta(async () => {
@@ -360,6 +416,7 @@ class NovoImovel extends EventTarget {
       this.mudou();
       try {
         const r = await this.esperar(enviar('POST', '/imoveis/ia', { url }));
+        while (this.ocupado && !this.fechado) await this.esperar(new Promise((ok) => setTimeout(ok, 100)));
         if (this.fechado) return;
         const novo = { ...this.form } as unknown as Record<string, unknown>;
         let n = 0;
@@ -371,29 +428,30 @@ class NovoImovel extends EventTarget {
             if (juntas === atual) continue;
             novo[c] = juntas;
           } else {
-            // Valor que já estava (rascunho retomado) é do corretor; o que a IA pôs nesta visita pode mudar.
-            if (atual !== '' && atual !== null && !this.ditados.has(c)) continue;
+            // Valor que já estava (rascunho retomado) ou que foi ditado é do corretor; o de outro link pode mudar.
+            if (atual !== '' && atual !== null && !this.doLink.has(c)) continue;
             novo[c] = v;
           }
-          this.ditados.add(c);
-          if (c === 'preco') this.precoDoLink = true;
+          this.doLink.add(c);
           n++;
         }
         this.form = novo as unknown as Formulario;
         if (n) this.sujo = true;
-        const precoFicou = this.precoDoLink && !this.editados.has('preco');
-        this.avisosLink = ((r?.avisos ?? []) as string[]).filter((a) => precoFicou || !a.startsWith('Confira o preço'));
+        this.avisosLink = ((r?.avisos ?? []) as string[]).filter((a) => this.doLink.has('preco') || !a.startsWith('Confira o preço'));
         urbiVerso.notificar(
           n ? `A IA leu ${r?.origem?.host ?? 'o anúncio'} e preencheu ${n} campo(s). Confira.` : 'A IA não achou nada novo para preencher com este link.',
           n ? 'sucesso' : 'info',
         );
       } catch (e) {
         if (this.vida.encerrado(e)) throw e;
-        // IA fora: o cartão some e o aviso do topo passa a valer.
+        if (this.fechado) return;
+        // A rota usa o mesmo código para a IA fora e para uma consulta que falhou: a sonda diz qual foi. Fora, o
+        // cartão some e a faixa do topo aparece; senão, a frase fica no cartão, para tentar de novo.
         if ((e as { codigo?: string }).codigo === 'IA_INDISPONIVEL') {
-          this.ia = { ...this.ia, conteudo: false };
-          urbiVerso.notificar(mensagemDeErro(e), 'info');
-        } else this.erroLink = mensagemDeErro(e);
+          const sonda = await this.esperar(chamarApi('/imoveis/ia').catch(() => null));
+          if (sonda) this.ia = sonda;
+        }
+        if (this.ia.conteudo) this.erroLink = mensagemDeErro(e);
       } finally {
         this.lendoLink = false;
         this.mudou();
@@ -401,21 +459,35 @@ class NovoImovel extends EventTarget {
     });
   }
 
-  /** O Voltar do cabeçalho com dados por salvar: pergunta antes de largar. */
+  /** O Voltar do cabeçalho com algo por salvar: pergunta (uma vez só) antes de largar. */
   sairSemSalvar() {
     return this.semAvisoDeOutraConta(async () => {
-      const sim = await this.esperar(urbiVerso.confirmar({
-        titulo: 'Sair sem salvar?',
-        mensagem: 'O que você preencheu e ainda não salvou se perde. Para guardar, fique e use Salvar rascunho.',
-        rotuloConfirmar: 'Sair sem salvar',
-        perigo: true,
-      }));
-      if (sim) urbiVerso.navegarSub('/imoveis');
+      if (this.perguntandoSaida) return;
+      this.perguntandoSaida = true;
+      try {
+        const sim = await this.esperar(urbiVerso.confirmar({
+          titulo: 'Sair sem salvar?',
+          mensagem: 'O que você mudou e ainda não salvou se perde. Para guardar, fique e use Salvar rascunho.',
+          rotuloConfirmar: 'Sair sem salvar',
+          perigo: true,
+        }));
+        if (!sim || this.fechado) return;
+        this.largado = true;
+        urbiVerso.navegarSub('/imoveis');
+      } finally {
+        this.perguntandoSaida = false;
+      }
     });
+  }
+
+  /** Vai para a ficha, se o corretor segue nesta tela e não está respondendo se quer sair dela. */
+  private irParaFicha() {
+    if (!this.fechado && !this.perguntandoSaida) irParaComQuery(`/imoveis?item=${this.id}`);
   }
 
   /** `?item=` no endereço, sem empilhar histórico: recarregar a página volta ao mesmo rascunho. */
   private naUrl() {
+    if (this.fechado) return; // o endereço já é de outra tela
     filtrosNaUrl(filtrosDaUrl(), { item: this.id });
   }
 
@@ -436,14 +508,15 @@ class NovoImovel extends EventTarget {
     };
   }
 
-  /** Faltam os obrigatórios (tipo e cidade), sem os quais o rascunho não é criado nem avança do Dados. */
+  /** Faltam os obrigatórios (tipo e cidade), sem os quais o imóvel não publica nem recebe autorização. */
   faltamObrigatorios(): string[] {
     return obrigatoriosVazios(this.form as unknown as Record<string, unknown>);
   }
 
   /**
    * O imóvel existe como rascunho (cria na primeira vez que precisa). Sem tipo e cidade ainda (o cadastro
-   * começa pelas fotos), nasce como rascunho vazio (`rascunho: true`) e os dois vêm no passo 2.
+   * começa pelas fotos), nasce com `rascunho: true` e os dois vêm depois, no cartão 2. O que já está no
+   * formulário vai junto (menos o proprietário, que só vai no PATCH).
    */
   async garantirRascunho(): Promise<number> {
     if (this.id) return this.id;
@@ -460,7 +533,7 @@ class NovoImovel extends EventTarget {
     return this.id!;
   }
 
-  /** Salva os dados se houver edição pendente (cada passo salva ao sair dele). */
+  /** Salva os campos do formulário, se houver edição pendente. */
   async salvarDados() {
     if (!this.id) {
       if (this.sujo) await this.garantirRascunho();
@@ -489,8 +562,8 @@ class NovoImovel extends EventTarget {
   }
 
   /**
-   * Executa com o aviso de ocupado; falha vira alerta e devolve `false`. Conta trocada no meio (ou com a
-   * última requisição em voo) também devolve `false`, sem alerta: quem chamou não avisa nem navega.
+   * Executa com o aviso de ocupado; falha vira alerta e devolve `false`. Conta trocada ou saída sem salvar no
+   * meio (ou com a última requisição em voo) também devolve `false`, sem alerta: quem chamou não avisa nem navega.
    */
   async tentar(rotulo: string, titulo: string, fn: () => Promise<unknown>): Promise<boolean> {
     if (this.ocupado || !this.vida.vivo()) return false;
@@ -520,13 +593,16 @@ class NovoImovel extends EventTarget {
     const ok = await this.tentar('Salvando…', 'Não foi possível salvar o rascunho', async () => {
       await this.salvarTudo();
       // "Só você" tira da Página um imóvel que estava publicado.
-      if (this.onde !== 'publico' && this.ficha?.imovel.publicado_pagina) await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, { publicado_pagina: false }));
+      if (this.sairDaPagina) {
+        await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, { publicado_pagina: false }));
+        this.ficha = { ...this.ficha!, imovel: { ...this.ficha!.imovel, publicado_pagina: false } };
+      }
       // Digitado durante esse PATCH: ainda vai, antes de sair (mesma garantia do Publicar).
       if (this.sujo) await this.salvarTudo();
     });
     if (!ok) return;
     urbiVerso.notificar('Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.', 'sucesso');
-    irParaComQuery(`/imoveis?item=${this.id}`);
+    this.irParaFicha();
   }
 
   /** Fotos: envia uma a uma, pede a leitura da IA (se ligada) e, com ela, a ordem sugerida (capa primeiro). */
@@ -534,7 +610,8 @@ class NovoImovel extends EventTarget {
     return this.semAvisoDeOutraConta(() => this.enviarFotosNaConta(arquivos));
   }
 
-  private async enviarFotosNaConta(arquivos: File[]) {
+  private async enviarFotosNaConta(escolhidos: File[]) {
+    const arquivos = escolhidos.filter((f) => !this.enviadas.has(f));
     if (!arquivos.length || this.ocupado) return;
     const recusados: string[] = [];
     let enviadas = 0;
@@ -550,6 +627,7 @@ class NovoImovel extends EventTarget {
           const upload_id = await this.esperar(subirArquivo('imovel_midias', 'arquivo', f));
           novas.push(await this.esperar(enviar('POST', `/imoveis/${this.id}/midias`, { upload_id, tipo: tipoDoArquivo(f) })));
           enviadas++;
+          this.enviadas.add(f);
           this.salvoEm = new Date().toISOString();
         } catch (e) {
           if (this.vida.encerrado(e)) throw e;
@@ -653,7 +731,7 @@ class NovoImovel extends EventTarget {
   // A autorização tem os próprios diálogos (autorizacao-venda.ts); aqui, a releitura depois só se a conta é a mesma.
   registrarAutorizacao() {
     return this.semAvisoDeOutraConta(async () => {
-      if (!(await this.prepararRascunho()) || !this.ficha) return;
+      if (!(await this.prepararRascunho()) || !this.ficha || this.fechado) return;
       if (await this.esperar(registrarAutorizacao(this.ficha.imovel, { gesto: this.vida }))) await this.reler();
     });
   }
@@ -735,7 +813,7 @@ class NovoImovel extends EventTarget {
     });
     if (!ok) return;
     urbiVerso.notificar(this.onde === 'publico' ? 'Imóvel ativo e na sua página.' : 'Imóvel salvo. Só você vê.', 'sucesso');
-    irParaComQuery(`/imoveis?item=${this.id}`);
+    this.irParaFicha();
   }
 }
 
@@ -804,18 +882,19 @@ function comoFica(e: NovoImovel): PreviaImovel {
 }
 
 // Principal: o link do anúncio, os três cartões numerados e o Reservado. Cada edição fica no estado e vai ao
-// servidor em Salvar rascunho ou Publicar; as fotos e a autorização salvam na hora.
+// servidor em Salvar rascunho ou Publicar; as fotos e a autorização salvam na hora, e a primeira delas cria o
+// rascunho com o que já está preenchido.
 @customElement('pc-novo-imovel-passo')
 export class PcNovoImovelPasso extends ColunaNovoImovel {
   private dono: NovoImovel | null = null;
   private relogio: ReturnType<typeof setInterval> | null = null;
 
   /**
-   * O Voltar mora no cabeçalho do shell, fora desta tela: ouvido na captura, com dados por salvar ele
+   * O Voltar mora no cabeçalho do shell, fora desta tela: ouvido na captura, com algo por salvar ele
    * pergunta antes de sair.
    */
   private aoVoltar = (ev: Event) => {
-    if (!this.estado.sujo) return;
+    if (!this.estado.porSalvar || this.estado.saiu) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
     void this.estado.sairSemSalvar();
@@ -834,7 +913,7 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
   updated() {
     const e = this.estado;
     if (!e.ficha) return soltarFrase(this);
-    const quando = e.sujo ? 'alterações ainda não salvas' : `rascunho${e.salvoEm ? ` salvo ${haQuanto(e.salvoEm)}` : ''}`;
+    const quando = e.porSalvar ? 'alterações ainda não salvas' : `rascunho${e.salvoEm ? ` salvo ${haQuanto(e.salvoEm)}` : ''}`;
     informarFrase(this, `${e.ficha.imovel.codigo} · ${quando}`);
   }
 
@@ -1014,10 +1093,11 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
   private cartaoPreco() {
     const e = this.estado;
     const opcoesOnde = [
-      { id: 'publico' as const, icone: 'fa-solid fa-globe', rotulo: 'Todos', dica: 'Aparece na sua Página (precisa da autorização assinada e vigente) e nas seleções que você enviar.' },
-      { id: 'so_voce' as const, icone: 'fa-solid fa-lock', rotulo: 'Só você', dica: 'Fica fora da Página: na sua carteira e nas seleções que você enviar.' },
+      { id: 'publico' as const, icone: 'fa-solid fa-globe', rotulo: 'Todos', dica: 'Depois de publicado, aparece na sua Página e pode ir nas seleções que você enviar. Pede a autorização assinada e vigente.' },
+      { id: 'so_voce' as const, icone: 'fa-solid fa-lock', rotulo: 'Só você', dica: 'Fica fora da Página. Só pode ir numa seleção se estiver ativo ou reservado, com a autorização assinada e vigente.' },
     ];
-    const confira = e.precoDoLink && !e.editados.has('preco');
+    const confira = e.doLink.has('preco');
+    // `live`: o botão se desliga sozinho ao ser tocado de novo, e o Lit só compara com o que ele mesmo pôs.
     return html`<urbi-card titulo="3 · Preço e quem vê" icone="fa-solid fa-tag">
       <urbi-stack>
         <urbi-grid min="220px" gap="12px" sem-expandir>
@@ -1027,7 +1107,7 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
             <urbi-prosa papel="secao">Quem vê</urbi-prosa>
             <urbi-linha quebrar>
               ${opcoesOnde.map(
-                (o) => html`<urbi-botao-alternar icone=${o.icone} aria-label=${o.rotulo} .ligado=${e.onde === o.id} ?desabilitado=${!!e.ocupado}
+                (o) => html`<urbi-botao-alternar icone=${o.icone} aria-label=${o.rotulo} .ligado=${live(e.onde === o.id)} ?desabilitado=${!!e.ocupado}
                   @urbi:botao-alternar-change=${() => e.escolherOnde(o.id)}>${o.rotulo}</urbi-botao-alternar>`,
               )}
             </urbi-linha>
@@ -1062,7 +1142,11 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
         </urbi-linha>
         <urbi-select label="Proprietário" placeholder="Escolha entre os seus contatos" pesquisavel valor=${e.form.proprietario_id} .opcoes=${proprietarios}
           @urbi:select-change=${(ev: CustomEvent) => e.editar('proprietario_id', String(ev.detail.valor ?? ''))}></urbi-select>
-        ${e.contatos.length ? nothing : html`<urbi-prosa papel="dica">Para aparecer aqui, cadastre em Clientes quem assina, com o papel "proprietário".</urbi-prosa>`}
+        ${e.leituraContatos === 'falhou'
+          ? html`<urbi-prosa papel="dica">Não deu para carregar os proprietários agora. Dá para escolher depois, na ficha.</urbi-prosa>`
+          : e.leituraContatos === 'lida' && !e.contatos.length
+            ? html`<urbi-prosa papel="dica">Para aparecer aqui, cadastre em Clientes quem assina, com o papel "proprietário".</urbi-prosa>`
+            : nothing}
         ${auts.length
           ? html`<urbi-lista separador .itens=${auts} .render_item=${(a: Linha) => {
               const s = SITUACAO_AUTORIZACAO[a.situacao_efetiva] ?? { rotulo: a.situacao_efetiva, cor: 'padrao' };
