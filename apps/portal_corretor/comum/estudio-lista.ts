@@ -1,4 +1,5 @@
 import { ROTULO_FORMATO, type Formato } from './estudio';
+import { diaCivil, diaDaSemana, horaNoFuso } from './fuso';
 import { TRAVADA, semArte, type PecaTela } from './estudio-pedidos';
 
 // Estúdio da rodada 4 (I7, issue #386): a lista de peças com números, a Peça e a Nova peça. A lógica que não
@@ -16,15 +17,15 @@ export interface FiltroPeca {
 }
 
 /**
- * Os filtros da lista (R4Estudio): Todos · Esperam você · Agendados · Publicados. Cada peça cai em exatamente um
+ * Os filtros da lista (R5-19): Todas · Esperam você · Agendadas · Publicadas. Cada peça cai em exatamente um
  * dos três últimos: "Esperam você" é tudo o que ainda não foi agendado nem publicado (rascunho, sem arte, aprovada
- * ou com erro); "Agendados" inclui a que está sendo publicada agora.
+ * ou com erro); "Agendadas" inclui a que está sendo publicada agora.
  */
 export const FILTROS_PECA: FiltroPeca[] = [
-  { id: 'todos', rotulo: 'Todos', casa: () => true },
+  { id: 'todos', rotulo: 'Todas', casa: () => true },
   { id: 'esperam', rotulo: 'Esperam você', casa: (p) => !TRAVADA.includes(p.estado) },
-  { id: 'agendados', rotulo: 'Agendados', casa: (p) => p.estado === 'agendada' || p.estado === 'publicando' },
-  { id: 'publicados', rotulo: 'Publicados', casa: (p) => p.estado === 'publicada' },
+  { id: 'agendados', rotulo: 'Agendadas', casa: (p) => p.estado === 'agendada' || p.estado === 'publicando' },
+  { id: 'publicados', rotulo: 'Publicadas', casa: (p) => p.estado === 'publicada' },
 ];
 
 /** Ids de antes da I7 (`?etapa=`), para os links guardados continuarem abrindo. */
@@ -36,7 +37,7 @@ export function filtroValido(id: string | null | undefined, antigo?: string | nu
   return FILTROS_PECA.find((f) => f.id === pedido) ?? FILTROS_PECA[0];
 }
 
-/** Os chips: o rótulo com a contagem de cada filtro ("Esperam você · 1"); "Todos" não leva número. */
+/** Os chips: o rótulo com a contagem de cada filtro ("Esperam você 1"); "Todas" não leva número. */
 export function chipsDaLista(pecas: PecaTela[]): { id: string; rotulo: string }[] {
   return FILTROS_PECA.map((f) => ({ id: f.id, rotulo: f.id === 'todos' ? f.rotulo : `${f.rotulo} ${pecas.filter(f.casa).length}` }));
 }
@@ -58,31 +59,41 @@ export function pecaAberta<P extends PecaTela>(pecas: P[], q: { item?: string | 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-/** "sex 19 dez, 18 h" (ou "sex 19 dez, 18:30 h"), no fuso do navegador. */
-export function quandoCurto(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const hora = d.getMinutes() ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : String(d.getHours());
-  return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}, ${hora} h`;
+/** "sex 19 dez, 18 h" (ou "sex 19 dez, 18:30 h"), no fuso dado (o da conta; sem ele, o do navegador). */
+export function quandoCurto(iso: string | null | undefined, fuso?: string): string {
+  const dia = diaCurto(iso, fuso);
+  if (!iso || dia === '—') return '—';
+  const [h, min] = horaNoFuso(iso, fuso).split(':');
+  return `${DIAS[diaDaSemana(diaCivil(iso, fuso))]} ${dia}, ${Number(h)}${min === '00' ? '' : `:${min}`} h`;
 }
 
-/** "12 dez". */
-export function diaCurto(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '—' : `${d.getDate()} ${MESES[d.getMonth()]}`;
+/** "12 dez", no fuso dado. */
+export function diaCurto(iso: string | null | undefined, fuso?: string): string {
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return '—';
+  const [, mes, dia] = diaCivil(iso, fuso).split('-').map(Number);
+  return `${dia} ${MESES[mes - 1]}`;
 }
 
-/** A situação da peça na lista e na Peça: o texto do selo e a cor do `urbi-badge`. */
-export function situacaoDaPeca(p: PecaTela): { rotulo: string; cor: string } {
+const MINUTO = 60_000;
+
+/** Por que a rota de agendar recusaria este horário (os mesmos limites e frases dela); `null`: serve. */
+export function recusaDoHorario(quando: Date | null, agora: Date): string | null {
+  if (!quando) return 'Escolha o dia e a hora.';
+  const falta = quando.getTime() - agora.getTime();
+  if (falta < 5 * MINUTO) return 'Agende com pelo menos 5 minutos de antecedência.';
+  if (falta > 90 * 24 * 60 * MINUTO) return 'Agende para os próximos 90 dias.';
+  return null;
+}
+
+/** A situação da peça na lista e na Peça: o texto do selo e a cor do `urbi-badge`. As datas, no fuso dado. */
+export function situacaoDaPeca(p: PecaTela, fuso?: string): { rotulo: string; cor: string } {
   switch (p.estado) {
     case 'agendada':
-      return { rotulo: `Agendado · ${quandoCurto(p.agendada_para)}`, cor: 'info' };
+      return { rotulo: `Agendada · ${quandoCurto(p.agendada_para, fuso)}`, cor: 'info' };
     case 'publicando':
       return { rotulo: 'Publicando…', cor: 'info' };
     case 'publicada':
-      return { rotulo: `Publicado · ${diaCurto(p.publicada_em)}`, cor: 'sucesso' };
+      return { rotulo: `Publicada · ${diaCurto(p.publicada_em, fuso)}`, cor: 'sucesso' };
     case 'erro':
       return { rotulo: 'Com erro · espera você', cor: 'erro' };
     case 'aprovada':
@@ -131,13 +142,27 @@ export interface ResumoMes {
 }
 
 /**
- * Os dois números do alto da lista. "Contatos pelo link das peças" só existe com a rota do B5 (`resumo_mes` com
+ * Os dois números do mês. "Contatos pelo link das peças" só existe com a rota do B5 (`resumo_mes` com
  * `contatos_das_pecas`); o valor é o texto da rota ("11 · 29% · 11 de 38" ou, com poucos casos, só a fração).
  */
 export function numerosDoAlto(resumo: ResumoMes | null | undefined): { publicados: number | null; contatos: string | null; legendaContatos: string } {
   if (!resumo || typeof resumo.publicadas !== 'number') return { publicados: null, contatos: null, legendaContatos: 'Contatos pelo link das peças' };
   const f = resumo.contatos_das_pecas;
   return { publicados: resumo.publicadas, contatos: f && typeof f.texto === 'string' ? f.texto : null, legendaContatos: 'Contatos pelo link das peças' };
+}
+
+/**
+ * A frase de estado do cabeçalho (R5-19): quantas peças esperam o corretor, quantas saíram no mês e quantos contatos do
+ * mês vieram pelo link delas. Sem o resumo da rota, só a primeira parte (nunca um zero inventado); a taxa vai no texto
+ * que a rota entrega, com a fração.
+ */
+export function fraseDoEstudio(pecas: PecaTela[], resumo: ResumoMes | null | undefined): string {
+  const n = pecas.filter(FILTROS_PECA[1].casa).length;
+  const partes = [n ? `${n} ${n === 1 ? 'peça espera' : 'peças esperam'} você.` : 'Nenhuma peça espera você.'];
+  const { publicados: p, contatos, legendaContatos } = numerosDoAlto(resumo);
+  if (p !== null) partes.push(p ? `${p} ${p === 1 ? 'publicada' : 'publicadas'} este mês.` : 'Nenhuma publicada este mês.');
+  if (contatos) partes.push(`${legendaContatos}: ${contatos.replace(/^Ainda/, 'ainda')}.`);
+  return partes.join(' ');
 }
 
 /** O nome da campanha que o link da peça leva (`utm_campaign`), lido do link que a rota entrega; a tela não monta o link. */

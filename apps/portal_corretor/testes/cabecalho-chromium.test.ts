@@ -16,7 +16,7 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/clientes/importar', titulo: 'Importar contatos', acoes: [], voltar: 'Clientes' },
   { endereco: '/imoveis', titulo: 'Imóveis', acoes: [] },
   { endereco: '/imoveis/novo', titulo: 'Novo imóvel', acoes: [], voltar: 'Imóveis' },
-  { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Novo'], mais: ['Novo'] },
+  { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Mais ações'], mais: ['Nova peça'] },
   { endereco: '/pagina', titulo: 'Página', acoes: [] },
   { endereco: '/numeros', titulo: 'Início', acoes: ['Mais ações'], mais: ['Exportar CSV'] },
   { endereco: '/numeros?relatorio=funil', titulo: 'Números', acoes: [], voltar: 'Conversão' },
@@ -388,6 +388,41 @@ test('retorno do Instagram no app inteiro: chega à seção com `code` e `state`
     assert.equal(r.conexoes, true, 'a seção Instagram está aberta');
     assert.equal(r.avisos.length, 1, `a tela leu o retorno e respondeu a ele: ${r.avisos}`);
     assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('cabeçalho: o Voltar sem ação própria navega; com `aoVoltar`, chama a ação, não navega, e o link segue o mesmo', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  const tocarVoltar = async () => {
+    await pagina.evaluate(() => (window as any).app.shadowRoot.querySelector('urbi-shell-page > [slot="voltar"]').dispatchEvent(new CustomEvent('urbi:voltar', { cancelable: true })));
+    await pagina.waitForTimeout(200);
+    return pagina.evaluate(() => [location.pathname + location.search, history.length]);
+  };
+  try {
+    await pagina.goto(`${ORIGEM}/portal_corretor/para-voce`);
+    await pagina.waitForTimeout(300);
+    const antes = await pagina.evaluate(() => history.length);
+    assert.deepEqual(await tocarVoltar(), ['/portal_corretor/', antes + 1]);
+
+    // O Estúdio no celular fecha a peça na própria tela.
+    await pagina.setViewportSize({ width: 390, height: 844 });
+    await pagina.goto(`${ORIGEM}/portal_corretor/estudio?item=111`);
+    await pagina.waitForTimeout(300);
+    const naPeca = await pagina.evaluate(() => history.length);
+    assert.equal(await pagina.evaluate(() => (window as any).app.shadowRoot.querySelector('urbi-shell-page > [slot="voltar"]').getAttribute('href')), '/portal_corretor/estudio');
+    // Com a peça aberta, "Nova peça" segue no ⋯, e abre a Nova peça.
+    assert.deepEqual((await ler(pagina)).mais, ['Nova peça']);
+    assert.deepEqual(await tocarVoltar(), ['/portal_corretor/estudio', naPeca]);
+    await pagina.goto(`${ORIGEM}/portal_corretor/estudio?item=111`);
+    await pagina.waitForTimeout(300);
+    await pagina.evaluate(() => (window as any).app.shadowRoot.querySelector('urbi-shell-page [slot="trigger"][ariaLabel="Mais ações"]').parentElement.querySelector('urbi-dropdown-item').dispatchEvent(new CustomEvent('urbi:dropdown-select')));
+    await pagina.waitForTimeout(200);
+    const nova = await ler(pagina);
+    assert.deepEqual([nova.titulo, nova.voltar, nova.mais], ['Nova peça', 'Estúdio', []]);
   } finally {
     await navegador.close();
   }

@@ -9,10 +9,12 @@ import {
   filtroValido,
   formatoDaPeca,
   numerosDaPeca,
+  fraseDoEstudio,
   numerosDoAlto,
   pecaAberta,
   pecasDoFiltro,
   quandoCurto,
+  recusaDoHorario,
   situacaoDaPeca,
   tituloDaPeca,
 } from '../comum/estudio-lista';
@@ -22,7 +24,7 @@ import {
 const arte = [{ url: '/a1.jpg' }, { url: '/a2.jpg' }];
 const peca = (id: number, extra: Record<string, unknown> = {}): PecaTela => ({ id, objetivo: 'novo_imovel', formato: 'carrossel', estado: 'rascunho', criado_em: '2026-12-01T12:00:00Z', arquivos: arte, ...extra });
 
-test('filtros: cada peça cai em exatamente um de Esperam você, Agendados e Publicados; as contagens vão nos chips', () => {
+test('filtros: cada peça cai em exatamente um de Esperam você, Agendadas e Publicadas; as contagens vão nos chips', () => {
   const pecas = [
     peca(1),
     peca(2, { estado: 'aprovada' }),
@@ -33,10 +35,10 @@ test('filtros: cada peça cai em exatamente um de Esperam você, Agendados e Pub
     peca(7, { estado: 'publicada' }),
   ];
   assert.deepEqual(chipsDaLista(pecas), [
-    { id: 'todos', rotulo: 'Todos' },
+    { id: 'todos', rotulo: 'Todas' },
     { id: 'esperam', rotulo: 'Esperam você 4' },
-    { id: 'agendados', rotulo: 'Agendados 2' },
-    { id: 'publicados', rotulo: 'Publicados 1' },
+    { id: 'agendados', rotulo: 'Agendadas 2' },
+    { id: 'publicados', rotulo: 'Publicadas 1' },
   ]);
   assert.deepEqual(pecasDoFiltro(pecas, filtroValido('esperam')).map((p) => p.id), [1, 2, 3, 4]);
   assert.deepEqual(pecasDoFiltro(pecas, filtroValido('agendados')).map((p) => p.id), [5, 6]);
@@ -70,9 +72,9 @@ test('o texto de cada linha: título, formato com imagens e legenda, situação 
   assert.equal(tituloDaPeca(peca(9)), 'Peça 9');
   assert.deepEqual(situacaoDaPeca(peca(1)), { rotulo: 'Espera você', cor: 'alerta' });
   assert.equal(situacaoDaPeca(peca(1, { arquivos: [] })).rotulo, 'Falta a arte · espera você');
-  const agendada = situacaoDaPeca(peca(1, { estado: 'agendada', agendada_para: '2026-12-19T21:00:00Z' }));
-  assert.match(agendada.rotulo, /^Agendado · (sex|qui|sáb) \d{1,2} dez, \d{1,2}(:\d{2})? h$/);
-  assert.match(situacaoDaPeca(peca(1, { estado: 'publicada', publicada_em: '2026-12-12T15:00:00Z' })).rotulo, /^Publicado · 1[12] dez$/);
+  const agendada = situacaoDaPeca(peca(1, { estado: 'agendada', agendada_para: '2026-12-19T21:00:00Z' }), 'America/Sao_Paulo');
+  assert.equal(agendada.rotulo, 'Agendada · sáb 19 dez, 18 h');
+  assert.equal(situacaoDaPeca(peca(1, { estado: 'publicada', publicada_em: '2026-12-12T15:00:00Z' }), 'America/Sao_Paulo').rotulo, 'Publicada · 12 dez');
   assert.equal(quandoCurto(null), '—');
   assert.equal(quandoCurto('lixo'), '—');
   assert.equal(diaCurto(null), '—');
@@ -86,6 +88,7 @@ test('números por peça: só na publicada e só com a rota; a legenda é "pelo 
   assert.equal(numerosDaPeca(peca(1, { estado: 'publicada', numeros: { ...numeros, visitas_pagina: 0, contatos: 0 } })), 'Pelo link da peça: 0 visitas · 0 contatos');
   assert.equal(numerosDaPeca(peca(1, { estado: 'publicada' })), null);
   assert.equal(numerosDaPeca(peca(1, { estado: 'publicada', numeros: null })), null);
+  for (const pela of [{}, { visitas_pagina: 214 }, { contatos: 3 }, { visitas_pagina: 214, contatos: null }]) assert.equal(numerosDaPeca(peca(1, { estado: 'publicada', numeros: pela })), null, 'número pela metade não vira zero');
   assert.equal(numerosDaPeca(peca(1, { estado: 'agendada', numeros })), null, 'só a peça publicada tem número');
   assert.equal(numerosDaPeca(peca(1, { estado: 'publicada', numeros: { ...numeros, legenda: '' } }))?.startsWith('Pelo link da peça'), true, 'sem legenda da rota, a nossa: nunca "do Instagram"');
   assert.doesNotMatch(numerosDaPeca(peca(1, { estado: 'publicada', numeros }))!, /Instagram/);
@@ -113,4 +116,40 @@ test('Nova peça: o "O que destacar" vai como pedido; vazio, sem a chave; o rest
   assert.deepEqual(corpoNovaPeca({ imovel_id: '5', formato: 'story', destaque: '   ' }), { imovel_id: 5, formatos: ['story'], objetivo: 'novo_imovel' });
   assert.equal(corpoNovaPeca({ imovel_id: 5, formato: 'xx' }).formatos[0], 'post_4x5');
   assert.equal(corpoNovaPeca({ imovel_id: 5, destaque: 'x'.repeat(2000) }).pedido?.length, 1000);
+});
+
+test('Nova peça de um tema livre: sem imóvel, objetivo "destaque", o tema e o destaque no pedido', () => {
+  assert.deepEqual(corpoNovaPeca({ tema: ' Dicas para financiar. ', destaque: 'FGTS', formato: 'story', imovel_id: 5 }), { formatos: ['story'], objetivo: 'destaque', pedido: 'Dicas para financiar. FGTS' });
+  assert.equal(corpoNovaPeca({ tema: 'x'.repeat(2000) }).pedido?.length, 1000);
+});
+
+test('a frase do cabeçalho: quem espera, o que saiu no mês e os contatos; sem o resumo da rota, nunca um zero inventado', () => {
+  assert.equal(fraseDoEstudio([peca(1), peca(2)], null), '2 peças esperam você.');
+  assert.equal(fraseDoEstudio([], undefined), 'Nenhuma peça espera você.');
+  assert.equal(
+    fraseDoEstudio([peca(1)], { publicadas: 1, contatos_das_pecas: { num: 2, den: 6, texto: '2 de 6 · poucos casos' } }),
+    '1 peça espera você. 1 publicada este mês. Contatos pelo link das peças: 2 de 6 · poucos casos.',
+  );
+  assert.equal(fraseDoEstudio([], { publicadas: 0 }), 'Nenhuma peça espera você. Nenhuma publicada este mês.');
+});
+
+test('datas no fuso dado: a noite em que o dia civil da conta é outro', () => {
+  const noite = '2026-12-19T01:30:00Z';
+  assert.equal(quandoCurto(noite, 'America/Sao_Paulo'), 'sex 18 dez, 22:30 h');
+  assert.equal(quandoCurto(noite, 'UTC'), 'sáb 19 dez, 1:30 h');
+  assert.equal(quandoCurto('2027-01-01T02:00:00Z', 'America/Sao_Paulo'), 'qui 31 dez, 23 h');
+  assert.equal(diaCurto(noite, 'America/Sao_Paulo'), '18 dez');
+  assert.equal(situacaoDaPeca(peca(1, { estado: 'agendada', agendada_para: noite }), 'America/Sao_Paulo').rotulo, 'Agendada · sex 18 dez, 22:30 h');
+  assert.equal(situacaoDaPeca(peca(1, { estado: 'publicada', publicada_em: noite }), 'America/Sao_Paulo').rotulo, 'Publicada · 18 dez');
+});
+
+test('o horário que a rota de agendar recusa: vazio, menos de 5 minutos, mais de 90 dias', () => {
+  const agora = new Date('2026-12-20T12:00:00Z');
+  const daqui = (min: number) => new Date(agora.getTime() + min * 60_000);
+  assert.equal(recusaDoHorario(null, agora), 'Escolha o dia e a hora.');
+  assert.match(recusaDoHorario(daqui(-60), agora)!, /5 minutos/);
+  assert.match(recusaDoHorario(daqui(4), agora)!, /5 minutos/);
+  assert.equal(recusaDoHorario(daqui(5), agora), null);
+  assert.equal(recusaDoHorario(daqui(90 * 24 * 60), agora), null);
+  assert.match(recusaDoHorario(daqui(90 * 24 * 60 + 1), agora)!, /90 dias/);
 });
