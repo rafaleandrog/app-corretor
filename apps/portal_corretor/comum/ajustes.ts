@@ -148,7 +148,9 @@ export function fraseDosAgentes(agentes: EstadoAjustes['agentes'], hoje?: Estado
   if (!agentes) return 'O que cada um faz, e o que você libera para ele fazer sozinho.';
   const ligados = agentes.filter((a) => a.estado === 'ligado').map((a) => CATALOGO_AGENTES[a.modelo as ModeloAgente]?.nome).filter(Boolean);
   const quem = !ligados.length ? 'Nenhum agente ligado.' : ligados.length === 1 ? `${ligados[0]} ligado.` : `${ligados.slice(0, -1).join(', ')} e ${ligados.at(-1)} ligados.`;
-  return hoje?.lidas ? `${quem} Hoje resolveram ${hoje.resolvidas} de ${hoje.lidas} sem você.` : quem;
+  if (!hoje?.lidas) return quem;
+  // Sem ninguém ligado, os números do dia vão sem sujeito.
+  return `${quem} ${ligados.length ? `Hoje resolveram ${hoje.resolvidas} de ${hoje.lidas} sem você.` : `Resolvidas sem você hoje: ${hoje.resolvidas} de ${hoje.lidas}.`}`;
 }
 
 /** O ponto ao lado do item do menu (`urbi-nav`): só com o estado lido; sem ele, nenhum. */
