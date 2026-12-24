@@ -414,7 +414,15 @@ test('cabeçalho: o Voltar sem ação própria navega; com `aoVoltar`, chama a a
     await pagina.waitForTimeout(300);
     const naPeca = await pagina.evaluate(() => history.length);
     assert.equal(await pagina.evaluate(() => (window as any).app.shadowRoot.querySelector('urbi-shell-page > [slot="voltar"]').getAttribute('href')), '/portal_corretor/estudio');
+    // Com a peça aberta, "Nova peça" segue no ⋯, e abre a Nova peça.
+    assert.deepEqual((await ler(pagina)).mais, ['Nova peça']);
     assert.deepEqual(await tocarVoltar(), ['/portal_corretor/estudio', naPeca]);
+    await pagina.goto(`${ORIGEM}/portal_corretor/estudio?item=111`);
+    await pagina.waitForTimeout(300);
+    await pagina.evaluate(() => (window as any).app.shadowRoot.querySelector('urbi-shell-page [slot="trigger"][ariaLabel="Mais ações"]').parentElement.querySelector('urbi-dropdown-item').dispatchEvent(new CustomEvent('urbi:dropdown-select')));
+    await pagina.waitForTimeout(200);
+    const nova = await ler(pagina);
+    assert.deepEqual([nova.titulo, nova.voltar, nova.mais], ['Nova peça', 'Estúdio', []]);
   } finally {
     await navegador.close();
   }

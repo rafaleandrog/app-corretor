@@ -23,7 +23,7 @@ própria**, com o voltar para o Estúdio no alto.
 **O cabeçalho.** "Estúdio" e uma frase de estado: quantas peças esperam você, quantas foram publicadas no mês e
 os **contatos pelo link das peças** (a porcentagem vem com a fração, "28,9% · 11 de 38"; com menos de 10 casos, só
 a fração e "poucos casos"). O que a rota não entrega não aparece: nunca um zero inventado. **Nova peça** fica no
-**⋯** do cabeçalho.
+**⋯** do cabeçalho, também no celular com uma peça aberta.
 
 **A lista.** Os filtros, com a contagem: **Todas** · **Esperam você** · **Agendadas** · **Publicadas**. Cada peça
 está em exatamente um dos três últimos: *Esperam você* é tudo o que ainda não foi agendado nem publicado (falta
@@ -53,11 +53,18 @@ o imóvel; depois, três cartões:
   dia e a hora, que vêm preenchidos com amanhã às 9 h, no fuso da conta; na peça que falhou ao publicar, vem
   escolhido **Agora**), "Sai no Instagram @conta.", o link da peça com a campanha,
   as conferências e **uma só ação principal** (tabela abaixo). O menu do cartão leva o resto. Na peça publicada,
-  os contatos e as visitas pelo link dela.
+  onde ela saiu ("Saiu no Instagram, publicada pelo app.", ou por fora do app, como você registrou), sem o nome da
+  conta, que a peça não guarda; e os contatos e as visitas pelo link dela.
 
 **Nada é publicado nem agendado sem o seu clique.** Publicar agora e agendar pedem confirmação, com o nome da peça; um
-clique repetido enquanto a operação roda não a repete. Se você mudou a legenda e não salvou, o app avisa antes de
-aprovar, publicar ou agendar: **Continuar sem salvar** segue com a legenda salva antes, e **Voltar** não envia nada.
+clique repetido enquanto a operação roda não a repete, e tocar em outra ação que precisa esperar mostra "Aguarde: a ação
+anterior ainda está em andamento". Enquanto a IA reescreve a legenda de uma peça, os textos dela não podem ser editados
+nem salvos, e ela não pode ser aprovada; e o contrário também. Se você mudou a legenda e não salvou, o app avisa antes de
+aprovar, publicar ou agendar: **Continuar sem salvar** segue com a legenda salva antes, e **Voltar** não envia nada. A
+peça agendada ou publicada mostra sempre a legenda salva; o seu texto volta ao campo se ela puder ser editada de novo,
+até você sair do Estúdio.
+Se a resposta do servidor não chega ao aprovar, agendar, publicar ou cancelar, o app lê a peça de novo e avisa que a ação
+pode ter valido: confira a situação dela antes de repetir.
 Um horário que não serve (vazio, a menos de 5 minutos ou a mais de 90 dias) mostra o motivo no campo, e nada é
 aprovado nem agendado com ele. **Aprovar e agendar** aprova a peça e, depois da confirmação, agenda; se
 você desistir na confirmação, a peça fica aprovada e nada é agendado. Sem o Instagram conectado, o botão é só
@@ -76,7 +83,8 @@ outra aba, por exemplo), a tela mostra "Não encontrado".
 **Trocou de conta, ou saiu do Estúdio, no meio de uma operação?** O Estúdio abre de novo, do zero,
 a cada troca de conta e a cada entrada nele (inclusive vindo de outra app). O que estava em andamento
 (criar, enviar a arte, publicar, aprovar, buscar a descrição) termina em silêncio: nada dele aparece
-na tela nova e nenhum aviso de sucesso é mostrado. O que o servidor já tinha feito fica feito, na conta
+na tela nova e nenhum aviso de sucesso é mostrado. A exceção é **Mudar o horário**
+([Os botões da peça](#os-botões-da-peça)). O que o servidor já tinha feito fica feito, na conta
 em que foi pedido, e aparece quando você abrir o Estúdio nela.
 
 **Trocou de conta com uma peça aberta?** A conta nova abre como se você tivesse acabado de entrar no
@@ -240,7 +248,10 @@ A peça tem **uma ação principal**, que depende da situação. O resto está n
 com o horário de antes e o novo; só então o app cancela o agendamento e faz o outro. **Manter o horário atual** fecha o
 campo sem mudar nada. Se o cancelamento valeu e o novo horário foi recusado, o app avisa que a peça ficou **sem
 agendamento** e o motivo: ela volta a aprovada, com o horário que você escolheu no campo para tentar de novo (com o
-Instagram conectado).
+Instagram conectado). Se o novo horário venceu enquanto a confirmação estava aberta, nada muda, e o motivo aparece no
+campo. Sair do Estúdio depois de confirmar não interrompe a troca, e o app avisa se o novo horário não entrou. **Não
+troque de conta nesse instante:** o app não envia o novo horário com a outra conta nem avisa, e a peça pode ficar
+aprovada, sem agendamento; confira-a quando voltar à conta dela.
 
 Uma pendência da conferência (imóvel sem autorização vigente, peça sem arte, legenda ou hashtags acima do
 limite) **desabilita Aprovar** e aparece no cartão com o motivo (no caso da autorização, com **Abrir o imóvel**).
@@ -257,7 +268,7 @@ No menu do cartão **Publicação**, conforme a situação:
 | **Copiar o link** | Copia o link da Página com a campanha da peça |
 | **Remover** | Tira a peça do Estúdio (não aparece na agendada, publicando ou publicada). O endereço deixa de apontar para ela |
 
-Peça agendada, publicando ou publicada não muda: a legenda fica só para leitura, e Reescrever, Textos da arte, envio de arte e Remover não aparecem.
+Peça agendada, publicando ou publicada não muda: a legenda salva fica só para leitura, e Reescrever, Textos da arte, envio de arte e Remover não aparecem.
 
 **O que a aprovação confere:**
 - o CRECI: se estiver cadastrado, põe na legenda quando faltar e couber; se não couber, ou se não

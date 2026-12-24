@@ -2454,3 +2454,340 @@ test('Estúdio no Chromium: a 390 px nada passa da borda na lista, na peça e na
     await navegador.close();
   }
 });
+
+// ---------- Revisão do PR #486, segunda rodada: a legenda que vale, o arquivo de cada peça e o que está em andamento ----------
+
+/** Roda `fn` numa página do Estúdio já carregada; os primitivos com estado próprio imitam os de verdade. */
+async function noEstudio(t: any, endereco: string, fn: (pagina: any) => Promise<void>, opcoes: Record<string, unknown> = {}) {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, opcoes);
+  try {
+    await pagina.addInitScript(CAMPO_DE_VERDADE);
+    await pagina.addInitScript(() => {
+      // O atalho se marca sozinho ao toque, antes de a tela responder; o seletor guarda os arquivos escolhidos.
+      customElements.define('urbi-chips-atalho', class extends HTMLElement {
+        static observedAttributes = ['ativo'];
+        marcado = '';
+        attributeChangedCallback(_n: string, _a: string, v: string) { this.marcado = v ?? ''; }
+        get ativo() { return this.marcado; }
+        set ativo(v: string) { this.marcado = v; }
+      });
+      customElements.define('urbi-seletor-arquivo', class extends HTMLElement { arquivos: File[] = []; });
+      const w = window as any;
+      w.tocarChip = (campo: string, id: string) => {
+        const c = campo === 'quando' ? w.cartao('Publicação').querySelector('urbi-chips-atalho') : w.$q(`urbi-chips-atalho[data-campo="${campo}"]`);
+        c.marcado = id;
+        c.dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id } }));
+      };
+      w.legenda = () => w.direita().querySelector('urbi-textarea[label="Legenda"]').valor;
+      w.escrever = (valor: string) => w.direita().querySelector('urbi-textarea[label="Legenda"]').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor } }));
+      // Uma rota do teste: a primeira que casa responde no lugar da de sempre.
+      w.rotas = [];
+      w.rota = (padrao: RegExp, fn: (rota: string, o: any) => unknown) => {
+        if (!w.rotas.length) {
+          const original = w.urbiVerso.api;
+          w.urbiVerso.api = async (rota: string, o: any) => {
+            const achada = w.rotas.find((x: any) => x.padrao.test(`${o?.method ?? 'GET'} ${rota}`));
+            if (!achada) return original(rota, o);
+            w.chamadas.push(`${o?.method ?? 'GET'} ${rota}`);
+            (w.contas ??= []).push([rota, new Headers(o?.headers).get('X-Conta')]);
+            return achada.fn(rota, o);
+          };
+        }
+        w.rotas.unshift({ padrao, fn });
+      };
+      /** Uma rota que fica em voo até `w.soltar[nome]()` (ou `w.soltar[nome](erro)`). */
+      w.soltar = {};
+      w.segurar = (nome: string, padrao: RegExp, antes?: () => void) =>
+        w.rota(padrao, () => new Promise((ok, erro) => (w.soltar[nome] = (e?: unknown) => (e ? erro(e) : (antes?.(), ok({}))))));
+      w.por = (i: number, x: object) => (w.PECAS[i] = { ...w.PECAS[i], ...x });
+    });
+    await pagina.goto(`${ORIGEM}/portal_corretor${endereco}`);
+    await pagina.waitForTimeout(150);
+    await pagina.evaluate(() => { const w = window as any; w.avisos = []; w.alertasInteiros = []; w.perguntas = []; w.chamadas.length = 0; });
+    await fn(pagina);
+  } finally {
+    await navegador.close();
+  }
+}
+const no = async (p: any, fn: (a?: any) => unknown, arg?: unknown): Promise<any> => {
+  const r = await p.evaluate(fn, arg);
+  await p.waitForTimeout(120);
+  return r;
+};
+const GRAVACOES = (p: any) => p.evaluate(() => (window as any).chamadas.filter((c: string) => /^(POST|PATCH|PUT)/.test(c)));
+const AGUARDE = 'Aguarde: a ação anterior ainda está em andamento.';
+const avisosDe = (p: any) => p.evaluate(() => (window as any).avisos.splice(0));
+
+test('Estúdio no Chromium: a peça travada mostra a legenda gravada; o texto não salvo volta quando ela é editável de novo (B8)', async (t) =>
+  noEstudio(t, '/estudio?item=12', async (pagina) => {
+    await no(pagina, () => { const w = window as any; w.rota(/POST .*\/12\/agendar$/, () => { w.por(1, { estado: 'agendada', agendada_para: new Date(Date.now() + 2 * 86400e3).toISOString() }); return {}; }); w.escrever('Não salvo'); });
+    await tocar(pagina, 'Aprovar e agendar');
+    await pagina.waitForTimeout(100);
+    assert.equal(await pagina.evaluate(() => (window as any).legenda()), 'Legenda do story', 'agendada: o que vai para o Instagram');
+    assert.match((await pagina.evaluate(() => (window as any).perguntas))[0], /vale a legenda salva antes\. O seu texto volta ao campo se a peça puder ser editada de novo/);
+
+    // "Mudar o horário" não pergunta por um texto que não se vê.
+    await no(pagina, () => ((window as any).perguntas = []));
+    await tocar(pagina, 'Mudar o horário');
+    await tocar(pagina, 'Agendar no novo horário');
+    assert.deepEqual((await pagina.evaluate(() => (window as any).perguntas)).map((x: string) => x.split(':')[0]), ['Mudar o horário']);
+
+    for (const estado of ['publicando', 'publicada']) {
+      await mudar(pagina, (e: any) => (window as any).por(1, { estado: e }), estado);
+      assert.equal(await pagina.evaluate(() => (window as any).legenda()), 'Legenda do story', estado);
+    }
+    await mudar(pagina, () => (window as any).por(1, { estado: 'aprovada' }));
+    assert.equal(await pagina.evaluate(() => (window as any).legenda()), 'Não salvo', 'editável de novo: o texto se reencontra');
+    assert.ok((await pagina.evaluate(() => (window as any).botoes((window as any).cartao('Legenda')))).includes('fantasma:Descartar'));
+  }));
+
+test('Estúdio no Chromium: o arquivo escolhido numa peça não aparece em outra (B9)', async (t) =>
+  noEstudio(t, '/estudio?item=11', async (pagina) => {
+    await mudar(pagina, () => { const w = window as any; w.PECAS.push({ ...w.PECAS[0], id: 17 }); });
+    const arquivos = () => pagina.evaluate(() => (window as any).$q('urbi-seletor-arquivo').arquivos.length);
+    await no(pagina, () => (window as any).$q('urbi-seletor-arquivo').arquivos.push(new File(['x'], 'a.png')));
+    assert.equal(await arquivos(), 1);
+    await no(pagina, () => (window as any).recarregar());
+    assert.equal(await arquivos(), 1, 'redesenhar a mesma peça não perde a escolha');
+    await abrirPeca(pagina, 17);
+    assert.equal(await arquivos(), 0);
+  }));
+
+/** Abre a mudança de horário da peça 13 e confirma, com o cancelamento em voo. */
+const mudarComCancelamentoEmVoo = async (pagina: any) => {
+  await no(pagina, () => {
+    const w = window as any;
+    w.segurar('cancelar', /POST .*cancelar-agendamento$/, () => w.por(2, { estado: 'aprovada', agendada_para: null }));
+    w.rota(/POST .*\/agendar$/, () => { if (w.RECUSA) throw w.RECUSA; w.por(2, { estado: 'agendada', agendada_para: new Date(Date.now() + 5 * 86400e3).toISOString() }); return {}; });
+  });
+  await tocar(pagina, 'Mudar o horário');
+  await no(pagina, () => (window as any).digitar(`${new Date(Date.now() + 5 * 86400e3).toLocaleDateString('sv-SE')}T18:30`));
+  await tocar(pagina, 'Agendar no novo horário');
+  assert.deepEqual(await GRAVACOES(pagina), ['POST /estudio/pecas/13/cancelar-agendamento']);
+};
+const TROCA = ['POST /estudio/pecas/13/cancelar-agendamento', 'POST /estudio/pecas/13/agendar'];
+
+test('Estúdio no Chromium: "Mudar o horário" confirmado grava o novo mesmo com a tela fechada ou outra peça aberta (O17)', async (t) => {
+  await noEstudio(t, '/estudio?item=13', async (pagina) => {
+    await mudarComCancelamentoEmVoo(pagina);
+    await no(pagina, () => (window as any).sairDoEstudio());
+    await no(pagina, () => (window as any).soltar.cancelar());
+    assert.deepEqual(await GRAVACOES(pagina), TROCA);
+    assert.deepEqual(await pagina.evaluate(() => (window as any).contas.map((c: any[]) => c[1])), ['100', '100']);
+    assert.deepEqual(await avisosDe(pagina), [], 'deu certo sem a tela: em silêncio');
+  });
+  await noEstudio(t, '/estudio?item=13', async (pagina) => {
+    await mudarComCancelamentoEmVoo(pagina);
+    await abrirPeca(pagina, 12);
+    await no(pagina, () => (window as any).soltar.cancelar());
+    assert.deepEqual(await GRAVACOES(pagina), TROCA);
+    assert.deepEqual(await avisosDe(pagina), ['Peça agendada.']);
+  });
+  // Recusado sem a tela: o corretor fica sabendo; e o Estúdio reaberto relê a peça.
+  await noEstudio(t, '/estudio?item=13', async (pagina) => {
+    await mudarComCancelamentoEmVoo(pagina);
+    await no(pagina, () => { const w = window as any; w.RECUSA = Object.assign(new Error('Conecte o Instagram para agendar no app.'), { status: 409, codigo: 'INSTAGRAM_DESCONECTADO' }); w.sairDoEstudio(); });
+    await no(pagina, () => (window as any).abrirEstudio('/estudio?item=13'));
+    await no(pagina, () => (window as any).soltar.cancelar());
+    assert.deepEqual(await avisosDe(pagina), ['“Apartamento no Sudoeste” ficou sem agendamento: o novo horário não foi gravado. Conecte o Instagram para agendar no app.']);
+    assert.match(await pagina.evaluate(() => (window as any).profundo((window as any).direita().querySelector('urbi-badge'))), /^Aprovada/);
+  });
+});
+
+test('Estúdio no Chromium: conta trocada no meio de "Mudar o horário": nada é enviado com a outra conta (O17)', async (t) =>
+  noEstudio(t, '/estudio?item=13', async (pagina) => {
+    await mudarComCancelamentoEmVoo(pagina);
+    await no(pagina, () => (window as any).trocar(200));
+    await no(pagina, () => (window as any).soltar.cancelar());
+    assert.deepEqual(await GRAVACOES(pagina), [TROCA[0]]);
+    assert.deepEqual(await pagina.evaluate(() => [(window as any).avisos, (window as any).alertasInteiros]), [[], []]);
+  }));
+
+test('Estúdio no Chromium: em outro app o novo horário não vai para a rota errada, e o corretor é avisado (O17)', async (t) =>
+  noEstudio(t, '/estudio?item=13', async (pagina) => {
+    await mudarComCancelamentoEmVoo(pagina);
+    await no(pagina, () => { history.pushState(null, '', '/outro_app/'); (window as any).irParaOutraApp(); });
+    await no(pagina, () => (window as any).soltar.cancelar());
+    assert.deepEqual(await GRAVACOES(pagina), [TROCA[0]]);
+    assert.deepEqual(await avisosDe(pagina), ['“Apartamento no Sudoeste” ficou sem agendamento: o novo horário não foi gravado. Abra o Estúdio e agende de novo.']);
+  }));
+
+test('Estúdio no Chromium: o novo horário que venceu com a confirmação aberta não cancela o antigo (O18)', async (t) =>
+  noEstudio(t, '/estudio?item=13', async (pagina) => {
+    await tocar(pagina, 'Mudar o horário');
+    await no(pagina, () => {
+      const w = window as any;
+      w.digitar(new Date(Date.now() + 10 * 60e3).toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T'));
+      const agora = Date.now.bind(Date);
+      w.AO_CONFIRMAR = () => {
+        const D = Date;
+        w.Date = class extends D { constructor(...a: any[]) { super(...((a.length ? a : [agora() + 3600e3]) as [])); } static now() { return agora() + 3600e3; } };
+      };
+    });
+    await tocar(pagina, 'Agendar no novo horário');
+    assert.equal((await pagina.evaluate(() => (window as any).perguntas)).length, 1);
+    assert.deepEqual(await GRAVACOES(pagina), []);
+    assert.match(await pagina.evaluate(() => (window as any).campo().getAttribute('erro')), /5 minutos/);
+  }));
+
+test('Estúdio no Chromium: sem a resposta do servidor, a tela não diz que nada aconteceu e relê a peça; a recusa traz o motivo (O19)', async (t) =>
+  noEstudio(t, '/estudio?item=12', async (pagina) => {
+    const casos: [string, () => Promise<void>, number, string, object][] = [
+      ['aprovar', () => tocar(pagina, 'Aprovar e agendar'), 12, 'rascunho', { estado: 'aprovada', aprovada_em: '2026-01-01T00:00:00Z' }],
+      ['agendar', () => tocar(pagina, 'Agendar'), 14, 'aprovada', { estado: 'agendada', agendada_para: '2099-01-01T12:00:00Z' }],
+      ['publicar', async () => { await no(pagina, () => (window as any).tocarChip('quando', 'agora')); await tocar(pagina, 'Publicar agora'); }, 14, 'aprovada', { estado: 'publicada', publicada_em: '2026-01-01T00:00:00Z' }],
+      ['cancelar-agendamento', () => no(pagina, () => (window as any).escolher((window as any).cartao('Publicação'), 'Cancelar o agendamento')), 13, 'agendada', { estado: 'aprovada', agendada_para: null }],
+    ];
+    for (const [rota, agir, id, estado, depois] of casos) {
+      for (const como of ['perdida', 'recusa']) {
+        await mudar(pagina, ([rota, id, estado, depois, como]: any) => {
+          const w = window as any;
+          const i = w.PECAS.findIndex((p: any) => p.id === id);
+          w.por(i, { estado });
+          w.alertasInteiros = [];
+          w.rota(new RegExp(`POST .*/${rota}$`), () => {
+            if (como === 'recusa') throw Object.assign(new Error('A peça mudou.'), { status: 409, codigo: 'PECA_MUDOU' });
+            w.por(i, depois);
+            throw new TypeError('Failed to fetch');
+          });
+        }, [rota, id, estado, depois, como]);
+        await abrirPeca(pagina, id);
+        const antes = await pagina.evaluate(() => (window as any).profundo((window as any).direita().querySelector('urbi-badge')));
+        await agir();
+        await pagina.waitForTimeout(100);
+        const [alertas, selo] = await pagina.evaluate(() => { const w = window as any; return [w.alertasInteiros, w.profundo(w.direita().querySelector('urbi-badge'))]; });
+        assert.equal(alertas.length, 1, `${rota} ${como}`);
+        if (como === 'perdida') {
+          assert.equal(alertas[0], 'Não deu para confirmar: A resposta não chegou, e a ação pode ter valido. Confira a situação da peça antes de repetir.', rota);
+          assert.notEqual(selo, antes, `${rota}: a tela mostra como a peça ficou`);
+        } else assert.match(alertas[0], /^(Não foi possível concluir|Não foi publicada): A peça mudou\.$/, rota);
+      }
+    }
+  }));
+
+test('Estúdio no Chromium: o atalho marcado é sempre o que vale, também quando o toque é ignorado (O20, O24)', async (t) =>
+  noEstudio(t, '/estudio?item=12', async (pagina) => {
+    const marcados = () => pagina.evaluate(() => ['sobre', 'formato'].map((c) => (window as any).$q(`urbi-chips-atalho[data-campo="${c}"]`).ativo));
+    assert.deepEqual(await pagina.evaluate(() => (window as any).cartao('Publicação').querySelector('urbi-chips-atalho').opcoes.map((o: any) => o.rotulo)), ['Agora', 'Agendar']);
+    await no(pagina, () => (window as any).tocarChip('quando', 'agora'));
+    assert.equal(await pagina.evaluate(() => (window as any).cartao('Publicação').querySelector('urbi-chips-atalho').ativo), 'agora');
+    assert.ok((await pagina.evaluate(() => (window as any).botoes((window as any).cartao('Publicação')))).includes('primario:Aprovar e publicar'));
+
+    await no(pagina, () => { const w = window as any; w.SEGURAR_CRIAR = true; void w.criarNova({ formato: 'story' }); });
+    await no(pagina, () => { const w = window as any; w.estudio.formNova = { ...w.estudio.formNova, sobre: 'imovel' }; w.desenhar(); });
+    assert.deepEqual(await marcados(), ['imovel', 'story']);
+    await avisosDe(pagina);
+    await no(pagina, () => (window as any).tocarChip('formato', 'carrossel'));
+    await no(pagina, () => (window as any).tocarChip('sobre', 'tema'));
+    assert.deepEqual(await marcados(), ['imovel', 'story']);
+    assert.deepEqual(await avisosDe(pagina), [AGUARDE, AGUARDE]);
+  }));
+
+test('Estúdio no Chromium: com a criação em voo, o fim de outra operação não reabre "Preparar a peça" (O21)', async (t) =>
+  noEstudio(t, '/estudio?item=14', async (pagina) => {
+    // "Publicar agora" espera a confirmação; no meio, a criação começa; a publicação termina antes dela.
+    await no(pagina, () => { const w = window as any; w.AO_CONFIRMAR = () => new Promise<void>((ok) => (w.confirmou = ok)); w.SEGURAR_CRIAR = true; w.tocarChip('quando', 'agora'); });
+    await tocar(pagina, 'Publicar agora');
+    await no(pagina, () => void (window as any).criarNova());
+    await no(pagina, () => (window as any).confirmou());
+    assert.deepEqual(await GRAVACOES(pagina), ['POST /estudio/pedido', 'POST /estudio/pecas/14/publicar']);
+    const nova = () => pagina.evaluate(() => { const w = window as any; const b = w.$qa('urbi-botao').find((x: any) => x.textContent.trim() === 'Preparar a peça'); return [b.hasAttribute('desabilitado'), /Escrevendo os textos/.test(w.profundo(w.direita()))]; });
+    assert.deepEqual(await nova(), [true, true]);
+    await tocar(pagina, 'Preparar a peça');
+    assert.equal((await GRAVACOES(pagina)).length, 2, 'uma criação só');
+    await no(pagina, () => (window as any).criacoes[0]());
+    assert.equal((await ler(pagina)).url, '?item=900', 'a peça criada abre');
+  }));
+
+test('Estúdio no Chromium: a legenda salva fica no campo já, mesmo se a releitura demorar ou falhar (O22)', async (t) =>
+  noEstudio(t, '/estudio?item=12', async (pagina) => {
+    await no(pagina, () => { const w = window as any; w.escrever('Texto salvo'); w.segurar('lista', /GET \/estudio\/pecas$/); });
+    await tocar(pagina, 'Salvar');
+    assert.equal(await pagina.evaluate(() => (window as any).legenda()), 'Texto salvo', 'antes da releitura');
+    await no(pagina, () => (window as any).soltar.lista(new TypeError('Failed to fetch')));
+    assert.equal(await pagina.evaluate(() => (window as any).legenda()), 'Texto salvo', 'a releitura falhou');
+    assert.ok(!(await pagina.evaluate(() => (window as any).botoes((window as any).cartao('Legenda')))).includes('fantasma:Descartar'));
+  }));
+
+test('Estúdio no Chromium: quem grava os textos da peça e a IA que os reescreve não andam juntos (O23, O24)', async (t) =>
+  noEstudio(t, '/estudio?item=12', async (pagina) => {
+    await no(pagina, () => { const w = window as any; w.segurar('ia', /reescrever$/); w.segurar('salvar', /^PATCH/); w.formularios = []; });
+    // A IA escrevendo: "Textos da arte" não abre na mesma peça; em outra, abre.
+    await no(pagina, () => { const w = window as any; w.clicar(w.cartao('Legenda'), 'Reescrever'); w.clicar(w.cartao('Legenda'), 'Reescrever'); });
+    assert.deepEqual([await GRAVACOES(pagina), await avisosDe(pagina)], [['POST /estudio/pecas/12/reescrever'], []], 'clique duplo: uma vez, sem aviso');
+    await no(pagina, () => (window as any).escolher((window as any).cartao('Arte'), 'Textos da arte'));
+    assert.deepEqual([await pagina.evaluate(() => (window as any).formularios.length), await avisosDe(pagina)], [0, [AGUARDE]]);
+    await abrirPeca(pagina, 14);
+    await no(pagina, () => (window as any).escolher((window as any).cartao('Arte'), 'Textos da arte'));
+    assert.equal(await pagina.evaluate(() => (window as any).formularios.length), 1);
+    await abrirPeca(pagina, 12);
+    await no(pagina, () => (window as any).soltar.ia());
+    await avisosDe(pagina);
+
+    // E o contrário: com a legenda sendo salva, nem Reescrever nem Aprovar.
+    await no(pagina, () => { const w = window as any; w.chamadas.length = 0; w.escrever('Texto novo'); });
+    await no(pagina, () => { const w = window as any; w.clicar(w.cartao('Legenda'), 'Salvar'); w.clicar(w.cartao('Legenda'), 'Salvar'); });
+    await tocar(pagina, 'Reescrever');
+    await tocar(pagina, 'Aprovar e agendar');
+    assert.deepEqual([await GRAVACOES(pagina), await avisosDe(pagina)], [['PATCH /estudio/pecas/12'], [AGUARDE, AGUARDE]]);
+    await no(pagina, () => (window as any).soltar.salvar());
+    assert.deepEqual(await avisosDe(pagina), ['Legenda salva.']);
+
+    // Aprovar também grava a legenda (o CRECI): a IA espera; e outra peça é avisada, mas não o clique duplo.
+    await no(pagina, () => { const w = window as any; w.chamadas.length = 0; w.segurar('aprovar', /aprovar$/); w.CONFIRMA = false; w.clicar(w.direita(), 'Aprovar e agendar'); w.clicar(w.direita(), 'Aprovar e agendar'); });
+    assert.deepEqual(await avisosDe(pagina), []);
+    await tocar(pagina, 'Reescrever');
+    await abrirPeca(pagina, 14);
+    await tocar(pagina, 'Agendar');
+    assert.deepEqual([await GRAVACOES(pagina), await avisosDe(pagina)], [['POST /estudio/pecas/12/aprovar'], [AGUARDE, AGUARDE]]);
+  }));
+
+test('Estúdio no Chromium: a peça publicada diz onde saiu, só com o que ela guarda (O25)', async (t) =>
+  noEstudio(t, '/estudio?item=20', async (pagina) => {
+    for (const [extra, frase] of [
+      [{ publicada_por: 'api', permalink: null }, 'Saiu no Instagram, publicada pelo app.'],
+      [{ publicada_por: 'fora', permalink: 'https://instagram.com/p/x' }, 'Saiu no Instagram, publicada por fora do app.'],
+      [{ publicada_por: 'fora', permalink: null }, 'Você registrou que publicou por fora do app.'],
+      [{ publicada_por: null, permalink: 'https://instagram.com/p/x' }, 'Saiu no Instagram.'],
+      [{ publicada_por: null, permalink: null }, null],
+    ] as const) {
+      await mudar(pagina, (x: any) => (window as any).por(4, x), extra);
+      const c = await texto(pagina, 'Publicação');
+      if (frase) assert.ok(c.includes(frase), `${frase} em ${c}`);
+      else assert.doesNotMatch(c, /Saiu|por fora do app/);
+      assert.doesNotMatch(c, /@rafael/, 'a conta em que saiu a peça não guarda');
+    }
+  }));
+
+test('Estúdio no Chromium: "Baixar as imagens", "Destravar" (só depois de 15 minutos) e "Copiar a descrição" sem área de transferência (O27)', async (t) =>
+  noEstudio(t, '/estudio?item=14', async (pagina) => {
+    // Sem o Instagram: o botão baixa a imagem e a legenda, e mostra os links um a um.
+    await mudar(pagina, () => ((window as any).IG = null));
+    const baixados: string[] = [];
+    pagina.on('download', (d: any) => baixados.push(d.suggestedFilename()));
+    await tocar(pagina, 'Baixar as imagens');
+    await pagina.waitForTimeout(400);
+    assert.deepEqual(baixados.sort(), ['IM-0005-post_4x5-1.jpg', 'legenda.txt']);
+    assert.match((await avisosDe(pagina)).at(-1), /^Baixamos 1 imagem e a legenda/);
+    assert.ok((await pagina.evaluate(() => (window as any).botoes((window as any).cartao('Arte')))).includes('texto:Baixar imagem 1'));
+
+    const publicando = (min: number) => mudar(pagina, (min: any) => (window as any).por(2, { estado: 'publicando', atualizado_em: new Date(Date.now() - min * 60e3).toISOString() }), min);
+    await publicando(10);
+    await abrirPeca(pagina, 13);
+    assert.ok(!(await pagina.evaluate(() => (window as any).botoes((window as any).cartao('Publicação')))).some((b: string) => /Destravar/.test(b)), 'antes de 15 minutos não há botão');
+    await publicando(20);
+    await no(pagina, () => ((window as any).chamadas.length = 0));
+    await tocar(pagina, 'Destravar');
+    assert.deepEqual(await GRAVACOES(pagina), ['POST /estudio/pecas/13/destravar']);
+
+    // Sem área de transferência a descrição aparece, para copiar à mão.
+    await no(pagina, () => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('negado'); } } }); (window as any).alertasInteiros = []; (window as any).avisos = []; });
+    await abrirPeca(pagina, 11);
+    await tocar(pagina, 'Copiar a descrição');
+    const r = await pagina.evaluate(() => [(window as any).alertasInteiros, (window as any).avisos]);
+    assert.equal(r[0].length, 1);
+    assert.match(r[0][0], /^Descrição para o .+: Descrição da arte$/);
+    assert.deepEqual(r[1], [], 'não diz que copiou');
+  }));

@@ -72,9 +72,9 @@ test('o texto de cada linha: título, formato com imagens e legenda, situação 
   assert.equal(tituloDaPeca(peca(9)), 'Peça 9');
   assert.deepEqual(situacaoDaPeca(peca(1)), { rotulo: 'Espera você', cor: 'alerta' });
   assert.equal(situacaoDaPeca(peca(1, { arquivos: [] })).rotulo, 'Falta a arte · espera você');
-  const agendada = situacaoDaPeca(peca(1, { estado: 'agendada', agendada_para: '2026-12-19T21:00:00Z' }));
-  assert.match(agendada.rotulo, /^Agendada · (sex|qui|sáb) \d{1,2} dez, \d{1,2}(:\d{2})? h$/);
-  assert.match(situacaoDaPeca(peca(1, { estado: 'publicada', publicada_em: '2026-12-12T15:00:00Z' })).rotulo, /^Publicada · 1[12] dez$/);
+  const agendada = situacaoDaPeca(peca(1, { estado: 'agendada', agendada_para: '2026-12-19T21:00:00Z' }), 'America/Sao_Paulo');
+  assert.equal(agendada.rotulo, 'Agendada · sáb 19 dez, 18 h');
+  assert.equal(situacaoDaPeca(peca(1, { estado: 'publicada', publicada_em: '2026-12-12T15:00:00Z' }), 'America/Sao_Paulo').rotulo, 'Publicada · 12 dez');
   assert.equal(quandoCurto(null), '—');
   assert.equal(quandoCurto('lixo'), '—');
   assert.equal(diaCurto(null), '—');
