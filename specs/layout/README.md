@@ -146,29 +146,29 @@ Uma tela só está pronta sem diferença estrutural (bloco faltando, fora de ord
 | Tela | Título | Fase | Área (px) | Imagem | Medidas | Mockup |
 |---|---|---|---|---|---|---|
 | R4-Menu | Celular · menu no nome do app (barra do shell) | I2 | 390 × 844 | `png/R4-Menu.png` | `R4-Menu.layout.json` | `../telas/rodada4/R4Menu.html` |
-| R4-Criar | Celular · Criar no cabeçalho da página | I2 | 390 × 844 | `png/R4-Criar.png` | `R4-Criar.layout.json` | `../telas/rodada4/R4Criar.html` |
-| R4-Inicio | Celular · Início | I3 | 390 × 844 | `png/R4-Inicio.png` | `R4-Inicio.layout.json` | `../telas/rodada4/R4Inicio.html` |
-| R4-Inicio-computador | Computador · Início | I2, I3 | 1289 × 579 | `png/R4-Inicio-computador.png` | `R4-Inicio-computador.layout.json` | `../telas/rodada4/R4DInicio.html` |
-| R4-Conversao | Celular · Conversão | I3 | 390 × 1080 | `png/R4-Conversao.png` | `R4-Conversao.layout.json` | `../telas/rodada4/R4Conversao.html` |
-| R4-Conversao-computador | Computador · Conversão | I3 | 1289 × 908 | `png/R4-Conversao-computador.png` | `R4-Conversao-computador.layout.json` | `../telas/rodada4/R4DConversao.html` |
-| R4-Para-voce | Celular · Para você | I4 | 390 × 1010 | `png/R4-Para-voce.png` | `R4-Para-voce.layout.json` | `../telas/rodada4/R4ParaVoce.html` |
-| R4-Para-voce-computador | Computador · Para você (lista e decisão) | I4 | 1289 × 581 | `png/R4-Para-voce-computador.png` | `R4-Para-voce-computador.layout.json` | `../telas/rodada4/R4DParaVoce.html` |
-| R4-Agentes | Celular · Agentes | I4 | 390 × 1020 | `png/R4-Agentes.png` | `R4-Agentes.layout.json` | `../telas/rodada4/R4Agentes.html` |
-| R4-Agentes-computador | Computador · Agentes | I4 | 1289 × 787 | `png/R4-Agentes-computador.png` | `R4-Agentes-computador.layout.json` | `../telas/rodada4/R4DAgentes.html` |
-| R4-Cliente | Celular · Cliente (classificação e pendências) | I5 | 390 × 900 | `png/R4-Cliente.png` | `R4-Cliente.layout.json` | `../telas/rodada4/R4Cliente.html` |
-| R4-Clientes-computador | Computador · Clientes (lista e ficha) | I5 | 1289 × 753 | `png/R4-Clientes-computador.png` | `R4-Clientes-computador.layout.json` | `../telas/rodada4/R4DClientes.html` |
-| R4-Novo-cliente | Celular · Novo cliente (rápido) | I5 | 390 × 844 | `png/R4-Novo-cliente.png` | `R4-Novo-cliente.layout.json` | `../telas/rodada4/R4NovoCliente.html` |
-| R4-Cliente-da-pagina | Celular · o contato da Página já está no app | I5 | 390 × 1230 | `png/R4-Cliente-da-pagina.png` | `R4-Cliente-da-pagina.layout.json` | `../telas/rodada4/R4NovoContato.html` |
-| R4-Negocio | Celular · Negócio (proposta e decisão) | I5 | 390 × 1330 | `png/R4-Negocio.png` | `R4-Negocio.layout.json` | `../telas/rodada4/R4Negocio.html` |
-| R4-Negocio-computador | Computador · Negócio (proposta, mandato e rodadas) | I5 | 1289 × 642 | `png/R4-Negocio-computador.png` | `R4-Negocio-computador.layout.json` | `../telas/rodada4/R4DNegocio.html` |
-| R4-Imoveis | Celular · Imóveis | I6 | 390 × 900 | `png/R4-Imoveis.png` | `R4-Imoveis.layout.json` | `../telas/rodada4/R4Imoveis.html` |
-| R4-Imoveis-computador | Computador · Imóveis (lista com números) | I6 | 1289 × 511 | `png/R4-Imoveis-computador.png` | `R4-Imoveis-computador.layout.json` | `../telas/rodada4/R4DImoveis.html` |
-| R4-Imovel-computador | Computador · Imóvel (ficha, números e interessados) | I6 | 1289 × 873 | `png/R4-Imovel-computador.png` | `R4-Imovel-computador.layout.json` | `../telas/rodada4/R4DImovelFicha.html` |
-| R4-Novo-imovel-computador | Computador · Novo imóvel | I6 | 1289 × 994 | `png/R4-Novo-imovel-computador.png` | `R4-Novo-imovel-computador.layout.json` | `../telas/rodada4/R4DImovel.html` |
-| R4-Estudio | Celular · Estúdio | I7 | 390 × 844 | `png/R4-Estudio.png` | `R4-Estudio.layout.json` | `../telas/rodada4/R4Estudio.html` |
-| R4-Peca | Celular · Estúdio · Peça | I7 | 390 × 1160 | `png/R4-Peca.png` | `R4-Peca.layout.json` | `../telas/rodada4/R4Peca.html` |
-| R4-Nova-peca | Celular · Estúdio · Nova peça | I7 | 390 × 700 | `png/R4-Nova-peca.png` | `R4-Nova-peca.layout.json` | `../telas/rodada4/R4NovaPeca.html` |
-| R4-Pagina-computador | Computador · Configurar a Página | I8 | 1289 × 841 | `png/R4-Pagina-computador.png` | `R4-Pagina-computador.layout.json` | `../telas/rodada4/R4DPagina.html` |
+| R4-Criar | Celular · Criar no cabeçalho da página. **Substituída pela R5:** `R5-Criar` | I2 | 390 × 844 | `png/R4-Criar.png` | `R4-Criar.layout.json` | `../telas/rodada4/R4Criar.html` |
+| R4-Inicio | Celular · Início. **Substituída pela R5:** `R5-Inicio` | I3 | 390 × 844 | `png/R4-Inicio.png` | `R4-Inicio.layout.json` | `../telas/rodada4/R4Inicio.html` |
+| R4-Inicio-computador | Computador · Início. **Substituída pela R5:** `R5-Inicio` | I2, I3 | 1289 × 579 | `png/R4-Inicio-computador.png` | `R4-Inicio-computador.layout.json` | `../telas/rodada4/R4DInicio.html` |
+| R4-Conversao | Celular · Conversão. **Substituída pela R5:** `R5-Inicio-conversao` | I3 | 390 × 1080 | `png/R4-Conversao.png` | `R4-Conversao.layout.json` | `../telas/rodada4/R4Conversao.html` |
+| R4-Conversao-computador | Computador · Conversão. **Substituída pela R5:** `R5-Inicio-conversao` | I3 | 1289 × 908 | `png/R4-Conversao-computador.png` | `R4-Conversao-computador.layout.json` | `../telas/rodada4/R4DConversao.html` |
+| R4-Para-voce | Celular · Para você. **Substituída pela R5:** `R5-Para-voce` e `R5-Para-voce-decisao` | I4 | 390 × 1010 | `png/R4-Para-voce.png` | `R4-Para-voce.layout.json` | `../telas/rodada4/R4ParaVoce.html` |
+| R4-Para-voce-computador | Computador · Para você (lista e decisão). **Substituída pela R5:** `R5-Para-voce` | I4 | 1289 × 581 | `png/R4-Para-voce-computador.png` | `R4-Para-voce-computador.layout.json` | `../telas/rodada4/R4DParaVoce.html` |
+| R4-Agentes | Celular · Agentes. **Substituída pela R5:** `R5-Ajustes-agentes` e `R5-Para-voce-feito` | I4 | 390 × 1020 | `png/R4-Agentes.png` | `R4-Agentes.layout.json` | `../telas/rodada4/R4Agentes.html` |
+| R4-Agentes-computador | Computador · Agentes. **Substituída pela R5:** `R5-Ajustes-agentes` e `R5-Para-voce-feito` | I4 | 1289 × 787 | `png/R4-Agentes-computador.png` | `R4-Agentes-computador.layout.json` | `../telas/rodada4/R4DAgentes.html` |
+| R4-Cliente | Celular · Cliente (classificação e pendências). **Substituída pela R5:** `R5-Cliente` | I5 | 390 × 900 | `png/R4-Cliente.png` | `R4-Cliente.layout.json` | `../telas/rodada4/R4Cliente.html` |
+| R4-Clientes-computador | Computador · Clientes (lista e ficha). **Substituída pela R5:** `R5-Clientes` e `R5-Cliente` | I5 | 1289 × 753 | `png/R4-Clientes-computador.png` | `R4-Clientes-computador.layout.json` | `../telas/rodada4/R4DClientes.html` |
+| R4-Novo-cliente | Celular · Novo cliente (rápido). **Substituída pela R5:** `R5-Novo-cliente` | I5 | 390 × 844 | `png/R4-Novo-cliente.png` | `R4-Novo-cliente.layout.json` | `../telas/rodada4/R4NovoCliente.html` |
+| R4-Cliente-da-pagina | Celular · o contato da Página já está no app. **Substituída pela R5:** `R5-Cliente`; a R5 não tem imagem própria para o contato que veio da Página | I5 | 390 × 1230 | `png/R4-Cliente-da-pagina.png` | `R4-Cliente-da-pagina.layout.json` | `../telas/rodada4/R4NovoContato.html` |
+| R4-Negocio | Celular · Negócio (proposta e decisão). **Substituída pela R5:** `R5-Negocio` | I5 | 390 × 1330 | `png/R4-Negocio.png` | `R4-Negocio.layout.json` | `../telas/rodada4/R4Negocio.html` |
+| R4-Negocio-computador | Computador · Negócio (proposta, mandato e rodadas). **Substituída pela R5:** `R5-Negocio` | I5 | 1289 × 642 | `png/R4-Negocio-computador.png` | `R4-Negocio-computador.layout.json` | `../telas/rodada4/R4DNegocio.html` |
+| R4-Imoveis | Celular · Imóveis. **Substituída pela R5:** `R5-Imoveis` | I6 | 390 × 900 | `png/R4-Imoveis.png` | `R4-Imoveis.layout.json` | `../telas/rodada4/R4Imoveis.html` |
+| R4-Imoveis-computador | Computador · Imóveis (lista com números). **Substituída pela R5:** `R5-Imoveis` | I6 | 1289 × 511 | `png/R4-Imoveis-computador.png` | `R4-Imoveis-computador.layout.json` | `../telas/rodada4/R4DImoveis.html` |
+| R4-Imovel-computador | Computador · Imóvel (ficha, números e interessados). **Substituída pela R5:** `R5-Imovel` | I6 | 1289 × 873 | `png/R4-Imovel-computador.png` | `R4-Imovel-computador.layout.json` | `../telas/rodada4/R4DImovelFicha.html` |
+| R4-Novo-imovel-computador | Computador · Novo imóvel. **Substituída pela R5:** `R5-Novo-imovel` | I6 | 1289 × 994 | `png/R4-Novo-imovel-computador.png` | `R4-Novo-imovel-computador.layout.json` | `../telas/rodada4/R4DImovel.html` |
+| R4-Estudio | Celular · Estúdio. **Substituída pela R5:** `R5-Estudio` | I7 | 390 × 844 | `png/R4-Estudio.png` | `R4-Estudio.layout.json` | `../telas/rodada4/R4Estudio.html` |
+| R4-Peca | Celular · Estúdio · Peça. **Substituída pela R5:** `R5-Estudio-peca` | I7 | 390 × 1160 | `png/R4-Peca.png` | `R4-Peca.layout.json` | `../telas/rodada4/R4Peca.html` |
+| R4-Nova-peca | Celular · Estúdio · Nova peça. **Substituída pela R5:** `R5-Nova-peca` | I7 | 390 × 700 | `png/R4-Nova-peca.png` | `R4-Nova-peca.layout.json` | `../telas/rodada4/R4NovaPeca.html` |
+| R4-Pagina-computador | Computador · Configurar a Página. **Substituída pela R5:** `R5-Pagina-aparencia`, `-conteudo`, `-endereco` e `-numeros` | I8 | 1289 × 841 | `png/R4-Pagina-computador.png` | `R4-Pagina-computador.layout.json` | `../telas/rodada4/R4DPagina.html` |
 | R4-Pagina-publica | Página pública · o visitante vê os imóveis (Miami) | I8 | 390 × 1180 | `png/R4-Pagina-publica.png` | `R4-Pagina-publica.layout.json` | `../telas/rodada4/R4PubPagina.html` |
 | R4-Pagina-publica-formulario | Página pública · o interessado deixa o contato (Miami) | I8 | 390 × 870 | `png/R4-Pagina-publica-formulario.png` | `R4-Pagina-publica-formulario.layout.json` | `../telas/rodada4/R4PubForm.html` |
 | R4-Pagina-publica-confirmacao | Página pública · confirmação na hora (Miami) | I8 | 390 × 844 | `png/R4-Pagina-publica-confirmacao.png` | `R4-Pagina-publica-confirmacao.layout.json` | `../telas/rodada4/R4PubOk.html` |
@@ -176,12 +176,12 @@ Uma tela só está pronta sem diferença estrutural (bloco faltando, fora de ord
 | R4-Portal | Portal do Cliente · entrada pelo link (Miami) | I9 | 390 × 760 | `png/R4-Portal.png` | `R4-Portal.layout.json` | `../telas/rodada4/R4Portal.html` |
 | R4-Portal-selecao | Portal do Cliente · seleção de imóveis (Miami) | I9 | 390 × 1056 | `png/R4-Portal-selecao.png` | `R4-Portal-selecao.layout.json` | `../telas/rodada4/R4PortalSelecao.html` |
 | R4-Portal-proposta | Portal do Cliente · proposta e resposta (Miami) | I9 | 390 × 1010 | `png/R4-Portal-proposta.png` | `R4-Portal-proposta.layout.json` | `../telas/rodada4/R4PortalProposta.html` |
-| R4-Ajustes-computador | Computador · Ajustes | I10 | 1289 × 431 | `png/R4-Ajustes-computador.png` | `R4-Ajustes-computador.layout.json` | `../telas/rodada4/R4DAjustes.html` |
-| R4-Ajustes-perfil | Celular · Ajustes · Seu perfil | I10 | 390 × 844 | `png/R4-Ajustes-perfil.png` | `R4-Ajustes-perfil.layout.json` | `../telas/rodada4/R4Perfil.html` |
-| R4-Ajustes-whatsapp | Celular · Ajustes · WhatsApp | I10 | 390 × 760 | `png/R4-Ajustes-whatsapp.png` | `R4-Ajustes-whatsapp.layout.json` | `../telas/rodada4/R4WhatsApp.html` |
-| R4-Ajustes-instagram | Celular · Ajustes · Instagram e Canva | I10 | 390 × 560 | `png/R4-Ajustes-instagram.png` | `R4-Ajustes-instagram.layout.json` | `../telas/rodada4/R4Instagram.html` |
-| R4-Ajustes-equipe | Celular · Ajustes · Equipe | I10 | 390 × 640 | `png/R4-Ajustes-equipe.png` | `R4-Ajustes-equipe.layout.json` | `../telas/rodada4/R4Equipe.html` |
-| R4-Ajustes-avisos | Celular · Ajustes · Avisos | I10 | 390 × 640 | `png/R4-Ajustes-avisos.png` | `R4-Ajustes-avisos.layout.json` | `../telas/rodada4/R4Avisos.html` |
+| R4-Ajustes-computador | Computador · Ajustes. **Substituída pela R5:** `R5-Ajustes` | I10 | 1289 × 431 | `png/R4-Ajustes-computador.png` | `R4-Ajustes-computador.layout.json` | `../telas/rodada4/R4DAjustes.html` |
+| R4-Ajustes-perfil | Celular · Ajustes · Seu perfil. **Substituída pela R5:** `R5-Ajustes-perfil` | I10 | 390 × 844 | `png/R4-Ajustes-perfil.png` | `R4-Ajustes-perfil.layout.json` | `../telas/rodada4/R4Perfil.html` |
+| R4-Ajustes-whatsapp | Celular · Ajustes · WhatsApp. **Substituída pela R5:** `R5-Ajustes-whatsapp` | I10 | 390 × 760 | `png/R4-Ajustes-whatsapp.png` | `R4-Ajustes-whatsapp.layout.json` | `../telas/rodada4/R4WhatsApp.html` |
+| R4-Ajustes-instagram | Celular · Ajustes · Instagram e Canva. **Substituída pela R5:** `R5-Ajustes-instagram` | I10 | 390 × 560 | `png/R4-Ajustes-instagram.png` | `R4-Ajustes-instagram.layout.json` | `../telas/rodada4/R4Instagram.html` |
+| R4-Ajustes-equipe | Celular · Ajustes · Equipe. **Substituída pela R5:** `R5-Ajustes-equipe` | I10 | 390 × 640 | `png/R4-Ajustes-equipe.png` | `R4-Ajustes-equipe.layout.json` | `../telas/rodada4/R4Equipe.html` |
+| R4-Ajustes-avisos | Celular · Ajustes · Avisos. **Substituída pela R5:** `R5-Ajustes-avisos` | I10 | 390 × 640 | `png/R4-Ajustes-avisos.png` | `R4-Ajustes-avisos.layout.json` | `../telas/rodada4/R4Avisos.html` |
 
 `R4Mapa.html` (mapa de telas) e `R4DPendencias.html` (pendências visuais) não são telas do app e não geram referência. Conversa (depende do WhatsApp) e a conversa do Portal não têm desenho na rodada 4.
 
@@ -217,6 +217,12 @@ rodada 5 (`specs/telas/rodada5/`), descrito em `specs/plano_rodada5.md`. **Elas 
 2 e 3 foi apagada ou trocada.** Até o PR #444 entrar na `main`, as telas autenticadas continuam sendo
 conferidas contra a versão 3 (`R4-*`). Com o merge, as `R4-*` das telas autenticadas passam a "substituída pela
 R5" (decisão D-159) e as `R4-*` das páginas públicas (Página, Seleção, Portal do Cliente) continuam valendo.
+
+**O PR #444 entrou na `main` e a marca está na tabela da seção 7.1** (R5-30, #467): cada `R4-*` autenticada diz
+qual `R5-*` entrou no lugar. As imagens continuam no repositório, como histórico. **Seguem valendo** as que não têm
+substituta: `R4-Menu` (a R5 não refez o menu no nome do app, que não mudou), `R4-Pagina-publica`,
+`R4-Pagina-publica-formulario`, `R4-Pagina-publica-confirmacao`, `R4-Pagina-publica-computador`, `R4-Portal`,
+`R4-Portal-selecao` e `R4-Portal-proposta`.
 
 ### 8.1 Arquivos
 
