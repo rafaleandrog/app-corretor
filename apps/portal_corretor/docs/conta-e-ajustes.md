@@ -6,8 +6,8 @@ descricao: A tela de Ajustes (Seu perfil, Horário de atendimento, Privacidade, 
 # Conta e ajustes
 
 **Ajustes** é a última tela do menu. À esquerda, as seções em quatro grupos; à direita, a seção aberta, com o
-título, uma frase e os cartões dela (até quatro). Agentes e Negociador são diferentes: abrem direto nos
-cartões, sem título nem frase em cima, e têm mais de quatro. No celular, o menu é uma página e cada seção é outra, com o
+título, uma frase e os cartões dela (até quatro). Agentes e Negociador têm o cabeçalho e os
+cartões próprios, mais de quatro. No celular, o menu é uma página e cada seção é outra, com o
 **Voltar** para Ajustes.
 
 | Grupo | Seções |

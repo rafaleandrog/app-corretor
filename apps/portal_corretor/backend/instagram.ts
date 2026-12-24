@@ -189,9 +189,9 @@ export async function publicarPeca(amb: Ambiente, conta: number, pecaId: number,
     const checagem = checarPeca({ formato: p.formato, objetivo: p.objetivo, legenda: legenda || null, hashtags: p.hashtags ?? null, arquivos: urls.length }, { creci, imovel: !!p.imovel_id, autorizacaoVigente: vigente });
     if (!checagem.ok) return recusar(`Não publicada: ${checagem.pendencias.join(' ')}`);
     const canal = await conexao(dados, conta);
-    if (!canal) return recusar('Não publicada: o Instagram não está conectado (Ajustes › Conexões).');
+    if (!canal) return recusar('Não publicada: o Instagram não está conectado (Ajustes › Instagram e Canva).');
     const token = await dados.revelar('canais_sociais', canal.id, 'token');
-    if (!token) return recusar('Não publicada: reconecte o Instagram (Ajustes › Conexões).');
+    if (!token) return recusar('Não publicada: reconecte o Instagram (Ajustes › Instagram e Canva).');
     return { p, canal, token, urls, texto: [legenda, p.hashtags ?? ''].filter(Boolean).join('\n\n') };
   });
   if (!prep) return null;
@@ -403,7 +403,7 @@ instagramRotas.post(
     if (quando.getTime() < Date.now() + 5 * 60_000) return erro(res, 422, 'DADOS_INVALIDOS', 'Agende com pelo menos 5 minutos de antecedência.');
     if (quando.getTime() > Date.now() + 90 * DIA) return erro(res, 422, 'DADOS_INVALIDOS', 'Agende para os próximos 90 dias.');
     if (!(await conexao(dados, contaDoRequest(req)))) {
-      return erro(res, 409, 'INSTAGRAM_DESCONECTADO', 'Conecte o Instagram (Ajustes › Conexões) para agendar no app. Sem conexão, baixe a arte e agende no Instagram.');
+      return erro(res, 409, 'INSTAGRAM_DESCONECTADO', 'Conecte o Instagram (Ajustes › Instagram e Canva) para agendar no app. Sem conexão, baixe a arte e agende no Instagram.');
     }
     const r = await req.eventos!.agendar('publicacao_programada', { peca_id: p.id, agendada_para: quando.toISOString() }, { em: quando });
     // Grava só se a peça não mudou desde a leitura (outra aba publicou ou agendou): senão desfaz o agendamento.
