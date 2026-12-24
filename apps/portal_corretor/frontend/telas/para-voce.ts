@@ -29,7 +29,8 @@ import { abrirNegociacao } from './negociacoes.js';
 declare const urbiVerso: UrbiVersoAPI;
 
 // Para você (I4, R4ParaVoce e R4DParaVoce): o que espera a decisão do corretor e o que os agentes (e o app)
-// fizeram sozinhos hoje, com Desfazer. Não entra no menu: abre pelo aviso do Início (botão Ver) e pela
+// fizeram sozinhos hoje, com Desfazer. Não entra no menu: abre pelo Início (uma decisão da lista "Para
+// você" ou o "Ver e desfazer" de "Seus agentes hoje") e pela
 // notificação de entrada nova (`?item=<id>` escolhe a decisão). Computador: a lista à esquerda (decisões e
 // "fizeram hoje") e a decisão aberta à direita, com a trilha "Como chegou até você". Celular: uma rolagem,
 // cada decisão num cartão completo, e "fizeram hoje" embaixo.

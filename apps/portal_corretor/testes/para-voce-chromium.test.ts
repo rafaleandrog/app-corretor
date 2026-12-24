@@ -88,7 +88,7 @@ window.urbiVerso = {
     if (caminho === '/para-voce/98') { const e = new Error('Não encontrado'); e.status = 404; throw e; }
     if (caminho === '/inicio') {
       return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
-        decisoes_pendentes: 2, agentes_fizeram_hoje: 5, dica: { texto: 'Dica.', acao: null }, resultados: null };
+        resultados: null };
     }
     if (caminho === '/numeros') return { conversao: null };
     if (caminho === '/assistente/ia') return { assistente: true };
@@ -329,21 +329,21 @@ test('Para você no celular a 390 px: cartões completos com "Parou porque", nad
   }
 });
 
-test('Início: o aviso diz as duas contagens e o botão Ver abre Para você', async (t) => {
+test('Início: as decisões entram na lista "Para você" e o cartão dos agentes leva a Para você', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw, { tela: 'inicio', url: '/' });
   try {
     await pagina.waitForTimeout(150);
-    const banner = await pagina.evaluate(() => {
-      const b = (window as any).todos('urbi-banner').find((x: Element) => /decis/.test(x.textContent ?? ''));
-      const ver = b?.querySelector('urbi-botao');
-      return b ? { texto: b.textContent!.replace(/\s+/g, ' ').trim(), href: ver?.getAttribute('href') ?? null, rotulo: ver?.textContent?.trim() } : null;
+    const r = await pagina.evaluate(() => {
+      const w = window as any;
+      const card = (t: string) => w.todos('urbi-card').find((c: Element) => c.getAttribute('titulo') === t);
+      const ver = card('Seus agentes hoje')?.querySelector('urbi-botao');
+      return { lista: card('Para você')?.querySelector('urbi-lista')?.itens?.length ?? 0, href: ver?.getAttribute('href'), rotulo: ver?.textContent?.trim() };
     });
-    assert.ok(banner, 'aviso no Início');
-    assert.match(banner!.texto, /2 decisões esperam você\. Os agentes resolveram outras 5 hoje\./);
-    assert.equal(banner!.rotulo, 'Ver');
-    assert.equal(banner!.href, '/portal_corretor/para-voce');
+    assert.equal(r.lista, 2, 'as duas decisões, na mesma lista');
+    assert.equal(r.rotulo, 'Ver e desfazer');
+    assert.equal(r.href, '/portal_corretor/para-voce');
   } finally {
     await navegador.close();
   }

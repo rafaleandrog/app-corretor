@@ -117,7 +117,7 @@ export const soltarEdicao = (dono: object) => void edicoes.delete(dono);
 // ---------- Criar ----------
 
 /**
- * Criar pelo teclado (`C`) e pela linha de atalhos do celular (M1): as mesmas opções do botão Criar, num
+ * Criar pelo teclado (`C`): as mesmas opções do botão Criar, num
  * formulário de uma escolha (conta trocada com ele aberto: nada).
  */
 export function abrirCriar() {

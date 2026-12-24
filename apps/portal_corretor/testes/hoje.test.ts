@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { rotas } from '../backend/rotas';
-import { ORDEM_FILA } from '../comum/funil';
-import { ACOES_FILA, cargaVazia, dicaDoAssistente, entrarEmHoje, iniciarCarga, marcarEntrada, mostrarTudo, motivoDoItem, MOTIVO_NA_FILA, PASSOS_INICIAIS, precisaCarregar, primeirosPassos, receberCarga, telaDeHoje } from '../comum/hoje';
+import { ORDEM_FILA, type TipoFila } from '../comum/funil';
+import { ACOES_FILA, cargaVazia, dicaDoAssistente, entrarEmHoje, iniciarCarga, marcarEntrada, mostrarTudo, motivoDoItem, MOTIVO_NA_FILA, PASSOS_INICIAIS, precisaCarregar, primeirosPassos, receberCarga, telaDeHoje, frasesDosAgentes, juntarPendencias } from '../comum/hoje';
 import { validarAcao } from '../comum/assistente';
 import { CAMPOS_SIGILOSOS } from '../comum/negociacao';
 import { BancoFalso, comServidor, type Ator } from './apoio';
@@ -43,7 +43,8 @@ test('fila: todo tipo tem chip de motivo (nunca a temperatura), um botão princi
   // A tela usa a regra: o principal, o secundário visível e o "Mais" com "Agora não" (`POST /abordagens/:contato/adiar`).
   const tela = raiz('frontend/telas/inicio.ts');
   assert.match(tela, /ACOES_FILA\[i\.tipo\]/);
-  assert.match(tela, /botao\(acaoDe\(regra\.principal/);
+  assert.match(tela, /const nomes = \[regra\.principal,/);
+  assert.match(tela, /nomes\.map\(\(a\) => acaoDe\(a, i, atualizar\)\)/);
   assert.match(tela, /abordagens\/\$\{i\.contato_id\}\/adiar/);
   assert.match(tela, /negociacoes\/\$\{p\.negociacao_id\}\/assumir/);
 });
@@ -94,7 +95,7 @@ test('Dica da peça: "amanhã às 18 h" é 18:00 no fuso da conta, e o resumo de
 test('Hoje entra na moldura do Padrão B e relê os dados a cada entrada', () => {
   const indice = raiz('frontend/index.ts');
   assert.match(indice, /hoje: \{ titulo: 'Início', papel: 'corretor', moldura: true, aoAbrir: aoAbrirHoje/);
-  assert.match(raiz('frontend/telas/inicio.ts'), /moldura\(\s*\{ menu: '\/', forma: 'principal-lateral', lista: esquerda/);
+  assert.match(raiz('frontend/telas/inicio.ts'), /moldura\(\s*\{\s*menu: '\/',\s*slot: aba,\s*forma: 'principal-lateral',/);
 });
 
 test('GET /inicio: conta nova tem 0 de 5 e o aviso do CRECI; completa sem CRECI fica 5 de 5', async () => {
@@ -399,4 +400,120 @@ test('GET /inicio: "Agora não" tira o contato da fila hoje em todo motivo com c
     for (const c of banco.linhas('contatos')) if (c.id === 1 || c.id === 3) c.abordagem_adiada_em = ontem;
     assert.deepEqual(naFila((await chamar('GET', '/inicio')).corpo), naFila(antes));
   });
+});
+
+// A lista única "Para você" (D-162): o que vira uma linha, a urgência, a ordem, e nada se perde.
+const AGORA = new Date('2026-12-23T15:00:00Z');
+const decisao = (id: number, mais: Record<string, unknown> = {}) => ({ id, agente: 'mensageiro', verbo: 'responder', urgencia: 'hoje', prazo_ate: null, acoes: ['descartar'], refs: {}, ...mais }) as any;
+/** Decisão com a mensagem pronta para o cliente. */
+const deFalar = (id: number, contato_id: unknown, mais: Record<string, unknown> = {}) => decisao(id, { acoes: ['ver_e_enviar', 'descartar'], refs: { contato_id }, ...mais });
+const itemFila = (tipo: TipoFila, contato_id: number | null, quando: string | null = null, mais: Record<string, unknown> = {}) => ({ tipo, contato_id, quando, ...mais });
+const juntar = (d: any[], p: { negociacao_id: number; contato_id: number | null }[], f: any[]) => juntarPendencias(d, p, f, AGORA, 'America/Sao_Paulo');
+/** Cada linha como "d1+p30+quente_sem_resposta", na ordem em que sai. */
+const resumo = (linhas: ReturnType<typeof juntar>) =>
+  linhas.map((l) => [...(l.decisao ? [`d${l.decisao.id}`] : []), ...(l.passagem ? [`p${l.passagem.negociacao_id}`] : []), ...l.filas.map((x: any) => x.tipo)].join('+'));
+const FALAR: TipoFila[] = ['quente_sem_resposta', 'abordagem_vencida'];
+
+test('Para você: decisão, passagem e proposta da mesma negociação são uma linha (id em número ou texto)', () => {
+  for (const negociacao_id of [30, '30']) {
+    const linhas = juntar([decisao(1, { agente: 'negociador', verbo: 'negociar', refs: { negociacao_id } })], [{ negociacao_id: 30, contato_id: 8 }], [itemFila('proposta_recebida', 8, null, { negociacao_id: 30 })]);
+    assert.deepEqual(resumo(linhas), ['d1+p30+proposta_recebida']);
+  }
+  assert.deepEqual(resumo(juntar([], [{ negociacao_id: 30, contato_id: 8 }], [itemFila('proposta_recebida', 8, null, { negociacao_id: 30 })])), ['p30+proposta_recebida']);
+  assert.deepEqual(resumo(juntar([], [{ negociacao_id: 30, contato_id: 8 }], [itemFila('proposta_recebida', 8, null, { negociacao_id: 31 })])), ['p30', 'proposta_recebida'], 'outra negociação do mesmo cliente');
+});
+
+test('Para você: "fale com o cliente" entra na decisão que já traz a mensagem para ele', () => {
+  for (const tipo of FALAR) {
+    assert.deepEqual(resumo(juntar([deFalar(1, 7)], [], [itemFila(tipo, 7)])), [`d1+${tipo}`]);
+    assert.deepEqual(resumo(juntar([deFalar(1, '7')], [], [itemFila(tipo, 7)])), [`d1+${tipo}`]);
+    assert.equal(juntar([deFalar(1, 8)], [], [itemFila(tipo, 7)]).length, 2, 'outro cliente');
+  }
+});
+
+test('Para você: "fale com o cliente" e decisão dele de outro assunto são duas linhas', () => {
+  for (const tipo of FALAR) {
+    for (const verbo of ['agendar', 'negociar', 'cadastrar', 'atualizar', 'avisar', 'lembrar']) {
+      const linhas = juntar([decisao(1, { verbo, refs: { contato_id: 7, negociacao_id: 30 } })], [], [itemFila(tipo, 7)]);
+      assert.deepEqual(resumo(linhas).sort(), [tipo, 'd1'].sort(), `${tipo} e ${verbo}`);
+    }
+  }
+});
+
+test('Para você: "fale com o cliente" e passagem de negociação dele são duas linhas', () => {
+  for (const tipo of FALAR) assert.deepEqual(resumo(juntar([], [{ negociacao_id: 30, contato_id: 7 }], [itemFila(tipo, 7)])), ['p30', tipo]);
+});
+
+test('Para você: com várias decisões do cliente, absorve a de falar, não a primeira', () => {
+  for (const tipo of FALAR) {
+    const linhas = juntar([decisao(1, { verbo: 'agendar', refs: { contato_id: 7 } }), deFalar(2, 7)], [], [itemFila(tipo, 7)]);
+    assert.deepEqual(resumo(linhas).sort(), ['d1', `d2+${tipo}`]);
+  }
+});
+
+test('Para você: os outros tipos da fila nunca são absorvidos por cliente', () => {
+  for (const tipo of ORDEM_FILA.filter((t) => !FALAR.includes(t))) {
+    const linhas = juntar([deFalar(1, 7)], [{ negociacao_id: 30, contato_id: 7 }], [itemFila(tipo, 7)]);
+    assert.deepEqual(resumo(linhas).sort(), ['d1', 'p30', tipo].sort(), tipo);
+  }
+});
+
+test('Para você: a linha juntada fica com a maior urgência e com o prazo da decisão', () => {
+  const prazo_ate = '2026-12-28T15:00:00.000Z';
+  const uma = (linhas: ReturnType<typeof juntar>) => {
+    assert.equal(linhas.length, 1);
+    return [linhas[0].urgencia, linhas[0].prazo];
+  };
+  const calma = { urgencia: 'esta_semana', prazo_ate };
+  assert.deepEqual(uma(juntar([deFalar(1, 7, calma)], [], [itemFila('quente_sem_resposta', 7, '2026-12-20T10:00:00Z')])), ['agora', prazo_ate]);
+  assert.deepEqual(uma(juntar([deFalar(1, 7, calma)], [], [itemFila('abordagem_vencida', 7, '2026-12-22T10:00:00Z')])), ['hoje', prazo_ate]);
+  assert.deepEqual(uma(juntar([decisao(1, { ...calma, refs: { negociacao_id: 30 } })], [{ negociacao_id: 30, contato_id: 7 }], [])), ['agora', prazo_ate]);
+  assert.deepEqual(uma(juntar([decisao(1, { ...calma, refs: { negociacao_id: 30 } })], [], [itemFila('proposta_recebida', 7, '2026-12-22T10:00:00Z', { negociacao_id: 30 })])), ['agora', prazo_ate]);
+  assert.deepEqual(uma(juntar([deFalar(1, 7, { urgencia: 'agora', prazo_ate })], [], [itemFila('abordagem_vencida', 7)])), ['agora', prazo_ate], 'a menor nunca baixa a maior');
+});
+
+test('Para você: ordem por urgência e prazo; data que não é prazo não passa na frente', () => {
+  const quente = itemFila('quente_sem_resposta', 9, '2026-12-01T10:00:00Z');
+  const proposta = itemFila('proposta_recebida', 10, '2026-12-02T10:00:00Z', { negociacao_id: 40 });
+  const linhas = juntar([deFalar(1, 7, { urgencia: 'agora', prazo_ate: '2026-12-23T16:00:00.000Z' })], [], [quente, proposta]);
+  assert.deepEqual(resumo(linhas), ['d1', 'quente_sem_resposta', 'proposta_recebida']);
+  assert.equal(linhas[1].prazo, null);
+  assert.equal(linhas[1].filas[0].quando, quente.quando, 'a tela ainda lê a data para dizer "há N dias"');
+  const pecas = juntar([decisao(2, { urgencia: 'sem_pressa', prazo_ate: '2026-12-31T10:00:00Z' })], [], [itemFila('peca_aguardando', null, '2026-12-01T10:00:00Z')]);
+  assert.deepEqual(resumo(pecas), ['d2', 'peca_aguardando']);
+  assert.deepEqual(resumo(juntar([decisao(3, { urgencia: null }), decisao(4, { urgencia: 'esta_semana' })], [], [itemFila('visita', 5, '2026-12-23T18:00:00Z')])), ['visita', 'd4', 'd3']);
+});
+
+test('Para você: prazo só de data vale até o fim do dia no fuso e ordena certo com o ISO completo', () => {
+  const semana = (id: number, prazo_ate: string) => decisao(id, { urgencia: 'esta_semana', prazo_ate });
+  // 23h de 30/12 em Brasília já é 31/12 em UTC; 1h de 31/12 em Brasília vem depois do dia 30.
+  const linhas = juntar([semana(1, '2026-12-31T04:00:00.000Z'), semana(2, 'sem data'), semana(3, '2026-12-31T02:00:00.000Z')], [], [itemFila('prazo_autorizacao', null, '2026-12-30')]);
+  assert.deepEqual(resumo(linhas), ['d3', 'prazo_autorizacao', 'd1', 'd2']);
+});
+
+test('Para você: nenhum item some nem se repete, nem com ids iguais ou campos faltando', () => {
+  const decisoes = [
+    deFalar(1, 7), deFalar(2, 7), decisao(3, { refs: { negociacao_id: 30 } }), decisao(4, { refs: { negociacao_id: 30 } }),
+    decisao(5, { refs: undefined }), decisao(6, { refs: '{"contato_id":7}' }), decisao(7, { acoes: undefined, refs: { contato_id: 7 } }), decisao(8, { refs: null, urgencia: 'outra' }),
+  ];
+  const passagens = [{ negociacao_id: 30, contato_id: 7 }, { negociacao_id: 30, contato_id: 7 }, { negociacao_id: 31, contato_id: null }, { negociacao_id: 31, contato_id: 7 }];
+  const fila = ORDEM_FILA.flatMap((t) => [itemFila(t, 7), itemFila(t, 7, '2026-12-24T10:00:00Z', { negociacao_id: 30 }), itemFila(t, null)]);
+  const linhas = juntar(decisoes, passagens, fila);
+  const saiu = linhas.flatMap((l) => [...(l.decisao ? [l.decisao] : []), ...(l.passagem ? [l.passagem] : []), ...l.filas]);
+  const entrou = [...decisoes, ...passagens, ...fila];
+  assert.equal(saiu.length, entrou.length);
+  assert.equal(new Set(saiu).size, entrou.length, 'nada repetido');
+  assert.ok(entrou.every((x) => saiu.includes(x)), 'nada perdido');
+  assert.equal(new Set(linhas.map((l) => l.chave)).size, linhas.length, 'chaves únicas');
+  assert.deepEqual(juntar([], [], []), []);
+});
+
+test('Seus agentes hoje: uma frase por agente, sem contar o que foi desfeito', () => {
+  const feita = (agente: string, verbo: string, estado = 'executada') => ({ agente, verbo, estado });
+  assert.deepEqual(
+    frasesDosAgentes([feita('mensageiro', 'responder'), feita('porteiro', 'cadastrar'), feita('mensageiro', 'responder'), feita('mensageiro', 'responder', 'desfeita'), feita('mensageiro', 'lembrar', 'desfeita'), feita('mensageiro', 'agendar')]),
+    ['Mensageiro: respondeu 2, agendou 1.', 'Porteiro: cadastrou 1.'],
+  );
+  assert.deepEqual(frasesDosAgentes([feita('mensageiro', 'lembrar', 'desfeita')]), []);
+  assert.deepEqual(frasesDosAgentes([]), []);
 });
