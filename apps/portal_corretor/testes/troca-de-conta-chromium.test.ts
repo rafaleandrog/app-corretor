@@ -21,7 +21,7 @@ const TELAS: { nome: string; endereco: string; mostra: boolean }[] = [
   { nome: 'Clientes › Negociações', endereco: '/clientes?visao=negociacoes', mostra: true },
   { nome: 'Clientes (Lista)', endereco: '/clientes', mostra: true },
   { nome: 'Clientes (Funil)', endereco: '/clientes?visao=quadro', mostra: true },
-  { nome: 'Importar contatos', endereco: '/clientes/importar', mostra: false },
+  { nome: 'Importar clientes', endereco: '/clientes/importar', mostra: false },
   { nome: 'Imóveis', endereco: '/imoveis', mostra: true },
   { nome: 'Novo imóvel', endereco: '/imoveis/novo', mostra: false },
   { nome: 'Estúdio', endereco: '/estudio', mostra: true },

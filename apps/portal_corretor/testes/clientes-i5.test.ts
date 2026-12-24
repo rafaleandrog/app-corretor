@@ -10,13 +10,14 @@ import { AVISO_LGPD_CADASTRO, AVISO_RESTO_CADASTRO } from '../comum/conversa-col
 const fonte = (f: string) => readFileSync(resolve(process.cwd(), f), 'utf8');
 
 test('Novo cliente rápido: aviso sempre visível, nome e telefone obrigatórios, interesse e anotação', () => {
-  const tela = fonte('frontend/telas/clientes.ts');
+  const tela = fonte('frontend/telas/novo-cliente.ts');
   assert.equal(AVISO_LGPD_CADASTRO, 'Cadastre só quem autorizou o contato.');
   assert.match(AVISO_RESTO_CADASTRO, /Mensageiro preenche/);
-  assert.match(tela, /mensagem: `\$\{AVISO_LGPD\} \$\{AVISO_RESTO_CADASTRO\}`/);
-  assert.match(tela, /nome: 'nome', tipo: 'texto', rotulo: 'Nome', obrigatorio: true/);
-  assert.match(tela, /nome: 'telefone', tipo: 'texto', rotulo: 'WhatsApp ou telefone', obrigatorio: true/);
-  assert.match(tela, /rotuloConfirmar: 'Salvar cliente'/);
+  assert.match(tela, /DICA_LGPD = 'Você só guarda o contato de quem sabe disso \(LGPD\)\.'/);
+  assert.match(tela, /\$\{f\.colando \? .*: AVISO_RESTO_CADASTRO\}/);
+  assert.match(tela, /texto\('nome', 'Nome', \{ obrigatorio: true \}\)/);
+  assert.match(tela, /texto\('telefone', 'WhatsApp ou telefone', \{ obrigatorio: true/);
+  assert.match(tela, />Salvar cliente<\/urbi-botao>/);
 });
 
 test('Colar uma conversa: o aviso do envio vem antes e o cadastro só grava depois da confirmação (F20)', () => {

@@ -45,11 +45,11 @@ assim que existe um cliente, e não aparece quando a lista está vazia só por c
 O mesmo vale, para conta sem registro do tipo, no Início (a lista Para você só em conta sem nenhum cliente e Hoje na agenda só em conta sem nenhuma atividade), no Funil (só sem nenhum negócio, em qualquer funil e etapa, ganhos e perdidos inclusive), em Imóveis, no
 Estúdio e na Página antes de publicar.
 
-**Novo cliente** traz, sempre visível, o aviso "Cadastre só quem autorizou o contato." e que o resto (faixa
-de preço, bairros, prazo) o Mensageiro preenche a partir da conversa e você confere depois — e a caixa **O cliente autorizou ser contatado**, desmarcada
-por padrão. Marcada, o app registra o consentimento (canal "cadastro manual", confirmado por você) na
-mesma hora do cadastro e na linha do tempo; desmarcada, o cliente fica "sem consentimento registrado" na
-ficha e você registra depois. Nunca impede de salvar. A rota `POST /contatos` aceita o campo opcional
+**Novo cliente** abre numa janela por cima da tela em que você está (pelo **Criar**, pela tecla **C**, pelo vazio da Lista
+ou pelo endereço `/clientes?criar=cliente`). A caixa **A pessoa aceitou receber mensagens** vem desmarcada, com a dica
+"Você só guarda o contato de quem sabe disso (LGPD)". Marcada, o app registra o consentimento (canal "cadastro manual",
+confirmado por você) na mesma hora do cadastro e na linha do tempo; desmarcada, o cliente fica "sem consentimento
+registrado" na ficha e você registra depois. Nunca impede de salvar. A rota `POST /contatos` aceita o campo opcional
 `consentimento` (verdadeiro ou falso; outro tipo é recusado).
 
 - **Lista**: os contatos da conta, 50 de cada vez e em ordem alfabética. **Mostrar mais** traz os 50 seguintes.
@@ -78,12 +78,15 @@ Na **Lista**:
   com a busca e com o filtro pronto.
 - **Perdidos por um motivo:** quem chega por Números › **Ver os N clientes** vê um aviso com o motivo e **Tirar o filtro**.
 - A busca e os filtros ficam no endereço da página: dá para voltar ou guardar o link.
-- **Criar › Novo cliente**: nome e WhatsApp ou telefone (os dois obrigatórios), interesse, de onde veio e anotação (interesse e anotação
-  entram nas observações do contato). O contato entra como comprador; e-mail, papel e campanha se editam na ficha. O telefone é guardado no formato internacional
-  (`+55…`); sem o `+`, o app assume Brasil. Salvo, a ficha do contato novo abre. Se o app recusar
-  (telefone inválido, nome em branco), o formulário reabre com o que você digitou e a mensagem no
-  alto; se o telefone já for de outro contato, **Abrir <nome>** abre a ficha dele (ou **Corrigir**
-  volta ao formulário).
+- **Criar › Novo cliente**: **Nome** e **WhatsApp ou telefone** (os dois obrigatórios), **E-mail**, **O que procura**,
+  **Anotação** (os dois viram as observações do contato), **Como chegou** e **Comprador · Proprietário** (um dos dois). A
+  faixa de preço, os bairros e o prazo o Mensageiro preenche a partir da conversa. O telefone é guardado no formato
+  internacional (`+55…`); sem o `+`, o app assume Brasil. Salvo, a janela diz quem foi cadastrado e oferece **Abrir a
+  ficha**; você continua na tela em que estava, e a Lista, o Funil, o Início e a Agenda abertos se atualizam. Com **Criar
+  outro em seguida** marcado, o formulário volta vazio (a caixa do consentimento desmarcada). Se o app recusar (telefone
+  inválido, por exemplo), o que você digitou fica e a mensagem aparece no alto; se o telefone já for de outro contato,
+  **Abrir <nome>** abre a ficha dele (ou **Corrigir**). Clicar fora não fecha a janela; **Cancelar**, o **×** e o Esc fecham e
+  descartam. **Colar uma conversa e deixar o Mensageiro cadastrar** fica embaixo da janela.
 - **Papéis de rede** (investidor, parceiro, fornecedor) não se escolhem no filtro nem no cadastro;
   quem já os tem (por planilha ou edição na ficha) continua com eles, e a ficha os mostra.
 
@@ -92,13 +95,13 @@ Na **Lista**:
 Na mesma conta não existem dois contatos ativos com o mesmo telefone. Ao cadastrar ou editar com
 um telefone que já existe, o app recusa e, em geral, diz o nome de quem já tem aquele número: no
 **Novo cliente** e no **Editar o cadastro** da ficha, **Abrir <nome>** abre a ficha de quem já tem o número,
-e **Corrigir** reabre o formulário com o que você digitou. Clicar fora do formulário ou apertar Esc também cancela e descarta o que foi digitado, como o **Cancelar**. Se a gravação falhar por rede ou erro do servidor, antes de salvar de novo confira na lista se o registro já não entrou, porque o servidor pode ter gravado antes de a resposta se perder. Contato removido libera o telefone.
+e **Corrigir** volta ao que você digitou. No formulário do **Editar o cadastro**, clicar fora ou apertar Esc também cancela e descarta o que foi digitado, como o **Cancelar**. Se a gravação falhar por rede ou erro do servidor, antes de salvar de novo confira na lista se o registro já não entrou, porque o servidor pode ter gravado antes de a resposta se perder. Contato removido libera o telefone.
 
 ### Colar uma conversa no Novo cliente rápido
 
 No celular, os contatos chegam por conversa fora do app. Em vez de digitar, você cola a conversa e o
 **Mensageiro** monta o cadastro (nome, telefone, interesse, de onde veio, anotação). **Nenhum contato é gravado até
-você conferir e confirmar.** A tela é o item **Colar uma conversa**, no **⋯** de Clientes: ela mostra o aviso de que o
+você conferir e confirmar.** A tela é o item **Colar uma conversa**, no **⋯** de Clientes (ou o link no fim da janela Novo cliente): ela mostra o aviso de que o
 texto vai ao Mensageiro, espera o cadastro sugerido, deixa você conferir e só então grava; estas são as rotas que ela usa (todas do
 corretor da conta, nenhuma é ferramenta MCP):
 
@@ -109,7 +112,7 @@ corretor da conta, nenhuma é ferramenta MCP):
   cadastro à mão.") e nada é gravado. Deu certo: 202 com `{ id, estado: "a_planejar" }`.
 - `GET /entradas/:id` mostra em que ponto está. `a_planejar`: o Mensageiro ainda trabalha, consulte de novo
   ou preencha à mão. `proposta`: vem o `cadastro_sugerido`, o `duplicado_de` (o contato que já tem aquele
-  telefone, ou nulo) e o `aviso_lgpd`, o mesmo do cadastro manual. `executada`: já confirmada, com o
+  telefone, ou nulo) e o `aviso_lgpd` ("Cadastre só quem autorizou o contato."). `executada`: já confirmada, com o
   `contato_id`. `escalada`: o Mensageiro não conseguiu, com o `motivo`; preencha à mão.
 - `POST /entradas/:id/confirmar` com o cadastro como você o deixou (`nome` e `telefone` obrigatórios;
   `interesse`, `anotacao`, `origem_id`, `consentimento`). Grava pelas mesmas regras do cadastro manual: telefone
@@ -377,11 +380,12 @@ O lembrete para o cliente, pelo WhatsApp, chega com o Mensageiro.
 ## Importar planilha ou contatos do celular
 
 **Clientes › Importar** recebe um arquivo CSV com cabeçalho (no Excel: Salvar como › CSV) ou o
-arquivo vCard (`.vcf`) dos contatos do celular. A tela tem duas colunas: à esquerda, de onde vêm os
-contatos; à direita, o arquivo, as colunas e a prévia e, embaixo, as regras.
+arquivo vCard (`.vcf`) dos contatos do celular. A tela tem duas colunas: na principal, **De onde vêm**, **Arquivo**,
+**Colunas** e **Prévia** (ou o relatório, depois de importar); na lateral, **Se o contato já existir**, **Depois de
+importar** e o botão **Importar N contatos**. No celular, uma coluna só, nessa ordem.
 
-- **Fontes (esquerda).** **Planilha ou CSV** e **Contatos do celular** (vCard). Não há fonte "Outro CRM": uma
-  dica abaixo das fontes manda exportar os clientes do outro CRM em CSV e escolher Planilha.
+- **De onde vêm.** **Planilha ou CSV** e **Contatos do celular** (vCard). Não há fonte "Outro CRM": uma
+  dica no cartão manda exportar os clientes do outro CRM em CSV e escolher Planilha.
 - **Contatos do celular.** Exporte os contatos como vCard (no iPhone, em iCloud › Contatos ›
   Exportar vCard; no Android, em Contatos › Exportar) e escolha o arquivo. O app lê o arquivo no
   navegador e transforma cada contato numa linha com **Nome**, **Telefone** (o celular, se houver
@@ -389,23 +393,22 @@ contatos; à direita, o arquivo, as colunas e a prévia e, embaixo, as regras.
   (colunas, prévia, importação). Contato sem nome e sem telefone fica de fora. Um arquivo `.vcf`
   escolhido com a fonte Planilha também é reconhecido.
 
-No meio:
+Na principal:
 
-1. **De onde vem a planilha?** O corretor escolhe o modelo: **planilha simples** (colunas `Nome`,
-   `Telefone` e `E-mail`, sem diferença de acento ou maiúscula) ou **outra**. O modelo só
-   pré-preenche as colunas; o que ele não encontra fica com a sugestão de "outra". Modelos de
-   outros CRMs (Kenlo, Jetimob, Imobzi) ainda não existem: cada um entra depois de conferido com
-   uma exportação real do sistema. Até lá, use **outra**.
+1. Hoje há um modelo de planilha conferido (colunas `Nome`, `Telefone` e `E-mail`, sem diferença de acento ou maiúscula),
+   e ele vale sozinho. O campo **De onde vem a planilha?** só aparece quando houver um segundo modelo: os de outros CRMs
+   (Kenlo, Jetimob, Imobzi) entram depois de conferidos com uma exportação real do sistema. O modelo só pré-preenche as
+   colunas; o que ele não encontra fica com a sugestão pelo nome do cabeçalho.
 2. O app lê o arquivo no navegador (UTF-8 ou o formato do Excel antigo) e aceita `;` ou `,`. Mostra
-   o nome do arquivo e quantas linhas ele tem.
-3. Sugere qual coluna é nome, telefone, e-mail, papel e observações (pelo modelo ou, em
-   **outra**, pelo nome do cabeçalho); o corretor confere e muda.
-4. **Prévia**: as 10 primeiras linhas como ficariam e, para cada uma, **o que acontece**: novo
+   o nome do arquivo, quantas linhas e quantas colunas ele tem.
+3. Sugere qual coluna é nome, telefone, e-mail, papel e observações; o corretor confere e muda. Sem a coluna do
+   nome, a tela avisa e o botão fica desligado.
+4. **Prévia**: as 5 primeiras linhas como ficariam (nome com e-mail e papel, telefone e observações) e, para cada uma, **o que acontece**: novo
    contato, já existe (e o que a regra de repetidos faz com ele) ou ignorada, com o motivo. A prévia
    usa a mesma validação e a mesma busca de repetidos da importação, sem gravar nada; uma linha
    repetida dentro da própria planilha aparece como "já existe".
 5. **Importar N contatos** (N são as linhas com nome) e o relatório: quantos foram criados, unidos a
-   contatos existentes, pulados e rejeitados, com a linha da planilha (contando o cabeçalho como
+   contatos existentes, pulados e rejeitados (no lugar da Prévia), com a linha da planilha (contando o cabeçalho como
    linha 1) e o motivo de cada rejeição. Uma linha que esbarra no telefone de outro contato (por
    exemplo, cadastrado ao mesmo tempo) é rejeitada, e as demais seguem; o mesmo vale para uma linha
    sem os campos do contato (vazia ou mal formada no arquivo). Contato criado sem temperatura na
@@ -413,7 +416,7 @@ No meio:
    uma planilha com as linhas rejeitadas: o número da linha, o motivo e as células originais, para
    corrigir e importar de novo. **Cancelar** limpa o arquivo e recomeça.
 
-À direita:
+Na lateral:
 
 - **Se o contato já existir** (mesmo telefone; se o telefone não achar ninguém, mesmo e-mail): uma
   das três opções, cada uma com a explicação: **Pular** (fica como está), **Completar** (preenche só

@@ -166,7 +166,6 @@ test('camposComValores: só troca o valor das chaves que vieram; campos fora da 
 // Cada tela corrigida (#187) salva pelo laço comum, e não com `urbiVerso.formulario` + alerta solto.
 const raiz = (arq: string) => readFileSync(resolve(process.cwd(), arq), 'utf8');
 const CORRIGIDAS: Array<[string, string]> = [
-  ['frontend/telas/clientes.ts', 'Novo cliente'],
   ['frontend/telas/ficha-contato.ts', 'Mudar etapa'],
   ['frontend/telas/ficha-contato.ts', 'Registrar abordagem'],
   ['frontend/telas/ficha-contato.ts', 'Registrar envio'],

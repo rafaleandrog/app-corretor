@@ -15,7 +15,7 @@ export const LIMITE_CONVERSA_COLADA = 2000;
 /** O aviso que a tela mostra antes de enviar (F20): o texto vai ao Mensageiro, que roda na conta de IA do corretor. */
 export const AVISO_ENVIO_IA = 'O texto colado vai ao Mensageiro, o agente de IA da sua conta. Cole só o que você pode compartilhar e confira o cadastro antes de salvar.';
 
-/** O aviso de LGPD do cadastro manual (`frontend/telas/clientes.ts`, `AVISO_LGPD`; um teste confere que são iguais). */
+/** O aviso de LGPD do cadastro que o Mensageiro monta (`frontend/telas/clientes.ts`, `AVISO_LGPD`; um teste confere que são iguais). */
 export const AVISO_LGPD_CADASTRO = 'Cadastre só quem autorizou o contato.';
 
 /** O resto do aviso do Novo cliente rápido: o que o Mensageiro preenche e o corretor confere (`R4NovoCliente`). */

@@ -4,6 +4,7 @@ import { criar, OPCOES_CRIAR, type OpcaoCriar } from './criar.js';
 import { alternarAssistente } from './telas/assistente.js';
 import { abrirBusca } from './telas/buscar.js';
 import { atividadeAberta } from './telas/nova-atividade.js';
+import { novoClienteAberto } from './telas/novo-cliente.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -142,7 +143,7 @@ export function abrirCriar() {
 export function instalarAtalhos(corretor: () => boolean): () => void {
   const aoTeclar = (e: KeyboardEvent) => {
     const acao = atalhoDe(e, e.composedPath());
-    if (!acao || atividadeAberta()) return;
+    if (!acao || atividadeAberta() || novoClienteAberto()) return;
     if (acao === 'buscar' || acao === 'criar' || acao === 'assistente') {
       if (!corretor()) return;
       e.preventDefault();
