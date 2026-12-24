@@ -85,7 +85,7 @@ real, use uma conta de demonstração (nome terminado em "(demo)"). Os dados da 
   sua página, nas seleções e no portal do cliente.
 - **Sem CRECI nada fica travado.** Onde ele faria falta (o Início, a peça do Estúdio, o editor da
   página e "o que falta" na ficha do imóvel), aparece só o aviso discreto *"Adicione seu CRECI ao
-  perfil para que ele apareça nos anúncios"*, com o atalho **Ajustes › Seu perfil** (na peça do Estúdio, só o lembrete), e também embaixo desta seção. O CRECI jurídico da
+  perfil para que ele apareça nos anúncios"*, com o atalho **Ajustes › Seu perfil** (na peça do Estúdio, pelo botão **Seu perfil**), e também embaixo desta seção. O CRECI jurídico da
   conta também vale: com ele, o aviso some.
 - **WhatsApp** com DDD, por exemplo `(61) 99999-9999` (o zero antes do DDD pode ficar).
   Sem o `+` do país, o app entende que é um número do Brasil e exige DDD e 8 ou 9 dígitos.
