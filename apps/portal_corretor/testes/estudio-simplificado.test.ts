@@ -93,7 +93,7 @@ test('ação principal pela conexão: sem Instagram, Baixar no lugar de Publicar
     const p = peca(1, { estado, ...arte });
     assert.equal(acaoPrincipal(p, false), acaoPrincipal(p, true), estado);
   }
-  assert.equal(proximoPasso(erro, 'Canva IA', false), 'A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Conexões.');
+  assert.equal(proximoPasso(erro, 'Canva IA', false), 'A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Instagram e Canva.');
   assert.match(proximoPasso(aprovada, 'Canva IA', false)!, /baixe a arte e a legenda/);
   assert.doesNotMatch(proximoPasso(aprovada, 'Canva IA', false)!, /publique agora|agende/);
 });

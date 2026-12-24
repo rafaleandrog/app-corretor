@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 import { REGRAS_FIXAS } from '../comum/negociador';
 
-// Ajustes no Padrão B (B8, issue #97) no DOM de verdade (Chromium): as seções no menu da esquerda, o
-// conteúdo da seção no centro e a ajuda, o Assistente e (em Conta e marca) o aviso do CRECI à direita.
+// Ajustes no Padrão B (B8, issue #97; rodada 5, R5-21) no DOM de verdade (Chromium): o menu em quatro grupos
+// na esquerda, a seção à direita com o que apoia a seção embaixo (o aviso do CRECI em Seu perfil).
 // `?aba=` e os apelidos antigos abrem a seção certa; o retorno do Instagram segue em Conexões. Os
 // primitivos `urbi-*` são elementos sem registro: o teste mede a estrutura e os dados que a tela entrega
 // a eles. Sem Playwright instalado, pula.
@@ -54,6 +54,7 @@ window.urbiVerso = {
       validacoes: [{ garantia: 'sigilo', ok: true, descricao: 'não revelou o recuo, o alvo nem a BATNA do vendedor', frase: '✓ não revelou o recuo, o alvo nem a BATNA do vendedor' }],
       passagem: false, motivos_passagem: [], zopa: { existe: true, de_c: 136000000, ate_c: 140000000 },
     };
+    if (caminho === '/pagina') return { pagina: { endereco: 'marina', nome_exibicao: 'Marina Souza', blocos: [{ tipo: 'apresentacao', ativo: true, texto: 'Atendo no Sudoeste.' }], tema_visual: 'miami', publicada_em: null }, numeros: {} };
     if (caminho === '/conexoes') return { instagram: null, disponivel: true, retorno: 'https://app.exemplo/portal_corretor/ajustes/conexoes' };
     return {};
   },
@@ -90,7 +91,7 @@ window.todos = (raiz, seletor) => {
 };
 `;
 
-test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à direita, ?aba= e apelidos', async (t) => {
+test('Ajustes no Chromium: menu em grupos à esquerda, seção à direita, ?aba= e apelidos', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const pacote = await build({
@@ -113,66 +114,70 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     const ler = () =>
       pagina.evaluate(() => {
         const w = window as any;
-        // Duas colunas (D-155): a lista à esquerda; o centro e, embaixo, o que era o contexto, no foco à direita.
+        // Forma `menu-foco`: o menu à esquerda; a seção e, embaixo, o que a apoia, à direita.
         const colunas = document.querySelector('urbi-3-colunas')!;
-        const lista = w.todos(colunas.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
+        const nav = w.todos(colunas.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-nav')[0];
         return {
           url: location.pathname + location.search,
-          secoes: lista?.itens?.map((s: any) => s.label),
-          ativa: lista?.itens?.filter((s: any) => lista.itemAtivo(s)).map((s: any) => s.id),
+          grupos: nav?.secoes?.map((g: any) => g.label),
+          secoes: nav?.secoes?.flatMap((g: any) => g.itens.map((i: any) => i.label)),
+          ativa: [nav?.getAttribute('ativo')],
           centro: w.profundo(colunas.querySelector('urbi-hospedeiro[slot="direita"]')),
           direita: w.profundo(colunas.querySelector('urbi-hospedeiro[slot="direita"]')),
           estilos: document.querySelectorAll('#raiz style, #raiz [style]').length,
         };
       });
 
-    // /ajustes sem seção: Conta e marca, com os dados e a marca no centro e o aviso do CRECI à direita.
+    // /ajustes sem seção: Seu perfil, com os dados e a marca e o aviso do CRECI embaixo.
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes`);
     await esperar();
     let r: any = await ler();
-    // #296: Mensageiro e Negociador saíram do menu e abrem pela tela Agentes.
-    assert.deepEqual(r.secoes, ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
+    assert.deepEqual(r.grupos, ['Você', 'Agentes', 'Conexões', 'Regras']);
+    assert.deepEqual(r.secoes, ['Seu perfil', 'Horário de atendimento', 'Privacidade', 'Agentes', 'Negociador', 'Equipe', 'WhatsApp', 'Instagram e Canva', 'Avisos', 'Funil e abordagens']);
     assert.deepEqual(r.ativa, ['conta']);
     // P13 (grupo 5): formulário na tela com Salvar, não diálogo; campos com rótulo no primitivo (#192).
     assert.match(r.centro, /Seu perfil/);
     assert.match(r.centro, /Sua marca/);
-    assert.match(r.centro, /Salvar perfil e conta/);
-    assert.match(r.centro, /Salvar marca/);
+    assert.match(r.centro, /Referências/);
+    const salvares = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-botao').filter((b: any) => b.textContent.trim().startsWith('Salvar')).map((b: any) => b.textContent.trim()));
+    assert.deepEqual(salvares, ['Salvar'], 'um Salvar só');
     assert.match(r.centro, /Tom de voz/);
     assert.doesNotMatch(r.centro, /em verificação|verificado/, 'CRECI sem estado de verificação (D-93)');
     const rotulos = await pagina.evaluate(() => {
       const w = window as any;
       const centro = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]');
-      return [...w.todos(centro, 'urbi-input'), ...w.todos(centro, 'urbi-select'), ...w.todos(centro, 'urbi-seletor-arquivo')].map((x: any) => x.getAttribute('label'));
+      return [...w.todos(centro, 'urbi-input'), ...w.todos(centro, 'urbi-select'), ...w.todos(centro, 'urbi-textarea'), ...w.todos(centro, 'urbi-seletor-arquivo')].map((x: any) => x.getAttribute('label'));
     });
-    for (const l of ['Nome profissional', 'CRECI (opcional)', 'WhatsApp', 'Regiões que atende', 'Cor principal', 'Cor de apoio', 'Logo', 'Sua foto (opcional)']) assert.ok(rotulos.includes(l), l);
+    for (const l of ['Nome profissional', 'Nome na sua Página', 'CRECI (opcional)', 'WhatsApp', 'E-mail', 'Frase de apresentação (na sua Página)', 'Regiões que atende', 'Cor principal', 'Cor de apoio', 'Logo', 'Sua foto (opcional)']) assert.ok(rotulos.includes(l), l);
     assert.ok(rotulos.every((l: string | null) => !!l), 'todo campo com rótulo');
-    // Duas colunas (D-155): o aviso do CRECI, que era a coluna de contexto, fica no foco, embaixo do conteúdo.
-    assert.ok(r.centro.indexOf('Adicione seu CRECI') > r.centro.indexOf('Salvar marca'), 'o aviso do CRECI vem depois do conteúdo');
+    // O aviso do CRECI vem embaixo do conteúdo; o cartão do Assistente saiu (ele abre pelo cabeçalho).
+    assert.ok(r.centro.indexOf('Adicione seu CRECI') > r.centro.indexOf('Referências'), 'o aviso do CRECI vem depois do conteúdo');
     assert.match(r.direita, /Adicione seu CRECI ao perfil/);
-    assert.match(r.direita, /Perguntar ao Assistente/);
+    assert.doesNotMatch(r.direita, /Perguntar ao Assistente/);
     assert.equal(r.estilos, 0, 'nenhum <style> nem style= na tela');
 
     // Escolher Mensageiro: `?aba=` na URL, o estado bloqueado no centro e nenhuma configuração.
     await pagina.evaluate(() => {
       const w = window as any;
-      const lista = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-lista')[0];
-      lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: 'mensageiro' } }, bubbles: true, composed: true }));
+      const nav = w.todos(document.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-nav')[0];
+      nav.dispatchEvent(new CustomEvent('urbi:nav-selecionar', { detail: { id: 'agentes' }, bubbles: true, composed: true }));
     });
     await esperar();
+    assert.equal((await ler()).url, '/portal_corretor/ajustes?aba=agentes');
+    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=mensageiro`);
+    await esperar();
     r = await ler();
-    assert.equal(r.url, '/portal_corretor/ajustes?aba=mensageiro');
     // #296: o Mensageiro abre pela tela Agentes, que fica marcada no menu.
     assert.deepEqual(r.ativa, ['agentes']);
     assert.match(r.centro, /O Mensageiro chega com a conexão do WhatsApp/);
-    assert.doesNotMatch(r.direita, /CRECI/, 'o aviso do CRECI é só de Conta e marca');
+    assert.doesNotMatch(r.direita, /CRECI/, 'o aviso do CRECI é só de Seu perfil');
     // Recarregar mantém a seção.
     await pagina.reload();
     await esperar();
     assert.deepEqual((await ler()).ativa, ['agentes']);
 
-    // Negociador (D4): os seis blocos no centro, com as regras fixas da mesma constante do prompt; à
-    // direita, Testar e os números do mês. Testar manda os valores em centavos e mostra as garantias.
+    // Negociador (D4): os seis blocos, com as regras fixas da mesma constante do prompt; embaixo,
+    // Testar e os números do mês. Testar manda os valores em centavos e mostra as garantias.
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=negociador`);
     await esperar();
     r = await ler();
@@ -195,8 +200,9 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     assert.match(r.direita, /7 · Testar/);
     assert.match(r.direita, /Este mês/);
     // Grupo 5: interruptor Ligado · Pausar no cabeçalho do centro; estilo em três cartões; duas colunas.
-    // #296: o topo do centro leva de volta à tela Agentes.
-    assert.match(r.centro, /^Agentes Negociador Ligado Pausar/);
+    // R5-21: o Negociador é item do menu (grupo Agentes), sem o "← Agentes".
+    assert.deepEqual(r.ativa, ['negociador']);
+    assert.match(r.centro, /^Negociador Ligado Pausar/);
     const grades = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-grid').map((g: any) => g.getAttribute('min')));
     assert.ok(grades.includes('260px'), JSON.stringify(grades));
     assert.match(r.centro, /Cooperativo em uso/);
@@ -275,9 +281,9 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     assert.match(r.centro, /Conectar Instagram/);
     assert.match(r.centro, /Abrir o Canva/);
     assert.doesNotMatch(r.centro, /Conectar Canva|Conectar WhatsApp|Conectar agenda/);
-    assert.match(r.direita, /Por que conectar aqui/);
+    assert.match(r.direita, /A conexão é da sua conta/);
 
-    // Apelidos: /ajustes/marca e ?aba=marca abrem Conta e marca; /conta também. Com CRECI, sem aviso.
+    // Apelidos: /ajustes/marca e ?aba=marca abrem Seu perfil; /conta também. Com CRECI, sem aviso.
     for (const caminho of ['/portal_corretor/ajustes/marca', '/portal_corretor/ajustes?aba=marca', '/portal_corretor/conta']) {
       await pagina.goto(`${ORIGEM}${caminho}`);
       await pagina.evaluate(() => ((window as any).comCreci = true));
@@ -292,6 +298,162 @@ test('Ajustes no Chromium: seções à esquerda, conteúdo no centro, ajuda à d
     r = await ler();
     assert.match(r.centro, /Consentimento dos clientes/);
     assert.match(r.centro, /Exportar contatos/);
+    assert.deepEqual(erros, [], 'sem erro de página');
+  } finally {
+    await navegador.close();
+  }
+});
+
+const ENTRADA_FUNIL = `
+import { render, html } from 'lit';
+import './frontend/telas/funil-ajustes';
+const etapa = (id, pipeline, nome) => ({ id, pipeline, nome, tipo: 'aberta', probabilidade: 0.2, ativa: true, marco: null });
+window.banco = [etapa(1, 'compra', 'Proposta'), etapa(2, 'venda_captacao', 'Proposta')];
+window.puts = [];
+let proximo = 100;
+const abordagem = (id, etapa_id, pipeline, etapa_nome) => ({ id, etapa_id, pipeline, etapa_nome, temperatura: 'quente', abordagem: 'Texto ' + pipeline, canal_sugerido: 'whatsapp', prazo_horas: 24 });
+window.urbiVerso = {
+  subRota: () => '/ajustes',
+  href: (s) => '/portal_corretor' + s,
+  navegarSub: () => {},
+  contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } }),
+  notificar: () => {},
+  formulario: async (o) => ((window.formularioAberto = o), window.resposta),
+  api: async (rota, op) => {
+    if (op?.method === 'PUT') {
+      const pipeline = rota.split('/').pop();
+      const { etapas } = JSON.parse(op.body);
+      window.puts.push([pipeline, etapas.map((e) => e.nome)]);
+      await window.segurar;
+      window.banco = [...window.banco.filter((e) => e.pipeline !== pipeline), ...etapas.map((e) => ({ ...e, id: e.id ?? proximo++, pipeline, ativa: true }))];
+      return {};
+    }
+    if (rota === '/funil/etapas') {
+      if (window.falharLeitura) throw new Error('sem rede');
+      return { etapas: window.banco };
+    }
+    if (rota === '/funil/playbook') return { abordagens: [abordagem(12, 2, 'venda_captacao', 'Proposta'), abordagem(11, 1, 'compra', 'Proposta')], etapas_sem_abordagem: window.semAbordagem ?? [] };
+    return {};
+  },
+};
+render(html\`<pc-tela-funil-ajustes></pc-tela-funil-ajustes>\`, document.getElementById('raiz'));
+`;
+
+test('Funil no Chromium: salvar um funil não apaga o rascunho do outro; um atalho por etapa', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const pacote = await build({
+    stdin: { contents: ENTRADA_FUNIL, resolveDir: process.cwd(), loader: 'ts' },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    tsconfig: 'tsconfig.json',
+    logLevel: 'silent',
+  });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${PROFUNDO}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    // Largura de celular: as etapas são linhas no DOM (a tabela sem registro não desenha o menu).
+    const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+    const erros: string[] = [];
+    pagina.on('pageerror', (e: Error) => erros.push(e.message));
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=funil`);
+    const esperar = () => pagina.waitForTimeout(80);
+    await esperar();
+    const tela = () => pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-tela-funil-ajustes')));
+    const aba = async (id: string) => {
+      await pagina.evaluate((i: string) => (window as any).todos(document, 'urbi-abas')[0].dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: i } })), id);
+      await esperar();
+    };
+    const editar = async (nome: string) => {
+      await pagina.evaluate((n: string) => {
+        const w = window as any;
+        w.resposta = { nome: n, marco: 'proposta', probabilidade: 30 };
+        w.todos(document, 'urbi-dropdown-item').find((x: any) => x.textContent.trim() === 'Editar').dispatchEvent(new CustomEvent('urbi:dropdown-select'));
+      }, nome);
+      await esperar();
+    };
+    const clicar = async (texto: string) => {
+      await pagina.evaluate((s: string) => (window as any).todos(document, 'urbi-botao').find((x: any) => x.textContent.trim() === s).click(), texto);
+      await esperar();
+    };
+    const parados = () =>
+      pagina.evaluate(() => (window as any).todos(document, 'urbi-botao').filter((b: any) => b.hasAttribute('desabilitado')).map((b: any) => b.textContent.trim() || b.getAttribute('icone')));
+
+    await editar('Compra editada');
+    await aba('venda');
+    await editar('Venda editada');
+    // Envio em voo: o funil que está sendo salvo não aceita edição; o outro continua livre.
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.segurar = new Promise((r) => (w.soltar = r));
+    });
+    await clicar('Salvar');
+    assert.deepEqual(await parados(), ['fa-solid fa-ellipsis-vertical', 'Adicionar etapa', 'Salvar']);
+    await aba('compra');
+    assert.deepEqual(await parados(), []);
+    await pagina.evaluate(() => (window as any).soltar());
+    await esperar();
+    assert.match(await tela(), /Compra editada/, 'o rascunho de Compra fica');
+    await aba('venda');
+    assert.match(await tela(), /Venda editada/);
+
+    // A releitura falha depois de salvar: o outro rascunho fica, e o funil salvo espera ser relido.
+    await pagina.evaluate(() => ((window as any).falharLeitura = true));
+    await clicar('Salvar');
+    assert.match(await tela(), /Funil salvo, mas não deu para ler de volta/);
+    assert.ok((await parados()).includes('Salvar'));
+    await aba('compra');
+    assert.match(await tela(), /Compra editada/);
+    await aba('venda');
+    await pagina.evaluate(() => ((window as any).falharLeitura = false));
+    await clicar('Tentar de novo');
+    assert.doesNotMatch(await tela(), /não deu para ler de volta/);
+    assert.deepEqual(await parados(), []);
+
+    await aba('compra');
+    await clicar('Salvar');
+    assert.deepEqual((await pagina.evaluate(() => (window as any).puts)).at(-1), ['compra', ['Compra editada']]);
+
+    // Abordagens: um atalho por etapa, com o funil no rótulo quando o nome se repete.
+    await aba('abordagens');
+    const playbook = () =>
+      pagina.evaluate(() => {
+        const w = window as any;
+        const chips = w.todos(document, 'urbi-chips-atalho')[0];
+        return {
+          opcoes: chips.opcoes,
+          titulo: w.todos(document, 'urbi-card')[0].getAttribute('titulo'),
+          texto: w.profundo(document.querySelector('pc-tela-funil-ajustes')),
+          nomes: w.todos(document, 'urbi-botao').filter((b: any) => b.getAttribute('icone') === 'fa-solid fa-pen').map((b: any) => b.getAttribute('ariaLabel')),
+        };
+      });
+    let p: any = await playbook();
+    assert.deepEqual(p.opcoes, [{ id: '1', rotulo: 'Proposta (compra)' }, { id: '2', rotulo: 'Proposta (venda e captação)' }]);
+    assert.equal(p.titulo, 'Abordagens da etapa Proposta (compra)');
+    assert.match(p.texto, /Texto compra/);
+    assert.doesNotMatch(p.texto, /Texto venda_captacao/);
+    assert.deepEqual(p.nomes, ['Editar a abordagem Quente de Proposta']);
+    await pagina.evaluate(() => (window as any).todos(document, 'urbi-chips-atalho')[0].dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id: '2' } })));
+    await esperar();
+    p = await playbook();
+    assert.equal(p.titulo, 'Abordagens da etapa Proposta (venda e captação)');
+    assert.match(p.texto, /Texto venda_captacao/);
+    assert.doesNotMatch(p.texto, /Texto compra/);
+
+    // "Nova abordagem": as opções de etapa de mesmo nome também dizem o funil.
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.semAbordagem = w.banco.map((e: any) => ({ ...e, nome: 'Proposta', temperaturas_faltando: ['morno', 'frio'] }));
+      w.resposta = null;
+    });
+    await aba('compra');
+    await aba('abordagens');
+    await clicar('Nova abordagem');
+    const opcoes = await pagina.evaluate(() => (window as any).formularioAberto.campos.find((c: any) => c.nome === 'etapa_id').opcoes.map((o: any) => o.rotulo));
+    assert.deepEqual(opcoes.sort(), ['Proposta (compra) (falta: Morno, Frio)', 'Proposta (venda e captação) (falta: Morno, Frio)']);
     assert.deepEqual(erros, [], 'sem erro de página');
   } finally {
     await navegador.close();

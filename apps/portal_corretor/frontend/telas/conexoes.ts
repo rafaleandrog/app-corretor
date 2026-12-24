@@ -3,6 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { chamarApi, data, dataHora, enviar, filtrosNaUrl, gesto, mensagemDeErro } from '../apoio';
+import { fecharMenu } from '../visual.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -70,6 +71,8 @@ export class PcTelaConexoes extends LitElement {
         try {
           const r = await this.vida.esperar(enviar('POST', '/conexoes/instagram/retorno', { code }));
           urbiVerso.notificar(`Instagram conectado${r.usuario ? `: @${r.usuario}` : ''}.`, 'sucesso');
+          // O menu de Ajustes já leu o estado de antes da conexão: relê, como em `desconectar`.
+          window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
           if (r.aviso) await this.vida.esperar(urbiVerso.alertar({ titulo: 'Atenção', mensagem: r.aviso, tipo: 'alerta' }));
         } catch (e) {
           if (this.vida.encerrado(e)) return;
@@ -192,11 +195,16 @@ export class PcTelaConexoes extends LitElement {
         <urbi-prosa papel="dica">Desde ${dataHora(ig.conectado_em)}${ig.token_expira_em ? ` · acesso renovado até ${data(ig.token_expira_em)}` : ''}</urbi-prosa>
         ${ig.ultimo_erro ? html`<urbi-banner variante="alerta">${ig.ultimo_erro}</urbi-banner>` : nothing}
         ${this.teste ? html`<urbi-banner variante=${this.teste.ok ? 'sucesso' : 'erro'}>${this.teste.texto}</urbi-banner>` : nothing}
-        <urbi-linha quebrar>
+        <urbi-linha justificar="fim" alinhar="centro" quebrar>
           ${ig.ultimo_erro
             ? html`<urbi-botao icone="fa-solid fa-rotate" ?carregando=${this.ocupado} @click=${() => this.conectar()}>Reconectar</urbi-botao>`
             : html`<urbi-botao variante="secundario" icone="fa-solid fa-vial" ?carregando=${this.testando} @click=${() => void this.testar()}>Testar publicação</urbi-botao>`}
-          <urbi-botao variante="fantasma" @click=${() => this.desconectar()}>Desconectar</urbi-botao>
+          <urbi-dropdown flutuante>
+            <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis-vertical" title="Mais ações" ariaLabel="Mais ações"></urbi-botao>
+            <urbi-stack slot="menu">
+              <urbi-dropdown-item icone="fa-solid fa-link-slash" @urbi:dropdown-select=${(e: Event) => (fecharMenu(e), void this.desconectar())}>Desconectar</urbi-dropdown-item>
+            </urbi-stack>
+          </urbi-dropdown>
         </urbi-linha>
       </urbi-stack>
     </urbi-card>`;
@@ -234,11 +242,10 @@ interface DadosWhatsapp {
 
 /** O que a tela de WhatsApp diz sobre as conversas no app (P-31 e P-32: bloqueado pela plataforma). */
 export const AVISO_WHATSAPP = 'O WhatsApp pelo app ainda depende da plataforma. Por enquanto o botão da sua Página abre o seu WhatsApp normal.';
-export const MOTIVO_MENSAGEIRO = 'Indisponível até o WhatsApp pelo app chegar.';
 
-// Ajustes › WhatsApp (#389, R4WhatsApp): sem botão de conectar. Situação (número, botão da Página com os
-// cliques dos últimos 30 dias, conversas no app indisponíveis) e duas chaves: "Mostrar o botão do WhatsApp
-// na Página" (o `whatsapp` do bloco Contato, `PUT /pagina`) e "Mensageiro responde no WhatsApp" (desabilitada).
+// Ajustes › WhatsApp (#389; rodada 5): sem botão de conectar. "Situação" (ainda não conectado) e "Botão na
+// Página" (a chave que grava o `whatsapp` do bloco Contato por `PUT /pagina`, o número e os cliques dos
+// últimos 30 dias). Mudar o número é em Seu perfil.
 @customElement('pc-ajustes-whatsapp')
 export class PcAjustesWhatsapp extends LitElement {
   @state() private d: DadosWhatsapp | null = null;
@@ -291,26 +298,25 @@ export class PcAjustesWhatsapp extends LitElement {
     if (!this.d) return html`<urbi-loading></urbi-loading>`;
     const d = this.d;
     return html`<urbi-stack>
-      <urbi-banner variante="info">${AVISO_WHATSAPP}</urbi-banner>
       <urbi-card titulo="Situação" icone="fa-brands fa-whatsapp">
         <urbi-stack>
-          <urbi-linha justificar="entre" quebrar><urbi-prosa papel="secundario">Seu número</urbi-prosa><urbi-prosa>${d.telefone ?? 'Não informado'}</urbi-prosa></urbi-linha>
-          <urbi-linha justificar="entre" quebrar alinhar="centro"><urbi-prosa papel="secundario">Botão na sua Página</urbi-prosa><urbi-badge cor=${d.botao ? 'sucesso' : 'padrao'}>${d.botao ? 'Ligado' : 'Desligado'}</urbi-badge></urbi-linha>
-          <urbi-linha justificar="entre" quebrar><urbi-prosa papel="secundario">Cliques no botão de WhatsApp da sua Página (30 dias)</urbi-prosa><urbi-prosa>${d.cliques === null ? (d.noAr ? 'Ainda sem medição' : 'Página fora do ar') : d.cliques}</urbi-prosa></urbi-linha>
-          <urbi-linha justificar="entre" quebrar alinhar="centro"><urbi-prosa papel="secundario">Conversas no app</urbi-prosa><urbi-badge cor="alerta">Indisponível</urbi-badge></urbi-linha>
-          ${d.telefone ? nothing : html`<urbi-prosa papel="dica">Informe o seu WhatsApp em Seu perfil, porque sem número o botão da Página não aparece.</urbi-prosa>`}
+          <urbi-linha justificar="entre" alinhar="centro" quebrar>
+            <urbi-prosa>Ainda não conectado. Chega em breve.</urbi-prosa>
+            <urbi-badge cor="alerta">Em breve</urbi-badge>
+          </urbi-linha>
+          <urbi-prosa papel="secundario">${AVISO_WHATSAPP}</urbi-prosa>
         </urbi-stack>
       </urbi-card>
-      <urbi-card titulo="Chaves" icone="fa-solid fa-toggle-on">
+      <urbi-card titulo="Botão na Página" icone="fa-solid fa-hand-pointer">
         <urbi-stack>
           <urbi-linha justificar="entre" alinhar="centro" quebrar>
             <urbi-prosa>Mostrar o botão do WhatsApp na Página</urbi-prosa>
             <urbi-toggle .checked=${live(d.botao)} ?disabled=${this.gravando} .ariaLabel=${'Mostrar o botão do WhatsApp na Página'} @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.mostrarBotao(e.detail)}></urbi-toggle>
           </urbi-linha>
-          <urbi-linha justificar="entre" alinhar="centro" quebrar>
-            <urbi-stack expandir><urbi-prosa>Mensageiro responde no WhatsApp</urbi-prosa><urbi-prosa papel="dica">${MOTIVO_MENSAGEIRO}</urbi-prosa></urbi-stack>
-            <urbi-toggle .checked=${false} disabled .ariaLabel=${'Mensageiro responde no WhatsApp (indisponível)'}></urbi-toggle>
-          </urbi-linha>
+          <urbi-linha justificar="entre" quebrar><urbi-prosa papel="secundario">Seu número</urbi-prosa><urbi-prosa>${d.telefone ?? 'Não informado'}</urbi-prosa></urbi-linha>
+          <urbi-linha justificar="entre" quebrar><urbi-prosa papel="secundario">Cliques no botão de WhatsApp da sua Página (30 dias)</urbi-prosa><urbi-prosa>${d.cliques === null ? (d.noAr ? 'Ainda sem medição' : 'Página fora do ar') : d.cliques}</urbi-prosa></urbi-linha>
+          ${d.telefone ? nothing : html`<urbi-prosa papel="dica">Informe o seu WhatsApp em Seu perfil, porque sem número o botão da Página não aparece.</urbi-prosa>`}
+          <urbi-linha justificar="fim"><urbi-botao variante="texto" icone="fa-solid fa-arrow-right" href=${urbiVerso.href('/ajustes?aba=conta')}>Mudar o número em Seu perfil</urbi-botao></urbi-linha>
         </urbi-stack>
       </urbi-card>
     </urbi-stack>`;

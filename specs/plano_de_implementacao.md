@@ -358,7 +358,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | R5-18 | Novo imóvel | R5-17, R5-N4 | M | [x] #462, PR #483 |
 | R5-19 | Estúdio e Nova peça | R5-03, R5-05 | M | #463 |
 | R5-20 | Página | R5-03, R5-N2 | M | [x] #464, PR #480 |
-| R5-21 | Ajustes | R5-03 | M | #465 |
+| R5-21 | Ajustes | R5-03 | M | [x] #465, PR #484 |
 | R5-22 | Agentes e Negociador | R5-21 | M | #466 |
 | R5-30 | Limpeza e conferência geral | todas | M | #467 |
 
@@ -379,7 +379,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 - **R5-13 (#457):** a #458 apaga `pc-ficha-contato-funil` (sem uso) e decide o título da página do cliente; a #460 cuida da página da negociação e do evento `EVENTO_NEGOCIACAO_MUDOU`, que a lista não precisa mais ouvir; o cartão do Funil mostra o título do negócio porque `GET /funil/quadro` não devolve o imóvel.
 - **R5-17 (#461):** "Visitas à ficha" e "Contatos" em 30 dias, que a referência mostra na lateral, dependem de `GET /imoveis/:id/contexto` devolvê-los.
 - **R5-18 (#462):** a lista de proprietários traz só 50 contatos no Novo imóvel, na autorização e na ficha: falta buscar no servidor. Já era assim: se a releitura depois das fotos falha, a característica que a IA viu nelas pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir". Detalhes no painel (#238).
-- **R5-20 (#464):** a #465 (Seu perfil) deve passar a editar o nome e a frase da Página, tirar o nome do formulário Nome e endereço e a linha de "Quem é você" que diz onde se muda cada um; e trocar "Conta e marca" por "Seu perfil" no aviso de CRECI (`avisoCreci`, `frontend/visual.ts`).
+- **R5-21 (#465):** a #466 encontra Agentes e Negociador no menu novo; no celular o título das duas aparece no cabeçalho e de novo na tela. Com a Página fora do ar, "Editar a página" (`telas/pagina.ts`) abre só o endereço, porque o nome passou a Seu perfil. O `manifesto.json` ainda diz "Ajustes › Conexões" em textos de permissão.
 - **R5-05 (#449):** cada tela adota `filtros()` na issue dela (#457, #461, #463, #464) e junta em `aoMudar`, que recebe só o que mudou, os efeitos que já tem (ex.: "Quentes" × temperatura em Clientes: na Lista, com `valor` no campo do formulário; no Funil, onde os dois são campos do mesmo formulário, sem `valor`). Só aparecem cinco atalhos: o que passar disso a tela põe em `mais.campos`. A busca leva rótulo visível ("Buscar"), 18 px a mais que a referência.
 - **Estado da Arte, M4:** o "Pronto quando" não cobre o imóvel por link; o dono decide se entra.
 - **R5-N4 (#452):** falta testar com anúncios reais na instância. Limite conhecido: a contagem das leituras fica em memória (reinício zera).
@@ -423,6 +423,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 23/12/2026 | R5-21 (#465), arco #468 | Ajustes com menu em quatro grupos e frase de estado; Seu perfil com um Salvar só, que relê e grava só o que mudou (inclui nome e frase da Página); Horário na tela e sem o lembrete, que fica em Avisos; Equipe, WhatsApp, Instagram, Avisos e Funil conforme o roteiro. Sem rota, schema, manifesto nem `versao` | #484 | A #466 (R5-22) encontra o menu pronto |
 | 23/12/2026 | R5-18 (#462), arco #468 | Novo imóvel: cartão do link do anúncio, quem vê em duas opções, Finalidade, Endereço e Proprietário na tela, "Para publicar · N de 4" ao lado, IA fora em faixa, prévia sem afirmar publicação. Sem rota, schema, manifesto nem `versao` | #483 | R5-19 (#463) |
 | 23/12/2026 | R5-10 (#454), arco #468 | Início em três abas; Hoje com três números, a lista única "Para você" (decisões, passagens e fila, por urgência e prazo), a agenda de hoje com a tarefa rápida e "Seus agentes hoje"; primeiro uso com os cinco passos; fecha a #429 (D-162). Sem rota, schema, manifesto nem `versao` | #481 | R5-11 (#455) e R5-12 (#456) |
 | 23/12/2026 | R5-20 (#464), arco #468 | Página na forma meio, quatro abas e prévia fixa; números por período; escolha de modelo sem CSS; rascunho guardado por bloco. Sem rota, schema, manifesto nem `versao` | #480 | A #465 leva o nome e a frase da Página a Seu perfil |

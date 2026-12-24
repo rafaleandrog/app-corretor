@@ -9,11 +9,9 @@ const ler = (f: string) => readFileSync(resolve(RAIZ, f), 'utf8');
 
 // I10 (#389): a entrada de Ajustes e as cinco telas.
 
-test('I10: o menu traz as seis entradas na ordem do mockup e os endereços antigos continuam abrindo', async () => {
+test('I10, R5-21: o menu traz as seções na ordem dos grupos e os endereços antigos continuam abrindo', async () => {
   const { MENU_AJUSTES, ABAS_AJUSTES, OPCOES_ABA_AJUSTES, itemDoMenu, ehAbaAjustes } = await import('../comum/ajustes');
-  assert.deepEqual(MENU_AJUSTES.slice(0, 6).map((a) => a.label), ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos']);
-  // Funil, Horário e Privacidade não saem (decisão do dono): ficam depois das seis.
-  assert.deepEqual(MENU_AJUSTES.slice(6).map((a) => a.id), ['funil', 'atendimento', 'privacidade']);
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.id), ['conta', 'atendimento', 'privacidade', 'agentes', 'negociador', 'equipe', 'whatsapp', 'instagram', 'avisos', 'funil']);
   assert.ok(ABAS_AJUSTES.length > 0);
   for (const id of ['conta', 'conexoes', 'negociador', 'mensageiro', 'whatsapp', 'instagram', 'equipe', 'avisos']) assert.ok(ehAbaAjustes(id), id);
   assert.equal(itemDoMenu('conexoes'), 'instagram');
@@ -24,37 +22,37 @@ test('I10: o menu traz as seis entradas na ordem do mockup e os endereços antig
 test('I10: linhas de estado: WhatsApp mostra o número e conversas indisponíveis, nunca "Conectado"', async () => {
   const { linhaDeEstado } = await import('../comum/ajustes');
   assert.equal(linhaDeEstado('whatsapp', { whatsapp: { telefone: '(61) 99999-0000', cliques_30d: 3 } }), '(61) 99999-0000 · conversas no app: indisponível');
-  assert.equal(linhaDeEstado('whatsapp', {}), 'sem número · conversas no app: indisponível');
+  // "sem número" só com a leitura feita e sem telefone; antes dela, a linha descritiva.
+  assert.equal(linhaDeEstado('whatsapp', { whatsapp: { telefone: null, cliques_30d: null } }), 'sem número · conversas no app: indisponível');
+  assert.equal(linhaDeEstado('whatsapp', {}), 'número e botão da Página');
   assert.doesNotMatch(linhaDeEstado('whatsapp', { whatsapp: { telefone: 'x', cliques_30d: 1 } }), /onectado/);
   assert.equal(linhaDeEstado('avisos', { avisos: { ligadas: 3, total: 5 } }), '3 de 5 regras ligadas');
   assert.equal(linhaDeEstado('equipe', { negociador: { ligado: true, estilo: 'firme', conduz_padrao: 'ia' } }), 'Negociador IA · ativo');
 });
 
-test('I10: card "Situação": três linhas (Página, WhatsApp, Agentes), só leitura, e degrada sem dado', async () => {
-  const { linhasDaSituacao } = await import('../comum/ajustes');
-  const l = linhasDaSituacao({
-    pagina: { no_ar: true, imoveis: 4 },
-    whatsapp: { telefone: '(61) 99999-0000', cliques_30d: 0 },
-    agentes: [{ modelo: 'mensageiro', estado: 'em_breve' }, { modelo: 'negociador', estado: 'ligado' }],
-    precisa: 2,
-  });
-  assert.deepEqual(l.map((x) => x.rotulo), ['Página', 'WhatsApp', 'Agentes']);
-  assert.deepEqual([l[0].badge?.texto, l[0].valor], ['No ar', '4 imóveis']);
-  assert.equal(l[1].valor, '(61) 99999-0000 · conversas no app: indisponível');
-  assert.doesNotMatch(l[1].valor, /onectado/);
-  assert.equal(l[2].valor, '1 ligado · 1 em breve · 2 decisões esperam você');
-  const fora = linhasDaSituacao({ pagina: { no_ar: false, imoveis: 4 }, precisa: 1 });
-  assert.deepEqual([fora[0].badge?.texto, fora[0].valor], ['Fora do ar', '']);
-  assert.match(fora[2].valor, /1 decisão espera você$/);
-  const vazio = linhasDaSituacao({});
-  assert.equal(vazio.length, 3);
-  assert.deepEqual([vazio[0].badge, vazio[0].valor], [undefined, '']);
-  assert.equal(vazio[1].valor, 'sem número · conversas no app: indisponível');
-  assert.equal(vazio[2].valor, 'quem trabalha com você');
-  const f = ler('frontend/telas/ajustes.ts');
-  assert.match(f, /titulo="Situação"/);
-  assert.match(f, /publicada_em/);
-  assert.match(f, /marcados_para_pagina/);
+// R5-21: o card "Situação" saiu; o estado fica na linha e no ponto de cada item do menu e na frase do cabeçalho.
+test('R5-21: ponto do menu e frase do cabeçalho; leitura que falhou nunca vira "tudo certo"', async () => {
+  const { indicadorDe, fraseDosAjustes, linhaDeEstado } = await import('../comum/ajustes');
+  const tudo = {
+    instagram: 'conectado' as const,
+    negociador: { ligado: true, estilo: 'firme' as const, conduz_padrao: 'ia' as const },
+    configuracoes: { dias_cliente_parado: 7, validade_selecao_dias: 14 },
+    whatsapp: { telefone: '(61) 99999-0000', cliques_30d: null },
+    avisos: { ligadas: 5, total: 5 },
+    agentes: [{ modelo: 'mensageiro' as const, estado: 'em_breve' as const }, { modelo: 'negociador' as const, estado: 'ligado' as const }],
+    precisa: 0,
+  };
+  assert.equal(fraseDosAjustes({}), '', 'nada lido: sem frase');
+  assert.equal(fraseDosAjustes(tudo), 'Tudo certo.');
+  assert.equal(fraseDosAjustes({ ...tudo, instagram: 'atencao' }), 'Tudo certo. 1 item pede atenção.');
+  assert.equal(fraseDosAjustes({ ...tudo, instagram: 'atencao', precisa: 2 }), 'Tudo certo. 2 itens pedem atenção.');
+  for (const chave of ['instagram', 'negociador', 'configuracoes', 'whatsapp', 'avisos', 'agentes'] as const) {
+    assert.doesNotMatch(fraseDosAjustes({ ...tudo, [chave]: null }), /Tudo certo/, chave);
+  }
+  assert.deepEqual(['agentes', 'negociador', 'whatsapp', 'instagram', 'conta'].map((id) => indicadorDe(id as never, tudo)), ['sucesso', 'sucesso', 'off', 'sucesso', undefined]);
+  assert.equal(indicadorDe('instagram', { instagram: 'atencao' }), 'novo');
+  assert.equal(indicadorDe('negociador', { negociador: null }), undefined);
+  assert.equal(linhaDeEstado('whatsapp', { whatsapp: null }), 'número e botão da Página');
 });
 
 test('I10: o atalho do banner de conversas leva a Ajustes › WhatsApp, com o rótulo do item do menu', async () => {
@@ -65,13 +63,14 @@ test('I10: o atalho do banner de conversas leva a Ajustes › WhatsApp, com o r�
   assert.doesNotMatch(f, /ajustes\/conexoes/);
 });
 
-test('I10: WhatsApp diz que o app está indisponível, tem a chave do Mensageiro desabilitada com o motivo e fala em "cliques no botão de WhatsApp da sua Página"', () => {
+test('I10: WhatsApp diz que o app está indisponível, só tem a chave do botão e fala em "cliques no botão de WhatsApp da sua Página"', () => {
   const f = ler('frontend/telas/conexoes.ts');
   assert.match(f, /O WhatsApp pelo app ainda depende da plataforma\. Por enquanto o botão da sua Página abre o seu WhatsApp normal\./);
+  assert.match(f, /Ainda não conectado\. Chega em breve\./);
   assert.match(f, /Cliques no botão de WhatsApp da sua Página/);
-  assert.match(f, /Mensageiro responde no WhatsApp/);
-  assert.match(f, /<urbi-toggle \.checked=\$\{false\} disabled/);
   assert.match(f, /Mostrar o botão do WhatsApp na Página/);
+  // R5-21: a chave desabilitada do Mensageiro saiu.
+  assert.doesNotMatch(f, /Mensageiro responde no WhatsApp/);
   assert.doesNotMatch(f, /Conectar WhatsApp/);
 });
 

@@ -174,7 +174,7 @@ const CORRIGIDAS: Array<[string, string]> = [
   ['frontend/telas/ficha-empreendimento.ts', 'Material'],
   ['frontend/telas/negociador-ajustes.ts', 'Convidar negociador'],
   ['frontend/telas/negociador-ajustes.ts', '`Minha resposta · ${o.titulo}`'],
-  ['frontend/telas/pagina.ts', 'Nome e endereço'],
+  ['frontend/telas/pagina.ts', 'Endereço da página'],
   ['frontend/telas/selecoes-cliente.ts', 'Nova seleção'],
   ['frontend/telas/selecoes-cliente.ts', 'Pedir ao cliente'],
   ['frontend/telas/corretores.ts', 'Convidar corretor'],
@@ -206,9 +206,10 @@ test('telas corrigidas (#187): o formulário que grava passa por formularioQueSa
     assert.match(fonte, new RegExp(`formularioQueSalva(<[^>]+>)?\\(\\{\\s*titulo: ${t}`), `${arq}: ${titulo}`);
     assert.doesNotMatch(fonte, new RegExp(`urbiVerso\\.formulario(<[^>]+>)?\\(\\{\\s*titulo: ${t}`), `${arq}: ${titulo} ainda abre o formulário solto`);
   }
-  // O envio do Conversas (título calculado) e o editar da Conta (título do chamador) também.
+  // O envio do Conversas (título calculado) também.
   assert.match(raiz('frontend/telas/conversas.ts'), /formularioQueSalva\(\{\s*titulo,\s*campos,/);
-  assert.match(raiz('frontend/telas/conta.ts'), /formularioQueSalva\(\{\s*titulo,\s*campos,/);
+  // R5-21: o Horário de atendimento é formulário na tela (o digitado fica nela se o PUT falhar); conta.ts não abre diálogo.
+  assert.doesNotMatch(raiz('frontend/telas/conta.ts'), /urbiVerso\.formulario\(/);
   // Encerrar (título do ramo) também; em negociacoes.ts não sobra formulário solto.
   assert.match(raiz('frontend/telas/negociacoes.ts'), /formularioQueSalva<Linha>\(\{\s*\.\.\.formulario,/);
   assert.doesNotMatch(raiz('frontend/telas/negociacoes.ts'), /urbiVerso\.formulario\(/);

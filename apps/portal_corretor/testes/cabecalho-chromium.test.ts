@@ -6,7 +6,7 @@ import { montar, ORIGEM, playwright } from './apoio-app-chromium';
 // estado e, no slot `actions`, as ações da tela, Buscar, Assistente e Criar. O corpo não repete o título.
 
 /** Uma entrada por tela, com o título, as ações próprias no computador e os itens do ⋯ no celular (`mais`). */
-const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[]; voltar?: string; frase?: RegExp }[] = [
+const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[]; voltar?: string; noCelular?: string; frase?: RegExp }[] = [
   { endereco: '/', titulo: 'Início', acoes: [], frase: /Bom dia|Boa tarde|Boa noite|Boas-vindas/ },
   { endereco: '/agenda', titulo: 'Início', acoes: [] },
   { endereco: '/para-voce', titulo: 'Para você', acoes: [], voltar: 'Início' },
@@ -20,7 +20,8 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/pagina', titulo: 'Página', acoes: [] },
   { endereco: '/numeros', titulo: 'Conversão', acoes: [] },
   { endereco: '/ajustes', titulo: 'Ajustes', acoes: [] },
-  { endereco: '/ajustes?aba=agentes', titulo: 'Ajustes', acoes: [] },
+  // R5-21: no celular, a seção é uma página, com o nome dela e o Voltar "Ajustes".
+  { endereco: '/ajustes?aba=agentes', titulo: 'Ajustes', noCelular: 'Agentes', acoes: [] },
 ];
 
 /** O que o cabeçalho mostra e o que o corpo da tela escreve como título. */
@@ -77,7 +78,7 @@ test('cabeçalho igual: toda tela do corretor tem título, Buscar, Assistente e 
       await pagina.setViewportSize({ width: 390, height: 844 });
       await pagina.waitForTimeout(200);
       const m = await ler(pagina);
-      assert.equal(m.titulo, tela.titulo);
+      assert.equal(m.titulo, tela.noCelular ?? tela.titulo);
       assert.deepEqual(m.acoes!.slice(-3), ['Buscar', 'Abrir o Assistente', 'Criar'], `${tela.endereco} no celular`);
       assert.deepEqual(m.soIcone.filter((n: string) => n !== 'Mais ações'), ['Buscar', 'Abrir o Assistente']);
       assert.deepEqual(m.mais, tela.mais ?? [], `${tela.endereco} no celular: os itens do ⋯`);
@@ -139,7 +140,8 @@ for (const sub of ['/clientes', '/imoveis']) {
       await pagina.waitForTimeout(150);
       await irPara(pagina, '/ajustes');
       await soltarRespostas(pagina);
-      assert.equal((await ler(pagina)).frase, '');
+      // Ajustes tem a frase dela; a contagem da tela anterior não chega aqui.
+      assert.equal((await ler(pagina)).frase, 'Tudo certo.');
       // De volta à tela, a frase aparece quando o dado chega.
       await irPara(pagina, sub);
       await soltarRespostas(pagina);
@@ -163,7 +165,7 @@ test('cabeçalho: a resposta atrasada da conta anterior não vira frase depois d
     await pagina.waitForTimeout(150);
     await irPara(pagina, '/ajustes');
     await soltarRespostas(pagina);
-    assert.equal((await ler(pagina)).frase, '');
+    assert.equal((await ler(pagina)).frase, 'Tudo certo.');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();
@@ -316,7 +318,7 @@ test('cabeçalho: a contagem de Clientes vira a frase e sai com a tela; o Assist
     assert.match((await ler(pagina)).frase, /1/, 'a contagem que a lista leu');
     await pagina.evaluate(() => (window as any).urbiVerso.navegarSub('/ajustes'));
     await pagina.waitForTimeout(150);
-    assert.equal((await ler(pagina)).frase, '', 'a frase de Clientes não fica em Ajustes');
+    assert.equal((await ler(pagina)).frase, 'Tudo certo.', 'a frase de Clientes não fica em Ajustes');
     await pagina.evaluate(() => (window as any).urbiVerso.navegarSub('/imoveis'));
     await pagina.waitForTimeout(150);
     const clicar = (rotulo: string) => pagina.evaluate((r: string) => (window as any).app.shadowRoot.querySelector(`urbi-shell-page > [slot="actions"] urbi-botao[ariaLabel="${r}"]`).click(), rotulo);
