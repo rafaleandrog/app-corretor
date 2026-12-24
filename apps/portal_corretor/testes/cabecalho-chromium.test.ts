@@ -141,7 +141,7 @@ for (const sub of ['/clientes', '/imoveis']) {
       await irPara(pagina, '/ajustes');
       await soltarRespostas(pagina);
       // Ajustes tem a frase dela; a contagem da tela anterior não chega aqui.
-      assert.doesNotMatch((await ler(pagina)).frase, /\d/);
+      assert.equal((await ler(pagina)).frase, 'Tudo certo.');
       // De volta à tela, a frase aparece quando o dado chega.
       await irPara(pagina, sub);
       await soltarRespostas(pagina);
@@ -165,7 +165,7 @@ test('cabeçalho: a resposta atrasada da conta anterior não vira frase depois d
     await pagina.waitForTimeout(150);
     await irPara(pagina, '/ajustes');
     await soltarRespostas(pagina);
-    assert.doesNotMatch((await ler(pagina)).frase, /\d/);
+    assert.equal((await ler(pagina)).frase, 'Tudo certo.');
     assert.deepEqual(erros, []);
   } finally {
     await navegador.close();
@@ -318,7 +318,7 @@ test('cabeçalho: a contagem de Clientes vira a frase e sai com a tela; o Assist
     assert.match((await ler(pagina)).frase, /1/, 'a contagem que a lista leu');
     await pagina.evaluate(() => (window as any).urbiVerso.navegarSub('/ajustes'));
     await pagina.waitForTimeout(150);
-    assert.doesNotMatch((await ler(pagina)).frase, /\d/, 'a frase de Clientes não fica em Ajustes');
+    assert.equal((await ler(pagina)).frase, 'Tudo certo.', 'a frase de Clientes não fica em Ajustes');
     await pagina.evaluate(() => (window as any).urbiVerso.navegarSub('/imoveis'));
     await pagina.waitForTimeout(150);
     const clicar = (rotulo: string) => pagina.evaluate((r: string) => (window as any).app.shadowRoot.querySelector(`urbi-shell-page > [slot="actions"] urbi-botao[ariaLabel="${r}"]`).click(), rotulo);

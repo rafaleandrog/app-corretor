@@ -179,7 +179,7 @@ conta. Ela recebe um código `NG-0001`, `NG-0002`… e guarda o cliente do negó
 - **Quem conduz:** o **Negociador IA** (o padrão), o **corretor** ou o **negociador humano** (uma
   pessoa convidada pelo corretor, a quem ele atribui a negociação; ver
   [Negociador humano](#negociador-humano)). A negociação nova começa com quem está em **Ajustes ›
-  Agentes › Configurar o Negociador › Quem negocia por padrão**: o Negociador IA ou a pessoa escolhida ali, que já recebe a
+  Negociador › Quem negocia por padrão**: o Negociador IA ou a pessoa escolhida ali, que já recebe a
   negociação atribuída e um aviso. Com o Negociador desligado nos ajustes, a negociação nova começa
   conduzida pelo corretor. A negociação aberta à mão (**Nova proposta**) segue o mesmo padrão; depois
   de aberta, **Assumir** passa a condução a você e **Devolver** a entrega de novo ao Negociador.

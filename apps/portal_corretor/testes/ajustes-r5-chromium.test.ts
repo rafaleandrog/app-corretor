@@ -36,6 +36,8 @@ window.marca = { cor_primaria: '#123456', cor_secundaria: '#abcdef', estilo: 'mo
 window.perfil = { nome: 'Imobiliária Marina', tipo: 'corretor_autonomo', documento: null, creci_juridico: null };
 window.eu = { creci: null, telefone: '+5561999990000', nome_profissional: 'Marina', regioes: 'Lago Sul' };
 window.noAr = true;
+window.admin = false;
+window.prazos = { prazo_primeiro_atendimento_min: 30, dias_cliente_parado: 7, validade_selecao_dias: 15, lembrete_visita_horas: 2 };
 window.pagina = { endereco: 'marina', nome_exibicao: 'Marina Souza', blocos: ${JSON.stringify(BLOCOS)}, tema_visual: 'miami', publicada_em: '2026-11-03T12:00:00.000Z' };
 window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
@@ -54,12 +56,14 @@ window.urbiVerso = {
     if (window.falhas[chave]) throw Object.assign(new Error(window.falhas[chave]), { status: 422, codigo: 'DADOS_INVALIDOS' });
     if (chave === 'GET /conta') return {
       perfil: structuredClone(window.perfil),
-      configuracoes: { prazo_primeiro_atendimento_min: 30, dias_cliente_parado: 7, validade_selecao_dias: 15, lembrete_visita_horas: 2 },
+      configuracoes: structuredClone(window.prazos),
       meu_perfil: structuredClone(window.eu),
+      admin_em_conta_real: window.admin,
     };
     // Como o backend: a linha gravada volta inteira.
     if (chave === 'PUT /conta/meu-perfil') return { ...(window.eu = { ...window.eu, ...JSON.parse(op.body) }), avisos: [] };
     if (chave === 'PUT /conta/perfil') return { ...(window.perfil = { ...window.perfil, ...JSON.parse(op.body) }) };
+    if (chave === 'PUT /conta/configuracoes') return Object.assign(window.prazos, JSON.parse(op.body));
     if (chave === 'GET /estudio/marca') return structuredClone(window.marca);
     if (chave === 'PUT /estudio/marca') return { ...Object.assign(window.marca, JSON.parse(op.body)), vitrine_desatualizada: !window.noAr };
     if (chave === 'POST /estudio/marca/arquivos' || chave === 'POST /estudio/marca/republicar') return { ...structuredClone(window.marca), vitrine_desatualizada: !window.noAr };
@@ -431,6 +435,11 @@ caso('marca que não acompanhou no ar: um aviso só, que some quando a foto, a m
   assert.equal(await noAr(), 0, 'a marca sincronizou tudo');
   await foto(false);
   await esperar(p);
+  // A última falha é a da marca: o botão é o de `pc-tela-marca`, onde está o digitado.
+  await cor('#000003', false);
+  await esperar(p);
+  const donos = await p.evaluate(() => (window as any).todos('urbi-botao').filter((b: any) => b.textContent.trim() === 'Atualizar o que está no ar').map((b: any) => b.getRootNode().host.localName));
+  assert.deepEqual(donos, ['pc-tela-marca']);
   await p.evaluate(() => {
     const w = window as any;
     w.noAr = true;
@@ -455,6 +464,101 @@ caso('Horário de atendimento recusado: a mensagem na tela, o digitado fica e na
   assert.equal(await p.evaluate(() => (window as any).todos('urbi-input-numero')[0].valor), 9);
   assert.deepEqual(await avisos(p), []);
 });
+
+caso('Horário de atendimento: o digitado durante o envio fica e vai no próximo Salvar', '/ajustes?aba=atendimento', async (p) => {
+  const prazos = () => p.evaluate(() => (window as any).todos('urbi-input-numero').map((x: any) => x.valor));
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('Cliente parado depois de (dias)', 9);
+    w.prender('PUT /conta/configuracoes');
+    w.salvar();
+  });
+  await esperar(p);
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('Validade da seleção enviada (dias)', 20);
+    w.soltar();
+  });
+  await esperar(p);
+  assert.deepEqual(await avisos(p), ['Salvo.']);
+  assert.deepEqual(await prazos(), [9, 20]);
+  await p.evaluate(() => {
+    const w = window as any;
+    w.chamadas = [];
+    w.salvar();
+  });
+  await esperar(p);
+  assert.deepEqual(await gravacoes(p), [{ chave: 'PUT /conta/configuracoes', corpo: { prazo_primeiro_atendimento_min: 30, dias_cliente_parado: 9, validade_selecao_dias: 20 } }]);
+  assert.deepEqual(await prazos(), [9, 20]);
+});
+
+caso('a releitura depois de salvar falha: "Salvo." aparece, o digitado fica e não há erro', '/ajustes', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('WhatsApp', '(61) 98888-0000');
+    w.prender('PUT /conta/meu-perfil');
+    w.salvar();
+  });
+  await esperar(p);
+  // A leitura de antes do envio já passou: só a do fim falha.
+  await p.evaluate(() => {
+    const w = window as any;
+    w.digitar('Regiões que atende', 'Durante o envio');
+    w.falhas['GET /conta'] = 'Fora do ar.';
+    w.chamadas = [];
+    w.soltar();
+  });
+  await esperar(p);
+  assert.ok((await p.evaluate(() => (window as any).chamadas as Chamada[])).some((c: Chamada) => c.chave === 'GET /conta'));
+  assert.deepEqual(await avisos(p), ['Salvo.']);
+  assert.deepEqual(await p.evaluate(() => (window as any).todos('urbi-banner[variante="erro"]').length), 0);
+  assert.equal(await valor(p, 'WhatsApp'), '(61) 98888-0000');
+  assert.equal(await valor(p, 'Regiões que atende'), 'Durante o envio');
+});
+
+caso('admin do app em conta real: Salvar grava a conta e nunca o perfil de corretor', '/ajustes', async (p) => {
+  await p.evaluate(() => {
+    const w = window as any;
+    w.admin = true;
+    w.abrir('avisos');
+  });
+  await esperar(p);
+  await p.evaluate(() => (window as any).abrir('conta'));
+  await esperar(p);
+  await p.evaluate(() => {
+    const w = window as any;
+    // O campo está desabilitado; mesmo que mude, não é enviado.
+    w.digitar('WhatsApp', '(61) 98888-0000');
+    w.digitar('Nome da conta', 'Marina Imóveis');
+    w.salvar();
+  });
+  await esperar(p);
+  assert.deepEqual(await chaves(p), ['PUT /conta/perfil']);
+});
+
+for (const [onde, largura, confere] of [
+  ['no celular, quatro linhas ou mais', 390, (n: number) => n >= 4],
+  ['no computador, duas', 1440, (n: number) => n === 2],
+] as const) {
+  caso(`frase gravada de 130 caracteres: ${onde}, e digitar não muda a altura inicial`, '/ajustes?aba=conta', async (p) => {
+    const ROTULO = 'Frase de apresentação (na sua Página)';
+    const linhas = () => p.evaluate(() => Number((window as any).todos('urbi-textarea')[0].getAttribute('rows')));
+    await p.evaluate(() => {
+      const w = window as any;
+      w.pagina.blocos[0].texto = 'x'.repeat(130);
+      // Reabre a seção para ela ler a frase nova.
+      w.todos('pc-tela-conta')[0].remove();
+      const nova = document.createElement('pc-tela-conta');
+      document.getElementById('raiz')!.append(nova);
+    });
+    await esperar(p);
+    const antes = await linhas();
+    assert.ok(confere(antes), `${antes} linhas`);
+    await p.evaluate((r: string) => (window as any).digitar(r, 'y'.repeat(900)), ROTULO);
+    await esperar(p);
+    assert.equal(await linhas(), antes);
+  }, largura);
+}
 
 caso('cada seção: até quatro cartões na direita, sem style=, e o cabeçalho com a frase de estado', '/ajustes', async (p) => {
   for (const aba of ['conta', 'atendimento', 'privacidade', 'equipe', 'whatsapp', 'instagram', 'avisos']) {

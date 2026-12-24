@@ -329,6 +329,15 @@ test('Agentes no Chromium: menu, grade, detalhe, ?agente=, PATCH com a versão, 
     assert.equal(r.url, '/portal_corretor/ajustes?aba=agentes');
     assert.match(r.centro, /^Agentes Você decide o que cada um faz sozinho/);
 
+    // "← Agentes" no Mensageiro volta para a tela Agentes.
+    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=mensageiro`);
+    await esperar();
+    await clicarBotao('Agentes');
+    await esperar();
+    r = await ler();
+    assert.equal(r.url, '/portal_corretor/ajustes?aba=agentes');
+    assert.match(r.centro, /^Agentes Você decide o que cada um faz sozinho/);
+
     // IA indisponível na instância: a frase no cartão do Negociador.
     await pagina.addInitScript(() => ((window as any).semIa = true));
     await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=agentes`);

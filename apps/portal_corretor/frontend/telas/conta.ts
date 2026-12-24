@@ -5,6 +5,7 @@ import { formatarTelefone } from '../../comum/crm';
 import { validarMeuPerfil, validarPerfilConta } from '../../comum/conta';
 import type { Bloco } from '../../comum/pagina';
 import { chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
+import { celular } from '../moldura.js';
 import { fundir, type PcTelaMarca } from './marca.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -40,6 +41,12 @@ interface NaPagina {
   frase: string;
 }
 
+/** Os dois prazos de Horário de atendimento, em dias. */
+interface Prazos {
+  parado: number | null;
+  selecao: number | null;
+}
+
 interface PaginaLida {
   endereco: string;
   nome_exibicao: string;
@@ -52,6 +59,14 @@ const naPaginaDe = (p: PaginaLida): NaPagina => ({ nome: p.nome_exibicao, frase:
 const fraseDesligadaEm = (p: PaginaLida) => p.blocos.some((b) => b.tipo === 'apresentacao' && !b.ativo);
 const LIMITE_NOME_PAGINA = 120;
 const LIMITE_FRASE = 1500;
+const MAX_LINHAS_FRASE = 60;
+
+/** As linhas que o texto ocupa, por estimativa: o `auto-resize` só age ao digitar, não no valor já gravado. */
+function linhasDaFrase(texto: string): number {
+  const porLinha = celular() ? 36 : 110;
+  const linhas = texto.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / porLinha)), 0);
+  return Math.min(Math.max(2, linhas), MAX_LINHAS_FRASE);
+}
 
 const TIPOS = [
   { valor: 'corretor_autonomo', rotulo: 'Corretor autônomo' },
@@ -116,7 +131,9 @@ export class PcTelaConta extends LitElement {
   @state() private fraseDesligada = false;
   /** O que foi lido (ou gravado) por último: só o que difere disto vai no `PUT /pagina`. */
   private naPaginaLida: NaPagina | null = null;
-  @state() private dias: { parado: number | null; selecao: number | null } | null = null;
+  @state() private dias: Prazos | null = null;
+  /** Os prazos lidos (ou enviados) por último: o que difere disto é o que o corretor mudou. */
+  private diasLidos: Prazos | null = null;
   /**
    * A conta em que a tela nasceu (a troca de conta a recria). Toda continuação passa por `vida.esperar`:
    * trocada a conta com o formulário aberto ou o PUT em voo, nada é gravado, avisado nem relido.
@@ -134,7 +151,9 @@ export class PcTelaConta extends LitElement {
       const pagina = this.parte === 'conta' ? this.carregarPagina() : Promise.resolve();
       this.receber(await this.vida.esperar(chamarApi('/conta')));
       const c = this.dados!.configuracoes;
-      this.dias = { parado: c.dias_cliente_parado, selecao: c.validade_selecao_dias };
+      const dias: Prazos = { parado: c.dias_cliente_parado, selecao: c.validade_selecao_dias };
+      this.dias = this.dias && this.diasLidos ? fundir(this.dias, this.diasLidos, dias) : dias;
+      this.diasLidos = dias;
       await this.vida.esperar(pagina);
     } catch (e) {
       if (this.vida.encerrado(e)) return;
@@ -327,6 +346,7 @@ export class PcTelaConta extends LitElement {
         dias_cliente_parado: dias.parado,
         validade_selecao_dias: dias.selecao,
       }));
+      this.diasLidos = dias;
       urbiVerso.notificar('Salvo.', 'sucesso');
       window.dispatchEvent(new CustomEvent('pc-ajustes-mudou'));
       await this.carregar();
@@ -392,7 +412,7 @@ export class PcTelaConta extends LitElement {
           <urbi-prosa papel="dica">${TEXTO_NOMES}</urbi-prosa>
           <urbi-prosa papel="dica">${TEXTO_CRECI}</urbi-prosa>
           ${naPagina
-            ? html`<urbi-textarea label="Frase de apresentação (na sua Página)" rows="2" auto-resize max-rows="60" valor=${naPagina.frase}
+            ? html`<urbi-textarea label="Frase de apresentação (na sua Página)" rows=${linhasDaFrase(this.naPaginaLida?.frase ?? '')} auto-resize max-rows=${MAX_LINHAS_FRASE} valor=${naPagina.frase}
                 @urbi:input-change=${(e: CustomEvent) => this.mudarPagina('frase', String(e.detail.valor ?? ''))}></urbi-textarea>
                 ${this.fraseDesligada ? html`<urbi-prosa papel="dica">${TEXTO_FRASE_DESLIGADA}</urbi-prosa>` : nothing}`
             : nothing}

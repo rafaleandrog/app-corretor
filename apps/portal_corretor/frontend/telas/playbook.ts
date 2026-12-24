@@ -54,6 +54,13 @@ export class PcPlaybook extends LitElement {
     void formularioEnviar(`${a.etapa_nome} · ${temperatura(a.temperatura)}`, this.campos(a), 'PUT', `/funil/playbook/${a.id}`, undefined, { gesto: this.vida }).then((r) => (r ? this.carregar() : undefined));
   }
 
+  /** O nome da etapa; o mesmo nome existe nos dois funis, e aí o rótulo diz qual é. */
+  private rotuloEtapa(nome: string, pipeline: string) {
+    const todas = [...this.dados!.abordagens, ...this.dados!.etapas_sem_abordagem];
+    const funis = new Set(todas.filter((e) => (e.etapa_nome ?? e.nome) === nome).map((e) => e.pipeline));
+    return funis.size > 1 ? `${nome} (${NOME_FUNIL[pipeline] ?? pipeline})` : String(nome);
+  }
+
   private nova() {
     const etapas = this.dados!.etapas_sem_abordagem;
     void formularioEnviar(
@@ -62,7 +69,11 @@ export class PcPlaybook extends LitElement {
         {
           nome: 'etapa_id', tipo: 'selecao', rotulo: 'Etapa', obrigatorio: true,
           // A etapa aparece enquanto faltar abordagem para alguma temperatura; o rótulo diz quais.
-          opcoes: etapas.map((e) => ({ valor: String(e.id), rotulo: Array.isArray(e.temperaturas_faltando) && e.temperaturas_faltando.length < 3 ? `${e.nome} (falta: ${e.temperaturas_faltando.map((t: string) => temperatura(t)).join(', ')})` : e.nome })),
+          opcoes: etapas.map((e) => {
+            const nome = this.rotuloEtapa(e.nome, e.pipeline);
+            const falta = Array.isArray(e.temperaturas_faltando) && e.temperaturas_faltando.length < 3 ? e.temperaturas_faltando : null;
+            return { valor: String(e.id), rotulo: falta ? `${nome} (falta: ${falta.map((t: string) => temperatura(t)).join(', ')})` : nome };
+          }),
         },
         { nome: 'temperatura', tipo: 'selecao', rotulo: 'Temperatura', valor: 'morno', opcoes: opcoesChip('temperatura').reverse() },
         ...this.campos(),
@@ -95,12 +106,10 @@ export class PcPlaybook extends LitElement {
     if (!this.dados) return html`<urbi-loading></urbi-loading>`;
     // As etapas do funil de compra primeiro; dentro de cada funil, a ordem que o servidor manda.
     const ordenadas = [...this.dados.abordagens].sort((a, b) => Number(a.pipeline !== 'compra') - Number(b.pipeline !== 'compra'));
-    // Um atalho por etapa (`etapa_id`): o mesmo nome existe nos dois funis, e aí o rótulo diz qual é.
-    const todas = [...this.dados.abordagens, ...this.dados.etapas_sem_abordagem];
-    const repetido = (nome: string) => new Set(todas.filter((e) => (e.etapa_nome ?? e.nome) === nome).map((e) => e.pipeline)).size > 1;
+    // Um atalho por etapa (`etapa_id`).
     const etapas = [...new Map(ordenadas.map((a) => [String(a.etapa_id), {
       id: String(a.etapa_id),
-      rotulo: repetido(a.etapa_nome) ? `${a.etapa_nome} (${NOME_FUNIL[a.pipeline] ?? a.pipeline})` : String(a.etapa_nome),
+      rotulo: this.rotuloEtapa(a.etapa_nome, a.pipeline),
     }])).values()];
     const escolhida = etapas.find((e) => e.id === this.etapa) ?? etapas[0];
     return html`<urbi-card titulo=${escolhida ? `Abordagens da etapa ${escolhida.rotulo}` : 'Abordagens por etapa e temperatura'} icone="fa-solid fa-route">

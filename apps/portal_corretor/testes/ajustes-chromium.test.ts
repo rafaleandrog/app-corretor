@@ -318,7 +318,7 @@ window.urbiVerso = {
   navegarSub: () => {},
   contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } }),
   notificar: () => {},
-  formulario: async () => window.resposta,
+  formulario: async (o) => ((window.formularioAberto = o), window.resposta),
   api: async (rota, op) => {
     if (op?.method === 'PUT') {
       const pipeline = rota.split('/').pop();
@@ -332,7 +332,7 @@ window.urbiVerso = {
       if (window.falharLeitura) throw new Error('sem rede');
       return { etapas: window.banco };
     }
-    if (rota === '/funil/playbook') return { abordagens: [abordagem(12, 2, 'venda_captacao', 'Proposta'), abordagem(11, 1, 'compra', 'Proposta')], etapas_sem_abordagem: [] };
+    if (rota === '/funil/playbook') return { abordagens: [abordagem(12, 2, 'venda_captacao', 'Proposta'), abordagem(11, 1, 'compra', 'Proposta')], etapas_sem_abordagem: window.semAbordagem ?? [] };
     return {};
   },
 };
@@ -442,6 +442,18 @@ test('Funil no Chromium: salvar um funil não apaga o rascunho do outro; um atal
     assert.equal(p.titulo, 'Abordagens da etapa Proposta (venda e captação)');
     assert.match(p.texto, /Texto venda_captacao/);
     assert.doesNotMatch(p.texto, /Texto compra/);
+
+    // "Nova abordagem": as opções de etapa de mesmo nome também dizem o funil.
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.semAbordagem = w.banco.map((e: any) => ({ ...e, nome: 'Proposta', temperaturas_faltando: ['morno', 'frio'] }));
+      w.resposta = null;
+    });
+    await aba('compra');
+    await aba('abordagens');
+    await clicar('Nova abordagem');
+    const opcoes = await pagina.evaluate(() => (window as any).formularioAberto.campos.find((c: any) => c.nome === 'etapa_id').opcoes.map((o: any) => o.rotulo));
+    assert.deepEqual(opcoes.sort(), ['Proposta (compra) (falta: Morno, Frio)', 'Proposta (venda e captação) (falta: Morno, Frio)']);
     assert.deepEqual(erros, [], 'sem erro de página');
   } finally {
     await navegador.close();
