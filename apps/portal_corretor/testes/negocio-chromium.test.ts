@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
+import { DESCRICAO_GARANTIA } from '../comum/negociador';
 import { montar, ORIGEM, playwright } from './apoio-app-chromium';
 
 // A página do Negócio (rodada 5, #460; roteiro § 3.7) no app inteiro, no Chromium: os quatro cartões, o cartão Sua decisão
@@ -172,8 +173,8 @@ test('Negócio: o cartão Sua decisão em cada estado da tabela do roteiro, com 
   await noNegocio(t, async (pagina) => {
     const ver = (mais: any, opcoes = {}) => pagina.evaluate(async ([m, o]: any) => {
       const w = window as any;
-      const { propostas, sugestao, ...resto } = m;
-      w.negociar(1, { ...resto, ...(propostas ? { propostas: propostas(w) } : {}), ...(sugestao ? { sugestao: { ...w.SUGESTAO, ...sugestao } } : {}) }, o);
+      const { sugestao, ...resto } = m;
+      w.negociar(1, { ...resto, ...(o.propostas ? { propostas: o.propostas } : {}), ...(sugestao ? { sugestao: { ...w.SUGESTAO, ...sugestao } } : {}) }, o);
       await w.abrir(1);
       return { ...w.decisao(), sub: w.pagina().sub, menuDaPagina: w.pagina().menu, cartoes: w.fundo('urbi-card').map((c: any) => c.getAttribute('titulo')), banner: w.fundo('urbi-banner').map(w.texto).join(' ') };
     }, [mais, opcoes]);
@@ -198,10 +199,11 @@ test('Negócio: o cartão Sua decisão em cada estado da tabela do roteiro, com 
     assert.match(r.texto, /Conferido: dentro do passo · não cita valor secreto/);
     assert.equal(r.banner, '');
 
-    r = await ver({ sugestao: { bloqueado_por: ['PASSO_ACIMA_DO_LIMITE'], validacoes: [{ ok: false, descricao: 'passo acima do limite' }] } });
+    r = await ver({ sugestao: { bloqueado_por: ['PASSO_ACIMA_DO_LIMITE'], validacoes: [{ garantia: 'piso', ok: false, descricao: DESCRICAO_GARANTIA.piso }, { garantia: 'sigilo', ok: true, descricao: DESCRICAO_GARANTIA.sigilo }] } });
     assert.deepEqual([r.botoes, r.menu], [['*Editar', '-Enviar', '-Fazer agora'], [NOVA, LEVAR, REGISTRAR, 'Descartar']], 'sugestão bloqueada');
     assert.match(r.banner, /Bloqueada pelas regras do mandato/);
-    assert.match(r.texto, /Não passou: passo acima do limite/);
+    assert.match(r.texto, /Conferido: não revelou o recuo, o alvo nem a BATNA do vendedor Não passou: contraproposta sem valor ou abaixo do ponto de recuo/);
+    assert.doesNotMatch(r.texto, /Não passou: não/);
 
     r = await ver({ estado: 'aguardando_proprietario' });
     assert.equal(r.titulo, 'O acordo está com o proprietário');
@@ -222,9 +224,17 @@ test('Negócio: o cartão Sua decisão em cada estado da tabela do roteiro, com 
     assert.equal(r.titulo, 'Carla está conduzindo');
     assert.deepEqual([r.botoes, r.menu], [[`*${PEDIR}`, NOVA], [LEVAR, REGISTRAR]], 'conduzida por negociador humano');
 
-    r = await ver({ estado: 'aguardando_cliente' });
+    // A última é do vendedor: espera o cliente.
+    const doVendedor = await pagina.evaluate(() => (window as any).PROPOSTAS.slice(0, 2));
+    r = await ver({ estado: 'aguardando_cliente' }, { propostas: doVendedor });
     assert.equal(r.titulo, 'Esperando a resposta de Ana');
+    assert.match(r.sub, /a vez é do cliente/);
     assert.deepEqual(r.menuDaPagina, ['Assumir', 'Encerrar como ganha', 'Encerrar como perdida']);
+
+    r = await ver({ estado: 'pausada' });
+    assert.equal(r.titulo, 'Negociação pausada');
+    assert.deepEqual([r.botoes, r.menu], [[`*${PEDIR}`, NOVA], [LEVAR, REGISTRAR]], 'pausada');
+    assert.match(r.sub, /^Rodada 3 de 6 · pausada/);
 
     for (const estado of ['ganha', 'perdida']) {
       r = await ver({ estado });
@@ -403,7 +413,7 @@ test('Clique duplo não leva, envia nem encerra duas vezes, nem com a releitura 
   });
 });
 
-test('Resposta que chega depois da troca de negociação, da volta à lista ou da troca de conta não aparece nem grava na outra', async (t) => {
+test('Resposta que chega depois da troca de negociação, da volta à lista ou da troca de conta só avisa, com o nome da cliente, e não aparece nem grava na outra', async (t) => {
   await noNegocio(t, async (pagina) => {
     const r: any = await pagina.evaluate(async () => {
       const w = window as any;
@@ -456,10 +466,272 @@ test('Resposta que chega depois da troca de negociação, da volta à lista ou d
     assert.equal(confirmacao, 0);
     assert.equal(Object.keys(saidas).length, 6);
     for (const [nome, e] of Object.entries<any>(saidas)) {
-      assert.deepEqual([e.escritas, e.avisos, e.alertas, e.ana, e.igual], [1, [], [], false, true], nome);
+      // Trocada a conta, silêncio; na mesma conta, o resultado é dito, com o nome da cliente e sem diálogo.
+      const dito = nome.startsWith('conta') ? [] : [nome.endsWith('com falha') ? 'Ana Ribeiro: Não foi possível enviar. Não foi possível concluir agora. Tente de novo; se continuar, avise a equipe pelo botão de ajuda.' : 'Ana Ribeiro: Contraproposta enviada pelo portal do cliente.'];
+      assert.deepEqual([e.escritas, e.avisos, e.alertas, e.ana, e.igual], [1, dito, [], false, true], nome);
       if (nome.startsWith('outra')) assert.equal(e.titulo, 'Bruno Lima · Sala comercial');
     }
   }, { varias: true });
+});
+
+test('Oferta registrada à mão em `aguardando_cliente` pede decisão: cartão, cabeçalho e selo contam a mesma história', async (t) => {
+  const ver = (pagina: any, casos: [string, any][]) => pagina.evaluate(async (cs: any) => {
+    const w = window as any;
+    const saida: any = {};
+    for (const [nome, mais] of cs) {
+      w.negociar(1, { estado: 'aguardando_cliente', ...mais });
+      await w.abrir(1);
+      const d = w.decisao();
+      saida[nome] = { titulo: d.titulo, botoes: d.botoes, texto: d.texto, sub: w.pagina().sub, selo: w.linhas('Rodadas')[0] };
+    }
+    return saida;
+  }, casos);
+  await noNegocio(t, async (pagina) => {
+    const r: any = await ver(pagina, [['ia', {}], ['corretor', { conduzida_por: 'corretor' }], ['ativa', { estado: 'ativa' }]]);
+    for (const nome of ['ia', 'corretor']) {
+      assert.equal(r[nome].titulo, 'Ana Ribeiro ofereceu R$ 1.390.000', nome);
+      assert.deepEqual(r[nome].botoes, ['*Levar ao proprietário', 'Nova contraproposta'], nome);
+      assert.match(r[nome].sub, /a vez é sua/, nome);
+      assert.match(r[nome].selo, /Espera você/, nome);
+      assert.doesNotMatch(r[nome].texto, /O Negociador parou aqui/, nome);
+    }
+    assert.equal(r.ativa.titulo, 'O Negociador está conduzindo');
+    assert.match(`${r.ativa.sub} ${r.ativa.selo}`, /a vez é do Negociador.*Espera o Negociador/);
+  });
+  await noNegocio(t, async (pagina) => {
+    const meu = { negociador_nome: 'Carla', negociador_usuario_id: 1 };
+    const r: any = await ver(pagina, [['meu', { ...meu, conduzida_por: 'humano' }], ['doCorretor', { ...meu, conduzida_por: 'corretor' }]]);
+    assert.equal(r.meu.titulo, 'Ana Ribeiro ofereceu R$ 1.390.000');
+    assert.deepEqual(r.meu.botoes, ['*Nova contraproposta']);
+    assert.match(`${r.meu.sub} ${r.meu.selo}`, /a vez é sua.*Espera você/);
+    assert.equal(r.doCorretor.titulo, 'O corretor está conduzindo');
+    assert.match(`${r.doCorretor.sub} ${r.doCorretor.selo}`, /a vez é do corretor.*Espera o corretor/);
+  }, { papeis: ['negociador'] });
+});
+
+test('Prazo e preço: decidida, a proposta não vence mais; "é o preço pedido" só com o valor igual; os botões de mostrar dizem o quê', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const saida: any = {};
+      const ver = async (nome: string, valor_c: number, estado: string, mais = {}) => {
+        w.negociar(1, { propostas: [w.oferta(13, 3, valor_c, { estado, validade_ate: '2026-12-23T21:00:00Z' })], ...mais });
+        await w.abrir(1);
+        saida[nome] = `${w.pagina().sub} ${w.decisao().texto} ${w.linhas('Rodadas')[0]}`;
+      };
+      await ver('recusada', 139000000, 'recusada');
+      await ver('aceita', 139000000, 'aceita', { estado: 'aguardando_proprietario' });
+      await ver('vencida', 139000000, 'recusada', { resumo: { proposta_vale_ate: '2026-12-22T21:00:00Z' } });
+      await ver('igual', 145000000, 'registrada');
+      await ver('quase', 144900000, 'registrada');
+      await ver('acima', 145100000, 'registrada');
+      const nomes = () => w.fundo('urbi-botao', w.cartao('O que o proprietário aceita')).map((b: any) => b.getAttribute('ariaLabel')).filter(Boolean);
+      saida.fechados = nomes();
+      w.tocar('mostrar os dois');
+      w.tocar('mostrar');
+      await w.espera();
+      saida.abertos = nomes();
+      return saida;
+    });
+    for (const nome of ['recusada', 'aceita', 'vencida']) assert.doesNotMatch(r[nome], /vence|vale até/, nome);
+    assert.match(r.igual, /vence hoje, 18h.*É o preço pedido\./);
+    assert.match(r.quase, /Menos de 1% abaixo do preço pedido\./);
+    assert.match(r.acima, /Menos de 1% acima do preço pedido\./);
+    assert.deepEqual(r.fechados, ['mostrar os dois: alvo e mínimo aceito', 'mostrar: BATNA do vendedor']);
+    assert.deepEqual(r.abertos, ['esconder: alvo e mínimo aceito', 'esconder: BATNA do vendedor']);
+  });
+});
+
+test('Fora da tela: cada gravação diz o resultado uma vez, o Fazer agora recebe o link, e nenhum aviso traz o mandato', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const saida: any = {};
+      const acordo = { estado: 'aguardando_proprietario', propostas: [w.oferta(21, 1, 139000000, { estado: 'aceita' })] };
+      window.open = (() => (w.janela = { fechada: false, location: { href: '' }, close() { this.fechada = true; } })) as any;
+      const base = w.urbiVerso.api;
+      w.urbiVerso.api = async (rota: string, o?: any) =>
+        rota === '/negociador/negociadores' ? { dados: [{ usuario_id: 8, email: 'carla@exemplo.com', tem_papel: true }] }
+          : rota.startsWith('/negociador/atribuicoes?') ? { dados: [{ id: 31 }, { id: 32 }] } : base(rota, o);
+      const fazer = async (nome: string, mais: any, rotulo: string, { valores = null, gravar = () => ({ ok: true }), clicar = null }: any = {}) => {
+        w.negociar(1, mais);
+        w.negociar(2);
+        w.dialogos = 0;
+        w.urbiVerso.formulario = async () => (w.dialogos++, valores);
+        await w.abrir(1);
+        w.escritas = [];
+        w.avisos = [];
+        w.alertas = [];
+        w.janela = null;
+        w.AO_GRAVAR = gravar;
+        const soltar = w.prender((m: string) => m !== 'GET');
+        if (clicar) await clicar(); else w.tocar(rotulo);
+        await w.espera(40);
+        w.urbiVerso.navegarSub('/clientes?visao=negociacoes&item=2');
+        await w.espera(120);
+        const antes = w.dom();
+        soltar();
+        await w.espera(120);
+        saida[nome] = { escritas: w.escritas.length, avisos: w.avisos, alertas: w.alertas, igual: antes === w.dom(), dialogos: w.dialogos, janela: w.janela && [w.janela.fechada, w.janela.location.href] };
+      };
+      const LINK = () => ({ id: 50, link: 'https://wa.me/55?text=Ana', texto: 'Ana' });
+      const BARRADA = () => { throw Object.assign(new Error('O recuo é R$ 1.324.680.'), { status: 422, codigo: 'MOVIMENTO_BLOQUEADO', detalhes: ['ABAIXO_DO_RECUO: R$ 1.324.680'] }); };
+      const contra = { valor: '1.400.000', canal: 'wa_me' };
+      const sugerida = { sugestao: w.SUGESTAO };
+      await fazer('fazerAgora', sugerida, 'Fazer agora', { gravar: LINK });
+      await fazer('fazerAgoraRecusado', sugerida, 'Fazer agora', { gravar: BARRADA });
+      await fazer('nova', {}, 'Nova contraproposta', { valores: contra, gravar: LINK });
+      await fazer('novaBarrada', {}, 'Nova contraproposta', { valores: contra, gravar: BARRADA });
+      await fazer('novaSemResposta', {}, 'Nova contraproposta', { valores: contra, gravar: () => { throw new TypeError('Failed to fetch'); } });
+      await fazer('levar', {}, 'Levar ao proprietário');
+      await fazer('descartar', sugerida, 'Descartar');
+      await fazer('editar', sugerida, 'Editar', { valores: { valor: '1.420.000', mensagem: 'Oi' } });
+      await fazer('decisao', acordo, 'Recusa');
+      await fazer('contraDono', acordo, 'Contraproposta do proprietário', { valores: { valor: '1.420.000' } });
+      await fazer('perdida', {}, 'Encerrar como perdida', { valores: { motivo: 'preco' } });
+      await fazer('assumir', {}, 'Assumir');
+      await fazer('devolver', { conduzida_por: 'corretor' }, 'Devolver ao Negociador');
+      await fazer('oferta', {}, 'Registrar oferta do cliente', { valores: { valor: '1.390.000' } });
+      await fazer('sugestao', {}, 'Pedir sugestão ao Negociador', { valores: {}, gravar: () => ({ passagem: true, motivos_passagem: [{ descricao: 'oferta abaixo do ponto de recuo' }] }) });
+      await fazer('atribuir', {}, 'Atribuir a um negociador', { valores: { usuario_id: '8' } });
+      await fazer('retirar', { conduzida_por: 'humano', negociador_usuario_id: 8 }, 'Retirar do negociador');
+      await fazer('mandato', {}, '', { clicar: async () => { w.tocar('Editar', w.cartao('O que o proprietário aceita')); await w.espera(60); w.tocar('Salvar mandato'); } });
+      return saida;
+    });
+    const ESPERADO: Record<string, string> = {
+      fazerAgora: 'Contraproposta registrada: envie a mensagem na janela do WhatsApp.',
+      fazerAgoraRecusado: 'Não foi possível enviar. As regras do mandato barraram: abra a negociação para ajustar.',
+      nova: 'Contraproposta registrada: envie a mensagem na janela do WhatsApp.',
+      novaBarrada: 'Não foi possível enviar a contraproposta. As regras do mandato barraram: abra a negociação para ajustar.',
+      novaSemResposta: 'A resposta não chegou, e o que você enviou pode ter entrado. Abra a negociação e confira antes de repetir.',
+      levar: 'A oferta foi levada ao proprietário.',
+      descartar: 'Sugestão descartada.',
+      editar: 'Contraproposta enviada pelo portal do cliente.',
+      decisao: 'Decisão do proprietário registrada.',
+      contraDono: 'Decisão do proprietário registrada.',
+      perdida: 'Negociação encerrada como perdida.',
+      assumir: 'Você assumiu a negociação.',
+      devolver: 'Negociação devolvida ao Negociador.',
+      oferta: 'Oferta do cliente registrada.',
+      sugestao: 'O Negociador passou a negociação a você.',
+      atribuir: 'Negociação atribuída.',
+      retirar: 'A negociação voltou para você.',
+      mandato: 'Mandato salvo.',
+    };
+    assert.deepEqual(Object.keys(r), Object.keys(ESPERADO));
+    for (const [nome, e] of Object.entries<any>(r)) {
+      assert.deepEqual([e.avisos, e.alertas, e.igual, e.escritas], [[`Ana Ribeiro: ${ESPERADO[nome]}`], [], true, nome === 'retirar' ? 2 : 1], nome);
+      assert.ok(e.dialogos <= 1, `${nome}: o formulário não reabre na outra`);
+      assert.doesNotMatch(e.avisos.join(' '), /\b(recuo|alvo|BATNA)\b|1\.324/i, nome);
+    }
+    for (const nome of ['fazerAgora', 'nova']) assert.deepEqual(r[nome].janela, [false, 'https://wa.me/55?text=Ana'], `${nome}: a janela aberta recebe o link`);
+    for (const nome of ['fazerAgoraRecusado', 'novaBarrada', 'novaSemResposta']) assert.deepEqual(r[nome].janela, [true, ''], nome);
+  });
+});
+
+test('Um envio por vez é da negociação: ir a outra e voltar mantém os botões ocupados até o envio terminar, e o fim de outro não os solta', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const ir = async (id: number) => (w.urbiVerso.navegarSub(`/clientes?visao=negociacoes&item=${id}`), await w.espera(120));
+      const ocupado = () => w.achada('Assumir', w.cartao('Resumo')).hasAttribute('desabilitado');
+      w.negociar(1);
+      w.negociar(2);
+      await w.abrir(1);
+      const soltar: Record<string, () => void> = {};
+      const presas: Record<string, Promise<void>> = {};
+      for (const id of ['1', '2']) presas[id] = new Promise((ok) => (soltar[id] = ok));
+      w.PRENDER = (m: string, c: string) => (m === 'POST' ? presas[c.split('/')[2]] : null);
+      const saida: any = {};
+      w.tocar('Assumir', w.cartao('Resumo'));
+      await ir(2);
+      saida.outraLivre = ocupado();
+      w.tocar('Assumir', w.cartao('Resumo'));
+      await ir(1);
+      saida.voltou = ocupado();
+      w.tocar('Assumir', w.cartao('Resumo'));
+      soltar['2']();
+      await w.espera(100);
+      saida.fimDaOutra = ocupado();
+      saida.escritas = w.escritas.length;
+      soltar['1']();
+      await w.espera(100);
+      saida.terminou = ocupado();
+      // A que falha também solta, com a pessoa fora e de volta.
+      w.AO_GRAVAR = () => { throw Object.assign(new Error('x'), { status: 409 }); };
+      const solta = w.prender((m: string) => m === 'POST');
+      w.tocar('Assumir', w.cartao('Resumo'));
+      await ir(2);
+      solta();
+      await w.espera(100);
+      await ir(1);
+      saida.depoisDaFalha = ocupado();
+      // A pergunta do "abaixo do recuo" deixada aberta não prende a trava, e a resposta dada na outra não envia.
+      w.AO_GRAVAR = () => { throw Object.assign(new Error('x'), { status: 422, codigo: 'MOVIMENTO_BLOQUEADO', detalhes: ['ABAIXO_DO_RECUO: x'] }); };
+      w.urbiVerso.formulario = async () => ({ valor: '1.300.000', canal: 'portal' });
+      let responder = (_: boolean) => {};
+      w.urbiVerso.confirmar = () => new Promise((ok) => (responder = ok));
+      w.escritas = [];
+      w.tocar('Nova contraproposta');
+      await w.espera(100);
+      await ir(2);
+      await ir(1);
+      saida.perguntaAberta = ocupado();
+      await ir(2);
+      responder(true);
+      await w.espera(100);
+      saida.enviosDaPergunta = w.escritas.length;
+      return saida;
+    });
+    assert.deepEqual(r, { outraLivre: false, voltou: true, fimDaOutra: true, escritas: 2, terminou: false, depoisDaFalha: false, perguntaAberta: false, enviosDaPergunta: 1 });
+  });
+});
+
+test('Releitura que falha: a tela avisa, guarda o que havia e tenta de novo; a que recusa o acesso tira o detalhe e o mandato da tela', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const saida: any = {};
+      const meu = { conduzida_por: 'humano', negociador_nome: 'Carla', negociador_usuario_id: 1 };
+      const cair = (status: number) => (w.PRENDER = (m: string, c: string) => { if (m === 'GET' && c.startsWith('/negociacoes/1')) throw Object.assign(new Error('x'), { status }); return null; });
+      const banner = () => w.fundo('urbi-banner').map(w.texto).join(' ');
+      w.negociar(1, meu);
+      await w.abrir(1);
+      w.tocar('mostrar os dois');
+      w.tocar('mostrar');
+      await w.espera();
+      const antes = w.decisao();
+      cair(500);
+      w.tocar('Devolver ao Negociador', w.cartao('Resumo'));
+      await w.espera(100);
+      saida.falhou = { banner: banner(), igual: JSON.stringify(antes) === JSON.stringify(w.decisao()), valores: /1\.413\.579/.test(w.dom()) };
+      w.PRENDER = () => null;
+      w.tocar('Tentar de novo');
+      await w.espera(100);
+      saida.voltou = banner();
+      for (const status of [403, 404]) {
+        w.PRENDER = () => null;
+        await w.abrir(1);
+        w.tocar('mostrar os dois');
+        w.tocar('mostrar');
+        await w.espera();
+        const abertos = w.dom();
+        cair(status);
+        w.tocar('Devolver ao Negociador', w.cartao('Resumo'));
+        await w.espera(100);
+        saida[status] = { abertos, depois: w.dom(), cartoes: w.fundo('urbi-card').length, titulo: w.pagina().titulo };
+      }
+      return saida;
+    });
+    assert.match(r.falhou.banner, /Não foi possível atualizar/);
+    assert.deepEqual([r.falhou.igual, r.falhou.valores, r.voltou], [true, true, '']);
+    for (const status of [403, 404]) {
+      assert.match(r[status].abertos, SIGILO);
+      assert.doesNotMatch(r[status].depois, SIGILO, String(status));
+      assert.doesNotMatch(r[status].depois, /Ana Ribeiro/, String(status));
+      assert.deepEqual([r[status].cartoes, r[status].titulo], [0, 'Negociação']);
+    }
+  }, { papeis: ['negociador'] });
 });
 
 test('Rodadas: da mais nova para a mais antiga, com quem, quando, as condições, a situação e a fala na rodada dela; no celular o selo desce e o título fica curto', async (t) => {
@@ -472,7 +744,7 @@ test('Rodadas: da mais nova para a mais antiga, com quem, quando, as condições
     });
     const r: any = await ler();
     assert.deepEqual(r.linhas, [
-      'Ana Ribeiro ofereceu R$ 1.390.000 Espera você Rodada 3 · hoje, 8h12 · à vista · pelo portal · vale até hoje, 18h “Chegamos a 1,39, à vista. É o nosso limite.”',
+      'Ana Ribeiro ofereceu R$ 1.390.000 Espera você Rodada 3 · hoje, 8h12 · à vista · pelo portal · vale até hoje, 18h Última fala do cliente · hoje, 8h12 “Chegamos a 1,39, à vista. É o nosso limite.”',
       'Negociador IA respondeu R$ 1.420.000 Respondida Rodada 2 · ontem, 16h05 · armários planejados ↔ entrada de 30% · pelo portal',
       'Ana Ribeiro ofereceu R$ 1.350.000 Recusada Rodada 1 · 17 de dezembro, 10h · financiamento aprovado · pelo portal',
     ]);

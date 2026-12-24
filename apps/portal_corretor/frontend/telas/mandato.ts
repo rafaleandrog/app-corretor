@@ -2,7 +2,7 @@ import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { corpoDoFormularioMandato, errosDoFormularioMandato as errosDoFormulario, type FormularioMandato } from '../../comum/negociacao';
-import { chamarApi, ContaTrocada, data, enviar, gesto, mensagemDeErro, seNaoContaTrocada, type Gesto } from '../apoio.js';
+import { chamarApi, ContaTrocada, data, enviar, falhaAmbigua, gesto, mensagemDeErro, seNaoContaTrocada, type Gesto } from '../apoio.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -21,6 +21,43 @@ export function gestoNaTela(g: Gesto, naTela: () => boolean): Gesto {
     },
     encerrado: (e) => g.encerrado(e) || !naTela(),
   };
+}
+
+/** O que se diz de uma gravação: a frase do que foi feito e o que não foi possível. */
+export interface Dizer<T> {
+  feito: (r: T) => string;
+  falhou: string;
+}
+
+/** A resposta se perdeu e a conferência depois dela não provou nada: a gravação pode ter entrado. A frase é a do formulário reaberto. */
+export class GravacaoEmDuvida extends Error {}
+
+/** Recusas cujo detalhe fala do mandato: fora da tela dele, só a frase geral. */
+const DO_MANDATO = ['MOVIMENTO_BLOQUEADO', 'MANDATO_INVALIDO', 'RECUO_ACIMA_DO_ALVO'];
+
+/**
+ * Uma gravação que já saiu para o servidor sempre tem o resultado dito, enquanto a conta for a mesma. Na tela, devolve
+ * o resultado (ou a falha) a quem chamou; fora dela (outra negociação, a lista), avisa dizendo de qual cliente é, sem
+ * diálogo e sem nada do mandato, e quem chamou termina como na troca de conta. `ContaTrocada` em `fn`: nada saiu.
+ */
+export async function comResultadoDito<T>(naConta: Gesto, naTela: () => boolean, cliente: string, dizer: Dizer<T>, fn: () => Promise<T>): Promise<T> {
+  let r: T;
+  try {
+    r = await fn();
+  } catch (e) {
+    if (naConta.encerrado(e)) throw new ContaTrocada();
+    if (naTela()) throw e;
+    const doMandato = DO_MANDATO.includes(String((e as { codigo?: string })?.codigo));
+    const recusa = e instanceof GravacaoEmDuvida || falhaAmbigua(e)
+      ? 'A resposta não chegou, e o que você enviou pode ter entrado. Abra a negociação e confira antes de repetir.'
+      : `${dizer.falhou}. ${doMandato ? 'As regras do mandato barraram: abra a negociação para ajustar.' : mensagemDeErro(e)}`;
+    urbiVerso.notificar(`${cliente}: ${recusa}`, 'erro');
+    throw new ContaTrocada();
+  }
+  if (!naConta.vivo()) throw new ContaTrocada();
+  if (naTela()) return r;
+  urbiVerso.notificar(`${cliente}: ${dizer.feito(r)}`, 'sucesso');
+  throw new ContaTrocada();
 }
 
 const reaisDe = (c: number | null | undefined) => (c ? (c / 100).toLocaleString('pt-BR') : '');
@@ -72,7 +109,9 @@ export class PcMandatoModal extends LitElement {
   /** Quem conduz agora (`ia`, `corretor` ou `humano`), lido do detalhe da negociação. */
   @property() conduzidaPor = 'ia';
   @property({ attribute: false }) aoFechar: (salvou: boolean) => void = () => {};
-  /** Quem abriu ainda está na tela? Fora dela (outra negociação, a página deixada), o que chega depois não avisa nada. */
+  /** De quem é a negociação: o nome no aviso do que termina fora da tela. */
+  @property() cliente = 'Cliente';
+  /** Quem abriu ainda está na tela? Fora dela (outra negociação, a página deixada), o que já saiu só avisa (`comResultadoDito`). */
   @property({ attribute: false }) naTela: () => boolean = () => true;
   @state() private f: FormularioMandato | null = null;
   @state() private salvando = false;
@@ -98,7 +137,8 @@ export class PcMandatoModal extends LitElement {
    * A conta em que o modal abriu (issue #144). Toda continuação passa por `vida.esperar`: trocada a conta
    * com um diálogo aberto ou um envio em voo, o gesto termina em silêncio (sem envio, estado nem aviso).
    */
-  private vida = gesto();
+  private naConta = gesto();
+  private vida = this.naConta;
 
   /** Um gesto com diálogo: conta trocada antes ou no meio termina em silêncio. */
   private async semAvisoDeOutraConta(fn: () => Promise<unknown>) {
@@ -112,7 +152,8 @@ export class PcMandatoModal extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.vida = gestoNaTela(gesto(), () => this.naTela());
+    this.naConta = gesto();
+    this.vida = gestoNaTela(this.naConta, () => this.naTela());
     this.conduz = this.conduzidaPor === 'humano' && this.negociadorId ? `humano:${this.negociadorId}` : this.conduzidaPor;
     this.f = formularioDe(this.atual, null);
     this.recuoAberto = !this.f.recuo;
@@ -146,6 +187,17 @@ export class PcMandatoModal extends LitElement {
     );
   }
 
+  /** Grava com o resultado sempre dito; fora da tela, quem abriu relê o que mudou. */
+  private gravar(feito: string, falhou: string, pedido: () => Promise<unknown>) {
+    return comResultadoDito(this.naConta, () => this.naTela(), this.cliente, { feito: () => feito, falhou }, async () => {
+      try {
+        return await this.naConta.esperar(pedido());
+      } finally {
+        if (!this.naTela()) this.aoFechar(true);
+      }
+    });
+  }
+
   /** Negociador humano (D-108): atribui a negociação à pessoa (`POST /negociador/atribuicoes`). */
   private async atribuirHumano(usuarioId: number) {
     if (this.trocando || !this.vida.vivo()) return;
@@ -153,10 +205,11 @@ export class PcMandatoModal extends LitElement {
     this.conduz = `humano:${usuarioId}`;
     this.trocando = true;
     try {
-      await this.vida.esperar(enviar('POST', '/negociador/atribuicoes', { negociacao_id: this.negociacaoId, usuario_id: usuarioId }));
+      const feito = 'A pessoa passou a negociar. Ela recebeu o aviso.';
+      await this.gravar(feito, 'Não foi possível passar a negociação', () => enviar('POST', '/negociador/atribuicoes', { negociacao_id: this.negociacaoId, usuario_id: usuarioId }));
       this.negociadorId = usuarioId;
       this.conduziu = true;
-      urbiVerso.notificar('A pessoa passou a negociar. Ela recebeu o aviso.', 'sucesso');
+      urbiVerso.notificar(feito, 'sucesso');
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       this.conduz = antes;
@@ -178,9 +231,10 @@ export class PcMandatoModal extends LitElement {
     this.conduz = para;
     this.trocando = true;
     try {
-      await this.vida.esperar(enviar('POST', `/negociacoes/${this.negociacaoId}/${para === 'corretor' ? 'assumir' : 'devolver'}`, {}));
+      const feito = para === 'corretor' ? 'Você passou a negociar.' : 'O Negociador IA passou a negociar.';
+      await this.gravar(feito, 'Não foi possível trocar quem negocia', () => enviar('POST', `/negociacoes/${this.negociacaoId}/${para === 'corretor' ? 'assumir' : 'devolver'}`, {}));
       this.conduziu = true;
-      urbiVerso.notificar(para === 'corretor' ? 'Você passou a negociar.' : 'O Negociador IA passou a negociar.', 'sucesso');
+      urbiVerso.notificar(feito, 'sucesso');
     } catch (e) {
       if (this.vida.encerrado(e)) return;
       this.conduz = antes;
@@ -259,7 +313,7 @@ export class PcMandatoModal extends LitElement {
     if (errosDoFormulario(this.f!).length || !this.vida.vivo()) return;
     this.salvando = true;
     try {
-      await this.vida.esperar(enviar('PUT', `/negociacoes/${this.negociacaoId}/mandato`, corpoDoFormularioMandato(this.f!)));
+      await this.gravar('Mandato salvo.', 'O mandato não foi salvo', () => enviar('PUT', `/negociacoes/${this.negociacaoId}/mandato`, corpoDoFormularioMandato(this.f!)));
       urbiVerso.notificar('Mandato salvo.', 'sucesso');
       this.aoFechar(true);
     } catch (e) {
@@ -295,7 +349,7 @@ export class PcMandatoModal extends LitElement {
             <urbi-input label="Alvo (R$)" valor=${f.alvo} @urbi:input-change=${(e: CustomEvent) => this.mudar({ alvo: e.detail.valor })}></urbi-input>
             ${this.recuoAberto
               ? html`<urbi-input label="Ponto de recuo (R$)" valor=${f.recuo} @urbi:input-change=${(e: CustomEvent) => this.mudar({ recuo: e.detail.valor })}></urbi-input>`
-              : html`<urbi-prosa>Ponto de recuo (R$) <strong>••••</strong> <urbi-botao variante="texto" @click=${() => (this.recuoAberto = true)}>mostrar</urbi-botao></urbi-prosa>`}
+              : html`<urbi-prosa>Ponto de recuo (R$) <strong>••••</strong> <urbi-botao variante="texto" ariaLabel="mostrar: ponto de recuo" @click=${() => (this.recuoAberto = true)}>mostrar</urbi-botao></urbi-prosa>`}
           </urbi-linha>
           <urbi-banner variante="alerta">O ponto de recuo e a BATNA são sigilosos: o cliente nunca os vê, e o Negociador nunca os revela.</urbi-banner>
           <urbi-textarea label="BATNA do vendedor (o que ele faz se não houver acordo)" rows="2" valor=${f.batna}
