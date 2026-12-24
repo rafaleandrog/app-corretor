@@ -5,8 +5,8 @@ A rodada 5 reorganizou as telas do app. Este roteiro diz o que tocar em cada uma
 
 ## Antes de começar
 
-- **Só vale depois da release.** A instância ainda roda a versão instalada, com as telas antigas. Release é a publicação
-  de uma versão nova do app; ela só sai por sua ordem. Depois de publicada e instalada, siga o roteiro.
+- **Vale na homologação, assim que a versão de teste da rodada 5 estiver instalada** (a coordenadora avisa). Em
+  produção, só depois da release (a publicação oficial de uma versão do app), que sai por sua ordem.
 - Use a **homologação** e uma conta de demonstração. Nada aqui precisa de dado de cliente de verdade.
 - Tenha à mão: um computador e um celular, o **link de um anúncio real** de imóvel (de um portal) e uma **planilha CSV**
   pequena (no Excel: "Salvar como" › CSV) com colunas de nome e telefone, usando nomes e telefones inventados.

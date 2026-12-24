@@ -327,7 +327,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 
 ## Fase 1.9 — Rodada 5 da interface (23/12/2026)
 
-**Situação: fase concluída (24/12/2026).** Telas aprovadas pelo dono na conversa de 23/12/2026, issues criadas (guarda-chuva #468), documentos na `main` pelo PR #444 e concluídas R5-00, R5-01, R5-02, R5-03, R5-04, R5-05, R5-10, R5-11, R5-12, R5-13, R5-14, R5-15, R5-16, R5-17, R5-18, R5-19, R5-20, R5-21, R5-22, R5-30, N1, N2, N4 e F1. Falta o teste do dono (`specs/roteiro_teste_rodada5.md`), que só vale depois da release, por ordem dele. A rodada 5 reorganiza as telas autenticadas sobre o que a rodada 4 entregou: cores só da plataforma (sem tema próprio, D-173), cabeçalho igual em toda tela, listas com uma fileira de filtros, fichas em abas, Início curto e quatro acréscimos de fluxo (imóveis que combinam, mapa de horários, tarefa rápida, imóvel por link). Não muda tabela, coluna nem migração; não mexe nas páginas públicas nem nas regras dos agentes. Item do Estado da Arte: §§ 4 e 5.
+**Situação: fase concluída (24/12/2026).** Telas aprovadas pelo dono na conversa de 23/12/2026, issues criadas (guarda-chuva #468), documentos na `main` pelo PR #444 e concluídas R5-00, R5-01, R5-02, R5-03, R5-04, R5-05, R5-10, R5-11, R5-12, R5-13, R5-14, R5-15, R5-16, R5-17, R5-18, R5-19, R5-20, R5-21, R5-22, R5-30, N1, N2, N4 e F1. Falta o teste do dono (`specs/roteiro_teste_rodada5.md`), que vale na homologação assim que a versão de teste da rodada 5 estiver instalada; em produção, só depois da release, por ordem dele. A rodada 5 reorganiza as telas autenticadas sobre o que a rodada 4 entregou: cores só da plataforma (sem tema próprio, D-173), cabeçalho igual em toda tela, listas com uma fileira de filtros, fichas em abas, Início curto e quatro acréscimos de fluxo (imóveis que combinam, mapa de horários, tarefa rápida, imóvel por link). Não muda tabela, coluna nem migração; não mexe nas páginas públicas nem nas regras dos agentes. Item do Estado da Arte: §§ 4 e 5.
 
 **Fontes (ler nesta ordem):** `specs/plano_rodada5.md` (diagnóstico, decisões, fluxo e plano), `specs/rodada5_issues.md` (o texto de cada issue a criar), `specs/telas/rodada5/REGRAS.md` (como compor qualquer tela), `specs/telas/rodada5/ROTEIRO.md` (o que cada tela tem), as referências `R5-*` em `specs/layout/` e os fontes do mockup em `specs/telas/rodada5/telas/`. **Decisões:** D-159 a D-173 na spec (a D-160, tema próprio, foi revogada pela D-173 no mesmo dia, por decisão do dono).
 
@@ -370,7 +370,7 @@ Uma lista só; o que a rodada entregou saiu dela.
 
 **Com o dono**
 
-- **Testar** pelo `specs/roteiro_teste_rodada5.md` (só depois da release, que é por ordem dele; `versao` segue 0.1.90).
+- **Testar** pelo `specs/roteiro_teste_rodada5.md` (na homologação, assim que a versão de teste da rodada 5 estiver instalada; em produção, só depois da release, que é por ordem dele).
 - **Estado da Arte, M4:** o "Pronto quando" não cobre o imóvel por link; o dono decide se entra.
 - **R5-N4 (#452):** falta testar o link com anúncios reais na instância. A contagem das leituras fica em memória (reinício zera).
 - **Hora na trilha (R5-F1):** a leitura do Porteiro e o que os agentes só preparam não têm hora guardada; guardá-la pede gravação nas rotas dos agentes (issue própria, se o dono quiser).
