@@ -42,8 +42,8 @@ test('Clientes entra na moldura do Padrão B e o app troca o endereço antigo ao
   // Rodada 5: as abas na largura toda e o item como página de duas colunas; nada de três.
   assert.match(tela, /menu: '\/clientes',\s*forma: 'principal-lateral'/);
   assert.doesNotMatch(tela, /lista-foco|contexto:|centroSolto/);
-  // A ficha nas abas da P04; a Negociação entra com o D3.
-  assert.match(raiz('frontend/telas/ficha-contato.ts'), /\{ id: 'resumo', label: 'Resumo' \},\s*\{ id: 'linha', label: 'Linha do tempo' \},\s*\{ id: 'enviados', label: 'Enviados' \},\s*\{ id: 'negocios', label: 'Negócios' \},/);
+  // As seis abas da ficha (rodada 5, D-164).
+  assert.match(raiz('frontend/telas/ficha-contato.ts'), /\{ id: 'geral', label: 'Visão geral' \},\s*\{ id: 'atividade', label: 'Atividade' \},\s*\{ id: 'imoveis', label: 'Imóveis' \},\s*\{ id: 'negocio', label: 'Negócio' \},\s*\{ id: 'conversa', label: 'Conversa' \},\s*\{ id: 'dados', label: 'Dados' \},/);
 });
 
 test('perfil de busca em chips curtos, tolerante ao que não reconhece', () => {

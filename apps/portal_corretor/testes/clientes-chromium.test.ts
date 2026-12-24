@@ -225,10 +225,10 @@ test('Ficha: resposta atrasada de A depois de trocar para B não sugere nem aler
       return {
         sugestoes: w.chamadas.filter((c: string) => c.startsWith('/contatos/7/mensagem-sugerida')).length,
         alertas: w.alertas.slice(),
-        centro: w.profundo(document.querySelector('pc-ficha-contato-foco')),
+        titulo: w.cabecalho().titulo,
       };
     });
-    assert.match(r.centro, /Bruno Lima/);
+    assert.equal(r.titulo, 'Bruno Lima');
     assert.equal(r.sugestoes, 0, 'a ficha que deixou de ser a aberta não chama a IA');
     assert.deepEqual(r.alertas, [], 'nem alerta sobre a ficha de outro cliente');
   } finally {
@@ -252,6 +252,7 @@ const lerFicha = (pagina: any) =>
       abas: abas?.abas?.map((x: any) => x.label),
       ativa: abas?.getAttribute('ativa'),
       lado: w.profundo(lado),
+      passo: w.profundo(document.querySelector('urbi-hospedeiro pc-ficha-contato-passo')),
       lista: !!document.querySelector('pc-tela-clientes, pc-clientes-quadro'),
       tres: !!document.querySelector('urbi-hospedeiro[slot="centro"]'),
       cabecalho: w.cabecalho(),
@@ -363,20 +364,20 @@ comPagina('Clientes › a ficha é uma página: abre sem navegar, volta com a bu
   assert.equal(f.id, 7);
   assert.equal(f.lista, false, 'a lista não fica ao lado');
   assert.equal(f.tres, false, 'nem três colunas');
-  assert.match(f.foco, /Ana Ribeiro/);
-  assert.match(f.foco, /Resumir/);
-  assert.match(f.foco, /Registrar contato/, 'a ficha abre na Linha do tempo (D-117)');
-  assert.equal(f.ativa, 'linha');
-  assert.deepEqual(f.abas, ['Resumo', 'Linha do tempo', 'Enviados', 'Negócios 1', 'Conversa']);
-  for (const p of [/Editar perfil/, /Perfil de busca/, /Moradia/, /Sudoeste/, /Portal do cliente/, /Reenviar link/, /Privacidade/]) assert.match(f.lado, p);
-  assert.deepEqual([f.cabecalho.titulo, f.cabecalho.voltar], ['Cliente', { texto: 'Clientes', sub: '/clientes?papel=comprador' }]);
+  assert.equal(f.ativa, 'geral', 'a ficha abre na Visão geral (D-164)');
+  assert.deepEqual(f.abas, ['Visão geral', 'Atividade', 'Imóveis', 'Negócio', 'Conversa', 'Dados']);
+  for (const p of [/Resumir com IA/, /Moradia/, /Sudoeste/, /Últimas atividades/]) assert.match(f.foco, p);
+  for (const p of [/Tarefas/, /Contato/, /99999-0001/]) assert.match(f.lado, p);
+  assert.match(f.passo, /Próximo passo .*Ligar para combinar visita/);
+  assert.deepEqual([f.cabecalho.titulo, f.cabecalho.voltar], ['Ana Ribeiro', { texto: 'Clientes', sub: '/clientes?papel=comprador' }]);
   // J/K na página: o próximo da lista, sem empilhar histórico; no fim dela, fica onde está.
   const historico = await pagina.evaluate(() => history.length);
   await pagina.evaluate(() => (document.querySelector('pc-vizinhos') as any).aoEscolher(8));
   await esperar();
   f = await lerFicha(pagina);
   assert.equal(f.id, 8);
-  assert.match(f.foco, /Bruno Lima/);
+  assert.equal(f.cabecalho.titulo, 'Bruno Lima');
+  assert.doesNotMatch(f.foco + f.lado + f.passo, /Ana|99999-0001|combinar visita/, 'nada da ficha anterior');
   assert.equal(await pagina.evaluate(() => history.length), historico);
   // O voltar do navegador devolve a lista com o filtro.
   await pagina.goBack();
@@ -384,21 +385,21 @@ comPagina('Clientes › a ficha é uma página: abre sem navegar, volta com a bu
   f = await lerFicha(pagina);
   assert.deepEqual([f.url, f.lista], ['?papel=comprador', true]);
 
-  // Aba Negócios: vai para `?secao=`, e recarregar volta ao mesmo cliente e à mesma aba.
+  // Aba Negócio: vai para `?secao=`, e recarregar volta ao mesmo cliente e à mesma aba.
   await pagina.goto(`${ORIGEM}/portal_corretor/clientes?item=7`);
   await esperar();
   await pagina.evaluate(() => {
     const w = window as any;
-    w.disparar(w.achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas'), 'urbi:aba-selecionar', { id: 'negocios' });
+    w.disparar(w.achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas'), 'urbi:aba-selecionar', { id: 'negocio' });
   });
   await esperar();
   f = await lerFicha(pagina);
-  assert.equal(f.url, '?item=7&secao=negocios');
-  for (const p of [/Negócios/, /Agenda/, /Seleções/]) assert.match(f.foco, p);
+  assert.equal(f.url, '?item=7&secao=negocio');
+  for (const p of [/Novo negócio/, /Visitas/, /Marcar visita/]) assert.match(f.foco, p);
   await pagina.reload();
   await esperar();
   f = await lerFicha(pagina);
-  assert.deepEqual([f.id, f.ativa], [7, 'negocios']);
+  assert.deepEqual([f.id, f.ativa], [7, 'negocio']);
 
   // Id de outro corretor pela URL: a rota dá 404 e a tela mostra "Não encontrado", sem dado nenhum.
   await pagina.goto(`${ORIGEM}/portal_corretor/clientes?item=99`);
@@ -406,9 +407,9 @@ comPagina('Clientes › a ficha é uma página: abre sem navegar, volta com a bu
   const r = await pagina.evaluate(() => {
     const w = window as any;
     const foco = document.querySelector('pc-ficha-contato-foco');
-    return { vazio: w.achar(foco, 'urbi-estado-vazio')?.getAttribute('mensagem'), texto: w.profundo(foco) };
+    return { vazio: w.achar(foco, 'urbi-estado-vazio')?.getAttribute('mensagem'), texto: w.profundo(document.getElementById('raiz')), titulo: w.cabecalho().titulo };
   });
-  assert.equal(r.vazio, 'Não encontrado');
+  assert.deepEqual([r.vazio, r.titulo], ['Não encontrado', 'Cliente']);
   assert.doesNotMatch(r.texto, /Ana|Bruno/);
 });
 
@@ -466,7 +467,7 @@ comPagina('Clientes › Funil: o quadro na largura toda, uma fileira, comissão 
   await pagina.goto(`${ORIGEM}/portal_corretor/clientes?visao=funil&pipeline=venda_captacao&item=8`);
   await esperar();
   const f = await lerFicha(pagina);
-  assert.match(f.foco, /Bruno Lima/);
+  assert.equal(f.cabecalho.titulo, 'Bruno Lima');
   assert.equal(f.lista, false);
   assert.equal(f.emFoco, 8);
   assert.deepEqual(f.cabecalho.voltar, { texto: 'Funil', sub: '/clientes?visao=funil&pipeline=venda_captacao' });
@@ -540,26 +541,26 @@ comPagina('Fazer agora (`?sugerir=1`): cada chegada sugere uma vez; redesenhar, 
   await esperar();
   assert.equal(await sugestoes(), 1, '(a) primeira abertura com sugerir sugere uma vez');
   assert.equal(await busca(), '?item=7', 'o ?sugerir=1 sai do endereço');
-  assert.equal(await aba(), 'resumo', '(a) com sugerir e sem secao, a aba Resumo abre com o próximo passo');
-  const foco = await pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-ficha-contato-foco')));
+  assert.equal(await aba(), 'geral', '(a) sem secao, a aba padrão; a sugestão abre no Próximo passo, na lateral');
+  const foco = await pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-ficha-contato-passo')));
   assert.match(foco, /Próximo passo/);
   assert.match(foco, /Oi, Ana!/, '(a) a mensagem sugerida aparece sem clicar em nada');
   assert.match(foco, /Fazer agora/, '(a) com o botão que abre o WhatsApp');
   await pagina.evaluate(() => {
     const w = window as any;
-    w.disparar(w.achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas'), 'urbi:aba-selecionar', { id: 'enviados' });
+    w.disparar(w.achar(document.querySelector('pc-ficha-contato-foco'), 'urbi-abas'), 'urbi:aba-selecionar', { id: 'imoveis' });
   });
   await esperar();
   await pagina.evaluate(() => (window as any).desenhar());
   await esperar();
   assert.equal(await sugestoes(), 1, '(b) mesma visita: trocar de aba e redesenhar não sugere de novo');
-  assert.equal(await aba(), 'enviados', '(b) o estado da visita se mantém');
+  assert.equal(await aba(), 'imoveis', '(b) o estado da visita se mantém');
   await chegar('?item=7&sugerir=1&secao=linha');
   assert.equal(await sugestoes(), 2, '(c) voltar ao mesmo contato com sugerir sugere de novo');
-  assert.equal(await aba(), 'linha', '(c) a aba vem do endereço');
+  assert.equal(await aba(), 'atividade', '(c) a aba vem do endereço, também pelo nome antigo');
   await chegar('?item=7');
   assert.equal(await sugestoes(), 2, '(d) voltar sem sugerir não sugere');
-  assert.equal(await aba(), 'linha', '(d) aba padrão: a Linha do tempo (D-117)');
+  assert.equal(await aba(), 'geral', '(d) aba padrão: a Visão geral (D-164)');
   // Pelo cartão atrasado do Funil: sugere uma vez, o parâmetro sai e o Funil fica no endereço.
   await chegar('?visao=funil&item=7&sugerir=1');
   assert.equal(await sugestoes(), 3);
@@ -725,7 +726,7 @@ comPagina('Visão desconhecida mostra a Lista, e abrir um cliente dela abre a fi
   await esperar();
   const f = await lerFicha(pagina);
   assert.equal(f.url, '?item=7');
-  assert.match(f.foco, /Ana Ribeiro/);
+  assert.equal(f.cabecalho.titulo, 'Ana Ribeiro');
 });
 
 comPagina('Lista que saiu da página: a resposta tardia não grava a ordem do J/K nem pede outra página; de volta, o mesmo elemento lê de novo', async (pagina, esperar) => {

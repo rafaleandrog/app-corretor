@@ -335,14 +335,14 @@ nenhum negócio na soma) e `negocios` (quantos entraram); `comissao_prevista` tr
 
 ## Enviados ao cliente
 
-Na ficha do cliente, na aba **Enviados** (o botão **+**) ou no topo da aba **Linha do tempo**, **Registrar envio** anota o que o corretor mandou (imóvel, arquivo,
+Na ficha do cliente, na aba **Imóveis**, no cartão **Enviados**, **Registrar envio** anota o que o corretor mandou (imóvel, arquivo,
 mensagem, localização) e por onde (WhatsApp, e-mail, pessoalmente). Com um imóvel, o app devolve
 a mensagem pronta para colar no WhatsApp (nome do cliente, título, bairro e preço; nunca o
 proprietário nem o endereço completo). O envio conta como contato com o cliente e entra na linha
 do tempo. A ficha do imóvel mostra a quem ele foi enviado.
 
 Com a Página no ar e o imóvel publicado, a mensagem leva um link rastreado: o cartão
-**Enviados ao cliente** da ficha mostra quantas vezes ele abriu — ver [Página, ficha pública e link rastreado](minha-pagina.md#link-rastreado).
+**Enviados** da ficha (aba **Imóveis**) mostra quando ele abriu e quantos cliques teve — ver [Página, ficha pública e link rastreado](minha-pagina.md#link-rastreado).
 
 ## Dados de demonstração
 

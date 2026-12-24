@@ -180,7 +180,7 @@ ficha foi aberta direto pelo link.
       quando o imóvel é anunciável: ativo ou reservado, com autorização de venda assinada e vigente (a regra vale para
       o cartão pelo WhatsApp; registrar um envio já feito por e-mail ou pessoalmente não a exige). Cada critério do
       perfil precisa bater; o que o perfil não diz não conta, e perfil vazio não combina com nada. O perfil vem da
-      importação de contatos ou é editado na ficha do cliente, em **Editar perfil**. Contatos anonimizados não entram.
+      importação de contatos ou é editado na ficha do cliente, em **Editar o que procura** (aba **Dados**). Contatos anonimizados não entram.
       Em conta muito grande a busca olha só os primeiros 10 000 contatos com perfil e para ao achar 10.
     - *Enviado a*: uma linha por envio, com quem recebeu e se abriu o link, e quem recebeu numa seleção, com a reação (Gostei, Quero
       visitar…). A rota `GET /imoveis/:id` entrega as reações em `interessados`, com tetos de leitura (100 negócios, 100
@@ -322,9 +322,10 @@ características). Na tela, é o cartão **Tem o anúncio pronto?** ([Novo imóv
 
 ## Visitas
 
-Na ficha do cliente, **Agendar** com o tipo **visita** e o imóvel escolhido cria a visita. Depois,
-**Retorno** registra se o cliente gostou (nota de 1 a 5), o que ele disse e se o retorno pode ser
-compartilhado com o proprietário (sem o nome do cliente). Registrar o retorno marca a visita como
+Na ficha do cliente, **Marcar visita** (no ⋯ do cabeçalho ou na aba **Negócio**) com o imóvel escolhido cria a visita. Depois,
+no cartão **Visitas** da mesma aba, **Registrar o retorno** guarda se o cliente gostou (nota de 1 a 5), o que ele disse e se o
+retorno pode ser compartilhado com o proprietário (sem o nome do cliente). Já registrado, **Mudar o retorno** fica no ⋯ da
+visita. Registrar o retorno marca a visita como
 feita e entra na linha do tempo. A ficha do imóvel lista as visitas com os retornos.
 
 Negócios também podem ser ligados a um imóvel; a ficha do imóvel mostra os negócios dele.

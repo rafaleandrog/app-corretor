@@ -118,6 +118,8 @@ window.urbiVerso = {
   },
   fetch: async () => new Response('{}'),
 };
+import { render as lit } from 'lit';
+window.lit = lit;
 import './frontend/index';
 import { MODELOS_IMPORTACAO } from './comum/csv';
 window.MODELOS = MODELOS_IMPORTACAO;
