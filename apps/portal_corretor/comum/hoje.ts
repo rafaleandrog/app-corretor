@@ -321,6 +321,14 @@ export function juntarPendencias<P extends PassagemPendente, F extends FilaPende
   return linhas.sort((a, b) => ORDEM[a.urgencia] - ORDEM[b.urgencia] || instanteDoPrazo(a.prazo, fuso) - instanteDoPrazo(b.prazo, fuso));
 }
 
+/**
+ * As decisões na ordem em que o Início as mostra: a mesma junção (`juntarPendencias`), porque um item da fila
+ * absorvido pode subir a urgência da decisão. A tela Para você usa isto, para as duas listas não divergirem.
+ */
+export function decisoesNaOrdemDoInicio<P extends PassagemPendente, F extends FilaPendente>(decisoes: DecisaoTela[], passagens: P[], fila: F[], agora = new Date(), fuso?: string): DecisaoTela[] {
+  return juntarPendencias(decisoes, passagens, fila, agora, fuso).flatMap((l) => (l.decisao ? [l.decisao] : []));
+}
+
 /** "Seus agentes hoje": uma frase por quem fez, com o que fez sozinho e quantas vezes (o desfeito não conta). */
 export function frasesDosAgentes(feitas: Pick<FeitaTela, 'agente' | 'verbo' | 'estado'>[]): string[] {
   const porQuem = new Map<string, Map<string, number>>();

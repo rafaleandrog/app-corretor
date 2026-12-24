@@ -26,11 +26,19 @@ const RECUO_C = 91_234_500;
 const ALVO_C = 97_654_300;
 
 const ENTRADA = `
-import { render } from 'lit';
-import { aoMudarFrase } from './frontend/cabecalho';
-import { desenharCabecalho } from './testes/apoio-cabecalho';
+import { html, nothing, render } from 'lit';
+import { acoesDoCabecalho, aoMudarFrase, fraseDoCabecalho, voltarDoCabecalho } from './frontend/cabecalho';
 import { cabecalhoParaVoce, renderParaVoce, aoAbrirParaVoce } from './frontend/telas/para-voce';
 import { cabecalhoHoje, renderHoje, aoAbrirHoje } from './frontend/telas/inicio';
+const desenharCabecalho = (c) => {
+  let area = document.getElementById('cabecalho');
+  if (!area) {
+    area = document.createElement('div');
+    area.id = 'cabecalho';
+    document.getElementById('raiz').before(area);
+  }
+  render(html\`<h1>\${c.titulo}</h1><p>\${fraseDoCabecalho(c)}</p>\${voltarDoCabecalho(c)}\${acoesDoCabecalho(c, { comum: true, conta: nothing })}\`, area);
+};
 const agora = Date.now();
 const hojeIso = (min) => new Date(agora - min * 60000).toISOString();
 const DADOS = {
@@ -72,8 +80,9 @@ window.respostaFormulario = null;
 window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
   href: (s) => '/portal_corretor' + s,
-  navegarSub: () => {},
+  navegarSub: (s) => { history.pushState(null, '', '/portal_corretor' + s); dispatchEvent(new PopStateEvent('popstate')); },
   usuario: () => ({ id: 1, nome: 'Marina' }),
+  escutarRota: () => () => {},
   contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }] } }),
   notificar: () => {},
   alertar: async () => {},
@@ -82,12 +91,14 @@ window.urbiVerso = {
   api: async (rota, op) => {
     const caminho = rota.split('?')[0];
     window.chamadas.push({ rota, metodo: op?.method ?? 'GET', corpo: op?.body ?? null, conta: op?.headers?.['X-Conta'] ?? null });
-    if (caminho === '/para-voce') return DADOS;
+    if (window.falhar === caminho) { const e = new Error('fora'); e.status = 500; throw e; }
+    if (window.segurar === caminho) await new Promise((r) => { window.soltar = r; });
+    if (caminho === '/para-voce') return window.dados ?? DADOS;
     // A notificação de uma ação que já não espera: a rota da ação avulsa (GET /para-voce/:id).
     if (caminho === '/para-voce/99') return { id: 99, agente: 'app', verbo: 'cadastrar', estado: 'executada', titulo: 'Cliente novo: Bruno Lima', resumo: null, feito_em: hojeIso(5), refs: {}, desfazer: { tipo: 'desfazer', ate: new Date(agora + 3600000).toISOString() } };
     if (caminho === '/para-voce/98') { const e = new Error('Não encontrado'); e.status = 404; throw e; }
     if (caminho === '/inicio') {
-      return { fila: [], passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
+      return { fila: window.fila ?? [], passagens: [], agenda_hoje: [], primeiros_passos: [], sem_creci: false, semana: null, demo_disponivel: false,
         resultados: null };
     }
     if (caminho === '/numeros') return { conversao: null };
@@ -100,11 +111,14 @@ window.tela = 'para-voce';
 const desenhar = () => { render(window.tela === 'para-voce' ? renderParaVoce(desenhar) : renderHoje(desenhar), raiz); desenharCabecalho(window.tela === 'para-voce' ? cabecalhoParaVoce() : cabecalhoHoje()); };
 aoMudarFrase(() => desenharCabecalho(window.tela === 'para-voce' ? cabecalhoParaVoce() : cabecalhoHoje()));
 window.abrir = () => { (window.tela === 'para-voce' ? aoAbrirParaVoce : aoAbrirHoje)(); desenhar(); };
+window.DADOS = DADOS;
+// Como o app: navegar recria a tela (a chave do keyed muda) e avisa a entrada.
+addEventListener('popstate', () => { render(nothing, raiz); window.abrir(); });
 window.texto = (no) => {
   const partes = [];
   const andar = (n) => {
     if (n.nodeType === 3) partes.push(n.textContent);
-    if (n.nodeType === 1) for (const a of ['titulo', 'mensagem', 'submensagem', 'rotulo', 'label']) if (n.getAttribute(a)) partes.push(n.getAttribute(a));
+    if (n.nodeType === 1) for (const a of ['titulo', 'subtitulo', 'mensagem', 'submensagem', 'rotulo', 'label']) if (n.getAttribute(a)) partes.push(n.getAttribute(a));
     if (n.shadowRoot) andar(n.shadowRoot);
     for (const f of n.childNodes) andar(f);
   };
@@ -143,13 +157,14 @@ window.desenharListas = () => {
 };
 `;
 
-async function montar(pw: any, opcoes: { largura?: number; url?: string; tela?: 'para-voce' | 'inicio' } = {}) {
+async function montar(pw: any, opcoes: { largura?: number; url?: string; tela?: 'para-voce' | 'inicio'; antes?: (p: any) => Promise<unknown> } = {}) {
   const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0}</style></head><body><div id="raiz"></div><script>${pacote.outputFiles[0].text}</script></body></html>`;
   const navegador = await pw.chromium.launch();
   const pagina = await navegador.newPage({ viewport: { width: opcoes.largura ?? 1440, height: 900 } });
   await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
   await pagina.goto(`${ORIGEM}/portal_corretor${opcoes.url ?? '/para-voce'}`);
+  await opcoes.antes?.(pagina);
   await pagina.evaluate((t: string) => {
     (window as any).tela = t;
     (window as any).abrir();
@@ -174,16 +189,20 @@ function semMandato(texto: string, onde: string) {
   assert.doesNotMatch(texto, /recuo|BATNA|vizinho|\balvo\b/i, `${onde}: citou o mandato`);
 }
 
-test('Para você no computador: lista à esquerda, decisão aberta à direita com "Parou porque", sugestão e trilha', async (t) => {
+test('Para você no computador: os cartões do roteiro, o cabeçalho e a decisão aberta à direita com a trilha', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
   try {
     const texto = await textoDaTela(pagina);
+    const cab: string = await pagina.evaluate(() => (window as any).texto(document.getElementById('cabecalho')));
     assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > h1')!.textContent), 'Para você');
-    assert.doesNotMatch(texto, /Para você/, 'o título fica só no cabeçalho');
-    assert.match(texto, /Esperam sua decisão · 2/);
-    assert.match(texto, /Os agentes fizeram hoje · 18/);
+    assert.match(cab, /2 esperam sua decisão\. Os agentes resolveram 18 sozinhos hoje\./);
+    assert.match(cab, /Início/);
+    for (const botao of ['Buscar', 'Abrir o Assistente', 'Criar']) assert.ok(await pagina.evaluate((r: string) => [...document.querySelectorAll('#cabecalho urbi-botao')].some((x) => x.getAttribute('ariaLabel') === r || x.textContent?.includes(r)), botao), botao);
+    const cartoes = await pagina.evaluate(() => (window as any).todos('urbi-card').map((c: Element) => [c.closest('[slot=esquerda], [slot=direita]')?.getAttribute('slot'), c.getAttribute('titulo')]));
+    assert.deepEqual(cartoes, [['esquerda', 'Esperam sua decisão · 2'], ['esquerda', 'Os agentes fizeram hoje · 18'], ['direita', null], ['direita', 'Como chegou até você']]);
+    assert.equal(await pagina.evaluate(() => (window as any).todos('#raiz [style]').length), 0, 'nenhum style=');
     // A decisão aberta é a primeira (a mais urgente): o Negociador sugere, com o valor da contraproposta.
     assert.match(texto, /Negociador sugere/);
     assert.match(texto, /decidir preço/);
@@ -191,16 +210,112 @@ test('Para você no computador: lista à esquerda, decisão aberta à direita co
     assert.match(texto, /Parou porque: preço só sai com o seu clique/);
     assert.match(texto, /Abrir a negociação/);
     assert.match(texto, /Eu assumo a conversa/);
+    assert.match(texto, /Ligar \(abre o cliente\)/);
+    assert.match(texto, /Descartar/);
     assert.match(texto, /Como chegou até você/);
-    // Duas colunas: a lista e a decisão.
-    const colunas = await pagina.evaluate(() => {
-      const c = (window as any).todos('urbi-3-colunas')[0];
-      return c ? [...c.children].map((f: Element) => f.getAttribute('slot')) : [];
-    });
-    assert.deepEqual(colunas.filter(Boolean), ['esquerda', 'direita']);
-    // O texto lido já inclui as linhas das listas (desenhadas dentro de cada `urbi-lista`).
     assert.match(texto, /Cliente novo: Fernanda Souza/);
+    // Passo sem hora aparece sem hora (nenhum dos passos deste cartão traz `em`).
+    assert.doesNotMatch(texto, /Porteiro · \d\d:\d\d/);
+    const colunas = await pagina.evaluate(() => [...(window as any).todos('urbi-3-colunas')[0].children].map((f: Element) => f.getAttribute('slot')));
+    assert.deepEqual(colunas.filter(Boolean), ['esquerda', 'direita']);
     semMandato(texto, 'computador');
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Para você e o Início mostram as decisões na mesma ordem, mesmo quando um item da fila sobe a urgência', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  // Duas decisões "hoje"; a segunda absorve o "quente sem resposta" do mesmo cliente e passa a "agora".
+  const preparar = (p: any) => p.evaluate(() => {
+    const w = window as any;
+    const [a, b] = w.DADOS.decisoes.itens;
+    w.dados = { ...w.DADOS, decisoes: { total: 2, itens: [{ ...a, urgencia: 'hoje' }, b] } };
+    w.fila = [{ tipo: 'quente_sem_resposta', contato_id: 6, contato_nome: 'Fernanda Souza', texto: 'sem resposta', quando: null }];
+  });
+  const ordens: string[][] = [];
+  for (const [tela, url] of [['para-voce', '/para-voce'], ['inicio', '/']] as const) {
+    const { navegador, pagina } = await montar(pw, { tela, url, antes: preparar });
+    try {
+      ordens.push(await pagina.evaluate((t: string) => {
+        const w = window as any;
+        const card = w.todos('urbi-card').find((c: Element) => c.getAttribute('titulo') === (t === 'inicio' ? 'Para você' : 'Esperam sua decisão · 2'));
+        return t === 'inicio'
+          ? card.querySelector('urbi-lista').itens.map((l: any) => l.decisao.titulo)
+          : [...card.querySelectorAll('urbi-inbox-item')].map((i: Element) => i.getAttribute('titulo'));
+      }, tela));
+    } finally {
+      await navegador.close();
+    }
+  }
+  assert.deepEqual(ordens[0], ['Responder a Fernanda Souza', 'Falar de preço com Juliana Prado']);
+  assert.deepEqual(ordens[0], ordens[1]);
+});
+
+test('Trilha e feito usam a hora guardada, no fuso da conta; Desfazer diz até quando', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, {
+    url: '/para-voce?item=11',
+    antes: (p: any) => p.evaluate(() => {
+      const w = window as any;
+      const [a, b] = w.DADOS.decisoes.itens;
+      const em = new Date(Date.now() - 1000).toISOString();
+      w.dados = { ...w.DADOS, decisoes: { total: 2, itens: [{ ...a, trilha: [{ ...a.trilha[0], em }, a.trilha[1]] }, b] } };
+    }),
+  });
+  try {
+    const texto = await textoDaTela(pagina);
+    assert.match(texto, /Cliente · \d\d:\d\d/);
+    assert.doesNotMatch(texto, /Porteiro · \d\d:\d\d/);
+    await pagina.evaluate(() => { history.replaceState(null, '', '/portal_corretor/para-voce?item=25'); dispatchEvent(new PopStateEvent('popstate')); });
+    await pagina.waitForTimeout(100);
+    const feito = await textoDaTela(pagina);
+    assert.match(feito, /Rotina fez sozinha/);
+    assert.match(feito, /dá para desfazer até (hoje|amanhã), \d\d:\d\d/);
+    assert.match(feito, /Desfazer cancela o lembrete\./);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Falha ao ler não vira "nada espera você"; falhando só o /inicio, as decisões aparecem', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const [rota, esperado] of [['/para-voce', false], ['/inicio', true]] as const) {
+    const { navegador, pagina } = await montar(pw, { antes: (p: any) => p.evaluate((r: string) => { (window as any).falhar = r; }, rota) });
+    try {
+      const texto = await textoDaTela(pagina);
+      assert.doesNotMatch(texto, /Nada espera você/, rota);
+      assert.equal(/Falar de preço com Juliana Prado/.test(texto), esperado, rota);
+      if (!esperado) assert.ok(await pagina.evaluate(() => (window as any).todos('urbi-banner[variante=erro]').length === 1));
+    } finally {
+      await navegador.close();
+    }
+  }
+});
+
+test('Decidir grava uma vez só no clique duplo, e a resposta que chega depois não tira quem já abriu outro item', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, { url: '/para-voce?item=11' });
+  try {
+    await pagina.evaluate(() => {
+      const w = window as any;
+      w.segurar = '/para-voce/11/decidir';
+      const b = w.todos('urbi-botao').find((x: Element) => x.textContent?.trim() === 'Eu assumo a conversa') as HTMLElement;
+      b.click();
+      b.click();
+    });
+    await pagina.waitForFunction(() => (window as any).soltar, null, { timeout: 3000 });
+    // O corretor escolhe a outra decisão enquanto a resposta não chega.
+    await pagina.evaluate(() => (window as any).todos('urbi-inbox-item')[1].click());
+    await pagina.evaluate(() => (window as any).soltar());
+    await pagina.waitForTimeout(150);
+    assert.equal(await pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.metodo === 'POST').length), 1);
+    assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/para-voce?item=12', 'não foi levado à conversa');
+    assert.match(await textoDaTela(pagina), /Mensageiro sugere/);
   } finally {
     await navegador.close();
   }
@@ -234,46 +349,48 @@ test('Para você: ?item= abre a decisão do Mensageiro; Responder mostra o texto
   }
 });
 
-test('Fizeram hoje: sem Desfazer em respondeu e negociou, enviou sem botão (Revogar link ainda indisponível), Desfazer pede confirmação', async (t) => {
+test('Fizeram hoje: três linhas e "Ver os N"; Desfazer só em cadastrar e lembrar, no item aberto e com confirmação', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
   try {
-    const linhas: { titulo: string; botoes: string[] }[] = await pagina.evaluate(() => {
-      const w = window as any;
-      const listas = w.itensDasListas();
-      const feitas = listas.find((l: any[]) => l.some((x: any) => x.item.desfazer));
-      return feitas.map((x: any) => ({ titulo: x.item.titulo, botoes: [...x.c.querySelectorAll('urbi-botao')].map((b: Element) => b.textContent!.trim()) }));
-    });
-    const de = (t: string) => linhas.find((l) => l.titulo === t)?.botoes ?? null;
-    assert.deepEqual(de('Cliente novo: Fernanda Souza'), ['Desfazer']);
-    assert.deepEqual(de('Paula: horário de visita'), [], 'respondeu: sem Desfazer');
-    assert.deepEqual(de('Seleção para Ana'), [], 'enviou: a rota recusa revogar_link, sem botão que sempre falha');
-    // Só as 4 primeiras antes de "Ver os 18": o negociou vem na quarta.
-    assert.deepEqual(de('Contraproposta a Carlos'), [], 'negociou: sem Desfazer');
-    assert.equal(linhas.length, 4);
-    const texto = await textoDaTela(pagina);
-    assert.match(texto, /Ver os 18/);
-    assert.match(texto, /Revogar link: ainda não disponível/);
-    // Desfazer: confirmação antes; recusada, nada vai à rota.
-    await pagina.evaluate(() => {
-      const b = [...document.querySelectorAll('.item-desenhado urbi-botao')].find((x) => x.textContent?.trim() === 'Desfazer') as HTMLElement;
+    const cartao = () => pagina.evaluate(() => [...(window as any).todos('urbi-card').find((c: Element) => c.getAttribute('titulo')?.startsWith('Os agentes')).querySelectorAll('urbi-inbox-item')].map((i: Element) => [i.getAttribute('titulo'), i.getAttribute('subtitulo'), i.querySelector('[slot=fim]')!.textContent!.trim()]));
+    const tres = await cartao();
+    assert.equal(tres.length, 3);
+    assert.match(tres[0][1], /^Rotina · cadastrou · \d\d:\d\d$/);
+    assert.match(await textoDaTela(pagina), /Ver os 18/);
+    await pagina.evaluate(() => (window as any).todos('urbi-botao').find((x: Element) => x.textContent?.trim() === 'Ver os 18').click());
+    const todas = await cartao();
+    assert.equal(todas.length, 6);
+    assert.deepEqual(todas.map((l: string[]) => l[2]), ['dá para desfazer', '', '', '', 'dá para desfazer', '']);
+    const abrir = async (titulo: string) => {
+      await pagina.evaluate((x: string) => (window as any).todos('urbi-inbox-item').find((i: Element) => i.getAttribute('titulo') === x).click(), titulo);
+      return pagina.evaluate(() => {
+        const direita = (window as any).todos('[slot=direita]')[0];
+        return { texto: (window as any).texto(direita), botoes: [...direita.querySelectorAll('urbi-botao')].map((b: Element) => b.textContent!.trim()) };
+      });
+    };
+    for (const semBotao of ['Paula: horário de visita', 'Seleção para Ana', 'Contraproposta a Carlos', 'Registro: Ana']) assert.deepEqual((await abrir(semBotao)).botoes, [], semBotao);
+    assert.match((await abrir('Seleção para Ana')).texto, /Revogar link: ainda não disponível/);
+    assert.match((await abrir('Paula: horário de visita')).texto, /Mensageiro fez sozinho/);
+    assert.match((await abrir('Registro: Ana')).texto, /feita às 08:00/);
+    assert.deepEqual((await abrir('Cliente novo: Fernanda Souza')).botoes, ['Desfazer']);
+    // Desfazer: confirmação antes; recusada, nada vai à rota; confirmada, um POST só, mesmo com clique duplo.
+    const desfazer = () => pagina.evaluate(() => {
+      const b = (window as any).todos('urbi-botao').find((x: Element) => x.textContent?.trim() === 'Desfazer') as HTMLElement;
+      b.click();
       b.click();
     });
-    await pagina.waitForFunction(() => (window as any).confirmacoes.length > 0, null, { timeout: 3000 });
-    await pagina.waitForTimeout(50);
+    await desfazer();
+    await pagina.waitForTimeout(100);
+    assert.equal(await pagina.evaluate(() => (window as any).confirmacoes.length), 1);
     assert.equal(await pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.metodo === 'POST').length), 0);
-    // Confirmada, vai à rota de desfazer.
-    await pagina.evaluate(() => {
-      (window as any).confirmarResposta = true;
-      const b = [...document.querySelectorAll('.item-desenhado urbi-botao')].find((x) => x.textContent?.trim() === 'Desfazer') as HTMLElement;
-      b.click();
-    });
-    await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.metodo === 'POST'), null, { timeout: 3000 });
-    const post = await pagina.evaluate(() => (window as any).chamadas.find((c: any) => c.metodo === 'POST'));
-    assert.equal(post.rota, '/para-voce/21/desfazer');
-    const conf = await pagina.evaluate(() => (window as any).confirmacoes[1]);
-    assert.equal(conf.rotuloConfirmar, 'Desfazer');
+    await pagina.evaluate(() => { (window as any).confirmarResposta = true; });
+    await desfazer();
+    await pagina.waitForTimeout(150);
+    const posts = await pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.metodo === 'POST'));
+    assert.deepEqual(posts.map((p: any) => p.rota), ['/para-voce/21/desfazer']);
+    assert.equal(await pagina.evaluate(() => (window as any).confirmacoes[1].rotuloConfirmar), 'Desfazer');
   } finally {
     await navegador.close();
   }
@@ -290,8 +407,7 @@ test('Notificação de uma ação fora da lista: lida por GET /para-voce/:id e m
       const texto = await textoDaTela(pagina);
       assert.match(texto, /Já não espera você/, `${largura}`);
       assert.match(texto, /Cliente novo: Bruno Lima/, `${largura}`);
-      if (largura === 1440) assert.doesNotMatch(texto, /Negociador sugere/, 'não abre a primeira decisão no lugar');
-      else assert.match(texto, /Aberta pela notificação/);
+      assert.doesNotMatch(texto, /Negociador sugere/, 'não abre a primeira decisão no lugar');
     } finally {
       await navegador.close();
     }
@@ -308,21 +424,43 @@ test('Notificação de uma ação fora da lista: lida por GET /para-voce/:id e m
   }
 });
 
-test('Para você no celular a 390 px: cartões completos com "Parou porque", nada passa da borda, sem o mandato', async (t) => {
+test('Para você no celular: as listas; tocar abre a decisão como página e o Voltar devolve a lista na mesma rolagem', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   for (const largura of [390, 320]) {
     const { navegador, pagina } = await montar(pw, { largura });
     try {
-      const texto = await textoDaTela(pagina);
-      assert.equal((texto.match(/Parou porque:/g) ?? []).length, 2, `${largura}: as duas decisões em cartão`);
-      assert.match(texto, /Negociador/);
-      assert.match(texto, /Mensageiro/);
-      assert.match(texto, /Responder/);
+      const lista = await textoDaTela(pagina);
+      assert.doesNotMatch(lista, /Parou porque/, `${largura}: a lista, sem os cartões abertos`);
       assert.equal(await pagina.evaluate(() => (window as any).todos('urbi-3-colunas').length), 0, `${largura}: uma coluna`);
-      const larguraDoc = await pagina.evaluate(() => document.documentElement.scrollWidth);
-      assert.ok(larguraDoc <= largura, `${largura}: rolagem lateral (${larguraDoc})`);
-      semMandato(texto, `celular ${largura}`);
+      assert.ok((await pagina.evaluate(() => document.documentElement.scrollWidth)) <= largura, `${largura}: rolagem lateral`);
+      // A lista rola: a altura em que a linha estava tem de voltar.
+      await pagina.evaluate(() => {
+        const s = document.createElement('style');
+        s.textContent = '#raiz{height:200px;overflow:auto}urbi-hospedeiro,urbi-card,urbi-stack,urbi-lista{display:block}.item-desenhado{min-height:90px;display:block}';
+        document.head.append(s);
+        document.getElementById('raiz')!.scrollTop = 150;
+      });
+      const topo = () => pagina.evaluate(() => (window as any).todos('[data-item="12"]')[0].getBoundingClientRect().top);
+      const antes = await topo();
+      await pagina.evaluate(() => {
+        const w = window as any;
+        const no = w.todos('[data-item="12"]')[0];
+        no.dispatchEvent(new CustomEvent('urbi:lista-click', { bubbles: true, composed: true, detail: { item: { id: 12 } } }));
+      });
+      await pagina.waitForTimeout(150);
+      assert.equal(await pagina.evaluate(() => location.search), '?item=12');
+      assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > h1')!.textContent), 'Responder a Fernanda Souza');
+      const item = await textoDaTela(pagina);
+      assert.match(item, /Parou porque: pedido de desconto é sempre seu/);
+      assert.doesNotMatch(item, /Esperam sua decisão/);
+      semMandato(item, `celular ${largura}`);
+      // Voltar "Para você": as listas, com a linha onde estava.
+      await pagina.evaluate(() => (window as any).urbiVerso.navegarSub('/para-voce'));
+      await pagina.waitForTimeout(100);
+      await pagina.evaluate(() => (window as any).desenharListas());
+      await pagina.waitForTimeout(100);
+      assert.ok(Math.abs((await topo()) - antes) <= 2, `${largura}: ${await topo()} != ${antes}`);
     } finally {
       await navegador.close();
     }

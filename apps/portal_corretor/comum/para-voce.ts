@@ -1,3 +1,5 @@
+import { diaCivil, horaNoFuso, somarDias } from './fuso';
+
 // Para você (I4, `specs/telas/rodada4/R4ParaVoce.html` e `R4DParaVoce.html`): as regras puras da tela,
 // sem lit nem `urbiVerso`, para o teste conferir sem montar a app. Os dados vêm de `GET /para-voce` (B8,
 // `docs/agentes.md` § Para você e fizeram hoje); a tela só mostra e chama as rotas de decidir e desfazer.
@@ -189,4 +191,30 @@ export function fraseDoAviso(decisoes: number | null | undefined, feitasHoje: nu
   if (d) partes.push(`${contagem(d, 'decisão espera', 'decisões esperam')} você.`);
   if (f) partes.push(d ? `Os agentes resolveram ${f === 1 ? 'outra 1' : `outras ${f.toLocaleString('pt-BR')}`} hoje.` : `Os agentes resolveram ${contagem(f, 'coisa', 'coisas')} hoje.`);
   return partes.join(' ');
+}
+
+// ---------- Rodada 5 (R5-12): o cabeçalho e as horas ----------
+
+/** A frase de estado do cabeçalho: o que espera a decisão e o que os agentes resolveram (o desfeito não conta). */
+export function fraseDeEstado(esperam: number, resolvidas: number): string {
+  const n = (x: number) => x.toLocaleString('pt-BR');
+  const decisoes = esperam > 0 ? `${n(esperam)} ${esperam === 1 ? 'espera' : 'esperam'} sua decisão.` : 'Nada espera sua decisão agora.';
+  return resolvidas > 0 ? `${decisoes} Os agentes resolveram ${n(resolvidas)} ${resolvidas === 1 ? 'sozinho' : 'sozinhos'} hoje.` : decisoes;
+}
+
+/** Na trilha e no feito quem não é agente é a "Rotina" (fluxo § 10). O Início segue com `ROTULO_AGENTE`. */
+export const quemFez = (agente: string): string => (ehAgente(agente) ? ROTULO_AGENTE[agente] : 'Rotina');
+
+/** "hoje, 08:41", "amanhã, 09:00", "ontem, 18:00" ou "23/12, 08:41", no fuso da conta. */
+export function quandoComDia(iso: string, fuso?: string, agora = Date.now()): string {
+  const dia = diaCivil(iso, fuso);
+  const hoje = diaCivil(agora, fuso);
+  const nome = dia === hoje ? 'hoje' : dia === somarDias(hoje, 1) ? 'amanhã' : dia === somarDias(hoje, -1) ? 'ontem' : `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+  return `${nome}, ${horaNoFuso(iso, fuso)}`;
+}
+
+/** A hora de um passo ou de um feito: só a hora quando é de hoje; sem data guardada, nada (nunca inventada). */
+export function horaDoRegistro(iso: string | null | undefined, fuso?: string, agora = Date.now()): string {
+  if (!iso || Number.isNaN(Date.parse(iso))) return '';
+  return diaCivil(iso, fuso) === diaCivil(agora, fuso) ? horaNoFuso(iso, fuso) : quandoComDia(iso, fuso, agora);
 }
