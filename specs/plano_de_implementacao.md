@@ -327,7 +327,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 
 ## Fase 1.9 — Rodada 5 da interface (23/12/2026)
 
-**Situação: telas aprovadas pelo dono na conversa de 23/12/2026; issues criadas (guarda-chuva #468); os documentos entraram na `main` pelo PR #444, por ordem do dono; concluídas R5-00, R5-01, R5-02, R5-03, R5-04, R5-05, R5-10, R5-11, R5-12, R5-13, R5-14, R5-15, R5-16, R5-17, R5-18, R5-19, R5-20, R5-22, N1, N2, N4 e F1; a seguir, as trilhas de tela.** A rodada 5 reorganiza as telas autenticadas sobre o que a rodada 4 entregou: cores só da plataforma (sem tema próprio, D-173), cabeçalho igual em toda tela, listas com uma fileira de filtros, fichas em abas, Início curto e quatro acréscimos de fluxo (imóveis que combinam, mapa de horários, tarefa rápida, imóvel por link). Não muda tabela, coluna nem migração; não mexe nas páginas públicas nem nas regras dos agentes. Item do Estado da Arte: §§ 4 e 5.
+**Situação: fase concluída (24/12/2026).** Telas aprovadas pelo dono na conversa de 23/12/2026, issues criadas (guarda-chuva #468), documentos na `main` pelo PR #444 e concluídas R5-00, R5-01, R5-02, R5-03, R5-04, R5-05, R5-10, R5-11, R5-12, R5-13, R5-14, R5-15, R5-16, R5-17, R5-18, R5-19, R5-20, R5-21, R5-22, R5-30, N1, N2, N4 e F1. Falta o teste do dono (`specs/roteiro_teste_rodada5.md`), que só vale depois da release, por ordem dele. A rodada 5 reorganiza as telas autenticadas sobre o que a rodada 4 entregou: cores só da plataforma (sem tema próprio, D-173), cabeçalho igual em toda tela, listas com uma fileira de filtros, fichas em abas, Início curto e quatro acréscimos de fluxo (imóveis que combinam, mapa de horários, tarefa rápida, imóvel por link). Não muda tabela, coluna nem migração; não mexe nas páginas públicas nem nas regras dos agentes. Item do Estado da Arte: §§ 4 e 5.
 
 **Fontes (ler nesta ordem):** `specs/plano_rodada5.md` (diagnóstico, decisões, fluxo e plano), `specs/rodada5_issues.md` (o texto de cada issue a criar), `specs/telas/rodada5/REGRAS.md` (como compor qualquer tela), `specs/telas/rodada5/ROTEIRO.md` (o que cada tela tem), as referências `R5-*` em `specs/layout/` e os fontes do mockup em `specs/telas/rodada5/telas/`. **Decisões:** D-159 a D-173 na spec (a D-160, tema próprio, foi revogada pela D-173 no mesmo dia, por decisão do dono).
 
@@ -360,41 +360,50 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | R5-20 | Página | R5-03, R5-N2 | M | [x] #464, PR #480 |
 | R5-21 | Ajustes | R5-03 | M | [x] #465, PR #484 |
 | R5-22 | Agentes e Negociador | R5-21 | M | [x] #466, PR #487 |
-| R5-30 | Limpeza e conferência geral | todas | M | #467 |
+| R5-30 | Limpeza e conferência geral | todas | M | [x] #467 (conferência em `specs/prints/rodada5/fechamento/`; roteiro do dono em `specs/roteiro_teste_rodada5.md`) |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
-### Pendências para as próximas sessões (fase 1.9, atualizado em 23/12/2026)
+### Pendências para as próximas sessões (fase 1.9, atualizado em 24/12/2026)
 
-- **O mockup da rodada 5 está conferido** (23/12/2026): as 61 telas foram olhadas no computador e no celular, uma de cada grupo também no esquema claro, e os desvios do roteiro foram decididos (tabela "Desvios do roteiro: decididos" em `specs/telas/rodada5/README.md`). As referências `R5-*` (119 imagens e medidas, marcadas "proposta") estão em `specs/layout/`. Desta parte não sobra nada para outra sessão.
-- **As referências R5 estão aprovadas** (dono, conversa de 23/12/2026) e na `main` (PR #444). Cada tela pode ser implementada pela issue dela; até a issue entrar, a tela continua como está.
-- **Cores (D-173, decisão do dono em 23/12/2026):** o app não tem tema próprio; nenhuma tela escreve cor. Os temas e a fonte que a primeira versão do plano propunha foram retirados, e as referências `R5-*` foram capturadas de novo no tema padrão da plataforma. A trava (teste) é a issue R5-02.
-- **As issues foram criadas** (23/12/2026): guarda-chuva #468 e #445 a #467. Concluídas: R5-01, R5-02, R5-03, R5-04, R5-05, R5-10, R5-11, R5-12, R5-13, R5-14, R5-15, R5-16, R5-17, R5-18, R5-19, R5-20, R5-22, N1, N2, N4 e F1. Próximas na ordem da guarda-chuva: as trilhas de tela.
-- **O fluxo e o Estado da Arte foram conferidos contra as telas** (23/12/2026, a pedido do dono): a estrutura bate; o que divergia (regras que o desenho mudava sem querer, funções de hoje sem lugar, exemplos que nenhuma rota devolve, endereços antigos) foi corrigido no mockup, no roteiro e no texto das issues. Resultado em `specs/plano_rodada5.md` § 15; as três regras que valem em toda tela estão no roteiro § 12 (nada de hoje some sem estar em "Sai"; a imagem não é promessa de dado; nenhuma regra de negócio muda).
-- **Limite conhecido da conferência:** ela leu código e documentos, não rodou o app. Cada sessão de tela relê a tela de hoje antes de mexer e lista no PR o que achar a mais.
-- **R5-11 (#455):** o gráfico semanal de Números › Funil e conversão não filtra mais por imóvel nem por tipo (a tela só tem período e origem).
-- **R5-10 (#454):** as capturas do celular e do primeiro uso em `specs/prints/rodada5/R5-10/` são de antes das pílulas e da frase dos agentes desligados; `docs/minha-pagina.md` e `docs/desempenho.md` ainda citam o cartão Resultados, que saiu do Início antes desta issue; com a conta trocada em outra aba do navegador, o seletor do cabeçalho (`index.ts`) segue mostrando a antiga até o próximo evento.
-- **R5-02 (#446):** `telas/escolha-tema.ts` está na lista `EXCECOES` do teste de cores (`testes/cores-da-plataforma.test.ts`: miniatura Miami e `style=` da cor da marca); quando as miniaturas saírem (G10), tirar as duas entradas.
-- **R5-03 (#447):** as issues de Página e Ajustes trocam a forma da moldura.
-- **R5-04 (#448):** a visita marcada na aba Conversa ainda não anuncia `TAREFA_CRIADA` (`anunciarAtividade`, `telas/agenda.ts`), e o cartão do Funil não relê o último sinal: ficam para as issues dessas telas. O `urbi-modal` e o `urbi-input` não expõem foco inicial (lacuna da plataforma): Nova tarefa e Nova visita abrem sem foco no primeiro campo.
-- **R5-12 (#456):** `fraseDoAviso` (`comum/para-voce.ts`) não é usada por tela nenhuma: a #467 decide se sai. Acima de 100 feitos no dia, a frase do cabeçalho pode contar ações desfeitas antigas, porque a rota não as conta à parte. O item ainda em classificação, ou que falhou, aberto pelo link diz "Já não espera você", e a rota de decidir manda usar "Escrever eu", botão que a tela não tem (os dois já eram assim). No celular, depois de decidir, o Voltar do navegador pede um toque a mais. `portal-miami-chromium.test.ts` falha logo depois da meia-noite de São Paulo.
-- **R5-13 (#457):** o cartão do Funil mostra o título do negócio porque `GET /funil/quadro` não devolve o imóvel.
-- **R5-14 (#458):** a ficha importa `abrirNegociacao`, `diferencaDoPedido`, `novaProposta`, `ROTULO_ESTADO` e `vezDe` de `negociacoes.ts`, e lê `GET /negociacoes?contato_id=`. `telas/conversas.ts` (recurso congelado) ainda diz "Anote o perfil de busca na ficha": na ficha, o cartão se chama O que procura, na aba Dados. Girar a tela ou cruzar 900 px com uma nota ou tarefa pela metade perde o texto, porque a moldura recria os elementos da ficha. A trilha dos agentes na ficha segue com o bloco B8.
-- **R5-15 (#459):** as capturas do Importar em `specs/prints/rodada5/R5-15/` são anteriores a dois ajustes da revisão (a frase que cita o Google Planilhas e, no celular, a prévia sem os rótulos "Contato" e "O que acontece"): a #467 as refaz. Já era assim: dois arquivos escolhidos em seguida no Importar valem pela leitura que terminar por último (painel, #238). "Cadastrar um cliente", no Início, ainda passa pela Lista antes de abrir a janela.
-- **R5-16 (#460):** `EVENTO_NEGOCIACAO_MUDOU` continua porque a lista de Negociações o ouve; a `novaProposta` percebe só a troca de conta, não a de cliente, e grava sempre para o cliente mostrado no formulário. Numa oferta registrada à mão em `aguardando_cliente`, a página diz "a vez é sua" e a lista e a ficha ainda dizem "Cliente": `GET /negociacoes` não devolve quem fez a última proposta. Formulário confirmado depois de a pessoa sair da página (Voltar do navegador) não é gravado e não avisa. As capturas em `specs/prints/rodada5/R5-16/` são anteriores aos ajustes da revisão e não têm a visão do negociador humano: a #467 as refaz.
-- **R5-17 (#461):** "Visitas à ficha" e "Contatos" em 30 dias, que a referência mostra na lateral, dependem de `GET /imoveis/:id/contexto` devolvê-los.
-- **R5-18 (#462):** a lista de proprietários traz só 50 contatos no Novo imóvel, na autorização e na ficha: falta buscar no servidor. Já era assim: se a releitura depois das fotos falha, a característica que a IA viu nelas pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir". Detalhes no painel (#238).
-- **R5-19 (#463):** a situação "pronta desde ontem" da referência depende de a rota dizer desde quando a peça espera. A rota corta a legenda acima de 2.200 caracteres sem avisar. "Mudar o horário" são dois pedidos (cancelar e agendar), porque a rota não troca de uma vez. `docs/imoveis.md` e `telas/empreendimentos.ts` (recurso congelado) ainda dizem "Criar conteúdo".
-- **R5-22 (#466):** os cartões de escolha (`escolhaUnica`, aba Estilo e regras do Negociador) ficam com alturas diferentes no computador; é do seletor compartilhado. O subtítulo do Negociador e as linhas do menu seguem a escolha gravada, sem conferir se a pessoa tem o papel negociador. A conferir: em Equipe, se o servidor recusar a pessoa escolhida, o seletor pode seguir mostrando-a até recarregar (já era assim).
-- **R5-21 (#465):** com a Página fora do ar, "Editar a página" (`telas/pagina.ts`) abre só o endereço, porque o nome passou a Seu perfil. O `manifesto.json` ainda diz "Ajustes › Conexões" em textos de permissão.
-- **R5-05 (#449):** cada tela adota `filtros()` na issue dela (#457, #461, #463, #464) e junta em `aoMudar`, que recebe só o que mudou, os efeitos que já tem (ex.: "Quentes" × temperatura em Clientes: na Lista, com `valor` no campo do formulário; no Funil, onde os dois são campos do mesmo formulário, sem `valor`). Só aparecem cinco atalhos: o que passar disso a tela põe em `mais.campos`. A busca leva rótulo visível ("Buscar"), 18 px a mais que a referência.
+Uma lista só; o que a rodada entregou saiu dela.
+
+**Com o dono**
+
+- **Testar** pelo `specs/roteiro_teste_rodada5.md` (só depois da release, que é por ordem dele; `versao` segue 0.1.90).
 - **Estado da Arte, M4:** o "Pronto quando" não cobre o imóvel por link; o dono decide se entra.
-- **R5-N4 (#452):** falta testar com anúncios reais na instância. Limite conhecido: a contagem das leituras fica em memória (reinício zera).
-- **Lacuna do SDK achada na R5-N4, para a R5-30 (#467) levar a `specs/pedidos_ao_shell.md`:** o `fetch()` resolve o nome de novo ao conectar, então um DNS hostil ainda provoca uma tentativa de conexão na 443 de um IP interno (o pedido HTTP só sai com certificado válido para o nome). Fixar o IP conferido exige um `dispatcher` próprio, que ignora o proxy de egresso da instância. Pedido: `fetch()` com IP fixado, ou recusa de rede interna, que preserve o proxy.
-- **Hora na trilha (R5-F1):** a leitura do Porteiro e o que os agentes só preparam não têm hora guardada; Para você mostra esses passos sem hora. Guardá-la pede gravação nas rotas dos agentes (issue própria, se o dono quiser).
-- **Sobras da rodada 4 que a rodada 5 absorve:** "Mínimo aceito" e "Alvo" escondidos e o botão Editar do mandato (I5, PR #435) entraram na R5-16 (feito); os documentos na ficha (I5) entraram na R5-14 (feito); a trilha dos agentes na ficha segue com o bloco B8. As demais sobras da fase 1.8 continuam como estão.
-- **O arco #360 continua pausado** por ordem do dono (20/12/2026). A rodada 5 não o reabre: o B13 e a conferência visual das telas da rodada 4 seguem com o dono.
-- **A versão 0.1.90** (PR #443, SDK 131) entrou na `main` em 23/12/2026 e não mudou tela; a rodada 5 não mexe em `versao`. O plano e o mockup continuam valendo como estão (os componentes são os mesmos no SDK 118 e no 131).
+- **R5-N4 (#452):** falta testar o link com anúncios reais na instância. A contagem das leituras fica em memória (reinício zera).
+- **Hora na trilha (R5-F1):** a leitura do Porteiro e o que os agentes só preparam não têm hora guardada; guardá-la pede gravação nas rotas dos agentes (issue própria, se o dono quiser).
+
+**Defeitos e limites a tratar em issue própria**
+
+- **Cabeçalho:** com a conta trocada em outra aba do navegador, o seletor (`index.ts`) mostra a antiga até o próximo evento.
+- **Para você (R5-12):** acima de 100 feitos no dia, a frase do cabeçalho pode contar ações desfeitas antigas. Um item ainda em classificação, ou que falhou, aberto pelo link diz "Já não espera você". No celular, depois de decidir, o Voltar do navegador pede um toque a mais.
+- **Lista no celular (R5-13):** a etiqueta de temperatura cai abaixo da linha e parece da linha seguinte.
+- **Ficha (R5-14):** girar a tela ou cruzar 900 px com nota ou tarefa pela metade perde o texto. A visita marcada na aba Conversa não anuncia `TAREFA_CRIADA` e o cartão do Funil não relê o último sinal (R5-04). A trilha dos agentes na ficha segue com o bloco B8.
+- **Ficha (R5-14):** `telas/ficha-contato.ts` importa funções de `negociacoes.ts` e lê `GET /negociacoes?contato_id=`.
+- **Importar (R5-15):** dois arquivos escolhidos em seguida valem pela leitura que terminar por último (painel, #238). "Cadastrar um cliente", no Início, passa pela Lista antes de abrir a janela.
+- **Negócio (R5-16):** `novaProposta` percebe só a troca de conta, não a de cliente. Numa oferta registrada à mão em `aguardando_cliente`, a página diz "a vez é sua" e a lista e a ficha dizem "Cliente" (`GET /negociacoes` não devolve quem fez a última proposta). Para o negociador humano, o selo "só você vê" e "Só você e o Negociador veem" não citam o corretor, que também vê.
+- **Novo imóvel (R5-18):** a lista de proprietários traz só 50 contatos (também na autorização e na ficha): falta buscar no servidor. Se a releitura depois das fotos falha, a característica que a IA viu pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir" (painel, #238).
+- **Estúdio (R5-19):** a rota corta a legenda acima de 2.200 caracteres sem avisar; "Mudar o horário" são dois pedidos (cancelar e agendar).
+- **Agentes (R5-22):** em Equipe, se o servidor recusar a pessoa escolhida, o seletor pode seguir mostrando-a até recarregar. O subtítulo do Negociador e as linhas do menu seguem a escolha gravada, sem conferir o papel negociador. Os cartões de `escolhaUnica` ficam com alturas diferentes no computador.
+- **Testes:** `portal-miami-chromium.test.ts` falha logo depois da meia-noite de São Paulo (03:00 a 03:50 UTC).
+
+**Dependem de rota ou de campo que não existe**
+
+- Funil: o cartão mostra o título do negócio (`GET /funil/quadro` não devolve o imóvel).
+- Ficha do imóvel: "Visitas à ficha" e "Contatos" em 30 dias (`GET /imoveis/:id/contexto`).
+- Conversão: o gráfico semanal não filtra por imóvel nem por tipo (R5-11).
+- Estúdio: "pronta desde ontem" (a rota não diz desde quando a peça espera).
+
+**Dependem da plataforma** (registradas em `specs/pedidos_ao_shell.md`): miniatura e galeria de fotos, campo de dinheiro, `fetch()` com IP fixado, `auto-resize` do `urbi-textarea`, item ativo na `urbi-lista` e foco inicial em `urbi-modal` e `urbi-input`. A busca leva rótulo visível ("Buscar"), 18 px a mais que a referência.
+
+**Código congelado e sobras, para quando se mexer**
+
+- `telas/conversas.ts` diz "Anote o perfil de busca na ficha" e `telas/empreendimentos.ts` diz "Criar conteúdo".
+- Em `comum/` há exportações usadas só por teste (quadro antigo do Estúdio, `passoValido`, `passoSemRascunho`, `origensDoHoje`, `mostrarTudo`, `FILA_VISIVEL`): sair pede apagar testes, um deles de isolamento; ficaram.
+
+**Contexto que continua valendo:** o mockup da rodada 5 está conferido e as referências `R5-*` estão aprovadas; o app não tem tema próprio (D-173); as três regras de `specs/telas/rodada5/ROTEIRO.md` § 12 valem para qualquer mexida de tela; o arco #360 continua pausado por ordem do dono (20/12/2026) e a conferência visual da rodada 4 segue com ele.
 
 ## Fase 2 — Validação com corretores reais (spec 15.2)
 
@@ -430,6 +439,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 24/12/2026 | R5-30 (#467), arco #468 | Limpeza do que ficou sem uso; aviso no Negócio quando o formulário é confirmado depois de sair; pedidos ao shell 46 a 49; R4 autenticadas marcadas como substituídas; conferência visual de todas as telas (computador e celular, escuro e claro); conserto do atalho "Ver em Para você" em Agentes; roteiro do dono. Fase 1.9 concluída | #467 | Teste do dono e release, por ordem dele |
 | 24/12/2026 | R5-16 (#460), arco #468 | Negócio em quatro cartões: Sua decisão com um botão principal por estado, Rodadas, O que o proprietário aceita (alvo, mínimo e BATNA escondidos até pedir) e Resumo; cabeçalho com a rodada, a vez e o prazo; o envio que termina com a pessoa em outra tela diz o resultado. Sem rota, schema, manifesto nem `versao` | #489 | O fechamento (#467) |
 | 24/12/2026 | R5-15 (#459), arco #468 | Novo cliente em janela sobre qualquer tela, com "Abrir a ficha" e "Criar outro em seguida", e Importar em principal-lateral, com a regra dos repetidos em atalhos. Sem rota, schema, manifesto nem `versao` | #490 | R5-16 (#460) |
 | 24/12/2026 | R5-14 (#458), arco #468 | Ficha do cliente com o nome no cabeçalho, faixa de resumo e seis abas; Próximo passo uma vez só, na lateral, com "Decidir" quando a negociação espera o corretor; Tarefas (tarefa rápida) e Contato; imóveis que combinam e documentos do negócio na tela. Sem rota, schema, manifesto nem `versao` | #482 | R5-15 (#459) e R5-16 (#460) |
