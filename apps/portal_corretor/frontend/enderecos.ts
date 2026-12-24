@@ -83,8 +83,6 @@ export interface Redirecionamento {
   para: string;
   /** Parâmetros que o destino substitui: saem antes. Todos os outros (`item`, `code`, `state`…) seguem. */
   troca?: string[];
-  /** O destino do roteiro, quando ele ainda não existe: a issue da tela troca o `para` por ele. */
-  final?: { para: string; issue: number };
 }
 
 /** Os relatórios que seguem na tela Números; sem um deles, `/numeros` é a Conversão, que mora no Início. */
@@ -94,7 +92,7 @@ const comAba = (aba: string) => (q: URLSearchParams) => q.get('aba') === aba;
 
 /**
  * Endereços antigos do corretor e o lugar de cada um (roteiro § 12.4). `redirecionar` troca a barra ao chegar, sem
- * empilhar histórico. Destino que nasce numa issue de tela fica em `final`; até lá o endereço abre o de hoje.
+ * empilhar histórico.
  * Fora da tabela, porque o destino depende de id, de papel ou de interruptor: `fichaCanonica` (`/clientes/7`),
  * `negociacoesCanonica` (`/negociacoes`), `destinoCongelado` (`/conversas`, `/empreendimentos`) e `/assistente`,
  * que abre o Início com o Assistente (index.ts).

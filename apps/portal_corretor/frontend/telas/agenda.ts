@@ -87,7 +87,7 @@ function envelhecer() {
   estado.geracao++;
 }
 
-window.addEventListener(TAREFA_CRIADA, () => {
+if (typeof window !== 'undefined') window.addEventListener?.(TAREFA_CRIADA, () => {
   envelhecer();
   redesenhar();
 });

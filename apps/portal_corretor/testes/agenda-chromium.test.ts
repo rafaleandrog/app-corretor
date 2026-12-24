@@ -21,12 +21,10 @@ const LONGO = 'Visita ao apartamento de cobertura duplex com vista para o lago e
 
 const ENTRADA = `
 import { render } from 'lit';
-import './frontend/telas/agenda';
+import { linhaDaAgenda } from './frontend/telas/agenda';
 window.urbiVerso = { href: (s) => s, api: async () => ({ dados: [], total: 0 }), alertar: async () => {}, contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 1, nome: 'A' }], contaEscrita: 1 } }) };
-const el = document.createElement('pc-tela-agenda');
 const a = { id: 1, tipo: 'visita', titulo: ${JSON.stringify(LONGO)}, quando: '2026-11-10T14:00:00Z', contato_nome: 'Maria Aparecida de Albuquerque e Souza Pereira', imovel_codigo: 'AP-0042', local: 'Quadra 12 conjunto 4 casa 7, Lago Sul, Brasília' };
-document.getElementById('raiz').appendChild(el);
-render(el.item(a), document.getElementById('lista'));
+render(linhaDaAgenda(a, 'hoje'), document.getElementById('lista'));
 `;
 
 test('Agenda no celular: título longo usa truncar e expandir, com o texto inteiro no title', async (t) => {
@@ -43,7 +41,7 @@ test('Agenda no celular: título longo usa truncar e expandir, com o texto intei
     await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
     await pagina.goto(`${ORIGEM}/`);
     const r = await pagina.evaluate(() => {
-      const prosas = [...document.querySelectorAll('#lista urbi-prosa')];
+      const prosas = [...document.querySelectorAll('#lista urbi-stack urbi-prosa')];
       const stack = document.querySelector('#lista urbi-stack');
       return {
         truncar: prosas.map((p) => p.hasAttribute('truncar')),
