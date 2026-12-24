@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
-import { chamarApi, contaDeTrabalho, enviar, filtrosDaUrl, filtrosNaUrl, gesto, mensagemDeErro, ROTULO_TIPO_ATIVIDADE } from '../apoio.js';
+import { chamarApi, contaDeTrabalho, enviar, filtrosDaUrl, filtrosNaUrl, gesto, mensagemDeErro, noCelular, ROTULO_TIPO_ATIVIDADE } from '../apoio.js';
 import { diaCivil, horaNoFuso, instanteNoDia, somarDias } from '../../comum/fuso.js';
 import { fusoDaConta } from '../recursos.js';
 import { estadoCarregando, estadoErro, estadoVazio } from '../estados.js';
@@ -155,14 +155,8 @@ export function linhaDaAgenda(a: Atividade, grupo: Grupo): TemplateResult {
   const fuso = fusoDaConta();
   const quando = quandoNaLinha(a.quando, grupo, fuso);
   const apoio = [a.tipo === 'tarefa' ? '' : ROTULO_TIPO_ATIVIDADE[a.tipo], a.contato_nome ?? 'sem cliente', a.imovel_codigo, a.local].filter(Boolean).join(' · ');
-  // `truncar` nas duas linhas e `expandir` no stack (#180): sem isso o título longo era cortado no celular sem "…".
-  return html`<urbi-linha justificar="entre" alinhar="centro">
-    <urbi-prosa papel=${grupo === 'atrasadas' ? 'alerta' : 'mono'}>${quando}</urbi-prosa>
-    <urbi-stack expandir>
-      <urbi-prosa truncar title=${a.titulo}>${a.titulo}</urbi-prosa>
-      <urbi-prosa papel="secundario" truncar title=${apoio}>${apoio}</urbi-prosa>
-    </urbi-stack>
-    <urbi-botao variante="secundario" icone="fa-solid fa-check" ?carregando=${estado.agindo.has(a.id)} @click=${() => void alterar(a, { status: 'feita' })}>Feito</urbi-botao>
+  const hora = html`<urbi-prosa papel=${grupo === 'atrasadas' ? 'alerta' : 'mono'}>${quando}</urbi-prosa>`;
+  const botoes = html`<urbi-botao variante="secundario" icone="fa-solid fa-check" ?carregando=${estado.agindo.has(a.id)} @click=${() => void alterar(a, { status: 'feita' })}>Feito</urbi-botao>
     <urbi-dropdown flutuante>
       <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel="Mais ações da tarefa" title="Mais"></urbi-botao>
       <div slot="menu">
@@ -171,7 +165,28 @@ export function linhaDaAgenda(a: Atividade, grupo: Grupo): TemplateResult {
         ${a.tipo === 'visita' ? item('Não veio', 'fa-solid fa-user-xmark', () => void alterar(a, { status: 'nao_compareceu' })) : nothing}
         ${item('Cancelar', 'fa-solid fa-xmark', () => void alterar(a, { status: 'cancelada' }), true)}
       </div>
-    </urbi-dropdown>
+    </urbi-dropdown>`;
+  // No celular o texto quebra, inteiro, e os botões vão para baixo: ao lado deles o título saía em cinco letras.
+  if (noCelular()) {
+    return html`<urbi-stack>
+      <urbi-linha alinhar="centro">
+        ${hora}
+        <urbi-stack expandir>
+          <urbi-prosa>${a.titulo}</urbi-prosa>
+          <urbi-prosa papel="secundario">${apoio}</urbi-prosa>
+        </urbi-stack>
+      </urbi-linha>
+      <urbi-linha justificar="fim" alinhar="centro">${botoes}</urbi-linha>
+    </urbi-stack>`;
+  }
+  // `truncar` nas duas linhas e `expandir` no stack (#180): sem isso o título longo era cortado sem "…".
+  return html`<urbi-linha justificar="entre" alinhar="centro">
+    ${hora}
+    <urbi-stack expandir>
+      <urbi-prosa truncar title=${a.titulo}>${a.titulo}</urbi-prosa>
+      <urbi-prosa papel="secundario" truncar title=${apoio}>${apoio}</urbi-prosa>
+    </urbi-stack>
+    ${botoes}
   </urbi-linha>`;
 }
 
