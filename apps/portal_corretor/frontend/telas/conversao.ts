@@ -245,7 +245,7 @@ function topo(d: Linha | null, atualizar: () => void) {
   const semImovel = c?.sem_imovel as number | null | undefined;
   const aviso = typeof semImovel === 'number'
     ? `Ao filtrar por imóvel, ${plural(semImovel, 'negócio ainda sem imóvel fica', 'negócios ainda sem imóvel ficam')} de fora. Você só é comparado com você mesmo.`
-    : 'Ao filtrar por imóvel, os negócios ainda sem imóvel ficam de fora. Você só é comparado com você mesmo.';
+    : '';
   const taxa = c?.taxas?.contato_venda as TaxaTela | undefined;
   const frase = fraseDaConversao(taxa && !comparar ? { ...taxa, anterior: null } : taxa);
   const contato = d && !((d.indisponiveis ?? []) as string[]).some((i) => i.startsWith('tempo_primeiro_contato')) ? (d.primeiro_contato as Linha | undefined) : undefined;
@@ -254,7 +254,7 @@ function topo(d: Linha | null, atualizar: () => void) {
       chave: 'dias',
       opcoes: PERIODOS,
       ativo: PERIODOS.some((p) => p.id === String(dias)) ? String(dias) : '',
-      mais: { campos: camposDoFiltro() },
+      mais: { campos: camposDoFiltro(), mensagem: 'Ao filtrar por imóvel, os negócios ainda sem imóvel ficam de fora. Você só é comparado com você mesmo.' },
       aoMudar: () => void carregar(atualizar),
     })}
     ${estado.falha
@@ -264,7 +264,7 @@ function topo(d: Linha | null, atualizar: () => void) {
       ? html`${quatroTaxas(c.taxas as Record<string, TaxaTela>)}
           ${frase ? html`<urbi-prosa papel="secundario">${frase}</urbi-prosa>` : nothing}
           ${contato ? html`<urbi-prosa papel="secundario">Tempo até o primeiro contato: ${contato.texto}</urbi-prosa>` : nothing}
-          <urbi-prosa papel="dica">${aviso}</urbi-prosa>`
+          ${aviso ? html`<urbi-prosa papel="dica">${aviso}</urbi-prosa>` : nothing}`
       : estado.falha
         ? nothing
         : estadoCarregando('Carregando a conversão…')}
@@ -315,16 +315,13 @@ function cartaoOrigem(origens: Linha[]) {
   </urbi-card>`;
 }
 
-/** Um valor do dinheiro: o rótulo com a contagem embaixo e o valor à direita; sem valor, a frase, nunca zero. */
+/** Um valor do dinheiro: o rótulo em cima; embaixo, o valor e a contagem. Sem valor, traço e frase, nunca zero. */
 function par(rotulo: string, centavos: number | null | undefined, contagem: string, ausencia: string) {
   const tem = centavos !== null && centavos !== undefined;
-  return html`<urbi-linha justificar="entre" alinhar="centro">
-    <urbi-stack>
-      <urbi-prosa>${rotulo}</urbi-prosa>
-      <urbi-prosa papel="dica">${tem ? contagem : ausencia}</urbi-prosa>
-    </urbi-stack>
-    <urbi-prosa papel="secao">${tem ? reaisKpi(centavos) : '—'}</urbi-prosa>
-  </urbi-linha>`;
+  return html`<urbi-stack>
+    <urbi-prosa papel="dica">${rotulo}</urbi-prosa>
+    <urbi-prosa>${tem ? `${reaisKpi(centavos)} · ${contagem}` : `— · ${ausencia}`}</urbi-prosa>
+  </urbi-stack>`;
 }
 
 function cartaoDinheiro(fonte: FonteDinheiro) {
@@ -342,15 +339,19 @@ function cartaoDinheiro(fonte: FonteDinheiro) {
   </urbi-card>`;
 }
 
+const outrosRelatorios = () =>
+  html`<urbi-linha justificar="fim"><urbi-botao variante="texto" href=${urbiVerso.href('/numeros?relatorio=funil')}>Outros relatórios</urbi-botao></urbi-linha>`;
+
 function cartaoMelhorar(m: Linha) {
   const { origem } = lerFiltros();
   return html`<urbi-card titulo="O que melhorar" icone="fa-solid fa-lightbulb">
     <urbi-stack>
       <urbi-prosa>${m.texto}</urbi-prosa>
       ${m.motivo && m.clientes
-        ? html`<urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-users" @click=${() => verClientes(m, origem)}>Ver os ${m.clientes} ${m.clientes === 1 ? 'cliente' : 'clientes'}</urbi-botao></urbi-linha>`
+        ? html`<urbi-linha><urbi-botao variante="texto" @click=${() => verClientes(m, origem)}>Ver os ${m.clientes} ${m.clientes === 1 ? 'cliente' : 'clientes'}</urbi-botao></urbi-linha>`
         : nothing}
       <urbi-prosa papel="dica">Leitura feita com os números do período, sem IA.</urbi-prosa>
+      ${outrosRelatorios()}
     </urbi-stack>
   </urbi-card>`;
 }
@@ -385,8 +386,7 @@ export function renderConversao(atualizar: () => void, fonte: FonteDinheiro, slo
         </urbi-stack>`,
         centro: html`<urbi-stack>
           ${cartaoDinheiro(fonte)}
-          ${d?.o_que_melhorar ? cartaoMelhorar(d.o_que_melhorar as Linha) : nothing}
-          <urbi-linha justificar="fim"><urbi-botao variante="texto" href=${urbiVerso.href('/numeros?relatorio=funil')}>Outros relatórios</urbi-botao></urbi-linha>
+          ${d?.o_que_melhorar ? cartaoMelhorar(d.o_que_melhorar as Linha) : outrosRelatorios()}
         </urbi-stack>`,
         rotulos: { lista: 'Conversão', centro: 'Dinheiro' },
         painel: 'esquerda',
