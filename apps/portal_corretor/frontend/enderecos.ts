@@ -87,8 +87,9 @@ export interface Redirecionamento {
   final?: { para: string; issue: number };
 }
 
-/** `/numeros` sem relatório, ou na Conversão: os outros relatórios seguem na tela Números. */
-const naConversao = (q: URLSearchParams) => (q.get('relatorio') ?? q.get('item') ?? 'conversao') === 'conversao';
+/** Os relatórios que seguem na tela Números; sem um deles, `/numeros` é a Conversão, que mora no Início. */
+const OUTROS_RELATORIOS = ['resumo', 'funil', 'origem', 'conteudo', 'negociacao'];
+const naConversao = (q: URLSearchParams) => !OUTROS_RELATORIOS.includes(q.get('relatorio') ?? q.get('item') ?? '');
 const comAba = (aba: string) => (q: URLSearchParams) => q.get('aba') === aba;
 
 /**
@@ -99,10 +100,10 @@ const comAba = (aba: string) => (q: URLSearchParams) => q.get('aba') === aba;
  * que abre o Início com o Assistente (index.ts).
  */
 export const REDIRECIONAMENTOS: readonly Redirecionamento[] = [
-  { de: '/agenda', para: '/?aba=agenda', final: { para: '/?aba=tarefas', issue: 455 } },
-  { de: '/', quando: comAba('agenda'), para: '/?aba=agenda', final: { para: '/?aba=tarefas', issue: 455 } },
+  { de: '/agenda', troca: ['aba'], para: '/?aba=tarefas' },
+  { de: '/', quando: comAba('agenda'), troca: ['aba'], para: '/?aba=tarefas' },
   { de: '/desempenho', para: '/numeros' },
-  { de: '/numeros', quando: naConversao, para: '/numeros', final: { para: '/?aba=conversao', issue: 455 } },
+  { de: '/numeros', quando: naConversao, troca: ['relatorio', 'item', 'aba'], para: '/?aba=conversao' },
   { de: '/funil', para: '/clientes?visao=funil' },
   { de: '/minha-pagina', para: '/pagina' },
   { de: '/conta', para: '/ajustes?aba=conta' },
@@ -163,7 +164,8 @@ export function enderecoDoAssistente(sub: string, busca = ''): string {
   if (sub === '/clientes' && q.get('visao') === 'funil') return '/funil';
   if (sub === '/ajustes' && aba === 'agentes' && q.get('agente') === 'mensageiro') return '/ajustes/mensageiro';
   if (sub === '/ajustes' && /^[a-z]+$/.test(aba)) return ENDERECOS[`/ajustes/${aba}`] ? `/ajustes/${aba}` : sub;
-  return sub === '/' && aba === 'agenda' ? '/agenda' : sub;
+  if (sub === '/' && aba === 'conversao') return '/numeros';
+  return sub === '/' && (aba === 'tarefas' || aba === 'agenda') ? '/agenda' : sub;
 }
 
 const COM_ID: Record<string, ChaveTela> = { clientes: 'cliente', imoveis: 'imovel', empreendimentos: 'empreendimento' };
