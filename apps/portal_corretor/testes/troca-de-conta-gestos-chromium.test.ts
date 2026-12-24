@@ -340,7 +340,7 @@ for (const modo of MODOS) {
       await esperar(p);
       const r = await depoisDaTroca(p);
       assert.ok(r.chamadas.some((c) => c.startsWith('PATCH /imoveis/101 @100')), 'o PATCH sai em A');
-      assert.deepEqual(r.avisos, ['Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.']);
+      assert.deepEqual(r.avisos, ['Imóvel salvo.']); // o imóvel do cenário é 'ativo', não rascunho
       assert.deepEqual(r.alertas, []);
       assert.equal(r.url, '/portal_corretor/imoveis?item=101', 'vai à ficha do imóvel');
     });
