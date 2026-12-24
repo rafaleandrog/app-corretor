@@ -174,7 +174,7 @@ const CORRIGIDAS: Array<[string, string]> = [
   ['frontend/telas/ficha-empreendimento.ts', 'Material'],
   ['frontend/telas/negociador-ajustes.ts', 'Convidar negociador'],
   ['frontend/telas/negociador-ajustes.ts', '`Minha resposta · ${o.titulo}`'],
-  ['frontend/telas/pagina.ts', 'Nome e endereço'],
+  ['frontend/telas/pagina.ts', 'Endereço da página'],
   ['frontend/telas/selecoes-cliente.ts', 'Nova seleção'],
   ['frontend/telas/selecoes-cliente.ts', 'Pedir ao cliente'],
   ['frontend/telas/corretores.ts', 'Convidar corretor'],
@@ -182,7 +182,6 @@ const CORRIGIDAS: Array<[string, string]> = [
   ['frontend/telas/conversas.ts', 'Nova conversa'],
   ['frontend/telas/clientes-quadro.ts', 'Por que perdeu?'],
   ['frontend/telas/estudio.ts', 'Textos da peça'],
-  ['frontend/telas/estudio.ts', 'Agendar no Instagram'],
   ['frontend/telas/estudio.ts', 'Publiquei por fora'],
   // Dívida do #207: as Negociações, o Estúdio que cria e o Refazer com IA.
   ['frontend/telas/negociacoes.ts', 'Nova contraproposta'],
@@ -206,14 +205,27 @@ test('telas corrigidas (#187): o formulário que grava passa por formularioQueSa
     assert.match(fonte, new RegExp(`formularioQueSalva(<[^>]+>)?\\(\\{\\s*titulo: ${t}`), `${arq}: ${titulo}`);
     assert.doesNotMatch(fonte, new RegExp(`urbiVerso\\.formulario(<[^>]+>)?\\(\\{\\s*titulo: ${t}`), `${arq}: ${titulo} ainda abre o formulário solto`);
   }
-  // O envio do Conversas (título calculado) e o editar da Conta (título do chamador) também.
+  // O envio do Conversas (título calculado) também.
   assert.match(raiz('frontend/telas/conversas.ts'), /formularioQueSalva\(\{\s*titulo,\s*campos,/);
-  assert.match(raiz('frontend/telas/conta.ts'), /formularioQueSalva\(\{\s*titulo,\s*campos,/);
+  // R5-21: o Horário de atendimento é formulário na tela (o digitado fica nela se o PUT falhar); conta.ts não abre diálogo.
+  assert.doesNotMatch(raiz('frontend/telas/conta.ts'), /urbiVerso\.formulario\(/);
   // Encerrar (título do ramo) também; em negociacoes.ts não sobra formulário solto.
   assert.match(raiz('frontend/telas/negociacoes.ts'), /formularioQueSalva<Linha>\(\{\s*\.\.\.formulario,/);
   assert.doesNotMatch(raiz('frontend/telas/negociacoes.ts'), /urbiVerso\.formulario\(/);
   // E o `formularioEnviar` (16 telas) é o mesmo laço.
   assert.match(raiz('frontend/apoio.ts'), /return formularioQueSalva\(\{ titulo, campos, \.\.\.opcoes, salvar:/);
+});
+
+// #187 no agendar: o horário é um campo do cartão Publicação, não um formulário. A garantia (recusa do servidor deixa o
+// escolhido no campo e mostra o motivo) vive em estudio-chromium.test.ts.
+test('Estúdio: agendar não abre formulário (nem um que grave em /agendar)', () => {
+  const fonte = raiz('frontend/telas/estudio.ts');
+  assert.match(fonte, /\/agendar`/, 'a tela ainda agenda');
+  for (const m of fonte.matchAll(/(urbiVerso\.formulario|formularioQueSalva|formularioEnviar)(<[^>]+>)?\(/g)) {
+    let fim = m.index + m[0].length;
+    for (let abertos = 1; abertos && fim < fonte.length; fim++) abertos += fonte[fim] === '(' ? 1 : fonte[fim] === ')' ? -1 : 0;
+    assert.doesNotMatch(fonte.slice(m.index, fim), /agendar/i);
+  }
 });
 
 test('pedido ao shell 30 registrado (#187): formulário que valida no servidor sem fechar', () => {

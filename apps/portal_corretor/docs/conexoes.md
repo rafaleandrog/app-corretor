@@ -10,8 +10,8 @@ no próprio Instagram e não exige página do Facebook.
 
 Na mesma seção, o **Canva** é só um atalho (**Abrir o Canva**): a arte é feita lá e trazida de volta ao
 Estúdio, sem conexão. O **WhatsApp** tem a própria seção em Ajustes e não tem botão de conectar: o WhatsApp
-pelo app depende da plataforma, e o botão da sua Página abre o seu WhatsApp normal. À direita, uma frase de
-por que conectar o Instagram e o lembrete de que você pode desconectar quando quiser.
+pelo app depende da plataforma, e o botão da sua Página abre o seu WhatsApp normal. Embaixo dos cartões, uma frase diz
+que a conexão é da sua conta (ninguém de outra conta usa nem vê) e que você pode desconectar quando quiser.
 
 No menu de Ajustes, cada seção tem uma linha com o que está valendo: em Instagram e Canva, "Instagram
 conectado · Canva por atalho", "Instagram precisa de atenção", "Instagram desconectado" ou "Instagram indisponível"

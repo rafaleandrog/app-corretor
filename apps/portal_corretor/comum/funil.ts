@@ -4,14 +4,14 @@ import { chegou, type NegocioNum } from './numeros';
 
 export const TEMPERATURAS = ['frio', 'morno', 'quente'] as const;
 export type Temperatura = (typeof TEMPERATURAS)[number];
-/** Abas do Início (D-82): a fila do dia e a lista de 14 dias. */
+/** Abas do Início (D-82): a fila do dia e a lista de 14 dias (a Conversão é só da tela). */
 export const ABAS_INICIO = [
   { id: 'hoje', label: 'Hoje', icone: 'fa-solid fa-list-check' },
-  { id: 'agenda', label: 'Agenda', icone: 'fa-solid fa-calendar-day' },
+  { id: 'tarefas', label: 'Tarefas e agenda', icone: 'fa-solid fa-calendar-day' },
 ] as const;
-/** Caminho antigo → aba do Início: `/agenda` virou a aba Agenda. */
-export const APELIDOS_INICIO: Record<string, string> = { '/agenda': 'agenda' };
-/** Sub-rota do Início na aba Agenda, destino das notificações de visita (manifesto e `notificar`). */
+/** Caminho antigo → aba do Início: `/agenda` virou a aba Tarefas e agenda. */
+export const APELIDOS_INICIO: Record<string, string> = { '/agenda': 'tarefas' };
+/** Destino das notificações de visita (manifesto e `notificar`): o nome antigo da aba, que o app leva a `?aba=tarefas`. */
 export const ROTA_AGENDA = '?aba=agenda';
 export const CANAIS_ABORDAGEM = ['whatsapp', 'ligacao', 'email', 'visita'] as const;
 

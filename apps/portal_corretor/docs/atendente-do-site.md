@@ -12,16 +12,19 @@ Página.
 
 ## Como ligar
 
+A tela dele fica em **Ajustes › Agentes › Atendente do site** (também em `/ajustes?aba=atendente`, que abre
+na aba **Ajustes**).
+
 1. Publique a **Página** (o Atendente só funciona com ela no ar).
-2. Em **Ajustes › Agentes**, toque no cartão **Atendente do site** e ligue o interruptor.
+2. Em **Ajustes › Agentes**, ligue a chave do cartão **Atendente do site**.
 3. Pronto: a sua Página e as fichas dos imóveis ganham o botão **Perguntar** no canto de baixo, à
    esquerda.
 
-Desligar o interruptor tira o botão da Página na hora. Tirar a Página do ar também para o Atendente;
+Desligar a chave tira o botão da Página na hora. Tirar a Página do ar também para o Atendente;
 publicada de novo, ele volta sozinho se estiver ligado.
 
-Se o cartão diz **"Publique a Página para ligar."**, a Página está fora do ar (o botão **Abrir a Página**
-leva até ela). Se diz **"A IA do Atendente ainda não foi liberada nesta instância."**, quem administra a
+Se o cartão diz **"Publique a Página para ligar."**, a Página está fora do ar (com o
+agente aberto, o botão **Abrir a Página** leva até ela). Se diz **"A IA do Atendente ainda não foi liberada nesta instância."**, quem administra a
 instância ainda não liberou a IA dele (ver [Para o administrador](#para-o-administrador)).
 
 ## O que o visitante vê
@@ -80,15 +83,15 @@ não confere palavra por palavra (o app só garante que ela cite imóveis public
 
 ## Uso e custo
 
-Em **Ajustes › Agentes › Atendente do site**, o cartão **Limite e uso** mostra "12 de 50 respostas
-hoje" e os **tokens no mês** (a medida de uso da IA). O **custo em reais** aparece como "—": a
+Em **Ajustes › Agentes › Atendente do site**, aba **O que faz**, o cartão **Limite por dia** mostra "Hoje ele
+usou 12 de 50" e os **tokens no mês** (a medida de uso da IA). O **custo em reais** aparece como "—": a
 plataforma ainda não informa esse valor ao app (pedido ao shell 27).
 
 ## Conversas recentes
 
-O cartão **Conversas recentes** lista as conversas dos últimos 90 dias, a mais nova primeiro: a
+A aba **Histórico** lista as conversas dos últimos 90 dias, a mais nova primeiro: a
 primeira pergunta, o número de respostas, a hora e, quando o visitante deixou o contato, o nome do
-cliente e "virou cliente". **Ver mais** traz as anteriores. Sem nenhuma ainda: "Nenhuma conversa ainda.
+cliente e "virou cliente". **Ver mais antigos** traz as anteriores. Sem nenhuma ainda: "Nenhuma conversa ainda.
 Quando alguém perguntar na sua Página, aparece aqui.".
 
 Tocar numa conversa abre, logo abaixo, as **falas** na ordem (a pergunta do visitante, a resposta do
@@ -97,7 +100,7 @@ cliente, o botão **Abrir a ficha de {nome}** leva à ficha dele em Clientes. **
 
 ## Saudação, perguntas e Testar
 
-No detalhe do Atendente, em Ajustes › Agentes:
+Em Ajustes › Agentes › Atendente do site, aba **Ajustes**:
 
 - **Saudação**: a primeira frase que o visitante vê ao abrir o Atendente (até 200 caracteres). Em
   branco, vale a padrão "Oi! Posso tirar dúvidas sobre os imóveis desta página.".
@@ -113,7 +116,7 @@ No detalhe do Atendente, em Ajustes › Agentes:
 
 O pedido entra como o do formulário da Página: o cliente novo nasce com a origem **Página**, campanha
 **Atendente do site**, um negócio na primeira etapa do funil, a linha do tempo "Veio pelo Atendente do
-site: {última pergunta}" e a tarefa de responder (com a regra "Lead novo" ligada). As respostas daquela
+site: {última pergunta}" e a tarefa de responder (com a regra "Cliente novo" ligada). As respostas daquela
 conversa que já estavam guardadas quando o pedido é processado passam a ser do cliente, e as que chegam depois
 acompanham o cliente. Se o pedido for processado antes de a primeira resposta ser guardada, ou quase ao
 mesmo tempo que uma resposta, essa resposta pode ficar sem ligação com o cliente (a conversa continua na

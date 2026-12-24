@@ -1,58 +1,76 @@
 ---
 titulo: Conta e ajustes
-descricao: A tela de Ajustes (Seu perfil, Agentes, WhatsApp, Instagram e Canva, Equipe, Avisos, Funil e abordagens, Horário de atendimento, Privacidade) — seus dados de corretor, a conta, a marca e as regras de atendimento.
+descricao: A tela de Ajustes (Seu perfil, Horário de atendimento, Privacidade, Agentes, Negociador, Equipe, WhatsApp, Instagram e Canva, Avisos, Funil e abordagens) — seus dados de corretor, a conta, a marca e as regras de atendimento.
 ---
 
 # Conta e ajustes
 
-**Ajustes** é a última tela do menu. Ela segue o desenho das outras telas, em duas colunas: as seções à
-esquerda e, à direita, o conteúdo com a ajuda embaixo (no celular, uma coluna só, numa rolagem). O que
-segue descreve cada parte. No topo do menu de Ajustes, um cartão **Situação** resume o que está
-valendo: Página (no ar · N imóveis), WhatsApp e Agentes (N ligados · N decisões esperam você).
+**Ajustes** é a última tela do menu. À esquerda, as seções em quatro grupos; à direita, a seção aberta, com o
+título, uma frase e os cartões dela (até quatro; Agentes traz um cartão por agente). No celular, o menu é uma página e cada seção é outra, com o
+**Voltar** para Ajustes.
 
-- **à esquerda**, as seções, cada uma com uma linha do que está valendo (por exemplo, "Instagram
-  conectado" em Instagram e Canva ou "1 ligado · 2 em breve" em Agentes);
-- **à direita**, o conteúdo da seção escolhida. Em **Seu perfil**, os campos ficam na própria tela,
-  com **Salvar perfil e conta** e **Salvar marca**; em Horário de atendimento, o bloco tem o botão de
-  lápis para editar;
-- **embaixo do conteúdo**, uma ajuda curta da seção e o botão **Perguntar ao Assistente**. Em Seu perfil,
-  aparece ali também o aviso do CRECI, quando ele falta; no Negociador, o simulador e os números do mês.
+| Grupo | Seções |
+|---|---|
+| **Você** | Seu perfil · Horário de atendimento · Privacidade |
+| **Agentes** | Agentes · Negociador · Equipe |
+| **Conexões** | WhatsApp · Instagram e Canva |
+| **Regras** | Avisos · Funil e abordagens |
+
+Cada item do menu traz uma linha do que está valendo (por exemplo, "1 ligado · 2 em breve" em Agentes) e,
+em Agentes, Negociador, WhatsApp e Instagram e Canva, um ponto de estado. O cabeçalho resume a conferência:
+**"Tudo certo."** ou "Tudo certo. N itens pedem atenção." (o Instagram com erro e as negociações esperando
+você). Se alguma leitura falhar, a frase é **"Não deu para conferir tudo agora."** e nunca "Tudo certo".
 
 | Seção | O que tem |
 |---|---|
-| **Seu perfil** (antes Conta e marca) | Seu perfil (nome profissional, WhatsApp, e-mail, **CRECI (opcional)** e regiões que atende; "Sem CRECI você usa tudo normalmente. Ele só aparece na sua Página se você preencher."), os dados da conta e a marca (logo, sua foto, cores, estilo, assinatura e tom de voz) |
-| **Agentes** | Os agentes de IA da conta (Negociador, Meu agente, Atendente do site e Mensageiro): o que cada um vê e faz, as permissões, o limite diário do Negociador, o uso e o histórico — ver [Agentes](agentes.md) |
-| **Agentes › Meu agente** | O passo a passo para ligar o seu Claude ou ChatGPT ao app (endereço do servidor, pedido de ativação à equipe, o que ele pode e não pode) — ver [Conectar seu agente](conectar-seu-agente.md) |
-| **Agentes › Mensageiro** | Ainda nada para configurar: o Mensageiro chega com a conexão do WhatsApp |
-| **Agentes › Negociador** | Quando entra (quatro momentos), quem negocia por padrão (o Negociador IA ou uma pessoa, com **Convidar negociador**, só o e-mail, e os convites), estilo, regras fixas, suas instruções e respostas a objeções; à direita, **Testar** e os números do mês — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) e [Negociador humano](negociacao.md#negociador-humano) |
-| **WhatsApp** | Aviso de que o WhatsApp pelo app ainda depende da plataforma (o botão da sua Página abre o seu WhatsApp normal); o seu número, o botão na Página (ligado ou não), os **cliques no botão de WhatsApp da sua Página** nos últimos 30 dias e "Conversas no app: Indisponível". Duas chaves: **Mostrar o botão do WhatsApp na Página** (funciona) e **Mensageiro responde no WhatsApp** (desabilitada, com o motivo). Não há botão para conectar |
-| **Instagram e Canva** | O Instagram (com **Testar publicação** e o aviso da renovação de 60 dias) e o Canva, que é só o atalho **Abrir o Canva**: a arte é feita lá e trazida de volta ao Estúdio, sem conexão — ver [Instagram](conexoes.md) |
-| **Equipe** | "Quem negocia por você": o Negociador (padrão em todo negócio; o aceite final é sempre seu) e, só onde a instalação permite mais de uma pessoa por conta, o **Negociador humano (opcional)** com **Convidar negociador** — ver [Negociador humano](negociacao.md#negociador-humano) |
-| **Avisos** | As cinco regras prontas do app, cada uma com liga e desliga: **Lead novo**, **Sem resposta**, **Visita marcada**, **Proposta que vence** e **Pós-venda** (desligada por padrão) — ver [Regras prontas](funil.md#regras-prontas). Por onde o aviso chega (celular, e-mail) é preferência da plataforma e não fica no app |
-| **Funil e abordagens** | Etapas de cada funil e a abordagem por etapa e temperatura — ver [Funil](funil.md) |
-| **Horário de atendimento** | As regras de atendimento, abaixo |
+| **Seu perfil** | Os cartões **Você** (foto, nomes, contato, CRECI, frase e regiões), **Conta**, **Sua marca** e **Referências**, com um **Salvar** só |
+| **Horário de atendimento** | **Prazos do atendimento**, abaixo |
 | **Privacidade** | O consentimento dos clientes (que fica na ficha de cada um) e **Exportar contatos** |
+| **Agentes** | Os agentes de IA da conta em cartões; **Abrir** leva à tela de cada um, com o que ele vê e faz, as permissões, o limite por dia, o uso e o histórico — ver [Agentes](agentes.md) e, para o **Meu agente**, [Conectar seu agente](conectar-seu-agente.md) |
+| **Negociador** | A chave de ligar e quatro abas: **Quando entra** (com a permissão, o limite por dia e o cartão **Este mês**: os números e o custo por rodada), **Estilo e regras**, **Instruções e objeções** e **Testar** — ver [Ajustes do Negociador](negociacao.md#ajustes-do-negociador) |
+| **Equipe** | **Quem negocia por você** (o Negociador, padrão em todo negócio; o aceite final é sempre seu; havendo pessoa com acesso, quem conduz os negócios novos; se a escolhida estiver sem o papel ou sem acesso, a tela diz que eles começam com o Negociador IA) e, só onde a instalação permite mais de uma pessoa por conta, **Negociador humano (opcional)** com **Convidar negociador** — ver [Negociador humano](negociacao.md#negociador-humano) |
+| **WhatsApp** | **Situação** (ainda não conectado; chega em breve) e **Botão na Página**: a chave **Mostrar o botão do WhatsApp na Página**, o seu número (que se muda em Seu perfil) e os **cliques no botão de WhatsApp da sua Página** nos últimos 30 dias. Não há botão para conectar |
+| **Instagram e Canva** | O Instagram (conectado: **Testar publicação** e, no menu "mais", **Desconectar**; com erro: **Reconectar**) e o Canva, que é só o atalho **Abrir o Canva** — ver [Instagram](conexoes.md) |
+| **Avisos** | As cinco regras prontas do app, cada uma com liga e desliga: **Cliente novo**, **Sem resposta**, **Visita marcada** (as horas antes do lembrete se mudam só aqui), **Proposta que vence** e **Pós-venda** (desligada por padrão) — ver [Regras prontas](funil.md#regras-prontas). Por onde o aviso chega (celular, e-mail) é preferência da plataforma |
+| **Funil e abordagens** | Abas **Compra**, **Venda e captação** e **Abordagens** — ver [Funil](funil.md) |
 
-A seção aberta fica no endereço (`/ajustes?aba=conexoes`, por exemplo): dá para guardar ou mandar o
+Quando falta o CRECI, Seu perfil mostra embaixo o aviso discreto.
+
+A seção aberta fica no endereço (`/ajustes?aba=instagram`, por exemplo): dá para guardar ou mandar o
 link direto, e recarregar a tela volta à mesma seção. Os endereços antigos continuam abrindo:
 
-- `/conta` abre Seu perfil (antes Conta e marca);
-- `/ajustes/marca` e `?aba=marca` também abrem Seu perfil, porque a Marca agora fica nessa seção;
-- `/ajustes/conexoes` e `/ajustes/funil` abrem as seções deles;
-- Negociador e Mensageiro saíram do menu (versão 0.1.71) e abrem pela tela Agentes, mas
-  `/ajustes?aba=negociador`, `/ajustes/negociador` e `/ajustes?aba=mensageiro` continuam abrindo. Abertos,
-  o menu marca **Agentes** e o topo tem **← Agentes**.
+- `/conta`, `/ajustes/marca` e `?aba=marca` abrem Seu perfil;
+- `/ajustes/conexoes` e `?aba=conexoes` (o retorno do Instagram) abrem Instagram e Canva;
+- `/ajustes/<seção>` abre a seção (`/ajustes/funil`, `/ajustes/negociador`…);
+- `/ajustes/mensageiro` e `?aba=mensageiro` abrem Agentes com o Mensageiro aberto;
+- `?aba=conectar-agente` abre o Meu agente na aba **Conectar**, e `?aba=atendente`, o Atendente do site na aba
+  **Ajustes**.
 
-## Seu perfil › Perfil
+## Salvar em Seu perfil
 
-Os campos ficam na tela; **Salvar perfil e conta** grava o seu perfil e, se mudou, a conta. Um erro
-de preenchimento aparece logo acima do botão, com os campos como você deixou.
+Um **Salvar** grava só as partes que você mudou: o seu perfil, a conta, a marca e, quando o nome ou a frase
+da Página mudaram, a Página (só esses dois campos; os outros blocos, o tema e a publicação ficam como estão).
+Antes de gravar, o app lê de novo o que está salvo: o campo que você não mudou fica com o valor de agora,
+mesmo que ele tenha sido mudado em outra aba. Se nada mudou, nada é gravado e a tela diz "Nada mudou: não há
+o que salvar."
 
-- **Nome profissional**: o nome com que os clientes te conhecem. Ele aparece no topo da seleção e do
-  portal do cliente e é o nome sugerido da sua página (quando a página tem nome próprio, vale o da
-  página). Sem ele, vale o seu nome de usuário da plataforma.
+Um dado inválido barra tudo antes do envio. Se uma parte for recusada, as outras são gravadas, a tela diz
+qual não salvou e o que você digitou continua lá, sem aviso de "Salvo"; salvar de novo manda só a parte que
+faltou. O que você digitar enquanto o app salva também continua na tela, para o próximo **Salvar**.
+
+## Seu perfil › Você
+
+- **Foto**: aparece na sua página, nas seleções e no portal; é salva ao escolher o arquivo.
+- **Nome na sua Página**: o nome que o cliente lê na Página, nas seleções e no portal. É também o nome das
+  artes do Estúdio.
+- **Nome profissional**: vale enquanto a sua Página ainda não foi salva: sugere o nome e o endereço dela e
+  aparece nas seleções e no portal. Depois disso, quem aparece é o **Nome na sua Página**, e mudar um não muda
+  o outro. O nome profissional também vai no pedido de ativação do [Meu agente](conectar-seu-agente.md). Sem
+  ele, vale o seu nome de usuário da plataforma.
+- **Frase de apresentação**: o texto do bloco Apresentação da Página. Com esse bloco desligado, a tela avisa
+  que a frase só aparece quando você o ligar em **Página**.
+- **E-mail**: o da sua conta na plataforma, só para leitura.
 - **Regiões que atende**: texto livre, por exemplo "Lago Sul, Sudoeste, Jardim Botânico".
-- A **foto** do perfil fica em **Sua marca**, logo abaixo.
 
 **Administrador do app numa conta que não é de demonstração:** o seu perfil de corretor não é gravado
 (os campos ficam desligados, com o aviso). Para avaliar o app sem deixar dados na conta de um corretor
@@ -67,7 +85,7 @@ real, use uma conta de demonstração (nome terminado em "(demo)"). Os dados da 
   sua página, nas seleções e no portal do cliente.
 - **Sem CRECI nada fica travado.** Onde ele faria falta (o Início, a peça do Estúdio, o editor da
   página e "o que falta" na ficha do imóvel), aparece só o aviso discreto *"Adicione seu CRECI ao
-  perfil para que ele apareça nos anúncios"*, com o atalho **Ajustes › Seu perfil** (na peça do Estúdio, só o lembrete), e também na coluna da direita desta seção. O CRECI jurídico da
+  perfil para que ele apareça nos anúncios"*, com o atalho **Ajustes › Seu perfil** (na peça do Estúdio, pelo botão **Seu perfil**), e também embaixo desta seção. O CRECI jurídico da
   conta também vale: com ele, o aviso some.
 - **WhatsApp** com DDD, por exemplo `(61) 99999-9999` (o zero antes do DDD pode ficar).
   Sem o `+` do país, o app entende que é um número do Brasil e exige DDD e 8 ou 9 dígitos.
@@ -102,10 +120,10 @@ conta só: ela recomeça vazia na conta nova.
 ## A marca
 
 A seção **Seu perfil** guarda também a marca da conta, e ela é uma só para tudo o que o cliente vê.
-Na tela: **Logo** e **Sua foto** com a prévia e o botão de trocar (salvos ao escolher o arquivo), **Cor
+Na tela: **Logo** com a prévia e o botão de trocar (salvo ao escolher o arquivo; a foto fica no cartão Você), **Cor
 principal** e **Cor de apoio** com a amostra da cor (o seletor de cor do navegador), o **estilo das
 artes**, a **assinatura** e o **tom de voz** (Próximo e direto · Sofisticado · Formal), que vai para
-os textos que a IA escreve nas peças do Estúdio. **Salvar marca** grava cores, estilo, assinatura e tom.
+os textos que a IA escreve nas peças do Estúdio. O **Salvar** da seção grava cores, estilo, assinatura e tom.
 
 | Onde | O que da marca aparece |
 |---|---|
@@ -135,9 +153,9 @@ Estúdio.
 |---|---|---|
 | Cliente parado depois de | 7 dias | Quando um cliente sem conversa entra na fila de retomada |
 | Validade da seleção enviada | 14 dias | Por quanto tempo o link de uma seleção de imóveis vale |
-| Lembrete de visita | 24 horas antes | Notificação para você antes de cada visita pendente; 0 desliga (é a regra pronta "Visita marcada" de Ajustes › Avisos: as duas telas mexem no mesmo valor) |
 
-Enquanto você não salvar, valem os padrões.
+Os dois campos ficam na tela, com **Salvar**; enquanto você não salvar, valem os padrões. O **lembrete de
+visita** (24 horas antes, por padrão) se muda em **Ajustes › Avisos**, na regra "Visita marcada".
 
 O prazo de primeiro atendimento (meta de 5 minutos para responder um contato novo) saiu da tela:
 volta junto com o WhatsApp, quando houver mensagem para medir. O valor gravado continua guardado.
@@ -150,6 +168,3 @@ volta junto com o WhatsApp, quando houver mensagem para medir. O valor gravado c
 - **Exportar contatos:** baixa a planilha com os contatos da sua conta, a mesma do botão
   **Exportar os dados** da ficha do cliente (cartão Privacidade). Para tirar um contato da lista, use
   **Remover o cliente** no mesmo cartão: o histórico fica guardado.
-
-
-Os endereços antigos continuam abrindo: `?aba=conexoes` e `/ajustes/conexoes` (retorno do Instagram) abrem Instagram e Canva; `?aba=negociador` abre o Negociador dentro de Agentes. As regras prontas, que ficavam em Funil e abordagens, agora estão em Avisos.

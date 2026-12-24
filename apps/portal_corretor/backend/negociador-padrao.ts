@@ -72,7 +72,7 @@ export const shellConfereNegociadores = (shell: Shell | null | undefined): shell
  * - o shell confere tudo (convites, papel e nível): a pessoa tem de estar na lista da conta;
  * - sem os convites (o listener pode não tê-los, e o shell os recusa a quem não é titular da conta), o
  *   papel e o nível efetivo ainda são conferidos — a conta da pessoa foi conferida ao ser escolhida em
- *   Ajustes › Negociador;
+ *   Ajustes › Equipe;
  * - sem como conferir o nível (nem o papel), ou com a conferência falhando por outro motivo, a negociação nasce com o
  *   Negociador IA, o padrão (issue #157: o humano gravado não vale sem o nível efetivo).
  */

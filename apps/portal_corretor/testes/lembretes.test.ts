@@ -117,3 +117,25 @@ test('lembrete desligado (0) não agenda', async () => {
     assert.equal(ev.agendados.length, 0);
   });
 });
+
+test('lembrete: mudar as horas em Visita marcada continua agendando depois de salvar o Horário sem o campo', async () => {
+  const banco = new BancoFalso({ configuracoes_conta: ['chave'] });
+  const ev = eventosFalsos();
+  const A: Ator = { usuario: 1, conta: 100, papeis: ['corretor'], extras: { eventos: ev } };
+  // A tela Horário não manda `lembrete_visita_horas`: as horas moram em Avisos › Visita marcada.
+  const { lembrete_visita_horas: _, ...horario } = { ...CONFIGURACOES_PADRAO } as Record<string, unknown>;
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const quando = new Date(Date.now() + 5 * 86400e3).toISOString();
+    const visita = () => chamar('POST', '/atividades', { tipo: 'visita', titulo: 'Visita', quando });
+    assert.equal((await chamar('PUT', '/automacoes/visita_lembrete', { dias: 48 })).status, 200);
+    assert.equal((await chamar('PUT', '/conta/configuracoes', horario)).status, 200);
+    await visita();
+    assert.equal(ev.agendados.length, 1);
+    assert.equal(ev.agendados[0].em.getTime(), Date.parse(quando) - 48 * 3600e3);
+    assert.equal((await chamar('PUT', '/automacoes/visita_lembrete', { ativa: false })).status, 200);
+    assert.equal((await chamar('PUT', '/conta/configuracoes', horario)).status, 200);
+    await visita();
+    assert.equal(ev.agendados.length, 1, 'regra desligada não agenda');
+    assert.equal((await chamar('GET', '/conta')).corpo.configuracoes.lembrete_visita_horas, 0);
+  });
+});

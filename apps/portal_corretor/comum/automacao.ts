@@ -23,7 +23,7 @@ export interface Regra {
 /** As cinco regras, na ordem da tela (P21). Decisão do lote A (#288): 1 a 4 ligadas, 5 desligada. */
 export const REGRAS: Regra[] = [
   {
-    chave: 'lead_novo', titulo: 'Lead novo', padrao_ativa: true, padrao_dias: null, dias_min: null, dias_max: null, unidade: null, quando: 'na_hora',
+    chave: 'lead_novo', titulo: 'Cliente novo', padrao_ativa: true, padrao_dias: null, dias_min: null, dias_max: null, unidade: null, quando: 'na_hora',
     descricao: 'Quando chega um lead, cria a tarefa “Responder” e avisa você.',
   },
   {
@@ -139,7 +139,7 @@ export const tituloPosVenda = (nome: string) => curto(`Pedir indicação e depoi
 export function textoDaRegra(chave: string, dias: number | null): string {
   switch (chave) {
     case 'lead_novo':
-      return 'Regra pronta “Lead novo”: chegou um pedido pela sua página.';
+      return `Regra pronta “${regraDoCatalogo(chave)!.titulo}”: chegou um pedido pela sua página.`;
     case 'sem_resposta':
       return `Regra pronta “Sem resposta”: negócio aberto e nenhuma conversa há mais de ${dias ?? 3} dia(s).`;
     case 'proposta_vencendo':

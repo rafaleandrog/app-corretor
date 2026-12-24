@@ -168,7 +168,7 @@ export class AppPortalCorretor extends LitElement {
     this.requestUpdate();
     const andar = (raiz: ParentNode) => {
       for (const el of raiz.querySelectorAll('*')) {
-        if (el.matches('pc-tela-agenda, pc-conversa-mensagens')) (el as LitElement).requestUpdate();
+        if (el.matches('pc-conversa-mensagens')) (el as LitElement).requestUpdate();
         if (el.shadowRoot) andar(el.shadowRoot);
       }
     };

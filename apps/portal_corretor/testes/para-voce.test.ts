@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { acaoPrincipal, botaoDesfazer, confirmacaoDesfazer, ehDecisao, fraseDoAviso, itemPedido, REVOGAR_LINK_EM_BREVE, VERBO_FEITO, ASSUNTO_DO_VERBO } from '../comum/para-voce';
+import { acaoPrincipal, botaoDesfazer, confirmacaoDesfazer, ehDecisao, fraseDoAviso, fraseDeEstado, horaDoRegistro, itemPedido, quandoComDia, quemFez, REVOGAR_LINK_EM_BREVE, VERBO_FEITO, ASSUNTO_DO_VERBO } from '../comum/para-voce';
 import { TIPOS_ACAO } from '../comum/envelope';
 import { resolverEndereco } from '../frontend/enderecos';
 
@@ -56,4 +56,19 @@ test('Todo verbo tem rótulo; /para-voce abre a tela e não está no menu', () =
     assert.ok(ASSUNTO_DO_VERBO[v], `assunto: ${v}`);
   }
   assert.equal(resolverEndereco('/para-voce').chave, 'para_voce');
+});
+
+test('Cabeçalho, quem fez e as horas no fuso da conta', () => {
+  assert.equal(fraseDeEstado(4, 11), '4 esperam sua decisão. Os agentes resolveram 11 sozinhos hoje.');
+  assert.equal(fraseDeEstado(1, 1), '1 espera sua decisão. Os agentes resolveram 1 sozinho hoje.');
+  assert.equal(fraseDeEstado(0, 0), 'Nada espera sua decisão agora.');
+  assert.equal(quemFez('mensageiro'), 'Mensageiro');
+  assert.equal(quemFez('app'), 'Rotina');
+  const fuso = 'America/Sao_Paulo';
+  const agora = Date.parse('2026-12-24T15:00:00Z');
+  assert.equal(horaDoRegistro('2026-12-24T11:12:00Z', fuso, agora), '08:12');
+  assert.equal(horaDoRegistro('2026-12-24T01:00:00Z', fuso, agora), 'ontem, 22:00');
+  assert.equal(quandoComDia('2026-12-25T12:00:00Z', fuso, agora), 'amanhã, 09:00');
+  assert.equal(horaDoRegistro(undefined, fuso, agora), '');
+  assert.equal(horaDoRegistro('x', fuso, agora), '');
 });

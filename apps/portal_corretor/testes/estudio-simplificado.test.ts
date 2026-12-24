@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ESTADOS_PECA, FERRAMENTAS, FERRAMENTAS_NA_TELA, ferramentaValida } from '../comum/estudio';
+import { ESTADOS_PECA, FERRAMENTA, FERRAMENTAS, FERRAMENTAS_NA_TELA, ferramentaValida } from '../comum/estudio';
 import {
   acaoPrincipal,
   agruparPedidos,
@@ -13,6 +13,7 @@ import {
   MOTIVOS_NOVA_PECA,
   nomeArquivoArte,
   pedidosNaEtapa,
+  paraFerramenta,
   proximoPasso,
   textoLegenda,
   type PecaTela,
@@ -93,9 +94,16 @@ test('ação principal pela conexão: sem Instagram, Baixar no lugar de Publicar
     const p = peca(1, { estado, ...arte });
     assert.equal(acaoPrincipal(p, false), acaoPrincipal(p, true), estado);
   }
-  assert.equal(proximoPasso(erro, 'Canva IA', false), 'A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Conexões.');
+  assert.equal(proximoPasso(erro, 'Canva IA', false), 'A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Instagram e Canva.');
   assert.match(proximoPasso(aprovada, 'Canva IA', false)!, /baixe a arte e a legenda/);
   assert.doesNotMatch(proximoPasso(aprovada, 'Canva IA', false)!, /publique agora|agende/);
+});
+
+test('o nome da ferramenta dentro da frase: "no Canva", "em outra ferramenta" (O35)', () => {
+  const falta = peca(1);
+  assert.equal(proximoPasso(falta, FERRAMENTA.canva.rotulo), 'Próximo passo: copie a descrição, gere a arte no Canva e envie aqui.');
+  assert.equal(proximoPasso(falta, FERRAMENTA.outra.rotulo), 'Próximo passo: copie a descrição, gere a arte em outra ferramenta e envie aqui.');
+  assert.deepEqual([paraFerramenta(FERRAMENTA.canva.rotulo), paraFerramenta(FERRAMENTA.outra.rotulo)], ['para o Canva', 'para outra ferramenta']);
 });
 
 test('Nova peça: formatos e motivos na ordem do pedido; o corpo é imóvel, um formato e o objetivo', () => {

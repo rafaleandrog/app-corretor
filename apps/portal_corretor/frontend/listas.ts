@@ -35,7 +35,7 @@ export const linhaNoCelular = (nome: string, apoio: string, fim: unknown, marca:
 
 // ---------- J/K na página do item e a volta à lista ----------
 
-export type ListaGuardada = 'clientes' | 'negociacoes' | 'funil';
+export type ListaGuardada = 'clientes' | 'negociacoes' | 'funil' | 'estudio';
 
 /** A última leitura de cada lista: a ordem dela, a consulta, as páginas carregadas e a conta em que foi lida. */
 const guardadas = new Map<ListaGuardada, { conta: number | null; ids: number[]; consulta: string; paginas: number }>();

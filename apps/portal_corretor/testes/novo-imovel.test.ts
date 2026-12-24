@@ -85,7 +85,7 @@ test('/imoveis/novo abre o Novo imóvel; o Criar, o [Novo] e o primeiro passo de
   assert.doesNotMatch(tela, /sem_creci|CRECI_AUSENTE|avisoCreci/);
   // Sem CSS próprio: só primitivos e a moldura.
   assert.doesNotMatch(tela, /static styles|<style|style=/);
-  for (const t of ['1 · Fotos', '2 · O imóvel', '3 · Preço e quem vê', 'Tirar fotos ou escolher da galeria', 'Salvar rascunho', 'Publicar', 'Capa sugerida', 'preenchido pela IA', 'Como fica na sua Página', 'Para publicar: ', 'Refazer', 'Só por link', 'Reservado']) {
+  for (const t of ['1 · Fotos', '2 · O imóvel', '3 · Preço e quem vê', 'Tirar fotos ou escolher da galeria', 'Salvar rascunho', 'Publicar', 'Capa sugerida', 'preenchido pela IA', 'Como fica na sua Página', 'Para publicar · ', 'Refazer', 'Tem o anúncio pronto?', 'Reservado']) {
     assert.ok(tela.includes(t), t);
   }
 });
@@ -100,20 +100,21 @@ test('Novo imóvel numa página só: três cartões numerados, duas colunas, sem
   };
   // Os três cartões, na ordem, e o bloco Reservado (opcional) depois deles.
   const principal = corte('  render() {\n    const e = this.estado;\n    if (e.falha && !e.ficha) return estadoDaFalha', '// Lateral');
-  const ordem = ['1 · Fotos', '2 · O imóvel', '3 · Preço e quem vê', 'Reservado · opcional'].map((t) => principal.indexOf(t));
+  const ordem = ['this.cartaoLink()', 'this.cartaoFotos()', 'this.cartaoDados()', 'this.cartaoPreco()', 'this.cartaoReservado()'].map((t) => principal.indexOf(t));
   assert.ok(ordem.every((n) => n >= 0) && [...ordem].sort((a, b) => a - b).join() === ordem.join(), 'cartões na ordem');
   // Uma página com duas colunas: o principal e a lateral (sem a coluna de passos).
   assert.match(tela, /lista: html`<pc-novo-imovel-passo><\/pc-novo-imovel-passo>`,\s*centro: html`<pc-novo-imovel-lateral>/);
   assert.doesNotMatch(tela, /PASSOS_NOVO_IMOVEL|irPara\(|Passo \$\{/, 'sem wizard');
   // O preço é campo de dinheiro "(R$)", sem nenhuma sugestão da IA.
-  const preco = corte('  private precoEQuemVe() {', '  private autorizacao() {');
+  const preco = corte('  private cartaoPreco() {', '  private cartaoReservado() {');
   assert.match(preco, /Preço \(R\$\)/);
   assert.doesNotMatch(preco, /sugest|ia\./i, 'o preço não tem sugestão da IA');
-  // Quem vê: três botões lado a lado, na ordem Todos · Só por link · Só você.
-  assert.ok(preco.indexOf("rotulo: 'Todos'") < preco.indexOf("rotulo: 'Só por link'") && preco.indexOf("rotulo: 'Só por link'") < preco.indexOf("rotulo: 'Só você'"));
+  // Quem vê: dois botões lado a lado, Todos · Só você ("Só por link" saiu: gravava o mesmo que "Só você").
+  assert.ok(preco.indexOf("rotulo: 'Todos'") >= 0 && preco.indexOf("rotulo: 'Todos'") < preco.indexOf("rotulo: 'Só você'"));
+  assert.doesNotMatch(tela, /por_link|Só por link'/);
   // Publicar só habilita com os quatro itens (fotos, título e descrição, bairro, preço) e "Todos".
-  assert.match(principal, /const pronto = itens\.every\(\(i\) => i\.ok\) && e\.onde === 'publico'/);
-  assert.match(principal, /\?desabilitado=\$\{!!e\.ocupado \|\| !pronto\}[\s\S]{0,200}>Publicar<\/urbi-botao>/);
+  assert.match(tela, /const pronto = feitos === itens\.length && e\.onde === 'publico'/);
+  assert.match(tela, /\?desabilitado=\$\{!!e\.ocupado \|\| !pronto\}[\s\S]{0,200}>Publicar<\/urbi-botao>/);
   assert.match(tela, /rotulo: 'Título e descrição'[\s\S]{0,200}rotulo: 'Bairro'[\s\S]{0,120}rotulo: 'Preço'/);
 });
 

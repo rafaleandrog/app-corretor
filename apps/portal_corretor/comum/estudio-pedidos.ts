@@ -1,4 +1,4 @@
-import { ROTULO_OBJETIVO, type Formato, type Objetivo } from './estudio';
+import { FERRAMENTA, ROTULO_OBJETIVO, type Formato, type Objetivo } from './estudio';
 
 // Estúdio no Padrão B (spec 11.1 P08, D-105; item B6 do arco #87): a lógica da tela que não depende
 // do navegador, para os testes a travarem sem DOM. O comportamento das peças é o de D-89 a D-91: a arte
@@ -155,18 +155,23 @@ export function acaoPrincipal(p: PecaTela, conectado = true): AcaoPrincipal {
   return 'copiar_legenda'; // publicada por fora sem link
 }
 
+/** "no Canva", "em outra ferramenta": o rótulo da ferramenta dentro de uma frase. */
+export const naFerramenta = (rotulo: string) => (rotulo === FERRAMENTA.outra.rotulo ? 'em outra ferramenta' : `no ${rotulo}`);
+/** "para o Canva", "para outra ferramenta". */
+export const paraFerramenta = (rotulo: string) => (rotulo === FERRAMENTA.outra.rotulo ? 'para outra ferramenta' : `para o ${rotulo}`);
+
 /** O próximo passo escrito na peça (D-90). */
 export function proximoPasso(p: PecaTela, ferramenta = 'Canva IA', conectado = true): string | null {
   switch (acaoPrincipal(p, conectado)) {
     case 'enviar_arte':
-      return `Próximo passo: copie a descrição, gere a arte no ${ferramenta} e envie aqui.`;
+      return `Próximo passo: copie a descrição, gere a arte ${naFerramenta(ferramenta)} e envie aqui.`;
     case 'aprovar':
       return 'Próximo passo: confira a arte e aprove.';
     case 'publicar':
       return 'Próximo passo: publique agora ou agende. Para publicar você, use "Baixar".';
     case 'baixar':
       return p.estado === 'erro'
-        ? 'A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Conexões.'
+        ? 'A publicação falhou. Baixe e publique pelo Instagram, ou reconecte em Ajustes › Instagram e Canva.'
         : 'Próximo passo: baixe a arte e a legenda e publique pelo Instagram.';
     case 'tentar_de_novo':
       return 'Próximo passo: resolva o motivo e tente de novo.';
@@ -254,13 +259,16 @@ export const MOTIVOS_NOVA_PECA: { valor: Objetivo; rotulo: string }[] = [
 ];
 
 /**
- * O corpo de `POST /estudio/pedido` do "Nova peça": um imóvel, um formato e o motivo (Imóvel novo, o padrão); o "O que
- * destacar" do corretor, quando escrito, vai como `pedido` (a rota o passa aos textos). Vazio, sem a chave.
+ * O corpo de `POST /estudio/pedido` da "Nova peça". De um imóvel: um formato e o motivo (Imóvel novo, o padrão), com o
+ * "O que destacar", quando escrito, em `pedido` (a rota o passa aos textos). De um tema livre (R5-19): sem `imovel_id`,
+ * o motivo é `destaque` (não há imóvel novo para anunciar) e o `pedido` é o tema mais o destaque. Vazio, sem a chave.
  */
-export function corpoNovaPeca(v: { imovel_id?: unknown; formato?: unknown; objetivo?: unknown; destaque?: unknown }): { imovel_id: number; formatos: Formato[]; objetivo: Objetivo; pedido?: string } {
+export function corpoNovaPeca(v: { imovel_id?: unknown; formato?: unknown; objetivo?: unknown; destaque?: unknown; tema?: unknown }): { imovel_id?: number; formatos: Formato[]; objetivo: Objetivo; pedido?: string } {
   const formato = FORMATOS_NOVA_PECA.find((f) => f.valor === v.formato)?.valor ?? FORMATOS_NOVA_PECA[0].valor;
+  const tema = String(v.tema ?? '').trim();
+  const pedido = [tema.replace(/[.\s]+$/, ''), String(v.destaque ?? '').trim()].filter(Boolean).join('. ').slice(0, 1000);
+  if (tema) return { formatos: [formato], objetivo: 'destaque', pedido };
   const objetivo = MOTIVOS_NOVA_PECA.find((m) => m.valor === v.objetivo)?.valor ?? MOTIVOS_NOVA_PECA[0].valor;
-  const pedido = String(v.destaque ?? '').trim().slice(0, 1000);
   return { imovel_id: Number(v.imovel_id), formatos: [formato], objetivo, ...(pedido ? { pedido } : {}) };
 }
 

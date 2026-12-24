@@ -36,7 +36,7 @@ Quadro vazio: sem negócio neste funil, a tela diz "Nenhum negócio neste funil"
   Assistente do dia e a coluna Temperatura da exportação em planilha.
 - O lead que chega pela página (`lead.recebido`) sai como "Conversou hoje, sem visita marcada", não
   como "Novo, sem conversa registrada": ele pediu contato e o app já registra isso na linha do tempo;
-  a tarefa de retorno só nasce com a regra pronta **Lead novo** ligada (ligada por padrão; ver [Regras prontas](#regras-prontas)).
+  a tarefa de retorno só nasce com a regra pronta **Cliente novo** ligada (ligada por padrão; ver [Regras prontas](#regras-prontas)).
 - Para decidir "sem conversa registrada", a reclassificação de um contato ainda sem nenhum registro
   consulta tarefas feitas, mensagens e linha do tempo (três leituras); contato que já tem registro
   não paga isso.
@@ -181,10 +181,12 @@ decisão, o botão do cartão é **Decidir** e tudo isso vai para o ⋯ (ver
 
 ### Ajustes › Funil e abordagens
 
-Abaixo das etapas, a tabela de abordagens por etapa e temperatura. O app semeia uma abordagem
-para cada etapa da semente e cada temperatura; toque numa linha para mudar o texto, o canal e o
-prazo. Etapas criadas pelo corretor começam sem abordagem: use **Nova abordagem**. A etapa continua
-na lista de **Nova abordagem** enquanto faltar alguma das três temperaturas; quando ela já tem alguma, o nome diz quais faltam.
+Três abas: **Compra** e **Venda e captação**, com as etapas de cada funil (as ações de cada etapa ficam no
+menu "mais" da linha; **Salvar** grava o funil da aba, e o que não foi salvo continua ao trocar de aba), e
+**Abordagens**. Nela, escolha a etapa nos atalhos: cada temperatura é uma linha com o texto, o canal, o
+prazo e o lápis. O app semeia uma abordagem para cada etapa da semente e cada temperatura. Etapas criadas
+pelo corretor começam sem abordagem: use **Nova abordagem**. A etapa continua na lista de **Nova
+abordagem** enquanto faltar alguma das três temperaturas; quando ela já tem alguma, o nome diz quais faltam.
 
 ### Regras prontas
 
@@ -196,9 +198,9 @@ Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **
 
 | Regra | Quando dispara | O que faz | Padrão |
 |---|---|---|---|
-| **Lead novo** | na hora, quando chega um pedido pela sua página (contato novo ou que já existia) | tarefa "Responder <nome>" (para quem já existia, "Novo pedido pela página", com o que veio no pedido; quem já existia e quer vender, "Quer vender um imóvel pela página") para agora e um aviso a você | ligada |
+| **Cliente novo** | na hora, quando chega um pedido pela sua página (contato novo ou que já existia) | tarefa "Responder <nome>" (para quem já existia, "Novo pedido pela página", com o que veio no pedido; quem já existia e quer vender, "Quer vender um imóvel pela página") para agora e um aviso a você | ligada |
 | **Sem resposta** | uma vez por dia | contato com negócio aberto e sem conversa há mais de N dias (desde o último contato ou, se nunca houve, desde o cadastro) vira a tarefa "Retomar contato com <nome>" | ligada, 3 dias (1 a 30) |
-| **Visita marcada** | na hora marcada | lembrete a você N horas antes de cada visita (é o mesmo lembrete de Ajustes › Horário de atendimento; desligar aqui é o mesmo que pôr 0 lá) | ligada, 24 horas (1 a 168) |
+| **Visita marcada** | na hora marcada | lembrete a você N horas antes de cada visita (as horas se mudam só aqui) | ligada, 24 horas (1 a 168) |
 | **Proposta que vence** | uma vez por dia | proposta ativa (registrada ou enviada) cuja validade vence nos próximos N dias vira a tarefa "Proposta de <nome> vence <data>" e o aviso `proposta_vencendo`; proposta sem validade não avisa | ligada, 1 dia (1 a 7) |
 | **Pós-venda** | na hora, quando um negócio é ganho | tarefa "Pedir indicação e depoimento a <nome>" para N dias depois do ganho | **desligada**, 3 dias (0 a 30) |
 
@@ -245,9 +247,11 @@ tela prepara pelo pedido próprio; as outras leituras nunca gravam.
 
 **Início** (o item do menu se chamava **Hoje** até a versão 0.1.80) responde "o que eu faço agora". No
 cabeçalho vem a saudação, o dia e o que espera você ("Bom dia, Rafael. Hoje é quarta, 23 de dezembro:
-4 decisões e 4 compromissos esperam você."). A tela tem três abas: **Hoje**, **Tarefas e agenda** (a
-lista dos próximos 14 dias, ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda); o endereço
-`/agenda` abre direto nela) e **Conversão** (as quatro taxas e o dinheiro do mês, ver
+4 decisões e 4 compromissos esperam você."). A tela tem três abas: **Hoje** ([Aba Hoje](#aba-hoje)),
+**Tarefas e agenda** (a tarefa rápida, os filtros por tipo, as pendências atrasadas e dos próximos 14 dias
+agrupadas por dia e os próximos 7 dias, ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda); o
+endereço `/agenda` abre direto nela) e **Conversão** (período e filtros, as quatro taxas, a tabela da visita
+à Página até a venda, por origem, o dinheiro do mês e O que melhorar, ver
 [Números › A aba Conversão do Início](desempenho.md#a-aba-conversão-do-início)). O endereço `/hoje`
 também abre a tela.
 

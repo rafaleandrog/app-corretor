@@ -152,8 +152,9 @@ test('rótulos do histórico e linha do menu', () => {
   assert.equal(rotuloDaExecucao({ decisao: 'passagem', bloqueado_por: 'ABAIXO_DO_RECUO' }), 'Bloqueado pela validação: piso do mandato');
   assert.equal(linhaDosAgentes([{ modelo: 'negociador', estado: 'ligado' }, { modelo: 'meu_agente', estado: 'ativacao_assistida' }, { modelo: 'atendente_site', estado: 'em_breve' }, { modelo: 'mensageiro', estado: 'em_breve' }]), '1 ligado · 2 em breve');
   assert.equal(linhaDeEstado('agentes', {}), 'quem trabalha com você');
-  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Seu perfil', 'Agentes', 'WhatsApp', 'Instagram e Canva', 'Equipe', 'Avisos', 'Funil e abordagens', 'Horário de atendimento', 'Privacidade']);
-  assert.equal(itemDoMenu('negociador'), 'agentes');
+  assert.deepEqual(MENU_AJUSTES.map((a) => a.label), ['Seu perfil', 'Horário de atendimento', 'Privacidade', 'Agentes', 'Negociador', 'Equipe', 'WhatsApp', 'Instagram e Canva', 'Avisos', 'Funil e abordagens']);
+  // R5-21: o Negociador voltou a ser item do menu.
+  assert.equal(itemDoMenu('negociador'), 'negociador');
   assert.equal(itemDoMenu('mensageiro'), 'agentes');
   assert.equal(itemDoMenu('conexoes'), 'instagram');
   // O dia começa às 00:00 de Brasília: 03:00 em UTC.
@@ -469,19 +470,18 @@ test('manifesto: as rotas de Agentes são auxiliares de tela, nenhuma vira ferra
 
 const raiz = (f: string) => readFileSync(resolve(process.cwd(), f), 'utf8');
 
-test('tela Agentes: chama o app só por chamarApi/enviar, mostra "Nunca entra" e as permissões, e o Negociador tem "← Agentes"', () => {
+test('tela Agentes: chama o app só por chamarApi/enviar, mostra "Onde nunca entra" e as permissões, e o agente aberto volta para "Agentes"', () => {
   const tela = raiz('frontend/telas/agentes.ts');
   assert.doesNotMatch(tela, /urbiVerso\.api\(|urbiVerso\.fetch\(|\bfetch\(/, 'só chamarApi/enviar (X-Conta)');
   assert.match(tela, /chamarApi\('\/agentes'\)/);
   assert.match(tela, /enviar\('PATCH', `\/agentes\/\$\{a\.modelo\}`/);
-  for (const texto of ['Nunca entra', 'Permissões', 'O que pode ver', 'O que faz', 'Limite e uso', 'Histórico', 'Configurar o Negociador', 'Limite por dia']) assert.ok(tela.includes(texto), texto);
+  for (const texto of ['Onde nunca entra', 'Permissões', 'O que pode ver', 'O que faz', 'Histórico', 'Configurar o Negociador', 'Limite por dia', 'Ver em Para você']) assert.ok(tela.includes(texto), texto);
   assert.match(tela, /customElement\('pc-ajustes-agentes'\)/);
   assert.doesNotMatch(tela, /<style|style=/, 'UI só com urbi-* e tokens');
   assert.doesNotMatch(tela, /recuo_c|alvo_c|batna_vendedor/);
   const ajustes = raiz('frontend/telas/ajustes.ts');
-  assert.match(ajustes, /<pc-ajustes-agentes \.ir=\$\{ir\}>/);
-  assert.match(ajustes, /voltarAgentes/);
-  assert.match(ajustes, /Ver no Início/);
+  assert.match(ajustes, /<pc-ajustes-agentes \.ir=\$\{ir\} \.aberto=\$\{agenteDaUrl\(\)\}>/);
+  assert.match(ajustes, /voltar: \{ texto: 'Agentes', sub: '\/ajustes\?aba=agentes' \}/);
 });
 
 // ------------------------------------------------------------------------------------------------

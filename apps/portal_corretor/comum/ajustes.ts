@@ -1,32 +1,39 @@
 // Ajustes no Padrão B (B8, spec 11.1 P11–P13): as seções do menu da esquerda e o endereço de cada uma.
 // Puro, sem DOM: o frontend monta a tela e os testes conferem os apelidos.
-import { linhaDosAgentes, type ResumoAgente } from './agentes';
+import { CATALOGO_AGENTES, linhaDosAgentes, type ModeloAgente, type ResumoAgente } from './agentes';
 
 /**
- * Seções de Ajustes. O menu (P18, #296): Conta e marca · Agentes · Conexões · Funil e abordagens · Horário
- * de atendimento · Privacidade. Plano e créditos não entra (D-87). Mensageiro e Negociador saíram do menu
- * e abrem pela tela Agentes (`pai: 'agentes'`): os endereços `?aba=mensageiro`, `?aba=negociador` e
- * `/ajustes/<seção>` continuam valendo, inclusive o `ajustes?aba=negociador` dos eventos. Para voltar os
- * dois ao menu, basta tirar o `pai` deles.
+ * Seções de Ajustes, na ordem do menu (rodada 5, R5-21, D-171): quatro grupos, Você · Agentes · Conexões ·
+ * Regras (`GRUPOS_AJUSTES`). Plano e créditos não entra (D-87). O Mensageiro abre pela tela Agentes
+ * (`pai: 'agentes'`) e `conexoes` é o endereço antigo de Instagram e Canva: os dois não têm item próprio,
+ * mas os endereços `?aba=` e `/ajustes/<seção>` continuam valendo.
  */
 export const ABAS_AJUSTES = [
   { id: 'conta', label: 'Seu perfil', icone: 'fa-solid fa-id-badge' },
-  { id: 'agentes', label: 'Agentes', icone: 'fa-solid fa-robot' },
-  { id: 'whatsapp', label: 'WhatsApp', icone: 'fa-brands fa-whatsapp' },
-  { id: 'instagram', label: 'Instagram e Canva', icone: 'fa-brands fa-instagram' },
-  { id: 'equipe', label: 'Equipe', icone: 'fa-solid fa-user-group' },
-  { id: 'avisos', label: 'Avisos', icone: 'fa-solid fa-bell' },
-  { id: 'funil', label: 'Funil e abordagens', icone: 'fa-solid fa-filter' },
   { id: 'atendimento', label: 'Horário de atendimento', icone: 'fa-solid fa-clock' },
   { id: 'privacidade', label: 'Privacidade', icone: 'fa-solid fa-user-shield' },
-  { id: 'negociador', label: 'Negociador', icone: 'fa-solid fa-scale-balanced', pai: 'agentes' },
+  { id: 'agentes', label: 'Agentes', icone: 'fa-solid fa-robot' },
+  { id: 'negociador', label: 'Negociador', icone: 'fa-solid fa-scale-balanced' },
+  { id: 'equipe', label: 'Equipe', icone: 'fa-solid fa-user-group' },
+  { id: 'whatsapp', label: 'WhatsApp', icone: 'fa-brands fa-whatsapp' },
+  { id: 'instagram', label: 'Instagram e Canva', icone: 'fa-brands fa-instagram' },
+  { id: 'avisos', label: 'Avisos', icone: 'fa-solid fa-bell' },
+  { id: 'funil', label: 'Funil e abordagens', icone: 'fa-solid fa-filter' },
   { id: 'mensageiro', label: 'Mensageiro', icone: 'fa-solid fa-comments', pai: 'agentes' },
   // Endereço antigo (`?aba=conexoes`, `/ajustes/conexoes`, retorno do Instagram): abre Instagram e Canva.
   { id: 'conexoes', label: 'Conexões', icone: 'fa-solid fa-plug', pai: 'instagram' },
 ] as const;
 
-/** Os itens do menu da esquerda (as seções sem `pai`), na ordem da P18. */
+/** Os itens do menu (as seções sem `pai`), na ordem da tela. */
 export const MENU_AJUSTES = ABAS_AJUSTES.filter((a) => !('pai' in a));
+
+/** Os quatro grupos do menu e as seções de cada um. */
+export const GRUPOS_AJUSTES: { rotulo: string; ids: string[] }[] = [
+  { rotulo: 'Você', ids: ['conta', 'atendimento', 'privacidade'] },
+  { rotulo: 'Agentes', ids: ['agentes', 'negociador', 'equipe'] },
+  { rotulo: 'Conexões', ids: ['whatsapp', 'instagram'] },
+  { rotulo: 'Regras', ids: ['avisos', 'funil'] },
+];
 
 export type AbaAjustes = (typeof ABAS_AJUSTES)[number]['id'];
 
@@ -47,10 +54,10 @@ export const ehAbaAjustes = (id: string | null | undefined): id is AbaAjustes =>
 
 /**
  * Opções de `abaDaUrl`/`abaNaUrl` (frontend/visual.ts) para Ajustes. O SDK não redireciona, então os
- * endereços antigos seguem vivos como apelidos: `/conta` abre Conta e marca, `/ajustes/<seção>` abre a
- * seção (`/ajustes/marca` abre Conta e marca) e `/ajustes/conexoes` segue sendo o retorno do Instagram
+ * endereços antigos seguem vivos como apelidos: `/conta` abre Seu perfil, `/ajustes/<seção>` abre a
+ * seção (`/ajustes/marca` abre Seu perfil) e `/ajustes/conexoes` segue sendo o retorno do Instagram
  * cadastrado na Meta. Em `/ajustes`, vale `?aba=`; sem ela, ou com uma desconhecida (o
- * `?aba=marca` de antes inclusive), cai em Conta e marca, a seção padrão.
+ * `?aba=marca` de antes inclusive), cai em Seu perfil, a seção padrão.
  */
 export const OPCOES_ABA_AJUSTES: { apelidos: Record<string, string>; rota: string } = {
   apelidos: {
@@ -61,7 +68,7 @@ export const OPCOES_ABA_AJUSTES: { apelidos: Record<string, string>; rota: strin
   rota: ROTA_AJUSTES,
 };
 
-/** O item do menu que fica marcado na seção: a própria, ou o `pai` (Negociador e Mensageiro marcam Agentes). */
+/** O item do menu que fica marcado na seção: a própria, ou o `pai` (o Mensageiro marca Agentes). */
 export function itemDoMenu(id: AbaAjustes): AbaAjustes {
   const a = ABAS_AJUSTES.find((x) => x.id === id);
   return (a && 'pai' in a ? a.pai : id) as AbaAjustes;
@@ -71,6 +78,8 @@ export function itemDoMenu(id: AbaAjustes): AbaAjustes {
 export interface EstadoAjustes {
   /** Estado de cada agente (`GET /agentes`), para "1 ligado · 2 em breve". */
   agentes?: ResumoAgente[] | null;
+  /** O que chegou hoje e o que foi resolvido sem o corretor (o resumo do dia do Porteiro). */
+  hoje?: { lidas: number; resolvidas: number } | null;
   negociador?: { ligado: boolean; estilo: string; conduz_padrao: string } | null;
   /** `indisponivel`: a instância não tem as credenciais da Meta (#30). */
   instagram?: 'conectado' | 'atencao' | 'desconectado' | 'indisponivel' | null;
@@ -78,8 +87,6 @@ export interface EstadoAjustes {
   whatsapp?: { telefone: string | null; cliques_30d: number | null } | null;
   /** Regras prontas ligadas e total (`GET /automacoes`). */
   avisos?: { ligadas: number; total: number } | null;
-  /** Página no ar (`pagina.publicada_em`) e imóveis marcados para ela (`marcados_para_pagina`), de `GET /pagina`. */
-  pagina?: { no_ar: boolean; imoveis: number } | null;
   /** Decisões que esperam o corretor (`precisa_de_voce` de `GET /agentes`). */
   precisa?: number | null;
   configuracoes?: { validade_selecao_dias: number; dias_cliente_parado: number } | null;
@@ -98,11 +105,15 @@ export function linhaDeEstado(id: AbaAjustes, e: EstadoAjustes = {}): string {
     case 'mensageiro':
       return 'chega com o WhatsApp';
     case 'whatsapp':
-      return `${e.whatsapp?.telefone ? e.whatsapp.telefone : 'sem número'} · conversas no app: indisponível`;
+      // Ainda não lido (`undefined`) ou leitura que falhou (`null`): "sem número" seria afirmar o que não se sabe.
+      if (!e.whatsapp) return 'número e botão da Página';
+      return `${e.whatsapp.telefone || 'sem número'} · conversas no app: indisponível`;
     case 'instagram':
       return linhaDeEstado('conexoes', e);
     case 'equipe':
-      return e.negociador ? `Negociador ${e.negociador.conduz_padrao === 'humano' ? 'com uma pessoa' : 'IA'} · ${e.negociador.ligado ? 'ativo' : 'pausado'}` : 'quem negocia por você';
+      if (!e.negociador) return 'quem negocia por você';
+      // Desligado, quem conduz os negócios novos é o corretor, qualquer que seja o padrão gravado.
+      return e.negociador.ligado ? `Negociador ${e.negociador.conduz_padrao === 'humano' ? 'com uma pessoa' : 'IA'} · ativo` : 'você conduz · Negociador pausado';
     case 'avisos':
       return e.avisos ? `${e.avisos.ligadas} de ${e.avisos.total} regras ligadas` : 'regras prontas do app';
     case 'negociador':
@@ -132,25 +143,45 @@ export function linhaDeEstado(id: AbaAjustes, e: EstadoAjustes = {}): string {
   }
 }
 
-/** Uma linha do card "Situação" da entrada de Ajustes: rótulo, selo opcional e valor (vazio enquanto o dado não chegou). */
-export interface LinhaSituacao {
-  rotulo: string;
-  badge?: { texto: string; cor: 'sucesso' | 'padrao' };
-  valor: string;
+/** A frase de Agentes: quem está ligado e o que resolveram hoje. O que não foi lido não vira afirmação. */
+export function fraseDosAgentes(agentes: EstadoAjustes['agentes'], hoje?: EstadoAjustes['hoje']): string {
+  if (!agentes) return 'O que cada um faz, e o que você libera para ele fazer sozinho.';
+  const ligados = agentes.filter((a) => a.estado === 'ligado').map((a) => CATALOGO_AGENTES[a.modelo as ModeloAgente]?.nome).filter(Boolean);
+  const quem = !ligados.length ? 'Nenhum agente ligado.' : ligados.length === 1 ? `${ligados[0]} ligado.` : `${ligados.slice(0, -1).join(', ')} e ${ligados.at(-1)} ligados.`;
+  if (!hoje?.lidas) return quem;
+  // Sem ninguém ligado, os números do dia vão sem sujeito.
+  return `${quem} ${ligados.length ? `Hoje resolveram ${hoje.resolvidas} de ${hoje.lidas} sem você.` : `Resolvidas sem você hoje: ${hoje.resolvidas} de ${hoje.lidas}.`}`;
 }
 
-/** As três linhas do card "Situação" (#389): Página, WhatsApp e Agentes. Só leitura; sem o dado, a linha fica sem valor. */
-export function linhasDaSituacao(e: EstadoAjustes = {}): LinhaSituacao[] {
-  const p = e.pagina;
-  const n = p?.imoveis ?? 0;
-  const decisoes = e.precisa == null ? '' : e.precisa === 0 ? ' · nenhuma decisão espera você' : e.precisa === 1 ? ' · 1 decisão espera você' : ` · ${e.precisa} decisões esperam você`;
-  return [
-    {
-      rotulo: 'Página',
-      badge: p ? (p.no_ar ? { texto: 'No ar', cor: 'sucesso' } : { texto: 'Fora do ar', cor: 'padrao' }) : undefined,
-      valor: p?.no_ar ? `${n} ${n === 1 ? 'imóvel' : 'imóveis'}` : '',
-    },
-    { rotulo: 'WhatsApp', valor: linhaDeEstado('whatsapp', e) },
-    { rotulo: 'Agentes', valor: linhaDosAgentes(e.agentes) + decisoes },
-  ];
+/** O ponto ao lado do item do menu (`urbi-nav`): só com o estado lido; sem ele, nenhum. */
+export function indicadorDe(id: AbaAjustes, e: EstadoAjustes = {}): 'sucesso' | 'novo' | 'off' | undefined {
+  switch (id) {
+    case 'agentes':
+      return e.agentes?.some((a) => a.estado === 'ligado') ? 'sucesso' : undefined;
+    case 'negociador':
+      return e.negociador ? (e.negociador.ligado ? 'sucesso' : 'off') : undefined;
+    case 'whatsapp':
+      return 'off';
+    case 'instagram':
+      if (!e.instagram) return undefined;
+      return e.instagram === 'atencao' ? 'novo' : e.instagram === 'conectado' ? 'sucesso' : 'off';
+    default:
+      return undefined;
+  }
+}
+
+/** Os itens que pedem o corretor agora: o Instagram com erro e as negociações esperando por ele. */
+export const itensQuePedemAtencao = (e: EstadoAjustes = {}) => (e.instagram === 'atencao' ? 1 : 0) + (e.precisa ? 1 : 0);
+
+/**
+ * A frase do cabeçalho de Ajustes (roteiro § 7.1). Vazia enquanto nada foi lido; leitura que falhou
+ * (`null`) nunca vira "tudo certo".
+ */
+export function fraseDosAjustes(e: EstadoAjustes = {}): string {
+  const lidas = [e.instagram, e.negociador, e.configuracoes, e.whatsapp, e.avisos, e.agentes];
+  if (lidas.every((x) => x === undefined)) return '';
+  const n = itensQuePedemAtencao(e);
+  const atencao = n === 0 ? '' : n === 1 ? '1 item pede atenção.' : `${n} itens pedem atenção.`;
+  const abertura = lidas.some((x) => x === null) ? 'Não deu para conferir tudo agora.' : 'Tudo certo.';
+  return atencao ? `${abertura} ${atencao}` : abertura;
 }

@@ -50,7 +50,8 @@ export interface Cabecalho {
   /** A frase de estado, embaixo do título. */
   subtitulo?: string;
   /** Voltar para a tela de cima (`sub`: a sub-rota), à esquerda do título. */
-  voltar?: { texto: string; sub: string };
+  /** `aoVoltar`: o que o clique normal faz no lugar de navegar (a tela que fecha o item em si mesma); o link segue o `sub`. */
+  voltar?: { texto: string; sub: string; aoVoltar?: () => void };
   acoes?: AcaoCabecalho[];
 }
 
@@ -129,12 +130,12 @@ function botaoAssistente(): TemplateResult {
     ariaLabel=${aberto ? 'Fechar o Assistente' : 'Abrir o Assistente'} title="Assistente (A)" @click=${() => alternarAssistente()}>${celular() ? nothing : 'Assistente'}</urbi-botao>`;
 }
 
-/** O Voltar, no slot `voltar`: clique normal navega dentro do app; Ctrl+clique abre em outra aba. */
+/** O Voltar, no slot `voltar`: clique normal navega dentro do app (ou chama o `aoVoltar`); Ctrl+clique abre em outra aba. */
 export function voltarDoCabecalho(c: Cabecalho) {
   const v = c.voltar;
   if (!v) return nothing;
   return html`<urbi-botao-voltar slot="voltar" texto=${v.texto} rotulo=${`Voltar para ${v.texto}`} href=${urbiVerso.href(v.sub)}
-    @urbi:voltar=${(e: Event) => (e.preventDefault(), urbiVerso.navegarSub(v.sub))}></urbi-botao-voltar>`;
+    @urbi:voltar=${(e: Event) => (e.preventDefault(), v.aoVoltar ? v.aoVoltar() : urbiVerso.navegarSub(v.sub))}></urbi-botao-voltar>`;
 }
 
 /**

@@ -319,8 +319,8 @@ app não decide valor nem desconto, e a IA não mexe nela.
 ### Ajustes › Funil
 
 Cada funil tem a sua lista de etapas, na ordem, com o **Conta como** e a chance de fechar (de 0 a
-100%), usada nas previsões. O corretor pode renomear, reordenar (setas), criar e tirar etapas, e salva
-um funil por vez. **Ganho** e **Perdido** são fixos, ficam no fim e só têm a chance editável.
+100%), usada nas previsões. O corretor cria etapa pelo botão **Adicionar etapa**; renomeia, reordena e
+tira pelo menu "mais" de cada linha. Salva um funil por vez. **Ganho** e **Perdido** são fixos, ficam no fim e só têm a chance editável.
 
 - **De 3 a 5 etapas em andamento** no funil de compra ("Use de 3 a 5 etapas abertas. Mais que isso
   esconde o que importa."). O contador ao lado do título mostra quantas há, e **Adicionar etapa** fica
@@ -343,12 +343,17 @@ das etapas de ganho e perda, até ele sair.
 Atividades são tarefas, ligações, mensagens, visitas, reuniões e retornos, com dia, hora e local,
 ligadas ou não a um contato e a um negócio.
 
-A **Agenda** é a aba **Tarefas e agenda** do Início (também pelo **Ver a agenda completa** de Hoje na agenda) (o endereço `/agenda` abre o Início direto nela). Mostra as pendentes
-dos próximos 14 dias agrupadas em Atrasadas, Hoje, Amanhã e os dias seguintes, até 500 de uma vez;
-passando disso, um aviso pede para resolver as atrasadas. Cada atividade tem o botão **Feito**; no
-**Mais**, abrir o cliente, "não veio" (visitas) e cancelar. Marcar como **feita** registra o contato
-com o cliente; feita, cancelada e "não compareceu" vão para a linha do tempo. Sem nada pendente, o
-botão **Abrir Clientes** leva à lista para agendar pela ficha. Essa lista de 14 dias não traz exemplo; o exemplo fica em Hoje na agenda, na aba Hoje do Início.
+A **Agenda** é a aba **Tarefas e agenda** do Início (também pelo **Ver a agenda completa** de Hoje na agenda; o
+endereço `/agenda` abre o Início direto nela). No alto, a **tarefa rápida** (o mesmo campo de Hoje) e uma fileira
+de filtros: **Tudo · Tarefas · Visitas · Ligações · Retornos** (`?atividade=`). Embaixo, um cartão por grupo, pelo
+dia no fuso da conta: **Atrasadas**, **Hoje**, **Amanhã**, **Esta semana** (de segunda a domingo) e **Depois**, com o que
+está pendente nos próximos 14 dias, até 500 de uma vez (passando disso, um aviso pede para resolver as
+atrasadas). Ao lado, **Próximos 7 dias** conta os compromissos de cada dia; tocar num dia mostra só ele
+(`?dia=`), e **Nova visita** abre a janela. Cada linha tem o botão **Feito** e, no **⋯**, **Abrir o cliente**,
+**Adiar para amanhã** (mesma hora; só em **Atrasadas** e **Hoje**, porque nos outros grupos o compromisso já é
+amanhã ou depois), **Não veio** (só visitas) e **Cancelar**. Marcar como **feita** registra o
+contato com o cliente; feita, cancelada e "não compareceu" vão para a linha do tempo. Sem nada pendente, o
+botão **Abrir Clientes** leva à lista para agendar pela ficha; o exemplo fica em Hoje na agenda, na aba Hoje.
 
 Cada linha mostra o cliente e, nas visitas, o código do imóvel. O detalhe da visita (retorno do
 cliente) fica na ficha do imóvel; numa visita marcada sem imóvel, o retorno vai para a linha do tempo
@@ -358,11 +363,11 @@ do cliente.
 `contato_nome` e, na visita, `imovel_id` e `imovel_codigo`; `contato_id` que não é um id responde 422.
 
 **Lembrete de visita:** um dia antes de cada visita pendente (ou no prazo escolhido em Ajustes ›
-Horário de atendimento), você recebe uma notificação na plataforma com a visita, a hora, o
+Avisos, na regra "Visita marcada"), você recebe uma notificação na plataforma com a visita, a hora, o
 cliente e o local. Clicar nela abre o Início na agenda dos próximos 14 dias.
 - Visita feita, cancelada ou removida antes da hora não gera lembrete.
 - Visita marcada para dali a menos tempo que o prazo também não gera.
-- Mudar o prazo (ou desligar com 0) vale na hora para os lembretes que ainda não saíram; com outro
+- Mudar o prazo ou desligar a regra "Visita marcada" (em Ajustes › Avisos) vale na hora para os lembretes que ainda não saíram; com outro
   prazo, as visitas já marcadas ficam sem lembrete, e as próximas usam o prazo novo.
 - Se a plataforma estiver fora do ar na hora do lembrete e só voltar mais de meia hora depois, ele
   não sai.

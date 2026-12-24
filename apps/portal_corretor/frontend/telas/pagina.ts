@@ -281,17 +281,17 @@ async function salvar(g: Gesto, mudancas: Partial<Visao['pagina']>, extra: Recor
 }
 
 // Recusado (#187: endereço em uso, fora do formato): o formulário reabre com o digitado e a frase do erro.
-const nomeEEndereco = () => noGesto(async (g) => {
+// O nome que aparece na página se muda em Seu perfil (R5-21); aqui fica só o endereço.
+const mudarEndereco = () => noGesto(async (g) => {
   const p = estado.visao!.pagina;
   await formularioQueSalva({
-    titulo: 'Nome e endereço',
+    titulo: 'Endereço da página',
     campos: [
-      { nome: 'nome_exibicao', tipo: 'texto', rotulo: 'Nome que aparece na página', obrigatorio: true, valor: p.nome_exibicao },
       { nome: 'endereco', tipo: 'texto', rotulo: 'Endereço (letras minúsculas, números e hífen)', obrigatorio: true, valor: p.endereco },
     ],
     gesto: g,
     aviso: null,
-    salvar: (v) => salvar(g, { nome_exibicao: String(v.nome_exibicao), endereco: String(v.endereco).trim().toLowerCase() }, {}, { lancar: true }),
+    salvar: (v) => salvar(g, { endereco: String(v.endereco).trim().toLowerCase() }, {}, { lancar: true }),
   });
 });
 
@@ -534,7 +534,7 @@ const APOIO_BLOCO: Record<Bloco['tipo'], (v: Visao, b: Bloco) => string> = {
   contato: () => 'O cartão do corretor, com WhatsApp e Instagram',
 };
 
-/** "Quem é você": só mostra. O nome se muda na aba Endereço, a frase no bloco Apresentação, e o resto em Seu perfil. */
+/** "Quem é você": só mostra. Nome, frase, WhatsApp, CRECI e foto se mudam em Seu perfil (o botão do cartão). */
 function cartaoQuemEVoce(v: Visao) {
   const frase = v.pagina.blocos.find((b) => b.tipo === 'apresentacao')?.texto ?? '';
   const c = v.contato;
@@ -551,7 +551,6 @@ function cartaoQuemEVoce(v: Visao) {
         <urbi-prosa papel="secundario">WhatsApp: ${c?.whatsapp || 'não informado'}</urbi-prosa>
         <urbi-prosa papel="secundario">CRECI (opcional): ${c?.creci || 'sem CRECI'}</urbi-prosa>
       </urbi-linha>
-      <urbi-prosa papel="dica">O nome você muda na aba Endereço; a frase, no lápis do bloco Apresentação. WhatsApp, CRECI e foto ficam em Seu perfil.</urbi-prosa>
       ${v.sem_creci ? avisoCreci() : nothing}
       ${EDITAR_PERFIL()}
     </urbi-stack>
@@ -728,7 +727,7 @@ function abaEndereco(v: Visao) {
     <urbi-prosa papel="secundario">É o link da sua bio e o que você manda ao cliente. O código abre o mesmo endereço.</urbi-prosa>
     <urbi-linha alinhar="centro" quebrar>
       <urbi-botao variante="secundario" icone="fa-solid fa-copy" @click=${() => void copiar()}>Copiar</urbi-botao>
-      <urbi-botao variante="texto" @click=${() => void nomeEEndereco()}>Mudar o nome e o endereço</urbi-botao>
+      <urbi-botao variante="texto" @click=${() => void mudarEndereco()}>Mudar o endereço</urbi-botao>
     </urbi-linha>
   </urbi-stack>`;
   const codigo = html`<urbi-qrcode conteudo=${url} tamanho="132" margem="2"></urbi-qrcode>`;
@@ -780,7 +779,7 @@ function conteudoPrevia(v: Visao) {
           mensagem: 'Sua página ainda não está no ar',
           submensagem: 'Publicada, ela vira o endereço que você põe na bio e manda ao cliente, com seus imóveis e um formulário de contato.',
           exemplo: ['Capa com seu nome, sua foto e seus imóveis em destaque'],
-          acoes: [{ rotulo: 'Editar a página', icone: 'fa-solid fa-pen', aoEscolher: () => void nomeEEndereco() }],
+          acoes: [{ rotulo: 'Editar a página', icone: 'fa-solid fa-pen', aoEscolher: () => void mudarEndereco() }],
         })}
     ${estado.previa
       ? html`<pc-previa-pagina .previa=${{ ...estado.previa, pagina: { ...estado.previa.pagina, tema_visual: temaNaTela() }, destacar }} .dispositivo=${estado.dispositivo}></pc-previa-pagina>`

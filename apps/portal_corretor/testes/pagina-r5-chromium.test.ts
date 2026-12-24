@@ -200,7 +200,9 @@ test('Página: forma meio, quatro abas, prévia fixa, O que aparece e a janela d
     });
     assert.equal(quem.campos, 0);
     assert.match(quem.texto, /Rafael Gualberto .*Atendo no Sudoeste\..*WhatsApp: \+5561999990000 .*sem CRECI/);
-    assert.match(quem.texto, /O nome você muda na aba Endereço; a frase, no lápis do bloco Apresentação\. WhatsApp, CRECI e foto ficam em Seu perfil\./);
+    // R5-21: nome e frase se mudam em Seu perfil; a explicação de onde muda cada um saiu.
+    assert.doesNotMatch(quem.texto, /você muda/);
+    assert.match(quem.texto, /Editar em Ajustes › Seu perfil/);
     assert.equal(quem.destinos.at(-1), '/portal_corretor/ajustes?aba=conta', 'o atalho do fim do cartão (antes dele, o do aviso de CRECI)');
 
     assert.deepEqual(await linhas(pagina), [...BLOCOS.map((b) => b.tipo), 'atendente']);
@@ -644,28 +646,25 @@ naTela('Bloco: a chave que grava muda o ativo só daquele bloco', '/pagina', asy
   assert.equal(await ligada(pagina, 'imoveis'), false);
 });
 
-naTela('Endereço: Mudar o nome e o endereço grava, e recusado reabre com o digitado', '/pagina?aba=endereco', async ({ pagina, esperar }) => {
-  const digitados = { nome_exibicao: 'Rafa Imóveis', endereco: '  Rafa-Imoveis ' };
+naTela('Endereço: Mudar o endereço grava sem tocar no nome, e recusado reabre com o digitado', '/pagina?aba=endereco', async ({ pagina, esperar }) => {
+  const digitados = { endereco: '  Rafa-Imoveis ' };
   await pagina.evaluate((v: unknown) => (window as any).respostas.push(v), digitados);
   await falhar(pagina, 'PUT /pagina', { status: 409, codigo: 'ENDERECO_EM_USO', message: 'Este endereço já está em uso.' });
-  await clicar(pagina, 'Mudar o nome e o endereço');
+  await clicar(pagina, 'Mudar o endereço');
   await esperar();
   const formularios = await pagina.evaluate(() => (window as any).formularios.map((f: any) => ({ valores: f.campos.map((c: any) => c.valor), mensagem: f.mensagem ?? '' })));
   assert.equal(formularios.length, 2, 'reabriu');
-  assert.deepEqual(formularios[0].valores, ['Rafael Gualberto', 'rafael']);
-  assert.deepEqual(formularios[1].valores, [digitados.nome_exibicao, digitados.endereco]);
+  // R5-21: só o endereço; o nome se muda em Seu perfil.
+  assert.deepEqual(formularios[0].valores, ['rafael']);
+  assert.deepEqual(formularios[1].valores, [digitados.endereco]);
   assert.match(formularios[1].mensagem, /Este endereço já está em uso\./);
   assert.equal(await chamadas(pagina, 'PUT /pagina'), 1);
 
   await pagina.evaluate((v: unknown) => (window as any).respostas.push(v), digitados);
-  await clicar(pagina, 'Mudar o nome e o endereço');
+  await clicar(pagina, 'Mudar o endereço');
   await esperar();
   const enviados = await pagina.evaluate(() => (window as any).puts.map((p: any) => [p.nome_exibicao, p.endereco, p.blocos]));
-  assert.deepEqual(enviados, [['Rafa Imóveis', 'rafa-imoveis', BLOCOS]]);
-  await aba(pagina, 'conteudo');
-  await esperar();
-  assert.match(await textoEsq(pagina), /Rafa Imóveis/);
-  assert.doesNotMatch(await textoEsq(pagina), /Rafael Gualberto/);
+  assert.deepEqual(enviados, [['Rafael Gualberto', 'rafa-imoveis', BLOCOS]]);
 });
 
 naTela('Destaques: os imóveis são relidos a cada entrada, e a leitura da entrada anterior não vale', '/pagina', async (x) => {

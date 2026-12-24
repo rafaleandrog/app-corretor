@@ -1067,7 +1067,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
 
   /**
    * Quem negocia (só o corretor, D7): atribuir a negociação a um negociador humano da conta, ou retirar.
-   * A lista vem de quem aceitou o convite (Ajustes › Negociador) e já tem o papel `negociador`.
+   * A lista vem de quem aceitou o convite (Ajustes › Equipe) e já tem o papel `negociador`.
    */
   private cartaoQuemNegocia(d: Linha) {
     const encerrada = d.estado === 'ganha' || d.estado === 'perdida';
@@ -1105,7 +1105,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
         titulo: 'Nenhum negociador pronto',
         mensagem: semPapel
           ? 'Quem aceitou o seu convite ainda não tem o papel negociador ou perdeu o acesso ao app. Peça ao administrador do app para conferir em Configurações › Usuários.'
-          : 'Convide uma pessoa em Ajustes › Negociador › Quem negocia. Depois do aceite, o administrador do app atribui o papel negociador a ela.',
+          : 'Convide uma pessoa em Ajustes › Equipe, no cartão Negociador humano (opcional). Depois do aceite, o administrador do app atribui o papel negociador a ela.',
         tipo: 'info',
       });
       return;

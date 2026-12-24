@@ -4,6 +4,7 @@ import { live } from 'lit/directives/live.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { chamarApi, enviar, gesto, mensagemDeErro } from '../apoio.js';
 import { linhaDoDisparo } from '../../comum/automacao';
+import { celular } from '../moldura.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -23,7 +24,7 @@ interface RegraTela {
 /** Aviso da regra desligada (P21): o que já foi criado fica; nada novo nasce. */
 export const AVISO_DESLIGADA = 'Desligada. Nada novo será criado; o que já foi criado continua no Início.';
 
-// Ajustes › Funil e abordagens, seção "Regras prontas" (#284, P21-Ajustes-Regras-prontas): as cinco
+// Ajustes › Avisos, "Regras prontas" (#284, P21-Ajustes-Regras-prontas): as cinco
 // regras fixas, cada uma com o interruptor, o número (dias ou horas) quando a regra tem um e a linha do
 // último disparo. Cada mudança grava na hora (`PUT /automacoes/:chave`); a resposta é a regra relida.
 @customElement('pc-regras-prontas')
@@ -34,9 +35,20 @@ export class PcRegrasProntas extends LitElement {
   /** A conta em que a seção nasceu: trocada no meio, a resposta de A não vai para a tela de B. */
   private readonly vida = gesto();
 
+  /** A linha muda de arranjo no celular: cruzar os 900 px redesenha. */
+  private largura: MediaQueryList | undefined;
+  private readonly aoMudarLargura = () => this.requestUpdate();
+
   connectedCallback() {
     super.connectedCallback();
+    this.largura = window.matchMedia?.('(max-width: 900px)');
+    this.largura?.addEventListener('change', this.aoMudarLargura);
     void this.carregar();
+  }
+
+  disconnectedCallback() {
+    this.largura?.removeEventListener('change', this.aoMudarLargura);
+    super.disconnectedCallback();
   }
 
   private async carregar() {
@@ -78,31 +90,38 @@ export class PcRegrasProntas extends LitElement {
     // (desligar é pôr 0 no lembrete da conta), então o campo fica desabilitado até ligar de novo.
     const semNumero = !regra.ativa && regra.chave === 'visita_lembrete';
     return html`<urbi-linha>
-      <urbi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : 'Dias'} .valor=${live(regra.dias)} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando !== null || semNumero}
+      <urbi-input-numero label=${regra.unidade === 'horas' ? 'Horas antes' : regra.chave === 'proposta_vencendo' ? 'Dias antes' : 'Dias'} .valor=${live(regra.dias)} .min=${regra.dias_min} .max=${regra.dias_max} .step=${1} ?desabilitado=${this.gravando !== null || semNumero}
         @urbi:input-numero-change=${(e: CustomEvent<{ valor: number | null }>) => {
           const v = e.detail.valor;
           if (v !== null && v !== regra.dias) void this.alterar(regra, { dias: v });
           // Campo esvaziado: nada a gravar, e o campo volta a exibir o número gravado.
           else if (v === null) (e.target as HTMLElement & { valor: number | null }).valor = regra.dias;
         }}></urbi-input-numero>
-      <urbi-prosa papel="secundario">${regra.unidade}</urbi-prosa>
     </urbi-linha>`;
   }
 
   private linha(regra: RegraTela) {
-    return html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
-      <urbi-stack expandir>
-        <urbi-prosa><strong>${regra.titulo}</strong></urbi-prosa>
-        <urbi-prosa papel="secundario">${regra.descricao}</urbi-prosa>
-        ${regra.ativa
-          ? html`<urbi-prosa papel="dica">${linhaDoDisparo(regra.ultimo_disparo_em, regra.disparos_30d)}</urbi-prosa>`
-          : html`<urbi-prosa papel="alerta">${AVISO_DESLIGADA}</urbi-prosa>`}
-      </urbi-stack>
-      <urbi-linha>
+    const titulo = html`<urbi-prosa><strong>${regra.titulo}</strong></urbi-prosa>`;
+    const texto = html`<urbi-prosa papel="secundario">${regra.descricao}</urbi-prosa>
+      ${regra.ativa
+        ? html`<urbi-prosa papel="dica">${linhaDoDisparo(regra.ultimo_disparo_em, regra.disparos_30d)}</urbi-prosa>`
+        : html`<urbi-prosa papel="alerta">${AVISO_DESLIGADA}</urbi-prosa>`}`;
+    const chave = html`<urbi-toggle .checked=${live(regra.ativa)} ?disabled=${this.gravando !== null} .ariaLabel=${`Ligar a regra ${regra.titulo}`}
+      @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar(regra, { ativa: e.detail })}></urbi-toggle>`;
+    // No celular (R5-Ajustes-avisos) a descrição divide a linha só com a chave; o número vem embaixo.
+    if (celular()) {
+      return html`<urbi-stack>
+        ${titulo}
+        <urbi-linha justificar="entre" alinhar="inicio">
+          <urbi-stack expandir>${texto}</urbi-stack>
+          ${chave}
+        </urbi-linha>
         ${this.numero(regra)}
-        <urbi-toggle .checked=${live(regra.ativa)} ?disabled=${this.gravando !== null} .ariaLabel=${`Ligar a regra ${regra.titulo}`}
-          @urbi-toggle:change=${(e: CustomEvent<boolean>) => void this.alterar(regra, { ativa: e.detail })}></urbi-toggle>
-      </urbi-linha>
+      </urbi-stack>`;
+    }
+    return html`<urbi-linha justificar="entre" alinhar="centro" quebrar>
+      <urbi-stack expandir>${titulo}${texto}</urbi-stack>
+      <urbi-linha>${this.numero(regra)}${chave}</urbi-linha>
     </urbi-linha>`;
   }
 
@@ -115,11 +134,8 @@ export class PcRegrasProntas extends LitElement {
     }
     if (!this.regras) return html`<urbi-loading></urbi-loading>`;
     const ligadas = this.regras.filter((r) => r.ativa).length;
-    return html`<urbi-card titulo="Regras prontas" icone="fa-solid fa-bolt">
+    return html`<urbi-card titulo=${`Regras prontas · ${ligadas} de ${this.regras.length} ligadas`} icone="fa-solid fa-bell">
       <urbi-stack>
-        <urbi-linha quebrar>
-          <urbi-badge cor="sucesso">${ligadas} de ${this.regras.length} ligadas</urbi-badge>
-        </urbi-linha>
         <urbi-prosa papel="secundario">Ligue o que quer que o app faça por você. Cada regra cria tarefas e avisos no Início.</urbi-prosa>
         ${this.regras.map((r) => this.linha(r))}
       </urbi-stack>

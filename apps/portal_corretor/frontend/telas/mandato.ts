@@ -317,7 +317,7 @@ export class PcMandatoModal extends LitElement {
             ? html`<urbi-prosa>Quem negocia: o negociador da sua equipe.</urbi-prosa>`
             : html`<urbi-select label="Quem negocia" valor=${this.conduz} ?desabilitado=${this.trocando} .opcoes=${quem}
                 @urbi:select-change=${(e: CustomEvent) => void this.trocarQuemNegocia(e.detail.valor)}></urbi-select>`}
-          <urbi-prosa papel="dica">Trocar aqui vale na hora, sem salvar.${this.negociadores.length ? '' : ' Um negociador humano aparece aqui quando a instância permite contas com várias pessoas e você convida alguém em Ajustes › Negociador.'}</urbi-prosa>
+          <urbi-prosa papel="dica">Trocar aqui vale na hora, sem salvar.${this.negociadores.length ? '' : ' Um negociador humano aparece aqui quando a instância permite contas com várias pessoas e você convida alguém em Ajustes › Equipe.'}</urbi-prosa>
           <urbi-prosa>O Negociador</urbi-prosa>
           <urbi-linha quebrar>
             ${autonomias.map(
