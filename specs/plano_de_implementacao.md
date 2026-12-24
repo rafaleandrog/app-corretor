@@ -383,11 +383,19 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **Ficha (R5-14):** girar a tela ou cruzar 900 px com nota ou tarefa pela metade perde o texto. A visita marcada na aba Conversa não anuncia `TAREFA_CRIADA` e o cartão do Funil não relê o último sinal (R5-04). A trilha dos agentes na ficha segue com o bloco B8.
 - **Ficha (R5-14):** `telas/ficha-contato.ts` importa funções de `negociacoes.ts` e lê `GET /negociacoes?contato_id=`.
 - **Importar (R5-15):** dois arquivos escolhidos em seguida valem pela leitura que terminar por último (painel, #238). "Cadastrar um cliente", no Início, passa pela Lista antes de abrir a janela.
+- **Página (R5-21):** com a Página fora do ar, "Editar a página" (`telas/pagina.ts`) abre só o endereço, porque o nome passou a Seu perfil.
 - **Negócio (R5-16):** `novaProposta` percebe só a troca de conta, não a de cliente. Numa oferta registrada à mão em `aguardando_cliente`, a página diz "a vez é sua" e a lista e a ficha dizem "Cliente" (`GET /negociacoes` não devolve quem fez a última proposta). Para o negociador humano, o selo "só você vê" e "Só você e o Negociador veem" não citam o corretor, que também vê.
 - **Novo imóvel (R5-18):** a lista de proprietários traz só 50 contatos (também na autorização e na ficha): falta buscar no servidor. Se a releitura depois das fotos falha, a característica que a IA viu pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir" (painel, #238).
 - **Estúdio (R5-19):** a rota corta a legenda acima de 2.200 caracteres sem avisar; "Mudar o horário" são dois pedidos (cancelar e agendar).
 - **Agentes (R5-22):** em Equipe, se o servidor recusar a pessoa escolhida, o seletor pode seguir mostrando-a até recarregar. O subtítulo do Negociador e as linhas do menu seguem a escolha gravada, sem conferir o papel negociador. Os cartões de `escolhaUnica` ficam com alturas diferentes no computador.
 - **Testes:** `portal-miami-chromium.test.ts` falha logo depois da meia-noite de São Paulo (03:00 a 03:50 UTC).
+
+**Capturas que o fechamento não refez** (valem as das pastas de cada issue em `specs/prints/rodada5/`)
+
+- **R5-10:** o primeiro uso de conta vazia (a conta demo não é nova; a captura de lá é simulada).
+- **R5-12:** Para você com decisões (a conta demo não tem decisão).
+- **R5-15:** prévia e relatório do Importar (a captura não envia arquivo); são anteriores a dois ajustes da revisão (a frase que cita o Google Planilhas e, no celular, a prévia sem os rótulos "Contato" e "O que acontece").
+- **R5-16 e R5-19:** os estados simulados do Negócio e do Estúdio, anteriores aos ajustes da revisão de cada PR.
 
 **Dependem de rota ou de campo que não existe**
 
@@ -439,7 +447,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
-| 24/12/2026 | R5-30 (#467), arco #468 | Limpeza do que ficou sem uso; aviso no Negócio quando o formulário é confirmado depois de sair; pedidos ao shell 46 a 49; R4 autenticadas marcadas como substituídas; conferência visual de todas as telas (computador e celular, escuro e claro); conserto do atalho "Ver em Para você" em Agentes; roteiro do dono. Fase 1.9 concluída | #467 | Teste do dono e release, por ordem dele |
+| 24/12/2026 | R5-30 (#467), arco #468 | Limpeza do que ficou sem uso; aviso no Negócio quando o formulário é confirmado depois de sair; pedidos ao shell 46 a 49; R4 autenticadas marcadas como substituídas; conferência visual de todas as telas (computador e celular, escuro e claro); conserto do atalho "Ver em Para você" em Agentes; roteiro do dono. Fase 1.9 concluída | #491 | Teste do dono e release, por ordem dele |
 | 24/12/2026 | R5-16 (#460), arco #468 | Negócio em quatro cartões: Sua decisão com um botão principal por estado, Rodadas, O que o proprietário aceita (alvo, mínimo e BATNA escondidos até pedir) e Resumo; cabeçalho com a rodada, a vez e o prazo; o envio que termina com a pessoa em outra tela diz o resultado. Sem rota, schema, manifesto nem `versao` | #489 | O fechamento (#467) |
 | 24/12/2026 | R5-15 (#459), arco #468 | Novo cliente em janela sobre qualquer tela, com "Abrir a ficha" e "Criar outro em seguida", e Importar em principal-lateral, com a regra dos repetidos em atalhos. Sem rota, schema, manifesto nem `versao` | #490 | R5-16 (#460) |
 | 24/12/2026 | R5-14 (#458), arco #468 | Ficha do cliente com o nome no cabeçalho, faixa de resumo e seis abas; Próximo passo uma vez só, na lateral, com "Decidir" quando a negociação espera o corretor; Tarefas (tarefa rápida) e Contato; imóveis que combinam e documentos do negócio na tela. Sem rota, schema, manifesto nem `versao` | #482 | R5-15 (#459) e R5-16 (#460) |

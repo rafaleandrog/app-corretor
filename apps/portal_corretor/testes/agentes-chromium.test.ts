@@ -85,7 +85,7 @@ window.urbiVerso = {
     const [caminho] = rota.split('?');
     if (caminho === '/agentes') {
       if (window.leituraFalha) throw new Error('sem rede');
-      return { agentes: structuredClone(Object.values(window.banco)), precisa_de_voce: window.semPrecisa ? null : 2 };
+      return { agentes: structuredClone(Object.values(window.banco)), precisa_de_voce: window.semPrecisa ? null : window.semEspera ? 0 : 2 };
     }
     if (op?.method === 'PATCH') {
       const a = window.banco[caminho.split('/').pop()];
@@ -218,7 +218,7 @@ caso('os números do dia, os cinco cartões na ordem, a chave só onde a rota de
   assert.deepEqual(cartoes, [['Porteiro', []], ['Mensageiro', []], ['Negociador', ['Ligar o Negociador']], ['Meu agente', []], ['Atendente do site', ['Ligar o Atendente do site']]]);
   assert.equal(await c.p.evaluate(() => (window as any).todos('urbi-card', (window as any).todos('urbi-grid', (window as any).tela())[1]).length), 5, 'a grade tem um cartão por agente');
   for (const t of ['Só classifica', 'Chega com o WhatsApp', 'Ativação assistida', 'Ligado', 'Desligado', 'Conectado', 'Sem sinal', '2 negociações esperando você', 'Ver nas Negociações', ...AVISOS]) assert.ok(r.texto.includes(t), t);
-  assert.equal(await c.p.evaluate(() => (window as any).botao('Ver nas Negociações').getAttribute('href')), '/portal_corretor/clientes?visao=negociacoes');
+  assert.equal(await c.p.evaluate(() => (window as any).botao('Ver nas Negociações').getAttribute('href')), '/portal_corretor/clientes?visao=negociacoes&neg=voce');
   assert.equal(r.estilos, 0, 'nenhum <style> nem style= na tela');
   const menu = await c.p.evaluate(() => (window as any).todos('urbi-nav')[0].secoes.flatMap((g: any) => g.itens).find((i: any) => i.id === 'agentes').descricao);
   assert.equal(menu, '1 ligado · 1 em breve');
@@ -239,6 +239,12 @@ caso('sem a contagem das negociações, a frase e o caminho para Para você cont
   assert.match((await c.ler()).texto, /Negociações esperando você aparecem aqui\./);
   assert.equal(await c.p.evaluate(() => (window as any).botao('Ver nas Negociações').getAttribute('href')), '/portal_corretor/clientes?visao=negociacoes');
 }, { antes: { semPrecisa: true } });
+
+caso('sem nenhuma negociação esperando, o atalho abre a lista sem o filtro', async (c) => {
+  await c.abrir('?aba=agentes');
+  assert.match((await c.ler()).texto, /Nenhuma negociação esperando você\./);
+  assert.equal(await c.p.evaluate(() => (window as any).botao('Ver nas Negociações').getAttribute('href')), '/portal_corretor/clientes?visao=negociacoes');
+}, { antes: { semEspera: true } });
 
 caso('leitura que falha diz que falhou e não mostra cartão nenhum como ligado', async (c) => {
   await c.abrir('?aba=agentes');

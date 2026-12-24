@@ -488,9 +488,11 @@ export class PcAjustesAgentes extends ControlesDeAgente {
 
   /** Negociações esperando o corretor, logo abaixo de "Passadas a você". */
   private paraVoce() {
+    // Com alguma esperando, a lista já abre em "Aguardando você"; sem nenhuma (ou sem a contagem), inteira.
+    const filtro = this.precisa ? '&neg=voce' : '';
     return html`<urbi-linha justificar="fim" alinhar="centro" quebrar>
       <urbi-prosa papel="secundario">${this.precisa === null ? 'Negociações esperando você aparecem aqui.' : frasePrecisa(this.precisa)}</urbi-prosa>
-      <urbi-botao variante="texto" pequeno href=${urbiVerso.href('/clientes?visao=negociacoes')}>Ver nas Negociações</urbi-botao>
+      <urbi-botao variante="texto" pequeno href=${urbiVerso.href(`/clientes?visao=negociacoes${filtro}`)}>Ver nas Negociações</urbi-botao>
     </urbi-linha>`;
   }
 

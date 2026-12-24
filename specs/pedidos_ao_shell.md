@@ -388,7 +388,7 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 **Proposta mínima:** os sete itens acima como props ou primitivos novos do catálogo `urbi-*`.
 
-**Rodada 5 (R5-30, #467; conferido no SDK 131):** os itens **a** e **b** continuam faltando e são as pendências visuais V-03 (galeria com miniatura, capa e arrastar para reordenar), V-08 (cartão com foto de capa e miniatura de imóvel em lista) e V-04 (campo de dinheiro) de `specs/plano_rodada5.md` § 9. O `urbi-seletor-arquivo` segue mostrando só nome e tamanho, e o `urbi-input-numero` não tem máscara. Até lá: lista de arquivos com "Subir", "Descer" e "Usar como capa"; `urbi-avatar` com ícone ou foto (D-65); número com "(R$)" no rótulo.
+**Rodada 5 (R5-30, #467; conferido no SDK 131):** os itens **a** e **b** continuam faltando e são as pendências visuais V-03 (galeria com miniatura, capa e arrastar para reordenar), V-08 (cartão com foto de capa e miniatura de imóvel em lista) e V-04 (campo de dinheiro) de `specs/plano_rodada5.md` § 9. O `urbi-seletor-arquivo` segue mostrando só nome e tamanho, e o `urbi-input-numero` não tem máscara. Até lá: na ficha do imóvel, lista de arquivos com "Subir", "Descer" e "Usar como capa" no menu (`frontend/telas/ficha-imovel.ts`); no Novo imóvel, miniaturas em `urbi-avatar` com menu próprio ("Usar como capa", "Mover para antes", "Mover para depois" e "Apagar"; `frontend/telas/novo-imovel.ts`); `urbi-avatar` com ícone ou foto (D-65); número com "(R$)" no rótulo.
 
 ## 45. Largura livre (ou proporção) nas duas colunas do `urbi-2x1` (D-155; I2, #381) — resolvido no SDK 118 sem pedido
 
@@ -408,19 +408,19 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 ## 47. `auto-resize` do `urbi-textarea` ajustar também o valor já gravado (R5-21, #465; R5-30, #467)
 
-**Por quê:** `ui-componentes-conteudo.md` (SDK 131, `urbi-textarea`) diz que o `auto-resize` "cresce conforme o conteúdo até `max-rows`". Na prática ele só age ao digitar: o campo que abre já preenchido fica com a altura de `rows` e esconde o texto.
+**Por quê:** `ui-componentes-conteudo.md` (SDK 131, `urbi-textarea`) diz que o `auto-resize` "cresce conforme o conteúdo até `max-rows`". O comentário de `linhasDaFrase` (`frontend/telas/conta.ts`) registra que ele só age ao digitar: o campo que abre já preenchido ficaria com a altura de `rows` e esconderia o texto. Não há captura nem teste que mostre isso: a conferir na instância.
 
 **Até lá:** a app estima as linhas do texto gravado e passa em `rows` (`linhasDaFrase`, `frontend/telas/conta.ts`).
 
 **Proposta mínima:** o ajuste rodar também quando `valor` chega ou muda por programa.
 
-## 48. `urbi-lista` pintar o item ativo (R5-30, #467)
+## 48. `urbi-lista` pintar o item ativo (R5-30, #467): é o item 2 do pedido 24
 
-**Por quê:** `ui-componentes-conteudo.md` (SDK 131, `urbi-lista`): o `itemAtivo` só marca `aria-current`, "Não pinta nada: o destaque visual continua vindo de `classe-item`/`render_item`". A tela autenticada não tem CSS próprio (spec 11.9), então nas listas com item escolhido (Estúdio, Números, a semana da Agenda) nada mostra, para quem enxerga, qual é.
+**Por quê:** o mesmo do **pedido 24, item 2** (`itemAtivo` só marca `aria-current`; conferido de novo no SDK 131, `ui-componentes-conteudo.md`, `urbi-lista`). A rodada 5 trouxe outras listas com item escolhido (Estúdio, Números, a semana da Agenda).
 
-**Até lá:** o título do item aberto, ao lado, diz qual é.
+**Até lá:** o `urbi-lista` tem a prop `indicador` (ponto colorido à esquerda), que Conversas já usa para marcar o item aberto (`frontend/telas/conversas.ts`). Estúdio, Números e a semana da Agenda não a usam: ali o item não tem marca na lista, e só o conteúdo ao lado mostra qual está aberto.
 
-**Proposta mínima:** o item com `itemAtivo` verdadeiro receber o fundo de selecionado dos tokens, por padrão ou por uma prop (`destacar-ativo`).
+**Proposta mínima:** a do pedido 24; não é um pedido à parte.
 
 ## 49. Foco inicial em `urbi-modal` e `urbi-input` (R5-04, #448; R5-30, #467)
 

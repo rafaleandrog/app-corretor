@@ -1052,7 +1052,7 @@ export class PcTelaFichaImovel extends LitElement {
             : nothing}
         </urbi-linha>
         ${this.editandoMandato
-          ? html`<pc-mandato-modal .negociacaoId=${n.id} .imovelId=${this.imovelId} .atual=${m} .conduzidaPor=${n.conduzida_por} .negociadorId=${Number(n.negociador_usuario_id) || 0}
+          ? html`<pc-mandato-modal .negociacaoId=${n.id} .imovelId=${this.imovelId} .atual=${m} .cliente=${n.contato_nome || 'Cliente'} .conduzidaPor=${n.conduzida_por} .negociadorId=${Number(n.negociador_usuario_id) || 0}
               .aoFechar=${(salvou: boolean) => {
                 this.editandoMandato = false;
                 if (salvou) void this.lerMandato();

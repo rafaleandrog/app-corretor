@@ -464,7 +464,7 @@ test('Resposta que chega depois da troca de negociação, da volta à lista ou d
       return saida;
     });
     const { confirmacao, ...saidas } = r;
-    assert.deepEqual(confirmacao, [0, ['Ana Ribeiro: você saiu da negociação antes de confirmar. Nada foi enviado.']]);
+    assert.deepEqual(confirmacao, [0, ['Ana Ribeiro: você saiu da negociação antes de confirmar. O que você confirmou agora não foi enviado.']]);
     assert.equal(Object.keys(saidas).length, 6);
     for (const [nome, e] of Object.entries<any>(saidas)) {
       // Trocada a conta, silêncio; na mesma conta, o resultado é dito, com o nome da cliente e sem diálogo.
@@ -658,10 +658,108 @@ test('Formulário confirmado depois do Voltar do navegador: nada é enviado e o 
       }
       return saida;
     });
-    const dito = { escritas: [], avisos: ['Ana Ribeiro: você saiu da negociação antes de confirmar. Nada foi enviado.'], alertas: [] };
+    const dito = { escritas: [], avisos: ['Ana Ribeiro: você saiu da negociação antes de confirmar. O que você confirmou agora não foi enviado.'], alertas: [] };
     assert.deepEqual(r.formulario, dito);
     assert.deepEqual(r.confirmacao, dito);
     assert.deepEqual(r.contaTrocada, { escritas: [], avisos: [], alertas: [] });
+  });
+});
+
+test('Mandato: autorização por mensagem ou documento confirmada com a janela já fechada avisa uma vez, sem dado do mandato; cancelada, na tela ou em outra conta, silêncio', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const saida: any = {};
+      const base = w.urbiVerso.api;
+      const documentos = { imovel: { id: 5, preco_c: 145000000 }, midias: [{ id: 77, tipo: 'documento', legenda: 'Carta do dono' }] };
+      w.urbiVerso.api = async (rota: string, o?: any) => (rota === '/imoveis/5' ? documentos : base(rota, o));
+      const janela = () => w.fundo('pc-mandato-modal')[0];
+      const ir = async (sub: string) => (w.urbiVerso.navegarSub(sub), await w.espera(120));
+      const LISTA = '/clientes?visao=negociacoes';
+      const sair: Record<string, () => Promise<void>> = {
+        naTela: async () => {},
+        lista: () => ir(LISTA),
+        outra: () => ir(`${LISTA}&item=2`),
+        idaEVolta: async () => { await ir(LISTA); await ir(`${LISTA}&item=1`); },
+        // A janela do mandato reaberta é outra: não recebe o que o formulário antigo confirmou.
+        reaberta: async () => { await sair.idaEVolta(); w.tocar('Editar', w.cartao('O que o proprietário aceita')); await w.espera(60); },
+        conta: async () => { await ir(LISTA); w.trocarConta(200); await w.espera(80); },
+      };
+      const VALORES: Record<string, any> = { 'Registrar por mensagem': { data: '2026-12-20' }, 'Anexar documento': { arquivo_id: '77', data: '2026-12-20' } };
+      for (const [botao, valores] of Object.entries(VALORES)) {
+        for (const [nome, fazer] of Object.entries(sair)) {
+          for (const v of [valores, null]) {
+            if (nome === 'conta') { w.trocarConta(100); await w.espera(80); }
+            w.negociar(1);
+            w.negociar(2);
+            await ir(LISTA);
+            await w.abrir(1);
+            w.tocar('Editar', w.cartao('O que o proprietário aceita'));
+            await w.espera(60);
+            let responder: any = null;
+            w.urbiVerso.formulario = () => new Promise((ok) => (responder = ok));
+            w.tocar(botao, janela());
+            await w.espera(30);
+            await fazer();
+            w.escritas = [];
+            w.avisos = [];
+            w.alertas = [];
+            responder(v);
+            await w.espera(80);
+            saida[`${botao} · ${nome} · ${v ? 'confirmou' : 'cancelou'}`] = { avisos: w.avisos, alertas: w.alertas, escritas: w.escritas, registrada: janela() ? /registrada por mensagem em|Autorizado por documento Carta do dono/.test(w.texto(janela().shadowRoot)) : null };
+          }
+        }
+      }
+      return saida;
+    });
+    assert.equal(Object.keys(r).length, 24);
+    for (const [caso, e] of Object.entries<any>(r)) {
+      const [, nome, fim] = caso.split(' · ');
+      const avisa = fim === 'confirmou' && !['naTela', 'conta'].includes(nome);
+      assert.deepEqual(e, {
+        avisos: avisa ? ['Ana Ribeiro: a janela do mandato fechou antes de você confirmar. O que você confirmou agora não foi guardado.'] : [],
+        alertas: [],
+        escritas: [],
+        registrada: nome === 'naTela' ? fim === 'confirmou' : nome === 'reaberta' ? false : null,
+      }, caso);
+    }
+  }, { varias: true });
+});
+
+test('Mandato aberto pela ficha do imóvel: a autorização confirmada depois de sair também avisa, com o nome do cliente (ou "Cliente" sem nome)', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const saida: any = {};
+      const base = w.urbiVerso.api;
+      let nome: string | null = null;
+      w.urbiVerso.api = async (rota: string, o?: any) =>
+        rota.startsWith('/negociacoes?imovel_id=') ? { dados: [{ id: 1, contato_nome: nome, conduzida_por: 'ia' }], total: 1 }
+          : rota === '/imoveis/5' ? { imovel: { id: 5, titulo: 'Casa 4 quartos', tipo: 'casa', situacao: 'ativo', preco_c: 145000000 }, midias: [], qualidade: { nota: 80, faltas: [] }, fotos_publicas: 0, autorizacoes: [], visitas: [], negocios: [], interessados: [] }
+            : rota === '/imoveis/5/contexto' ? { numeros: { visitas: 0, enviados: 0, cliques: 0, negocios: 0 }, anunciavel: true, combinam: [] } : base(rota, o);
+      w.negociar(1);
+      for (nome of ['Ana Ribeiro', null]) {
+        w.urbiVerso.navegarSub('/inicio');
+        await w.espera(80);
+        w.urbiVerso.navegarSub('/imoveis?item=5&secao=reservado');
+        await w.espera(150);
+        w.tocar('Editar mandato');
+        await w.espera(60);
+        let responder: any = null;
+        w.urbiVerso.formulario = () => new Promise((ok) => (responder = ok));
+        w.tocar('Registrar por mensagem', w.fundo('pc-mandato-modal')[0]);
+        await w.espera(30);
+        w.urbiVerso.navegarSub('/inicio');
+        await w.espera(80);
+        w.avisos = [];
+        responder({ data: '2026-12-20' });
+        await w.espera(60);
+        saida[String(nome)] = w.avisos;
+      }
+      return saida;
+    });
+    const frase = 'a janela do mandato fechou antes de você confirmar. O que você confirmou agora não foi guardado.';
+    assert.deepEqual(r, { 'Ana Ribeiro': [`Ana Ribeiro: ${frase}`], null: [`Cliente: ${frase}`] });
   });
 });
 

@@ -327,10 +327,11 @@ class NegociacaoAberta {
 
   /**
    * Um diálogo desta página continua aberto depois de o Voltar do navegador a deixar. Confirmado então, nada é
-   * enviado; o aviso diz, só com o nome do cliente. Na troca de conta, silêncio: o nome é da conta anterior.
+   * enviado; o aviso diz, só com o nome do cliente, e fala só desta confirmação: uma tentativa anterior do mesmo formulário
+   * pode ter ficado em dúvida (`GravacaoEmDuvida`). Na troca de conta, silêncio: o nome é da conta anterior.
    */
   readonly naoEnviado = () => {
-    if (!this.atual && this.naConta.vivo()) urbiVerso.notificar(`${this.cliente}: você saiu da negociação antes de confirmar. Nada foi enviado.`, 'erro');
+    if (!this.atual && this.naConta.vivo()) urbiVerso.notificar(`${this.cliente}: você saiu da negociação antes de confirmar. O que você confirmou agora não foi enviado.`, 'erro');
   };
 
   confirmar(o: Parameters<typeof urbiVerso.confirmar>[0]): Promise<boolean> {

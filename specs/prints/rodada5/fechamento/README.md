@@ -21,13 +21,27 @@ prévia tem o título da própria página pública dentro dela (não é um segun
 simulado o app registra o erro no console. A aba Conversa pede a mensagem sugerida e recebe 404 `SEM_ABORDAGEM` quando
 o contato não tem negócio aberto; a tela trata em silêncio.
 
-**Defeito achado e consertado aqui:** em Ajustes › Agentes, "1 negociação esperando você · Ver em Para você" levava a
-uma tela vazia, porque a negociação passada a você não é uma decisão de `GET /para-voce`. O atalho agora é **Ver nas
-Negociações**.
+**Defeito achado e consertado aqui:** em Ajustes › Agentes, o atalho "Ver em Para você", ao lado de "1 negociação
+esperando você", podia levar a uma tela vazia: o número conta toda negociação que espera o corretor, e Para você só tem
+a decisão quando o Negociador conectado passou a decisão a você. O atalho agora é **Ver nas Negociações** e, com alguma
+esperando, abre a lista no filtro **Aguardando você**.
 
 **Fora das capturas:** `R5-Conversas` é recurso congelado (o endereço leva a Clientes). `R5-Assistente` mostra a
-conversa vazia: a referência tem uma ação proposta pela IA, que só nasce de um envio (bloqueado na captura). As capturas
-antigas apontadas no plano (R5-10, 11, 12, 15, 16, 19 e 22) ficam substituídas por estas; as pastas antigas continuam.
+conversa vazia: a referência tem uma ação proposta pela IA, que só nasce de um envio (bloqueado na captura).
+
+**Capturas das pastas de cada issue:** foram refeitas aqui as telas que a conta demo alcança (entre elas Início,
+Tarefas e agenda, Conversão, Novo cliente, Importar sem arquivo, Negócio, Estúdio, Agentes e Negociador). Não foram
+refeitos, e continuam valendo os das pastas antigas:
+
+- o primeiro uso de conta vazia (`R5-10/`), porque a conta demo não é nova; a captura de lá é simulada;
+- Para você com decisões (`R5-12/`), porque a conta demo não tem decisão;
+- a prévia e o relatório do Importar (`R5-15/`), porque a captura não envia arquivo; são anteriores a dois ajustes da
+  revisão (a frase que cita o Google Planilhas e, no celular, a prévia sem os rótulos "Contato" e "O que acontece");
+- os estados simulados do Negócio (`R5-16/`; a visão do negociador humano foi capturada aqui) e do Estúdio
+  (`R5-19/`), anteriores aos ajustes da revisão de cada PR.
+
+Dez capturas de `R5-20/`, três de `R5-21/` e duas de `R5-14/` mostravam nome de pessoa real e foram trocadas, com o
+mesmo nome de arquivo, pela captura equivalente desta pasta (conta de exemplo).
 
 **Diferenças gerais (valem para todas):** o cabeçalho tem o seletor **Conta**, porque quem capturou atende várias
 contas, e por isso tudo começa cerca de 12 px mais baixo; os dados são os da conta demo, sem os números, fotos e

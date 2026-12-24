@@ -1,6 +1,6 @@
 import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { UrbiVersoAPI } from '@urbiverso/sdk';
+import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
 import { corpoDoFormularioMandato, errosDoFormularioMandato as errosDoFormulario, type FormularioMandato } from '../../comum/negociacao';
 import { chamarApi, ContaTrocada, data, enviar, falhaAmbigua, gesto, mensagemDeErro, seNaoContaTrocada, type Gesto } from '../apoio.js';
 
@@ -279,14 +279,26 @@ export class PcMandatoModal extends LitElement {
     this.mudar({ concessoes: this.f!.concessoes.map((c, j) => (j === i ? { ...c, [campo]: valor } : c)) });
   }
 
+  /**
+   * Um formulário que só preenche este mandato em edição. Confirmado com esta janela já fechada (a pessoa saiu, mesmo que
+   * tenha voltado: a janela reaberta é outra), o valor não tem para onde ir: o aviso diz, só com o nome do cliente.
+   * Cancelado, ou com a conta trocada, silêncio.
+   */
+  private async perguntar(o: { titulo: string; mensagem: string; campos: CampoFormulario[]; rotuloConfirmar: string }) {
+    const v = await this.naConta.esperar(urbiVerso.formulario(o));
+    if (this.naTela() && this.isConnected) return v;
+    if (v) urbiVerso.notificar(`${this.cliente}: a janela do mandato fechou antes de você confirmar. O que você confirmou agora não foi guardado.`, 'erro');
+    throw new ContaTrocada();
+  }
+
   private registrarAutorizacao() {
     return this.semAvisoDeOutraConta(async () => {
-      const v = await this.vida.esperar(urbiVerso.formulario({
+      const v = await this.perguntar({
         titulo: 'Autorização do proprietário',
         mensagem: 'Registre a data em que o proprietário autorizou, por mensagem, o Negociador a fazer sozinho dentro desta faixa.',
         campos: [{ nome: 'data', tipo: 'data', rotulo: 'Autorizado em', obrigatorio: true, valor: new Date().toLocaleDateString('sv-SE') }],
         rotuloConfirmar: 'Registrar',
-      }));
+      });
       if (v?.data) this.mudar({ autorizacao: { tipo: 'mensagem', arquivo_id: null, data: String(v.data) } });
     });
   }
@@ -303,7 +315,7 @@ export class PcMandatoModal extends LitElement {
         });
         return;
       }
-      const v = await this.vida.esperar(urbiVerso.formulario({
+      const v = await this.perguntar({
         titulo: 'Autorização do proprietário',
         mensagem: 'Escolha o documento em que o proprietário autoriza o Negociador a fazer sozinho dentro desta faixa.',
         campos: [
@@ -311,7 +323,7 @@ export class PcMandatoModal extends LitElement {
           { nome: 'data', tipo: 'data', rotulo: 'Autorizado em', obrigatorio: true, valor: new Date().toLocaleDateString('sv-SE') },
         ],
         rotuloConfirmar: 'Anexar',
-      }));
+      });
       if (v?.arquivo_id && v.data) this.mudar({ autorizacao: { tipo: 'anexo', arquivo_id: Number(v.arquivo_id), data: String(v.data) } });
     });
   }

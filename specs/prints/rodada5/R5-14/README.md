@@ -5,6 +5,9 @@ Feita na homologação (`pinguim`, conta demo, só leitura), com o frontend dest
 `R5-Cliente[-<aba>][-computador]-escuro.png` (a tela e as cinco abas), `R5-Cliente-negocio…-claro.png` e
 `…-em-andamento-escuro.png` (outro cliente da conta, com negócio aberto), contra `specs/layout/png/R5-Cliente*.png`.
 
+As duas capturas da aba Conversa em esquema escuro mostravam nome de pessoa real e foram trocadas, com o mesmo nome de
+arquivo, pelas equivalentes de `../fechamento/` (conta de exemplo).
+
 Iguais à referência: as duas colunas, a faixa, as abas e o recuo do conteúdo delas, a ordem dos cartões e, no celular, o
 Próximo passo no alto e a faixa só na Visão geral.
 
