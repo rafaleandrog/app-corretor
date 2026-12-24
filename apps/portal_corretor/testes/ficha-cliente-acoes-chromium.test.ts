@@ -248,6 +248,74 @@ test('Ficha: envio recusado devolve o botão; girar o celular com o envio em voo
   });
 });
 
+test('Ficha: com um envio em voo, o "Enviar" dos outros imóveis fica desabilitado', async (t) => {
+  await naFicha(t, async (pagina, ir) => {
+    await ir('/clientes?item=101&secao=imoveis');
+    await pagina.evaluate(DOS_ENVIOS);
+    const r = await pagina.evaluate(async () => {
+      const w = window as any;
+      const desligados = () => w.botoes().map((b: any) => b.hasAttribute('desabilitado'));
+      await w.ate(() => w.botoes().length === 2);
+      const soltar = w.prender('POST /envios');
+      w.enviar(1);
+      await w.ate(() => w.presos === 1);
+      await w.fundo('pc-ficha-combinam')[0].updateComplete;
+      const emVoo = desligados();
+      soltar();
+      await w.ate(() => w.botoes().length === 1 && w.ficha().s.enviando === null);
+      await w.fundo('pc-ficha-combinam')[0].updateComplete;
+      return { emVoo, depois: desligados() };
+    });
+    assert.deepEqual(r, { emVoo: [false, true], depois: [false] });
+  });
+});
+
+test('Ficha: girar o celular com o diálogo aberto: o que se grava depois relê os cartões que estão na tela', async (t) => {
+  await naFicha(t, async (pagina, ir) => {
+    await ir('/clientes?item=101&secao=imoveis');
+    await pagina.evaluate(() => {
+      const w = window as any;
+      const api = w.urbiVerso.api;
+      w.urbiVerso.api = async (rota: string, o?: any) => {
+        const caminho = rota.split('?')[0];
+        const r = await api(rota, o);
+        if (caminho === '/imoveis') return { dados: [{ id: 1, codigo: 'C-1', autorizacao_vigente: true }], paginas: 1 };
+        return caminho === '/selecoes' && o?.method === 'POST' ? { link: 'https://x' } : r;
+      };
+      w.urbiVerso.formulario = () => new Promise((ok) => (w.responder = ok));
+    });
+    const gestos: [string, object][] = [['cartao', { titulo: 'X', im_1: true }], ['cabecalho', { titulo: 'X', im_1: true }], ['perfil', { finalidade: 'moradia' }]];
+    const lidas: Record<string, number[]> = {};
+    for (const [n, [gesto, valores]] of gestos.entries()) {
+      await pagina.evaluate(async (gesto: string) => {
+        const w = window as any;
+        await w.ate(() => w.cartao('Seleções'));
+        w.antes = w.achar('pc-ficha-contato-foco');
+        delete w.responder;
+        if (gesto === 'cartao') [...w.cartao('Seleções').querySelectorAll('urbi-botao')].find((b: any) => w.limpo(b) === 'Nova seleção').click();
+        else if (gesto === 'perfil') w.ficha().editarPerfil();
+        else w.ficha().cabecalho().acoes.find((a: any) => a.rotulo === 'Enviar uma seleção de imóveis').aoEscolher();
+        await w.ate(() => w.responder);
+      }, gesto).catch((e: Error) => assert.fail(`${gesto}: ${e.message}`));
+      await pagina.setViewportSize(n % 2 ? { width: 1440, height: 900 } : { width: 390, height: 844 });
+      lidas[gesto] = await pagina.evaluate(async (valores: object) => {
+        const w = window as any;
+        const pausa = () => new Promise((ok) => setTimeout(ok, 300));
+        await w.ate(() => w.achar('pc-ficha-contato-foco') !== w.antes && w.cartao('Seleções'));
+        await pausa();
+        const vistas: string[] = [];
+        w.PRENDER = (m: string, c: string) => (vistas.push(`${m} ${c}`), null);
+        w.responder(valores);
+        await pausa();
+        w.PRENDER = () => null;
+        return ['GET /contatos/101/imoveis-que-combinam', 'GET /selecoes'].map((q) => vistas.filter((v) => v === q).length);
+      }, valores);
+    }
+    // [Combinam, Seleções]. Pelo cartão, o que saiu da tela relê a si mesmo, além do que está nela.
+    assert.deepEqual(lidas, { cartao: [1, 2], cabecalho: [1, 1], perfil: [1, 0] });
+  });
+});
+
 test('Ficha: a tarefa da abordagem, a chegada, o clique no envio e as tarefas passadas dizem a hora no fuso da conta', async (t) => {
   await naFicha(t, async (pagina, ir) => {
     // 23h30 do dia 9 em Brasília; em Tóquio, 11h30 do dia 10.

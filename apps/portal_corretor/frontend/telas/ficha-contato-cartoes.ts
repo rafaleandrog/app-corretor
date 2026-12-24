@@ -127,7 +127,7 @@ export class PcFichaCombinam extends CartaoQueCarrega {
     apoio: [i.preco_c ? reaisCompactos(i.preco_c) : 'Preço sob consulta', i.area_m2 ? `${Number(i.area_m2).toLocaleString('pt-BR')} m²` : '', `combina em ${new Intl.ListFormat('pt-BR').format(i.motivos)}`].filter(Boolean).join(' · '),
     fim: i.enviado_em
       ? html`<urbi-prosa papel="secundario" inline>enviado em ${diaPorExtenso(i.enviado_em, fusoDaConta())}</urbi-prosa>`
-      : html`<urbi-botao variante="secundario" ariaLabel=${`Enviar ${i.titulo ?? i.codigo}`} ?carregando=${this.enviando === i.id || this.aReler.has(i.id)} @click=${() => this.aReler.has(i.id) || this.avisar('enviar', i)}>Enviar</urbi-botao>`,
+      : html`<urbi-botao variante="secundario" ariaLabel=${`Enviar ${i.titulo ?? i.codigo}`} ?carregando=${this.enviando === i.id || this.aReler.has(i.id)} ?desabilitado=${this.enviando !== null && this.enviando !== i.id} @click=${() => this.aReler.has(i.id) || this.avisar('enviar', i)}>Enviar</urbi-botao>`,
   });
 
   private corpo() {

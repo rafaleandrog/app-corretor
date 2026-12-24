@@ -312,7 +312,7 @@ export class FichaContato {
       }),
       { gesto: this.vida, rotuloConfirmar: 'Salvar' },
     ).then((r) => {
-      if (r && this.vida.vivo()) this.s.versaoCombinam++;
+      if (r && this.vida.vivo()) this.atual.s.versaoCombinam++;
       return this.depois(r);
     });
   }
@@ -681,8 +681,8 @@ export class FichaContato {
       await novaSelecao(this.vida, this.quem, {
         criada: async () => {
           await this.reler();
-          this.s.versaoSelecoes++;
-          this.s.versaoCombinam++;
+          this.atual.s.versaoSelecoes++;
+          this.atual.s.versaoCombinam++;
         },
       });
     } finally {
@@ -1348,7 +1348,9 @@ export class FichaContato {
 
   /** O cartão Seleções criou uma: os imóveis dela saem de "Combinam" como enviados. */
   private selecaoCriada() {
-    this.s.versaoCombinam++;
+    this.atual.s.versaoCombinam++;
+    // O cartão que criou saiu da tela (girar o celular): o de agora não releu sozinho.
+    if (this.atual !== this) this.atual.s.versaoSelecoes++;
     void this.carregar();
   }
 
