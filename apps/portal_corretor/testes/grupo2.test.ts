@@ -385,7 +385,7 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
   assert.match(clientes, /dica: 'Buscar por nome ou telefone'/);
   assert.match(clientes, /Mostrar mais/);
   // A duplicata oferece abrir o contato (#187): o laço compartilhado de apoio.ts, com a duplicata do contato.
-  assert.match(clientes, /duplicata: duplicataDeContato\(abrir\)/, 'o Novo cliente usa a duplicata do contato (#187)');
+  assert.match(raiz('frontend/telas/novo-cliente.ts'), /abriuADuplicata\(f\.vida, e, duplicataDeContato\(abrirFicha\)\)/, 'o Novo cliente usa a duplicata do contato (#187)');
   assert.match(raiz('frontend/apoio.ts'), /rotuloConfirmar: `Abrir \$\{nome\}`/, 'a duplicata oferece abrir o contato (#187)');
   const quadro = raiz('frontend/telas/clientes-quadro.ts');
   assert.match(quadro, /<urbi-kanban expandir/);

@@ -119,6 +119,8 @@ window.urbiVerso = {
   fetch: async () => new Response('{}'),
 };
 import './frontend/index';
+import { MODELOS_IMPORTACAO } from './comum/csv';
+window.MODELOS = MODELOS_IMPORTACAO;
 import { Estudio } from './frontend/telas/estudio';
 Estudio.aoNascer = (e) => (window.estudio = e);
 const app = document.createElement('app-portal-corretor');

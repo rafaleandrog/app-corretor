@@ -306,9 +306,11 @@ test('#40: importação em lotes que cabem no corpo do shell, com o número da l
   const fonte = readFileSync(resolve(RAIZ, 'frontend/telas/importar.ts'), 'utf8');
   assert.match(fonte, /dividirEmLotes\(convertidas\(\)\)/);
   assert.match(fonte, /primeira_linha: lote\.inicio \+ 2/);
+  assert.match(fonte, /if \(estado\.enviando\) return;/);
   assert.match(fonte, />Baixar relatório<\/urbi-botao>/);
-  assert.match(fonte, /escolhaUnica\(REPETIDOS/);
-  assert.doesNotMatch(fonte, /Em breve|urbi-chips-atalho|\bpequeno\b/);
+  // Rodada 5 (R5-15, referência R5-Importar): a regra dos repetidos em atalhos, com a explicação do escolhido.
+  assert.match(fonte, /REPETIDOS\.map[\s\S]*?atual\.explicacao/);
+  assert.doesNotMatch(fonte, /Em breve|\bpequeno\b/);
   assert.doesNotMatch(fonte, /Outro CRM, direto|fase 2|fase2|id: 'crm'/);
   assert.match(fonte, /Vem de outro CRM\? Exporte os clientes em CSV, escolha Planilha e confira as colunas\./);
 });
@@ -345,7 +347,7 @@ test('#192 e #182: todo campo montado pelo app tem rótulo no primitivo; busca s
   assert.deepEqual(sem, []);
   const buscar = readFileSync(resolve(RAIZ, 'frontend/telas/buscar.ts'), 'utf8');
   assert.doesNotMatch(buscar, /\bobrigatorio\b/);
-  assert.match(readFileSync(resolve(RAIZ, 'frontend/telas/clientes.ts'), 'utf8'), /titulo: 'Novo cliente'/);
+  assert.match(readFileSync(resolve(RAIZ, 'frontend/telas/novo-cliente.ts'), 'utf8'), /title="Novo cliente"/);
   assert.match(readFileSync(resolve(RAIZ, 'frontend/criar.ts'), 'utf8'), /rotulo: 'Novo cliente'/);
   const pedidos = readFileSync(resolve(RAIZ, '../../specs/pedidos_ao_shell.md'), 'utf8');
   assert.match(pedidos, /## 28\. Superfície branca/);

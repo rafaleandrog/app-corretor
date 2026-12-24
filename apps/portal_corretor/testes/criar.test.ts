@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { criar } from '../frontend/criar';
+import { novoClienteAberto } from '../frontend/telas/novo-cliente';
 import { pedidoDeCriar } from '../frontend/visual';
 
 // Menu Criar: o pedido `?criar=<tipo>` chega à tela de destino só pelo que o SDK documenta
@@ -38,7 +39,7 @@ function navegador(endereco: string) {
 }
 
 test('Criar leva ?criar=<tipo> ao destino, acorda o escutarRota e a tela lê o pedido', () => {
-  for (const [opcao, rota, tipo] of [['cliente', '/clientes', 'cliente'], ['post', '/estudio', 'post']] as const) {
+  for (const [opcao, rota, tipo] of [['post', '/estudio', 'post']] as const) {
     const { url, empilhou } = navegador('/portal_corretor/hoje');
     const subs: string[] = [];
     (globalThis as any).urbiVerso.escutarRota((s: string) => subs.push(s));
@@ -63,11 +64,19 @@ test('Novo imóvel do Criar abre a tela de 4 passos (P07), sem pedido na URL', (
 });
 
 test('Criar a partir da própria tela de destino ainda acorda a rota e entrega o pedido', () => {
-  const { url } = navegador('/portal_corretor/clientes');
+  const { url } = navegador('/portal_corretor/estudio');
   let acordou = 0;
   (globalThis as any).urbiVerso.escutarRota(() => acordou++);
-  criar('cliente');
+  criar('post');
   assert.equal(acordou, 1);
-  assert.equal(url.pathname, '/portal_corretor/clientes');
-  assert.equal(pedidoDeCriar('cliente'), true);
+  assert.equal(url.pathname, '/portal_corretor/estudio');
+  assert.equal(pedidoDeCriar('post'), true);
+});
+
+test('Criar "Novo cliente" abre a janela sobre a tela atual, sem mexer no endereço', () => {
+  const { url, empilhou } = navegador('/portal_corretor/numeros');
+  criar('cliente');
+  assert.deepEqual(empilhou, []);
+  assert.equal(url.pathname, '/portal_corretor/numeros');
+  assert.equal(novoClienteAberto(), true);
 });

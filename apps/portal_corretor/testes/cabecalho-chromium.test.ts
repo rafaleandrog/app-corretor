@@ -13,7 +13,7 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/clientes', titulo: 'Clientes', acoes: ['Mais ações'], mais: ['Importar clientes', 'Exportar a lista', 'Colar uma conversa'] },
   { endereco: '/clientes?visao=funil', titulo: 'Clientes', acoes: ['Mais ações'], mais: ['Importar clientes', 'Exportar a lista', 'Colar uma conversa'] },
   { endereco: '/clientes?visao=negociacoes', titulo: 'Clientes', acoes: ['Mais ações'], mais: ['Importar clientes', 'Exportar a lista', 'Colar uma conversa'] },
-  { endereco: '/clientes/importar', titulo: 'Importar contatos', acoes: [], voltar: 'Clientes' },
+  { endereco: '/clientes/importar', titulo: 'Importar clientes', acoes: [], voltar: 'Clientes' },
   { endereco: '/imoveis', titulo: 'Imóveis', acoes: [] },
   { endereco: '/imoveis/novo', titulo: 'Novo imóvel', acoes: [], voltar: 'Imóveis' },
   { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Mais ações'], mais: ['Nova peça'] },
@@ -192,7 +192,7 @@ const abrirPeloBotao = async (pagina: any) => {
   await pagina.waitForTimeout(100);
 };
 
-test('Novo cliente com o Assistente aberto: o formulário é pedido no celular e no computador, e a janela continua aberta com o que se digitava', async (t) => {
+test('Novo cliente com o Assistente aberto: a janela abre no celular e no computador, e a janela continua aberta com o que se digitava', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await montar(pw);
@@ -218,10 +218,11 @@ test('Novo cliente com o Assistente aberto: o formulário é pedido no celular e
           });
           await gesto();
           await pagina.waitForTimeout(250);
-          const r = await pagina.evaluate(() => ({ pedidos: (window as any).pedidos, aberta: !!(window as any).achar('urbi-janela[titulo="Assistente"][aberta]'), mesmo: (window as any).redator === (window as any).achar('urbi-redator') }));
-          assert.deepEqual(r.pedidos, ['Novo cliente'], `${caso}: o formulário é pedido`);
+          const r = await pagina.evaluate(() => ({ janela: !!(window as any).achar('urbi-modal[title="Novo cliente"]'), pedidos: (window as any).pedidos, aberta: !!(window as any).achar('urbi-janela[titulo="Assistente"][aberta]'), mesmo: (window as any).redator === (window as any).achar('urbi-redator') }));
+          assert.deepEqual([r.janela, r.pedidos], [true, []], `${caso}: a janela do Novo cliente abre, sem diálogo imperativo`);
           assert.deepEqual([r.aberta, r.mesmo], [true, true], `${caso}: o Assistente aberto, com o mesmo campo de texto`);
-          assert.equal((await ler(pagina)).caminho, '/clientes', `${caso}: o pedido é consumido`);
+          // Pelo Criar a tela de origem fica; pelo link do Início vai à Lista, com o pedido consumido.
+          assert.equal((await ler(pagina)).caminho, nome === 'menu Criar' ? inicio : '/clientes', `${caso}: o endereço`);
         }
       }
     }

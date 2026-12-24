@@ -1,10 +1,13 @@
 import { LitElement, html, nothing } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
+import { live } from 'lit/directives/live.js';
 import { customElement } from 'lit/decorators.js';
 import type { UrbiColunaTabela, UrbiVersoAPI } from '@urbiverso/sdk';
 import { csvDasRejeitadas, dividirEmLotes, LIMITE_LINHAS_IMPORTACAO, lerCsv, mapearPorModelo, MODELOS_IMPORTACAO, somarRelatorios, sugerirMapeamento, type RelatorioImportacao } from '../../comum/csv.js';
 import { ehVcard, lerVcard } from '../../comum/vcard.js';
-import { ehContaTrocada, enviar, escolhaUnica, mensagemDeErro } from '../apoio.js';
-import type { Cabecalho } from '../cabecalho.js';
+import { ehContaTrocada, enviar, mensagemDeErro, ROTULO_PAPEL } from '../apoio.js';
+import { informarFrase, soltarFrase, type Cabecalho } from '../cabecalho.js';
+import { quemE } from '../listas.js';
 import { moldura } from '../moldura.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -17,14 +20,16 @@ const CAMPOS: { id: string; rotulo: string }[] = [
   { id: 'observacoes', rotulo: 'Observações' },
 ];
 const LIMITE = LIMITE_LINHAS_IMPORTACAO;
-const LINHAS_PREVIA = 10;
-/** Fontes da coluna da esquerda (P14): planilha e vCard. Outro CRM direto não tem uso (spec 15.9): a dica manda exportar em CSV. */
+const LINHAS_PREVIA = 5;
+/** De onde vêm (P14): planilha e vCard. Outro CRM direto não tem uso (spec 15.9): a dica manda exportar em CSV. */
 export const FONTES = [
   { id: 'csv', rotulo: 'Planilha ou CSV', detalhe: 'Excel, Google Planilhas', icone: 'fa-solid fa-file-csv' },
   { id: 'vcard', rotulo: 'Contatos do celular', detalhe: 'arquivo vCard (.vcf)', icone: 'fa-solid fa-address-book' },
 ] as const;
 type Fonte = 'csv' | 'vcard';
-const ORIGENS = [...MODELOS_IMPORTACAO.map((m) => ({ valor: m.id, rotulo: m.rotulo })), { valor: 'outra', rotulo: 'Outra' }];
+/** "De onde vem a planilha?" só quando há o que escolher; com um modelo só, ele vale sozinho. */
+const origens = () => [...MODELOS_IMPORTACAO.map((m) => ({ valor: m.id, rotulo: m.rotulo })), { valor: 'outra', rotulo: 'Outra' }];
+const origemInicial = () => (MODELOS_IMPORTACAO.length > 1 ? 'outra' : MODELOS_IMPORTACAO[0]?.id ?? 'outra');
 /** Regra para o contato que já existe (mesmo telefone ou e-mail), como a rota a recebe. */
 export const REPETIDOS = [
   { id: 'pular', rotulo: 'Pular', explicacao: 'O contato que já existe fica como está.' },
@@ -39,11 +44,12 @@ const ACAO: Record<string, string> = {
   substituida: 'Já existe: substituído',
   ignorada: 'Ignorada',
 };
+const COR_DA_ACAO: Record<string, string> = { nova: 'sucesso', completada: 'info', substituida: 'info', ignorada: 'alerta' };
 
 type Relatorio = RelatorioImportacao;
 
-// Estado da importação, dividido pelas três colunas (P14): a esquerda escolhe a fonte, o centro lê o
-// arquivo e mostra a prévia, a direita escolhe a regra dos repetidos. Toda escrita redesenha as três.
+// Estado da importação, dividido pelas duas colunas (rodada 5, roteiro § 3.6): a principal escolhe a fonte, lê o
+// arquivo e mostra a prévia ou o relatório; a lateral tem a regra dos repetidos e o Importar. Toda escrita redesenha as duas.
 // Recomeça a cada entrada na tela (`aoAbrirImportar`).
 const estado = {
   fonte: 'csv' as Fonte,
@@ -53,10 +59,12 @@ const estado = {
   cabecalho: [] as string[],
   linhas: [] as string[][],
   mapa: {} as Record<string, number | null>,
-  origem: 'outra',
+  origem: origemInicial(),
   modo: 'pular',
   enviando: false,
   relatorio: null as Relatorio | null,
+  /** Um lote falhou: o relatório é só do que entrou. */
+  parou: false,
   previa: null as { linha: number; acao: string; motivo: string | null }[] | null,
 };
 const ouvintes = new Set<() => void>();
@@ -72,7 +80,7 @@ function mudar(m: Partial<typeof estado>) {
 export function aoAbrirImportar() {
   visita++;
   geracaoPrevia++; // a prévia em andamento não vale mais
-  mudar({ fonte: 'csv', arquivo: null, cabecalho: [], linhas: [], mapa: {}, origem: 'outra', modo: 'pular', enviando: false, progresso: null, relatorio: null, previa: null });
+  mudar({ fonte: 'csv', arquivo: null, cabecalho: [], linhas: [], mapa: {}, origem: origemInicial(), modo: 'pular', enviando: false, progresso: null, relatorio: null, parou: false, previa: null });
 }
 
 function convertidas(linhas = estado.linhas) {
@@ -97,7 +105,59 @@ async function preverLinhas() {
   }
 }
 
-/** Base das três colunas: redesenha quando o estado muda. */
+/** Linhas que viram contato: as que têm nome na coluna escolhida (as outras a rota recusa). */
+function importaveis() {
+  const i = estado.mapa.nome;
+  if (i === null || i === undefined) return 0;
+  return estado.linhas.filter((l) => (l[i] ?? '').trim()).length;
+}
+
+const semNome = () => estado.mapa.nome === null || estado.mapa.nome === undefined;
+const FALTA_NOME = 'Escolha qual coluna da planilha tem o nome do contato.';
+
+/**
+ * Importa em lotes (#40): cada lote cabe no teto de corpo do shell, sai com o número da sua primeira
+ * linha na planilha (o relatório volta com a linha certa) e os relatórios somam. Um lote que falha
+ * para a importação: o que já entrou fica, e o aviso diz até onde foi.
+ */
+async function importarArquivo() {
+  // Clique duplo: o segundo encontra a importação em voo.
+  if (estado.enviando) return;
+  if (semNome()) {
+    await urbiVerso.alertar({ titulo: 'Falta a coluna do nome', mensagem: FALTA_NOME, tipo: 'alerta' });
+    return;
+  }
+  if (estado.linhas.length > LIMITE) {
+    await urbiVerso.alertar({ titulo: 'Arquivo grande demais', mensagem: `Importe no máximo ${LIMITE} linhas por vez. Divida o arquivo.`, tipo: 'alerta' });
+    return;
+  }
+  const v = visita;
+  const lotes = dividirEmLotes(convertidas());
+  const feitos: Relatorio[] = [];
+  mudar({ enviando: true, progresso: { feitos: 0, total: lotes.length }, relatorio: null, parou: false });
+  try {
+    for (const lote of lotes) {
+      const r = await enviar('POST', '/contatos/importar', { linhas: lote.linhas, modo: estado.modo, arquivo: estado.arquivo, primeira_linha: lote.inicio + 2 });
+      if (v !== visita) return;
+      feitos.push(r);
+      mudar({ progresso: { feitos: feitos.length, total: lotes.length } });
+    }
+    mudar({ relatorio: somarRelatorios(feitos) });
+  } catch (e) {
+    // Conta trocada com a importação em voo (guarda do envio): o erro, ou o relatório, é da conta
+    // anterior e não aparece na nova, esteja o usuário nesta tela ou em outra.
+    if (ehContaTrocada(e)) return;
+    if (v !== visita) return;
+    if (feitos.length) mudar({ relatorio: somarRelatorios(feitos), parou: true });
+    const parte = feitos.length ? ` As linhas até a ${lotes[feitos.length].inicio + 1} já foram importadas (veja o relatório); importe de novo a partir da linha ${lotes[feitos.length].inicio + 2}.` : '';
+    await urbiVerso.alertar({ titulo: 'A importação parou', mensagem: `${mensagemDeErro(e)}${parte}`, tipo: 'erro' });
+  } finally {
+    // A visita nova já começou com `enviando: false`; só a desta visita desliga o próprio botão.
+    if (v === visita) mudar({ enviando: false, progresso: null });
+  }
+}
+
+/** Base das duas colunas: redesenha quando o estado muda. */
 class ColunaImportar extends LitElement {
   private soltar?: () => void;
   connectedCallback() {
@@ -112,67 +172,45 @@ class ColunaImportar extends LitElement {
   }
 }
 
-/** O cabeçalho (cabecalho.ts), com o Voltar para Clientes. */
+/** O cabeçalho (cabecalho.ts), com o Voltar para Clientes. A frase do arquivo lido vem de `pc-tela-importar`. */
 export const cabecalhoImportar = (): Cabecalho => ({
-  titulo: 'Importar contatos',
+  titulo: 'Importar clientes',
   subtitulo: 'Seus contatos ficam só na sua conta.',
   voltar: { texto: 'Clientes', sub: '/clientes' },
 });
 
-/** Importar na moldura do Padrão B (P14). */
+/** Importar em `principal-lateral` (roteiro § 3.6): no celular, a principal e depois a lateral. */
 export function renderImportar(atualizar: () => void) {
   return moldura(
     {
       menu: '/clientes',
       forma: 'principal-lateral',
-      lista: html`<pc-importar-fontes></pc-importar-fontes>`,
-      centro: html`<pc-tela-importar></pc-tela-importar>`,
-      contexto: html`<pc-importar-regras></pc-importar-regras>`,
-      rotulos: { lista: 'Fontes', centro: 'Importar', contexto: 'Regras' },
-      painel: 'centro',
+      lista: html`<pc-tela-importar></pc-tela-importar>`,
+      centro: html`<pc-importar-regras></pc-importar-regras>`,
+      rotulos: { lista: 'Importar', centro: 'Regras' },
+      painel: 'esquerda',
     },
     atualizar,
   );
 }
 
-// Esquerda (P14): de onde vêm os contatos. Planilha e vCard funcionam (o vCard vira as mesmas linhas da
-// planilha no navegador). Vem de outro CRM? A dica manda exportar em CSV.
-@customElement('pc-importar-fontes')
-export class PcImportarFontes extends ColunaImportar {
-  private escolher(id: string) {
-    if (id !== 'csv' && id !== 'vcard') return;
-    if (id === estado.fonte) return;
-    geracaoPrevia++;
-    mudar({ fonte: id, arquivo: null, cabecalho: [], linhas: [], mapa: {}, previa: null, relatorio: null });
-  }
-
-  render() {
-    return html`<urbi-stack>
-      <urbi-prosa papel="dica">Contatos importados entram sem autorização registrada; registre na ficha de cada um.</urbi-prosa>
-      <urbi-prosa papel="secao">De onde vêm</urbi-prosa>
-      <urbi-lista clicavel separador .itens=${FONTES} .itemAtivo=${(f: (typeof FONTES)[number]) => f.id === estado.fonte}
-        .indicador=${(f: (typeof FONTES)[number]) => (f.id === estado.fonte ? 'var(--cor-primaria)' : '')}
-        .render_item=${(f: (typeof FONTES)[number]) => html`<urbi-linha alinhar="centro">
-          <urbi-icone classe=${f.icone}></urbi-icone>
-          <urbi-stack>
-            <urbi-prosa>${f.rotulo}</urbi-prosa>
-            <urbi-prosa papel="dica">${f.detalhe}</urbi-prosa>
-          </urbi-stack>
-        </urbi-linha>`}
-        @urbi:lista-click=${(e: CustomEvent) => this.escolher(String(e.detail.item?.id))}></urbi-lista>
-      <urbi-prosa papel="dica">Vem de outro CRM? Exporte os clientes em CSV, escolha Planilha e confira as colunas.</urbi-prosa>
-    </urbi-stack>`;
-  }
-}
-
-// Centro (P14, spec 12.1): o arquivo é lido no navegador, o corretor confere o mapeamento das colunas e a
-// prévia do que acontece com cada uma das primeiras linhas; o backend valida tudo de novo ao importar.
+// Principal: de onde vêm, o arquivo, as colunas e a prévia (ou, depois de importar, o relatório). O arquivo é lido no
+// navegador, o corretor confere o mapeamento e a prévia do que acontece; o backend valida tudo de novo ao importar.
 @customElement('pc-tela-importar')
 export class PcTelaImportar extends ColunaImportar {
+  private fonte(id: string) {
+    if ((id !== 'csv' && id !== 'vcard') || id === estado.fonte) return;
+    if (estado.enviando) return this.requestUpdate();
+    geracaoPrevia++;
+    mudar({ fonte: id, arquivo: null, cabecalho: [], linhas: [], mapa: {}, previa: null, relatorio: null, parou: false });
+  }
+
   private async escolher(e: CustomEvent) {
+    // Com o envio em voo, o arquivo não muda: o relatório é do que foi mandado.
+    if (estado.enviando) return;
     const f = e.detail.arquivo as File | null;
     const v = visita;
-    mudar({ relatorio: null });
+    mudar({ relatorio: null, parou: false });
     if (!f) return mudar({ arquivo: null, previa: null });
     const bytes = new Uint8Array(await f.arrayBuffer());
     if (v !== visita) return;
@@ -211,51 +249,8 @@ export class PcTelaImportar extends ColunaImportar {
     void preverLinhas();
   }
 
-  /** Linhas que viram contato: as que têm nome na coluna escolhida (as outras a rota recusa). */
-  private importaveis() {
-    const i = estado.mapa.nome;
-    if (i === null || i === undefined) return 0;
-    return estado.linhas.filter((l) => (l[i] ?? '').trim()).length;
-  }
-
-  /**
-   * Importa em lotes (#40): cada lote cabe no teto de corpo do shell, sai com o número da sua primeira
-   * linha na planilha (o relatório volta com a linha certa) e os relatórios somam. Um lote que falha
-   * para a importação: o que já entrou fica, e o aviso diz até onde foi.
-   */
-  private async importar() {
-    if (estado.mapa.nome === null || estado.mapa.nome === undefined) {
-      await urbiVerso.alertar({ titulo: 'Falta a coluna do nome', mensagem: 'Escolha qual coluna da planilha tem o nome do contato.', tipo: 'alerta' });
-      return;
-    }
-    if (estado.linhas.length > LIMITE) {
-      await urbiVerso.alertar({ titulo: 'Arquivo grande demais', mensagem: `Importe no máximo ${LIMITE} linhas por vez. Divida o arquivo.`, tipo: 'alerta' });
-      return;
-    }
-    const v = visita;
-    const lotes = dividirEmLotes(convertidas());
-    const feitos: Relatorio[] = [];
-    mudar({ enviando: true, progresso: { feitos: 0, total: lotes.length } });
-    try {
-      for (const lote of lotes) {
-        const r = await enviar('POST', '/contatos/importar', { linhas: lote.linhas, modo: estado.modo, arquivo: estado.arquivo, primeira_linha: lote.inicio + 2 });
-        if (v !== visita) return;
-        feitos.push(r);
-        mudar({ progresso: { feitos: feitos.length, total: lotes.length } });
-      }
-      mudar({ relatorio: somarRelatorios(feitos) });
-    } catch (e) {
-      // Conta trocada com a importação em voo (guarda do envio): o erro, ou o relatório, é da conta
-      // anterior e não aparece na nova, esteja o usuário nesta tela ou em outra.
-      if (ehContaTrocada(e)) return;
-      if (v !== visita) return;
-      if (feitos.length) mudar({ relatorio: somarRelatorios(feitos) });
-      const parte = feitos.length ? ` As linhas até a ${lotes[feitos.length].inicio + 1} já foram importadas (veja o relatório); importe de novo a partir da linha ${lotes[feitos.length].inicio + 2}.` : '';
-      await urbiVerso.alertar({ titulo: 'A importação parou', mensagem: `${mensagemDeErro(e)}${parte}`, tipo: 'erro' });
-    } finally {
-      // A visita nova já começou com `enviando: false`; só a desta visita desliga o próprio botão.
-      if (v === visita) mudar({ enviando: false, progresso: null });
-    }
+  private importar() {
+    return importarArquivo();
   }
 
   /** Baixar relatório (12.1): CSV das linhas rejeitadas, com o motivo e as células originais. */
@@ -270,108 +265,160 @@ export class PcTelaImportar extends ColunaImportar {
     URL.revokeObjectURL(url);
   }
 
-  private colunasPrevia(): UrbiColunaTabela[] {
-    const mapeadas = CAMPOS.filter((c) => estado.mapa[c.id] !== null && estado.mapa[c.id] !== undefined).map((c) => ({ id: c.id, label: c.rotulo }));
-    return [...(estado.previa ? [{ id: 'acontece', label: 'O que acontece' }] : []), ...mapeadas];
+  protected updated() {
+    const n = importaveis();
+    if (estado.arquivo && !estado.relatorio && n) informarFrase(this, `${estado.arquivo}: ${n} ${n === 1 ? 'contato pronto' : 'contatos prontos'} para importar.`);
+    else soltarFrase(this);
   }
 
-  private linhasPrevia() {
-    const linhas = convertidas(estado.linhas.slice(0, LINHAS_PREVIA));
-    if (!estado.previa) return linhas;
-    return linhas.map((l, i) => {
-      const p = estado.previa![i];
-      return { ...l, acontece: p ? `${ACAO[p.acao] ?? p.acao}${p.motivo ? `: ${p.motivo}` : ''}` : '' };
-    });
+  private deOndeVem() {
+    const vcard = estado.fonte === 'vcard';
+    return html`<urbi-card titulo="De onde vêm" icone="fa-solid fa-right-to-bracket">
+      <urbi-stack>
+        <urbi-chips-atalho aria-label="De onde vêm" .opcoes=${FONTES.map((f) => ({ id: f.id, rotulo: f.rotulo }))} .ativo=${live(estado.fonte)}
+          @urbi:chip-atalho:click=${(e: CustomEvent) => this.fonte(String(e.detail.id))}></urbi-chips-atalho>
+        <urbi-prosa papel="secundario">
+          ${vcard
+            ? 'Exporte os contatos do celular como vCard (.vcf): no iPhone, em iCloud › Contatos › Exportar vCard; no Android, em Contatos › Exportar. O arquivo é lido aqui no navegador.'
+            : 'Planilha em CSV (no Excel: Salvar como › CSV), com cabeçalho.'}
+          Até ${LIMITE} linhas por vez; o app envia em partes, sem limite de colunas.
+        </urbi-prosa>
+        ${!vcard && MODELOS_IMPORTACAO.length > 1
+          ? html`<urbi-select label="De onde vem a planilha?" valor=${estado.origem} .opcoes=${origens()}
+              @urbi:select-change=${(e: CustomEvent) => this.escolherOrigem(e.detail.valor || 'outra')}></urbi-select>`
+          : nothing}
+        <urbi-prosa papel="dica">Vem de outro CRM? Exporte os clientes em CSV, escolha Planilha e confira as colunas.</urbi-prosa>
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  private arquivo() {
+    const vcard = estado.fonte === 'vcard';
+    const n = estado.linhas.length;
+    const colunas = estado.cabecalho.length;
+    // Trocada a fonte, o seletor recomeça sem o arquivo de antes.
+    return html`<urbi-card titulo="Arquivo" icone="fa-solid fa-file-arrow-up">
+      <urbi-stack>
+        ${keyed(`${visita}:${estado.fonte}`, html`<urbi-seletor-arquivo drop label=${vcard ? 'Arquivo vCard' : 'Arquivo da planilha'} accept=${vcard ? '.vcf,text/vcard,text/x-vcard' : '.csv,text/csv'}
+          ?desabilitado=${estado.enviando} dica=${vcard ? 'Arquivo .vcf exportado do celular' : 'Arquivo CSV com cabeçalho'}
+          @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.escolher(e)}></urbi-seletor-arquivo>`)}
+        ${estado.arquivo
+          ? html`<urbi-prosa>${estado.arquivo} · ${n} ${n === 1 ? (vcard ? 'contato' : 'linha') : vcard ? 'contatos' : 'linhas'} · ${colunas} ${colunas === 1 ? 'coluna' : 'colunas'}</urbi-prosa>`
+          : nothing}
+        ${n > LIMITE ? html`<urbi-banner variante="alerta">O arquivo tem ${n} linhas e o limite é ${LIMITE} por vez: divida o arquivo.</urbi-banner>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  private colunasDoArquivo() {
+    const vcard = estado.fonte === 'vcard';
+    const colunas = estado.cabecalho.map((c, i) => ({ valor: String(i), rotulo: c || `Coluna ${i + 1}` }));
+    return html`<urbi-card titulo="Colunas" icone="fa-solid fa-table-columns">
+      <urbi-stack>
+        <urbi-prosa papel="dica">${vcard ? 'O app ligou os campos do vCard aos campos do app. Confira.' : 'O app ligou as colunas da planilha aos campos. Confira e troque o que precisar.'}</urbi-prosa>
+        ${semNome() ? html`<urbi-banner variante="alerta">${FALTA_NOME}</urbi-banner>` : nothing}
+        <urbi-grid min="160px" sem-expandir>
+          ${CAMPOS.map(
+            (c) => html`<urbi-select label=${c.rotulo} placeholder="Não importar" .opcoes=${colunas} ?desabilitado=${estado.enviando}
+              valor=${estado.mapa[c.id] === null || estado.mapa[c.id] === undefined ? '' : String(estado.mapa[c.id])}
+              @urbi:select-change=${(e: CustomEvent) => this.mapear(c.id, e.detail.valor)}></urbi-select>`,
+          )}
+        </urbi-grid>
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  /** As cinco primeiras linhas: quem é (nome, e-mail e papel), telefone, observações e o que acontece. */
+  private previa() {
+    const linhas = convertidas(estado.linhas.slice(0, LINHAS_PREVIA)).map((l, i) => ({ ...l, p: estado.previa?.[i] }));
+    type Linha = (typeof linhas)[number] & Record<string, any>;
+    const mapeada = (id: string) => estado.mapa[id] !== null && estado.mapa[id] !== undefined;
+    const colunas: UrbiColunaTabela[] = [
+      { id: 'contato', label: 'Contato', render: (linha: unknown) => { const l = linha as Linha; return quemE(l.nome || 'Sem nome', [l.email, ROTULO_PAPEL[String(l.papeis ?? '').toLowerCase()] ?? l.papeis].filter(Boolean).join(' · ')); } },
+      ...(mapeada('telefone') ? [{ id: 'telefone', label: 'Telefone' }] : []),
+      ...(mapeada('observacoes') ? [{ id: 'observacoes', label: 'Observações' }] : []),
+      ...(estado.previa
+        ? [{
+            id: 'acontece',
+            label: 'O que acontece',
+            render: (linha: unknown) => { const l = linha as Linha; return (l.p ? html`<urbi-badge cor=${COR_DA_ACAO[l.p.acao] ?? 'padrao'}>${ACAO[l.p.acao] ?? l.p.acao}</urbi-badge>${l.p.motivo ? html`<urbi-prosa papel="dica">${l.p.motivo}</urbi-prosa>` : nothing}` : html``); },
+          }]
+        : []),
+    ];
+    const n = estado.linhas.length;
+    return html`<urbi-card titulo="Prévia" icone="fa-solid fa-eye">
+      <urbi-stack>
+        <urbi-prosa papel="dica">${n > LINHAS_PREVIA ? `As ${LINHAS_PREVIA} primeiras de ${n} linhas` : n === 1 ? 'A única linha' : `As ${n} linhas`}${estado.previa ? ', já com o que acontece com cada uma.' : '.'}</urbi-prosa>
+        <urbi-tabela responsivo="multiline" .colunas=${colunas} .linhas=${linhas}></urbi-tabela>
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  private relatorio(r: Relatorio) {
+    return html`<urbi-card titulo="Relatório da importação" icone="fa-solid fa-clipboard-check">
+      <urbi-stack>
+        <urbi-banner variante=${r.rejeitados.length || estado.parou ? 'alerta' : 'sucesso'}>
+          ${estado.parou ? 'A importação parou no meio. Até aqui: ' : ''}${r.criados} criados · ${r.unidos} unidos a contatos existentes · ${r.pulados} pulados ·
+          ${r.rejeitados.length} rejeitados
+        </urbi-banner>
+        ${r.rejeitados.length
+          ? html`<urbi-tabela responsivo="multiline" .colunas=${[{ id: 'linha', label: 'Linha' }, { id: 'motivo', label: 'Motivo' }]}
+                .linhas=${r.rejeitados}></urbi-tabela>
+              <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-file-csv" @click=${() => this.baixarRelatorio()}>Baixar relatório</urbi-botao></urbi-linha>`
+          : nothing}
+      </urbi-stack>
+    </urbi-card>`;
   }
 
   render() {
-    const colunasArquivo = estado.cabecalho.map((c, i) => ({ valor: String(i), rotulo: c || `Coluna ${i + 1}` }));
-    const relatorio = estado.relatorio;
-    const vcard = estado.fonte === 'vcard';
-    const n = this.importaveis();
-    const lotes = estado.arquivo ? dividirEmLotes(convertidas()).length : 0;
     return html`<urbi-stack>
-      <urbi-prosa papel="secundario">
-        ${vcard
-          ? 'Exporte os contatos do celular como vCard (.vcf): no iPhone, em iCloud › Contatos › Exportar vCard; no Android, em Contatos › Exportar. O arquivo é lido aqui no navegador.'
-          : 'Planilha em CSV (no Excel: Salvar como › CSV), com cabeçalho.'}
-        Até ${LIMITE} linhas por vez; o app envia em partes, sem limite de colunas.
-      </urbi-prosa>
-      ${vcard
-        ? nothing
-        : html`<urbi-select label="De onde vem a planilha?" valor=${estado.origem} .opcoes=${ORIGENS}
-            @urbi:select-change=${(e: CustomEvent) => this.escolherOrigem(e.detail.valor || 'outra')}></urbi-select>`}
-      <urbi-seletor-arquivo drop label=${vcard ? 'Arquivo vCard' : 'Arquivo da planilha'} accept=${vcard ? '.vcf,text/vcard,text/x-vcard' : '.csv,text/csv'}
-        dica=${vcard ? 'Arquivo .vcf exportado do celular' : 'Arquivo CSV com cabeçalho'} @urbi:seletor-arquivo-change=${(e: CustomEvent) => this.escolher(e)}></urbi-seletor-arquivo>
-      ${estado.arquivo
-        ? html`<urbi-prosa>${estado.arquivo} · ${estado.linhas.length} ${estado.linhas.length === 1 ? (vcard ? 'contato' : 'linha') : vcard ? 'contatos' : 'linhas'}</urbi-prosa>
-            <urbi-card titulo="Colunas" icone="fa-solid fa-table-columns">
-              <urbi-prosa papel="dica">${vcard ? 'O app ligou os campos do vCard aos campos do app. Confira.' : 'O app ligou as colunas da sua planilha aos campos do app, pelo CRM de origem e pelos nomes do cabeçalho. Confira e troque o que precisar.'}</urbi-prosa>
-              <urbi-grid min="160px">
-                ${CAMPOS.map(
-                  (c) => html`<urbi-select label=${c.rotulo} placeholder="Não importar" .opcoes=${colunasArquivo}
-                    valor=${estado.mapa[c.id] === null || estado.mapa[c.id] === undefined ? '' : String(estado.mapa[c.id])}
-                    @urbi:select-change=${(e: CustomEvent) => this.mapear(c.id, e.detail.valor)}></urbi-select>`,
-                )}
-              </urbi-grid>
-            </urbi-card>
-            <urbi-card titulo="Prévia (${Math.min(LINHAS_PREVIA, estado.linhas.length)} primeiras de ${estado.linhas.length})" icone="fa-solid fa-eye">
-              <urbi-tabela responsivo="multiline" .colunas=${this.colunasPrevia()} .linhas=${this.linhasPrevia()}></urbi-tabela>
-            </urbi-card>
-            ${estado.linhas.length > LIMITE
-              ? html`<urbi-banner variante="alerta">O arquivo tem ${estado.linhas.length} linhas e o limite é ${LIMITE} por vez: divida o arquivo.</urbi-banner>`
-              : nothing}
-            ${estado.progresso
-              ? html`<urbi-prosa papel="secundario">Enviando a parte ${Math.min(estado.progresso.feitos + 1, estado.progresso.total)} de ${estado.progresso.total}…</urbi-prosa>`
-              : nothing}
-            <urbi-linha justificar="fim" quebrar>
-              <urbi-botao variante="secundario" ?desabilitado=${estado.enviando} @click=${() => aoAbrirImportar()}>Cancelar</urbi-botao>
-              <urbi-botao icone="fa-solid fa-file-import" ?desabilitado=${!n || estado.linhas.length > LIMITE} ?carregando=${estado.enviando} @click=${() => this.importar()}>
-                Importar ${n} ${n === 1 ? 'contato' : 'contatos'}
-              </urbi-botao>
-            </urbi-linha>
-            ${lotes > 1 ? html`<urbi-prosa papel="dica">Vai em ${lotes} partes, uma depois da outra, por causa do tamanho máximo de cada envio.</urbi-prosa>` : nothing}`
-        : nothing}
-      ${relatorio
-        ? html`<urbi-card titulo="Relatório da importação" icone="fa-solid fa-clipboard-check">
-            <urbi-stack>
-              <urbi-banner variante=${relatorio.rejeitados.length ? 'alerta' : 'sucesso'}>
-                ${relatorio.criados} criados · ${relatorio.unidos} unidos a contatos existentes · ${relatorio.pulados} pulados ·
-                ${relatorio.rejeitados.length} rejeitados
-              </urbi-banner>
-              ${relatorio.rejeitados.length
-                ? html`<urbi-tabela responsivo="multiline" .colunas=${[{ id: 'linha', label: 'Linha' }, { id: 'motivo', label: 'Motivo' }]}
-                      .linhas=${relatorio.rejeitados}></urbi-tabela>
-                    <urbi-linha><urbi-botao variante="secundario" icone="fa-solid fa-file-csv" @click=${() => this.baixarRelatorio()}>Baixar relatório</urbi-botao></urbi-linha>`
-                : nothing}
-            </urbi-stack>
-          </urbi-card>`
-        : nothing}
+      ${this.deOndeVem()}${this.arquivo()}
+      ${estado.arquivo ? this.colunasDoArquivo() : nothing}
+      ${estado.relatorio ? this.relatorio(estado.relatorio) : estado.arquivo ? this.previa() : nothing}
     </urbi-stack>`;
   }
 }
 
-// Direita (P14): a regra para o contato que já existe (escolha única com explicação: os "rádios" da
-// referência) e a regra de consentimento (spec 12.1).
+// Lateral: a regra para o contato que já existe, a do consentimento (spec 12.1) e o Importar.
 @customElement('pc-importar-regras')
 export class PcImportarRegras extends ColunaImportar {
+  private modo(id: string) {
+    if (id === estado.modo) return;
+    if (estado.enviando) return this.requestUpdate();
+    mudar({ modo: id });
+    void preverLinhas();
+  }
+
+  private acoes() {
+    if (!estado.arquivo) return nothing;
+    const n = importaveis();
+    const lotes = dividirEmLotes(convertidas()).length;
+    return html`${estado.progresso
+        ? html`<urbi-prosa papel="secundario">Enviando a parte ${Math.min(estado.progresso.feitos + 1, estado.progresso.total)} de ${estado.progresso.total}…</urbi-prosa>`
+        : nothing}
+      <urbi-botao bloco variante="primario" icone="fa-solid fa-file-import" ?desabilitado=${!n || estado.linhas.length > LIMITE} ?carregando=${estado.enviando}
+        @click=${() => void importarArquivo()}>Importar ${n} ${n === 1 ? 'contato' : 'contatos'}</urbi-botao>
+      <urbi-botao bloco variante="fantasma" ?desabilitado=${estado.enviando} @click=${() => aoAbrirImportar()}>Cancelar</urbi-botao>
+      ${lotes > 1 ? html`<urbi-prosa papel="dica">Vai em ${lotes} partes, uma depois da outra, por causa do tamanho máximo de cada envio.</urbi-prosa>` : nothing}`;
+  }
+
   render() {
     const atual = REPETIDOS.find((r) => r.id === estado.modo) ?? REPETIDOS[0];
     return html`<urbi-stack>
-      <urbi-prosa papel="secao">Se o contato já existir</urbi-prosa>
-      <urbi-prosa papel="dica">Mesmo telefone ou, sem telefone, mesmo e-mail.</urbi-prosa>
-      <urbi-stack>
-        ${escolhaUnica(REPETIDOS, atual.id, (id) => {
-          mudar({ modo: id });
-          void preverLinhas();
-        }, { selo: 'escolhido', desabilitado: estado.enviando, nome: 'Se o contato já existir' })}
-      </urbi-stack>
+      <urbi-card titulo="Se o contato já existir" icone="fa-solid fa-people-arrows">
+        <urbi-stack>
+          <urbi-chips-atalho aria-label="Se o contato já existir" .opcoes=${REPETIDOS.map((r) => ({ id: r.id, rotulo: r.rotulo }))} .ativo=${live(atual.id)}
+            @urbi:chip-atalho:click=${(e: CustomEvent) => this.modo(String(e.detail.id))}></urbi-chips-atalho>
+          <urbi-prosa papel="secundario">${atual.rotulo}: ${atual.explicacao.charAt(0).toLowerCase()}${atual.explicacao.slice(1)} Vale o mesmo telefone ou, sem telefone, o mesmo e-mail.</urbi-prosa>
+        </urbi-stack>
+      </urbi-card>
       <urbi-card titulo="Depois de importar" icone="fa-solid fa-user-shield">
         <urbi-prosa papel="secundario">
-          Contatos importados entram sem consentimento registrado. Confirme com cada cliente antes de mandar mensagens e
-          registre o consentimento na ficha dele quando ele autorizar.
+          Contatos importados entram sem autorização registrada; registre na ficha de cada um. Confirme com cada pessoa antes de
+          mandar mensagens (LGPD).
         </urbi-prosa>
       </urbi-card>
+      ${this.acoes()}
     </urbi-stack>`;
   }
 }

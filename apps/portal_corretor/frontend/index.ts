@@ -19,6 +19,7 @@ import { aoAbrirAjustes, cabecalhoAjustes, renderAjustes } from './telas/ajustes
 import { abrirAssistente, aoMudarAssistente, contaDoAssistente, janelaAssistente, lembrarTela } from './telas/assistente.js';
 import { aoMudarBusca, janelaBuscar } from './telas/buscar.js';
 import { aoMudarAtividade, modalAtividade } from './telas/nova-atividade.js';
+import { aoMudarNovoCliente, modalNovoCliente } from './telas/novo-cliente.js';
 import { destinoCongelado, destinoDoNegociador, enderecoDaConversaNaFicha, enderecoDoAssistente, fichaCanonica, negociacoesCanonica, normalizar, redirecionar, resolverEndereco, type ChaveTela } from './enderecos.js';
 import { acoesDoCabecalho, aoMudarFrase, fraseDoCabecalho, voltarDoCabecalho, type Cabecalho } from './cabecalho.js';
 import { instalarAtalhos } from './atalhos.js';
@@ -67,7 +68,7 @@ const TELAS: Record<ChaveTela, Tela> = {
   // Conversas (P02, D-116): a caixa de conversas do corretor; o item fica em `?item=`.
   conversas: { titulo: 'Conversas', papel: 'corretor', moldura: true, render: (_p, app) => renderConversas(() => app?.requestUpdate()), cabecalho: cabecalhoConversas },
   clientes: { titulo: 'Clientes', papel: 'corretor', moldura: true, render: (_p, app) => renderClientes(() => app?.requestUpdate()), cabecalho: cabecalhoClientes },
-  importar: { titulo: 'Importar contatos', papel: 'corretor', moldura: true, aoAbrir: aoAbrirImportar, render: (_p, app) => renderImportar(() => app?.requestUpdate()), cabecalho: cabecalhoImportar },
+  importar: { titulo: 'Importar clientes', papel: 'corretor', moldura: true, aoAbrir: aoAbrirImportar, render: (_p, app) => renderImportar(() => app?.requestUpdate()), cabecalho: cabecalhoImportar },
   // `/clientes/:id` é apelido: `chegar` troca o endereço por `/clientes?item=:id` antes de desenhar.
   cliente: { titulo: 'Clientes', papel: 'corretor', moldura: true, render: (_p, app) => renderClientes(() => app?.requestUpdate()), cabecalho: cabecalhoClientes },
   imoveis: { titulo: 'Imóveis', papel: 'corretor', moldura: true, render: (_p, app) => renderImoveis(() => app?.requestUpdate()), cabecalho: () => cabecalhoImoveis() },
@@ -259,7 +260,7 @@ export class AppPortalCorretor extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.mediaLargura?.addEventListener('change', this.aoMudarLargura);
-    for (const registrar of [aoMudarAssistente, aoMudarBusca, aoMudarAtividade]) registrar(() => this.requestUpdate());
+    for (const registrar of [aoMudarAssistente, aoMudarBusca, aoMudarAtividade, aoMudarNovoCliente]) registrar(() => this.requestUpdate());
     aoMudarFrase(() => this.requestUpdate());
     this.chegar(normalizar(urbiVerso.subRota()));
     this.cancelarRota = urbiVerso.escutarRota((sub) => {
@@ -390,7 +391,7 @@ export class AppPortalCorretor extends LitElement {
   private temJanelas = () => this.papeis.includes('corretor') && !this.semConta && !soNegociador();
 
   /** Uma vez por página, fora das telas: abrir e fechar não recria nem redimensiona a tela de baixo (R5-04). */
-  private janelas = () => (this.temJanelas() ? html`${janelaAssistente()}${janelaBuscar()}${modalAtividade()}` : nothing);
+  private janelas = () => (this.temJanelas() ? html`${janelaAssistente()}${janelaBuscar()}${modalAtividade()}${modalNovoCliente()}` : nothing);
 
   /** O cabeçalho que a tela informa; carregando, sem papel ou sem conta, só o título. */
   private cabecalho(tela: Tela | undefined, param?: string): Cabecalho {
