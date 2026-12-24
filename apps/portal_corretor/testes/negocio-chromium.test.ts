@@ -147,7 +147,7 @@ async function noNegocio(t: any, caso: (pagina: any) => Promise<void>, { viewpor
 }
 
 /** O alvo, o mínimo e a BATNA fictícios, em qualquer forma em que a tela os escreveria. */
-const SIGILO = /1\.413\.579|1\.324\.680|141357900|132468000|1,41 mi|1,32 mi|Aluga ao vizinho/;
+const SIGILO = /1\.413\.579|1\.324\.680|141357900|132468000|1,41 mi|1,32 mi|Aluga ao vizinho|alcança o mínimo|abaixo do mínimo/;
 
 test('Negócio: quatro cartões, um principal, nenhum style=, o cabeçalho com quem é, a rodada, a vez e o prazo', async (t) => {
   await noNegocio(t, async (pagina) => {
@@ -326,7 +326,7 @@ test('Sigilo: alvo, mínimo e BATNA fora do DOM até "mostrar", só no cartão d
     assert.doesNotMatch(r.fechado, SIGILO, 'fechado: nem no texto, nem num atributo');
     assert.match(r.fechado, /Alvo ••••••/);
     assert.equal(r.vezes, 1, 'o mandato aparece uma vez');
-    assert.match(r.aberto, /Alvo R\$ 1\.413\.579.*Mínimo aceito R\$ 1\.324\.680.*BATNA do vendedor Aluga ao vizinho/);
+    assert.match(r.aberto, /Alvo R\$ 1\.413\.579.*Mínimo aceito R\$ 1\.324\.680.*BATNA do vendedor Aluga ao vizinho.*A última oferta alcança o mínimo aceito.*há espaço para acordo/);
     assert.doesNotMatch(r.fora, SIGILO, 'revelado, só dentro do cartão');
     assert.doesNotMatch(r.escondeu, /1\.413\.579|1\.324\.680/, 'esconder tira os dois');
     assert.match(r.outra, /Bruno Lima/);

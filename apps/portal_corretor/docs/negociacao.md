@@ -59,69 +59,69 @@ abre **Com quem está**: Negociador, Cliente ou Proprietário. As colunas:
 Nada do mandato aparece aqui: o preço pedido está na página da negociação. No celular, cada negociação
 ocupa duas linhas. Nenhuma abre sozinha; para abrir uma nova, use **Criar › Nova proposta** (ver abaixo).
 
-**A negociação é uma página:** clicar numa linha a abre no lugar da tabela, com a negociação à esquerda e o mandato à
-direita (no celular, um embaixo do outro). **Voltar** devolve a tabela com o mesmo filtro, já com o que mudou e com a
-última negociação vista na tela, e `J` e `K` passam à próxima e à anterior.
+**A negociação é uma página:** clicar numa linha a abre no lugar da tabela, com a decisão e as rodadas à esquerda e o
+mandato e o resumo à direita (no celular, um embaixo do outro, nessa ordem). **Voltar** devolve a tabela com o mesmo
+filtro, já com o que mudou e com a última negociação vista na tela, e `J` e `K` passam à próxima e à anterior.
 
-**À esquerda: a negociação.**
+**No cabeçalho:** o cliente e o imóvel ("Ana Ribeiro · Casa 4 quartos · Jardim Botânico"; no celular, o nome em cima e o
+imóvel embaixo) e a situação ("Rodada 3 de 6 · a vez é sua · vence hoje, 18h", ou "a proposta venceu"). No **⋯**:
+**Assumir** passa a negociação para você, **Devolver ao Negociador** a devolve (só com o Negociador ligado nos ajustes),
+**Encerrar como ganha** (pede o valor final) e **Encerrar como perdida** (pede o motivo).
 
-- **Cabeçalho:** "Ana Ribeiro · Casa 4 quartos, Jardim Botânico", com o código e "rodada 4 de 4"
-  embaixo; o estado, quem conduz e a autonomia ("Negociador IA · pergunta antes") e até quando vale o
-  mandato. Abaixo deles, **Assumir** passa a negociação para você; **Devolver ao Negociador** a devolve (só com o
-  Negociador ligado nos ajustes). No **Mais**, **Encerrar como ganha** (pede o valor final) e
-  **Encerrar como perdida** (pede o motivo).
-- **Nova contraproposta** (abaixo da sugestão): a sua contraproposta, sem depender do Negociador
-  (ver [Nova contraproposta](#nova-contraproposta-a-sua-sem-depender-de-sugestão)). Sem mandato, fica
-  desligada.
-- **Faixa da negociação:** as marcas em ordem de valor — oferta do comprador, ponto de recuo
-  (sempre mascarado, "•••• (sigiloso)"), teto estimado do comprador, alvo e preço pedido — e a
-  **ZOPA estimada** (a zona de possível acordo, entre o seu ponto de recuo e o teto estimado do
-  comprador). Sem ZOPA, a faixa avisa. A faixa é montada com os componentes da plataforma, como
-  marcas em linha; a régua desenhada espera um componente novo (pedido à plataforma).
-- **Negociador sugere** (logo abaixo da faixa): a sugestão que espera você, com o valor, o texto e a
-  linha de conferências ("ok: não ofereceu abaixo do ponto de recuo · ok: …"; a que barrou aparece
-  como "falhou: …"). Só aparece a sugestão mais recente, e só enquanto nenhuma proposta (do comprador,
-  do vendedor ou do proprietário) foi gravada depois dela; a superada some, e aprová-la ou editá-la é recusado ("Há uma sugestão ou
+**Sua decisão:** o que está esperando, em uma frase, com um botão principal por vez.
+
+| Situação | O que o cartão diz | Botões |
+|---|---|---|
+| Uma oferta espera você | "Ana Ribeiro ofereceu R$ 1.390.000", de quanto ela subiu e a diferença para o preço pedido | **Levar ao proprietário** · Nova contraproposta · ⋯ Pedir sugestão ao Negociador, Registrar oferta do cliente |
+| O Negociador sugeriu uma resposta | "Negociador sugere responder R$ 1.420.000", a mensagem e o que foi conferido | **Enviar** · Fazer agora · ⋯ Editar, Nova contraproposta, Levar ao proprietário, Registrar oferta do cliente, Descartar |
+| A sugestão foi barrada pelas regras | A faixa com o motivo; Enviar e Fazer agora ficam desligados | **Editar** · ⋯ os demais |
+| Está com o proprietário | "O acordo está com o proprietário. Registre a decisão dele." | **Aceita** · Recusa · Contraproposta do proprietário |
+| Ainda não há mandato | "Sem mandato, nenhuma contraproposta sai" | **Definir o mandato** · ⋯ os demais |
+| O Negociador, você ou o negociador humano conduz | Quem conduz e o que se espera | **Pedir sugestão ao Negociador** · Nova contraproposta · ⋯ os demais |
+
+Encerrada a negociação, o cartão sai e ficam as rodadas, o mandato (só leitura) e o resumo. Proposta vencida continua
+com os mesmos botões, com o aviso "a proposta venceu".
+
+- **Levar ao proprietário** é o aceite da última oferta do comprador: pede confirmação e é sempre seu (o Negociador
+  nunca fecha o acordo). Depois disso, nada sai para o cliente até você registrar a decisão do proprietário, no mesmo
+  cartão (ver [Decisão do proprietário](#decisão-do-proprietário-e-encerramento)).
+- **Nova contraproposta** é a sua, sem depender do Negociador
+  (ver [Nova contraproposta](#nova-contraproposta-a-sua-sem-depender-de-sugestão)).
+- **A sugestão:** aparece só a mais recente, e só enquanto nenhuma proposta (do comprador, do vendedor ou do
+  proprietário) foi gravada depois dela; a superada some, e aprová-la ou editá-la é recusado ("Há uma sugestão ou
   proposta mais nova: peça outra sugestão."), mas descartá-la ainda pode. **Enviar** manda pelo Portal do Cliente;
-  **Fazer agora** abre o WhatsApp do celular com a mensagem pronta (se o cliente não tem um
-  telefone de WhatsApp válido no cadastro, o app recusa e não grava nada; se o navegador barrar a
-  aba, a tela mostra o texto e o link para você copiar); **Editar** muda o valor ou o texto (o
-  valor vem preenchido e a mensagem em branco, com o rascunho do Negociador ao lado só para
-  consulta; em branco, sai a mensagem montada pelo app. O app confere de novo e, se a edição passar
-  do recuo ou revelar o sigilo, não envia e diz o motivo); **Descartar** descarta. Numa sugestão só
-  em texto, no lugar de Enviar e Fazer agora fica **Revisar e enviar**: o rascunho vem no campo e
-  você o ajusta e envia como seu. Sugestão bloqueada pelas regras só sai
-  editada. Sem sugestão, **Pedir sugestão** chama o Negociador (com a IA fora do ar, o botão
-  desliga e você segue à mão).
-- **Escada de propostas:** uma lista compacta, uma proposta por item — "R2 · Comprador" e o valor
-  na linha de cima; condições, concessão ↔ contrapartida, canal e quando embaixo. Cabe na coluna
-  em qualquer largura. **Registrar oferta do cliente**, no pé do cartão, acrescenta uma oferta
-  (valor, condições e **Vale até**, opcional: com ele, a regra pronta "Proposta que vence" avisa antes do
-  prazo; um dia que já passou não é aceito).
-- **Última fala do cliente:** o que você colou ao pedir a sugestão.
+  **Fazer agora** abre o WhatsApp do celular com a mensagem pronta (se o cliente não tem um telefone de WhatsApp válido
+  no cadastro, o app recusa e não grava nada; se o navegador barrar a aba, a tela mostra o texto e o link para você
+  copiar); **Editar** muda o valor ou o texto (o valor vem preenchido e a mensagem em branco, com o rascunho do
+  Negociador ao lado só para consulta; em branco, sai a mensagem montada pelo app. O app confere de novo e, se a edição
+  passar do recuo ou revelar o sigilo, não envia e diz o motivo). Numa sugestão só em texto, no lugar de Enviar e Fazer
+  agora fica **Revisar e enviar**: o rascunho vem no campo e você o ajusta e envia como seu.
+- **Pedir sugestão ao Negociador:** com a IA fora do ar, a opção sai do menu (ou o botão desliga), o cartão avisa e você
+  segue à mão.
+- **Registrar oferta do cliente** pede o valor, as condições e **Vale até** (opcional: com ele, a regra pronta "Proposta
+  que vence" avisa antes do prazo; um dia que já passou não é aceito).
 
-**À direita: o mandato e o próximo movimento.**
+**Rodadas:** as propostas, da mais nova para a mais antiga: quem ofereceu ou respondeu e quanto; a rodada, quando, as
+condições, a concessão ↔ contrapartida, o canal e até quando vale; e a situação (**Espera você**, **Respondida**,
+**Recusada**…). A última fala do cliente, a que você colou ao pedir a sugestão, aparece na rodada dela.
 
-- **Mandato:** pedido e alvo; o **recuo** e a **BATNA do vendedor** aparecem como "••••" até você
-  tocar em **mostrar** (e voltam com **esconder**). Concessões, rodadas, passo, autonomia e
-  validade. **Editar mandato** abre o formulário.
-- **Leitura do comprador:** as objeções detectadas, os interesses, o teto estimado com a fonte e a
-  alternativa do comprador.
-- **Próximo movimento:** a contraproposta sugerida, com **Usar sugestão** (envia pelo portal), e
-  **Passar ao proprietário**: o aceite da última oferta do comprador, que pede confirmação e é
-  sempre seu (o Negociador nunca fecha o acordo). Depois disso, nada sai para o cliente até a
-  decisão do proprietário, que você registra ali mesmo: **Aceita**, **Recusa** ou **Contraproposta
-  do proprietário** (ver [Decisão do proprietário](#decisão-do-proprietário-e-encerramento)).
+**O que o proprietário aceita** (o mandato, com o selo **só você vê**): o preço pedido, a validade, as rodadas e o passo,
+a autonomia do Negociador e as concessões. **Alvo** e **Mínimo aceito** (o ponto de recuo) aparecem como "••••••" até você
+tocar em **mostrar os dois**; com eles à mostra, o cartão também diz se a última oferta alcança o mínimo e se o teto
+estimado do comprador deixa espaço para acordo (a ZOPA). A **BATNA do vendedor** tem o seu próprio **mostrar**. Tudo volta
+a se esconder com **esconder**, ao trocar de negociação ou de conta e ao sair da página. Só você e quem negocia por você
+veem; o cliente nunca vê. **Editar** abre o formulário do mandato.
 
-**No celular (M8)**, a negociação e o mandato vêm numa coluna só, numa rolagem: o título (que quebra em duas linhas quando é longo), os selos,
-**Assumir** e **Mais**, a faixa, o cartão "Negociador sugere" com **Enviar** e **Fazer agora** (e
-**Editar** no **Mais** dele), a **Nova contraproposta**, a escada em lista (uma linha por proposta) e
-a última fala do cliente. Os botões ficam no fim do cartão, não presos ao rodapé: o componente da
-plataforma ainda não fixa ações no rodapé.
+**Resumo:** quem negocia, com **Assumir** ou **Devolver ao Negociador** (e, no **⋯**, atribuir a um negociador humano, se
+houver); a comissão deste negócio; a leitura do comprador (as objeções, os interesses, o teto estimado com a fonte e a
+alternativa dele); e o código da negociação e do imóvel.
+
+**O negociador humano** vê a mesma página, só das negociações dele, com o mandato só para ler: sem Editar, sem **Levar ao
+proprietário**, sem registrar a decisão do proprietário e sem encerrar. No lugar, lê "Aceitar o acordo é do corretor".
 
 ### O formulário do mandato
 
-Abre por **Editar mandato** (ou **Definir mandato**, quando ainda não há). Quatro blocos:
+Abre por **Editar**, no cartão **O que o proprietário aceita** (ou por **Definir o mandato**, quando ainda não há). Quatro blocos:
 
 1. **Valores:** preço pedido (na primeira vez, vem do anúncio), alvo, ponto de recuo e a BATNA do
    vendedor, com o aviso de que são sigilosos. Com mandato já salvo, o ponto de recuo abre mascarado
@@ -303,11 +303,11 @@ contraproposta do proprietário, o encerramento, o pedido de sugestão, a revis�
 a atribuição): o formulário **reabre com o que você digitou** e o motivo no alto (a garantia que barrou,
 o valor que não é número, a IA que não respondeu). Não confirmou o envio abaixo do recuo: nada sai e o
 formulário volta com o valor para ajustar; ao enviar de novo, a confirmação é pedida outra vez. Se a
-conexão cai depois do envio, o app relê a escada (ou a negociação, no pedido de sugestão) antes de
+conexão cai depois do envio, o app relê as rodadas (ou a negociação, no pedido de sugestão) antes de
 deixar enviar de novo: se a contraproposta ou a oferta já entrou, ele não reenvia (a contraproposta avisa
-que foi registrada; a oferta e a Nova proposta apenas fecham o formulário, e a proposta aparece na escada).
+que foi registrada; a oferta e a Nova proposta apenas fecham o formulário, e a proposta aparece nas rodadas).
 Se a releitura não a acha, o formulário reabre dizendo que a proposta **pode** ter sido registrada e
-manda conferir a escada antes de enviar de novo: a releitura imediata não prova que o servidor não gravou
+manda conferir as rodadas antes de enviar de novo: a releitura imediata não prova que o servidor não gravou
 (o pedido original pode ainda estar rodando e não há chave de idempotência). Nas outras gravações, a
 **decisão** e o **encerramento** repetidos voltam com o motivo (por exemplo, negociação já encerrada); a
 **atribuição** repetida é aceita sem duplicar, e só uma negociação já encerrada a recusa (409). No **Fazer agora**, a janela do WhatsApp abre a cada envio e só recebe o link depois de a
@@ -315,14 +315,14 @@ contraproposta ser gravada; se o envio falhar, ela fecha.
 
 ### Decisão do proprietário e encerramento
 
-Com o acordo levado ao proprietário ("aguardando proprietário"), **Registrar decisão** guarda o que o
+Com o acordo levado ao proprietário ("aguardando proprietário"), o cartão **Sua decisão** guarda o que o
 dono decidiu (`PATCH /propostas/:id`, só o corretor):
 - **Aceita:** a negociação se encerra como **ganha** pelo valor da proposta;
 - **Recusa:** a proposta do comprador fica recusada e a negociação volta para você;
-- **Contraproposta do proprietário:** o valor (e as condições) entram na escada como proposta do
+- **Contraproposta do proprietário:** o valor (e as condições) entram nas rodadas como proposta do
   proprietário, e a negociação volta para você.
 
-Cada decisão avisa `proposta_decidida` (só os números). **Encerrar** (no menu "mais" do cabeçalho)
+Cada decisão avisa `proposta_decidida` (só os números). **Encerrar** (no **⋯** do cabeçalho)
 fecha a negociação como **ganha**, com o valor final, ou **perdida**, com o motivo. Ganha, o valor
 final passa a ser o valor do negócio e o app devolve a **comissão prevista**. Se o negócio tem
 percentual guardado, é esse percentual sobre o valor final (a comissão em reais é recalculada). Se
@@ -346,7 +346,7 @@ fonte dessa estimativa e quem conduz. O app monta o que vai ao portal por uma li
 **permitidos**: campo novo numa tabela não chega ao cliente sem alguém o pôr nessa lista.
 
 Pelo portal o cliente tem três botões:
-- **Fazer outra oferta:** ela entra na escada como oferta do comprador, pelo canal portal, e você
+- **Fazer outra oferta:** ela entra nas rodadas como oferta do comprador, pelo canal portal, e você
   recebe o aviso. Oferta implausível (menos de R$ 10 mil ou de metade do preço pedido) não entra:
   não gasta rodada nem chama o Negociador, e chega a você só como recado na conversa (ver
   [Seleções e Portal do Cliente](selecoes-e-portal.md#propostas)). Se o Negociador IA conduz a negociação, está ligado, tem mandato vigente e o
@@ -356,7 +356,7 @@ Pelo portal o cliente tem três botões:
   a negociação vai para "aguardando o corretor", com a tarefa de responder ou de aprovar a sugestão.
   Uma oferta abaixo do recuo é sempre passagem a você.
 - **Falar com o <seu primeiro nome>:** um texto livre sobre a negociação, que chega a você como qualquer
-  mensagem do portal, já citando o imóvel. Não é oferta nem aceite e não mexe na escada.
+  mensagem do portal, já citando o imóvel. Não é oferta nem aceite e não mexe nas rodadas.
 - **Aceitar** ("Aceitar R$ 955.000") a última proposta do vendedor, enquanto ela vale. O aceite **não fecha o
   acordo**: vira uma oferta do cliente no mesmo valor e a negociação vai para "aguardando o
   corretor", com a tarefa de confirmar e levar ao proprietário. Quem aceita o acordo é você (ver
@@ -696,9 +696,9 @@ alguém da equipe dele. É opcional: o padrão continua sendo o Negociador IA. A
 - **Pode:** pedir sugestão ao Negociador IA; enviar, fazer agora, editar ou descartar a sugestão
   (tudo o que ele registra ou envia passa pelas 7 garantias do código, as mesmas do Negociador IA:
   nada abaixo do recuo, passo, rodadas, concessões, sigilo, validade e canal); registrar a oferta do cliente e a resposta do
-  vendedor (aparece como "Negociador" na escada de propostas); atualizar a leitura do comprador;
+  vendedor (aparece como "Negociador" nas rodadas); atualizar a leitura do comprador;
   **Assumir** (passa a conduzir) e **Devolver ao Negociador** IA.
-- **Não pode** (a API responde `403 SO_O_CORRETOR`): aceitar o acordo final ("Passar ao
+- **Não pode** (a API responde `403 SO_O_CORRETOR`): aceitar o acordo final ("Levar ao
   proprietário"), registrar a decisão do proprietário, criar ou editar o mandato, abrir negociação
   nova, encerrar a negociação, trocar quem conduz pelo formulário da negociação, convidar pessoas e
   atribuir negociações.
@@ -722,7 +722,7 @@ pode reativá-la (`conduz_padrao: "humano"`, sem `negociador_padrao_id`).
    **Configurações › Usuários**, seção Externos (o app não pode atribuir papel sozinho). Até lá,
    ela aparece como **falta o papel** e não recebe negociações. Também aparece assim quem tem o
    papel mas perdeu o acesso ao app (ou quando a plataforma não consegue confirmar o acesso agora).
-3. Na negociação (Clientes › Negociações), o cartão **Quem negocia**, à direita, tem **Atribuir a um
+3. Na negociação (Clientes › Negociações), o **⋯** do cartão **Resumo**, ao lado de quem negocia, tem **Atribuir a um
    negociador** (escolha a pessoa) e, com uma atribuída, **Trocar negociador** e **Retirar do
    negociador**. Atribuir faz a pessoa conduzir a negociação; retirar a devolve a você. Ao atribuir, a pessoa passa a ver o recuo, o alvo e a BATNA do vendedor (só para ler). Uma pessoa
    por negociação: atribuir a outra tira a anterior.
@@ -821,7 +821,7 @@ Sem isto, o convite é recusado com a mensagem do código correspondente:
 
 Quem atende mais de uma conta (ou tem a conta trocada pela equipe da plataforma) pode mudar de conta
 com uma negociação aberta. Nesse momento a tela de **Negociações** abre de novo, do zero, já na conta
-nova: a negociação que estava aberta, a sugestão, a faixa e o mandato da conta anterior saem da tela.
+nova: a negociação que estava aberta, a sugestão, as rodadas e o mandato da conta anterior saem da tela.
 
 O app confere a conta num lugar só, no envio de todo pedido ao servidor: se a resposta (ou o erro) de
 um pedido feito na conta anterior chega depois da troca, ela é descartada em silêncio, e nada dela
@@ -856,4 +856,4 @@ padrão nunca é apagada nem reescrita.
   sistema tenta `normal` e depois `barato`, e o Negociador roda com um modelo menor. Só quando
   nenhum deles resolve, o pedido de sugestão responde "IA indisponível agora" e o corretor conduz.
 - **Respostas a objeções:** semeadas a cada início do app, em toda conta ativa, sem duplicar. Conta
-  criada depois do último início recebe as respostas no próximo; até lá, essa conta não tem as respostas. Nesta versão ainda não existe tela de respostas a objeções: elas só existem nos dados da conta.
+  criada depois do último início recebe as respostas no próximo; até lá, essa conta não tem as respostas. Cada corretor vê e edita as suas em Ajustes › Negociador › Instruções e objeções.

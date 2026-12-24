@@ -160,9 +160,9 @@ test('Negociações no Chromium: a página com o sigilo mascarado, sugestão edi
     assert.match(r.centro, /Sua decisão.*Negociador sugere.*Rodadas/);
     assert.ok(r.semSlotAcao && r.registrar, 'Registrar oferta do cliente fica no menu do cartão');
     assert.match(r.cabecalho.subtitulo, /Rodada 2 de 4/);
-    // Direita: o alvo, o recuo e a BATNA mascarados até o corretor pedir; a leitura diz se há espaço para acordo.
+    // Direita: o alvo, o recuo e a BATNA mascarados até o corretor pedir, e a leitura deles também.
     assert.match(r.direita, /Mínimo aceito ••••••/);
-    assert.match(r.direita, /há espaço para acordo/);
+    assert.doesNotMatch(r.direita, /espaço para acordo|abaixo do mínimo|alcança o mínimo/, 'nem a frase que situaria o mínimo');
     assert.doesNotMatch(`${r.centro} ${r.direita}`, /1\.360\.000/, 'o recuo não aparece em lugar nenhum antes do "mostrar"');
     assert.doesNotMatch(r.direita, /Outra familia/);
     assert.doesNotMatch(`${r.centro} ${r.direita} ${JSON.stringify(r.cabecalho)}`, /1\.400\.000/, 'nem o alvo');
@@ -173,6 +173,7 @@ test('Negociações no Chromium: a página com o sigilo mascarado, sugestão edi
     await esperar();
     r = await pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-negociacao-contexto')));
     assert.match(r, /Alvo R\$\s?1\.400\.000.*Mínimo aceito R\$\s?1\.360\.000/, 'mostrar revela os dois só na tela do corretor');
+    assert.match(r, /há espaço para acordo/);
     assert.doesNotMatch(r, /Outra familia/, 'a BATNA tem o seu próprio "mostrar"');
 
     // Editar a sugestão para abaixo do recuo: o backend recusa (422) e o formulário reabre com o digitado e

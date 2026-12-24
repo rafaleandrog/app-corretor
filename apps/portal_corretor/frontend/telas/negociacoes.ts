@@ -1145,7 +1145,7 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
 // Lateral: o mandato (uma vez, com o selo "só você vê") e o Resumo.
 
 /**
- * O que os números dizem, sem repetir nenhum deles (só dentro do cartão do mandato): se a última oferta alcança o mínimo
+ * O que os números dizem (só dentro do cartão do mandato e só com eles à mostra, porque a frase já situa o mínimo): se a última oferta alcança o mínimo
  * aceito e se o teto estimado do comprador deixa espaço para acordo.
  */
 export function leituraDosValores(v: { oferta_c?: number | null; recuo_c?: number | null; teto_c?: number | null }): string[] {
@@ -1312,7 +1312,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
           ${par('Concessões', concessoes.length ? concessoes.map((c) => `${c.item} ↔ ${c.contrapartida}`).join('; ') : 'nenhuma além do preço')}
           ${this.alternativaDoVendedor(mandato)}
         </urbi-grid>
-        ${leituraDosValores({ oferta_c: this.n!.ultimaOferta()?.valor_c, recuo_c: m.recuo_c, teto_c: d.teto_estimado_comprador_c }).map((t) => html`<urbi-prosa papel="secundario">${t}</urbi-prosa>`)}
+        ${(this.abertos.valores ? leituraDosValores : () => [])({ oferta_c: this.n!.ultimaOferta()?.valor_c, recuo_c: m.recuo_c, teto_c: d.teto_estimado_comprador_c }).map((t) => html`<urbi-prosa papel="secundario">${t}</urbi-prosa>`)}
         <urbi-prosa papel="dica">Só você e o Negociador veem. O cliente nunca vê.</urbi-prosa>
         ${soNegociador() || encerrada(d) ? nothing : rodape('Editar', () => void (this.n!.s.editandoMandato = true))}
       </urbi-stack>
