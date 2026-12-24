@@ -349,8 +349,9 @@ function linhas(itens: Linha[], escolhido: number | null, atualizar: () => void)
     return html`<urbi-lista clicavel separador .itens=${itens} .render_item=${linhaNoCelular}
       @urbi:lista-click=${(e: CustomEvent) => {
         const id = (e.detail.item as Linha).id;
-        // A altura da linha tocada: o caminho do evento passa por ela.
-        const tocada = e.composedPath().find((n) => n instanceof Element && (n.getAttribute('data-item') === String(id) || n.localName === 'urbi-lista')) as Element | undefined;
+        // O evento sai da própria lista: a linha tocada é achada dentro dela, para guardar a altura em que estava.
+        const lista = e.currentTarget as Element;
+        const tocada = lista.shadowRoot?.querySelector(`[data-item="${id}"]`) ?? lista.querySelector(`[data-item="${id}"]`);
         abrirPagina(id, tocada?.getBoundingClientRect().top ?? 0, atualizar);
       }}></urbi-lista>`;
   }
@@ -440,7 +441,7 @@ function trilha(d: DecisaoTela) {
     <urbi-lista separador .itens=${d.trilha} .render_item=${(p: PassoTela) => html`<urbi-linha alinhar="centro">
       ${avatar(p.quem, ROTULO_PASSO[p.quem] ?? p.quem)}
       <urbi-stack expandir>
-        <urbi-prosa>${p.quem === 'voce' ? 'Espera a sua decisão' : p.texto}</urbi-prosa>
+        <urbi-prosa>${p.quem === 'voce' ? 'Espera a sua decisão' : p.texto.charAt(0).toLocaleUpperCase('pt-BR') + p.texto.slice(1)}</urbi-prosa>
         <urbi-prosa papel="secundario">${[ROTULO_PASSO[p.quem] ?? p.quem, horaDoRegistro(p.em, fusoDaConta())].filter(Boolean).join(' · ')}</urbi-prosa>
       </urbi-stack>
     </urbi-linha>`}></urbi-lista>
