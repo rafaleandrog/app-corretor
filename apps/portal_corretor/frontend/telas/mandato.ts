@@ -2,11 +2,26 @@ import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { corpoDoFormularioMandato, errosDoFormularioMandato as errosDoFormulario, type FormularioMandato } from '../../comum/negociacao';
-import { chamarApi, data, enviar, gesto, mensagemDeErro, seNaoContaTrocada } from '../apoio.js';
+import { chamarApi, ContaTrocada, data, enviar, gesto, mensagemDeErro, seNaoContaTrocada, type Gesto } from '../apoio.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
 type Linha = Record<string, any>;
+
+/** Um gesto que também exige a tela em que nasceu: fora dela (`naTela` falso), a continuação termina como na troca de conta. */
+export function gestoNaTela(g: Gesto, naTela: () => boolean): Gesto {
+  return {
+    vivo: () => g.vivo() && naTela(),
+    async esperar<T>(passo: T | PromiseLike<T>): Promise<T> {
+      const r = await g.esperar(passo).catch((e) => {
+        throw naTela() ? e : new ContaTrocada();
+      });
+      if (!naTela()) throw new ContaTrocada();
+      return r;
+    },
+    encerrado: (e) => g.encerrado(e) || !naTela(),
+  };
+}
 
 const reaisDe = (c: number | null | undefined) => (c ? (c / 100).toLocaleString('pt-BR') : '');
 const hojeMais = (dias: number) => new Date(Date.now() + dias * 86400e3).toLocaleDateString('sv-SE');
@@ -57,6 +72,8 @@ export class PcMandatoModal extends LitElement {
   /** Quem conduz agora (`ia`, `corretor` ou `humano`), lido do detalhe da negociação. */
   @property() conduzidaPor = 'ia';
   @property({ attribute: false }) aoFechar: (salvou: boolean) => void = () => {};
+  /** Quem abriu ainda está na tela? Fora dela (outra negociação, a página deixada), o que chega depois não avisa nada. */
+  @property({ attribute: false }) naTela: () => boolean = () => true;
   @state() private f: FormularioMandato | null = null;
   @state() private salvando = false;
   @state() private conduz = 'ia';
@@ -95,7 +112,7 @@ export class PcMandatoModal extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.vida = gesto();
+    this.vida = gestoNaTela(gesto(), () => this.naTela());
     this.conduz = this.conduzidaPor === 'humano' && this.negociadorId ? `humano:${this.negociadorId}` : this.conduzidaPor;
     this.f = formularioDe(this.atual, null);
     this.recuoAberto = !this.f.recuo;

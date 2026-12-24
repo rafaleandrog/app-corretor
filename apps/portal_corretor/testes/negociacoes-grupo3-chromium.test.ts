@@ -10,7 +10,7 @@ import { BancoFalso, comServidor, type Unico } from './apoio';
 // inventava `contato_nome`): a lista e o detalhe saem de `GET /negociacoes` e `GET /negociacoes/:id`
 // rodando sobre o banco falso. Sem `?item=` a tela abre na primeira negociação; a escada é lista
 // compacta; Nova contraproposta abaixo do recuo pede a confirmação e reenvia; depois de agir, a lista
-// relê (#188); com o acordo no proprietário, a decisão dele aparece no Próximo movimento.
+// relê (#188); com o acordo no proprietário, a decisão dele aparece em Sua decisão.
 
 function playwright(): any {
   try {
@@ -54,7 +54,10 @@ async function respostasReais(acordo: boolean) {
 const ENTRADA = `
 import { render } from 'lit';
 window.render = render;
-import { renderClientes } from './frontend/telas/clientes';
+import { cabecalhoClientes, renderClientes } from './frontend/telas/clientes';
+// Os itens do menu ⋯ do cabeçalho (rodada 5): o app os desenha; aqui, a ação que ele recebe.
+window.cabecalho = () => cabecalhoClientes(() => {});
+window.doCabecalho = (texto) => window.cabecalho().acoes.find((a) => a.rotulo === texto).aoEscolher();
 window.chamadas = [];
 window.corpos = [];
 window.alertas = [];
@@ -176,14 +179,15 @@ test('P15 no Chromium com as rotas reais: nomes (#178), tabela e clique na linha
         url: location.search,
         lista: !!document.querySelector('pc-negociacoes-lista'),
         centro: w.profundo(foco),
+        cabecalho: w.cabecalho(),
         tabela: w.todos(foco, 'urbi-tabela').length,
         escada: w.todos(foco, 'urbi-lista').length,
       };
     });
     assert.match(r.url, new RegExp(`item=${R.nid}`), 'clicar na linha abre a negociação');
     assert.equal(r.lista, false, 'a negociação abre como página, sem a lista ao lado');
-    assert.match(r.centro, /Ana Ribeiro · Casa 4 quartos, Jardim Botânico/);
-    assert.match(r.centro, /Rodada 1 de 4/);
+    assert.equal(r.cabecalho.titulo, 'Ana Ribeiro · Casa 4 quartos, Jardim Botânico');
+    assert.equal(r.cabecalho.subtitulo, 'Rodada 1 de 4 · a vez é sua');
     assert.equal(r.tabela, 0, 'a escada não é mais a tabela de 8 colunas');
     assert.ok(r.escada >= 1);
 
@@ -233,10 +237,10 @@ test('P15 no Chromium: acordo com o proprietário mostra Aceita · Recusa · Con
     await pagina.goto(`${ORIGEM}/portal_corretor/clientes?visao=negociacoes&item=${R.nid}`);
     await pagina.evaluate((r: unknown) => (window as any).iniciar(r), R);
     await esperar();
-    const direita = await pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-negociacao-contexto')));
-    assert.match(direita, /O acordo está com o proprietário/);
-    assert.match(direita, /Aceita.*Recusa.*Contraproposta do proprietário/);
-    await pagina.evaluate(() => (window as any).botao(document.querySelector('pc-negociacao-contexto'), 'Recusa').click());
+    const decisao = await pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-negociacao-foco')));
+    assert.match(decisao, /O acordo está com o proprietário/);
+    assert.match(decisao, /Aceita.*Recusa.*Contraproposta do proprietário/);
+    await pagina.evaluate(() => (window as any).botao(document.querySelector('pc-negociacao-foco'), 'Recusa').click());
     await esperar();
     const chamadas: string[] = await pagina.evaluate(() => (window as any).chamadas.slice());
     assert.ok(chamadas.includes(`PATCH /propostas/${R.oferta}`), chamadas.join(', '));
