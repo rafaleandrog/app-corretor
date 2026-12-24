@@ -336,6 +336,8 @@ export interface OpcoesFormularioQueSalva<R> {
   rotuloConfirmar?: string;
   /** O gesto de quem chamou (que pode ter esperado antes de abrir), ou um novo. */
   gesto?: Gesto;
+  /** Confirmado com o gesto já encerrado (a pessoa saiu da tela): nada é enviado, e quem chamou pode dizer. */
+  naoEnviado?: () => void;
   /** Aviso do sucesso (padrão "Salvo."); `null`: quem chamou avisa. */
   aviso?: string | null;
   /** Na `DUPLICATA` com o id do existente: oferece abri-lo ("Abrir <nome>") em vez de corrigir. */
@@ -385,7 +387,9 @@ export async function formularioQueSalva<R = any>(o: OpcoesFormularioQueSalva<R>
     // O diálogo tem o próprio aviso: a falha dele não é "não foi possível salvar" (nada foi enviado), e não
     // volta como rejeição para quem chamou (`void formularioEnviar(...).then(...)` ficaria com rejeição solta).
     try {
-      v = await g.esperar(urbiVerso.formulario({ titulo: o.titulo, campos, mensagem, ...(o.rotuloConfirmar ? { rotuloConfirmar: o.rotuloConfirmar } : {}) }));
+      const pedido = urbiVerso.formulario({ titulo: o.titulo, campos, mensagem, ...(o.rotuloConfirmar ? { rotuloConfirmar: o.rotuloConfirmar } : {}) });
+      if (o.naoEnviado) void Promise.resolve(pedido).then((r) => (r && !g.vivo() ? o.naoEnviado!() : undefined), () => {});
+      v = await g.esperar(pedido);
     } catch (e) {
       if (g.encerrado(e)) return null;
       await urbiVerso.alertar({ titulo: 'Não foi possível abrir o formulário', mensagem: mensagemDeErro(e), tipo: 'erro' });

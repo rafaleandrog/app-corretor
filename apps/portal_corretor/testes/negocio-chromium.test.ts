@@ -457,13 +457,14 @@ test('Resposta que chega depois da troca de negociação, da volta à lista ou d
       await w.espera(20);
       sair.outra();
       await w.espera(120);
+      w.avisos = [];
       responder(true);
       await w.espera(80);
-      saida.confirmacao = w.escritas.length;
+      saida.confirmacao = [w.escritas.length, w.avisos];
       return saida;
     });
     const { confirmacao, ...saidas } = r;
-    assert.equal(confirmacao, 0);
+    assert.deepEqual(confirmacao, [0, ['Ana Ribeiro: você saiu da negociação antes de confirmar. Nada foi enviado.']]);
     assert.equal(Object.keys(saidas).length, 6);
     for (const [nome, e] of Object.entries<any>(saidas)) {
       // Trocada a conta, silêncio; na mesma conta, o resultado é dito, com o nome da cliente e sem diálogo.
@@ -626,6 +627,41 @@ test('Fora da tela: cada gravação diz o resultado uma vez, o Fazer agora receb
     }
     for (const nome of ['fazerAgora', 'nova']) assert.deepEqual(r[nome].janela, [false, 'https://wa.me/55?text=Ana'], `${nome}: a janela aberta recebe o link`);
     for (const nome of ['fazerAgoraRecusado', 'novaBarrada', 'novaSemResposta']) assert.deepEqual(r[nome].janela, [true, ''], nome);
+  });
+});
+
+test('Formulário confirmado depois do Voltar do navegador: nada é enviado e o aviso diz, sem valor; na troca de conta, silêncio', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const saida: any = {};
+      for (const nome of ['formulario', 'confirmacao', 'contaTrocada']) {
+        w.urbiVerso.navegarSub('/clientes?visao=negociacoes');
+        await w.espera(80);
+        w.negociar(1, {});
+        await w.abrir(1);
+        let responder = (_: any) => {};
+        w.urbiVerso.formulario = () => new Promise((ok) => (responder = ok));
+        w.urbiVerso.confirmar = () => new Promise((ok) => (responder = ok));
+        w.tocar(nome === 'confirmacao' ? 'Levar ao proprietário' : 'Pedir sugestão ao Negociador', w.cartao('Sua decisão'));
+        await w.espera(30);
+        // O Voltar do navegador chega ao app como a mudança de rota que o shell avisa.
+        w.urbiVerso.navegarSub('/clientes?visao=negociacoes');
+        await w.espera(120);
+        if (nome === 'contaTrocada') { w.trocarConta(200); await w.espera(80); }
+        w.escritas = [];
+        w.avisos = [];
+        w.alertas = [];
+        responder(nome === 'confirmacao' ? true : { mensagem_cliente: 'Fecho por 1.300.000' });
+        await w.espera(80);
+        saida[nome] = { escritas: w.escritas, avisos: w.avisos, alertas: w.alertas };
+      }
+      return saida;
+    });
+    const dito = { escritas: [], avisos: ['Ana Ribeiro: você saiu da negociação antes de confirmar. Nada foi enviado.'], alertas: [] };
+    assert.deepEqual(r.formulario, dito);
+    assert.deepEqual(r.confirmacao, dito);
+    assert.deepEqual(r.contaTrocada, { escritas: [], avisos: [], alertas: [] });
   });
 });
 
