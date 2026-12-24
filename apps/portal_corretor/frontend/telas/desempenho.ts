@@ -174,26 +174,28 @@ function series(atual: number[], anterior: number[]) {
     : [{ rotulo: 'Este período', valores: atual }];
 }
 
-/** O gráfico por semana da conversão (`GET /numeros`, chave `conversao`), com a frase que o explica. */
+/** O gráfico por semana da conversão (`GET /numeros`, chave `conversao`), com a frase que o explica. Com Comparar desligado, só o período. */
 function graficoConversao(d: Linha) {
   const c = d.conversao as Linha | undefined;
   if (!c) return nothing;
+  const { comparar } = lerFiltros();
+  const taxa = c.taxas?.contato_venda;
   // O período em palavras para as legendas ("90 dias", "12 meses").
   const duracao = d.dias === 365 ? '12 meses' : `${d.dias} dias`;
   const atual = (c.evolucao ?? []) as { inicio: string; contato_visita: { pct: number | null } }[];
   const anterior = (c.evolucao_anterior ?? []) as typeof atual;
   const dia = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '');
-  const algum = atual.some((p) => p.contato_visita.pct !== null) || anterior.some((p) => p.contato_visita.pct !== null);
+  const algum = atual.some((p) => p.contato_visita.pct !== null) || (comparar && anterior.some((p) => p.contato_visita.pct !== null));
   return html`<urbi-card titulo="Contato vira visita, por semana">
     <urbi-stack>
       ${algum
         ? html`<urbi-grafico-linha altura="220px" marcadores legenda="sempre" formato="porcentagem" .categorias=${atual.map((p) => dia(p.inicio))}
             .series=${[
               { rotulo: `Estes ${duracao}`, valores: atual.map((p) => p.contato_visita.pct) },
-              { rotulo: `${duracao} anteriores`, valores: atual.map((_, i) => anterior[i]?.contato_visita.pct ?? null) },
+              ...(comparar ? [{ rotulo: `${duracao} anteriores`, valores: atual.map((_, i) => anterior[i]?.contato_visita.pct ?? null) }] : []),
             ]}></urbi-grafico-linha>`
         : html`<urbi-prosa papel="dica">Poucos contatos por semana para desenhar a linha: veja a fração de cada taxa.</urbi-prosa>`}
-      <urbi-prosa papel="secundario">${fraseDaConversao(c.taxas?.contato_venda)}</urbi-prosa>
+      <urbi-prosa papel="secundario">${fraseDaConversao(taxa && !comparar ? { ...taxa, anterior: null } : taxa)}</urbi-prosa>
     </urbi-stack>
   </urbi-card>`;
 }

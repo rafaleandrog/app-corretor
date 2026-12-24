@@ -147,7 +147,7 @@ const TELAS = [
   ['P07-Novo-imovel', 'desk', '/portal_corretor/imoveis/novo'],
   ['P08-Estudio', 'desk', '/portal_corretor/estudio'],
   ['P09-Pagina', 'desk', '/portal_corretor/pagina'],
-  ['P10-Numeros', 'desk', '/portal_corretor/numeros'],
+  ['P10-Numeros', 'desk', '/portal_corretor/numeros?relatorio=funil'],
   ['P12-Conexoes', 'desk', '/portal_corretor/ajustes/conexoes'],
   ['P13-Conta', 'desk', '/portal_corretor/ajustes/conta'],
   ['P14-Importar', 'desk', '/portal_corretor/clientes/importar'],

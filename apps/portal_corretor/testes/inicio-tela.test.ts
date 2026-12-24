@@ -25,6 +25,7 @@ import { render, nothing } from 'lit';
 import { aoAbrirHoje, cabecalhoHoje, relerHoje, renderHoje } from './frontend/telas/inicio';
 import { TAREFA_CRIADA } from './frontend/telas/agenda';
 import { atividadeAberta } from './frontend/telas/nova-atividade';
+import { abrirAssistenteCom } from './frontend/telas/assistente';
 
 class Lista extends HTMLElement {
   set itens(v) { this._i = v; this.desenhar(); }
@@ -130,6 +131,7 @@ const desenhar = () => render(renderHoje(desenhar), raiz);
 window.desenhar = desenhar;
 window.frase = () => cabecalhoHoje().subtitulo;
 window.visitaAberta = atividadeAberta;
+window.perguntar = abrirAssistenteCom;
 window.entrar = () => { aoAbrirHoje(); desenhar(); };
 // O que o app faz ao saber de uma atividade nova (frontend/index.ts, 'aoCriarTarefa').
 window.reler = () => relerHoje(desenhar);
@@ -300,6 +302,29 @@ tela('Tarefa rápida: com erro, o texto fica no campo', { cenario: { falhaTarefa
   assert.equal(valor, 'Pedir a matrícula');
   assert.ok(erro, 'o erro aparece no campo');
   assert.deepEqual(await pagina.evaluate(() => (window as any).avisos), []);
+});
+
+tela('Tarefa rápida na aba Tarefas e agenda: com erro, o texto fica no campo', { busca: '?aba=tarefas', cenario: { falhaTarefa: true } }, async (pagina) => {
+  await teclar(pagina, 'Pedir a matrícula');
+  await pagina.waitForTimeout(200);
+  const [valor, erro] = await campo(pagina);
+  assert.equal(valor, 'Pedir a matrícula');
+  assert.ok(erro, 'o erro aparece no campo');
+  assert.deepEqual(await pagina.evaluate(() => (window as any).avisos), []);
+});
+
+tela('Trocar de aba: o Assistente passa a conhecer a tela da aba aberta', {}, async (pagina) => {
+  for (const [aba, conhecida] of [['tarefas', '/agenda'], ['conversao', '/numeros'], ['hoje', '/']]) {
+    await pagina.evaluate((id: string) => {
+      const w = window as any;
+      w.todos('urbi-abas')[0].dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id } }));
+      w.envios.length = 0;
+      w.perguntar('O que faço aqui?');
+    }, aba);
+    await pagina.waitForTimeout(100);
+    const telas = await pagina.evaluate(() => (window as any).envios.filter((e: any) => e.rota === 'POST /assistente/perguntar').map((e: any) => e.corpo.tela));
+    assert.deepEqual(telas, [conhecida], aba);
+  }
 });
 
 tela('Início · primeiro uso: traço e frase no lugar de zero, o vazio com dois caminhos, passos, demonstração e CRECI', { cenario: { primeiro: true, feitos: 2 } }, async (pagina) => {

@@ -59,18 +59,29 @@ window.segurar = false;
 window.presos = [];
 window.envios = [];
 window.navegou = [];
+window.conta = 1;
+window.total = null;
+window.falharCarga = false;
+window.falharEnvio = false;
+window.segurarEnvio = false;
 window.urbiVerso = {
   href: (s) => '/portal_corretor' + s,
   subRota: () => '/',
   navegarSub: (s) => window.navegou.push(s),
   alertar: async (o) => window.envios.push(['alerta', o.titulo]),
-  contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 1, nome: 'A' }], contaEscrita: 1 } }),
+  contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: window.conta, nome: 'A' }], contaEscrita: window.conta } }),
   api: async (rota, op) => {
     if (rota === '/conta') return { fuso: window.fuso };
-    if ((op?.method ?? 'GET') !== 'GET') return void window.envios.push([op.method + ' ' + rota, JSON.parse(op.body)]), {};
+    if ((op?.method ?? 'GET') !== 'GET') {
+      window.envios.push([op.method + ' ' + rota, JSON.parse(op.body)]);
+      if (window.segurarEnvio) await new Promise((r) => window.presos.push(r));
+      if (window.falharEnvio) throw Object.assign(new Error('fora'), { status: 500 });
+      return {};
+    }
+    if (window.falharCarga) throw Object.assign(new Error('fora'), { status: 500 });
     const dados = [...window.atividades];
     if (window.segurar) await new Promise((r) => window.presos.push(r));
-    return { dados, total: dados.length };
+    return { dados, total: window.total ?? dados.length };
   },
 };
 const raiz = document.getElementById('raiz');
@@ -176,7 +187,7 @@ tela('Feito, Adiar para amanhã, Não veio (só na visita), Cancelar e Abrir o c
     const w = window as any;
     return ['Rua das Flores', 'cartório'].map((t) => w.todos('urbi-dropdown-item', w.linha(t)).map(w.texto));
   });
-  assert.deepEqual(menus, [['Abrir o cliente', 'Adiar para amanhã', 'Não veio', 'Cancelar'], ['Adiar para amanhã', 'Cancelar']]);
+  assert.deepEqual(menus, [['Abrir o cliente', 'Adiar para amanhã', 'Não veio', 'Cancelar'], ['Cancelar']]);
   for (const [titulo, rotulo] of [['Rua das Flores', 'Feito'], ['Retornar ao Bruno', 'Adiar para amanhã'], ['Rua das Flores', 'Não veio'], ['cartório', 'Cancelar'], ['Rua das Flores', 'Abrir o cliente']]) {
     await pagina.evaluate(([t, r]: string[]) => (window as any).acionar(t, r), [titulo, rotulo]);
     await pagina.waitForTimeout(80);
@@ -189,4 +200,105 @@ tela('Feito, Adiar para amanhã, Não veio (só na visita), Cancelar e Abrir o c
     ['PATCH /atividades/3', { status: 'cancelada' }],
   ]);
   assert.deepEqual(await pagina.evaluate(() => (window as any).navegou), ['/clientes/7']);
+});
+
+// Os grupos do relógio fixo (quarta, 23/12): atrasada, hoje, amanhã, esta semana e depois.
+const UM_POR_GRUPO = [
+  ['atrasada', '2026-12-22T12:00:00Z'], ['de hoje', '2026-12-23T18:00:00Z'], ['de amanhã', '2026-12-24T12:00:00Z'],
+  ['da semana', '2026-12-26T12:00:00Z'], ['de depois', '2026-12-29T12:00:00Z'],
+].map(([nome, quando], i) => ({ id: 20 + i, tipo: 'visita', titulo: `Visita ${nome}`, quando, contato_id: 7, contato_nome: 'Ana Ribeiro' }));
+
+/** Troca o que a rota devolve e relê. */
+async function comAtividades(pagina: any, atividades: unknown[]) {
+  await pagina.evaluate((l: unknown[]) => {
+    const w = window as any;
+    w.atividades = l;
+    w.anunciar();
+  }, atividades);
+  await pagina.waitForTimeout(80);
+}
+
+const envios = (pagina: any) => pagina.evaluate(() => (window as any).envios);
+const clicar = (pagina: any, rotulo: string) =>
+  pagina.evaluate((r: string) => ([...document.querySelectorAll('urbi-botao')].find((b: any) => b.textContent.trim() === r) as HTMLElement).click(), rotulo);
+
+tela('"Adiar para amanhã" só nas atrasadas e nas de hoje; as outras ações, em todos os grupos', '?aba=tarefas', async (pagina) => {
+  await comAtividades(pagina, UM_POR_GRUPO);
+  assert.deepEqual((await cartoes(pagina)).filter((c: string) => c !== 'Próximos 7 dias'), ['Atrasadas · 1', 'Hoje · 1', 'Amanhã · 1', 'Esta semana · 1', 'Depois · 1']);
+  const menus = await pagina.evaluate((titulos: string[]) => {
+    const w = window as any;
+    return titulos.map((t) => w.todos('urbi-dropdown-item', w.linha(t)).map(w.texto));
+  }, UM_POR_GRUPO.map((a) => a.titulo));
+  const com = ['Abrir o cliente', 'Adiar para amanhã', 'Não veio', 'Cancelar'];
+  const sem = ['Abrir o cliente', 'Não veio', 'Cancelar'];
+  assert.deepEqual(menus, [com, com, sem, sem, sem]);
+});
+
+// 09h de 22/12 em Tóquio é 21h de 21/12 em São Paulo: cada fuso levaria a um instante diferente.
+tela('"Adiar para amanhã" guarda a hora no fuso da conta, não no do navegador', '?aba=tarefas', async (pagina) => {
+  await comAtividades(pagina, [{ id: 30, tipo: 'retorno', titulo: 'Retornar ao Bruno', quando: '2026-12-22T00:00:00Z' }]);
+  await pagina.evaluate(() => (window as any).acionar('Retornar ao Bruno', 'Adiar para amanhã'));
+  await pagina.waitForTimeout(80);
+  assert.deepEqual(await envios(pagina), [['PATCH /atividades/30', { quando: '2026-12-24T00:00:00.000Z' }]]);
+}, 'Asia/Tokyo');
+
+tela('dois cliques em Feito com o PATCH em voo mandam um só', '?aba=tarefas', async (pagina) => {
+  await pagina.evaluate(() => {
+    const w = window as any;
+    w.segurarEnvio = true;
+    w.acionar('Rua das Flores', 'Feito');
+    w.acionar('Rua das Flores', 'Feito');
+  });
+  await pagina.waitForTimeout(50);
+  assert.deepEqual(await envios(pagina), [['PATCH /atividades/2', { status: 'feita' }]]);
+  await pagina.evaluate(() => (window as any).presos.forEach((r: () => void) => r()));
+});
+
+tela('PATCH que falha: alerta, e a linha continua', '?aba=tarefas', async (pagina) => {
+  await pagina.evaluate(() => {
+    const w = window as any;
+    w.falharEnvio = true;
+    w.acionar('Rua das Flores', 'Feito');
+  });
+  await pagina.waitForTimeout(80);
+  assert.deepEqual((await envios(pagina)).at(-1), ['alerta', 'Não foi possível atualizar']);
+  assert.ok(await pagina.evaluate(() => !!(window as any).linha('Rua das Flores')));
+});
+
+tela('conta trocada com a lista da anterior na tela: nenhum PATCH sai', '?aba=tarefas', async (pagina) => {
+  await pagina.evaluate(() => {
+    const w = window as any;
+    w.conta = 2; // trocada sem redesenho: a linha na tela ainda é da conta 1
+    w.acionar('Rua das Flores', 'Feito');
+  });
+  await pagina.waitForTimeout(80);
+  assert.deepEqual(await envios(pagina), []);
+});
+
+tela('erro de carga: a faixa com "Tentar de novo", que relê', '?aba=tarefas', async (pagina) => {
+  await pagina.evaluate(() => {
+    const w = window as any;
+    w.falharCarga = true;
+    w.conta = 2; // sem lista na tela
+    w.desenhar();
+  });
+  await pagina.waitForTimeout(80);
+  assert.equal(await pagina.evaluate(() => document.querySelectorAll('urbi-banner[variante="erro"]').length), 1);
+  assert.deepEqual(await cartoes(pagina), []);
+  await pagina.evaluate(() => ((window as any).falharCarga = false));
+  await clicar(pagina, 'Tentar de novo');
+  await pagina.waitForTimeout(80);
+  assert.equal(await pagina.evaluate(() => document.querySelectorAll('urbi-banner').length), 0);
+  assert.ok((await cartoes(pagina)).includes('Hoje · 1'));
+});
+
+tela('sem pendências: "Nada pendente nos próximos 14 dias"', '?aba=tarefas', async (pagina) => {
+  await comAtividades(pagina, []);
+  assert.equal(await pagina.evaluate(() => document.querySelector('urbi-estado-vazio')?.getAttribute('mensagem')), 'Nada pendente nos próximos 14 dias');
+});
+
+tela('mais pendências do que vieram: "Mostrando N de M pendências"', '?aba=tarefas', async (pagina) => {
+  await pagina.evaluate(() => ((window as any).total = 230));
+  await comAtividades(pagina, UM_POR_GRUPO);
+  assert.match(await pagina.evaluate(() => (window as any).texto(document.querySelector('urbi-banner'))), /^Mostrando 5 de 230 pendências\./);
 });

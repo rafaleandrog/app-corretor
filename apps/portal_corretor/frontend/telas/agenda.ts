@@ -161,7 +161,9 @@ export function linhaDaAgenda(a: Atividade, grupo: Grupo): TemplateResult {
       <urbi-botao slot="trigger" variante="fantasma" icone="fa-solid fa-ellipsis" ariaLabel="Mais ações da tarefa" title="Mais"></urbi-botao>
       <div slot="menu">
         ${a.contato_id ? item('Abrir o cliente', 'fa-solid fa-user', () => urbiVerso.navegarSub(`/clientes/${a.contato_id}`)) : nothing}
-        ${item('Adiar para amanhã', 'fa-solid fa-clock-rotate-left', () => void alterar(a, { quando: amanhaNaMesmaHora(a.quando, new Date(), fusoDaConta()).toISOString() }))}
+        ${grupo === 'atrasadas' || grupo === 'hoje'
+          ? item('Adiar para amanhã', 'fa-solid fa-clock-rotate-left', () => void alterar(a, { quando: amanhaNaMesmaHora(a.quando, new Date(), fusoDaConta()).toISOString() }))
+          : nothing}
         ${a.tipo === 'visita' ? item('Não veio', 'fa-solid fa-user-xmark', () => void alterar(a, { status: 'nao_compareceu' })) : nothing}
         ${item('Cancelar', 'fa-solid fa-xmark', () => void alterar(a, { status: 'cancelada' }), true)}
       </div>

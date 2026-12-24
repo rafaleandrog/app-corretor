@@ -240,7 +240,9 @@ function camposDoFiltro(): CampoFormulario[] {
 
 /** Período, filtros, as quatro taxas, a comparação e o primeiro contato: a faixa acima das duas colunas. */
 function topo(d: Linha | null, atualizar: () => void) {
-  const { dias, comparar } = lerFiltros();
+  const { dias, comparar, origem, imovel, tipo } = lerFiltros();
+  // O primeiro contato é de todos os clientes do período (backend/numeros.ts): com filtro, a linha avisa.
+  const semFiltro = origem || imovel || tipo ? ' (de todos os clientes do período; o filtro não vale aqui)' : '';
   const c = d ? (d.conversao as Linha) : null;
   const semImovel = c?.sem_imovel as number | null | undefined;
   const aviso = typeof semImovel === 'number'
@@ -263,7 +265,7 @@ function topo(d: Linha | null, atualizar: () => void) {
     ${c
       ? html`${quatroTaxas(c.taxas as Record<string, TaxaTela>)}
           ${frase ? html`<urbi-prosa papel="secundario">${frase}</urbi-prosa>` : nothing}
-          ${contato ? html`<urbi-prosa papel="secundario">Tempo até o primeiro contato: ${contato.texto}</urbi-prosa>` : nothing}
+          ${contato ? html`<urbi-prosa papel="secundario">Tempo até o primeiro contato: ${contato.texto}${semFiltro}</urbi-prosa>` : nothing}
           ${aviso ? html`<urbi-prosa papel="dica">${aviso}</urbi-prosa>` : nothing}`
       : estado.falha
         ? nothing
@@ -282,7 +284,7 @@ function cartaoFunil(funil: PassoTela[]) {
   const colunas: UrbiColunaTabela[] = [
     { id: 'passo', label: 'Passo' },
     { id: 'pessoas', label: 'Pessoas', alinhamento: 'direita' },
-    { id: 'adiante', label: 'Passaram adiante', alinhamento: 'direita' },
+    { id: 'adiante', label: 'Passaram adiante', render: (l) => html`<urbi-prosa papel="secundario">${(l as Linha).adiante}</urbi-prosa>` },
   ];
   return html`<urbi-card titulo="Da visita à Página até a venda" icone="fa-solid fa-filter">
     ${noCelular()

@@ -17,8 +17,9 @@ import { abrirNegociacao, novaProposta } from './negociacoes.js';
 import { abrirConversaDoContato } from './conversas.js';
 import { fusoDaConta } from '../recursos.js';
 import { diaCivil, horaNoFuso } from '../../comum/fuso.js';
-import { enderecoDaConversaNaFicha } from '../enderecos.js';
+import { enderecoDaConversaNaFicha, enderecoDoAssistente } from '../enderecos.js';
 import { anunciarAtividade, aoAbrirAgenda, renderAgenda } from './agenda.js';
+import { lembrarTela } from './assistente.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -289,6 +290,8 @@ function mudarVisao(id: string, atualizar: () => void) {
   abaNaUrl(id === 'hoje' ? '' : id, OPCOES_ABA);
   if (id === 'tarefas') aoAbrirAgenda();
   if (id === 'conversao') aoAbrirConversao();
+  // Trocar de aba não passa pelo `chegar` (index.ts): o Assistente é avisado daqui.
+  lembrarTela(enderecoDoAssistente('/', window.location.search));
   atualizar();
 }
 

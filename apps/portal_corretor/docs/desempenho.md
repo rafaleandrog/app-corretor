@@ -7,7 +7,8 @@ descricao: Os números do corretor (leads, conversão por etapa e por canal, gr�
 
 ## Números
 
-**Números** (o antigo Desempenho; o endereço `/desempenho` continua abrindo) fica no desenho em
+**Números** (o antigo Desempenho; o endereço `/desempenho` continua valendo como apelido de `/numeros` e,
+sem relatório, abre a aba Conversão do Início) fica no desenho em
 colunas (no celular, uma por vez, com abas):
 
 - **À esquerda, os relatórios:** **Funil e conversão** (o primeiro) · **Resumo** · **Origem dos contatos** ·
@@ -68,7 +69,8 @@ Quatro números: **Contatos** (os leads), **Contato → visita**, **Visita → p
   conta "N de M no período". O app ainda não tem horário de atendimento configurável, por isso vale
   esse horário fixo;
 - **Contato vira visita, por semana**: duas linhas, o período e o anterior de mesmo tamanho; semana com
-  menos de 10 contatos fica sem ponto (poucos casos). Embaixo, a frase que explica **Contato vira venda**;
+  menos de 10 contatos fica sem ponto (poucos casos). Embaixo, a frase que explica **Contato vira venda**.
+  Com **Comparar** desligado, só a linha do período, e a frase não cita o anterior;
 - **Por que perdemos**: os motivos de perda do período.
 
 ### Origem dos contatos
@@ -172,7 +174,9 @@ contagem de que saiu** (regra do dono); com poucos casos, só a fração; sem ca
   período anterior** (ligado por padrão; **Não** grava `?comparar=0`). Ao filtrar por imóvel, os negócios ainda
   sem imóvel ficam de fora, e um aviso diz quantos.
 - **As quatro taxas**: Contato vira venda, Visita à Página vira contato, Contato vira visita e Visita vira
-  venda, cada uma com a fração. Embaixo, a frase da comparação e o **Tempo até o primeiro contato**.
+  venda, cada uma com a fração. Embaixo, a frase da comparação e o **Tempo até o primeiro contato**. O tempo
+  é sempre de todos os clientes do período: com filtro de imóvel, origem ou tipo, a linha avisa "de todos os
+  clientes do período; o filtro não vale aqui".
 - **Da visita à Página até a venda**: cada passo, quantas pessoas e quantas passaram adiante.
 - **Por origem**: contatos, visitas e vendas de cada canal, com as propostas e o contato vira venda.
 - **Dinheiro**: **Vendido no mês**, **Comissão fechada no mês** e **Comissão prevista**, cada um com a
