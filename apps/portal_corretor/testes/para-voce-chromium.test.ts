@@ -97,7 +97,8 @@ window.urbiVerso = {
     window.chamadas.push({ rota, metodo: op?.method ?? 'GET', corpo: op?.body ?? null, conta: op?.headers?.['X-Conta'] ?? null });
     if (window.falhar === caminho) { const e = new Error('fora'); e.status = 500; throw e; }
     if (window.segurar === caminho) await new Promise((r) => { window.soltar = r; });
-    if (caminho === '/para-voce') return window.dados ?? DADOS;
+    if (caminho === '/para-voce') return window.vazio ? null : window.dados ?? DADOS;
+    if (window.avulsas?.[caminho]) return window.avulsas[caminho];
     // A notificação de uma ação que já não espera: a rota da ação avulsa (GET /para-voce/:id).
     if (caminho === '/para-voce/99') return { id: 99, agente: 'app', verbo: 'cadastrar', estado: 'executada', titulo: 'Cliente novo: Bruno Lima', resumo: null, feito_em: hojeIso(5), refs: {}, desfazer: { tipo: 'desfazer', ate: new Date(agora + 3600000).toISOString() } };
     if (caminho === '/para-voce/98') { const e = new Error('Não encontrado'); e.status = 404; throw e; }
@@ -637,6 +638,68 @@ test('Na virada do dia, o feito de 30 minutos antes é de ontem', async (t) => {
   try {
     const linha = await pagina.evaluate(() => (window as any).todos('urbi-inbox-item[data-item="21"]')[0].getAttribute('subtitulo'));
     assert.equal(linha, 'Rotina · cadastrou · ontem, 23:40');
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Lido à parte, o que não foi feito ou você assumiu não diz "feita às"', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const [estado, feito_em, texto] of [['a_classificar', null, 'feita às '], ['falhou', null, 'feita às '], ['executada', '2026-03-10T11:00:00Z', 'feita às 08:00']] as const) {
+    const { navegador, pagina } = await montar(pw, {
+      url: '/para-voce?item=97',
+      antes: (p: any) => p.evaluate((f: object) => {
+        (window as any).avulsas = { '/para-voce/97': { id: 97, agente: 'app', verbo: 'responder', titulo: 'Entrada de Rui', resumo: null, refs: {}, ...f } };
+      }, { estado, feito_em, desfazer: { tipo: null, ate: null, texto } }),
+    });
+    try {
+      await pagina.waitForTimeout(100);
+      const tela = await textoDaTela(pagina);
+      assert.match(tela, /Entrada de Rui/, estado);
+      assert.doesNotMatch(tela, /feita às/, estado);
+      if (feito_em) assert.match(tela, /hoje, 08:00/);
+    } finally {
+      await navegador.close();
+    }
+  }
+});
+
+test('GET /para-voce sem dados é erro com "Tentar de novo", também na volta de um item', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const volta of [false, true]) {
+    const { navegador, pagina } = await montar(pw, volta ? { largura: 390 } : { antes: (p: any) => p.evaluate(() => { (window as any).vazio = true; }) });
+    try {
+      if (volta) {
+        await pagina.evaluate(() => {
+          const w = window as any;
+          w.todos('[data-item="12"]')[0].dispatchEvent(new CustomEvent('urbi:lista-click', { bubbles: true, composed: true, detail: { item: { id: 12 } } }));
+        });
+        await pagina.waitForTimeout(100);
+        await pagina.evaluate(() => { (window as any).vazio = true; (window as any).urbiVerso.navegarSub('/para-voce'); });
+        await pagina.waitForTimeout(150);
+      }
+      assert.equal(await pagina.evaluate(() => (window as any).todos('urbi-banner[variante=erro]').length), 1, `volta: ${volta}`);
+      assert.match(await textoDaTela(pagina), /Tentar de novo/, `volta: ${volta}`);
+    } finally {
+      await navegador.close();
+    }
+  }
+});
+
+test('A frase do cabeçalho não conta a ação desfeita', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, {
+    antes: (p: any) => p.evaluate(() => {
+      const w = window as any;
+      const [a, ...resto] = w.DADOS.fizeram_hoje;
+      w.dados = { ...w.DADOS, fizeram_hoje: [{ ...a, estado: 'desfeita' }, ...resto] };
+    }),
+  });
+  try {
+    assert.match(await pagina.evaluate(() => (window as any).texto(document.getElementById('cabecalho'))), /Os agentes resolveram 17 sozinhos hoje\./);
   } finally {
     await navegador.close();
   }

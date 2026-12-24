@@ -128,10 +128,10 @@ async function carregar(atualizar: () => void) {
     const daOrdem = ordem
       ? { passagens: ordem.passagens ?? [], fila: ordem.fila ?? [], ordemLida: true }
       : { passagens: antes?.passagens ?? [], fila: antes?.fila ?? [], ordemLida: antes?.ordemLida ?? false };
-    estado.carga = receberCarga(estado.carga, geracao, { dados: { ...lidos, ...daOrdem } });
+    estado.carga = receberCarga(estado.carga, geracao, { dados: lidos && { ...lidos, ...daOrdem } }); // sem dados, é falha
     // Celular: o item de onde se voltou e que já não está nas listas não é procurado depois.
     const volta = estado.volta;
-    if (volta && geracao === estado.carga.geracao && ![...lidos.decisoes.itens, ...lidos.fizeram_hoje].some((x) => x.id === volta.id)) estado.volta = null;
+    if (lidos && volta && geracao === estado.carga.geracao && ![...lidos.decisoes.itens, ...lidos.fizeram_hoje].some((x) => x.id === volta.id)) estado.volta = null;
   } catch (e) {
     if (!g.encerrado(e)) estado.carga = receberCarga(estado.carga, geracao, { falha: e });
   } finally {
@@ -496,7 +496,9 @@ function cartaoFeito(f: FeitaTela, atualizar: () => void, sozinho: boolean) {
   const b = botaoDesfazer(f);
   const fuso = fusoDaConta();
   const voo = estado.emVoo === `f${f.id}`;
-  const registro = b.texto ?? f.desfazer?.texto ?? (f.estado === 'desfeita' ? 'desfeita' : '');
+  const texto = b.texto ?? f.desfazer?.texto ?? (f.estado === 'desfeita' ? 'desfeita' : '');
+  // Lido à parte, pode nem ter sido feito (a rota manda "feita às " sem hora); a data, quando há, já está no alto.
+  const registro = !sozinho && texto.startsWith('feita às') ? '' : texto;
   // O item lido à parte e sem Desfazer pode ter sido decisão sua ("assumir"): aí o verbo diria o que ninguém fez.
   const oAppFez = f.estado === 'desfeita' || (f.estado === 'executada' && (sozinho || !!f.desfazer?.tipo));
   const quando = [oAppFez ? (VERBO_FEITO[f.verbo] ?? f.verbo) : '', f.feito_em ? quandoComDia(f.feito_em, fuso) : ''].filter(Boolean).join(' · ');

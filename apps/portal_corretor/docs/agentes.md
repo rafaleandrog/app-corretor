@@ -345,7 +345,8 @@ listas: tocar num item abre a página dele, e **Para você**, no alto, devolve a
 - **A decisão aberta**: a etiqueta de quem passou (Negociador, Mensageiro, Porteiro ou Rotina), "sugere", o assunto
   ("decidir preço", "responder"), o prazo, o título, o resumo, a sugestão (o texto pronto ou o valor da
   contraproposta) e **Parou porque: …**. Os botões: a ação pronta (**Responder**, quando o Mensageiro deixou o
-  texto: abre o texto para você ver, mudar e enviar; **Abrir a negociação**, quando quem passou foi o Negociador;
+  texto: abre o texto para você ver, mudar e enviar, e se chama **Perguntar** quando o assunto é perguntar o perfil
+  ou **Retomar** quando é retomar um cliente frio; **Abrir a negociação**, quando quem passou foi o Negociador;
   **Abrir o cliente** ou **Combinar a visita** nos outros casos), **Eu assumo a conversa** (a decisão fica com
   você e a conversa do cliente abre na ficha) e, no menu **…**, **Ligar** (abre o cliente, quando ele tem
   telefone) e **Descartar** (pede confirmação; nada vai ao cliente). O cartão nunca mostra o ponto de recuo, o
@@ -353,7 +354,8 @@ listas: tocar num item abre a página dele, e **Para você**, no alto, devolve a
 - **Como chegou até você** (abaixo da decisão): a trilha, do cliente ao agente e a você, com o que cada um fez,
   quem e a hora. Passo sem hora guardada aparece sem hora.
 - **Os agentes fizeram hoje · N**: quem fez (um agente ou a Rotina), o que fez, a hora e "dá para desfazer"
-  quando dá. O item aberto também diz o que foi feito ("lembrou", "cadastrou"). Aparecem as 3 mais recentes e **Ver os N** mostra as outras (até as 100 mais recentes do dia;
+  quando dá. O item aberto também diz o que foi feito ("lembrou", "cadastrou"). Aparecem as 3 mais recentes e **Ver os N** mostra as outras (até as
+  100 mais recentes do dia;
   passando disso, a tela avisa quantas mostra). Tocar numa delas abre o que foi feito, com o botão **Desfazer** e
   até quando ele vale (cadastrar e lembrar), sempre com confirmação. **Respondeu** e **negociou** nunca têm
   Desfazer. Em **enviou**, aparece "Revogar link: ainda não disponível": revogar o link por aqui ainda não existe.
