@@ -115,14 +115,18 @@ export const COMO_FUNCIONAM = [
 export const frasePrecisa = (n: number) => (n === 0 ? 'Nenhuma negociação esperando você.' : n === 1 ? '1 negociação esperando você' : `${n} negociações esperando você`);
 
 /** O que o app e o Porteiro fazem sempre: não há chave. */
-const SEMPRE: { o_que: string; quem: string; enquanto_nao_chega?: string }[] = [
+const SEMPRE: { o_que: string; quem: string; sem_porteiro?: string }[] = [
   { o_que: 'Anota na linha do tempo o que aconteceu', quem: 'O app registra sempre' },
-  // Com o Porteiro ainda por chegar (`aindaPorChegar`), a linha não diz que é ele quem faz.
-  { o_que: 'Passa a decisão para você', quem: 'O Porteiro faz sempre que não cabe a um agente', enquanto_nao_chega: 'Sempre que não cabe a um agente' },
+  // Sem a conexão do Porteiro (`semPorteiro`), a linha não diz que é ele quem faz.
+  { o_que: 'Passa a decisão para você', quem: 'O Porteiro faz sempre que não cabe a um agente', sem_porteiro: 'Sempre que não cabe a um agente' },
 ];
 
-/** A frase de estado de quem ainda não conectou (a rota a manda sempre no Porteiro, conectado ou não). */
-const aindaPorChegar = (a: AgenteTela) => (a.conexao?.ativa ? null : a.texto_estado);
+/**
+ * O Porteiro sem conexão ativa: `por_chegar` (nunca deu sinal e a rota manda a frase de estado, que ela envia
+ * sempre) ou `sem_sinal` (já deu sinal; agora faz mais de 24 h ou há uma queda aberta). `null` = como sempre.
+ */
+const semPorteiro = (a: AgenteTela): 'por_chegar' | 'sem_sinal' | null =>
+  a.conexao?.ativa ? null : a.conexao?.ultimo_sinal_em ? 'sem_sinal' : a.texto_estado ? 'por_chegar' : null;
 
 /** A chave só existe onde a rota deixa ligar e o estado não é fixo (o Mensageiro, "em breve", não tem). */
 export const temChave = (a: AgenteTela) => a.pode_ligar === true && a.modelo !== 'porteiro' && (a.estado === 'ligado' || a.estado === 'desligado');
@@ -514,7 +518,8 @@ export class PcAjustesAgentes extends ControlesDeAgente {
       chave = this.chave(a);
     } else if (a.modelo === 'porteiro') {
       titulo = 'Só classifica';
-      apoio = aindaPorChegar(a) || 'Está sempre ligado: não há o que ligar nem desligar.';
+      const sem = semPorteiro(a);
+      apoio = sem === 'por_chegar' ? (a.texto_estado ?? '') : sem === 'sem_sinal' ? 'Não há o que ligar nem desligar.' : 'Está sempre ligado: não há o que ligar nem desligar.';
     } else if (a.modelo === 'mensageiro') {
       titulo = a.texto_estado ? semPonto(a.texto_estado) : titulo;
       apoio = 'O que você liberar abaixo já fica gravado.';
@@ -611,7 +616,7 @@ export class PcAjustesAgentes extends ControlesDeAgente {
   private agenteAberto(a: AgenteTela) {
     const partes = partesDoAgente(a);
     const corpo = !partes.length
-      ? html`<urbi-card titulo="O que acontece sempre" icone="fa-solid fa-lock">${lista(SEMPRE.map((s) => linhaComFim(nothing, s.o_que, (aindaPorChegar(a) && s.enquanto_nao_chega) || s.quem, nothing)))}</urbi-card>`
+      ? html`<urbi-card titulo="O que acontece sempre" icone="fa-solid fa-lock">${lista(SEMPRE.map((s) => linhaComFim(nothing, s.o_que, (semPorteiro(a) && s.sem_porteiro) || s.quem, nothing)))}</urbi-card>`
       : partes.length === 1
         ? this.conteudo(a, partes[0])
         : html`<urbi-abas .abas=${partes.map((id) => ({ id, label: ROTULO_PARTE[id] }))} ativa=${this.parte}

@@ -33,9 +33,10 @@ direita, de cima para baixo:
 `/ajustes?aba=agentes&agente=<agente>`. No alto, o cartão de estado, com a chave de quem tem, e o que ele fez hoje.
 Embaixo, só as partes que existem para aquele agente, em abas quando há mais de uma:
 
-- Porteiro: sem chave e sem abas: ele só lê e diz o que fazer. A tela diz o que acontece sempre. Sem a conexão
-  ativa, avisa que ele chega com a conexão dos agentes e que, até lá, as entradas são classificadas pela regra do
-  app; com a conexão ativa, diz que ele está sempre ligado.
+- Porteiro: sem chave e sem abas: ele só lê e diz o que fazer. A tela diz o que acontece sempre. Antes do primeiro
+  sinal dele, avisa que ele chega com a conexão dos agentes e que, até lá, as entradas são classificadas pela regra
+  do app; com a conexão ativa, diz que ele está sempre ligado; se já deu sinal e agora está sem, não diz nenhuma das
+  duas coisas, e ficam o selo **Sem sinal** e o último sinal.
 - Mensageiro: as permissões; sem chave enquanto a conexão do WhatsApp não chega.
 - Negociador: **O que faz** · **Permissões** (com o limite por dia) · **Histórico**.
 - Meu agente: **O que faz** · **Conectar** (o endereço, como ativar e a ajuda).

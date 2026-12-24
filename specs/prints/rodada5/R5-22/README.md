@@ -30,5 +30,5 @@ mesmo modo. A tela de Agentes termina em cerca de 690 px no computador: cabe sem
 | Frase da seção sem "12 rodadas este mês" | O número está no cartão, na mesma tela; na frase, seria mais uma leitura por abertura de Ajustes | Mantida |
 | Regras fixas mais longas | São as de `REGRAS_FIXAS`, palavra por palavra as que o Negociador recebe | Mantidas |
 | Cartões de estilo com alturas diferentes | O seletor compartilhado do app não estica os cartões | Mantido |
-| Testar: caixa de texto e pergunta sugerida, com "Valores do teste" ao lado | Campos de hoje | Mantidos |
+| Testar: caixa de texto e pergunta sugerida, com o cartão "Valores do teste" abaixo da conversa | Campos de hoje | Mantidos |
 | Selo "não revelou o recuo" | Texto de hoje | Mantido |

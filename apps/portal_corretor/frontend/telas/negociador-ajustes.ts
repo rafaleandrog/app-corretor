@@ -168,7 +168,7 @@ export class PcAjustesNegociador extends LitElement {
         ${eq?.indisponivel || this.semMultiUsuario ? nothing : html`<urbi-botao variante="secundario" icone="fa-solid fa-user-plus" @click=${() => void this.convidar()}>Convidar negociador</urbi-botao>`}
       </urbi-linha>
       ${this.semMultiUsuario
-        ? html`<urbi-prosa papel="dica">Esta instalação não permite mais de uma pessoa por conta (política "contas multi-usuário" desligada): o Negociador IA conduz as negociações. Fale com a equipe da plataforma se precisar de um negociador humano.</urbi-prosa>`
+        ? html`<urbi-prosa papel="dica">Esta instalação não permite mais de uma pessoa por conta (política "contas multi-usuário" desligada): o negociador humano não está disponível. Fale com a equipe da plataforma se precisar de um negociador humano.</urbi-prosa>`
         : eq?.indisponivel ? nothing : html`<urbi-prosa papel="dica">${POLITICA_CONVITE} ${LIMITE_EVENTOS}</urbi-prosa>`}
       ${!eq
         ? html`<urbi-loading></urbi-loading>`
@@ -201,19 +201,37 @@ export class PcAjustesNegociador extends LitElement {
   }
 
   /**
+   * A pessoa gravada como padrão: `pronta` e `sem_papel` só com a lista lida; lendo, ou sem conseguir ler,
+   * `nao_sei`. Sem ela a negociação nova começa com a IA (backend/negociador-padrao.ts).
+   */
+  protected pessoaGravada(c: Config): 'nenhuma' | 'pronta' | 'sem_papel' | 'nao_sei' {
+    if (c.conduz_padrao !== 'humano' || !c.negociador_padrao_id) return 'nenhuma';
+    if (!this.equipe || this.equipe.indisponivel) return 'nao_sei';
+    return this.equipe.negociadores.some((n) => n.tem_papel && n.usuario_id === c.negociador_padrao_id) ? 'pronta' : 'sem_papel';
+  }
+
+  /**
    * Quem conduz as negociações novas (F3): o Negociador IA (padrão, D-94) ou uma pessoa que aceitou o
    * convite e já tem o papel negociador. A negociação nova já nasce atribuída a ela, que recebe o aviso.
    */
   protected quemConduz(c: Config) {
     const prontos = (this.equipe?.negociadores ?? []).filter((n) => n.tem_papel);
-    const atual = c.conduz_padrao === 'humano' && c.negociador_padrao_id ? `pessoa:${c.negociador_padrao_id}` : 'ia';
+    const gravada = this.pessoaGravada(c);
+    const atual = gravada === 'nenhuma' ? 'ia' : `pessoa:${c.negociador_padrao_id}`;
     const opcoes = [
       { valor: 'ia', rotulo: 'Negociador IA (padrão)' },
       ...prontos.map((n) => ({ valor: `pessoa:${n.usuario_id}`, rotulo: n.email })),
-      // A pessoa gravada que saiu da lista (perdeu o papel ou a conta): continua visível, com o aviso.
-      ...(atual !== 'ia' && !prontos.some((n) => `pessoa:${n.usuario_id}` === atual) ? [{ valor: atual, rotulo: 'Pessoa escolhida (sem o papel negociador agora)' }] : []),
+      // A pessoa gravada fora das prontas continua visível; o aviso, só com a lista lida.
+      ...(atual !== 'ia' && !prontos.some((n) => `pessoa:${n.usuario_id}` === atual)
+        ? [{ valor: atual, rotulo: gravada === 'sem_papel' ? 'Pessoa escolhida (sem o papel negociador agora)' : 'Pessoa escolhida' }]
+        : []),
     ];
-    const pessoa = atual !== 'ia';
+    const dicas = {
+      nenhuma: 'Toda negociação nova começa conduzida pelo Negociador IA; em cada uma, você assume quando quiser.',
+      pronta: 'Toda negociação nova já nasce atribuída a esta pessoa, que recebe um aviso. Ela conduz dentro do mandato, com as mesmas garantias do Negociador IA; o aceite final continua só seu.',
+      sem_papel: 'A pessoa escolhida está sem o papel negociador ou sem acesso ao app: por ora, as negociações novas começam com o Negociador IA.',
+      nao_sei: 'A pessoa escolhida recebe as negociações novas se tiver o papel negociador e acesso ao app; sem isso, elas começam com o Negociador IA.',
+    };
     return html`<urbi-select label="Conduz as negociações novas" valor=${atual} .opcoes=${opcoes} ?desabilitado=${this.salvando || !c.ligado}
         @urbi:select-change=${(e: CustomEvent) => {
           const v = String(e.detail.valor ?? 'ia');
@@ -222,9 +240,7 @@ export class PcAjustesNegociador extends LitElement {
         }}></urbi-select>
       <urbi-prosa papel="dica">${!c.ligado
         ? 'Desligado: nada entra sozinho e as negociações novas começam conduzidas por você.'
-        : pessoa
-          ? 'Toda negociação nova já nasce atribuída a esta pessoa, que recebe um aviso. Ela conduz dentro do mandato, com as mesmas garantias do Negociador IA; o aceite final continua só seu.'
-          : 'Toda negociação nova começa conduzida pelo Negociador IA; em cada uma, você assume quando quiser.'}</urbi-prosa>`;
+        : dicas[gravada]}</urbi-prosa>`;
   }
 
   /**
@@ -322,7 +338,10 @@ export class PcAjustesNegociador extends LitElement {
     const n = this.numeros;
     const conduz = !c.ligado
       ? 'As negociações novas começam conduzidas por você.'
-      : `As negociações novas começam com ${c.conduz_padrao === 'humano' ? 'uma pessoa da sua equipe' : 'o Negociador IA'}.`;
+      : this.pessoaGravada(c) === 'nenhuma'
+        ? 'As negociações novas começam com o Negociador IA.'
+        // Esta aba não lê a lista de pessoas: a frase vale com ou sem o papel.
+        : 'As negociações novas começam com a pessoa escolhida em Equipe, se ela puder receber; se não, com o Negociador IA.';
     return html`<urbi-card titulo="Quando ele entra" icone="fa-solid fa-bolt">
         <urbi-stack>
           ${GATILHOS_EM_USO.map(
@@ -579,7 +598,7 @@ export class PcAjustesEquipe extends PcAjustesNegociador {
             </urbi-stack>
             <urbi-badge cor=${c.ligado ? 'sucesso' : 'alerta'}>${c.ligado ? 'Ativo' : 'Pausado'}</urbi-badge>
           </urbi-linha>
-          ${comPessoa && c.ligado ? html`<urbi-prosa papel="dica">Hoje as negociações novas vão para uma pessoa da equipe.</urbi-prosa>` : nothing}
+          ${c.ligado && this.pessoaGravada(c) === 'pronta' ? html`<urbi-prosa papel="dica">Hoje as negociações novas vão para uma pessoa da equipe.</urbi-prosa>` : nothing}
           ${temPessoa || comPessoa
             ? this.quemConduz(c)
             : c.ligado ? nothing : html`<urbi-prosa papel="dica">Desligado: nada entra sozinho e as negociações novas começam conduzidas por você.</urbi-prosa>`}

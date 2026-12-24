@@ -69,7 +69,7 @@ window.banco = window.banco ?? {
     delegacoes: ${delegacoes('mensageiro')}, limite: null, uso_mes: null, versao: 0,
     conexao: { ativa: false, ultimo_sinal_em: null }, resumo_dia: { lidas: 17, resolvidas_sem_voce: 15, escaladas: 1, texto_fora_do_ar: window.fora ?? null } },
   porteiro: { modelo: 'porteiro', nome: 'Porteiro', estado: 'em_breve', pode_ligar: false, funcao: 'Lê tudo.', habilidades: [], contexto_liberado: [], nunca_entra: [], texto_estado: ${JSON.stringify(CARTAO_PORTEIRO.texto_estado)}, permissoes: [], delegacoes: [], limite: null, uso_mes: null, versao: 0,
-    conexao: window.semConexao ? { ativa: false, ultimo_sinal_em: null } : { ativa: true, ultimo_sinal_em: new Date().toISOString() }, resumo_dia: { lidas: window.semResumo ? null : 23, resolvidas_sem_voce: 18, escaladas: 2, texto_fora_do_ar: null } },
+    conexao: window.semConexao ? { ativa: false, ultimo_sinal_em: window.sinalAntigo ?? null } : { ativa: true, ultimo_sinal_em: new Date().toISOString() }, resumo_dia: { lidas: window.semResumo ? null : 23, resolvidas_sem_voce: 18, escaladas: 2, texto_fora_do_ar: null } },
 };
 const historico = Array.from({ length: 23 }, (_, i) => ({ em: new Date().toISOString(), negociacao_id: i, cliente_nome: 'Cliente ' + i, rotulo: 'Sugeriu contraproposta' }));
 window.urbiVerso = {
@@ -353,6 +353,13 @@ caso('Porteiro ainda sem conexão: mostra o texto de estado e não atribui a ele
   for (const t of ['Só classifica', 'Chega com a conexão dos agentes. Até lá, as entradas são classificadas pela regra do app.', 'Anota na linha do tempo o que aconteceu', 'Passa a decisão para você', 'Sempre que não cabe a um agente', 'Hoje: 23 lidas']) assert.ok(r.texto.includes(t), t);
   assert.doesNotMatch(r.texto, /sempre ligado|O Porteiro faz sempre/);
 }, { antes: { semConexao: true } });
+
+caso('Porteiro que já deu sinal e está sem: não diz que ainda chega nem que está funcionando', async (c) => {
+  await c.abrir('?aba=agentes&agente=porteiro');
+  const r = await c.ler();
+  for (const t of ['Não há o que ligar nem desligar.', 'Sempre que não cabe a um agente', 'Sem sinal', 'Último sinal:']) assert.ok(r.texto.includes(t), t);
+  assert.doesNotMatch(r.texto, /Chega com a conexão dos agentes|sempre ligado|O Porteiro faz sempre|Conectado/);
+}, { antes: { semConexao: true, sinalAntigo: '2026-01-01T12:00:00.000Z' } });
 
 caso('Porteiro conectado: diz que está sempre ligado, sem dizer que ainda chega', async (c) => {
   await c.abrir('?aba=agentes&agente=porteiro');

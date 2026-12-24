@@ -43,7 +43,13 @@ window.urbiVerso = {
       meu_perfil: { creci: window.comCreci ? 'DF-12345-F' : null, telefone: '61999990000' },
     };
     if (caminho === '/estudio/marca') return { cor_primaria: '#123456', cor_secundaria: '#abcdef', estilo: 'moderno', assinatura: null, logo_url: null, referencias: [] };
-    if (caminho === '/negociador/config') return { ligado: window.LIGADO ?? true, conduz_padrao: window.CONDUZ ?? 'ia', gatilhos: { etapa_proposta: true, pedido_desconto: true, reacao_preco: false, oferta_registrada: true }, estilo: 'cooperativo', instrucoes_corretor: null, versao: 0, ...(op?.body ? JSON.parse(op.body) : {}) };
+    if (caminho === '/negociador/config') return { ligado: window.LIGADO ?? true, conduz_padrao: window.CONDUZ ?? 'ia', negociador_padrao_id: window.PESSOA ?? null, gatilhos: { etapa_proposta: true, pedido_desconto: true, reacao_preco: false, oferta_registrada: true }, estilo: 'cooperativo', instrucoes_corretor: null, versao: 0, ...(op?.body ? JSON.parse(op.body) : {}) };
+    if (caminho === '/negociador/convites') return { convites: [] };
+    if (caminho === '/negociador/negociadores') {
+      if (window.PESSOAS === 'lendo') return new Promise(() => {});
+      if (window.PESSOAS === 'falha') throw new Error('Sem resposta.');
+      return { dados: window.PESSOAS ?? [] };
+    }
     if (caminho === '/negociador/objecoes') return { dados: [
       { categoria: 'preco', titulo: 'Preço', fala_cliente: 'Está caro', padrao: { pergunta_exploracao: 'P', resposta_base: 'R', proximo_passo: 'N' }, minha: null, usando: 'padrao' },
       { categoria: 'vou_pensar', titulo: 'Vou pensar', fala_cliente: 'Vou pensar', padrao: { pergunta_exploracao: 'P', resposta_base: 'R', proximo_passo: 'N' }, minha: { pergunta_exploracao: 'p', resposta_base: 'r', proximo_passo: 'n' }, usando: 'corretor' },
@@ -445,7 +451,7 @@ test('Negociador desligado: seção, Quando entra e Equipe dizem que o corretor 
     [false, 'ia', 'as negociações novas começam conduzidas por você.', 'As negociações novas começam conduzidas por você.'],
     [false, 'humano', 'as negociações novas começam conduzidas por você.', 'As negociações novas começam conduzidas por você.'],
     [true, 'ia', 'a IA conduz por padrão.', 'As negociações novas começam com o Negociador IA.'],
-    [true, 'humano', 'uma pessoa conduz por padrão.', 'As negociações novas começam com uma pessoa da sua equipe.'],
+    [true, 'humano', 'uma pessoa conduz por padrão.', 'começam com a pessoa escolhida em Equipe, se ela puder receber; se não, com o Negociador IA.'],
   ];
   for (const [ligado, conduz, naSecao, naAba] of casos) {
     await abrirAjustes(pw, async (pagina, ir) => {
@@ -465,7 +471,34 @@ test('Negociador desligado: seção, Quando entra e Equipe dizem que o corretor 
         assert.match(texto, /começam conduzidas por você/);
         assert.doesNotMatch(texto, deOutro);
       }
-    }, { LIGADO: ligado, CONDUZ: conduz });
+    }, { LIGADO: ligado, CONDUZ: conduz, PESSOA: conduz === 'humano' ? 7 : null });
+  }
+});
+
+test('Equipe: só a pessoa lida e pronta é anunciada; sem o papel, a IA e o motivo; sem a lista, nem um nem outro', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const lida = (tem_papel: boolean) => [{ usuario_id: 7, email: 'ana@exemplo.com', tem_papel }];
+  const nao_sei = /recebe as negociações novas se tiver o papel negociador e acesso ao app; sem isso, elas começam com o Negociador IA/;
+  const casos: [string, unknown, string, RegExp, RegExp][] = [
+    ['pronta', lida(true), 'ana@exemplo.com', /Hoje as negociações novas vão para uma pessoa.*já nasce atribuída a esta pessoa/, /sem o papel|por ora/],
+    ['sem o papel', lida(false), 'Pessoa escolhida (sem o papel negociador agora)', /está sem o papel negociador ou sem acesso ao app: por ora, as negociações novas começam com o Negociador IA/, /vão para uma pessoa|já nasce atribuída/],
+    ['fora da lista', [], 'Pessoa escolhida (sem o papel negociador agora)', /por ora, as negociações novas começam com o Negociador IA/, /vão para uma pessoa|já nasce atribuída/],
+    ['lendo', 'lendo', 'Pessoa escolhida', nao_sei, /vão para uma pessoa|já nasce atribuída|sem o papel|por ora/],
+    ['com falha', 'falha', 'Pessoa escolhida', nao_sei, /vão para uma pessoa|já nasce atribuída|sem o papel|por ora/],
+  ];
+  for (const [caso, pessoas, rotulo, diz, naoDiz] of casos) {
+    await abrirAjustes(pw, async (pagina, ir) => {
+      await ir('/ajustes?aba=equipe');
+      const texto: string = await pagina.evaluate(() => (window as any).profundo(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]')));
+      assert.match(texto, diz, caso);
+      assert.doesNotMatch(texto, naoDiz, caso);
+      const select = await pagina.evaluate(() => {
+        const s = (window as any).todos(document, 'urbi-select').find((x: any) => x.getAttribute('label') === 'Conduz as negociações novas');
+        return [s.getAttribute('valor'), s.opcoes.find((o: any) => o.valor === 'pessoa:7')?.rotulo];
+      });
+      assert.deepEqual(select, ['pessoa:7', rotulo], caso);
+    }, { CONDUZ: 'humano', PESSOA: 7, PESSOAS: pessoas });
   }
 });
 
