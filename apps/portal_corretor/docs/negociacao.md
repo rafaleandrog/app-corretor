@@ -566,7 +566,7 @@ não precisa de CRECI. Se você aceitar o acordo, o Negociador não sugere nem e
 (se ele estiver ligado nos ajustes).
 
 **Simulador:** o motor pode ser testado numa negociação fictícia (em Ajustes › Negociador,
-embaixo, no cartão **Testar**): você escreve a mensagem do comprador e vê a resposta e as
+na aba **Testar**): você escreve a mensagem do comprador e vê a resposta e as
 7 garantias marcadas (✓ ou ✗). Nada é gravado.
 
 **Sem IA:** há dois casos. Se a IA não está disponível na instância, o pedido de sugestão responde
