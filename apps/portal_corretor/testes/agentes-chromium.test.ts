@@ -477,6 +477,22 @@ caso('Atendente do site: as partes dele, as regras fixas escritas e o limite; o 
   assert.equal(await c.p.evaluate(() => (window as any).todos('pc-atendente-ajustes')[0] === (window as any).marca), true, 'a aba não é recriada');
 });
 
+// Abrir direto numa aba posterior e só depois visitar a anterior: a já montada não pode ser reaproveitada.
+for (const largura of [1440, 390]) {
+  caso(`Atendente aberto em Ajustes: visitar a aba anterior não recria a aba nem apaga o digitado (${largura}px)`, async (c) => {
+    await c.abrir('?aba=agentes&agente=atendente_site&secao=ajustes');
+    const saudacao = () => c.p.evaluate(() => (window as any).todos('urbi-textarea').find((x: any) => x.getAttribute('label') === 'Saudação').getAttribute('valor'));
+    await c.agir(() => {
+      const w = window as any;
+      w.marcas = [w.todos('[slot="ajustes"]')[0], w.todos('pc-atendente-ajustes')[0]];
+      w.todos('urbi-textarea').find((x: any) => x.getAttribute('label') === 'Saudação').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Oi, sou a Marina' } }));
+    });
+    for (const id of ['o-que-faz', 'historico', 'ajustes']) await c.aba(id);
+    assert.deepEqual(await c.p.evaluate(() => [(window as any).todos('[slot="ajustes"]')[0], (window as any).todos('pc-atendente-ajustes')[0]].map((e, i) => e === (window as any).marcas[i])), [true, true]);
+    assert.equal(await saudacao(), 'Oi, sou a Marina');
+  }, { largura });
+}
+
 caso('Meu agente: o que pode, o endereço e o pedido de ativação; nenhum campo para token; o apelido antigo abre', async (c) => {
   await c.abrir('?aba=agentes&agente=meu_agente');
   await c.p.evaluate(() => {

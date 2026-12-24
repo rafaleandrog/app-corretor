@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
+import { repeat } from 'lit/directives/repeat.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { CATALOGO_AGENTES, DICA_CUSTO, MODELOS_AGENTE, ROTULO_ESTADO, type EstadoAgente, type ModeloAgente } from '../../comum/agentes';
 import './agentes-conectar.js';
@@ -621,7 +622,7 @@ export class PcAjustesAgentes extends ControlesDeAgente {
         ? this.conteudo(a, partes[0])
         : html`<urbi-abas .abas=${partes.map((id) => ({ id, label: ROTULO_PARTE[id] }))} ativa=${this.parte}
             @urbi:aba-selecionar=${(e: CustomEvent) => this.trocarParte(String(e.detail.id))}>
-            ${partes.filter((p) => this.visitadas.has(p)).map((p) => (celular()
+            ${repeat(partes.filter((p) => this.visitadas.has(p)), (p) => p, (p) => (celular()
               ? html`<urbi-stack slot=${p}>${this.conteudo(a, p)}</urbi-stack>`
               : html`<urbi-hospedeiro slot=${p}>${this.conteudo(a, p)}</urbi-hospedeiro>`))}
           </urbi-abas>`;

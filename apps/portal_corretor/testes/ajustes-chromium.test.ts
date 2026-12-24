@@ -657,3 +657,39 @@ test('Funil no Chromium: salvar um funil não apaga o rascunho do outro; um atal
     await navegador.close();
   }
 });
+
+// Abrir direto em Testar e só depois visitar as abas anteriores: o painel já montado não pode ser reaproveitado.
+for (const largura of [1440, 390]) {
+  test(`Ajustes no Chromium: Negociador aberto em Testar, visitar as abas anteriores não recria a aba nem apaga o digitado (${largura}px)`, async (t) => {
+    const pw = playwright();
+    if (!pw) return t.skip('Playwright não instalado neste ambiente');
+    const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
+    const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${PROFUNDO}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
+    const navegador = await pw.chromium.launch();
+    try {
+      const pagina = await navegador.newPage({ viewport: { width: largura, height: 900 } });
+      const erros: string[] = [];
+      pagina.on('pageerror', (e: Error) => erros.push(e.message));
+      await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+      const esperar = () => pagina.waitForTimeout(80);
+      const aba = async (id: string) => {
+        await pagina.evaluate((i: string) => (window as any).todos(document, 'urbi-abas')[0].dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id: i } })), id);
+        await esperar();
+      };
+      await pagina.goto(`${ORIGEM}/portal_corretor/ajustes?aba=negociador&secao=testar`);
+      await esperar();
+      await pagina.evaluate(() => {
+        const w = window as any;
+        w.marcas = [w.todos(document, '[slot="testar"]')[0], w.todos(document, 'pc-negociador-teste')[0]];
+        w.todos(document, 'urbi-textarea').find((x: any) => x.getAttribute('label') === 'Escreva como comprador').dispatchEvent(new CustomEvent('urbi:input-change', { detail: { valor: 'Aceita 1,3 milhão?' } }));
+      });
+      await esperar();
+      for (const id of ['estilo', 'entra', 'instrucoes', 'testar']) await aba(id);
+      assert.deepEqual(await pagina.evaluate(() => [(window as any).todos(document, '[slot="testar"]')[0], (window as any).todos(document, 'pc-negociador-teste')[0]].map((e, i) => e === (window as any).marcas[i])), [true, true]);
+      assert.equal(await pagina.evaluate(() => (window as any).todos(document, 'urbi-textarea').find((x: any) => x.getAttribute('label') === 'Escreva como comprador').getAttribute('valor')), 'Aceita 1,3 milhão?');
+      assert.deepEqual(erros, [], 'sem erro de página');
+    } finally {
+      await navegador.close();
+    }
+  });
+}

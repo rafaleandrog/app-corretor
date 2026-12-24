@@ -1,6 +1,7 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
+import { repeat } from 'lit/directives/repeat.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { ESTILOS, LIMITE_INSTRUCOES } from '../../comum/negociacao';
 import { PROMPT_PARTE_2_PADRAO, REGRAS_FIXAS } from '../../comum/negociador';
@@ -440,7 +441,7 @@ export class PcAjustesNegociador extends LitElement {
       ${this.situacao(c)}
       <urbi-abas .abas=${ABAS.map((id) => ({ id, label: ROTULO_ABA[id] }))} ativa=${ativa}
         @urbi:aba-selecionar=${(e: CustomEvent) => (abaNaUrl(String(e.detail.id), CHAVE_ABA), this.requestUpdate())}>
-        ${ABAS.filter((a) => this.visitadas.has(a)).map((a) => (celular()
+        ${repeat(ABAS.filter((a) => this.visitadas.has(a)), (a) => a, (a) => (celular()
           ? html`<urbi-stack slot=${a}>${this.conteudo(a, c)}</urbi-stack>`
           : html`<urbi-hospedeiro slot=${a}>${this.conteudo(a, c)}</urbi-hospedeiro>`))}
       </urbi-abas>
