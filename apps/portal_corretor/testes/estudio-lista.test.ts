@@ -9,6 +9,7 @@ import {
   filtroValido,
   formatoDaPeca,
   numerosDaPeca,
+  fraseDoEstudio,
   numerosDoAlto,
   pecaAberta,
   pecasDoFiltro,
@@ -113,4 +114,19 @@ test('Nova peça: o "O que destacar" vai como pedido; vazio, sem a chave; o rest
   assert.deepEqual(corpoNovaPeca({ imovel_id: '5', formato: 'story', destaque: '   ' }), { imovel_id: 5, formatos: ['story'], objetivo: 'novo_imovel' });
   assert.equal(corpoNovaPeca({ imovel_id: 5, formato: 'xx' }).formatos[0], 'post_4x5');
   assert.equal(corpoNovaPeca({ imovel_id: 5, destaque: 'x'.repeat(2000) }).pedido?.length, 1000);
+});
+
+test('Nova peça de um tema livre: sem imóvel, objetivo "destaque", o tema e o destaque no pedido', () => {
+  assert.deepEqual(corpoNovaPeca({ tema: ' Dicas para financiar. ', destaque: 'FGTS', formato: 'story', imovel_id: 5 }), { formatos: ['story'], objetivo: 'destaque', pedido: 'Dicas para financiar. FGTS' });
+  assert.equal(corpoNovaPeca({ tema: 'x'.repeat(2000) }).pedido?.length, 1000);
+});
+
+test('a frase do cabeçalho: quem espera, o que saiu no mês e os contatos; sem o resumo da rota, nunca um zero inventado', () => {
+  assert.equal(fraseDoEstudio([peca(1), peca(2)], null), '2 peças esperam você.');
+  assert.equal(fraseDoEstudio([], undefined), 'Nenhuma peça espera você.');
+  assert.equal(
+    fraseDoEstudio([peca(1)], { publicadas: 1, contatos_das_pecas: { num: 2, den: 6, texto: '2 de 6 · poucos casos' } }),
+    '1 peça espera você. 1 publicada este mês. Contatos pelo link das peças: 2 de 6 · poucos casos.',
+  );
+  assert.equal(fraseDoEstudio([], { publicadas: 0 }), 'Nenhuma peça espera você. Nenhuma publicada este mês.');
 });

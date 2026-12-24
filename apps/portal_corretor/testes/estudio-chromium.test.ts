@@ -1349,3 +1349,34 @@ test('Estúdio no Chromium: Baixar as imagens baixa cada uma como {codigo}-{form
     await navegador.close();
   }
 });
+
+test('Estúdio no Chromium: no celular a peça é página, o Voltar do cabeçalho guarda o filtro; nada de style= na tela', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  try {
+    await pagina.setViewportSize({ width: 390, height: 844 });
+    await pagina.goto(`${ORIGEM}/portal_corretor/estudio?filtro=esperam`);
+    await pagina.waitForTimeout(150);
+    const ver = () =>
+      pagina.evaluate(() => {
+        const w = window as any;
+        const c = w.estudio.cabecalho();
+        return { listas: w.$qa('urbi-lista').length, cartoes: w.$qa('urbi-card').map((x: any) => x.getAttribute('titulo')).filter(Boolean), comStyle: w.$qa('[style]').filter((x: any) => x.localName.startsWith('urbi-')).length, titulo: c.titulo, voltar: c.voltar?.sub ?? null };
+      });
+    const lista: any = await ver();
+    assert.equal(lista.listas, 1);
+    assert.equal(lista.titulo, 'Estúdio');
+    assert.equal(lista.voltar, null);
+    await pagina.evaluate(() => (window as any).estudio.abrirPeca(12));
+    await pagina.waitForTimeout(150);
+    const peca: any = await ver();
+    assert.equal(peca.listas, 0, 'a lista não divide a tela com a peça');
+    assert.deepEqual(peca.cartoes, ['Arte', 'Legenda', 'Publicação']);
+    assert.equal(peca.titulo, 'Casa no Lago Sul');
+    assert.equal(peca.voltar, '/estudio?filtro=esperam');
+    assert.equal(peca.comStyle, 0);
+  } finally {
+    await navegador.close();
+  }
+});
