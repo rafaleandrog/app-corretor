@@ -19,7 +19,7 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/estudio', titulo: 'Estúdio', acoes: ['Novo'], mais: ['Novo'] },
   { endereco: '/pagina', titulo: 'Página', acoes: [] },
   { endereco: '/numeros', titulo: 'Início', acoes: ['Mais ações'], mais: ['Exportar CSV'] },
-  { endereco: '/numeros?relatorio=funil', titulo: 'Números', acoes: [] },
+  { endereco: '/numeros?relatorio=funil', titulo: 'Números', acoes: [], voltar: 'Conversão' },
   { endereco: '/ajustes', titulo: 'Ajustes', acoes: [] },
   // R5-21: no celular, a seção é uma página, com o nome dela e o Voltar "Ajustes".
   { endereco: '/ajustes?aba=agentes', titulo: 'Ajustes', noCelular: 'Agentes', acoes: [] },
