@@ -1,6 +1,7 @@
 import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
+import { normalizarTermo } from '../comum/busca';
 import {
   CANAIS,
   conferirLimiteAbertas,
@@ -216,9 +217,24 @@ crmRotas.get(
       if (!ids.length) return res.json({ dados: [], total: 0, ...(pagina === 1 ? { estados: contagemDeEstados(contaInteira!) } : {}) });
       filtros.id = ids.join(',');
     }
+    // Telefone como a tela o mostra (#494): `busca_ou` leva um termo só, então os dígitos vão à coluna de telefone e o
+    // texto (sem o "+" inicial) a nome e e-mail. Só se algo casar por nome ou e-mail os ids dos dois lados se somam;
+    // senão a própria listagem busca no telefone, sem varrer os contatos que casam por ele.
+    const telefone = normalizarTermo(busca)?.telefone;
+    const texto = busca.replace(/^\+/, '');
+    let busca_ou = busca ? { colunas: ['nome', 'email', 'telefone'], termo: texto } : undefined;
+    if (telefone) {
+      const porTexto = await req.dados!.varrerTudo('contatos', { filtros, busca_ou: { colunas: ['nome', 'email'], termo: texto } });
+      busca_ou = { colunas: ['telefone'], termo: telefone };
+      if (porTexto.length) {
+        const porTelefone = await req.dados!.varrerTudo('contatos', { filtros, busca_ou });
+        filtros.id = [...new Set([...porTelefone, ...porTexto].map((c) => Number(c.id)))].join(',');
+        busca_ou = undefined;
+      }
+    }
     const r = await req.dados!.listar('contatos', {
       filtros,
-      busca_ou: busca ? { colunas: ['nome', 'email', 'telefone'], termo: busca.replace(/^\+/, '') } : undefined,
+      busca_ou,
       ordenar: 'nome',
       ordem: 'asc',
       pagina,
