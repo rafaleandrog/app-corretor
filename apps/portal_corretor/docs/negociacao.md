@@ -83,7 +83,8 @@ recusada, a proposta não tem mais prazo). No **⋯**:
 Uma oferta do cliente registrada à mão enquanto se esperava por ele devolve a vez ao corretor: a negociação passa a
 "aguardando o corretor", a tabela mostra **Você** em "A vez é de", ela entra em **Aguardando você** e nos que esperam você
 no Início, e a ficha do cliente a mostra no **Próximo passo**. Nenhum outro registro à mão muda de quem é a vez: nem a
-resposta do vendedor, nem a proposta do proprietário (a decisão dele se registra no cartão, ver
+resposta do vendedor, nem a proposta do proprietário (a decisão dele registrada no cartão, essa sim, devolve a vez ao
+corretor, na recusa ou na contraproposta; o aceite encerra a negociação: ver
 [Decisão do proprietário](#decisão-do-proprietário-e-encerramento)); a vez volta ao cliente quando você envia uma
 contraproposta. Na página dessa oferta, o negociador humano lê "a vez é sua" só se é ele quem conduz; senão, "a vez é do
 corretor".
@@ -195,8 +196,8 @@ tem uma negociação em andamento por vez):
 3. senão (por exemplo, o negócio dele já negocia outro imóvel), o app abre um negócio novo do cliente
    para esse imóvel e avisa. A oferta nunca é gravada na negociação de outro imóvel.
 
-Depois abre a negociação. Aberta a partir da ficha de um cliente, se a tela passar à de outro cliente com o formulário
-aberto, nada é enviado.
+Depois abre a negociação. Aberta a partir da ficha de um cliente, se a tela passar à ficha de outro cliente com o
+formulário aberto, nada é enviado.
 
 Na ficha do cliente, aba **Negócio**, o cartão **Negociação** abre a negociação em andamento (a mais recente) com o
 imóvel, a última oferta, de quem é a vez e quem negocia; as outras ficam uma por linha, com **Abrir**. No pé do cartão,

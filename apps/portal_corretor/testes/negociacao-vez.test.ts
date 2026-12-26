@@ -88,6 +88,7 @@ test('nova contraproposta enviada depois da oferta à mão: a vez volta ao clien
   cena(async (c) => {
     await c.contra();
     await c.oferta();
+    assert.equal(c.linha().estado, 'aguardando_corretor');
     await c.contra('portal', 94_800_000);
     assert.equal(c.linha().estado, 'aguardando_cliente');
   }));
