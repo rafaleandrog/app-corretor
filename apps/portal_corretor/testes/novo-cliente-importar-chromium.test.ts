@@ -483,3 +483,51 @@ test('Importar: arquivo sem linhas e coluna do nome faltando mostram a frase de 
     assert.match(r.texto, /Escolha qual coluna da planilha tem o nome do contato\./);
     assert.deepEqual(r.botoes, ['Importar 0 contatos', 'Cancelar']);
   }));
+
+// #495: dois arquivos em seguida. Vale o último escolhido, qualquer que seja a ordem das leituras.
+for (const ordem of [['b', 'a'], ['a', 'b']] as const)
+  test(`Importar: dois arquivos em seguida, leitura termina na ordem ${ordem.join(', ')}; a prévia é a do segundo`, (t) =>
+    cenario(t, '/clientes/importar', async (p) => {
+      await p.evaluate(() => {
+        const w = window as any;
+        const tela = w.achar('pc-tela-importar');
+        w.ler = {};
+        for (const [id, nome] of [['a', 'Ana'], ['b', 'Bia']]) {
+          const bytes = new TextEncoder().encode(`nome,telefone\n${nome},61999990000\n`);
+          const arquivo = { name: `${id}.csv`, arrayBuffer: () => new Promise((r) => (w.ler[id] = () => r(bytes.buffer))) };
+          void tela.escolher({ detail: { arquivo } });
+        }
+      });
+      // Com a leitura em voo, não há o que importar.
+      const texto = () => p.evaluate(() => (window as any).achar('pc-importar-regras').shadowRoot.textContent.replace(/\s+/g, ' '));
+      assert.doesNotMatch(await texto(), /Importar \d/);
+      for (const id of ordem) {
+        await p.evaluate((i: string) => (window as any).ler[i](), id);
+        await esperar(p);
+      }
+      const tela = await p.evaluate(() => {
+        const r = (window as any).achar('pc-tela-importar').shadowRoot;
+        return { texto: r.textContent.replace(/\s+/g, ' '), nomes: r.querySelector('urbi-tabela')?.linhas.map((l: any) => l.nome) ?? null };
+      });
+      assert.match(tela.texto, /b\.csv/);
+      assert.deepEqual(tela.nomes, ['Bia']);
+    }));
+
+test('Importar: arquivo trocado e depois limpo com a leitura em voo não reaparece; o mesmo ao trocar a fonte', (t) =>
+  cenario(t, '/clientes/importar', async (p) => {
+    for (const desistir of ['limpar', 'fonte']) {
+      await p.evaluate(async (como: string) => {
+        const w = window as any;
+        const tela = w.achar('pc-tela-importar');
+        const bytes = new TextEncoder().encode('nome,telefone\nAna,61999990000\n');
+        let ler!: () => void;
+        const feito = tela.escolher({ detail: { arquivo: { name: 'a.csv', arrayBuffer: () => new Promise((r) => (ler = () => r(bytes.buffer))) } } });
+        if (como === 'limpar') void tela.escolher({ detail: { arquivo: null } });
+        else tela.fonte('vcard');
+        ler();
+        await feito;
+      }, desistir);
+      await esperar(p);
+      assert.doesNotMatch(await p.evaluate(() => (window as any).achar('pc-tela-importar').shadowRoot.textContent), /a\.csv/, desistir);
+    }
+  }));

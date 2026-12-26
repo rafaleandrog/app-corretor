@@ -383,6 +383,8 @@ crmRotas.post(
       // Papel ausente na planilha não é dado: não sobrescreve o de quem já existe.
       const semPapel = bruta?.papeis === undefined || bruta?.papeis === null || bruta?.papeis === '';
       if (semPapel) delete v.dados.papeis;
+      // Temperatura que veio na planilha é escolha do corretor, como no cadastro à mão (#495).
+      const temperatura = (v.dados.temperatura ?? null) as 'frio' | 'morno' | 'quente' | null;
       try {
         // Duplicata por telefone; se o telefone não achar ninguém (ou não houver), pelo e-mail (spec 12.1).
         const existente =
@@ -392,18 +394,33 @@ crmRotas.post(
         if (!existente) {
           // Importado entra sem consentimento registrado (12.1); o corretor registra na ficha.
           // A data da importação conta como último contato, para o filtro "parados há N dias" o alcançar.
-          const c = await dados.criar('contatos', { papeis: 'comprador', ...v.dados, responsavel_id: eu(req), origem_id, ultimo_contato_em: agora() });
+          const criar = async (d: HelperDados) => {
+            const criado = await d.criar('contatos', { papeis: 'comprador', ...v.dados, responsavel_id: eu(req), origem_id, ultimo_contato_em: agora() });
+            if (temperatura) await classificarManual(d, Number(criado.id), temperatura, null);
+            return criado;
+          };
+          // Com temperatura são duas gravações: na mesma transação, para a linha não ficar sem autor.
+          const c = temperatura ? await dados.transaction(criar) : await criar(dados);
           await registrar(dados, req, { tipo: 'contato.importado', alvo_tipo: 'contato', alvo_id: c.id, contato_id: c.id, resumo: `Importado de ${arquivo ?? 'planilha'}` });
           // Como no cadastro: sem temperatura na planilha, a regra classifica (frio, morno, quente, com motivo; #233).
-          if (!v.dados.temperatura) await reclassificar(dados, c.id);
+          if (!temperatura) await reclassificar(dados, c.id);
           relatorio.criados++;
         } else if (modo === 'pular') {
           relatorio.pulados++;
         } else {
           const novos: Record<string, unknown> = Object.fromEntries(
-            Object.entries(v.dados).filter(([k, val]) => val !== null && (modo === 'sobrescrever' || existente[k] === null || existente[k] === '')),
+            Object.entries(v.dados).filter(([k, val]) => k !== 'temperatura' && val !== null && (modo === 'sobrescrever' || existente[k] === null || existente[k] === '')),
           );
-          if (Object.keys(novos).length) await dados.atualizar('contatos', existente.id, novos);
+          // Completar só troca a temperatura vazia ou posta pela regra. A mesma escolha de novo não entra no histórico.
+          const troca =
+            temperatura &&
+            (modo === 'sobrescrever' || !existente.temperatura || existente.temperatura_autor === 'regra') &&
+            !(existente.temperatura === temperatura && existente.temperatura_autor === 'corretor');
+          const unir = async (d: HelperDados) => {
+            if (Object.keys(novos).length) await d.atualizar('contatos', existente.id, novos);
+            if (troca) await classificarManual(d, Number(existente.id), temperatura, null);
+          };
+          await (troca ? dados.transaction(unir) : unir(dados));
           relatorio.unidos++;
         }
       } catch (e) {
