@@ -4,7 +4,7 @@ import { montar, ORIGEM, playwright } from './apoio-app-chromium';
 
 // Cruzar os 900 px com o app inteiro montado: a tela preservada (#505) fica com a mesma forma que teria aberta direto
 // naquela largura, nos dois sentidos, sem reler nada e sem recriar o que guarda estado. A forma é a árvore que o app
-// desenha (etiquetas, `rows` e textos), atravessando as sombras. Sem Playwright, pula.
+// desenha (etiquetas, os atributos que mudam a forma e os textos), atravessando as sombras. Sem Playwright, pula.
 
 const LARGO = { width: 1440, height: 900 };
 const ESTREITO = { width: 820, height: 1180 };
@@ -69,12 +69,13 @@ function preparo() {
   MediaQueryList.prototype.addEventListener = function (this: MediaQueryList, ...a: any) { w.ouvintes++; return (ligar as any).apply(this, a); } as any;
   MediaQueryList.prototype.removeEventListener = function (this: MediaQueryList, ...a: any) { w.ouvintes--; return (soltar as any).apply(this, a); } as any;
 
+  const DE_FORMA = ['slot', 'rows', 'expandir', 'sem-expandir', 'aninhado', 'papel-layout', 'papel-host', 'papel-fill'];
   w.forma = (sel?: string) => {
     const linhas: string[] = [];
     const andar = (n: any, nivel: number) => {
       const recuo = ' '.repeat(nivel);
       if (n.nodeType === 3 && n.textContent.trim()) linhas.push(recuo + n.textContent.trim().replace(/\s+/g, ' '));
-      if (n.nodeType === 1 && n.localName !== 'style') linhas.push(`${recuo}<${n.localName}${n.getAttribute('rows') ? ` rows=${n.getAttribute('rows')}` : ''}>`);
+      if (n.nodeType === 1 && n.localName !== 'style') linhas.push(`${recuo}<${[n.localName, ...DE_FORMA.filter((a) => n.hasAttribute(a)).map((a) => `${a}=${n.getAttribute(a)}`)].join(' ')}>`);
       for (const f of [...(n.shadowRoot?.childNodes ?? []), ...n.childNodes]) andar(f, nivel + 1);
     };
     andar(sel ? w.achar(sel) : w.app, 0);
@@ -174,21 +175,56 @@ test('Testar do Negociador: girar, ida e volta, mantém os seis campos, a conver
   }
 });
 
-test('Ajustes do Atendente, dentro do agente aberto: girar não recria o formulário', async (t) => {
+test('Ajustes do Atendente, dentro do agente aberto: girar, ida e volta, mantém o texto e o mesmo campo', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  const { navegador, pagina } = await abrir(pw, '/ajustes?aba=agentes&agente=atendente_site&secao=ajustes', LARGO);
-  try {
-    assert.equal(await pagina.evaluate(() => !!((window as any).painel = (window as any).achar('pc-atendente-ajustes'))), true);
-    const antes = await quantas(pagina);
-    for (const viewport of [ESTREITO, LARGO]) {
-      await pagina.setViewportSize(viewport);
-      await esperar(pagina);
-      assert.equal(await pagina.evaluate(() => (window as any).painel === (window as any).achar('pc-atendente-ajustes')), true);
+  for (const [de, para] of [[LARGO, ESTREITO], [ESTREITO, LARGO]]) {
+    const { navegador, pagina, erros } = await abrir(pw, '/ajustes?aba=agentes&agente=atendente_site&secao=ajustes', de);
+    try {
+      await pagina.evaluate(() => {
+        const w = window as any;
+        w.campo = w.achar('urbi-textarea[label="Saudação"]');
+        w.campo.caixa.focus();
+      });
+      await pagina.keyboard.type('Oi, que bom ver você');
+      const antes = await quantas(pagina);
+      for (const viewport of [para, de]) {
+        await pagina.setViewportSize(viewport);
+        await esperar(pagina);
+        const onde = `${de.width}, agora em ${viewport.width}`;
+        const agora = await pagina.evaluate(() => {
+          const c = (window as any).achar('urbi-textarea[label="Saudação"]');
+          return { mesmo: c === (window as any).campo, texto: c?.caixa.value, foco: c?.shadowRoot.activeElement === c?.caixa };
+        });
+        assert.deepEqual(agora, { mesmo: true, texto: 'Oi, que bom ver você', foco: true }, onde);
+      }
+      assert.equal(await quantas(pagina), antes, 'nada é lido nem gravado por girar');
+      assert.deepEqual(erros, []);
+    } finally {
+      await navegador.close();
     }
-    assert.equal(await quantas(pagina), antes, 'nada é relido');
-  } finally {
-    await navegador.close();
+  }
+});
+
+test('Ajustes com abas: todo filho do slot de `urbi-abas` declara o seu papel, nas duas larguras', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const endereco of ['/ajustes?aba=negociador&secao=testar', '/ajustes?aba=agentes&agente=negociador&secao=permissoes']) {
+    const { navegador, pagina } = await abrir(pw, endereco, LARGO);
+    try {
+      for (const viewport of [LARGO, ESTREITO]) {
+        await pagina.setViewportSize(viewport);
+        await esperar(pagina);
+        // Sem papel, a plataforma pinta o contorno vermelho (ui.md § Papéis de UI). Os dois primitivos o declaram sozinhos.
+        const filhos: { nome: string; papeis: string[] }[] = await pagina.evaluate(() =>
+          [...(window as any).achar('urbi-abas').children].map((f: any) => ({ nome: f.localName, papeis: f.getAttributeNames().filter((a: string) => /^papel-(layout|host|fill)$/.test(a)) })));
+        assert.ok(filhos.length, 'há uma aba aberta');
+        const semPapel = filhos.filter((f) => !['urbi-stack', 'urbi-hospedeiro'].includes(f.nome) && f.papeis.length !== 1);
+        assert.deepEqual(semPapel, [], `${endereco} em ${viewport.width}`);
+      }
+    } finally {
+      await navegador.close();
+    }
   }
 });
 

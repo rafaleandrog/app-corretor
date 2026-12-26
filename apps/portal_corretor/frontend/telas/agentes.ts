@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
@@ -361,11 +361,15 @@ export function partesDoAgente(a: AgenteTela): Parte[] {
 
 /**
  * O conteúdo de uma aba: com o respiro do hospedeiro no computador, sem ele no celular. O conteúdo é filho deste elemento
- * e chega por `<slot>`: cruzar os 900 px troca só o invólucro, e o que foi digitado na aba continua.
+ * e chega por `<slot>`: cruzar os 900 px troca só o invólucro, e o que foi digitado na aba continua. Declara o papel de
+ * hospedeiro de fluxo, como o `urbi-hospedeiro` que ele desenha: o `urbi-abas` dá a estrutura (ui.md § Papéis de UI).
  */
 @customElement('pc-aba-ajustes')
 export class PcAbaAjustes extends LitElement {
-  static styles = css`:host { display: block; }`;
+  connectedCallback() {
+    super.connectedCallback();
+    this.toggleAttribute('papel-host', true);
+  }
 
   render() {
     return celular() ? html`<urbi-stack><slot></slot></urbi-stack>` : html`<urbi-hospedeiro><slot></slot></urbi-hospedeiro>`;

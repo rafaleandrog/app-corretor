@@ -79,6 +79,19 @@ const CASOS: Caso[] = [
 ];
 
 const esperar = (p: any, ms = 200) => p.waitForTimeout(ms);
+/** O valor vivo de todo campo da página, em qualquer sombra: o que se digitou não aparece no texto nem nos atributos. */
+const digitados = (p: any): Promise<string[]> =>
+  p.evaluate(() => {
+    const valores: string[] = [];
+    const andar = (raiz: ParentNode) => {
+      for (const e of raiz.querySelectorAll('*')) {
+        if (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement) valores.push(e.value);
+        if (e.shadowRoot) andar(e.shadowRoot);
+      }
+    };
+    andar(document);
+    return valores;
+  });
 const valor = (p: any, campo: string) => p.evaluate((s: string) => (window as any).achar(s)?.caixa.value ?? null, campo);
 /** O foco está no MESMO campo em que se digitou (`digitar` o guarda em `window.campo`), e não em outro qualquer. */
 const focoNoCampo = (p: any): Promise<boolean> =>
@@ -106,6 +119,7 @@ async function digitar(p: any, campo: string) {
   await p.keyboard.press('Control+A');
   await p.keyboard.type(TEXTO);
   assert.equal(await valor(p, campo), TEXTO);
+  assert.ok((await digitados(p)).includes(TEXTO), 'a busca pelos campos o encontra');
 }
 
 for (const caso of CASOS) {
@@ -147,6 +161,7 @@ for (const caso of CASOS) {
         assert.notEqual(agora, null, `${onde}: o campo está na tela`);
         assert.notEqual(agora, TEXTO, onde);
         assert.ok(!((await pagina.evaluate(() => (window as any).tudo())) as string).includes(TEXTO), `${onde}: em lugar nenhum`);
+        assert.ok(!(await digitados(pagina)).some((v) => v.includes(TEXTO)), `${onde}: em campo nenhum`);
       };
       if (caso.outro) {
         await digitar(pagina, caso.campo);
