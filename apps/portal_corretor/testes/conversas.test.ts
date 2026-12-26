@@ -282,7 +282,8 @@ test('busca por imóvel e aviso de limite da caixa', async () => {
     const d = banco.dados(100);
     for (let i = 0; i < antes.limite; i++) {
       const c = await d.criar('contatos', { nome: `C${i}`, telefone: `+55619${String(100000 + i)}` });
-      await d.criar('conversas', { contato_id: c.id, canal: 'registro', atendido_por: 'humano', estado: 'aberta', nao_entendidas: 0, nao_lidas: 0, ultima_mensagem_em: new Date(Date.now() + (i + 1) * 1000).toISOString() });
+      // Datas fixas, um dia por conversa: a ordem não depende do relógio, e o dia da semana contraria a cronologia.
+      await d.criar('conversas', { contato_id: c.id, canal: 'registro', atendido_por: 'humano', estado: 'aberta', nao_entendidas: 0, nao_lidas: 0, ultima_mensagem_em: new Date(Date.UTC(2099, 0, 1 + i, 12)).toISOString() });
     }
     const depois = (await chamar('GET', '/conversas')).corpo;
     assert.equal(depois.limite_atingido, true);
@@ -294,6 +295,62 @@ test('busca por imóvel e aviso de limite da caixa', async () => {
     assert.equal((await chamar('GET', '/conversas?q=lago')).corpo.total, 1);
     const ordem = (await chamar('GET', '/conversas?q=C1')).corpo.dados.map((c: { ultima_mensagem_em: string }) => c.ultima_mensagem_em);
     assert.deepEqual(ordem, [...ordem].sort().reverse(), 'ordenada da mais recente para a mais antiga');
+  });
+});
+
+// Issue #494: o telefone como a tela o mostra, e o código de imóvel ("101-2").
+const TELEFONES = ['(61) 90000-1101', '90000-1101', '+55 61 90000-1101', '61900001101'];
+
+test('busca por telefone como a tela o mostra acha a conversa, dentro e fora da janela; o código "101-2" continua', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const ana = (await chamar('POST', '/contatos', { nome: 'Ana', telefone: '+5561900001101' })).corpo;
+    const bia = (await chamar('POST', '/contatos', { nome: 'Bia', telefone: '+5561900002202' })).corpo;
+    await chamar('POST', '/conversas', { contato_id: ana.id });
+    await chamar('POST', '/conversas', { contato_id: bia.id });
+    const im = (await chamar('POST', '/imoveis', { tipo: 'casa', titulo: 'Casa do Lago', codigo: '101-2', bairro: 'Lago Sul', cidade: 'Brasília', preco_c: 145000000 })).corpo;
+    assert.equal(im.codigo, '101-2');
+    await banco.dados(100).criar('envios', { contato_id: bia.id, imovel_id: im.id, tipo: 'imovel', canal: 'whatsapp', enviado_em: '2026-01-01T12:00:00Z' });
+    const nomes = async (q: string) => ((await chamar('GET', `/conversas?q=${encodeURIComponent(q)}`)).corpo.dados as { contato_nome: string }[]).map((c) => c.contato_nome);
+    for (const q of TELEFONES) assert.deepEqual(await nomes(q), ['Ana'], q);
+    assert.deepEqual(await nomes('101-2'), ['Bia'], 'pelo código do imóvel enviado');
+    assert.deepEqual(await nomes('an'), ['Ana']);
+    // Fora da janela da caixa, a busca ainda vai ao banco.
+    const d = banco.dados(100);
+    const antiga = banco.linhas('conversas');
+    for (const c of antiga) c.ultima_mensagem_em = '2020-01-01T12:00:00.000Z';
+    const limite = (await chamar('GET', '/conversas')).corpo.limite as number;
+    for (let i = 0; i < limite; i++) {
+      const c = await d.criar('contatos', { nome: `C${i}`, telefone: `+55618${String(1000000 + i)}` });
+      await d.criar('conversas', { contato_id: c.id, canal: 'registro', atendido_por: 'humano', estado: 'aberta', nao_entendidas: 0, nao_lidas: 0, ultima_mensagem_em: '2099-01-01T12:00:00.000Z' });
+    }
+    for (const q of TELEFONES) assert.deepEqual(await nomes(q), ['Ana'], `fora da janela: ${q}`);
+  });
+});
+
+test('busca por telefone com mais de 200 casando no banco: a conversa da caixa que ficou fora dos 200 continua aparecendo (#494)', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const d = banco.dados(100);
+  for (let i = 0; i < 200; i++) await d.criar('contatos', { nome: `C${i}`, telefone: `+55619777${String(i).padStart(5, '0')}` });
+  const alvo = await d.criar('contatos', { nome: 'Alvo', telefone: '+5561977799999' });
+  await d.criar('conversas', { contato_id: alvo.id, canal: 'registro', atendido_por: 'humano', estado: 'aberta', nao_entendidas: 0, nao_lidas: 0, ultima_mensagem_em: '2026-01-01T12:00:00.000Z' });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const dados = (await chamar('GET', `/conversas?q=${encodeURIComponent('(61) 9777')}`)).corpo.dados as { contato_nome: string }[];
+    assert.deepEqual(dados.map((c) => c.contato_nome), ['Alvo']);
+  });
+});
+
+test('busca sem filtro de janela ordena por instante: dias cuja ordem alfabética contraria a cronológica', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    // 2026-11-05 é quinta ("Thu"), 2026-12-23 é quarta ("Wed"), 2026-12-26 é sábado ("Sat").
+    const d = banco.dados(100);
+    for (const [nome, em] of [['Rui quinta', '2026-11-05'], ['Rui sabado', '2026-12-26'], ['Rui quarta', '2026-12-23']]) {
+      const c = await d.criar('contatos', { nome, telefone: `+55619${em.replace(/\D/g, '').slice(-8)}` });
+      await d.criar('conversas', { contato_id: c.id, canal: 'registro', atendido_por: 'humano', estado: 'aberta', nao_entendidas: 0, nao_lidas: 0, ultima_mensagem_em: `${em}T12:00:00.000Z` });
+    }
+    const dados = (await chamar('GET', '/conversas?q=rui')).corpo.dados as { contato_nome: string }[];
+    assert.deepEqual(dados.map((c) => c.contato_nome), ['Rui sabado', 'Rui quarta', 'Rui quinta']);
   });
 });
 

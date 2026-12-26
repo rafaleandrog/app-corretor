@@ -39,7 +39,7 @@ test('I9: "Rodada 2 · vale até 19 dez" — só a rodada atual, nunca o máximo
 
 test('I9: atalhos com o estado real de cada área; Sua proposta só com negociação; Arquivos só sem', () => {
   const p = {
-    corretor: { nome: 'Rafael Gualberto' },
+    corretor: { nome: 'Corretor Exemplo' },
     selecoes: [{ itens: [{ codigo: 'A', reacao: 'gostei' }, { codigo: 'B' }, { codigo: 'C' }] }, { itens: [{ codigo: 'A' }, { codigo: 'D', reacao: 'nao_gostei' }] }],
     conversa: [{ de: 'voce', texto: 'Oi', em: '2026-12-18T12:13:00Z' }],
     agenda: [],
@@ -52,7 +52,7 @@ test('I9: atalhos com o estado real de cada área; Sua proposta só com negocia�
   ]);
   const comNegociacao = atalhosDoPortal({ ...p, conversa: [], negociacoes: [neg([prop({ rodada: 2 })])] }, agora);
   assert.deepEqual(comNegociacao.map((a) => a.titulo), ['Imóveis para você', 'Sua proposta', 'Conversa', 'Suas visitas']);
-  assert.equal(comNegociacao[2].linha, 'Escreva para Rafael');
+  assert.equal(comNegociacao[2].linha, 'Escreva para Corretor');
 });
 
 test('I9: Precisa de você — a resposta do vendedor vira "Resposta à sua proposta"; sem nada, não aparece', () => {
@@ -63,5 +63,5 @@ test('I9: Precisa de você — a resposta do vendedor vira "Resposta à sua prop
 });
 
 test('I9: aviso de privacidade do portal com o nome do corretor', () => {
-  assert.match(avisoPrivacidadePortal('Rafael'), /link é pessoal.*vai para Rafael e para quem cuida do seu atendimento/);
+  assert.match(avisoPrivacidadePortal('Corretor'), /link é pessoal.*vai para Corretor e para quem cuida do seu atendimento/);
 });

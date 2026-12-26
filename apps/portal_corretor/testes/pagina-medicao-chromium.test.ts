@@ -30,7 +30,7 @@ window.fetch = async (url, op) => {
   return new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } });
 };
 const pagina = (o = {}) => ({
-  endereco: 'rafael', nome: 'Rafael Gualberto', creci: null, telefone: '+5561999990000', cor: '#0B5394', foto_url: null,
+  endereco: 'corretor', nome: 'Corretor Exemplo', creci: null, telefone: '+5561999990000', cor: '#0B5394', foto_url: null,
   url_formulario: null, url_sinal: o.semSinal ? undefined : '${SINAL}', tema_visual: 'classico',
   blocos: [
     { tipo: 'apresentacao', ativo: true, titulo: 'Oi', texto: 'Atendo no Sudoeste.' },
@@ -86,7 +86,7 @@ test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia
     // Navegador de pessoa: o Playwright liga `navigator.webdriver`; aqui ele volta a falso.
     const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
     await contexto.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
-    const abrir = async (ctx: any, busca = '?c=rafael') => {
+    const abrir = async (ctx: any, busca = '?c=corretor') => {
       const p = await ctx.newPage();
       const erros: string[] = [];
       p.on('pageerror', (e: Error) => erros.push(e.message));
@@ -119,7 +119,7 @@ test('#292 no Chromium: visita uma vez por aba e dia, toque no WhatsApp, prévia
     assert.equal(erros.length, 0, erros.join('\n'));
 
     // Outra aba: outra visita. A ficha de um imóvel também conta.
-    const outra = await abrir(contexto, '?c=rafael&i=IM-0001');
+    const outra = await abrir(contexto, '?c=corretor&i=IM-0001');
     await outra.p.evaluate(() => (window as any).montar());
     assert.deepEqual(await sinais(outra.p), ['visita'], 'ficha em outra aba: uma visita');
 
@@ -218,14 +218,14 @@ test('#363 no Chromium: a campanha guardada na aba vale só para a página em qu
 
     // O cenário do B6: entra com o endereço em outra forma (maiúsculas e espaços) e campanha, e chega à ficha
     // pelo link que o próprio cartão da página monta (com o endereço canônico que a vitrine devolveu).
-    await p.goto(`${ORIGEM}/portal_corretor/p?c=%20Rafael%20&o=x`);
+    await p.goto(`${ORIGEM}/portal_corretor/p?c=%20Corretor%20&o=x`);
     await p.evaluate(() => (window as any).montar({ comImovel: true }));
     const href = await p.evaluate(async () => {
       const el = document.querySelector('pc-pagina-publica') as any;
       await el.updateComplete;
       return el.shadowRoot.querySelector('article.cartao a.ver')?.getAttribute('href') ?? null;
     });
-    assert.equal(href, '/portal_corretor/p?c=rafael&i=IM-0001', 'o cartão monta o link com o endereço canônico');
+    assert.equal(href, '/portal_corretor/p?c=corretor&i=IM-0001', 'o cartão monta o link com o endereço canônico');
     await p.goto(`${ORIGEM}${href}`);
     await p.evaluate(() => {
       for (const k of Object.keys(sessionStorage)) if (k.startsWith('pc-visita:')) sessionStorage.removeItem(k);
@@ -292,15 +292,15 @@ test('#363 no Chromium (decisão do B3): página → ficha na mesma aba e dia é
 
     // Entra pela página do anúncio e vai à ficha: uma `visita` (a da página) e uma `ficha` (só o imóvel).
     const a = await aba();
-    assert.deepEqual(await a('?c=rafael&utm_source=instagram'), [{ tipo: 'visita', utm_source: 'instagram' }]);
-    assert.deepEqual(await a('?c=rafael&i=IM-0001'), [{ tipo: 'ficha', utm_source: 'instagram', imovel_codigo: 'IM-0001' }], 'a ficha depois da página não é visita de novo');
-    assert.deepEqual(await a('?c=rafael&i=IM-0001'), [], 'a mesma ficha de novo: nada');
-    assert.deepEqual(await a('?c=rafael'), [], 'de volta à página: a mesma visita');
+    assert.deepEqual(await a('?c=corretor&utm_source=instagram'), [{ tipo: 'visita', utm_source: 'instagram' }]);
+    assert.deepEqual(await a('?c=corretor&i=IM-0001'), [{ tipo: 'ficha', utm_source: 'instagram', imovel_codigo: 'IM-0001' }], 'a ficha depois da página não é visita de novo');
+    assert.deepEqual(await a('?c=corretor&i=IM-0001'), [], 'a mesma ficha de novo: nada');
+    assert.deepEqual(await a('?c=corretor'), [], 'de volta à página: a mesma visita');
 
     // Entra direto pela ficha (anúncio de um imóvel): é a visita da aba, com o imóvel; a página depois não conta.
     const b = await aba();
-    assert.deepEqual(await b('?c=rafael&i=IM-0001&o=apto'), [{ tipo: 'visita', o: 'apto', imovel_codigo: 'IM-0001' }], 'direto na ficha: uma visita');
-    assert.deepEqual(await b('?c=rafael'), [], 'ficha → página: nada a mais');
+    assert.deepEqual(await b('?c=corretor&i=IM-0001&o=apto'), [{ tipo: 'visita', o: 'apto', imovel_codigo: 'IM-0001' }], 'direto na ficha: uma visita');
+    assert.deepEqual(await b('?c=corretor'), [], 'ficha → página: nada a mais');
     await contexto.close();
   } finally {
     await navegador.close();

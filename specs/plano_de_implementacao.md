@@ -361,10 +361,12 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | R5-21 | Ajustes | R5-03 | M | [x] #465, PR #484 |
 | R5-22 | Agentes e Negociador | R5-21 | M | [x] #466, PR #487 |
 | R5-30 | Limpeza e conferência geral | todas | M | [x] #467 (conferência em `specs/prints/rodada5/fechamento/`; roteiro do dono em `specs/roteiro_teste_rodada5.md`) |
+| QA #503 | Credencial da captura só à instância e nome fictício na demonstração | — | P | [x] #503, PR #510 |
+| QA #496 | Publicar a Página em paralelo não a tira do ar | — | P | [x] #496, PR #512 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
-### Pendências para as próximas sessões (fase 1.9, atualizado em 24/12/2026)
+### Pendências para as próximas sessões (fase 1.9, atualizado em 26/12/2026)
 
 Uma lista só; o que a rodada entregou saiu dela.
 
@@ -374,9 +376,16 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **Estado da Arte, M4:** o "Pronto quando" não cobre o imóvel por link; o dono decide se entra.
 - **R5-N4 (#452):** falta testar o link com anúncios reais na instância. A contagem das leituras fica em memória (reinício zera).
 - **Hora na trilha (R5-F1):** a leitura do Porteiro e o que os agentes só preparam não têm hora guardada; guardá-la pede gravação nas rotas dos agentes (issue própria, se o dono quiser).
+- **#503, passo 3:** trocar o token de teste da homologação, por precaução.
 
 **Defeitos e limites a tratar em issue própria**
 
+- **Página, endereços de entrada sem dono (#496):** se a plataforma falha no meio de publicar, os já gerados ficam ativos e sem registro no app; quando só o do Atendente falha, sobram os três da Página. Nenhum chega a ser publicado, e publicar de novo funciona.
+- **Página, falha no meio de tirar do ar (#496):** a página segue no ar com parte dos endereços de entrada revogada até tirar do ar de novo.
+- **Página, plataforma lenta (#496):** salvar ou tirar do ar espera a publicação em curso da mesma conta.
+- **Página, mudanças encaixadas (#496):** quatro ou mais mudanças de estado durante uma só gravação lenta podem deixar a vitrine divergente até a próxima publicação ou "Atualizar agora"; duas publicações e um tirar do ar no mesmo instante podem dar um 409 indevido (lido no código, não executado).
+- **Página, imóvel editado enquanto ela muda de estado:** `sincronizarImovel` contra tirar do ar pode deixar a linha do imóvel na vitrine (o visitante não a vê); contra publicar, pode deixar o imóvel fora da página até "Atualizar agora".
+- **Página, primeira gravação em duas abas ao mesmo tempo:** uma delas pode responder 500; a página da outra fica salva.
 - **Cabeçalho:** com a conta trocada em outra aba do navegador, o seletor (`index.ts`) mostra a antiga até o próximo evento.
 - **Para você (R5-12):** acima de 100 feitos no dia, a frase do cabeçalho pode contar ações desfeitas antigas. Um item ainda em classificação, ou que falhou, aberto pelo link diz "Já não espera você". No celular, depois de decidir, o Voltar do navegador pede um toque a mais.
 - **Lista no celular (R5-13):** a etiqueta de temperatura cai abaixo da linha e parece da linha seguinte.
@@ -447,6 +456,10 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #496 (QA da rodada 5), índice #492 | Publicar a Página em paralelo não a tira do ar nem acusa endereço de outra página: trava na linha da página, vitrine que segue a linha inteira e falha do Atendente que não devolve endereço revogado; testes de corrida. Sem rota, schema, manifesto nem `versao` | #512 | Sobras da Página nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
+| 26/12/2026 | #494 (QA da rodada 5), índice #492 | Clientes e Conversas acham o telefone como a tela o mostra; a busca das Conversas sai da mais nova para a mais antiga; teste da caixa sem depender do relógio. Sem rota, schema, manifesto nem `versao` | #511 | Nenhuma pendência; seguem os outros consertos do QA (#492) |
+| 26/12/2026 | #503 (QA da rodada 5), índice #492 | O script de captura manda a credencial só à instância, e um iframe de fora não lê a resposta dela; demonstração, doc e testes com nome fictício (teste com dois servidores locais). Sem rota, schema, manifesto nem `versao` | #510 | O dono troca o token de teste da homologação; seguem os outros consertos do QA (#492) |
+| 26/12/2026 | #498 (QA da rodada 5), índice #492 | #498 (QA da rodada 5): a mensagem do Portal do Cliente só se liga a negociação da mesma conta e do mesmo cliente; a passagem ao Negociador confere o contato do item. | #508 | Nenhuma pendência; seguem os outros consertos do QA (#492) |
 | 24/12/2026 | R5-30 (#467), arco #468 | Limpeza do que ficou sem uso; aviso no Negócio quando o formulário é confirmado depois de sair; pedidos ao shell 46 a 49; R4 autenticadas marcadas como substituídas; conferência visual de todas as telas (computador e celular, escuro e claro); conserto do atalho "Ver em Para você" em Agentes; roteiro do dono. Fase 1.9 concluída | #491 | Teste do dono e release, por ordem dele |
 | 24/12/2026 | R5-16 (#460), arco #468 | Negócio em quatro cartões: Sua decisão com um botão principal por estado, Rodadas, O que o proprietário aceita (alvo, mínimo e BATNA escondidos até pedir) e Resumo; cabeçalho com a rodada, a vez e o prazo; o envio que termina com a pessoa em outra tela diz o resultado. Sem rota, schema, manifesto nem `versao` | #489 | O fechamento (#467) |
 | 24/12/2026 | R5-15 (#459), arco #468 | Novo cliente em janela sobre qualquer tela, com "Abrir a ficha" e "Criar outro em seguida", e Importar em principal-lateral, com a regra dos repetidos em atalhos. Sem rota, schema, manifesto nem `versao` | #490 | R5-16 (#460) |

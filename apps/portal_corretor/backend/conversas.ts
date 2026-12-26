@@ -6,6 +6,7 @@ import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
 import { registrar } from './crm';
 import { reclassificar } from './inteligencia';
 import { tentarPortal } from './portal';
+import { normalizarTermo } from '../comum/busca';
 import { temperaturaVisivel } from '../comum/crm';
 import { linkWhatsapp } from '../comum/pagina';
 import {
@@ -175,18 +176,24 @@ function atendimentoDe(negociacao: Linha | null): { atendido_por: 'humano' | 'ag
 /** Quantas conversas a caixa carrega de uma vez (as mais recentes). */
 export const LIMITE_CAIXA = 200;
 
-/** Tetos da busca (uma consulta por tabela, sem lançar): contatos e imóveis que casam, envios desses imóveis. */
+/** Tetos da busca (por consulta, sem lançar): contatos e imóveis que casam, envios desses imóveis. */
 const TETO_BUSCA = { contatos: 200, imoveis: 100, envios: 500 } as const;
 
 /**
  * Contatos que casam com o termo no banco (não só na janela da caixa): pelo nome ou telefone, ou por terem
- * recebido um imóvel cujo código ou título contém o termo (`envios.imovel_id`). `busca_ou` faz uma consulta
- * só por tabela (banco-de-dados.md § busca_ou); acima dos tetos a busca é parcial, o que a tela não promete além do
+ * recebido um imóvel cujo código ou título contém o termo (`envios.imovel_id`). `busca_ou` leva um termo só
+ * (banco-de-dados.md § busca_ou), então o termo de telefone faz duas consultas em contatos (os dígitos no telefone,
+ * o texto no nome), cada uma com o seu teto; acima dos tetos a busca é parcial, o que a tela não promete além do
  * que mostra.
  */
 async function contatosQueCasam(dados: HelperDados, q: string): Promise<Set<number>> {
   const ids = new Set<number>();
-  for (const c of (await dados.listar('contatos', { busca_ou: { colunas: ['nome', 'telefone'], termo: q }, por_pagina: TETO_BUSCA.contatos })).dados as Linha[]) ids.add(Number(c.id));
+  // Telefone como a tela o mostra (#494): os dígitos vão só à coluna de telefone; o texto digitado, ao nome.
+  const telefone = normalizarTermo(q)?.telefone;
+  const buscas = telefone
+    ? [{ colunas: ['telefone'], termo: telefone }, { colunas: ['nome'], termo: q }]
+    : [{ colunas: ['nome', 'telefone'], termo: q }];
+  for (const busca_ou of buscas) for (const c of (await dados.listar('contatos', { busca_ou, por_pagina: TETO_BUSCA.contatos })).dados as Linha[]) ids.add(Number(c.id));
   const imoveis = (await dados.listar('imoveis', { busca_ou: { colunas: ['codigo', 'titulo'], termo: q }, por_pagina: TETO_BUSCA.imoveis })).dados as Linha[];
   if (imoveis.length) {
     const envios = await dados.listar('envios', { filtros: { imovel_id: imoveis.map((im) => Number(im.id)).join(',') }, ordenar: 'enviado_em', ordem: 'desc', por_pagina: TETO_BUSCA.envios });
@@ -274,15 +281,17 @@ conversasRotas.get(
       const extras = await dados.listar('conversas', { filtros: { contato_id: [...contatosDaBusca].join(',') }, ordenar: 'ultima_mensagem_em', ordem: 'desc', por_pagina: LIMITE_CAIXA });
       for (const c of extras.dados as Linha[]) if (!vistas.has(Number(c.id))) todas.push(c);
       // A lista continua da mais recente para a mais antiga, com as de fora da janela no lugar delas.
-      todas.sort((a, b) => String(b.ultima_mensagem_em ?? '').localeCompare(String(a.ultima_mensagem_em ?? '')));
+      todas.sort((a, b) => (iso(b.ultima_mensagem_em) ?? '').localeCompare(iso(a.ultima_mensagem_em) ?? ''));
     }
     const ctx = await contatosDasConversas(dados, todas);
     const { contatoDe } = ctx;
     // A busca casa pelo contato (no banco: nome, telefone, imóvel enviado; acima dos tetos, ainda pelo nome e
     // telefone lidos aqui, para a janela não perder ninguém) ou pela última mensagem.
+    const telefone = normalizarTermo(q)?.telefone;
     const casaBusca = (c: Linha) =>
       !q ||
       (contatosDaBusca?.has(Number(c.contato_id)) ?? false) ||
+      (!!telefone && String(contatoDe(c).telefone ?? '').replace(/\D/g, '').includes(telefone)) ||
       [contatoDe(c).nome, contatoDe(c).telefone, c.ultima_mensagem].some((v) => String(v ?? '').toLowerCase().includes(q));
     const lista = todas.filter((c) => passaNoFiltro(c, filtro) && casaBusca(c)).map((c) => resumoDaConversa(c, ctx));
     res.json({ dados: lista, total: lista.length, contadores: contarFiltros(janela), limite: LIMITE_CAIXA, limite_atingido: limiteAtingido });
