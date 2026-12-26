@@ -260,12 +260,15 @@ uma seleção para o cliente, o cartão se atualiza.
 
 - **Datas:** o dia tem de existir e o ano ficar entre 1900 e 2100. Vale para o próximo passo, a tarefa, a visita, a
   validade da proposta, o agendamento no Estúdio, os filtros de data do endereço, o período dos Números e o que os
-  agentes marcam. 31/02 é recusado, em vez de virar 3 de março; 29/02 passa nos anos bissextos. A recusa (422) diz o
-  campo e o formato.
+  agentes marcam. 31/02 é recusado, em vez de virar 3 de março; 29/02 passa nos anos bissextos. A recusa (422) do
+  próximo passo, da tarefa, da visita e da validade diz o nome do campo na tela e pede para conferir o dia e o ano;
+  um texto que não é data recebe o nome técnico do campo e o formato, para quem integra.
+- **Assistente:** o que ele propõe não passa por essa recusa quando o dia não existe: a proposta já mostra a data
+  calculada (31/02 aparece como 3 de março), para o corretor conferir antes de confirmar.
 - **Data antiga:** a que já estava gravada fora dessa faixa continua aparecendo, e o cadastro continua editável
   enquanto ela não mudar.
-- **Vínculos:** ao abrir negócio ou criar atividade, um número de cliente, negócio ou imóvel que não é um número de
-  cadastro é recusado (422). Sem o campo, ou vazio, fica sem vínculo.
+- **Vínculos:** ao criar atividade, um número de cliente ou de negócio que não é um número de cadastro é recusado
+  (422). O do imóvel é conferido só ao abrir negócio ou marcar visita. Sem o campo, ou vazio, fica sem vínculo.
 
 ## Negócios e funil
 

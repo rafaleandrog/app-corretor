@@ -17,6 +17,16 @@ export function instanteExistente(v: string): Date | null {
 export const COMO_ESCREVER_DATA = 'Use AAAA-MM-DD ou AAAA-MM-DDTHH:mm (fuso opcional), num dia que exista, de 1900 a 2100.';
 
 /**
+ * A recusa de uma data de formulário. Escrita como data, mas num dia que não vale: frase para o corretor, com o
+ * rótulo do campo na tela. Qualquer outra escrita ("7pm") é erro de integração e recebe `daIntegracao`.
+ */
+export function recusaDeData(rotulo: string, valor: string, daIntegracao: string): string {
+  const m = /^((?:[+-]\d{6}|\d{4,})-\d{2}-\d{2})($|T)/.exec(valor);
+  if (!m || diaExistente(m[1])) return daIntegracao;
+  return `A data de “${rotulo}” não vale. Veja se o dia existe e escreva o ano com quatro números, de 1900 a 2100.`;
+}
+
+/**
  * A recusa do primeiro filtro de data da URL que é uma data ruim, ou `null`. Texto que não é data ("ontem")
  * segue ignorado pela rota, como sempre.
  */

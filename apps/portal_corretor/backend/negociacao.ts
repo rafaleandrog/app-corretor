@@ -25,7 +25,7 @@ import {
   type Direcao,
 } from '../comum/negociacao';
 import { mensagemDoEnvioAutomatico, validarMovimento, type MandatoMotor, type PropostaResumo, type ResultadoValidacao } from '../comum/negociador';
-import { COMO_ESCREVER_DATA, instanteExistente } from '../comum/data';
+import { COMO_ESCREVER_DATA, instanteExistente, recusaDeData } from '../comum/data';
 import { fusoUtilizavel, instanteNoDia, somarDias } from '../comum/fuso';
 import { inicioDoMes } from '../comum/negociador-ajustes';
 import type { Conducao } from '../comum/negociador-gatilhos';
@@ -755,7 +755,7 @@ negociacaoRotas.post(
       const escrita = typeof b.validade_ate === 'string' ? b.validade_ate : '';
       let d = instanteExistente(escrita);
       if (d && !escrita.includes('T')) d = new Date(instanteNoDia(somarDias(escrita, 1), 0, fusoUtilizavel(req.contexto?.fuso) ?? 'America/Sao_Paulo').getTime() - 1000);
-      if (!d) erros.push(`validade_ate: data inválida. ${COMO_ESCREVER_DATA}`);
+      if (!d) erros.push(recusaDeData('Vale até', escrita, `validade_ate: data inválida. ${COMO_ESCREVER_DATA}`));
       // Proposta que já nasce vencida não se registra (#319): a regra "Proposta que vence" nunca a veria e o
       // aceite a recusaria (PROPOSTA_VENCIDA). Use uma data futura, ou deixe sem validade.
       else if (d.getTime() <= Date.now()) erros.push('validade_ate: a validade já passou; use uma data futura ou deixe em branco.');

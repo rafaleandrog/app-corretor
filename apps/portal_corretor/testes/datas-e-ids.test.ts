@@ -23,9 +23,22 @@ const BOAS = ['2028-02-29T23:30:00-03:00', '2026-12-31T23:59', '2027-01-01T00:00
 
 const contato = async (chamar: Chamar, telefone = '61988887777') => (await chamar('POST', '/contatos', { nome: 'Ana Ribeiro', telefone })).corpo.id as number;
 
-const recusa = (r: { status: number; corpo: any }, campo: RegExp, onde: string) => {
+const texto422 = (r: { status: number; corpo: any }, onde: string) => {
   assert.equal(r.status, 422, `${onde}: ${JSON.stringify(r.corpo)}`);
-  const texto = `${r.corpo.mensagem} ${(r.corpo.detalhes ?? []).join(' ')}`;
+  return `${r.corpo.mensagem} ${(r.corpo.detalhes ?? []).join(' ')}`;
+};
+
+/** A frase que o corretor lê no formulário: o rótulo do campo e a faixa, sem nome técnico nem formato de máquina. */
+const recusa = (r: { status: number; corpo: any }, rotulo: string, onde: string) => {
+  const texto = texto422(r, onde);
+  assert.ok(texto.includes(`A data de “${rotulo}” não vale.`), `${onde}: ${texto}`);
+  assert.match(texto, /o ano com quatro números, de 1900 a 2100/, `${onde}: diz a faixa`);
+  assert.doesNotMatch(texto, /_em\b|validade_ate|AAAA/, onde);
+};
+
+/** A recusa que diz o campo e o formato: filtros da URL, agendamento e texto que não é data. */
+const recusaTecnica = (r: { status: number; corpo: any }, campo: RegExp, onde: string) => {
+  const texto = texto422(r, onde);
   assert.match(texto, campo, onde);
   assert.match(texto, /1900 a 2100/, `${onde}: diz a faixa`);
   assert.match(texto, /AAAA-MM-DD/, `${onde}: diz o formato`);
@@ -35,8 +48,8 @@ test('cliente: data ruim no próximo passo dá 422 no cadastro e na edição; a 
   cena(async (chamar, banco) => {
     const id = await contato(chamar);
     for (const d of RUINS) {
-      recusa(await chamar('POST', '/contatos', { nome: 'Bia', telefone: '61977776666', proximo_passo_em: d }), /proximo_passo_em/, `POST ${d}`);
-      recusa(await chamar('PATCH', `/contatos/${id}`, { proximo_passo_em: d }), /proximo_passo_em/, `PATCH ${d}`);
+      recusa(await chamar('POST', '/contatos', { nome: 'Bia', telefone: '61977776666', proximo_passo_em: d }), 'Próximo passo', `POST ${d}`);
+      recusa(await chamar('PATCH', `/contatos/${id}`, { proximo_passo_em: d }), 'Próximo passo', `PATCH ${d}`);
     }
     assert.equal(banco.linhas('contatos').length, 1);
     for (const d of BOAS) {
@@ -51,8 +64,8 @@ test('atividade: data ruim em "quando" dá 422 ao criar e ao remarcar', () =>
     const a = await chamar('POST', '/atividades', { titulo: 'Ligar', quando: '2028-02-29T10:00:00-03:00' });
     assert.equal(a.status, 201, JSON.stringify(a.corpo));
     for (const d of RUINS) {
-      recusa(await chamar('POST', '/atividades', { titulo: 'Ligar', quando: d }), /quando/, `POST ${d}`);
-      recusa(await chamar('PATCH', `/atividades/${a.corpo.id}`, { quando: d }), /quando/, `PATCH ${d}`);
+      recusa(await chamar('POST', '/atividades', { titulo: 'Ligar', quando: d }), 'Quando', `POST ${d}`);
+      recusa(await chamar('PATCH', `/atividades/${a.corpo.id}`, { quando: d }), 'Quando', `PATCH ${d}`);
     }
   }));
 
@@ -69,7 +82,55 @@ test('data já gravada fora da faixa continua legível e editável: só a data n
     assert.equal(new Date(r.corpo.proximo_passo_em).toISOString(), '9999-06-01T12:00:00.000Z');
     const t = await chamar('PATCH', `/atividades/${a.id}`, { titulo: 'Antiga, revista', quando: '1800-05-10T15:00:00Z' });
     assert.equal(t.status, 200, JSON.stringify(t.corpo));
-    recusa(await chamar('PATCH', `/contatos/${id}`, { proximo_passo_em: '9999-06-02T12:00:00Z' }), /proximo_passo_em/, 'data nova');
+    recusa(await chamar('PATCH', `/contatos/${id}`, { proximo_passo_em: '9999-06-02T12:00:00Z' }), 'Próximo passo', 'data nova');
+  }));
+
+test('próximo passo: a data gravada só é tolerada no reenvio quando ela mesma está fora da regra', () =>
+  cena(async (chamar, banco) => {
+    const id = await contato(chamar);
+    const gravar = (proximo_passo_em: string) => banco.dados(100).atualizar('contatos', id, { proximo_passo_em });
+    const enviar = (proximo_passo_em: string) => chamar('PATCH', `/contatos/${id}`, { proximo_passo_em });
+    const gravada = () => new Date(banco.linhas('contatos')[0].proximo_passo_em).toISOString();
+    // Nova válida: grava a nova, mesmo a um minuto da gravada.
+    await gravar('2027-03-03T10:00:00.000Z');
+    assert.equal((await enviar('2027-03-03T10:01:00Z')).status, 200);
+    assert.equal(gravada(), '2027-03-03T10:01:00.000Z');
+    // Nova inválida e gravada dentro da regra: recusa, ainda que 31/02 caia em cima da gravada.
+    await gravar('2027-03-03T10:00:00.000Z');
+    recusa(await enviar('2027-02-31T10:00:00Z'), 'Próximo passo', '31/02');
+    assert.equal(gravada(), '2027-03-03T10:00:00.000Z');
+    // Gravada fora da regra: a mesma, a menos de dois minutos, fica; outra é recusada.
+    for (const [antiga, reenvio, outra] of [
+      ['9999-06-01T12:00:30.000Z', '9999-06-01T12:00:00Z', '9999-06-02T12:00:00Z'],
+      ['1800-05-10T15:00:30.000Z', '1800-05-10T15:00:00Z', '1800-05-11T15:00:00Z'],
+      ['+010000-01-01T02:59:30.000Z', '+010000-01-01T02:59:00.000Z', '+010000-01-02T02:59:00.000Z'],
+    ]) {
+      await gravar(antiga);
+      const r = await enviar(reenvio);
+      assert.equal(r.status, 200, `${reenvio}: ${JSON.stringify(r.corpo)}`);
+      assert.equal(gravada(), antiga);
+      recusa(await enviar(outra), 'Próximo passo', outra);
+      assert.equal(gravada(), antiga);
+    }
+  }));
+
+test('frase da data: dia que não vale fala com o corretor; texto que não é data diz o campo e o formato', () =>
+  cena(async (chamar, banco) => {
+    const d = banco.dados(100);
+    const cid = await contato(chamar);
+    const negocio = await d.criar('negocios', { contato_id: cid, titulo: 'Compra', pipeline: 'compra', etapa_id: 1, responsavel_id: 1 });
+    const imovel = await d.criar('imoveis', { codigo: 'IM-0001', titulo: 'Apto', preco_c: 95_000_000 });
+    const nid = (await chamar('POST', '/negociacoes', { negocio_id: negocio.id, imovel_id: imovel.id })).corpo.id;
+    const campos: [string, RegExp, (v: string) => ReturnType<Chamar>][] = [
+      ['Próximo passo', /proximo_passo_em.*AAAA-MM-DD/, (v) => chamar('PATCH', `/contatos/${cid}`, { proximo_passo_em: v })],
+      ['Quando', /quando.*AAAA-MM-DD/, (v) => chamar('POST', '/atividades', { titulo: 'Ligar', quando: v })],
+      ['Vale até', /validade_ate.*AAAA-MM-DD/, (v) => chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c: 90_000_000, validade_ate: v })],
+    ];
+    for (const [rotulo, formato, enviar] of campos) {
+      for (const v of ['0026-12-31T12:00:00.000Z', '2027-02-31T10:00:00Z', '-000001-01-01T00:00:00.000Z']) recusa(await enviar(v), rotulo, `${rotulo} ${v}`);
+      for (const v of ['7pm', 'ontem']) recusaTecnica(await enviar(v), formato, `${rotulo} ${v}`);
+    }
+    for (const [, formato, enviar] of campos.slice(0, 2)) recusaTecnica(await enviar('2027-03-01 10:00'), formato, 'sem o T');
   }));
 
 test('importação: a data ruim reprova só a linha, e o relatório sai', () =>
@@ -99,7 +160,7 @@ test('filtros da URL: data ruim dá 422 com o nome do filtro; texto que não é 
     ];
     for (const [rota, campo] of rotasDeFiltro) {
       const url = (v: string) => `${rota}${rota.includes('?') ? '&' : '?'}${campo}=${encodeURIComponent(v)}`;
-      for (const v of RUINS_URL) recusa(await chamar('GET', url(v)), new RegExp(campo.replace(/[[\]]/g, '\\$&')), `${rota} ${campo}=${v}`);
+      for (const v of RUINS_URL) recusaTecnica(await chamar('GET', url(v)), new RegExp(campo.replace(/[[\]]/g, '\\$&')), `${rota} ${campo}=${v}`);
       for (const v of ['2028-02-29', '2026-12-31T23:59:59-03:00', '2027-01-01T00:00', 'ontem', '']) {
         assert.equal((await chamar('GET', url(v))).status, 200, `${rota} ${campo}=${v}`);
       }
@@ -189,7 +250,7 @@ test('validade da proposta: data que não existe ou fora de faixa dá 422; só o
     const imovel = await d.criar('imoveis', { codigo: 'IM-0001', titulo: 'Apto', preco_c: 95_000_000 });
     const nid = (await chamar('POST', '/negociacoes', { negocio_id: negocio.id, imovel_id: imovel.id })).corpo.id;
     const propor = (validade_ate: string) => chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c: 90_000_000, validade_ate });
-    for (const v of ['2027-02-30', '2027-02-30T23:59:59-03:00', '275760-01-01', '+010000-01-01T02:59:59.000Z', '9999-12-31']) recusa(await propor(v), /validade_ate/, v);
+    for (const v of ['2027-02-30', '2027-02-30T23:59:59-03:00', '275760-01-01', '+010000-01-01T02:59:59.000Z', '9999-12-31']) recusa(await propor(v), 'Vale até', v);
     assert.equal(banco.linhas('propostas').length, 0);
     const r = await propor('2027-12-31');
     assert.equal(r.status, 201, JSON.stringify(r.corpo));
@@ -200,7 +261,7 @@ test('validade da proposta: data que não existe ou fora de faixa dá 422; só o
 test('agendar no Instagram: dia que não existe ou ano fora de faixa dá 422', () =>
   cena(async (chamar, banco) => {
     const peca = await banco.dados(100).criar('pecas', { estado: 'aprovada', aprovada_em: new Date().toISOString(), formato: 'post_1x1' });
-    for (const quando of RUINS) recusa(await chamar('POST', `/estudio/pecas/${peca.id}/agendar`, { quando }), /quando/, quando);
+    for (const quando of RUINS) recusaTecnica(await chamar('POST', `/estudio/pecas/${peca.id}/agendar`, { quando }), /quando/, quando);
   }));
 
 test('plano do agente: "quando" de um dia que não existe é recusado, dizendo o campo e o formato', () => {

@@ -1,6 +1,6 @@
 // Regras puras do CRM (bloco 2): contato, negócio, atividade e etapas do funil. Sem I/O.
 import { emailValido, normalizarTelefone, telefoneValido, type Resultado } from './conta';
-import { instanteExistente } from './data';
+import { instanteExistente, recusaDeData } from './data';
 import { MARCOS } from './funil';
 
 export const PAPEIS = ['comprador', 'proprietario', 'investidor', 'parceiro', 'fornecedor'] as const;
@@ -208,17 +208,19 @@ export function formatarTelefone(v: string | null | undefined): string {
   return String(v);
 }
 
-function dataHora(v: unknown, campo: string, erros: string[], gravado?: unknown): string | null {
+function dataHora(v: unknown, rotulo: string, campo: string, erros: string[], gravado?: unknown): string | null {
   const t = texto(v);
   if (!t) return null;
   // Só data e hora ISO (com dia e hora): o parser solto do Date aceitaria "7pm" em UTC.
   const d = t.includes('T') ? instanteExistente(t) : null;
   if (d) return d.toISOString();
   // Data antiga fora da regra, reenviada como estava (a ficha devolve o dia e a hora, sem os segundos): fica
-  // a gravada. Só a data nova é validada (#499).
+  // a gravada. Só a data nova é validada (#499). Gravada dentro da regra não tolera data inválida: 31/02
+  // normaliza para 3 de março e passaria por ela.
   const antes = gravado ? new Date(gravado as string | Date) : null;
-  if (antes && Math.abs(new Date(t).getTime() - antes.getTime()) < 120_000) return antes.toISOString();
-  erros.push(`${campo}: data e hora inválidas. Use AAAA-MM-DDTHH:mm (fuso opcional), num dia que exista, de 1900 a 2100.`);
+  const ano = antes?.getUTCFullYear() ?? 0;
+  if (antes && (ano < 1900 || ano > 2100) && Math.abs(new Date(t).getTime() - antes.getTime()) < 120_000) return antes.toISOString();
+  erros.push(recusaDeData(rotulo, t, `${rotulo} (${campo}): data e hora inválidas. Use AAAA-MM-DDTHH:mm (fuso opcional), num dia que exista, de 1900 a 2100.`));
   return null;
 }
 
@@ -261,7 +263,7 @@ export function validarContato(corpo: Record<string, unknown>, parcial = false, 
   }
   if (tem('observacoes')) dados.observacoes = typeof corpo.observacoes === 'string' ? corpo.observacoes.trim() || null : null;
   if (tem('proximo_passo')) dados.proximo_passo = opcional(corpo.proximo_passo, 300);
-  if (tem('proximo_passo_em')) dados.proximo_passo_em = dataHora(corpo.proximo_passo_em, 'Próximo passo (proximo_passo_em)', erros, gravado);
+  if (tem('proximo_passo_em')) dados.proximo_passo_em = dataHora(corpo.proximo_passo_em, 'Próximo passo', 'proximo_passo_em', erros, gravado);
   if (tem('proximo_passo_cliente')) dados.proximo_passo_cliente = opcional(corpo.proximo_passo_cliente, 120);
   if ('perfil_busca' in corpo) {
     if (corpo.perfil_busca !== null && (typeof corpo.perfil_busca !== 'object' || Array.isArray(corpo.perfil_busca))) erros.push('Perfil de busca inválido.');
@@ -285,7 +287,7 @@ export function validarAtividade(corpo: Record<string, unknown>, parcial = false
     if (!d.titulo) erros.push('Informe o que é a atividade.');
   }
   if (tem('quando')) {
-    d.quando = dataHora(corpo.quando, 'Quando (quando)', erros, gravado);
+    d.quando = dataHora(corpo.quando, 'Quando', 'quando', erros, gravado);
     if (!d.quando && !erros.length) erros.push('Informe quando.');
   }
   if (tem('local')) d.local = opcional(corpo.local, 300);
