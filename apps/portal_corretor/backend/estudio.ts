@@ -33,7 +33,7 @@ import { autorizacaoVigente, type Autorizacao } from '../comum/imoveis';
 import { fracao } from '../comum/numeros';
 import { mesCorrente } from './numeros';
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
-import { uploadRecusado } from './imoveis';
+import { relerSemMudanca, uploadRecusado } from './imoveis';
 import { contaDoRequest, origemPublica, paginaPublicada, ressincronizarMarca } from './vitrine';
 import { publicarEvento } from './eventos';
 
@@ -409,6 +409,22 @@ async function pecaOu404(req: Request) {
   return pid ? req.dados!.buscar('pecas', pid) : null;
 }
 
+/**
+ * Grava a edição de textos decidindo pelo estado que a linha tem agora, com ela travada: a aprovada no meio-tempo volta a
+ * rascunho; a agendada, em publicação ou publicada não muda.
+ */
+async function gravarEdicao(req: Request, pecaId: number, mudar: Record<string, unknown>) {
+  return req.dados!.transaction(async (trx) => {
+    const viva = await trx.buscar('pecas', pecaId, { travar: true });
+    if (!viva) return 'sumiu' as const;
+    if (['agendada', 'publicando', 'publicada'].includes(viva.estado)) return 'travada' as const;
+    // Texto novo pede nova aprovação, inclusive na peça que falhou ao publicar (estava aprovada).
+    const volta = ['aprovada', 'rejeitada', 'erro'].includes(viva.estado) ? { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null } : {};
+    const tudo = { ...mudar, ...volta };
+    return { salva: Object.keys(tudo).length ? await trx.atualizar('pecas', pecaId, tudo) : viva };
+  });
+}
+
 /** Ficha da peça: textos, arquivos, o imóvel e as checagens. */
 estudioRotas.get(
   '/estudio/pecas/:id',
@@ -438,13 +454,11 @@ estudioRotas.post(
     const imovel = await imovelDaPeca(req, p.imovel_id ?? null);
     const t = await textos(req, p.pedido ?? '', imovel?.arte ?? null, p.objetivo, p.formato);
     if (!t.ia) return erro(res, 503, 'IA_INDISPONIVEL', 'A IA não está disponível agora.');
-    // A IA demora: o estado vale o de AGORA (outra aba pode ter aprovado, agendado ou publicado enquanto escrevia).
-    const atual = await pecaOu404(req);
-    if (!atual) return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
-    if (['agendada', 'publicando', 'publicada'].includes(atual.estado)) return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
-    const mudar: Record<string, unknown> = { legenda: t.textos.legenda, hashtags: t.textos.hashtags.join(' ') };
-    if (['aprovada', 'rejeitada', 'erro'].includes(atual.estado)) Object.assign(mudar, { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null });
-    res.json(await req.dados!.atualizar('pecas', p.id, mudar));
+    // A IA demora: `gravarEdicao` decide pelo estado de agora (outra aba pode ter aprovado, agendado ou publicado).
+    const r = await gravarEdicao(req, p.id, { legenda: t.textos.legenda, hashtags: t.textos.hashtags.join(' ') });
+    if (r === 'sumiu') return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
+    if (r === 'travada') return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
+    res.json(r.salva);
   }),
 );
 
@@ -459,14 +473,15 @@ estudioRotas.patch(
     const longos = recusasDeTexto({ titulo: c.titulo, chamada: c.chamada, legenda: c.legenda, hashtags: c.hashtags, destaques: c.destaques });
     if (longos.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira os textos.', longos);
     const mudar: Record<string, unknown> = {};
-    if ('titulo' in c) mudar.titulo = texto(c.titulo) || p.titulo;
+    if (texto(c.titulo)) mudar.titulo = texto(c.titulo);
     if ('chamada' in c) mudar.chamada = texto(c.chamada) || null;
     if ('legenda' in c) mudar.legenda = texto(c.legenda) || null;
     if ('hashtags' in c) mudar.hashtags = texto(c.hashtags) || null;
     if ('destaques' in c) mudar.destaques = (Array.isArray(c.destaques) ? c.destaques : []).map(texto).filter(Boolean);
-    // Texto novo pede nova aprovação, inclusive na peça que falhou ao publicar (estava aprovada).
-    if (['aprovada', 'rejeitada', 'erro'].includes(p.estado)) Object.assign(mudar, { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null });
-    res.json(await req.dados!.atualizar('pecas', p.id, mudar));
+    const r = await gravarEdicao(req, p.id, mudar);
+    if (r === 'sumiu') return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
+    if (r === 'travada') return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
+    res.json(r.salva);
   }),
 );
 
@@ -520,10 +535,15 @@ estudioRotas.post(
     const comCreci = legendaComCreci(p.legenda ?? null, p.hashtags ?? null, meuCreci);
     const checagem = checarPeca({ ...campos(p, arquivos.total), legenda: comCreci.legenda || null }, { creci: meuCreci, imovel: !!p.imovel_id, autorizacaoVigente: !!imovel?.vigente });
     if (!checagem.ok) return erro(res, 422, 'CHECAGEM_PENDENTE', 'Antes de aprovar, resolva:', checagem.pendencias);
-    // Condicionada ao estado lido (#501): duas aprovações ao mesmo tempo dão uma só, e o aviso de peça pronta sai uma vez.
-    // A legenda só é gravada quando ganha o CRECI: senão uma edição salva nesse meio-tempo seria desfeita.
-    const aprovada = await req.dados!.atualizarSe('pecas', p.id, { estado: 'aprovada', ...(comCreci.legenda !== (p.legenda ?? '') ? { legenda: comCreci.legenda } : {}), aprovada_em: new Date().toISOString(), aprovada_por_id: req.contexto!.usuario.id }, { estado: p.estado });
-    if (!aprovada) return erro(res, 409, 'PECA_MUDOU', 'A peça mudou ou já foi aprovada. Confira a situação dela.');
+    // Vale só sobre a peça que foi checada (#501): com a linha travada, qualquer mudança desde a leitura recusa. Assim uma
+    // edição salva nesse meio-tempo não é desfeita, e de duas aprovações juntas sai uma, com um aviso de peça pronta.
+    const aprovada = await req.dados!.transaction(async (trx) => {
+      const viva = await relerSemMudanca(trx, 'pecas', p);
+      if (viva === 'sumiu' || viva === 'mudou') return viva;
+      return trx.atualizar('pecas', p.id, { estado: 'aprovada', ...(comCreci.legenda !== (p.legenda ?? '') ? { legenda: comCreci.legenda } : {}), aprovada_em: new Date().toISOString(), aprovada_por_id: req.contexto!.usuario.id });
+    });
+    if (aprovada === 'sumiu') return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
+    if (aprovada === 'mudou') return erro(res, 409, 'PECA_MUDOU', 'A peça mudou ou já foi aprovada. Confira a situação dela.');
     await publicarEvento(req, 'peca_pronta', { peca_id: Number(p.id), imovel_id: p.imovel_id ? Number(p.imovel_id) : null });
     res.json({ ...aprovada, avisos: comCreci.aviso ? [...checagem.avisos, comCreci.aviso] : checagem.avisos });
   }),

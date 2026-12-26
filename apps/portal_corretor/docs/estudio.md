@@ -303,8 +303,10 @@ Peça agendada, publicando ou publicada não muda: a legenda salva fica só para
 - a legenda, com as hashtags, com até 2.200 caracteres (a pendência diz o tamanho e quanto tirar);
 - no máximo 30 hashtags.
 
-**Aprovar duas vezes** (dois cliques em duas abas, por exemplo) aprova uma vez só: o segundo recebe "A peça mudou ou já
-foi aprovada", a peça é lida de novo e o aviso de peça pronta sai uma vez.
+**Aprovar duas vezes** (em duas abas, por exemplo) aprova uma vez só, e o aviso de peça pronta sai uma vez. Se os dois
+toques chegam juntos, ou se a peça muda enquanto é aprovada, vem "A peça mudou ou já foi aprovada" e a tela lê a peça de
+novo; a edição salva nesse meio-tempo não se perde. Numa aba parada, que aprova depois, vem "Só rascunho é aprovado":
+atualize a tela para ver como a peça ficou.
 
 Mudar os textos (inclusive a legenda editada na peça) ou a arte de uma peça aprovada a devolve para
 rascunho: o que muda precisa de nova aprovação. O Estúdio mostra as 200 peças mais recentes.

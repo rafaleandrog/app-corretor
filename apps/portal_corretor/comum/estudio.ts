@@ -215,12 +215,15 @@ export function textosDaIa(bruto: Record<string, unknown>, padrao: TextosPeca): 
   const lista = (v: unknown, n: number, limite: number) => (Array.isArray(v) ? v.map((x) => t(x, limite)).filter(Boolean).slice(0, n) : []);
   const destaques = lista(bruto.destaques, 4, 24);
   const hashtags = lista(bruto.hashtags, 8, 40).map((h) => hashtag(h.replace(/^#/, ''))).filter((h) => h.length > 1);
+  const tags = hashtags.length ? [...new Set(hashtags)] : padrao.hashtags;
+  // A legenda cede o lugar das hashtags: juntas, como vão ao Instagram, cabem no limite.
+  const cabe = LIMITE_LEGENDA - textoPublicado('x', tags.join(' ')).length + 1;
   return {
     titulo: t(bruto.titulo, 60) || padrao.titulo,
     chamada: t(bruto.chamada, 80) || padrao.chamada,
     destaques: destaques.length ? destaques : padrao.destaques,
-    legenda: t(bruto.legenda, 2000) || padrao.legenda,
-    hashtags: hashtags.length ? [...new Set(hashtags)] : padrao.hashtags,
+    legenda: (t(bruto.legenda, 2000) || padrao.legenda).slice(0, cabe).trimEnd(),
+    hashtags: tags,
   };
 }
 
@@ -350,7 +353,8 @@ export function recusasDeTexto(c: { titulo?: unknown; chamada?: unknown; legenda
   conferir('A chamada tem', c.chamada, LIMITE_TEXTO.chamada);
   conferir('A legenda tem', c.legenda, LIMITE_TEXTO.legenda);
   conferir('As hashtags têm', c.hashtags, LIMITE_TEXTO.hashtags);
-  conferir('O tema e o destaque têm', c.pedido, LIMITE_TEXTO.pedido);
+  // Na Nova peça o botão é "Preparar a peça" e o campo de tema só existe no tema livre: a frase não cita campo.
+  if (tamanho(c.pedido) > LIMITE_TEXTO.pedido) r.push(passou('O que você escreveu para a peça tem', tamanho(c.pedido), LIMITE_TEXTO.pedido, 'e prepare a peça de novo'));
   if (Array.isArray(c.destaques)) {
     const itens = c.destaques.map((d) => (typeof d === 'string' ? d.trim() : '')).filter(Boolean);
     if (itens.length > LIMITE_TEXTO.destaques) r.push(`São ${itens.length} destaques e o limite é ${LIMITE_TEXTO.destaques}. Junte ou tire e salve de novo.`);

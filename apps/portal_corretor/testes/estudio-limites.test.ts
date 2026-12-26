@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rotas } from '../backend/rotas';
+import { LIMITE_LEGENDA, textoPublicado, textosDaIa, textosPadrao } from '../comum/estudio';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 // #501: o que o corretor digitou nunca é cortado calado, e a peça não é aprovada em dobro.
@@ -73,7 +74,7 @@ test('#501: o tema ou o destaque da Nova peça acima de 1.000 caracteres é recu
   await comServidor(rotas, A, banco, {}, async (chamar) => {
     const r = await chamar('POST', '/estudio/pedido', { pedido: 'x'.repeat(1001), formatos: ['post_1x1'] });
     assert.equal(r.status, 422, JSON.stringify(r.corpo));
-    assert.match(r.corpo.detalhes.join('\n'), /^O tema e o destaque têm 1\.001 caracteres e o limite é 1\.000\./);
+    assert.match(r.corpo.detalhes.join('\n'), /^O que você escreveu para a peça tem 1\.001 caracteres e o limite é 1\.000\. Tire 1 e prepare a peça de novo\.$/);
     assert.equal(banco.linhas('pecas').length, 0);
     assert.equal((await chamar('POST', '/estudio/pedido', { pedido: 'x'.repeat(1000), formatos: ['post_1x1'] })).corpo.pecas[0].pedido.length, 1000);
   });
@@ -120,4 +121,99 @@ test('#501: peça antiga acima do limite com as hashtags não é aprovada, e a p
     assert.deepEqual(r.corpo.detalhes, ['A legenda com as hashtags tem 2.203 caracteres e o limite do Instagram é 2.200. Tire 3 do texto e salve antes de aprovar.']);
     assert.equal(linha.legenda.length, 2195);
   });
+});
+
+/** Segura, uma vez, o request que chamar `metodo` na tabela: ele já leu a peça e ainda não gravou. */
+function segurar(banco: BancoFalso, metodo: 'buscar' | 'listar', tabela: string) {
+  let chegou!: () => void;
+  let soltar!: () => void;
+  const parou = new Promise<void>((ok) => (chegou = ok));
+  const solto = new Promise<void>((ok) => (soltar = ok));
+  let usado = false;
+  const dados = banco.dados.bind(banco);
+  banco.dados = ((...args: Parameters<typeof dados>) => {
+    const h = dados(...args);
+    const original = h[metodo].bind(h);
+    h[metodo] = async (...a: any[]) => {
+      const r = await original(...a);
+      if (!usado && a[0] === tabela) {
+        usado = true;
+        chegou();
+        await solto;
+      }
+      return r;
+    };
+    return h;
+  }) as typeof banco.dados;
+  return { parou, soltar };
+}
+
+for (const creciDoPerfil of [null, '12345-DF']) {
+  test(`#501: a edição salva enquanto a peça é aprovada não é desfeita (${creciDoPerfil ? 'com CRECI a acrescentar' : 'sem CRECI'})`, async () => {
+    const banco = new BancoFalso(UNICOS);
+    if (creciDoPerfil) await banco.dados(100).criar('perfis_corretor', { usuario_id: 1, creci: creciDoPerfil });
+    await comServidor(rotas, A, banco, {}, async (chamar) => {
+      const id = await peca(chamar);
+      eventos.length = 0;
+      const aprovacao = segurar(banco, 'listar', 'peca_arquivos');
+      const aprovar = chamar('POST', `/estudio/pecas/${id}/aprovar`);
+      await aprovacao.parou;
+      assert.equal((await chamar('PATCH', `/estudio/pecas/${id}`, { legenda: 'legenda nova' })).status, 200);
+      aprovacao.soltar();
+      const r = await aprovar;
+      assert.equal(r.status, 409, JSON.stringify(r.corpo));
+      assert.equal(r.corpo.codigo, 'PECA_MUDOU');
+      const linha = banco.linhas('pecas').find((p) => p.id === id)!;
+      assert.deepEqual([linha.legenda, linha.estado], ['legenda nova', 'rascunho']);
+      assert.deepEqual(eventos, []);
+    });
+  });
+}
+
+test('#501: a peça aprovada entre a leitura e a gravação da edição volta a rascunho com o texto novo', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const id = await peca(chamar);
+    const edicao = segurar(banco, 'buscar', 'pecas');
+    const editar = chamar('PATCH', `/estudio/pecas/${id}`, { legenda: 'legenda nova' });
+    await edicao.parou;
+    assert.equal((await chamar('POST', `/estudio/pecas/${id}/aprovar`)).status, 200);
+    edicao.soltar();
+    const r = await editar;
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    const linha = banco.linhas('pecas').find((p) => p.id === id)!;
+    assert.deepEqual([linha.legenda, linha.estado, linha.aprovada_em], ['legenda nova', 'rascunho', null]);
+  });
+});
+
+test('#501: a peça que começa a publicar entre a leitura e a gravação da edição não muda', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const id = await peca(chamar);
+    assert.equal((await chamar('POST', `/estudio/pecas/${id}/aprovar`)).status, 200);
+    const linha = banco.linhas('pecas').find((p) => p.id === id)!;
+    const edicao = segurar(banco, 'buscar', 'pecas');
+    const editar = chamar('PATCH', `/estudio/pecas/${id}`, { legenda: 'legenda nova' });
+    await edicao.parou;
+    linha.estado = 'publicando';
+    const antes = { ...linha };
+    edicao.soltar();
+    const r = await editar;
+    assert.equal(r.status, 409, JSON.stringify(r.corpo));
+    assert.equal(r.corpo.codigo, 'PECA_TRAVADA');
+    assert.deepEqual(linha, antes);
+  });
+});
+
+test('#501: a legenda da IA cede o lugar das hashtags, e as duas juntas cabem no limite do Instagram', () => {
+  const padrao = textosPadrao(null, 'destaque', null);
+  const longas = Array.from({ length: 8 }, (_, i) => `${'h'.repeat(38)}${i}`);
+  for (const hashtags of [longas, []]) {
+    const t = textosDaIa({ legenda: 'a'.repeat(2500), hashtags }, hashtags.length ? padrao : { ...padrao, hashtags: longas.map((h) => `#${h}`) });
+    assert.equal(t.hashtags.length, 8);
+    assert.equal(textoPublicado(t.legenda, t.hashtags.join(' ')).length, LIMITE_LEGENDA);
+  }
+  const comPadrao = textosDaIa({ legenda: 'a'.repeat(2500) }, padrao);
+  assert.deepEqual(comPadrao.hashtags, padrao.hashtags);
+  assert.equal(comPadrao.legenda.length, 2000);
 });
