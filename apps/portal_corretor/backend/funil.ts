@@ -459,7 +459,8 @@ async function passagens(dados: HelperDados) {
     r.dados.map((n) => {
       const p = ultima.get(Number(n.id));
       // A oferta que o corretor digitou à mão (#497) não é o Negociador passando a negociação.
-      const motivo = n.conduzida_por === 'ia' && !(p?.direcao === 'comprador' && p.canal === 'registro')
+      const doNegociador = n.conduzida_por === 'ia' && !(p?.direcao === 'comprador' && p.canal === 'registro');
+      const motivo = doNegociador
         ? pelaCota.has(Number(n.id))
           ? MOTIVO_LIMITE_DIARIO
           : `O Negociador passou a você${p?.direcao === 'comprador' ? `: oferta de ${reaisPt(Number(p.valor_c))}` : ''}`
@@ -471,8 +472,8 @@ async function passagens(dados: HelperDados) {
         contato_nome: (n.contato_id && nome.get(n.contato_id)) || 'Cliente',
         conversa_id: (n.contato_id && conversa.get(Number(n.contato_id))) || null,
         // O agente que passou a negociação (o chip "Negociador" no Hoje). Sem a chave quando quem conduz é
-        // gente: o formato das passagens humanas fica o de antes.
-        ...(n.conduzida_por === 'ia' ? { agente: 'negociador' } : {}),
+        // gente ou a oferta foi digitada à mão: o formato das passagens humanas fica o de antes.
+        ...(doNegociador ? { agente: 'negociador' } : {}),
         motivo,
       };
     }),

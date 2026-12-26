@@ -962,13 +962,15 @@ const prazoDaProposta = (d: Linha) => (encerrada(d) || (ultimaProposta(d) && !em
 const conduzo = (d: Linha) => d.conduzida_por === (soNegociador() ? 'humano' : 'corretor');
 
 /**
- * De quem é a vez na página, que lê as propostas: a oferta registrada à mão passa a negociação ao corretor, mas uma gravada
- * antes do #497 ficou em `aguardando_cliente` e pede decisão do mesmo jeito. É a vez do corretor; na tela do negociador humano, a dele quando é ele quem conduz.
+ * De quem é a vez na página, que lê as propostas: a oferta registrada à mão pede a decisão do corretor, tenha ela passado a
+ * negociação a ele (#497) ou, gravada antes disso, ficado em `aguardando_cliente`. Na tela do negociador humano, a vez é
+ * dele só quando é ele quem conduz.
  */
 function vezNaPagina(d: Linha, negociadorHumano: boolean): Vez | null {
   const vez = vezDe(d as { estado: string; conduzida_por: string }, negociadorHumano);
   const ultima = ultimaProposta(d);
-  if (vez !== 'cliente' || ultima?.direcao !== 'comprador' || !emAberto(ultima)) return vez;
+  if (ultima?.direcao !== 'comprador' || !emAberto(ultima)) return vez;
+  if (vez !== 'cliente' && !(d.estado === 'aguardando_corretor' && ultima.canal === 'registro')) return vez;
   return !negociadorHumano || d.conduzida_por === 'humano' ? 'voce' : 'corretor';
 }
 
@@ -1501,27 +1503,9 @@ export async function novaProposta(foco?: { id: number; nome: string } | null): 
  * troca para a de outro (#497): o formulário é do cliente anterior. Ir a uma tela sem cliente não interrompe.
  */
 function gestoDaProposta(foco: number | undefined): Gesto {
-  const naConta = gesto();
-  if (!foco) return naConta;
   const emFoco = () => contatoDoEndereco(urbiVerso.subRota(), window.location.search);
-  const cliente = emFoco();
-  if (cliente !== foco) return naConta;
-  const vivo = () => naConta.vivo() && (emFoco() ?? cliente) === cliente;
-  return {
-    vivo,
-    async esperar<T>(passo: T | PromiseLike<T>): Promise<T> {
-      let r: T;
-      try {
-        r = await naConta.esperar(passo);
-      } catch (e) {
-        if (!vivo()) throw new ContaTrocada();
-        throw e;
-      }
-      if (!vivo()) throw new ContaTrocada();
-      return r;
-    },
-    encerrado: (e) => e instanceof ContaTrocada || !vivo(),
-  };
+  if (!foco || emFoco() !== foco) return gesto();
+  return gesto(() => (emFoco() ?? foco) === foco);
 }
 
 /**

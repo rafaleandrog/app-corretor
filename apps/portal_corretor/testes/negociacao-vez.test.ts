@@ -25,7 +25,6 @@ interface Cena {
   linha: () => Record<string, any>;
   oferta: (valor_c?: number) => Promise<any>;
   contra: (canal?: string, valor_c?: number) => Promise<any>;
-  portal: () => ReturnType<typeof negociacaoPublica>;
 }
 
 async function cena(fn: (c: Cena) => Promise<void>, barreiras?: (banco: BancoFalso) => void) {
@@ -52,7 +51,6 @@ async function cena(fn: (c: Cena) => Promise<void>, barreiras?: (banco: BancoFal
       linha,
       oferta: (valor_c = 90_000_000) => propor({ direcao: 'comprador', valor_c }),
       contra: (canal = 'portal', valor_c = 94_900_000) => propor({ direcao: 'vendedor', valor_c, canal }),
-      portal: () => negociacaoPublica(linha(), banco.linhas('propostas'), null),
     });
   });
 }
@@ -71,37 +69,27 @@ test('contraproposta enviada e depois oferta à mão: a vez é do corretor e ent
     assert.equal(await contarPassagens(banco.dados(100)), 1);
   }));
 
-test('o que o cliente vê no portal não muda com a oferta registrada à mão', () =>
-  cena(async ({ linha, oferta, contra, portal }) => {
+test('no portal, a passagem da vez ao corretor só muda `situacao`: as mesmas propostas, os mesmos botões, nada do mandato', () =>
+  cena(async ({ banco, linha, oferta, contra }) => {
     await contra();
-    assert.equal(portal().situacao, 'sua_vez');
     await oferta();
     assert.equal(linha().estado, 'aguardando_corretor');
-    assert.equal(portal().situacao, 'sua_vez');
-    assert.equal(portal().pode_agir, true);
-    const texto = JSON.stringify(portal());
-    for (const sigiloso of [String(RECUO), String(ALVO), BATNA]) assert.ok(!texto.includes(sigiloso), 'portal sem sigilo');
-    await oferta(91_000_000);
-    assert.equal(portal().situacao, 'sua_vez', 'segunda oferta à mão');
+    const publicada = (estado: string) => negociacaoPublica({ ...linha(), estado }, banco.linhas('propostas'), null);
+    const antes = publicada('aguardando_cliente');
+    const depois = publicada(linha().estado);
+    assert.deepEqual(antes.propostas.map((p) => [p.quem, p.valor_c]), [['vendedor', 94_900_000], ['voce', 90_000_000]]);
+    assert.deepEqual({ ...depois, situacao: antes.situacao }, antes);
+    // `situacao` só vira texto na página quando o cliente não pode agir (frontend/publico/selecao.ts).
+    assert.equal(depois.pode_agir, true);
+    for (const sigiloso of [String(RECUO), String(ALVO), BATNA]) assert.ok(!JSON.stringify([antes, depois]).includes(sigiloso), 'portal sem sigilo');
   }));
 
-test('sem contraproposta enviada antes, o portal segue o estado: oferta do portal é "com o corretor"', () =>
-  cena(async ({ banco, linha, contra, portal }) => {
-    await contra();
-    await banco.dados(100).criar('propostas', { negociacao_id: linha().id, rodada: 2, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 90_000_000, canal: 'portal', estado: 'enviada' });
-    linha().estado = 'aguardando_corretor';
-    assert.equal(portal().situacao, 'com_o_corretor');
-    await banco.dados(100).criar('propostas', { negociacao_id: linha().id, rodada: 3, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 91_000_000, canal: 'registro', estado: 'registrada' });
-    assert.equal(portal().situacao, 'com_o_corretor', 'o registro por cima não muda');
-  }));
-
-test('resposta do vendedor registrada à mão depois da oferta à mão: a vez volta ao cliente, como era', () =>
-  cena(async ({ linha, oferta, contra, portal }) => {
-    await contra();
-    await oferta();
-    await contra('registro', 94_000_000);
-    assert.equal(linha().estado, 'aguardando_cliente');
-    assert.equal(portal().situacao, 'sua_vez');
+test('nova contraproposta enviada depois da oferta à mão: a vez volta ao cliente', () =>
+  cena(async (c) => {
+    await c.contra();
+    await c.oferta();
+    await c.contra('portal', 94_800_000);
+    assert.equal(c.linha().estado, 'aguardando_cliente');
   }));
 
 test('os outros estados não mudam com a oferta à mão', async () => {
@@ -113,6 +101,16 @@ test('os outros estados não mudam com a oferta à mão', async () => {
     });
   }
 });
+
+test('resposta do vendedor registrada à mão não muda o estado', () =>
+  cena(async ({ linha, oferta, contra }) => {
+    await contra();
+    await contra('registro', 94_000_000);
+    assert.equal(linha().estado, 'aguardando_cliente');
+    await oferta();
+    await contra('registro', 93_900_000);
+    assert.equal(linha().estado, 'aguardando_corretor');
+  }));
 
 test('resposta do proprietário pela rota de propostas não muda o estado', () =>
   cena(async ({ chamar, nid, linha, contra }) => {
@@ -158,4 +156,5 @@ test('no Início, a oferta à mão numa negociação da IA não diz que o Negoci
     const r = await chamar('GET', '/inicio');
     assert.equal(r.status, 200, JSON.stringify(r.corpo));
     assert.match(r.corpo.passagens[0].motivo, /^Oferta de R\$\s?900\.000 esperando a sua resposta$/);
+    assert.equal('agente' in r.corpo.passagens[0], false, 'sem o chip do Negociador');
   }));

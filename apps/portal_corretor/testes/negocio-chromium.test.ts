@@ -480,9 +480,9 @@ test('Oferta registrada à mão em `aguardando_cliente` pede decisão: cartão, 
     const w = window as any;
     const saida: any = {};
     for (const [nome, mais] of cs) {
-      const { aMao, ...resto } = mais;
+      const { canal, ...resto } = mais;
       const d1 = w.negociar(1, { estado: 'aguardando_cliente', ...resto });
-      if (aMao) d1.propostas = d1.propostas.map((p: any, i: number) => (i === d1.propostas.length - 1 ? { ...p, canal: 'registro' } : p));
+      if (canal) d1.propostas = d1.propostas.map((p: any, i: number) => (i === d1.propostas.length - 1 ? { ...p, canal } : p));
       await w.abrir(1);
       const d = w.decisao();
       saida[nome] = { titulo: d.titulo, botoes: d.botoes, texto: d.texto, sub: w.pagina().sub, selo: w.linhas('Rodadas')[0] };
@@ -490,7 +490,7 @@ test('Oferta registrada à mão em `aguardando_cliente` pede decisão: cartão, 
     return saida;
   }, casos);
   await noNegocio(t, async (pagina) => {
-    const r: any = await ver(pagina, [['ia', {}], ['corretor', { conduzida_por: 'corretor' }], ['ativa', { estado: 'ativa' }], ['gravada', { estado: 'aguardando_corretor', aMao: true }]]);
+    const r: any = await ver(pagina, [['ia', {}], ['corretor', { conduzida_por: 'corretor' }], ['ativa', { estado: 'ativa' }], ['gravada', { estado: 'aguardando_corretor', canal: 'registro' }]]);
     // A oferta que o corretor digitou passa a vez a ele (#497): o Negociador não "parou" em nada.
     for (const nome of ['ia', 'corretor', 'gravada']) {
       assert.equal(r[nome].titulo, 'Ana Ribeiro ofereceu R$ 1.390.000', nome);
@@ -504,7 +504,15 @@ test('Oferta registrada à mão em `aguardando_cliente` pede decisão: cartão, 
   });
   await noNegocio(t, async (pagina) => {
     const meu = { negociador_nome: 'Carla', negociador_usuario_id: 1 };
-    const r: any = await ver(pagina, [['meu', { ...meu, conduzida_por: 'humano' }], ['doCorretor', { ...meu, conduzida_por: 'corretor' }]]);
+    const r: any = await ver(pagina, [['meu', { ...meu, conduzida_por: 'humano' }], ['doCorretor', { ...meu, conduzida_por: 'corretor' }],
+      // A mesma oferta à mão com a vez já passada ao corretor (#497), e a do portal, que segue o estado gravado.
+      ['meuGravada', { ...meu, conduzida_por: 'humano', estado: 'aguardando_corretor', canal: 'registro' }],
+      ['daIaGravada', { ...meu, conduzida_por: 'ia', estado: 'aguardando_corretor', canal: 'registro' }],
+      ['doCorretorGravada', { ...meu, conduzida_por: 'corretor', estado: 'aguardando_corretor', canal: 'registro' }],
+      ['doPortal', { ...meu, conduzida_por: 'ia', estado: 'aguardando_corretor', canal: 'portal' }]]);
+    assert.match(`${r.meuGravada.sub} ${r.meuGravada.selo}`, /a vez é sua.*Espera você/);
+    for (const nome of ['daIaGravada', 'doCorretorGravada']) assert.match(`${r[nome].sub} ${r[nome].selo}`, /a vez é do corretor.*Espera o corretor/, nome);
+    assert.match(`${r.doPortal.sub} ${r.doPortal.selo}`, /a vez é sua.*Espera você/);
     assert.equal(r.meu.titulo, 'Ana Ribeiro ofereceu R$ 1.390.000');
     assert.deepEqual(r.meu.botoes, ['*Nova contraproposta']);
     assert.match(`${r.meu.sub} ${r.meu.selo}`, /a vez é sua.*Espera você/);

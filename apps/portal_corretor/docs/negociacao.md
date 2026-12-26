@@ -82,12 +82,15 @@ recusada, a proposta não tem mais prazo). No **⋯**:
 
 Uma oferta do cliente registrada à mão enquanto se esperava por ele devolve a vez ao corretor: a negociação passa a
 "aguardando o corretor", a tabela mostra **Você** em "A vez é de", ela entra em **Aguardando você** e nos que esperam você
-no Início, e a ficha do cliente a mostra no **Próximo passo**. Registrar à mão a resposta a essa oferta (pela API, com
-`canal: registro`) devolve a vez ao cliente. Nos outros estados, o registro à mão não muda de quem é a vez, e a proposta do
-proprietário registrada pela API também não (a decisão dele se registra no cartão, ver
-[Decisão do proprietário](#decisão-do-proprietário-e-encerramento)). O cliente não percebe: o portal dele segue dizendo
-"Sua vez de responder". Uma oferta registrada antes desta mudança pode continuar como **Cliente** na tabela; a página pede a
-sua decisão do mesmo jeito.
+no Início, e a ficha do cliente a mostra no **Próximo passo**. Nenhum outro registro à mão muda de quem é a vez: nem a
+resposta do vendedor, nem a proposta do proprietário (a decisão dele se registra no cartão, ver
+[Decisão do proprietário](#decisão-do-proprietário-e-encerramento)); a vez volta ao cliente quando você envia uma
+contraproposta. Na página dessa oferta, o negociador humano lê "a vez é sua" só se é ele quem conduz; senão, "a vez é do
+corretor".
+
+No portal, o cliente vê essa oferta entre as dele (valor, rodada e data, sem as suas anotações). Como ela passa a ser a
+resposta mais nova, o **Aceitar** da proposta anterior sai; **Fazer outra oferta** e a mensagem a você continuam. Uma
+oferta registrada antes desta mudança pode continuar como **Cliente** na tabela; a página pede a sua decisão do mesmo jeito.
 
 Quando uma regra barrou a sugestão, a linha **Não passou** diz o que faltou ("contraproposta sem valor ou abaixo do ponto
 de recuo"); a linha **Conferido** lista as que passaram.
@@ -243,8 +246,9 @@ Ao lado do resumo vem `conducao`, quem conduz a negociação agora: `{ "por", "r
 `ativa` = ligado nos ajustes), `humano` (a pessoa atribuída, "Negociador da equipe") ou `corretor` ("Você").
 
 Para o **corretor** e para o **negociador humano** a quem a negociação está atribuída, o detalhe
-traz também o cartão **"O que o proprietário aceita"** (`mandato_resumo`), sempre com a marca "só
-você vê": preço pedido, alvo, **mínimo aceito** (o ponto de recuo), número de rodadas e passo máximo
+traz também o cartão **"O que o proprietário aceita"** (`mandato_resumo`), com a marca "só você vê"
+(para o negociador humano, "só você e o corretor veem"): preço pedido, alvo, **mínimo aceito** (o ponto
+de recuo), número de rodadas e passo máximo
 (em pontos percentuais: 2 quer dizer 2%). A BATNA do vendedor não vem em `mandato_resumo`: a tela a lê do
 mandato completo (`GET /negociacoes/:id/mandato`) e a mostra, escondida, no mesmo cartão. Sem mandato vigente, o cartão vem vazio para o corretor e para o negociador humano
 atribuído. Para qualquer outra pessoa o cartão não vem, nem vazio.

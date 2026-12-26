@@ -213,22 +213,6 @@ const SITUACAO: Record<string, SituacaoNegociacao> = {
 const AGE = ['ativa', 'aguardando_corretor', 'aguardando_cliente'];
 const ESTADOS_PUBLICOS = ['enviada', 'aceita', 'recusada', 'substituida', 'expirada'] as const;
 
-/**
- * A vez passou ao corretor só por registro interno (#497)? Verdadeiro quando, depois de uma contraproposta ENVIADA ao
- * cliente, há apenas registros à mão e entre eles uma oferta dele. Nesse caso o portal segue como estava ("sua vez") e a
- * resposta registrada à mão devolve a vez ao cliente. `propostas`: as da negociação, da mais antiga à mais nova.
- */
-export function vezSoPorRegistro(propostas: Linha[]): boolean {
-  let oferta = false;
-  let i = propostas.length - 1;
-  for (; i >= 0; i--) {
-    const p = propostas[i];
-    if (p.canal !== 'registro' || p.estado !== 'registrada' || p.direcao === 'proprietario') break;
-    if (p.direcao === 'comprador') oferta = true;
-  }
-  return oferta && propostas[i]?.direcao === 'vendedor' && propostas[i].canal !== 'registro';
-}
-
 const isoOuNulo = (v: unknown) => (v instanceof Date ? v.toISOString() : typeof v === 'string' && v ? v : null);
 const textoOuNulo = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
@@ -260,15 +244,15 @@ export function propostaPublica(p: Linha): PropostaPublica | null {
 
 /** A negociação como vai ao portal: só o momento, o imóvel do jeito do anúncio e as propostas que saem. */
 export function negociacaoPublica(n: Linha, propostas: Linha[], imovel: NegociacaoPublica['imovel'], preco_pedido_c: number | null = null): NegociacaoPublica {
-  const daNegociacao = propostas.filter((p) => Number(p.negociacao_id) === Number(n.id)).sort((a, b) => Number(a.id) - Number(b.id));
   return {
     ref: Number(n.id),
     preco_pedido_c: preco_pedido_c && preco_pedido_c > 0 ? preco_pedido_c : null,
     imovel: imovel ? { codigo: imovel.codigo ?? null, titulo: imovel.titulo ?? null, bairro: imovel.bairro ?? null, cidade: imovel.cidade ?? null } : null,
-    // A oferta que o corretor registrou à mão é assunto interno: não muda o que o cliente lê (#497).
-    situacao: n.estado === 'aguardando_corretor' && vezSoPorRegistro(daNegociacao) ? 'sua_vez' : (SITUACAO[n.estado] ?? 'com_o_corretor'),
+    situacao: SITUACAO[n.estado] ?? 'com_o_corretor',
     pode_agir: AGE.includes(n.estado),
-    propostas: daNegociacao
+    propostas: propostas
+      .filter((p) => Number(p.negociacao_id) === Number(n.id))
+      .sort((a, b) => Number(a.id) - Number(b.id))
       .map(propostaPublica)
       .filter((p): p is PropostaPublica => !!p),
   };
