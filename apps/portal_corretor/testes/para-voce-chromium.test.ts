@@ -280,7 +280,7 @@ test('Trilha e feito usam a hora guardada, no fuso da conta; Desfazer diz até q
     await pagina.evaluate(() => { history.replaceState(null, '', '/portal_corretor/para-voce?item=25'); dispatchEvent(new PopStateEvent('popstate')); });
     await pagina.waitForTimeout(100);
     const feito = await textoDaTela(pagina);
-    assert.match(feito, /Rotina fez sozinha/);
+    assert.match(feito, /App fez sozinh[oa]/);
     assert.match(feito, /dá para desfazer até (hoje|amanhã), \d\d:\d\d/);
     assert.match(feito, /Desfazer cancela o lembrete\./);
   } finally {
@@ -366,7 +366,7 @@ test('Fizeram hoje: três linhas e "Ver os N"; Desfazer só em cadastrar e lembr
     const cartao = () => pagina.evaluate(() => [...(window as any).todos('urbi-card').find((c: Element) => c.getAttribute('titulo')?.startsWith('Os agentes')).querySelectorAll('urbi-inbox-item')].map((i: Element) => [i.getAttribute('titulo'), i.getAttribute('subtitulo'), i.querySelector('[slot=fim]')!.textContent!.trim()]));
     const tres = await cartao();
     assert.equal(tres.length, 3);
-    assert.match(tres[0][1], /^Rotina · cadastrou · \d\d:\d\d$/);
+    assert.match(tres[0][1], /^App · cadastrou · \d\d:\d\d$/);
     assert.match(await textoDaTela(pagina), /Ver os 18/);
     await pagina.evaluate(() => (window as any).todos('urbi-botao').find((x: Element) => x.textContent?.trim() === 'Ver os 18').click());
     const todas = await cartao();
@@ -637,7 +637,7 @@ test('Na virada do dia, o feito de 30 minutos antes é de ontem', async (t) => {
   const { navegador, pagina } = await montar(pw, { agora: '2026-03-11T03:10:00Z' });
   try {
     const linha = await pagina.evaluate(() => (window as any).todos('urbi-inbox-item[data-item="21"]')[0].getAttribute('subtitulo'));
-    assert.equal(linha, 'Rotina · cadastrou · ontem, 23:40');
+    assert.equal(linha, 'App · cadastrou · ontem, 23:40');
   } finally {
     await navegador.close();
   }

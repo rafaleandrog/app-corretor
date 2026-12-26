@@ -316,14 +316,17 @@ class NegociacaoAberta {
     if (this.naConta.vivo()) avisarQueMudou(this.id);
   }
 
-  /** Um gesto com diálogo ou cadeia de awaits: um por vez, e conta ou negociação trocada no meio termina em silêncio. */
+  /**
+   * Um gesto com diálogo ou cadeia de awaits: um por vez. Conta ou negociação trocada no meio termina em silêncio; a
+   * falha inesperada avisa.
+   */
   async semAvisoDeOutraConta(fn: () => Promise<unknown>) {
     if (this.emGesto) return;
     this.emGesto = true;
     try {
       await fn();
     } catch (e) {
-      if (!this.vida.encerrado(e)) throw e;
+      if (!this.vida.encerrado(e)) urbiVerso.notificar(mensagemDeErro(e), 'erro');
     } finally {
       this.emGesto = false;
     }
@@ -1111,6 +1114,7 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
     if (momento === 'encerrada') return nothing;
     const oferta = n.ultimaOferta();
     const s = d.sugestao as Linha | null;
+    if (d.imovel_removido && momento !== 'com_proprietario') return this.semImovel(!!s, humano);
     const semIa = n.s.ia === false;
 
     const levar = this.acaoLevar(oferta);
@@ -1134,8 +1138,9 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
         ? nothing
         : html`${this.botao({ rotulo: 'Aceita', icone: 'fa-solid fa-check', principal: true }, () => n.registrarDecisao('aceita'))}
             ${this.botao({ rotulo: 'Recusa', icone: 'fa-solid fa-xmark' }, () => n.registrarDecisao('recusa'))}
-            ${this.botao({ rotulo: 'Contraproposta do proprietário', icone: 'fa-solid fa-reply' }, () => n.registrarDecisao('contraproposta'))}`;
-      mais = [registrar, ...(!n.s.mandato && !humano ? [definir] : []), ...(s ? [{ ...descartar, rotulo: 'Descartar a sugestão' }] : [])];
+            ${d.imovel_removido ? nothing : this.botao({ rotulo: 'Contraproposta do proprietário', icone: 'fa-solid fa-reply' }, () => n.registrarDecisao('contraproposta'))}`;
+      if (d.imovel_removido) corpo = html`${corpo}<urbi-prosa papel="secundario">O imóvel desta negociação foi removido: não dá para registrar proposta nova.</urbi-prosa>`;
+      mais = [...(d.imovel_removido ? [] : [registrar]), ...(!n.s.mandato && !humano ? [definir] : []), ...(s ? [{ ...descartar, rotulo: 'Descartar a sugestão' }] : [])];
     } else if (momento === 'sugestao' || momento === 'bloqueada') {
       const r = (s!.resposta ?? {}) as Linha;
       const cp = r.contraproposta as Linha | null | undefined;
@@ -1198,6 +1203,25 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
         ${doCorretor ? html`<urbi-prosa papel="secundario">Aceitar o acordo é do corretor.</urbi-prosa>` : nothing}
         <urbi-linha alinhar="centro" quebrar>${botoes}${n.ocupado ? nothing : menu('Mais opções da decisão', mais)}</urbi-linha>
         ${semIa && momento !== 'com_proprietario' ? html`<urbi-prosa papel="dica">IA indisponível agora: registre as propostas à mão; o mandato continua valendo.</urbi-prosa>` : nothing}
+      </urbi-stack>
+    </urbi-card>`;
+  }
+
+  /**
+   * O imóvel saiu da carteira (dado antigo): o servidor recusa toda proposta (409 `IMOVEL_REMOVIDO`), e a página diz o
+   * motivo no lugar dos botões. Ficam encerrar (só o corretor) e descartar a sugestão que sobrou.
+   */
+  private semImovel(comSugestao: boolean, humano: boolean) {
+    const n = this.n!;
+    const descartar: Acao = { rotulo: 'Descartar a sugestão', icone: 'fa-solid fa-trash', perigo: true, aoEscolher: () => void n.descartar() };
+    return html`<urbi-card titulo="Sua decisão" icone="fa-solid fa-gavel">
+      <urbi-stack>
+        <urbi-prosa papel="titulo">O imóvel desta negociação foi removido</urbi-prosa>
+        <urbi-prosa>Não dá para registrar nem enviar proposta. ${humano ? 'Só o corretor encerra a negociação.' : 'Encerre a negociação.'}</urbi-prosa>
+        <urbi-linha alinhar="centro" quebrar>
+          ${humano ? nothing : this.botao({ rotulo: 'Encerrar como perdida', icone: 'fa-solid fa-xmark', principal: true }, () => n.encerrar('perdida'))}
+          ${comSugestao && !n.ocupado ? menu('Mais opções da decisão', [descartar]) : nothing}
+        </urbi-linha>
       </urbi-stack>
     </urbi-card>`;
   }

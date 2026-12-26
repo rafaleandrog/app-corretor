@@ -173,10 +173,15 @@ export interface NegociacaoPublica {
   situacao: SituacaoNegociacao;
   /** O cliente pode fazer oferta ou aceitar uma condição (negociação em andamento, sem acordo pendente). */
   pode_agir: boolean;
+  /** A negociação está em andamento e não recebe mais proposta (o imóvel saiu da carteira). O motivo não vai ao cliente. */
+  indisponivel?: true;
   propostas: PropostaPublica[];
   /** Preço anunciado do imóvel (público): a tela confere a oferta antes de enviar (#194). */
   preco_pedido_c?: number | null;
 }
+
+/** O que o cliente lê quando a oferta ou o aceite não valeu, sem o motivo (#504). */
+export const PROPOSTA_NAO_REGISTRADA = 'A proposta não foi registrada. Fale com o corretor.';
 
 /** Piso absoluto de uma oferta do portal (#194): R$ 10 mil. */
 export const OFERTA_MINIMA_C = 1_000_000;
@@ -257,6 +262,9 @@ export function negociacaoPublica(n: Linha, propostas: Linha[], imovel: Negociac
       .filter((p): p is PropostaPublica => !!p),
   };
 }
+
+/** A negociação em andamento cujo imóvel saiu da carteira: o cliente não oferta nem aceita, e não sabe o motivo. */
+export const semNovaProposta = (n: NegociacaoPublica): NegociacaoPublica => (n.pode_agir ? { ...n, pode_agir: false, indisponivel: true } : n);
 
 /**
  * A proposta do vendedor que o cliente pode aceitar agora: a última da negociação, enviada, dentro da

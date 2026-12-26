@@ -858,7 +858,7 @@ export class PcConversaContexto extends ParteDaConversa {
               </urbi-stack>
               <urbi-botao variante="secundario" ?desabilitado=${this.ocupado} @click=${() => void this.enviarImovel(im)}>Enviar</urbi-botao>
             </urbi-linha>`}></urbi-lista>`
-          : html`<urbi-prosa papel="dica">${perfil.length ? 'Nenhum imóvel da carteira combina com o perfil.' : 'Anote o perfil de busca na ficha para ver os imóveis que combinam.'}</urbi-prosa>`}
+          : html`<urbi-prosa papel="dica">${perfil.length ? 'Nenhum imóvel da carteira combina com o perfil.' : 'Preencha "O que procura", na aba Dados da ficha, para ver os imóveis que combinam.'}</urbi-prosa>`}
       </urbi-card>
       ${perfil.length ? html`<urbi-linha quebrar gap="6px">${perfil.map((p) => html`<urbi-badge>${p}</urbi-badge>`)}</urbi-linha>` : nothing}
       <urbi-botao variante="secundario" bloco icone="fa-solid fa-chevron-right" href=${urbiVerso.href(`/clientes/${c.id}`)}>Abrir ficha completa</urbi-botao>

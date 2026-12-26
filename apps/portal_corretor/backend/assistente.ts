@@ -7,6 +7,7 @@ import {
   fusoValido,
   mascarar,
   respostaSegura,
+  semNumerosInternos,
   INSTRUCAO_ASSISTENTE,
   SCHEMA_RESPOSTA,
   TELAS_APP,
@@ -164,13 +165,15 @@ assistenteRotas.post(
     }
     const d = (r.dados ?? {}) as Record<string, unknown>;
     const naoSei = d.nao_sei === true;
+    const nomes = { contatos, pecas: new Map([...mapaPecas].map(([pid, p]) => [pid, mascarar(p.titulo)])) };
+    const acao = d.acao && typeof d.acao === 'object' ? (d.acao as Record<string, unknown>) : {};
     const sub = typeof d.tela === 'string' && TELAS_APP[d.tela] ? d.tela : null;
     res.json({
       sem_ia: false,
-      resposta: respostaSegura(texto(d.resposta, 2000)) || 'Não consegui montar uma resposta. Pode perguntar de outro jeito?',
+      resposta: respostaSegura(semNumerosInternos(texto(d.resposta, 2000), nomes)) || 'Não consegui montar uma resposta. Pode perguntar de outro jeito?',
       artigos: artigosDaResposta(achados, d.artigos),
       tela: sub ? { sub, nome: TELAS_APP[sub].nome } : null,
-      acao: validarAcao(d.acao, { contatos, pecas: mapaPecas, agora, fuso }),
+      acao: validarAcao({ ...acao, titulo: typeof acao.titulo === 'string' ? semNumerosInternos(acao.titulo, nomes) : acao.titulo }, { contatos, pecas: mapaPecas, agora, fuso }),
       nao_sei: naoSei,
     });
   }),

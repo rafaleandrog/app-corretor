@@ -5,6 +5,7 @@ import { PERIODOS_NUMEROS, ROTULO_BLOCO, SEM_FONTE, type Bloco, type NumerosDoPe
 import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, contaDeTrabalho, ehContaTrocada, enviar, fecharMenu, formularioQueSalva, gesto, itemDaUrl, itemNaUrl, mensagemDeErro, noGesto, ROTULO_ORIGEM, type Gesto } from '../apoio';
 import { estadoDaFalha, estadoTela } from '../estados.js';
 import type { Cabecalho } from '../cabecalho.js';
+import { irParaComQuery } from '../criar.js';
 import { celular, moldura, telaInteira } from '../moldura.js';
 import type { PreviaPagina } from '../publico/pagina-publica.js';
 import { FRASE_ATENDENTE_SEM_IA, FRASE_ATENDENTE_SEM_PAGINA, type AgenteTela } from './agentes.js';
@@ -779,7 +780,10 @@ function conteudoPrevia(v: Visao) {
           mensagem: 'Sua página ainda não está no ar',
           submensagem: 'Publicada, ela vira o endereço que você põe na bio e manda ao cliente, com seus imóveis e um formulário de contato.',
           exemplo: ['Capa com seu nome, sua foto e seus imóveis em destaque'],
-          acoes: [{ rotulo: 'Editar a página', icone: 'fa-solid fa-pen', aoEscolher: () => void mudarEndereco() }],
+          acoes: [
+            { rotulo: 'Mudar o endereço', icone: 'fa-solid fa-pen', aoEscolher: () => void mudarEndereco() },
+            { rotulo: 'Editar nome e foto', icone: 'fa-solid fa-user', aoEscolher: () => irParaComQuery('/ajustes?aba=conta') },
+          ],
         })}
     ${estado.previa
       ? html`<pc-previa-pagina .previa=${{ ...estado.previa, pagina: { ...estado.previa.pagina, tema_visual: temaNaTela() }, destacar }} .dispositivo=${estado.dispositivo}></pc-previa-pagina>`

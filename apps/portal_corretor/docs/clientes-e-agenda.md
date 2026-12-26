@@ -19,7 +19,8 @@ A **Lista** é uma tabela, uma linha por pessoa, com cinco colunas:
 - **Etapa:** a etapa do negócio em andamento (ou o estado do lead) e a temperatura.
 - **O que procura:** o perfil de busca em uma linha; sem perfil, o interesse anotado no cadastro.
 - **Próximo passo:** o combinado e o prazo ("hoje, 18h", "amanhã", "sáb, 10h", "19 jan"; **atrasado** quando a
-  data passou), no fuso da conta.
+  data passou), no fuso da conta. É só o que você escreveu: a abordagem sugerida pelo app não entra aqui, então um
+  cliente com "—" pode estar com abordagem atrasada no Início e na ficha.
 - **Último contato:** há quanto tempo.
 
 No celular, cada cliente ocupa duas linhas: o nome, e a etapa com o próximo passo; o prazo e a temperatura vêm

@@ -22,6 +22,7 @@ import {
   type TelaPortal,
   chipDeVisita,
   estadoDoErro,
+  PROPOSTA_NAO_REGISTRADA,
   imoveisDoPortal,
   recadosDasSelecoes,
 } from '../../comum/portal-cliente';
@@ -312,6 +313,8 @@ export class PcPortalCliente extends LitElement {
   private reacoes: EstadoReacoes = { enviando: new Set(), avisos: new Map(), comentando: null };
   /** Releituras agendadas depois de oferta/aceite; saem com o componente. */
   private releituras: number[] = [];
+  /** Negociação da oferta ou do aceite que acabou de sair, até a pessoa sair da tela. */
+  private propostaEnviada: number | null = null;
   private aoVoltar = () => { this.tela = telaDoEndereco(window.location.hash); };
 
   connectedCallback() {
@@ -347,6 +350,13 @@ export class PcPortalCliente extends LitElement {
     try {
       const r = await urbiVerso.api(`/pub/portal_corretor/vitrine/portal?t=${encodeURIComponent(token())}`, { anonimo: true });
       this.portal = r.portal;
+      // A página ainda oferecia a proposta, e ela não valeu (#504): a releitura troca o "enviada" pela frase verdadeira.
+      const recusada = (r.portal.negociacoes ?? []).find((n: NegociacaoPublica) => n.indisponivel && n.ref === this.propostaEnviada);
+      if (recusada) {
+        this.propostaEnviada = null;
+        this.avisoEm = `negociacao-${recusada.ref}`;
+        this.aviso = { ok: false, texto: PROPOSTA_NAO_REGISTRADA };
+      }
       // Endereço com área que o cliente não tem (`#propostas` sem negociação): cai na entrada.
       if (this.tela !== 'inicio' && this.tela !== 'conversa' && !abasDoPortal(r.portal).some((a) => a.id === this.tela)) this.tela = 'inicio';
       document.title = `Meu atendimento · ${r.portal.corretor?.nome ?? 'Seu corretor'}`;
@@ -362,6 +372,7 @@ export class PcPortalCliente extends LitElement {
     this.tela = tela;
     this.aviso = null;
     this.avisoEm = null;
+    this.propostaEnviada = null;
     try {
       history.pushState(null, '', `${window.location.pathname}${window.location.search}${tela === 'inicio' ? '' : `#${tela}`}`);
     } catch {
@@ -653,6 +664,7 @@ export class PcPortalCliente extends LitElement {
     if (r.ok) {
       this.confirmandoAceite = null;
       this.ofertando = null;
+      this.propostaEnviada = negociacao;
       this.agendarReleituras();
     }
   }
@@ -766,7 +778,9 @@ export class PcPortalCliente extends LitElement {
               ${this.avisoEm === `negociacao-${n.ref}` && this.aviso ? html`<div id=${`erro-valor-${n.ref}`} class="aviso ${this.aviso.ok ? '' : 'erro'}" role=${this.aviso.ok ? 'status' : 'alert'}>${this.aviso.texto}</div>` : nothing}
               <p class="nota">Ao aceitar, ${corretor} confirma com o proprietário antes de fechar.</p>`
           : html`<div class="etiqueta">Situação</div>
-              <div class="titulo-bloco">${SITUACAO_TEXTO[n.situacao]}</div>
+              ${!n.indisponivel
+                ? html`<div class="titulo-bloco">${SITUACAO_TEXTO[n.situacao]}</div>`
+                : this.avisoEm === `negociacao-${n.ref}` && this.aviso ? nothing : html`<p class="texto depois-etiqueta">Novas propostas não são registradas por aqui. Fale com o corretor.</p>`}
               ${this.avisoEm === `negociacao-${n.ref}` && this.aviso ? html`<div class="aviso ${this.aviso.ok ? '' : 'erro'}" role=${this.aviso.ok ? 'status' : 'alert'}>${this.aviso.texto}</div>` : nothing}`}
       </section>
     </article>`;

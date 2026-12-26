@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rotas } from '../backend/rotas';
-import { buscarArtigos, deslocamento, mascarar, respostaSegura, telaBase, validarAcao } from '../comum/assistente';
+import { buscarArtigos, deslocamento, mascarar, semNumerosInternos, respostaSegura, telaBase, validarAcao } from '../comum/assistente';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 const UNICOS = { contatos: ['telefone'], imoveis: ['codigo'], perfis_corretor: ['usuario_id'] };
@@ -204,5 +204,25 @@ test('GET /assistente/ia: sonda o slot sem custo para o painel e o estado "IA in
   });
   await comServidor(rotas, { usuario: 7, conta: 300, papeis: [] }, banco, {}, async (chamar) => {
     assert.equal((await chamar('GET', '/assistente/ia')).status, 403);
+  });
+});
+
+test('#504: a resposta cita o cliente e a peça pelo nome, sem o número interno; as ações seguem com o id', async () => {
+  const nomes = { contatos: new Map([[2418, 'Ana Souza'], [24, 'Bruno Lima']]), pecas: new Map([[2418, 'Casa no Lago'], [7, 'Post da cobertura']]) };
+  const sem = (t: string) => semNumerosInternos(t, nomes);
+  assert.equal(sem('Atenda #2418 primeiro, depois o contato #24.'), 'Atenda Ana Souza primeiro, depois o contato Bruno Lima.');
+  assert.equal(sem('**Ana Souza (#2418)** está quente; Bruno Lima #24 esfriou.'), '**Ana Souza** está quente; Bruno Lima esfriou.');
+  assert.equal(sem('Contato #2418: Ana Souza. A cliente #2418 Ana Souza espera.'), 'Contato: Ana Souza. A cliente Ana Souza espera.');
+  assert.equal(sem('Ana Souza (contato #2418) e a peça #7'), 'Ana Souza e a peça Post da cobertura');
+  assert.equal(sem('Ana (#2418) pediu retorno e a peça #2418 está pronta.'), 'Ana pediu retorno e a peça Casa no Lago está pronta.');
+  assert.equal(sem('- **#2418 Ana Souza**: ligar\n- **Mariana** e #2418\n#24 Bruno (#24, morno)'), '- **Ana Souza**: ligar\n- **Mariana** e Ana Souza\nBruno (morno)', 'a marcação e as linhas ficam');
+  assert.equal(sem('Fale com o contato #999 (cliente #998) hoje.'), 'Fale com o contato hoje.', 'número de cliente fora do contexto também sai');
+  assert.equal(sem('# Título\n- prioridade #1, #imoveis, apto 24, cor #123456'), '# Título\n- prioridade #1, #imoveis, apto 24, cor #123456', 'título, hashtag, cor e números comuns ficam');
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, AcomIA, banco, {}, async (chamar) => {
+    const ana = (await chamar('POST', '/contatos', { nome: 'Ana Souza', telefone: '61988887777' })).corpo;
+    respostaIa = { resposta: `Ligue para #${ana.id}.`, artigos: [], tela: '', nao_sei: false, acao: { tipo: 'criar_atividade', titulo: `Ligar para #${ana.id}`, quando: new Date(Date.now() + 86400e3).toISOString(), contato_id: ana.id } };
+    const r = (await chamar('POST', '/assistente/perguntar', { pergunta: 'quem atendo?', contato_id: ana.id })).corpo;
+    assert.deepEqual([r.resposta, r.acao.corpo.contato_id, r.acao.corpo.titulo], ['Ligue para Ana Souza.', ana.id, 'Ligar para Ana Souza']);
   });
 });

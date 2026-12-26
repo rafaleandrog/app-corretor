@@ -826,3 +826,25 @@ naTela('No celular: Subir, Descer e Editar pelo menu da linha, e a prévia fecha
   await esperar();
   assert.equal(await previa(), false);
 }, { width: 390, height: 844 });
+
+for (const largura of [1289, 390]) {
+  naTela(`Fora do ar (${largura} px): "Mudar o endereço" abre o endereço e "Editar nome e foto" abre Seu perfil (#504)`, '/pagina', async ({ pagina, esperar }) => {
+    await pagina.setViewportSize({ width: largura, height: 844 });
+    await pagina.evaluate(async () => {
+      const w = window as any;
+      w.estado.publicada_em = null;
+      await w.abrir();
+    });
+    await esperar();
+    if (largura === 390) { await clicar(pagina, 'Ver a prévia'); await esperar(); }
+    const vazio = () => pagina.evaluate(() => (window as any).todos(document.body, 'urbi-botao').map((b: Element) => b.textContent!.trim()));
+    const botoes = await vazio();
+    assert.ok(!botoes.includes('Editar a página'), botoes.join(' | '));
+    await clicar(pagina, 'Editar nome e foto');
+    await esperar();
+    assert.deepEqual(await pagina.evaluate(() => [location.pathname + location.search, (window as any).formularios.length]), ['/portal_corretor/ajustes?aba=conta', 0]);
+    await clicar(pagina, 'Mudar o endereço');
+    await esperar();
+    assert.deepEqual(await pagina.evaluate(() => (window as any).formularios.map((f: any) => f.titulo)), ['Endereço da página']);
+  });
+}

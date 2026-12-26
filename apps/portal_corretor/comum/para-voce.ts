@@ -47,13 +47,13 @@ export interface DadosParaVoce {
   fizeram_hoje_total: number;
 }
 
-/** O nome de quem fez, nas etiquetas e nas "Leituras"; o app e a rotina são a "Rotina" (fluxo § 10). A trilha usa `ROTULO_PASSO`. */
+/** O nome de quem fez, nas etiquetas e nas "Leituras"; o app e a rotina são o "App" (#504), como na linha do tempo da ficha. A trilha usa `ROTULO_PASSO`. */
 export const ROTULO_AGENTE: Record<string, string> = {
   porteiro: 'Porteiro',
   mensageiro: 'Mensageiro',
   negociador: 'Negociador',
-  app: 'Rotina',
-  rotina: 'Rotina',
+  app: 'App',
+  rotina: 'App',
 };
 
 /** É um dos três agentes (etiqueta com o ícone de brilho, a cor de "feito por IA" que o tema não tem). */
@@ -105,8 +105,8 @@ export const VERBO_FEITO: Record<string, string> = {
 export const ROTULO_PASSO: Record<string, string> = {
   cliente: 'Cliente',
   app: 'App',
-  regra: 'Regra do app',
-  rotina: 'Rotina do app',
+  regra: 'App',
+  rotina: 'App',
   porteiro: 'Porteiro',
   mensageiro: 'Mensageiro',
   negociador: 'Negociador',
@@ -188,8 +188,8 @@ export function fraseDeEstado(esperam: number, resolvidas: number): string {
   return resolvidas > 0 ? `${decisoes} Os agentes resolveram ${n(resolvidas)} ${resolvidas === 1 ? 'sozinho' : 'sozinhos'} hoje.` : decisoes;
 }
 
-/** Na linha, no cartão e no feito de Para você; valor que o app não conhece também é a "Rotina". */
-export const quemFez = (agente: string): string => ROTULO_AGENTE[agente] ?? 'Rotina';
+/** Na linha, no cartão e no feito de Para você; valor que o app não conhece também é o "App". */
+export const quemFez = (agente: string): string => ROTULO_AGENTE[agente] ?? 'App';
 
 /** "hoje, 08:41", "amanhã, 09:00", "ontem, 18:00" ou "23/12, 08:41", no fuso da conta. */
 export function quandoComDia(iso: string, fuso?: string, agora = Date.now()): string {
