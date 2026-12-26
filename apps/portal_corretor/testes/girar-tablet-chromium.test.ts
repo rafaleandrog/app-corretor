@@ -30,6 +30,8 @@ function campos() {
     };
   customElements.define('urbi-input', campo('urbi:input-change', 'input', 'valor'));
   customElements.define('urbi-textarea', campo('urbi:input-change', 'textarea', 'valor'));
+  // Como no primitivo: o termo da busca só existe dentro do campo.
+  customElements.define('urbi-seletor-objeto', campo('termo-digitado', 'input', 'termo'));
   customElements.define('urbi-redator', campo('urbi:redator-rascunho', 'textarea', 'valorInicial'));
   const agora = new Date().toISOString();
   w.EXTRA = (caminho: string, conta: number, rota: string) => {
@@ -67,6 +69,8 @@ interface Caso {
   /** O outro item da mesma tela, na mesma conta: o texto não pode aparecer nele. */
   outro?: string;
   conversas?: boolean;
+  /** O campo some ao trocar de conta: só vale a parte de girar. */
+  soGirar?: boolean;
 }
 
 const CASOS: Caso[] = [
@@ -76,6 +80,7 @@ const CASOS: Caso[] = [
   { nome: 'Ajustes › Seu perfil', endereco: '/ajustes?aba=conta', campo: 'urbi-input[label^="Regiões"]' },
   { nome: 'Nota da ficha', endereco: '/clientes?item=101&secao=atividade', campo: 'urbi-input[label="Registrar um contato"]', outro: '/clientes?item=102&secao=atividade' },
   { nome: 'Nova tarefa da ficha', endereco: '/clientes?item=101', campo: 'urbi-input[label="Nova tarefa"]', outro: '/clientes?item=102' },
+  { nome: 'Nova peça (busca do imóvel)', endereco: '/estudio?criar=post', campo: 'urbi-seletor-objeto', soGirar: true },
 ];
 
 const esperar = (p: any, ms = 200) => p.waitForTimeout(ms);
@@ -151,6 +156,7 @@ for (const caso of CASOS) {
     }
   });
 
+  if (caso.soGirar) continue;
   test(`${caso.nome}: o texto não passa para outro item nem para outra conta`, async (t) => {
     const pw = playwright();
     if (!pw) return t.skip('Playwright não instalado neste ambiente');
@@ -306,6 +312,9 @@ const outraAbaEscolhe = (p: any, chave: string, conta: string | null) =>
   }, [chave, conta]);
 const contaNoSeletor = (p: any) => p.evaluate(() => (window as any).achar('urbi-select[label="Conta"]')?.getAttribute('valor'));
 
+const avisos = (p: any) => p.evaluate(() => (window as any).avisos ?? []);
+const AVISO = (nome: string) => `A conta foi trocada em outra aba do navegador. Agora você está em ${nome}.`;
+
 test('a conta trocada em outra aba do navegador atualiza o seletor e a tela, sem nada da conta anterior', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
@@ -323,6 +332,7 @@ test('a conta trocada em outra aba do navegador atualiza o seletor e a tela, sem
     await outraAbaEscolhe(pagina, 'portal_corretor:conta', '100');
     await esperar(pagina);
     assert.equal(await pagina.evaluate(() => (window as any).chamadas.length), antes, 'nada muda sem troca de conta');
+    assert.deepEqual(await avisos(pagina), [], 'sem troca, sem aviso');
     // Um pedido da conta 100 em voo quando a outra aba troca: a resposta tardia é descartada.
     await pagina.evaluate(() => { (window as any).SEGURAR = true; (window as any).urbiVerso.navegarSub('/clientes'); });
     await esperar(pagina, 50);
@@ -333,6 +343,7 @@ test('a conta trocada em outra aba do navegador atualiza o seletor e a tela, sem
     assert.equal(await contaNoSeletor(pagina), '200', 'o seletor mostra a conta nova');
     assert.match(await tudo(), /Ana CONTA 200/);
     assert.doesNotMatch(await tudo(), /CONTA 100/, 'nada da conta anterior');
+    assert.deepEqual(await avisos(pagina), [AVISO('B')], 'um aviso só, com a conta que ficou');
     // `localStorage.clear()` na outra aba (chave nula no evento) volta à primeira conta.
     await pagina.evaluate(() => ((window as any).SEGURAR = false, (window as any).outraAba.contentWindow.localStorage.clear()));
     await esperar(pagina, 300);
@@ -340,6 +351,52 @@ test('a conta trocada em outra aba do navegador atualiza o seletor e a tela, sem
     assert.match(await tudo(), /Ana CONTA 100/);
     assert.doesNotMatch(await tudo(), /CONTA 200/);
     assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('aviso da conta trocada em outra aba: espera a aba ser vista e sai uma vez; a escolha feita aqui não avisa', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw);
+  try {
+    await pagina.addInitScript(() => {
+      (window as any).VARIAS = true;
+      Object.defineProperty(document, 'hidden', { get: () => !!(window as any).ESCONDIDA });
+    });
+    await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
+    await esperar(pagina, 300);
+    const mostrar = (escondida: boolean) => pagina.evaluate((e: boolean) => { (window as any).ESCONDIDA = e; document.dispatchEvent(new Event('visibilitychange')); }, escondida);
+    await pagina.evaluate(() => (window as any).trocarConta(200));
+    await esperar(pagina);
+    assert.deepEqual(await avisos(pagina), [], 'trocada pelo seletor desta aba, não há o que avisar');
+    await mostrar(true);
+    for (const conta of ['100', '200', '100']) await outraAbaEscolhe(pagina, 'portal_corretor:conta', conta);
+    await esperar(pagina);
+    assert.deepEqual(await avisos(pagina), [], 'escondida, o aviso sumiria sem ser visto');
+    await mostrar(false);
+    await mostrar(true);
+    await mostrar(false);
+    assert.deepEqual(await avisos(pagina), [AVISO('A')]);
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('com uma conta só, outra aba não provoca aviso', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw);
+  try {
+    await pagina.goto(`${ORIGEM}/portal_corretor/clientes`);
+    await esperar(pagina, 300);
+    // A conta única é a do shell: muda por fora antes de o `storage` chegar.
+    await pagina.evaluate(() => ((window as any).CONTA = 200));
+    await outraAbaEscolhe(pagina, 'portal_corretor:conta', '200');
+    await esperar(pagina);
+    assert.deepEqual(await avisos(pagina), []);
   } finally {
     await navegador.close();
   }

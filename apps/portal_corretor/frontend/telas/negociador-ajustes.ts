@@ -237,7 +237,7 @@ export class PcAjustesNegociador extends LitElement {
         @urbi:select-change=${(e: CustomEvent) => {
           const v = String(e.detail.valor ?? 'ia');
           const uid = Number(v.replace('pessoa:', ''));
-          void this.gravar(v.startsWith('pessoa:') && uid ? { negociador_padrao_id: uid, conduz_padrao: 'humano' } : { conduz_padrao: 'ia', negociador_padrao_id: null }, 'Salvo.');
+          void this.gravar(v.startsWith('pessoa:') && uid ? { negociador_padrao_id: uid, conduz_padrao: 'humano' } : { conduz_padrao: 'ia', negociador_padrao_id: null }, 'Salvo.', { el: e.currentTarget, prop: 'valor', anterior: atual });
         }}></urbi-select>
       <urbi-prosa papel="dica">${!c.ligado
         ? 'Desligado: nada entra sozinho e as negociações novas começam conduzidas por você.'
@@ -249,7 +249,7 @@ export class PcAjustesNegociador extends LitElement {
    * voltam do servidor quando foram elas a mudança: o que está digitado e não salvo sobrevive a um
    * estilo, gatilho ou liga/desliga. Se falha, o controle (`alvo`) volta ao valor gravado.
    */
-  protected async gravar(mudanca: Partial<Config>, aviso = 'Salvo.', alvo?: { el: any; prop: 'marcado' | 'checked'; anterior: boolean }) {
+  protected async gravar(mudanca: Partial<Config>, aviso = 'Salvo.', alvo?: { el: any; prop: 'marcado' | 'checked'; anterior: boolean } | { el: any; prop: 'valor'; anterior: string }) {
     if (!this.vida.vivo()) return;
     this.salvando = true;
     try {
@@ -267,7 +267,7 @@ export class PcAjustesNegociador extends LitElement {
       await this.updateComplete;
       if (alvo) {
         alvo.el[alvo.prop] = alvo.anterior;
-        alvo.el.toggleAttribute(alvo.prop, alvo.anterior);
+        if (alvo.prop !== 'valor') alvo.el.toggleAttribute(alvo.prop, alvo.anterior);
       }
     } finally {
       this.salvando = false;

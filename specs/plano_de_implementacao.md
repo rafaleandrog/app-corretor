@@ -371,6 +371,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #506 | Testes que dependiam da hora, sobras da rodada 5 e pedidos ao shell | — | P | [x] #506, PR #518 |
 | QA #500 | Proprietário por busca, região sem acento e "Ativos" na carteira | — | P | [x] #500, PR #519 |
 | QA #499 | Data que não existe, ano fora de faixa e id inválido são recusados com frase clara | — | P | [x] #499, PR #520 |
+| QA #505 (2) | Listas atualizadas depois da visita, frases de Para você, etiqueta na linha do cliente, Equipe, aviso da conta trocada, número de Avisos e o resto do girar | — | P | [x] PR 2 de 2 da #505, PR #521 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -399,9 +400,8 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **Página, mudanças encaixadas (#496):** quatro ou mais mudanças de estado durante uma só gravação lenta podem deixar a vitrine divergente até a próxima publicação ou "Atualizar agora"; duas publicações e um tirar do ar no mesmo instante podem dar um 409 indevido (lido no código, não executado).
 - **Página, imóvel editado enquanto ela muda de estado:** `sincronizarImovel` contra tirar do ar pode deixar a linha do imóvel na vitrine (o visitante não a vê); contra publicar, pode deixar o imóvel fora da página até "Atualizar agora".
 - **Página, primeira gravação em duas abas ao mesmo tempo:** uma delas pode responder 500; a página da outra fica salva.
-- **Para você (R5-12):** acima de 100 feitos no dia, a frase do cabeçalho pode contar ações desfeitas antigas. Um item ainda em classificação, ou que falhou, aberto pelo link diz "Já não espera você". No celular, depois de decidir, o Voltar do navegador pede um toque a mais.
-- **Lista no celular (R5-13):** a etiqueta de temperatura cai abaixo da linha e parece da linha seguinte.
-- **Ficha (R5-14):** a visita marcada na aba Conversa não anuncia `TAREFA_CRIADA` e o cartão do Funil não relê o último sinal (R5-04). A trilha dos agentes na ficha segue com o bloco B8.
+- **Início (R5-12):** a contagem de resolvidas hoje ainda inclui as ações desfeitas; o cabeçalho de Para você já as tira desde a #505 (`feitasHoje` em `backend/funil.ts`).
+- **Ficha (R5-14):** a trilha dos agentes na ficha segue com o bloco B8.
 - **Ficha (R5-14):** `telas/ficha-contato.ts` importa funções de `negociacoes.ts` e lê `GET /negociacoes?contato_id=`.
 - **Importar (R5-15):** dois arquivos escolhidos em seguida valem pela leitura que terminar por último (painel, #238). "Cadastrar um cliente", no Início, passa pela Lista antes de abrir a janela.
 - **Página (R5-21):** com a Página fora do ar, "Editar a página" (`telas/pagina.ts`) abre só o endereço, porque o nome passou a Seu perfil.
@@ -412,15 +412,10 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **Estúdio, "Rejeitar" e "Remover" (#501):** decidem pelo estado lido antes e podem passar por cima de uma peça que acabou de entrar em agendamento ou publicação. Detalhe na #238.
 - **Estúdio, dois cortes calados (#501):** a assinatura da marca (60, `validarMarca`) e o link de "Publiquei por fora" (300, `backend/instagram.ts`). Detalhe na #238.
 - **Estúdio, na instância (#501):** depois da release, conferir a recusa da legenda longa.
-- **PR 2 da #505, "Atualização e textos":** o que a issue lista (visita marcada na Conversa, sinal no cartão do Funil, frases de Para você, etiqueta da Lista no celular, seletor da Equipe) e mais quatro pontos da revisão do #516:
-  - **Aviso ao trocar de conta em outra aba do navegador:** a tela segue a conta nova e o que estava sendo digitado some sem explicação. Falta um aviso curto, só quando a troca vem de outra aba.
-  - **Ajustes › Avisos:** o número digitado e não salvo se perde ao cruzar 900 px (`frontend/telas/regras-prontas.ts` troca o desenho da linha).
-  - **Nova peça do Estúdio:** o termo da busca do imóvel se perde ao cruzar 900 px; o imóvel já escolhido continua.
-  - **Ajustes › Funil:** contorno vermelho em volta das abas, porque o conteúdo não declara papel de UI (`frontend/telas/funil-ajustes.ts`); o `pc-aba-ajustes` deve servir.
-- **Girar o tablet, limites aceitos (#505):** Estúdio, Página e Para você ainda se recriam ao cruzar 900 px (o texto fica no estado da tela; o foco se perde). Nas outras, o contorno do campo em foco só volta com novo toque (Chromium).
+- **Girar o tablet, limites aceitos (#505):** Página e Para você ainda se recriam ao cruzar 900 px (o texto fica no estado da tela; o foco se perde). Nas outras, o contorno do campo em foco só volta com novo toque (Chromium).
 - **Novo imóvel (R5-18):** se a releitura depois das fotos falha, a característica que a IA viu pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir" (painel, #238).
 - **Estúdio (R5-19):** a rota corta a legenda acima de 2.200 caracteres sem avisar; "Mudar o horário" são dois pedidos (cancelar e agendar).
-- **Agentes (R5-22):** em Equipe, se o servidor recusar a pessoa escolhida, o seletor pode seguir mostrando-a até recarregar. O subtítulo do Negociador e as linhas do menu seguem a escolha gravada, sem conferir o papel negociador. Os cartões de `escolhaUnica` ficam com alturas diferentes no computador.
+- **Agentes (R5-22):** o subtítulo do Negociador e as linhas do menu seguem a escolha gravada, sem conferir o papel negociador. Os cartões de `escolhaUnica` ficam com alturas diferentes no computador.
 
 **Capturas que o fechamento não refez** (valem as das pastas de cada issue em `specs/prints/rodada5/`)
 
@@ -486,6 +481,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #505, PR 2 (QA da rodada 5), índice #492 | Visita marcada na Conversa e tarefa nova atualizam as listas e o Funil; Para você diz o estado do item em andamento, conta pelo servidor e volta com um toque; etiqueta na linha do cliente no celular; Equipe volta ao gravado; aviso da conta trocada em outra aba; Nova peça mantém a busca ao girar; o número de Ajustes › Avisos grava inteiro. `GET /para-voce` ganha `resolvidas_hoje`; sem schema, manifesto nem `versao` | #521 | Seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #499 (QA da rodada 5), índice #492 | Data que não existe ou fora de 1900 a 2100 e id inválido dão 422, com frase para o corretor no próximo passo, na tarefa, na visita e no "Vale até"; a importação reprova só a linha; "Próximo passo combinado para <data>" no fuso da conta; etapa nova não começa com "__". Sem rota, schema, manifesto nem `versao` | #520 | Sobras nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #500 (QA da rodada 5), índice #492 | Campo de proprietário com busca no servidor (nome ou telefone) no Novo imóvel, na autorização e na ficha; a região do perfil combina sem acento, por palavra inteira, e os trechos de antes seguem; "Publicados" virou "Ativos" na carteira (vetável pelo dono, commit separado). Sem rota, schema, manifesto nem `versao` | #519 | Seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #506 (QA da rodada 5), índice #492 | Relógio fixo no teste do Portal (falhava entre 03:00 e 03:50 UTC); saiu `FILA_VISIVEL`; exportação de contatos numa função só; comentários e pedido 40 em dia; pedidos ao shell 50 e 51. Nada muda na tela. Sem rota, schema, manifesto nem `versao` | #518 | Seguem os outros consertos do QA (#492) |
