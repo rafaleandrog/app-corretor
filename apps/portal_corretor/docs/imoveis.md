@@ -281,7 +281,8 @@ da vigência**. O imóvel só aparece fora do app quando as três coisas valem j
 reservado, marcado para a página e autorização vigente. Se a autorização vence ou é revogada, o
 imóvel deixa de aparecer, mesmo continuando marcado (a ficha avisa).
 
-**Remover** tira o imóvel da página e da carteira; fotos e autorizações ficam guardadas.
+**Remover** tira o imóvel da página e da carteira; fotos e autorizações ficam guardadas. Imóvel com **negociação em
+andamento** não sai: o aviso diz qual é e traz **Abrir a negociação**, para você encerrá-la antes.
 
 ## Autorização de venda
 

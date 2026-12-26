@@ -231,7 +231,7 @@ atualiza o que o cliente vê. "Imóveis recebidos" conta tudo o que foi enviado 
 não revogado, mesmo em seleções já vencidas.
 
 **Cliente removido:** ao remover o contato, o portal e as seleções dele são revogados na hora e
-param de abrir.
+param de abrir. Restaurar o contato na Lixeira não religa os links: gere outro.
 
 **Privacidade (D-73):** o portal não guarda nem mostra o nome, o telefone ou o e-mail do cliente.
 Ele mostra só o que o corretor mandou e as datas das visitas. Das visitas, a jornada mostra o

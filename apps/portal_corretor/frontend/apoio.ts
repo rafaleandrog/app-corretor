@@ -157,10 +157,10 @@ export interface Gesto {
   encerrado(e: unknown): boolean;
 }
 
-/** Começa um gesto na conta de trabalho de agora. */
-export function gesto(): Gesto {
+/** Começa um gesto na conta de trabalho de agora. `tambem`: condição a mais para ele seguir vivo. */
+export function gesto(tambem: () => boolean = () => true): Gesto {
   const minha = observarConta();
-  const vivo = () => observarConta() === minha;
+  const vivo = () => observarConta() === minha && tambem();
   return {
     vivo,
     async esperar<T>(passo: T | PromiseLike<T>): Promise<T> {
@@ -283,6 +283,21 @@ export function idDaDuplicata(e: unknown): number | null {
   const falha = (e ?? {}) as { codigo?: string; detalhes?: unknown[] };
   const id = falha.codigo === 'DUPLICATA' ? Number(falha.detalhes?.[0]) : NaN;
   return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/**
+ * Remover foi recusado (#493)? Se o registro está numa negociação em andamento (`NEGOCIACAO_ABERTA`, com o id dela em
+ * `detalhes[0]`), a recusa oferece abri-la e devolve o id quando o corretor aceita. As outras recusas são só o aviso.
+ */
+export async function recusaAoRemover(e: unknown): Promise<number | null> {
+  const falha = (e ?? {}) as { codigo?: string; detalhes?: unknown[] };
+  const id = falha.codigo === 'NEGOCIACAO_ABERTA' ? Number(falha.detalhes?.[0]) : NaN;
+  const recusa = { titulo: 'Não foi possível remover', mensagem: mensagemDeErro(e) };
+  if (!(Number.isInteger(id) && id > 0)) {
+    await urbiVerso.alertar({ ...recusa, tipo: 'erro' });
+    return null;
+  }
+  return (await urbiVerso.confirmar({ ...recusa, rotuloConfirmar: 'Abrir a negociação', rotuloCancelar: 'Agora não' })) ? id : null;
 }
 
 /** A mensagem do formulário reaberto: o erro primeiro e, embaixo, a explicação que o formulário já tinha. */

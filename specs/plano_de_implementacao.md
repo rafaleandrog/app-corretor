@@ -363,6 +363,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | R5-30 | Limpeza e conferência geral | todas | M | [x] #467 (conferência em `specs/prints/rodada5/fechamento/`; roteiro do dono em `specs/roteiro_teste_rodada5.md`) |
 | QA #503 | Credencial da captura só à instância e nome fictício na demonstração | — | P | [x] #503, PR #510 |
 | QA #496 | Publicar a Página em paralelo não a tira do ar | — | P | [x] #496, PR #512 |
+| QA #497 | Oferta registrada à mão devolve a vez ao corretor | — | P | [x] #497, PR #513 |
+| QA #493 | Remover cliente ou imóvel não deixa pendência viva | — | M | [x] #493, PR #514 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -380,6 +382,10 @@ Uma lista só; o que a rodada entregou saiu dela.
 
 **Defeitos e limites a tratar em issue própria**
 
+- **Oferta ou aceite pelo portal em negociação de imóvel já removido (#493):** não é gravado, o cliente não vê aviso e o corretor recebe em Para você o aviso sem o valor; o conserto é em `backend/publico.ts`. Só alcança negociação órfã de antes da #493.
+- **Negociação de cliente já removido (#493):** pela API, um negócio encerrado dele ainda aceita negociação nova ou reabertura (`criarNegociacao` em `backend/negociacao.ts` e o PATCH do negócio em `backend/crm.ts` não conferem o cliente). Brecha antiga.
+- **Rotinas e contagens com cliente removido antes da #493:** o lembrete de visita, a proposta vencendo, "visitas feitas" do Início e a fila dos agentes ainda usam o que ficou dele (`lembretes.ts`, `automacao.ts`, `numeros.ts`, `agentes-servico.ts`). Detalhe na #238.
+- **Negociação de imóvel removido (#493):** os botões de proposta continuam à vista e respondem 409; escondê-los é ajuste de tela.
 - **Página, endereços de entrada sem dono (#496):** se a plataforma falha no meio de publicar, os já gerados ficam ativos e sem registro no app; quando só o do Atendente falha, sobram os três da Página. Nenhum chega a ser publicado, e publicar de novo funciona.
 - **Página, falha no meio de tirar do ar (#496):** a página segue no ar com parte dos endereços de entrada revogada até tirar do ar de novo.
 - **Página, plataforma lenta (#496):** salvar ou tirar do ar espera a publicação em curso da mesma conta.
@@ -393,7 +399,9 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **Ficha (R5-14):** `telas/ficha-contato.ts` importa funções de `negociacoes.ts` e lê `GET /negociacoes?contato_id=`.
 - **Importar (R5-15):** dois arquivos escolhidos em seguida valem pela leitura que terminar por último (painel, #238). "Cadastrar um cliente", no Início, passa pela Lista antes de abrir a janela.
 - **Página (R5-21):** com a Página fora do ar, "Editar a página" (`telas/pagina.ts`) abre só o endereço, porque o nome passou a Seu perfil.
-- **Negócio (R5-16):** `novaProposta` percebe só a troca de conta, não a de cliente. Numa oferta registrada à mão em `aguardando_cliente`, a página diz "a vez é sua" e a lista e a ficha dizem "Cliente" (`GET /negociacoes` não devolve quem fez a última proposta). Para o negociador humano, o selo "só você vê" e "Só você e o Negociador veem" não citam o corretor, que também vê.
+- **O que aciona o Negociador IA (#497):** a spec (10.9) e a doc dizem que a oferta registrada à mão o aciona; no código, só a feita no portal (`backend/publico.ts`). Falta o dono decidir qual vale.
+- **"A vez é de" para o negociador humano (#497):** a tabela de Negociações diz "Você" a ele sempre que a negociação espera o corretor, mesmo quando não é ele quem conduz (`vezDe`); a página da oferta registrada à mão já diz "a vez é do corretor".
+- **Oferta à mão anterior à #497:** a negociação gravada antes continua como "Cliente" na tabela até o próximo passo; a página já pede a decisão. Sem migração.
 - **Novo imóvel (R5-18):** a lista de proprietários traz só 50 contatos (também na autorização e na ficha): falta buscar no servidor. Se a releitura depois das fotos falha, a característica que a IA viu pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir" (painel, #238).
 - **Estúdio (R5-19):** a rota corta a legenda acima de 2.200 caracteres sem avisar; "Mudar o horário" são dois pedidos (cancelar e agendar).
 - **Agentes (R5-22):** em Equipe, se o servidor recusar a pessoa escolhida, o seletor pode seguir mostrando-a até recarregar. O subtítulo do Negociador e as linhas do menu seguem a escolha gravada, sem conferir o papel negociador. Os cartões de `escolhaUnica` ficam com alturas diferentes no computador.
@@ -456,6 +464,8 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #493 (QA da rodada 5), índice #492 | Remover o cliente cancela atividades, arquiva a conversa e encerra decisões numa transação só; órfãos antigos somem das leituras e contagens; imóvel em negociação dá 409 com atalho; negociação órfã diz "Imóvel removido", recusa proposta e pode ser encerrada. Sem rota, schema nem `versao`; o manifesto só muda duas descrições | #514 | Quatro pendências na fase 1.9; segue o índice #492 |
+| 26/12/2026 | #497 (QA da rodada 5), índice #492 | A oferta do cliente registrada à mão, com a negociação esperando por ele, passa a `aguardando_corretor`: tabela, "Aguardando você", Início e ficha concordam com a página; portal sem mudança para o cliente; o selo do mandato cita o corretor para o negociador humano; Nova proposta percebe a troca de ficha. Sem rota, schema, manifesto nem `versao` | #513 | Sobras nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #496 (QA da rodada 5), índice #492 | Publicar a Página em paralelo não a tira do ar nem acusa endereço de outra página: trava na linha da página, vitrine que segue a linha inteira e falha do Atendente que não devolve endereço revogado; testes de corrida. Sem rota, schema, manifesto nem `versao` | #512 | Sobras da Página nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #494 (QA da rodada 5), índice #492 | Clientes e Conversas acham o telefone como a tela o mostra; a busca das Conversas sai da mais nova para a mais antiga; teste da caixa sem depender do relógio. Sem rota, schema, manifesto nem `versao` | #511 | Nenhuma pendência; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #503 (QA da rodada 5), índice #492 | O script de captura manda a credencial só à instância, e um iframe de fora não lê a resposta dela; demonstração, doc e testes com nome fictício (teste com dois servidores locais). Sem rota, schema, manifesto nem `versao` | #510 | O dono troca o token de teste da homologação; seguem os outros consertos do QA (#492) |

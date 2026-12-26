@@ -368,7 +368,7 @@ test('Negociador humano: só leitura do mandato, sem levar ao proprietário, sem
       assert.deepEqual(e.pagina.menu, ['Devolver ao Negociador'], nome);
     }
     assert.deepEqual([r.oferta.botoes, r.oferta.menu], [['*Nova contraproposta'], ['Pedir sugestão ao Negociador', 'Registrar oferta do cliente']]);
-    assert.match(r.oferta.aceita, /só você vê.*Alvo ••••••.*Mínimo aceito •••••• mostrar os dois/);
+    assert.match(r.oferta.aceita, /só você e o corretor veem.*Alvo ••••••.*Mínimo aceito •••••• mostrar os dois/);
     assert.doesNotMatch(r.oferta.aceita, /Editar/, 'só leitura');
     assert.match(r.proprietario.texto, /O corretor registra a decisão dele/);
     assert.match(r.semMandato.texto, /fale com o corretor/);
@@ -480,7 +480,9 @@ test('Oferta registrada à mão em `aguardando_cliente` pede decisão: cartão, 
     const w = window as any;
     const saida: any = {};
     for (const [nome, mais] of cs) {
-      w.negociar(1, { estado: 'aguardando_cliente', ...mais });
+      const { canal, ...resto } = mais;
+      const d1 = w.negociar(1, { estado: 'aguardando_cliente', ...resto });
+      if (canal) d1.propostas = d1.propostas.map((p: any, i: number) => (i === d1.propostas.length - 1 ? { ...p, canal } : p));
       await w.abrir(1);
       const d = w.decisao();
       saida[nome] = { titulo: d.titulo, botoes: d.botoes, texto: d.texto, sub: w.pagina().sub, selo: w.linhas('Rodadas')[0] };
@@ -488,8 +490,9 @@ test('Oferta registrada à mão em `aguardando_cliente` pede decisão: cartão, 
     return saida;
   }, casos);
   await noNegocio(t, async (pagina) => {
-    const r: any = await ver(pagina, [['ia', {}], ['corretor', { conduzida_por: 'corretor' }], ['ativa', { estado: 'ativa' }]]);
-    for (const nome of ['ia', 'corretor']) {
+    const r: any = await ver(pagina, [['ia', {}], ['corretor', { conduzida_por: 'corretor' }], ['ativa', { estado: 'ativa' }], ['gravada', { estado: 'aguardando_corretor', canal: 'registro' }]]);
+    // A oferta que o corretor digitou passa a vez a ele (#497): o Negociador não "parou" em nada.
+    for (const nome of ['ia', 'corretor', 'gravada']) {
       assert.equal(r[nome].titulo, 'Ana Ribeiro ofereceu R$ 1.390.000', nome);
       assert.deepEqual(r[nome].botoes, ['*Levar ao proprietário', 'Nova contraproposta'], nome);
       assert.match(r[nome].sub, /a vez é sua/, nome);
@@ -501,7 +504,15 @@ test('Oferta registrada à mão em `aguardando_cliente` pede decisão: cartão, 
   });
   await noNegocio(t, async (pagina) => {
     const meu = { negociador_nome: 'Carla', negociador_usuario_id: 1 };
-    const r: any = await ver(pagina, [['meu', { ...meu, conduzida_por: 'humano' }], ['doCorretor', { ...meu, conduzida_por: 'corretor' }]]);
+    const r: any = await ver(pagina, [['meu', { ...meu, conduzida_por: 'humano' }], ['doCorretor', { ...meu, conduzida_por: 'corretor' }],
+      // A mesma oferta à mão com a vez já passada ao corretor (#497), e a do portal, que segue o estado gravado.
+      ['meuGravada', { ...meu, conduzida_por: 'humano', estado: 'aguardando_corretor', canal: 'registro' }],
+      ['daIaGravada', { ...meu, conduzida_por: 'ia', estado: 'aguardando_corretor', canal: 'registro' }],
+      ['doCorretorGravada', { ...meu, conduzida_por: 'corretor', estado: 'aguardando_corretor', canal: 'registro' }],
+      ['doPortal', { ...meu, conduzida_por: 'ia', estado: 'aguardando_corretor', canal: 'portal' }]]);
+    assert.match(`${r.meuGravada.sub} ${r.meuGravada.selo}`, /a vez é sua.*Espera você/);
+    for (const nome of ['daIaGravada', 'doCorretorGravada']) assert.match(`${r[nome].sub} ${r[nome].selo}`, /a vez é do corretor.*Espera o corretor/, nome);
+    assert.match(`${r.doPortal.sub} ${r.doPortal.selo}`, /a vez é sua.*Espera você/);
     assert.equal(r.meu.titulo, 'Ana Ribeiro ofereceu R$ 1.390.000');
     assert.deepEqual(r.meu.botoes, ['*Nova contraproposta']);
     assert.match(`${r.meu.sub} ${r.meu.selo}`, /a vez é sua.*Espera você/);
@@ -1203,4 +1214,20 @@ test('Sigilo: o cartão do mandato não aparece na tela do cliente nem na págin
   }
   // E nenhum arquivo público importa a tela do negócio nem lê o resumo do mandato.
   for (const f of ['pagina-publica', 'selecao', 'atendente', 'link']) assert.doesNotMatch(readFileSync(`frontend/publico/${f}.ts`, 'utf8'), /mandato_resumo|telas\/(negociacoes|mandato)/, f);
+});
+
+test('O selo do mandato diz quem o vê: o negociador humano lê que o corretor também vê (#497)', async (t) => {
+  const ler = (pagina: any) => pagina.evaluate(async () => {
+    const w = window as any;
+    w.negociar(1, { conduzida_por: 'humano', negociador_nome: 'Carla', negociador_usuario_id: 1 });
+    await w.abrir(1);
+    return w.texto(w.cartao('O que o proprietário aceita'));
+  });
+  await noNegocio(t, async (pagina) => {
+    const texto: string = await ler(pagina);
+    assert.match(texto, /só você e o corretor veem.*Só você, o corretor e o Negociador veem\. O cliente nunca vê\./);
+  }, { papeis: ['negociador'] });
+  await noNegocio(t, async (pagina) => {
+    assert.match(await ler(pagina), /só você vê.*Só você e o Negociador veem\. O cliente nunca vê\./);
+  });
 });

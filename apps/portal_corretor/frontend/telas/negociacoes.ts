@@ -12,6 +12,7 @@ import { MOTIVOS_PERDA, ROTULO_MOTIVO_PERDA } from '../../comum/crm';
 import { estadoCarregando, estadoDaFalha, estadoErro, estadoTela, estadoVazio } from '../estados.js';
 import { prazoCurto } from '../../comum/prazo';
 import { conferirVolta, deOndeVoltou, guardarOrdem, linhaNoCelular, prazo, quemE } from '../listas.js';
+import { contatoDoEndereco } from '../enderecos.js';
 import { fusoDaConta } from '../recursos.js';
 import { diaPorExtenso, hora, icone, lista, menu, par, rodape, tituloDoDia } from './ficha-contato-pecas.js';
 import { comResultadoDito, gestoNaTela, GravacaoEmDuvida, type Dizer } from './mandato.js';
@@ -81,6 +82,9 @@ export function vezDe(n: { estado: string; conduzida_por: string }, negociadorHu
       return null;
   }
 }
+
+/** O imóvel como a lista e o cabeçalho dizem; o que já saiu da carteira tem frase no lugar do nome vazio (#493). */
+const imovelDe = (n: Linha): string | null => n.imovel_titulo ?? n.imovel_codigo ?? (n.imovel_removido ? 'Imóvel removido' : null);
 
 /** Filtros da lista (P15): `?neg=` no endereço; sem ele, as em andamento. `vez`: a rota filtra só o estado, e a tela, a vez. */
 const FILTROS: { id: string; rotulo: string; estados: string; vez?: Vez }[] = [
@@ -907,7 +911,7 @@ export class PcNegociacoesLista extends LitElement {
   private colunas() {
     const rodada = (n: Linha) => [n.rodadas ? `rodada ${n.rodadas}` : '', n.ultima_rodada_em ? haQuanto(n.ultima_rodada_em) : ''].filter(Boolean).join(' · ');
     return [
-      { id: 'negociacao', label: 'Negociação', render: (n: Linha) => quemE(n.contato_nome ?? 'Cliente', n.imovel_titulo ?? n.imovel_codigo ?? n.codigo ?? '', deOndeVoltou('negociacoes', Number(n.id))) },
+      { id: 'negociacao', label: 'Negociação', render: (n: Linha) => quemE(n.contato_nome ?? 'Cliente', imovelDe(n) ?? n.codigo ?? '', deOndeVoltou('negociacoes', Number(n.id))) },
       { id: 'oferta', label: 'Última oferta', render: (n: Linha) => html`<urbi-stack><urbi-prosa>${n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'Sem oferta'}</urbi-prosa>${rodada(n) ? html`<urbi-prosa papel="dica">${rodada(n)}</urbi-prosa>` : nothing}</urbi-stack>` },
       { id: 'vez', label: 'A vez é de', render: (n: Linha) => this.selo(n) },
       { id: 'prazo', label: 'Prazo', render: (n: Linha) => { const p = this.prazoDe(n); return p === nothing ? html`<urbi-prosa papel="dica">—</urbi-prosa>` : p; } },
@@ -918,7 +922,7 @@ export class PcNegociacoesLista extends LitElement {
   private linha = (n: Linha) =>
     linhaNoCelular(
       n.contato_nome ?? 'Cliente',
-      [n.imovel_titulo ?? n.imovel_codigo ?? n.codigo, n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'sem oferta'].filter(Boolean).join(' · '),
+      [imovelDe(n) ?? n.codigo, n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'sem oferta'].filter(Boolean).join(' · '),
       html`${this.prazoDe(n)}${this.selo(n)}`,
       deOndeVoltou('negociacoes', Number(n.id)),
     );
@@ -961,13 +965,15 @@ const prazoDaProposta = (d: Linha) => (encerrada(d) || (ultimaProposta(d) && !em
 const conduzo = (d: Linha) => d.conduzida_por === (soNegociador() ? 'humano' : 'corretor');
 
 /**
- * De quem é a vez na página, que lê as propostas: a oferta registrada à mão não tira a negociação de `aguardando_cliente`,
- * mas pede decisão. É a vez do corretor; na tela do negociador humano, a dele quando é ele quem conduz.
+ * De quem é a vez na página, que lê as propostas: a oferta registrada à mão pede a decisão do corretor, tenha ela passado a
+ * negociação a ele (#497) ou, gravada antes disso, ficado em `aguardando_cliente`. Na tela do negociador humano, a vez é
+ * dele só quando é ele quem conduz.
  */
 function vezNaPagina(d: Linha, negociadorHumano: boolean): Vez | null {
   const vez = vezDe(d as { estado: string; conduzida_por: string }, negociadorHumano);
   const ultima = ultimaProposta(d);
-  if (vez !== 'cliente' || ultima?.direcao !== 'comprador' || !emAberto(ultima)) return vez;
+  if (ultima?.direcao !== 'comprador' || !emAberto(ultima)) return vez;
+  if (vez !== 'cliente' && !(d.estado === 'aguardando_corretor' && ultima.canal === 'registro')) return vez;
   return !negociadorHumano || d.conduzida_por === 'humano' ? 'voce' : 'corretor';
 }
 
@@ -987,8 +993,9 @@ export function cabecalhoDaNegociacao(id: number): Pick<Cabecalho, 'titulo' | 's
   const n = aberta?.n;
   const d = n?.s.detalhe;
   if (!n || !d || n.id !== id || !n.emUso || aberta!.conta !== contaDeTrabalho()) return { titulo: 'Negociação' };
-  const imovel: string | null = d.imovel_titulo ?? d.imovel_codigo ?? null;
-  const quemE = [d.contato_nome, imovel].filter(Boolean) as string[];
+  const imovel: string | null = imovelDe(d);
+  // Sem o cliente também, "Imóvel removido" não diria qual é: fica o código.
+  const quemE = (!d.contato_nome && d.imovel_removido ? [] : [d.contato_nome, imovel]).filter(Boolean) as string[];
   // No celular o título fica só com o nome, e o imóvel abre a frase.
   const curto = noCelular() && quemE.length === 2;
   const vez = vezNaPagina(d, soNegociador());
@@ -1159,7 +1166,7 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
     } else if (momento === 'oferta') {
       titulo = `${d.contato_nome ?? 'O cliente'} ofereceu ${reaisCompactos(oferta!.valor_c)}`;
       corpo = html`<urbi-prosa>${this.porque(d, oferta!)}</urbi-prosa>
-        ${humano ? nothing : html`<urbi-prosa papel="secundario">${d.conduzida_por === 'ia' && d.estado === 'aguardando_corretor' ? 'O Negociador parou aqui: aceitar' : 'Aceitar'} a oferta é sempre decisão sua, e quem fecha é o proprietário.</urbi-prosa>`}`;
+        ${humano ? nothing : html`<urbi-prosa papel="secundario">${d.conduzida_por === 'ia' && d.estado === 'aguardando_corretor' && oferta!.canal !== 'registro' ? 'O Negociador parou aqui: aceitar' : 'Aceitar'} a oferta é sempre decisão sua, e quem fecha é o proprietário.</urbi-prosa>`}`;
       botoes = humano ? comoBotao(contra, true) : html`${comoBotao(levar[0], true)}${comoBotao(contra)}`;
       mais = [...pedirNoMenu, registrar];
     } else {
@@ -1442,7 +1449,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
     const secreto = (v: number) => (this.abertos.valores ? reaisCompactos(v) : ESCONDIDO);
     return html`<urbi-card titulo="O que o proprietário aceita" icone="fa-solid fa-lock">
       <urbi-stack>
-        <urbi-linha alinhar="centro"><urbi-badge cor="alerta">só você vê</urbi-badge></urbi-linha>
+        <urbi-linha alinhar="centro"><urbi-badge cor="alerta">${soNegociador() ? 'só você e o corretor veem' : 'só você vê'}</urbi-badge></urbi-linha>
         <urbi-grid min="150px" sem-expandir>
           ${par('Pedido', reaisCompactos(m.preco_pedido_c))}
           ${par('Alvo', secreto(m.alvo_c))}
@@ -1454,7 +1461,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
           ${this.alternativaDoVendedor(mandato)}
         </urbi-grid>
         ${(this.abertos.valores ? leituraDosValores : () => [])({ oferta_c: this.n!.ultimaOferta()?.valor_c, recuo_c: m.recuo_c, teto_c: d.teto_estimado_comprador_c }).map((t) => html`<urbi-prosa papel="secundario">${t}</urbi-prosa>`)}
-        <urbi-prosa papel="dica">Só você e o Negociador veem. O cliente nunca vê.</urbi-prosa>
+        <urbi-prosa papel="dica">${soNegociador() ? 'Só você, o corretor e o Negociador veem. O cliente nunca vê.' : 'Só você e o Negociador veem. O cliente nunca vê.'}</urbi-prosa>
         ${soNegociador() || encerrada(d) ? nothing : rodape('Editar', () => void (this.n!.s.editandoMandato = true))}
       </urbi-stack>
     </urbi-card>`;
@@ -1486,13 +1493,23 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
  * aí em silêncio, sem mais envios, aviso nem a navegação de quem chamou).
  */
 export async function novaProposta(foco?: { id: number; nome: string } | null): Promise<number | null> {
-  const g = gesto();
+  const g = gestoDaProposta(foco?.id);
   try {
     return await novaPropostaNoGesto(g, foco);
   } catch (e) {
     if (g.encerrado(e)) return null;
     throw e;
   }
+}
+
+/**
+ * O gesto da Nova proposta: termina em silêncio com a conta trocada e, aberta sobre a ficha de um cliente, também com a
+ * troca para a de outro (#497): o formulário é do cliente anterior. Ir a uma tela sem cliente não interrompe.
+ */
+function gestoDaProposta(foco: number | undefined): Gesto {
+  const emFoco = () => contatoDoEndereco(urbiVerso.subRota(), window.location.search);
+  if (!foco || emFoco() !== foco) return gesto();
+  return gesto(() => (emFoco() ?? foco) === foco);
 }
 
 /**

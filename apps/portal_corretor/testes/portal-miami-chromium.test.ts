@@ -184,6 +184,41 @@ test('Portal e Seleção no Miami, no Chromium: as regras medíveis e o que não
   }
 });
 
+test('Portal no Chromium: com o cliente podendo agir, "sua vez" e "com o corretor" mostram a mesma página (#497)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  // `aceitavel`: a última é do vendedor, como na proposta enviada; senão, a oferta do cliente registrada à mão é a última.
+  const PREPARAR = `window.preparar = (situacao, aceitavel) => { const n = portal.negociacoes[0]; n.situacao = situacao; if (!aceitavel && n.propostas.length === 4) n.propostas.push({ ...n.propostas[2], ref: 5, rodada: 3, valor_c: 93000000, estado: 'enviada' }); };`;
+  const pacote = await build({ stdin: { contents: ENTRADA + MEDIR + PREPARAR, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body><script>${pacote.outputFiles[0].text}</script></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    for (const tela of ['', '#propostas']) {
+      await pagina.goto(`${ORIGEM}/portal_corretor/c?t=abc&tela=${tela.slice(1)}${tela}`);
+      for (const aceitavel of [true, false]) {
+        const [suaVez, comCorretor]: string[] = await pagina.evaluate(async (a: boolean) => {
+          const w = window as any;
+          const textos: string[] = [];
+          for (const situacao of ['sua_vez', 'com_o_corretor']) {
+            w.preparar(situacao, a);
+            textos.push(w.medir(await w.montar('pc-portal-cliente')).texto);
+          }
+          return textos;
+        }, aceitavel);
+        const onde = `${tela || 'entrada'}, ${aceitavel ? 'com' : 'sem'} proposta a aceitar`;
+        assert.match(suaVez, tela ? /O que você quer fazer\?/ : /Sua proposta/, onde);
+        if (tela && !aceitavel) assert.match(suaVez, /R\$\s?930\.000/, onde);
+        assert.equal(comCorretor, suaVez, onde);
+        assert.doesNotMatch(suaVez, /Sua vez de responder|Com o corretor/, onde);
+      }
+    }
+  } finally {
+    await navegador.close();
+  }
+});
+
 test('Portal no Chromium: Aceitar pede confirmação e manda o aceite ao corretor (não fecha o negócio)', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
