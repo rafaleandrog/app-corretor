@@ -81,6 +81,10 @@ diz que ela pode estar desatualizada.
   a contagem de cliques param de receber, e os links enviados mostram "Imóvel indisponível".
   Publicar de novo cria endereços de entrada novos, e os links enviados antes voltam a abrir e a
   contar.
+- **Dois aparelhos ao mesmo tempo:** publicar em duas abas, ou no celular e no computador, deixa a página
+  no ar uma vez só, sem aviso de endereço em uso. Publicar e tirar do ar ao mesmo tempo passam um de cada
+  vez, e vale o que entrou por último: a página pública acompanha o que o editor mostra. Se duas contas
+  publicarem o mesmo endereço no mesmo instante, uma fica com ele e a outra é avisada para escolher outro.
 
 O CRECI e o telefone de WhatsApp da página vêm do perfil de quem salva ou publica a página
 (Ajustes › Seu perfil). O nome que aparece na página é um campo próprio (**Nome na sua Página**, em Ajustes › Seu perfil); o nome profissional só dá a sugestão inicial, antes da primeira gravação. Mudou o CRECI ou o telefone? Use **Atualizar agora**. A foto da capa é a foto da

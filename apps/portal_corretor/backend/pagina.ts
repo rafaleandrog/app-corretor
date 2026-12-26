@@ -3,7 +3,7 @@ import { Router, type Request } from 'express';
 import { blocosPadrao, FORMATO_ENDERECO, mapaDeHorarios, PERIODOS_NUMEROS, sugerirEndereco, TEMA_INICIAL, TEMAS_VISUAIS, temaValido, TETO_VISITAS_MAPA, validarPagina, visitasPorFonte, type NumerosDoPeriodo } from '../comum/pagina';
 import { fusoUtilizavel } from '../comum/fuso';
 import { assincrono, erro, guardarCorretor, primeiro } from './acesso';
-import { cartoesDaPrevia, conteudoPagina, contaDoRequest, despublicarTudo, origemPublica, paginaDaConta, sincronizarTudo } from './vitrine';
+import { cartoesDaPrevia, conteudoPagina, contaDoRequest, origemPublica, paginaDaConta, sincronizarTudo, violouUnico } from './vitrine';
 import { publicarEvento } from './eventos';
 import { garantirIngressoAtendente, revogarIngressoAtendente } from './atendente-dados';
 import { garantirRenovacao } from './fotos-publicas';
@@ -51,7 +51,18 @@ export async function enderecoLivre(req: Request, base: string): Promise<string>
   return base;
 }
 
-const violouUnico = (e: unknown) => (e as { code?: string })?.code === '23505';
+/**
+ * A vez de mudar o estado da página da conta (#496): trava a linha até o fim de `fn`, que recebe o
+ * request com `dados` na mesma transação e a linha como está agora. Publicar e tirar do ar passam um de
+ * cada vez; a vitrine é escrita depois, fora da trava ({@link sincronizarTudo} segue a linha).
+ */
+function naVezDaPagina<T>(req: Request, id: number, fn: (naVez: Request, pagina: Linha | null) => Promise<T>): Promise<T> {
+  return req.dados!.transaction(async (trx) => {
+    const pagina = await trx.buscar('paginas_corretor', id, { travar: true });
+    return fn(Object.assign(Object.create(req), { dados: trx }) as Request, pagina as Linha | null);
+  }) as Promise<T>;
+}
+
 /** Compensação depois de um único violado: tentada, mas sem derrubar a resposta 409. */
 async function desfazer(fn: () => Promise<unknown>) {
   try {
@@ -234,9 +245,11 @@ paginaRotas.put(
         await sincronizarTudo(req);
       } catch (e) {
         if (!violouUnico(e)) throw e;
-        // Se o request roda numa transação, ela já desfaz tudo; senão, volta o endereço anterior.
+        // Volta o endereço anterior, se o que está gravado ainda é o que esta chamada gravou.
         await desfazer(async () => {
-          await dados.atualizar('paginas_corretor', atual.id, { endereco: atual.endereco });
+          await naVezDaPagina(req, atual.id, async (naVez, agora) => {
+            if (agora?.endereco === v.dados.endereco) await naVez.dados!.atualizar('paginas_corretor', atual.id, { endereco: atual.endereco });
+          });
           await sincronizarTudo(req);
         });
         return erro(res, 409, 'ENDERECO_EM_USO', 'Este endereço acabou de ser escolhido por outra página. Escolha outro.');
@@ -246,14 +259,42 @@ paginaRotas.put(
   }),
 );
 
+type Recusa = { ok: false; status: number; codigo: string; mensagem: string };
+const NAO_SALVA: Recusa = { ok: false, status: 422, codigo: 'PAGINA_NAO_SALVA', mensagem: 'Salve a página antes de publicar.' };
+
 /**
  * Publica a página salva: endereços de entrada (gerados uma vez), `publicada_em` e a vitrine inteira.
  * Usada pela rota e pela semente de demonstração (#189). Não publica o evento: quem chama decide.
  */
-export async function publicarPagina(req: Request): Promise<{ ok: true; imoveis: number; pagina_id: number } | { ok: false; status: number; codigo: string; mensagem: string }> {
+export async function publicarPagina(req: Request): Promise<{ ok: true; imoveis: number; pagina_id: number } | Recusa> {
+  const salva = await paginaDaConta(req.dados!, contaDoRequest(req));
+  if (!salva) return NAO_SALVA;
+  const id = Number(salva.id);
+  const recusa = await naVezDaPagina(req, id, ligarPagina);
+  if (recusa) return recusa;
+  try {
+    const r = await sincronizarTudo(req);
+    return { ok: true, imoveis: r.imoveis, pagina_id: id };
+  } catch (e) {
+    if (!violouUnico(e)) throw e;
+    // Outra conta publicou o mesmo endereço no mesmo instante. Relê: só sai do ar a página que de fato
+    // não está na vitrine (outra chamada desta conta pode tê-la publicado em outro endereço).
+    await desfazer(async () => {
+      await naVezDaPagina(req, id, async (naVez, agora) => {
+        if (!agora) return;
+        const noAr = await naVez.dados!.listar('vitrine_publica', { filtros: { conta: contaDoRequest(req), tipo: 'pagina', chave: agora.endereco }, por_pagina: 1 });
+        if (!noAr.dados.length) await naVez.dados!.atualizar('paginas_corretor', id, { publicada_em: null });
+      });
+      await sincronizarTudo(req);
+    });
+    return { ok: false, status: 409, codigo: 'ENDERECO_EM_USO', mensagem: 'Este endereço acabou de ser escolhido por outra página. Escolha outro.' };
+  }
+}
+
+/** Dentro da vez: confere e grava na linha o que põe a página no ar. Devolve a recusa, ou `null`. */
+async function ligarPagina(req: Request, p: Linha | null): Promise<Recusa | null> {
   const dados = req.dados!;
-  const p = await paginaDaConta(dados, contaDoRequest(req));
-  if (!p) return { ok: false, status: 422, codigo: 'PAGINA_NAO_SALVA', mensagem: 'Salve a página antes de publicar.' };
+  if (!p) return NAO_SALVA;
   if (!FORMATO_ENDERECO.test(p.endereco)) return { ok: false, status: 422, codigo: 'DADOS_INVALIDOS', mensagem: 'Endereço da página inválido.' };
   if (await enderecoOcupado(req, p.endereco)) return { ok: false, status: 409, codigo: 'ENDERECO_EM_USO', mensagem: 'Este endereço já é de outra página. Escolha outro.' };
   const conta = contaDoRequest(req);
@@ -271,20 +312,7 @@ export async function publicarPagina(req: Request): Promise<{ ok: true; imoveis:
   await dados.atualizar('paginas_corretor', p.id, mudar);
   // Atendente do site ligado (#294): a Página que volta ao ar ganha de novo o endereço dele.
   await garantirIngressoAtendente(req, conta);
-  try {
-    const r = await sincronizarTudo(req);
-    return { ok: true, imoveis: r.imoveis, pagina_id: Number(p.id) };
-  } catch (e) {
-    if (!violouUnico(e)) throw e;
-    // Outra conta publicou o mesmo endereço no mesmo instante: esta continua fora do ar.
-    await desfazer(async () => {
-      await dados.atualizar('paginas_corretor', p.id, { publicada_em: p.publicada_em ?? null });
-      // Já estava no ar: a vitrine volta a ser a do endereço gravado; senão, fica vazia.
-      if (p.publicada_em) await sincronizarTudo(req);
-      else await despublicarTudo(dados, conta);
-    });
-    return { ok: false, status: 409, codigo: 'ENDERECO_EM_USO', mensagem: 'Este endereço acabou de ser escolhido por outra página. Escolha outro.' };
-  }
+  return null;
 }
 
 /**
@@ -316,37 +344,49 @@ paginaRotas.post(
     const p = await paginaDaConta(req.dados!, contaDoRequest(req));
     if (!p?.publicada_em) return erro(res, 422, 'PAGINA_FORA_DO_AR', 'A página ainda não foi publicada.');
     // Página publicada antes da medição (#292): liga agora, e a vitrine abaixo já leva o endereço.
-    const sinal = await ingressoSinal(req, p);
-    if (Object.keys(sinal).length) await req.dados!.atualizar('paginas_corretor', p.id, sinal);
+    if (!p.url_sinal) {
+      await naVezDaPagina(req, p.id, async (naVez, agora) => {
+        if (!agora?.publicada_em) return;
+        const sinal = await ingressoSinal(naVez, agora);
+        if (Object.keys(sinal).length) await naVez.dados!.atualizar('paginas_corretor', p.id, sinal);
+      });
+    }
     const r = await sincronizarTudo(req);
     res.json({ imoveis_publicados: r.imoveis });
   }),
 );
 
+/** Dentro da vez: revoga os endereços de entrada e grava a página fora do ar. */
+async function desligarPagina(req: Request, p: Linha | null): Promise<void> {
+  if (p) {
+    // Fora do ar, o formulário, a contagem de cliques e a medição da página param de receber: os
+    // endereços de entrada são revogados e nascem de novo na próxima publicação.
+    for (const [webhook, id] of [['formulario_lead', p.ingresso_formulario_id], ['clique_link', p.ingresso_clique_id], ['sinal_pagina', p.ingresso_sinal_id]] as const) {
+      if (!id) continue;
+      try {
+        await req.shell!.revogarIngressoWh({ webhook, ingresso_id: id });
+      } catch (e) {
+        // Ingresso ou webhook que já não existem: nada a revogar, e a página sai do ar mesmo assim.
+        const codigo = (e as { codigo?: string })?.codigo;
+        if (codigo !== 'WH_INGRESSO_NAO_ENCONTRADO' && codigo !== 'WH_NAO_ENCONTRADO') throw e;
+        console.warn(`[portal_corretor] página: ingresso ${id} de ${webhook} não encontrado ao revogar`);
+      }
+    }
+    await req.dados!.atualizar('paginas_corretor', p.id, { publicada_em: null, ingresso_formulario_id: null, url_formulario: null, ingresso_clique_id: null, url_clique: null, ingresso_sinal_id: null, url_sinal: null });
+  }
+  // O Atendente do site (#294) também para: o endereço dele é revogado e nasce de novo ao publicar.
+  await revogarIngressoAtendente(req, contaDoRequest(req));
+}
+
 paginaRotas.post(
   '/pagina/despublicar',
   assincrono(async (req, res) => {
-    const dados = req.dados!;
-    const p = await paginaDaConta(dados, contaDoRequest(req));
-    if (p) {
-      // Fora do ar, o formulário, a contagem de cliques e a medição da página param de receber: os
-      // endereços de entrada são revogados e nascem de novo na próxima publicação.
-      for (const [webhook, id] of [['formulario_lead', p.ingresso_formulario_id], ['clique_link', p.ingresso_clique_id], ['sinal_pagina', p.ingresso_sinal_id]] as const) {
-        if (!id) continue;
-        try {
-          await req.shell!.revogarIngressoWh({ webhook, ingresso_id: id });
-        } catch (e) {
-          // Ingresso ou webhook que já não existem: nada a revogar, e a página sai do ar mesmo assim.
-          const codigo = (e as { codigo?: string })?.codigo;
-          if (codigo !== 'WH_INGRESSO_NAO_ENCONTRADO' && codigo !== 'WH_NAO_ENCONTRADO') throw e;
-          console.warn(`[portal_corretor] página: ingresso ${id} de ${webhook} não encontrado ao revogar`);
-        }
-      }
-      await dados.atualizar('paginas_corretor', p.id, { publicada_em: null, ingresso_formulario_id: null, url_formulario: null, ingresso_clique_id: null, url_clique: null, ingresso_sinal_id: null, url_sinal: null });
-    }
-    // O Atendente do site (#294) também para: o endereço dele é revogado e nasce de novo ao publicar.
-    await revogarIngressoAtendente(req, contaDoRequest(req));
-    await despublicarTudo(dados, contaDoRequest(req));
+    const conta = contaDoRequest(req);
+    const salva = await paginaDaConta(req.dados!, conta);
+    if (salva) await naVezDaPagina(req, Number(salva.id), desligarPagina);
+    else await revogarIngressoAtendente(req, conta);
+    // A vitrine segue a linha: sai tudo; se alguém publicou depois desta vez, fica o que foi publicado.
+    await sincronizarTudo(req);
     res.json(await visao(req));
   }),
 );
