@@ -222,8 +222,8 @@ número gravado. Não é um construtor de fluxos: as regras criam **tarefas e av
 - A validade da proposta é a que o app grava: a da contraproposta enviada (pelo pedido ou, sem ele, a do
   mandato) e a do registro da oferta do cliente, pelo campo **Vale até (opcional)** dos formulários
   Registrar oferta do cliente, Nova proposta e Proposta pela conversa (a oferta vale até o fim do dia
-  escolhido). Vale até num dia que já passou não é aceito: o formulário reabre com o aviso "a validade já
-  passou". Sem o campo, a oferta fica sem prazo e a regra não avisa.
+  escolhido). Vale até num dia que já passou não é aceito: o formulário reabre com o aviso "A data de “Vale até”
+  já passou". Sem o campo, a oferta fica sem prazo e a regra não avisa.
 - **O aviso sai uma vez por proposta, e não se perde.** O app guarda quando o aviso `proposta_vencendo` foi
   publicado. Se a publicação falhar (o aviso não saiu), a tarefa continua no Início e o aviso é tentado de novo
   na execução seguinte, enquanto a proposta estiver dentro do prazo e a regra ligada. Duas exceções: se o app

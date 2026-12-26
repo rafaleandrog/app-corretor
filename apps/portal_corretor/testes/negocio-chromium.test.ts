@@ -1231,3 +1231,116 @@ test('O selo do mandato diz quem o vê: o negociador humano lê que o corretor t
     assert.match(await ler(pagina), /só você vê.*Só você e o Negociador veem\. O cliente nunca vê\./);
   });
 });
+
+test('Negociação de imóvel removido: sem botão de proposta, com o motivo; encerrar, a decisão do proprietário e o descarte continuam (#504)', async (t) => {
+  const r: any = {};
+  const ver = (papeis: string[]) => async (pagina: any) => {
+    Object.assign(r, await pagina.evaluate(async (papel: string) => {
+      const w = window as any;
+      const saida: any = {};
+      const orfa = { imovel_removido: true, imovel_titulo: null };
+      const casos: Record<string, any> = {
+        oferta: {}, sugestao: { sugestao: w.SUGESTAO }, proprietario: { estado: 'aguardando_proprietario', propostas: w.PROPOSTAS.map((p: any) => (p.id === 13 ? { ...p, estado: 'aceita' } : p)) },
+      };
+      for (const [nome, mais] of Object.entries(casos)) {
+        w.negociar(1, { ...orfa, ...mais });
+        await w.abrir(1);
+        saida[`${papel} · ${nome}`] = w.decisao();
+      }
+      for (const [nome, mais] of Object.entries({ vazio: orfa, 'vazio com imóvel': {} })) {
+        w.negociar(1, { ...mais, propostas: [] });
+        await w.abrir(1);
+        saida[`${papel} · ${nome}`] = w.texto(w.cartao('Rodadas'));
+      }
+      if (papel === 'corretor') {
+        w.negociar(1, orfa);
+        await w.abrir(1);
+        w.urbiVerso.formulario = async (o: any) => ((saida.formulario = o.titulo), null);
+        w.tocar('Encerrar como perdida', w.cartao('Sua decisão'));
+        await w.espera(60);
+      }
+      return saida;
+    }, papeis[0]));
+  };
+  await noNegocio(t, ver(['corretor']));
+  if (!playwright()) return;
+  await noNegocio(t, ver(['negociador']), { papeis: ['negociador'] });
+  for (const nome of ['oferta', 'sugestao']) {
+    const d = r[`corretor · ${nome}`];
+    assert.equal(d.titulo, 'O imóvel desta negociação foi removido');
+    assert.match(d.texto, /Não dá para registrar nem enviar proposta/);
+    assert.deepEqual(d.botoes, ['*Encerrar como perdida']);
+    assert.deepEqual(d.menu, nome === 'sugestao' ? ['Descartar a sugestão'] : []);
+    const h = r[`negociador · ${nome}`];
+    assert.deepEqual(h.botoes, []);
+    assert.match(h.texto, /Só o corretor encerra a negociação/);
+  }
+  assert.deepEqual([r['corretor · proprietario'].botoes, r['corretor · proprietario'].menu], [['*Aceita', 'Recusa'], []]);
+  assert.match(r['corretor · proprietario'].texto, /O imóvel desta negociação foi removido/);
+  assert.equal(r.formulario, 'Encerrar como perdida');
+  for (const papel of ['corretor', 'negociador']) {
+    assert.match(r[`${papel} · vazio`], /Nenhuma proposta ainda\./);
+    assert.doesNotMatch(r[`${papel} · vazio`], /Registre a oferta/);
+    assert.match(r[`${papel} · vazio com imóvel`], /Nenhuma proposta ainda\. Registre a oferta do cliente para começar\./);
+  }
+});
+
+test('Mandato: dois toques em cada ação abrem um formulário só e gravam uma vez; a falha inesperada avisa, no mandato e na negociação (#504)', async (t) => {
+  await noNegocio(t, async (pagina) => {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const saida: any = { formularios: {}, falhas: {} };
+      const base = w.urbiVerso.api;
+      w.urbiVerso.api = async (rota: string, o?: any) => (rota === '/imoveis/5' ? { imovel: { id: 5, preco_c: 145000000 }, midias: [{ id: 77, tipo: 'documento', legenda: 'Carta do dono' }] } : base(rota, o));
+      w.negociar(1);
+      await w.abrir(1);
+      const janela = () => w.fundo('pc-mandato-modal')[0];
+      w.tocar('Editar', w.cartao('O que o proprietário aceita'));
+      await w.espera(60);
+      for (const botao of ['Registrar por mensagem', 'Anexar documento']) {
+        const soltar: any[] = [];
+        w.urbiVerso.formulario = () => new Promise((ok) => soltar.push(ok));
+        w.tocar(botao, janela());
+        w.tocar(botao, janela());
+        w.tocar(botao === 'Anexar documento' ? 'Registrar por mensagem' : 'Anexar documento', janela());
+        await w.espera(30);
+        const primeiro = soltar.length;
+        soltar.forEach((s) => s(null));
+        await w.espera(30);
+        // Fechado o primeiro, o botão volta a responder.
+        w.tocar(botao, janela());
+        await w.espera(30);
+        saida.formularios[botao] = [primeiro, soltar.length - primeiro];
+        soltar.at(-1)(null);
+        await w.espera(30);
+        w.avisos = [];
+        w.urbiVerso.formulario = async () => { throw Object.assign(new Error('detalhe técnico'), { status: 500 }); };
+        w.tocar(botao, janela());
+        await w.espera(30);
+        saida.falhas[botao] = [...w.avisos];
+      }
+      w.escritas = [];
+      const soltarPut = w.prender((m: string) => m === 'PUT');
+      w.tocar('Salvar mandato', janela());
+      w.tocar('Salvar mandato', janela());
+      await w.espera(30);
+      soltarPut();
+      await w.espera(80);
+      saida.puts = w.escritas.length;
+      w.negociar(1);
+      await w.abrir(1);
+      w.avisos = [];
+      w.urbiVerso.confirmar = async () => { throw Object.assign(new Error('detalhe técnico'), { status: 500 }); };
+      w.tocar('Levar ao proprietário');
+      await w.espera(60);
+      saida.falhas.negociacao = w.avisos;
+      return saida;
+    });
+    const FRASE = ['Não foi possível concluir agora. Tente de novo; se continuar, avise a equipe pelo botão de ajuda.'];
+    assert.deepEqual(r, {
+      formularios: { 'Registrar por mensagem': [1, 1], 'Anexar documento': [1, 1] },
+      falhas: { 'Registrar por mensagem': FRASE, 'Anexar documento': FRASE, negociacao: FRASE },
+      puts: 1,
+    });
+  });
+});

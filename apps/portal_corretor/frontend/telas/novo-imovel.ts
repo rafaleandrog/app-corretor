@@ -5,6 +5,7 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import {
   caracteristicasDasFotos,
   juntarCaracteristicas,
+  listaDeCaracteristicas,
   obrigatoriosVazios,
   numeroEmTexto,
   rascunhoSemTipo,
@@ -142,6 +143,13 @@ function tipoDoArquivo(f: File): 'foto' | 'video' | 'documento' {
   return mime.startsWith('image/') ? 'foto' : mime.startsWith('video/') ? 'video' : 'documento';
 }
 
+/** Falha do Salvar ou do Publicar com título próprio: diz o que já valeu ou o que falta conferir. */
+class AvisoDoSalvar extends Error {
+  constructor(readonly titulo: string, readonly texto: string) {
+    super(texto);
+  }
+}
+
 /**
  * O estado do Novo imóvel, compartilhado pelas duas colunas (cada uma é um elemento da moldura). Quem
  * muda chama `mudou()`, e as duas se redesenham.
@@ -191,6 +199,8 @@ class NovoImovel extends EventTarget {
    * formulário: ao retomar um rascunho, o que o corretor apagou antes não volta sozinho.
    */
   leuFotosAgora = false;
+  /** Características lidas das fotos que entraram no formulário no meio do gesto em curso: ainda não apareceram na tela. */
+  private sugestaoPorVer = false;
   ia = { fotos: false, conteudo: false };
   ocupado: string | null = null;
   falha: unknown = null;
@@ -352,10 +362,14 @@ class NovoImovel extends EventTarget {
   /** A IA preenche as características com o que as fotos mostram, enquanto o corretor não mexer no campo. */
   private sugerirDasFotos() {
     if (this.editados.has('caracteristicas')) return;
-    const juntas = juntarCaracteristicas(this.form.caracteristicas, this.sugeridasPelasFotos());
+    const sugeridas = this.sugeridasPelasFotos();
+    // Sugestão que o servidor cortaria (lista cheia) não entra: voltaria a cada releitura, e o "Confira" não acabaria.
+    const cabem = listaDeCaracteristicas(juntarCaracteristicas(this.form.caracteristicas, sugeridas));
+    const juntas = juntarCaracteristicas(this.form.caracteristicas, sugeridas.filter((s) => cabem.includes(s)));
     if (juntas !== this.form.caracteristicas) {
       this.form = { ...this.form, caracteristicas: juntas };
       this.sujo = true;
+      this.sugestaoPorVer = !!this.ocupado;
     }
   }
 
@@ -568,6 +582,8 @@ class NovoImovel extends EventTarget {
       return;
     }
     if (!this.sujo) return;
+    // Lida das fotos nesta mesma cadeia: o corretor confere antes de ir para o anúncio.
+    if (this.sugestaoPorVer) throw new AvisoDoSalvar('Confira as características', 'A IA leu as fotos e preencheu características que você ainda não tinha visto. Elas estão no campo Características, sem salvar: confira e toque de novo no botão.');
     const enviado = this.form;
     await this.esperar(enviar('PATCH', `/imoveis/${this.id}`, this.corpo()));
     this.salvoEm = new Date().toISOString();
@@ -577,7 +593,7 @@ class NovoImovel extends EventTarget {
 
   /**
    * Salva tudo o que está pendente e garante o rascunho, e só volta com `sujo` falso: o que se digitou com
-   * um salvamento em voo (ou o que a releitura sugeriu) vai numa nova rodada. Poucas rodadas: quem não para
+   * um salvamento em voo vai numa nova rodada; o que a releitura sugeriu para, para ser conferido. Poucas rodadas: quem não para
    * de digitar recebe o aviso em vez de um laço sem fim. Conta trocada no meio: `ContaTrocada` segue.
    */
   async salvarTudo() {
@@ -596,13 +612,15 @@ class NovoImovel extends EventTarget {
   async tentar(rotulo: string, titulo: string, fn: () => Promise<unknown>): Promise<boolean> {
     if (this.ocupado || !this.vida.vivo()) return false;
     this.ocupado = rotulo;
+    this.sugestaoPorVer = false;
     this.mudou();
     try {
       await this.esperar(fn());
       return true;
     } catch (e) {
       if (this.vida.encerrado(e)) return false;
-      await urbiVerso.alertar({ titulo, mensagem: mensagemDeErro(e), tipo: 'erro' });
+      if (e instanceof AvisoDoSalvar) await urbiVerso.alertar({ titulo: e.titulo, mensagem: e.texto, tipo: 'alerta' });
+      else await urbiVerso.alertar({ titulo, mensagem: mensagemDeErro(e), tipo: 'erro' });
       return false;
     } finally {
       this.ocupado = null;
@@ -617,6 +635,19 @@ class NovoImovel extends EventTarget {
     this.salvoEm = new Date().toISOString();
   }
 
+  /** O que se digitou durante a publicação ainda vai, antes de sair. Se falhar, o aviso diz que a publicação já valeu. */
+  private async salvarODigitadoNoMeio(feito: string) {
+    if (!this.sujo) return;
+    try {
+      await this.salvarTudo();
+    } catch (e) {
+      if (this.vida.encerrado(e)) throw e;
+      const recusa = Number((e as Linha)?.status);
+      const motivo = recusa >= 400 && recusa < 500 ? ` ${mensagemDeErro(e)}` : '';
+      throw new AvisoDoSalvar(`${feito}, mas falta salvar`, `O que você mudou nesse meio-tempo não foi salvo e continua na tela.${motivo} Toque em Salvar rascunho para gravar.`);
+    }
+  }
+
   /** Salva o que há e vai para a ficha do rascunho na carteira. */
   async salvarRascunho() {
     if (!this.vida.vivo()) return;
@@ -629,8 +660,7 @@ class NovoImovel extends EventTarget {
       await this.salvarTudo();
       // "Só você" tira da Página um imóvel que estava publicado.
       if (this.sairDaPagina) await this.gravarPublicacao({ publicado_pagina: false });
-      // Digitado durante esse PATCH: ainda vai, antes de sair (mesma garantia do Publicar).
-      if (this.sujo) await this.salvarTudo();
+      await this.salvarODigitadoNoMeio('O imóvel saiu da sua Página');
     });
     if (!ok) return;
     urbiVerso.notificar(this.rascunho ? 'Rascunho salvo. Na ficha, "Continuar cadastro" volta a esta página.' : 'Imóvel salvo.', 'sucesso');
@@ -837,7 +867,7 @@ class NovoImovel extends EventTarget {
       // `reler`, e não `recarregar`: com a conta trocada, `ContaTrocada` segue e a cadeia para aqui.
       if (this.falha || !this.ficha) await this.reler();
       if (this.falha || !this.ficha) throw this.falha ?? new Error('Não foi possível ler o imóvel. Tente de novo.');
-      // A releitura pode ter deixado edição pendente (a sugestão das fotos): nada sai da tela sujo.
+      // A releitura pode ter deixado edição pendente (a sugestão das fotos): nada sai da tela sujo nem sem ser visto.
       if (this.sujo) await this.salvarTudo();
       const im = this.ficha.imovel;
       if (this.onde === 'publico') {
@@ -845,8 +875,7 @@ class NovoImovel extends EventTarget {
       } else if (im.publicado_pagina) {
         await this.gravarPublicacao({ publicado_pagina: false });
       }
-      // Digitado durante a publicação: ainda vai, antes de sair.
-      if (this.sujo) await this.salvarTudo();
+      await this.salvarODigitadoNoMeio(this.onde === 'publico' ? 'O imóvel foi publicado' : 'O imóvel saiu da sua Página');
     });
     if (!ok) return;
     urbiVerso.notificar(this.onde === 'publico' ? 'Imóvel ativo e marcado para a sua Página.' : 'Imóvel salvo. Só você vê.', 'sucesso');

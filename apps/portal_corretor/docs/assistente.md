@@ -36,6 +36,7 @@ Dá para perguntar por escrito ou ditar pelo microfone do campo, quando a transc
 | **Sobre um cliente** | "esse cliente vale insistir?" | Da ficha do cliente: temperatura, último contato, próximo passo, perfil de busca e histórico recente |
 
 **A resposta:**
+- Cita o cliente e a peça pelo nome, nunca pelo número interno do app.
 - Diz em que artigo do manual se baseou e tem o link **abrir a documentação**.
 - Quando é algo que se faz numa tela, mostra o botão **Ir para** com o nome da tela.
 - Se o manual não cobre o assunto, ele diz que não sabe e sugere falar com a equipe da plataforma

@@ -11,8 +11,8 @@ import { id, temByteNulo } from './acesso';
 import { reclassificar } from './inteligencia';
 import { lerVitrine, MARCA_AVISO_OFERTA, publicarSelecao, selecaoValida, sincronizarPortal } from './portal';
 import { semSigilo } from '../comum/negociacao';
-import { negociacaoPublica, ofertaPlausivel, ofertaProvavel, propostaAceitavel } from '../comum/portal-cliente';
-import { configDaConta, encerrada, gravarPropostaTravada, mandatoVigente } from './negociacao';
+import { negociacaoPublica, ofertaPlausivel, ofertaProvavel, PROPOSTA_NAO_REGISTRADA, propostaAceitavel } from '../comum/portal-cliente';
+import { configDaConta, encerrada, gravarPropostaTravada, mandatoVigente, semImovel } from './negociacao';
 import { executarMotor } from './negociador';
 import { negociadorDeForaAtivo } from './negociador-persona';
 import { depoisDeEntrarNoListener, entrarPeloCliente, meioDoListener, motorNaMensagem, rodarMotorNaMensagem, type Entrada } from './negociador-entrada';
@@ -406,11 +406,14 @@ const webhooksBrutos = {
     // #194: oferta implausível (menos de R$ 10 mil ou de metade do preço pedido) não vira rodada nem
     // aciona o Negociador. O preço vem do portal publicado (vitrine, não segregada; o handler de `wh`
     // não lê a conta). Vira só uma mensagem ao corretor na conversa, e o cliente recebe 422.
-    if (tipo === 'proposta_nova') {
+    let naoRecebe = false;
+    if (ehProposta) {
       const portal = await lerVitrine(req.dados!, conta, 'portal', contatoId).catch(() => null);
       const neg = ((portal?.dados as Linha | undefined)?.negociacoes as Linha[] | undefined)?.find((n) => Number(n.ref) === negociacao);
+      // #504: o imóvel saiu da carteira. O cliente recebe a recusa agora; o evento segue, e o listener deixa o recado.
+      naoRecebe = !!neg?.indisponivel;
       const pedido = Number(neg?.preco_pedido_c) || null;
-      if (!ofertaPlausivel(valor_c!, pedido)) {
+      if (tipo === 'proposta_nova' && !naoRecebe && !ofertaPlausivel(valor_c!, pedido)) {
         const provavel = ofertaProvavel(valor_c!, pedido);
         await req.eventos!.publicar(
           'acao_cliente_recebida',
@@ -434,6 +437,7 @@ const webhooksBrutos = {
       { contato_id: contatoId, tipo, texto: mensagem, visita, tarefa, negociacao, proposta, valor_c },
       { conta_id: conta },
     );
+    if (naoRecebe) return res.status(409).json({ erro: true, codigo: 'PROPOSTA_INDISPONIVEL', mensagem: PROPOSTA_NAO_REGISTRADA });
     res.json({ ok: true });
   },
 
@@ -974,9 +978,10 @@ const clienteNaoAge = (n: Linha) => encerrada(n) || n.estado === 'aguardando_pro
  * oferta dele no mesmo valor e passagem ao corretor (`aguardando_corretor`), que é quem aceita (D-98) e
  * leva ao proprietário (D-15). A oferta nova entra na escada; se o Negociador conduz e o gatilho
  * "oferta registrada" está ligado, o motor do D2 roda depois do commit (com as 7 garantias); senão, a
- * negociação passa ao corretor. Entregue de novo, o mesmo evento não grava a segunda oferta.
+ * negociação passa ao corretor. Entregue de novo, o mesmo evento não grava a segunda oferta. Com o imóvel já fora da
+ * carteira (dado de antes de #493), nada vale: devolve `imovel_removido`, e o corretor recebe só o recado na conversa.
  */
-async function aoPropostaDoPortal(conta: number, p: Linha, ctx: ContextoListener) {
+async function aoPropostaDoPortal(conta: number, p: Linha, ctx: ContextoListener): Promise<'imovel_removido' | void> {
   const gravado = await ctx.dados!.comConta!(conta, async (trx) => {
     const contato = (await trx.varrerTudo('contatos', { filtros: { conta_id: conta, id: p.contato_id }, maximo: 1 }))[0];
     const nid = idDe(p.negociacao);
@@ -988,6 +993,13 @@ async function aoPropostaDoPortal(conta: number, p: Linha, ctx: ContextoListener
     // Negociação de outra conta (ou sem conta) ou de outro cliente: ignorada, como se não existisse.
     if (!viva || Number(viva.conta_id) !== conta || Number(viva.contato_id) !== Number(contato.id) || clienteNaoAge(viva)) return null;
     const propostas = await trx.varrerTudo('propostas', { filtros: { conta_id: conta, negociacao_id: nid }, ordenar: 'id', ordem: 'asc', maximo: 500 });
+    if (await semImovel(trx, viva)) {
+      const doVendedor = propostas.find((x) => Number(x.id) === Number(p.proposta) && x.direcao === 'vendedor');
+      const tentou = p.tipo === 'proposta_aceite' ? `aceitar ${doVendedor ? `a proposta de ${reaisPt(Number(doVendedor.valor_c))}` : 'uma proposta'}` : `ofertar ${reaisPt(Number(p.valor_c))}`;
+      // A mensagem gravada ressincroniza o portal, que deixa de oferecer a proposta; a marca a tira do chat do cliente.
+      await registrarMensagem(trx, { conta, contato_id: Number(contato.id), direcao: 'entrada', autor_tipo: 'contato', canal: 'portal', tipo: 'texto', conteudo: `${AVISO_OFERTA_IMPLAUSIVEL} tentou ${tentou}; a proposta não foi registrada: o imóvel desta negociação foi removido.`, dados: { negociacao_id: nid, aviso: MARCA_AVISO_OFERTA } });
+      return 'imovel_removido' as const;
+    }
     const ultima = propostas[propostas.length - 1];
     let valor_c: number;
     let aceite: Linha | null = null;
@@ -1049,6 +1061,7 @@ async function aoPropostaDoPortal(conta: number, p: Linha, ctx: ContextoListener
     await sincronizarPortal(trx, conta, contato.id);
     return { nid, contatoId: Number(contato.id), proposta: r.proposta, aceite: !!aceite, motor, responsavel: Number(contato.responsavel_id) || null };
   });
+  if (gravado === 'imovel_removido') return gravado;
   if (!gravado) return;
   const publicar = async (tipo: string, payload: Record<string, number | null>) => {
     try {
@@ -1117,7 +1130,7 @@ export async function aoReceberAcaoCliente(evento: EventoConta, ctx: ContextoLis
   const p = evento.payload;
   await marcarAcessoDoPortal(ctx, conta, idDe(p.contato_id));
   if (p.tipo === 'proposta_nova' || p.tipo === 'proposta_aceite') {
-    await aoPropostaDoPortal(conta, p, ctx);
+    if ((await aoPropostaDoPortal(conta, p, ctx)) === 'imovel_removido') return;
     return envelopeDaPropostaDoPortal(evento, ctx, conta);
   }
   let entrada: Entrada | null = null;

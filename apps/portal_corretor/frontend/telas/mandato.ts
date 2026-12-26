@@ -142,13 +142,19 @@ export class PcMandatoModal extends LitElement {
   private naConta = gesto();
   private vida = this.naConta;
 
-  /** Um gesto com diálogo: conta trocada antes ou no meio termina em silêncio. */
+  /** Há um gesto com diálogo em andamento. */
+  private emGesto = false;
+
+  /** Um gesto com diálogo: um por vez; conta trocada antes ou no meio termina em silêncio, e a falha inesperada avisa. */
   private async semAvisoDeOutraConta(fn: () => Promise<unknown>) {
-    if (!this.vida.vivo()) return;
+    if (this.emGesto || !this.vida.vivo()) return;
+    this.emGesto = true;
     try {
       await fn();
     } catch (e) {
-      if (!this.vida.encerrado(e)) throw e;
+      if (!this.vida.encerrado(e)) urbiVerso.notificar(mensagemDeErro(e), 'erro');
+    } finally {
+      this.emGesto = false;
     }
   }
 
@@ -340,7 +346,7 @@ export class PcMandatoModal extends LitElement {
   }
 
   private async salvar() {
-    if (errosDoFormulario(this.f!).length || !this.vida.vivo()) return;
+    if (this.salvando || errosDoFormulario(this.f!).length || !this.vida.vivo()) return;
     this.salvando = true;
     try {
       await this.gravar('Mandato salvo.', 'O mandato não foi salvo', () => enviar('PUT', `/negociacoes/${this.negociacaoId}/mandato`, corpoDoFormularioMandato(this.f!)));
