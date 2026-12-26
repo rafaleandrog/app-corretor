@@ -128,7 +128,7 @@ export const ROTULO_REACAO_CLIENTE: Record<string, string> = {
 /** Reação dada, como aparece na lista "outros imóveis". */
 export const reacaoDada = (r: string | null | undefined) => (r && ROTULO_REACAO_CLIENTE[r]) || 'Sem reação';
 
-/** Iniciais do corretor para a capa sem foto ("Rafael Gualberto" → "RG"). */
+/** Iniciais do corretor para a capa sem foto ("Corretor Exemplo" → "CE"). */
 export function iniciais(nome: string | null | undefined): string {
   const partes = String(nome ?? '').trim().split(/\s+/).filter(Boolean);
   if (!partes.length) return '';

@@ -61,7 +61,8 @@ registrado" na ficha e você registra depois. Nunca impede de salvar. A rota `PO
 
 Na **Lista**:
 
-- **Busca** por nome ou telefone (o e-mail também encontra).
+- **Busca** por nome ou telefone (o e-mail também encontra). O telefone pode ser digitado como a tela o mostra
+  — `(61) 90000-1101`, `90000-1101`, `+55 61 90000-1101` — ou só em números.
 - **Filtros prontos**, um de cada vez:
 
   | Filtro | Quem aparece |

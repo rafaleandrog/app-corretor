@@ -22,7 +22,7 @@ const B: Ator = { usuario: 2, conta: 200, papeis: ['corretor'] };
 async function duasContasDemo() {
   const banco = new BancoFalso(UNICOS);
   // A ordem da lista não importa: a principal é a de menor id.
-  await semear(banco.ctxSistema([{ id: 200, nome: 'Segundo Corretor (demo)' }, { id: 100, nome: 'Rafael Gualberto (demo)' }]));
+  await semear(banco.ctxSistema([{ id: 200, nome: 'Segundo Corretor (demo)' }, { id: 100, nome: 'Corretor A (demo)' }]));
   return banco;
 }
 
@@ -32,7 +32,7 @@ test('boot marca a conta principal (menor id) e a de isolamento; a marca não mu
   assert.equal(conjunto(100), 'principal');
   assert.equal(conjunto(200), 'isolamento');
   // Uma conta de teste de id menor que aparece depois não rouba o conjunto de quem já tem.
-  await semear(banco.ctxSistema([{ id: 50, nome: 'Nova (demo)' }, { id: 100, nome: 'Rafael Gualberto (demo)' }, { id: 200, nome: 'Segundo Corretor (demo)' }]));
+  await semear(banco.ctxSistema([{ id: 50, nome: 'Nova (demo)' }, { id: 100, nome: 'Corretor A (demo)' }, { id: 200, nome: 'Segundo Corretor (demo)' }]));
   assert.equal(conjunto(100), 'principal');
   assert.equal(conjunto(200), 'isolamento');
   assert.equal(conjunto(50), 'principal');
@@ -260,18 +260,25 @@ test('D-132: conta semeada antes (conversa da Ana com canal registro): completar
   // Estado da versão anterior: tudo da semente em `registro`, mais uma anotação e um texto do corretor.
   const sementes = dela().length;
   for (const m of dela()) m.canal = 'registro';
+  // A versão anterior saudava o corretor por outro nome (#503): a mensagem continua reconhecida como da semente.
+  const recebida = dela().find((m) => String(m.conteudo).startsWith('Oi! Vi a casa'))!;
+  const atual = String(recebida.conteudo);
+  recebida.conteudo = atual.replace('Oi!', 'Oi, Nome Antigo!');
+  assert.notEqual(recebida.conteudo, atual);
   const base = { conta_id: 100, contato_id: ana.id, direcao: 'saida', autor_tipo: 'humano', autor_id: 1, canal: 'registro', tipo: 'texto' };
   banco.linhas('mensagens').push({ ...base, id: 9001, conteudo: 'Anotação minha: ligar amanhã', em: new Date().toISOString() });
   banco.linhas('mensagens').push({ ...base, id: 9002, autor_id: 77, conteudo: 'Combinado: sábado às 10 h na casa. Te espero lá!', em: new Date().toISOString() });
+  // Mesma saudação, outro restante: não é da semente.
+  banco.linhas('mensagens').push({ ...base, id: 9003, direcao: 'entrada', autor_tipo: 'contato', autor_id: null, conteudo: 'Oi, Nome Antigo! Vi o apartamento do Sudoeste. Ainda está disponível?', em: new Date().toISOString() });
   await comServidor(rotas, { ...A, extras: { arquivos } }, banco, shell, async (chamar) => {
     const g = await chamar('POST', '/demo/semear', {});
     assert.equal(g.status, 200);
     assert.ok(g.corpo.completado.some((f: string) => f.includes('Ana Ribeiro no portal')), JSON.stringify(g.corpo.completado));
     assert.equal((await chamar('POST', '/demo/semear', {})).status, 409);
   });
-  assert.equal(dela().filter((m) => m.canal === 'registro').length, 2, 'só a anotação e o texto de outro autor ficam em registro');
-  assert.ok(dela().filter((m) => m.canal === 'registro').every((m) => m.id === 9001 || m.id === 9002));
-  assert.equal(dela().length, sementes + 2);
+  assert.equal(dela().filter((m) => m.canal === 'registro').length, 3, 'só a anotação, o texto de outro autor e o de outro restante ficam em registro');
+  assert.ok(dela().filter((m) => m.canal === 'registro').every((m) => m.id === 9001 || m.id === 9002 || m.id === 9003));
+  assert.equal(dela().length, sementes + 3);
   assert.deepEqual(portal().map((m: any) => [m.de, m.tipo]), [['voce', 'texto'], ['corretor', 'texto'], ['voce', 'texto'], ['corretor', 'texto'], ['corretor', 'selecao']]);
 });
 
