@@ -518,7 +518,7 @@ test('schema: uma negociação não encerrada por negócio é garantida pelo ban
 });
 
 /** Segura as `n` primeiras chamadas de `verbo` em `tabela` até as `n` chegarem (força a corrida). */
-function barreira(banco: BancoFalso, verbo: 'criar' | 'buscar', tabela: string, n: number) {
+function barreira(banco: BancoFalso, verbo: 'criar' | 'buscar' | 'listar', tabela: string, n: number) {
   const original = banco.dados.bind(banco);
   let chegaram = 0;
   let soltar = () => {};
@@ -537,15 +537,18 @@ function barreira(banco: BancoFalso, verbo: 'criar' | 'buscar', tabela: string, 
   };
 }
 
-test('dois POST simultâneos no mesmo negócio: uma 201 e uma 409 NEGOCIACAO_EXISTENTE, nunca duas ativas', async () => {
+// Com o mesmo imóvel, a trava dele enfileira os dois (#493), e o encontro é antes dela; com imóveis diferentes, os dois
+// chegam juntos ao `criar`, e quem decide é o único do banco.
+for (const mesmoImovel of [true, false]) test(`dois POST simultâneos no mesmo negócio, ${mesmoImovel ? 'mesmo imóvel' : 'imóveis diferentes'}: uma 201 e uma 409 NEGOCIACAO_EXISTENTE, nunca duas ativas`, async () => {
   const banco = new BancoFalso(UNICOS);
   const ev = eventosFalsos();
   const { negocio, imovel } = await base(banco, 100);
   // Os dois passam pela leitura "já existe?" antes de qualquer um gravar.
-  barreira(banco, 'criar', 'negociacoes', 2);
+  const outro = mesmoImovel ? imovel : await banco.dados(100).criar('imoveis', { codigo: 'IM-0099', titulo: 'Outro', situacao: 'ativo' });
+  barreira(banco, mesmoImovel ? 'listar' : 'criar', 'negociacoes', 2);
   await comServidor(rotas, ator(1, 100, ev), banco, {}, async (chamar) => {
     const corpo = { negocio_id: negocio.id, imovel_id: imovel.id };
-    const r = await Promise.all([chamar('POST', '/negociacoes', corpo), chamar('POST', '/negociacoes', corpo)]);
+    const r = await Promise.all([chamar('POST', '/negociacoes', corpo), chamar('POST', '/negociacoes', { ...corpo, imovel_id: outro.id })]);
     assert.deepEqual(r.map((x) => x.status).sort(), [201, 409], JSON.stringify(r.map((x) => x.corpo)));
     assert.equal(r.find((x) => x.status === 409)!.corpo.codigo, 'NEGOCIACAO_EXISTENTE');
   });

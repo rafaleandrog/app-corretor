@@ -45,6 +45,14 @@ export function erro(res: Response, status: number, codigo: string, mensagem: st
 }
 
 /**
+ * O registro está numa negociação em andamento e não sai antes de ela ser encerrada (#493): 409 com o código dela na
+ * frase e o id em `detalhes[0]` (o erro do `urbiVerso.api` só leva `detalhes`, como no `DUPLICATA`), para a tela abri-la.
+ */
+export function negociacaoAbertaImpede(res: Response, negociacao: Record<string, any>, oQue: 'o imóvel' | 'o contato') {
+  return erro(res, 409, 'NEGOCIACAO_ABERTA', `Encerre a negociação${negociacao.codigo ? ` ${negociacao.codigo}` : ''} antes de remover ${oQue}.`, [String(negociacao.id)]);
+}
+
+/**
  * Barra a rota para quem não tem nenhum dos papéis. O gate método→nível do shell já rodou antes.
  * `nivelApp: 'admin'` vale por todos os papéis: o SDK não entrega os papéis ao admin (e o papel
  * externo `corretor` nem pode ser atribuído a quem é da equipe), então sem isso o admin não

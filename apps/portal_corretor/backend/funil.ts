@@ -24,6 +24,7 @@ import { chaveDaRotina, classificarPorRegra, tituloDaAcao } from '../comum/envel
 import { diaCivil } from '../comum/fuso';
 import { gravarEnvelope, publicarEntradas } from './envelope';
 import { decisoesPendentes, feitasHoje } from './para-voce';
+import { contarSemRemovidos, contatosRemovidos, listarSemRemovidos } from './removidos';
 
 // Funil (bloco 4): quadro por etapa, playbook de abordagens, fila do dia do Início e a rotina que
 // esfria quem ficou sem contato. Tudo segregado por conta pelo `req.dados`.
@@ -305,8 +306,8 @@ export interface ItemFila {
  * `quando` até agora, inclusive as atrasadas. Uma por contato fica para o `filaDoDia`, que mantém o
  * motivo mais urgente.
  */
-async function tarefasAutomaticas(dados: HelperDados, contatos: Map<number, Linha>): Promise<ItemFila[]> {
-  const r = await dados.listar('atividades', { filtros: { status: 'pendente', 'regra_chave[nulo]': 'false', 'quando[lt]': agora() }, ordenar: 'quando', ordem: 'asc', por_pagina: 100 });
+async function tarefasAutomaticas(dados: HelperDados, contatos: Map<number, Linha>, fora: ReadonlySet<number>): Promise<ItemFila[]> {
+  const r = await listarSemRemovidos(dados, 'atividades', { filtros: { status: 'pendente', 'regra_chave[nulo]': 'false', 'quando[lt]': agora() }, ordenar: 'quando', ordem: 'asc', por_pagina: 100 }, fora);
   if (!r.dados.length) return [];
   const regras = await lerRegras(dados, null);
   const faltam = [...new Set((r.dados as Linha[]).map((a) => Number(a.contato_id)).filter((c) => c && !contatos.has(c)))];
@@ -322,8 +323,12 @@ async function tarefasAutomaticas(dados: HelperDados, contatos: Map<number, Linh
   });
 }
 
-/** Fila do dia da Inteligência do Funil (spec 11.1): um item por contato, no motivo mais urgente. */
-export async function filaDoDia(dados: HelperDados, fuso: string): Promise<ItemFila[]> {
+/**
+ * Fila do dia da Inteligência do Funil (spec 11.1): um item por contato, no motivo mais urgente. O que ficou de
+ * cliente removido não entra (#493); `removidos` é a leitura já feita por quem chama.
+ */
+export async function filaDoDia(dados: HelperDados, fuso: string, removidos?: ReadonlySet<number>): Promise<ItemFila[]> {
+  const fora = removidos ?? (await contatosRemovidos(dados));
   const ag = agora();
   const hoje = limitesDoDia(fuso);
   const amanha = limitesDoDia(fuso, 1);
@@ -331,7 +336,7 @@ export async function filaDoDia(dados: HelperDados, fuso: string): Promise<ItemF
   const [quentes, negocios, visitas, passos, playbook] = await Promise.all([
     dados.listar('contatos', { filtros: { temperatura: 'quente', 'ultimo_contato_em[lt]': new Date(Date.now() - DIA).toISOString() }, ordenar: 'ultimo_contato_em', ordem: 'asc', por_pagina: 50 }),
     dados.varrerTudo('negocios', { maximo: 5000 }),
-    dados.listar('atividades', { filtros: { tipo: 'visita', status: 'pendente', 'quando[gte]': hoje.inicio, 'quando[lt]': amanha.fim }, ordenar: 'quando', ordem: 'asc', por_pagina: 100 }),
+    listarSemRemovidos(dados, 'atividades', { filtros: { tipo: 'visita', status: 'pendente', 'quando[gte]': hoje.inicio, 'quando[lt]': amanha.fim }, ordenar: 'quando', ordem: 'asc', por_pagina: 100 }, fora),
     dados.listar('contatos', { filtros: { 'proximo_passo_em[lt]': ag }, ordenar: 'proximo_passo_em', ordem: 'asc', por_pagina: 50 }),
     playbookDaConta(dados, etapas),
   ]);
@@ -358,7 +363,7 @@ export async function filaDoDia(dados: HelperDados, fuso: string): Promise<ItemF
   for (const c of passos.dados) {
     itens.push({ tipo: 'proximo_passo', contato_id: c.id, contato_nome: c.nome, temperatura: temperaturaVisivel(c.papeis, c.temperatura), quando: c.proximo_passo_em, texto: c.proximo_passo ?? 'Próximo passo combinado' });
   }
-  itens.push(...(await tarefasAutomaticas(dados, porId)), ...(await propostasRecebidas(dados, porId)), ...(await pecasAguardando(dados, fuso)), ...(await autorizacoesVencendo(dados, fuso)));
+  itens.push(...(await tarefasAutomaticas(dados, porId, fora)), ...(await propostasRecebidas(dados, porId, fora)), ...(await pecasAguardando(dados, fuso)), ...(await autorizacoesVencendo(dados, fuso)));
   // "Agora não" (`POST /abordagens/:contato/adiar`) tira o contato da fila pelo resto do dia, no fuso da
   // conta, em todo motivo com contato; amanhã ele volta. "Fiz" (`/feita`) zera a marca. Peça e
   // autorização não têm contato e não são afetadas.
@@ -376,8 +381,8 @@ export async function filaDoDia(dados: HelperDados, fuso: string): Promise<ItemF
  * ainda não foi respondida nem aceita. A negociação que já espera o corretor (`aguardando_corretor`)
  * está em "Precisa de você", não aqui; a pausada, encerrada ou com o acordo no proprietário, nem lá.
  */
-async function propostasRecebidas(dados: HelperDados, contatos: Map<number, Linha>): Promise<ItemFila[]> {
-  const r = await dados.listar('negociacoes', { filtros: { estado: 'ativa,aguardando_cliente' }, ordenar: 'atualizado_em', ordem: 'desc', por_pagina: 50 });
+async function propostasRecebidas(dados: HelperDados, contatos: Map<number, Linha>, fora: ReadonlySet<number>): Promise<ItemFila[]> {
+  const r = await listarSemRemovidos(dados, 'negociacoes', { filtros: { estado: 'ativa,aguardando_cliente' }, ordenar: 'atualizado_em', ordem: 'desc', por_pagina: 50 }, fora);
   const vivas = (r.dados as Linha[]).filter((n) => !encerrada(n));
   if (!vivas.length) return [];
   const propostas = await dados.varrerTudo('propostas', { filtros: { negociacao_id: vivas.map((n) => n.id).join(',') }, distinto: 'negociacao_id', ordenar: 'id', ordem: 'desc', maximo: SEM_TETO_DISTINTO });
@@ -433,15 +438,15 @@ async function autorizacoesVencendo(dados: HelperDados, fuso: string): Promise<I
 
 /** Quantas negociações esperam o corretor (o mesmo recorte de `passagens`, sem o teto de 20): Ajustes › Agentes. */
 export async function contarPassagens(dados: HelperDados): Promise<number> {
-  return Number((await dados.listar('negociacoes', { filtros: { estado: 'aguardando_corretor' }, por_pagina: 1 })).total ?? 0);
+  return contarSemRemovidos(dados, 'negociacoes', { estado: 'aguardando_corretor' }, await contatosRemovidos(dados));
 }
 
 /**
  * "Precisa de você" (P01): negociações que pararam esperando o corretor. Só o que a tela mostra sai
  * daqui, e ainda por `semSigilo` (recuo, alvo e BATNA nunca chegam a Hoje).
  */
-async function passagens(dados: HelperDados) {
-  const r = await dados.listar('negociacoes', { filtros: { estado: 'aguardando_corretor' }, ordenar: 'atualizado_em', ordem: 'asc', por_pagina: 20 });
+async function passagens(dados: HelperDados, fora: ReadonlySet<number>) {
+  const r = await listarSemRemovidos(dados, 'negociacoes', { filtros: { estado: 'aguardando_corretor' }, ordenar: 'atualizado_em', ordem: 'asc', por_pagina: 20 }, fora);
   const ids = [...new Set(r.dados.map((n) => n.contato_id).filter(Boolean))];
   const [contatos, conversas, propostas, pelaCota] = await Promise.all([
     ids.length ? dados.varrerTudo('contatos', { filtros: { id: ids.join(',') }, maximo: 100 }) : [],
@@ -481,14 +486,14 @@ async function passagens(dados: HelperDados) {
 }
 
 /** Agenda de hoje (P01, direita): atividades pendentes do dia, na ordem do horário. */
-async function agendaDeHoje(dados: HelperDados, fuso: string) {
+async function agendaDeHoje(dados: HelperDados, fuso: string, fora: ReadonlySet<number>) {
   const hoje = limitesDoDia(fuso);
-  const r = await dados.listar('atividades', {
+  const r = await listarSemRemovidos(dados, 'atividades', {
     filtros: { status: 'pendente', 'quando[gte]': hoje.inicio, 'quando[lt]': hoje.fim },
     ordenar: 'quando',
     ordem: 'asc',
     por_pagina: 20,
-  });
+  }, fora);
   return r.dados.map((a) => ({ id: a.id, tipo: a.tipo, titulo: a.titulo, quando: a.quando, contato_id: a.contato_id ?? null, contato_nome: a.contato_nome ?? null }));
 }
 
@@ -535,7 +540,9 @@ funilRotas.get(
     const dias = req.query.dias === undefined ? 7 : Number(req.query.dias);
     if (!(DIAS_DO_HOJE as readonly number[]).includes(dias)) return erro(res, 422, 'DADOS_INVALIDOS', 'O período dos resultados é de 7 ou 30 dias.');
     const fuso = req.contexto?.fuso || 'America/Sao_Paulo';
-    const [fila, conta, precisa, agenda_hoje, preparar] = await Promise.all([filaDoDia(dados, fuso), estadoDaConta(req), passagens(dados), agendaDeHoje(dados, fuso), funilPrecisaPreparo(dados)]);
+    // Cliente removido não deixa pendência no Início (#493): os removidos são lidos uma vez para a tela toda.
+    const fora = await contatosRemovidos(dados);
+    const [fila, conta, precisa, agenda_hoje, preparar] = await Promise.all([filaDoDia(dados, fuso, fora), estadoDaConta(req), passagens(dados, fora), agendaDeHoje(dados, fuso, fora), funilPrecisaPreparo(dados)]);
     // Os números são complementares: se o cálculo falhar, a fila do dia continua de pé (a tela diz que
     // os resultados não carregaram e oferece tentar de novo).
     // Os negócios são lidos uma vez só para a semana e os resultados.
@@ -549,11 +556,11 @@ funilRotas.get(
       resultadosDoHoje(dados, dias, new Date(), negocios, fuso).catch(() => null),
       paginaNoHoje(req, conta.pagina).catch(() => null),
       dados.listar('contatos', { por_pagina: 1 }).then((r) => r.total),
-      dados.listar('atividades', { por_pagina: 1 }).then((r) => r.total),
+      contarSemRemovidos(dados, 'atividades', {}, fora),
       // "N decisões esperam você" (B8, I3): a contagem de "Para você"; nula se a leitura falhar.
-      decisoesPendentes(dados).catch(() => null),
+      decisoesPendentes(dados, fora).catch(() => null),
       // "Os agentes resolveram outras N hoje" (I4): a contagem de "fizeram hoje"; nula se a leitura falhar.
-      feitasHoje(dados, fuso).catch(() => null),
+      feitasHoje(dados, fuso, fora).catch(() => null),
     ]);
     const tem_cliente = totalContatos > 0;
     const tem_atividade = totalAtividades > 0;

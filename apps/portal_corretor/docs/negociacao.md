@@ -309,6 +309,11 @@ Outro corretor nunca vê nada da negociação de outra conta: a resposta é "nã
 
 ## Propostas
 
+**Imóvel removido.** Imóvel com negociação em andamento não pode ser removido. Uma negociação antiga cujo imóvel já saiu da
+carteira aparece como "Imóvel removido" na lista e na página: ela não recebe nem envia proposta, e dá para encerrá-la. O
+Negociador do app responde 409 `IMOVEL_REMOVIDO`. Com o Negociador conectado à conta, nada é enviado e o item volta para você,
+em Para você, com o motivo.
+
 Cada proposta registra quem propôs (comprador, vendedor ou proprietário), o valor, as condições, a
 concessão, a contrapartida e a validade. O corretor **registra** as propostas que aconteceram fora
 do app (canal "registro"). A contraproposta do vendedor pode ser enviada pelo **Portal do Cliente** ou pelo **Fazer

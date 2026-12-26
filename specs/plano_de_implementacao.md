@@ -364,6 +364,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #503 | Credencial da captura só à instância e nome fictício na demonstração | — | P | [x] #503, PR #510 |
 | QA #496 | Publicar a Página em paralelo não a tira do ar | — | P | [x] #496, PR #512 |
 | QA #497 | Oferta registrada à mão devolve a vez ao corretor | — | P | [x] #497, PR #513 |
+| QA #493 | Remover cliente ou imóvel não deixa pendência viva | — | M | [x] #493, PR #514 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -381,6 +382,10 @@ Uma lista só; o que a rodada entregou saiu dela.
 
 **Defeitos e limites a tratar em issue própria**
 
+- **Oferta ou aceite pelo portal em negociação de imóvel já removido (#493):** não é gravado, o cliente não vê aviso e o corretor recebe em Para você o aviso sem o valor; o conserto é em `backend/publico.ts`. Só alcança negociação órfã de antes da #493.
+- **Negociação de cliente já removido (#493):** pela API, um negócio encerrado dele ainda aceita negociação nova ou reabertura (`criarNegociacao` em `backend/negociacao.ts` e o PATCH do negócio em `backend/crm.ts` não conferem o cliente). Brecha antiga.
+- **Rotinas e contagens com cliente removido antes da #493:** o lembrete de visita, a proposta vencendo, "visitas feitas" do Início e a fila dos agentes ainda usam o que ficou dele (`lembretes.ts`, `automacao.ts`, `numeros.ts`, `agentes-servico.ts`). Detalhe na #238.
+- **Negociação de imóvel removido (#493):** os botões de proposta continuam à vista e respondem 409; escondê-los é ajuste de tela.
 - **Página, endereços de entrada sem dono (#496):** se a plataforma falha no meio de publicar, os já gerados ficam ativos e sem registro no app; quando só o do Atendente falha, sobram os três da Página. Nenhum chega a ser publicado, e publicar de novo funciona.
 - **Página, falha no meio de tirar do ar (#496):** a página segue no ar com parte dos endereços de entrada revogada até tirar do ar de novo.
 - **Página, plataforma lenta (#496):** salvar ou tirar do ar espera a publicação em curso da mesma conta.
@@ -459,6 +464,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #493 (QA da rodada 5), índice #492 | Remover o cliente cancela atividades, arquiva a conversa e encerra decisões numa transação só; órfãos antigos somem das leituras e contagens; imóvel em negociação dá 409 com atalho; negociação órfã diz "Imóvel removido", recusa proposta e pode ser encerrada. Sem rota, schema nem `versao`; o manifesto só muda duas descrições | #514 | Quatro pendências na fase 1.9; segue o índice #492 |
 | 26/12/2026 | #497 (QA da rodada 5), índice #492 | A oferta do cliente registrada à mão, com a negociação esperando por ele, passa a `aguardando_corretor`: tabela, "Aguardando você", Início e ficha concordam com a página; portal sem mudança para o cliente; o selo do mandato cita o corretor para o negociador humano; Nova proposta percebe a troca de ficha. Sem rota, schema, manifesto nem `versao` | #513 | Sobras nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #496 (QA da rodada 5), índice #492 | Publicar a Página em paralelo não a tira do ar nem acusa endereço de outra página: trava na linha da página, vitrine que segue a linha inteira e falha do Atendente que não devolve endereço revogado; testes de corrida. Sem rota, schema, manifesto nem `versao` | #512 | Sobras da Página nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #494 (QA da rodada 5), índice #492 | Clientes e Conversas acham o telefone como a tela o mostra; a busca das Conversas sai da mais nova para a mais antiga; teste da caixa sem depender do relógio. Sem rota, schema, manifesto nem `versao` | #511 | Nenhuma pendência; seguem os outros consertos do QA (#492) |

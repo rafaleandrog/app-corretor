@@ -6,7 +6,7 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { AVISO_CRECI } from '../../comum/conta';
 import { reaisCurto } from '../../comum/estudio';
 import { numeroEmTexto, reaisEmTexto, secaoDaFalta, SITUACOES_ANUNCIADAS } from '../../comum/imoveis';
-import { abaDaUrl, abaNaUrl, chamarApi, contaDeTrabalho, corQualidade, data, enviar, fecharMenu, formularioEnviar, formularioQueSalva, gesto, mensagemDeErro, opcoes, reais, ROTULO_AMBIENTE, ROTULO_TIPO_IMOVEL, ROTULO_TIPO_MIDIA, SITUACAO_IMOVEL, subirArquivo, TEMPERATURA, type Acao, type Gesto } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, chamarApi, contaDeTrabalho, corQualidade, data, enviar, fecharMenu, formularioEnviar, formularioQueSalva, gesto, mensagemDeErro, opcoes, reais, recusaAoRemover, ROTULO_AMBIENTE, ROTULO_TIPO_IMOVEL, ROTULO_TIPO_MIDIA, SITUACAO_IMOVEL, subirArquivo, TEMPERATURA, type Acao, type Gesto } from '../apoio.js';
 import { filtrosDaUrl, filtrosNaUrl, noCelular, type OpcoesAba } from '../visual.js';
 import type { Cabecalho } from '../cabecalho.js';
 import { irParaComQuery } from '../criar.js';
@@ -569,7 +569,9 @@ export class PcTelaFichaImovel extends LitElement {
       urbiVerso.navegarSub('/imoveis');
     } catch (e) {
       if (this.vida.encerrado(e)) return;
-      await urbiVerso.alertar({ titulo: 'Não foi possível remover', mensagem: mensagemDeErro(e), tipo: 'erro' });
+      const negociacao = await recusaAoRemover(e);
+      // Conta trocada com o aviso aberto: a negociação é da anterior, e nada se abre.
+      if (negociacao && this.vida.vivo()) abrirNegociacao(negociacao);
     }
   }
 

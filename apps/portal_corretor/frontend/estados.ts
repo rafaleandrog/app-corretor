@@ -153,7 +153,7 @@ export const CODIGOS_DO_APP: ReadonlySet<string> = new Set([
   'LINK_ILEGIVEL', 'LINK_INVALIDO', 'MUITAS_LEITURAS',
   'INSTAGRAM_FORA', 'INSTAGRAM_LENTO', 'INSTAGRAM_NAO_CONFIGURADO', 'INSTAGRAM_RECUSOU', 'JA_EXISTE', 'JA_TEM_DADOS', 'LIMITE', 'LIMITE_MIDIAS', 'MANDATO_ALTERADO', 'MANDATO_INVALIDO',
   'MIDIA_ALTERADA', 'MOTIVO_OBRIGATORIO', 'MOVIMENTO_BLOQUEADO', 'MUITAS_TENTATIVAS', 'NAO_ENCONTRADO', 'NAO_PUBLICADA',
-  'NEGOCIACAO_ALTERADA', 'NEGOCIACAO_COM_CORRETOR', 'NEGOCIACAO_ENCERRADA', 'NEGOCIACAO_EXISTENTE', 'NEGOCIADOR_DESLIGADO',
+  'NEGOCIACAO_ABERTA', 'IMOVEL_REMOVIDO', 'NEGOCIACAO_ALTERADA', 'NEGOCIACAO_COM_CORRETOR', 'NEGOCIACAO_ENCERRADA', 'NEGOCIACAO_EXISTENTE', 'NEGOCIADOR_DESLIGADO',
   'NEGOCIADOR_NAO_ENCONTRADO', 'NEGOCIADOR_SEM_PAPEL', 'NEGOCIO_ABERTO', 'NOME_REPETIDO', 'OBJECAO_ALTERADA',
   'OFERTA_IMPLAUSIVEL', 'PAGINA_FORA_DO_AR', 'PAGINA_NAO_SALVA', 'PECA_AGENDADA', 'PECA_MUDOU', 'PECA_TRAVADA',
   'PROPOSTA_INDISPONIVEL', 'PROPOSTA_VENCIDA', 'RECUO_ACIMA_DO_ALVO', 'SEM_ABORDAGEM', 'SEM_ACORDO', 'SEM_AGENTE',
@@ -214,8 +214,8 @@ export function fraseDoErro(e: unknown): string {
     console.warn('[portal_corretor]', codigo, falha.message);
     return FRASES_DA_PLATAFORMA[codigo];
   }
-  // DUPLICATA traz o id do contato existente em `detalhes`: não é texto para o usuário.
-  if (codigo === 'DUPLICATA') return falha.message;
+  // DUPLICATA traz o id do contato existente em `detalhes` e NEGOCIACAO_ABERTA, o da negociação: não é texto para o usuário.
+  if (codigo === 'DUPLICATA' || codigo === 'NEGOCIACAO_ABERTA') return falha.message;
   if (codigo && CODIGOS_DO_APP.has(codigo)) return falha.detalhes?.length ? falha.detalhes.join('\n') : falha.message;
   const daRede = typeof falha.status === 'number' || codigo || falha.name === 'TypeError' || !(e instanceof Error);
   if (daRede) {
