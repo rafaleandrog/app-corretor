@@ -368,7 +368,7 @@ test('Negociador humano: só leitura do mandato, sem levar ao proprietário, sem
       assert.deepEqual(e.pagina.menu, ['Devolver ao Negociador'], nome);
     }
     assert.deepEqual([r.oferta.botoes, r.oferta.menu], [['*Nova contraproposta'], ['Pedir sugestão ao Negociador', 'Registrar oferta do cliente']]);
-    assert.match(r.oferta.aceita, /só você vê.*Alvo ••••••.*Mínimo aceito •••••• mostrar os dois/);
+    assert.match(r.oferta.aceita, /só você e o corretor veem.*Alvo ••••••.*Mínimo aceito •••••• mostrar os dois/);
     assert.doesNotMatch(r.oferta.aceita, /Editar/, 'só leitura');
     assert.match(r.proprietario.texto, /O corretor registra a decisão dele/);
     assert.match(r.semMandato.texto, /fale com o corretor/);
@@ -1203,4 +1203,20 @@ test('Sigilo: o cartão do mandato não aparece na tela do cliente nem na págin
   }
   // E nenhum arquivo público importa a tela do negócio nem lê o resumo do mandato.
   for (const f of ['pagina-publica', 'selecao', 'atendente', 'link']) assert.doesNotMatch(readFileSync(`frontend/publico/${f}.ts`, 'utf8'), /mandato_resumo|telas\/(negociacoes|mandato)/, f);
+});
+
+test('O selo do mandato diz quem o vê: o negociador humano lê que o corretor também vê (#497)', async (t) => {
+  const ler = (pagina: any) => pagina.evaluate(async () => {
+    const w = window as any;
+    w.negociar(1, { conduzida_por: 'humano', negociador_nome: 'Carla', negociador_usuario_id: 1 });
+    await w.abrir(1);
+    return w.texto(w.cartao('O que o proprietário aceita'));
+  });
+  await noNegocio(t, async (pagina) => {
+    const texto: string = await ler(pagina);
+    assert.match(texto, /só você e o corretor veem.*Só você, o corretor e o Negociador veem\. O cliente nunca vê\./);
+  }, { papeis: ['negociador'] });
+  await noNegocio(t, async (pagina) => {
+    assert.match(await ler(pagina), /só você vê.*Só você e o Negociador veem\. O cliente nunca vê\./);
+  });
 });

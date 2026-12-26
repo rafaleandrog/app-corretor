@@ -710,3 +710,37 @@ test('Vale até (#319): as três ofertas do cliente têm o campo; a proposta reg
   assert.deepEqual(banco.linhas('atividades').filter((a) => a.regra_chave === 'proposta_vencendo').map((a) => a.regra_alvo), [`proposta:${pid}`]);
   assert.deepEqual(emitidos.filter((e) => e.tipo === 'proposta_vencendo').map((e) => e.payload.proposta_id), [pid]);
 });
+
+test('Nova proposta (#497): com o cliente trocado sob o formulário, nada é enviado; ir a uma tela sem cliente não interrompe', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, '#solto');
+  try {
+    const r: any = await pagina.evaluate(async () => {
+      const w = window as any;
+      const responder = w.urbiVerso.formulario;
+      const saida: any = {};
+      for (const [nome, destino] of [['outro cliente', '/clientes?item=6'], ['sem cliente', '/inicio']]) {
+        history.pushState(null, '', '/portal_corretor/clientes?item=5');
+        w.zerar();
+        w.rotas = (m: string, c: string) => {
+          if (c === '/negociacoes' && m === 'GET') return { dados: [{ id: 80, imovel_id: 7 }] };
+          if (c === '/negociacoes/80/propostas') return m === 'GET' ? { dados: [] } : { id: 90 };
+          return undefined;
+        };
+        w.fila = [{ contato_id: 5, imovel_id: 7, valor: '1.320.000', condicoes: '' }];
+        w.urbiVerso.formulario = async (f: any) => {
+          history.pushState(null, '', '/portal_corretor' + destino);
+          return responder(f);
+        };
+        const nid = await w.novaProposta({ id: 5, nome: 'Ana Ribeiro' });
+        saida[nome] = { nid, ofertas: w.posts('/negociacoes/80/propostas'), avisos: w.avisos.slice() };
+      }
+      return saida;
+    });
+    assert.deepEqual(r['outro cliente'], { nid: null, ofertas: 0, avisos: [] });
+    assert.deepEqual(r['sem cliente'], { nid: 80, ofertas: 1, avisos: ['Proposta registrada.'] });
+  } finally {
+    await navegador.close();
+  }
+});

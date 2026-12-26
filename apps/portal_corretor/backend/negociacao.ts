@@ -30,6 +30,7 @@ import type { Conducao } from '../comum/negociador-gatilhos';
 import { assincrono, ehCorretor, erro, guardarCorretor, guardarNegociacao, id, negociacoesAtribuidas, primeiro, salvarUnico, soNegociador } from './acesso';
 import { avisarNegociador, conducaoNova, MENSAGEM_SO_TITULAR, negociadoresDaConta, recusaPorNaoTitular, shellConfereNegociadores } from './negociador-padrao';
 import { linkWhatsapp } from '../comum/pagina';
+import { vezSoPorRegistro } from '../comum/portal-cliente';
 import { publicarEvento } from './eventos';
 import { comAutonomiaPadrao } from './agentes-dados';
 import { registrarMensagem } from './conversas';
@@ -830,8 +831,18 @@ negociacaoRotas.post(
       // A validade sai do pedido ou, sem ela, do padrão do mandato (P16 bloco 3), lido sob a trava.
       const ate = validade_ate();
       const proposta = (ate ? await trx.atualizar('propostas', Number(r.proposta.id), { validade_ate: ate }) : null) ?? r.proposta;
-      // Enviada ao cliente: a vez é dele (como na aprovação da sugestão).
-      if (envio && r.negociacao.estado !== 'aguardando_cliente') await trx.atualizarSe('negociacoes', nid!, { estado: 'aguardando_cliente' }, { estado: r.negociacao.estado });
+      // De quem passa a ser a vez, pelo estado lido sob a trava. Enviada ao cliente: dele (como na aprovação da sugestão).
+      // Oferta dele registrada à mão enquanto se esperava por ele: do corretor (#497). A resposta registrada à mão depois
+      // dessa oferta devolve a vez. Os outros estados não mudam, nem a resposta do proprietário.
+      const estado = r.negociacao.estado;
+      let para: string | null = null;
+      if (envio) para = 'aguardando_cliente';
+      else if (direcao === 'comprador' && estado === 'aguardando_cliente') para = 'aguardando_corretor';
+      else if (direcao === 'vendedor' && estado === 'aguardando_corretor') {
+        const escada = await trx.varrerTudo('propostas', { filtros: { negociacao_id: nid }, ordenar: 'id', ordem: 'asc', maximo: 500 });
+        if (vezSoPorRegistro(escada.filter((p) => Number(p.id) !== Number(proposta.id)))) para = 'aguardando_cliente';
+      }
+      if (para && para !== estado) await trx.atualizarSe('negociacoes', nid!, { estado: para }, { estado });
       return { ...r, proposta };
     });
     if ('recusa' in resultado) {
