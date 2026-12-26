@@ -337,6 +337,7 @@ test('a conta trocada em outra aba do navegador atualiza o seletor e a tela, sem
     await pagina.evaluate(() => ((window as any).SEGURAR = false, (window as any).outraAba.contentWindow.localStorage.clear()));
     await esperar(pagina, 300);
     assert.equal(await contaNoSeletor(pagina), '100');
+    assert.match(await tudo(), /Ana CONTA 100/);
     assert.doesNotMatch(await tudo(), /CONTA 200/);
     assert.deepEqual(erros, []);
   } finally {

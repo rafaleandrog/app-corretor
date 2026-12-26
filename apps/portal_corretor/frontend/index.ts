@@ -420,7 +420,7 @@ export class AppPortalCorretor extends LitElement {
   }
 
   /**
-   * Largura (corte de 900 px dos primitivos): ao cruzar, a app e todo componente `pc-*` redesenham, sem ouvinte em cada um;
+   * Largura (corte de 900 px dos primitivos): ao cruzar, a app redesenha todo componente `pc-*` (alguns ainda têm `escutarCelular` próprio);
    * basta ler `celular()` no desenho. Quem usa `moldura` não é recriado (#505). Estúdio, Página e Para você trocam a
    * `moldura` por `telaInteira`: o conteúdo delas é refeito, e só continua o que guardam fora dos elementos. O menu lateral
    * fixo da D-140 saiu na rodada 4 (D-155, `specs/layout/README.md` § 7): o menu é o `nav` do manifesto, no nome do app.
