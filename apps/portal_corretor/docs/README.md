@@ -79,7 +79,8 @@ passo, as tarefas e o contato do cliente, a qualidade do imóvel, a ajuda de Aju
 abas usam a largura toda, sem colunas; o cliente e a negociação abrem como página de duas colunas. No celular (até
 900 px de largura), uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo (na ficha do cliente, o Próximo passo abre a tela), sem abas entre as duas (as abas de Clientes continuam;
 na Página, as quatro abas também, e a prévia abre pelo botão **Ver a prévia**). Girar o tablet, ou mudar a largura da janela, troca
-entre as duas formas sem apagar o que você está digitando. O
+entre as duas formas sem apagar o que você está digitando. Podem recomeçar vazios ou no valor gravado: o número de uma regra que ainda não foi
+gravado, em Ajustes › Avisos, e a busca do imóvel na Nova peça do Estúdio (o imóvel já escolhido continua). O
 **Assistente** e o **Buscar** abrem em janela, por cima da tela, e não mudam coluna nenhuma.
 
 ### Mapa das telas

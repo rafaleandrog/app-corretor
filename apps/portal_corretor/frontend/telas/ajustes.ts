@@ -167,8 +167,11 @@ function conteudo(aba: AbaAjustes, ir: (aba: string) => void) {
   }
 }
 
+/** O endereço é `/ajustes` puro, sem dizer a seção. */
+const semSecao = () => normalizar(urbiVerso.subRota()) === '/ajustes' && !filtrosDaUrl().get('aba');
+
 /** No celular, `/ajustes` sem seção é o menu; cada seção é uma página. */
-const soOMenu = () => celular() && normalizar(urbiVerso.subRota()) === '/ajustes' && !filtrosDaUrl().get('aba');
+const soOMenu = () => celular() && semSecao();
 
 /** O agente aberto em Agentes, ou `null`. */
 const agenteAberto = () => (abaAtual() === 'agentes' ? agenteDaUrl() : null);
@@ -227,6 +230,9 @@ export function renderAjustes(atualizar: () => void) {
   normalizarAliasConectar();
   if (estadoMenu.conta === undefined) lerEstadoDoMenu();
   const aba = abaAtual();
+  // No computador `/ajustes` puro já mostra uma seção: ela vai para a barra (sem empilhar), para girar o tablet não
+  // trocá-la pelo menu e apagar o que se digita. A chave da tela não lê a query: nada é recriado.
+  if (!celular() && semSecao()) abaNaUrl(aba, OPCOES_ABA_AJUSTES);
   const escolher = (id: string) => {
     if (!ehAbaAjustes(id) || (id === aba && !soOMenu() && !agenteAberto())) return;
     if (agenteAberto()) return urbiVerso.navegarSub(`/ajustes?aba=${id}`);

@@ -164,12 +164,20 @@ export class AppPortalCorretor extends LitElement {
     });
   }
 
-  /** Redesenha, sem recriar, a página e os componentes que mostram hora no fuso da conta (o Lit não os alcança pela raiz). */
+  /** O fuso chegou: redesenha a página e os componentes que mostram hora no fuso da conta. */
   private redesenharComFuso() {
+    this.redesenharDentro('pc-conversa-mensagens');
+  }
+
+  /**
+   * Redesenha, sem recriar, a app e os componentes dela com este começo de nome, em qualquer profundidade: o Lit só
+   * alcança pela raiz os que recebem propriedade nova.
+   */
+  private redesenharDentro(comeco: string) {
     this.requestUpdate();
     const andar = (raiz: ParentNode) => {
       for (const el of raiz.querySelectorAll('*')) {
-        if (el.matches('pc-conversa-mensagens')) (el as LitElement).requestUpdate();
+        if (el.localName.startsWith(comeco)) (el as LitElement).requestUpdate?.();
         if (el.shadowRoot) andar(el.shadowRoot);
       }
     };
@@ -412,15 +420,13 @@ export class AppPortalCorretor extends LitElement {
   }
 
   /**
-   * Largura (corte de 900 px dos primitivos): a moldura desenha duas colunas no computador e uma no
-   * celular (`moldura.ts`), e a app redesenha ao cruzar o corte, sem recriar as telas (#505). O menu lateral fixo da D-140 saiu na
-   * rodada 4 (D-155, `specs/layout/README.md` § 7): o menu é o `nav` do manifesto, no nome do app.
+   * Largura (corte de 900 px dos primitivos): ao cruzar, a app e todo componente `pc-*` redesenham, sem ouvinte em cada um;
+   * basta ler `celular()` no desenho. Quem usa `moldura` não é recriado (#505). Estúdio, Página e Para você trocam a
+   * `moldura` por `telaInteira`: o conteúdo delas é refeito, e só continua o que guardam fora dos elementos. O menu lateral
+   * fixo da D-140 saiu na rodada 4 (D-155, `specs/layout/README.md` § 7): o menu é o `nav` do manifesto, no nome do app.
    */
-  @state() private largo = typeof window === 'undefined' || !window.matchMedia ? true : !window.matchMedia('(max-width: 900px)').matches;
   private mediaLargura = typeof window === 'undefined' || !window.matchMedia ? null : window.matchMedia('(max-width: 900px)');
-  private aoMudarLargura = () => {
-    this.largo = !this.mediaLargura?.matches;
-  };
+  private aoMudarLargura = () => this.redesenharDentro('pc-');
 
   render() {
     // A equipe da plataforma não tem carteira: no Início ela cai direto na lista de corretores.

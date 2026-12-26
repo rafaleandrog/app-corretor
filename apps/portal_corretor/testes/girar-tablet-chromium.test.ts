@@ -80,11 +80,12 @@ const CASOS: Caso[] = [
 
 const esperar = (p: any, ms = 200) => p.waitForTimeout(ms);
 const valor = (p: any, campo: string) => p.evaluate((s: string) => (window as any).achar(s)?.caixa.value ?? null, campo);
-const focado = (p: any) =>
+/** O foco está no MESMO campo em que se digitou (`digitar` o guarda em `window.campo`), e não em outro qualquer. */
+const focoNoCampo = (p: any): Promise<boolean> =>
   p.evaluate(() => {
     let e: any = document.activeElement;
     while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement;
-    return e?.localName ?? null;
+    return !!e && e === (window as any).campo?.caixa;
   });
 /** Quantas colunas o app desenha: a moldura de duas colunas ou uma só. */
 const duasColunas = (p: any): Promise<boolean> => p.evaluate(() => !!(window as any).achar('urbi-3-colunas'));
@@ -125,7 +126,7 @@ for (const caso of CASOS) {
           assert.equal(await duasColunas(pagina), viewport === LARGO, `${onde}: a forma da largura`);
           assert.equal(await valor(pagina, caso.campo), TEXTO, `${onde}: o texto continua`);
           assert.equal(await pagina.evaluate((s: string) => (window as any).campo === (window as any).achar(s), caso.campo), true, `${onde}: é o mesmo campo`);
-          assert.match(await focado(pagina), /^(input|textarea)$/, `${onde}: o foco continua no campo`);
+          assert.equal(await focoNoCampo(pagina), true, `${onde}: o foco continua no mesmo campo`);
         }
         assert.deepEqual(await pagina.evaluate((n: number) => (window as any).chamadas.slice(n), antes), [], 'nada é lido nem gravado por girar');
         assert.deepEqual(await lugar(), lugarAntes, 'o endereço e o Voltar ficam como estavam');
@@ -142,7 +143,9 @@ for (const caso of CASOS) {
     const { navegador, pagina, erros } = await abrir(pw, caso);
     try {
       const semTexto = async (onde: string) => {
-        assert.notEqual(await valor(pagina, caso.campo), TEXTO, onde);
+        const agora = await valor(pagina, caso.campo);
+        assert.notEqual(agora, null, `${onde}: o campo está na tela`);
+        assert.notEqual(agora, TEXTO, onde);
         assert.ok(!((await pagina.evaluate(() => (window as any).tudo())) as string).includes(TEXTO), `${onde}: em lugar nenhum`);
       };
       if (caso.outro) {
@@ -168,6 +171,116 @@ for (const caso of CASOS) {
     }
   });
 }
+
+// ── Ajustes sem seção no endereço ──────────────────────────────────────────────
+// No computador `/ajustes` mostra Seu perfil ao lado do menu; no celular é só o menu. Girar mantém a seção à vista.
+
+const REGIOES = 'urbi-input[label^="Regiões"]';
+const ajustes = (p: any): Promise<any> =>
+  p.evaluate(() => {
+    const w = window as any;
+    const menu = w.achar('urbi-nav');
+    return {
+      menu: menu ? menu.getAttribute('ativo') : null,
+      secao: !!w.achar('pc-tela-conta'),
+      voltar: w.achar('urbi-botao-voltar')?.getAttribute('texto') ?? null,
+      titulo: w.achar('urbi-shell-page').getAttribute('titulo'),
+    };
+  });
+const NO_COMPUTADOR = { menu: 'conta', secao: true, voltar: null, titulo: 'Ajustes' };
+const NO_CELULAR = { menu: null, secao: true, voltar: 'Ajustes', titulo: 'Seu perfil' };
+const SO_O_MENU = { menu: '', secao: false, voltar: null, titulo: 'Ajustes' };
+const historico = (p: any): Promise<number> => p.evaluate(() => history.length);
+const clicarVoltar = (p: any) =>
+  p.evaluate(() => (window as any).achar('urbi-botao-voltar').dispatchEvent(new CustomEvent('urbi:voltar', { bubbles: true, composed: true, cancelable: true })));
+
+/** O shell acorda o `escutarRota` no `popstate`, o que o simulado não faz sozinho. */
+function comPopstate() {
+  let v: any;
+  Object.defineProperty(window, 'urbiVerso', {
+    configurable: true,
+    get: () => v,
+    set: (novo) => {
+      v = novo;
+      const escutar = v.escutarRota;
+      v.escutarRota = (cb: (s: string) => void) => (window.addEventListener('popstate', () => cb(v.subRota())), escutar(cb));
+    },
+  });
+}
+
+test('Ajustes sem seção no endereço: girar do computador e voltar mantém Seu perfil, o campo, o texto e o foco', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await abrir(pw, { nome: '', endereco: '/ajustes', campo: REGIOES });
+  try {
+    assert.deepEqual(await ajustes(pagina), NO_COMPUTADOR);
+    const antes = await historico(pagina);
+    await digitar(pagina, REGIOES);
+    const chamadas = await pagina.evaluate(() => (window as any).chamadas.length);
+    for (const [viewport, forma] of [[ESTREITO, NO_CELULAR], [LARGO, NO_COMPUTADOR], [ESTREITO, NO_CELULAR]] as const) {
+      await pagina.setViewportSize(viewport);
+      await esperar(pagina);
+      assert.deepEqual(await ajustes(pagina), forma, `${viewport.width}: a forma da largura`);
+      assert.equal(await valor(pagina, REGIOES), TEXTO, `${viewport.width}: o texto continua`);
+      assert.equal(await pagina.evaluate((s: string) => (window as any).campo === (window as any).achar(s), REGIOES), true, `${viewport.width}: é o mesmo campo`);
+      assert.equal(await focoNoCampo(pagina), true, `${viewport.width}: o foco continua no mesmo campo`);
+    }
+    assert.equal(await pagina.evaluate(() => (window as any).chamadas.length), chamadas, 'nada é lido nem gravado por girar');
+    assert.equal(await historico(pagina), antes, 'abrir e girar não empilham histórico');
+    await clicarVoltar(pagina);
+    await esperar(pagina);
+    assert.deepEqual(await ajustes(pagina), SO_O_MENU, 'o Voltar do cabeçalho leva ao menu');
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Ajustes direto no celular: é o menu; a seção que girar deixou à vista volta a ele, e nada sobra em outra tela ou conta', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina, erros } = await montar(pw, { viewport: ESTREITO });
+  try {
+    await pagina.addInitScript(comPopstate);
+    await pagina.addInitScript(campos);
+    await pagina.addInitScript(() => ((window as any).VARIAS = true));
+    await pagina.goto(`${ORIGEM}/portal_corretor/ajustes`);
+    await esperar(pagina, 300);
+    const ir = async (acao: () => Promise<unknown>) => (await acao(), await esperar(pagina, 300));
+    const navegar = (s: string) => pagina.evaluate((x: string) => (window as any).urbiVerso.navegarSub(x), s);
+    const girar = (v: typeof LARGO) => pagina.setViewportSize(v);
+    const voltarDoNavegador = () => pagina.evaluate(() => history.back());
+    assert.deepEqual(await ajustes(pagina), SO_O_MENU, 'nenhuma seção montada');
+
+    // Escolher uma seção empilha; o Voltar do navegador devolve o menu.
+    const antes = await historico(pagina);
+    await ir(() => pagina.evaluate(() => (window as any).achar('urbi-nav').dispatchEvent(new CustomEvent('urbi:nav-selecionar', { detail: { id: 'conta' }, bubbles: true, composed: true }))));
+    assert.deepEqual(await ajustes(pagina), NO_CELULAR);
+    assert.equal(await historico(pagina), antes + 1, 'a seção empilha uma entrada');
+    await ir(voltarDoNavegador);
+    assert.deepEqual(await ajustes(pagina), SO_O_MENU, 'o Voltar do navegador devolve o menu');
+
+    // Menu → computador → celular: fica a seção que estava à vista, e o Voltar dela leva ao menu.
+    await ir(() => girar(LARGO));
+    assert.deepEqual(await ajustes(pagina), NO_COMPUTADOR);
+    await ir(() => girar(ESTREITO));
+    assert.deepEqual(await ajustes(pagina), NO_CELULAR);
+    await ir(() => clicarVoltar(pagina));
+    assert.deepEqual(await ajustes(pagina), SO_O_MENU, 'o Voltar da seção leva ao menu');
+    await ir(voltarDoNavegador);
+    assert.deepEqual(await ajustes(pagina), NO_CELULAR, 'e o do navegador, à seção de onde se veio');
+
+    // A seção é do endereço: outra tela e outra conta não a herdam.
+    await ir(() => navegar('/clientes'));
+    await ir(() => navegar('/ajustes'));
+    assert.deepEqual(await ajustes(pagina), SO_O_MENU, 'de volta de outra tela, o menu');
+    await ir(() => pagina.evaluate(() => (window as any).trocarConta(200)));
+    assert.deepEqual(await ajustes(pagina), SO_O_MENU, 'na outra conta, o menu');
+    assert.deepEqual(erros, []);
+  } finally {
+    await navegador.close();
+  }
+});
 
 /** Outro documento da mesma origem grava a conta: só os demais recebem o `storage`, como entre duas abas. */
 const outraAbaEscolhe = (p: any, chave: string, conta: string | null) =>
