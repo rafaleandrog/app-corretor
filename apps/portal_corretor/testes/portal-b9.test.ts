@@ -86,7 +86,7 @@ test('regras puras do portal: abas com contagem, [Ver], aba do endereço, chip d
   assert.match(chipDeVisita('IM-1', portal.agenda, agora, 'America/Sao_Paulo')!, /^Visita sáb/);
   assert.equal(chipDeVisita('IM-2', portal.agenda, agora), null, 'visita que já passou não vira chip');
   assert.deepEqual([reacaoDada('gostei'), reacaoDada('nao_gostei'), reacaoDada(null)], ['Gostei', 'Não gostei', 'Sem reação']);
-  assert.deepEqual([iniciais('Rafael Gualberto'), iniciais('Ana'), iniciais('  '), iniciais(null)], ['RG', 'AN', '', '']);
+  assert.deepEqual([iniciais('Corretor Exemplo'), iniciais('Ana'), iniciais('  '), iniciais(null)], ['CE', 'AN', '', '']);
 });
 
 test('token revogado, vencido ou trocado mostra "link expirado"; queda de rede pede outra tentativa', () => {
@@ -115,7 +115,7 @@ test('payload público do portal e da página: sem telefone, e-mail ou documento
     await chamar('POST', '/selecoes', { contato_id: cliente.id, titulo: 'Casas no JB', imovel_ids: [im.id] });
     await chamar('POST', '/atividades', { tipo: 'visita', titulo: 'Visita interna da Ana', contato_id: cliente.id, imovel_id: im.id, quando: new Date(Date.now() + 2 * 86400e3).toISOString() });
     const p = (await chamar('GET', '/pagina')).corpo.pagina;
-    assert.equal((await chamar('PUT', '/pagina', { ...p, endereco: 'rafael', nome_exibicao: 'Rafael Gualberto' })).status, 200);
+    assert.equal((await chamar('PUT', '/pagina', { ...p, endereco: 'corretor', nome_exibicao: 'Corretor Exemplo' })).status, 200);
     assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
   });
 
@@ -138,14 +138,14 @@ test('payload público do portal e da página: sem telefone, e-mail ou documento
     assert.equal(portal.corpo.portal.selecoes[0].itens[0].codigo, codigo);
     assert.equal(portal.corpo.portal.agenda[0].imovel.codigo, codigo, 'a agenda liga a visita ao imóvel (chip "Visita")');
 
-    const pagina = await chamar('GET', '/vitrine/pagina?c=rafael');
+    const pagina = await chamar('GET', '/vitrine/pagina?c=corretor');
     assert.equal(pagina.status, 200);
     semTerceiros('página', pagina.corpo);
     assert.equal(pagina.corpo.pagina.foto_url, '/arquivo/950');
     assert.equal(pagina.corpo.pagina.foto, undefined, 'id do arquivo não sai');
     assert.equal(pagina.corpo.pagina.creci, null, 'sem CRECI no perfil, a capa não mostra CRECI (D-93)');
     assert.equal(pagina.corpo.pagina.blocos.find((b: any) => b.tipo === 'destaques').titulo, 'Imóveis em destaque');
-    const ficha = await chamar('GET', `/vitrine/imovel?c=rafael&i=${codigo}`);
+    const ficha = await chamar('GET', `/vitrine/imovel?c=corretor&i=${codigo}`);
     semTerceiros('ficha', ficha.corpo);
     assert.equal(ficha.corpo.pagina.foto_url, '/arquivo/950');
   });

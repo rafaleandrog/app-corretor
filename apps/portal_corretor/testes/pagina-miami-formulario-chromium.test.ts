@@ -20,7 +20,7 @@ const ENTRADA = `
 import './frontend/publico/pagina-publica';
 const FOTO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="50"/>');
 const pagina = {
-  endereco: 'rafael', nome: 'Rafael Gualberto', creci: '12345-DF', telefone: '+5561999990000', cor: '#cc0000', foto_url: FOTO, url_formulario: '${ORIGEM}/api/formulario',
+  endereco: 'corretor', nome: 'Corretor Exemplo', creci: '12345-DF', telefone: '+5561999990000', cor: '#cc0000', foto_url: FOTO, url_formulario: '${ORIGEM}/api/formulario',
   tema_visual: 'miami',
   blocos: [
     { tipo: 'apresentacao', ativo: true, titulo: 'Encontre o imóvel certo comigo', texto: 'Atendo no Sudoeste.' },
@@ -28,7 +28,7 @@ const pagina = {
     { tipo: 'sobre', ativo: true, titulo: 'Sobre mim', texto: 'Corretor desde 2014.' },
     { tipo: 'bairros', ativo: true, titulo: 'Onde eu atendo', lista: ['Sudoeste', 'Lago Norte', 'Jardim Botânico', 'Guará II', 'X'.repeat(60)] },
     { tipo: 'formulario', ativo: true, titulo: 'Fale comigo' },
-    { tipo: 'contato', ativo: true, whatsapp: true, whatsapp_fixo: true, instagram: 'rafael.imoveis' },
+    { tipo: 'contato', ativo: true, whatsapp: true, whatsapp_fixo: true, instagram: 'corretor.imoveis' },
   ],
 };
 const casa = { codigo: 'IM-0001', titulo: 'Casa 4 quartos com piscina e área gourmet', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null };
@@ -104,7 +104,7 @@ test('Miami no Chromium: formulário com a escolha e confirmação na hora', asy
       const erros: string[] = [];
       pagina.on('pageerror', (e: Error) => erros.push(e.message));
       await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
-      await pagina.goto(`${ORIGEM}/portal_corretor/p?c=rafael`);
+      await pagina.goto(`${ORIGEM}/portal_corretor/p?c=corretor`);
       const m = await pagina.evaluate(async () => {
         const w = window as any;
         const el = w.montar();
@@ -185,7 +185,7 @@ test('Miami no Chromium: envio real do formulário (sem prévia), confirmação 
         const ok = status < 300;
         return r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(ok ? { ok: true } : status === 422 ? { mensagem: 'Telefone inválido', detalhes: ['Confira o telefone.'] } : {}) });
       });
-      await pagina.goto(`${ORIGEM}/portal_corretor/p?c=rafael`);
+      await pagina.goto(`${ORIGEM}/portal_corretor/p?c=corretor`);
       await pagina.evaluate(() => (window as any).montarReal());
       const f = '#fale-comigo';
       await pagina.waitForSelector(`${f} form`);

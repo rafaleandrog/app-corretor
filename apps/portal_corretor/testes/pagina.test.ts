@@ -774,9 +774,9 @@ test('#290: os temas (o Miami primeiro), o tema gravado quando não vem, whatsap
   assert.equal(blocosPadrao().find((b) => b.tipo === 'contato')!.whatsapp_fixo, true);
   assert.equal(ROTULO_BLOCO.contato, 'Cartão do corretor');
   assert.equal(VERSAO_AVISO_PRIVACIDADE, 'privacidade-v2');
-  const aviso = avisoPrivacidade('Rafael Gualberto');
+  const aviso = avisoPrivacidade('Corretor Exemplo');
   assert.ok(!aviso.includes('{nome}'));
-  assert.equal(aviso.split('Rafael Gualberto').length - 1, 2, 'o nome entra nos dois lugares');
+  assert.equal(aviso.split('Corretor Exemplo').length - 1, 2, 'o nome entra nos dois lugares');
   assert.match(AVISO_PRIVACIDADE, /não usa cookies de publicidade/);
   assert.match(AVISO_PRIVACIDADE, /Contamos visitas e cliques de forma anônima, sem guardar seu endereço IP\.$/, '#292: a medição no aviso');
   assert.doesNotMatch(aviso, /CRECI/, 'o aviso não cita CRECI (D-93)');

@@ -25,7 +25,7 @@ import './frontend/publico/selecao';
 const agora = Date.now();
 const dia = 86400e3;
 const iso = (ms) => new Date(ms).toISOString();
-const corretor = { nome: 'Rafael Gualberto', creci: '12345-DF', telefone: '+5561999990000', cor: '#cc0000', foto_url: null };
+const corretor = { nome: 'Corretor Exemplo', creci: '12345-DF', telefone: '+5561999990000', cor: '#cc0000', foto_url: null };
 const ap = { codigo: 'IM-0001', titulo: 'Apartamento 3 quartos', tipo: 'apartamento', preco_c: 98000000, bairro: 'Sudoeste', cidade: 'Brasília', quartos: 3, area_util_m2: 110, vagas: 2, fotos: [], reacao: 'gostei', descricao: 'Nascente <b>andar alto</b>' };
 const ap2 = { ...ap, codigo: 'IM-0002', preco_c: 94000000, bairro: 'Noroeste', area_util_m2: 104, vagas: 1, reacao: null, titulo: 'Apartamento <img src=x onerror="window.invadiu=1"> 3 quartos' };
 const selecao = { titulo: 'Para a Juliana', mensagem: 'Separei estes dois <script>window.invadiu=1</script>', url_reacao: 'https://x/r', expira_em: iso(agora + 5 * dia), corretor, itens: [ap, ap2] };
@@ -165,15 +165,15 @@ test('Portal e Seleção no Miami, no Chromium: as regras medíveis e o que não
         }
         if (tela.nome === 'imóveis' || tela.nome === 'seleção') {
           assert.match(m.texto, /Gostei\s*Não é para mim\s*Quero visitar\s*Conversar sobre o preço/, `${onde}: as reações, com o preço (F23)`);
-          assert.match(m.texto, /Diga o que achou de cada um; Rafael ajusta a busca\./);
+          assert.match(m.texto, /Diga o que achou de cada um; Corretor ajusta a busca\./);
           assert.deepEqual(m.principais, ['Gostei'], `${onde}: só a reação dada fica preenchida`);
         }
         if (tela.nome === 'proposta') {
           assert.match(m.texto, /anunciado por R\$\s?980\.000/);
           assert.match(m.texto, /Você · ontem, .*R\$\s?900\.000/);
-          assert.match(m.texto, /Rafael · hoje, \d\d:\d\d · vale até \d+ \w+\s*R\$\s?955\.000/);
-          assert.match(m.texto, /O que você quer fazer\?\s*Aceitar R\$\s?955\.000\s*Fazer outra oferta\s*Falar com o Rafael/);
-          assert.match(m.texto, /Ao aceitar, Rafael confirma com o proprietário antes de fechar\./);
+          assert.match(m.texto, /Corretor · hoje, \d\d:\d\d · vale até \d+ \w+\s*R\$\s?955\.000/);
+          assert.match(m.texto, /O que você quer fazer\?\s*Aceitar R\$\s?955\.000\s*Fazer outra oferta\s*Falar com o Corretor/);
+          assert.match(m.texto, /Ao aceitar, Corretor confirma com o proprietário antes de fechar\./);
           assert.deepEqual(m.principais, ['Aceitar R$ 955.000'.replace(' 955', '\u00a0955')]);
         }
         await pagina.close();

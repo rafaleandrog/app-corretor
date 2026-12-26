@@ -104,7 +104,7 @@ window.urbiVerso = {
   subRota: () => '/',
   href: (s) => '/portal_corretor' + s,
   navegarSub: (s) => window.navegou.push(s),
-  usuario: () => ({ id: 1, nome: 'Rafael Gomes' }),
+  usuario: () => ({ id: 1, nome: 'Corretor Gomes' }),
   contexto: () => ({ conta: window.cenario.contas > 1 ? { resolucao: 'escopado', contas: CONTAS } : { resolucao: 'escopado', contas: [CONTAS[0]], contaEscrita: 100 } }),
   notificar: (m) => window.avisos.push(m),
   alertar: async (o) => { window.alertas.push(o); },
@@ -826,11 +826,11 @@ tela('Números: sem pagina_30d, a frase das visitas não manda publicar', { cena
 // ---------- Cabeçalho, agenda e celular ----------
 
 for (const [nome, opcoes, frase] of [
-  ['nome, data e contagens', {}, 'Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 2 decisões e 1 compromisso esperam você.'],
-  ['um só, no singular', { cenario: { decisoes: semDecisoes } }, 'Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 1 compromisso espera você.'],
-  ['sem contagem quando zero', { cenario: { decisoes: semDecisoes, agenda: false } }, 'Bom dia, Rafael. Hoje é quarta, 23 de dezembro.'],
-  ['à tarde', { cenario: { agenda: false }, agora: '2026-12-23T17:00:00Z' }, 'Boa tarde, Rafael. Hoje é quarta, 23 de dezembro: 2 decisões esperam você.'],
-  ['primeiro uso', { cenario: { primeiro: true, feitos: 0 } }, 'Boas-vindas, Rafael. Em cinco passos o seu escritório fica pronto.'],
+  ['nome, data e contagens', {}, 'Bom dia, Corretor. Hoje é quarta, 23 de dezembro: 2 decisões e 1 compromisso esperam você.'],
+  ['um só, no singular', { cenario: { decisoes: semDecisoes } }, 'Bom dia, Corretor. Hoje é quarta, 23 de dezembro: 1 compromisso espera você.'],
+  ['sem contagem quando zero', { cenario: { decisoes: semDecisoes, agenda: false } }, 'Bom dia, Corretor. Hoje é quarta, 23 de dezembro.'],
+  ['à tarde', { cenario: { agenda: false }, agora: '2026-12-23T17:00:00Z' }, 'Boa tarde, Corretor. Hoje é quarta, 23 de dezembro: 2 decisões esperam você.'],
+  ['primeiro uso', { cenario: { primeiro: true, feitos: 0 } }, 'Boas-vindas, Corretor. Em cinco passos o seu escritório fica pronto.'],
 ] as [string, Parameters<typeof montar>[1], string][]) {
   tela(`Cabeçalho do Início: ${nome}`, opcoes, async (pagina) => {
     assert.equal(await pagina.evaluate(() => (window as any).frase()), frase);
