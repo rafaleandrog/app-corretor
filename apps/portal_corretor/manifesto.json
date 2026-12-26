@@ -1457,7 +1457,7 @@
     },
     "contato_remover": {
       "rota": "PATCH /contatos/:id/remover",
-      "descricao": "Remove um cliente da lista (remoção lógica) e revoga o portal e as seleções dele. Recusa cliente com negócio em andamento (409) e cliente de outra conta (404).",
+      "descricao": "Remove um cliente da lista (remoção lógica): cancela as atividades por fazer, arquiva a conversa, encerra as decisões pendentes e revoga o portal e as seleções dele. Recusa cliente com negócio ou negociação em andamento (409) e cliente de outra conta (404).",
       "campos": {
         "id": {
           "tipo": "inteiro",
@@ -2094,7 +2094,7 @@
     },
     "imovel_remover": {
       "rota": "PATCH /imoveis/:id/remover",
-      "descricao": "Remove um imóvel (remoção lógica). Imóvel de outra conta responde 404.",
+      "descricao": "Remove um imóvel (remoção lógica). Recusa imóvel com negociação em andamento (409, com o código dela). Imóvel de outra conta responde 404.",
       "campos": {
         "id": {
           "tipo": "inteiro",

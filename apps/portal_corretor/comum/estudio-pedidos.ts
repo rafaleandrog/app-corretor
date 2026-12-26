@@ -266,7 +266,7 @@ export const MOTIVOS_NOVA_PECA: { valor: Objetivo; rotulo: string }[] = [
 export function corpoNovaPeca(v: { imovel_id?: unknown; formato?: unknown; objetivo?: unknown; destaque?: unknown; tema?: unknown }): { imovel_id?: number; formatos: Formato[]; objetivo: Objetivo; pedido?: string } {
   const formato = FORMATOS_NOVA_PECA.find((f) => f.valor === v.formato)?.valor ?? FORMATOS_NOVA_PECA[0].valor;
   const tema = String(v.tema ?? '').trim();
-  const pedido = [tema.replace(/[.\s]+$/, ''), String(v.destaque ?? '').trim()].filter(Boolean).join('. ').slice(0, 1000);
+  const pedido = [tema.replace(/[.\s]+$/, ''), String(v.destaque ?? '').trim()].filter(Boolean).join('. ');
   if (tema) return { formatos: [formato], objetivo: 'destaque', pedido };
   const objetivo = MOTIVOS_NOVA_PECA.find((m) => m.valor === v.objetivo)?.valor ?? MOTIVOS_NOVA_PECA[0].valor;
   return { imovel_id: Number(v.imovel_id), formatos: [formato], objetivo, ...(pedido ? { pedido } : {}) };

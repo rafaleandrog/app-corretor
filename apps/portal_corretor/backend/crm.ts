@@ -21,9 +21,11 @@ import {
   type Pipeline,
 } from '../comum/crm';
 import { gerarCsv, LIMITE_LINHAS_IMPORTACAO } from '../comum/csv';
-import { assincrono, erro, guardarCorretor, id, MENSAGEM_VARIAS_CONTAS, primeiro } from './acesso';
+import { assincrono, erro, guardarCorretor, id, MENSAGEM_VARIAS_CONTAS, negociacaoAbertaImpede, primeiro } from './acesso';
 import { classificarManual, etapasPorId, playbookDaConta, prepararFunil, proximaAbordagem, reclassificar } from './inteligencia';
-import { encerrarAcessosDoCliente, tentarPortal } from './portal';
+import { encerrarAcessosDoCliente, revogarIngressosDoCliente, tentarPortal, type IngressoDoCliente } from './portal';
+import { contatoDaAcao, contatosRemovidos, listarSemRemovidos } from './removidos';
+import { ENCERRADOS } from '../comum/negociacao';
 import { ESTADOS_FILTRO, ESTADOS_LEAD, estadoDoLead, iso, MARCO_PADRAO, type EstadoLead, type NegocioDoEstado } from '../comum/funil';
 import { entrarPelaEtapaProposta } from './negociador-entrada';
 import { marcoMaisAvancado } from '../comum/numeros';
@@ -381,6 +383,8 @@ crmRotas.post(
       // Papel ausente na planilha não é dado: não sobrescreve o de quem já existe.
       const semPapel = bruta?.papeis === undefined || bruta?.papeis === null || bruta?.papeis === '';
       if (semPapel) delete v.dados.papeis;
+      // Temperatura que veio na planilha é escolha do corretor, como no cadastro à mão (#495).
+      const temperatura = (v.dados.temperatura ?? null) as 'frio' | 'morno' | 'quente' | null;
       try {
         // Duplicata por telefone; se o telefone não achar ninguém (ou não houver), pelo e-mail (spec 12.1).
         const existente =
@@ -390,18 +394,33 @@ crmRotas.post(
         if (!existente) {
           // Importado entra sem consentimento registrado (12.1); o corretor registra na ficha.
           // A data da importação conta como último contato, para o filtro "parados há N dias" o alcançar.
-          const c = await dados.criar('contatos', { papeis: 'comprador', ...v.dados, responsavel_id: eu(req), origem_id, ultimo_contato_em: agora() });
+          const criar = async (d: HelperDados) => {
+            const criado = await d.criar('contatos', { papeis: 'comprador', ...v.dados, responsavel_id: eu(req), origem_id, ultimo_contato_em: agora() });
+            if (temperatura) await classificarManual(d, Number(criado.id), temperatura, null);
+            return criado;
+          };
+          // Com temperatura são duas gravações: na mesma transação, para a linha não ficar sem autor.
+          const c = temperatura ? await dados.transaction(criar) : await criar(dados);
           await registrar(dados, req, { tipo: 'contato.importado', alvo_tipo: 'contato', alvo_id: c.id, contato_id: c.id, resumo: `Importado de ${arquivo ?? 'planilha'}` });
           // Como no cadastro: sem temperatura na planilha, a regra classifica (frio, morno, quente, com motivo; #233).
-          if (!v.dados.temperatura) await reclassificar(dados, c.id);
+          if (!temperatura) await reclassificar(dados, c.id);
           relatorio.criados++;
         } else if (modo === 'pular') {
           relatorio.pulados++;
         } else {
           const novos: Record<string, unknown> = Object.fromEntries(
-            Object.entries(v.dados).filter(([k, val]) => val !== null && (modo === 'sobrescrever' || existente[k] === null || existente[k] === '')),
+            Object.entries(v.dados).filter(([k, val]) => k !== 'temperatura' && val !== null && (modo === 'sobrescrever' || existente[k] === null || existente[k] === '')),
           );
-          if (Object.keys(novos).length) await dados.atualizar('contatos', existente.id, novos);
+          // Completar só troca a temperatura vazia ou posta pela regra. A mesma escolha de novo não entra no histórico.
+          const troca =
+            temperatura &&
+            (modo === 'sobrescrever' || !existente.temperatura || existente.temperatura_autor === 'regra') &&
+            !(existente.temperatura === temperatura && existente.temperatura_autor === 'corretor');
+          const unir = async (d: HelperDados) => {
+            if (Object.keys(novos).length) await d.atualizar('contatos', existente.id, novos);
+            if (troca) await classificarManual(d, Number(existente.id), temperatura, null);
+          };
+          await (troca ? dados.transaction(unir) : unir(dados));
           relatorio.unidos++;
         }
       } catch (e) {
@@ -493,19 +512,87 @@ crmRotas.patch(
   }),
 );
 
+/** Ações dos agentes ainda sem desfecho: esperam um agente ou o corretor. */
+const ACOES_EM_ABERTO = 'a_classificar,a_planejar,proposta,escalada';
+
+/** As ações em aberto deste cliente, em ordem de id. `refs` é json, fora do filtro do banco: lê as em aberto da conta e fica com as dele. */
+const acoesEmAberto = async (trx: HelperDados, contatoId: number) =>
+  (await trx.varrerTudo('acoes_agente', { filtros: { estado: ACOES_EM_ABERTO, 'decidido_em[nulo]': 'true' }, ordenar: 'id', ordem: 'asc', maximo: Number.MAX_SAFE_INTEGER })).filter((a) => contatoDaAcao(a) === contatoId);
+
+interface Fechado {
+  atividades_canceladas: number[];
+  conversas_arquivadas: number[];
+  acoes_encerradas: number[];
+}
+
+/**
+ * O que era pendência do cliente que sai (#493): as atividades por fazer são canceladas, a conversa é arquivada e as
+ * ações dos agentes sem desfecho são encerradas (`recusada`, com `encerrada_por: cliente_removido`). O que já foi feito não
+ * muda. Restaurado pela Lixeira da plataforma, o cliente volta sem reabrir nada disto.
+ */
+async function fecharPendenciasDoCliente(trx: HelperDados, contatoId: number, usuario: number): Promise<Fechado> {
+  const [atividades, conversas, acoes] = [
+    await trx.varrerTudo('atividades', { filtros: { contato_id: contatoId, status: 'pendente' }, ordenar: 'id', ordem: 'asc' }),
+    await trx.varrerTudo('conversas', { filtros: { contato_id: contatoId, 'arquivada_em[nulo]': 'true' }, ordenar: 'id', ordem: 'asc' }),
+    await acoesEmAberto(trx, contatoId),
+  ];
+  const em = agora();
+  const fechado: Fechado = { atividades_canceladas: [], conversas_arquivadas: [], acoes_encerradas: [] };
+  // Condicionadas ao que se leu: o que mudou de estado no meio (feita, decidida) fica como está.
+  for (const a of atividades) if (await trx.atualizarSe('atividades', Number(a.id), { status: 'cancelada' }, { status: 'pendente' })) fechado.atividades_canceladas.push(Number(a.id));
+  for (const c of conversas) if (await trx.atualizar('conversas', Number(c.id), { arquivada_em: em })) fechado.conversas_arquivadas.push(Number(c.id));
+  for (const a of acoes) {
+    const feita = await trx.atualizarSe(
+      'acoes_agente', Number(a.id),
+      { estado: 'recusada', aprovado_por_id: usuario, decidido_em: em, classificado_por: { ...(a.classificado_por ?? {}), encerrada_por: 'cliente_removido' } },
+      { estado: a.estado, 'decidido_em[nulo]': 'true' },
+    );
+    if (feita) fechado.acoes_encerradas.push(Number(a.id));
+  }
+  return fechado;
+}
+
+function resumoDaRemocao(f: Fechado): string {
+  const n = (q: number, um: string, varios: string) => (q ? `${q} ${q === 1 ? um : varios}` : '');
+  const partes = [
+    n(f.atividades_canceladas.length, 'atividade cancelada', 'atividades canceladas'),
+    n(f.conversas_arquivadas.length, 'conversa arquivada', 'conversas arquivadas'),
+    n(f.acoes_encerradas.length, 'ação dos agentes encerrada', 'ações dos agentes encerradas'),
+  ].filter(Boolean);
+  return `Cliente removido${partes.length ? `: ${partes.join(', ')}` : ''}`;
+}
+
 crmRotas.patch(
   '/contatos/:id/remover',
   assincrono(async (req, res) => {
     const cid = id(req.params.id);
     const dados = req.dados!;
     if (!cid || !(await dados.buscar('contatos', cid))) return erro(res, 404, 'NAO_ENCONTRADO', 'Contato não encontrado.');
-    const abertos = await dados.listar('negocios', { filtros: { contato_id: cid, 'ganho_em[nulo]': 'true', 'perdido_em[nulo]': 'true' }, por_pagina: 1 });
-    if (abertos.total) return erro(res, 409, 'NEGOCIO_ABERTO', 'Este contato tem negócio em andamento. Encerre o negócio antes de remover o contato.');
-    // Portal e seleções do cliente param de abrir antes de ele sair da lista (bloco 5b).
     const conta = req.contexto?.contaEscrita;
     if (!conta) return erro(res, 400, 'CONTA_NAO_INFORMADA', MENSAGEM_VARIAS_CONTAS);
-    await encerrarAcessosDoCliente(dados, req.shell!, conta, cid);
-    await dados.remover('contatos', cid, eu(req));
+    // Uma transação só (#493): ou o cliente sai com tudo o que era dele fechado, ou nada muda. Nada é apagado.
+    type Desfecho = { recusa: 'nao_encontrado' | 'negocio' | Record<string, any> } | { ingressos: IngressoDoCliente[] };
+    const r = await dados.transaction(async (trx: HelperDados): Promise<Desfecho> => {
+      // Ação antes do cliente, a ordem de quem executa uma ação (Enviar, agentes): ao contrário, as duas transações se travariam.
+      for (const a of await acoesEmAberto(trx, cid)) await trx.buscar('acoes_agente', Number(a.id), { travar: true });
+      if (!(await trx.buscar('contatos', cid, { travar: true }))) return { recusa: 'nao_encontrado' };
+      const abertos = await trx.listar('negocios', { filtros: { contato_id: cid, 'ganho_em[nulo]': 'true', 'perdido_em[nulo]': 'true' }, por_pagina: 1 });
+      if (abertos.total) return { recusa: 'negocio' };
+      const negociacao = (await trx.varrerTudo('negociacoes', { filtros: { contato_id: cid }, maximo: 5000 })).find((n) => !ENCERRADOS.includes(n.estado));
+      if (negociacao) return { recusa: negociacao };
+      const fechado = await fecharPendenciasDoCliente(trx, cid, eu(req));
+      // Portal e seleções do cliente param de abrir junto (bloco 5b).
+      const ingressos = await encerrarAcessosDoCliente(trx, conta, cid);
+      await registrar(trx, req, { tipo: 'contato.removido', alvo_tipo: 'contato', alvo_id: cid, contato_id: cid, resumo: resumoDaRemocao(fechado), dados: fechado });
+      await trx.remover('contatos', cid, eu(req));
+      return { ingressos };
+    });
+    if ('recusa' in r) {
+      if (r.recusa === 'nao_encontrado') return erro(res, 404, 'NAO_ENCONTRADO', 'Contato não encontrado.');
+      if (typeof r.recusa === 'string') return erro(res, 409, 'NEGOCIO_ABERTO', 'Este contato tem negócio em andamento. Encerre o negócio antes de remover o contato.');
+      return negociacaoAbertaImpede(res, r.recusa, 'o contato');
+    }
+    await revogarIngressosDoCliente(req.shell!, r.ingressos);
     res.json({ id: cid, removido: true });
   }),
 );
@@ -722,7 +809,8 @@ crmRotas.get(
     }
     const dados = req.dados!;
     // Literal no backend é obedecido (banco-de-dados.md); a tela avisa quando `total` passa disso.
-    const r = await dados.listar('atividades', { filtros, ordenar: 'quando', ordem: 'asc', por_pagina: 500 });
+    // A de cliente removido não entra na lista nem no `total` (#493); a sem cliente continua.
+    const r = await listarSemRemovidos(dados, 'atividades', { filtros, ordenar: 'quando', ordem: 'asc', por_pagina: 500 }, await contatosRemovidos(dados));
     // Nome do contato e código do imóvel da visita junto de cada atividade (issue #196), mesmo quando a
     // leitura vem sem a junção automática.
     const idsContato = [...new Set(r.dados.map((a) => a.contato_id).filter(Boolean))];

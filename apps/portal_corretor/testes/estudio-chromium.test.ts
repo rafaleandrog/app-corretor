@@ -2916,3 +2916,38 @@ test('Estúdio no Chromium: "Baixar as imagens", "Destravar" (só depois de 15 m
     assert.match(r[0][0], /^Descrição para o .+: Descrição da arte$/);
     assert.deepEqual(r[1], [], 'não diz que copiou');
   }));
+
+test('Estúdio no Chromium: a legenda perto do limite mostra o contador, com as hashtags; a recusada continua no campo (#501)', async (t) =>
+  noEstudio(t, '/estudio?item=12', async (pagina) => {
+    const campo = () => pagina.evaluate(() => { const c = (window as any).cartao('Legenda'); const t = c.querySelector('urbi-textarea'); return { texto: (window as any).profundo(c), erro: t.getAttribute('erro') ?? t.erro ?? '', valor: t.valor }; });
+    assert.doesNotMatch((await campo()).texto, /de 2\.200/, 'longe do limite não há contador');
+    await no(pagina, () => (window as any).escrever('a'.repeat(2190)));
+    let c = await campo();
+    assert.match(c.texto, /2\.200 de 2\.200 caracteres, contando as hashtags/);
+    assert.equal(c.erro, '');
+    await no(pagina, () => (window as any).escrever('a'.repeat(2195)));
+    c = await campo();
+    assert.equal(c.erro, 'Com as hashtags são 2.205 caracteres e o limite é 2.200. Tire 5 para aprovar.');
+    await no(pagina, () => {
+      const w = window as any;
+      w.escrever('a'.repeat(2201));
+      w.rota(/PATCH .*\/12$/, () => { throw Object.assign(new Error('Confira os textos.'), { status: 422, codigo: 'DADOS_INVALIDOS', detalhes: ['A legenda tem 2.201 caracteres e o limite é 2.200. Tire 1 e salve de novo.'] }); });
+    });
+    assert.equal((await campo()).erro, 'A legenda tem 2.201 caracteres e o limite é 2.200. Tire 1 para salvar.');
+    await tocar(pagina, 'Salvar');
+    assert.deepEqual(await pagina.evaluate(() => (window as any).alertasInteiros), ['Não foi possível concluir: A legenda tem 2.201 caracteres e o limite é 2.200. Tire 1 e salve de novo.']);
+    assert.equal((await campo()).valor.length, 2201, 'o digitado não some na recusa');
+  }));
+
+test('Estúdio no Chromium: "Aprovar" que perde para outra aprovação avisa e relê a peça (#501)', async (t) =>
+  noEstudio(t, '/estudio?item=12', async (pagina) => {
+    await no(pagina, () => {
+      const w = window as any;
+      w.IG = null;
+      w.recarregar();
+      w.rota(/POST .*\/12\/aprovar$/, () => { w.por(1, { estado: 'aprovada', aprovada_em: new Date().toISOString() }); throw Object.assign(new Error('A peça mudou ou já foi aprovada.'), { status: 409, codigo: 'PECA_MUDOU' }); });
+    });
+    await tocar(pagina, 'Aprovar');
+    assert.deepEqual(await pagina.evaluate(() => (window as any).alertasInteiros), ['Não foi possível concluir: A peça mudou ou já foi aprovada.']);
+    assert.match(await pagina.evaluate(() => (window as any).profundo((window as any).direita().querySelector('urbi-badge'))), /^Aprovada/);
+  }));

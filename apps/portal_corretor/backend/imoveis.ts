@@ -36,7 +36,7 @@ import { enderecoPermitido } from '../comum/link-anuncio';
 import { normalizarPapeis } from '../comum/crm';
 import { ROTULO_REACAO_CLIENTE } from '../comum/portal-cliente';
 import { ENCERRADOS } from '../comum/negociacao';
-import { assincrono, erro, exigirPapel, guardarCorretor, id, primeiro } from './acesso';
+import { assincrono, erro, exigirPapel, guardarCorretor, id, negociacaoAbertaImpede, primeiro } from './acesso';
 import { lerPagina, PaginaIlegivel, podeLerLink } from './link-anuncio';
 import { contaDoRequest, tentarSincronizar } from './vitrine';
 import { publicarDoSistema, publicarEvento } from './eventos';
@@ -709,9 +709,18 @@ imoveisRotas.patch(
     const iid = id(req.params.id);
     const dados = req.dados!;
     if (!iid || !(await dados.buscar('imoveis', iid))) return erro(res, 404, 'NAO_ENCONTRADO', 'Imóvel não encontrado.');
-    // Sai da página antes de sair da lista; mídias e autorizações ficam (soft delete).
-    await dados.atualizar('imoveis', iid, { publicado_pagina: false });
-    await dados.remover('imoveis', iid, req.contexto!.usuario.id);
+    // Trava o imóvel antes de procurar a negociação (#493): `criarNegociacao` trava a mesma linha, então abrir uma
+    // negociação e remover o imóvel ao mesmo tempo se enfileiram aqui, e a segunda vê o que a primeira gravou.
+    const r = await dados.transaction(async (trx: HelperDados) => {
+      if (!(await trx.buscar('imoveis', iid, { travar: true }))) return { recusa: null };
+      const aberta = (await trx.varrerTudo('negociacoes', { filtros: { imovel_id: iid }, maximo: 5000 })).find((n) => !ENCERRADOS.includes(n.estado));
+      if (aberta) return { recusa: aberta };
+      // Sai da página antes de sair da lista; mídias e autorizações ficam (soft delete).
+      await trx.atualizar('imoveis', iid, { publicado_pagina: false });
+      await trx.remover('imoveis', iid, req.contexto!.usuario.id);
+      return {};
+    });
+    if ('recusa' in r) return r.recusa ? negociacaoAbertaImpede(res, r.recusa, 'o imóvel') : erro(res, 404, 'NAO_ENCONTRADO', 'Imóvel não encontrado.');
     await tentarSincronizar(req, iid);
     res.json({ ok: true });
   }),

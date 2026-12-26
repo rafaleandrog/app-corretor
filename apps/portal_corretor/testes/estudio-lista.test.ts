@@ -115,12 +115,12 @@ test('Nova peça: o "O que destacar" vai como pedido; vazio, sem a chave; o rest
   assert.deepEqual(corpoNovaPeca({ imovel_id: 5, formato: 'carrossel', destaque: '  a varanda gourmet ' }), { imovel_id: 5, formatos: ['carrossel'], objetivo: 'novo_imovel', pedido: 'a varanda gourmet' });
   assert.deepEqual(corpoNovaPeca({ imovel_id: '5', formato: 'story', destaque: '   ' }), { imovel_id: 5, formatos: ['story'], objetivo: 'novo_imovel' });
   assert.equal(corpoNovaPeca({ imovel_id: 5, formato: 'xx' }).formatos[0], 'post_4x5');
-  assert.equal(corpoNovaPeca({ imovel_id: 5, destaque: 'x'.repeat(2000) }).pedido?.length, 1000);
+  assert.equal(corpoNovaPeca({ imovel_id: 5, destaque: 'x'.repeat(2000) }).pedido?.length, 2000); // #501: não corta; a rota recusa
 });
 
 test('Nova peça de um tema livre: sem imóvel, objetivo "destaque", o tema e o destaque no pedido', () => {
   assert.deepEqual(corpoNovaPeca({ tema: ' Dicas para financiar. ', destaque: 'FGTS', formato: 'story', imovel_id: 5 }), { formatos: ['story'], objetivo: 'destaque', pedido: 'Dicas para financiar. FGTS' });
-  assert.equal(corpoNovaPeca({ tema: 'x'.repeat(2000) }).pedido?.length, 1000);
+  assert.equal(corpoNovaPeca({ tema: 'x'.repeat(2000) }).pedido?.length, 2000); // #501: não corta; a rota recusa
 });
 
 test('a frase do cabeçalho: quem espera, o que saiu no mês e os contatos; sem o resumo da rota, nunca um zero inventado', () => {
