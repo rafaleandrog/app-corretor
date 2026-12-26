@@ -51,7 +51,7 @@ test('cada vazio da tabela da #283 traz mensagem, exemplo e ações; o vazio por
     ['frontend/telas/clientes-quadro.ts', [/Nenhum negócio neste funil/, /Coluna Visita/, /Abrir negócio pela ficha de um cliente/]],
     ['frontend/telas/imoveis.ts', [/Cadastre o primeiro imóvel/, /Apto 2 quartos · R\$ 450\.000/, /Novo imóvel \(com fotos\)/]],
     ['frontend/telas/estudio.ts', [/Nenhuma peça ainda/, /Carrossel · 5 imagens · legenda pronta/, /Nova peça/]],
-    ['frontend/telas/pagina.ts', [/Sua página ainda não está no ar/, /Capa com seu nome/, /Editar a página/]],
+    ['frontend/telas/pagina.ts', [/Sua página ainda não está no ar/, /Capa com seu nome/, /Mudar o endereço/, /Editar nome e foto/]],
   ];
   for (const [arquivo, padroes] of casos) for (const p of padroes) assert.match(fonte(arquivo), p, `${arquivo}: ${p}`);
   // A aba de 14 dias não tem exemplo nem fala de hoje; o exemplo da agenda só aparece sem nenhuma atividade (`tem_atividade`, qualquer status e dia) e o da fila sem nenhum cliente (`tem_cliente`).

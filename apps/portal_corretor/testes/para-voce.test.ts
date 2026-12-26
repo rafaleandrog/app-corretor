@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { acaoPrincipal, botaoDesfazer, confirmacaoDesfazer, ehDecisao, fraseDeEstado, horaDoRegistro, itemPedido, quandoComDia, quemFez, REVOGAR_LINK_EM_BREVE, VERBO_FEITO, ASSUNTO_DO_VERBO } from '../comum/para-voce';
+import { acaoPrincipal, botaoDesfazer, confirmacaoDesfazer, ehDecisao, fraseDeEstado, horaDoRegistro, itemPedido, quandoComDia, quemFez, REVOGAR_LINK_EM_BREVE, ROTULO_PASSO, VERBO_FEITO, ASSUNTO_DO_VERBO } from '../comum/para-voce';
 import { TIPOS_ACAO } from '../comum/envelope';
 import { resolverEndereco } from '../frontend/enderecos';
 
@@ -54,7 +54,8 @@ test('Cabeçalho, quem fez e as horas no fuso da conta', () => {
   assert.equal(fraseDeEstado(1, 1), '1 espera sua decisão. Os agentes resolveram 1 sozinho hoje.');
   assert.equal(fraseDeEstado(0, 0), 'Nada espera sua decisão agora.');
   assert.equal(quemFez('mensageiro'), 'Mensageiro');
-  assert.equal(quemFez('app'), 'Rotina');
+  // #504: um nome só para o autor automático, o mesmo da linha do tempo da ficha.
+  assert.deepEqual([quemFez('app'), quemFez('rotina'), quemFez('outro'), ROTULO_PASSO.app, ROTULO_PASSO.rotina, ROTULO_PASSO.regra], Array(6).fill('App'));
   const fuso = 'America/Sao_Paulo';
   const agora = Date.parse('2026-12-24T15:00:00Z');
   assert.equal(horaDoRegistro('2026-12-24T11:12:00Z', fuso, agora), '08:12');

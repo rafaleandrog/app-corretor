@@ -5,7 +5,7 @@ import { iso } from '../comum/funil';
 import { autorizacaoVigente, enderecoEmTexto, SITUACOES_ANUNCIADAS, type Autorizacao } from '../comum/imoveis';
 import { MARCA_PADRAO } from '../comum/estudio';
 import { imovelPublico } from '../comum/pagina';
-import { negociacaoPublica } from '../comum/portal-cliente';
+import { negociacaoPublica, semNovaProposta } from '../comum/portal-cliente';
 
 // Seleções e Portal do Cliente na vitrine pública (bloco 5b, D-56, D-73). O cliente abre por link com
 // o token do ingresso `wh`; a rota pública só lê a vitrine. Estas funções servem à rota do corretor
@@ -274,7 +274,11 @@ export async function sincronizarPortal(dados: HelperDados, conta: number, conta
     // "O que falta de você": as pendências que o corretor pediu; a feita sai na sincronização seguinte.
     tarefas: tarefas.filter((t) => !t.feita_em).map((t) => ({ ref: t.id, texto: t.texto })),
     // Nunca o mandato, o teto estimado nem quem conduz: só o que `negociacaoPublica` permite.
-    negociacoes: abertas.map((n) => negociacaoPublica(n, propostas, imovelPublicoDe(imovel.get(n.imovel_id)), Number(imovel.get(n.imovel_id)?.preco_c) || null)),
+    negociacoes: abertas.map((n) => {
+      const im = imovel.get(n.imovel_id);
+      const publica = negociacaoPublica(n, propostas, imovelPublicoDe(im), Number(im?.preco_c) || null);
+      return n.imovel_id && !im ? semNovaProposta(publica) : publica;
+    }),
     // A conversa com o corretor (M4, #191): as mensagens que o cliente pode ver.
     conversa: await conversaDoPortal(dados, conta, contatoId),
     jornada: {
@@ -297,7 +301,7 @@ export const MENSAGENS_NO_PORTAL = 40;
  */
 const CANAIS_ESCRITOS = new Set(['portal', 'whatsapp', 'wa_me']);
 
-/** Marca, em `mensagens.dados.aviso`, do recado interno ao corretor gravado como entrada do cliente (#194). */
+/** Marca, em `mensagens.dados.aviso`, do recado interno ao corretor gravado como entrada do cliente: a oferta fora do esperado (#194) ou de imóvel já removido (#504). */
 export const MARCA_AVISO_OFERTA = 'oferta_implausivel';
 
 /**

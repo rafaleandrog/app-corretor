@@ -622,3 +622,91 @@ test('fuso da conta: a rota que sincroniza o portal grava o fuso do contexto na 
     assert.equal(r.corpo.portal.fuso, 'America/Manaus');
   });
 });
+
+test('#504: negociação de imóvel já removido: a oferta e o aceite não valem, o cliente recebe a frase e o corretor, um recado com o valor', async () => {
+  for (const velha of [true, false]) {
+    limparLimites();
+    const banco = new BancoFalso(UNICOS);
+    const shell = shellFalso();
+    const ev = eventosFalsos();
+    const A: Ator = { usuario: 1, conta: 100, papeis: ['corretor'], extras: { eventos: ev } };
+    const { nid, contatoId } = await montar(banco, shell, A, SOZINHO);
+    const ctx = ctxListener(banco, ev, iaSimulada([]));
+    const contexto = { conta_id: 100, contato_id: contatoId };
+    const daVitrine = () => banco.linhas('vitrine_publica').find((l) => l.tipo === 'portal')!.dados.negociacoes[0];
+    const doVendedor = await banco.dados(100).criar('propostas', { negociacao_id: nid, rodada: 1, direcao: 'vendedor', autor_tipo: 'corretor', valor_c: 144_000_000, canal: 'portal', estado: 'enviada' });
+    await comServidor(rotas, A, banco, shell, async (chamar: Chamar) => void (await chamar('PATCH', `/contatos/${contatoId}`, { proximo_passo_cliente: 'Responder' })));
+    banco.linhas('imoveis')[0].removido_em = '2026-12-20T12:00:00.000Z';
+    // A vitrine pode ser de antes da remoção (velha) ou já dizer que a negociação não recebe proposta.
+    if (!velha) await comServidor(rotas, A, banco, shell, async (chamar: Chamar) => void (await chamar('PATCH', `/contatos/${contatoId}`, { proximo_passo_cliente: 'Falar comigo' })));
+    assert.deepEqual([daVitrine().pode_agir, daVitrine().indisponivel], velha ? [true, undefined] : [false, true]);
+    const [propostas, envelopes, estado] = [banco.linhas('propostas').length, banco.linhas('acoes_agente').length, banco.linhas('negociacoes')[0].estado];
+    for (const [i, corpo] of [{ tipo: 'proposta_nova', valor_c: 140_000_000 }, { tipo: 'proposta_aceite', proposta: doVendedor.id }].entries()) {
+      const w = await webhook(contexto, { ...corpo, negociacao: nid }, `10.9.5.${i}`, banco.dados(null));
+      if (velha && i === 0) assert.equal(w.status, 200, 'o webhook só lê a vitrine: a velha ainda aceita o envio');
+      else assert.deepEqual([w.status, w.corpo.codigo, w.corpo.mensagem], [409, 'PROPOSTA_INDISPONIVEL', 'A proposta não foi registrada. Fale com o corretor.']);
+      assert.deepEqual(w.desvios, []);
+      for (const p of w.publicados) await reagir.acao_cliente_recebida({ payload: p.payload, conta_id: p.opcoes.conta_id }, ctx);
+      assert.deepEqual([daVitrine().pode_agir, daVitrine().indisponivel], [false, true], 'a página do cliente deixa de oferecer a proposta');
+    }
+    assert.equal(banco.linhas('propostas').length, propostas, 'nenhuma proposta');
+    assert.equal(banco.linhas('acoes_agente').length, envelopes, 'nenhum aviso de proposta que não valeu em Para você');
+    assert.equal(banco.linhas('negociacoes')[0].estado, estado);
+    const recados = banco.linhas('mensagens').filter((m) => m.direcao === 'entrada').map((m) => String(m.conteudo).replace(/\s/g, ' '));
+    assert.deepEqual(recados, [
+      'Pelo portal, o cliente tentou ofertar R$ 1.400.000,00; a proposta não foi registrada: o imóvel desta negociação foi removido.',
+      'Pelo portal, o cliente tentou aceitar a proposta de R$ 1.440.000,00; a proposta não foi registrada: o imóvel desta negociação foi removido.',
+    ]);
+    // O cliente não recebe o motivo nem o recado, e nada do mandato sai.
+    const publico = JSON.stringify(banco.linhas('vitrine_publica').find((l) => l.tipo === 'portal')!.dados);
+    assert.doesNotMatch(publico, /removid|tentou|136000000|145000000|vizinho/);
+  }
+});
+
+/** Uma negociação SOZINHO com o imóvel já removido, ou mexida por `mexer`, pronta para o webhook e o listener. */
+async function cenarioDoPortal(mexer: (banco: BancoFalso) => void) {
+  limparLimites();
+  const banco = new BancoFalso(UNICOS);
+  const shell = shellFalso();
+  const ev = eventosFalsos();
+  const A: Ator = { usuario: 1, conta: 100, papeis: ['corretor'], extras: { eventos: ev } };
+  const { nid, contatoId } = await montar(banco, shell, A, SOZINHO);
+  mexer(banco);
+  return { banco, nid, ctx: ctxListener(banco, ev, iaSimulada([])), contexto: { conta_id: 100, contato_id: contatoId } };
+}
+const removerImovel = (banco: BancoFalso) => void (banco.linhas('imoveis')[0].removido_em = '2026-12-20T12:00:00.000Z');
+const recadosDeRemovido = (banco: BancoFalso) => banco.linhas('mensagens').filter((m) => /foi removido/.test(String(m.conteudo)));
+const contagem = (banco: BancoFalso) => ['propostas', 'acoes_agente', 'atividades'].map((t) => banco.linhas(t).length);
+
+test('#504: imóvel removido e o mesmo evento entregue duas vezes: um recado só, sem proposta, tarefa nem envelope', async () => {
+  const { banco, nid, ctx, contexto } = await cenarioDoPortal(removerImovel);
+  const antes = contagem(banco);
+  const w = await webhook(contexto, { tipo: 'proposta_nova', negociacao: nid, valor_c: 140_000_000 }, '10.9.6.1', banco.dados(null));
+  assert.equal(w.publicados.length, 1);
+  const [p] = w.publicados;
+  for (let i = 0; i < 2; i++) await reagir.acao_cliente_recebida({ id: 77, payload: p!.payload, conta_id: p!.opcoes.conta_id } as any, ctx);
+  assert.equal(recadosDeRemovido(banco).length, 1);
+  assert.deepEqual(contagem(banco), antes);
+});
+
+test('#504: vitrine ilegível no webhook: a proposta boa responde ok e publica uma vez; com o imóvel removido, o listener ainda deixa o recado', async () => {
+  for (const removido of [false, true]) {
+    const { banco, nid, ctx, contexto } = await cenarioDoPortal(removido ? removerImovel : () => {});
+    let leituras = 0;
+    const ilegivel = new Proxy({}, { get: () => async () => { leituras++; throw new Error('vitrine fora'); } });
+    const w = await webhook(contexto, { tipo: 'proposta_nova', negociacao: nid, valor_c: 140_000_000 }, `10.9.7.${Number(removido)}`, ilegivel);
+    assert.ok(leituras > 0, 'o webhook tentou ler a vitrine');
+    assert.equal(w.status, 200, JSON.stringify(w.corpo));
+    assert.deepEqual(w.publicados.map((x) => x.payload.tipo), ['proposta_nova']);
+    for (const p of w.publicados) await reagir.acao_cliente_recebida({ payload: p.payload, conta_id: p.opcoes.conta_id }, ctx);
+    assert.equal(recadosDeRemovido(banco).length, removido ? 1 : 0);
+    assert.equal(banco.linhas('propostas').filter((x) => x.direcao === 'comprador').length, removido ? 0 : 1);
+  }
+});
+
+test('#504: negociação sem imóvel (imovel_id nulo) continua registrando a oferta do portal', async () => {
+  const { banco, nid, ctx, contexto } = await cenarioDoPortal((b) => void (b.linhas('negociacoes')[0].imovel_id = null));
+  await entregar(contexto, { tipo: 'proposta_nova', negociacao: nid, valor_c: 140_000_000 }, ctx);
+  assert.deepEqual(banco.linhas('propostas').filter((p) => p.direcao === 'comprador').map((p) => p.valor_c), [140_000_000]);
+  assert.equal(recadosDeRemovido(banco).length, 0);
+});

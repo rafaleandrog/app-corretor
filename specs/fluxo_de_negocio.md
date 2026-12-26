@@ -475,7 +475,7 @@ Rotina é código do app, sem agente: gera envelopes com `classificado_por.nivel
 
 | Campo | De onde |
 |---|---|
-| etiqueta do agente | quem propôs (Porteiro, Mensageiro, Negociador, Rotina) |
+| etiqueta do agente | quem propôs (Porteiro, Mensageiro, Negociador ou App; o "App" é o nome único do autor automático, #504) |
 | título | verbo + alvo ("Responder a Ana sobre o apto da Asa Norte") |
 | resumo | `envelope.resumo` |
 | o que o agente sugere | texto pronto e, quando houver, só o valor da contraproposta |
@@ -617,7 +617,7 @@ fale com o cliente sai sozinho. O que a regra não sabe classificar vira tarefa 
 **Porteiro na tela:** aparece na **trilha** de cada decisão e no **resumo do dia** (lidas, resolvidas sem você,
 escaladas, tempo fora do ar), e na tela Agentes como cartão **sem** botão de ligar e desligar: ele não age, e sem
 ele as entradas caem na regra por código. O **Organizador** do mockup some: cadastrar, lembrar e avisar são do
-Mensageiro ou do app, e a etiqueta no "fizeram hoje" é "Mensageiro" ou "Rotina".
+Mensageiro ou do app, e a etiqueta no "fizeram hoje" é "Mensageiro" ou "App".
 
 ## 11. O caminho da Página pública
 

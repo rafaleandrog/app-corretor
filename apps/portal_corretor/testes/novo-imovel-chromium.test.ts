@@ -1039,13 +1039,30 @@ test('Novo imóvel no Chromium: publicado sem sair da tela, "Só você" + Salvar
     await espera();
     await ev(`${digite('Título', 'Casa nova')}; window.soltar(); 0`);
     await espera(150);
-    assert.match(await ev(`window.avisos.join(' | ')`), /Não foi possível concluir/);
+    // #504: o aviso diz que publicou e o que faltou, sem dar a entender que nada saiu.
+    assert.match(await ev(`window.avisos.join(' | ')`), /^O imóvel foi publicado, mas falta salvar: O que você mudou nesse meio-tempo não foi salvo e continua na tela\. Toque em Salvar rascunho para gravar\.$/);
+    assert.match(await ev(FRASE), /alterações ainda não salvas/);
     assert.equal(await ev(`window.banco.imovel.publicado_pagina`), true);
     await ev(ONDE(1));
     await ev(`botao('Salvar rascunho').click()`);
     await espera(150);
     assert.deepEqual(((await ev(GRAVACOES)) as { c: any }[]).at(-1)!.c, { publicado_pagina: false });
   });
+  // O mesmo ao tirar da Página (no app o Publicar fica desabilitado em "Só você"; o botão falso aceita o clique e cobre o ramo).
+  for (const botao of ['Salvar rascunho', 'Publicar']) {
+    await naTela(pw, `${semear({ ...COMPLETO, situacao: 'ativo', publicado_pagina: true }, FOTO)} ${falhas}`, '?item=7', async ({ ev, espera }) => {
+      await ev(ONDE(1));
+      await espera();
+      await ev(`botao('${botao}').click()`);
+      await espera();
+      await ev(`${digite('Título', 'Casa nova')}; window.soltar(); 0`);
+      await espera(150);
+      assert.match(await ev(`window.avisos.join(' | ')`), /^O imóvel saiu da sua Página, mas falta salvar: O que você mudou nesse meio-tempo não foi salvo e continua na tela\. Toque em Salvar rascunho para gravar\.$/, botao);
+      assert.match(await ev(FRASE), /alterações ainda não salvas/);
+      assert.equal(await ev(`window.banco.imovel.publicado_pagina`), false);
+      assert.equal(await ev(`location.pathname`), '/portal_corretor/imoveis/novo');
+    });
+  }
 });
 
 test('Novo imóvel no Chromium: o ditado que chega durante Salvar ou Publicar só entra depois; com a tela fechada, é descartado', async (t) => {
@@ -1209,6 +1226,53 @@ test('Novo imóvel no Chromium: imóvel que não é rascunho não é chamado de 
       await ev(`window.avisos.length = 0; botao('Salvar rascunho').click()`);
       await espera(150);
       assert.deepEqual(await ev(`window.avisos`), [aviso]);
+    });
+  }
+});
+
+test('Novo imóvel no Chromium: característica lida da foto só é gravada depois de aparecer no campo, no Salvar e no Publicar (#504)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  // As fotos sobem e a IA as lê, mas a releitura da ficha falha: o que ela sugere não chega à tela.
+  const cai = `window.cair = false; window.antes = (p) => { if (window.cair && p === 'GET /imoveis/7') throw Object.assign(new Error('x'), { status: 500 }); };`;
+  const lidas = `window.corpos.filter(([p, c]) => p === 'PATCH /imoveis/7' && c.caracteristicas).length`;
+  for (const acao of ['Salvar rascunho', 'Publicar']) {
+    await naTela(pw, `${semear(COMPLETO, FOTO)} window.PUBLICA = true; ${cai}`, '?item=7', async ({ ev, espera }) => {
+      await ev(ONDE(0));
+      await ev(`window.cair = true; const z = todos('urbi-seletor-arquivo')[0]; const f = [0, 1, 2].map((i) => new File(['x'], i + '.jpg', { type: 'image/jpeg' })); disparar(z, 'urbi:seletor-arquivo-change', { arquivos: f }); 0`);
+      await espera(200);
+      assert.equal(await ev(valor('Características', 'urbi-textarea')) || '', '', 'a tela ainda não mostra a leitura');
+      await ev(`window.cair = false; window.avisos.length = 0; ${digite('Título', 'Casa nova')}; botao('${acao}').click()`);
+      await espera(200);
+      assert.equal(await ev(lidas), 0, `${acao}: nada foi gravado sem aparecer`);
+      assert.equal(await ev(`!!window.banco.imovel.publicado_pagina`), false);
+      assert.match(await ev(`window.avisos.join(' | ')`), /^Confira as características: /);
+      assert.match(await ev(valor('Características', 'urbi-textarea')), /\S/, 'agora aparece no campo');
+      await ev(`botao('${acao}').click()`);
+      await espera(200);
+      assert.ok((await ev(lidas)) >= 1, `${acao}: conferida, vai`);
+      assert.equal(await ev(`!!window.banco.imovel.publicado_pagina`), acao === 'Publicar');
+    });
+  }
+});
+
+test('Novo imóvel no Chromium: com a lista de características cheia, a leitura da foto não repete o "Confira" e o botão grava', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const cheia = Array.from({ length: 40 }, (_, i) => `item ${i}`).join(', ');
+  // Como a rota: o servidor guarda só as 40 primeiras.
+  const corta = `window.gancho = async (c) => { if (c.caracteristicas) c.caracteristicas = c.caracteristicas.split(', ').slice(0, 40).join(', '); };`;
+  for (const acao of ['Salvar rascunho', 'Publicar']) {
+    await naTela(pw, `${semear({ ...COMPLETO, caracteristicas: cheia }, FOTO)} window.PUBLICA = true; ${corta}`, '?item=7', async ({ ev, espera }) => {
+      await ev(ONDE(0));
+      await ev(`const z = todos('urbi-seletor-arquivo')[0]; const f = [0, 1, 2].map((i) => new File(['x'], i + '.jpg', { type: 'image/jpeg' })); disparar(z, 'urbi:seletor-arquivo-change', { arquivos: f }); 0`);
+      await espera(200);
+      assert.equal(await ev(valor('Características', 'urbi-textarea')), cheia, 'o que não cabe não entra no campo');
+      await ev(`window.avisos.length = 0; ${digite('Título', 'Casa nova')}; botao('${acao}').click()`);
+      await espera(200);
+      assert.doesNotMatch(await ev(`window.avisos.join(' | ')`), /Confira as características/);
+      assert.equal(await ev(`window.banco.imovel.titulo`), 'Casa nova', acao);
+      assert.equal(await ev(`location.pathname`), '/portal_corretor/imoveis', acao);
     });
   }
 });

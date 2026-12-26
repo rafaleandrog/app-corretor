@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rotas } from '../backend/rotas';
-import { buscarArtigos, deslocamento, mascarar, respostaSegura, telaBase, validarAcao } from '../comum/assistente';
+import { buscarArtigos, deslocamento, mascarar, semNumerosInternos, respostaSegura, telaBase, validarAcao, INSTRUCAO_ASSISTENTE } from '../comum/assistente';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 const UNICOS = { contatos: ['telefone'], imoveis: ['codigo'], perfis_corretor: ['usuario_id'] };
@@ -152,7 +152,7 @@ test('rota do Assistente: sem IA busca na ajuda; com IA manda contexto sem telef
     assert.equal(r.acao.corpo.contato_id, anaId);
     assert.deepEqual(r.artigos, [], 'artigo inventado não volta');
     assert.match(contextoIa, /^assistente\n/, 'slot próprio');
-    assert.match(contextoIa, /CONTATO EM FOCO:\nContato #\d+: Ana Souza/);
+    assert.match(contextoIa, /CONTATO EM FOCO:\nContato #cliente\d+: Ana Souza/);
     assert.match(contextoIa, /TELA ATUAL: Clientes/);
     assert.match(contextoIa, /Instagram: não conectado/);
     assert.doesNotMatch(contextoIa, /61988887777|ana@exemplo\.com/, 'telefone e e-mail não vão para a IA');
@@ -204,5 +204,83 @@ test('GET /assistente/ia: sonda o slot sem custo para o painel e o estado "IA in
   });
   await comServidor(rotas, { usuario: 7, conta: 300, papeis: [] }, banco, {}, async (chamar) => {
     assert.equal((await chamar('GET', '/assistente/ia')).status, 403);
+  });
+});
+
+const NOMES_504 = {
+  contatos: new Map([[1, 'Caio Reis'], [24, 'Bruno Lima'], [302, 'Eva Nunes'], [2418, 'Ana Souza']]),
+  pecas: new Map([[7, 'Post da cobertura'], [24, 'Casa no Lago']]),
+};
+const sem504 = (t: string) => semNumerosInternos(t, NOMES_504);
+
+test('#504: a marca do contexto vira o nome ou sai, sem sobra de pontuação', () => {
+  const CASOS: [string, string][] = [
+    ['Atenda #cliente2418 primeiro, depois o contato #cliente24.', 'Atenda Ana Souza primeiro, depois o contato Bruno Lima.'],
+    ['Mande #peca24 para #cliente24.', 'Mande Casa no Lago para Bruno Lima.'], // mesmo id nos dois
+    ['Veja #cliente24/#cliente1, x#cliente302 e &#cliente24', 'Veja Bruno Lima/Caio Reis, xEva Nunes e &Bruno Lima'],
+    ['Agende a peça **#peca24** e **#peça7**.', 'Agende a peça **Casa no Lago** e **Post da cobertura**.'],
+    ['**Ana Souza (#cliente2418)** está quente; Bruno Lima #cliente24 esfriou.', '**Ana Souza** está quente; Bruno Lima esfriou.'],
+    ['Ana (#cliente2418) pediu; a peça “Casa no Lago” (#peca24) saiu.', 'Ana pediu; a peça “Casa no Lago” saiu.'],
+    ['Um deles (Bruno Lima, #cliente24) ligou.', 'Um deles (Bruno Lima) ligou.'],
+    ['Bruno Lima, #cliente24, pediu retorno.', 'Bruno Lima, pediu retorno.'],
+    ['Ligue para #cliente24, Bruno Costa e Eva.', 'Ligue para Bruno Lima, Bruno Costa e Eva.'],
+    ['Hoje:\nBruno Lima (#cliente24)\nVeja #cliente2418: Ana Souza.', 'Hoje:\nBruno Lima\nVeja Ana Souza.'],
+    ['Bruno (#cliente24, morno)', 'Bruno (morno)'],
+    ['**#cliente24**: Bruno Lima', 'Bruno Lima'],
+    ['1. **#cliente24** – Bruno Lima\n- **#cliente2418 Ana Souza**: ligar', '1. Bruno Lima\n- **Ana Souza**: ligar'],
+    ['**Bruno Lima #cliente24**: ligar', '**Bruno Lima**: ligar'],
+    ['Contato #cliente2418: Ana Souza. **Mariana** e #cliente2418', 'Contato Ana Souza. **Mariana** e Ana Souza'],
+    ['Falei com Bruno. #cliente24 espera.', 'Falei com Bruno. Bruno Lima espera.'],
+    // Marca que não é de ninguém do contexto: sai, sem inventar nome.
+    ['- #cliente999: ligar\nFale com o contato #cliente999 hoje.', '- ligar\nFale com o contato hoje.'],
+  ];
+  for (const [entrada, saida] of CASOS) assert.equal(sem504(entrada), saida, entrada);
+  assert.doesNotMatch(sem504('#cliente24#cliente1#PEÇA7 (#cliente999)[#cliente24]#cliente24e'), /#/, 'nenhuma marca fica, em qualquer vizinhança');
+});
+
+test('#504: número que o corretor usa e texto sem marca ficam byte a byte, mesmo coincidindo com um id', () => {
+  const INTACTOS = [
+    'apto #302, unidade #24, o #1 da lista, #24 solto, (#24) e **#24**',
+    'O cliente #1 é o mais urgente; o cliente **#1** da lista; Cliente #1: Ana Souza; contato #24 (cliente #302) e a peça #24.',
+    'cliente #999, peça #998, #cliente, #clientes24, #imoveis, #123456, #c24, &#24;',
+    '# Título\n\n- R$ 24,00   com  espaços   \n\n\t| a  |  b |  \n**** () ,, fim ',
+  ];
+  for (const t of INTACTOS) assert.equal(sem504(t), t);
+});
+
+test('#504: texto longo e hostil não trava', () => {
+  for (const parte of [' ', '*', '(', '#', '\t,', 'cliente ', 'cliente #', '#cliente', '#cliente24 ', '(**#cliente999', '9', ' - (cliente **#24**) ']) {
+    const t = parte.repeat(Math.ceil(20_000 / parte.length));
+    const inicio = performance.now();
+    sem504(t);
+    sem504(`#cliente${t}`);
+    assert.ok(performance.now() - inicio < 1500, `lento com ${JSON.stringify(parte)}: ${performance.now() - inicio} ms`);
+  }
+});
+
+test('#504: o contexto da IA leva marcas distintas; resposta e título saem com o nome e a ação com o id', async () => {
+  assert.match(INSTRUCAO_ASSISTENTE, /#cliente<número> e #peca<número> são internas/);
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, AcomIA, banco, {}, async (chamar) => {
+    const ana = (await chamar('POST', '/contatos', { nome: 'Ana Souza', telefone: '61988887777' })).corpo;
+    await chamar('POST', '/atividades', { tipo: 'visita', titulo: 'Visita', quando: new Date(Date.now() + 12 * 3600e3).toISOString(), contato_id: ana.id });
+    const peca = await banco.dados(100).criar('pecas', { titulo: 'Casa no Lago', estado: 'aprovada' });
+    const quando = new Date(Date.now() + 86400e3).toISOString();
+    const perguntar = async (resposta: string, acao: Record<string, unknown>) => {
+      respostaIa = { resposta, artigos: [], tela: '', nao_sei: false, acao };
+      return (await chamar('POST', '/assistente/perguntar', { pergunta: 'quem atendo?', contato_id: ana.id })).corpo;
+    };
+    const r = await perguntar(`Ligue para #cliente${ana.id}.`, { tipo: 'criar_atividade', titulo: `Ligar para #cliente${ana.id}`, quando, contato_id: ana.id });
+    assert.deepEqual([r.resposta, r.acao.corpo.contato_id, r.acao.corpo.titulo], ['Ligue para Ana Souza.', ana.id, 'Ligar para Ana Souza']);
+    assert.ok(contextoIa.includes(`Contato #cliente${ana.id}: Ana Souza`), contextoIa);
+    assert.ok(contextoIa.includes(`- #cliente${ana.id} Ana Souza · `), contextoIa);
+    assert.ok(contextoIa.includes(`- #peca${peca.id} Casa no Lago (aprovada)`), contextoIa);
+    assert.doesNotMatch(contextoIa.split('ARTIGOS DA AJUDA')[0], /#\d/, 'nenhum id sem marca');
+    const p = await perguntar(`Agendo #peca${peca.id}.`, { tipo: 'agendar_peca', peca_id: peca.id, quando });
+    assert.deepEqual([p.resposta, p.acao.rota], ['Agendo Casa no Lago.', `/estudio/pecas/${peca.id}/agendar`]);
+    assert.equal((await perguntar('ok', { tipo: 'agendar_peca', peca_id: `#peca${peca.id}`, quando })).acao, null, 'a marca não serve de id');
+    // Marca partida pelo corte em 2000 caracteres não vira outra pessoa.
+    const longa = (await perguntar(`${'a'.repeat(2000 - `#cliente${ana.id}`.length - 1)} #cliente${ana.id}99`, { tipo: 'nenhuma' })).resposta;
+    assert.doesNotMatch(longa, /Ana|#/);
   });
 });

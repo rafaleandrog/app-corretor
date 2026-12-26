@@ -371,7 +371,7 @@ test('registro de proposta (#319): validade no passado responde 422 e nada é gr
       const r = await chamar('POST', `/negociacoes/${neg.id}/propostas`, { direcao: 'comprador', valor_c: 100_000_00, validade_ate: passada });
       assert.equal(r.status, 422, passada);
       assert.equal(r.corpo.codigo, 'DADOS_INVALIDOS');
-      assert.match(r.corpo.detalhes.join(' '), /validade_ate: a validade já passou/);
+      assert.deepEqual(r.corpo.detalhes, ['A data de “Vale até” já passou. Escolha uma data futura ou deixe em branco.']);
     }
     assert.equal(banco.linhas('propostas').length, 0, 'nenhuma proposta vencida gravada');
     const ok = await chamar('POST', `/negociacoes/${neg.id}/propostas`, { direcao: 'comprador', valor_c: 100_000_00, validade_ate: new Date(Date.now() + DIA).toISOString() });

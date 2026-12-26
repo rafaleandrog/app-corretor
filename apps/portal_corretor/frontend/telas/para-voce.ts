@@ -9,7 +9,6 @@ import {
   ASSUNTO_DO_VERBO,
   botaoDesfazer,
   confirmacaoDesfazer,
-  ehAgente,
   ehDecisao,
   fraseDeEstado,
   fraseDoLidoAParte,
@@ -540,7 +539,7 @@ function cartaoFeito(f: FeitaTela, atualizar: () => void, sozinho: boolean) {
   return html`<urbi-card>
     <urbi-stack>
       <urbi-linha justificar="entre" alinhar="centro" quebrar>
-        <urbi-linha alinhar="centro">${selo(f.agente)}<urbi-prosa papel="secundario" inline>${sozinho ? `fez ${ehAgente(f.agente) ? 'sozinho' : 'sozinha'}` : fraseDoLidoAParte(f.estado)}</urbi-prosa></urbi-linha>
+        <urbi-linha alinhar="centro">${selo(f.agente)}<urbi-prosa papel="secundario" inline>${sozinho ? 'fez sozinho' : fraseDoLidoAParte(f.estado)}</urbi-prosa></urbi-linha>
         ${quando ? html`<urbi-prosa papel="dica" inline>${quando}</urbi-prosa>` : nothing}
       </urbi-linha>
       <urbi-prosa papel="titulo">${f.titulo}</urbi-prosa>

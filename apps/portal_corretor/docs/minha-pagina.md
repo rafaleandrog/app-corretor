@@ -38,7 +38,8 @@ e à direita a **Prévia**. No celular ficam as abas, e o botão **Ver a prévia
 
 A **Prévia** tem **Celular** e **Computador**. É a própria página que o visitante vê (a mesma capa, os mesmos
 cartões), montada com o que está salvo e os imóveis publicáveis agora; o bloco em edição aparece contornado e na
-prévia nada sai da tela. Com a página fora do ar, a prévia continua disponível.
+prévia nada sai da tela. Com a página fora do ar, a prévia continua disponível, com dois botões: **Mudar o endereço** e
+**Editar nome e foto**, que abre Ajustes › Seu perfil.
 
 A aba fica no endereço (`/pagina?aba=numeros`), e o período dos números também (`&dias=7`).
 

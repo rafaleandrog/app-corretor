@@ -179,6 +179,10 @@ Ao abrir a confirmação do aceite ou a nova oferta, o cursor já vai para ela. 
 de um aceite, o portal se atualiza sozinho algumas vezes por cerca de um minuto, para mostrar a
 resposta assim que ela chegar.
 
+Negociação antiga de um imóvel que você já removeu não recebe oferta nem aceite: o cliente lê "Novas propostas não são
+registradas por aqui. Fale com o corretor." e, se enviou antes de a página se atualizar, "A proposta não foi registrada.
+Fale com o corretor.", sem o motivo. Você recebe um recado na conversa, com o valor e o motivo.
+
 Com o acordo já com o proprietário, negociação pausada ou encerrada, os botões dão lugar à situação
 ("Aguardando a decisão do proprietário", "Negócio fechado", "Pausada", "Encerrada"). O que acontece
 depois de cada ação está em [Negociação › No Portal do Cliente](negociacao.md#no-portal-do-cliente).

@@ -346,7 +346,7 @@ ficha do cliente.
 
 - **Esperam sua decisão · N**: uma linha por decisão, com o agente, o título, o resumo e o prazo ("vence hoje,
   18h", "atrasado"). A ordem é a mesma da lista **Para você** do Início, salvo quando o Início não responde (acima).
-- **A decisão aberta**: a etiqueta de quem passou (Negociador, Mensageiro, Porteiro ou Rotina), "sugere", o assunto
+- **A decisão aberta**: a etiqueta de quem passou (Negociador, Mensageiro, Porteiro ou App), "sugere", o assunto
   ("decidir preço", "responder"), o prazo, o título, o resumo, a sugestão (o texto pronto ou o valor da
   contraproposta) e **Parou porque: …**. Os botões: a ação pronta (**Responder**, quando o Mensageiro deixou o
   texto: abre o texto para você ver, mudar e enviar, e se chama **Perguntar** quando o assunto é perguntar o perfil
@@ -357,7 +357,7 @@ ficha do cliente.
   alvo nem a BATNA de uma negociação.
 - **Como chegou até você** (abaixo da decisão): a trilha, do cliente ao agente e a você, com o que cada um fez,
   quem e a hora. Passo sem hora guardada aparece sem hora.
-- **Os agentes fizeram hoje · N**: quem fez (um agente ou a Rotina), o que fez, a hora e "dá para desfazer"
+- **Os agentes fizeram hoje · N**: quem fez (um agente ou o App, quando foi uma regra do próprio app), o que fez, a hora e "dá para desfazer"
   quando dá. O item aberto também diz o que foi feito ("lembrou", "cadastrou"). Aparecem as 3 mais recentes e **Ver os N** mostra as outras (até as
   100 mais recentes do dia;
   passando disso, a tela avisa quantas mostra). Tocar numa delas abre o que foi feito, com o botão **Desfazer** e

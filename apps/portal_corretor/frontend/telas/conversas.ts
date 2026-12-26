@@ -716,7 +716,7 @@ export class PcConversaCompositor extends ParteDaConversa {
     const marcados = this.candidatos.filter((c) => c.marcado).length;
     return html`<urbi-modal title="Seleção de imóveis" maxWidth="560px" @urbi-modal:close=${() => (this.modal = null)}>
       <urbi-stack>
-        <urbi-prosa papel="dica">Os que combinam com o perfil de busca já vêm marcados. O cliente abre pelo link, sem login, e diz o que achou de cada um (até 12).</urbi-prosa>
+        <urbi-prosa papel="dica">Os que combinam com "O que procura" já vêm marcados. O cliente abre pelo link, sem login, e diz o que achou de cada um (até 12).</urbi-prosa>
         <urbi-input label="Título" valor=${this.tituloSelecao} @urbi:input-change=${(e: CustomEvent) => (this.tituloSelecao = e.detail.valor)}></urbi-input>
         <urbi-lista separador .itens=${this.candidatos} .render_item=${(c: Candidato) => html`<urbi-linha justificar="entre">
             <urbi-checkbox label=${`${c.imovel.codigo} · ${c.imovel.titulo ?? c.imovel.tipo}${c.imovel.bairro ? ` · ${c.imovel.bairro}` : ''}${c.imovel.preco_c ? ` · ${reais(c.imovel.preco_c)}` : ''}`} ?marcado=${c.marcado}
@@ -861,7 +861,7 @@ export class PcConversaContexto extends ParteDaConversa {
               </urbi-stack>
               <urbi-botao variante="secundario" ?desabilitado=${this.ocupado} @click=${() => void this.enviarImovel(im)}>Enviar</urbi-botao>
             </urbi-linha>`}></urbi-lista>`
-          : html`<urbi-prosa papel="dica">${perfil.length ? 'Nenhum imóvel da carteira combina com o perfil.' : 'Anote o perfil de busca na ficha para ver os imóveis que combinam.'}</urbi-prosa>`}
+          : html`<urbi-prosa papel="dica">${perfil.length ? 'Nenhum imóvel da carteira combina com o perfil.' : 'Preencha "O que procura", na aba Dados da ficha, para ver os imóveis que combinam.'}</urbi-prosa>`}
       </urbi-card>
       ${perfil.length ? html`<urbi-linha quebrar gap="6px">${perfil.map((p) => html`<urbi-badge>${p}</urbi-badge>`)}</urbi-linha>` : nothing}
       <urbi-botao variante="secundario" bloco icone="fa-solid fa-chevron-right" href=${urbiVerso.href(`/clientes/${c.id}`)}>Abrir ficha completa</urbi-botao>
