@@ -373,6 +373,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #499 | Data que não existe, ano fora de faixa e id inválido são recusados com frase clara | — | P | [x] #499, PR #520 |
 | QA #505 (2) | Listas atualizadas depois da visita, frases de Para você, etiqueta na linha do cliente, Equipe, aviso da conta trocada, número de Avisos e o resto do girar | — | P | [x] PR 2 de 2 da #505, PR #521 |
 | QA #504 | Avisos que faltavam e textos que confundiam na negociação, na Página, no Novo imóvel e no Assistente | — | P | [x] #504, PR #522 |
+| QA #507 | Imóvel no cartão do Funil, visitas à ficha e contatos em 30 dias, imóvel e tipo no gráfico semanal | — | M | [x] #507, PR #523 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -388,6 +389,7 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **R5-N4 (#452):** falta testar o link com anúncios reais na instância. A contagem das leituras fica em memória (reinício zera).
 - **Hora na trilha (R5-F1):** a leitura do Porteiro e o que os agentes só preparam não têm hora guardada; guardá-la pede gravação nas rotas dos agentes (issue própria, se o dono quiser).
 - **#503, passo 3:** trocar o token de teste da homologação, por precaução.
+- **Estúdio, "pronta desde ontem" (#507):** nenhuma data guardada diz sempre desde quando a peça espera aprovação. O dono decide entre mostrar outro fato, "arte enviada em…", sem coluna nova, e uma coluna nova (por exemplo `esperando_desde`), com mudança de esquema.
 
 **Defeitos e limites a tratar em issue própria**
 
@@ -421,13 +423,6 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **R5-12:** Para você com decisões (a conta demo não tem decisão).
 - **R5-15:** prévia e relatório do Importar (a captura não envia arquivo); são anteriores a dois ajustes da revisão (a frase que cita o Google Planilhas e, no celular, a prévia sem os rótulos "Contato" e "O que acontece").
 - **R5-16 e R5-19:** os estados simulados do Negócio e do Estúdio, anteriores aos ajustes da revisão de cada PR.
-
-**Dependem de rota ou de campo que não existe**
-
-- Funil: o cartão mostra o título do negócio (`GET /funil/quadro` não devolve o imóvel).
-- Ficha do imóvel: "Visitas à ficha" e "Contatos" em 30 dias (`GET /imoveis/:id/contexto`).
-- Conversão: o gráfico semanal não filtra por imóvel nem por tipo (R5-11).
-- Estúdio: "pronta desde ontem" (a rota não diz desde quando a peça espera).
 
 **Dependem da plataforma** (registradas em `specs/pedidos_ao_shell.md`): miniatura e galeria de fotos, campo de dinheiro, `fetch()` com IP fixado, `auto-resize` do `urbi-textarea`, item ativo na `urbi-lista` e foco inicial em `urbi-modal` e `urbi-input`. A busca leva rótulo visível ("Buscar"), 18 px a mais que a referência.
 
@@ -478,6 +473,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #507 (QA da rodada 5), índice #492 | Imóvel no cartão do Funil (sem ele, o título do negócio); visitas à ficha e contatos em 30 dias na ficha do imóvel; filtro por imóvel e tipo no relatório do gráfico semanal, com a mesma regra nos outros números de `GET /numeros` e na planilha exportada, que diz o filtro. Só leitura; no manifesto, só descrições. Sem schema nem `versao` | #523 | Estúdio, "pronta desde ontem", espera o dono; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #504 (QA da rodada 5), índice #492 | Trava e avisos no mandato e na negociação; imóvel removido sem botão de proposta e, no portal, com a frase de que não valeu; Página fora do ar com dois botões; Novo imóvel diz que publicou e só grava o que veio da foto depois de mostrar; Assistente cita pelo nome, com marcas distintas de cliente e de peça no contexto da IA; "App" como autor automático único ("App fez sozinho"); a validade vencida é recusada sem o nome técnico do campo. Sem schema, manifesto nem versao | #522 | Os demais itens do índice #492 |
 | 26/12/2026 | #505, PR 2 (QA da rodada 5), índice #492 | Visita marcada na Conversa e tarefa nova atualizam as listas e o Funil; Para você diz o estado do item em andamento, conta pelo servidor e volta com um toque; etiqueta na linha do cliente no celular; Equipe volta ao gravado; aviso da conta trocada em outra aba; Nova peça mantém a busca ao girar; o número de Ajustes › Avisos grava inteiro. `GET /para-voce` ganha `resolvidas_hoje`; sem schema, manifesto nem `versao` | #521 | Seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #499 (QA da rodada 5), índice #492 | Data que não existe ou fora de 1900 a 2100 e id inválido dão 422, com frase para o corretor no próximo passo, na tarefa, na visita e no "Vale até"; a importação reprova só a linha; "Próximo passo combinado para <data>" no fuso da conta; etapa nova não começa com "__". Sem rota, schema, manifesto nem `versao` | #520 | Sobras nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |

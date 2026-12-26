@@ -1143,7 +1143,7 @@
     },
     "numeros_ler": {
       "rota": "GET /numeros",
-      "descricao": "Mostra os números do corretor no período: negócios, visitas feitas e peças publicadas, comparados com o período anterior; em `primeiro_contato`, o tempo até o primeiro contato dos clientes que entraram no período, com quantos entraram e quantos ainda esperam; e, em `conversao`, as sete taxas de conversão com numerador e denominador (anuncio_contato, contato_visita, marcou_visitou, visita_proposta, visita_venda, proposta_venda, contato_venda), o funil de seis passos (visitas à Página, contato, marcaram visita, visitaram, proposta, compraram), a evolução e, com filtro por imóvel, quantos negócios ainda não têm imóvel. Cada taxa traz `texto` pronto pela regra de poucos casos: sem casos, uma frase; de 1 a 9, só a fração; de 10 em diante, porcentagem com uma casa e a fração. As taxas que terminam em venda usam a coorte de pelo menos 90 dias (`coorte_dias`). A comparação (`anterior`) é só com o período anterior do próprio corretor e só aparece com 10 casos ou mais nos dois períodos. Com qualquer filtro além de `pipeline`, as visitas à Página ficam sem medida, porque não guardam imóvel, origem nem cliente. Só leitura; período (`mes`, `de` e `ate`) ou filtro mal formado é recusado com 422 DADOS_INVALIDOS; `dias` e `origem` fora da lista não são recusados.",
+      "descricao": "Mostra os números do corretor no período: negócios, visitas feitas e peças publicadas, comparados com o período anterior; em `primeiro_contato`, o tempo até o primeiro contato dos clientes que entraram no período, com quantos entraram e quantos ainda esperam; e, em `conversao`, as sete taxas de conversão com numerador e denominador (anuncio_contato, contato_visita, marcou_visitou, visita_proposta, visita_venda, proposta_venda, contato_venda), o funil de seis passos (visitas à Página, contato, marcaram visita, visitaram, proposta, compraram), a evolução e, com filtro por imóvel, quantos negócios ainda não têm imóvel. Cada taxa traz `texto` pronto pela regra de poucos casos: sem casos, uma frase; de 1 a 9, só a fração; de 10 em diante, porcentagem com uma casa e a fração. As taxas que terminam em venda usam a coorte de pelo menos 90 dias (`coorte_dias`). A comparação (`anterior`) é só com o período anterior do próprio corretor e só aparece com 10 casos ou mais nos dois períodos. Com qualquer filtro além de `pipeline`, as visitas à Página ficam sem medida, porque não guardam imóvel, origem nem cliente. Os filtros valem para a resposta inteira, menos `o_que_melhorar` (segue só a origem), `primeiro_contato`, `conteudo` e `origens_disponiveis`; com qualquer filtro, `visitas` vem nulo. Só leitura; período (`mes`, `de` e `ate`) ou filtro mal formado é recusado com 422 DADOS_INVALIDOS; `dias` e `origem` fora da lista não são recusados.",
       "campos": {
         "dias": {
           "tipo": "inteiro",
@@ -1167,19 +1167,19 @@
         },
         "origem_id": {
           "tipo": "inteiro",
-          "descricao": "Filtra a conversão pela origem (id em origens) do negócio."
+          "descricao": "Filtra os números e a conversão pela origem (id em origens) do negócio."
         },
         "imovel_id": {
           "tipo": "inteiro",
-          "descricao": "Filtra a conversão pelo imóvel do negócio; a resposta traz em `sem_imovel` quantos negócios do período ainda não têm imóvel."
+          "descricao": "Filtra os números e a conversão pelo imóvel do negócio; a resposta traz em `sem_imovel` quantos negócios do período ainda não têm imóvel."
         },
         "tipo": {
           "tipo": "texto",
-          "descricao": "Filtra a conversão pelo tipo do imóvel do negócio (por exemplo apartamento, casa)."
+          "descricao": "Filtra os números e a conversão pelo tipo do imóvel do negócio (por exemplo apartamento, casa)."
         },
         "finalidade": {
           "tipo": "texto",
-          "descricao": "Filtra a conversão pela finalidade do imóvel do negócio (por exemplo venda, locacao)."
+          "descricao": "Filtra os números e a conversão pela finalidade do imóvel do negócio (por exemplo venda, locacao)."
         },
         "preco_min_c": {
           "tipo": "inteiro",
@@ -1191,7 +1191,7 @@
         },
         "temperatura": {
           "tipo": "texto",
-          "descricao": "Filtra a conversão pela temperatura do cliente: frio, morno ou quente."
+          "descricao": "Filtra os números e a conversão pela temperatura do cliente: frio, morno ou quente."
         },
         "pipeline": {
           "tipo": "texto",
@@ -1706,7 +1706,7 @@
     },
     "funil_quadro_ler": {
       "rota": "GET /funil/quadro",
-      "descricao": "Mostra o quadro do funil de compra ou de venda: as etapas com os negócios abertos de cada uma e os ganhos e perdidos dos últimos 30 dias, além das contagens dos dois funis. Só leitura.",
+      "descricao": "Mostra o quadro do funil de compra ou de venda: as etapas com os negócios abertos de cada uma e os ganhos e perdidos dos últimos 30 dias, além das contagens dos dois funis; cada negócio traz `imovel_nome`, nulo sem imóvel. Só leitura.",
       "campos": {
         "pipeline": {
           "tipo": "texto",
