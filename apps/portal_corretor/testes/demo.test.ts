@@ -260,6 +260,9 @@ test('D-132: conta semeada antes (conversa da Ana com canal registro): completar
   // Estado da versão anterior: tudo da semente em `registro`, mais uma anotação e um texto do corretor.
   const sementes = dela().length;
   for (const m of dela()) m.canal = 'registro';
+  // A versão anterior saudava o corretor por outro nome (#503): a mensagem continua reconhecida como da semente.
+  const recebida = dela().find((m) => String(m.conteudo).startsWith('Oi, Corretor A!'))!;
+  recebida.conteudo = String(recebida.conteudo).replace('Corretor A', 'Nome Antigo');
   const base = { conta_id: 100, contato_id: ana.id, direcao: 'saida', autor_tipo: 'humano', autor_id: 1, canal: 'registro', tipo: 'texto' };
   banco.linhas('mensagens').push({ ...base, id: 9001, conteudo: 'Anotação minha: ligar amanhã', em: new Date().toISOString() });
   banco.linhas('mensagens').push({ ...base, id: 9002, autor_id: 77, conteudo: 'Combinado: sábado às 10 h na casa. Te espero lá!', em: new Date().toISOString() });
