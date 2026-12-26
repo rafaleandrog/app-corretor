@@ -336,10 +336,13 @@ não leu nenhuma, só pela urgência e pelo prazo, avisando que no Início a ord
 
 Para você não fica no menu: abre pelo Início (tocando numa decisão ou em **Ver e desfazer**) e pela
 notificação de entrada nova, que já abre a entrada dela: a decisão, se ainda espera você; se não, como ela está
-agora, já feita ou decidida, ou o aviso de que não está mais aqui. No alto ficam **Início** para voltar, o título
+agora (já feita ou decidida, ainda sendo lida ou preparada por um agente, ou não concluída), ou o aviso de que não
+está mais aqui. No alto ficam **Início** para voltar, o título
 e a frase de estado ("4 esperam sua decisão. Os agentes resolveram 11 sozinhos hoje."; o que foi desfeito não
 conta). No computador, as duas listas ficam à esquerda e o item escolhido, à direita. No celular a tela é só as
-listas: tocar num item abre a página dele, e **Para você**, no alto, devolve a lista onde você estava.
+listas: tocar num item abre a página dele, e **Para você**, no alto, devolve a lista onde você estava. Enviada
+ou descartada a decisão, a lista volta sozinha, e o Voltar seguinte sai de Para você; **Eu assumo a conversa** abre a
+ficha do cliente.
 
 - **Esperam sua decisão · N**: uma linha por decisão, com o agente, o título, o resumo e o prazo ("vence hoje,
   18h", "atrasado"). A ordem é a mesma da lista **Para você** do Início, salvo quando o Início não responde (acima).
@@ -406,7 +409,8 @@ de onde veio) nem o ponto de recuo, o alvo ou a BATNA de uma negociação.
   - `GET /para-voce` → `decisoes` (`total`, a contagem real, e `itens`, até 200, na ordem urgência e prazo;
     cada item com `id`, `agente`, `verbo`, `titulo`, `resumo`, `sugestao` {`texto`, `valor_c`},
     `por_que_parou`, `trilha`, `urgencia`, `prazo_ate`, `acoes` e `refs`), `fizeram_hoje` (até 100, cada um com
-    `desfazer` {`tipo`: `desfazer`, `revogar_link` ou nulo, `ate`; nulo traz `texto`}) e `fizeram_hoje_total`.
+    `desfazer` {`tipo`: `desfazer`, `revogar_link` ou nulo, `ate`; nulo traz `texto`}), `fizeram_hoje_total` e
+    `resolvidas_hoje` (as de hoje sem as desfeitas, também sem o teto de 100: é o número da frase do cabeçalho).
     `agente` é `app`, `rotina`, `porteiro`, `mensageiro` ou `negociador`. `sugestao.texto` traz o texto que o
     Mensageiro preparou (ou a mensagem do movimento do Negociador, sem nada do mandato), `sugestao.valor_c` o
     valor da contraproposta e, quando o Porteiro e o Mensageiro leram a entrada de jeitos diferentes,

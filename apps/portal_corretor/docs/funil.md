@@ -64,7 +64,7 @@ perda não mostram soma. No celular, a comissão de cada negócio aparece ao toc
   [Quando o Negociador entra](negociacao.md#quando-o-negociador-entra)). Não há "desfazer" por
   tempo: para voltar, arraste o cartão de volta.
 - O prazo do cartão é o `proximo_passo_em` do cliente (`GET /funil/quadro`); sem próximo passo, o cartão não mostra prazo.
-- O **último sinal** do cartão é o mais recente entre a linha do tempo do cliente e o último clique
+- O **último sinal** do cartão (atualizado assim que você cria uma tarefa ou marca uma visita com o quadro aberto) é o mais recente entre a linha do tempo do cliente e o último clique
   num envio (imóvel, seleção, link), com quantas vezes ele abriu.
 - **Clique** no cartão para abrir a ficha do cliente como página; **Voltar** devolve o Funil com os mesmos filtros e o cartão de onde você saiu à vista. No
   celular, tocar no cartão mostra **mover para** outra etapa e **Abrir**. No cartão com **abordagem atrasada**, a ficha
@@ -181,6 +181,9 @@ decisão, o botão do cartão é **Decidir** e tudo isso vai para o ⋯ (ver
 
 ### Ajustes › Funil e abordagens
 
+O nome de uma etapa não pode começar com "__" (dois sublinhados), que o app usa por dentro; uma etapa que já se
+chamava assim continua salvando.
+
 Três abas: **Compra** e **Venda e captação**, com as etapas de cada funil (as ações de cada etapa ficam no
 menu "mais" da linha; **Salvar** grava o funil da aba, e o que não foi salvo continua ao trocar de aba), e
 **Abordagens**. Nela, escolha a etapa nos atalhos: cada temperatura é uma linha com o texto, o canal, o
@@ -193,7 +196,9 @@ abordagem** enquanto faltar alguma das três temperaturas; quando ela já tem al
 Em **Ajustes › Avisos** (não mais em Funil e abordagens), a seção **Regras prontas**: cinco regras fixas que você liga e desliga,
 uma por linha, com o interruptor, o número de dias (ou de horas, na visita) quando a regra tem um, e a
 linha do último disparo ("Último disparo: hoje, 9:12 · 14 nos últimos 30 dias", ou "Ainda não disparou").
-Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **tarefas e avisos no Início** e
+O liga e desliga grava na hora. O número digitado grava quando você sai do campo ou aperta Enter (as setas do
+campo gravam na hora); sair da tela também grava. Se a gravação falhar, o app avisa e o campo volta ao
+número gravado. Não é um construtor de fluxos: as regras criam **tarefas e avisos no Início** e
 **nada é enviado ao cliente sozinho**.
 
 | Regra | Quando dispara | O que faz | Padrão |

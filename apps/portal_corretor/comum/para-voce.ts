@@ -45,6 +45,8 @@ export interface DadosParaVoce {
   decisoes: { total: number; itens: DecisaoTela[] };
   fizeram_hoje: FeitaTela[];
   fizeram_hoje_total: number;
+  /** Das feitas hoje, as que valem (o desfeito não conta), sem o teto de `fizeram_hoje`. */
+  resolvidas_hoje?: number;
 }
 
 /** O nome de quem fez, nas etiquetas e nas "Leituras"; o app e a rotina são o "App" (#504), como na linha do tempo da ficha. A trilha usa `ROTULO_PASSO`. */
@@ -186,6 +188,18 @@ export function fraseDeEstado(esperam: number, resolvidas: number): string {
   const n = (x: number) => x.toLocaleString('pt-BR');
   const decisoes = esperam > 0 ? `${n(esperam)} ${esperam === 1 ? 'espera' : 'esperam'} sua decisão.` : 'Nada espera sua decisão agora.';
   return resolvidas > 0 ? `${decisoes} Os agentes resolveram ${n(resolvidas)} ${resolvidas === 1 ? 'sozinho' : 'sozinhos'} hoje.` : decisoes;
+}
+
+/** As que os agentes resolveram hoje, pela contagem do servidor; sem ela, a conta possível com as que vieram. */
+export const resolvidasHoje = (d: Pick<DadosParaVoce, 'fizeram_hoje' | 'fizeram_hoje_total' | 'resolvidas_hoje'>): number =>
+  d.resolvidas_hoje ?? (d.fizeram_hoje_total ?? d.fizeram_hoje.length) - d.fizeram_hoje.filter((f) => f.estado === 'desfeita').length;
+
+/** O estado do item lido à parte (`?item=`): só diz que já não espera você o que já teve desfecho. */
+export function fraseDoLidoAParte(estado: string): string {
+  if (estado === 'a_classificar') return 'Ainda está sendo lida';
+  if (estado === 'a_planejar') return 'Ainda está sendo preparada';
+  if (estado === 'falhou') return 'Não foi concluída';
+  return 'Já não espera você';
 }
 
 /** Na linha, no cartão e no feito de Para você; valor que o app não conhece também é o "App". */
