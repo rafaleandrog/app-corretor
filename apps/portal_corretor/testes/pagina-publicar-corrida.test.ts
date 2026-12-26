@@ -30,14 +30,22 @@ function ambiente(atrasos: Atrasos) {
       return { revogado: true };
     },
   };
+  // Segura só o próximo link deste arquivo, até o teste soltar.
+  const segurar: { arquivo: number; ate: Promise<void> | null; chegou: () => void } = { arquivo: 0, ate: null, chegou: () => {} };
   const arquivos = {
     url: async (arquivo: number) => {
+      if (segurar.ate && arquivo === segurar.arquivo) {
+        const ate = segurar.ate;
+        segurar.ate = null;
+        segurar.chegou();
+        await ate;
+      }
       await espera(atrasos.arquivo);
       return `/arquivo/${arquivo}`;
     },
   };
   const ator = (usuario: number, conta: number): Ator => ({ usuario, conta, papeis: ['corretor'], extras: { arquivos } });
-  return { shell, gerados, revogados, A: ator(1, 100), B: ator(2, 200) };
+  return { shell, gerados, revogados, segurar, A: ator(1, 100), B: ator(2, 200) };
 }
 
 type Chamar = (m: string, c: string, b?: unknown) => Promise<{ status: number; corpo: any }>;
@@ -111,6 +119,35 @@ test('duas contas publicam o mesmo endereço ao mesmo tempo: uma publica, a outr
   assert.deepEqual(vitrine(banco, ganhou), ['imovel', 'pagina']);
   assert.equal(pagina(banco, perdeu).publicada_em, null);
   assert.deepEqual(vitrine(banco, perdeu), []);
+});
+
+// A vitrine compara a linha inteira da página, não só o endereço: quem leu os endereços de entrada
+// antigos e gravou por último escreve de novo.
+test('publicação lenta atravessada por tirar do ar e publicar: a vitrine fica com os endereços de entrada atuais', async () => {
+  const atrasos = { gerar: 0, revogar: 0, arquivo: 0 };
+  const amb = ambiente(atrasos);
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, amb.A, banco, amb.shell, async (chamar) => {
+    await preparar(chamar, 'joao-corretor');
+    // A foto do corretor (Ajustes › Marca) tem o link cunhado depois de a página ser lida e antes de a
+    // linha da página entrar na vitrine: é onde a primeira publicação fica parada.
+    await banco.dados(100).criar('marca_arquivos', { tipo: 'foto', arquivo: 900 });
+    let soltar = () => {};
+    const parada = new Promise<void>((ok) => (amb.segurar.chegou = ok));
+    Object.assign(amb.segurar, { arquivo: 900, ate: new Promise<void>((ok) => (soltar = ok)) });
+    const lenta = chamar('POST', '/pagina/publicar');
+    await parada;
+    assert.equal((await chamar('POST', '/pagina/despublicar')).status, 200);
+    assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
+    soltar();
+    assert.equal((await lenta).status, 200);
+  });
+  const p = pagina(banco, 100);
+  const v = banco.linhas('vitrine_publica').find((l) => l.conta === 100 && l.tipo === 'pagina')!.dados;
+  assert.deepEqual([v.url_formulario, v.url_clique, v.url_sinal], [p.url_formulario, p.url_clique, p.url_sinal]);
+  for (const url of [v.url_formulario, v.url_clique, v.url_sinal]) {
+    assert.ok(!amb.revogados.has(Number(String(url).split('_').pop())), `endereço revogado na vitrine: ${url}`);
+  }
 });
 
 // Publicar e tirar do ar juntos: qualquer que seja a ordem, a página, a vitrine e os endereços de

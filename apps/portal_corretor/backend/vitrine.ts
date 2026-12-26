@@ -170,9 +170,9 @@ export async function conteudoPagina(req: Request, pagina: Linha, opcoes: { prev
  * Reconstrói a vitrine inteira da conta: a página e todos os imóveis publicáveis; o que deixou de
  * ser publicável sai. Usada ao publicar, ao tirar do ar e no "Atualizar agora".
  *
- * A vitrine segue a linha da página (#496): se enquanto se escrevia a página saiu do ar, voltou ou
- * mudou de endereço, escreve de novo pelo estado atual. Quem muda o estado chama isto depois de
- * gravar, e quem escreveu com o estado velho percebe na releitura.
+ * A vitrine segue a linha da página (#496): se enquanto se escrevia a linha mudou (saiu do ar, voltou,
+ * endereço, endereços de entrada ou texto), escreve de novo pelo estado atual. Quem muda o estado chama
+ * isto depois de gravar, e quem escreveu com o estado velho percebe na releitura.
  */
 export async function sincronizarTudo(req: Request): Promise<{ imoveis: number }> {
   const conta = contaDoRequest(req);
@@ -180,7 +180,8 @@ export async function sincronizarTudo(req: Request): Promise<{ imoveis: number }
     const pagina = await paginaPublicada(req.dados!, conta);
     const r = await escreverVitrine(req, conta, pagina);
     const depois = await paginaPublicada(req.dados!, conta);
-    if (volta >= 3 || (depois?.endereco ?? null) === (pagina?.endereco ?? null)) return r;
+    // A linha inteira (datas viram texto igual): escreverVitrine não grava nela, então só outra chamada a muda.
+    if (volta >= 3 || JSON.stringify(depois) === JSON.stringify(pagina)) return r;
   }
 }
 
