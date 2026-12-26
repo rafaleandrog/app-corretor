@@ -162,7 +162,7 @@ window.tudo = () => {
 };
 `;
 
-export async function montar(pw: any) {
+export async function montar(pw: any, opcoesDaPagina: Record<string, unknown> = {}) {
   const pacote = await build({
     stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' },
     bundle: true,
@@ -174,7 +174,7 @@ export async function montar(pw: any) {
   });
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${pacote.outputFiles[0].text}</script></body></html>`;
   const navegador = await pw.chromium.launch();
-  const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
+  const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 }, ...opcoesDaPagina });
   const erros: string[] = [];
   pagina.on('pageerror', (e: Error) => erros.push(e.message));
   // Rejeição sem tratamento também chega como erro de console: nenhuma pode sobrar (nem a de ContaTrocada).
