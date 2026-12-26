@@ -11,15 +11,17 @@ de outra conta (proprietário, empreendimento, imóvel, documento) é recusado c
 
 ## Carteira
 
-No menu, **Imóveis** abre a **Carteira** na largura toda. No alto, quantos imóveis estão publicados e quantos são
-rascunho ("3 publicados. 1 rascunho."; com vendidos, "2 vendidos."). Imóvel novo entra pelo **Criar**, o botão do
+No menu, **Imóveis** abre a **Carteira** na largura toda. No alto, quantos imóveis estão ativos e quantos são
+rascunho ("3 ativos. 1 rascunho."; com vendidos, "2 vendidos."). Imóvel novo entra pelo **Criar**, o botão do
 alto de toda tela.
 
 **A fileira de filtros:**
 
 - **Busca** por nome, código, bairro ou cidade.
-- Os atalhos **Todos**, **Publicados** (os ativos), **Rascunhos** e **Vendidos**, um de cada vez. As demais
-  situações aparecem em Todos.
+- Os atalhos **Todos**, **Ativos**, **Rascunhos** e **Vendidos**, um de cada vez. As demais
+  situações aparecem em Todos. **Ativo** é a situação do imóvel, não o que está na sua Página: um imóvel ativo com a
+  autorização vencida ou com "Aparece na sua Página" desligado não aparece para o visitante (a ficha diz se ele está
+  na Página e por quê).
 - **Filtros**, com a contagem dos que estão em uso: **Quem vê** (na sua Página ou só você), **Tipo** e **Faixa de
   preço**. Imóvel sem preço não entra em faixa nenhuma.
 
