@@ -432,11 +432,11 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 ## 50. O Tab percorre a tela atrás da janela aberta (T3-06, #506)
 
-**Por quê:** com "Novo cliente" aberta (`urbi-janela`), o foco fica no corpo da página e o Tab passa pelas abas, pela busca e pelos filtros da tela de trás, cerca de 10 toques até chegar aos campos (QA da rodada 5, T3). A `urbi-janela` é não modal por contrato e "não prende o foco" (`ui-componentes-layout.md`, SDK 131). O `focar-ao-abrir` leva o foco ao primeiro controle, mas não o segura ali; para o `urbi-modal` montado à mão, o doc não descreve foco preso. É diferente do pedido 49, que trata só do foco inicial.
+**Por quê:** com "Novo cliente" aberta (um `urbi-modal`, `frontend/telas/novo-cliente.ts`), o foco fica no corpo da página e o Tab passa pelas abas, pela busca e pelos filtros da tela de trás, cerca de 10 toques até chegar aos campos (QA da rodada 5, T3). A seção do `urbi-modal` em `ui-componentes-layout.md` (SDK 131) não descreve foco preso; só a da `urbi-janela` dá a entender que há, ao dizer que ela, "ao contrário do `urbi-modal`", "não prende o foco". É diferente do pedido 49, que trata só do foco inicial.
 
 **Até lá:** o corretor clica ou toca no campo. O app não monta armadilha de foco própria.
 
-**Proposta mínima:** um opt-in que prenda o Tab dentro da janela enquanto ela estiver aberta (`prender-foco` na `urbi-janela`) e a garantia documentada de que o `urbi-modal` prende, como o menu da mensagem do `urbi-feed` já faz.
+**Proposta mínima:** o `urbi-modal` prender o Tab enquanto estiver aberto, mesmo quando o foco ainda está no corpo da página, e o doc garantir isso, como já faz para o menu da mensagem do `urbi-feed` (`ui-componentes-conteudo.md`). Vale para todos os modais do app. A `urbi-janela` fica como está: é não modal, e nela o Tab sai para a página por contrato.
 
 ## 51. Área de toque de 44 px nos primitivos, no celular (T3-07, #506)
 

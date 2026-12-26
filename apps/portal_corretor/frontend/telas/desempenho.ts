@@ -23,8 +23,8 @@ type Linha = Record<string, any>;
 // - à direita, o relatório aberto (Funil e conversão sem outro na URL), com o título, os chips de período,
 //   Comparar e origem (a Negociação não filtra por origem) e, embaixo dele, "O que melhorar" com [Ver os N
 //   clientes] (abre Clientes filtrado), as melhores origens e [Exportar CSV].
-// Os dados vivem no módulo (o relatório e o que vem embaixo leem a mesma resposta de `GET /numeros`); `aoAbrirNumeros`
-// relê a cada entrada e na troca de conta. Na URL: `?relatorio=` (o antigo `?item=` ainda vale),
+// Os dados vivem no módulo (o relatório e o que vem embaixo leem a mesma resposta de `GET /numeros`; o relatório
+// Negociação lê a de `GET /numeros/negociacao`); `aoAbrirNumeros` relê a cada entrada e na troca de conta. Na URL: `?relatorio=` (o antigo `?item=` ainda vale),
 // `?dias=`, `?origem=` e `?comparar=0`.
 
 const PERIODOS = [
