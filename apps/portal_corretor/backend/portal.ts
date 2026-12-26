@@ -159,24 +159,43 @@ export async function revogarIngresso(shell: RevogadorWh, webhook: string, ingre
   }
 }
 
+export type IngressoDoCliente = { webhook: string; ingresso_id: number };
+
 /**
- * Cliente removido: o portal e as seleções dele param de abrir (ingressos revogados e vitrine
- * apagada). Sem isso o link seguiria vivo e já não haveria ficha para revogá-lo.
+ * Cliente removido: o portal e as seleções dele param de abrir (acesso revogado e vitrine apagada), na
+ * transação da remoção. Devolve os ingressos de `wh` a revogar depois do COMMIT (`revogarIngressosDoCliente`): é
+ * chamada ao shell, que não se desfaz com a transação nem deve segurar as travas dela.
  */
-export async function encerrarAcessosDoCliente(dados: HelperDados, shell: RevogadorWh, conta: number, contatoId: number) {
+export async function encerrarAcessosDoCliente(dados: HelperDados, conta: number, contatoId: number): Promise<IngressoDoCliente[]> {
+  const ingressos: IngressoDoCliente[] = [];
   const agora = new Date().toISOString();
   const acessos = await dados.varrerTudo('acessos_cliente', { filtros: { conta_id: conta, contato_id: contatoId, 'revogado_em[nulo]': 'true' }, maximo: 20 });
   for (const a of acessos) {
-    if (a.ingresso_id) await revogarIngresso(shell, 'acao_cliente', a.ingresso_id);
+    if (a.ingresso_id) ingressos.push({ webhook: 'acao_cliente', ingresso_id: a.ingresso_id });
     await dados.atualizar('acessos_cliente', a.id, { revogado_em: agora });
   }
   const selecoes = await dados.varrerTudo('selecoes', { filtros: { conta_id: conta, contato_id: contatoId, 'revogada_em[nulo]': 'true' }, maximo: 500 });
   for (const s of selecoes) {
-    if (s.ingresso_id) await revogarIngresso(shell, 'reacao_selecao', s.ingresso_id);
+    if (s.ingresso_id) ingressos.push({ webhook: 'reacao_selecao', ingresso_id: s.ingresso_id });
     await dados.atualizar('selecoes', s.id, { revogada_em: agora });
     await apagarVitrine(dados, conta, 'selecao', s.id);
   }
   await apagarVitrine(dados, conta, 'portal', contatoId);
+  return ingressos;
+}
+
+/**
+ * Revoga no shell os ingressos do cliente que saiu. A remoção já valeu e a página dele já não abre: uma falha
+ * aqui vai para o log e não impede os outros (o que chegar por ele é ignorado, porque o cliente não existe mais).
+ */
+export async function revogarIngressosDoCliente(shell: RevogadorWh, ingressos: IngressoDoCliente[]) {
+  for (const i of ingressos) {
+    try {
+      await revogarIngresso(shell, i.webhook, i.ingresso_id);
+    } catch (e) {
+      console.warn(`[portal_corretor] ingresso ${i.ingresso_id} de ${i.webhook} não revogado: ${(e as Error).message}`);
+    }
+  }
 }
 
 /** Seleção que o cliente ainda pode abrir: enviada, não revogada, dentro da validade. */

@@ -10,6 +10,7 @@ import {
   contextoPeca,
   FORMATOS,
   imovelParaArte,
+  recusasDeTexto,
   INSTRUCAO_PECA,
   legendaComCreci,
   MARCA_PADRAO,
@@ -32,7 +33,7 @@ import { autorizacaoVigente, type Autorizacao } from '../comum/imoveis';
 import { fracao } from '../comum/numeros';
 import { mesCorrente } from './numeros';
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
-import { uploadRecusado } from './imoveis';
+import { relerSemMudanca, uploadRecusado } from './imoveis';
 import { contaDoRequest, origemPublica, paginaPublicada, ressincronizarMarca } from './vitrine';
 import { publicarEvento } from './eventos';
 
@@ -44,7 +45,8 @@ export const estudioRotas: Router = Router();
 guardarCorretor(estudioRotas, ['/estudio']);
 
 const TTL = 3600;
-const texto = (v: unknown, limite: number) => (typeof v === 'string' ? v.trim().slice(0, limite) : '');
+// Sem corte: o que passa do limite é recusado antes (`recusasDeTexto`, #501).
+const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const hoje = (req: Request) => new Date().toLocaleDateString('sv-SE', { timeZone: req.contexto?.fuso || 'America/Sao_Paulo' });
 
 async function url(req: Request, arquivo: number | null | undefined): Promise<string | null> {
@@ -346,7 +348,9 @@ estudioRotas.get(
 estudioRotas.post(
   '/estudio/pedido',
   assincrono(async (req, res) => {
-    const pedido = texto(req.body?.pedido, 1000);
+    const pedido = texto(req.body?.pedido);
+    const longos = recusasDeTexto({ pedido });
+    if (longos.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira os textos.', longos);
     const objetivo = (OBJETIVOS as readonly string[]).includes(req.body?.objetivo) ? (req.body.objetivo as Objetivo) : 'destaque';
     const formatos = [...new Set((Array.isArray(req.body?.formatos) ? req.body.formatos : []).filter((f: unknown) => (FORMATOS as readonly string[]).includes(f as string)))] as Formato[];
     if (!formatos.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Escolha ao menos um formato.');
@@ -379,7 +383,9 @@ estudioRotas.post(
     const imovel = await imovelDaPeca(req, iid);
     if (!imovel) return erro(res, 422, 'DADOS_INVALIDOS', 'Imóvel não encontrado.');
     const objetivo = (OBJETIVOS as readonly string[]).includes(req.body?.objetivo) ? (req.body.objetivo as Objetivo) : 'novo_imovel';
-    const pedido = texto(req.body?.pedido, 1000) || pedidoPadraoDoPacote(objetivo);
+    const longos = recusasDeTexto({ pedido: req.body?.pedido });
+    if (longos.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira os textos.', longos);
+    const pedido = texto(req.body?.pedido) || pedidoPadraoDoPacote(objetivo);
     const criadas: Record<string, any>[] = [];
     let usouIa = false;
     for (const formato of ['post_1x1', 'carrossel', 'story'] as Formato[]) {
@@ -401,6 +407,22 @@ const campos = (p: Record<string, any>, arquivos: number) => ({ formato: p.forma
 async function pecaOu404(req: Request) {
   const pid = id(req.params.id);
   return pid ? req.dados!.buscar('pecas', pid) : null;
+}
+
+/**
+ * Grava a edição de textos decidindo pelo estado que a linha tem agora, com ela travada: a aprovada no meio-tempo volta a
+ * rascunho; a agendada, em publicação ou publicada não muda.
+ */
+async function gravarEdicao(req: Request, pecaId: number, mudar: Record<string, unknown>) {
+  return req.dados!.transaction(async (trx) => {
+    const viva = await trx.buscar('pecas', pecaId, { travar: true });
+    if (!viva) return 'sumiu' as const;
+    if (['agendada', 'publicando', 'publicada'].includes(viva.estado)) return 'travada' as const;
+    // Texto novo pede nova aprovação, inclusive na peça que falhou ao publicar (estava aprovada).
+    const volta = ['aprovada', 'rejeitada', 'erro'].includes(viva.estado) ? { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null } : {};
+    const tudo = { ...mudar, ...volta };
+    return { salva: Object.keys(tudo).length ? await trx.atualizar('pecas', pecaId, tudo) : viva };
+  });
 }
 
 /** Ficha da peça: textos, arquivos, o imóvel e as checagens. */
@@ -432,13 +454,11 @@ estudioRotas.post(
     const imovel = await imovelDaPeca(req, p.imovel_id ?? null);
     const t = await textos(req, p.pedido ?? '', imovel?.arte ?? null, p.objetivo, p.formato);
     if (!t.ia) return erro(res, 503, 'IA_INDISPONIVEL', 'A IA não está disponível agora.');
-    // A IA demora: o estado vale o de AGORA (outra aba pode ter aprovado, agendado ou publicado enquanto escrevia).
-    const atual = await pecaOu404(req);
-    if (!atual) return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
-    if (['agendada', 'publicando', 'publicada'].includes(atual.estado)) return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
-    const mudar: Record<string, unknown> = { legenda: t.textos.legenda, hashtags: t.textos.hashtags.join(' ') };
-    if (['aprovada', 'rejeitada', 'erro'].includes(atual.estado)) Object.assign(mudar, { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null });
-    res.json(await req.dados!.atualizar('pecas', p.id, mudar));
+    // A IA demora: `gravarEdicao` decide pelo estado de agora (outra aba pode ter aprovado, agendado ou publicado).
+    const r = await gravarEdicao(req, p.id, { legenda: t.textos.legenda, hashtags: t.textos.hashtags.join(' ') });
+    if (r === 'sumiu') return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
+    if (r === 'travada') return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
+    res.json(r.salva);
   }),
 );
 
@@ -450,15 +470,18 @@ estudioRotas.patch(
     if (!p) return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
     if (['agendada', 'publicando', 'publicada'].includes(p.estado)) return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
     const c = req.body ?? {};
+    const longos = recusasDeTexto({ titulo: c.titulo, chamada: c.chamada, legenda: c.legenda, hashtags: c.hashtags, destaques: c.destaques });
+    if (longos.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira os textos.', longos);
     const mudar: Record<string, unknown> = {};
-    if ('titulo' in c) mudar.titulo = texto(c.titulo, 80) || p.titulo;
-    if ('chamada' in c) mudar.chamada = texto(c.chamada, 120) || null;
-    if ('legenda' in c) mudar.legenda = texto(c.legenda, 2200) || null;
-    if ('hashtags' in c) mudar.hashtags = texto(c.hashtags, 600) || null;
-    if ('destaques' in c) mudar.destaques = (Array.isArray(c.destaques) ? c.destaques : []).map((d: unknown) => texto(d, 24)).filter(Boolean).slice(0, 4);
-    // Texto novo pede nova aprovação, inclusive na peça que falhou ao publicar (estava aprovada).
-    if (['aprovada', 'rejeitada', 'erro'].includes(p.estado)) Object.assign(mudar, { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null });
-    res.json(await req.dados!.atualizar('pecas', p.id, mudar));
+    if (texto(c.titulo)) mudar.titulo = texto(c.titulo);
+    if ('chamada' in c) mudar.chamada = texto(c.chamada) || null;
+    if ('legenda' in c) mudar.legenda = texto(c.legenda) || null;
+    if ('hashtags' in c) mudar.hashtags = texto(c.hashtags) || null;
+    if ('destaques' in c) mudar.destaques = (Array.isArray(c.destaques) ? c.destaques : []).map(texto).filter(Boolean);
+    const r = await gravarEdicao(req, p.id, mudar);
+    if (r === 'sumiu') return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
+    if (r === 'travada') return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
+    res.json(r.salva);
   }),
 );
 
@@ -512,7 +535,15 @@ estudioRotas.post(
     const comCreci = legendaComCreci(p.legenda ?? null, p.hashtags ?? null, meuCreci);
     const checagem = checarPeca({ ...campos(p, arquivos.total), legenda: comCreci.legenda || null }, { creci: meuCreci, imovel: !!p.imovel_id, autorizacaoVigente: !!imovel?.vigente });
     if (!checagem.ok) return erro(res, 422, 'CHECAGEM_PENDENTE', 'Antes de aprovar, resolva:', checagem.pendencias);
-    const aprovada = await req.dados!.atualizar('pecas', p.id, { estado: 'aprovada', legenda: comCreci.legenda || null, aprovada_em: new Date().toISOString(), aprovada_por_id: req.contexto!.usuario.id });
+    // Vale só sobre a peça que foi checada (#501): com a linha travada, qualquer mudança desde a leitura recusa. Assim uma
+    // edição salva nesse meio-tempo não é desfeita, e de duas aprovações juntas sai uma, com um aviso de peça pronta.
+    const aprovada = await req.dados!.transaction(async (trx) => {
+      const viva = await relerSemMudanca(trx, 'pecas', p);
+      if (viva === 'sumiu' || viva === 'mudou') return viva;
+      return trx.atualizar('pecas', p.id, { estado: 'aprovada', ...(comCreci.legenda !== (p.legenda ?? '') ? { legenda: comCreci.legenda } : {}), aprovada_em: new Date().toISOString(), aprovada_por_id: req.contexto!.usuario.id });
+    });
+    if (aprovada === 'sumiu') return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
+    if (aprovada === 'mudou') return erro(res, 409, 'PECA_MUDOU', 'A peça mudou ou já foi aprovada. Confira a situação dela.');
     await publicarEvento(req, 'peca_pronta', { peca_id: Number(p.id), imovel_id: p.imovel_id ? Number(p.imovel_id) : null });
     res.json({ ...aprovada, avisos: comCreci.aviso ? [...checagem.avisos, comCreci.aviso] : checagem.avisos });
   }),

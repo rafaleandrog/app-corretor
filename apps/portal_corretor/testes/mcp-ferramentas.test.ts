@@ -70,7 +70,7 @@ const EXTRAS = {
 };
 const corretor = (usuario: number, conta: number): Ator => ({ usuario, conta, papeis: ['corretor'], extras: EXTRAS });
 
-type Ids = { contato: number; outro_contato: number; negocio: number; atividade: number; visita: number; imovel: number; empreendimento: number; peca: number; envio: number; conversa: number; negociacao: number };
+type Ids = { contato: number; outro_contato: number; negocio: number; atividade: number; visita: number; imovel: number; outro_imovel: number; empreendimento: number; peca: number; envio: number; conversa: number; negociacao: number };
 
 const ok = (r: { status: number; corpo: any }, o_que: string) => {
   assert.ok(r.status >= 200 && r.status < 300, `semente: ${o_que} → ${r.status} ${JSON.stringify(r.corpo)}`);
@@ -84,12 +84,13 @@ async function semearConta(banco: BancoFalso, usuario: number, conta: number, ro
     const outro = ok(await chamar('POST', '/contatos', { nome: `Proprietário ${rotulo}`, telefone: `+55619${tel}0002`, papeis: 'proprietario' }), 'outro contato');
     const empreendimento = ok(await chamar('POST', '/empreendimentos', { nome: `Residencial ${rotulo}` }), 'empreendimento');
     const imovel = ok(await chamar('POST', '/imoveis', { tipo: 'apartamento', titulo: `Apto ${rotulo}`, bairro: 'Asa Sul', cidade: 'Brasília', uf: 'DF', preco: 1_500_000 }), 'imóvel');
+    const semNegociacao = ok(await chamar('POST', '/imoveis', { tipo: 'casa', titulo: `Casa ${rotulo}`, bairro: 'Lago Sul', cidade: 'Brasília', uf: 'DF' }), 'outro imóvel');
     const negocio = ok(await chamar('POST', '/negocios', { contato_id: contato.id, titulo: `Compra ${rotulo}`, imovel_id: imovel.id }), 'negócio');
     const quando = new Date(Date.now() + 86_400_000).toISOString();
     const atividade = ok(await chamar('POST', '/atividades', { titulo: `Ligar ${rotulo}`, quando, tipo: 'ligacao', contato_id: contato.id }), 'atividade');
     const visita = ok(await chamar('POST', '/atividades', { titulo: `Visita ${rotulo}`, quando, tipo: 'visita', contato_id: contato.id, imovel_id: imovel.id }), 'visita');
     const conversa = ok(await chamar('POST', '/conversas', { contato_id: contato.id }), 'conversa').conversa;
-    return { contato: contato.id, outro_contato: outro.id, negocio: negocio.id ?? negocio.negocio?.id, atividade: atividade.id ?? atividade.atividade?.id, visita: visita.id ?? visita.atividade?.id, imovel: imovel.id, empreendimento: empreendimento.id, conversa: conversa.id };
+    return { contato: contato.id, outro_contato: outro.id, negocio: negocio.id ?? negocio.negocio?.id, atividade: atividade.id ?? atividade.atividade?.id, visita: visita.id ?? visita.atividade?.id, imovel: imovel.id, outro_imovel: semNegociacao.id, empreendimento: empreendimento.id, conversa: conversa.id };
   });
   // Peça do Estúdio, envio e negociação com mandato: direto no banco da conta (o caminho pela API pede
   // IA, autorização de venda vigente e proposta; o que se testa aqui é a leitura e o isolamento). O BancoFalso
@@ -124,8 +125,8 @@ const RECURSO_DO_CAMINHO: Record<string, keyof Ids> = {
   contatos: 'contato', negocios: 'negocio', atividades: 'atividade', imoveis: 'imovel', empreendimentos: 'empreendimento', pecas: 'peca', conversas: 'conversa',
 };
 
-/** Ferramenta que pede outro registro: remover contato com negócio aberto é recusado (409), então remove o sem negócio. */
-const ID_DA_FERRAMENTA: Record<string, keyof Ids> = { contato_remover: 'outro_contato' };
+/** Ferramenta que pede outro registro: remover contato com negócio aberto, ou imóvel em negociação (#493), é recusado (409), então remove o que está livre. */
+const ID_DA_FERRAMENTA: Record<string, keyof Ids> = { contato_remover: 'outro_contato', imovel_remover: 'outro_imovel' };
 
 function caminhoCom(caminho: string, ids: Ids, ferramenta = '') {
   const partes = caminho.split('/');

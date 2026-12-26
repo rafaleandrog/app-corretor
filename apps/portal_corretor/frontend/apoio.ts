@@ -305,6 +305,21 @@ export function idDaDuplicata(e: unknown): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
+/**
+ * Remover foi recusado (#493)? Se o registro está numa negociação em andamento (`NEGOCIACAO_ABERTA`, com o id dela em
+ * `detalhes[0]`), a recusa oferece abri-la e devolve o id quando o corretor aceita. As outras recusas são só o aviso.
+ */
+export async function recusaAoRemover(e: unknown): Promise<number | null> {
+  const falha = (e ?? {}) as { codigo?: string; detalhes?: unknown[] };
+  const id = falha.codigo === 'NEGOCIACAO_ABERTA' ? Number(falha.detalhes?.[0]) : NaN;
+  const recusa = { titulo: 'Não foi possível remover', mensagem: mensagemDeErro(e) };
+  if (!(Number.isInteger(id) && id > 0)) {
+    await urbiVerso.alertar({ ...recusa, tipo: 'erro' });
+    return null;
+  }
+  return (await urbiVerso.confirmar({ ...recusa, rotuloConfirmar: 'Abrir a negociação', rotuloCancelar: 'Agora não' })) ? id : null;
+}
+
 /** A mensagem do formulário reaberto: o erro primeiro e, embaixo, a explicação que o formulário já tinha. */
 export function mensagemDaRecusa(e: unknown, original?: string): string {
   const erro = `Não foi possível salvar: ${fraseDoErro(e)} Confira e tente de novo.`;

@@ -192,7 +192,16 @@ novo** e os outros seguem.
   - **Privacidade:** o **consentimento** (registrar ou revogar), **Exportar os dados** (a planilha dos contatos da
     conta) e **Remover o cliente** (o contato sai das listas, mas não é apagado). Quem pediu contato pelo formulário da
     página aparece como "Declarou o consentimento na sua página": a declaração não vale como consentimento até você
-    confirmar com o cliente e tocar em **Registrar o consentimento**. Contato com negócio em andamento não pode ser removido: encerre o negócio antes.
+    confirmar com o cliente e tocar em **Registrar o consentimento**. Contato com negócio ou negociação em andamento não pode ser removido: encerre antes (na
+    negociação, o aviso traz **Abrir a negociação**).
+
+**O que acontece ao remover um cliente.** Tudo de uma vez, ou nada: as atividades por fazer dele são **canceladas**, a
+conversa é **arquivada**, o que esperava a sua decisão em Para você é **encerrado** e o portal e as seleções param de
+abrir. Nada é apagado: o que já foi feito continua no histórico, que ganha a linha "Cliente removido" com o que foi fechado.
+Quem administra o app pode restaurar o cliente na **Lixeira** da plataforma: ele volta com o cadastro e o histórico, mas as
+atividades continuam canceladas, a conversa arquivada (reabre sozinha se ele escrever), as decisões encerradas e os links
+revogados; marque e envie de novo o que ainda valer. O que ficou aberto de clientes removidos antes desta regra não aparece
+mais no Início, na agenda, em Conversas nem em Para você, e não entra nas contagens.
 
 **À direita, o que fazer** (no celular, o Próximo passo abre a tela e os outros dois ficam no fim):
 
@@ -364,12 +373,12 @@ cliente) fica na ficha do imóvel; numa visita marcada sem imóvel, o retorno va
 do cliente.
 
 **Para quem desenvolve:** `GET /atividades?status=&de=&ate=&contato_id=` devolve cada atividade com
-`contato_nome` e, na visita, `imovel_id` e `imovel_codigo`; `contato_id` que não é um id responde 422.
+`contato_nome` e, na visita, `imovel_id` e `imovel_codigo` (atividade de cliente removido não vem nem conta no `total`; a sem cliente vem); `contato_id` que não é um id responde 422.
 
 **Lembrete de visita:** um dia antes de cada visita pendente (ou no prazo escolhido em Ajustes ›
 Avisos, na regra "Visita marcada"), você recebe uma notificação na plataforma com a visita, a hora, o
 cliente e o local. Clicar nela abre o Início na agenda dos próximos 14 dias.
-- Visita feita, cancelada ou removida antes da hora não gera lembrete.
+- Visita feita, cancelada ou removida antes da hora não gera lembrete (remover o cliente cancela as visitas dele).
 - Visita marcada para dali a menos tempo que o prazo também não gera.
 - Mudar o prazo ou desligar a regra "Visita marcada" (em Ajustes › Avisos) vale na hora para os lembretes que ainda não saíram; com outro
   prazo, as visitas já marcadas ficam sem lembrete, e as próximas usam o prazo novo.

@@ -5,7 +5,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
 import { ref } from 'lit/directives/ref.js';
 import type { CampoFormulario, UrbiVersoAPI } from '@urbiverso/sdk';
-import { FERRAMENTA, FERRAMENTAS_NA_TELA, MAX_SLIDES, ROTULO_FORMATO, ROTULO_OBJETIVO, type Ferramenta, type Formato, type Objetivo } from '../../comum/estudio';
+import { contadorDaLegenda, FERRAMENTA, FERRAMENTAS_NA_TELA, MAX_SLIDES, ROTULO_FORMATO, ROTULO_OBJETIVO, type Ferramenta, type Formato, type Objetivo } from '../../comum/estudio';
 import { AVISO_CRECI } from '../../comum/conta';
 import { diaCivil, horaNoFuso, somarDias } from '../../comum/fuso';
 import { instanteEscolhido } from '../../comum/tarefa';
@@ -858,7 +858,9 @@ export class Estudio {
       gesto: this.comoGesto(),
       aviso: null,
       salvar: async (v) => {
-        const corpo = { ...v, destaques: String(v.destaques ?? '').split(',').map((d) => d.trim()).filter(Boolean) };
+        // Destaques que não mudaram vão como estão: um deles com vírgula se partiria em dois e a rota recusaria (#501).
+        const { destaques, ...resto } = v;
+        const corpo = destaques === (p.destaques ?? []).join(', ') ? resto : { ...resto, destaques: String(destaques ?? '').split(',').map((d) => d.trim()).filter(Boolean) };
         try {
           const salva = await this.esperar(enviar('PATCH', `/estudio/pecas/${p.id}`, corpo));
           mudaram();
@@ -914,6 +916,8 @@ export class Estudio {
     } catch (e) {
       if (e instanceof InstanciaEncerrada) throw e;
       await this.avisarFalha('Não foi possível concluir', e, aoReler);
+      // Outra aba ou outro toque chegou antes: a tela mostra como a peça ficou.
+      if ((e as { codigo?: string })?.codigo === 'PECA_MUDOU') await this.carregar();
       throw cancelado();
     }
     await this.concluido(r, sucesso);
@@ -1312,13 +1316,15 @@ export class Estudio {
     const salva = String(p.legenda ?? '');
     const valor = travada ? salva : (this.legendas[p.id] ?? salva);
     const sujo = valor !== salva;
+    const contador = travada ? null : contadorDaLegenda(valor, p.hashtags ?? null);
     // O tema livre que a IA não leu fica à vista, para o corretor escrever a partir dele.
     const tema = !travada && !p.imovel_id && !p.gerada_por_ia ? String(p.pedido ?? '').trim() : '';
     return html`<urbi-card titulo="Legenda" icone="fa-solid fa-align-left">
       <urbi-stack>
         ${tema ? html`<urbi-prosa papel="secundario">Seu tema: “${tema}”. Esta peça foi criada sem a IA: confira se os textos falam dele.</urbi-prosa>` : nothing}
-        <urbi-textarea label="Legenda" rows="4" auto-resize max-rows="14" .valor=${valor} ?desabilitado=${travada || !!this.trabalhando}
+        <urbi-textarea label="Legenda" rows="4" auto-resize max-rows="14" .valor=${valor} .erro=${contador?.erro ? contador.texto : ''} ?desabilitado=${travada || !!this.trabalhando}
           @urbi:input-change=${(e: CustomEvent) => this.editarLegenda(p, String(e.detail?.valor ?? ''))}></urbi-textarea>
+        ${contador && !contador.erro ? html`<urbi-prosa papel="dica">${contador.texto}</urbi-prosa>` : nothing}
         ${p.hashtags ? html`<urbi-prosa papel="dica">${p.hashtags}</urbi-prosa>` : nothing}
         <urbi-linha quebrar alinhar="centro">
           ${travada
@@ -1336,14 +1342,16 @@ export class Estudio {
 
   private editarLegenda(p: Peca, valor: string) {
     const salva = String(p.legenda ?? '');
-    const antes = (this.legendas[p.id] ?? salva) !== salva;
+    const anterior = this.legendas[p.id] ?? salva;
+    const antes = anterior !== salva;
+    const contadorAntes = contadorDaLegenda(anterior, p.hashtags ?? null)?.texto;
     // Voltou ao texto da peça: o rascunho some (um rascunho igual ao original esconderia o que o servidor mudar depois).
     if (valor === salva) {
       const { [p.id]: _igual, ...resto } = this.legendas;
       this.legendas = resto;
     } else this.legendas = { ...this.legendas, [p.id]: valor };
-    // Só redesenha quando o "Salvar" muda de estado: o campo não perde o cursor a cada tecla.
-    if (antes !== (valor !== salva)) this.redesenhar();
+    // Só redesenha quando o "Salvar" muda de estado ou o contador muda: o campo não perde o cursor a cada tecla.
+    if (antes !== (valor !== salva) || contadorAntes !== contadorDaLegenda(valor, p.hashtags ?? null)?.texto) this.redesenhar();
   }
 
   private descartarLegenda(p: Peca) {

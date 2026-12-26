@@ -18,7 +18,7 @@ import { linkWhatsapp } from '../../comum/pagina';
 import { prazoCurto, type Prazo } from '../../comum/prazo';
 import { instanteEscolhido, quandoCurto, quandoDaTarefa } from '../../comum/tarefa';
 import { diaCivil, horaNoFuso } from '../../comum/fuso';
-import { abaDaUrl, abaNaUrl, baixarContatos, chamarApi, chip, contaDeTrabalho, ContaTrocada, seNaoContaTrocada, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, mensagemDeErro, noCelular, opcoes, opcoesChip, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil, type Acao, type Gesto } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, baixarContatos, chamarApi, chip, contaDeTrabalho, ContaTrocada, seNaoContaTrocada, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, mensagemDeErro, noCelular, opcoes, opcoesChip, recusaAoRemover, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil, type Acao, type Gesto } from '../apoio.js';
 import type { AcaoCabecalho, Cabecalho } from '../cabecalho.js';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoErro, estadoTela } from '../estados.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
@@ -765,15 +765,18 @@ export class FichaContato {
 
   private async removerNaConta() {
     // Confirmado depois da troca de conta: nenhum PATCH sai (com o `X-Conta` da nova), nem alerta, nem navegação.
-    const ok = await this.vida.esperar(urbiVerso.confirmar({ titulo: 'Remover contato', mensagem: 'O contato sai da sua lista. O histórico fica guardado.', rotuloConfirmar: 'Remover', perigo: true }));
+    const ok = await this.vida.esperar(urbiVerso.confirmar({ titulo: 'Remover contato', mensagem: 'O contato sai da sua lista. As atividades por fazer são canceladas, a conversa é arquivada, as decisões pendentes sobre ele são encerradas, e o portal e as seleções dele param de abrir. O histórico fica guardado.', rotuloConfirmar: 'Remover', perigo: true }));
     if (!ok) return;
     try {
       await this.vida.esperar(enviar('PATCH', `/contatos/${this.contatoId}/remover`, {}));
       // A lista recarrega sem ele, e a ficha fecha (sai o `?item=`).
       urbiVerso.navegarSub('/clientes');
+      // As atividades dele foram canceladas junto (#493): Início e agenda releem.
+      anunciarAtividade(null);
     } catch (e) {
       if (this.vida.encerrado(e)) return;
-      await urbiVerso.alertar({ titulo: 'Não foi possível remover', mensagem: mensagemDeErro(e), tipo: 'erro' });
+      const negociacao = await recusaAoRemover(e);
+      if (negociacao && this.vida.vivo()) abrirNegociacao(negociacao);
     }
   }
 

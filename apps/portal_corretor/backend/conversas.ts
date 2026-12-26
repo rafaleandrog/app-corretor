@@ -19,6 +19,7 @@ import {
   type TipoMensagem,
 } from '../comum/conversas';
 import { marcarPrimeiroContato } from './primeiro-contato';
+import { contatosRemovidos, listarSemRemovidos } from './removidos';
 
 // Conversas (spec 11.1 P02, 6.5; D-116): uma conversa por cliente, alimentada pelas mensagens do Portal
 // do Cliente (listener em publico.ts), pelos envios (envios.ts, cliente.ts) e pelo que o corretor manda
@@ -271,14 +272,16 @@ conversasRotas.get(
     // A caixa mostra as LIMITE_CAIXA conversas mais recentes; acima disso a resposta avisa (`limite_atingido`),
     // os filtros e as contagens valem sobre essa janela, e a BUSCA vai ao banco: uma conversa antiga entra
     // pelo contato (nome, telefone, imóvel enviado) mesmo fora da janela.
-    const r = await dados.listar('conversas', { ordenar: 'ultima_mensagem_em', ordem: 'desc', por_pagina: LIMITE_CAIXA });
+    // A de cliente removido não entra na janela, nas contagens nem na busca (#493).
+    const fora = await contatosRemovidos(dados);
+    const r = await listarSemRemovidos(dados, 'conversas', { ordenar: 'ultima_mensagem_em', ordem: 'desc', por_pagina: LIMITE_CAIXA }, fora);
     const janela: Linha[] = r.dados;
     const limiteAtingido = r.total > janela.length;
     const contatosDaBusca = q ? await contatosQueCasam(dados, q) : null;
     const todas: Linha[] = [...janela];
     if (contatosDaBusca?.size) {
       const vistas = new Set(janela.map((c) => Number(c.id)));
-      const extras = await dados.listar('conversas', { filtros: { contato_id: [...contatosDaBusca].join(',') }, ordenar: 'ultima_mensagem_em', ordem: 'desc', por_pagina: LIMITE_CAIXA });
+      const extras = await listarSemRemovidos(dados, 'conversas', { filtros: { contato_id: [...contatosDaBusca].join(',') }, ordenar: 'ultima_mensagem_em', ordem: 'desc', por_pagina: LIMITE_CAIXA }, fora);
       for (const c of extras.dados as Linha[]) if (!vistas.has(Number(c.id))) todas.push(c);
       // A lista continua da mais recente para a mais antiga, com as de fora da janela no lugar delas.
       todas.sort((a, b) => (iso(b.ultima_mensagem_em) ?? '').localeCompare(iso(a.ultima_mensagem_em) ?? ''));

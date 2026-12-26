@@ -35,7 +35,7 @@ import { resumoDaMensagem } from '../comum/conversas';
 import { assincrono, erro, id, MENSAGEM_SEM_CONTA, semConta } from './acesso';
 import { aberta, clienteComNegocioAberto, idsDoCliente, marca, negociacaoDaConta, planoDoAgente, type NovoEnvelope, type Plano as PlanoDoApp } from './envelope';
 import { registrarMensagem } from './conversas';
-import { mandatoVigente, paraMotor, paraResumo, portalDa, publicar as publicarNegociacao } from './negociacao';
+import { mandatoVigente, paraMotor, paraResumo, portalDa, publicar as publicarNegociacao, semImovel } from './negociacao';
 import { envioAutomatico, estadoTravado, fonteDaEstimativa, gravarEnvioAutomatico, permitidosDe, respostaGuardavel } from './negociador';
 import { MOTIVO_CADEADO } from '../comum/agentes';
 import { diaCivil } from '../comum/fuso';
@@ -955,6 +955,8 @@ const MOTIVO_ABAIXO_DO_LIMITE = 'A contraproposta sugerida passa do limite combi
 const MOTIVO_PROPOSTA_DEPOIS = 'Chegou outra proposta depois deste pedido: o Negociador respondeu a uma situação que mudou. Quem decide é você.';
 /** Folga de relógio na guarda da proposta do vendedor depois do pedido. */
 const FOLGA_RELOGIO_MS = 5_000;
+/** #493: negociação de imóvel já removido não recebe proposta; o corretor a encerra. */
+const MOTIVO_SEM_IMOVEL = 'O imóvel desta negociação foi removido: encerre a negociação.';
 const MOTIVO_TEXTO_DO_ENVIO = 'O texto que sairia ao cliente citaria um valor sigiloso do mandato: quem decide é você.';
 
 type DesfechoPersona =
@@ -996,6 +998,7 @@ async function movimentoDaPersona(
     return Number.isFinite(em) && (p.direcao === 'vendedor' ? em >= desde - FOLGA_RELOGIO_MS : em > desde);
   };
   if (!motivo && Number.isFinite(desde) && agora.linhas.some(mudou)) motivo = MOTIVO_PROPOSTA_DEPOIS;
+  if (!motivo && (await semImovel(trx, viva))) motivo = MOTIVO_SEM_IMOVEL;
   // A validade da contraproposta: a do movimento, ou a padrão do mandato (como na aprovação do corretor).
   const validade_horas = cp?.validade_horas ?? agora.mandato?.validade_contraproposta_horas ?? null;
   const envio = !motivo && cp?.valor_c ? envioAutomatico({ ...cp, validade_horas }, agora.mandato, agora.propostas, (await trx.buscar('contatos', Number(viva.contato_id)))?.nome) : null;

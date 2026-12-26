@@ -83,6 +83,9 @@ export function vezDe(n: { estado: string; conduzida_por: string }, negociadorHu
   }
 }
 
+/** O imóvel como a lista e o cabeçalho dizem; o que já saiu da carteira tem frase no lugar do nome vazio (#493). */
+const imovelDe = (n: Linha): string | null => n.imovel_titulo ?? n.imovel_codigo ?? (n.imovel_removido ? 'Imóvel removido' : null);
+
 /** Filtros da lista (P15): `?neg=` no endereço; sem ele, as em andamento. `vez`: a rota filtra só o estado, e a tela, a vez. */
 const FILTROS: { id: string; rotulo: string; estados: string; vez?: Vez }[] = [
   { id: 'andamento', rotulo: 'Em andamento', estados: 'ativa,aguardando_corretor,aguardando_cliente,aguardando_proprietario,pausada' },
@@ -908,7 +911,7 @@ export class PcNegociacoesLista extends LitElement {
   private colunas() {
     const rodada = (n: Linha) => [n.rodadas ? `rodada ${n.rodadas}` : '', n.ultima_rodada_em ? haQuanto(n.ultima_rodada_em) : ''].filter(Boolean).join(' · ');
     return [
-      { id: 'negociacao', label: 'Negociação', render: (n: Linha) => quemE(n.contato_nome ?? 'Cliente', n.imovel_titulo ?? n.imovel_codigo ?? n.codigo ?? '', deOndeVoltou('negociacoes', Number(n.id))) },
+      { id: 'negociacao', label: 'Negociação', render: (n: Linha) => quemE(n.contato_nome ?? 'Cliente', imovelDe(n) ?? n.codigo ?? '', deOndeVoltou('negociacoes', Number(n.id))) },
       { id: 'oferta', label: 'Última oferta', render: (n: Linha) => html`<urbi-stack><urbi-prosa>${n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'Sem oferta'}</urbi-prosa>${rodada(n) ? html`<urbi-prosa papel="dica">${rodada(n)}</urbi-prosa>` : nothing}</urbi-stack>` },
       { id: 'vez', label: 'A vez é de', render: (n: Linha) => this.selo(n) },
       { id: 'prazo', label: 'Prazo', render: (n: Linha) => { const p = this.prazoDe(n); return p === nothing ? html`<urbi-prosa papel="dica">—</urbi-prosa>` : p; } },
@@ -919,7 +922,7 @@ export class PcNegociacoesLista extends LitElement {
   private linha = (n: Linha) =>
     linhaNoCelular(
       n.contato_nome ?? 'Cliente',
-      [n.imovel_titulo ?? n.imovel_codigo ?? n.codigo, n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'sem oferta'].filter(Boolean).join(' · '),
+      [imovelDe(n) ?? n.codigo, n.ultima_oferta_c ? reaisCompactos(n.ultima_oferta_c) : 'sem oferta'].filter(Boolean).join(' · '),
       html`${this.prazoDe(n)}${this.selo(n)}`,
       deOndeVoltou('negociacoes', Number(n.id)),
     );
@@ -990,8 +993,9 @@ export function cabecalhoDaNegociacao(id: number): Pick<Cabecalho, 'titulo' | 's
   const n = aberta?.n;
   const d = n?.s.detalhe;
   if (!n || !d || n.id !== id || !n.emUso || aberta!.conta !== contaDeTrabalho()) return { titulo: 'Negociação' };
-  const imovel: string | null = d.imovel_titulo ?? d.imovel_codigo ?? null;
-  const quemE = [d.contato_nome, imovel].filter(Boolean) as string[];
+  const imovel: string | null = imovelDe(d);
+  // Sem o cliente também, "Imóvel removido" não diria qual é: fica o código.
+  const quemE = (!d.contato_nome && d.imovel_removido ? [] : [d.contato_nome, imovel]).filter(Boolean) as string[];
   // No celular o título fica só com o nome, e o imóvel abre a frase.
   const curto = noCelular() && quemE.length === 2;
   const vez = vezNaPagina(d, soNegociador());
