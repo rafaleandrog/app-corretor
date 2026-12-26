@@ -129,6 +129,18 @@ test('Dados do imóvel (ficha): o 54º é achado e gravado; o atual aparece mesm
     assert.equal(await ev(`window.enviados[0][2].proprietario_id`), 54);
   }));
 
+test('Dados do imóvel (ficha): tirar o proprietário manda null e, recusado, o diálogo reabre vazio', (t) =>
+  abrir(t, '/imoveis', async (ev, espera) => {
+    await ev(`window.DONO_GRAVADO = { proprietario_id: 53, proprietario_nome: 'Dono 53' }; window.ficha()`);
+    await espera();
+    await ev(`window.recusar = true; window.responder = (o) => window.pedidos.length === 1
+        ? { ...Object.fromEntries(o.campos.map((c) => [c.nome, c.valor ?? ''])), proprietario_id: null } : null;
+      void window.el.editar()`);
+    await espera();
+    assert.deepEqual(await ev(`window.enviados.map((e) => [e[0], e[2].proprietario_id])`), [['PATCH', null]]);
+    assert.deepEqual(await ev(`[window.pedidos.length, !window.campo(1).valor, !window.campo(1).rotuloValor]`), [2, true, true]);
+  }));
+
 test('Novo imóvel: o 54º é achado e gravado; a escolha não se perde ao buscar de novo', (t) =>
   abrir(t, '/imoveis/novo?item=7', async (ev, espera) => {
     await ev(`window.novo()`);
@@ -141,6 +153,20 @@ test('Novo imóvel: o 54º é achado e gravado; a escolha não se perde ao busca
     await ev(`window.todos('urbi-botao').find((b) => b.textContent.trim() === 'Salvar rascunho').click()`);
     await espera();
     assert.equal(await ev(`window.enviados.find((e) => e[0] === 'PATCH')[2].proprietario_id`), 54);
+  }));
+
+test('Novo imóvel retomado: tirar o proprietário grava null e o campo fica vazio', (t) =>
+  abrir(t, '/imoveis/novo?item=7', async (ev, espera) => {
+    await ev(`window.DONO_GRAVADO = { proprietario_id: 53, proprietario_nome: 'Dono 53' }; window.novo()`);
+    await espera();
+    await ev(`window.seletor().dispatchEvent(new CustomEvent('urbi:seletor-objeto-limpou', { bubbles: true, composed: true }))`);
+    const campo = `[window.seletor().valor, window.seletor().rotuloValor]`;
+    assert.deepEqual(await ev(campo), [null, '']);
+    await ev(`window.DONO_GRAVADO = {}`); // a releitura depois do PATCH já vem sem ele
+    await ev(`window.todos('urbi-botao').find((b) => b.textContent.trim() === 'Salvar rascunho').click()`);
+    await espera();
+    assert.strictEqual(await ev(`window.enviados.find((e) => e[0] === 'PATCH')[2].proprietario_id`), null);
+    assert.deepEqual(await ev(campo), [null, '']);
   }));
 
 test('Novo imóvel retomado: o proprietário fora da primeira página aparece no campo; a busca não vaza para outra conta', (t) =>

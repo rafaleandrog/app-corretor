@@ -182,7 +182,8 @@ ficha foi aberta direto pelo link.
       quando o imóvel é anunciável: ativo ou reservado, com autorização de venda assinada e vigente (a regra vale para
       o cartão pelo WhatsApp; registrar um envio já feito por e-mail ou pessoalmente não a exige). Cada critério do
       perfil precisa bater; o que o perfil não diz não conta, e perfil vazio não combina com nada. A região é comparada
-      com o bairro e a cidade sem diferença de acento nem de maiúscula ("brasilia" combina com "Brasília"). O perfil vem da
+      com o bairro e a cidade sem diferença de maiúscula; o acento também não conta quando a região é uma palavra inteira
+      deles ("brasilia" combina com "Brasília", mas "Guará" não combina com "Guarapari"). O perfil vem da
       importação de contatos ou é editado na ficha do cliente, em **Editar o que procura** (aba **Dados**). Contatos anonimizados não entram.
       Em conta muito grande a busca olha só os primeiros 10 000 contatos com perfil e para ao achar 10.
     - *Enviado a*: uma linha por envio, com quem recebeu e se abriu o link, e quem recebeu numa seleção, com a reação (Gostei, Quero
@@ -291,7 +292,8 @@ andamento** não sai: o aviso diz qual é e traz **Abrir a negociação**, para 
 
 No **Novo imóvel**, na **Autorização de venda** e em **Editar** da ficha, o proprietário é escolhido entre os contatos
 com o papel "proprietário". Digite o nome ou o telefone (como a tela o mostra ou só os dígitos): o campo procura em
-todos os contatos da conta, sem limite de quantidade. O já escolhido aparece no campo; o **X** do campo limpa a
+todos os contatos da conta, mas a lista mostra só os 50 primeiros em ordem alfabética; se não achar, digite mais do
+nome ou do telefone. O já escolhido aparece no campo; o **X** do campo limpa a
 escolha.
 
 ## Autorização de venda

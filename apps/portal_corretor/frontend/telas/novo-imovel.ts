@@ -286,7 +286,7 @@ class NovoImovel extends EventTarget {
     );
     void chamarApi('/contatos?papel=proprietario').then(
       (r) => void ((this.contatos = r?.dados ?? []), (this.leituraContatos = 'lida'), this.mudou()),
-      (e) => void (this.vida.vivo() && !this.vida.encerrado(e) && ((this.leituraContatos = 'falhou'), this.mudou())), // o campo mostra só o proprietário atual
+      (e) => void (this.vida.vivo() && !this.vida.encerrado(e) && ((this.leituraContatos = 'falhou'), this.mudou())), // o campo segue buscando no servidor
     );
     if (!item) {
       this.mudou();
@@ -1183,7 +1183,7 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
           },
         })}
         ${e.leituraContatos === 'falhou'
-          ? html`<urbi-prosa papel="dica">Não deu para carregar os proprietários agora. Dá para escolher depois, na ficha.</urbi-prosa>`
+          ? html`<urbi-prosa papel="dica">Não deu para carregar os proprietários agora. Tente buscar no campo, ou escolha depois, na ficha.</urbi-prosa>`
           : e.leituraContatos === 'lida' && !e.contatos.length
             ? html`<urbi-prosa papel="dica">Para aparecer aqui, cadastre em Clientes quem assina, com o papel "proprietário".</urbi-prosa>`
             : nothing}

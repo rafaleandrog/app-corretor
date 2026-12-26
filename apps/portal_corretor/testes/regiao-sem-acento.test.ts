@@ -24,6 +24,33 @@ test('"brasilia", "Brasília" e "BRASÍLIA" combinam entre si, nos dois lados', 
   assert.equal(combina({ tipos: ['apartamento'], regioes: ['brasilia'] }, casa), null);
 });
 
+test('só sem o acento, a região vale como palavra inteira; o que já combinava por trecho continua', () => {
+  const tabela: [string, string, boolean][] = [
+    ['aguas', 'Águas Claras', true],
+    ['aguas claras', 'Águas Claras', true],
+    ['aguas claras'.normalize('NFD'), 'Águas Claras', true],
+    ['aguas claras', 'Águas Claras'.normalize('NFD'), true],
+    ['Sé', 'Setor Bueno', false],
+    ['Sé', 'Sé', true],
+    ['se', 'Sé', true],
+    ['Guará', 'Guarapari', false],
+    ['Guará', 'Guara II', true],
+    ['guara', 'Guará II', true],
+    ['set', 'Setor Bueno', true],
+    ['clar', 'Águas Claras', true],
+    ['taguatinga', 'Taguatinga/Norte', true],
+    ['aguas-claras', 'Águas Claras', true],
+    ['-', 'Águas Claras', false],
+    ['...', 'Águas Claras', false],
+    ['\u0301', 'Águas Claras', false],
+  ];
+  for (const [regiao, lugar, vale] of tabela) {
+    for (const im of [{ tipo: 'casa', bairro: lugar }, { tipo: 'casa', cidade: lugar }]) {
+      assert.deepEqual(combina({ regioes: [regiao] }, im), vale ? ['região'] : null, `${regiao} × ${lugar}`);
+    }
+  }
+});
+
 test('as duas rotas combinam "brasilia" com imóvel em "Brasília"', async () => {
   const banco = new BancoFalso();
   const da = banco.dados(100);
