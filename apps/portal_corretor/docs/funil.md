@@ -181,6 +181,9 @@ decisão, o botão do cartão é **Decidir** e tudo isso vai para o ⋯ (ver
 
 ### Ajustes › Funil e abordagens
 
+O nome de uma etapa não pode começar com "__" (dois sublinhados), que o app usa por dentro; uma etapa que já se
+chamava assim continua salvando.
+
 Três abas: **Compra** e **Venda e captação**, com as etapas de cada funil (as ações de cada etapa ficam no
 menu "mais" da linha; **Salvar** grava o funil da aba, e o que não foi salvo continua ao trocar de aba), e
 **Abordagens**. Nela, escolha a etapa nos atalhos: cada temperatura é uma linha com o texto, o canal, o

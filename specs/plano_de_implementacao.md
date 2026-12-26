@@ -370,6 +370,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #505 (1) | Girar o tablet não apaga o que está digitado; conta trocada em outra aba atualiza a tela | — | P | [x] PR 1 de 2 da #505, PR #516 |
 | QA #506 | Testes que dependiam da hora, sobras da rodada 5 e pedidos ao shell | — | P | [x] #506, PR #518 |
 | QA #500 | Proprietário por busca, região sem acento e "Ativos" na carteira | — | P | [x] #500, PR #519 |
+| QA #499 | Data que não existe, ano fora de faixa e id inválido são recusados com frase clara | — | P | [x] #499, PR #520 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -442,6 +443,12 @@ Uma lista só; o que a rodada entregou saiu dela.
 - `telas/conversas.ts` diz "Anote o perfil de busca na ficha" e `telas/empreendimentos.ts` diz "Criar conteúdo".
 - Em `comum/` há exportações usadas só por teste (quadro antigo do Estúdio, `passoValido`, `passoSemRascunho`, `origensDoHoje`, `mostrarTudo`): sair pede apagar testes, um deles de isolamento; ficaram.
 - **Alvos de toque e foco na janela (#506):** dependem do shell (pedidos 50 e 51). Nada a fazer no app.
+- **Datas e vínculos, sobras da #499 (painel, #238):**
+  - **Regra "Proposta que vence":** escreve a data no fuso fixo de São Paulo (`backend/automacao.ts`, aviso e título da tarefa); em conta de Manaus, a validade do dia 30 aparece como 31.
+  - **Id inválido ainda ignorado** em `POST /envios` (`negocio_id`) e `POST /estudio/pecas` (`imovel_id`): o registro nasce sem o vínculo.
+  - **Ano de 5 ou 6 dígitos** no próximo passo e na Nova tarefa: a tela manda corrigir a hora, não o dia.
+  - **Assistente:** se a IA propuser 31/02, o resumo que o corretor confirma mostra 3 de março (`comum/assistente.ts`).
+  - **Data do mandato** (`comum/negociacao.ts`): confere o dia, mas não limita o ano.
 
 **Contexto que continua valendo:** o mockup da rodada 5 está conferido e as referências `R5-*` estão aprovadas; o app não tem tema próprio (D-173); as três regras de `specs/telas/rodada5/ROTEIRO.md` § 12 valem para qualquer mexida de tela; o arco #360 continua pausado por ordem do dono (20/12/2026) e a conferência visual da rodada 4 segue com ele.
 
@@ -479,6 +486,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #499 (QA da rodada 5), índice #492 | Data que não existe ou fora de 1900 a 2100 e id inválido dão 422, com frase para o corretor no próximo passo, na tarefa, na visita e no "Vale até"; a importação reprova só a linha; "Próximo passo combinado para <data>" no fuso da conta; etapa nova não começa com "__". Sem rota, schema, manifesto nem `versao` | #520 | Sobras nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #500 (QA da rodada 5), índice #492 | Campo de proprietário com busca no servidor (nome ou telefone) no Novo imóvel, na autorização e na ficha; a região do perfil combina sem acento, por palavra inteira, e os trechos de antes seguem; "Publicados" virou "Ativos" na carteira (vetável pelo dono, commit separado). Sem rota, schema, manifesto nem `versao` | #519 | Seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #506 (QA da rodada 5), índice #492 | Relógio fixo no teste do Portal (falhava entre 03:00 e 03:50 UTC); saiu `FILA_VISIVEL`; exportação de contatos numa função só; comentários e pedido 40 em dia; pedidos ao shell 50 e 51. Nada muda na tela. Sem rota, schema, manifesto nem `versao` | #518 | Seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #505, PR 1 (QA da rodada 5), índice #492 | A moldura vira componente (`pc-moldura`) e não recria as telas ao cruzar 900 px: texto, foco e tela continuam, e a forma acompanha a largura; `/ajustes` no computador diz a seção no endereço; a conta trocada em outra aba do navegador atualiza a tela. Sem rota, schema, manifesto nem `versao` | #516 | PR 2 da #505 (pendências da fase 1.9); seguem os outros consertos do QA (#492) |
