@@ -703,3 +703,59 @@ test('B14 (#375): o Negociador de fora de uma conta não envia nem lê na outra;
   assert.equal(daContaA(), antes, 'a persona de B não enviou nada na conta A');
   assert.ok(!banco.linhas('propostas').some((p) => p.direcao === 'vendedor'));
 });
+
+test('#498: a mensagem do portal só se liga a negociação da mesma conta e do mesmo cliente', async () => {
+  const banco = new BancoFalso({ ...UNICOS, acoes_agente: ['chave_idempotencia'] });
+  const dA = banco.dados(100);
+  const semear = async (d: ReturnType<BancoFalso['dados']>, nome: string) => {
+    const contato = await d.criar('contatos', { nome, papeis: 'comprador', responsavel_id: 1 });
+    const n = await d.criar('negociacoes', { codigo: `NEG-${nome}`, contato_id: contato.id, estado: 'ativa', conduzida_por: 'corretor', rodadas: 0 });
+    return { contato: contato.id as number, negociacao: n.id as number };
+  };
+  const cliente = await semear(dA, 'Cliente');
+  const vizinho = await semear(dA, 'Vizinho');
+  const deFora = await semear(banco.dados(200), 'Fora');
+  const ctx = { ...banco.ctxSistema([{ id: 100, nome: 'A' }, { id: 200, nome: 'B' }]), eventos: { publicar: async () => ({ id: 1 }), agendar: async () => ({ id: 1 }) } };
+  let evento = 0;
+  const mandar = async (texto: string, negociacao: number | null) => {
+    await reagir.acao_cliente_recebida({ id: ++evento, payload: { contato_id: cliente.contato, tipo: 'mensagem', texto, visita: null, tarefa: null, negociacao, proposta: null, valor_c: null }, conta_id: 100 } as never, ctx as never);
+    const mensagem = banco.linhas('mensagens').find((m) => m.conteudo === texto)!;
+    assert.ok(mensagem, `a mensagem "${texto}" chega`);
+    assert.equal(mensagem.contato_id, cliente.contato);
+    const envelope = banco.linhas('acoes_agente').find((a) => a.entrada_ref?.id === mensagem.id)!;
+    return [mensagem.dados?.negociacao_id ?? null, envelope.refs.negociacao_id ?? null];
+  };
+  assert.deepEqual(await mandar('Bom dia', cliente.negociacao), [cliente.negociacao, cliente.negociacao], 'controle positivo');
+  for (const [caso, alheia] of [['outro cliente', vizinho.negociacao], ['outra conta', deFora.negociacao]] as const) {
+    assert.deepEqual(await mandar(`Olá (${caso})`, alheia), [null, null], caso);
+    // Com fala de preço também: o Negociador não troca a referência alheia pela negociação do cliente.
+    assert.deepEqual(await mandar(`Faz um desconto? (${caso})`, alheia), [null, null], `${caso}, com fala de preço`);
+  }
+});
+
+test('#498: a passagem ao Negociador não traz item de outro cliente', async () => {
+  const banco = new BancoFalso({ ...UNICOS, acoes_agente: ['chave_idempotencia'] });
+  const d = banco.dados(100);
+  const contato = await d.criar('contatos', { nome: 'Cliente', papeis: 'comprador', responsavel_id: 1 });
+  const vizinho = await d.criar('contatos', { nome: 'Vizinho', papeis: 'comprador', responsavel_id: 1 });
+  const n = await d.criar('negociacoes', { codigo: 'NEG-1', contato_id: contato.id, estado: 'ativa', conduzida_por: 'ia', rodadas: 0 });
+  const item = async (quem: number, texto: string, recebido_em: string) => {
+    const msg = await d.criar('mensagens', { contato_id: quem, direcao: 'entrada', autor_tipo: 'contato', canal: 'portal', tipo: 'texto', conteudo: texto, em: recebido_em });
+    return d.criar('acoes_agente', {
+      versao: 1, chave_idempotencia: `498:${msg.id}`, recebido_em, remetente: { papel: 'cliente', contato_id: quem }, canal: 'portal_cliente', agente: 'app', titulo: 'x', sensibilidade: [],
+      tipo_acao: 'negociar', intencao: 'falar_preco', estado: 'a_planejar', destino: 'negociador', refs: { contato_id: quem, negociacao_id: n.id }, entrada_ref: { tabela: 'mensagens', id: msg.id },
+    });
+  };
+  const proprio = await item(contato.id, 'Texto do cliente', '2026-12-01T10:00:00.000Z');
+  // O item alheio é o mais recente: sem a trava, seria o escolhido.
+  const alheio = await item(vizinho.id, 'Texto do vizinho', '2026-12-02T10:00:00.000Z');
+  await comServidor(rotas, { usuario: 63, conta: 100, papeis: ['negociador_ia'] }, banco, semShell, async (chamar) => {
+    for (const url of [`/agentes/negociacoes/${n.id}`, `/agentes/negociacoes/${n.id}?envelope_id=${alheio.id}`]) {
+      const r = await chamar('GET', url);
+      assert.equal(r.status, 200, JSON.stringify(r.corpo));
+      assert.notEqual(r.corpo.passagem.envelope?.id, alheio.id, url);
+      assert.ok(!JSON.stringify(r.corpo.passagem).includes('Texto do vizinho'), url);
+    }
+    assert.equal((await chamar('GET', `/agentes/negociacoes/${n.id}`)).corpo.passagem.envelope.id, proprio.id, 'controle positivo');
+  });
+});
