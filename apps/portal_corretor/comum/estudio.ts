@@ -215,12 +215,15 @@ export function textosDaIa(bruto: Record<string, unknown>, padrao: TextosPeca): 
   const lista = (v: unknown, n: number, limite: number) => (Array.isArray(v) ? v.map((x) => t(x, limite)).filter(Boolean).slice(0, n) : []);
   const destaques = lista(bruto.destaques, 4, 24);
   const hashtags = lista(bruto.hashtags, 8, 40).map((h) => hashtag(h.replace(/^#/, ''))).filter((h) => h.length > 1);
+  const tags = hashtags.length ? [...new Set(hashtags)] : padrao.hashtags;
+  // A legenda cede o lugar das hashtags: juntas, como vão ao Instagram, cabem no limite.
+  const cabe = LIMITE_LEGENDA - textoPublicado('x', tags.join(' ')).length + 1;
   return {
     titulo: t(bruto.titulo, 60) || padrao.titulo,
     chamada: t(bruto.chamada, 80) || padrao.chamada,
     destaques: destaques.length ? destaques : padrao.destaques,
-    legenda: t(bruto.legenda, 2000) || padrao.legenda,
-    hashtags: hashtags.length ? [...new Set(hashtags)] : padrao.hashtags,
+    legenda: (t(bruto.legenda, 2000) || padrao.legenda).slice(0, cabe).trimEnd(),
+    hashtags: tags,
   };
 }
 
@@ -328,6 +331,50 @@ export const LIMITE_LEGENDA = 2200;
 
 export const AVISO_CRECI_NAO_COUBE = 'O CRECI não coube na legenda (limite de 2.200 caracteres do Instagram): confira se ele está na arte.';
 
+/**
+ * Limites do que o corretor digita (#501). Acima deles a rota RECUSA, dizendo o tamanho: nada é cortado calado. O texto
+ * gerado pela IA é o contrário: `textosDaIa` o ajusta antes de ele aparecer.
+ */
+export const LIMITE_TEXTO = { titulo: 80, chamada: 120, legenda: LIMITE_LEGENDA, hashtags: 600, destaque: 24, destaques: 4, pedido: 1000 } as const;
+/** A partir de quantos caracteres (legenda mais hashtags) a tela mostra o contador. */
+export const CONTADOR_A_PARTIR_DE = 2000;
+
+const emNumero = (n: number) => n.toLocaleString('pt-BR');
+const tamanho = (v: unknown) => (typeof v === 'string' ? v.trim().length : 0);
+const passou = (oQue: string, n: number, limite: number, fim = 'e salve de novo') => `${oQue} ${emNumero(n)} caracteres e o limite é ${emNumero(limite)}. Tire ${emNumero(n - limite)} ${fim}.`;
+
+/** Os textos digitados que passam do limite, uma frase por campo; vazio: cabem todos. Só olha o que veio no corpo. */
+export function recusasDeTexto(c: { titulo?: unknown; chamada?: unknown; legenda?: unknown; hashtags?: unknown; destaques?: unknown; pedido?: unknown }): string[] {
+  const r: string[] = [];
+  const conferir = (oQue: string, v: unknown, limite: number) => {
+    if (tamanho(v) > limite) r.push(passou(oQue, tamanho(v), limite));
+  };
+  conferir('O título tem', c.titulo, LIMITE_TEXTO.titulo);
+  conferir('A chamada tem', c.chamada, LIMITE_TEXTO.chamada);
+  conferir('A legenda tem', c.legenda, LIMITE_TEXTO.legenda);
+  conferir('As hashtags têm', c.hashtags, LIMITE_TEXTO.hashtags);
+  // Na Nova peça o botão é "Preparar a peça" e o campo de tema só existe no tema livre: a frase não cita campo.
+  if (tamanho(c.pedido) > LIMITE_TEXTO.pedido) r.push(passou('O que você escreveu para a peça tem', tamanho(c.pedido), LIMITE_TEXTO.pedido, 'e prepare a peça de novo'));
+  if (Array.isArray(c.destaques)) {
+    const itens = c.destaques.map((d) => (typeof d === 'string' ? d.trim() : '')).filter(Boolean);
+    if (itens.length > LIMITE_TEXTO.destaques) r.push(`São ${itens.length} destaques e o limite é ${LIMITE_TEXTO.destaques}. Junte ou tire e salve de novo.`);
+    for (const d of itens) if (d.length > LIMITE_TEXTO.destaque) r.push(passou(`O destaque “${d}” tem`, d.length, LIMITE_TEXTO.destaque));
+  }
+  return r;
+}
+
+/**
+ * O contador da legenda na Peça: `null` longe do limite. A conta é a do Instagram (legenda, linha em branco e hashtags).
+ * `erro`: a legenda sozinha não salva, ou com as hashtags a peça não é aprovada.
+ */
+export function contadorDaLegenda(legenda: string, hashtags: string | null): { texto: string; erro: boolean } | null {
+  const sozinha = legenda.trim().length;
+  if (sozinha > LIMITE_LEGENDA) return { texto: passou('A legenda tem', sozinha, LIMITE_LEGENDA, 'para salvar'), erro: true };
+  const total = textoPublicado(legenda.trim(), hashtags).length;
+  if (total > LIMITE_LEGENDA) return { texto: passou('Com as hashtags são', total, LIMITE_LEGENDA, 'para aprovar'), erro: true };
+  return total >= CONTADOR_A_PARTIR_DE ? { texto: `${emNumero(total)} de ${emNumero(LIMITE_LEGENDA)} caracteres${hashtags ? ', contando as hashtags' : ''}`, erro: false } : null;
+}
+
 /** Legenda e hashtags como vão ao Instagram: legenda, linha em branco, hashtags. */
 export function textoPublicado(legenda: string | null, hashtags: string | null): string {
   return [legenda ?? '', hashtags ?? ''].filter(Boolean).join('\n\n');
@@ -364,7 +411,8 @@ export function checarPeca(p: { formato: string; legenda: string | null; hashtag
   if (ctx.imovel && p.objetivo !== 'vendido' && !ctx.autorizacaoVigente) pendencias.push('O imóvel precisa de autorização de venda vigente para ser anunciado.');
   if (!p.arquivos) pendencias.push('Envie a arte feita no Canva (ou em outra ferramenta) antes de aprovar.');
   if (p.formato === 'carrossel' && p.arquivos === 1) pendencias.push('O carrossel precisa de pelo menos 2 imagens.');
-  if (textoPublicado(p.legenda, p.hashtags).length > LIMITE_LEGENDA) pendencias.push('A legenda passa de 2.200 caracteres (limite do Instagram).');
+  const total = textoPublicado(p.legenda, p.hashtags).length;
+  if (total > LIMITE_LEGENDA) pendencias.push(`A legenda${p.hashtags ? ' com as hashtags' : ''} tem ${emNumero(total)} caracteres e o limite do Instagram é ${emNumero(LIMITE_LEGENDA)}. Tire ${emNumero(total - LIMITE_LEGENDA)} do texto e salve antes de aprovar.`);
   if ((p.hashtags ?? '').split(/\s+/).filter((h) => h.startsWith('#')).length > 30) pendencias.push('Mais de 30 hashtags (limite do Instagram).');
   return { ok: !pendencias.length, pendencias, avisos };
 }
