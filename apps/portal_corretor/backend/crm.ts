@@ -1,7 +1,9 @@
 import '@urbiverso/sdk/express';
-import { Router, type Request } from 'express';
+import { Router, type Request, type Response } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
 import { normalizarTermo } from '../comum/busca';
+import { recusaDeDataNaUrl } from '../comum/data';
+import { fusoUtilizavel } from '../comum/fuso';
 import {
   CANAIS,
   conferirLimiteAbertas,
@@ -161,6 +163,8 @@ crmRotas.get(
       return erro(res, 422, 'DADOS_INVALIDOS', `Estado inválido. Use um destes: ${ESTADOS_LEAD.join(', ')}.`);
     }
     const estado = (estadoPedido || '') as EstadoLead | '';
+    const dataRuim = recusaDeDataNaUrl(req.query, ['criado_em[gte]', 'proximo_passo_em[lt]', 'temperatura_desde', 'perdido_desde']);
+    if (dataRuim) return erro(res, 422, 'DADOS_INVALIDOS', dataRuim, [dataRuim]);
     const papel = typeof req.query.papel === 'string' ? req.query.papel : '';
     if (papel) filtros['papeis[busca]'] = papel;
     if (typeof req.query.temperatura === 'string' && ['frio', 'morno', 'quente'].includes(req.query.temperatura)) {
@@ -473,7 +477,7 @@ crmRotas.patch(
     const dados = req.dados!;
     const atual = cid ? await dados.buscar('contatos', cid) : null;
     if (!atual) return erro(res, 404, 'NAO_ENCONTRADO', 'Contato não encontrado.');
-    const v = validarContato(req.body ?? {}, true);
+    const v = validarContato(req.body ?? {}, true, atual.proximo_passo_em);
     if (!v.ok) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira o contato.', v.erros);
     // A edição não deixa o contato sem meio de contato (#233): vale o estado final, atual + mudança.
     const fica = (c: 'telefone' | 'email') => (c in v.dados ? v.dados[c] : atual[c]);
@@ -501,7 +505,11 @@ crmRotas.patch(
       contato = (await dados.buscar('contatos', cid!)) ?? contato;
     }
     if ('proximo_passo' in v.dados || 'proximo_passo_em' in v.dados) {
-      await registrar(dados, req, { tipo: 'contato.proximo_passo', alvo_tipo: 'contato', alvo_id: cid!, contato_id: cid!, resumo: `Próximo passo: ${contato.proximo_passo ?? 'nenhum'}` });
+      // Só a data também é um combinado (#499): "nenhum" é quando não ficou nem texto nem data.
+      const resumo = !contato.proximo_passo && contato.proximo_passo_em
+        ? `Próximo passo combinado para ${new Date(contato.proximo_passo_em).toLocaleDateString('pt-BR', { timeZone: fusoUtilizavel(req.contexto?.fuso) ?? 'America/Sao_Paulo' })}`
+        : `Próximo passo: ${contato.proximo_passo ?? 'nenhum'}`;
+      await registrar(dados, req, { tipo: 'contato.proximo_passo', alvo_tipo: 'contato', alvo_id: cid!, contato_id: cid!, resumo });
     }
     // O próximo passo para o cliente vai ao topo do portal (bloco 9): o portal acompanha na hora.
     if ('proximo_passo_cliente' in v.dados && (v.dados.proximo_passo_cliente ?? null) !== (atual.proximo_passo_cliente ?? null)) {
@@ -641,6 +649,13 @@ crmRotas.post(
 
 // ---------- Negócios ----------
 
+/** Id de vínculo no corpo (#499): ausente, nulo ou vazio é "sem vínculo"; presente e inválido é `false`. */
+const vinculo = (v: unknown): number | null | false => (v === undefined || v === null || v === '' ? null : (id(v) ?? false));
+const idInvalido = (res: Response, campo: string) => {
+  const frase = `${campo} inválido: envie o número do cadastro, ou deixe o campo de fora.`;
+  return erro(res, 422, 'DADOS_INVALIDOS', frase, [frase]);
+};
+
 crmRotas.post(
   '/negocios',
   assincrono(async (req, res) => {
@@ -662,7 +677,8 @@ crmRotas.post(
     const dinheiro = resolverComissao({ valor_estimado_c: null, comissao_pct: null, comissao_valor_c: null }, req.body ?? {});
     if (!dinheiro.ok) return erro(res, 422, dinheiro.codigo, dinheiro.mensagem);
     const titulo = (typeof req.body?.titulo === 'string' && req.body.titulo.trim()) || (pipeline === 'compra' ? `Compra — ${contato.nome}` : `Venda — ${contato.nome}`);
-    const iid = id(req.body?.imovel_id);
+    const iid = vinculo(req.body?.imovel_id);
+    if (iid === false) return idInvalido(res, 'imovel_id');
     if (iid && !(await dados.buscar('imoveis', iid))) return erro(res, 422, 'DADOS_INVALIDOS', 'Imóvel não encontrado.');
     const negocio = await dados.criar('negocios', {
       imovel_id: iid,
@@ -794,6 +810,8 @@ crmRotas.get(
   '/atividades',
   assincrono(async (req, res) => {
     const filtros: Record<string, unknown> = {};
+    const dataRuim = recusaDeDataNaUrl(req.query, ['de', 'ate']);
+    if (dataRuim) return erro(res, 422, 'DADOS_INVALIDOS', dataRuim, [dataRuim]);
     const de = typeof req.query.de === 'string' ? new Date(req.query.de) : null;
     const ate = typeof req.query.ate === 'string' ? new Date(req.query.ate) : null;
     if (de && !Number.isNaN(de.getTime())) filtros['quando[gte]'] = de.toISOString();
@@ -845,14 +863,17 @@ crmRotas.post(
     const dados = req.dados!;
     const v = validarAtividade(req.body ?? {});
     if (!v.ok) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira a atividade.', v.erros);
-    const cid = id(req.body?.contato_id);
-    const nid = id(req.body?.negocio_id);
+    const cid = vinculo(req.body?.contato_id);
+    if (cid === false) return idInvalido(res, 'contato_id');
+    const nid = vinculo(req.body?.negocio_id);
+    if (nid === false) return idInvalido(res, 'negocio_id');
     const contato = cid ? await dados.buscar('contatos', cid) : null;
     if (cid && !contato) return erro(res, 422, 'DADOS_INVALIDOS', 'Contato não encontrado.');
     const negocio = nid ? await dados.buscar('negocios', nid) : null;
     if (nid && (!negocio || (cid && negocio.contato_id !== cid))) return erro(res, 422, 'DADOS_INVALIDOS', 'Negócio não encontrado para este contato.');
     // Visita a um imóvel ganha o detalhe em `visitas` (retorno do cliente, compartilhar com o proprietário).
-    const iid = v.dados.tipo === 'visita' ? id(req.body?.imovel_id) : null;
+    const iid = v.dados.tipo === 'visita' ? vinculo(req.body?.imovel_id) : null;
+    if (iid === false) return idInvalido(res, 'imovel_id');
     if (iid && !(await dados.buscar('imoveis', iid))) return erro(res, 422, 'DADOS_INVALIDOS', 'Imóvel não encontrado.');
     // `confirmacao` (o texto que vai ao cliente) só existe na visita: em outro tipo é recusada, nunca ignorada.
     const textoConfirmacao = typeof req.body?.confirmacao === 'string' ? req.body.confirmacao.trim().slice(0, 4000) : '';
@@ -928,7 +949,7 @@ crmRotas.patch(
     const dados = req.dados!;
     const atual = aid ? await dados.buscar('atividades', aid) : null;
     if (!atual) return erro(res, 404, 'NAO_ENCONTRADO', 'Atividade não encontrada.');
-    const v = validarAtividade(req.body ?? {}, true);
+    const v = validarAtividade(req.body ?? {}, true, atual.quando);
     if (!v.ok) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira a atividade.', v.erros);
     const atividade = await dados.atualizar('atividades', aid!, v.dados);
     if (!atividade) return erro(res, 404, 'NAO_ENCONTRADO', 'Atividade não encontrada.');
@@ -1055,6 +1076,9 @@ crmRotas.put(
     const atuais = await etapasDaConta(dados, pipeline);
     const porId = new Map(atuais.map((e) => [e.id, e]));
     for (const e of v.dados) if (e.id && !porId.has(e.id)) return erro(res, 422, 'DADOS_INVALIDOS', 'Etapa de outro funil ou inexistente.');
+    // "__" é o começo do nome provisório da troca abaixo (#499). Etapa que já se chamava assim segue salvando.
+    const reservados = v.dados.filter((e) => e.nome.startsWith('__') && porId.get(e.id!)?.nome !== e.nome).map((e) => `Etapa "${e.nome}": o nome não pode começar com "__" (dois sublinhados).`);
+    if (reservados.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira as etapas.', reservados);
     // De 3 a 5 etapas em andamento no funil de compra (#281); a conta que já passa de 5 só não aumenta.
     const abertasAtuais = atuais.filter((e) => e.ativa && e.tipo === 'aberta').length;
     const limite = conferirLimiteAbertas(pipeline, v.dados.filter((e) => e.tipo === 'aberta').length, abertasAtuais);
@@ -1098,7 +1122,7 @@ crmRotas.put(
         if (!mantidas.has(e.id) && e.ativa) await trx.atualizar('etapas_funil', e.id, { ativa: false, nome: `${e.nome} (inativa ${e.id})`.slice(0, 60), ordem: 999 });
       }
       // Ordem e nomes trocam de posição sem colidir no único (pipeline, nome): primeiro um nome provisório.
-      for (const e of v.dados) if (e.id) await trx.atualizar('etapas_funil', e.id, { nome: `__${e.id}` });
+      for (const e of v.dados) if (e.id) await trx.atualizar('etapas_funil', e.id, { nome: `__troca ${e.id} ${Date.now()}` });
       for (const e of v.dados) {
         // "Conta como" (#281): ausente mantém o marco da etapa; etapa nova de compra sem marco conta como atendimento.
         const marco = e.tipo !== 'aberta' ? { marco: null } : e.marco !== undefined ? { marco: e.marco } : e.id ? {} : { marco: pipeline === PIPELINE_COM_LIMITE ? MARCO_ETAPA_NOVA : null };

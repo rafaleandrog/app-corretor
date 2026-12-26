@@ -3,6 +3,7 @@ import { Router, type Request } from 'express';
 import type { ContextoListener, HelperDados, ParametroHelper } from '@urbiverso/sdk';
 import { checarPeca, legendaComCreci } from '../comum/estudio';
 import { autorizacaoVigente, SITUACOES_ANUNCIADAS, type Autorizacao } from '../comum/imoveis';
+import { instanteExistente } from '../comum/data';
 import { fusoValido } from '../comum/assistente';
 import { iso } from '../comum/funil';
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
@@ -398,8 +399,9 @@ instagramRotas.post(
     if (!(p.estado === 'aprovada' || (p.estado === 'erro' && p.aprovada_em))) {
       return erro(res, 409, 'ESTADO_INVALIDO', 'Aprove a peça antes de agendar.');
     }
-    const quando = typeof req.body?.quando === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(req.body.quando) ? new Date(req.body.quando) : null;
-    if (!quando || Number.isNaN(quando.getTime())) return erro(res, 422, 'DADOS_INVALIDOS', 'Escolha o dia e a hora.');
+    const escrito = typeof req.body?.quando === 'string' ? req.body.quando : '';
+    const quando = escrito.includes('T') ? instanteExistente(escrito) : null;
+    if (!quando) return erro(res, 422, 'DADOS_INVALIDOS', escrito ? 'quando: dia ou hora inválidos. Use AAAA-MM-DDTHH:mm (fuso opcional), num dia que exista, de 1900 a 2100.' : 'Escolha o dia e a hora.');
     if (quando.getTime() < Date.now() + 5 * 60_000) return erro(res, 422, 'DADOS_INVALIDOS', 'Agende com pelo menos 5 minutos de antecedência.');
     if (quando.getTime() > Date.now() + 90 * DIA) return erro(res, 422, 'DADOS_INVALIDOS', 'Agende para os próximos 90 dias.');
     if (!(await conexao(dados, contaDoRequest(req)))) {
