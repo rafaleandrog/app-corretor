@@ -169,3 +169,54 @@ test('contexto do imóvel, isolamento: sinal, negócio e Página de B não conta
     assert.equal((await chamar('GET', `/imoveis/${im}/contexto`)).status, 403);
   });
 });
+
+// ---------- Conversão: o relatório do gráfico semanal ----------
+
+async function doisImoveis(banco: BancoFalso, chamar: any) {
+  const casa = await imovel(chamar, { titulo: 'Casa' });
+  const apto = await imovel(chamar, { tipo: 'apartamento', titulo: 'Apto' });
+  // 12 contatos pela casa (6 visitaram), 11 pelo apartamento (nenhum) e 2 sem imóvel.
+  for (let i = 0; i < 25; i++) {
+    const n = await negocio(chamar, `C${i}`, i < 12 ? { imovel_id: casa.id } : i < 23 ? { imovel_id: apto.id } : {});
+    Object.assign(banco.linhas('negocios').find((l) => l.id === n.id)!, { criado_em: ha(2), marco_max: i < 6 ? 'visitou' : 'novo' });
+  }
+  return { casa, apto };
+}
+const soma = (evolucao: any[], campo: 'num' | 'den') => evolucao.reduce((t, p) => t + p.contato_visita[campo], 0);
+
+test('números: imóvel e tipo filtram a evolução semanal e os outros números com a mesma regra', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const { casa, apto } = await doisImoveis(banco, chamar);
+    const ler = async (q: string) => (await chamar('GET', `/numeros?dias=30${q}`)).corpo;
+    for (const [q, contatos, visitaram, semImovel] of [
+      ['', 25, 6, null], [`&imovel_id=${casa.id}`, 12, 6, 2], ['&tipo=apartamento', 11, 0, 2], [`&imovel_id=${apto.id}&tipo=apartamento`, 11, 0, 2], [`&imovel_id=${casa.id}&tipo=apartamento`, 0, 0, 2],
+    ] as const) {
+      const r = await ler(q);
+      assert.deepEqual([soma(r.conversao.evolucao, 'den'), soma(r.conversao.evolucao, 'num')], [contatos, visitaram], `gráfico ${q}`);
+      assert.deepEqual([r.atual.leads, r.atual.etapas.visitou], [contatos, visitaram], `números ${q}`);
+      assert.deepEqual([r.conversao.taxas.contato_visita.den, r.conversao.taxas.contato_visita.num], [contatos, visitaram], `taxas ${q}`);
+      assert.equal(r.por_hora.horas.reduce((a: number, b: number) => a + b, 0), contatos, `por hora ${q}`);
+      assert.equal(r.conversao.sem_imovel, semImovel);
+      assert.equal(r.atual.visitas === null, q !== '', 'visita feita não se liga ao negócio do filtro: sem medida');
+    }
+    // "O que melhorar" abre a lista de Clientes, que não filtra por imóvel: segue de todos os imóveis.
+    assert.deepEqual((await ler(`&imovel_id=${apto.id}`)).o_que_melhorar.texto, (await ler('')).o_que_melhorar.texto);
+  });
+});
+
+test('números, isolamento: o imóvel de A filtrado por B não traz nada de A; o negociador humano segue sem a rota', async () => {
+  const banco = new BancoFalso(UNICOS);
+  let casa = 0;
+  await comServidor(rotas, A, banco, {}, async (chamar) => void (casa = (await doisImoveis(banco, chamar)).casa.id));
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    await negocio(chamar, 'Bruno');
+    for (const q of [`imovel_id=${casa}`, 'tipo=casa']) {
+      const r = (await chamar('GET', `/numeros?dias=30&${q}`)).corpo;
+      assert.deepEqual([r.atual.leads, soma(r.conversao.evolucao, 'den'), r.conversao.sem_imovel], [0, 0, 1], q);
+    }
+  });
+  await comServidor(rotas, NEGOCIADOR, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', `/numeros?imovel_id=${casa}`)).status, 403);
+  });
+});

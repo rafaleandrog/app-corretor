@@ -138,13 +138,16 @@ const estado = {
   falha: null as unknown,
   geracao: 0,
   conta: null as number | null,
-  /** Rótulo do imóvel filtrado, por id (do formulário, ou lido da ficha quando o endereço já o traz). */
+  /** Rótulo do imóvel filtrado, por conta e id (do formulário, ou lido da ficha quando o endereço já o traz). */
   imoveis: {} as Record<string, string>,
 };
 
 const DIAS_ACEITOS = ['7', '30', '90', '365'];
 
-function lerFiltros() {
+/** O rótulo do imóvel é da conta de agora: o mesmo id em outra conta é outro imóvel. */
+const chaveDoImovel = (id: string | number) => `${contaDeTrabalho()}:${id}`;
+
+export function lerFiltros() {
   const f = filtrosDaUrl();
   // 90 dias é o padrão: a coorte de venda é de 90.
   const dias = DIAS_ACEITOS.includes(f.get('dias') ?? '') ? Number(f.get('dias')) : 90;
@@ -191,14 +194,15 @@ async function carregar(atualizar: () => void) {
 }
 
 /** O imóvel do endereço, sem rótulo ainda (link, recarga): lê a ficha para o formulário mostrar o nome. */
-async function nomearImovel(atualizar: () => void) {
+export async function nomearImovel(atualizar: () => void) {
   const { imovel } = lerFiltros();
-  if (!imovel || estado.imoveis[imovel]) return;
+  const guardado = chaveDoImovel(imovel);
+  if (!imovel || estado.imoveis[guardado]) return;
   const g = gesto();
   try {
     const r = await g.esperar(chamarApi(`/imoveis/${imovel}`));
     const i = r?.imovel ?? r;
-    if (i?.id !== undefined) estado.imoveis[imovel] = [i.codigo, i.titulo].filter(Boolean).join(' · ') || `#${imovel}`;
+    if (i?.id !== undefined) estado.imoveis[guardado] = [i.codigo, i.titulo].filter(Boolean).join(' · ') || `#${imovel}`;
   } catch {
     // Imóvel que não existe mais (ou conta trocada): o campo cai em "#id".
     return;
@@ -214,26 +218,52 @@ const PERIODOS = [
   { id: '365', rotulo: '12 meses' },
 ];
 
+/** O campo "Imóvel" do botão Filtros: aqui e no relatório do gráfico semanal (Números). */
+export function campoImovel(): CampoFormulario {
+  const { imovel } = lerFiltros();
+  const g = gesto();
+  return {
+    nome: 'imovel', tipo: 'busca', rotulo: 'Imóvel', placeholder: 'Todos os imóveis',
+    rotuloValor: imovel ? (estado.imoveis[chaveDoImovel(imovel)] ?? `#${imovel}`) : undefined,
+    buscar: async (termo: string) => {
+      const r = await g.esperar(chamarApi(`/imoveis?busca=${encodeURIComponent(termo)}`));
+      return ((r?.dados ?? []) as Linha[]).map((i) => {
+        const rotulo = [i.codigo, i.titulo].filter(Boolean).join(' · ') || `#${i.id}`;
+        estado.imoveis[chaveDoImovel(i.id)] = rotulo;
+        return { valor: Number(i.id), rotulo };
+      });
+    },
+  };
+}
+
+/** O campo "Tipo" do botão Filtros, nas mesmas duas telas. */
+export const campoTipo = (): CampoFormulario => ({
+  nome: 'tipo', tipo: 'selecao', rotulo: 'Tipo', placeholder: 'Todos os tipos',
+  opcoes: [{ valor: '', rotulo: 'Todos os tipos' }, ...TIPOS_IMOVEL.map((x) => ({ valor: x, rotulo: ROTULO_TIPO_IMOVEL[x] ?? x }))],
+});
+
+export const MENSAGEM_FILTRO_IMOVEL = 'Ao filtrar por imóvel, os negócios ainda sem imóvel ficam de fora. Você só é comparado com você mesmo.';
+
+/** Quantos negócios o filtro por imóvel ou tipo deixou de fora (`conversao.sem_imovel`); sem esse filtro, nada. */
+export const avisoSemImovel = (semImovel: number | null | undefined) =>
+  typeof semImovel === 'number'
+    ? `Ao filtrar por imóvel, ${plural(semImovel, 'negócio ainda sem imóvel fica', 'negócios ainda sem imóvel ficam')} de fora. Você só é comparado com você mesmo.`
+    : '';
+
+/** "O que melhorar" leva à lista de Clientes, que não filtra por imóvel: com esse filtro, o cartão diz que não o segue. */
+export const avisoMelhorar = () => {
+  const { imovel, tipo } = lerFiltros();
+  return imovel || tipo ? html`<urbi-prosa papel="dica">De todos os imóveis: o filtro por imóvel e tipo não vale aqui.</urbi-prosa>` : nothing;
+};
+
 function camposDoFiltro(): CampoFormulario[] {
-  const { origem, imovel } = lerFiltros();
+  const { origem } = lerFiltros();
   const canais = ((estado.dados?.origens_disponiveis ?? []) as string[]).filter((x) => (CANAIS as readonly string[]).includes(x));
   if (origem && !canais.includes(origem)) canais.push(origem);
-  const g = gesto();
   return [
-    {
-      nome: 'imovel', tipo: 'busca', rotulo: 'Imóvel', placeholder: 'Todos os imóveis',
-      rotuloValor: imovel ? (estado.imoveis[imovel] ?? `#${imovel}`) : undefined,
-      buscar: async (termo: string) => {
-        const r = await g.esperar(chamarApi(`/imoveis?busca=${encodeURIComponent(termo)}`));
-        return ((r?.dados ?? []) as Linha[]).map((i) => {
-          const rotulo = [i.codigo, i.titulo].filter(Boolean).join(' · ') || `#${i.id}`;
-          estado.imoveis[String(i.id)] = rotulo;
-          return { valor: Number(i.id), rotulo };
-        });
-      },
-    },
+    campoImovel(),
     { nome: 'origem', tipo: 'selecao', rotulo: 'Origem', placeholder: 'Todas as origens', opcoes: [{ valor: '', rotulo: 'Todas as origens' }, ...canais.map((x) => ({ valor: x, rotulo: canal(x) }))] },
-    { nome: 'tipo', tipo: 'selecao', rotulo: 'Tipo', placeholder: 'Todos os tipos', opcoes: [{ valor: '', rotulo: 'Todos os tipos' }, ...TIPOS_IMOVEL.map((x) => ({ valor: x, rotulo: ROTULO_TIPO_IMOVEL[x] ?? x }))] },
+    campoTipo(),
     { nome: 'comparar', tipo: 'selecao', rotulo: 'Comparar com o período anterior', placeholder: 'Sim', opcoes: [{ valor: '', rotulo: 'Sim' }, { valor: '0', rotulo: 'Não' }] },
   ];
 }
@@ -244,10 +274,7 @@ function topo(d: Linha | null, atualizar: () => void) {
   // O primeiro contato é de todos os clientes do período (backend/numeros.ts): com filtro, a linha avisa.
   const semFiltro = origem || imovel || tipo ? ' (de todos os clientes do período; o filtro não vale aqui)' : '';
   const c = d ? (d.conversao as Linha) : null;
-  const semImovel = c?.sem_imovel as number | null | undefined;
-  const aviso = typeof semImovel === 'number'
-    ? `Ao filtrar por imóvel, ${plural(semImovel, 'negócio ainda sem imóvel fica', 'negócios ainda sem imóvel ficam')} de fora. Você só é comparado com você mesmo.`
-    : '';
+  const aviso = avisoSemImovel(c?.sem_imovel);
   const taxa = c?.taxas?.contato_venda as TaxaTela | undefined;
   const frase = fraseDaConversao(taxa && !comparar ? { ...taxa, anterior: null } : taxa);
   const contato = d && !((d.indisponiveis ?? []) as string[]).some((i) => i.startsWith('tempo_primeiro_contato')) ? (d.primeiro_contato as Linha | undefined) : undefined;
@@ -256,7 +283,7 @@ function topo(d: Linha | null, atualizar: () => void) {
       chave: 'dias',
       opcoes: PERIODOS,
       ativo: PERIODOS.some((p) => p.id === String(dias)) ? String(dias) : '',
-      mais: { campos: camposDoFiltro(), mensagem: 'Ao filtrar por imóvel, os negócios ainda sem imóvel ficam de fora. Você só é comparado com você mesmo.' },
+      mais: { campos: camposDoFiltro(), mensagem: MENSAGEM_FILTRO_IMOVEL },
       aoMudar: () => void carregar(atualizar),
     })}
     ${estado.falha
@@ -353,6 +380,7 @@ function cartaoMelhorar(m: Linha) {
         ? html`<urbi-linha><urbi-botao variante="texto" @click=${() => verClientes(m, origem)}>Ver os ${m.clientes} ${m.clientes === 1 ? 'cliente' : 'clientes'}</urbi-botao></urbi-linha>`
         : nothing}
       <urbi-prosa papel="dica">Leitura feita com os números do período, sem IA.</urbi-prosa>
+      ${avisoMelhorar()}
       ${outrosRelatorios()}
     </urbi-stack>
   </urbi-card>`;
