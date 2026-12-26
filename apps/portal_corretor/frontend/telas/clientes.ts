@@ -12,7 +12,7 @@ import {
   abaDaUrl,
   abaNaUrl,
   chamarApi,
-  chamarFetch,
+  baixarContatos,
   chip,
   enviar,
   escutarCelular,
@@ -120,24 +120,6 @@ function abrirCriado(id: number, atualizar: () => void) {
   gestosDeClientes(atualizar).abrir(id);
 }
 
-/** A planilha de todos os clientes da conta (`GET /contatos/exportar`, a mesma de Ajustes › Privacidade), sem os filtros. */
-async function exportarClientes() {
-  const vida = gesto();
-  try {
-    const r = await vida.esperar(chamarFetch('/contatos/exportar'));
-    if (!r.ok) throw new Error('A exportação falhou.');
-    const url = URL.createObjectURL(await vida.esperar(r.blob()));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'contatos.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-  } catch (e) {
-    if (vida.encerrado(e)) return;
-    await urbiVerso.alertar({ titulo: 'Não foi possível exportar', mensagem: mensagemDeErro(e), tipo: 'erro' });
-  }
-}
-
 /**
  * O cabeçalho (cabecalho.ts), igual nas três abas: a frase vem de `pc-clientes-frase`, e o ⋯ guarda Importar, Exportar
  * e Colar uma conversa. Novo cliente e Nova proposta estão no Criar. Com um item aberto, é o da página dele.
@@ -152,7 +134,7 @@ export function cabecalhoClientes(atualizar: () => void): Cabecalho {
     titulo: 'Clientes',
     acoes: [
       { rotulo: 'Importar clientes', icone: 'fa-solid fa-file-import', sub: '/clientes/importar', noMenu: true },
-      { rotulo: 'Exportar a lista', icone: 'fa-solid fa-file-export', aoEscolher: () => void exportarClientes(), noMenu: true },
+      { rotulo: 'Exportar a lista', icone: 'fa-solid fa-file-export', aoEscolher: () => void baixarContatos(gesto()), noMenu: true },
       { rotulo: 'Colar uma conversa', icone: 'fa-solid fa-paste', aoEscolher: () => void colarConversa().then((id) => id && abrirCriado(id, atualizar)), noMenu: true },
     ],
   };

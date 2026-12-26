@@ -205,7 +205,7 @@ test('Carteira: uma fileira de filtros, cinco colunas, a taxa com a contagem e o
       };
     });
     assert.deepEqual(r.colunas, ['Imóvel', 'Situação', 'Preço', 'Visitas à ficha · 90 dias', 'Interessados']);
-    assert.deepEqual(r.fileiras, [['Todos', 'Publicados', 'Rascunhos', 'Vendidos']], 'uma fileira só');
+    assert.deepEqual(r.fileiras, [['Todos', 'Ativos', 'Rascunhos', 'Vendidos']], 'uma fileira só');
     assert.deepEqual(r.buscas, ['Buscar por nome, bairro ou código']);
     assert.equal(r.filtros, 1);
     const por = (codigo: string) => r.linhas.find((l: string[]) => l[0].includes(codigo))!;
@@ -214,7 +214,7 @@ test('Carteira: uma fileira de filtros, cinco colunas, a taxa com a contagem e o
     assert.match(por('IM-0002')[4], /^2 contatos .*2 de 6 · poucos casos$/, 'abaixo de 10 casos, só a fração');
     assert.match(por('IM-0004')[4], /Ainda sem visitas à ficha nos últimos 90 dias/, 'sem visitas, a frase');
     assert.deepEqual(por('IM-0003').slice(2), ['Sob consulta', '—', 'Ainda não aparece na sua Página Falta: preço informado.'], 'sem número, nada de zero inventado');
-    assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > p')!.textContent), '3 publicados. 1 rascunho.', 'a frase do cabeçalho');
+    assert.equal(await pagina.evaluate(() => document.querySelector('#cabecalho > p')!.textContent), '3 ativos. 1 rascunho.', 'a frase do cabeçalho');
     assert.equal(r.cab.titulo, 'Imóveis');
     assert.equal(r.cab.acoes, undefined, 'o Novo solto é o Criar do cabeçalho');
   }));

@@ -228,7 +228,7 @@ export function buscaDoGesto(g: Gesto, rota: string, rotulo: (l: Record<string, 
   return async (termo: string, signal: AbortSignal): Promise<{ valor: number; rotulo: string }[]> => {
     if (!g.vivo()) return [];
     try {
-      const r = await g.esperar(chamarApi(`${rota}?busca=${encodeURIComponent(termo)}`, { signal }));
+      const r = await g.esperar(chamarApi(`${rota}${rota.includes('?') ? '&' : '?'}busca=${encodeURIComponent(termo)}`, { signal }));
       return (r?.dados ?? []).map((l: Record<string, any>) => ({ valor: Number(l.id), rotulo: rotulo(l) }));
     } catch (e) {
       if (g.encerrado(e)) return [];
@@ -266,6 +266,26 @@ export async function lerPreparandoFunil(rota: string): Promise<any> {
 /** A frase do erro para a tela: nunca a mensagem crua da plataforma (#177, `fraseDoErro` em `estados.ts`). */
 export function mensagemDeErro(e: unknown): string {
   return fraseDoErro(e);
+}
+
+/**
+ * Baixa a planilha de todos os contatos ativos da conta (`GET /contatos/exportar`), sem os filtros da tela: a mesma em
+ * Clientes (⋯), na ficha (Privacidade) e em Ajustes › Privacidade. A falha avisa; a conta trocada no meio, nada faz.
+ */
+export async function baixarContatos(vida: Gesto): Promise<void> {
+  try {
+    const r = await vida.esperar(chamarFetch('/contatos/exportar'));
+    if (!r.ok) throw new Error('A exportação falhou.');
+    const url = URL.createObjectURL(await vida.esperar(r.blob()));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'contatos.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    if (vida.encerrado(e)) return;
+    await urbiVerso.alertar({ titulo: 'Não foi possível exportar', mensagem: mensagemDeErro(e), tipo: 'erro' });
+  }
 }
 
 // ---------- Formulário que salva sem perder o digitado (issue #187) ----------

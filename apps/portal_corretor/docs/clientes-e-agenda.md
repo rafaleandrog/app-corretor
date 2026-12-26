@@ -248,7 +248,9 @@ uma seleção para o cliente, o cartão se atualiza.
 
 - **A regra** é a mesma dos [clientes que combinam](imoveis.md) com um imóvel: cada critério do
   **perfil de busca** (tipo, região, preço, quartos, vagas, área) precisa bater; critério em branco
-  não conta. Sem nenhum critério preenchido, a resposta avisa que o perfil está vazio.
+  não conta. A região é comparada com o bairro e a cidade sem diferença de maiúscula; o acento
+  também não conta quando a região é uma palavra inteira deles. Sem nenhum
+  critério preenchido, a resposta avisa que o perfil está vazio.
 - **Quais imóveis:** os da sua conta que a **Nova seleção** aceita, ou seja, ativos ou reservados com
   autorização de venda vigente. Vendidos e removidos ficam fora.
 - **Ordem:** do mais recente ao mais antigo (todo imóvel da lista bate todos os critérios informados).
@@ -463,7 +465,9 @@ Uma linha com data ruim é recusada e aparece no relatório; as outras entram.
 
 ## Exportar
 
-**Exportar os dados** (na aba Dados da ficha, no cartão Privacidade) baixa todos os contatos ativos da conta em CSV para o Excel (separador `;`, acentos
+A planilha de contatos se baixa em três lugares, sempre a mesma: **Exportar a lista** (no **⋯** de Clientes),
+**Exportar os dados** (na aba Dados da ficha, no cartão Privacidade) e **Exportar contatos** (em Ajustes ›
+Privacidade). Ela traz todos os contatos ativos da conta, em CSV para o Excel (separador `;`, acentos
 preservados): nome, telefone, e-mail, papéis, temperatura, origem e campanha (por onde cada um chegou), próximo passo (o quê e quando) e
 data de cadastro. Células que começam como fórmula (`=`, `@`, ou `+`/`-` seguidos de texto) ganham um
 apóstrofo para o Excel não executá-las; telefones e números com sinal saem como estão.

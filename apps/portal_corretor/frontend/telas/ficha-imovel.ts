@@ -11,6 +11,7 @@ import { filtrosDaUrl, filtrosNaUrl, noCelular, type OpcoesAba } from '../visual
 import type { Cabecalho } from '../cabecalho.js';
 import { irParaComQuery } from '../criar.js';
 import { estadoCarregando, estadoDaFalha, estadoErro } from '../estados.js';
+import { campoProprietario } from './proprietario.js';
 import { autorizacaoAberta, comAtual, marcarAssinada, registrarAutorizacao, SITUACAO_AUTORIZACAO } from './autorizacao-venda.js';
 import { registrarEdicao, registrarLista, soltarEdicao, soltarLista } from '../atalhos.js';
 import { fusoDaConta, recursosOuDesligado } from '../recursos.js';
@@ -194,7 +195,6 @@ export class PcTelaFichaImovel extends LitElement {
   @state() private ia = { fotos: false, conteudo: false };
   @state() private enviando: string | null = null;
   @state() private escrevendo = false;
-  @state() private contatos: Linha[] = [];
   @state() private empreendimentos: Linha[] = [];
   /** O cliente a quem o imóvel está sendo enviado, e a quem já foi nesta visita à ficha. */
   @state() private enviandoA: number | null = null;
@@ -429,7 +429,6 @@ export class PcTelaFichaImovel extends LitElement {
   // ---------- Dados e situação ----------
 
   private async opcoesVinculos() {
-    if (!this.contatos.length) this.contatos = (await this.vida.esperar(chamarApi('/contatos?papel=proprietario'))).dados;
     // Empreendimentos congelados (#287): sem o seletor, a lista nem é pedida.
     if (recursosOuDesligado().empreendimentos && !this.empreendimentos.length) this.empreendimentos = (await this.vida.esperar(chamarApi('/empreendimentos'))).dados;
   }
@@ -442,7 +441,7 @@ export class PcTelaFichaImovel extends LitElement {
     } catch (e) {
       // Conta trocada com as listas em voo: o formulário (do imóvel da conta anterior) não abre.
       if (this.vida.encerrado(e)) return;
-      /* sem as listas, o formulário abre sem proprietário e empreendimento */
+      /* sem a lista, o formulário abre sem empreendimento */
     }
     const e = im.endereco ?? {};
     const comEmpreendimento = recursosOuDesligado().empreendimentos;
@@ -479,18 +478,7 @@ export class PcTelaFichaImovel extends LitElement {
           opcoes: [{ valor: 'bairro', rotulo: 'Só o bairro' }, { valor: 'regiao', rotulo: 'Só a cidade' }, { valor: 'completo', rotulo: 'Endereço completo' }],
         },
         { nome: 'caracteristicas', tipo: 'texto_longo', rotulo: 'Características (separe por vírgula)', valor: im.caracteristicas ?? '', placeholder: 'piscina, churrasqueira, armários planejados' },
-        {
-          nome: 'proprietario_id',
-          tipo: 'selecao',
-          rotulo: 'Proprietário (contatos com papel proprietário)',
-          pesquisavel: true,
-          valor: im.proprietario_id ? String(im.proprietario_id) : '',
-          opcoes: comAtual(
-            [{ valor: '', rotulo: 'Sem proprietário' }, ...this.contatos.map((c) => ({ valor: String(c.id), rotulo: c.nome, textoBusca: c.telefone ?? '' }))],
-            im.proprietario_id,
-            im.proprietario_nome,
-          ),
-        },
+        campoProprietario(this.vida, { rotulo: 'Proprietário (contatos com papel proprietário)', id: im.proprietario_id ?? null, nome: im.proprietario_nome }),
         // Empreendimentos congelados (#287): o seletor some, e o vínculo gravado fica como está (não vai no PATCH).
         ...(comEmpreendimento
           ? [{
@@ -519,7 +507,6 @@ export class PcTelaFichaImovel extends LitElement {
       { gesto: this.vida },
     ).then((r) => {
       if (!this.vida.vivo()) return;
-      this.contatos = [];
       return this.depois(r);
     });
   }

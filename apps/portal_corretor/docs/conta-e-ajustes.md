@@ -166,5 +166,5 @@ volta junto com o WhatsApp, quando houver mensagem para medir. O valor gravado c
   Você registra ou revoga isso na ficha dele, no cartão **Privacidade** (aba Dados). A seção tem o
   atalho **Abrir Clientes**.
 - **Exportar contatos:** baixa a planilha com os contatos da sua conta, a mesma do botão
-  **Exportar os dados** da ficha do cliente (cartão Privacidade). Para tirar um contato da lista, use
+  **Exportar os dados** da ficha do cliente (cartão Privacidade) e do **Exportar a lista** (no **⋯** de Clientes). Para tirar um contato da lista, use
   **Remover o cliente** no mesmo cartão: o histórico fica guardado.
