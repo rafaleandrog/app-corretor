@@ -106,3 +106,66 @@ test('quadro, isolamento: B não vê o imóvel de A, nem por um id que aponte pa
     assert.equal((await chamar('GET', '/funil/quadro')).status, 403);
   });
 });
+
+// ---------- Ficha do imóvel ----------
+
+const sinal = (banco: BancoFalso, conta: number, imovel_id: number, tipo: string, dias: number) =>
+  banco.dados(conta).criar('sinais_pagina', { tipo, imovel_id, ocorrido_em: ha(dias), evento_id: Math.floor(Math.random() * 1e9) });
+const pagina = (banco: BancoFalso, conta: number, url_sinal: string | null) =>
+  banco.dados(conta).criar('paginas_corretor', { chave: 'conta', endereco: `p${conta}`, nome_exibicao: 'X', url_sinal });
+
+test('contexto do imóvel: visitas à ficha e contatos dos últimos 30 dias, pela mesma regra dos números de 90 dias', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await pagina(banco, 100, 'https://exemplo.test/sinal');
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const im = await imovel(chamar);
+    const outro = await imovel(chamar);
+    for (const [tipo, dias] of [['visita', 1], ['ficha', 29], ['ficha', 31], ['whatsapp', 1]] as const) await sinal(banco, 100, im.id, tipo, dias);
+    await sinal(banco, 100, outro.id, 'ficha', 1);
+    await negocio(chamar, 'Ana', { imovel_id: im.id });
+    const antigo = await negocio(chamar, 'Beto', { imovel_id: im.id });
+    banco.linhas('negocios').find((n) => n.id === antigo.id)!.criado_em = ha(31);
+    await negocio(chamar, 'Caio', { imovel_id: im.id, pipeline: 'venda_captacao' });
+    await negocio(chamar, 'Duda', { imovel_id: outro.id });
+    const r = await chamar('GET', `/imoveis/${im.id}/contexto`);
+    assert.equal(r.status, 200);
+    assert.deepEqual([r.corpo.numeros.visitas_ficha, r.corpo.numeros.contatos], [2, 1], 'sem o clique no WhatsApp, a captação, o antigo e o outro imóvel');
+    const n90 = (await chamar('GET', `/imoveis/${im.id}`)).corpo.imovel.numeros_90d;
+    assert.deepEqual([n90.visitas_ficha, n90.contatos], [3, 2], 'os de 90 dias incluem os de 30');
+  });
+});
+
+test('contexto do imóvel: zero só com a Página medindo; sem medição, visitas à ficha vêm nulas', async () => {
+  for (const [url, dias, esperado] of [[null, null, null], ['https://exemplo.test/sinal', null, 0], [null, 5, 1], [null, 40, null]] as const) {
+    const banco = new BancoFalso(UNICOS);
+    await pagina(banco, 100, url);
+    await comServidor(rotas, A, banco, {}, async (chamar) => {
+      const im = await imovel(chamar);
+      if (dias) await sinal(banco, 100, im.id, 'ficha', dias);
+      const { numeros } = (await chamar('GET', `/imoveis/${im.id}/contexto`)).corpo;
+      assert.equal(numeros.visitas_ficha, esperado, `medindo=${!!url}, sinal há ${dias} dias`);
+      assert.equal(numeros.contatos, 0, 'o app registra todo negócio: zero contatos é zero de verdade');
+    });
+  }
+});
+
+test('contexto do imóvel, isolamento: sinal, negócio e Página de B não contam para A; o negociador humano segue sem a rota', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await pagina(banco, 200, 'https://exemplo.test/sinal-b');
+  let im = 0;
+  await comServidor(rotas, A, banco, {}, async (chamar) => void (im = (await imovel(chamar)).id));
+  // Linhas de B que apontam para o imóvel de A: nem assim somam.
+  await sinal(banco, 200, im, 'ficha', 1);
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    const n = await negocio(chamar, 'Bruno');
+    banco.linhas('negocios').find((l) => l.id === n.id)!.imovel_id = im;
+    assert.equal((await chamar('GET', `/imoveis/${im}/contexto`)).status, 404);
+  });
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const { numeros } = (await chamar('GET', `/imoveis/${im}/contexto`)).corpo;
+    assert.deepEqual([numeros.visitas_ficha, numeros.contatos], [null, 0]);
+  });
+  await comServidor(rotas, NEGOCIADOR, banco, {}, async (chamar) => {
+    assert.equal((await chamar('GET', `/imoveis/${im}/contexto`)).status, 403);
+  });
+});

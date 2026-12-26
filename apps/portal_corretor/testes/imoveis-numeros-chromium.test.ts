@@ -74,7 +74,7 @@ window.urbiVerso = {
     if (caminho === '/envios' && window.semEnvios) throw Object.assign(new Error('x'), { status: 500 });
     if (caminho === '/envios' && window.enviosFalsos) return { dados: window.enviosFalsos };
     if (caminho === '/envios') return { dados: rota.endsWith('=1') ? [{ id: 1, contato_id: 7, contato_nome: 'Caio', enviado_em: '2026-12-02T12:00:00Z', cliques: 3 }] : [] };
-    if (caminho.endsWith('/contexto')) { if (window.semContexto) throw Object.assign(new Error('x'), { status: 500 }); return { qualidade: { nota: 1, faltas: [] }, numeros: { visitas: 2, enviados: 3, cliques: 4, negocios: 9 }, combinam: [{ id: 8, nome: 'Beto', temperatura: 'morno', motivos: ['região', 'preço', 'vagas'] }], anunciavel: true }; }
+    if (caminho.endsWith('/contexto')) { if (window.semContexto) throw Object.assign(new Error('x'), { status: 500 }); return { qualidade: { nota: 1, faltas: [] }, numeros: { visitas: 2, visitas_ficha: window.semMedir ? null : 0, enviados: 3, cliques: 4, contatos: 5, negocios: 9 }, combinam: [{ id: 8, nome: 'Beto', temperatura: 'morno', motivos: ['região', 'preço', 'vagas'] }], anunciavel: true }; }
     if (caminho === '/negociacoes') return { dados: rota.includes('imovel_id=1&') ? window.negociacoes : [] };
     if (caminho === '/negociacoes/77/mandato') return { vigente: window.mandato };
     return { dados: [], total: 0 };
@@ -303,7 +303,7 @@ test('Ficha: cabeçalho, quatro abas com até quatro cartões, a lateral de trê
       assert.deepEqual(f.principal, cartoes, aba);
       assert.deepEqual(f.lateral, LATERAL, `${aba}: a mesma lateral`);
       assert.equal(f.estilos, 0);
-      assert.deepEqual(f.kpis, ['Visitas marcadas=2', 'Enviado a=3', 'Cliques nos envios=4'], 'um período só, o que a rota devolve');
+      assert.deepEqual(f.kpis, ['Visitas à ficha=0', 'Enviado a=3', 'Cliques nos envios=4', 'Contatos=5', 'Visitas marcadas=2'], 'um período só, o que a rota devolve');
       assert.equal(f.tudo.match(/70 de 100/g)!.length, 1, `${aba}: a nota uma vez`);
       assert.equal((f.tudo.match(/Dono Silva/g) ?? []).length, aba === 'reservado' ? 1 : 0, `${aba}: o proprietário só na Reservado`);
       // Alvo e mínimo começam escondidos; fora da Reservado nem o cartão existe.
@@ -597,6 +597,17 @@ test('Carteira: a resposta atrasada de outra busca não para J e K, antes ou dep
   }
 });
 
+test('Ficha: sem a Página medindo, "Visitas à ficha" não aparece (nem zero, nem traço)', (t) =>
+  abrir(t, '/imoveis?item=1', async (pagina) => {
+    await pagina.evaluate(async () => {
+      const w = window as any;
+      w.semMedir = true;
+      await w.todos('pc-tela-ficha-imovel')[0].lerContexto();
+    });
+    await pagina.waitForTimeout(60);
+    assert.deepEqual((await lerFicha(pagina)).kpis, ['Enviado a=3', 'Cliques nos envios=4', 'Contatos=5', 'Visitas marcadas=2']);
+  }));
+
 test('Ficha: a resposta e a falha de uma leitura mais velha não trocam a da mais nova', (t) =>
   abrir(t, '/imoveis?item=1&secao=reservado', async (pagina) => {
     /** Duas leituras de `rota`; a segunda responde primeiro, e a primeira chega depois. */
@@ -627,7 +638,7 @@ test('Ficha: a resposta e a falha de uma leitura mais velha não trocam a da mai
     }
     for (const velha of [contexto(1), 'falha']) {
       await cruzar('/imoveis/1/contexto', 'lerContexto', contexto(8), velha);
-      assert.equal((await lerFicha(pagina)).kpis[0], 'Visitas marcadas=8');
+      assert.equal((await lerFicha(pagina)).kpis.at(-1), 'Visitas marcadas=8');
       assert.equal(await pagina.evaluate(() => (window as any).todos('pc-tela-ficha-imovel')[0].falhaContexto), false);
     }
     const mandato = (c: number) => ({ vigente: { preco_pedido_c: c, alvo_c: c, recuo_c: c } });

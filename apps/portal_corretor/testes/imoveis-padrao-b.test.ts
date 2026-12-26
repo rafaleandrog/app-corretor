@@ -62,7 +62,7 @@ test('GET /imoveis/:id/contexto: qualidade, números de 30 dias e os compradores
     assert.equal(r.status, 200);
     assert.ok(r.corpo.qualidade.nota >= 0 && Array.isArray(r.corpo.qualidade.faltas));
     assert.equal(r.corpo.sem_creci, true);
-    assert.deepEqual(r.corpo.numeros, { visitas: 0, enviados: 1, cliques: 3, negocios: 0 });
+    assert.deepEqual(r.corpo.numeros, { visitas: 0, visitas_ficha: null, enviados: 1, cliques: 3, contatos: 0, negocios: 0 });
     assert.deepEqual(r.corpo.combinam, [{ id: ana.id, nome: 'Ana', temperatura: linha(ana.id).temperatura ?? null, motivos: ['tipo', 'região', 'quartos'] }]);
   });
 });
@@ -167,7 +167,7 @@ test('contexto: contato anonimizado não combina; conta com mais contatos e envi
     const r = await chamar('GET', `/imoveis/${im.id}/contexto`);
     assert.equal(r.status, 200);
     assert.ok(r.corpo.qualidade.nota >= 0 && Array.isArray(r.corpo.qualidade.faltas));
-    assert.deepEqual(r.corpo.numeros, { visitas: 0, enviados: 50, cliques: 1100, negocios: 0 });
+    assert.deepEqual(r.corpo.numeros, { visitas: 0, visitas_ficha: null, enviados: 50, cliques: 1100, contatos: 0, negocios: 0 });
     assert.deepEqual(r.corpo.combinam.map((c: { id: number }) => c.id), [ana.id, fim.id], 'sem a anonimizada; a rota não falha com mais de 2000 contatos com perfil (o teto antigo)');
     assert.ok(r.corpo.combinam.length <= 10);
   });
