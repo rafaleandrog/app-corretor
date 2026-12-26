@@ -166,14 +166,17 @@ ficha foi aberta direto pelo link.
 - **Números · 30 dias:** o que aconteceu com o imóvel nos últimos 30 dias corridos. Zero quer dizer que não houve
   nenhum; número sem medida não aparece:
   - **Visitas à ficha**: quantas vezes a ficha do imóvel foi aberta na sua Página, uma por aba, por dia e por imóvel.
-    O clique no WhatsApp não conta. Sem nenhuma visita guardada e com a contagem da Página desligada, o número não aparece;
+    O clique no WhatsApp não conta. Sem nenhuma visita nos últimos 30 dias e com a contagem da Página desligada, o número não aparece;
   - **Enviado a**: a quantos clientes o imóvel foi enviado, e **Cliques nos envios** (até 10 000 envios no período);
   - **Contatos**: os negócios de compra ligados a este imóvel que começaram no período, qualquer que seja a origem.
-    Quem pede contato pela página do imóvel entra aqui; quem abriu a página e não falou com você, não;
+    Quem pede contato para comprar pela página do imóvel e ainda não era seu cliente entra aqui. O pedido de quem já é
+    cliente não abre negócio e não conta aqui: fica no histórico do cliente e, com a regra "Lead novo" ligada, vira
+    tarefa. Quem abriu a página e não falou com você também não conta;
   - **Visitas marcadas**: as visitas marcadas no período para este imóvel.
 
   Visita à ficha e contato são contados como nos [números de 90 dias da carteira](#números-do-imóvel-90-dias); só
-  muda o período, aqui de 30 dias corridos. Na rota, `numeros.visitas_ficha` (`null` sem medida) e `numeros.contatos` de `GET /imoveis/:id/contexto`.
+  muda o período, aqui de 30 dias corridos. Uma diferença: com a contagem da Página desligada e nenhuma visita no
+  período, a ficha esconde Visitas à ficha, e a tabela da Carteira mostra 0. Na rota, `numeros.visitas_ficha` (`null` sem medida) e `numeros.contatos` de `GET /imoveis/:id/contexto`.
   Se a leitura falhar, a tela diz isso e oferece tentar de novo.
 
 **As abas:**

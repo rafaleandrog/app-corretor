@@ -152,7 +152,9 @@ async function carregar() {
 }
 
 function mudar(mudancas: Record<string, string | number | null>, recarregar = true) {
-  filtrosNaUrl(filtrosDaUrl(), mudancas, 'relatorio' in mudancas ? ['item', 'imovel', 'tipo'] : []);
+  // Imóvel e tipo só saem quando o relatório muda de fato; o antigo `item` sai sempre que se escolhe um.
+  const trocou = 'relatorio' in mudancas && mudancas.relatorio !== lerFiltros().relatorio.id;
+  filtrosNaUrl(filtrosDaUrl(), mudancas, trocou ? ['item', 'imovel', 'tipo'] : 'relatorio' in mudancas ? ['item'] : []);
   if (recarregar || 'relatorio' in mudancas) void carregar();
   else {
     void carregarNegociacao();

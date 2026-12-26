@@ -118,7 +118,11 @@ export function verClientes(m: Linha, origem: string) {
 }
 
 export function exportarCsv(d: Linha) {
-  const { cabecalho, linhas } = linhasCsvNumeros(d as RespostaNumeros, canal, motivo);
+  const { cabecalho, linhas } = linhasCsvNumeros(
+    d as RespostaNumeros, canal, motivo,
+    (id) => estado.imoveis[chaveDoImovel(id)] ?? `#${id}`,
+    (t) => ROTULO_TIPO_IMOVEL[t] ?? t,
+  );
   const url = URL.createObjectURL(new Blob([gerarCsv(cabecalho, linhas)], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;

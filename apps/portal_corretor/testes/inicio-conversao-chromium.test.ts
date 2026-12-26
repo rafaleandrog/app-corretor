@@ -51,7 +51,8 @@ const FUNIL = [
 ];
 const ponto = (inicio, num, den) => ({ inicio, contato_visita: { num, den, pct: den >= 10 ? Math.round((num / den) * 1000) / 10 : null } });
 const conversao = (cenario, dias, filtros) => ({
-  periodo: { de: '', ate: '' }, dias, filtros: {}, taxas: CENARIOS[cenario], funil: FUNIL,
+  periodo: { de: '', ate: '' }, dias,
+  filtros: { imovel_id: Number(new URLSearchParams(filtros).get('imovel_id')) || null, tipo: new URLSearchParams(filtros).get('tipo') }, taxas: CENARIOS[cenario], funil: FUNIL,
   evolucao: [ponto('2026-11-16', 5, 12), ponto('2026-11-23', 6, 12), ponto('2026-11-30', 4, 9)],
   evolucao_anterior: [ponto('2026-08-18', 3, 12), ponto('2026-08-25', 1, 3), ponto('2026-09-01', 4, 13)],
   por_origem: [
@@ -98,7 +99,7 @@ window.urbiVerso = {
     }
     if (caminho === '/numeros') {
       return { dias, origem: null, origens_disponiveis: ['pagina', 'instagram'], conversao: conversao(window.cenario, dias, busca),
-        o_que_melhorar: { texto: 'Você perdeu 3 negócios por preço.', motivo: 'preco', clientes: 3, perdido_desde: '2026-09-25' }, primeiro_contato: { texto: '18 min' }, indisponiveis: window.indisponiveis ?? [], melhores_origens: [], atual: kpisDe(6), anterior: kpisDe(4), por_hora: { horas: Array(24).fill(0), fora: 0, inicio: 8, fim: 19 }, serie_leads: { categorias: [], atual: [], anterior: [] } };
+        o_que_melhorar: { texto: 'Você perdeu 3 negócios por preço.', motivo: 'preco', clientes: 3, perdido_desde: '2026-09-25' }, primeiro_contato: { texto: '18 min' }, indisponiveis: window.indisponiveis ?? [], melhores_origens: [], previsao: { valor_c: null, sem_dados: 0 }, atual: kpisDe(6), anterior: kpisDe(4), por_hora: { horas: Array(24).fill(0), fora: 0, inicio: 8, fim: 19 }, serie_leads: { categorias: [], atual: [], anterior: [] } };
     }
     if (caminho === '/imoveis/7') return { id: 7, codigo: 'IM-0007', titulo: 'Casa no Lago' };
     if (caminho === '/imoveis') return { dados: [{ id: 7, codigo: 'IM-0007', titulo: 'Casa no Lago' }] };
@@ -376,12 +377,30 @@ for (const largura of [1440, 390]) {
     assert.match(m.search, /tipo=casa/);
     assert.equal(m.grafico, 1);
     assert.ok(m.largura <= m.janela, 'nada passa da borda');
-    // Outro relatório não tem esse filtro: ele sai do endereço e do pedido.
+    // A planilha diz a que imóvel e tipo os números respondem.
     await pagina.evaluate(() => {
-      const w = window as any;
-      const lista = w.todos(document, 'urbi-lista').find((l: any) => l.itens?.some((i: any) => i.id === 'funil'));
-      lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: 'origem' } } }));
+      URL.createObjectURL = (b: any) => ((window as any).baixado = b, 'blob:teste');
+      HTMLAnchorElement.prototype.click = () => {};
     });
+    await botao(pagina, /^Exportar CSV$/);
+    const csv = await pagina.evaluate(() => (window as any).baixado.text());
+    assert.match(csv, /Imóvel;IM-0007 · Casa no Lago;/);
+    assert.match(csv, /Tipo;Casa;/);
+    const escolher = (id: string) =>
+      pagina.evaluate((i: string) => {
+        const w = window as any;
+        const lista = w.todos(document, 'urbi-lista').find((l: any) => l.itens?.some((x: any) => x.id === 'funil'));
+        lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: i } } }));
+      }, id);
+    // Tocar no relatório já aberto mantém o filtro.
+    await escolher('funil');
+    await pagina.waitForTimeout(50);
+    const mesmo = await pagina.evaluate(() => ({ search: location.search, rota: (window as any).chamadas.at(-1).rota }));
+    assert.match(mesmo.search, /imovel=7/);
+    assert.match(mesmo.search, /tipo=casa/);
+    assert.equal(mesmo.rota, '/numeros?dias=30&imovel_id=7&tipo=casa');
+    // Outro relatório não tem esse filtro: ele sai do endereço e do pedido.
+    await escolher('origem');
     await pagina.waitForFunction(() => (window as any).chamadas.at(-1).rota === '/numeros?dias=30');
     assert.equal(await pagina.evaluate(() => location.search), '?relatorio=origem');
     await pagina.evaluate(() => (window as any).desenhar());

@@ -114,7 +114,8 @@ numerosRotas.get(
       // Canais que tiveram leads nos dois períodos, para o filtro de origem (sempre de todos os negócios).
       origens_disponiveis: [...new Set(todos.filter((n) => n.pipeline === 'compra' && (iso(n.criado_em) ?? '') >= p.anterior.de).map((n) => n.origem_canal ?? 'nao_informada'))],
       periodo: p.atual,
-      // Visitas feitas não têm origem nem negócio: com qualquer filtro, ficam de fora (null) em vez de contar todas.
+      // As visitas feitas são contadas só pelas atividades, sem cruzar com o filtro (o vínculo com negócio é opcional e o
+      // imóvel fica em `visitas`, que não é lida aqui): com qualquer filtro, ficam de fora (null) em vez de contar todas.
       atual: { ...atual, visitas: semVisitas ? null : conta(visitas, 'quando', p.atual.de, p.atual.ate) },
       anterior: { ...anterior, visitas: semVisitas ? null : conta(visitas, 'quando', p.anterior.de, p.anterior.ate) },
       previsao: previsaoPonderada(negocios),

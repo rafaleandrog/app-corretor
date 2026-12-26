@@ -91,6 +91,21 @@ test('CSV de Números: só agregados, uma linha por indicador, e abre de volta n
   assert.deepEqual(linha('Peças publicadas'), ['Peças publicadas', '3', '1']);
   assert.deepEqual(linha('Leads das 10h'), ['Leads das 10h', '2', '']);
   assert.ok(!tabela.flat().some((c) => /telefone|@/.test(c)), 'nenhum dado de cliente');
+
+  // Filtro por imóvel e tipo: a planilha diz qual; sem eles, sai byte a byte como antes.
+  const csv = (filtros?: { imovel_id: number | null; tipo: string | null }, ...rotulos: [((id: number) => string)?, ((t: string) => string)?]) => {
+    const t = linhasCsvNumeros(filtros ? { ...r, conversao: { filtros } } : r, (c) => c, (m) => m, ...rotulos);
+    return gerarCsv(t.cabecalho, t.linhas);
+  };
+  const recorte = (texto: string) => lerCsv(texto).filter((l) => l[0] === 'Imóvel' || l[0] === 'Tipo');
+  const nome = () => 'IM-0007 · Casa no Lago';
+  const tipo = () => 'Casa';
+  assert.equal(csv({ imovel_id: null, tipo: null }, nome, tipo), csv(), 'sem filtro, nada novo');
+  assert.deepEqual(recorte(csv()), []);
+  assert.deepEqual(recorte(csv({ imovel_id: 7, tipo: null }, nome, tipo)), [['Imóvel', 'IM-0007 · Casa no Lago', '']]);
+  assert.deepEqual(recorte(csv({ imovel_id: null, tipo: 'casa' }, nome, tipo)), [['Tipo', 'Casa', '']]);
+  assert.deepEqual(recorte(csv({ imovel_id: 7, tipo: 'casa' }, nome, tipo)), [['Imóvel', 'IM-0007 · Casa no Lago', ''], ['Tipo', 'Casa', '']]);
+  assert.deepEqual(recorte(csv({ imovel_id: 7, tipo: null })), [['Imóvel', '#7', '']], 'sem nome conhecido, o número');
 });
 
 test('GET /numeros (P10): horário, melhores origens, O que melhorar, origem, Conteúdo e isolamento A × B', async () => {

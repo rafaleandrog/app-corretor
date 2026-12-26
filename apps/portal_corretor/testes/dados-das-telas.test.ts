@@ -198,7 +198,7 @@ test('números: imóvel e tipo filtram a evolução semanal e os outros números
       assert.deepEqual([r.conversao.taxas.contato_visita.den, r.conversao.taxas.contato_visita.num], [contatos, visitaram], `taxas ${q}`);
       assert.equal(r.por_hora.horas.reduce((a: number, b: number) => a + b, 0), contatos, `por hora ${q}`);
       assert.equal(r.conversao.sem_imovel, semImovel);
-      assert.equal(r.atual.visitas === null, q !== '', 'visita feita não se liga ao negócio do filtro: sem medida');
+      assert.equal(r.atual.visitas === null, q !== '', 'visitas feitas não são cruzadas com o filtro: sem medida');
     }
     // "O que melhorar" abre a lista de Clientes, que não filtra por imóvel: segue de todos os imóveis.
     assert.deepEqual((await ler(`&imovel_id=${apto.id}`)).o_que_melhorar.texto, (await ler('')).o_que_melhorar.texto);

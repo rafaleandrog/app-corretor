@@ -50,7 +50,9 @@ sem relatório, abre a aba Conversão do Início) fica em duas colunas
   - **Exportar CSV**: baixa uma planilha (separador `;`) com um indicador por linha, o período e o
     anterior: leads, etapas, taxas, vendas, VGV, ciclo, visitas, captações, comissão prevista,
     leads fora do horário, peças publicadas, leads por origem, perdas por motivo e leads por hora.
-    Só números da conta, nenhum dado de cliente.
+    Só números da conta, nenhum dado de cliente. A planilha segue os filtros e diz quais são: a
+    origem e, se escolhidos, o imóvel e o tipo. **Peças publicadas** não segue filtro, e **Visitas
+    feitas** fica em branco com qualquer um deles.
 
 Os quatro números de cada relatório ficam numa linha (no celular, em pílulas), em janelas a partir de ~1377 px de largura; abaixo disso o quarto cai para a linha de baixo até o shell ajustar o `urbi-grid` (pedido 31). Valores em reais
 de R$ 1.000 para cima aparecem sem centavos ("R$ 103.338"); abaixo disso, com centavos.
@@ -189,8 +191,11 @@ contagem de que saiu** (regra do dono); com poucos casos, só a fração; sem ca
   contagem; sem valor, traço e frase.
 - **O que melhorar**: uma leitura feita com os números do período, sem IA, com **Ver os N clientes**, que abre
   Clientes só com quem teve negócio de compra perdido por aquele motivo desde o início do período. Depois dele,
-  **Outros relatórios**.
-- **Exportar CSV**, no **⋯** do título: a planilha do período (separador `;`), só com números.
+  **Outros relatórios**. **O que melhorar** não segue o imóvel nem o tipo, só a origem; com um desses
+  filtros, o cartão avisa.
+- **Exportar CSV**, no **⋯** do título: a planilha do período (separador `;`), só com números da conta. Ela
+  segue os filtros e diz quais são: a origem e, se escolhidos, o imóvel e o tipo. **Peças publicadas** não segue
+  filtro, e **Visitas feitas** fica em branco com qualquer um deles.
 
 Cada bloco carrega e falha sozinho, com **Tentar de novo**: a falha do dinheiro não apaga as taxas, e a das
 taxas não apaga o dinheiro. As taxas, a tabela, a origem e a leitura vêm de `GET /numeros` (chave `conversao`);
