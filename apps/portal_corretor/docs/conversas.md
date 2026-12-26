@@ -35,8 +35,10 @@ Até lá, "Reativar Mensageiro", a janela de 24 horas e os modelos de mensagem f
 
 A conversa de um cliente também abre na aba **Conversa** da ficha (Clientes, `?item=<cliente>&secao=conversa`), com o mesmo painel (cabeçalho, mensagens e compositor); a ação **Mensagem** da ficha, "Falar com …" e "Assumir" do Início levam a essa aba, mas nenhum deles cria a conversa: quem cria é **Iniciar conversa** (ou **Nova**, na tela Conversas). O "Assumir" do Início grava antes de navegar: assume a negociação e, quando há conversa, assume a conversa também (sem conversa, abre a negociação). A conversa aberta fica no endereço (`?item=`); os filtros ficam em `?filtro=` e `?q=`. Abrir uma conversa
 marca as mensagens dela como lidas. A busca acha pelo nome, pelo telefone e pelo imóvel enviado ao
-cliente (código ou título) em toda a conta (até 200 clientes e 100 imóveis que casem com o termo), e pela
-última mensagem nas conversas da caixa. A caixa carrega as 200 conversas mais recentes; acima disso uma
+cliente (código ou título) em toda a conta, com um limite por busca: até 200 clientes e 100 imóveis que casem
+com o que foi digitado (quando é um número de telefone, até 200 clientes pelo telefone e mais 200 pelo nome). Acha também pela
+última mensagem nas conversas da caixa. O telefone pode ser digitado como a tela o mostra
+(`(61) 90000-1101`, `90000-1101`) ou só em números; o resultado vem da conversa mais recente para a mais antiga. A caixa carrega as 200 conversas mais recentes; acima disso uma
 faixa avisa, e os filtros e as contagens valem sobre essas 200.
 
 ## O que cada ação faz
