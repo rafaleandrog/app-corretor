@@ -12,10 +12,12 @@ import {
   ehAgente,
   ehDecisao,
   fraseDeEstado,
+  fraseDoLidoAParte,
   horaDoRegistro,
   itemPedido,
   quandoComDia,
   quemFez,
+  resolvidasHoje,
   ROTULO_AGENTE,
   ROTULO_PASSO,
   VERBO_FEITO,
@@ -66,8 +68,11 @@ const estado = {
   /** Há uma pergunta aberta (enviar, descartar, desfazer): não se abre outra. */
   pedindo: false,
   verTodas: false,
-  /** Celular: a linha tocada e a altura em que estava, para o Voltar devolver a lista na mesma rolagem. */
-  volta: null as { id: number; conta: number | null; topo: number } | null,
+  /**
+   * Celular: a linha tocada e a altura em que estava, para o Voltar devolver a lista na mesma rolagem; `entradas`: o
+   * tamanho do histórico com o item aberto, que diz se a entrada de trás ainda é a lista.
+   */
+  volta: null as { id: number; conta: number | null; topo: number; entradas: number } | null,
   /**
    * O item do `?item=` que não está nas listas carregadas (já decidido, ou além das 200): lido à parte por
    * `GET /para-voce/:id`, da conta em que foi pedido. `ausente` = 404 (de outra conta ou apagado).
@@ -178,6 +183,21 @@ function continuaEm(id: number) {
   return urbiVerso.subRota() === '/para-voce' && (item === String(id) || (item === null && !noCelular()));
 }
 
+/**
+ * Sai do item já decidido para as listas. Celular, vindo da lista: volta à entrada dela, senão ficariam duas iguais no
+ * histórico e o Voltar seguinte não sairia do lugar (#505). Vindo de um link, ou no computador, só tira o `?item=`.
+ * Diz se voltou.
+ */
+async function sairDoItem(id: number): Promise<boolean> {
+  if (urbiVerso.subRota() !== '/para-voce' || itemDaUrl() !== String(id)) return false;
+  const v = estado.volta;
+  if (!noCelular() || v?.id !== id || v.entradas !== history.length) return itemNaUrl(null), false;
+  const voltou = new Promise((ok) => window.addEventListener('popstate', ok, { once: true }));
+  history.back();
+  await voltou;
+  return true;
+}
+
 /** Decidir em voo: um gesto da conta em que o cartão foi clicado; trocada a conta, termina calado. */
 function decidir(d: DecisaoTela, corpo: { decisao: 'assumir' | 'descartar' | 'enviar'; texto?: string }, aviso: string, atualizar: () => void, depois?: () => void) {
   return noGesto(async (g) => {
@@ -190,8 +210,8 @@ function decidir(d: DecisaoTela, corpo: { decisao: 'assumir' | 'descartar' | 'en
       // Quem já abriu outro item (ou saiu da tela) enquanto a resposta vinha não é levado a lugar nenhum.
       if (depois && continuaEm(d.id)) depois();
       else {
-        if (urbiVerso.subRota() === '/para-voce' && itemDaUrl() === String(d.id)) itemNaUrl(null);
-        await carregar(atualizar);
+        // De volta pela lista, é uma entrada na tela, que já relê.
+        if (!(await sairDoItem(d.id)) || precisaCarregar(estado.carga)) await carregar(atualizar);
       }
     } catch (e) {
       if (g.encerrado(e)) throw e;
@@ -360,8 +380,9 @@ function deVolta(id: number) {
 
 /** Celular: tocar abre o item como página, numa entrada nova do histórico. */
 function abrirPagina(id: number, topo: number, atualizar: () => void) {
-  estado.volta = { id, conta: contaDeTrabalho(), topo };
+  estado.volta = { id, conta: contaDeTrabalho(), topo, entradas: 0 };
   irParaComQuery(`/para-voce?item=${id}`);
+  estado.volta.entradas = history.length;
   atualizar();
 }
 
@@ -505,7 +526,7 @@ function cartaoFeito(f: FeitaTela, atualizar: () => void, sozinho: boolean) {
   return html`<urbi-card>
     <urbi-stack>
       <urbi-linha justificar="entre" alinhar="centro" quebrar>
-        <urbi-linha alinhar="centro">${selo(f.agente)}<urbi-prosa papel="secundario" inline>${sozinho ? `fez ${ehAgente(f.agente) ? 'sozinho' : 'sozinha'}` : 'Já não espera você'}</urbi-prosa></urbi-linha>
+        <urbi-linha alinhar="centro">${selo(f.agente)}<urbi-prosa papel="secundario" inline>${sozinho ? `fez ${ehAgente(f.agente) ? 'sozinho' : 'sozinha'}` : fraseDoLidoAParte(f.estado)}</urbi-prosa></urbi-linha>
         ${quando ? html`<urbi-prosa papel="dica" inline>${quando}</urbi-prosa>` : nothing}
       </urbi-linha>
       <urbi-prosa papel="titulo">${f.titulo}</urbi-prosa>
@@ -551,8 +572,7 @@ export function cabecalhoParaVoce(): Cabecalho {
     return { titulo: x.titulo, subtitulo: [quemFez(x.agente), x.feito_em ? quandoComDia(x.feito_em, fusoDaConta()) : ''].filter(Boolean).join(', '), voltar };
   }
   if (!d) return base;
-  const desfeitas = d.fizeram_hoje.filter((f) => f.estado === 'desfeita').length;
-  return { ...base, subtitulo: fraseDeEstado(d.decisoes.total, (d.fizeram_hoje_total ?? d.fizeram_hoje.length) - desfeitas) };
+  return { ...base, subtitulo: fraseDeEstado(d.decisoes.total, resolvidasHoje(d)) };
 }
 
 export function renderParaVoce(atualizar: () => void) {

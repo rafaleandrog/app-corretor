@@ -259,6 +259,22 @@ test('o Desfazer do cadastro continua no "fizeram hoje" depois de tirar o client
   });
 });
 
+test('GET /para-voce: `resolvidas_hoje` conta além das 100 da lista, sem as desfeitas e sem as de cliente removido (#505)', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const saiu = await banco.dados(100).criar('contatos', { nome: 'Saiu', telefone: '+5561999990715', papeis: ['comprador'] });
+  const feita = (estado: string, x: Record<string, unknown> = {}) => acao(banco, 100, { tipo_acao: 'registrar', estado, feito_em: new Date().toISOString(), prazo_ate: null, ...x });
+  for (let i = 0; i < 6; i++) await feita('desfeita');
+  for (let i = 0; i < 120; i++) await feita('executada');
+  await feita('executada', { refs: { contato_id: saiu.id } });
+  await feita('desfeita', { refs: { contato_id: saiu.id } });
+  orfao(banco, Number(saiu.id));
+  await em(banco, A, async (chamar) => {
+    const { corpo } = await chamar('GET', '/para-voce');
+    assert.deepEqual([corpo.fizeram_hoje.length, corpo.fizeram_hoje_total, corpo.resolvidas_hoje], [100, 126, 120]);
+  });
+  await em(banco, B, async (chamar) => assert.equal((await chamar('GET', '/para-voce')).corpo.resolvidas_hoje, 0, 'outra conta não conta nada daqui'));
+});
+
 // ---------- Imóvel e negociação ----------
 
 async function emNegociacao(banco: BancoFalso, conta: number, x: Record<string, unknown> = {}) {

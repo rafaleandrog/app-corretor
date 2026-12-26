@@ -704,3 +704,103 @@ test('A frase do cabeçalho não conta a ação desfeita', async (t) => {
     await navegador.close();
   }
 });
+
+test('Lido à parte, o item em andamento ou que falhou tem a frase do estado dele, não "Já não espera você" (#505)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const casos = [['a_classificar', 'Ainda está sendo lida'], ['a_planejar', 'Ainda está sendo preparada'], ['falhou', 'Não foi concluída'], ['recusada', 'Já não espera você'], ['executada', 'Já não espera você']];
+  for (const largura of [1440, 390]) {
+    for (const [estado, frase] of casos) {
+      const { navegador, pagina } = await montar(pw, {
+        largura,
+        url: '/para-voce?item=97',
+        antes: (p: any) => p.evaluate((e: string) => {
+          (window as any).avulsas = { '/para-voce/97': { id: 97, agente: 'app', verbo: 'responder', estado: e, titulo: 'Entrada de Rui', resumo: null, feito_em: null, refs: {}, desfazer: { tipo: null, ate: null, texto: 'feita às ' } } };
+        }, estado),
+      });
+      try {
+        await pagina.waitForTimeout(100);
+        const tela = await textoDaTela(pagina);
+        assert.ok(tela.includes(frase), `${largura}, ${estado}: ${tela}`);
+        if (frase !== 'Já não espera você') assert.doesNotMatch(tela, /Já não espera você/, estado);
+      } finally {
+        await navegador.close();
+      }
+    }
+  }
+});
+
+test('Acima de 100 feitas no dia, a frase do cabeçalho usa a contagem do servidor, com a desfeita que não veio na lista (#505)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, {
+    antes: (p: any) => p.evaluate(() => {
+      const w = window as any;
+      const [a, ...resto] = w.DADOS.fizeram_hoje;
+      // 130 feitas, 7 desfeitas: uma entre as que vieram, seis além do teto.
+      w.dados = { ...w.DADOS, fizeram_hoje: [{ ...a, estado: 'desfeita' }, ...resto], fizeram_hoje_total: 130, resolvidas_hoje: 123 };
+    }),
+  });
+  try {
+    assert.match(await pagina.evaluate(() => (window as any).texto(document.getElementById('cabecalho'))), /Os agentes resolveram 123 sozinhos hoje\./);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('No celular, depois de decidir o item aberto pela lista, um Voltar já sai de Para você; pelo link, nada é pulado (#505)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const pelaLista of [true, false]) {
+    const { navegador, pagina } = await montar(pw, { largura: 390, url: '/clientes' });
+    try {
+      const navegar = async (s: string) => (await pagina.evaluate((x: string) => (window as any).urbiVerso.navegarSub(x), s), await pagina.waitForTimeout(150));
+      const onde = () => pagina.evaluate(() => location.pathname.replace('/portal_corretor', '') + location.search);
+      await navegar(pelaLista ? '/para-voce' : '/para-voce?item=12');
+      if (pelaLista) {
+        await pagina.evaluate(() => (window as any).desenharListas());
+        await tocar(pagina, 12);
+        await pagina.waitForTimeout(150);
+      }
+      assert.equal(await onde(), '/para-voce?item=12');
+      const leituras = () => pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.rota === '/para-voce').length);
+      const antes = await leituras();
+      await pagina.evaluate(() => {
+        const w = window as any;
+        w.confirmarResposta = true;
+        w.dados = { ...w.DADOS, decisoes: { total: 1, itens: [w.DADOS.decisoes.itens[0]] } };
+        w.todos('urbi-dropdown-item').find((i: Element) => i.textContent?.trim() === 'Descartar').dispatchEvent(new CustomEvent('urbi:dropdown-select'));
+      });
+      await pagina.waitForTimeout(250);
+      assert.equal(await onde(), '/para-voce', 'cai na lista');
+      assert.equal(await leituras(), antes + 1, 'relida uma vez');
+      assert.deepEqual(await pagina.evaluate(() => (window as any).todos('urbi-lista')[0].itens.map((i: any) => i.id)), [11]);
+      await pagina.evaluate(() => history.back());
+      await pagina.waitForTimeout(100);
+      assert.equal(await onde(), '/clientes', `pela lista: ${pelaLista}`);
+    } finally {
+      await navegador.close();
+    }
+  }
+});
+
+test('No celular, o item reaberto por outro caminho não volta para a tela errada depois de decidir (#505)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, { largura: 390 });
+  try {
+    const navegar = async (s: string) => (await pagina.evaluate((x: string) => (window as any).urbiVerso.navegarSub(x), s), await pagina.waitForTimeout(150));
+    await tocar(pagina, 12);
+    await pagina.waitForTimeout(100);
+    await navegar('/clientes');
+    await navegar('/para-voce?item=12');
+    await pagina.evaluate(() => {
+      (window as any).confirmarResposta = true;
+      (window as any).todos('urbi-dropdown-item').find((i: Element) => i.textContent?.trim() === 'Descartar').dispatchEvent(new CustomEvent('urbi:dropdown-select'));
+    });
+    await pagina.waitForTimeout(250);
+    assert.equal(await pagina.evaluate(() => location.pathname + location.search), '/portal_corretor/para-voce');
+  } finally {
+    await navegador.close();
+  }
+});

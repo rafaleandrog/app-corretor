@@ -1889,7 +1889,8 @@ export class Estudio {
   }
 
   /** As faixas que valem para a tela toda. */
-  private faixas(): TemplateResult {
+  private faixas(): TemplateResult | typeof nothing {
+    if (!this.falha && this.ia !== false) return nothing;
     return html`${this.falha
         ? estadoTela('erro', { mensagem: 'Não foi possível atualizar o Estúdio agora. O que está na tela pode estar desatualizado.', aoTentar: this.recarregar })
         : nothing}
@@ -1940,15 +1941,20 @@ export class Estudio {
     const { peca } = pecaAberta(this.pecas, escolha());
     // Entrada direta numa peça (link): a volta à lista também a deixa à vista.
     if (peca && celular()) vendoItem('estudio', peca.id);
-    if (celular()) return telaInteira(html`${this.faixas()}${this.paginaAberta() ? this.foco() : this.lista(null)}`);
+    const estreita = celular();
+    const pagina = this.paginaAberta();
+    // A mesma moldura e o mesmo `centro` nas duas larguras: girar não recria o que está aberto, nem o termo da busca do
+    // imóvel, que só existe dentro do campo (#505). No celular, o lado que não aparece fica vazio.
     return moldura(
       {
         menu: '/estudio',
         forma: 'lista-foco',
-        lista: this.lista(this.nova ? null : (peca?.id ?? null)),
-        centro: html`<urbi-stack>${this.faixas()}${this.foco()}</urbi-stack>`,
+        destaque: this.faixas(),
+        lista: estreita && pagina ? nothing : this.lista(estreita || this.nova ? null : (peca?.id ?? null)),
+        centro: estreita && !pagina ? nothing : html`<urbi-stack>${this.foco()}</urbi-stack>`,
+        soNoCelular: pagina ? 'centro' : 'lista',
         rotulos: { lista: 'Peças', centro: 'Peça' },
-        painel: this.paginaAberta() ? 'centro' : 'esquerda',
+        painel: pagina ? 'centro' : 'esquerda',
       },
       this.atualizar,
     );

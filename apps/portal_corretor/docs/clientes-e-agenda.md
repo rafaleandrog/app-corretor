@@ -23,7 +23,7 @@ A **Lista** é uma tabela, uma linha por pessoa, com cinco colunas:
 - **Último contato:** há quanto tempo.
 
 No celular, cada cliente ocupa duas linhas: o nome, e a etapa com o próximo passo; o prazo e a temperatura vêm
-embaixo. O telefone e o papel estão na ficha.
+na linha do nome. O telefone e o papel estão na ficha.
 
 **A ficha é uma página.** Clicar numa linha (ou num cartão do Funil) abre o cliente no lugar da lista: a **ficha** à
 esquerda, em seis abas, e, à direita, o **próximo passo**, as **tarefas** e o **contato** (ver

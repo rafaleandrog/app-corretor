@@ -64,7 +64,7 @@ perda não mostram soma. No celular, a comissão de cada negócio aparece ao toc
   [Quando o Negociador entra](negociacao.md#quando-o-negociador-entra)). Não há "desfazer" por
   tempo: para voltar, arraste o cartão de volta.
 - O prazo do cartão é o `proximo_passo_em` do cliente (`GET /funil/quadro`); sem próximo passo, o cartão não mostra prazo.
-- O **último sinal** do cartão é o mais recente entre a linha do tempo do cliente e o último clique
+- O **último sinal** do cartão (atualizado assim que você cria uma tarefa ou marca uma visita com o quadro aberto) é o mais recente entre a linha do tempo do cliente e o último clique
   num envio (imóvel, seleção, link), com quantas vezes ele abriu.
 - **Clique** no cartão para abrir a ficha do cliente como página; **Voltar** devolve o Funil com os mesmos filtros e o cartão de onde você saiu à vista. No
   celular, tocar no cartão mostra **mover para** outra etapa e **Abrir**. No cartão com **abordagem atrasada**, a ficha

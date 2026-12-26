@@ -21,17 +21,17 @@ export function prazo(p: Prazo | null, { hojeAlerta = false }: { hojeAlerta?: bo
   return html`<urbi-prosa papel=${alerta ? 'alerta' : 'dica'} inline>${p.texto}</urbi-prosa>`;
 }
 
-/** Celular: quem é e uma linha de apoio; embaixo, à direita, o prazo e o selo. */
-export const linhaNoCelular = (nome: string, apoio: string, fim: unknown, marca: unknown = nothing): TemplateResult => html`<urbi-stack ${marca}>
-  <urbi-linha alinhar="centro">
-    <urbi-avatar nome=${nome} tamanho="32"></urbi-avatar>
-    <urbi-stack expandir>
-      <urbi-prosa>${nome}</urbi-prosa>
-      <urbi-prosa papel="secundario">${apoio}</urbi-prosa>
-    </urbi-stack>
-  </urbi-linha>
-  <urbi-linha alinhar="centro" justificar="fim">${fim}</urbi-linha>
-</urbi-stack>`;
+/**
+ * Celular: quem é, com o prazo e o selo na linha do nome, e uma linha de apoio. Embaixo do apoio, o selo encostava no
+ * separador e parecia da linha seguinte (#505).
+ */
+export const linhaNoCelular = (nome: string, apoio: string, fim: unknown, marca: unknown = nothing): TemplateResult => html`<urbi-linha alinhar="centro" ${marca}>
+  <urbi-avatar nome=${nome} tamanho="32"></urbi-avatar>
+  <urbi-stack expandir>
+    <urbi-linha alinhar="centro" justificar="entre"><urbi-prosa>${nome}</urbi-prosa><urbi-linha alinhar="centro">${fim}</urbi-linha></urbi-linha>
+    <urbi-prosa papel="secundario">${apoio}</urbi-prosa>
+  </urbi-stack>
+</urbi-linha>`;
 
 // ---------- J/K na página do item e a volta à lista ----------
 

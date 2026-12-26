@@ -234,7 +234,7 @@ test('Novo cliente com o Assistente aberto: a janela abre no celular e no comput
   }
 });
 
-test('Nova tarefa: a janela pede os campos, envia POST /atividades e, no Início, relê sem recriar a tela nem mexer no endereço; fora dele, nada é relido', async (t) => {
+test('Nova tarefa: a janela pede os campos, envia POST /atividades e, no Início e no Funil, relê sem recriar a tela nem mexer no endereço; nas outras telas, nada é relido', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await montar(pw);
@@ -246,8 +246,11 @@ test('Nova tarefa: a janela pede os campos, envia POST /atividades e, no Início
       // Na aba Agenda, a lista dos 14 dias e o cartão "Agenda de hoje" (do /inicio) mostram pendências.
       ['/?aba=tarefas', ['GET /atividades?status=pendente', 'GET /inicio '], false],
       ['/?aba=tarefas', ['GET /atividades?status=pendente', 'GET /inicio '], true],
-      ['/clientes?visao=funil', null, false],
-      ['/clientes?visao=funil', null, true],
+      // O último sinal do cartão muda com a tarefa (#505).
+      ['/clientes?visao=funil', ['GET /funil/quadro'], false],
+      ['/clientes?visao=funil', ['GET /funil/quadro'], true],
+      ['/ajustes?aba=conta', null, false],
+      ['/ajustes?aba=conta', null, true],
     ] as const;
     for (const [endereco, leituras, comAssistente] of casos) {
       const caso = `${endereco}${comAssistente ? ' com o Assistente' : ''}`;
@@ -301,7 +304,7 @@ test('Nova tarefa: a janela pede os campos, envia POST /atividades e, no Início
       assert.ok(r.avisos.includes('Tarefa criada para 30/01, 14h30.'), endereco);
       assert.equal((await ler(pagina)).caminho, endereco, 'a aba e a query ficam');
       assert.equal(r.empilhou, 0, 'sem entrada nova no histórico');
-      if (leituras) assert.deepEqual(await contar(), antes.map((n: number) => n + 1), `${caso}: o Início relê uma vez`);
+      if (leituras) assert.deepEqual(await contar(), antes.map((n: number) => n + 1), `${caso}: relê uma vez`);
       else assert.deepEqual(await contar(), antes, `${caso}: nada é relido`);
       assert.equal(r.mesma, true, `${caso}: a tela não é recriada`);
       assert.equal(r.campo, comAssistente ? true : null, `${caso}: o mesmo campo do Assistente, com o que se digitava`);
