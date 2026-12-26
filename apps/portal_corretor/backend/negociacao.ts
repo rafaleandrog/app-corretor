@@ -758,7 +758,7 @@ negociacaoRotas.post(
       if (!d) erros.push(recusaDeData('Vale até', escrita, `validade_ate: data inválida. ${COMO_ESCREVER_DATA}`));
       // Proposta que já nasce vencida não se registra (#319): a regra "Proposta que vence" nunca a veria e o
       // aceite a recusaria (PROPOSTA_VENCIDA). Use uma data futura, ou deixe sem validade.
-      else if (d.getTime() <= Date.now()) erros.push('validade_ate: a validade já passou; use uma data futura ou deixe em branco.');
+      else if (d.getTime() <= Date.now()) erros.push('A data de “Vale até” já passou. Escolha uma data futura ou deixe em branco.');
       else validadeInformada = d;
     }
     for (const campo of ['concessao', 'contrapartida']) {

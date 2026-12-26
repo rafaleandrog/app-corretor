@@ -280,7 +280,7 @@ test('Trilha e feito usam a hora guardada, no fuso da conta; Desfazer diz até q
     await pagina.evaluate(() => { history.replaceState(null, '', '/portal_corretor/para-voce?item=25'); dispatchEvent(new PopStateEvent('popstate')); });
     await pagina.waitForTimeout(100);
     const feito = await textoDaTela(pagina);
-    assert.match(feito, /App fez sozinh[oa]/);
+    assert.match(feito, /App fez sozinho/);
     assert.match(feito, /dá para desfazer até (hoje|amanhã), \d\d:\d\d/);
     assert.match(feito, /Desfazer cancela o lembrete\./);
   } finally {
