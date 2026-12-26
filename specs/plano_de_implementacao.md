@@ -365,6 +365,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #496 | Publicar a Página em paralelo não a tira do ar | — | P | [x] #496, PR #512 |
 | QA #497 | Oferta registrada à mão devolve a vez ao corretor | — | P | [x] #497, PR #513 |
 | QA #493 | Remover cliente ou imóvel não deixa pendência viva | — | M | [x] #493, PR #514 |
+| QA #501 | Estúdio: texto longo recusado, aprovação única | — | P | [x] #501, PR #515 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -402,6 +403,10 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **O que aciona o Negociador IA (#497):** a spec (10.9) e a doc dizem que a oferta registrada à mão o aciona; no código, só a feita no portal (`backend/publico.ts`). Falta o dono decidir qual vale.
 - **"A vez é de" para o negociador humano (#497):** a tabela de Negociações diz "Você" a ele sempre que a negociação espera o corretor, mesmo quando não é ele quem conduz (`vezDe`); a página da oferta registrada à mão já diz "a vez é do corretor".
 - **Oferta à mão anterior à #497:** a negociação gravada antes continua como "Cliente" na tabela até o próximo passo; a página já pede a decisão. Sem migração.
+- **Estúdio, arte trocada durante a aprovação (#501):** a troca ainda em gravação quando a aprovação confirma deixa a peça aprovada com a arte nova; já era assim. Conserto em `backend/estudio.ts` (`PUT …/arquivos`), travando a peça como `gravarEdicao` faz com os textos. Detalhe na #238.
+- **Estúdio, "Rejeitar" e "Remover" (#501):** decidem pelo estado lido antes e podem passar por cima de uma peça que acabou de entrar em agendamento ou publicação. Detalhe na #238.
+- **Estúdio, dois cortes calados (#501):** a assinatura da marca (60, `validarMarca`) e o link de "Publiquei por fora" (300, `backend/instagram.ts`). Detalhe na #238.
+- **Estúdio, na instância (#501):** depois da release, conferir a recusa da legenda longa.
 - **Novo imóvel (R5-18):** a lista de proprietários traz só 50 contatos (também na autorização e na ficha): falta buscar no servidor. Se a releitura depois das fotos falha, a característica que a IA viu pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir" (painel, #238).
 - **Estúdio (R5-19):** a rota corta a legenda acima de 2.200 caracteres sem avisar; "Mudar o horário" são dois pedidos (cancelar e agendar).
 - **Agentes (R5-22):** em Equipe, se o servidor recusar a pessoa escolhida, o seletor pode seguir mostrando-a até recarregar. O subtítulo do Negociador e as linhas do menu seguem a escolha gravada, sem conferir o papel negociador. Os cartões de `escolhaUnica` ficam com alturas diferentes no computador.
@@ -464,6 +469,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #501 (QA da rodada 5), índice #492 | Estúdio: texto acima do limite é recusado com o tamanho (422) e a legenda tem contador; a aprovação só vale sobre a peça checada (409 `PECA_MUDOU`, um evento) e não desfaz edição; a legenda da IA cabe com as hashtags; "Mudar o horário" já avisava. Sem rota, schema, manifesto nem `versao` | #515 | Sobras do Estúdio nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #493 (QA da rodada 5), índice #492 | Remover o cliente cancela atividades, arquiva a conversa e encerra decisões numa transação só; órfãos antigos somem das leituras e contagens; imóvel em negociação dá 409 com atalho; negociação órfã diz "Imóvel removido", recusa proposta e pode ser encerrada. Sem rota, schema nem `versao`; o manifesto só muda duas descrições | #514 | Quatro pendências na fase 1.9; segue o índice #492 |
 | 26/12/2026 | #497 (QA da rodada 5), índice #492 | A oferta do cliente registrada à mão, com a negociação esperando por ele, passa a `aguardando_corretor`: tabela, "Aguardando você", Início e ficha concordam com a página; portal sem mudança para o cliente; o selo do mandato cita o corretor para o negociador humano; Nova proposta percebe a troca de ficha. Sem rota, schema, manifesto nem `versao` | #513 | Sobras nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #496 (QA da rodada 5), índice #492 | Publicar a Página em paralelo não a tira do ar nem acusa endereço de outra página: trava na linha da página, vitrine que segue a linha inteira e falha do Atendente que não devolve endereço revogado; testes de corrida. Sem rota, schema, manifesto nem `versao` | #512 | Sobras da Página nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
