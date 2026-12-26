@@ -151,8 +151,8 @@ function filtroFeitasHoje(fuso: string): Record<string, string> {
 }
 
 /** "Os agentes resolveram outras N hoje" (Início, I4): a contagem real de "fizeram hoje", sem teto. */
-export async function feitasHoje(dados: HelperDados, fuso: string, fora: ReadonlySet<number>): Promise<number> {
-  const filtros = filtroFeitasHoje(fuso);
+export async function feitasHoje(dados: HelperDados, fuso: string, fora: ReadonlySet<number>, so: { estado?: 'executada' } = {}): Promise<number> {
+  const filtros = { ...filtroFeitasHoje(fuso), ...so };
   const [r, deRemovidos] = await Promise.all([dados.listar('acoes_agente', { filtros, por_pagina: 1 }), contarAcoesDeRemovidos(dados, filtros, fora)]);
   return Math.max(0, r.total - deRemovidos);
 }
@@ -172,16 +172,18 @@ paraVoceRotas.get(
     const fora = await contatosRemovidos(dados);
     const filtros = filtroFeitasHoje(fuso);
     const [feitasDeRemovidos, deRemovidos] = await Promise.all([contarAcoesDeRemovidos(dados, filtros, fora), decisoesDeRemovidos(dados, fora)]);
-    const [esperam, total, lidas] = await Promise.all([
+    const [esperam, total, lidas, resolvidas_hoje] = await Promise.all([
       maisUrgentes(dados, fora, deRemovidos),
       decisoesPendentes(dados, fora, deRemovidos),
       dados.listar('acoes_agente', { filtros, ordenar: 'feito_em', ordem: 'desc', por_pagina: MAX_FEITAS + feitasDeRemovidos }),
+      // Sem as desfeitas e sem o teto da lista: a frase do cabeçalho.
+      feitasHoje(dados, fuso, fora, { estado: 'executada' }),
     ]);
     const feitas = lidas.dados.filter((a) => !acaoDeRemovido(a, fora)).slice(0, MAX_FEITAS);
     const contatos = await contatosDe(dados, [...esperam, ...feitas]);
     const itens = ordenarDecisoes(esperam.map(comoTexto)).map((a) => cartao(a, contatos.get(Number(a.refs?.contato_id))));
     const fizeram_hoje = feitas.map(comoTexto).map((a) => feita(a, contatos.get(Number(a.refs?.contato_id)), fuso));
-    res.json({ decisoes: { total, itens }, fizeram_hoje, fizeram_hoje_total: Math.max(0, lidas.total - feitasDeRemovidos) });
+    res.json({ decisoes: { total, itens }, fizeram_hoje, fizeram_hoje_total: Math.max(0, lidas.total - feitasDeRemovidos), resolvidas_hoje });
   }),
 );
 

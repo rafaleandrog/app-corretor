@@ -2,6 +2,7 @@ import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
 import type { ContextoListener, HelperDados } from '@urbiverso/sdk';
 import { CANAIS_ABORDAGEM, iso, ordenarFila, taxasDePassagem, TEMPERATURAS, ultimoSinal, type TipoFila } from '../comum/funil';
+import { recusaDeDataNaUrl } from '../comum/data';
 import { assincrono, erro, guardarCorretor, id, primeiro } from './acesso';
 import { registrar } from './crm';
 import { payloadDaMensagem, registrarMensagem } from './conversas';
@@ -127,6 +128,8 @@ funilRotas.get(
     // Filtros: temperatura, "parado há" e os dos filtros prontos (os mesmos parâmetros de GET /contatos).
     const temperatura = typeof req.query.temperatura === 'string' && (TEMPERATURAS as readonly string[]).includes(req.query.temperatura) ? req.query.temperatura : null;
     const parado = limiteParado(req.query.parado_dias);
+    const dataRuim = recusaDeDataNaUrl(req.query, ['criado_em[gte]', 'proximo_passo_em[lt]']);
+    if (dataRuim) return erro(res, 422, 'DADOS_INVALIDOS', dataRuim, [dataRuim]);
     const desde = iso(req.query['criado_em[gte]']);
     const retorno = iso(req.query['proximo_passo_em[lt]']);
     const cartoes = visiveis

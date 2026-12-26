@@ -6,6 +6,7 @@ import { abaDaUrl, abaNaUrl, fecharMenu } from '../visual.js';
 import { celular } from '../moldura.js';
 import { ABERTAS_MAX, ABERTAS_MIN, MENSAGEM_LIMITE_ABERTAS, PIPELINE_COM_LIMITE } from '../../comum/crm';
 import { MARCO_PADRAO } from '../../comum/funil';
+import './agentes.js';
 import './playbook.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -295,8 +296,8 @@ export class PcTelaFunilAjustes extends LitElement {
     }
     if (!Object.keys(this.rascunho).length) return html`<urbi-loading></urbi-loading>`;
     return html`<urbi-abas .abas=${ABAS} ativa=${this.aba} @urbi:aba-selecionar=${(e: CustomEvent) => this.trocarAba(String(e.detail.id))}>
-      ${PIPELINES.map((p) => html`<div slot=${p.secao}>${this.aba === p.secao ? this.cartaoDoFunil(p) : nothing}</div>`)}
-      <div slot="abordagens">${this.aba === 'abordagens' ? html`<pc-playbook></pc-playbook>` : nothing}</div>
+      ${PIPELINES.map((p) => html`<pc-aba-ajustes slot=${p.secao}>${this.aba === p.secao ? this.cartaoDoFunil(p) : nothing}</pc-aba-ajustes>`)}
+      <pc-aba-ajustes slot="abordagens">${this.aba === 'abordagens' ? html`<pc-playbook></pc-playbook>` : nothing}</pc-aba-ajustes>
     </urbi-abas>`;
   }
 }

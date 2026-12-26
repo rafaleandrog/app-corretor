@@ -8,6 +8,7 @@
 
 import { MOVIMENTOS, valoresCitados } from './negociador';
 import { CERTEZAS, TIPOS_ACAO, type Certeza, type Destino, type Intencao, type Sensibilidade, type TipoAcao } from './envelope';
+import { instanteExistente } from './data';
 
 /** A leitura do Porteiro que as regras do destino usam (só os campos fechados). */
 export interface Leitura {
@@ -129,7 +130,7 @@ export function validarPlano(v: unknown): Resultado<Plano> {
         if ('texto' in q && !texto(q.texto, 1200)) erros.push(`${onde}parametros.texto é texto de até 1200 caracteres.`);
         if ('campo' in q && !texto(q.campo, 60)) erros.push(`${onde}parametros.campo é texto de até 60 caracteres.`);
         if ('valor' in q && !texto(q.valor, 300)) erros.push(`${onde}parametros.valor é texto de até 300 caracteres.`);
-        if ('quando' in q && !(typeof q.quando === 'string' && DATA_HORA.test(q.quando) && Number.isFinite(Date.parse(q.quando)))) erros.push(`${onde}parametros.quando é data e hora (ISO 8601).`);
+        if ('quando' in q && !(typeof q.quando === 'string' && DATA_HORA.test(q.quando) && instanteExistente(q.quando))) erros.push(`${onde}parametros.quando é data e hora (ISO 8601), como AAAA-MM-DDTHH:mm-03:00, num dia que exista, de 1900 a 2100.`);
         if ('imovel_codigos' in q && !(Array.isArray(q.imovel_codigos) && q.imovel_codigos.length <= 6 && q.imovel_codigos.every((c) => texto(c, 20)))) erros.push(`${onde}parametros.imovel_codigos tem até 6 códigos de até 20 caracteres.`);
         if ('tipo_envio' in q && !em(TIPOS_ENVIO, q.tipo_envio)) erros.push(`${onde}parametros.tipo_envio fora da lista.`);
         if ('cadastro' in q) {

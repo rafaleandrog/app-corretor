@@ -235,6 +235,18 @@ export class AppPortalCorretor extends LitElement {
     if (contaDeTrabalho() === this.conta) return;
     this.mudarConta();
     this.lerRecursos();
+    this.avisarTroca();
+  };
+
+  /**
+   * A troca não foi feita aqui: um aviso curto diz a conta que ficou. Com esta aba escondida ele sumiria sem ser visto,
+   * então espera a volta a ela, e várias trocas no meio viram um aviso só. A tela foi recriada: nada sobre o digitado.
+   */
+  private avisarTroca = () => {
+    document.removeEventListener('visibilitychange', this.avisarTroca);
+    if (document.hidden) return document.addEventListener('visibilitychange', this.avisarTroca);
+    const nome = this.contas.length > 1 && this.contas.find((c) => c.id === this.conta)?.nome;
+    if (nome) urbiVerso.notificar(`A conta foi trocada em outra aba do navegador. Agora você está em ${nome}.`, 'info');
   };
 
   /**
@@ -353,6 +365,7 @@ export class AppPortalCorretor extends LitElement {
     this.desligarAtalhos?.();
     window.removeEventListener('urbi:contexto-app', this.aoEventoContexto);
     window.removeEventListener('storage', this.aoGuardarEmOutraAba);
+    document.removeEventListener('visibilitychange', this.avisarTroca);
     window.removeEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
   }
 
@@ -421,7 +434,7 @@ export class AppPortalCorretor extends LitElement {
 
   /**
    * Largura (corte de 900 px dos primitivos): ao cruzar, a app redesenha todo componente `pc-*` (alguns ainda têm `escutarCelular` próprio);
-   * basta ler `celular()` no desenho. Quem usa `moldura` não é recriado (#505). Estúdio, Página e Para você trocam a
+   * basta ler `celular()` no desenho. Quem usa `moldura` não é recriado (#505). Página e Para você trocam a
    * `moldura` por `telaInteira`: o conteúdo delas é refeito, e só continua o que guardam fora dos elementos. O menu lateral
    * fixo da D-140 saiu na rodada 4 (D-155, `specs/layout/README.md` § 7): o menu é o `nav` do manifesto, no nome do app.
    */

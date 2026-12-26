@@ -209,7 +209,7 @@ test('Ajustes do Atendente, dentro do agente aberto: girar, ida e volta, mantém
 test('Ajustes com abas: todo filho do slot de `urbi-abas` declara o seu papel, nas duas larguras', async (t) => {
   const pw = playwright();
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
-  for (const endereco of ['/ajustes?aba=negociador&secao=testar', '/ajustes?aba=agentes&agente=negociador&secao=permissoes']) {
+  for (const endereco of ['/ajustes?aba=negociador&secao=testar', '/ajustes?aba=agentes&agente=negociador&secao=permissoes', '/ajustes?aba=funil', '/ajustes?aba=funil&secao=abordagens']) {
     const { navegador, pagina } = await abrir(pw, endereco, LARGO);
     try {
       for (const viewport of [LARGO, ESTREITO]) {

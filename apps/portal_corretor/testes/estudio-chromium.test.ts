@@ -2434,7 +2434,7 @@ test('Estúdio no Chromium: a 390 px nada passa da borda na lista, na peça e na
           if (c.right > 390.5 || c.left < -0.5) fora.push(`${no.localName} ${no.textContent!.trim().slice(0, 40)} ${Math.round(c.right)}`);
           for (const f of [...no.children, ...(no.shadowRoot?.children ?? [])]) medir(f);
         };
-        medir(w.$q('urbi-hospedeiro'));
+        medir(w.$q('pc-moldura'));
         return { fora, medidos };
       };
     });

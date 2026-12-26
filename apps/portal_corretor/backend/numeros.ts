@@ -27,6 +27,7 @@ import {
   type Janela,
   type NegocioNum,
 } from '../comum/numeros';
+import { diaExistente } from '../comum/data';
 import { diaCivil, instanteNoDia, somarDias } from '../comum/fuso';
 import { CANAIS, ROTULO_MOTIVO_PERDA, TEMPERATURAS } from '../comum/crm';
 import { assincrono, erro, guardarCorretor, id } from './acesso';
@@ -218,14 +219,7 @@ export function mesCorrente(agora: Date, fuso: string): Janela {
   return { de: instanteNoDia(`${mes}-01`, 0, fuso).toISOString(), ate: instanteNoDia(proximoMes(mes), 0, fuso).toISOString() };
 }
 
-const DIA_CIVIL = /^\d{4}-\d{2}-\d{2}$/;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
-const diaValido = (d: string) => {
-  if (!DIA_CIVIL.test(d)) return false;
-  const data = new Date(`${d}T00:00:00.000Z`);
-  // Dia que não existe no calendário (mês 13, dia 32, 30 de fevereiro) dá Date inválida: `toISOString` lançaria.
-  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === d;
-};
 /** Período mais longo aceito em `de`/`ate`: dois anos. */
 const MAXIMO_DIAS_PERIODO = 731;
 
@@ -262,10 +256,11 @@ export function lerPedidoConversao(q: Record<string, unknown>, agora: Date, fuso
   const de = txt(q.de);
   const ate = txt(q.ate);
   if (mes) {
-    if (!MES.test(mes)) erros.push('mes: use AAAA-MM.');
-    janela = MES.test(mes) ? { de: instanteNoDia(`${mes}-01`, 0, fuso).toISOString(), ate: instanteNoDia(proximoMes(mes), 0, fuso).toISOString() } : { de: '', ate: '' };
+    const vale = MES.test(mes) && diaExistente(`${mes}-01`);
+    if (!vale) erros.push('mes: use AAAA-MM, de 1900 a 2100.');
+    janela = vale ? { de: instanteNoDia(`${mes}-01`, 0, fuso).toISOString(), ate: instanteNoDia(proximoMes(mes), 0, fuso).toISOString() } : { de: '', ate: '' };
   } else if (de || ate) {
-    if (!de || !ate || !diaValido(de) || !diaValido(ate)) erros.push('de e ate: envie os dois, no formato AAAA-MM-DD.');
+    if (!de || !ate || !diaExistente(de) || !diaExistente(ate)) erros.push('de e ate: envie os dois, no formato AAAA-MM-DD, de um dia que exista, de 1900 a 2100.');
     else if (de > ate) erros.push('de: tem de ser antes de ate.');
     else if ((new Date(`${ate}T00:00:00Z`).getTime() - new Date(`${de}T00:00:00Z`).getTime()) / 86400e3 + 1 > MAXIMO_DIAS_PERIODO) erros.push(`de e ate: no máximo ${MAXIMO_DIAS_PERIODO} dias.`);
     janela = erros.length ? { de: '', ate: '' } : { de: instanteNoDia(de!, 0, fuso).toISOString(), ate: instanteNoDia(somarDias(ate!, 1), 0, fuso).toISOString() };

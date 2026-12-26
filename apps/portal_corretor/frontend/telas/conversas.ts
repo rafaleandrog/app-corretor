@@ -9,6 +9,7 @@ import { estadoDaFalha, estadoTela } from '../estados.js';
 import { filtrosDaUrl, filtrosNaUrl } from '../visual.js';
 import { irParaComQuery } from '../criar.js';
 import { enderecoDaConversaNaFicha } from '../enderecos.js';
+import { anunciarAtividade } from './agenda.js';
 import { abrirNegociacao, propostaDoContato } from './negociacoes.js';
 import { chipsDoPerfilBusca, formatarTelefone } from '../../comum/crm.js';
 import { combina } from '../../comum/imoveis.js';
@@ -700,8 +701,10 @@ export class PcConversaCompositor extends ParteDaConversa {
       // Uma chamada só: a visita, o lembrete e a confirmação na conversa (consequência da visita criada).
       const r = (await this.vida.esperar(
         enviar('POST', '/atividades', { tipo: 'visita', titulo, quando: this.horario, contato_id: d.contato.id, imovel_id: imovel ? Number(imovel.id) : undefined, local: imovel?.bairro ?? undefined, confirmacao }),
-      )) as { confirmacao?: { link: string | null; conversa_id: number | null } };
+      )) as { confirmacao?: { link: string | null; conversa_id: number | null } } & NonNullable<Parameters<typeof anunciarAtividade>[0]>;
       this.modal = null;
+      // A agenda, o Início, o Funil e a ficha que estiverem abertos releem os próprios dados.
+      anunciarAtividade(r);
       if (r.confirmacao?.link) window.open(r.confirmacao.link, '_blank', 'noopener');
       if (r.confirmacao?.conversa_id) urbiVerso.notificar('Visita marcada e confirmação registrada na conversa.', 'sucesso');
       else urbiVerso.notificar('Visita marcada; a confirmação não ficou registrada na conversa.', 'info');

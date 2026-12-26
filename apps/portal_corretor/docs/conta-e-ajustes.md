@@ -105,6 +105,9 @@ uma conta só não vê seletor; se a equipe da plataforma trocar a sua conta, a 
 quando a plataforma recarrega os seus dados de acesso, o que acontece ao navegar de novo para o app (por
 exemplo, ao trocar de tela pelo menu) ou ao reabrir a página, e não no instante em que a equipe muda a conta.
 
+Trocar a conta numa aba do navegador troca também nas outras abas abertas do app. Cada uma mostra, uma vez, um aviso curto
+com a conta em que ficou.
+
 Nos dois casos, a tela em que você está abre de novo, do zero, já na conta nova: nada da conta
 anterior (lista, ficha aberta, contagens do Funil, rascunho do Novo imóvel, textos da Página, números)
 continua na tela. O que estava carregando ou sendo feito na conta anterior termina em silêncio: a

@@ -1,0 +1,29 @@
+# QA da rodada 5, #505 (PR 2): atualização e textos
+
+Feita em 26/12/2026 na homologação (`pinguim`, conta demo 7, só leitura: nenhuma escrita passou), com o frontend da branch
+servido no lugar do instalado. O item de Para você e a pessoa da Equipe foram simulados só no navegador da captura.
+
+**Antes e depois:** 11 telas abertas com o frontend da `main` e com o da branch, em 1440, 820 e 390 px, comparadas pixel a
+pixel. Mudaram só: a linha de Clientes e de Negociações abaixo de 900 px, o respiro das abas de Ajustes › Funil no
+computador e a frase do item em leitura. Início do Estúdio, peça, Nova peça, Equipe, Funil e Para você: iguais.
+
+| Tela | Referência | 1440 | 820 | 390 | Referência do celular |
+|---|---|---|---|---|---|
+| Clientes › Lista | <a href="../../../layout/png/R5-Clientes-computador.png"><img src="../../../layout/png/R5-Clientes-computador.png" width="240"></a> | <a href="R5-Clientes-1440-escuro.png"><img src="R5-Clientes-1440-escuro.png" width="240"></a> | <a href="R5-Clientes-820-escuro.png"><img src="R5-Clientes-820-escuro.png" width="160"></a> | <a href="R5-Clientes-390-escuro.png"><img src="R5-Clientes-390-escuro.png" width="120"></a> | <a href="../../../layout/png/R5-Clientes.png"><img src="../../../layout/png/R5-Clientes.png" width="120"></a> |
+| Clientes › Negociações | <a href="../../../layout/png/R5-Clientes-negociacoes-computador.png"><img src="../../../layout/png/R5-Clientes-negociacoes-computador.png" width="240"></a> | igual à `main` | <a href="R5-Clientes-negociacoes-820-escuro.png"><img src="R5-Clientes-negociacoes-820-escuro.png" width="160"></a> | <a href="R5-Clientes-negociacoes-390-escuro.png"><img src="R5-Clientes-negociacoes-390-escuro.png" width="120"></a> | <a href="../../../layout/png/R5-Clientes-negociacoes.png"><img src="../../../layout/png/R5-Clientes-negociacoes.png" width="120"></a> |
+| Para você, item ainda em leitura (item simulado) | <a href="../../../layout/png/R5-Para-voce-feito-computador.png"><img src="../../../layout/png/R5-Para-voce-feito-computador.png" width="240"></a> | <a href="R5-Para-voce-em-leitura-1440-escuro.png"><img src="R5-Para-voce-em-leitura-1440-escuro.png" width="240"></a> | <a href="R5-Para-voce-em-leitura-820-escuro.png"><img src="R5-Para-voce-em-leitura-820-escuro.png" width="160"></a> | <a href="R5-Para-voce-em-leitura-390-escuro.png"><img src="R5-Para-voce-em-leitura-390-escuro.png" width="120"></a> | <a href="../../../layout/png/R5-Para-voce-feito.png"><img src="../../../layout/png/R5-Para-voce-feito.png" width="120"></a> |
+| Ajustes › Funil, Compra | <a href="../../../layout/png/R5-Ajustes-funil-computador.png"><img src="../../../layout/png/R5-Ajustes-funil-computador.png" width="240"></a> | <a href="R5-Ajustes-funil-1440-escuro.png"><img src="R5-Ajustes-funil-1440-escuro.png" width="240"></a> | <a href="R5-Ajustes-funil-820-escuro.png"><img src="R5-Ajustes-funil-820-escuro.png" width="160"></a> | <a href="R5-Ajustes-funil-390-escuro.png"><img src="R5-Ajustes-funil-390-escuro.png" width="120"></a> | <a href="../../../layout/png/R5-Ajustes-funil.png"><img src="../../../layout/png/R5-Ajustes-funil.png" width="120"></a> |
+| Ajustes › Funil, Abordagens | <a href="../../../layout/png/R5-Ajustes-funil-abordagens-computador.png"><img src="../../../layout/png/R5-Ajustes-funil-abordagens-computador.png" width="240"></a> | <a href="R5-Ajustes-funil-abordagens-1440-escuro.png"><img src="R5-Ajustes-funil-abordagens-1440-escuro.png" width="240"></a> | igual à `main` | <a href="R5-Ajustes-funil-abordagens-390-escuro.png"><img src="R5-Ajustes-funil-abordagens-390-escuro.png" width="120"></a> | <a href="../../../layout/png/R5-Ajustes-funil-abordagens.png"><img src="../../../layout/png/R5-Ajustes-funil-abordagens.png" width="120"></a> |
+| Ajustes › Equipe (pessoa simulada) | <a href="../../../layout/png/R5-Ajustes-equipe-computador.png"><img src="../../../layout/png/R5-Ajustes-equipe-computador.png" width="240"></a> | <a href="R5-Ajustes-equipe-1440-escuro.png"><img src="R5-Ajustes-equipe-1440-escuro.png" width="240"></a> | <a href="R5-Ajustes-equipe-820-escuro.png"><img src="R5-Ajustes-equipe-820-escuro.png" width="160"></a> | <a href="R5-Ajustes-equipe-390-escuro.png"><img src="R5-Ajustes-equipe-390-escuro.png" width="120"></a> | <a href="../../../layout/png/R5-Ajustes-equipe.png"><img src="../../../layout/png/R5-Ajustes-equipe.png" width="120"></a> |
+| Nova peça, "asa" digitado em 1440, girado e de volta | sem imagem própria | <a href="R5-Nova-peca-1440-de-volta-claro.png"><img src="R5-Nova-peca-1440-de-volta-claro.png" width="240"></a> | <a href="R5-Nova-peca-820-girado-claro.png"><img src="R5-Nova-peca-820-girado-claro.png" width="160"></a> | <a href="R5-Nova-peca-390-escuro.png"><img src="R5-Nova-peca-390-escuro.png" width="120"></a> | sem imagem própria |
+
+A Lista a 390 px, antes, depois e no esquema claro:
+
+<a href="R5-Clientes-390-antes-escuro.png"><img src="R5-Clientes-390-antes-escuro.png" width="160"></a> <a href="R5-Clientes-390-escuro.png"><img src="R5-Clientes-390-escuro.png" width="120"></a> <a href="R5-Clientes-390-claro.png"><img src="R5-Clientes-390-claro.png" width="120"></a>
+
+| Diferença | Causa | Decisão |
+|---|---|---|
+| Na Lista e em Negociações, a etiqueta fica na linha do nome; na referência do celular, embaixo, à direita | encostada no divisor, a etiqueta parecia do cliente seguinte (QA) | é o conserto pedido na #505; a referência não foi trocada |
+| Ajustes › Funil: conteúdo das abas com 16 px de respiro no computador | o conteúdo passa a declarar o papel dele (`pc-aba-ajustes`), o que tira o contorno vermelho | igual à referência do computador e às abas de Agentes |
+| Seletor **Conta** no cabeçalho, e tudo um pouco mais baixo | quem capturou atende várias contas | igual à `main`; mantida |
+| Dados diferentes dos da referência | são os da conta demo | mantida |

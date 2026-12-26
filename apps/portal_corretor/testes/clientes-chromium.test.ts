@@ -318,7 +318,7 @@ comPagina('Clientes › Lista: abas, uma fileira de filtros, tabela de cinco col
     return { tabela: !!w.achar(document, 'urbi-tabela'), ana: w.itemDesenhado(lista.render_item, lista.itens[0]) };
   });
   assert.equal(m.tabela, false);
-  assert.match(m.ana, /Ana Ribeiro Proposta · Responder a contraproposta atrasado Quente/);
+  assert.match(m.ana, /Ana Ribeiro atrasado Quente Proposta · Responder a contraproposta/);
 });
 
 comPagina('Clientes › Lista: o filtro vai à consulta; Quentes e a temperatura não se somam; sem clientes, o vazio que ensina', async (pagina, esperar) => {
