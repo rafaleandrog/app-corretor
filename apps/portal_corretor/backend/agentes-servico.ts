@@ -895,7 +895,8 @@ agentesServicoRotas.get(
     const m = paraMotor(linhaMandato);
     // A passagem (§ 6A.2): o envelope pendente desta negociação (o pedido, ou o mais recente).
     const pedido = id(req.query.envelope_id);
-    const daNegociacao = pendentes.filter((a) => Number(a.refs?.negociacao_id) === nid);
+    // Segunda trava (#498): o item só entra se o contato dele for o da negociação.
+    const daNegociacao = pendentes.filter((a) => Number(a.refs?.negociacao_id) === nid && contatoDoEnvelope(a) === Number(n.contato_id));
     const envelope = (pedido ? daNegociacao.find((a) => Number(a.id) === pedido) : daNegociacao[0]) ?? null;
     const doComprador = propostas.filter((p) => p.direcao === 'comprador');
     const vivo = contato && !contato.anonimizado_em ? contato : null;

@@ -447,6 +447,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #498 (QA da rodada 5), índice #492 | #498 (QA da rodada 5): a mensagem do Portal do Cliente só se liga a negociação da mesma conta e do mesmo cliente; a passagem ao Negociador confere o contato do item. | #508 | Nenhuma pendência; seguem os outros consertos do QA (#492) |
 | 24/12/2026 | R5-30 (#467), arco #468 | Limpeza do que ficou sem uso; aviso no Negócio quando o formulário é confirmado depois de sair; pedidos ao shell 46 a 49; R4 autenticadas marcadas como substituídas; conferência visual de todas as telas (computador e celular, escuro e claro); conserto do atalho "Ver em Para você" em Agentes; roteiro do dono. Fase 1.9 concluída | #491 | Teste do dono e release, por ordem dele |
 | 24/12/2026 | R5-16 (#460), arco #468 | Negócio em quatro cartões: Sua decisão com um botão principal por estado, Rodadas, O que o proprietário aceita (alvo, mínimo e BATNA escondidos até pedir) e Resumo; cabeçalho com a rodada, a vez e o prazo; o envio que termina com a pessoa em outra tela diz o resultado. Sem rota, schema, manifesto nem `versao` | #489 | O fechamento (#467) |
 | 24/12/2026 | R5-15 (#459), arco #468 | Novo cliente em janela sobre qualquer tela, com "Abrir a ficha" e "Criar outro em seguida", e Importar em principal-lateral, com a regra dos repetidos em atalhos. Sem rota, schema, manifesto nem `versao` | #490 | R5-16 (#460) |
