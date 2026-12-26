@@ -12,6 +12,7 @@ import { MOTIVOS_PERDA, ROTULO_MOTIVO_PERDA } from '../../comum/crm';
 import { estadoCarregando, estadoDaFalha, estadoErro, estadoTela, estadoVazio } from '../estados.js';
 import { prazoCurto } from '../../comum/prazo';
 import { conferirVolta, deOndeVoltou, guardarOrdem, linhaNoCelular, prazo, quemE } from '../listas.js';
+import { contatoDoEndereco } from '../enderecos.js';
 import { fusoDaConta } from '../recursos.js';
 import { diaPorExtenso, hora, icone, lista, menu, par, rodape, tituloDoDia } from './ficha-contato-pecas.js';
 import { comResultadoDito, gestoNaTela, GravacaoEmDuvida, type Dizer } from './mandato.js';
@@ -961,13 +962,15 @@ const prazoDaProposta = (d: Linha) => (encerrada(d) || (ultimaProposta(d) && !em
 const conduzo = (d: Linha) => d.conduzida_por === (soNegociador() ? 'humano' : 'corretor');
 
 /**
- * De quem é a vez na página, que lê as propostas: a oferta registrada à mão não tira a negociação de `aguardando_cliente`,
- * mas pede decisão. É a vez do corretor; na tela do negociador humano, a dele quando é ele quem conduz.
+ * De quem é a vez na página, que lê as propostas: a oferta registrada à mão pede a decisão do corretor, tenha ela passado a
+ * negociação a ele (#497) ou, gravada antes disso, ficado em `aguardando_cliente`. Na tela do negociador humano, a vez é
+ * dele só quando é ele quem conduz.
  */
 function vezNaPagina(d: Linha, negociadorHumano: boolean): Vez | null {
   const vez = vezDe(d as { estado: string; conduzida_por: string }, negociadorHumano);
   const ultima = ultimaProposta(d);
-  if (vez !== 'cliente' || ultima?.direcao !== 'comprador' || !emAberto(ultima)) return vez;
+  if (ultima?.direcao !== 'comprador' || !emAberto(ultima)) return vez;
+  if (vez !== 'cliente' && !(d.estado === 'aguardando_corretor' && ultima.canal === 'registro')) return vez;
   return !negociadorHumano || d.conduzida_por === 'humano' ? 'voce' : 'corretor';
 }
 
@@ -1159,7 +1162,7 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
     } else if (momento === 'oferta') {
       titulo = `${d.contato_nome ?? 'O cliente'} ofereceu ${reaisCompactos(oferta!.valor_c)}`;
       corpo = html`<urbi-prosa>${this.porque(d, oferta!)}</urbi-prosa>
-        ${humano ? nothing : html`<urbi-prosa papel="secundario">${d.conduzida_por === 'ia' && d.estado === 'aguardando_corretor' ? 'O Negociador parou aqui: aceitar' : 'Aceitar'} a oferta é sempre decisão sua, e quem fecha é o proprietário.</urbi-prosa>`}`;
+        ${humano ? nothing : html`<urbi-prosa papel="secundario">${d.conduzida_por === 'ia' && d.estado === 'aguardando_corretor' && oferta!.canal !== 'registro' ? 'O Negociador parou aqui: aceitar' : 'Aceitar'} a oferta é sempre decisão sua, e quem fecha é o proprietário.</urbi-prosa>`}`;
       botoes = humano ? comoBotao(contra, true) : html`${comoBotao(levar[0], true)}${comoBotao(contra)}`;
       mais = [...pedirNoMenu, registrar];
     } else {
@@ -1442,7 +1445,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
     const secreto = (v: number) => (this.abertos.valores ? reaisCompactos(v) : ESCONDIDO);
     return html`<urbi-card titulo="O que o proprietário aceita" icone="fa-solid fa-lock">
       <urbi-stack>
-        <urbi-linha alinhar="centro"><urbi-badge cor="alerta">só você vê</urbi-badge></urbi-linha>
+        <urbi-linha alinhar="centro"><urbi-badge cor="alerta">${soNegociador() ? 'só você e o corretor veem' : 'só você vê'}</urbi-badge></urbi-linha>
         <urbi-grid min="150px" sem-expandir>
           ${par('Pedido', reaisCompactos(m.preco_pedido_c))}
           ${par('Alvo', secreto(m.alvo_c))}
@@ -1454,7 +1457,7 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
           ${this.alternativaDoVendedor(mandato)}
         </urbi-grid>
         ${(this.abertos.valores ? leituraDosValores : () => [])({ oferta_c: this.n!.ultimaOferta()?.valor_c, recuo_c: m.recuo_c, teto_c: d.teto_estimado_comprador_c }).map((t) => html`<urbi-prosa papel="secundario">${t}</urbi-prosa>`)}
-        <urbi-prosa papel="dica">Só você e o Negociador veem. O cliente nunca vê.</urbi-prosa>
+        <urbi-prosa papel="dica">${soNegociador() ? 'Só você, o corretor e o Negociador veem. O cliente nunca vê.' : 'Só você e o Negociador veem. O cliente nunca vê.'}</urbi-prosa>
         ${soNegociador() || encerrada(d) ? nothing : rodape('Editar', () => void (this.n!.s.editandoMandato = true))}
       </urbi-stack>
     </urbi-card>`;
@@ -1486,13 +1489,23 @@ export class PcNegociacaoContexto extends ColunaDaNegociacao {
  * aí em silêncio, sem mais envios, aviso nem a navegação de quem chamou).
  */
 export async function novaProposta(foco?: { id: number; nome: string } | null): Promise<number | null> {
-  const g = gesto();
+  const g = gestoDaProposta(foco?.id);
   try {
     return await novaPropostaNoGesto(g, foco);
   } catch (e) {
     if (g.encerrado(e)) return null;
     throw e;
   }
+}
+
+/**
+ * O gesto da Nova proposta: termina em silêncio com a conta trocada e, aberta sobre a ficha de um cliente, também com a
+ * troca para a de outro (#497): o formulário é do cliente anterior. Ir a uma tela sem cliente não interrompe.
+ */
+function gestoDaProposta(foco: number | undefined): Gesto {
+  const emFoco = () => contatoDoEndereco(urbiVerso.subRota(), window.location.search);
+  if (!foco || emFoco() !== foco) return gesto();
+  return gesto(() => (emFoco() ?? foco) === foco);
 }
 
 /**

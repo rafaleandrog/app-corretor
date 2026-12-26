@@ -80,9 +80,17 @@ recusada, a proposta não tem mais prazo). No **⋯**:
 | Ainda não há mandato | "Sem mandato, nenhuma contraproposta sai" | **Definir o mandato** · ⋯ os demais |
 | O Negociador ou o negociador humano conduz, espera-se o cliente ou a negociação está pausada | Quem conduz e o que se espera | **Pedir sugestão ao Negociador** · Nova contraproposta · ⋯ os demais |
 
-Uma oferta do cliente registrada à mão pede a sua decisão mesmo com a negociação "aguardando o cliente": o cartão mostra
-a oferta, o cabeçalho diz "a vez é sua" e a rodada, "Espera você" (na tela do negociador humano, só quando é ele quem
-conduz). A tabela de Negociações segue o estado gravado e continua a mostrar **Cliente** em "A vez é de".
+Uma oferta do cliente registrada à mão enquanto se esperava por ele devolve a vez ao corretor: a negociação passa a
+"aguardando o corretor", a tabela mostra **Você** em "A vez é de", ela entra em **Aguardando você** e nos que esperam você
+no Início, e a ficha do cliente a mostra no **Próximo passo**. Nenhum outro registro à mão muda de quem é a vez: nem a
+resposta do vendedor, nem a proposta do proprietário (a decisão dele se registra no cartão, ver
+[Decisão do proprietário](#decisão-do-proprietário-e-encerramento)); a vez volta ao cliente quando você envia uma
+contraproposta. Na página dessa oferta, o negociador humano lê "a vez é sua" só se é ele quem conduz; senão, "a vez é do
+corretor".
+
+No portal, o cliente vê essa oferta entre as dele (valor, rodada e data, sem as suas anotações). Como ela passa a ser a
+resposta mais nova, o **Aceitar** da proposta anterior sai; **Fazer outra oferta** e a mensagem a você continuam. Uma
+oferta registrada antes desta mudança pode continuar como **Cliente** na tabela; a página pede a sua decisão do mesmo jeito.
 
 Quando uma regra barrou a sugestão, a linha **Não passou** diz o que faltou ("contraproposta sem valor ou abaixo do ponto
 de recuo"); a linha **Conferido** lista as que passaram.
@@ -131,7 +139,7 @@ você confirmou agora não foi enviado, sem valores. Na janela do mandato,
 fechada (mesmo que tenha voltado à negociação), um aviso diz que o que você confirmou não foi guardado.
 
 **O que o proprietário aceita** (o mandato, com o selo **só você vê**): o preço pedido, a validade, as rodadas e o passo,
-a autonomia do Negociador e as concessões. **Alvo** e **Mínimo aceito** (o ponto de recuo) aparecem como "••••••" até você
+a autonomia do Negociador e as concessões. Na tela do negociador humano o selo diz **só você e o corretor veem**. **Alvo** e **Mínimo aceito** (o ponto de recuo) aparecem como "••••••" até você
 tocar em **mostrar os dois**; com eles à mostra, o cartão também diz se a última oferta alcança o mínimo e se o teto
 estimado do comprador deixa espaço para acordo (a ZOPA). A **BATNA do vendedor** tem o seu próprio **mostrar**. Tudo volta
 a se esconder com **esconder**, ao trocar de negociação ou de conta e ao sair da página. Só você e quem negocia por você
@@ -187,7 +195,8 @@ tem uma negociação em andamento por vez):
 3. senão (por exemplo, o negócio dele já negocia outro imóvel), o app abre um negócio novo do cliente
    para esse imóvel e avisa. A oferta nunca é gravada na negociação de outro imóvel.
 
-Depois abre a negociação.
+Depois abre a negociação. Aberta a partir da ficha de um cliente, se a tela passar à de outro cliente com o formulário
+aberto, nada é enviado.
 
 Na ficha do cliente, aba **Negócio**, o cartão **Negociação** abre a negociação em andamento (a mais recente) com o
 imóvel, a última oferta, de quem é a vez e quem negocia; as outras ficam uma por linha, com **Abrir**. No pé do cartão,
@@ -237,8 +246,9 @@ Ao lado do resumo vem `conducao`, quem conduz a negociação agora: `{ "por", "r
 `ativa` = ligado nos ajustes), `humano` (a pessoa atribuída, "Negociador da equipe") ou `corretor` ("Você").
 
 Para o **corretor** e para o **negociador humano** a quem a negociação está atribuída, o detalhe
-traz também o cartão **"O que o proprietário aceita"** (`mandato_resumo`), sempre com a marca "só
-você vê": preço pedido, alvo, **mínimo aceito** (o ponto de recuo), número de rodadas e passo máximo
+traz também o cartão **"O que o proprietário aceita"** (`mandato_resumo`), com a marca "só você vê"
+(para o negociador humano, "só você e o corretor veem"): preço pedido, alvo, **mínimo aceito** (o ponto
+de recuo), número de rodadas e passo máximo
 (em pontos percentuais: 2 quer dizer 2%). A BATNA do vendedor não vem em `mandato_resumo`: a tela a lê do
 mandato completo (`GET /negociacoes/:id/mandato`) e a mostra, escondida, no mesmo cartão. Sem mandato vigente, o cartão vem vazio para o corretor e para o negociador humano
 atribuído. Para qualquer outra pessoa o cartão não vem, nem vazio.

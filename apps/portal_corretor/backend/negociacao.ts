@@ -830,8 +830,11 @@ negociacaoRotas.post(
       // A validade sai do pedido ou, sem ela, do padrão do mandato (P16 bloco 3), lido sob a trava.
       const ate = validade_ate();
       const proposta = (ate ? await trx.atualizar('propostas', Number(r.proposta.id), { validade_ate: ate }) : null) ?? r.proposta;
-      // Enviada ao cliente: a vez é dele (como na aprovação da sugestão).
-      if (envio && r.negociacao.estado !== 'aguardando_cliente') await trx.atualizarSe('negociacoes', nid!, { estado: 'aguardando_cliente' }, { estado: r.negociacao.estado });
+      // De quem passa a ser a vez, pelo estado lido sob a trava. Enviada ao cliente: dele (como na aprovação da sugestão).
+      // Oferta dele registrada à mão enquanto se esperava por ele: do corretor (#497). Nenhum outro registro muda o estado.
+      const estado = r.negociacao.estado;
+      const para = envio ? 'aguardando_cliente' : direcao === 'comprador' && estado === 'aguardando_cliente' ? 'aguardando_corretor' : estado;
+      if (para !== estado) await trx.atualizarSe('negociacoes', nid!, { estado: para }, { estado });
       return { ...r, proposta };
     });
     if ('recusa' in resultado) {
