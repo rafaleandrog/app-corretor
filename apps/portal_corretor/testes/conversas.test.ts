@@ -328,6 +328,18 @@ test('busca por telefone como a tela o mostra acha a conversa, dentro e fora da 
   });
 });
 
+test('busca por telefone com mais de 200 casando no banco: a conversa da caixa que ficou fora dos 200 continua aparecendo (#494)', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const d = banco.dados(100);
+  for (let i = 0; i < 200; i++) await d.criar('contatos', { nome: `C${i}`, telefone: `+55619777${String(i).padStart(5, '0')}` });
+  const alvo = await d.criar('contatos', { nome: 'Alvo', telefone: '+5561977799999' });
+  await d.criar('conversas', { contato_id: alvo.id, canal: 'registro', atendido_por: 'humano', estado: 'aberta', nao_entendidas: 0, nao_lidas: 0, ultima_mensagem_em: '2026-01-01T12:00:00.000Z' });
+  await comServidor(rotas, A, banco, semShell, async (chamar) => {
+    const dados = (await chamar('GET', `/conversas?q=${encodeURIComponent('(61) 9777')}`)).corpo.dados as { contato_nome: string }[];
+    assert.deepEqual(dados.map((c) => c.contato_nome), ['Alvo']);
+  });
+});
+
 test('busca sem filtro de janela ordena por instante: dias cuja ordem alfabética contraria a cronológica', async () => {
   const banco = new BancoFalso(UNICOS);
   await comServidor(rotas, A, banco, semShell, async (chamar) => {

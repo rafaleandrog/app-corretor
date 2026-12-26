@@ -176,13 +176,14 @@ function atendimentoDe(negociacao: Linha | null): { atendido_por: 'humano' | 'ag
 /** Quantas conversas a caixa carrega de uma vez (as mais recentes). */
 export const LIMITE_CAIXA = 200;
 
-/** Tetos da busca (uma consulta por tabela, sem lançar): contatos e imóveis que casam, envios desses imóveis. */
+/** Tetos da busca (por consulta, sem lançar): contatos e imóveis que casam, envios desses imóveis. */
 const TETO_BUSCA = { contatos: 200, imoveis: 100, envios: 500 } as const;
 
 /**
  * Contatos que casam com o termo no banco (não só na janela da caixa): pelo nome ou telefone, ou por terem
- * recebido um imóvel cujo código ou título contém o termo (`envios.imovel_id`). `busca_ou` faz uma consulta
- * só por tabela (banco-de-dados.md § busca_ou); acima dos tetos a busca é parcial, o que a tela não promete além do
+ * recebido um imóvel cujo código ou título contém o termo (`envios.imovel_id`). `busca_ou` leva um termo só
+ * (banco-de-dados.md § busca_ou), então o termo de telefone faz duas consultas em contatos (os dígitos no telefone,
+ * o texto no nome), cada uma com o seu teto; acima dos tetos a busca é parcial, o que a tela não promete além do
  * que mostra.
  */
 async function contatosQueCasam(dados: HelperDados, q: string): Promise<Set<number>> {

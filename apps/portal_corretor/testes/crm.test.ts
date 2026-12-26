@@ -343,6 +343,58 @@ test('exportação sai em CSV com separador ponto e vírgula', async () => {
   }
 });
 
+test('busca de clientes por telefone: soma nome e e-mail, pagina, não vaza de conta e só varre o telefone quando precisa (#494)', async () => {
+  const banco = new BancoFalso(UNICOS);
+  // Anota em que colunas cada `varrerTudo` de contatos procurou.
+  const varridas: string[] = [];
+  const original = banco.dados.bind(banco);
+  banco.dados = (conta, leituraGlobal) => {
+    const helper = original(conta, leituraGlobal);
+    const varrer = helper.varrerTudo;
+    helper.varrerTudo = async (tabela: string, op: any) => {
+      if (tabela === 'contatos' && op?.busca_ou) varridas.push(op.busca_ou.colunas.join('+'));
+      return varrer(tabela, op);
+    };
+    return helper;
+  };
+  // Mais de uma página (50) com "97770" no telefone.
+  for (let i = 0; i < 60; i++) await banco.dados(100).criar('contatos', { nome: `P${String(i).padStart(2, '0')}`, telefone: `+55619777000${String(i).padStart(2, '0')}` });
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const buscar = async (q: string, pagina = 1) => (await chamar('GET', `/contatos?busca=${encodeURIComponent(q)}&pagina=${pagina}`)).corpo;
+    const nomes = async (q: string, pagina = 1) => ((await buscar(q, pagina)).dados as { nome: string }[]).map((c) => c.nome);
+
+    // Nada casa por nome ou e-mail: a listagem pagina direto no telefone, sem varrer quem casa por ele.
+    assert.equal((await buscar('97770')).total, 60);
+    assert.equal((await nomes('97770')).length, 50);
+    assert.deepEqual(await nomes('97770', 2), Array.from({ length: 10 }, (_, i) => `P${50 + i}`));
+    assert.ok(varridas.length > 0 && varridas.every((c) => c === 'nome+email'), varridas.join(','));
+
+    const nada = await buscar('(61) 98888-0000');
+    assert.deepEqual([nada.dados, nada.total], [[], 0]);
+    assert.ok(nada.estados);
+
+    await chamar('POST', '/contatos', { nome: 'Bia', telefone: '61900002202', email: 'bia+1985@exemplo.com' });
+    await chamar('POST', '/contatos', { nome: 'Caio', telefone: '61900004404', email: 'caio.1985@exemplo.com' });
+    assert.deepEqual(await nomes('+1985'), ['Bia', 'Caio'], 'o "+" inicial não vale para nome e e-mail');
+
+    await chamar('POST', '/contatos', { nome: 'Apto 101-2', telefone: '61900003303' });
+    await chamar('POST', '/contatos', { nome: 'Duda', telefone: '61900101299' });
+    assert.deepEqual(await nomes('101-2'), ['Apto 101-2', 'Duda']);
+
+    // União com mais de uma página.
+    await chamar('POST', '/contatos', { nome: 'Zeca 97770', telefone: '61900005505' });
+    varridas.length = 0;
+    assert.equal((await buscar('97770')).total, 61);
+    const segunda = await nomes('97770', 2);
+    assert.equal(segunda.length, 11);
+    assert.equal(segunda.at(-1), 'Zeca 97770');
+    assert.ok((varridas as string[]).includes('telefone'), 'com casamento por nome, os ids se somam');
+  });
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    for (const q of ['97770', '101-2', '+1985']) assert.equal((await chamar('GET', `/contatos?busca=${encodeURIComponent(q)}`)).corpo.total, 0, q);
+  });
+});
+
 test('isolamento do CRM: o corretor B não abre, não edita e não move nada do A', async () => {
   const banco = new BancoFalso(UNICOS);
   let contatoA = 0;
