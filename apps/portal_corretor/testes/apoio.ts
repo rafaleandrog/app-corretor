@@ -120,6 +120,8 @@ export class BancoFalso {
    * Sem ela (o padrão), nada muda.
    */
   pausaNaTransacao: ((tabela: string) => Promise<void>) | null = null;
+  /** Quem criou cada linha (`tabela:id`) dentro de uma transação: o ROLLBACK de uma não apaga a linha da outra. */
+  donoDaLinha = new Map<string, object>();
 
   private soltar(minhas: Set<string>) {
     for (const chave of minhas) {
@@ -239,6 +241,11 @@ export class BancoFalso {
             if (banco.pausaNaTransacao) await banco.pausaNaTransacao(`${tabela}:travada`);
             return r;
           },
+          async criar(tabela: string, d: Record<string, unknown>) {
+            const r = await helper.criar(tabela, d);
+            banco.donoDaLinha.set(`${tabela}:${r.id}`, minhas);
+            return r;
+          },
           async varrerTudo(tabela: string, op: OpcoesFalsas = {}) {
             const r = await helper.varrerTudo(tabela, op);
             if (banco.pausaNaTransacao) await banco.pausaNaTransacao(tabela);
@@ -250,14 +257,18 @@ export class BancoFalso {
           return await fn(trx);
         } catch (e) {
           const vistas = new Set(foto.map((f) => f.t));
-          for (const [t, ls] of banco.tabelas) if (!vistas.has(t)) ls.length = 0;
+          const antes = new Set(foto.flatMap((f) => f.ls));
+          const deOutra = (t: string) => (l: Linha) => !antes.has(l) && (banco.donoDaLinha.get(`${t}:${l.id}`) ?? minhas) !== minhas;
+          for (const [t, ls] of banco.tabelas) if (!vistas.has(t)) ls.splice(0, ls.length, ...ls.filter(deOutra(t)));
           for (const { t, ls, copias } of foto) {
             const atual = banco.linhas(t);
+            const ficam = atual.filter(deOutra(t));
             atual.length = 0;
             ls.forEach((l, i) => {
               for (const k of Object.keys(l)) delete (l as Record<string, unknown>)[k];
               atual.push(Object.assign(l, copias[i]));
             });
+            atual.push(...ficam);
           }
           throw e;
         } finally {

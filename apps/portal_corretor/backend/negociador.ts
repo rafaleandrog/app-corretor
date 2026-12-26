@@ -33,6 +33,8 @@ import {
   configDaConta,
   encerrada,
   gravarPropostaTravada,
+  MENSAGEM_IMOVEL_REMOVIDO,
+  semImovel,
   mandatoVigente,
   objecoesDaConta,
   paraMotor,
@@ -268,7 +270,7 @@ export async function gravarEnvioAutomatico(
   return r.proposta;
 }
 
-type RecusaMotor = 'nao_encontrada' | 'encerrada' | 'acordo' | 'persona';
+type RecusaMotor = 'nao_encontrada' | 'encerrada' | 'acordo' | 'persona' | 'imovel_removido';
 
 const MENSAGEM_PERSONA = 'O Negociador conectado à sua conta conduz esta negociação: o Negociador do app não age nela enquanto ele estiver ativo.';
 
@@ -284,6 +286,7 @@ function responderRecusa(res: Response, recusa: RecusaMotor) {
   if (recusa === 'nao_encontrada') return erro(res, 404, 'NAO_ENCONTRADO', NAO_ENCONTRADA);
   if (recusa === 'encerrada') return erro(res, 409, 'NEGOCIACAO_ENCERRADA', MENSAGEM_ENCERRADA);
   if (recusa === 'persona') return erro(res, 409, 'NEGOCIADOR_DE_FORA', MENSAGEM_PERSONA);
+  if (recusa === 'imovel_removido') return erro(res, 409, 'IMOVEL_REMOVIDO', MENSAGEM_IMOVEL_REMOVIDO);
   return erro(res, 409, 'ACORDO_PROPOSTO', MENSAGEM_ACORDO);
 }
 
@@ -353,7 +356,7 @@ export async function executarMotor(meio: MeioMotor, nid: number, entrada: { men
   const lido = await meio.emLeitura(async (dados) => {
     const negociacao = await dados.buscar('negociacoes', nid);
     if (!negociacao || Number(negociacao.conta_id) !== meio.conta) return null;
-    return { negociacao, ctx: await carregar(dados, negociacao, meio.conta, meio.usuario.id), persona: await personaConduz(dados, meio.conta, negociacao) };
+    return { negociacao, ctx: await carregar(dados, negociacao, meio.conta, meio.usuario.id), persona: await personaConduz(dados, meio.conta, negociacao), semImovel: await semImovel(dados, negociacao) };
   });
   if (!lido) return { recusa: 'nao_encontrada' };
   const { negociacao, ctx } = lido;
@@ -361,6 +364,8 @@ export async function executarMotor(meio: MeioMotor, nid: number, entrada: { men
   if (recusaAntes) return { recusa: recusaAntes };
   // Um só conduz por vez (B14): com o Negociador de fora ativo na conta, o motor não roda (nem gasta IA).
   if (lido.persona) return { recusa: 'persona' };
+  // Imóvel removido (#493): não há o que negociar; nem gasta IA.
+  if (lido.semImovel) return { recusa: 'imovel_removido' };
 
   // Sem mandato vigente o Negociador não age (10.9.5): passa ao corretor sem gastar chamada de IA.
   // A chamada de IA fica FORA da transação (não segura a trava da negociação esperando o modelo).
@@ -717,6 +722,7 @@ negociadorRotas.post(
       if (!viva) return { recusa: 'nao_encontrada' as const };
       const recusa = recusaDe(viva);
       if (recusa) return { recusa };
+      if (await semImovel(trx, viva)) return { recusa: 'imovel_removido' };
       const agora = await estadoTravado(trx, viva);
       // Sob a trava: sugestão com execução mais nova ou qualquer proposta depois dela não sai (o
       // detalhe já não a mostra). Descartar, mais acima, continua valendo.

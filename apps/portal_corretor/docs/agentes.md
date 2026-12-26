@@ -372,6 +372,9 @@ seguro, há **Desfazer**:
 | Registro na linha do tempo, aviso, temperatura, lembrete de visita já enviado | **sem Desfazer**: o cartão mostra "feita às 14:02" | — |
 | Responder e negociar | **nunca** se desfazem (a mensagem já saiu) | — |
 
+**Cliente removido:** o que era dele sai de Para você e de "fizeram hoje", e das contagens do Início; as decisões que
+esperavam são encerradas junto com a remoção. Só o cadastro desfeito continua em "fizeram hoje", como registro do Desfazer.
+
 O que você mesmo decidiu em Para você não aparece em "fizeram hoje" e não tem Desfazer: o que separa uma
 ação feita por delegação de uma decidida por você é o registro da decisão no cartão (só a sua decisão o tem).
 

@@ -178,7 +178,8 @@ function normalizarMandato(m: Linha): Linha {
 /**
  * Nome do cliente e título e código do imóvel de cada negociação (#178), lidos pela conta ativa
  * (`req.dados`). Não são sigilosos: a lista e o cabeçalho de P15 e M8 mostram "Ana Ribeiro · Casa
- * 4 quartos, Jardim Botânico". Contato ou imóvel removido sai como `null` (a tela mostra o código).
+ * 4 quartos, Jardim Botânico". Contato ou imóvel removido sai como `null`, e
+ * `imovel_removido` diz que o imóvel saiu da carteira (#493: a tela mostra "Imóvel removido").
  */
 export async function rotulosDasNegociacoes(dados: HelperDados, negociacoes: Linha[]) {
   const ids = (campo: string) => [...new Set(negociacoes.map((n) => Number(n[campo])).filter((v) => v > 0))];
@@ -190,7 +191,7 @@ export async function rotulosDasNegociacoes(dados: HelperDados, negociacoes: Lin
   const imovel = new Map(imoveis.map((i) => [Number(i.id), i]));
   return (n: Linha) => {
     const im = imovel.get(Number(n.imovel_id));
-    return { contato_nome: nome.get(Number(n.contato_id)) ?? null, imovel_titulo: (im?.titulo as string) ?? null, imovel_codigo: (im?.codigo as string) ?? null };
+    return { contato_nome: nome.get(Number(n.contato_id)) ?? null, imovel_titulo: (im?.titulo as string) ?? null, imovel_codigo: (im?.codigo as string) ?? null, imovel_removido: !!n.imovel_id && !im };
   };
 }
 
@@ -271,6 +272,8 @@ negociacaoRotas.post(
     const conducao = pedida !== undefined ? { conduzida_por: pedida as 'ia' | 'corretor', negociador_usuario_id: null } : await conducaoDaConta(req, dados);
     const r = await criarNegociacao(dados, { negocio, imovelId, conducao, atribuidaPor: req.contexto?.usuario.id ?? null, tentativas: 5 });
     if ('existente' in r) return erro(res, 409, 'NEGOCIACAO_EXISTENTE', `Este negócio já está em negociação (${r.existente.codigo}).`);
+    // Removido entre a leitura acima e a trava dele: como se já não estivesse lá.
+    if ('imovel_removido' in r) return erro(res, 404, 'NAO_ENCONTRADO', 'Imóvel não encontrado.');
     if ('codigo_repetido' in r) return erro(res, 409, 'CODIGO_REPETIDO', 'Não foi possível gerar o código agora. Tente de novo.');
     await depoisDeCriar(req, r.negociacao);
     return res.status(201).json(semSigilo(r.negociacao));
@@ -301,7 +304,7 @@ export async function depoisDeCriar(req: Request, negociacao: Linha) {
   }
 }
 
-export type ResultadoCriacao = { negociacao: Linha } | { existente: Linha } | { codigo_repetido: true };
+export type ResultadoCriacao = { negociacao: Linha } | { existente: Linha } | { codigo_repetido: true } | { imovel_removido: true };
 
 /**
  * Cria a negociação de um negócio (6.16), com quem conduz já decidido. Uma em andamento por negócio:
@@ -315,6 +318,9 @@ export type ResultadoCriacao = { negociacao: Linha } | { existente: Linha } | { 
  * `dados` solto) esse bloco vai numa `transaction()` própria, e a falha desfaz tudo antes da releitura,
  * feita fora dela. No listener (`tentativas: 1`) `dados` já é a transação do `comConta`, que desfaz
  * tudo se algo lança: lá não se abre outra (aninhar `transaction()` não é contrato do SDK).
+ *
+ * O imóvel é travado antes de gravar (#493), como na remoção dele: os dois se enfileiram, e nunca nasce
+ * negociação de imóvel que acabou de sair (`imovel_removido`).
  *
  * Corrida na rota: o contrato da `transaction()` promete o `ROLLBACK`, não que o erro do banco chegue
  * com o `code` 23505. Por isso, depois de qualquer falha, quem decide é a releitura, não o código do
@@ -341,7 +347,11 @@ export async function criarNegociacao(
   for (let tentativa = 0; tentativa < o.tentativas; tentativa++) {
     const codigos = (await dados.listar('negociacoes', { filtros: { ...daConta, 'codigo[busca]': 'NG-' }, ordenar: 'id', ordem: 'desc', por_pagina: 200 })).dados.map((n) => n.codigo);
     const codigo = proximoCodigoNegociacao(codigos);
-    const gravar = async (h: HelperDados) => {
+    const gravar = async (h: HelperDados): Promise<ResultadoCriacao> => {
+      if (!(await h.buscar('imoveis', o.imovelId, { travar: true }))) return { imovel_removido: true };
+      // Relida sob a trava: outra tela pode ter aberto a do mesmo negócio enquanto esta esperava.
+      const outra = await negociacaoAberta(h, negocioId, o.conta);
+      if (outra) return { existente: outra };
       const negociacao = await h.criar('negociacoes', {
         codigo,
         negocio_id: negocioId,
@@ -356,11 +366,10 @@ export async function criarNegociacao(
         await h.criar('atribuicoes_negociacao', { negociacao_id: negociacao.id, usuario_id: o.conducao.negociador_usuario_id, atribuida_por: o.atribuidaPor, ativa: true });
       }
       if (o.aoGravar) await o.aoGravar(h, negociacao);
-      return negociacao;
+      return { negociacao };
     };
     try {
-      const negociacao = (humano || o.aoGravar) && o.tentativas > 1 ? await dados.transaction(gravar) : await gravar(dados);
-      return { negociacao };
+      return o.tentativas > 1 ? await dados.transaction(gravar) : await gravar(dados);
     } catch (e) {
       if (o.tentativas === 1) throw e;
       // Dois únicos na tabela: o da negociação em andamento por negócio (outra tela criou agora) e o do
@@ -537,6 +546,7 @@ negociacaoRotas.patch(
         const salva = await trx.atualizar('negociacoes', nid, { estado: 'ganha', valor_final_c: Number(atual.valor_c), encerrada_em: new Date() });
         return { negociacao: salva ?? viva, nova: null };
       }
+      if (b.decisao === 'contraproposta' && (await semImovel(trx, viva))) return { recusa: 'imovel_removido' as const };
       await trx.atualizar('propostas', pid!, { estado: 'recusada' });
       let nova: Linha | null = null;
       if (b.decisao === 'contraproposta') {
@@ -561,6 +571,7 @@ negociacaoRotas.patch(
     if ('recusa' in r) {
       if (r.recusa === 404) return erro(res, 404, 'NAO_ENCONTRADO', NAO_ENCONTRADA);
       if (r.recusa === 'encerrada') return erro(res, 409, 'NEGOCIACAO_ENCERRADA', MENSAGEM_ENCERRADA);
+      if (r.recusa === 'imovel_removido') return erro(res, 409, 'IMOVEL_REMOVIDO', MENSAGEM_IMOVEL_REMOVIDO);
       if (r.recusa === 'sem_acordo') return erro(res, 409, 'SEM_ACORDO', 'Esta negociação não está aguardando o proprietário.');
       return erro(res, 409, 'PROPOSTA_INDISPONIVEL', 'A decisão do proprietário é sobre a proposta do comprador aceita por você.');
     }
@@ -684,6 +695,10 @@ export interface NovaProposta {
  */
 const textoEmJson = (v: string | null): string | null => (v === null ? null : JSON.stringify(v));
 
+/** O imóvel da negociação já saiu da carteira (dado de antes de #493): dá para encerrar, não para negociar mais. */
+export const semImovel = async (dados: HelperDados, n: Linha): Promise<boolean> => !!n.imovel_id && !(await dados.buscar('imoveis', Number(n.imovel_id)));
+export const MENSAGEM_IMOVEL_REMOVIDO = 'O imóvel desta negociação foi removido: não dá para registrar nem enviar proposta. Encerre a negociação.';
+
 /**
  * Grava uma proposta dentro de uma transação já aberta: trava a negociação ANTES de contar
  * (banco-de-dados.md, Trava de linha), calcula a rodada e materializa `rodadas`. Duas propostas ao
@@ -695,10 +710,11 @@ export async function gravarPropostaTravada(
   nid: number,
   nova: NovaProposta,
   validar?: (trx: HelperDados, viva: Linha, anteriores: Linha[]) => Promise<ResultadoValidacao | null>,
-): Promise<{ recusa: 404 | 409 } | { recusa: 'bloqueado'; validacao: ResultadoValidacao } | { proposta: Linha; negociacao: Linha }> {
+): Promise<{ recusa: 404 | 409 | 'imovel_removido' } | { recusa: 'bloqueado'; validacao: ResultadoValidacao } | { proposta: Linha; negociacao: Linha }> {
   const viva = await trx.buscar('negociacoes', nid, { travar: true });
   if (!viva) return { recusa: 404 };
   if (encerrada(viva)) return { recusa: 409 };
+  if (await semImovel(trx, viva)) return { recusa: 'imovel_removido' };
   const anteriores = await trx.varrerTudo('propostas', { filtros: { negociacao_id: nid }, ordenar: 'id', ordem: 'asc', maximo: 500 });
   // Validação opcional sob a mesma trava (mandato e propostas lidos aqui): reprovada, nada é gravado.
   const validacao = validar ? await validar(trx, viva, anteriores) : null;
@@ -835,6 +851,7 @@ negociacaoRotas.post(
       return { ...r, proposta };
     });
     if ('recusa' in resultado) {
+      if (resultado.recusa === 'imovel_removido') return erro(res, 409, 'IMOVEL_REMOVIDO', MENSAGEM_IMOVEL_REMOVIDO);
       if (resultado.recusa === 'bloqueado') {
         if (acordoNoProprietario) return erro(res, 409, 'ACORDO_PROPOSTO', ACORDO_PROPOSTO);
         const { validacao } = resultado;

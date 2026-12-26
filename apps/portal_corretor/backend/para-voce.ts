@@ -16,6 +16,7 @@ import { iso } from '../comum/funil';
 import { VERBOS_QUE_O_APP_EXECUTA } from '../comum/agentes-servico';
 import { assincrono, erro, guardarCorretor, id } from './acesso';
 import { registrarMensagem } from './conversas';
+import { acaoDeRemovido, contarAcoesDeRemovidos, contatoDaAcao, contatosRemovidos } from './removidos';
 import { contaDoRequest } from './vitrine';
 
 // "Para você" e "Os agentes fizeram hoje" (B8; `specs/fluxo_de_negocio.md` § 8). Leitura do que espera o
@@ -41,13 +42,18 @@ const eu = (req: Request) => req.contexto!.usuario.id;
 const fusoDe = (req: Request) => req.contexto?.fuso || 'America/Sao_Paulo';
 const nomeDe = (c: Linha | undefined) => (c && !c.anonimizado_em && c.nome ? String(c.nome) : null);
 
-/** "N decisões esperam você" (Início, I3): a contagem real, sem teto. */
-export async function decisoesPendentes(dados: HelperDados): Promise<number> {
-  const [todas, coladas] = await Promise.all([
+/** As decisões esperando que são de cliente removido (#493), fora as coladas, já descontadas à parte. */
+const decisoesDeRemovidos = (dados: HelperDados, fora: ReadonlySet<number>) => contarAcoesDeRemovidos(dados, { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, fora, (a) => !colada(a));
+
+/** "N decisões esperam você" (Início, I3): a contagem real, sem teto, sem as de cliente removido. */
+export async function decisoesPendentes(dados: HelperDados, removidos?: ReadonlySet<number>): Promise<number> {
+  const fora = removidos ?? (await contatosRemovidos(dados));
+  const [todas, coladas, deRemovidos] = await Promise.all([
     dados.listar('acoes_agente', { filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, por_pagina: 1 }),
     dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 }),
+    decisoesDeRemovidos(dados, fora),
   ]);
-  return Math.max(0, todas.total - coladas.total);
+  return Math.max(0, todas.total - coladas.total - deRemovidos);
 }
 
 async function contatosDe(dados: HelperDados, acoes: Linha[]): Promise<Map<number, Linha>> {
@@ -121,20 +127,20 @@ const esperaOCorretor = (a: Linha) => !a.decidido_em && ESPERAM.split(',').inclu
  * antigo vence antes de um `agora` recente). Então lê por faixa de urgência, da mais urgente para a menos, cada
  * uma pelo prazo (dentro da faixa, prazo e chegada andam juntos), e para quando enche.
  */
-async function maisUrgentes(dados: HelperDados): Promise<Linha[]> {
+async function maisUrgentes(dados: HelperDados, fora: ReadonlySet<number>): Promise<Linha[]> {
   const faixas: Record<string, string>[] = [
     { urgencia: 'agora' }, { urgencia: 'hoje' }, { urgencia: 'esta_semana' }, { urgencia: 'sem_pressa' }, { 'urgencia[nulo]': 'true' },
   ];
   const lidas: Linha[] = [];
-  // As da conversa colada saem da leitura; pede-se a mais o tanto que há delas, para não faltar cartão.
-  const coladas = (await dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 })).total;
+  // As da conversa colada e as de cliente removido saem da leitura; pede-se a mais o tanto que há delas, para não faltar cartão.
+  const [coladas, deRemovidos] = await Promise.all([dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 }).then((r) => r.total), decisoesDeRemovidos(dados, fora)]);
   for (const faixa of faixas) {
     if (lidas.length >= MAX_DECISOES) break;
     const semPrazo = 'urgencia[nulo]' in faixa || faixa.urgencia === 'sem_pressa';
     const r = await dados.listar('acoes_agente', {
-      filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true', ...faixa }, ordenar: semPrazo ? 'recebido_em' : 'prazo_ate', ordem: 'asc', por_pagina: MAX_DECISOES - lidas.length + coladas,
+      filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true', ...faixa }, ordenar: semPrazo ? 'recebido_em' : 'prazo_ate', ordem: 'asc', por_pagina: MAX_DECISOES - lidas.length + coladas + deRemovidos,
     });
-    lidas.push(...r.dados.filter((a) => !colada(a)).slice(0, MAX_DECISOES - lidas.length));
+    lidas.push(...r.dados.filter((a) => !colada(a) && !acaoDeRemovido(a, fora)).slice(0, MAX_DECISOES - lidas.length));
   }
   return lidas;
 }
@@ -146,8 +152,18 @@ function filtroFeitasHoje(fuso: string): Record<string, string> {
 }
 
 /** "Os agentes resolveram outras N hoje" (Início, I4): a contagem real de "fizeram hoje", sem teto. */
-export async function feitasHoje(dados: HelperDados, fuso: string): Promise<number> {
-  return (await dados.listar('acoes_agente', { filtros: filtroFeitasHoje(fuso), por_pagina: 1 })).total;
+export async function feitasHoje(dados: HelperDados, fuso: string, removidos?: ReadonlySet<number>): Promise<number> {
+  const fora = removidos ?? (await contatosRemovidos(dados));
+  const filtros = filtroFeitasHoje(fuso);
+  const [r, deRemovidos] = await Promise.all([dados.listar('acoes_agente', { filtros, por_pagina: 1 }), contarAcoesDeRemovidos(dados, filtros, fora)]);
+  return Math.max(0, r.total - deRemovidos);
+}
+
+/** A ação é de um cliente que já foi removido (#493)? Uma leitura só, a do cliente dela. */
+async function clienteSaiu(dados: HelperDados, a: Linha): Promise<boolean> {
+  const cid = contatoDaAcao(a);
+  if (!cid) return false;
+  return acaoDeRemovido(a, new Set((await dados.varrerTudo('contatos', { filtros: { id: cid }, removidos: 'apenas', maximo: 1 })).map((c) => Number(c.id))));
 }
 
 paraVoceRotas.get(
@@ -155,15 +171,19 @@ paraVoceRotas.get(
   assincrono(async (req: Request, res) => {
     const dados = req.dados!;
     const fuso = fusoDe(req);
-    const [esperam, total, feitas] = await Promise.all([
-      maisUrgentes(dados),
-      decisoesPendentes(dados),
-      dados.listar('acoes_agente', { filtros: filtroFeitasHoje(fuso), ordenar: 'feito_em', ordem: 'desc', por_pagina: MAX_FEITAS }),
+    const fora = await contatosRemovidos(dados);
+    const filtros = filtroFeitasHoje(fuso);
+    const feitasDeRemovidos = await contarAcoesDeRemovidos(dados, filtros, fora);
+    const [esperam, total, lidas] = await Promise.all([
+      maisUrgentes(dados, fora),
+      decisoesPendentes(dados, fora),
+      dados.listar('acoes_agente', { filtros, ordenar: 'feito_em', ordem: 'desc', por_pagina: MAX_FEITAS + feitasDeRemovidos }),
     ]);
-    const contatos = await contatosDe(dados, [...esperam, ...feitas.dados]);
+    const feitas = lidas.dados.filter((a) => !acaoDeRemovido(a, fora)).slice(0, MAX_FEITAS);
+    const contatos = await contatosDe(dados, [...esperam, ...feitas]);
     const itens = ordenarDecisoes(esperam.map(comoTexto)).map((a) => cartao(a, contatos.get(Number(a.refs?.contato_id))));
-    const fizeram_hoje = feitas.dados.map(comoTexto).map((a) => feita(a, contatos.get(Number(a.refs?.contato_id)), fuso));
-    res.json({ decisoes: { total, itens }, fizeram_hoje, fizeram_hoje_total: feitas.total });
+    const fizeram_hoje = feitas.map(comoTexto).map((a) => feita(a, contatos.get(Number(a.refs?.contato_id)), fuso));
+    res.json({ decisoes: { total, itens }, fizeram_hoje, fizeram_hoje_total: Math.max(0, lidas.total - feitasDeRemovidos) });
   }),
 );
 
@@ -178,7 +198,7 @@ paraVoceRotas.get(
     const aid = id(req.params.id);
     const dados = req.dados!;
     const a = aid ? await dados.buscar('acoes_agente', aid) : null;
-    if (!a) return erro(res, 404, 'NAO_ENCONTRADO', 'Ação não encontrada.');
+    if (!a || (await clienteSaiu(dados, a))) return erro(res, 404, 'NAO_ENCONTRADO', 'Ação não encontrada.');
     const contato = (await contatosDe(dados, [a])).get(Number(a.refs?.contato_id));
     const linha = comoTexto(a);
     res.json(esperaOCorretor(linha) ? cartao(linha, contato) : feita(linha, contato, fusoDe(req)));
@@ -203,7 +223,7 @@ paraVoceRotas.post(
     }
     const dados = req.dados!;
     const a = aid ? await dados.buscar('acoes_agente', aid) : null;
-    if (!a) return erro(res, 404, 'NAO_ENCONTRADO', 'Decisão não encontrada.');
+    if (!a || (await clienteSaiu(dados, a))) return erro(res, 404, 'NAO_ENCONTRADO', 'Decisão não encontrada.');
     if (a.decidido_em || !ESPERAM.split(',').includes(a.estado) || (a.canal === 'app' && a.entrada_ref?.tabela === 'entradas_coladas')) return conflito(res, 'JA_DECIDIDA', 'Esta decisão já foi tomada.');
     const agora = new Date().toISOString();
     // Enviar executa a sugestão do agente (Ver e enviar): o texto do Mensageiro, como está ou com a mudança feita
