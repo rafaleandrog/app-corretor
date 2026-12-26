@@ -157,10 +157,10 @@ export interface Gesto {
   encerrado(e: unknown): boolean;
 }
 
-/** Começa um gesto na conta de trabalho de agora. */
-export function gesto(): Gesto {
+/** Começa um gesto na conta de trabalho de agora. `tambem`: condição a mais para ele seguir vivo. */
+export function gesto(tambem: () => boolean = () => true): Gesto {
   const minha = observarConta();
-  const vivo = () => observarConta() === minha;
+  const vivo = () => observarConta() === minha && tambem();
   return {
     vivo,
     async esperar<T>(passo: T | PromiseLike<T>): Promise<T> {
