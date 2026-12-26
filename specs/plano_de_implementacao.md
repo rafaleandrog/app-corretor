@@ -369,6 +369,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #495 | Importar: a rota guarda a temperatura como escolha do corretor, e vale o último arquivo escolhido | — | P | [x] #495, PR #517 |
 | QA #505 (1) | Girar o tablet não apaga o que está digitado; conta trocada em outra aba atualiza a tela | — | P | [x] PR 1 de 2 da #505, PR #516 |
 | QA #506 | Testes que dependiam da hora, sobras da rodada 5 e pedidos ao shell | — | P | [x] #506, PR #518 |
+| QA #500 | Proprietário por busca, região sem acento e "Ativos" na carteira | — | P | [x] #500, PR #519 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -416,7 +417,7 @@ Uma lista só; o que a rodada entregou saiu dela.
   - **Nova peça do Estúdio:** o termo da busca do imóvel se perde ao cruzar 900 px; o imóvel já escolhido continua.
   - **Ajustes › Funil:** contorno vermelho em volta das abas, porque o conteúdo não declara papel de UI (`frontend/telas/funil-ajustes.ts`); o `pc-aba-ajustes` deve servir.
 - **Girar o tablet, limites aceitos (#505):** Estúdio, Página e Para você ainda se recriam ao cruzar 900 px (o texto fica no estado da tela; o foco se perde). Nas outras, o contorno do campo em foco só volta com novo toque (Chromium).
-- **Novo imóvel (R5-18):** a lista de proprietários traz só 50 contatos (também na autorização e na ficha): falta buscar no servidor. Se a releitura depois das fotos falha, a característica que a IA viu pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir" (painel, #238).
+- **Novo imóvel (R5-18):** se a releitura depois das fotos falha, a característica que a IA viu pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir" (painel, #238).
 - **Estúdio (R5-19):** a rota corta a legenda acima de 2.200 caracteres sem avisar; "Mudar o horário" são dois pedidos (cancelar e agendar).
 - **Agentes (R5-22):** em Equipe, se o servidor recusar a pessoa escolhida, o seletor pode seguir mostrando-a até recarregar. O subtítulo do Negociador e as linhas do menu seguem a escolha gravada, sem conferir o papel negociador. Os cartões de `escolhaUnica` ficam com alturas diferentes no computador.
 
@@ -478,6 +479,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #500 (QA da rodada 5), índice #492 | Campo de proprietário com busca no servidor (nome ou telefone) no Novo imóvel, na autorização e na ficha; a região do perfil combina sem acento, por palavra inteira, e os trechos de antes seguem; "Publicados" virou "Ativos" na carteira (vetável pelo dono, commit separado). Sem rota, schema, manifesto nem `versao` | #519 | Seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #506 (QA da rodada 5), índice #492 | Relógio fixo no teste do Portal (falhava entre 03:00 e 03:50 UTC); saiu `FILA_VISIVEL`; exportação de contatos numa função só; comentários e pedido 40 em dia; pedidos ao shell 50 e 51. Nada muda na tela. Sem rota, schema, manifesto nem `versao` | #518 | Seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #505, PR 1 (QA da rodada 5), índice #492 | A moldura vira componente (`pc-moldura`) e não recria as telas ao cruzar 900 px: texto, foco e tela continuam, e a forma acompanha a largura; `/ajustes` no computador diz a seção no endereço; a conta trocada em outra aba do navegador atualiza a tela. Sem rota, schema, manifesto nem `versao` | #516 | PR 2 da #505 (pendências da fase 1.9); seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #495 (QA da rodada 5), índice #492 | A temperatura que chega à rota de importação é gravada como escolha do corretor (Completar preserva a dele; Substituir vence); a tela não a envia; dois arquivos em seguida mostram o último. Sem rota, schema, manifesto nem `versao` | #517 | O dono decide a coluna Temperatura na tela Importar (pendências da fase 1.9); seguem os outros consertos do QA (#492) |

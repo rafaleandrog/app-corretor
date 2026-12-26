@@ -79,6 +79,7 @@ window.urbiVerso = {
   // O diálogo guarda o que mostrou; responde o que o teste pôs em RESPOSTA_FORMULARIO.
   formulario: async (a) => {
     window.formularios.push(JSON.stringify(a));
+    window.ultimoFormulario = a; // com as funções (a busca do campo), que o JSON perde
     if (window.FORMULARIO_QUEBRA) throw new Error('diálogo quebrou');
     return window.RESPOSTA_FORMULARIO ?? null;
   },
@@ -378,9 +379,16 @@ for (const modo of MODOS) {
       }, RESPOSTA_AUTORIZACAO);
       await esperar(p);
       const r = await depoisDaTroca(p);
-      assert.ok(r.formularios.some((f) => /Prop CONTA 100/.test(f)), 'o diálogo traz o proprietário de A');
+      // O proprietário vem da busca do campo (#500), que não vai no texto do diálogo: chama a busca, presa ao gesto de A.
+      assert.ok(r.formularios.some((f) => /Autorização de venda/.test(f) && /"tipo":"busca"/.test(f)), 'o diálogo de A abre');
       assert.ok(r.chamadas.some((c) => c.startsWith('POST /autorizacoes @100') && c.includes('"imovel_id":101')), 'o POST sai em A');
       assert.deepEqual(r.avisos, ['Salvo.']);
+      const buscar = () => p.evaluate(async () => (await (window as any).ultimoFormulario.campos.find((c: any) => c.nome === 'proprietario_id').buscar('Prop', new AbortController().signal)));
+      assert.deepEqual(await buscar(), [{ valor: 150, rotulo: 'Prop CONTA 100' }], 'com a conta em A, traz os de A');
+      await trocar(p);
+      await esperar(p);
+      assert.deepEqual(await buscar(), [], 'conta trocada: nada');
+      assert.deepEqual((await depoisDaTroca(p)).chamadas.filter((c) => c.includes('busca=Prop')), [], 'sem consultar B');
     });
   });
 

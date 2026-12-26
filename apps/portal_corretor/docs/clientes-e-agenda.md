@@ -247,7 +247,9 @@ uma seleção para o cliente, o cartão se atualiza.
 
 - **A regra** é a mesma dos [clientes que combinam](imoveis.md) com um imóvel: cada critério do
   **perfil de busca** (tipo, região, preço, quartos, vagas, área) precisa bater; critério em branco
-  não conta. Sem nenhum critério preenchido, a resposta avisa que o perfil está vazio.
+  não conta. A região é comparada com o bairro e a cidade sem diferença de maiúscula; o acento
+  também não conta quando a região é uma palavra inteira deles. Sem nenhum
+  critério preenchido, a resposta avisa que o perfil está vazio.
 - **Quais imóveis:** os da sua conta que a **Nova seleção** aceita, ou seja, ativos ou reservados com
   autorização de venda vigente. Vendidos e removidos ficam fora.
 - **Ordem:** do mais recente ao mais antigo (todo imóvel da lista bate todos os critérios informados).

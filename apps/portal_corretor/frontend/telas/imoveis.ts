@@ -51,7 +51,7 @@ export const abaImoveis = () => abaDaUrl(abasVisiveis().map((a) => a.id), OPCOES
 /** Os atalhos da carteira: uma situação de cada vez; "Todos" tira o filtro. */
 export const SITUACOES_CARTEIRA = [
   { id: 'todos', rotulo: 'Todos', valor: '' },
-  { id: 'ativo', rotulo: 'Publicados' },
+  { id: 'ativo', rotulo: 'Ativos' },
   { id: 'rascunho', rotulo: 'Rascunhos' },
   { id: 'vendido', rotulo: 'Vendidos' },
 ];
@@ -146,7 +146,7 @@ function trocarAba(id: string, param: number | undefined, atualizar: () => void)
 }
 
 /**
- * O cabeçalho (cabecalho.ts): na carteira, a frase (publicados e rascunhos) vem da lista, que lê a contagem; com um
+ * O cabeçalho (cabecalho.ts): na carteira, a frase (ativos e rascunhos) vem da lista, que lê a contagem; com um
  * imóvel aberto, o título, a frase e as ações são os da ficha dele. `daRota`: a aba que o caminho com id manda.
  */
 export function cabecalhoImoveis(daRota?: 'carteira' | 'empreendimentos'): Cabecalho {
@@ -220,7 +220,7 @@ export class PcListaImoveis extends LitElement {
   @property({ attribute: false }) comEmpreendimentos = false;
   @state() private imoveis: Imovel[] = [];
   @state() private total = 0;
-  /** Quantos publicados, rascunhos e vendidos, sem filtro nenhum; `null` enquanto não lida. */
+  /** Quantos ativos, rascunhos e vendidos, sem filtro nenhum; `null` enquanto não lida. */
   @state() private contagens: Record<string, number> | null = null;
   @state() private totalEmpreendimentos: number | null = null;
   @state() private carregando = true;
@@ -318,10 +318,10 @@ export class PcListaImoveis extends LitElement {
   // ligado, só o total da aba falta; a carteira já está certa.
   protected updated(mudou: Map<string, unknown>) {
     if (mudou.has('comEmpreendimentos') && mudou.get('comEmpreendimentos') === false && this.comEmpreendimentos) void this.lerTotalEmpreendimentos();
-    // "3 publicados. 1 rascunho." no cabeçalho, só na carteira; sem a contagem, nada.
+    // "3 ativos. 1 rascunho." no cabeçalho, só na carteira; sem a contagem, nada.
     const c = this.aba === 'carteira' ? this.contagens : null;
     const n = (q: number, um: string, varios: string) => `${q} ${q === 1 ? um : varios}.`;
-    if (c) informarFrase(this, [n(c.ativo, 'publicado', 'publicados'), n(c.rascunho, 'rascunho', 'rascunhos'), c.vendido ? n(c.vendido, 'vendido', 'vendidos') : ''].filter(Boolean).join(' '));
+    if (c) informarFrase(this, [n(c.ativo, 'ativo', 'ativos'), n(c.rascunho, 'rascunho', 'rascunhos'), c.vendido ? n(c.vendido, 'vendido', 'vendidos') : ''].filter(Boolean).join(' '));
     else soltarFrase(this);
   }
 
