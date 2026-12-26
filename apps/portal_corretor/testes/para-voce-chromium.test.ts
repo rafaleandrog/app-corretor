@@ -224,7 +224,7 @@ test('Para você no computador: os cartões do roteiro, o cabeçalho e a decisã
     assert.match(texto, /Cliente novo: Fernanda Souza/);
     // Passo sem hora aparece sem hora (nenhum dos passos deste cartão traz `em`).
     assert.doesNotMatch(texto, /Porteiro · \d\d:\d\d/);
-    const colunas = await pagina.evaluate(() => [...(window as any).todos('urbi-3-colunas')[0].children].map((f: Element) => f.getAttribute('slot')));
+    const colunas = await pagina.evaluate(() => [...(window as any).todos('pc-moldura')[0].children].map((f: Element) => f.getAttribute('slot')));
     assert.deepEqual(colunas.filter(Boolean), ['esquerda', 'direita']);
     semMandato(texto, 'computador');
   } finally {

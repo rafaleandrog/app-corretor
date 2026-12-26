@@ -26,10 +26,11 @@ css.textContent = \`
   html, body { margin: 0; height: 100%; font: 14px/1.4 sans-serif; }
   #raiz { height: 100%; display: flex; flex-direction: column; padding: 24px; box-sizing: border-box; }
   urbi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); gap: var(--g, 0px); min-height: 0; min-width: 0; }
-  urbi-3-colunas > * { min-width: 0; min-height: 0; overflow: hidden; grid-row: 1; }
-  urbi-3-colunas > [slot="esquerda"] { grid-column: 1; }
-  urbi-3-colunas > [slot="centro"] { grid-column: 2; }
-  urbi-3-colunas > [slot="direita"] { grid-column: 3; }
+  pc-moldura { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  pc-moldura > * { min-width: 0; min-height: 0; overflow: hidden; grid-row: 1; }
+  pc-moldura > [slot="esquerda"] { grid-column: 1; }
+  pc-moldura > [slot="centro"] { grid-column: 2; }
+  pc-moldura > [slot="direita"] { grid-column: 3; }
   urbi-2x1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; min-height: 0; min-width: 0; }
   urbi-2x1 > * { min-width: 0; min-height: 0; overflow: hidden; }
   urbi-hospedeiro { display: block; padding: 16px; box-sizing: border-box; }
@@ -40,7 +41,12 @@ const TRILHO = '34px';
 class TresColunas extends HTMLElement {
   static observedAttributes = ['largura-esquerda', 'largura-direita', 'colapsada-direita', 'colapsada-esquerda', 'gap'];
   attributeChangedCallback() { this.aplicar(); }
-  connectedCallback() { this.aplicar(); }
+  connectedCallback() {
+    // Na sombra do \`pc-moldura\`, onde a folha do documento não entra.
+    const raiz = this.getRootNode();
+    if (raiz instanceof ShadowRoot) { const f = new CSSStyleSheet(); f.replaceSync(css.textContent); raiz.adoptedStyleSheets = [f]; }
+    this.aplicar();
+  }
   aplicar() {
     const lado = (l, padrao) => (this.hasAttribute('colapsavel-' + l) && this.hasAttribute('colapsada-' + l) ? TRILHO : (this.getAttribute('largura-' + l) ?? padrao));
     this.style.setProperty('--e', lado('esquerda', '220px'));
@@ -65,12 +71,13 @@ const CASOS = {
   meio: { menu: '/pagina', forma: 'meio', lista: html\`formulário\`, centro: html\`prévia\` },
   semContexto: { menu: '/imoveis', lista: html\`lista\`, centro: html\`vazio\`, contexto: nothing },
 };
-window.desenhar = (caso) => {
+window.desenhar = async (caso) => {
   const pintar = () => render(moldura(CASOS[caso], pintar), document.getElementById('raiz'));
   pintar();
-  const c = document.querySelector('urbi-2x1, urbi-3-colunas');
+  const c = document.querySelector('pc-moldura');
+  await c.updateComplete;
   const largura = (slot) => Math.round(c.querySelector(':scope > [slot="' + slot + '"]')?.getBoundingClientRect().width ?? -1);
-  return { tag: c.localName, esquerda: largura('esquerda'), centro: largura('centro'), direita: largura('direita'), foco: c.querySelector(':scope > [slot="direita"]')?.textContent.trim() };
+  return { tag: c.shadowRoot.firstElementChild.localName, esquerda: largura('esquerda'), centro: largura('centro'), direita: largura('direita'), foco: c.querySelector(':scope > [slot="direita"]')?.textContent.trim() };
 };
 `;
 

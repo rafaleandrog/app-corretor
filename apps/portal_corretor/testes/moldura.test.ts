@@ -6,7 +6,7 @@ import { nothing } from 'lit';
 import { acoesDoCabecalho, fraseDoCabecalho, informarFrase, soltarFrase, voltarDoCabecalho } from '../frontend/cabecalho';
 import { ENDERECOS, resolverEndereco, contatoDoEndereco } from '../frontend/enderecos';
 import { ESTADOS, estadoDaFalha, estadoTela, type EstadoTela } from '../frontend/estados';
-import { DUAS_COLUNAS, FORMAS, largurasDuasColunas, moldura, telaInteira, type FormaColunas } from '../frontend/moldura';
+import { DUAS_COLUNAS, FORMAS, largurasDuasColunas, moldura, PcMoldura, telaInteira, type FormaColunas, type OpcoesMoldura } from '../frontend/moldura';
 import { destinoDeCriar, OPCOES_CRIAR } from '../frontend/criar';
 import { abrirAssistente, assistenteAberto, fecharAssistente, janelaAssistente, lembrarContato, lembrarTela } from '../frontend/telas/assistente';
 import { itemDaUrl, itemNaUrl, pedidoDeCriar } from '../frontend/visual';
@@ -33,6 +33,24 @@ function texto(v: unknown): string {
   if (typeof v === 'function') return '';
   if (typeof v === 'object') return '[objeto]';
   return String(v);
+}
+
+/**
+ * A moldura como o navegador a mostra: o arranjo do `pc-moldura` (a sombra dele) com cada `<slot>` trocado pela coluna
+ * de mesmo nome, que é filha dele. `slot` é o que o `pc-moldura` recebeu do container.
+ */
+function montada(op: OpcoesMoldura): { html: string; slot?: string } {
+  const t = moldura(op, () => {}) as unknown as { strings: readonly string[]; values: unknown[] };
+  const fora = texto(t).replace(/ \?([\w-]+)="(\w*)"/g, (_, nome, v) => (v ? ` ${nome}` : ''));
+  if (!fora.startsWith('<pc-moldura')) return { html: fora };
+  const el = new PcMoldura();
+  t.strings.forEach((s, i) => {
+    const nome = s.match(/\.(\w+)=$/)?.[1];
+    if (nome) (el as any)[nome] = t.values[i];
+  });
+  const colunas = Object.fromEntries([...fora.matchAll(/<urbi-hospedeiro slot="(\w+)".*?<\/urbi-hospedeiro>/gs)].map((m) => [m[1], m[0]]));
+  const html = texto(el.render()).replace(/<slot name="(\w+)"[^>]*><\/slot>/g, (_, nome) => colunas[nome] ?? `FALTA ${nome}`);
+  return { html, slot: fora.match(/^<pc-moldura slot="([^"]*)"/)?.[1] };
 }
 
 // Navegador mínimo: a URL da app é `/portal_corretor/<sub>`; `navegarSub` empilha, `replaceState` troca.
@@ -125,7 +143,7 @@ const comuns = () => texto(acoesDoCabecalho({ titulo: 'Clientes' }, { comum: tru
 test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, o contexto dentro do foco, sem trilho, sem CSS próprio', () => {
   navegador('/portal_corretor/numeros');
   fecharAssistente();
-  const h = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
+  const h = montada({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO', contexto: 'CONTEXTO' }).html;
   // Duas colunas visíveis no `urbi-3-colunas` (largura livre): a lista na esquerda, o foco na direita e o
   // centro vazio, com as larguras da forma (padrão: `lista-foco`).
   const l = largurasDuasColunas('lista-foco');
@@ -147,26 +165,32 @@ test('estrutura da moldura (D-155, rodada 4): duas colunas na página do shell, 
   // As quatro formas da rodada 5 (REGRAS.md § 3), e só elas: a esquerda é a fração da área útil; a direita, o resto.
   assert.deepEqual(FORMAS, { 'principal-lateral': 0.67, 'lista-foco': 0.43, 'menu-foco': 0.26, meio: 0.5 });
   for (const [forma, f] of Object.entries(FORMAS)) {
-    const h = texto(moldura({ menu: '/', forma: forma as FormaColunas, lista: 'L', centro: 'C' }, () => {}));
+    const h = montada({ menu: '/', forma: forma as FormaColunas, lista: 'L', centro: 'C' }).html;
     assert.ok(h.includes(`largura-esquerda="calc((100% - 16px) * ${f.toFixed(2)})" largura-direita="calc((100% - 16px) * ${(1 - f).toFixed(2)})"`), forma);
   }
   // O destaque abre a coluna da direita, antes do centro.
-  assert.match(texto(moldura({ menu: '/', destaque: 'AGORA', lista: 'L', centro: 'C', contexto: 'X' }, () => {})), /slot="direita" expandir>AGORACX</);
-  assert.match(texto(moldura({ menu: '/', destaque: 'AGORA', centro: 'C', contexto: 'X' }, () => {})), /slot="direita" expandir>AGORAX</, 'sem lista');
+  assert.match(montada({ menu: '/', destaque: 'AGORA', lista: 'L', centro: 'C', contexto: 'X' }).html, /slot="direita" expandir>AGORACX</);
+  assert.match(montada({ menu: '/', destaque: 'AGORA', centro: 'C', contexto: 'X' }).html, /slot="direita" expandir>AGORAX</, 'sem lista');
   // No celular ele sobe para o topo da tela, com o painel ativo e o resto embaixo.
   Object.assign((globalThis as any).window, { matchMedia: () => ({ matches: true }) });
   const op = { menu: '/', destaque: 'AGORA', lista: 'L', centro: 'C', contexto: 'X' };
-  assert.equal(texto(moldura(op, () => {})), '<urbi-hospedeiro expandir>AGORACXL</urbi-hospedeiro>');
-  assert.equal(texto(moldura({ ...op, painel: 'esquerda' }, () => {})), '<urbi-hospedeiro expandir>AGORALCX</urbi-hospedeiro>');
+  // Empilhadas num hospedeiro só, que é quem enche e rola; as partes têm a altura do conteúdo.
+  const celular = (...partes: string[]) => `<urbi-hospedeiro expandir>${partes.join('')}</urbi-hospedeiro>`;
+  const [ESQ, DIR] = ['<urbi-hospedeiro slot="esquerda">L</urbi-hospedeiro>', '<urbi-hospedeiro slot="direita">CX</urbi-hospedeiro>'];
+  assert.equal(montada(op).html, celular('<urbi-hospedeiro slot="destaque">AGORA</urbi-hospedeiro>', DIR, ESQ));
+  assert.equal(montada({ ...op, painel: 'esquerda' }).html, celular('<urbi-hospedeiro slot="destaque">AGORA</urbi-hospedeiro>', ESQ, DIR));
+  assert.equal(montada({ ...op, destaque: undefined }).html, celular(DIR, ESQ), 'sem destaque');
+  assert.equal(montada({ ...op, destaque: undefined, soNoCelular: 'lista' }).html, celular(ESQ), 'só a lista');
+  assert.equal(montada({ ...op, destaque: undefined, soNoCelular: 'centro' }).html, celular(DIR), 'só o foco');
   delete (globalThis as any).window.matchMedia;
   // Dentro da aba de um `urbi-abas`: a moldura entra no slot da aba.
-  assert.match(texto(moldura({ menu: '/', slot: 'aba-ficha', lista: 'L', centro: 'C' }, () => {})), /<urbi-3-colunas slot="aba-ficha"/);
+  assert.match(montada({ menu: '/', slot: 'aba-ficha', lista: 'L', centro: 'C' }).slot ?? '', /^aba-ficha$/);
   // Sem contexto, o foco é só o centro (não há mais a coluna de contexto vazia).
-  const semContexto = texto(moldura({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO' }, () => {}));
+  const semContexto = montada({ menu: '/numeros', lista: 'LISTA', centro: 'CENTRO' }).html;
   assert.match(semContexto, /slot="direita" expandir>CENTRO<\/urbi-hospedeiro>/);
   assert.doesNotMatch(semContexto, /urbi-estado-vazio/);
   // Sem lista: só foco e contexto, no `urbi-2x1`.
-  const dois = texto(moldura({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }, () => {}));
+  const dois = montada({ menu: '/', centro: 'CENTRO', contexto: 'CONTEXTO' }).html;
   assert.match(dois, /<urbi-2x1>\s*<urbi-hospedeiro slot="esquerda" expandir>CENTRO<\/urbi-hospedeiro>\s*<urbi-hospedeiro slot="direita" expandir>CONTEXTO/);
   assert.doesNotMatch(dois, /urbi-3-colunas/);
   // Nenhum CSS estrutural nos arquivos da moldura (spec 11.0.1: as larguras são as do primitivo).

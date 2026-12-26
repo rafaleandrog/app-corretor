@@ -366,6 +366,8 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #497 | Oferta registrada à mão devolve a vez ao corretor | — | P | [x] #497, PR #513 |
 | QA #493 | Remover cliente ou imóvel não deixa pendência viva | — | M | [x] #493, PR #514 |
 | QA #501 | Estúdio: texto longo recusado, aprovação única | — | P | [x] #501, PR #515 |
+| QA #495 | Importar: a rota guarda a temperatura como escolha do corretor, e vale o último arquivo escolhido | — | P | [x] #495, PR #517 |
+| QA #505 (1) | Girar o tablet não apaga o que está digitado; conta trocada em outra aba atualiza a tela | — | P | [x] PR 1 de 2 da #505, PR #516 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -375,6 +377,7 @@ Uma lista só; o que a rodada entregou saiu dela.
 
 **Com o dono**
 
+- **Temperatura na importação (#495), decisão do dono:** incluir a coluna Temperatura na tela Importar; o CSV que o app exporta já a tem e hoje ela é ignorada ao importar. A rota já guarda a temperatura como escolha do corretor. É mudança de tela.
 - **Testar** pelo `specs/roteiro_teste_rodada5.md` (na homologação, assim que a versão de teste da rodada 5 estiver instalada; em produção, só depois da release, que é por ordem dele).
 - **Estado da Arte, M4:** o "Pronto quando" não cobre o imóvel por link; o dono decide se entra.
 - **R5-N4 (#452):** falta testar o link com anúncios reais na instância. A contagem das leituras fica em memória (reinício zera).
@@ -393,10 +396,9 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **Página, mudanças encaixadas (#496):** quatro ou mais mudanças de estado durante uma só gravação lenta podem deixar a vitrine divergente até a próxima publicação ou "Atualizar agora"; duas publicações e um tirar do ar no mesmo instante podem dar um 409 indevido (lido no código, não executado).
 - **Página, imóvel editado enquanto ela muda de estado:** `sincronizarImovel` contra tirar do ar pode deixar a linha do imóvel na vitrine (o visitante não a vê); contra publicar, pode deixar o imóvel fora da página até "Atualizar agora".
 - **Página, primeira gravação em duas abas ao mesmo tempo:** uma delas pode responder 500; a página da outra fica salva.
-- **Cabeçalho:** com a conta trocada em outra aba do navegador, o seletor (`index.ts`) mostra a antiga até o próximo evento.
 - **Para você (R5-12):** acima de 100 feitos no dia, a frase do cabeçalho pode contar ações desfeitas antigas. Um item ainda em classificação, ou que falhou, aberto pelo link diz "Já não espera você". No celular, depois de decidir, o Voltar do navegador pede um toque a mais.
 - **Lista no celular (R5-13):** a etiqueta de temperatura cai abaixo da linha e parece da linha seguinte.
-- **Ficha (R5-14):** girar a tela ou cruzar 900 px com nota ou tarefa pela metade perde o texto. A visita marcada na aba Conversa não anuncia `TAREFA_CRIADA` e o cartão do Funil não relê o último sinal (R5-04). A trilha dos agentes na ficha segue com o bloco B8.
+- **Ficha (R5-14):** a visita marcada na aba Conversa não anuncia `TAREFA_CRIADA` e o cartão do Funil não relê o último sinal (R5-04). A trilha dos agentes na ficha segue com o bloco B8.
 - **Ficha (R5-14):** `telas/ficha-contato.ts` importa funções de `negociacoes.ts` e lê `GET /negociacoes?contato_id=`.
 - **Importar (R5-15):** dois arquivos escolhidos em seguida valem pela leitura que terminar por último (painel, #238). "Cadastrar um cliente", no Início, passa pela Lista antes de abrir a janela.
 - **Página (R5-21):** com a Página fora do ar, "Editar a página" (`telas/pagina.ts`) abre só o endereço, porque o nome passou a Seu perfil.
@@ -407,6 +409,12 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **Estúdio, "Rejeitar" e "Remover" (#501):** decidem pelo estado lido antes e podem passar por cima de uma peça que acabou de entrar em agendamento ou publicação. Detalhe na #238.
 - **Estúdio, dois cortes calados (#501):** a assinatura da marca (60, `validarMarca`) e o link de "Publiquei por fora" (300, `backend/instagram.ts`). Detalhe na #238.
 - **Estúdio, na instância (#501):** depois da release, conferir a recusa da legenda longa.
+- **PR 2 da #505, "Atualização e textos":** o que a issue lista (visita marcada na Conversa, sinal no cartão do Funil, frases de Para você, etiqueta da Lista no celular, seletor da Equipe) e mais quatro pontos da revisão do #516:
+  - **Aviso ao trocar de conta em outra aba do navegador:** a tela segue a conta nova e o que estava sendo digitado some sem explicação. Falta um aviso curto, só quando a troca vem de outra aba.
+  - **Ajustes › Avisos:** o número digitado e não salvo se perde ao cruzar 900 px (`frontend/telas/regras-prontas.ts` troca o desenho da linha).
+  - **Nova peça do Estúdio:** o termo da busca do imóvel se perde ao cruzar 900 px; o imóvel já escolhido continua.
+  - **Ajustes › Funil:** contorno vermelho em volta das abas, porque o conteúdo não declara papel de UI (`frontend/telas/funil-ajustes.ts`); o `pc-aba-ajustes` deve servir.
+- **Girar o tablet, limites aceitos (#505):** Estúdio, Página e Para você ainda se recriam ao cruzar 900 px (o texto fica no estado da tela; o foco se perde). Nas outras, o contorno do campo em foco só volta com novo toque (Chromium).
 - **Novo imóvel (R5-18):** a lista de proprietários traz só 50 contatos (também na autorização e na ficha): falta buscar no servidor. Se a releitura depois das fotos falha, a característica que a IA viu pode ser gravada sem o corretor ver; se o último salvamento falha depois da publicação, o alerta diz só "Não foi possível concluir" (painel, #238).
 - **Estúdio (R5-19):** a rota corta a legenda acima de 2.200 caracteres sem avisar; "Mudar o horário" são dois pedidos (cancelar e agendar).
 - **Agentes (R5-22):** em Equipe, se o servidor recusar a pessoa escolhida, o seletor pode seguir mostrando-a até recarregar. O subtítulo do Negociador e as linhas do menu seguem a escolha gravada, sem conferir o papel negociador. Os cartões de `escolhaUnica` ficam com alturas diferentes no computador.
@@ -469,6 +477,8 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #505, PR 1 (QA da rodada 5), índice #492 | A moldura vira componente (`pc-moldura`) e não recria as telas ao cruzar 900 px: texto, foco e tela continuam, e a forma acompanha a largura; `/ajustes` no computador diz a seção no endereço; a conta trocada em outra aba do navegador atualiza a tela. Sem rota, schema, manifesto nem `versao` | #516 | PR 2 da #505 (pendências da fase 1.9); seguem os outros consertos do QA (#492) |
+| 26/12/2026 | #495 (QA da rodada 5), índice #492 | A temperatura que chega à rota de importação é gravada como escolha do corretor (Completar preserva a dele; Substituir vence); a tela não a envia; dois arquivos em seguida mostram o último. Sem rota, schema, manifesto nem `versao` | #517 | O dono decide a coluna Temperatura na tela Importar (pendências da fase 1.9); seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #501 (QA da rodada 5), índice #492 | Estúdio: texto acima do limite é recusado com o tamanho (422) e a legenda tem contador; a aprovação só vale sobre a peça checada (409 `PECA_MUDOU`, um evento) e não desfaz edição; a legenda da IA cabe com as hashtags; "Mudar o horário" já avisava. Sem rota, schema, manifesto nem `versao` | #515 | Sobras do Estúdio nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #493 (QA da rodada 5), índice #492 | Remover o cliente cancela atividades, arquiva a conversa e encerra decisões numa transação só; órfãos antigos somem das leituras e contagens; imóvel em negociação dá 409 com atalho; negociação órfã diz "Imóvel removido", recusa proposta e pode ser encerrada. Sem rota, schema nem `versao`; o manifesto só muda duas descrições | #514 | Quatro pendências na fase 1.9; segue o índice #492 |
 | 26/12/2026 | #497 (QA da rodada 5), índice #492 | A oferta do cliente registrada à mão, com a negociação esperando por ele, passa a `aguardando_corretor`: tabela, "Aguardando você", Início e ficha concordam com a página; portal sem mudança para o cliente; o selo do mandato cita o corretor para o negociador humano; Nova proposta percebe a troca de ficha. Sem rota, schema, manifesto nem `versao` | #513 | Sobras nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |

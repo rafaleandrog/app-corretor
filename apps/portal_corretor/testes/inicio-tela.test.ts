@@ -350,9 +350,11 @@ tela('Início: com os cinco passos feitos, o cartão some', { cenario: { feitos:
 const forma = (pagina: any) =>
   pagina.evaluate(() => {
     const w = window as any;
-    // No computador, o `urbi-3-colunas`; no celular, uma coluna só (um `urbi-hospedeiro` na aba).
-    const colunas = w.todos('urbi-3-colunas')[0] ?? w.todos('urbi-abas > urbi-hospedeiro')[0];
-    return { estrutura: colunas?.localName, cartoes: w.todos('urbi-card').map((c: Element) => c.getAttribute('titulo')), ouvintes: w.ouvintes };
+    // Na aba, o `pc-moldura`; dentro dele, o `urbi-3-colunas` no computador e um `urbi-hospedeiro` só no celular.
+    const arranjo = w.todos('urbi-abas > pc-moldura')[0]?.shadowRoot;
+    // A ordem em que os cartões aparecem é a dos slots do arranjo, não a do documento.
+    const partes = [...(arranjo?.querySelectorAll('slot') ?? [])].flatMap((s: any) => s.assignedElements());
+    return { estrutura: arranjo?.firstElementChild?.localName, cartoes: partes.flatMap((p: any) => w.todos('urbi-card', p)).map((c: Element) => c.getAttribute('titulo')), ouvintes: w.ouvintes };
   });
 
 tela('Início no celular e cruzando os 900 px: uma rolagem na ordem, estrutura certa e um ouvinte só', { largura: 390 }, async (pagina) => {
@@ -854,7 +856,7 @@ for (const [busca, ativa] of [['', 'hoje'], ['?aba=tarefas', 'tarefas']]) {
       const r = await pagina.evaluate(() => {
         const w = window as any;
         for (let i = 0; i < 3; i++) w.desenhar();
-        return { ativa: w.todos('urbi-abas')[0].getAttribute('ativa'), busca: location.search, colunas: w.todos('urbi-3-colunas').length, ouvintes: w.ouvintes };
+        return { ativa: w.todos('urbi-abas')[0].getAttribute('ativa'), busca: location.search, colunas: w.todos('pc-moldura').filter((m: any) => m.shadowRoot.querySelector('urbi-3-colunas')).length, ouvintes: w.ouvintes };
       });
       assert.deepEqual(r, { ativa, busca, colunas: width === 1280 ? 1 : 0, ouvintes: 1 }, `${width} px`);
     }
