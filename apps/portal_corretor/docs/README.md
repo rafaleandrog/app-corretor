@@ -78,7 +78,8 @@ seções, em Ajustes); à direita, o item aberto e, embaixo dele, o que antes fi
 passo, as tarefas e o contato do cliente, a qualidade do imóvel, a ajuda de Ajustes). As larguras não se arrastam. Em Clientes, as três
 abas usam a largura toda, sem colunas; o cliente e a negociação abrem como página de duas colunas. No celular (até
 900 px de largura), uma coluna só, numa rolagem: o que você abriu vem primeiro e o resto embaixo (na ficha do cliente, o Próximo passo abre a tela), sem abas entre as duas (as abas de Clientes continuam;
-na Página, as quatro abas também, e a prévia abre pelo botão **Ver a prévia**). O
+na Página, as quatro abas também, e a prévia abre pelo botão **Ver a prévia**). Girar o tablet, ou mudar a largura da janela, troca
+entre as duas formas sem apagar o que você está digitando. O
 **Assistente** e o **Buscar** abrem em janela, por cima da tela, e não mudam coluna nenhuma.
 
 ### Mapa das telas
@@ -214,7 +215,7 @@ admin precisa estar associado a uma conta (Admin › Acesso › Contas). Sem nen
 corretor mostram "Você ainda não está em nenhuma conta" com esse caminho, e a API responde `SEM_CONTA`
 (409) em vez de erro de conta não informada; a área Corretores (convites) segue aberta. Quem está em
 mais de uma conta vê o seletor **Conta** no alto das telas e trabalha na conta escolhida (a escolha fica
-lembrada no navegador); com uma conta só, o seletor não aparece. Com várias contas, listas, fichas e números mostram só a conta escolhida, e uma chamada sem a conta ativa é recusada com a orientação de escolhê-la (a lista de convites da equipe não depende de conta).
+lembrada no navegador, e trocá-la numa aba do navegador troca também nas outras abas abertas); com uma conta só, o seletor não aparece. Com várias contas, listas, fichas e números mostram só a conta escolhida, e uma chamada sem a conta ativa é recusada com a orientação de escolhê-la (a lista de convites da equipe não depende de conta).
 
 ### Endereço recebido (diagnóstico)
 

@@ -220,6 +220,16 @@ export class AppPortalCorretor extends LitElement {
   };
 
   /**
+   * A conta escolhida em outra aba do navegador (#505): a escolha mora no `localStorage`, e só as outras abas recebem
+   * o `storage`. Os pedidos daqui já sairiam com a conta nova, então a tela troca junto, como na escolha pelo seletor.
+   */
+  private aoGuardarEmOutraAba = () => {
+    if (contaDeTrabalho() === this.conta) return;
+    this.mudarConta();
+    this.lerRecursos();
+  };
+
+  /**
    * A conta de trabalho (`contaDeTrabalho`: a do seletor ou a conta única de escrita) é parte da chave da
    * tela. Mudou (o seletor, ou o contexto: o operador de conta única que tem a conta trocada, a conta que
    * sumiu): a tela é recriada pela chave nova, a que guarda dados fora do componente os relê (`aoAbrir`)
@@ -269,6 +279,7 @@ export class AppPortalCorretor extends LitElement {
     });
     this.aoMudarContexto();
     window.addEventListener('urbi:contexto-app', this.aoEventoContexto);
+    window.addEventListener('storage', this.aoGuardarEmOutraAba);
     window.addEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
     // Atalhos de teclado (11.0.6, B10): busca, Criar e Assistente só na área do corretor, com conta.
     this.desligarAtalhos = instalarAtalhos(this.temJanelas);
@@ -333,6 +344,7 @@ export class AppPortalCorretor extends LitElement {
     this.cancelarRota?.();
     this.desligarAtalhos?.();
     window.removeEventListener('urbi:contexto-app', this.aoEventoContexto);
+    window.removeEventListener('storage', this.aoGuardarEmOutraAba);
     window.removeEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
   }
 
@@ -401,7 +413,7 @@ export class AppPortalCorretor extends LitElement {
 
   /**
    * Largura (corte de 900 px dos primitivos): a moldura desenha duas colunas no computador e uma no
-   * celular (`moldura.ts`), e a app redesenha ao cruzar o corte. O menu lateral fixo da D-140 saiu na
+   * celular (`moldura.ts`), e a app redesenha ao cruzar o corte, sem recriar as telas (#505). O menu lateral fixo da D-140 saiu na
    * rodada 4 (D-155, `specs/layout/README.md` § 7): o menu é o `nav` do manifesto, no nome do app.
    */
   @state() private largo = typeof window === 'undefined' || !window.matchMedia ? true : !window.matchMedia('(max-width: 900px)').matches;

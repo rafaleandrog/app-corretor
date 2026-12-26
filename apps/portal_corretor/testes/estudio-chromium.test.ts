@@ -201,8 +201,10 @@ window.profundo = (no) => {
   andar(no);
   return partes.join(' ').replace(/\\s+/g, ' ').trim();
 };
+// O urbi-3-colunas mora na sombra do pc-moldura; as colunas são filhas deste (#505).
+window.colunas = () => window.$q('pc-moldura')?.shadowRoot.querySelector('urbi-3-colunas') ?? null;
 window.cabecalho = () => app.shadowRoot.querySelector('urbi-shell-page');
-window.esquerda = () => window.$q('urbi-3-colunas > [slot="esquerda"]');
+window.esquerda = () => window.$q('pc-moldura > [slot="esquerda"]');
 // O item de um menu "mais" (dentro de \`no\`), e a "Nova peça" do ⋯ do cabeçalho.
 window.escolher = (no, texto) => {
   const item = [...no.querySelectorAll('urbi-dropdown-item')].find((x) => x.textContent.trim() === texto);
@@ -213,7 +215,7 @@ window.itens = (no) => [...no.querySelectorAll('urbi-dropdown-item')].map((x) =>
 window.novaDoCabecalho = () => window.escolher(window.cabecalho().querySelector('[slot="trigger"][ariaLabel="Mais ações"]').parentElement, 'Nova peça');
 window.cartao = (titulo) => window.direita().querySelector('urbi-card[titulo="' + titulo + '"]');
 window.frase = () => window.cabecalho().getAttribute('subtitulo') ?? '';
-window.direita = () => window.$q('urbi-3-colunas > [slot="direita"]');
+window.direita = () => window.$q('pc-moldura > [slot="direita"]');
 // Botão pelo texto (dentro de \`no\`): clica nele.
 window.clicar = (no, texto) => {
   const b = [...no.querySelectorAll('urbi-botao')].find((x) => x.textContent.trim() === texto);
@@ -240,7 +242,7 @@ window.ler = () => {
     ids: (lista?.itens ?? []).map((x) => x.id),
     ativo: (lista?.itens ?? []).filter((x) => lista.itemAtivo(x)).map((x) => x.id),
     aberta: w.$q('[data-peca-id]')?.getAttribute('data-peca-id') ?? null,
-    painel: w.$q('urbi-3-colunas')?.getAttribute('painel-ativo'),
+    painel: w.colunas()?.getAttribute('painel-ativo'),
     avisos: w.avisos ?? [],
     alertas: w.alertas ?? [],
     formularios: (w.formularios ?? []).map((f) => f.titulo),
@@ -296,10 +298,10 @@ test('Estúdio no Chromium: duas colunas, a frase do cabeçalho, uma fileira de 
     const r: any = await pagina.evaluate(() => {
       const w = window as any;
       const lista = w.$q('urbi-lista');
-      const fileiras = w.$qa('urbi-3-colunas > [slot="esquerda"] urbi-chips-atalho');
+      const fileiras = w.$qa('pc-moldura > [slot="esquerda"] urbi-chips-atalho');
       return {
-        slots: [...w.$qa('urbi-3-colunas > [slot]')].map((e) => e.getAttribute('slot')),
-        forma: w.$q('urbi-3-colunas').getAttribute('largura-esquerda'),
+        slots: [...w.$qa('pc-moldura > [slot]')].map((e) => e.getAttribute('slot')),
+        forma: w.colunas().getAttribute('largura-esquerda'),
         frase: w.frase(),
         fileiras: fileiras.length,
         chips: fileiras[0].opcoes.map((o: any) => o.rotulo),
@@ -452,7 +454,7 @@ test('Estúdio no Chromium: filtro e peça ficam na URL; o ?pedido= e o ?etapa= 
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina } = await montar(pw);
   const chip = (id: string) =>
-    pagina.evaluate((id: string) => (window as any).$q('urbi-3-colunas > [slot="esquerda"] urbi-chips-atalho').dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id } })), id);
+    pagina.evaluate((id: string) => (window as any).$q('pc-moldura > [slot="esquerda"] urbi-chips-atalho').dispatchEvent(new CustomEvent('urbi:chip-atalho:click', { detail: { id } })), id);
   try {
     await pagina.goto(`${ORIGEM}/portal_corretor/estudio`);
     await pagina.waitForTimeout(150);
@@ -1155,7 +1157,7 @@ async function entrarAFrio(pw: any, endereco: string) {
   await m.pagina.addInitScript(() => ((window as any).FRIO = true));
   await m.pagina.goto(`${ORIGEM}/portal_corretor${endereco}`);
   await m.pagina.waitForTimeout(80);
-  assert.equal(await m.pagina.evaluate(() => (window as any).$q('urbi-3-colunas')), null, 'sem contexto a tela não é desenhada');
+  assert.equal(await m.pagina.evaluate(() => (window as any).$q('pc-moldura')), null, 'sem contexto a tela não é desenhada');
   await m.pagina.evaluate(() => (window as any).chegarContexto());
   await m.pagina.waitForTimeout(250);
   return m;
@@ -1253,7 +1255,7 @@ test('Estúdio no Chromium: A → sem conta com uma carga em voo; sair do Estúd
     const r = await ler(pagina);
     assert.doesNotMatch(r.texto, /Carregando|DA CONTA A/);
     assert.match(r.texto, /Você ainda não está em nenhuma conta/);
-    assert.equal(await pagina.evaluate(() => (window as any).$q('urbi-3-colunas')), null, 'nada da moldura de A fica');
+    assert.equal(await pagina.evaluate(() => (window as any).$q('pc-moldura')), null, 'nada da moldura de A fica');
     assert.deepEqual([r.avisos, r.alertas], [[], []]);
   } finally {
     await navegador.close();
@@ -1357,7 +1359,7 @@ test('Estúdio no Chromium: contexto da conta: uma conta (contaEscrita) carrega;
       } else {
         assert.equal(cargas, 0, `${linha}: nada carrega`);
         assert.match(r.texto, /Você ainda não está em nenhuma conta/, `${linha}: o estado vazio de "sem conta" do app`);
-        assert.equal(await pagina.evaluate(() => (window as any).$q('urbi-3-colunas')), null, `${linha}: sem a moldura do Estúdio`);
+        assert.equal(await pagina.evaluate(() => (window as any).$q('pc-moldura')), null, `${linha}: sem a moldura do Estúdio`);
       }
       assert.deepEqual(r.alertas, [], `${linha}: nenhum alerta`);
     } finally {

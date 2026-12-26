@@ -74,10 +74,11 @@ css.textContent = \`
   urbi-inbox { display: grid; grid-template-columns: 64px minmax(0, 1fr); min-height: 0; }
   urbi-trilho-atalhos { display: block; }
   urbi-3-colunas { display: grid; grid-template-columns: var(--e) minmax(0, 1fr) var(--d); gap: var(--g, 0px); min-height: 0; min-width: 0; }
-  urbi-3-colunas > * { min-width: 0; min-height: 0; grid-row: 1; }
-  urbi-3-colunas > [slot="esquerda"] { grid-column: 1; }
-  urbi-3-colunas > [slot="centro"] { grid-column: 2; }
-  urbi-3-colunas > [slot="direita"] { grid-column: 3; }
+  pc-moldura { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  pc-moldura > * { min-width: 0; min-height: 0; grid-row: 1; }
+  pc-moldura > [slot="esquerda"] { grid-column: 1; }
+  pc-moldura > [slot="centro"] { grid-column: 2; }
+  pc-moldura > [slot="direita"] { grid-column: 3; }
   urbi-2x1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; min-height: 0; min-width: 0; }
   urbi-2x1 > * { min-width: 0; min-height: 0; }
   urbi-hospedeiro { display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow: auto; box-sizing: border-box; min-width: 0; }
@@ -107,8 +108,6 @@ css.textContent = \`
     urbi-shell-page > .pc-container { padding: 16px; }
     urbi-inbox { grid-template-columns: minmax(0, 1fr); }
     urbi-trilho-atalhos { display: none; }
-    urbi-3-colunas { grid-template-columns: minmax(0, 1fr); }
-    urbi-3-colunas > [slot]:not([data-ativo]) { display: none; }
     urbi-2x1 { grid-template-columns: minmax(0, 1fr); }
   }
 \`;
@@ -123,15 +122,18 @@ class Pagina extends HTMLElement {
   }
 }
 class TresColunas extends HTMLElement {
-  static observedAttributes = ['largura-esquerda', 'largura-direita', 'colapsada-direita', 'painel-ativo', 'gap'];
+  static observedAttributes = ['largura-esquerda', 'largura-direita', 'colapsada-direita', 'gap'];
   attributeChangedCallback() { this.aplicar(); }
-  connectedCallback() { this.aplicar(); queueMicrotask(() => this.aplicar()); }
+  connectedCallback() {
+    // Na sombra do \`pc-moldura\`, onde a folha do documento não entra.
+    const raiz = this.getRootNode();
+    if (raiz instanceof ShadowRoot) { const f = new CSSStyleSheet(); f.replaceSync(css.textContent); raiz.adoptedStyleSheets = [f]; }
+    this.aplicar();
+  }
   aplicar() {
     this.style.setProperty('--e', this.getAttribute('largura-esquerda') ?? '220px');
     this.style.setProperty('--d', this.hasAttribute('colapsada-direita') ? '0px' : (this.getAttribute('largura-direita') ?? '280px'));
     this.style.setProperty('--g', this.getAttribute('gap') || '0px');
-    const ativo = this.getAttribute('painel-ativo') ?? 'centro';
-    for (const f of this.children) f.toggleAttribute('data-ativo', f.getAttribute('slot') === ativo);
   }
 }
 const comProps = (desenho) => class extends HTMLElement {
@@ -190,8 +192,8 @@ window.desenhar = (dashboard) => {
 // Mede: largura da moldura contra a área do app (#raiz), colunas, e todo contêiner que rola na horizontal.
 window.medir = () => {
   const area = raiz.getBoundingClientRect().width;
-  // No celular, Início é uma coluna só (um urbi-hospedeiro na aba), sem as abas das colunas (#190).
-  const molde = document.querySelector('urbi-3-colunas') ?? document.querySelector('urbi-abas > urbi-hospedeiro');
+  // As colunas são filhas do pc-moldura; no celular, Início é uma coluna só, sem as abas das colunas (#190).
+  const molde = document.querySelector('urbi-abas > pc-moldura');
   const inbox = molde.getBoundingClientRect().width;
   const colunas = [...molde.querySelectorAll(':scope > [slot]')].map((c) => [c.getAttribute('slot'), Math.round(c.getBoundingClientRect().width)]);
   const nome = (e) => e.localName + (e.getAttribute('slot') ? '[' + e.getAttribute('slot') + ']' : '') + (e.getAttribute('titulo') ? '«' + e.getAttribute('titulo') + '»' : '')
@@ -232,7 +234,7 @@ test('moldura no desktop: usa a área do app, centro cresce, nada rola na horizo
       await pagina.evaluate((d: boolean) => (window as any).desenhar(d), dashboard);
       await pagina.waitForFunction(() => document.querySelector('urbi-kpi[rotulo="Comissão prevista"]'));
       // A lateral arrastada até o mínimo (o atributo é o que o arrasto muda no primitivo real).
-      if (direita) await pagina.evaluate((d: string) => document.querySelector('urbi-3-colunas')!.setAttribute('largura-direita', d), direita);
+      if (direita) await pagina.evaluate((d: string) => document.querySelector('pc-moldura')!.shadowRoot!.querySelector('urbi-3-colunas')!.setAttribute('largura-direita', d), direita);
       await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const m = await pagina.evaluate(() => (window as any).medir());
       if (prints && largura === 1920) await pagina.screenshot({ path: `${prints}/hoje-1920-${dashboard ? 'sem-teto' : 'com-teto'}.png` });

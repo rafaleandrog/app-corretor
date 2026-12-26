@@ -6,7 +6,7 @@ import { ABAS_AJUSTES, ABAS_AJUSTES_IDS, ALIAS_CONECTAR_AGENTE, GRUPOS_AJUSTES, 
 import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chamarFetch, contaDeTrabalho, gesto, mensagemDeErro } from '../apoio.js';
 import { filtrosDaUrl } from '../visual.js';
 import type { Cabecalho } from '../cabecalho.js';
-import { celular, moldura, telaInteira } from '../moldura.js';
+import { celular, moldura } from '../moldura.js';
 import { irParaComQuery } from '../criar.js';
 import { normalizar } from '../enderecos.js';
 import './conta.js';
@@ -237,9 +237,17 @@ export function renderAjustes(atualizar: () => void) {
   };
   const menu = (marcado: string) => html`<urbi-nav .secoes=${secoesDoMenu()} ativo=${marcado}
     @urbi:nav-selecionar=${(e: CustomEvent) => escolher(String(e.detail.id))}></urbi-nav>`;
-  if (celular()) return telaInteira(soOMenu() ? menu('') : secao(aba, escolher));
+  // No celular, só o menu ou só a seção é montado; na mesma moldura, para girar o tablet não recriar a seção.
+  const so = !celular() ? undefined : soOMenu() ? 'lista' : 'centro';
   return moldura(
-    { menu: '/ajustes', forma: 'menu-foco', lista: menu(itemDoMenu(aba)), centro: secao(aba, escolher), rotulos: { lista: 'Seções', centro: 'Ajustes' } },
+    {
+      menu: '/ajustes',
+      forma: 'menu-foco',
+      lista: so === 'centro' ? nothing : menu(so ? '' : itemDoMenu(aba)),
+      centro: so === 'lista' ? nothing : secao(aba, escolher),
+      rotulos: { lista: 'Seções', centro: 'Ajustes' },
+      soNoCelular: so,
+    },
     atualizar,
   );
 }

@@ -61,20 +61,24 @@ test('moldura no Chromium (D-155, rodada 4): árvore de primitivos, duas colunas
 
     const arvore = await pagina.evaluate(() => {
       const q = (s: string) => document.querySelector(s);
-      const colunas = q('#raiz > urbi-3-colunas');
-      const hosp = (slot: string) => q(`urbi-3-colunas > urbi-hospedeiro[slot="${slot}"][expandir]`)?.textContent?.trim();
+      // O arranjo mora na sombra do `pc-moldura`; as colunas são filhas dele e não saem do lugar ao girar (#505).
+      const pc = q('#raiz > pc-moldura');
+      const colunas = pc?.shadowRoot?.querySelector('urbi-3-colunas');
+      const hosp = (slot: string) => q(`pc-moldura > urbi-hospedeiro[slot="${slot}"][expandir]`)?.textContent?.trim();
       return {
-        semTrilho: !q('urbi-inbox') && !q('urbi-trilho-atalhos') && !q('urbi-2x1'),
+        semTrilho: [document, pc!.shadowRoot!].every((r) => !r.querySelector('urbi-inbox, urbi-trilho-atalhos, urbi-2x1')),
         colunas: ['gap', 'largura-esquerda', 'largura-direita', 'painel-esquerda', 'painel-direita'].map((a) => colunas?.getAttribute(a)),
-        slots: [...(colunas?.children ?? [])].map((c) => c.getAttribute('slot')),
+        slots: [...(pc?.children ?? [])].map((c) => c.getAttribute('slot')),
+        repasse: [...(colunas?.children ?? [])].map((c) => [c.localName, c.getAttribute('name'), c.getAttribute('slot')].join(' ')),
         conteudo: [hosp('esquerda'), hosp('direita')],
-        estilos: document.querySelectorAll('style, [style]').length,
+        estilos: document.querySelectorAll('style, [style]').length + pc!.shadowRoot!.querySelectorAll('style, [style]').length + pc!.shadowRoot!.adoptedStyleSheets.length,
       };
     });
     assert.equal(arvore.semTrilho, true, 'sem inbox nem trilho: o menu é o nav do shell');
     // `lista-foco` (o padrão): 0,43 e 0,57 da área útil (menos os 16 px), os dois lados no papel principal.
     assert.deepEqual(arvore.colunas, ['8px', 'calc((100% - 16px) * 0.43)', 'calc((100% - 16px) * 0.57)', 'principal', 'principal']);
     assert.deepEqual(arvore.slots, ['esquerda', 'direita'], 'nada no centro: duas colunas visíveis');
+    assert.deepEqual(arvore.repasse, ['slot esquerda esquerda', 'slot direita direita'], 'cada coluna no slot de mesmo nome do primitivo');
     assert.deepEqual(arvore.conteudo, ['LISTA', 'CENTROCONTEXTO'], 'o contexto desce para o foco, embaixo do centro');
     assert.equal(arvore.estilos, 0, 'nenhum <style> nem style= na moldura');
 
