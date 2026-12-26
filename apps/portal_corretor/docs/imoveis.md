@@ -90,7 +90,8 @@ não foi salvo se perde. Um salvamento em curso termina, sem trazer você de vol
 2. **O imóvel.** Tipo, finalidade, bairro, cidade, UF, endereço (rua, quadra e número), quartos, suítes,
    banheiros, vagas, área útil, condomínio, seu código (só antes de o rascunho existir; em branco, o app numera
    `IM-0001`, `IM-0002`…), características, título e descrição. As características que as fotos mostram chegam
-   **preenchidas pela IA** até você mexer no campo. **Tipo e cidade são obrigatórios**: o destaque
+   **preenchidas pela IA** até você mexer no campo, e só são gravadas depois de aparecer nele: se chegam no meio do
+   Salvar ou do Publicar, a tela para e pede para conferir. **Tipo e cidade são obrigatórios**: o destaque
    "Obrigatório" só aparece depois de mexer no campo ou de tentar publicar. **Ditar o resto** (com a IA de
    conteúdo ligada): fale ou escreva o que falta; a IA preenche só o que você ainda não mexeu, e nada é salvo
    até você conferir.
@@ -120,7 +121,8 @@ não foi salvo se perde. Um salvamento em curso termina, sem trazer você de vol
 **Publicar** só habilita com **Todos** escolhido e os quatro
 itens completos (e, na hora, tipo e cidade); ele ativa o imóvel, que aparece na Página quando ela está no ar, e a rota confere a
 autorização de venda assinada e vigente: sem ela, o app avisa o que falta e a página continua aberta. As fotos
-e a autorização salvam na hora; os dados, em Salvar rascunho ou Publicar, e também quando uma foto, um documento
+e a autorização salvam na hora. Se algo que você digitou durante a publicação não salvar, o aviso diz que o imóvel já foi
+publicado e o que falta gravar. Os dados salvam em Salvar rascunho ou Publicar, e também quando uma foto, um documento
 ou a autorização cria o rascunho (o texto digitado com um salvamento a
 caminho vai no salvamento seguinte; se a pessoa não para de digitar, aparece "Você continuou editando enquanto
 salvava. Tente de novo."). O endereço guarda o imóvel (`/imoveis/novo?item=<número>`): recarregar volta ao

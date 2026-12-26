@@ -1039,7 +1039,9 @@ test('Novo imóvel no Chromium: publicado sem sair da tela, "Só você" + Salvar
     await espera();
     await ev(`${digite('Título', 'Casa nova')}; window.soltar(); 0`);
     await espera(150);
-    assert.match(await ev(`window.avisos.join(' | ')`), /Não foi possível concluir/);
+    // #504: o aviso diz que publicou e o que faltou, sem dar a entender que nada saiu.
+    assert.match(await ev(`window.avisos.join(' | ')`), /^O imóvel foi publicado, mas falta salvar: O que você mudou nesse meio-tempo não foi salvo e continua na tela\. Toque em Salvar rascunho para gravar\.$/);
+    assert.match(await ev(FRASE), /alterações ainda não salvas/);
     assert.equal(await ev(`window.banco.imovel.publicado_pagina`), true);
     await ev(ONDE(1));
     await ev(`botao('Salvar rascunho').click()`);
@@ -1209,6 +1211,32 @@ test('Novo imóvel no Chromium: imóvel que não é rascunho não é chamado de 
       await ev(`window.avisos.length = 0; botao('Salvar rascunho').click()`);
       await espera(150);
       assert.deepEqual(await ev(`window.avisos`), [aviso]);
+    });
+  }
+});
+
+test('Novo imóvel no Chromium: característica lida da foto só é gravada depois de aparecer no campo, no Salvar e no Publicar (#504)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  // As fotos sobem e a IA as lê, mas a releitura da ficha falha: o que ela sugere não chega à tela.
+  const cai = `window.cair = false; window.antes = (p) => { if (window.cair && p === 'GET /imoveis/7') throw Object.assign(new Error('x'), { status: 500 }); };`;
+  const lidas = `window.corpos.filter(([p, c]) => p === 'PATCH /imoveis/7' && c.caracteristicas).length`;
+  for (const acao of ['Salvar rascunho', 'Publicar']) {
+    await naTela(pw, `${semear(COMPLETO, FOTO)} window.PUBLICA = true; ${cai}`, '?item=7', async ({ ev, espera }) => {
+      await ev(ONDE(0));
+      await ev(`window.cair = true; const z = todos('urbi-seletor-arquivo')[0]; const f = [0, 1, 2].map((i) => new File(['x'], i + '.jpg', { type: 'image/jpeg' })); disparar(z, 'urbi:seletor-arquivo-change', { arquivos: f }); 0`);
+      await espera(200);
+      assert.equal(await ev(valor('Características', 'urbi-textarea')) || '', '', 'a tela ainda não mostra a leitura');
+      await ev(`window.cair = false; window.avisos.length = 0; ${digite('Título', 'Casa nova')}; botao('${acao}').click()`);
+      await espera(200);
+      assert.equal(await ev(lidas), 0, `${acao}: nada foi gravado sem aparecer`);
+      assert.equal(await ev(`!!window.banco.imovel.publicado_pagina`), false);
+      assert.match(await ev(`window.avisos.join(' | ')`), /^Confira as características: /);
+      assert.match(await ev(valor('Características', 'urbi-textarea')), /\S/, 'agora aparece no campo');
+      await ev(`botao('${acao}').click()`);
+      await espera(200);
+      assert.ok((await ev(lidas)) >= 1, `${acao}: conferida, vai`);
+      assert.equal(await ev(`!!window.banco.imovel.publicado_pagina`), acao === 'Publicar');
     });
   }
 });
