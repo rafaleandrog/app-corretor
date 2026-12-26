@@ -315,13 +315,23 @@ export interface RespostaNumeros {
   previsao: { valor_c: number | null; sem_dados: number };
   por_hora: { horas: number[]; fora: number };
   conteudo?: { publicadas: number; publicadas_anterior: number };
+  /** Os filtros a que os números respondem. */
+  conversao?: { filtros?: { imovel_id?: number | null; tipo?: string | null } };
 }
 
 /**
  * [Exportar CSV] de Números (P10): uma linha por indicador, com o período e o anterior, mais as
  * origens, os motivos de perda e os leads por hora. Só agregados da conta, nunca dado de cliente.
+ * Com filtro por imóvel ou tipo, a planilha diz qual.
  */
-export function linhasCsvNumeros(r: RespostaNumeros, rotuloCanal: (c: string) => string, rotuloMotivo: (m: string) => string): { cabecalho: string[]; linhas: unknown[][] } {
+export function linhasCsvNumeros(
+  r: RespostaNumeros,
+  rotuloCanal: (c: string) => string,
+  rotuloMotivo: (m: string) => string,
+  rotuloImovel: (id: number) => string = (id) => `#${id}`,
+  rotuloTipo: (t: string) => string = (t) => t,
+): { cabecalho: string[]; linhas: unknown[][] } {
+  const { imovel_id, tipo } = r.conversao?.filtros ?? {};
   const a = r.atual;
   const b = r.anterior;
   const taxa = (v: number | null) => (v === null ? '' : `${(Math.round(v * 1000) / 10).toString().replace('.', ',')}%`);
@@ -329,6 +339,8 @@ export function linhasCsvNumeros(r: RespostaNumeros, rotuloCanal: (c: string) =>
   const linhas: unknown[][] = [
     ['Período', `Últimos ${r.dias} dias`, `${r.dias} dias anteriores`],
     ['Origem', r.origem ? rotuloCanal(r.origem) : 'Todas', ''],
+    ...(imovel_id ? [['Imóvel', rotuloImovel(imovel_id), '']] : []),
+    ...(tipo ? [['Tipo', rotuloTipo(tipo), '']] : []),
     ['Leads', a.leads, b.leads],
     ['Clientes únicos', a.clientes_unicos, b.clientes_unicos],
     ['Chegaram a Em atendimento', a.etapas.atendimento, b.etapas.atendimento],

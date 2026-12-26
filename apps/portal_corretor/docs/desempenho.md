@@ -27,6 +27,12 @@ sem relatório, abre a aba Conversão do Início) fica em duas colunas
     canal, todos os números contam só os negócios daquele canal; as visitas feitas, que não têm
     origem, aparecem como "—".
 
+  Em **Funil e conversão** há também **Filtros**, com o **imóvel** (`?imovel=`) e o **tipo** (`?tipo=`), os mesmos
+  da aba Conversão. Eles valem para o relatório inteiro: o gráfico **Contato vira visita, por semana** e os outros
+  números contam os mesmos negócios. Os negócios ainda sem imóvel ficam de fora, e um aviso diz quantos. **O que
+  melhorar** é a exceção: leva à lista de Clientes, que não filtra por imóvel, então segue só a origem, e o cartão
+  avisa isso. Ao abrir outro relatório, os dois filtros saem.
+
   As escolhas ficam no endereço sem criar entrada no histórico do navegador (o Voltar não as
   desfaz), e recarregar ou abrir o link guardado mantém as mesmas. Se a leitura do filtro novo
   falhar, a tela mostra o erro, com a opção de tentar de novo, e não os números do filtro anterior.
@@ -44,7 +50,9 @@ sem relatório, abre a aba Conversão do Início) fica em duas colunas
   - **Exportar CSV**: baixa uma planilha (separador `;`) com um indicador por linha, o período e o
     anterior: leads, etapas, taxas, vendas, VGV, ciclo, visitas, captações, comissão prevista,
     leads fora do horário, peças publicadas, leads por origem, perdas por motivo e leads por hora.
-    Só números da conta, nenhum dado de cliente.
+    Só números da conta, nenhum dado de cliente. A planilha segue os filtros e diz quais são: a
+    origem e, se escolhidos, o imóvel e o tipo. **Peças publicadas** não segue filtro, e **Visitas
+    feitas** fica em branco com qualquer um deles.
 
 Os quatro números de cada relatório ficam numa linha (no celular, em pílulas), em janelas a partir de ~1377 px de largura; abaixo disso o quarto cai para a linha de baixo até o shell ajustar o `urbi-grid` (pedido 31). Valores em reais
 de R$ 1.000 para cima aparecem sem centavos ("R$ 103.338"); abaixo disso, com centavos.
@@ -183,8 +191,11 @@ contagem de que saiu** (regra do dono); com poucos casos, só a fração; sem ca
   contagem; sem valor, traço e frase.
 - **O que melhorar**: uma leitura feita com os números do período, sem IA, com **Ver os N clientes**, que abre
   Clientes só com quem teve negócio de compra perdido por aquele motivo desde o início do período. Depois dele,
-  **Outros relatórios**.
-- **Exportar CSV**, no **⋯** do título: a planilha do período (separador `;`), só com números.
+  **Outros relatórios**. **O que melhorar** não segue o imóvel nem o tipo, só a origem; com um desses
+  filtros, o cartão avisa.
+- **Exportar CSV**, no **⋯** do título: a planilha do período (separador `;`), só com números da conta. Ela
+  segue os filtros e diz quais são: a origem e, se escolhidos, o imóvel e o tipo. **Peças publicadas** não segue
+  filtro, e **Visitas feitas** fica em branco com qualquer um deles.
 
 Cada bloco carrega e falha sozinho, com **Tentar de novo**: a falha do dinheiro não apaga as taxas, e a das
 taxas não apaga o dinheiro. As taxas, a tabela, a origem e a leitura vêm de `GET /numeros` (chave `conversao`);
@@ -318,6 +329,9 @@ mal escritos, `de` depois de `ate`, `origem_id` ou `imovel_id` que não é id, `
 que não é inteiro sem sinal (ou o mínimo maior que o máximo), `tipo` ou `finalidade` com mais de 30
 caracteres, `temperatura` que não é frio, morno ou quente, `pipeline` diferente de `compra` e período de `de` a `ate` com mais de 731 dias. Duas
 exceções: `origem` fora da lista de canais é ignorada (sem filtro) e `dias` fora de 7, 30, 90 e 365 vira 30.
+Os filtros valem para a resposta inteira, não só para `conversao`: `atual`, `anterior`, `previsao`, `serie_leads`,
+`por_hora` e `melhores_origens` contam os mesmos negócios, e com qualquer um deles `visitas` (as feitas) vem `null`. Ficam
+de fora `o_que_melhorar`, que segue só a `origem`, e `primeiro_contato`, `conteudo` e `origens_disponiveis`, que não seguem nenhum.
 Em `GET /inicio`, `resultados` ganha `taxas` (contato → venda, anúncio → contato,
 contato → visita e visita → venda), `vendido_mes`, `comissao_fechada_mes` e `comissao_prevista`; os
 campos antigos continuam. Os três blocos de dinheiro trazem `valor_c` (em centavos, `null` quando não há

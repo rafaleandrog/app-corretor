@@ -96,8 +96,8 @@ window.urbiVerso = {
     if (caminho === '/funil/quadro') return {
       etapas: [{ id: 1, nome: 'Novo', tipo: 'aberta' }],
       negocios: [
-        { id: 1, etapa_id: 1, contato_id: 7, contato_nome: 'Ana Ribeiro', titulo: 'Compra', temperatura: 'quente', abordagem_vencida: true, valor_estimado_c: 80000000, comissao_prevista_c: 4000000, proximo_passo_em: '2020-01-01T12:00:00Z' },
-        { id: 2, etapa_id: 1, contato_id: 8, contato_nome: 'Bruno Lima', titulo: 'Compra', temperatura: null, abordagem_vencida: false, comissao_prevista_c: 1000000 },
+        { id: 1, etapa_id: 1, contato_id: 7, contato_nome: 'Ana Ribeiro', titulo: 'Compra', imovel_id: 3, imovel_nome: 'Casa no Lago Sul', temperatura: 'quente', abordagem_vencida: true, valor_estimado_c: 80000000, comissao_prevista_c: 4000000, proximo_passo_em: '2020-01-01T12:00:00Z' },
+        { id: 2, etapa_id: 1, contato_id: 8, contato_nome: 'Bruno Lima', titulo: 'Compra', imovel_id: null, imovel_nome: null, temperatura: null, abordagem_vencida: false, comissao_prevista_c: 1000000 },
       ],
       passagem: [], funis: { compra: 2, venda_captacao: 0 }, temperaturas: { quente: 1, morno: 0, frio: 0 },
     };
@@ -440,6 +440,7 @@ comPagina('Clientes › Funil: o quadro na largura toda, uma fileira, comissão 
       fileiras: [...quadro.querySelectorAll('urbi-chips-atalho')].map((c: any) => c.opcoes.map((o: any) => o.rotulo)),
       etapa: kanban.listas[0].contagem,
       ana: w.itemDesenhado(kanban.render_item, kanban.itens[0]),
+      bruno: w.itemDesenhado(kanban.render_item, kanban.itens[1]),
       detalhe: w.itemDesenhado(kanban.render_detalhe, kanban.itens[0]),
       hrefs: kanban.itens.map((n: any) => kanban.href_item(n)),
       sobras: document.querySelectorAll('pc-moldura, pc-ficha-contato-funil, urbi-kpi').length,
@@ -448,7 +449,8 @@ comPagina('Clientes › Funil: o quadro na largura toda, uma fileira, comissão 
   });
   assert.deepEqual(r.fileiras, [['Compra (2)', 'Venda e captação (0)']]);
   assert.match(r.etapa, /^2 · comissão R\$ 50\.000$/, 'a comissão prevista segue somada na etapa');
-  assert.match(r.ana, /Ana Ribeiro Compra R\$ 800\.000 Quente atrasado Abordagem atrasada/);
+  assert.match(r.ana, /Ana Ribeiro Casa no Lago Sul R\$ 800\.000 Quente atrasado Abordagem atrasada/, 'o nome do imóvel no lugar do título do negócio');
+  assert.match(r.bruno, /Bruno Lima Compra/, 'sem imóvel, o título do negócio');
   assert.doesNotMatch(r.ana, /comissão/i, 'no cartão, o prazo entra no lugar da comissão');
   assert.match(r.detalhe, /comissão prevista/i, 'no celular, ela aparece ao abrir o cartão');
   // O href do cartão mantém o Funil; o atrasado leva `sugerir=1` (a mensagem sugerida abre pronta na ficha).

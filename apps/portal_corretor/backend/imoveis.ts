@@ -38,7 +38,7 @@ import { ROTULO_REACAO_CLIENTE } from '../comum/portal-cliente';
 import { ENCERRADOS } from '../comum/negociacao';
 import { assincrono, erro, exigirPapel, guardarCorretor, id, negociacaoAbertaImpede, primeiro } from './acesso';
 import { lerPagina, PaginaIlegivel, podeLerLink } from './link-anuncio';
-import { contaDoRequest, tentarSincronizar } from './vitrine';
+import { contaDoRequest, paginaDaConta, tentarSincronizar } from './vitrine';
 import { publicarDoSistema, publicarEvento } from './eventos';
 import { chaveDaRotina, classificarPorRegra, tituloDaAcao } from '../comum/envelope';
 import { diaCivil } from '../comum/fuso';
@@ -496,13 +496,17 @@ imoveisRotas.get(
     const imovel = iid ? await dados.buscar('imoveis', iid) : null;
     if (!imovel) return erro(res, 404, 'NAO_ENCONTRADO', 'Imóvel não encontrado.');
     const desde = new Date(Date.now() - 30 * 86400e3).toISOString();
-    const [extras, creci, visitas, envios, negocios, perfis] = await Promise.all([
+    const [extras, creci, visitas, envios, negocios, perfis, sinais, contatos, pagina] = await Promise.all([
       complementos(req, [imovel]),
       temCreci(req),
       dados.listar('visitas', { filtros: { imovel_id: iid, 'criado_em[gte]': desde }, por_pagina: 1 }),
       lerAte(dados, 'envios', { imovel_id: iid, 'enviado_em[gte]': desde }, LIMITE_ENVIOS_CONTEXTO, 'asc'),
       dados.listar('negocios', { filtros: { imovel_id: iid }, por_pagina: 1 }),
       compradoresQueCombinam(dados, imovel),
+      // Visitas à ficha e contatos (#507): a regra de `numerosPorImovel`, na janela dos outros números deste cartão.
+      dados.listar('sinais_pagina', { filtros: { imovel_id: iid, tipo: 'visita,ficha', 'ocorrido_em[gte]': desde }, por_pagina: 1 }),
+      dados.listar('negocios', { filtros: { imovel_id: iid, pipeline: 'compra', 'criado_em[gte]': desde }, por_pagina: 1 }),
+      paginaDaConta(dados, Number(imovel.conta_id)),
     ]);
     const { qualidade } = resumo(imovel, extras.get(iid!)!, hoje(req));
     const combinam = perfis;
@@ -514,6 +518,9 @@ imoveisRotas.get(
         enviados: new Set(envios.map((e) => e.contato_id)).size,
         cliques: envios.reduce((s, e) => s + (Number(e.cliques) || 0), 0),
         negocios: negocios.total,
+        // Sem nenhuma visita e com a medição desligada (a mesma regra de `numerosPagina`), não há o que contar: nulo, não zero.
+        visitas_ficha: sinais.total || pagina?.url_sinal ? sinais.total : null,
+        contatos: contatos.total,
       },
       combinam,
       anunciavel: await imovelAnunciavel(req, imovel),

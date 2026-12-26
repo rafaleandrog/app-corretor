@@ -82,9 +82,15 @@ numerosRotas.get(
     const dias = [7, 30, 90, 365].includes(Number(req.query.dias)) ? Number(req.query.dias) : 30;
     const dados = req.dados!;
     const todos = await negociosParaNumeros(dados);
-    // Filtro "Todas as origens" (P10): um canal do catálogo restringe os negócios; fora dele, ignorado.
-    const canal = typeof req.query.origem === 'string' && (CANAIS as readonly string[]).includes(req.query.origem) ? req.query.origem : null;
-    const negocios = canal ? todos.filter((n) => n.origem_canal === canal) : todos;
+    // Conversão com contagem (#361): período próprio (dias, de/ate ou mês) e filtros próprios.
+    const pedido = lerPedidoConversao(req.query as Record<string, unknown>, new Date(), req.contexto?.fuso || 'America/Sao_Paulo');
+    if ('erros' in pedido) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira o período e os filtros da conversão.', pedido.erros);
+    // Um filtro só para tudo (#507): os números do relatório e o gráfico semanal da conversão contam os mesmos negócios.
+    const recorte = await recortarNegocios(dados, todos, pedido.filtros);
+    const negocios = recorte.filtrados;
+    // Filtro "Todas as origens" (P10): um canal do catálogo; fora dele, ignorado.
+    const canal = pedido.filtros.canal;
+    const semVisitas = temFiltro(pedido.filtros);
     const p = periodos(dias);
     const [visitas, pecas] = await Promise.all([
       dados.varrerTudo('atividades', { filtros: { tipo: 'visita', status: 'feita', 'quando[gte]': p.anterior.de, 'quando[lt]': p.atual.ate }, maximo: 50000 }),
@@ -96,11 +102,10 @@ numerosRotas.get(
     }).length;
     const atual = calcularKpis(negocios, p.atual.de, p.atual.ate);
     const anterior = calcularKpis(negocios, p.anterior.de, p.anterior.ate);
-    const melhoria = oQueMelhorar(negocios, atual, p.atual.de, p.atual.ate, (m) => ROTULO_MOTIVO_PERDA[m] ?? m);
-    // Conversão com contagem (#361): período próprio (dias, de/ate ou mês) e filtros próprios.
-    const pedido = lerPedidoConversao(req.query as Record<string, unknown>, new Date(), req.contexto?.fuso || 'America/Sao_Paulo');
-    if ('erros' in pedido) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira o período e os filtros da conversão.', pedido.erros);
-    const conversao = await conversaoDaConta(dados, todos, pedido);
+    // "O que melhorar" abre a lista de Clientes, que filtra por origem e não por imóvel: só a origem vale aqui.
+    const daOrigem = canal ? todos.filter((n) => n.origem_canal === canal) : todos;
+    const melhoria = oQueMelhorar(daOrigem, calcularKpis(daOrigem, p.atual.de, p.atual.ate), p.atual.de, p.atual.ate, (m) => ROTULO_MOTIVO_PERDA[m] ?? m);
+    const conversao = await conversaoDaConta(dados, recorte, pedido);
     res.json({
       // Tempo até o primeiro contato (#362): clientes que entraram no período, de todas as origens.
       primeiro_contato: await primeiroContatoDaConta(dados, p.atual.de, p.atual.ate),
@@ -110,9 +115,10 @@ numerosRotas.get(
       // Canais que tiveram leads nos dois períodos, para o filtro de origem (sempre de todos os negócios).
       origens_disponiveis: [...new Set(todos.filter((n) => n.pipeline === 'compra' && (iso(n.criado_em) ?? '') >= p.anterior.de).map((n) => n.origem_canal ?? 'nao_informada'))],
       periodo: p.atual,
-      // Visitas feitas não têm origem: com filtro de canal, ficam de fora (null) em vez de contar todas.
-      atual: { ...atual, visitas: canal ? null : conta(visitas, 'quando', p.atual.de, p.atual.ate) },
-      anterior: { ...anterior, visitas: canal ? null : conta(visitas, 'quando', p.anterior.de, p.anterior.ate) },
+      // As visitas feitas são contadas só pelas atividades, sem cruzar com o filtro (o vínculo com negócio é opcional e o
+      // imóvel fica em `visitas`, que não é lida aqui): com qualquer filtro, ficam de fora (null) em vez de contar todas.
+      atual: { ...atual, visitas: semVisitas ? null : conta(visitas, 'quando', p.atual.de, p.atual.ate) },
+      anterior: { ...anterior, visitas: semVisitas ? null : conta(visitas, 'quando', p.anterior.de, p.anterior.ate) },
       previsao: previsaoPonderada(negocios),
       serie_leads: serieDeLeads(negocios, dias),
       por_hora: leadsPorHora(negocios, p.atual.de, p.atual.ate, req.contexto?.fuso),
@@ -306,15 +312,19 @@ export function lerPedidoConversao(q: Record<string, unknown>, agora: Date, fuso
   return erros.length ? { erros } : { janela, dias, filtros };
 }
 
-/**
- * A chave `conversao` de `GET /numeros`: as sete taxas com numerador e denominador e a comparação com o
- * período anterior, o funil de seis passos, a evolução e, com filtro por imóvel, quantos negócios da coorte
- * ainda não têm imóvel. Visitas à Página não guardam imóvel, origem nem cliente: com qualquer filtro, o
- * primeiro passo e a taxa anúncio → contato ficam sem medida (frase), em vez de comparar coisas diferentes.
- */
-export async function conversaoDaConta(dados: HelperDados, negocios: NegocioNum[], pedido: PedidoConversao) {
-  const f = pedido.filtros;
-  const porImovel = f.tipo !== null || f.finalidade !== null || f.preco_min_c !== null || f.preco_max_c !== null;
+const temFiltro = (f: FiltrosConversao) => Object.values(f).some((v) => v !== null);
+/** Algum filtro que se lê no imóvel do negócio (tipo, finalidade ou preço). */
+const porDadosDoImovel = (f: FiltrosConversao) => f.tipo !== null || f.finalidade !== null || f.preco_min_c !== null || f.preco_max_c !== null;
+
+/** Os negócios depois dos filtros e, em `base`, só dos que não dependem do imóvel (de onde sai a contagem "sem imóvel"). */
+export interface Recorte {
+  base: NegocioNum[];
+  filtrados: NegocioNum[];
+}
+
+/** A única regra de filtro de `GET /numeros`: os números, as taxas e a evolução semanal leem daqui. */
+export async function recortarNegocios(dados: HelperDados, negocios: NegocioNum[], f: FiltrosConversao): Promise<Recorte> {
+  const porImovel = porDadosDoImovel(f);
   const [imoveis, contatos] = await Promise.all([
     porImovel ? dados.varrerTudo('imoveis', { maximo: 20000 }) : Promise.resolve([]),
     f.temperatura ? dados.varrerTudo('contatos', { maximo: 20000 }) : Promise.resolve([]),
@@ -341,7 +351,19 @@ export async function conversaoDaConta(dados: HelperDados, negocios: NegocioNum[
     if (f.preco_max_c !== null && !(preco <= f.preco_max_c)) return false;
     return true;
   });
-  const comFiltro = Object.values(f).some((v) => v !== null);
+  return { base, filtrados };
+}
+
+/**
+ * A chave `conversao` de `GET /numeros`: as sete taxas com numerador e denominador e a comparação com o
+ * período anterior, o funil de seis passos, a evolução e, com filtro por imóvel, quantos negócios da coorte
+ * ainda não têm imóvel. Visitas à Página não guardam imóvel, origem nem cliente: com qualquer filtro, o
+ * primeiro passo e a taxa anúncio → contato ficam sem medida (frase), em vez de comparar coisas diferentes.
+ */
+export async function conversaoDaConta(dados: HelperDados, recorte: Recorte, pedido: PedidoConversao) {
+  const f = pedido.filtros;
+  const { base, filtrados } = recorte;
+  const comFiltro = temFiltro(f);
   const j = pedido.janela;
   const ant = janelaAnterior(j);
   const venda = janelaDeVenda(j);
@@ -351,7 +373,7 @@ export async function conversaoDaConta(dados: HelperDados, negocios: NegocioNum[
   const partes = partesDasTaxas(atual, contarCoorte(filtrados, venda.de, venda.ate), visitas);
   const partesAnt = partesDasTaxas(contarCoorte(filtrados, ant.de, ant.ate), contarCoorte(filtrados, vendaAnt.de, vendaAnt.ate), visitasAnt);
   const taxas = Object.fromEntries(TAXAS_CONVERSAO.map((k) => [k, montarTaxa(k, partes[k], venda.dias, partesAnt[k])]));
-  const semImovel = f.imovel_id !== null || porImovel ? base.filter((n) => n.pipeline === 'compra' && !n.imovel_id && dentroDe(n.criado_em, j)).length : null;
+  const semImovel = f.imovel_id !== null || porDadosDoImovel(f) ? base.filter((n) => n.pipeline === 'compra' && !n.imovel_id && dentroDe(n.criado_em, j)).length : null;
   return {
     periodo: j,
     dias: pedido.dias,

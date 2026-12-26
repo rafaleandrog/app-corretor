@@ -4,10 +4,11 @@ import { CANAIS } from '../../comum/crm';
 import { reaisKpi } from '../../comum/numeros';
 import { rotuloObjecao } from '../../comum/numeros-negociacao';
 import { chamarApi, contaDeTrabalho, filtrosDaUrl, gesto, filtrosNaUrl } from '../apoio.js';
-import { canal, exportarCsv, fraseDaConversao, motivo, verClientes } from './conversao.js';
+import { avisoMelhorar, avisoSemImovel, campoImovel, campoTipo, canal, exportarCsv, fraseDaConversao, lerFiltros as filtrosDaConversao, MENSAGEM_FILTRO_IMOVEL, motivo, nomearImovel, verClientes } from './conversao.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
 import type { Cabecalho } from '../cabecalho.js';
 import { moldura } from '../moldura.js';
+import { filtros } from '../visual.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -25,7 +26,7 @@ type Linha = Record<string, any>;
 //   clientes] (abre Clientes filtrado), as melhores origens e [Exportar CSV].
 // Os dados vivem no módulo (o relatório e o que vem embaixo leem a mesma resposta de `GET /numeros`; o relatório
 // Negociação lê a de `GET /numeros/negociacao`); `aoAbrirNumeros` relê a cada entrada e na troca de conta. Na URL: `?relatorio=` (o antigo `?item=` ainda vale),
-// `?dias=`, `?origem=` e `?comparar=0`.
+// `?dias=`, `?origem=`, `?comparar=0` e, só em Funil e conversão, `?imovel=` e `?tipo=` (o filtro da aba Conversão).
 
 const PERIODOS = [
   { valor: '7', rotulo: '7 dias', anterior: 'nos 7 dias anteriores' },
@@ -52,6 +53,8 @@ const estado = {
   falha: null as unknown,
   /** O pedido (período, origem, imóvel e tipo) a que `dados` responde. */
   chaveDados: '',
+  /** O imóvel e o tipo a que `dados` responde, como vão no pedido. */
+  recorteDados: '',
   geracao: 0,
   conta: null as number | null,
   // Relatório Negociação (D6): lido à parte, só quando ele está aberto, pelo período da URL.
@@ -68,15 +71,21 @@ function lerFiltros() {
   const relatorio = RELATORIOS.find((r) => r.id === id) ?? RELATORIO_PADRAO;
   const dias = PERIODOS.some((p) => p.valor === f.get('dias')) ? Number(f.get('dias')) : 30;
   const origem = (CANAIS as readonly string[]).includes(f.get('origem') ?? '') ? f.get('origem')! : '';
-  return { dias, origem, comparar: f.get('comparar') !== '0', relatorio };
+  // Imóvel e tipo são do relatório do gráfico semanal, lidos como a aba Conversão os lê; nos outros, não valem nem vão no pedido.
+  const { imovel, tipo } = relatorio.id === 'funil' ? filtrosDaConversao() : { imovel: '', tipo: '' };
+  return { dias, origem, imovel, tipo, comparar: f.get('comparar') !== '0', relatorio };
 }
 
 /** O pedido de `GET /numeros` do que está na URL: a chave dos dados e a query. */
 function pedidoNumeros() {
-  const { dias, origem } = lerFiltros();
-  const q = `dias=${dias}${origem ? `&origem=${encodeURIComponent(origem)}` : ''}`;
-  return { q, chave: `${contaDeTrabalho()}:${q}` };
+  const { dias, origem, imovel, tipo } = lerFiltros();
+  const recorte = `${imovel ? `&imovel_id=${imovel}` : ''}${tipo ? `&tipo=${tipo}` : ''}`;
+  const q = `dias=${dias}${origem ? `&origem=${encodeURIComponent(origem)}` : ''}${recorte}`;
+  return { q, recorte, chave: `${contaDeTrabalho()}:${q}` };
 }
+
+/** Os números na tela: os de outro imóvel ou tipo não ficam à vista enquanto os do filtro novo não chegam. */
+const dadosDoRecorte = () => (estado.recorteDados === pedidoNumeros().recorte ? estado.dados : null);
 
 /** Cada entrada em Números (e cada troca de conta) relê os números do período da URL. */
 export function aoAbrirNumeros() {
@@ -119,8 +128,9 @@ async function carregarNegociacao() {
 async function carregar() {
   void carregarNegociacao();
   const geracao = ++estado.geracao;
-  const { q, chave } = pedidoNumeros();
+  const { q, recorte, chave } = pedidoNumeros();
   estado.falha = null;
+  if (recorte) void nomearImovel(() => redesenhar());
   redesenhar();
   const g = gesto();
   try {
@@ -128,6 +138,7 @@ async function carregar() {
     if (geracao === estado.geracao) {
       estado.dados = r;
       estado.chaveDados = chave;
+      estado.recorteDados = recorte;
     }
   } catch (e) {
     if (g.encerrado(e)) return;
@@ -141,7 +152,9 @@ async function carregar() {
 }
 
 function mudar(mudancas: Record<string, string | number | null>, recarregar = true) {
-  filtrosNaUrl(filtrosDaUrl(), mudancas, 'relatorio' in mudancas ? ['item'] : []);
+  // Imóvel e tipo só saem quando o relatório muda de fato; o antigo `item` sai sempre que se escolhe um.
+  const trocou = 'relatorio' in mudancas && mudancas.relatorio !== lerFiltros().relatorio.id;
+  filtrosNaUrl(filtrosDaUrl(), mudancas, trocou ? ['item', 'imovel', 'tipo'] : 'relatorio' in mudancas ? ['item'] : []);
   if (recarregar || 'relatorio' in mudancas) void carregar();
   else {
     void carregarNegociacao();
@@ -204,6 +217,7 @@ function graficoConversao(d: Linha) {
 function cabecalho(rel: Relatorio) {
   const { dias, origem, comparar } = lerFiltros();
   const d = estado.dados;
+  const semImovel = rel.id === 'funil' ? avisoSemImovel(dadosDoRecorte()?.conversao?.sem_imovel) : '';
   const canais = ((d?.origens_disponiveis ?? []) as string[]).filter((c) => (CANAIS as readonly string[]).includes(c));
   if (origem && !canais.includes(origem)) canais.push(origem);
   return html`<urbi-stack>
@@ -218,7 +232,11 @@ function cabecalho(rel: Relatorio) {
         : html`<urbi-select label="Origem" valor=${origem}
             .opcoes=${[{ valor: '', rotulo: 'Todas as origens' }, ...canais.map((c) => ({ valor: c, rotulo: canal(c) }))]}
             @urbi:select-change=${(e: CustomEvent) => mudar({ origem: e.detail.valor || null })}></urbi-select>`}
+      ${rel.id === 'funil'
+        ? filtros({ mais: { campos: [campoImovel(), campoTipo()], mensagem: MENSAGEM_FILTRO_IMOVEL }, aoMudar: () => void carregar() })
+        : nothing}
     </urbi-linha>
+    ${semImovel ? html`<urbi-prosa papel="dica">${semImovel}</urbi-prosa>` : nothing}
   </urbi-stack>`;
 }
 
@@ -421,7 +439,7 @@ function centroNegociacao() {
 }
 
 function centro(rel: Relatorio) {
-  const d = estado.dados;
+  const d = dadosDoRecorte();
   let corpo: unknown;
   if (rel.id === 'negociacao') corpo = centroNegociacao();
   else if (!d) corpo = estado.falha ? estadoDaFalha(estado.falha, () => void carregar()) : estadoTela('carregando', { mensagem: 'Carregando os números…' });
@@ -452,7 +470,7 @@ function lista(rel: Relatorio) {
 }
 
 function contexto() {
-  const d = estado.dados;
+  const d = dadosDoRecorte();
   if (!d) return nothing;
   const m = d.o_que_melhorar as Linha;
   const melhores = d.melhores_origens as Linha[];
@@ -464,6 +482,7 @@ function contexto() {
           ? html`<urbi-linha><urbi-botao icone="fa-solid fa-users" @click=${() => verClientes(m, lerFiltros().origem)}>Ver os ${m.clientes} ${m.clientes === 1 ? 'cliente' : 'clientes'}</urbi-botao></urbi-linha>`
           : nothing}
         <urbi-prosa papel="dica">Leitura feita com os números do período, sem IA.</urbi-prosa>
+        ${lerFiltros().relatorio.id === 'funil' ? avisoMelhorar() : nothing}
       </urbi-stack>
     </urbi-card>
     <urbi-card titulo="Melhores origens" icone="fa-solid fa-ranking-star">

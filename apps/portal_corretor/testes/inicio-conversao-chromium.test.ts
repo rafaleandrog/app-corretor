@@ -51,7 +51,8 @@ const FUNIL = [
 ];
 const ponto = (inicio, num, den) => ({ inicio, contato_visita: { num, den, pct: den >= 10 ? Math.round((num / den) * 1000) / 10 : null } });
 const conversao = (cenario, dias, filtros) => ({
-  periodo: { de: '', ate: '' }, dias, filtros: {}, taxas: CENARIOS[cenario], funil: FUNIL,
+  periodo: { de: '', ate: '' }, dias,
+  filtros: { imovel_id: Number(new URLSearchParams(filtros).get('imovel_id')) || null, tipo: new URLSearchParams(filtros).get('tipo') }, taxas: CENARIOS[cenario], funil: FUNIL,
   evolucao: [ponto('2026-11-16', 5, 12), ponto('2026-11-23', 6, 12), ponto('2026-11-30', 4, 9)],
   evolucao_anterior: [ponto('2026-08-18', 3, 12), ponto('2026-08-25', 1, 3), ponto('2026-09-01', 4, 13)],
   por_origem: [
@@ -98,7 +99,7 @@ window.urbiVerso = {
     }
     if (caminho === '/numeros') {
       return { dias, origem: null, origens_disponiveis: ['pagina', 'instagram'], conversao: conversao(window.cenario, dias, busca),
-        o_que_melhorar: { texto: 'Você perdeu 3 negócios por preço.', motivo: 'preco', clientes: 3, perdido_desde: '2026-09-25' }, primeiro_contato: { texto: '18 min' }, indisponiveis: window.indisponiveis ?? [], melhores_origens: [], atual: kpisDe(6), anterior: kpisDe(4), por_hora: { horas: Array(24).fill(0), fora: 0, inicio: 8, fim: 19 }, serie_leads: { categorias: [], atual: [], anterior: [] } };
+        o_que_melhorar: { texto: 'Você perdeu 3 negócios por preço.', motivo: 'preco', clientes: 3, perdido_desde: '2026-09-25' }, primeiro_contato: { texto: '18 min' }, indisponiveis: window.indisponiveis ?? [], melhores_origens: [], previsao: { valor_c: null, sem_dados: 0 }, atual: kpisDe(6), anterior: kpisDe(4), por_hora: { horas: Array(24).fill(0), fora: 0, inicio: 8, fim: 19 }, serie_leads: { categorias: [], atual: [], anterior: [] } };
     }
     if (caminho === '/imoveis/7') return { id: 7, codigo: 'IM-0007', titulo: 'Casa no Lago' };
     if (caminho === '/imoveis') return { dados: [{ id: 7, codigo: 'IM-0007', titulo: 'Casa no Lago' }] };
@@ -141,7 +142,7 @@ window.todos = (raiz, seletor) => {
 window.kpis = () => window.todos(document, 'urbi-kpi').map((k) => [k.getAttribute('rotulo'), String(k.valor).replace(/\\u00a0/g, ' ')]);
 `;
 
-async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?: string; largura?: number; url?: string; antes?: Record<string, unknown> } = {}) {
+async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?: string; largura?: number; url?: string; antes?: Record<string, unknown>; cartoes?: number } = {}) {
   const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${pacote.outputFiles[0].text}</script></body></html>`;
   const navegador = await pw.chromium.launch();
@@ -155,7 +156,12 @@ async function montar(pw: any, tela: 'inicio' | 'conversao', opcoes: { cenario?:
     w.cenario = c;
     w.abrir();
   }, [tela, opcoes.cenario ?? 'cheio', opcoes.antes ?? {}]);
-  await pagina.waitForFunction(() => (window as any).todos(document, 'urbi-card').length >= 3, null, { timeout: 5000 });
+  try {
+    await pagina.waitForFunction((n: number) => (window as any).todos(document, 'urbi-card').length >= n, opcoes.cartoes ?? 3, { timeout: 5000 });
+  } catch (e) {
+    await navegador.close(); // aberto, ele segura o processo do teste
+    throw e;
+  }
   await pagina.waitForTimeout(100);
   return { navegador, pagina };
 }
@@ -354,6 +360,67 @@ tela('Números com "Comparar" desligado: o gráfico semanal não desenha o perí
   const t = await texto(pagina);
   assert.match(t, /5 compraram \(2 de 38\)\./);
   assert.doesNotMatch(t, /dias anteriores foram/);
+});
+
+for (const largura of [1440, 390]) {
+  tela(`Números, "Funil e conversão" a ${largura} px: imóvel e tipo filtram o gráfico semanal e somem ao trocar de relatório`, { qual: 'conversao', url: '/numeros?relatorio=funil', largura }, async (pagina) => {
+    await pagina.evaluate(() => ((window as any).resposta = { imovel: 7, tipo: 'casa' }));
+    await botao(pagina, /^Filtros$/);
+    await pagina.waitForFunction(() => (window as any).chamadas.some((c: any) => c.rota === '/numeros?dias=30&imovel_id=7&tipo=casa'));
+    await pagina.waitForFunction(() => /9 negócios ainda sem imóvel ficam de fora/.test((window as any).profundo(document.getElementById('raiz'))));
+    assert.deepEqual(await pagina.evaluate(() => (window as any).formularios[0].campos.map((c: any) => [c.nome, c.tipo])), [['imovel', 'busca'], ['tipo', 'selecao']]);
+    const t = await texto(pagina);
+    assert.match(t, /Filtros \(2\)/);
+    assert.match(t, /De todos os imóveis: o filtro por imóvel e tipo não vale aqui\./, '"O que melhorar" não segue o filtro, e diz isso');
+    const m = await pagina.evaluate(() => ({ search: location.search, largura: document.documentElement.scrollWidth, janela: window.innerWidth, grafico: (window as any).todos(document, 'urbi-grafico-linha').length }));
+    assert.match(m.search, /imovel=7/);
+    assert.match(m.search, /tipo=casa/);
+    assert.equal(m.grafico, 1);
+    assert.ok(m.largura <= m.janela, 'nada passa da borda');
+    // A planilha diz a que imóvel e tipo os números respondem.
+    await pagina.evaluate(() => {
+      URL.createObjectURL = (b: any) => ((window as any).baixado = b, 'blob:teste');
+      HTMLAnchorElement.prototype.click = () => {};
+    });
+    await botao(pagina, /^Exportar CSV$/);
+    const csv = await pagina.evaluate(() => (window as any).baixado.text());
+    assert.match(csv, /Imóvel;IM-0007 · Casa no Lago;/);
+    assert.match(csv, /Tipo;Casa;/);
+    const escolher = (id: string) =>
+      pagina.evaluate((i: string) => {
+        const w = window as any;
+        const lista = w.todos(document, 'urbi-lista').find((l: any) => l.itens?.some((x: any) => x.id === 'funil'));
+        lista.dispatchEvent(new CustomEvent('urbi:lista-click', { detail: { item: { id: i } } }));
+      }, id);
+    // Tocar no relatório já aberto mantém o filtro.
+    await escolher('funil');
+    await pagina.waitForTimeout(50);
+    const mesmo = await pagina.evaluate(() => ({ search: location.search, rota: (window as any).chamadas.at(-1).rota }));
+    assert.match(mesmo.search, /imovel=7/);
+    assert.match(mesmo.search, /tipo=casa/);
+    assert.equal(mesmo.rota, '/numeros?dias=30&imovel_id=7&tipo=casa');
+    // Outro relatório não tem esse filtro: ele sai do endereço e do pedido.
+    await escolher('origem');
+    await pagina.waitForFunction(() => (window as any).chamadas.at(-1).rota === '/numeros?dias=30');
+    assert.equal(await pagina.evaluate(() => location.search), '?relatorio=origem');
+    await pagina.evaluate(() => (window as any).desenhar());
+    assert.doesNotMatch(await texto(pagina), /Filtros|ainda sem imóvel/);
+  });
+}
+
+tela('Números: um link com imóvel e tipo em outro relatório não os manda no pedido', { qual: 'conversao', url: '/numeros?relatorio=origem&imovel=7&tipo=casa', cartoes: 2 }, async (pagina) => {
+  assert.deepEqual([...new Set(await leituras(pagina))], ['/numeros?dias=30']);
+  assert.doesNotMatch(await texto(pagina), /Filtros/);
+});
+
+tela('Números: enquanto o imóvel novo não chega, os números do anterior não ficam à vista', { qual: 'conversao', url: '/numeros?relatorio=funil' }, async (pagina) => {
+  await pagina.evaluate(() => Object.assign(window as any, { resposta: { imovel: 7 }, segurar: true }));
+  await botao(pagina, /^Filtros$/);
+  await pagina.waitForFunction(() => (window as any).presos.length === 1);
+  await pagina.evaluate(() => (window as any).desenhar());
+  assert.equal(await pagina.evaluate(() => (window as any).todos(document, 'urbi-grafico-linha').length), 0);
+  await pagina.evaluate(() => (window as any).presos[0]());
+  await pagina.waitForFunction(() => (window as any).todos(document, 'urbi-grafico-linha').length === 1);
 });
 
 tela('Números tem o Voltar para a aba Conversão do Início', { qual: 'conversao', url: '/numeros?relatorio=funil' }, async (pagina) => {

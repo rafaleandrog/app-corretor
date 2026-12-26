@@ -42,7 +42,8 @@ interface Ficha {
 
 /** `GET /imoveis/:id/contexto`: os números dos últimos 30 dias (`negocios` é o total, sem período) e quem combina. */
 interface Contexto {
-  numeros: { visitas: number; enviados: number; cliques: number; negocios: number };
+  /** `visitas_ficha` nulo: a Página não está medindo, e o número não aparece. */
+  numeros: { visitas: number; enviados: number; cliques: number; negocios: number; visitas_ficha?: number | null; contatos?: number };
   anunciavel: boolean;
   combinam: { id: number; nome: string; temperatura: string | null; motivos: string[] }[];
 }
@@ -70,6 +71,8 @@ const STATUS_VISITA: Record<string, { rotulo: string; cor: string }> = {
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 /** O teto de linhas que as rotas da ficha devolvem de visitas, negócios e envios. */
 const TETO_LINHAS = 100;
+/** Um número que pode não ter medida: sem ela, nada aparece (nem traço, nem zero). */
+const kpiMedido = (rotulo: string, valor: number | null | undefined) => (typeof valor === 'number' ? html`<urbi-kpi rotulo=${rotulo} .valor=${valor}></urbi-kpi>` : nothing);
 /** "Visitas · 3"; lista cortada, "Visitas · 100 ou mais". */
 const comContagem = (titulo: string, n: number, cortada: boolean) => `${titulo} · ${n}${cortada ? ' ou mais' : ''}`;
 /** "região, preço e vagas". */
@@ -761,9 +764,11 @@ export class PcTelaFichaImovel extends LitElement {
       <urbi-card titulo="Números · 30 dias" icone="fa-solid fa-chart-simple">
         ${this.contexto
           ? html`<urbi-grid min="150px" gap="12px">
-              <urbi-kpi rotulo="Visitas marcadas" .valor=${this.contexto.numeros.visitas}></urbi-kpi>
+              ${kpiMedido('Visitas à ficha', this.contexto.numeros.visitas_ficha)}
               <urbi-kpi rotulo="Enviado a" .valor=${this.contexto.numeros.enviados}></urbi-kpi>
               <urbi-kpi rotulo="Cliques nos envios" .valor=${this.contexto.numeros.cliques}></urbi-kpi>
+              ${kpiMedido('Contatos', this.contexto.numeros.contatos)}
+              <urbi-kpi rotulo="Visitas marcadas" .valor=${this.contexto.numeros.visitas}></urbi-kpi>
             </urbi-grid>`
           : this.semContexto('os números')}
       </urbi-card>`;
