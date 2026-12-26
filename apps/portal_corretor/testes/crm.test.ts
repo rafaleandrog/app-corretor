@@ -89,6 +89,26 @@ test('etapas do funil nascem com o padrão e a configuração é validada', asyn
   assert.equal(banco.linhas('etapas_funil').length, 13);
 });
 
+test('busca de clientes: o telefone como a tela o mostra; nome, e-mail, número no texto e termo curto como antes (#494)', async () => {
+  const banco = new BancoFalso(UNICOS);
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    await chamar('POST', '/contatos', { nome: 'Ana', telefone: '(61) 90000-1101' });
+    await chamar('POST', '/contatos', { nome: 'Bia', telefone: '(61) 90000-2202', email: 'bia.1985@exemplo.com' });
+    await chamar('POST', '/contatos', { nome: 'Apto 101-2', telefone: '(61) 90000-3303', papeis: 'proprietario' });
+    const nomes = async (busca: string, extra = '') =>
+      ((await chamar('GET', `/contatos?busca=${encodeURIComponent(busca)}${extra}`)).corpo.dados as { nome: string }[]).map((c) => c.nome);
+    for (const q of ['(61) 90000-1101', '90000-1101', '+55 61 90000-1101', '61900001101']) assert.deepEqual(await nomes(q), ['Ana'], q);
+    assert.deepEqual(await nomes('1985'), ['Bia'], 'número do e-mail');
+    assert.deepEqual(await nomes('101-2'), ['Apto 101-2']);
+    assert.deepEqual(await nomes('bia.1985@'), ['Bia']);
+    assert.deepEqual(await nomes('an'), ['Ana']);
+    assert.deepEqual(await nomes('a'), ['Ana', 'Apto 101-2', 'Bia'], 'termo curto segue como antes');
+    assert.deepEqual(await nomes('90000-1101', '&papel=proprietario'), [], 'combina com os filtros');
+    assert.deepEqual(await nomes('90000-3303', '&papel=proprietario'), ['Apto 101-2']);
+    assert.deepEqual(await nomes('(61) 98888-0000'), []);
+  });
+});
+
 test('contato: cria, recusa telefone duplicado e edita só o que veio', async () => {
   const banco = new BancoFalso(UNICOS);
   await comServidor(rotas, A, banco, {}, async (chamar) => {

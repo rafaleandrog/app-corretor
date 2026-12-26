@@ -1,6 +1,7 @@
 import '@urbiverso/sdk/express';
 import { Router, type Request } from 'express';
 import type { HelperDados } from '@urbiverso/sdk';
+import { normalizarTermo } from '../comum/busca';
 import {
   CANAIS,
   conferirLimiteAbertas,
@@ -216,9 +217,19 @@ crmRotas.get(
       if (!ids.length) return res.json({ dados: [], total: 0, ...(pagina === 1 ? { estados: contagemDeEstados(contaInteira!) } : {}) });
       filtros.id = ids.join(',');
     }
+    // Telefone como a tela o mostra (#494): `busca_ou` leva um termo só, então os dígitos vão à coluna de telefone, o
+    // texto digitado a nome e e-mail, e os ids se somam.
+    const telefone = normalizarTermo(busca)?.telefone;
+    if (telefone) {
+      const achados = [
+        ...(await req.dados!.varrerTudo('contatos', { filtros, busca_ou: { colunas: ['telefone'], termo: telefone } })),
+        ...(await req.dados!.varrerTudo('contatos', { filtros, busca_ou: { colunas: ['nome', 'email'], termo: busca } })),
+      ];
+      filtros.id = [...new Set(achados.map((c) => Number(c.id)))].join(',') || '0';
+    }
     const r = await req.dados!.listar('contatos', {
       filtros,
-      busca_ou: busca ? { colunas: ['nome', 'email', 'telefone'], termo: busca.replace(/^\+/, '') } : undefined,
+      busca_ou: busca && !telefone ? { colunas: ['nome', 'email', 'telefone'], termo: busca.replace(/^\+/, '') } : undefined,
       ordenar: 'nome',
       ordem: 'asc',
       pagina,
