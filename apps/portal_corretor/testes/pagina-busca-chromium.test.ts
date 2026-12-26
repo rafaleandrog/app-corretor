@@ -21,7 +21,7 @@ const ORIGEM = 'https://app.exemplo';
 const ENTRADA = `
 import './frontend/publico/pagina-publica';
 const pagina = (o = {}) => ({
-  endereco: 'rafael', nome: 'Rafael Gualberto', creci: '12345', telefone: o.telefone === undefined ? '+5561999990000' : o.telefone,
+  endereco: 'corretor', nome: 'Corretor Exemplo', creci: '12345', telefone: o.telefone === undefined ? '+5561999990000' : o.telefone,
   cor: '#0B5394', foto_url: null, url_formulario: 'https://app.exemplo/api/wh/x', tema_visual: o.tema ?? 'classico',
   blocos: [
     { tipo: 'apresentacao', ativo: true, titulo: 'Encontre o imóvel certo comigo', texto: 'Atendo no Sudoeste.' },
@@ -74,7 +74,7 @@ test('#291 no Chromium: busca com filtros, vazio, botão fixo de WhatsApp e geom
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body><script>${pacote.outputFiles[0].text}</script></html>`;
   const navegador = await pw.chromium.launch();
   try {
-    const abrir = async (largura: number, busca = '?c=rafael') => {
+    const abrir = async (largura: number, busca = '?c=corretor') => {
       const p = await navegador.newPage({ viewport: { width: largura, height: 844 } });
       const erros: string[] = [];
       p.on('pageerror', (e: Error) => erros.push(e.message));
@@ -177,7 +177,7 @@ test('#291 no Chromium: busca com filtros, vazio, botão fixo de WhatsApp e geom
     assert.equal(fixoPrevia.y + 56, hosp.y + hosp.height - 16, 'prévia: 16 px da borda de baixo do quadro');
 
     // ---- Ficha do imóvel: o botão fixo com a mensagem da ficha.
-    const ficha = await abrir(390, '?c=rafael&i=IM-0001');
+    const ficha = await abrir(390, '?c=corretor&i=IM-0001');
     await ficha.p.evaluate(() => (window as any).montar(0));
     await ficha.p.locator(`${raiz} a.zap-fixo`).waitFor();
     assert.match(decodeURIComponent((await ficha.p.locator(`${raiz} a.zap-fixo`).getAttribute('href'))!), /Olá! Vi o imóvel IM-0001 na sua página\./);

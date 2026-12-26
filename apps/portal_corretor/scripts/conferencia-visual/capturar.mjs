@@ -4,7 +4,8 @@
 // `specs/layout/<tela>.layout.json`.
 //
 // Como entra sem senha: a tela do shell só reconhece sessão por cookie, mas a API aceita o token
-// Bearer. O script injeta o token em todas as chamadas e responde ele mesmo à única rota que exige
+// Bearer. O script injeta o token só nas chamadas à instância (`credencial.mjs`; nunca em site de terceiro, nem por
+// redirecionamento) e responde ele mesmo à única rota que exige
 // cookie (`/api/shell/auth/eu-sistema`) com o corpo da rota equivalente que aceita token
 // (`/api/shell/auth/identidade`). O script não grava por conta própria, mas abrir telas pode gravar (ver abaixo):
 // use uma conta de demonstração já preparada.
@@ -32,6 +33,7 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LEITURA, credencialDaInstancia } from './credencial.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = await import(require.resolve('playwright').replace(/index\.js$/, 'index.mjs'));
@@ -68,11 +70,12 @@ if (!inst) { console.error(`instância "${nome}" não está em URBIVERSO_INSTANC
 // CONTA=<id> escolhe a conta de trabalho para quem atende várias (X-Conta nas chamadas e a escolha da tela).
 const CONTA = process.env.CONTA ? Number(process.env.CONTA) : null;
 const H = { Authorization: `Bearer ${inst.token}`, ...(CONTA ? { 'X-Conta': String(CONTA) } : {}) };
+const CREDENCIAL = credencialDaInstancia(inst.url, H);
 mkdirSync(saida, { recursive: true });
 
 // Dados de apoio, só leitura: um cliente com link do portal ativo e um imóvel da carteira.
 async function apoio(ctx) {
-  const api = async (p) => (await ctx.request.get(inst.url + '/api/portal_corretor' + p)).json();
+  const api = async (p) => (await CREDENCIAL.ler(ctx, '/api/portal_corretor' + p)).json();
   const contatos = (await api('/contatos?por_pagina=50')).dados ?? [];
   let cliente = contatos[0]?.id ?? null, portal = null;
   for (const c of contatos) {
@@ -141,27 +144,6 @@ const APLICAR_TROCAS = `(pares) => {
   andar(document.body);
 }`;
 
-const LEITURA = (metodo) => ['GET', 'HEAD'].includes(String(metodo).toUpperCase());
-/** O `ctx` que o SIMULAR recebe com --frontend. As rotas dele rodam antes da trava de escrita (no Playwright, a última
- * registrada roda primeiro), então `continue` vira `fallback`, que passa pela trava, e `fetch`, que sai direto para a
- * instância, só lê. `fulfill` fica como está: o simulador responde o que quiser, leitura ou escrita. */
-function simuladorSemEscrita(ctx) {
-  const protegida = (route) => new Proxy(route, { get(alvo, chave) {
-    if (chave === 'continue') return (mudancas) => alvo.fallback(mudancas);
-    if (chave === 'fetch') return async (mudancas) => {
-      const metodo = mudancas?.method ?? alvo.request().method();
-      if (!LEITURA(metodo)) throw new Error(`SIMULAR: fetch de ${metodo} barrado pelo --frontend`);
-      return alvo.fetch(mudancas);
-    };
-    const v = Reflect.get(alvo, chave);
-    return typeof v === 'function' ? v.bind(alvo) : v;
-  } });
-  return new Proxy(ctx, { get(alvo, chave) {
-    if (chave === 'route') return (url, tratar, opcoes) => alvo.route(url, (route, pedido) => tratar(protegida(route), pedido), opcoes);
-    const v = Reflect.get(alvo, chave);
-    return typeof v === 'function' ? v.bind(alvo) : v;
-  } });
-}
 /** Tira a chave de link (`wh_…`) do que vai para o resumo e para o .app.json. Aplicar ANTES de cortar o texto. */
 const mascarar = (texto) => String(texto).replace(/wh_[A-Za-z0-9_-]+/g, '<chave>');
 
@@ -169,8 +151,9 @@ const browser = await chromium.launch();
 /** Quantas vezes o compilado da branch entrou no lugar do instalado: zero quer dizer que a captura é da versão instalada. */
 let servidos = 0;
 async function contexto(vp) {
-  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, extraHTTPHeaders: H, ...(vp.width < 500 ? { isMobile: true, hasTouch: true } : {}), ...(FRONTEND ? { serviceWorkers: 'block' } : {}) });
-  const id = await (await ctx.request.get(inst.url + '/api/shell/auth/identidade')).json();
+  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, serviceWorkers: 'block', ...(vp.width < 500 ? { isMobile: true, hasTouch: true } : {}) });
+  await CREDENCIAL.ligar(ctx); // antes das outras rotas; o pedido de service worker não passa por elas
+  const id = await (await CREDENCIAL.ler(ctx, '/api/shell/auth/identidade')).json();
   const eu = { ...id, email: 'conferencia@exemplo.invalid', origem: 'local', tem_senha: true, email_verificado_em: new Date().toISOString() };
   delete eu.credencial;
   await ctx.route(/\/api\/shell\/auth\/(eu-sistema|eu)$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(eu) }));
@@ -183,9 +166,9 @@ async function contexto(vp) {
     });
   }
   // SIMULAR=<arquivo.mjs> exporta `(ctx) => …` com rotas próprias (`ctx.route`), para o estado que a conta demo não
-  // alcança. Só no navegador da captura; o que sair assim é dito no README da pasta. Com --frontend, use só o
-  // `ctx.route`: `ctx.request` e `page.route` não passam pela trava de escrita.
-  if (process.env.SIMULAR) await (await import(resolve(process.env.SIMULAR))).default(FRONTEND ? simuladorSemEscrita(ctx) : ctx);
+  // alcança. Só no navegador da captura; o que sair assim é dito no README da pasta. Use só o `ctx.route`:
+  // `ctx.request` não leva a credencial, e ele e o `page.route` não passam pela trava de escrita do --frontend.
+  if (process.env.SIMULAR) await (await import(resolve(process.env.SIMULAR))).default(CREDENCIAL.simulador(ctx, { semEscrita: !!FRONTEND }));
   if (CONTA) await ctx.addInitScript((c) => { try { localStorage.setItem('portal_corretor:conta', String(c)); } catch {} }, CONTA);
   return ctx;
 }

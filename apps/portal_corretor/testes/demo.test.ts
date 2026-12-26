@@ -22,7 +22,7 @@ const B: Ator = { usuario: 2, conta: 200, papeis: ['corretor'] };
 async function duasContasDemo() {
   const banco = new BancoFalso(UNICOS);
   // A ordem da lista não importa: a principal é a de menor id.
-  await semear(banco.ctxSistema([{ id: 200, nome: 'Segundo Corretor (demo)' }, { id: 100, nome: 'Rafael Gualberto (demo)' }]));
+  await semear(banco.ctxSistema([{ id: 200, nome: 'Segundo Corretor (demo)' }, { id: 100, nome: 'Corretor A (demo)' }]));
   return banco;
 }
 
@@ -32,7 +32,7 @@ test('boot marca a conta principal (menor id) e a de isolamento; a marca não mu
   assert.equal(conjunto(100), 'principal');
   assert.equal(conjunto(200), 'isolamento');
   // Uma conta de teste de id menor que aparece depois não rouba o conjunto de quem já tem.
-  await semear(banco.ctxSistema([{ id: 50, nome: 'Nova (demo)' }, { id: 100, nome: 'Rafael Gualberto (demo)' }, { id: 200, nome: 'Segundo Corretor (demo)' }]));
+  await semear(banco.ctxSistema([{ id: 50, nome: 'Nova (demo)' }, { id: 100, nome: 'Corretor A (demo)' }, { id: 200, nome: 'Segundo Corretor (demo)' }]));
   assert.equal(conjunto(100), 'principal');
   assert.equal(conjunto(200), 'isolamento');
   assert.equal(conjunto(50), 'principal');

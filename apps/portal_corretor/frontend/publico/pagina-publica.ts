@@ -199,7 +199,7 @@ export class PcPaginaPublica extends LitElement {
    */
   private readonly campanha: Record<string, string> = (() => {
     // Forma canônica do endereço (a mesma que o servidor resolve, backend/publico.ts:81: apara, corta em 40 e
-    // põe em minúsculas), para `?c=Rafael` e o `c=rafael` do link da ficha serem a mesma chave.
+    // põe em minúsculas), para `?c=Corretor` e o `c=corretor` do link da ficha serem a mesma chave.
     const chave = `pc-campanha:${enderecoCanonico(this.params.get('c'))}`;
     const daUrl: Record<string, string> = {};
     for (const k of CAMPOS_CAMPANHA) {

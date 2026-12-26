@@ -51,7 +51,7 @@ window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
   href: (s) => '/portal_corretor' + s,
   navegarSub: () => {},
-  usuario: () => ({ id: 1, nome: 'Rafael' }),
+  usuario: () => ({ id: 1, nome: 'Corretor' }),
   contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } }),
   notificar: () => {},
   alertar: async () => {},
@@ -60,8 +60,8 @@ window.urbiVerso = {
   api: async (rota, opcoes) => {
     const [caminho] = rota.split('?');
     const visao = () => ({
-      pagina: { endereco: 'rafael', nome_exibicao: 'Rafael Gualberto', blocos: window.blocos, tema_visual: 'miami', publicada_em: '2026-11-03T12:00:00.000Z', gerada_por_ia: false },
-      salva: true, temas: ${JSON.stringify(TEMAS)}, url: 'https://corretor.exemplo/portal_corretor/p?c=rafael', marcados_para_pagina: 2, sem_creci: true,
+      pagina: { endereco: 'corretor', nome_exibicao: 'Corretor Exemplo', blocos: window.blocos, tema_visual: 'miami', publicada_em: '2026-11-03T12:00:00.000Z', gerada_por_ia: false },
+      salva: true, temas: ${JSON.stringify(TEMAS)}, url: 'https://corretor.exemplo/portal_corretor/p?c=corretor', marcados_para_pagina: 2, sem_creci: true,
       contato: { whatsapp: '+5561999990000', creci: null }, numeros: { contatos_30d: 14, visitas_30d: null },
     });
     if (caminho === '/pagina' && opcoes?.method === 'PUT') {
@@ -77,7 +77,7 @@ window.urbiVerso = {
       const imovel = (codigo) => ({ codigo, titulo: 'Casa ' + codigo, tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null });
       return {
         publicada: true,
-        pagina: { endereco: 'rafael', nome: 'Rafael Gualberto', creci: null, telefone: '+5561999990000', cor: '#12302F', foto_url: null, url_formulario: null, tema_visual: 'miami', blocos: window.blocos.filter((b) => b.ativo) },
+        pagina: { endereco: 'corretor', nome: 'Corretor Exemplo', creci: null, telefone: '+5561999990000', cor: '#12302F', foto_url: null, url_formulario: null, tema_visual: 'miami', blocos: window.blocos.filter((b) => b.ativo) },
         imoveis: [imovel('IM-0001'), imovel('IM-0002')],
       };
     }
@@ -178,7 +178,7 @@ test('Página: duas colunas, a prévia é a página pública, sem CRECI, sem bot
     assert.equal(m.centro, false, 'nada no centro');
 
     const previa = await pagina.evaluate(() => (window as any).texto(document.querySelector('urbi-hospedeiro[slot="direita"] pc-previa-pagina')));
-    assert.match(previa, /Rafael Gualberto/, 'a prévia é a página pública');
+    assert.match(previa, /Corretor Exemplo/, 'a prévia é a página pública');
     assert.doesNotMatch(previa, /CRECI/, 'sem CRECI, a capa não o mostra (D-93)');
     assert.match(previa, /Na prévia o formulário não envia/);
     assert.match(await pagina.evaluate(() => (window as any).texto(document.querySelector('#raiz'))), /Adicione seu CRECI ao perfil/);

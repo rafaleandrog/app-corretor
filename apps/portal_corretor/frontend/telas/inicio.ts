@@ -785,7 +785,7 @@ function avisos(d: DadosHoje | null, atualizar: () => void) {
 
 const primeiroNomeDoCorretor = () => String(urbiVerso.usuario()?.nome ?? '').trim().split(/\s+/)[0] ?? '';
 
-/** "Bom dia, Rafael. Hoje é quarta, 23 de dezembro: 4 decisões e 4 compromissos esperam você." */
+/** "Bom dia, Corretor. Hoje é quarta, 23 de dezembro: 4 decisões e 4 compromissos esperam você." */
 function fraseDoDia(): string {
   const agora = new Date();
   const fuso = fusoDaConta();

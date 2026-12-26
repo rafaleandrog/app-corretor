@@ -60,7 +60,7 @@ window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
   href: (s) => '/portal_corretor' + s,
   navegarSub: () => {},
-  usuario: () => ({ id: 1, nome: 'Rafael' }),
+  usuario: () => ({ id: 1, nome: 'Corretor' }),
   contexto: () => ({ conta: { resolucao: 'escopado', contas: [{ id: window.conta, nome: 'A' }], contaEscrita: window.conta } }),
   notificar: (m) => void window.avisos.push(m),
   alertar: async (a) => void window.alertas.push(a),
@@ -85,8 +85,8 @@ async function responder(rota, opcoes) {
     const [caminho] = rota.split('?');
     window.chamadas.push(metodo + ' ' + rota);
     const visao = () => ({
-      pagina: { endereco: e.endereco ?? 'rafael', nome_exibicao: e.nome ?? 'Rafael Gualberto', blocos: e.blocos, tema_visual: e.tema, publicada_em: e.publicada_em, gerada_por_ia: false },
-      salva: true, temas: ${JSON.stringify(TEMAS)}, url: 'https://corretor.exemplo/portal_corretor/p?c=rafael', marcados_para_pagina: 2, sem_creci: true,
+      pagina: { endereco: e.endereco ?? 'corretor', nome_exibicao: e.nome ?? 'Corretor Exemplo', blocos: e.blocos, tema_visual: e.tema, publicada_em: e.publicada_em, gerada_por_ia: false },
+      salva: true, temas: ${JSON.stringify(TEMAS)}, url: 'https://corretor.exemplo/portal_corretor/p?c=corretor', marcados_para_pagina: 2, sem_creci: true,
       contato: { whatsapp: '+5561999990000', creci: null }, numeros: { contatos_30d: 14, visitas_30d: null },
     });
     if (caminho === '/pagina' && metodo === 'PUT') {
@@ -102,7 +102,7 @@ async function responder(rota, opcoes) {
     if (caminho === '/pagina') return visao();
     if (caminho === '/pagina/previa') return {
       publicada: !!e.publicada_em,
-      pagina: { endereco: 'rafael', nome: 'Rafael Gualberto', creci: null, telefone: '+5561999990000', cor: '#12302F', foto_url: null, url_formulario: null, tema_visual: e.tema, blocos: e.blocos.filter((b) => b.ativo) },
+      pagina: { endereco: 'corretor', nome: 'Corretor Exemplo', creci: null, telefone: '+5561999990000', cor: '#12302F', foto_url: null, url_formulario: null, tema_visual: e.tema, blocos: e.blocos.filter((b) => b.ativo) },
       imoveis: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null }],
     };
     if (caminho === '/imoveis') return { dados: [{ codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', publicado_pagina: true }, { codigo: 'IM-0002', titulo: 'Apto', tipo: 'apartamento', publicado_pagina: true }, ...(e.imoveisNovos ?? [])] };
@@ -199,7 +199,7 @@ test('Página: forma meio, quatro abas, prévia fixa, O que aparece e a janela d
       return { campos: c.querySelectorAll('urbi-input, urbi-textarea').length, texto: (window as any).texto(c), destinos: (window as any).todos(c, 'urbi-botao[href]').map((b: Element) => b.getAttribute('href')) };
     });
     assert.equal(quem.campos, 0);
-    assert.match(quem.texto, /Rafael Gualberto .*Atendo no Sudoeste\..*WhatsApp: \+5561999990000 .*sem CRECI/);
+    assert.match(quem.texto, /Corretor Exemplo .*Atendo no Sudoeste\..*WhatsApp: \+5561999990000 .*sem CRECI/);
     // R5-21: nome e frase se mudam em Seu perfil; a explicação de onde muda cada um saiu.
     assert.doesNotMatch(quem.texto, /você muda/);
     assert.match(quem.texto, /Editar em Ajustes › Seu perfil/);
@@ -330,14 +330,14 @@ test('Página: Aparência, Números e Endereço, com a prévia sempre à direita
     await aba(pagina, 'endereco');
     await esperar();
     assert.deepEqual(await cartoes(pagina, ESQ), ['Endereço da Página', 'No ar']);
-    assert.equal(await pagina.evaluate(() => document.querySelector('urbi-qrcode')!.getAttribute('conteudo')), 'https://corretor.exemplo/portal_corretor/p?c=rafael');
+    assert.equal(await pagina.evaluate(() => document.querySelector('urbi-qrcode')!.getAttribute('conteudo')), 'https://corretor.exemplo/portal_corretor/p?c=corretor');
     assert.equal(await pagina.evaluate(() => document.querySelector('urbi-prosa a')!.getAttribute('target')), '_blank');
     // O endereço quebra inteiro no celular (`pre`), e o molde não põe espaço nem quebra em volta dele.
     const endereco = () => pagina.evaluate(() => {
       const e = document.querySelector('urbi-prosa[papel="mono"]')!;
       return { pre: e.hasAttribute('pre'), texto: e.textContent, link: !!e.querySelector('a') };
     });
-    const inteiro = { pre: true, texto: 'https://corretor.exemplo/portal_corretor/p?c=rafael' };
+    const inteiro = { pre: true, texto: 'https://corretor.exemplo/portal_corretor/p?c=corretor' };
     assert.deepEqual(await endereco(), { ...inteiro, link: true });
     const chave = (v: boolean) => pagina.evaluate((v: boolean) => document.querySelector('[data-bloco="no-ar"] urbi-toggle')!.dispatchEvent(new CustomEvent('urbi-toggle:change', { detail: v })), v);
     await chave(false);
@@ -647,7 +647,7 @@ naTela('Bloco: a chave que grava muda o ativo só daquele bloco', '/pagina', asy
 });
 
 naTela('Endereço: Mudar o endereço grava sem tocar no nome, e recusado reabre com o digitado', '/pagina?aba=endereco', async ({ pagina, esperar }) => {
-  const digitados = { endereco: '  Rafa-Imoveis ' };
+  const digitados = { endereco: '  Exemplo-Imoveis ' };
   await pagina.evaluate((v: unknown) => (window as any).respostas.push(v), digitados);
   await falhar(pagina, 'PUT /pagina', { status: 409, codigo: 'ENDERECO_EM_USO', message: 'Este endereço já está em uso.' });
   await clicar(pagina, 'Mudar o endereço');
@@ -655,7 +655,7 @@ naTela('Endereço: Mudar o endereço grava sem tocar no nome, e recusado reabre 
   const formularios = await pagina.evaluate(() => (window as any).formularios.map((f: any) => ({ valores: f.campos.map((c: any) => c.valor), mensagem: f.mensagem ?? '' })));
   assert.equal(formularios.length, 2, 'reabriu');
   // R5-21: só o endereço; o nome se muda em Seu perfil.
-  assert.deepEqual(formularios[0].valores, ['rafael']);
+  assert.deepEqual(formularios[0].valores, ['corretor']);
   assert.deepEqual(formularios[1].valores, [digitados.endereco]);
   assert.match(formularios[1].mensagem, /Este endereço já está em uso\./);
   assert.equal(await chamadas(pagina, 'PUT /pagina'), 1);
@@ -664,7 +664,7 @@ naTela('Endereço: Mudar o endereço grava sem tocar no nome, e recusado reabre 
   await clicar(pagina, 'Mudar o endereço');
   await esperar();
   const enviados = await pagina.evaluate(() => (window as any).puts.map((p: any) => [p.nome_exibicao, p.endereco, p.blocos]));
-  assert.deepEqual(enviados, [['Rafael Gualberto', 'rafa-imoveis', BLOCOS]]);
+  assert.deepEqual(enviados, [['Corretor Exemplo', 'exemplo-imoveis', BLOCOS]]);
 });
 
 naTela('Destaques: os imóveis são relidos a cada entrada, e a leitura da entrada anterior não vale', '/pagina', async (x) => {
@@ -787,7 +787,7 @@ naTela('Cabeçalho com a Página no ar: Abrir a Página, Copiar o link e Tirar d
   const escolher = (rotulo: string) =>
     pagina.evaluate((r: string) => (window as any).todos(document, '#cabecalho urbi-dropdown-item').find((i: Element) => i.textContent!.trim() === r).dispatchEvent(new CustomEvent('urbi:dropdown-select')), rotulo);
   assert.deepEqual((await menu()).slice(0, 2), ['Copiar o link', 'Tirar do ar']);
-  const link = 'https://corretor.exemplo/portal_corretor/p?c=rafael';
+  const link = 'https://corretor.exemplo/portal_corretor/p?c=corretor';
   await clicar(pagina, 'Abrir a Página');
   assert.deepEqual(await pagina.evaluate(() => (window as any).abertas), [link, '_blank', 'noopener']);
   await escolher('Copiar o link');

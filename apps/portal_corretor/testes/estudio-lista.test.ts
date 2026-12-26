@@ -106,8 +106,8 @@ test('dois números do alto: publicados no mês e contatos pelo link, com a fra�
 });
 
 test('a campanha do link é lida do link que a rota entrega; a tela não monta link', () => {
-  assert.equal(campanhaDoLink('https://pagina.exemplo/rafael?utm_source=instagram&utm_medium=estudio&utm_campaign=peca-12'), 'peca-12');
-  assert.equal(campanhaDoLink('https://pagina.exemplo/rafael'), null);
+  assert.equal(campanhaDoLink('https://pagina.exemplo/corretor?utm_source=instagram&utm_medium=estudio&utm_campaign=peca-12'), 'peca-12');
+  assert.equal(campanhaDoLink('https://pagina.exemplo/corretor'), null);
   assert.equal(campanhaDoLink(null), null);
 });
 

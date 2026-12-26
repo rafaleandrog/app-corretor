@@ -36,7 +36,7 @@ window.urbiVerso = {
   subRota: () => location.pathname.replace(/^\\/portal_corretor/, '') || '/',
   href: (s) => '/portal_corretor' + s,
   navegarSub: (s) => window.navegou.push(s),
-  usuario: () => ({ id: 1, nome: 'Rafael' }),
+  usuario: () => ({ id: 1, nome: 'Corretor' }),
   contexto: () => window.contasTeste
     ? { conta: { resolucao: 'escopado', contas: window.contasTeste } }
     : { conta: { resolucao: 'escopado', contas: [{ id: 100, nome: 'A' }], contaEscrita: 100 } },

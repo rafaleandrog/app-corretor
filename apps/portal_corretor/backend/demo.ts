@@ -117,7 +117,7 @@ export const CONJUNTO_PRINCIPAL: Conjunto = {
   conversa: {
     com: 'Ana Ribeiro',
     mensagens: [
-      { direcao: 'entrada', texto: 'Oi, Rafael! Vi a casa do Jardim Botânico no Instagram. Ainda está disponível?', horas: -50 },
+      { direcao: 'entrada', texto: 'Oi, Corretor A! Vi a casa do Jardim Botânico no Instagram. Ainda está disponível?', horas: -50 },
       { direcao: 'saida', texto: 'Oi, Ana! Está sim. Separei mais duas opções no seu perfil; te mando o link para você ver com calma.', horas: -49 },
       { direcao: 'entrada', texto: 'Perfeito. Dá para visitar no sábado de manhã?', horas: -26 },
       { direcao: 'saida', texto: 'Combinado: sábado às 10 h na casa. Te espero lá!', horas: -25 },
@@ -527,11 +527,13 @@ export async function completarDemo(req: Request, conjunto: Conjunto, novos: Set
   // Conta já semeada por versão anterior: a conversa, o cartão da seleção e o link da Ana foram gravados com
   // `canal: 'registro'` e o chat do portal (D-132) os esconde. Troca para o canal de uma conversa real por
   // WhatsApp, só nas mensagens que a semente gravou: mesmo contato, canal `registro`, autoria da semente e
-  // conteúdo idêntico (texto igual ao do conjunto; cartão e link com o link da seleção e do portal da Ana).
+  // conteúdo idêntico (texto igual ao do conjunto, fora o nome na saudação; cartão e link com o link da seleção e do portal da Ana).
   if (conjunto.conversa && temShell) {
     const c = contatoPorNome(conjunto.conversa.com);
     if (c) {
-      const textos = new Set(conjunto.conversa.mensagens.map((m) => `${m.direcao}|${m.texto}`));
+      // A saudação da mensagem de entrada não conta: o nome que ela traz já mudou de uma versão para outra (#503).
+      const chave = (dir: string, texto: unknown) => `${dir}|${dir === 'entrada' ? String(texto).replace(/^Oi, [^!]+!/, 'Oi!') : texto}`;
+      const textos = new Set(conjunto.conversa.mensagens.map((m) => chave(m.direcao, m.texto)));
       const links = new Set<string>();
       for (const s of await dados.varrerTudo('selecoes', { filtros: { conta_id: conta, contato_id: c.id }, maximo: 50 })) if (s.link) links.add(String(s.link));
       for (const a of await dados.varrerTudo('acessos_cliente', { filtros: { conta_id: conta, contato_id: c.id }, maximo: 50 })) if (a.link) links.add(String(a.link));
@@ -541,7 +543,7 @@ export async function completarDemo(req: Request, conjunto: Conjunto, novos: Set
         const dir = String(m.direcao);
         let daSemente = false;
         if (m.tipo === 'texto') {
-          daSemente = textos.has(`${dir}|${m.conteudo}`) &&
+          daSemente = textos.has(chave(dir, m.conteudo)) &&
             (dir === 'entrada' ? m.autor_tipo === 'contato' : m.autor_tipo === 'humano' && Number(m.autor_id) === Number(eu));
         } else if (m.tipo === 'selecao' || m.tipo === 'link_portal') {
           const link = (m.dados as { link?: unknown } | null)?.link;
