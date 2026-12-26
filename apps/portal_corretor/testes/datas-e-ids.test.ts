@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { rotas } from '../backend/rotas';
 import { validarPlano } from '../comum/agentes-servico';
 import { instanteEscolhido } from '../comum/tarefa';
+import { valeAteDoDia } from '../frontend/apoio';
 import { BancoFalso, comServidor, type Ator } from './apoio';
 
 // Datas que não existem, ano fora de faixa, id inválido, "Próximo passo: nenhum" e etapa com "__" (#499).
@@ -256,6 +257,21 @@ test('validade da proposta: data que não existe ou fora de faixa dá 422; só o
     assert.equal(r.status, 201, JSON.stringify(r.corpo));
     assert.equal(new Date(banco.linhas('propostas')[0].validade_ate).toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }), '2027-12-31 23:59:59');
     assert.equal((await propor('2028-02-29T12:00:00Z')).status, 201);
+  }));
+
+test('"Vale até" da tela: vazio fica sem validade; dia bom vira o fim do dia; o que não dá para converter vai ao servidor', () =>
+  cena(async (chamar, banco) => {
+    for (const v of [undefined, null, 20271231, '', '   ']) assert.equal(valeAteDoDia(v), null, String(v));
+    for (const v of ['2027-12-31', ' 2028-02-29 ']) assert.equal(valeAteDoDia(v), new Date(`${v.trim()}T23:59:59`).toISOString(), v);
+    for (const v of ['12026-12-31', '202026-12-31', '2027-13-01', 'ontem']) assert.equal(valeAteDoDia(` ${v} `), v);
+    const d = banco.dados(100);
+    const cid = await contato(chamar);
+    const negocio = await d.criar('negocios', { contato_id: cid, titulo: 'Compra', pipeline: 'compra', etapa_id: 1, responsavel_id: 1 });
+    const imovel = await d.criar('imoveis', { codigo: 'IM-0001', titulo: 'Apto', preco_c: 95_000_000 });
+    const nid = (await chamar('POST', '/negociacoes', { negocio_id: negocio.id, imovel_id: imovel.id })).corpo.id;
+    const r = await chamar('POST', `/negociacoes/${nid}/propostas`, { direcao: 'comprador', valor_c: 90_000_000, validade_ate: valeAteDoDia('12026-12-31') });
+    recusa(r, 'Vale até', '12026-12-31');
+    assert.equal(banco.linhas('propostas').length, 0);
   }));
 
 test('agendar no Instagram: dia que não existe ou ano fora de faixa dá 422', () =>
