@@ -34,12 +34,18 @@ const enviar = (res: ServerResponse, tipo: string, corpo: string) => {
 const mandar = (res: ServerResponse, destino: string) => { res.writeHead(302, { location: destino }); res.end(); };
 
 async function cenario(argumentos: string[], env: Record<string, string>, pagina: (fora: string) => string) {
-  const fora = await servidor((c, res) => enviar(res, c.endsWith('.js') ? 'text/javascript' : 'text/plain', ''));
+  const fora = await servidor((c, res) => {
+    if (c === '/quadro-simulado.html') return enviar(res, 'text/html', QUADRO.replace("/segredo'", "/segredo?simulado'").replace("fetch('/leu')", '0'));
+    if (c === '/quadro.html') return enviar(res, 'text/html', QUADRO);
+    enviar(res, c.endsWith('.js') ? 'text/javascript' : 'text/plain', '');
+  });
   const instancia = await servidor((c, res) => {
     if (c === '/portal_corretor/') return enviar(res, 'text/html', pagina(fora.url));
     if (c === '/sai-imagem') return mandar(res, `${fora.url}/redirecionada.png`);
     if (c === '/api/portal_corretor/sai') return mandar(res, `${fora.url}/redirecionada-api`);
     if (c === '/api/portal_corretor/conversas') return mandar(res, `${fora.url}/redirecionada-apoio`);
+    // Sem `access-control-allow-origin`, como a instância: outra origem não lê.
+    if (c.startsWith('/api/portal_corretor/segredo')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"segredo":1}'); }
     if (c === '/fica') return mandar(res, '/dentro');
     if (c === '/apps/portal_corretor/frontend/index.js') return enviar(res, 'text/javascript', "fetch('/api/portal_corretor/instalado')");
     return enviar(res, 'application/json', '{}');
@@ -63,13 +69,23 @@ async function cenario(argumentos: string[], env: Record<string, string>, pagina
   }
 }
 
-/** Terceiro nunca recebe; a instância recebe em todo pedido (o ícone que o navegador pede sozinho inclusive). */
-function conferir(r: { instancia: Pedido[]; fora: Pedido[] }, naInstancia: string[], deFora: string[]) {
+/** Página de fora, embutida na tela: pede o segredo à instância (o `referrer`) e avisa o próprio servidor se ler. */
+const QUADRO = `<!doctype html><script>fetch(new URL(document.referrer).origin + '/api/portal_corretor/segredo')
+.then((r) => r.text()).then(() => fetch('/leu')).catch(() => {});</script>`;
+
+/** Terceiro nunca recebe; a instância recebe em todo pedido (o ícone que o navegador pede sozinho inclusive), menos
+ * no que outra origem fez (`semCredencial`). */
+function conferir(r: { instancia: Pedido[]; fora: Pedido[] }, naInstancia: string[], deFora: string[], semCredencial: string[] = []) {
   const vazou = r.fora.filter((p) => p.autorizacao !== undefined || p.conta !== undefined);
   assert.deepEqual(vazou, [], 'o site de terceiro recebeu a credencial');
   for (const c of deFora) assert.ok(r.fora.some((p) => p.caminho === c), `o terceiro não foi chamado em ${c}`);
   for (const c of naInstancia) assert.ok(r.instancia.some((p) => p.caminho === c), `a instância não foi chamada em ${c}`);
-  const sem = r.instancia.filter((p) => p.autorizacao !== `Bearer ${TOKEN}` || p.conta !== CONTA);
+  for (const c of semCredencial) {
+    const dele = r.instancia.filter((p) => p.caminho === c);
+    assert.ok(dele.length, `a instância não foi chamada em ${c}`);
+    assert.ok(dele.every((p) => p.autorizacao === undefined && p.conta === undefined), `outra origem levou a credencial em ${c}`);
+  }
+  const sem = r.instancia.filter((p) => !semCredencial.includes(p.caminho) && (p.autorizacao !== `Bearer ${TOKEN}` || p.conta !== CONTA));
   assert.deepEqual(sem, [], 'pedido à instância sem a credencial');
 }
 
@@ -118,6 +134,25 @@ test('captura com SIMULAR: `continue` e `fetch` do simulador também não levam 
     const pagina = (fora: string) => `${PAGINA(fora)}<script>fetch('/api/portal_corretor/buscado')</script>`;
     const r = await cenario([], { SIMULAR: simular }, pagina);
     conferir(r, [...NA_INSTANCIA, '/api/portal_corretor/buscado'], ['/imagem.png', '/terceiro.js']);
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
+  }
+});
+
+test('captura: iframe de outra origem não leva a credencial nem lê a resposta', { skip: semNavegador }, async () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'simular-'));
+  const simular = join(pasta, 'simular.mjs');
+  writeFileSync(simular, `export default async (ctx) => {
+    await ctx.route(/segredo\\?simulado$/, async (r) => r.fulfill({ status: 204, body: '', headers: { 'x-status': String((await r.fetch()).status()) } }));
+  };`);
+  try {
+    const pagina = (fora: string) => `${PAGINA(fora)}<iframe src="${fora}/quadro.html"></iframe>
+<iframe srcdoc="<script>fetch(new URL(document.baseURI).origin + '/api/portal_corretor/segredo?nulo').catch(() => {})</script>" sandbox="allow-scripts"></iframe>
+<iframe src="${fora}/quadro-simulado.html"></iframe>`;
+    const r = await cenario([], { SIMULAR: simular }, pagina);
+    const fora = ['/api/portal_corretor/segredo', '/api/portal_corretor/segredo?nulo', '/api/portal_corretor/segredo?simulado'];
+    assert.ok(!r.fora.some((p) => p.caminho === '/leu'), 'o iframe leu o corpo autenticado');
+    conferir(r, NA_INSTANCIA, ['/quadro.html'], fora);
   } finally {
     rmSync(pasta, { recursive: true, force: true });
   }

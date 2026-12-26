@@ -117,7 +117,7 @@ export const CONJUNTO_PRINCIPAL: Conjunto = {
   conversa: {
     com: 'Ana Ribeiro',
     mensagens: [
-      { direcao: 'entrada', texto: 'Oi, Corretor A! Vi a casa do Jardim Botânico no Instagram. Ainda está disponível?', horas: -50 },
+      { direcao: 'entrada', texto: 'Oi! Vi a casa do Jardim Botânico no Instagram. Ainda está disponível?', horas: -50 },
       { direcao: 'saida', texto: 'Oi, Ana! Está sim. Separei mais duas opções no seu perfil; te mando o link para você ver com calma.', horas: -49 },
       { direcao: 'entrada', texto: 'Perfeito. Dá para visitar no sábado de manhã?', horas: -26 },
       { direcao: 'saida', texto: 'Combinado: sábado às 10 h na casa. Te espero lá!', horas: -25 },
@@ -531,7 +531,7 @@ export async function completarDemo(req: Request, conjunto: Conjunto, novos: Set
   if (conjunto.conversa && temShell) {
     const c = contatoPorNome(conjunto.conversa.com);
     if (c) {
-      // A saudação da mensagem de entrada não conta: o nome que ela traz já mudou de uma versão para outra (#503).
+      // A saudação da mensagem de entrada não conta: versões anteriores a gravavam com um nome, que mudou de uma para outra (#503).
       const chave = (dir: string, texto: unknown) => `${dir}|${dir === 'entrada' ? String(texto).replace(/^Oi, [^!]+!/, 'Oi!') : texto}`;
       const textos = new Set(conjunto.conversa.mensagens.map((m) => chave(m.direcao, m.texto)));
       const links = new Set<string>();
