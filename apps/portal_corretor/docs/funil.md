@@ -45,7 +45,8 @@ Não há listas salvas: os filtros prontos ocupam o lugar delas. Tudo o que voc�
 endereço da página.
 
 **O quadro** ocupa a altura da tela e rola por
-dentro: uma coluna por etapa, e em cada cartão o nome do cliente, o título, o valor, o **último
+dentro: uma coluna por etapa, e em cada cartão o nome do cliente, o **imóvel** (sem imóvel, o
+título do negócio), o valor, o **último
 sinal** (o que aconteceu por último com ele: "Abriu Casa do Lago 2x", "Pediu fotos da casa"), a
 temperatura, o **prazo do próximo passo** ("hoje, 18h", "amanhã", "sáb, 10h"; **atrasado** quando a data passou) e o
 aviso de **abordagem atrasada**. No cabeçalho de cada coluna em andamento, ao lado
@@ -64,6 +65,8 @@ perda não mostram soma. No celular, a comissão de cada negócio aparece ao toc
   [Quando o Negociador entra](negociacao.md#quando-o-negociador-entra)). Não há "desfazer" por
   tempo: para voltar, arraste o cartão de volta.
 - O prazo do cartão é o `proximo_passo_em` do cliente (`GET /funil/quadro`); sem próximo passo, o cartão não mostra prazo.
+- O **imóvel** do cartão é o título dele na carteira; imóvel sem título aparece pelo código (`imovel_nome` em
+  `GET /funil/quadro`). Negócio sem imóvel, ou com o imóvel removido da carteira, mostra o título do negócio.
 - O **último sinal** do cartão é o mais recente entre a linha do tempo do cliente e o último clique
   num envio (imóvel, seleção, link), com quantas vezes ele abriu.
 - **Clique** no cartão para abrir a ficha do cliente como página; **Voltar** devolve o Funil com os mesmos filtros e o cartão de onde você saiu à vista. No

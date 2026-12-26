@@ -138,12 +138,12 @@ export class PcClientesQuadro extends LitElement {
     await this.carregar();
   }
 
-  /** Cartão do quadro: nome, o negócio, o valor, o último sinal ("Abriu a seleção 2x"), a temperatura e o prazo do próximo passo. */
+  /** Cartão do quadro: nome, o imóvel (sem ele, o título do negócio), o valor, o último sinal ("Abriu a seleção 2x"), a temperatura e o prazo do próximo passo. */
   private cartao(n: Linha, marca: unknown = nothing) {
     const sinal = n.ultimo_sinal as { texto: string } | null | undefined;
     return html`<urbi-stack ${marca}>
       <urbi-prosa>${n.contato_nome}</urbi-prosa>
-      ${n.titulo ? html`<urbi-prosa papel="secundario">${n.titulo}</urbi-prosa>` : nothing}
+      ${n.imovel_nome || n.titulo ? html`<urbi-prosa papel="secundario">${n.imovel_nome || n.titulo}</urbi-prosa>` : nothing}
       ${n.valor_estimado_c ? html`<urbi-prosa>${reaisCompactos(n.valor_estimado_c)}</urbi-prosa>` : nothing}
       ${sinal?.texto ? html`<urbi-prosa papel="dica" truncar>${sinal.texto}</urbi-prosa>` : nothing}
       <urbi-linha alinhar="centro" justificar="entre" quebrar>

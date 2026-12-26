@@ -94,6 +94,10 @@ funilRotas.get(
       ? await dados.varrerTudo('contatos', { filtros: { id: [...new Set(visiveis.map((n) => n.contato_id))].join(',') }, maximo: 5000 })
       : [];
     const porContato = new Map(contatos.map((c) => [c.id, c]));
+    // O imóvel de cada cartão (#507): uma leitura para o quadro inteiro. Imóvel removido não volta na leitura.
+    const idsImoveis = [...new Set(visiveis.map((n) => n.imovel_id).filter(Boolean))];
+    const imoveis = idsImoveis.length ? await dados.varrerTudo('imoveis', { filtros: { id: idsImoveis.join(',') }, maximo: 5000 }) : [];
+    const nomeDoImovel = new Map(imoveis.map((i) => [i.id, String(i.titulo ?? '').trim() || String(i.codigo)]));
     const playbook = await playbookDaConta(dados, etapas);
     // Último sinal de cada cliente do quadro (P03): o item mais recente da linha do tempo e o último
     // clique num envio. Uma leitura por tabela, pelo `varrerTudo` com `distinto: 'contato_id'` (a linha mais
@@ -137,6 +141,8 @@ funilRotas.get(
           id: n.id,
           etapa_id: n.etapa_id,
           titulo: n.titulo,
+          // O título do imóvel (sem título, o código); nulo sem imóvel ou com ele removido: a tela mostra o título do negócio.
+          imovel_nome: nomeDoImovel.get(n.imovel_id) ?? null,
           valor_estimado_c: n.valor_estimado_c ?? null,
           // Comissão prevista do cartão (#282): a do corretor, nunca inventada (sem dados, null).
           comissao_prevista_c: comissaoValorC(n.valor_estimado_c, n.comissao_pct, n.comissao_valor_c),
