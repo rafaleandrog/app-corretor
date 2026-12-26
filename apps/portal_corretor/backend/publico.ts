@@ -1150,16 +1150,21 @@ export async function aoReceberAcaoCliente(evento: EventoConta, ctx: ContextoLis
       return;
     }
     if (p.tipo === 'mensagem') {
+      // A negociação citada só vale se for desta conta e deste cliente (#498): resolvida aqui, uma vez, para
+      // a mensagem, o Negociador e o envelope. A de outro fica de fora e a mensagem segue sem referência.
+      const citada = idDe(p.negociacao);
+      const negociacaoId = citada && (await trx.varrerTudo('negociacoes', { filtros: { conta_id: conta, id: citada, contato_id: contato.id }, maximo: 1 }))[0] ? citada : null;
       await linhaDoTempo(trx, contato.id, 'portal.mensagem', `Mensagem pelo portal: ${String(p.texto ?? '').slice(0, 250)}`, { texto: p.texto }, conta);
       await tarefa(trx, conta, contato, 'Responder a mensagem do portal');
       // A mensagem entra na conversa do cliente (P02, D-116): de entrada, pelo portal.
-      naConversa = await registrarMensagem(trx, { conta, contato_id: Number(contato.id), direcao: 'entrada', autor_tipo: 'contato', canal: 'portal', tipo: 'texto', conteudo: String(p.texto ?? ''), dados: idDe(p.negociacao) ? { negociacao_id: idDe(p.negociacao) } : null });
+      naConversa = await registrarMensagem(trx, { conta, contato_id: Number(contato.id), direcao: 'entrada', autor_tipo: 'contato', canal: 'portal', tipo: 'texto', conteudo: String(p.texto ?? ''), dados: negociacaoId ? { negociacao_id: negociacaoId } : null });
       // Pedido de desconto ou fala de preço (F3, 10.9.4, gatilho `pedido_desconto`): o Negociador entra na
       // negociação (a da seção de onde a mensagem saiu, ou a única do cliente) e, conduzindo com mandato
       // vigente, prepara a resposta pelo motor do D2. A tarefa acima continua: a mensagem é do corretor.
       // O aviso de oferta implausível (#194) não aciona o Negociador: é só um recado ao corretor.
-      if (falaDePreco(String(p.texto ?? '')) && !String(p.texto ?? '').startsWith(AVISO_OFERTA_IMPLAUSIVEL)) {
-        entrada = await entrarPeloCliente(trx, ctx, conta, { gatilho: 'pedido_desconto', contato, negociacaoId: idDe(p.negociacao) });
+      // Quem indicou uma negociação que não é dele fica só com a tarefa: o Negociador não escolhe outra.
+      if ((!citada || negociacaoId) && falaDePreco(String(p.texto ?? '')) && !String(p.texto ?? '').startsWith(AVISO_OFERTA_IMPLAUSIVEL)) {
+        entrada = await entrarPeloCliente(trx, ctx, conta, { gatilho: 'pedido_desconto', contato, negociacaoId });
         if (entrada?.nova) await sincronizarPortal(trx, conta, contato.id);
         motor = entrada && (await motorNaMensagem(trx, conta, entrada.negociacao, String(p.texto))) ? { nid: Number(entrada.negociacao.id), responsavel: Number(contato.responsavel_id) || null } : null;
       }
@@ -1169,7 +1174,7 @@ export async function aoReceberAcaoCliente(evento: EventoConta, ctx: ContextoLis
       const preco = falaDePreco(String(p.texto ?? '')) && !String(p.texto ?? '').startsWith(AVISO_OFERTA_IMPLAUSIVEL);
       await envelope(
         { evento: 'acao_cliente_recebida', tipo: 'mensagem', fala_de_preco: preco, negociador_ligado: !!ent },
-        { negociacao_id: ent ? Number(ent.negociacao.id) : idDe(p.negociacao) },
+        { negociacao_id: ent ? Number(ent.negociacao.id) : negociacaoId },
         gravada ? { tabela: 'mensagens', id: Number(gravada.mensagem.id) } : null,
         gravada ? `m${gravada.mensagem.id}` : String(Date.now()),
       );
