@@ -1160,14 +1160,14 @@ test('Sigilo: o cartão do mandato não aparece na tela do cliente nem na págin
     import './frontend/publico/selecao';
     import './frontend/publico/pagina-publica';
     const agora = new Date().toISOString();
-    const corretor = { nome: 'Rafael', creci: null, telefone: null, cor: '#cc0000', foto_url: null };
+    const corretor = { nome: 'Fulano', creci: null, telefone: null, cor: '#cc0000', foto_url: null };
     // O que a rota nunca manda: se um dia mandar, a tela do cliente continua sem mostrar.
     const veneno = { mandato_resumo: { so_voce_ve: true, preco_pedido_c: 145000000, alvo_c: 141357900, recuo_c: 132468000, rodadas_max: 6, passo_max_pct: 3 }, mandato: { alvo_c: 141357900, recuo_c: 132468000, batna_vendedor: 'Aluga ao vizinho' }, alvo_c: 141357900, recuo_c: 132468000, batna_vendedor: 'Aluga ao vizinho' };
     const imovel = { codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, fotos: [], reacao: null, ...veneno };
     const selecao = { titulo: 'Para a Ana', mensagem: null, url_reacao: 'https://x/r', expira_em: null, corretor, itens: [imovel], ...veneno };
     const portal = { corretor, url_acoes: 'https://x/a', fuso: 'America/Sao_Paulo', selecoes: [selecao], agenda: [], tarefas: [], jornada: { desde: '2026-11-01', imoveis_recebidos: 1, visitas_feitas: 0, eventos: [] }, conversa: [], ...veneno,
       negociacoes: [{ ref: 11, situacao: 'sua_vez', pode_agir: true, preco_pedido_c: 145000000, imovel, propostas: [{ ref: 1, rodada: 1, quem: 'vendedor', valor_c: 142000000, condicoes: null, concessao: null, contrapartida: null, validade_ate: null, estado: 'enviada', quando: agora }], ...veneno }] };
-    const pagina = { publicada: true, pagina: { endereco: 'p1', nome: 'Rafael', creci: null, telefone: null, cor: '#cc0000', foto_url: null, url_formulario: null, blocos: [{ tipo: 'imoveis', ativo: true, titulo: 'Imóveis' }], ...veneno }, imoveis: [imovel], ...veneno };
+    const pagina = { publicada: true, pagina: { endereco: 'p1', nome: 'Fulano', creci: null, telefone: null, cor: '#cc0000', foto_url: null, url_formulario: null, blocos: [{ tipo: 'imoveis', ativo: true, titulo: 'Imóveis' }], ...veneno }, imoveis: [imovel], ...veneno };
     window.urbiVerso = { href: (s) => s, api: async (url) => structuredClone(url.includes('/selecao') ? { selecao } : url.includes('/pagina') ? pagina : { portal }) };
   `;
   const pacote = await build({ stdin: { contents: entrada, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
@@ -1193,7 +1193,7 @@ test('Sigilo: o cartão do mandato não aparece na tela do cliente nem na págin
         }
         return partes.join(' ');
       }, tag);
-      assert.match(html, /Rafael/, `${tag}: desenhou`);
+      assert.match(html, /Fulano/, `${tag}: desenhou`);
       if (tag === 'pc-portal-cliente') assert.match(html, /<ol class="ofertas">/, 'a seção da proposta foi aberta');
       assert.doesNotMatch(html, SIGILO, tag);
       assert.doesNotMatch(html, /O que o proprietário aceita|Mínimo aceito|só você vê|\bAlvo\b|BATNA/i, tag);
