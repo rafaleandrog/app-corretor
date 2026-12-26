@@ -529,8 +529,7 @@ test('Novo imóvel no Chromium: o proprietário é escolhido na tela e gravado; 
       await pagina.waitForTimeout(100);
       assert.equal(/Na página/.test(await ev(`todos('urbi-badge').map((b) => b.textContent).join(' ')`)), esperado);
       if (!esperado) continue;
-      assert.ok(await ev(`todos('urbi-select').find((i) => i.getAttribute('label') === 'Proprietário').opcoes.some((o) => o.rotulo === 'Sérgio Almeida')`));
-      await ev(`disparar(${campo('Proprietário', 'urbi-select')}, 'urbi:select-change', { valor: '5' })`);
+      await ev(`disparar(todos('urbi-seletor-objeto')[0], 'urbi:seletor-objeto-selecionou', { id: 5, id_legivel: 'Sérgio Almeida' })`);
       await ev(digite('Endereço', 'Quadra 3'));
       await ev(`botao('Salvar rascunho').click()`);
       await pagina.waitForTimeout(150);
@@ -554,6 +553,8 @@ test('Novo imóvel no Chromium: o proprietário é escolhido na tela e gravado; 
 // ---------- Achados da revisão (rodada 1): salvamento, link, saída, retomada e fotos ----------
 
 const VOLTAR = `document.querySelector('#cabecalho urbi-botao-voltar').dispatchEvent(new CustomEvent('urbi:voltar', { bubbles: true, composed: true, cancelable: true }))`;
+/** O id escolhido no campo de proprietário (busca no servidor, #500). */
+const DONO = `todos('urbi-seletor-objeto')[0].valor`;
 const RASCUNHO = { id: 7, codigo: 'IM-0007', situacao: 'rascunho', publicado_pagina: false, tipo: 'casa', cidade: 'Brasília' };
 /** Com a foto, tem os quatro itens de Publicar. */
 const COMPLETO = { ...RASCUNHO, titulo: 'Casa', descricao: 'Boa', bairro: 'Lago Sul', preco_c: 100_000_00 };
@@ -976,7 +977,7 @@ test('Novo imóvel no Chromium: rascunho retomado com todos os campos; mexer num
   };
   await naTela(pw, `${semear(cheio)} window.CONTATOS = [{ id: 5, nome: 'Sérgio Almeida' }];`, '?item=7', async ({ ev, espera }) => {
     assert.equal(await ev(valor('Endereço')), 'QI 5');
-    assert.equal(await ev(valor('Proprietário', 'urbi-select')), '5');
+    assert.equal(await ev(DONO), 5);
     assert.equal(await ev(valor('Finalidade', 'urbi-select')), 'venda_e_locacao');
     await ev(digite('Título', 'Casa ampla e nova'));
     await ev(`botao('Salvar rascunho').click()`);
@@ -1173,7 +1174,7 @@ test('Novo imóvel no Chromium: o proprietário que a autorização gravou apare
       botao('Registrar autorização').click()`);
     await espera(200);
     assert.ok((await ev(`window.chamadas`)).includes('POST /autorizacoes'));
-    assert.equal(await ev(valor('Proprietário', 'urbi-select')), '5');
+    assert.equal(await ev(DONO), 5);
     assert.equal(await ev(valor('Título')), 'Casa no lago');
     assert.equal(await ev(`window.banco.imovel.titulo || ''`), '', 'o título continua por salvar');
     await ev(`${VOLTAR}; 0`);
@@ -1182,10 +1183,10 @@ test('Novo imóvel no Chromium: o proprietário que a autorização gravou apare
   });
   // Escolhido e não salvo: uma releitura (a da foto) não o troca pelo do servidor.
   await naTela(pw, `${semear({ ...RASCUNHO, proprietario_id: 5 })} ${preparo}`, '?item=7', async ({ ev, espera }) => {
-    await ev(`disparar(${campo('Proprietário', 'urbi-select')}, 'urbi:select-change', { valor: '6' }); ${foto}`);
+    await ev(`disparar(todos('urbi-seletor-objeto')[0], 'urbi:seletor-objeto-selecionou', { id: 6, id_legivel: 'Ana Reis' }); ${foto}`);
     await espera(200);
     assert.equal(await ev(`window.banco.midias.length`), 1);
-    assert.equal(await ev(valor('Proprietário', 'urbi-select')), '6');
+    assert.equal(await ev(DONO), 6);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { chamarApi, enviar, formularioEnviar, formularioQueSalva, gesto, ROTULO_TIPO_MIDIA, type Gesto } from '../apoio.js';
+import { campoProprietario } from './proprietario.js';
 
 declare const urbiVerso: UrbiVersoAPI;
 
@@ -32,7 +33,7 @@ export const autorizacaoAberta = (autorizacoes: Linha[]) => autorizacoes.find((a
 /**
  * Registra a autorização de venda do imóvel: proprietário que assina, vigência, preço, comissão e
  * permissões. Devolve a autorização criada, ou `null` (cancelou, falhou, falta o proprietário ou a conta
- * mudou no meio). Tudo corre no `gesto` de quem chamou (ou num novo): a carga dos proprietários, o
+ * mudou no meio). Tudo corre no `gesto` de quem chamou (ou num novo): a conferência de que há proprietário, o
  * diálogo e o POST. Conta trocada em qualquer desses awaits, termina em silêncio (issue #144).
  */
 export async function registrarAutorizacao(im: Linha, opcoes: { gesto?: Gesto } = {}): Promise<Linha | null> {
@@ -46,23 +47,14 @@ export async function registrarAutorizacao(im: Linha, opcoes: { gesto?: Gesto } 
     if (g.encerrado(e)) return null;
     /* segue com o proprietário atual, se houver */
   }
-  const opcoesProp = comAtual(contatos.map((c) => ({ valor: String(c.id), rotulo: c.nome, textoBusca: c.telefone ?? '' })), im.proprietario_id, im.proprietario_nome);
-  if (!opcoesProp.length) {
+  if (!contatos.length && !im.proprietario_id) {
     await urbiVerso.alertar({ titulo: 'Cadastre o proprietário', mensagem: 'Em Clientes, cadastre quem assina a autorização com o papel "proprietário" e volte aqui.', tipo: 'alerta' });
     return null;
   }
   return formularioEnviar(
     'Autorização de venda',
     [
-      {
-        nome: 'proprietario_id',
-        tipo: 'selecao',
-        rotulo: 'Proprietário que assina',
-        obrigatorio: true,
-        pesquisavel: true,
-        valor: im.proprietario_id ? String(im.proprietario_id) : null,
-        opcoes: opcoesProp,
-      },
+      campoProprietario(g, { rotulo: 'Proprietário que assina', obrigatorio: true, id: im.proprietario_id ?? null, nome: im.proprietario_nome }),
       { nome: 'inicio', tipo: 'data', rotulo: 'Início', obrigatorio: true, valor: hojeIso() },
       { nome: 'fim', tipo: 'data', rotulo: 'Fim', obrigatorio: true, valor: mais(180) },
       { nome: 'preco_autorizado', tipo: 'numero', rotulo: 'Preço autorizado (R$)', obrigatorio: true, valor: im.preco_c ? im.preco_c / 100 : null, min: 0 },

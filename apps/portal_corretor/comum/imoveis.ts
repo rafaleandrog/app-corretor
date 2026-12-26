@@ -437,6 +437,8 @@ export function podeGerarDescricao(im: Record<string, unknown>): string | null {
 // ---------- Clientes que combinam (P06, direita) ----------
 
 const listaDoPerfil = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : typeof v === 'string' && v.trim() ? [v.trim().toLowerCase()] : []);
+/** Bairro, cidade e região comparados sem acento nem maiúscula (#500). */
+const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const numeroDoPerfil = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
 
 /** Perfil de busca sem nenhum critério que `combina` leia: nada combina com ele (R5-N1). */
@@ -466,9 +468,9 @@ export function combina(perfil: unknown, im: Record<string, any>): string[] | nu
     if (!tipos.includes(String(im.tipo ?? '').toLowerCase())) return null;
     motivos.push('tipo');
   }
-  const regioes = lista(p.regioes);
+  const regioes = lista(p.regioes).map(semAcento);
   if (regioes.length) {
-    const lugar = [im.bairro, im.cidade].filter(Boolean).map((x) => String(x).toLowerCase());
+    const lugar = [im.bairro, im.cidade].filter(Boolean).map((x) => semAcento(String(x)));
     if (!regioes.some((r) => lugar.some((l) => l === r || l.includes(r)))) return null;
     motivos.push('região');
   }

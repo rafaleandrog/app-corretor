@@ -33,7 +33,8 @@ import { irParaComQuery } from '../criar.js';
 import { estadoDaFalha, estadoTela } from '../estados.js';
 import { informarFrase, soltarFrase, type Cabecalho } from '../cabecalho.js';
 import { moldura } from '../moldura.js';
-import { autorizacaoAberta, comAtual, marcarAssinada, registrarAutorizacao, SITUACAO_AUTORIZACAO } from './autorizacao-venda.js';
+import { autorizacaoAberta, marcarAssinada, registrarAutorizacao, SITUACAO_AUTORIZACAO } from './autorizacao-venda.js';
+import { buscaDoSeletor, seletorProprietario } from './proprietario.js';
 import { lerEstadoPagina, type EstadoPagina } from './ficha-imovel.js';
 
 declare const urbiVerso: UrbiVersoAPI;
@@ -205,7 +206,10 @@ class NovoImovel extends EventTarget {
   lendoLink = false;
   erroLink = '';
   avisosLink: string[] = [];
-  /** Contatos com papel proprietário, para o campo do bloco Reservado. */
+  /** A busca do campo de proprietário (bloco Reservado) e o nome de quem foi escolhido nela. */
+  readonly buscarProprietario = buscaDoSeletor(this.vida);
+  nomeEscolhido = '';
+  /** Contatos com papel proprietário (a primeira página): só diz se há algum e se a leitura falhou. */
   contatos: Linha[] = [];
   leituraContatos: 'lendo' | 'lida' | 'falhou' = 'lendo';
   /** Situação da Página, lida só para um imóvel já marcado para ela. */
@@ -1158,11 +1162,7 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
     const aberta = autorizacaoAberta(auts);
     const vigente = !!e.ficha?.autorizacao_vigente;
     const documentos = (e.ficha?.midias ?? []).filter((m) => m.tipo === 'documento');
-    const proprietarios = comAtual(
-      [{ valor: '', rotulo: 'Sem proprietário' }, ...e.contatos.map((c) => ({ valor: String(c.id), rotulo: String(c.nome), textoBusca: c.telefone ?? '' }))],
-      im?.proprietario_id ?? null,
-      im?.proprietario_nome ?? null,
-    );
+    const dono = e.form.proprietario_id ? Number(e.form.proprietario_id) : null;
     const acao = (classe: 'acao' | '') => (aberta
       ? html`<urbi-botao slot=${classe || nothing} pequeno variante="secundario" icone="fa-solid fa-signature" ?desabilitado=${!!e.ocupado} @click=${() => e.marcarAssinada(aberta)}>Marcar como assinada</urbi-botao>`
       : html`<urbi-botao slot=${classe || nothing} pequeno variante="secundario" icone="fa-solid fa-file-signature" ?desabilitado=${!!e.ocupado}
@@ -1173,8 +1173,15 @@ export class PcNovoImovelPasso extends ColunaNovoImovel {
           <urbi-badge cor="alerta">só você vê</urbi-badge>
           <urbi-prosa papel="secundario" inline>Proprietário e autorização de venda. Nunca vai para a Página.</urbi-prosa>
         </urbi-linha>
-        <urbi-select label="Proprietário" placeholder="Escolha entre os seus contatos" pesquisavel valor=${e.form.proprietario_id} .opcoes=${proprietarios}
-          @urbi:select-change=${(ev: CustomEvent) => e.editar('proprietario_id', String(ev.detail.valor ?? ''))}></urbi-select>
+        ${seletorProprietario({
+          buscar: e.buscarProprietario,
+          id: dono,
+          nome: dono === (im?.proprietario_id ?? null) ? im?.proprietario_nome : e.nomeEscolhido,
+          mudar: (x) => {
+            e.nomeEscolhido = x?.nome ?? '';
+            e.editar('proprietario_id', x ? String(x.id) : '');
+          },
+        })}
         ${e.leituraContatos === 'falhou'
           ? html`<urbi-prosa papel="dica">Não deu para carregar os proprietários agora. Dá para escolher depois, na ficha.</urbi-prosa>`
           : e.leituraContatos === 'lida' && !e.contatos.length

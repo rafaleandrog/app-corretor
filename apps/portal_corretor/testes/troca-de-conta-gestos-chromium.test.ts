@@ -378,7 +378,8 @@ for (const modo of MODOS) {
       }, RESPOSTA_AUTORIZACAO);
       await esperar(p);
       const r = await depoisDaTroca(p);
-      assert.ok(r.formularios.some((f) => /Prop CONTA 100/.test(f)), 'o diálogo traz o proprietário de A');
+      // O proprietário vem da busca do campo (#500), que não vai no texto do diálogo: conta a busca presa ao gesto de A.
+      assert.ok(r.formularios.some((f) => /Autorização de venda/.test(f) && /"tipo":"busca"/.test(f)), 'o diálogo de A abre');
       assert.ok(r.chamadas.some((c) => c.startsWith('POST /autorizacoes @100') && c.includes('"imovel_id":101')), 'o POST sai em A');
       assert.deepEqual(r.avisos, ['Salvo.']);
     });

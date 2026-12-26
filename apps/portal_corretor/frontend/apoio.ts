@@ -228,7 +228,7 @@ export function buscaDoGesto(g: Gesto, rota: string, rotulo: (l: Record<string, 
   return async (termo: string, signal: AbortSignal): Promise<{ valor: number; rotulo: string }[]> => {
     if (!g.vivo()) return [];
     try {
-      const r = await g.esperar(chamarApi(`${rota}?busca=${encodeURIComponent(termo)}`, { signal }));
+      const r = await g.esperar(chamarApi(`${rota}${rota.includes('?') ? '&' : '?'}busca=${encodeURIComponent(termo)}`, { signal }));
       return (r?.dados ?? []).map((l: Record<string, any>) => ({ valor: Number(l.id), rotulo: rotulo(l) }));
     } catch (e) {
       if (g.encerrado(e)) return [];

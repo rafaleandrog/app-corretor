@@ -98,7 +98,7 @@ não foi salvo se perde. Um salvamento em curso termina, sem trazer você de vol
    autorização assinada e vigente: um rascunho não vai. **Só você** tira da Página o imóvel que estava nela, ao
    **Salvar rascunho**. Ao reabrir ou recarregar um rascunho, Quem vê volta em **Só você**: para publicar, escolha
    **Todos** de novo.
-4. **Reservado · opcional** (só você vê). **Proprietário** (entre os contatos com o papel "proprietário"),
+4. **Reservado · opcional** (só você vê). **Proprietário** (ver [Campo de proprietário](#campo-de-proprietário)),
    a autorização de venda com **Registrar autorização** (o mesmo formulário da ficha), **Anexar o documento
    assinado** e **Marcar como assinada**. Sem autorização assinada e vigente, um aviso diz que o rascunho
    salva e que publicar pede a autorização. **Registrar autorização** e **Anexar o documento assinado** pedem tipo e
@@ -131,7 +131,7 @@ número, responde "não encontrado".
   não tem uma (a do corretor nunca é trocada). Na ficha, **Ordem sugerida** refaz a ordem: a melhor
   foto de fachada, sala ou vista como capa e as demais na sequência de uma visita.
 - **Editar** (no **⋯** do alto da ficha): preço (vazio = sob consulta), condomínio, IPTU, áreas, cômodos, endereço,
-  características, proprietário e empreendimento (o campo Empreendimento só aparece com os recursos
+  características, proprietário (ver [Campo de proprietário](#campo-de-proprietário)) e empreendimento (o campo Empreendimento só aparece com os recursos
   congelados ligados; sem ele, o empreendimento já ligado ao imóvel fica como está).
 - Valores em reais vão até **R$ 21.474.836,47** (o que a coluna guarda). Acima disso o app recusa
   com "Preço inválido" (ou o nome do campo), em vez de erro interno. O mesmo vale para condomínio,
@@ -179,7 +179,8 @@ ficha foi aberta direto pelo link.
       **Enviado**. O **Enviar** só aparece (e a rota `POST /envios` só aceita, senão 422 `IMOVEL_NAO_ANUNCIAVEL`)
       quando o imóvel é anunciável: ativo ou reservado, com autorização de venda assinada e vigente (a regra vale para
       o cartão pelo WhatsApp; registrar um envio já feito por e-mail ou pessoalmente não a exige). Cada critério do
-      perfil precisa bater; o que o perfil não diz não conta, e perfil vazio não combina com nada. O perfil vem da
+      perfil precisa bater; o que o perfil não diz não conta, e perfil vazio não combina com nada. A região é comparada
+      com o bairro e a cidade sem diferença de acento nem de maiúscula ("brasilia" combina com "Brasília"). O perfil vem da
       importação de contatos ou é editado na ficha do cliente, em **Editar o que procura** (aba **Dados**). Contatos anonimizados não entram.
       Em conta muito grande a busca olha só os primeiros 10 000 contatos com perfil e para ao achar 10.
     - *Enviado a*: uma linha por envio, com quem recebeu e se abriu o link, e quem recebeu numa seleção, com a reação (Gostei, Quero
@@ -284,10 +285,17 @@ imóvel deixa de aparecer, mesmo continuando marcado (a ficha avisa).
 **Remover** tira o imóvel da página e da carteira; fotos e autorizações ficam guardadas. Imóvel com **negociação em
 andamento** não sai: o aviso diz qual é e traz **Abrir a negociação**, para você encerrá-la antes.
 
+## Campo de proprietário
+
+No **Novo imóvel**, na **Autorização de venda** e em **Editar** da ficha, o proprietário é escolhido entre os contatos
+com o papel "proprietário". Digite o nome ou o telefone (como a tela o mostra ou só os dígitos): o campo procura em
+todos os contatos da conta, sem limite de quantidade. O já escolhido aparece no campo; o **X** do campo limpa a
+escolha.
+
 ## Autorização de venda
 
 Na aba **Reservado** da ficha, **Registrar** (à vista quando não há autorização ou só há vencidas e revogadas; com uma
-assinada ou por assinar, é **Registrar outra**, no **⋯**): proprietário que assina (um contato com papel proprietário), início, fim,
+assinada ou por assinar, é **Registrar outra**, no **⋯**): proprietário que assina (ver [Campo de proprietário](#campo-de-proprietário)), início, fim,
 preço autorizado, comissão e o que ela permite (exclusiva, placa, portais, parceria). Nasce como
 rascunho. Assinada, o corretor envia o documento na aba **Arquivos** e usa **Marcar assinada**,
 escolhendo o arquivo: ele vira documento interno. A autorização assinada cujo fim passou aparece
