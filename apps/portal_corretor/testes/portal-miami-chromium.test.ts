@@ -321,3 +321,43 @@ test('Portal no Chromium: negociação que não recebe mais proposta diz a frase
     await navegador.close();
   }
 });
+
+test('Portal no Chromium: recusada porque o imóvel saiu, a página aberta de antes se atualiza, tira os botões e não reenvia (#504)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  // A releitura traz a negociação que não recebe mais proposta; `falha` faz a releitura cair.
+  const FECHAR = `window.fechar = (falha) => { if (falha) window.urbiVerso.api = async () => { throw new Error('sem rede'); }; else Object.assign(portal.negociacoes[0], { pode_agir: false, indisponivel: true, imovel: null, preco_pedido_c: null }); };`;
+  const pacote = await build({ stdin: { contents: ENTRADA + MEDIR + FECHAR, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body><script>${pacote.outputFiles[0].text}</script></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    for (const falha of [false, true]) {
+      const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+      await pagina.clock.setFixedTime(MEIO_DIA);
+      const enviados: any[] = [];
+      const recusa = { erro: true, codigo: 'PROPOSTA_INDISPONIVEL', mensagem: 'A proposta não foi registrada. Fale com o corretor.' };
+      await pagina.route('https://x/**', (r: any) => { enviados.push(r.request().postData()); return r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify(recusa) }); });
+      await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+      await pagina.goto(`${ORIGEM}/portal_corretor/c?t=abc#propostas`);
+      await pagina.evaluate(async (cai: boolean) => {
+        const w = window as any;
+        w.el = await w.montar('pc-portal-cliente');
+        w.fechar(cai);
+      }, falha);
+      const clicar = (texto: string) => pagina.evaluate((x: string) => ([...(window as any).el.shadowRoot.querySelectorAll('button')] as HTMLButtonElement[]).find((b) => b.textContent!.trim().startsWith(x))!.click(), texto);
+      await clicar('Aceitar');
+      await clicar('Confirmar aceite');
+      await pagina.waitForFunction(() => (window as any).el.shadowRoot.textContent.includes('A proposta não foi registrada'));
+      await new Promise((ok) => setTimeout(ok, 100));
+      const depois: string = await pagina.evaluate(() => (window as any).el.shadowRoot.textContent.replace(/\s+/g, ' '));
+      const onde = falha ? 'com a releitura falhando' : 'com a releitura';
+      assert.match(depois, /A proposta não foi registrada\. Fale com o corretor\./, onde);
+      assert.doesNotMatch(depois, /O que você quer fazer|Confirmar aceite|Fazer outra oferta|Novas propostas/, onde);
+      if (!falha) assert.doesNotMatch(depois, /anunciado por/, 'a página foi relida');
+      assert.equal(enviados.length, 1, `${onde}: nenhum envio novo`);
+      await pagina.close();
+    }
+  } finally {
+    await navegador.close();
+  }
+});

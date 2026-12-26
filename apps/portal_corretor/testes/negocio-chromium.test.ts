@@ -1247,6 +1247,11 @@ test('Negociação de imóvel removido: sem botão de proposta, com o motivo; en
         await w.abrir(1);
         saida[`${papel} · ${nome}`] = w.decisao();
       }
+      for (const [nome, mais] of Object.entries({ vazio: orfa, 'vazio com imóvel': {} })) {
+        w.negociar(1, { ...mais, propostas: [] });
+        await w.abrir(1);
+        saida[`${papel} · ${nome}`] = w.texto(w.cartao('Rodadas'));
+      }
       if (papel === 'corretor') {
         w.negociar(1, orfa);
         await w.abrir(1);
@@ -1273,6 +1278,11 @@ test('Negociação de imóvel removido: sem botão de proposta, com o motivo; en
   assert.deepEqual([r['corretor · proprietario'].botoes, r['corretor · proprietario'].menu], [['*Aceita', 'Recusa'], []]);
   assert.match(r['corretor · proprietario'].texto, /O imóvel desta negociação foi removido/);
   assert.equal(r.formulario, 'Encerrar como perdida');
+  for (const papel of ['corretor', 'negociador']) {
+    assert.match(r[`${papel} · vazio`], /Nenhuma proposta ainda\./);
+    assert.doesNotMatch(r[`${papel} · vazio`], /Registre a oferta/);
+    assert.match(r[`${papel} · vazio com imóvel`], /Nenhuma proposta ainda\. Registre a oferta do cliente para começar\./);
+  }
 });
 
 test('Mandato: dois toques em cada ação abrem um formulário só e gravam uma vez; a falha inesperada avisa, no mandato e na negociação (#504)', async (t) => {

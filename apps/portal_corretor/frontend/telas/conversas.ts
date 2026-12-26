@@ -713,7 +713,7 @@ export class PcConversaCompositor extends ParteDaConversa {
     const marcados = this.candidatos.filter((c) => c.marcado).length;
     return html`<urbi-modal title="Seleção de imóveis" maxWidth="560px" @urbi-modal:close=${() => (this.modal = null)}>
       <urbi-stack>
-        <urbi-prosa papel="dica">Os que combinam com o perfil de busca já vêm marcados. O cliente abre pelo link, sem login, e diz o que achou de cada um (até 12).</urbi-prosa>
+        <urbi-prosa papel="dica">Os que combinam com "O que procura" já vêm marcados. O cliente abre pelo link, sem login, e diz o que achou de cada um (até 12).</urbi-prosa>
         <urbi-input label="Título" valor=${this.tituloSelecao} @urbi:input-change=${(e: CustomEvent) => (this.tituloSelecao = e.detail.valor)}></urbi-input>
         <urbi-lista separador .itens=${this.candidatos} .render_item=${(c: Candidato) => html`<urbi-linha justificar="entre">
             <urbi-checkbox label=${`${c.imovel.codigo} · ${c.imovel.titulo ?? c.imovel.tipo}${c.imovel.bairro ? ` · ${c.imovel.bairro}` : ''}${c.imovel.preco_c ? ` · ${reais(c.imovel.preco_c)}` : ''}`} ?marcado=${c.marcado}

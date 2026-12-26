@@ -60,8 +60,11 @@ async function estadoDaConta(req: Request): Promise<string> {
   ].join('\n');
 }
 
-/** Dados permitidos de um contato (10.2): sem telefone nem e-mail; o histórico pelos resumos. */
-export async function contextoContato(req: Request, contatoId: number): Promise<{ texto: string; nome: string } | null> {
+/**
+ * Dados permitidos de um contato (10.2): sem telefone nem e-mail; o histórico pelos resumos. O Assistente passa a `marca`
+ * que a instrução dele explica; o Resumir e a Mensagem sugerida da ficha seguem com `#id`.
+ */
+export async function contextoContato(req: Request, contatoId: number, marca = `#${contatoId}`): Promise<{ texto: string; nome: string } | null> {
   const dados = req.dados!;
   const c = await dados.buscar('contatos', contatoId);
   if (!c || c.anonimizado_em) return null;
@@ -70,7 +73,7 @@ export async function contextoContato(req: Request, contatoId: number): Promise<
   return {
     nome: mascarar(c.nome),
     texto: [
-      `Contato #${c.id}: ${mascarar(c.nome)}`,
+      `Contato ${marca}: ${mascarar(c.nome)}`,
       `Temperatura: ${c.temperatura ?? 'sem classificação'}${c.temperatura_motivo ? ` (${mascarar(c.temperatura_motivo)})` : ''}`,
       `Último contato: ${iso(c.ultimo_contato_em) ?? 'nunca'}`,
       c.proximo_passo ? `Próximo passo: ${mascarar(c.proximo_passo)}${c.proximo_passo_em ? ` em ${iso(c.proximo_passo_em)}` : ''}` : null,
@@ -132,7 +135,7 @@ assistenteRotas.post(
     const [estado, fila, foco, aprovadas, rascunhos] = await Promise.all([
       estadoDaConta(req),
       filaDoDia(dados, fuso).catch(() => []),
-      contatoId ? contextoContato(req, contatoId) : Promise.resolve(null),
+      contatoId ? contextoContato(req, contatoId, `#cliente${contatoId}`) : Promise.resolve(null),
       recentes('aprovada'),
       recentes('rascunho'),
     ]);
@@ -146,10 +149,10 @@ assistenteRotas.post(
       `TELA ATUAL: ${TELAS_APP[tela]?.nome ?? 'Hoje'}`,
       `ESTADO DA CONTA:\n${estado}`,
       fila.length
-        ? `FILA DO DIA (mais urgente primeiro):\n${fila.slice(0, 10).map((i) => `- ${i.contato_id ? `contato #${i.contato_id} ${mascarar(i.contato_nome)}` : mascarar(i.contato_nome)} · ${i.tipo} · ${i.temperatura ?? 'sem temperatura'} · ${mascarar(i.texto)}`).join('\n')}`
+        ? `FILA DO DIA (mais urgente primeiro):\n${fila.slice(0, 10).map((i) => `- ${i.contato_id ? `#cliente${i.contato_id} ${mascarar(i.contato_nome)}` : mascarar(i.contato_nome)} · ${i.tipo} · ${i.temperatura ?? 'sem temperatura'} · ${mascarar(i.texto)}`).join('\n')}`
         : 'FILA DO DIA: vazia.',
       foco ? `CONTATO EM FOCO:\n${foco.texto}` : null,
-      mapaPecas.size ? `PEÇAS DO ESTÚDIO:\n${[...mapaPecas].map(([id, p]) => `- #${id} ${mascarar(p.titulo)} (${p.estado})`).join('\n')}` : null,
+      mapaPecas.size ? `PEÇAS DO ESTÚDIO:\n${[...mapaPecas].map(([id, p]) => `- #peca${id} ${mascarar(p.titulo)} (${p.estado})`).join('\n')}` : null,
       achados.length ? `ARTIGOS DA AJUDA:\n${achados.map((a) => artigoParaContexto(a)).join('\n\n')}` : 'ARTIGOS DA AJUDA: nenhum ligado à pergunta.',
       historico.length ? `CONVERSA ATÉ AGORA:\n${historico.map((h: { autor: string; texto: string }) => `${h.autor}: ${mascarar(h.texto)}`).join('\n')}` : null,
       `PERGUNTA DO CORRETOR: ${pergunta}`,
@@ -168,9 +171,10 @@ assistenteRotas.post(
     const nomes = { contatos, pecas: new Map([...mapaPecas].map(([pid, p]) => [pid, mascarar(p.titulo)])) };
     const acao = d.acao && typeof d.acao === 'object' ? (d.acao as Record<string, unknown>) : {};
     const sub = typeof d.tela === 'string' && TELAS_APP[d.tela] ? d.tela : null;
+    // O corte em 2000 vem depois da troca: cortar no meio de uma marca viraria o número de outra pessoa.
     res.json({
       sem_ia: false,
-      resposta: respostaSegura(semNumerosInternos(texto(d.resposta, 2000), nomes)) || 'Não consegui montar uma resposta. Pode perguntar de outro jeito?',
+      resposta: respostaSegura(texto(semNumerosInternos(texto(d.resposta, 20_000), nomes), 2000)) || 'Não consegui montar uma resposta. Pode perguntar de outro jeito?',
       artigos: artigosDaResposta(achados, d.artigos),
       tela: sub ? { sub, nome: TELAS_APP[sub].nome } : null,
       acao: validarAcao({ ...acao, titulo: typeof acao.titulo === 'string' ? semNumerosInternos(acao.titulo, nomes) : acao.titulo }, { contatos, pecas: mapaPecas, agora, fuso }),

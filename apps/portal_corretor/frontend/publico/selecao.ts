@@ -66,12 +66,12 @@ const ESTADO_PROPOSTA: Partial<Record<PropostaPublica['estado'], string>> = {
 const primeiroNome = (nome: string | null | undefined) => String(nome ?? '').trim().split(/\s+/)[0] || 'o corretor';
 const SETA = html`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
 
-async function postar(url: string, corpo: unknown): Promise<{ ok: boolean; mensagem?: string }> {
+async function postar(url: string, corpo: unknown): Promise<{ ok: boolean; mensagem?: string; codigo?: string }> {
   try {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
     if (r.ok) return { ok: true };
     const d = await r.json().catch(() => ({}));
-    return { ok: false, mensagem: d.mensagem || (r.status === 404 ? 'Este link expirou. Peça um novo ao corretor.' : 'Não foi possível enviar agora.') };
+    return { ok: false, codigo: d.codigo, mensagem: d.mensagem || (r.status === 404 ? 'Este link expirou. Peça um novo ao corretor.' : 'Não foi possível enviar agora.') };
   } catch {
     return { ok: false, mensagem: 'Sem conexão. Tente de novo.' };
   }
@@ -666,6 +666,14 @@ export class PcPortalCliente extends LitElement {
       this.ofertando = null;
       this.propostaEnviada = negociacao;
       this.agendarReleituras();
+    } else if (r.codigo === 'PROPOSTA_INDISPONIVEL') {
+      // O imóvel saiu da carteira com a página aberta (#504): os botões saem já, e a releitura traz o resto.
+      // Marcar aqui vale mesmo se a releitura falhar; a frase fica no aviso.
+      this.confirmandoAceite = null;
+      this.ofertando = null;
+      this.mensagemEm = null;
+      this.portal = { ...this.portal, negociacoes: this.portal!.negociacoes.map((n: NegociacaoPublica) => (n.ref === negociacao ? { ...n, pode_agir: false, indisponivel: true } : n)) };
+      void this.carregar(true);
     }
   }
 

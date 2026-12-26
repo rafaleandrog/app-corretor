@@ -1286,7 +1286,7 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
         ${fala && !daFala ? citada : nothing}
         ${propostas.length
           ? lista([...propostas].reverse(), degrau)
-          : html`<urbi-prosa papel="dica">Nenhuma proposta ainda. Registre a oferta do cliente para começar.</urbi-prosa>`}
+          : html`<urbi-prosa papel="dica">Nenhuma proposta ainda.${d.imovel_removido ? '' : ' Registre a oferta do cliente para começar.'}</urbi-prosa>`}
       </urbi-stack>
     </urbi-card>`;
   }

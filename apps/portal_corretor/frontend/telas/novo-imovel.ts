@@ -5,6 +5,7 @@ import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import {
   caracteristicasDasFotos,
   juntarCaracteristicas,
+  listaDeCaracteristicas,
   obrigatoriosVazios,
   numeroEmTexto,
   rascunhoSemTipo,
@@ -361,7 +362,10 @@ class NovoImovel extends EventTarget {
   /** A IA preenche as características com o que as fotos mostram, enquanto o corretor não mexer no campo. */
   private sugerirDasFotos() {
     if (this.editados.has('caracteristicas')) return;
-    const juntas = juntarCaracteristicas(this.form.caracteristicas, this.sugeridasPelasFotos());
+    const sugeridas = this.sugeridasPelasFotos();
+    // Sugestão que o servidor cortaria (lista cheia) não entra: voltaria a cada releitura, e o "Confira" não acabaria.
+    const cabem = listaDeCaracteristicas(juntarCaracteristicas(this.form.caracteristicas, sugeridas));
+    const juntas = juntarCaracteristicas(this.form.caracteristicas, sugeridas.filter((s) => cabem.includes(s)));
     if (juntas !== this.form.caracteristicas) {
       this.form = { ...this.form, caracteristicas: juntas };
       this.sujo = true;
