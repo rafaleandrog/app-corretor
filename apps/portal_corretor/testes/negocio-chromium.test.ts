@@ -480,7 +480,9 @@ test('Oferta registrada à mão em `aguardando_cliente` pede decisão: cartão, 
     const w = window as any;
     const saida: any = {};
     for (const [nome, mais] of cs) {
-      w.negociar(1, { estado: 'aguardando_cliente', ...mais });
+      const { aMao, ...resto } = mais;
+      const d1 = w.negociar(1, { estado: 'aguardando_cliente', ...resto });
+      if (aMao) d1.propostas = d1.propostas.map((p: any, i: number) => (i === d1.propostas.length - 1 ? { ...p, canal: 'registro' } : p));
       await w.abrir(1);
       const d = w.decisao();
       saida[nome] = { titulo: d.titulo, botoes: d.botoes, texto: d.texto, sub: w.pagina().sub, selo: w.linhas('Rodadas')[0] };
@@ -488,8 +490,9 @@ test('Oferta registrada à mão em `aguardando_cliente` pede decisão: cartão, 
     return saida;
   }, casos);
   await noNegocio(t, async (pagina) => {
-    const r: any = await ver(pagina, [['ia', {}], ['corretor', { conduzida_por: 'corretor' }], ['ativa', { estado: 'ativa' }]]);
-    for (const nome of ['ia', 'corretor']) {
+    const r: any = await ver(pagina, [['ia', {}], ['corretor', { conduzida_por: 'corretor' }], ['ativa', { estado: 'ativa' }], ['gravada', { estado: 'aguardando_corretor', aMao: true }]]);
+    // A oferta que o corretor digitou passa a vez a ele (#497): o Negociador não "parou" em nada.
+    for (const nome of ['ia', 'corretor', 'gravada']) {
       assert.equal(r[nome].titulo, 'Ana Ribeiro ofereceu R$ 1.390.000', nome);
       assert.deepEqual(r[nome].botoes, ['*Levar ao proprietário', 'Nova contraproposta'], nome);
       assert.match(r[nome].sub, /a vez é sua/, nome);

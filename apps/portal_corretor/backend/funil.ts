@@ -458,7 +458,8 @@ async function passagens(dados: HelperDados) {
   return semSigilo(
     r.dados.map((n) => {
       const p = ultima.get(Number(n.id));
-      const motivo = n.conduzida_por === 'ia'
+      // A oferta que o corretor digitou à mão (#497) não é o Negociador passando a negociação.
+      const motivo = n.conduzida_por === 'ia' && !(p?.direcao === 'comprador' && p.canal === 'registro')
         ? pelaCota.has(Number(n.id))
           ? MOTIVO_LIMITE_DIARIO
           : `O Negociador passou a você${p?.direcao === 'comprador' ? `: oferta de ${reaisPt(Number(p.valor_c))}` : ''}`

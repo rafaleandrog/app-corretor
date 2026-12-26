@@ -150,3 +150,12 @@ test('o estado é o relido sob a trava: pausada no meio do caminho continua paus
     },
   );
 });
+
+test('no Início, a oferta à mão numa negociação da IA não diz que o Negociador a passou', () =>
+  cena(async ({ chamar, oferta, contra }) => {
+    await contra();
+    await oferta();
+    const r = await chamar('GET', '/inicio');
+    assert.equal(r.status, 200, JSON.stringify(r.corpo));
+    assert.match(r.corpo.passagens[0].motivo, /^Oferta de R\$\s?900\.000 esperando a sua resposta$/);
+  }));

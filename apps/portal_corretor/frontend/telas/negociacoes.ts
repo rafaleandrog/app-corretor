@@ -1160,7 +1160,7 @@ export class PcNegociacaoFoco extends ColunaDaNegociacao {
     } else if (momento === 'oferta') {
       titulo = `${d.contato_nome ?? 'O cliente'} ofereceu ${reaisCompactos(oferta!.valor_c)}`;
       corpo = html`<urbi-prosa>${this.porque(d, oferta!)}</urbi-prosa>
-        ${humano ? nothing : html`<urbi-prosa papel="secundario">${d.conduzida_por === 'ia' && d.estado === 'aguardando_corretor' ? 'O Negociador parou aqui: aceitar' : 'Aceitar'} a oferta é sempre decisão sua, e quem fecha é o proprietário.</urbi-prosa>`}`;
+        ${humano ? nothing : html`<urbi-prosa papel="secundario">${d.conduzida_por === 'ia' && d.estado === 'aguardando_corretor' && oferta!.canal !== 'registro' ? 'O Negociador parou aqui: aceitar' : 'Aceitar'} a oferta é sempre decisão sua, e quem fecha é o proprietário.</urbi-prosa>`}`;
       botoes = humano ? comoBotao(contra, true) : html`${comoBotao(levar[0], true)}${comoBotao(contra)}`;
       mais = [...pedirNoMenu, registrar];
     } else {
