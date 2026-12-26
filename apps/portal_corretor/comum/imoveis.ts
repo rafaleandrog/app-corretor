@@ -437,6 +437,16 @@ export function podeGerarDescricao(im: Record<string, unknown>): string | null {
 // ---------- Clientes que combinam (P06, direita) ----------
 
 const listaDoPerfil = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : typeof v === 'string' && v.trim() ? [v.trim().toLowerCase()] : []);
+/** Palavras sem acento nem maiúscula, separadas por um espaço; pontuação só separa. */
+const palavrasSemAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
+/**
+ * Região no bairro ou na cidade (#500). Com o acento como foi escrito, um trecho basta; o que só casa
+ * sem o acento tem de ser palavra inteira ("Guará" não combina com "Guarapari").
+ */
+const naRegiao = (regiao: string, lugar: string) => {
+  const r = palavrasSemAcento(regiao);
+  return lugar.toLowerCase().includes(regiao) || (!!r && ` ${palavrasSemAcento(lugar)} `.includes(` ${r} `));
+};
 const numeroDoPerfil = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
 
 /** Perfil de busca sem nenhum critério que `combina` leia: nada combina com ele (R5-N1). */
@@ -468,8 +478,8 @@ export function combina(perfil: unknown, im: Record<string, any>): string[] | nu
   }
   const regioes = lista(p.regioes);
   if (regioes.length) {
-    const lugar = [im.bairro, im.cidade].filter(Boolean).map((x) => String(x).toLowerCase());
-    if (!regioes.some((r) => lugar.some((l) => l === r || l.includes(r)))) return null;
+    const lugar = [im.bairro, im.cidade].filter(Boolean).map(String);
+    if (!regioes.some((r) => lugar.some((l) => naRegiao(r, l)))) return null;
     motivos.push('região');
   }
   const preco = num(im.preco_c);

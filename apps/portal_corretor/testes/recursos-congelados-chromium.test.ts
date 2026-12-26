@@ -322,7 +322,7 @@ test('ligado: entrar direto em /imoveis mostra a aba Empreendimentos com o total
   assert.ok(e.rotulosImoveis.includes('Empreendimentos (1)'), e.rotulosImoveis.join(' | '));
   assert.equal(e.chamadas.filter((c) => c === 'GET /empreendimentos').length, 1, e.chamadas.join('\n'));
   // Só o total: a carteira não é relida por causa do interruptor.
-  // As quatro leituras de `por_pagina=1` são só as contagens dos chips (Todos, Publicados, Rascunhos, Vendidos).
+  // As quatro leituras de `por_pagina=1` são só as contagens dos chips (Todos, Ativos, Rascunhos, Vendidos).
   assert.equal(e.chamadas.filter((c) => c.startsWith('GET /imoveis?') && !c.includes('por_pagina=1')).length, 1, e.chamadas.join('\n'));
 });
 
