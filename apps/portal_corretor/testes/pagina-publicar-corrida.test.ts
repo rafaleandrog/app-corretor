@@ -150,6 +150,48 @@ test('publicação lenta atravessada por tirar do ar e publicar: a vitrine fica 
   }
 });
 
+// As revogações não voltam com a transação: a falha no Atendente não pode devolver ao ar a página cujos
+// endereços de entrada já morreram.
+test('tirar do ar com falha ao revogar o Atendente: erro, mas a página fica fora do ar e publica de novo com endereços novos', async () => {
+  const amb = ambiente({ gerar: 0, revogar: 0, arquivo: 0 });
+  const banco = new BancoFalso(UNICOS);
+  let falhas = 1;
+  const shell = {
+    ...amb.shell,
+    revogarIngressoWh: async (a: { webhook: string; ingresso_id: number }) => {
+      if (a.webhook === 'atendente_site' && falhas-- > 0) throw new Error('plataforma fora');
+      return amb.shell.revogarIngressoWh(a);
+    },
+  };
+  const atendente = () => banco.linhas('atendente_site').find((l) => l.conta_id === 100)!;
+  const ids = () => ['ingresso_formulario_id', 'ingresso_clique_id', 'ingresso_sinal_id'].map((c) => pagina(banco, 100)[c]);
+  const urls = () => ['url_formulario', 'url_clique', 'url_sinal'].map((c) => pagina(banco, 100)[c]);
+  await comServidor(rotas, amb.A, banco, shell, async (chamar) => {
+    await preparar(chamar, 'joao-corretor');
+    assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
+    await banco.dados(100).criar('atendente_site', { chave: 'conta', ingresso_id: 900, url: 'https://corretor.exemplo/api/wh/portal_corretor/atendente_site_900', perguntas: [] });
+    const antigos = ids();
+
+    assert.equal((await chamar('POST', '/pagina/despublicar')).status, 500);
+    assert.deepEqual([...amb.revogados].sort(), [...antigos].sort(), 'os três da página foram revogados');
+    assert.equal(pagina(banco, 100).publicada_em, null, 'a página fica fora do ar');
+    assert.deepEqual([...ids(), ...urls()], [null, null, null, null, null, null], 'sem endereço de entrada');
+    assert.deepEqual(vitrine(banco, 100), [], 'vitrine vazia');
+    assert.equal(atendente().ingresso_id, 900, 'o Atendente guarda o ingresso para a nova tentativa');
+
+    // A trava foi solta: a publicação seguinte passa, com três endereços novos.
+    assert.equal((await chamar('POST', '/pagina/publicar')).status, 200);
+    assert.ok(pagina(banco, 100).publicada_em);
+    assert.ok(urls().every(Boolean));
+    for (const id of ids()) assert.ok(id && !antigos.includes(id) && !amb.revogados.has(id), `endereço revogado reaproveitado: ${id}`);
+    assert.deepEqual(vitrine(banco, 100), ['imovel', 'pagina']);
+
+    assert.equal((await chamar('POST', '/pagina/despublicar')).status, 200);
+    assert.ok(amb.revogados.has(900), 'a nova tentativa revoga o Atendente');
+    assert.deepEqual([atendente().ingresso_id, atendente().url], [null, null]);
+  });
+});
+
 // Publicar e tirar do ar juntos: qualquer que seja a ordem, a página, a vitrine e os endereços de
 // entrada concordam. Cada caso atrasa um lado diferente, partindo da página no ar ou fora dele.
 for (const noAr of [false, true]) {

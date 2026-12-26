@@ -356,8 +356,11 @@ paginaRotas.post(
   }),
 );
 
-/** Dentro da vez: revoga os endereços de entrada e grava a página fora do ar. */
-async function desligarPagina(req: Request, p: Linha | null): Promise<void> {
+/**
+ * Dentro da vez: revoga os endereços de entrada e grava a página fora do ar. A falha ao revogar o
+ * Atendente é devolvida, não lançada: lançar desfaria a gravação, e as revogações da página não voltam.
+ */
+async function desligarPagina(req: Request, p: Linha | null): Promise<{ falha: unknown } | null> {
   if (p) {
     // Fora do ar, o formulário, a contagem de cliques e a medição da página param de receber: os
     // endereços de entrada são revogados e nascem de novo na próxima publicação.
@@ -375,7 +378,12 @@ async function desligarPagina(req: Request, p: Linha | null): Promise<void> {
     await req.dados!.atualizar('paginas_corretor', p.id, { publicada_em: null, ingresso_formulario_id: null, url_formulario: null, ingresso_clique_id: null, url_clique: null, ingresso_sinal_id: null, url_sinal: null });
   }
   // O Atendente do site (#294) também para: o endereço dele é revogado e nasce de novo ao publicar.
-  await revogarIngressoAtendente(req, contaDoRequest(req));
+  try {
+    await revogarIngressoAtendente(req, contaDoRequest(req));
+    return null;
+  } catch (falha) {
+    return { falha };
+  }
 }
 
 paginaRotas.post(
@@ -383,10 +391,13 @@ paginaRotas.post(
   assincrono(async (req, res) => {
     const conta = contaDoRequest(req);
     const salva = await paginaDaConta(req.dados!, conta);
-    if (salva) await naVezDaPagina(req, Number(salva.id), desligarPagina);
+    let atendente: { falha: unknown } | null = null;
+    if (salva) atendente = await naVezDaPagina(req, Number(salva.id), desligarPagina);
     else await revogarIngressoAtendente(req, conta);
     // A vitrine segue a linha: sai tudo; se alguém publicou depois desta vez, fica o que foi publicado.
     await sincronizarTudo(req);
+    // A página já saiu do ar; o erro avisa que o Atendente ficou por revogar (tirar do ar de novo revoga).
+    if (atendente) throw atendente.falha;
     res.json(await visao(req));
   }),
 );
