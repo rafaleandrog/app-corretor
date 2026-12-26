@@ -25,7 +25,7 @@ import './frontend/publico/selecao';
 const agora = Date.now();
 const dia = 86400e3;
 const iso = (ms) => new Date(ms).toISOString();
-const corretor = { nome: 'Rafael Gualberto', creci: '12345-DF', telefone: '+5561999990000', cor: '#cc0000', foto_url: null };
+const corretor = { nome: 'Corretor Exemplo', creci: '12345-DF', telefone: '+5561999990000', cor: '#cc0000', foto_url: null };
 const ap = { codigo: 'IM-0001', titulo: 'Apartamento 3 quartos', tipo: 'apartamento', preco_c: 98000000, bairro: 'Sudoeste', cidade: 'Brasília', quartos: 3, area_util_m2: 110, vagas: 2, fotos: [], reacao: 'gostei', descricao: 'Nascente <b>andar alto</b>' };
 const ap2 = { ...ap, codigo: 'IM-0002', preco_c: 94000000, bairro: 'Noroeste', area_util_m2: 104, vagas: 1, reacao: null, titulo: 'Apartamento <img src=x onerror="window.invadiu=1"> 3 quartos' };
 const selecao = { titulo: 'Para a Juliana', mensagem: 'Separei estes dois <script>window.invadiu=1</script>', url_reacao: 'https://x/r', expira_em: iso(agora + 5 * dia), corretor, itens: [ap, ap2] };
@@ -165,18 +165,53 @@ test('Portal e Seleção no Miami, no Chromium: as regras medíveis e o que não
         }
         if (tela.nome === 'imóveis' || tela.nome === 'seleção') {
           assert.match(m.texto, /Gostei\s*Não é para mim\s*Quero visitar\s*Conversar sobre o preço/, `${onde}: as reações, com o preço (F23)`);
-          assert.match(m.texto, /Diga o que achou de cada um; Rafael ajusta a busca\./);
+          assert.match(m.texto, /Diga o que achou de cada um; Corretor ajusta a busca\./);
           assert.deepEqual(m.principais, ['Gostei'], `${onde}: só a reação dada fica preenchida`);
         }
         if (tela.nome === 'proposta') {
           assert.match(m.texto, /anunciado por R\$\s?980\.000/);
           assert.match(m.texto, /Você · ontem, .*R\$\s?900\.000/);
-          assert.match(m.texto, /Rafael · hoje, \d\d:\d\d · vale até \d+ \w+\s*R\$\s?955\.000/);
-          assert.match(m.texto, /O que você quer fazer\?\s*Aceitar R\$\s?955\.000\s*Fazer outra oferta\s*Falar com o Rafael/);
-          assert.match(m.texto, /Ao aceitar, Rafael confirma com o proprietário antes de fechar\./);
+          assert.match(m.texto, /Corretor · hoje, \d\d:\d\d · vale até \d+ \w+\s*R\$\s?955\.000/);
+          assert.match(m.texto, /O que você quer fazer\?\s*Aceitar R\$\s?955\.000\s*Fazer outra oferta\s*Falar com o Corretor/);
+          assert.match(m.texto, /Ao aceitar, Corretor confirma com o proprietário antes de fechar\./);
           assert.deepEqual(m.principais, ['Aceitar R$ 955.000'.replace(' 955', '\u00a0955')]);
         }
         await pagina.close();
+      }
+    }
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('Portal no Chromium: com o cliente podendo agir, "sua vez" e "com o corretor" mostram a mesma página (#497)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  // `aceitavel`: a última é do vendedor, como na proposta enviada; senão, a oferta do cliente registrada à mão é a última.
+  const PREPARAR = `window.preparar = (situacao, aceitavel) => { const n = portal.negociacoes[0]; n.situacao = situacao; if (!aceitavel && n.propostas.length === 4) n.propostas.push({ ...n.propostas[2], ref: 5, rodada: 3, valor_c: 93000000, estado: 'enviada' }); };`;
+  const pacote = await build({ stdin: { contents: ENTRADA + MEDIR + PREPARAR, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body><script>${pacote.outputFiles[0].text}</script></html>`;
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+    await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
+    for (const tela of ['', '#propostas']) {
+      await pagina.goto(`${ORIGEM}/portal_corretor/c?t=abc&tela=${tela.slice(1)}${tela}`);
+      for (const aceitavel of [true, false]) {
+        const [suaVez, comCorretor]: string[] = await pagina.evaluate(async (a: boolean) => {
+          const w = window as any;
+          const textos: string[] = [];
+          for (const situacao of ['sua_vez', 'com_o_corretor']) {
+            w.preparar(situacao, a);
+            textos.push(w.medir(await w.montar('pc-portal-cliente')).texto);
+          }
+          return textos;
+        }, aceitavel);
+        const onde = `${tela || 'entrada'}, ${aceitavel ? 'com' : 'sem'} proposta a aceitar`;
+        assert.match(suaVez, tela ? /O que você quer fazer\?/ : /Sua proposta/, onde);
+        if (tela && !aceitavel) assert.match(suaVez, /R\$\s?930\.000/, onde);
+        assert.equal(comCorretor, suaVez, onde);
+        assert.doesNotMatch(suaVez, /Sua vez de responder|Com o corretor/, onde);
       }
     }
   } finally {

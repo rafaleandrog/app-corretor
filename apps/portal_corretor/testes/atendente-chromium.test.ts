@@ -31,9 +31,9 @@ window.fetch = async (url, op) => {
   return new Response(JSON.stringify(r.corpo), { status: r.status, headers: { 'Content-Type': 'application/json' } });
 };
 const pagina = (o = {}) => ({
-  endereco: 'rafael', nome: 'Rafael Gualberto', creci: null, telefone: '+5561999990000', cor: '#0B5394', foto_url: null,
+  endereco: 'corretor', nome: 'Corretor Exemplo', creci: null, telefone: '+5561999990000', cor: '#0B5394', foto_url: null,
   url_formulario: '${URL_FORMULARIO}', tema_visual: 'classico',
-  atendente: o.desligado ? null : { ligado: true, saudacao: 'Olá! Sou o assistente do Rafael.', url: o.previa ? null : '${URL_ATENDENTE}', perguntas: [], limite_dia: 50 },
+  atendente: o.desligado ? null : { ligado: true, saudacao: 'Olá! Sou o assistente do Corretor.', url: o.previa ? null : '${URL_ATENDENTE}', perguntas: [], limite_dia: 50 },
   blocos: [{ tipo: 'contato', ativo: true, whatsapp: true, whatsapp_fixo: true, instagram: null }],
 });
 let dados = null;
@@ -71,7 +71,7 @@ test('#294 no Chromium: pílula só com o Atendente ligado, resposta com mini ca
     const erros: string[] = [];
     p.on('pageerror', (e: Error) => erros.push(e.message));
     await p.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
-    await p.goto(`${ORIGEM}/portal_corretor/p?c=rafael`);
+    await p.goto(`${ORIGEM}/portal_corretor/p?c=corretor`);
 
     // Desligado e prévia: nada de pílula.
     await p.evaluate(() => (window as any).montar({ desligado: true }));
@@ -94,7 +94,7 @@ test('#294 no Chromium: pílula só com o Atendente ligado, resposta com mini ca
       await (document.querySelector('pc-pagina-publica') as any).updateComplete;
       return raiz.querySelector('#aviso-privacidade')!.textContent;
     });
-    assert.match(aviso, /Se você usar o assistente, suas perguntas ficam guardadas para Rafael Gualberto poder te responder\./);
+    assert.match(aviso, /Se você usar o assistente, suas perguntas ficam guardadas para Corretor Exemplo poder te responder\./);
 
     // Abre o painel: cabeçalho, aviso, saudação e "Quero falar com".
     await p.evaluate(async () => {
@@ -107,10 +107,10 @@ test('#294 no Chromium: pílula só com o Atendente ligado, resposta com mini ca
       return { titulo: r.querySelector('.cabeca .titulo').textContent.trim(), linha: r.querySelector('.cabeca .linha').textContent.trim(), saudacao: r.querySelector('.bolha.atendente').textContent.trim(), falar: r.querySelector('.botao.contorno').textContent.trim(), w: caixa.width, h: caixa.height };
     });
     assert.deepEqual(painel, {
-      titulo: 'Assistente de Rafael Gualberto',
+      titulo: 'Assistente de Corretor Exemplo',
       linha: 'Respostas automáticas sobre os imóveis desta página. Não escreva dados pessoais aqui.',
-      saudacao: 'Olá! Sou o assistente do Rafael.',
-      falar: 'Quero falar com Rafael Gualberto',
+      saudacao: 'Olá! Sou o assistente do Corretor.',
+      falar: 'Quero falar com Corretor Exemplo',
       w: 390,
       h: 844,
     });
@@ -132,8 +132,8 @@ test('#294 no Chromium: pílula só com o Atendente ligado, resposta com mini ca
     assert.equal(envio.corpo.mensagem, 'Tem casa de 4 quartos?');
     assert.equal(envio.corpo.historico, undefined, 'primeira pergunta sem histórico');
     const falas = await p.evaluate(() => [...(window as any).raiz().querySelectorAll('.bolha, .mini')].map((b: any) => b.innerText.replace(/\s+/g, ' ').trim()));
-    assert.deepEqual(falas, ['Olá! Sou o assistente do Rafael.', 'Tem casa de 4 quartos?', 'Tem, sim: a casa no Jardim Botânico.', 'Casa 4 quartos Jardim Botânico R$ 1.450.000']);
-    assert.equal(await p.evaluate(() => (window as any).raiz().querySelector('.mini').getAttribute('href')), '/portal_corretor/p?c=rafael&i=IM-0001');
+    assert.deepEqual(falas, ['Olá! Sou o assistente do Corretor.', 'Tem casa de 4 quartos?', 'Tem, sim: a casa no Jardim Botânico.', 'Casa 4 quartos Jardim Botânico R$ 1.450.000']);
+    assert.equal(await p.evaluate(() => (window as any).raiz().querySelector('.mini').getAttribute('href')), '/portal_corretor/p?c=corretor&i=IM-0001');
 
     // 429: a frase certa. A segunda pergunta leva o histórico.
     await p.evaluate(async () => {
@@ -166,7 +166,7 @@ test('#294 no Chromium: pílula só com o Atendente ligado, resposta com mini ca
     const lead = await p.evaluate(() => (window as any).envios[2]);
     assert.equal(lead.url, URL_FORMULARIO);
     assert.deepEqual(lead.corpo, { consentimento: true, conversa: envio.corpo.conversa, mensagem: 'Pelo Atendente do site: E o IPTU?', nome: 'Carla Mendes', telefone: '61988887777' });
-    assert.match(await p.evaluate(() => (window as any).raiz().querySelector('.falas').textContent), /Pronto! Rafael Gualberto vai falar com você em breve\./);
+    assert.match(await p.evaluate(() => (window as any).raiz().querySelector('.falas').textContent), /Pronto! Corretor Exemplo vai falar com você em breve\./);
 
     // No computador, o painel fica no canto: 380 × 560.
     await p.setViewportSize({ width: 1280, height: 900 });

@@ -20,13 +20,13 @@ const ORIGEM = 'https://app.exemplo';
 const ENTRADA = `
 import './frontend/publico/pagina-publica';
 const pagina = (tema, creci) => ({
-  endereco: 'rafael', nome: 'Rafael Gualberto', creci, telefone: '+5561999990000', cor: '#0B5394', foto_url: null, url_formulario: null,
+  endereco: 'corretor', nome: 'Corretor Exemplo', creci, telefone: '+5561999990000', cor: '#0B5394', foto_url: null, url_formulario: null,
   tema_visual: tema,
   blocos: [
     { tipo: 'apresentacao', ativo: true, titulo: 'Encontre o imóvel certo comigo', texto: 'Atendo no Sudoeste.' },
     { tipo: 'imoveis', ativo: true, titulo: 'Imóveis à venda' },
     { tipo: 'formulario', ativo: true, titulo: 'Fale comigo' },
-    { tipo: 'contato', ativo: true, whatsapp: true, whatsapp_fixo: true, instagram: 'rafael.imoveis' },
+    { tipo: 'contato', ativo: true, whatsapp: true, whatsapp_fixo: true, instagram: 'corretor.imoveis' },
   ],
 });
 const casa = { codigo: 'IM-0001', titulo: 'Casa 4 quartos', tipo: 'casa', situacao: 'ativo', preco_c: 145000000, bairro: 'Jardim Botânico', cidade: 'Brasília', quartos: 4, area_util_m2: 320, vagas: 2, capa: null };
@@ -80,7 +80,7 @@ test('#290 no Chromium: tema no hospedeiro, cartão do corretor com CRECI só se
     const erros: string[] = [];
     pagina.on('pageerror', (e: Error) => erros.push(e.message));
     await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
-    await pagina.goto(`${ORIGEM}/portal_corretor/p?c=rafael`);
+    await pagina.goto(`${ORIGEM}/portal_corretor/p?c=corretor`);
 
     const ler = (tema: string | null, creci: string | null) =>
       pagina.evaluate(async ([tema, creci]: [string | null, string | null]) => {
@@ -106,10 +106,10 @@ test('#290 no Chromium: tema no hospedeiro, cartão do corretor com CRECI só se
       const r = await ler(tema, '12345');
       assert.equal(r.atributo, tema, `hospedeiro com tema="${tema}"`);
       fundos.set(tema, r.capaFundo);
-      assert.match(r.cartao!, /Rafael Gualberto/);
+      assert.match(r.cartao!, /Corretor Exemplo/);
       assert.match(r.cartao!, /Corretor\(a\) de imóveis · CRECI 12345/, `${tema}: CRECI no cartão`);
       assert.deepEqual(r.botoes, ['WhatsApp', 'Instagram', 'Enviar mensagem']);
-      assert.match(r.rodape!, new RegExp(`© ${ano} Rafael Gualberto · CRECI 12345`));
+      assert.match(r.rodape!, new RegExp(`© ${ano} Corretor Exemplo · CRECI 12345`));
       assert.equal(r.selo, tema === 'moderno', 'selo de preço sobre a foto só no Moderno');
     }
     assert.notEqual(fundos.get('minimalista'), fundos.get('classico'), 'Minimalista tem capa branca, não a da cor');
@@ -124,7 +124,7 @@ test('#290 no Chromium: tema no hospedeiro, cartão do corretor com CRECI só se
       assert.match(r.cartao!, /Corretor\(a\) de imóveis/);
       assert.doesNotMatch(r.cartao!, /CRECI/, `${tema}: cartão sem CRECI`);
       assert.doesNotMatch(r.rodape!, /CRECI/, `${tema}: rodapé sem CRECI`);
-      assert.match(r.rodape!, new RegExp(`© ${ano} Rafael Gualberto`));
+      assert.match(r.rodape!, new RegExp(`© ${ano} Corretor Exemplo`));
     }
 
     // O aviso de privacidade abre e fecha, com o nome do corretor.
@@ -146,8 +146,8 @@ test('#290 no Chromium: tema no hospedeiro, cartão do corretor com CRECI só se
     assert.equal(aviso.aberto.expandido, 'true');
     assert.equal(aviso.aberto.controla, 'aviso-privacidade');
     assert.match(aviso.aberto.texto!, /^Aviso de privacidade\. Os dados que você envia/);
-    assert.match(aviso.aberto.texto!, /vão só para Rafael Gualberto, corretor\(a\) de imóveis/);
-    assert.match(aviso.aberto.texto!, /fale com Rafael Gualberto pelo WhatsApp/);
+    assert.match(aviso.aberto.texto!, /vão só para Corretor Exemplo, corretor\(a\) de imóveis/);
+    assert.match(aviso.aberto.texto!, /fale com Corretor Exemplo pelo WhatsApp/);
     assert.equal(aviso.depois, 'false');
 
     // Bloco desligado: sem cartão (e o botão do WhatsApp sai junto).
@@ -202,7 +202,7 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
   if (!pw) return t.skip('Playwright não instalado neste ambiente');
   const { navegador, pagina, erros } = await abrirPagina(pw);
   try {
-    await pagina.goto(`${ORIGEM}/portal_corretor/p?c=rafael`);
+    await pagina.goto(`${ORIGEM}/portal_corretor/p?c=corretor`);
     const medir = (tema: string) =>
       pagina.evaluate(async (tema: string) => {
         const el = (window as any).montar(tema, '12345');
@@ -341,7 +341,7 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
     await pagina.setViewportSize({ width: 390, height: 844 });
 
     // Ficha do imóvel (?i=): capa no tema e o mesmo rodapé, com o aviso de privacidade.
-    await pagina.goto(`${ORIGEM}/portal_corretor/p?c=rafael&i=IM-0001`);
+    await pagina.goto(`${ORIGEM}/portal_corretor/p?c=corretor&i=IM-0001`);
     const ficha = await pagina.evaluate(async () => {
       const el = (window as any).montarFicha();
       await new Promise((r) => setTimeout(r, 50));
@@ -359,7 +359,7 @@ test('B1 geometria dos quatro temas a 390 px, da grade em 720/1440 px e da ficha
     });
     assert.equal(ficha.tema, 'moderno');
     perto(ficha.capaH, 280, 2, 'ficha no tema Moderno: capa');
-    assert.match(ficha.rodape!, /© \d{4} Rafael Gualberto · CRECI 12345/);
+    assert.match(ficha.rodape!, /© \d{4} Corretor Exemplo · CRECI 12345/);
     assert.ok(ficha.aviso, 'ficha: botão do aviso de privacidade no rodapé');
     assert.equal(ficha.h2, 'Casa 4 quartos');
     assert.deepEqual(erros, []);
