@@ -92,7 +92,7 @@ export function estadoErro({ mensagem = 'Não foi possível carregar agora.', ao
   </urbi-banner>`;
 }
 
-/** "Conectar"/"Reconectar" leva a Ajustes › Conexões (P12); o apelido abre a aba certa. */
+/** "Conectar"/"Reconectar" (P12) usa o endereço antigo `/ajustes/conexoes`, que a tabela de `enderecos.ts` leva a Ajustes › Instagram. */
 const reconectar = () => urbiVerso.navegarSub('/ajustes/conexoes');
 
 export function estadoTela(tipo: EstadoTela, op: OpcoesEstado = {}): TemplateResult {

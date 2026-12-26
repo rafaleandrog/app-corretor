@@ -434,7 +434,9 @@ importar de novo. Contatos importados entram
 
 ## Exportar
 
-**Exportar os dados** (na aba Dados da ficha, no cartão Privacidade) baixa todos os contatos ativos da conta em CSV para o Excel (separador `;`, acentos
+A planilha de contatos se baixa em três lugares, sempre a mesma: **Exportar a lista** (no **⋯** de Clientes),
+**Exportar os dados** (na aba Dados da ficha, no cartão Privacidade) e **Exportar contatos** (em Ajustes ›
+Privacidade). Ela traz todos os contatos ativos da conta, em CSV para o Excel (separador `;`, acentos
 preservados): nome, telefone, e-mail, papéis, temperatura, origem e campanha (por onde cada um chegou), próximo passo (o quê e quando) e
 data de cadastro. Células que começam como fórmula (`=`, `@`, ou `+`/`-` seguidos de texto) ganham um
 apóstrofo para o Excel não executá-las; telefones e números com sinal saem como estão.

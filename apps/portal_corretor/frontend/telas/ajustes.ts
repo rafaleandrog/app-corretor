@@ -3,7 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { UrbiVersoAPI } from '@urbiverso/sdk';
 import { ABAS_AJUSTES, ABAS_AJUSTES_IDS, ALIAS_CONECTAR_AGENTE, GRUPOS_AJUSTES, MENU_AJUSTES, OPCOES_ABA_AJUSTES, ehAbaAjustes, fraseDosAgentes, fraseDosAjustes, indicadorDe, itemDoMenu, linhaDeEstado, type AbaAjustes, type EstadoAjustes } from '../../comum/ajustes';
-import { abaDaUrl, abaNaUrl, avisoCreci, chamarApi, chamarFetch, contaDeTrabalho, gesto, mensagemDeErro } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, avisoCreci, baixarContatos, chamarApi, contaDeTrabalho, gesto } from '../apoio.js';
 import { filtrosDaUrl } from '../visual.js';
 import type { Cabecalho } from '../cabecalho.js';
 import { celular, moldura, telaInteira } from '../moldura.js';
@@ -291,17 +291,7 @@ export class PcAjustesPrivacidade extends LitElement {
     if (!this.vida.vivo()) return;
     this.exportando = true;
     try {
-      const r = await this.vida.esperar(chamarFetch('/contatos/exportar'));
-      if (!r.ok) throw new Error('A exportação falhou.');
-      const url = URL.createObjectURL(await this.vida.esperar(r.blob()));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'contatos.csv';
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      if (this.vida.encerrado(e)) return;
-      await urbiVerso.alertar({ titulo: 'Não foi possível exportar', mensagem: mensagemDeErro(e), tipo: 'erro' });
+      await baixarContatos(this.vida);
     } finally {
       this.exportando = false;
     }

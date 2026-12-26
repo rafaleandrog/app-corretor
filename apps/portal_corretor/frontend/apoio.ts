@@ -268,6 +268,26 @@ export function mensagemDeErro(e: unknown): string {
   return fraseDoErro(e);
 }
 
+/**
+ * Baixa a planilha de todos os contatos ativos da conta (`GET /contatos/exportar`), sem os filtros da tela: a mesma em
+ * Clientes (⋯), na ficha (Privacidade) e em Ajustes › Privacidade. A falha avisa; a conta trocada no meio, nada faz.
+ */
+export async function baixarContatos(vida: Gesto): Promise<void> {
+  try {
+    const r = await vida.esperar(chamarFetch('/contatos/exportar'));
+    if (!r.ok) throw new Error('A exportação falhou.');
+    const url = URL.createObjectURL(await vida.esperar(r.blob()));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'contatos.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    if (vida.encerrado(e)) return;
+    await urbiVerso.alertar({ titulo: 'Não foi possível exportar', mensagem: mensagemDeErro(e), tipo: 'erro' });
+  }
+}
+
 // ---------- Formulário que salva sem perder o digitado (issue #187) ----------
 //
 // O `urbiVerso.formulario` só coleta e fecha ao confirmar; a gravação é da app, depois do `await`. Quando o

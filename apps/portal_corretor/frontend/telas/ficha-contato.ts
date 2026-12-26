@@ -18,7 +18,7 @@ import { linkWhatsapp } from '../../comum/pagina';
 import { prazoCurto, type Prazo } from '../../comum/prazo';
 import { instanteEscolhido, quandoCurto, quandoDaTarefa } from '../../comum/tarefa';
 import { diaCivil, horaNoFuso } from '../../comum/fuso';
-import { abaDaUrl, abaNaUrl, chamarApi, chamarFetch, chip, contaDeTrabalho, ContaTrocada, seNaoContaTrocada, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, mensagemDeErro, noCelular, opcoes, opcoesChip, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil, type Acao, type Gesto } from '../apoio.js';
+import { abaDaUrl, abaNaUrl, baixarContatos, chamarApi, chip, contaDeTrabalho, ContaTrocada, seNaoContaTrocada, enviar, filtrosDaUrl, filtrosNaUrl, formularioEnviar, formularioQueSalva, duplicataDeContato, gesto, mensagemDeErro, noCelular, opcoes, opcoesChip, rotuloChip, ROTULO_MOTIVO_PERDA, ROTULO_PAPEL, ROTULO_TIPO_ATIVIDADE, lerPreparandoFunil, type Acao, type Gesto } from '../apoio.js';
 import type { AcaoCabecalho, Cabecalho } from '../cabecalho.js';
 import { DICA_IA_INDISPONIVEL, estadoDaFalha, estadoErro, estadoTela } from '../estados.js';
 import { registrarEdicao, soltarEdicao } from '../atalhos.js';
@@ -1417,7 +1417,7 @@ export class FichaContato {
           })}
       <urbi-prosa papel="dica">Exportar baixa a planilha com todos os seus contatos.</urbi-prosa>
       <urbi-linha quebrar>
-        <urbi-botao variante="secundario" icone="fa-solid fa-file-export" @click=${() => this.exportar()}>Exportar os dados</urbi-botao>
+        <urbi-botao variante="secundario" icone="fa-solid fa-file-export" @click=${() => baixarContatos(this.vida)}>Exportar os dados</urbi-botao>
         <urbi-botao variante="perigo" icone="fa-solid fa-trash" @click=${() => void this.remover()}>Remover o cliente</urbi-botao>
       </urbi-linha>
     </urbi-card>`;
@@ -1428,23 +1428,6 @@ export class FichaContato {
     return html`${this.cartaoCadastro()}${this.cartaoProcura()}
       <pc-selecoes-cliente parte="portal" .vida=${this.vida} .contatoId=${c.id} .nome=${c.nome} @mudou=${() => this.carregar()}></pc-selecoes-cliente>
       ${this.cartaoPrivacidade()}`;
-  }
-
-  /** Exportar (Privacidade): o CSV de contatos da conta, a rota que já existe (`GET /contatos/exportar`). */
-  private async exportar() {
-    try {
-      const r = await this.vida.esperar(chamarFetch('/contatos/exportar'));
-      if (!r.ok) throw new Error('A exportação falhou.');
-      const url = URL.createObjectURL(await this.vida.esperar(r.blob()));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'contatos.csv';
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      if (this.vida.encerrado(e)) return;
-      await urbiVerso.alertar({ titulo: 'Não foi possível exportar', mensagem: mensagemDeErro(e), tipo: 'erro' });
-    }
   }
 
   /** A principal: a faixa e as abas. Falha sem ficha na tela vira o estado do B1 (404 = "Não encontrado"). */
