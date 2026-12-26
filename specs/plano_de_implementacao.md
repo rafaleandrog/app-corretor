@@ -372,6 +372,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #500 | Proprietário por busca, região sem acento e "Ativos" na carteira | — | P | [x] #500, PR #519 |
 | QA #499 | Data que não existe, ano fora de faixa e id inválido são recusados com frase clara | — | P | [x] #499, PR #520 |
 | QA #505 (2) | Listas atualizadas depois da visita, frases de Para você, etiqueta na linha do cliente, Equipe, aviso da conta trocada, número de Avisos e o resto do girar | — | P | [x] PR 2 de 2 da #505, PR #521 |
+| QA #504 | Avisos que faltavam e textos que confundiam na negociação, na Página, no Novo imóvel e no Assistente | — | P | [x] #504, PR #522 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -390,10 +391,8 @@ Uma lista só; o que a rodada entregou saiu dela.
 
 **Defeitos e limites a tratar em issue própria**
 
-- **Oferta ou aceite pelo portal em negociação de imóvel já removido (#493):** não é gravado, o cliente não vê aviso e o corretor recebe em Para você o aviso sem o valor; o conserto é em `backend/publico.ts`. Só alcança negociação órfã de antes da #493.
 - **Negociação de cliente já removido (#493):** pela API, um negócio encerrado dele ainda aceita negociação nova ou reabertura (`criarNegociacao` em `backend/negociacao.ts` e o PATCH do negócio em `backend/crm.ts` não conferem o cliente). Brecha antiga.
 - **Rotinas e contagens com cliente removido antes da #493:** o lembrete de visita, a proposta vencendo, "visitas feitas" do Início e a fila dos agentes ainda usam o que ficou dele (`lembretes.ts`, `automacao.ts`, `numeros.ts`, `agentes-servico.ts`). Detalhe na #238.
-- **Negociação de imóvel removido (#493):** os botões de proposta continuam à vista e respondem 409; escondê-los é ajuste de tela.
 - **Página, endereços de entrada sem dono (#496):** se a plataforma falha no meio de publicar, os já gerados ficam ativos e sem registro no app; quando só o do Atendente falha, sobram os três da Página. Nenhum chega a ser publicado, e publicar de novo funciona.
 - **Página, falha no meio de tirar do ar (#496):** a página segue no ar com parte dos endereços de entrada revogada até tirar do ar de novo.
 - **Página, plataforma lenta (#496):** salvar ou tirar do ar espera a publicação em curso da mesma conta.
@@ -404,7 +403,6 @@ Uma lista só; o que a rodada entregou saiu dela.
 - **Ficha (R5-14):** a trilha dos agentes na ficha segue com o bloco B8.
 - **Ficha (R5-14):** `telas/ficha-contato.ts` importa funções de `negociacoes.ts` e lê `GET /negociacoes?contato_id=`.
 - **Importar (R5-15):** dois arquivos escolhidos em seguida valem pela leitura que terminar por último (painel, #238). "Cadastrar um cliente", no Início, passa pela Lista antes de abrir a janela.
-- **Página (R5-21):** com a Página fora do ar, "Editar a página" (`telas/pagina.ts`) abre só o endereço, porque o nome passou a Seu perfil.
 - **O que aciona o Negociador IA (#497):** a spec (10.9) e a doc dizem que a oferta registrada à mão o aciona; no código, só a feita no portal (`backend/publico.ts`). Falta o dono decidir qual vale.
 - **"A vez é de" para o negociador humano (#497):** a tabela de Negociações diz "Você" a ele sempre que a negociação espera o corretor, mesmo quando não é ele quem conduz (`vezDe`); a página da oferta registrada à mão já diz "a vez é do corretor".
 - **Oferta à mão anterior à #497:** a negociação gravada antes continua como "Cliente" na tabela até o próximo passo; a página já pede a decisão. Sem migração.
@@ -435,7 +433,6 @@ Uma lista só; o que a rodada entregou saiu dela.
 
 **Código congelado e sobras, para quando se mexer**
 
-- `telas/conversas.ts` diz "Anote o perfil de busca na ficha" e `telas/empreendimentos.ts` diz "Criar conteúdo".
 - Em `comum/` há exportações usadas só por teste (quadro antigo do Estúdio, `passoValido`, `passoSemRascunho`, `origensDoHoje`, `mostrarTudo`): sair pede apagar testes, um deles de isolamento; ficaram.
 - **Alvos de toque e foco na janela (#506):** dependem do shell (pedidos 50 e 51). Nada a fazer no app.
 - **Datas e vínculos, sobras da #499 (painel, #238):**
@@ -481,6 +478,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #504 (QA da rodada 5), índice #492 | Trava e avisos no mandato e na negociação; imóvel removido sem botão de proposta e, no portal, com a frase de que não valeu; Página fora do ar com dois botões; Novo imóvel diz que publicou e só grava o que veio da foto depois de mostrar; Assistente cita pelo nome, com marcas distintas de cliente e de peça no contexto da IA; "App" como autor automático único ("App fez sozinho"); a validade vencida é recusada sem o nome técnico do campo. Sem schema, manifesto nem versao | #522 | Os demais itens do índice #492 |
 | 26/12/2026 | #505, PR 2 (QA da rodada 5), índice #492 | Visita marcada na Conversa e tarefa nova atualizam as listas e o Funil; Para você diz o estado do item em andamento, conta pelo servidor e volta com um toque; etiqueta na linha do cliente no celular; Equipe volta ao gravado; aviso da conta trocada em outra aba; Nova peça mantém a busca ao girar; o número de Ajustes › Avisos grava inteiro. `GET /para-voce` ganha `resolvidas_hoje`; sem schema, manifesto nem `versao` | #521 | Seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #499 (QA da rodada 5), índice #492 | Data que não existe ou fora de 1900 a 2100 e id inválido dão 422, com frase para o corretor no próximo passo, na tarefa, na visita e no "Vale até"; a importação reprova só a linha; "Próximo passo combinado para <data>" no fuso da conta; etapa nova não começa com "__". Sem rota, schema, manifesto nem `versao` | #520 | Sobras nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #500 (QA da rodada 5), índice #492 | Campo de proprietário com busca no servidor (nome ou telefone) no Novo imóvel, na autorização e na ficha; a região do perfil combina sem acento, por palavra inteira, e os trechos de antes seguem; "Publicados" virou "Ativos" na carteira (vetável pelo dono, commit separado). Sem rota, schema, manifesto nem `versao` | #519 | Seguem os outros consertos do QA (#492) |
