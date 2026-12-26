@@ -75,6 +75,10 @@ const PREPARO = () => {
     return () => ((w.PRENDER = () => null), soltar());
   };
   w.fundo = (sel: string, n: any = w.app.shadowRoot): any[] => [...n.querySelectorAll('*')].flatMap((e: any) => [...(e.matches(sel) ? [e] : []), ...(e.shadowRoot ? w.fundo(sel, e.shadowRoot) : [])]);
+  w.irParaAba = async (id: string) => {
+    w.fundo('urbi-abas', w.achar('pc-ficha-contato-foco').shadowRoot)[0].dispatchEvent(new CustomEvent('urbi:aba-selecionar', { detail: { id }, bubbles: true, composed: true }));
+    await pausa(60);
+  };
   w.cartao = (titulo: string) => w.fundo('urbi-card').find((c: any) => c.getAttribute('titulo') === titulo);
   w.limpo = (e: any) => e.textContent.replace(/\s+/g, ' ').trim();
   /** As linhas da lista de um cartão, desenhadas como a `urbi-lista` faria. */
@@ -226,7 +230,7 @@ test('Ficha: envio recusado devolve o botão; girar o celular com o envio em voo
       w.antes = w.achar('pc-ficha-contato-foco');
       w.enviar(1);
       await w.ate(() => w.presos === 1);
-      // A lista que o cartão novo lê com o envio em voo ainda não o conhece.
+      // A lista que o cartão recriado (pela troca de aba, abaixo) lê com o envio em voo ainda não o conhece.
       w.ENVIADOS = {};
       return estado;
     });
@@ -234,16 +238,23 @@ test('Ficha: envio recusado devolve o botão; girar o celular com o envio em voo
     await pagina.setViewportSize({ width: 390, height: 844 });
     const r = await pagina.evaluate(async () => {
       const w = window as any;
-      await w.ate(() => w.achar('pc-ficha-contato-foco') !== w.antes && w.botoes().length === 2);
+      await w.ate(() => w.achar('pc-ficha-contato-foco') === w.antes && w.botoes().length === 2);
       const girado = w.estado();
+      // Girar não recria mais a ficha (#505); sair da aba e voltar recria os cartões, e o envio em voo segue valendo.
+      const cartao = w.fundo('pc-ficha-combinam')[0];
+      await w.irParaAba('atividade');
+      await w.irParaAba('imoveis');
+      await w.ate(() => w.fundo('pc-ficha-combinam')[0] && w.fundo('pc-ficha-combinam')[0] !== cartao && w.botoes().length === 2);
+      const recriado = w.estado();
       w.enviar(1);
       w.ENVIADOS = { 1: '2026-12-23T15:00:00Z' };
       w.soltar();
       await w.ate(() => w.botoes().length === 1 && w.ficha().s.enviando === null);
       await w.fundo('pc-ficha-combinam')[0].updateComplete;
-      return { girado, depois: w.estado(), enviados: w.enviados() };
+      return { girado, recriado, depois: w.estado(), enviados: w.enviados() };
     });
     assert.deepEqual(r.girado, [['Enviar Casa 1', true], ['Enviar Casa 2', false]]);
+    assert.deepEqual(r.recriado, r.girado);
     assert.deepEqual([r.depois, r.enviados], [[['Enviar Casa 2', false]], [1]]);
   });
 });
@@ -301,7 +312,7 @@ test('Ficha: girar o celular com o diálogo aberto: o que se grava depois relê 
       lidas[gesto] = await pagina.evaluate(async (valores: object) => {
         const w = window as any;
         const pausa = () => new Promise((ok) => setTimeout(ok, 300));
-        await w.ate(() => w.achar('pc-ficha-contato-foco') !== w.antes && w.cartao('Seleções'));
+        await w.ate(() => w.achar('pc-ficha-contato-foco') === w.antes && w.cartao('Seleções'));
         await pausa();
         const vistas: string[] = [];
         w.PRENDER = (m: string, c: string) => (vistas.push(`${m} ${c}`), null);
@@ -311,8 +322,8 @@ test('Ficha: girar o celular com o diálogo aberto: o que se grava depois relê 
         return ['GET /contatos/101/imoveis-que-combinam', 'GET /selecoes'].map((q) => vistas.filter((v) => v === q).length);
       }, valores);
     }
-    // [Combinam, Seleções]. Pelo cartão, o que saiu da tela relê a si mesmo, além do que está nela.
-    assert.deepEqual(lidas, { cartao: [1, 2], cabecalho: [1, 1], perfil: [1, 0] });
+    // [Combinam, Seleções]. Girar não recria a ficha (#505): o cartão que abriu o diálogo é o que está na tela, e relê uma vez.
+    assert.deepEqual(lidas, { cartao: [1, 1], cabecalho: [1, 1], perfil: [1, 0] });
   });
 });
 

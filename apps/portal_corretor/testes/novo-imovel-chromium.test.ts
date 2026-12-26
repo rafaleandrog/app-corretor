@@ -213,17 +213,17 @@ test('Novo imóvel no Chromium: uma página, três cartões, rascunho na primeir
     assert.equal(inicio.travado, false, 'as fotos vêm primeiro, sem pedir tipo e cidade');
     assert.equal(inicio.estilos, 0, 'sem CSS próprio');
 
-    // Estrutura (moldura.ts, D-155): urbi-3-colunas > 2 urbi-hospedeiro[expandir], o principal à esquerda e a lateral à direita.
+    // Estrutura (moldura.ts, D-155): pc-moldura > 2 urbi-hospedeiro[expandir], arranjados pelo urbi-3-colunas da sombra dele (#505), o principal à esquerda e a lateral à direita.
     const estrutura = await pagina.evaluate(() => {
       const q = (s: string) => document.querySelector(s);
-      const duas = q('#raiz > urbi-3-colunas') as HTMLElement;
-      const hosp = (slot: string) => q(`urbi-3-colunas > urbi-hospedeiro[slot="${slot}"][expandir]`) as HTMLElement | null;
+      const duas = q('#raiz > pc-moldura') as HTMLElement;
+      const hosp = (slot: string) => q(`pc-moldura > urbi-hospedeiro[slot="${slot}"][expandir]`) as HTMLElement | null;
       const lefts = ['esquerda', 'direita'].map((s) => hosp(s)?.getBoundingClientRect().left ?? NaN);
       return {
         filhos: [...(duas?.children ?? [])].map((f) => `${f.localName}[${f.getAttribute('slot')}]`),
         esquerda: [...(hosp('esquerda')?.children ?? [])].map((e) => e.localName),
         direita: [...(hosp('direita')?.children ?? [])].map((e) => e.localName),
-        largura: duas?.getAttribute('largura-esquerda'),
+        largura: duas?.shadowRoot?.querySelector('urbi-3-colunas')?.getAttribute('largura-esquerda'),
         dentro: lefts.every((l) => l >= 0 && l < window.innerWidth),
       };
     });

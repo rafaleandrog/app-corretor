@@ -179,7 +179,7 @@ const cadeia = (pagina: any, de: string) =>
     const w = window as any;
     let n: any = w.achar(document, de);
     const niveis: { tag: string; slot: string | null; expandir: boolean; papelFill: boolean }[] = [];
-    while (n && n.tagName !== 'URBI-3-COLUNAS' && n.tagName !== 'URBI-2X1') {
+    while (n && n.tagName !== 'PC-MOLDURA' && n.tagName !== 'URBI-2X1') {
       niveis.push({ tag: n.tagName.toLowerCase(), slot: n.getAttribute('slot'), expandir: n.hasAttribute('expandir'), papelFill: n.hasAttribute('papel-fill') });
       n = n.parentNode instanceof ShadowRoot ? n.parentNode.host : n.parentElement;
     }

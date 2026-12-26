@@ -359,6 +359,23 @@ export function partesDoAgente(a: AgenteTela): Parte[] {
   return partes;
 }
 
+/**
+ * O conteúdo de uma aba: com o respiro do hospedeiro no computador, sem ele no celular. O conteúdo é filho deste elemento
+ * e chega por `<slot>`: cruzar os 900 px troca só o invólucro, e o que foi digitado na aba continua. Declara o papel de
+ * hospedeiro de fluxo, como o `urbi-hospedeiro` que ele desenha: o `urbi-abas` dá a estrutura (ui.md § Papéis de UI).
+ */
+@customElement('pc-aba-ajustes')
+export class PcAbaAjustes extends LitElement {
+  connectedCallback() {
+    super.connectedCallback();
+    this.toggleAttribute('papel-host', true);
+  }
+
+  render() {
+    return celular() ? html`<urbi-stack><slot></slot></urbi-stack>` : html`<urbi-hospedeiro><slot></slot></urbi-hospedeiro>`;
+  }
+}
+
 // Ajustes › Agentes (#296; rodada 5, R5-22, roteiro § 7.2): os números do dia, os cinco cartões (a frase, o estado,
 // a chave onde a rota deixa e "Abrir") e o aviso de custo, sempre visível. "Abrir" troca a tela pela do agente
 // (`?agente=`), com Voltar "Agentes" no cabeçalho e só as partes que `GET /agentes` devolve para ele, em abas
@@ -624,9 +641,7 @@ export class PcAjustesAgentes extends ControlesDeAgente {
         ? this.conteudo(a, partes[0])
         : html`<urbi-abas .abas=${partes.map((id) => ({ id, label: ROTULO_PARTE[id] }))} ativa=${this.parte}
             @urbi:aba-selecionar=${(e: CustomEvent) => this.trocarParte(String(e.detail.id))}>
-            ${repeat(partes.filter((p) => this.visitadas.has(p)), (p) => p, (p) => (celular()
-              ? html`<urbi-stack slot=${p}>${this.conteudo(a, p)}</urbi-stack>`
-              : html`<urbi-hospedeiro slot=${p}>${this.conteudo(a, p)}</urbi-hospedeiro>`))}
+            ${repeat(partes.filter((p) => this.visitadas.has(p)), (p) => p, (p) => html`<pc-aba-ajustes slot=${p}>${this.conteudo(a, p)}</pc-aba-ajustes>`)}
           </urbi-abas>`;
     return keyed(a.modelo, html`<urbi-stack>${this.situacao(a)}${corpo}</urbi-stack>`);
   }

@@ -290,7 +290,7 @@ comPagina('Clientes › Lista: abas, uma fileira de filtros, tabela de cinco col
       fileiras: tela.querySelectorAll('urbi-chips-atalho').length,
       atalhos: (tela.querySelector('urbi-chips-atalho') as any).opcoes.map((o: any) => o.rotulo),
       selects: tela.querySelectorAll('urbi-select').length,
-      moldura: !!document.querySelector('urbi-3-colunas, urbi-2x1'),
+      moldura: !!document.querySelector('pc-moldura, urbi-2x1'),
       estilos: document.querySelectorAll('#raiz style, #raiz [style]').length + tela.querySelectorAll('style, [style]').length,
       acoes: w.cabecalho().acoes.map((x: any) => [x.rotulo, x.noMenu]),
     };
@@ -442,7 +442,7 @@ comPagina('Clientes › Funil: o quadro na largura toda, uma fileira, comissão 
       ana: w.itemDesenhado(kanban.render_item, kanban.itens[0]),
       detalhe: w.itemDesenhado(kanban.render_detalhe, kanban.itens[0]),
       hrefs: kanban.itens.map((n: any) => kanban.href_item(n)),
-      sobras: document.querySelectorAll('urbi-3-colunas, pc-ficha-contato-funil, urbi-kpi').length,
+      sobras: document.querySelectorAll('pc-moldura, pc-ficha-contato-funil, urbi-kpi').length,
       estilos: document.querySelectorAll('#raiz [style], #raiz style').length,
     };
   });

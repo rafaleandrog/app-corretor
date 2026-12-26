@@ -1,4 +1,5 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, LitElement, nothing, type TemplateResult } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
 
 // Moldura do Padrão B revista pela rodada 4 (D-155; `specs/layout/README.md` § 7, versão 3):
 //
@@ -13,7 +14,11 @@ import { html, nothing, type TemplateResult } from 'lit';
 //                                                era a terceira coluna (contexto) desce para dentro do foco,
 //                                                embaixo do centro. Sem lista: foco e contexto no `urbi-2x1`
 //     celular (≤ 900 px)                         UMA coluna: o `destaque`, o painel ativo (`painel`) e o
-//                                                resto embaixo, sem abas
+//                                                resto embaixo, sem abas (ou só um deles, com `soNoCelular`)
+//
+// Cruzar os 900 px (girar um tablet) NÃO recria as telas (#505): as colunas são filhas do `pc-moldura` e ficam onde
+// estão, com o que foi digitado; só o arranjo em volta delas, na sombra dele, troca de forma. Por isso as duas
+// larguras têm de passar o mesmo `lista` e o mesmo `centro`: template que muda com a largura é recriado.
 //
 // Por que o `urbi-3-colunas` e não o `urbi-2x1`: o `urbi-2x1` só tem presets de largura (`igual`, 15, 22 e
 // 30%; ui-componentes-layout.md § urbi-2x1), e o `urbi-3-colunas` aceita largura livre nas laterais
@@ -51,6 +56,8 @@ export interface OpcoesMoldura {
   rotulos?: { lista?: string; centro?: string; contexto?: string };
   /** Coluna aberta no celular (padrão: o centro). Clientes sem cliente escolhido abre na lista. */
   painel?: 'esquerda' | 'centro' | 'direita';
+  /** No celular, só este lado aparece (Ajustes: o menu é uma página e cada seção é outra). Padrão: os dois. */
+  soNoCelular?: 'lista' | 'centro';
 }
 
 /**
@@ -87,58 +94,94 @@ export function largurasDuasColunas(forma: FormaColunas = 'lista-foco'): { esque
 /** Celular (até 900 px, o corte dos primitivos): uma coluna só. O `index.ts` redesenha ao cruzar o corte. */
 export const celular = () => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 900px)').matches;
 
-/** Coluna com respiro, que enche e rola por dentro (o `urbi-hospedeiro` é o dono do respiro). */
-const coluna = (slot: string, conteudo: unknown) => html`<urbi-hospedeiro slot=${slot} expandir>${conteudo}</urbi-hospedeiro>`;
+/**
+ * Coluna com respiro (o `urbi-hospedeiro` é o dono dele). No computador enche e rola por dentro; empilhada no celular
+ * tem a altura do conteúdo, sem caixa de rolagem que corte a sombra dos cartões.
+ */
+const coluna = (slot: string, conteudo: unknown, enche = true) => html`<urbi-hospedeiro slot=${slot} ?expandir=${enche}>${conteudo}</urbi-hospedeiro>`;
 
-const temContexto = (op: OpcoesMoldura) => op.contexto !== undefined && op.contexto !== nothing;
+const vazio = (x: unknown) => x === undefined || x === nothing;
 /** O slot do container, quando a moldura mora numa aba. */
 const noSlot = (op: OpcoesMoldura) => op.slot ?? nothing;
-const destaque = (op: OpcoesMoldura) => op.destaque ?? nothing;
 
 /**
- * O foco das duas colunas: o destaque, o centro e, embaixo dele, o que era a coluna de contexto, como filhos DIRETOS
- * do `urbi-hospedeiro` da coluna. Assim o filho `expandir` (a ficha com a aba Conversa, o compositor fixo
- * embaixo) segue enchendo a altura, pela política de slot do hospedeiro (ui-componentes-layout.md); um
- * `urbi-stack` no meio quebraria a cadeia de altura.
+ * O arranjo das colunas: no computador, o `urbi-3-colunas` com a lista na `esquerda` e o foco na `direita`; no
+ * celular, um `urbi-hospedeiro` com as partes empilhadas. As colunas são filhas dele (light DOM) e chegam aos
+ * primitivos por `<slot>`: trocar de arranjo não as tira do documento. Quem hospeda a moldura lhe dá a estrutura e a
+ * altura pelo papel (`papel-fill` e `[expandir]`, ui.md § Papéis de UI), como nos outros componentes do app.
  */
-const foco = (op: OpcoesMoldura) => html`${destaque(op)}${centroEContexto(op)}`;
-const centroEContexto = (op: OpcoesMoldura) => html`${op.centro}${temContexto(op) ? op.contexto : nothing}`;
+@customElement('pc-moldura')
+export class PcMoldura extends LitElement {
+  @property({ attribute: false }) estreita = false;
+  @property({ attribute: false }) forma: FormaColunas = 'lista-foco';
+  @property({ attribute: false }) painel: 'esquerda' | 'direita' = 'direita';
+  @property({ attribute: false }) rotulos: { lista: string; foco: string } = { lista: 'Lista', foco: 'Foco' };
+  /** As partes que o celular mostra, de cima para baixo. */
+  @property({ attribute: false }) partes: readonly string[] = [];
 
-/** Celular: uma coluna, o destaque no topo, depois o painel ativo e o resto embaixo (nada some; não há abas). */
-function umaColuna(op: OpcoesMoldura): TemplateResult {
-  const lista = op.lista === undefined || op.lista === nothing ? nothing : op.lista;
-  // Sem `painel`, o padrão é o centro (OpcoesMoldura.painel): o foco vem primeiro.
-  const partes = op.painel === 'esquerda'
-    ? html`${lista}${centroEContexto(op)}`
-    : html`${centroEContexto(op)}${lista}`;
-  return html`<urbi-hospedeiro slot=${noSlot(op)} expandir>${destaque(op)}${partes}</urbi-hospedeiro>`;
+  connectedCallback() {
+    super.connectedCallback();
+    this.toggleAttribute('papel-fill', true);
+    this.toggleAttribute('expandir', true);
+  }
+
+  /**
+   * No celular o respiro é do hospedeiro de fora, e o de cada coluna zera, como em todo hospedeiro dentro de outro
+   * (ui-componentes-layout.md § urbi-hospedeiro, Aninhamento direto). O primitivo só se marca sozinho quando o pai é
+   * um `urbi-hospedeiro`; aqui há o `<slot>` no meio, e a moldura faz a marca.
+   */
+  protected updated() {
+    for (const c of this.children) if (c.localName === 'urbi-hospedeiro') c.toggleAttribute('aninhado', this.estreita);
+  }
+
+  render() {
+    if (this.estreita) return html`<urbi-hospedeiro expandir>${this.partes.map((p) => html`<slot name=${p}></slot>`)}</urbi-hospedeiro>`;
+    const l = largurasDuasColunas(this.forma);
+    return html`<urbi-3-colunas gap=${DUAS_COLUNAS.gap}
+      largura-esquerda=${l.esquerda} largura-direita=${l.direita}
+      painel-esquerda="principal" painel-direita="principal"
+      label-esquerda=${this.rotulos.lista} label-centro=${this.rotulos.foco} label-direita=${this.rotulos.foco}
+      painel-ativo=${this.painel}>
+      <slot name="esquerda" slot="esquerda"></slot>
+      <slot name="direita" slot="direita"></slot>
+    </urbi-3-colunas>`;
+  }
 }
 
-/** As duas colunas: a lista na `esquerda` e o foco na `direita`, com o `centro` vazio. */
-function duasColunas(op: OpcoesMoldura): TemplateResult {
-  const r = op.rotulos ?? {};
-  const l = largurasDuasColunas(op.forma);
-  return html`<urbi-3-colunas slot=${noSlot(op)} gap=${DUAS_COLUNAS.gap}
-    largura-esquerda=${l.esquerda} largura-direita=${l.direita}
-    painel-esquerda="principal" painel-direita="principal"
-    label-esquerda=${r.lista ?? 'Lista'} label-centro=${r.centro ?? 'Foco'} label-direita=${r.centro ?? 'Foco'}
-    painel-ativo=${op.painel === 'esquerda' ? 'esquerda' : 'direita'}>
-    ${coluna('esquerda', op.lista)}
-    ${coluna('direita', foco(op))}
-  </urbi-3-colunas>`;
+/** O que o celular mostra, na ordem: o destaque, o painel ativo (padrão: o centro) e o resto. */
+function partesDoCelular(op: OpcoesMoldura): string[] {
+  const ordem = op.painel === 'esquerda' ? ['esquerda', 'direita'] : ['direita', 'esquerda'];
+  const so = op.soNoCelular === 'lista' ? 'esquerda' : op.soNoCelular === 'centro' ? 'direita' : null;
+  const colunas = ordem.filter((p) => (so ? p === so : p !== 'esquerda' || !vazio(op.lista)));
+  return vazio(op.destaque) ? colunas : ['destaque', ...colunas];
 }
 
+/**
+ * A lista na `esquerda` e o foco na `direita`: o destaque, o centro e, embaixo dele, o que era a coluna de contexto, como
+ * filhos DIRETOS do `urbi-hospedeiro` da coluna. Assim o filho `expandir` (a ficha com a aba Conversa, o compositor
+ * fixo embaixo) segue enchendo a altura, pela política de slot do hospedeiro (ui-componentes-layout.md); um
+ * `urbi-stack` no meio quebraria a cadeia de altura. No celular o destaque sai do foco e vai para o topo da tela: é a
+ * única parte recriada ao cruzar o corte, por isso não leva campo de digitar.
+ */
 function colunas(op: OpcoesMoldura): TemplateResult {
+  const estreita = celular();
+  const d = op.destaque ?? nothing;
   if (op.lista === undefined) {
     // Sem lista, o destaque abre a direita (o contexto); sem direita, ou no celular, abre a tela.
-    const naDireita = op.contexto !== undefined && !celular();
+    const naDireita = op.contexto !== undefined && !estreita;
     return html`<urbi-2x1 slot=${noSlot(op)}>
-      ${coluna('esquerda', naDireita ? op.centro : html`${destaque(op)}${op.centro}`)}
-      ${op.contexto === undefined ? nothing : coluna('direita', naDireita ? html`${destaque(op)}${op.contexto}` : op.contexto)}
+      ${coluna('esquerda', html`${naDireita ? nothing : d}${op.centro}`)}
+      ${op.contexto === undefined ? nothing : coluna('direita', html`${naDireita ? d : nothing}${op.contexto}`)}
     </urbi-2x1>`;
   }
-  // Cruzar os 900 px troca de template e recria as telas (o `index.ts` redesenha ao cruzar o corte).
-  return celular() ? umaColuna(op) : duasColunas(op);
+  const r = op.rotulos ?? {};
+  return html`<pc-moldura slot=${noSlot(op)} .estreita=${estreita} .forma=${op.forma ?? 'lista-foco'}
+    .painel=${op.painel === 'esquerda' ? 'esquerda' : 'direita'} .rotulos=${{ lista: r.lista ?? 'Lista', foco: r.centro ?? 'Foco' }}
+    .partes=${partesDoCelular(op)}>
+    ${estreita && !vazio(d) ? coluna('destaque', d, false) : nothing}
+    ${coluna('esquerda', op.lista, !estreita)}
+    ${coluna('direita', html`${estreita ? nothing : d}${op.centro}${op.contexto ?? nothing}`, !estreita)}
+  </pc-moldura>`;
 }
 
 /** A moldura de uma tela do corretor. `atualizar` redesenha o app. */

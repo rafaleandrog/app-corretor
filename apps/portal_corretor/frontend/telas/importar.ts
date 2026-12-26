@@ -69,6 +69,8 @@ const estado = {
 };
 const ouvintes = new Set<() => void>();
 let geracaoPrevia = 0;
+// Cada arquivo escolhido é uma leitura nova: vale a última, não a que terminar por último (#495).
+let leitura = 0;
 // Cada entrada na tela é uma visita nova: resposta que chega depois dela (prévia ou importação) é da anterior.
 let visita = 0;
 
@@ -202,6 +204,7 @@ export class PcTelaImportar extends ColunaImportar {
     if ((id !== 'csv' && id !== 'vcard') || id === estado.fonte) return;
     if (estado.enviando) return this.requestUpdate();
     geracaoPrevia++;
+    leitura++;
     mudar({ fonte: id, arquivo: null, cabecalho: [], linhas: [], mapa: {}, previa: null, relatorio: null, parou: false });
   }
 
@@ -210,10 +213,13 @@ export class PcTelaImportar extends ColunaImportar {
     if (estado.enviando) return;
     const f = e.detail.arquivo as File | null;
     const v = visita;
-    mudar({ relatorio: null, parou: false });
-    if (!f) return mudar({ arquivo: null, previa: null });
+    const l = ++leitura;
+    geracaoPrevia++;
+    // O arquivo de antes sai já: enquanto o novo é lido, não há prévia nem Importar do anterior.
+    mudar({ arquivo: null, cabecalho: [], linhas: [], mapa: {}, previa: null, relatorio: null, parou: false });
+    if (!f) return;
     const bytes = new Uint8Array(await f.arrayBuffer());
-    if (v !== visita) return;
+    if (v !== visita || l !== leitura) return;
     // UTF-8 primeiro; se houver caractere inválido, o arquivo veio do Excel antigo em Latin-1.
     let texto = new TextDecoder('utf-8').decode(bytes);
     if (texto.includes('\uFFFD')) texto = new TextDecoder('windows-1252').decode(bytes);

@@ -412,7 +412,8 @@ Na principal:
    (Kenlo, Jetimob, Imobzi) entram depois de conferidos com uma exportação real do sistema. O modelo só pré-preenche as
    colunas; o que ele não encontra fica com a sugestão pelo nome do cabeçalho.
 2. O app lê o arquivo no navegador (UTF-8 ou o formato do Excel antigo) e aceita `;` ou `,`. Mostra
-   o nome do arquivo, quantas linhas e quantas colunas ele tem.
+   o nome do arquivo, quantas linhas e quantas colunas ele tem. Escolhendo outro arquivo, o anterior
+   sai na hora e vale o último escolhido.
 3. Sugere qual coluna é nome, telefone, e-mail, papel e observações; o corretor confere e muda. Sem a coluna do
    nome, a tela avisa e o botão fica desligado.
 4. **Prévia**: as 5 primeiras linhas como ficariam (nome com e-mail e papel, telefone e observações) e, para cada uma, **o que acontece**: novo
@@ -423,10 +424,10 @@ Na principal:
    contatos existentes, pulados e rejeitados (no lugar da Prévia), com a linha da planilha (contando o cabeçalho como
    linha 1) e o motivo de cada rejeição. Uma linha que esbarra no telefone de outro contato (por
    exemplo, cadastrado ao mesmo tempo) é rejeitada, e as demais seguem; o mesmo vale para uma linha
-   sem os campos do contato (vazia ou mal formada no arquivo). Contato criado sem temperatura na
-   planilha ganha a da regra, com o motivo, como no cadastro. **Baixar relatório** baixa
-   uma planilha com as linhas rejeitadas: o número da linha, o motivo e as células originais, para
-   corrigir e importar de novo. **Cancelar** limpa o arquivo e recomeça.
+   sem os campos do contato (vazia ou mal formada no arquivo). A tela não importa a temperatura, mesmo que a
+   planilha tenha essa coluna (como a que o app exporta): o contato novo ganha a da regra, com o
+   motivo, como no cadastro. **Baixar relatório** baixa uma planilha com as linhas rejeitadas: o
+   número da linha, o motivo e as células originais, para corrigir e importar de novo. **Cancelar** limpa o arquivo e recomeça.
 
 Na lateral:
 
@@ -434,6 +435,7 @@ Na lateral:
   das três opções, cada uma com a explicação: **Pular** (fica como está), **Completar** (preenche só
   os campos vazios) ou **Substituir** (a planilha substitui os dados). Coluna não mapeada não apaga nem troca nada: sem a coluna de papel,
   o contato existente fica com os papéis que tinha (o novo entra como comprador).
+  A temperatura de quem já existe não muda com a importação, em nenhuma das três opções.
 - **Consentimento**: contatos importados entram sem consentimento registrado (ver abaixo). A tela de importar avisa isso uma vez: "Contatos importados entram sem autorização registrada; registre na ficha de cada um."
 
 Limite de 2.000 linhas por vez, com quantas colunas a planilha tiver. Como a plataforma aceita no
@@ -445,7 +447,9 @@ importar de novo. Contatos importados entram
 
 ## Exportar
 
-**Exportar os dados** (na aba Dados da ficha, no cartão Privacidade) baixa todos os contatos ativos da conta em CSV para o Excel (separador `;`, acentos
+A planilha de contatos se baixa em três lugares, sempre a mesma: **Exportar a lista** (no **⋯** de Clientes),
+**Exportar os dados** (na aba Dados da ficha, no cartão Privacidade) e **Exportar contatos** (em Ajustes ›
+Privacidade). Ela traz todos os contatos ativos da conta, em CSV para o Excel (separador `;`, acentos
 preservados): nome, telefone, e-mail, papéis, temperatura, origem e campanha (por onde cada um chegou), próximo passo (o quê e quando) e
 data de cadastro. Células que começam como fórmula (`=`, `@`, ou `+`/`-` seguidos de texto) ganham um
 apóstrofo para o Excel não executá-las; telefones e números com sinal saem como estão.

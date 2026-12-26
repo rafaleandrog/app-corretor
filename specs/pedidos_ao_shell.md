@@ -338,15 +338,15 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 
 ## 40. Lacunas de UI confirmadas nas revisões dos PRs #310, #311 e #315 (#300)
 
-**Por quê:** todas conferidas no SDK 108 em 03/12/2026 (`ui-componentes-conteudo.md`); nenhuma existe, e as telas dos PRs #310, #311 e #315 (cartões, campo de valor, tela Agentes e colunas do funil) dependem delas.
+**Por quê:** conferidas de novo no SDK 131 (`ui-componentes-conteudo.md` e os tipos do pacote), na #506. O pedido nasceu no SDK 108, e parte dele já foi atendida ou contornada:
 
-- **`urbi-card` com variante tracejada e estado selecionado.** O doc lista só `titulo`, `icone`, `clicavel`, `[expandir]` e os slots `detalhe` e `acoes`. Os cartões "vazio / adicionar" (tracejado) e o item escolhido de uma lista (selecionado) pedem CSS do app.
-- **Máscara de moeda pt-BR no `urbi-input`.** O doc só tem `tipo` nativo (`number`, `text`…), sem formato; `formato="moeda"` existe só nos gráficos.
-- **Subtítulo de coluna no `urbi-kanban`.** `UrbiKanbanLista` aceita `id`, `label`, `icone?` e `contagem?` (texto que substitui o número do cabeçalho); não há subtítulo (ex.: soma do valor da coluna).
+- **`urbi-card` com variante tracejada: continua faltando.** O estado selecionado já existe desde o SDK 109 (`selecionavel`, `selecionado`, `desabilitado`, `motivo`) e os modelos da Página o usam (`frontend/telas/escolha-tema.ts`). `escolhaUnica` (`frontend/visual.ts`) ainda usa `clicavel` com o círculo no ícone: trocar é código do app, não depende do shell.
+- **Máscara de moeda pt-BR no `urbi-input` e no `urbi-input-numero`: continua faltando** (é o item b do pedido 44).
+- **Subtítulo de coluna no `urbi-kanban`: continua faltando** em `UrbiKanbanLista` (`id`, `label`, `icone?`, `contagem?`). Desde a #282 o quadro do funil já põe a soma da comissão no `contagem`, junto da quantidade (`frontend/telas/clientes-quadro.ts`), então nada da tela espera por isto.
 
-**Até lá:** cartão tracejado e selecionado: `urbi-card` (`clicavel`) como ele é, com o estado escolhido dito por `urbi-badge` e pelo círculo no ícone, como já faz `escolhaUnica` (`frontend/visual.ts`). `div` com estilo próprio não é paliativo: o `ui.md` do SDK (regra 5 de "O que nunca fazer", e "Registro de exceções") chama de violação o `<div>` + CSS no app sem linha no registro, e um cartão tracejado serve a outras telas, então o contrato o pede como primitivo. Só entra HTML próprio se for exceção nomeada (spec 11.9) com a linha no "Registro de exceções" no mesmo PR, e sem CSS estrutural (regras 6 e 10). Moeda: campo de texto com formatação feita pela app. Kanban: a soma da coluna pode ir no `contagem`, texto livre que substitui o número (ex.: "12 · R$ 1,2 mi"), ao custo de perder a contagem pura; o quadro do funil hoje passa só `id` e `label` (`frontend/telas/clientes-quadro.ts`, montagem de `listas`).
+**Até lá:** cartão tracejado: `urbi-card` como ele é, com o estado dito por `urbi-badge` e pelo ícone. `div` com estilo próprio não é paliativo (`ui.md`, regra 5 de "O que nunca fazer" e "Registro de exceções"); HTML próprio só como exceção nomeada (spec 11.9), com a linha no registro no mesmo PR. Moeda: número com "(R$)" no rótulo ou texto formatado pela app.
 
-**Proposta mínima:** `variante="tracejado"` e `selecionado` no `urbi-card`; `mascara="moeda"` no `urbi-input` (exibe `R$ 1.234,56`, emite o número em `urbi:input-change`); `subtitulo?: string` em `UrbiKanbanLista`, para mostrar a soma sem perder a contagem.
+**Proposta mínima:** `variante="tracejado"` no `urbi-card`; `mascara="moeda"` nos campos (exibe `R$ 1.234,56`, emite o número); `subtitulo?: string` em `UrbiKanbanLista`, para separar a soma da contagem.
 
 ## 41. A app criar os usuários de serviço dos agentes, por conta (D-141; arco #360, F1)
 
@@ -429,6 +429,22 @@ Com Início, Clientes, Imóveis e Ajustes em abas, a aba ativa precisa sobrevive
 **Até lá:** o corretor toca ou tabula até o campo.
 
 **Proposta mínima:** `focar-ao-abrir` no `urbi-modal`, como na janela, e `focar()` no `urbi-input`.
+
+## 50. O Tab percorre a tela atrás da janela aberta (T3-06, #506)
+
+**Por quê:** com "Novo cliente" aberta (um `urbi-modal`, `frontend/telas/novo-cliente.ts`), o foco fica no corpo da página e o Tab passa pelas abas, pela busca e pelos filtros da tela de trás, cerca de 10 toques até chegar aos campos (QA da rodada 5, T3). A seção do `urbi-modal` em `ui-componentes-layout.md` (SDK 131) não descreve foco preso; só a da `urbi-janela` dá a entender que há, ao dizer que ela, "ao contrário do `urbi-modal`", "não prende o foco". É diferente do pedido 49, que trata só do foco inicial.
+
+**Até lá:** o corretor clica ou toca no campo. O app não monta armadilha de foco própria.
+
+**Proposta mínima:** o `urbi-modal` prender o Tab enquanto estiver aberto, mesmo quando o foco ainda está no corpo da página, e o doc garantir isso, como já faz para o menu da mensagem do `urbi-feed` (`ui-componentes-conteudo.md`). Vale para todos os modais do app. A `urbi-janela` fica como está: é não modal, e nela o Tab sai para a página por contrato.
+
+## 51. Área de toque de 44 px nos primitivos, no celular (T3-07, #506)
+
+**Por quê:** no celular (QA da rodada 5, T3, shell 0.58.1) o alvo de toque mede de 29 a 34 px no `urbi-botao`, 36 px no `urbi-abas`, 31 px no voltar, 24 px nos chips e 20 px nas chaves (`urbi-toggle`), abaixo de 44 px. Os atalhos em texto do app ("mostrar os dois" no Negócio; "Mudar" e "Resolver" na ficha do imóvel; "Ver as 2 fotos") são `urbi-botao pequeno` e medem 25 px. O primitivo não tem prop que aumente só a área de toque: o `compacto` mantém a altura, e tirar o `pequeno` mudaria o desenho sem chegar a 44 px (`ui-componentes-conteudo.md`, § `urbi-botao`, SDK 131). CSS do app sobre o primitivo é violação (`ui.md`).
+
+**Até lá:** fica como está; nada muda na tela.
+
+**Proposta mínima:** em dispositivo de toque (`(hover: none)`), área clicável de 44 px sem mudar o desenho, como o gatilho do `urbi-reacoes` e o "⋮" do `urbi-feed` já fazem, em `urbi-botao` (inclusive `pequeno`), `urbi-abas`, `urbi-botao-voltar`, chips e `urbi-toggle`.
 
 ## Se o shell não puder atender 1 e 2 a tempo
 

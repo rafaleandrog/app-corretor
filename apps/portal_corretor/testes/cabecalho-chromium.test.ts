@@ -20,8 +20,9 @@ const TELAS: { endereco: string; titulo: string; acoes: string[]; mais?: string[
   { endereco: '/pagina', titulo: 'Página', acoes: [] },
   { endereco: '/numeros', titulo: 'Início', acoes: ['Mais ações'], mais: ['Exportar CSV'] },
   { endereco: '/numeros?relatorio=funil', titulo: 'Números', acoes: [], voltar: 'Conversão' },
-  { endereco: '/ajustes', titulo: 'Ajustes', acoes: [] },
-  // R5-21: no celular, a seção é uma página, com o nome dela e o Voltar "Ajustes".
+  // R5-21: no celular, a seção é uma página, com o nome dela e o Voltar "Ajustes". Aberto no computador, `/ajustes` já
+  // mostra Seu perfil, e estreitar mantém a seção (o menu aberto direto no celular: girar-tablet-chromium.test.ts).
+  { endereco: '/ajustes', titulo: 'Ajustes', noCelular: 'Seu perfil', acoes: [] },
   { endereco: '/ajustes?aba=agentes', titulo: 'Ajustes', noCelular: 'Agentes', acoes: [] },
 ];
 
@@ -80,6 +81,7 @@ test('cabeçalho igual: toda tela do corretor tem título, Buscar, Assistente e 
       await pagina.waitForTimeout(200);
       const m = await ler(pagina);
       assert.equal(m.titulo, tela.noCelular ?? tela.titulo);
+      assert.equal(m.voltar, tela.noCelular ? 'Ajustes' : tela.voltar, `${tela.endereco} no celular: voltar`);
       assert.deepEqual(m.acoes!.slice(-3), ['Buscar', 'Abrir o Assistente', 'Criar'], `${tela.endereco} no celular`);
       assert.deepEqual(m.soIcone.filter((n: string) => n !== 'Mais ações'), ['Buscar', 'Abrir o Assistente']);
       assert.deepEqual(m.mais, tela.mais ?? [], `${tela.endereco} no celular: os itens do ⋯`);

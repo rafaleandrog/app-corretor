@@ -16,15 +16,15 @@ type Linha = Record<string, any>;
 // Números (P10, spec 11.1 e 11.2; `/desempenho` é apelido, D-103) na moldura do Padrão B: os "Outros relatórios",
 // fora do menu. A Conversão mora na aba do Início (`telas/conversao.ts`); o gráfico por semana dela fica em Funil e
 // conversão.
-// - esquerda: os relatórios (Resumo · Funil e conversão · Origem dos contatos · Conteúdo · Negociação
-//   (D6, `GET /numeros/negociacao`)). Tempo de resposta, Mensageiro e Créditos só entram com os blocos 6
-//   e 7 (spec 11.1 P10; nada sem uso na versão corrente, spec 2.6 e 15.9, #182 item 9; D-87);
-// - centro: o relatório aberto (Funil e conversão sem outro na URL), com o título e os
-//   chips de período, Comparar e origem, e quatro números numa linha (`urbi-grid min="140px"`);
-// - direita: "O que melhorar" com [Ver os N clientes] (abre Clientes filtrado), as melhores origens
-//   e [Exportar CSV].
-// Os dados vivem no módulo (centro e direita leem a mesma resposta de `GET /numeros`); `aoAbrirNumeros`
-// relê a cada entrada e na troca de conta. Na URL: `?relatorio=` (o antigo `?item=` ainda vale),
+// Duas colunas iguais (forma `meio`):
+// - à esquerda, a lista dos relatórios (Funil e conversão · Resumo · Origem dos contatos · Conteúdo ·
+//   Negociação (D6, `GET /numeros/negociacao`)). Tempo de resposta, Mensageiro e Créditos só entram com os
+//   blocos 6 e 7 (spec 11.1 P10; nada sem uso na versão corrente, spec 2.6 e 15.9, #182 item 9; D-87);
+// - à direita, o relatório aberto (Funil e conversão sem outro na URL), com o título, os chips de período,
+//   Comparar e origem (a Negociação não filtra por origem) e, embaixo dele, "O que melhorar" com [Ver os N
+//   clientes] (abre Clientes filtrado), as melhores origens e [Exportar CSV].
+// Os dados vivem no módulo (o relatório e o que vem embaixo leem a mesma resposta de `GET /numeros`; o relatório
+// Negociação lê a de `GET /numeros/negociacao`); `aoAbrirNumeros` relê a cada entrada e na troca de conta. Na URL: `?relatorio=` (o antigo `?item=` ainda vale),
 // `?dias=`, `?origem=` e `?comparar=0`.
 
 const PERIODOS = [
