@@ -223,6 +223,8 @@ mais no Início, na agenda, em Conversas nem em Para você, e não entra nas con
   - Sem a IA liberada, a mensagem vem do texto do playbook ou do modelo do objetivo.
   - **Combinar próximo passo** define o passo combinado, que é nota sua e nunca aparece para o cliente, e o campo
     **Para o cliente** (opcional, até 120 letras), que aparece no topo do portal, por exemplo "Visita sábado às 10h".
+    No histórico do cliente entra "Próximo passo: <texto>"; combinado só o dia, "Próximo passo combinado para
+    31/12/2026", no fuso da conta.
 - **Tarefas:** as abertas; marcar a caixa conclui. Em **Nova tarefa**, escreva e aperte Enter: ela fica para hoje às 18h ou,
   passada a hora, amanhã às 9h, e o aviso diz para quando ficou. O ícone **Agendar** abre a janela com o cliente já
   escolhido: tarefa, ligação, reunião, retorno, mensagem ou visita. O que você cria para este cliente ali, no **Criar** ou
@@ -253,6 +255,17 @@ uma seleção para o cliente, o cartão se atualiza.
 - **Já enviado:** o imóvel continua na lista, com a data do último envio, avulso ou dentro de uma seleção.
 - **Limite:** até 20 imóveis, procurando em até 10.000 anunciados. Se sobrou imóvel sem olhar, a
   resposta avisa.
+
+## Datas e vínculos aceitos
+
+- **Datas:** o dia tem de existir e o ano ficar entre 1900 e 2100. Vale para o próximo passo, a tarefa, a visita, a
+  validade da proposta, o agendamento no Estúdio, os filtros de data do endereço, o período dos Números e o que os
+  agentes marcam. 31/02 é recusado, em vez de virar 3 de março; 29/02 passa nos anos bissextos. A recusa (422) diz o
+  campo e o formato.
+- **Data antiga:** a que já estava gravada fora dessa faixa continua aparecendo, e o cadastro continua editável
+  enquanto ela não mudar.
+- **Vínculos:** ao abrir negócio ou criar atividade, um número de cliente, negócio ou imóvel que não é um número de
+  cadastro é recusado (422). Sem o campo, ou vazio, fica sem vínculo.
 
 ## Negócios e funil
 
@@ -442,6 +455,8 @@ uma depois da outra, e soma os relatórios; a tela mostra "Enviando a parte N de
 falhar, o que já entrou fica, o relatório mostra até onde foi e o aviso diz a partir de qual linha
 importar de novo. Contatos importados entram
 **sem consentimento** e com origem "importação".
+
+Uma linha com data ruim é recusada e aparece no relatório; as outras entram.
 
 ## Exportar
 

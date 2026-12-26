@@ -20,7 +20,8 @@ export function quandoDaTarefa(escolha: 'hoje' | 'amanha', agora: Date, fuso?: s
 export function instanteEscolhido(dia: string, hora: string, fuso?: string): Date | null {
   const h = /^(\d{1,2}):(\d{2})$/.exec(hora.trim());
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !h || Number(h[1]) > 23 || Number(h[2]) > 59) return null;
-  const d = new Date(instanteNoDia(dia, Number(h[1]), fuso).getTime() + Number(h[2]) * 60_000);
+  // Ano de um ou dois dígitos ("0026"): `Date.UTC` o leria como 1926. Vai como foi escrito, e a rota recusa (#499).
+  const d = dia < '0100' ? new Date(`${dia}T${h[1].padStart(2, '0')}:${h[2]}:00Z`) : new Date(instanteNoDia(dia, Number(h[1]), fuso).getTime() + Number(h[2]) * 60_000);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
