@@ -366,6 +366,7 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #497 | Oferta registrada à mão devolve a vez ao corretor | — | P | [x] #497, PR #513 |
 | QA #493 | Remover cliente ou imóvel não deixa pendência viva | — | M | [x] #493, PR #514 |
 | QA #501 | Estúdio: texto longo recusado, aprovação única | — | P | [x] #501, PR #515 |
+| QA #495 | Importar: a rota guarda a temperatura como escolha do corretor, e vale o último arquivo escolhido | — | P | [x] #495, PR #517 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
@@ -375,6 +376,7 @@ Uma lista só; o que a rodada entregou saiu dela.
 
 **Com o dono**
 
+- **Temperatura na importação (#495), decisão do dono:** incluir a coluna Temperatura na tela Importar; o CSV que o app exporta já a tem e hoje ela é ignorada ao importar. A rota já guarda a temperatura como escolha do corretor. É mudança de tela.
 - **Testar** pelo `specs/roteiro_teste_rodada5.md` (na homologação, assim que a versão de teste da rodada 5 estiver instalada; em produção, só depois da release, que é por ordem dele).
 - **Estado da Arte, M4:** o "Pronto quando" não cobre o imóvel por link; o dono decide se entra.
 - **R5-N4 (#452):** falta testar o link com anúncios reais na instância. A contagem das leituras fica em memória (reinício zera).
@@ -469,6 +471,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #495 (QA da rodada 5), índice #492 | A temperatura que chega à rota de importação é gravada como escolha do corretor (Completar preserva a dele; Substituir vence); a tela não a envia; dois arquivos em seguida mostram o último. Sem rota, schema, manifesto nem `versao` | #517 | O dono decide a coluna Temperatura na tela Importar (pendências da fase 1.9); seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #501 (QA da rodada 5), índice #492 | Estúdio: texto acima do limite é recusado com o tamanho (422) e a legenda tem contador; a aprovação só vale sobre a peça checada (409 `PECA_MUDOU`, um evento) e não desfaz edição; a legenda da IA cabe com as hashtags; "Mudar o horário" já avisava. Sem rota, schema, manifesto nem `versao` | #515 | Sobras do Estúdio nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #493 (QA da rodada 5), índice #492 | Remover o cliente cancela atividades, arquiva a conversa e encerra decisões numa transação só; órfãos antigos somem das leituras e contagens; imóvel em negociação dá 409 com atalho; negociação órfã diz "Imóvel removido", recusa proposta e pode ser encerrada. Sem rota, schema nem `versao`; o manifesto só muda duas descrições | #514 | Quatro pendências na fase 1.9; segue o índice #492 |
 | 26/12/2026 | #497 (QA da rodada 5), índice #492 | A oferta do cliente registrada à mão, com a negociação esperando por ele, passa a `aguardando_corretor`: tabela, "Aguardando você", Início e ficha concordam com a página; portal sem mudança para o cliente; o selo do mandato cita o corretor para o negociador humano; Nova proposta percebe a troca de ficha. Sem rota, schema, manifesto nem `versao` | #513 | Sobras nas pendências da fase 1.9; seguem os outros consertos do QA (#492) |
