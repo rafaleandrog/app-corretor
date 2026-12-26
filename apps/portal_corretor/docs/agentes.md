@@ -340,8 +340,9 @@ agora (já feita ou decidida, ainda sendo lida ou preparada por um agente, ou n�
 está mais aqui. No alto ficam **Início** para voltar, o título
 e a frase de estado ("4 esperam sua decisão. Os agentes resolveram 11 sozinhos hoje."; o que foi desfeito não
 conta). No computador, as duas listas ficam à esquerda e o item escolhido, à direita. No celular a tela é só as
-listas: tocar num item abre a página dele, e **Para você**, no alto, devolve a lista onde você estava. Decidido o
-item, a lista volta sozinha, e o Voltar seguinte sai de Para você.
+listas: tocar num item abre a página dele, e **Para você**, no alto, devolve a lista onde você estava. Enviada
+ou descartada a decisão, a lista volta sozinha, e o Voltar seguinte sai de Para você; **Eu assumo a conversa** abre a
+ficha do cliente.
 
 - **Esperam sua decisão · N**: uma linha por decisão, com o agente, o título, o resumo e o prazo ("vence hoje,
   18h", "atrasado"). A ordem é a mesma da lista **Para você** do Início, salvo quando o Início não responde (acima).

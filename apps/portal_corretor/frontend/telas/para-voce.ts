@@ -53,6 +53,8 @@ declare const urbiVerso: UrbiVersoAPI;
 export const FEITAS_VISIVEIS = 3;
 /** Quanto a ordem do Início pode atrasar a tela, contado junto com a leitura de `/para-voce`. */
 export const LIMITE_ORDEM_MS = 1500;
+/** Quanto se espera o `popstate` de um `history.back()`. */
+const LIMITE_VOLTA_MS = 600;
 
 interface Dados extends DadosParaVoce {
   passagens: PassagemPendente[];
@@ -69,10 +71,10 @@ const estado = {
   pedindo: false,
   verTodas: false,
   /**
-   * Celular: a linha tocada e a altura em que estava, para o Voltar devolver a lista na mesma rolagem; `entradas`: o
-   * tamanho do histórico com o item aberto, que diz se a entrada de trás ainda é a lista.
+   * Celular: a linha tocada e a altura em que estava, para o Voltar devolver a lista na mesma rolagem; `daLista`: o
+   * item na tela foi aberto por ela e nada mais foi navegado, então a entrada de trás é a lista.
    */
-  volta: null as { id: number; conta: number | null; topo: number; entradas: number } | null,
+  volta: null as { id: number; conta: number | null; topo: number; daLista: boolean } | null,
   /**
    * O item do `?item=` que não está nas listas carregadas (já decidido, ou além das 200): lido à parte por
    * `GET /para-voce/:id`, da conta em que foi pedido. `ausente` = 404 (de outra conta ou apagado).
@@ -88,6 +90,8 @@ export function aoAbrirParaVoce() {
   estado.carga = marcarEntrada(estado.carga);
   // Voltando de um item (celular), a lista fica como estava.
   if (!estado.volta) estado.verTodas = false;
+  // Qualquer entrada na tela: já não se sabe o que há atrás no histórico (o tamanho dele para no teto do navegador).
+  else estado.volta.daLista = false;
 }
 
 function trocarDeConta() {
@@ -185,17 +189,26 @@ function continuaEm(id: number) {
 
 /**
  * Sai do item já decidido para as listas. Celular, vindo da lista: volta à entrada dela, senão ficariam duas iguais no
- * histórico e o Voltar seguinte não sairia do lugar (#505). Vindo de um link, ou no computador, só tira o `?item=`.
- * Diz se voltou.
+ * histórico e o Voltar seguinte não sairia do lugar (#505). Nos outros casos (link, aviso, computador), só tira o
+ * `?item=`; também se o `popstate` da volta não vier a tempo. Diz se voltou.
  */
 async function sairDoItem(id: number): Promise<boolean> {
   if (urbiVerso.subRota() !== '/para-voce' || itemDaUrl() !== String(id)) return false;
   const v = estado.volta;
-  if (!noCelular() || v?.id !== id || v.entradas !== history.length) return itemNaUrl(null), false;
-  const voltou = new Promise((ok) => window.addEventListener('popstate', ok, { once: true }));
+  if (!noCelular() || v?.id !== id || !v.daLista) return itemNaUrl(null), false;
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  let chegou = () => {};
+  const voltou = new Promise<boolean>((ok) => {
+    chegou = () => ok(true);
+    window.addEventListener('popstate', chegou);
+    relogio = setTimeout(ok, LIMITE_VOLTA_MS, false);
+  });
   history.back();
-  await voltou;
-  return true;
+  const ok = await voltou;
+  clearTimeout(relogio);
+  window.removeEventListener('popstate', chegou);
+  if (!ok && urbiVerso.subRota() === '/para-voce' && itemDaUrl() === String(id)) itemNaUrl(null);
+  return ok;
 }
 
 /** Decidir em voo: um gesto da conta em que o cartão foi clicado; trocada a conta, termina calado. */
@@ -380,9 +393,10 @@ function deVolta(id: number) {
 
 /** Celular: tocar abre o item como página, numa entrada nova do histórico. */
 function abrirPagina(id: number, topo: number, atualizar: () => void) {
-  estado.volta = { id, conta: contaDeTrabalho(), topo, entradas: 0 };
+  estado.volta = { id, conta: contaDeTrabalho(), topo, daLista: false };
   irParaComQuery(`/para-voce?item=${id}`);
-  estado.volta.entradas = history.length;
+  // Depois da navegação, que é ela mesma uma entrada na tela e apagaria a marca.
+  if (estado.volta) estado.volta.daLista = true;
   atualizar();
 }
 

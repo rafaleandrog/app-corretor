@@ -193,7 +193,9 @@ abordagem** enquanto faltar alguma das três temperaturas; quando ela já tem al
 Em **Ajustes › Avisos** (não mais em Funil e abordagens), a seção **Regras prontas**: cinco regras fixas que você liga e desliga,
 uma por linha, com o interruptor, o número de dias (ou de horas, na visita) quando a regra tem um, e a
 linha do último disparo ("Último disparo: hoje, 9:12 · 14 nos últimos 30 dias", ou "Ainda não disparou").
-Cada mudança grava na hora. Não é um construtor de fluxos: as regras criam **tarefas e avisos no Início** e
+O liga e desliga grava na hora. O número digitado grava quando você sai do campo ou aperta Enter (as setas do
+campo gravam na hora); sair da tela também grava. Se a gravação falhar, o app avisa e o campo volta ao
+número gravado. Não é um construtor de fluxos: as regras criam **tarefas e avisos no Início** e
 **nada é enviado ao cliente sozinho**.
 
 | Regra | Quando dispara | O que faz | Padrão |

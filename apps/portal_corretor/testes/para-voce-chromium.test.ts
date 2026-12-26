@@ -804,3 +804,62 @@ test('No celular, o item reaberto por outro caminho não volta para a tela errad
     await navegador.close();
   }
 });
+
+/** No celular: descarta a decisão aberta, confirmando. */
+const descartarAberta = (pagina: any) => pagina.evaluate(() => {
+  (window as any).confirmarResposta = true;
+  (window as any).todos('urbi-dropdown-item').find((i: Element) => i.textContent?.trim() === 'Descartar').dispatchEvent(new CustomEvent('urbi:dropdown-select'));
+});
+const onde = (pagina: any): Promise<string> => pagina.evaluate(() => location.pathname.replace('/portal_corretor', '') + location.search);
+
+test('No celular, com o histórico no teto do navegador, só volta uma entrada quem veio da lista (#505)', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  for (const reaberto of [false, true]) {
+    const { navegador, pagina } = await montar(pw, { largura: 390 });
+    try {
+      const navegar = async (s: string) => (await pagina.evaluate((x: string) => (window as any).urbiVerso.navegarSub(x), s), await pagina.waitForTimeout(100));
+      await pagina.evaluate(() => { for (let i = 0; i < 60; i++) history.pushState(null, '', '/portal_corretor/para-voce'); });
+      const teto = await pagina.evaluate(() => history.length);
+      await navegar('/ajustes');
+      await navegar('/para-voce');
+      await pagina.evaluate(() => (window as any).desenharListas());
+      await tocar(pagina, 12);
+      await pagina.waitForTimeout(100);
+      if (reaberto) {
+        await navegar('/clientes');
+        await navegar('/para-voce?item=12');
+      }
+      assert.equal(await pagina.evaluate(() => history.length), teto, 'o tamanho já não muda');
+      await descartarAberta(pagina);
+      await pagina.waitForTimeout(300);
+      assert.equal(await onde(pagina), '/para-voce', `reaberto: ${reaberto}`);
+      await pagina.evaluate(() => history.back());
+      await pagina.waitForTimeout(100);
+      assert.equal(await onde(pagina), reaberto ? '/clientes' : '/ajustes', `reaberto: ${reaberto}`);
+    } finally {
+      await navegador.close();
+    }
+  }
+});
+
+test('No celular, sem o popstate da volta, a lista aparece e outra decisão pode ser tomada', async (t) => {
+  const pw = playwright();
+  if (!pw) return t.skip('Playwright não instalado neste ambiente');
+  const { navegador, pagina } = await montar(pw, { largura: 390 });
+  try {
+    await pagina.evaluate(() => { history.back = () => {}; });
+    for (const [n, id] of [[1, 12], [2, 11]] as const) {
+      await pagina.evaluate(() => (window as any).desenharListas());
+      await tocar(pagina, id);
+      await pagina.waitForTimeout(100);
+      await descartarAberta(pagina);
+      await pagina.waitForTimeout(1000);
+      assert.equal(await onde(pagina), '/para-voce', `decisão ${n}`);
+      assert.match(await textoDaTela(pagina), /Esperam sua decisão/, `decisão ${n}`);
+      assert.equal(await pagina.evaluate(() => (window as any).chamadas.filter((c: any) => c.metodo === 'POST').length), n);
+    }
+  } finally {
+    await navegador.close();
+  }
+});

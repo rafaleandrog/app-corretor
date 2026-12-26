@@ -114,9 +114,12 @@ test('Lista de clientes no celular: a etiqueta de temperatura está na mesma lin
         w.lit(lista.render_item(lista.itens[0]), c);
         const etiqueta = [...c.querySelectorAll('urbi-badge')].find((b) => /quente/i.test(b.textContent ?? ''));
         const nome = [...c.querySelectorAll('urbi-prosa')].find((p) => p.textContent === lista.itens[0].nome);
-        return { etiqueta: !!etiqueta, junto: !!nome && !!etiqueta && nome.parentElement!.localName === 'urbi-linha' && nome.parentElement!.contains(etiqueta) };
+        const junto = !!nome && !!etiqueta && nome.parentElement!.localName === 'urbi-linha' && nome.parentElement!.contains(etiqueta);
+        // Sem caber, a linha do nome quebra: prazo e selo descem, ainda antes do apoio, sem espremer o nome.
+        const quebra = junto && nome!.parentElement!.hasAttribute('quebrar') && nome!.parentElement!.nextElementSibling?.getAttribute('papel') === 'secundario';
+        return { etiqueta: !!etiqueta, junto, quebra };
       });
-      assert.deepEqual(r, { etiqueta: true, junto: true }, `${width}`);
+      assert.deepEqual(r, { etiqueta: true, junto: true, quebra: true }, `${width}`);
     } finally {
       await navegador.close();
     }

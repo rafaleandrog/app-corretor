@@ -23,12 +23,12 @@ export function prazo(p: Prazo | null, { hojeAlerta = false }: { hojeAlerta?: bo
 
 /**
  * Celular: quem é, com o prazo e o selo na linha do nome, e uma linha de apoio. Embaixo do apoio, o selo encostava no
- * separador e parecia da linha seguinte (#505).
+ * separador e parecia da linha seguinte (#505). Sem caber junto do nome, prazo e selo descem, antes do apoio.
  */
 export const linhaNoCelular = (nome: string, apoio: string, fim: unknown, marca: unknown = nothing): TemplateResult => html`<urbi-linha alinhar="centro" ${marca}>
   <urbi-avatar nome=${nome} tamanho="32"></urbi-avatar>
   <urbi-stack expandir>
-    <urbi-linha alinhar="centro" justificar="entre"><urbi-prosa>${nome}</urbi-prosa><urbi-linha alinhar="centro">${fim}</urbi-linha></urbi-linha>
+    <urbi-linha alinhar="centro" justificar="entre" quebrar><urbi-prosa>${nome}</urbi-prosa><urbi-linha alinhar="centro">${fim}</urbi-linha></urbi-linha>
     <urbi-prosa papel="secundario">${apoio}</urbi-prosa>
   </urbi-stack>
 </urbi-linha>`;
