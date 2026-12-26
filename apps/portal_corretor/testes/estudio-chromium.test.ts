@@ -48,7 +48,7 @@ const agora = Date.now();
 const iso = (d) => new Date(agora + d * 86400e3).toISOString();
 const arte = [{ id: 1, ordem: 1, url: '/arte/1.jpg' }];
 const arte2 = [{ id: 1, ordem: 1, url: '/arte/1.jpg' }, { id: 2, ordem: 2, url: '/arte/2.jpg' }];
-const LINK = 'https://pagina.exemplo/rafael?utm_source=instagram&utm_medium=estudio&utm_campaign=';
+const LINK = 'https://pagina.exemplo/corretor?utm_source=instagram&utm_medium=estudio&utm_campaign=';
 const base = { pedido: null, imovel_id: 5, imovel_codigo: 'IM-0005', objetivo: 'novo_imovel', titulo: 'Casa no Lago Sul', legenda: 'Legenda', hashtags: '#LagoSul', motor: 'canva_ia' };
 window.PECAS = [
   { ...base, id: 11, formato: 'post_1x1', estado: 'rascunho', arquivos: [], criado_em: iso(-1) },
@@ -151,7 +151,7 @@ window.urbiVerso = {
     if (/\\/instrucao/.test(caminho)) return { ferramenta: 'canva', prompt: 'Descrição da arte', onde: 'No Canva', fotos: [], logo_url: null, referencias: [], abrir: 'https://www.canva.com/' };
     if (caminho === '/estudio/marca') return { creci: window.CRECI ?? null, logo_url: '/logo.png', foto_url: null, referencias: [{ id: 7, url: '/ref/7.jpg' }] };
     if (caminho === '/conexoes' && window.FALHA_CONEXOES) throw Object.assign(new Error('x'), { status: 500 });
-    if (caminho === '/conexoes') return { instagram: window.IG === undefined ? { usuario: 'rafael.imoveis', ultimo_erro: null } : window.IG, disponivel: window.DISPONIVEL ?? true };
+    if (caminho === '/conexoes') return { instagram: window.IG === undefined ? { usuario: 'corretor.imoveis', ultimo_erro: null } : window.IG, disponivel: window.DISPONIVEL ?? true };
     return {};
   },
 };
@@ -383,7 +383,7 @@ test('Estúdio no Chromium: a Peça tem três cartões, com no máximo UMA açã
     assert.match(r.dir, /Casa no Lago Sul.*Espera você.*Escrita pela IA.*Story · 1 imagem/);
     assert.match(r.dir, /Imagem única · feita no Canva/);
     assert.match(r.dir, /Legenda.*#LagoSul/);
-    assert.match(r.dir, /Publicação.*Quando.*Sai no Instagram @rafael\.imoveis\..*Link da peça já leva a campanha “ ?peca-12 ?” ?\./);
+    assert.match(r.dir, /Publicação.*Quando.*Sai no Instagram @corretor\.imoveis\..*Link da peça já leva a campanha “ ?peca-12 ?” ?\./);
     assert.match(r.dir, /O story sai sem legenda: confira se o CRECI está na arte\./);
     assert.equal(r.legenda, 'Legenda do story');
     assert.equal(r.avatares, 1);
@@ -601,13 +601,13 @@ test('Estúdio no Chromium: IA indisponível é faixa; Instagram desconectado vi
       await pagina.waitForTimeout(120);
       return peca(12);
     };
-    r = await com({ usuario: 'rafael.imoveis', ultimo_erro: 'token vencido' }, true);
+    r = await com({ usuario: 'corretor.imoveis', ultimo_erro: 'token vencido' }, true);
     assert.match(r.aviso, /Seu Instagram desconectou\./);
     assert.equal(r.atalho, '/portal_corretor/ajustes/conexoes');
     r = await com(null, false);
     assert.match(r.aviso, /Conectar depende da aprovação do app na Meta/);
     assert.equal(r.atalho, null, 'sem o app aprovado, não há para onde ir');
-    r = await com({ usuario: 'rafael.imoveis', ultimo_erro: null }, true);
+    r = await com({ usuario: 'corretor.imoveis', ultimo_erro: null }, true);
     assert.equal(r.aviso, null, 'conectado: nenhum aviso');
     assert.deepEqual(r.principais, ['Aprovar e agendar']);
     assert.deepEqual(r.alertas, []);
@@ -2016,14 +2016,14 @@ test('Estúdio no Chromium: a conta do Instagram na lista; a leitura que falha n
     await pagina.evaluate(() => { const w = window as any; w.FALHA_CONEXOES = false; w.clicar(w.esquerda(), 'Tentar de novo'); });
     await pagina.waitForTimeout(150);
     r = await ler(pagina);
-    assert.match(r.esq, /Instagram: @rafael\.imoveis conectado\./);
+    assert.match(r.esq, /Instagram: @corretor\.imoveis conectado\./);
     assert.doesNotMatch(r.texto, /Não foi possível/);
 
     // Falhou depois de lida: vale a última, e a lista diz que não atualizou.
     await mudar(pagina, () => ((window as any).FALHA_CONEXOES = true));
     r = await ler(pagina);
-    assert.match(r.esq, /@rafael\.imoveis conectado\..*Não foi possível atualizar a conexão com o Instagram agora\./);
-    assert.match(r.dir, /Sai no Instagram @rafael\.imoveis\./);
+    assert.match(r.esq, /@corretor\.imoveis conectado\..*Não foi possível atualizar a conexão com o Instagram agora\./);
+    assert.match(r.dir, /Sai no Instagram @corretor\.imoveis\./);
 
     // Não conectado de verdade: sem arte, primeiro a arte; com arte, baixar.
     await mudar(pagina, () => { const w = window as any; w.FALHA_CONEXOES = false; w.IG = null; });
@@ -2451,7 +2451,7 @@ test('Estúdio no Chromium: a 390 px nada passa da borda na lista, na peça e na
       assert.deepEqual(r.fora, [], onde);
     };
     await conferir('lista', 30);
-    for (const ig of [null, { usuario: 'imobiliaria.rafael.gualberto', ultimo_erro: null }]) {
+    for (const ig of [null, { usuario: 'imobiliaria.corretor.exemplo', ultimo_erro: null }]) {
       await mudar(pagina, ((ig: unknown) => ((window as any).IG = ig)) as any, ig);
       for (const id of [11, 12, 13, 14, 20]) {
         await pagina.evaluate((id: number) => (window as any).estudio.abrirPeca(id), id);
@@ -2874,7 +2874,7 @@ test('Estúdio no Chromium: a peça publicada diz onde saiu, só com o que ela g
       const c = await texto(pagina, 'Publicação');
       if (frase) assert.ok(c.includes(frase), `${frase} em ${c}`);
       else assert.doesNotMatch(c, /Saiu|por fora do app/);
-      assert.doesNotMatch(c, /@rafael/, 'a conta em que saiu a peça não guarda');
+      assert.doesNotMatch(c, /@corretor/, 'a conta em que saiu a peça não guarda');
     }
   }));
 

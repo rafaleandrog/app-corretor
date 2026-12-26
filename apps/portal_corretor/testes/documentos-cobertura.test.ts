@@ -36,7 +36,7 @@ test('O5a: o "quero vender" abre a captação com a lista de venda e captação 
 test('O5b: a demonstração deixa cada negócio criado com a lista e o marcador', async () => {
   const banco = new BancoFalso(UNICOS);
   // Como em demo.test.ts: o boot marca a conta principal antes de a rota semear o conjunto.
-  await semear(banco.ctxSistema([{ id: 200, nome: 'Segundo Corretor (demo)' }, { id: 100, nome: 'Rafael Gualberto (demo)' }]));
+  await semear(banco.ctxSistema([{ id: 200, nome: 'Segundo Corretor (demo)' }, { id: 100, nome: 'Corretor A (demo)' }]));
   await comServidor(rotas, A, banco, semShell, async (chamar) => {
     assert.equal((await chamar('POST', '/demo/semear', {})).status, 201);
   });

@@ -246,7 +246,7 @@ tela prepara pelo pedido próprio; as outras leituras nunca gravam.
 ## Início (até a 0.1.80, Hoje)
 
 **Início** (o item do menu se chamava **Hoje** até a versão 0.1.80) responde "o que eu faço agora". No
-cabeçalho vem a saudação, o dia e o que espera você ("Bom dia, Rafael. Hoje é quarta, 23 de dezembro:
+cabeçalho vem a saudação, o dia e o que espera você ("Bom dia, Corretor. Hoje é quarta, 23 de dezembro:
 4 decisões e 4 compromissos esperam você."). A tela tem três abas: **Hoje** ([Aba Hoje](#aba-hoje)),
 **Tarefas e agenda** (a tarefa rápida, os filtros por tipo, as pendências atrasadas e dos próximos 14 dias
 agrupadas por dia e os próximos 7 dias, ver [Clientes, negócios e agenda](clientes-e-agenda.md#agenda); o
@@ -290,7 +290,7 @@ CRECI (discreto, nunca bloqueia).
 
 ### Primeiro uso
 
-Na conta sem nenhum cliente, o cabeçalho diz "Boas-vindas, Rafael. Em cinco passos o seu escritório fica
+Na conta sem nenhum cliente, o cabeçalho diz "Boas-vindas, Corretor. Em cinco passos o seu escritório fica
 pronto.", os números ficam em traço ("Ainda sem dados"; **Visitas à Página** aparece se a Página já está no ar e medida), e **Para você** mostra "Nada espera você
 agora" com **Cadastrar um cliente** e **Importar planilha** (com o cartão de exemplo, que nunca é
 gravado). **Primeiros passos · x de 5**: dar nome à conta, informar o seu telefone, conectar o Instagram,

@@ -45,7 +45,7 @@ const A = (extras: Record<string, unknown>): Ator => ({ usuario: 1, conta: 100, 
 
 async function cenarioDaAna() {
   const banco = new BancoFalso(UNICOS);
-  await semear(banco.ctxSistema([{ id: 100, nome: 'Rafael Gualberto (demo)' }]));
+  await semear(banco.ctxSistema([{ id: 100, nome: 'Corretor A (demo)' }]));
   const h = helpers();
   await comServidor(rotas, A({ arquivos: h.arquivos }), banco, h.shell, async (chamar) => {
     assert.equal((await chamar('POST', '/demo/semear', {})).status, 201);
@@ -74,7 +74,7 @@ test('#191: a conversa vai ao portal só com o que o cliente vê; mensagem nova 
   assert.deepEqual(cartao.imovel, { codigo: casa.codigo, titulo: casa.titulo, bairro: casa.bairro, preco_c: casa.preco_c });
   assert.ok(!JSON.stringify(cartao).includes('l?c=abc') && !('imovel_id' in cartao.imovel));
   // A cliente escreve pelo compositor (acao_cliente, tipo mensagem): o listener grava e o portal mostra.
-  await reagir.acao_cliente_recebida({ conta_id: 100, payload: { contato_id: ana.id, tipo: 'mensagem', texto: 'Quero visitar!' } }, banco.ctxSistema([{ id: 100, nome: 'Rafael Gualberto (demo)' }]));
+  await reagir.acao_cliente_recebida({ conta_id: 100, payload: { contato_id: ana.id, tipo: 'mensagem', texto: 'Quero visitar!' } }, banco.ctxSistema([{ id: 100, nome: 'Corretor A (demo)' }]));
   assert.deepEqual(portalDe(banco, ana.id).conversa.at(-1), { ...portalDe(banco, ana.id).conversa.at(-1), de: 'voce', texto: 'Quero visitar!' });
   // A rota pública devolve a conversa junto com o resto.
   await comServidor(rotasPublicas, { usuario: 0, conta: null, papeis: [], extras: { arquivos: h.arquivos } }, banco, h.shell, async (chamar) => {
@@ -113,7 +113,7 @@ test('#191: a semente mostra a conversa da Ana no portal (quatro textos e o cart
   ]);
 });
 
-const SISTEMA = [{ id: 100, nome: 'Rafael Gualberto (demo)' }];
+const SISTEMA = [{ id: 100, nome: 'Corretor A (demo)' }];
 
 test('D-132: o chat do portal leva só o que o cliente escreveu e o que lhe foi entregue por escrito', async () => {
   const { banco, h, ana } = await cenarioDaAna();

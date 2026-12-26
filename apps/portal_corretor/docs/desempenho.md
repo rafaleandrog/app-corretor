@@ -368,8 +368,8 @@ autorização só em imóvel sem autorização vigente, dados só nos campos vaz
 portal só se a Ana ainda não tem. A conversa da Ana gravada por versões anteriores também é
 corrigida: antes, as mensagens, o cartão da seleção e o link do portal dela eram gravados como
 anotação, e o portal esconde anotação; rodar de novo as transforma em conversa de verdade, e a Ana as
-vê na aba Conversa do portal. Só mudam as mensagens idênticas às da demonstração (o que você
-escreveu na conversa dela fica como está), e a resposta traz "conversa de Ana Ribeiro no portal"
+vê na aba Conversa do portal. Só mudam as mensagens idênticas às da demonstração, sem contar o nome na
+saudação da mensagem recebida (o que você escreveu na conversa dela fica como está), e a resposta traz "conversa de Ana Ribeiro no portal"
 com o número de mensagens corrigidas. O WhatsApp fictício do corretor só entra se o perfil não tem telefone (sem perfil, o perfil é criado
 já com ele; o número que o corretor digitou fica); os
 destaques, só se o bloco está ligado e vazio (a escolha do corretor fica); as peças, só se a conta
@@ -385,7 +385,7 @@ contatos").
 **Qual conjunto cada conta recebe.** Ao iniciar, o app marca as contas de teste:
 
 - a de **menor número** (id) é a principal e recebe o conjunto completo do corretor de
-  demonstração, Rafael Gualberto;
+  demonstração, o "Corretor A" (nome fictício);
 - as outras recebem um conjunto **menor e diferente**, o do segundo corretor, para o roteiro de
   isolamento: um corretor nunca vê nada do outro.
 
@@ -396,8 +396,15 @@ principal continua sendo: pode haver mais de uma conta principal.
 Depois de uma atualização do app, a conta de teste que já tinha gerado a demonstração antiga
 continua com os clientes e imóveis dela; gerar de novo só completa o que faltar (acima).
 
+**O nome do corretor de demonstração mudou** para o fictício "Corretor A". A demonstração já gerada
+não muda sozinha: a saudação da primeira mensagem da Ana, o nome na página e o nome do usuário de
+teste ficam como estão. A geração não reescreve mensagem nem recria cliente, e o app não tem botão
+para refazer. Para refazer: troque o nome do usuário de teste na instância, ajuste o nome em Página e
+gere a demonstração numa instalação nova do app numa instância de teste (ou numa conta de teste que o
+app veja como principal, ainda sem nenhum contato).
+
 **O corretor.** O nome que aparece é o do usuário na instância (crie o usuário de teste como
-"Rafael Gualberto"). Se o corretor ainda não tem perfil, ganha um CRECI fictício (DF-12345-F; no
+"Corretor A"). Se o corretor ainda não tem perfil, ganha um CRECI fictício (DF-12345-F; no
 segundo corretor, DF-54321-F) e um WhatsApp fictício (+55 61 99000-0100; no segundo corretor,
 +55 61 99000-0200), de onde sai o "Falar no WhatsApp" da página pública. Se já tem perfil, o
 perfil fica como está, com ou sem CRECI; só o telefone entra, e só se estiver vazio. **Nada

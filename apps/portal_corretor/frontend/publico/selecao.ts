@@ -148,7 +148,7 @@ function itemSelecao(i: Linha, estado: EstadoReacoes, o: OpcoesItem): TemplateRe
   </article>`;
 }
 
-/** Rótulo mono do alto: "Rafael Gualberto · corretor de imóveis", com o CRECI só se existir (D-93). */
+/** Rótulo mono do alto: "Corretor Exemplo · corretor de imóveis", com o CRECI só se existir (D-93). */
 function rotuloDoCorretor(corretor: Linha | null): TemplateResult {
   const nome = corretor?.nome ?? 'Seu corretor';
   return html`<div class="rotulo-mi">${nome} · corretor de imóveis${corretor?.creci ? ` · CRECI ${corretor.creci}` : ''}</div>`;
