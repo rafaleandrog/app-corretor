@@ -449,6 +449,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 26/12/2026 | #494 (QA da rodada 5), índice #492 | Clientes e Conversas acham o telefone como a tela o mostra; a busca das Conversas sai da mais nova para a mais antiga; teste da caixa sem depender do relógio. Sem rota, schema, manifesto nem `versao` | #511 | Nenhuma pendência; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #503 (QA da rodada 5), índice #492 | O script de captura manda a credencial só à instância, e um iframe de fora não lê a resposta dela; demonstração, doc e testes com nome fictício (teste com dois servidores locais). Sem rota, schema, manifesto nem `versao` | #510 | O dono troca o token de teste da homologação; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #498 (QA da rodada 5), índice #492 | #498 (QA da rodada 5): a mensagem do Portal do Cliente só se liga a negociação da mesma conta e do mesmo cliente; a passagem ao Negociador confere o contato do item. | #508 | Nenhuma pendência; seguem os outros consertos do QA (#492) |
 | 24/12/2026 | R5-30 (#467), arco #468 | Limpeza do que ficou sem uso; aviso no Negócio quando o formulário é confirmado depois de sair; pedidos ao shell 46 a 49; R4 autenticadas marcadas como substituídas; conferência visual de todas as telas (computador e celular, escuro e claro); conserto do atalho "Ver em Para você" em Agentes; roteiro do dono. Fase 1.9 concluída | #491 | Teste do dono e release, por ordem dele |
