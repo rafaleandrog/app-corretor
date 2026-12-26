@@ -111,7 +111,8 @@ window.urbiVerso = {
     // A conta do pedido: o X-Conta (várias contas) ou a conta que o shell resolve agora (uma conta só).
     const conta = Number(new Headers(opcoes?.headers).get('X-Conta')) || window.CONTA;
     window.chamadas.push((opcoes?.method ?? 'GET') + ' ' + rota + ' @' + conta);
-    const dados = responder(caminho, conta);
+    // EXTRA: a rota que só um teste precisa; sem resposta dela, vale a de todos.
+    const dados = window.EXTRA?.(caminho, conta, rota, opcoes) ?? responder(caminho, conta);
     // SEGURAR: toda resposta da conta 100 fica em voo até o teste liberar (depois da troca).
     if (window.SEGURAR && conta === 100) return new Promise((r) => window.pendentes.push(() => r(dados)));
     return dados;

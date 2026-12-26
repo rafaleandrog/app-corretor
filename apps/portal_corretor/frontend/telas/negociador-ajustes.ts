@@ -441,9 +441,7 @@ export class PcAjustesNegociador extends LitElement {
       ${this.situacao(c)}
       <urbi-abas .abas=${ABAS.map((id) => ({ id, label: ROTULO_ABA[id] }))} ativa=${ativa}
         @urbi:aba-selecionar=${(e: CustomEvent) => (abaNaUrl(String(e.detail.id), CHAVE_ABA), this.requestUpdate())}>
-        ${repeat(ABAS.filter((a) => this.visitadas.has(a)), (a) => a, (a) => (celular()
-          ? html`<urbi-stack slot=${a}>${this.conteudo(a, c)}</urbi-stack>`
-          : html`<urbi-hospedeiro slot=${a}>${this.conteudo(a, c)}</urbi-hospedeiro>`))}
+        ${repeat(ABAS.filter((a) => this.visitadas.has(a)), (a) => a, (a) => html`<pc-aba-ajustes slot=${a}>${this.conteudo(a, c)}</pc-aba-ajustes>`)}
       </urbi-abas>
     </urbi-stack>`;
   }
