@@ -291,8 +291,8 @@ andamento** não sai: o aviso diz qual é e traz **Abrir a negociação**, para 
 ## Campo de proprietário
 
 No **Novo imóvel**, na **Autorização de venda** e em **Editar** da ficha, o proprietário é escolhido entre os contatos
-com o papel "proprietário". Digite o nome ou o telefone (como a tela o mostra ou só os dígitos): o campo procura em
-todos os contatos da conta, mas a lista mostra só os 50 primeiros em ordem alfabética; se não achar, digite mais do
+com o papel "proprietário". Digite o nome ou o telefone (como a tela o mostra ou só os dígitos): o campo procura só
+entre esses contatos, mas a lista mostra só os 50 primeiros em ordem alfabética; se não achar, digite mais do
 nome ou do telefone. O já escolhido aparece no campo; o **X** do campo limpa a
 escolha.
 
