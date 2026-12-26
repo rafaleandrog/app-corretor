@@ -96,7 +96,8 @@ function tela(nome: string, opcoes: Record<string, unknown>, corpo: (pagina: any
 const chamadas = (pagina: any) => pagina.evaluate(() => (window as any).chamadas.map((c: string) => c.split(' @')[0]));
 const endereco = (pagina: any) => pagina.evaluate(() => location.pathname + location.search);
 const botao = (pagina: any) => pagina.getByRole('link', { name: 'Fazer agora' });
-/** Todas as navegações, na ordem: a segunda, sem `?sugerir=1`, é o defeito da #502. */
+/** `navegou` só registra `navegarSub`; o toque na linha (defeito da #502) abre `?item=` por `irParaComQuery`,
+ *  fora dele: quem o acusa é a asserção de `listaClicada` igual a 0. */
 const vigiar = (pagina: any) => pagina.evaluate(() => {
   const w = window as any;
   w.navegou = [];
