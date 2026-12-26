@@ -19,6 +19,8 @@ function playwright(): any {
 }
 
 const ORIGEM = 'https://app.exemplo';
+// Meio-dia em São Paulo: os dados nascem de "agora" e a tela agrupa por dia; perto da meia-noite, "há 1 hora" é ontem.
+const MEIO_DIA = new Date('2026-12-15T15:00:00Z');
 
 const ENTRADA = `
 import './frontend/publico/selecao';
@@ -129,6 +131,7 @@ test('Portal e Seleção no Miami, no Chromium: as regras medíveis e o que não
     for (const largura of [320, 390, 1280]) {
       for (const tela of TELAS) {
         const pagina = await navegador.newPage({ viewport: { width: largura, height: 844 } });
+        await pagina.clock.setFixedTime(MEIO_DIA);
         const erros: string[] = [];
         pagina.on('pageerror', (e: Error) => erros.push(e.message));
         await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
@@ -194,6 +197,7 @@ test('Portal no Chromium: com o cliente podendo agir, "sua vez" e "com o correto
   const navegador = await pw.chromium.launch();
   try {
     const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+    await pagina.clock.setFixedTime(MEIO_DIA);
     await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
     for (const tela of ['', '#propostas']) {
       await pagina.goto(`${ORIGEM}/portal_corretor/c?t=abc&tela=${tela.slice(1)}${tela}`);
@@ -227,6 +231,7 @@ test('Portal no Chromium: Aceitar pede confirmação e manda o aceite ao correto
   const navegador = await pw.chromium.launch();
   try {
     const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+    await pagina.clock.setFixedTime(MEIO_DIA);
     const enviados: any[] = [];
     await pagina.route('https://x/**', (r: any) => { enviados.push(JSON.parse(r.request().postData() ?? '{}')); return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
     await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));

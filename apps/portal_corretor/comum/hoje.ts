@@ -78,9 +78,6 @@ export function motivoDoItem(i: { tipo: TipoFila; quando?: string | null; regra_
   return dia === hoje ? 'Visita hoje' : dia === somarDias(hoje, 1) ? 'Visita amanhã' : 'Visita';
 }
 
-/** Cartões que aparecem antes do "Mais N para depois". */
-export const FILA_VISIVEL = 8;
-
 /** Um item da fila como a rota o devolve (o que a dica lê). */
 export interface ItemDaFila {
   tipo: TipoFila;
