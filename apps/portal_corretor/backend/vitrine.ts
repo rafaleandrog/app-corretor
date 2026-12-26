@@ -21,6 +21,9 @@ export function contaDoRequest(req: Request): number {
   return conta;
 }
 
+/** O banco recusou por índice único. */
+export const violouUnico = (e: unknown) => (e as { code?: string })?.code === '23505';
+
 const hojeEm = (fuso?: string) => new Date().toLocaleDateString('sv-SE', { timeZone: fuso || 'America/Sao_Paulo' });
 const chaveImovel = (conta: number, imovelId: number) => `${conta}:${imovelId}`;
 
@@ -31,14 +34,24 @@ async function linhasDaConta(dados: HelperDados, conta: number, tipo: string, ex
 
 /**
  * Grava a linha da vitrine com os links das fotos já cunhados (fotos-publicas.ts): a rota que grava
- * tem a conta, e a rota pública, que não tem, só lê o link guardado.
+ * tem a conta, e a rota pública, que não tem, só lê o link guardado. Outra chamada da mesma conta pode
+ * criar a linha entre a leitura e o `criar` (#496): aí o único acusa, e a linha é relida e atualizada.
+ * Se ela não é desta conta, o erro sobe (o endereço é de outra página).
  */
 async function gravar(dados: HelperDados, arquivos: HelperArquivos | undefined, conta: number, tipo: string, chave: string, codigo: string | null, conteudo: Linha) {
   const agora = new Date().toISOString();
   const atual = (await linhasDaConta(dados, conta, tipo, { chave }))[0];
   const comFotos = await comLinks(arquivos, conteudo, (atual?.dados as Linha | undefined)?.links);
-  if (atual) return dados.atualizar('vitrine_publica', atual.id, { dados: comFotos, codigo, publicado_em: agora });
-  return dados.criar('vitrine_publica', { conta, tipo, chave, codigo, dados: comFotos, publicado_em: agora });
+  const mudar = { dados: comFotos, codigo, publicado_em: agora };
+  if (atual) return dados.atualizar('vitrine_publica', atual.id, mudar);
+  try {
+    return await dados.criar('vitrine_publica', { conta, tipo, chave, ...mudar });
+  } catch (e) {
+    if (!violouUnico(e)) throw e;
+    const minha = (await linhasDaConta(dados, conta, tipo, { chave }))[0];
+    if (!minha) throw e;
+    return dados.atualizar('vitrine_publica', minha.id, mudar);
+  }
 }
 
 /**
@@ -155,12 +168,25 @@ export async function conteudoPagina(req: Request, pagina: Linha, opcoes: { prev
 
 /**
  * Reconstrói a vitrine inteira da conta: a página e todos os imóveis publicáveis; o que deixou de
- * ser publicável sai. Usada ao publicar e no "Atualizar agora".
+ * ser publicável sai. Usada ao publicar, ao tirar do ar e no "Atualizar agora".
+ *
+ * A vitrine segue a linha da página (#496): se enquanto se escrevia a linha mudou (saiu do ar, voltou,
+ * endereço, endereços de entrada ou texto), escreve de novo pelo estado atual. Quem muda o estado chama
+ * isto depois de gravar, e quem escreveu com o estado velho percebe na releitura.
  */
 export async function sincronizarTudo(req: Request): Promise<{ imoveis: number }> {
-  const dados = req.dados!;
   const conta = contaDoRequest(req);
-  const pagina = await paginaPublicada(dados, conta);
+  for (let volta = 1; ; volta++) {
+    const pagina = await paginaPublicada(req.dados!, conta);
+    const r = await escreverVitrine(req, conta, pagina);
+    const depois = await paginaPublicada(req.dados!, conta);
+    // A linha inteira (datas viram texto igual): escreverVitrine não grava nela, então só outra chamada a muda.
+    if (volta >= 3 || JSON.stringify(depois) === JSON.stringify(pagina)) return r;
+  }
+}
+
+async function escreverVitrine(req: Request, conta: number, pagina: Linha | null): Promise<{ imoveis: number }> {
+  const dados = req.dados!;
   if (!pagina) {
     await despublicarTudo(dados, conta);
     return { imoveis: 0 };
