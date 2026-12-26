@@ -15,7 +15,7 @@ export async function contatosRemovidos(dados: HelperDados): Promise<ReadonlySet
 }
 
 /** A linha é de um cliente removido? Sem cliente (`contato_id` nulo), não é. */
-export const deRemovido = (l: Linha, fora: ReadonlySet<number>): boolean => !!l.contato_id && fora.has(Number(l.contato_id));
+const deRemovido = (l: Linha, fora: ReadonlySet<number>): boolean => !!l.contato_id && fora.has(Number(l.contato_id));
 
 /** Quantas linhas deste filtro são de cliente removido: só a conta, sem carregar as linhas. */
 async function quantosSaem(dados: HelperDados, tabela: string, filtros: Record<string, unknown>, fora: ReadonlySet<number>): Promise<number> {

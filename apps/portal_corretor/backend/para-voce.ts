@@ -46,8 +46,7 @@ const nomeDe = (c: Linha | undefined) => (c && !c.anonimizado_em && c.nome ? Str
 const decisoesDeRemovidos = (dados: HelperDados, fora: ReadonlySet<number>) => contarAcoesDeRemovidos(dados, { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, fora, (a) => !colada(a));
 
 /** "N decisões esperam você" (Início, I3): a contagem real, sem teto, sem as de cliente removido (`deRemovidos`, se já contadas). */
-export async function decisoesPendentes(dados: HelperDados, removidos?: ReadonlySet<number>, deRemovidos?: number): Promise<number> {
-  const fora = removidos ?? (await contatosRemovidos(dados));
+export async function decisoesPendentes(dados: HelperDados, fora: ReadonlySet<number>, deRemovidos?: number): Promise<number> {
   const [todas, coladas, saem] = await Promise.all([
     dados.listar('acoes_agente', { filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, por_pagina: 1 }),
     dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 }),
@@ -152,8 +151,7 @@ function filtroFeitasHoje(fuso: string): Record<string, string> {
 }
 
 /** "Os agentes resolveram outras N hoje" (Início, I4): a contagem real de "fizeram hoje", sem teto. */
-export async function feitasHoje(dados: HelperDados, fuso: string, removidos?: ReadonlySet<number>): Promise<number> {
-  const fora = removidos ?? (await contatosRemovidos(dados));
+export async function feitasHoje(dados: HelperDados, fuso: string, fora: ReadonlySet<number>): Promise<number> {
   const filtros = filtroFeitasHoje(fuso);
   const [r, deRemovidos] = await Promise.all([dados.listar('acoes_agente', { filtros, por_pagina: 1 }), contarAcoesDeRemovidos(dados, filtros, fora)]);
   return Math.max(0, r.total - deRemovidos);
