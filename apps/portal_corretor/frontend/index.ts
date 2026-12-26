@@ -164,12 +164,20 @@ export class AppPortalCorretor extends LitElement {
     });
   }
 
-  /** Redesenha, sem recriar, a página e os componentes que mostram hora no fuso da conta (o Lit não os alcança pela raiz). */
+  /** O fuso chegou: redesenha a página e os componentes que mostram hora no fuso da conta. */
   private redesenharComFuso() {
+    this.redesenharDentro('pc-conversa-mensagens');
+  }
+
+  /**
+   * Redesenha, sem recriar, a app e os componentes dela com este começo de nome, em qualquer profundidade: o Lit só
+   * alcança pela raiz os que recebem propriedade nova.
+   */
+  private redesenharDentro(comeco: string) {
     this.requestUpdate();
     const andar = (raiz: ParentNode) => {
       for (const el of raiz.querySelectorAll('*')) {
-        if (el.matches('pc-conversa-mensagens')) (el as LitElement).requestUpdate();
+        if (el.localName.startsWith(comeco)) (el as LitElement).requestUpdate?.();
         if (el.shadowRoot) andar(el.shadowRoot);
       }
     };
@@ -215,6 +223,16 @@ export class AppPortalCorretor extends LitElement {
   // Quem atende várias contas escolhe em qual está; a tela é recriada para recarregar daquela conta.
   private aoEscolherConta = (e: CustomEvent) => {
     escolherConta(Number(e.detail.valor));
+    this.mudarConta();
+    this.lerRecursos();
+  };
+
+  /**
+   * A conta escolhida em outra aba do navegador (#505): a escolha mora no `localStorage`, e só as outras abas recebem
+   * o `storage`. Os pedidos daqui já sairiam com a conta nova, então a tela troca junto, como na escolha pelo seletor.
+   */
+  private aoGuardarEmOutraAba = () => {
+    if (contaDeTrabalho() === this.conta) return;
     this.mudarConta();
     this.lerRecursos();
   };
@@ -269,6 +287,7 @@ export class AppPortalCorretor extends LitElement {
     });
     this.aoMudarContexto();
     window.addEventListener('urbi:contexto-app', this.aoEventoContexto);
+    window.addEventListener('storage', this.aoGuardarEmOutraAba);
     window.addEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
     // Atalhos de teclado (11.0.6, B10): busca, Criar e Assistente só na área do corretor, com conta.
     this.desligarAtalhos = instalarAtalhos(this.temJanelas);
@@ -333,6 +352,7 @@ export class AppPortalCorretor extends LitElement {
     this.cancelarRota?.();
     this.desligarAtalhos?.();
     window.removeEventListener('urbi:contexto-app', this.aoEventoContexto);
+    window.removeEventListener('storage', this.aoGuardarEmOutraAba);
     window.removeEventListener(TAREFA_CRIADA, this.aoCriarTarefa);
   }
 
@@ -400,15 +420,13 @@ export class AppPortalCorretor extends LitElement {
   }
 
   /**
-   * Largura (corte de 900 px dos primitivos): a moldura desenha duas colunas no computador e uma no
-   * celular (`moldura.ts`), e a app redesenha ao cruzar o corte. O menu lateral fixo da D-140 saiu na
-   * rodada 4 (D-155, `specs/layout/README.md` § 7): o menu é o `nav` do manifesto, no nome do app.
+   * Largura (corte de 900 px dos primitivos): ao cruzar, a app redesenha todo componente `pc-*` (alguns ainda têm `escutarCelular` próprio);
+   * basta ler `celular()` no desenho. Quem usa `moldura` não é recriado (#505). Estúdio, Página e Para você trocam a
+   * `moldura` por `telaInteira`: o conteúdo delas é refeito, e só continua o que guardam fora dos elementos. O menu lateral
+   * fixo da D-140 saiu na rodada 4 (D-155, `specs/layout/README.md` § 7): o menu é o `nav` do manifesto, no nome do app.
    */
-  @state() private largo = typeof window === 'undefined' || !window.matchMedia ? true : !window.matchMedia('(max-width: 900px)').matches;
   private mediaLargura = typeof window === 'undefined' || !window.matchMedia ? null : window.matchMedia('(max-width: 900px)');
-  private aoMudarLargura = () => {
-    this.largo = !this.mediaLargura?.matches;
-  };
+  private aoMudarLargura = () => this.redesenharDentro('pc-');
 
   render() {
     // A equipe da plataforma não tem carteira: no Início ela cai direto na lista de corretores.

@@ -122,11 +122,13 @@ window.publica = () => window.todos(document, 'pc-pagina-publica')[0];
 `;
 
 // Só do teste: as duas colunas do `urbi-3-colunas` lado a lado.
-const MOLDURA = 'urbi-3-colunas{display:grid;grid-template-columns:minmax(0,1fr) 0 minmax(0,1fr);gap:8px;width:100%}urbi-3-colunas>urbi-hospedeiro{display:block;min-width:0;grid-row:1}urbi-3-colunas>[slot=esquerda]{grid-column:1}urbi-3-colunas>[slot=centro]{grid-column:2}urbi-3-colunas>[slot=direita]{grid-column:3}';
+const MOLDURA = 'pc-moldura{display:block}pc-moldura>urbi-hospedeiro{display:block;min-width:0;grid-row:1}pc-moldura>[slot=esquerda]{grid-column:1}pc-moldura>[slot=centro]{grid-column:2}pc-moldura>[slot=direita]{grid-column:3}';
+// O primitivo do teste, na sombra do `pc-moldura`, onde a folha do documento não entra.
+const TRES_COLUNAS = `<script>customElements.define('urbi-3-colunas', class extends HTMLElement { connectedCallback() { this.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) 0 minmax(0,1fr);gap:8px;width:100%'; } });</script>`;
 
 async function montar(pw: any, rota = '/pagina') {
   const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${MOLDURA}</style></head><body><div id="raiz"></div><script>${pacote.outputFiles[0].text}</script></body></html>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${MOLDURA}</style></head><body><div id="raiz"></div>${TRES_COLUNAS}<script>${pacote.outputFiles[0].text}</script></body></html>`;
   const navegador = await pw.chromium.launch();
   const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
   const erros: string[] = [];
@@ -166,7 +168,7 @@ test('Página: duas colunas, a prévia é a página pública, sem CRECI, sem bot
   const { navegador, pagina, erros, esperar } = await montar(pw);
   try {
     const m = await pagina.evaluate(() => {
-      const c = document.querySelector('urbi-3-colunas')!;
+      const c = document.querySelector('pc-moldura')!;
       const caixa = (s: string) => {
         const { left, right, width, height } = c.querySelector(`:scope > urbi-hospedeiro[slot="${s}"]`)!.getBoundingClientRect();
         return { left, right, width, height };

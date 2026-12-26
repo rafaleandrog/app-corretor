@@ -126,7 +126,7 @@ test('Ajustes no Chromium: menu em grupos à esquerda, seção à direita, ?aba=
       pagina.evaluate(() => {
         const w = window as any;
         // Forma `menu-foco`: o menu à esquerda; a seção e, embaixo, o que a apoia, à direita.
-        const colunas = document.querySelector('urbi-3-colunas')!;
+        const colunas = document.querySelector('pc-moldura')!;
         const nav = w.todos(colunas.querySelector('urbi-hospedeiro[slot="esquerda"]'), 'urbi-nav')[0];
         return {
           url: location.pathname + location.search,
@@ -150,13 +150,13 @@ test('Ajustes no Chromium: menu em grupos à esquerda, seção à direita, ?aba=
     assert.match(r.centro, /Seu perfil/);
     assert.match(r.centro, /Sua marca/);
     assert.match(r.centro, /Referências/);
-    const salvares = await pagina.evaluate(() => (window as any).todos(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]'), 'urbi-botao').filter((b: any) => b.textContent.trim().startsWith('Salvar')).map((b: any) => b.textContent.trim()));
+    const salvares = await pagina.evaluate(() => (window as any).todos(document.querySelector('pc-moldura > urbi-hospedeiro[slot="direita"]'), 'urbi-botao').filter((b: any) => b.textContent.trim().startsWith('Salvar')).map((b: any) => b.textContent.trim()));
     assert.deepEqual(salvares, ['Salvar'], 'um Salvar só');
     assert.match(r.centro, /Tom de voz/);
     assert.doesNotMatch(r.centro, /em verificação|verificado/, 'CRECI sem estado de verificação (D-93)');
     const rotulos = await pagina.evaluate(() => {
       const w = window as any;
-      const centro = document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]');
+      const centro = document.querySelector('pc-moldura > urbi-hospedeiro[slot="direita"]');
       return [...w.todos(centro, 'urbi-input'), ...w.todos(centro, 'urbi-select'), ...w.todos(centro, 'urbi-textarea'), ...w.todos(centro, 'urbi-seletor-arquivo')].map((x: any) => x.getAttribute('label'));
     });
     for (const l of ['Nome profissional', 'Nome na sua Página', 'CRECI (opcional)', 'WhatsApp', 'E-mail', 'Frase de apresentação (na sua Página)', 'Regiões que atende', 'Cor principal', 'Cor de apoio', 'Logo', 'Sua foto (opcional)']) assert.ok(rotulos.includes(l), l);
@@ -455,7 +455,7 @@ test('Negociador desligado: seção, Quando entra e Equipe dizem que o corretor 
   ];
   for (const [ligado, conduz, naSecao, naAba] of casos) {
     await abrirAjustes(pw, async (pagina, ir) => {
-      const tela = () => pagina.evaluate(() => (window as any).profundo(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]')));
+      const tela = () => pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-moldura > urbi-hospedeiro[slot="direita"]')));
       // A frase da seção usa o estado do menu, lido ao entrar.
       await ir('/ajustes?aba=negociador');
       await pagina.evaluate(() => (window as any).desenhar());
@@ -490,7 +490,7 @@ test('Equipe: só a pessoa lida e pronta é anunciada; sem o papel, a IA e o mot
   for (const [caso, pessoas, rotulo, diz, naoDiz] of casos) {
     await abrirAjustes(pw, async (pagina, ir) => {
       await ir('/ajustes?aba=equipe');
-      const texto: string = await pagina.evaluate(() => (window as any).profundo(document.querySelector('urbi-3-colunas > urbi-hospedeiro[slot="direita"]')));
+      const texto: string = await pagina.evaluate(() => (window as any).profundo(document.querySelector('pc-moldura > urbi-hospedeiro[slot="direita"]')));
       assert.match(texto, diz, caso);
       assert.doesNotMatch(texto, naoDiz, caso);
       const select = await pagina.evaluate(() => {

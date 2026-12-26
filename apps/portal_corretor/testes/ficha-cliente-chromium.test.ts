@@ -877,9 +877,9 @@ test('Ficha: girar o celular com o envio em voo não o perde: a mensagem é copi
       const w = window as any;
       w.soltar();
       await w.espera(200);
-      return { outros: w.antes !== w.foco(), copias: w.copias, avisos: w.avisos.length };
+      return { mesma: w.antes === w.foco(), copias: w.copias, avisos: w.avisos.length };
     });
-    assert.deepEqual(r, { outros: true, copias: ['Olá, Ana!'], avisos: 1 });
+    assert.deepEqual(r, { mesma: true, copias: ['Olá, Ana!'], avisos: 1 });
   });
 });
 
