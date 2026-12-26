@@ -48,7 +48,8 @@ o imóvel; depois, três cartões:
 - **Legenda**: o texto como sairá no post, que você edita na hora (**Salvar** acende quando há mudança, e
   **Descartar** a desfaz), com as hashtags, **Reescrever** (a IA troca a legenda e as hashtags; a peça aprovada
   volta a rascunho; sem IA o botão fica desabilitado) e **Copiar a legenda**. Na peça de tema livre criada sem a IA, o
-  cartão mostra o seu tema, para você conferir se os textos falam dele;
+  cartão mostra o seu tema, para você conferir se os textos falam dele. Perto do limite do Instagram o cartão
+  **conta os caracteres**, com as hashtags ([Limites dos textos](#limites-dos-textos));
 - **Publicação**: **Quando** (com o Instagram conectado e a arte pronta, a escolha **Agora** · **Agendar** com o
   dia e a hora, que vêm preenchidos com amanhã às 9 h, no fuso da conta; na peça que falhou ao publicar, vem
   escolhido **Agora**), "Sai no Instagram @conta.", o link da peça com a campanha,
@@ -183,6 +184,25 @@ para o seu uso). A arte, a legenda e o pedido à IA passam a dizer "de R$ X por 
 subir, ou se o preço for apagado, esse valor some (salvar sem mudar o preço o mantém) e o texto traz só o preço atual, sem "de".
 O preço de antes não aparece na sua página, na vitrine nem no portal do cliente.
 
+### Limites dos textos
+
+O que **você** digita nunca é cortado: acima do limite, o app **não grava**, diz o tamanho e quanto tirar, e o texto
+continua no campo (no formulário **Textos da arte** e na **Nova peça**, ele reabre ou fica como você escreveu).
+
+| Texto | Limite |
+|---|---|
+| Título | 80 |
+| Chamada | 120 |
+| Destaques | 4, com até 24 caracteres cada |
+| Legenda | 2.200 |
+| Hashtags | 600 |
+| Tema e "O que destacar", juntos | 1.000 |
+
+O Instagram conta a **legenda com as hashtags** até 2.200. No cartão Legenda, a partir de 2.000 aparece o contador
+("2.050 de 2.200 caracteres, contando as hashtags"); passando, o campo mostra quanto tirar. A legenda que cabe sozinha,
+mas não com as hashtags, é salva, e a peça **não é aprovada** até você encurtar o texto. O texto escrito pela IA é
+diferente: o app o ajusta aos limites antes de você ver.
+
 **Os textos:**
 - Cada peça recebe título, chamada, até 4 destaques, legenda e hashtags. Com a IA liberada pelo
   administrador, ela escreve a partir do seu pedido e dos dados públicos do imóvel.
@@ -280,8 +300,11 @@ Peça agendada, publicando ou publicada não muda: a legenda salva fica só para
   estiver cadastrado, só avisa (nunca impede);
 - a autorização de venda vigente do imóvel (exceto em "Vendido");
 - a arte pronta (no carrossel, pelo menos 2 imagens);
-- a legenda com até 2.200 caracteres;
+- a legenda, com as hashtags, com até 2.200 caracteres (a pendência diz o tamanho e quanto tirar);
 - no máximo 30 hashtags.
+
+**Aprovar duas vezes** (dois cliques em duas abas, por exemplo) aprova uma vez só: o segundo recebe "A peça mudou ou já
+foi aprovada", a peça é lida de novo e o aviso de peça pronta sai uma vez.
 
 Mudar os textos (inclusive a legenda editada na peça) ou a arte de uma peça aprovada a devolve para
 rascunho: o que muda precisa de nova aprovação. O Estúdio mostra as 200 peças mais recentes.

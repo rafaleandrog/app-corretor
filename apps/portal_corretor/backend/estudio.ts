@@ -10,6 +10,7 @@ import {
   contextoPeca,
   FORMATOS,
   imovelParaArte,
+  recusasDeTexto,
   INSTRUCAO_PECA,
   legendaComCreci,
   MARCA_PADRAO,
@@ -44,7 +45,8 @@ export const estudioRotas: Router = Router();
 guardarCorretor(estudioRotas, ['/estudio']);
 
 const TTL = 3600;
-const texto = (v: unknown, limite: number) => (typeof v === 'string' ? v.trim().slice(0, limite) : '');
+// Sem corte: o que passa do limite é recusado antes (`recusasDeTexto`, #501).
+const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const hoje = (req: Request) => new Date().toLocaleDateString('sv-SE', { timeZone: req.contexto?.fuso || 'America/Sao_Paulo' });
 
 async function url(req: Request, arquivo: number | null | undefined): Promise<string | null> {
@@ -346,7 +348,9 @@ estudioRotas.get(
 estudioRotas.post(
   '/estudio/pedido',
   assincrono(async (req, res) => {
-    const pedido = texto(req.body?.pedido, 1000);
+    const pedido = texto(req.body?.pedido);
+    const longos = recusasDeTexto({ pedido });
+    if (longos.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira os textos.', longos);
     const objetivo = (OBJETIVOS as readonly string[]).includes(req.body?.objetivo) ? (req.body.objetivo as Objetivo) : 'destaque';
     const formatos = [...new Set((Array.isArray(req.body?.formatos) ? req.body.formatos : []).filter((f: unknown) => (FORMATOS as readonly string[]).includes(f as string)))] as Formato[];
     if (!formatos.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Escolha ao menos um formato.');
@@ -379,7 +383,9 @@ estudioRotas.post(
     const imovel = await imovelDaPeca(req, iid);
     if (!imovel) return erro(res, 422, 'DADOS_INVALIDOS', 'Imóvel não encontrado.');
     const objetivo = (OBJETIVOS as readonly string[]).includes(req.body?.objetivo) ? (req.body.objetivo as Objetivo) : 'novo_imovel';
-    const pedido = texto(req.body?.pedido, 1000) || pedidoPadraoDoPacote(objetivo);
+    const longos = recusasDeTexto({ pedido: req.body?.pedido });
+    if (longos.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira os textos.', longos);
+    const pedido = texto(req.body?.pedido) || pedidoPadraoDoPacote(objetivo);
     const criadas: Record<string, any>[] = [];
     let usouIa = false;
     for (const formato of ['post_1x1', 'carrossel', 'story'] as Formato[]) {
@@ -450,12 +456,14 @@ estudioRotas.patch(
     if (!p) return erro(res, 404, 'NAO_ENCONTRADO', 'Peça não encontrada.');
     if (['agendada', 'publicando', 'publicada'].includes(p.estado)) return erro(res, 409, 'PECA_TRAVADA', 'Peça agendada, em publicação ou publicada não muda. Duplique ou cancele o agendamento.');
     const c = req.body ?? {};
+    const longos = recusasDeTexto({ titulo: c.titulo, chamada: c.chamada, legenda: c.legenda, hashtags: c.hashtags, destaques: c.destaques });
+    if (longos.length) return erro(res, 422, 'DADOS_INVALIDOS', 'Confira os textos.', longos);
     const mudar: Record<string, unknown> = {};
-    if ('titulo' in c) mudar.titulo = texto(c.titulo, 80) || p.titulo;
-    if ('chamada' in c) mudar.chamada = texto(c.chamada, 120) || null;
-    if ('legenda' in c) mudar.legenda = texto(c.legenda, 2200) || null;
-    if ('hashtags' in c) mudar.hashtags = texto(c.hashtags, 600) || null;
-    if ('destaques' in c) mudar.destaques = (Array.isArray(c.destaques) ? c.destaques : []).map((d: unknown) => texto(d, 24)).filter(Boolean).slice(0, 4);
+    if ('titulo' in c) mudar.titulo = texto(c.titulo) || p.titulo;
+    if ('chamada' in c) mudar.chamada = texto(c.chamada) || null;
+    if ('legenda' in c) mudar.legenda = texto(c.legenda) || null;
+    if ('hashtags' in c) mudar.hashtags = texto(c.hashtags) || null;
+    if ('destaques' in c) mudar.destaques = (Array.isArray(c.destaques) ? c.destaques : []).map(texto).filter(Boolean);
     // Texto novo pede nova aprovação, inclusive na peça que falhou ao publicar (estava aprovada).
     if (['aprovada', 'rejeitada', 'erro'].includes(p.estado)) Object.assign(mudar, { estado: 'rascunho', aprovada_em: null, aprovada_por_id: null, erro: null });
     res.json(await req.dados!.atualizar('pecas', p.id, mudar));
@@ -512,7 +520,10 @@ estudioRotas.post(
     const comCreci = legendaComCreci(p.legenda ?? null, p.hashtags ?? null, meuCreci);
     const checagem = checarPeca({ ...campos(p, arquivos.total), legenda: comCreci.legenda || null }, { creci: meuCreci, imovel: !!p.imovel_id, autorizacaoVigente: !!imovel?.vigente });
     if (!checagem.ok) return erro(res, 422, 'CHECAGEM_PENDENTE', 'Antes de aprovar, resolva:', checagem.pendencias);
-    const aprovada = await req.dados!.atualizar('pecas', p.id, { estado: 'aprovada', legenda: comCreci.legenda || null, aprovada_em: new Date().toISOString(), aprovada_por_id: req.contexto!.usuario.id });
+    // Condicionada ao estado lido (#501): duas aprovações ao mesmo tempo dão uma só, e o aviso de peça pronta sai uma vez.
+    // A legenda só é gravada quando ganha o CRECI: senão uma edição salva nesse meio-tempo seria desfeita.
+    const aprovada = await req.dados!.atualizarSe('pecas', p.id, { estado: 'aprovada', ...(comCreci.legenda !== (p.legenda ?? '') ? { legenda: comCreci.legenda } : {}), aprovada_em: new Date().toISOString(), aprovada_por_id: req.contexto!.usuario.id }, { estado: p.estado });
+    if (!aprovada) return erro(res, 409, 'PECA_MUDOU', 'A peça mudou ou já foi aprovada. Confira a situação dela.');
     await publicarEvento(req, 'peca_pronta', { peca_id: Number(p.id), imovel_id: p.imovel_id ? Number(p.imovel_id) : null });
     res.json({ ...aprovada, avisos: comCreci.aviso ? [...checagem.avisos, comCreci.aviso] : checagem.avisos });
   }),
