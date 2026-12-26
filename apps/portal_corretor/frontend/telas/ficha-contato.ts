@@ -765,7 +765,7 @@ export class FichaContato {
 
   private async removerNaConta() {
     // Confirmado depois da troca de conta: nenhum PATCH sai (com o `X-Conta` da nova), nem alerta, nem navegação.
-    const ok = await this.vida.esperar(urbiVerso.confirmar({ titulo: 'Remover contato', mensagem: 'O contato sai da sua lista: as atividades por fazer são canceladas, a conversa é arquivada e o portal dele para de abrir. O histórico fica guardado.', rotuloConfirmar: 'Remover', perigo: true }));
+    const ok = await this.vida.esperar(urbiVerso.confirmar({ titulo: 'Remover contato', mensagem: 'O contato sai da sua lista. As atividades por fazer são canceladas, a conversa é arquivada, as decisões pendentes sobre ele são encerradas, e o portal e as seleções dele param de abrir. O histórico fica guardado.', rotuloConfirmar: 'Remover', perigo: true }));
     if (!ok) return;
     try {
       await this.vida.esperar(enviar('PATCH', `/contatos/${this.contatoId}/remover`, {}));

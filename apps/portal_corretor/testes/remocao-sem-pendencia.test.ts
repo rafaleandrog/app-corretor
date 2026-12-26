@@ -388,3 +388,177 @@ test('isolamento: a remoção de A não toca o que é de B, e B não remove nem 
   assert.equal(doB(), antes);
   await em(banco, B, async (chamar) => assert.deepEqual(semContadores(await leituras(chamar)), so(b.id)));
 });
+
+// ---------- As três portas do Negociador na negociação órfã do imóvel ----------
+
+const VALOR = 147_000_000;
+/** Negociação da IA com mandato "faz sozinho" autorizado, a oferta do comprador e a delegação ao Negociador conectado (ativo ou não). */
+async function comNegociador(conectado: boolean) {
+  const banco = new BancoFalso(UNICOS);
+  const d = banco.dados(100);
+  const n = await emNegociacao(banco, 100, { conduzida_por: 'ia', rodadas: 1 });
+  const nid = Number(n.negociacao.id);
+  const mandato = await d.criar('mandatos_negociacao', {
+    negociacao_id: nid, preco_pedido_c: 150_000_000, alvo_c: 141_357_913, recuo_c: 132_468_024, batna_vendedor: 'Esperar', concessoes: [], passo_max_pct: 0.3, rodadas_max: 5,
+    validade: '2099-12-31', autonomia: 'faz_sozinho', autorizacao_proprietario: { por: 'corretor', em: '2026-12-01' }, versao: 1,
+  });
+  await d.atualizar('negociacoes', nid, { mandato_id: mandato.id });
+  await d.criar('propostas', { negociacao_id: nid, rodada: 1, direcao: 'comprador', autor_tipo: 'cliente', valor_c: 135_000_000, canal: 'portal', estado: 'registrada', criado_em: daqui(-60e3) });
+  await d.criar('agentes_conta', {
+    modelo: 'negociador', ligado: true, versao: 1, permissoes: { enviar_contraproposta: 'faz_sozinho', negociar: { delegado: true, por_id: 1, em: daqui(0) } },
+    ...(conectado ? { ultimo_sinal_em: daqui(0) } : {}),
+  });
+  const tirarImovel = () => void (banco.linhas('imoveis').find((i) => i.id === n.imovel.id)!.removido_em = daqui(-1000));
+  const enviadas = () => banco.linhas('propostas').filter((p) => p.direcao === 'vendedor').length;
+  return { banco, d, nid, contato: Number(n.contato.id), tirarImovel, enviadas };
+}
+const CONTRAPROPOSTA = { movimento: 'contraproposta', contraproposta: { valor_c: VALOR, validade_horas: 48 }, mensagem: 'Consigo chegar nesse valor.', passar_ao_corretor: false };
+
+test('Negociador do app na negociação órfã: pedir a sugestão é 409 IMOVEL_REMOVIDO, sem gastar IA', async () => {
+  const { banco, nid, tirarImovel } = await comNegociador(false);
+  let consultas = 0;
+  const ia = { estadoSlot: async (slot: string) => ({ efetivo: { slot } }), consultar: async () => (consultas++, { dados: CONTRAPROPOSTA, modelo: 'teste' }) };
+  await em(banco, { ...A, extras: { ia } }, async (chamar) => {
+    const pedir = () => chamar('POST', `/negociacoes/${nid}/sugestao`, { mensagem_cliente: 'Consegue melhorar o valor?', canal: 'wa_me' });
+    const viva = await pedir();
+    assert.deepEqual([viva.status, consultas], [200, 1], JSON.stringify(viva.corpo));
+    tirarImovel();
+    const execucoes = banco.linhas('negociador_execucoes').length;
+    const r = await pedir();
+    assert.deepEqual([r.status, r.corpo.codigo, consultas, banco.linhas('negociador_execucoes').length], [409, 'IMOVEL_REMOVIDO', 1, execucoes]);
+  });
+});
+
+test('Negociador do app na negociação órfã: aprovar a sugestão pendente é 409 IMOVEL_REMOVIDO e nada sai', async () => {
+  for (const removido of [true, false]) {
+    const { banco, d, nid, tirarImovel, enviadas } = await comNegociador(false);
+    const ex = await d.criar('negociador_execucoes', { negociacao_id: nid, saida: CONTRAPROPOSTA, entrada: { canal: 'portal' }, decisao: 'pendente' });
+    if (removido) tirarImovel();
+    await em(banco, A, async (chamar) => {
+      const r = await chamar('POST', `/negociacoes/${nid}/decisao`, { acao: 'aprovar', execucao_id: ex.id, canal: 'portal' });
+      assert.deepEqual([r.status, r.corpo.codigo, enviadas()], removido ? [409, 'IMOVEL_REMOVIDO', 0] : [200, undefined, 1], JSON.stringify(r.corpo));
+      assert.equal(banco.linhas('negociador_execucoes')[0].decisao, removido ? 'pendente' : 'aprovada');
+    });
+  }
+});
+
+test('Negociador conectado na negociação órfã: nada é enviado e o item volta para o corretor com o motivo', async () => {
+  for (const removido of [true, false]) {
+    const { banco, d, nid, contato, tirarImovel, enviadas } = await comNegociador(true);
+    const conversa = await d.criar('conversas', { contato_id: contato, canal: 'portal', atendido_por: 'humano', estado: 'aberta', nao_lidas: 0 });
+    const mensagem = await d.criar('mensagens', { conversa_id: conversa.id, contato_id: contato, direcao: 'entrada', autor_tipo: 'contato', canal: 'portal', tipo: 'texto', conteudo: 'Faz por menos?', em: daqui(0) });
+    const item = await acao(banco, 100, {
+      refs: { contato_id: contato, negociacao_id: nid }, remetente: { papel: 'cliente', contato_id: contato }, entrada_ref: { tabela: 'mensagens', id: mensagem.id }, recebido_em: daqui(0),
+      tipo_acao: 'negociar', intencao: 'falar_preco', estado: 'a_planejar', destino: 'negociador', certeza: 'alta', sensibilidade: ['preco'],
+    });
+    if (removido) tirarImovel();
+    await em(banco, { usuario: 53, conta: 100, papeis: ['negociador_ia'] }, async (chamar) => {
+      const r = await chamar('POST', `/agentes/negociacoes/${nid}/movimento`, { envelope_id: item.id, ...CONTRAPROPOSTA });
+      assert.deepEqual([r.status, r.corpo.estado, r.corpo.enviado, enviadas()], removido ? [200, 'escalada', false, 0] : [200, 'executada', true, 1], JSON.stringify(r.corpo));
+      if (removido) assert.match(r.corpo.motivo, /imóvel desta negociação foi removido/);
+    });
+    if (removido) await em(banco, A, async (chamar) => {
+      const cartao = (await chamar('GET', '/para-voce')).corpo.decisoes.itens.find((i: any) => i.id === item.id);
+      assert.match(cartao.por_que_parou, /imóvel desta negociação foi removido/);
+    });
+  }
+});
+
+// ---------- Travas da remoção e leituras só para contar ----------
+
+/** Embrulha o banco: `fn` troca os verbos do helper; dentro de `transaction`, os da transação. */
+function embrulhar(banco: BancoFalso, fn: (d: any) => Record<string, unknown>) {
+  const original = banco.dados.bind(banco);
+  banco.dados = ((conta: number | null, global?: boolean) => {
+    const d = original(conta, global);
+    return { ...d, ...fn(d), transaction: (f: any) => d.transaction((trx: any) => f({ ...trx, ...fn(trx) })) };
+  }) as typeof banco.dados;
+}
+
+test('a remoção trava as ações do cliente, em ordem, e só depois o cliente; sem ação, só o cliente', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const sai = await cliente(banco, 100, 'Sai');
+  await cliente(banco, 100, 'Fica');
+  const outra = await acao(banco, 100, { refs: {}, remetente: { contato_id: sai.id }, estado: 'a_planejar' });
+  const semAcao = await banco.dados(100).criar('contatos', { nome: 'Sem ação', telefone: '+5561900000001', papeis: [] });
+  const travas: string[] = [];
+  embrulhar(banco, (d) => ({ buscar: (t: string, id: number, o?: { travar?: boolean }) => (o?.travar && travas.push(`${t}:${id}`), d.buscar(t, id, o)) }));
+  await em(banco, A, async (chamar) => {
+    assert.equal((await chamar('PATCH', `/contatos/${sai.id}/remover`)).status, 200);
+    assert.deepEqual(travas.splice(0), [`acoes_agente:${sai.decisao.id}`, `acoes_agente:${outra.id}`, `contatos:${sai.id}`]);
+    assert.equal((await chamar('PATCH', `/contatos/${semAcao.id}/remover`)).status, 200);
+    assert.deepEqual(travas, [`contatos:${semAcao.id}`]);
+  });
+});
+
+test('corrida: Enviar de Para você chega primeiro; a remoção espera a ação, sem impasse, e fecha o resto', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const c = await cliente(banco, 100, 'Ana');
+  Object.assign(banco.linhas('acoes_agente').find((a) => a.id === c.decisao.id)!, { sugestao: { texto: 'Posso te ligar hoje?' } });
+  // O banco falso só trava no `buscar(…, { travar })`. Aqui, como no PostgreSQL, o UPDATE da ação trava a linha dela e
+  // a mensagem espera o cliente dela (a chave estrangeira); esperar demais é o impasse, que aborta quem esperou.
+  const esperar = (p: Promise<unknown>) => {
+    let t: NodeJS.Timeout;
+    return Promise.race([p, new Promise((_, nao) => (t = setTimeout(() => nao(new Error('impasse')), 1000)))]).finally(() => clearTimeout(t));
+  };
+  const original = banco.dados.bind(banco);
+  banco.dados = ((conta: number | null, global?: boolean) => {
+    const d = original(conta, global);
+    return { ...d, transaction: (f: any) => d.transaction((trx: any) => f({
+      ...trx,
+      atualizarSe: async (t: string, id: number, ...r: unknown[]) => (t === 'acoes_agente' && (await trx.buscar(t, id, { travar: true })), trx.atualizarSe(t, id, ...r)),
+      criar: async (t: string, l: any) => (t === 'mensagens' && (await esperar(trx.buscar('contatos', l.contato_id, { travar: true }))), trx.criar(t, l)),
+    })) };
+  }) as typeof banco.dados;
+  let esperou = false;
+  await em(banco, A, async (chamar) => {
+    let abrirPortao!: () => void;
+    const portao = new Promise<void>((ok) => (abrirPortao = ok));
+    // Enviar já travou a ação e ainda não gravou a mensagem: a remoção entra aqui.
+    banco.pausaNaTransacao = async (tabela) => {
+      if (tabela !== 'acoes_agente:travada') return;
+      banco.pausaNaTransacao = null;
+      abrirPortao();
+      for (let i = 0; i < 500 && !esperou; i++) {
+        await new Promise((ok) => setTimeout(ok, 1));
+        esperou = banco.esperando(`acoes_agente:${c.decisao.id}`) > 0;
+      }
+    };
+    const [enviar, remover] = await Promise.all([
+      chamar('POST', `/para-voce/${c.decisao.id}/decidir`, { decisao: 'enviar' }).finally(() => abrirPortao()),
+      portao.then(() => chamar('PATCH', `/contatos/${c.id}/remover`)),
+    ]);
+    assert.deepEqual([enviar.status, remover.status], [200, 200], JSON.stringify([enviar.corpo, remover.corpo]));
+  });
+  assert.ok(esperou, 'a remoção esperou a ação');
+  assert.equal(banco.linhas('acoes_agente').find((a) => a.id === c.decisao.id)!.estado, 'executada', 'o que foi enviado fica como enviado');
+  assert.equal(banco.linhas('mensagens').length, 1);
+  assert.ok(banco.linhas('contatos')[0].removido_em);
+  assert.ok(banco.linhas('conversas').every((x) => x.arquivada_em));
+});
+
+test('quem só conta não carrega as linhas dos removidos, e Para você conta as decisões deles uma vez', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const sai = await cliente(banco, 100, 'Saiu antes');
+  const d = banco.dados(100);
+  for (let i = 0; i < 300; i++) await d.criar('atividades', { tipo: 'ligacao', titulo: `L${i}`, contato_id: sai.id, responsavel_id: 1, quando: daqui(-90 * 86400e3), status: 'feita' });
+  for (let i = 0; i < 30; i++) await d.criar('negociacoes', { codigo: `NG-9${i}`, negocio_id: 9000 + i, imovel_id: 9000 + i, contato_id: sai.id, estado: 'aguardando_corretor', conduzida_por: 'corretor', rodadas: 0 });
+  orfao(banco, sai.id);
+  const lidas: { verbo: string; tabela: string; filtros: any; linhas: any[] }[] = [];
+  embrulhar(banco, (h) => ({
+    listar: async (tabela: string, o: any) => { const r = await h.listar(tabela, o); lidas.push({ verbo: 'listar', tabela, filtros: o?.filtros ?? {}, linhas: r.dados }); return r; },
+    varrerTudo: async (tabela: string, o: any) => { const r = await h.varrerTudo(tabela, o); lidas.push({ verbo: 'varrerTudo', tabela, filtros: o?.filtros ?? {}, linhas: r }); return r; },
+  }));
+  await em(banco, A, async (chamar) => {
+    assert.equal((await chamar('GET', '/inicio')).corpo.tem_atividade, false);
+    const feitas = Math.max(...lidas.filter((l) => l.tabela === 'atividades').map((l) => l.linhas.filter((a) => a.status === 'feita').length));
+    assert.ok(feitas <= 1, `uma leitura do Início trouxe ${feitas} atividades antigas`);
+    lidas.length = 0;
+    assert.equal((await chamar('GET', '/agentes')).corpo.precisa_de_voce, 0);
+    const passagens = lidas.filter((l) => l.tabela === 'negociacoes' && l.filtros.estado === 'aguardando_corretor');
+    assert.ok(passagens.length && passagens.every((l) => l.linhas.length <= 1));
+    lidas.length = 0;
+    assert.equal((await chamar('GET', '/para-voce')).corpo.decisoes.total, 0);
+    assert.equal(lidas.filter((l) => l.verbo === 'varrerTudo' && l.tabela === 'acoes_agente' && l.filtros.estado === 'escalada,proposta').length, 1);
+  });
+});

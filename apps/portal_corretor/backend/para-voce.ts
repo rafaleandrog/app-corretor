@@ -45,15 +45,15 @@ const nomeDe = (c: Linha | undefined) => (c && !c.anonimizado_em && c.nome ? Str
 /** As decisões esperando que são de cliente removido (#493), fora as coladas, já descontadas à parte. */
 const decisoesDeRemovidos = (dados: HelperDados, fora: ReadonlySet<number>) => contarAcoesDeRemovidos(dados, { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, fora, (a) => !colada(a));
 
-/** "N decisões esperam você" (Início, I3): a contagem real, sem teto, sem as de cliente removido. */
-export async function decisoesPendentes(dados: HelperDados, removidos?: ReadonlySet<number>): Promise<number> {
+/** "N decisões esperam você" (Início, I3): a contagem real, sem teto, sem as de cliente removido (`deRemovidos`, se já contadas). */
+export async function decisoesPendentes(dados: HelperDados, removidos?: ReadonlySet<number>, deRemovidos?: number): Promise<number> {
   const fora = removidos ?? (await contatosRemovidos(dados));
-  const [todas, coladas, deRemovidos] = await Promise.all([
+  const [todas, coladas, saem] = await Promise.all([
     dados.listar('acoes_agente', { filtros: { estado: ESPERAM, 'decidido_em[nulo]': 'true' }, por_pagina: 1 }),
     dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 }),
-    decisoesDeRemovidos(dados, fora),
+    deRemovidos ?? decisoesDeRemovidos(dados, fora),
   ]);
-  return Math.max(0, todas.total - coladas.total - deRemovidos);
+  return Math.max(0, todas.total - coladas.total - saem);
 }
 
 async function contatosDe(dados: HelperDados, acoes: Linha[]): Promise<Map<number, Linha>> {
@@ -127,13 +127,13 @@ const esperaOCorretor = (a: Linha) => !a.decidido_em && ESPERAM.split(',').inclu
  * antigo vence antes de um `agora` recente). Então lê por faixa de urgência, da mais urgente para a menos, cada
  * uma pelo prazo (dentro da faixa, prazo e chegada andam juntos), e para quando enche.
  */
-async function maisUrgentes(dados: HelperDados, fora: ReadonlySet<number>): Promise<Linha[]> {
+async function maisUrgentes(dados: HelperDados, fora: ReadonlySet<number>, deRemovidos: number): Promise<Linha[]> {
   const faixas: Record<string, string>[] = [
     { urgencia: 'agora' }, { urgencia: 'hoje' }, { urgencia: 'esta_semana' }, { urgencia: 'sem_pressa' }, { 'urgencia[nulo]': 'true' },
   ];
   const lidas: Linha[] = [];
   // As da conversa colada e as de cliente removido saem da leitura; pede-se a mais o tanto que há delas, para não faltar cartão.
-  const [coladas, deRemovidos] = await Promise.all([dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 }).then((r) => r.total), decisoesDeRemovidos(dados, fora)]);
+  const coladas = (await dados.listar('acoes_agente', { filtros: DA_CONVERSA_COLADA, por_pagina: 1 })).total;
   for (const faixa of faixas) {
     if (lidas.length >= MAX_DECISOES) break;
     const semPrazo = 'urgencia[nulo]' in faixa || faixa.urgencia === 'sem_pressa';
@@ -173,10 +173,10 @@ paraVoceRotas.get(
     const fuso = fusoDe(req);
     const fora = await contatosRemovidos(dados);
     const filtros = filtroFeitasHoje(fuso);
-    const feitasDeRemovidos = await contarAcoesDeRemovidos(dados, filtros, fora);
+    const [feitasDeRemovidos, deRemovidos] = await Promise.all([contarAcoesDeRemovidos(dados, filtros, fora), decisoesDeRemovidos(dados, fora)]);
     const [esperam, total, lidas] = await Promise.all([
-      maisUrgentes(dados, fora),
-      decisoesPendentes(dados, fora),
+      maisUrgentes(dados, fora, deRemovidos),
+      decisoesPendentes(dados, fora, deRemovidos),
       dados.listar('acoes_agente', { filtros, ordenar: 'feito_em', ordem: 'desc', por_pagina: MAX_FEITAS + feitasDeRemovidos }),
     ]);
     const feitas = lidas.dados.filter((a) => !acaoDeRemovido(a, fora)).slice(0, MAX_FEITAS);

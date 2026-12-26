@@ -498,6 +498,10 @@ crmRotas.patch(
 /** Ações dos agentes ainda sem desfecho: esperam um agente ou o corretor. */
 const ACOES_EM_ABERTO = 'a_classificar,a_planejar,proposta,escalada';
 
+/** As ações em aberto deste cliente, em ordem de id. `refs` é json, fora do filtro do banco: lê as em aberto da conta e fica com as dele. */
+const acoesEmAberto = async (trx: HelperDados, contatoId: number) =>
+  (await trx.varrerTudo('acoes_agente', { filtros: { estado: ACOES_EM_ABERTO, 'decidido_em[nulo]': 'true' }, ordenar: 'id', ordem: 'asc', maximo: Number.MAX_SAFE_INTEGER })).filter((a) => contatoDaAcao(a) === contatoId);
+
 interface Fechado {
   atividades_canceladas: number[];
   conversas_arquivadas: number[];
@@ -513,8 +517,7 @@ async function fecharPendenciasDoCliente(trx: HelperDados, contatoId: number, us
   const [atividades, conversas, acoes] = [
     await trx.varrerTudo('atividades', { filtros: { contato_id: contatoId, status: 'pendente' }, ordenar: 'id', ordem: 'asc' }),
     await trx.varrerTudo('conversas', { filtros: { contato_id: contatoId, 'arquivada_em[nulo]': 'true' }, ordenar: 'id', ordem: 'asc' }),
-    // `refs` é json, fora do filtro do banco: lê as em aberto da conta e fica com as deste cliente.
-    (await trx.varrerTudo('acoes_agente', { filtros: { estado: ACOES_EM_ABERTO, 'decidido_em[nulo]': 'true' }, ordenar: 'id', ordem: 'asc', maximo: Number.MAX_SAFE_INTEGER })).filter((a) => contatoDaAcao(a) === contatoId),
+    await acoesEmAberto(trx, contatoId),
   ];
   const em = agora();
   const fechado: Fechado = { atividades_canceladas: [], conversas_arquivadas: [], acoes_encerradas: [] };
@@ -553,6 +556,8 @@ crmRotas.patch(
     // Uma transação só (#493): ou o cliente sai com tudo o que era dele fechado, ou nada muda. Nada é apagado.
     type Desfecho = { recusa: 'nao_encontrado' | 'negocio' | Record<string, any> } | { ingressos: IngressoDoCliente[] };
     const r = await dados.transaction(async (trx: HelperDados): Promise<Desfecho> => {
+      // Ação antes do cliente, a ordem de quem executa uma ação (Enviar, agentes): ao contrário, as duas transações se travariam.
+      for (const a of await acoesEmAberto(trx, cid)) await trx.buscar('acoes_agente', Number(a.id), { travar: true });
       if (!(await trx.buscar('contatos', cid, { travar: true }))) return { recusa: 'nao_encontrado' };
       const abertos = await trx.listar('negocios', { filtros: { contato_id: cid, 'ganho_em[nulo]': 'true', 'perdido_em[nulo]': 'true' }, por_pagina: 1 });
       if (abertos.total) return { recusa: 'negocio' };

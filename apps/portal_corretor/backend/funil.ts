@@ -24,7 +24,7 @@ import { chaveDaRotina, classificarPorRegra, tituloDaAcao } from '../comum/envel
 import { diaCivil } from '../comum/fuso';
 import { gravarEnvelope, publicarEntradas } from './envelope';
 import { decisoesPendentes, feitasHoje } from './para-voce';
-import { contatosRemovidos, listarSemRemovidos } from './removidos';
+import { contarSemRemovidos, contatosRemovidos, listarSemRemovidos } from './removidos';
 
 // Funil (bloco 4): quadro por etapa, playbook de abordagens, fila do dia do Início e a rotina que
 // esfria quem ficou sem contato. Tudo segregado por conta pelo `req.dados`.
@@ -438,7 +438,7 @@ async function autorizacoesVencendo(dados: HelperDados, fuso: string): Promise<I
 
 /** Quantas negociações esperam o corretor (o mesmo recorte de `passagens`, sem o teto de 20): Ajustes › Agentes. */
 export async function contarPassagens(dados: HelperDados): Promise<number> {
-  return Number((await listarSemRemovidos(dados, 'negociacoes', { filtros: { estado: 'aguardando_corretor' }, por_pagina: 1 }, await contatosRemovidos(dados))).total ?? 0);
+  return contarSemRemovidos(dados, 'negociacoes', { estado: 'aguardando_corretor' }, await contatosRemovidos(dados));
 }
 
 /**
@@ -556,7 +556,7 @@ funilRotas.get(
       resultadosDoHoje(dados, dias, new Date(), negocios, fuso).catch(() => null),
       paginaNoHoje(req, conta.pagina).catch(() => null),
       dados.listar('contatos', { por_pagina: 1 }).then((r) => r.total),
-      listarSemRemovidos(dados, 'atividades', { por_pagina: 1 }, fora).then((r) => r.total),
+      contarSemRemovidos(dados, 'atividades', {}, fora),
       // "N decisões esperam você" (B8, I3): a contagem de "Para você"; nula se a leitura falhar.
       decisoesPendentes(dados, fora).catch(() => null),
       // "Os agentes resolveram outras N hoje" (I4): a contagem de "fizeram hoje"; nula se a leitura falhar.

@@ -119,6 +119,9 @@ test('Remover o cliente em negociação: a mesma recusa, com o mesmo atalho', as
     });
     await pagina.waitForTimeout(500);
     const { perguntas, url } = await pagina.evaluate(() => ({ perguntas: (window as any).perguntas, url: location.pathname + location.search }));
+    // A confirmação diz tudo o que a remoção fecha.
+    assert.equal(perguntas[0].titulo, 'Remover contato');
+    for (const parte of [/atividades por fazer são canceladas/, /conversa é arquivada/, /decisões pendentes.*encerradas/, /portal e as seleções.*param de abrir/, /histórico fica guardado/]) assert.match(perguntas[0].mensagem, parte);
     assert.equal(perguntas.at(-1).mensagem, 'Encerre a negociação NG-0001 antes de remover o contato.');
     assert.equal(url, `/portal_corretor/clientes?visao=negociacoes&item=${c.negociacao}`);
   });
