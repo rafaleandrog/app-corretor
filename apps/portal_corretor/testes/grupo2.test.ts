@@ -406,3 +406,23 @@ test('telas do grupo 2: sem CSS próprio, sem `pequeno`, sem chamada direta; chi
   assert.doesNotMatch(conversas, /\/conversas\/\$\{this\.conversaId\}\/mensagens`, \{ texto \}\)\)\) as \{ link/, 'sem a segunda chamada da visita');
   assert.match(conversas, /window\.location\.origin/, 'a Seleção completa o link relativo');
 });
+
+test('Confirmação da visita: dia e hora no fuso da conta, os mesmos do horário oferecido, com o aparelho em outro fuso (#524)', () => {
+  const doAparelho = process.env.TZ;
+  try {
+    for (const aparelho of ['America/Sao_Paulo', 'Asia/Tokyo', 'America/Los_Angeles', 'Pacific/Kiritimati']) {
+      process.env.TZ = aparelho;
+      assert.equal(new Intl.DateTimeFormat().resolvedOptions().timeZone, aparelho, 'o fuso do aparelho mudou mesmo');
+      for (const h of horariosLivres([], new Date('2026-11-09T11:00:00Z'), 1, 'America/Sao_Paulo')) {
+        const [quando, hora] = h.rotulo.split(' · ');
+        const dia = quando === 'Hoje' ? 'segunda-feira, 9 de novembro' : 'terça-feira, 10 de novembro';
+        assert.equal(mensagemDaVisita('Ana Ribeiro', h.iso, null, 'America/Sao_Paulo'), `Ana, visita marcada: ${dia}, às ${hora}. Qualquer imprevisto, me avise por aqui.`, aparelho);
+      }
+      // 18:00 em Brasília já é o dia seguinte em Tóquio e em Kiritimati.
+      assert.match(mensagemDaVisita('Ana', '2026-11-09T21:00:00Z', null, 'America/Sao_Paulo'), /segunda-feira, 9 de novembro, às 18:00\./);
+    }
+  } finally {
+    if (doAparelho === undefined) delete process.env.TZ;
+    else process.env.TZ = doAparelho;
+  }
+});

@@ -173,11 +173,14 @@ export function horariosLivres(ocupados: { quando?: string | Date | null }[], ag
   return livres;
 }
 
-/** Texto da confirmação da visita que vai ao cliente (pelo WhatsApp do celular) e fica na conversa. */
-export function mensagemDaVisita(nomeContato: string, quando: string | Date, imovel: { codigo?: string | null; titulo?: string | null; bairro?: string | null } | null): string {
+/**
+ * Texto da confirmação da visita que vai ao cliente (pelo WhatsApp do celular) e fica na conversa. Dia e hora no
+ * fuso da conta, como em `horariosLivres` e na agenda (#524); sem ele, no do navegador.
+ */
+export function mensagemDaVisita(nomeContato: string, quando: string | Date, imovel: { codigo?: string | null; titulo?: string | null; bairro?: string | null } | null, fuso?: string): string {
   const d = new Date(quando);
-  const dia = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const dia = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: fuso });
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fuso });
   const onde = imovel ? ` ao ${imovel.titulo ?? imovel.codigo ?? 'imóvel'}${imovel.bairro ? ` (${imovel.bairro})` : ''}` : '';
   return `${nomeContato.split(' ')[0]}, visita marcada${onde}: ${dia}, às ${hora}. Qualquer imprevisto, me avise por aqui.`;
 }

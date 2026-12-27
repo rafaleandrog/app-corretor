@@ -412,6 +412,9 @@ const passagem = (extra: Record<string, unknown> = {}) => ({ negociacao_id: 31, 
 for (const [nome, cenario, rotulo, esperadas, onde] of [
   ['Assumir sem conversa', { ...soFila(), passagens: [passagem()] }, 'Assumir', ['POST /negociacoes/31/assumir'], '/clientes?visao=negociacoes&item=31'],
   ['Assumir com conversa', { ...soFila(), passagens: [passagem({ conversa_id: 55 })] }, 'Assumir', ['POST /negociacoes/31/assumir', 'POST /conversas/55/assumir'], '/clientes?item=20&secao=conversa'],
+  ['Assumir da IA', { ...soFila(), passagens: [passagem({ conduzida_por: 'ia' })] }, 'Assumir', ['POST /negociacoes/31/assumir'], '/clientes?visao=negociacoes&item=31'],
+  ['Assumir do negociador humano', { ...soFila(), passagens: [passagem({ agente: null, conduzida_por: 'humano' })] }, 'Assumir', ['POST /negociacoes/31/assumir'], '/clientes?visao=negociacoes&item=31'],
+  ['Abrir a negociação que já é do corretor', { ...soFila(), passagens: [passagem({ agente: null, conduzida_por: 'corretor' })] }, 'Abrir a negociação', [], '/clientes?visao=negociacoes&item=31'],
   ['Agora não', soFila(item('quente_sem_resposta')), 'Agora não', ['POST /abordagens/7/adiar'], '/'],
   ['Visita feita', soFila(item('visita', { atividade_id: 61 })), 'Visita feita', ['PATCH /atividades/61'], '/'],
   ['Feito', soFila(item('automacao', { atividade_id: 62, titulo: 'Retomar Ana' })), 'Feito', ['PATCH /atividades/62'], '/'],
@@ -476,6 +479,28 @@ tela('Para você: a decisão que absorveu a passagem mostra o motivo dela e deix
   assert.equal(l.apoio, 'Negociador · Abaixo do limite · Oferta de R$ 900.000');
   assert.equal(l.principal, 'Abrir a negociação');
   assert.ok(l.menu.includes('Assumir'));
+});
+
+for (const [conduz, principal, menu] of [['corretor', 'Abrir a negociação', []], ['ia', 'Assumir', []], ['humano', 'Assumir', []]] as const) {
+  tela(`Para você: passagem conduzida por ${conduz} mostra só "${principal}" (#524)`, { cenario: { ...soFila(), passagens: [passagem({ agente: null, conduzida_por: conduz })] } }, async (pagina) => {
+    const l = await primeiraLinha(pagina);
+    assert.deepEqual([l.principal, l.menu], [principal, menu]);
+  });
+}
+
+tela('Para você: a decisão e a passagem do corretor na mesma negociação dão um botão só para ela (#524)', {
+  cenario: { decisoes: { total: 1, itens: [decisao({ id: 42, agente: 'negociador', verbo: 'negociar', acoes: [], refs: { negociacao_id: 31 } })] }, fila: [], passagens: [passagem({ agente: null, conduzida_por: 'corretor' })] },
+}, async (pagina) => {
+  const l = await primeiraLinha(pagina);
+  assert.equal(l.principal, 'Abrir a negociação');
+  assert.deepEqual(l.menu, ['Abrir em Para você']);
+});
+
+tela('Para você: a decisão com resposta pronta leva "Abrir a negociação" do corretor no "Mais" (#524)', {
+  cenario: { decisoes: { total: 1, itens: [decisao({ refs: { contato_id: 7, negociacao_id: 31 } })] }, fila: [], passagens: [passagem({ agente: null, conduzida_por: 'corretor' })] },
+}, async (pagina) => {
+  const l = await primeiraLinha(pagina);
+  assert.deepEqual([l.principal, l.menu], ['Ver e enviar', ['Abrir a negociação']]);
 });
 
 tela('Para você: duas ações de mesmo nome para clientes diferentes ficam as duas', {

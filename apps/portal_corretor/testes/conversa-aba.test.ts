@@ -68,6 +68,8 @@ import { render } from 'lit';
 import { cabecalhoClientes, renderClientes } from './frontend/telas/clientes';
 window.cabecalho = () => cabecalhoClientes(() => {});
 import { renderConversas, abrirConversaDoContato } from './frontend/telas/conversas';
+import { carregarRecursos } from './frontend/recursos';
+window.carregarRecursos = carregarRecursos;
 window.abrirConversaDoContato = abrirConversaDoContato;
 window.desenhar = render;
 const CONTATOS = [
@@ -107,7 +109,8 @@ window.urbiVerso = {
   api: async (rota, opcoes) => {
     window.chamadas.push((opcoes?.method ?? 'GET') + ' ' + rota);
     const [caminho, busca] = rota.split('?');
-    if (caminho === '/conta') return { configuracoes: {} };
+    if (caminho === '/conta') return { configuracoes: {}, fuso: 'America/Sao_Paulo' };
+    if (caminho === '/atividades' && opcoes?.method === 'POST') { window.visita = JSON.parse(opcoes.body); return { id: 90, ...window.visita, confirmacao: { link: null, conversa_id: 50 } }; }
     if (caminho === '/contatos') return { dados: CONTATOS, total: 2 };
     if (caminho === '/funil/etapas') return { etapas: [] };
     if (caminho === '/envios') return { dados: window.ENVIOS ?? [] };
@@ -149,11 +152,11 @@ window.profundo = (no) => {
 };
 `;
 
-async function abrir(pw: any, caminho: string) {
+async function abrir(pw: any, caminho: string, fusoDoAparelho?: string) {
   const pacote = await build({ stdin: { contents: ENTRADA, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'iife', target: 'es2022', tsconfig: 'tsconfig.json', logLevel: 'silent' });
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="raiz"></div><script>${PROFUNDO}</script><script>${pacote.outputFiles[0].text}</script></body></html>`;
   const navegador = await pw.chromium.launch();
-  const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
+  const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: fusoDoAparelho });
   await pagina.route(`${ORIGEM}/**`, (r: any) => r.fulfill({ contentType: 'text/html', body: html }));
   await pagina.goto(`${ORIGEM}/portal_corretor${caminho}`);
   await pagina.waitForTimeout(200);
@@ -406,6 +409,35 @@ test('Aba Imóveis, Enviados: diz a primeira abertura do link, ou que ainda não
     await navegador.close();
   }
 });
+
+for (const aparelho of ['America/Sao_Paulo', 'Asia/Tokyo', 'America/Los_Angeles']) {
+  test(`Agendar visita: a mensagem ao cliente traz o dia e a hora da agenda, com o aparelho em ${aparelho} (#524)`, async (t) => {
+    const pw = playwright();
+    if (!pw) return t.skip('Playwright não instalado neste ambiente');
+    const { navegador, pagina } = await abrir(pw, '/clientes?item=7&secao=conversa', aparelho);
+    try {
+      // Segunda, 9/11/2026, 16:30 em Brasília: o primeiro horário livre é 18:00, já terça-feira em Tóquio.
+      await pagina.clock.setFixedTime(new Date('2026-11-09T19:30:00Z'));
+      await pagina.evaluate(() => (window as any).carregarRecursos());
+      const oferecido = await pagina.evaluate(async () => {
+        const compositor = (window as any).achar(document, 'pc-conversa-compositor') as any;
+        await compositor.abrirVisita();
+        await compositor.updateComplete;
+        const rotulo = compositor.horarios[0].rotulo;
+        const marcar = [...compositor.querySelectorAll('urbi-botao')].find((b: any) => b.textContent.trim() === 'Marcar e confirmar') as HTMLElement;
+        marcar.click();
+        return rotulo;
+      });
+      await pagina.waitForTimeout(200);
+      assert.equal(oferecido, 'Hoje · 18:00');
+      const visita = await pagina.evaluate(() => (window as any).visita);
+      assert.equal(visita.quando, '2026-11-09T21:00:00.000Z');
+      assert.match(visita.confirmacao, /segunda-feira, 9 de novembro, às 18:00\./);
+    } finally {
+      await navegador.close();
+    }
+  });
+}
 
 // A notificação de conversa com os recursos congelados desligados (`/conversas?item=` → ficha do cliente na aba
 // Conversa; conversa não achada → lista de Clientes) é o redirecionamento da #287 em `frontend/index.ts`

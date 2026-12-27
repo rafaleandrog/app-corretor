@@ -341,9 +341,10 @@ afetadas:
 | Peça aguardando | **Revisar** (abre a peça no Estúdio) | — |
 | Autorização vencendo | **Abrir** (o imóvel, na autorização) | — |
 
-Uma negociação passada a você aparece com **Assumir**: você passa a conduzir e ela abre em Clientes ›
-Negociações; se o Negociador atendia a conversa do cliente, a conversa também passa a você e é ela que
-abre. Uma decisão com resposta pronta tem **Ver e enviar**, que abre Para você nela; o envio é sempre lá.
+Uma negociação que espera você e é conduzida pelo Negociador IA ou por um negociador humano aparece com
+**Assumir**: você passa a conduzir e ela abre em Clientes › Negociações; se o Negociador atendia a conversa
+do cliente, a conversa também passa a você e é ela que abre. A que você já conduz aparece com **Abrir a
+negociação**, que só abre e não muda nada. Uma decisão com resposta pronta tem **Ver e enviar**, que abre Para você nela; o envio é sempre lá.
 O WhatsApp abre na ficha, no clique do **Fazer agora** de lá.
 
 Os dados vêm de `GET /inicio`, `GET /para-voce`, `GET /numeros?dias=7` e `GET /agentes`, relidos a cada vez que você entra

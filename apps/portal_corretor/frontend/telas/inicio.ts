@@ -47,6 +47,8 @@ interface Passagem {
   conversa_id?: number | null;
   /** O agente que passou a negociação (`negociador`), ou `null` quando quem conduz é gente (#296). */
   agente?: string | null;
+  /** Quem conduz: `ia`, `humano` ou `corretor` (#524). */
+  conduzida_por?: string | null;
   motivo: string;
 }
 
@@ -423,13 +425,20 @@ const acaoAssumir = (p: Passagem, atualizar: () => void): Botao => ({
   aoEscolher: () => void assumir(p, atualizar),
 });
 
+/** Abrir a negociação, sem gravar nada. O alvo é o mesmo na decisão e na passagem: a linha mostra um botão só. */
+const acaoAbrirNegociacao = (id: number): Botao => ({ rotulo: 'Abrir a negociação', alvo: `negociacao:${id}`, aoEscolher: () => abrirNegociacao(id) });
+
+/** O que já é do corretor só se abre; o que é do Negociador IA ou do negociador humano, ele assume (#524). */
+const acaoDaPassagem = (p: Passagem, atualizar: () => void): Botao =>
+  p.conduzida_por === 'corretor' ? { ...acaoAbrirNegociacao(p.negociacao_id), icone: 'fa-solid fa-handshake' } : acaoAssumir(p, atualizar);
+
 /** Para você aberta na decisão. */
 const naParaVoce = (d: DecisaoTela) => `/para-voce?item=${d.id}`;
 
 /** A ação pronta de uma decisão (`acaoPrincipal`): o texto pronto se vê e se envia em Para você. */
 function botaoDaDecisao(d: DecisaoTela): Botao {
   const a = acaoPrincipal(d);
-  if (a?.tipo === 'negociacao') return { rotulo: a.rotulo, aoEscolher: () => abrirNegociacao(a.negociacao_id) };
+  if (a?.tipo === 'negociacao') return acaoAbrirNegociacao(a.negociacao_id);
   if (a?.tipo === 'ficha') return { rotulo: a.rotulo, aoEscolher: () => irParaComQuery(`/clientes?item=${a.contato_id}`) };
   return { rotulo: a ? 'Ver e enviar' : 'Ver', sub: naParaVoce(d) };
 }
@@ -444,7 +453,7 @@ function acoesDaLinha(l: Linha, atualizar: () => void): Botao[] {
   const d = l.decisao;
   const todas = [
     ...(d ? [botaoDaDecisao(d)] : []),
-    ...(l.passagem ? [acaoAssumir(l.passagem, atualizar)] : []),
+    ...(l.passagem ? [acaoDaPassagem(l.passagem, atualizar)] : []),
     ...l.filas.flatMap((f) => acoesDaFila(f, atualizar)),
     ...(d && botaoDaDecisao(d).sub !== naParaVoce(d) ? [{ rotulo: 'Abrir em Para você', icone: 'fa-solid fa-inbox', sub: naParaVoce(d) }] : []),
   ];

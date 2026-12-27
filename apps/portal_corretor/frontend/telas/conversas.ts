@@ -697,7 +697,7 @@ export class PcConversaCompositor extends ParteDaConversa {
     }
     await this.agir('Não foi possível marcar a visita', async () => {
       const titulo = imovel ? `Visita: ${imovel.codigo}${imovel.titulo ? ` · ${imovel.titulo}` : ''}`.slice(0, 200) : 'Visita';
-      const confirmacao = mensagemDaVisita(String(d.contato.nome), this.horario, imovel ? { codigo: imovel.codigo, titulo: imovel.titulo, bairro: imovel.bairro } : null);
+      const confirmacao = mensagemDaVisita(String(d.contato.nome), this.horario, imovel ? { codigo: imovel.codigo, titulo: imovel.titulo, bairro: imovel.bairro } : null, fusoDaConta());
       // Uma chamada só: a visita, o lembrete e a confirmação na conversa (consequência da visita criada).
       const r = (await this.vida.esperar(
         enviar('POST', '/atividades', { tipo: 'visita', titulo, quando: this.horario, contato_id: d.contato.id, imovel_id: imovel ? Number(imovel.id) : undefined, local: imovel?.bairro ?? undefined, confirmacao }),

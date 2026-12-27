@@ -374,10 +374,11 @@ Arco #360, em duas cadeias que andam juntas: **Frente A** (fluxo de negócio: me
 | QA #505 (2) | Listas atualizadas depois da visita, frases de Para você, etiqueta na linha do cliente, Equipe, aviso da conta trocada, número de Avisos e o resto do girar | — | P | [x] PR 2 de 2 da #505, PR #521 |
 | QA #504 | Avisos que faltavam e textos que confundiam na negociação, na Página, no Novo imóvel e no Assistente | — | P | [x] #504, PR #522 |
 | QA #507 | Imóvel no cartão do Funil, visitas à ficha e contatos em 30 dias, imóvel e tipo no gráfico semanal | — | M | [x] #507, PR #523 |
+| QA #524 | Início: a negociação que já é do corretor mostra Abrir a negociação; a mensagem da visita usa o fuso da conta | — | P | [x] #524, PR #525 |
 
 **Ordem:** R5-00 e R5-01 (dono) → R5-02 e R5-03 em sequência, com as quatro rotas (N1, N2, N4, F1) em paralelo → R5-04 e R5-05 → as quatro trilhas de tela ao mesmo tempo (A: 10, 11, 12 · B: 13, 14, 15, 16 · C: 17, 18, 19 · D: 20, 21, 22), uma issue de cada vez dentro da trilha → R5-30 → release por ordem do dono.
 
-### Pendências para as próximas sessões (fase 1.9, atualizado em 26/12/2026)
+### Pendências para as próximas sessões (fase 1.9, atualizado em 27/12/2026)
 
 Uma lista só; o que a rodada entregou saiu dela.
 
@@ -473,6 +474,7 @@ Agente de voz que liga; anúncios pagos; adiantamento de comissão e crédito; r
 
 | Data | Bloco | O que foi feito | PR | Próximo passo |
 |---|---|---|---|---|
+| 27/12/2026 | #524 (reteste do QA da rodada 5), índice #492 | `GET /inicio` diz quem conduz cada passagem (`conduzida_por`): a do corretor mostra **Abrir a negociação**, que só abre; a do Negociador IA ou do negociador humano segue **Assumir**. A mensagem da visita traz o dia e a hora no fuso da conta, os mesmos da agenda. Sem schema, manifesto nem `versao` | #525 | Release da rodada 5, por ordem do dono |
 | 26/12/2026 | #507 (QA da rodada 5), índice #492 | Imóvel no cartão do Funil (sem ele, o título do negócio); visitas à ficha e contatos em 30 dias na ficha do imóvel; filtro por imóvel e tipo no relatório do gráfico semanal, com a mesma regra nos outros números de `GET /numeros` e na planilha exportada, que diz o filtro. Só leitura; no manifesto, só descrições. Sem schema nem `versao` | #523 | Estúdio, "pronta desde ontem", espera o dono; seguem os outros consertos do QA (#492) |
 | 26/12/2026 | #504 (QA da rodada 5), índice #492 | Trava e avisos no mandato e na negociação; imóvel removido sem botão de proposta e, no portal, com a frase de que não valeu; Página fora do ar com dois botões; Novo imóvel diz que publicou e só grava o que veio da foto depois de mostrar; Assistente cita pelo nome, com marcas distintas de cliente e de peça no contexto da IA; "App" como autor automático único ("App fez sozinho"); a validade vencida é recusada sem o nome técnico do campo. Sem schema, manifesto nem versao | #522 | Os demais itens do índice #492 |
 | 26/12/2026 | #505, PR 2 (QA da rodada 5), índice #492 | Visita marcada na Conversa e tarefa nova atualizam as listas e o Funil; Para você diz o estado do item em andamento, conta pelo servidor e volta com um toque; etiqueta na linha do cliente no celular; Equipe volta ao gravado; aviso da conta trocada em outra aba; Nova peça mantém a busca ao girar; o número de Ajustes › Avisos grava inteiro. `GET /para-voce` ganha `resolvidas_hoje`; sem schema, manifesto nem `versao` | #521 | Seguem os outros consertos do QA (#492) |

@@ -485,6 +485,8 @@ async function passagens(dados: HelperDados, fora: ReadonlySet<number>) {
         contato_id: n.contato_id ?? null,
         contato_nome: (n.contato_id && nome.get(n.contato_id)) || 'Cliente',
         conversa_id: (n.contato_id && conversa.get(Number(n.contato_id))) || null,
+        // Quem conduz (`ia`, `humano` ou `corretor`): o que já é do corretor, o Início só abre (#524).
+        conduzida_por: n.conduzida_por ?? null,
         // O agente que passou a negociação (o chip "Negociador" no Hoje). Sem a chave quando quem conduz é
         // gente ou a oferta foi digitada à mão: o formato das passagens humanas fica o de antes.
         ...(doNegociador ? { agente: 'negociador' } : {}),
