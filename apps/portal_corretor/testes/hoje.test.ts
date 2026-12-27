@@ -122,6 +122,21 @@ test('GET /inicio: conta nova tem 0 de 5 e o aviso do CRECI; completa sem CRECI 
   });
 });
 
+test('GET /inicio: a passagem diz quem conduz (corretor, IA ou negociador humano), sem sigilo e só na própria conta (#524)', async () => {
+  const banco = new BancoFalso(UNICOS);
+  const linha = (id: number, conduzida_por: string, conta_id = 100) => ({ id, conta_id, codigo: `NG-${id}`, contato_id: null, estado: 'aguardando_corretor', conduzida_por, negociador_usuario_id: conduzida_por === 'humano' ? 9 : null, recuo_c: 1, alvo_c: 2, batna_vendedor: 'x', atualizado_em: new Date(id * 1000).toISOString() });
+  banco.linhas('negociacoes').push(linha(1, 'corretor'), linha(2, 'ia'), linha(3, 'humano'), linha(4, 'corretor', 200));
+  await comServidor(rotas, A, banco, {}, async (chamar) => {
+    const r = (await chamar('GET', '/inicio')).corpo;
+    assert.deepEqual(r.passagens.map((p: any) => [p.negociacao_id, p.conduzida_por]), [[1, 'corretor'], [2, 'ia'], [3, 'humano']]);
+    const texto = JSON.stringify(r);
+    for (const c of [...CAMPOS_SIGILOSOS, 'negociador_usuario_id']) assert.ok(!texto.includes(`"${c}"`), `${c} não sai do Início`);
+  });
+  await comServidor(rotas, B, banco, {}, async (chamar) => {
+    assert.deepEqual((await chamar('GET', '/inicio')).corpo.passagens.map((p: any) => p.negociacao_id), [4]);
+  });
+});
+
 test('GET /inicio: passagens sem sigilo, agenda só de hoje, e nada de uma conta na outra', async () => {
   const banco = new BancoFalso(UNICOS);
   let contatoA = 0;
@@ -137,7 +152,7 @@ test('GET /inicio: passagens sem sigilo, agenda só de hoje, e nada de uma conta
   );
   await comServidor(rotas, A, banco, {}, async (chamar) => {
     const r = (await chamar('GET', '/inicio')).corpo;
-    assert.deepEqual(r.passagens, [{ negociacao_id: 900, codigo: 'NG-0001', contato_id: contatoA, contato_nome: 'Juliana', conversa_id: null, motivo: 'A negociação espera a sua decisão' }]);
+    assert.deepEqual(r.passagens, [{ negociacao_id: 900, codigo: 'NG-0001', contato_id: contatoA, contato_nome: 'Juliana', conversa_id: null, conduzida_por: null, motivo: 'A negociação espera a sua decisão' }]);
     // A dica vem pronta da rota, com a ação conferida (sem fila nem passo pendente aqui, só o texto).
     assert.equal(typeof r.dica.texto, 'string');
     const texto = JSON.stringify(r);
