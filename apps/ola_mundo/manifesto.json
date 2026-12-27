@@ -4,5 +4,12 @@
   "descricao": "App de exemplo: cumprimenta quem está logado.",
   "identidade": "rafaleandrog/app-corretor::ola_mundo",
   "shell_min": "0.57.1",
-  "sdk_min": 107
+  "sdk_min": 107,
+  "rotas": {
+    "ola_ler": {
+      "rota": "GET /ola",
+      "descricao": "Devolve a saudação do app de exemplo, em `mensagem`, com o nome de quem está logado. Só leitura: não altera nada.",
+      "campos": {}
+    }
+  }
 }
